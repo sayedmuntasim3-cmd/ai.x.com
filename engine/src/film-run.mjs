@@ -706,13 +706,32 @@ export async function runFilm(o) {
       // request: the pages are written up in parts and the parts merged, never a thinned corpus.
       let data;
       if (overLimit("research", material.length)) {
-        const chunkChars = Math.max(2000, Math.floor(roomFor("research") * 0.8) - head.length - tail.length);
+        // The desk has always carried only the brief as its system (not the manual's research section), so the
+        // parts are sized from that: each one holds the brief, its stretch of pages and the write instruction,
+        // and leaves room for its own facts inside the same per-minute token budget Groq counts.
+        const hardLimit = /** @type {number} */ (limit);
+        const fixedDesk = textTokens(deskSystem.map((block) => block.text).join("\n"));
+        const cap = Math.max(3000, Math.floor((hardLimit - fixedDesk - 2000) * CHARS_PER_TOKEN) - tail.length - 400);
+        const headText = head.length <= Math.floor(cap * 0.45) ? head : cutNote("research: the S0/S1 idea", head, Math.floor(cap * 0.45));
         /** @type {string[]} */
-        const chunks = [];
-        for (let i = 0; i < pages.length; i += chunkChars) chunks.push(pages.slice(i, i + chunkChars));
-        if (chunks.length > 1) state.gaps.push(`research: the pages (${pages.length} characters) were written up in ${chunks.length} parts, because one request of this brain carries at most ${limit} tokens; every page is in research-corpus.json.`);
-        const parts = await askParts("research", chunks.map((chunk) => [head, ctx("CORPUS", chunk), tail].join("\n\n")), 16000);
-        data = mergeResearch(parts);
+        const parts = [];
+        let at = 0;
+        do {
+          const size = parts.length === 0 ? Math.max(1500, cap - headText.length) : cap;
+          const chunk = pages.slice(at, at + size);
+          at += size;
+          const lead = parts.length === 0 ? [headText] : [`(part ${parts.length + 1}: the S0/S1 idea and the earlier pages are in the earlier parts; write down the facts this stretch of pages supports)`];
+          parts.push([...lead, ctx("CORPUS", chunk), tail].join("\n\n"));
+        } while (at < pages.length);
+        if (parts.length > 1) state.gaps.push(`research: the pages (${pages.length} characters) were written up in ${parts.length} parts, because one request of this brain carries at most ${hardLimit} tokens; every page is in research-corpus.json.`);
+        /** @type {string[]} */
+        const replies = [];
+        for (let i = 0; i < parts.length; i += 1) {
+          const promptTokens = fixedDesk + Math.ceil(parts[i].length / CHARS_PER_TOKEN);
+          if (i > 0) log(`research: part ${i + 1} of ${parts.length}`);
+          replies.push(await ask(i === 0 ? "research" : `research:${i + 1}`, [{ text: parts[i] }], Math.max(600, Math.min(16000, 7600 - promptTokens)), { system: deskSystem }));
+        }
+        data = mergeResearch(replies);
       } else {
         data = extractJson(await ask("research", [{ text: head }, { text: ctx("CORPUS", pages) }, { text: tail }], 16000, { system: deskSystem }));
       }
