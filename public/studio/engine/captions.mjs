@@ -1,0 +1,131 @@
+/**
+ * Caption text for the screen and the caption file: what the recogniser heard,
+ * with the marks that only matter when it is written down fixed.
+ *
+ * The rule is display only. A word's time and the order of the words never
+ * change, and no word is added or dropped; the spoken words stay exactly what
+ * the voice said. What changes is how a line reads:
+ *
+ * - a comma the recogniser heard as its own word joins the number it belongs
+ *   to ("400 ,000" reads "400,000");
+ * - a word the recogniser split joins back when the recording itself uses the
+ *   joined form somewhere else ("to gether" reads "together") — the smaller
+ *   vocabulary of the recording is the only dictionary, so no word is invented;
+ * - a clock time reads as a clock time ("at 9 32" reads "at 9:32", "9 32 pm"
+ *   reads "9:32 pm"); a pair of numbers with no time word near it is left alone,
+ *   because "in 1967 500 people" is not a time;
+ * - a name the recording capitalises somewhere is capitalised everywhere
+ *   ("tacoma" reads "Tacoma" when the transcript also says "Tacoma");
+ * - no line starts with punctuation, and no punctuation is separated from the
+ *   word before it by a space.
+ */
+
+/** A word as the recogniser timed it. @typedef {{ text: string, start: number, end: number, confidence?: number | null }} TimedWord */
+/** A caption line. @typedef {{ start: number, end: number, text: string, words?: TimedWord[] }} Caption */
+
+/** A token that is only punctuation (" ,", " .", " ?", " %", " )"). */
+const PUNCT_ONLY = /^[,.;:!?%)\]”"']+$/;
+/** Punctuation that never starts a line. */
+const LEADING = /^[,.;:—–\-!?%)\]}”"']+\s*/;
+
+/** @param {string} s */
+const key = (s) => s.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "").toLowerCase();
+
+/**
+ * The words the recording itself uses as one word, and the names it
+ * capitalises in the middle of a sentence. Both come from the whole transcript,
+ * so one film is its own dictionary; nothing is carried between films.
+ * @param {TimedWord[]} words
+ */
+export function captionVocabulary(words) {
+  /** @type {Set<string>} */
+  const vocab = new Set();
+  /** @type {Set<string>} */
+  const names = new Set();
+  const list = (words ?? []).map((w) => String(w?.text ?? "")).filter(Boolean);
+  for (const text of list) {
+    const k = key(text);
+    if (k.length >= 4) vocab.add(k);
+  }
+  // A name is a word capitalised where it is not the first word of a sentence: the
+  // recogniser already knows it is a name there, and that knowledge is reused elsewhere.
+  for (let i = 0; i < list.length; i += 1) {
+    const bare = list[i].replace(/^[^\p{L}]+|[^\p{L}]+$/gu, "");
+    if (!/^\p{Lu}/u.test(bare)) continue;
+    const before = i > 0 ? list[i - 1] : "";
+    if (i === 0 || /[.!?][”"']?$/.test(before)) continue;
+    names.add(bare.toLowerCase());
+  }
+  return { vocab, names };
+}
+
+/**
+ * One caption's text, fixed for reading. Times and word order are untouched.
+ * @param {string} text @param {{ vocab?: Set<string>, names?: Set<string> }} [o]
+ * @returns {string}
+ */
+export function formatCaptionText(text, o = {}) {
+  const vocab = o.vocab ?? new Set();
+  const names = o.names ?? new Set();
+  /** @type {string[]} */
+  const out = [];
+  for (const raw of String(text ?? "").split(/\s+/).filter(Boolean)) {
+    const last = out[out.length - 1];
+    // " ," belongs to the word before it, with no space ("400 ,000" -> "400,000").
+    if (last !== undefined && PUNCT_ONLY.test(raw)) { out[out.length - 1] = last + raw; continue; }
+    // The thousands group after that comma belongs to the same number ("400, 000" -> "400,000").
+    if (last !== undefined && /\d,$/.test(last) && /^\d{3}$/.test(raw)) { out[out.length - 1] = last + raw; continue; }
+    // A split word rejoins only when the recording itself uses the joined form.
+    if (last !== undefined && /^[a-z]{1,4}$/.test(last) && /^[a-z]{2,}$/.test(raw)) {
+      const joined = last + raw;
+      if (vocab.has(joined)) { out[out.length - 1] = joined; continue; }
+    }
+    out.push(raw);
+  }
+  let line = out.join(" ");
+  // A clock time: only next to a time word, so plain numbers are never turned into one.
+  line = line.replace(/\b(at|by|around|about)\s+(\d{1,2})\s+(\d{2})\b/gi, (m, p, h, mm) => `${p} ${h}:${mm}`);
+  line = line.replace(/\b(\d{1,2})\s+(\d{2})\s*(a\.?m\.?|p\.?m\.?|o'clock)\b/gi, (m, h, mm, ap) => `${h}:${mm} ${ap}`);
+  // A name the film capitalises somewhere is capitalised here too.
+  line = line.split(" ").map((w) => {
+    if (!/^[a-z]/.test(w)) return w;
+    const k = key(w);
+    if (names.has(k)) return w.charAt(0).toUpperCase() + w.slice(1);
+    return w;
+  }).join(" ");
+  line = line.replace(LEADING, "").replace(/\s+([,.;:!?%])/g, "$1").replace(/\s{2,}/g, " ").trim();
+  return line;
+}
+
+/**
+ * Every caption of a film, fixed for reading. The spoken words keep their times
+ * and their order; only what is written changes.
+ * @param {Caption[]} captions @param {TimedWord[]} transcript the whole recording's words
+ * @returns {Caption[]}
+ */
+export function formatCaptions(captions, transcript) {
+  const { vocab, names } = captionVocabulary(transcript ?? []);
+  return (captions ?? []).map((c) => {
+    const text = formatCaptionText(c.text, { vocab, names });
+    const words = c.words?.length
+      ? c.words.map((w) => ({ ...w, text: formatCaptionText(w.text, { vocab, names }) || w.text }))
+      : c.words;
+    return { ...c, text: text || c.text, ...(words ? { words } : {}) };
+  });
+}
+
+/**
+ * The spoken words no caption covers: a word is covered when a caption's
+ * words hold it at the same time. Used by the caption tests; the film's own
+ * coverage share is measured by render/critic.mjs on the timeline.
+ * @param {TimedWord[]} words @param {Caption[]} captions
+ * @returns {TimedWord[]}
+ */
+export function uncaptionedWords(words, captions) {
+  const lines = (captions ?? []).filter((c) => Array.isArray(c.words) && c.words.length);
+  if (!lines.length) {
+    // Captions without word times: fall back to the caption's own stretch.
+    return (words ?? []).filter((w) => !(captions ?? []).some((c) => w.start >= c.start - 0.001 && w.end <= c.end + 0.001));
+  }
+  return (words ?? []).filter((w) => !lines.some((c) => c.words.some((x) => Math.abs(x.start - w.start) < 0.002 && Math.abs(x.end - w.end) < 0.002)));
+}

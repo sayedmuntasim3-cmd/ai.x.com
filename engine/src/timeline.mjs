@@ -7,6 +7,7 @@
  * shot, overlaps are trimmed), and times are snapped to whole frames, so a
  * 45-minute film never drifts by a frame however many cuts it has.
  */
+import { formatCaptions } from "./captions.mjs";
 import { EDIT_SOUNDS } from "./edit-director.mjs";
 import { isImageUrl, shotParts } from "./film-media.mjs";
 import { parseSceneLines, toSeconds } from "./scene-lines.mjs";
@@ -212,7 +213,10 @@ export function captionsFromWords(words, maxChars = 42) {
  * @returns {Caption[]}
  */
 export function captionsForVoice(words, total) {
-  return holdCaptions(captionsFromWords(words), total);
+  // What is written is fixed for reading (captions.mjs): "400 ,000" reads "400,000", a split word
+  // rejoins when the recording uses the joined form, a name is capitalised where the film capitalises
+  // it. The spoken words keep their own times and order.
+  return holdCaptions(formatCaptions(captionsFromWords(words), words), total);
 }
 
 /**
@@ -895,6 +899,19 @@ export function toSrt(captions) {
     return `${p(Math.floor(ms / 3600000), 2)}:${p(Math.floor(ms / 60000) % 60, 2)}:${p(Math.floor(ms / 1000) % 60, 2)},${p(ms % 1000, 3)}`;
   };
   return captions.map((c, i) => `${i + 1}\n${ts(c.start)} --> ${ts(c.end)}\n${c.text}\n`).join("\n");
+}
+
+/**
+ * WebVTT captions, what YouTube and every player reads for a film's own caption track.
+ * @param {Caption[]} captions
+ */
+export function toVtt(captions) {
+  const ts = (/** @type {number} */ t) => {
+    const ms = Math.round(t * 1000);
+    const p = (/** @type {number} */ n, /** @type {number} */ w) => String(n).padStart(w, "0");
+    return `${p(Math.floor(ms / 3600000), 2)}:${p(Math.floor(ms / 60000) % 60, 2)}:${p(Math.floor(ms / 1000) % 60, 2)}.${p(ms % 1000, 3)}`;
+  };
+  return "WEBVTT\n\n" + captions.map((c) => `${ts(c.start)} --> ${ts(c.end)}\n${c.text}\n`).join("\n");
 }
 
 /** @param {number} v @param {number} lo @param {number} hi */
