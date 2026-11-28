@@ -808,9 +808,13 @@ export async function runFilm(o) {
       // into the one ledger, which is the stage's output format either way.
       let text;
       if (overLimit("s2", s01.length + researchText.length + storyInstruction.length)) {
-        const groups = factGroups(researchText, roomFor("s2"));
+        // One part carries the manual's S2 section, the brief and its own material; S0/S1 is cut to a share
+        // of that and the facts fill the rest, so a long idea file cannot push a part over the limit.
+        const prior = Math.max(3000, roomFor("s2", 1800));
+        const s01Part = s01.length <= Math.floor(prior * 0.4) ? s01 : cutNote("s2: the S0/S1 idea", s01, Math.floor(prior * 0.4));
+        const groups = factGroups(researchText, Math.max(2500, prior - s01Part.length - 400));
         const parts = groups.map((g, i) => [
-          ctx("S0_S1", s01),
+          ctx("S0_S1", s01Part),
           ctx("RESEARCH", g.text),
           storyInstruction + ` These are research facts in ${groups.length} group${groups.length > 1 ? "s" : ""}; write the S2 rows that rest on THESE facts only, in the stage's format, with no preamble. Another call writes the rows for the other facts; never write a row for a fact you were not given, and never change a fact's wording.`,
         ].join("\n\n"));
