@@ -44,10 +44,14 @@ const ASK = Object.freeze({
   webSearch: false,
 });
 
+/** No single request may hold the check: a provider that never answers is a failed provider, not a hung job. */
+const REQUEST_TIMEOUT_MS = 45_000;
+
 /** A fetch that records each response's status and free-limit headers, and passes it on unchanged. */
 function recordingFetch(seen) {
   return async (input, init) => {
-    const res = await fetch(input, init);
+    const timeout = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
+    const res = await fetch(input, init?.signal ? { ...init, signal: AbortSignal.any([init.signal, timeout]) } : { ...init, signal: timeout });
     /** @type {Record<string, string>} */
     const headers = {};
     for (const name of LIMIT_HEADERS) {
@@ -61,6 +65,30 @@ function recordingFetch(seen) {
 
 const seconds = (start) => `${((Date.now() - start) / 1000).toFixed(1)}s`;
 const line = (/** @type {any} */ o) => JSON.stringify(o);
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/** A provider's 503/429/broken connection can pass: give it one more try before calling it unavailable. */
+async function twice(fn, gapMs = 20_000) {
+  const first = await fn();
+  if (first.ok) return first;
+  await wait(gapMs);
+  const second = await fn();
+  return { ...second, firstTry: { status: first.status ?? null, error: first.error ?? null } };
+}
+
+/** The Gemini models this key may use, from Google's own list (a 503 on one model is not a dead key). */
+async function listGeminiModels(apiKey, get = fetch) {
+  try {
+    const res = await get("https://generativelanguage.googleapis.com/v1beta/models?pageSize=50", { headers: { "x-goog-api-key": apiKey }, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
+    const body = await res.text();
+    if (!res.ok) return { ok: false, status: res.status, error: body.slice(0, 200) };
+    const models = JSON.parse(body).models ?? [];
+    const generate = models.filter((m) => (m.supportedGenerationMethods ?? []).includes("generateContent"));
+    return { ok: true, count: models.length, generate: generate.map((m) => ({ id: String(m.name ?? "").replace(/^models\//, ""), inputTokenLimit: m.inputTokenLimit ?? null })).slice(0, 40) };
+  } catch (e) {
+    return { ok: false, status: null, error: String(/** @type {any} */ (e)?.message ?? e).slice(0, 200) };
+  }
+}
 
 /** One call through a pool pinned to one provider. @param {string} id @param {Record<string, any>} env @param {typeof fetch} fetch */
 async function askProvider(id, env, fetch) {
@@ -90,9 +118,13 @@ const seen = [];
 const fetchSeen = recordingFetch(seen);
 /** @type {{ provider: string, ok: boolean, servedBy?: string | null, text?: string, status?: number | null, error?: string, seconds: string }[]} */
 const direct = [];
-for (const p of present) direct.push(await askProvider(p.id, env, fetchSeen));
+for (const p of present) direct.push(await twice(() => askProvider(p.id, env, fetchSeen)));
 console.log("## One real call per provider");
 for (const r of direct) console.log(line(r));
+if (String(env.GEMINI_API_KEY ?? "").trim()) {
+  console.log("## Gemini models this key may use (Google's own list)");
+  console.log(line(await listGeminiModels(String(env.GEMINI_API_KEY))));
+}
 console.log("## Limits the providers' own headers reported");
 for (const s of seen) console.log(line(s));
 
@@ -100,14 +132,16 @@ for (const s of seen) console.log(line(s));
 const groqKey = String(env.GROQ_API_KEY ?? "").trim();
 let failoverOff = { attempted: false, ok: false, detail: "no GROQ_API_KEY in this environment" };
 if (groqKey) {
-  const offPool = freeBrainPool({ env: { ...env, GROQ: "off" }, fetch: fetchSeen, retries: 1, pace: false, maxRetries: 1 });
-  const start = Date.now();
-  try {
-    const reply = await offPool.call(/** @type {any} */ (ASK));
-    failoverOff = { attempted: true, ok: Boolean(reply.model) && !/groq/i.test(String(reply.model)), servedBy: reply.model ?? null, text: String(reply.text ?? "").trim().slice(0, 40), seconds: seconds(start) };
-  } catch (e) {
-    failoverOff = { attempted: true, ok: false, error: String(/** @type {any} */ (e)?.message ?? e).slice(0, 240), seconds: seconds(start) };
-  }
+  failoverOff = await twice(async () => {
+    const offPool = freeBrainPool({ env: { ...env, GROQ: "off" }, fetch: fetchSeen, retries: 1, pace: false, maxRetries: 1 });
+    const start = Date.now();
+    try {
+      const reply = await offPool.call(/** @type {any} */ (ASK));
+      return { attempted: true, ok: Boolean(reply.model) && !/groq/i.test(String(reply.model)), servedBy: reply.model ?? null, text: String(reply.text ?? "").trim().slice(0, 40), seconds: seconds(start) };
+    } catch (e) {
+      return { attempted: true, ok: false, error: String(/** @type {any} */ (e)?.message ?? e).slice(0, 240), seconds: seconds(start) };
+    }
+  });
 }
 console.log("## Groq off (GROQ=off): the pool answered from another provider");
 console.log(line(failoverOff));
@@ -115,14 +149,16 @@ console.log(line(failoverOff));
 // 2. A request over Groq's free limit: Groq refuses, another provider answers.
 let failoverTooLarge = { attempted: false, ok: false, detail: "needs GROQ_API_KEY and one other provider key" };
 if (groqKey && present.some((p) => p.id !== "groq")) {
-  const pool = freeBrainPool({ env, fetch: fetchSeen, retries: 1, pace: false, maxRetries: 1 });
-  const start = Date.now();
-  try {
-    const reply = await pool.call(/** @type {any} */ ({ ...ASK, maxTokens: 512, system: [{ text: overLimitText() }] }));
-    failoverTooLarge = { attempted: true, ok: Boolean(reply.model) && !/groq|gpt-oss|qwen/i.test(String(reply.model)), servedBy: reply.model ?? null, text: String(reply.text ?? "").trim().slice(0, 40), seconds: seconds(start) };
-  } catch (e) {
-    failoverTooLarge = { attempted: true, ok: false, error: String(/** @type {any} */ (e)?.message ?? e).slice(0, 240), seconds: seconds(start) };
-  }
+  failoverTooLarge = await twice(async () => {
+    const pool = freeBrainPool({ env, fetch: fetchSeen, retries: 1, pace: false, maxRetries: 1 });
+    const start = Date.now();
+    try {
+      const reply = await pool.call(/** @type {any} */ ({ ...ASK, maxTokens: 512, system: [{ text: overLimitText() }] }));
+      return { attempted: true, ok: Boolean(reply.model) && !/groq|gpt-oss|qwen/i.test(String(reply.model)), servedBy: reply.model ?? null, text: String(reply.text ?? "").trim().slice(0, 40), seconds: seconds(start) };
+    } catch (e) {
+      return { attempted: true, ok: false, error: String(/** @type {any} */ (e)?.message ?? e).slice(0, 240), seconds: seconds(start) };
+    }
+  });
 }
 console.log("## A request over Groq's free limit: the pool carried it to another provider");
 console.log(line(failoverTooLarge));
