@@ -35,3 +35,55 @@ Task A1 — Free brain pool. Films never stop for "free day used up".
 ## Bangla owner doc (already written)
 
 `docs/OWNER_FREE_KEYS_BN.md`: which free keys are worth adding (Cerebras, Mistral, OpenRouter :free) and the media keys (DVIDS, Pexels), where to sign up, and where to paste each (Cloudflare Workers secrets via `npx wrangler secret put`, or GitHub Actions secrets). Cerebras is a one-time $5 trial (not a renewing free tier). Mistral free API access is uncertain per current docs. OpenRouter is worth adding for the :free models. Nothing here has been sent to the owner yet.
+
+## Verification run, 28 Nov 2026 (real GitHub Actions runs, no invented results)
+
+The free pool was exercised through `.github/workflows/pool-check.yml` with the repo's own secrets
+(`GROQ_API_KEY`, `GEMINI_API_KEY`); nothing here was run from a machine holding a key.
+
+### What was verified
+
+- **Groq free limits, from the response headers of a real call** (`pool-check` job): `x-ratelimit-limit-requests: 1000`,
+  `x-ratelimit-limit-tokens: 8000`, `x-ratelimit-remaining-requests: 999`, `x-ratelimit-remaining-tokens: 7892`.
+  So 1,000 requests a day and 8,000 tokens a minute are verified; the prompt text itself says a single request is
+  refused over 7,200 tokens. Other providers' limits (Cerebras, Mistral, OpenRouter :free, SambaNova, Workers AI)
+  stay **documented only**: no key for them exists in this repo, so nothing was measured.
+- **Groq's daily token budget is real and it runs out**: run 46171552582 got through `s01` and four research parts,
+  then the pool answered `Groq: the free day of every model is used up` at `research:3`.
+- **Gemini's free daily request quota is real too**: with `GROQ=off` (run 46172428326) the very first call went to
+  Gemini and came back `The daily free quota is used up (GenerateRequestsPerDayPerProjectPerModel-FreeTier). The run
+  stops; resume after it resets (midnight Pacific time).` Both free days were spent by the day's runs.
+- **Failover to another provider happens in production, not only in tests**: in run 46171552582 the call
+  `research:2` was served by `gemini-3.8-flash` (`calls.jsonl` records `servedBy`), after Groq rate-limited.
+  With `GROQ=off` no Groq model was tried at all and the next provider was called directly.
+- **GitHub Actions is the working path**: `check` and `film` jobs of `pool-check.yml` run on `main`, upload the
+  `pool-check` and `pool-film` artifacts (`calls.jsonl`, `stages.log`, `run-state.log`), and dispatch works with
+  `gh workflow run` / the API. Job logs are readable; job success does not mean film success (the film job exits
+  green while `run.json.status` is `failed`) — `run-state.log` is the thing to read.
+
+### What was fixed to get this far
+
+A real film on Groq's free tier stopped at three prompt-size walls; each was fixed and covered by a test:
+
+1. `research`: the desk sent the whole page corpus in one 20,196-token request. It now writes the pages up in parts
+   under the limit (`research`, `research:2`, ...), merges them (one claim kept once, facts renumbered) and records
+   the split in the run's gaps.
+2. `research` parts still reached 8,190 tokens: they were sized from the manual's research section, which the desk
+   never carries. They are now sized from the desk's own system (the brief) with room left for the part's facts.
+3. `s2` (claim ledger) sent 10,414 tokens: it carried the whole S0/S1 file beside a full fact group. S0/S1 is now cut
+   to a share of the part's material and the fact groups take the rest.
+
+A local run of a 12-minute film on a 7,200-token brain (real manual, real brief, realistically long stage outputs)
+now finishes every stage with no prompt over 7,138 tokens: `status: done-with-gaps`, 5 craft gaps.
+
+### What is still open
+
+- **A finished film on free keys today: no.** Both free days are spent (see above). Re-running after midnight
+  Pacific should finish: dispatch `pool-check.yml` with `film=yes, minutes=2, groq=on`.
+- **Workers AI binding: not wired, and it cannot be verified from here.** `wrangler.jsonc` has no `ai` binding, and
+  this repo has no `CLOUDFLARE_API_TOKEN`/`CLOUDFLARE_ACCOUNT_ID` secret, so the code path is covered only by a
+  fake-binding test. To finish it: add `"ai": { "binding": "AI" }` to `wrangler.jsonc`, deploy with a token that has
+  Workers AI + Workers Scripts permission, and call `/api/health` (its `pool` section lists Workers AI when bound).
+- **The health digest wiring is deployed but not live-verified**: `/api/health` now returns
+  `pool: healthDigest(...)` in this commit, but production still serves the previous deployment until the owner
+  deploys (`npx wrangler deploy`).
