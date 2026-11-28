@@ -23,17 +23,15 @@
  * only when its key is set; Claude only when BRAIN=claude asks for it.
  */
 import { anthropicModel } from "./anthropic.mjs";
-import { geminiModel } from "./gemini.mjs";
-import { geminiPool } from "./gemini-pool.mjs";
-import { groqModel, withGroq } from "./groq.mjs";
 import { localBrain } from "./local-brain.mjs";
+import { freeBrainPool } from "./brain-pool.mjs";
 
 /** @typedef {import("../engine/src/film-run.mjs").Model} Model */
-/** @typedef {"local" | "groq" | "claude" | "gemini"} BrainKind */
+/** @typedef {"local" | "groq" | "claude" | "gemini" | "pool"} BrainKind */
 
-const KINDS = /** @type {const} */ (["local", "groq", "claude", "gemini"]);
-/** The brains chosen without BRAIN, in this order: never a paid one. */
-const FREE_KINDS = /** @type {const} */ (["local", "groq", "gemini"]);
+const KINDS = /** @type {const} */ (["local", "groq", "claude", "gemini", "pool"]);
+/** The brains chosen without BRAIN, in this order: never a paid one. Local first, then the pool. */
+const FREE_KINDS = /** @type {const} */ (["local", "pool"]);
 
 /** @param {Record<string, any>} env */
 const groqReady = (env) => Boolean(env.GROQ_API_KEY) && String(env.GROQ ?? "").toLowerCase() !== "off";
@@ -52,20 +50,28 @@ const num = (v) => {
 export function chooseBrain(env) {
   const asked = String(env.BRAIN ?? "").trim().toLowerCase();
   if (asked && !KINDS.includes(/** @type {BrainKind} */ (asked))) return { ok: false, error: `BRAIN is "${asked}"; it must be local, groq, claude or gemini.` };
+  const groqOn = Boolean(env.GROQ_API_KEY) && String(env.GROQ ?? "").toLowerCase() !== "off";
+  const geminiOn = Boolean(env.GEMINI_API_KEY) && String(env.GROQ_FALLBACK ?? "").toLowerCase() !== "off";
+  const workersAiOn = Boolean(env.AI) || (env.accountId && env.accountToken);
   const ready = {
     local: env.BRAIN_URL && env.BRAIN_MODEL ? null : !env.BRAIN_URL ? "the local brain needs BRAIN_URL (its server address)" : "the local brain needs BRAIN_MODEL (for example qwen3:32b)",
-    groq: groqReady(env) ? null : "Groq needs the GROQ_API_KEY secret (free)",
+    groq: groqOn ? null : (env.GROQ_API_KEY ? "Groq is turned off (GROQ=off); set it so it is not off." : "Groq needs the GROQ_API_KEY secret (free)."),
     claude: env.ANTHROPIC_API_KEY ? null : "Claude needs the ANTHROPIC_API_KEY secret",
     gemini: env.GEMINI_API_KEY ? null : "Gemini needs the GEMINI_API_KEY secret",
+    pool: (groqOn || geminiOn || workersAiOn || env.CEREBRAS_API_KEY || env.MISTRAL_API_KEY || env.OPENROUTER_API_KEY || env.SAMBANOVA_API_KEY) ? null : "the free brain pool needs at least one free provider key or binding (GROQ_API_KEY, GEMINI_API_KEY, CEREBRAS_API_KEY, MISTRAL_API_KEY, OPENROUTER_API_KEY, SAMBANOVA_API_KEY, or the Workers AI ai binding)",
   };
-  if (asked) {
+  if (asked && asked !== "pool") {
     const why = ready[/** @type {BrainKind} */ (asked)];
-    return why ? { ok: false, error: `BRAIN is ${asked}, but ${why}.` } : { ok: true, kind: /** @type {BrainKind} */ (asked) };
+    return why ? { ok: false, error: `BRAIN is "${asked}", but ${why}.` } : { ok: true, kind: /** @type {BrainKind} */ (asked) };
+  }
+  if (asked === "pool") {
+    const why = ready.pool;
+    return why ? { ok: false, error: `BRAIN is "pool", but ${why}.` } : { ok: true, kind: "pool" };
   }
   // Without BRAIN only a free brain is chosen; the paid one (Claude) runs only when BRAIN=claude names it.
   for (const kind of FREE_KINDS) if (!ready[kind]) return { ok: true, kind };
-  if (!ready.claude) return { ok: false, error: "Only the paid brain (Claude) is set up. It is never chosen automatically: set BRAIN=claude to use it, or set up a free brain (BRAIN_URL and BRAIN_MODEL, or GEMINI_API_KEY)." };
-  return { ok: false, error: "No brain is connected. Set up the free local brain (BRAIN_URL and BRAIN_MODEL, docs/BRAIN.md), a free GROQ_API_KEY or GEMINI_API_KEY secret, or an ANTHROPIC_API_KEY." };
+  if (!ready.claude) return { ok: false, error: "Only the paid brain (Claude) is set up. It is never chosen automatically: set BRAIN=claude to use it, or set up a free brain (BRAIN_URL and BRAIN_MODEL for the local brain, or a free provider for the pool: GROQ_API_KEY, GEMINI_API_KEY, CEREBRAS_API_KEY, MISTRAL_API_KEY, OPENROUTER_API_KEY, SAMBANOVA_API_KEY, or the Workers AI ai binding)." };
+  return { ok: false, error: "No brain is connected. Set up the free local brain (BRAIN_URL and BRAIN_MODEL, docs/BRAIN.md), a free provider for the pool, or an ANTHROPIC_API_KEY." };
 }
 
 /**
@@ -78,47 +84,49 @@ export function brainFromEnv(env, o = {}) {
   const chosen = chooseBrain(env);
   if (!chosen.ok) return chosen;
   if (chosen.kind === "claude") return { ok: true, kind: "claude", model: anthropicModel({ apiKey: env.ANTHROPIC_API_KEY, model: env.MODEL || "claude-opus-5-5", baseURL: env.ANTHROPIC_BASE_URL || undefined, ...(o.fetch ? { fetch: o.fetch } : {}) }) };
-  if (chosen.kind === "groq") {
-    const groqModels = String(env.GROQ_MODELS ?? "").split(",").map((m) => m.trim()).filter(Boolean);
-    const groq = groqModel({ apiKey: env.GROQ_API_KEY, ...(groqModels.length ? { models: groqModels } : {}), ...(o.fetch ? { fetch: o.fetch } : {}) });
-    // Gemini is a fallback only: it is asked when Groq's day is used up or a call needs its web search.
-    if (!env.GEMINI_API_KEY || String(env.GROQ_FALLBACK ?? "").toLowerCase() === "off") return { ok: true, kind: "groq", model: groq };
-    const g = { apiKey: env.GEMINI_API_KEY, model: env.GEMINI_MODEL || undefined, ...(String(env.GEMINI_SEARCH ?? "").toLowerCase() === "off" ? { webSearch: false } : {}), ...(o.fetch ? { fetch: o.fetch } : {}) };
-    const models = String(env.GEMINI_MODELS ?? "").split(",").map((m) => m.trim()).filter(Boolean);
-    const gemini = String(env.GEMINI_POOL ?? "").toLowerCase() === "off" ? geminiModel(g) : geminiPool({ ...g, ...(models.length ? { models } : {}) });
-    return { ok: true, kind: "groq", model: withGroq(gemini, groq, { log: (line) => console.log(line) }) };
+  if (chosen.kind === "local") {
+    const api = String(env.BRAIN_API ?? "").toLowerCase();
+    const input = num(env.BRAIN_PRICE_INPUT) ?? 0;
+    const output = num(env.BRAIN_PRICE_OUTPUT) ?? 0;
+    return {
+      ok: true,
+      kind: "local",
+      model: localBrain({
+        url: String(env.BRAIN_URL),
+        model: String(env.BRAIN_MODEL),
+        api: api === "ollama" || api === "openai" ? api : undefined,
+        apiKey: env.BRAIN_KEY || undefined,
+        vision: String(env.BRAIN_VISION ?? "").toLowerCase() === "true",
+        contextTokens: num(env.BRAIN_CONTEXT),
+        maxOutputTokens: num(env.BRAIN_MAX_OUTPUT),
+        price: { input, output, cacheRead: input, cacheWrite: input },
+        ...(o.fetch ? { fetch: o.fetch } : {}),
+      }),
+    };
   }
-  if (chosen.kind === "gemini") {
-    const g = { apiKey: env.GEMINI_API_KEY, model: env.GEMINI_MODEL || undefined, ...(String(env.GEMINI_SEARCH ?? "").toLowerCase() === "off" ? { webSearch: false } : {}), ...(o.fetch ? { fetch: o.fetch } : {}) };
-    // Several Gemini models on the same key take turns when one model's free day is used up (gemini-pool.mjs);
-    // GEMINI_POOL=off keeps one model, GEMINI_MODELS="a,b" names the models instead of asking Google.
-    const models = String(env.GEMINI_MODELS ?? "").split(",").map((m) => m.trim()).filter(Boolean);
-    const gemini = String(env.GEMINI_POOL ?? "").toLowerCase() === "off" ? geminiModel(g) : geminiPool({ ...g, ...(models.length ? { models } : {}) });
-    // Groq (free, GROQ_API_KEY) takes the calls whose prompt fits its limit, so Gemini's daily requests last
-    // for the chapters (worker/groq.mjs). GROQ=off turns it off; GROQ_MODELS="a,b" names its models.
-    if (!env.GROQ_API_KEY || String(env.GROQ ?? "").toLowerCase() === "off") return { ok: true, kind: "gemini", model: gemini };
-    const groqModels = String(env.GROQ_MODELS ?? "").split(",").map((m) => m.trim()).filter(Boolean);
-    const groq = groqModel({ apiKey: env.GROQ_API_KEY, ...(groqModels.length ? { models: groqModels } : {}), ...(o.fetch ? { fetch: o.fetch } : {}) });
-    return { ok: true, kind: "gemini", model: withGroq(gemini, groq, { log: (line) => console.log(line) }) };
+  // The free brain pool: every free brain call goes through it (Groq, Gemini pool, Workers AI, Cerebras,
+  // Mistral, OpenRouter :free, SambaNova; each only when its key/env exists). BRAIN=groq or BRAIN=gemini
+  // pins that provider inside the same pool instead of the whole chain.
+  if (chosen.kind === "groq" || chosen.kind === "gemini" || chosen.kind === "pool") {
+    const prefer = chosen.kind === "groq" ? "groq" : chosen.kind === "gemini" ? "gemini" : undefined;
+    return {
+      ok: true,
+      kind: "pool",
+      model: freeBrainPool({
+        env,
+        fetch: o.fetch,
+        sleep: o.sleep,
+        now: o.now,
+        log: o.log,
+        kv: o.kv,
+        ai: o.ai,
+        accountId: o.accountId,
+        accountToken: o.accountToken,
+        preferProvider: prefer,
+      }),
+    };
   }
-  const api = String(env.BRAIN_API ?? "").toLowerCase();
-  const input = num(env.BRAIN_PRICE_INPUT) ?? 0;
-  const output = num(env.BRAIN_PRICE_OUTPUT) ?? 0;
-  return {
-    ok: true,
-    kind: "local",
-    model: localBrain({
-      url: String(env.BRAIN_URL),
-      model: String(env.BRAIN_MODEL),
-      api: api === "ollama" || api === "openai" ? api : undefined,
-      apiKey: env.BRAIN_KEY || undefined,
-      vision: String(env.BRAIN_VISION ?? "").toLowerCase() === "true",
-      contextTokens: num(env.BRAIN_CONTEXT),
-      maxOutputTokens: num(env.BRAIN_MAX_OUTPUT),
-      price: { input, output, cacheRead: input, cacheWrite: input },
-      ...(o.fetch ? { fetch: o.fetch } : {}),
-    }),
-  };
+  return { ok: false, error: `Unknown brain kind.` };
 }
 
 /**
@@ -131,14 +139,23 @@ export function brainHealth(env) {
   if (!b.ok) return { connected: false, error: b.error };
   const caps = b.model.capabilities ?? {};
   const free = b.model.price?.input === 0 && b.model.price?.output === 0;
+  const providers = [];
+  if (env.GROQ_API_KEY && String(env.GROQ ?? "").toLowerCase() !== "off") providers.push("Groq");
+  if (env.GEMINI_API_KEY && String(env.GROQ_FALLBACK ?? "").toLowerCase() !== "off") providers.push("Gemini");
+  if (env.CEREBRAS_API_KEY) providers.push("Cerebras");
+  if (env.MISTRAL_API_KEY) providers.push("Mistral");
+  if (env.OPENROUTER_API_KEY) providers.push("OpenRouter (:free)");
+  if (env.SAMBANOVA_API_KEY) providers.push("SambaNova");
+  if (env.AI) providers.push("Workers AI");
+  const model = b.kind === "pool" ? `zupona-free-brain-pool (${providers.join(", ") || "no provider"})` : b.model.name;
   return {
     connected: true,
     kind: b.kind,
-    model: b.model.name,
+    model,
     seesPictures: caps.vision !== false,
     searchesWeb: caps.webSearch !== false,
     ...(caps.contextTokens ? { contextTokens: caps.contextTokens } : {}),
     ...(caps.maxOutputTokens ? { maxOutputTokens: caps.maxOutputTokens } : {}),
-    pricing: b.kind === "local" ? (free ? "free (runs on your own machine)" : "metered at BRAIN_PRICE_INPUT / BRAIN_PRICE_OUTPUT") : b.kind === "gemini" || b.kind === "groq" ? "free tier (daily limits apply)" : "paid per token (Claude API)",
+    pricing: b.kind === "local" ? (free ? "free (runs on your own machine)" : "metered at BRAIN_PRICE_INPUT / BRAIN_PRICE_OUTPUT") : b.kind === "claude" ? "paid per token (Claude API)" : "free tier (daily limits apply)",
   };
 }

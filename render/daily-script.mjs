@@ -1,7 +1,9 @@
 /**
  * The daily film's script: a ~5,500-6,000-word American English documentary narration about one
- * engineering topic (worker/daily-film.mjs), written by the free brain through the Worker
- * (POST /api/voice/:id/brain: Groq first, then the Gemini pool, with the Worker's own keys).
+ * engineering topic (worker/daily-film.mjs), written by the free brain pool through the Worker
+ * (POST /api/voice/:id/brain runs every call through worker/brain-pool.mjs: Groq, the Gemini pool, Workers
+ * AI, Cerebras, Mistral, OpenRouter :free and SambaNova; each only when its key/env exists; GitHub Models
+ * was retired 30 Jul 2026 and is not used). The Worker's own keys serve the providers that are on.
  *
  *   node render/daily-script.mjs --topic <id> --out run/   (SITE, VOICE_ID, VOICE_TICKET from the workflow)
  *

@@ -136,7 +136,9 @@ export async function callLedger(store, maxCalls, manual = "", context = "") {
         const entry = /** @type {Record<string, any>} */ ({ n: lines.length + 1, at: new Date().toISOString(), stage: req.stage, model: model.name, webSearch: Boolean(req.webSearch && model.capabilities?.webSearch !== false), sentChars: sent.length, sentSha256: sha256(sent), contextSha256, fullManualIncluded: probe.length > 0 && sent.includes(JSON.stringify(probe).slice(1, -1)) });
         try {
           const reply = await model.call(req);
-          Object.assign(entry, { stopReason: reply.stopReason, responseId: reply.responseId ?? null, modelVersion: reply.modelVersion ?? null, usage: reply.usage, replyChars: reply.text.length, replySha256: sha256(reply.text) });
+          // servedBy: the provider's own model id (a free-brain pool answers from whichever provider
+          // carried it), so the log says which provider wrote each stage, not just the brain's name.
+          Object.assign(entry, { servedBy: reply.model ?? null, stopReason: reply.stopReason, responseId: reply.responseId ?? null, modelVersion: reply.modelVersion ?? null, usage: reply.usage, replyChars: reply.text.length, replySha256: sha256(reply.text) });
           return reply;
         } catch (error) {
           entry.error = error instanceof Error ? error.message.slice(0, 300) : String(error);

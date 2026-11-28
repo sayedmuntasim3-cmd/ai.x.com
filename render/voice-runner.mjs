@@ -192,17 +192,22 @@ export async function sendVoice(c, file) {
 }
 
 /**
- * The free brain through the Worker (POST /api/voice/:id/brain: Groq only, the Worker's own key), as a model for
- * local/voice-film.mjs and render/asset-rank/rerank.mjs. A prompt too big for Groq comes back as an error with
- * tooLarge (the caller splits its batch); every call's prompt tokens are logged. Text only and no web search, said in its capabilities, so every stage
- * takes its own path (canSee/canSearch).
+ * The free brain through the Worker (POST /api/voice/:id/brain), as a model for local/voice-film.mjs and
+ * render/asset-rank/rerank.mjs. The Worker's /brain route now runs every call through the free brain pool
+ * (worker/brain-pool.mjs): Groq, the Gemini pool, Workers AI, Cerebras, Mistral, OpenRouter :free and
+ * SambaNova, each only when its key/env exists; GitHub Models was retired 30 Jul 2026 and is not used.
+ * A prompt too big for the provider that serves the call comes back with tooLarge (the caller splits its
+ * batch); every call's prompt tokens are logged. Text only and no web search, said in its capabilities, so
+ * every stage takes its own path (canSee/canSearch).
  *
- * The pacing is here, on the runner, because the Worker cannot keep it: each request forgets the last one, so
- * a minute's budget and a retry's history have nowhere to live in it. A busy minute is waited out for the
- * time Groq names (Retry-After, else x-ratelimit-reset-*), three times on the same model; after that the next
- * model in GROQ_MODELS takes the call. A token bucket keeps each model under 8,000 prompt tokens a minute, so a
- * 40-minute film's bursts never trip the limit. A used-up day throws with daily and the reset time, and the
- * run stops with a message instead of a half-planned film.
+ * The pacing is here, on the runner, because the Worker cannot keep it across requests: each Worker request
+ * forgets the last one, so a minute's budget and a retry's history live with the runner. A busy minute is
+ * waited out for the time the provider names (Retry-After, else x-ratelimit-reset-*), up to three times on
+ * the same model; after that the next model in GROQ_MODELS takes the call. A token bucket keeps each Groq
+ * model under 8,000 prompt tokens a minute, so a 40-minute film's bursts never trip the limit. A used-up day
+ * throws with daily and the reset time, and the run stops with a message instead of a half-planned film.
+ * Because the Worker's route now fails over across providers inside one request, the runner's 429 answer may
+ * already be the result of the pool trying several providers; the runner still paces Groq's per-minute limit.
  * @param {{ site: string, id: string, ticket: string, fetch?: typeof fetch }} c
  * @param {{ sleep?: (ms: number) => Promise<void>, waitMs?: number, log?: (line: string) => void, now?: () => number, bucket?: ReturnType<typeof tokenBucket>, models?: string[], retries?: number }} [o]
  */

@@ -7,6 +7,7 @@ Merge and deploy: the owner gave written permission on 20 Nov 2026 ("মার�
 production. Never force-push, reset or delete branches; on a real conflict with the other session's work, ask him.
 
 ## Owner's decisions (newest first; never undo without him)
+- 28 Nov 2026: freebuff may merge its own PRs under the merge rules (CI green, preview checked, production verified). Round 3 tasks and log: docs/missions/round3/.
 - 28 Nov 2026: the platform has TWO equal products: Voiceover → video and Idea → video. The Boss drives both
   every day without being asked; never let one sit while working on the other. Target: by 2 Dec the owner
   uploads a voice himself and gets a world-class film automatically, for his YouTube channel (no view counts

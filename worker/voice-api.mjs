@@ -38,6 +38,7 @@ import { checkMarks } from "../engine/src/quran-marks.mjs";
 import { applySwaps, changedParts, checkEditPack, checkSwaps, EDIT_PACK_VERSION, leanPack, MAX_PACK_BYTES } from "../engine/src/edit-pack.mjs";
 import { addAudience, addRecord, emptyLedger, ledgerJson, parseLedger, recordFromReport } from "../engine/src/craft-memory.mjs";
 import { GROQ_MODELS, GROQ_PROMPT_LIMIT, groqMessages, groqModel, promptTokens } from "./groq.mjs";
+import { freeBrainPool } from "./brain-pool.mjs";
 import { nextDailyTopic } from "./daily-film.mjs";
 import { checkGithubOidc } from "./github-oidc.mjs";
 
@@ -379,8 +380,9 @@ export async function handleVoice(request, env, url, deps = {}) {
   /** The daily film's runner writes and voices the film itself, so it may also send the recording. */
   const dailyRunner = Boolean(runner && rec.daily);
 
-  // One call to the free brain (Groq first, then the Gemini pool) with the Worker's own keys: the daily film's
-  // script, and a voiceover film's director, writer and editor (local/voice-film.mjs). Never the paid brain.
+  // One call to the free brain pool with the Worker's own keys: the daily film's script and a voiceover film's
+  // director, writer and editor (local/voice-film.mjs). Every free brain call goes through the pool (Groq, the
+  // Gemini pool, Workers AI, Cerebras, Mistral, OpenRouter :free, SambaNova; each only when its key/env exists).
   // Text only and no web search: the runner's model says so (canSee/canSearch), so stages pick their own path.
   if (sub === "brain" && method === "POST") {
     if (!runner || rec.kind !== "narration") return json({ error: "Wrong ticket." }, 401);
@@ -392,32 +394,27 @@ export async function handleVoice(request, env, url, deps = {}) {
       : { stage: "daily-script", system: [{ text: text(body?.system, 20000) }], messages: [{ role: "user", content: [{ text: text(body?.prompt, 60000) }] }], maxTokens: Number(body?.maxTokens) };
     if (!req.messages.some((m) => m.content.some((c) => c.text))) return json({ error: "Send the prompt." }, 400);
     req.maxTokens = Math.min(Math.max(req.maxTokens || 2000, 256), 16000);
-    // Groq only: Gemini's 20 requests a day are gone long before a 40-minute film is planned, and a call sent there
-    // after Groq's busy minute came back as "daily limit used up" and stopped the film's brain (film ccd86532).
-    if (!env.GROQ_API_KEY || String(env.GROQ ?? "").toLowerCase() === "off") return json({ error: "The free brain (Groq, the GROQ_API_KEY secret) is not set." }, 503);
-    const allowed = String(env.GROQ_MODELS ?? "").split(",").map((m) => m.trim()).filter(Boolean);
-    // The runner names the model it is pacing (render/voice-runner.mjs workerBrain), so each model keeps its own
-    // minute. This route makes one attempt on one model and never sleeps: a Worker forgets the previous request,
-    // so the minute's budget and the retries live with the runner, which hands the wait back in Retry-After.
+    const tokenEstimate = promptTokens(groqMessages(req));
+    if (tokenEstimate > GROQ_PROMPT_LIMIT && !env.GEMINI_API_KEY && !env.CEREBRAS_API_KEY && !env.MISTRAL_API_KEY && !env.OPENROUTER_API_KEY && !env.SAMBANOVA_API_KEY && !env.AI) {
+      // Only Groq is on and the prompt is too big for Groq's minute; no other provider can take it here.
+      return json({ error: `The prompt is about ${tokenEstimate} tokens; Groq takes ${GROQ_PROMPT_LIMIT}. Split it.`, tooLarge: true, tokens: tokenEstimate, limit: GROQ_PROMPT_LIMIT }, 413);
+    }
     const named = String(/** @type {any} */ (body)?.model ?? "").trim();
-    const pinned = named && (allowed.length ? allowed : [...GROQ_MODELS]).includes(named) ? [named] : allowed;
-    const groq = groqModel({ apiKey: env.GROQ_API_KEY, ...(pinned.length ? { models: pinned } : {}), retries: 1, pace: false, ...(deps.fetch ? { fetch: deps.fetch } : {}) });
-    const tokens = promptTokens(groqMessages(req));
-    // Too big for Groq's minute: the runner splits its batch and asks again (413, never another brain).
-    if (tokens > GROQ_PROMPT_LIMIT) return json({ error: `The prompt is about ${tokens} tokens; the free brain takes ${GROQ_PROMPT_LIMIT}. Split it.`, tooLarge: true, tokens, limit: GROQ_PROMPT_LIMIT }, 413);
+    const pool = freeBrainPool({ env, fetch: deps.fetch, log: (l) => console.log(`[voice/${id}/brain] ${l}`), preferModel: named || undefined, preferProvider: named && GROQ_MODELS.includes(named) ? "groq" : undefined, retries: 1, pace: false, maxRetries: 1 });
     try {
-      const r = await groq.call({ ...req, webSearch: false });
-      return json({ text: r.text, model: r.model ?? groq.name, stopReason: r.stopReason, usage: r.usage ?? null, tokens });
+      const r = await pool.call({ ...req, webSearch: false });
+      return json({ text: r.text, model: r.model ?? pool.name, stopReason: r.stopReason, usage: r.usage ?? null, tokens: tokenEstimate });
     } catch (error) {
       const e = /** @type {any} */ (error);
-      if (e?.tooLarge) return json({ error: String(e.message).slice(0, 600), tooLarge: true, tokens, limit: GROQ_PROMPT_LIMIT }, 413);
-      // A busy minute or a used-up day, in Groq's own words, as 429 so the runner itself decides to wait or stop.
-      // The wait Groq named travels back in Retry-After, and a used-up day says so, so the runner can pace.
+      if (e?.tooLarge) return json({ error: String(e.message).slice(0, 600), tooLarge: true, tokens: tokenEstimate, limit: GROQ_PROMPT_LIMIT }, 413);
+      // A busy minute or a used-up day, as 429 so the runner itself decides to wait or stop. The wait Groq
+      // named travels back in Retry-After when available; otherwise the runner uses its own pacing.
+      const status = Number(e?.status) || 429;
       const waitMs = Number(e?.retryAfterMs) || 0;
       return json(
-        { error: e instanceof Error ? e.message.slice(0, 600) : String(e), tokens, daily: Boolean(e?.daily), retryAfterMs: waitMs || null, spentModels: e?.spentModels ?? [] },
-        429,
-        waitMs ? { "retry-after": String(Math.max(1, Math.ceil(waitMs / 1000))) } : {},
+        { error: e instanceof Error ? e.message.slice(0, 600) : String(e), tokens: tokenEstimate, daily: Boolean(e?.daily), retryAfterMs: waitMs || null, spentModels: e?.spentModels ?? [] },
+        status,
+        (waitMs || e?.daily) ? { "retry-after": String(Math.max(1, Math.ceil((waitMs || 60000) / 1000))) } : {},
       );
     }
   }

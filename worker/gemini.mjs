@@ -22,6 +22,7 @@ export function geminiModel(o) {
   const model = o.model || GEMINI_DEFAULT;
   const get = o.fetch ?? fetch;
   const sleep = o.sleep ?? ((ms) => new Promise((r) => setTimeout(r, ms)));
+  const maxRetries = Math.max(0, o.maxRetries ?? 6);
   return {
     name: model,
     capabilities: { vision: false, webSearch: o.webSearch !== false },
@@ -34,7 +35,7 @@ export function geminiModel(o) {
         ...(req.webSearch && o.webSearch !== false ? { tools: [{ google_search: {} }] } : {}),
       };
       let thoughts = true;
-      for (let attempt = 0; ; attempt += 1) {
+      for (let attempt = 0; attempt < maxRetries; attempt += 1) {
         // Streamed (server-sent events), with thought summaries switched on, so bytes keep flowing
         // while the model thinks: a long silent wait was cut off as "Gemini 524" (Nov 2026).
         const sent = thoughts ? { ...body, generationConfig: { ...body.generationConfig, thinkingConfig: { includeThoughts: true } } } : body;
@@ -60,7 +61,7 @@ export function geminiModel(o) {
           throw Object.assign(new Error(`Gemini 429: ${detail}`), { status: 429, permanent: quota.permanent });
         }
         // The free tier allows a few requests a minute: wait as long as Google asks, and try again.
-        if ((res.status === 429 || res.status >= 500) && attempt < 6) {
+        if ((res.status === 429 || res.status >= 500) && attempt < maxRetries - 1) {
           await sleep(quota.retryMs ? Math.min(90_000, Math.max(2000, quota.retryMs)) : Math.min(60_000, 5000 * 2 ** attempt));
           continue;
         }

@@ -7,12 +7,13 @@ test("the free brain comes first; the paid brain (Claude) runs only when BRAIN n
   assert.deepEqual(chooseBrain(all), { ok: true, kind: "local" });
   assert.deepEqual(chooseBrain({ ...all, BRAIN: "claude" }), { ok: true, kind: "claude" });
   assert.deepEqual(chooseBrain({ ...all, BRAIN: "Gemini" }), { ok: true, kind: "gemini" });
-  assert.deepEqual(chooseBrain({ ANTHROPIC_API_KEY: "sk", GEMINI_API_KEY: "g" }), { ok: true, kind: "gemini" }, "with both keys and no BRAIN, the free brain runs, not the paid one");
+  // With both keys and no BRAIN the free pool is chosen (it contains Gemini), not the paid one.
+  assert.deepEqual(chooseBrain({ ANTHROPIC_API_KEY: "sk", GEMINI_API_KEY: "g" }), { ok: true, kind: "pool" }, "with both keys and no BRAIN, the free pool runs, not the paid one");
   const paidOnly = chooseBrain({ ANTHROPIC_API_KEY: "sk" });
   assert.equal(paidOnly.ok, false, "a paid key alone never starts spending");
   assert.match(String(/** @type {any} */ (paidOnly).error), /never chosen automatically: set BRAIN=claude/);
   assert.deepEqual(chooseBrain({ ANTHROPIC_API_KEY: "sk", BRAIN: "claude" }), { ok: true, kind: "claude" });
-  assert.deepEqual(chooseBrain({ GEMINI_API_KEY: "g" }), { ok: true, kind: "gemini" });
+  assert.deepEqual(chooseBrain({ GEMINI_API_KEY: "g" }), { ok: true, kind: "pool" });
 });
 
 test("a brain that is asked for but not set up says what is missing", () => {
@@ -47,7 +48,7 @@ test("health shows the brain without its address or any key", () => {
   const h = brainHealth({ BRAIN_URL: "https://brain.secret-tunnel.example", BRAIN_MODEL: "qwen3:32b", BRAIN_KEY: "k3y", ANTHROPIC_API_KEY: "sk-ant" });
   assert.deepEqual(h, { connected: true, kind: "local", model: "qwen3:32b", seesPictures: false, searchesWeb: false, contextTokens: 32768, maxOutputTokens: 8192, pricing: "free (runs on your own machine)" });
   assert.ok(!JSON.stringify(h).includes("secret-tunnel") && !JSON.stringify(h).includes("k3y") && !JSON.stringify(h).includes("sk-ant"));
-  assert.deepEqual(brainHealth({ GEMINI_API_KEY: "g" }), { connected: true, kind: "gemini", model: "gemini-3.8-flash", seesPictures: false, searchesWeb: true, pricing: "free tier (daily limits apply)" });
+  assert.deepEqual(brainHealth({ GEMINI_API_KEY: "g" }), { connected: true, kind: "pool", model: "zupona-free-brain-pool (Gemini)", seesPictures: false, searchesWeb: true, pricing: "free tier (daily limits apply)" });
   assert.equal(brainHealth({ ANTHROPIC_API_KEY: "sk", BRAIN: "claude" }).seesPictures, true);
   assert.equal(brainHealth({ ANTHROPIC_API_KEY: "sk" }).connected, false, "a paid key alone connects nothing");
   assert.equal(brainHealth({}).connected, false);
@@ -55,16 +56,18 @@ test("health shows the brain without its address or any key", () => {
 
 test("free Groq alone is a whole brain: a film finishes on it without Gemini or a paid key", async () => {
   // Groq's key is the only one set: before this, no brain was chosen and no film could run without Gemini's
-  // 20-a-day key. The brain also says how large one request's prompt may be, so the run splits its stages.
-  assert.deepEqual(chooseBrain({ GROQ_API_KEY: "q" }), { ok: true, kind: "groq" });
-  assert.deepEqual(chooseBrain({ GROQ_API_KEY: "q", GEMINI_API_KEY: "g" }), { ok: true, kind: "groq" }, "with both keys, the free Groq brain is chosen");
-  assert.equal(chooseBrain({ GROQ_API_KEY: "q", GROQ: "off" }).ok, false, "GROQ=off is not a brain on its own");
+  // 20-a-day key. The pool now exposes Groq's prompt limit so the run still splits stages that are too big
+  // for one Groq request.
+  assert.deepEqual(chooseBrain({ GROQ_API_KEY: "q" }), { ok: true, kind: "pool" }, "GROQ_API_KEY alone picks the free pool");
+  assert.deepEqual(chooseBrain({ GROQ_API_KEY: "q", GEMINI_API_KEY: "g" }), { ok: true, kind: "pool" }, "with both keys, the free pool is chosen (Groq first inside)");
+  assert.equal(chooseBrain({ GROQ_API_KEY: "q", GROQ: "off" }).ok, false, "GROQ=off leaves the pool with no Groq, so nothing free is ready");
   const b = brainFromEnv({ GROQ_API_KEY: "q" });
   assert.ok(b.ok);
-  assert.equal(b.kind, "groq");
+  assert.equal(b.kind, "pool");
   assert.deepEqual(b.model.capabilities, { vision: false, webSearch: false, promptLimitTokens: 7200 });
   assert.equal(brainHealth({ GROQ_API_KEY: "q" }).pricing, "free tier (daily limits apply)");
-  assert.equal(brainHealth({ GROQ_API_KEY: "q" }).kind, "groq");
+  assert.equal(brainHealth({ GROQ_API_KEY: "q" }).kind, "pool");
+  assert.equal(brainHealth({ GROQ_API_KEY: "q" }).model, "zupona-free-brain-pool (Groq)");
 });
 
 test("with Groq and Gemini both set, Groq takes every call that fits and Gemini is only the fallback", async () => {
@@ -76,14 +79,16 @@ test("with Groq and Gemini both set, Groq takes every call that fits and Gemini 
   });
   const b = brainFromEnv({ GROQ_API_KEY: "q", GEMINI_API_KEY: "g" }, { fetch });
   assert.ok(b.ok);
-  assert.equal(b.kind, "groq");
-  assert.equal(b.model.capabilities?.promptLimitTokens, 7200, "the chain is Groq-sized, so the run keeps every call under its limit");
+  assert.equal(b.kind, "pool", "both keys -> the free pool (Groq first, Gemini fallback)");
+  assert.equal(b.model.capabilities?.promptLimitTokens, 7200, "the pool exposes Groq's prompt limit when Groq is on, so the run keeps every call under it");
   const r = await b.model.call({ stage: "s5:C1", system: [{ text: "M" }], messages: [{ role: "user", content: [{ text: "go" }] }], maxTokens: 1000, effort: "high" });
   assert.equal(r.text, "ok");
   assert.ok(urls[0].startsWith("https://api.groq.com/"), urls[0]);
-  // GROQ_FALLBACK=off keeps Gemini out of the chain completely: Groq alone.
+  // GROQ_FALLBACK=off keeps Gemini out of the pool completely: Groq alone.
   const alone = brainFromEnv({ GROQ_API_KEY: "q", GEMINI_API_KEY: "g", GROQ_FALLBACK: "off" });
-  assert.ok(alone.ok && alone.kind === "groq" && alone.model.capabilities?.promptLimitTokens === 7200);
+  assert.ok(alone.ok && alone.kind === "pool", "GROQ_FALLBACK=off -> the pool with only Groq");
+  assert.equal(alone.model.capabilities?.promptLimitTokens, 7200);
+  assert.equal(brainHealth({ GROQ_API_KEY: "q", GEMINI_API_KEY: "g", GROQ_FALLBACK: "off" }).model, "zupona-free-brain-pool (Groq)", "Gemini is excluded from the pool when GROQ_FALLBACK=off");
 });
 
 test("GEMINI_SEARCH=off turns Google Search off for Gemini only; unset keeps it on (the studio's setting)", () => {
