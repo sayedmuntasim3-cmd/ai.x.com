@@ -457,6 +457,33 @@ export async function runFilm(o) {
     return out;
   }
 
+    /**
+   * One research file from several parts of one write-up (a brain with a one-request prompt limit writes
+   * the pages up in parts): one claim kept once, unknowns and confusions unioned, facts renumbered.
+   * @param {string[]} replies @returns {any}
+   */
+  function mergeResearch(replies) {
+    /** @type {any[]} */
+    const facts = [];
+    const unknowns = new Set();
+    const doNotConfuse = new Set();
+    let subject = "";
+    const key = (/** @type {any} */ f) => String(f?.claim ?? "").trim().toLowerCase().replace(/\s+/g, " ");
+    for (const reply of replies) {
+      const data = extractJson(reply) ?? {};
+      subject = subject || String(data.subject ?? "");
+      for (const f of Array.isArray(data.facts) ? data.facts : []) {
+        const k = key(f);
+        if (!k || facts.some((g) => key(g) === k)) continue;
+        facts.push(f);
+      }
+      for (const u of Array.isArray(data.unknowns) ? data.unknowns : []) unknowns.add(String(u));
+      for (const u of Array.isArray(data.doNotConfuse) ? data.doNotConfuse : []) doNotConfuse.add(String(u));
+    }
+    facts.forEach((f, i) => { f.id = `F${String(i + 1).padStart(2, "0")}`; });
+    return { subject: subject || film.topic, facts, unknowns: [...unknowns], doNotConfuse: [...doNotConfuse] };
+  }
+
   /** @type {any} */
   const state = JSON.parse((await store.get("run.json")) ?? "null") ?? { film, model: model.name, stages: {}, usage: {}, costUsd: 0, gaps: [], status: "running" };
   // A failed or budget-stopped run that is started again resumes: finished stages are kept, the rest runs.
@@ -671,8 +698,25 @@ export async function runFilm(o) {
         throw Object.assign(new Error(why), { permanent: why });
       }
       if (!docs.length) throw new Error(`The research desk opened no readable pages (searched: ${queries.join("; ").slice(0, 300)}).`);
-      const text = await ask("research", [{ text: ctx("S0_S1", s01) }, { text: ctx("CORPUS", corpusText(docs)) }, { text: writeInstruction(story) }], 16000, { system: deskSystem });
-      const bound = bindToCorpus(extractJson(text), docs);
+      const head = ctx("S0_S1", s01);
+      const tail = writeInstruction(story);
+      const pages = corpusText(docs);
+      const material = [head, ctx("CORPUS", pages), tail].join("\n\n");
+      // A brain with a one-request prompt limit (Groq's free tier) cannot carry every opened page in one
+      // request: the pages are written up in parts and the parts merged, never a thinned corpus.
+      let data;
+      if (overLimit("research", material.length)) {
+        const chunkChars = Math.max(2000, Math.floor(roomFor("research") * 0.8) - head.length - tail.length);
+        /** @type {string[]} */
+        const chunks = [];
+        for (let i = 0; i < pages.length; i += chunkChars) chunks.push(pages.slice(i, i + chunkChars));
+        if (chunks.length > 1) state.gaps.push(`research: the pages (${pages.length} characters) were written up in ${chunks.length} parts, because one request of this brain carries at most ${limit} tokens; every page is in research-corpus.json.`);
+        const parts = await askParts("research", chunks.map((chunk) => [head, ctx("CORPUS", chunk), tail].join("\n\n")), 16000);
+        data = mergeResearch(parts);
+      } else {
+        data = extractJson(await ask("research", [{ text: head }, { text: ctx("CORPUS", pages) }, { text: tail }], 16000, { system: deskSystem }));
+      }
+      const bound = bindToCorpus(data, docs);
       if (bound.outside) state.gaps.push(`research: ${bound.outside} fact${bound.outside > 1 ? "s" : ""} cited no page the research desk opened and ${bound.outside > 1 ? "were" : "was"} dropped.`);
       const sites = new Set(docs.map((d) => d.site)).size;
       bound.research.desk = { queries, documents: docs.length, sites, providers: [...new Set(docs.map((d) => d.provider))] };
