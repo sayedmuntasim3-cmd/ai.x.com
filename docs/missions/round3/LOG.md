@@ -160,3 +160,26 @@ now finishes every stage with no prompt over 7,138 tokens: `status: done-with-ga
   shots; the designed moment ("Augustin Fresnel") renders on `SC0005-2`; the critic blocks on 3 logo shots.
 - **Next:** a failed clip must never leave black (hold the nearest picture or draw the shot's own brief), a short
   film must catch a repeated picture, and a logo-shot re-pick must happen before the gate.
+
+## A2 finish + A3 (first film), 29 Nov 2026
+
+- **A2, the black frame is fixed (`36b3650`):** a failed download used to keep the shot's empty text and the
+  renderer's dark ground, which is the 3.5 s of black at 15.1 s in the Apollo film and `SC0008-1` in the
+  Chicago self-test. `render/fallback-card.mjs` puts the shot's own brief on the house paper card, wired into
+  both failure branches; 5 tests (`render/fallback-card.test.mjs`). **Not yet seen in a rendered film** — the
+  next self-test run is where it can be observed.
+- **A2, still open:** the same aerial photo in three shots (`SC0003-2`, `SC0004-1`, `SC0004-2` share one URL).
+  `critic.repeatWindow` catches it (same URL twice inside 600 s → warn, > 3 pairs → block) but autofix has no
+  shot ids to re-pick from that finding, and for a 72-second film it is only a warning. The logo shots
+  (3) are a candidate-pool problem: autofix cannot find a logo-free picture because none was fetched.
+- **A3, the first film's script is written and held by tests:** `docs/first-film/deepwater-horizon/` now has
+  `script.json` (10 chapters, 2,391 words, ~16 min at 145-150 wpm plus gaps; a new chapter every 95-110 s of
+  speech; a visual hint per two sentences), `sources.md` (10 primary sources, claim-by-claim ledger),
+  `titles.md` (title, thumbnail, description, chapter marks) and `cold-open.txt` (the first 30 s, shot by shot).
+  Every number comes from the National Commission (2011), the BOEMRE/USCG joint investigation (2011), the CSB
+  (2014), the DOJ (2015) or NOAA/BOEM/EPA — the film says both the 4.9M government estimate and the court's
+  3.19M finding instead of choosing one.
+- **A3, the engine can read a written film:** `render/daily-voice.mjs --script <file>` narrates a written
+  script (its own lexicon included), `WRITTEN_FILMS` in `worker/daily-film.mjs` names the film and its file, and
+  `render/first-film.test.mjs` (7 tests) holds the script to the brief. **No narration has been made and no film
+  has been rendered from it yet**: this sandbox has no ffmpeg and no Kokoro, so the run has to happen in CI.
