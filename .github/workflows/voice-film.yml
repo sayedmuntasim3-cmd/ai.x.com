@@ -91,7 +91,7 @@ jobs:
       ZUPONA_MEDIA_CONCURRENCY: "6"
       # Task A2: every Node process in this film writes V8 coverage, so this film's own artifact can say which
       # modules really ran (local/coverage-report.mjs). The folder is read into run/coverage.md, then deleted.
-      NODE_V8_COVERAGE: ${{ runner.temp }}/v8cov
+      NODE_V8_COVERAGE: ${{ github.workspace }}/.v8cov
       VOICE_SELFTEST: ${{ inputs.selftest == 'yes' && '1' || '' }}
     steps:
       - name: Check the inputs
@@ -325,8 +325,8 @@ jobs:
           # A wiring map nobody measured is a guess: the film's own coverage names every module that ran, and
           # every one that was imported but never executed (docs/missions/round3/WIRING.md).
           mkdir -p run
-          node local/coverage-report.mjs --dir "$RUNNER_TEMP/v8cov" --root . --out run/coverage.md > /dev/null || echo "::warning::The coverage report could not be written."
-          rm -rf "$RUNNER_TEMP/v8cov"
+          node local/coverage-report.mjs --dir "$NODE_V8_COVERAGE" --root . --out run/coverage.md > /dev/null || echo "::warning::The coverage report could not be written."
+          rm -rf "$NODE_V8_COVERAGE"
       - name: Tell the studio what stopped it
         if: failure()
         run: |
