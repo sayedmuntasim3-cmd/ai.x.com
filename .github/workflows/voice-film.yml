@@ -435,6 +435,17 @@ jobs:
           node render/contact-sheet.mjs --film out/film.mp4 --timeline out/film.timeline.json --out out/film --cols 6 2>&1 | tee sheet.log
           # What the step really left, so a missing sheet is visible in the run, not only in an artifact.
           ls -l out/ | tail -n 20
+      - name: Judge the film against the best in the niche (free Gemini; never blocks the film)
+        # Task D1: our film is uploaded to Gemini's free Files API and asked the winners' own question
+        # (engine/src/youtube-watch.mjs schema), then scored against the medians Gemini measured in them
+        # (engine/src/film-judge.mjs): the score, the 5 biggest gaps (each naming its stage and file) and one
+        # picture beside the closest winning film are saved with the film. A quota answer stops it for the day.
+        continue-on-error: true
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          node render/film-judge.mjs --film out/film.mp4 --report out/film.report.json --out out/film.judge \
+            --sheet out/film.sheet-C1.jpg --site "$SITE" --id "$VOICE_ID" --ticket "$VOICE_TICKET" 2>&1 | tee judge.log
       - name: Save the edit pack (every shot, its words, six free pictures)
         # "My films" reads this to show the shots and offers the swaps; the film is delivered either
         # way, so a packing problem is a warning, never a stopped film.
@@ -473,6 +484,7 @@ jobs:
             out/
             !out/*.mp4
             sheet.log
+            judge.log
             shorts/
             shorts.log
           retention-days: 14

@@ -2,8 +2,8 @@
 // and follow the film. The recording stays private; its words are the script, unchanged.
 const $ = (s) => document.querySelector(s);
 const T = {
-  en: { make: "Make the film on the studio's machines", key: "Studio key", up: (p) => `Uploading… ${p}%`, start: "Starting…", noFile: "Choose a recording first.", noKey: "Enter your studio key.", badKey: "That studio key is not right.", surah: "The surah is a number from 1 to 114, or leave it empty and the recording is read for you.", ask: "We could not be sure which passage this is. Please choose the surah.", pick: "Surah (1-114)", cont: "Continue", pickBad: "Choose the surah: a number from 1 to 114.", dl: "Download the film", cap: (e) => `Download captions (.${e})`, review: "A Quran film is never published before a qualified scholar has reviewed it.", stopped: "Stopped", net: "No connection. Try again." },
-  bn: { make: "স্টুডিওর মেশিনে ফিল্ম বানান", key: "স্টুডিও কী", up: (p) => `আপলোড হচ্ছে… ${p}%`, start: "শুরু হচ্ছে…", noFile: "আগে একটি রেকর্ডিং বেছে নিন।", noKey: "স্টুডিও কী দিন।", badKey: "স্টুডিও কী ঠিক নয়।", surah: "সূরা ১ থেকে ১১৪-এর মধ্যে একটি সংখ্যা, অথবা খালি রাখুন—রেকর্ডিং পড়ে সূরাগুলো খুঁজে নেওয়া হবে।", ask: "কোন অংশটি তা নিশ্চিত হওয়া যায়নি। অনুগ্রহ করে সূরাটি বেছে নিন।", pick: "সূরা (১-১১৪)", cont: "এগিয়ে যান", pickBad: "সূরা বেছে নিন: ১ থেকে ১১৪-এর একটি সংখ্যা।", dl: "ফিল্ম ডাউনলোড করুন", cap: (e) => `ক্যাপশন ডাউনলোড (.${e})`, review: "কুরআনের ফিল্ম একজন যোগ্য আলেমের রিভিউ ছাড়া কখনো প্রকাশ হয় না।", stopped: "থেমে গেছে", net: "সংযোগ নেই। আবার চেষ্টা করুন।" },
+  en: { make: "Make the film on the studio's machines", key: "Studio key", up: (p) => `Uploading… ${p}%`, start: "Starting…", noFile: "Choose a recording first.", noKey: "Enter your studio key.", badKey: "That studio key is not right.", surah: "The surah is a number from 1 to 114, or leave it empty and the recording is read for you.", ask: "We could not be sure which passage this is. Please choose the surah.", pick: "Surah (1-114)", cont: "Continue", pickBad: "Choose the surah: a number from 1 to 114.", dl: "Download the film", cap: (e) => `Download captions (.${e})`, review: "A Quran film is never published before a qualified scholar has reviewed it.", stopped: "Stopped", net: "No connection. Try again.", judge: (s) => `Film score: ${s} of 100 against the best films in this niche.`, gap: "Biggest gap", unmeasured: "Some checks could not be measured and are left out of the score.", beside: "Our film beside the best films", judgeTitle: "How it compares" },
+  bn: { make: "স্টুডিওর মেশিনে ফিল্ম বানান", key: "স্টুডিও কী", up: (p) => `আপলোড হচ্ছে… ${p}%`, start: "শুরু হচ্ছে…", noFile: "আগে একটি রেকর্ডিং বেছে নিন।", noKey: "স্টুডিও কী দিন।", badKey: "স্টুডিও কী ঠিক নয়।", surah: "সূরা ১ থেকে ১১৪-এর মধ্যে একটি সংখ্যা, অথবা খালি রাখুন—রেকর্ডিং পড়ে সূরাগুলো খুঁজে নেওয়া হবে।", ask: "কোন অংশটি তা নিশ্চিত হওয়া যায়নি। অনুগ্রহ করে সূরাটি বেছে নিন।", pick: "সূরা (১-১১৪)", cont: "এগিয়ে যান", pickBad: "সূরা বেছে নিন: ১ থেকে ১১৪-এর একটি সংখ্যা।", dl: "ফিল্ম ডাউনলোড করুন", cap: (e) => `ক্যাপশন ডাউনলোড (.${e})`, review: "কুরআনের ফিল্ম একজন যোগ্য আলেমের রিভিউ ছাড়া কখনো প্রকাশ হয় না।", stopped: "থেমে গেছে", net: "সংযোগ নেই। আবার চেষ্টা করুন।", judge: (s) => `ফিল্মের স্কোর: এই নিশের সেরা ফিল্মগুলোর তুলনায় ১০০-এর মধ্যে ${s}।`, gap: "সবচেয়ে বড় ঘাটতি", unmeasured: "কিছু পরীক্ষা মাপা যায়নি, তাই সেগুলো স্কোরের বাইরে।", beside: "সেরা ফিল্মগুলোর পাশে আমাদের ফিল্ম", judgeTitle: "তুলনা" },
 };
 const lang = () => (document.documentElement.lang === "bn" ? "bn" : "en");
 const t = (k, ...a) => { const v = T[lang()][k]; return typeof v === "function" ? v(...a) : v; };
@@ -67,6 +67,19 @@ function init() {
       a.className = "go caption-file";
       a.textContent = t("cap", ext);
       out.appendChild(a);
+    }
+    // The reference judge (D1): our film watched with the winners' own eyes and scored against their medians.
+    if (v.judge) {
+      const box = document.createElement("section");
+      box.className = "judge";
+      const head = document.createElement("p");
+      head.className = "status";
+      head.textContent = `${t("judgeTitle")}: ${t("judge", v.judge.score)}`;
+      box.appendChild(head);
+      for (const g of (v.judge.gaps ?? []).slice(0, 5)) { const p = document.createElement("p"); p.className = "muted small"; p.textContent = `${t("gap")}: ${g.text?.[lang()] ?? g.id}`; box.appendChild(p); }
+      if (v.judge.unmeasured) { const p = document.createElement("p"); p.className = "muted small"; p.textContent = t("unmeasured"); box.appendChild(p); }
+      if (v.judge.image) { const a = document.createElement("a"); a.href = v.judge.image; a.className = "go"; a.textContent = t("beside"); box.appendChild(a); }
+      out.appendChild(box);
     }
     if (!["done", "awaiting-review", "failed", "needs-surah"].includes(v.status)) setTimeout(() => follow(id), 10000);
   };

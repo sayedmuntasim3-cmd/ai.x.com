@@ -252,3 +252,16 @@ now finishes every stage with no prompt over 7,138 tokens: `status: done-with-ga
 - A real film run the owner dispatched on main (`46224994313`, voice `66afd450`, 29 Nov 2026) carried the new judge
   step but never reached it: the "listen, plan, master" step failed at the master's pitch proof (see the first
   manual gap in `GAPS.md`). D1 is therefore still unseen on a real film, and the run's own log shows why.
+
+## D1 came back from a merge that never saw it (29 Nov 2026)
+
+- PR #138 (`Q4`, commit `cd3b774`) was cut before D1 and merged with its own resolution, so the merge **deleted**
+  D1's wiring while adding the surah ask: the judge routes and the film page's judge block (`worker/voice-api.mjs`,
+  `public/studio/voice-upload.js`), `GET /api/judges` (`worker/health-api.mjs`), the judge step in
+  `.github/workflows/voice-film.yml`, the trend and `GAPS.md` writing in `local/health-digest.mjs`, and every
+  `judge.*` message. Its own tests were gone with them, so CI stayed green — the engine job never sees the Worker.
+- Restored on top of `cd3b774`, keeping Q4 (the surah field, `needs-surah`, the studio's surah form) and putting
+  D1 back beside it: judge routes, judge picture, reference list, the page's score and gaps, the workflow step and
+  its `judge.log`, the digest's trend and `GAPS.md`, and both tests (25 worker tests now, Q4's and D1's together).
+- Lesson for the next merge: if a branch predates a mission, its resolution has to be checked against the files the
+  mission touched — `git diff <branch-point>..main -- <mission files>` before merging, not only a green CI.

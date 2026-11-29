@@ -27,6 +27,11 @@
  *   POST /api/voice/:id/voice            { bytes } -> open the upload of the daily film's narration; then parts/:n and complete   (ticket, daily film only)
  *   GET  /api/voice/:id/ledger           the channel's Craft Ledger (R2 channel/craft-ledger.json), for the next film's targets   (ticket, or Bearer STUDIO_TOKEN)
  *   POST /api/voice/:id/ledger           { report, genre? } the finished film's critic measures, recorded under this id   (ticket, or Bearer STUDIO_TOKEN)
+ *   POST /api/voice/:id/judge            the reference judge of this film: score out of 100, the 5 gaps, the measurements   (ticket)
+ *   GET  /api/voice/:id/judge            that judgment   (Bearer STUDIO_TOKEN, or ?ticket=download)
+ *   PUT  /api/voice/:id/judge/image      the side-by-side picture (JPEG, under 4 MB)   (ticket)
+ *   GET  /api/voice/:id/judge/image      that picture   (?ticket=download, or Bearer STUDIO_TOKEN)
+ *   GET  /api/voice/:id/reference        the watched winning films (R2 research/youtube-watch), for the side-by-side   (ticket, or Bearer STUDIO_TOKEN)
  *
  * The recording stays private in R2 (bucket FILMS, voice/<id>/...). Files go up in
  * pieces (R2 multipart), so a 40-minute WAV fits under Cloudflare's 100 MB request
@@ -41,6 +46,8 @@ import { GROQ_MODELS, GROQ_PROMPT_LIMIT, groqMessages, groqModel, promptTokens }
 import { freeBrainPool } from "./brain-pool.mjs";
 import { nextDailyTopic } from "./daily-film.mjs";
 import { checkGithubOidc } from "./github-oidc.mjs";
+import { checkJudgeRecord } from "../engine/src/film-judge.mjs";
+import { WATCH_PREFIX } from "./youtube-watch-api.mjs";
 
 /** The Craft Ledger's one home: next to channel/lessons.json, one ledger for every film of the channel. */
 export const LEDGER_KEY = "channel/craft-ledger.json";
@@ -257,7 +264,7 @@ async function save(bucket, rec) {
 /** A record as the creator sees it (no upload ids, no keys). @param {any} rec */
 function publicView(rec) {
   const draft = rec.film?.draft === true;
-  return { id: rec.id, swaps: Array.isArray(rec.swaps) ? rec.swaps.length : 0, kind: rec.kind, topic: rec.topic, fileName: rec.fileName, bytes: rec.bytes, surah: rec.surah, ayat: rec.ayat, reciter: rec.reciter, createdAt: rec.createdAt, status: statusOf(rec), progress: rec.progress ?? [], run: rec.run ?? null, film: rec.film ? { bytes: rec.film.bytes, seconds: rec.film.seconds ?? null } : null, draft, blocks: draft ? cleanBlocks(rec.film?.blocks) : [], release: rec.release ?? null, report: rec.report ?? null };
+  return { id: rec.id, swaps: Array.isArray(rec.swaps) ? rec.swaps.length : 0, kind: rec.kind, topic: rec.topic, fileName: rec.fileName, bytes: rec.bytes, surah: rec.surah, ayat: rec.ayat, reciter: rec.reciter, createdAt: rec.createdAt, status: statusOf(rec), progress: rec.progress ?? [], run: rec.run ?? null, film: rec.film ? { bytes: rec.film.bytes, seconds: rec.film.seconds ?? null } : null, draft, blocks: draft ? cleanBlocks(rec.film?.blocks) : [], release: rec.release ?? null, report: rec.report ?? null, judge: rec.judge ?? null };
 }
 
 /**
@@ -604,7 +611,7 @@ export async function handleVoice(request, env, url, deps = {}) {
     if (!owner) return json({ error: "Wrong studio token." }, 401);
     if (rec.uploadId) await bucket.resumeMultipartUpload(rec.audioKey, rec.uploadId).abort().catch(() => {});
     if (rec.filmUpload) await bucket.resumeMultipartUpload(rec.filmUpload.key, rec.filmUpload.uploadId).abort().catch(() => {});
-    await bucket.delete([rec.audioKey, `voice/${id}/film.mp4`, `voice/${id}/film.srt`, `voice/${id}/film.vtt`, recordKey(id)]);
+    await bucket.delete([rec.audioKey, `voice/${id}/film.mp4`, `voice/${id}/film.srt`, `voice/${id}/film.vtt`, `voice/${id}/judge.json`, `voice/${id}/judge.jpg`, recordKey(id)]);
     return json({ ok: true, deleted: id });
   }
 
@@ -619,6 +626,8 @@ export async function handleVoice(request, env, url, deps = {}) {
       const have = Object.fromEntries(Object.keys(rec.captions).filter((e) => e === "srt" || e === "vtt").map((e) => [e, `/api/voice/${id}/captions/${e}?ticket=${dl}`]));
       if (Object.keys(have).length) view.captions = have;
     }
+    // The reference judge (D1): the score, the biggest gaps and the picture beside the closest winner.
+    if (rec.judge) view.judge = { ...rec.judge, image: rec.judgeImage ? `/api/voice/${id}/judge/image?ticket=${dl}` : null };
     // Quran: the reviewer listens to the uploaded recording and taps each ayah end (POST /marks).
     if (rec.kind === "quran" && rec.uploaded) view.listen = `/api/voice/${id}/audio?ticket=${await makeTicket(env.STUDIO_TOKEN, id, "listen", DOWNLOAD_TICKET_SECONDS, now())}`;
     return json(view);
@@ -665,6 +674,62 @@ export async function handleVoice(request, env, url, deps = {}) {
     }
     const res = await (deps.fetch ?? fetch)(up.toString(), { headers: { "user-agent": "zupona-studio" } });
     return new Response(res.body, { status: res.status, headers: { "content-type": res.headers.get("content-type") ?? "application/json", "cache-control": "no-store" } });
+  }
+
+  // The reference judge (D1): our film watched with the winners' own schema, scored against their medians.
+  // The runner sends it after the film is delivered; a judgment is data from a model, so it is checked first.
+  if (sub === "judge" && method === "POST") {
+    if (!runner) return json({ error: "Wrong ticket." }, 401);
+    const body = /** @type {any} */ (await request.json().catch(() => null));
+    const checked = checkJudgeRecord(body);
+    if (!checked.ok) return json({ error: checked.error }, 400);
+    const record = { ...checked.value, filmId: id };
+    await bucket.put(`voice/${id}/judge.json`, JSON.stringify(record), { httpMetadata: { contentType: "application/json" } });
+    rec.judge = { score: record.score, outOf: 100, at: record.at, model: record.model, gaps: (record.gaps ?? []).slice(0, 5), unmeasured: (record.checks ?? []).filter((/** @type {any} */ c) => c.earned === null).length };
+    await save(bucket, rec);
+    return json({ ok: true, score: record.score }, 201);
+  }
+
+  if (sub === "judge" && method === "GET") {
+    const allowed = owner || (await checkTicket(env.STUDIO_TOKEN, id, ticket, ["download", "runner"], now()));
+    if (!allowed) return json({ error: "This link has expired. Open the film again in the studio." }, 401);
+    const o = await bucket.get(`voice/${id}/judge.json`);
+    if (!o) return json({ error: "This film has not been judged yet." }, 404);
+    return new Response(o.body, { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
+  }
+
+  if (sub === "judge/image" && method === "PUT") {
+    if (!runner) return json({ error: "Wrong ticket." }, 401);
+    if (!String(request.headers.get("content-type") ?? "").startsWith("image/jpeg")) return json({ error: "The picture must be a JPEG." }, 415);
+    const bytes = new Uint8Array(await request.arrayBuffer());
+    if (!bytes.byteLength || bytes.byteLength > 4_000_000) return json({ error: "The picture must be under 4 MB." }, 400);
+    await bucket.put(`voice/${id}/judge.jpg`, bytes, { httpMetadata: { contentType: "image/jpeg" } });
+    rec.judgeImage = true;
+    await save(bucket, rec);
+    return json({ ok: true, bytes: bytes.byteLength }, 201);
+  }
+
+  if (sub === "judge/image" && method === "GET") {
+    const allowed = owner || (await checkTicket(env.STUDIO_TOKEN, id, ticket, ["download", "runner"], now()));
+    if (!allowed) return json({ error: "This link has expired. Open the film again in the studio." }, 401);
+    const o = await bucket.get(`voice/${id}/judge.jpg`);
+    if (!o) return json({ error: "This film has no side-by-side picture yet." }, 404);
+    return new Response(o.body, { headers: { "content-type": "image/jpeg", "content-length": String(o.size), "cache-control": "no-store" } });
+  }
+
+  // The winning films Gemini already measured, so the runner can put our sheet beside the closest one.
+  if (sub === "reference" && method === "GET") {
+    if (!runner && !owner) return json({ error: "Wrong ticket." }, 401);
+    const page = await bucket.list({ prefix: WATCH_PREFIX, limit: 100 });
+    /** @type {any[]} */
+    const records = [];
+    for (const o of page.objects ?? []) {
+      if (!/\/[A-Za-z0-9_-]{11}\.json$/.test(o.key)) continue;
+      const got = await bucket.get(o.key);
+      if (!got) continue;
+      try { records.push(JSON.parse(await got.text())); } catch { /* a broken record is simply not a reference */ }
+    }
+    return json({ records });
   }
 
   if (sub === "film" && method === "POST") {
