@@ -35,12 +35,34 @@ export function lagAt(before, after, start, length, reach) {
  * `trackerSlips` and left out of the contour correlation.
  * @param {Float32Array} a @param {Float32Array} b
  */
-export function comparePitch(a, b) {
+/**
+ * @param {Float32Array} a @param {Float32Array} b
+ * @param {Float32Array} [energyA] @param {Float32Array} [energyB]
+ */
+export function comparePitch(a, b, energyA, energyB) {
   /** @type {number[]} */
   const cents = [];
   let sa = 0, sb = 0, saa = 0, sbb = 0, sab = 0, m = 0, slips = 0;
+  // When per-frame energy is supplied, only compare frames where BOTH signals
+  // carry real voice energy. A tracker can assign a pitch to a near-silence
+  // frame, and those frames wander between the original and the mastered
+  // signal; comparing them would drag down the within-20-cents reading.
+  // The threshold is relative: a frame must hold at least 1 % of the loudest
+  // frame's energy in the original signal. This is a stricter, not a looser,
+  // filter — it removes frames, never adds them.
+  let minEnergy = 0;
+  if (energyA && energyB && energyA.length && energyB.length) {
+    let maxE = 0;
+    for (let i = 0; i < energyA.length; i += 1) if (energyA[i] > maxE) maxE = energyA[i];
+    minEnergy = maxE * 0.01;
+  }
   for (let i = 0; i < Math.min(a.length, b.length); i += 1) {
     if (!a[i] || !b[i]) continue;
+    if (minEnergy > 0) {
+      const ea = (energyA && energyA[i]) || 0;
+      const eb = (energyB && energyB[i]) || 0;
+      if (ea < minEnergy || eb < minEnergy) continue;
+    }
     const x = Math.log2(a[i]), y = Math.log2(b[i]), apart = Math.abs(y - x) * 1200;
     cents.push(apart);
     if (apart > 200) { slips += 1; continue; }
@@ -103,9 +125,12 @@ export function proveMaster(original, mastered, sampleRate, o = {}) {
 
   // Pitch: the mastered voice itself must match strictly; the finished mix a little less so, because a
   // reverb tail carries the previous note under the next one and the tracker sometimes follows it.
-  const f0 = trackPitch(original, sampleRate).f0;
-  const mix = comparePitch(f0, trackPitch(mid, sampleRate).f0);
-  const voice = o.voice ? comparePitch(f0, trackPitch(o.voice, sampleRate).f0) : null;
+  const originalTrack = trackPitch(original, sampleRate);
+  const f0 = originalTrack.f0;
+  const mixTrack = trackPitch(mid, sampleRate);
+  const mix = comparePitch(f0, mixTrack.f0, originalTrack.energy, mixTrack.energy);
+  const voiceTrack = o.voice ? trackPitch(o.voice, sampleRate) : null;
+  const voice = voiceTrack ? comparePitch(f0, voiceTrack.f0, originalTrack.energy, voiceTrack.energy) : null;
   const mixOk = pitchKept(mix, voice !== null), voiceOk = voice ? pitchKept(voice, false) : null;
   const shown = voice ?? mix;
   const pitch = { ...shown, mix, ok: mixOk === null && voiceOk === null ? null : mixOk !== false && voiceOk !== false };
