@@ -2,8 +2,8 @@
 // and follow the film. The recording stays private; its words are the script, unchanged.
 const $ = (s) => document.querySelector(s);
 const T = {
-  en: { make: "Make the film on the studio's machines", key: "Studio key", up: (p) => `Uploading… ${p}%`, start: "Starting…", noFile: "Choose a recording first.", noKey: "Enter your studio key.", badKey: "That studio key is not right.", surah: "The surah is a number from 1 to 114, or leave it empty and the recording is read for you.", dl: "Download the film", review: "A Quran film is never published before a qualified scholar has reviewed it.", stopped: "Stopped", net: "No connection. Try again." },
-  bn: { make: "স্টুডিওর মেশিনে ফিল্ম বানান", key: "স্টুডিও কী", up: (p) => `আপলোড হচ্ছে… ${p}%`, start: "শুরু হচ্ছে…", noFile: "আগে একটি রেকর্ডিং বেছে নিন।", noKey: "স্টুডিও কী দিন।", badKey: "স্টুডিও কী ঠিক নয়।", surah: "সূরা ১ থেকে ১১৪-এর মধ্যে একটি সংখ্যা, অথবা খালি রাখুন—রেকর্ডিং পড়ে সূরাগুলো খুঁজে নেওয়া হবে।", dl: "ফিল্ম ডাউনলোড করুন", review: "কুরআনের ফিল্ম একজন যোগ্য আলেমের রিভিউ ছাড়া কখনো প্রকাশ হয় না।", stopped: "থেমে গেছে", net: "সংযোগ নেই। আবার চেষ্টা করুন।" },
+  en: { make: "Make the film on the studio's machines", key: "Studio key", up: (p) => `Uploading… ${p}%`, start: "Starting…", noFile: "Choose a recording first.", noKey: "Enter your studio key.", badKey: "That studio key is not right.", surah: "The surah is a number from 1 to 114, or leave it empty and the recording is read for you.", dl: "Download the film", cap: (e) => `Download captions (.${e})`, review: "A Quran film is never published before a qualified scholar has reviewed it.", stopped: "Stopped", net: "No connection. Try again." },
+  bn: { make: "স্টুডিওর মেশিনে ফিল্ম বানান", key: "স্টুডিও কী", up: (p) => `আপলোড হচ্ছে… ${p}%`, start: "শুরু হচ্ছে…", noFile: "আগে একটি রেকর্ডিং বেছে নিন।", noKey: "স্টুডিও কী দিন।", badKey: "স্টুডিও কী ঠিক নয়।", surah: "সূরা ১ থেকে ১১৪-এর মধ্যে একটি সংখ্যা, অথবা খালি রাখুন—রেকর্ডিং পড়ে সূরাগুলো খুঁজে নেওয়া হবে।", dl: "ফিল্ম ডাউনলোড করুন", cap: (e) => `ক্যাপশন ডাউনলোড (.${e})`, review: "কুরআনের ফিল্ম একজন যোগ্য আলেমের রিভিউ ছাড়া কখনো প্রকাশ হয় না।", stopped: "থেমে গেছে", net: "সংযোগ নেই। আবার চেষ্টা করুন।" },
 };
 const lang = () => (document.documentElement.lang === "bn" ? "bn" : "en");
 const t = (k, ...a) => { const v = T[lang()][k]; return typeof v === "function" ? v(...a) : v; };
@@ -34,6 +34,15 @@ function init() {
     out.appendChild(ol);
     if (v.status === "awaiting-review") { const p = document.createElement("p"); p.className = "muted small"; p.textContent = t("review"); out.appendChild(p); }
     if (v.download) { const a = document.createElement("a"); a.href = v.download; a.className = "go"; a.textContent = t("dl"); out.appendChild(a); }
+    // The film's own caption track, for the YouTube upload: the documentary carries no burned-in subtitles.
+    if (v.captions) for (const ext of ["srt", "vtt"]) {
+      if (!v.captions[ext]) continue;
+      const a = document.createElement("a");
+      a.href = v.captions[ext];
+      a.className = "go caption-file";
+      a.textContent = t("cap", ext);
+      out.appendChild(a);
+    }
     if (!["done", "awaiting-review", "failed"].includes(v.status)) setTimeout(() => follow(id), 10000);
   };
   const last = read("studio-voice-id");
