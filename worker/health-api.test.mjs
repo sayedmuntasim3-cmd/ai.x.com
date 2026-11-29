@@ -40,3 +40,22 @@ test("no digest yet: a clear note, not an error", async () => {
   assert.equal(got.report, null);
   assert.match(got.note, /No daily report yet/);
 });
+
+test("GET /api/judges: every judged film's score, newest first, for the owner only", async () => {
+  const films = bucket();
+  films.list = async () => ({ delimitedPrefixes: ["voice/11111111-2222-3333-4444-555555555555/", "voice/22222222-2222-3333-4444-555555555555/", "voice/notes/"], truncated: false });
+  const judge = (score, at) => JSON.stringify({ score, at, model: "gemini-3.8-flash", gaps: [{ id: "hook", stage: "shot plan", file: "local/voice-film.mjs", text: { en: "The hook is late.", bn: "হুক দেরিতে।" } }] });
+  films.m.set("voice/11111111-2222-3333-4444-555555555555/judge.json", judge(63, "2026-11-28T10:00:00Z"));
+  films.m.set("voice/22222222-2222-3333-4444-555555555555/judge.json", judge(70, "2026-11-29T10:00:00Z"));
+  films.m.set("voice/notes/judge.json", "{broken");
+  const env = { FILMS: films, STUDIO_TOKEN: "key" };
+  const url = new URL("https://x/api/judges");
+  const res = await handleHealthReport(new Request(url, { headers: { authorization: "Bearer key" } }), env, url, { sameToken, json });
+  assert.equal(res?.status, 200);
+  const got = await res.json();
+  assert.deepEqual(got.judges.map((j) => j.score), [70, 63], "newest first, and a broken record is not a score");
+  assert.equal(got.judges[0].filmId, "22222222-2222-3333-4444-555555555555");
+  assert.ok(got.judges[0].gaps[0].text.bn.length > 0);
+  const refused = await handleHealthReport(new Request(url, { headers: { authorization: "Bearer nope" } }), env, url, { sameToken, json });
+  assert.equal(refused?.status, 401);
+});

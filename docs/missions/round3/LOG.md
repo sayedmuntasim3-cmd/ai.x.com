@@ -183,3 +183,36 @@ now finishes every stage with no prompt over 7,138 tokens: `status: done-with-ga
   script (its own lexicon included), `WRITTEN_FILMS` in `worker/daily-film.mjs` names the film and its file, and
   `render/first-film.test.mjs` (7 tests) holds the script to the brief. **No narration has been made and no film
   has been rendered from it yet**: this sandbox has no ffmpeg and no Kokoro, so the run has to happen in CI.
+
+## D1 — our film is judged with the winners' own eyes (29 Nov 2026)
+
+- **What now works.** Every finished film is uploaded to Gemini's free Files API and asked *exactly* the
+  question the platform already asks about winning films (`engine/src/youtube-watch.mjs`: same schema, same
+  prompt). The answer is validated by the same `validateWatch` (an answer that fails its check is never
+  stored), then scored out of 100 against the medians Gemini measured in those winners
+  (`engine/src/film-judge.mjs`: hook 20, cut rate 15, graphics 15, pacing 15, story shape 15, ending 10,
+  sound 10). Each of the 5 biggest gaps names its stage and the file that must change
+  (`local/voice-film.mjs`, `render/render-film.mjs`, `render/mix.mjs`); a measure the film's reports do not
+  carry is left out of the score, never counted as a pass or a zero. The judge rides on the film's record
+  (`POST/GET /api/voice/:id/judge`), its page shows the score and the gap in en + bn
+  (`public/studio/voice-upload.js`), and one JPEG puts our contact sheet beside the closest winning film's
+  numbers (`PUT /api/voice/:id/judge/image`; the storyboard images YouTube serves are not reachable from a
+  runner, so the winner's side is Gemini's own description of it, as the task allows).
+- **Daily practice loop.** `local/health-digest.mjs` reads `GET /api/judges`, writes the score trend day by day
+  into the digest, and writes the biggest gap of every judged film as a task line in
+  `docs/missions/round3/GAPS.md` (`.github/workflows/health-digest.yml` commits that one file). Daily films go
+  through `voice-film.yml`, so they are judged automatically with no extra step.
+- **Free, and it never loops.** Two models at most (`gemini-3.8-flash`, then `gemini-3.5-flash-lite`), one
+  upload, one question; a 429/quota answer writes `out/film.judge.skipped.json` and stops for the day. The step
+  is `continue-on-error`, so no judge can ever block or delay a film's delivery.
+- **Proof:** `engine/test/film-judge.test.mjs` (7 tests): a film like the winners scores ≥90 with no gap; a slow
+  film's gaps are ordered by loss and **every named file exists in this repository**; unmeasured checks are
+  excluded (80 of 100 possible with no report); the record is checked before storage; GAPS.md keeps
+  hand-written lines, writes one line per film and never duplicates one; the trend is one line per Pacific day.
+- **Routes are tested, not just written:** `worker/voice-api.test.mjs` (one new test) stores a judgment, shows
+  it on the owner's film view with both languages, refuses it without the runner's ticket or with a score of
+  140, refuses a non-JPEG picture, and serves both the judgment and the picture on a download link;
+  `worker/health-api.test.mjs` (one new test) lists every judged film newest first and refuses a stranger.
+- **NOT verified:** no real film has been judged yet. This sandbox has no `GEMINI_API_KEY`, no ffmpeg and no
+  rendered film, so the Files API upload, the side-by-side JPEG and the two daily films scored in a row
+  (D1's "done when") are unproven until the next `voice-film.yml` run with the key present.
