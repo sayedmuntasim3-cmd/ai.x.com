@@ -8,9 +8,17 @@
  * critic read were the join's own zeros, not the film's. Every counter the parts produced is added
  * here, and a part's warnings travel into the film's report, so a black stretch inside one part is
  * named in the report the gate sees.
+ *
+ * Two counters are NOT added: `segmentsRendered` and `segmentsCached` count the work one render did.
+ * The join renders no shot, so its own zero is the truth about the join; the parts' reports still carry
+ * what each part rendered, and the joined report must not claim the join re-rendered the film
+ * (render/render.test.mjs: "the join renders no shot").
  */
 
 import { readFileSync } from "node:fs";
+
+/** Counters of work done by one render: the join does none of it, so it does not inherit them. */
+const NOT_MERGED = new Set(["segmentsRendered", "segmentsCached"]);
 
 /**
  * @param {Record<string, number>} stats the joined render's own counters (mutated)
@@ -33,6 +41,7 @@ export function mergePartStats(stats, warnings, parts, read = readFileSync) {
       continue;
     }
     for (const key of Object.keys(stats)) {
+      if (NOT_MERGED.has(key)) continue;
       const counted = Number(report?.stats?.[key]);
       if (Number.isFinite(counted)) stats[key] += counted;
     }

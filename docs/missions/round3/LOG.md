@@ -206,9 +206,45 @@ now finishes every stage with no prompt over 7,138 tokens: `status: done-with-ga
 - **NOT verified:** no real film has been run with a real recitation and no surah; the locate was proven on a
   word-timed fixture, not on a runner with the Quran recognizer. The studio's ask panel has not been seen in a
   browser (no browser here). Proof film link: none yet — the next Quran upload with no surah on main is the proof.
-- **CI was red before Q4 (fixed here, cause not threshold):** `render/render.test.mjs` still expected a joined
-  report's `segmentsRendered` to be 0 ("the join renders no shot"), but A2's `render/part-stats.mjs` makes the joined
-  report carry the parts' counters on purpose — the Apollo film's zeros were the bug A2 fixed. The assertion now
-  checks the join's report against the sum of its parts' shots (and that the parts' transitions arrived), while the
-  test still holds the joined frames and sound sample-for-sample equal to one render. Reproduced locally with
-  ffmpeg and ffprobe, then passes; the same test was the only failure of `main`'s Engine checks (run 46219081236).
+- **What now works.** Every finished film is uploaded to Gemini's free Files API and asked *exactly* the
+  question the platform already asks about winning films (`engine/src/youtube-watch.mjs`: same schema, same
+  prompt). The answer is validated by the same `validateWatch` (an answer that fails its check is never
+  stored), then scored out of 100 against the medians Gemini measured in those winners
+  (`engine/src/film-judge.mjs`: hook 20, cut rate 15, graphics 15, pacing 15, story shape 15, ending 10,
+  sound 10). Each of the 5 biggest gaps names its stage and the file that must change
+  (`local/voice-film.mjs`, `render/render-film.mjs`, `render/mix.mjs`); a measure the film's reports do not
+  carry is left out of the score, never counted as a pass or a zero. The judge rides on the film's record
+  (`POST/GET /api/voice/:id/judge`), its page shows the score and the gap in en + bn
+  (`public/studio/voice-upload.js`), and one JPEG puts our contact sheet beside the closest winning film's
+  numbers (`PUT /api/voice/:id/judge/image`; the storyboard images YouTube serves are not reachable from a
+  runner, so the winner's side is Gemini's own description of it, as the task allows).
+- **Daily practice loop.** `local/health-digest.mjs` reads `GET /api/judges`, writes the score trend day by day
+  into the digest, and writes the biggest gap of every judged film as a task line in
+  `docs/missions/round3/GAPS.md` (`.github/workflows/health-digest.yml` commits that one file). Daily films go
+  through `voice-film.yml`, so they are judged automatically with no extra step.
+- **Free, and it never loops.** Two models at most (`gemini-3.8-flash`, then `gemini-3.5-flash-lite`), one
+  upload, one question; a 429/quota answer writes `out/film.judge.skipped.json` and stops for the day. The step
+  is `continue-on-error`, so no judge can ever block or delay a film's delivery.
+- **Proof:** `engine/test/film-judge.test.mjs` (7 tests): a film like the winners scores ≥90 with no gap; a slow
+  film's gaps are ordered by loss and **every named file exists in this repository**; unmeasured checks are
+  excluded (80 of 100 possible with no report); the record is checked before storage; GAPS.md keeps
+  hand-written lines, writes one line per film and never duplicates one; the trend is one line per Pacific day.
+- **Routes are tested, not just written:** `worker/voice-api.test.mjs` (one new test) stores a judgment, shows
+  it on the owner's film view with both languages, refuses it without the runner's ticket or with a score of
+  140, refuses a non-JPEG picture, and serves both the judgment and the picture on a download link;
+  `worker/health-api.test.mjs` (one new test) lists every judged film newest first and refuses a stranger.
+- **NOT verified:** no real film has been judged yet. This sandbox has no `GEMINI_API_KEY`, no ffmpeg and no
+  rendered film, so the Files API upload, the side-by-side JPEG and the two daily films scored in a row
+  (D1's "done when") are unproven until the next `voice-film.yml` run with the key present.
+
+## CI on main was red (29 Nov 2026)
+
+- `render/render.test.mjs` "a chunked render … gives the same frames and sound as one render" failed on the
+  "platform" job of run 46219081236 (commit `cd7cc73`): `the join renders no shot 10 !== 0`. Cause: A2's
+  `mergePartStats` added **every** part counter to the join's report, including `segmentsRendered`, so the join
+  claimed to have re-rendered the film's shots. Fixed in `render/part-stats.mjs`: the counters of work one render
+  did (`segmentsRendered`, `segmentsCached`) are no longer inherited by the join; transitions, designed shots,
+  depth shots, failed clips and warnings still are (that is what the gate reads). `render/part-stats.test.mjs`
+  now asserts both halves of that rule. Verified on CI (see the run link on the commit).
+- The "engine" job of the same commit failed because the judge's message lines were left out of the first D1
+  commit (`engine/src/messages.mjs`); committed in `7c52088`.
