@@ -100,10 +100,34 @@ question for every module: **did it run in a real film?** — with the evidence,
 - **The `.vtt` did not land in the artifact** either, though `out/film.srt` did — both are written by the
   same two lines in `render/render-film.mjs`, so this needs a look at the upload step, not the writer.
 
+## Verified in a real film (run 46214807364, 29 Nov 02:17–02:30 UTC, succeeded)
+
+- **Coverage measures the film:** `run/coverage.md` — "Modules seen: 91. Ran: 91." That table is now the
+  answer to "did it really run?" for every module in this folder.
+- **The `.vtt` ships beside the `.srt`:** `out/film.vtt`, a real WebVTT file (header `WEBVTT`, timed cues),
+  next to `out/film.srt` — both in the film's own artifact.
+- **Every film leaves a contact sheet:** `out/film.sheet-C1.jpg` (615 KB, 19 shots) and `sheet.log`
+  ("1 contact sheet, 19 shots, 0 weak"); a copy is in `docs/missions/proof/round3/selftest-chicago-46214807364/`.
+- **The joined report carries its parts:** `segmentsRendered: 19`, `audioRendered: 13`, `transitions: 1`.
+
+### What the contact sheet shows (looked at, not assumed)
+
+`docs/missions/proof/round3/selftest-chicago-46214807364/film.sheet-C1.jpg` — 19 frames of the 72-second
+self-test film (the words are the workflow's lighthouse sample, the pictures follow the `--topic`):
+
+- **`SC0008-1` is a black frame.** `stats.clipsFailed: 1`: that shot's clip did not download, and the
+  stand-in card has no text, so the frame is the renderer's dark ground — the same defect the Apollo film
+  had for 3.5 s at 15.1 s (there it was a title still taken from a clip's first, black frame).
+- **The same aerial photograph repeats:** `SC0002-1`, `SC0003-2`, `SC0004-1`, `SC0004-2` are one
+  photograph; `SC0001-2`/`SC0002-1` are one bridge. The critic's repeat window is 600 s, so a 72-second
+  film cannot catch it.
+- **The designed moment works:** `SC0005-2` carries the "Augustin Fresnel" overlay on the picture.
+- **The critic blocks this film** (3 logo shots) and the master gate blocks it (`master.warnings`).
+
 ## Not verified
 
-- The coverage table: no film has produced a non-empty `run/coverage.md` yet (see above).
-- The contact-sheet JPG, its log, and the `.vtt` in the artifact: wired, not yet seen in a film's artifact.
+- Nothing in this file is unmeasured any more for these four wirings; the next unknown is the black
+  stand-in card, the repeats above, and the 3 logo shots that block the film.
 - The shot-swap re-make path has not been run since it was written.
 - Both proof films were delivered as **drafts** (blocked by a real defect: 3.5 s of black; 2 logo shots),
   so A2's "both proof films pass the gate" is **not** met.

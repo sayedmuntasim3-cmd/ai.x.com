@@ -151,3 +151,12 @@ now finishes every stage with no prompt over 7,138 tokens: `status: done-with-ga
   contact sheet ran (`film.sheets.json`: 1 sheet, 19 shots, 5 weak) but its JPG/log and the `.vtt` did not land in
   the artifact, and `run/coverage.md` came out empty ("Modules seen: 0"). Those three are wired but **not proven**;
   the exact next step for each is written in WIRING.md.
+- **Verified in a real film (run 46214807364, self-test, 29 Nov 02:17–02:30 UTC, succeeded):** `run/coverage.md`
+  now says "Modules seen: 91. Ran: 91" (the reader had expected a bare array; Node writes `{result:[...]}`),
+  `out/film.vtt` is a real WebVTT beside the `.srt`, and `out/film.sheet-C1.jpg` (19 shots) plus `sheet.log` land in
+  the artifact. Cause of the two missing files: the finish job's upload named `out/*.json` and `out/*.srt` only.
+- **Seen on the contact sheet** (`docs/missions/proof/round3/selftest-chicago-46214807364/`): `SC0008-1` is black
+  because its clip failed to download and the stand-in card has no text; one aerial photograph repeats across four
+  shots; the designed moment ("Augustin Fresnel") renders on `SC0005-2`; the critic blocks on 3 logo shots.
+- **Next:** a failed clip must never leave black (hold the nearest picture or draw the shot's own brief), a short
+  film must catch a repeated picture, and a logo-shot re-pick must happen before the gate.
