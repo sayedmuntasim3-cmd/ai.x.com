@@ -14,10 +14,11 @@
  *   chunked: --part 3/8 renders the picture of part 3 of 8; --join p1.mp4,...,p8.mp4 joins them and mixes the sound once
  *   options: --voice <SC0001.mp3 ...> --music <M01.mp3 ...> --sfx <SND-FX-01.mp3 ...> --width 1920 --height 1080 --fps 30 --work .render --font /path/font.ttf
  */
-import { mapSvg, routeSvgs } from "./maps.mjs";
+import { MAP_FLY, mapSvg, routeSvgs } from "./maps.mjs";
 import { synthSounds } from "./sfx-synth.mjs";
 import { graphicFor } from "./graphics/from-shot.mjs";
 import { renderGraphicFile, loadPlaywright } from "./graphics/render-graphic.mjs";
+import { houseLook } from "./look.mjs";
 import { depthMaps, depthMoveFor, renderDepthShot } from "./depth/depth.mjs";
 
 /** Levels of the synthesised edit sounds in the effects mix. */
@@ -487,13 +488,9 @@ export async function renderFilm(o) {
   // and saturation pull, a small black-level lift (never crushed) and a very light FIXED grain (the same pattern every frame,
   // so it compresses: random grain on every frame made a 45-minute film grow past 1.5 GB at 360p).
   // Per format: documentary (gentle), cinematic (teal shadows, warm highlights; 2.39:1 bars), archive (faded and warm).
-  const LOOKS = {
-    documentary: "eq=contrast=1.05:saturation=0.9:gamma=0.98,curves=all='0/0.012 1/0.99',noise=alls=3:allf=u",
-    cinematic: "eq=contrast=1.12:saturation=1.06:gamma=0.97,colorbalance=rs=-0.05:gs=-0.01:bs=0.06:rh=0.07:gh=0.02:bh=-0.06,vignette=PI/5",
-    archive: "eq=contrast=1.08:saturation=0.7:gamma=0.97,colorbalance=rh=0.06:gh=0.03:bh=-0.05,vignette=PI/4.5",
-  };
+  // The grades live in render/look.mjs, shared with the motion proof reel, so a film and its proof are one look.
   const filmLook = t.look ?? "documentary";
-  const LOOK = LOOKS[filmLook] ?? LOOKS.documentary;
+  const LOOK = houseLook(filmLook);
   // Cinematic films are framed 2.39:1 with black bars, on every shot, so the frame never jumps.
   const bar = filmLook === "cinematic" ? Math.max(0, Math.round((t.height - t.width / 2.39) / 2)) : 0;
   const BARS = bar ? `drawbox=x=0:y=0:w=iw:h=${bar}:color=black:t=fill,drawbox=x=0:y=ih-${bar}:w=iw:h=${bar}:color=black:t=fill` : "";
@@ -677,15 +674,16 @@ export async function renderFilm(o) {
       }
     } else if (type === "card" && v.map) {
       try {
-        // An animated map: the place's country lit, a pin at the centre, a slow push-in and the place's name.
-        const png = join(dirs.cards, `${hash({ map: v.map, w: t.width, h: t.height, v: 1 })}.png`);
+        // An animated map (B2 §3): the country lit, a pin at the centre, then an eased fly from the region
+        // to the place (48° of longitude down to 16°), landing at the raster's own resolution, and its name.
+        const png = join(dirs.cards, `${hash({ map: v.map, w: t.width, h: t.height, v: 2 })}.png`);
         if (!existsSync(png)) {
           const svg = png.replace(/\.png$/, ".svg");
-          writeFileSync(svg, mapSvg({ lat: v.map.lat, lon: v.map.lon, width: t.width * 2, height: t.height * 2 }));
+          writeFileSync(svg, mapSvg({ lat: v.map.lat, lon: v.map.lon, width: t.width * MAP_FLY.zoom, height: t.height * MAP_FLY.zoom, spanDeg: MAP_FLY.wideDeg }));
           await run(ffmpeg, ["-v", "error", "-y", "-i", svg, "-frames:v", "1", png]);
         }
         input = ["-loop", "1", "-framerate", String(t.fps), "-i", png];
-        chain.push(`zoompan=z='1+0.14*on/${v.frames}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=${t.width}x${t.height}:fps=${t.fps}`, "setsar=1", LOOK);
+        chain.push(`zoompan=z='1+${MAP_FLY.zoom - 1}*${easeExpr("inOut", v.frames)}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=${t.width}x${t.height}:fps=${t.fps}`, "setsar=1", LOOK);
         if (v.map.label && font) chain.push(`drawtext=expansion=none:textfile='${escPath(writeText(v.map.label.toUpperCase(), "map-label"))}':fontfile='${escPath(font)}':fontcolor=white:fontsize=${Math.round(H * 0.052)}:box=1:boxcolor=black@0.55:boxborderw=${Math.round(H * 0.014)}:x=w/2+${Math.round(H * 0.06)}:y=h/2-${Math.round(H * 0.1)}:alpha='min(1,max(0,(t-0.35)/0.4))'`);
         mapped = true;
       } catch (error) {

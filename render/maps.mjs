@@ -11,6 +11,13 @@
 import { readFileSync } from "node:fs";
 export { mapPlace } from "../engine/src/timeline.mjs";
 
+/**
+ * The animated map's fly-in, shared by the renderer and the motion proof reel (B2 §3: "fly from the
+ * world or the US to the place"): one raster at `wideDeg` of longitude, one eased zoom to the place.
+ * The final view is exactly the raster's own resolution (no soft upscale), centred on the pin.
+ */
+export const MAP_FLY = Object.freeze({ wideDeg: 48, zoom: 3 });
+
 /** @typedef {{ name: string, rings: number[][][], bbox: [number, number, number, number] }} Country */
 
 /** @type {Country[] | null} */
