@@ -265,3 +265,24 @@ now finishes every stage with no prompt over 7,138 tokens: `status: done-with-ga
   its `judge.log`, the digest's trend and `GAPS.md`, and both tests (25 worker tests now, Q4's and D1's together).
 - Lesson for the next merge: if a branch predates a mission, its resolution has to be checked against the files the
   mission touched — `git diff <branch-point>..main -- <mission files>` before merging, not only a green CI.
+
+## B1: no shot may ever render black or empty (30 Nov 2026)
+
+- Task B1, owner's addition of 29 Nov: no frame of any film may ever be black or empty; the ladder is
+  topic bank -> every free source (Openverse, Europeana, Smithsonian, Met, Rijksmuseum, Flickr Commons,
+  NYPL, Unsplash, Pexels, Pixabay, Wikimedia, LOC, NASA, Internet Archive, ...) -> designed moment
+  (map, number, diagram) -> labelled illustration (D3) -> a different crop or move of a related bank
+  picture, with the paper stand-in only for a download that fails at render time.
+- PR #141, merge `76c346a`. What works: `measureMaster` samples the master's luma entropy and
+  brightness twice a second in the same ffmpeg pass as EBU R128, blackdetect and freezedetect, so a
+  black flash shorter than blackdetect's 1.5 s floor is now found (`report.master.empty`); the critic
+  blocks it as `critic.empty` (en + bn, in `engine/src/messages.mjs` and the studio copy).
+- The B1 pack is in `docs/missions/round3/B1-topic-picture-banks.md` (rule, ladder, source list,
+  done-when, and a status line that the banks themselves are not built).
+- Proof: `render/render.test.mjs` builds a real master with ffmpeg 7.0.2 (4 s picture, 1 s black, 4 s
+  picture): blackdetect reports 0, the new samples report 1 empty stretch at 4-5 s, and a clean film
+  reports none; `render/critic.test.mjs` blocks an empty stretch when `black` is empty;
+  `render/visual-audit.test.mjs` fails one second of black between two pictures. CI green on the branch
+  (engine, platform, Workers Builds); preview and production answer 200 on `/`, `/studio/`, `/api/health`.
+- NOT verified: no real film has run through the workflow with this measurement yet, so it is proven on
+  a rendered test master, not on a real film; the topic banks (B1 §2) are still to be built.
