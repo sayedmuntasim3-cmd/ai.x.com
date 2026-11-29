@@ -523,51 +523,49 @@ test("the caption track rides beside the film, for the owner only", async () => 
   assert.equal((await call(env, "GET", `/api/voice/${ID}/captions/vtt?ticket=${new URL(view.data.captions.srt, "https://x").searchParams.get("ticket")}`)).status, 404);
 });
 
-test("the reference judge rides on the film: saved by the runner, shown to the owner, refused to anyone else", async () => {
-  const env = { FILMS: fakeBucket(), STUDIO_TOKEN: "owner-token" };
-  await call(env, "POST", "/api/voice", { headers: OWNER, body: { fileName: "story.mp3", bytes: 5e6, kind: "narration" } });
-  const rt = await makeTicket("owner-token", ID, "runner", 3600);
-  const watch = {
-    lengthSeconds: 900, hookText: "On the night of April twentieth eleven men died on a rig in the Gulf of Mexico.",
-    firstNumberAtSec: 4, firstStakeAtSec: 12, wordsPerMinute: 148, avgShotSeconds: 5.5,
-    shares: { archive: 0.3, mapsDiagramsAnimation: 0.5, onScreenText: 0.1, talkingHeads: 0, stock: 0.1 },
-    chapterTurnsSec: [0, 80, 240, 400, 560, 720], revealsSec: [290, 700], musicStyle: "low strings", ending: "It answers the question.",
-  };
-  const judge = {
-    score: 71, at: new Date().toISOString(), model: "gemini-3.8-flash",
-    checks: [{ id: "hook", max: 20, earned: 12 }],
-    gaps: [{ id: "hook", stage: "shot plan", file: "local/voice-film.mjs", text: { en: "The hook is late.", bn: "হুক দেরিতে।" } }],
-    watch,
-  };
-  // A judgment is data from a model: it is checked before it is stored.
-  assert.equal((await call(env, "POST", `/api/voice/${ID}/judge?ticket=${rt}`, { body: { ...judge, score: 140 } })).status, 400);
-  // No ticket: refused.
-  assert.equal((await call(env, "POST", `/api/voice/${ID}/judge`, { body: judge })).status, 401);
-  assert.equal((await call(env, "POST", `/api/voice/${ID}/judge?ticket=${rt}`, { body: judge })).status, 201);
+test("Q4: a recitation whose passage was not found surely waits for the surah, then continues from the same recording", async () => {
+  const env = { FILMS: fakeBucket(), STUDIO_TOKEN: "owner-token", GITHUB_TOKEN: "gh", GITHUB_REPO: "o/r" };
+  const audio = new Uint8Array(5000).fill(4);
+  const created = await call(env, "POST", "/api/voice", { headers: OWNER, body: { fileName: "taraweeh.mp3", bytes: audio.byteLength, kind: "quran" } });
+  assert.equal(created.data.id, ID);
+  const p = await call(env, "PUT", `/api/voice/${ID}/parts/1`, { headers: OWNER, body: audio });
+  /** @type {any[]} */
+  const sent = [];
+  const gh = async (/** @type {string} */ _u, /** @type {any} */ init) => { sent.push(JSON.parse(init.body)); return new Response(null, { status: 204 }); };
+  await call(env, "POST", `/api/voice/${ID}/complete`, { headers: OWNER, body: { parts: [p.data] }, fetch: gh });
+  // No surah typed: the workflow is told to find the passage (never a surah it was not given).
+  assert.equal(JSON.parse(sent[0].inputs.quran).surah, null);
+  const ticket = sent[0].inputs.ticket;
+  // The locator was not sure enough: it stops, and the studio asks instead of rendering a guess.
+  await call(env, "POST", `/api/voice/${ID}/progress?ticket=${ticket}`, { body: { stage: "need-surah" } });
+  const waiting = await call(env, "GET", `/api/voice/${ID}`, { headers: OWNER });
+  assert.equal(waiting.data.status, "needs-surah");
+  assert.match(waiting.data.progress.at(-1).message.en, /Please choose the surah/);
+  assert.equal(waiting.data.film, null, "nothing is rendered from an unsure location");
+  // Only the owner, only a real surah, and only while waiting.
+  assert.equal((await call(env, "POST", `/api/voice/${ID}/surah`, { body: { surah: 93 } })).status, 401);
+  assert.equal((await call(env, "POST", `/api/voice/${ID}/surah`, { headers: OWNER, body: { surah: 0 } })).status, 400);
+  assert.equal((await call(env, "POST", `/api/voice/${ID}/surah`, { headers: OWNER, body: { surah: "x" } })).status, 400);
+  const picked = await call(env, "POST", `/api/voice/${ID}/surah`, { headers: OWNER, body: { surah: 93, ayat: "1-11" }, fetch: gh });
+  assert.equal(picked.status, 202);
+  assert.equal(picked.data.status, "queued");
+  const quran = JSON.parse(sent.at(-1).inputs.quran);
+  assert.equal(quran.surah, 93);
+  assert.equal(quran.ayat, "1-11");
+  // Once it is under way the ask is closed.
+  assert.equal((await call(env, "POST", `/api/voice/${ID}/surah`, { headers: OWNER, body: { surah: 94 } })).status, 409);
+});
 
-  // The film's page (owner view) carries the score and the gap in both languages.
-  const view = await call(env, "GET", `/api/voice/${ID}`, { headers: OWNER });
-  assert.equal(view.data.judge.score, 71);
-  assert.equal(view.data.judge.gaps[0].text.en, "The hook is late.");
-  assert.ok(view.data.judge.gaps[0].text.bn.length > 0);
-  assert.equal(view.data.judge.image, null, "no picture until the runner sends one");
-
-  // The side-by-side picture: JPEG only, runner only, then offered on the owner's link.
-  const jpeg = new Uint8Array(2048).fill(7);
-  assert.equal((await call(env, "PUT", `/api/voice/${ID}/judge/image?ticket=${rt}`, { headers: { "content-type": "text/plain" }, body: jpeg })).status, 415);
-  assert.equal((await call(env, "PUT", `/api/voice/${ID}/judge/image?ticket=${rt}`, { headers: { "content-type": "image/jpeg" }, body: jpeg })).status, 201);
-  const again = await call(env, "GET", `/api/voice/${ID}`, { headers: OWNER });
-  assert.match(String(again.data.judge.image), /\/judge\/image\?ticket=/);
-  const pic = await call(env, "GET", again.data.judge.image);
-  assert.equal(pic.status, 200);
-  assert.match(String(pic.headers.get("content-type")), /image\/jpeg/);
-
-  // The whole judgment is served too, and the winning films are readable by the runner that needs them.
-  const full = await call(env, "GET", `/api/voice/${ID}/judge?ticket=${rt}`);
-  assert.equal(full.status, 200);
-  assert.equal(full.data.gaps.length, 1);
-  assert.equal((await call(env, "GET", `/api/voice/${ID}/judge`)).status, 401);
-  const ref = await call(env, "GET", `/api/voice/${ID}/reference?ticket=${rt}`);
-  assert.equal(ref.status, 200);
-  assert.deepEqual(ref.data.records, []);
+test("Q4: a typed surah is unchanged: the runner is told that surah and never asked for one", async () => {
+  const env = { FILMS: fakeBucket(), STUDIO_TOKEN: "owner-token", GITHUB_TOKEN: "gh", GITHUB_REPO: "o/r" };
+  const audio = new Uint8Array(5000).fill(5);
+  await call(env, "POST", "/api/voice", { headers: OWNER, body: { fileName: "duha.mp3", bytes: audio.byteLength, kind: "quran", surah: 93 } });
+  const p = await call(env, "PUT", `/api/voice/${ID}/parts/1`, { headers: OWNER, body: audio });
+  /** @type {any[]} */
+  const sent = [];
+  const gh = async (/** @type {string} */ _u, /** @type {any} */ init) => { sent.push(JSON.parse(init.body)); return new Response(null, { status: 204 }); };
+  const done = await call(env, "POST", `/api/voice/${ID}/complete`, { headers: OWNER, body: { parts: [p.data] }, fetch: gh });
+  assert.equal(done.status, 202);
+  assert.equal(JSON.parse(sent[0].inputs.quran).surah, 93);
+  assert.equal((await call(env, "POST", `/api/voice/${ID}/surah`, { headers: OWNER, body: { surah: 94 }, fetch: gh })).status, 409, "a film that is already running is never re-asked");
 });

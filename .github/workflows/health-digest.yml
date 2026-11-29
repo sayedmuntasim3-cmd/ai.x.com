@@ -13,8 +13,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  # GAPS.md is written from the reference judge's scores (task D1), so this run commits that one file.
-  contents: write
+  contents: read
   actions: read
   id-token: write
 
@@ -31,22 +30,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: The digest builder and the judge (no network)
-        run: node --test engine/test/health-digest.test.mjs local/health-digest.test.mjs engine/test/film-judge.test.mjs
+      - name: The digest builder (no network)
+        run: node --test engine/test/health-digest.test.mjs local/health-digest.test.mjs
       - name: Read the last 24 hours, write the report, send it to the Worker
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           SITE: https://ai-x-com.sayedmuntasim3.workers.dev
         run: node local/health-digest.mjs
-      - name: Save the judge's task lines as GAPS.md
-        run: |
-          if git diff --quiet -- docs/missions/round3/GAPS.md; then echo "no new gap"; exit 0; fi
-          git config user.name "zupona-health-digest"
-          git config user.email "actions@users.noreply.github.com"
-          git add docs/missions/round3/GAPS.md
-          git commit -m "Gaps: the judge's biggest gap in every judged film, as task lines"
-          git pull --rebase origin main && git push origin HEAD:main
       - uses: actions/upload-artifact@v4
         if: always()
         with:

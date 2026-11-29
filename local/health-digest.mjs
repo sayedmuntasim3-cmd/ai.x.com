@@ -10,12 +10,8 @@
  * ACTIONS_ID_TOKEN_REQUEST_URL / ACTIONS_ID_TOKEN_REQUEST_TOKEN (permissions: id-token: write). The digest
  * logic is pure: engine/src/health-digest.mjs (tested). Nothing here prints a token.
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync, appendFileSync } from "node:fs";
+import { mkdirSync, writeFileSync, appendFileSync } from "node:fs";
 import { buildDigest, classifyLog, digestMarkdown } from "../engine/src/health-digest.mjs";
-import { gapsFileText, judgeTrend, judgeTrendMarkdown } from "../engine/src/film-judge.mjs";
-
-/** Where the judge's task lines are kept (D1): the next session or the Boss reads this file. */
-export const GAPS_FILE = "docs/missions/round3/GAPS.md";
 
 /** The film workflows and the product each one is. */
 export const WORKFLOWS = Object.freeze([
@@ -93,22 +89,16 @@ async function main() {
   if (!repo) { console.error("GITHUB_REPOSITORY is required."); process.exit(1); }
   const runs = await collectRuns({ repo, token, fetch });
   const digest = buildDigest({ runs });
-  // The reference judge's scores (D1): the trend day by day, and every film's biggest gap as a task line.
-  const jwt = print ? "" : await oidcToken(fetch);
-  const judges = jwt ? await fetch(`${site}/api/judges?limit=60`, { headers: { authorization: `Bearer ${jwt}` } }).then((r) => (r.ok ? r.json() : null)).then((b) => (Array.isArray(b?.judges) ? b.judges : [])).catch(() => []) : [];
-  const md = [digestMarkdown(digest), "", ...judgeTrendMarkdown(judges)].join("\n");
+  const md = digestMarkdown(digest);
   console.log(md);
   if (print) return;
   mkdirSync("out", { recursive: true });
-  writeFileSync("out/health-digest.json", JSON.stringify({ ...digest, judges: { trend: judgeTrend(judges), latest: judges[0] ?? null } }, null, 1));
+  writeFileSync("out/health-digest.json", JSON.stringify(digest, null, 1));
   writeFileSync("out/health-digest.md", md);
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${md}\n`);
-  // GAPS.md: the judge's five gaps per film, one task line each, newest first; hand-written notes stay.
-  const before = existsSync(GAPS_FILE) ? readFileSync(GAPS_FILE, "utf8") : "";
-  const gaps = gapsFileText(judges, before);
-  if (gaps !== before) { mkdirSync("docs/missions/round3", { recursive: true }); writeFileSync(GAPS_FILE, gaps); console.log(`GAPS.md updated from ${judges.length} judged film(s).`); }
+  const jwt = await oidcToken(fetch);
   if (!jwt) { console.log("(no identity token: the digest was written but not sent to the Worker)"); return; }
-  const res = await fetch(`${site}/api/health/report`, { method: "POST", headers: { authorization: `Bearer ${jwt}`, "content-type": "application/json" }, body: JSON.stringify({ ...digest, judges: { trend: judgeTrend(judges), latest: judges[0] ?? null } }) });
+  const res = await fetch(`${site}/api/health/report`, { method: "POST", headers: { authorization: `Bearer ${jwt}`, "content-type": "application/json" }, body: JSON.stringify(digest) });
   console.log(`Worker answered ${res.status}`);
   if (!res.ok) process.exitCode = 1;
 }

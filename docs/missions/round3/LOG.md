@@ -184,8 +184,28 @@ now finishes every stage with no prompt over 7,138 tokens: `status: done-with-ga
   `render/first-film.test.mjs` (7 tests) holds the script to the brief. **No narration has been made and no film
   has been rendered from it yet**: this sandbox has no ffmpeg and no Kokoro, so the run has to happen in CI.
 
-## D1 — our film is judged with the winners' own eyes (29 Nov 2026)
+## Q4 — a Quran upload with no surah typed (29 Nov 2026)
 
+- **Task Q4, branch `freebuff/q4-quran-no-surah`.** What now works: `POST /api/voice` already took a Quran upload
+  with no surah (Q3); Q4 finishes the path around it. When the locator is not sure, the film is **not made**:
+  `voice-film.yml` reports the stage `need-surah`, the record's status is `needs-surah`, the studio shows
+  "We could not be sure which passage this is. Please choose the surah." with a surah field, and
+  `POST /api/voice/:id/surah { surah, ayat? }` (owner only, only while waiting) saves the surah and continues the same
+  recording through the normal workflow. The generic "the film machine stopped" line is suppressed on that path
+  (a `.need-surah` marker), so the question is never hidden. A typed surah is unchanged: it goes to the workflow
+  exactly as before and the ask route refuses a film that is not waiting.
+- **The form** (`src/voice-film.tsx`): the surah is now "Surah (optional, we find it for you)"; empty is sent as no
+  surah, a typed value must be 1-114 (checked by `src/quran-form.mjs`, shared with the test). Look unchanged.
+- **Name cards:** each new surah on the no-surah path gets its own title card from `planQuranFilm` (Q3's locate);
+  the done-when fixture below asserts one card each for Al-Fatiha and Al-Baqarah.
+- **Tests:** `worker/voice-api.test.mjs` (ask state, the surah route, typed-surah path unchanged),
+  `local/voice-film.test.mjs` (done-when fixture: Al-Fatiha 1-7 then Al-Baqarah 1-5 with no surah typed locates both
+  and writes two name cards; a recitation that cannot be placed exits 3 with `quran.ask.passage`), `src/quran-form.test.mjs`
+  (empty allowed, 1-114, anything else refused). All pass; `npm test` passes except the pre-existing
+  ffmpeg-not-installed `release-gate` test, `cd engine && npm run typecheck` and `npm run check` pass.
+- **NOT verified:** no real film has been run with a real recitation and no surah; the locate was proven on a
+  word-timed fixture, not on a runner with the Quran recognizer. The studio's ask panel has not been seen in a
+  browser (no browser here). Proof film link: none yet — the next Quran upload with no surah on main is the proof.
 - **What now works.** Every finished film is uploaded to Gemini's free Files API and asked *exactly* the
   question the platform already asks about winning films (`engine/src/youtube-watch.mjs`: same schema, same
   prompt). The answer is validated by the same `validateWatch` (an answer that fails its check is never

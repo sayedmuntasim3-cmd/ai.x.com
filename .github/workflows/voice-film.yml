@@ -189,6 +189,10 @@ jobs:
             if [ "$rc" = 3 ] && [ -z "$surah" ]; then
               # The locator never guesses: it stops with a question. Say what the owner must do, in his languages.
               node --input-type=module -e 'import { msg } from "./engine/src/messages.mjs"; console.log("::error::" + msg("quran.ask.needSurah").en); console.log("::error::" + msg("quran.ask.needSurah").bn);' | tee -a voice-film.log
+              # The studio shows the question itself and asks for the surah (POST /api/voice/:id/surah), not the
+              # generic "machine stopped" line: this stage is its own state, and the failure step below keeps it.
+              node render/voice-runner.mjs progress --stage need-surah || true
+              touch .need-surah
               exit 1
             fi
             test "$rc" = 0
@@ -332,6 +336,9 @@ jobs:
       - name: Tell the studio what stopped it
         if: failure()
         run: |
+          # A recitation that waits for its surah already reported its own question; a generic failure here
+          # would hide it behind "the film machine stopped".
+          if [ -f .need-surah ]; then exit 0; fi
           stage=$(cat .stage 2>/dev/null || echo started)
           # The failing step's own words: the gate's BLOCK lines first, else that step's last lines.
           why=$( (grep -h '^BLOCK:' step.log 2>/dev/null || tail -n 3 step.log 2>/dev/null) | head -n 3 | tr '\n' ' ' | cut -c1-300)
@@ -428,17 +435,6 @@ jobs:
           node render/contact-sheet.mjs --film out/film.mp4 --timeline out/film.timeline.json --out out/film --cols 6 2>&1 | tee sheet.log
           # What the step really left, so a missing sheet is visible in the run, not only in an artifact.
           ls -l out/ | tail -n 20
-      - name: Judge the film against the best in the niche (free Gemini; never blocks the film)
-        # Task D1: our film is uploaded to Gemini's free Files API and asked the winners' own question
-        # (engine/src/youtube-watch.mjs schema), then scored against the medians Gemini measured in them
-        # (engine/src/film-judge.mjs): the score, the 5 biggest gaps (each naming its stage and file) and one
-        # picture beside the closest winning film are saved with the film. A quota answer stops it for the day.
-        continue-on-error: true
-        env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-        run: |
-          node render/film-judge.mjs --film out/film.mp4 --report out/film.report.json --out out/film.judge \
-            --sheet out/film.sheet-C1.jpg --site "$SITE" --id "$VOICE_ID" --ticket "$VOICE_TICKET" 2>&1 | tee judge.log
       - name: Save the edit pack (every shot, its words, six free pictures)
         # "My films" reads this to show the shots and offers the swaps; the film is delivered either
         # way, so a packing problem is a warning, never a stopped film.
@@ -477,7 +473,6 @@ jobs:
             out/
             !out/*.mp4
             sheet.log
-            judge.log
             shorts/
             shorts.log
           retention-days: 14

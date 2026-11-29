@@ -28,7 +28,6 @@ export function validDigest(body) {
  * @returns {Promise<Response | null>}
  */
 export async function handleHealthReport(request, env, url, deps) {
-  if (url.pathname === "/api/judges") return handleJudges(request, env, url, deps);
   if (url.pathname !== "/api/health/report") return null;
   const { sameToken, json } = deps;
   if (!env.FILMS) return json({ error: "Storage is not connected yet." }, 503);
@@ -54,36 +53,4 @@ export async function handleHealthReport(request, env, url, deps) {
     return json({ report: { ...stored, films: { ...stored.films, idea } } });
   }
   return json({ error: "Use GET or POST." }, 405);
-}
-
-/**
- * GET /api/judges: every judged film's score and biggest gap, newest first (the daily GAPS.md and the score
- * trend, D1). Owner key, or GitHub's identity token of health-digest.yml (no stored secret).
- * @param {Request} request @param {any} env @param {URL} url
- * @param {{ sameToken: (a: string, b: string) => boolean, json: (b: any, s?: number) => Response, fetch?: typeof fetch, now?: () => number }} deps
- */
-async function handleJudges(request, env, url, deps) {
-  const { sameToken, json } = deps;
-  if (!env.FILMS) return json({ error: "Storage is not connected yet." }, 503);
-  if (request.method !== "GET") return json({ error: "Use GET." }, 405);
-  const bearer = (request.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
-  const owner = Boolean(env.STUDIO_TOKEN) && sameToken(bearer, env.STUDIO_TOKEN);
-  const scheduled = !owner && bearer.split(".").length === 3 && env.GITHUB_REPO && (await checkGithubOidc(bearer, { repo: env.GITHUB_REPO, workflow: "health-digest.yml", audience: AUDIENCE, now: deps.now?.() ?? Date.now(), fetch: deps.fetch }));
-  if (!owner && !scheduled) return json({ error: "Wrong studio token." }, 401);
-  const limit = Math.min(60, Math.max(1, Number(url.searchParams.get("limit")) || 30));
-  const page = await env.FILMS.list({ prefix: "voice/", delimiter: "/" });
-  const ids = (page.delimitedPrefixes ?? []).map((/** @type {string} */ p) => p.split("/")[1]).filter((/** @type {string} */ id) => /^[0-9a-f-]{36}$/.test(id));
-  /** @type {any[]} */
-  const judges = [];
-  for (const id of ids) {
-    const o = await env.FILMS.get(`voice/${id}/judge.json`).catch(() => null);
-    if (!o) continue;
-    try {
-      const j = JSON.parse(await o.text());
-      if (!Number.isInteger(j?.score) || typeof j.at !== "string") continue;
-      judges.push({ filmId: id, score: j.score, at: j.at, model: j.model ?? null, image: null, gaps: (j.gaps ?? []).slice(0, 5) });
-    } catch { /* a broken judgment is not a score */ }
-  }
-  judges.sort((a, b) => String(b.at).localeCompare(String(a.at)));
-  return json({ judges: judges.slice(0, limit) });
 }
