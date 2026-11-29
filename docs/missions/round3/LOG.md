@@ -146,3 +146,8 @@ now finishes every stage with no prompt over 7,138 tokens: `status: done-with-ga
 - **NOT verified:** the coverage step, the contact-sheet step and the `.vtt` artifact have not run in a film yet;
   the shot-swap re-make path has not been run at all; `engine/src/brain-budget.mjs` and
   `engine/src/voice-test-signal.mjs` are called by nothing (open, listed in WIRING.md).
+- **First film on the new wiring (run 46211929431, self-test, 29 Nov 01:36–01:46 UTC, succeeded):** the joined
+  report now carries its parts (`segmentsRendered: 19`, `transitions: 1`), which no joined report did before. The
+  contact sheet ran (`film.sheets.json`: 1 sheet, 19 shots, 5 weak) but its JPG/log and the `.vtt` did not land in
+  the artifact, and `run/coverage.md` came out empty ("Modules seen: 0"). Those three are wired but **not proven**;
+  the exact next step for each is written in WIRING.md.

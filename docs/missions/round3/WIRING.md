@@ -86,11 +86,24 @@ question for every module: **did it run in a real film?** — with the evidence,
 - Fixed cost worth attacking next: autofix + gate took 3.7 min on a 72-second film (two rounds, each
   re-joining every part).
 
+## First film on the new wiring (run 46211929431, 29 Nov 01:36–01:46 UTC, self-test, succeeded)
+
+- **The counter fix is proven in a real film.** Its joined report says `segmentsRendered: 19`,
+  `audioRendered: 13`, `transitions: 1` — before this pass every joined report said 0 for all three.
+- **Coverage ran but measured nothing:** `run/coverage.md` says "Modules seen: 0" (the step exited 1 and
+  only warned). Cause not found yet: either `NODE_V8_COVERAGE` did not reach the film's Node processes or
+  the folder was empty when read. Next step: print `ls -la "$NODE_V8_COVERAGE" | wc -l` before the report,
+  and set the variable on the steps themselves instead of the job.
+- **The contact sheet ran** (`out/film.sheets.json`: 1 sheet, 19 shots, 5 weak shots named,
+  `out/film.returns.json`), but its JPG (`out/film.sheet-C1.jpg`) and `sheet.log` did **not** land in the
+  artifact.
+- **The `.vtt` did not land in the artifact** either, though `out/film.srt` did — both are written by the
+  same two lines in `render/render-film.mjs`, so this needs a look at the upload step, not the writer.
+
 ## Not verified
 
-- No coverage artifact exists yet: the map above is static reachability plus artifact evidence. The next
-  voice film's `run/coverage.md` is the first real measurement.
-- The contact-sheet step and the `.vtt` artifact path are wired but have not run in a film yet.
+- The coverage table: no film has produced a non-empty `run/coverage.md` yet (see above).
+- The contact-sheet JPG, its log, and the `.vtt` in the artifact: wired, not yet seen in a film's artifact.
 - The shot-swap re-make path has not been run since it was written.
 - Both proof films were delivered as **drafts** (blocked by a real defect: 3.5 s of black; 2 logo shots),
   so A2's "both proof films pass the gate" is **not** met.
