@@ -41,6 +41,7 @@ import { easeExpr, moveFilter, profileFor } from "../engine/src/motion.mjs";
 import { parseSceneLines } from "../engine/src/scene-lines.mjs";
 import { cutBriefs, renderCuts } from "./cuts.mjs";
 import { renderThumbnails, thumbnailBriefs } from "./thumbnails.mjs";
+import { mergePartStats } from "./part-stats.mjs";
 
 const SAMPLE_RATE = 48000;
 const MAX_TEMPO = MAX_VOICE_TEMPO;
@@ -921,6 +922,11 @@ export async function renderFilm(o) {
     return /** @type {any} */ (report);
   }
   log(o.joinParts ? `picture: ${o.joinParts.length} parts joined` : "picture: joined");
+  // A joined film's counters come from its parts: each part wrote its own report beside its picture
+  // (parts/part-N.part.json, uploaded with the part). The Apollo film of 28 Nov 2026 reported
+  // "0 transitions, 0 designed shots" from the join alone, while its timeline asked for three
+  // transitions and one moment — the report the gate reads must be the film's, not the join's.
+  if (o.joinParts) mergePartStats(stats, warnings, o.joinParts);
 
   // 2. Narration: each scene's voice in its slot, sped up at most 15%, silence elsewhere.
   //    One-track films (the voice system): the recording itself, untouched in time.

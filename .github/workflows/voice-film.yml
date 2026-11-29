@@ -89,6 +89,9 @@ jobs:
       QURAN_STT_MODEL: tarteel-ai/whisper-base-ar-quran
       ZUPONA_STT_BATCH: "8"
       ZUPONA_MEDIA_CONCURRENCY: "6"
+      # Task A2: every Node process in this film writes V8 coverage, so this film's own artifact can say which
+      # modules really ran (local/coverage-report.mjs). The folder is read into run/coverage.md, then deleted.
+      NODE_V8_COVERAGE: ${{ runner.temp }}/v8cov
       VOICE_SELFTEST: ${{ inputs.selftest == 'yes' && '1' || '' }}
     steps:
       - name: Check the inputs
@@ -316,6 +319,14 @@ jobs:
           node -e 'const e=process.env,n=(k)=>e[k]?Number(e[k]):null,m=(a,b)=>a!=null&&b!=null?Math.round((b-a)/6)/10:null;const t={listenAndPlan:m(n("t0"),n("words")),pictures:m(n("words"),n("pictures")),prepare:m(n("pictures")??n("words"),n("prepare")),renderParts:n("parts")??null};require("fs").writeFileSync("run/film-timing.json",JSON.stringify(t,null,1));console.log("Minutes per stage: "+JSON.stringify(t))' | tee -a "$GITHUB_STEP_SUMMARY"
           # The picture pass reports its own split (download, embed, search) in run/rank-C1.json.
           [ -f run/rank-C1.json ] && node -e 'const r=require("./run/rank-C1.json").summary;console.log("Pictures: "+JSON.stringify({seconds:r.seconds,candidates:r.candidates,textDecided:r.textDecided,searchPlan:r.searchPlan}))' | tee -a "$GITHUB_STEP_SUMMARY" || true
+      - name: Which module ran in this film (V8 coverage)
+        if: always()
+        run: |
+          # A wiring map nobody measured is a guess: the film's own coverage names every module that ran, and
+          # every one that was imported but never executed (docs/missions/round3/WIRING.md).
+          mkdir -p run
+          node local/coverage-report.mjs --dir "$RUNNER_TEMP/v8cov" --root . --out run/coverage.md > /dev/null || echo "::warning::The coverage report could not be written."
+          rm -rf "$RUNNER_TEMP/v8cov"
       - name: Tell the studio what stopped it
         if: failure()
         run: |
@@ -333,6 +344,9 @@ jobs:
             voice-film.log
             out/*.json
             out/*.srt
+            out/*.vtt
+            out/*.jpg
+            sheet.log
             shorts/
             shorts.log
           retention-days: 14
@@ -408,6 +422,12 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: prep-${{ inputs.voice_id }}
+      - name: Contact sheet of the finished film (one frame a shot, the weak ones named)
+        # Task A2: every film now leaves the picture it made in one image a person can judge (render/contact-sheet.mjs).
+        # A shot that keeps failing is escalated in the sheet's own list; that never stops the film being delivered.
+        continue-on-error: true
+        run: |
+          node render/contact-sheet.mjs --film out/film.mp4 --timeline out/film.timeline.json --out out/film --cols 6 2>&1 | tee sheet.log
       - name: Save the edit pack (every shot, its words, six free pictures)
         # "My films" reads this to show the shots and offers the swaps; the film is delivered either
         # way, so a packing problem is a warning, never a stopped film.

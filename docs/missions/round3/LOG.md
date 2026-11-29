@@ -124,3 +124,25 @@ now finishes every stage with no prompt over 7,138 tokens: `status: done-with-ga
   Shorts already burn theirs, so the default behaviour is the house decision; the manual switch would need a second
   full re-encode pass in `render/render-film.mjs`, which cannot be verified here (no ffmpeg in this workspace), and a
   half-wired render path is exactly what the round-3 rules forbid.
+
+## A2 — wiring map, coverage, contact sheets, speed (29 Nov 2026)
+
+- **Wrote `docs/missions/round3/WIRING.md`** from three sources: static reachability from every workflow entry
+  point (148 of 178 modules reached), the artifacts of two real films, and the V8 coverage now collected.
+- **Real films used as proof:** voice `a67cce80` (run 46144113525, 37.8 s, 11 shots, delivered as a draft) and the
+  self-test voice `7f3c1a2b` (run 46209724191, 72 s, 19 shots, delivered as a draft: 2 logo shots, 2 agent blocks).
+- **Fixed: a joined film reported the join's zeros.** Both films said `transitions: 0, designedShots: 0` although
+  their timelines asked for 3 and 2 transitions and a designed moment — the report the gate reads. New
+  `render/part-stats.mjs` adds every part's counters and warnings into the film report (5 tests).
+- **Wired: V8 coverage per film.** `voice-film.yml` sets `NODE_V8_COVERAGE` and `local/coverage-report.mjs` writes
+  `run/coverage.md` into the artifact (5 tests). First measurement is the next voice film.
+- **Wired: a contact sheet for every film** (`render/contact-sheet.mjs` in `finish`), and the `.vtt` now travels in
+  the artifact beside the `.srt`.
+- **Speed, measured:** self-test 72 s film 15.5 min wall; Apollo 37.8 s film 7.5 min; the 40-minute daily film's
+  script stage alone 37.2 min (narration 12.9 min) before any picture. The 18-minute and 40-minute targets are
+  **not measured**; the named bottleneck is `render/daily-script.mjs` writing a long script in one pass.
+- **NOT met:** A2's "both proof films pass the gate". Both are real drafts: the Apollo film has 3.5 s of black at
+  15.1 s, the self-test has 2 logo shots. Fixing those is the next task, not a threshold to lower.
+- **NOT verified:** the coverage step, the contact-sheet step and the `.vtt` artifact have not run in a film yet;
+  the shot-swap re-make path has not been run at all; `engine/src/brain-budget.mjs` and
+  `engine/src/voice-test-signal.mjs` are called by nothing (open, listed in WIRING.md).
