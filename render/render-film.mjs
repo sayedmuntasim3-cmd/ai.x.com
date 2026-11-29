@@ -28,6 +28,7 @@ import { curtainWindows, deepestDuckDb, gainPlan, mergeWindows, musicGainExpress
 import { critique, designedMoments, measureFilm, measurePicture } from "./critic.mjs";
 import { measureAgents } from "./film-agents.mjs";
 import { holdOverCards, measureTaste, prepareStill } from "./picture-taste.mjs";
+import { emptyStretches, parseSamples } from "./visual-audit.mjs";
 import { attachMoments, momentSounds, planMoments } from "../engine/src/voice-moments.mjs";
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -91,17 +92,25 @@ export function run(bin, args) {
 /**
  * Measure a finished master instead of assuming it: integrated loudness and
  * true peak (EBU R128), stretches of black picture of 1.5 s or more
- * (deliberate dips are shorter; a card with text is never "black") and
- * stretches of frozen picture of 2 s or more (a still that pretends to move).
+ * (deliberate dips are shorter; a card with text is never "black"),
+ * stretches of frozen picture of 2 s or more (a still that pretends to move),
+ * and every stretch of black or empty frame at half-second resolution (the same
+ * entropy/brightness rule the Quran renderer uses, render/visual-audit.mjs).
+ * blackdetect alone misses a short black flash between two shots (its floor is
+ * 1.5 s); the entropy pass is the one that holds B1's rule that no frame of a
+ * film is ever black or empty.
  * @param {string} file @param {string} [ffmpeg]
- * @returns {Promise<{ integratedLufs: number | null, truePeakDbtp: number | null, loudnessRangeLu: number | null, black: { start: number, end: number, duration: number }[], freezes: { start: number, end: number }[] }>}
+ * @returns {Promise<{ integratedLufs: number | null, truePeakDbtp: number | null, loudnessRangeLu: number | null, black: { start: number, end: number, duration: number }[], freezes: { start: number, end: number }[], empty: { start: number, end: number, seconds: number, brightness: number, entropy: number }[] }>}
  */
 export function measureMaster(file, ffmpeg = "ffmpeg") {
   return new Promise((ok, fail) => {
-    const p = spawn(ffmpeg, ["-nostats", "-hide_banner", "-i", file, "-filter_complex", "[0:a]ebur128=peak=true:framelog=quiet[a];[0:v]scale=160:-2,blackdetect=d=1.5:pix_th=0.05:pic_th=0.999,freezedetect=n=-60dB:d=2[v]", "-map", "[v]", "-map", "[a]", "-f", "null", "-"], { stdio: ["ignore", "ignore", "pipe"] });
+    const p = spawn(ffmpeg, ["-nostats", "-hide_banner", "-i", file, "-filter_complex", "[0:a]ebur128=peak=true:framelog=quiet[a];[0:v]scale=320:-2,blackdetect=d=1.5:pix_th=0.05:pic_th=0.999,freezedetect=n=-60dB:d=2,fps=2,entropy,signalstats,metadata=print:file=-[v]", "-map", "[v]", "-map", "[a]", "-f", "null", "-"], { stdio: ["ignore", "pipe", "pipe"] });
     /** @type {string[]} */
     const kept = [];
     let rest = "";
+    // metadata=print writes to stdout: the frames' own entropy and brightness, twice a second.
+    let printed = "";
+    p.stdout.on("data", (d) => { printed += d; });
     p.stderr.on("data", (d) => {
       const lines = (rest + d).split("\n");
       rest = lines.pop() ?? "";
@@ -116,7 +125,12 @@ export function measureMaster(file, ffmpeg = "ffmpeg") {
       const freezeStarts = kept.map((l) => /freeze_start:\s*([\d.]+)/.exec(l)).filter(Boolean).map((m) => Number(/** @type {RegExpExecArray} */ (m)[1]));
       const freezeEnds = kept.map((l) => /freeze_end:\s*([\d.]+)/.exec(l)).filter(Boolean).map((m) => Number(/** @type {RegExpExecArray} */ (m)[1]));
       const freezes = freezeStarts.map((start, i) => ({ start, end: freezeEnds[i] ?? start }));
-      ok({ integratedLufs: last(/^\s+I:\s+(-?[\d.]+) LUFS/), truePeakDbtp: last(/^\s+Peak:\s+(-?[\d.]+) dBFS/), loudnessRangeLu: last(/^\s+LRA:\s+(-?[\d.]+) LU/), black, freezes });
+      // The picture itself, twice a second: a frame that is dark and plain, or flat at any
+      // brightness, is empty (a black frame or a card with no picture and no words).
+      const samples = parseSamples(printed);
+      const total = samples.length ? samples[samples.length - 1].t : 0;
+      const empty = emptyStretches(samples, { step: 0.5, total });
+      ok({ integratedLufs: last(/^\s+I:\s+(-?[\d.]+) LUFS/), truePeakDbtp: last(/^\s+Peak:\s+(-?[\d.]+) dBFS/), loudnessRangeLu: last(/^\s+LRA:\s+(-?[\d.]+) LU/), black, freezes, empty });
     });
   });
 }

@@ -19,6 +19,18 @@ test("dark and plain stretches are found with their times; the opening and closi
   assert.deepEqual(emptyStretches(night, { step: 1, total: 10, fadeIn: 0, fadeOut: 0 }), []);
 });
 
+test("one second of black between two pictures fails the film (B1: no frame may be black)", { skip: !ffmpeg && "ffmpeg not installed" }, async () => {
+  const dir = mkdtempSync(join(tmpdir(), "audit-flash-"));
+  const out = join(dir, "f.mp4");
+  // 4 s picture, 1 s pure black (below blackdetect's 1.5 s floor), 4 s picture again.
+  execFileSync("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", "testsrc2=s=320x180:d=4", "-f", "lavfi", "-i", "color=c=black:s=320x180:d=1", "-f", "lavfi", "-i", "testsrc2=s=320x180:d=4",
+    "-filter_complex", "[0][1][2]concat=n=3:v=1:a=0,format=yuv420p", "-r", "25", out]);
+  const r = await auditFilm(out);
+  assert.equal(r.ok, false, "a black flash is never accepted");
+  assert.equal(r.empty.length, 1);
+  assert.ok(Math.abs(r.empty[0].start - 4) <= 0.5 && Math.abs(r.empty[0].end - 5) <= 0.5, JSON.stringify(r.empty));
+});
+
 test("a rendered film with a dark card in the middle is caught at the right time (ffmpeg)", { skip: !ffmpeg && "ffmpeg not installed" }, async () => {
   const dir = mkdtempSync(join(tmpdir(), "audit-"));
   const out = join(dir, "f.mp4");

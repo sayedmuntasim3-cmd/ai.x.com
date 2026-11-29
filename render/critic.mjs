@@ -401,6 +401,13 @@ export function critique(timeline, report = {}, evidence = {}) {
   if (black) {
     add({ ...msg("critic.black", { count: black }), severity: "block", value: black });
   }
+  // B1's rule: no shot may ever render black or empty, so a black flash shorter than blackdetect's
+  // 1.5 s floor is a block too. The master is sampled twice a second for entropy and brightness
+  // (render/visual-audit.mjs), and any dark-and-plain or flat stretch is named with its time.
+  const empty = report?.master?.empty ?? [];
+  if (empty.length) {
+    add({ ...msg("critic.empty", { count: empty.length, at: empty.slice(0, 3).map((e) => `${round(Number(e.start), 1)} s`).join(", ") }), severity: "block", value: empty.length });
+  }
   const freezes = (evidence.freezes ?? []).filter((f) => f.end - f.start >= 2);
   if (freezes.length) {
     add({ ...msg("critic.frozen", { count: freezes.length }), severity: "warn", value: freezes.length });
