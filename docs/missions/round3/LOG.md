@@ -228,3 +228,7 @@ now finishes every stage with no prompt over 7,138 tokens: `status: done-with-ga
   now asserts both halves of that rule. Verified on CI (see the run link on the commit).
 - The "engine" job of the same commit failed because the judge's message lines were left out of the first D1
   commit (`engine/src/messages.mjs`); committed in `7c52088`.
+
+- A real film run the owner dispatched on main (`46224994313`, voice `66afd450`, 29 Nov 2026) carried the new judge
+  step but never reached it: the "listen, plan, master" step failed at the master's pitch proof (see the first
+  manual gap in `GAPS.md`). D1 is therefore still unseen on a real film, and the run's own log shows why.
