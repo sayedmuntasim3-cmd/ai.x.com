@@ -150,8 +150,24 @@ export async function deliver(c, file, o) {
   const opened = await send(c, "/film", { bytes, ...(draft ? { draft: true, blocks: (o.blocks ?? []).slice(0, 3) } : {}) });
   const parts = await uploadParts(c, file, opened, "/film/parts");
   await send(c, "/film/complete", { parts, seconds: o.seconds });
+  // The caption track the render wrote beside the film (base.srt, base.vtt): the film's page offers both for
+  // the YouTube upload. A documentary carries no burned-in captions, so this file is the only caption source.
+  for (const ext of ["srt", "vtt"]) {
+    const captions = file.replace(/\.mp4$/i, `.${ext}`);
+    if (existsSync(captions)) await putText(c, `/captions/${ext}`, readFileSync(captions, "utf8"));
+  }
   const minutes = o.seconds ? Math.max(1, Math.round(o.seconds / 60)) : 0;
   await send(c, "/progress", { stage: "done", params: { minutes, ...(o.review ? { review: 1 } : {}), ...(draft ? { draft: 1 } : {}) }, ...(o.report ? { report: o.report } : {}) });
+}
+
+/**
+ * Send a small text file (a caption track) to the film's own record.
+ * @param {{ site: string, id: string, ticket: string, fetch?: typeof fetch }} c @param {string} path @param {string} text
+ */
+async function putText(c, path, text) {
+  const get = c.fetch ?? fetch;
+  const res = await get(endpoint(c, path), { method: "PUT", headers: { "content-type": "text/plain; charset=utf-8" }, body: text }).catch(() => null);
+  if (!res?.ok) throw new Error(`The ${path} file could not be saved (${res?.status ?? "no answer"}).`);
 }
 
 /**

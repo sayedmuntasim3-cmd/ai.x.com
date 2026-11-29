@@ -483,3 +483,42 @@ test("the runner's brain is the free pool: a prompt too big for Groq is sent bac
     assert.ok(sent.some((u) => u.includes("generativelanguage.googleapis.com")), "Gemini was tried after Groq's 429 (the pool fails over inside one route call)");
   }
 });
+
+test("the caption track rides beside the film, for the owner only", async () => {
+  const env = { FILMS: fakeBucket(), STUDIO_TOKEN: "owner-token", GITHUB_TOKEN: "gh", GITHUB_REPO: "o/r" };
+  const audio = new Uint8Array(4096).fill(3);
+  await call(env, "POST", "/api/voice", { headers: OWNER, body: { fileName: "a.mp3", bytes: audio.byteLength, topic: "The Tacoma Narrows Bridge" } });
+  const p = await call(env, "PUT", `/api/voice/${ID}/parts/1`, { headers: OWNER, body: audio });
+  const gh = async () => new Response(null, { status: 204 });
+  await call(env, "POST", `/api/voice/${ID}/complete`, { headers: OWNER, body: { parts: [p.data] }, fetch: gh });
+  // The runner's ticket comes from the dispatch the Worker sent; here it is made the same way.
+  const rt = await makeTicket("owner-token", ID, "runner", 3600, Date.now());
+  const film = new Uint8Array(4096).fill(9);
+  const open = await call(env, "POST", `/api/voice/${ID}/film?ticket=${rt}`, { body: { bytes: film.byteLength } });
+  const fp = await call(env, "PUT", `/api/voice/${ID}/film/parts/1?ticket=${rt}`, { body: film });
+  await call(env, "POST", `/api/voice/${ID}/film/complete?ticket=${rt}`, { body: { parts: [fp.data], seconds: 60 } });
+  void open;
+
+  // Only the runner may write the caption files.
+  const srt = "1\n00:00:00,000 --> 00:00:01,000\nthe deck fell\n";
+  const raw = new TextEncoder().encode(srt);
+  assert.equal((await call(env, "PUT", `/api/voice/${ID}/captions/srt`, { body: raw })).status, 401);
+  assert.equal((await call(env, "PUT", `/api/voice/${ID}/captions/srt?ticket=${rt}`, { body: raw })).status, 200);
+  // Only the two caption formats are accepted.
+  assert.equal((await call(env, "PUT", `/api/voice/${ID}/captions/txt?ticket=${rt}`, { body: "x" })).status, 404);
+
+  // The owner's view offers the file it has, and not one it does not.
+  const view = await call(env, "GET", `/api/voice/${ID}`, { headers: OWNER });
+  assert.equal(typeof view.data.captions.srt, "string");
+  assert.equal("vtt" in view.data.captions, false);
+
+  // The same download ticket serves the caption file, as SubRip with the film's name.
+  const got = await call(env, "GET", view.data.captions.srt);
+  assert.equal(got.status, 200);
+  assert.equal(new TextDecoder().decode(got.data), srt);
+  assert.match(String(got.headers.get("content-type")), /application\/x-subrip/);
+  assert.match(String(got.headers.get("content-disposition")), /The Tacoma Narrows Bridge\.srt/);
+  // Without a ticket, and for a file the film does not have, nothing is served.
+  assert.equal((await call(env, "GET", `/api/voice/${ID}/captions/srt`)).status, 401);
+  assert.equal((await call(env, "GET", `/api/voice/${ID}/captions/vtt?ticket=${new URL(view.data.captions.srt, "https://x").searchParams.get("ticket")}`)).status, 404);
+});

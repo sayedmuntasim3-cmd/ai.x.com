@@ -91,6 +91,9 @@ export const PART_SIZE = 16 * 1024 * 1024;
 export const MAX_AUDIO_BYTES = 2 * 1024 * 1024 * 1024;
 /** Largest finished film accepted back from the runner. */
 export const MAX_FILM_BYTES = 4 * 1024 * 1024 * 1024;
+
+/** What a caption file is served as: SubRip for most editors, WebVTT for YouTube and browsers. */
+export const CAPTION_TYPES = Object.freeze({ srt: "application/x-subrip; charset=utf-8", vtt: "text/vtt; charset=utf-8" });
 /** How long the runner's ticket is good for (the workflow's own limit is 6 hours). */
 export const RUNNER_TICKET_SECONDS = 7 * 3600;
 /** How long a download link shown to the creator is good for. */
@@ -572,7 +575,7 @@ export async function handleVoice(request, env, url, deps = {}) {
     if (!owner) return json({ error: "Wrong studio token." }, 401);
     if (rec.uploadId) await bucket.resumeMultipartUpload(rec.audioKey, rec.uploadId).abort().catch(() => {});
     if (rec.filmUpload) await bucket.resumeMultipartUpload(rec.filmUpload.key, rec.filmUpload.uploadId).abort().catch(() => {});
-    await bucket.delete([rec.audioKey, `voice/${id}/film.mp4`, recordKey(id)]);
+    await bucket.delete([rec.audioKey, `voice/${id}/film.mp4`, `voice/${id}/film.srt`, `voice/${id}/film.vtt`, recordKey(id)]);
     return json({ ok: true, deleted: id });
   }
 
@@ -581,6 +584,12 @@ export async function handleVoice(request, env, url, deps = {}) {
     const view = /** @type {any} */ (publicView(rec));
     const dl = await makeTicket(env.STUDIO_TOKEN, id, "download", DOWNLOAD_TICKET_SECONDS, now());
     if (rec.film) view.download = `/api/voice/${id}/film?ticket=${dl}`;
+    // The caption track (C1): a documentary ships no burned-in subtitles, its .srt/.vtt ride beside it
+    // for the YouTube upload. Only the files this film really has are offered.
+    if (rec.captions) {
+      const have = Object.fromEntries(Object.keys(rec.captions).filter((e) => e === "srt" || e === "vtt").map((e) => [e, `/api/voice/${id}/captions/${e}?ticket=${dl}`]));
+      if (Object.keys(have).length) view.captions = have;
+    }
     // Quran: the reviewer listens to the uploaded recording and taps each ayah end (POST /marks).
     if (rec.kind === "quran" && rec.uploaded) view.listen = `/api/voice/${id}/audio?ticket=${await makeTicket(env.STUDIO_TOKEN, id, "listen", DOWNLOAD_TICKET_SECONDS, now())}`;
     return json(view);
@@ -642,6 +651,30 @@ export async function handleVoice(request, env, url, deps = {}) {
     rec.filmUpload = { key, uploadId: upload.uploadId, bytes, ...(draft ? { draft: true, blocks: cleanBlocks(body?.blocks) } : {}) };
     await save(bucket, rec);
     return json({ partSize: PART_SIZE, parts: partsFor(bytes) }, 201);
+  }
+
+  // The caption track of the finished film: the runner sends the .srt and the .vtt the render wrote beside
+  // the film, so the film's page can hand them over. Text only, and small: a caption file is never big.
+  const captions = /^captions\/(srt|vtt)$/.exec(sub);
+  if (captions && method === "PUT") {
+    if (!runner) return json({ error: "Wrong ticket." }, 401);
+    const text = await request.text();
+    if (!text.trim() || text.length > 2_000_000) return json({ error: "A caption file must be text under 2 MB." }, 400);
+    const ext = /** @type {"srt" | "vtt"} */ (captions[1]);
+    await bucket.put(`voice/${id}/film.${ext}`, text, { httpMetadata: { contentType: CAPTION_TYPES[ext] } });
+    rec.captions = { ...(rec.captions ?? {}), [ext]: true };
+    await save(bucket, rec);
+    return json({ ok: true });
+  }
+
+  if (captions && method === "GET") {
+    const allowed = owner || (await checkTicket(env.STUDIO_TOKEN, id, ticket, ["download", "runner"], now()));
+    if (!allowed) return json({ error: "This download link has expired. Open the film again in the studio for a new one." }, 401);
+    const ext = /** @type {"srt" | "vtt"} */ (captions[1]);
+    const o = await bucket.get(`voice/${id}/film.${ext}`);
+    if (!o) return json({ error: "This film has no caption file yet." }, 404);
+    const name = `${(rec.topic || rec.fileName.replace(/\.[^.]+$/, "")).replace(/[^\w -]+/g, "").trim().slice(0, 60) || "film"}.${ext}`;
+    return new Response(o.body, { headers: { "content-type": CAPTION_TYPES[ext], "content-length": String(o.size), "cache-control": "no-store", "content-disposition": `attachment; filename="${name}"` } });
   }
 
   if (sub === "film" && method === "GET") {
