@@ -556,10 +556,12 @@ test("a chunked render (parts on separate runners, then a join) gives the same f
     await renderFilm({ ...common, timeline: make(), workDir: join(dir, "w-single"), outFile: single });
     const count = 3;
     const parts = [];
+    let partShots = 0;
     for (let i = 0; i < count; i += 1) {
       const file = join(dir, `part${i + 1}.mp4`);
       const r = /** @type {any} */ (await renderFilm({ ...common, timeline: make(), workDir: join(dir, `w-part${i + 1}`), outFile: file, part: { index: i, count } }));
       assert.equal(r.part, i + 1);
+      partShots += r.stats.segmentsRendered;
       parts.push(file);
     }
     // More parts than shots: a part with no shot writes only its report (no crash, no picture), and the join skips it.
@@ -573,7 +575,10 @@ test("a chunked render (parts on separate runners, then a join) gives the same f
     assert.equal(existsSync(emptyFile), false, "an empty part writes no picture");
     const joined = join(dir, "joined.mp4");
     const report = await renderFilm({ ...common, timeline: make(), workDir: join(dir, "w-join"), outFile: joined, joinParts: parts });
-    assert.equal(report.stats.segmentsRendered, 0, "the join renders no shot");
+    // The join itself renders no shot, but its report is the film's report: it carries the parts' counters
+    // (render/part-stats.mjs), so the gate and the critic read the real film and not the join's zeros.
+    assert.equal(report.stats.segmentsRendered, partShots, "the join's report carries the parts' shots, not its own zeros");
+    assert.ok(report.stats.transitions > 0, "the transitions the parts made reach the joined report");
     const hashes = async (/** @type {string} */ f, /** @type {string} */ stream) => (await run("ffmpeg", ["-v", "error", "-i", f, "-map", stream, "-f", "framemd5", "-"])).split("\n").filter((l) => l && !l.startsWith("#")).map((l) => l.split(",").at(-1)?.trim());
     const a = await hashes(single, "0:v");
     const b = await hashes(joined, "0:v");

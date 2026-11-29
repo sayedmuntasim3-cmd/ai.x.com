@@ -206,3 +206,9 @@ now finishes every stage with no prompt over 7,138 tokens: `status: done-with-ga
 - **NOT verified:** no real film has been run with a real recitation and no surah; the locate was proven on a
   word-timed fixture, not on a runner with the Quran recognizer. The studio's ask panel has not been seen in a
   browser (no browser here). Proof film link: none yet — the next Quran upload with no surah on main is the proof.
+- **CI was red before Q4 (fixed here, cause not threshold):** `render/render.test.mjs` still expected a joined
+  report's `segmentsRendered` to be 0 ("the join renders no shot"), but A2's `render/part-stats.mjs` makes the joined
+  report carry the parts' counters on purpose — the Apollo film's zeros were the bug A2 fixed. The assertion now
+  checks the join's report against the sum of its parts' shots (and that the parts' transitions arrived), while the
+  test still holds the joined frames and sound sample-for-sample equal to one render. Reproduced locally with
+  ffmpeg and ffprobe, then passes; the same test was the only failure of `main`'s Engine checks (run 46219081236).
