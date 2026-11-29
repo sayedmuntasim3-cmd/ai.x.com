@@ -264,3 +264,60 @@ test("retakes: an unsafe passage is not cut, and the reviewer gets a gap message
   assert.deepEqual(saved.cuts, []);
   assert.equal(saved.message.code, "quran.retakesGap");
 });
+
+/** What a recognizer hears, as words with times, from units of whole ayat (and basmalas). */
+function heardWords(units) {
+  /** @type {{ text: string, start: number, end: number }[]} */
+  const words = [];
+  let at = 0.6;
+  for (const u of units) {
+    const tokens = u.ayah === null ? tokenizeArabic(ayahText(tanzilIndex, 1, 1) ?? "") : tokenizeArabic(recited(u.surah, u.ayah));
+    tokens.forEach((text, i) => words.push({ text, start: Math.round((at + i * 0.55) * 1000) / 1000, end: Math.round((at + i * 0.55 + 0.5) * 1000) / 1000 }));
+    at += tokens.length * 0.55 + 0.8;
+  }
+  return words;
+}
+
+test("Q4: Al-Fatiha then the start of Al-Baqarah, no surah typed, locates both and writes a name card for each", () => {
+  const dir = mkdtempSync(join(tmpdir(), "voice-fatiha-baqarah-"));
+  /** @type {{ surah: number, ayah: number | null }[]} */
+  const units = [];
+  for (let a = 1; a <= 7; a += 1) units.push({ surah: 1, ayah: a });
+  units.push({ surah: 2, ayah: null }); // the basmala said before Al-Baqarah
+  for (let a = 1; a <= 5; a += 1) units.push({ surah: 2, ayah: a });
+  const fixture = join(dir, "quran-words.json");
+  writeFileSync(fixture, JSON.stringify({ language: "ar", words: heardWords(units) }));
+  const out = join(dir, "run");
+  execFileSync(process.execPath, ["local/voice-film.mjs", "--kind", "quran", "--transcript", fixture, "--out", out], { stdio: "pipe" });
+  const location = JSON.parse(readFileSync(join(out, "quran-location.json"), "utf8"));
+  assert.equal(location.ok, true);
+  assert.deepEqual(location.passages, [{ surah: 1, fromAyah: 1, toAyah: 7 }, { surah: 2, fromAyah: 1, toAyah: 5 }]);
+  const understanding = JSON.parse(readFileSync(join(out, "understanding.json"), "utf8"));
+  assert.deepEqual(understanding.quranPlan.summary.surahs, [1, 2]);
+  const titles = understanding.quranPlan.scenes.filter((/** @type {any} */ s) => s.kind === "title");
+  assert.deepEqual(titles.map((/** @type {any} */ t) => t.surah), [1, 2], "one name card per surah");
+  // The card is the surah's name (its basmala, when the reciter said one, rides on the card as its text).
+  assert.ok(titles.every((/** @type {any} */ t) => /^\S/.test(String(t.label ?? ""))), JSON.stringify(titles));
+  assert.match(String(titles[0].label), /Al-Faatiha/);
+  assert.match(String(titles[1].label), /Al-Baqara/);
+});
+
+test("Q4: a recitation the locator cannot place stops with the ask, and no ayah is placed", () => {
+  const dir = mkdtempSync(join(tmpdir(), "voice-ask-surah-"));
+  const words = "nothing here is a verse of the book just ordinary talking about the weather and the road".split(" ").map((text, i) => ({ text, start: Math.round((0.5 + i * 0.5) * 1000) / 1000, end: Math.round((0.9 + i * 0.5) * 1000) / 1000 }));
+  const fixture = join(dir, "words.json");
+  writeFileSync(fixture, JSON.stringify({ language: "en", words }));
+  const out = join(dir, "run");
+  let code = 0;
+  try {
+    execFileSync(process.execPath, ["local/voice-film.mjs", "--kind", "quran", "--transcript", fixture, "--out", out], { stdio: "pipe" });
+  } catch (e) {
+    code = /** @type {any} */ (e).status;
+  }
+  assert.equal(code, 3, "the film stops with a question, not a guess");
+  const location = JSON.parse(readFileSync(join(out, "quran-location.json"), "utf8"));
+  assert.equal(location.ok, false);
+  assert.equal(location.decision, "ask");
+  assert.equal(location.question.code, "quran.ask.passage");
+  assert.equal(location.ayat.length, 0, "no ayah is placed while the passage is unknown");
+});

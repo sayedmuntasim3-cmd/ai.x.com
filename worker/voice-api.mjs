@@ -102,7 +102,7 @@ export const DOWNLOAD_TICKET_SECONDS = 2 * 3600;
 const AUDIO_TYPES = /** @type {const} */ ({ mp3: "audio/mpeg", wav: "audio/wav", m4a: "audio/mp4", aac: "audio/aac", flac: "audio/flac", ogg: "audio/ogg", opus: "audio/opus", webm: "audio/webm" });
 const ID = /^[0-9a-f-]{36}$/;
 /** The stages the runner reports, in order (each has a message voice.stage.<stage>). */
-export const VOICE_STAGES = /** @type {const} */ (["script", "narrate", "uploaded", "marked", "swaps", "queued", "started", "intake", "words", "understand", "master", "pictures", "render", "check", "deliver", "done"]);
+export const VOICE_STAGES = /** @type {const} */ (["script", "narrate", "uploaded", "marked", "swaps", "queued", "started", "intake", "words", "need-surah", "understand", "master", "pictures", "render", "check", "deliver", "done"]);
 /** Where a film's edit pack lives next to it (one JSON; the film, its recording and its pack share the id). */
 const editPackKey = (/** @type {string} */ id) => `voice/${id}/edit.json`;
 
@@ -148,6 +148,17 @@ export async function checkTicket(secret, id, ticket, purposes, now = Date.now()
 }
 
 /**
+ * The surah field, alone: a number 1-114, or empty (null) meaning "find it from the recording".
+ * @param {unknown} value
+ * @returns {{ ok: true, surah: number | null } | { ok: false }}
+ */
+export function surahField(value) {
+  if (value === undefined || value === null || String(value).trim() === "") return { ok: true, surah: null };
+  const n = Number(value);
+  return Number.isInteger(n) && n >= 1 && n <= 114 ? { ok: true, surah: n } : { ok: false };
+}
+
+/**
  * What the creator asked for, checked. A Quran recitation may come without a
  * surah: the film machine then finds every surah and ayah from the recording's
  * own words (engine/src/quran-locate.mjs) and asks instead of guessing, so the
@@ -172,9 +183,9 @@ export function checkVoiceRequest(body) {
   let ayat = "";
   let reciter = "";
   if (kind === "quran") {
-    const asked = body?.surah === undefined || body?.surah === null || String(body.surah).trim() === "" ? null : Number(body.surah);
-    surah = asked;
-    if (asked !== null && (!Number.isInteger(asked) || asked < 1 || asked > 114)) return { ok: false, error: "The surah must be a number from 1 to 114, or left empty: then the recording is read and every surah and ayah is found for you." };
+    const asked = surahField(body?.surah);
+    if (!asked.ok) return { ok: false, error: "The surah must be a number from 1 to 114, or left empty: then the recording is read and every surah and ayah is found for you." };
+    surah = asked.surah;
     ayat = String(body?.ayat ?? "").trim();
     if (ayat && !/^\d{1,3}(-\d{1,3})?$/.test(ayat)) return { ok: false, error: "Ayat must look like 1-11 (or leave it empty for the whole surah)." };
     reciter = String(body?.reciter ?? "").replace(/[^\p{L}\p{M} .'-]/gu, "").trim().slice(0, 80);
@@ -220,6 +231,8 @@ function statusOf(rec) {
   const last = rec.progress?.at(-1);
   if (!last) return "uploading";
   if (!last.ok) return "failed";
+  // The locator was not sure of the passage: the film waits for the creator to name the surah (POST /surah).
+  if (last.stage === "need-surah") return "needs-surah";
   // A draft is its own state: the film is here, but it did not pass the quality check (never shown as released).
   if (last.stage === "done") return rec.film?.draft ? "draft" : rec.kind === "quran" ? "awaiting-review" : "done";
   if (last.stage === "uploaded") return "uploaded";
@@ -535,6 +548,22 @@ export async function handleVoice(request, env, url, deps = {}) {
     // The studio's own copy of the pack now shows the new pictures (the old one stays offered).
     await bucket.put(editPackKey(id), JSON.stringify(applySwaps(pack, checked.value.swaps)), { httpMetadata: { contentType: "application/json" } });
     rec.progress.push(progressEntry("swaps", { count: checked.value.swaps.length, parts: parts.changed.length }));
+    return start(rec);
+  }
+
+  // Q4: no surah was typed and the locator was not sure enough, so nothing was rendered (never a guess).
+  // The creator names the surah here and the same recording continues; a typed surah never reaches this.
+  if (sub === "surah" && method === "POST") {
+    if (!owner) return json({ error: "Wrong studio token." }, 401);
+    if (rec.kind !== "quran") return json({ error: "Only a Quran recitation waits for a surah." }, 400);
+    if (statusOf(rec) !== "needs-surah") return json({ error: "This film is not waiting for a surah." }, 409);
+    const body = /** @type {any} */ (await request.json().catch(() => null));
+    const picked = surahField(body?.surah);
+    if (!picked.ok || picked.surah === null) return json({ error: "Choose the surah: a number from 1 to 114." }, 400);
+    const ayat = String(body?.ayat ?? "").trim();
+    if (ayat && !/^\d{1,3}(-\d{1,3})?$/.test(ayat)) return json({ error: "Ayat must look like 1-11 (or leave it empty for the whole surah)." }, 400);
+    rec.surah = picked.surah;
+    if (ayat) rec.ayat = ayat;
     return start(rec);
   }
 

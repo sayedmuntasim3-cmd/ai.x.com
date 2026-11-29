@@ -522,3 +522,50 @@ test("the caption track rides beside the film, for the owner only", async () => 
   assert.equal((await call(env, "GET", `/api/voice/${ID}/captions/srt`)).status, 401);
   assert.equal((await call(env, "GET", `/api/voice/${ID}/captions/vtt?ticket=${new URL(view.data.captions.srt, "https://x").searchParams.get("ticket")}`)).status, 404);
 });
+
+test("Q4: a recitation whose passage was not found surely waits for the surah, then continues from the same recording", async () => {
+  const env = { FILMS: fakeBucket(), STUDIO_TOKEN: "owner-token", GITHUB_TOKEN: "gh", GITHUB_REPO: "o/r" };
+  const audio = new Uint8Array(5000).fill(4);
+  const created = await call(env, "POST", "/api/voice", { headers: OWNER, body: { fileName: "taraweeh.mp3", bytes: audio.byteLength, kind: "quran" } });
+  assert.equal(created.data.id, ID);
+  const p = await call(env, "PUT", `/api/voice/${ID}/parts/1`, { headers: OWNER, body: audio });
+  /** @type {any[]} */
+  const sent = [];
+  const gh = async (/** @type {string} */ _u, /** @type {any} */ init) => { sent.push(JSON.parse(init.body)); return new Response(null, { status: 204 }); };
+  await call(env, "POST", `/api/voice/${ID}/complete`, { headers: OWNER, body: { parts: [p.data] }, fetch: gh });
+  // No surah typed: the workflow is told to find the passage (never a surah it was not given).
+  assert.equal(JSON.parse(sent[0].inputs.quran).surah, null);
+  const ticket = sent[0].inputs.ticket;
+  // The locator was not sure enough: it stops, and the studio asks instead of rendering a guess.
+  await call(env, "POST", `/api/voice/${ID}/progress?ticket=${ticket}`, { body: { stage: "need-surah" } });
+  const waiting = await call(env, "GET", `/api/voice/${ID}`, { headers: OWNER });
+  assert.equal(waiting.data.status, "needs-surah");
+  assert.match(waiting.data.progress.at(-1).message.en, /Please choose the surah/);
+  assert.equal(waiting.data.film, null, "nothing is rendered from an unsure location");
+  // Only the owner, only a real surah, and only while waiting.
+  assert.equal((await call(env, "POST", `/api/voice/${ID}/surah`, { body: { surah: 93 } })).status, 401);
+  assert.equal((await call(env, "POST", `/api/voice/${ID}/surah`, { headers: OWNER, body: { surah: 0 } })).status, 400);
+  assert.equal((await call(env, "POST", `/api/voice/${ID}/surah`, { headers: OWNER, body: { surah: "x" } })).status, 400);
+  const picked = await call(env, "POST", `/api/voice/${ID}/surah`, { headers: OWNER, body: { surah: 93, ayat: "1-11" }, fetch: gh });
+  assert.equal(picked.status, 202);
+  assert.equal(picked.data.status, "queued");
+  const quran = JSON.parse(sent.at(-1).inputs.quran);
+  assert.equal(quran.surah, 93);
+  assert.equal(quran.ayat, "1-11");
+  // Once it is under way the ask is closed.
+  assert.equal((await call(env, "POST", `/api/voice/${ID}/surah`, { headers: OWNER, body: { surah: 94 } })).status, 409);
+});
+
+test("Q4: a typed surah is unchanged: the runner is told that surah and never asked for one", async () => {
+  const env = { FILMS: fakeBucket(), STUDIO_TOKEN: "owner-token", GITHUB_TOKEN: "gh", GITHUB_REPO: "o/r" };
+  const audio = new Uint8Array(5000).fill(5);
+  await call(env, "POST", "/api/voice", { headers: OWNER, body: { fileName: "duha.mp3", bytes: audio.byteLength, kind: "quran", surah: 93 } });
+  const p = await call(env, "PUT", `/api/voice/${ID}/parts/1`, { headers: OWNER, body: audio });
+  /** @type {any[]} */
+  const sent = [];
+  const gh = async (/** @type {string} */ _u, /** @type {any} */ init) => { sent.push(JSON.parse(init.body)); return new Response(null, { status: 204 }); };
+  const done = await call(env, "POST", `/api/voice/${ID}/complete`, { headers: OWNER, body: { parts: [p.data] }, fetch: gh });
+  assert.equal(done.status, 202);
+  assert.equal(JSON.parse(sent[0].inputs.quran).surah, 93);
+  assert.equal((await call(env, "POST", `/api/voice/${ID}/surah`, { headers: OWNER, body: { surah: 94 }, fetch: gh })).status, 409, "a film that is already running is never re-asked");
+});

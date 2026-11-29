@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { CheckIcon } from "./icons";
 import { alternativesFor, candidateFromSearch, dropSwap, filterShots, packCheck, remakeState, setSwap, shotList, swapOf, swapPlan } from "./shot-swap.mjs";
 import { DRAFT_LABEL, cardOf } from "./film-label.mjs";
+import { surahAsk } from "./quran-form.mjs";
 
 /**
  * Voiceover mode's "Make my film": the creator's own recording goes up in
@@ -57,6 +58,7 @@ const STATUS: Record<string, string> = {
   done: "Your film is ready",
   draft: DRAFT_LABEL,
   "awaiting-review": "Ready for the scholar's review",
+  "needs-surah": "Choose the surah",
   failed: "Stopped",
 };
 
@@ -80,7 +82,7 @@ async function putPart(url: string, key: string, body: Blob) {
 
 /** The five plain steps the viewer sees; each stage the film machine reports belongs to one of them. */
 const STEPS = ["Listening", "Finding pictures", "Editing", "Quality check", "Ready"];
-const STEP_OF: Record<string, number> = { script: 0, narrate: 0, uploaded: 0, marked: 0, queued: 0, started: 0, intake: 0, words: 0, understand: 0, master: 0, pictures: 1, render: 2, check: 3, deliver: 4, done: 4 };
+const STEP_OF: Record<string, number> = { script: 0, narrate: 0, uploaded: 0, marked: 0, queued: 0, started: 0, intake: 0, words: 0, "need-surah": 0, understand: 0, master: 0, pictures: 1, render: 2, check: 3, deliver: 4, done: 4 };
 // A draft is finished work too (nothing is still being made): it is held back from "released", not from the page.
 const FINISHED = ["done", "awaiting-review", "draft"];
 
@@ -240,6 +242,10 @@ function Stepper({ film, seconds }: { film: VoiceView; seconds: number }) {
 export function VoiceFilm({ fileName, voiceUrl, seconds, topic }: { fileName?: string; voiceUrl?: string; seconds?: number; topic: string }) {
   const [quran, setQuran] = useState(false);
   const [surah, setSurah] = useState("");
+  // A recitation whose passage could not be identified surely: the creator names the surah here.
+  const [surahPick, setSurahPick] = useState("");
+  const [surahError, setSurahError] = useState("");
+  const [surahBusy, setSurahBusy] = useState(false);
   const [reciter, setReciter] = useState("");
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(0);
@@ -357,8 +363,10 @@ export function VoiceFilm({ fileName, voiceUrl, seconds, topic }: { fileName?: s
 
   const start = async () => {
     if (!fileName || !voiceUrl) return;
-    if (quran && !(Number(surah) >= 1 && Number(surah) <= 114)) {
-      setError("Say which surah is recited (1-114). A recitation is never guessed.");
+    // The surah is optional: empty means the recording is read and the passage found for you.
+    const picked = quran ? surahAsk(surah) : { ok: true, surah: null };
+    if (!picked.ok) {
+      setError(picked.error);
       return;
     }
     setBusy(true);
@@ -370,7 +378,7 @@ export function VoiceFilm({ fileName, voiceUrl, seconds, topic }: { fileName?: s
         fetch("/api/voice", {
           method: "POST",
           headers: { "content-type": "application/json", authorization: `Bearer ${k}` },
-          body: JSON.stringify({ fileName, bytes: blob.size, kind: quran ? "quran" : "narration", topic, ...(quran ? { surah: Number(surah), reciter } : {}) }),
+          body: JSON.stringify({ fileName, bytes: blob.size, kind: quran ? "quran" : "narration", topic, ...(quran ? { ...(picked.surah ? { surah: picked.surah } : {}), reciter } : {}) }),
         }),
       );
       if (!res) return; // the visitor chose "Not now" or gave a wrong key three times
@@ -421,6 +429,31 @@ export function VoiceFilm({ fileName, voiceUrl, seconds, topic }: { fileName?: s
       setError("No connection. Check your internet and try again.");
     } finally {
       setBusy(false);
+    }
+  };
+
+  /** The locator was unsure, so the creator names the surah and the same recording continues. */
+  const pickSurah = async (id: string) => {
+    const picked = surahAsk(surahPick);
+    if (!picked.ok || picked.surah === null) {
+      setSurahError(picked.ok ? "Choose the surah: a number from 1 to 114." : picked.error);
+      return;
+    }
+    setSurahBusy(true);
+    setSurahError("");
+    try {
+      const res = await withKey((k) => fetch(`/api/voice/${id}/surah`, { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${k}` }, body: JSON.stringify({ surah: picked.surah }) }));
+      if (!res) return;
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.id) {
+        setFilm(data as VoiceView);
+        setRound((r) => r + 1);
+        loadList(false);
+      } else setSurahError(String(data.error ?? "The surah could not be saved. Try again in a minute."));
+    } catch {
+      setSurahError("No connection. Check your internet and try again.");
+    } finally {
+      setSurahBusy(false);
     }
   };
 
@@ -503,6 +536,26 @@ export function VoiceFilm({ fileName, voiceUrl, seconds, topic }: { fileName?: s
               Why it stopped: {whyStopped(shown)}
             </p>
           )}
+          {shown.status === "needs-surah" && (
+            <div className="mt-3 rounded-xl bg-brand/10 px-3 py-3">
+              <p className="text-[13px] leading-relaxed text-brand-ink">We could not be sure which passage this is. Please choose the surah.</p>
+              <div className="mt-2 flex items-end gap-2">
+                <label className="block flex-1">
+                  <span className="text-[13px] font-medium text-ink">Surah (1-114)</span>
+                  <input
+                    inputMode="numeric"
+                    value={surahPick}
+                    onChange={(e) => setSurahPick(e.target.value.replace(/\D/g, "").slice(0, 3))}
+                    className="mt-1.5 h-11 w-full rounded-2xl border border-line bg-canvas/50 px-4 text-[16px] text-ink outline-none focus:border-brand"
+                  />
+                </label>
+                <button type="button" disabled={surahBusy} onClick={() => void pickSurah(shown.id)} className="inline-flex h-11 items-center justify-center rounded-full bg-ink px-5 text-[14px] font-medium text-canvas transition hover:opacity-90 disabled:opacity-60">
+                  {surahBusy ? "Starting…" : "Continue"}
+                </button>
+              </div>
+              {surahError && <p role="alert" className="mt-2 text-[13px] text-[#c2410c]">{surahError}</p>}
+            </div>
+          )}
           {shown.status === "awaiting-review" && (
             <p className="mt-3 text-[13px] text-muted">A Quran film is never published before a qualified scholar has reviewed the text, the timing and every picture.</p>
           )}
@@ -573,7 +626,7 @@ export function VoiceFilm({ fileName, voiceUrl, seconds, topic }: { fileName?: s
               {quran && (
                 <div className="mt-3 grid grid-cols-2 gap-3">
                   <label className="block">
-                    <span className="text-[13px] font-medium text-ink">Surah (1-114)</span>
+                    <span className="text-[13px] font-medium text-ink">Surah (optional, we find it for you)</span>
                     <input
                       inputMode="numeric"
                       value={surah}

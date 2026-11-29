@@ -219,6 +219,7 @@ export const MESSAGES = Object.freeze({
   "voice.stage.started": { en: () => "A film machine took the recording.", bn: () => "একটি ফিল্ম মেশিন রেকর্ডিংটি নিয়েছে।" },
   "voice.stage.intake": { en: (p) => `Listened to the recording: ${p.minutes} min, ${p.lufs} LUFS.`, bn: (p) => `রেকর্ডিং শোনা হয়েছে: ${p.minutes} মিনিট, ${p.lufs} LUFS।` },
   "voice.stage.words": { en: (p) => `Wrote down every word: ${p.count} words, each with its time.`, bn: (p) => `প্রতিটি শব্দ লেখা হয়েছে: ${p.count}টি শব্দ, প্রতিটির সময়সহ।` },
+  "voice.stage.need-surah": { en: () => "We could not be sure which passage this is. Please choose the surah.", bn: () => "কোন অংশটি তা নিশ্চিত হওয়া যায়নি। অনুগ্রহ করে সূরাটি বেছে নিন।" },
   "voice.stage.understand": { en: (p) => `Understood the story: ${p.scenes} scenes.`, bn: (p) => `গল্পটি বোঝা হয়েছে: ${p.scenes}টি দৃশ্য।` },
   "voice.stage.master": { en: () => "Voice mastered (loudness and clarity); the words are unchanged.", bn: () => "ভয়েস মাস্টার করা হয়েছে (জোর ও স্পষ্টতা); শব্দ অপরিবর্তিত।" },
   "voice.stage.pictures": { en: (p) => `Found pictures for the words: ${p.assets} licensed pictures and clips.`, bn: (p) => `কথার সাথে মিলিয়ে ছবি খোঁজা হয়েছে: ${p.assets}টি লাইসেন্সসহ ছবি ও ক্লিপ।` },
