@@ -127,5 +127,5 @@ export function uncaptionedWords(words, captions) {
     // Captions without word times: fall back to the caption's own stretch.
     return (words ?? []).filter((w) => !(captions ?? []).some((c) => w.start >= c.start - 0.001 && w.end <= c.end + 0.001));
   }
-  return (words ?? []).filter((w) => !lines.some((c) => c.words.some((x) => Math.abs(x.start - w.start) < 0.002 && Math.abs(x.end - w.end) < 0.002)));
+  return (words ?? []).filter((w) => !lines.some((c) => (c.words ?? []).some((x) => Math.abs(x.start - w.start) < 0.002 && Math.abs(x.end - w.end) < 0.002)));
 }

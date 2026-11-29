@@ -53,6 +53,13 @@ def read_16k(path):
 
 OPEN_LICENCES = {"apache-2.0", "mit", "bsd-2-clause", "bsd-3-clause", "cc0-1.0", "cc-by-4.0", "unlicense"}
 SIZES = {"tiny", "base", "small", "medium", "large-v1", "large-v2", "large-v3", "large", "large-v3-turbo", "turbo", "distil-large-v3"}
+# The two converted models faster-whisper ships under no Systran name: the plain size name is still what
+# faster-whisper loads, but the licence and the revision are read from these repositories.
+EXTRA_REPOS = {
+    "distil-large-v3": "Systran/faster-distil-whisper-large-v3",
+    "large-v3-turbo": "mobiuslabsgmbh/faster-whisper-large-v3-turbo",
+    "turbo": "mobiuslabsgmbh/faster-whisper-large-v3-turbo",
+}
 
 
 def resolve_model(name, allow=()):
@@ -66,6 +73,7 @@ def resolve_model(name, allow=()):
 
     size = name[:-3] if name.endswith(".en") else name
     repo = f"Systran/faster-whisper-{name}" if size in SIZES and "/" not in name else name
+    repo = EXTRA_REPOS.get(name, repo) if "/" not in name else repo
     if "/" not in repo:
         raise SystemExit(f"Unknown model: {name}. Give a faster-whisper size, a folder or a Hugging Face repository.")
     info = HfApi().model_info(repo)
