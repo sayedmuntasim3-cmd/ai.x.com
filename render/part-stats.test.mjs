@@ -12,7 +12,7 @@ import { mergePartStats } from "./part-stats.mjs";
 
 const stats = () => ({ segmentsRendered: 0, audioRendered: 0, clipsFailed: 0, transitions: 0, designedShots: 0, depthShots: 0 });
 
-test("the joined report adds every part's counters", () => {
+test("the joined report adds what the parts made, never the work of the join it did not do", () => {
   const dir = mkdtempSync(join(tmpdir(), "part-stats-"));
   writeFileSync(join(dir, "part-1.part.json"), JSON.stringify({ part: 1, stats: { ...stats(), transitions: 2, segmentsRendered: 6 }, warnings: [] }));
   writeFileSync(join(dir, "part-2.part.json"), JSON.stringify({ part: 2, stats: { ...stats(), transitions: 1, designedShots: 1, segmentsRendered: 5 }, warnings: [] }));
@@ -22,7 +22,7 @@ test("the joined report adds every part's counters", () => {
   assert.deepEqual(read, [join(dir, "part-1.part.json"), join(dir, "part-2.part.json")]);
   assert.equal(joined.transitions, 3);
   assert.equal(joined.designedShots, 1);
-  assert.equal(joined.segmentsRendered, 11);
+  assert.equal(joined.segmentsRendered, 0, "the join renders no shot, so it does not inherit the parts' count");
   assert.deepEqual(warnings, []);
 });
 

@@ -216,3 +216,15 @@ now finishes every stage with no prompt over 7,138 tokens: `status: done-with-ga
 - **NOT verified:** no real film has been judged yet. This sandbox has no `GEMINI_API_KEY`, no ffmpeg and no
   rendered film, so the Files API upload, the side-by-side JPEG and the two daily films scored in a row
   (D1's "done when") are unproven until the next `voice-film.yml` run with the key present.
+
+## CI on main was red (29 Nov 2026)
+
+- `render/render.test.mjs` "a chunked render … gives the same frames and sound as one render" failed on the
+  "platform" job of run 46219081236 (commit `cd7cc73`): `the join renders no shot 10 !== 0`. Cause: A2's
+  `mergePartStats` added **every** part counter to the join's report, including `segmentsRendered`, so the join
+  claimed to have re-rendered the film's shots. Fixed in `render/part-stats.mjs`: the counters of work one render
+  did (`segmentsRendered`, `segmentsCached`) are no longer inherited by the join; transitions, designed shots,
+  depth shots, failed clips and warnings still are (that is what the gate reads). `render/part-stats.test.mjs`
+  now asserts both halves of that rule. Verified on CI (see the run link on the commit).
+- The "engine" job of the same commit failed because the judge's message lines were left out of the first D1
+  commit (`engine/src/messages.mjs`); committed in `7c52088`.
