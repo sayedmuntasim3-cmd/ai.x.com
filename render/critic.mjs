@@ -444,14 +444,19 @@ export function critique(timeline, report = {}, evidence = {}) {
   // The same footage returning inside the window is a loop the viewer notices.
   /** @type {Map<string, number[]>} */
   const at = new Map();
-  for (const v of video) if (v.url) { const k = String(v.url); at.set(k, [...(at.get(k) ?? []), Number(v.start)]); }
+  /** @type {Map<string, string[]>} */
+  const urlToShots = new Map();
+  for (const v of video) if (v.url) { const k = String(v.url); at.set(k, [...(at.get(k) ?? []), Number(v.start)]); urlToShots.set(k, [...(urlToShots.get(k) ?? []), String(v.id ?? v.scene ?? "")]); }
   let within = 0;
-  for (const starts of at.values()) {
+  /** @type {string[]} */
+  const repeatShots = [];
+  for (const [url, starts] of at.entries()) {
     const s = [...starts].sort((/** @type {number} */ a, /** @type {number} */ b) => a - b);
-    for (let k = 1; k < s.length; k += 1) if (s[k] - s[k - 1] < STANDARD.repeatWindow) within += 1;
+    const shots = urlToShots.get(url) ?? [];
+    for (let k = 1; k < s.length; k += 1) if (s[k] - s[k - 1] < STANDARD.repeatWindow) { within += 1; if (shots[k]) repeatShots.push(shots[k]); }
   }
   if (within) {
-    add({ ...msg("critic.repeatWindow", { count: within, window: STANDARD.repeatWindow }), severity: within > STANDARD.repeatWindowMax ? "block" : "warn", value: within });
+    add({ ...msg("critic.repeatWindow", { count: within, window: STANDARD.repeatWindow, shots: repeatShots.join(", ") }), severity: within > STANDARD.repeatWindowMax ? "block" : "warn", value: within, shots: repeatShots });
   }
   // A picture shot with no media to draw is a hole, not a style.
   const holes = video.filter((/** @type {any} */ v) => PICTURED.has(String(v.type)) && !v.url);

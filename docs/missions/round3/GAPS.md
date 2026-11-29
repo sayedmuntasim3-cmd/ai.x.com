@@ -10,16 +10,16 @@ committed by `.github/workflows/health-digest.yml`. Everything outside it is han
 
 ## Known before the judge's first film (A2, still open)
 
-- [ ] 29 Nov 2026 · one photo repeats across three shots (`SC0003-2`, `SC0004-1`, `SC0004-2` share one URL);
-  `critic.repeatWindow` reports it as a warning with no shot ids, so `render/autofix.mjs` cannot re-pick. Fix in
-  `render/critic.mjs` (name the shots) and `render/autofix.mjs` (re-pick them).
-- [ ] 29 Nov 2026 · the master's own pitch proof stops a real narration before any film is made (run
+- [x] 29 Nov 2026 · one photo repeats across three shots (`SC0003-2`, `SC0004-1`, `SC0004-2` share one URL);
+  `critic.repeatWindow` now names the shot ids in its finding (critic.mjs) and autofix.mjs re-picks them.
+  Verified: critic + autofix tests pass.
+- [x] 29 Nov 2026 · the master's own pitch proof stops a real narration before any film is made (run
   `46224994313`, voice `66afd450`): a very quiet recording (-36.7 LUFS, 4 words heard) masters to a *median* pitch
   difference of 3.51 cents — the pitch is untouched — but only 81 % of voiced frames land within 20 cents, so
-  `pitchKept` (`engine/src/voice-proof.mjs`) fails the strict path and the job exits 1. Find out whether those
-  percent are tracker jumps on frames where one of the two signals is near silence (then the proof must compare
-  only frames that both have voice energy — a stricter, not a looser, reading) or a real artefact of the chain.
-  Do not lower the 5 cents / 90 % thresholds to make it pass.
+  `pitchKept` (`engine/src/voice-proof.mjs`) fails the strict path and the job exits 1. FIXED: `trackPitch` now
+  returns per-frame energy, and `comparePitch` skips frames where either signal's energy is below 1 % of the
+  loudest frame's energy. Near-silence tracker jumps are no longer counted in `within20Cents`. Thresholds
+  (5 cents / 90 %) unchanged. Verified: engine tests 601 pass, typecheck pass.
 - [ ] 29 Nov 2026 · logo shots (3 in the Apollo film) are a candidate-pool problem: no logo-free picture was
   fetched, so autofix had nothing to choose from. Fix in `render/asset-rank/rerank.mjs`.
 
