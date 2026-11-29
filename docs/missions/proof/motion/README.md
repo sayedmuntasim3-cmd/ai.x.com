@@ -9,16 +9,16 @@ measurement).
 
 | time | element | built by |
 | --- | --- | --- |
-| 0:00 | chapter card: number, title, accent rule | `render/graphics/templates.mjs` (`chapter`) |
+| 0:00 | chapter card — number, title, accent rule — over a moving rocket picture | `chapter` moment, `engine/src/motion.mjs` |
 | 0:04.5 | living photo: eased push on a real archive picture, house grade + fixed 35 mm grain, lower third over it | `engine/src/motion.mjs` (`moveFilter`), `render/look.mjs`, `lowerThird` |
-| 0:11 | kinetic type: each word rises out of a mask, the key word in the accent | `kinetic` |
+| 0:11 | kinetic type as a moment: each word rises out of a mask over a moving picture, the key word in the accent | `kinetic` moment, `engine/src/motion.mjs` |
 | 0:15.5 | map: eased fly from the region to the place, pin, name | `render/maps.mjs` (`MAP_FLY`, Natural Earth 1:50 m) |
 | 0:22.5 | route: the track draws itself between two places | `render/maps.mjs` (`routeSvgs`) |
-| 0:29.5 | big number: counter with unit and label | `counter` |
-| 0:36 | timeline: the rule draws across, the years arrive, the camera travels | `timeline` |
+| 0:27 | big number as a moment: counter with unit and label over a moving picture | `counter` moment, `engine/src/motion.mjs` |
+| 0:33.5 | timeline: the rule draws across, the years arrive, the camera travels | `timeline` |
 | 0:43 | report quote in large type over a darkened real picture (never text on plain black) | `quote` + a graded photo |
 | 0:50 | document reveal: paper under a raking light, the key line highlighted | `document` |
-| 0:56.5 | closing card; the only fade to black in the reel | `kinetic` |
+| 0:56.5 | closing card over a moving picture; the only fade to black in the reel | `kinetic` moment |
 
 Hard cuts everywhere except one light leak at the map (`render/render-film.mjs` `lightLeak`), as B2 §7 asks.
 

@@ -7,6 +7,8 @@ import { DESIGN_EVERY, DESIGNED, MOVES, REEL, REEL_FRAME, plan } from "./motion-
 import { MAP_FLY } from "./maps.mjs";
 
 const { scenes, seconds } = plan();
+/** The graphic a scene draws: a moment carries its own template. */
+const templateOf = (/** @type {any} */ s) => (s.kind === "moment" ? s.template : s.kind);
 
 test("the reel is 60 seconds of full 16:9, never letterboxed", () => {
   assert.equal(Math.round(seconds * 10) / 10, 60);
@@ -17,12 +19,16 @@ test("the reel is 60 seconds of full 16:9, never letterboxed", () => {
 
 test("every element B2 names is in the reel", () => {
   const kinds = new Set(scenes.map((s) => s.kind));
-  for (const kind of ["chapter", "still", "kinetic", "map", "route", "counter", "timeline", "quote", "document"]) {
+  const templates = new Set(scenes.map(templateOf));
+  for (const kind of ["still", "map", "route", "timeline", "quote", "document"]) {
     assert.ok(kinds.has(kind), `the reel is missing ${kind}`);
   }
-  // A real picture is on screen for a designed moment (a quote is never text on plain black).
+  for (const tpl of ["chapter", "kinetic", "counter"]) assert.ok(templates.has(tpl), `the reel is missing ${tpl}`);
+  // A designed moment sits over a real picture, not on plain black.
+  const moment = scenes.find((s) => s.kind === "moment");
+  assert.ok(moment && /** @type {any} */ (moment).photo, "a moment is drawn on plain black");
   const quote = scenes.find((s) => s.kind === "quote");
-  assert.ok(quote?.photo, "the quote card has no picture under it");
+  assert.ok(quote && /** @type {any} */ (quote).photo, "the quote card has no picture under it");
 });
 
 test("no designed moment is more than 30 s apart", () => {
@@ -35,17 +41,25 @@ test("no designed moment is more than 30 s apart", () => {
 });
 
 test("never the same template twice in a row", () => {
-  // The fly-in map and the route map are different templates here: one lands on a pin, the other draws a track.
-  const templates = scenes.filter((s) => DESIGNED.includes(s.kind)).map((s) => s.kind);
-  for (let i = 1; i < templates.length; i += 1) assert.notEqual(templates[i], templates[i - 1], `${templates[i]} twice running at ${scenes[i].start} s`);
+  // The fly-in map and the route map are different templates: one lands on a pin, the other draws a track.
+  const templates = scenes.filter((s) => DESIGNED.includes(s.kind)).map(templateOf);
+  for (let i = 1; i < templates.length; i += 1) assert.notEqual(templates[i], templates[i - 1], `${templates[i]} twice running`);
 });
 
-test("the stills move, and never with the same move twice running", () => {
-  const stills = scenes.filter((s) => s.kind === "still" || s.kind === "quote");
-  assert.ok(stills.length >= 2, "the reel must show a moving still at least twice");
+test("every picture moves, and never twice with the same move running", () => {
+  const pictures = scenes.filter((s) => s.kind === "still" || s.kind === "moment" || s.kind === "quote");
+  assert.ok(!scenes.some((s) => s.kind === "chapter"), "a chapter card is drawn over a picture, never alone on black");
+  assert.ok(pictures.length >= 3, "the reel must show moving pictures throughout");
   assert.ok(new Set(MOVES.map((m) => m.kind)).size === MOVES.length, "two moves share a name");
   for (const m of MOVES) assert.ok(["inOut", "out", "linear"].includes(m.ease), `${m.kind} has no house easing`);
   assert.ok(MOVES.every((m) => m.kind !== "hold"), "a living photo never holds still");
+  // No two pictures in a row use the same move.
+  for (let i = 1; i < pictures.length; i += 1) {
+    assert.notEqual(/** @type {any} */ (pictures[i]).move, /** @type {any} */ (pictures[i - 1]).move, `${pictures[i].id} repeats the move before it`);
+  }
+  // And no photograph is used twice.
+  const photos = pictures.map((s) => /** @type {any} */ (s).photo);
+  assert.equal(new Set(photos).size, photos.length, "a photograph repeats in the reel");
 });
 
 test("the map flies from the region to the place, and lands sharp", () => {
@@ -55,6 +69,6 @@ test("the map flies from the region to the place, and lands sharp", () => {
 });
 
 test("the only fade to black is the ending", () => {
-  assert.equal(scenes.filter((s) => s.kind === "end").length, 1, "one closing card");
-  assert.equal(scenes.at(-1).kind, "end", "the closing card is last, so the fade is never mid-film");
+  assert.equal(scenes.filter((s) => /** @type {any} */ (s).final).length, 1, "one closing shot");
+  assert.ok(/** @type {any} */ (scenes.at(-1)).final, "the closing shot is last, so the fade is never mid-film");
 });
