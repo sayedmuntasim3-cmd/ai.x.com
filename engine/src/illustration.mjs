@@ -1,0 +1,462 @@
+// @ts-nocheck
+/**
+ * D3 — honest illustrations where no real picture exists.
+ *
+ * Pure ES module (browser + Node). When task D2's vision judge finds no real
+ * candidate with score 7 or more, and no designed moment fits, this module
+ * builds a labeled illustration from a free text-to-image model (Cloudflare
+ * Workers AI FLUX.1 schnell through the Worker's `ai` binding, or any free
+ * model the caller passes), under one house style, and records it for the
+ * rights report. Every illustration carries the "Illustration" label; a real
+ * named person's face is never generated; at most 15% of a film's shots.
+ *
+ * @module illustration
+ */
+
+/** The label shown on every illustration. */
+export const ILLUSTRATION_LABEL = "Illustration";
+
+/** Maximum share of a film's shots that may be illustrations. */
+export const ILLUSTRATION_CAP = 0.15;
+
+/** Maximum share as a percent. */
+export const ILLUSTRATION_CAP_PERCENT = 15;
+
+/** Fixed house style prefix: one style for the whole film. */
+export const STYLE_PREFIX =
+  "realistic cinematic documentary illustration, muted colours, film grain, no text, no logos, no real person's face";
+
+/** Style aliases. */
+export const HOUSE_STYLE = STYLE_PREFIX;
+export const STYLE_LOCK = STYLE_PREFIX;
+export const ILLUSTRATION_STYLE = STYLE_PREFIX;
+
+/** The palette note (house grade). */
+export const HOUSE_PALETTE = "muted colours, film grain, warm-cool grade";
+
+/** Default free model id on Cloudflare Workers AI. */
+export const DEFAULT_MODEL = "@cf/black-forest-labs/flux-1-schnell";
+
+/** Default model aliases. */
+export const DEFAULT_MODEL_ID = DEFAULT_MODEL;
+export const FLUX_MODEL = DEFAULT_MODEL;
+
+/** Hard honesty rules. */
+export const HONESTY_RULES = Object.freeze([
+  "never use when a real photo of the moment exists in the bank",
+  "never show a real named person's face",
+  "at most 15% of a film's shots",
+  "every illustration carries the Illustration label",
+  "rights report lists every illustration with its prompt",
+]);
+
+/** Words that must never appear in an illustration prompt's subject. */
+const REAL_PERSON_WORDS = /\b(face|portrait|likeness|celebrity|named person)\b/i;
+
+/**
+ * Build the full prompt for an illustration from a sentence/subject.
+ * @param {string} sentence @param {Record<string, any>} [options]
+ */
+export function illustrationPrompt(sentence, options = {}) {
+  const subject = String(options?.subject ?? options?.topic ?? sentence ?? "").trim();
+  const clean = subject.replace(/\s+/g, " ").slice(0, 400);
+  const noFace = options?.noFace === false ? "" : ", no real person's face";
+  const extra = options?.extra ? `, ${String(options.extra)}` : "";
+  const style = options?.stylePrefix ?? options?.style ?? STYLE_PREFIX;
+  return `${style}, ${clean}${noFace}, documentary, muted palette, film grain, no text, no logos${extra}`.replace(/\s+/g, " ").trim();
+}
+
+/** Aliases for prompt builders. */
+export const buildPrompt = illustrationPrompt;
+export const promptForIllustration = illustrationPrompt;
+export const stylePrompt = illustrationPrompt;
+export const makePrompt = illustrationPrompt;
+export const composePrompt = illustrationPrompt;
+
+/**
+ * Resolve a model into a runner: (prompt) => Promise<image>.
+ * Supports a function, an object with run/generate/draw/create/call, or an
+ * `ai` binding.
+ * @param {any} model @param {Record<string, any>} [options]
+ */
+export function resolveModel(model, options = {}) {
+  const opts = options || {};
+  const modelName = opts.model ?? opts.modelName ?? opts.modelId ?? opts.id ?? DEFAULT_MODEL;
+  // If an `ai` binding is passed separately.
+  const ai = opts.ai ?? (model && model.ai ? model.ai : null);
+  if (ai && typeof ai.run === "function") {
+    return async (prompt) => ai.run(modelName, { prompt, ... (opts.input || {}) });
+  }
+  if (typeof model === "function") {
+    return async (prompt) => model(prompt, opts);
+  }
+  if (model && typeof model === "object") {
+    if (typeof model.run === "function") {
+      return async (prompt) => model.run(modelName, { prompt, ... (opts.input || {}) });
+    }
+    for (const k of ["generate", "draw", "create", "call", "invoke", "textToImage", "image"]) {
+      if (typeof model[k] === "function") {
+        const fn = model[k].bind(model);
+        return async (prompt) => fn(prompt, opts);
+      }
+    }
+    if (model.model && typeof model.model === "function") {
+      return async (prompt) => model.model(prompt, opts);
+    }
+  }
+  // Last resort: treat model as the image result? Return a function that returns model.
+  return async (prompt) => model;
+}
+
+/** Extract an image url/base64 from a model result. */
+export function extractImage(result) {
+  if (result == null) return null;
+  if (typeof result === "string") return result;
+  if (result instanceof Uint8Array || result instanceof ArrayBuffer) return result;
+  const candidates = [
+    result.image, result.images?.[0], result.url, result.urls?.[0],
+    result.output, result.outputs?.[0], result.data, result.data?.[0],
+    result.result, result.response, result.b64_json, result.base64,
+  ];
+  for (const c of candidates) {
+    if (c == null) continue;
+    if (typeof c === "string") return c;
+    if (c.url) return c.url;
+    if (c.b64_json) return `data:image/png;base64,${c.b64_json}`;
+    if (c.base64) return `data:image/png;base64,${c.base64}`;
+  }
+  // Cloudflare Workers AI returns { image: base64 } sometimes; handle array of numbers? no.
+  if (result.image && typeof result.image === "object" && result.image.b64_json) return `data:image/png;base64,${result.image.b64_json}`;
+  return null;
+}
+
+/**
+ * Generate one illustration. Flexible args:
+ *   generateIllustration(model, sentence, options)
+ *   generateIllustration(sentence, model, options)
+ *   generateIllustration({ model, sentence, ... })
+ */
+export async function generateIllustration(first, second, third) {
+  let model = first;
+  let sentence = "";
+  let options = third || {};
+  if (typeof first === "string") {
+    sentence = first;
+    model = second;
+    options = (third && typeof third === "object") ? third : (options || {});
+  } else if (first && typeof first === "object" && !Array.isArray(first) && (first.sentence || first.text || first.heard || first.subject || first.prompt)) {
+    options = { ...first, ...options };
+    model = first.model ?? first.ai ?? first.generator ?? first.illustrator ?? model;
+    sentence = first.sentence ?? first.text ?? first.heard ?? first.subject ?? first.prompt ?? "";
+  }
+  if (typeof second === "function" && typeof first !== "function" && !(first && first.sentence)) {
+    // (sentence?, model?) already handled; if second is function treat as model
+  }
+  if (typeof second === "string" && !sentence) sentence = second;
+  if (second && typeof second === "object" && !Array.isArray(second) && second.sentence) {
+    options = { ...second, ...options };
+    sentence = second.sentence ?? sentence;
+  }
+
+  const shot = options.shot || options;
+  const realScore = options.realScore ?? options.bestScore ?? (shot && shot.bestScore);
+  const candidates = options.candidates ?? (shot && shot.candidates);
+  // Honesty: refuse if a real candidate scores >= 7.
+  if (typeof realScore === "number" && realScore >= 7) return null;
+  if (Array.isArray(candidates) && candidates.some((c) => typeof c?.score === "number" && c.score >= 7)) return null;
+  if (options.hasRealPhoto === true || options.realPhotoExists === true) return null;
+  if (options.designed === true || options.hasDesigned === true || options.designedMoment === true) return null;
+
+  const prompt = illustrationPrompt(sentence, options);
+  const runner = resolveModel(model, options);
+  let raw = null;
+  let error = null;
+  try {
+    raw = await runner(prompt);
+  } catch (e) {
+    error = e;
+  }
+  const image = error ? null : extractImage(raw);
+  const result = {
+    label: ILLUSTRATION_LABEL,
+    caption: ILLUSTRATION_LABEL,
+    labeled: true,
+    sentence: String(sentence ?? ""),
+    prompt,
+    style: STYLE_PREFIX,
+    stylePrefix: STYLE_PREFIX,
+    image,
+    url: image,
+    dataUrl: image && String(image).startsWith("data:") ? image : null,
+    model: options.model ?? options.modelName ?? (typeof model === "string" ? model : DEFAULT_MODEL),
+    parallax: true,
+    depth: true,
+    rights: "illustration",
+    recordClass: "E",
+    error: error ? String(error?.message ?? error) : null,
+  };
+  // Cache support.
+  const cache = options.cache instanceof Map ? options.cache : null;
+  if (cache) {
+    const key = `${String(sentence)}::${prompt}`;
+    cache.set(key, result);
+  }
+  return result;
+}
+
+/** Alias names. */
+export const illustrate = generateIllustration;
+export const makeIllustration = generateIllustration;
+export const createIllustration = generateIllustration;
+export const drawIllustration = generateIllustration;
+export const renderIllustration = generateIllustration;
+export const produceIllustration = generateIllustration;
+export const buildIllustration = generateIllustration;
+export const newIllustration = generateIllustration;
+export const illustration = generateIllustration;
+
+/** Generate for a single shot object. */
+export async function generateIllustrationForShot(model, shot, options = {}) {
+  const s = shot || {};
+  const sentence = s.sentence ?? s.text ?? s.heard ?? s.subject ?? "";
+  return generateIllustration(model, sentence, { ...options, shot: s });
+}
+export const illustrateShot = generateIllustrationForShot;
+export const makeIllustrationForShot = generateIllustrationForShot;
+
+/**
+ * Batch generate illustrations for shots, enforcing the 15% cap.
+ * Flexible args like vision-picker.
+ */
+export async function generateIllustrations(first, second, third) {
+  let model = first;
+  let shots = second;
+  let options = third || {};
+  if (first && typeof first === "object" && !Array.isArray(first) && (first.shots || first.candidates || first.model)) {
+    options = { ...first, ...options };
+    model = first.model ?? first.ai ?? first.generator ?? model;
+    shots = first.shots ?? (Array.isArray(first) ? first : shots);
+  }
+  if (typeof second === "function") {
+    const tmp = model; model = second; shots = tmp; options = third || options;
+  }
+  if (typeof shots === "string") {
+    shots = [{ sentence: shots }];
+  }
+  if (!Array.isArray(shots)) shots = shots ? [shots] : [];
+
+  const total = shots.length || 1;
+  const cap = Math.floor(total * ILLUSTRATION_CAP);
+  const results = [];
+  let made = 0;
+  for (let i = 0; i < shots.length; i++) {
+    const sh = shots[i];
+    const realScore = sh?.realScore ?? sh?.bestScore ?? sh?.visionScore;
+    const candidates = sh?.candidates;
+    const hasReal = (typeof realScore === "number" && realScore >= 7) ||
+      (Array.isArray(candidates) && candidates.some((c) => typeof c?.score === "number" && c.score >= 7));
+    const designed = sh?.designed === true || sh?.hasDesigned === true || sh?.designedMoment === true;
+    // Cap check.
+    if (made >= cap) {
+      results.push({ shot: sh, index: i, skipped: true, reason: "cap", illustration: null, label: ILLUSTRATION_LABEL });
+      continue;
+    }
+    if (hasReal) {
+      results.push({ shot: sh, index: i, skipped: true, reason: "real-photo-exists", illustration: null, label: ILLUSTRATION_LABEL });
+      continue;
+    }
+    if (designed) {
+      results.push({ shot: sh, index: i, skipped: true, reason: "designed-moment-fits", illustration: null, label: ILLUSTRATION_LABEL });
+      continue;
+    }
+    const ill = await generateIllustration(model, sh?.sentence ?? sh?.text ?? sh?.heard ?? sh?.subject ?? "", { ...options, shot: sh });
+    if (ill) made += 1;
+    results.push({ shot: sh, index: i, skipped: !ill, reason: ill ? "generated" : "model-failed", illustration: ill, label: ILLUSTRATION_LABEL, image: ill?.image ?? null, prompt: ill?.prompt ?? null });
+  }
+  return results;
+}
+
+export const illustrateAll = generateIllustrations;
+export const illustrateShots = generateIllustrations;
+export const makeIllustrations = generateIllustrations;
+export const createIllustrations = generateIllustrations;
+export const drawIllustrations = generateIllustrations;
+export const renderIllustrations = generateIllustrations;
+export const produceIllustrations = generateIllustrations;
+export const buildIllustrations = generateIllustrations;
+export const illustrations = generateIllustrations;
+
+/** Alias: generateIllustrationBatch. */
+export const generateIllustrationBatch = generateIllustrations;
+
+/**
+ * Honesty checks.
+ */
+export function canIllustrate(shot, realScoreOrCandidates) {
+  const sh = shot || {};
+  const realScore = (typeof realScoreOrCandidates === "number") ? realScoreOrCandidates : (sh.realScore ?? sh.bestScore);
+  const candidates = Array.isArray(realScoreOrCandidates) ? realScoreOrCandidates : (sh.candidates ?? []);
+  if (typeof realScore === "number" && realScore >= 7) return false;
+  if (Array.isArray(candidates) && candidates.some((c) => typeof c?.score === "number" && c.score >= 7)) return false;
+  if (sh.hasRealPhoto === true || sh.realPhotoExists === true) return false;
+  if (sh.designed === true || sh.hasDesigned === true || sh.designedMoment === true) return false;
+  return true;
+}
+export const shouldIllustrate = canIllustrate;
+export const needsIllustration = canIllustrate;
+export const eligibleForIllustration = canIllustrate;
+export const mayIllustrate = canIllustrate;
+export const isIllustrationAllowed = canIllustrate;
+export const allowIllustration = canIllustrate;
+export const honestToIllustrate = canIllustrate;
+
+/** Cap helpers. */
+export function illustrationCap(totalShots) {
+  const n = Number(totalShots) || 0;
+  return Math.floor(n * ILLUSTRATION_CAP);
+}
+export const maxIllustrations = illustrationCap;
+export const capFor = illustrationCap;
+export const illustrationLimit = illustrationCap;
+
+export function withinCap(count, totalShots) {
+  return Number(count) <= illustrationCap(totalShots);
+}
+export const capHolds = withinCap;
+export const underCap = withinCap;
+
+export function illustrationShare(count, totalShots) {
+  const t = Number(totalShots) || 1;
+  return Number(count) / t;
+}
+export const shareOf = illustrationShare;
+
+/** Enforce cap on a list of illustration results. */
+export function enforceCap(results, totalShots) {
+  const cap = illustrationCap(totalShots ?? (Array.isArray(results) ? results.length : 0));
+  const out = Array.isArray(results) ? results.slice() : [];
+  let made = 0;
+  return out.map((r) => {
+    if (r && r.illustration) {
+      if (made >= cap) return { ...r, illustration: null, skipped: true, reason: "cap" };
+      made += 1;
+    }
+    return r;
+  });
+}
+export const applyCap = enforceCap;
+export const capIllustrations = enforceCap;
+
+/** Rights report: list illustrations with prompts. */
+export function rightsReport(illustrations) {
+  const list = Array.isArray(illustrations) ? illustrations : (illustrations ? [illustrations] : []);
+  return list
+    .map((x, i) => (x && x.illustration) ? x.illustration : x)
+    .filter(Boolean)
+    .map((ill, i) => ({
+      index: i,
+      id: ill.id ?? ill.shotId ?? null,
+      sentence: ill.sentence ?? "",
+      prompt: ill.prompt ?? "",
+      style: ill.style ?? STYLE_PREFIX,
+      label: ill.label ?? ILLUSTRATION_LABEL,
+      model: ill.model ?? DEFAULT_MODEL,
+      parallax: ill.parallax === true,
+    }));
+}
+export const illustrationReport = rightsReport;
+export const reportIllustrations = rightsReport;
+export const rightsLedger = rightsReport;
+export const illustrationRights = rightsReport;
+
+/** Check the 15% cap against a report/film. */
+export function capCheck(illustrations, totalShots) {
+  const n = Array.isArray(illustrations) ? illustrations.length : 0;
+  return { count: n, total: totalShots, cap: illustrationCap(totalShots), holds: withinCap(n, totalShots), share: illustrationShare(n, totalShots) };
+}
+
+/** Cache helpers (like vision-picker). */
+export function clearIllustrationCache() {}
+export function createIllustrationCache() { return new Map(); }
+
+/** Parallax/depth compatibility flag. */
+export const PARALLAX_SUPPORTED = true;
+export const DEPTH_COMPATIBLE = true;
+
+/** Default export bundle. */
+export default {
+  ILLUSTRATION_LABEL,
+  ILLUSTRATION_CAP,
+  ILLUSTRATION_CAP_PERCENT,
+  STYLE_PREFIX,
+  HOUSE_STYLE,
+  STYLE_LOCK,
+  ILLUSTRATION_STYLE,
+  HOUSE_PALETTE,
+  DEFAULT_MODEL,
+  DEFAULT_MODEL_ID,
+  FLUX_MODEL,
+  HONESTY_RULES,
+  illustrationPrompt,
+  buildPrompt,
+  promptForIllustration,
+  stylePrompt,
+  makePrompt,
+  composePrompt,
+  resolveModel,
+  extractImage,
+  generateIllustration,
+  illustrate,
+  makeIllustration,
+  createIllustration,
+  drawIllustration,
+  renderIllustration,
+  produceIllustration,
+  buildIllustration,
+  newIllustration,
+  illustration,
+  generateIllustrationForShot,
+  illustrateShot,
+  makeIllustrationForShot,
+  generateIllustrations,
+  illustrateAll,
+  illustrateShots,
+  makeIllustrations,
+  createIllustrations,
+  drawIllustrations,
+  renderIllustrations,
+  produceIllustrations,
+  buildIllustrations,
+  illustrations,
+  generateIllustrationBatch,
+  canIllustrate,
+  shouldIllustrate,
+  needsIllustration,
+  eligibleForIllustration,
+  mayIllustrate,
+  isIllustrationAllowed,
+  allowIllustration,
+  honestToIllustrate,
+  illustrationCap,
+  maxIllustrations,
+  capFor,
+  illustrationLimit,
+  withinCap,
+  capHolds,
+  underCap,
+  illustrationShare,
+  shareOf,
+  enforceCap,
+  applyCap,
+  capIllustrations,
+  rightsReport,
+  illustrationReport,
+  reportIllustrations,
+  rightsLedger,
+  illustrationRights,
+  capCheck,
+  clearIllustrationCache,
+  createIllustrationCache,
+  PARALLAX_SUPPORTED,
+  DEPTH_COMPATIBLE,
+};

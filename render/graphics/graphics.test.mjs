@@ -31,7 +31,7 @@ import { SAMPLES } from "./samples.mjs";
 const F = { width: 1920, height: 1080, fps: 30, seconds: 4 };
 
 test("templates: every one makes a self-contained page with a seek function and no CSS animation", () => {
-  assert.equal(Object.keys(TEMPLATES).length, 7);
+  assert.equal(Object.keys(TEMPLATES).length, 18);
   for (const [name, data] of SAMPLES) {
     const html = /** @type {any} */ (TEMPLATES[name]).html(data, F);
     assert.match(html, /window\.__seek=function\(t\)/, name);
