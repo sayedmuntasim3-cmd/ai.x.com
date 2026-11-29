@@ -336,7 +336,7 @@ export function VoiceFilm({ fileName, voiceUrl, seconds, topic }: { fileName?: s
         if (res.ok) {
           const data = (await res.json()) as VoiceView;
           if (!stop) setFilm(data);
-          if (["done", "awaiting-review", "draft", "failed"].includes(data.status)) {
+          if (["done", "awaiting-review", "draft", "failed", "needs-surah"].includes(data.status)) {
             loadList(false);
             return;
           }

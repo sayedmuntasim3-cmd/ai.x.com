@@ -2,8 +2,8 @@
 // and follow the film. The recording stays private; its words are the script, unchanged.
 const $ = (s) => document.querySelector(s);
 const T = {
-  en: { make: "Make the film on the studio's machines", key: "Studio key", up: (p) => `Uploading… ${p}%`, start: "Starting…", noFile: "Choose a recording first.", noKey: "Enter your studio key.", badKey: "That studio key is not right.", surah: "The surah is a number from 1 to 114, or leave it empty and the recording is read for you.", dl: "Download the film", cap: (e) => `Download captions (.${e})`, review: "A Quran film is never published before a qualified scholar has reviewed it.", stopped: "Stopped", net: "No connection. Try again." },
-  bn: { make: "স্টুডিওর মেশিনে ফিল্ম বানান", key: "স্টুডিও কী", up: (p) => `আপলোড হচ্ছে… ${p}%`, start: "শুরু হচ্ছে…", noFile: "আগে একটি রেকর্ডিং বেছে নিন।", noKey: "স্টুডিও কী দিন।", badKey: "স্টুডিও কী ঠিক নয়।", surah: "সূরা ১ থেকে ১১৪-এর মধ্যে একটি সংখ্যা, অথবা খালি রাখুন—রেকর্ডিং পড়ে সূরাগুলো খুঁজে নেওয়া হবে।", dl: "ফিল্ম ডাউনলোড করুন", cap: (e) => `ক্যাপশন ডাউনলোড (.${e})`, review: "কুরআনের ফিল্ম একজন যোগ্য আলেমের রিভিউ ছাড়া কখনো প্রকাশ হয় না।", stopped: "থেমে গেছে", net: "সংযোগ নেই। আবার চেষ্টা করুন।" },
+  en: { make: "Make the film on the studio's machines", key: "Studio key", up: (p) => `Uploading… ${p}%`, start: "Starting…", noFile: "Choose a recording first.", noKey: "Enter your studio key.", badKey: "That studio key is not right.", surah: "The surah is a number from 1 to 114, or leave it empty and the recording is read for you.", ask: "We could not be sure which passage this is. Please choose the surah.", pick: "Surah (1-114)", cont: "Continue", pickBad: "Choose the surah: a number from 1 to 114.", dl: "Download the film", cap: (e) => `Download captions (.${e})`, review: "A Quran film is never published before a qualified scholar has reviewed it.", stopped: "Stopped", net: "No connection. Try again." },
+  bn: { make: "স্টুডিওর মেশিনে ফিল্ম বানান", key: "স্টুডিও কী", up: (p) => `আপলোড হচ্ছে… ${p}%`, start: "শুরু হচ্ছে…", noFile: "আগে একটি রেকর্ডিং বেছে নিন।", noKey: "স্টুডিও কী দিন।", badKey: "স্টুডিও কী ঠিক নয়।", surah: "সূরা ১ থেকে ১১৪-এর মধ্যে একটি সংখ্যা, অথবা খালি রাখুন—রেকর্ডিং পড়ে সূরাগুলো খুঁজে নেওয়া হবে।", ask: "কোন অংশটি তা নিশ্চিত হওয়া যায়নি। অনুগ্রহ করে সূরাটি বেছে নিন।", pick: "সূরা (১-১১৪)", cont: "এগিয়ে যান", pickBad: "সূরা বেছে নিন: ১ থেকে ১১৪-এর একটি সংখ্যা।", dl: "ফিল্ম ডাউনলোড করুন", cap: (e) => `ক্যাপশন ডাউনলোড (.${e})`, review: "কুরআনের ফিল্ম একজন যোগ্য আলেমের রিভিউ ছাড়া কখনো প্রকাশ হয় না।", stopped: "থেমে গেছে", net: "সংযোগ নেই। আবার চেষ্টা করুন।" },
 };
 const lang = () => (document.documentElement.lang === "bn" ? "bn" : "en");
 const t = (k, ...a) => { const v = T[lang()][k]; return typeof v === "function" ? v(...a) : v; };
@@ -33,6 +33,31 @@ function init() {
     for (const p of v.progress) { const li = document.createElement("li"); li.textContent = p.message[lang()]; if (!p.ok) li.className = "error"; ol.appendChild(li); }
     out.appendChild(ol);
     if (v.status === "awaiting-review") { const p = document.createElement("p"); p.className = "muted small"; p.textContent = t("review"); out.appendChild(p); }
+    // Q4: the locator was not sure, so nothing was rendered; the creator names the surah and the film continues.
+    if (v.status === "needs-surah") {
+      const wrap = document.createElement("div");
+      wrap.className = "voice-ask";
+      const ask = document.createElement("p");
+      ask.className = "status";
+      ask.textContent = t("ask");
+      const input = document.createElement("input");
+      input.inputMode = "numeric";
+      input.setAttribute("aria-label", t("pick"));
+      const goOn = document.createElement("button");
+      goOn.type = "button";
+      goOn.className = "go";
+      goOn.textContent = t("cont");
+      goOn.addEventListener("click", async () => {
+        const n = Number(input.value.replace(/\D/g, "").slice(0, 3));
+        if (!(n >= 1 && n <= 114)) return say(t("pickBad"), true);
+        goOn.disabled = true;
+        const r = await fetch(`/api/voice/${id}/surah`, { method: "POST", headers: { authorization: `Bearer ${key.value.trim()}`, "content-type": "application/json" }, body: JSON.stringify({ surah: n }) }).catch(() => null);
+        if (!r?.ok) { goOn.disabled = false; const d = await r?.json().catch(() => ({})); return say(d?.error || t("net"), true); }
+        follow(id);
+      });
+      wrap.append(ask, input, goOn);
+      out.appendChild(wrap);
+    }
     if (v.download) { const a = document.createElement("a"); a.href = v.download; a.className = "go"; a.textContent = t("dl"); out.appendChild(a); }
     // The film's own caption track, for the YouTube upload: the documentary carries no burned-in subtitles.
     if (v.captions) for (const ext of ["srt", "vtt"]) {
@@ -43,7 +68,7 @@ function init() {
       a.textContent = t("cap", ext);
       out.appendChild(a);
     }
-    if (!["done", "awaiting-review", "failed"].includes(v.status)) setTimeout(() => follow(id), 10000);
+    if (!["done", "awaiting-review", "failed", "needs-surah"].includes(v.status)) setTimeout(() => follow(id), 10000);
   };
   const last = read("studio-voice-id");
   if (last && key.value) follow(last);
