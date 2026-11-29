@@ -343,12 +343,8 @@ jobs:
           path: |
             run/*.json
             run/*.md
+            run/coverage.md
             voice-film.log
-            # The whole folder except the film itself: a glob per extension let a written .vtt and the contact
-            # sheet's JPG stay out of the artifact (run 46211929431), so the folder is uploaded and the mp4 is not.
-            out/
-            !out/*.mp4
-            sheet.log
             shorts/
             shorts.log
           retention-days: 14
@@ -463,9 +459,13 @@ jobs:
         if: always()
         with:
           name: voice-${{ inputs.voice_id }}-film
+          # The whole out folder except the film itself. One glob per extension is why a written .vtt (1817 bytes in
+          # the render artifact of runs 46211929431 and 46213896900) and the contact sheet's JPG never reached this
+          # artifact: the list here simply did not name them.
           path: |
-            out/*.json
-            out/*.srt
+            out/
+            !out/*.mp4
+            sheet.log
             shorts/
             shorts.log
           retention-days: 14
