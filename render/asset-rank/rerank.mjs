@@ -819,10 +819,14 @@ export async function rerankRun(o) {
       const names = qs.slice(0, Math.min(5, s.nameCount || 5));
       const arch = (await Promise.all(names.flatMap((q) => [search(q, "video", archives), search(q, "image", archives)]))).flat();
       const relevant = arch.filter((c) => c && aboutNames(c, s.names ?? []));
+      // A broadcaster's footage carries the station's logo and is refused later (logoSource): count only
+      // logo-free records when deciding whether the archives already hold enough to skip stock name searches,
+      // so a named shot whose archives are all broadcaster footage still fetches logo-free alternatives.
+      const logoFree = relevant.filter((c) => !logoSource(/** @type {any} */ (c)));
       lists.push(Promise.resolve(arch));
       const mood = qs.slice(s.nameCount || 5);
-      for (const q of relevant.length >= 3 ? mood : qs) lists.push(search(q, "video", stock));
-      if (relevant.length < 3 && qs[0]) lists.push(search(qs[0], "image", stock));
+      for (const q of logoFree.length >= 3 ? mood : qs) lists.push(search(q, "video", stock));
+      if (logoFree.length < 3 && qs[0]) lists.push(search(qs[0], "image", stock));
     } else {
     // Video first: every search on stock video; stills only from the best search; archives only for real history.
     for (const q of qs) {
