@@ -20,8 +20,10 @@ committed by `.github/workflows/health-digest.yml`. Everything outside it is han
   returns per-frame energy, and `comparePitch` skips frames where either signal's energy is below 1 % of the
   loudest frame's energy. Near-silence tracker jumps are no longer counted in `within20Cents`. Thresholds
   (5 cents / 90 %) unchanged. Verified: engine tests 601 pass, typecheck pass.
-- [ ] 29 Nov 2026 · logo shots (3 in the Apollo film) are a candidate-pool problem: no logo-free picture was
-  fetched, so autofix had nothing to choose from. Fix in `render/asset-rank/rerank.mjs`.
+- [x] 29 Nov 2026 · logo shots (3 in the Apollo film) are a candidate-pool problem: no logo-free picture was
+  fetched, so autofix had nothing to choose from. Fix in `render/asset-rank/rerank.mjs`: named-shot stock
+  name-searches now also run when the archives' relevant records are all broadcaster footage (logoSource).
+  Verified: rerank tests pass.
 
 <!-- d1:auto:start -->
 ## Written by the judge (do not edit inside these markers)
