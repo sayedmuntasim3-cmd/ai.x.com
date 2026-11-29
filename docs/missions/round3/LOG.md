@@ -186,7 +186,7 @@ now finishes every stage with no prompt over 7,138 tokens: `status: done-with-ga
 
 ## Q4 — a Quran upload with no surah typed (29 Nov 2026)
 
-- **Task Q4, branch `freebuff/q4-quran-no-surah`.** What now works: `POST /api/voice` already took a Quran upload
+- **Task Q4, branch `freebuff/q4-quran-no-surah` (PR #138, merged as `cd3b774`).** What now works: `POST /api/voice` already took a Quran upload
   with no surah (Q3); Q4 finishes the path around it. When the locator is not sure, the film is **not made**:
   `voice-film.yml` reports the stage `need-surah`, the record's status is `needs-surah`, the studio shows
   "We could not be sure which passage this is. Please choose the surah." with a surah field, and
