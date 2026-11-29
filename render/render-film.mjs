@@ -42,6 +42,7 @@ import { parseSceneLines } from "../engine/src/scene-lines.mjs";
 import { cutBriefs, renderCuts } from "./cuts.mjs";
 import { renderThumbnails, thumbnailBriefs } from "./thumbnails.mjs";
 import { mergePartStats } from "./part-stats.mjs";
+import { applyStandInCard } from "./fallback-card.mjs";
 
 const SAMPLE_RATE = 48000;
 const MAX_TEMPO = MAX_VOICE_TEMPO;
@@ -610,6 +611,9 @@ export async function renderFilm(o) {
         stats.clipsFailed += 1;
         warnings.push(`${v.id}: picture could not be downloaded (${error instanceof Error ? error.message : error}); a text card stands in.`);
         type = "card";
+        // Never the renderer's empty dark ground: the shot's own brief goes on the paper card (see
+        // render/fallback-card.mjs; the Apollo and Chicago films both had a black frame here).
+        applyStandInCard(v);
       }
     } else if (type === "clip" && v.url) {
       try {
@@ -623,6 +627,7 @@ export async function renderFilm(o) {
         stats.clipsFailed += 1;
         warnings.push(`${v.id}: clip could not be downloaded (${error instanceof Error ? error.message : error}); a text card stands in.`);
         type = "card";
+        applyStandInCard(v);
       }
     }
     const H = t.height;
