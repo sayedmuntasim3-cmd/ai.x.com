@@ -48,18 +48,33 @@ export async function benchModel(o) {
   return { model: o.model, seconds: Math.round(seconds * 10) / 10, minutesOfAudio, ...scored, wordsFile };
 }
 
+/** How big a model is, for breaking a tie: a bigger model has more room for a difficult real voice. */
+const SIZE_RANK = Object.freeze({ tiny: 0, base: 1, small: 2, medium: 3, "distil-large-v3": 4, "large-v3": 4, "large-v3-turbo": 5, turbo: 5, large: 5 });
+
+/** @param {string} model */
+const rank = (model) => SIZE_RANK[/** @type {keyof typeof SIZE_RANK} */ (String(model).replace(/^Systran\/faster-whisper-/, "").replace(/\.en$/, ""))] ?? 0;
+
 /**
  * The model to ship: the lowest word error rate whose 40-minute time is inside
  * the budget. A model outside the budget is never chosen, however accurate.
+ *
+ * A tie on a clean narrator clip is not a tie on a real recording: the narrator says every word exactly,
+ * so the small errors that separate two models on a human voice never appear. On a tie the bigger model
+ * wins, because it has the capacity the harder recording needs — the smallest model that measured the
+ * same here was the one the real film's caption bug came from ("will" heard as "with").
  * @param {{ model: string, wer: number, seconds: number, minutesOfAudio: number }[]} rows
  */
 export function chooseModel(rows) {
   const inside = rows.map((r) => ({ ...r, film: r.minutesOfAudio ? (r.seconds / (r.minutesOfAudio * 60)) * FILM_MINUTES : Infinity }))
-    .filter((r) => r.film <= BUDGET_SECONDS);
+    .filter((r) => r.film * 60 <= BUDGET_SECONDS);
   if (!inside.length) return { model: null, reason: "no model finished a 40-minute voice inside 15 minutes on this machine" };
-  inside.sort((a, b) => a.wer - b.wer || a.film - b.film);
+  inside.sort((a, b) => a.wer - b.wer || rank(b.model) - rank(a.model) || a.film - b.film);
   const best = inside[0];
-  return { model: best.model, reason: `lowest word error rate (${Math.round(best.wer * 1000) / 10}%) among the models that keep a 40-minute voice under 15 minutes (about ${best.film.toFixed(1)} min)` };
+  const tie = inside.filter((r) => r.wer === best.wer).map((r) => r.model);
+  return {
+    model: best.model,
+    reason: `lowest word error rate (${Math.round(best.wer * 1000) / 10}%) among the models that keep a 40-minute voice under 15 minutes (about ${best.film.toFixed(1)} min)${tie.length > 1 ? `, and the larger of the ${tie.length} that measured the same (${tie.join(" = ")})` : ""}`,
+  };
 }
 
 /** @param {string[]} argv */

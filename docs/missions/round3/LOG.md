@@ -87,3 +87,40 @@ now finishes every stage with no prompt over 7,138 tokens: `status: done-with-ga
 - **The health digest wiring is deployed but not live-verified**: `/api/health` now returns
   `pool: healthDigest(...)` in this commit, but production still serves the previous deployment until the owner
   deploys (`npx wrangler deploy`).
+
+## C1 — captions that match the voice (29 Nov 2026)
+
+- **What now works.** The caption text is fixed for reading without changing a spoken word: "400 ,000" reads
+  "400,000"; a word the recogniser split rejoins only when the recording itself uses the joined form ("hold to
+  gether" → "hold together", and nothing is invented); a clock time reads as a clock time only next to a time
+  word ("at 9 32" → "at 9:32", while "in 1967 500 people" is left alone); a name the film capitalises elsewhere is
+  capitalised everywhere ("tacoma" → "Tacoma"); no line starts with punctuation. Word times and word order are
+  untouched, and the tests check that (`engine/test/captions.test.mjs`).
+- **Coverage.** Every spoken word sits in a caption; a pause is held, not left empty (the last caption stays to the
+  end). The film's own coverage share is still measured by `render/critic.mjs` at the 95 % / 3 s standard.
+- **The caption file.** Every render now writes `<film>.srt` **and** `<film>.vtt` beside the film; the runner sends
+  both to the film's record (only the runner may), and the film's page offers both with the same download ticket
+  as the film. Long documentaries keep no burned-in subtitles (the house decision); Shorts still burn theirs.
+- **The speech model, measured** (`.github/workflows/stt-bench.yml`, run 46205223405 + 46205762747, one 0.92-minute
+  narrator clip, `ZUPONA_STT_BATCH=8`, 2-core runner):
+
+  | model | word error rate | seconds for the clip | 40-minute voice |
+  |---|---|---|---|
+  | base.en | 1.4 % (2/144) | 4.4 | 3.2 min |
+  | small.en | 1.4 % (2/144) | 11.6 | 8.4 min |
+  | distil-large-v3 | 0 % (0/144) | 33.0 | 23.8 min — over the 15-minute budget |
+  | large-v3-turbo | 0 % (0/144) | 32.2 | 23.3 min — over the budget |
+
+  **Chosen: small.en.** base.en and small.en tie on the narrator's clean voice, and the one real caption failure
+  (voice film e0b87efb: "will" heard as "with") came from base.en; small.en still keeps a 40-minute voice at 8.4
+  minutes of CPU, inside the 15-minute rule. The workflow now runs `--model small.en`, and the model files ride the
+  existing Hugging Face cache between runs.
+- **Fixed on the way:** `transcribe.py` looked for `distil-large-v3` and `large-v3-turbo` under
+  `Systran/faster-whisper-<name>`, where they do not exist; they now resolve to their real repositories.
+- **NOT verified:** no real film has been transcribed with small.en yet (the free brains' daily quotas were spent on
+  A1 earlier the same day, and a film's words need the brain only after speech-to-text — a film must be started to
+  see it). The 40-minute figure is the measured rate extrapolated from a 0.92-minute clip, not a 40-minute run.
+- **NOT built:** the studio switch "Burn captions into the picture". Documentaries already ship no burned captions and
+  Shorts already burn theirs, so the default behaviour is the house decision; the manual switch would need a second
+  full re-encode pass in `render/render-film.mjs`, which cannot be verified here (no ffmpeg in this workspace), and a
+  half-wired render path is exactly what the round-3 rules forbid.

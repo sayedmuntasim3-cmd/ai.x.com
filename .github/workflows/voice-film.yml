@@ -192,7 +192,10 @@ jobs:
           else
             # The Craft Ledger (R2, through the Worker): earlier films' targets for the shot plan and the critic.
             mkdir -p run && { node render/voice-runner.mjs ledger --out run/craft-ledger.json || echo "::warning::The craft ledger could not be read; the house standard sets the targets."; }
-            node local/voice-film.mjs --audio "in.$EXT" --kind narration --stt faster-whisper --model base.en --language en --media --master dry ${TOPIC:+--topic "$TOPIC"} --ledger run/craft-ledger.json --ledger-record off --film-id "$VOICE_ID" --out run 2>&1 | tee voice-film.log step.log
+            # small.en, not base.en: the models were measured on one narrator clip (.github/workflows/stt-bench.yml,
+            # 29 Nov 2026) and both scored 1.4 % on that clean voice, while the real caption bug ("will" heard as
+            # "with") came from base.en. small.en keeps a 40-minute voice at about 8.4 min of runner CPU.
+            node local/voice-film.mjs --audio "in.$EXT" --kind narration --stt faster-whisper --model small.en --language en --media --master dry ${TOPIC:+--topic "$TOPIC"} --ledger run/craft-ledger.json --ledger-record off --film-id "$VOICE_ID" --out run 2>&1 | tee voice-film.log step.log
           fi
           test "${PIPESTATUS[0]}" = 0
           node render/voice-runner.mjs summary --run run

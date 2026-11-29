@@ -27,16 +27,27 @@ test("the edit distance splits into substitutions, deletions and insertions", ()
 });
 
 test("the model is chosen on error rate inside the 15-minute budget, never outside it", () => {
+  // The measured numbers of 29 Nov 2026, scaled to a one-minute clip.
   const rows = [
-    { model: "base.en", wer: 0.14, seconds: 11, minutesOfAudio: 1 },
-    { model: "small.en", wer: 0.08, seconds: 60, minutesOfAudio: 1 },
-    { model: "large-v3-turbo", wer: 0.05, seconds: 40 * 60, minutesOfAudio: 1 },
+    { model: "base.en", wer: 0.014, seconds: 4.4, minutesOfAudio: 0.92 },
+    { model: "small.en", wer: 0.008, seconds: 11.6, minutesOfAudio: 0.92 },
+    { model: "large-v3-turbo", wer: 0, seconds: 32.2, minutesOfAudio: 0.92 },
   ];
   const pick = chooseModel(rows);
   assert.equal(pick.model, "small.en", "the most accurate model that still fits the budget");
   const slow = chooseModel([{ model: "large-v3-turbo", wer: 0.02, seconds: 40 * 60, minutesOfAudio: 1 }]);
   assert.equal(slow.model, null, "a model over the budget is never chosen");
   assert.match(slow.reason, /inside 15 minutes/);
+});
+
+test("a tie on a clean narrator clip goes to the larger model", () => {
+  // Measured: base.en and small.en both 1.4 % on the narrator's clean voice; small.en is the one to ship.
+  const pick = chooseModel([
+    { model: "base.en", wer: 0.014, seconds: 4.4, minutesOfAudio: 0.92 },
+    { model: "small.en", wer: 0.014, seconds: 11.6, minutesOfAudio: 0.92 },
+  ]);
+  assert.equal(pick.model, "small.en");
+  assert.match(pick.reason, /small\.en = base\.en/);
 });
 
 test("the table names the word error rate, the seconds and the 40-minute cost", () => {
