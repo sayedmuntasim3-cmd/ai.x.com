@@ -41,7 +41,11 @@ export function readCoverage(dir) {
       else if (name.endsWith(".json")) {
         try {
           const parsed = JSON.parse(readFileSync(file, "utf8"));
-          if (Array.isArray(parsed)) all.push(...parsed);
+          // Node writes each process's coverage as `{ result: [...], timestamp }` (NODE_V8_COVERAGE), not as a
+          // bare array. Reading only the array shape is why the first film's report said "Modules seen: 0"
+          // (run 46211929431) although every process had written its file: both shapes are read here.
+          const entries = Array.isArray(parsed) ? parsed : parsed?.result;
+          if (Array.isArray(entries)) all.push(...entries);
         } catch {
           // A process killed mid-write leaves an unreadable file: it adds nothing, never an error.
         }

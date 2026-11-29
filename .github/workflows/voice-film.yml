@@ -325,7 +325,9 @@ jobs:
           # A wiring map nobody measured is a guess: the film's own coverage names every module that ran, and
           # every one that was imported but never executed (docs/missions/round3/WIRING.md).
           mkdir -p run
-          node local/coverage-report.mjs --dir "$NODE_V8_COVERAGE" --root . --out run/coverage.md > /dev/null || echo "::warning::The coverage report could not be written."
+          count=$(find "$NODE_V8_COVERAGE" -name '*.json' 2>/dev/null | wc -l)
+          echo "coverage: $count process file(s) in $NODE_V8_COVERAGE" | tee -a "$GITHUB_STEP_SUMMARY"
+          node local/coverage-report.mjs --dir "$NODE_V8_COVERAGE" --root . --out run/coverage.md | head -n 4 | tee -a "$GITHUB_STEP_SUMMARY" || echo "::warning::The coverage report could not be written."
           rm -rf "$NODE_V8_COVERAGE"
       - name: Tell the studio what stopped it
         if: failure()
@@ -342,10 +344,10 @@ jobs:
             run/*.json
             run/*.md
             voice-film.log
-            out/*.json
-            out/*.srt
-            out/*.vtt
-            out/*.jpg
+            # The whole folder except the film itself: a glob per extension let a written .vtt and the contact
+            # sheet's JPG stay out of the artifact (run 46211929431), so the folder is uploaded and the mp4 is not.
+            out/
+            !out/*.mp4
             sheet.log
             shorts/
             shorts.log
@@ -428,6 +430,8 @@ jobs:
         continue-on-error: true
         run: |
           node render/contact-sheet.mjs --film out/film.mp4 --timeline out/film.timeline.json --out out/film --cols 6 2>&1 | tee sheet.log
+          # What the step really left, so a missing sheet is visible in the run, not only in an artifact.
+          ls -l out/ | tail -n 20
       - name: Save the edit pack (every shot, its words, six free pictures)
         # "My films" reads this to show the shots and offers the swaps; the film is delivered either
         # way, so a packing problem is a warning, never a stopped film.

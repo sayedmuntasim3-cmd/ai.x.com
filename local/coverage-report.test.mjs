@@ -59,3 +59,22 @@ test("the markdown table says yes and no, and counts them", () => {
   assert.match(md, /\| `render\/a\.mjs` \| yes \|/);
   assert.match(md, /\| `render\/b\.mjs` \| no \|/);
 });
+
+test("a real NODE_V8_COVERAGE file is `{ result: [...] }`, and its modules are read", async () => {
+  // The shape Node really writes. Reading only a bare array made the first film's report say "Modules seen: 0".
+  const { execFileSync } = await import("node:child_process");
+  const dir = mkdtempSync(join(tmpdir(), "cov-real-"));
+  const module = join(dir, "render");
+  mkdirSync(module, { recursive: true });
+  writeFileSync(join(module, "ran.mjs"), "export const x = 1 + 1;\n");
+  writeFileSync(join(dir, "package.json"), JSON.stringify({ type: "module" }));
+  execFileSync(process.execPath, ["-e", "import('./render/ran.mjs').then(() => {})"], {
+    cwd: dir,
+    env: { ...process.env, NODE_V8_COVERAGE: dir },
+    stdio: "ignore",
+  });
+  const rows = summarize(readCoverage(dir), { root: dir });
+  const ran = rows.find((r) => r.file === "render/ran.mjs");
+  assert.ok(ran, `render/ran.mjs should be in ${JSON.stringify(rows)}`);
+  assert.equal(ran.ran, true);
+});
