@@ -410,9 +410,21 @@ export function critique(timeline, report = {}, evidence = {}) {
   // B1's rule: no shot may ever render black or empty, so a black flash shorter than blackdetect's
   // 1.5 s floor is a block too. The master is sampled twice a second for entropy and brightness
   // (render/visual-audit.mjs), and any dark-and-plain or flat stretch is named with its time.
-  const empty = report?.master?.empty ?? [];
+  //
+  // A designed card that carries something (a title, a quote, a map, a chart, a number, a document) is a
+  // design, not a missing picture: its own dark ground is legitimately low-entropy, and the motion proof
+  // reel showed the rule blocking its own map and timeline cards. Such a stretch is counted and noted, not
+  // blocked; a card with nothing on it stays a block, because that is exactly the blank stand-in B1 bans.
+  const allEmpty = report?.master?.empty ?? [];
+  const drawn = video.filter((/** @type {any} */ v) => v.type === "card" && Boolean(String(v.text ?? "").trim() || v.map || v.chart || v.counter || v.kinetic || v.graphic || v.shotType));
+  const inside = (/** @type {any} */ e) => drawn.reduce((n, /** @type {any} */ v) => n + Math.max(0, Math.min(Number(v.end), Number(e.end)) - Math.max(Number(v.start), Number(e.start))), 0) / Math.max(0.5, Number(e.seconds ?? (Number(e.end) - Number(e.start))));
+  const empty = allEmpty.filter((/** @type {any} */ e) => inside(e) < 0.6);
   if (empty.length) {
-    add({ ...msg("critic.empty", { count: empty.length, at: empty.slice(0, 3).map((e) => `${round(Number(e.start), 1)} s`).join(", ") }), severity: "block", value: empty.length });
+    add({ ...msg("critic.empty", { count: empty.length, at: empty.slice(0, 3).map((/** @type {any} */ e) => `${round(Number(e.start), 1)} s`).join(", ") }), severity: "block", value: empty.length });
+  }
+  const designedEmpty = allEmpty.length - empty.length;
+  if (designedEmpty) {
+    add({ ...msg("critic.emptyDesign", { count: designedEmpty }), severity: "note", value: designedEmpty });
   }
   const freezes = (evidence.freezes ?? []).filter((f) => f.end - f.start >= 2);
   if (freezes.length) {
