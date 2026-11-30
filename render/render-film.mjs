@@ -947,7 +947,7 @@ export async function renderFilm(o) {
 
   // 2. Narration: each scene's voice in its slot, sped up at most 15%, silence elsewhere.
   //    One-track films (the voice system): the recording itself, untouched in time.
-  /** @type {{ start: number, end: number, file: string | null, scene: string | null }[]} */
+  /** @type {{ start: number, end: number, file: string | null, scene: string | null, spokenSeconds?: number }[]} */
   const pieces = [];
   let clock = 0;
   const narrationFile = join(o.workDir, "narration.wav");
@@ -978,8 +978,11 @@ export async function renderFilm(o) {
     if (p.file) {
       const spoken = await mediaDuration(p.file, ffprobe);
       const slot = samples / SAMPLE_RATE;
+      const fits = spoken > slot ? Math.min(MAX_TEMPO, spoken / slot) : 1;
+      // How long this piece really speaks: the music ducks under the words, not over the empty tail of a scene.
+      p.spokenSeconds = Math.min(slot, spoken / fits);
       if (spoken > slot) {
-        tempo = Math.min(MAX_TEMPO, spoken / slot);
+        tempo = fits;
         if (spoken / tempo > slot + 0.05) warnings.push(`${p.scene}: voice is ${spoken.toFixed(1)} s for a ${slot.toFixed(1)} s scene; ${(spoken / tempo - slot).toFixed(1)} s cut. Shorten the narration or lengthen the scene.`);
         else if (tempo > 1.01) warnings.push(`${p.scene}: voice sped up ${Math.round((tempo - 1) * 100)}% to fit its scene.`);
       }
