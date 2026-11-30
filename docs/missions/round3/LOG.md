@@ -366,3 +366,24 @@ now finishes every stage with no prompt over 7,138 tokens: `status: done-with-ga
 - NOT verified: no real voice film has run through `voice-film.yml` for this task (no Actions token in the
   sandbox), so the vision-picked shots, labelled illustrations and mechanism diagram cards are proven by
   unit tests and wiring, not by a produced film, a contact sheet or a black-frame count.
+
+## First real film after the merge (30 Nov 2026) — what it proved and what it did not
+
+- Run `46346019218` on main `2eb3ef3`, the workflow's own self-test (`espeak-ng` lighthouse script on the
+  runner; nothing sent to the studio). Every job green; 71.97 s, 19 shots. Proof kept in
+  `docs/missions/proof/pr144/` (report, timeline, contact sheet, PROOF.md). The film itself stayed in the
+  run's artifact.
+- The gate works: the critic blocked it with 13 findings. Real defects, not test noise — 2 black stretches
+  (black frames inside two Wikimedia WebM clips at 39.5 s and 64 s), 4 flickers, 44 % relevance against an
+  80 % floor, LRA 0.6 LU (a wall of sound), 50 % of designed moments carrying a sound cue, a burned-in TV
+  logo in one clip, one 3.3 GB clip replaced by a card, and the depth camera off because the runner's
+  `python3` failed.
+- D2 did **not** do its job on a real film: `summary.vision = {scored: 0, shots: 3, stopped: "the free
+  vision model stopped answering (quota or an error)"}` — 0 of 16 shots scored, so the free eyes are
+  unusable as wired and every pick is unverified. That is the first thing to fix, before any claim that
+  D2 picks pictures.
+- D3 did not run in this mode (the self-test has no Worker illustrate endpoint). B3 planned 0 diagram
+  cards: no sentence in this script matched `MECHANISM`. B4 did run and the critic got 14 dB.
+- Next work, in order: why `groqLook` fails on the owner's key (429-per-day vs a retired `qwen/qwen3.8-27b`
+  vision model; the summary hides the real error), then black frames inside source clips (the worst film
+  defect), then LRA, then designed-moment sound coverage.

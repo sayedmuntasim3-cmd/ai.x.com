@@ -1,0 +1,1196 @@
+{
+ "file": "film.mp4",
+ "durationSeconds": 71.96666666666667,
+ "width": 1920,
+ "height": 1080,
+ "fps": 30,
+ "stats": {
+  "clips": 16,
+  "cards": 3,
+  "black": 0,
+  "scenes": 9,
+  "segmentsRendered": 0,
+  "segmentsCached": 0,
+  "audioRendered": 0,
+  "clipsFailed": 1,
+  "transitions": 1,
+  "designedShots": 0,
+  "depthShots": 0,
+  "edit": {
+   "punchIns": 0,
+   "shakes": 0,
+   "glitches": 0
+  }
+ },
+ "shots": [
+  {
+   "id": "SC0001-1",
+   "scene": "SC0001",
+   "shot": 1,
+   "start": 0,
+   "end": 2.466666666666667,
+   "frames": 74,
+   "type": "clip",
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/25/%D0%92%D0%B0%D0%B9%D0%B4%D0%B0%D0%B3%D1%83%D0%B1%D1%81%D0%BA%D0%B8%D0%B9_%D0%BC%D0%B0%D1%8F%D0%BA.jpg/1920px-%D0%92%D0%B0%D0%B9%D0%B4%D0%B0%D0%B3%D1%83%D0%B1%D1%81%D0%BA%D0%B8%D0%B9_%D0%BC%D0%B0%D1%8F%D0%BA.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "relevance": 0.274,
+   "shotType": "live-video",
+   "still": true
+  },
+  {
+   "id": "SC0001-2",
+   "scene": "SC0001",
+   "shot": 2,
+   "start": 2.466666666666667,
+   "end": 4.933333333333334,
+   "frames": 74,
+   "type": "clip",
+   "url": "https://upload.wikimedia.org/wikipedia/commons/b/bf/Royal_Sovereign_Lighthouse_drone_visit.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+   "relevance": 0.276,
+   "shotType": "live-video"
+  },
+  {
+   "id": "SC0002-1",
+   "scene": "SC0002",
+   "shot": 1,
+   "start": 4.933333333333334,
+   "end": 9.933333333333334,
+   "frames": 150,
+   "type": "clip",
+   "url": "https://upload.wikimedia.org/wikipedia/commons/b/bf/Royal_Sovereign_Lighthouse_drone_visit.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+   "shotType": "kinetic-type",
+   "still": true
+  },
+  {
+   "id": "SC0002-2",
+   "scene": "SC0002",
+   "shot": 2,
+   "start": 9.933333333333334,
+   "end": 11.9,
+   "frames": 59,
+   "type": "clip",
+   "url": "https://upload.wikimedia.org/wikipedia/commons/2/2e/Pharos_Alexandria_%28Fischer_von_Erlach%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+   "relevance": 0.301,
+   "shotType": "live-video",
+   "still": true
+  },
+  {
+   "id": "SC0003-1",
+   "scene": "SC0003",
+   "shot": 1,
+   "start": 11.9,
+   "end": 14.466666666666667,
+   "frames": 77,
+   "type": "clip",
+   "url": "https://upload.wikimedia.org/wikipedia/commons/4/4d/Cape_Blanco_Lighthouse_Video_B_Roll_%2810846006126%29.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+   "relevance": 0.233,
+   "shotType": "live-video"
+  },
+  {
+   "id": "SC0003-2",
+   "scene": "SC0003",
+   "shot": 2,
+   "start": 14.466666666666667,
+   "end": 17.066666666666666,
+   "frames": 78,
+   "type": "clip",
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7b/Starr-121220-1296-Heliotropium_curassavicum-habitat_and_old_lighthouse_remnant-Sailors_Hat-Kahoolawe_%2825105678031%29.jpg/1920px-Starr-121220-1296-Heliotropium_curassavicum-habitat_and_old_lighthouse_remnant-Sailors_Hat-Kahoolawe_%2825105678031%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "relevance": 0.254,
+   "shotType": "live-video",
+   "still": true
+  },
+  {
+   "id": "SC0004-1",
+   "scene": "SC0004",
+   "shot": 1,
+   "start": 17.066666666666666,
+   "end": 20.566666666666666,
+   "frames": 105,
+   "type": "clip",
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7b/Starr-121220-1296-Heliotropium_curassavicum-habitat_and_old_lighthouse_remnant-Sailors_Hat-Kahoolawe_%2825105678031%29.jpg/1920px-Starr-121220-1296-Heliotropium_curassavicum-habitat_and_old_lighthouse_remnant-Sailors_Hat-Kahoolawe_%2825105678031%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "shotType": "title",
+   "still": true
+  },
+  {
+   "id": "SC0004-2",
+   "scene": "SC0004",
+   "shot": 2,
+   "start": 20.566666666666666,
+   "end": 24.933333333333334,
+   "frames": 131,
+   "type": "clip",
+   "url": "https://upload.wikimedia.org/wikipedia/commons/3/34/North_Head_Lighthouse_%282021-12-25%29%2C_video_01.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+   "relevance": 0.177,
+   "shotType": "live-video"
+  },
+  {
+   "id": "SC0005-1",
+   "scene": "SC0005",
+   "shot": 1,
+   "start": 24.933333333333334,
+   "end": 28.233333333333334,
+   "frames": 99,
+   "type": "clip",
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4b/Fresnel_Lens_%283478883661%29.jpg/1920px-Fresnel_Lens_%283478883661%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "relevance": 0.23,
+   "shotType": "photo-2.5D",
+   "still": true
+  },
+  {
+   "id": "SC0005-2",
+   "scene": "SC0005",
+   "shot": 2,
+   "start": 28.233333333333334,
+   "end": 31.566666666666666,
+   "frames": 100,
+   "type": "clip",
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b8/Lighthouses_at_work_harbor_La_Rochelle.jpg/1920px-Lighthouses_at_work_harbor_La_Rochelle.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "relevance": 0.155,
+   "shotType": "live-video",
+   "still": true
+  },
+  {
+   "id": "SC0005-3",
+   "scene": "SC0005",
+   "shot": 3,
+   "start": 31.566666666666666,
+   "end": 34.86666666666667,
+   "frames": 99,
+   "type": "clip",
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ab/Fan_Design_with_Republican_Assignats_%28French_Revolutionary_Money%29_MET_DP881198.jpg/1920px-Fan_Design_with_Republican_Assignats_%28French_Revolutionary_Money%29_MET_DP881198.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "relevance": 0.193,
+   "shotType": "live-video",
+   "still": true
+  },
+  {
+   "id": "SC0006-1",
+   "scene": "SC0006",
+   "shot": 1,
+   "start": 34.86666666666667,
+   "end": 40.833333333333336,
+   "frames": 179,
+   "type": "clip",
+   "url": "https://upload.wikimedia.org/wikipedia/commons/6/68/Rubjerg_Knude_Lighthouse.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+   "relevance": 0.26,
+   "shotType": "live-video"
+  },
+  {
+   "id": "SC0007-1",
+   "scene": "SC0007",
+   "shot": 1,
+   "start": 40.833333333333336,
+   "end": 45.833333333333336,
+   "frames": 150,
+   "type": "clip",
+   "url": "https://upload.wikimedia.org/wikipedia/commons/6/68/Rubjerg_Knude_Lighthouse.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+   "shotType": "kinetic-type",
+   "still": true
+  },
+  {
+   "id": "SC0007-2",
+   "scene": "SC0007",
+   "shot": 2,
+   "start": 45.833333333333336,
+   "end": 51.766666666666666,
+   "frames": 178,
+   "type": "clip",
+   "url": "https://upload.wikimedia.org/wikipedia/commons/2/20/Suurupi_alumine_tuletorn_2021.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+   "relevance": 0.16,
+   "shotType": "live-video"
+  },
+  {
+   "id": "SC0008-1",
+   "scene": "SC0008",
+   "shot": 1,
+   "start": 51.766666666666666,
+   "end": 55.766666666666666,
+   "frames": 120,
+   "type": "clip",
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9c/Tav-IMG_2753-Pano.jpg/1920px-Tav-IMG_2753-Pano.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "relevance": 0.262,
+   "shotType": "live-video",
+   "still": true
+  },
+  {
+   "id": "SC0008-2",
+   "scene": "SC0008",
+   "shot": 2,
+   "start": 55.766666666666666,
+   "end": 59.766666666666666,
+   "frames": 120,
+   "type": "clip",
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a0/Tav-0G8A2041.jpg/1920px-Tav-0G8A2041.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "relevance": 0.23,
+   "shotType": "live-video",
+   "still": true
+  },
+  {
+   "id": "SC0009-1",
+   "scene": "SC0009",
+   "shot": 1,
+   "start": 59.766666666666666,
+   "end": 63.833333333333336,
+   "frames": 122,
+   "type": "clip",
+   "url": "https://upload.wikimedia.org/wikipedia/commons/7/73/Free_4K_Drone_Beach_Content_-_Tybee_Island%2C_Savannah_GA%2C_Wilmington_Island.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+   "relevance": 0.224,
+   "shotType": "live-video"
+  },
+  {
+   "id": "SC0009-2",
+   "scene": "SC0009",
+   "shot": 2,
+   "start": 63.833333333333336,
+   "end": 67.9,
+   "frames": 122,
+   "type": "clip",
+   "url": "https://upload.wikimedia.org/wikipedia/commons/7/79/Cape_Neddick_Nubble_Lighthouse_-_York%2C_Maine_4k_Drone_flight_-_DJI_Air2S.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+   "relevance": 0.236,
+   "shotType": "live-video"
+  },
+  {
+   "id": "SC0009-3",
+   "scene": "SC0009",
+   "shot": 3,
+   "start": 67.9,
+   "end": 71.96666666666667,
+   "frames": 122,
+   "type": "clip",
+   "url": "https://upload.wikimedia.org/wikipedia/commons/7/75/Oregon_Coast_storm_from_Yaquina_Head_Lighthouse_%2830484174104%29.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+   "relevance": 0.253,
+   "shotType": "live-video"
+  }
+ ],
+ "score": {
+  "cues": 1,
+  "coveredShare": 1,
+  "turns": [],
+  "unmarked": []
+ },
+ "voicedScenes": 9,
+ "narratedScenes": 9,
+ "oneTrack": "dry.wav",
+ "musicCues": {
+  "scripted": 1,
+  "played": 1
+ },
+ "soundEffects": {
+  "scripted": 5,
+  "played": 5
+ },
+ "mix": {
+  "stereo": true,
+  "channels": 2,
+  "duckDb": -14,
+  "curtains": 3,
+  "music": true,
+  "effects": true
+ },
+ "master": {
+  "integratedLufs": -13.9,
+  "truePeakDbtp": -1.6,
+  "loudnessRangeLu": 0.6,
+  "black": [],
+  "freezes": [
+   {
+    "start": 60.033333,
+    "end": 60.033333
+   }
+  ],
+  "empty": [
+   {
+    "start": 39.5,
+    "end": 41,
+    "seconds": 1.5,
+    "brightness": 21.44,
+    "entropy": 0.278
+   },
+   {
+    "start": 64,
+    "end": 65,
+    "seconds": 1,
+    "brightness": 20.75,
+    "entropy": 0.267
+   }
+  ],
+  "channels": 2
+ },
+ "critic": {
+  "verdict": "block",
+  "findings": [
+   {
+    "code": "critic.short",
+    "params": {
+     "value": 72,
+     "min": 120
+    },
+    "en": "The film is 72 s; a documentary is at least 120 s.",
+    "bn": "ফিল্মটি 72 সেকেন্ড; ডকুমেন্টারি কমপক্ষে 120 সেকেন্ড হওয়া দরকার।",
+    "severity": "note",
+    "value": 72
+   },
+   {
+    "code": "critic.cues",
+    "params": {
+     "value": 50,
+     "target": 70
+    },
+    "en": "50% of the designed moments have a sound cue; the target is 70%.",
+    "bn": "ডিজাইন করা মুহূর্তের 50%তে সাউন্ড কিউ আছে; লক্ষ্য 70%.",
+    "severity": "block",
+    "value": 50
+   },
+   {
+    "code": "critic.variety",
+    "params": {
+     "count": 6,
+     "type": "live-video",
+     "max": 5
+    },
+    "en": "6 shots of the same type (live-video) in a row: the film repeats one look instead of cutting between looks.",
+    "bn": "একই ধরনের (live-video) 6টি শট পরপর: ফিল্মটি নানা রকম ছবির বদলে একই চেহারা বারবার দেখাচ্ছে।",
+    "severity": "warn",
+    "value": 6
+   },
+   {
+    "code": "critic.relevance",
+    "params": {
+     "value": 44,
+     "floor": 80
+    },
+    "en": "44% of the shots are relevant to the words; 80% is the floor.",
+    "bn": "শটের 44% কথার সঙ্গে প্রাসঙ্গিক; ন্যূনতম 80% দরকার।",
+    "severity": "block",
+    "value": 44
+   },
+   {
+    "code": "critic.flat",
+    "params": {
+     "value": 0.6,
+     "min": 3.5
+    },
+    "en": "The loudness range is 0.6 LU: a narrow wall of sound, with little silence or lift under a reveal (the target is 3.5 LU or more).",
+    "bn": "লাউডনেস রেঞ্জ 0.6 LU: শব্দের সরু দেয়াল, রিভিলের নিচে নীরবতা বা উত্থান কম (লক্ষ্য 3.5 LU বা বেশি)।",
+    "severity": "block",
+    "value": 0.6
+   },
+   {
+    "code": "critic.empty",
+    "params": {
+     "count": 2,
+     "at": "39.5 s, 64 s"
+    },
+    "en": "2 stretch(es) of black or empty picture (39.5 s, 64 s): no frame of a film may ever be black.",
+    "bn": "ছবিতে 2টি কালো বা খালি অংশ (39.5 s, 64 s): ফিল্মের কোনো ফ্রেম কখনো কালো হতে পারে না।",
+    "severity": "block",
+    "value": 2
+   },
+   {
+    "code": "critic.flicker",
+    "params": {
+     "count": 4
+    },
+    "en": "4 sudden brightness jump(s) inside a shot: flicker on playback.",
+    "bn": "একটি শটের ভেতরে 4 বার হঠাৎ উজ্জ্বলতা লাফিয়েছে: প্লেব্যাকে কাঁপুনি দেখাবে।",
+    "severity": "block",
+    "value": 4
+   },
+   {
+    "code": "critic.repeatWindow",
+    "params": {
+     "count": 3,
+     "window": 600,
+     "shots": "SC0002-1, SC0004-1, SC0007-1"
+    },
+    "en": "The same footage comes back within 600 s 3 time(s): a loop the viewer sees.",
+    "bn": "একই ফুটেজ 600 সেকেন্ডের মধ্যে 3 বার ফিরে এসেছে: দর্শক লুপটা দেখে ফেলে।",
+    "severity": "warn",
+    "value": 3,
+    "shots": [
+     "SC0002-1",
+     "SC0004-1",
+     "SC0007-1"
+    ]
+   },
+   {
+    "code": "critic.logo",
+    "params": {
+     "count": 1,
+     "ids": "SC0003-1 (bottom-left)"
+    },
+    "en": "A burned-in logo (a TV station's mark) is on screen in 1 clip(s): SC0003-1 (bottom-left). Reject the clip or crop the logo out.",
+    "bn": "1টি ক্লিপে পোড়ানো লোগো (টিভি চ্যানেলের চিহ্ন) দেখা যাচ্ছে: SC0003-1 (bottom-left)। ক্লিপ বাদ দিন বা লোগো কেটে ফেলুন।",
+    "severity": "block",
+    "value": 1
+   },
+   {
+    "code": "critic.hold",
+    "params": {
+     "count": 1,
+     "ids": "SC0007-1",
+     "reason": "the same picture runs through 2 shots for 10.97 s (limit 9 s)"
+    },
+    "en": "1 shot(s) holding one picture far too long (SC0007-1). the same picture runs through 2 shots for 10.97 s (limit 9 s)",
+    "bn": "1টি শটে একই ছবি অনেক বেশি সময় ধরে রাখা হয়েছে (SC0007-1)। the same picture runs through 2 shots for 10.97 s (limit 9 s)",
+    "severity": "block",
+    "value": 1
+   },
+   {
+    "code": "critic.gradeJump",
+    "params": {
+     "count": 2,
+     "ids": "SC0007-1, SC0009-2",
+     "reason": "the cut from SC0006-1 to SC0007-1 jumps 118 levels of brightness: no common grade"
+    },
+    "en": "2 cut(s) with a harsh jump in brightness and no common grade (SC0007-1, SC0009-2). the cut from SC0006-1 to SC0007-1 jumps 118 levels of brightness: no common grade",
+    "bn": "2টি কাটে উজ্জ্বলতা হঠাৎ লাফিয়েছে, কোনো মিল-করা গ্রেড নেই (SC0007-1, SC0009-2)। the cut from SC0006-1 to SC0007-1 jumps 118 levels of brightness: no common grade",
+    "severity": "warn",
+    "value": 2
+   },
+   {
+    "code": "critic.closing",
+    "params": {
+     "count": 1,
+     "ids": "SC0009-3",
+     "reason": "the film ends on a bright picture with no fade-out"
+    },
+    "en": "1 closing shot(s) with no fade-out (SC0009-3). the film ends on a bright picture with no fade-out",
+    "bn": "1টি শেষ শটে ফেড-আউট নেই (SC0009-3)। the film ends on a bright picture with no fade-out",
+    "severity": "warn",
+    "value": 1
+   },
+   {
+    "code": "craft.below",
+    "params": {
+     "metricEn": "sound cues on designed moments",
+     "metricBn": "ডিজাইন করা মুহূর্তে শব্দের কিউ",
+     "value": 0.5,
+     "target": "0.8",
+     "source": "doctrine"
+    },
+    "en": "Craft: sound cues on designed moments is 0.5, short of the house target 0.8.",
+    "bn": "ক্রাফট: ডিজাইন করা মুহূর্তে শব্দের কিউ (sound cues on designed moments) 0.5, ঘরানার লক্ষ্য 0.8-এর নিচে।",
+    "severity": "note",
+    "value": 0.5
+   }
+  ],
+  "measures": {
+   "agentFindings": 4,
+   "agentBlocks": 1,
+   "unfilledShots": 0,
+   "samePictures": 0,
+   "logoShots": 1,
+   "textOnBlackCards": 0,
+   "seconds": 72,
+   "shots": 19,
+   "avgShot": 3.79,
+   "longestShot": 5.97,
+   "shortShare": 0,
+   "movingShare": 1,
+   "designedMoments": 4,
+   "designedPerMinute": 3.33,
+   "cueCoverage": 0.5,
+   "firstShot": 2.47,
+   "cutsIn30": 9,
+   "momentsIn30": 3,
+   "lufs": -13.9,
+   "truePeak": -1.6,
+   "lra": 0.6,
+   "channels": 2,
+   "fps": 30,
+   "blurredShots": 0,
+   "flicker": 4,
+   "hook": {
+    "score": 8,
+    "beats": 10,
+    "titleAt": null,
+    "designedFirstMinute": 4,
+    "firstSentenceWords": 11
+   },
+   "hookScore": 8,
+   "busiestMinute": 16,
+   "deadMinutes": 0,
+   "longestTypeRun": 6,
+   "chapterTurns": 0,
+   "unmarkedTurns": 0,
+   "scoreCoveredShare": 1,
+   "longestQuiet": 0,
+   "blurredDesigned": 0,
+   "darkShots": 0,
+   "narrationCoverage": 1,
+   "subtitles": {
+    "coverage": 1,
+    "maxGap": 0,
+    "overlap": 0,
+    "beyond": 0
+   },
+   "repeatsInWindow": 3,
+   "missingMedia": 0,
+   "transitionsRequired": 0,
+   "transitionsMissing": 0,
+   "practice": [
+    {
+     "id": "length",
+     "label": "length in minutes",
+     "value": 1.2,
+     "lo": 12,
+     "hi": 21,
+     "result": "fail"
+    },
+    {
+     "id": "wpm",
+     "label": "narration words a minute",
+     "value": 151,
+     "lo": 140,
+     "hi": 165,
+     "result": "pass"
+    },
+    {
+     "id": "avgShot",
+     "label": "average seconds per shot",
+     "value": 3.8,
+     "lo": 3,
+     "hi": 7,
+     "result": "pass"
+    },
+    {
+     "id": "graphicsShare",
+     "label": "share of shots that are maps, charts or counters",
+     "value": 0.158,
+     "lo": 0.1,
+     "hi": 0.3,
+     "result": "pass"
+    },
+    {
+     "id": "firstGraphic",
+     "label": "first map or diagram at (seconds)",
+     "value": null,
+     "lo": null,
+     "hi": 90,
+     "result": "unknown"
+    },
+    {
+     "id": "firstNumber",
+     "label": "first number or date spoken at (seconds)",
+     "value": 0,
+     "lo": null,
+     "hi": 30,
+     "result": "pass"
+    },
+    {
+     "id": "firstQuestion",
+     "label": "first question asked at (seconds)",
+     "value": null,
+     "lo": null,
+     "hi": 180,
+     "result": "unknown"
+    },
+    {
+     "id": "newBeat",
+     "label": "longest narration without a number, date or question (seconds)",
+     "value": 37,
+     "lo": null,
+     "hi": 30,
+     "result": "fail"
+    }
+   ]
+  },
+  "craft": {
+   "filmId": "0f7e6a6c-1440-4a2b-9c3d-000000000144",
+   "genre": "default",
+   "films": 0,
+   "passing": 0,
+   "learned": [],
+   "index": 97.5,
+   "below": [
+    {
+     "metric": "cueCoverage",
+     "value": 0.5,
+     "target": 0.8,
+     "source": "doctrine"
+    }
+   ]
+  },
+  "advisory": [
+   {
+    "code": "critic.practiceBelow",
+    "params": {
+     "label": "length in minutes",
+     "value": 1.2,
+     "lo": 12,
+     "hi": 21
+    },
+    "en": "Reference bar (advisory): length in minutes is 1.2, target between 12 and 21.",
+    "bn": "রেফারেন্স বার (পরামর্শ): length in minutes 1.2, লক্ষ্য মধ্যে 12 থেকে 21।",
+    "severity": "note",
+    "value": 1.2
+   },
+   {
+    "code": "critic.practiceBelow",
+    "params": {
+     "label": "longest narration without a number, date or question (seconds)",
+     "value": 37,
+     "lo": null,
+     "hi": 30
+    },
+    "en": "Reference bar (advisory): longest narration without a number, date or question (seconds) is 37, target at most 30.",
+    "bn": "রেফারেন্স বার (পরামর্শ): longest narration without a number, date or question (seconds) 37, লক্ষ্য সর্বোচ্চ 30।",
+    "severity": "note",
+    "value": 37
+   }
+  ]
+ },
+ "licences": [
+  {
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/25/%D0%92%D0%B0%D0%B9%D0%B4%D0%B0%D0%B3%D1%83%D0%B1%D1%81%D0%BA%D0%B8%D0%B9_%D0%BC%D0%B0%D1%8F%D0%BA.jpg/1920px-%D0%92%D0%B0%D0%B9%D0%B4%D0%B0%D0%B3%D1%83%D0%B1%D1%81%D0%BA%D0%B8%D0%B9_%D0%BC%D0%B0%D1%8F%D0%BA.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "sourcePageUrl": "https://commons.wikimedia.org/wiki/File:%D0%92%D0%B0%D0%B9%D0%B4%D0%B0%D0%B3%D1%83%D0%B1%D1%81%D0%BA%D0%B8%D0%B9_%D0%BC%D0%B0%D1%8F%D0%BA.jpg",
+   "licence": "Attribution licence: credit required."
+  },
+  {
+   "url": "https://upload.wikimedia.org/wikipedia/commons/b/bf/Royal_Sovereign_Lighthouse_drone_visit.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+   "sourcePageUrl": "https://commons.wikimedia.org/wiki/File:Royal_Sovereign_Lighthouse_drone_visit.webm",
+   "licence": "CC0"
+  },
+  {
+   "url": "https://upload.wikimedia.org/wikipedia/commons/2/2e/Pharos_Alexandria_%28Fischer_von_Erlach%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+   "sourcePageUrl": "https://commons.wikimedia.org/wiki/File:Pharos_Alexandria_(Fischer_von_Erlach).jpg",
+   "licence": "Commons public-domain file: the file page must show no restrictions."
+  },
+  {
+   "url": "https://upload.wikimedia.org/wikipedia/commons/4/4d/Cape_Blanco_Lighthouse_Video_B_Roll_%2810846006126%29.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+   "sourcePageUrl": "https://commons.wikimedia.org/wiki/File:Cape_Blanco_Lighthouse_Video_B_Roll_(10846006126).webm",
+   "licence": "Commons public-domain file: the file page must show no restrictions."
+  },
+  {
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7b/Starr-121220-1296-Heliotropium_curassavicum-habitat_and_old_lighthouse_remnant-Sailors_Hat-Kahoolawe_%2825105678031%29.jpg/1920px-Starr-121220-1296-Heliotropium_curassavicum-habitat_and_old_lighthouse_remnant-Sailors_Hat-Kahoolawe_%2825105678031%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "sourcePageUrl": "https://commons.wikimedia.org/wiki/File:Starr-121220-1296-Heliotropium_curassavicum-habitat_and_old_lighthouse_remnant-Sailors_Hat-Kahoolawe_(25105678031).jpg",
+   "licence": "Attribution licence: credit required."
+  },
+  {
+   "url": "https://upload.wikimedia.org/wikipedia/commons/3/34/North_Head_Lighthouse_%282021-12-25%29%2C_video_01.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+   "sourcePageUrl": "https://commons.wikimedia.org/wiki/File:North_Head_Lighthouse_(2021-12-25),_video_01.webm",
+   "licence": "Attribution licence: credit required."
+  },
+  {
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4b/Fresnel_Lens_%283478883661%29.jpg/1920px-Fresnel_Lens_%283478883661%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "sourcePageUrl": "https://commons.wikimedia.org/wiki/File:Fresnel_Lens_(3478883661).jpg",
+   "licence": "Attribution licence: credit required."
+  },
+  {
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b8/Lighthouses_at_work_harbor_La_Rochelle.jpg/1920px-Lighthouses_at_work_harbor_La_Rochelle.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "sourcePageUrl": "https://commons.wikimedia.org/wiki/File:Lighthouses_at_work_harbor_La_Rochelle.jpg",
+   "licence": "CC0"
+  },
+  {
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ab/Fan_Design_with_Republican_Assignats_%28French_Revolutionary_Money%29_MET_DP881198.jpg/1920px-Fan_Design_with_Republican_Assignats_%28French_Revolutionary_Money%29_MET_DP881198.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "sourcePageUrl": "https://commons.wikimedia.org/wiki/File:Fan_Design_with_Republican_Assignats_(French_Revolutionary_Money)_MET_DP881198.jpg",
+   "licence": "CC0"
+  },
+  {
+   "url": "https://upload.wikimedia.org/wikipedia/commons/6/68/Rubjerg_Knude_Lighthouse.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+   "sourcePageUrl": "https://commons.wikimedia.org/wiki/File:Rubjerg_Knude_Lighthouse.webm",
+   "licence": "Attribution licence: credit required."
+  },
+  {
+   "url": "https://upload.wikimedia.org/wikipedia/commons/2/20/Suurupi_alumine_tuletorn_2021.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+   "sourcePageUrl": "https://commons.wikimedia.org/wiki/File:Suurupi_alumine_tuletorn_2021.webm",
+   "licence": "CC0"
+  },
+  {
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9c/Tav-IMG_2753-Pano.jpg/1920px-Tav-IMG_2753-Pano.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "sourcePageUrl": "https://commons.wikimedia.org/wiki/File:Tav-IMG_2753-Pano.jpg",
+   "licence": "Attribution licence: credit required."
+  },
+  {
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a0/Tav-0G8A2041.jpg/1920px-Tav-0G8A2041.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "sourcePageUrl": "https://commons.wikimedia.org/wiki/File:Tav-0G8A2041.jpg",
+   "licence": "Attribution licence: credit required."
+  },
+  {
+   "url": "https://upload.wikimedia.org/wikipedia/commons/7/73/Free_4K_Drone_Beach_Content_-_Tybee_Island%2C_Savannah_GA%2C_Wilmington_Island.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+   "sourcePageUrl": "https://commons.wikimedia.org/wiki/File:Free_4K_Drone_Beach_Content_-_Tybee_Island,_Savannah_GA,_Wilmington_Island.webm",
+   "licence": "Attribution licence: credit required."
+  },
+  {
+   "url": "https://upload.wikimedia.org/wikipedia/commons/7/79/Cape_Neddick_Nubble_Lighthouse_-_York%2C_Maine_4k_Drone_flight_-_DJI_Air2S.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+   "sourcePageUrl": "https://commons.wikimedia.org/wiki/File:Cape_Neddick_Nubble_Lighthouse_-_York,_Maine_4k_Drone_flight_-_DJI_Air2S.webm",
+   "licence": "Attribution licence: credit required."
+  },
+  {
+   "url": "https://upload.wikimedia.org/wikipedia/commons/7/75/Oregon_Coast_storm_from_Yaquina_Head_Lighthouse_%2830484174104%29.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+   "sourcePageUrl": "https://commons.wikimedia.org/wiki/File:Oregon_Coast_storm_from_Yaquina_Head_Lighthouse_(30484174104).webm",
+   "licence": "Commons public-domain file: the file page must show no restrictions."
+  }
+ ],
+ "motion": {
+  "profile": "documentary",
+  "level": "balanced",
+  "stills": 8,
+  "byKind": {
+   "push": 5,
+   "drift": 1,
+   "pan": 2
+  },
+  "locked": 8,
+  "longestRepeat": 4,
+  "governed": {
+   "flash": 0,
+   "glitch": 0,
+   "whip": 0,
+   "shakes": 0,
+   "punchIns": 0
+  }
+ },
+ "warnings": [
+  "sound: 5 hit(s) left out (first spoken line, or less than 8 s after the last hit).",
+  "sound: 2 hit(s) moved off a spoken word (AUTO-CLICK 14.487s to 14.624s, AUTO-WHOOSH 59.567s to 59.69s).",
+  "sound: 1 hit(s) moved off a spoken word (real word times).",
+  "depth camera off for this render (python3 failed (1): Traceback (most recent call last):\n  File \"/home/runner/work/ai.x.com/ai.x.com/render/depth/depth.py\", line 17, in <module>\n    import numpy); photos keep the still move.",
+  "SC0009-1: clip could not be downloaded (the file is 3289 MB, over the 400 MB limit); a text card stands in.",
+  "Ambience without a recording, played as synthesised room tone: AUTO-AMB-STREET, AUTO-AMB-WIND.",
+  "Critic: 50% of the designed moments have a sound cue; the target is 70%.",
+  "Critic: 44% of the shots are relevant to the words; 80% is the floor.",
+  "Critic: The loudness range is 0.6 LU: a narrow wall of sound, with little silence or lift under a reveal (the target is 3.5 LU or more).",
+  "Critic: 2 stretch(es) of black or empty picture (39.5 s, 64 s): no frame of a film may ever be black.",
+  "Critic: 4 sudden brightness jump(s) inside a shot: flicker on playback.",
+  "Critic: A burned-in logo (a TV station's mark) is on screen in 1 clip(s): SC0003-1 (bottom-left). Reject the clip or crop the logo out.",
+  "Critic: 1 shot(s) holding one picture far too long (SC0007-1). the same picture runs through 2 shots for 10.97 s (limit 9 s)"
+ ],
+ "picture": {
+  "samples": 144,
+  "flicker": [
+   {
+    "id": "SC0002-1",
+    "at": 5.5,
+    "from": 154.5,
+    "to": 108.4,
+    "shotType": "kinetic-type",
+    "type": "clip",
+    "still": true,
+    "url": "https://upload.wikimedia.org/wikipedia/commons/b/bf/Royal_Sovereign_Lighthouse_drone_visit.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+   },
+   {
+    "id": "SC0006-1",
+    "at": 39.5,
+    "from": 103.5,
+    "to": 18.2,
+    "shotType": "live-video",
+    "type": "clip",
+    "still": false,
+    "url": "https://upload.wikimedia.org/wikipedia/commons/6/68/Rubjerg_Knude_Lighthouse.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+   },
+   {
+    "id": "SC0009-2",
+    "at": 65,
+    "from": 22.8,
+    "to": 56.8,
+    "shotType": "live-video",
+    "type": "clip",
+    "still": false,
+    "url": "https://upload.wikimedia.org/wikipedia/commons/7/79/Cape_Neddick_Nubble_Lighthouse_-_York%2C_Maine_4k_Drone_flight_-_DJI_Air2S.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+   },
+   {
+    "id": "SC0009-2",
+    "at": 65.5,
+    "from": 56.8,
+    "to": 87.8,
+    "shotType": "live-video",
+    "type": "clip",
+    "still": false,
+    "url": "https://upload.wikimedia.org/wikipedia/commons/7/79/Cape_Neddick_Nubble_Lighthouse_-_York%2C_Maine_4k_Drone_flight_-_DJI_Air2S.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+   }
+  ],
+  "blurred": [],
+  "dark": []
+ },
+ "agents": {
+  "results": [
+   {
+    "role": "cinematography-composition",
+    "file": "render/film-agents.mjs",
+    "pass": true,
+    "checked": 19,
+    "findings": []
+   },
+   {
+    "role": "color-exposure",
+    "file": "render/film-agents.mjs",
+    "pass": true,
+    "checked": 19,
+    "findings": []
+   },
+   {
+    "role": "color-white-balance",
+    "file": "render/film-agents.mjs",
+    "pass": true,
+    "checked": 19,
+    "findings": []
+   },
+   {
+    "role": "color-artifact-check",
+    "file": "render/film-agents.mjs",
+    "pass": true,
+    "checked": 19,
+    "findings": []
+   },
+   {
+    "role": "quality-artifact-qc",
+    "file": "render/film-agents.mjs",
+    "pass": true,
+    "checked": 19,
+    "findings": []
+   },
+   {
+    "role": "editing-continuity-match",
+    "file": "render/film-agents.mjs",
+    "pass": false,
+    "checked": 19,
+    "findings": [
+     {
+      "shot": "SC0007-1",
+      "code": "critic.hold",
+      "severity": "block",
+      "reason": "the same picture runs through 2 shots for 10.97 s (limit 9 s)",
+      "value": 10.966666666666669
+     },
+     {
+      "shot": "SC0007-1",
+      "code": "critic.gradeJump",
+      "severity": "warn",
+      "reason": "the cut from SC0006-1 to SC0007-1 jumps 118 levels of brightness: no common grade",
+      "value": 117.67033179012346
+     },
+     {
+      "shot": "SC0009-2",
+      "code": "critic.gradeJump",
+      "severity": "warn",
+      "reason": "the cut from SC0009-1 to SC0009-2 jumps 146 levels of brightness: no common grade",
+      "value": 145.81577932098767
+     }
+    ]
+   },
+   {
+    "role": "editing-intro-outro",
+    "file": "render/film-agents.mjs",
+    "pass": true,
+    "checked": 19,
+    "findings": [
+     {
+      "shot": "SC0009-3",
+      "code": "critic.closing",
+      "severity": "warn",
+      "reason": "the film ends on a bright picture with no fade-out",
+      "value": 151.24652777777777
+     }
+    ]
+   },
+   {
+    "role": "animation-diagram-builder",
+    "file": "render/film-agents.mjs",
+    "pass": true,
+    "checked": 19,
+    "findings": []
+   }
+  ],
+  "grade": {
+   "rg": -0.05,
+   "bg": 0.01,
+   "shots": 19
+  },
+  "measured": 19,
+  "plan": []
+ },
+ "taste": {
+  "unfilled": [],
+  "logos": [
+   {
+    "id": "SC0003-1",
+    "corner": "bottom-left",
+    "share": 0.085,
+    "url": "https://upload.wikimedia.org/wikipedia/commons/4/4d/Cape_Blanco_Lighthouse_Video_B_Roll_%2810846006126%29.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+   }
+  ],
+  "cards": [],
+  "repeats": [],
+  "measured": 16
+ },
+ "autofix": {
+  "rounds": [
+   {
+    "round": 1,
+    "at": "2026-11-30T03:35:05.026Z",
+    "changed": [
+     {
+      "id": "SC0001-1",
+      "scene": "SC0001",
+      "shot": 1,
+      "codes": [
+       "critic.logo"
+      ],
+      "from": "wikimedia:48524079",
+      "to": "wikimedia:103258877",
+      "title": "Вайдагубский маяк",
+      "relevance": {
+       "before": 0.285,
+       "after": 0.274
+      }
+     },
+     {
+      "id": "SC0003-2",
+      "scene": "SC0003",
+      "shot": 2,
+      "codes": [
+       "critic.relevance",
+       "critic.unfilled"
+      ],
+      "from": "wikimedia:54972962",
+      "to": "wikimedia:71922644",
+      "title": "Starr-121220-1296-Heliotropium curassavicum-habitat and old lighthouse remnant-S",
+      "relevance": {
+       "before": 0.217,
+       "after": 0.254
+      }
+     },
+     {
+      "id": "SC0008-1",
+      "scene": "SC0008",
+      "shot": 1,
+      "codes": [
+       "critic.relevance"
+      ],
+      "from": "wikimedia:42048641",
+      "to": "wikimedia:184393402",
+      "title": "Tav-IMG 2753-Pano",
+      "relevance": {
+       "before": 0.222,
+       "after": 0.262
+      }
+     }
+    ],
+    "skipped": [
+     {
+      "id": "SC0003-1",
+      "codes": [
+       "critic.relevance",
+       "critic.logo"
+      ],
+      "why": "no candidate left that another shot is not using and that passes the relevance floor"
+     },
+     {
+      "id": "SC0004-2",
+      "codes": [
+       "critic.relevance"
+      ],
+      "why": "no candidate left that another shot is not using and that passes the relevance floor"
+     },
+     {
+      "id": "SC0005-1",
+      "codes": [
+       "critic.relevance"
+      ],
+      "why": "no candidate left that another shot is not using and that passes the relevance floor"
+     },
+     {
+      "id": "SC0005-2",
+      "codes": [
+       "critic.relevance"
+      ],
+      "why": "no candidate left that another shot is not using and that passes the relevance floor"
+     },
+     {
+      "id": "SC0005-3",
+      "codes": [
+       "critic.relevance"
+      ],
+      "why": "no candidate left that another shot is not using and that passes the relevance floor"
+     },
+     {
+      "id": "SC0006-1",
+      "codes": [
+       "critic.relevance"
+      ],
+      "why": "no candidate left that another shot is not using and that passes the relevance floor"
+     },
+     {
+      "id": "SC0007-2",
+      "codes": [
+       "critic.relevance"
+      ],
+      "why": "no candidate left that another shot is not using and that passes the relevance floor"
+     },
+     {
+      "id": "SC0008-2",
+      "codes": [
+       "critic.relevance"
+      ],
+      "why": "no candidate left that another shot is not using and that passes the relevance floor"
+     },
+     {
+      "id": "SC0009-1",
+      "codes": [
+       "critic.relevance"
+      ],
+      "why": "no candidate left that another shot is not using and that passes the relevance floor"
+     },
+     {
+      "id": "SC0009-2",
+      "codes": [
+       "critic.relevance",
+       "critic.flicker"
+      ],
+      "why": "no candidate left that another shot is not using and that passes the relevance floor"
+     },
+     {
+      "id": "SC0009-3",
+      "codes": [
+       "critic.variety"
+      ],
+      "why": "no candidate left that another shot is not using and that passes the relevance floor"
+     }
+    ],
+    "parts": [
+     1,
+     2
+    ],
+    "before": {
+     "relevance": 25,
+     "designedPerMinute": 3.33,
+     "opening": {
+      "cuts": 9,
+      "moments": 3
+     },
+     "flicker": 3,
+     "blurred": 0,
+     "dark": 0,
+     "blocks": [
+      "critic.cues",
+      "critic.relevance",
+      "critic.flat",
+      "critic.empty",
+      "critic.flicker",
+      "critic.unfilled",
+      "critic.logo"
+     ]
+    }
+   },
+   {
+    "round": 2,
+    "at": "2026-11-30T03:37:59.126Z",
+    "changed": [
+     {
+      "id": "SC0006-1",
+      "scene": "SC0006",
+      "shot": 1,
+      "codes": [
+       "critic.relevance"
+      ],
+      "from": "wikimedia:193343314",
+      "to": "wikimedia:48524079",
+      "title": "Rubjerg Knude Lighthouse",
+      "relevance": {
+       "before": 0.217,
+       "after": 0.26
+      }
+     }
+    ],
+    "skipped": [
+     {
+      "id": "SC0003-1",
+      "codes": [
+       "critic.relevance",
+       "critic.logo"
+      ],
+      "why": "no candidate left that another shot is not using and that passes the relevance floor"
+     },
+     {
+      "id": "SC0004-2",
+      "codes": [
+       "critic.relevance"
+      ],
+      "why": "no candidate left that another shot is not using and that passes the relevance floor"
+     },
+     {
+      "id": "SC0005-1",
+      "codes": [
+       "critic.relevance"
+      ],
+      "why": "no candidate left that another shot is not using and that passes the relevance floor"
+     },
+     {
+      "id": "SC0005-2",
+      "codes": [
+       "critic.relevance"
+      ],
+      "why": "no candidate left that another shot is not using and that passes the relevance floor"
+     },
+     {
+      "id": "SC0005-3",
+      "codes": [
+       "critic.relevance"
+      ],
+      "why": "no candidate left that another shot is not using and that passes the relevance floor"
+     },
+     {
+      "id": "SC0007-2",
+      "codes": [
+       "critic.relevance"
+      ],
+      "why": "no candidate left that another shot is not using and that passes the relevance floor"
+     },
+     {
+      "id": "SC0008-2",
+      "codes": [
+       "critic.relevance"
+      ],
+      "why": "no candidate left that another shot is not using and that passes the relevance floor"
+     },
+     {
+      "id": "SC0009-1",
+      "codes": [
+       "critic.relevance"
+      ],
+      "why": "no candidate left that another shot is not using and that passes the relevance floor"
+     },
+     {
+      "id": "SC0009-2",
+      "codes": [
+       "critic.relevance",
+       "critic.flicker"
+      ],
+      "why": "no candidate left that another shot is not using and that passes the relevance floor"
+     },
+     {
+      "id": "SC0009-3",
+      "codes": [
+       "critic.variety"
+      ],
+      "why": "no candidate left that another shot is not using and that passes the relevance floor"
+     }
+    ],
+    "parts": [
+     1
+    ],
+    "before": {
+     "relevance": 38,
+     "designedPerMinute": 3.33,
+     "opening": {
+      "cuts": 9,
+      "moments": 3
+     },
+     "flicker": 3,
+     "blurred": 0,
+     "dark": 0,
+     "blocks": [
+      "critic.cues",
+      "critic.relevance",
+      "critic.flat",
+      "critic.empty",
+      "critic.flicker",
+      "critic.logo"
+     ]
+    }
+   }
+  ],
+  "roundsTried": 2,
+  "changedShots": 4
+ }
+}

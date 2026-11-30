@@ -1,0 +1,278 @@
+{
+ "rounds": [
+  {
+   "round": 1,
+   "at": "2026-11-30T03:35:05.026Z",
+   "changed": [
+    {
+     "id": "SC0001-1",
+     "scene": "SC0001",
+     "shot": 1,
+     "codes": [
+      "critic.logo"
+     ],
+     "from": "wikimedia:48524079",
+     "to": "wikimedia:103258877",
+     "title": "Вайдагубский маяк",
+     "relevance": {
+      "before": 0.285,
+      "after": 0.274
+     }
+    },
+    {
+     "id": "SC0003-2",
+     "scene": "SC0003",
+     "shot": 2,
+     "codes": [
+      "critic.relevance",
+      "critic.unfilled"
+     ],
+     "from": "wikimedia:54972962",
+     "to": "wikimedia:71922644",
+     "title": "Starr-121220-1296-Heliotropium curassavicum-habitat and old lighthouse remnant-S",
+     "relevance": {
+      "before": 0.217,
+      "after": 0.254
+     }
+    },
+    {
+     "id": "SC0008-1",
+     "scene": "SC0008",
+     "shot": 1,
+     "codes": [
+      "critic.relevance"
+     ],
+     "from": "wikimedia:42048641",
+     "to": "wikimedia:184393402",
+     "title": "Tav-IMG 2753-Pano",
+     "relevance": {
+      "before": 0.222,
+      "after": 0.262
+     }
+    }
+   ],
+   "skipped": [
+    {
+     "id": "SC0003-1",
+     "codes": [
+      "critic.relevance",
+      "critic.logo"
+     ],
+     "why": "no candidate left that another shot is not using and that passes the relevance floor"
+    },
+    {
+     "id": "SC0004-2",
+     "codes": [
+      "critic.relevance"
+     ],
+     "why": "no candidate left that another shot is not using and that passes the relevance floor"
+    },
+    {
+     "id": "SC0005-1",
+     "codes": [
+      "critic.relevance"
+     ],
+     "why": "no candidate left that another shot is not using and that passes the relevance floor"
+    },
+    {
+     "id": "SC0005-2",
+     "codes": [
+      "critic.relevance"
+     ],
+     "why": "no candidate left that another shot is not using and that passes the relevance floor"
+    },
+    {
+     "id": "SC0005-3",
+     "codes": [
+      "critic.relevance"
+     ],
+     "why": "no candidate left that another shot is not using and that passes the relevance floor"
+    },
+    {
+     "id": "SC0006-1",
+     "codes": [
+      "critic.relevance"
+     ],
+     "why": "no candidate left that another shot is not using and that passes the relevance floor"
+    },
+    {
+     "id": "SC0007-2",
+     "codes": [
+      "critic.relevance"
+     ],
+     "why": "no candidate left that another shot is not using and that passes the relevance floor"
+    },
+    {
+     "id": "SC0008-2",
+     "codes": [
+      "critic.relevance"
+     ],
+     "why": "no candidate left that another shot is not using and that passes the relevance floor"
+    },
+    {
+     "id": "SC0009-1",
+     "codes": [
+      "critic.relevance"
+     ],
+     "why": "no candidate left that another shot is not using and that passes the relevance floor"
+    },
+    {
+     "id": "SC0009-2",
+     "codes": [
+      "critic.relevance",
+      "critic.flicker"
+     ],
+     "why": "no candidate left that another shot is not using and that passes the relevance floor"
+    },
+    {
+     "id": "SC0009-3",
+     "codes": [
+      "critic.variety"
+     ],
+     "why": "no candidate left that another shot is not using and that passes the relevance floor"
+    }
+   ],
+   "parts": [
+    1,
+    2
+   ],
+   "before": {
+    "relevance": 25,
+    "designedPerMinute": 3.33,
+    "opening": {
+     "cuts": 9,
+     "moments": 3
+    },
+    "flicker": 3,
+    "blurred": 0,
+    "dark": 0,
+    "blocks": [
+     "critic.cues",
+     "critic.relevance",
+     "critic.flat",
+     "critic.empty",
+     "critic.flicker",
+     "critic.unfilled",
+     "critic.logo"
+    ]
+   }
+  },
+  {
+   "round": 2,
+   "at": "2026-11-30T03:37:59.126Z",
+   "changed": [
+    {
+     "id": "SC0006-1",
+     "scene": "SC0006",
+     "shot": 1,
+     "codes": [
+      "critic.relevance"
+     ],
+     "from": "wikimedia:193343314",
+     "to": "wikimedia:48524079",
+     "title": "Rubjerg Knude Lighthouse",
+     "relevance": {
+      "before": 0.217,
+      "after": 0.26
+     }
+    }
+   ],
+   "skipped": [
+    {
+     "id": "SC0003-1",
+     "codes": [
+      "critic.relevance",
+      "critic.logo"
+     ],
+     "why": "no candidate left that another shot is not using and that passes the relevance floor"
+    },
+    {
+     "id": "SC0004-2",
+     "codes": [
+      "critic.relevance"
+     ],
+     "why": "no candidate left that another shot is not using and that passes the relevance floor"
+    },
+    {
+     "id": "SC0005-1",
+     "codes": [
+      "critic.relevance"
+     ],
+     "why": "no candidate left that another shot is not using and that passes the relevance floor"
+    },
+    {
+     "id": "SC0005-2",
+     "codes": [
+      "critic.relevance"
+     ],
+     "why": "no candidate left that another shot is not using and that passes the relevance floor"
+    },
+    {
+     "id": "SC0005-3",
+     "codes": [
+      "critic.relevance"
+     ],
+     "why": "no candidate left that another shot is not using and that passes the relevance floor"
+    },
+    {
+     "id": "SC0007-2",
+     "codes": [
+      "critic.relevance"
+     ],
+     "why": "no candidate left that another shot is not using and that passes the relevance floor"
+    },
+    {
+     "id": "SC0008-2",
+     "codes": [
+      "critic.relevance"
+     ],
+     "why": "no candidate left that another shot is not using and that passes the relevance floor"
+    },
+    {
+     "id": "SC0009-1",
+     "codes": [
+      "critic.relevance"
+     ],
+     "why": "no candidate left that another shot is not using and that passes the relevance floor"
+    },
+    {
+     "id": "SC0009-2",
+     "codes": [
+      "critic.relevance",
+      "critic.flicker"
+     ],
+     "why": "no candidate left that another shot is not using and that passes the relevance floor"
+    },
+    {
+     "id": "SC0009-3",
+     "codes": [
+      "critic.variety"
+     ],
+     "why": "no candidate left that another shot is not using and that passes the relevance floor"
+    }
+   ],
+   "parts": [
+    1
+   ],
+   "before": {
+    "relevance": 38,
+    "designedPerMinute": 3.33,
+    "opening": {
+     "cuts": 9,
+     "moments": 3
+    },
+    "flicker": 3,
+    "blurred": 0,
+    "dark": 0,
+    "blocks": [
+     "critic.cues",
+     "critic.relevance",
+     "critic.flat",
+     "critic.empty",
+     "critic.flicker",
+     "critic.logo"
+    ]
+   }
+  }
+ ]
+}
