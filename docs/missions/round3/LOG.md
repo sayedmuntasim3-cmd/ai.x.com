@@ -348,3 +348,21 @@ now finishes every stage with no prompt over 7,138 tokens: `status: done-with-ga
   sandbox (no `gh`, no Actions token), so the vision scores, illustrations and diagram cards are proven by
   unit tests and wiring only — the film proof, contact sheet, CI status, preview 200s and the merge are
   still to be checked from the workflow and the browser.
+
+## PR #144 merged — what CI and the deploy proved (30 Nov 2026)
+
+- CI on `3cd8162` (both "Engine checks" workflows: the PR run and the push run): green. Engine job green,
+  platform job green — the full platform list now runs on a complete ffmpeg here (235 tests: render, mix,
+  critic, release-gate, graphics, motion-reel, shorts, voices, worker, studio), 0 failures. Typecheck green.
+- The platform job was red on `7508229`: `render.test.mjs` measured -40.3 dB where nobody speaks
+  ("music plays where nobody speaks"). Cause: the duck window was the whole scene, so the score sat at
+  -14 dB over a scene's unfilled tail (the recording ended, the scene went on). Fix: every voice piece
+  carries the speech it really holds (`spokenSeconds`, capped at its slot) and `voiceWindows` ducks only
+  that stretch; a new mix test pins it, and the 14 dB duck stays inside the 12-18 dB the critic asks for.
+  No threshold was lowered.
+- Preview (Workers Builds build `a141d73a`): 200 on `/`, `/studio/`, `/api/health`.
+- Merged as `ab9da72b09c84a1b9875346a22e244c25f4b688d` (PR #144, merge commit).
+- PR #143 (the 60-second motion reel) closed without merging: B2 is already on main as #145.
+- NOT verified: no real voice film has run through `voice-film.yml` for this task (no Actions token in the
+  sandbox), so the vision-picked shots, labelled illustrations and mechanism diagram cards are proven by
+  unit tests and wiring, not by a produced film, a contact sheet or a black-frame count.
