@@ -86,4 +86,39 @@ The test that holds the rule: the master is sampled twice a second for luma entr
   Settings → Variables and Secrets, never in the repo.
 - Empty-frame guard: wired (see §0) — the master's own frames are sampled and a single empty stretch
   blocks the release; `render/critic.test.mjs` and `render/visual-audit.test.mjs` hold it.
-- Topic banks (§2) are NOT built yet: this document is the spec, not a claim of work.
+- Topic banks (§2) **are built** (30 Nov 2026): see §5. The Deepwater Horizon bank is in R2 under
+  `banks/deepwater-horizon/`, and every shot asks it first.
+
+## 5. The banks: what is built (30 Nov 2026, PR #149)
+
+- **Builder:** `scripts/build-bank.mjs` — Wikimedia Commons (categories incl. one level of subcategories,
+  and searches) with the licence read from each file page, NASA Image and Video Library, the Library of
+  Congress (only items its own record calls public domain or unrestricted), Pexels/Pixabay footage when
+  their keys are set, and investigation-report figures with `pdfimages` (`--report <pdf url>`).
+  Per asset it records the file, source page, licence, credit line, year, place, names, caption, size and
+  kind. Size floors: 1280 px wide for a photo, 720p for footage; duplicates by Commons sha1 and by file
+  title; broadcaster/logo records and screenshots of software are refused; a category member must name
+  the event in its own record (a category tree also holds everyone's albums).
+- **Storage and routes:** `worker/banks-api.mjs` — public `GET /api/banks/index.json`,
+  `/api/banks/<topic>/manifest.json`, `/api/banks/<topic>/files/<name>` (immutable cache), and
+  `PUT` of the same paths with `STUDIO_TOKEN`. The index is rebuilt from the manifests when its own file
+  is missing, so a stopped upload still reaches a film.
+- **The ladder:** `engine/src/film-media.mjs` puts the bank first in `mediaProviders` and in every step of
+  `shotSearchPlan`; `engine/src/topic-banks.mjs` holds the topics, the ranking (names, year, place, then
+  the rerank pass's clip score) and the provider. A bank that is missing (404) is simply no results and the
+  ladder goes on to the free sources. Licence fields map to the same codes the film's filter already
+  allows; share-alike is left out because the film pipeline refuses -SA for the whole film.
+- **On demand:** `.github/workflows/bank-build.yml` (topic id input) builds and uploads a bank; a film's
+  own topic is queued when the film is created (`worker/github.mjs` `prepareBank`, called from the idea and
+  daily-film paths), so the runner never holds the studio key.
+- **Sizes** (built here, files not in git: R2 only; the full table is in `LOG.md` and
+  `docs/missions/proof/banks/index.json`): Deepwater Horizon 480 assets (320 public domain, 43
+  US-government, 110 CC BY, 7 CC0; 437 Commons, 43 NASA), 279 MB; Challenger, Apollo 11, Key Bridge,
+  I-35W, Big Dig and Champlain Towers 40 each; Tacoma Narrows 18; SL-1 9; Hyatt Regency 8. The thin
+  three are thin on Commons itself: their free photographs are mostly too small or not free-licensed,
+  and the workflow's stock and NARA/LOC keys are what fill them.
+- **Proof** (`docs/missions/proof/banks/`): `deepwater-horizon-top60.jpg` (60 top picks, looked at:
+  no black frame, no logo, nothing small inside black, no repeat), the manifest and its build counts, and
+  a bank-only pass over the owner's Deepwater script: 110 of 117 sentences (94 %) took a bank picture with
+  `holdWeak` off. NOT verified: no film has been rendered with the bank yet (no brain quota in this
+  session), the 80 % relevance floor is set by the rerank/CLIP pass, and footage is 0 without the stock keys.

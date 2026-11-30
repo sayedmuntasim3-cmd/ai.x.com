@@ -1,0 +1,174 @@
+{
+ "version": 1,
+ "generatedAt": "2026-11-30T07:29:19.844Z",
+ "topics": [
+  {
+   "id": "deepwater-horizon",
+   "title": "Deepwater Horizon",
+   "aliases": [
+    "deepwater horizon",
+    "bp oil spill",
+    "gulf oil spill",
+    "macondo",
+    "transocean",
+    "gulf of mexico oil spill"
+   ],
+   "year": "2010",
+   "place": "Gulf of Mexico",
+   "assets": 480,
+   "photos": 480,
+   "footage": 0,
+   "manifest": "banks/deepwater-horizon/manifest.json",
+   "updatedAt": "2026-11-30T07:03:46.917Z"
+  },
+  {
+   "id": "francis-scott-key-bridge",
+   "title": "Francis Scott Key Bridge",
+   "aliases": [
+    "francis scott key bridge",
+    "key bridge",
+    "baltimore bridge",
+    "dali container ship"
+   ],
+   "year": "2024",
+   "place": "Baltimore",
+   "assets": 40,
+   "photos": 40,
+   "footage": 0,
+   "manifest": "banks/francis-scott-key-bridge/manifest.json",
+   "updatedAt": "2026-11-30T07:07:19.013Z"
+  },
+  {
+   "id": "challenger",
+   "title": "Space Shuttle Challenger",
+   "aliases": [
+    "challenger",
+    "space shuttle challenger",
+    "sts-51-l",
+    "rogers commission"
+   ],
+   "year": "1986",
+   "place": "Cape Canaveral",
+   "assets": 40,
+   "photos": 40,
+   "footage": 0,
+   "manifest": "banks/challenger/manifest.json",
+   "updatedAt": "2026-11-30T07:08:07.688Z"
+  },
+  {
+   "id": "tacoma-narrows",
+   "title": "Tacoma Narrows Bridge",
+   "aliases": [
+    "tacoma narrows",
+    "galloping gertie",
+    "tacoma bridge"
+   ],
+   "year": "1940",
+   "place": "Washington",
+   "assets": 18,
+   "photos": 18,
+   "footage": 0,
+   "manifest": "banks/tacoma-narrows/manifest.json",
+   "updatedAt": "2026-11-30T07:08:51.781Z"
+  },
+  {
+   "id": "i-35w-bridge",
+   "title": "I-35W Mississippi River bridge",
+   "aliases": [
+    "i-35w",
+    "i35w",
+    "minneapolis bridge",
+    "i-35w bridge collapse"
+   ],
+   "year": "2007",
+   "place": "Minneapolis",
+   "assets": 40,
+   "photos": 40,
+   "footage": 0,
+   "manifest": "banks/i-35w-bridge/manifest.json",
+   "updatedAt": "2026-11-30T07:09:46.293Z"
+  },
+  {
+   "id": "hyatt-regency-walkway",
+   "title": "Hyatt Regency walkway collapse",
+   "aliases": [
+    "hyatt regency",
+    "hyatt walkway",
+    "kansas city walkway"
+   ],
+   "year": "1981",
+   "place": "Kansas City",
+   "assets": 8,
+   "photos": 8,
+   "footage": 0,
+   "manifest": "banks/hyatt-regency-walkway/manifest.json",
+   "updatedAt": "2026-11-30T07:26:40.004Z"
+  },
+  {
+   "id": "apollo-11",
+   "title": "Apollo 11",
+   "aliases": [
+    "apollo 11",
+    "apollo",
+    "armstrong",
+    "aldrin",
+    "saturn v"
+   ],
+   "year": "1969",
+   "place": "Moon",
+   "assets": 40,
+   "photos": 40,
+   "footage": 0,
+   "manifest": "banks/apollo-11/manifest.json",
+   "updatedAt": "2026-11-30T07:11:49.035Z"
+  },
+  {
+   "id": "sl-1",
+   "title": "SL-1 reactor",
+   "aliases": [
+    "sl-1",
+    "stationary low-power reactor",
+    "idaho falls reactor"
+   ],
+   "year": "1961",
+   "place": "Idaho",
+   "assets": 9,
+   "photos": 9,
+   "footage": 0,
+   "manifest": "banks/sl-1/manifest.json",
+   "updatedAt": "2026-11-30T07:27:19.976Z"
+  },
+  {
+   "id": "big-dig",
+   "title": "Big Dig ceiling collapse",
+   "aliases": [
+    "big dig",
+    "central artery tunnel",
+    "boston tunnel"
+   ],
+   "year": "2006",
+   "place": "Boston",
+   "assets": 40,
+   "photos": 40,
+   "footage": 0,
+   "manifest": "banks/big-dig/manifest.json",
+   "updatedAt": "2026-11-30T07:13:55.818Z"
+  },
+  {
+   "id": "champlain-towers",
+   "title": "Champlain Towers South",
+   "aliases": [
+    "champlain towers",
+    "surfside",
+    "surfside collapse"
+   ],
+   "year": "2021",
+   "place": "Surfside, Florida",
+   "assets": 40,
+   "photos": 40,
+   "footage": 0,
+   "manifest": "banks/champlain-towers/manifest.json",
+   "updatedAt": "2026-11-30T07:14:30.743Z"
+  }
+ ]
+}

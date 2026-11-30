@@ -49,6 +49,7 @@ import { nextDailyTopic } from "./daily-film.mjs";
 import { checkGithubOidc } from "./github-oidc.mjs";
 import { checkJudgeRecord } from "../engine/src/film-judge.mjs";
 import { WATCH_PREFIX } from "./youtube-watch-api.mjs";
+import { prepareBank } from "./github.mjs";
 
 /** The Craft Ledger's one home: next to channel/lessons.json, one ledger for every film of the channel. */
 export const LEDGER_KEY = "channel/craft-ledger.json";
@@ -321,6 +322,8 @@ export async function startDailyFilm(env, deps = {}) {
   if (recent) return { ok: false, skipped: true, error: `Today's daily film is already under way (${recent.id}, ${recent.daily.topicId}).` };
   const topic = nextDailyTopic(daily.filter((r) => r.uploaded).map((r) => r.daily.topicId));
   if (!topic) return { ok: false, error: "Every topic in the daily queue (worker/daily-film.mjs) has a film; add more topics." };
+  // B1 part 2: build this topic's picture bank in the background, so its pictures ask the bank first.
+  void prepareBank(env, `${topic.title} ${topic.wiki.join(" ")}`, { ref: env.GITHUB_REF || "main", fetch: deps.fetch }).catch(() => null);
   const id = (deps.uuid ?? (() => crypto.randomUUID()))();
   const rec = { id, kind: "narration", ext: "mp3", fileName: `${topic.id}.mp3`, bytes: 0, topic: topic.title, surah: null, ayat: "", reciter: "", audioKey: `voice/${id}/audio.mp3`, daily: { topicId: topic.id }, createdAt: new Date(now()).toISOString(), progress: [] };
   const site = deps.site || env.SITE_URL;
