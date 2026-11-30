@@ -7,17 +7,21 @@ import { checkJudgeRecord, gapsFileText, judgeFilm, judgeForPage, judgeTrend, re
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
-/** A film measured like the winners: early number and stake, short shots, half graphics, frequent turns. */
+/**
+ * A film measured like the winners: early number and stake, short shots, half graphics, frequent turns.
+ * The numbers follow engine/src/watch-measured.mjs (15 measured films: 4.5 s a shot, first reveal at
+ * 29.5%, last at 72.3%); the fixture moves with the measured targets, not the other way round.
+ */
 const GOOD = {
   lengthSeconds: 960,
   hookText: "On the night of April twentieth, two thousand ten, eleven men died on a rig in the Gulf of Mexico.",
   firstNumberAtSec: 4,
   firstStakeAtSec: 12,
   wordsPerMinute: 148,
-  avgShotSeconds: 5.5,
+  avgShotSeconds: 4.5,
   shares: { archive: 0.3, mapsDiagramsAnimation: 0.5, onScreenText: 0.1, talkingHeads: 0, stock: 0.1 },
   chapterTurnsSec: [0, 80, 240, 400, 560, 720, 880],
-  revealsSec: [290, 700],
+  revealsSec: [283, 694],
   musicStyle: "low strings under the voice",
   ending: "The last thirty seconds answer the question and name three sources.",
 };

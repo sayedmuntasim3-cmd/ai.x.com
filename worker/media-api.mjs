@@ -83,7 +83,7 @@ export async function handleMedia(request, url, env, deps = {}) {
 
   // One cache entry per distinct search.
   const key = new URL("/api/media/search/__cache", url.origin);
-  key.searchParams.set("v", "1");
+  key.searchParams.set("v", "2"); // v2: whole-word/phrase ranking (L1); v1 responses stay unused
   key.searchParams.set("s", stream ? "1" : "0");
   for (const [k, v] of Object.entries(options)) if (v !== undefined) key.searchParams.set(k, Array.isArray(v) ? [...v].sort().join(",") : String(v));
   const cacheKey = new Request(key.toString());
