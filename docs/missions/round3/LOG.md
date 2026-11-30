@@ -388,7 +388,12 @@ now finishes every stage with no prompt over 7,138 tokens: `status: done-with-ga
   vision model; the summary hides the real error), then black frames inside source clips (the worst film
   defect), then LRA, then designed-moment sound coverage.
 
-## B1 part 2: the topic picture banks (30 Nov 2026) — PR #149
+## B1 part 2: the topic picture banks (30 Nov 2026) — PR #149, merged as `226913a9fa7843df6d62b24a83e0658374f2db5a`
+
+- Preview `freebuff-b1-banks-ai-x-com.sayedmuntasim3.workers.dev`: 200 on `/`, `/studio/`, `/api/health`;
+  CI (engine + platform) and the Workers build green. Production answers 200 on the same three paths.
+  The preview deployment has no R2 binding, so `/api/banks/...` there answers 503; the bank routes are
+  wired in the Worker and attached to the production bucket.
 
 - Task B1 §2 (see `docs/missions/round3/B1-topic-picture-banks.md` §5). A bank is harvested before a film
   runs from public-domain and openly licensed sources, its rights recorded per asset; the picture ladder
