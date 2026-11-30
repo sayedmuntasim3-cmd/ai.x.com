@@ -19,8 +19,8 @@
 export const MIX = Object.freeze({
   /** The music's level under the whole film (a gain, not dB). */
   music: 0.3,
-  /** What is left of it while the narrator speaks: about -10.5 dB, past the 8 dB the mission asks for. */
-  duck: 0.3,
+  /** What is left of it while the narrator speaks: about -14 dB, inside the 12-18 dB the mission asks for. */
+  duck: 0.2,
   /** Seconds the music takes to fall and to come back. */
   attack: 0.12,
   release: 0.28,
@@ -49,11 +49,17 @@ export function mergeWindows(windows, gap = 0.12) {
 
 /**
  * The stretches where the narrator speaks: the music ducks under each.
- * @param {{ start: number, end: number, file: string | null }[]} pieces
+ * A piece can be longer than its recording (a scene the voice does not fill); then the duck ends with
+ * the words, so the score comes back for the rest of the scene instead of staying low over silence.
+ * @param {{ start: number, end: number, file: string | null, spokenSeconds?: number | null }[]} pieces
  * @returns {Window[]}
  */
 export function voiceWindows(pieces) {
-  return mergeWindows(pieces.filter((p) => p.file).map((p) => ({ start: p.start, end: p.end })), 0.3);
+  return mergeWindows(pieces.filter((p) => p.file).map((p) => {
+    const spoken = Number(p.spokenSeconds);
+    const end = Number.isFinite(spoken) && spoken > 0 ? Math.min(p.end, p.start + spoken) : p.end;
+    return { start: p.start, end };
+  }), 0.3);
 }
 
 /**

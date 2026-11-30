@@ -15,6 +15,7 @@
   "workflows": [{ "name": "film-run", "binding": "FILM_RUN", "class_name": "FilmRunWorkflow" }],
   // Create once: npx wrangler r2 bucket create zupona-films
   "r2_buckets": [{ "binding": "FILMS", "bucket_name": "zupona-films" }],
+  "ai": { "binding": "AI" },
   // GEMINI_SEARCH off: on the owner's free Gemini key, every call with Google Search answered 429
   // (quota) while the same film's plain calls went through (films 30b47ce8 and 97c6d5a9, 19 Nov
   // 2026). Research then runs through the code desk (worker/index.mjs researchDesk).

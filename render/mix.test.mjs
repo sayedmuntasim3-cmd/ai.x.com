@@ -17,6 +17,14 @@ test("the music ducks only under the spoken pieces", () => {
   assert.deepEqual(voiceWindows(pieces), [{ start: 0, end: 2 }, { start: 4, end: 6 }]);
 });
 
+test("the duck ends with the words, so the score returns where the narrator has stopped", () => {
+  const pieces = [{ start: 0, end: 4, file: "/v/a.wav", spokenSeconds: 2 }, { start: 4, end: 8, file: "/v/b.wav", spokenSeconds: 3.5 }];
+  assert.deepEqual(voiceWindows(pieces), [{ start: 0, end: 2 }, { start: 4, end: 7.5 }]);
+  const plan = gainPlan({ voice: voiceWindows(pieces) });
+  assert.equal(musicGainAt(2.5, plan), MIX.music, "nobody speaks at 2.5 s: the music is back at its own level");
+  assert.ok(Math.abs(musicGainAt(1, plan) - MIX.music * MIX.duck) < 1e-9, "under the words it is ducked");
+});
+
 test("a riser and a flash leave the music out: the reveal lands in a hole, not on a wall", () => {
   const sounds = [
     { token: "AUTO-RISER", kind: "hit", start: 9.4, end: 11 },

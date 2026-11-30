@@ -20,6 +20,8 @@
  *   GET  /api/youtube/callback       Google returns here; the refresh token is kept in R2
  *   POST /api/films/:id/retention    { video } -> learn where viewers left the published film   (Bearer STUDIO_TOKEN)
  *   POST /api/films/:id/render       start the GitHub render (MP4, Shorts, thumbnails)   (Bearer STUDIO_TOKEN)
+ *   POST /api/illustrate             { prompt } -> a labelled-style documentary illustration from Workers AI
+ *                                    FLUX.1 schnell (task D3; free daily allocation)      (Bearer STUDIO_TOKEN)
  *   POST /api/films/:id/resume       { budgetUsd? } -> continue a failed or budget-stopped film; finished stages are kept   (Bearer STUDIO_TOKEN)
  *   POST /api/films { ..., runOn: "worker" }   the film is made by one of the owner's machines (its own brain) instead of the Workflow
  *   POST /api/films/:id/render { on: "worker", resolution? }   a cleared film rendered on the owner's machine (nothing published)
@@ -281,7 +283,7 @@ export default {
         // The free brain pool's providers, each with its free limit and the date that limit was read
         // (worker/brain-pool.mjs healthDigest): monitoring sees which providers are on, without a secret.
         const pool = healthDigest({ env, ai: env.AI, accountId: env.CLOUDFLARE_ACCOUNT_ID, accountToken: env.CLOUDFLARE_API_TOKEN });
-        return json({ brain, pool, claude: Boolean(env.ANTHROPIC_API_KEY), gemini: Boolean(env.GEMINI_API_KEY), localBrain: Boolean(env.BRAIN_URL), searxng: Boolean(env.SEARXNG_URL), storage: Boolean(env.FILMS), workflow: Boolean(env.FILM_RUN), token: Boolean(env.STUDIO_TOKEN), pexels: Boolean(env.PEXELS_API_KEY), pixabay: Boolean(env.PIXABAY_API_KEY), github: Boolean(env.GITHUB_TOKEN && env.GITHUB_REPO), youtube: Boolean(env.YOUTUBE_API_KEY), smithsonian: Boolean(env.SMITHSONIAN_API_KEY), model: brain.connected ? brain.model : null, media: { providers: media.map((p) => p.id), stock: media.filter((p) => p.id === "pexels" || p.id === "pixabay").map((p) => p.id), videoFirst: true, quotaMode: String(env.QUOTA_MODE ?? "pause").toLowerCase() } });
+        return json({ brain, pool, claude: Boolean(env.ANTHROPIC_API_KEY), gemini: Boolean(env.GEMINI_API_KEY), localBrain: Boolean(env.BRAIN_URL), searxng: Boolean(env.SEARXNG_URL), storage: Boolean(env.FILMS), workflow: Boolean(env.FILM_RUN), illustration: Boolean(env.AI), token: Boolean(env.STUDIO_TOKEN), pexels: Boolean(env.PEXELS_API_KEY), pixabay: Boolean(env.PIXABAY_API_KEY), github: Boolean(env.GITHUB_TOKEN && env.GITHUB_REPO), youtube: Boolean(env.YOUTUBE_API_KEY), smithsonian: Boolean(env.SMITHSONIAN_API_KEY), model: brain.connected ? brain.model : null, media: { providers: media.map((p) => p.id), stock: media.filter((p) => p.id === "pexels" || p.id === "pixabay").map((p) => p.id), videoFirst: true, quotaMode: String(env.QUOTA_MODE ?? "pause").toLowerCase() } });
       }
       if (url.pathname === "/api/estimate" && request.method === "GET") {
         const minutes = Number(url.searchParams.get("minutes") ?? "45");
@@ -462,6 +464,23 @@ export default {
         await env.FILM_RUN.create({ id: instanceId, params: { film, ...(budgetUsd ? { budgetUsd } : {}) } });
         await store.put("workflow.json", JSON.stringify({ instanceId, at: new Date().toISOString() }, null, 1));
         return json({ ok: true, instanceId, budgetUsd: budgetUsd ?? null }, 202);
+      }
+      // D3: an honest illustration for a sentence no real picture fits. Free: Workers AI FLUX.1 schnell
+      // through the `ai` binding, inside the free daily allocation. The caller (render/asset-rank/rerank.mjs)
+      // burns the "Illustration" label into the picture, keeps it under 15 % of the film and lists the prompt
+      // in the rights report; this route only draws.
+      if (url.pathname === "/api/illustrate" && request.method === "POST") {
+        if (!env.STUDIO_TOKEN) return json({ error: "Set the STUDIO_TOKEN secret first." }, 503);
+        if (!sameToken((request.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, ""), env.STUDIO_TOKEN)) return json({ error: "Wrong studio token." }, 401);
+        if (!env.AI) return json({ error: "The Workers AI binding (AI) is not set on this Worker; add it in wrangler.jsonc." }, 503);
+        const body = /** @type {any} */ (await request.json().catch(() => ({})));
+        const prompt = String(body?.prompt ?? "").trim().slice(0, 1000);
+        if (!prompt) return json({ error: "Give a prompt." }, 400);
+        const model = "@cf/black-forest-labs/flux-1-schnell";
+        const out = /** @type {any} */ (await env.AI.run(model, { prompt, steps: 4 }));
+        const b64 = out?.image;
+        if (!b64) return json({ error: "The model returned no image.", model }, 502);
+        return json({ prompt, model, image: `data:image/jpeg;base64,${b64}` });
       }
       const page = /^\/api\/films\/([0-9a-f-]{36})\/(page|script)$/.exec(url.pathname);
       if (page && request.method === "GET") {

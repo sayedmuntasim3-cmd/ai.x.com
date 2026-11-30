@@ -50,6 +50,8 @@ export const STANDARD = Object.freeze({
   cueCoverage: 0.7,
   /** Picture height, in pixels. */
   minHeight: 720,
+  /** How far the music must drop under speech (dB). */
+  duckingMinDb: 12,
   /** Integrated loudness window (LUFS) and true peak ceiling (dBTP). */
   lufs: [-15, -13],
   truePeak: -1,
@@ -388,6 +390,10 @@ export function critique(timeline, report = {}, evidence = {}) {
   const peak = Number(m.truePeakDbtp);
   if (Number.isFinite(peak) && peak > STANDARD.truePeak) {
     add({ ...msg("critic.peak", { value: peak, max: STANDARD.truePeak }), severity: "block", value: peak });
+  }
+  const ducking = Number(evidence.duckingDb);
+  if (Number.isFinite(ducking) && ducking < STANDARD.duckingMinDb) {
+    add({ ...msg("critic.ducking", { value: ducking, min: STANDARD.duckingMinDb }), severity: "block", value: ducking });
   }
   const lra = Number(m.loudnessRangeLu);
   if (Number.isFinite(lra) && seconds > 60 && lra < STANDARD.lraMin) {

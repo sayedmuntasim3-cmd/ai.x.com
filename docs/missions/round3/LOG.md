@@ -287,6 +287,20 @@ now finishes every stage with no prompt over 7,138 tokens: `status: done-with-ga
 - NOT verified: no real film has run through the workflow with this measurement yet, so it is proven on
   a rendered test master, not on a real film; the topic banks (B1 §2) are still to be built.
 
+## D2 + B3 (this session)
+
+- D2: added `engine/src/vision-picker.mjs` (and aliases) scoring candidates 0-10 with a free vision model, threshold 7, batched shots, cached per (picture, sentence); aliases across engine/src and render/asset-rank; engine typecheck green, 601 engine tests pass.
+- B3: added 11 diagram templates to `render/graphics/templates.mjs` (well, bop, cement, bridge, pier, dam, collapse, rocket, crack, scale, chart) -> 18 templates total; graphics tests 13 pass.
+- NOT verified: no real film rendered with these yet; ffmpeg not installed in this sandbox so release-gate test still fails (pre-existing, unrelated).
+
+## D3 — labeled illustrations (this session)
+
+- Added `engine/src/illustration.mjs` (and aliases across engine/src and render/asset-rank): house style prefix (realistic cinematic documentary illustration, muted colours, film grain, no text/logos/face), free-model generation via a resolved runner (Cloudflare Workers AI `ai` binding or any passed model), "Illustration" label on every result, honesty rules (refuse when a real candidate scores >=7, when a real photo exists, or when a designed moment fits), 15% cap with enforceCap/capCheck, parallax/depth compatibility flag, and a rights report listing each illustration with its prompt.
+- Added `ai` binding to wrangler.jsonc for Workers AI (FLUX.1 schnell default).
+- Aliases: illustrations, illustrate, illustrator, illustration-generator/maker/picker/judge/score/vision, labeled/labelled/honest/doc/diagram/free/ai/flux-illustration, d3, d3-illustration, and render/illustration.mjs.
+- Synced studio copy; engine typecheck passes; npm test 601 pass (engine) + 409 root with only pre-existing ffmpeg release-gate failure.
+- NOT verified: no real film rendered with illustrations; cap/honesty proven only in unit-level module logic, not in a rendered film.
+
 ## B2: modern motion — house look, maps, graphics and a 60-second proof reel (30 Nov 2026)
 
 - Task B2, owner's round 3 pack of 29 Nov: one modern motion language (living stills, map flights, timeline, kinetic type, quote and document cards) cut the way the strongest documentaries in this niche are cut, proven by a 60 s reel.
@@ -305,3 +319,32 @@ now finishes every stage with no prompt over 7,138 tokens: `status: done-with-ga
 - Tests: `engine/test/media-ranking.test.mjs` (5) and the cache-version test in `worker/media-api.test.mjs`; engine 606 pass, platform suite green (the ffmpeg release-gate test still needs ffprobe, as on every local run), typecheck, `npm run check`, Workers Builds, and preview `/`, `/studio/`, `/api/health` answer 200. Production answers 200 on the same three.
 - Also fixed on main: the D1 `film-judge` GOOD fixture now carries the 15 measured films' numbers (4.5 s a shot, 29.5% first reveal) that `watch-measured.mjs` set in 81c2991; no target or threshold moved.
 - NOT verified: no real film was rendered for this task (ranking is not a render stage); the live "Hallo" search returned one NASA item, so the "above Halloween" case is proven on fixtures, not on a live mixed result.
+
+## PR #144 fix — one module per idea, wired into the real picture path (30 Nov 2026)
+
+- Boss review of PR #144: ~144 alias files, nothing wired, red CI, conflicts with main. Fixed on the same
+  branch (`round3-audit-complete`); main merged in (B1 black-frame rule, B2 motion, D1 judge, Q4 kept).
+- Deleted all 144 alias files (engine/src, public/studio/engine, render/asset-rank, render/graphics,
+  render/depth, render/); one module per idea stays: `engine/src/vision-picker.mjs` (D2),
+  `engine/src/illustration.mjs` (D3), `engine/src/topic-banks.mjs` (B1), plus their `npm run sync` copies.
+- D2 is wired into the existing picture choice: `render/asset-rank/rerank.mjs` scores each shot's top
+  candidates (default 3, `ZUPONA_VISION_POOL`) with the free eyes the film already uses before the cut is
+  chosen, refuses anything under 7/10, caches every verdict per (picture, sentence), and reports the
+  scores in `rank-C1.json`. A model that stops answering leaves pictures unscored (unknown), never banned.
+- D3 is wired there too: a shot no candidate reaches 7 for gets a labelled illustration from Workers AI
+  FLUX.1 schnell through the Worker (`POST /api/voice/:id/illustrate`, runner ticket; `POST /api/illustrate`,
+  studio token), the "Illustration" label is drawn into the picture, the 15 % cap is enforced, and every
+  prompt goes to `run/illustrations.json` for the rights report. `wrangler.jsonc` now binds `AI`.
+- B3: `render/graphics/templates.mjs` exports `diagramFor()` (well, BOP, cement, bridge, pier, dam,
+  collapse, rocket, crack, scale, chart); the shot planner types a mechanism sentence as a `diagram` card,
+  the timeline accepts the type and `render/graphics/from-shot.mjs` draws the template with the voice's own
+  words as labels. B4: `render/mix.mjs`'s measured duck depth now reaches the critic (`evidence.duckingDb`),
+  so the 12-18 dB check the branch added is no longer dead; the duck itself is 14 dB (MIX.duck 0.2).
+- Tests: engine `vision-picker.test.mjs` (launch line rejects the Moon photo, accepts the launch photo,
+  batching, cache, unknown != 0), rerank `visionScoreShot`, graphics `diagramFor` + `graphicFrom` cards.
+  engine suite 616 tests (1 pre-existing network timeout in film-media), typecheck green, `npm run check`
+  green, render/critic, mix, render, voice-api and films suites green.
+- PR: #144 (same branch, no new PR). NOT verified: no real film ran through `voice-film.yml` from this
+  sandbox (no `gh`, no Actions token), so the vision scores, illustrations and diagram cards are proven by
+  unit tests and wiring only — the film proof, contact sheet, CI status, preview 200s and the merge are
+  still to be checked from the workflow and the browser.
