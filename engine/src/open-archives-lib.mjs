@@ -442,6 +442,49 @@ function termMatch(candidate, words) {
   for (const word of words) if (haystack.includes(stem(word))) hits += 1;
   return hits / words.length;
 }
+// Whole-word, phrase and prefix tiers for the Library search (L1). "Hallo" must put a title that says
+// "Hallo" above one that only starts with it ("Halloween"). Accents are folded before matching, so
+// "Angel" finds "Ángel" and the other way round; words split on Unicode letters and digits.
+function foldText(text) {
+  return String(text ?? "").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "");
+}
+function wordsIn(text) {
+  return foldText(text).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+}
+/** Same word, or a plain plural of it (city/cities, launch/launches). No wider stemming: "Angeles" is not "Angel". */
+function sameWord(a, b) {
+  if (a === b) return true;
+  if (a.length < 3 || b.length < 3) return false;
+  const plural = (x, y) => x === `${y}s` || (y.endsWith("y") && x === `${y.slice(0, -1)}ies`) || (/[sxz]$|ch$|sh$/.test(y) && x === `${y}es`);
+  return plural(a, b) || plural(b, a);
+}
+function allIn(queryWords, haystack) {
+  return queryWords.every((q) => haystack.some((w) => sameWord(w, q)));
+}
+function allPrefixOf(queryWords, haystack) {
+  return queryWords.every((q) => haystack.some((w) => w !== q && w.startsWith(q)));
+}
+/**
+ * How well a candidate answers the query, as a band that ranks above any quality score:
+ *   4  the full query is a phrase in the title (a single word: the whole word is in the title)
+ *   3  every query word is a whole word in the title, not together
+ *   2  every query word is a whole word in the tags, description, creator or collection
+ *   1  only prefix matches ("Hallo" against "Halloween")
+ *   0  no whole-word or prefix match
+ * Ties inside a band keep the quality score order.
+ * @param {string} query @param {{ title?: string, description?: string, creator?: string, collection?: string, tags?: string[] }} candidate
+ */
+function relevanceTier(query, candidate) {
+  const q = wordsIn(query);
+  if (!q.length) return 0;
+  const title = wordsIn(candidate?.title);
+  const meta = wordsIn([...(Array.isArray(candidate?.tags) ? candidate.tags : []), candidate?.description, candidate?.creator, candidate?.collection].filter(Boolean).join(" "));
+  if (` ${title.join(" ")} `.includes(` ${q.join(" ")} `)) return 4;
+  if (allIn(q, title)) return 3;
+  if (meta.length && allIn(q, meta)) return 2;
+  if (allPrefixOf(q, title) || (meta.length && allPrefixOf(q, meta))) return 1;
+  return 0;
+}
 function qualityLabel(c) {
   if (c.width && c.height) {
     const edge = Math.max(c.width, c.height);
@@ -496,7 +539,7 @@ function family(r) {
 function dedupe(items, keysOf) {
   const seen = /* @__PURE__ */ new Set();
   const out = [];
-  for (const item of [...items].sort((a, b) => b.score - a.score)) {
+  for (const item of [...items].sort((a, b) => (b.rankTier ?? 0) - (a.rankTier ?? 0) || b.score - a.score)) {
     const keys = keysOf(item);
     if (keys.some((k) => seen.has(k))) continue;
     keys.forEach((k) => seen.add(k));
@@ -506,7 +549,7 @@ function dedupe(items, keysOf) {
 }
 function diversify(items, limit, options = {}) {
   const { penalty = 0.035, familyOf, familyPenalty = 0.07 } = options;
-  const pool = [...items].sort((a, b) => b.score - a.score);
+  const pool = [...items].sort((a, b) => (b.rankTier ?? 0) - (a.rankTier ?? 0) || b.score - a.score);
   const bySource = /* @__PURE__ */ new Map();
   const byFamily = /* @__PURE__ */ new Map();
   const out = [];
@@ -516,7 +559,8 @@ function diversify(items, limit, options = {}) {
     for (let i = 0; i < pool.length; i += 1) {
       const item = pool[i];
       const repeats = familyOf ? byFamily.get(familyOf(item)) ?? 0 : 0;
-      const value = item.score - penalty * (bySource.get(item.source) ?? 0) - familyPenalty * repeats;
+      // The relevance band dominates: a whole-word title match outranks any quality/diversity bonus.
+      const value = (item.rankTier ?? 0) * 10 + item.score - penalty * (bySource.get(item.source) ?? 0) - familyPenalty * repeats;
       if (value > bestValue) {
         bestValue = value;
         best = i;
@@ -1909,9 +1953,10 @@ async function run(opts, rawEnv, deps, onStart, onBatch) {
             sourceName,
             attribution: attributionFor({ ...c, sourceName }),
             quality: qualityLabel(c),
-            score: Math.round(score * 1e3) / 1e3
+            score: Math.round(score * 1e3) / 1e3,
+            rankTier: relevanceTier(opts.query, c)
           };
-        }).sort((a, b) => b.score - a.score).slice(0, opts.perSource);
+        }).sort((a, b) => b.rankTier - a.rankTier || b.score - a.score).slice(0, opts.perSource);
         report.count = results.length;
         if (!results.length) report.status = "empty";
       } catch (err) {
@@ -1992,6 +2037,7 @@ export {
   attributionFor,
   mergeResults,
   normaliseOptions,
+  relevanceTier,
   parseLicense,
   searchMedia,
   sourceStates,
