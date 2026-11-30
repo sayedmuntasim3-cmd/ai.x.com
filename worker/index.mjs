@@ -65,7 +65,7 @@ import { handleJobs, studioQueue, summary } from "./jobs-api.mjs";
 import { anthropicBatchModel, permanentError, savingModel } from "./anthropic.mjs";
 import { brainFromEnv, brainHealth } from "./brain.mjs";
 import { healthDigest } from "./brain-pool.mjs";
-import { dispatchRender } from "./github.mjs";
+import { dispatchRender, prepareBank } from "./github.mjs";
 import { listFilms } from "./films.mjs";
 import { handleHealthReport } from "./health-api.mjs";
 import { handleYoutubeWatch } from "./youtube-watch-api.mjs";
@@ -75,6 +75,8 @@ import { lessonsText } from "../engine/src/retention.mjs";
 import REFERENCE_PRIOR from "../engine/data/reference-prior.json";
 import { handleVoice, ledgerAudience } from "./voice-api.mjs";
 import { handleMedia } from "./media-api.mjs";
+import { handleBanks } from "./banks-api.mjs";
+import { BANK_TOPICS } from "../engine/src/topic-banks.mjs";
 
 const FILE_NAME = /^[a-z0-9][a-z0-9.-]{0,60}$/i;
 const TYPES = { md: "text/markdown; charset=utf-8", json: "application/json; charset=utf-8" };
@@ -275,6 +277,10 @@ export default {
       if (healthReport) return healthReport;
       const ytWatch = await handleYoutubeWatch(request, env, url, { sameToken, json });
       if (ytWatch) return ytWatch;
+      // B1 part 2: the topic picture banks (worker/banks-api.mjs) — read by every film, written only
+      // by scripts/build-bank.mjs with the studio key.
+      const banks = await handleBanks(request, env, url, { findTopics: () => BANK_TOPICS });
+      if (banks) return banks;
       if (url.pathname === "/api/health") {
         const brain = brainHealth(env);
         // The media step's real provider list: the archives that need no key, plus each stock provider whose
@@ -283,7 +289,7 @@ export default {
         // The free brain pool's providers, each with its free limit and the date that limit was read
         // (worker/brain-pool.mjs healthDigest): monitoring sees which providers are on, without a secret.
         const pool = healthDigest({ env, ai: env.AI, accountId: env.CLOUDFLARE_ACCOUNT_ID, accountToken: env.CLOUDFLARE_API_TOKEN });
-        return json({ brain, pool, claude: Boolean(env.ANTHROPIC_API_KEY), gemini: Boolean(env.GEMINI_API_KEY), localBrain: Boolean(env.BRAIN_URL), searxng: Boolean(env.SEARXNG_URL), storage: Boolean(env.FILMS), workflow: Boolean(env.FILM_RUN), illustration: Boolean(env.AI), token: Boolean(env.STUDIO_TOKEN), pexels: Boolean(env.PEXELS_API_KEY), pixabay: Boolean(env.PIXABAY_API_KEY), github: Boolean(env.GITHUB_TOKEN && env.GITHUB_REPO), youtube: Boolean(env.YOUTUBE_API_KEY), smithsonian: Boolean(env.SMITHSONIAN_API_KEY), model: brain.connected ? brain.model : null, media: { providers: media.map((p) => p.id), stock: media.filter((p) => p.id === "pexels" || p.id === "pixabay").map((p) => p.id), videoFirst: true, quotaMode: String(env.QUOTA_MODE ?? "pause").toLowerCase() } });
+        return json({ brain, pool, claude: Boolean(env.ANTHROPIC_API_KEY), gemini: Boolean(env.GEMINI_API_KEY), localBrain: Boolean(env.BRAIN_URL), searxng: Boolean(env.SEARXNG_URL), storage: Boolean(env.FILMS), workflow: Boolean(env.FILM_RUN), illustration: Boolean(env.AI), token: Boolean(env.STUDIO_TOKEN), pexels: Boolean(env.PEXELS_API_KEY), pixabay: Boolean(env.PIXABAY_API_KEY), github: Boolean(env.GITHUB_TOKEN && env.GITHUB_REPO), youtube: Boolean(env.YOUTUBE_API_KEY), smithsonian: Boolean(env.SMITHSONIAN_API_KEY), model: brain.connected ? brain.model : null, media: { providers: media.map((p) => p.id), stock: media.filter((p) => p.id === "pexels" || p.id === "pixabay").map((p) => p.id), videoFirst: true, quotaMode: String(env.QUOTA_MODE ?? "pause").toLowerCase() }, banks: { topics: BANK_TOPICS.length, manifest: true } });
       }
       if (url.pathname === "/api/estimate" && request.method === "GET") {
         const minutes = Number(url.searchParams.get("minutes") ?? "45");
@@ -323,6 +329,9 @@ export default {
         const id = crypto.randomUUID();
         const made = newFilm(/** @type {any} */ (body), id);
         if (!made.ok) return json({ error: made.error }, 400);
+        // B1 part 2: the film's topic bank is built in the background (a build job, not this film's runner)
+        // so the pictures stage of the next film on this subject asks the bank first. Never blocks the film.
+        void prepareBank(env, made.film.topic, { ref: env.GITHUB_REF || "main" }).catch(() => null);
         if (/** @type {any} */ (body).runOn === "worker") {
           // Made by one of the owner's own machines with its own brain: queued; the machine checks its brain itself.
           if (!env.FILMS) return json({ error: "Storage is not connected yet." }, 503);

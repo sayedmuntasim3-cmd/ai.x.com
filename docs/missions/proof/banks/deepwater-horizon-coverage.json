@@ -1,0 +1,9 @@
+{
+ "method": "offline bank-only chapterMedia pass: the owner docs/first-film/deepwater-horizon/script.json sentences (117) rendered as S5 shot lines, providers=[bankProvider(manifest)], holdWeak=false, no network",
+ "shots": 117,
+ "found": 110,
+ "fromBank": 110,
+ "missing": 5,
+ "share": 0.94,
+ "note": "not a rendered film; the 80% relevance floor is set later by the rerank/CLIP pass and was not measured here"
+}

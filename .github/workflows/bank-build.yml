@@ -1,0 +1,70 @@
+name: Topic picture bank
+
+# B1 part 2: harvest one topic's picture bank into R2, before any film needs it.
+# Every asset is public domain, CC0 or CC BY, and its credit line is stored with it
+# (banks/<topic>/manifest.json). Films then ask the bank FIRST (engine/src/topic-banks.mjs,
+# wired into engine/src/film-media.mjs), and the free web sources stay the fallback.
+#
+# By hand: pick a topic below. The daily and voiceover films also call the builder for their own
+# topic (voice-film.yml), so a new film's subject gets its bank before its pictures stage.
+#
+# Needs the repository secret STUDIO_TOKEN (the same studio key the Worker checks) to write to R2.
+# Optional: PEXELS_API_KEY, PIXABAY_API_KEY (modern footage), and nothing else.
+
+on:
+  workflow_dispatch:
+    inputs:
+      topic:
+        description: "Topic id (or all)"
+        required: true
+        default: "deepwater-horizon"
+      limit:
+        description: "Most assets kept per topic"
+        default: "400"
+      base:
+        description: "Studio origin"
+        default: "https://ai-x-com.sayedmuntasim3.workers.dev"
+
+run-name: "Bank ${{ inputs.topic }}"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bank-${{ inputs.topic }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Harvest, filter and upload the bank
+        env:
+          STUDIO_TOKEN: ${{ secrets.STUDIO_TOKEN }}
+          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+          PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+          TOPIC: ${{ inputs.topic }}
+          LIMIT: ${{ inputs.limit }}
+          BASE: ${{ inputs.base }}
+        run: |
+          test -n "$STUDIO_TOKEN" || { echo "::error::STUDIO_TOKEN is not set: the bank cannot be stored."; exit 1; }
+          node scripts/build-bank.mjs --topic "$TOPIC" --limit "$LIMIT" --base "$BASE" --out banks 2>&1 | tee bank.log
+
+      - name: Keep the manifests and the log (the pictures stay in R2)
+        if: always()
+        run: |
+          mkdir -p proof
+          find banks -name manifest.json -exec cp --parents {} proof/ \; 2>/dev/null || true
+          cp bank.log proof/ 2>/dev/null || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bank-${{ inputs.topic }}
+          path: proof
+          retention-days: 30

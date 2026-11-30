@@ -14,6 +14,7 @@ import { isChallenge, isRelevant, locGate } from "./archive-guard.mjs";
 import { namedQueries, queryLadder, subjectOf } from "./picture-ladder.mjs";
 import { createRateLimiter, fetchShotMedia, ProviderError } from "./documentary-media-fetch.mjs";
 import { parseSceneLines, toSeconds } from "./scene-lines.mjs";
+import { bankProvider } from "./topic-banks.mjs";
 
 /** No clip may appear twice within this many seconds of film time. */
 export const REPEAT_WINDOW_SECONDS = 600;
@@ -30,7 +31,7 @@ export const FREE_LICENCES = Object.freeze(["PEXELS", "PIXABAY", "CC0-1.0", "PDM
  * Archives: real, historical, scientific and museum pictures, free for
  * commercial use. All but the Smithsonian are searched without a key.
  */
-export const ARCHIVE_SOURCES = Object.freeze(["wikimedia", "nasa", "loc", "smithsonian", "met", "artic", "openverse", "open-archives", "internet-archive"]);
+export const ARCHIVE_SOURCES = Object.freeze(["topic-bank", "wikimedia", "nasa", "loc", "smithsonian", "met", "artic", "openverse", "open-archives", "internet-archive"]);
 
 /**
  * Archives of historical evidence and museum objects: searched for evidence
@@ -48,6 +49,10 @@ export const EVIDENCE_SOURCES = Object.freeze(["loc", "smithsonian", "met", "art
  */
 export async function verifyArchiveItem(c) {
   if (c.source === "wikimedia") return !c.restrictions;
+  // The topic bank (B1 part 2): its rights were read from each file's own page when it was harvested
+  // (scripts/build-bank.mjs), and the manifest carries the licence and the credit line; nothing else
+  // could be checked at film time, and the bank is our own stored copy, not a live search result.
+  if (c.source === "topic-bank") return c.rights.allowed && !c.restrictions;
   // NASA: third-party credits refused by classifyLicense. The Library of Congress, the Met, the
   // Art Institute and the Smithsonian: each provider keeps only items whose own record says
   // "no known restrictions", public domain or CC0. Openverse: CC0, PDM and CC BY only, as the source states them.
@@ -63,7 +68,7 @@ export async function verifyArchiveItem(c) {
  * @typedef {{ licenseId: string, name: string, licenseUrl: string | null, attributionRequired: boolean, creator: string | null, sourcePageUrl: string }} LicenceRecord
  * @typedef {{ id: string, source: string, kind?: MediaKind, title?: string, mediaUrl: string | null, previewUrl: string | null, sourcePageUrl: string, creator: string | null, durationSeconds: number | null, width: number | null, height: number | null, licence: LicenceRecord, relevance?: number, illustration?: boolean }} MediaPick
  * @typedef {StockShot & { status: "found" | "missing" | "no-query", query: string | null, pick: MediaPick | null, alternates: string[], review?: "fit" | "none-fit" | "unreviewed", held?: boolean, reused?: string, trace: { query: string, provider: string, outcome: string, returned: number, allowed: number }[], why?: { by?: string, relevance?: number, total?: number, offWhy?: string, scale?: string | null, provider?: string, licence?: string | null, candidates?: number, passed?: number, refused?: number, before?: string | null, sequence?: any } }} ShotMedia
- * @typedef {{ chapter: string, providers: string[], repeatWindowSeconds: number, shots: ShotMedia[], stats: { shots: number, found: number, missing: number, noQuery: number, reused: number } }} ChapterMedia
+ * @typedef {{ chapter: string, providers: string[], repeatWindowSeconds: number, shots: ShotMedia[], stats: { shots: number, found: number, missing: number, noQuery: number, reused: number, bank: number } }} ChapterMedia
  * @typedef {(url: string, init?: RequestInit) => Promise<Response>} FetchLike
  */
 
@@ -254,7 +259,14 @@ export function shotSearchPlan(rung, providers, kind) {
   const steps = rung === "NAMED" ? named : rung === "R2" ? history
     : stock.length ? [step("video", stock), step("image", stock)]
     : [step("video", archives), step("image", archives.filter((p) => !EVIDENCE_SOURCES.includes(p.id)))];
-  return steps.filter((s) => s.providers.some((p) => p.kinds.includes(s.kind)));
+  // B1 part 2: the topic bank is the FIRST rung of every shot, whatever the shot's rung: it is the
+  // film's own subject (harvested before the run, rights recorded), so it beats a live search on both fit
+  // and requests. A shot it cannot answer falls through to the same providers as before.
+  const bank = providers.filter((p) => p.id === "topic-bank");
+  const ordered = bank.length
+    ? steps.map((s) => ({ kind: s.kind, providers: [...bank.filter((p) => p.kinds.includes(s.kind)), ...s.providers.filter((p) => p.id !== "topic-bank")] }))
+    : steps;
+  return ordered.filter((s) => s.providers.some((p) => p.kinds.includes(s.kind)));
 }
 
 /**
@@ -467,6 +479,8 @@ export async function chapterMedia(o) {
       missing: shots.filter((s) => s.status === "missing").length,
       reused: shots.filter((s) => s.reused).length,
       noQuery: shots.filter((s) => s.status === "no-query").length,
+      // How many shots the film's own topic bank answered (B1 part 2 proof: 90% or more from the bank).
+      bank: shots.filter((s) => s.pick?.source === "topic-bank").length,
     },
   };
 }
@@ -964,12 +978,15 @@ export function openverseProvider(o = {}) {
  * The providers a run can use: the free archives (no key; the Smithsonian
  * with its free key) and whichever stock keys are set.
  * archiveEnv: the open archives' own keys (EUROPEANA_API_KEY, NARA_API_KEY, ...), see archiveKeys().
- * @param {{ pexelsKey?: string, pixabayKey?: string, smithsonianKey?: string, fetch?: FetchLike, archives?: boolean, archiveEnv?: Record<string, string> }} keys
+ * @param {{ pexelsKey?: string, pixabayKey?: string, smithsonianKey?: string, fetch?: FetchLike, archives?: boolean, archiveEnv?: Record<string, string>, bank?: false | { baseUrl?: string, topic?: string, manifest?: any } }} keys
  * @returns {MediaProvider[]}
  */
 export function mediaProviders(keys) {
   /** @type {MediaProvider[]} */
   const out = [];
+  // The topic bank first (B1 part 2): a bank of the film's own subject, harvested before the run.
+  // `bank: false` turns it off (the archive tests); `bank: { baseUrl, topic }` points elsewhere.
+  if (keys.bank !== false) out.push(/** @type {any} */ (bankProvider({ baseUrl: keys.bank?.baseUrl, topic: keys.bank?.topic, fetch: /** @type {any} */ (keys.fetch), manifest: keys.bank?.manifest })));
   if (keys.archives !== false) {
     out.push(wikimediaProvider({ fetch: keys.fetch }), nasaProvider({ fetch: keys.fetch }), internetArchiveProvider({ fetch: keys.fetch }), locProvider({ fetch: keys.fetch }), metProvider({ fetch: keys.fetch }), articProvider({ fetch: keys.fetch }), openverseProvider({ fetch: keys.fetch }), openArchivesProvider({ fetch: keys.fetch, env: keys.archiveEnv }));
     if (keys.smithsonianKey) out.push(smithsonianProvider({ apiKey: keys.smithsonianKey, fetch: keys.fetch }));

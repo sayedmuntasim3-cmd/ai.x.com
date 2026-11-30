@@ -1,13 +1,20 @@
 // @ts-nocheck
-// B1 — Topic picture banks: helpers for the "no shot may ever render black or empty" rule.
-// Pure module (browser + Node). The harvesters live in scripts; this file holds the
-// quality filter, the fallback ladder, and the bank lookup the renderer/pipeline use.
+// B1 — Topic picture banks: helpers for the "no shot may ever render black or empty" rule,
+// and the banks themselves (round 3, part 2).
+//
+// A bank is harvested BEFORE a film runs (scripts/build-bank.mjs) and stored in R2 under
+// banks/<topic>/, with its rights recorded per asset. At film time the picture ladder asks the
+// bank first (film-media.mjs `mediaProviders` puts this provider at the front), matching each
+// sentence by the names, years and places it says, then by the clip score the rerank pass adds.
 
 export const MIN_PHOTO_WIDTH = 1280;
 export const MIN_VIDEO_HEIGHT = 720;
 
+// Share-alike is left out on purpose: the film pipeline's licence filter refuses -SA for the whole
+// film (documentary-media-fetch.mjs classifyLicense), so a bank that held -SA assets would only
+// collect pictures no film could use.
 export const LICENCE_OK = Object.freeze([
-  "PD", "PDM-1.0", "CC0-1.0", "CC-BY", "CC-BY-SA",
+  "PD", "PDM-1.0", "CC0-1.0", "CC-BY",
   "US-GOV-PD", "PUBLIC-DOMAIN", "PEXELS", "PIXABAY",
 ]);
 
@@ -21,7 +28,7 @@ export function qualityOk(asset) {
   const w = Number(asset.width);
   const h = Number(asset.height);
   const kind = String(asset.kind || "").toLowerCase();
-  if (kind === "video") {
+  if (kind === "footage" || kind === "video") {
     if (!Number.isFinite(h) || h < MIN_VIDEO_HEIGHT) return false;
   } else {
     if (!Number.isFinite(w) || w < MIN_PHOTO_WIDTH) {
@@ -39,7 +46,7 @@ export function filterBank(assets) {
   const out = [];
   for (const a of assets) {
     if (!qualityOk(a)) continue;
-    const key = a.fileUrl || a.url || a.id;
+    const key = a.fileUrl || a.url || a.file || a.id;
     if (key && seen.has(key)) continue;
     if (key) seen.add(key);
     out.push(a);
@@ -85,4 +92,397 @@ export function pickFromBank(bank, usedIds = new Set()) {
     return a;
   }
   return bank[0] || null;
+}
+
+// ---------------------------------------------------------------------------------------------------
+// The topics. Harvest terms are what the builder sends to each source; they are the subject first,
+// never a mood, so an archive answers with the event and not with whatever the words name.
+// ---------------------------------------------------------------------------------------------------
+
+export const BANK_TOPICS = Object.freeze([
+  {
+    id: "deepwater-horizon",
+    title: "Deepwater Horizon",
+    aliases: ["deepwater horizon", "bp oil spill", "gulf oil spill", "macondo", "transocean", "gulf of mexico oil spill"],
+    year: "2010",
+    place: "Gulf of Mexico",
+    things: ["oil rig", "semi-submersible", "blowout preventer", "containment dome", "oil slick", "burning platform", "coast guard"],
+    commonsCategories: ["Category:Deepwater Horizon oil spill", "Category:Deepwater Horizon oil spill response", "Category:Satellite pictures of the Deepwater Horizon oil spill"],
+    commonsQueries: ["Deepwater Horizon", "Deepwater Horizon oil spill", "Macondo well", "BP oil spill Gulf of Mexico", "oil containment boom Gulf of Mexico", "Discoverer Enterprise", "Q4000", "Deepwater Horizon fire", "Gulf of Mexico oil slick", "Deepwater Horizon response", "controlled burn oil spill", "oil spill cleanup beach Louisiana", "offshore oil platform Gulf of Mexico", "Mississippi Delta oil spill", "United States Coast Guard oil spill"],
+    nasaQueries: ["Deepwater Horizon", "Gulf of Mexico oil slick", "oil spill", "Mississippi Delta", "Gulf of Mexico"],
+    locQueries: ["Deepwater Horizon oil spill", "Gulf of Mexico oil rig"],
+    footageQueries: ["offshore oil platform", "oil rig at sea", "ocean aerial", "coast guard ship", "oil spill boom"],
+  },
+  {
+    id: "francis-scott-key-bridge",
+    title: "Francis Scott Key Bridge",
+    aliases: ["francis scott key bridge", "key bridge", "baltimore bridge", "dali container ship"],
+    year: "2024",
+    place: "Baltimore",
+    things: ["bridge collapse", "container ship", "truss bridge", "harbor", "salvage"],
+    commonsCategories: ["Category:Francis Scott Key Bridge collapse", "Category:Francis Scott Key Bridge (Baltimore)"],
+    commonsQueries: ["Francis Scott Key Bridge collapse", "Key Bridge Baltimore", "Dali container ship Baltimore", "Francis Scott Key Bridge", "Baltimore harbor bridge wreckage", "Fort McHenry Baltimore"],
+    nasaQueries: ["Baltimore bridge"],
+    locQueries: ["Francis Scott Key Bridge Baltimore"],
+    footageQueries: ["container ship harbor", "bridge over water aerial", "port crane"],
+  },
+  {
+    id: "challenger",
+    title: "Space Shuttle Challenger",
+    aliases: ["challenger", "space shuttle challenger", "sts-51-l", "rogers commission"],
+    year: "1986",
+    place: "Cape Canaveral",
+    things: ["space shuttle", "solid rocket booster", "launch", "orbiter", "crew"],
+    commonsCategories: ["Category:Space Shuttle Challenger disaster", "Category:STS-51-L"],
+    commonsQueries: ["Space Shuttle Challenger disaster", "STS-51-L", "Challenger launch", "Challenger crew", "Rogers Commission", "solid rocket booster field joint"],
+    nasaQueries: ["Challenger STS-51L", "space shuttle Challenger"],
+    locQueries: ["Challenger space shuttle"],
+    footageQueries: ["rocket launch", "space shuttle", "mission control"],
+  },
+  {
+    id: "tacoma-narrows",
+    title: "Tacoma Narrows Bridge",
+    aliases: ["tacoma narrows", "galloping gertie", "tacoma bridge"],
+    year: "1940",
+    place: "Washington",
+    things: ["suspension bridge", "bridge collapse", "wind", "torsion"],
+    commonsCategories: ["Category:Tacoma Narrows Bridge (1940)", "Category:Galloping Gertie"],
+    commonsQueries: ["Tacoma Narrows Bridge collapse", "Galloping Gertie", "Tacoma Narrows Bridge 1940"],
+    nasaQueries: [],
+    locQueries: ["Tacoma Narrows Bridge"],
+    footageQueries: ["suspension bridge", "bridge in wind", "1940s America"],
+  },
+  {
+    id: "i-35w-bridge",
+    title: "I-35W Mississippi River bridge",
+    aliases: ["i-35w", "i35w", "minneapolis bridge", "i-35w bridge collapse"],
+    year: "2007",
+    place: "Minneapolis",
+    things: ["steel truss", "gusset plate", "bridge collapse", "river"],
+    commonsCategories: ["Category:I-35W Mississippi River bridge", "Category:I-35W Mississippi River bridge collapse"],
+    commonsQueries: ["I-35W Mississippi River bridge", "I-35W bridge collapse", "Minneapolis bridge collapse"],
+    nasaQueries: [],
+    locQueries: ["I-35W bridge Minneapolis"],
+    footageQueries: ["mississippi river bridge", "highway traffic aerial"],
+  },
+  {
+    id: "hyatt-regency-walkway",
+    title: "Hyatt Regency walkway collapse",
+    aliases: ["hyatt regency", "hyatt walkway", "kansas city walkway"],
+    year: "1981",
+    place: "Kansas City",
+    things: ["walkway", "hanger rod", "atrium", "hotel"],
+    commonsCategories: ["Category:Hyatt Regency walkway collapse"],
+    commonsQueries: ["Hyatt Regency walkway collapse", "Hyatt Regency Kansas City"],
+    nasaQueries: [],
+    locQueries: ["Hyatt Regency Kansas City"],
+    footageQueries: ["hotel atrium", "1970s city"],
+  },
+  {
+    id: "apollo-11",
+    title: "Apollo 11",
+    aliases: ["apollo 11", "apollo", "armstrong", "aldrin", "saturn v"],
+    year: "1969",
+    place: "Moon",
+    things: ["lunar module", "command module", "saturn v", "launch", "moonwalk"],
+    commonsCategories: ["Category:Apollo 11", "Category:Apollo 11 (mission)"],
+    commonsQueries: ["Apollo 11", "Apollo 11 lunar module", "Buzz Aldrin moon", "Saturn V launch Apollo 11"],
+    nasaQueries: ["Apollo 11", "Apollo 11 lunar surface", "Saturn V launch"],
+    locQueries: ["Apollo 11"],
+    footageQueries: ["rocket launch", "moon surface", "mission control 1969"],
+  },
+  {
+    id: "sl-1",
+    title: "SL-1 reactor",
+    aliases: ["sl-1", "stationary low-power reactor", "idaho falls reactor"],
+    year: "1961",
+    place: "Idaho",
+    things: ["nuclear reactor", "control rod", "steam explosion", "army reactor"],
+    commonsCategories: ["Category:SL-1"],
+    commonsQueries: ["SL-1 reactor", "Stationary Low-Power Reactor Number One", "SL-1 accident"],
+    nasaQueries: [],
+    locQueries: ["SL-1 reactor Idaho"],
+    footageQueries: ["nuclear reactor", "1950s laboratory"],
+  },
+  {
+    id: "big-dig",
+    title: "Big Dig ceiling collapse",
+    aliases: ["big dig", "central artery tunnel", "boston tunnel"],
+    year: "2006",
+    place: "Boston",
+    things: ["tunnel", "ceiling panel", "epoxy", "highway"],
+    commonsCategories: ["Category:Big Dig", "Category:Central Artery/Tunnel Project"],
+    commonsQueries: ["Big Dig Boston", "Central Artery Tunnel", "Big Dig ceiling collapse"],
+    nasaQueries: [],
+    locQueries: ["Big Dig Boston"],
+    footageQueries: ["tunnel traffic", "city highway aerial"],
+  },
+  {
+    id: "champlain-towers",
+    title: "Champlain Towers South",
+    aliases: ["champlain towers", "surfside", "surfside collapse"],
+    year: "2021",
+    place: "Surfside, Florida",
+    things: ["condominium", "collapse", "concrete", "rescue"],
+    commonsCategories: ["Category:Champlain Towers South collapse"],
+    commonsQueries: ["Champlain Towers South collapse", "Surfside building collapse"],
+    nasaQueries: [],
+    locQueries: ["Champlain Towers Surfside"],
+    footageQueries: ["beachfront condominium", "rescue workers rubble"],
+  },
+]);
+
+/** @param {string} id */
+export function topicSeed(id) {
+  const key = String(id ?? "").toLowerCase().trim();
+  return BANK_TOPICS.find((t) => t.id === key || t.title.toLowerCase() === key) ?? null;
+}
+
+/** The words a bank's assets carry, lower case. @param {any} asset */
+export function assetText(asset) {
+  if (!asset || typeof asset !== "object") return "";
+  return [asset.title, asset.caption, asset.description, asset.place, asset.year, ...(asset.keywords ?? []), ...(asset.names ?? []), asset.kind]
+    .filter(Boolean).join(" ").toLowerCase();
+}
+
+const STOP = new Set("the a an and or of in on at to from with for by as is was were be been are this that these those it its his her their there here after before during over under into out up down new old".split(" "));
+/** @param {string} text */
+const tokensOf = (text) => String(text ?? "").toLowerCase().replace(/[^\p{L}\p{N}\s'-]/gu, " ").split(/\s+/).filter((w) => w.length > 2 && !STOP.has(w));
+
+/**
+ * How well one bank asset answers one query: the share of the query's words its own record carries,
+ * an exact phrase bonus, then the year and the place, then the clip score when the rerank pass gave one.
+ * Pure code, so a film without a brain still picks on the words it has.
+ * @param {any} asset @param {string} query
+ * @returns {number} 0..1
+ */
+export function bankRelevance(asset, query) {
+  const q = String(query ?? "").toLowerCase().trim();
+  if (!q) return 0;
+  const words = tokensOf(q);
+  if (!words.length) return 0;
+  const hay = assetText(asset);
+  let hit = 0;
+  for (const w of words) if (hay.includes(w)) hit += 1;
+  // A sentence is twenty words; a bank title is six. Six of the sentence's own words in the
+  // picture's record is already a strong answer, so the coverage is measured against the first six.
+  const coverage = hit / Math.min(6, words.length);
+  const phrase = hay.includes(q) ? 1 : 0;
+  const year = asset?.year && q.includes(String(asset.year)) ? 1 : 0;
+  const place = asset?.place && q.toLowerCase().includes(String(asset.place).toLowerCase().split(",")[0]) ? 1 : 0;
+  let score = 0.75 * Math.min(1, coverage) + 0.12 * phrase + 0.08 * year + 0.05 * place;
+  const clip = Number(asset?.clip);
+  if (Number.isFinite(clip) && clip >= 0 && clip <= 1) score = 0.6 * score + 0.4 * clip;
+  return Math.max(0, Math.min(1, score));
+}
+
+/** The kind of media a bank asset is, in the engine's words. @param {any} asset */
+export function mediaKindOf(asset) {
+  const kind = String(asset?.kind ?? "").toLowerCase();
+  if (kind === "footage" || kind === "video") return "video";
+  return "image";
+}
+
+/**
+ * The bank's best assets for one query, best first, each with its relevance.
+ * `used` skips ids the film already showed (the 10-minute rule is the film's, not the bank's).
+ * @param {any[]} assets @param {string} query
+ * @param {{ kind?: "image" | "video", limit?: number, min?: number, used?: Set<string> | { has(id: string): boolean } }} [o]
+ * @returns {{ asset: any, relevance: number }[]}
+ */
+export function rankBankAssets(assets, query, o = {}) {
+  if (!Array.isArray(assets) || !assets.length) return [];
+  const min = Number.isFinite(o.min) ? Number(o.min) : 0;
+  const seen = new Set();
+  const out = [];
+  for (const asset of assets) {
+    if (!asset || !qualityOk(asset)) continue;
+    if (o.kind && mediaKindOf(asset) !== o.kind) continue;
+    const id = asset.id || asset.file || asset.fileUrl;
+    if (id && seen.has(id)) continue;
+    if (id && o.used?.has(id)) continue;
+    const relevance = bankRelevance(asset, query);
+    if (relevance < min) continue;
+    if (id) seen.add(id);
+    out.push({ asset, relevance });
+  }
+  out.sort((a, b) => b.relevance - a.relevance || Number(b.asset.width ?? 0) - Number(a.asset.width ?? 0));
+  return out.slice(0, Math.max(1, Number(o.limit) || 12));
+}
+
+// ---------------------------------------------------------------------------------------------------
+// Storage: the bank lives in R2 and is read through the Worker (worker/banks-api.mjs).
+// ---------------------------------------------------------------------------------------------------
+
+export const DEFAULT_BANK_BASE_URL = "https://ai-x-com.sayedmuntasim3.workers.dev";
+
+/** @param {string} baseUrl */
+export const bankIndexUrl = (baseUrl = DEFAULT_BANK_BASE_URL) => `${String(baseUrl).replace(/\/+$/, "")}/api/banks/index.json`;
+/** @param {string} topic @param {string} [baseUrl] */
+export const bankManifestUrl = (topic, baseUrl = DEFAULT_BANK_BASE_URL) => `${String(baseUrl).replace(/\/+$/, "")}/api/banks/${encodeURIComponent(String(topic))}/manifest.json`;
+/** @param {string} topic @param {string} file @param {string} [baseUrl] */
+export const bankFileUrl = (topic, file, baseUrl = DEFAULT_BANK_BASE_URL) => `${String(baseUrl).replace(/\/+$/, "")}/api/banks/${encodeURIComponent(String(topic))}/files/${String(file).split("/").map(encodeURIComponent).join("/")}`;
+
+/**
+ * The topic whose names a sentence or a film title carries. A bank is only worth asking when it
+ * names this film, so the match is on the aliases (the event's own names), never on a mood word.
+ * @param {any} index the banks/index.json (or its `topics` array) @param {string} text
+ * @returns {{ id: string, title: string, aliases: string[] } | null}
+ */
+export function topicForQuery(index, text) {
+  const topics = Array.isArray(index) ? index : Array.isArray(index?.topics) ? index.topics : [];
+  const t = String(text ?? "").toLowerCase().replace(/\s+/g, " ");
+  if (!t.trim() || !topics.length) return null;
+  let best = null;
+  let bestScore = 0;
+  for (const topic of topics) {
+    const names = [topic.id, topic.title, ...(topic.aliases ?? [])].filter(Boolean).map((n) => String(n).toLowerCase());
+    let score = 0;
+    for (const name of names) {
+      if (!name || !t.includes(name)) continue;
+      // The longer the name, the stronger the evidence: "i-35w" beats "apollo".
+      score = Math.max(score, name.length);
+    }
+    if (score > bestScore) { best = topic; bestScore = score; }
+  }
+  return best;
+}
+
+/**
+ * The index entry a builder writes for one topic, so a reader knows the size before it downloads
+ * anything (and so a film can tell a missing bank from an empty one).
+ * @param {any} topic @param {any[]} assets @param {string} [updatedAt]
+ */
+export function bankIndexEntry(topic, assets, updatedAt = new Date().toISOString()) {
+  const list = Array.isArray(assets) ? assets : [];
+  return {
+    id: topic.id,
+    title: topic.title,
+    aliases: topic.aliases ?? [],
+    year: topic.year ?? "",
+    place: topic.place ?? "",
+    assets: list.length,
+    photos: list.filter((a) => mediaKindOf(a) === "image").length,
+    footage: list.filter((a) => mediaKindOf(a) === "video").length,
+    manifest: `banks/${topic.id}/manifest.json`,
+    updatedAt,
+  };
+}
+
+/** Licence fields in the engine's shape (documentary-media-fetch.mjs classifyLicense reads these). @param {any} asset */
+export function bankLicence(asset) {
+  const licence = String(asset?.licence ?? asset?.license ?? "").toUpperCase();
+  if (licence === "CC0-1.0") return { license: "CC0 1.0", licenseUrl: "https://creativecommons.org/publicdomain/zero/1.0/", attributionRequired: false };
+  if (licence === "CC-BY") return { license: `CC BY ${asset?.licenceVersion ?? "4.0"}`.trim(), licenseUrl: asset?.licenceUrl ?? "https://creativecommons.org/licenses/by/4.0/", attributionRequired: true };
+  if (licence === "PEXELS") return { license: "Pexels License", licenseUrl: "https://www.pexels.com/license/", attributionRequired: false };
+  if (licence === "PIXABAY") return { license: "Pixabay Content License", licenseUrl: "https://pixabay.com/service/license-summary/", attributionRequired: false };
+  // PD, PDM-1.0, US-GOV-PD, PUBLIC-DOMAIN: the archive's own public-domain statement.
+  return { license: "Public domain", licenseUrl: "https://creativecommons.org/publicdomain/mark/1.0/", attributionRequired: false };
+}
+
+/**
+ * One bank asset as the engine's MediaResult, so the whole picture path (licence filter, page
+ * verifier, ranking, pick) treats it like any other free archive's result.
+ * @param {any} asset @param {{ topic: string, baseUrl?: string }} o
+ */
+export function bankMediaResult(asset, o) {
+  const topic = String(o.topic ?? asset?.topic ?? "");
+  const baseUrl = o.baseUrl ?? DEFAULT_BANK_BASE_URL;
+  const file = asset?.file ?? null;
+  const href = file ? bankFileUrl(topic, file, baseUrl) : asset?.fileUrl ?? null;
+  const thumb = asset?.thumb ? bankFileUrl(topic, asset.thumb, baseUrl) : href;
+  return {
+    id: `topic-bank:${topic}:${asset?.id ?? file ?? href}`,
+    source: "topic-bank",
+    mediaType: mediaKindOf(asset),
+    title: asset?.title ?? asset?.caption ?? topic,
+    previewUrl: thumb,
+    mediaUrl: href,
+    sourcePageUrl: asset?.sourceUrl ?? href ?? "",
+    creator: asset?.credit ?? asset?.creator ?? null,
+    ...bankLicence(asset),
+    durationSeconds: mediaKindOf(asset) === "video" ? Number(asset?.durationSeconds) || null : null,
+    width: Number(asset?.width) || null,
+    height: Number(asset?.height) || null,
+    bankTopic: topic,
+  };
+}
+
+/**
+ * The topic bank as a media provider, put at the FRONT of the ladder (film-media.mjs
+ * mediaProviders). It reads banks/index.json once, picks the topic the query names, then reads
+ * that topic's manifest once and ranks its assets. No key, no search cost, no live web call.
+ * A missing bank (404) is simply no results: the ladder goes on to the free sources.
+ * @param {{ baseUrl?: string, topic?: string, manifest?: any, index?: any, fetch?: typeof fetch, ttlSeconds?: number, limit?: number }} [o]
+ */
+export function bankProvider(o = {}) {
+  const baseUrl = String(o.baseUrl ?? DEFAULT_BANK_BASE_URL).replace(/\/+$/, "");
+  const get = o.fetch ?? fetch;
+  const ttl = Number(o.ttlSeconds ?? 3600) * 1000;
+  /** @type {Map<string, { at: number, value: any }>} */
+  const cache = new Map();
+  /** @param {string} url */
+  const readJson = async (url) => {
+    const hit = cache.get(url);
+    if (hit && Date.now() - hit.at < ttl) return hit.value;
+    const res = await get(url, { headers: { accept: "application/json" } });
+    if (!res.ok) throw Object.assign(new Error(`bank ${res.status}`), { status: res.status });
+    const value = await res.json();
+    cache.set(url, { at: Date.now(), value });
+    return value;
+  };
+  /** @type {Promise<any> | null} */
+  let indexPromise = null;
+  const index = async () => {
+    if (o.index) return o.index;
+    indexPromise ??= readJson(bankIndexUrl(baseUrl)).catch(() => null);
+    return indexPromise;
+  };
+  /** @param {string} topic */
+  const manifest = async (topic) => {
+    if (o.manifest && (!o.manifest.topic || o.manifest.topic === topic || o.manifest.id === topic)) return o.manifest;
+    try {
+      return await readJson(bankManifestUrl(topic, baseUrl));
+    } catch {
+      return null;
+    }
+  };
+  return {
+    id: "topic-bank",
+    layer: 1,
+    kinds: ["image", "video"],
+    cacheTtlSeconds: 86_400,
+    // A bank is our own stored manifest, not a remote search: a film's hundred shots are not
+    // requests anyone has to pace. A small cap would skip shots ("skipped_busy") for no reason.
+    rate: { capacity: 600, windowSeconds: 60 },
+    /** Which bank this provider can serve for a piece of text (the film topic, or a shot's sentence). @param {string} text */
+    async topicOf(text) {
+      if (o.topic) return o.topic;
+      const found = topicForQuery(await index(), text);
+      return found?.id ?? null;
+    },
+    /** @param {string} query @param {"image" | "video"} kind */
+    async search(query, kind) {
+      const topic = o.topic || topicForQuery(await index(), query)?.id || null;
+      if (!topic) return [];
+      const bank = await manifest(topic);
+      const assets = Array.isArray(bank?.assets) ? bank.assets : Array.isArray(bank) ? bank : [];
+      if (!assets.length) return [];
+      return rankBankAssets(assets, query, { kind, limit: o.limit ?? 24 })
+        .filter((x) => x.relevance > 0)
+        .map((x) => bankMediaResult(x.asset, { topic, baseUrl }));
+    },
+  };
+}
+
+/**
+ * Whether a film's topic has a bank already, and what is missing when it does not:
+ * the film path asks this first so a new topic can have its bank built before the pictures stage.
+ * @param {any} index @param {string} text
+ */
+export function bankStatus(index, text) {
+  const topic = topicForQuery(index, text);
+  if (!topic) return { known: false, built: false, topic: null, assets: 0 };
+  const assets = Number(topic.assets) || 0;
+  return { known: true, built: assets > 0, topic: topic.id, assets };
 }
