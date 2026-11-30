@@ -387,3 +387,25 @@ now finishes every stage with no prompt over 7,138 tokens: `status: done-with-ga
 - Next work, in order: why `groqLook` fails on the owner's key (429-per-day vs a retired `qwen/qwen3.8-27b`
   vision model; the summary hides the real error), then black frames inside source clips (the worst film
   defect), then LRA, then designed-moment sound coverage.
+
+## B1 part 2: the topic picture banks (30 Nov 2026) — PR #149
+
+- Task B1 §2 (see `docs/missions/round3/B1-topic-picture-banks.md` §5). A bank is harvested before a film
+  runs from public-domain and openly licensed sources, its rights recorded per asset; the picture ladder
+  now asks the bank FIRST for every shot, and live search stays the fallback.
+- Built here (files in R2, not in git): 755 assets over the ten topics — Deepwater Horizon 480
+  (320 public domain, 43 US-government, 110 CC BY, 7 CC0; 437 Wikimedia Commons, 43 NASA; 279 MB),
+  Challenger 40, Apollo 11 40, Francis Scott Key Bridge 40, I-35W 40, Big Dig 40, Champlain Towers 40,
+  Tacoma Narrows 18, SL-1 9, Hyatt Regency 8. The three thin topics are thin on Commons itself: their free
+  photographs are mostly too small or not free-licensed; the workflow's stock and NARA/LOC keys fill them.
+- Proof (`docs/missions/proof/banks/`): the top-60 contact sheet for Deepwater (looked at: no black frame,
+  no logo, nothing small inside black, no repeat; 4 of 60 weak and listed in PROOF.md), the manifest with
+  every credit line, the build counts and refusals, and `index.json` with the ten sizes.
+- The ladder: a bank-only pass over the owner's Deepwater script (`docs/first-film/deepwater-horizon/
+  script.json`, 117 sentences as S5 shot lines, `holdWeak` off, no network) took 110 of 117 shots (94 %)
+  from the bank; the 7 missing sentences name nothing a camera can show.
+- Also wired: `bank-build.yml` builds any topic on demand, and a film's own topic is queued when the film
+  is created (idea and daily paths) so the runner keeps holding no studio key.
+- NOT verified: no film has been rendered with the bank (no brain quota and no studio key in this session),
+  so the 80 % relevance floor (set later by the rerank/CLIP pass) and the rendered contact sheet are still
+  open; footage is 0 because `PEXELS_API_KEY`/`PIXABAY_API_KEY` were absent here. No gate was lowered.
