@@ -205,18 +205,20 @@ export async function scorePictures(first, second, third) {
             const raw = await lookFn(q, candidateImage(c));
             const parsed = parseJson(raw);
             const n = normScore(parsed?.score ?? parsed?.value ?? parsed?.rating);
-            const v = { score: n === null ? 0 : n, reason: String(parsed?.reason ?? parsed?.why ?? raw ?? "") };
-            if (cache) cache.set(key, v);
+            // An unreadable answer is unknown, never a zero: a quota stop must not ban every picture.
+            const v = { score: n, reason: String(parsed?.reason ?? parsed?.why ?? raw ?? "") };
+            // Only a real verdict is cached, so a failed look costs nothing on the retry.
+            if (cache && n !== null) cache.set(key, v);
             cached = v;
           } catch (e) {
-            cached = { score: 0, reason: String(e) };
-            if (cache) cache.set(key, cached);
+            cached = { score: null, reason: String(e) };
           }
         }
         scoreList.push({ index: idx, candidate: c, score: cached.score, reason: cached.reason });
       }
       res.scores = scoreList;
       res.verdicts = scoreList;
+      res.scored = scoreList.filter((s) => s.score !== null).length;
       let best = null;
       for (const s of scoreList) {
         if (s.score !== null && s.score >= minScore && (!best || s.score > best.score)) best = s;
@@ -284,6 +286,7 @@ export async function scorePictures(first, second, third) {
       });
       res.scores = scoreList;
       res.verdicts = scoreList;
+      res.scored = scoreList.filter((s) => s.score !== null).length;
       // pick best with score >= minScore
       let best = null;
       for (const s of scoreList) {

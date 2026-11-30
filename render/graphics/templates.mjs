@@ -303,3 +303,43 @@ const h=ease('out',seg(t,T*.55,T*.55+1));$('mark').style.backgroundSize=(100*h)+
 };
 
 /** @typedef {keyof typeof TEMPLATES} TemplateName */
+
+/**
+ * B3: the mechanism templates, in the order they win a sentence (a blowout preventer named in a
+ * well's sentence is the preventer, not the well). Each test is the words the voice says.
+ * @type {{ template: TemplateName, what: string, test: RegExp }[]}
+ */
+const MECHANISMS = [
+  { template: "bop", what: "blowout preventer", test: /\b(blowout preventer|bop|rams?|shear(?:ed)?|wellhead)\b/i },
+  { template: "cement", what: "cement barrier", test: /\b(cement|barrier)\b/i },
+  { template: "pier", what: "pier impact", test: /\b(ship|vessel|barge|pier|collision|struck)\b/i },
+  { template: "bridge", what: "bridge span", test: /\b(bridge|span|girder|truss|deck|load)\b/i },
+  { template: "dam", what: "dam and water level", test: /\b(dam|spillway|seepage|reservoir)\b/i },
+  { template: "collapse", what: "progressive collapse", test: /\b(collapse|floors?|columns?|progressive)\b/i },
+  { template: "rocket", what: "joint and O-ring", test: /\b(rocket|booster|o-?ring|joint|shuttle|stage)\b/i },
+  { template: "crack", what: "cross-section and crack", test: /\b(crack|fracture|fatigue|weld|cross[- ]?section)\b/i },
+  { template: "scale", what: "scale comparison", test: /\b(scale|compared|as big as|size of|times the size)\b/i },
+  { template: "well", what: "well and pressure", test: /\b(well|riser|drill ?pipe|gas kick|pressure|blowout)\b/i },
+];
+
+/**
+ * The diagram that explains a sentence, with the labels its card carries (the voice's own words).
+ * Null when the sentence names no mechanism: the shot keeps whatever the renderer draws.
+ * @param {string} text @param {{ source?: string }} [o]
+ * @returns {{ template: TemplateName, data: { label: string, caption: string, source?: string } } | null}
+ */
+export function diagramFor(text, o = {}) {
+  const said = String(text ?? "").replace(/\s+/g, " ").trim();
+  if (!said) return null;
+  const hit = MECHANISMS.find((m) => m.test.test(said));
+  if (!hit) return null;
+  // The label is the few words around the mechanism, so the card is labelled from the narration itself.
+  const words = said.replace(/[.!?]+$/, "").split(" ");
+  const at = words.findIndex((w) => hit.test.test(w));
+  const from = Math.max(0, at - 2);
+  const label = words.slice(from, Math.min(words.length, from + 7)).join(" ");
+  return {
+    template: hit.template,
+    data: { label, caption: said.length > 90 ? `${said.slice(0, 87)}...` : said, ...(o.source ? { source: o.source } : {}) },
+  };
+}

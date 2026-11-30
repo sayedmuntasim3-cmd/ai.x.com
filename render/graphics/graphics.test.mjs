@@ -182,3 +182,31 @@ test("graphics: two shots with the same graphic share one render; a finished fil
     assert.equal(renders, 1, "the finished file is used as it is");
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+test("B3 diagrams: the mechanism in the sentence picks the template and takes its labels from the voice", async () => {
+  const { diagramFor } = await import("./templates.mjs");
+  const { graphicFor } = await import("./from-shot.mjs");
+  for (const [line, want] of /** @type {const} */ ([
+    ["The blowout preventer should have sealed the well.", "bop"],
+    ["The cement barrier behind the casing had failed.", "cement"],
+    ["The ship struck the pier at twelve knots.", "pier"],
+    ["The bridge span took the load across two towers.", "bridge"],
+    ["Water reached the dam's spillway by noon.", "dam"],
+    ["The floors collapsed one after another.", "collapse"],
+    ["An O-ring in the joint had lost its seal.", "rocket"],
+    ["A crack grew across the section.", "crack"],
+    ["The well took a gas kick at 5,000 metres.", "well"],
+  ])) {
+    const d = diagramFor(line);
+    assert.ok(d, line);
+    assert.equal(d.template, want, line);
+    assert.ok(d.data.label && line.includes(d.data.label.split(" ")[0]), `the label is the voice's own words: ${d.data.label}`);
+    assert.equal(d.data.caption, line);
+  }
+  assert.equal(diagramFor("They moved to the city that summer."), null, "no mechanism, no diagram");
+  // The render path draws a diagram card as the template, not as a plain card.
+  const g = graphicFor({ type: "card", shotType: "diagram", text: "The blowout preventer closed too late." });
+  assert.equal(g?.template, "bop");
+  assert.equal(g?.alpha, false);
+  assert.equal(graphicFor({ type: "card", shotType: "diagram", text: "They moved to the city." }), null);
+});

@@ -378,3 +378,20 @@ test("frameFault: a black frame and a small picture inside black are refused bef
   assert.equal(frameFault(null), "");
   assert.equal(frameFault({ gray: "AAAA" }), "", "a tile of the wrong size is not judged");
 });
+
+test("D2: a shot's candidates are scored against its sentence before the cut, and the Moon photo loses", async () => {
+  const { visionScoreShot } = await import("./rerank.mjs");
+  let asked = 0;
+  const look = async (_q, url) => { asked += 1; return JSON.stringify({ score: String(url).includes("moon") ? 2 : 9, reason: "mock" }); };
+  const cache = new Map();
+  const shot = { id: "SC0004-1", sentence: "The rocket lifts off from Pad 39A at 9:32." };
+  const cands = [{ id: "moon", previewUrl: "https://pics.test/moon.jpg" }, { id: "launch", previewUrl: "https://pics.test/launch.jpg" }];
+  const r = await visionScoreShot(shot, cands, look, cache, 3);
+  assert.equal(r.scores.get("moon").score, 2);
+  assert.equal(r.scores.get("launch").score, 9);
+  assert.equal(r.best, 9);
+  assert.equal(asked, 2, "every candidate was looked at");
+  // The second ask costs nothing: the verdict is cached per (picture, sentence).
+  await visionScoreShot(shot, cands, look, cache, 3);
+  assert.equal(asked, 2);
+});

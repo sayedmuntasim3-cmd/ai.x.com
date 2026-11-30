@@ -375,6 +375,39 @@ export function capCheck(illustrations, totalShots) {
   return { count: n, total: totalShots, cap: illustrationCap(totalShots), holds: withinCap(n, totalShots), share: illustrationShare(n, totalShots) };
 }
 
+/**
+ * D3's free generator as the render path uses it: the studio Worker's own `/api/illustrate` route, which
+ * runs Cloudflare Workers AI FLUX.1 schnell on the Worker's `ai` binding (no key in the repository).
+ * The returned function has the shape generateIllustration(model, sentence, options) accepts.
+ *
+ * @param {{ url?: string, endpoint?: string, token?: string, fetch?: typeof fetch, model?: string }} o
+ *   endpoint: the full route to POST to (e.g. the runner's ticket route
+ *   `https://site/api/voice/<id>/illustrate?ticket=...`); url is used as `<url>/api/illustrate`.
+ * @returns {(sentence: string, options?: Record<string, any>) => Promise<any>}
+ */
+export function workerIllustrator(o) {
+  const base = String(o?.url ?? "").replace(/\/+$/, "");
+  const endpoint = String(o?.endpoint ?? "").trim() || `${base}/api/illustrate`;
+  const token = String(o?.token ?? "");
+  const doFetch = o?.fetch ?? globalThis.fetch;
+  return async (sentence, options = {}) => {
+    const runner = async (prompt) => {
+      const res = await doFetch(endpoint, {
+        method: "POST",
+        headers: { "content-type": "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}) },
+        body: JSON.stringify({ prompt }),
+      });
+      const body = /** @type {any} */ (await res.json().catch(() => ({})));
+      if (!res.ok) throw new Error(`illustration worker ${res.status}: ${String(body?.error ?? "").slice(0, 160)}`);
+      if (!body?.image) throw new Error("illustration worker returned no image");
+      return String(body.image);
+    };
+    return generateIllustration(runner, sentence, options);
+  };
+}
+export const illustrateThroughWorker = workerIllustrator;
+export const studioIllustrator = workerIllustrator;
+
 /** Cache helpers (like vision-picker). */
 export function clearIllustrationCache() {}
 export function createIllustrationCache() { return new Map(); }
@@ -455,6 +488,9 @@ export default {
   rightsLedger,
   illustrationRights,
   capCheck,
+  workerIllustrator,
+  illustrateThroughWorker,
+  studioIllustrator,
   clearIllustrationCache,
   createIllustrationCache,
   PARALLAX_SUPPORTED,

@@ -291,9 +291,9 @@ export function worldBrief(world) {
 // Visual Director's designed moments. The voice's words and times are never touched: they are checked and put back.
 
 /** The closed vocabulary of shot types (the names render/graphics/from-shot.mjs and render-film.mjs read as v.shotType). */
-export const SHOT_TYPES = Object.freeze(["live-video", "archival-video", "photo-2.5D", "photo-designed", "title", "kinetic-type", "quote", "document", "timeline"]);
+export const SHOT_TYPES = Object.freeze(["live-video", "archival-video", "photo-2.5D", "photo-designed", "title", "kinetic-type", "quote", "document", "timeline", "diagram"]);
 /** Types that are a designed moment (a graphic on a narration beat), drawn as an R1 card. */
-export const DESIGNED_TYPES = Object.freeze(["title", "kinetic-type", "quote", "document", "timeline"]);
+export const DESIGNED_TYPES = Object.freeze(["title", "kinetic-type", "quote", "document", "timeline", "diagram"]);
 /** Shot length by genre (seconds): the median band and the longest one picture may hold (TRANSFORMATION.md §4). */
 export const GENRE_RHYTHM = Object.freeze({
   biography: { target: 4.5, median: [2.5, 6], max: 8 },
@@ -304,7 +304,15 @@ export const GENRE_RHYTHM = Object.freeze({
 /** The hook (docs/research/VIRAL_STUDY.md, TRANSFORMATION.md §4): ≥6 visual beats in the first 30 s, the title by 0:40, a designed moment at least every 45 s. */
 export const HOOK = Object.freeze({ seconds: 30, beats: 6, titleBy: 40, shotMax: 4, designEvery: 45 });
 /** The sound cue under each designed moment (an Edit Director hit; kinetic type gets the renderer's own impact). */
-export const DESIGN_SOUND = Object.freeze({ title: "boom", quote: "riser", document: "click", timeline: "whoosh", "kinetic-type": "impact" });
+export const DESIGN_SOUND = Object.freeze({ title: "boom", quote: "riser", document: "click", timeline: "whoosh", "kinetic-type": "impact", diagram: "whoosh" });
+
+/**
+ * B3: the sentences that explain a mechanism (the "how it failed" visuals). A sentence that names a
+ * well, a blowout preventer, cement, a bridge, a dam, a collapse or a joint gets an animated diagram
+ * card instead of a stock picture: the renderer picks the template from the same words
+ * (render/graphics/templates.mjs diagramFor).
+ */
+export const MECHANISM = /\b(blowout preventer|bop|rams?|shear|wellhead|well ?bore|well|riser|drill ?pipe|gas kick|cement|barrier|seal(?:ed|ing|s)?|pressure|bridge|span|girder|truss|pier|collision|struck|impact|dam|spillway|seepage|reservoir|collapse|floors?|columns?|rocket|booster|o-?ring|joint|shuttle|crack|fracture|fatigue|cross[- ]?section)\b/i;
 
 /** Words that are not a picture (what the words-only plan found for 993f09ea: "behind", "basics", "cause", "film"). */
 const WEAK = /^(?:behind|basics?|cause|film|image|noise|detail|record|records|numbers?|accounts?|telling|thing|things|way|part|time|times|year|years|age|today|story|money|terms|word|words|kind|lot|end|start|first|note|reports?|later|decades?|others?|better|best|kept|same|most|next|other|whole|own|everything|nothing|something|someone|anyone|people|life|world|day|days|hand|hands)$/i;
@@ -412,6 +420,12 @@ export function designedMoment(s, beat, person = "") {
   }
   const said = sentences.find((x) => QUOTE_SAY.test(x.text));
   if (said && said.words <= 22) return { type: "quote", text: `“${said.text.replace(/[“”"]/g, "")}”${person ? ` — ${person}` : ""}`, at: said.start, until: Math.min(s.end, said.end + 0.6) };
+  // B3: the sentence that explains the mechanism becomes the diagram card (labels are its own words).
+  const mechanism = sentences.find((x) => x.words >= 3 && x.words <= 26 && MECHANISM.test(x.text) && cardLine(x.text, MECHANISM) !== "");
+  if (mechanism) {
+    const line = cardLine(mechanism.text, MECHANISM);
+    return { type: "diagram", text: line, at: mechanism.start, until: Math.min(s.end, mechanism.end + 0.6) };
+  }
   const strong = sentences.filter((x) => x.words >= 3 && cardLine(x.text, STRONG) !== "" && (STRONG.test(x.text) || /\d/.test(x.text) || (beat?.reveal && beat.reveal !== "none" && x.text.includes(String(beat.reveal).split(":")[0])))).sort((a, b) => a.words - b.words)[0];
   const strongLine = strong ? cardLine(strong.text, STRONG) : "";
   if (strong && strongLine) return { type: "kinetic-type", text: strongLine, at: strong.start, until: Math.min(s.end, strong.end + 0.5) };
@@ -553,6 +567,8 @@ export function planShots(o) {
       const time = parts.length > 1 ? `${clockText(p.from)}-${clockText(p.to)} ` : "";
       if (p.card && d) {
         const words = d.type === "document" && d.highlight ? `"${d.text}" highlight "${d.highlight}"` : `"${d.text.replace(/"/g, "'")}"`;
+        // A diagram card is drawn by the data-graphics kit (render/graphics/templates.mjs), labelled with
+        // the voice's own words; the template itself is chosen in the renderer from those same words.
         shotText.push(`(${k + 1}) ${time}R1 ${d.type} card ${words}`);
         types.push(d.type);
         shots.push({ id, scene: s.sc, beat: beat?.id ?? "", start: r3(p.from), end: r3(p.to), seconds: r3(p.to - p.from), type: d.type, rung: "R1", subject: d.text, era, place, move: "graphic", sound: DESIGN_SOUND[/** @type {keyof typeof DESIGN_SOUND} */ (d.type)], ...(d.items ? { items: d.items } : {}) });

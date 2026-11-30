@@ -26,6 +26,7 @@
  *   POST /api/voice/:id/brain            { req: { stage, system, messages, maxTokens } } (or { system, prompt }) one free-brain call (Groq, then Gemini)   (ticket, narration)
  *   POST /api/voice/:id/voice            { bytes } -> open the upload of the daily film's narration; then parts/:n and complete   (ticket, daily film only)
  *   GET  /api/voice/:id/ledger           the channel's Craft Ledger (R2 channel/craft-ledger.json), for the next film's targets   (ticket, or Bearer STUDIO_TOKEN)
+ *   POST /api/voice/:id/illustrate       { prompt } -> a free Workers AI (FLUX.1 schnell) documentary illustration (task D3)   (ticket, narration)
  *   POST /api/voice/:id/ledger           { report, genre? } the finished film's critic measures, recorded under this id   (ticket, or Bearer STUDIO_TOKEN)
  *   POST /api/voice/:id/judge            the reference judge of this film: score out of 100, the 5 gaps, the measurements   (ticket)
  *   GET  /api/voice/:id/judge            that judgment   (Bearer STUDIO_TOKEN, or ?ticket=download)
@@ -494,6 +495,22 @@ export async function handleVoice(request, env, url, deps = {}) {
     delete rec.uploadId;
     rec.progress.push(progressEntry("uploaded", { mb: Math.round(rec.bytes / 1048576) }));
     return start(rec);
+  }
+
+  // D3: an honest illustration for a sentence no real picture fits, drawn free by Workers AI (FLUX.1 schnell)
+  // through the `ai` binding. The runner asks with its own ticket; the caller burns the "Illustration" label
+  // into the picture, keeps it under 15 % of the film and lists the prompt in the rights report.
+  if (sub === "illustrate" && method === "POST") {
+    if (!runner) return json({ error: "Wrong ticket." }, 401);
+    if (!env.AI) return json({ error: "The Workers AI binding (AI) is not set on this Worker; add it in wrangler.jsonc." }, 503);
+    const body = /** @type {any} */ (await request.json().catch(() => ({})));
+    const prompt = String(body?.prompt ?? "").trim().slice(0, 1000);
+    if (!prompt) return json({ error: "Give a prompt." }, 400);
+    const model = "@cf/black-forest-labs/flux-1-schnell";
+    const out = /** @type {any} */ (await env.AI.run(model, { prompt, steps: 4 }));
+    const b64 = out?.image;
+    if (!b64) return json({ error: "The model returned no image.", model }, 502);
+    return json({ prompt, model, image: `data:image/jpeg;base64,${b64}` });
   }
 
   // The Craft Ledger: the runner reads the channel's targets before the shot plan, and records the film after the gate.
