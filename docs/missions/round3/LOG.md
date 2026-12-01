@@ -528,12 +528,17 @@ model. CI, preview and production checks, the PR number and the merge sha are ad
   title's number must be in the film, no near-duplicate), `descriptionHook`, `chaptersFromStory`,
   `tagsFor`, `buildDescription` (hook + chapters + sources + credits + tags + pinned comment),
   `thumbnailWords`/`thumbnailBriefs`/`briefReady` (3 briefs, 1280×720, 2–4 words, ≥110 px text,
-  contrast floor), `thumbnailReadable` (sharp, mobile legibility) and `contrastRatio`. Wired into the
-  real film path: `film-run.mjs` S7 stage now writes `packaging.json` beside `s7.md`, and
-  `film-page.mjs` renders a Packaging section (top 3 titles, thumbnail briefs, chapters, tags) with no
-  script (CSP unchanged). Short tests: `engine/test/packaging.test.mjs` (16). Checks passed:
-  `npm test` engine 655/655, `cd engine && npm run typecheck` clean, `npm run check` exit 0.
-  NOT verified: no real film run here (no `gh`, no studio key), so `packaging.json` was not produced
-  from a live S7; Playwright thumbnails need a browser (`chromium` not installed in this container),
-  the existing ffmpeg `drawtext` path in `render/thumbnails.mjs` is the working renderer until a
-  browser is available; the 3 Shorts already meet B5 via `render/shorts.mjs` + `engine/src/shorts-pick.mjs`.
+  contrast floor) and `contrastRatio`. Node-only `thumbnailReadable` (sharp, mobile legibility) lives
+  in `render/thumbnails.mjs`, not the pure engine module. Wired into the real film path: `film-run.mjs`
+  S7 stage now writes `packaging.json` beside `s7.md`; `film-page.mjs` renders a Packaging section
+  (top 3 titles, description, thumbnail briefs, chapters, tags) with no script (CSP unchanged);
+  `voice-crew.mjs` `packagingPack` enriched with top3 + thumbnails; studio copy synced. Tests:
+  `engine/test/packaging.test.mjs` (16). Checks passed: `npm test` 436 pass/0 fail,
+  `cd engine && npm run typecheck` clean, `npm run check` exit 0. PR #152 (closed/merged as `ec1f7d0`);
+  the B5 fix commit also landed on `main` by an accidental push — future work pushes only to feature
+  branches and opens a PR. NOT verified: no real film run here (no `gh`, no studio key), so
+  `packaging.json` was not produced from a live S7; Playwright thumbnails need a browser (`chromium`
+  not installed in this container), the existing ffmpeg `drawtext` path in `render/thumbnails.mjs` is
+  the working renderer until a browser is available; the 3 Shorts already meet B5 via
+  `render/shorts.mjs` + `engine/src/shorts-pick.mjs`. Proof to be captured in
+  `docs/missions/proof/b5/` once a real Deepwater Horizon film renders.
