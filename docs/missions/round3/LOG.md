@@ -480,3 +480,44 @@ film yet; the queue proof still needs one `voice-film.yml` run. The contact shee
 of a real film are equally unverified. GitHub Models' vision step is included because the task lists it but
 was measured retired for the chat pool (A1); it is only ever used if its own catalog still lists a vision
 model. CI, preview and production checks, the PR number and the merge sha are added on merge.
+
+## A4 — the best free documentary narrator (1 Dec 2026)
+
+- **Blind test, seven samples, one paragraph.** `render/narrator-bench.mjs` reads
+  `docs/missions/proof/narrator/paragraph.txt` (60 s, numbers, names, a question) in five Kokoro
+  stock voices, the Zupona blend, and the blend as it was BEFORE this task (control G). Every
+  candidate is Apache-2.0/MIT, so a monetized channel is allowed. Samples, table and method:
+  `docs/missions/proof/narrator/` (A–G.mp3, `results.json`, `README.md`). Measured: misheard words
+  0.0–0.6 % for six of seven (B `am_fenrir` 5.8 %), pace 131–161 wpm, loudness -16.05 to -16.38 LUFS
+  with the true peak at -1.5 dBTP, and 52–83 CPU s per minute of speech on this shared 2-CPU
+  container (the 4-CPU runner's own figure stays 0.27 CPU s per s of speech).
+- **Documentary read.** `engine/src/narrator.mjs` (`DOCUMENTARY_READ`, `splitClauses`,
+  `clausePause`, `carriesEmphasis`): a breath at every comma (0.24 s), a longer one at a colon or a
+  dash, the preset's pause at a full stop, **1.2 s at a chapter turn** (`chapterStarts`, fed from
+  `film.json` chapters' `lastScene`), and a clause carrying a figure, a price or a name read at 0.94
+  of the preset's speed plus an 80 ms beat after it. A decimal (3.5), a thousands comma (1,200) and a
+  clock time (7:14) are never cut. `render/kokoro_tts.py` speaks clause by clause, with 5 ms cosine
+  fades at every edge so a join can never click.
+- **Voice master.** `render/narration-master.mjs`: 80 Hz low cut, de-esser (i=0.35, max 0.5), +1 dB
+  at 220 Hz, +2 dB at 3.2 kHz, one 2.5:1 soft-knee compressor, then a **measured two-pass linear**
+  loudness to -16 LUFS. The measurement runs on the chain's own output (a gain taken from the raw take
+  landed 0.35 LU high), and one final static trim holds the true peak at -1.5 dBTP (linear loudnorm
+  alone delivered -1.33). A take that cannot be measured is left untouched and named in the report,
+  never gain-guessed. Proof of value: control G (same voice, no read, no master) is -27.2 LUFS at
+  -8.7 dBTP; F (read + master) is -16.14 LUFS at -1.5 dBTP with the same words heard.
+- **Parallel voice.** `kokoroPool` in `render/narrate.mjs` runs one Python worker per core (default
+  `min(4, cores-1)`, `--workers N`, `ZUPONA_VOICE_WORKERS`), scenes side by side; a job that stops
+  answering now fails after 10 minutes instead of hanging the run forever.
+- **Wired where a film goes.** `render/narrate.mjs` (the CLI every voiceover/idea film calls) and
+  `render/daily-voice.mjs` (the daily film) both use the read, the master and the pool; the default
+  narrator stays the Zupona blend, and `--no-master` is the plain fallback. Default changed only in
+  method, not in identity: F is the pick until the owner chooses an A–E sample by ear.
+- **Tests.** `engine/test/narrator-read.test.mjs` (7: clause split and exact rejoin, figures never
+  cut, pause values, emphasis, chapter turn) and `render/narration-master.test.mjs` (3: chain
+  contains the documented numbers, an unmeasurable take is not mastered, a real tone lands at
+  -16 ± 0.6 LUFS under the peak ceiling).
+- **NOT verified.** No real film was rendered from this session (no `gh`, no studio key), so the read
+  and the master are proven on samples and a synthetic tone, not yet on a full film's mix. The
+  parallel wall-clock gain was not measured end to end on this 2-CPU container (schedule noise made
+  the timings meaningless); the pool is exercised on every benchmark run with `--workers`. Nobody has
+  listened: the samples exist for the owner's ear, and the owner's pick replaces F as the default.

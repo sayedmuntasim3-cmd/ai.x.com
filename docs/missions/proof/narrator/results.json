@@ -1,0 +1,237 @@
+{
+ "read": "documentary-read-v1",
+ "master": {
+  "targetLufs": -16,
+  "ceilingDbtp": -1.5,
+  "highpassHz": 80,
+  "deesser": {
+   "intensity": 0.35,
+   "max": 0.5,
+   "frequency": 0.5
+  },
+  "eq": [
+   {
+    "hz": 220,
+    "q": 0.9,
+    "gainDb": 1
+   },
+   {
+    "hz": 3200,
+    "q": 1.1,
+    "gainDb": 2
+   }
+  ],
+  "compressor": {
+   "thresholdDb": -20,
+   "ratio": 2.5,
+   "attackMs": 8,
+   "releaseMs": 180,
+   "kneeDb": 6
+  },
+  "rate": 24000
+ },
+ "text": "It was 7:14 on a Tuesday morning when the valley learned the truth about its dam. Sixty-one years of concrete, poured by men who signed their names to it, and nothing to suggest the mountain behind it had been moving for a decade. The engineers knew. The reports said so: a crack, four millimeters wide, in a gallery no one had entered since 1979. What would you do with ten hours left and twelve thousand people downstream? They chose to wait for a second opinion. At 4:52 that afternoon, the reservoir took the answer out of their hands. Water does not negotiate. It finds the seam, widens it, and turns nine hundred thousand tons of concrete into gravel in under four minutes. This is the story of how a warning becomes a tragedy, and why the same warning is still sitting in a file today.",
+ "scenes": 1,
+ "workers": 1,
+ "date": "2026-12-01",
+ "rows": [
+  {
+   "letter": "A",
+   "voice": "am_michael",
+   "read": true,
+   "master": true,
+   "speed": 0.92,
+   "words": 145,
+   "audioSeconds": 60.5,
+   "wallSeconds": 0,
+   "cpuSeconds": 68.2,
+   "cpuPerMinute": 67.6,
+   "wpm": 144,
+   "lufs": -16.13,
+   "truePeak": -1.5,
+   "wer": 0.0065,
+   "errors": 1,
+   "misheard": [
+    [
+     "report",
+     "reports"
+    ]
+   ],
+   "sample": "A.mp3",
+   "workers": 1
+  },
+  {
+   "letter": "B",
+   "voice": "am_fenrir",
+   "read": true,
+   "master": true,
+   "speed": 0.92,
+   "words": 145,
+   "audioSeconds": 54.2,
+   "wallSeconds": null,
+   "cpuSeconds": 47.3,
+   "cpuPerMinute": 52.4,
+   "wpm": 161,
+   "lufs": -16.17,
+   "truePeak": -1.5,
+   "wer": 0.0584,
+   "errors": 9,
+   "misheard": [
+    [
+     "report",
+     "reports"
+    ],
+    [
+     "hundred",
+     ""
+    ],
+    [
+     "the",
+     ""
+    ],
+    [
+     "the",
+     ""
+    ],
+    [
+     "the",
+     ""
+    ],
+    [
+     "the",
+     ""
+    ],
+    [
+     "the",
+     ""
+    ],
+    [
+     "the",
+     ""
+    ],
+    [
+     "the",
+     ""
+    ]
+   ],
+   "sample": "B.mp3",
+   "workers": 1
+  },
+  {
+   "letter": "C",
+   "voice": "am_onyx",
+   "read": true,
+   "master": true,
+   "speed": 0.92,
+   "words": 145,
+   "audioSeconds": 61.1,
+   "wallSeconds": null,
+   "cpuSeconds": 64.2,
+   "cpuPerMinute": 63.0,
+   "wpm": 142,
+   "lufs": -16.08,
+   "truePeak": -1.5,
+   "wer": 0.0065,
+   "errors": 1,
+   "misheard": [
+    [
+     "report",
+     "reports"
+    ]
+   ],
+   "sample": "C.mp3",
+   "workers": 1
+  },
+  {
+   "letter": "D",
+   "voice": "bm_george",
+   "read": true,
+   "master": true,
+   "speed": 0.92,
+   "words": 145,
+   "audioSeconds": 66.1,
+   "wallSeconds": null,
+   "cpuSeconds": 59.7,
+   "cpuPerMinute": 54.2,
+   "wpm": 132,
+   "lufs": -16.18,
+   "truePeak": -1.5,
+   "wer": 0.0065,
+   "errors": 1,
+   "misheard": [
+    [
+     "report",
+     "reports"
+    ]
+   ],
+   "sample": "D.mp3",
+   "workers": 1
+  },
+  {
+   "letter": "E",
+   "voice": "bm_fable",
+   "read": true,
+   "master": true,
+   "speed": 0.92,
+   "words": 145,
+   "audioSeconds": 66.3,
+   "wallSeconds": null,
+   "cpuSeconds": 91.6,
+   "cpuPerMinute": 82.9,
+   "wpm": 131,
+   "lufs": -16.11,
+   "truePeak": -1.5,
+   "wer": 0,
+   "errors": 0,
+   "misheard": [],
+   "sample": "E.mp3",
+   "workers": 1
+  },
+  {
+   "letter": "F",
+   "voice": "zupona-narrator-1",
+   "read": true,
+   "master": true,
+   "speed": 0.92,
+   "words": 145,
+   "audioSeconds": 59,
+   "wallSeconds": 32.7,
+   "cpuSeconds": 58.5,
+   "cpuPerMinute": 59.5,
+   "wpm": 147,
+   "lufs": -16.14,
+   "truePeak": -1.5,
+   "wer": 0.0065,
+   "errors": 1,
+   "misheard": [
+    [
+     "report",
+     "reports"
+    ]
+   ],
+   "sample": "F.mp3",
+   "workers": 1
+  },
+  {
+   "letter": "G",
+   "voice": "zupona-narrator-1, before A4",
+   "read": false,
+   "master": false,
+   "speed": 0.92,
+   "words": 145,
+   "audioSeconds": 58.6,
+   "wallSeconds": null,
+   "cpuSeconds": 58.9,
+   "cpuPerMinute": 60.3,
+   "wpm": 148,
+   "lufs": -27.17,
+   "truePeak": -8.67,
+   "wer": 0,
+   "errors": 0,
+   "misheard": [],
+   "sample": "G.mp3",
+   "workers": 1
+  }
+ ],
+ "table": "| Sample | Voice | Read | Audio s | CPU s / min | Pace (wpm) | LUFS | True peak | Misheard words |\n|---|---|---|---|---|---|---|---|---|\n| A | am_michael | A4 chain | 60.5 | 67.6 | 144 | -16.13 | -1.5 | 0.6 % |\n| B | am_fenrir | A4 chain | 54.2 | 52.4 | 161 | -16.17 | -1.5 | 5.8 % |\n| C | am_onyx | A4 chain | 61.1 | 63.0 | 142 | -16.08 | -1.5 | 0.6 % |\n| D | bm_george | A4 chain | 66.1 | 54.2 | 132 | -16.18 | -1.5 | 0.6 % |\n| E | bm_fable | A4 chain | 66.3 | 82.9 | 131 | -16.11 | -1.5 | 0.0 % |\n| F | zupona-narrator-1 | A4 chain | 59 | 59.5 | 147 | -16.14 | -1.5 | 0.6 % |\n| G | zupona-narrator-1, before A4 | before A4 | 58.6 | 60.3 | 148 | -27.17 | -8.67 | 0.0 % |"
+}

@@ -190,6 +190,33 @@ in one run: **39 min 46 s of speech, 0 failed scenes, 10 min 46 s of CPU (0.27 s
   numerals, which a speech-to-text model also writes differently from the script, so part of it is the checker's. Not separated yet.
 - Not measured: whether it stays pleasant to listen to for 40 minutes (a person must listen to a stretch from the end).
 
+### Documentary read and voice master (task A4, 1 Dec 2026, verified on samples)
+
+The narrator used to pause only at a full stop, and its takes were written as the voice left them
+(-27 LUFS on the sample). Both are now the studio's house sound:
+
+| Part | Value | Where |
+|---|---|---|
+| Comma breath / colon / dash | 0.24 / 0.30 / 0.32 s | `DOCUMENTARY_READ` in `engine/src/narrator.mjs` |
+| Full stop, question | the delivery preset's own pause (0.42–0.75 s) | `DELIVERY_PRESETS` |
+| Chapter turn | **1.2 s**, on each chapter's `lastScene` | `planNarration({ chapterStarts })`, fed by `narrate.mjs` from `film.json` |
+| Emphasis | a clause with a figure, a price, a share or a name is read at 0.94× speed, plus an 80 ms beat | `carriesEmphasis`, `splitClauses` |
+| Joins | 5 ms cosine fades at every clause edge, no clicks | `render/kokoro_tts.py` |
+| Tone | 80 Hz low cut, de-esser i=0.35/m=0.5, +1 dB @220 Hz, +2 dB @3.2 kHz, 2.5:1 compressor | `render/narration-master.mjs` |
+| Voice level | **-16 LUFS**, true peak **-1.5 dBTP**, measured on the written take | same |
+| Film level | unchanged: -14 LUFS, -1.5 dBTP | `render/mix.mjs` (`MASTER`) |
+| Parallel | one worker per core (default `min(4, cores-1)`), scenes side by side, a stuck job fails after 10 min | `kokoroPool` in `render/narrate.mjs` |
+| Fallback | `--no-master` (the old take), same voice | `render/narrate.mjs` |
+
+Blind test, same 60 s paragraph, this 2-CPU container (samples and full table:
+`docs/missions/proof/narrator/`): six of seven candidates mishear 0.0–0.6 % of words, the seventh
+(`am_fenrir`, 161 wpm) 5.8 %; every mastered take lands -16.05 to -16.38 LUFS at -1.5 dBTP; 52–83
+CPU s per minute of speech. The blend `zupona-narrator-1` (147 wpm, 0.6 % misheard) stays the default
+because it is the only candidate inside the 140–160 pace band, intelligible, and not a stock voice.
+The same voice without the read and the master measured -27.2 LUFS at -8.7 dBTP: that is what the
+chain is for. Not measured: whether a voice pleases a listener for 18 minutes (the owner's ear), and
+the wall-clock gain of the pool end to end.
+
 ## Voiceover films from the studio (20 Nov 2026, workstream B)
 
 A creator uploads a finished voiceover and gets a film back; the recording's words are the script.
