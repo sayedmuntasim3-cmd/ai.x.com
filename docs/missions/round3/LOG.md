@@ -540,3 +540,10 @@ model. CI, preview and production checks, the PR number and the merge sha are ad
   there is no critic verdict, no `summary.vision`, relevance %, black count, LRA of a film, cue %, stage
   minutes, V8 coverage, D1 judge score, contact sheet or mp4. Nothing of that is invented. PR: opened by hand
   (no `gh` here); branch `freebuff/2e64957d9bd2c99fbbd911e7`, base `main` @ `668f252`.
+
+Checks for the P1 commit: `npm test` engine 640 pass / root 438 pass, 0 fail (after `npm ci`; the first run's
+14 file-level failures were the missing `@anthropic-ai/sdk` in a fresh workspace, not the change),
+`cd engine && npm run typecheck` and `npm run check` pass. CI "Engine checks" on the branch: success,
+run 46615800319. Preview 200 on `/`, `/studio/`, `/api/health` NOT checked (that is the merge step, and this
+sandbox has no `gh` to open the PR).
+PR: https://github.com/sayedmuntasim3-cmd/ai.x.com/pull/new/freebuff/2e64957d9bd2c99fbbd911e7

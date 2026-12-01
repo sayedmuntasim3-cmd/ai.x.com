@@ -60,8 +60,16 @@ the next code task in `GAPS.md` §5, not done here because a half-deployed start
 2. **Therefore no:** critic findings, `summary.vision` (scored X of Y), relevance %, black/empty count, LRA of
    the film, cue %, minutes per stage, V8 coverage, D1 judge score, 5 gaps, contact sheet, mp4 link.
    Every one of them is a round-2 input and none of them is invented here.
-3. **PR:** this branch is pushed but not merged; there is no `gh` here to open the PR. One tap on GitHub opens
-   it from the branch banner, and CI (Engine checks) is visible anonymously on the public repo.
+3. **PR:** the branch is pushed and its CI is green, but it is **not merged** — there is no `gh` here to open
+   the PR, and merging without the preview check the rules require would be a merge on trust. Open it with one
+   tap and it can go in:
+   https://github.com/sayedmuntasim3-cmd/ai.x.com/pull/new/freebuff/2e64957d9bd2c99fbbd911e7
+   - `npm test`: engine 640 pass / root 438 pass, 0 fail; `cd engine && npm run typecheck` pass;
+     `npm run check` (wrangler dry-run) pass.
+   - CI "Engine checks" on this branch: **success** —
+     https://github.com/sayedmuntasim3-cmd/ai.x.com/actions/runs/46615800319
+   - Not done: the Cloudflare preview 200 on `/`, `/studio/`, `/api/health` (that check belongs to the merge
+     step and needs the deployed preview for this branch).
 
 Everything else the round asked for that could be done without a film is done: the measured comparison with the
 best (`GAPS.md`), the biggest blocker found and fixed with tests, and the voice of the film, measured.
