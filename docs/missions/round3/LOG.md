@@ -461,13 +461,13 @@ then `bank-build.yml`.
   accepts that token for PUT when the Worker knows `GITHUB_REPO` (same `checkGithubOidc` the health and
   youtube-watch routes use). A stored `STUDIO_TOKEN` still works for a manual build.
 
-Checks: `npm test` 1027 pass, 1 fail — `render/release-gate.test.mjs` spawns `ffmpeg`/`ffprobe`, neither of
-which exists on this VM (the same failure as before these changes, and unrelated to them). `cd engine &&
-npm run sync`, `cd engine && npm run typecheck` and `npm run check` (wrangler deploy --dry-run) pass.
-A static ffmpeg 7.0.2 was installed in the session to check the new code for real: `render/ai-scenes.test.mjs`
-renders a whole film through the new soundtrack + two-pass master and passes; the clip guard was measured on
-a generated clip and the master filters on generated audio (numbers above). That static build lacks
-`drawtext`, so the rest of the render suite cannot run on this VM either way.
+Checks (this PR, #150): `npm test` **1069 pass, 0 fail** with a full ffmpeg (BtbN 7.x build installed in the
+session, `drawtext` included), `cd engine && npm run typecheck` and `npm run check` (wrangler deploy
+--dry-run) pass. The whole render suite runs a real 10 s film through the new soundtrack + two-pass master
+(`render/render.test.mjs`: -14 LUFS within 1 LU, true peak at or below -1 dBTP, the chunked render equal to
+one render), and `render/ai-scenes.test.mjs` renders a film with a made shot. The clip guard was measured on
+a generated clip and the master filters on generated audio (numbers above). Without any ffmpeg on the VM the
+same suite reports only `render/release-gate.test.mjs` failing on `ffmpeg ENOENT` — the VM's gap, not the code.
 
 **NOT verified, and why:** no real film could be started from this session (`gh` is not installed here and
 no studio key was held), so `vision.scored`, relevance %, black 0, LRA and cue % are NOT measured on a real

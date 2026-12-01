@@ -1220,8 +1220,9 @@ export async function renderFilm(o) {
         : ["-filter_complex", "[0:a]aformat=channel_layouts=stereo[a0]", "-map", "[a0]"];
       await run(ffmpeg, ["-v", "error", "-y", "-i", narrationFile, ...extra.flatMap((f) => ["-i", /** @type {string} */ (f)]), ...args, "-ar", String(SAMPLE_RATE), "-ac", "2", "-c:a", "pcm_s16le", soundtrack + ".part.wav"]);
       renameSync(soundtrack + ".part.wav", soundtrack);
+      // Counted only when it was actually rendered: a re-render reuses the soundtrack (and its measured master).
+      stats.audioRendered += 1;
     }
-    stats.audioRendered += 1;
   }
   // 5b. Master it in two measured passes: pass 1 reads the mix's own loudness, pass 2 applies ONE static
   //     gain (linear). One-pass loudnorm works in dynamic mode, a gain that moves with time; on a real film
