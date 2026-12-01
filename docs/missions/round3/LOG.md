@@ -414,3 +414,64 @@ now finishes every stage with no prompt over 7,138 tokens: `status: done-with-ga
 - NOT verified: no film has been rendered with the bank (no brain quota and no studio key in this session),
   so the 80 % relevance floor (set later by the rerank/CLIP pass) and the rendered contact sheet are still
   open; footage is 0 because `PEXELS_API_KEY`/`PIXABAY_API_KEY` were absent here. No gate was lowered.
+
+## Round 3 eyes, black clips, cue coverage, bank OIDC (1 Dec 2026)
+
+Order was set by run `46346019218`: eyes first, then black inside source clips, then LRA / cue coverage,
+then `bank-build.yml`.
+
+- **Eyes (D2) — a free vision pool.** `worker/vision-pool.mjs` (new) asks, in this order, until one
+  answers: Groq vision -> Gemini -> GitHub Models vision -> Workers AI vision -> OpenRouter free vision ->
+  Mistral (pixtral). Every model id is read from the provider's own model list at run time (`.../models`,
+  the GitHub catalog, Workers AI's models search), so a retired id can never be the reason a film cannot
+  see; the old hard-coded `qwen/qwen3.8-27b` is gone from the film path. One provider's 429-per-day no
+  longer stops the film: it is marked spent for the run and the next provider takes the look. Every real
+  error is kept with its provider, model and status, and the film's own summary prints it
+  (`summary.vision.chain`, `summary.vision.errors`, and `stopped` is now the providers' own words instead
+  of "the free vision model stopped answering (quota or an error)"). Wired into the real film path:
+  `render/asset-rank/rerank.mjs` (the runner's "Look at the pictures" step, which is where a voice film's
+  eyes actually run) and `local/voice-film.mjs --eyes`; `voice-film.yml` now hands that step
+  `GEMINI_API_KEY`, `GITHUB_TOKEN` (with `models: read`) and the OpenRouter/Mistral keys when the owner
+  stores them. `ZUPONA_VISION=off` turns them off. Tests: `worker/vision-pool.test.mjs` (6).
+- **Black inside a source clip (B2).** `engine/src/clip-black.mjs` (new, pure) reads `blackdetect` and
+  `signalstats` YAVG, and `render/clip-probe.mjs` (new, Node) probes the exact window a shot will cut
+  (`sourceIn`, the shot's own length) before ffmpeg frames it. Black inside the window moves the in-point
+  to the next clean stretch; a clip with no clean window in the probed span is refused and the shot takes
+  the designed stand-in card — never a black frame. A probe that cannot run is reported as unverified, not
+  passed as clean. Measured on a generated clip (10 s, black 4.0-5.6 s): in-point 3.4 s with a 3 s shot
+  moved to 5.9 s. Tests: `engine/test/clip-black.test.mjs` (5) and `render/clip-probe.test.mjs` (4).
+- **Designed moment cues (story-sound).** The real film covered 50 % of designed moments against the 70 %
+  floor because a cue was only ever placed in a speech gap. `missingCues` now falls back to a cue that
+  plays UNDER the line (`under: true`, 5 dB down in the mix, opening line still kept clean), so a turn in
+  continuous narration is marked instead of bare. Tests: `engine/test/sound-coverage.test.mjs` (4).
+- **Master (mix).** One-pass `loudnorm` (dynamic mode, a gain that moves with time) is replaced by a
+  measured two-pass linear master (`render/mix.mjs`: `MASTER`, `parseLoudnorm`, `linearLoudnorm`) applied
+  to a rendered soundtrack: one static gain, so the cut's own dynamics are not re-levelled. Measured on a
+  synthetic 60 s narration track (ffmpeg 7.0.2): source I -28.22 LUFS / LRA 2.20; old dynamic master
+  -14.05 / LRA 2.20; new linear master -14.02 / LRA 2.20. So the master is more exact, but it does NOT
+  create loudness range. Two more measurements say why: a constant voice plus a constant bed measures LRA
+  0.60 (the reported number), and the same voice with 1.5 s of music only every 8 s measures LRA 1.90 —
+  only a real quiet passage moves it. The film that failed was the workflow's SELF-TEST, an `espeak-ng`
+  voice at one constant level with no score; no master can give that a loudness range. LRA is therefore
+  the cut's own property (quiet beats in the recording and in the edit), not a mix setting: what changed
+  here is that the master no longer re-levels the film and that the number is measured and reported. No
+  threshold was lowered; the critic's LRA floor is untouched.
+- **`bank-build.yml` no longer needs a studio key.** `permissions: id-token: write`, a step that asks
+  GitHub for its own identity token (`audience=zupona-bank`) and masks it, and `worker/banks-api.mjs`
+  accepts that token for PUT when the Worker knows `GITHUB_REPO` (same `checkGithubOidc` the health and
+  youtube-watch routes use). A stored `STUDIO_TOKEN` still works for a manual build.
+
+Checks: `npm test` 1027 pass, 1 fail — `render/release-gate.test.mjs` spawns `ffmpeg`/`ffprobe`, neither of
+which exists on this VM (the same failure as before these changes, and unrelated to them). `cd engine &&
+npm run sync`, `cd engine && npm run typecheck` and `npm run check` (wrangler deploy --dry-run) pass.
+A static ffmpeg 7.0.2 was installed in the session to check the new code for real: `render/ai-scenes.test.mjs`
+renders a whole film through the new soundtrack + two-pass master and passes; the clip guard was measured on
+a generated clip and the master filters on generated audio (numbers above). That static build lacks
+`drawtext`, so the rest of the render suite cannot run on this VM either way.
+
+**NOT verified, and why:** no real film could be started from this session (`gh` is not installed here and
+no studio key was held), so `vision.scored`, relevance %, black 0, LRA and cue % are NOT measured on a real
+film yet; the queue proof still needs one `voice-film.yml` run. The contact sheet and the 2 s/frame check
+of a real film are equally unverified. GitHub Models' vision step is included because the task lists it but
+was measured retired for the chat pool (A1); it is only ever used if its own catalog still lists a vision
+model. CI, preview and production checks, the PR number and the merge sha are added on merge.

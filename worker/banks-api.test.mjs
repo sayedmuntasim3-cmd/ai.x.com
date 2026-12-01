@@ -96,3 +96,15 @@ test("a path that escapes the bank folder is refused", async () => {
   const env = { FILMS: bucket(), STUDIO_TOKEN: "T" };
   assert.equal((await call("/api/banks/deepwater-horizon/files/..%2F..%2Fsecret.jpg", env))?.status, 404);
 });
+
+test("the bank workflow's own identity token may write, but never on trust", async () => {
+  const body = JSON.stringify({ version: 1, topic: "challenger", assets: [] });
+  const jwt = "eyJhbGciOiJSUzI1NiIsImtpZCI6ImsxIn0.eyJpc3MiOiJodHRwczovL3Rva2VuLmFjdGlvbnMuZ2l0aHVidXNlcmNvbnRlbnQuY29tIn0.c2ln";
+  const env = { FILMS: bucket(), STUDIO_TOKEN: "T" };
+  const unknownRepo = await call("/api/banks/challenger/manifest.json", env, { method: "PUT", body, headers: { authorization: `Bearer ${jwt}` } });
+  assert.equal(unknownRepo?.status, 401, "with no GITHUB_REPO configured an OIDC-shaped token proves nothing");
+  const withRepo = { ...env, GITHUB_REPO: "o/r" };
+  const badClaims = await call("/api/banks/challenger/manifest.json", withRepo, { method: "PUT", body, headers: { authorization: `Bearer ${jwt}` } });
+  assert.equal(badClaims?.status, 401, "claims that do not match this repository, workflow and audience are refused");
+  assert.equal(withRepo.FILMS.store.size, 0, "nothing was stored");
+});

@@ -8,7 +8,9 @@ name: Topic picture bank
 # By hand: pick a topic below. The daily and voiceover films also call the builder for their own
 # topic (voice-film.yml), so a new film's subject gets its bank before its pictures stage.
 #
-# Needs the repository secret STUDIO_TOKEN (the same studio key the Worker checks) to write to R2.
+# Auth: GitHub's own identity token (OIDC, permissions: id-token: write) — the runner holds NO studio
+# key, and no repository secret is needed for the upload. worker/banks-api.mjs checks the token against
+# this repository, this workflow's name and the audience "zupona-bank".
 # Optional: PEXELS_API_KEY, PIXABAY_API_KEY (modern footage), and nothing else.
 
 on:
@@ -29,6 +31,7 @@ run-name: "Bank ${{ inputs.topic }}"
 
 permissions:
   contents: read
+  id-token: write
 
 concurrency:
   group: bank-${{ inputs.topic }}
@@ -44,16 +47,27 @@ jobs:
         with:
           node-version: "22"
 
+      - name: Sign in with GitHub's own identity (no stored studio key)
+        id: oidc
+        run: |
+          test -n "$ACTIONS_ID_TOKEN_REQUEST_URL" || { echo "::error::GitHub did not offer an identity token; is permissions: id-token: write set?"; exit 1; }
+          reply=$(curl -sS --fail-with-body -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=zupona-bank")
+          token=$(printf '%s' "$reply" | node -e 'let s="";process.stdin.on("data",(d)=>(s+=d)).on("end",()=>process.stdout.write(String(JSON.parse(s).value||"")))')
+          test -n "$token" || { echo "::error::GitHub returned no identity token: $reply"; exit 1; }
+          echo "::add-mask::$token"
+          echo "token=$token" >> "$GITHUB_OUTPUT"
+
       - name: Harvest, filter and upload the bank
         env:
-          STUDIO_TOKEN: ${{ secrets.STUDIO_TOKEN }}
+          # The bank API accepts this job's own identity token (worker/banks-api.mjs), never a stored key.
+          STUDIO_TOKEN: ${{ steps.oidc.outputs.token }}
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
           TOPIC: ${{ inputs.topic }}
           LIMIT: ${{ inputs.limit }}
           BASE: ${{ inputs.base }}
         run: |
-          test -n "$STUDIO_TOKEN" || { echo "::error::STUDIO_TOKEN is not set: the bank cannot be stored."; exit 1; }
+          test -n "$STUDIO_TOKEN" || { echo "::error::No identity token: the bank cannot be stored."; exit 1; }
           node scripts/build-bank.mjs --topic "$TOPIC" --limit "$LIMIT" --base "$BASE" --out banks 2>&1 | tee bank.log
 
       - name: Keep the manifests and the log (the pictures stay in R2)
