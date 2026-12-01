@@ -52,6 +52,7 @@ import { mediaProviders } from "../engine/src/film-media.mjs";
 import { archiveKeys } from "../engine/src/open-archives.mjs";
 import { brainFromEnv } from "../worker/brain.mjs";
 import { groqLook, groqModel } from "../worker/groq.mjs";
+import { visionPoolFromEnv } from "../worker/vision-pool.mjs";
 import { rerankRun } from "../render/asset-rank/rerank.mjs";
 import { storyPlace } from "../render/film-agents.mjs";
 import { crewMarkdown, runVoiceCrew } from "../engine/src/voice-crew.mjs";
@@ -813,14 +814,19 @@ async function main() {
     if (!step4.ok) process.exit(1);
     if (args.eyes === true && args.media === true && step3.kind !== "quran") {
       // The eyes never stop the film: without Python, OpenCLIP or the network the plan's picks stay.
-      const groq = process.env.GROQ_API_KEY && String(process.env.GROQ ?? "").toLowerCase() !== "off" ? String(process.env.GROQ_API_KEY) : "";
+      // They are the whole free pool (Groq -> Gemini -> GitHub Models -> Workers AI -> OpenRouter ->
+      // Mistral), each model id read from its provider's own list at run time, so one used-up free day or
+      // one retired model name cannot leave a film unseen. ZUPONA_VISION=off turns them off.
+      const eyes = String(process.env.ZUPONA_VISION ?? "on").toLowerCase() !== "off" ? visionPoolFromEnv(process.env, { log: (line) => console.log("- " + line) }) : null;
       const t = Date.now();
+      if (eyes) console.log(`- Eyes: ${eyes.order.join(" -> ")}`);
       try {
-        await rerankRun({ run: out, brain: vb.model, look: groq ? groqLook({ apiKey: groq }) : null, topic: typeof args.topic === "string" ? args.topic : undefined, log: (line) => console.log("- " + line) });
-        console.log(`- Eyes done in ${Math.round((Date.now() - t) / 1000)} s.`);
+        await rerankRun({ run: out, brain: vb.model, look: eyes ? eyes.look : null, eyes, topic: typeof args.topic === "string" ? args.topic : undefined, log: (line) => console.log("- " + line) });
+        console.log(`- Eyes done in ${Math.round((Date.now() - t) / 1000)} s${eyes ? ` (${eyes.describe()})` : ""}.`);
       } catch (e) {
-        console.log(`! The eyes could not rank the pictures (${String(/** @type {any} */ (e)?.message ?? e).slice(0, 200)}); the plan's picks stay.`);
+        console.log(`! The eyes could not rank the pictures (${String(/** @type {any} */ (e)?.message ?? e).slice(0, 700)}); the plan's picks stay.`);
       }
+      if (eyes && !eyes.status().serving) console.log(`! The eyes never answered: ${eyes.describe().slice(0, 700)}`);
     }
   } else if (args.master) {
     if (args.kind === "auto") { console.error("--master needs --kind quran or narration when there is no transcript to tell them apart."); process.exit(2); }

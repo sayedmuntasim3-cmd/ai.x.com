@@ -31,6 +31,7 @@ import { namedQueries, subjectOf } from "../../engine/src/picture-ladder.mjs";
 import { mainTerms } from "../../engine/src/archive-guard.mjs";
 import { groqLook, groqModel } from "../../worker/groq.mjs";
 import { VISION_MIN_SCORE, createVisionCache, scorePictures } from "../../engine/src/vision-picker.mjs";
+import { visionPoolFromEnv } from "../../worker/vision-pool.mjs";
 import { ILLUSTRATION_CAP, ILLUSTRATION_LABEL, workerIllustrator } from "../../engine/src/illustration.mjs";
 
 const run = promisify(execFile);
@@ -812,7 +813,7 @@ function relayFetch(relay) {
  * every picture shot is searched from its own sentence (the free brain writes the searches, else code),
  * video first; archives only in a historical scene. After OpenCLIP chooses, the critic's eyes (`look`)
  * check every pick against its sentence; a miss is re-picked from the next candidates, at most twice.
- * @param {{ run: string, python?: string, ffmpeg?: string, env?: Record<string, string | undefined>, log?: (s: string) => void, sheet?: boolean, brain?: { call: (req: any) => Promise<{ text?: string }> } | null, look?: ((question: string, imageUrl: string) => Promise<string>) | null, illustrate?: ((sentence: string, options?: Record<string, any>) => Promise<any>) | null, topic?: string }} o
+ * @param {{ run: string, python?: string, ffmpeg?: string, env?: Record<string, string | undefined>, log?: (s: string) => void, sheet?: boolean, brain?: { call: (req: any) => Promise<{ text?: string }> } | null, look?: ((question: string, imageUrl: string) => Promise<string>) | null, eyes?: { describe?: () => string, status?: () => any } | null, illustrate?: ((sentence: string, options?: Record<string, any>) => Promise<any>) | null, topic?: string }} o
  */
 export async function rerankRun(o) {
   const t0 = Date.now();
@@ -1022,7 +1023,9 @@ export async function rerankRun(o) {
   // the free model runs out, the rest is left unscored (unknown), never refused on a guess.
   /** @type {Map<string, { score: number | null, reason: string }>} */
   const vision = new Map();
-  const visionStats = { scored: 0, banned: 0, shots: 0, stopped: "" };
+  // One vision provider going quiet (a used-up day, a retired model id) is a fact the summary states in
+  // the provider's own words: run 46346019218 hid it behind one generic sentence and nobody could fix it.
+  const visionStats = { scored: 0, banned: 0, shots: 0, stopped: "", served: /** @type {string | null} */ (null), errors: /** @type {{ provider: string, model: string | null, status: number | null, message: string }[]} */ ([]) };
   if (o.look) {
     const pool = Math.max(1, Number(env.ZUPONA_VISION_POOL) || 3);
     const visionCache = createVisionCache();
@@ -1031,7 +1034,7 @@ export async function rerankRun(o) {
       if (!p.s.sentence || !p.ranked.length) continue;
       let r;
       try { r = await visionScoreShot(p.s, p.ranked.slice(0, pool).map((x) => x.c), /** @type {any} */ (o.look), visionCache, pool); }
-      catch (e) { visionStats.stopped = String(/** @type {any} */ (e)?.message ?? e).slice(0, 160); break; }
+      catch (e) { visionStats.stopped = String(/** @type {any} */ (e)?.message ?? e).slice(0, 400); break; }
       visionStats.scored += r.scored;
       visionStats.shots += 1;
       silent = r.scored ? 0 : silent + 1;
@@ -1043,9 +1046,12 @@ export async function rerankRun(o) {
         return !v || v.score === null || v.score >= VISION_MIN_SCORE;
       });
       visionStats.banned += before - p.ranked.length;
-      if (silent >= 3) { visionStats.stopped = "the free vision model stopped answering (quota or an error)"; break; }
+      // Three shots in a row with no verdict: the eyes are not answering. Say why, in their own words.
+      if (silent >= 3) { visionStats.stopped = /** @type {any} */ (o).eyes?.describe?.() ?? "three shots in a row got no verdict from the free eyes"; break; }
     }
-    if (visionStats.shots) log(`Vision: ${visionStats.scored} candidate picture(s) scored with the sentence they play over; ${visionStats.banned} under ${VISION_MIN_SCORE}/10 refused before the cut${visionStats.stopped ? `; scoring stopped (${visionStats.stopped.slice(0, 120)})` : ""}.`);
+    const eyeState = /** @type {any} */ (o).eyes?.status?.();
+    if (eyeState) { visionStats.served = eyeState.serving ?? null; visionStats.errors = eyeState.errors ?? []; }
+    if (visionStats.shots) log(`Vision: ${visionStats.scored} candidate picture(s) scored with the sentence they play over; ${visionStats.banned} under ${VISION_MIN_SCORE}/10 refused before the cut${visionStats.stopped ? `; scoring stopped (${visionStats.stopped.slice(0, 300)})` : ""}.`);
   }
 
   // The critic, before the cut is chosen: the free brain reads each shot's best candidates by their tags
@@ -1231,7 +1237,14 @@ export async function rerankRun(o) {
     // The shots whose pick needed no look, and the searches: how many one chapter asked, and how many were
     // distinct (a query two shots share is one search).
     textDecided: textPicks.size,
-    vision: { ...visionStats, min: VISION_MIN_SCORE, unknown: picks.filter((r) => !r.why?.vision).length, belowSeven: picks.filter((r) => typeof r.why?.vision?.score === "number" && r.why.vision.score < VISION_MIN_SCORE).length },
+    vision: {
+      ...visionStats,
+      min: VISION_MIN_SCORE,
+      unknown: picks.filter((r) => !r.why?.vision).length,
+      belowSeven: picks.filter((r) => typeof r.why?.vision?.score === "number" && r.why.vision.score < VISION_MIN_SCORE).length,
+      // The whole chain as it actually ran: which provider read the pictures, and every real error it kept.
+      ...(/** @type {any} */ (o).eyes?.status?.() ? { chain: /** @type {any} */ (o).eyes.status() } : {}),
+    },
     illustrations: { ...illustrationStats },
     searchPlan: { planned: planned.length },
     seconds: {
@@ -1314,7 +1327,11 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const illustrate = (endpoint || (studioUrl && studioToken)) && String(process.env.ZUPONA_ILLUSTRATE ?? "on").toLowerCase() !== "off"
     ? workerIllustrator({ ...(endpoint ? { endpoint } : { url: studioUrl }), token: studioToken })
     : null;
-  rerankRun({ run: a.run, python: typeof a.python === "string" ? a.python : undefined, sheet: a.sheet === true, brain: groq ? groqModel({ apiKey: groq }) : null, look: groq ? groqLook({ apiKey: groq }) : null, topic: typeof a.topic === "string" ? a.topic : undefined, illustrate }).catch((e) => {
+  // The eyes are the whole free pool (Groq -> Gemini -> GitHub Models -> Workers AI -> OpenRouter ->
+  // Mistral), not one model on one key: see worker/vision-pool.mjs. Vision is on unless ZUPONA_VISION=off.
+  const eyes = String(process.env.ZUPONA_VISION ?? "on").toLowerCase() !== "off" ? visionPoolFromEnv(process.env, { log: (line) => console.log(`- ${line}`) }) : null;
+  if (eyes) console.log(`- Eyes: ${eyes.order.join(" -> ")}`);
+  rerankRun({ run: a.run, python: typeof a.python === "string" ? a.python : undefined, sheet: a.sheet === true, brain: groq ? groqModel({ apiKey: groq }) : null, look: eyes ? eyes.look : groq ? groqLook({ apiKey: groq }) : null, eyes, topic: typeof a.topic === "string" ? a.topic : undefined, illustrate }).catch((e) => {
     // The plan's own picks stay: the film is never stopped by the eyes.
     console.log(`::warning::The eyes could not rank the pictures (${String(e?.message ?? e).slice(0, 700)}); the plan's picks stay.`);
   });

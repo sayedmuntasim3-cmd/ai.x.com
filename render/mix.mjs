@@ -26,6 +26,43 @@ export const MIX = Object.freeze({
   release: 0.28,
 });
 
+/**
+ * The master's loudness target. -14 LUFS integrated, -1.5 dBTP true peak (the platform's own numbers).
+ * LRA is a ceiling, not a goal: it is the range the film was cut with, and a master keeps it.
+ */
+export const MASTER = Object.freeze({ I: -14, TP: -1.5, LRA: 11 });
+
+/**
+ * loudnorm's own measurement of a soundtrack (its JSON on stderr), or null when it could not be read
+ * (near-silence yields NaN, and a master must not be built from NaN).
+ * @param {string} text
+ * @returns {{ input_i: number, input_tp: number, input_lra: number, input_thresh: number, target_offset: number } | null}
+ */
+export function parseLoudnorm(text) {
+  // loudnorm's JSON is flat and is followed by ffmpeg's own summary lines, so the first object is the measurement.
+  const m = /\{[\s\S]*?\}/.exec(String(text ?? ""));
+  if (!m) return null;
+  let j; // @ts-ignore the measurement's own field names are loudnorm's
+  try { j = JSON.parse(m[0]); } catch { return null; }
+  const num = (/** @type {string} */ k) => { const v = Number(j[k]); return Number.isFinite(v) ? v : null; };
+  const out = { input_i: num("input_i"), input_tp: num("input_tp"), input_lra: num("input_lra"), input_thresh: num("input_thresh"), target_offset: num("target_offset") ?? 0 };
+  if (out.input_i === null || out.input_tp === null || out.input_lra === null || out.input_thresh === null) return null;
+  return /** @type {{ input_i: number, input_tp: number, input_lra: number, input_thresh: number, target_offset: number }} */ (out);
+}
+
+/**
+ * The second pass of a two-pass master: ONE static gain over the whole film, so the dynamics the film
+ * was cut with survive. One-pass `loudnorm` works in dynamic mode (a gain that moves with time); on a
+ * real film it re-levelled the whole soundtrack and the master measured LRA 0.6 LU — a wall of sound.
+ * @param {{ input_i: number, input_tp: number, input_lra: number, input_thresh: number, target_offset: number } | null} m
+ * @param {{ I?: number, TP?: number, LRA?: number }} [target]
+ * @returns {string} the filter, or "" when the measurement is unusable
+ */
+export function linearLoudnorm(m, target = MASTER) {
+  if (!m) return "";
+  return `loudnorm=I=${target.I}:TP=${target.TP}:LRA=${target.LRA}:measured_I=${m.input_i}:measured_TP=${m.input_tp}:measured_LRA=${m.input_lra}:measured_thresh=${m.input_thresh}:offset=${m.target_offset}:linear=true:print_format=summary`;
+}
+
 /** A curtain is the music out: the riser climbs into the cut, the hit lands in the hole. */
 export const CURTAINS = Object.freeze({ riser: { lead: 0.08, tail: 0.3 }, boom: { lead: 0.35, tail: 0.12 } });
 

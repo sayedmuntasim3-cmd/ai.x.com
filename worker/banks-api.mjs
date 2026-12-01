@@ -5,7 +5,13 @@
  *   GET  /api/banks/:topic/manifest.json        one bank's assets, rights included (public)
  *   GET  /api/banks/:topic/files/:name          one picture or clip (public, immutable)
  *   HEAD the same three paths                   existence only, for a film's quick check
- *   PUT  the same three paths                   the builder's upload (Bearer STUDIO_TOKEN)
+ *   PUT  the same three paths                   the builder's upload (Bearer STUDIO_TOKEN, or the
+ *                                              bank-build.yml job's own GitHub identity token)
+ *
+ * The runner holds no studio key (owner's house rule): `bank-build.yml` signs in with GitHub's OIDC
+ * token (`permissions: id-token: write`) and the Worker checks it against the repository, the workflow
+ * name and the audience, exactly as `health-api.mjs` and `youtube-watch-api.mjs` already do.
+ * A stored STUDIO_TOKEN still writes, so a manual build from a laptop keeps working.
  *
  * The bank is a build product: a film never writes to it, and a missing bank is a 404 the ladder
  * simply steps past. Public reads are safe because every asset was harvested from a public-domain,
@@ -13,6 +19,10 @@
  *
  * R2 layout: banks/index.json, banks/<topic>/manifest.json, banks/<topic>/files/<file>.
  */
+import { checkGithubOidc } from "./github-oidc.mjs";
+
+/** The audience `bank-build.yml` asks GitHub for (it must match the workflow's own request). */
+export const BANK_AUDIENCE = "zupona-bank";
 
 /** A topic id: the bank's folder name. */
 const TOPIC = /^[a-z0-9][a-z0-9-]{1,63}$/;
@@ -44,6 +54,22 @@ function sameToken(a, b) {
   let diff = 0;
   for (let i = 0; i < a.length; i += 1) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return diff === 0;
+}
+
+/**
+ * Whether the request may write the bank: the studio key, or GitHub Actions' own identity token of
+ * `bank-build.yml` in this repository. A runner therefore needs no stored secret at all.
+ * @param {Request} request @param {any} env @param {{ fetch?: typeof fetch, now?: () => number }} deps
+ */
+async function mayWrite(request, env, deps) {
+  const token = (request.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
+  if (!token) return false;
+  if (sameToken(token, env.STUDIO_TOKEN)) return true;
+  if (env.GITHUB_REPO && token.split(".").length === 3) {
+    const claims = await checkGithubOidc(token, { repo: String(env.GITHUB_REPO), workflow: "bank-build.yml", audience: BANK_AUDIENCE, now: deps.now?.() ?? Date.now(), fetch: deps.fetch });
+    if (claims) return true;
+  }
+  return false;
 }
 
 /** @param {string} name */
@@ -94,7 +120,7 @@ async function rebuildIndex(bucket, topicEntries) {
 /**
  * Answer a bank request, or null when the path is not the bank's.
  * @param {Request} request @param {any} env @param {URL} url
- * @param {{ findTopics?: () => any[] }} [deps]
+ * @param {{ findTopics?: () => any[], fetch?: typeof fetch, now?: () => number }} [deps]
  * @returns {Promise<Response | null>}
  */
 export async function handleBanks(request, env, url, deps = {}) {
@@ -147,9 +173,8 @@ export async function handleBanks(request, env, url, deps = {}) {
     return new Response(obj.body, { headers });
   }
 
-  // PUT: the builder's upload. Only the studio key writes; nothing writes without it.
-  const token = (request.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
-  if (!sameToken(token, env.STUDIO_TOKEN)) return new Response(JSON.stringify({ error: "Wrong studio token." }), { status: 401, headers: { "content-type": "application/json" } });
+  // PUT: the builder's upload. The studio key, or the bank workflow's own GitHub identity token.
+  if (!(await mayWrite(request, env, deps))) return new Response(JSON.stringify({ error: "The bank needs the studio key, or the bank workflow's own GitHub identity." }), { status: 401, headers: { "content-type": "application/json" } });
   const length = Number(request.headers.get("content-length") ?? "0");
   if (length > MAX_BANK_FILE_BYTES) return new Response(JSON.stringify({ error: "That file is too large for a bank." }), { status: 413, headers: { "content-type": "application/json" } });
   const body = await request.arrayBuffer();

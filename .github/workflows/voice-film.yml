@@ -56,6 +56,8 @@ run-name: "Voiceover film ${{ inputs.voice_id }}"
 
 permissions:
   contents: read
+  # GitHub Models reads the picture questions with this job's own token when no other free eyes answer.
+  models: read
 
 concurrency:
   group: voice-${{ inputs.voice_id }}
@@ -224,8 +226,16 @@ jobs:
         env:
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
-          # Free Groq: writes each shot's searches from its sentence, and its free eyes are the critic (none when unset).
+          # Free Groq: writes each shot's searches from its sentence.
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          # The eyes are the whole free pool (worker/vision-pool.mjs), in this order: Groq then Gemini then
+          # GitHub Models then Workers AI then OpenRouter then Mistral. Any one key is enough; a used-up
+          # free day or a retired model id on one moves the look to the next, and the film's summary prints
+          # every provider's real error. GITHUB_TOKEN needs no secret (models: read on this job).
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
         run: |
           echo pictures > .stage
           [ -n "$VOICE_SELFTEST" ] || export ZUPONA_STOCK_RELAY="$SITE/api/voice/$VOICE_ID/stock?ticket=$VOICE_TICKET"

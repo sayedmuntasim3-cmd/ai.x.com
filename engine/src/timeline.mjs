@@ -38,7 +38,8 @@ import { MOTION_PROFILES, decideMove, governTransitions, motionLevel, motionRepo
  * @typedef {"documentary" | "cinematic" | "archive"} FilmLook
  *   documentary: a gentle grade; cinematic: a teal-and-warm grade and 2.39:1 bars (stories, motivation); archive: a faded warm grade (history)
  * @typedef {{ cue: string, start: number, end: number }} MusicSegment
- * @typedef {{ token: string, kind: "bed" | "hit", scene: string, start: number, end: number }} SoundEvent
+ * @typedef {{ token: string, kind: "bed" | "hit", scene: string, start: number, end: number, under?: boolean }} SoundEvent
+ *   `under: true` is a cue that plays under a spoken line (no gap was near): the mix levels it down, the critic still sees the moment marked.
  *   bed: ambience under the whole scene; hit: a one-shot from start (end is the scene's end)
  * @typedef {{ width: number, height: number, fps: number, durationSeconds: number, frames: number, video: VideoSegment[], narration: NarrationItem[], captions: Caption[], music: MusicSegment[], sfx: SoundEvent[], look: FilmLook, notes: string[], breaths?: { start: number, end: number }[], stats: { clips: number, cards: number, black: number, scenes: number }, timing?: { plannedSeconds: number, fittedSeconds: number, stretched: number, shortened: number, grownChapters: number, skipped: string[] }, sound?: { moved: { token: string, from: number, to: number }[], dropped: { token: string, at: number }[] }, motion?: ReturnType<typeof motionReport> }} Timeline
  */
@@ -949,9 +950,11 @@ export function placeEffects(sounds, words, o = {}) {
 }
 
 /**
- * The cues a film still lacks: one short sound in the speech gap nearest each designed moment that has no sound within 1.5 s.
- * Never inside a word, never in the first spoken line, whatever the 8 s spacing says (a cue on a designed moment is the
- * critic's own floor).
+ * The cues a film still lacks: one short sound on each designed moment that has no sound within 1.5 s.
+ * First choice is the speech gap nearest the moment, never inside a word and never in the first spoken line.
+ * When speech is continuous there is no such gap — the real film covered only 50 % of its moments against the
+ * critic's 70 % floor — so the cue plays UNDER the line instead (`under: true`, levelled down in the mix).
+ * A documentary marks its turns with a sound under a sentence; it does not leave the turn unmarked.
  * @param {SoundEvent[]} sounds @param {TimedWord[]} words @param {{ start: number, end: number, scene?: string, type?: string, moment?: any, kinetic?: any, counter?: any, chart?: any, map?: any, chapterTitle?: string }[]} video
  * @returns {SoundEvent[]}
  */
@@ -968,15 +971,22 @@ export function missingCues(sounds, words, video) {
     if (all().some((e) => Math.abs(e.start - at) <= 1.5 || (e.start <= at + 0.2 && e.end >= at))) continue;
     const token = v.moment?.kind === "title" || v.chapterTitle ? "AUTO-IMPACT" : "AUTO-WHOOSH";
     const len = SOUND_SECONDS[token];
-    for (let k = 0; k <= 28; k += 1) {
+    let placed = false;
+    for (let k = 0; k <= 28 && !placed; k += 1) {
       for (const sign of k === 0 ? [0] : [-1, 1]) {
         const start = Math.round((at + sign * k * 0.05 * 1) * 100) / 100 + 0;
         if (start < firstLineEnd || start < 0 || start > at + 1.4 || start < at - 1.4) continue;
         if (spoken.some((w) => w.start < start + len && w.end > start - 0.05)) continue;
         added.push({ token, kind: "hit", scene: v.scene ?? "", start, end: Math.round((start + len) * 1000) / 1000 });
-        k = 99;
+        placed = true;
         break;
       }
+    }
+    // Continuous speech: no gap inside the 1.4 s the critic allows. The moment is still marked — the cue
+    // sits on it, under the words, at the level the mix gives an "under" cue. Only the opening line is
+    // kept clean (the story's own rule), and a moment still within reach of an existing cue is left alone.
+    if (!placed && at >= firstLineEnd && !all().some((e) => e.start <= at + 0.2 && e.end >= at)) {
+      added.push({ token, kind: "hit", scene: v.scene ?? "", start: Math.round(at * 1000) / 1000, end: Math.round((at + len) * 1000) / 1000, under: true });
     }
   }
   return added;
@@ -994,6 +1004,8 @@ export function settleSound(sfx, words, video, o = {}) {
   // Every designed moment (title, kinetic line, counter, chart, map) gets its cue: the sound rules above may have moved or
   // left out the one the edit asked for, and the critic wants one within 1.5 s of each. The cue goes in the nearest gap
   // between words; where there is none (the first spoken line, a run of speech) it stays uncovered and the critic says so.
+  // A cue with no gap near its moment plays under the line (under: true): the moment is marked, the voice
+  // still wins the mix. Coverage is measured by the critic on the real edit, never assumed here.
   if (words.length) clear.sounds = [...clear.sounds, ...missingCues(clear.sounds, words, video)];
   const left = sfx.length - clear.sounds.length - clear.dropped.length;
   /** @type {{ start: number, end: number }[]} */
