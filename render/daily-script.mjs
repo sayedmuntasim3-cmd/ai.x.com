@@ -1,7 +1,9 @@
 /**
  * The daily film's script: a ~5,500-6,000-word American English documentary narration about one
- * engineering topic (worker/daily-film.mjs), written by the free brain through the Worker
- * (POST /api/voice/:id/brain: Groq first, then the Gemini pool, with the Worker's own keys).
+ * engineering topic (worker/daily-film.mjs), written by the free brain pool through the Worker
+ * (POST /api/voice/:id/brain runs every call through worker/brain-pool.mjs: Groq, the Gemini pool, Workers
+ * AI, Cerebras, Mistral, OpenRouter :free and SambaNova; each only when its key/env exists; GitHub Models
+ * was retired 30 Jul 2026 and is not used). The Worker's own keys serve the providers that are on.
  *
  *   node render/daily-script.mjs --topic <id> --out run/   (SITE, VOICE_ID, VOICE_TICKET from the workflow)
  *
@@ -248,10 +250,12 @@ async function laneCall(c, body, state) {
         const hits = (state.dayHits ??= {});
         hits[model] = (hits[model] ?? 0) + 1;
         lanes.rest(model, Math.min(40, 10 * hits[model]) * 60_000);
+        console.log(`brain: ${model} day limit hit ${hits[model]}x, rests ${Math.min(40, 10 * hits[model])} min (${last.replace(/\s+/g, " ").slice(0, 200)})`);
         continue;
       }
       if (/ 4\d\d /.test(last) && !/ 429 /.test(last) && !/ 413 /.test(last)) throw new Error(`The brain refused the request: ${last.slice(0, 400)}`);
       lanes.rest(model);
+      console.log(`brain: ${model} busy or failed on try ${attempt}, rests 20 s (${last.replace(/\s+/g, " ").slice(0, 200)})`);
     }
   }
   throw new Error(`The free brain did not answer after 40 tries: ${last.slice(0, 400)}`);

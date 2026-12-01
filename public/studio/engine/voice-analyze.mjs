@@ -63,10 +63,12 @@ export function trackPitch(x, sampleRate) {
   const energy = new Float64Array(y.length + 1);
   for (let i = 0; i < y.length; i += 1) energy[i + 1] = energy[i] + y[i] * y[i];
   const f0 = new Float32Array(frames), clarity = new Float32Array(frames);
+  const frameEnergy = new Float32Array(frames);
   const r = new Float64Array(maxLag + 2);
   for (let f = 0; f < frames; f += 1) {
     const s = f * hop;
     const e0 = energy[s + win] - energy[s];
+    frameEnergy[f] = e0 / win;
     if (e0 < win * 1e-8) continue;
     let top = 0;
     for (let lag = minLag - 1; lag <= maxLag + 1; lag += 1) {
@@ -87,7 +89,7 @@ export function trackPitch(x, sampleRate) {
       }
     }
   }
-  return { hopSeconds: hop / rate, offsetSeconds: win / 2 / rate, f0, clarity };
+  return { hopSeconds: hop / rate, offsetSeconds: win / 2 / rate, f0, clarity, energy: frameEnergy };
 }
 
 /**

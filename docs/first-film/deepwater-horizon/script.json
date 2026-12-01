@@ -1,0 +1,165 @@
+{
+  "id": "deepwater-horizon",
+  "title": "Deepwater Horizon: the well that was already finished",
+  "question": "How did a rig lose a well it had already finished drilling?",
+  "runtime": "16-18 minutes",
+  "words": 2391,
+  "chapters": [
+    {
+      "title": "Cold open: nine minutes",
+      "text": "Nine-forty at night, April 20th, 2010. Forty-one miles into the Gulf of Mexico, a drilling rig called Deepwater Horizon is doing the last, dull part of a big job: closing a well. The well is two and a half miles long, the rig is three hundred and ninety-six feet of steel with a crew of a hundred and twenty-six aboard, and the men on the floor have been awake too long, and the work in front of them is paperwork and pressure testing. Then drilling mud starts spilling across the deck. Nine minutes later the rig is on fire. Eleven men will not come home. By the end of this film you will know the four decisions that turned a difficult well into the worst offshore oil spill in American history, and which one the official investigations say mattered most. The government's own estimate of what came out of the seabed is about four point nine million barrels. The question is simpler than that number: how does an industry lose a well it had already finished drilling?",
+      "visuals": [
+        "air shot of the rig at dusk, floodlights on, sea flat and dark",
+        "slow push on the drilling floor at night, mud on steel",
+        "fire on the rig, long lens, black smoke leaning with the wind",
+        "paper: 'eleven men' in the house serif on cream, no photograph",
+        "barrels figure rises as a thin line chart against the Gulf",
+        "the well as a drawn cross-section from seabed to reservoir, no labels yet"
+      ]
+    },
+    {
+      "title": "Chapter one: a well with no room for error",
+      "text": "Start with what Macondo was. Not a shallow-water platform, but an exploratory well drilled from a floating rig in five thousand feet of water, into rock another thirteen thousand feet below that. The government's joint investigation gives the number precisely: a measured depth of eighteen thousand three hundred and sixty feet. The plan had been to go deeper, to about twenty thousand two hundred feet. BP stopped early, and its own geologists wrote why: the well had simply run out of drilling margin. That phrase sounds technical. It is not. It means the weight of mud needed to hold the oil and gas down was coming dangerously close to the weight that would crack the rock and lose the mud into the formation. A rig like this one costs about half a million dollars a day before it pumps a single barrel, and the pressure to keep the clock moving is built into the business, not into any one person. Drillers call the safe space between those two numbers the window. On Macondo, the window had narrowed to almost nothing: the crew had already lost mud into the formation more than once while drilling the last section, a sign that the rock was fragile and the pressures were close together. When the window closes, every barrier on the well becomes load-bearing. The cement at the bottom, the steel casing, the valves on the seabed: none of them has a spare. Keep that in mind, because the next three chapters are all about barriers that were supposed to hold.",
+      "visuals": [
+        "map: Gulf of Mexico, Louisiana coast, the Macondo block marked",
+        "drawn cross-section: 5,000 ft of water, then 13,000 ft of rock, to scale against a human",
+        "paper: '18,360 feet measured depth' with source chip (BOEMRE/USCG, 2011)",
+        "close-up of drilling mud circulating, dark and heavy",
+        "a narrowing gap between two lines on a pressure chart",
+        "steel casing stacked on the deck, painted and numbered",
+        "paper: \"ran out of drilling margin\" with source chip (BOEMRE/USCG, 2011)"
+      ]
+    },
+    {
+      "title": "Chapter two: the cement that was meant to seal it",
+      "text": "The well was being closed for later production, a routine step called temporary abandonment. The plan was to pump cement at the bottom, set a plug near the top, and replace the heavy mud in the pipe with seawater so a production rig could come back later. The cement is the barrier that matters most, and the cement job on Macondo was a compromise from the start. The National Commission's chief counsel found that drilling problems forced a design that depended on getting everything right: a small volume of foam cement, in a narrow space, with little room for error. Halliburton ran laboratory tests on that foam. Some of its own results showed the mix was unstable, and the Commission found that a test of the foam's stability was not completed before the job went ahead. The design had already been changed several times as the well turned out harder than planned. BP also used six centralizers to keep the casing away from the rock wall, when the supplier had recommended twenty-one, and it decided not to wait for more to arrive. Fewer centralizers means the cement can channel. Channeling means the seal has a path through it. The procedure itself called for taking the well severely underbalanced before any additional barrier went in, which is another way of saying the plan made the cement the only thing standing between the reservoir and the rig. None of this was hidden. It was all written down, and it was all approved, by people who had done this work for decades. That is the part that should worry you.",
+      "visuals": [
+        "animated diagram: cement pumped down the casing and up the outside, arrows",
+        "paper: 'six centralizers, twenty-one recommended' with source chip (National Commission, 2011)",
+        "close-up of centralizer fins on casing, rusty and dull",
+        "laboratory bench with foam cement sample, no logos, hands only",
+        "gap forming in a drawn cement column, a thin dark channel",
+        "archive-style still of the rig deck at shift change, silhouette",
+        "wide shot of the Gulf at dusk, no people, no text"
+      ]
+    },
+    {
+      "title": "Chapter three: the test that said the well was safe",
+      "text": "Now the decision the investigations could not get past. Before a well is closed, you run a negative pressure test: you take the weight off the well on purpose and watch whether anything flows back. If the cement is holding, nothing should. On the afternoon of April 20th the crew ran that test, twice. The results were not subtle. Pressure kept showing up where it should not be, on the drill pipe, long after the well should have been quiet. The reading was explained away on the rig floor as a quirk of the equipment, something drillers call a bladder effect. The Commission's report is blunt: the negative pressure test was conducted and interpreted improperly, and the pressure data were not ambiguous. They showed hydrocarbons flowing into the well. On the line the crew expected to see the flow, the pressure read zero, which looked like proof the well was holding; but that line may have been blocked by the spacer fluid, a mix that had never been used on that rig before. A confusing test is easier to misread when the instrument that should settle it is lying. A Schlumberger team that could have run a cement evaluation log had already been sent back to shore, so the test was the only check left. It was read as a pass. The well was not sealed, and everyone on that rig now believed it was. That belief is what makes the next twenty minutes possible.",
+      "visuals": [
+        "gauges on a panel, needles, low light, shallow depth of field",
+        "drawn diagram: drill pipe pressure line climbing while the well is open",
+        "paper: 'the pressure data were not ambiguous' with source chip (National Commission, 2011, ch. 4)",
+        "the cement evaluation unit being craned off, seen from below, no logos",
+        "two men in coveralls reading a screen, faces not identifiable",
+        "seawater displacing mud in a drawn pipe, the level dropping",
+        "wide shot of the Gulf at dusk, no people, no text",
+        "wide shot of the Gulf at dusk, no people, no text"
+      ]
+    },
+    {
+      "title": "Chapter four: the kick",
+      "text": "At about nine-forty that night, mud began to spill onto the rig floor. It kept coming, and it did not stop. The rig had instruments built for exactly this, flow-out sensors, pit levels, pressure gauges, and the crew had drilled the well for months without needing them. What nobody had was time to argue with them. Within minutes the deck was slick and the mud was over the rotary table. This is a kick: gas from the reservoir pushing up through the pipe because the barrier below it is not holding. The crew routed the flow into the rig's mud-gas separator, and gas found its way out through a vent line onto the deck, where hot surfaces and engines were waiting. The Commission found that the rig's gas detection and alarm systems did not give the crew the warning they were designed to give, and that the general alarm came late. Rig crews drill for this exact moment, and the drills assume the gas has somewhere safe to go. Men on the floor had seconds to understand what they were looking at. Then the first explosion. Then a second. The lights went out, the floor became smoke, and men who had been standing next to each other a minute earlier were separated by fire. What had been a drilling problem for a few minutes was now a rescue on a burning rig, forty-one miles from a coast that could not send help fast enough to matter.",
+      "visuals": [
+        "mud spilling over a steel deck, fast, handheld feel",
+        "drawn flow path: reservoir, up the pipe, through the separator, out the vent line",
+        "smoke and flare at night, wide, no faces",
+        "emergency lighting and lifeboats in smoke",
+        "map with distance rings from the rig to the Louisiana coast",
+        "paper: 'nine minutes' from first mud to first explosion, with source chip",
+        "pit-level gauge in close-up, the number falling"
+      ]
+    },
+    {
+      "title": "Chapter five: eleven men",
+      "text": "Eleven men died on Deepwater Horizon. The government's incident overview records seventeen others injured. They were fathers and sons and brothers, from Louisiana and Texas and beyond, and their names are read aloud at a memorial every April. The rig itself was insured and replaceable, worth about five hundred and sixty million dollars. The men were not. The supply vessel Damon Bankston had been ordered to stand five hundred metres away that evening, and that distance is the only reason it could still manoeuvre. Helicopters and boats were hours away; the men in the water that night were saved by the ship that had been told to keep its distance. It took the distress call, launched its fast rescue craft, pulled six men out of the water, and then recovered a hundred and eight more from the lifeboats and the raft, while the rig burned behind them. The fire burned through the night and most of the next day, and on the morning of April 22nd the Deepwater Horizon sank. When it went down, the riser, the almost mile-long pipe that connected the rig to the valves on the seabed, bent and tore. Up to that moment the well had been leaking into a rig. Now it was leaking into the ocean, from a wound a mile underwater that no human hand could reach.",
+      "visuals": [
+        "sea at night with a burning rig on the horizon, very wide",
+        "lifeboat in water, dark, motion blur, no identifiable faces",
+        "the rig listing, morning light, thick smoke",
+        "drawn diagram: the riser bending and separating at the seabed",
+        "black plume beginning at the wellhead, seen from a submersible camera",
+        "paper: the date, April 22, 2010, in the house serif"
+      ]
+    },
+    {
+      "title": "Chapter six: the valve that was supposed to close it",
+      "text": "There was one more barrier, and it was the one everybody trusted: the blowout preventer. A stack of valves the height of a five-storey building and the weight of several hundred cars, sitting on the seabed, designed to shear the pipe and seal the well if everything else failed. It did not close. The Chemical Safety Board's 2014 engineering analysis found at least seven equipment and procedural failures in that stack and its control system. The pipe inside it had buckled as the rig drifted and lost buoyancy, and the buckled pipe blocked the rams that were meant to cut it. The emergency system that should have fired the stack on its own had a battery that could not deliver what was needed. The stack had been built by one company, maintained by another, and signed off under a testing regime that assumed conditions the accident did not provide. Remote vehicles worked it for hours and got nothing. The board's conclusion is the sentence this film is built around: if either the cement at the bottom had held, or the blowout preventer had worked that day, there would have been no blowout. Two independent barriers failed on the same night. That is not a single mistake. That is a system with no margin left in it, and a machine that had been treated as a guarantee when it was only equipment.",
+      "visuals": [
+        "the BOP stack on the seabed, lit by ROV, cold blue",
+        "drawn cutaway of the stack with its rams labelled, no brand names",
+        "buckled pipe inside the stack, technical illustration",
+        "ROV manipulator arm touching steel, barnacles and silt",
+        "paper: 'at least seven failures' with CSB source chip",
+        "one line of the CSB conclusion on paper, then to black for a beat"
+      ]
+    },
+    {
+      "title": "Chapter seven: eighty-seven days",
+      "text": "The well flowed for eighty-seven days. The government's oil budget put the total at roughly four point nine million barrels; the federal court later found a lower figure for what was discharged, about three point one nine million. Either way it is the largest accidental marine oil spill in the history of the industry, and the response became its own engineering project: controlled burns at the surface, skimmers, nearly two million gallons of chemical dispersant, some of it injected a mile down at the wellhead, and a capping stack lowered onto the well in July, at a depth nothing like it had ever been used at before. The well was capped on July 15th, 2010. A relief well, drilled from a second rig, finally intersected Macondo in September and pumped cement into it, and on September 19th the well was sealed for good. On the water, the oil reached beaches and marsh in five states. In the courts, it reached much further: in 2015 BP and the United States and five Gulf states reached a settlement worth twenty point eight billion dollars, the largest with a single entity in the Justice Department's history, including a five and a half billion dollar Clean Water Act penalty, the largest civil penalty in the history of environmental law.",
+      "visuals": [
+        "surface burn of oil at sea, black smoke, wide shot",
+        "map: spill footprint over 87 days, spreading east and west",
+        "ROV and capping stack being lowered, cable in frame",
+        "relief well drilling at night, derrick lights",
+        "paper: '$20.8 billion' and '$5.5 billion' with source chip (DOJ, 2015)",
+        "shoreline with oiled marsh grass, slow pan, no people"
+      ]
+    },
+    {
+      "title": "Chapter eight: what the investigations found",
+      "text": "Three official investigations looked at Macondo, and they agreed on more than they disagreed. The joint BOEMRE and Coast Guard panel named the failure of the cement barrier as the central cause. The National Commission went further: the blowout was not the product of a series of aberrational decisions by a few bad actors, but of systemic failures in risk management, communication, and the government's own oversight of offshore drilling. Its chief counsel traced every technical failure back to a failure of management, and said plainly that better management would almost certainly have prevented the blowout. It also noted something the industry did not want to hear: the same risk factors existed on other deepwater wells. The Chemical Safety Board added the engineering, finding that the industry had been treating the blowout preventer as a guarantee when it was only a machine, and that nobody had tested it against the way it would actually be used. A federal court in 2014 found BP grossly negligent, allocated sixty-seven percent of the fault to BP, thirty percent to Transocean and three percent to Halliburton, and described decisions taken to save time. The Commission's recommendations all pointed one way: if an industry is going to police itself, someone outside it has to check the work. Read together, the reports describe a chain in which every link was approved, documented, and considered normal by the people who made it.",
+      "visuals": [
+        "three report covers fanned on a desk, generic paper, no brand marks",
+        "paper quotes, one per report, with source chips",
+        "drawn chain of decisions, links labelled in plain words",
+        "a hand underlining a line in a thick report, close",
+        "court sketch style: empty bench, no faces",
+        "org chart dissolving into a single unlabelled box"
+      ]
+    },
+    {
+      "title": "Chapter nine: what changed, and what did not",
+      "text": "Washington's first act was structural. The Minerals Management Service, the agency that had both promoted offshore drilling and policed it, was broken into three separate bodies with those jobs split apart, and a new safety agency, BSEE, took over inspections and enforcement. New well-control rules followed, covering cement design, negative pressure testing, and how a blowout preventer must be certified and maintained, and those rules were rewritten again later, in both directions, as governments changed. The industry built a shared containment system so that a capping stack could be on the water in days rather than months. And yet: by 2019 the Gulf of Mexico was producing more oil from deep water than it had before the spill. The same rock, the same pressures, more wells, and a regulator whose budget has never matched the size of the job. Parts of the 2016 well-control rule were rolled back in 2019, and safety groups went to court over it; the argument about how much prevention is worth paying for has not ended. So the question in this film's title still has an edge to it. How does an industry lose a well it had already finished drilling? Not through one spectacular mistake. Through four ordinary decisions, each one reasonable on the day, none of them written down as a risk, in a well with no margin left to absorb them. The men who died went to work on a rig that everyone believed was safe, because the paperwork said it was. The record in this film is three studies: the National Commission's report to the President in 2011, the joint investigation by the offshore regulator and the Coast Guard the same year, and the Chemical Safety Board's analysis of the blowout preventer in 2014.",
+      "visuals": [
+        "paper: three agency names replacing one, drawn as a split box",
+        "inspection clipboard and hard hat on a steel table",
+        "capping stack stored onshore, wide and industrial",
+        "Gulf production chart rising past its 2010 level",
+        "the well cross-section from chapter one, now with the four decisions marked",
+        "final card: 'sources: National Commission 2011 · BOEMRE/USCG 2011 · CSB 2014' on cream paper",
+        "wide shot of the Gulf at dusk, no people, no text"
+      ]
+    }
+  ],
+  "lexicon": [
+    {
+      "term": "Macondo",
+      "say": "ma-KON-doh"
+    },
+    {
+      "term": "Halliburton",
+      "say": "HAL-ih-bur-tun"
+    },
+    {
+      "term": "Schlumberger",
+      "say": "SHLUM-ber-zhay"
+    },
+    {
+      "term": "Transocean",
+      "say": "trans-OH-shun"
+    },
+    {
+      "term": "BOEMRE",
+      "say": "BOM-ree"
+    },
+    {
+      "term": "BSEE",
+      "say": "B-S-E-E"
+    },
+    {
+      "term": "Damon Bankston",
+      "say": "DAY-mon BANK-stun"
+    }
+  ]
+}

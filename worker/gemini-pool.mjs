@@ -69,7 +69,7 @@ export function geminiPool(o) {
     return res;
   });
   const brain = (/** @type {string} */ id) => {
-    if (!brains.has(id)) brains.set(id, geminiModel({ apiKey: o.apiKey, model: id, fetch: guarded(id), ...(o.webSearch === false ? { webSearch: false } : {}), ...(o.sleep ? { sleep: o.sleep } : {}) }));
+    if (!brains.has(id)) brains.set(id, geminiModel({ apiKey: o.apiKey, model: id, fetch: guarded(id), webSearch: o.webSearch === false ? false : o.webSearch, sleep: o.sleep, maxRetries: o.maxRetries }));
     return /** @type {ReturnType<typeof geminiModel>} */ (brains.get(id));
   };
   const models = () => (order ??= (async () => {

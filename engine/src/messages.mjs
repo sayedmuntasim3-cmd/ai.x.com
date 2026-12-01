@@ -152,8 +152,11 @@ export const MESSAGES = Object.freeze({
   "critic.loudness": { en: (p) => `The master is ${p.value} LUFS; the platform target is ${p.low} to ${p.high} LUFS.`, bn: (p) => `মাস্টার ${p.value} LUFS; প্ল্যাটফর্মের লক্ষ্য ${p.low}–${p.high} LUFS।` },
   "critic.peak": { en: (p) => `The true peak is ${p.value} dBTP; above ${p.max} dBTP clips on playback.`, bn: (p) => `ট্রু পিক ${p.value} dBTP; ${p.max} dBTP-এর উপরে গেলে প্লেব্যাকে কেটে যায়।` },
   "critic.flat": { en: (p) => `The loudness range is ${p.value} LU: a narrow wall of sound, with little silence or lift under a reveal (the target is ${p.min} LU or more).`, bn: (p) => `লাউডনেস রেঞ্জ ${p.value} LU: শব্দের সরু দেয়াল, রিভিলের নিচে নীরবতা বা উত্থান কম (লক্ষ্য ${p.min} LU বা বেশি)।` },
+  "critic.ducking": { en: (p) => `The music ducks only ${p.value} dB under speech; it must drop 12-18 dB so the voice stays clear.`, bn: (p) => `সঙ্গীত কথার নিচে মাত্র ${p.value} dB নামে; কণ্ঠ পরিষ্কার রাখতে ১২–১৮ dB নামতে হবে।` },
   "critic.mono": { en: () => "The master is mono; publish a stereo mix (the voice centred, music and effects placed).", bn: () => "মাস্টার মনো; স্টেরিও মিক্স প্রকাশ করুন (কণ্ঠ মাঝে, মিউজিক ও এফেক্ট দুই পাশে)।" },
   "critic.black": { en: (p) => `${p.count} stretch(es) of black picture the script does not ask for.`, bn: (p) => `স্ক্রিপ্টে না থাকা ${p.count}টি কালো ফ্রেম-স্ট্রেচ আছে।` },
+  "critic.empty": { en: (p) => `${p.count} stretch(es) of black or empty picture (${p.at}): no frame of a film may ever be black.`, bn: (p) => `ছবিতে ${p.count}টি কালো বা খালি অংশ (${p.at}): ফিল্মের কোনো ফ্রেম কখনো কালো হতে পারে না।` },
+  "critic.emptyDesign": { en: (p) => `${p.count} low-detail stretch(es) fall on a designed card (a title, map, chart or number), not on a missing picture: counted, not blocked.`, bn: (p) => `${p.count}টি কম-বিস্তারিত অংশ ডিজাইন করা কার্ডের (টাইটেল, ম্যাপ, চার্ট বা সংখ্যা) উপর পড়েছে, হারানো ছবির উপর নয়: গণনা করা হয়েছে, ব্লক করা হয়নি।` },
   "critic.frozen": { en: (p) => `${p.count} frozen stretch(es) of 2 s or more in the picture.`, bn: (p) => `ছবিতে ২ সেকেন্ড বা বেশি সময়ের ${p.count}টি জমে যাওয়া অংশ আছে।` },
   "critic.blurred": { en: (p) => `${p.count} shot(s) are out of focus (${p.share}% of the film): a blurred copy, not a soft background.`, bn: (p) => `${p.count}টি শট ফোকাসের বাইরে (ফিল্মের ${p.share}%): এগুলো ঝাপসা কপি, নরম ব্যাকগ্রাউন্ড নয়।` },
   "critic.flicker": { en: (p) => `${p.count} sudden brightness jump(s) inside a shot: flicker on playback.`, bn: (p) => `একটি শটের ভেতরে ${p.count} বার হঠাৎ উজ্জ্বলতা লাফিয়েছে: প্লেব্যাকে কাঁপুনি দেখাবে।` },
@@ -219,6 +222,7 @@ export const MESSAGES = Object.freeze({
   "voice.stage.started": { en: () => "A film machine took the recording.", bn: () => "একটি ফিল্ম মেশিন রেকর্ডিংটি নিয়েছে।" },
   "voice.stage.intake": { en: (p) => `Listened to the recording: ${p.minutes} min, ${p.lufs} LUFS.`, bn: (p) => `রেকর্ডিং শোনা হয়েছে: ${p.minutes} মিনিট, ${p.lufs} LUFS।` },
   "voice.stage.words": { en: (p) => `Wrote down every word: ${p.count} words, each with its time.`, bn: (p) => `প্রতিটি শব্দ লেখা হয়েছে: ${p.count}টি শব্দ, প্রতিটির সময়সহ।` },
+  "voice.stage.need-surah": { en: () => "We could not be sure which passage this is. Please choose the surah.", bn: () => "কোন অংশটি তা নিশ্চিত হওয়া যায়নি। অনুগ্রহ করে সূরাটি বেছে নিন।" },
   "voice.stage.understand": { en: (p) => `Understood the story: ${p.scenes} scenes.`, bn: (p) => `গল্পটি বোঝা হয়েছে: ${p.scenes}টি দৃশ্য।` },
   "voice.stage.master": { en: () => "Voice mastered (loudness and clarity); the words are unchanged.", bn: () => "ভয়েস মাস্টার করা হয়েছে (জোর ও স্পষ্টতা); শব্দ অপরিবর্তিত।" },
   "voice.stage.pictures": { en: (p) => `Found pictures for the words: ${p.assets} licensed pictures and clips.`, bn: (p) => `কথার সাথে মিলিয়ে ছবি খোঁজা হয়েছে: ${p.assets}টি লাইসেন্সসহ ছবি ও ক্লিপ।` },
@@ -420,6 +424,21 @@ export const MESSAGES = Object.freeze({
   "vm.proof.pitchFailed": { en: (p) => `Pitch check failed: median difference ${p.cents} cents, only ${p.share}% of frames within 20 cents (correlation ${p.correlation}).`, bn: (p) => `সুর (pitch) পরীক্ষা ব্যর্থ: মাঝামাঝি পার্থক্য ${p.cents} সেন্ট, মাত্র ${p.share}% ফ্রেম ২০ সেন্টের মধ্যে (মিল ${p.correlation})।` },
   "vm.proof.pitchUnknown": { en: () => "Too few voiced frames to compare the pitch.", bn: () => "সুর (pitch) তুলনা করার মতো যথেষ্ট স্বরযুক্ত অংশ নেই।" },
   "vm.proof.echoFree": { en: (p) => `Reverb checked: measured decay ${p.rt} s at 500 Hz; no slap-back (strongest late slice ${p.slice} dB) and no repeat (largest rise in the tail ${p.rise} dB).`, bn: (p) => `রিভার্ব পরীক্ষিত: ৫০০ Hz-এ মাপা রেশ ${p.rt} সেকেন্ড; কোনো ফিরে আসা শব্দ নেই (সবচেয়ে জোরালো দেরির অংশ ${p.slice} dB), কোনো পুনরাবৃত্তি নেই (রেশের ভেতরে সর্বোচ্চ উত্থান ${p.rise} dB)।` },
+
+  // Reference judge (D1): our film watched with the same eyes as the winners.
+  "judge.score": { en: (p) => `${p.score} of 100 against the best films in this niche (${p.films} measured films).`, bn: (p) => `এই নিশের সেরা ফিল্মগুলোর তুলনায় ১০০-এর মধ্যে ${p.score} (${p.films}টি মাপা ফিল্ম)।` },
+  "judge.noGaps": { en: () => "The judge found nothing to fix in its checks.", bn: () => "বিচারকের পরীক্ষায় ঠিক করার মতো কিছু পাওয়া যায়নি।" },
+  "judge.unmeasured": { en: (p) => `${p.count} check(s) could not be measured, so they are left out of the score.`, bn: (p) => `${p.count}টি পরীক্ষা মাপা যায়নি, তাই সেগুলো স্কোরের বাইরে রাখা হয়েছে।` },
+  "judge.gap.hook": { en: (p) => `The hook: the first sourced number is spoken at ${p.value} s; the best films do it by ${p.target} s.`, bn: (p) => `শুরুর হুক: প্রথম নির্ভরযোগ্য সংখ্যাটি বলা হয় ${p.value} সেকেন্ডে; সেরা ফিল্মগুলো করে ${p.target} সেকেন্ডের মধ্যে।` },
+  "judge.gap.cuts": { en: (p) => `Cut rate: ${p.value} s per shot on average; the best films cut every ${p.target} s.`, bn: (p) => `কাটের গতি: প্রতি শটে গড়ে ${p.value} সেকেন্ড; সেরা ফিল্মগুলো প্রায় প্রতি ${p.target} সেকেন্ডে কাটে।` },
+  "judge.gap.graphics": { en: (p) => `Maps and diagrams: ${p.value}% of the film; the best films use about ${p.target}%.`, bn: (p) => `ম্যাপ ও ডায়াগ্রাম: ফিল্মের ${p.value}%; সেরা ফিল্মগুলো ব্যবহার করে প্রায় ${p.target}%।` },
+  "judge.gap.pacing": { en: (p) => `Chapter turns: ${p.value} s between turns on average; the best films turn by ${p.target} s.`, bn: (p) => `চ্যাপ্টারের মোড়: গড়ে ${p.value} সেকেন্ড পর পর; সেরা ফিল্মগুলো ${p.target} সেকেন্ডের মধ্যে মোড় নেয়।` },
+  "judge.gap.shape": { en: (p) => `Story shape: the reveal lands at ${p.value}% of the film; the best films reveal at about ${p.target}%.`, bn: (p) => `গল্পের গড়ন: আসল রহস্যটা খোলে ফিল্মের ${p.value}%-এ; সেরা ফিল্মগুলো খোলে প্রায় ${p.target}%-এ।` },
+  "judge.gap.ending": { en: (p) => `The ending names ${p.value} source(s) in its last 30 s; the best films name ${p.target}.`, bn: (p) => `শেষ ৩০ সেকেন্ডে ${p.value}টি সোর্সের নাম আছে; সেরা ফিল্মগুলো নাম দেয় ${p.target}টি।` },
+  "judge.gap.loudness": { en: (p) => `Loudness is ${p.value} LUFS; the house standard is ${p.target} LUFS.`, bn: (p) => `শব্দের মাত্রা ${p.value} LUFS; ঘরের মান ${p.target} LUFS।` },
+  "judge.gap.silence": { en: (p) => `The longest silence is ${p.value} s; the standard is ${p.target} s.`, bn: (p) => `সবচেয়ে লম্বা নীরবতা ${p.value} সেকেন্ড; মান ${p.target} সেকেন্ড।` },
+  "judge.image.ours": { en: () => "Our film", bn: () => "আমাদের ফিল্ম" },
+  "judge.image.theirs": { en: () => "The best films", bn: () => "সেরা ফিল্মগুলো" },
 });
 
 /** Names of gates and stages, in both languages. */

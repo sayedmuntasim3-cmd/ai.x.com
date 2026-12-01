@@ -1,0 +1,29 @@
+{
+ "topic": "deepwater-horizon",
+ "title": "Deepwater Horizon",
+ "assets": 480,
+ "photos": 480,
+ "footage": 0,
+ "licences": {
+  "PUBLIC-DOMAIN": 320,
+  "US-GOV-PD": 43,
+  "CC-BY": 110,
+  "CC0-1.0": 7
+ },
+ "sources": {
+  "wikimedia": 437,
+  "nasa": 43
+ },
+ "builtAt": "2026-11-30T07:03:46.917Z",
+ "refused": {
+  "licence": 212,
+  "small": 188,
+  "duplicate": 37,
+  "logo": 0,
+  "kind": 779,
+  "size": 0,
+  "notPicture": 0,
+  "unrelated": 363
+ },
+ "sourcesWithErrors": 2
+}

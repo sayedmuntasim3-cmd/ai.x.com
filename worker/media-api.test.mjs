@@ -31,6 +31,15 @@ test("the library's routes: sources list, search with cache, other paths left al
   assert.equal(searchOptions(new URL("https://x.test/?q=" + "a".repeat(500)), {}).query.length, 200);
 });
 
+test("the cache key carries the ranking version, so old rankings are never served", async () => {
+  const keys = [];
+  const cache = { match: async (r) => { keys.push(r.url); return undefined; }, put: async () => {} };
+  const search = async (o) => ({ query: o.query, results: [], sources: [{ id: "nasa", status: "empty" }] });
+  const req = new Request("https://x.test/api/media/search?q=hallo");
+  await handleMedia(req, new URL(req.url), {}, { cache, search });
+  assert.match(keys[0], /[?&]v=2(&|$)/);
+});
+
 test("an answer holding NARA results is never cached (NARA's terms)", async () => {
   const store = new Map();
   const cache = { match: async (r) => store.get(r.url)?.clone(), put: async (r, res) => { store.set(r.url, res); } };

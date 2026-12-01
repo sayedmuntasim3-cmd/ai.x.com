@@ -7,6 +7,7 @@
  * shot, overlaps are trimmed), and times are snapped to whole frames, so a
  * 45-minute film never drifts by a frame however many cuts it has.
  */
+import { formatCaptions } from "./captions.mjs";
 import { EDIT_SOUNDS } from "./edit-director.mjs";
 import { isImageUrl, shotParts } from "./film-media.mjs";
 import { parseSceneLines, toSeconds } from "./scene-lines.mjs";
@@ -37,13 +38,14 @@ import { MOTION_PROFILES, decideMove, governTransitions, motionLevel, motionRepo
  * @typedef {"documentary" | "cinematic" | "archive"} FilmLook
  *   documentary: a gentle grade; cinematic: a teal-and-warm grade and 2.39:1 bars (stories, motivation); archive: a faded warm grade (history)
  * @typedef {{ cue: string, start: number, end: number }} MusicSegment
- * @typedef {{ token: string, kind: "bed" | "hit", scene: string, start: number, end: number }} SoundEvent
+ * @typedef {{ token: string, kind: "bed" | "hit", scene: string, start: number, end: number, under?: boolean }} SoundEvent
+ *   `under: true` is a cue that plays under a spoken line (no gap was near): the mix levels it down, the critic still sees the moment marked.
  *   bed: ambience under the whole scene; hit: a one-shot from start (end is the scene's end)
  * @typedef {{ width: number, height: number, fps: number, durationSeconds: number, frames: number, video: VideoSegment[], narration: NarrationItem[], captions: Caption[], music: MusicSegment[], sfx: SoundEvent[], look: FilmLook, notes: string[], breaths?: { start: number, end: number }[], stats: { clips: number, cards: number, black: number, scenes: number }, timing?: { plannedSeconds: number, fittedSeconds: number, stretched: number, shortened: number, grownChapters: number, skipped: string[] }, sound?: { moved: { token: string, from: number, to: number }[], dropped: { token: string, at: number }[] }, motion?: ReturnType<typeof motionReport> }} Timeline
  */
 
 /** The shot plan's closed vocabulary (engine/src/shot-plan.mjs SHOT_TYPES; kept here so the timeline imports nothing from it). */
-const SHOT_TYPE_NAMES = new Set(["live-video", "archival-video", "photo-2.5D", "photo-designed", "title", "kinetic-type", "quote", "document", "timeline"]);
+const SHOT_TYPE_NAMES = new Set(["live-video", "archival-video", "photo-2.5D", "photo-designed", "title", "kinetic-type", "quote", "document", "timeline", "diagram"]);
 const TIME = /^(\d+:\d{2}:\d{2}(?:\.\d+)?)\s*[-–]\s*(\d+:\d{2}:\d{2}(?:\.\d+)?)\s*/;
 const PLACEHOLDER = /\$?\[C\d{2,3}[^\]]*\]/g;
 
@@ -212,7 +214,10 @@ export function captionsFromWords(words, maxChars = 42) {
  * @returns {Caption[]}
  */
 export function captionsForVoice(words, total) {
-  return holdCaptions(captionsFromWords(words), total);
+  // What is written is fixed for reading (captions.mjs): "400 ,000" reads "400,000", a split word
+  // rejoins when the recording uses the joined form, a name is capitalised where the film capitalises
+  // it. The spoken words keep their own times and order.
+  return holdCaptions(formatCaptions(captionsFromWords(words), words), total);
 }
 
 /**
@@ -760,7 +765,9 @@ export function buildTimeline(o) {
           if (move) moves.push(move);
           // The eyes' relevance travels with the shot: the critic gates on it and the contact sheet prints it.
           const relevance = Number(row.why?.relevance ?? row.pick?.relevance);
-          video.push({ ...base, ...(Number.isFinite(relevance) ? { relevance } : {}), sourceIn: still ? 0 : sourceIn, ...(speed < 1 && !still ? { speed } : {}), ...(still ? { still: true } : {}), ...(row.held ? { held: true } : {}), ...(move ? { move } : {}), type: "clip", url: row.pick.mediaUrl, sourcePageUrl: row.pick.sourcePageUrl, licence: row.pick.licence?.name ?? row.pick.licence?.licenseId ?? null, motion: push || still ? "push" : "none", text: "", title: lead && !isChip(cardText("", ost)) ? cardText("", ost) : "", chip: [base.chip, tag].filter(Boolean).join(" · ") });
+          // D3: an illustration is marked on the segment, so the film's own records say which shots were drawn
+          // (its "Illustration" label is already written into the picture by the picker).
+          video.push({ ...base, ...(Number.isFinite(relevance) ? { relevance } : {}), sourceIn: still ? 0 : sourceIn, ...(speed < 1 && !still ? { speed } : {}), ...(still ? { still: true } : {}), ...(row.pick.illustration ? { illustration: true } : {}), ...(row.held ? { held: true } : {}), ...(move ? { move } : {}), type: "clip", url: row.pick.mediaUrl, sourcePageUrl: row.pick.sourcePageUrl, licence: row.pick.licence?.name ?? row.pick.licence?.licenseId ?? null, motion: push || still ? "push" : "none", text: "", title: lead && !isChip(cardText("", ost)) ? cardText("", ost) : "", chip: [base.chip, tag].filter(Boolean).join(" · ") });
         } else {
           notes.push(`${base.id}: no clip picked, a text card stands in.`);
           video.push({ ...base, type: "card", url: null, sourcePageUrl: null, licence: null, motion: "none", text: ((t) => (isChip(t) && tag ? tag : t))(cardText(shot.text, ost)) || tag });
@@ -897,6 +904,19 @@ export function toSrt(captions) {
   return captions.map((c, i) => `${i + 1}\n${ts(c.start)} --> ${ts(c.end)}\n${c.text}\n`).join("\n");
 }
 
+/**
+ * WebVTT captions, what YouTube and every player reads for a film's own caption track.
+ * @param {Caption[]} captions
+ */
+export function toVtt(captions) {
+  const ts = (/** @type {number} */ t) => {
+    const ms = Math.round(t * 1000);
+    const p = (/** @type {number} */ n, /** @type {number} */ w) => String(n).padStart(w, "0");
+    return `${p(Math.floor(ms / 3600000), 2)}:${p(Math.floor(ms / 60000) % 60, 2)}:${p(Math.floor(ms / 1000) % 60, 2)}.${p(ms % 1000, 3)}`;
+  };
+  return "WEBVTT\n\n" + captions.map((c) => `${ts(c.start)} --> ${ts(c.end)}\n${c.text}\n`).join("\n");
+}
+
 /** @param {number} v @param {number} lo @param {number} hi */
 function clamp(v, lo, hi) { return Math.min(hi, Math.max(lo, v)); }
 /** @param {number} n */
@@ -930,9 +950,11 @@ export function placeEffects(sounds, words, o = {}) {
 }
 
 /**
- * The cues a film still lacks: one short sound in the speech gap nearest each designed moment that has no sound within 1.5 s.
- * Never inside a word, never in the first spoken line, whatever the 8 s spacing says (a cue on a designed moment is the
- * critic's own floor).
+ * The cues a film still lacks: one short sound on each designed moment that has no sound within 1.5 s.
+ * First choice is the speech gap nearest the moment, never inside a word and never in the first spoken line.
+ * When speech is continuous there is no such gap — the real film covered only 50 % of its moments against the
+ * critic's 70 % floor — so the cue plays UNDER the line instead (`under: true`, levelled down in the mix).
+ * A documentary marks its turns with a sound under a sentence; it does not leave the turn unmarked.
  * @param {SoundEvent[]} sounds @param {TimedWord[]} words @param {{ start: number, end: number, scene?: string, type?: string, moment?: any, kinetic?: any, counter?: any, chart?: any, map?: any, chapterTitle?: string }[]} video
  * @returns {SoundEvent[]}
  */
@@ -949,15 +971,22 @@ export function missingCues(sounds, words, video) {
     if (all().some((e) => Math.abs(e.start - at) <= 1.5 || (e.start <= at + 0.2 && e.end >= at))) continue;
     const token = v.moment?.kind === "title" || v.chapterTitle ? "AUTO-IMPACT" : "AUTO-WHOOSH";
     const len = SOUND_SECONDS[token];
-    for (let k = 0; k <= 28; k += 1) {
+    let placed = false;
+    for (let k = 0; k <= 28 && !placed; k += 1) {
       for (const sign of k === 0 ? [0] : [-1, 1]) {
         const start = Math.round((at + sign * k * 0.05 * 1) * 100) / 100 + 0;
         if (start < firstLineEnd || start < 0 || start > at + 1.4 || start < at - 1.4) continue;
         if (spoken.some((w) => w.start < start + len && w.end > start - 0.05)) continue;
         added.push({ token, kind: "hit", scene: v.scene ?? "", start, end: Math.round((start + len) * 1000) / 1000 });
-        k = 99;
+        placed = true;
         break;
       }
+    }
+    // Continuous speech: no gap inside the 1.4 s the critic allows. The moment is still marked — the cue
+    // sits on it, under the words, at the level the mix gives an "under" cue. Only the opening line is
+    // kept clean (the story's own rule), and a moment still within reach of an existing cue is left alone.
+    if (!placed && at >= firstLineEnd && !all().some((e) => e.start <= at + 0.2 && e.end >= at)) {
+      added.push({ token, kind: "hit", scene: v.scene ?? "", start: Math.round(at * 1000) / 1000, end: Math.round((at + len) * 1000) / 1000, under: true });
     }
   }
   return added;
@@ -975,6 +1004,8 @@ export function settleSound(sfx, words, video, o = {}) {
   // Every designed moment (title, kinetic line, counter, chart, map) gets its cue: the sound rules above may have moved or
   // left out the one the edit asked for, and the critic wants one within 1.5 s of each. The cue goes in the nearest gap
   // between words; where there is none (the first spoken line, a run of speech) it stays uncovered and the critic says so.
+  // A cue with no gap near its moment plays under the line (under: true): the moment is marked, the voice
+  // still wins the mix. Coverage is measured by the critic on the real edit, never assumed here.
   if (words.length) clear.sounds = [...clear.sounds, ...missingCues(clear.sounds, words, video)];
   const left = sfx.length - clear.sounds.length - clear.dropped.length;
   /** @type {{ start: number, end: number }[]} */

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { curtainWindows, deepestDuckDb, gainPlan, MIX, mergeWindows, musicGainAt, musicGainExpression, quietExpression, scoreReport, voiceWindows } from "./mix.mjs";
+import { MASTER, curtainWindows, deepestDuckDb, gainPlan, linearLoudnorm, MIX, mergeWindows, musicGainAt, musicGainExpression, parseLoudnorm, quietExpression, scoreReport, voiceWindows } from "./mix.mjs";
 
 test("windows that touch merge, so one duck is one ramp", () => {
   assert.deepEqual(mergeWindows([{ start: 1, end: 2 }, { start: 2.05, end: 3 }, { start: 6, end: 7 }]), [{ start: 1, end: 3 }, { start: 6, end: 7 }]);
@@ -15,6 +15,14 @@ test("the music ducks only under the spoken pieces", () => {
     { start: 4, end: 6, file: "/v/b.wav" },
   ];
   assert.deepEqual(voiceWindows(pieces), [{ start: 0, end: 2 }, { start: 4, end: 6 }]);
+});
+
+test("the duck ends with the words, so the score returns where the narrator has stopped", () => {
+  const pieces = [{ start: 0, end: 4, file: "/v/a.wav", spokenSeconds: 2 }, { start: 4, end: 8, file: "/v/b.wav", spokenSeconds: 3.5 }];
+  assert.deepEqual(voiceWindows(pieces), [{ start: 0, end: 2 }, { start: 4, end: 7.5 }]);
+  const plan = gainPlan({ voice: voiceWindows(pieces) });
+  assert.equal(musicGainAt(2.5, plan), MIX.music, "nobody speaks at 2.5 s: the music is back at its own level");
+  assert.ok(Math.abs(musicGainAt(1, plan) - MIX.music * MIX.duck) < 1e-9, "under the words it is ducked");
 });
 
 test("a riser and a flash leave the music out: the reveal lands in a hole, not on a wall", () => {
@@ -79,4 +87,24 @@ test("the ambience of a scene is one level with a hole where the film holds its 
   assert.ok(expr.includes("(t-9.1)") && expr.includes("(10.15-t)"), "counted from the piece's own first sample: " + expr);
   assert.equal(quietExpression([], 0.12), "0.12");
   assert.equal(quietExpression([{ start: 0, end: 5 }], 0.12, { offset: 9 }), "0.12", "a hole before the piece starts is not in it");
+});
+
+test("the master is two passes with one static gain, so the cut's own dynamics survive", () => {
+  // loudnorm's own measurement, as it prints it on stderr.
+  const measured = parseLoudnorm('[Parsed_loudnorm_0 @ 0x55] {\n  "input_i" : "-22.41",\n  "input_tp" : "-3.10",\n  "input_lra" : "5.20",\n  "input_thresh" : "-32.60",\n  "output_i" : "-13.97",\n  "target_offset" : "0.03"\n}');
+  assert.deepEqual(measured, { input_i: -22.41, input_tp: -3.1, input_lra: 5.2, input_thresh: -32.6, target_offset: 0.03 });
+  const filter = linearLoudnorm(measured);
+  assert.match(filter, /I=-14/);
+  assert.match(filter, /TP=-1\.5/);
+  assert.match(filter, /measured_I=-22\.41/);
+  assert.match(filter, /measured_LRA=5\.2/);
+  assert.match(filter, /linear=true/, "one static gain, not a gain that moves with time (that flattened a real film to LRA 0.6)");
+  assert.doesNotMatch(filter, /loudnorm=I=-14:TP=-1\.5:LRA=15[a-z]*$/, "the old dynamic one-pass master is gone");
+});
+
+test("a soundtrack too quiet for loudnorm to measure is refused, never mastered from NaN", () => {
+  assert.equal(parseLoudnorm('{ "input_i" : "-inf", "input_tp" : "-inf", "input_lra" : "0.00", "input_thresh" : "-inf" }'), null);
+  assert.equal(parseLoudnorm("no measurement here"), null);
+  assert.equal(linearLoudnorm(null), "", "no filter: the caller falls back instead of writing a broken master");
+  assert.equal(MASTER.LRA, 11);
 });

@@ -4,3 +4,10 @@ node_modules/
 .dev.vars
 films/
 voice-runs/
+
+# motion proof reel scratch
+docs/missions/proof/motion/work/
+
+# B1 topic banks built locally (files, never in git; the built banks live in R2)
+/banks/
+docs/missions/proof/banks/work/

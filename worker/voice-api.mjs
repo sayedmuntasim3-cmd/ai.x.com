@@ -30,7 +30,13 @@
  *   POST /api/voice/:id/brain            { req: { stage, system, messages, maxTokens } } (or { system, prompt }) one free-brain call (Groq, then Gemini)   (ticket, narration)
  *   POST /api/voice/:id/voice            { bytes } -> open the upload of the daily film's narration; then parts/:n and complete   (ticket, daily film only)
  *   GET  /api/voice/:id/ledger           the channel's Craft Ledger (R2 channel/craft-ledger.json), for the next film's targets   (ticket, or Bearer STUDIO_TOKEN)
+ *   POST /api/voice/:id/illustrate       { prompt } -> a free Workers AI (FLUX.1 schnell) documentary illustration (task D3)   (ticket, narration)
  *   POST /api/voice/:id/ledger           { report, genre? } the finished film's critic measures, recorded under this id   (ticket, or Bearer STUDIO_TOKEN)
+ *   POST /api/voice/:id/judge            the reference judge of this film: score out of 100, the 5 gaps, the measurements   (ticket)
+ *   GET  /api/voice/:id/judge            that judgment   (Bearer STUDIO_TOKEN, or ?ticket=download)
+ *   PUT  /api/voice/:id/judge/image      the side-by-side picture (JPEG, under 4 MB)   (ticket)
+ *   GET  /api/voice/:id/judge/image      that picture   (?ticket=download, or Bearer STUDIO_TOKEN)
+ *   GET  /api/voice/:id/reference        the watched winning films (R2 research/youtube-watch), for the side-by-side   (ticket, or Bearer STUDIO_TOKEN)
  *
  * The recording stays private in R2 (bucket FILMS, voice/<id>/...). Files go up in
  * pieces (R2 multipart), so a 40-minute WAV fits under Cloudflare's 100 MB request
@@ -42,8 +48,12 @@ import { checkMarks } from "../engine/src/quran-marks.mjs";
 import { applySwaps, changedParts, checkEditPack, checkSwaps, EDIT_PACK_VERSION, leanPack, MAX_PACK_BYTES } from "../engine/src/edit-pack.mjs";
 import { addAudience, addRecord, emptyLedger, ledgerJson, parseLedger, recordFromReport } from "../engine/src/craft-memory.mjs";
 import { GROQ_MODELS, GROQ_PROMPT_LIMIT, groqMessages, groqModel, promptTokens } from "./groq.mjs";
+import { freeBrainPool } from "./brain-pool.mjs";
 import { nextDailyTopic } from "./daily-film.mjs";
 import { checkGithubOidc } from "./github-oidc.mjs";
+import { checkJudgeRecord } from "../engine/src/film-judge.mjs";
+import { WATCH_PREFIX } from "./youtube-watch-api.mjs";
+import { prepareBank } from "./github.mjs";
 
 /** The Craft Ledger's one home: next to channel/lessons.json, one ledger for every film of the channel. */
 export const LEDGER_KEY = "channel/craft-ledger.json";
@@ -94,6 +104,9 @@ export const PART_SIZE = 16 * 1024 * 1024;
 export const MAX_AUDIO_BYTES = 2 * 1024 * 1024 * 1024;
 /** Largest finished film accepted back from the runner. */
 export const MAX_FILM_BYTES = 4 * 1024 * 1024 * 1024;
+
+/** What a caption file is served as: SubRip for most editors, WebVTT for YouTube and browsers. */
+export const CAPTION_TYPES = Object.freeze({ srt: "application/x-subrip; charset=utf-8", vtt: "text/vtt; charset=utf-8" });
 /** How long the runner's ticket is good for (the workflow's own limit is 6 hours). */
 export const RUNNER_TICKET_SECONDS = 7 * 3600;
 /** The file types a creator may add as their own photos or clips. */
@@ -109,7 +122,7 @@ export const DOWNLOAD_TICKET_SECONDS = 2 * 3600;
 const AUDIO_TYPES = /** @type {const} */ ({ mp3: "audio/mpeg", wav: "audio/wav", m4a: "audio/mp4", aac: "audio/aac", flac: "audio/flac", ogg: "audio/ogg", opus: "audio/opus", webm: "audio/webm" });
 const ID = /^[0-9a-f-]{36}$/;
 /** The stages the runner reports, in order (each has a message voice.stage.<stage>). */
-export const VOICE_STAGES = /** @type {const} */ (["script", "narrate", "uploaded", "marked", "swaps", "queued", "started", "intake", "words", "understand", "master", "pictures", "render", "check", "deliver", "done"]);
+export const VOICE_STAGES = /** @type {const} */ (["script", "narrate", "uploaded", "marked", "swaps", "queued", "started", "intake", "words", "need-surah", "understand", "master", "pictures", "render", "check", "deliver", "done"]);
 /** Where a film's edit pack lives next to it (one JSON; the film, its recording and its pack share the id). */
 const editPackKey = (/** @type {string} */ id) => `voice/${id}/edit.json`;
 
@@ -155,6 +168,17 @@ export async function checkTicket(secret, id, ticket, purposes, now = Date.now()
 }
 
 /**
+ * The surah field, alone: a number 1-114, or empty (null) meaning "find it from the recording".
+ * @param {unknown} value
+ * @returns {{ ok: true, surah: number | null } | { ok: false }}
+ */
+export function surahField(value) {
+  if (value === undefined || value === null || String(value).trim() === "") return { ok: true, surah: null };
+  const n = Number(value);
+  return Number.isInteger(n) && n >= 1 && n <= 114 ? { ok: true, surah: n } : { ok: false };
+}
+
+/**
  * What the creator asked for, checked. A Quran recitation may come without a
  * surah: the film machine then finds every surah and ayah from the recording's
  * own words (engine/src/quran-locate.mjs) and asks instead of guessing, so the
@@ -179,9 +203,9 @@ export function checkVoiceRequest(body) {
   let ayat = "";
   let reciter = "";
   if (kind === "quran") {
-    const asked = body?.surah === undefined || body?.surah === null || String(body.surah).trim() === "" ? null : Number(body.surah);
-    surah = asked;
-    if (asked !== null && (!Number.isInteger(asked) || asked < 1 || asked > 114)) return { ok: false, error: "The surah must be a number from 1 to 114, or left empty: then the recording is read and every surah and ayah is found for you." };
+    const asked = surahField(body?.surah);
+    if (!asked.ok) return { ok: false, error: "The surah must be a number from 1 to 114, or left empty: then the recording is read and every surah and ayah is found for you." };
+    surah = asked.surah;
     ayat = String(body?.ayat ?? "").trim();
     if (ayat && !/^\d{1,3}(-\d{1,3})?$/.test(ayat)) return { ok: false, error: "Ayat must look like 1-11 (or leave it empty for the whole surah)." };
     reciter = String(body?.reciter ?? "").replace(/[^\p{L}\p{M} .'-]/gu, "").trim().slice(0, 80);
@@ -227,6 +251,8 @@ function statusOf(rec) {
   const last = rec.progress?.at(-1);
   if (!last) return "uploading";
   if (!last.ok) return "failed";
+  // The locator was not sure of the passage: the film waits for the creator to name the surah (POST /surah).
+  if (last.stage === "need-surah") return "needs-surah";
   // A draft is its own state: the film is here, but it did not pass the quality check (never shown as released).
   if (last.stage === "done") return rec.film?.draft ? "draft" : rec.kind === "quran" ? "awaiting-review" : "done";
   if (last.stage === "uploaded") return "uploaded";
@@ -251,7 +277,7 @@ async function save(bucket, rec) {
 /** A record as the creator sees it (no upload ids, no keys). @param {any} rec */
 function publicView(rec) {
   const draft = rec.film?.draft === true;
-  return { id: rec.id, swaps: Array.isArray(rec.swaps) ? rec.swaps.length : 0, kind: rec.kind, topic: rec.topic, fileName: rec.fileName, bytes: rec.bytes, surah: rec.surah, ayat: rec.ayat, reciter: rec.reciter, createdAt: rec.createdAt, status: statusOf(rec), progress: rec.progress ?? [], run: rec.run ?? null, film: rec.film ? { bytes: rec.film.bytes, seconds: rec.film.seconds ?? null } : null, draft, blocks: draft ? cleanBlocks(rec.film?.blocks) : [], release: rec.release ?? null, report: rec.report ?? null, ownFiles: Array.isArray(rec.ownFiles) ? rec.ownFiles : [] };
+  return { id: rec.id, swaps: Array.isArray(rec.swaps) ? rec.swaps.length : 0, kind: rec.kind, topic: rec.topic, fileName: rec.fileName, bytes: rec.bytes, surah: rec.surah, ayat: rec.ayat, reciter: rec.reciter, createdAt: rec.createdAt, status: statusOf(rec), progress: rec.progress ?? [], run: rec.run ?? null, film: rec.film ? { bytes: rec.film.bytes, seconds: rec.film.seconds ?? null } : null, draft, blocks: draft ? cleanBlocks(rec.film?.blocks) : [], release: rec.release ?? null, report: rec.report ?? null, judge: rec.judge ?? null, ownFiles: Array.isArray(rec.ownFiles) ? rec.ownFiles : [] };
 }
 
 /**
@@ -307,6 +333,8 @@ export async function startDailyFilm(env, deps = {}) {
   if (recent) return { ok: false, skipped: true, error: `Today's daily film is already under way (${recent.id}, ${recent.daily.topicId}).` };
   const topic = nextDailyTopic(daily.filter((r) => r.uploaded).map((r) => r.daily.topicId));
   if (!topic) return { ok: false, error: "Every topic in the daily queue (worker/daily-film.mjs) has a film; add more topics." };
+  // B1 part 2: build this topic's picture bank in the background, so its pictures ask the bank first.
+  void prepareBank(env, `${topic.title} ${topic.wiki.join(" ")}`, { ref: env.GITHUB_REF || "main", fetch: deps.fetch }).catch(() => null);
   const id = (deps.uuid ?? (() => crypto.randomUUID()))();
   const rec = { id, kind: "narration", ext: "mp3", fileName: `${topic.id}.mp3`, bytes: 0, topic: topic.title, surah: null, ayat: "", reciter: "", audioKey: `voice/${id}/audio.mp3`, daily: { topicId: topic.id }, createdAt: new Date(now()).toISOString(), progress: [] };
   const site = deps.site || env.SITE_URL;
@@ -390,8 +418,9 @@ export async function handleVoice(request, env, url, deps = {}) {
   /** The daily film's runner writes and voices the film itself, so it may also send the recording. */
   const dailyRunner = Boolean(runner && rec.daily);
 
-  // One call to the free brain (Groq first, then the Gemini pool) with the Worker's own keys: the daily film's
-  // script, and a voiceover film's director, writer and editor (local/voice-film.mjs). Never the paid brain.
+  // One call to the free brain pool with the Worker's own keys: the daily film's script and a voiceover film's
+  // director, writer and editor (local/voice-film.mjs). Every free brain call goes through the pool (Groq, the
+  // Gemini pool, Workers AI, Cerebras, Mistral, OpenRouter :free, SambaNova; each only when its key/env exists).
   // Text only and no web search: the runner's model says so (canSee/canSearch), so stages pick their own path.
   if (sub === "brain" && method === "POST") {
     if (!runner || rec.kind !== "narration") return json({ error: "Wrong ticket." }, 401);
@@ -403,32 +432,27 @@ export async function handleVoice(request, env, url, deps = {}) {
       : { stage: "daily-script", system: [{ text: text(body?.system, 20000) }], messages: [{ role: "user", content: [{ text: text(body?.prompt, 60000) }] }], maxTokens: Number(body?.maxTokens) };
     if (!req.messages.some((m) => m.content.some((c) => c.text))) return json({ error: "Send the prompt." }, 400);
     req.maxTokens = Math.min(Math.max(req.maxTokens || 2000, 256), 16000);
-    // Groq only: Gemini's 20 requests a day are gone long before a 40-minute film is planned, and a call sent there
-    // after Groq's busy minute came back as "daily limit used up" and stopped the film's brain (film ccd86532).
-    if (!env.GROQ_API_KEY || String(env.GROQ ?? "").toLowerCase() === "off") return json({ error: "The free brain (Groq, the GROQ_API_KEY secret) is not set." }, 503);
-    const allowed = String(env.GROQ_MODELS ?? "").split(",").map((m) => m.trim()).filter(Boolean);
-    // The runner names the model it is pacing (render/voice-runner.mjs workerBrain), so each model keeps its own
-    // minute. This route makes one attempt on one model and never sleeps: a Worker forgets the previous request,
-    // so the minute's budget and the retries live with the runner, which hands the wait back in Retry-After.
+    const tokenEstimate = promptTokens(groqMessages(req));
+    if (tokenEstimate > GROQ_PROMPT_LIMIT && !env.GEMINI_API_KEY && !env.CEREBRAS_API_KEY && !env.MISTRAL_API_KEY && !env.OPENROUTER_API_KEY && !env.SAMBANOVA_API_KEY && !env.AI) {
+      // Only Groq is on and the prompt is too big for Groq's minute; no other provider can take it here.
+      return json({ error: `The prompt is about ${tokenEstimate} tokens; Groq takes ${GROQ_PROMPT_LIMIT}. Split it.`, tooLarge: true, tokens: tokenEstimate, limit: GROQ_PROMPT_LIMIT }, 413);
+    }
     const named = String(/** @type {any} */ (body)?.model ?? "").trim();
-    const pinned = named && (allowed.length ? allowed : [...GROQ_MODELS]).includes(named) ? [named] : allowed;
-    const groq = groqModel({ apiKey: env.GROQ_API_KEY, ...(pinned.length ? { models: pinned } : {}), retries: 1, pace: false, ...(deps.fetch ? { fetch: deps.fetch } : {}) });
-    const tokens = promptTokens(groqMessages(req));
-    // Too big for Groq's minute: the runner splits its batch and asks again (413, never another brain).
-    if (tokens > GROQ_PROMPT_LIMIT) return json({ error: `The prompt is about ${tokens} tokens; the free brain takes ${GROQ_PROMPT_LIMIT}. Split it.`, tooLarge: true, tokens, limit: GROQ_PROMPT_LIMIT }, 413);
+    const pool = freeBrainPool({ env, fetch: deps.fetch, log: (l) => console.log(`[voice/${id}/brain] ${l}`), preferModel: named || undefined, preferProvider: named && GROQ_MODELS.includes(named) ? "groq" : undefined, retries: 1, pace: false, maxRetries: 1 });
     try {
-      const r = await groq.call({ ...req, webSearch: false });
-      return json({ text: r.text, model: r.model ?? groq.name, stopReason: r.stopReason, usage: r.usage ?? null, tokens });
+      const r = await pool.call({ ...req, webSearch: false });
+      return json({ text: r.text, model: r.model ?? pool.name, stopReason: r.stopReason, usage: r.usage ?? null, tokens: tokenEstimate });
     } catch (error) {
       const e = /** @type {any} */ (error);
-      if (e?.tooLarge) return json({ error: String(e.message).slice(0, 600), tooLarge: true, tokens, limit: GROQ_PROMPT_LIMIT }, 413);
-      // A busy minute or a used-up day, in Groq's own words, as 429 so the runner itself decides to wait or stop.
-      // The wait Groq named travels back in Retry-After, and a used-up day says so, so the runner can pace.
+      if (e?.tooLarge) return json({ error: String(e.message).slice(0, 600), tooLarge: true, tokens: tokenEstimate, limit: GROQ_PROMPT_LIMIT }, 413);
+      // A busy minute or a used-up day, as 429 so the runner itself decides to wait or stop. The wait Groq
+      // named travels back in Retry-After when available; otherwise the runner uses its own pacing.
+      const status = Number(e?.status) || 429;
       const waitMs = Number(e?.retryAfterMs) || 0;
       return json(
-        { error: e instanceof Error ? e.message.slice(0, 600) : String(e), tokens, daily: Boolean(e?.daily), retryAfterMs: waitMs || null, spentModels: e?.spentModels ?? [] },
-        429,
-        waitMs ? { "retry-after": String(Math.max(1, Math.ceil(waitMs / 1000))) } : {},
+        { error: e instanceof Error ? e.message.slice(0, 600) : String(e), tokens: tokenEstimate, daily: Boolean(e?.daily), retryAfterMs: waitMs || null, spentModels: e?.spentModels ?? [] },
+        status,
+        (waitMs || e?.daily) ? { "retry-after": String(Math.max(1, Math.ceil((waitMs || 60000) / 1000))) } : {},
       );
     }
   }
@@ -486,6 +510,7 @@ export async function handleVoice(request, env, url, deps = {}) {
     rec.progress.push(progressEntry("uploaded", { mb: Math.round(rec.bytes / 1048576) }));
     return start(rec);
   }
+
 
   // The creator's own photos and clips: the film machine lists them and fetches each one
   // (render/voice-runner.mjs `own`), the creator sees what is stored (publicView.ownFiles).
@@ -560,6 +585,22 @@ export async function handleVoice(request, env, url, deps = {}) {
     delete rec.ownUpload;
     await save(bucket, rec);
     return json({ ok: true, files: rec.ownFiles.length });
+
+  // D3: an honest illustration for a sentence no real picture fits, drawn free by Workers AI (FLUX.1 schnell)
+  // through the `ai` binding. The runner asks with its own ticket; the caller burns the "Illustration" label
+  // into the picture, keeps it under 15 % of the film and lists the prompt in the rights report.
+  if (sub === "illustrate" && method === "POST") {
+    if (!runner) return json({ error: "Wrong ticket." }, 401);
+    if (!env.AI) return json({ error: "The Workers AI binding (AI) is not set on this Worker; add it in wrangler.jsonc." }, 503);
+    const body = /** @type {any} */ (await request.json().catch(() => ({})));
+    const prompt = String(body?.prompt ?? "").trim().slice(0, 1000);
+    if (!prompt) return json({ error: "Give a prompt." }, 400);
+    const model = "@cf/black-forest-labs/flux-1-schnell";
+    const out = /** @type {any} */ (await env.AI.run(model, { prompt, steps: 4 }));
+    const b64 = out?.image;
+    if (!b64) return json({ error: "The model returned no image.", model }, 502);
+    return json({ prompt, model, image: `data:image/jpeg;base64,${b64}` });
+
   }
 
   // The Craft Ledger: the runner reads the channel's targets before the shot plan, and records the film after the gate.
@@ -624,6 +665,22 @@ export async function handleVoice(request, env, url, deps = {}) {
     return start(rec);
   }
 
+  // Q4: no surah was typed and the locator was not sure enough, so nothing was rendered (never a guess).
+  // The creator names the surah here and the same recording continues; a typed surah never reaches this.
+  if (sub === "surah" && method === "POST") {
+    if (!owner) return json({ error: "Wrong studio token." }, 401);
+    if (rec.kind !== "quran") return json({ error: "Only a Quran recitation waits for a surah." }, 400);
+    if (statusOf(rec) !== "needs-surah") return json({ error: "This film is not waiting for a surah." }, 409);
+    const body = /** @type {any} */ (await request.json().catch(() => null));
+    const picked = surahField(body?.surah);
+    if (!picked.ok || picked.surah === null) return json({ error: "Choose the surah: a number from 1 to 114." }, 400);
+    const ayat = String(body?.ayat ?? "").trim();
+    if (ayat && !/^\d{1,3}(-\d{1,3})?$/.test(ayat)) return json({ error: "Ayat must look like 1-11 (or leave it empty for the whole surah)." }, 400);
+    rec.surah = picked.surah;
+    if (ayat) rec.ayat = ayat;
+    return start(rec);
+  }
+
   if (sub === "marks" && method === "POST") {
     if (!owner) return json({ error: "Wrong studio token." }, 401);
     if (rec.kind !== "quran") return json({ error: "Ayah marks are for a Quran recitation." }, 400);
@@ -662,7 +719,8 @@ export async function handleVoice(request, env, url, deps = {}) {
     if (rec.uploadId) await bucket.resumeMultipartUpload(rec.audioKey, rec.uploadId).abort().catch(() => {});
     if (rec.filmUpload) await bucket.resumeMultipartUpload(rec.filmUpload.key, rec.filmUpload.uploadId).abort().catch(() => {});
     const ownKeys = Array.isArray(rec.ownFiles) ? rec.ownFiles.map((f) => f.key) : [];
-    await bucket.delete([rec.audioKey, `voice/${id}/film.mp4`, recordKey(id), ...ownKeys]);
+    await bucket.delete([rec.audioKey, `voice/${id}/film.mp4`, `voice/${id}/film.srt`, `voice/${id}/film.vtt`, `voice/${id}/judge.json`, `voice/${id}/judge.jpg`, recordKey(id), ...ownKeys]);
+>>>>>>> origin/main
     return json({ ok: true, deleted: id });
   }
 
@@ -671,6 +729,14 @@ export async function handleVoice(request, env, url, deps = {}) {
     const view = /** @type {any} */ (publicView(rec));
     const dl = await makeTicket(env.STUDIO_TOKEN, id, "download", DOWNLOAD_TICKET_SECONDS, now());
     if (rec.film) view.download = `/api/voice/${id}/film?ticket=${dl}`;
+    // The caption track (C1): a documentary ships no burned-in subtitles, its .srt/.vtt ride beside it
+    // for the YouTube upload. Only the files this film really has are offered.
+    if (rec.captions) {
+      const have = Object.fromEntries(Object.keys(rec.captions).filter((e) => e === "srt" || e === "vtt").map((e) => [e, `/api/voice/${id}/captions/${e}?ticket=${dl}`]));
+      if (Object.keys(have).length) view.captions = have;
+    }
+    // The reference judge (D1): the score, the biggest gaps and the picture beside the closest winner.
+    if (rec.judge) view.judge = { ...rec.judge, image: rec.judgeImage ? `/api/voice/${id}/judge/image?ticket=${dl}` : null };
     // Quran: the reviewer listens to the uploaded recording and taps each ayah end (POST /marks).
     if (rec.kind === "quran" && rec.uploaded) view.listen = `/api/voice/${id}/audio?ticket=${await makeTicket(env.STUDIO_TOKEN, id, "listen", DOWNLOAD_TICKET_SECONDS, now())}`;
     return json(view);
@@ -719,6 +785,62 @@ export async function handleVoice(request, env, url, deps = {}) {
     return new Response(res.body, { status: res.status, headers: { "content-type": res.headers.get("content-type") ?? "application/json", "cache-control": "no-store" } });
   }
 
+  // The reference judge (D1): our film watched with the winners' own schema, scored against their medians.
+  // The runner sends it after the film is delivered; a judgment is data from a model, so it is checked first.
+  if (sub === "judge" && method === "POST") {
+    if (!runner) return json({ error: "Wrong ticket." }, 401);
+    const body = /** @type {any} */ (await request.json().catch(() => null));
+    const checked = checkJudgeRecord(body);
+    if (!checked.ok) return json({ error: checked.error }, 400);
+    const record = { ...checked.value, filmId: id };
+    await bucket.put(`voice/${id}/judge.json`, JSON.stringify(record), { httpMetadata: { contentType: "application/json" } });
+    rec.judge = { score: record.score, outOf: 100, at: record.at, model: record.model, gaps: (record.gaps ?? []).slice(0, 5), unmeasured: (record.checks ?? []).filter((/** @type {any} */ c) => c.earned === null).length };
+    await save(bucket, rec);
+    return json({ ok: true, score: record.score }, 201);
+  }
+
+  if (sub === "judge" && method === "GET") {
+    const allowed = owner || (await checkTicket(env.STUDIO_TOKEN, id, ticket, ["download", "runner"], now()));
+    if (!allowed) return json({ error: "This link has expired. Open the film again in the studio." }, 401);
+    const o = await bucket.get(`voice/${id}/judge.json`);
+    if (!o) return json({ error: "This film has not been judged yet." }, 404);
+    return new Response(o.body, { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
+  }
+
+  if (sub === "judge/image" && method === "PUT") {
+    if (!runner) return json({ error: "Wrong ticket." }, 401);
+    if (!String(request.headers.get("content-type") ?? "").startsWith("image/jpeg")) return json({ error: "The picture must be a JPEG." }, 415);
+    const bytes = new Uint8Array(await request.arrayBuffer());
+    if (!bytes.byteLength || bytes.byteLength > 4_000_000) return json({ error: "The picture must be under 4 MB." }, 400);
+    await bucket.put(`voice/${id}/judge.jpg`, bytes, { httpMetadata: { contentType: "image/jpeg" } });
+    rec.judgeImage = true;
+    await save(bucket, rec);
+    return json({ ok: true, bytes: bytes.byteLength }, 201);
+  }
+
+  if (sub === "judge/image" && method === "GET") {
+    const allowed = owner || (await checkTicket(env.STUDIO_TOKEN, id, ticket, ["download", "runner"], now()));
+    if (!allowed) return json({ error: "This link has expired. Open the film again in the studio." }, 401);
+    const o = await bucket.get(`voice/${id}/judge.jpg`);
+    if (!o) return json({ error: "This film has no side-by-side picture yet." }, 404);
+    return new Response(o.body, { headers: { "content-type": "image/jpeg", "content-length": String(o.size), "cache-control": "no-store" } });
+  }
+
+  // The winning films Gemini already measured, so the runner can put our sheet beside the closest one.
+  if (sub === "reference" && method === "GET") {
+    if (!runner && !owner) return json({ error: "Wrong ticket." }, 401);
+    const page = await bucket.list({ prefix: WATCH_PREFIX, limit: 100 });
+    /** @type {any[]} */
+    const records = [];
+    for (const o of page.objects ?? []) {
+      if (!/\/[A-Za-z0-9_-]{11}\.json$/.test(o.key)) continue;
+      const got = await bucket.get(o.key);
+      if (!got) continue;
+      try { records.push(JSON.parse(await got.text())); } catch { /* a broken record is simply not a reference */ }
+    }
+    return json({ records });
+  }
+
   if (sub === "film" && method === "POST") {
     if (!runner) return json({ error: "Wrong ticket." }, 401);
     const body = /** @type {any} */ (await request.json().catch(() => null));
@@ -732,6 +854,30 @@ export async function handleVoice(request, env, url, deps = {}) {
     rec.filmUpload = { key, uploadId: upload.uploadId, bytes, ...(draft ? { draft: true, blocks: cleanBlocks(body?.blocks) } : {}) };
     await save(bucket, rec);
     return json({ partSize: PART_SIZE, parts: partsFor(bytes) }, 201);
+  }
+
+  // The caption track of the finished film: the runner sends the .srt and the .vtt the render wrote beside
+  // the film, so the film's page can hand them over. Text only, and small: a caption file is never big.
+  const captions = /^captions\/(srt|vtt)$/.exec(sub);
+  if (captions && method === "PUT") {
+    if (!runner) return json({ error: "Wrong ticket." }, 401);
+    const text = await request.text();
+    if (!text.trim() || text.length > 2_000_000) return json({ error: "A caption file must be text under 2 MB." }, 400);
+    const ext = /** @type {"srt" | "vtt"} */ (captions[1]);
+    await bucket.put(`voice/${id}/film.${ext}`, text, { httpMetadata: { contentType: CAPTION_TYPES[ext] } });
+    rec.captions = { ...(rec.captions ?? {}), [ext]: true };
+    await save(bucket, rec);
+    return json({ ok: true });
+  }
+
+  if (captions && method === "GET") {
+    const allowed = owner || (await checkTicket(env.STUDIO_TOKEN, id, ticket, ["download", "runner"], now()));
+    if (!allowed) return json({ error: "This download link has expired. Open the film again in the studio for a new one." }, 401);
+    const ext = /** @type {"srt" | "vtt"} */ (captions[1]);
+    const o = await bucket.get(`voice/${id}/film.${ext}`);
+    if (!o) return json({ error: "This film has no caption file yet." }, 404);
+    const name = `${(rec.topic || rec.fileName.replace(/\.[^.]+$/, "")).replace(/[^\w -]+/g, "").trim().slice(0, 60) || "film"}.${ext}`;
+    return new Response(o.body, { headers: { "content-type": CAPTION_TYPES[ext], "content-length": String(o.size), "cache-control": "no-store", "content-disposition": `attachment; filename="${name}"` } });
   }
 
   if (sub === "film" && method === "GET") {

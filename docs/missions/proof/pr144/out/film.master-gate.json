@@ -1,0 +1,170 @@
+{
+ "id": "master",
+ "verdict": "block",
+ "status": "FAIL",
+ "critical": true,
+ "findings": [
+  {
+   "code": "master.warnings",
+   "severity": "block",
+   "message": {
+    "code": "master.warnings",
+    "params": {
+     "count": 1,
+     "first": "SC0009-1: clip could not be downloaded (the file is 3289 MB, over the 400 MB limit); a text card stands in."
+    },
+    "en": "The renderer reported 1 problem(s): SC0009-1: clip could not be downloaded (the file is 3289 MB, over the 400 MB limit); a text card stands in.",
+    "bn": "রেন্ডারার 1টি সমস্যা জানিয়েছে: SC0009-1: clip could not be downloaded (the file is 3289 MB, over the 400 MB limit); a text card stands in."
+   }
+  }
+ ],
+ "evidence": {
+  "lufs": -13.9,
+  "truePeak": -1.6,
+  "voiced": 9,
+  "narrated": 9,
+  "warnings": 13
+ },
+ "critic": {
+  "verdict": "block",
+  "measures": {
+   "agentFindings": 4,
+   "agentBlocks": 1,
+   "unfilledShots": 0,
+   "samePictures": 0,
+   "logoShots": 1,
+   "textOnBlackCards": 0,
+   "seconds": 72,
+   "shots": 19,
+   "avgShot": 3.79,
+   "longestShot": 5.97,
+   "shortShare": 0,
+   "movingShare": 1,
+   "designedMoments": 4,
+   "designedPerMinute": 3.33,
+   "cueCoverage": 0.5,
+   "firstShot": 2.47,
+   "cutsIn30": 9,
+   "momentsIn30": 3,
+   "lufs": -13.9,
+   "truePeak": -1.6,
+   "lra": 0.6,
+   "channels": 2,
+   "fps": 30,
+   "blurredShots": 0,
+   "flicker": 4,
+   "hook": {
+    "score": 8,
+    "beats": 10,
+    "titleAt": null,
+    "designedFirstMinute": 4,
+    "firstSentenceWords": 11
+   },
+   "hookScore": 8,
+   "busiestMinute": 16,
+   "deadMinutes": 0,
+   "longestTypeRun": 6,
+   "chapterTurns": 0,
+   "unmarkedTurns": 0,
+   "scoreCoveredShare": 1,
+   "longestQuiet": 0,
+   "blurredDesigned": 0,
+   "darkShots": 0,
+   "narrationCoverage": 1,
+   "subtitles": {
+    "coverage": 1,
+    "maxGap": 0,
+    "overlap": 0,
+    "beyond": 0
+   },
+   "repeatsInWindow": 3,
+   "missingMedia": 0,
+   "transitionsRequired": 0,
+   "transitionsMissing": 0,
+   "practice": [
+    {
+     "id": "length",
+     "label": "length in minutes",
+     "value": 1.2,
+     "lo": 12,
+     "hi": 21,
+     "result": "fail"
+    },
+    {
+     "id": "wpm",
+     "label": "narration words a minute",
+     "value": 151,
+     "lo": 140,
+     "hi": 165,
+     "result": "pass"
+    },
+    {
+     "id": "avgShot",
+     "label": "average seconds per shot",
+     "value": 3.8,
+     "lo": 3,
+     "hi": 7,
+     "result": "pass"
+    },
+    {
+     "id": "graphicsShare",
+     "label": "share of shots that are maps, charts or counters",
+     "value": 0.158,
+     "lo": 0.1,
+     "hi": 0.3,
+     "result": "pass"
+    },
+    {
+     "id": "firstGraphic",
+     "label": "first map or diagram at (seconds)",
+     "value": null,
+     "lo": null,
+     "hi": 90,
+     "result": "unknown"
+    },
+    {
+     "id": "firstNumber",
+     "label": "first number or date spoken at (seconds)",
+     "value": 0,
+     "lo": null,
+     "hi": 30,
+     "result": "pass"
+    },
+    {
+     "id": "firstQuestion",
+     "label": "first question asked at (seconds)",
+     "value": null,
+     "lo": null,
+     "hi": 180,
+     "result": "unknown"
+    },
+    {
+     "id": "newBeat",
+     "label": "longest narration without a number, date or question (seconds)",
+     "value": 37,
+     "lo": null,
+     "hi": 30,
+     "result": "fail"
+    }
+   ]
+  },
+  "craft": {
+   "filmId": "0f7e6a6c-1440-4a2b-9c3d-000000000144",
+   "genre": "default",
+   "films": 0,
+   "passing": 0,
+   "learned": [],
+   "index": 97.5,
+   "below": [
+    {
+     "metric": "cueCoverage",
+     "value": 0.5,
+     "target": 0.8,
+     "source": "doctrine"
+    }
+   ]
+  }
+ },
+ "measuredSeconds": 72,
+ "at": "2026-11-30T03:39:52.907Z"
+}

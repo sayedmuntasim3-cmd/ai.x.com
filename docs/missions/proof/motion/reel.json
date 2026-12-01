@@ -1,0 +1,114 @@
+{
+  "reel": "/tmp/aix/docs/missions/proof/motion/reel.mp4",
+  "seconds": 60,
+  "frame": {
+    "width": 1920,
+    "height": 1080,
+    "fps": 30
+  },
+  "scenes": [
+    {
+      "id": "M01",
+      "kind": "moment",
+      "start": 0,
+      "end": 4.5,
+      "proves": "chapter card (number + title, accent rule) over the chapter's strongest picture, as B2 §6 asks, never on plain black",
+      "template": "chapter",
+      "move": "push"
+    },
+    {
+      "id": "M02",
+      "kind": "still",
+      "start": 4.5,
+      "end": 11,
+      "proves": "living photo: eased move on a real archive picture, house grade + 35mm grain, lower third over it",
+      "move": "pan"
+    },
+    {
+      "id": "M03",
+      "kind": "moment",
+      "start": 11,
+      "end": 15.5,
+      "proves": "kinetic type as a compact moment over a moving picture: each word rises out of a mask, the key word in the accent",
+      "template": "kinetic",
+      "move": "drift"
+    },
+    {
+      "id": "M04",
+      "kind": "map",
+      "start": 15.5,
+      "end": 22.5,
+      "proves": "map: fly from the region to the place, pin, name (B2 §3)",
+      "from": "48°",
+      "to": "16.0°"
+    },
+    {
+      "id": "M05",
+      "kind": "route",
+      "start": 22.5,
+      "end": 27,
+      "proves": "map route: the track draws itself between two places (B2 §3)",
+      "drawAt": 2.6
+    },
+    {
+      "id": "M06",
+      "kind": "moment",
+      "start": 27,
+      "end": 33.5,
+      "proves": "big number: a counter with unit and label, as a moment over a moving picture, never type on plain black",
+      "template": "counter",
+      "move": "push"
+    },
+    {
+      "id": "M07",
+      "kind": "timeline",
+      "start": 33.5,
+      "end": 43,
+      "proves": "timeline: a rule draws across, the years arrive, the camera travels (B2 §6)",
+      "template": "timeline"
+    },
+    {
+      "id": "M08",
+      "kind": "quote",
+      "start": 43,
+      "end": 50,
+      "proves": "quote over a darkened real picture, never text on plain black (B2 §5)",
+      "move": "pan"
+    },
+    {
+      "id": "M09",
+      "kind": "document",
+      "start": 50,
+      "end": 56.5,
+      "proves": "document reveal: a paper page under a raking light, the key line highlighted",
+      "template": "document"
+    },
+    {
+      "id": "M10",
+      "kind": "moment",
+      "start": 56.5,
+      "end": 60,
+      "proves": "closing card over a moving picture, the reel's last shot, then its only fade to black (B2 §7)",
+      "template": "kinetic",
+      "move": "drift"
+    }
+  ],
+  "master": {
+    "integratedLufs": -70,
+    "truePeakDbtp": null,
+    "loudnessRangeLu": 0,
+    "black": [],
+    "freezes": [],
+    "empty": [
+      {
+        "start": 16,
+        "end": 43,
+        "seconds": 27,
+        "brightness": 31.37,
+        "entropy": 0.352
+      }
+    ]
+  },
+  "emptyOnCards": 1,
+  "emptyPictures": []
+}

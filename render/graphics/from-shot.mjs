@@ -1,6 +1,6 @@
 // Which Zupona template (if any) draws a timeline shot, read from the FX fields the film already carries
 // (engine/src/timeline.mjs VideoSegment). Null means "keep the ffmpeg drawing", so every shot has a fallback.
-import { TEMPLATES } from "./templates.mjs";
+import { TEMPLATES, diagramFor } from "./templates.mjs";
 
 /** @typedef {{ template: import("./templates.mjs").TemplateName, data: any, alpha: boolean }} Graphic */
 
@@ -24,6 +24,11 @@ export function graphicFor(v, helpers = {}) {
   const st = v.shotType;
   if (v.type === "card" && st === "title" && (v.chapterTitle || text)) return { template: "chapter", data: chapter(v.chapterTitle || text), alpha: false };
   if (v.type === "card" && st === "kinetic-type" && text) return { template: "kinetic", data: { text }, alpha: false };
+  // B3: a "diagram" card is a mechanism the voice explains; the template and its labels come from those words.
+  if (v.type === "card" && st === "diagram" && text) {
+    const d = diagramFor(text);
+    if (d) return { template: d.template, data: d.data, alpha: false };
+  }
   if (v.type === "card" && st === "document" && text) return { template: "document", data: { kind: v.style === "paper" ? "document" : "newspaper", text, highlight: v.highlight ?? "", masthead: v.chip ?? "" }, alpha: false };
   if (v.type === "card" && st === "quote" && text) {
     const q = QUOTE.exec(text);

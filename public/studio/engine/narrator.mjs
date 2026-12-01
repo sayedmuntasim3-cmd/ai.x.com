@@ -17,7 +17,8 @@ import { msg } from "./messages.mjs";
  * @typedef {"cinematic" | "historical" | "science" | "nature" | "investigative" | "islamic-calm"} PresetId
  * @typedef {{ id: PresetId, name: string, speed: number, sentencePause: number, questionPause: number, endPause: number, use: string }} DeliveryPreset
  * @typedef {{ term: string, say: string }} LexiconEntry
- * @typedef {{ text: string, said: string, pauseAfter: number }} NarrationSentence
+ * @typedef {{ text: string, said: string, speed: number, emphasis: boolean, pauseAfter: number }} NarrationClause
+ * @typedef {{ text: string, said: string, pauseAfter: number, clauses: NarrationClause[] }} NarrationSentence
  * @typedef {{ scene: string, text: string, sentences: NarrationSentence[] }} NarrationJob
  * @typedef {{ characters: string[], character_start_times_seconds: number[], character_end_times_seconds: number[] }} Alignment
  */
@@ -90,6 +91,88 @@ export function splitSentences(text) {
 }
 
 /**
+ * The documentary read (task A4): how a narrator breathes inside a sentence, not only between
+ * sentences. A comma is a short breath, a dash a little longer, a chapter turn the longest pause
+ * in the read; a clause carrying a number or a name is read slower, so it lands. These are
+ * numbers of the read itself; the delivery preset still owns the sentence pause and the speed.
+ */
+export const DOCUMENTARY_READ = Object.freeze({
+  /** Seconds of silence where a comma divides a clause (a breath, not a stop). */
+  commaPause: 0.24,
+  /** A semicolon or a colon holds a beat longer than a comma. */
+  strongPause: 0.3,
+  /** A dash is the read's own dramatic beat. */
+  dashPause: 0.32,
+  /** The pause after the last sentence of a chapter (the longest in a film). */
+  chapterPause: 1.2,
+  /** Numbers and names are read at this share of the preset's speed. */
+  emphasisSpeed: 0.94,
+  /** A beat after an emphasised clause, so the number stands on its own. */
+  emphasisPause: 0.08,
+  /** A fragment shorter than this many words is never cut off as its own clause. */
+  minClauseWords: 3,
+});
+
+const CLAUSE_BREAK = /([,;:—–])(\s+)|\s[-–—]\s+/g;
+const EMPHASIS_WORD = /\b(million|billion|trillion|thousand|percent|hundred)\b/i;
+
+/** @param {string} s */
+const wordCount = (s) => s.split(/\s+/).filter(Boolean).length;
+
+/**
+ * What the clause's own punctuation asks for, in seconds of silence.
+ * @param {string} clause
+ */
+export function clausePause(clause) {
+  const tail = clause.trimEnd();
+  if (/[—–]$/.test(tail) || /\s-$/.test(tail)) return DOCUMENTARY_READ.dashPause;
+  if (/[;:]$/.test(tail)) return DOCUMENTARY_READ.strongPause;
+  return DOCUMENTARY_READ.commaPause;
+}
+
+/**
+ * Does this clause carry something a listener must catch: a figure, a price, a share, or a name?
+ * A capital inside the clause (not its first word) is a name; a digit, or a word like "billion",
+ * is a figure. Nothing is guessed beyond that.
+ * @param {string} clause
+ */
+export function carriesEmphasis(clause) {
+  const text = clause.trim();
+  if (/\d/.test(text)) return true;
+  if (/[$£€%]/.test(text)) return true;
+  if (EMPHASIS_WORD.test(text)) return true;
+  const words = text.split(/\s+/).slice(1);
+  return words.some((w) => /^["'“‘(\[]?[A-Z]/.test(w) && !/^(I|I'm|I've|I'll)$/.test(w));
+}
+
+/**
+ * The clauses of one sentence, every character kept (whitespace stays on the left part), so the
+ * pieces join back to the sentence exactly. A decimal (3.5), a thousands comma (1,200) and a
+ * clock time (7:14) are never cut, and a fragment under three words is not its own clause.
+ * @param {string} text
+ * @returns {string[]}
+ */
+export function splitClauses(text) {
+  /** @type {string[]} */
+  const out = [];
+  let start = 0;
+  for (const m of text.matchAll(CLAUSE_BREAK)) {
+    const at = m.index ?? 0;
+    const end = at + m[0].length;
+    const between = text.slice(at - 1, at + 2);
+    // A thousands comma (1,200) and a clock time (7:14) are parts of one figure, not a breath.
+    if (/\d[,:]\d/.test(between)) continue;
+    const left = text.slice(start, end);
+    const right = text.slice(end);
+    if (wordCount(left) < DOCUMENTARY_READ.minClauseWords || wordCount(right) === 0) continue;
+    out.push(left);
+    start = end;
+  }
+  if (start < text.length) out.push(text.slice(start));
+  return out.filter((s) => s.trim());
+}
+
+/**
  * Hard names spelled the way the lexicon says them (S4's pronunciation lexicon).
  * @param {string} text @param {LexiconEntry[]} lexicon
  */
@@ -104,13 +187,18 @@ export function sayWithLexicon(text, lexicon) {
 
 /**
  * What the narrator will say, scene by scene, or why it will not.
- * @param {{ lines: { scene: string, text: string }[], versionId?: string, contentType?: string, preset?: DeliveryPreset, lexicon?: LexiconEntry[] }} input
+ *
+ * Each sentence carries its clauses: the read pauses at every comma and reads a clause with a number
+ * or a name slightly slower (DOCUMENTARY_READ), while the preset keeps the pause at a sentence end.
+ * A scene listed in `chapterStarts` ends a chapter, so its last pause is the chapter turn (1.2 s).
+ * @param {{ lines: { scene: string, text: string }[], versionId?: string, contentType?: string, preset?: DeliveryPreset, lexicon?: LexiconEntry[], chapterStarts?: string[] }} input
  * @returns {{ ok: boolean, blocked: ReturnType<typeof msg> | null, preset: DeliveryPreset, jobs: NarrationJob[], refused: { scene: string, reason: ReturnType<typeof msg> }[] }}
  */
-export function planNarration({ lines, versionId = "en-US", contentType = "documentary", preset, lexicon = [] }) {
+export function planNarration({ lines, versionId = "en-US", contentType = "documentary", preset, lexicon = [], chapterStarts = [] }) {
   const p = preset ?? presetFor({ contentType });
   if (contentType === "quran_recitation") return { ok: false, blocked: msg("narrator.quran"), preset: p, jobs: [], refused: [] };
   if (!ZUPONA_NARRATOR.versions.includes(versionId)) return { ok: false, blocked: msg("narrator.language", { version: versionId }), preset: p, jobs: [], refused: [] };
+  const turns = new Set(chapterStarts);
   /** @type {NarrationJob[]} */
   const jobs = [];
   /** @type {{ scene: string, reason: ReturnType<typeof msg> }[]} */
@@ -122,11 +210,18 @@ export function planNarration({ lines, versionId = "en-US", contentType = "docum
     jobs.push({
       scene: line.scene,
       text: line.text,
-      sentences: parts.map((s, i) => ({
-        text: s,
-        said: sayWithLexicon(s.trim(), lexicon),
-        pauseAfter: i === parts.length - 1 ? p.endPause : /\?["”’)\]]*\s*$/.test(s) ? p.questionPause : p.sentencePause,
-      })),
+      sentences: parts.map((s, i) => {
+        const end = i === parts.length - 1;
+        const pause = end ? (turns.has(line.scene) ? DOCUMENTARY_READ.chapterPause : p.endPause) : /\?["”’)\]]*\s*$/.test(s) ? p.questionPause : p.sentencePause;
+        const pieces = splitClauses(s.trim());
+        const clauses = pieces.map((c, k) => {
+          const emphasis = carriesEmphasis(c);
+          const last = k === pieces.length - 1;
+          const gap = last ? pause : clausePause(c) + (emphasis ? DOCUMENTARY_READ.emphasisPause : 0);
+          return { text: c, said: sayWithLexicon(c.trim(), lexicon), speed: emphasis ? Math.round(p.speed * DOCUMENTARY_READ.emphasisSpeed * 1000) / 1000 : p.speed, emphasis, pauseAfter: Math.round(gap * 1000) / 1000 };
+        });
+        return { text: s, said: sayWithLexicon(s.trim(), lexicon), pauseAfter: pause, clauses };
+      }),
     });
   }
   return { ok: true, blocked: null, preset: p, jobs, refused };

@@ -1,0 +1,49 @@
+DEEPWATER HORIZON — COLD OPEN (0:00–0:30)
+Standalone clip: this text is the first thirty seconds of the film, mixed and cut on its own.
+Narrator: the free Zupona voice (render/narrate.mjs), same take as the full film so the two never disagree.
+
+------------------------------------------------------------
+NARRATION (word for word as it appears in script.json)
+------------------------------------------------------------
+
+00:00  Nine-forty at night, April 20th, 2010.
+00:04  Forty-one miles into the Gulf of Mexico, a drilling rig called Deepwater Horizon
+       is doing the last, dull part of a big job: closing a well.
+00:13  The well is two and a half miles long, the rig is three hundred and ninety-six feet
+       of steel with a crew of a hundred and twenty-six aboard, and the men on the floor
+       have been awake too long.
+00:22  Then drilling mud starts spilling across the deck.
+00:26  Nine minutes later the rig is on fire.
+
+------------------------------------------------------------
+SHOTS (one fact per shot; no frame is a logo, a welcome card or black)
+------------------------------------------------------------
+
+0:00–0:02  Aerial, dusk. The rig lit from its own floodlights, sea flat and almost black.
+           The camera drifts left to right, slow, 6% push. Sound: wind, low bed, no music hit yet.
+0:02–0:04  Water surface at the rig's shadow, close. One gantry light reflected and broken by swell.
+0:04–0:09  MAP: the Gulf of Mexico, Louisiana coast on the right, the Macondo block a small ring
+           41 miles out. The ring pulses once. Source chip: "BOEMRE/USCG 2011".
+0:09–0:13  Cut to the drill floor at night: steel, pipe, mud hose. Hands and boots only, no faces.
+0:13–0:17  DRAWN CROSS-SECTION: 5,000 ft of water, then rock to 18,360 ft measured depth.
+           A thin human figure at the seabed line for scale. The lines draw themselves in 2.5 s.
+0:17–0:22  Slow tilt up the derrick, floodlights flaring, sky going from blue-black to black.
+           Text on paper, small, lower third: "126 aboard".
+0:22–0:26  Deck level, tight: mud spilling over steel, moving fast, handheld. The first sound of
+           the film that is not wind: a low rumble under the bed.
+0:26–0:30  WIDE: the rig with fire at its centre, smoke leaning with the wind, the sea still calm.
+           Hold three seconds. Cut to paper, cream, one line in the house serif: "eleven men".
+           No music under the last two seconds; the rumble stops with the cut.
+
+------------------------------------------------------------
+WHY THESE THIRTY SECONDS
+------------------------------------------------------------
+
+- The first frame is a real picture of the actual subject, moving, with no logo and no title card (scorecard:
+  `coldOpen`).
+- The promise is made inside the thirty seconds: a closing job, nine minutes, eleven men. The central question and the
+  4.9 million barrel figure land at 0:30 in the full film's next paragraph, so the clip ends on the human fact and the
+  film's first chapter picks up the number.
+- One cut every 4–5 seconds, inside the 6-second rule (`cutRate`), and no two moves the same (`motion`).
+- Every number on screen has a source chip (`captions`), and the drawn cross-section is the graphic the film returns to
+  in chapter nine, where the four decisions are marked on the same drawing.

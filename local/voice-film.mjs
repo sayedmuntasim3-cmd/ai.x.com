@@ -52,6 +52,7 @@ import { mediaProviders } from "../engine/src/film-media.mjs";
 import { archiveKeys } from "../engine/src/open-archives.mjs";
 import { brainFromEnv } from "../worker/brain.mjs";
 import { groqLook, groqModel } from "../worker/groq.mjs";
+import { visionPoolFromEnv } from "../worker/vision-pool.mjs";
 import { rerankRun } from "../render/asset-rank/rerank.mjs";
 import { storyPlace } from "../render/film-agents.mjs";
 import { crewMarkdown, runVoiceCrew } from "../engine/src/voice-crew.mjs";
@@ -243,9 +244,21 @@ export function voiceBrain(env, o = {}) {
   const groqOn = env.GROQ_API_KEY && String(env.GROQ ?? "").toLowerCase() !== "off";
   if (env.GEMINI_API_KEY || (env.BRAIN_URL && env.BRAIN_MODEL)) {
     const b = brainFromEnv({ ...env, ANTHROPIC_API_KEY: undefined }, o);
-    // The brain plug names the chain "groq" when Groq runs first (worker/brain.mjs); with a Gemini key set,
-    // the Gemini pool is the fallback behind it, which is what this label says.
-    if (b.ok) return { model: b.model, kind: b.kind === "groq" || (b.kind === "gemini" && groqOn) ? "groq+gemini" : b.kind };
+    // The brain plug returns the free pool (kind "pool") for every free case now; label it by which
+    // providers are on so the old voice-brain labels still hold (groq, groq+gemini, gemini).
+    if (b.ok) {
+      let kind;
+      if (b.kind === "pool") {
+        const geminiOn = Boolean(env.GEMINI_API_KEY) && String(env.GROQ_FALLBACK ?? "").toLowerCase() !== "off";
+        if (groqOn && geminiOn) kind = "groq+gemini";
+        else if (groqOn) kind = "groq";
+        else if (geminiOn) kind = "gemini";
+        else kind = "pool";
+      } else {
+        kind = b.kind === "groq" || (b.kind === "gemini" && groqOn) ? "groq+gemini" : b.kind;
+      }
+      return { model: b.model, kind };
+    }
   }
   if (groqOn) return { model: /** @type {any} */ (groqModel({ apiKey: String(env.GROQ_API_KEY), ...(o.fetch ? { fetch: o.fetch } : {}) })), kind: "groq" };
   // On the GitHub runner the keys stay in the Worker: the free brain is asked through it, with this film's ticket.
@@ -801,14 +814,19 @@ async function main() {
     if (!step4.ok) process.exit(1);
     if (args.eyes === true && args.media === true && step3.kind !== "quran") {
       // The eyes never stop the film: without Python, OpenCLIP or the network the plan's picks stay.
-      const groq = process.env.GROQ_API_KEY && String(process.env.GROQ ?? "").toLowerCase() !== "off" ? String(process.env.GROQ_API_KEY) : "";
+      // They are the whole free pool (Groq -> Gemini -> GitHub Models -> Workers AI -> OpenRouter ->
+      // Mistral), each model id read from its provider's own list at run time, so one used-up free day or
+      // one retired model name cannot leave a film unseen. ZUPONA_VISION=off turns them off.
+      const eyes = String(process.env.ZUPONA_VISION ?? "on").toLowerCase() !== "off" ? visionPoolFromEnv(process.env, { log: (line) => console.log("- " + line) }) : null;
       const t = Date.now();
+      if (eyes) console.log(`- Eyes: ${eyes.order.join(" -> ")}`);
       try {
-        await rerankRun({ run: out, brain: vb.model, look: groq ? groqLook({ apiKey: groq }) : null, topic: typeof args.topic === "string" ? args.topic : undefined, log: (line) => console.log("- " + line) });
-        console.log(`- Eyes done in ${Math.round((Date.now() - t) / 1000)} s.`);
+        await rerankRun({ run: out, brain: vb.model, look: eyes ? eyes.look : null, eyes, topic: typeof args.topic === "string" ? args.topic : undefined, log: (line) => console.log("- " + line) });
+        console.log(`- Eyes done in ${Math.round((Date.now() - t) / 1000)} s${eyes ? ` (${eyes.describe()})` : ""}.`);
       } catch (e) {
-        console.log(`! The eyes could not rank the pictures (${String(/** @type {any} */ (e)?.message ?? e).slice(0, 200)}); the plan's picks stay.`);
+        console.log(`! The eyes could not rank the pictures (${String(/** @type {any} */ (e)?.message ?? e).slice(0, 700)}); the plan's picks stay.`);
       }
+      if (eyes && !eyes.status().serving) console.log(`! The eyes never answered: ${eyes.describe().slice(0, 700)}`);
     }
   } else if (args.master) {
     if (args.kind === "auto") { console.error("--master needs --kind quran or narration when there is no transcript to tell them apart."); process.exit(2); }

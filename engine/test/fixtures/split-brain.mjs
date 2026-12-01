@@ -47,8 +47,14 @@ export function limitedBrain(limit = LIMIT) {
           return reply("## S1\nbeat the best, 10 titles scored");
         case "research-plan":
           return reply("```json\n{\"queries\": [\"Tacoma Narrows Bridge collapse\"]}\n```");
-        case "research": {
+        case "research":
+        case "research:2":
+        case "research:3":
+        case "research:4":
+        case "research:5":
+        case "research:6": {
           // A research file the size of a real one, so the ledger really is too large for one call.
+          // Every part answers with the same facts: a merge keeps them once.
           const facts = Array.from({ length: 12 }, (_, i) => ({ id: `F${String(i).padStart(2, "0")}`, claim: `the bridge's detail ${i} in 1940`, value: `${1940 + i} ${"detail ".repeat(220)}`, sources: ["D1"], confidence: "high", conflict: null }));
           return reply("```json\n" + JSON.stringify({ subject: "Tacoma Narrows", facts, unknowns: [], doNotConfuse: [] }) + "\n```");
         }

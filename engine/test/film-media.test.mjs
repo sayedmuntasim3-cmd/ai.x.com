@@ -49,13 +49,13 @@ test("Pexels and Pixabay results map to licensed candidates; keys go only where 
   const pb = await pixabayProvider({ apiKey: "PB", fetch: f }).search("old mill", "video", signal);
   assert.equal(pb[0].source, "pixabay");
   assert.ok(calls[1].url.includes("key=PB") && !calls[0].url.includes("PB"));
-  assert.deepEqual(mediaProviders({ pixabayKey: "PB" }).map((p) => p.id), ["wikimedia", "nasa", "internet-archive", "loc", "met", "artic", "openverse", "open-archives", "pixabay"], "the free archives need no key");
-  assert.deepEqual(mediaProviders({ archives: false }), []);
+  assert.deepEqual(mediaProviders({ pixabayKey: "PB" }).map((p) => p.id), ["topic-bank", "wikimedia", "nasa", "internet-archive", "loc", "met", "artic", "openverse", "open-archives", "pixabay"], "the topic bank comes first, then the free archives, which need no key");
+  assert.deepEqual(mediaProviders({ archives: false, bank: false }), []);
 });
 
 test("a chapter gets a free clip per shot, with its licence record, and never repeats one within 10 minutes", async () => {
   const { f } = fakeFetch({ perQuery: 3 });
-  const providers = mediaProviders({ pexelsKey: "PX", pixabayKey: "PB", fetch: f });
+  const providers = mediaProviders({ pexelsKey: "PX", pixabayKey: "PB", fetch: f, bank: false });
   const media = await chapterMedia({ chapter: "C1", markdown: USA_C1, providers, sleep: async () => {} });
   assert.equal(media.stats.shots, stockShots(USA_C1).length);
   assert.ok(media.stats.found > 30, JSON.stringify(media.stats));
@@ -81,7 +81,7 @@ test("a clip may come back after 10 minutes; non-free and rate-limited results a
   assert.ok(media.shots.every((s) => s.pick?.id !== "nc:1"));
 
   const limited = fakeFetch({ status: 429 });
-  const none = await chapterMedia({ chapter: "C1", markdown: md, providers: mediaProviders({ pexelsKey: "PX", fetch: limited.f, archives: false }), sleep: async () => {} });
+  const none = await chapterMedia({ chapter: "C1", markdown: md, providers: mediaProviders({ pexelsKey: "PX", fetch: limited.f, archives: false, bank: false }), sleep: async () => {} });
   assert.equal(none.stats.found, 0);
   assert.equal(none.shots[0].trace[0].outcome, "rate_limited");
   assert.equal(limited.calls.length, 1, "after a 429 the provider is closed instead of hammered");
@@ -248,13 +248,13 @@ test("more legal sources: the Library of Congress, the Met, the Art Institute, O
 
   // The run's provider list: every keyless archive, the Smithsonian only with its key.
   const ids = (/** @type {any} */ k) => mediaProviders({ fetch: f, ...k }).map((p) => p.id);
-  assert.deepEqual(ids({}), ["wikimedia", "nasa", "internet-archive", "loc", "met", "artic", "openverse", "open-archives"]);
+  assert.deepEqual(ids({}), ["topic-bank", "wikimedia", "nasa", "internet-archive", "loc", "met", "artic", "openverse", "open-archives"]);
   assert.ok(ids({ smithsonianKey: "K" }).includes("smithsonian"));
 });
 
 test("an evidence shot can be filled from a museum, and the description credits it", async () => {
   const md = "**SC0001** | 0:00:00-0:00:06 | C1 | b | E | C01 | NARR: (wordless) | W 0/0 | ANCHOR: x | SHOTS: (1) R2 Wheat Field with Cypresses, Van Gogh, 1889 | SRC: Met · Q1 \"wheat field cypresses\" | LOOK: L";
-  const media = await chapterMedia({ chapter: "C1", markdown: md, providers: mediaProviders({ fetch: /** @type {any} */ (async (/** @type {string} */ url) => (url.includes("wikimedia") || url.includes("nasa") || url.includes("loc.gov") || url.includes("artic") || url.includes("openverse") ? Response.json({}) : archiveFetch(url))) }), sleep: async () => {} });
+  const media = await chapterMedia({ chapter: "C1", markdown: md, providers: mediaProviders({ fetch: /** @type {any} */ (async (/** @type {string} */ url) => (url.includes("wikimedia") || url.includes("nasa") || url.includes("loc.gov") || url.includes("artic") || url.includes("openverse") ? Response.json({}) : archiveFetch(url))), bank: false }), sleep: async () => {} });
   assert.equal(media.shots[0].pick?.id, "met:436535");
   assert.equal(media.shots[0].pick?.licence.licenseId, "CC0-1.0");
   const { pictureCredits } = await import("../src/film-run.mjs");
@@ -295,18 +295,18 @@ test("a second attempt keeps the shots the first settled and searches only those
   const first = fakeFetch({ perQuery: 3 });
   let n = 0;
   const limited = async (/** @type {string} */ url, /** @type {any} */ init) => { n += 1; if (n > 10) throw new Error("Too many subrequests by single Worker invocation."); return first.f(url, init); };
-  const a = await chapterMedia({ chapter: "C1", markdown: USA_C1, providers: mediaProviders({ pexelsKey: "PX", pixabayKey: "PB", fetch: limited }), sleep: async () => {} });
+  const a = await chapterMedia({ chapter: "C1", markdown: USA_C1, providers: mediaProviders({ pexelsKey: "PX", pixabayKey: "PB", fetch: limited, bank: false }), sleep: async () => {} });
   const settled = a.shots.filter(shotSettled);
   assert.ok(settled.length > 0 && settled.length < a.shots.length, `${settled.length} of ${a.shots.length}`);
   const done = Object.fromEntries(settled.map((r) => [shotKey(r), r]));
   // Second attempt, fresh run: the settled shots make no request; the rest are found.
   const second = fakeFetch({ perQuery: 3 });
-  const b = await chapterMedia({ chapter: "C1", markdown: USA_C1, providers: mediaProviders({ pexelsKey: "PX", pixabayKey: "PB", fetch: second.f }), sleep: async () => {}, done });
+  const b = await chapterMedia({ chapter: "C1", markdown: USA_C1, providers: mediaProviders({ pexelsKey: "PX", pixabayKey: "PB", fetch: second.f, bank: false }), sleep: async () => {}, done });
   assert.equal(b.shots.length, a.shots.length);
   for (const r of settled) assert.equal(b.shots.find((x) => shotKey(x) === shotKey(r)), r);
   assert.ok(b.stats.found > a.stats.found);
   const full = fakeFetch({ perQuery: 3 });
-  await chapterMedia({ chapter: "C1", markdown: USA_C1, providers: mediaProviders({ pexelsKey: "PX", pixabayKey: "PB", fetch: full.f }), sleep: async () => {} });
+  await chapterMedia({ chapter: "C1", markdown: USA_C1, providers: mediaProviders({ pexelsKey: "PX", pixabayKey: "PB", fetch: full.f, bank: false }), sleep: async () => {} });
   assert.ok(second.calls.length < full.calls.length, `${second.calls.length} requests, a full search makes ${full.calls.length}`);
 });
 
@@ -422,4 +422,17 @@ test("NASA: a year in the words is a filter, and a frame-number title is judged 
   await wikimediaProvider({ fetch: commons }).search("Apollo 11 1969", "image");
   assert.equal(asked.length, 2);
   assert.match(asked[1], /^incategory:"Apollo 11" filetype:bitmap$/);
+});
+
+test("the film's own topic bank answers a shot first, through the real ladder and licence filter", async () => {
+  const manifest = { topic: "deepwater-horizon", assets: [
+    { id: "abc123abc123abcd", topic: "deepwater-horizon", kind: "photo", title: "Deepwater Horizon burning in the Gulf of Mexico", caption: "The rig on fire, 2010", credit: "US Coast Guard", licence: "PUBLIC-DOMAIN", file: "abc123abc123abcd.jpg", width: 1920, height: 1440, year: "2010", place: "Gulf of Mexico", keywords: ["deepwater horizon", "fire"] },
+  ] };
+  const md = "**SC0001** | 0:00:00-0:00:06 | C1 | b | E | C01 | NARR: (wordless) | W 0/0 | ANCHOR: x | SHOTS: (1) R2 Deepwater Horizon burning in the Gulf, 2010 | SRC: Bank · Q1 \"Deepwater Horizon fire\" | LOOK: L";
+  const providers = mediaProviders({ bank: { manifest, topic: "deepwater-horizon" }, fetch: /** @type {any} */ (async () => Response.json({})) });
+  assert.equal(providers[0].id, "topic-bank", "the bank is the first rung");
+  const media = await chapterMedia({ chapter: "C1", markdown: md, providers, sleep: async () => {} });
+  assert.equal(media.shots[0].pick?.source, "topic-bank");
+  assert.equal(media.shots[0].pick?.licence.licenseId.length > 0, true);
+  assert.equal(media.stats.bank, 1, "the bank count the proof reads");
 });

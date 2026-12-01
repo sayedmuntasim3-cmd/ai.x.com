@@ -14,20 +14,24 @@
  *   chunked: --part 3/8 renders the picture of part 3 of 8; --join p1.mp4,...,p8.mp4 joins them and mixes the sound once
  *   options: --voice <SC0001.mp3 ...> --music <M01.mp3 ...> --sfx <SND-FX-01.mp3 ...> --width 1920 --height 1080 --fps 30 --work .render --font /path/font.ttf
  */
-import { mapSvg, routeSvgs } from "./maps.mjs";
+import { MAP_FLY, mapSvg, routeSvgs } from "./maps.mjs";
 import { synthSounds } from "./sfx-synth.mjs";
 import { graphicFor } from "./graphics/from-shot.mjs";
 import { renderGraphicFile, loadPlaywright } from "./graphics/render-graphic.mjs";
+import { houseLook } from "./look.mjs";
 import { depthMaps, depthMoveFor, renderDepthShot } from "./depth/depth.mjs";
 
 /** Levels of the synthesised edit sounds in the effects mix. */
 const AUTO_GAIN = { "AUTO-WHOOSH": 0.32, "AUTO-IMPACT": 0.42, "AUTO-BOOM": 0.45, "AUTO-RISER": 0.3, "AUTO-CLICK": 0.22, "AUTO-GLITCH": 0.28 };
+/** A cue that plays under a spoken line (no gap was near) sits 5 dB down: it marks the moment, it never masks the words. */
+const UNDER_SPEECH_GAIN = 0.55;
 /** Where each designed sound sits between the speakers (left, right gains): placed, never all in the centre. */
 const SFX_PAN = { "AUTO-WHOOSH": [0.9, 0.66], "AUTO-CLICK": [0.62, 0.9], "AUTO-GLITCH": [0.5, 0.92], "AUTO-IMPACT": [0.8, 0.8], "AUTO-BOOM": [1, 1], "AUTO-RISER": [0.78, 0.78] };
-import { curtainWindows, deepestDuckDb, gainPlan, mergeWindows, musicGainExpression, quietExpression, scoreReport, voiceWindows } from "./mix.mjs";
+import { MASTER, curtainWindows, deepestDuckDb, gainPlan, linearLoudnorm, mergeWindows, musicGainExpression, parseLoudnorm, quietExpression, scoreReport, voiceWindows } from "./mix.mjs";
 import { critique, designedMoments, measureFilm, measurePicture } from "./critic.mjs";
 import { measureAgents } from "./film-agents.mjs";
 import { holdOverCards, measureTaste, prepareStill } from "./picture-taste.mjs";
+import { emptyStretches, parseSamples } from "./visual-audit.mjs";
 import { attachMoments, momentSounds, planMoments } from "../engine/src/voice-moments.mjs";
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -36,11 +40,14 @@ import { cpus } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { lookFor } from "../engine/src/formats.mjs";
-import { breathWindows, buildTimeline, MAX_VOICE_TEMPO, toSrt } from "../engine/src/timeline.mjs";
+import { breathWindows, buildTimeline, MAX_VOICE_TEMPO, toSrt, toVtt } from "../engine/src/timeline.mjs";
 import { easeExpr, moveFilter, profileFor } from "../engine/src/motion.mjs";
 import { parseSceneLines } from "../engine/src/scene-lines.mjs";
 import { cutBriefs, renderCuts } from "./cuts.mjs";
 import { renderThumbnails, thumbnailBriefs } from "./thumbnails.mjs";
+import { mergePartStats } from "./part-stats.mjs";
+import { applyStandInCard } from "./fallback-card.mjs";
+import { safeClipWindow } from "./clip-probe.mjs";
 
 const SAMPLE_RATE = 48000;
 const MAX_TEMPO = MAX_VOICE_TEMPO;
@@ -89,17 +96,25 @@ export function run(bin, args) {
 /**
  * Measure a finished master instead of assuming it: integrated loudness and
  * true peak (EBU R128), stretches of black picture of 1.5 s or more
- * (deliberate dips are shorter; a card with text is never "black") and
- * stretches of frozen picture of 2 s or more (a still that pretends to move).
+ * (deliberate dips are shorter; a card with text is never "black"),
+ * stretches of frozen picture of 2 s or more (a still that pretends to move),
+ * and every stretch of black or empty frame at half-second resolution (the same
+ * entropy/brightness rule the Quran renderer uses, render/visual-audit.mjs).
+ * blackdetect alone misses a short black flash between two shots (its floor is
+ * 1.5 s); the entropy pass is the one that holds B1's rule that no frame of a
+ * film is ever black or empty.
  * @param {string} file @param {string} [ffmpeg]
- * @returns {Promise<{ integratedLufs: number | null, truePeakDbtp: number | null, loudnessRangeLu: number | null, black: { start: number, end: number, duration: number }[], freezes: { start: number, end: number }[] }>}
+ * @returns {Promise<{ integratedLufs: number | null, truePeakDbtp: number | null, loudnessRangeLu: number | null, black: { start: number, end: number, duration: number }[], freezes: { start: number, end: number }[], empty: { start: number, end: number, seconds: number, brightness: number, entropy: number }[] }>}
  */
 export function measureMaster(file, ffmpeg = "ffmpeg") {
   return new Promise((ok, fail) => {
-    const p = spawn(ffmpeg, ["-nostats", "-hide_banner", "-i", file, "-filter_complex", "[0:a]ebur128=peak=true:framelog=quiet[a];[0:v]scale=160:-2,blackdetect=d=1.5:pix_th=0.05:pic_th=0.999,freezedetect=n=-60dB:d=2[v]", "-map", "[v]", "-map", "[a]", "-f", "null", "-"], { stdio: ["ignore", "ignore", "pipe"] });
+    const p = spawn(ffmpeg, ["-nostats", "-hide_banner", "-i", file, "-filter_complex", "[0:a]ebur128=peak=true:framelog=quiet[a];[0:v]scale=320:-2,blackdetect=d=1.5:pix_th=0.05:pic_th=0.999,freezedetect=n=-60dB:d=2,fps=2,entropy,signalstats,metadata=print:file=-[v]", "-map", "[v]", "-map", "[a]", "-f", "null", "-"], { stdio: ["ignore", "pipe", "pipe"] });
     /** @type {string[]} */
     const kept = [];
     let rest = "";
+    // metadata=print writes to stdout: the frames' own entropy and brightness, twice a second.
+    let printed = "";
+    p.stdout.on("data", (d) => { printed += d; });
     p.stderr.on("data", (d) => {
       const lines = (rest + d).split("\n");
       rest = lines.pop() ?? "";
@@ -114,7 +129,12 @@ export function measureMaster(file, ffmpeg = "ffmpeg") {
       const freezeStarts = kept.map((l) => /freeze_start:\s*([\d.]+)/.exec(l)).filter(Boolean).map((m) => Number(/** @type {RegExpExecArray} */ (m)[1]));
       const freezeEnds = kept.map((l) => /freeze_end:\s*([\d.]+)/.exec(l)).filter(Boolean).map((m) => Number(/** @type {RegExpExecArray} */ (m)[1]));
       const freezes = freezeStarts.map((start, i) => ({ start, end: freezeEnds[i] ?? start }));
-      ok({ integratedLufs: last(/^\s+I:\s+(-?[\d.]+) LUFS/), truePeakDbtp: last(/^\s+Peak:\s+(-?[\d.]+) dBFS/), loudnessRangeLu: last(/^\s+LRA:\s+(-?[\d.]+) LU/), black, freezes });
+      // The picture itself, twice a second: a frame that is dark and plain, or flat at any
+      // brightness, is empty (a black frame or a card with no picture and no words).
+      const samples = parseSamples(printed);
+      const total = samples.length ? samples[samples.length - 1].t : 0;
+      const empty = emptyStretches(samples, { step: 0.5, total });
+      ok({ integratedLufs: last(/^\s+I:\s+(-?[\d.]+) LUFS/), truePeakDbtp: last(/^\s+Peak:\s+(-?[\d.]+) dBFS/), loudnessRangeLu: last(/^\s+LRA:\s+(-?[\d.]+) LU/), black, freezes, empty });
     });
   });
 }
@@ -207,6 +227,42 @@ function runBytes(bin, args) {
     p.on("error", fail);
     p.on("close", (code) => (code === 0 ? ok(Buffer.concat(out)) : fail(new Error(`${bin} exited ${code}: ${err}`))));
   });
+}
+
+/**
+ * Run a command and return its last stderr (loudnorm prints its own measurement there).
+ * @param {string} bin @param {string[]} args
+ * @returns {Promise<string>}
+ */
+function runStderr(bin, args) {
+  return new Promise((ok, fail) => {
+    const p = spawn(bin, args, { stdio: ["ignore", "ignore", "pipe"] });
+    let err = "";
+    p.stderr.on("data", (d) => { err = (err + d).slice(-20000); });
+    p.on("error", fail);
+    p.on("close", (code) => (code === 0 ? ok(err) : fail(new Error(`${bin} exited ${code}: ${err.split("\n").slice(-6).join("\n")}`))));
+  });
+}
+
+/**
+ * B2: the window a clip may use, proven free of black before the renderer frames it.
+ *
+ * A Wikimedia WebM can carry black frames inside it (run 46346019218: 39.5 s and 64 s) that no thumbnail
+ * ever showed. The probe looks at the exact window the shot will cut (`sourceIn`, the shot's own length)
+ * and moves the in-point to the next clean stretch; the answer is cached per (clip, in-point, length) so
+ * a re-render of the same shot costs nothing.
+ * @param {{ src: string, at: number, need: number, ffmpeg: string, cacheDir: string }} o
+ * @returns {Promise<{ start: number, moved: boolean, clean: boolean, problem: string, probed: boolean }>}
+ */
+async function blackGuardedWindow(o) {
+  const key = hash({ clip: o.src, at: Math.round(o.at * 100) / 100, need: Math.round(o.need * 100) / 100 });
+  const file = join(o.cacheDir, `black-${key}.json`);
+  if (existsSync(file)) {
+    try { return JSON.parse(readFileSync(file, "utf8")); } catch { /* a broken cache line is probed again */ }
+  }
+  const win = await safeClipWindow({ file: o.src, at: o.at, need: o.need, ffmpeg: o.ffmpeg });
+  try { writeFileSync(file, JSON.stringify(win)); } catch { /* a cache that cannot be written only costs a probe */ }
+  return win;
 }
 
 /** Ease out (cubic): fast start, soft landing, as a motion designer keys a grow. @param {number} x */
@@ -471,13 +527,9 @@ export async function renderFilm(o) {
   // and saturation pull, a small black-level lift (never crushed) and a very light FIXED grain (the same pattern every frame,
   // so it compresses: random grain on every frame made a 45-minute film grow past 1.5 GB at 360p).
   // Per format: documentary (gentle), cinematic (teal shadows, warm highlights; 2.39:1 bars), archive (faded and warm).
-  const LOOKS = {
-    documentary: "eq=contrast=1.05:saturation=0.9:gamma=0.98,curves=all='0/0.012 1/0.99',noise=alls=3:allf=u",
-    cinematic: "eq=contrast=1.12:saturation=1.06:gamma=0.97,colorbalance=rs=-0.05:gs=-0.01:bs=0.06:rh=0.07:gh=0.02:bh=-0.06,vignette=PI/5",
-    archive: "eq=contrast=1.08:saturation=0.7:gamma=0.97,colorbalance=rh=0.06:gh=0.03:bh=-0.05,vignette=PI/4.5",
-  };
+  // The grades live in render/look.mjs, shared with the motion proof reel, so a film and its proof are one look.
   const filmLook = t.look ?? "documentary";
-  const LOOK = LOOKS[filmLook] ?? LOOKS.documentary;
+  const LOOK = houseLook(filmLook);
   // Cinematic films are framed 2.39:1 with black bars, on every shot, so the frame never jumps.
   const bar = filmLook === "cinematic" ? Math.max(0, Math.round((t.height - t.width / 2.39) / 2)) : 0;
   const BARS = bar ? `drawbox=x=0:y=0:w=iw:h=${bar}:color=black:t=fill,drawbox=x=0:y=ih-${bar}:w=iw:h=${bar}:color=black:t=fill` : "";
@@ -609,10 +661,24 @@ export async function renderFilm(o) {
         stats.clipsFailed += 1;
         warnings.push(`${v.id}: picture could not be downloaded (${error instanceof Error ? error.message : error}); a text card stands in.`);
         type = "card";
+        // Never the renderer's empty dark ground: the shot's own brief goes on the paper card (see
+        // render/fallback-card.mjs; the Apollo and Chicago films both had a black frame here).
+        applyStandInCard(v);
       }
     } else if (type === "clip" && v.url) {
       try {
-        input = [...(v.sourceIn ? ["-ss", String(v.sourceIn)] : []), "-stream_loop", "-1", "-i", await fetchClip(v.url)];
+        const src = await fetchClip(v.url);
+        // B2: black inside the source clip is the film's worst picture defect, so the window is probed
+        // first. A dirty window moves its in-point; a clip with no clean window is never drawn black —
+        // the shot takes the designed stand-in card below and the report names the clip.
+        const need = Math.max(0.2, (Number(v.end) - Number(v.start)) * (v.speed && v.speed < 1 ? v.speed : 1));
+        const win = await blackGuardedWindow({ src, at: Math.max(0, Number(v.sourceIn) || 0), need, ffmpeg, cacheDir: dirs.cards });
+        if (win.moved && win.clean) warnings.push(`${v.id}: the clip's in-point moved from ${Number(v.sourceIn ?? 0).toFixed(1)} s to ${win.start} s (black inside the original window).`);
+        // A probe that could not run leaves the clip unverified (the critic still measures the master);
+        // a probe that ran and found black is a hard stop for this clip.
+        if (!win.probed) warnings.push(`${v.id}: the clip was not checked for black (${win.problem}); it is used unverified.`);
+        else if (!win.clean) throw Object.assign(new Error(win.problem), { black: true });
+        input = [...(win.start ? ["-ss", String(win.start)] : []), "-stream_loop", "-1", "-i", src];
         // Slow motion written in the script stretches the clip before it is framed.
         if (v.speed && v.speed < 1) chain.push(`setpts=PTS/${v.speed}`);
         chain.push(frame);
@@ -620,8 +686,11 @@ export async function renderFilm(o) {
         chain.push(LOOK);
       } catch (error) {
         stats.clipsFailed += 1;
-        warnings.push(`${v.id}: clip could not be downloaded (${error instanceof Error ? error.message : error}); a text card stands in.`);
+        warnings.push(/** @type {any} */ (error)?.black
+          ? `${v.id}: the clip was refused, black picture inside its window (${error instanceof Error ? error.message : error}); a designed card stands in.`
+          : `${v.id}: clip could not be downloaded (${error instanceof Error ? error.message : error}); a text card stands in.`);
         type = "card";
+        applyStandInCard(v);
       }
     }
     const H = t.height;
@@ -657,15 +726,16 @@ export async function renderFilm(o) {
       }
     } else if (type === "card" && v.map) {
       try {
-        // An animated map: the place's country lit, a pin at the centre, a slow push-in and the place's name.
-        const png = join(dirs.cards, `${hash({ map: v.map, w: t.width, h: t.height, v: 1 })}.png`);
+        // An animated map (B2 §3): the country lit, a pin at the centre, then an eased fly from the region
+        // to the place (48° of longitude down to 16°), landing at the raster's own resolution, and its name.
+        const png = join(dirs.cards, `${hash({ map: v.map, w: t.width, h: t.height, v: 2 })}.png`);
         if (!existsSync(png)) {
           const svg = png.replace(/\.png$/, ".svg");
-          writeFileSync(svg, mapSvg({ lat: v.map.lat, lon: v.map.lon, width: t.width * 2, height: t.height * 2 }));
+          writeFileSync(svg, mapSvg({ lat: v.map.lat, lon: v.map.lon, width: t.width * MAP_FLY.zoom, height: t.height * MAP_FLY.zoom, spanDeg: MAP_FLY.wideDeg }));
           await run(ffmpeg, ["-v", "error", "-y", "-i", svg, "-frames:v", "1", png]);
         }
         input = ["-loop", "1", "-framerate", String(t.fps), "-i", png];
-        chain.push(`zoompan=z='1+0.14*on/${v.frames}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=${t.width}x${t.height}:fps=${t.fps}`, "setsar=1", LOOK);
+        chain.push(`zoompan=z='1+${MAP_FLY.zoom - 1}*${easeExpr("inOut", v.frames)}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=${t.width}x${t.height}:fps=${t.fps}`, "setsar=1", LOOK);
         if (v.map.label && font) chain.push(`drawtext=expansion=none:textfile='${escPath(writeText(v.map.label.toUpperCase(), "map-label"))}':fontfile='${escPath(font)}':fontcolor=white:fontsize=${Math.round(H * 0.052)}:box=1:boxcolor=black@0.55:boxborderw=${Math.round(H * 0.014)}:x=w/2+${Math.round(H * 0.06)}:y=h/2-${Math.round(H * 0.1)}:alpha='min(1,max(0,(t-0.35)/0.4))'`);
         mapped = true;
       } catch (error) {
@@ -921,10 +991,15 @@ export async function renderFilm(o) {
     return /** @type {any} */ (report);
   }
   log(o.joinParts ? `picture: ${o.joinParts.length} parts joined` : "picture: joined");
+  // A joined film's counters come from its parts: each part wrote its own report beside its picture
+  // (parts/part-N.part.json, uploaded with the part). The Apollo film of 28 Nov 2026 reported
+  // "0 transitions, 0 designed shots" from the join alone, while its timeline asked for three
+  // transitions and one moment — the report the gate reads must be the film's, not the join's.
+  if (o.joinParts) mergePartStats(stats, warnings, o.joinParts);
 
   // 2. Narration: each scene's voice in its slot, sped up at most 15%, silence elsewhere.
   //    One-track films (the voice system): the recording itself, untouched in time.
-  /** @type {{ start: number, end: number, file: string | null, scene: string | null }[]} */
+  /** @type {{ start: number, end: number, file: string | null, scene: string | null, spokenSeconds?: number }[]} */
   const pieces = [];
   let clock = 0;
   const narrationFile = join(o.workDir, "narration.wav");
@@ -955,8 +1030,11 @@ export async function renderFilm(o) {
     if (p.file) {
       const spoken = await mediaDuration(p.file, ffprobe);
       const slot = samples / SAMPLE_RATE;
+      const fits = spoken > slot ? Math.min(MAX_TEMPO, spoken / slot) : 1;
+      // How long this piece really speaks: the music ducks under the words, not over the empty tail of a scene.
+      p.spokenSeconds = Math.min(slot, spoken / fits);
       if (spoken > slot) {
-        tempo = Math.min(MAX_TEMPO, spoken / slot);
+        tempo = fits;
         if (spoken / tempo > slot + 0.05) warnings.push(`${p.scene}: voice is ${spoken.toFixed(1)} s for a ${slot.toFixed(1)} s scene; ${(spoken / tempo - slot).toFixed(1)} s cut. Shorten the narration or lengthen the scene.`);
         else if (tempo > 1.01) warnings.push(`${p.scene}: voice sped up ${Math.round((tempo - 1) * 100)}% to fit its scene.`);
       }
@@ -1083,7 +1161,7 @@ export async function renderFilm(o) {
     events.forEach((e, i) => {
       const file = /** @type {string} */ (sfxFiles[e.token]);
       // Synthesised edit sounds sit a little lower than the script's own effects, so they support rather than shout.
-      const gain = AUTO_GAIN[/** @type {keyof typeof AUTO_GAIN} */ (e.token)] ?? 0.45;
+      const gain = (AUTO_GAIN[/** @type {keyof typeof AUTO_GAIN} */ (e.token)] ?? 0.45) * (/** @type {any} */ (e).under ? UNDER_SPEECH_GAIN : 1);
       if (e.kind === "bed") {
         // The bed runs at a low level, and goes quiet where the film holds its breath before a reveal.
         inputs.push("-stream_loop", "-1", "-i", file);
@@ -1107,10 +1185,11 @@ export async function renderFilm(o) {
   //    breath before a designed reveal, the effects sit where an editor put them. The mix is normalised to
   //    the platform loudness with a wide loudness range kept (a film is not a flat wall of sound).
   mkdirSync(dirname(resolve(o.outFile)), { recursive: true });
-  // Inputs: 0 picture, 1 voice, then music and effects when present.
+  // The soundtrack pass's own inputs: 0 voice, then music and effects when present (the picture is muxed
+  // later, from the mastered soundtrack).
   const extra = [musicFile, sfxFile].filter((f) => f !== null);
-  const musicIn = musicFile ? 2 : -1;
-  const sfxIn = sfxFile ? (musicFile ? 3 : 2) : -1;
+  const musicIn = musicFile ? 1 : -1;
+  const sfxIn = sfxFile ? (musicFile ? 2 : 1) : -1;
   const duckPlan = gainPlan({ voice: voiceWindows(pieces), curtains: mergeWindows([...curtainWindows(sounds), ...(t.breaths ?? [])], 0.2) });
   // The duck is what the voice does to the music; the curtains are separate holes in the plan.
   const duckDb = deepestDuckDb(duckPlan.filter((w) => w.gain > 0));
@@ -1121,27 +1200,56 @@ export async function renderFilm(o) {
   const parts = [];
   const layers = [];
   if (musicIn > 0) {
-    parts.push(`[1:a]aformat=channel_layouts=stereo,asplit=2[voice][key]`);
+    parts.push(`[0:a]aformat=channel_layouts=stereo,asplit=2[voice][key]`);
     parts.push(`[${musicIn}:a]aformat=channel_layouts=stereo,volume='${musicGainExpression(duckPlan)}':eval=frame[bed]`);
     parts.push(`[bed][key]sidechaincompress=threshold=0.03:ratio=12:attack=8:release=320:makeup=1[ducked]`);
     layers.push("[voice]", "[ducked]");
-  } else { parts.push(`[1:a]aformat=channel_layouts=stereo[voice]`); layers.push("[voice]"); }
+  } else { parts.push(`[0:a]aformat=channel_layouts=stereo[voice]`); layers.push("[voice]"); }
   if (sfxIn > 0) { parts.push(`[${sfxIn}:a]aformat=channel_layouts=stereo[fx]`); layers.push("[fx]"); }
-  parts.push(`${layers.join("")}amix=inputs=${layers.length}:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=15[a]`);
-  const mix = extra.length
-    ? [...extra.flatMap((f) => ["-i", /** @type {string} */ (f)]), "-filter_complex", parts.join(";"), "-map", "0:v", "-map", "[a]"]
-    : ["-map", "0:v", "-map", "1:a", "-af", "loudnorm=I=-14:TP=-1.5:LRA=15"];
-  const mux = (/** @type {string[]} */ m) => run(ffmpeg, ["-v", "error", "-y", "-i", videoFile, "-i", narrationFile, ...m, "-c:v", "copy", "-ar", String(SAMPLE_RATE), "-ac", "2", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", o.outFile + ".part.mp4"]);
+  parts.push(`${layers.join("")}amix=inputs=${layers.length}:normalize=0[a0]`);
   // Loudness normalisation needs sound and at least 3 s; on pure digital silence it yields NaN and the encoder stops.
   const anySound = pieces.some((p) => p.file) || extra.length > 0;
-  const plain = ["-map", "0:v", "-map", "1:a"];
-  if (!anySound || t.durationSeconds < 3) await mux(plain);
-  else {
-    try { await mux(mix); } catch (error) {
+  // 5a. The soundtrack itself, before any mastering: voice, ducked score, effects, exactly as cut.
+  /** @type {string | null} */
+  let soundtrack = null;
+  if (anySound) {
+    soundtrack = join(dirs.audio, `master-${hash({ graph: parts.join(";"), extras: extra.map((f) => basename(/** @type {string} */ (f))) })}.wav`);
+    if (!existsSync(soundtrack)) {
+      const args = extra.length
+        ? ["-filter_complex", parts.join(";"), "-map", "[a0]"]
+        : ["-filter_complex", "[0:a]aformat=channel_layouts=stereo[a0]", "-map", "[a0]"];
+      await run(ffmpeg, ["-v", "error", "-y", "-i", narrationFile, ...extra.flatMap((f) => ["-i", /** @type {string} */ (f)]), ...args, "-ar", String(SAMPLE_RATE), "-ac", "2", "-c:a", "pcm_s16le", soundtrack + ".part.wav"]);
+      renameSync(soundtrack + ".part.wav", soundtrack);
+      // Counted only when it was actually rendered: a re-render reuses the soundtrack (and its measured master).
+      stats.audioRendered += 1;
+    }
+  }
+  // 5b. Master it in two measured passes: pass 1 reads the mix's own loudness, pass 2 applies ONE static
+  //     gain (linear). One-pass loudnorm works in dynamic mode, a gain that moves with time; on a real film
+  //     it re-levelled the soundtrack and the master measured LRA 0.6 LU — a wall of sound. Linear keeps
+  //     the dynamics the edit was cut with, so a breath is a breath and a hit is a hit.
+  let masterFilter = "";
+  let masterMeasurement = null;
+  if (soundtrack) {
+    try {
+      masterMeasurement = parseLoudnorm(await runStderr(ffmpeg, ["-hide_banner", "-nostats", "-i", soundtrack, "-af", `loudnorm=I=${MASTER.I}:TP=${MASTER.TP}:LRA=${MASTER.LRA}:print_format=json`, "-f", "null", "-"]));
+      masterFilter = linearLoudnorm(masterMeasurement);
+    } catch (error) {
+      warnings.push(`The mix could not be measured for its master (${error instanceof Error ? error.message.slice(0, 200) : error}).`);
+    }
+    if (!masterFilter) warnings.push("The master's measurement was unusable (near-silence); one-pass normalisation is used instead.");
+  }
+  const encode = ["-c:v", "copy", "-ar", String(SAMPLE_RATE), "-ac", "2", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart"];
+  /** @param {string} audio @param {string} filter */
+  const muxAudio = (audio, filter) => run(ffmpeg, ["-v", "error", "-y", "-i", videoFile, "-i", audio, ...(filter ? ["-af", filter] : []), "-map", "0:v", "-map", "1:a", ...encode, o.outFile + ".part.mp4"]);
+  if (soundtrack && t.durationSeconds >= 3) {
+    try { await muxAudio(soundtrack, masterFilter || `loudnorm=I=${MASTER.I}:TP=${MASTER.TP}:LRA=${MASTER.LRA}`); } catch (error) {
       if (!/NaN|Inf/.test(String(error))) throw error;
       warnings.push("Loudness normalisation failed on this soundtrack (near-silent); the mix was written without it.");
-      await mux(extra.length ? [...extra.flatMap((f) => ["-i", /** @type {string} */ (f)]), "-filter_complex", parts.join(";").replace(",loudnorm=I=-14:TP=-1.5:LRA=15", ""), "-map", "0:v", "-map", "[a]"] : plain);
+      await muxAudio(soundtrack, "");
     }
+  } else {
+    await muxAudio(soundtrack ?? narrationFile, "");
   }
   renameSync(o.outFile + ".part.mp4", o.outFile);
   // 6. Check the master itself: the loudness target and black picture are measured, not assumed.
@@ -1200,10 +1308,15 @@ export async function renderFilm(o) {
   // The eyes' per-shot relevance (M3) reaches the gate too, not only the `why` field of a media file.
   // The critic also reads which scenes really carry a voice (a single recording voices them all) and the edit plans,
   // so a scene that lost its narration or a transition the editor asked for cannot pass unnoticed.
-  const critic = critique(t, { master: mixed, durationSeconds: t.durationSeconds, fps: t.fps, width: t.width, height: t.height }, { channels, freezes: mixed?.freezes ?? [], relevance: t.video.map((v) => (Number.isFinite(v.relevance) ? /** @type {number} */ (v.relevance) : NaN)), ...(o.oneTrack ? {} : { voiced: pieces.filter((p) => p.file && p.scene).map((p) => /** @type {string} */ (p.scene)) }), edits: o.edits ?? [], ...(o.craft ? { craft: o.craft } : {}), ...(o.oneTrack ? { voiceFilm: true } : {}), ...(taste ? { taste } : {}), ...(agents ? { agents } : {}), ...(picture ? { blurred: picture.blurred, blurredDesigned: picture.blurredDesigned ?? [], flicker: picture.flicker, dark: picture.dark ?? [] } : {}) });
+  // B4: the duck the mix actually applies is measured on the plan itself and reaches the critic, so a mix
+  // whose music never drops under the voice is stopped here (the check was dead while nothing passed it).
+  const duckingDb = pieces.some((p) => p.file) ? Math.abs(duckDb) : null;
+  const critic = critique(t, { master: mixed, durationSeconds: t.durationSeconds, fps: t.fps, width: t.width, height: t.height }, { channels, ...(duckingDb !== null ? { duckingDb } : {}), freezes: mixed?.freezes ?? [], relevance: t.video.map((v) => (Number.isFinite(v.relevance) ? /** @type {number} */ (v.relevance) : NaN)), ...(o.oneTrack ? {} : { voiced: pieces.filter((p) => p.file && p.scene).map((p) => /** @type {string} */ (p.scene)) }), edits: o.edits ?? [], ...(o.craft ? { craft: o.craft } : {}), ...(o.oneTrack ? { voiceFilm: true } : {}), ...(taste ? { taste } : {}), ...(agents ? { agents } : {}), ...(picture ? { blurred: picture.blurred, blurredDesigned: picture.blurredDesigned ?? [], flicker: picture.flicker, dark: picture.dark ?? [] } : {}) });
   if (critic.verdict === "block") for (const f of critic.findings.filter((x) => x.severity === "block")) warnings.push(`Critic: ${f.en}`);
   const base = o.outFile.replace(/\.mp4$/i, "");
+  // The caption track ships beside the film, for the YouTube upload: SubRip and WebVTT of the same cues.
   writeFileSync(base + ".srt", toSrt(t.captions));
+  writeFileSync(base + ".vtt", toVtt(t.captions));
   const licences = [...new Map(t.video.filter((v) => v.type === "clip").map((v) => [v.url, { url: v.url, sourcePageUrl: v.sourcePageUrl, licence: v.licence }])).values()];
   // What the Edit Director's plan put on screen (punch-ins and shakes drawn, glitches into scenes).
   const edit = { punchIns: t.video.reduce((n, v) => n + (v.type === "black" ? 0 : editMotionCount(v, t.fps).punchIns), 0), shakes: t.video.reduce((n, v) => n + (v.type === "black" ? 0 : editMotionCount(v, t.fps).shakes), 0), glitches: t.video.filter((v) => v.transition === "glitch" && !v.fadeIn).length };

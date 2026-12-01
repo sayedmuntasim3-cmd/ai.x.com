@@ -17,7 +17,7 @@
  * Without Python or the model the old picks stay and the reason is printed: the film never stops here.
  */
 import { execFile, spawn } from "node:child_process";
-import { copyFile, mkdtemp, readFile, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -30,6 +30,9 @@ import { chooseByWords, judgePicture } from "../critic.mjs";
 import { namedQueries, subjectOf } from "../../engine/src/picture-ladder.mjs";
 import { mainTerms } from "../../engine/src/archive-guard.mjs";
 import { groqLook, groqModel } from "../../worker/groq.mjs";
+import { VISION_MIN_SCORE, createVisionCache, scorePictures } from "../../engine/src/vision-picker.mjs";
+import { visionPoolFromEnv } from "../../worker/vision-pool.mjs";
+import { ILLUSTRATION_CAP, ILLUSTRATION_LABEL, workerIllustrator } from "../../engine/src/illustration.mjs";
 
 const run = promisify(execFile);
 
@@ -720,6 +723,70 @@ export function chooseSequence(shots, windowSeconds = Infinity) {
   });
 }
 
+/**
+ * D2: the free eyes score a shot's top candidates before the cut is chosen. The batched question lives in
+ * engine/src/vision-picker.mjs; this adapter hands it the free per-picture look the film already uses
+ * (the critic's own eyes), keeps a verdict cache per (picture, sentence), and never scores a picture
+ * twice. A candidate the model could not read comes back null (unknown), never 0.
+ * @param {{ id?: string, sentence?: string, heard?: string }} shot
+ * @param {any[]} candidates
+ * @param {(question: string, imageUrl: string) => Promise<string>} look
+ * @param {Map<string, any>} cache
+ * @param {number} [pool]
+ * @returns {Promise<{ scores: Map<string, { score: number | null, reason: string }>, best: number | null, scored: number }>}
+ */
+export async function visionScoreShot(shot, candidates, look, cache, pool = 3) {
+  const sentence = String(shot?.sentence || shot?.heard || "");
+  const res = await scorePictures(null, [{ key: String(shot?.id ?? "shot"), sentence, candidates }], { look, cache, pool, minScore: VISION_MIN_SCORE });
+  const r = res[0] ?? { scores: [], bestScore: null, scored: 0 };
+  /** @type {Map<string, { score: number | null, reason: string }>} */
+  const scores = new Map();
+  for (const s of r.scores ?? []) {
+    const id = String(/** @type {any} */ (s.candidate)?.id ?? s.candidate ?? "");
+    if (id) scores.set(id, { score: s.score ?? null, reason: String(s.reason ?? "").slice(0, 160) });
+  }
+  return { scores, best: r.bestScore ?? null, scored: r.scored ?? 0 };
+}
+
+/** The bytes of a data: URL, or null. @param {string} url */
+function dataUrlBytes(url) {
+  const m = /^data:[^;,]+;base64,([\s\S]+)$/.exec(String(url ?? ""));
+  if (!m) return null;
+  try { return Buffer.from(m[1], "base64"); } catch { return null; }
+}
+
+/** Fonts a label can use, first found. */
+const LABEL_FONTS = [
+  "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+  "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
+  "/usr/share/fonts/truetype/freefont/FreeSansBold.ttf",
+  "/System/Library/Fonts/Helvetica.ttc",
+];
+
+/**
+ * D3: draw the "Illustration" label into the picture itself, bottom right, so no illustration can ever
+ * appear on screen without it whatever the renderer does. Null when the label cannot be drawn: the
+ * caller then refuses the illustration instead of showing an unlabelled one.
+ * @param {Buffer} bytes @param {string} file @param {string} label @param {string} [ffmpeg]
+ * @returns {Promise<string | null>}
+ */
+export async function labelIllustration(bytes, file, label = ILLUSTRATION_LABEL, ffmpeg = "ffmpeg") {
+  const raw = file.replace(/\.jpg$/i, ".raw.jpg");
+  await writeFile(raw, bytes);
+  const font = LABEL_FONTS.find((f) => existsSync(f));
+  const text = String(label).replace(/[':\\]/g, " ");
+  const draw = `drawtext=text='${text}':x=w-tw-40:y=h-th-40:fontsize=36:fontcolor=white@0.92:box=1:boxcolor=black@0.35:boxborderw=12${font ? `:fontfile='${font}'` : ""}`;
+  try {
+    await run(ffmpeg, ["-v", "error", "-y", "-i", raw, "-vf", draw, "-frames:v", "1", "-update", "1", file], { timeout: 120_000 });
+    await rm(raw, { force: true });
+    return existsSync(file) ? file : null;
+  } catch {
+    await rm(raw, { force: true });
+    await rm(file, { force: true });
+    return null;
+  }
+}
+
 /** @param {string} p */
 const readJson = async (p) => JSON.parse(await readFile(p, "utf8"));
 /** @param {string} p */
@@ -746,7 +813,7 @@ function relayFetch(relay) {
  * every picture shot is searched from its own sentence (the free brain writes the searches, else code),
  * video first; archives only in a historical scene. After OpenCLIP chooses, the critic's eyes (`look`)
  * check every pick against its sentence; a miss is re-picked from the next candidates, at most twice.
- * @param {{ run: string, python?: string, env?: Record<string, string | undefined>, log?: (s: string) => void, sheet?: boolean, brain?: { call: (req: any) => Promise<{ text?: string }> } | null, look?: ((question: string, imageUrl: string) => Promise<string>) | null, topic?: string }} o
+ * @param {{ run: string, python?: string, ffmpeg?: string, env?: Record<string, string | undefined>, log?: (s: string) => void, sheet?: boolean, brain?: { call: (req: any) => Promise<{ text?: string }> } | null, look?: ((question: string, imageUrl: string) => Promise<string>) | null, eyes?: { describe?: () => string, status?: () => any } | null, illustrate?: ((sentence: string, options?: Record<string, any>) => Promise<any>) | null, topic?: string }} o
  */
 export async function rerankRun(o) {
   const t0 = Date.now();
@@ -819,10 +886,14 @@ export async function rerankRun(o) {
       const names = qs.slice(0, Math.min(5, s.nameCount || 5));
       const arch = (await Promise.all(names.flatMap((q) => [search(q, "video", archives), search(q, "image", archives)]))).flat();
       const relevant = arch.filter((c) => c && aboutNames(c, s.names ?? []));
+      // A broadcaster's footage carries the station's logo and is refused later (logoSource): count only
+      // logo-free records when deciding whether the archives already hold enough to skip stock name searches,
+      // so a named shot whose archives are all broadcaster footage still fetches logo-free alternatives.
+      const logoFree = relevant.filter((c) => !logoSource(/** @type {any} */ (c)));
       lists.push(Promise.resolve(arch));
       const mood = qs.slice(s.nameCount || 5);
-      for (const q of relevant.length >= 3 ? mood : qs) lists.push(search(q, "video", stock));
-      if (relevant.length < 3 && qs[0]) lists.push(search(qs[0], "image", stock));
+      for (const q of logoFree.length >= 3 ? mood : qs) lists.push(search(q, "video", stock));
+      if (logoFree.length < 3 && qs[0]) lists.push(search(qs[0], "image", stock));
     } else {
     // Video first: every search on stock video; stills only from the best search; archives only for real history.
     for (const q of qs) {
@@ -946,6 +1017,43 @@ export async function rerankRun(o) {
     ranked.sort((a, b) => b.total - a.total);
     return { s, start: s.start, historic, ranked, refused, seen: (candidatesOf.get(s) ?? []).length };
   });
+  // D2 (phone 2, after B1): every candidate picture is scored by free eyes before it is chosen, and a
+  // candidate under 7 is never placed. The eyes read the shot's top candidates against the sentence heard
+  // over it; the verdicts are cached per (picture, sentence) so a retry and a re-pick cost nothing. When
+  // the free model runs out, the rest is left unscored (unknown), never refused on a guess.
+  /** @type {Map<string, { score: number | null, reason: string }>} */
+  const vision = new Map();
+  // One vision provider going quiet (a used-up day, a retired model id) is a fact the summary states in
+  // the provider's own words: run 46346019218 hid it behind one generic sentence and nobody could fix it.
+  const visionStats = { scored: 0, banned: 0, shots: 0, stopped: "", served: /** @type {string | null} */ (null), errors: /** @type {{ provider: string, model: string | null, status: number | null, message: string }[]} */ ([]) };
+  if (o.look) {
+    const pool = Math.max(1, Number(env.ZUPONA_VISION_POOL) || 3);
+    const visionCache = createVisionCache();
+    let silent = 0;
+    for (const p of plan) {
+      if (!p.s.sentence || !p.ranked.length) continue;
+      let r;
+      try { r = await visionScoreShot(p.s, p.ranked.slice(0, pool).map((x) => x.c), /** @type {any} */ (o.look), visionCache, pool); }
+      catch (e) { visionStats.stopped = String(/** @type {any} */ (e)?.message ?? e).slice(0, 400); break; }
+      visionStats.scored += r.scored;
+      visionStats.shots += 1;
+      silent = r.scored ? 0 : silent + 1;
+      for (const [id, v] of r.scores) vision.set(`${p.s.id}|${id}`, v);
+      /** @type {any} */ (p.s).vision = { best: r.best, scored: r.scored, pool };
+      const before = p.ranked.length;
+      p.ranked = p.ranked.filter((x) => {
+        const v = vision.get(`${p.s.id}|${/** @type {any} */ (x.c).id}`);
+        return !v || v.score === null || v.score >= VISION_MIN_SCORE;
+      });
+      visionStats.banned += before - p.ranked.length;
+      // Three shots in a row with no verdict: the eyes are not answering. Say why, in their own words.
+      if (silent >= 3) { visionStats.stopped = /** @type {any} */ (o).eyes?.describe?.() ?? "three shots in a row got no verdict from the free eyes"; break; }
+    }
+    const eyeState = /** @type {any} */ (o).eyes?.status?.();
+    if (eyeState) { visionStats.served = eyeState.serving ?? null; visionStats.errors = eyeState.errors ?? []; }
+    if (visionStats.shots) log(`Vision: ${visionStats.scored} candidate picture(s) scored with the sentence they play over; ${visionStats.banned} under ${VISION_MIN_SCORE}/10 refused before the cut${visionStats.stopped ? `; scoring stopped (${visionStats.stopped.slice(0, 300)})` : ""}.`);
+  }
+
   // The critic, before the cut is chosen: the free brain reads each shot's best candidates by their tags
   // against the line heard over it. A candidate that does not show the line is banned for that shot; one
   // that does moves up. When none of a shot's ten fit, the next ten are offered (at most two re-picks).
@@ -1025,6 +1133,44 @@ export async function rerankRun(o) {
   }
   const lookSeconds = (Date.now() - t2) / 1000;
 
+  // D3: a sentence no real picture fits (D2 refused every candidate, the words critic refused too) and no
+  // designed moment covers gets an honest, labelled illustration from Workers AI, at most 15 % of the film.
+  // The label is drawn into the picture itself; the prompt of each one is written to illustrations.json for
+  // the rights report. With no studio URL or token, no illustration is made and the film keeps its cards.
+  /** @type {{ shot: string, sentence: string, prompt: string, file: string, label: string }[]} */
+  const illustrations = [];
+  const illustrationStats = { cap: 0, made: 0, failed: 0 };
+  if (o.illustrate) {
+    illustrationStats.cap = Math.floor(plan.length * ILLUSTRATION_CAP);
+    const dir = join(o.run, "illustrations");
+    if (illustrationStats.cap > 0) await mkdir(dir, { recursive: true });
+    for (let i = 0; i < plan.length && illustrationStats.made < illustrationStats.cap; i += 1) {
+      const p = plan[i];
+      const sentence = String(p.s.sentence || p.s.heard || "");
+      if (chosen[i] || p.ranked.length || !sentence) continue;
+      let ill = null;
+      try { ill = await /** @type {any} */ (o.illustrate)(sentence, { subject: sentence }); } catch (e) { illustrationStats.failed += 1; log(`Illustration: ${p.s.id} not drawn (${String(/** @type {any} */ (e)?.message ?? e).slice(0, 120)}).`); continue; }
+      const bytes = dataUrlBytes(ill?.image ?? "");
+      if (!bytes) { illustrationStats.failed += 1; continue; }
+      const file = join(dir, `${p.s.id}.jpg`);
+      const labelled = await labelIllustration(bytes, file, ILLUSTRATION_LABEL, o.ffmpeg ?? env.ZUPONA_FFMPEG ?? "ffmpeg");
+      if (!labelled) {
+        illustrationStats.failed += 1;
+        log(`Illustration: ${p.s.id} was drawn but the "${ILLUSTRATION_LABEL}" label could not be written into it, so it is not used.`);
+        continue;
+      }
+      // A synthetic pick in the cut's own shape: the report writes it like any other pick.
+      chosen[i] = /** @type {any} */ ({
+        c: { id: `illustration:${p.s.id}`, title: `${ILLUSTRATION_LABEL} — ${sentence.slice(0, 80)}`, mediaType: "image", source: "illustration", mediaUrl: `file://${labelled}`, previewUrl: `file://${labelled}`, licence: { licenseId: "AI-generated", name: "Illustration (Workers AI FLUX.1 schnell)" }, illustration: true, prompt: ill.prompt, label: ILLUSTRATION_LABEL },
+        total: 0, score: {}, phash: null, col: null, scale: null, sequence: null,
+      });
+      illustrationStats.made += 1;
+      illustrations.push({ shot: String(p.s.id), sentence, prompt: String(ill.prompt ?? ""), file: labelled, label: ILLUSTRATION_LABEL });
+    }
+    if (illustrationStats.made || illustrationStats.failed) log(`Illustrations: ${illustrationStats.made} labelled illustration(s) where no real picture scored ${VISION_MIN_SCORE} (the cap is ${illustrationStats.cap} of ${plan.length} shots, 15 %); ${illustrationStats.failed} could not be made.`);
+    await writeFile(join(o.run, "illustrations.json"), JSON.stringify({ style: ILLUSTRATION_LABEL, cap: illustrationStats.cap, shots: plan.length, made: illustrationStats.made, failed: illustrationStats.failed, illustrations }, null, 1));
+  }
+
   // The other candidates, kept (render/autofix.mjs): a film blocked on a shot's own picture is re-picked from
   // these in the same rank order, without searching again and without a lower relevance floor.
   const candidateShots = plan.map((p) => ({
@@ -1051,8 +1197,9 @@ export async function rerankRun(o) {
       s.review = textPicks.has(p.s) ? "text" : "eyes";
       s.alternates = p.ranked.filter((x) => x.c.id !== c.id).slice(0, 3).map((x) => x.c.id);
       const critic = verdicts.get(`${s.id}|${c.id}`) ?? null;
-      s.why = { by: `OpenCLIP ${ans.model}`, ...pick.score, scale: pick.scale ?? null, provider: c.source, licence: s.pick.licence?.licenseId ?? null, candidates: p.seen, passed: p.ranked.length, refused: p.refused, sequence: pick.sequence ?? null, before, critic, repicks: repicks.get(p) ?? 0, record: recordClass(c, p.historic), textMatch: textPicks.has(p.s) };
+                                      s.why = { by: /** @type {any} */ (c).illustration ? "illustration" : `OpenCLIP ${ans.model}`, ...pick.score, scale: pick.scale ?? null, provider: c.source, licence: s.pick.licence?.licenseId ?? null, candidates: p.seen, passed: p.ranked.length, refused: p.refused, sequence: pick.sequence ?? null, before, critic, repicks: repicks.get(p) ?? 0, record: recordClass(c, p.historic), textMatch: textPicks.has(p.s), vision: /** @type {any} */ (c).illustration ? { best: null, by: "illustration" } : (vision.get(`${s.id}|${c.id}`) ?? null), ...(/** @type {any} */ (c).illustration ? { label: ILLUSTRATION_LABEL, prompt: /** @type {any} */ (c).prompt } : {}) };
       if (critic?.fits === false) s.review = "critic-miss";
+      if (/** @type {any} */ (c).illustration) { s.status = "illustration"; s.review = "illustration"; }
     }
     report.push({ scene: s.scene, shot: s.shot, start: s.start, sentence: s.sentence ?? null, queries: s.queries ?? [], before, after: s.pick?.id ?? null, kind: s.pick?.kind ?? null, scale: pick?.scale ?? null, sequence: pick?.sequence ?? null, why: s.why ?? null, // The candidates keep their own picture and licence: "My films" offers them as swaps, and only a
       // free-licence clip with a picture may be offered (engine/src/edit-pack.mjs checks it again).
@@ -1090,6 +1237,15 @@ export async function rerankRun(o) {
     // The shots whose pick needed no look, and the searches: how many one chapter asked, and how many were
     // distinct (a query two shots share is one search).
     textDecided: textPicks.size,
+    vision: {
+      ...visionStats,
+      min: VISION_MIN_SCORE,
+      unknown: picks.filter((r) => !r.why?.vision).length,
+      belowSeven: picks.filter((r) => typeof r.why?.vision?.score === "number" && r.why.vision.score < VISION_MIN_SCORE).length,
+      // The whole chain as it actually ran: which provider read the pictures, and every real error it kept.
+      ...(/** @type {any} */ (o).eyes?.status?.() ? { chain: /** @type {any} */ (o).eyes.status() } : {}),
+    },
+    illustrations: { ...illustrationStats },
     searchPlan: { planned: planned.length },
     seconds: {
       search: Math.round(searchSeconds), presearch: Math.round(preSearchSeconds), see: Math.round(seeSeconds), look: Math.round(lookSeconds),
@@ -1161,7 +1317,21 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   if (typeof a.run !== "string") { console.error("Usage: node render/asset-rank/rerank.mjs --run <run folder> [--python <python>] [--sheet]"); process.exit(2); }
   // The free brain (Groq) writes the searches and its free eyes are the critic; without a key, code and OpenCLIP alone.
   const groq = process.env.GROQ_API_KEY && String(process.env.GROQ ?? "").toLowerCase() !== "off" ? String(process.env.GROQ_API_KEY) : "";
-  rerankRun({ run: a.run, python: typeof a.python === "string" ? a.python : undefined, sheet: a.sheet === true, brain: groq ? groqModel({ apiKey: groq }) : null, look: groq ? groqLook({ apiKey: groq }) : null, topic: typeof a.topic === "string" ? a.topic : undefined }).catch((e) => {
+  // D3: illustrations come from the studio Worker's own Workers AI (FLUX.1 schnell) route, with the studio
+  // token the workflow already holds. ZUPONA_ILLUSTRATE=off turns them off; without a URL or token, no
+  // illustration is made and a shot with no picture stays a designed card, as before.
+  const studioUrl = String(process.env.ZUPONA_STUDIO_URL ?? "").trim();
+  const studioToken = String(process.env.STUDIO_TOKEN ?? "").trim();
+  // The runner's own ticket route (the same ticket the stock relay uses) is the default in voice-film.yml.
+  const endpoint = String(process.env.ZUPONA_ILLUSTRATE_ENDPOINT ?? "").trim();
+  const illustrate = (endpoint || (studioUrl && studioToken)) && String(process.env.ZUPONA_ILLUSTRATE ?? "on").toLowerCase() !== "off"
+    ? workerIllustrator({ ...(endpoint ? { endpoint } : { url: studioUrl }), token: studioToken })
+    : null;
+  // The eyes are the whole free pool (Groq -> Gemini -> GitHub Models -> Workers AI -> OpenRouter ->
+  // Mistral), not one model on one key: see worker/vision-pool.mjs. Vision is on unless ZUPONA_VISION=off.
+  const eyes = String(process.env.ZUPONA_VISION ?? "on").toLowerCase() !== "off" ? visionPoolFromEnv(process.env, { log: (line) => console.log(`- ${line}`) }) : null;
+  if (eyes) console.log(`- Eyes: ${eyes.order.join(" -> ")}`);
+  rerankRun({ run: a.run, python: typeof a.python === "string" ? a.python : undefined, sheet: a.sheet === true, brain: groq ? groqModel({ apiKey: groq }) : null, look: eyes ? eyes.look : groq ? groqLook({ apiKey: groq }) : null, eyes, topic: typeof a.topic === "string" ? a.topic : undefined, illustrate }).catch((e) => {
     // The plan's own picks stay: the film is never stopped by the eyes.
     console.log(`::warning::The eyes could not rank the pictures (${String(e?.message ?? e).slice(0, 700)}); the plan's picks stay.`);
   });

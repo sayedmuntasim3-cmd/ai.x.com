@@ -585,6 +585,24 @@ test("a chunked render (parts on separate runners, then a join) gives the same f
   }
 });
 
+test("B1: the master's own frames are sampled, so a one-second black flash between two shots is measured empty", { skip: !hasFfmpeg && "ffmpeg is not installed" }, async () => {
+  const dir = mkdtempSync(join(tmpdir(), "zupona-empty-"));
+  try {
+    const film = join(dir, "film.mp4");
+    // 4 s of detailed moving picture, 1 s of pure black (under blackdetect's 1.5 s floor), 4 s of picture.
+    await run("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", "testsrc2=s=320x180:d=4", "-f", "lavfi", "-i", "color=c=black:s=320x180:d=1", "-f", "lavfi", "-i", "testsrc2=s=320x180:d=4", "-f", "lavfi", "-i", "sine=f=440:d=9",
+      "-filter_complex", "[0][1][2]concat=n=3:v=1:a=0,format=yuv420p[v]", "-map", "[v]", "-map", "3:a", "-r", "25", "-c:v", "libx264", "-c:a", "aac", "-shortest", film]);
+    const m = await measureMaster(film);
+    assert.equal(m.black.length, 0, "blackdetect alone would pass this film");
+    assert.equal(m.empty.length, 1, "the half-second entropy samples catch it");
+    assert.ok(Math.abs(m.empty[0].start - 4) <= 0.6 && Math.abs(m.empty[0].end - 5) <= 0.6, JSON.stringify(m.empty));
+    // A film with no black at all measures clean, so the block is about the picture and nothing else.
+    const clean = join(dir, "clean.mp4");
+    await run("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", "testsrc2=s=320x180:d=9", "-f", "lavfi", "-i", "sine=f=440:d=9", "-c:v", "libx264", "-c:a", "aac", "-shortest", clean]);
+    assert.deepEqual((await measureMaster(clean)).empty, []);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
 test("a master off -14 LUFS gets one exact gain step; within 0.5 LU it is left alone", { skip: !hasFfmpeg && "ffmpeg is not installed" }, async () => {
   assert.equal(loudnessFix({ integratedLufs: -14.4, truePeakDbtp: -3 }), null);
   assert.equal(loudnessFix({ integratedLufs: null, truePeakDbtp: null }), null);

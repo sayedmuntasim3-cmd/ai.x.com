@@ -50,6 +50,8 @@ export const STANDARD = Object.freeze({
   cueCoverage: 0.7,
   /** Picture height, in pixels. */
   minHeight: 720,
+  /** How far the music must drop under speech (dB). */
+  duckingMinDb: 12,
   /** Integrated loudness window (LUFS) and true peak ceiling (dBTP). */
   lufs: [-15, -13],
   truePeak: -1,
@@ -389,6 +391,10 @@ export function critique(timeline, report = {}, evidence = {}) {
   if (Number.isFinite(peak) && peak > STANDARD.truePeak) {
     add({ ...msg("critic.peak", { value: peak, max: STANDARD.truePeak }), severity: "block", value: peak });
   }
+  const ducking = Number(evidence.duckingDb);
+  if (Number.isFinite(ducking) && ducking < STANDARD.duckingMinDb) {
+    add({ ...msg("critic.ducking", { value: ducking, min: STANDARD.duckingMinDb }), severity: "block", value: ducking });
+  }
   const lra = Number(m.loudnessRangeLu);
   if (Number.isFinite(lra) && seconds > 60 && lra < STANDARD.lraMin) {
     add({ ...msg("critic.flat", { value: lra, min: STANDARD.lraMin }), severity: lra < STANDARD.lraBlock ? "block" : "warn", value: lra });
@@ -400,6 +406,25 @@ export function critique(timeline, report = {}, evidence = {}) {
   const black = (report?.master?.black ?? []).length;
   if (black) {
     add({ ...msg("critic.black", { count: black }), severity: "block", value: black });
+  }
+  // B1's rule: no shot may ever render black or empty, so a black flash shorter than blackdetect's
+  // 1.5 s floor is a block too. The master is sampled twice a second for entropy and brightness
+  // (render/visual-audit.mjs), and any dark-and-plain or flat stretch is named with its time.
+  //
+  // A designed card that carries something (a title, a quote, a map, a chart, a number, a document) is a
+  // design, not a missing picture: its own dark ground is legitimately low-entropy, and the motion proof
+  // reel showed the rule blocking its own map and timeline cards. Such a stretch is counted and noted, not
+  // blocked; a card with nothing on it stays a block, because that is exactly the blank stand-in B1 bans.
+  const allEmpty = report?.master?.empty ?? [];
+  const drawn = video.filter((/** @type {any} */ v) => v.type === "card" && Boolean(String(v.text ?? "").trim() || v.map || v.chart || v.counter || v.kinetic || v.graphic || v.shotType));
+  const inside = (/** @type {any} */ e) => drawn.reduce((n, /** @type {any} */ v) => n + Math.max(0, Math.min(Number(v.end), Number(e.end)) - Math.max(Number(v.start), Number(e.start))), 0) / Math.max(0.5, Number(e.seconds ?? (Number(e.end) - Number(e.start))));
+  const empty = allEmpty.filter((/** @type {any} */ e) => inside(e) < 0.6);
+  if (empty.length) {
+    add({ ...msg("critic.empty", { count: empty.length, at: empty.slice(0, 3).map((/** @type {any} */ e) => `${round(Number(e.start), 1)} s`).join(", ") }), severity: "block", value: empty.length });
+  }
+  const designedEmpty = allEmpty.length - empty.length;
+  if (designedEmpty) {
+    add({ ...msg("critic.emptyDesign", { count: designedEmpty }), severity: "note", value: designedEmpty });
   }
   const freezes = (evidence.freezes ?? []).filter((f) => f.end - f.start >= 2);
   if (freezes.length) {
@@ -444,14 +469,19 @@ export function critique(timeline, report = {}, evidence = {}) {
   // The same footage returning inside the window is a loop the viewer notices.
   /** @type {Map<string, number[]>} */
   const at = new Map();
-  for (const v of video) if (v.url) { const k = String(v.url); at.set(k, [...(at.get(k) ?? []), Number(v.start)]); }
+  /** @type {Map<string, string[]>} */
+  const urlToShots = new Map();
+  for (const v of video) if (v.url) { const k = String(v.url); at.set(k, [...(at.get(k) ?? []), Number(v.start)]); urlToShots.set(k, [...(urlToShots.get(k) ?? []), String(v.id ?? v.scene ?? "")]); }
   let within = 0;
-  for (const starts of at.values()) {
+  /** @type {string[]} */
+  const repeatShots = [];
+  for (const [url, starts] of at.entries()) {
     const s = [...starts].sort((/** @type {number} */ a, /** @type {number} */ b) => a - b);
-    for (let k = 1; k < s.length; k += 1) if (s[k] - s[k - 1] < STANDARD.repeatWindow) within += 1;
+    const shots = urlToShots.get(url) ?? [];
+    for (let k = 1; k < s.length; k += 1) if (s[k] - s[k - 1] < STANDARD.repeatWindow) { within += 1; if (shots[k]) repeatShots.push(shots[k]); }
   }
   if (within) {
-    add({ ...msg("critic.repeatWindow", { count: within, window: STANDARD.repeatWindow }), severity: within > STANDARD.repeatWindowMax ? "block" : "warn", value: within });
+    add({ ...msg("critic.repeatWindow", { count: within, window: STANDARD.repeatWindow, shots: repeatShots.join(", ") }), severity: within > STANDARD.repeatWindowMax ? "block" : "warn", value: within, shots: repeatShots });
   }
   // A picture shot with no media to draw is a hole, not a style.
   const holes = video.filter((/** @type {any} */ v) => PICTURED.has(String(v.type)) && !v.url);

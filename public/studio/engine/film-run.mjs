@@ -15,6 +15,7 @@
  * so a run survives restarts: a finished stage is never paid for twice.
  */
 import { packagingBrief, pillarOf } from "./reference-prior.mjs";
+import { parseTitleCandidates, rankTitles, chaptersFromStory, thumbnailBriefs, tagsFor } from "./packaging.mjs";
 import { editInstruction, editSheet, editStats, longHolds, uncoveredHolds, validateEditPlan } from "./edit-director.mjs";
 import { buildTimeline } from "./timeline.mjs";
 import { runScriptAgents } from "./script-agents.mjs";
@@ -457,6 +458,33 @@ export async function runFilm(o) {
     return out;
   }
 
+    /**
+   * One research file from several parts of one write-up (a brain with a one-request prompt limit writes
+   * the pages up in parts): one claim kept once, unknowns and confusions unioned, facts renumbered.
+   * @param {string[]} replies @returns {any}
+   */
+  function mergeResearch(replies) {
+    /** @type {any[]} */
+    const facts = [];
+    const unknowns = new Set();
+    const doNotConfuse = new Set();
+    let subject = "";
+    const key = (/** @type {any} */ f) => String(f?.claim ?? "").trim().toLowerCase().replace(/\s+/g, " ");
+    for (const reply of replies) {
+      const data = extractJson(reply) ?? {};
+      subject = subject || String(data.subject ?? "");
+      for (const f of Array.isArray(data.facts) ? data.facts : []) {
+        const k = key(f);
+        if (!k || facts.some((g) => key(g) === k)) continue;
+        facts.push(f);
+      }
+      for (const u of Array.isArray(data.unknowns) ? data.unknowns : []) unknowns.add(String(u));
+      for (const u of Array.isArray(data.doNotConfuse) ? data.doNotConfuse : []) doNotConfuse.add(String(u));
+    }
+    facts.forEach((f, i) => { f.id = `F${String(i + 1).padStart(2, "0")}`; });
+    return { subject: subject || film.topic, facts, unknowns: [...unknowns], doNotConfuse: [...doNotConfuse] };
+  }
+
   /** @type {any} */
   const state = JSON.parse((await store.get("run.json")) ?? "null") ?? { film, model: model.name, stages: {}, usage: {}, costUsd: 0, gaps: [], status: "running" };
   // A failed or budget-stopped run that is started again resumes: finished stages are kept, the rest runs.
@@ -671,8 +699,44 @@ export async function runFilm(o) {
         throw Object.assign(new Error(why), { permanent: why });
       }
       if (!docs.length) throw new Error(`The research desk opened no readable pages (searched: ${queries.join("; ").slice(0, 300)}).`);
-      const text = await ask("research", [{ text: ctx("S0_S1", s01) }, { text: ctx("CORPUS", corpusText(docs)) }, { text: writeInstruction(story) }], 16000, { system: deskSystem });
-      const bound = bindToCorpus(extractJson(text), docs);
+      const head = ctx("S0_S1", s01);
+      const tail = writeInstruction(story);
+      const pages = corpusText(docs);
+      const material = [head, ctx("CORPUS", pages), tail].join("\n\n");
+      // A brain with a one-request prompt limit (Groq's free tier) cannot carry every opened page in one
+      // request: the pages are written up in parts and the parts merged, never a thinned corpus.
+      let data;
+      if (overLimit("research", material.length)) {
+        // The desk has always carried only the brief as its system (not the manual's research section), so the
+        // parts are sized from that: each one holds the brief, its stretch of pages and the write instruction,
+        // and leaves room for its own facts inside the same per-minute token budget Groq counts.
+        const hardLimit = /** @type {number} */ (limit);
+        const fixedDesk = textTokens(deskSystem.map((block) => block.text).join("\n"));
+        const cap = Math.max(3000, Math.floor((hardLimit - fixedDesk - 2000) * CHARS_PER_TOKEN) - tail.length - 400);
+        const headText = head.length <= Math.floor(cap * 0.45) ? head : cutNote("research: the S0/S1 idea", head, Math.floor(cap * 0.45));
+        /** @type {string[]} */
+        const parts = [];
+        let at = 0;
+        do {
+          const size = parts.length === 0 ? Math.max(1500, cap - headText.length) : cap;
+          const chunk = pages.slice(at, at + size);
+          at += size;
+          const lead = parts.length === 0 ? [headText] : [`(part ${parts.length + 1}: the S0/S1 idea and the earlier pages are in the earlier parts; write down the facts this stretch of pages supports)`];
+          parts.push([...lead, ctx("CORPUS", chunk), tail].join("\n\n"));
+        } while (at < pages.length);
+        if (parts.length > 1) state.gaps.push(`research: the pages (${pages.length} characters) were written up in ${parts.length} parts, because one request of this brain carries at most ${hardLimit} tokens; every page is in research-corpus.json.`);
+        /** @type {string[]} */
+        const replies = [];
+        for (let i = 0; i < parts.length; i += 1) {
+          const promptTokens = fixedDesk + Math.ceil(parts[i].length / CHARS_PER_TOKEN);
+          if (i > 0) log(`research: part ${i + 1} of ${parts.length}`);
+          replies.push(await ask(i === 0 ? "research" : `research:${i + 1}`, [{ text: parts[i] }], Math.max(600, Math.min(16000, 7600 - promptTokens)), { system: deskSystem }));
+        }
+        data = mergeResearch(replies);
+      } else {
+        data = extractJson(await ask("research", [{ text: head }, { text: ctx("CORPUS", pages) }, { text: tail }], 16000, { system: deskSystem }));
+      }
+      const bound = bindToCorpus(data, docs);
       if (bound.outside) state.gaps.push(`research: ${bound.outside} fact${bound.outside > 1 ? "s" : ""} cited no page the research desk opened and ${bound.outside > 1 ? "were" : "was"} dropped.`);
       const sites = new Set(docs.map((d) => d.site)).size;
       bound.research.desk = { queries, documents: docs.length, sites, providers: [...new Set(docs.map((d) => d.provider))] };
@@ -745,9 +809,13 @@ export async function runFilm(o) {
       // into the one ledger, which is the stage's output format either way.
       let text;
       if (overLimit("s2", s01.length + researchText.length + storyInstruction.length)) {
-        const groups = factGroups(researchText, roomFor("s2"));
+        // One part carries the manual's S2 section, the brief and its own material; S0/S1 is cut to a share
+        // of that and the facts fill the rest, so a long idea file cannot push a part over the limit.
+        const prior = Math.max(3000, roomFor("s2", 1800));
+        const s01Part = s01.length <= Math.floor(prior * 0.4) ? s01 : cutNote("s2: the S0/S1 idea", s01, Math.floor(prior * 0.4));
+        const groups = factGroups(researchText, Math.max(2500, prior - s01Part.length - 400));
         const parts = groups.map((g, i) => [
-          ctx("S0_S1", s01),
+          ctx("S0_S1", s01Part),
           ctx("RESEARCH", g.text),
           storyInstruction + ` These are research facts in ${groups.length} group${groups.length > 1 ? "s" : ""}; write the S2 rows that rest on THESE facts only, in the stage's format, with no preamble. Another call writes the rows for the other facts; never write a row for a fact you were not given, and never change a fact's wording.`,
         ].join("\n\n"));
@@ -1182,6 +1250,15 @@ export async function runFilm(o) {
         if (/\b(true|real)[- ]life\b|\btrue story\b|\breal story\b|\bbased on (a )?true\b|\breally happened\b/i.test(title)) state.gaps.push(`S7: the title "${title}" claims the invented story is true; change it before upload.`);
       }
       await store.put("s7.md", text);
+      // B5: deterministic packaging pack (titles ranked, chapters, tags, thumbnail briefs) beside the brain's prose.
+      try {
+        const candidates = parseTitleCandidates(text, 10);
+        const narration = plan.chapters.map((c) => c.title).join(" ");
+        const ranked = rankTitles(candidates, { invented: isStoryFilm(film), narration, existingTitles: [] });
+        const chapters = chaptersFromStory(plan.chapters.map((c) => ({ id: c.id, title: c.title, start: Number(c.start), end: Number(c.end) })), []);
+        const pkg = { titles: ranked.ranked, top3: ranked.top3, chapters, tags: tagsFor(film.topic, []), thumbnails: thumbnailBriefs({ words: [], title }), at: new Date().toISOString() };
+        await store.put("packaging.json", JSON.stringify(pkg, null, 1));
+      } catch (e) { /* never block the film */ }
       return { chars: text.length };
     });
 

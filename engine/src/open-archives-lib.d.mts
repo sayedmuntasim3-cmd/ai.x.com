@@ -37,4 +37,5 @@ export function streamMedia(options: Record<string, unknown>, env: Record<string
 export function sourceStates(env?: Record<string, string | undefined>): { id: string; name: string; enabled: boolean; missingKeys: string[]; [key: string]: unknown }[];
 export const SOURCE_GROUPS: string[];
 export function mergeResults(results: unknown[], limit: number): unknown[];
+export function relevanceTier(query: string, candidate: { title?: string; description?: string; creator?: string; collection?: string; tags?: string[] } | null | undefined): number;
 export function terms(query: string): string[];

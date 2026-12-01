@@ -32,8 +32,21 @@ export const DAILY_TOPICS = Object.freeze([
   { id: "big-dig", title: "The Big Dig: Boston's buried highway", question: "How did a plan to bury one highway become the most expensive highway project in American history?", pillar: "B", wiki: ["Big Dig"], lexicon: [] },
 ]);
 
+/**
+ * Films whose words a person wrote (docs/first-film/<id>/script.json). They are deliberately not in the
+ * daily queue: the writer must never generate a second version of a film someone wrote by hand. `written`
+ * is the script file the narrator reads (render/daily-voice.mjs --script).
+ * @type {readonly (DailyTopic & { written: string })[]}
+ */
+export const WRITTEN_FILMS = Object.freeze([
+  // The first film written by hand (docs/first-film/deepwater-horizon/script.json): its words are the owner's,
+  // so the daily writer is not allowed to invent them again. The entry exists so the engine can name the film.
+  { id: "deepwater-horizon", title: "Deepwater Horizon: the well that was already finished", question: "How does an industry lose a well it had already finished drilling?", pillar: "C", wiki: ["Deepwater Horizon explosion", "Deepwater Horizon oil spill"], lexicon: [{ term: "Macondo", say: "ma-KON-doh" }, { term: "Halliburton", say: "HAL-ih-bur-tun" }, { term: "Schlumberger", say: "SHLUM-ber-zhay" }, { term: "Transocean", say: "trans-OH-shun" }, { term: "BOEMRE", say: "BOM-ree" }, { term: "BSEE", say: "B-S-E-E" }], written: "docs/first-film/deepwater-horizon/script.json" },
+
+]);
+
 /** @param {string} id */
-export const dailyTopic = (id) => DAILY_TOPICS.find((t) => t.id === id) ?? null;
+export const dailyTopic = (id) => DAILY_TOPICS.find((t) => t.id === id) ?? WRITTEN_FILMS.find((t) => t.id === id) ?? null;
 
 /**
  * The next topic in the queue that no earlier daily film has used; null when all are used.

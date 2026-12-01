@@ -70,6 +70,40 @@ test("irrelevant footage and a mono, clipped master block too; a warning only no
   assert.equal(verdictOf([{ code: "x", severity: "warn", en: "a", bn: "খ" }]), "pass");
 });
 
+test("B1: a black or empty stretch blocks even when it is shorter than blackdetect's 1.5 s floor", () => {
+  const shots = [];
+  for (let i = 0; i < 30; i += 1) shots.push({ start: i * 6, end: (i + 1) * 6, type: "clip" });
+  const t = timeline(shots);
+  // The master's own half-second samples found one empty stretch (a 1 s black flash at 15 s);
+  // blackdetect saw nothing. The film still does not go out: no frame may be black.
+  const r = critique(t, { master: { integratedLufs: -14.1, truePeakDbtp: -1.6, loudnessRangeLu: 8, black: [], empty: [{ start: 15, end: 16, seconds: 1, brightness: 4, entropy: 0.1 }] } }, { channels: 2 });
+  const finding = r.findings.find((f) => f.code === "critic.empty");
+  assert.ok(finding, "an empty frame is named");
+  assert.equal(finding.severity, "block");
+  assert.match(finding.en, /15 s/);
+  assert.match(finding.bn, /১৫|15/);
+  assert.equal(r.verdict, "block");
+  // A clean master (no black, no empty) is not blocked for this reason.
+  assert.ok(!critique(t, { master: { integratedLufs: -14.1, truePeakDbtp: -1.6, loudnessRangeLu: 8, black: [], empty: [] } }, { channels: 2 }).findings.some((f) => f.code === "critic.empty"));
+});
+
+test("B1: a designed card is not an empty picture, but a blank card still is", () => {
+  // The motion proof reel showed the rule blocking its own map and timeline cards: a dark ground with drawn
+  // type is a design, not a missing picture. The timeline below carries a drawn map card from 30 s to 36 s.
+  const shots = [];
+  for (let i = 0; i < 30; i += 1) shots.push({ start: i * 6, end: (i + 1) * 6, type: "clip" });
+  shots[5] = { start: 30, end: 36, type: "card", map: { lat: 28.4, lon: -80.6, label: "Cape Canaveral" } };
+  const master = { integratedLufs: -14.1, truePeakDbtp: -1.6, loudnessRangeLu: 8, black: [], empty: [{ start: 30.5, end: 35.5, seconds: 5, brightness: 30, entropy: 0.33 }] };
+  const drawn = critique(timeline(shots), { master }, { channels: 2 });
+  assert.ok(!drawn.findings.some((f) => f.code === "critic.empty"), "a drawn map card is not a black frame");
+  assert.equal(drawn.findings.find((f) => f.code === "critic.emptyDesign")?.severity, "note", "it is counted and noted");
+  // A card with nothing drawn on it is exactly the blank stand-in B1 bans, and still blocks.
+  const bare = shots.map((s) => ({ ...s }));
+  bare[5] = { start: 30, end: 36, type: "card" };
+  const blank = critique(timeline(bare), { master }, { channels: 2 });
+  assert.ok(blank.findings.some((f) => f.code === "critic.empty" && f.severity === "block"), "a blank card still blocks");
+});
+
 test("v2: a held minute and a montage minute are measured from the cut times", () => {
   const held = timeline([{ start: 0, end: 60 }, { start: 60, end: 120 }, { start: 120, end: 125 }]);
   const perMinute = cutsPerMinute(held.video);

@@ -56,6 +56,8 @@ run-name: "Voiceover film ${{ inputs.voice_id }}"
 
 permissions:
   contents: read
+  # GitHub Models reads the picture questions with this job's own token when no other free eyes answer.
+  models: read
 
 concurrency:
   group: voice-${{ inputs.voice_id }}
@@ -89,6 +91,9 @@ jobs:
       QURAN_STT_MODEL: tarteel-ai/whisper-base-ar-quran
       ZUPONA_STT_BATCH: "8"
       ZUPONA_MEDIA_CONCURRENCY: "6"
+      # Task A2: every Node process in this film writes V8 coverage, so this film's own artifact can say which
+      # modules really ran (local/coverage-report.mjs). The folder is read into run/coverage.md, then deleted.
+      NODE_V8_COVERAGE: ${{ github.workspace }}/.v8cov
       VOICE_SELFTEST: ${{ inputs.selftest == 'yes' && '1' || '' }}
     steps:
       - name: Check the inputs
@@ -186,13 +191,20 @@ jobs:
             if [ "$rc" = 3 ] && [ -z "$surah" ]; then
               # The locator never guesses: it stops with a question. Say what the owner must do, in his languages.
               node --input-type=module -e 'import { msg } from "./engine/src/messages.mjs"; console.log("::error::" + msg("quran.ask.needSurah").en); console.log("::error::" + msg("quran.ask.needSurah").bn);' | tee -a voice-film.log
+              # The studio shows the question itself and asks for the surah (POST /api/voice/:id/surah), not the
+              # generic "machine stopped" line: this stage is its own state, and the failure step below keeps it.
+              node render/voice-runner.mjs progress --stage need-surah || true
+              touch .need-surah
               exit 1
             fi
             test "$rc" = 0
           else
             # The Craft Ledger (R2, through the Worker): earlier films' targets for the shot plan and the critic.
             mkdir -p run && { node render/voice-runner.mjs ledger --out run/craft-ledger.json || echo "::warning::The craft ledger could not be read; the house standard sets the targets."; }
-            node local/voice-film.mjs --audio "in.$EXT" --kind narration --stt faster-whisper --model base.en --language en --media --master dry ${TOPIC:+--topic "$TOPIC"} --ledger run/craft-ledger.json --ledger-record off --film-id "$VOICE_ID" --out run 2>&1 | tee voice-film.log step.log
+            # small.en, not base.en: the models were measured on one narrator clip (.github/workflows/stt-bench.yml,
+            # 29 Nov 2026) and both scored 1.4 % on that clean voice, while the real caption bug ("will" heard as
+            # "with") came from base.en. small.en keeps a 40-minute voice at about 8.4 min of runner CPU.
+            node local/voice-film.mjs --audio "in.$EXT" --kind narration --stt faster-whisper --model small.en --language en --media --master dry ${TOPIC:+--topic "$TOPIC"} --ledger run/craft-ledger.json --ledger-record off --film-id "$VOICE_ID" --out run 2>&1 | tee voice-film.log step.log
           fi
           test "${PIPESTATUS[0]}" = 0
           node render/voice-runner.mjs summary --run run
@@ -214,11 +226,22 @@ jobs:
         env:
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
-          # Free Groq: writes each shot's searches from its sentence, and its free eyes are the critic (none when unset).
+          # Free Groq: writes each shot's searches from its sentence.
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          # The eyes are the whole free pool (worker/vision-pool.mjs), in this order: Groq then Gemini then
+          # GitHub Models then Workers AI then OpenRouter then Mistral. Any one key is enough; a used-up
+          # free day or a retired model id on one moves the look to the next, and the film's summary prints
+          # every provider's real error. GITHUB_TOKEN needs no secret (models: read on this job).
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
         run: |
           echo pictures > .stage
           [ -n "$VOICE_SELFTEST" ] || export ZUPONA_STOCK_RELAY="$SITE/api/voice/$VOICE_ID/stock?ticket=$VOICE_TICKET"
+          # D3: illustrations for the lines no real picture fits, drawn free by the Worker's Workers AI (FLUX.1
+          # schnell) through the runner's own ticket (never the studio key). ZUPONA_ILLUSTRATE=off turns them off.
+          [ -n "$VOICE_SELFTEST" ] || export ZUPONA_ILLUSTRATE_ENDPOINT="$SITE/api/voice/$VOICE_ID/illustrate?ticket=$VOICE_TICKET"
           # The eyes never stop the film: if they cannot run, the plan's own picks stay (rerank.mjs prints why).
           if pip install -q --index-url https://download.pytorch.org/whl/cpu torch==2.7.1 torchvision==0.22.1 && pip install -q open_clip_torch==2.29.0 pillow numpy; then
             export HF_HOME="$HOME/.cache/zupona/hf" ZUPONA_RANK_CACHE="$HOME/.cache/zupona/asset-rank"
@@ -328,9 +351,22 @@ jobs:
           node -e 'const e=process.env,n=(k)=>e[k]?Number(e[k]):null,m=(a,b)=>a!=null&&b!=null?Math.round((b-a)/6)/10:null;const t={listenAndPlan:m(n("t0"),n("words")),pictures:m(n("words"),n("pictures")),prepare:m(n("pictures")??n("words"),n("prepare")),renderParts:n("parts")??null};require("fs").writeFileSync("run/film-timing.json",JSON.stringify(t,null,1));console.log("Minutes per stage: "+JSON.stringify(t))' | tee -a "$GITHUB_STEP_SUMMARY"
           # The picture pass reports its own split (download, embed, search) in run/rank-C1.json.
           [ -f run/rank-C1.json ] && node -e 'const r=require("./run/rank-C1.json").summary;console.log("Pictures: "+JSON.stringify({seconds:r.seconds,candidates:r.candidates,textDecided:r.textDecided,searchPlan:r.searchPlan}))' | tee -a "$GITHUB_STEP_SUMMARY" || true
+      - name: Which module ran in this film (V8 coverage)
+        if: always()
+        run: |
+          # A wiring map nobody measured is a guess: the film's own coverage names every module that ran, and
+          # every one that was imported but never executed (docs/missions/round3/WIRING.md).
+          mkdir -p run
+          count=$(find "$NODE_V8_COVERAGE" -name '*.json' 2>/dev/null | wc -l)
+          echo "coverage: $count process file(s) in $NODE_V8_COVERAGE" | tee -a "$GITHUB_STEP_SUMMARY"
+          node local/coverage-report.mjs --dir "$NODE_V8_COVERAGE" --root . --out run/coverage.md | head -n 4 | tee -a "$GITHUB_STEP_SUMMARY" || echo "::warning::The coverage report could not be written."
+          rm -rf "$NODE_V8_COVERAGE"
       - name: Tell the studio what stopped it
         if: failure()
         run: |
+          # A recitation that waits for its surah already reported its own question; a generic failure here
+          # would hide it behind "the film machine stopped".
+          if [ -f .need-surah ]; then exit 0; fi
           stage=$(cat .stage 2>/dev/null || echo started)
           # The failing step's own words: the gate's BLOCK lines first, else that step's last lines.
           why=$( (grep -h '^BLOCK:' step.log 2>/dev/null || tail -n 3 step.log 2>/dev/null) | head -n 3 | tr '\n' ' ' | cut -c1-300)
@@ -342,9 +378,8 @@ jobs:
           path: |
             run/*.json
             run/*.md
+            run/coverage.md
             voice-film.log
-            out/*.json
-            out/*.srt
             shorts/
             shorts.log
           retention-days: 14
@@ -420,6 +455,25 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: prep-${{ inputs.voice_id }}
+      - name: Contact sheet of the finished film (one frame a shot, the weak ones named)
+        # Task A2: every film now leaves the picture it made in one image a person can judge (render/contact-sheet.mjs).
+        # A shot that keeps failing is escalated in the sheet's own list; that never stops the film being delivered.
+        continue-on-error: true
+        run: |
+          node render/contact-sheet.mjs --film out/film.mp4 --timeline out/film.timeline.json --out out/film --cols 6 2>&1 | tee sheet.log
+          # What the step really left, so a missing sheet is visible in the run, not only in an artifact.
+          ls -l out/ | tail -n 20
+      - name: Judge the film against the best in the niche (free Gemini; never blocks the film)
+        # Task D1: our film is uploaded to Gemini's free Files API and asked the winners' own question
+        # (engine/src/youtube-watch.mjs schema), then scored against the medians Gemini measured in them
+        # (engine/src/film-judge.mjs): the score, the 5 biggest gaps (each naming its stage and file) and one
+        # picture beside the closest winning film are saved with the film. A quota answer stops it for the day.
+        continue-on-error: true
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          node render/film-judge.mjs --film out/film.mp4 --report out/film.report.json --out out/film.judge \
+            --sheet out/film.sheet-C1.jpg --site "$SITE" --id "$VOICE_ID" --ticket "$VOICE_TICKET" 2>&1 | tee judge.log
       - name: Save the edit pack (every shot, its words, six free pictures)
         # "My films" reads this to show the shots and offers the swaps; the film is delivered either
         # way, so a packing problem is a warning, never a stopped film.
@@ -451,9 +505,14 @@ jobs:
         if: always()
         with:
           name: voice-${{ inputs.voice_id }}-film
+          # The whole out folder except the film itself. One glob per extension is why a written .vtt (1817 bytes in
+          # the render artifact of runs 46211929431 and 46213896900) and the contact sheet's JPG never reached this
+          # artifact: the list here simply did not name them.
           path: |
-            out/*.json
-            out/*.srt
+            out/
+            !out/*.mp4
+            sheet.log
+            judge.log
             shorts/
             shorts.log
           retention-days: 14

@@ -515,20 +515,171 @@ test("an uploaded voice's runner may ask the free brain (text only, never Claude
   assert.equal((await call(env, "POST", `/api/voice/${ID}/voice?ticket=${ticket}`, { body: { bytes: 2000 } })).status, 401);
 });
 
-test("the runner's brain is Groq only: a prompt too big is sent back to be split (413), and a busy Groq never falls to Gemini", async () => {
-  const env = { FILMS: fakeBucket(), STUDIO_TOKEN: "owner-token", GROQ_API_KEY: "groq", GEMINI_API_KEY: "gem", GEMINI_POOL: "off" };
-  const created = await call(env, "POST", "/api/voice", { headers: OWNER, body: { fileName: "a.mp3", bytes: 2000 } });
-  const ticket = await makeTicket("owner-token", created.data.id, "runner", 3600);
-  /** @type {string[]} */
+test("the runner's brain is the free pool: a prompt too big for Groq is sent back to be split (413) with only Groq on; with Groq and Gemini on, a busy Groq falls to Gemini", async () => {
+  // (a) Only Groq on: a prompt too big for Groq is refused at once (413), and the pool has no other
+  //     provider to repair to, so nothing is sent anywhere.
+  {
+    const env = { FILMS: fakeBucket(), STUDIO_TOKEN: "owner-token", GROQ_API_KEY: "groq", GEMINI_POOL: "off" };
+    const created = await call(env, "POST", "/api/voice", { headers: OWNER, body: { fileName: "a.mp3", bytes: 2000 } });
+    const ticket = await makeTicket("owner-token", created.data.id, "runner", 3600);
+    /** @type {string[]} */
+    const sent = [];
+    const busy = async (/** @type {string} */ u) => { sent.push(u); return new Response("Rate limit reached: tokens per minute", { status: 429 }); };
+    const big = await call(env, "POST", `/api/voice/${ID}/brain?ticket=${ticket}`, { body: { req: { stage: "V4", system: [{ text: "sys" }], messages: [{ role: "user", content: [{ text: "x".repeat(40000) }] }], maxTokens: 900 } }, fetch: busy });
+    assert.equal(big.status, 413);
+    assert.equal(big.data.tooLarge, true);
+    assert.ok(big.data.tokens > big.data.limit);
+    assert.equal(sent.length, 0, "Groq refuses a too-large prompt before sending anything; with no other provider the pool sends nothing");
+  }
+  // (b) Groq + Gemini on: a busy Groq (429) makes the pool fall to Gemini, so Gemini is called ("never
+  //     Gemini" is no longer true — the pool now fails over inside one route call).
+  {
+    const env = { FILMS: fakeBucket(), STUDIO_TOKEN: "owner-token", GROQ_API_KEY: "groq", GEMINI_API_KEY: "gem", GEMINI_POOL: "off" };
+    const created = await call(env, "POST", "/api/voice", { headers: OWNER, body: { fileName: "a.mp3", bytes: 2000 } });
+    const ticket = await makeTicket("owner-token", created.data.id, "runner", 3600);
+    /** @type {string[]} */
+    const sent = [];
+    const busy = async (/** @type {string} */ u) => { sent.push(u); return new Response("Rate limit reached: tokens per minute", { status: 429 }); };
+    const r = await call(env, "POST", `/api/voice/${ID}/brain?ticket=${ticket}`, { body: { req: { stage: "V4", system: [{ text: "sys" }], messages: [{ role: "user", content: [{ text: "plan" }] }], maxTokens: 900 } }, fetch: busy });
+    assert.equal(r.status, 429);
+    assert.match(r.data.error, /busy/);
+    // Groq was tried (api.groq.com) and, on 429, the pool fell to Gemini (generativelanguage.googleapis.com).
+    assert.ok(sent.some((u) => u.includes("api.groq.com")), "Groq was tried");
+    assert.ok(sent.some((u) => u.includes("generativelanguage.googleapis.com")), "Gemini was tried after Groq's 429 (the pool fails over inside one route call)");
+  }
+});
+
+test("the caption track rides beside the film, for the owner only", async () => {
+  const env = { FILMS: fakeBucket(), STUDIO_TOKEN: "owner-token", GITHUB_TOKEN: "gh", GITHUB_REPO: "o/r" };
+  const audio = new Uint8Array(4096).fill(3);
+  await call(env, "POST", "/api/voice", { headers: OWNER, body: { fileName: "a.mp3", bytes: audio.byteLength, topic: "The Tacoma Narrows Bridge" } });
+  const p = await call(env, "PUT", `/api/voice/${ID}/parts/1`, { headers: OWNER, body: audio });
+  const gh = async () => new Response(null, { status: 204 });
+  await call(env, "POST", `/api/voice/${ID}/complete`, { headers: OWNER, body: { parts: [p.data] }, fetch: gh });
+  // The runner's ticket comes from the dispatch the Worker sent; here it is made the same way.
+  const rt = await makeTicket("owner-token", ID, "runner", 3600, Date.now());
+  const film = new Uint8Array(4096).fill(9);
+  const open = await call(env, "POST", `/api/voice/${ID}/film?ticket=${rt}`, { body: { bytes: film.byteLength } });
+  const fp = await call(env, "PUT", `/api/voice/${ID}/film/parts/1?ticket=${rt}`, { body: film });
+  await call(env, "POST", `/api/voice/${ID}/film/complete?ticket=${rt}`, { body: { parts: [fp.data], seconds: 60 } });
+  void open;
+
+  // Only the runner may write the caption files.
+  const srt = "1\n00:00:00,000 --> 00:00:01,000\nthe deck fell\n";
+  const raw = new TextEncoder().encode(srt);
+  assert.equal((await call(env, "PUT", `/api/voice/${ID}/captions/srt`, { body: raw })).status, 401);
+  assert.equal((await call(env, "PUT", `/api/voice/${ID}/captions/srt?ticket=${rt}`, { body: raw })).status, 200);
+  // Only the two caption formats are accepted.
+  assert.equal((await call(env, "PUT", `/api/voice/${ID}/captions/txt?ticket=${rt}`, { body: "x" })).status, 404);
+
+  // The owner's view offers the file it has, and not one it does not.
+  const view = await call(env, "GET", `/api/voice/${ID}`, { headers: OWNER });
+  assert.equal(typeof view.data.captions.srt, "string");
+  assert.equal("vtt" in view.data.captions, false);
+
+  // The same download ticket serves the caption file, as SubRip with the film's name.
+  const got = await call(env, "GET", view.data.captions.srt);
+  assert.equal(got.status, 200);
+  assert.equal(new TextDecoder().decode(got.data), srt);
+  assert.match(String(got.headers.get("content-type")), /application\/x-subrip/);
+  assert.match(String(got.headers.get("content-disposition")), /The Tacoma Narrows Bridge\.srt/);
+  // Without a ticket, and for a file the film does not have, nothing is served.
+  assert.equal((await call(env, "GET", `/api/voice/${ID}/captions/srt`)).status, 401);
+  assert.equal((await call(env, "GET", `/api/voice/${ID}/captions/vtt?ticket=${new URL(view.data.captions.srt, "https://x").searchParams.get("ticket")}`)).status, 404);
+});
+
+test("Q4: a recitation whose passage was not found surely waits for the surah, then continues from the same recording", async () => {
+  const env = { FILMS: fakeBucket(), STUDIO_TOKEN: "owner-token", GITHUB_TOKEN: "gh", GITHUB_REPO: "o/r" };
+  const audio = new Uint8Array(5000).fill(4);
+  const created = await call(env, "POST", "/api/voice", { headers: OWNER, body: { fileName: "taraweeh.mp3", bytes: audio.byteLength, kind: "quran" } });
+  assert.equal(created.data.id, ID);
+  const p = await call(env, "PUT", `/api/voice/${ID}/parts/1`, { headers: OWNER, body: audio });
+  /** @type {any[]} */
   const sent = [];
-  const busy = async (/** @type {string} */ u) => { sent.push(u); return new Response("Rate limit reached: tokens per minute", { status: 429 }); };
-  const big = await call(env, "POST", `/api/voice/${ID}/brain?ticket=${ticket}`, { body: { req: { stage: "V4", system: [{ text: "sys" }], messages: [{ role: "user", content: [{ text: "x".repeat(40000) }] }], maxTokens: 900 } }, fetch: busy });
-  assert.equal(big.status, 413);
-  assert.equal(big.data.tooLarge, true);
-  assert.ok(big.data.tokens > big.data.limit);
-  assert.equal(sent.length, 0, "nothing sent anywhere");
-  const r = await call(env, "POST", `/api/voice/${ID}/brain?ticket=${ticket}`, { body: { req: { stage: "V4", system: [{ text: "sys" }], messages: [{ role: "user", content: [{ text: "plan" }] }], maxTokens: 900 } }, fetch: busy });
-  assert.equal(r.status, 429);
-  assert.match(r.data.error, /busy/);
-  assert.ok(sent.length > 0 && sent.every((u) => u.includes("api.groq.com")), "never Gemini");
+  const gh = async (/** @type {string} */ _u, /** @type {any} */ init) => { sent.push(JSON.parse(init.body)); return new Response(null, { status: 204 }); };
+  await call(env, "POST", `/api/voice/${ID}/complete`, { headers: OWNER, body: { parts: [p.data] }, fetch: gh });
+  // No surah typed: the workflow is told to find the passage (never a surah it was not given).
+  assert.equal(JSON.parse(sent[0].inputs.quran).surah, null);
+  const ticket = sent[0].inputs.ticket;
+  // The locator was not sure enough: it stops, and the studio asks instead of rendering a guess.
+  await call(env, "POST", `/api/voice/${ID}/progress?ticket=${ticket}`, { body: { stage: "need-surah" } });
+  const waiting = await call(env, "GET", `/api/voice/${ID}`, { headers: OWNER });
+  assert.equal(waiting.data.status, "needs-surah");
+  assert.match(waiting.data.progress.at(-1).message.en, /Please choose the surah/);
+  assert.equal(waiting.data.film, null, "nothing is rendered from an unsure location");
+  // Only the owner, only a real surah, and only while waiting.
+  assert.equal((await call(env, "POST", `/api/voice/${ID}/surah`, { body: { surah: 93 } })).status, 401);
+  assert.equal((await call(env, "POST", `/api/voice/${ID}/surah`, { headers: OWNER, body: { surah: 0 } })).status, 400);
+  assert.equal((await call(env, "POST", `/api/voice/${ID}/surah`, { headers: OWNER, body: { surah: "x" } })).status, 400);
+  const picked = await call(env, "POST", `/api/voice/${ID}/surah`, { headers: OWNER, body: { surah: 93, ayat: "1-11" }, fetch: gh });
+  assert.equal(picked.status, 202);
+  assert.equal(picked.data.status, "queued");
+  const quran = JSON.parse(sent.at(-1).inputs.quran);
+  assert.equal(quran.surah, 93);
+  assert.equal(quran.ayat, "1-11");
+  // Once it is under way the ask is closed.
+  assert.equal((await call(env, "POST", `/api/voice/${ID}/surah`, { headers: OWNER, body: { surah: 94 } })).status, 409);
+});
+
+test("Q4: a typed surah is unchanged: the runner is told that surah and never asked for one", async () => {
+  const env = { FILMS: fakeBucket(), STUDIO_TOKEN: "owner-token", GITHUB_TOKEN: "gh", GITHUB_REPO: "o/r" };
+  const audio = new Uint8Array(5000).fill(5);
+  await call(env, "POST", "/api/voice", { headers: OWNER, body: { fileName: "duha.mp3", bytes: audio.byteLength, kind: "quran", surah: 93 } });
+  const p = await call(env, "PUT", `/api/voice/${ID}/parts/1`, { headers: OWNER, body: audio });
+  /** @type {any[]} */
+  const sent = [];
+  const gh = async (/** @type {string} */ _u, /** @type {any} */ init) => { sent.push(JSON.parse(init.body)); return new Response(null, { status: 204 }); };
+  const done = await call(env, "POST", `/api/voice/${ID}/complete`, { headers: OWNER, body: { parts: [p.data] }, fetch: gh });
+  assert.equal(done.status, 202);
+  assert.equal(JSON.parse(sent[0].inputs.quran).surah, 93);
+  assert.equal((await call(env, "POST", `/api/voice/${ID}/surah`, { headers: OWNER, body: { surah: 94 }, fetch: gh })).status, 409, "a film that is already running is never re-asked");
+});
+
+test("the reference judge rides on the film: saved by the runner, shown to the owner, refused to anyone else", async () => {
+  const env = { FILMS: fakeBucket(), STUDIO_TOKEN: "owner-token" };
+  await call(env, "POST", "/api/voice", { headers: OWNER, body: { fileName: "story.mp3", bytes: 5e6, kind: "narration" } });
+  const rt = await makeTicket("owner-token", ID, "runner", 3600);
+  const watch = {
+    lengthSeconds: 900, hookText: "On the night of April twentieth eleven men died on a rig in the Gulf of Mexico.",
+    firstNumberAtSec: 4, firstStakeAtSec: 12, wordsPerMinute: 148, avgShotSeconds: 5.5,
+    shares: { archive: 0.3, mapsDiagramsAnimation: 0.5, onScreenText: 0.1, talkingHeads: 0, stock: 0.1 },
+    chapterTurnsSec: [0, 80, 240, 400, 560, 720], revealsSec: [290, 700], musicStyle: "low strings", ending: "It answers the question.",
+  };
+  const judge = {
+    score: 71, at: new Date().toISOString(), model: "gemini-3.8-flash",
+    checks: [{ id: "hook", max: 20, earned: 12 }],
+    gaps: [{ id: "hook", stage: "shot plan", file: "local/voice-film.mjs", text: { en: "The hook is late.", bn: "হুক দেরিতে।" } }],
+    watch,
+  };
+  // A judgment is data from a model: it is checked before it is stored.
+  assert.equal((await call(env, "POST", `/api/voice/${ID}/judge?ticket=${rt}`, { body: { ...judge, score: 140 } })).status, 400);
+  // No ticket: refused.
+  assert.equal((await call(env, "POST", `/api/voice/${ID}/judge`, { body: judge })).status, 401);
+  assert.equal((await call(env, "POST", `/api/voice/${ID}/judge?ticket=${rt}`, { body: judge })).status, 201);
+
+  // The film's page (owner view) carries the score and the gap in both languages.
+  const view = await call(env, "GET", `/api/voice/${ID}`, { headers: OWNER });
+  assert.equal(view.data.judge.score, 71);
+  assert.equal(view.data.judge.gaps[0].text.en, "The hook is late.");
+  assert.ok(view.data.judge.gaps[0].text.bn.length > 0);
+  assert.equal(view.data.judge.image, null, "no picture until the runner sends one");
+
+  // The side-by-side picture: JPEG only, runner only, then offered on the owner's link.
+  const jpeg = new Uint8Array(2048).fill(7);
+  assert.equal((await call(env, "PUT", `/api/voice/${ID}/judge/image?ticket=${rt}`, { headers: { "content-type": "text/plain" }, body: jpeg })).status, 415);
+  assert.equal((await call(env, "PUT", `/api/voice/${ID}/judge/image?ticket=${rt}`, { headers: { "content-type": "image/jpeg" }, body: jpeg })).status, 201);
+  const again = await call(env, "GET", `/api/voice/${ID}`, { headers: OWNER });
+  assert.match(String(again.data.judge.image), /\/judge\/image\?ticket=/);
+  const pic = await call(env, "GET", again.data.judge.image);
+  assert.equal(pic.status, 200);
+  assert.match(String(pic.headers.get("content-type")), /image\/jpeg/);
+
+  // The whole judgment is served too, and the winning films are readable by the runner that needs them.
+  const full = await call(env, "GET", `/api/voice/${ID}/judge?ticket=${rt}`);
+  assert.equal(full.status, 200);
+  assert.equal(full.data.gaps.length, 1);
+  assert.equal((await call(env, "GET", `/api/voice/${ID}/judge`)).status, 401);
+  const ref = await call(env, "GET", `/api/voice/${ID}/reference?ticket=${rt}`);
+  assert.equal(ref.status, 200);
+  assert.deepEqual(ref.data.records, []);
 });

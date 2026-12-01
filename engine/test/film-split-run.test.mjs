@@ -2,7 +2,33 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { runFilm } from "../src/film-run.mjs";
 import { checkChapter, parseSceneLines, toSeconds } from "../src/scene-lines.mjs";
-import { LIMIT, splitFilmRun } from "./fixtures/split-brain.mjs";
+import { LIMIT, limitedBrain, memoryStore, splitFilmRun } from "./fixtures/split-brain.mjs";
+
+test("a brain too small for the research pages writes them up in parts: every call under the limit, one research file with no duplicate fact", async () => {
+  // Groq's free tier carries at most 7,200 prompt tokens, and a real run on 28 Nov 2026 stopped at the
+  // research stage because the desk's whole page corpus went in one request. Here the desk opens long
+  // pages, so the material is over the limit without changing any stage's behaviour.
+  const base = splitFilmRun();
+  const model = limitedBrain(LIMIT);
+  const store = memoryStore();
+  const longPage = "the bridge opened in 1940 and fell the same year when the deck twisted in a 42 mph wind. ".repeat(280);
+  const desk = {
+    id: "wikipedia",
+    search: async (/** @type {string} */ q) => [{ title: q, url: `https://en.wikipedia.org/wiki/${encodeURIComponent(String(q).replace(/ /g, "_"))}` }],
+    read: async (/** @type {{ title: string }} */ hit) => ({ title: hit.title, text: `${hit.title}: ${longPage}`, references: [] }),
+  };
+  const state = await runFilm({ ...base, model, store, research: { providers: [desk], fetch: /** @type {any} */ (async () => new Response("", { status: 404 })) } });
+
+  assert.ok(state.status.startsWith("done"), JSON.stringify(state.gaps));
+  assert.ok(model.sent.every((s) => s.tokens <= LIMIT), JSON.stringify(model.sent.filter((s) => s.tokens > LIMIT)));
+  const research = model.sent.filter((s) => s.stage.startsWith("research") && s.stage !== "research-plan");
+  assert.ok(research.length > 1, `the pages were written up in parts: ${JSON.stringify(model.sent.map((s) => s.stage))}`);
+  assert.ok(state.gaps.some((gap) => /^research: the pages \(\d+ characters\) were written up in \d+ parts/.test(String(gap))), "the split is written to the run's gaps, never silent");
+  const facts = JSON.parse(String(store.m.get("research.json"))).facts;
+  assert.ok(facts.length >= 8, `${facts.length} facts kept from the parts`);
+  assert.equal(new Set(facts.map((f) => f.id)).size, facts.length, "ids are renumbered once, so no two facts share one");
+  assert.equal(new Set(facts.map((f) => f.claim)).size, facts.length, "a claim is kept once even though every part repeated it");
+});
 
 test("a 12-minute film finishes on a brain that limits one prompt: every call under the limit, the merged chapters pass code", async () => {
   const args = splitFilmRun();

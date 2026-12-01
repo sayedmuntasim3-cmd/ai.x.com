@@ -1,0 +1,119 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { filterBank, qualityOk, bankForTopic, pickFromBank, nextRung, FALLBACK_LADDER } from "../src/topic-banks.mjs";
+
+test("quality filter drops small and bad-licence assets", () => {
+  const assets = [
+    { id: "a", width: 2000, licence: "CC0-1.0" },
+    { id: "b", width: 800, licence: "CC0-1.0" },
+    { id: "c", width: 2000, licence: "GARBAGE" },
+    { id: "d", width: 2000, licence: "CC0-1.0", watermark: true },
+  ];
+  const out = filterBank(assets);
+  assert.equal(out.length, 1);
+  assert.equal(out[0].id, "a");
+});
+
+test("video quality uses height", () => {
+  assert.equal(qualityOk({ kind: "video", height: 720, licence: "PD" }), true);
+  assert.equal(qualityOk({ kind: "video", height: 480, licence: "PD" }), false);
+});
+
+test("bankForTopic fuzzy match", () => {
+  const banks = { "katrina levees": [{ id: "x", width: 2000, licence: "PD" }] };
+  const b = bankForTopic(banks, "katrina");
+  assert.equal(b.length, 1);
+});
+
+test("pickFromBank skips used", () => {
+  const bank = [{ id: "a", width: 2000, licence: "PD" }, { id: "b", width: 2000, licence: "PD" }];
+  const used = new Set(["a"]);
+  const p = pickFromBank(bank, used);
+  assert.equal(p.id, "b");
+});
+
+test("fallback ladder order", () => {
+  assert.equal(nextRung("topic-bank"), "free-sources");
+  assert.equal(nextRung("fallback-card"), null);
+  assert.ok(FALLBACK_LADDER.includes("labelled-illustration"));
+});
+// ---- B1 part 2: the banks themselves -------------------------------------------------------------
+
+import { BANK_TOPICS, bankLicence, bankMediaResult, bankRelevance, bankStatus, bankProvider, mediaKindOf, rankBankAssets, topicForQuery, bankIndexUrl, bankManifestUrl } from "../src/topic-banks.mjs";
+
+const FIRE = { id: "a".repeat(16), topic: "deepwater-horizon", kind: "photo", title: "Deepwater Horizon on fire", caption: "The rig burns in the Gulf of Mexico", credit: "US Coast Guard", licence: "PUBLIC-DOMAIN", file: "aaa.jpg", width: 1920, height: 1440, year: "2010", place: "Gulf of Mexico", keywords: ["deepwater horizon", "fire"] };
+const BOOM = { id: "b".repeat(16), topic: "deepwater-horizon", kind: "photo", title: "Containment boom", caption: "Boom across the Gulf", licence: "CC0-1.0", file: "bbb.jpg", width: 1600, height: 900, year: "2010", keywords: ["boom"] };
+const CLIP = { id: "c".repeat(16), topic: "deepwater-horizon", kind: "footage", title: "Offshore platform at sea", licence: "CC-BY", file: "ccc.webm", width: 1920, height: 1080, durationSeconds: 12 };
+const WEAK = { id: "d".repeat(16), topic: "deepwater-horizon", kind: "photo", title: "An unrelated beach", licence: "CC0-1.0", file: "ddd.jpg", width: 1920, height: 1080 };
+
+test("every topic has the harvest terms a builder needs", () => {
+  assert.equal(BANK_TOPICS.length, 10);
+  for (const t of BANK_TOPICS) {
+    assert.match(t.id, /^[a-z0-9-]+$/, t.id);
+    assert.ok(t.title && t.aliases.length && t.commonsQueries.length, t.id);
+  }
+  assert.ok(BANK_TOPICS[0].id === "deepwater-horizon", "the deepest bank is the owner's first subject");
+});
+
+test("a bank is asked only for the event it names, never for a mood word", () => {
+  const index = { topics: [{ id: "deepwater-horizon", title: "Deepwater Horizon", aliases: ["macondo", "bp oil spill"], assets: 400 }] };
+  assert.equal(topicForQuery(index, "The Deepwater Horizon crew watched the pressure rise")?.id, "deepwater-horizon");
+  assert.equal(topicForQuery(index, "BP oil spill clean-up on the beach")?.id, "deepwater-horizon");
+  assert.equal(topicForQuery(index, "a storm over the Gulf")?.id ?? null, null);
+  assert.equal(topicForQuery({}, "Deepwater Horizon") ?? null, null, "no index, no claim");
+});
+
+test("the ranking puts the shot's own names and year first", () => {
+  const list = rankBankAssets([WEAK, BOOM, FIRE, CLIP], "Deepwater Horizon on fire 2010", { kind: "image" });
+  assert.equal(list[0].asset.id, FIRE.id);
+  assert.ok(list[0].relevance > list[list.length - 1].relevance);
+  assert.ok(list.every((x) => mediaKindOf(x.asset) === "image"), "footage is never offered as a still");
+  assert.equal(rankBankAssets([FIRE], "fire", { used: new Set([FIRE.id]) }).length, 0, "a picture already shown is not picked again");
+});
+
+test("the clip score is blended, not allowed to float junk to the top", () => {
+  const junk = { ...WEAK, clip: 1 };
+  const list = rankBankAssets([junk, FIRE], "Deepwater Horizon on fire", { kind: "image" });
+  assert.equal(list[0].asset.id, FIRE.id, "a high clip score on an unrelated picture still loses");
+  assert.ok(bankRelevance({ ...FIRE, clip: 1 }, "Deepwater Horizon on fire") > bankRelevance(FIRE, "Deepwater Horizon on fire"));
+});
+
+test("a bank asset becomes an engine MediaResult with its credit and a licence the film may use", () => {
+  const r = bankMediaResult(FIRE, { topic: "deepwater-horizon", baseUrl: "https://x.test" });
+  assert.equal(r.source, "topic-bank");
+  assert.equal(r.mediaType, "image");
+  assert.equal(r.mediaUrl, "https://x.test/api/banks/deepwater-horizon/files/aaa.jpg");
+  assert.equal(r.creator, "US Coast Guard");
+  assert.match(r.license, /public domain/i);
+  assert.equal(bankLicence({ licence: "CC-BY", licenceVersion: "2.0" }).attributionRequired, true);
+  assert.equal(bankLicence({ licence: "CC-BY-SA" }).license, "Public domain", "an unexpected code never passes as share-alike");
+});
+
+test("the provider reads the index once, picks the topic, and falls back quietly", async () => {
+  const urls = [];
+  const index = { topics: [{ id: "deepwater-horizon", title: "Deepwater Horizon", aliases: ["macondo"], assets: 3 }] };
+  const manifest = { topic: "deepwater-horizon", assets: [WEAK, BOOM, FIRE] };
+  const fetch = async (/** @type {string} */ url) => {
+    urls.push(url);
+    if (url === bankIndexUrl("https://x.test")) return Response.json(index);
+    if (url === bankManifestUrl("deepwater-horizon", "https://x.test")) return Response.json(manifest);
+    return new Response("{}", { status: 404 });
+  };
+  const p = bankProvider({ baseUrl: "https://x.test", fetch, limit: 5 });
+  const first = await p.search("the Deepwater Horizon rig on fire", "image");
+  const second = await p.search("Deepwater Horizon containment boom", "image");
+  assert.equal(first[0].source, "topic-bank");
+  assert.equal(first[0].id, `topic-bank:deepwater-horizon:${FIRE.id}`);
+  assert.ok(first.length > 0 && second.length > 0);
+  assert.equal(urls.filter((u) => u.endsWith("index.json")).length, 1, "the index is read once and kept");
+  assert.equal((await p.search("a quiet forest", "image")).length, 0, "another subject gets nothing from this bank");
+
+  const missing = bankProvider({ baseUrl: "https://x.test", fetch: async () => new Response("no", { status: 404 }) });
+  assert.deepEqual(await missing.search("Deepwater Horizon", "image"), [], "a 404 bank is no results, not a crash");
+});
+
+test("a film can tell a missing bank from an empty one before it runs", () => {
+  const index = { topics: [{ id: "challenger", title: "Space Shuttle Challenger", aliases: ["challenger"], assets: 0 }] };
+  assert.deepEqual(bankStatus(index, "Challenger: the booster that was never meant to fly"), { known: true, built: false, topic: "challenger", assets: 0 });
+  assert.equal(bankStatus({ topics: [] }, "someone else's story").known, false);
+});

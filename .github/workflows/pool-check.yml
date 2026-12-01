@@ -1,0 +1,115 @@
+name: Free brain pool check
+
+# Manual, read-only by default: one real call per free provider whose key is set (Groq, Gemini,
+# Cerebras, Mistral, OpenRouter :free, SambaNova), the limits those providers' own headers report,
+# and the two failovers task A1 needs — Groq switched off (GROQ=off), and a request over Groq's
+# free limit — answered by the next provider.
+#
+# With input film=yes it also writes a real short film through the pool (local/run-film.mjs) and
+# records which provider wrote every stage (out/pool-film/calls.jsonl, servedBy). Nothing is
+# published; the film stays in this run's artifacts.
+#
+# Secrets used when present: GROQ_API_KEY, GEMINI_API_KEY, CEREBRAS_API_KEY, MISTRAL_API_KEY,
+# OPENROUTER_API_KEY, SAMBANOVA_API_KEY.
+
+on:
+  workflow_dispatch:
+    inputs:
+      film:
+        description: 'Also write a real short film through the pool ("yes")'
+        default: ""
+      minutes:
+        description: "Film length in minutes (1-300)"
+        default: "2"
+      groq:
+        description: 'Groq in the pool: "on" (default), or "off" to verify the fallback on a real film'
+        default: "on"
+      topic:
+        description: "Topic for the test film"
+        default: "The collapse of the Tacoma Narrows Bridge"
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install the code's packages
+        run: npm ci --omit=dev --no-audit --no-fund
+      - name: One real call per provider, its measured limits, and the two failovers
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          CEREBRAS_API_KEY: ${{ secrets.CEREBRAS_API_KEY }}
+          MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          SAMBANOVA_API_KEY: ${{ secrets.SAMBANOVA_API_KEY }}
+          GEMINI_SEARCH: "off"
+        run: node local/pool-check.mjs 2>&1 | tee pool-check.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pool-check
+          path: pool-check.log
+          retention-days: 14
+
+  film:
+    if: inputs.film == 'yes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install the code's packages
+        run: npm ci --omit=dev --no-audit --no-fund
+      - name: A real film, written by the free brain pool
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          # "off" takes Groq out of the pool: every call must then land on another provider.
+          GROQ: ${{ inputs.groq == 'off' && 'off' || '' }}
+          GEMINI_SEARCH: "off"
+        run: |
+          node local/run-film.mjs --topic "${{ inputs.topic }}" --minutes "${{ inputs.minutes }}" \
+            --out out/pool-film --max-calls 120 --lang en 2>&1 | tee film.log
+      - name: Which provider wrote each stage
+        if: always()
+        run: |
+          node -e '
+            const fs=require("fs");
+            const p="out/pool-film/calls.jsonl";
+            if(!fs.existsSync(p)){console.log("no calls.jsonl (the run stopped before its first call)");process.exit(0);}
+            const lines=fs.readFileSync(p,"utf8").split("\n").filter(Boolean).map((l)=>JSON.parse(l));
+            for(const e of lines) console.log(JSON.stringify({n:e.n,stage:e.stage,servedBy:e.servedBy??null,modelVersion:e.modelVersion??null,ok:!e.error,error:e.error??null}));
+            const by={}; for(const e of lines) by[e.servedBy??"none"]=(by[e.servedBy??"none"]??0)+1;
+            console.log("calls: "+lines.length+" by provider: "+JSON.stringify(by));
+          ' 2>&1 | tee stages.log
+      - name: The film's state (stages done, gaps, status)
+        if: always()
+        run: |
+          [ -f out/pool-film/run.json ] || { echo "no run.json"; exit 0; }
+          node -e '
+            const r=require("./out/pool-film/run.json");
+            console.log(JSON.stringify({status:r.status,model:r.model,stages:Object.keys(r.stages??{}),gaps:(r.gaps??[]).length,usage:r.usage},null,1));
+          ' 2>&1 | tee run-state.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pool-film
+          path: |
+            out/pool-film/*.json
+            out/pool-film/*.md
+            out/pool-film/calls.jsonl
+            film.log
+            stages.log
+            run-state.log
+          retention-days: 14
+          if-no-files-found: warn

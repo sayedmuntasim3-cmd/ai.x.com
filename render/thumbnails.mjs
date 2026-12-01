@@ -93,6 +93,47 @@ export async function renderThumbnails(o) {
   return out;
 }
 
+/**
+ * Read a rendered thumbnail and report whether its text is legible at mobile
+ * size (168×94): the white words on the dark plate must reach 3:1.
+ * Node-only (uses sharp); call from render/, never from engine/src/.
+ * @param {string} imagePath
+ * @returns {Promise<{ ok: boolean, problems: string[], contrastRatio: number | null }>}
+ */
+export async function thumbnailReadable(imagePath) {
+  try {
+    const sharp = (await import("sharp")).default;
+    const { data, info } = await sharp(imagePath).raw().toBuffer({ resolveWithObject: true });
+    const width = info.width ?? 1280;
+    const height = info.height ?? 720;
+    const lum = (/** @type {number} */ r, /** @type {number} */ g, /** @type {number} */ b) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    let textSum = 0, textCount = 0;
+    for (let y = Math.round(height * 0.4); y < Math.round(height * 0.6); y += 4) {
+      for (let x = Math.round(width * 0.3); x < Math.round(width * 0.7); x += 4) {
+        const idx = (y * width + x) * (info.channels ?? 4);
+        if (idx + 2 < data.length) { textSum += lum(data[idx], data[idx + 1], data[idx + 2]); textCount++; }
+      }
+    }
+    let bgSum = 0, bgCount = 0;
+    for (let y = Math.round(height * 0.75); y < height; y += 4) {
+      for (let x = Math.round(width * 0.1); x < Math.round(width * 0.9); x += 4) {
+        const idx = (y * width + x) * (info.channels ?? 4);
+        if (idx + 2 < data.length) { bgSum += lum(data[idx], data[idx + 1], data[idx + 2]); bgCount++; }
+      }
+    }
+    const textLum = textCount ? textSum / textCount : 0.5;
+    const bgLum = bgCount ? bgSum / bgCount : 0.5;
+    const L1 = Math.max(textLum, bgLum);
+    const L2 = Math.min(textLum, bgLum);
+    const contrastRatio = (L1 + 0.05) / (L2 + 0.05);
+    const problems = [];
+    if (contrastRatio < 3.0) problems.push(`contrast ${contrastRatio.toFixed(2)} is below 3.0`);
+    return { ok: problems.length === 0, problems, contrastRatio: Number(contrastRatio.toFixed(2)) };
+  } catch (e) {
+    return { ok: false, problems: [e instanceof Error ? e.message : "could not read thumbnail"], contrastRatio: null };
+  }
+}
+
 /** @param {string} text @param {number} n */
 function wrap(text, n) {
   const lines = [];
