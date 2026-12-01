@@ -546,4 +546,22 @@ Checks for the P1 commit: `npm test` engine 640 pass / root 438 pass, 0 fail (af
 `cd engine && npm run typecheck` and `npm run check` pass. CI "Engine checks" on the branch: success,
 run 46615800319. Preview 200 on `/`, `/studio/`, `/api/health` NOT checked (that is the merge step, and this
 sandbox has no `gh` to open the PR).
-PR: https://github.com/sayedmuntasim3-cmd/ai.x.com/pull/new/freebuff/2e64957d9bd2c99fbbd911e7
+Branch: `freebuff/p1-proof-loop` (pushed). PR link: https://github.com/sayedmuntasim3-cmd/ai.x.com/pull/new/freebuff/p1-proof-loop —
+not opened from here: this sandbox has no `gh`, no GitHub token, and the Cloud browser has no signed-in session.
+
+## A lost film is cheaper than a stopped one (the Hoover Dam run)
+
+- **The failure.** Run 46542450058 (Daily film hoover-dam) failed 3.5 hours in at the words stage with
+  `SC0155: type-missing (2 shots, 0 types)` — a free brain wrote two shots on a scene line with no TYPE field,
+  and the shot plan's own consistency check turned that into a stopped film.
+- **The fix.** `engine/src/shot-plan.mjs` now writes the TYPE list back from the shots it actually cut
+  (`repairSceneTypes`: one type per shot, in order, out of the closed vocabulary) and gives any shot without a
+  valid type `DEFAULT_SHOT_TYPE = "photo-2.5D"`, the one picture type the renderer can always draw. A missing
+  type is repaired and counted (`typeRepairs`), never a finding. What still blocks is a line claiming more
+  shots than the plan has (`shots-unplanned`), which would be picture that does not exist.
+- **Test.** `engine/test/shot-plan.test.mjs`: the planned markdown with every TYPE field stripped still plans
+  with 0 findings, every line carries exactly one type per planned shot from the closed vocabulary, a type
+  outside the vocabulary becomes the default, and the old `type-missing` expectation is replaced by these. The
+  full suite passes (engine 641, root 438, 0 fail) with `npm run typecheck` and `npm run check`.
+- **NOT verified:** the repair has not been seen on a fresh GitHub film run (no dispatch possible from here); it
+  is proven on the real plan of the first film, run locally (see `docs/missions/proof/p1/ROUND-2.md`).
