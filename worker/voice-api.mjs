@@ -585,6 +585,7 @@ export async function handleVoice(request, env, url, deps = {}) {
     delete rec.ownUpload;
     await save(bucket, rec);
     return json({ ok: true, files: rec.ownFiles.length });
+  }
 
   // D3: an honest illustration for a sentence no real picture fits, drawn free by Workers AI (FLUX.1 schnell)
   // through the `ai` binding. The runner asks with its own ticket; the caller burns the "Illustration" label
@@ -720,7 +721,6 @@ export async function handleVoice(request, env, url, deps = {}) {
     if (rec.filmUpload) await bucket.resumeMultipartUpload(rec.filmUpload.key, rec.filmUpload.uploadId).abort().catch(() => {});
     const ownKeys = Array.isArray(rec.ownFiles) ? rec.ownFiles.map((f) => f.key) : [];
     await bucket.delete([rec.audioKey, `voice/${id}/film.mp4`, `voice/${id}/film.srt`, `voice/${id}/film.vtt`, `voice/${id}/judge.json`, `voice/${id}/judge.jpg`, recordKey(id), ...ownKeys]);
->>>>>>> origin/main
     return json({ ok: true, deleted: id });
   }
 
