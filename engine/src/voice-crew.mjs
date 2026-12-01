@@ -10,6 +10,7 @@
  */
 import { VIEWER_SYSTEM } from "./film-run.mjs";
 import { runScriptAgents, sentencesOf } from "./script-agents.mjs";
+import { thumbnailBriefs, rankTitles } from "./packaging.mjs";
 
 /** Words a title never uses: promises a documentary cannot keep. */
 export const BANNED_TITLE = /\b(shocking|you won'?t believe|insane|unbelievable|gone wrong|destroyed|exposed|secret they|100% true|must watch)\b/i;
@@ -60,7 +61,9 @@ export function packagingPack(o) {
     { code: "title-no-bait", ok: titles.length > 0 },
     { code: "chapters-youtube-rules", ok: usable && chapters[0].at === 0, detail: usable ? "" : `only ${chapters.length} chapter(s): YouTube needs 3` },
   ];
-  return { title: titles[0] ?? clip(topic, 70), titles, description, chapters: usable ? chapters : [], tags, checks };
+  const ranked = rankTitles(titles, { narration: o.scenes.map((s) => s.narration).join(" ") });
+  const thumbnails = thumbnailBriefs({ words: [], title: titles[0] ?? clip(topic, 70) });
+  return { title: titles[0] ?? clip(topic, 70), titles, top3: ranked.top3, thumbnails, description, chapters: usable ? chapters : [], tags, checks };
 }
 
 /**
