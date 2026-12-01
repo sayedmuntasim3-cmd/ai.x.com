@@ -75,7 +75,7 @@ test("a beat line is read field by field; people on screen must be the voice's p
 
 // ---- the shot plan (M2) ----
 import { planVoiceVisuals } from "../src/voice-visuals.mjs";
-import { DESIGNED_TYPES, SHOT_TYPES, directEdit, hookScore, planShots, shotFindings } from "../src/shot-plan.mjs";
+import { DEFAULT_SHOT_TYPE, DESIGNED_TYPES, SHOT_TYPES, directEdit, hookScore, planShots, repairSceneTypes, shotFindings } from "../src/shot-plan.mjs";
 import { buildTimeline } from "../src/timeline.mjs";
 import { parseSceneLines } from "../src/scene-lines.mjs";
 
@@ -116,7 +116,7 @@ test("shot plan: the renderer's timeline reads TYPE as v.shotType, and a timelin
   assert.deepEqual(v.graphic, { template: "timeline", data: { items: [{ year: "1979", label: "he lost his father" }, { year: "1993", label: "he bought a van" }], active: 1 } });
 });
 
-test("shot plan code checks: unknown type, invented card words, a long hold, a missing TYPE, changed words, a slow hook", async () => {
+test("shot plan code checks: unknown type, invented card words, a long hold, changed words, a slow hook", async () => {
   const { b, plan } = await shotPlanOf();
   const shots = plan.shots.map((s) => ({ ...s }));
   shots[0].type = "slideshow";
@@ -126,10 +126,39 @@ test("shot plan code checks: unknown type, invented card words, a long hold, a m
   shots[pic].seconds = 12;
   const md = plan.markdown.replace(/ \| TYPE: [^|]*/, "").replace("lost his father", "lost his dad");
   const codes = new Set(shotFindings({ markdown: md, scenes, shots, world: b.world, genre: b.genre, topic }).map((f) => f.code));
-  for (const c of ["type-unknown", "card-words-invented", "hold-too-long", "type-missing", "words-changed"]) assert.ok(codes.has(c), c);
+  for (const c of ["type-unknown", "card-words-invented", "hold-too-long", "words-changed"]) assert.ok(codes.has(c), c);
   const slow = [{ id: "x", start: 0, end: 30, seconds: 30, type: "live-video" }];
   assert.equal(hookScore(slow, scenes).beats, 1);
   assert.ok(shotFindings({ markdown: plan.markdown, scenes, shots: slow, world: b.world, genre: b.genre, topic }).some((f) => f.code === "hook-slow"));
+});
+
+// The Hoover Dam daily film (run 46542450058, 1 Dec 2026) stopped after 3.5 hours on
+// `SC0155: type-missing (2 shots, 0 types)`: a free brain wrote two shots on a scene line with no TYPE at all.
+// A missing type is now repaired from the shots the plan cut; it can never stop a film, and a shot with no
+// valid type of its own gets the safe default the renderer can always draw.
+test("a scene line with no TYPE is repaired from its own shots, never a film-stopper", async () => {
+  const { b, plan } = await shotPlanOf();
+  const broken = plan.markdown.replace(/ \| TYPE: [^|\n]*/g, "");
+  assert.ok(!/ \| TYPE: /.test(broken), "the input line really has no TYPE");
+  const again = planShots({ markdown: broken, scenes, beats: b.beats, world: b.world, genre: b.genre, topic, structure: u.structure });
+  assert.deepEqual(again.findings.filter((f) => f.code === "type-missing"), []);
+  assert.ok(again.markdown.split("\n").filter(Boolean).every((r) => / \| TYPE: \S/.test(r)), "every line carries one type per shot");
+  for (const l of parseSceneLines(again.markdown)) {
+    const planned = again.shots.filter((s) => s.scene === l.sc).length;
+    const types = l.fields.TYPE.split(/;\s*/).filter(Boolean);
+    assert.equal(types.length, planned, `${l.sc}: ${types.length} types for ${planned} shots`);
+    for (const t of types) assert.ok(SHOT_TYPES.includes(t), t);
+  }
+  assert.equal(typeof again.typeRepairs.filled, "number", "the repair is reported");
+  // A type outside the vocabulary is replaced by the safe default, in the shot and in its line.
+  const shots = again.shots.map((s) => ({ ...s }));
+  shots[0].type = "slideshow";
+  const fixed = repairSceneTypes(again.markdown, shots);
+  assert.equal(shots[0].type, DEFAULT_SHOT_TYPE);
+  assert.equal(fixed.retyped, 1);
+  const line = parseSceneLines(fixed.markdown)[0];
+  assert.equal(line.fields.TYPE.split(/;\s*/)[0], DEFAULT_SHOT_TYPE);
+  assert.deepEqual(shotFindings({ markdown: fixed.markdown, scenes, shots, world: b.world, genre: b.genre, topic }).filter((f) => f.code === "type-missing" || f.code === "shots-unplanned"), []);
 });
 
 test("Edit Director on a voiceover chapter: scene-relative times repaired, code cues kept, a used-up quota stops it", async () => {
