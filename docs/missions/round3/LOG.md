@@ -521,3 +521,22 @@ model. CI, preview and production checks, the PR number and the merge sha are ad
   parallel wall-clock gain was not measured end to end on this 2-CPU container (schedule noise made
   the timings meaningless); the pool is exercised on every benchmark run with `--workers`. Nobody has
   listened: the samples exist for the owner's ear, and the owner's pick replaces F as the default.
+
+## P1 — the Deepwater proof loop, round 1 (1 Dec 2026)
+
+- **The blocker found and fixed.** `render/daily-script.mjs` `writeScript()` ignored `topic.written`, so every
+  path that named the first film would have asked the free brain to write a *new* 40-minute Wikipedia script —
+  the thing `worker/daily-film.mjs` promises never to do to a film a person wrote. It now copies the owner's
+  `script.json` into the run unchanged (no brain call, no fetch, no story critic) and refuses an empty chapter,
+  an empty film or one under 400 words. Wired into the path `daily-film.yml` already calls; two tests in
+  `render/daily-script.test.mjs` (14 pass).
+- **The voice of the first film exists.** `render/daily-voice.mjs --script docs/first-film/deepwater-horizon/
+  script.json` rendered here with no key: 16:08, 2,391 words at 148 wpm, 10/10 paragraphs, 0 failed, −16.5 LUFS,
+  true peak −1.2 dBFS, LRA 1.7 LU. Proof: `docs/missions/proof/p1/deepwater-narration.mp3` + `.report.json`.
+- **The measured comparison** with the watcher's 15 winners (ids resolved by YouTube oEmbed) and the niche's
+  top offshore film: `docs/missions/proof/p1/GAPS.md`. Round report: `ROUND-1.md`. Signed off for Thursday:
+  `FINAL.md`.
+- **NOT verified, and why:** no film could be dispatched (no `gh`, no token, no studio key in this sandbox), so
+  there is no critic verdict, no `summary.vision`, relevance %, black count, LRA of a film, cue %, stage
+  minutes, V8 coverage, D1 judge score, contact sheet or mp4. Nothing of that is invented. PR: opened by hand
+  (no `gh` here); branch `freebuff/2e64957d9bd2c99fbbd911e7`, base `main` @ `668f252`.
