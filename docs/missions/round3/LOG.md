@@ -521,3 +521,19 @@ model. CI, preview and production checks, the PR number and the merge sha are ad
   parallel wall-clock gain was not measured end to end on this 2-CPU container (schedule noise made
   the timings meaningless); the pool is exercised on every benchmark run with `--workers`. Nobody has
   listened: the samples exist for the owner's ear, and the owner's pick replaces F as the default.
+
+- **B5 — Packaging studio (title, thumbnail, description and Shorts).** New `engine/src/packaging.mjs`
+  (pure, no model call): `parseTitleCandidates` (≤10 from the S7 brain output), `scoreTitle`/`rankTitles`
+  (≤60 chars, concrete stake, curiosity gap, no clickbait, no truth claim on an invented story, the
+  title's number must be in the film, no near-duplicate), `descriptionHook`, `chaptersFromStory`,
+  `tagsFor`, `buildDescription` (hook + chapters + sources + credits + tags + pinned comment),
+  `thumbnailWords`/`thumbnailBriefs`/`briefReady` (3 briefs, 1280×720, 2–4 words, ≥110 px text,
+  contrast floor), `thumbnailReadable` (sharp, mobile legibility) and `contrastRatio`. Wired into the
+  real film path: `film-run.mjs` S7 stage now writes `packaging.json` beside `s7.md`, and
+  `film-page.mjs` renders a Packaging section (top 3 titles, thumbnail briefs, chapters, tags) with no
+  script (CSP unchanged). Short tests: `engine/test/packaging.test.mjs` (16). Checks passed:
+  `npm test` engine 655/655, `cd engine && npm run typecheck` clean, `npm run check` exit 0.
+  NOT verified: no real film run here (no `gh`, no studio key), so `packaging.json` was not produced
+  from a live S7; Playwright thumbnails need a browser (`chromium` not installed in this container),
+  the existing ffmpeg `drawtext` path in `render/thumbnails.mjs` is the working renderer until a
+  browser is available; the 3 Shorts already meet B5 via `render/shorts.mjs` + `engine/src/shorts-pick.mjs`.
