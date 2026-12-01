@@ -415,7 +415,12 @@ now finishes every stage with no prompt over 7,138 tokens: `status: done-with-ga
   so the 80 % relevance floor (set later by the rerank/CLIP pass) and the rendered contact sheet are still
   open; footage is 0 because `PEXELS_API_KEY`/`PIXABAY_API_KEY` were absent here. No gate was lowered.
 
-## Round 3 eyes, black clips, cue coverage, bank OIDC (1 Dec 2026)
+## Round 3 eyes, black clips, cue coverage, bank OIDC (1 Dec 2026) — PR #150, merged as `0d87d091c53e9f65bdd598d793c269ca39c9a88f`
+
+CI (engine x2, platform x2) and the Workers build were green on `cf8f7b2`; the Cloudflare preview
+`freebuff-fix-eyes-ai-x-com.sayedmuntasim3.workers.dev` answered 200 on `/`, `/studio/` and `/api/health`
+before the merge, and production `https://ai-x-com.sayedmuntasim3.workers.dev` answered 200 on the same
+three paths after it.
 
 Order was set by run `46346019218`: eyes first, then black inside source clips, then LRA / cue coverage,
 then `bank-build.yml`.
