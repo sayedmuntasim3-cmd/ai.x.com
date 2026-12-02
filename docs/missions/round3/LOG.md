@@ -542,3 +542,20 @@ model. CI, preview and production checks, the PR number and the merge sha are ad
   the working renderer until a browser is available; the 3 Shorts already meet B5 via
   `render/shorts.mjs` + `engine/src/shorts-pick.mjs`. Proof to be captured in
   `docs/missions/proof/b5/` once a real Deepwater Horizon film renders.
+
+Task U1 — The creator's own photos and clips in a voice film (PR #120, merge sha in the follow-up log PR).
+
+## What now works
+
+- The studio voiceover form takes the creator's own pictures and clips (upload route `worker/voice-api.mjs` under `voice/:id/own/`), and the film path uses them: `render/voice-runner.mjs` `own` downloads them into `run/own/`, `render/own-place.mjs` has the eyes score every file against the words heard over each shot and writes `placement.json`, and `render/render-film.mjs --pictures` puts each one on the shot it belongs to and reports the rights as "Your own media, creator confirmed rights". The `voice-film.yml` step and the studio picker are on the same path.
+- A file whose best match is under the floor (0.22) is not placed and the reason is said in the report; a file the eyes cannot read is skipped, never fatal; one file is never handed to two neighbouring shots and every file that matches is used at least once.
+
+## Proof
+
+- `docs/missions/proof/u1/` — a 32 s voice film run locally through the same `--pictures` path with the real OpenCLIP eyes and three own pictures: `contact-sheet.jpg` (one frame every 2 s, 16 frames, blackdetect 0), `placement.json` (the file the run wrote, scores 0.248–0.329), `PROOF.md` (which shot used each picture: own-1 → SC0001-2, own-3 → SC0002-1, own-2 → SC0004-1 and SC0008-1, five shots apart), and the three pictures themselves.
+- The Cloudflare preview of the branch was checked in a browser: `/`, `/studio/` and `/api/health` answer 200, the own-media picker shows on the voiceover form, and the landing page (colours, fonts, layout, the "Idea | Voiceover" switch) is unchanged.
+
+## NOT verified
+
+- No real studio film has been made with a creator's own media yet: the upload route, R2 and the GitHub voice-film job are covered by the worker tests and the preview check, not by a delivered film. The Boss's first real film with his own photos is still to be done.
+- `PROOF.md` lists the limits of the local proof: estimated word times (no aligner here), no graphics browser (the designed diagram shot became a held picture), stand-in stock stills, and the render critic's expected blocks on a synthetic 32 s run.
