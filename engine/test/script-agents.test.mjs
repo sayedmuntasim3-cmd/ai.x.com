@@ -47,7 +47,7 @@ test("the crew report says which agents ran and what each found", async () => {
   for (const id of ["research-freshness", "research-geography", "research-peer-review", "story-exposition", "audience-title", "audience-metadata", "audience-panel-review"]) assert.ok(ids.includes(id), id);
   assert.equal(crew.agents.find((a) => a.role === "audience-panel-review").ran, false, "no free brain, no panel, said plainly");
   assert.match(crewMarkdown(crew), /research-geography \| yes \| FAIL/);
-  assert.equal(runScriptAgents(scenes).results.length, 4);
+  assert.equal(runScriptAgents(scenes).results.length, 6);
 });
 
 test("the viewer panel runs on a free brain and is reported, not applied", async () => {

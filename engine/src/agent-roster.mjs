@@ -400,7 +400,7 @@ export const ROLE_STATUS = Object.freeze({
   "color-encode": ["code", "renderer: H.264 with a bitrate cap"],
   "color-final-master": ["code", "renderer: MP4 master, SRT and licence report"],
 
-  "quality-hallucination": ["model", "QA facts pass against the S2 ledger; code first looks for every number on its cited pages (verified / unconfirmed)"],
+  "quality-hallucination": ["code", "script-agents.mjs qualityHallucination: a number stated as fact without a unit or context is a finding; voiceover films run it (voice-crew.mjs, runScriptAgents)"],
   "quality-defamation": ["model", "named-subject rules and the QA rights pass"],
   "quality-sensitive-context": ["model", "sensitive-subject rules and the QA passes"],
   "quality-artifact-qc": ["code", "render/film-agents.mjs frameDiff: a one-frame jump of 40+ levels and 8x the shot's own movement inside a shot is a glitch (critic.glitch, re-picked)"],
@@ -415,7 +415,7 @@ export const ROLE_STATUS = Object.freeze({
   "audience-audience-fit": ["model", "S1 angle and audience, against the videos that already won on the topic (market.json)"],
   "audience-title": ["model", "S1 titles and S7, given the topic's proven YouTube outliers (market stage, with YOUTUBE_API_KEY); code flags an invented story whose title claims truth and a title too close to an existing video"],
   "audience-thumbnail": ["code", "S1/S7 briefs; thumbnails.mjs makes three for Test & Compare"],
-  "audience-first-minute": ["model", "S3 and S5 hook; prompts/4 Hook and Retention Auditor (Quality Checkers) lines (4) are sent in: voice film QA audit pass (shot-plan.mjs auditVoiceFilm; findings join the problems list) (role-craft.mjs)"],
+  "audience-first-minute": ["code", "script-agents.mjs audienceFirstMinute: the opening must land on a concrete number, name or place, not an announcement; voiceover films run it (voice-crew.mjs, runScriptAgents); V6 QA audit also sends prompts/4 Hook and Retention Auditor words (role-craft.mjs)"],
   "audience-midpoint": ["model", "S3 midpoint turn"],
   "audience-cta": ["model", "S7 call to action"],
   "audience-platform-specs": ["code", "cuts.mjs: 9:16 Shorts and the 4:5 Facebook cut"],

@@ -453,6 +453,9 @@ export const MESSAGES = Object.freeze({
   "judge.gap.silence": { en: (p) => `The longest silence is ${p.value} s; the standard is ${p.target} s.`, bn: (p) => `সবচেয়ে লম্বা নীরবতা ${p.value} সেকেন্ড; মান ${p.target} সেকেন্ড।` },
   "judge.image.ours": { en: () => "Our film", bn: () => "আমাদের ফিল্ম" },
   "judge.image.theirs": { en: () => "The best films", bn: () => "সেরা ফিল্মগুলো" },
+  // P3 agents at work: roles wired into the film path this round.
+  "agent.audienceFirstMinute": { en: (p) => `Hook check: ${p.found} opening problem(s) (${p.codes}).`, bn: (p) => `হুক পরীক্ষা: ${p.found}টি শুরুর সমস্যা (${p.codes})।` },
+  "agent.qualityHallucination": { en: (p) => `Fact check: ${p.found} bare number(s) without a unit or context (${p.codes}).`, bn: (p) => `তথ্য পরীক্ষা: ${p.found}টি সংখ্যা একক বা প্রসঙ্গ ছাড়া (${p.codes})।` },
 });
 
 /** Names of gates and stages, in both languages. */

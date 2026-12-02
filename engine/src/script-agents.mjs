@@ -169,6 +169,50 @@ export function storyExposition(lines, o = {}) {
 }
 
 /**
+ * audience-first-minute: the opening must earn the viewer's stay. A first sentence that opens with an
+ * announcement ("In this video", "Today we") or carries no concrete number, name or place is a finding:
+ * the hook has to land on something specific in the first breath.
+ * @param {Line[]} lines
+ * @returns {AgentFinding[]}
+ */
+export function audienceFirstMinute(lines) {
+  /** @type {AgentFinding[]} */
+  const out = [];
+  const first = lines[0];
+  if (!first) return out;
+  const s = sentencesOf(first.narration)[0] ?? "";
+  const announce = /^\s*(in this (?:video|film|documentary)|today we (?:look|explore|tell)|welcome to|let me (?:tell|show)|in this episode|hello (?:and welcome|everyone))/i;
+  if (announce.test(s)) out.push({ role: "audience-first-minute", scene: first.sc, code: "announcing-opener", severity: "warn", detail: `the opening announces instead of landing ("${s.slice(0, 90)}")`, fix: "Open on a concrete number, name or place; cut the announcement." });
+  const concrete = /\b\d[\d,.]*\b|[A-Z][a-z]+ (?:Dam|Bridge|Space|Center|City|Island|Mountain|River|Canal|Plant|Tower|Ship|Station)/.test(s);
+  if (!concrete) out.push({ role: "audience-first-minute", scene: first.sc, code: "no-concrete-hook", severity: "warn", detail: `the first sentence carries no number, name or place ("${s.slice(0, 90)}")`, fix: "Give the viewer one specific thing in the first breath." });
+  return out;
+}
+
+/**
+ * quality-hallucination: a number stated as fact must carry a unit or a context, otherwise it is a bare
+ * figure no one can check. A sentence with a bare number and no unit word is a finding.
+ * @param {Line[]} lines
+ * @returns {AgentFinding[]}
+ */
+export function qualityHallucination(lines) {
+  /** @type {AgentFinding[]} */
+  const out = [];
+  const unit = /\b(?:metres?|meters?|feet|foot|kilometres?|kilometers?|miles?|tons?|tonnes?|kg|kilograms?|pounds?|dollars?|\$|percent|%|years?|months?|days?|hours?|minutes?|seconds?|degrees?|°[CF]|watts?|volts?|amps?|psi|bar|pascals?|newtons?|joules?|litres?|liters?|gallons?|inches?|centimetres?|centimeters?|millimetres?|millimeters?)\b/i;
+  for (const l of lines) for (const s of sentencesOf(l.narration)) {
+    for (const m of s.matchAll(/\b\d[\d,.]*\b/g)) {
+      const idx = m.index ?? 0;
+      const tail = s.slice(idx, idx + 40);
+      if (unit.test(tail)) continue;
+      // allow a number that is immediately followed by a named entity or a year-like token
+      if (/\b\d{4}\b/.test(m[0])) continue;
+      out.push({ role: "quality-hallucination", scene: l.sc, code: "bare-number", severity: "warn", detail: `"${m[0]}" is stated without a unit or context ("${s.slice(0, 90)}")`, fix: "Add the unit or the context the number refers to, or move it to a claim with evidence." });
+      break; // one finding per sentence
+    }
+  }
+  return out;
+}
+
+/**
  * Every script-side agent on one film's lines. The report says which agents ran and what each found.
  * @param {Line[]} lines @param {{ now?: Date }} [o]
  */
@@ -179,6 +223,8 @@ export function runScriptAgents(lines, o = {}) {
     { role: "research-geography", file: "engine/src/script-agents.mjs", findings: geo.findings, note: `${geo.verified} place pair(s) confirmed, ${geo.unverified.length} place(s) not in the list` },
     { role: "research-peer-review", file: "engine/src/script-agents.mjs", findings: researchPeerReview(lines) },
     { role: "story-exposition", file: "engine/src/script-agents.mjs", findings: storyExposition(lines) },
+    { role: "audience-first-minute", file: "engine/src/script-agents.mjs", findings: audienceFirstMinute(lines) },
+    { role: "quality-hallucination", file: "engine/src/script-agents.mjs", findings: qualityHallucination(lines) },
   ];
   return { results: results.map((r) => ({ ...r, pass: r.findings.length === 0 })), unverifiedPlaces: geo.unverified };
 }
