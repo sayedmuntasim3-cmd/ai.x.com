@@ -521,6 +521,12 @@ model. CI, preview and production checks, the PR number and the merge sha are ad
   parallel wall-clock gain was not measured end to end on this 2-CPU container (schedule noise made
   the timings meaningless); the pool is exercised on every benchmark run with `--workers`. Nobody has
   listened: the samples exist for the owner's ear, and the owner's pick replaces F as the default.
+- **On `main`, and how it got there.** This work is on `main` as `668f252` ("A4: documentary read, -16 LUFS
+  voice master, parallel voice, blind test"). It was **pushed straight to `main` by mistake, with no PR**; it is
+  kept and not reverted, because the engine and platform checks on that commit are green and production
+  `https://ai-x-com.sayedmuntasim3.workers.dev/` answers 200 on `/`, `/studio/` and `/api/health`. From now on
+  nothing goes straight to `main`: every change is a branch and a PR. The samples to listen to are in
+  `docs/missions/proof/narrator/` (A–G.mp3, `results.json`, `README.md`).
 
 - **B5 — Packaging studio (title, thumbnail, description and Shorts).** New `engine/src/packaging.mjs`
   (pure, no model call): `parseTitleCandidates` (≤10 from the S7 brain output), `scoreTitle`/`rankTitles`
