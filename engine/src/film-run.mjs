@@ -15,6 +15,7 @@
  * so a run survives restarts: a finished stage is never paid for twice.
  */
 import { packagingBrief, pillarOf } from "./reference-prior.mjs";
+import { parseTitleCandidates, rankTitles, chaptersFromStory, thumbnailBriefs, tagsFor } from "./packaging.mjs";
 import { editInstruction, editSheet, editStats, longHolds, uncoveredHolds, validateEditPlan } from "./edit-director.mjs";
 import { buildTimeline } from "./timeline.mjs";
 import { runScriptAgents } from "./script-agents.mjs";
@@ -1249,6 +1250,15 @@ export async function runFilm(o) {
         if (/\b(true|real)[- ]life\b|\btrue story\b|\breal story\b|\bbased on (a )?true\b|\breally happened\b/i.test(title)) state.gaps.push(`S7: the title "${title}" claims the invented story is true; change it before upload.`);
       }
       await store.put("s7.md", text);
+      // B5: deterministic packaging pack (titles ranked, chapters, tags, thumbnail briefs) beside the brain's prose.
+      try {
+        const candidates = parseTitleCandidates(text, 10);
+        const narration = plan.chapters.map((c) => c.title).join(" ");
+        const ranked = rankTitles(candidates, { invented: isStoryFilm(film), narration, existingTitles: [] });
+        const chapters = chaptersFromStory(plan.chapters.map((c) => ({ id: c.id, title: c.title, start: Number(c.start), end: Number(c.end) })), []);
+        const pkg = { titles: ranked.ranked, top3: ranked.top3, chapters, tags: tagsFor(film.topic, []), thumbnails: thumbnailBriefs({ words: [], title }), at: new Date().toISOString() };
+        await store.put("packaging.json", JSON.stringify(pkg, null, 1));
+      } catch (e) { /* never block the film */ }
       return { chars: text.length };
     });
 

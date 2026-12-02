@@ -589,3 +589,47 @@ not opened from here: this sandbox has no `gh`, no GitHub token, and the Cloud b
   (US federal archive motion) needs the owner's YouTube key on `bank-build.yml`. Secondary micro-type (document
   dateline 2 em, bylines and kickers 2.4 em) is still under the 4.5 em phone floor — open, needs the Boss's
   call. The B2 reel is not re-rendered under the 5 s law (needs Chromium + ffmpeg).
+- **On `main`, and how it got there.** This work is on `main` as `668f252` ("A4: documentary read, -16 LUFS
+  voice master, parallel voice, blind test"). It was **pushed straight to `main` by mistake, with no PR**; it is
+  kept and not reverted, because the engine and platform checks on that commit are green and production
+  `https://ai-x-com.sayedmuntasim3.workers.dev/` answers 200 on `/`, `/studio/` and `/api/health`. From now on
+  nothing goes straight to `main`: every change is a branch and a PR. The samples to listen to are in
+  `docs/missions/proof/narrator/` (A–G.mp3, `results.json`, `README.md`).
+
+- **B5 — Packaging studio (title, thumbnail, description and Shorts).** New `engine/src/packaging.mjs`
+  (pure, no model call): `parseTitleCandidates` (≤10 from the S7 brain output), `scoreTitle`/`rankTitles`
+  (≤60 chars, concrete stake, curiosity gap, no clickbait, no truth claim on an invented story, the
+  title's number must be in the film, no near-duplicate), `descriptionHook`, `chaptersFromStory`,
+  `tagsFor`, `buildDescription` (hook + chapters + sources + credits + tags + pinned comment),
+  `thumbnailWords`/`thumbnailBriefs`/`briefReady` (3 briefs, 1280×720, 2–4 words, ≥110 px text,
+  contrast floor) and `contrastRatio`. Node-only `thumbnailReadable` (sharp, mobile legibility) lives
+  in `render/thumbnails.mjs`, not the pure engine module. Wired into the real film path: `film-run.mjs`
+  S7 stage now writes `packaging.json` beside `s7.md`; `film-page.mjs` renders a Packaging section
+  (top 3 titles, description, thumbnail briefs, chapters, tags) with no script (CSP unchanged);
+  `voice-crew.mjs` `packagingPack` enriched with top3 + thumbnails; studio copy synced. Tests:
+  `engine/test/packaging.test.mjs` (16). Checks passed: `npm test` 436 pass/0 fail,
+  `cd engine && npm run typecheck` clean, `npm run check` exit 0. PR #152 (closed/merged as `ec1f7d0`);
+  the B5 fix commit also landed on `main` by an accidental push — future work pushes only to feature
+  branches and opens a PR. NOT verified: no real film run here (no `gh`, no studio key), so
+  `packaging.json` was not produced from a live S7; Playwright thumbnails need a browser (`chromium`
+  not installed in this container), the existing ffmpeg `drawtext` path in `render/thumbnails.mjs` is
+  the working renderer until a browser is available; the 3 Shorts already meet B5 via
+  `render/shorts.mjs` + `engine/src/shorts-pick.mjs`. Proof to be captured in
+  `docs/missions/proof/b5/` once a real Deepwater Horizon film renders.
+
+Task U1 — The creator's own photos and clips in a voice film (PR #120, merged as `c5dfa03`).
+
+## What now works
+
+- The studio voiceover form takes the creator's own pictures and clips (upload route `worker/voice-api.mjs` under `voice/:id/own/`), and the film path uses them: `render/voice-runner.mjs` `own` downloads them into `run/own/`, `render/own-place.mjs` has the eyes score every file against the words heard over each shot and writes `placement.json`, and `render/render-film.mjs --pictures` puts each one on the shot it belongs to and reports the rights as "Your own media, creator confirmed rights". The `voice-film.yml` step and the studio picker are on the same path.
+- A file whose best match is under the floor (0.22) is not placed and the reason is said in the report; a file the eyes cannot read is skipped, never fatal; one file is never handed to two neighbouring shots and every file that matches is used at least once.
+
+## Proof
+
+- `docs/missions/proof/u1/` — a 32 s voice film run locally through the same `--pictures` path with the real OpenCLIP eyes and three own pictures: `contact-sheet.jpg` (one frame every 2 s, 16 frames, blackdetect 0), `placement.json` (the file the run wrote, scores 0.248–0.329), `PROOF.md` (which shot used each picture: own-1 → SC0001-2, own-3 → SC0002-1, own-2 → SC0004-1 and SC0008-1, five shots apart), and the three pictures themselves.
+- The Cloudflare preview of the branch was checked in a browser: `/`, `/studio/` and `/api/health` answer 200, the own-media picker shows on the voiceover form, and the landing page (colours, fonts, layout, the "Idea | Voiceover" switch) is unchanged.
+
+## NOT verified
+
+- No real studio film has been made with a creator's own media yet: the upload route, R2 and the GitHub voice-film job are covered by the worker tests and the preview check, not by a delivered film. The Boss's first real film with his own photos is still to be done.
+- `PROOF.md` lists the limits of the local proof: estimated word times (no aligner here), no graphics browser (the designed diagram shot became a held picture), stand-in stock stills, and the render critic's expected blocks on a synthetic 32 s run.
