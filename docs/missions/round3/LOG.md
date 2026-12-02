@@ -543,7 +543,7 @@ model. CI, preview and production checks, the PR number and the merge sha are ad
   `render/shorts.mjs` + `engine/src/shorts-pick.mjs`. Proof to be captured in
   `docs/missions/proof/b5/` once a real Deepwater Horizon film renders.
 
-Task U1 — The creator's own photos and clips in a voice film (PR #120, merge sha in the follow-up log PR).
+Task U1 — The creator's own photos and clips in a voice film (PR #120, merged as `c5dfa03`).
 
 ## What now works
 
