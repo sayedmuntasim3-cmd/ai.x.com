@@ -12,7 +12,7 @@
  * (the archives' own files can, and scripts/build-bank.mjs cuts those into the topic bank).
  */
 import { readFileSync, writeFileSync } from "node:fs";
-import { FEDERAL_CHANNELS, FEDERAL_QUERIES, federalMotion, watchRows, parseIsoDuration } from "../engine/src/federal-archive.mjs";
+import { FEDERAL_CHANNELS, FEDERAL_QUERIES, PINNED_REFERENCES, federalMotion, watchRows, parseIsoDuration } from "../engine/src/federal-archive.mjs";
 
 const API = "https://www.googleapis.com/youtube/v3";
 const PROOF = "docs/missions/proof/p1/federal-motion.json";
@@ -154,8 +154,10 @@ async function collect() {
     }
   }
 
+  // The comparators GAPS §5.2 names are asked for by id, so a search's ranking cannot drop one.
+  const pinned = (await details(PINNED_REFERENCES.map((p) => p.id))).filter(Boolean);
   const motion = federalMotion([...seen.values()], channels);
-  const rows = watchRows(watchItems, channels);
+  const rows = watchRows([...watchItems, ...pinned], channels);
 
   const byArchive = {};
   for (const row of motion) byArchive[row.archive] = (byArchive[row.archive] ?? 0) + 1;
@@ -164,6 +166,7 @@ async function collect() {
     what: "The US federal archives' own motion and the same-topic documentaries, from the YouTube Data API. Metadata only: no file is downloaded here (scripts/build-bank.mjs cuts the archives' downloadable files into the topic bank).",
     api: "YouTube Data API v3 (videos.list, channels.list, search.list)",
     queries: FEDERAL_QUERIES,
+    pinned: PINNED_REFERENCES,
     channels: [...channels].map(([id, c]) => ({ id, ...c })),
     runs,
     motion: { count: motion.length, byArchive, seconds: motion.reduce((n, r) => n + r.seconds, 0), videos: motion },

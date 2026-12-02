@@ -36,6 +36,14 @@ export const FEDERAL_MOTION = Object.freeze({
   maxSeconds: 3600,
 });
 
+/**
+ * The comparators GAPS §5.2 names by hand. A search ranks by views and can leave one of them outside its top
+ * 25, so they are asked for by id and kept in the watcher's list whatever the search returns.
+ */
+export const PINNED_REFERENCES = Object.freeze([
+  { id: "ABIkWS_YavM", why: "Wendover Productions, How Offshore Oil Rigs Work — the niche's own offshore reference (3,088,533 views, 12.1 min)" },
+]);
+
 /** The two queries §7 and GAPS §5.2 need, in the words a person would type. */
 export const FEDERAL_QUERIES = Object.freeze([
   { id: "deepwater-motion", q: "Deepwater Horizon oil spill", why: "ADD-ON §7: real federal motion about the spill" },
