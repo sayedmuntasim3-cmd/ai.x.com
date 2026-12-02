@@ -12,7 +12,7 @@
  * (the archives' own files can, and scripts/build-bank.mjs cuts those into the topic bank).
  */
 import { readFileSync, writeFileSync } from "node:fs";
-import { FEDERAL_CHANNELS, FEDERAL_QUERIES, channelMap, federalMotion, watchRows, parseIsoDuration } from "../engine/src/federal-archive.mjs";
+import { FEDERAL_CHANNELS, FEDERAL_QUERIES, federalMotion, watchRows, parseIsoDuration } from "../engine/src/federal-archive.mjs";
 
 const API = "https://www.googleapis.com/youtube/v3";
 const PROOF = "docs/missions/proof/p1/federal-motion.json";
@@ -80,20 +80,34 @@ async function details(ids) {
   return out;
 }
 
-/** The archives' own handles to channel ids, one call each (channels.list forHandle costs 1 unit). */
+/** The one word that must be in a channel's own title before we accept it as that archive. */
+const TITLE_TOKEN = Object.freeze({ CSB: /chemical safety/i, USCG: /coast guard/i, NOAA: /noaa/i, BOEM: /ocean energy|ocean energy management/i, DVIDS: /dvids/i, NASA: /\bnasa\b/i });
+
+/**
+ * The archives' own handles to channel ids. `channels.list forHandle` costs one unit and finds almost all of
+ * them; the one whose handle has changed (DVIDS) is found by a channel search and accepted only when its own
+ * title names the archive, so a reupload or a fan channel can never pass for the archive itself.
+ * @returns {Promise<{ id: string, archive: string, name: string }[]>}
+ */
 async function resolveChannels() {
-  const items = [];
+  /** @type {{ id: string, archive: string, name: string }[]} */
+  const found = [];
   for (const channel of FEDERAL_CHANNELS) {
     try {
       const res = await call("channels", { part: "snippet", forHandle: channel.handle });
       const item = res?.items?.[0];
-      if (item) items.push(item);
-      else console.log(`  ! ${channel.handle}: no channel with that handle`);
+      if (item?.id) { found.push({ id: String(item.id), archive: channel.archive, name: channel.name }); continue; }
+      const search = await call("search", { part: "snippet", type: "channel", q: channel.name, maxResults: "5" });
+      const hit = (search?.items ?? []).find((/** @type {any} */ i) => TITLE_TOKEN[channel.archive]?.test(String(i?.snippet?.channelTitle ?? i?.snippet?.title ?? "")));
+      if (hit?.id?.channelId) {
+        found.push({ id: String(hit.id.channelId), archive: channel.archive, name: channel.name });
+        console.log(`  ${channel.archive}: found by name (handle ${channel.handle} is gone)`);
+      } else console.log(`  ! ${channel.handle}: no channel with that handle or name`);
     } catch (error) {
       console.log(`  ! ${channel.handle}: ${error instanceof Error ? error.message : error}`);
     }
   }
-  return items;
+  return found;
 }
 
 async function collect() {
@@ -102,8 +116,9 @@ async function collect() {
     process.exit(2);
   }
   console.log("Resolving the federal channels…");
-  const channels = channelMap(await resolveChannels());
-  for (const [id, c] of channels) console.log(`  ${c.archive}: ${id}`);
+  const resolved = await resolveChannels();
+  const channels = new Map(resolved.map((c) => [c.id, { archive: c.archive, name: c.name }]));
+  for (const c of resolved) console.log(`  ${c.archive}: ${c.id}`);
 
   /** @type {Map<string, any>} */
   const seen = new Map();
