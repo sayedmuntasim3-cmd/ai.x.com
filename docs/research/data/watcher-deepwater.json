@@ -1,22 +1,11 @@
 [
  {
-  "id": "nydwk87iEuM",
-  "title": "5 Monster Waves Caught On Camera",
-  "channel": "Underworld",
-  "channelId": "UCu6H0owNo5Cm_J2znpYBjGA",
-  "publishedAt": "2021-09-16",
-  "views": 25990664,
-  "durationSeconds": 752,
-  "pillar": "hidden-infrastructure",
-  "why": "GAPS §5.2: same-topic reference for the first film"
- },
- {
   "id": "C9zUIQRMtEE",
   "title": "Largest Oil Rig Manufacture and Transport",
   "channel": "Zem TV",
   "channelId": "UCs_ineLBnNTGjrArNzjSLZg",
   "publishedAt": "2022-07-28",
-  "views": 13126466,
+  "views": 13126995,
   "durationSeconds": 631,
   "pillar": "hidden-infrastructure",
   "why": "GAPS §5.2: same-topic reference for the first film"
@@ -27,19 +16,8 @@
   "channel": "Nauctis",
   "channelId": "UCxajFuHT9KGibttgRbvA4XQ",
   "publishedAt": "2023-03-06",
-  "views": 7940637,
+  "views": 7940638,
   "durationSeconds": 630,
-  "pillar": "hidden-infrastructure",
-  "why": "GAPS §5.2: same-topic reference for the first film"
- },
- {
-  "id": "PcWRO2pyLA8",
-  "title": "The Lake Peigneur Giant Sinkhole Disaster 1980",
-  "channel": "Dark Records",
-  "channelId": "UClb6yg8d7eoZF6vnL4e8mog",
-  "publishedAt": "2022-05-25",
-  "views": 6785377,
-  "durationSeconds": 732,
   "pillar": "hidden-infrastructure",
   "why": "GAPS §5.2: same-topic reference for the first film"
  },
@@ -49,64 +27,20 @@
   "channel": "Alertometer",
   "channelId": "UCST1myAS3yy0jKyOT2cX66w",
   "publishedAt": "2014-06-06",
-  "views": 5998416,
+  "views": 5998415,
   "durationSeconds": 683,
   "pillar": "engineering-disaster",
   "why": "GAPS §5.2: same-topic reference for the first film"
  },
  {
-  "id": "j8XgLX5FLdY",
-  "title": "Sucked Through a Tiny Hole - Byford Dolphin Incident",
-  "channel": "Storified",
-  "channelId": "UCPz0Wvwv3jkxsVX1lr5uYBg",
-  "publishedAt": "2024-02-08",
-  "views": 5936244,
-  "durationSeconds": 706,
-  "pillar": "hidden-infrastructure",
-  "why": "GAPS §5.2: same-topic reference for the first film"
- },
- {
   "id": "-lyyIvxy2Z4",
   "title": "The Deepwater Horizon Disaster",
   "channel": "neo",
   "channelId": "UCtYKe7-XbaDjpUwcU5x0bLg",
   "publishedAt": "2025-05-12",
-  "views": 5889778,
+  "views": 5889785,
   "durationSeconds": 1414,
   "pillar": "engineering-disaster",
-  "why": "GAPS §5.2: same-topic reference for the first film"
- },
- {
-  "id": "-lyyIvxy2Z4",
-  "title": "The Deepwater Horizon Disaster",
-  "channel": "neo",
-  "channelId": "UCtYKe7-XbaDjpUwcU5x0bLg",
-  "publishedAt": "2025-05-12",
-  "views": 5889778,
-  "durationSeconds": 1414,
-  "pillar": "engineering-disaster",
-  "why": "GAPS §5.2: same-topic reference for the first film"
- },
- {
-  "id": "MDkyUF7RZrU",
-  "title": "I Visited Abandoned Oil Rigs — and Found Something Terrifying Underwater",
-  "channel": "Business Explains The World",
-  "channelId": "UCDEs0NoYs8QTTA6YLBrsqGg",
-  "publishedAt": "2025-07-16",
-  "views": 5399128,
-  "durationSeconds": 1166,
-  "pillar": "hidden-infrastructure",
-  "why": "GAPS §5.2: same-topic reference for the first film"
- },
- {
-  "id": "oA-6Tm3TSPM",
-  "title": "Oil Rigs Caught in Monster Waves",
-  "channel": "Underworld",
-  "channelId": "UCu6H0owNo5Cm_J2znpYBjGA",
-  "publishedAt": "2023-04-11",
-  "views": 5256379,
-  "durationSeconds": 827,
-  "pillar": "hidden-infrastructure",
   "why": "GAPS §5.2: same-topic reference for the first film"
  },
  {
@@ -115,7 +49,7 @@
   "channel": "Science for everyone",
   "channelId": "UCDryLYFAJpdiX4znoACX-dg",
   "publishedAt": "2023-11-04",
-  "views": 4631389,
+  "views": 4631396,
   "durationSeconds": 1436,
   "pillar": "hidden-infrastructure",
   "why": "GAPS §5.2: same-topic reference for the first film"
@@ -148,7 +82,7 @@
   "channel": "Nadia Omara",
   "channelId": "UCbX_TueacKEifdw8lAjARNQ",
   "publishedAt": "2023-04-25",
-  "views": 2327603,
+  "views": 2327610,
   "durationSeconds": 1876,
   "pillar": "engineering-disaster",
   "why": "GAPS §5.2: same-topic reference for the first film"
@@ -159,7 +93,7 @@
   "channel": "USCSB",
   "channelId": "UCXIkr0SRTnZO4_QpZozvCCA",
   "publishedAt": "2014-06-06",
-  "views": 2011463,
+  "views": 2011461,
   "durationSeconds": 685,
   "pillar": "engineering-disaster",
   "why": "GAPS §5.2: same-topic reference for the first film"
@@ -170,7 +104,7 @@
   "channel": "60 Minutes",
   "channelId": "UCsN32BtMd0IoByjJRNF12cw",
   "publishedAt": "2018-12-16",
-  "views": 1299606,
+  "views": 1299612,
   "durationSeconds": 1551,
   "pillar": "engineering-disaster",
   "why": "GAPS §5.2: same-topic reference for the first film"
@@ -181,7 +115,7 @@
   "channel": "Clip Empire",
   "channelId": "UCtMEpYpBm3YVo5ijQzUZdLg",
   "publishedAt": "2025-12-21",
-  "views": 1181301,
+  "views": 1181266,
   "durationSeconds": 553,
   "pillar": "engineering-disaster",
   "why": "GAPS §5.2: same-topic reference for the first film"
@@ -192,7 +126,7 @@
   "channel": "Clip Empire",
   "channelId": "UCtMEpYpBm3YVo5ijQzUZdLg",
   "publishedAt": "2025-12-21",
-  "views": 1135313,
+  "views": 1135316,
   "durationSeconds": 543,
   "pillar": "engineering-disaster",
   "why": "GAPS §5.2: same-topic reference for the first film"
@@ -203,7 +137,7 @@
   "channel": "CBS News",
   "channelId": "UC8p1vwvWtl6T73JiExfWs1g",
   "publishedAt": "2010-09-20",
-  "views": 1021509,
+  "views": 1021515,
   "durationSeconds": 1879,
   "pillar": "engineering-disaster",
   "why": "GAPS §5.2: same-topic reference for the first film"
