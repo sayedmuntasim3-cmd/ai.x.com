@@ -101,13 +101,14 @@ const out=ease('inOut',seg(t,T-.4,T));$('.box').style.opacity=String(1-out);`,
   quote: {
     seconds: 6,
     html(/** @type {{ quote: string, by?: string, paper?: boolean }} */ d, /** @type {Frame} */ f, alpha = false) {
-      const size = d.quote.length > 160 ? 4.2 : d.quote.length > 90 ? 5 : 6.2;
+      // 4.6 em is the phone floor of the outside review (§3): no on-screen word under 4.5 % of the frame height.
+      const size = d.quote.length > 160 ? 4.6 : d.quote.length > 90 ? 5 : 6.2;
       return page({ frame: f, alpha, ground: d.paper ? "paper" : "night", data: d, body: `${d.paper || alpha ? "" : '<div class="glow"></div><div class="vignette"></div>'}<div class="q"><div class="mark">“</div><blockquote>${words(d.quote)}</blockquote>${d.by ? `<div class="by"><span class="rule"></span>${esc(d.by)}</div>` : ""}</div>${alpha ? "" : GRAIN}`,
         css: `.q{position:absolute;left:14%;right:14%;top:50%;transform:translateY(-50%)}
 .mark{font-family:var(--display);font-weight:800;font-size:30em;line-height:.6;height:.42em;color:var(--accent);transform-origin:left bottom}
 blockquote{font-family:var(--display);font-weight:400;font-size:${size}em;line-height:1.28;color:${d.paper ? "var(--paper-ink)" : "var(--ink)"}}
 .w{display:inline-block}.by{margin-top:2.2em;display:flex;align-items:center;gap:1.4em;font-family:var(--text);font-weight:700;font-size:2.3em;letter-spacing:.24em;text-transform:uppercase;color:${d.paper ? "var(--accent-deep)" : "var(--muted)"}}
-.rule{display:inline-block;height:.14em;width:4em;background:var(--accent)}.glow{left:20%;top:30%;margin:-45em 0 0 -45em}${d.compact ? `.q{left:7%;right:auto;width:fit-content;max-width:60%;top:36%;padding:1.2em 3em 1.4em 1.6em;background:linear-gradient(90deg,rgba(12,17,19,.84),rgba(12,17,19,.7) 82%,rgba(12,17,19,0))}.mark{font-size:14em}blockquote{font-size:${d.quote.length > 90 ? 3.6 : 4.4}em}.by{font-size:1.9em;margin-top:1.4em}` : ""}`,
+.rule{display:inline-block;height:.14em;width:4em;background:var(--accent)}.glow{left:20%;top:30%;margin:-45em 0 0 -45em}${d.compact ? `.q{left:7%;right:auto;width:fit-content;max-width:60%;top:36%;padding:1.2em 3em 1.4em 1.6em;background:linear-gradient(90deg,rgba(12,17,19,.84),rgba(12,17,19,.7) 82%,rgba(12,17,19,0))}.mark{font-size:14em}blockquote{font-size:4.6em}.by{font-size:1.9em;margin-top:1.4em}` : ""}`,
         seek: `const m=ease('out',seg(t,0,.7));$('.mark').style.opacity=String(m);$('.mark').style.transform='scale('+(.6+.4*m)+') translateY('+(1-m)*.1+'em)';const ws=$$('.w');const span=Math.min(2.6,T-2.2);ws.forEach((w,i)=>{const p=ease('out',seg(t,.45+span*i/Math.max(1,ws.length),.45+span*i/Math.max(1,ws.length)+.5));w.style.opacity=String(p);w.style.transform='translateY('+(1-p)*.35+'em)';});
 const b=$('.by');if(b){const p=ease('out',seg(t,.6+span,1.3+span));b.style.opacity=String(p);$('.rule').style.width=4*p+'em';}const out=ease('inOut',seg(t,T-.5,T));$('.q').style.opacity=String(1-out);$('.q').style.transform='translateY(-50%) scale('+(1+.03*seg(t,0,T))+')';`,
       });
@@ -182,7 +183,7 @@ const h=ease('out',seg(t,T*.55,T*.55+1));$('mark').style.backgroundSize=(100*h)+
   well: {
     seconds: 5,
     html(d, f) {
-      return page({ frame: f, data: d, body: `<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet" style="position:absolute;inset:0;width:100%;height:100%"><rect x="44" y="8" width="12" height="84" fill="#1a2428" stroke="#f2a93b" stroke-width=".3"/><rect x="46" y="10" width="8" height="80" fill="#0e1416"/><g id="flow"></g><text x="50" y="6" text-anchor="middle" font-size="4" fill="#f2a93b">${esc(d.label ?? "well")}</text></svg><div class="cap">${esc(d.caption ?? "")}</div>`,
+      return page({ frame: f, data: d, body: `<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet" style="position:absolute;inset:0;width:100%;height:100%"><rect x="44" y="8" width="12" height="84" fill="#1a2428" stroke="#f2a93b" stroke-width=".3"/><rect x="46" y="10" width="8" height="80" fill="#0e1416"/><g id="flow"></g><text x="50" y="6" text-anchor="middle" font-size="5" fill="#f2a93b">${esc(d.label ?? "well")}</text></svg><div class="cap">${esc(d.caption ?? "")}</div>`,
         css: `.cap{position:absolute;left:8%;bottom:6%;font-size:2.4em;color:var(--muted)}`,
         seek: `const g=$('g#flow'); if(!g.dataset.built){ g.dataset.built='1'; for(let i=0;i<12;i++){const c=document.createElementNS('http://www.w3.org/2000/svg','circle'); c.setAttribute('r','1.2'); c.setAttribute('fill','#f2a93b'); c.setAttribute('cx','50'); c.dataset.i=String(i); g.appendChild(c);} } $$('g#flow circle').forEach((c,i)=>{ const p=seg(t,0,T); const y=88 - (p*78 + i*6)%78; c.setAttribute('cy',String(y)); c.setAttribute('opacity',String(.4+.6*seg(t,.1+i*.05,T))); });`,
       });

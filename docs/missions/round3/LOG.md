@@ -565,3 +565,27 @@ not opened from here: this sandbox has no `gh`, no GitHub token, and the Cloud b
   full suite passes (engine 641, root 438, 0 fail) with `npm run typecheck` and `npm run check`.
 - **NOT verified:** the repair has not been seen on a fresh GitHub film run (no dispatch possible from here); it
   is proven on the real plan of the first film, run locally (see `docs/missions/proof/p1/ROUND-2.md`).
+
+## P1 round 3 — the outside review's eight rules, enforced (2 Dec 2026)
+
+- **Task P1** (the Deepwater proof loop), branch `freebuff/p1-proof-loop`. The outside engineer's review of
+  the B2 reel (6.8/10) is now code, not advice: `render/film-laws.mjs` measures every film timeline and
+  `render/critic.mjs` blocks on it, with 14 new en+bn messages.
+- **What now works.** (1) no still on screen past 5 s — `shot-plan.mjs` now cuts at `SHOT_MAX = 5`, so the
+  planner never plans one; (2) one design template never twice in a row, ≤ 3 in 5 min, and no run of three
+  full-frame dark cards; (3) ≤ 7 words a card, main line ≥ 4.5 % of the height (the quote template's long
+  form was 4.2 em and is 4.6, its compact form 3.6/4.4 → 4.6, the diagram label 4 → 5 units), contrast ≥ 4.5:1
+  from the brand palette; (4) the subject fills ≥ 40 % (the house gate already blocks under 85 %);
+  (5) a route map needs a plain label at each end; (6) a reconstruction must be labelled and a still may never
+  claim real footage; (8) the first second must carry a moving picture, the hook by 13 s, the stake by 33 s, no
+  title card before the hook.
+- **Proof.** The B2 reel's own report, read as shots: three beats held past 5 s — 6.5 s (0:04.5), 6.5 s
+  (0:27), 7 s (0:43) — and a route (M05) that declares no place names. Planner: no planned shot longer than
+  5 s on the first film's own plan. `ROUND-3.md`; the rule-by-rule table is `GAPS.md` §6.
+- **Tests.** `render/film-laws.test.mjs` 9 pass; `engine/test/shot-plan.test.mjs` 14 pass; critic, reel and
+  graphics suites 47 pass; `engine` 642 pass / 0 fail; `npm run typecheck` and `npm run check` pass.
+- **NOT verified.** No Deepwater film was made: no `gh`, no token, no studio key here, so still no critic
+  verdict, vision score, relevance, LRA, cue %, stage minutes, V8 coverage, judge score or contact sheet. §7
+  (US federal archive motion) needs the owner's YouTube key on `bank-build.yml`. Secondary micro-type (document
+  dateline 2 em, bylines and kickers 2.4 em) is still under the 4.5 em phone floor — open, needs the Boss's
+  call. The B2 reel is not re-rendered under the 5 s law (needs Chromium + ffmpeg).

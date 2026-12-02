@@ -303,6 +303,12 @@ export const GENRE_RHYTHM = Object.freeze({
 });
 /** The hook (docs/research/VIRAL_STUDY.md, TRANSFORMATION.md §4): ≥6 visual beats in the first 30 s, the title by 0:40, a designed moment at least every 45 s. */
 export const HOOK = Object.freeze({ seconds: 30, beats: 6, titleBy: 40, shotMax: 4, designEvery: 45 });
+/**
+ * The outside review's first law (docs/missions/proof/p1/ROUND-3.md): no single still on screen longer
+ * than this, even with a zoom. A cut is planned before a shot reaches it, so the planner never leaves the
+ * critic to repair a held picture. `render/film-laws.mjs` checks the same number on the finished timeline.
+ */
+export const SHOT_MAX = 5;
 /** The sound cue under each designed moment (an Edit Director hit; kinetic type gets the renderer's own impact). */
 export const DESIGN_SOUND = Object.freeze({ title: "boom", quote: "riser", document: "click", timeline: "whoosh", "kinetic-type": "impact", diagram: "whoosh" });
 
@@ -481,8 +487,12 @@ export function planShots(o) {
   for (const s of o.scenes) {
     if (design.has(s.sc)) { before = last; last = /** @type {any} */ (design.get(s.sc)).at; lastSc = s.sc; continue; }
     const m = designedMoment(s, beatOf(s), lead);
-    // A timeline, document or quote is worth more than the kinetic line just before it: it takes that place.
     const prev = design.get(lastSc);
+    // The outside review's second law: the same design template never runs twice in a row. The repeat is
+    // dropped here and the 45 s gap fill below finds another line for the space, so the film changes form
+    // instead of repeating one dark card.
+    if (m && prev?.type === m.type && m.at - last < 20) continue;
+    // A timeline, document or quote is worth more than the kinetic line just before it: it takes that place.
     if (m && m.type !== "kinetic-type" && prev?.type === "kinetic-type" && m.at - last < 12 && m.at - before >= 12) { design.delete(lastSc); last = before; }
     // A designed moment needs room: not within 12 s of the last one (15 s for a kinetic line), the gap fill below makes sure 45 s never pass without one.
     if (m && m.at - last >= (m.type === "kinetic-type" ? 15 : 12)) { design.set(s.sc, m); before = last; last = m.at; lastSc = s.sc; }
@@ -546,7 +556,7 @@ export function planShots(o) {
     // Cut points: the designed card where the voice says its line, pictures around it at the target length.
     /** @type {{ from: number, to: number, card: boolean }[]} */
     let parts = [];
-    const cut = (/** @type {number} */ a, /** @type {number} */ b) => { const len = b - a; if (len <= 0.05) return; const n = Math.max(1, s.start < HOOK.seconds ? Math.ceil(len / target - 0.15) : Math.round(len / target), Math.ceil(len / rhythm.max)); for (let k = 0; k < n; k += 1) parts.push({ from: a + (len * k) / n, to: a + (len * (k + 1)) / n, card: false }); };
+    const cut = (/** @type {number} */ a, /** @type {number} */ b) => { const len = b - a; if (len <= 0.05) return; const n = Math.max(1, s.start < HOOK.seconds ? Math.ceil(len / target - 0.15) : Math.round(len / target), Math.ceil(len / rhythm.max), Math.ceil(len / SHOT_MAX)); for (let k = 0; k < n; k += 1) parts.push({ from: a + (len * k) / n, to: a + (len * (k + 1)) / n, card: false }); };
     if (d) {
       let a = Math.max(s.start, Math.min(d.at, s.end - 2.5));
       if (a - s.start < 1.2) a = s.start; // no sliver of picture before the card

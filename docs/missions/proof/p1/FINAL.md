@@ -1,7 +1,10 @@
 # P1 FINAL — what the Boss has on Thursday, 3 Dec 2026
 
 Status: **the voice of the first film is finished and measured; the film itself is one tap away on the owner's
-phone.** No mp4 and no contact sheet exist yet, and nothing in this document pretends they do.
+phone.** No mp4 and no contact sheet exist yet, and nothing in this document pretends they do. Round 3 added
+the outside review's eight laws to the film path (`ROUND-3.md`): the critic now blocks a still held past 5 s,
+a repeated design template, a card too long or too small for a phone, a route with no names, and a title card
+before the hook — proven on the real B2 reel and on the planner's tests, not yet on a Deepwater film.
 
 ## 1. The narration (finished here, 1 Dec 2026)
 

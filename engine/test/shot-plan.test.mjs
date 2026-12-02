@@ -75,7 +75,8 @@ test("a beat line is read field by field; people on screen must be the voice's p
 
 // ---- the shot plan (M2) ----
 import { planVoiceVisuals } from "../src/voice-visuals.mjs";
-import { DEFAULT_SHOT_TYPE, DESIGNED_TYPES, SHOT_TYPES, directEdit, hookScore, planShots, repairSceneTypes, shotFindings } from "../src/shot-plan.mjs";
+import { DEFAULT_SHOT_TYPE, DESIGNED_TYPES, SHOT_MAX, SHOT_TYPES, directEdit, hookScore, planShots, repairSceneTypes, shotFindings } from "../src/shot-plan.mjs";
+import { LAW } from "../../render/film-laws.mjs";
 import { buildTimeline } from "../src/timeline.mjs";
 import { parseSceneLines } from "../src/scene-lines.mjs";
 
@@ -130,6 +131,17 @@ test("shot plan code checks: unknown type, invented card words, a long hold, cha
   const slow = [{ id: "x", start: 0, end: 30, seconds: 30, type: "live-video" }];
   assert.equal(hookScore(slow, scenes).beats, 1);
   assert.ok(shotFindings({ markdown: plan.markdown, scenes, shots: slow, world: b.world, genre: b.genre, topic }).some((f) => f.code === "hook-slow"));
+});
+
+// The outside review's first law (docs/missions/proof/p1/ROUND-3.md): no still is held longer than 5 s,
+// even with a zoom. The planner cuts to a new shot before that, so the film never has to be repaired.
+test("the outside review's 5 s law: a still is cut before it is held too long", async () => {
+  assert.equal(SHOT_MAX, 5);
+  assert.equal(SHOT_MAX, LAW.stillMax, "the planner and the critic check the same number");
+  const { plan } = await shotPlanOf();
+  const longest = Math.max(...plan.shots.map((s) => s.seconds));
+  assert.ok(longest <= SHOT_MAX, `the longest planned shot is ${longest} s`);
+  assert.ok(plan.shots.length > 1);
 });
 
 // The Hoover Dam daily film (run 46542450058, 1 Dec 2026) stopped after 3.5 hours on

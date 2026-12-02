@@ -88,3 +88,25 @@ thing to count on the first real film.**
 5. **Graphics share 35–55 %.** The script's designed pictures must survive the planner; count them on the film.
 6. **Sound.** LRA ≥ 3.5 LU is the number the owner's own 3-minute film failed (1.9 LU). Check it on the first
    Deepwater mix; a single bed at one level will fail it.
+
+## 6. The outside review's eight rules (round 3), measured where they could be
+
+`render/film-laws.mjs` enforces them and `render/critic.mjs` blocks on them. Measured on the real B2 reel
+(`docs/missions/proof/motion/reel.json`) and on the planner's tests — never on a Deepwater film, because none
+has been made yet.
+
+| § | Rule | Result on the artefact we have | Status |
+|---|---|---|---|
+| 1 | no still held over 5 s | reel: **3 beats over it** — 6.5 s (0:04.5), 6.5 s (0:27), 7 s (0:43); planner now cuts at 5 s | law enforced; film unmeasured |
+| 2 | one template not twice in a row, ≤ 3 in 5 min, no run of dark cards | reel: templates alternate (map, route, counter, timeline are four forms); the 0:16–0:43 stretch is four full-frame designs in a row, which the new `cardRun` law blocks at three | partial: the reel's stretch is named, not yet re-cut |
+| 3 | ≤ 7 words a card, ≥ 4.5 % type, ≥ 4.5:1 contrast | quote 4.2 → 4.6 em, compact 3.6/4.4 → 4.6, diagram label 4 → 5 units; house palette 15.5:1 (ink/night), 15.8:1 (paper) | primary lines pass; **secondary micro-type still under 4.5 em** (document dateline 2, byline 2.3, kicker 2.4, caption 2.4) — open |
+| 4 | subject ≥ 40 % of the frame | the house gate already blocks under 85 % (`picture-taste.MIN_FILLED`) | met by a stricter gate |
+| 5 | route map: start, end, route, one plain label each | reel: the route (M05) declares no label at either end — a real gap in its data | law enforced; reel unlabelled |
+| 6 | reconstruction labelled, no "real footage" over a still | law + tests; no card in the reel makes the claim | enforced |
+| 7 | real motion from the US federal archives | **not done**: needs the owner's YouTube key on `bank-build.yml` | blocked on a key |
+| 8 | moving picture in the first second, hook 13 s, stake 33 s, no title before the hook | reel: opens on a picture with a chapter title over it; with no narration, hook and stake cannot be judged | opening law enforced; film unmeasured |
+
+Still open, in order: **(a)** a Deepwater film, so the laws can be measured on it at all; **(b)** the secondary
+micro-type floor (§3 above) — needs the Boss's call, not a silent threshold change; **(c)** the US-archive
+motion pass (§7), which needs the owner's key; **(d)** re-cutting the B2 reel under the 5 s law (a render job,
+needs Chromium and ffmpeg).
