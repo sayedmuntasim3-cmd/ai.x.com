@@ -1,5 +1,5 @@
 {
- "measuredAt": "2026-12-02T11:14:35.071Z",
+ "measuredAt": "2026-12-02T11:19:04.342Z",
  "what": "The US federal archives' own motion and the same-topic documentaries, from the YouTube Data API. Metadata only: no file is downloaded here (scripts/build-bank.mjs cuts the archives' downloadable files into the topic bank).",
  "api": "YouTube Data API v3 (videos.list, channels.list, search.list)",
  "queries": [
@@ -12,6 +12,12 @@
    "id": "offshore-motion",
    "q": "offshore oil rig",
    "why": "ADD-ON §7: the rig and the sea, from a federal camera"
+  }
+ ],
+ "pinned": [
+  {
+   "id": "ABIkWS_YavM",
+   "why": "Wendover Productions, How Offshore Oil Rigs Work — the niche's own offshore reference (3,088,533 views, 12.1 min)"
   }
  ],
  "channels": [
@@ -208,7 +214,7 @@
     "channelId": "UCXIkr0SRTnZO4_QpZozvCCA",
     "seconds": 1280,
     "publishedAt": "2019-10-30",
-    "views": 4382248,
+    "views": 4382283,
     "embeddable": true,
     "privacy": "public",
     "archive": "CSB",
@@ -292,7 +298,7 @@
     "channelId": "UCXIkr0SRTnZO4_QpZozvCCA",
     "seconds": 665,
     "publishedAt": "2020-03-23",
-    "views": 2268428,
+    "views": 2268488,
     "embeddable": true,
     "privacy": "public",
     "archive": "CSB",
@@ -306,7 +312,7 @@
     "channelId": "UCXIkr0SRTnZO4_QpZozvCCA",
     "seconds": 526,
     "publishedAt": "2008-07-17",
-    "views": 515598,
+    "views": 515601,
     "embeddable": true,
     "privacy": "public",
     "archive": "CSB",
@@ -904,7 +910,7 @@
   ]
  },
  "watch": {
-  "count": 13,
+  "count": 15,
   "rows": [
    {
     "id": "C9zUIQRMtEE",
@@ -912,7 +918,7 @@
     "channel": "Zem TV",
     "channelId": "UCs_ineLBnNTGjrArNzjSLZg",
     "publishedAt": "2022-07-28",
-    "views": 13126995,
+    "views": 13127025,
     "durationSeconds": 631,
     "pillar": "hidden-infrastructure",
     "why": "GAPS §5.2: same-topic reference for the first film"
@@ -923,7 +929,7 @@
     "channel": "Nauctis",
     "channelId": "UCxajFuHT9KGibttgRbvA4XQ",
     "publishedAt": "2023-03-06",
-    "views": 7940638,
+    "views": 7940642,
     "durationSeconds": 630,
     "pillar": "hidden-infrastructure",
     "why": "GAPS §5.2: same-topic reference for the first film"
@@ -945,9 +951,20 @@
     "channel": "neo",
     "channelId": "UCtYKe7-XbaDjpUwcU5x0bLg",
     "publishedAt": "2025-05-12",
-    "views": 5889785,
+    "views": 5889792,
     "durationSeconds": 1414,
     "pillar": "engineering-disaster",
+    "why": "GAPS §5.2: same-topic reference for the first film"
+   },
+   {
+    "id": "57mhFp1gOEI",
+    "title": "The Secret of Piper Alpha Oil Rig Disaster lies at the Bottom of the Sea",
+    "channel": "Zem TV",
+    "channelId": "UCs_ineLBnNTGjrArNzjSLZg",
+    "publishedAt": "2022-06-11",
+    "views": 4930684,
+    "durationSeconds": 693,
+    "pillar": "hidden-infrastructure",
     "why": "GAPS §5.2: same-topic reference for the first film"
    },
    {
@@ -956,7 +973,7 @@
     "channel": "Science for everyone",
     "channelId": "UCDryLYFAJpdiX4znoACX-dg",
     "publishedAt": "2023-11-04",
-    "views": 4631396,
+    "views": 4631404,
     "durationSeconds": 1436,
     "pillar": "hidden-infrastructure",
     "why": "GAPS §5.2: same-topic reference for the first film"
@@ -984,12 +1001,23 @@
     "why": "GAPS §5.2: same-topic reference for the first film"
    },
    {
+    "id": "ABIkWS_YavM",
+    "title": "How Offshore Oil Rigs Work",
+    "channel": "Wendover Productions",
+    "channelId": "UC9RM-iSvTu1uPJb8X5yp3EQ",
+    "publishedAt": "2020-04-21",
+    "views": 3089435,
+    "durationSeconds": 725,
+    "pillar": "hidden-infrastructure",
+    "why": "GAPS §5.2: same-topic reference for the first film"
+   },
+   {
     "id": "MtcG02wQSvg",
     "title": "KECELAKAAN TAMBANG TERBESAR DALAM SEJARAH - DEEPWATER HORIZON",
     "channel": "Nadia Omara",
     "channelId": "UCbX_TueacKEifdw8lAjARNQ",
     "publishedAt": "2023-04-25",
-    "views": 2327610,
+    "views": 2327621,
     "durationSeconds": 1876,
     "pillar": "engineering-disaster",
     "why": "GAPS §5.2: same-topic reference for the first film"
@@ -1033,7 +1061,7 @@
     "channel": "Clip Empire",
     "channelId": "UCtMEpYpBm3YVo5ijQzUZdLg",
     "publishedAt": "2025-12-21",
-    "views": 1135316,
+    "views": 1135321,
     "durationSeconds": 543,
     "pillar": "engineering-disaster",
     "why": "GAPS §5.2: same-topic reference for the first film"
