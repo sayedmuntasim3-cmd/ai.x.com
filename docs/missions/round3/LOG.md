@@ -521,6 +521,74 @@ model. CI, preview and production checks, the PR number and the merge sha are ad
   parallel wall-clock gain was not measured end to end on this 2-CPU container (schedule noise made
   the timings meaningless); the pool is exercised on every benchmark run with `--workers`. Nobody has
   listened: the samples exist for the owner's ear, and the owner's pick replaces F as the default.
+
+## P1 — the Deepwater proof loop, round 1 (1 Dec 2026)
+
+- **The blocker found and fixed.** `render/daily-script.mjs` `writeScript()` ignored `topic.written`, so every
+  path that named the first film would have asked the free brain to write a *new* 40-minute Wikipedia script —
+  the thing `worker/daily-film.mjs` promises never to do to a film a person wrote. It now copies the owner's
+  `script.json` into the run unchanged (no brain call, no fetch, no story critic) and refuses an empty chapter,
+  an empty film or one under 400 words. Wired into the path `daily-film.yml` already calls; two tests in
+  `render/daily-script.test.mjs` (14 pass).
+- **The voice of the first film exists.** `render/daily-voice.mjs --script docs/first-film/deepwater-horizon/
+  script.json` rendered here with no key: 16:08, 2,391 words at 148 wpm, 10/10 paragraphs, 0 failed, −16.5 LUFS,
+  true peak −1.2 dBFS, LRA 1.7 LU. Proof: `docs/missions/proof/p1/deepwater-narration.mp3` + `.report.json`.
+- **The measured comparison** with the watcher's 15 winners (ids resolved by YouTube oEmbed) and the niche's
+  top offshore film: `docs/missions/proof/p1/GAPS.md`. Round report: `ROUND-1.md`. Signed off for Thursday:
+  `FINAL.md`.
+- **NOT verified, and why:** no film could be dispatched (no `gh`, no token, no studio key in this sandbox), so
+  there is no critic verdict, no `summary.vision`, relevance %, black count, LRA of a film, cue %, stage
+  minutes, V8 coverage, D1 judge score, contact sheet or mp4. Nothing of that is invented. PR: opened by hand
+  (no `gh` here); branch `freebuff/2e64957d9bd2c99fbbd911e7`, base `main` @ `668f252`.
+
+Checks for the P1 commit: `npm test` engine 640 pass / root 438 pass, 0 fail (after `npm ci`; the first run's
+14 file-level failures were the missing `@anthropic-ai/sdk` in a fresh workspace, not the change),
+`cd engine && npm run typecheck` and `npm run check` pass. CI "Engine checks" on the branch: success,
+run 46615800319. Preview 200 on `/`, `/studio/`, `/api/health` NOT checked (that is the merge step, and this
+sandbox has no `gh` to open the PR).
+Branch: `freebuff/p1-proof-loop` (pushed). PR link: https://github.com/sayedmuntasim3-cmd/ai.x.com/pull/new/freebuff/p1-proof-loop —
+not opened from here: this sandbox has no `gh`, no GitHub token, and the Cloud browser has no signed-in session.
+
+## A lost film is cheaper than a stopped one (the Hoover Dam run)
+
+- **The failure.** Run 46542450058 (Daily film hoover-dam) failed 3.5 hours in at the words stage with
+  `SC0155: type-missing (2 shots, 0 types)` — a free brain wrote two shots on a scene line with no TYPE field,
+  and the shot plan's own consistency check turned that into a stopped film.
+- **The fix.** `engine/src/shot-plan.mjs` now writes the TYPE list back from the shots it actually cut
+  (`repairSceneTypes`: one type per shot, in order, out of the closed vocabulary) and gives any shot without a
+  valid type `DEFAULT_SHOT_TYPE = "photo-2.5D"`, the one picture type the renderer can always draw. A missing
+  type is repaired and counted (`typeRepairs`), never a finding. What still blocks is a line claiming more
+  shots than the plan has (`shots-unplanned`), which would be picture that does not exist.
+- **Test.** `engine/test/shot-plan.test.mjs`: the planned markdown with every TYPE field stripped still plans
+  with 0 findings, every line carries exactly one type per planned shot from the closed vocabulary, a type
+  outside the vocabulary becomes the default, and the old `type-missing` expectation is replaced by these. The
+  full suite passes (engine 641, root 438, 0 fail) with `npm run typecheck` and `npm run check`.
+- **NOT verified:** the repair has not been seen on a fresh GitHub film run (no dispatch possible from here); it
+  is proven on the real plan of the first film, run locally (see `docs/missions/proof/p1/ROUND-2.md`).
+
+## P1 round 3 — the outside review's eight rules, enforced (2 Dec 2026)
+
+- **Task P1** (the Deepwater proof loop), branch `freebuff/p1-proof-loop`. The outside engineer's review of
+  the B2 reel (6.8/10) is now code, not advice: `render/film-laws.mjs` measures every film timeline and
+  `render/critic.mjs` blocks on it, with 14 new en+bn messages.
+- **What now works.** (1) no still on screen past 5 s — `shot-plan.mjs` now cuts at `SHOT_MAX = 5`, so the
+  planner never plans one; (2) one design template never twice in a row, ≤ 3 in 5 min, and no run of three
+  full-frame dark cards; (3) ≤ 7 words a card, main line ≥ 4.5 % of the height (the quote template's long
+  form was 4.2 em and is 4.6, its compact form 3.6/4.4 → 4.6, the diagram label 4 → 5 units), contrast ≥ 4.5:1
+  from the brand palette; (4) the subject fills ≥ 40 % (the house gate already blocks under 85 %);
+  (5) a route map needs a plain label at each end; (6) a reconstruction must be labelled and a still may never
+  claim real footage; (8) the first second must carry a moving picture, the hook by 13 s, the stake by 33 s, no
+  title card before the hook.
+- **Proof.** The B2 reel's own report, read as shots: three beats held past 5 s — 6.5 s (0:04.5), 6.5 s
+  (0:27), 7 s (0:43) — and a route (M05) that declares no place names. Planner: no planned shot longer than
+  5 s on the first film's own plan. `ROUND-3.md`; the rule-by-rule table is `GAPS.md` §6.
+- **Tests.** `render/film-laws.test.mjs` 9 pass; `engine/test/shot-plan.test.mjs` 14 pass; critic, reel and
+  graphics suites 47 pass; `engine` 642 pass / 0 fail; `npm run typecheck` and `npm run check` pass.
+- **NOT verified.** No Deepwater film was made: no `gh`, no token, no studio key here, so still no critic
+  verdict, vision score, relevance, LRA, cue %, stage minutes, V8 coverage, judge score or contact sheet. §7
+  (US federal archive motion) needs the owner's YouTube key on `bank-build.yml`. Secondary micro-type (document
+  dateline 2 em, bylines and kickers 2.4 em) is still under the 4.5 em phone floor — open, needs the Boss's
+  call. The B2 reel is not re-rendered under the 5 s law (needs Chromium + ffmpeg).
 - **On `main`, and how it got there.** This work is on `main` as `668f252` ("A4: documentary read, -16 LUFS
   voice master, parallel voice, blind test"). It was **pushed straight to `main` by mistake, with no PR**; it is
   kept and not reverted, because the engine and platform checks on that commit are green and production

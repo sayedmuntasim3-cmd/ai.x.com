@@ -1,8 +1,38 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { brainCall, chapterSources, cleanNarration, parseOutline, splitSections, wordCount, writeScript } from "./daily-script.mjs";
 import { concatList, scriptLines } from "./daily-voice.mjs";
-import { DAILY_TOPICS, nextDailyTopic } from "../worker/daily-film.mjs";
+import { DAILY_TOPICS, dailyTopic, nextDailyTopic } from "../worker/daily-film.mjs";
+
+// A film the owner wrote (docs/first-film/<id>/script.json) is never rewritten by a brain: the daily
+// writer's promise is that nobody generates a second version of words a person wrote.
+test("a written film is copied into the run as written, with no brain call and no source fetch", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "written-film-"));
+  const topic = dailyTopic("deepwater-horizon");
+  assert.ok(topic?.written, "the first film is a written film");
+  let calls = 0;
+  const no = async () => { calls += 1; throw new Error("a written film must not call out"); };
+  const s = await writeScript({ c: { site: "https://s", id: "i", ticket: "t", fetch: no }, topic, out: dir, get: no, sleep: async () => {}, log: () => {} });
+  assert.equal(calls, 0, "no brain call, no Wikipedia fetch");
+  assert.equal(s.written, true);
+  const owner = JSON.parse(readFileSync(/** @type {string} */ (topic.written), "utf8"));
+  assert.deepEqual(JSON.parse(readFileSync(join(dir, "script.json"), "utf8")), owner, "the owner's file is copied byte for byte in meaning");
+  assert.equal(s.words, owner.chapters.reduce((n, ch) => n + wordCount(ch.text), 0));
+  assert.match(readFileSync(join(dir, "script.md"), "utf8"), /^# Deepwater Horizon/);
+});
+
+test("a written film with nothing to narrate is refused, not half-filmed", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "written-bad-"));
+  const empty = join(dir, "empty.json");
+  writeFileSync(empty, JSON.stringify({ title: "x", chapters: [{ title: "a", text: "   " }] }));
+  await assert.rejects(writeScript({ c: /** @type {any} */ ({}), topic: { id: "x", written: empty }, out: dir, log: () => {} }), /no chapters to narrate/);
+  const short = join(dir, "short.json");
+  writeFileSync(short, JSON.stringify({ title: "x", chapters: [{ title: "a", text: "Two short parts only." }, { title: "b", text: "And one more line here." }] }));
+  await assert.rejects(writeScript({ c: /** @type {any} */ ({}), topic: { id: "x", written: short }, out: dir, log: () => {} }), /too short to be a documentary/);
+});
 
 test("the topic queue: fifteen engineering topics, never repeated", () => {
   assert.equal(DAILY_TOPICS.length, 15);

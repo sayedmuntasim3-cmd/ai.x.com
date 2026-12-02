@@ -15,7 +15,7 @@
  * failing part goes back to the brain with the findings (CRITIC_LIMITS.maxRounds rewrites), and a
  * script that still fails stops the film with the reason. It is never narrated.
  */
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { CRITIC_LIMITS, brainPrompt, critiqueScript, parseBrainRead, repairScript, REPAIR_MAX_SHARE, rewriteNotes } from "../engine/src/story-critic.mjs";
@@ -323,6 +323,10 @@ export async function wikiText(title, get = fetch, sleep = (ms) => new Promise((
 export async function writeScript(o) {
   const log = o.log ?? console.log;
   const t0 = Date.now();
+  // A film whose words a person wrote (worker/daily-film.mjs WRITTEN_FILMS carries `written`): the writer
+  // must never generate a second version of it. Its file is copied into the run unchanged and narrated
+  // exactly as written, so this path calls no brain and no source at all.
+  if (o.topic.written) return writtenFilm({ topic: o.topic, out: o.out }, log, t0);
   const articles = [];
   for (const t of o.topic.wiki) articles.push(await wikiText(t, o.get, o.sleep));
   const sections = articles.flatMap((a) => splitSections(a.text));
@@ -380,6 +384,36 @@ export async function writeScript(o) {
   writeFileSync(join(o.out, "script.json"), JSON.stringify(script, null, 1));
   writeFileSync(join(o.out, "script.md"), `# ${script.title}\n\n${chapters.map((ch) => ch.text).join("\n\n")}\n`);
   return script;
+}
+
+/**
+ * The owner's written film, copied into the run exactly as the file has it (no brain call, no rewrite,
+ * no story critic: those are for words a model wrote). The film's own script.json is left untouched.
+ * @param {{ topic: any, out: string }} o
+ * @param {(l: string) => void} log
+ * @param {number} t0
+ */
+export function writtenFilm(o, log, t0) {
+  const file = resolve(String(o.topic.written));
+  /** @type {any} */
+  let script;
+  try {
+    script = JSON.parse(readFileSync(file, "utf8"));
+  } catch (e) {
+    throw new Error(`The written film's script ${file} cannot be read: ${e instanceof Error ? e.message : String(e)}`);
+  }
+  const chapters = Array.isArray(script?.chapters) ? script.chapters : [];
+  if (chapters.length < 2) throw new Error(`The written film's script ${file} has no chapters to narrate.`);
+  if (chapters.some((ch) => !String(ch?.text ?? "").trim())) throw new Error(`The written film's script ${file} has an empty chapter.`);
+  const words = chapters.reduce((n, ch) => n + wordCount(String(ch.text)), 0);
+  // Under two minutes is a test, not a documentary (the critic's own floor).
+  if (words < 400) throw new Error(`The written film's script ${file} is ${words} words: too short to be a documentary.`);
+  mkdirSync(o.out, { recursive: true });
+  writeFileSync(join(o.out, "script.json"), JSON.stringify(script, null, 1));
+  writeFileSync(join(o.out, "script.md"), `# ${script.title}\n\n${chapters.map((ch) => ch.text).join("\n\n")}\n`);
+  const drift = Number(script.words) !== words ? ` (the file says ${script.words}; the narration is ${words})` : "";
+  log(`script: ${words} words, ${chapters.length} parts, the owner's written film, narrated as written${drift}`);
+  return { ...script, words, chapters, calls: [], models: [], written: true, minutes: Math.round((Date.now() - t0) / 6000) / 10 };
 }
 
 /** Findings code can repair itself by dropping a sentence. */

@@ -21,6 +21,7 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { msg } from "../engine/src/messages.mjs";
 import { MIN_FILLED } from "./picture-taste.mjs";
+import { filmLaws } from "./film-laws.mjs";
 import { placeholderTokens } from "../engine/src/claim-values.mjs";
 import { METRICS, craftReport } from "../engine/src/craft-memory.mjs";
 import { practiceCheck, practiceMeasures } from "../engine/src/reference-bar.mjs";
@@ -346,6 +347,13 @@ export function critique(timeline, report = {}, evidence = {}) {
   if (seconds > 30 && (cuts30 < STANDARD.first30Cuts || moments30 < 1)) {
     add({ ...msg("critic.opening", { cuts: cuts30, moments: moments30, need: STANDARD.first30Cuts }), severity: "block", value: { cuts: cuts30, moments: moments30 } });
   }
+
+  // --- the outside review's laws (docs/missions/proof/p1/ROUND-3.md) ---
+  // Measured on this timeline, not promised: a still held past 5 s, one design template run twice in a row,
+  // a card too long or too small for a phone, a route map with no names, a still claiming real footage, and
+  // an opening that starts on a title card.
+  const laws = filmLaws(timeline, { fills: (evidence.taste?.unfilled ?? []).map((u) => ({ id: String(u.id), filled: Number(u.filled) })) });
+  for (const f of laws.findings) add({ ...msg(`critic.law.${f.code}`, f.value), severity: f.severity, value: f.value });
 
   // --- relevance and repeats --------------------------------------------
   const scores = (evidence.relevance ?? []).filter((n) => Number.isFinite(n));

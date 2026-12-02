@@ -303,6 +303,12 @@ export const GENRE_RHYTHM = Object.freeze({
 });
 /** The hook (docs/research/VIRAL_STUDY.md, TRANSFORMATION.md §4): ≥6 visual beats in the first 30 s, the title by 0:40, a designed moment at least every 45 s. */
 export const HOOK = Object.freeze({ seconds: 30, beats: 6, titleBy: 40, shotMax: 4, designEvery: 45 });
+/**
+ * The outside review's first law (docs/missions/proof/p1/ROUND-3.md): no single still on screen longer
+ * than this, even with a zoom. A cut is planned before a shot reaches it, so the planner never leaves the
+ * critic to repair a held picture. `render/film-laws.mjs` checks the same number on the finished timeline.
+ */
+export const SHOT_MAX = 5;
 /** The sound cue under each designed moment (an Edit Director hit; kinetic type gets the renderer's own impact). */
 export const DESIGN_SOUND = Object.freeze({ title: "boom", quote: "riser", document: "click", timeline: "whoosh", "kinetic-type": "impact", diagram: "whoosh" });
 
@@ -481,8 +487,12 @@ export function planShots(o) {
   for (const s of o.scenes) {
     if (design.has(s.sc)) { before = last; last = /** @type {any} */ (design.get(s.sc)).at; lastSc = s.sc; continue; }
     const m = designedMoment(s, beatOf(s), lead);
-    // A timeline, document or quote is worth more than the kinetic line just before it: it takes that place.
     const prev = design.get(lastSc);
+    // The outside review's second law: the same design template never runs twice in a row. The repeat is
+    // dropped here and the 45 s gap fill below finds another line for the space, so the film changes form
+    // instead of repeating one dark card.
+    if (m && prev?.type === m.type && m.at - last < 20) continue;
+    // A timeline, document or quote is worth more than the kinetic line just before it: it takes that place.
     if (m && m.type !== "kinetic-type" && prev?.type === "kinetic-type" && m.at - last < 12 && m.at - before >= 12) { design.delete(lastSc); last = before; }
     // A designed moment needs room: not within 12 s of the last one (15 s for a kinetic line), the gap fill below makes sure 45 s never pass without one.
     if (m && m.at - last >= (m.type === "kinetic-type" ? 15 : 12)) { design.set(s.sc, m); before = last; last = m.at; lastSc = s.sc; }
@@ -546,7 +556,7 @@ export function planShots(o) {
     // Cut points: the designed card where the voice says its line, pictures around it at the target length.
     /** @type {{ from: number, to: number, card: boolean }[]} */
     let parts = [];
-    const cut = (/** @type {number} */ a, /** @type {number} */ b) => { const len = b - a; if (len <= 0.05) return; const n = Math.max(1, s.start < HOOK.seconds ? Math.ceil(len / target - 0.15) : Math.round(len / target), Math.ceil(len / rhythm.max)); for (let k = 0; k < n; k += 1) parts.push({ from: a + (len * k) / n, to: a + (len * (k + 1)) / n, card: false }); };
+    const cut = (/** @type {number} */ a, /** @type {number} */ b) => { const len = b - a; if (len <= 0.05) return; const n = Math.max(1, s.start < HOOK.seconds ? Math.ceil(len / target - 0.15) : Math.round(len / target), Math.ceil(len / rhythm.max), Math.ceil(len / SHOT_MAX)); for (let k = 0; k < n; k += 1) parts.push({ from: a + (len * k) / n, to: a + (len * (k + 1)) / n, card: false }); };
     if (d) {
       let a = Math.max(s.start, Math.min(d.at, s.end - 2.5));
       if (a - s.start < 1.2) a = s.start; // no sliver of picture before the card
@@ -610,9 +620,12 @@ export function planShots(o) {
   const markdown = out.join("\n");
   // 3. The voice's words and times are put back, whatever happened above, and checked.
   const restored = restoreVoiceFields(markdown, o.scenes);
+  // 4. The TYPE list is written from the shots themselves: one per planned shot, a safe default for a blank one.
+  //    A missing type can never stop the film; it is repaired here and counted in the plan's report.
+  const typed = repairSceneTypes(restored, shots);
   const edit = codeEdit(shots, o.scenes);
-  const findings = shotFindings({ markdown: restored, scenes: o.scenes, shots, world: o.world, genre: o.genre, topic: o.topic });
-  return { markdown: restored, shots, edit, findings, hook: hookScore(shots, o.scenes) };
+  const findings = shotFindings({ markdown: typed.markdown, scenes: o.scenes, shots, world: o.world, genre: o.genre, topic: o.topic });
+  return { markdown: typed.markdown, shots, edit, findings, hook: hookScore(shots, o.scenes), typeRepairs: { filled: typed.filled, trimmed: typed.trimmed, retyped: typed.retyped } };
 }
 
 /**
@@ -659,6 +672,48 @@ export function hookScore(shots, scenes) {
 }
 
 /**
+ * The type a shot gets when its own is missing or unknown: a still with a designed move. It is always
+ * renderable from one picture (no footage needed) and is in the closed vocabulary, so a plan can never be
+ * stopped by one blank field.
+ */
+export const DEFAULT_SHOT_TYPE = "photo-2.5D";
+
+/**
+ * A TYPE list is a description of the shots the plan cut, never a reason to stop a film (a free brain wrote
+ * the picture plan and sometimes writes two shots with no type at all — the Hoover Dam daily film, 1 Dec 2026,
+ * stopped after 3.5 hours on `SC0155: 2 shots, 0 types`). Code writes the list back from the shots themselves:
+ * one type per planned shot, in order, out of the closed vocabulary; a shot with no valid type of its own gets
+ * DEFAULT_SHOT_TYPE, so the renderer always has something it can draw.
+ * @param {string} markdown @param {any[]} shots @param {string} [fallback]
+ * @returns {{ markdown: string, filled: number, trimmed: number, retyped: number }}
+ */
+export function repairSceneTypes(markdown, shots, fallback = DEFAULT_SHOT_TYPE) {
+  const rows = new Map();
+  for (const sh of shots) {
+    if (!SHOT_TYPES.includes(sh.type)) {
+      sh.type = fallback;
+      rows.set("retyped", (rows.get("retyped") ?? 0) + 1);
+    }
+    const list = rows.get(sh.scene);
+    if (Array.isArray(list)) list.push(sh.type);
+    else rows.set(sh.scene, [sh.type]);
+  }
+  let filled = 0, trimmed = 0;
+  const out = markdown.split("\n").map((raw) => {
+    const l = parseSceneLines(raw)[0];
+    if (!l) return raw;
+    const planned = rows.get(l.sc);
+    if (!Array.isArray(planned) || !planned.length) return raw;
+    const have = String(l.fields.TYPE ?? "").split(/;\s*/).filter(Boolean);
+    if (have.length === planned.length && have.every((t, i) => t === planned[i])) return raw;
+    filled += Math.max(0, planned.length - have.length);
+    trimmed += Math.max(0, have.length - planned.length);
+    return setField(raw, "TYPE", planned.join("; "));
+  });
+  return { markdown: out.join("\n"), filled, trimmed, retyped: /** @type {number} */ (rows.get("retyped") ?? 0) };
+}
+
+/**
  * The code checks of a shot plan. Each finding has a code a person can read; a good plan has none.
  * @param {{ markdown: string, scenes: VoiceScene[], shots: any[], world: World, genre: string, topic?: string }} o
  */
@@ -682,11 +737,13 @@ export function shotFindings(o) {
     if (foreign.length) out.push({ shot: sh.id, code: "wrong-place", detail: foreign.join(", ") });
     if (!sh.rung || (sh.type !== "title" && !DESIGNED_TYPES.includes(sh.type) && WEAK.test(sh.subject))) out.push({ shot: sh.id, code: "weak-subject", detail: `"${sh.subject}"` });
   }
-  // Every shot the scene lines carry has its type, in order.
+  // Every shot the plan cut has its type (repairSceneTypes writes the list back, so a missing type is repaired,
+  // never a finding). What is left to catch is a line claiming more shots than the plan has: that picture is
+  // not planned, so nothing would be on screen for it.
   for (const [sc, l] of lines) {
+    const planned = (o.shots ?? []).filter((sh) => sh.scene === sc).length;
     const n = (String(l.fields.SHOTS ?? "").match(/\(\d+\)/g) ?? []).length;
-    const t = String(l.fields.TYPE ?? "").split(/;\s*/).filter(Boolean);
-    if (n !== t.length) out.push({ shot: sc, code: "type-missing", detail: `${n} shots, ${t.length} types` });
+    if (planned && n > planned) out.push({ shot: sc, code: "shots-unplanned", detail: `${n} shots on the line, ${planned} planned` });
   }
   // The genre's rhythm and the hook.
   const lens = o.shots.map((s) => s.seconds).sort((a, b) => a - b);

@@ -1,0 +1,48 @@
+{
+ "film": "deepwater-horizon",
+ "paragraphs": 10,
+ "recorded": 10,
+ "failed": [],
+ "seconds": 968,
+ "minutes": 16.1,
+ "wpm": 148,
+ "lexicon": [
+  {
+   "term": "Macondo",
+   "say": "ma-KON-doh"
+  },
+  {
+   "term": "Halliburton",
+   "say": "HAL-ih-bur-tun"
+  },
+  {
+   "term": "Schlumberger",
+   "say": "SHLUM-ber-zhay"
+  },
+  {
+   "term": "Transocean",
+   "say": "trans-OH-shun"
+  },
+  {
+   "term": "BOEMRE",
+   "say": "BOM-ree"
+  },
+  {
+   "term": "BSEE",
+   "say": "B-S-E-E"
+  },
+  {
+   "term": "Damon Bankston",
+   "say": "DAY-mon BANK-stun"
+  }
+ ],
+ "check": {
+  "seconds": 957.3,
+  "words": 2391,
+  "wpm": 149.9,
+  "peak": 0.9253,
+  "ok": true,
+  "problems": []
+ },
+ "narrateMinutes": 15.3
+}
