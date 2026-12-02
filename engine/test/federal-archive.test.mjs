@@ -56,6 +56,8 @@ test("the watcher's rows keep the watcher's own floors: 1M views, 8 to 45 minute
     item("HHHHHHHHHHH", "UC9", "PT5M", { title: "Deepwater Horizon in five minutes", views: 4_000_000 }), // too short
     item("IIIIIIIIIII", "UC9", "PT40M", { title: "डीपवॉटर होराइज़न", views: 3_000_000 }),        // not English
     item("JJJJJJJJJJJ", "UC9", "PT40M", { title: "Deepwater Horizon documentary", views: 1_100_000, embeddable: false }),
+    item("KKKKKKKKKKK", "UC9", "PT13M", { title: "5 Monster Waves Caught On Camera", views: 26_000_000 }), // the genre, not the topic
+    item("FFFFFFFFFFF", "UC9", "PT40M", { title: "Deepwater Horizon: the full story", views: 2_500_000 }), // the same film twice
   ], channels);
   assert.deepEqual(rows.map((r) => r.id), ["FFFFFFFFFFF"]);
   assert.equal(rows[0].durationSeconds, 2400);

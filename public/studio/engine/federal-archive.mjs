@@ -25,6 +25,9 @@ export const FEDERAL_CHANNELS = Object.freeze([
   { handle: "@NASA", archive: "NASA", name: "NASA", owns: "satellite passes over the spill, public domain and downloadable" },
 ]);
 
+/** A title that is about this film's subject (the offshore rig, the spill, the well) rather than the genre. */
+export const SAME_TOPIC = /\b(deepwater|horizon|oil[\s-]+spill|oil[\s-]+rig|offshore|blowout|macondo|gulf(?:\s+of\s+mexico)?)\b/i;
+
 /** What a film by the archive has to be to count as motion a documentary can use. */
 export const FEDERAL_MOTION = Object.freeze({
   /** A clip shorter than this is a social cut, not footage. */
@@ -111,8 +114,14 @@ function videoRows(items, channels) {
  * @param {Map<string, { archive: string, name: string }>} channels
  */
 export function watchRows(items, channels) {
+  /** @type {Set<string>} */
+  const seen = new Set();
   return videoRows(items, channels)
+    // Two searches can return the same film; the watcher gets one row per video.
+    .filter((row) => (seen.has(row.id) ? false : seen.add(row.id)))
     .filter((row) => row.privacy === "public" && row.embeddable)
+    // Same topic, not the whole genre: GAPS §5.2 asks for the Deepwater/offshore comparators.
+    .filter((row) => SAME_TOPIC.test(row.title))
     .filter((row) => row.views >= 1_000_000 && row.seconds >= 480 && row.seconds <= 2700)
     .filter((row) => {
       const letters = [...row.title].filter((c) => /\p{L}/u.test(c));
