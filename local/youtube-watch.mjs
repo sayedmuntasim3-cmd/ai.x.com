@@ -9,13 +9,13 @@
  * Auth to the Worker: GitHub's OIDC token of youtube-watch.yml (no stored secret), or STUDIO_TOKEN in the environment.
  * Candidates: 1M+ English rows of docs/research/data/*.json, best channels first. A 429 from the Worker ends the day.
  */
-import { readFileSync, writeFileSync, copyFileSync, mkdirSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { measuredModuleText, summarizeWatches, targetsFromSummary, MIN_FILMS_FOR_TARGETS } from "../engine/src/youtube-watch.mjs";
 
 export const DAILY_MAX = 15;
 export const AUDIENCE = "zupona-youtube-watch";
 /** Best channels first (the owner's list), then everything else by views. */
-export const CHANNEL_ORDER = Object.freeze(["Plainly Difficult", "Storified", "ColdFusion", "Real Engineering", "Practical Engineering", "Documentary Overload"]);
+export const CHANNEL_ORDER = Object.freeze(["Plainly Difficult", "Storified", "ColdFusion", "Real Engineering", "Practical Engineering", "Wendover Productions", "Documentary Overload"]);
 
 /** A title that is plainly English: mostly ASCII letters, no other script. @param {string} t */
 /** Titles about money, not engineering (the niche is fixed: Engineering Disasters & Megaprojects). */
@@ -77,7 +77,9 @@ async function oidc() {
 }
 
 async function main() {
-  const rows = ["docs/research/data/first-video-search-2026-11-28.json", "docs/research/data/engineering-reference-videos.json"].flatMap((f) => JSON.parse(readFileSync(f, "utf8")));
+  const rows = ["docs/research/data/first-video-search-2026-11-28.json", "docs/research/data/engineering-reference-videos.json", "docs/research/data/watcher-deepwater.json"]
+    .filter((f) => existsSync(f))
+    .flatMap((f) => JSON.parse(readFileSync(f, "utf8")));
   const site = process.env.SITE || "https://ai-x-com.sayedmuntasim3.workers.dev";
   const token = process.env.STUDIO_TOKEN || (await oidc());
   const headers = { authorization: `Bearer ${token}`, "content-type": "application/json" };

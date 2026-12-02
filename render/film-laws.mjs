@@ -72,6 +72,17 @@ export const PRIMARY_EM = Object.freeze({
   chart: 4.6,
 });
 
+/**
+ * §3 counts every on-screen word, not only a card's headline: the dateline and the byline of a document
+ * (and the quote's byline) are read at arm's length on a phone like the rest. They were set at 2 to 2.3 em
+ * until round 4, which is why the review could reject a card whose main line passed. Read from
+ * `templates.mjs`'s own CSS by `cardReadability`, so shrinking one again is a finding, not a taste.
+ */
+export const SECONDARY_EM = Object.freeze({
+  document: Object.freeze({ dateline: 4.5, docno: 4.5 }),
+  quote: Object.freeze({ byline: 4.5 }),
+});
+
 /** The words the review says a documented reconstruction must carry on screen (§6). */
 export const RECONSTRUCTION_LABEL = /\b(reconstruction|reconstructed|illustration|re-?enactment|archive)\b/i;
 
@@ -215,6 +226,11 @@ export function cardReadability(/** @type {any[]} */ video) {
     if (text && wordCount(text) > LAW.cardWords) long.push({ id: String(v.id ?? v.scene ?? ""), at: Number(v.start), words: wordCount(text) });
     const em = Number(PRIMARY_EM[/** @type {keyof typeof PRIMARY_EM} */ (template)] ?? NaN);
     if (Number.isFinite(em) && em < LAW.cardEm) small.push({ id: String(v.id ?? v.scene ?? ""), at: Number(v.start), template, em });
+    // The secondary lines are words too (§3): a card passes only if every line it sets does.
+    const secondary = /** @type {Record<string, number> | undefined} */ (SECONDARY_EM[/** @type {keyof typeof SECONDARY_EM} */ (template)]);
+    for (const [part, small2] of Object.entries(secondary ?? {})) {
+      if (Number(small2) < LAW.cardEm) small.push({ id: String(v.id ?? v.scene ?? ""), at: Number(v.start), template: `${template}.${part}`, em: Number(small2) });
+    }
     const pal = cardPalette(template);
     const ratio = contrastRatio(pal.ink, pal.ground);
     if (Number.isFinite(ratio) && ratio < LAW.contrast) lowContrast.push({ id: String(v.id ?? v.scene ?? ""), at: Number(v.start), ...pal, ratio });

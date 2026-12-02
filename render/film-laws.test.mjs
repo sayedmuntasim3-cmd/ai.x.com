@@ -4,6 +4,7 @@ import { test } from "node:test";
 import {
   LAW,
   PRIMARY_EM,
+  SECONDARY_EM,
   cardReadability,
   contrastRatio,
   filmLaws,
@@ -15,6 +16,7 @@ import {
   stillHolds,
   templateVariety,
 } from "./film-laws.mjs";
+import { TEMPLATES } from "./graphics/templates.mjs";
 
 /** A still picture (its own move, no footage). */
 const still = (/** @type {string} */ id, /** @type {number} */ start, /** @type {number} */ end) => ({ id, type: "photo-2.5D", still: true, move: "push", start, end });
@@ -63,6 +65,24 @@ test("a card of eight words, or a template under 4.5 % of the height, is a block
   // The quote's long form used to set 4.2 em (below the phone floor): it is 4.6 em in the template now.
   assert.equal(PRIMARY_EM.quote, 4.6);
   assert.deepEqual(cardReadability([card("q", 0, 6, "quote", { quote: "It was already finished." })]).small, []);
+});
+
+test("the dateline and the byline are words too: every secondary line is at the phone floor", () => {
+  for (const [template, parts] of Object.entries(SECONDARY_EM)) {
+    for (const [part, em] of Object.entries(parts)) assert.ok(em >= LAW.cardEm, `${template}'s ${part} is set at ${em} em`);
+  }
+  // Read from the templates' own CSS, so a later shrink is caught here rather than by a viewer.
+  const frame = { width: 1920, height: 1080, fps: 30, seconds: 6 };
+  const doc = TEMPLATES.document.html({ text: "The well was already finished.", date: "May 2010", masthead: "Times-Picayune" }, frame);
+  assert.match(doc, /\.dateline\{font-size:4\.5em/);
+  assert.match(doc, /\.docno\{font-size:4\.5em/);
+  const quote = TEMPLATES.quote.html({ quote: "It was already finished.", by: "Kenneth Feinberg" }, frame);
+  assert.match(quote, /\.by\{[^}]*font-size:4\.5em/);
+  const compact = TEMPLATES.quote.html({ quote: "It was already finished.", by: "Kenneth Feinberg", compact: true }, frame);
+  assert.match(compact, /\.by\{font-size:4\.5em;margin-top:1em\}/);
+  // A document whose dateline were set under the floor fails the same check a film would.
+  const small = cardReadability([card("d", 0, 6, "document", { text: "The well was already finished.", date: "May 2010" })]);
+  assert.deepEqual(small.small, []);
 });
 
 test("words on the house ground pass the contrast floor, and a pale ink on paper would not", () => {

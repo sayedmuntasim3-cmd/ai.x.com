@@ -20,7 +20,7 @@
  * half bank. Nothing here touches a film: this is a build step.
  */
 import { createHash } from "node:crypto";
-import { mkdir, readdir, readFile, stat, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { execFile } from "node:child_process";
 import { join } from "node:path";
 import { promisify } from "node:util";
@@ -34,7 +34,7 @@ const MAX_UPLOAD_BYTES = 12 * 1024 * 1024; // the Worker's bank file limit
 /** @param {string[]} argv */
 function args(argv) {
   /** @type {Record<string, any>} */
-  const o = { topic: "", match: "", limit: 400, download: true, upload: true, out: "banks", base: process.env.BANK_BASE_URL || DEFAULT_BANK_BASE_URL, report: [], perSource: 120, delayMs: 250 };
+  const o = { topic: "", match: "", limit: 400, download: true, upload: true, out: "banks", base: process.env.BANK_BASE_URL || DEFAULT_BANK_BASE_URL, report: [], perSource: 120, delayMs: 250, source: "" };
   for (let i = 0; i < argv.length; i += 1) {
     const a = argv[i];
     if (a === "--topic") o.topic = argv[++i] ?? "";
@@ -44,6 +44,7 @@ function args(argv) {
     else if (a === "--base") o.base = argv[++i] ?? o.base;
     else if (a === "--report") o.report.push(argv[++i]);
     else if (a === "--per-source") o.perSource = Number(argv[++i]);
+    else if (a === "--source") o.source = argv[++i] ?? "";
     else if (a === "--no-download") o.download = false;
     else if (a === "--no-upload") o.upload = false;
     else if (a === "--help" || a === "-h") o.help = true;
@@ -60,6 +61,7 @@ const HELP = `build-bank: harvest a topic's picture bank.
   --base <url>         the studio origin for uploads and file URLs
   --report <pdf url>   extract report figures too (needs pdfimages)
   --per-source <n>     most results asked of each source per query (default 120)
+  --source <id>        keep one source only (commons, nasa, loc, stock, report)
   --no-download        manifest only, no files
   --no-upload          local only
 `;
@@ -279,8 +281,30 @@ async function harvestCommons(topic, o, stats) {
 }
 
 /**
+ * Every file of one NASA item, its mp4s first in the order a film can use them: the original, then the
+ * large (1080) cut, then the small one. NASA's asset host names them `~orig`, `~large`, `~small` and
+ * `~preview`, and the bank's own file limit decides which of them is actually kept.
+ * @param {string} nasaId
+ * @returns {Promise<string[]>}
+ */
+async function nasaVideoFiles(nasaId) {
+  const res = await http(`https://images-api.nasa.gov/asset/${encodeURIComponent(nasaId)}`);
+  if (!res.ok) return [];
+  const data = await res.json();
+  const rank = (/** @type {string} */ url) => (/~orig\./.test(url) ? 0 : /~large\./.test(url) ? 1 : /~small\./.test(url) ? 2 : /~preview\.|~mobile\./.test(url) ? 3 : 4);
+  return (data?.collection?.items ?? [])
+    .map((/** @type {any} */ i) => String(i?.href ?? ""))
+    .filter((url) => /\.(mp4|mov)$/i.test(url))
+    .sort((a, b) => rank(a) - rank(b));
+}
+
+/**
  * NASA Image and Video Library: public domain, no key. The search API returns the collection page of
  * each result, whose first image link is the asset we download and size ourselves.
+ *
+ * ADD-ON §7 needs real motion from a US federal archive, and NASA's library is one: a satellite pass
+ * over the Gulf slick is footage, not a still with a zoom. Videos are harvested beside the photographs,
+ * under the same public-domain licence, so the film's picture ladder can take a clip instead of a photo.
  * @param {any} topic @param {any} o @param {any} stats
  */
 async function harvestNasa(topic, o, stats) {
@@ -319,6 +343,44 @@ async function harvestNasa(topic, o, stats) {
         });
       }
     } catch (error) { stats.errors.push(`nasa "${q}": ${error.message}`); }
+    await sleep(o.delayMs);
+    // Real motion from the same federal archive (§7): the library's video collection, not its stills.
+    try {
+      const res = await http(`https://images-api.nasa.gov/search?q=${encodeURIComponent(q)}&media_type=video&page_size=25`);
+      if (!res.ok) { stats.errors.push(`nasa video "${q}": ${res.status}`); continue; }
+      const data = await res.json();
+      for (const item of data?.collection?.items ?? []) {
+        const d = item?.data?.[0];
+        if (!d?.nasa_id) continue;
+        const text = `${d.title ?? ""} ${d.description ?? ""}`;
+        // NASA's own rule does not cover a third party's film inside its library.
+        if (/©|\(c\)|copyright|courtesy|getty|reuters|associated press|\besa\b|jaxa/i.test(text)) { stats.refusedLicence += 1; continue; }
+        const files = await nasaVideoFiles(String(d.nasa_id)).catch(() => []);
+        if (!files.length) { stats.errors.push(`nasa video ${d.nasa_id}: no mp4 file`); continue; }
+        found.push({
+          id: String(d.nasa_id), topic: topic.id, kind: "footage",
+          title: stripTags(d.title) || String(d.nasa_id),
+          caption: stripTags(d.description).slice(0, 400),
+          credit: creditOf("NASA", d.center ? `${d.center}` : "", "public domain"),
+          creator: "NASA",
+          licence: "US-GOV-PD",
+          licenceUrl: "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+          source: "nasa",
+          sourceUrl: `https://images.nasa.gov/details-${encodeURIComponent(d.nasa_id)}`,
+          fileUrl: files[0],
+          fileCandidates: files.slice(1),
+          // A federal clip is minutes long: the bank keeps a 8 s, 720p cut of it (fetchExcerpt).
+          excerptSeconds: EXCERPT_SECONDS,
+          excerptAt: 0,
+          width: null, height: null, durationSeconds: null,
+          year: (/\b(1[5-9]\d\d|20[0-2]\d)\b/.exec(String(d.date_created ?? "")) ?? [])[1] ?? "",
+          place: /\bgulf|mexico\b/i.test(text) ? topic.place : "",
+          keywords: [...new Set([topic.title, ...(d.keywords ?? []), ...String(d.title ?? "").toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 3)])].slice(0, 30),
+          names: (topic.aliases ?? []).filter((a) => text.toLowerCase().includes(a)),
+          archiveSmall: false,
+        });
+      }
+    } catch (error) { stats.errors.push(`nasa video "${q}": ${error.message}`); }
     await sleep(o.delayMs);
   }
   return found;
@@ -495,6 +557,81 @@ async function harvestReport(topic, reportUrl, o, stats, work) {
   return found;
 }
 
+/** The house cut of an archive clip: long enough for two shots, small enough for the bank's file limit. */
+export const EXCERPT_SECONDS = 8;
+export const EXCERPT_MAX_BYTES = 10 * 1024 * 1024;
+
+/** Whether this machine can cut and measure a clip (the CI runner has both; a bare VM may not). */
+let ffmpegFound = /** @type {boolean | null} */ (null);
+async function hasFfmpeg() {
+  if (ffmpegFound === null) {
+    try {
+      await run(process.env.FFMPEG_PATH || "ffmpeg", ["-hide_banner", "-version"], { timeout: 20_000 });
+      await run(process.env.FFPROBE_PATH || "ffprobe", ["-version"], { timeout: 20_000 });
+      ffmpegFound = true;
+    } catch { ffmpegFound = false; }
+  }
+  return ffmpegFound;
+}
+
+/** Width, height and running time of a downloaded clip's first video stream. @param {string} file */
+async function clipSize(file) {
+  const { stdout } = await run(process.env.FFPROBE_PATH || "ffprobe", ["-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height", "-show_entries", "format=duration", "-of", "json", file], { timeout: 60_000 });
+  const data = JSON.parse(stdout);
+  const stream = data?.streams?.[0] ?? {};
+  return { width: Number(stream.width) || null, height: Number(stream.height) || null, duration: Number(data?.format?.duration) || 0 };
+}
+
+/** The cut of an archive clip a film can use: native 720p or better, never an upscale. */
+const CLIP_RANK = (/** @type {string} */ url) => (/~medium\./.test(url) ? 0 : /~large\./.test(url) ? 1 : /~orig\./.test(url) ? 2 : /~small\./.test(url) ? 3 : /~mobile\./.test(url) ? 4 : 5);
+
+/**
+ * A federal archive's clip is minutes long and hundreds of megabytes; a film's shot is five seconds and
+ * the bank's own file limit is 12 MB. So the bank stores a short cut of it (at least 720p, silent, under
+ * 10 MB) taken from the archive's own file, with the archive's page and credit line kept beside it.
+ * The smallest complete file that is already 720p is tried first; a 480p cut is upscaled by nobody.
+ * @param {any} asset @param {string} dir @param {any} stats
+ */
+async function fetchExcerpt(asset, dir, stats) {
+  const seconds = Math.min(20, Math.max(4, Number(asset.excerptSeconds ?? EXCERPT_SECONDS)));
+  const askedAt = Number(asset.excerptAt ?? 0);
+  const raw = join(dir, `${asset.id}-full.mp4`);
+  const out = join(dir, `${asset.id}-cut.mp4`);
+  const candidates = [asset.fileUrl, ...(asset.fileCandidates ?? [])].filter(Boolean).sort((a, b) => CLIP_RANK(String(a)) - CLIP_RANK(String(b)));
+  for (const source of candidates) {
+    try {
+      const res = await http(String(source), {}, { timeoutMs: 180_000, attempts: 1 });
+      if (!res.ok) { stats.errors.push(`clip ${source}: HTTP ${res.status}`); continue; }
+      const length = Number(res.headers.get("content-length") ?? "0");
+      if (length > 250 * 1024 * 1024) { stats.refusedSize += 1; continue; }
+      await writeFile(raw, Buffer.from(await res.arrayBuffer()));
+      const size = await clipSize(raw);
+      if (!size.height || size.height < MIN_VIDEO_HEIGHT) { await rm(raw, { force: true }); stats.refusedSmall += 1; continue; }
+      // An archive film opens on its agency's bumper (NASA Earth Science, a CSB title card): the cut starts
+      // past it, in the footage itself, unless the caller asked for a time.
+      const skip = size.duration > 60 ? Math.min(45, Math.round(size.duration * 0.2)) : 10;
+      const at = Math.max(askedAt || skip, 0);
+      await run(process.env.FFMPEG_PATH || "ffmpeg", [
+        "-hide_banner", "-loglevel", "error", "-y", "-ss", String(at), "-i", raw, "-t", String(seconds),
+        "-vf", "scale=-2:720", "-c:v", "libx264", "-preset", "veryfast", "-crf", "27", "-an", "-movflags", "+faststart", out,
+      ], { timeout: 240_000, maxBuffer: 8 * 1024 * 1024 });
+      await rm(raw, { force: true });
+      const buf = await readFile(out);
+      await rm(out, { force: true });
+      if (buf.length > EXCERPT_MAX_BYTES || buf.length > MAX_UPLOAD_BYTES) { stats.refusedSize += 1; continue; }
+      const sha = createHash("sha1").update(buf).digest("hex");
+      const name = `${sha.slice(0, 16)}.mp4`;
+      await writeFile(join(dir, name), buf);
+      return { ...asset, kind: "footage", file: name, width: size.width, height: size.height, durationSeconds: seconds, excerptAt: at, bytes: buf.length, sha1: sha, fileUrl: undefined, fileCandidates: undefined, excerptOf: String(source) };
+    } catch (error) {
+      await rm(raw, { force: true }).catch(() => {});
+      await rm(out, { force: true }).catch(() => {});
+      stats.errors.push(`excerpt ${source}: ${error instanceof Error ? error.message : error}`);
+    }
+  }
+  return null;
+}
+
 /**
  * One asset downloaded, verified (it is an image or a clip, it is big enough) and named by its hash.
  * @param {any} asset @param {string} dir @param {any} o @param {any} stats
@@ -509,12 +646,18 @@ async function fetchAsset(asset, dir, o, stats) {
     return { ...asset, file: name, width: probe?.width ?? asset.width, height: probe?.height ?? asset.height, bytes: buf.length, buffer: undefined };
   }
   if (!asset.fileUrl) return null;
-  for (const candidate of [asset.fileUrl, ...(asset.source === "nasa" ? [asset.fileUrl.replace("~large.jpg", "~orig.jpg"), asset.fileUrl.replace("~large.jpg", "~medium.jpg")] : [])]) {
+  // Real motion from a federal archive (§7): kept as a short cut, not as a 65 MB download.
+  if (asset.kind === "footage" && asset.excerptSeconds && (await hasFfmpeg())) {
+    const excerpt = await fetchExcerpt(asset, dir, stats);
+    if (excerpt) return excerpt;
+  }
+  for (const candidate of [asset.fileUrl, ...(asset.fileCandidates ?? []), ...(asset.source === "nasa" ? [asset.fileUrl.replace("~large.jpg", "~orig.jpg"), asset.fileUrl.replace("~large.jpg", "~medium.jpg")] : [])]) {
     try {
       const res = await http(candidate);
       if (!res.ok) continue;
       const length = Number(res.headers.get("content-length") ?? "0");
-      if (length > MAX_UPLOAD_BYTES) { stats.refusedSize += 1; return null; }
+      // Too big for the bank's own file limit: try the next cut of the same item, not the next picture.
+      if (length > MAX_UPLOAD_BYTES) { stats.refusedSize += 1; continue; }
       const buf = Buffer.from(await res.arrayBuffer());
       if (buf.length > MAX_UPLOAD_BYTES) { stats.refusedSize += 1; return null; }
       const type = String(res.headers.get("content-type") ?? "");
@@ -582,6 +725,7 @@ async function buildOne(o, topic) {
     }
     if (titleKey && byTitle.has(titleKey)) { stats.refusedDuplicate += 1; continue; }
     if (titleKey) byTitle.add(titleKey);
+    if (o.source && a.source !== o.source) { stats.refusedKind += 1; continue; }
     unique.push(a);
   }
 
@@ -595,6 +739,9 @@ async function buildOne(o, topic) {
     if (!bySource.has(key)) bySource.set(key, []);
     bySource.get(key).push(a);
   }
+  // Real motion is the rarest thing a bank holds and the first thing a film asks for (ADD-ON §7):
+  // inside each source the clips come first, so a limit never quietly leaves a topic with no footage.
+  for (const list of bySource.values()) list.sort((a, b) => (a.kind === "footage" ? 0 : 1) - (b.kind === "footage" ? 0 : 1));
   const ordered = [];
   for (let round = 0; ordered.length < unique.length; round += 1) {
     let added = 0;
