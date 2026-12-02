@@ -638,3 +638,38 @@ Task U1 — The creator's own photos and clips in a voice film (PR #120, merged 
   `/api/health`, and production `https://ai-x-com.sayedmuntasim3.workers.dev/` answers the same three 200 with
   `/studio/engine/messages.mjs` carrying `critic.law.cardRun` (so the live copy is this commit). `main` @
   `25fdee5` was merged into the branch before the PR; the one LOG conflict was resolved with both sides kept.
+
+## P1 round 4 — the key, the watcher, the small type and §7 (2 Dec 2026)
+
+The owner asked for every piece of P1 and ADD-ON work that does not need a film, and for no film. Round 4
+(`docs/missions/proof/p1/ROUND-4.md`) did four things and measured each one.
+
+- **The YouTube key is a working key.** `scripts/federal-archive.mjs --check` asks the Data API for one known
+  public video and one known federal channel and prints only the answers: `videos.list: OK — "How Offshore Oil
+  Rigs Work" (12.1 min, embeddable true)`, `channels.list: OK — @USCSB is "USCSB"`, `YOUTUBE_API_KEY:
+  working` (`archive-probe.yml`, run 46867916277). The secret's value is never printed; GitHub masks it.
+- **The watcher's list is same-topic.** The same run wrote `docs/research/data/watcher-deepwater.json` — 15
+  Deepwater/offshore films with the API's own views and minutes (National Geographic, 60 Minutes, CBS News,
+  neo, Wendover's *How Offshore Oil Rigs Work* pinned by id, the CSB's own animation, the Ocean Ranger and
+  Piper Alpha films). `local/youtube-watch.mjs` reads it and ranks Wendover with the reference channels.
+- **The dateline and the byline reach the phone floor.** Document dateline 2 → 4.5 em, document number line
+  2.2 → 4.5 em, quote byline 2.3 → 4.5 em (1.9 → 4.5 in the compact card), with the tracking and spacing
+  moved so no word changed. `SECONDARY_EM` in `render/film-laws.mjs` is read by the critic, and a test reads
+  the templates' own CSS.
+- **ADD-ON §7 is done with real motion.** `scripts/build-bank.mjs` harvests NASA's video library and cuts each
+  film to an 8 s, 1280×720, silent clip under the bank's 12 MB limit, starting past the agency's bumper; four
+  clips of the Gulf slick were built here and a frame was looked at. The API's inventory:
+  **55 public, embeddable federal-archive films, 21,824 s** — DVIDS 22, CSB 17, NASA 6, NOAA 6, BOEM 4, USCG 0
+  (`docs/missions/proof/p1/federal-motion.json`).
+
+Checks: `render/film-laws.test.mjs` 10 pass, `engine/test/federal-archive.test.mjs` 5 pass,
+`local/youtube-watch.test.mjs` 2 pass, engine suite 662 pass / 0 fail, root suite 445 pass / 0 fail, typecheck
+pass, `archive-probe.yml` on the branch success.
+
+NOT done, and said plainly: no film exists, so no critic verdict, vision score, relevance, black/empty count,
+LRA, cue %, stage minutes, V8 coverage, judge score, contact sheet or mp4 — none of them is invented. The
+Deepwater bank in R2 has not been rebuilt with the footage (the builder is proven with `--limit 4
+--source nasa`; the full rebuild is `bank-build.yml` with `topic=deepwater-horizon`). DVIDS' video files are
+not harvested, only its frame captures. The card lines §3 does not cover (chapter kicker 2.4 em, lower-third
+role 2 em, counter label 2.2 em, diagram caption 2.4 em, chart labels 2.6 units) stay under the floor and are
+`GAPS.md` §6(b), because raising them needs the layouts redesigned.
