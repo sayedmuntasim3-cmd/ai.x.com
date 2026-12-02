@@ -1,0 +1,31 @@
+{
+ "at": "2026-12-02T07:25:42.183Z",
+ "floor": 0.22,
+ "seconds": 6.2,
+ "placed": [
+  {
+   "shotId": "SC0001-2",
+   "file": "own-1.jpg",
+   "kind": "image",
+   "score": 0.329
+  },
+  {
+   "shotId": "SC0002-1",
+   "file": "own-3.jpg",
+   "kind": "image",
+   "score": 0.259
+  },
+  {
+   "shotId": "SC0004-1",
+   "file": "own-2.jpg",
+   "kind": "image",
+   "score": 0.248
+  },
+  {
+   "shotId": "SC0008-1",
+   "file": "own-2.jpg",
+   "kind": "image",
+   "score": 0.252
+  }
+ ]
+}
