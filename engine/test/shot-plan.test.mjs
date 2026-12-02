@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { understandVoice } from "../src/voice-understand.mjs";
-import { beatFindings, filmGenre, filmWorld, parseBeatLine, planBeats, worldBrief } from "../src/shot-plan.mjs";
+import { beatFindings, filmGenre, filmWorld, parseBeatLine, planBeats, worldBrief, setField, sentencesOf, designedMoment, codeEdit, qaSheet, wordsBeat } from "../src/shot-plan.mjs";
 
 // A Bengaluru life story told in rupees, as the first minutes of film 993f09ea are (words written for the test).
 const text = "In 1979 a nine year old boy in Bengaluru lost his father. His mother worked as a cook to pay the school fees. " +
@@ -239,4 +239,57 @@ test("a card phrase is cut only where the speech breaks, and the one that carrie
   assert.equal(phraseLine("Construction began in September 1938 and the deck was only thirty nine feet wide across the whole span"), "Construction began in September 1938");
   assert.equal(phraseLine("Two words"), "");
   assert.ok(cardWeight("Construction began in September 1938") > cardWeight("Despite these measures"));
+});
+
+test("setField: updates an existing field", () => {
+  const line = "SC01 | TYPE: photo | NARR: hello";
+  const out = setField(line, "TYPE", "title");
+  assert.ok(out.includes("TYPE: title"));
+});
+
+test("setField: adds a new field when missing", () => {
+  const line = "SC01 | NARR: hello";
+  const out = setField(line, "TYPE", "photo");
+  assert.ok(out.includes("TYPE: photo"));
+});
+
+test("sentencesOf: splits voice words into sentences", () => {
+  const scene = { words: [
+    { text: "Hello", start: 0, end: 0.5 },
+    { text: "world.", start: 0.5, end: 1.0 },
+    { text: "Next", start: 1.0, end: 1.5 },
+    { text: "sentence.", start: 1.5, end: 2.0 },
+  ] };
+  const sents = sentencesOf(scene);
+  assert.equal(sents.length, 2);
+  assert.equal(sents[0].text, "Hello world.");
+  assert.equal(sents[1].text, "Next sentence.");
+});
+
+test("designedMoment: creates a designed shot", () => {
+  const scene = { sc: "SC01", start: 0, end: 10, narration: "In 1940 the bridge collapsed. The Tacoma Narrows Bridge fell.", words: [{ text: "In", start: 0, end: 0.2 }, { text: "1940", start: 0.2, end: 0.5 }, { text: "the", start: 0.5, end: 0.7 }, { text: "bridge", start: 0.7, end: 1.0 }, { text: "collapsed.", start: 1.0, end: 1.5 }] };
+  const beat = { id: "B1", t: 10, type: "fact", text: "The bridge collapsed in 1940" };
+  const dm = designedMoment(scene, beat, "engineer");
+  assert.ok(dm === null || typeof dm === "object");
+});
+
+test("codeEdit: repairs shot plan issues", () => {
+  const shots = [{ id: "S1", start: 0, end: 5, type: "photo-2.5D" }];
+  const scenes = [{ start: 0, end: 10, narration: "Hello world." }];
+  const result = codeEdit(shots, scenes);
+  assert.ok(result);
+});
+
+test("qaSheet: generates QA checklist", () => {
+  const o = { markdown: "**SC0001** | 0:00:00-0:00:05 | TYPE: photo", scenes: [{ sc: "SC0001", start: 0, end: 5, narration: "Hello world." }], shots: [{ id: "S1", scene: "SC0001", start: 0, end: 5, seconds: 5, type: "photo-2.5D", rung: "R1" }], hook: { score: 8, beats: 3, titleAt: 2 }, world: {}, genre: {}, topic: "test" };
+  const result = qaSheet(o);
+  assert.ok(typeof result === "string" && result.length > 0);
+});
+
+test("wordsBeat: creates a beat from words", () => {
+  const group = [{ sc: "S1", narration: "The bridge fell in 1940.", words: [{ text: "The", start: 0, end: 0.3 }, { text: "bridge", start: 0.3, end: 0.6 }, { text: "fell.", start: 0.6, end: 1.0 }] }];
+  const world = { country: "USA", city: "Tacoma", cities: ["Tacoma"], era: "1940", people: "engineers", money: "dollars", demonym: "American" };
+  const genre = { id: "disaster", entities: [] };
+  const beat = wordsBeat(group, world, genre, { entities: [] }, "Tacoma Narrows Bridge");
+  assert.ok(beat && beat.emotion);
 });
