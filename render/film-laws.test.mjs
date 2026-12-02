@@ -80,6 +80,20 @@ test("the dateline and the byline are words too: every secondary line is at the 
   assert.match(quote, /\.by\{[^}]*font-size:4\.5em/);
   const compact = TEMPLATES.quote.html({ quote: "It was already finished.", by: "Kenneth Feinberg", compact: true }, frame);
   assert.match(compact, /\.by\{font-size:4\.5em;margin-top:1em\}/);
+  // Chapter kicker, lower-third role, counter label, diagram caption, chart labels and src, timeline title and lab.
+  const ch = TEMPLATES.chapter.html({ title: "The well", kicker: "Chapter 01" }, frame);
+  assert.match(ch, /\.kick\{[^}]*font-size:4\.5em/);
+  const chCompact = TEMPLATES.chapter.html({ title: "The well", kicker: "Chapter 01", compact: true }, frame);
+  assert.match(chCompact, /\.kick\{font-size:4\.5em/);
+  const lt = TEMPLATES.lowerThird.html({ name: "Kenneth Feinberg", role: "Claims Administrator" }, frame);
+  assert.match(lt, /\.role\{[^}]*font-size:4\.5em/);
+  const ct = TEMPLATES.counter.html({ value: 11, label: "men" }, frame);
+  assert.match(ct, /\.label\{[^}]*font-size:4\.5em/);
+  const well = TEMPLATES.well.html({ caption: "well" }, frame);
+  assert.match(well, /\.cap\{[^}]*font-size:4\.5em/);
+  const chart = TEMPLATES.chart.html({ items: [{ label: "a", value: 1 }], caption: "data", source: "src" }, frame);
+  assert.match(chart, /\.cap\{[^}]*font-size:4\.5em/);
+  assert.match(chart, /\.src\{[^}]*font-size:4\.5em/);
   // A document whose dateline were set under the floor fails the same check a film would.
   const small = cardReadability([card("d", 0, 6, "document", { text: "The well was already finished.", date: "May 2010" })]);
   assert.deepEqual(small.small, []);

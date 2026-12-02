@@ -1,0 +1,84 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { identifyLoops, checkLoops, formatLedger } from "../src/open-loops.mjs";
+
+test("identifyLoops: finds a direct question", () => {
+  const scenes = [
+    { sc: "SC1", start: 0, end: 10, narration: "Why did the well fail? The cement was supposed to hold." },
+    { sc: "SC2", start: 10, end: 20, narration: "The answer was the test. They misread the result." },
+  ];
+  const loops = identifyLoops(scenes);
+  assert.ok(loops.length >= 1, "at least one loop opened");
+  assert.ok(loops[0].question.includes("Why did the well fail"), JSON.stringify(loops[0]));
+});
+
+test("identifyLoops: a loop is paid when a later scene answers it", () => {
+  const scenes = [
+    { sc: "SC1", start: 0, end: 10, narration: "Why did the well fail? The cement was supposed to hold." },
+    { sc: "SC2", start: 10, end: 20, narration: "The answer was the test. They misread the result." },
+  ];
+  const loops = identifyLoops(scenes);
+  const q = loops.find((l) => /why did the well fail/i.test(l.question));
+  assert.ok(q, "loop found");
+  assert.equal(q.paid, true, "loop is paid");
+  assert.equal(q.paidIn, "SC2");
+});
+
+test("identifyLoops: an unpaid loop stays unpaid", () => {
+  const scenes = [
+    { sc: "SC1", start: 0, end: 10, narration: "Why did the well fail? The cement was supposed to hold." },
+    { sc: "SC2", start: 10, end: 20, narration: "The rig exploded at 9:49 PM." },
+  ];
+  const loops = identifyLoops(scenes);
+  const q = loops.find((l) => /why did the well fail/i.test(l.question));
+  assert.ok(q, "loop found");
+  // The second scene doesn't contain a pay pattern, so the loop stays unpaid.
+  assert.equal(q.paid, false);
+});
+
+test("checkLoops: reports unpaid count", () => {
+  const scenes = [
+    { sc: "SC1", start: 0, end: 10, narration: "Why did the well fail? The cement was supposed to hold." },
+    { sc: "SC2", start: 10, end: 20, narration: "The rig exploded at 9:49 PM." },
+  ];
+  const loops = identifyLoops(scenes);
+  const check = checkLoops(loops);
+  assert.ok(check.totalCount >= 1);
+  assert.ok(check.unpaid.length >= 1);
+  assert.equal(check.paidCount + check.unpaid.length, check.totalCount);
+});
+
+test("checkLoops: all paid when every loop answered", () => {
+  const scenes = [
+    { sc: "SC1", start: 0, end: 10, narration: "Why did the well fail? The cement was supposed to hold." },
+    { sc: "SC2", start: 10, end: 20, narration: "The answer was the test. They misread the result." },
+  ];
+  const loops = identifyLoops(scenes);
+  const check = checkLoops(loops);
+  assert.equal(check.unpaid.length, 0);
+});
+
+test("formatLedger: includes loop ids and paid status", () => {
+  const scenes = [
+    { sc: "SC1", start: 0, end: 10, narration: "Why did the well fail? The cement was supposed to hold." },
+    { sc: "SC2", start: 10, end: 20, narration: "The answer was the test. They misread the result." },
+  ];
+  const loops = identifyLoops(scenes);
+  const ledger = formatLedger(loops);
+  assert.ok(ledger.includes("Open-loop ledger:"));
+  assert.ok(ledger.includes("L01"));
+});
+
+test("identifyLoops: empty scenes returns empty", () => {
+  assert.deepEqual(identifyLoops([]), []);
+  assert.deepEqual(identifyLoops(null), []);
+});
+
+test("identifyLoops: a stake pattern opens a loop", () => {
+  const scenes = [
+    { sc: "SC1", start: 0, end: 10, narration: "Nobody knew why the cement failed. The test said it was safe." },
+    { sc: "SC2", start: 10, end: 20, narration: "The truth was the pressure was too high." },
+  ];
+  const loops = identifyLoops(scenes);
+  assert.ok(loops.length >= 1, "stake opens a loop");
+});
