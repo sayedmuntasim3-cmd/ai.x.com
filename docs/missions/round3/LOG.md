@@ -694,3 +694,18 @@ role 2 em, counter label 2.2 em, diagram caption 2.4 em, chart labels 2.6 units)
 - Production `https://ai-x-com.sayedmuntasim3.workers.dev/`: **200** on `/`, `/studio/` and `/api/health`, and
   the live `/studio/engine/federal-archive.mjs` carries `PINNED_REFERENCES`, so the deployed Worker is this
   merge. `/api/health` still reports the free brain pool connected.
+
+### P3 — agents at work (PR #164)
+
+- **PR #164, squash-merged as `6ca0ee79c39d97ef0b038ef45dbf4bf3ba8b1174`.** `main` @ `5d79332` was merged into
+  the branch first (no conflicts).
+- CI on `9ff4d0d`: **engine success, platform success, Workers Builds `ai-x-com` success**.
+- Production `https://ai-x-com.sayedmuntasim3.workers.dev/`: **200** on `/`, `/studio/` and `/api/health`.
+- What changed: wired two roles that were implemented only as brain prompts into the real film path as code
+  checks in `engine/src/script-agents.mjs`: `audienceFirstMinute` (hook: no announcing opener, one concrete
+  number/name/place in the first breath) and `qualityHallucination` (numbers stated as fact without a unit or
+  context). Both run in `runScriptAgents` (voice-crew.mjs) and write one finding line each in the crew report.
+  Role status updated in `engine/src/agent-roster.mjs`; messages added in en + bn in `engine/src/messages.mjs`
+  and synced to `public/studio/engine/`. `docs/missions/round3/AGENTS-AT-WORK.md` table refreshed.
+- Tests: 443 pass, typecheck pass, npm run check pass.
+- Not done: no film created, no MP4/contact sheet/scores (per owner instruction "এখন কোনো ফিল্ম তৈরি করবে না").
