@@ -633,3 +633,8 @@ Task U1 — The creator's own photos and clips in a voice film (PR #120, merged 
 
 - No real studio film has been made with a creator's own media yet: the upload route, R2 and the GitHub voice-film job are covered by the worker tests and the preview check, not by a delivered film. The Boss's first real film with his own photos is still to be done.
 - `PROOF.md` lists the limits of the local proof: estimated word times (no aligner here), no graphics browser (the designed diagram shot became a held picture), stand-in stock stills, and the render critic's expected blocks on a synthetic 32 s run.
+- **PR #157, merged as `606ae36`.** CI green (engine, platform, locate, Workers Build), the Cloudflare preview
+  `freebuff-p1-proof-loop-ai-x-com.sayedmuntasim3.workers.dev` answered 200 on `/`, `/studio/` and
+  `/api/health`, and production `https://ai-x-com.sayedmuntasim3.workers.dev/` answers the same three 200 with
+  `/studio/engine/messages.mjs` carrying `critic.law.cardRun` (so the live copy is this commit). `main` @
+  `25fdee5` was merged into the branch before the PR; the one LOG conflict was resolved with both sides kept.
