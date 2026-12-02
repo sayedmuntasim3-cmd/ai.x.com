@@ -639,6 +639,14 @@ Task U1 — The creator's own photos and clips in a voice film (PR #120, merged 
   `/studio/engine/messages.mjs` carrying `critic.law.cardRun` (so the live copy is this commit). `main` @
   `25fdee5` was merged into the branch before the PR; the one LOG conflict was resolved with both sides kept.
 
+## P2 — film speed (2 Dec 2026)
+
+- Task P2, branch `freebuff/p2-speed`. PR #162, squash-merged as `5d79332eee9b0495cfe4e84bd8017ec7733c2d1e`.
+- What now works: (1) `render/asset-rank/rerank.mjs` writeQueries batches now run in parallel (4 concurrency) instead of sequential, cutting the 62 s gap per batch; (2) `--shard i/N` splits the picture step across N runners; (3) disk cache (`search-cache.json`) so re-runs skip already-searched queries; (4) `render/daily-script.mjs` wikiText fetches now run in parallel; (5) `docs/missions/proof/p2/SPEED.md` documents the breakdown.
+- Proof: `npm test` 445 pass / 0 fail, `cd engine && npm run typecheck` pass, `npm run check` pass, CI green (engine + platform + Workers Builds), preview 200 on `/`, `/studio/`, `/api/health`, production 200 on the same three.
+- NOT verified: no real film run (no ffmpeg, no brain keys, no GitHub Actions token in this sandbox), so the before/after minutes-per-stage and the 40-min target are unproven; vision looks (D2) still unusable on real films (quota); the 40-min figure is extrapolated from the 38 s Apollo film and the 12.9 min Hoover Dam script.
+- Speed targets from A2 (18-min film ≤ 30 min, 40-min film ≤ 60 min) are NOT met yet; P2 provides the tooling (parallel queries, sharding, caching) but a real film run is needed to measure.
+
 ## P1 round 4 — the key, the watcher, the small type and §7 (2 Dec 2026)
 
 The owner asked for every piece of P1 and ADD-ON work that does not need a film, and for no film. Round 4
