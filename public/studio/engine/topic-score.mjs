@@ -1,9 +1,12 @@
+import { topicLean } from "./reference-prior.mjs";
+
 /**
  * Topic selection engine: scores a topic for documentary potential.
  * A good documentary topic has conflict, stakes, visual richness, search
  * demand, and a clear angle. This module scores each dimension.
  *
- * Pure: takes a topic and optional context, returns a score and breakdown.
+ * Pure: takes a topic (string or candidate object) and optional context,
+ * returns a score and breakdown.
  */
 
 /** Words that signal conflict or tension. */
@@ -18,19 +21,32 @@ const VISUAL = /\b(bridge|dam|tower|building|ship|plane|rocket|submarine|rig|wel
 /** Words that signal search demand (people look for this). */
 const SEARCH = /\b(how|why|what|when|who|explained|documentary|story|true|real|actually|happened|behind|untold|inside|secret)\b/i;
 
+/** @param {any} input */
+function extractTopic(input) {
+  if (typeof input === "string") return input;
+  if (input && typeof input === "object") {
+    return input.topic ?? input.title ?? "";
+  }
+  return "";
+}
+
 /**
  * Score a topic for documentary potential.
- * @param {{ topic?: string, description?: string, existingTitles?: string[] }} [o]
- * @returns {{ score: number, breakdown: { conflict: number, stakes: number, visual: number, search: number, uniqueness: number }, problems: string[], ok: boolean }}
+ * @param {any} topicOrCandidate
+ * @param {{ prior?: any, existingTitles?: string[], description?: string }} [ctx]
+ * @returns {any}
  */
-export function scoreTopic(o = {}) {
-  const topic = String(o.topic ?? "").trim();
-  const desc = String(o.description ?? "").trim();
+export function scoreTopic(topicOrCandidate, ctx = {}) {
+  const topic = extractTopic(topicOrCandidate);
+  const desc = (topicOrCandidate && typeof topicOrCandidate === "object" ? topicOrCandidate.description : ctx.description) ?? "";
+  const existingTitles = (topicOrCandidate && typeof topicOrCandidate === "object" ? topicOrCandidate.existingTitles : ctx.existingTitles) ?? ctx.existingTitles ?? [];
+  const prior = ctx.prior ?? (topicOrCandidate && typeof topicOrCandidate === "object" ? topicOrCandidate.prior : undefined);
   const text = `${topic} ${desc}`.trim();
   const problems = [];
 
   if (!topic) {
-    return { score: 0, breakdown: { conflict: 0, stakes: 0, visual: 0, search: 0, uniqueness: 0 }, problems: ["no topic"], ok: false };
+    const result = { score: 0, breakdown: { conflict: 0, stakes: 0, visual: 0, search: 0, uniqueness: 0 }, problems: ["no topic"], ok: false, total: 0 };
+    return result;
   }
 
   // Conflict score (0-25).
@@ -52,7 +68,7 @@ export function scoreTopic(o = {}) {
   // Uniqueness score (0-10): not too close to existing titles.
   let uniqueness = 10;
   const words = new Set(text.toLowerCase().split(/\W+/).filter((w) => w.length > 3));
-  for (const existing of o.existingTitles ?? []) {
+  for (const existing of existingTitles) {
     const eWords = new Set(String(existing).toLowerCase().split(/\W+/).filter((w) => w.length > 3));
     const shared = [...words].filter((w) => eWords.has(w)).length;
     const jaccard = shared / Math.max(1, new Set([...words, ...eWords]).size);
@@ -66,26 +82,38 @@ export function scoreTopic(o = {}) {
   if (stakes === 0) problems.push("no stakes");
   if (visual === 0) problems.push("no visual richness");
 
-  return {
+  // Prior lean (nudge from reference data).
+  let priorLean = undefined;
+  if (prior) {
+    priorLean = topicLean(prior, { title: topic, tags: (topicOrCandidate && typeof topicOrCandidate === "object" ? topicOrCandidate.tags : []) ?? [] });
+  }
+
+  const points = priorLean ? priorLean.points : 0;
+  const total = Math.round((score + points) * 10) / 10;
+
+  const result = /** @type {any} */ ({
     score,
     breakdown: { conflict, stakes, visual, search, uniqueness },
     problems,
     ok: problems.length === 0,
-  };
+    total,
+    priorLean,
+  });
+  return result;
 }
 
 /**
  * Rank a list of topics by documentary potential.
- * @param {{ topic: string, description?: string }[]} topics
- * @param {{ existingTitles?: string[] }} [ctx]
- * @returns {{ topic: string, score: number, breakdown: ReturnType<typeof scoreTopic>["breakdown"], problems: string[] }[]}
+ * @param {any[]} topics
+ * @param {{ existingTitles?: string[], prior?: any }} [ctx]
+ * @returns {any[]}
  */
 export function rankTopics(topics, ctx = {}) {
   const list = Array.isArray(topics) ? topics : [];
   return list
     .map((t) => {
-      const r = scoreTopic({ topic: t.topic, description: t.description, existingTitles: ctx.existingTitles });
-      return { topic: t.topic, score: r.score, breakdown: r.breakdown, problems: r.problems };
+      const r = scoreTopic(t, ctx);
+      return { topic: typeof t === "string" ? t : t.topic ?? t.title, score: r.score, breakdown: r.breakdown, problems: r.problems, total: r.total, priorLean: r.priorLean };
     })
     .sort((a, b) => b.score - a.score);
 }
