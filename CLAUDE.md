@@ -7,6 +7,9 @@ Merge and deploy: the owner gave written permission on 20 Nov 2026 ("মার�
 production. Never force-push, reset or delete branches; on a real conflict with the other session's work, ask him.
 
 ## Owner's decisions (newest first; never undo without him)
+- 2 Dec 2026: the live site **https://ai-x-com.sayedmuntasim3.workers.dev/** IS the platform, and it is final.
+  The earlier build was made by mistake: forget it, never restore it, never compare against it or copy its
+  screens, and treat what this URL serves today as the only truth about the product.
 - 28 Nov 2026: freebuff may merge its own PRs under the merge rules (CI green, preview checked, production verified). Round 3 tasks and log: docs/missions/round3/.
 - 28 Nov 2026: the platform has TWO equal products: Voiceover → video and Idea → video. The Boss drives both
   every day without being asked; never let one sit while working on the other. Target: by 2 Dec the owner
