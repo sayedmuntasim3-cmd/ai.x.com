@@ -673,3 +673,16 @@ Deepwater bank in R2 has not been rebuilt with the footage (the builder is prove
 not harvested, only its frame captures. The card lines §3 does not cover (chapter kicker 2.4 em, lower-third
 role 2 em, counter label 2.2 em, diagram caption 2.4 em, chart labels 2.6 units) stay under the floor and are
 `GAPS.md` §6(b), because raising them needs the layouts redesigned.
+
+### Round 4 merged
+
+- **PR #159, squash-merged as `4cd837f9507b0b5b89c8ae5dab42620bc8e35bfc`.** `main` @ `2d39e20` was merged into the
+  branch first (no conflicts).
+- CI on `cbbca3c`: **engine success, platform success, Workers Builds `ai-x-com` success** (preview build
+  `6c25bf62`).
+- Cloudflare preview `freebuff-p1-proof-loop-ai-x-com.sayedmuntasim3.workers.dev`: **200** on `/`, `/studio/`
+  and `/api/health`, and `/studio/engine/federal-archive.mjs` served `SAME_TOPIC`/`PINNED_REFERENCES`, i.e. the
+  preview was this commit.
+- Production `https://ai-x-com.sayedmuntasim3.workers.dev/`: **200** on `/`, `/studio/` and `/api/health`, and
+  the live `/studio/engine/federal-archive.mjs` carries `PINNED_REFERENCES`, so the deployed Worker is this
+  merge. `/api/health` still reports the free brain pool connected.
