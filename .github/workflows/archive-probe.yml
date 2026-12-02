@@ -1,16 +1,19 @@
 name: Archive probe
-# Manual, read-only: asks LoC, DVIDS, Europeana and NASA for three fixed queries from the runner's network
-# and prints counts + 3 titles each. No tokens beyond the archives' own keys (DVIDS, Europeana, Smithsonian, Pixabay, Groq: one call each, status only).
+# Manual: asks LoC, DVIDS, Europeana and NASA for three fixed queries from the runner's network and prints
+# counts + 3 titles each (read-only), then does ADD-ON §7 / GAPS §5.2: checks that the repository secret
+# YOUTUBE_API_KEY is a working YouTube Data API key (status only, never the value), finds the US federal
+# archives' own motion about Deepwater and the same-topic documentaries the watcher should measure, and
+# commits the two JSON files that record them.
 on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -24,3 +27,38 @@ jobs:
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
         run: node local/archive-probe.mjs
+
+      - name: The federal archive readers (no network)
+        run: node --test engine/test/federal-archive.test.mjs
+
+      - name: Is the YOUTUBE_API_KEY secret a working key?
+        env:
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+        run: node scripts/federal-archive.mjs --check
+
+      - name: Find the federal archives' motion and the watcher's Deepwater rows
+        env:
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+        run: node scripts/federal-archive.mjs 2>&1 | tee federal-archive.log
+
+      - name: Keep the run's own output as proof
+        if: always()
+        run: |
+          mkdir -p proof
+          cp federal-archive.log proof/ 2>/dev/null || true
+          cp docs/missions/proof/p1/federal-motion.json proof/ 2>/dev/null || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: archive-probe
+          path: proof/
+
+      - name: Commit what the API returned
+        run: |
+          # The two JSON files are new on the first run, so the check is the working tree, not git diff.
+          if [ -z "$(git status --porcelain)" ]; then echo "nothing new"; exit 0; fi
+          git config user.name "zupona-archive-probe"
+          git config user.email "actions@users.noreply.github.com"
+          git add docs/missions/proof/p1/federal-motion.json docs/research/data/watcher-deepwater.json
+          git commit -m "Federal archive: the YouTube API's answer for Deepwater motion and the watcher's rows"
+          git push

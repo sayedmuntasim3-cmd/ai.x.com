@@ -107,8 +107,8 @@ const out=ease('inOut',seg(t,T-.4,T));$('.box').style.opacity=String(1-out);`,
         css: `.q{position:absolute;left:14%;right:14%;top:50%;transform:translateY(-50%)}
 .mark{font-family:var(--display);font-weight:800;font-size:30em;line-height:.6;height:.42em;color:var(--accent);transform-origin:left bottom}
 blockquote{font-family:var(--display);font-weight:400;font-size:${size}em;line-height:1.28;color:${d.paper ? "var(--paper-ink)" : "var(--ink)"}}
-.w{display:inline-block}.by{margin-top:2.2em;display:flex;align-items:center;gap:1.4em;font-family:var(--text);font-weight:700;font-size:2.3em;letter-spacing:.24em;text-transform:uppercase;color:${d.paper ? "var(--accent-deep)" : "var(--muted)"}}
-.rule{display:inline-block;height:.14em;width:4em;background:var(--accent)}.glow{left:20%;top:30%;margin:-45em 0 0 -45em}${d.compact ? `.q{left:7%;right:auto;width:fit-content;max-width:60%;top:36%;padding:1.2em 3em 1.4em 1.6em;background:linear-gradient(90deg,rgba(12,17,19,.84),rgba(12,17,19,.7) 82%,rgba(12,17,19,0))}.mark{font-size:14em}blockquote{font-size:4.6em}.by{font-size:1.9em;margin-top:1.4em}` : ""}`,
+.w{display:inline-block}.by{margin-top:1.6em;display:flex;align-items:center;flex-wrap:wrap;gap:.5em 1.2em;max-width:100%;font-family:var(--text);font-weight:700;font-size:4.5em;letter-spacing:.16em;text-transform:uppercase;color:${d.paper ? "var(--accent-deep)" : "var(--muted)"}}
+.rule{display:inline-block;height:.14em;width:4em;background:var(--accent)}.glow{left:20%;top:30%;margin:-45em 0 0 -45em}${d.compact ? `.q{left:7%;right:auto;width:fit-content;max-width:60%;top:36%;padding:1.2em 3em 1.4em 1.6em;background:linear-gradient(90deg,rgba(12,17,19,.84),rgba(12,17,19,.7) 82%,rgba(12,17,19,0))}.mark{font-size:14em}blockquote{font-size:4.6em}.by{font-size:4.5em;margin-top:1em}` : ""}`,
         seek: `const m=ease('out',seg(t,0,.7));$('.mark').style.opacity=String(m);$('.mark').style.transform='scale('+(.6+.4*m)+') translateY('+(1-m)*.1+'em)';const ws=$$('.w');const span=Math.min(2.6,T-2.2);ws.forEach((w,i)=>{const p=ease('out',seg(t,.45+span*i/Math.max(1,ws.length),.45+span*i/Math.max(1,ws.length)+.5));w.style.opacity=String(p);w.style.transform='translateY('+(1-p)*.35+'em)';});
 const b=$('.by');if(b){const p=ease('out',seg(t,.6+span,1.3+span));b.style.opacity=String(p);$('.rule').style.width=4*p+'em';}const out=ease('inOut',seg(t,T-.5,T));$('.q').style.opacity=String(1-out);$('.q').style.transform='translateY(-50%) scale('+(1+.03*seg(t,0,T))+')';`,
       });
@@ -165,8 +165,8 @@ const pan=ease('inOut',seg(t,.6,T-.6));const from=0, to=act*D.gap;const x=from+(
 .sheet{position:absolute;left:50%;top:50%;width:150em;height:96em;margin:-48em 0 0 -75em;transform-origin:50% 50%;box-shadow:0 3em 8em rgba(0,0,0,.6)}
 .paper{position:absolute;inset:0;padding:6em 8em;background:var(--paper);color:var(--paper-ink);background-image:radial-gradient(ellipse at 30% 20%,rgba(255,255,255,.35),transparent 60%),radial-gradient(ellipse at 80% 90%,rgba(120,90,50,.18),transparent 55%)}
 .mast{font-family:var(--display);font-weight:800;font-size:9em;text-align:center;letter-spacing:-.01em;border-bottom:.06em solid var(--paper-ink);padding-bottom:.1em}
-.dateline{font-size:2em;letter-spacing:.3em;text-transform:uppercase;text-align:center;padding:.6em 0;border-bottom:.15em double var(--paper-ink);margin-bottom:1.6em;min-height:2.4em}
-.docno{font-size:2.2em;letter-spacing:.3em;text-transform:uppercase;margin-bottom:2em;color:#6b5f50}
+.dateline{font-size:4.5em;letter-spacing:.16em;text-transform:uppercase;text-align:center;padding:.4em 0;border-bottom:.15em double var(--paper-ink);margin-bottom:1.2em}
+.docno{font-size:4.5em;letter-spacing:.16em;text-transform:uppercase;margin-bottom:1.6em;color:#6b5f50}
 h2{font-family:var(--display);font-weight:700;font-size:7.2em;line-height:1.02;margin-bottom:.5em}
 .cols{display:grid;grid-template-columns:1fr 1.6fr 1fr;gap:4em}.col i{display:block;height:1.2em;background:rgba(29,26,22,.16);margin:0 0 1.5em}
 .main p{font-family:var(--display);font-size:4.4em;line-height:1.38}mark{color:inherit;background:linear-gradient(rgba(242,169,59,.78),rgba(242,169,59,.78)) no-repeat 0 85%/0% 72%;-webkit-box-decoration-break:clone;box-decoration-break:clone;padding:0 .08em}
