@@ -258,18 +258,26 @@ export async function writeQueries(o) {
   const where = [o.world.city, o.world.country].filter(Boolean).join(", ");
   const brief = `Film: ${o.topic || "a documentary"}. World: ${where || "not given"}${o.world.era ? `, ${o.world.era}` : ""}${o.world.currency ? `, money in ${o.world.currency}` : ""}.`;
   if (o.brain) {
-    for (let i = 0; i < o.shots.length; i += 20) {
-      const batch = o.shots.slice(i, i + 20);
-      calls += 1;
-      try {
-        const text = batch.map((s) => `${s.id} | heard: "${s.heard}"${s.sentence !== s.heard ? ` | sentence: "${s.sentence}"` : ""}`).join("\n");
-        const reply = await o.brain.call({ stage: "V4", system: [{ text: QUERY_SYSTEM }], messages: [{ role: "user", content: [{ text: `${brief}\n\n${text}` }] }], maxTokens: 2400, effort: "low" });
-        const lines = parseQueryLines(reply.text ?? "");
-        for (const s of batch) if (lines.has(s.id)) { got.set(s.id, /** @type {string[]} */ (lines.get(s.id))); answered += 1; }
-      } catch (e) {
-        o.log?.(`Searches: the free brain did not answer a batch (${String(/** @type {any} */ (e)?.message ?? e).slice(0, 120)}); those shots search their own words.`);
+    // P2: batches run in parallel (they are independent brain calls). Concurrency capped at 4 to stay
+    // inside the free tier's per-minute token bucket (8,000 tokens/min on Groq). Previously sequential,
+    // which added 62 s of gap per batch.
+    const batchConcurrency = Math.max(1, Math.min(4, Number(process.env.ZUPONA_QUERY_CONCURRENCY) || 4));
+    const batches = [];
+    for (let i = 0; i < o.shots.length; i += 20) batches.push(o.shots.slice(i, i + 20));
+    const queue = [...batches];
+    await Promise.all(Array.from({ length: Math.min(batchConcurrency, Math.max(1, batches.length)) }, async () => {
+      for (let batch = queue.shift(); batch; batch = queue.shift()) {
+        calls += 1;
+        try {
+          const text = batch.map((s) => `${s.id} | heard: "${s.heard}"${s.sentence !== s.heard ? ` | sentence: "${s.sentence}"` : ""}`).join("\n");
+          const reply = await o.brain.call({ stage: "V4", system: [{ text: QUERY_SYSTEM }], messages: [{ role: "user", content: [{ text: `${brief}\n\n${text}` }] }], maxTokens: 2400, effort: "low" });
+          const lines = parseQueryLines(reply.text ?? "");
+          for (const s of batch) if (lines.has(s.id)) { got.set(s.id, /** @type {string[]} */ (lines.get(s.id))); answered += 1; }
+        } catch (e) {
+          o.log?.(`Searches: the free brain did not answer a batch (${String(/** @type {any} */ (e)?.message ?? e).slice(0, 120)}); those shots search their own words.`);
+        }
       }
-    }
+    }));
   }
   /** @type {Map<string, { queries: string[], by: "brain" | "words" }>} */
   const out = new Map();
@@ -816,6 +824,10 @@ function relayFetch(relay) {
  * @param {{ run: string, python?: string, ffmpeg?: string, env?: Record<string, string | undefined>, log?: (s: string) => void, sheet?: boolean, brain?: { call: (req: any) => Promise<{ text?: string }> } | null, look?: ((question: string, imageUrl: string) => Promise<string>) | null, eyes?: { describe?: () => string, status?: () => any } | null, illustrate?: ((sentence: string, options?: Record<string, any>) => Promise<any>) | null, topic?: string }} o
  */
 export async function rerankRun(o) {
+  // P2: shard support — run only a subset of shots so the picture step can be split across N runners.
+  // o.shard is "i/N" (1-based i). When set, only shots whose index (in media.shots order) falls in this
+  // shard are processed; the rest keep their plan picks. Results are merged by the caller.
+  const shard = typeof o.shard === "string" ? o.shard : (typeof o.shard === "number" ? String(o.shard) : null);
   const t0 = Date.now();
   const env = o.env ?? process.env;
   const log = o.log ?? ((s) => console.log(s));
@@ -861,14 +873,40 @@ export async function rerankRun(o) {
   const limiter = createRateLimiter();
   /** @type {Map<string, Promise<any[]>>} */
   const searched = new Map();
+  // P2: disk cache for search results so re-runs skip already-searched queries.
+  const cachePath = join(o.run, "search-cache.json");
+  /** @type {Record<string, any[]>} */
+  let diskCache = {};
+  try { if (existsSync(cachePath)) diskCache = JSON.parse(await readFile(cachePath, "utf8")) || {}; } catch { diskCache = {}; }
   /** @param {string} query @param {"video" | "image"} kind @param {any[]} providers */
   const search = (query, kind, providers) => {
     const k = `${kind}|${providers.map((p) => p.id).join(",")}|${query}`;
-    if (!searched.has(k)) searched.set(k, fetchShotMedia({ shotId: k, query, kind }, { providers, limiter, verifyItem: verifyArchiveItem, minCandidates: 999, maxWaitMs: 900_000 }).then((r) => r.candidates).catch(() => []));
+    if (!searched.has(k)) {
+      if (Array.isArray(diskCache[k])) {
+        searched.set(k, Promise.resolve(diskCache[k]));
+      } else {
+        searched.set(k, fetchShotMedia({ shotId: k, query, kind }, { providers, limiter, verifyItem: verifyArchiveItem, minCandidates: 999, maxWaitMs: 900_000 }).then((r) => {
+          diskCache[k] = r.candidates;
+          return r.candidates;
+        }).catch(() => []));
+      }
+    }
     return /** @type {Promise<any[]>} */ (searched.get(k));
   };
 
   const shots = media.shots.filter((/** @type {any} */ s) => s.status !== "no-query" || s.queries?.length);
+  // P2: shard — keep only this shard's shots. The rest are left with their plan picks (not re-ranked).
+  if (shard) {
+    const m = /^(\d+)\/(\d+)$/.exec(shard);
+    if (m) {
+      const i = Number(m[1]) - 1, n = Number(m[2]);
+      const kept = shots.filter((/** @type {any} */ _s, idx) => idx % n === i);
+      log(`Shard ${shard}: ${kept.length} of ${shots.length} shots.`);
+      // Replace shots in place so the rest of the pipeline only sees this shard's shots.
+      shots.length = 0;
+      shots.push(...kept);
+    }
+  }
   const pool = worldQueries(world, topicWords);
   /** @type {Map<any, boolean>} */
   const historicOf = new Map(shots.map((/** @type {any} */ s) => [s, historicEra(beatAt(beats, s.start, s.end)?.era || world.era)]));
@@ -928,6 +966,8 @@ export async function rerankRun(o) {
   const todoShots = [...shots];
   await Promise.all(Array.from({ length: Math.max(1, Number(env.ZUPONA_SEARCH_CONCURRENCY) || 8) }, async () => { for (let s = todoShots.shift(); s; s = todoShots.shift()) await searchShot(s); }));
   const searchSeconds = (Date.now() - t0) / 1000;
+  // P2: persist the search cache so re-runs skip already-searched queries.
+  try { await writeFile(cachePath, JSON.stringify(diskCache)); } catch { /* best effort */ }
   const empty = shots.filter((/** @type {any} */ s) => !(candidatesOf.get(s) ?? []).length).length;
   if (empty) log(`Searches: ${empty} shot(s) found no candidate at all (a provider refused or timed out); their plan pick stays.`);
   // Cap before any download: the eyes look at the shot's best candidates, not at every result a search
@@ -1331,7 +1371,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   // Mistral), not one model on one key: see worker/vision-pool.mjs. Vision is on unless ZUPONA_VISION=off.
   const eyes = String(process.env.ZUPONA_VISION ?? "on").toLowerCase() !== "off" ? visionPoolFromEnv(process.env, { log: (line) => console.log(`- ${line}`) }) : null;
   if (eyes) console.log(`- Eyes: ${eyes.order.join(" -> ")}`);
-  rerankRun({ run: a.run, python: typeof a.python === "string" ? a.python : undefined, sheet: a.sheet === true, brain: groq ? groqModel({ apiKey: groq }) : null, look: eyes ? eyes.look : groq ? groqLook({ apiKey: groq }) : null, eyes, topic: typeof a.topic === "string" ? a.topic : undefined, illustrate }).catch((e) => {
+  rerankRun({ run: a.run, python: typeof a.python === "string" ? a.python : undefined, sheet: a.sheet === true, shard: typeof a.shard === "string" ? a.shard : undefined, brain: groq ? groqModel({ apiKey: groq }) : null, look: eyes ? eyes.look : groq ? groqLook({ apiKey: groq }) : null, eyes, topic: typeof a.topic === "string" ? a.topic : undefined, illustrate }).catch((e) => {
     // The plan's own picks stay: the film is never stopped by the eyes.
     console.log(`::warning::The eyes could not rank the pictures (${String(e?.message ?? e).slice(0, 700)}); the plan's picks stay.`);
   });

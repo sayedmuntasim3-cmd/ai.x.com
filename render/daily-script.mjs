@@ -327,8 +327,8 @@ export async function writeScript(o) {
   // must never generate a second version of it. Its file is copied into the run unchanged and narrated
   // exactly as written, so this path calls no brain and no source at all.
   if (o.topic.written) return writtenFilm({ topic: o.topic, out: o.out }, log, t0);
-  const articles = [];
-  for (const t of o.topic.wiki) articles.push(await wikiText(t, o.get, o.sleep));
+  // P2: fetch all wiki articles in parallel (they are independent HTTP requests).
+  const articles = await Promise.all((o.topic.wiki ?? []).map((t) => wikiText(t, o.get, o.sleep)));
   const sections = articles.flatMap((a) => splitSections(a.text));
   const sourceChars = sections.reduce((n, s) => n + s.text.length, 0);
   log(`source: ${articles.map((a) => a.url).join(", ")} (${sourceChars} characters, ${sections.length} sections)`);
