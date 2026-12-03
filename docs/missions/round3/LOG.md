@@ -709,3 +709,13 @@ role 2 em, counter label 2.2 em, diagram caption 2.4 em, chart labels 2.6 units)
   and synced to `public/studio/engine/`. `docs/missions/round3/AGENTS-AT-WORK.md` table refreshed.
 - Tests: 443 pass, typecheck pass, npm run check pass.
 - Not done: no film created, no MP4/contact sheet/scores (per owner instruction "এখন কোনো ফিল্ম তৈরি করবে না").
+
+## Film speed 2 (3 Dec 2026, PR #172)
+- Measured the owner's Deepwater Horizon voiceover (16.1 min, run 47119938218): 53.6 min in the first step, 42 min (78 %) of it the picture search (film-media.mjs chapterMedia), run shot after shot.
+- Same wall in the Hoover Dam film (2 h 45 min between V4 and V5) and a 38 s film (12 of 14 min).
+- Fix: chapterMedia warms every shot's searches in parallel (12 at once) into an in-memory cache, then picks in film order as before, so the pictures are the same; provider rate limiters still pace it.
+- Test SPEED-2 (film-media.test.mjs): same picks at concurrency 1 and 6, no extra provider calls. npm test, typecheck, check pass.
+- The owner's film itself stopped on `shots-unplanned` at SC0097 (shot-plan.mjs:777), not on time; gate untouched, for the Boss to decide.
+- Daily film: the script stage failed after 68 min (run 47108063687, "did not answer after 40 tries", 413); not part of this PR.
+- Not changed: render (already 2-16 parallel parts), critic, film-laws, judge, packaging. No gate lowered.
+- Proof run and after-numbers: docs/missions/proof/speed/SPEED-2.md.
