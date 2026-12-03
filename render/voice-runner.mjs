@@ -129,12 +129,17 @@ export function summarizeRun(dir) {
   // A recitation's scenes are its ayat (quranPlan.scenes); a narration's are its own scenes.
   if (u) out.push({ stage: "understand", params: { scenes: (u.scenes ?? u.quranPlan?.scenes ?? []).length } });
   if (existsSync(join(dir, "master"))) out.push({ stage: "master", params: {} });
-  const pics = read("pictures.json");
+  // The picture plan's own record (pictures-plan.json); pictures.json is only the owner's links now.
+  const pics = read("pictures-plan.json") ?? read("pictures.json");
   // Narration: media.found shots got a licensed picture or clip. Quran: the media step runs later (quran-media.mjs).
   if (pics && pics.kind !== "quran") out.push({ stage: "pictures", params: { assets: Number(pics.media?.found ?? 0) } });
   // Quran: the adab-guarded media step writes manifest.json (each asset once); before it runs, nothing is reported.
   const manifest = read("manifest.json");
   if (pics?.kind === "quran" && manifest) out.push({ stage: "pictures", params: { assets: (manifest.assets ?? []).length } });
+  // The owner's own links (pictures.json from the studio): only shot ids count, never a plan record's keys.
+  const links = read("pictures.json");
+  const linked = links ? Object.keys(links).filter((k) => /^SC\d{4,5}(-\d{1,2})?$/i.test(k) && typeof links[k]?.url === "string").length : 0;
+  if (linked) out.push({ stage: "pictures", params: { ownLinks: linked } });
   return out;
 }
 

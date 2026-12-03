@@ -279,6 +279,23 @@ async function pool(items, limit, fn) {
 }
 
 /**
+ * A file a plan named by the absolute path of the machine that made it, found again inside this run folder
+ * (run/illustrations, run/own, run): the render parts work on other machines, where the run folder is ./run.
+ * Null when this folder does not hold it.
+ * @param {string} named @param {string} [cwd]
+ * @returns {string | null}
+ */
+export function localInRun(named, cwd = process.cwd()) {
+  const name = basename(String(named ?? ""));
+  if (!name) return null;
+  for (const dir of [join(cwd, "run", "illustrations"), join(cwd, "run", "own"), join(cwd, "run")]) {
+    const file = join(dir, name);
+    if (existsSync(file)) return file;
+  }
+  return null;
+}
+
+/**
  * Download a clip once into the cache.
  * @param {string} url @param {string} dir
  */
@@ -287,6 +304,11 @@ async function downloadClip(url, dir) {
   if (!/^https?:\/\//i.test(url)) {
     const local = url.startsWith("file://") ? fileURLToPath(url) : url;
     if (existsSync(local)) return local;
+    // A picture made inside a run (a labelled illustration, render/asset-rank/rerank.mjs) carries the path of the
+    // machine that made it; on the render machines the run folder sits at ./run, so the file is found by its own
+    // name there before the shot falls back to a text card.
+    const inRun = localInRun(local);
+    if (inRun) return inRun;
     throw new Error(`Local clip not found: ${local}`);
   }
   // Pictures keep their extension, so ffmpeg reads them as images.
@@ -1453,13 +1475,17 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   // run/own/ and decides, with the eyes, which shot each one belongs on (render/own-place.mjs writes
   // placement.json there), so the same applyOwnPictures call below puts both on the timeline.
   if (args.pictures) {
-    const { applyOwnPictures, downloadPictureLinks, ownPictureFolder } = await import("./own-pictures.mjs");
+    const { applyOwnPictures, downloadPictureLinks, linkEntriesOnly, ownPictureFolder } = await import("./own-pictures.mjs");
     const { placementFolder } = await import("./own-place.mjs");
     const ownPlaced = placementFolder(args.pictures);
     timeline.notes.push(...ownPlaced.notes);
     const { parseLinksFile } = await import("../engine/src/picture-links.mjs");
     // Links the owner pasted in the studio (pictures.json) and in a committed links.txt; the committed file wins on a clash.
-    const pasted = JSON.parse((await loadRunText(from, "pictures.json")) ?? "{}");
+    // Only shot ids are links; an older run's plan record in the same file is ignored, not reported per key.
+    const pastedRaw = JSON.parse((await loadRunText(from, "pictures.json")) ?? "{}");
+    const pastedOnly = linkEntriesOnly(pastedRaw);
+    const pasted = pastedOnly.links;
+    if (pastedOnly.ignored) timeline.notes.push(`pictures: ${pastedOnly.ignored} entr${pastedOnly.ignored === 1 ? "y" : "ies"} in pictures.json are not shot links (an old plan record); ignored.`);
     const listed = existsSync(join(args.pictures, "links.txt")) ? parseLinksFile(readFileSync(join(args.pictures, "links.txt"), "utf8")) : { links: {}, bad: [] };
     for (const b of listed.bad) console.warn(`links.txt: not understood: ${b}`);
     const links = { ...pasted, ...listed.links };

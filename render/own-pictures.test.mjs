@@ -5,12 +5,39 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { buildTimeline } from "../engine/src/timeline.mjs";
-import { applyOwnPictures, OWNER_LICENCE, ownPictureFolder } from "./own-pictures.mjs";
-import { mediaDuration, renderFilm, run } from "./render-film.mjs";
+import { applyOwnPictures, linkEntriesOnly, OWNER_LICENCE, ownPictureFolder } from "./own-pictures.mjs";
+import { localInRun, mediaDuration, renderFilm, run } from "./render-film.mjs";
 
 const hasFfmpeg = spawnSync("ffmpeg", ["-version"]).status === 0;
 
 const MD = [1, 2, 3].map((n) => `**SC000${n}** | 0:00:0${(n - 1) * 2}-0:00:0${n * 2} | C1 | b | E | C01 | NARR: (wordless) | W 0/0 | ANCHOR: x | SHOTS: (1) R1 card "CARD ${n}" | FX: FX-COUNTER | LOOK: L`).join("\n");
+
+test("pictures.json holds the owner's links only: a plan record's keys are never shot links", () => {
+  const saved = {
+    "SC0012-1": { url: "https://example.com/a.jpg", at: "2026-12-03" },
+    SC0013: { url: "https://example.com/b.jpg", at: "2026-12-03" },
+    kind: "narration", plan: [], findings: [], media: { found: 3 }, changedByBrain: [],
+    "SC0014-1": { url: 42 },
+  };
+  const r = linkEntriesOnly(saved);
+  assert.deepEqual(Object.keys(r.links).sort(), ["SC0012-1", "SC0013-1"], "shot ids, normalized");
+  assert.equal(r.links["SC0012-1"].url, "https://example.com/a.jpg");
+  assert.equal(r.ignored, 6, "the plan record's five keys and the entry with no link are counted, not used");
+  assert.deepEqual(linkEntriesOnly(null), { links: {}, ignored: 0 });
+});
+
+test("a picture named by another machine's absolute path is found again in this run folder", () => {
+  const dir = mkdtempSync(join(tmpdir(), "zupona-runfile-"));
+  try {
+    mkdirSync(join(dir, "run", "illustrations"), { recursive: true });
+    writeFileSync(join(dir, "run", "illustrations", "SC0012-1.jpg"), "x");
+    assert.equal(localInRun("/home/runner/work/repo/run/illustrations/SC0012-1.jpg", dir), join(dir, "run", "illustrations", "SC0012-1.jpg"));
+    assert.equal(localInRun("/somewhere/else/SC0404-1.jpg", dir), null);
+    assert.equal(localInRun("", dir), null);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
 
 test("own pictures are found by shot id; other files are listed, never guessed", () => {
   const dir = mkdtempSync(join(tmpdir(), "zupona-own-"));

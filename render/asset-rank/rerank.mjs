@@ -20,7 +20,7 @@ import { execFile, spawn } from "node:child_process";
 import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 import { promisify } from "node:util";
 import { fitAdjust, planFit } from "../../engine/src/shot-fit.mjs";
 import { MIN_FILLED, NEAR_COPY_BITS, contentBox, logoSource } from "../picture-taste.mjs";
@@ -1180,6 +1180,17 @@ export async function rerankRun(o) {
   /** @type {{ shot: string, sentence: string, prompt: string, file: string, label: string }[]} */
   const illustrations = [];
   const illustrationStats = { cap: 0, made: 0, failed: 0 };
+  /**
+   * The address of a drawn illustration: the run folder's own relative path when the file is inside it
+   * (run/illustrations/SC0012-1.jpg), so the render parts, which hold the same run folder at ./run on another
+   * machine, read the picture instead of turning the shot into a text card. Absolute file:// only when the file
+   * sits outside the working folder.
+   * @param {string} file @returns {string}
+   */
+  const illustrationUrl = (file) => {
+    const rel = relative(process.cwd(), file);
+    return rel.startsWith("..") ? `file://${file}` : rel;
+  };
   if (o.illustrate) {
     illustrationStats.cap = Math.floor(plan.length * ILLUSTRATION_CAP);
     const dir = join(o.run, "illustrations");
@@ -1201,7 +1212,7 @@ export async function rerankRun(o) {
       }
       // A synthetic pick in the cut's own shape: the report writes it like any other pick.
       chosen[i] = /** @type {any} */ ({
-        c: { id: `illustration:${p.s.id}`, title: `${ILLUSTRATION_LABEL} — ${sentence.slice(0, 80)}`, mediaType: "image", source: "illustration", mediaUrl: `file://${labelled}`, previewUrl: `file://${labelled}`, licence: { licenseId: "AI-generated", name: "Illustration (Workers AI FLUX.1 schnell)" }, illustration: true, prompt: ill.prompt, label: ILLUSTRATION_LABEL },
+        c: { id: `illustration:${p.s.id}`, title: `${ILLUSTRATION_LABEL} — ${sentence.slice(0, 80)}`, mediaType: "image", source: "illustration", mediaUrl: illustrationUrl(labelled), previewUrl: illustrationUrl(labelled), licence: { licenseId: "AI-generated", name: "Illustration (Workers AI FLUX.1 schnell)" }, illustration: true, prompt: ill.prompt, label: ILLUSTRATION_LABEL },
         total: 0, score: {}, phash: null, col: null, scale: null, sequence: null,
       });
       illustrationStats.made += 1;

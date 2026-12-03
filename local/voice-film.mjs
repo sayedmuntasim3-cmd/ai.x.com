@@ -26,7 +26,7 @@
  * heard, each ayah end on a measured pause. Given alone, the times are
  * estimates; an unclear or contradictory recording ends in a question (exit
  * code 3), never in a guess.
- * Step 4 (pictures): a plan per scene (pictures.json, pictures.md); with
+ * Step 4 (pictures): a plan per scene (pictures-plan.json, pictures.md); with
  * --media, free licensed pictures from the keyless archives (network).
  * Quran: the adab guard's problems and gaps instead.
  */
@@ -202,7 +202,12 @@ export async function resumeState(out, about = {}) {
     const complete = lines.length === scenes.length && lines.every((l) => l.fields.SHOTS && l.fields.SRC && !/TODO/.test(l.raw));
     const intact = complete && !checkVoiceChapter(markdown, scenes).some((f) => f.code === "words-changed" || f.code === "time-changed");
     const chapterMedia = about.media === true ? await readJson(join(out, "media-C1.json")) : null;
-    if (intact && (about.media !== true || chapterMedia)) okPictures = { markdown, saved: await readJson(join(out, "pictures.json")), chapterMedia };
+    // The plan record has its own file (pictures-plan.json): pictures.json is the owner's own links (the studio's
+    // POST /api/films/:id/pictures) and nothing else. A plan an older run left in pictures.json is still read.
+    const savedPlan = (await readJson(join(out, "pictures-plan.json"))) ?? (await readJson(join(out, "pictures.json")));
+    // The record, not the owner's links: a links map has no plan and no kind, so it is never reused as one.
+    const planRecord = savedPlan && typeof savedPlan === "object" && ("plan" in savedPlan || savedPlan.kind === "quran" || savedPlan.kind === "narration") ? savedPlan : null;
+    if (intact && (about.media !== true || chapterMedia)) okPictures = { markdown, saved: planRecord, chapterMedia };
   }
 
   const shots = await readJson(join(out, "shots.json"));
@@ -562,7 +567,7 @@ export async function pictures(o) {
     const direction = directQuranFilm({ plan: u.quranPlan, meaning, spans, adab: o.adab ?? "strict" });
     await writeFile(join(o.out, "shots.json"), JSON.stringify(direction, null, 1));
     await writeFile(join(o.out, "shots.md"), shotTable(direction) + "\n");
-    await writeFile(join(o.out, "pictures.json"), JSON.stringify({ kind: "quran", guard, direction: { ok: direction.ok, shots: direction.shots.length, problems: direction.problems } }, null, 1));
+    await writeFile(join(o.out, "pictures-plan.json"), JSON.stringify({ kind: "quran", guard, direction: { ok: direction.ok, shots: direction.shots.length, problems: direction.problems } }, null, 1));
     return { ok: guard.ok && direction.ok, messages: [...guard.messages, ...direction.messages], problems: [...guard.problems, ...direction.problems], gaps: guard.gaps };
   }
   const brain = o.brain ?? null;
@@ -630,7 +635,9 @@ export async function pictures(o) {
     planMessages.push(msg("voice.crewFailed", { reason: String(/** @type {any} */ (e)?.message ?? e).slice(0, 120) }));
   }
   if (r.chapterMedia && !resume?.pictures) await writeFile(join(o.out, "media-C1.json"), JSON.stringify(r.chapterMedia, null, 1));
-  await writeFile(join(o.out, "pictures.json"), JSON.stringify({ kind: "narration", plan: r.plan, findings: r.findings, media: r.media, changedByBrain: r.changedByBrain }, null, 1));
+  // The plan record, never pictures.json: that file belongs to the owner's links, and a plan written there made the
+  // renderer read "kind", "plan", "findings", "media" and "changedByBrain" as five shot ids whose links failed.
+  await writeFile(join(o.out, "pictures-plan.json"), JSON.stringify({ kind: "narration", plan: r.plan, findings: r.findings, media: r.media, changedByBrain: r.changedByBrain }, null, 1));
   return { ok: r.findings.length === 0 && director.findings.length === 0 && plan.findings.length === 0, messages: [...messages, ...(director.messages ?? []), ...r.messages, ...planMessages], problems: [...(director.findings ?? []).map((f) => `${f.beat}: ${f.code} (${f.detail})`), ...r.findings.map((f) => f.detail), ...qa.findings.map((f) => `${f.shot}: ${f.code} (${f.detail})`), ...plan.findings.map((f) => `${f.shot}: ${f.code} (${f.detail})`)], gaps: [] };
 }
 

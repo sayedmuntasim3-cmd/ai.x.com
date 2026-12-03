@@ -12,8 +12,28 @@
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { shotId } from "../engine/src/picture-links.mjs";
 
 export const OWNER_LICENCE = "provided by the owner (the owner's choice and responsibility)";
+
+/**
+ * Only the owner's link entries of a pictures.json: a shot id (SC0012-1; "SC0012" means shot 1) mapped to its
+ * link. Anything else in the file is not a shot: an older run wrote its plan record into the same file, and its
+ * keys (kind, plan, findings, media, changedByBrain) became five shot ids whose links could not be used.
+ * @param {unknown} saved
+ * @returns {{ links: Record<string, { url: string }>, ignored: number }}
+ */
+export function linkEntriesOnly(saved) {
+  /** @type {Record<string, { url: string }>} */
+  const links = {};
+  let ignored = 0;
+  for (const [key, value] of Object.entries(/** @type {any} */ (saved) ?? {})) {
+    const id = shotId(key);
+    if (!id || !value || typeof value !== "object" || typeof (/** @type {any} */ (value).url) !== "string") { ignored += 1; continue; }
+    links[id] = /** @type {{ url: string }} */ (value);
+  }
+  return { links, ignored };
+}
 
 const IMAGE = /^(jpe?g|png|webp)$/i;
 const VIDEO = /^(mp4|mov|m4v|webm|mkv)$/i;

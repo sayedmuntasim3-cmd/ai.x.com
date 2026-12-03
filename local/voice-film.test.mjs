@@ -40,7 +40,9 @@ test("a re-run reads the stages the earlier run finished, and never asks the bra
   writeFileSync(join(dir, "understanding.json"), JSON.stringify({ ok: true, kind: "narration", language: "en", scenes, structure }));
   writeFileSync(join(dir, "beats.json"), JSON.stringify({ world: director.world, genre: director.genre, language: director.language, beats: director.beats, findings: director.findings, brainFindings: [] }));
   writeFileSync(join(dir, "pictures.md"), r.markdown + "\n");
-  writeFileSync(join(dir, "pictures.json"), JSON.stringify({ kind: "narration", plan: r.plan, findings: [], media: null, changedByBrain: [] }));
+  writeFileSync(join(dir, "pictures-plan.json"), JSON.stringify({ kind: "narration", plan: r.plan, findings: [], media: null, changedByBrain: [] }));
+  // The owner's own links in pictures.json are left alone by a plan: the two files are different things.
+  writeFileSync(join(dir, "pictures.json"), JSON.stringify({ "SC0001-1": { url: "https://example.com/a.jpg", at: "2026-12-03" } }));
   writeFileSync(join(dir, "shots.json"), JSON.stringify({ genre: director.genre, world: director.world, hook: plan.hook, shots: plan.shots, findings: [] }));
   writeFileSync(join(dir, "edit-C1.json"), JSON.stringify({ scenes: plan.edit }));
 
@@ -57,6 +59,34 @@ test("a re-run reads the stages the earlier run finished, and never asks the bra
   // A plan with an unfinished line (TODO) is not trusted: it is planned again.
   writeFileSync(join(dir, "pictures.md"), r.markdown.replace("ANCHOR:", "ANCHOR: TODO") + "\n");
   assert.equal((await resumeState(dir, about)).pictures, null);
+});
+
+test("a plan an older run wrote into pictures.json is still read, and the owner's links are never a plan", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "voice-legacy-plan-"));
+  const about = { audio: "a.mp3", bytes: 1000, topic: "The bridge", kind: "narration", slice: null, media: false };
+  const { syntheticScenes } = await import("../engine/src/brain-budget.mjs");
+  const { voiceStructure } = await import("../engine/src/voice-understand.mjs");
+  const { planVoiceVisuals } = await import("../engine/src/voice-visuals.mjs");
+  const { planBeats, planShots } = await import("../engine/src/shot-plan.mjs");
+  const scenes = syntheticScenes(1, 4);
+  const structure = voiceStructure(scenes);
+  const director = await planBeats({ scenes, structure, topic: about.topic });
+  const r = await planVoiceVisuals({ scenes, structure, topic: about.topic, brain: null });
+  const plan = planShots({ markdown: r.markdown, scenes, beats: director.beats, world: director.world, genre: director.genre, topic: about.topic, structure });
+  writeFileSync(join(dir, "run.json"), JSON.stringify({ version: 1, signature: runSignature(about), about }));
+  writeFileSync(join(dir, "understanding.json"), JSON.stringify({ ok: true, kind: "narration", language: "en", scenes, structure }));
+  writeFileSync(join(dir, "beats.json"), JSON.stringify({ world: director.world, genre: director.genre, language: director.language, beats: director.beats, findings: director.findings, brainFindings: [] }));
+  writeFileSync(join(dir, "pictures.md"), r.markdown + "\n");
+  writeFileSync(join(dir, "shots.json"), JSON.stringify({ genre: director.genre, world: director.world, hook: plan.hook, shots: plan.shots, findings: [] }));
+  // An older run's plan in pictures.json (the file the studio keeps the owner's links in).
+  writeFileSync(join(dir, "pictures.json"), JSON.stringify({ kind: "narration", plan: r.plan, findings: [], media: null, changedByBrain: [] }));
+  const legacy = await resumeState(dir, about);
+  assert.ok(legacy.stages.includes("pictures"), "the legacy plan is read");
+  assert.ok(legacy.pictures?.saved, "its record is reused too");
+  // A file that holds only the owner's links is not a plan record: the plan is still the markdown, and no
+  // half-read record stands in for it.
+  writeFileSync(join(dir, "pictures.json"), JSON.stringify({ "SC0001-1": { url: "https://example.com/a.jpg", at: "2026-12-03" } }));
+  assert.equal((await resumeState(dir, about)).pictures?.saved, null, "owner links are not a plan");
 });
 
 test("arguments: kind is checked", () => {
