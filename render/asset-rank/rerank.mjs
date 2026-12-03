@@ -326,14 +326,17 @@ export const STOCK_SOURCES = Object.freeze(["pixabay", "pexels"]);
  */
 export function aboutNames(c, names) {
   const title = String(c.title ?? "");
+  // Archives write the same name with and without its diacritics ("Bogotá" / "Bogota", "Zürich" /
+  // "Zurich"); folding them keeps a real place from losing every record that spells it the other way.
+  const fold = (/** @type {string} */ s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   // The whole name as one word, so a file name written solid ("GoldenGateBridge-01.jpg") still names it.
-  const solid = (/** @type {string} */ s) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+  const solid = (/** @type {string} */ s) => fold(s).replace(/[^\p{L}\p{N}]+/gu, "");
   const titleSolid = solid(title);
-  const words = new Set(title.toLowerCase().split(/[^\p{L}\p{N}]+/u));
+  const words = new Set(fold(title).split(/[^\p{L}\p{N}]+/u));
   const has = (/** @type {string} */ t) => words.has(t) || words.has(`${t}s`) || (t.endsWith("s") && words.has(t.slice(0, -1)));
   if (!names.some((n) => mainTerms(n).length)) return true;
   for (const name of names) {
-    const terms = mainTerms(name);
+    const terms = mainTerms(name).map(fold);
     if (!terms.length) continue;
     // The name, whole: the shared head noun alone is not the name. A picture of the Aswan Dam does not name
     // the Hoover Dam, and London Bridge does not name the Golden Gate, however alike the two look to CLIP.

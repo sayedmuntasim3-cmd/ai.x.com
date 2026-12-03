@@ -15,7 +15,7 @@ import { roleCraft } from "./role-craft.mjs";
 import { brainBatches, nounsAfterDeterminers, runFitting, wordsPlan } from "./voice-visuals.mjs";
 import { parseSceneLines, toSeconds } from "./scene-lines.mjs";
 import { checkVoiceChapter, restoreVoiceFields } from "./voice-scenes.mjs";
-import { editInstruction, editSheet, editStats, longHolds, uncoveredHolds, validateEditPlan } from "./edit-director.mjs";
+import { EDIT_LIMITS, editInstruction, editSheet, editStats, longHolds, uncoveredHolds, validateEditPlan } from "./edit-director.mjs";
 import { buildTimeline } from "./timeline.mjs";
 
 /** @typedef {import("./voice-scenes.mjs").VoiceScene} VoiceScene */
@@ -653,6 +653,37 @@ export function codeEdit(shots, scenes) {
 }
 
 /**
+ * The code's own accent when NO director answers (a used-up free brain, or a reply with no valid scene): one
+ * punch-in where the narration speaks a NUMBER — a year, a count, money, a percentage — because that is the
+ * moment a documentary picture leans in, and the retention rules already want the number to land. Deliberately
+ * narrow and rare: one per scene at most, inside the scene's own edges, and never more than the edit's own
+ * average (one per EDIT_LIMITS.punchPerSeconds of chapter). Returns [] when nothing in the chapter says a
+ * number, so a film with no numerals is left alone rather than decorated at random.
+ * @param {string} markdown @returns {any[]} scene edits in validateEditPlan's input shape
+ */
+export function houseEdit(markdown) {
+  const scenes = parseSceneLines(markdown);
+  if (!scenes.length) return [];
+  const chapterSeconds = scenes[scenes.length - 1].end - scenes[0].start;
+  const cap = Math.max(1, Math.ceil(chapterSeconds / EDIT_LIMITS.punchPerSeconds));
+  /** The words a documentary picture leans in on: a year, a figure, money, a death toll — any spoken number. */
+  const SPOKEN = /(?:\$\s?)?\b\d[\d,.]*(?:\s?(?:%|percent|million|billion|thousand|trillion))?\b/i;
+  /** @type {any[]} */
+  const out = [];
+  for (const s of scenes) {
+    if (out.length >= cap) break;
+    const text = String(s.narration ?? "");
+    const m = SPOKEN.exec(text);
+    if (!m || !s.seconds) continue;
+    // Where the number is spoken: the narrator reads at an even pace across the scene.
+    const at = s.start + Math.min(s.end - 0.4, Math.max(0.6, (s.seconds * (m.index + m[0].length / 2)) / Math.max(1, text.length)));
+    if (at <= s.start + EDIT_LIMITS.edgeSeconds || at >= s.end - EDIT_LIMITS.edgeSeconds) continue;
+    out.push({ scene: s.sc, punchIns: [clockText(at)], shakes: [], hits: [], why: "code: the spoken number lands" });
+  }
+  return out;
+}
+
+/**
  * The hook in numbers, for the creator: visual beats (picture changes) in the first 30 s, when the title lands,
  * designed moments in the first minute, and a score out of 10 against the viral study's rules.
  * @param {any[]} shots @param {VoiceScene[]} scenes
@@ -829,7 +860,22 @@ export async function directEdit(o) {
     merged.set(b.scene, { ...b, ...m, transition: b.transition, punchIns: [...(b.punchIns ?? [])], shakes: [...(b.shakes ?? [])], hits: [...m.hits, ...(b.hits ?? [])], photo: { ...(b.photo ?? {}), ...(m.photo ?? {}) }, why: [m.why, b.why].filter(Boolean).join("; ") });
   }
   // Clock strings for every time (the director writes "h:mm:ss.s"; the code already does).
-  const edit = validateEditPlan({ scenes: [...merged.values()] }, o.markdown, chapter);
+  let edit = validateEditPlan({ scenes: [...merged.values()] }, o.markdown, chapter);
+  // A silent director (a used-up free brain is the normal case on the free tier) must not leave the film
+  // with no accents at all: the code leans in on the chapter's own spoken numbers, and the same validator
+  // keeps it inside the limits. A director's own punch-ins are never added to.
+  if (!editStats(edit).punchIns) {
+    const house = houseEdit(o.markdown);
+    if (house.length) {
+      const withHouse = new Map(edit.scenes.map((/** @type {any} */ s) => [s.scene, { ...s, punchIns: [...s.punchIns] }]));
+      for (const h of house) {
+        const at = withHouse.get(h.scene);
+        if (at) at.punchIns.push(...h.punchIns);
+        else withHouse.set(h.scene, h);
+      }
+      edit = validateEditPlan({ scenes: [...withHouse.values()] }, o.markdown, chapter);
+    }
+  }
   const left = uncoveredHolds(holds, edit);
   return { edit: { ...edit, holds: { found: holds.length, uncovered: left.map((h) => h.id) } }, stats: { ...editStats(edit), longHolds: holds.length, uncovered: left.length }, calls, answered, stopped, fromBrain: brainScenes.length };
 }
