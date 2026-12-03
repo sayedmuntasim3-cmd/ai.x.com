@@ -363,6 +363,11 @@ export function critique(timeline, report = {}, evidence = {}) {
     if (share < STANDARD.relevanceShare) {
       add({ ...msg("critic.relevance", { value: round(share * 100, 0), floor: round(STANDARD.relevanceShare * 100, 0) }), severity: "block", value: round(share * 100, 0) });
     }
+  } else if (video.length && !scores.length) {
+    // No eyes ran on this film at all: no CLIP model on the runner, or the free vision brain answered
+    // nothing. Silence is not a pass — the ledger records that the pictures were never checked against
+    // the words, so a film that looks right by coincidence is not counted as verified.
+    add({ ...msg("critic.relevanceUnmeasured", { shots: video.length }), severity: "warn", value: video.length });
   }
   // --- the music follows the chapters -----------------------------------
   const score = chapterMusic(timeline);

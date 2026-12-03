@@ -19,6 +19,19 @@ function ownersFilm() {
   return { width: 1280, height: 720, fps: 30, durationSeconds: 179.8, video, sfx: [], narration: [], music: [] };
 }
 
+test("pictures that were never checked are recorded, not passed as verified", () => {
+  const shots = [];
+  for (let i = 0; i < 30; i += 1) shots.push({ start: i * 6, end: (i + 1) * 6, type: "clip" });
+  const master = { integratedLufs: -14.2, truePeakDbtp: -1.4, loudnessRangeLu: 8, black: [] };
+  const blind = critique(timeline(shots), { master }, { channels: 2 });
+  const f = blind.findings.find((x) => x.code === "critic.relevanceUnmeasured");
+  assert.ok(f, "a film with no eyes on it says so");
+  assert.equal(f.severity, "warn");
+  assert.ok(!blind.findings.some((x) => x.code === "critic.relevance"), "no relevance verdict is invented from silence");
+  const seen = critique(timeline(shots), { master }, { channels: 2, relevance: shots.map(() => 0.9) });
+  assert.ok(!seen.findings.some((x) => x.code === "critic.relevanceUnmeasured"), "scored pictures are not called unverified");
+});
+
 test("the owner's film is blocked, by name, on every count it failed", () => {
   const r = critique(ownersFilm(), { master: { integratedLufs: -14.4, truePeakDbtp: -1.4, loudnessRangeLu: 1.9, black: [] } }, { channels: 1 });
   assert.equal(r.verdict, "block");
@@ -37,7 +50,8 @@ test("a film that meets the house standard passes, with its numbers recorded", (
   // outside review's second law forbids running one design template twice in a row.
   const video = shots.map((s, i) => (i % 5 === 2 ? { ...s, ...(i % 10 === 2 ? { counter: true } : { kinetic: true }) } : s));
   const sfx = video.filter((v) => v.counter || v.kinetic).map((v) => ({ token: "AUTO-IMPACT", kind: "hit", scene: v.scene, start: v.start + 0.1, end: v.start + 1.2 }));
-  const r = critique(timeline(video, { sfx }), { master: { integratedLufs: -14.2, truePeakDbtp: -1.4, loudnessRangeLu: 8, black: [] } }, { channels: 2 });
+  // A film that passes has had its pictures checked: the eyes scored every shot, so it is verified, not merely unseen.
+  const r = critique(timeline(video, { sfx }), { master: { integratedLufs: -14.2, truePeakDbtp: -1.4, loudnessRangeLu: 8, black: [] } }, { channels: 2, relevance: video.map(() => 0.9) });
   assert.deepEqual(r.findings, []);
   assert.equal(r.verdict, "pass");
   assert.equal(r.measures.shots, 30);
