@@ -213,3 +213,27 @@ test("a model whose daily tokens ran out rests and comes back; the film is not s
   assert.equal(r.model, "b");
   assert.ok(!lanes.spent.has("a"), "rested, not out for good");
 });
+
+test("a tooLarge 413 is never retried unchanged: the source is cut, then the step stops with the reason (lanes and plain)", async () => {
+  const tooBig = () => new Response('{"error":"Groq: the prompt (about 7214 tokens) leaves no room","tooLarge":true,"limit":7200}', { status: 413 });
+  for (const withLanes of [true, false]) {
+    let t = 0;
+    const lanes = makeLanes({ models: ["a", "b"], now: () => t, sleep: async (ms) => { t += ms; } });
+    const fresh = () => (withLanes ? { calls: [], lanes } : { calls: [], last: 0, sleep: async () => {}, gapMs: 0 });
+    /** @type {number[]} */
+    const sizes = [];
+    const c = { site: "https://s", id: "i", ticket: "t", fetch: /** @type {any} */ (async (_u, init) => { sizes.push(JSON.parse(String(init.body)).prompt.length); return sizes.length >= 3 ? new Response('{"text":"fits now","model":"m"}') : tooBig(); }) };
+    const r = await brainCallX(c, { system: "", prompt: "x".repeat(20000), maxTokens: 100 }, fresh());
+    assert.equal(r.text, "fits now");
+    assert.ok(sizes[1] < sizes[0] && sizes[2] < sizes[1], `each try is smaller: ${sizes}`);
+    // Always too big: stops after the cuts, never 40 identical tries.
+    sizes.length = 0;
+    const never = { ...c, fetch: /** @type {any} */ (async (_u, init) => { sizes.push(JSON.parse(String(init.body)).prompt.length); return tooBig(); }) };
+    await assert.rejects(brainCallX(never, { system: "", prompt: "x".repeat(20000), maxTokens: 100 }, fresh()), /too big for every free brain/);
+    assert.equal(sizes.length, 3);
+    // A prompt too short to cut stops at once.
+    sizes.length = 0;
+    await assert.rejects(brainCallX(never, { system: "", prompt: "p", maxTokens: 100 }, fresh()), /too big/);
+    assert.equal(sizes.length, 1);
+  }
+});

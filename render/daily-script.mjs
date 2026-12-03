@@ -223,6 +223,24 @@ export function makeLanes(o = {}) {
   };
 }
 
+/** Whether a brain error says the prompt itself is too big (the Worker's 413 / tooLarge): retrying the same request can never succeed. @param {string} text */
+export function isTooLarge(text) { return / 413 /.test(text) || /tooLarge|too large|leaves no room/i.test(text); }
+
+/** How many times a too-big prompt is cut before the step stops with the reason. */
+export const SHRINK_TRIES = 2;
+
+/**
+ * The same request with its SOURCE cut to about 70%: the head and the closing instructions stay, the middle goes.
+ * Returns null when there is nothing left worth cutting. @param {{ system: string, prompt: string, maxTokens: number }} body
+ */
+export function shrinkBody(body) {
+  const p = String(body.prompt);
+  if (p.length < 3000) return null;
+  const tail = 900;
+  const head = Math.floor(p.length * 0.7) - tail;
+  return { ...body, prompt: `${p.slice(0, head)}\n[...part of the source left out to fit the free brain...]\n${p.slice(-tail)}` };
+}
+
 /**
  * One brain call on the lane that has room: the model is named to the Worker, which asks only that model.
  * @param {{ site: string, id: string, ticket: string, fetch?: typeof fetch }} c @param {{ system: string, prompt: string, maxTokens: number }} body
@@ -230,8 +248,8 @@ export function makeLanes(o = {}) {
  */
 async function laneCall(c, body, state) {
   const lanes = state.lanes;
-  const tokens = Math.ceil((body.system.length + body.prompt.length) / 3.8) + Math.ceil(body.maxTokens * 0.8);
-  let last = "";
+  let tokens = Math.ceil((body.system.length + body.prompt.length) / 3.8) + Math.ceil(body.maxTokens * 0.8);
+  let last = "", shrinks = 0;
   for (let attempt = 1; attempt <= 40; attempt += 1) {
     let model;
     try { model = await lanes.acquire(tokens); } catch (e) { throw new Error(`The free brains' daily limit is used up: ${last.slice(0, 300) || (e instanceof Error ? e.message : String(e))}`); }
@@ -253,7 +271,17 @@ async function laneCall(c, body, state) {
         console.log(`brain: ${model} day limit hit ${hits[model]}x, rests ${Math.min(40, 10 * hits[model])} min (${last.replace(/\s+/g, " ").slice(0, 200)})`);
         continue;
       }
-      if (/ 4\d\d /.test(last) && !/ 429 /.test(last) && !/ 413 /.test(last)) throw new Error(`The brain refused the request: ${last.slice(0, 400)}`);
+      // A too-big prompt is answered the same way every time: never retry it unchanged. Cut the source, or stop.
+      if (isTooLarge(last) && !/ 429 /.test(last)) {
+        const smaller = shrinks < SHRINK_TRIES ? shrinkBody(body) : null;
+        if (!smaller) throw new Error(`The prompt is too big for every free brain and cannot be cut further: ${last.slice(0, 400)}`);
+        shrinks += 1;
+        body = smaller;
+        tokens = Math.ceil((body.system.length + body.prompt.length) / 3.8) + Math.ceil(body.maxTokens * 0.8);
+        console.log(`brain: prompt too big for the free brain; source cut to ${body.prompt.length} characters (cut ${shrinks} of ${SHRINK_TRIES})`);
+        continue;
+      }
+      if (/ 4\d\d /.test(last) && !/ 429 /.test(last)) throw new Error(`The brain refused the request: ${last.slice(0, 400)}`);
       lanes.rest(model);
       console.log(`brain: ${model} busy or failed on try ${attempt}, rests 20 s (${last.replace(/\s+/g, " ").slice(0, 200)})`);
     }
@@ -271,7 +299,7 @@ export async function brainCall(c, body, state) {
   if (state.lanes) return laneCall(c, body, state);
   const sleep = state.sleep ?? ((ms) => new Promise((r) => setTimeout(r, ms)));
   const gap = state.gapMs ?? CALL_GAP_MS;
-  let last = "";
+  let last = "", shrinks = 0;
   for (let attempt = 1; attempt <= 4; attempt += 1) {
     const wait = state.last + gap - Date.now();
     if (wait > 0) await sleep(wait);
@@ -287,6 +315,14 @@ export async function brainCall(c, body, state) {
       last = e instanceof Error ? e.message : String(e);
       // Every free brain's day is used up: waiting will not help today.
       if (/day used up|per day|RPD|TPD|PerDay|daily|RESOURCE_EXHAUSTED/i.test(last) && !/busy/i.test(last)) throw new Error(`The free brains' daily limit is used up: ${last.slice(0, 400)}`);
+      if (isTooLarge(last) && !/ 429 /.test(last)) {
+        const smaller = shrinks < SHRINK_TRIES ? shrinkBody(body) : null;
+        if (!smaller) throw new Error(`The prompt is too big for every free brain and cannot be cut further: ${last.slice(0, 400)}`);
+        shrinks += 1;
+        body = smaller;
+        attempt -= 1;
+        continue;
+      }
       if (/ 4\d\d /.test(last) && !/ 429 /.test(last)) throw new Error(`The brain refused the request: ${last.slice(0, 400)}`);
     }
   }
