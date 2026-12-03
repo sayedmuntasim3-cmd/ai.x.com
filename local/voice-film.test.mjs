@@ -351,3 +351,18 @@ test("Q4: a recitation the locator cannot place stops with the ask, and no ayah 
   assert.equal(location.question.code, "quran.ask.passage");
   assert.equal(location.ayat.length, 0, "no ayah is placed while the passage is unknown");
 });
+
+test("unlimited voiceover: a used-up free day turns every later brain stage into a code stage, and says which", async () => {
+  const { neverStopBrain } = await import("./voice-film.mjs");
+  let asked = 0;
+  const inner = { name: "x", capabilities: { vision: false, webSearch: false }, calls: [], async call() { asked += 1; throw Object.assign(new Error("day used up"), { status: 429, daily: true }); } };
+  const b = neverStopBrain(inner);
+  await assert.rejects(b.call({ stage: "V4" }), (e) => e.status === 429 && !e.daily);
+  await assert.rejects(b.call({ stage: "V5" }), (e) => e.status === 429 && !e.daily);
+  assert.equal(asked, 1, "a spent brain is not asked again");
+  assert.deepEqual(b.codeStages.map((x) => x.stage), ["V4", "V5"]);
+  assert.equal(b.capabilities.vision, false);
+  const ok = neverStopBrain({ capabilities: {}, async call() { return { text: "hi" }; } });
+  assert.equal((await ok.call({ stage: "V3" })).text, "hi");
+  assert.equal(neverStopBrain(null), null);
+});
