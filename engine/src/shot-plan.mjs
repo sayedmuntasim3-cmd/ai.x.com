@@ -30,7 +30,7 @@ export const WORLDS = Object.freeze([
   { country: "India", demonym: "Indian", currency: "rupees", money: /\b(?:rupees?|rs\.?|inr|crores?|lakhs?)\b|₹/i, cities: ["Bengaluru", "Bangalore", "Mumbai", "Bombay", "Delhi", "New Delhi", "Chennai", "Madras", "Kolkata", "Calcutta", "Hyderabad", "Pune", "Mysuru", "Mysore", "Kochi", "Ahmedabad", "Jaipur"], words: /\b(?:india|indian|karnataka|kerala|tamil nadu|maharashtra|kannada|hindi)\b/i },
   { country: "Bangladesh", demonym: "Bangladeshi", currency: "taka", money: /\b(?:taka|tk\.?|bdt)\b|৳/i, cities: ["Dhaka", "Chittagong", "Chattogram", "Sylhet", "Khulna", "Rajshahi"], words: /\b(?:bangladesh|bangladeshi|bengali|bangla)\b/i },
   { country: "Pakistan", demonym: "Pakistani", currency: "rupees", money: /\b(?:pkr)\b/i, cities: ["Karachi", "Lahore", "Islamabad"], words: /\b(?:pakistan|pakistani|urdu)\b/i },
-  { country: "United States", demonym: "American", currency: "dollars", money: /\b(?:dollars?|usd)\b|\$/i, cities: ["New York", "Los Angeles", "Chicago", "San Francisco", "Washington", "Boston", "Houston"], words: /\b(?:america|american|united states|usa)\b/i },
+  { country: "United States", demonym: "American", currency: "dollars", money: /\b(?:dollars?|usd)\b|\$/i, cities: ["New York", "Los Angeles", "Chicago", "San Francisco", "Washington", "Boston", "Houston", "Gulf of Mexico", "Louisiana", "Texas", "Alaska", "Prince William Sound"], words: /\b(?:america|american|united states|usa)\b/i },
   { country: "United Kingdom", demonym: "British", currency: "pounds", money: /\b(?:pounds? sterling|gbp)\b|£/i, cities: ["London", "Manchester", "Birmingham", "Edinburgh"], words: /\b(?:britain|british|england|english|united kingdom)\b/i },
   { country: "United Arab Emirates", demonym: "Emirati", currency: "dirhams", money: /\b(?:dirhams?|aed)\b/i, cities: ["Dubai", "Abu Dhabi", "Sharjah"], words: /\b(?:emirates|emirati|uae)\b/i },
   { country: "Brazil", demonym: "Brazilian", currency: "reais", money: /\b(?:reais|real|brl)\b/i, cities: ["Rio de Janeiro", "São Paulo", "Manaus"], words: /\b(?:brazil|brazilian|amazon)\b/i },
@@ -63,6 +63,8 @@ const GENRE_LANGUAGE = /** @type {Record<string, string>} */ ({
   documentary: "the real place and time the voice names, evidence before illustration, one clear subject per shot",
 });
 
+/** "(2)" inside a subject or card text would read as a shot number on the SHOTS line: the digits stay, the brackets go. */
+const noShotMarks = (/** @type {string} */ t) => String(t).replace(/\(\s*(\d+)\s*\)/g, "$1");
 const key = (/** @type {string} */ s) => s.toLowerCase().normalize("NFKC").replace(/[^\p{L}\p{N}]+/gu, "");
 const r3 = (/** @type {number} */ n) => Math.round(n * 1000) / 1000;
 const decade = (/** @type {number} */ y) => `${Math.floor(y / 10) * 10}s`;
@@ -84,6 +86,9 @@ export function filmWorld(o) {
   const top = scored[0]?.n ? scored[0].w : null;
   const cityCount = new Map();
   for (const c of top?.cities ?? []) { const n = (text.match(new RegExp(`\\b${c}\\b`, "gi")) ?? []).length; if (n) cityCount.set(c === "Bangalore" ? "Bengaluru" : c, (cityCount.get(c === "Bangalore" ? "Bengaluru" : c) ?? 0) + n); }
+  // The creator's topic outweighs one mention: a place in the topic counts 5 more times, so "Deepwater Horizon
+  // ... Gulf of Mexico" beats the one city where the hearings sat. The most-said place wins; a gulf or sea is a place.
+  for (const [c] of cityCount) if (o.topic && new RegExp(`\\b${c}\\b`, "i").test(o.topic)) cityCount.set(c, (cityCount.get(c) ?? 0) + 5);
   const city = [...cityCount.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? "";
   // The money the voice says wins over the country's (a Bengaluru story told in dollars keeps dollars).
   const said = WORLDS.map((w) => ({ c: w.currency, n: (text.match(new RegExp(w.money.source, "gi")) ?? []).length })).sort((a, b) => b.n - a.n)[0];
@@ -546,7 +551,7 @@ export function planShots(o) {
     const anchor = String(line.fields.ANCHOR ?? "").trim();
     // Then the things the scene itself names ("a car rental company"), so one scene never shows one subject twice.
     const named = nounsAfterDeterminers(s.words).filter((x) => x.split(" ").length <= 4);
-    let subjects = [...new Set([...groups, anchor, ...named].filter((x) => x && !WEAK.test(x) && !WEAK.test(x.split(" ").pop() ?? "")))];
+    let subjects = [...new Set([...groups, anchor, ...named].map(noShotMarks).filter((x) => x && !WEAK.test(x) && !WEAK.test(x.split(" ").pop() ?? "")))];
     // A fragment of a longer subject ("Rolls" of "Rolls-Royce") is not a subject of its own.
     subjects = subjects.filter((x) => !subjects.some((y) => y !== x && y.toLowerCase().startsWith(x.toLowerCase())));
     const pool = where ? [`${where} street`, `${where} traffic`, `${where} market`, `${where} skyline`] : ["city street"];
@@ -576,7 +581,7 @@ export function planShots(o) {
       const id = `${s.sc}-${k + 1}`;
       const time = parts.length > 1 ? `${clockText(p.from)}-${clockText(p.to)} ` : "";
       if (p.card && d) {
-        const words = d.type === "document" && d.highlight ? `"${d.text}" highlight "${d.highlight}"` : `"${d.text.replace(/"/g, "'")}"`;
+        const words = d.type === "document" && d.highlight ? `"${noShotMarks(d.text)}" highlight "${noShotMarks(d.highlight)}"` : `"${noShotMarks(d.text).replace(/"/g, "'")}"`;
         // A diagram card is drawn by the data-graphics kit (render/graphics/templates.mjs), labelled with
         // the voice's own words; the template itself is chosen in the renderer from those same words.
         shotText.push(`(${k + 1}) ${time}R1 ${d.type} card ${words}`);

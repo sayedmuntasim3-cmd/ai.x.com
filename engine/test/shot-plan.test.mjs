@@ -240,3 +240,28 @@ test("a card phrase is cut only where the speech breaks, and the one that carrie
   assert.equal(phraseLine("Two words"), "");
   assert.ok(cardWeight("Construction began in September 1938") > cardWeight("Despite these measures"));
 });
+
+test("a '(2)' inside an anchor or subject is not a shot number: the line and the plan agree (SC0097 4-on-the-line, 3-planned)", async () => {
+  const { b, plan } = await shotPlanOf();
+  const broken = plan.markdown.split("\n").map((r) => r.replace(/ANCHOR: [^|]*/, "ANCHOR: \"the rig (2) and the riser (3)\" ").replace(/SRC: [^|]*/, "SRC: the rig (2) and the riser (3) · Q1 \"the rig (2) and the riser (3)\" ")).join("\n");
+  const again = planShots({ markdown: broken, scenes, beats: b.beats, world: b.world, genre: b.genre, topic, structure: u.structure });
+  assert.deepEqual(again.findings.filter((f) => f.code === "shots-unplanned"), []);
+  for (const l of parseSceneLines(again.markdown)) {
+    const planned = again.shots.filter((s) => s.scene === l.sc).length;
+    assert.equal((String(l.fields.SHOTS).match(/\(\d+\)/g) ?? []).length, planned, l.sc);
+  }
+  // The check itself still fires on a line that names more shots than were planned.
+  const bad = again.markdown.replace(/(SHOTS: [^|]*)/, "$1 (9) R3 extra ");
+  assert.ok(shotFindings({ markdown: bad, scenes, shots: again.shots, world: b.world, genre: b.genre, topic }).some((f) => f.code === "shots-unplanned"));
+});
+
+test("the world of an offshore story: the Gulf beats the one city where the hearings sat", () => {
+  const sentences = ["The Deepwater Horizon rig burned in the Gulf of Mexico.", "Crews fought the blowout in the Gulf of Mexico for days.", "Oil spread from Louisiana to the Gulf of Mexico shore.", "Hearings in Washington followed in 2010.", "The Gulf of Mexico never forgot."];
+  let tt = 0;
+  const ws = sentences.join(" ").split(" ").map((w) => { const x = { text: w, start: tt, end: tt + 0.38 }; tt += /[.!?]$/.test(w) ? 0.9 : 0.42; return x; });
+  const uu = understandVoice({ transcript: { words: ws }, totalSeconds: tt + 1 });
+  const w = filmWorld({ scenes: /** @type {any} */ (uu.scenes), topic: "Deepwater Horizon, 2010" });
+  assert.equal(w.country, "United States");
+  assert.equal(w.city, "Gulf of Mexico");
+  assert.equal(w.era, "2010s");
+});
