@@ -1,0 +1,30 @@
+{
+  "name": "The Seam",
+  "version": 1,
+  "source": "docs/research/THUMBNAIL-STYLE.md (72 thumbnails coded by hand on 3 Dec 2026; small sample, one coder; no view counts promised)",
+  "canvas": { "width": 1280, "height": 720, "maxBytes": 2000000 },
+  "palette": { "navy": "#0B1220", "paper": "#F7F3EA", "cyan": "#35E0D2", "orange": "#FF6A1A", "grid": "#142236" },
+  "grid": { "seamTopX": [640, 720], "seamBottomX": [470, 560], "seamWidthPx": 5, "textLeftPx": 46, "plateBarPx": 16, "gridStepPx": 64 },
+  "type": { "words": "Inter Black", "readout": "DejaVu Sans Mono Bold", "wordsHeightPx": [150, 170], "readoutPx": 40 },
+  "phoneTest": { "width": 168, "height": 94, "mustSurvive": ["words", "seam", "ring"], "readoutIsBonus": true },
+  "device": { "name": "photo-to-drawing seam", "ringCount": 1, "ringColor": "orange", "drawingColor": "cyan" },
+  "rules": [
+    { "id": "words-max", "limit": 4, "reason": "Strong niche thumbnails: median 3.5 words; 1-4 words on 64% of strong uploads." },
+    { "id": "words-large", "limitPctOfHeight": 15, "reason": "Large words on 44% of strong vs 17% of weak uploads (largest gap measured)." },
+    { "id": "subject-min", "limitPct": 40, "reason": "Subject >= 40% of frame in 36 of 36 strong uploads vs 31 of 36 weak; >= 50% in 86% vs 67%." },
+    { "id": "contrast-min", "limit": 4.5, "reason": "Our palette measures 16.9 (paper), 11.4 (cyan), 6.5 (orange) on navy; 4.5 keeps text readable on a phone." },
+    { "id": "one-focal-point", "limit": 1, "reason": "Two or more focal points: 28% of strong vs 33% of weak uploads." },
+    { "id": "one-ring", "limit": 1, "reason": "The failure ring is the recurring device; one ring keeps one focal point." },
+    { "id": "title-differs", "reason": "Strong uploads put the claim in the title and the object in the picture; repeating words adds nothing." },
+    { "id": "no-datum-without-source", "reason": "Honesty: the read-out number must appear, with its source, in the film." },
+    { "id": "phone-test", "reason": "Words, seam and ring must survive at 168x94; the read-out tag is allowed to vanish." }
+  ],
+  "banned": [
+    { "id": "red-yellow-text", "reason": "Red and yellow headline text is the commonest disaster look (Disaster Breakdown, Mentour, blancolirio, Thunderf00t)." },
+    { "id": "curved-arrow", "reason": "Curved arrows are overused in the niche and gave no measured gain (14% strong vs 11% weak)." },
+    { "id": "shock-face", "reason": "Faces did not separate winners (17% strong vs 25% weak) and are the ColdFusion/Engineering Explained template." },
+    { "id": "corner-logo", "reason": "Corner logos and watermarks are common (Practical Engineering, Wendover, ColdFusion); the seam is our mark." },
+    { "id": "added-fx", "reason": "Honesty: never add fire, smoke, damage or people to a real frame." },
+    { "id": "fake-counter", "reason": "Honesty: no invented counters, views or claims." }
+  ]
+}
