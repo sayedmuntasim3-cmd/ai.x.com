@@ -604,6 +604,9 @@ export function freeBrainPool(o = {}) {
     return null;
   }
 
+  /** The failure repair() saw from the providers it tried (null when none was tried). @type {any} */
+  let lastRepairError = null;
+
   // ---- Main call ----
   /**
    * Call the pool with a request. The request is the same shape the existing brains use:
@@ -623,6 +626,15 @@ export function freeBrainPool(o = {}) {
     }
     const provider = providers.find((p) => p.id === pick.providerId);
     if (!provider) throw new Error(`The free brain pool picked an unknown provider ${pick.providerId}.`);
+
+    // Groq cannot take this request at all (the prompt, or the reply it asks for, does not fit its 7,200-token
+    // minute): it would only answer 413 tooLarge again. Hand it straight to the next free provider that has
+    // room, instead of sending it to Groq first or handing the caller a 413 while another provider could serve it.
+    if (pick.providerId === "groq" && typeof provider.provider.fits === "function" && !provider.provider.fits(req)) {
+      const served = await repair(req, "groq", cls);
+      if (served) return served;
+      throw lastRepairError ?? Object.assign(new Error(`The prompt is too big for Groq and no other free provider is on to take it.`), { status: 413, tooLarge: true });
+    }
 
     // Count this request against the provider's day (before the call, so the digest reads it even on failure).
     counter.add(pick.providerId);
@@ -667,6 +679,9 @@ export function freeBrainPool(o = {}) {
       if (e?.status === 429 || e?.status === 413 || e?.status >= 500) {
         const repaired = await repair(req, pick.providerId, cls);
         if (repaired) return repaired;
+        // The others were tried too: a busy or used-up one is the more useful answer (the caller waits or stops
+        // with its reason); a prompt too big for all of them stays tooLarge.
+        if (e?.tooLarge && lastRepairError && !lastRepairError.tooLarge) throw lastRepairError;
       }
       throw error;
     }
@@ -676,12 +691,15 @@ export function freeBrainPool(o = {}) {
    * One repair try: pick the next provider that has the class (after the failed one) and try once.
    */
   async function repair(req, failedProviderId, cls) {
+    lastRepairError = null;
     const order = PROVIDER_ORDER.filter((id) => id !== failedProviderId);
     for (const id of order) {
       const list = modelsFor(id, cls);
       if (!list.length) continue;
       const provider = providers.find((p) => p.id === id);
       if (!provider) continue;
+      // A provider that can say a request does not fit (Groq) is skipped when it does not.
+      if (typeof provider.provider.fits === "function" && !provider.provider.fits(req)) continue;
       const model = list[0];
       try {
         const reply = await provider.provider.call({ ...req, model });
@@ -691,7 +709,11 @@ export function freeBrainPool(o = {}) {
           if (parsed === null || !matchesSchema(parsed, req.jsonSchema)) continue;
         }
         return reply;
-      } catch {}
+      } catch (err) {
+        // Remember the most useful failure: a busy/used-up provider (429/5xx) beats a too-large one.
+        const x = /** @type {any} */ (err);
+        if (!lastRepairError || (lastRepairError.tooLarge && !x?.tooLarge)) lastRepairError = x;
+      }
     }
     return null;
   }

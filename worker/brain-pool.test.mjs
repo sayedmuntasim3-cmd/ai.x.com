@@ -428,3 +428,31 @@ test("the pool price is $0 so estimates stay free", () => {
     cacheWrite: 0,
   });
 });
+
+test("a prompt over Groq's minute (7,214 tokens, the 3 Dec daily film) goes straight to the next provider even when the caller names a Groq model", async () => {
+  /** @type {string[]} */
+  const hit = [];
+  const fetch = async (/** @type {string} */ url) => {
+    hit.push(url);
+    if (url.includes("generativelanguage")) return new Response(geminiSse("gemini"), { status: 200 });
+    return new Response(JSON.stringify(groqOk), { status: 200 });
+  };
+  const pool = freeBrainPool({ env: { GROQ_API_KEY: "k", GEMINI_API_KEY: "k" }, fetch, maxRetries: 1, preferProvider: "groq", preferModel: "openai/gpt-oss-120b" });
+  const r = await pool.call({ stage: "daily-script", system: [{ text: "s" }], messages: [{ role: "user", content: [{ text: "x".repeat(27400) }] }], maxTokens: 2000, webSearch: false });
+  assert.equal(r.text, "gemini");
+  assert.ok(hit.every((u) => !u.includes("api.groq.com")), "Groq was never asked");
+});
+
+test("a prompt too big for Groq with every other provider busy answers busy (429), not a tooLarge the caller can never retry", async () => {
+  const fetch = async (/** @type {string} */ url) => (url.includes("generativelanguage") ? new Response("RESOURCE_EXHAUSTED busy", { status: 429 }) : new Response("{}", { status: 200 }));
+  const pool = freeBrainPool({ env: { GROQ_API_KEY: "k", GEMINI_API_KEY: "k" }, fetch, maxRetries: 1 });
+  await assert.rejects(
+    pool.call({ stage: "s", system: [{ text: "s" }], messages: [{ role: "user", content: [{ text: "x".repeat(27400) }] }], maxTokens: 2000, webSearch: false }),
+    (/** @type {any} */ e) => e.status === 429 && !e.tooLarge,
+  );
+  const only = freeBrainPool({ env: { GROQ_API_KEY: "k" }, fetch, maxRetries: 1 });
+  await assert.rejects(
+    only.call({ stage: "s", system: [{ text: "s" }], messages: [{ role: "user", content: [{ text: "x".repeat(27400) }] }], maxTokens: 2000, webSearch: false }),
+    (/** @type {any} */ e) => e.status === 413 && e.tooLarge === true,
+  );
+});
