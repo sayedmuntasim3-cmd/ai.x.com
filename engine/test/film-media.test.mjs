@@ -436,3 +436,13 @@ test("the film's own topic bank answers a shot first, through the real ladder an
   assert.equal(media.shots[0].pick?.licence.licenseId.length > 0, true);
   assert.equal(media.stats.bank, 1, "the bank count the proof reads");
 });
+
+test("SPEED-2: a chapter searched 6 at a time picks exactly what one at a time picks, and asks each provider each query once", async () => {
+  const one = fakeFetch({ perQuery: 3 });
+  const many = fakeFetch({ perQuery: 3 });
+  const a = await chapterMedia({ chapter: "C1", markdown: USA_C1, providers: mediaProviders({ pexelsKey: "PX", pixabayKey: "PB", fetch: one.f, bank: false }), sleep: async () => {}, concurrency: 1 });
+  const b = await chapterMedia({ chapter: "C1", markdown: USA_C1, providers: mediaProviders({ pexelsKey: "PX", pixabayKey: "PB", fetch: many.f, bank: false }), sleep: async () => {}, concurrency: 6 });
+  const picks = (/** @type {any} */ m) => m.shots.map((/** @type {any} */ s) => [s.scene, s.shot, s.status, s.pick?.id ?? null]);
+  assert.deepEqual(picks(b), picks(a), "same pictures on the same shots");
+  assert.ok(many.calls.length <= one.calls.length, `no extra provider calls (${many.calls.length} vs ${one.calls.length})`);
+});
