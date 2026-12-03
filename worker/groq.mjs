@@ -37,6 +37,33 @@ export function promptTokens(messages) {
   return Math.ceil(messages.reduce((n, m) => n + m.content.length + 8, 0) / CHARS_PER_TOKEN);
 }
 
+/** The fewest reply tokens worth asking for; below this the prompt itself is too big for the minute. */
+export const GROQ_MIN_REPLY = 600;
+
+/**
+ * The reply allowance that still fits one minute. Groq charges the DECLARED `max_tokens` against the
+ * 8,000-token minute, not the tokens the model really writes: a 20-token prompt with `max_tokens: 8192`
+ * is refused with 413 "Limit 8000, Requested 8271" before anything is generated. Films 4e994503 and
+ * 8e2835a2 (2 Dec 2026) died on exactly that: prompt ~1,200 tokens + max_tokens 8192 = 9,421.
+ * @param {number} tokens the prompt's estimated tokens @param {number} [want] the reply the stage asked for
+ * @returns {number} the reply tokens this request may declare (0 when even the prompt does not fit)
+ */
+export function replyBudget(tokens, want) {
+  const asked = Number.isFinite(Number(want)) && Number(want) > 0 ? Number(want) : 4096;
+  return Math.max(0, Math.min(asked, 32768, GROQ_PROMPT_LIMIT - tokens));
+}
+
+/**
+ * Whether this request can be served by Groq at all: its prompt fits the minute AND the stage still gets
+ * the reply it asked for (a stage that asks for 8,000 tokens with a 7,000-token prompt is left to the
+ * bigger brain instead of being cut short).
+ * @param {number} tokens the prompt's estimated tokens @param {number} [want] the reply the stage asked for
+ */
+export function fitsGroq(tokens, want) {
+  const asked = Number(want) > 0 ? Number(want) : 4096;
+  return replyBudget(tokens, asked) >= Math.min(asked, GROQ_MIN_REPLY);
+}
+
 /**
  * @param {{ apiKey: string, models?: string[], fetch?: typeof fetch, sleep?: (ms: number) => Promise<void>, now?: () => number, bucket?: ReturnType<typeof tokenBucket>, retries?: number, pace?: boolean }} o
  */
@@ -57,13 +84,13 @@ export function groqModel(o) {
     capabilities: { vision: false, webSearch: false, promptLimitTokens: GROQ_PROMPT_LIMIT },
     /** Whether a request fits Groq at all (no web search, prompt under the per-minute limit). @param {any} req */
     fits(req) {
-      return !req.webSearch && !req.system.some((/** @type {any} */ b) => b.image) && promptTokens(groqMessages(req)) <= GROQ_PROMPT_LIMIT;
+      return !req.webSearch && !req.system.some((/** @type {any} */ b) => b.image) && fitsGroq(promptTokens(groqMessages(req)), req.maxTokens);
     },
     /** @param {any} req */
     async call(req) {
       const messages = groqMessages(req);
       const tokens = promptTokens(messages);
-      if (req.webSearch || tokens > GROQ_PROMPT_LIMIT) throw Object.assign(new Error(`Groq: the prompt (about ${tokens} tokens) is over its ${GROQ_PROMPT_LIMIT}-token limit, or the stage needs web search.`), { status: 413, tooLarge: true });
+      if (req.webSearch || !fitsGroq(tokens, req.maxTokens)) throw Object.assign(new Error(`Groq: the prompt (about ${tokens} tokens) leaves no room for the reply this stage asks for in its ${GROQ_PROMPT_LIMIT}-token minute, or the stage needs web search.`), { status: 413, tooLarge: true });
       /** @type {string[]} */
       const tried = [];
       /** What Groq said about a used-up day, if any model said it. */
@@ -72,24 +99,35 @@ export function groqModel(o) {
       let lastRetry = 0;
       for (const id of models) {
         if (spent.has(id)) continue;
-        for (let attempt = 1; attempt <= retries; attempt += 1) {
+        /** What this request may declare as its reply: the minute pays for prompt AND declared reply. */
+        let reply = replyBudget(tokens, req.maxTokens);
+        attemptLoop: for (let attempt = 1; attempt <= retries; attempt += 1) {
           // The minute's tokens first: a burst of calls never crosses 8,000 in one minute on one model.
-          const wait = bucket?.waitMs(id, tokens) ?? 0;
+          const wait = bucket?.waitMs(id, tokens + reply) ?? 0;
           if (wait > 0) await sleep(wait + 250);
+          // A 413 means the declared reply is still over the minute (our estimate ran low): halve it and
+          // send again, because the request is only ever too large by its max_tokens.
+          for (let shrink = 0; ; shrink += 1) {
           const res = await get("https://api.groq.com/openai/v1/chat/completions", {
             method: "POST",
             headers: { authorization: `Bearer ${o.apiKey}`, "content-type": "application/json" },
-            body: JSON.stringify({ model: id, messages, max_tokens: Math.min(req.maxTokens, 32768), reasoning_effort: id.startsWith("openai/") ? "low" : undefined, ...(id.startsWith("qwen/") ? { reasoning_format: "hidden" } : {}) }),
+            body: JSON.stringify({ model: id, messages, max_tokens: reply, reasoning_effort: id.startsWith("openai/") ? "low" : undefined, ...(id.startsWith("qwen/") ? { reasoning_format: "hidden" } : {}) }),
           });
           if (res.ok) {
             const data = /** @type {any} */ (await res.json());
             const choice = data.choices?.[0] ?? {};
             const text = String(choice.message?.content ?? "");
-            if (!text && choice.finish_reason !== "length") { tried.push(`${id} (empty reply)`); break; }
-            bucket?.spend(id, Number(data.usage?.prompt_tokens) || tokens);
+            if (!text && choice.finish_reason !== "length") { tried.push(`${id} (empty reply)`); break attemptLoop; }
+            // The minute is charged for both sides of the call.
+            bucket?.spend(id, (Number(data.usage?.prompt_tokens) || tokens) + (Number(data.usage?.completion_tokens) || 0));
             return { text, stopReason: choice.finish_reason === "length" ? "max_tokens" : "end_turn", model: id, usage: { input_tokens: data.usage?.prompt_tokens ?? 0, output_tokens: data.usage?.completion_tokens ?? 0 } };
           }
           const raw = await res.text().catch(() => "");
+          if (res.status === 413 && shrink < 2 && reply > GROQ_MIN_REPLY * 2) {
+            reply = Math.max(GROQ_MIN_REPLY * 2, Math.floor(reply / 2));
+            tried.push(`${id} (413, reply cut to ${reply})`);
+            continue;
+          }
           // The minute's window (Retry-After, or x-ratelimit-reset-*): wait for it, up to three times on the
           // same model. A used-up day: that model is out for the run and the next one takes the call.
           if (res.status === 429) {
@@ -97,16 +135,17 @@ export function groqModel(o) {
               spent.add(id);
               if (!day) day = { resetMs: dailyResetMs(raw, res.headers, now()), text: raw.replace(/\s+/g, " ").slice(0, 200) };
               tried.push(`${id} (day used up)`);
-              break;
+              break attemptLoop;
             }
             lastRetry = retryAfterMs(res.headers, now());
-            if (attempt < retries) { await sleep(Math.min(lastRetry || GROQ_RETRY_WAIT_MS, 65_000) + 500); tried.push(`${id} (busy ${attempt})`); continue; }
+            if (attempt < retries) { await sleep(Math.min(lastRetry || GROQ_RETRY_WAIT_MS, 65_000) + 500); tried.push(`${id} (busy ${attempt})`); continue attemptLoop; }
             tried.push(`${id} (busy)`);
-            break;
+            break attemptLoop;
           }
           if (res.status === 413) throw Object.assign(new Error(`Groq 413: ${raw.slice(0, 200)}`), { status: 413, tooLarge: true });
           tried.push(`${id} (${res.status})`);
-          break;
+          break attemptLoop;
+          }
         }
       }
       const everyDayGone = models.every((id) => spent.has(id));

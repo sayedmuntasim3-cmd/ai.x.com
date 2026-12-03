@@ -296,7 +296,8 @@ export function workerBrain(c, o = {}) {
           const t0 = Date.now();
           try {
             const r = await send(c, "/brain", { ...body, model });
-            bucket.spend(model, Number(r.tokens) || tokens);
+            // The minute is charged for the prompt and the reply both.
+            bucket.spend(model, (Number(r.tokens) || tokens) + (Number(r.usage?.output_tokens) || 0));
             calls.push({ stage: String(req.stage ?? ""), model: String(r.model ?? model), seconds: Math.round((Date.now() - t0) / 1000), tokens: Number(r.tokens) || 0 });
             o.log?.(`free brain ${req.stage}: ${r.tokens ?? "?"} prompt tokens, ${r.model}`);
             return { text: String(r.text ?? ""), stopReason: r.stopReason ?? "end_turn", model: r.model, usage: r.usage ?? { input_tokens: 0, output_tokens: 0 } };

@@ -76,3 +76,15 @@ test("aboutNames: stock must carry a name word, an archive title must name the s
   assert.equal(aboutNames({ source: "pixabay", title: "mining truck, heavy machine" }, ["Apollo 11", "Saturn V"]), false);
   assert.equal(aboutNames({ source: "wikimedia", title: "File:Saturn V launch.jpg" }, ["Apollo 11", "Saturn V"]), true);
 });
+
+test("aboutNames: a shared head noun alone is not the name — one dam, bridge or ship is not another", () => {
+  // The mission's own examples: a dam must be THAT dam, a bridge THAT bridge.
+  assert.equal(aboutNames({ source: "wikimedia", title: "Aswan High Dam, Egypt.jpg" }, ["Hoover Dam"]), false);
+  assert.equal(aboutNames({ source: "wikimedia", title: "Hoover Dam spillway, 1983.jpg" }, ["Hoover Dam"]), true);
+  assert.equal(aboutNames({ source: "wikimedia", title: "London Bridge, Lake Havasu.jpg" }, ["Golden Gate Bridge"]), false);
+  assert.equal(aboutNames({ source: "wikimedia", title: "File:GoldenGateBridge-001.jpg" }, ["Golden Gate Bridge"]), true);
+  assert.equal(aboutNames({ source: "wikimedia", title: "The bridge over the Golden Gate at dusk.jpg" }, ["Golden Gate Bridge"]), true);
+  // A one-word name is still met by that word.
+  assert.equal(aboutNames({ source: "wikimedia", title: "Titanic leaving Southampton.jpg" }, ["Titanic"]), true);
+  assert.equal(aboutNames({ source: "wikimedia", title: "A ferry at Dover.jpg" }, ["Titanic"]), false);
+});
