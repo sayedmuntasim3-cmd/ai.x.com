@@ -6,7 +6,7 @@ import { estimateBrainBudget } from "../engine/src/brain-budget.mjs";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { deliver } from "./voice-runner.mjs";
+import { deliver, send } from "./voice-runner.mjs";
 
 const REQ = { stage: "V4", system: [{ text: "system" }], messages: [{ role: "user", content: [{ text: "pictures for these scenes" }] }], maxTokens: 4000 };
 
@@ -178,4 +178,19 @@ test("a released film is delivered exactly as before: no draft, no reasons", asy
   assert.deepEqual(opened?.body, { bytes: 2048 });
   const finished = w.calls.filter((c) => c.path.endsWith("/progress") && c.body?.stage === "done");
   assert.equal("draft" in (finished[0].body.params ?? {}), false);
+});
+
+test("a Worker call that never answers is cut off and tried again, so a film never waits forever", async () => {
+  let calls = 0;
+  /** @type {any} */
+  const hang = (_url, init) => {
+    calls += 1;
+    if (calls > 1) return Promise.resolve(new Response(JSON.stringify({ text: "ok" }), { status: 200 }));
+    return new Promise((_r, reject) => init.signal.addEventListener("abort", () => reject(init.signal.reason)));
+  };
+  const keep = setTimeout(() => {}, 10_000); // AbortSignal.timeout's timer does not hold the event loop open
+  const r = await send({ site: "https://x.test", id: "v", ticket: "t", fetch: hang, timeoutMs: 50 }, "/brain", {});
+  clearTimeout(keep);
+  assert.equal(r.text, "ok");
+  assert.equal(calls, 2);
 });
