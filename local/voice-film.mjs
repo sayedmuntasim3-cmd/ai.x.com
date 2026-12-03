@@ -239,12 +239,47 @@ export async function cutSlice(o) {
 }
 
 /**
+ * Unlimited voiceover (owner's rule, 3 Dec 2026): a used-up free day never stops a voice film. When every free
+ * brain says its day is spent, the wrapped brain answers every later call with a plain 429 (no `daily` flag), which
+ * every stage already meets by finishing in code (voice-visuals.mjs: stopped -> the voice's own words and code
+ * shots; directEdit: the code edit). The stages that ran on code are listed in `codeStages`, so the loss is read
+ * in the film's coverage, never hidden. ZUPONA_BRAIN_STOP=on keeps the old stop-and-resume behaviour.
+ * @param {any} model @returns {any}
+ */
+export function neverStopBrain(model) {
+  if (!model) return model;
+  /** @type {{ stage: string, reason: string }[]} */
+  const codeStages = [];
+  let spent = "";
+  const wrapped = Object.create(model);
+  wrapped.codeStages = codeStages;
+  wrapped.call = async (/** @type {any} */ req) => {
+    const stage = String(req?.stage ?? "");
+    if (spent) { codeStages.push({ stage, reason: spent }); throw Object.assign(new Error(`The free brains' day is used up; this stage finishes in code. ${spent}`), { status: 429 }); }
+    try { return await model.call(req); } catch (e) {
+      const err = /** @type {any} */ (e);
+      if (!err?.daily) throw e;
+      spent = String(err.message ?? e).slice(0, 160);
+      codeStages.push({ stage, reason: spent });
+      throw Object.assign(new Error(`The free brains' day is used up; this stage finishes in code. ${spent}`), { status: 429 });
+    }
+  };
+  return wrapped;
+}
+
+/**
  * The free brain for the picture plan: Groq first, then the Gemini pool (worker/brain.mjs), or Groq alone.
  * Never the paid brain: BRAIN=claude is refused here. Null when no free brain is set up.
  * @param {Record<string, string | undefined>} env @param {{ fetch?: typeof fetch }} [o]
  * @returns {{ model: import("../engine/src/film-run.mjs").Model | null, kind: string, refused?: boolean }}
  */
 export function voiceBrain(env, o = {}) {
+  const r = voiceBrainRaw(env, o);
+  return String(env.ZUPONA_BRAIN_STOP ?? "").toLowerCase() === "on" ? r : { ...r, model: neverStopBrain(r.model) };
+}
+
+/** @param {Record<string, string | undefined>} env @param {{ fetch?: typeof fetch }} [o] @returns {{ model: any, kind: string, refused?: boolean }} */
+function voiceBrainRaw(env, o = {}) {
   if (String(env.BRAIN ?? "").trim().toLowerCase() === "claude") return { model: null, kind: "none", refused: true };
   const groqOn = env.GROQ_API_KEY && String(env.GROQ ?? "").toLowerCase() !== "off";
   if (env.GEMINI_API_KEY || (env.BRAIN_URL && env.BRAIN_MODEL)) {
@@ -817,6 +852,13 @@ async function main() {
       const by = calls.reduce((/** @type {Record<string, number>} */ a, /** @type {any} */ x) => ({ ...a, [x.model]: (a[x.model] ?? 0) + 1 }), {});
       console.log(`- Free brain calls: ${calls.length} (${Object.entries(by).map(([m, n]) => `${m} ${n}`).join(", ") || "none"})`);
       await writeFile(join(out, "brain-calls.json"), JSON.stringify(calls, null, 1));
+    }
+    const onCode = /** @type {any} */ (vb.model)?.codeStages;
+    if (Array.isArray(onCode)) {
+      const stages = [...new Set(onCode.map((x) => x.stage))];
+      await writeFile(join(out, "brain-coverage.json"), JSON.stringify({ ranOnCode: stages, calls: onCode }, null, 1));
+      if (stages.length) console.log(`- Ran on code, not on a brain (the free brains' day was used up): ${stages.join(", ")}. The film is finished with the code fallbacks; quality is lower on these stages.`);
+      else console.log("- Every brain stage ran on a free brain.");
     }
     if (!step4.ok) process.exit(1);
     if (args.eyes === true && args.media === true && step3.kind !== "quran") {

@@ -44,3 +44,12 @@ agent still runs.
 ## After
 
 (filled in after the proof run; see the table below)
+
+## Unlimited voiceover (goal 2, PR "voice-unlimited")
+
+Measured: the Deepwater film made 13 free-brain calls (gpt-oss-120b 10, qwen 3, about 3.3k prompt tokens each);
+each Groq model allows 1,000 requests a day (worker/groq.mjs:5), the daily token limit is not in the code and
+was not measured. The Worker's pool already rotates Groq, Gemini, Workers AI, Cerebras, Mistral, OpenRouter,
+SambaNova. New: `neverStopBrain` (local/voice-film.mjs): when every free brain reports its day spent, the film
+no longer stops (exit 4) but each later brain stage takes its existing code fallback, and the film writes
+`brain-coverage.json` plus a log line naming the stages that ran on code. `ZUPONA_BRAIN_STOP=on` restores the old stop.
