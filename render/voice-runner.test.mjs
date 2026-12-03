@@ -36,6 +36,12 @@ test("a busy minute is waited out for the time Groq names (Retry-After), then th
   assert.equal(brain.calls.length, 1);
 });
 
+test("one brain call never waits longer than its cap in all: it stops with the busy reason, not after hours", async () => {
+  const { brain, state } = harness(() => new Response(JSON.stringify({ error: "rate limit per minute" }), { status: 429, headers: { "retry-after": "60" } }), { retries: 50, waitCapMs: 5 * 60_000 });
+  await assert.rejects(brain.call(REQ), /stayed busy/);
+  assert.ok(state.asked.length < 12, `asked ${state.asked.length} times`);
+});
+
 test("the per-minute reset header is used when Retry-After is absent (x-ratelimit-reset-tokens)", async () => {
   let n = 0;
   const { brain, state } = harness(() => {

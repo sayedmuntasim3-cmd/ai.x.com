@@ -237,3 +237,26 @@ test("a tooLarge 413 is never retried unchanged: the source is cut, then the ste
     assert.equal(sizes.length, 1);
   }
 });
+
+import { namedWaitSeconds } from "./daily-script.mjs";
+
+test("a day limit that names a reset hours away stops the call at once, not after hours of rests", async () => {
+  assert.equal(namedWaitSeconds("Gemini 429: quota ...PerDay...; retry in 63960s"), 63960);
+  assert.equal(namedWaitSeconds("try again in 20m3.5s"), 1203.5);
+  assert.equal(namedWaitSeconds("busy"), 0);
+  let t = 0, asked = 0;
+  const lanes = makeLanes({ models: ["a", "b", "c"], now: () => t, sleep: async (ms) => { t += ms; } });
+  const far = async () => { asked += 1; return new Response('{"error":"Gemini 429: quota GenerateRequestsPerDayPerProjectPerModel-FreeTier = 20; retry in 63960s"}', { status: 429 }); };
+  await assert.rejects(brainCallX({ site: "https://s", id: "i", ticket: "t", fetch: far }, { system: "", prompt: "p", maxTokens: 100 }, { calls: [], lanes, now: () => t }), /daily limit is used up \(the next try is 18 h away\)/);
+  assert.equal(asked, 1);
+  assert.equal(t, 0, "no rest was waited");
+});
+
+test("a short day-limit rest is kept, but one call never waits longer than the cap in all", async () => {
+  let t = 0, asked = 0;
+  const lanes = makeLanes({ models: ["a"], now: () => t, sleep: async (ms) => { t += ms; } });
+  const spentDay = async () => { asked += 1; return new Response('{"error":"Groq: a (day used up) try again in 20m"}', { status: 429 }); };
+  await assert.rejects(brainCallX({ site: "https://s", id: "i", ticket: "t", fetch: spentDay }, { system: "", prompt: "p", maxTokens: 100 }, { calls: [], lanes, now: () => t, waitCapMs: 15 * 60_000 }), /did not answer within 15 minutes/);
+  assert.ok(t <= 16 * 60_000, `waited ${t} ms`);
+  assert.ok(asked >= 2 && asked < 10);
+});

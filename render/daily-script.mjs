@@ -226,6 +226,20 @@ export function makeLanes(o = {}) {
 /** Whether a brain error says the prompt itself is too big (the Worker's 413 / tooLarge): retrying the same request can never succeed. @param {string} text */
 export function isTooLarge(text) { return / 413 /.test(text) || /tooLarge|too large|leaves no room/i.test(text); }
 
+/** The most one brain call may spend waiting (rests and retries together) before the step stops with one plain reason. */
+export const BRAIN_WAIT_CAP_MS = 15 * 60_000;
+
+/** A "retry in 63960s" (Gemini) this far away is a spent DAY, not a busy minute: resting for it only burns the runner's hours. */
+export const FAR_RETRY_SECONDS = 3600;
+
+/** Seconds a brain error says to wait ("retry in 63960s", "try again in 20m3s"), or 0 when it names none. @param {string} text */
+export function namedWaitSeconds(text) {
+  const s = /retry in (\d+(?:\.\d+)?)s/i.exec(text);
+  if (s) return Number(s[1]);
+  const m = /try again in (?:(\d+)h)?(?:(\d+)m)?(?:(\d+(?:\.\d+)?)s)?/i.exec(text);
+  return m ? Number(m[1] ?? 0) * 3600 + Number(m[2] ?? 0) * 60 + Number(m[3] ?? 0) : 0;
+}
+
 /** How many times a too-big prompt is cut before the step stops with the reason. */
 export const SHRINK_TRIES = 2;
 
@@ -250,7 +264,11 @@ async function laneCall(c, body, state) {
   const lanes = state.lanes;
   let tokens = Math.ceil((body.system.length + body.prompt.length) / 3.8) + Math.ceil(body.maxTokens * 0.8);
   let last = "", shrinks = 0;
+  const clock = state.now ?? Date.now;
+  const began = clock();
+  const cap = state.waitCapMs ?? BRAIN_WAIT_CAP_MS;
   for (let attempt = 1; attempt <= 40; attempt += 1) {
+    if (clock() - began >= cap) throw new Error(`The free brain did not answer within ${Math.round(cap / 60_000)} minutes: ${last.replace(/\s+/g, " ").slice(0, 300)}`);
     let model;
     try { model = await lanes.acquire(tokens); } catch (e) { throw new Error(`The free brains' daily limit is used up: ${last.slice(0, 300) || (e instanceof Error ? e.message : String(e))}`); }
     const t0 = Date.now();
@@ -265,10 +283,14 @@ async function laneCall(c, body, state) {
       // Groq's daily limit is a rolling window of tokens (200,000 a model: "try again in 20m" measured 27 Nov), not a midnight
       // reset: the model rests and comes back, 10 minutes longer each time it says so, instead of stopping the film.
       if (/day used up|per day|RPD|TPD|PerDay/i.test(last) && !/busy/i.test(last)) {
+        // The pool already tried every provider and one names a reset hours away: every model would answer
+        // the same, so stop now with the reason instead of resting for hours.
+        if (namedWaitSeconds(last) >= FAR_RETRY_SECONDS) throw new Error(`The free brains' daily limit is used up (the next try is ${Math.round(namedWaitSeconds(last) / 3600)} h away): ${last.replace(/\s+/g, " ").slice(0, 300)}`);
         const hits = (state.dayHits ??= {});
         hits[model] = (hits[model] ?? 0) + 1;
-        lanes.rest(model, Math.min(40, 10 * hits[model]) * 60_000);
-        console.log(`brain: ${model} day limit hit ${hits[model]}x, rests ${Math.min(40, 10 * hits[model])} min (${last.replace(/\s+/g, " ").slice(0, 200)})`);
+        const restMs = Math.max(1000, Math.min(Math.min(40, 10 * hits[model]) * 60_000, cap - (clock() - began)));
+        lanes.rest(model, restMs);
+        console.log(`brain: ${model} day limit hit ${hits[model]}x, rests ${Math.round(restMs / 60_000)} min (${last.replace(/\s+/g, " ").slice(0, 200)})`);
         continue;
       }
       // A too-big prompt is answered the same way every time: never retry it unchanged. Cut the source, or stop.
