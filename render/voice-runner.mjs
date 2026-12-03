@@ -46,12 +46,18 @@ const endpoint = (c, path) => `${c.site}/api/voice/${c.id}${path}${path.includes
  * POST JSON to the Worker, retried a few times on a network error or a 5xx.
  * @param {{ site: string, id: string, ticket: string, fetch?: typeof fetch }} c @param {string} path @param {unknown} body @param {string} [method]
  */
+/** The longest one request to the Worker may take (the brain pool may try several providers in one call). */
+export const SEND_TIMEOUT_MS = 240_000;
+
 export async function send(c, path, body, method = "POST") {
   const get = c.fetch ?? fetch;
   let last = "";
   for (let attempt = 1; attempt <= 4; attempt += 1) {
     try {
-      const res = await get(endpoint(c, path), { method, headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+      // A call that never answers must not hold the film: run 47137443424 waited 99 minutes on one /brain call.
+      // The timeout covers the reply's body too; an abort is a transport fault and is retried like a 5xx.
+      const signal = AbortSignal.timeout(Number(c.timeoutMs) || SEND_TIMEOUT_MS);
+      const res = await get(endpoint(c, path), { method, headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal });
       const text = await res.text();
       if (res.ok) return JSON.parse(text || "{}");
       if (res.status < 500) {
