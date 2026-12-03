@@ -64,6 +64,9 @@ import { FoxMark, HeroMountains, PosterArt } from "./art";
 import { Select } from "./select";
 import { Library } from "./library";
 import { VoiceFilm } from "./voice-film";
+import { href, useRoute, type Route } from "./routes";
+import { readLang, t, useLang } from "./i18n";
+import { AccountScreen, FilmScreen, GuideScreen, HowItWorks, LibraryScreen, MyFilmsScreen, NotFoundScreen } from "./screens";
 
 const DRAFT_KEY = "zupona:studio-draft:v1";
 const THEME_KEY = "zupona:theme";
@@ -144,6 +147,8 @@ function stripExtension(name: string) {
 /* ================================================================== */
 
 export default function Landing() {
+  const route = useRoute();
+  const lang = useLang();
   const [draft, setDraft] = useState<Draft>(DEFAULT_DRAFT);
   const [ready, setReady] = useState(false);
   const [voice, setVoice] = useState<Voice | null>(null);
@@ -151,6 +156,11 @@ export default function Landing() {
   const [flash, setFlash] = useState(false);
   const [briefOpen, setBriefOpen] = useState(false);
   const ideaRef = useRef<HTMLTextAreaElement>(null);
+
+  // The saved language is read after hydration, so the first paint matches the server.
+  useEffect(() => {
+    readLang();
+  }, []);
 
   const update = useCallback(<K extends keyof Draft>(key: K, value: Draft[K]) => {
     setDraft((d) => ({ ...d, [key]: value }));
@@ -236,21 +246,23 @@ export default function Landing() {
   };
 
   return (
-    <div id="top" className="relative min-h-screen overflow-x-clip bg-canvas pb-28 font-sans text-ink md:pb-0">
+    <div id="top" className="relative min-h-screen overflow-x-clip bg-canvas pb-[calc(6.5rem_+_env(safe-area-inset-bottom))] font-sans text-ink md:pb-0">
       <a
-        href="#studio"
+        href="#main"
         className="sr-only z-50 rounded-full bg-ink px-4 py-2 text-canvas focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
       >
-        Skip to the studio
+        {t("skip", lang)}
       </a>
 
       <div className="pointer-events-none absolute right-0 top-0 h-[360px] w-full max-w-[960px] [mask-image:radial-gradient(120%_100%_at_100%_0%,#000_45%,transparent_80%)] sm:h-[520px]">
         <HeroMountains className="size-full" />
       </div>
 
-      <Header />
+      <Header route={route} />
 
-      <main>
+      <main id="main">
+        {route.screen === "home" && (
+        <>
         <section className={`${container} relative z-10 pt-6 sm:pt-12 lg:pt-16`} aria-labelledby="hero-title">
           <h1
             id="hero-title"
@@ -263,6 +275,33 @@ export default function Landing() {
           <p className="mt-5 max-w-[30rem] text-[17px] leading-[1.6] text-ink-2 motion-safe:animate-rise motion-safe:[animation-delay:90ms] sm:text-[19px]">
             Turn your ideas into stunning, cinematic documentaries — researched, sourced and ready to publish.
           </p>
+        </section>
+
+        <section className={`${container} relative z-10 mt-8 flex flex-wrap items-center gap-3`} aria-label={t("home.start", lang)}>
+          <a
+            href={href.create}
+            className="inline-flex h-12 items-center gap-2 rounded-full bg-brand-gradient px-6 text-[15px] font-semibold text-white shadow-cta transition hover:brightness-110"
+          >
+            <SparkleIcon size={18} /> {t("home.start", lang)}
+          </a>
+          <a
+            href={href.films}
+            className="inline-flex h-12 items-center gap-2 rounded-full border border-line-strong px-6 text-[15px] font-medium text-ink transition hover:border-ink/40"
+          >
+            <FilmIcon size={18} /> {t("home.films", lang)}
+          </a>
+        </section>
+        </>
+        )}
+
+        {route.screen === "create" && (
+        <>
+        <section className={`${container} relative z-10 pt-2 sm:pt-4`} aria-labelledby="create-title">
+          <p className={eyebrow}>{t("nav.create", lang)}</p>
+          <h1 id="create-title" className="mt-2 font-serif text-[34px] font-normal leading-[1.05] tracking-[-0.02em] text-ink sm:text-[46px]">
+            {t("create.title", lang)}
+          </h1>
+          <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-ink-2 sm:text-[16px]">{t("create.sub", lang)}</p>
         </section>
 
         <section
@@ -300,15 +339,29 @@ export default function Landing() {
             />
           )}
         </section>
+        </>
+        )}
 
-        <Library idea={userText} topic={draft.category} request={null} />
-        {SHOW_PREVIEW_AND_GALLERY && <Explore onPick={loadIdea} />}
-        <HowItWorks />
-        <Closing />
+        {route.screen === "films" && <MyFilmsScreen />}
+        {route.screen === "film" && route.id && <FilmScreen id={route.id} />}
+        {route.screen === "library" && (
+          <LibraryScreen>
+            <Library idea={userText} topic={draft.category} request={null} />
+          </LibraryScreen>
+        )}
+        {route.screen === "guide" && <GuideScreen />}
+        {route.screen === "account" && <AccountScreen />}
+        {route.screen === "notfound" && <NotFoundScreen />}
+        {route.screen === "home" && (
+          <>
+            <HowItWorks />
+            <Closing />
+          </>
+        )}
       </main>
 
       <Footer />
-      <MobileNav />
+      <MobileNav route={route} />
       <BriefDialog open={briefOpen} onClose={() => setBriefOpen(false)} brief={brief} />
     </div>
   );
@@ -318,31 +371,46 @@ export default function Landing() {
 /* Header                                                              */
 /* ================================================================== */
 
-function Header() {
+const HEADER_NAV: { screen: Route["screen"]; key: string; to: string }[] = [
+  { screen: "home", key: "nav.home", to: href.home },
+  { screen: "create", key: "nav.create", to: href.create },
+  { screen: "films", key: "nav.films", to: href.films },
+  { screen: "library", key: "nav.library", to: href.library },
+  { screen: "account", key: "nav.account", to: href.account },
+];
+
+function Header({ route }: { route: Route }) {
+  const lang = useLang();
   return (
     <header className={`${container} relative z-20 flex items-center justify-between gap-4 py-4 sm:py-6`}>
-      <a href="#top" className="flex items-center gap-3 rounded-xl" aria-label="Zupona, back to top">
+      <a href={href.home} className="flex items-center gap-3 rounded-xl" aria-label="Zupona, home">
         <FoxMark className="size-10 sm:size-11" />
         <span className="text-[20px] font-medium tracking-[0.34em] text-ink sm:text-[22px]">ZUPONA</span>
       </a>
-      <nav aria-label="Primary" className="hidden items-center gap-1 rounded-full border border-line bg-surface/70 p-1 backdrop-blur md:flex">
-        {[
-          ["#studio", "Studio"],
-          ["#library", "Library"],
-          ...(SHOW_PREVIEW_AND_GALLERY ? [["#explore", "Explore"] as [string, string]] : []),
-          ["#how", "How it works"],
-        ].map(([href, label]) => (
-          <a key={href} href={href} className="rounded-full px-4 py-2 text-[15px] text-ink-2 transition-colors hover:bg-sunken hover:text-ink">
-            {label}
-          </a>
-        ))}
+      <nav aria-label={t("nav.menu", lang)} className="hidden items-center gap-1 rounded-full border border-line bg-surface/70 p-1 backdrop-blur md:flex">
+        {HEADER_NAV.map((item) => {
+          const on = route.screen === item.screen;
+          return (
+            <a
+              key={item.screen}
+              href={item.to}
+              aria-current={on ? "page" : undefined}
+              className={`rounded-full px-3.5 py-2 text-[14.5px] transition-colors ${
+                on ? "bg-sunken font-medium text-ink" : "text-ink-2 hover:bg-sunken hover:text-ink"
+              }`}
+            >
+              {t(item.key, lang)}
+            </a>
+          );
+        })}
       </nav>
       <div className="flex items-center gap-2">
         <ThemeToggle />
         <a
-          href="https://zupona.com"
-          aria-label="Go to Zupona"
-          title="Zupona"
+          href={href.account}
+          aria-label={t("nav.account", lang)}
+          title={t("nav.account", lang)}
+          aria-current={route.screen === "account" ? "page" : undefined}
           className="grid size-11 place-items-center rounded-full border border-line-strong bg-surface/60 text-ink backdrop-blur transition hover:border-ink/40"
         >
           <UserIcon size={22} />
@@ -402,6 +470,7 @@ type ComposerProps = {
 };
 
 function Composer(props: ComposerProps) {
+  const lang = useLang();
   const { draft, update, voiceLocked, totalSeconds, credits, onCreate, flash, setError } = props;
   const tabs: { id: Mode; label: string; icon: ReactNode }[] = [
     { id: "idea", label: "Idea", icon: <BulbIcon size={21} /> },
@@ -471,7 +540,12 @@ function Composer(props: ComposerProps) {
       {draft.mode === "idea" ? <IdeaPanel {...props} /> : <VoicePanel {...props} />}
 
       {draft.mode === "voice" && (
-        <VoiceFilm fileName={props.voice?.name} voiceUrl={props.voice?.url} seconds={props.voice?.seconds} topic={draft.topic.trim()} />
+        <>
+          <p className="mt-5 flex items-center gap-2 text-[15px] font-medium text-ink">
+            <StepChip n={3} /> {t("create.step.voice.3", lang)}
+          </p>
+          <VoiceFilm fileName={props.voice?.name} voiceUrl={props.voice?.url} seconds={props.voice?.seconds} topic={draft.topic.trim()} />
+        </>
       )}
 
       {draft.mode === "idea" && (
@@ -479,8 +553,8 @@ function Composer(props: ComposerProps) {
       {/* Duration: five chips, plus a stepper for anything else */}
       <div className="mt-6">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <p id="duration-label" className="text-[17px] font-medium text-ink">
-            Duration
+          <p id="duration-label" className="flex items-center gap-2 text-[17px] font-medium text-ink">
+            <StepChip n={2} /> Duration
           </p>
           <p className="text-[13px] tabular-nums text-muted">{voiceLocked ? lockedClock : `${hours}h ${String(mins).padStart(2, "0")}m`}</p>
         </div>
@@ -542,8 +616,17 @@ function Composer(props: ComposerProps) {
         )}
       </div>
 
+      {/* Everything the film really reads lives under "More options" (docs/missions/ux/BUTTONS.md). */}
+      <details className="group mt-5 rounded-2xl border border-line bg-canvas/40">
+        <summary className="flex min-h-[48px] cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-[14.5px] font-medium text-ink [&::-webkit-details-marker]:hidden">
+          <span className="inline-flex items-center gap-2">
+            <LayersIcon size={17} className="text-ink-2" /> {t("create.more", lang)}
+          </span>
+          <ChevronDownIcon size={18} className="shrink-0 text-muted transition-transform group-open:rotate-180" />
+        </summary>
+        <div className="px-3 pb-4">
       {/* Idea + age systems */}
-      <div className="mt-5 grid grid-cols-1 rounded-2xl border border-line min-[360px]:grid-cols-2">
+      <div className="grid grid-cols-1 rounded-2xl border border-line min-[360px]:grid-cols-2">
         <div className="min-w-0 p-2.5 sm:p-4">
           <p className="flex items-center gap-2 pl-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted sm:text-[11.5px]">
             <CategoryIcon id={draft.category} size={16} /> Idea system
@@ -616,12 +699,18 @@ function Composer(props: ComposerProps) {
           <RowContent icon={<MusicIcon size={20} />} label="Music" value={findOption(MUSIC, draft.music).label} />
         </Select>
       </div>
+        <p className="mt-3 px-1 text-[12.5px] leading-relaxed text-muted">{t("create.more.help", lang)}</p>
+        </div>
+      </details>
 
       {/* Create */}
+      <p className="mt-5 flex items-center gap-2 text-[15px] font-medium text-ink">
+        <StepChip n={3} /> {t("create.step.idea.3", lang)}
+      </p>
       <button
         type="button"
         onClick={onCreate}
-        className="group relative mt-5 flex h-[60px] w-full items-center justify-center overflow-hidden rounded-2xl bg-brand-gradient px-4 text-white shadow-cta transition hover:brightness-110 active:scale-[0.992]"
+        className="group relative mt-3 flex h-[60px] w-full items-center justify-center overflow-hidden rounded-2xl bg-brand-gradient px-4 text-white shadow-cta transition hover:brightness-110 active:scale-[0.992]"
       >
         <span className="flex items-center gap-2.5 text-[16px] font-semibold sm:text-[17px]">
           <SparkleIcon size={20} className="transition-transform duration-300 group-hover:rotate-[20deg] group-hover:scale-110" />
@@ -646,6 +735,18 @@ const durationChip = (on: boolean) =>
 
 const rowTrigger =
   "flex h-full min-h-[64px] w-full items-center gap-2.5 rounded-2xl bg-sunken p-2.5 text-left transition hover:bg-sunken-strong sm:gap-3 sm:p-3";
+
+/** The small numbered circle that makes the three steps of Create plain. */
+function StepChip({ n }: { n: number }) {
+  return (
+    <span
+      aria-hidden="true"
+      className="grid size-6 shrink-0 place-items-center rounded-full bg-brand/10 text-[12px] font-semibold text-brand-ink"
+    >
+      {n}
+    </span>
+  );
+}
 
 function RowContent({ icon, label, value }: { icon: ReactNode; label: string; value: string }) {
   return (
@@ -708,7 +809,8 @@ function IdeaPanel({ draft, update, error, setError, ideaRef }: ComposerProps) {
   return (
     <div id="panel-idea" role="tabpanel" aria-labelledby="tab-idea" className="mt-6">
       <div className="flex items-baseline justify-between gap-3">
-        <label htmlFor="idea" className="text-[17px] font-medium text-ink">
+        <label htmlFor="idea" className="flex items-center gap-2 text-[17px] font-medium text-ink">
+          <StepChip n={1} />
           Describe your idea
         </label>
         <span className="text-[13px] tabular-nums text-muted" aria-hidden="true">
@@ -891,7 +993,9 @@ function VoicePanel({ draft, update, voice, setVoice, error, setError }: Compose
 
   return (
     <div id="panel-voice" role="tabpanel" aria-labelledby="tab-voice" className="mt-6">
-      <p className="text-[17px] font-medium text-ink">Add your narration</p>
+      <p className="flex items-center gap-2 text-[17px] font-medium text-ink">
+        <StepChip n={1} /> Add your narration
+      </p>
       <p className="mt-1 text-[14px] leading-relaxed text-muted">Drop or choose your recording. Zupona builds the pictures around your voice, and the film is exactly as long as you speak.</p>
 
       {voice ? (
@@ -984,8 +1088,8 @@ function VoicePanel({ draft, update, voice, setVoice, error, setError }: Compose
 
       {voice && <p className="mt-2 text-[14px] font-medium text-ink">Your film will run {formatRuntime(voice.seconds)}, the length of your voice.</p>}
 
-      <label htmlFor="topic" className="mt-5 block text-[15px] font-medium text-ink">
-        What is it about? <span className="font-normal text-muted">Optional</span>
+      <label htmlFor="topic" className="mt-5 flex items-center gap-2 text-[15px] font-medium text-ink">
+        <StepChip n={2} /> What is it about? <span className="font-normal text-muted">Optional</span>
       </label>
       <input
         id="topic"
@@ -1169,46 +1273,7 @@ function Explore({ onPick }: { onPick: (id: CategoryId) => void }) {
 /* How it works                                                        */
 /* ================================================================== */
 
-const STEPS = [
-  {
-    icon: <BulbIcon size={22} />,
-    title: "Bring an idea",
-    text: "One line is enough: a bridge that failed, a dam that should not exist, a night a city flooded.",
-  },
-  {
-    icon: <LayersIcon size={22} />,
-    title: "Research and script",
-    text: "Zupona reads the public record, writes the script and keeps a source page for every claim it makes.",
-  },
-  {
-    icon: <FilmIcon size={22} />,
-    title: "Film with real footage",
-    text: "Real archive photographs and film run under the narration, with the licence and the source page in the end titles.",
-  },
-];
-
-function HowItWorks() {
-  return (
-    <section id="how" aria-labelledby="how-title" className={`${container} relative z-10 mt-24 scroll-mt-6 sm:mt-32`}>
-      <p className={eyebrow}>How it works</p>
-      <h2 id="how-title" className="mt-3 max-w-2xl text-balance font-serif text-[36px] font-normal leading-[1.06] tracking-[-0.015em] sm:text-[52px]">
-        From a single sentence to a finished film
-      </h2>
-      <ol className="mt-10 grid gap-4 md:grid-cols-3">
-        {STEPS.map((s, i) => (
-          <li key={s.title} className="rounded-[26px] border border-line bg-surface p-6 sm:p-7">
-            <div className="flex items-center justify-between">
-              <span className="grid size-12 place-items-center rounded-2xl bg-brand/10 text-brand-ink">{s.icon}</span>
-              <span className="font-serif text-[40px] italic leading-none text-line-strong">{i + 1}</span>
-            </div>
-            <h3 className="mt-10 font-serif text-[27px] font-normal leading-tight text-ink">{s.title}</h3>
-            <p className="mt-2.5 text-[15px] leading-relaxed text-ink-2">{s.text}</p>
-          </li>
-        ))}
-      </ol>
-    </section>
-  );
-}
+/* How it works lives in ./screens so the Guide screen can use the same block. */
 
 /* ================================================================== */
 /* Closing + footer                                                    */
@@ -1230,16 +1295,16 @@ function Closing() {
         </p>
         <div className="mt-9 flex flex-wrap justify-center gap-3">
           <a
-            href="#studio"
+            href={href.create}
             className="inline-flex h-12 items-center gap-2 rounded-full bg-brand-gradient px-6 text-[15px] font-semibold text-white shadow-cta transition hover:brightness-110"
           >
-            <SparkleIcon size={18} /> Start creating
+            <SparkleIcon size={18} /> {t("home.start", useLang())}
           </a>
           <a
-            href="https://zupona.com"
+            href={href.guide}
             className="inline-flex h-12 items-center gap-2 rounded-full border border-white/20 px-6 text-[15px] font-medium text-[#FAF8F3] transition hover:border-white/50"
           >
-            Visit Zupona <ArrowUpRightIcon size={18} />
+            {t("nav.guide", useLang())} <ArrowUpRightIcon size={18} />
           </a>
         </div>
       </div>
@@ -1248,6 +1313,7 @@ function Closing() {
 }
 
 function Footer() {
+  const lang = useLang();
   return (
     <footer className={`${container} relative z-10 mt-16 flex flex-col gap-4 border-t border-line py-8 text-[14px] text-muted sm:flex-row sm:items-center sm:justify-between`}>
       <div className="flex items-center gap-2.5">
@@ -1256,15 +1322,16 @@ function Footer() {
           © <span suppressHydrationWarning>{new Date().getFullYear()}</span> Zupona AI. Made for imagination.
         </span>
       </div>
-      <nav aria-label="Footer" className="-my-3 flex gap-5">
-        <a href="#studio" className="inline-flex min-h-11 items-center transition-colors hover:text-ink">
-          Studio
+      <nav aria-label={t("nav.footer", lang)} className="-my-3 flex flex-wrap gap-5">
+        <a href={href.create} className="inline-flex min-h-11 items-center transition-colors hover:text-ink">
+          {t("nav.create", lang)}
         </a>
-        {SHOW_PREVIEW_AND_GALLERY && (
-          <a href="#explore" className="inline-flex min-h-11 items-center transition-colors hover:text-ink">
-            Explore
-          </a>
-        )}
+        <a href={href.films} className="inline-flex min-h-11 items-center transition-colors hover:text-ink">
+          {t("nav.films", lang)}
+        </a>
+        <a href={href.guide} className="inline-flex min-h-11 items-center transition-colors hover:text-ink">
+          {t("nav.guide", lang)}
+        </a>
         <a href="https://zupona.com" className="inline-flex min-h-11 items-center transition-colors hover:text-ink">
           zupona.com
         </a>
@@ -1277,57 +1344,37 @@ function Footer() {
 /* Mobile tab bar                                                      */
 /* ================================================================== */
 
-const NAV = [
-  { id: "top", label: "Home", Icon: HomeIcon },
-  { id: "studio", label: "Create", Icon: SparkleIcon },
-  { id: "library", label: "Library", Icon: ImageIcon },
-  { id: "explore", label: "Explore", Icon: CompassIcon },
-  { id: "how", label: "Guide", Icon: LayersIcon },
+// The same five places the desktop nav names, in the same order.
+const NAV_ITEMS = [
+  { screen: "home", key: "nav.home", to: href.home, Icon: HomeIcon },
+  { screen: "create", key: "nav.create", to: href.create, Icon: SparkleIcon },
+  { screen: "films", key: "nav.films", to: href.films, Icon: FilmIcon },
+  { screen: "library", key: "nav.library", to: href.library, Icon: ImageIcon },
+  { screen: "account", key: "nav.account", to: href.account, Icon: UserIcon },
 ] as const;
 
-// The Explore tab goes with the gallery it points at (see SHOW_PREVIEW_AND_GALLERY in ./data).
-const NAV_ITEMS = NAV.filter((n) => SHOW_PREVIEW_AND_GALLERY || n.id !== "explore");
-
-function MobileNav() {
-  const [active, setActive] = useState<string>("top");
-
-  useEffect(() => {
-    const sections = NAV_ITEMS.map((n) => (n.id === "top" ? document.getElementById("hero-title") : document.getElementById(n.id))).filter(
-      (el): el is HTMLElement => el !== null,
-    );
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries.filter((e) => e.isIntersecting);
-        if (!visible.length) return;
-        const target = visible[0].target as HTMLElement;
-        setActive(target.id === "hero-title" ? "top" : target.id);
-      },
-      { rootMargin: "-40% 0px -55% 0px" },
-    );
-    sections.forEach((s) => observer.observe(s));
-    return () => observer.disconnect();
-  }, []);
-
+function MobileNav({ route }: { route: Route }) {
+  const lang = useLang();
   return (
     <nav
-      aria-label="Sections"
+      aria-label={t("nav.sections", lang)}
       className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-canvas/85 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden"
     >
-      <ul className={`mx-auto grid max-w-md ${SHOW_PREVIEW_AND_GALLERY ? "grid-cols-5" : "grid-cols-4"}`}>
-        {NAV_ITEMS.map(({ id, label, Icon }) => {
-          const on = active === id;
+      <ul className="mx-auto grid max-w-md grid-cols-5">
+        {NAV_ITEMS.map(({ screen, key, to, Icon }) => {
+          const on = route.screen === screen;
           return (
-            <li key={id}>
+            <li key={screen}>
               <a
-                href={`#${id}`}
-                aria-current={on ? "location" : undefined}
-                className={`relative flex flex-col items-center gap-1 pb-3 pt-2.5 text-[12px] font-medium transition-colors ${on ? "text-brand-ink" : "text-muted"}`}
+                href={to}
+                aria-current={on ? "page" : undefined}
+                className={`relative flex min-h-[56px] flex-col items-center justify-center gap-1 pb-3 pt-2.5 text-[11.5px] font-medium transition-colors ${on ? "text-brand-ink" : "text-muted"}`}
               >
-                <Icon size={23} />
-                {label}
+                <Icon size={22} />
+                {t(key, lang)}
                 <span
                   aria-hidden="true"
-                  className={`absolute bottom-1 h-[3px] w-9 rounded-full bg-brand-gradient transition-opacity ${on ? "opacity-100" : "opacity-0"}`}
+                  className={`absolute bottom-1 h-[3px] w-7 rounded-full bg-brand-gradient transition-opacity ${on ? "opacity-100" : "opacity-0"}`}
                 />
               </a>
             </li>
@@ -1675,6 +1722,8 @@ function MakeFilm({ brief, open }: { brief: Brief; open: boolean }) {
       setAskKey(false);
       rememberFilm(data.id, brief.title);
       setFilm({ id: data.id, status: "queued", done: 0, stages: [], costUsd: 0 });
+      // Straight to the film's own page: watch it being born instead of a sheet that says "started".
+      window.location.hash = href.film(String(data.id));
     } catch {
       setError("No connection. Check your internet and try again.");
     } finally {

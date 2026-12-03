@@ -1,4 +1,4 @@
-// Zupona AI Studio, first screen. Everything runs in the browser with the
+// Zupona AI Studio, first screen. Some checks run in the browser; making a
 // engine modules in ./engine/ (an exact copy of /engine/src): no server, no
 // API keys, nothing uploaded anywhere.
 import { createRecordingAnalyzer } from "./engine/loudness.mjs";
@@ -8,7 +8,7 @@ import { isWav, measureWavFile } from "./engine/wav.mjs";
 const T = {
   bn: {
     studio: "স্টুডিও",
-    lead: "একটা আইডিয়া লিখুন, অথবা আপনার ভয়েস রেকর্ডিং দিন। সব কাজ আপনার ব্রাউজারেই হয়: কোনো সার্ভার নেই, কোনো API key নেই, কিছুই আপলোড হয় না।",
+    lead: "একটা আইডিয়া লিখুন, অথবা আপনার ভয়েস রেকর্ডিং দিন। এটি অ্যাডভান্সড স্টুডিও: কিছু কাজ ব্রাউজারেই হয়, আর ফিল্ম বানানোর কাজ সার্ভারে যায়।",
     ideaTitle: "আইডিয়া বা বিষয়",
     ideaPlaceholder: "যেকোনো ভাষায় লিখুন, বানান ভুল থাকলেও চলবে। যেমন: একটা গরিব ছেলে ৫০ টাকা দিয়ে শুরু করে রোলস রয়েস কিনল",
     tryExample: "উদাহরণ:",
@@ -175,7 +175,7 @@ const T = {
   },
   en: {
     studio: "Studio",
-    lead: "Type an idea, or give your voice recording. Everything runs in your browser: no server, no API keys, nothing is uploaded.",
+    lead: "Type an idea, or give your voice recording. This is the advanced studio: some checks run in your browser, and film making runs on the server.",
     ideaTitle: "Idea or topic",
     ideaPlaceholder: "Any language, spelling mistakes are fine. For example: a poor boy starts with $50 and buys a Rolls-Royce",
     tryExample: "Examples:",
