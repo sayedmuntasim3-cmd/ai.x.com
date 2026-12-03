@@ -162,6 +162,13 @@ export function shotParts(field) {
   return field.split(/\(\d+\)\s*/).map((p) => p.trim().replace(/;$/, "").trim()).filter(Boolean);
 }
 
+/** An in-memory text cache with the shape fetchShotMedia asks for (one film's searches, never stored). */
+export function createMemoryCache() {
+  /** @type {Map<string, string>} */
+  const m = new Map();
+  return { async get(/** @type {string} */ key) { return m.get(key) ?? null; }, async put(/** @type {string} */ key, /** @type {string} */ value) { m.set(key, value); } };
+}
+
 /**
  * Run fn over items, at most `limit` at a time, in order of start.
  * @template T @param {T[]} items @param {number} limit @param {(item: T, index: number) => Promise<void>} fn
@@ -345,8 +352,8 @@ export async function chapterMedia(o) {
   /** @type {Map<ShotMedia, import("./documentary-media-fetch.mjs").MediaCandidate[]>} */
   const pools = new Map();
   const list = stockShots(o.markdown);
-  /** One shot's search; shots[at] keeps the film order whatever finishes first. @param {StockShot} shot @param {number} at */
-  const one = async (shot, at) => {
+  /** One shot's search; shots[at] keeps the film order whatever finishes first. */
+  const makeOne = (/** @type {{ history: ReturnType<typeof createUseHistory>, shots: ShotMedia[], pools: Map<ShotMedia, any[]>, cache?: ReturnType<typeof createMemoryCache>, maxWaitMs?: number, reachable?: (url: string) => Promise<boolean> }} */ ctx) => async (/** @type {StockShot} */ shot, /** @type {number} */ at) => {
     // The shot's own queries first, then one simpler query built from its description: a full sentence
     // sent to an archive is often answered with nothing, while its two or three subject words are not.
     const own = [...shot.queries];
@@ -364,14 +371,14 @@ export async function chapterMedia(o) {
     const row = { ...shot, status: queries.length ? "missing" : "no-query", query: null, pick: null, alternates: [], trace: [] };
     const earlier = o.done?.[shotKey(row)];
     if (earlier) {
-      if (earlier.status === "found" && earlier.pick) history.add(earlier.pick.id, shot.start);
-      shots[at] = earlier;
+      if (earlier.status === "found" && earlier.pick) ctx.history.add(earlier.pick.id, shot.start);
+      ctx.shots[at] = earlier;
       return;
     }
     search: for (const step of plan(named ? "NAMED" : shot.rung)) for (const query of queries) {
       const found = await fetchShotMedia(
         { shotId: `${shot.scene}-${shot.shot}`, query, kind: step.kind },
-        { providers: step.providers, limiter, used: { has: (id) => history.blocked(id, shot.start) }, verifyItem: verifyArchiveItem, minCandidates: 1, maxWaitMs: o.maxWaitMs, timeoutMs: o.timeoutMs, sleep: o.sleep },
+        { providers: step.providers, limiter, used: { has: (id) => ctx.history.blocked(id, shot.start) }, verifyItem: verifyArchiveItem, minCandidates: 1, cache: ctx.cache, maxWaitMs: ctx.maxWaitMs, timeoutMs: o.timeoutMs, sleep: o.sleep },
       );
       row.trace.push(...found.trace.map((t) => ({ query, ...t })));
       // Every candidate here passed its item-level rights check inside fetchShotMedia.
@@ -387,13 +394,13 @@ export async function chapterMedia(o) {
       const rel = new Map(usable.map((c) => [c, relevanceScore(c.title, `${shot.description} ${query}`)]));
       usable.sort((a, b) => durationFit(a, shotSeconds) - durationFit(b, shotSeconds) || (rel.get(b) ?? 0) - (rel.get(a) ?? 0));
       row.query = query;
-      if (o.judge) { pools.set(row, usable); break search; }
+      if (o.judge) { ctx.pools.set(row, usable); break search; }
       // A file that cannot be fetched would become a text card in the film: try the next candidate instead.
-      if (o.reachable) {
+      if (ctx.reachable) {
         let at = -1;
         for (let i = 0; i < Math.min(usable.length, 4) && at < 0; i += 1) {
           const url = usable[i].mediaUrl;
-          if (url && (await o.reachable(url).catch(() => false))) at = i;
+          if (url && (await ctx.reachable(url).catch(() => false))) at = i;
           else row.trace.push({ query, provider: usable[i].source, outcome: "unreachable", returned: 1, allowed: 0 });
         }
         if (at < 0) continue;
@@ -404,10 +411,10 @@ export async function chapterMedia(o) {
       row.pick = toPick(best);
       if (!o.judge) row.why = { by: "code: the shot's own words in the title (the brain cannot judge pictures)", relevance: rel.get(best) ?? 0, provider: best.source };
       row.alternates = rest.slice(0, 3).map((c) => c.id);
-      history.add(best.id, shot.start);
+      ctx.history.add(best.id, shot.start);
       break search;
     }
-    shots[at] = row;
+    ctx.shots[at] = row;
   };
   /** After the whole chapter: a shot with nothing strong takes a strong pick of the same chapter (held), never a black or random card. */
   const holdPicks = () => {
@@ -428,7 +435,20 @@ export async function chapterMedia(o) {
     }
   };
   // Shots are searched a few at a time when asked (voiceover films); each provider's rate limiter still paces it.
-  await runPool(list, Math.max(1, o.concurrency ?? 1), one);
+  // Speed (SPEED-2): with concurrency > 1 a first pass searches every shot at once into an in-memory cache
+  // (each provider's rate limiter still paces it, and a wait is queued, never skipped), using a throw-away
+  // history. The real pass below then runs in film order exactly as before, so the 10-minute rule and every
+  // pick are the same; its searches are cache hits. A search the first pass could not answer is asked live.
+  const cache = createMemoryCache();
+  const reach = new Map();
+  const reachable = o.reachable ? (/** @type {string} */ url) => { if (!reach.has(url)) reach.set(url, o.reachable?.(url).catch(() => false)); return reach.get(url); } : undefined;
+  const workers = Math.max(1, o.concurrency ?? 1);
+  if (workers > 1) {
+    const warm = makeOne({ history: createUseHistory(), shots: [], pools: new Map(), cache, maxWaitMs: 300_000, reachable });
+    await runPool(list, workers, async (shot, at) => { try { await warm(shot, at); } catch { /* the real pass asks again */ } });
+  }
+  const one = makeOne({ history, shots, pools, cache: workers > 1 ? cache : undefined, maxWaitMs: o.maxWaitMs, reachable: workers > 1 ? reachable : o.reachable });
+  await runPool(list, 1, one);
 
   if (o.judge && pools.size) {
     // Ask the judge, batch by batch; a failed batch falls back to search order.

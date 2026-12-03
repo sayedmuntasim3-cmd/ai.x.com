@@ -90,7 +90,7 @@ jobs:
       # transcribe.py converts it once to CTranslate2 and keeps it in ~/.cache/zupona-stt.
       QURAN_STT_MODEL: tarteel-ai/whisper-base-ar-quran
       ZUPONA_STT_BATCH: "8"
-      ZUPONA_MEDIA_CONCURRENCY: "6"
+      ZUPONA_MEDIA_CONCURRENCY: "12"
       # Task A2: every Node process in this film writes V8 coverage, so this film's own artifact can say which
       # modules really ran (local/coverage-report.mjs). The folder is read into run/coverage.md, then deleted.
       NODE_V8_COVERAGE: ${{ github.workspace }}/.v8cov
