@@ -466,7 +466,7 @@ export function glitchIn(seconds, height) {
 }
 
 /** The transitions drawn from the previous shot's last frame (step 1b). */
-const XFADE = Object.freeze({ whip: ["slideleft", 0.25], slide: ["smoothleft", 0.4], zoom: ["zoomin", 0.35] });
+const XFADE = Object.freeze({ whip: ["slideleft", 0.25], slide: ["smoothleft", 0.4], zoom: ["zoomin", 0.35], iris: ["circleopen", 0.5], wipe: ["smoothup", 0.45], blur: ["hblur", 0.4] });
 
 /**
  * One part of a chunked render: a run of whole shots, the parts about equal in frames. Parts meet on shot

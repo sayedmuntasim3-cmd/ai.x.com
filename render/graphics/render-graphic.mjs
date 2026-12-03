@@ -8,6 +8,7 @@ import { existsSync, renameSync, rmSync } from "node:fs";
 import { extname } from "node:path";
 import { createRequire } from "node:module";
 import { TEMPLATES } from "./templates.mjs";
+import { MOTION_TEMPLATES } from "./motion-kit.mjs";
 
 const require = createRequire(import.meta.url);
 
@@ -26,7 +27,7 @@ export function graphicsAvailable() {
  * @returns {Promise<{ out: string, frames: number, alpha: boolean }>}
  */
 export async function renderGraphic(o) {
-  const tpl = TEMPLATES[o.template];
+  const tpl = /** @type {any} */ (TEMPLATES)[o.template] ?? /** @type {any} */ (MOTION_TEMPLATES)[o.template];
   if (!tpl) throw new Error(`unknown graphic template: ${o.template}`);
   const width = o.width ?? 1920, height = o.height ?? 1080, fps = o.fps ?? 30;
   const frames = o.frames ?? Math.round((o.seconds ?? tpl.seconds) * fps);

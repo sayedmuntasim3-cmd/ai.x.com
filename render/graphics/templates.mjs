@@ -6,10 +6,10 @@ import { brandCss, EASE } from "./brand/brand.mjs";
 
 /** @typedef {{ width: number, height: number, fps: number, seconds: number }} Frame */
 
-const esc = (/** @type {unknown} */ s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c] ?? c);
+export const esc = (/** @type {unknown} */ s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c] ?? c);
 
 // Shared in-page helpers: the same bezier as brand.mjs, a 0..1 progress between two times, film grain.
-const RUNTIME = `
+export const RUNTIME = `
 const B={out:${JSON.stringify(EASE.out)},inOut:${JSON.stringify(EASE.inOut)}};
 function ease(k,p){const[x1,y1,x2,y2]=B[k];const t0=Math.min(1,Math.max(0,p));const z=(a,b,t)=>3*a*(1-t)**2*t+3*b*(1-t)*t*t+t**3;let t=t0;for(let i=0;i<8;i++){const x=z(x1,x2,t)-t0;const d=3*x1*(1-t)**2+6*(x2-x1)*(1-t)*t+3*(1-x2)*t*t;if(Math.abs(x)<1e-6||!d)break;t=Math.min(1,Math.max(0,t-x/d));}return z(y1,y2,t);}
 const seg=(t,a,b)=>Math.min(1,Math.max(0,(t-a)/Math.max(1e-6,b-a)));
@@ -17,13 +17,13 @@ const $=(s)=>document.querySelector(s);const $$=(s)=>[...document.querySelectorA
 function grain(t){const g=document.getElementById('grain-seed');if(g)g.setAttribute('seed',String(Math.floor(t*24)%97));}
 `;
 
-const GRAIN = `<svg class="grain" width="100%" height="100%"><filter id="gr"><feTurbulence id="grain-seed" type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="1"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter><rect width="100%" height="100%" filter="url(#gr)"/></svg>`;
+export const GRAIN = `<svg class="grain" width="100%" height="100%"><filter id="gr"><feTurbulence id="grain-seed" type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="1"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter><rect width="100%" height="100%" filter="url(#gr)"/></svg>`;
 
 /**
  * One page: brand CSS, the template's CSS and markup, and its seek function.
  * @param {{ css: string, body: string, seek: string, data: unknown, frame: Frame, alpha?: boolean, ground?: "night" | "paper" }} p
  */
-function page(p) {
+export function page(p) {
   const bg = p.alpha ? "transparent" : p.ground === "paper" ? "var(--paper)" : "var(--night)";
   return `<!doctype html><html><head><meta charset="utf-8"><style>${brandCss()}
 *{box-sizing:border-box;margin:0;padding:0}
