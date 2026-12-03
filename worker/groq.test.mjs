@@ -140,3 +140,38 @@ test("groqLook: one picture question to the free eyes model; the minute window i
   const day = groqLook({ apiKey: "k", fetch: /** @type {any} */ (async () => new Response("limit per day (RPD)", { status: 429 })), sleep: async () => {} });
   await assert.rejects(day("q", "u"), /429/);
 });
+
+test("the reply allowance is part of Groq's minute: the 2 Dec film's 8,192 max_tokens on a small prompt was the 413", async () => {
+  const { replyBudget, GROQ_MIN_REPLY } = await import("./groq.mjs");
+  // Films 4e994503 / 8e2835a2 died here: Requested 9421 = ~1,229 prompt + 8,192 declared reply.
+  assert.equal(replyBudget(1200, 8192), GROQ_PROMPT_LIMIT - 1200);
+  assert.equal(replyBudget(1200, 8192) + 1200, GROQ_PROMPT_LIMIT);
+  assert.equal(replyBudget(7000, 4096), GROQ_PROMPT_LIMIT - 7000);
+  // A prompt that fills the minute leaves no reply: the call is not offered to Groq at all.
+  assert.ok(replyBudget(7100, 4000) < GROQ_MIN_REPLY);
+
+  /** @type {any[]} */
+  const bodies = [];
+  const fetch = async (/** @type {any} */ _u, /** @type {any} */ init) => { bodies.push(JSON.parse(init.body)); return reply("ok"); };
+  const groq = groqModel({ apiKey: "k", fetch: /** @type {any} */ (fetch) });
+  const r = req("qa");
+  const promptT = promptTokens(groqMessages(r));
+  await groq.call({ ...r, maxTokens: 8192 });
+  assert.equal(bodies.length, 1);
+  assert.ok(bodies[0].max_tokens <= GROQ_PROMPT_LIMIT - promptT, `declared ${bodies[0].max_tokens} + prompt ${promptT} must fit ${GROQ_PROMPT_LIMIT}`);
+});
+
+test("a 413 that still says the request is too large is answered by a smaller reply, not by the film dying", async () => {
+  /** @type {number[]} */
+  const declared = [];
+  const fetch = async (/** @type {any} */ _u, /** @type {any} */ init) => {
+    declared.push(JSON.parse(init.body).max_tokens);
+    if (declared.length === 1) return new Response('{"error":{"message":"Request too large ... tokens per minute (TPM): Limit 8000, Requested 9421"}}', { status: 413 });
+    return reply("planned");
+  };
+  const groq = groqModel({ apiKey: "k", fetch: /** @type {any} */ (fetch), sleep: async () => {} });
+  const out = await groq.call({ ...req("qa"), maxTokens: 8192 });
+  assert.equal(out.text, "planned");
+  assert.equal(declared.length, 2);
+  assert.ok(declared[1] < declared[0], `the second request asks for a smaller reply (${declared.join(" then ")})`);
+});

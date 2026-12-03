@@ -325,10 +325,23 @@ export const STOCK_SOURCES = Object.freeze(["pixabay", "pexels"]);
  * @param {{ source?: string, title?: string | null }} c @param {string[]} names
  */
 export function aboutNames(c, names) {
-  const words = [...new Set(names.flatMap((n) => mainTerms(n)))];
-  if (!words.length) return true;
-  const title = String(c.title ?? "").toLowerCase();
-  return words.some((w) => new RegExp(`(^|[^\\p{L}\\p{N}])${w}(s|es)?($|[^\\p{L}\\p{N}])`, "u").test(title));
+  const title = String(c.title ?? "");
+  // The whole name as one word, so a file name written solid ("GoldenGateBridge-01.jpg") still names it.
+  const solid = (/** @type {string} */ s) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+  const titleSolid = solid(title);
+  const words = new Set(title.toLowerCase().split(/[^\p{L}\p{N}]+/u));
+  const has = (/** @type {string} */ t) => words.has(t) || words.has(`${t}s`) || (t.endsWith("s") && words.has(t.slice(0, -1)));
+  if (!names.some((n) => mainTerms(n).length)) return true;
+  for (const name of names) {
+    const terms = mainTerms(name);
+    if (!terms.length) continue;
+    // The name, whole: the shared head noun alone is not the name. A picture of the Aswan Dam does not name
+    // the Hoover Dam, and London Bridge does not name the Golden Gate, however alike the two look to CLIP.
+    if (name.trim() && titleSolid.includes(solid(name))) return true;
+    // The same name in another order ("The Golden Gate Bridge, seen from Marin"): every term present.
+    if (terms.every(has)) return true;
+  }
+  return false;
 }
 
 /**
