@@ -284,8 +284,12 @@ export function workerBrain(c, o = {}) {
       const body = { req: { stage: req.stage, system: req.system, messages: req.messages, maxTokens: req.maxTokens } };
       const tokens = promptTokensOf(req);
       let last = "", status = 0, daily = false, resetMs = 0;
+      // One call never waits longer than this in all (pacing, busy waits and retries together).
+      const began = now();
+      const cap = o.waitCapMs ?? 15 * 60_000;
       for (const model of models) {
         if (spent.has(model)) continue;
+        if (now() - began >= cap) break;
         // The minute's tokens first: wait until this prompt fits, so a burst never crosses 8,000 in a minute.
         const waitForMinute = bucket.waitMs(model, tokens);
         if (waitForMinute > 0) {
@@ -293,6 +297,7 @@ export function workerBrain(c, o = {}) {
           await sleep(waitForMinute + 250);
         }
         for (let attempt = 1; attempt <= retries; attempt += 1) {
+          if (now() - began >= cap) break;
           const t0 = Date.now();
           try {
             const r = await send(c, "/brain", { ...body, model });
