@@ -62,3 +62,24 @@ test("a short blink under 0.08 s is not a used black frame", () => {
   assert.equal(windowProblem(probe, 0, 4), "");
 });
 
+
+test("a text slate (white words on a flat black ground) is not a picture; footage and night scenes are", async () => {
+  const { isSlateFrame, slateShare } = await import("../src/clip-black.mjs");
+  // Measured with ffmpeg signalstats: a DVIDS-style slate, a lit scene, a dark scene with mid tones.
+  const slate = { t: 0, luma: 21.5, min: 3, low: 16, high: 16, max: 249, dif: 9.2 };
+  const scene = { t: 0, luma: 144.9, min: 19, low: 102, high: 170, max: 240, dif: 1.7 };
+  const night = { t: 0, luma: 45.6, min: 0, low: 0, high: 120, max: 130, dif: 2.2 };
+  const blackOnWhite = { t: 0, luma: 225, min: 10, low: 233, high: 235, max: 235 };
+  assert.equal(isSlateFrame(slate), true);
+  assert.equal(isSlateFrame(blackOnWhite), true);
+  assert.equal(isSlateFrame(scene), false);
+  assert.equal(isSlateFrame(night), false);
+  assert.equal(isSlateFrame({ t: 0, luma: 20 }), false, "no spread readings, never called a slate");
+  assert.equal(slateShare([slate, scene]), 0.5);
+  // A window opening on a 4 s slate moves past it.
+  const frames = Array.from({ length: 200 }, (_, i) => ({ ...(i < 100 ? slate : scene), t: i * 0.04 }));
+  const plan = planStart({ regions: [], frames, duration: 8 }, { from: 0, need: 3 });
+  assert.equal(plan.clean, true);
+  assert.ok(plan.start >= 4, `moved past the slate, got ${plan.start}`);
+  assert.match(windowProblem({ regions: [], frames }, 0, 3), /text slate/);
+});

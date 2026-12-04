@@ -51,6 +51,7 @@ gates, review, one revision round, release). Today the voice film only uses `mas
 Proof: one voice film run log that shows preflight → gates → revision → release, and the score line.
 
 ## PART 4. The eyes answer
+Taken by DEPT PICTURES, 4 Dec — not for freebuff.
 - GitHub Models answers every vision call with a plain "OK" (worker/vision-pool.mjs, 105 calls in run 47253377273:
   `Unexpected token 'O', "OK " is not valid JSON`). Find out why: wrong endpoint, the token needs `models: read`, or
   the response needs a different header. Fix it or drop the provider with one clear log line.

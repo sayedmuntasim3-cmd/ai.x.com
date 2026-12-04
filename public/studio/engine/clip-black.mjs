@@ -52,18 +52,50 @@ export function parseBlackdetect(text) {
  * @param {string} text @returns {{ t: number, luma: number }[]}
  */
 export function parseLuma(text) {
-  /** @type {{ t: number, luma: number }[]} */
+  /** @type {{ t: number, luma: number, low?: number, high?: number, min?: number, max?: number, dif?: number }[]} */
   const out = [];
-  /** @type {{ t: number, luma: number } | null} */
+  /** @type {any} */
   let cur = null;
+  // The spread of the frame's luma (signalstats YLOW/YHIGH = 10th/90th percentile, YMIN/YMAX, YDIF = change
+  // from the frame before): what tells a text slate from a picture (see isSlateFrame).
+  const extra = { YLOW: "low", YHIGH: "high", YMIN: "min", YMAX: "max", YDIF: "dif" };
   for (const line of String(text ?? "").split("\n")) {
     const t = /pts_time:([\d.]+)/.exec(line);
     if (t) { if (cur) out.push(cur); cur = { t: Number(t[1]), luma: NaN }; continue; }
-    const y = /signalstats\.YAVG=([\d.]+)/.exec(line) ?? /lavfi\.signalstats\.YAVG=([\d.]+)/.exec(line);
-    if (y && cur) cur.luma = Number(y[1]);
+    const y = /signalstats\.YAVG=([\d.]+)/.exec(line);
+    if (y && cur) { cur.luma = Number(y[1]); continue; }
+    const m = /signalstats\.(YLOW|YHIGH|YMIN|YMAX|YDIF)=([\d.]+)/.exec(line);
+    if (m && cur) cur[extra[m[1]]] = Number(m[2]);
   }
   if (cur) out.push(cur);
   return out.filter((f) => Number.isFinite(f.luma));
+}
+
+/**
+ * A text slate, not a picture (film 477c6f27, Hyatt: ~20 shots were the opening slates of DVIDS b-roll videos,
+ * white words on black, "Key Bridge Response 2024 b-roll / Salvage crews use hydraulic shears ..."). A slate is
+ * one flat ground (90 % of its pixels within a few luma steps of each other) broken only by thin lettering far
+ * brighter (or darker) than the ground. A night scene has mid tones. (Frame-to-frame change, YDIF, is not
+ * used: a compressed static slate reads 7-9 on it, as much as slow footage.)
+ * Needs the spread readings; a frame without them is never called a slate.
+ * @param {{ luma: number, low?: number, high?: number, min?: number, max?: number, dif?: number }} f
+ */
+export function isSlateFrame(f) {
+  const { low, high, min, max } = f ?? {};
+  if (![low, high, min, max].every(Number.isFinite)) return false;
+  const flat = high - low <= SLATE.flat;
+  const letters = max - high >= SLATE.letters || low - min >= SLATE.letters;
+  return flat && letters;
+}
+
+/** The slate rule's numbers (8-bit luma): ground spread, lettering contrast. */
+export const SLATE = Object.freeze({ flat: 10, letters: 100 });
+
+/** The share of probed frames that are text slates. @param {any[]} frames */
+export function slateShare(frames) {
+  const usable = (frames ?? []).filter((f) => Number.isFinite(f?.luma));
+  if (!usable.length) return null;
+  return usable.filter(isSlateFrame).length / usable.length;
 }
 
 /** The share of probed frames that are black picture. @param {{ luma: number }[]} frames @param {number} [darkLuma] */
@@ -89,6 +121,8 @@ export function windowProblem(probe, start, need) {
   if (inside.length) return `${inside.length} black stretch${inside.length === 1 ? "" : "es"} inside the window (starts ${inside[0].start.toFixed(2)} s in the clip)`;
   const share = darkShare((probe?.frames ?? []).filter((f) => f.t >= start - 0.05 && f.t < start + need));
   if (share !== null && share > 0.25) return `${Math.round(share * 100)} % of the window's frames are black picture`;
+  const slates = slateShare((probe?.frames ?? []).filter((f) => f.t >= start - 0.05 && f.t < start + need));
+  if (slates !== null && slates > 0.05) return `${Math.round(slates * 100)} % of the window's frames are a text slate, not a picture`;
   return "";
 }
 
