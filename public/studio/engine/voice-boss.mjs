@@ -110,10 +110,35 @@ export function replanScenes(o) {
     }
     next.push(sh);
   }
+  // 3. Every scene a viewer walked out on changes (Dept Hook, 4 Dec 2026): Hyatt run 47316881380 sent 8 scenes back and
+  // re-planned 0 shots, because no shot there was a stiff card or over the hold limit. A leave scene the two rules above
+  // left alone gets its longest picture re-cut in two (a new picture, the opposite move); a scene too short for that
+  // comes in on a whip pan (the scene's TRANS, which the timeline draws with its whoosh), so the moment the viewer left is never the same on screen.
+  const leaves = new Set(o.findings.filter((f) => f.code === "panel-leave").map((f) => f.scene));
+  for (const sc of [...targets].filter((x) => leaves.has(x))) {
+    if (changes.length >= BOSS_ROUND.maxShots || changes.some((c) => c.scene === sc)) continue;
+    const mine = next.filter((x) => x.scene === sc && !DESIGNED_TYPES.includes(x.type));
+    const long = [...mine].sort((a, b) => b.seconds - a.seconds)[0];
+    if (!long) continue;
+    if (long.seconds >= 2.4) {
+      const at = shots.findIndex((x) => x.id === long.id);
+      const mid = Math.round(((long.start + long.end) / 2) * 1000) / 1000;
+      const alt = pictureSubject(long, Math.max(0, at)) || long.subject;
+      const n = next.filter((x) => x.scene === sc).length;
+      const k = next.indexOf(long);
+      next.splice(k, 1, { ...long, end: mid, seconds: Math.round((mid - long.start) * 1000) / 1000, boss: "rehook" },
+        { ...long, id: `${sc}-${n + 1}`, start: mid, seconds: Math.round((long.end - mid) * 1000) / 1000, subject: alt, type: long.type === "live-video" || long.type === "archival-video" ? long.type : "photo-2.5D", move: String(long.move).includes("push-in") ? "pull-out" : "push-in", sound: "", boss: "rehook" });
+      changes.push({ shot: long.id, scene: sc, action: "rehook" });
+    } else {
+      const k = next.indexOf(long);
+      next[k] = { ...long, boss: "rehook-whip" };
+      changes.push({ shot: long.id, scene: sc, action: "rehook-whip" });
+    }
+  }
   next.sort((a, b) => a.start - b.start || String(a.id).localeCompare(String(b.id)));
   // The markdown follows: the TYPE list is written from the shots, and a re-cut scene's SHOTS line names the added shots.
   let markdown = repairSceneTypes(o.markdown, next).markdown;
-  const cut = new Set(changes.filter((c) => c.action === "recut").map((c) => c.scene));
+  const cut = new Set(changes.filter((c) => c.action === "recut" || c.action === "rehook").map((c) => c.scene));
   if (cut.size) {
     markdown = markdown.split("\n").map((raw) => {
       const l = parseSceneLines(raw)[0];
@@ -124,6 +149,8 @@ export function replanScenes(o) {
       return setField(raw, "SHOTS", `${String(l.fields.SHOTS ?? "").trim()} ${planned.slice(have).map((x, k) => `(${have + k + 1}) ${x.rung ?? "R3"} ${x.subject}`).join(" ")}`.trim());
     }).join("\n");
   }
+  const whip = new Set(changes.filter((c) => c.action === "rehook-whip").map((c) => c.scene));
+  if (whip.size) markdown = markdown.split("\n").map((raw) => { const l = parseSceneLines(raw)[0]; return l && whip.has(l.sc) ? setField(raw, "TRANS", "whip pan") : raw; }).join("\n");
   return { shots: next, markdown, changes, hook: hookScore(next, o.scenes) };
 }
 
@@ -179,7 +206,8 @@ export function bossReviewMarkdown(r) {
   const lines = ["# Boss review (before render)", ""];
   if (r.skipped) lines.push(`No revision: ${r.skipped === "no-findings" ? "the reviewers found nothing to send back" : "the round limit was reached"}.`);
   else lines.push(`${r.findings.length} finding(s) from the viewer panel, QA audit, picture-in-story check and script agents; ${r.scenes.length} scene(s) sent back; ${r.changes.length} shot(s) re-planned. Panel stay score ${r.before ?? "n/a"} → ${r.after ?? "n/a"}${r.brain ? " (the free brain trimmed the list)" : " (code decision, no brain)"}.`);
-  for (const c of r.changes) lines.push(`- ${c.shot}: ${c.action === "recut" ? "held shot re-cut in two" : "stiff text card swapped for a picture"}`);
+  const said = { recut: "held shot re-cut in two", rehook: "a viewer left here: longest picture re-cut in two (new picture, new move)", "rehook-whip": "a viewer left here: the scene now comes in on a whip pan", "card-to-picture": "stiff text card swapped for a picture" };
+  for (const c of r.changes) lines.push(`- ${c.shot}: ${/** @type {any} */ (said)[c.action] ?? c.action}`);
   for (const f of r.findings.slice(0, 12)) lines.push(`- finding ${f.scene} (${f.source}): ${f.detail}`);
   return lines.join("\n") + "\n";
 }
