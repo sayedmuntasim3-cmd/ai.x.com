@@ -12,6 +12,12 @@ production. Never force-push, reset or delete branches; on a real conflict with 
   (`local/voice-film.mjs`, `voice-film.yml`) first. Anything that runs only in the Idea film is a bug to fix
   for voice, not a reason to work on Idea. Do not spend time on Idea → video unless he asks. This replaces
   the 28 Nov "two equal products" rule.
+- 4 Dec 2026, the standard every film is measured against (his words: "write it down"): **the best
+  documentaries in our niche on YouTube** (the craft ledger's top films). Hook in the first 30 seconds, attention
+  every few seconds, pictures that show exactly what is said, mechanism animations, effects, editing, sound,
+  thumbnail, title. Ours must be as good or better. A film is Ready only at 8/10 or more against that
+  standard; the Boss watches every frame before telling him anything, and fixes the platform (not the one
+  film) so the next film needs nobody.
 - 2 Dec 2026: the live site **https://ai-x-com.sayedmuntasim3.workers.dev/** IS the platform, and it is final.
   The earlier build was made by mistake: forget it, never restore it, never compare against it or copy its
   screens, and treat what this URL serves today as the only truth about the product.
