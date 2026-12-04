@@ -1,0 +1,73 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { LIMITS } from "../src/bossism.mjs";
+import { BOSS_ROUND, bossReviewMarkdown, bossReviewRound, collectFindings, replanScenes } from "../src/voice-boss.mjs";
+
+const scenes = [
+  { sc: "SC0001", start: 0, end: 8, narration: "a", words: [{ start: 0.2 }] },
+  { sc: "SC0002", start: 8, end: 20, narration: "b", words: [{ start: 8 }] },
+  { sc: "SC0003", start: 20, end: 30, narration: "c", words: [{ start: 20 }] },
+];
+const shots = () => [
+  { id: "SC0001-1", scene: "SC0001", start: 0, end: 8, seconds: 8, type: "photo-2.5D", rung: "R3", subject: "Hoover Dam", move: "push-in", sound: "" },
+  { id: "SC0002-1", scene: "SC0002", start: 8, end: 14, seconds: 6, type: "kinetic-type", rung: "R1", subject: "the line", move: "graphic", sound: "hit" },
+  { id: "SC0002-2", scene: "SC0002", start: 14, end: 20, seconds: 6, type: "photo-2.5D", rung: "R3", subject: "Colorado River", move: "push-in", sound: "" },
+  { id: "SC0003-1", scene: "SC0003", start: 20, end: 30, seconds: 10, type: "live-video", rung: "R3", subject: "Spillway", move: "push-in", sound: "" },
+];
+const markdown = [
+  "**SC0001** | 0:00:00-0:00:08 | C1 | NARR: a | SHOTS: (1) R3 Hoover Dam | TYPE: photo-2.5D",
+  "**SC0002** | 0:00:08-0:00:20 | C1 | NARR: b | SHOTS: (1) R1 kinetic card (2) R3 Colorado River | TYPE: kinetic-type; photo-2.5D",
+  "**SC0003** | 0:00:20-0:00:30 | C1 | NARR: c | SHOTS: (1) R3 Spillway | TYPE: live-video",
+].join("\n");
+const panel = { ran: true, stayScore: 5, why: "stiff text-on-screen diagrams lose momentum", leaves: [{ viewer: "the 19-year-old", scene: "SC0002", reason: "a text card again" }] };
+
+test("a panel leave re-plans that scene once: the stiff card becomes a picture", async () => {
+  const r = await bossReviewRound({ shots: shots(), scenes, markdown, panel, genre: "documentary" });
+  const sc2 = r.shots.filter((/** @type {any} */ s) => s.scene === "SC0002");
+  assert.equal(sc2[0].type, "photo-2.5D");
+  assert.equal(sc2[0].subject, "Colorado River");
+  assert.ok(r.changes.some((/** @type {any} */ c) => c.action === "card-to-picture" && c.scene === "SC0002"));
+  assert.match(r.markdown, /SC0002[^\n]*TYPE: photo-2\.5D; photo-2\.5D/);
+  assert.match(r.line, /^boss review: \d+ findings, \d+ shots re-planned, panel 5→/);
+});
+
+test("scenes with no finding are left alone, and the round runs once only", async () => {
+  const r = await bossReviewRound({ shots: shots(), scenes, markdown, panel, genre: "documentary" });
+  assert.deepEqual(r.shots.filter((/** @type {any} */ s) => s.scene === "SC0001")[0], shots()[0]);
+  const second = await bossReviewRound({ shots: r.shots, scenes, markdown: r.markdown, panel, round: LIMITS.maxRevisions + 1 });
+  assert.equal(second.skipped, "limit");
+  assert.equal(second.changes.length, 0);
+});
+
+test("bounds: scenes and shots are capped, the brain is called at most BOSS_ROUND.maxCalls times", async () => {
+  const many = Array.from({ length: 40 }, (_, i) => ({ sc: `SC${String(i + 1).padStart(4, "0")}`, start: i * 10, end: i * 10 + 10, narration: "x", words: [{ start: i * 10 }] }));
+  const ms = many.map((s, i) => ({ id: `${s.sc}-1`, scene: s.sc, start: s.start, end: s.end, seconds: 10, type: "photo-2.5D", rung: "R3", subject: `thing ${i}`, move: "push-in", sound: "" }));
+  const leaves = many.map((s) => ({ viewer: "v", scene: s.sc, reason: "slow" }));
+  let calls = 0;
+  const brain = { call: async () => { calls += 1; return { text: "```json\n{\"stayScore\": 7, \"leaves\": [], \"keep\": []}\n```" }; } };
+  const r = await bossReviewRound({ shots: ms, scenes: many, markdown: many.map((s) => `**${s.sc}** | 0:00:00-0:00:10 | C1 | NARR: x | SHOTS: (1) R3 x | TYPE: photo-2.5D`).join("\n"), panel: { ran: true, stayScore: 4, why: "slow", leaves }, brain, rePanel: async () => ({ ran: true, stayScore: 7, leaves: [] }) });
+  assert.ok(r.scenes.length <= BOSS_ROUND.maxScenes);
+  assert.ok(r.changes.length <= BOSS_ROUND.maxShots);
+  assert.ok(calls <= BOSS_ROUND.maxCalls);
+  assert.equal(r.after, 7);
+  assert.match(bossReviewMarkdown(r), /4 → 7/);
+});
+
+test("code-only path: brain=null still decides and re-plans from the findings", async () => {
+  const r = await bossReviewRound({ shots: shots(), scenes, markdown, panel, qa: { findings: [{ shot: "SC0003", code: "qa-G3", detail: "Static hold, nothing moves." }] }, brain: null });
+  assert.equal(r.brain, false);
+  assert.equal(r.calls, 0);
+  assert.ok(r.changes.some((/** @type {any} */ c) => c.action === "recut" && c.scene === "SC0003"));
+  const sc3 = r.shots.filter((/** @type {any} */ s) => s.scene === "SC0003");
+  assert.equal(sc3.length, 2);
+  assert.equal(sc3[0].end, sc3[1].start);
+  assert.equal(r.after, r.before);
+});
+
+test("findings map shot ids and script agents to scenes; no findings means no change", async () => {
+  const f = collectFindings({ shots: shots(), scenes, place: [{ shot: "SC0002-2", code: "wrong-place", detail: "x" }], script: [{ role: "research-geography", findings: [{ scene: "SC0001", detail: "y" }] }] });
+  assert.deepEqual(f.map((x) => x.scene).sort(), ["SC0001", "SC0002"]);
+  const r = await bossReviewRound({ shots: shots(), scenes, markdown, panel: { ran: true, stayScore: 9, leaves: [] } });
+  assert.equal(r.skipped, "no-findings");
+  assert.equal(replanScenes({ shots: shots(), scenes, markdown, targets: [], findings: [] }).changes.length, 0);
+});
