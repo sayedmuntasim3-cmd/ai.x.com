@@ -897,6 +897,13 @@ export async function rerankRun(o) {
   // Real records of the named thing (R2): Commons and NASA report width, licence and restrictions with the
   // search; the Internet Archive adds century footage (mission M3 item 1), read of the public-domain collections only.
   const archives = [wikimediaProvider({ perPage: 30 }), nasaProvider({ perPage: 20 }), internetArchiveProvider({ perPage: 12 })];
+  // The topic's own bank (hundreds of checked, on-subject pictures) goes first. It was left out here (`bank: false`),
+  // so Deepwater run 47291657798 ranked 1,621 candidates with 0 from the bank's 400 and used 63 pictures for 264 shots.
+  // The film's topic picks the bank when a shot's search does not name the event (engine/src/topic-banks.mjs filmText).
+  if (String(env.ZUPONA_BANK ?? "on").toLowerCase() !== "off") {
+    const bank = mediaProviders({ bank: { filmText: String(o.topic ?? beatsFile.topic ?? "") }, archives: false, fetch: get }).find((p) => p.id === "topic-bank");
+    if (bank) archives.unshift(bank);
+  }
   // More free sources, the ones the plan step already knows (Library of Congress, the Met, the Art Institute, Smithsonian with its key, DVIDS / Europeana / NARA with theirs):
   // a film of a hundred shots needs more distinct pictures than three archives hold (film dee52fd7 named 19). Openverse stays out (20 requests a minute would stall the pass).
   // ZUPONA_MORE_ARCHIVES=off keeps the three.
