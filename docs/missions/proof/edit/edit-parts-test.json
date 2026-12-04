@@ -1,0 +1,73 @@
+{
+ "partsTest": "Parts test, not a film: pictures are the motion kit's own Deepwater graphics only; the narration is a dam paragraph, so words and pictures differ on purpose.",
+ "seconds": 60,
+ "shots": 19,
+ "avgShot": 3.16,
+ "longestShot": 5,
+ "cutsInFirst30s": 11,
+ "notes": [
+  "pacing: 6 long shot(s) cut into 19 beats (longest now 5.0 s).",
+  "sound: 1 hit(s) left out (first spoken line, or less than 8 s after the last hit).",
+  "sound: 2 hit(s) moved off a spoken word (AUTO-WHOOSH 19.8s to 19.853s, AUTO-CREAK 35.1s to 35.377s)."
+ ],
+ "sfx": [
+  "AUTO-AMB-RIG@0",
+  "AUTO-AMB-RIG@10",
+  "AUTO-WHOOSH@19.853",
+  "AUTO-AMB-INDUSTRIAL@20",
+  "AUTO-RISER@28.4",
+  "AUTO-RUMBLE@30",
+  "AUTO-RISER@48.4",
+  "AUTO-AMB-STREET@50",
+  "AUTO-BOOM@50"
+ ],
+ "music": [
+  {
+   "cue": "M01",
+   "start": 0,
+   "end": 30
+  },
+  {
+   "cue": "M02",
+   "start": 30,
+   "end": 60
+  }
+ ],
+ "warnings": [
+  "pacing: 6 long shot(s) cut into 19 beats (longest now 5.0 s).",
+  "sound: 1 hit(s) left out (first spoken line, or less than 8 s after the last hit).",
+  "sound: 2 hit(s) moved off a spoken word (AUTO-WHOOSH 19.8s to 19.853s, AUTO-CREAK 35.1s to 35.377s).",
+  "Ambience without a recording, played as synthesised room tone: AUTO-AMB-INDUSTRIAL, AUTO-AMB-RIG, AUTO-AMB-STREET.",
+  "Music drops to near-silence for 2 s before the biggest reveal (flash reveal) at 50.0 s; 2 chapter swell(s).",
+  "Critic: The film is 60 s; a documentary is at least 120 s.",
+  "Critic: Only 0 designed moments a minute; the house style needs 1.2.",
+  "Critic: The first 30 s has 12 shots and 0 designed moments; the opening needs 3 shots and at least one designed moment.",
+  "Critic: 1 stretch(es) of black or empty picture (2 s): no frame of a film may ever be black.",
+  "Critic: The same footage comes back within 600 s 13 time(s): a loop the viewer sees.",
+  "Critic: 19 picture shot(s) fill less than 85% of the frame (worst 41%): the picture sits small inside black or a white border (SC0001-1, SC0001-1.2, SC0001-1.3, SC0001-1.4, SC0002-1). A picture must fill the frame.",
+  "Critic: 58 pair(s) of shots show the same picture (12 of them back to back): SC0002-1=SC0002-1.2, SC0002-1=SC0002-1.3, SC0002-1=SC0002-1.4, SC0002-1=SC0004-1.2. A picture appears once in a film.",
+  "Critic: A burned-in logo (a TV station's mark) is on screen in 2 clip(s): SC0003-1.2 (top-left), SC0004-1 (top-left). Reject the clip or crop the logo out.",
+  "Critic: 6 shot(s) holding one picture far too long (SC0001-1.4, SC0002-1.4, SC0003-1.4, SC0004-1.2, SC0005-1.2, SC0006-1.3). the same picture runs through 4 shots for 10 s (limit 9 s)"
+ ],
+ "master": {
+  "integratedLufs": -14,
+  "truePeakDbtp": -1.4,
+  "loudnessRangeLu": 4.6,
+  "black": [],
+  "freezes": [
+   {
+    "start": 40.6333,
+    "end": 48.3333
+   }
+  ],
+  "empty": [
+   {
+    "start": 2,
+    "end": 57,
+    "seconds": 55,
+    "brightness": 39.73,
+    "entropy": 0.609
+   }
+  ]
+ }
+}

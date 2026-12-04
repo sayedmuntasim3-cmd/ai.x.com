@@ -1,10 +1,14 @@
 // The editing and sound proof reel: 60 seconds through the film's OWN path (buildTimeline with cut pacing,
 // the synthesised sound layer, the free score, the ducking / swell / reveal-drop mix, the two-pass master).
-// Picture: the Deepwater motion-kit reel (docs/missions/proof/motion/kit/kit-reel.mp4), cut into per-scene
-// footage. Voice: the narrator test paragraph (docs/missions/proof/narrator/A.mp3). Music: render/score-synth.mjs.
-// Nothing is downloaded; every sound is generated.
+// PARTS TEST, not a film: the picture is the motion kit's own Deepwater graphics only (no archive or stock
+// footage, so nothing off-topic can appear), but the voice is the narrator test paragraph about a dam
+// (docs/missions/proof/narrator/A.mp3), so words and pictures do not match on purpose. It proves the edit,
+// the sound layer and the mix; it is named and reported as a parts test. Music: render/score-synth.mjs.
+// Nothing is downloaded; every sound is generated. The graphics carry their own titles, so the film's
+// overlays that would sit on the same corners (chapter title, source chip, lower third) and the punch-ins that
+// would crop them are switched off for this reel.
 //
-// Usage: PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers node render/edit-reel.mjs [--out docs/missions/proof/edit] [--work <dir>]
+// Usage: PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers node render/edit-reel.mjs [--out docs/missions/proof/edit] [--work <dir>] [--name edit-parts-test]
 import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -12,9 +16,12 @@ import { join, resolve } from "node:path";
 import { buildTimeline } from "../engine/src/timeline.mjs";
 import { renderFilm, measureMaster } from "./render-film.mjs";
 import { scoreKit } from "./score-synth.mjs";
+import { renderGraphicFile, loadPlaywright } from "./graphics/render-graphic.mjs";
+import { presetSpec } from "./graphics/motion-kit.mjs";
 
 const arg = (/** @type {string} */ k, /** @type {string} */ d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
 const out = resolve(arg("--out", "docs/missions/proof/edit"));
+const name = arg("--name", "edit-parts-test");
 const work = resolve(arg("--work", join(tmpdir(), "edit-reel-work")));
 mkdirSync(out, { recursive: true });
 mkdirSync(work, { recursive: true });
@@ -40,13 +47,25 @@ for (let k = 0; k < 6; k += 1) {
   ff(["-ss", String(cuts[k]), "-t", String(cuts[k + 1] - cuts[k]), "-i", voiceSrc, "-af", `aresample=48000${lead}`, "-ac", "1", voice[id]]);
 }
 
-// The footage: the Deepwater kit reel, one 10 s piece per scene, 1280x720.
-const kit = resolve("docs/missions/proof/motion/kit/kit-reel.mp4");
-const clips = [0, 1, 2, 3, 4, 5].map((k) => {
+// The footage: the motion kit's own Deepwater graphics, one 10.6 s piece per scene, 1280x720 (nothing else).
+const SRC = "Deepwater Horizon investigation, 2011";
+const GRAPHICS = /** @type {{ template: any, data: any }[]} */ ([
+  { template: "geomap", data: { lat: 28.74, lon: -88.37, label: "Macondo well", context: "Gulf of Mexico", source: SRC } },
+  { template: "mechanism", data: presetSpec("well", { source: SRC }) },
+  { template: "mechanism", data: presetSpec("cement", { source: SRC }) },
+  { template: "datachart", data: { title: "The Decision", source: "US Coast Guard and BOEMRE joint investigation", items: [{ label: "On board", value: 126, text: "126" }, { label: "Evacuated", value: 115, text: "115" }, { label: "Killed", value: 11, text: "11" }] } },
+  { template: "callout", data: { value: 11, text: "workers never came home", sub: "20 April 2010, Gulf of Mexico" } },
+  { template: "mechanism", data: presetSpec("buckling") },
+]);
+const pw = loadPlaywright();
+if (!pw) throw new Error("playwright is not installed");
+const browser = await pw.chromium.launch();
+const clips = [];
+for (const [k, g] of GRAPHICS.entries()) {
   const f = join(work, `kit-${k}.mp4`);
-  ff(["-ss", String(k * 10), "-t", "10.6", "-i", kit, "-vf", "scale=1280:720,fps=30", "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p", f]);
-  return f;
-});
+  clips.push(await renderGraphicFile({ template: g.template, data: g.data, width: 1280, height: 720, fps: 30, frames: Math.round(10.6 * 30), file: f, out: "", browser }));
+}
+await browser.close();
 
 const line = (/** @type {number} */ n, /** @type {string} */ chap, /** @type {string} */ narr, /** @type {string} */ rest, /** @type {string} */ cue) => {
   const a = (n - 1) * SCENE, b = n * SCENE;
@@ -61,7 +80,7 @@ const c1 = [
 ].join("\n");
 const c2 = [
   line(4, "C2", sentences[3], "SHOTS: (1) R3 the drill pipe buckling under pressure", "M02"),
-  line(5, "C2", sentences[4], "SHOTS: (1) 0:00:40-0:00:46 R3 the blowout on the rig; (2) 0:00:46-0:00:50 R1 counter card \"11\" | FX: FX-COUNTER", "M02"),
+  line(5, "C2", sentences[4], "SHOTS: (1) R3 the eleven workers lost on the rig", "M02"),
   line(6, "C2", sentences[5], "SHOTS: (1) R3 the burning platform at night | TRANS: white flash", "M02"),
 ].join("\n");
 const pick = (/** @type {string} */ scene, /** @type {number} */ shot, /** @type {number} */ k) => ({ scene, shot, start: 0, end: 10, rung: "R3", description: "", queries: ["q"], status: "found", query: "q", alternates: [], trace: [], pick: { id: `${scene}-${shot}`, source: "pexels", mediaUrl: `https://reel.local/${k}.mp4`, previewUrl: null, sourcePageUrl: "https://reel.local", creator: null, durationSeconds: 10.6, width: 1280, height: 720, licence: { licenseId: "OWN", name: "own reel (motion kit)", licenseUrl: null, attributionRequired: false, creator: null, sourcePageUrl: "" } } });
@@ -75,15 +94,19 @@ scoreKit({ cues: [{ cue: "M01", brief: "Low tense drone, sparse pulse; 66", bpm:
 /** @type {Record<string, string>} */
 const music = { M01: join(musicDir, "M01.wav"), M02: join(musicDir, "M02.wav") };
 
+// The graphics are finished pictures: no film overlay or crop goes on top of them.
+for (const v of timeline.video) { delete v.chapterTitle; delete v.title; v.chip = ""; delete v.punchIns; delete v.shakes; v.motion = "none"; }
+
 const clipByUrl = (/** @type {string} */ url) => clips[Number(/\/(\d)\.mp4$/.exec(url)?.[1])];
-const outFile = join(out, "edit-reel.mp4");
+const outFile = join(out, `${name}.mp4`);
 const report = await renderFilm({ timeline, workDir: join(work, "render"), outFile, voice, music, fetchClip: async (url) => clipByUrl(url), concurrency: 2, log: (l) => console.log(l) });
 const lens = timeline.video.filter((v) => v.type !== "black").map((v) => v.end - v.start);
 const first30 = timeline.video.filter((v) => v.start > 0 && v.start < 30).length;
 const summary = {
+  partsTest: "Parts test, not a film: pictures are the motion kit's own Deepwater graphics only; the narration is a dam paragraph, so words and pictures differ on purpose.",
   seconds: timeline.durationSeconds, shots: lens.length, avgShot: Math.round((lens.reduce((a, b) => a + b, 0) / lens.length) * 100) / 100, longestShot: Math.round(Math.max(...lens) * 100) / 100,
   cutsInFirst30s: first30, notes: timeline.notes, sfx: timeline.sfx.map((s) => `${s.token}@${s.start}`), music: timeline.music, warnings: report.warnings ?? [],
   master: await measureMaster(outFile).catch((e) => String(e)),
 };
-writeFileSync(join(out, "edit-reel.json"), JSON.stringify(summary, null, 1) + "\n");
+writeFileSync(join(out, `${name}.json`), JSON.stringify(summary, null, 1) + "\n");
 console.log(JSON.stringify({ ...summary, notes: undefined, warnings: undefined }, null, 1));
