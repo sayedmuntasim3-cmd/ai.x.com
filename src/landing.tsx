@@ -262,7 +262,6 @@ export default function Landing() {
 
       <main id="main">
         {route.screen === "home" && (
-        <>
         <section className={`${container} relative z-10 pt-6 sm:pt-12 lg:pt-16`} aria-labelledby="hero-title">
           <h1
             id="hero-title"
@@ -276,26 +275,9 @@ export default function Landing() {
             Turn your ideas into stunning, cinematic documentaries — researched, sourced and ready to publish.
           </p>
         </section>
-
-        <section className={`${container} relative z-10 mt-8 flex flex-wrap items-center gap-3`} aria-label={t("home.start", lang)}>
-          <a
-            href={href.create}
-            className="inline-flex h-12 items-center gap-2 rounded-full bg-brand-gradient px-6 text-[15px] font-semibold text-white shadow-cta transition hover:brightness-110"
-          >
-            <SparkleIcon size={18} /> {t("home.start", lang)}
-          </a>
-          <a
-            href={href.films}
-            className="inline-flex h-12 items-center gap-2 rounded-full border border-line-strong px-6 text-[15px] font-medium text-ink transition hover:border-ink/40"
-          >
-            <FilmIcon size={18} /> {t("home.films", lang)}
-          </a>
-        </section>
-        </>
         )}
 
         {route.screen === "create" && (
-        <>
         <section className={`${container} relative z-10 pt-2 sm:pt-4`} aria-labelledby="create-title">
           <p className={eyebrow}>{t("nav.create", lang)}</p>
           <h1 id="create-title" className="mt-2 font-serif text-[34px] font-normal leading-[1.05] tracking-[-0.02em] text-ink sm:text-[46px]">
@@ -303,7 +285,9 @@ export default function Landing() {
           </h1>
           <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-ink-2 sm:text-[16px]">{t("create.sub", lang)}</p>
         </section>
+        )}
 
+        {(route.screen === "home" || route.screen === "create") && (
         <section
           id="studio"
           aria-label="Documentary studio"
@@ -339,7 +323,6 @@ export default function Landing() {
             />
           )}
         </section>
-        </>
         )}
 
         {route.screen === "films" && <MyFilmsScreen />}
