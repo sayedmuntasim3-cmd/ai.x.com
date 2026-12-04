@@ -23,6 +23,34 @@ const CC0 = /publicdomain\/zero|creative commons 0|^cc0$/i;
 const DURATION = { AMB: "[8 TO 180]", FX: "[0.1 TO 8]", DES: "[0.2 TO 12]" };
 
 /**
+ * Real CC0 recordings for the timeline's own AUTO-* sounds (engine/src/timeline.mjs). Without them every bed
+ * is filtered noise (the Deepwater film's "ocean" and "rig" were brown noise). Designed sounds (whoosh, click,
+ * riser, glitch) stay synthesised; the file named after the token replaces the synth in render-film.mjs.
+ * @type {SoundEntry[]}
+ */
+export const AUTO_SOUNDS = Object.freeze([
+  { token: "AUTO-AMB-OCEAN", name: "open sea", phrases: ["ocean waves ambience open sea", "sea waves calm"] },
+  { token: "AUTO-AMB-RIG", name: "offshore rig", phrases: ["oil rig ambience machinery", "industrial machinery hum large"] },
+  { token: "AUTO-AMB-WIND", name: "wind", phrases: ["wind ambience outdoor", "strong wind"] },
+  { token: "AUTO-AMB-HALL", name: "large hall", phrases: ["large hall room tone", "empty hall ambience"] },
+  { token: "AUTO-AMB-CROWD", name: "crowd", phrases: ["crowd murmur indoor", "crowd ambience"] },
+  { token: "AUTO-AMB-STREET", name: "city street", phrases: ["city street ambience", "traffic distant"] },
+  { token: "AUTO-AMB-INDUSTRIAL", name: "factory", phrases: ["factory ambience", "industrial ambience"] },
+  { token: "AUTO-AMB-ROOM", name: "room tone", phrases: ["room tone quiet", "room tone"] },
+  { token: "AUTO-BOOM", name: "distant explosion", phrases: ["distant explosion", "explosion boom"] },
+  { token: "AUTO-IMPACT", name: "heavy metal impact", phrases: ["heavy metal impact", "metal hit large"] },
+  { token: "AUTO-RUMBLE", name: "deep rumble", phrases: ["deep rumble", "earth rumble low"] },
+  { token: "AUTO-CREAK", name: "metal creak", phrases: ["metal creak stress", "steel creak"] },
+]);
+
+/** The duration window of a token: ambience beds loop, everything else is a short effect. @param {string} token */
+export function soundKind(token) {
+  if (token.startsWith("AUTO-AMB-") || token === "AUTO-ROOM") return "AMB";
+  if (token.startsWith("AUTO-")) return "FX";
+  return /** @type {keyof typeof DURATION} */ (token.split("-")[1]);
+}
+
+/**
  * The sound bible of S4 (rows "| SND-FX-05 | Scissors snip | "scissors snip close," "barber scissors" | ... |").
  * @param {string} s4
  * @returns {SoundEntry[]}
@@ -60,7 +88,7 @@ export async function fetchSoundKit(o) {
   };
   for (const e of o.entries) {
     if (["mp3", "wav", "ogg", "flac", "m4a"].some((x) => existsSync(join(o.outDir, `${e.token}.${x}`)))) { result.kept += 1; continue; }
-    const kind = /** @type {keyof typeof DURATION} */ (e.token.split("-")[1]);
+    const kind = /** @type {keyof typeof DURATION} */ (soundKind(e.token));
     let done = false;
     for (const phrase of e.phrases) {
       const filter = `license:"Creative Commons 0" duration:${DURATION[kind]}`;
@@ -93,9 +121,14 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const args = /** @type {Record<string, string>} */ ({});
   for (let i = 2; i < process.argv.length; i += 2) args[process.argv[i].replace(/^--/, "")] = process.argv[i + 1];
   const apiKey = process.env.FREESOUND_API_KEY;
-  if (!apiKey || !args.out || !(args.run || (args.api && args.id))) {
-    console.error("Usage: FREESOUND_API_KEY=... node render/sound-kit.mjs (--run <folder> | --api <site> --id <film id>) --out sfx/");
+  if (!apiKey || !args.out || !(args.run || args.auto || (args.api && args.id))) {
+    console.error("Usage: FREESOUND_API_KEY=... node render/sound-kit.mjs (--run <folder> | --api <site> --id <film id> | --auto all) --out sfx/");
     process.exit(2);
+  }
+  if (args.auto) {
+    const r = await fetchSoundKit({ entries: [...AUTO_SOUNDS], apiKey, outDir: args.out, log: (l) => console.log(l) });
+    console.log(JSON.stringify(r, null, 1));
+    process.exit(0);
   }
   const s4 = await loadRunText(args.run ? { dir: args.run } : { api: args.api.replace(/\/$/, ""), id: args.id }, "s4.md");
   if (!s4) { console.error("No s4.md in this run."); process.exit(1); }
