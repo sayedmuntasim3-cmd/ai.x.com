@@ -4,7 +4,7 @@
 // Playwright is optional: when it is missing, graphicsAvailable() is false and the film keeps its ffmpeg cards.
 import { spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { existsSync, renameSync, rmSync } from "node:fs";
+import { existsSync, renameSync, rmSync, statSync } from "node:fs";
 import { extname } from "node:path";
 import { createRequire } from "node:module";
 import { TEMPLATES } from "./templates.mjs";
@@ -23,7 +23,7 @@ export function graphicsAvailable() {
 
 /**
  * @param {{ template: import("./templates.mjs").TemplateName, data: any, out: string, width?: number, height?: number, fps?: number,
- *   seconds?: number, frames?: number, alpha?: boolean, ffmpeg?: string, browser?: any, scale?: number, timeoutMs?: number }} o
+ *   seconds?: number, frames?: number, alpha?: boolean, ffmpeg?: string, browser?: any, scale?: number, timeoutMs?: number, png?: boolean }} o
  * @returns {Promise<{ out: string, frames: number, alpha: boolean }>}
  */
 export async function renderGraphic(o) {
@@ -40,7 +40,9 @@ export async function renderGraphic(o) {
   const enc = alpha
     ? ["-c:v", "prores_ks", "-profile:v", "4444", "-pix_fmt", "yuva444p10le", "-vendor", "apl0"]
     : ["-c:v", "libx264", "-preset", "medium", "-crf", "16", "-pix_fmt", "yuv420p", "-movflags", "+faststart"];
-  const ff = spawn(o.ffmpeg ?? "ffmpeg", ["-v", "error", "-y", "-f", "image2pipe", "-framerate", String(fps), "-c:v", alpha ? "png" : "mjpeg", "-i", "-", "-frames:v", String(frames), "-r", String(fps), ...enc, o.out], { stdio: ["pipe", "ignore", "pipe"] });
+  // PNG frames for alpha, and for the second try of an opaque graphic whose JPEG frames did not make a playable file.
+  const png = alpha || o.png === true;
+  const ff = spawn(o.ffmpeg ?? "ffmpeg", ["-v", "error", "-y", "-f", "image2pipe", "-framerate", String(fps), "-c:v", png ? "png" : "mjpeg", "-i", "-", "-frames:v", String(frames), "-r", String(fps), ...enc, o.out], { stdio: ["pipe", "ignore", "pipe"] });
   let err = "";
   ff.stderr.on("data", (b) => { err += b; });
   // ffmpeg that exits early closes its stdin: the write error is reported through `done`, never thrown unhandled.
@@ -65,7 +67,7 @@ export async function renderGraphic(o) {
     await bounded(p.evaluate(() => document.fonts.ready), "the fonts");
     for (let i = 0; i < frames; i += 1) {
       await bounded(p.evaluate((t) => /** @type {any} */ (window).__seek(t), i / fps), `frame ${i}`);
-      const shot = await bounded(p.screenshot(alpha ? { type: "png", omitBackground: true } : { type: "jpeg", quality: 94 }), `frame ${i}`);
+      const shot = await bounded(p.screenshot(alpha ? { type: "png", omitBackground: true } : png ? { type: "png" } : { type: "jpeg", quality: 94 }), `frame ${i}`);
       if (exited) break;
       // Wait for the pipe to drain, or for ffmpeg to end: a drain that never comes must not hang.
       if (!ff.stdin.write(shot)) await bounded(new Promise((r) => { ff.stdin.once("drain", r); ff.once("close", r); }), `frame ${i} to ffmpeg`);
@@ -108,11 +110,26 @@ export function renderGraphicFile(o, deps = {}) {
   if (running) return running;
   const job = (async () => {
     const tmp = `${o.file}.${process.pid}-${randomBytes(4).toString("hex")}.part${extname(o.file) || ".mp4"}`; // the container follows the file name: a ProRes alpha graphic is a .mov
+    const probe = deps.probe ?? ((/** @type {string} */ f) => playable(f, o.ffprobe));
+    // Two tries: the second sends PNG frames (lossless, no JPEG decoder in the way) and says what the first one left.
+    // Every CI part of the Hyatt film (477c6f27) lost its first callout this way and, with it, every designed card.
+    /** @type {string[]} */
+    const why = [];
     try {
-      await (deps.render ?? renderGraphic)({ ...o, out: tmp });
-      if (!(await (deps.probe ?? ((f) => playable(f, o.ffprobe)))(tmp))) throw new Error(`graphic ${o.template}: the encoded file is not a playable video`);
-      renameSync(tmp, o.file);
-      return o.file;
+      for (const png of [false, true]) {
+        try {
+          await (deps.render ?? renderGraphic)({ ...o, out: tmp, ...(png ? { png: true } : {}) });
+          if (await probe(tmp)) { renameSync(tmp, o.file); return o.file; }
+          why.push(`${png ? "png" : "jpeg"} frames: not playable (${existsSync(tmp) ? statSync(tmp).size : 0} bytes)`);
+        } catch (error) {
+          const m = error instanceof Error ? error.message : String(error);
+          // A wedged page or a hung encoder is not helped by a second try; it fails at once.
+          if (/did not finish in time/.test(m)) throw error;
+          why.push(`${png ? "png" : "jpeg"} frames: ${m.slice(0, 200)}`);
+        }
+        rmSync(tmp, { force: true });
+      }
+      throw new Error(`graphic ${o.template}: the encoded file is not a playable video (${why.join("; ")})`);
     } catch (error) {
       rmSync(tmp, { force: true });
       throw error;
