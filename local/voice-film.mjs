@@ -45,6 +45,7 @@ import { meaningTable, parseTanzilText, passageMeaning, planMeanings } from "../
 import { directQuranFilm, shotTable } from "../engine/src/quran-director.mjs";
 import { voiceSpans } from "../engine/src/voice-analyze.mjs";
 import { decodeWav } from "../engine/src/wav.mjs";
+import { applyCrewGraphics, crewLine } from "../engine/src/research-crew.mjs";
 import { planVoiceVisuals, quranVisualAdabGuard, respellNames, voiceScore, withMusic } from "../engine/src/voice-visuals.mjs";
 import { checkShotScript } from "../engine/src/shot-script.mjs";
 import { DESIGNED_TYPES, GENRE_RHYTHM, auditVoiceFilm, directEdit, planBeats, planShots, worldBrief } from "../engine/src/shot-plan.mjs";
@@ -635,6 +636,14 @@ export async function pictures(o) {
   const plan = resume?.shots
     ? { markdown: r.markdown, genre: resume.shots.genre ?? director.genre, world: resume.shots.world ?? director.world, hook: resume.shots.hook, shots: resume.shots.shots, findings: resume.shots.findings ?? [], edit: [] }
     : planShots({ markdown: r.markdown, scenes: u.scenes, beats: director.beats, world: director.world, genre: director.genre, topic: o.topic, structure: u.structure, rhythm });
+  // The research crew (engine/src/research-crew.mjs): exact queries already went into the picture plan; a number, place or
+  // mechanism it found may turn ONE shot of a scene into a kit graphic. run/research-crew.json keeps what it found.
+  if (r.crew && !resume?.shots) {
+    const g = applyCrewGraphics(plan, r.crew.scenes);
+    plan.markdown = g.markdown; plan.shots = g.shots;
+    await writeFile(join(o.out, "research-crew.json"), JSON.stringify({ seeables: r.crew.scenes, shotsWithExactQueries: r.crewShots, graphics: g.ids, brainUsed: r.crew.brainUsed, dropped: r.crew.dropped }, null, 1));
+    messages.push(msg("voice.researchCrew", { line: crewLine(r.crew, r.crewShots, g.graphics) }));
+  }
   const lens = plan.shots.map((x) => x.seconds).sort((a, b) => a - b);
   const designed = plan.shots.filter((x) => DESIGNED_TYPES.includes(x.type));
   const planMessages = [

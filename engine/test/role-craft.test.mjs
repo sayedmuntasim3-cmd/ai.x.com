@@ -58,7 +58,7 @@ test("V4 picture pass sends the motion, colour, archive and query roles' own wor
   const { seen, brain } = spy();
   await planVoiceVisuals({ scenes, structure: u.structure, topic, brain });
   assert.ok(seen.length > 0);
-  for (const s of seen) {
+  for (const s of seen.filter((x) => x.stage !== "RC")) {
     assert.equal(s.stage, "V4");
     for (const r of roleCraftRoles("V4")) for (const l of r.lines) assert.ok(s.system.includes(l), `${r.id}: ${l.slice(0, 50)}`);
     assert.match(s.system, /Restraint is quality/);
