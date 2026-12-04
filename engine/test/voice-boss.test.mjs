@@ -71,3 +71,10 @@ test("findings map shot ids and script agents to scenes; no findings means no ch
   assert.equal(r.skipped, "no-findings");
   assert.equal(replanScenes({ shots: shots(), scenes, markdown, targets: [], findings: [] }).changes.length, 0);
 });
+
+test("the brain may strike findings but never a scene a viewer left: those stay sent back", async () => {
+  const brain = { call: async () => ({ text: "```json\n{\"keep\": [\"SC0003\"]}\n```" }) };
+  const leftPanel = { ran: true, stayScore: 4, why: "slow", leaves: [{ scene: "SC0002", viewer: "v1", reason: "lost" }] };
+  const r = await bossReviewRound({ shots: shots(), scenes, markdown, panel: leftPanel, qa: { findings: [{ shot: "SC0003", code: "qa-G3", detail: "Static hold, nothing moves." }] }, brain });
+  assert.ok(r.scenes.includes("SC0002"), JSON.stringify(r.scenes));
+});

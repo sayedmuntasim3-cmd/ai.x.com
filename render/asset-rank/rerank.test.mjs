@@ -157,6 +157,14 @@ test("eyes: green screens, cartoons and weddings are not footage unless the shot
   assert.equal(notFootage("barber, chair, salon", ["barber chair"]), "");
 });
 
+test("eyes: waving flags, eagles, sunsets and presidents are not documentary footage unless asked for", async () => {
+  const { notFootage } = await import("./rerank.mjs");
+  assert.equal(notFootage("american flag waving in the wind", ["burning offshore rig"]), "not footage");
+  assert.equal(notFootage("President in the Oval Office", ["consent decree 2016"]), "not footage");
+  assert.equal(notFootage("sunset over the sea", ["oil slick gulf"]), "not footage");
+  assert.equal(notFootage("flag at half mast", ["flag at half mast for the crew"]), "");
+});
+
 test("records: every pick is classed A-E; CGI and AI are never evidence", async () => {
   const { recordClass } = await import("./rerank.mjs");
   assert.equal(recordClass({ source: "pixabay", title: "rolls royce 3d, black, car, rendering" }, false), "D");

@@ -205,6 +205,11 @@ export function qualityHallucination(lines) {
       if (unit.test(tail)) continue;
       // allow a number that is immediately followed by a named entity or a year-like token
       if (/\b\d{4}\b/.test(m[0])) continue;
+      // A date ("July 17, 1981") or a counted thing ("114 people", "11 men", "3 wells") is its own context:
+      // the Hyatt film flagged both as bare numbers.
+      if (/\b(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?\s*$/i.test(s.slice(Math.max(0, idx - 12), idx))) continue;
+      const next = /^\d[\d,.]*\s+([A-Za-z][A-Za-z-]+)/.exec(tail)?.[1]?.toLowerCase();
+      if (next && !/^(?:and|or|but|the|a|an|to|of|in|on|at|is|was|were|are|by|for|with|that|which|then|so|as|it)$/.test(next)) continue;
       out.push({ role: "quality-hallucination", scene: l.sc, code: "bare-number", severity: "warn", detail: `"${m[0]}" is stated without a unit or context ("${s.slice(0, 90)}")`, fix: "Add the unit or the context the number refers to, or move it to a claim with evidence." });
       break; // one finding per sentence
     }

@@ -260,7 +260,7 @@ export function uploadKit(o) {
   if (o.medical) advice.push("চিকিৎসা পরামর্শ নয় / not medical advice");
   if (o.sponsoredBy) advice.push(`Sponsored by ${o.sponsoredBy} (paid promotion) — on screen within the first 30 s.`);
   const title = ranked.titles[0] ?? clip(topic, KIT.titleMaxChars);
-  const thumbnails = o.thumbnailBriefs ?? thumbnailBriefs({ words: o.thumbWords ?? [], title });
+  const thumbnails = o.thumbnailBriefs ?? thumbnailBriefs({ words: o.thumbWords ?? [], title, topic, narration: scenes.map((s) => s.narration).join(" ") });
   const description = descriptionFor({ hook, chapters, sources: o.sources, aiDisclosure: o.aiDisclosure !== false, cta: o.cta, advice });
   const contract = titleContract(title, opening);
   const checks = [

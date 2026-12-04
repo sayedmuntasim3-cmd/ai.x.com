@@ -265,14 +265,35 @@ export function thumbnailWords(text, title = "") {
 }
 
 /**
+ * Three thumbnail lines (2–4 words each) drawn from the film's own words: the starkest counted number
+ * ("114 PEOPLE"), the shortest punchy sentence ("THEY CAME TO DANCE"), and the event's own name.
+ * @param {string} narration @param {string} topic @returns {string[]}
+ */
+export function filmThumbWords(narration, topic) {
+  const text = String(narration ?? "");
+  const out = [];
+  const num = /\b(\d[\d,.]*)\s+(people|men|women|workers|lives|dead|killed|feet|tons|days|hours|barrels|gallons|miles|floors|million|billion)\b/i.exec(text);
+  if (num) out.push(`${num[1]} ${num[2]}`);
+  const short = text.split(/(?<=[.!?])\s+/).map((x) => x.replace(/[.!?"“”]/g, "").trim()).filter((x) => { const n = x.split(/\s+/).length; return n >= 2 && n <= 4; })[0];
+  if (short) out.push(short);
+  const name = String(topic ?? "").split(/[,:(]/)[0].replace(/^the\s+/i, "").split(/\s+/).slice(0, 3).join(" ");
+  if (name) out.push(name);
+  const year = /\b(1[89]\d\d|20\d\d)\b/.exec(text)?.[1];
+  while (out.length < 3) out.push(out.length === 0 && name ? name : year ? `${name ? name.split(" ")[0] + " " : ""}${year}`.trim() : "WHAT FAILED");
+  return out.slice(0, 3).map((x) => x.toUpperCase());
+}
+
+/**
  * The three thumbnail briefs of a film (TH-A, TH-B, TH-C) for YouTube's
  * Test & Compare, each with its own promise and the same legibility rules:
  * 1280×720, 2–4 words, text large enough to read at 168×94.
- * @param {{ words?: string[], strongest?: string, title?: string }} [o]
+ * @param {{ words?: string[], strongest?: string, title?: string, narration?: string, topic?: string }} [o]
  */
 export function thumbnailBriefs(o = {}) {
   const given = (o.words ?? []).filter(Boolean);
-  const fallback = ["THE TEST LIED", "IT PASSED", "10 HOURS LATER"];
+  // Missing words come from the film itself, never fixed placeholder text (every voice film's kit used to carry
+  // "THE TEST LIED / IT PASSED / 10 HOURS LATER" whatever its subject).
+  const fallback = filmThumbWords(o.narration ?? "", o.topic ?? o.title ?? "");
   const briefs = [0, 1, 2].map((k) => {
     const text = given[k] ?? fallback[k];
     const checked = thumbnailWords(text, o.title ?? "");
