@@ -1,0 +1,55 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { GOOD_BEAT_BONUS, GOOD_BONUS, emptyMemory, findingsToPictures, goodBonus, isKnownBad, isKnownGood, mergeMemory, normalizeMemory, pictureKey, refuseKnownBad, remember, topicSlug } from "./picture-memory.mjs";
+
+test("topic slug and picture key ignore noise", () => {
+  assert.equal(topicSlug("Deepwater Horizon (2010)!"), "deepwater-horizon-2010");
+  assert.equal(pictureKey("https://x/a.jpg?token=1#f"), "https://x/a.jpg");
+  assert.equal(pictureKey("data:image/png;base64,AAA"), "");
+});
+
+test("a bad verdict refuses the url before download; a good one never does", () => {
+  const mem = emptyMemory("t");
+  remember(mem, { url: "https://x/flag.jpg?a=1", yes: false, reason: "flag" });
+  remember(mem, { url: "https://x/rig.jpg", yes: true, beat: "the rig burned for two days" });
+  assert.equal(isKnownBad(mem, "https://x/flag.jpg?other=2"), true);
+  assert.equal(isKnownGood(mem, "https://x/rig.jpg"), true);
+  const { kept, refused } = refuseKnownBad(mem, [{ previewUrl: "https://x/flag.jpg" }, { previewUrl: "https://x/rig.jpg" }, { previewUrl: "https://x/new.jpg" }]);
+  assert.equal(refused, 1);
+  assert.equal(kept.length, 2);
+});
+
+test("a critic finding makes a picture bad unless the eyes verified it twice", () => {
+  const mem = emptyMemory("t");
+  remember(mem, { url: "https://x/a.jpg", yes: true });
+  remember(mem, { url: "https://x/a.jpg", finding: "critic.pictureOutOfPlace: shows another place" });
+  assert.equal(isKnownBad(mem, "https://x/a.jpg"), true);
+  remember(mem, { url: "https://x/a.jpg", yes: true });
+  assert.equal(isKnownBad(mem, "https://x/a.jpg"), false);
+  assert.equal(isKnownGood(mem, "https://x/a.jpg"), false, "a finding stops it being preferred");
+});
+
+test("known-good gets a small bonus, more for matching beat words, nothing for unknowns", () => {
+  const mem = emptyMemory("t");
+  remember(mem, { url: "https://x/rig.jpg", yes: true, beat: "the platform exploded at night" });
+  assert.equal(goodBonus(mem, { previewUrl: "https://x/rig.jpg" }, "an explosion on the platform"), GOOD_BONUS + GOOD_BEAT_BONUS);
+  assert.equal(goodBonus(mem, { previewUrl: "https://x/rig.jpg" }, "the inquiry findings"), GOOD_BONUS);
+  assert.equal(goodBonus(mem, { previewUrl: "https://x/none.jpg" }, "x"), 0);
+});
+
+test("memory loads from anything and merges without counts going down", () => {
+  assert.deepEqual(normalizeMemory("nonsense", "t").pictures, {});
+  const a = emptyMemory("t"); remember(a, { url: "https://x/a.jpg", yes: false });
+  const b = emptyMemory("t"); remember(b, { url: "https://x/a.jpg", yes: false }); remember(b, { url: "https://x/b.jpg", yes: true });
+  const m = mergeMemory(a, b);
+  assert.equal(m.pictures["https://x/a.jpg"].no, 1);
+  assert.equal(Object.keys(m.pictures).length, 2);
+});
+
+test("findings are turned into the pictures that were on the shots", () => {
+  const media = { shots: [{ id: "S1", sentence: "the fire", pick: { previewUrl: "https://x/a.jpg" } }, { id: "S2", pick: { previewUrl: "https://x/b.jpg" } }] };
+  const out = findingsToPictures(media, [{ findings: [{ shot: "S1", code: "x", severity: "block", reason: "blurred" }, { shot: "S2", severity: "warn", reason: "minor" }, { shot: "S9", severity: "block" }] }]);
+  assert.equal(out.length, 1);
+  assert.equal(out[0].url, "https://x/a.jpg");
+  assert.equal(out[0].beat, "the fire");
+});

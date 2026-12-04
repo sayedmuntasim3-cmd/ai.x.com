@@ -30,7 +30,7 @@ test("llava answers when llama does not", async () => {
   const out = await askWorkersVision(ai, { question: "q", picture: await pictureBytes(PIC) });
   assert.deepEqual([out.text, out.model], ["a rig", "@cf/llava-hf/llava-1.5-7b-hf"]);
   assert.equal(visionText({ result: { response: " x " } }), "x");
-  assert.ok(VISION_RELAY_CAP > 0 && VISION_RELAY_CAP <= 60);
+  assert.ok(VISION_RELAY_CAP > 0 && VISION_RELAY_CAP * 38 <= 3500);
 });
 
 test("when no model answers, the real errors are named", async () => {

@@ -11,7 +11,17 @@
  *   @cf/llava-hf/llava-1.5-7b-hf
  */
 
-export const VISION_RELAY_CAP = 30;
+/**
+ * Looks per film, from Cloudflare's published Workers AI pricing (developers.cloudflare.com/workers-ai/platform/pricing,
+ * read 4 Dec 2026): llama-3.2-11b-vision-instruct costs 4,410 neurons per million input tokens and 61,493 per million
+ * output tokens; the free allowance is 10,000 neurons a day (resets 00:00 UTC).
+ * One look, worst case: a 4-tile picture is about 6,500 input tokens (28.7 neurons) and the answer is capped at
+ * 150 tokens (9.2 neurons) = about 38 neurons; a typical look (one tile, a short answer) is about 11.
+ * 90 looks a film = 3,420 neurons worst case, so a film uses at most a third of the day and two films fit.
+ * Remote eyes are only the second opinion (hook and disagreements, render/asset-rank/eyes.mjs), so 90 is plenty.
+ */
+export const VISION_NEURONS_PER_LOOK_WORST = 38;
+export const VISION_RELAY_CAP = 90;
 export const VISION_RELAY_MODELS = Object.freeze(["@cf/meta/llama-3.2-11b-vision-instruct", "@cf/llava-hf/llava-1.5-7b-hf"]);
 const MAX_PICTURE_BYTES = 4 * 1024 * 1024;
 
@@ -53,10 +63,10 @@ export async function askWorkersVision(ai, { question, picture, models = VISION_
   for (const model of models) {
     const inputs = /llama-3\.2/.test(model)
       ? [
-        { messages: [{ role: "user", content: [{ type: "text", text: question }, { type: "image_url", image_url: { url: picture.dataUrl } }] }], max_tokens: 400 },
-        { prompt: question, image: [...picture.bytes], max_tokens: 400 },
+        { messages: [{ role: "user", content: [{ type: "text", text: question }, { type: "image_url", image_url: { url: picture.dataUrl } }] }], max_tokens: 150 },
+        { prompt: question, image: [...picture.bytes], max_tokens: 150 },
       ]
-      : [{ prompt: question, image: [...picture.bytes], max_tokens: 400 }];
+      : [{ prompt: question, image: [...picture.bytes], max_tokens: 150 }];
     for (const input of inputs) {
       let licence = false;
       for (let attempt = 0; attempt < 2; attempt++) {
