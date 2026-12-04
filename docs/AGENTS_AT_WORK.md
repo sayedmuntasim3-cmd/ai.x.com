@@ -11,6 +11,7 @@ The owner paid for a team of 151 roles (`engine/src/agent-roster.mjs`, `ROLE_STA
 |---|---|---|
 | Research, facts, sources (model stages, `source-check.mjs`) | yes (S1, S2, research, sources) | partly: the facts are the owner's recording, but six research roles (people-orgs, date-check, statistics, fact-ledger, primary-source, counterevidence) run as the **research crew** (`engine/src/research-crew.mjs`, stage RC): they read the transcript for every named person, organisation, place, date, number and mechanism, write exact archive searches that go first in each shot, and may turn one shot of a scene into a map, callout or mechanism card (`research-crew.json`) |
 | Story arc, hook, loops, narration (model stages) | yes (S3, S5) | hook scored in code (`shot-plan.mjs`), arc not rewritten |
+| Script coach, before he records (**new**, `script-coach.mjs`) | not yet | yes: the studio's **Script coach** tab marks his draft for the hook, loops, pace, clarity, facts and safety, then one optional free-brain pass; advice only, his words are never rewritten; ten reports in `docs/missions/round3/script-coach/` |
 | Freshness, geography, named sources, clarity (**new**, `engine/src/script-agents.mjs`) | yes, in the QA stage → `crew.json` | yes → `agents.json`, `agents.md` |
 | Picture plan, picks, rights (footage squad, OpenCLIP `render/asset-rank`) | yes (media stage) | yes (`pictures()`, then the eyes) |
 | Picture in the story's place (**new**, `film-agents.mjs` `storyPlace`) | not yet (needs the shot plan's subjects) | yes → `agents-plan.json` |
@@ -25,6 +26,18 @@ The owner paid for a team of 151 roles (`engine/src/agent-roster.mjs`, `ROLE_STA
 | Picture and edit agents on the master (**new**, `render/film-agents.mjs`) | yes (`render-film.mjs` runs them on any film it renders) | yes (same renderer) |
 | Taste: full frame, logos, repeats, black text cards (`picture-taste.mjs`, #123/#126) | yes | yes |
 | Critic and release gate, auto-fix re-pick (`critic.mjs`, `release-gate.mjs`, `autofix.mjs`) | yes | yes |
+
+## The script coach (4 Dec, BIG-4 part 1)
+
+The owner records the narration himself before the voiceover film exists, so the desks that only
+ran on the Idea film now run on his words in the studio (`engine/src/script-coach.mjs`): the hook
+(the disaster and a number in the first 30 s), an open loop every 90 s, a re-hook near the middle,
+sentences over 38 words, acronyms never written out, absolute claims, a blamed person or company
+with no source, a number with no source in the draft or its own shot script, a year the shot script
+does not carry, and the chapters he marks against the ledger's 121 s. Every finding is a mark with
+one suggested rewrite; the owner accepts or ignores it and the platform never rewrites his words.
+A rule that cannot be measured is named, never passed. One optional free-brain pass adds advice
+whose quote must be in the draft word for word.
 
 ## The thirteen roles built on 28 Nov (all free code; ffmpeg frames and text rules)
 

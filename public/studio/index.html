@@ -37,6 +37,7 @@
   <nav class="tabs" role="tablist" aria-label="Studio">
     <button type="button" role="tab" id="tab-idea" aria-controls="panel-idea" aria-selected="true" data-tab="idea" data-t="tabIdea"></button>
     <button type="button" role="tab" id="tab-voice" aria-controls="panel-voice" aria-selected="false" data-tab="voice" data-t="tabVoice"></button>
+    <button type="button" role="tab" id="tab-coach" aria-controls="panel-coach" aria-selected="false" data-tab="coach"></button>
   </nav>
   <div class="grid">
     <section class="col" id="panel-idea" role="tabpanel" aria-labelledby="idea-h">
@@ -74,6 +75,25 @@
         <p class="error" id="idea-error" role="alert" hidden></p>
       </form>
       <div id="idea-out" class="out" aria-live="polite"></div>
+    </section>
+
+    <section class="col" id="panel-coach" role="tabpanel" aria-labelledby="coach-h" hidden>
+      <form class="card" id="coach-form" novalidate>
+        <h2 id="coach-h"><span id="coach-title"></span></h2>
+        <p class="muted small" id="coach-lead"></p>
+        <label><span id="coach-topic-label"></span>
+          <input id="coach-topic" type="text" maxlength="200" dir="auto"></label>
+        <label class="drop" id="coach-drop">
+          <input type="file" id="coach-file" accept=".txt,.md,text/plain,text/markdown">
+          <span class="drop-main" id="coach-drop-label"></span>
+        </label>
+        <label><span id="coach-script-label"></span>
+          <textarea id="coach-script" rows="12" dir="auto"></textarea></label>
+        <button class="go" type="submit" id="coach-run"></button>
+        <p class="status" id="coach-status" role="status"></p>
+        <p class="error" id="coach-error" role="alert" hidden></p>
+      </form>
+      <div id="coach-out" class="out" aria-live="polite"></div>
     </section>
 
     <section class="col" id="panel-voice" role="tabpanel" aria-labelledby="voice-h">
