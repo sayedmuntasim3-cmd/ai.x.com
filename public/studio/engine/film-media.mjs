@@ -16,9 +16,11 @@ import { createRateLimiter, fetchShotMedia, ProviderError } from "./documentary-
 import { msg } from "./messages.mjs";
 import { parseSceneLines, toSeconds } from "./scene-lines.mjs";
 import { bankProvider } from "./topic-banks.mjs";
+import { REPEAT_RULE, heldFrom } from "./footage-variety.mjs";
+import { logoSource } from "./logo-source.mjs";
 
 /** No clip may appear twice within this many seconds of film time. */
-export const REPEAT_WINDOW_SECONDS = 600;
+export const REPEAT_WINDOW_SECONDS = REPEAT_RULE.windowSeconds;
 
 /**
  * Licences a pick may carry: free for commercial use. Public-domain, NASA and
@@ -296,6 +298,8 @@ export function createUseHistory(windowSeconds = REPEAT_WINDOW_SECONDS) {
     add(id, at) { uses.set(id, [...(uses.get(id) ?? []), at]); },
     /** @param {string} id @param {number} at */
     blocked(id, at) { return (uses.get(id) ?? []).some((t) => Math.abs(t - at) < windowSeconds); },
+    /** @param {string} id */
+    count(id) { return (uses.get(id) ?? []).length; },
     /** @param {ChapterMedia} media */
     load(media) { for (const s of media.shots ?? []) if (s.pick) this.add(s.pick.id, s.start); },
   };
@@ -391,7 +395,8 @@ export async function chapterMedia(o) {
       );
       row.trace.push(...found.trace.map((t) => ({ query, ...t })));
       // Every candidate here passed its item-level rights check inside fetchShotMedia.
-      const free = found.candidates.filter((c) => c.rights.allowed && FREE_LICENCES.includes(c.rights.licenseId) && (!o.wholeWord || (named ? isRelevant(query, c.title) : titleHasWords(c.title, query))));
+      // A broadcaster's footage carries the station's logo in a corner (the critic blocks it later): refused here, at selection.
+      const free = found.candidates.filter((c) => c.rights.allowed && FREE_LICENCES.includes(c.rights.licenseId) && !logoSource(/** @type {any} */ (c)) && (!o.wholeWord || (named ? isRelevant(query, c.title) : titleHasWords(c.title, query))));
       // A clip too short to show is not footage: try the next query/provider. Among the rest, a clip at
       // least as long as the shot comes first, so a long shot is not filled by a 2-second clip that repeats.
       const shotSeconds = Math.max(0, shot.end - shot.start);
@@ -431,9 +436,9 @@ export async function chapterMedia(o) {
     for (const row of shots) {
       if (!row || row.status === "found" || row.rung === "R1" || !strong.length) continue;
       // The nearest strong shot in film time, a picture of the same chapter that the viewer has already seen.
-      // One that the 10-minute rule allows here comes first; only when none does, the nearest is held anyway (a repeat beats a card).
-      const byDistance = [...strong].sort((a, b) => Math.abs(a.start - row.start) - Math.abs(b.start - row.start));
-      const near = byDistance.find((r) => r.pick && !history.blocked(r.pick.id, row.start)) ?? /** @type {ShotMedia} */ (byDistance[0]);
+      // One that the repeat rule allows here comes first (not at its use limit, not inside the window), then the least used, then the
+      // nearest; only when none is free is one held anyway (a repeat beats a card). Never "the nearest": that put one clip on half a film.
+      const near = /** @type {ShotMedia} */ (heldFrom(strong.map((r) => ({ id: String(r.pick?.id), start: r.start, r })), row.start, { uses: (id) => history.count(id), blocked: (id, at) => history.blocked(id, at) })?.r);
       row.status = "found";
       row.pick = near.pick;
       row.alternates = [];

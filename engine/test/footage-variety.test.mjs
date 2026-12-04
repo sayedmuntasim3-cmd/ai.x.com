@@ -1,0 +1,167 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { REPEAT_RULE, enforceVariety, footageUse, heldFrom, poolFromCandidates } from "../src/footage-variety.mjs";
+import { buildTimeline } from "../src/timeline.mjs";
+import { logoSource } from "../src/logo-source.mjs";
+
+const FPS = 30;
+/** A picture shot of `seconds` at `start`. */
+const seg = (id, url, start, seconds = 4, extra = {}) => ({ id, scene: id.split("-")[0], shot: 1, start, end: start + seconds, frames: seconds * FPS, type: "clip", url, sourcePageUrl: null, licence: null, motion: "none", text: "", sourceIn: 0, ...extra });
+const video = (u) => ({ mediaUrl: u, kind: "video", durationSeconds: 30, title: u });
+const still = (u) => ({ mediaUrl: u, kind: "image", title: u });
+const run = (segs, o = {}) => enforceVariety(segs, { fps: FPS, ...o });
+
+test("the repeat rule is one set of numbers, and the critic reads the same ones", async () => {
+  assert.deepEqual({ ...REPEAT_RULE }, { limit: 3, windowSeconds: 600, windowMax: 3 });
+  const { STANDARD } = await import("../../render/critic.mjs");
+  assert.equal(STANDARD.repeatLimit, REPEAT_RULE.limit);
+  assert.equal(STANDARD.repeatWindow, REPEAT_RULE.windowSeconds);
+  assert.equal(STANDARD.repeatWindowMax, REPEAT_RULE.windowMax);
+});
+
+test("footageUse counts what the critic counts: most uses, distinct, returns in the window, back to back", () => {
+  const u = footageUse([seg("SC1-1", "a", 0), seg("SC2-1", "a", 4), seg("SC3-1", "b", 8), seg("SC4-1", "a", 12)]);
+  assert.equal(u.maxUses, 3);
+  assert.equal(u.distinct, 2);
+  assert.equal(u.returnsInWindow, 2);
+  assert.equal(u.backToBack, 1);
+});
+
+test("rule 1: a clip is used at most 3 times; the fourth shot gets the picture its own list kept", () => {
+  const segs = ["a", "b", "c", "d"].map((_, i) => seg(`SC${i + 1}-1`, i % 2 ? "x" : "y", i * 4)).concat([seg("SC5-1", "x", 16), seg("SC6-1", "y", 20), seg("SC7-1", "x", 24), seg("SC8-1", "y", 28)]);
+  const byShot = new Map([["SC8-1", [video("own-8")]], ["SC7-1", [video("own-7")]]]);
+  const r = run(segs, { byShot, rule: { ...REPEAT_RULE, windowSeconds: 0 } });
+  assert.ok(footageUse(r.video).maxUses <= 4);
+  assert.equal(r.video[6].url, "own-7", "the fourth use of x came from the shot's own list");
+  assert.equal(r.video[7].url, "own-8");
+  assert.equal(r.report.replaced.own, 2);
+});
+
+test("rule 2: never back to back; the second of two touching shots is changed", () => {
+  const r = run([seg("SC1-1", "a", 0), seg("SC2-1", "a", 4)], { byShot: new Map([["SC2-1", [video("b")]]]) });
+  assert.deepEqual(r.video.map((v) => v.url), ["a", "b"]);
+  assert.equal(footageUse(r.video).backToBack, 0);
+});
+
+test("rule 3: not again inside the critic's window; a return after the window is allowed", () => {
+  const near = run([seg("SC1-1", "a", 0), seg("SC2-1", "z", 4), seg("SC3-1", "a", 300)], { pool: [video("b")] });
+  assert.equal(near.video[2].url, "b", "300 s later is inside the 600 s window");
+  const far = run([seg("SC1-1", "a", 0), seg("SC2-1", "z", 4), seg("SC3-1", "a", 700)], { pool: [video("b")] });
+  assert.equal(far.video[2].url, "a", "700 s later is outside it");
+});
+
+test("beats of one shot are one shot: the same clip may run through its own beats", () => {
+  const r = run([seg("SC1-1", "a", 0, 4, { beat: 1, beats: 2 }), seg("SC1-1.2", "a", 4, 4, { beat: 2, beats: 2 })]);
+  assert.deepEqual(r.video.map((v) => v.url), ["a", "a"]);
+  assert.equal(r.report.changes.length, 0);
+});
+
+test("fill order: own list, then another part of a long clip, then a still with motion, then a graphic, then other chapter pictures", () => {
+  const base = () => [seg("SC1-1", "a", 0, 4), seg("SC2-1", "z", 4, 4), seg("SC3-1", "a", 8, 4)];
+  // 1. own
+  assert.equal(run(base(), { byShot: new Map([["SC3-1", [video("own")]]]), pool: [still("s")] }).report.changes[0].how, "own");
+  // 2. a different part of the same 30 s clip (a small budget, and only when the clip merely returned inside the window)
+  const part = run(base(), { durations: new Map([["a", 30]]), pool: [still("s")] });
+  assert.equal(part.report.changes[0].how, "part");
+  assert.equal(part.video[2].url, "a");
+  assert.ok(part.video[2].sourceIn >= 7, "the second use starts after the first one's seconds, with a gap");
+  // 3. a still, moving
+  const st = run(base(), { pool: [video("v"), still("s")] });
+  assert.equal(st.video[2].url, "s");
+  assert.equal(st.video[2].still, true);
+  assert.ok(st.video[2].move && st.video[2].move.kind !== "hold", "a stand-in still always moves");
+  // 4. a graphic only where the line supports it
+  const g = run(base(), { pool: [video("v")], fillGraphic: () => ({ template: "mechanism", data: { x: 1 } }) });
+  assert.equal(g.video[2].type, "card");
+  assert.equal(g.video[2].graphic.template, "mechanism");
+  const noG = run(base(), { pool: [video("v")], fillGraphic: () => null });
+  assert.equal(noG.video[2].url, "v", "no supported graphic: another picture of the chapter");
+  assert.equal(noG.report.changes[0].how, "pool");
+});
+
+test("a moving clip shorter than the shot is never used (it would loop)", () => {
+  const r = run([seg("SC1-1", "a", 0, 6), seg("SC2-1", "z", 6, 6), seg("SC3-1", "a", 12, 6)], { pool: [{ mediaUrl: "short", kind: "video", durationSeconds: 3 }, video("long")] });
+  assert.equal(r.video[2].url, "long");
+});
+
+test("the graphic share is capped, and a designed shot is never turned into a card", () => {
+  const segs = [seg("SC1-1", "a", 0), seg("SC2-1", "z", 4)];
+  for (let i = 3; i <= 12; i += 1) segs.push(seg(`SC${i}-1`, i % 2 ? "a" : "z", i * 4));
+  const r = run(segs, { fillGraphic: () => ({ template: "callout", data: {} }) });
+  assert.ok(r.report.replaced.graphic <= Math.floor(12 * 0.25));
+  const d = run([seg("SC1-1", "a", 0), seg("SC2-1", "a", 4, 4, { counter: true })], { fillGraphic: () => ({ template: "callout", data: {} }) });
+  assert.equal(d.video[1].type, "clip");
+});
+
+test("when the film truly has few pictures the uses are spread, one picture never carries it", () => {
+  const segs = [];
+  for (let i = 0; i < 20; i += 1) segs.push(seg(`SC${i + 1}-1`, i % 2 ? "a" : "b", i * 4));
+  segs.push(...[20, 21, 22, 23].map((i) => seg(`SC${i + 1}-1`, "a", i * 4 + (i % 2) * 0)));
+  const r = run(segs, { pool: [video("c"), video("d"), still("e")] });
+  const u = footageUse(r.video);
+  assert.ok(u.maxUses <= 6, `no picture carries the film (most used ${u.maxUses})`);
+  assert.equal(u.backToBack, 0);
+  assert.equal(u.distinct, 5);
+});
+
+test("heldFrom: the pick the rule allows beats the nearest; then the least used; then the nearest", () => {
+  const strong = [{ id: "near", start: 10 }, { id: "far", start: 500 }, { id: "mid", start: 200 }];
+  const uses = { near: 3, far: 1, mid: 1 };
+  const got = heldFrom(strong, 11, { uses: (id) => uses[id], blocked: (id) => id === "mid" });
+  assert.equal(got?.id, "far", "near is at its limit, mid is inside its window");
+  assert.equal(heldFrom(strong, 11, { uses: () => 0, blocked: () => false })?.id, "near");
+});
+
+test("the candidate list becomes a per-shot list and a chapter pool, without broadcaster footage", () => {
+  const cand = { shots: [{ id: "SC1-1", ranked: [{ id: "a", pick: { mediaUrl: "u/a", title: "Hyatt lobby" } }, { id: "b", pick: { mediaUrl: "u/b", title: "CNN report on the collapse" } }] }, { id: "SC2-1", ranked: [{ id: "a", pick: { mediaUrl: "u/a", title: "Hyatt lobby" } }] }] };
+  const { byShot, pool } = poolFromCandidates(cand, (p) => Boolean(logoSource(p)));
+  assert.deepEqual(byShot.get("SC1-1")?.map((p) => p.mediaUrl), ["u/a"]);
+  assert.deepEqual(pool.map((p) => p.mediaUrl), ["u/a"]);
+  assert.equal(logoSource({ title: "Evening News 1981" }) !== "", true);
+});
+
+test("buildTimeline keeps the rule: a film whose every shot picked one clip comes out varied", () => {
+  const line = (n, t) => `**SC000${n}** | 0:00:${String(t).padStart(2, "0")}-0:00:${String(t + 6).padStart(2, "0")} | C1 | b | E | C01 | NARR: Line number ${n} of the story. | W 6/6 | ANCHOR: x | SHOTS: (1) R3 site | MOTION: hold | LOOK: L`;
+  const md = [1, 2, 3, 4, 5, 6].map((n) => line(n, (n - 1) * 6)).join("\n");
+  const pick = (id, url) => ({ id, source: "pexels", kind: "video", mediaUrl: url, previewUrl: null, sourcePageUrl: "https://p", creator: null, durationSeconds: 30, width: 1920, height: 1080, licence: { licenseId: "PEXELS", name: "Pexels License", licenseUrl: null, attributionRequired: false, creator: null, sourcePageUrl: "https://p" } });
+  const media = { chapter: "C1", providers: [], repeatWindowSeconds: 600, stats: { shots: 6, found: 6, missing: 0, noQuery: 0 }, shots: [1, 2, 3, 4, 5, 6].map((n) => ({ scene: `SC000${n}`, shot: 1, id: `SC000${n}-1`, start: (n - 1) * 6, end: n * 6, rung: "R3", description: "", queries: [], status: "found", query: "x", alternates: [], trace: [], pick: pick("one", "https://v/one.mp4") })) };
+  const candidates = { shots: [1, 2, 3, 4, 5, 6].map((n) => ({ id: `SC000${n}-1`, ranked: [2, 3, 4, 5, 6, 7].map((k) => ({ id: `v${k}`, pick: pick(`v${k}`, `https://v/${k}.mp4`) })) })) };
+  const before = buildTimeline({ chapters: [{ id: "C1", markdown: md, media: /** @type {any} */ (media) }], variety: false, pacing: false });
+  assert.equal(footageUse(before.video).maxUses >= 6, true, "without the rule every shot shows the one clip");
+  const t = buildTimeline({ chapters: [{ id: "C1", markdown: md, media: /** @type {any} */ (media), candidates }], pacing: false });
+  const u = footageUse(t.video);
+  assert.ok(u.maxUses <= REPEAT_RULE.limit, `most used ${u.maxUses}`);
+  assert.equal(u.backToBack, 0);
+  assert.equal(u.returnsInWindow, 0, "six distinct pictures were on offer, so none had to come back");
+  assert.ok(t.notes.some((n) => n.startsWith("variety:")));
+  assert.ok(t.variety && t.variety.after.maxUses <= REPEAT_RULE.limit);
+});
+
+// --- selection time: no broadcaster footage, and a held shot does not always take the nearest clip ---
+import { chapterMedia, createUseHistory } from "../src/film-media.mjs";
+import { namedQueries } from "../src/picture-ladder.mjs";
+
+const row = (id, from, to, q) => `**${id}** | 0:00:${String(from).padStart(2, "0")}-0:00:${String(to).padStart(2, "0")} | C1 | b | E | C01 | NARR: (wordless) | W 0/0 | ANCHOR: x | SHOTS: (1) R3 ${q} | SRC: Pixabay · Q1 "${q}" | LOOK: L`;
+const item = (id, title, url) => ({ id, source: "pexels", mediaType: "video", title, previewUrl: null, mediaUrl: url, sourcePageUrl: "https://www.pexels.com/video/1/", creator: "Ana", license: "Pexels License", licenseUrl: null, durationSeconds: 8, width: 1920, height: 1080, attributionRequired: false });
+const providerOf = (/** @type {(q: string) => any[]} */ f) => ({ id: "pexels", layer: 2, kinds: ["video"], cacheTtlSeconds: 0, rate: { capacity: 100, windowSeconds: 60 }, async search(/** @type {string} */ q) { return f(q); } });
+
+test("a record that names a broadcaster is refused at selection, the plain one is taken", async () => {
+  const p = providerOf(() => [item("pexels:video:1", "CNN news report bridge collapse", "https://v/cnn.mp4"), item("pexels:video:2", "Bridge collapse in the wind", "https://v/plain.mp4")]);
+  const r = await chapterMedia({ chapter: "C1", markdown: row("SC0001", 0, 8, "bridge collapse"), providers: [p], history: createUseHistory() });
+  assert.equal(r.shots[0].pick?.mediaUrl, "https://v/plain.mp4");
+});
+
+test("shots with nothing of their own are held on different strong clips, not all on the nearest", async () => {
+  const strongOnly = providerOf((q) => (/^alpha|^beta|^gamma/.test(q) ? [item(`pexels:video:${q}`, `${q} footage`, `https://v/${q}.mp4`)] : []));
+  const md = [row("SC0001", 0, 8, "alpha bridge"), row("SC0002", 8, 16, "beta bridge"), row("SC0003", 16, 24, "gamma bridge"), row("SC0004", 24, 32, "zzz one"), row("SC0005", 32, 40, "zzz two"), row("SC0006", 40, 48, "zzz three")].join("\n");
+  const r = await chapterMedia({ chapter: "C1", markdown: md, providers: [strongOnly], history: createUseHistory(), holdWeak: true });
+  const held = r.shots.filter((s) => s.reused);
+  assert.equal(held.length, 3);
+  assert.equal(new Set(held.map((s) => s.pick?.id)).size, 3, "three held shots, three different clips");
+});
+
+test("a sentence's own multi-word names are also searched without the film's subject in front", () => {
+  const q = namedQueries({ sentence: "In 1981 the Hyatt Regency walkways fell in Kansas City.", subject: "Tacoma Narrows Bridge", queries: [] });
+  assert.ok(q.queries.includes("Kansas City 1981") || q.queries.includes("Kansas City"), q.queries.join(" | "));
+  assert.ok(q.queries.some((x) => /Hyatt Regency/.test(x) && !/Tacoma/.test(x)), q.queries.join(" | "));
+});

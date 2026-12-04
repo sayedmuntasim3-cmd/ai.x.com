@@ -16,7 +16,7 @@
  */
 import { MAP_FLY, mapSvg, routeSvgs } from "./maps.mjs";
 import { synthSounds } from "./sfx-synth.mjs";
-import { graphicFor, isKitShot } from "./graphics/from-shot.mjs";
+import { fillGraphicFor, graphicFor, isKitShot } from "./graphics/from-shot.mjs";
 import { renderGraphicFile, loadPlaywright } from "./graphics/render-graphic.mjs";
 import { houseLook } from "./look.mjs";
 import { depthMaps, depthMoveFor, renderDepthShot } from "./depth/depth.mjs";
@@ -1398,7 +1398,9 @@ export async function loadRunFiles(from) {
     const media = await get(`media-${c.id}.json`);
     // The Edit Director's plan (edit-C1.json); without it the edit follows the script alone.
     const edit = await get(`edit-${c.id}.json`);
-    return { id: c.id, title: typeof c.title === "string" ? c.title : "", markdown: (await get(`s5-${c.id}.md`)) ?? "", media: media ? JSON.parse(media) : null, edit: edit ? JSON.parse(edit) : null };
+    // The other pictures the picture step kept (candidates-C1.json): the timeline draws on them when a clip would repeat.
+    const candidates = await get(`candidates-${c.id}.json`);
+    return { id: c.id, title: typeof c.title === "string" ? c.title : "", markdown: (await get(`s5-${c.id}.md`)) ?? "", media: media ? JSON.parse(media) : null, edit: edit ? JSON.parse(edit) : null, candidates: candidates ? JSON.parse(candidates) : null };
   }));
 }
 
@@ -1464,7 +1466,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   // The voice system: one recording is the whole narration; captions come from its own word times.
   const oneTrack = typeof args["one-track"] === "string" ? { file: args["one-track"] } : undefined;
   // Scenes follow the takes (no take sped up or cut); --timing script keeps the script's times.
-  const timeline = buildTimeline({ chapters, voice: oneTrack ? {} : spoken, look, width: Number(args.width ?? 1920), height: Number(args.height ?? 1080), fps: Number(args.fps ?? 30), fitVoice: args.timing !== "script", motionProfile: profileFor({ formatId: filmInfo.formatId ?? filmInfo.film?.formatId, contentType: filmInfo.contentType ?? filmInfo.film?.contentType, topic: filmInfo.topic ?? filmInfo.film?.topic, text: chapters.flatMap((c) => parseSceneLines(c.markdown).map((sc) => sc.narration)).join(" ") }), motionLevel: args.motion ?? filmInfo.motionLevel ?? filmInfo.film?.motionLevel });
+  const timeline = buildTimeline({ chapters, voice: oneTrack ? {} : spoken, look, fillGraphic: fillGraphicFor, width: Number(args.width ?? 1920), height: Number(args.height ?? 1080), fps: Number(args.fps ?? 30), fitVoice: args.timing !== "script", motionProfile: profileFor({ formatId: filmInfo.formatId ?? filmInfo.film?.formatId, contentType: filmInfo.contentType ?? filmInfo.film?.contentType, topic: filmInfo.topic ?? filmInfo.film?.topic, text: chapters.flatMap((c) => parseSceneLines(c.markdown).map((sc) => sc.narration)).join(" ") }), motionLevel: args.motion ?? filmInfo.motionLevel ?? filmInfo.film?.motionLevel });
   if (timeline.timing) console.log(`timing: ${timeline.timing.plannedSeconds} s planned, ${timeline.timing.fittedSeconds} s fitted to the voice (${timeline.timing.stretched} scenes longer, ${timeline.timing.shortened} shorter)`);
   console.log(`look: ${look}`);
   if (oneTrack && typeof args.words === "string") {

@@ -8,6 +8,8 @@
  * 45-minute film never drifts by a frame however many cuts it has.
  */
 import { paceVideo } from "./pacing.mjs";
+import { enforceVariety, poolFromCandidates } from "./footage-variety.mjs";
+import { logoSource } from "./logo-source.mjs";
 import { formatCaptions } from "./captions.mjs";
 import { EDIT_SOUNDS } from "./edit-director.mjs";
 import { isImageUrl, shotParts } from "./film-media.mjs";
@@ -42,7 +44,7 @@ import { MOTION_PROFILES, decideMove, governTransitions, motionLevel, motionRepo
  * @typedef {{ token: string, kind: "bed" | "hit", scene: string, start: number, end: number, under?: boolean }} SoundEvent
  *   `under: true` is a cue that plays under a spoken line (no gap was near): the mix levels it down, the critic still sees the moment marked.
  *   bed: ambience under the whole scene; hit: a one-shot from start (end is the scene's end)
- * @typedef {{ width: number, height: number, fps: number, durationSeconds: number, frames: number, video: VideoSegment[], narration: NarrationItem[], captions: Caption[], music: MusicSegment[], sfx: SoundEvent[], look: FilmLook, notes: string[], breaths?: { start: number, end: number }[], stats: { clips: number, cards: number, black: number, scenes: number }, timing?: { plannedSeconds: number, fittedSeconds: number, stretched: number, shortened: number, grownChapters: number, skipped: string[] }, sound?: { moved: { token: string, from: number, to: number }[], dropped: { token: string, at: number }[] }, motion?: ReturnType<typeof motionReport> }} Timeline
+ * @typedef {{ width: number, height: number, fps: number, durationSeconds: number, frames: number, video: VideoSegment[], narration: NarrationItem[], captions: Caption[], music: MusicSegment[], sfx: SoundEvent[], look: FilmLook, notes: string[], breaths?: { start: number, end: number }[], stats: { clips: number, cards: number, black: number, scenes: number }, timing?: { plannedSeconds: number, fittedSeconds: number, stretched: number, shortened: number, grownChapters: number, skipped: string[] }, sound?: { moved: { token: string, from: number, to: number }[], dropped: { token: string, at: number }[] }, motion?: ReturnType<typeof motionReport>, variety?: import("./footage-variety.mjs").VarietyReport }} Timeline
  */
 
 /** The shot plan's closed vocabulary (engine/src/shot-plan.mjs SHOT_TYPES; kept here so the timeline imports nothing from it). */
@@ -641,7 +643,7 @@ export function fitToVoice(chapters, voice) {
 }
 
 /**
- * @param {{ chapters: { id: string, markdown: string, media?: ChapterMedia | null, title?: string, edit?: import("./edit-director.mjs").EditPlan | null }[], width?: number, height?: number, fps?: number, voice?: Record<string, { durationSeconds: number, alignment?: Parameters<typeof wordsFromAlignment>[0] }>, look?: FilmLook, autoSound?: boolean, pacing?: boolean, fitVoice?: boolean, motionProfile?: import("./motion.mjs").MotionProfile, motionLevel?: string }} o
+ * @param {{ chapters: { id: string, markdown: string, media?: ChapterMedia | null, title?: string, edit?: import("./edit-director.mjs").EditPlan | null, candidates?: any }[], width?: number, height?: number, fps?: number, voice?: Record<string, { durationSeconds: number, alignment?: Parameters<typeof wordsFromAlignment>[0] }>, look?: FilmLook, autoSound?: boolean, pacing?: boolean, fitVoice?: boolean, motionProfile?: import("./motion.mjs").MotionProfile, motionLevel?: string, variety?: boolean, fillGraphic?: (text: string, seg: any) => { template: string, data: any } | null }} o
  *   motionProfile / motionLevel: the film's motion language and level (motion.mjs; default: general documentary, balanced)
  *   fitVoice: scene times follow the takes (fitToVoice); false keeps the script's times (a take that runs long is then sped up, at most 15%, and cut)
  * @returns {Timeline}
@@ -869,6 +871,29 @@ export function buildTimeline(o) {
     video.splice(0, video.length, ...paced.video);
     if (paced.report.split) notes.push(`pacing: ${paced.report.split} long shot(s) cut into ${paced.report.split + paced.report.added} beats (longest now ${paced.report.longest.toFixed(1)} s).`);
   }
+  // The repeat rule (engine/src/footage-variety.mjs, the numbers the critic uses): a piece of footage at most 3 times, never back to
+  // back, not again inside the window. A shot whose footage is used up gets other real material; never the same clip looped.
+  /** @type {import("./footage-variety.mjs").VarietyReport | null} */
+  let variety = null;
+  if (o.variety !== false) {
+    /** @type {Map<string, import("./footage-variety.mjs").Pick[]>} */
+    const byShot = new Map();
+    /** @type {Map<string, import("./footage-variety.mjs").Pick>} */
+    const pool = new Map();
+    /** @type {Map<string, number>} */
+    const durations = new Map();
+    for (const c of o.chapters) {
+      for (const s of c.media?.shots ?? []) if (s.pick?.mediaUrl && Number(s.pick.durationSeconds) > 0) durations.set(s.pick.mediaUrl, Number(s.pick.durationSeconds));
+      const offered = poolFromCandidates(c.candidates, (p) => Boolean(logoSource(p)));
+      for (const [id, picks] of offered.byShot) byShot.set(id, picks);
+      for (const p of offered.pool) { pool.set(p.mediaUrl, p); if (Number(p.durationSeconds) > 0) durations.set(p.mediaUrl, Number(p.durationSeconds)); }
+    }
+    const made = enforceVariety(video, { fps, captions, byShot, pool: [...pool.values()], durations, fillGraphic: o.fillGraphic ?? null });
+    video.splice(0, video.length, ...made.video);
+    variety = made.report;
+    const r = made.report;
+    if (r.changes.length || r.unresolved.length) notes.push(`variety: ${r.before.distinct} distinct pictures (most used ${r.before.maxUses}x) became ${r.after.distinct} (most used ${r.after.maxUses}x); ${r.replaced.own} from the shot's own list, ${r.replaced.part} other part of a long clip, ${r.replaced.still} still with motion, ${r.replaced.graphic} graphic, ${r.replaced.pool} other chapter picture, ${r.replaced.relaxed} with the window relaxed; ${r.unresolved.length} shot(s) had nothing free.`);
+  }
   const frames = video.reduce((n, v) => n + v.frames, 0);
   // The genre and level govern the loud moves: rationed flashes, no shakes where the genre never shakes.
   const governed = governTransitions(video, profile, level);
@@ -901,6 +926,7 @@ export function buildTimeline(o) {
     ...(clear.moved.length || clear.dropped.length ? { sound: { moved: clear.moved, dropped: clear.dropped.map((d) => ({ token: d.token, at: d.start })) } } : {}),
     ...(fit ? { timing: fit.report } : {}),
     motion: motionReport(moves, governed, profile, level),
+    ...(variety ? { variety } : {}),
     stats: { clips: video.filter((v) => v.type === "clip").length, cards: video.filter((v) => v.type === "card").length, black: video.filter((v) => v.type === "black").length, scenes },
   };
 }
