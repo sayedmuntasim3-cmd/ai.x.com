@@ -129,3 +129,113 @@ export function uncaptionedWords(words, captions) {
   }
   return (words ?? []).filter((w) => !lines.some((c) => (c.words ?? []).some((x) => Math.abs(x.start - w.start) < 0.002 && Math.abs(x.end - w.end) < 0.002)));
 }
+
+
+// ============================================================================
+// Accessibility captions: SRT, VTT, SDH, transcript, audio descriptions
+// ============================================================================
+
+/** Format seconds as SRT timestamp (HH:MM:SS,mmm). @param {number} t */
+function srtTime(t) {
+  const ms = Math.max(0, Math.round(t * 1000));
+  const h = Math.floor(ms / 3600000);
+  const m = Math.floor((ms % 3600000) / 60000);
+  const s = Math.floor((ms % 60000) / 1000);
+  const rem = ms % 1000;
+  return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")},${String(rem).padStart(3, "0")}`;
+}
+
+/** Wrap text to a max line length. @param {string} text @param {number} max */
+function wrapText(text, max = 42) {
+  const words = String(text ?? "").split(/\s+/).filter(Boolean);
+  const lines = [];
+  let cur = "";
+  for (const w of words) {
+    if (cur && cur.length + 1 + w.length > max) { lines.push(cur); cur = w; }
+    else cur = cur ? `${cur} ${w}` : w;
+  }
+  if (cur) lines.push(cur);
+  return lines.join("\n");
+}
+
+/** Generate SRT captions from voice scenes. @param {{ sc?: string, start: number, end: number, narration?: string, text?: string }[]} scenes @returns {string} */
+export function toSrt(scenes) {
+  const list = Array.isArray(scenes) ? scenes : [];
+  const entries = [];
+  let idx = 0;
+  for (const sc of list) {
+    const text = String(sc.narration ?? sc.text ?? "").trim();
+    if (!text) continue;
+    const sentences = text.split(/(?<=[.!?])\s+/).filter(Boolean);
+    if (sentences.length <= 1) {
+      idx += 1;
+      entries.push(`${idx}\n${srtTime(sc.start)} --> ${srtTime(sc.end)}\n${wrapText(text)}\n`);
+    } else {
+      const dur = sc.end - sc.start;
+      const perSentence = dur / sentences.length;
+      for (let i = 0; i < sentences.length; i++) {
+        idx += 1;
+        const s = sc.start + i * perSentence;
+        const e = sc.start + (i + 1) * perSentence;
+        entries.push(`${idx}\n${srtTime(s)} --> ${srtTime(e)}\n${wrapText(sentences[i])}\n`);
+      }
+    }
+  }
+  return entries.join("\n");
+}
+
+/** Generate WebVTT captions. @param {{ sc?: string, start: number, end: number, narration?: string, text?: string }[]} scenes @returns {string} */
+export function toVtt(scenes) {
+  const srt = toSrt(scenes);
+  const vtt = srt.replace(/(\d{2}:\d{2}:\d{2}),(\d{3})/g, "$1.$2").replace(/^\d+\n/gm, "");
+  return `WEBVTT\n\n${vtt.trim()}\n`;
+}
+
+/** Generate SDH captions. @param {{ sc?: string, start: number, end: number, narration?: string, text?: string }[]} scenes @param {{ sounds?: { at: number, description: string }[] }} [opts] @returns {string} */
+export function toSdh(scenes, opts = {}) {
+  const sounds = Array.isArray(opts?.sounds) ? opts.sounds : [];
+  const list = Array.isArray(scenes) ? scenes : [];
+  const entries = [];
+  let idx = 0;
+  for (const sc of list) {
+    const text = String(sc.narration ?? sc.text ?? "").trim();
+    if (!text) continue;
+    const sceneSounds = sounds.filter((s) => s.at >= sc.start && s.at < sc.end);
+    const soundDesc = sceneSounds.map((s) => `[${s.description}]`).join(" ");
+    const fullText = soundDesc ? `${soundDesc} ${text}` : text;
+    idx += 1;
+    entries.push(`${idx}\n${srtTime(sc.start)} --> ${srtTime(sc.end)}\n${wrapText(fullText)}\n`);
+  }
+  return entries.join("\n");
+}
+
+/** Generate a full transcript. @param {{ sc?: string, start: number, end: number, narration?: string, text?: string }[]} scenes @returns {string} */
+export function toTranscript(scenes) {
+  const list = Array.isArray(scenes) ? scenes : [];
+  const lines = [];
+  for (const sc of list) {
+    const text = String(sc.narration ?? sc.text ?? "").trim();
+    if (!text) continue;
+    const stamp = `${Math.floor(sc.start / 60)}:${String(Math.round(sc.start % 60)).padStart(2, "0")}`;
+    lines.push(`[${stamp}] ${text}`);
+  }
+  return lines.join("\n\n");
+}
+
+/** Generate audio description markers. @param {{ id: string, type: string, subject?: string, start: number, end: number }[]} shots @returns {{ at: number, duration: number, description: string }[]} */
+export function audioDescriptions(shots) {
+  const list = Array.isArray(shots) ? shots : [];
+  const visual = new Set(["diagram", "timeline", "document", "title"]);
+  const out = [];
+  for (const sh of list) {
+    if (!visual.has(sh.type)) continue;
+    const subject = String(sh.subject ?? "").trim();
+    if (!subject) continue;
+    out.push({
+      at: sh.start,
+      duration: Math.round((sh.end - sh.start) * 10) / 10,
+      description: `${sh.type} card: ${subject.slice(0, 100)}`,
+    });
+  }
+  return out;
+}
