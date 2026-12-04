@@ -13,6 +13,7 @@ import { openArchivesProvider } from "./open-archives.mjs";
 import { isChallenge, isRelevant, locGate } from "./archive-guard.mjs";
 import { namedQueries, queryLadder, subjectOf } from "./picture-ladder.mjs";
 import { createRateLimiter, fetchShotMedia, ProviderError } from "./documentary-media-fetch.mjs";
+import { msg } from "./messages.mjs";
 import { parseSceneLines, toSeconds } from "./scene-lines.mjs";
 import { bankProvider } from "./topic-banks.mjs";
 
@@ -167,6 +168,13 @@ export function createMemoryCache() {
   /** @type {Map<string, string>} */
   const m = new Map();
   return { async get(/** @type {string} */ key) { return m.get(key) ?? null; }, async put(/** @type {string} */ key, /** @type {string} */ value) { m.set(key, value); } };
+}
+
+/** A promise that gives up after `ms` (the brain judge must never wait forever). @template T @param {Promise<T>} p @param {number} ms @returns {Promise<T>} */
+function withDeadline(p, ms) {
+  /** @type {ReturnType<typeof setTimeout> | undefined} */
+  let timer;
+  return Promise.race([p, new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(`no answer in ${Math.round(ms / 1000)} s`)), ms); })]).finally(() => clearTimeout(timer));
 }
 
 /**
@@ -339,7 +347,8 @@ export function toPick(c) {
  * `done` carries shots settled by an earlier attempt (key: shotKey); they are not searched again. A
  * Cloudflare Worker run may make only 50 requests and a chapter needs more, so the film run saves the
  * settled shots and the next run (a fresh one) searches only the rest (film 70577b9b, 20 Nov 2026).
- * @param {{ chapter: string, markdown: string, providers: MediaProvider[], history?: ReturnType<typeof createUseHistory>, limiter?: ReturnType<typeof createRateLimiter>, kind?: MediaKind, maxWaitMs?: number, timeoutMs?: number, sleep?: (ms: number) => Promise<void>, judge?: MediaJudge, done?: Record<string, ShotMedia>, wholeWord?: boolean, reachable?: (url: string) => Promise<boolean>, concurrency?: number, topic?: string, subject?: string, holdWeak?: boolean, heard?: Record<string, string> }} o
+ * @param {{ chapter: string, markdown: string, providers: MediaProvider[], history?: ReturnType<typeof createUseHistory>, limiter?: ReturnType<typeof createRateLimiter>, kind?: MediaKind, maxWaitMs?: number, timeoutMs?: number, sleep?: (ms: number) => Promise<void>, judge?: MediaJudge, done?: Record<string, ShotMedia>, wholeWord?: boolean, reachable?: (url: string) => Promise<boolean>, concurrency?: number, topic?: string, subject?: string, holdWeak?: boolean, heard?: Record<string, string>, log?: (line: string) => void, deadlineMs?: number, warmBudgetMs?: number, judgeTimeoutMs?: number, heartbeatMs?: number, clock?: () => number }} o
+ * log: progress lines (every 10 shots, a heartbeat); warmBudgetMs: the 12-way first pass stops starting shots after this long (default 20 min), the film-order pass asks the rest live.
  * heard: the narration of each scene (key: scene id); with it every shot is searched by the named things of its sentence first.
  * @returns {Promise<ChapterMedia>}
  */
@@ -378,7 +387,7 @@ export async function chapterMedia(o) {
     search: for (const step of plan(named ? "NAMED" : shot.rung)) for (const query of queries) {
       const found = await fetchShotMedia(
         { shotId: `${shot.scene}-${shot.shot}`, query, kind: step.kind },
-        { providers: step.providers, limiter, used: { has: (id) => ctx.history.blocked(id, shot.start) }, verifyItem: verifyArchiveItem, minCandidates: 1, cache: ctx.cache, maxWaitMs: ctx.maxWaitMs, timeoutMs: o.timeoutMs, sleep: o.sleep },
+        { providers: step.providers, limiter, used: { has: (id) => ctx.history.blocked(id, shot.start) }, verifyItem: verifyArchiveItem, minCandidates: 1, cache: ctx.cache, maxWaitMs: ctx.maxWaitMs, timeoutMs: o.timeoutMs, deadlineMs: o.deadlineMs, sleep: o.sleep },
       );
       row.trace.push(...found.trace.map((t) => ({ query, ...t })));
       // Every candidate here passed its item-level rights check inside fetchShotMedia.
@@ -443,12 +452,37 @@ export async function chapterMedia(o) {
   const reach = new Map();
   const reachable = o.reachable ? (/** @type {string} */ url) => { if (!reach.has(url)) reach.set(url, o.reachable?.(url).catch(() => false)); return reach.get(url); } : undefined;
   const workers = Math.max(1, o.concurrency ?? 1);
-  if (workers > 1) {
-    const warm = makeOne({ history: createUseHistory(), shots: [], pools: new Map(), cache, maxWaitMs: 300_000, reachable });
-    await runPool(list, workers, async (shot, at) => { try { await warm(shot, at); } catch { /* the real pass asks again */ } });
+  const clock = o.clock ?? (() => Date.now());
+  const t0 = clock();
+  const say = (/** @type {string} */ code, /** @type {Record<string, any>} */ p) => { try { o.log?.(msg(code, p).en); } catch { /* a log line never stops a film */ } };
+  const minutes = () => Math.max(0, Math.round((clock() - t0) / 60_000));
+  /** Counts a finished shot; a line every 10 shots and at the end. @param {string} pass @param {{ done: number }} c */
+  const progress = (pass, c) => { c.done += 1; if (c.done % 10 === 0 || c.done === list.length) say("media.progress", { pass, done: c.done, total: list.length, minutes: minutes() }); };
+  const state = { pass: "search", done: 0 };
+  // A heartbeat: a silent hang is impossible to miss (the 99- and 110-minute runs of 47137443424 / 47204874779 said nothing).
+  const beat = o.log ? setInterval(() => say("media.heartbeat", { pass: state.pass, done: state.done, total: list.length, minutes: minutes() }), o.heartbeatMs ?? 60_000) : null;
+  /** @type {any} */ (beat)?.unref?.();
+  try {
+    if (workers > 1) {
+      const warm = makeOne({ history: createUseHistory(), shots: [], pools: new Map(), cache, maxWaitMs: 300_000, reachable });
+      const counter = { done: 0 };
+      const budget = o.warmBudgetMs ?? 20 * 60_000;
+      let stopped = false;
+      state.pass = "warm";
+      await runPool(list, workers, async (shot, at) => {
+        if (clock() - t0 > budget) { stopped = true; return; }
+        try { await warm(shot, at); } catch { /* the real pass asks again */ }
+        progress("warm", counter); state.done = counter.done;
+      });
+      if (stopped) say("media.warmStopped", { done: counter.done, total: list.length, minutes: minutes() });
+    }
+    const real = { done: 0 };
+    state.pass = "film-order"; state.done = 0;
+    const one = makeOne({ history, shots, pools, cache: workers > 1 ? cache : undefined, maxWaitMs: o.maxWaitMs, reachable: workers > 1 ? reachable : o.reachable });
+    await runPool(list, 1, async (shot, at) => { await one(shot, at); progress("film-order", real); state.done = real.done; });
+  } finally {
+    if (beat) clearInterval(beat);
   }
-  const one = makeOne({ history, shots, pools, cache: workers > 1 ? cache : undefined, maxWaitMs: o.maxWaitMs, reachable: workers > 1 ? reachable : o.reachable });
-  await runPool(list, 1, one);
 
   if (o.judge && pools.size) {
     // Ask the judge, batch by batch; a failed batch falls back to search order.
@@ -460,12 +494,12 @@ export async function chapterMedia(o) {
       const asked = batch.map((row) => ({ row, shot: { key: `${row.scene}-${row.shot}`, description: row.description, query: row.query ?? "", candidates: (pools.get(row) ?? []).slice(0, JUDGE_POOL).map((c, index) => ({ index, previewUrl: c.previewUrl ?? "", title: c.title })).filter((c) => c.previewUrl) } })).filter((x) => x.shot.candidates.length);
       /** @type {Record<string, number[]> | null} */
       let answer = null;
-      try { answer = asked.length ? await o.judge(o.chapter, asked.map((x) => x.shot)) : null; } catch { answer = null; }
+      try { answer = asked.length ? await withDeadline(o.judge(o.chapter, asked.map((x) => x.shot)), o.judgeTimeoutMs ?? 300_000) : null; } catch { answer = null; }
       // One picture the judge cannot open fails the whole batch: ask shot by shot, so only that shot goes unreviewed.
       if (answer === null && asked.length > 1) {
         answer = {};
         for (const x of asked) {
-          try { Object.assign(answer, await o.judge(o.chapter, [x.shot])); } catch { /* this shot stays unreviewed */ }
+          try { Object.assign(answer, await withDeadline(o.judge(o.chapter, [x.shot]), o.judgeTimeoutMs ?? 300_000)); } catch { /* this shot stays unreviewed */ }
         }
       }
       for (const { row, shot } of asked) {

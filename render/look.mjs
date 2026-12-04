@@ -10,6 +10,8 @@
 export const LOOKS = Object.freeze({
   documentary: "eq=contrast=1.05:saturation=0.9:gamma=0.98,curves=all='0/0.012 1/0.99',noise=alls=3:allf=u",
   cinematic: "eq=contrast=1.12:saturation=1.06:gamma=0.97,colorbalance=rs=-0.05:gs=-0.01:bs=0.06:rh=0.07:gh=0.02:bh=-0.06,vignette=PI/5",
+  // Engineering-disaster films: navy shadows, warm highlights, a firm vignette and fixed grain (the same pattern every frame, so it compresses).
+  forensic: "eq=contrast=1.1:saturation=0.9:gamma=0.97,colorbalance=rs=-0.04:gs=0.0:bs=0.07:rh=0.06:gh=0.02:bh=-0.05,vignette=PI/4.2,noise=alls=3:allf=u",
   archive: "eq=contrast=1.08:saturation=0.7:gamma=0.97,colorbalance=rh=0.06:gh=0.03:bh=-0.05,vignette=PI/4.5",
 });
 

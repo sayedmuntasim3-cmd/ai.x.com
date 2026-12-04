@@ -171,10 +171,13 @@ export function createRateLimiter(options = {}) {
  * @typedef {{ shotId: string, query: string, kind: MediaKind, minWidth?: number }} ShotRequest
  * @typedef {{ layer: 3 | 4 | 5, run(shot: ShotRequest): Promise<MediaCandidate[]> }} LayerFallback
  * @typedef {(candidate: MediaCandidate) => Promise<boolean>} ItemVerifier
- * @typedef {{ providers: MediaProvider[], cache?: TextCache | null, limiter: Limiter, used?: { has(candidateId: string): boolean }, fallbacks?: LayerFallback[], verifyItem?: ItemVerifier, minCandidates?: number, maxWaitMs?: number, timeoutMs?: number, sleep?: (ms: number) => Promise<void> }} FetchShotDeps
+ * @typedef {{ providers: MediaProvider[], cache?: TextCache | null, limiter: Limiter, used?: { has(candidateId: string): boolean }, fallbacks?: LayerFallback[], verifyItem?: ItemVerifier, minCandidates?: number, maxWaitMs?: number, timeoutMs?: number, deadlineMs?: number, sleep?: (ms: number) => Promise<void> }} FetchShotDeps
  * @typedef {"ok" | "cached" | "empty" | "skipped_busy" | "rate_limited" | "auth_error" | "timeout" | "unavailable"} ProviderOutcome
  * @typedef {{ shotId: string, candidates: MediaCandidate[], layerUsed: MediaLayer | null, trace: { provider: string, outcome: ProviderOutcome, returned: number, allowed: number }[] }} FetchShotResult
  */
+
+/** Longest one provider search may take, queue time included (the per-request 9 s signal only covers the HTTP call). */
+export const DEFAULT_DEADLINE_MS = 120_000;
 
 /** @type {Map<string, Promise<{ outcome: ProviderOutcome, results: MediaResult[] }>>} */
 const inFlight = new Map();
@@ -229,7 +232,15 @@ async function loadProvider(provider, query, kind, key, deps) {
   // A 429 seen by another search while this one waited closes the provider for it too.
   if (deps.limiter.blockedFor(provider.id) > 0) return { outcome: "rate_limited", results: [] };
   try {
-    const found = await provider.search(query, kind, AbortSignal.timeout(deps.timeoutMs ?? 9_000));
+    // A hard deadline that does not depend on the provider honouring the abort signal: a provider that queues
+    // (LoC's gate) or ignores the signal must not keep the shot, and every worker behind it, waiting forever.
+    const deadline = deps.deadlineMs ?? DEFAULT_DEADLINE_MS;
+    /** @type {ReturnType<typeof setTimeout> | undefined} */
+    let timer;
+    const found = await Promise.race([
+      provider.search(query, kind, AbortSignal.timeout(deps.timeoutMs ?? 9_000)),
+      new Promise((_, reject) => { timer = setTimeout(() => reject(Object.assign(new Error(`${provider.id} did not answer in ${Math.round(deadline / 1000)} s`), { name: "TimeoutError" })), deadline); }),
+    ]).finally(() => clearTimeout(timer));
     const results = Array.isArray(found) ? found : [];
     // A source whose terms forbid storing its results (noStore) keeps the whole answer out of the cache.
     if (deps.cache && !results.some((r) => /** @type {any} */ (r).noStore)) {

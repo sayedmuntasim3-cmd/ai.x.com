@@ -1,6 +1,7 @@
 // Which Zupona template (if any) draws a timeline shot, read from the FX fields the film already carries
 // (engine/src/timeline.mjs VideoSegment). Null means "keep the ffmpeg drawing", so every shot has a fallback.
 import { TEMPLATES, diagramFor } from "./templates.mjs";
+import { MOTION_TEMPLATES, mechanismPresetFor, presetSpec } from "./motion-kit.mjs";
 
 /** @typedef {{ template: import("./templates.mjs").TemplateName, data: any, alpha: boolean }} Graphic */
 
@@ -14,7 +15,7 @@ const QUOTE = /^\s*[“"](.{8,220}?)[”"]\s*[—–-]{1,2}\s*(.{2,60})$/s;
 export function graphicFor(v, helpers = {}) {
   if (!v || v.type === "black") return null;
   const g = v.graphic;
-  if (g && typeof g.template === "string" && g.template in TEMPLATES && g.data && typeof g.data === "object") {
+  if (g && typeof g.template === "string" && (g.template in TEMPLATES || g.template in MOTION_TEMPLATES) && g.data && typeof g.data === "object") {
     return { template: /** @type {any} */ (g.template), data: g.data, alpha: g.template === "lowerThird" || (v.type === "clip" && g.template !== "document") };
   }
   const text = String(v.text ?? "").trim();
@@ -26,6 +27,9 @@ export function graphicFor(v, helpers = {}) {
   if (v.type === "card" && st === "kinetic-type" && text) return { template: "kinetic", data: { text }, alpha: false };
   // B3: a "diagram" card is a mechanism the voice explains; the template and its labels come from those words.
   if (v.type === "card" && st === "diagram" && text) {
+    // The animated mechanism drawings first (well, cement, buckling); the older diagrams keep the rest.
+    const preset = mechanismPresetFor(text);
+    if (preset) return { template: "mechanism", data: presetSpec(preset, { source: v.source }), alpha: false };
     const d = diagramFor(text);
     if (d) return { template: d.template, data: d.data, alpha: false };
   }
@@ -37,7 +41,11 @@ export function graphicFor(v, helpers = {}) {
   if (v.type === "card") {
     // Only a card that says nothing but the chapter becomes the chapter card; a card with its own words keeps them.
     if (v.chapterTitle && (!text || text === v.chapterTitle)) return { template: "chapter", data: chapter(v.chapterTitle), alpha: false };
-    if (!text || v.chart || v.map || v.split?.length) return null; // charts, maps and splits keep their own drawing
+    // FX-CHART with two or more ledger numbers: bars that grow, or a line that draws left to right for years.
+    if (v.chart?.bars?.length >= 2) return { template: "datachart", data: { title: v.chart.title || "", items: v.chart.bars, source: v.chart.source || "the film's source ledger" }, alpha: false };
+    // FX-MAP with one place (a route keeps its own two-pin drawing): the zoom from the region to the site.
+    if (v.map && !v.map.to && Number.isFinite(v.map.lat) && Number.isFinite(v.map.lon)) return { template: "geomap", data: { lat: v.map.lat, lon: v.map.lon, label: v.map.label || "", context: v.map.context }, alpha: false };
+    if (!text || v.chart || v.map || v.split?.length) return null; // the rest of charts, maps and splits keep their own drawing
     if (v.counter && helpers.counterParts) {
       const c = helpers.counterParts(text);
       // counterParts escapes for drawtext; the page needs the plain words back.
