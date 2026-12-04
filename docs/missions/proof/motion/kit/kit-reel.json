@@ -1,0 +1,73 @@
+{
+  "seconds": 63.8,
+  "bytes": 5367282,
+  "assemblySeconds": 48.3,
+  "scenes": [
+    {
+      "id": "map-macondo",
+      "seconds": 6,
+      "renderSeconds": 32.5,
+      "how": "geomap"
+    },
+    {
+      "id": "photo-dolly",
+      "seconds": 6,
+      "renderSeconds": 22.6,
+      "how": "depth dolly on Apollo_11_Launch.jpg"
+    },
+    {
+      "id": "mech-well",
+      "seconds": 8,
+      "renderSeconds": 28.7,
+      "how": "mechanism"
+    },
+    {
+      "id": "callout-11",
+      "seconds": 4,
+      "renderSeconds": 7.5,
+      "how": "callout"
+    },
+    {
+      "id": "mech-cement",
+      "seconds": 8,
+      "renderSeconds": 27.7,
+      "how": "mechanism"
+    },
+    {
+      "id": "bars-crew",
+      "seconds": 6,
+      "renderSeconds": 17.4,
+      "how": "datachart"
+    },
+    {
+      "id": "photo-orbit",
+      "seconds": 6,
+      "renderSeconds": 19.7,
+      "how": "depth orbit on Apollo_11_rollout.jpg"
+    },
+    {
+      "id": "mech-buckle",
+      "seconds": 8,
+      "renderSeconds": 25.1,
+      "how": "mechanism"
+    },
+    {
+      "id": "map-piper",
+      "seconds": 6,
+      "renderSeconds": 32.3,
+      "how": "geomap"
+    },
+    {
+      "id": "photo-rack",
+      "seconds": 6,
+      "renderSeconds": 22.1,
+      "how": "depth rack on Apollo_11_Eagle.jpg"
+    },
+    {
+      "id": "callout-87",
+      "seconds": 4,
+      "renderSeconds": 8.1,
+      "how": "callout"
+    }
+  ]
+}

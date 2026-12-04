@@ -17,7 +17,7 @@ import { MOTION_PROFILES, decideMove, governTransitions, motionLevel, motionRepo
 /**
  * @typedef {import("./film-media.mjs").ChapterMedia} ChapterMedia
  * @typedef {{ id: string, scene: string, shot: number, start: number, end: number, frames: number, type: "clip" | "card" | "black", url: string | null, sourcePageUrl: string | null, licence: string | null, motion: "push" | "none", text: string, title: string, chip: string, brief: string, sourceIn?: number, relevance?: number, held?: boolean, counter?: boolean, style?: "plain" | "paper", kinetic?: boolean, split?: string[], fadeIn?: number, fadeOut?: number, speed?: number, chapterTitle?: string, still?: boolean, transition?: Transition, punchIns?: number[], shakes?: number[], fileHash?: string, highlight?: string, chart?: Chart, frame?: "print", focus?: "left" | "right" | "top" | "bottom" | "center", move?: import("./motion.mjs").Move, shotType?: string, graphic?: { template: string, data: any }, map?: { lat: number, lon: number, label: string, to?: { lat: number, lon: number, label: string } } }} VideoSegment
- * @typedef {"whip" | "slide" | "zoom" | "flash" | "glitch" | "leak"} Transition
+ * @typedef {"whip" | "slide" | "zoom" | "flash" | "glitch" | "leak" | "iris" | "wipe" | "blur"} Transition
  *   punchIns / shakes (on a segment): seconds from the segment's start where the Edit Director punches in or shakes the camera;
  *   highlight: words on a card swept by a highlighter (paper) or an underline (FX-HIGHLIGHT); chart: an animated bar chart (FX-CHART);
  *   frame / focus: how a still photo is shown (as a print; pushed toward one part), chosen by the Edit Director;
@@ -357,6 +357,9 @@ export function transitionFor(trans) {
   if (/\b(slide|push) (transition|left|right|across)\b|\bslide\b/.test(t)) return "slide";
   if (/\b(white )?flash\b|\bflash[- ]?cut\b/.test(t)) return "flash";
   if (/\bglitch\b/.test(t)) return "glitch";
+  if (/\biris\b|\bcircle[- ]?(open|reveal)\b/.test(t)) return "iris";
+  if (/\b(wipe|reveal wipe)\b/.test(t)) return "wipe";
+  if (/\b(blur|defocus)[- ]?(transition|through|dissolve)?\b/.test(t)) return "blur";
   if (/\blight[- ]?leak\b|\bfilm burn\b/.test(t)) return "leak";
   return null;
 }
@@ -391,7 +394,7 @@ export function autoSounds(video, placed = []) {
     const prev = video[i - 1];
     // A sound that starts before its shot belongs to the shot before, so it sits in that shot's span.
     const before = prev?.scene ?? v.scene;
-    if (v.transition === "whip" || v.transition === "slide" || v.transition === "zoom" || v.transition === "leak") add("AUTO-WHOOSH", v.start - 0.2, before, 0.55);
+    if (v.transition === "whip" || v.transition === "slide" || v.transition === "zoom" || v.transition === "leak" || v.transition === "iris" || v.transition === "wipe" || v.transition === "blur") add("AUTO-WHOOSH", v.start - 0.2, before, 0.55);
     else if (v.transition === "flash") add("AUTO-BOOM", v.start, v.scene, 2.4);
     else if (v.transition === "glitch") add("AUTO-GLITCH", v.start, v.scene, 0.4);
     else if ((v.map && !(prev?.map)) || v.chart) add("AUTO-WHOOSH", v.start - 0.15, before, 0.55);
