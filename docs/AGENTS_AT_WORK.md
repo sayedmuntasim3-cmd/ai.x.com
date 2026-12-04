@@ -14,7 +14,8 @@ The owner paid for a team of 151 roles (`engine/src/agent-roster.mjs`, `ROLE_STA
 | Freshness, geography, named sources, clarity (**new**, `engine/src/script-agents.mjs`) | yes, in the QA stage → `crew.json` | yes → `agents.json`, `agents.md` |
 | Picture plan, picks, rights (footage squad, OpenCLIP `render/asset-rank`) | yes (media stage) | yes (`pictures()`, then the eyes) |
 | Picture in the story's place (**new**, `film-agents.mjs` `storyPlace`) | not yet (needs the shot plan's subjects) | yes → `agents-plan.json` |
-| Viewer panel (`audience-panel-review`) | yes (viewer stage, model) | yes (**new**, `voice-crew.mjs` `voicePanel`, free brain, reported not applied) |
+| Viewer panel (`audience-panel-review`) | yes (viewer stage, model) | yes, APPLIED (`voice-crew.mjs` `voicePanel`; the Boss round in `voice-boss.mjs` re-plans the scenes it names once before render, then re-runs the panel: `boss-review.json`/`.md`) |
+| Boss revision round (`bossism.mjs` LIMITS, `revisionPlan` style) | yes (`supervise.mjs`: review, redo weak stages) | yes, before render (**new**, `voice-boss.mjs`: panel leaves, QA, story-place and script findings re-plan the named scenes once; code-only when no brain) |
 | Title, description, chapters, tags (`audience-title`, `audience-metadata`) | yes (S7, model) | yes (**new**, `voice-crew.mjs` `packagingPack` → `packaging.json`) |
 | Picture and edit agents on the master (**new**, `render/film-agents.mjs`) | yes (`render-film.mjs` runs them on any film it renders) | yes (same renderer) |
 | Taste: full frame, logos, repeats, black text cards (`picture-taste.mjs`, #123/#126) | yes | yes |

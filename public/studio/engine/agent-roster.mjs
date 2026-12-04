@@ -405,7 +405,7 @@ export const ROLE_STATUS = Object.freeze({
   "quality-sensitive-context": ["model", "sensitive-subject rules and the QA passes"],
   "quality-artifact-qc": ["code", "render/film-agents.mjs frameDiff: a one-frame jump of 40+ levels and 8x the shot's own movement inside a shot is a glitch (critic.glitch, re-picked)"],
   "quality-subtitle-text": ["code", "captions are made from the narration itself"],
-  "quality-timeline-qc": ["code", "scene-lines.mjs checks the whole film; prompts/4 Sync and Cadence Auditor (Quality Checkers) lines (5) are sent in: voice film QA audit pass (shot-plan.mjs auditVoiceFilm; findings join the problems list) (role-craft.mjs)"],
+  "quality-timeline-qc": ["code", "scene-lines.mjs checks the whole film; prompts/4 Sync and Cadence Auditor (Quality Checkers) lines (5) are sent in: voice film QA audit pass (shot-plan.mjs auditVoiceFilm; findings join the problems list and feed the Boss round, voice-boss.mjs) (role-craft.mjs)"],
   "quality-license-qc": ["code", "licence record per clip; renderer licence report"],
   "quality-claim-language": ["model", "QA facts pass; code bans listed phrases"],
   "quality-accessibility-qc": ["planned", "not built yet"],
@@ -420,7 +420,7 @@ export const ROLE_STATUS = Object.freeze({
   "audience-cta": ["model", "S7 call to action"],
   "audience-platform-specs": ["code", "cuts.mjs: 9:16 Shorts and the 4:5 Facebook cut"],
   "audience-metadata": ["model", "S7 description, chapters and tags"],
-  "audience-panel-review": ["model", "the manual's silent expert panel before each stage; after QA a separate viewer panel (five target viewers, no manual, no plan) cold-reads the first two minutes, says where it would leave, and its fixes are kept only if every code check passes"],
+  "audience-panel-review": ["model", "the manual's silent expert panel before each stage; after QA a separate viewer panel (five target viewers, no manual, no plan) cold-reads the first two minutes and says where it would leave; on a voiceover film the Boss round (voice-boss.mjs, bossism LIMITS: one round) applies its leaves once before render (stiff text card to picture, held shot re-cut), re-runs the panel and records stayScore before/after in boss-review.json"],
 
   "intake-transcriber": ["code", "the voice run transcribes the uploaded audio: local/voice-film.mjs --stt faster-whisper or pocketsphinx gives words with times, and transcript.mjs reads our own JSON, Whisper JSON, ElevenLabs, SRT or VTT; a script film needs no uploaded audio, so it never transcribes"],
   "intake-language-detector": ["code", "studio: content-intel.mjs"],

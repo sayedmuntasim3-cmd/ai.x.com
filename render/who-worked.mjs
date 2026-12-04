@@ -37,6 +37,8 @@ export function writeWhoWorked(o) {
     writeFileSync(file, JSON.stringify(doc, null, 1));
     const table = whoWorkedTable(doc);
     writeFileSync(`${base}.md`, table + "\n");
+    // The Boss's pre-render review (voice films: run/boss-review.*) travels with the film artifact.
+    for (const ext of ["json", "md"]) { const f = join(o.run, `boss-review.${ext}`); if (existsSync(f)) writeFileSync(`${base}.boss-review.${ext}`, readFileSync(f, "utf8")); }
     log(`who-worked: ${doc.ran} module(s) ran, ${doc.notRun} did not run (${file})`);
     return { ok: true, file, table, ran: doc.ran, notRun: doc.notRun };
   } catch (e) {

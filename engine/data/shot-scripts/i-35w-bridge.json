@@ -1,0 +1,1219 @@
+{
+ "topic": "i-35w-bridge",
+ "title": "The I-35W bridge",
+ "aliases": [
+  "i-35w",
+  "i35w",
+  "minneapolis bridge",
+  "bridge 9340"
+ ],
+ "sources": [
+  "National Transportation Safety Board, Collapse of I-35W Highway Bridge, 2008",
+  "FHWA bridge inspection records"
+ ],
+ "beats": [
+  {
+   "text": "At six-oh-five on the evening of August first, two thousand seven, Minneapolis was in rush hour.",
+   "show": "where the bridge crossed the Mississippi",
+   "kind": "map",
+   "queries": [
+    "I-35W Mississippi River map",
+    "Minneapolis bridge location 2007",
+    "August Minneapolis evening The I-35W bridge",
+    "The I-35W bridge August",
+    "August Minneapolis 2007",
+    "evening I-35W over the Mississippi, Minneapolis"
+   ],
+   "avoid": "a decorative world map, a globe, a pin on the wrong place",
+   "graphic": {
+    "template": "geomap",
+    "source": "NTSB, 2008",
+    "data": {
+     "label": "Minneapolis",
+     "lat": 44.978,
+     "lon": -93.245,
+     "source": "NTSB, 2008",
+     "context": "Minnesota"
+    }
+   },
+   "sourceNote": "The bridge crossed the Mississippi River in Minneapolis."
+  },
+  {
+   "text": "Traffic on Interstate 35W was moving slowly across the Mississippi River.",
+   "show": "moving archive: Traffic, Interstate, Mississippi River",
+   "kind": "archive-video",
+   "queries": [
+    "Traffic Interstate Mississippi River The I-35W bridge",
+    "The I-35W bridge Traffic",
+    "Traffic Interstate 2007",
+    "Mississippi River I-35W over the Mississippi, Minneapolis"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "National Transportation Safety Board, Collapse of I-35W Highway Bridge, 2008"
+  },
+  {
+   "text": "Then the center of the bridge dropped away.",
+   "show": "moving archive: center, bridge, dropped",
+   "kind": "archive-video",
+   "queries": [
+    "center bridge dropped The I-35W bridge",
+    "The I-35W bridge center",
+    "center bridge 2007",
+    "dropped I-35W over the Mississippi, Minneapolis"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "National Transportation Safety Board, Collapse of I-35W Highway Bridge, 2008"
+  },
+  {
+   "text": "A hundred and eleven vehicles went down with it.",
+   "show": "13 people died; 111 vehicles went down",
+   "kind": "callout",
+   "queries": [
+    "I-35W bridge collapse victims",
+    "Minneapolis bridge disaster 2007",
+    "The I-35W bridge vehicles",
+    "I-35W Mississippi River bridge vehicles"
+   ],
+   "avoid": "a number the narration does not say, a number with no source",
+   "graphic": {
+    "template": "callout",
+    "source": "NTSB, 2008",
+    "data": {
+     "value": "13",
+     "text": "people died",
+     "source": "NTSB, 2008"
+    }
+   },
+   "sourceNote": "NTSB, 2008: 13 died, 145 injured; 111 vehicles went down."
+  },
+  {
+   "text": "Thirteen people died, and a hundred and forty-five were injured.",
+   "show": "archive photograph: Thirteen, people, injured",
+   "kind": "archive-photo",
+   "queries": [
+    "Thirteen people injured The I-35W bridge",
+    "The I-35W bridge Thirteen",
+    "Thirteen people 2007",
+    "injured I-35W over the Mississippi, Minneapolis"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Transportation Safety Board, Collapse of I-35W Highway Bridge, 2008"
+  },
+  {
+   "text": "The cause was not rust.",
+   "show": "moving archive: cause",
+   "kind": "archive-video",
+   "queries": [
+    "The I-35W bridge cause",
+    "I-35W bridge collapse 2007 cause",
+    "river rescue boats 2007",
+    "gusset plate truss bridge"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "National Transportation Safety Board, Collapse of I-35W Highway Bridge, 2008"
+  },
+  {
+   "text": "It was not an earthquake.",
+   "show": "archive photograph: earthquake",
+   "kind": "archive-photo",
+   "queries": [
+    "The I-35W bridge earthquake",
+    "I-35W Saint Anthony Falls Bridge earthquake",
+    "rush hour traffic on a freeway 2007",
+    "I-35W bridge collapse 2007"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Transportation Safety Board, Collapse of I-35W Highway Bridge, 2008"
+  },
+  {
+   "text": "It was a set of steel plates that were too thin, and they had been too thin since the day the bridge was designed.",
+   "show": "archive photograph: steel, plates, bridge",
+   "kind": "archive-photo",
+   "queries": [
+    "steel plates bridge The I-35W bridge",
+    "The I-35W bridge steel",
+    "steel plates 2007",
+    "bridge I-35W over the Mississippi, Minneapolis"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Transportation Safety Board, Collapse of I-35W Highway Bridge, 2008"
+  },
+  {
+   "text": "First, the structure.",
+   "show": "moving archive: structure",
+   "kind": "archive-video",
+   "queries": [
+    "The I-35W bridge structure",
+    "Minneapolis Mississippi River 2007 structure",
+    "steel truss bridge from below 2007",
+    "I-35W Saint Anthony Falls Bridge"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "National Transportation Safety Board, Collapse of I-35W Highway Bridge, 2008"
+  },
+  {
+   "text": "The I-35W bridge was an eight-lane steel truss arch bridge.",
+   "show": "a 1,907-foot, fourteen-span truss",
+   "kind": "callout",
+   "queries": [
+    "I-35W bridge elevation drawing",
+    "Bridge 9340 plans",
+    "I-35W bridge steel The I-35W bridge",
+    "The I-35W bridge I-35W",
+    "I-35W bridge 2007",
+    "steel I-35W over the Mississippi, Minneapolis"
+   ],
+   "avoid": "a number the narration does not say, a number with no source",
+   "graphic": {
+    "template": "callout",
+    "source": "Minnesota DOT bridge plans",
+    "data": {
+     "value": "1907",
+     "text": "feet long",
+     "source": "Minnesota DOT bridge plans",
+     "suffix": " ft"
+    }
+   },
+   "sourceNote": "The bridge was 1,907 ft over fourteen spans and carried about 140,000 vehicles a day."
+  },
+  {
+   "text": "Officially, it was Bridge ninety-three forty.",
+   "show": "archive photograph: Officially, Bridge",
+   "kind": "archive-photo",
+   "queries": [
+    "Officially Bridge The I-35W bridge",
+    "The I-35W bridge Officially",
+    "Officially Bridge 2007",
+    "I-35W Mississippi River bridge Officially"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Transportation Safety Board, Collapse of I-35W Highway Bridge, 2008"
+  },
+  {
+   "text": "It opened in nineteen sixty-seven, and it carried about a hundred forty thousand vehicles a day, making it Minnesota's third busiest.",
+   "show": "the place as it is today: I-35W over the Mississippi, Minneapolis",
+   "kind": "location-now",
+   "queries": [
+    "Minnesota opened carried The I-35W bridge",
+    "The I-35W bridge Minnesota",
+    "Minnesota opened 2007",
+    "carried I-35W over the Mississippi, Minneapolis"
+   ],
+   "avoid": "a postcard view, a stock skyline of another city",
+   "sourceNote": "National Transportation Safety Board, Collapse of I-35W Highway Bridge, 2008"
+  },
+  {
+   "text": "It stretched nineteen hundred seven feet across fourteen spans.",
+   "show": "archive photograph: stretched, spans",
+   "kind": "archive-photo",
+   "queries": [
+    "stretched spans The I-35W bridge",
+    "The I-35W bridge stretched",
+    "stretched spans 2007",
+    "I-35W bridge collapse 2007 stretched"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Transportation Safety Board, Collapse of I-35W Highway Bridge, 2008"
+  },
+  {
+   "text": "The main section was a steel truss, a framework of triangles built to carry weight.",
+   "show": "archive photograph: section, steel, truss",
+   "kind": "archive-photo",
+   "queries": [
+    "section steel truss The I-35W bridge",
+    "The I-35W bridge section",
+    "section steel 2007",
+    "truss I-35W over the Mississippi, Minneapolis"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Transportation Safety Board, Collapse of I-35W Highway Bridge, 2008"
+  },
+  {
+   "text": "Now, here is how a truss works.",
+   "show": "moving archive: Now, truss, works",
+   "kind": "archive-video",
+   "queries": [
+    "Now truss works The I-35W bridge",
+    "The I-35W bridge Now",
+    "Now truss 2007",
+    "works I-35W over the Mississippi, Minneapolis"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "National Transportation Safety Board, Collapse of I-35W Highway Bridge, 2008"
+  },
+  {
+   "text": "Each steel member in the truss either pulls or pushes along its length.",
+   "show": "archive photograph: steel, member, truss",
+   "kind": "archive-photo",
+   "queries": [
+    "steel member truss The I-35W bridge",
+    "The I-35W bridge steel 2007",
+    "steel member 2007",
+    "truss I-35W over the Mississippi, Minneapolis 2007"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Transportation Safety Board, Collapse of I-35W Highway Bridge, 2008"
+  },
+  {
+   "text": "The members meet at joints.",
+   "show": "the gusset plate at the joint, half an inch thick",
+   "kind": "mechanism",
+   "queries": [
+    "I-35W gusset plate fracture",
+    "NTSB gusset plate U10",
+    "members joints The I-35W bridge",
+    "The I-35W bridge members",
+    "members joints 2007"
+   ],
+   "avoid": "a photograph standing in for a mechanism, labels the narration does not say",
+   "graphic": {
+    "template": "mechanism",
+    "source": "NTSB, 2008",
+    "data": {
+     "title": "Gusset plate",
+     "source": "NTSB, 2008",
+     "steps": [
+      "Members meet",
+      "Plate joins them",
+      "Plate bows",
+      "Plate fractures"
+     ],
+     "parts": [
+      {
+       "kind": "poly",
+       "points": "50,26 78,42 50,58",
+       "tone": "steel",
+       "step": 0,
+       "fill": 0.3,
+       "label": {
+        "text": "Gusset plate",
+        "x": 82,
+        "y": 30
+       }
+      },
+      {
+       "kind": "line",
+       "x1": 20,
+       "y1": 14,
+       "x2": 50,
+       "y2": 42,
+       "tone": "cyan",
+       "step": 0,
+       "w": 1,
+       "label": {
+        "text": "Diagonal",
+        "x": 18,
+        "y": 12
+       }
+      },
+      {
+       "kind": "line",
+       "x1": 20,
+       "y1": 70,
+       "x2": 50,
+       "y2": 42,
+       "tone": "cyan",
+       "step": 0,
+       "w": 1
+      },
+      {
+       "kind": "line",
+       "x1": 50,
+       "y1": 42,
+       "x2": 138,
+       "y2": 42,
+       "tone": "cyan",
+       "step": 0,
+       "w": 1,
+       "label": {
+        "text": "Chord",
+        "x": 120,
+        "y": 38
+       }
+      },
+      {
+       "kind": "circle",
+       "cx": 54,
+       "cy": 34,
+       "r": 1.6,
+       "tone": "orange",
+       "step": 1,
+       "fill": 1
+      },
+      {
+       "kind": "circle",
+       "cx": 54,
+       "cy": 50,
+       "r": 1.6,
+       "tone": "orange",
+       "step": 1,
+       "fill": 1,
+       "label": {
+        "text": "Rivets",
+        "x": 60,
+        "y": 64
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M50,26 C42,36 42,48 50,58",
+       "tone": "orange",
+       "step": 2,
+       "w": 0.9,
+       "label": {
+        "text": "Bowed plate",
+        "x": 14,
+        "y": 96
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M50,34 L58,42 L50,50",
+       "tone": "red",
+       "step": 3,
+       "w": 1.1,
+       "label": {
+        "text": "Fracture",
+        "x": 82,
+        "y": 50
+       }
+      }
+     ],
+     "flows": []
+    }
+   },
+   "sourceNote": "NTSB, 2008: undersized gusset plates, half an inch thick, were the primary cause."
+  },
+  {
+   "text": "At those joints, they are connected by large flat steel sheets called gusset plates.",
+   "show": "moving archive: joints, connected, large",
+   "kind": "archive-video",
+   "queries": [
+    "joints connected large The I-35W bridge",
+    "The I-35W bridge joints",
+    "joints connected 2007",
+    "large I-35W over the Mississippi, Minneapolis"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "National Transportation Safety Board, Collapse of I-35W Highway Bridge, 2008"
+  },
+  {
+   "text": "Think of a gusset plate as the hand holding several ropes together.",
+   "show": "the people and the work named here: Think, gusset, plate",
+   "kind": "person",
+   "queries": [
+    "Think gusset plate The I-35W bridge",
+    "The I-35W bridge Think",
+    "Think gusset 2007",
+    "plate I-35W over the Mississippi, Minneapolis"
+   ],
+   "avoid": "a face presented as a named person who is not that person",
+   "sourceNote": "National Transportation Safety Board, Collapse of I-35W Highway Bridge, 2008"
+  },
+  {
+   "text": "If the hand is too weak, the ropes do not matter.",
+   "show": "archive photograph: ropes, matter",
+   "kind": "archive-photo",
+   "queries": [
+    "ropes matter The I-35W bridge",
+    "The I-35W bridge ropes",
+    "ropes matter 2007",
+    "Minneapolis Mississippi River 2007 ropes"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Transportation Safety Board, Collapse of I-35W Highway Bridge, 2008"
+  },
+  {
+   "text": "The whole structure depends on every plate.",
+   "show": "moving archive: whole, structure, depends",
+   "kind": "archive-video",
+   "queries": [
+    "whole structure depends The I-35W bridge",
+    "The I-35W bridge whole",
+    "whole structure 2007",
+    "depends I-35W over the Mississippi, Minneapolis"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "National Transportation Safety Board, Collapse of I-35W Highway Bridge, 2008"
+  },
+  {
+   "text": "The I-35W bridge had gusset plates that were only half an inch thick.",
+   "show": "archive photograph: I-35W, bridge, gusset",
+   "kind": "archive-photo",
+   "queries": [
+    "I-35W bridge gusset The I-35W bridge",
+    "The I-35W bridge I-35W 2007",
+    "I-35W bridge 2007 2007",
+    "gusset I-35W over the Mississippi, Minneapolis"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Transportation Safety Board, Collapse of I-35W Highway Bridge, 2008"
+  },
+  {
+   "text": "At some key joints, that was not enough.",
+   "show": "archive photograph: joints, enough",
+   "kind": "archive-photo",
+   "queries": [
+    "joints enough The I-35W bridge",
+    "The I-35W bridge joints 2007",
+    "joints enough 2007",
+    "gusset plate truss bridge joints"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Transportation Safety Board, Collapse of I-35W Highway Bridge, 2008"
+  },
+  {
+   "text": "The bridge also had another weakness.",
+   "show": "moving archive: bridge, weakness",
+   "kind": "archive-video",
+   "queries": [
+    "bridge weakness The I-35W bridge",
+    "The I-35W bridge bridge",
+    "bridge weakness 2007",
+    "I-35W Saint Anthony Falls Bridge bridge"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "National Transportation Safety Board, Collapse of I-35W Highway Bridge, 2008"
+  },
+  {
+   "text": "It had little redundancy.",
+   "show": "archive photograph: little, redundancy",
+   "kind": "archive-photo",
+   "queries": [
+    "little redundancy The I-35W bridge",
+    "The I-35W bridge little",
+    "little redundancy 2007",
+    "I-35W Mississippi River bridge little"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Transportation Safety Board, Collapse of I-35W Highway Bridge, 2008"
+  },
+  {
+   "text": "A 2001 study at the University of Minnesota noted a concern about the lack of redundancy in the main truss system.",
+   "show": "a page of the record: University, Minnesota, study",
+   "kind": "document",
+   "queries": [
+    "University Minnesota study The I-35W bridge",
+    "The I-35W bridge University",
+    "University Minnesota 2007",
+    "study I-35W over the Mississippi, Minneapolis"
+   ],
+   "avoid": "a forged or unreadable document, a memo the narration does not name",
+   "sourceNote": "National Transportation Safety Board, Collapse of I-35W Highway Bridge, 2008"
+  },
+  {
+   "text": "That means if one important part failed, there might be no other path for the load to follow.",
+   "show": "moving archive: means, important, failed",
+   "kind": "archive-video",
+   "queries": [
+    "means important failed The I-35W bridge",
+    "The I-35W bridge means",
+    "means important 2007",
+    "failed I-35W over the Mississippi, Minneapolis"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "National Transportation Safety Board, Collapse of I-35W Highway Bridge, 2008"
+  },
+  {
+   "text": "Everything depended on every part.",
+   "show": "archive photograph: Everything, depended",
+   "kind": "archive-photo",
+   "queries": [
+    "Everything depended The I-35W bridge",
+    "The I-35W bridge Everything",
+    "Everything depended 2007",
+    "I-35W bridge collapse 2007 Everything"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Transportation Safety Board, Collapse of I-35W Highway Bridge, 2008"
+  },
+  {
+   "text": "Here is the timeline of warnings.",
+   "show": "archive photograph: timeline, warnings",
+   "kind": "archive-photo",
+   "queries": [
+    "timeline warnings The I-35W bridge",
+    "The I-35W bridge timeline",
+    "timeline warnings 2007",
+    "Minneapolis Mississippi River 2007 timeline"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Transportation Safety Board, Collapse of I-35W Highway Bridge, 2008"
+  },
+  {
+   "text": "In nineteen ninety, the federal government rated the bridge structurally deficient, citing corrosion in its bearings.",
+   "show": "the inspection ratings, and what they did not catch",
+   "kind": "document",
+   "queries": [
+    "I-35W sufficiency rating 2005",
+    "Minnesota bridge inspection report 2005",
+    "federal government rated The I-35W bridge",
+    "The I-35W bridge federal",
+    "federal government 2007",
+    "rated I-35W over the Mississippi, Minneapolis"
+   ],
+   "avoid": "a forged or unreadable document, a memo the narration does not name",
+   "sourceNote": "Rated structurally deficient in 1990; a sufficiency rating of 50 in 2005."
+  },
+  {
+   "text": "That label is not as dramatic as it sounds.",
+   "show": "archive photograph: label, dramatic, sounds",
+   "kind": "archive-photo",
+   "queries": [
+    "label dramatic sounds The I-35W bridge",
+    "The I-35W bridge label",
+    "label dramatic 2007",
+    "sounds I-35W over the Mississippi, Minneapolis"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Transportation Safety Board, Collapse of I-35W Highway Bridge, 2008"
+  },
+  {
+   "text": "About seventy-five thousand other bridges in the country had it in two thousand seven.",
+   "show": "archive photograph: bridges, country",
+   "kind": "archive-photo",
+   "queries": [
+    "bridges country The I-35W bridge",
+    "The I-35W bridge bridges",
+    "bridges country 2007",
+    "gusset plate truss bridge bridges"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Transportation Safety Board, Collapse of I-35W Highway Bridge, 2008"
+  },
+  {
+   "text": "In two thousand five, inspectors gave the bridge a sufficiency rating of fifty out of a hundred.",
+   "show": "the people and the work named here: inspectors, bridge, sufficiency",
+   "kind": "person",
+   "queries": [
+    "inspectors bridge sufficiency The I-35W bridge",
+    "The I-35W bridge inspectors",
+    "inspectors bridge 2007",
+    "sufficiency I-35W over the Mississippi, Minneapolis"
+   ],
+   "avoid": "a face presented as a named person who is not that person",
+   "sourceNote": "National Transportation Safety Board, Collapse of I-35W Highway Bridge, 2008"
+  },
+  {
+   "text": "It was deemed to have met minimum tolerable limits to be left in place.",
+   "show": "archive photograph: deemed, minimum, tolerable",
+   "kind": "archive-photo",
+   "queries": [
+    "deemed minimum tolerable The I-35W bridge",
+    "The I-35W bridge deemed",
+    "deemed minimum 2007",
+    "tolerable I-35W over the Mississippi, Minneapolis"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Transportation Safety Board, Collapse of I-35W Highway Bridge, 2008"
+  },
+  {
+   "text": "Inspection photographs from June two thousand three later showed that some gusset plates were bowed.",
+   "show": "a page of the record: Inspection, June, photographs",
+   "kind": "document",
+   "queries": [
+    "Inspection June photographs The I-35W bridge",
+    "The I-35W bridge Inspection",
+    "Inspection June 2007",
+    "photographs I-35W over the Mississippi, Minneapolis"
+   ],
+   "avoid": "a forged or unreadable document, a memo the narration does not name",
+   "sourceNote": "National Transportation Safety Board, Collapse of I-35W Highway Bridge, 2008"
+  },
+  {
+   "text": "Nobody understood what that meant.",
+   "show": "moving archive: Nobody, understood, meant",
+   "kind": "archive-video",
+   "queries": [
+    "Nobody understood meant The I-35W bridge",
+    "The I-35W bridge Nobody",
+    "Nobody understood 2007",
+    "meant I-35W over the Mississippi, Minneapolis"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "National Transportation Safety Board, Collapse of I-35W Highway Bridge, 2008"
+  },
+  {
+   "text": "In December two thousand six, a steel reinforcement project was planned.",
+   "show": "archive photograph: December, steel, reinforcement",
+   "kind": "archive-photo",
+   "queries": [
+    "December steel reinforcement The I-35W bridge",
+    "The I-35W bridge December",
+    "December steel 2007",
+    "reinforcement I-35W over the Mississippi, Minneapolis"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Transportation Safety Board, Collapse of I-35W Highway Bridge, 2008"
+  },
+  {
+   "text": "In January two thousand seven, it was canceled, after engineers realized that drilling the holes for the reinforcement would weaken the bridge.",
+   "show": "the people and the work named here: January, canceled, engineers",
+   "kind": "person",
+   "queries": [
+    "January canceled engineers The I-35W bridge",
+    "The I-35W bridge January",
+    "January canceled 2007",
+    "engineers I-35W over the Mississippi, Minneapolis"
+   ],
+   "avoid": "a face presented as a named person who is not that person",
+   "sourceNote": "National Transportation Safety Board, Collapse of I-35W Highway Bridge, 2008"
+  },
+  {
+   "text": "Instead, officials chose periodic inspections.",
+   "show": "a page of the record: Instead, officials, chose",
+   "kind": "document",
+   "queries": [
+    "Instead officials chose The I-35W bridge",
+    "The I-35W bridge Instead",
+    "Instead officials 2007",
+    "chose I-35W over the Mississippi, Minneapolis"
+   ],
+   "avoid": "a forged or unreadable document, a memo the narration does not name",
+   "sourceNote": "National Transportation Safety Board, Collapse of I-35W Highway Bridge, 2008"
+  },
+  {
+   "text": "Then came summer two thousand seven, and construction.",
+   "show": "moving archive: summer, construction",
+   "kind": "archive-video",
+   "queries": [
+    "summer construction The I-35W bridge",
+    "The I-35W bridge summer",
+    "summer construction 2007",
+    "I-35W Saint Anthony Falls Bridge summer"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "National Transportation Safety Board, Collapse of I-35W Highway Bridge, 2008"
+  },
+  {
+   "text": "Crews were resurfacing the deck.",
+   "show": "the load on the bridge that day",
+   "kind": "datachart",
+   "queries": [
+    "I-35W construction load 2007",
+    "NTSB bridge load calculation",
+    "Crews resurfacing The I-35W bridge",
+    "The I-35W bridge Crews",
+    "Crews resurfacing 2007"
+   ],
+   "avoid": "made-up numbers, a chart with no source line",
+   "graphic": {
+    "template": "datachart",
+    "source": "NTSB, 2008",
+    "data": {
+     "title": "Load added over the years",
+     "source": "NTSB, 2008",
+     "unit": "% of design dead load",
+     "kind": "bars",
+     "items": [
+      {
+       "label": "1967",
+       "value": 100
+      },
+      {
+       "label": "2007",
+       "value": 120
+      }
+     ]
+    }
+   },
+   "sourceNote": "Two inches of concrete added 20% to the permanent load; 578,000 lb of equipment sat over the weakest joints."
+  },
+  {
+   "text": "Four of the eight lanes were closed.",
+   "show": "moving archive: lanes, closed",
+   "kind": "archive-video",
+   "queries": [
+    "lanes closed The I-35W bridge",
+    "The I-35W bridge lanes",
+    "lanes closed 2007",
+    "I-35W Mississippi River bridge lanes"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "National Transportation Safety Board, Collapse of I-35W Highway Bridge, 2008"
+  },
+  {
+   "text": "And a large pile of equipment and materials sat on the bridge, right above the weakest joints.",
+   "show": "archive photograph: large, equipment, materials",
+   "kind": "archive-photo",
+   "queries": [
+    "large equipment materials The I-35W bridge",
+    "The I-35W bridge large",
+    "large equipment 2007",
+    "materials I-35W over the Mississippi, Minneapolis"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Transportation Safety Board, Collapse of I-35W Highway Bridge, 2008"
+  },
+  {
+   "text": "Sand, water, and vehicles.",
+   "show": "archive photograph: Sand, water, vehicles",
+   "kind": "archive-photo",
+   "queries": [
+    "Sand water vehicles The I-35W bridge",
+    "The I-35W bridge Sand",
+    "Sand water 2007",
+    "vehicles I-35W over the Mississippi, Minneapolis"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Transportation Safety Board, Collapse of I-35W Highway Bridge, 2008"
+  },
+  {
+   "text": "About five hundred seventy-eight thousand pounds.",
+   "show": "moving archive: pounds",
+   "kind": "archive-video",
+   "queries": [
+    "The I-35W bridge pounds",
+    "I-35W bridge collapse 2007 pounds",
+    "river rescue boats 2007 2007",
+    "gusset plate truss bridge 2007"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "National Transportation Safety Board, Collapse of I-35W Highway Bridge, 2008"
+  },
+  {
+   "text": "At six-oh-five p.m., the center span gave way, followed by the adjoining spans.",
+   "show": "archive photograph: center, followed, adjoining",
+   "kind": "archive-photo",
+   "queries": [
+    "center followed adjoining The I-35W bridge",
+    "The I-35W bridge center 2007",
+    "center followed 2007",
+    "adjoining I-35W over the Mississippi, Minneapolis"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Transportation Safety Board, Collapse of I-35W Highway Bridge, 2008"
+  },
+  {
+   "text": "The structure fell into the river and onto the banks.",
+   "show": "archive photograph: structure, river, banks",
+   "kind": "archive-photo",
+   "queries": [
+    "structure river banks The I-35W bridge",
+    "The I-35W bridge structure 2007",
+    "structure river 2007",
+    "banks I-35W over the Mississippi, Minneapolis"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Transportation Safety Board, Collapse of I-35W Highway Bridge, 2008"
+  },
+  {
+   "text": "People fell as far as one hundred fifteen feet, to the river or its banks.",
+   "show": "feet",
+   "kind": "callout",
+   "queries": [
+    "People river banks The I-35W bridge",
+    "The I-35W bridge People",
+    "People river 2007",
+    "banks I-35W over the Mississippi, Minneapolis 2007"
+   ],
+   "avoid": "a number the narration does not say, a number with no source",
+   "graphic": {
+    "template": "callout",
+    "source": "National Transportation Safety Board, Collapse of I-35W Highway Bridge, 2008",
+    "data": {
+     "value": 115,
+     "text": "feet",
+     "source": "National Transportation Safety Board, Collapse of I-35W Highway Bridge, 2008",
+     "suffix": " feet"
+    }
+   },
+   "sourceNote": "the narration's own figure; National Transportation Safety Board, Collapse of I-35W Highway Bridge, 2008"
+  },
+  {
+   "text": "Eighteen construction workers were among them.",
+   "show": "moving archive: Eighteen, construction, workers",
+   "kind": "archive-video",
+   "queries": [
+    "Eighteen construction workers The I-35W bridge",
+    "The I-35W bridge Eighteen",
+    "Eighteen construction 2007",
+    "workers I-35W over the Mississippi, Minneapolis"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "National Transportation Safety Board, Collapse of I-35W Highway Bridge, 2008"
+  },
+  {
+   "text": "A security camera at a nearby lock and dam caught images of the collapse.",
+   "show": "the security camera frames of the collapse",
+   "kind": "archive-video",
+   "queries": [
+    "I-35W collapse security camera",
+    "lock and dam camera 2007",
+    "security camera nearby The I-35W bridge",
+    "The I-35W bridge security",
+    "security camera 2007",
+    "nearby I-35W over the Mississippi, Minneapolis"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "A security camera at a nearby lock and dam recorded the collapse."
+  },
+  {
+   "text": "Help came fast.",
+   "show": "moving archive: Help",
+   "kind": "archive-video",
+   "queries": [
+    "The I-35W bridge Help",
+    "I-35W Saint Anthony Falls Bridge Help",
+    "rush hour traffic on a freeway 2007 2007",
+    "I-35W bridge collapse 2007 2007"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "National Transportation Safety Board, Collapse of I-35W Highway Bridge, 2008"
+  },
+  {
+   "text": "Rescue crews and volunteers poured in from all around the Twin Cities.",
+   "show": "the rescue on the riverbank",
+   "kind": "document",
+   "queries": [
+    "I-35W rescue divers 2007",
+    "Minneapolis bridge collapse rescue",
+    "Rescue Twin Cities crews The I-35W bridge",
+    "The I-35W bridge Rescue",
+    "Rescue Twin Cities 2007",
+    "crews I-35W over the Mississippi, Minneapolis"
+   ],
+   "avoid": "a forged or unreadable document, a memo the narration does not name",
+   "sourceNote": "Rescue crews, volunteers and Navy divers worked the river; 18 construction workers were among those who fell."
+  },
+  {
+   "text": "Navy divers helped recover victims from the river.",
+   "show": "archive photograph: Navy, divers, helped",
+   "kind": "archive-photo",
+   "queries": [
+    "Navy divers helped The I-35W bridge",
+    "The I-35W bridge Navy",
+    "Navy divers 2007",
+    "helped I-35W over the Mississippi, Minneapolis"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Transportation Safety Board, Collapse of I-35W Highway Bridge, 2008"
+  },
+  {
+   "text": "President Bush visited the site on August fourth.",
+   "show": "the people and the work named here: President Bush, August, President",
+   "kind": "person",
+   "queries": [
+    "President Bush August President The I-35W bridge",
+    "The I-35W bridge President Bush",
+    "President Bush August 2007",
+    "President I-35W over the Mississippi, Minneapolis"
+   ],
+   "avoid": "a face presented as a named person who is not that person",
+   "sourceNote": "National Transportation Safety Board, Collapse of I-35W Highway Bridge, 2008"
+  },
+  {
+   "text": "So what did the investigation find?",
+   "show": "a page of the record: investigation",
+   "kind": "document",
+   "queries": [
+    "The I-35W bridge investigation",
+    "Minneapolis Mississippi River 2007 investigation",
+    "steel truss bridge from below 2007 2007",
+    "I-35W Saint Anthony Falls Bridge 2007"
+   ],
+   "avoid": "a forged or unreadable document, a memo the narration does not name",
+   "sourceNote": "National Transportation Safety Board, Collapse of I-35W Highway Bridge, 2008"
+  },
+  {
+   "text": "The National Transportation Safety Board began right away.",
+   "show": "the NTSB finding",
+   "kind": "document",
+   "queries": [
+    "NTSB I-35W report 2008 cover",
+    "NTSB board meeting I-35W",
+    "The National Transportation Safety Board National Transportation The I-35W bridge",
+    "The I-35W bridge The National Transportation Safety Board",
+    "The National Transportation Safety Board National 2007",
+    "Transportation I-35W over the Mississippi, Minneapolis"
+   ],
+   "avoid": "a forged or unreadable document, a memo the narration does not name",
+   "sourceNote": "NTSB, November 2008: the primary cause was the undersized gusset plates."
+  },
+  {
+   "text": "A parallel investigation by an outside engineering firm first spotted the problem with the gusset plates.",
+   "show": "a page of the record: parallel, investigation, outside",
+   "kind": "document",
+   "queries": [
+    "parallel investigation outside The I-35W bridge",
+    "The I-35W bridge parallel",
+    "parallel investigation 2007",
+    "outside I-35W over the Mississippi, Minneapolis"
+   ],
+   "avoid": "a forged or unreadable document, a memo the narration does not name",
+   "sourceNote": "National Transportation Safety Board, Collapse of I-35W Highway Bridge, 2008"
+  },
+  {
+   "text": "When wreckage was recovered, investigators found that gusset plates at eight different joints in the main span had fractured.",
+   "show": "moving archive: wreckage, recovered, investigators",
+   "kind": "archive-video",
+   "queries": [
+    "wreckage recovered investigators The I-35W bridge",
+    "The I-35W bridge wreckage",
+    "wreckage recovered 2007",
+    "investigators I-35W over the Mississippi, Minneapolis"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "National Transportation Safety Board, Collapse of I-35W Highway Bridge, 2008"
+  },
+  {
+   "text": "In November two thousand eight, the board issued its finding.",
+   "show": "archive photograph: November, board, issued",
+   "kind": "archive-photo",
+   "queries": [
+    "November board issued The I-35W bridge",
+    "The I-35W bridge November",
+    "November board 2007",
+    "issued I-35W over the Mississippi, Minneapolis"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Transportation Safety Board, Collapse of I-35W Highway Bridge, 2008"
+  },
+  {
+   "text": "The primary cause was the undersized gusset plates, only half an inch thick.",
+   "show": "moving archive: primary, cause, undersized",
+   "kind": "archive-video",
+   "queries": [
+    "primary cause undersized The I-35W bridge",
+    "The I-35W bridge primary",
+    "primary cause 2007",
+    "undersized I-35W over the Mississippi, Minneapolis"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "National Transportation Safety Board, Collapse of I-35W Highway Bridge, 2008"
+  },
+  {
+   "text": "A design error, from the nineteen sixties.",
+   "show": "archive photograph: design, error, sixties",
+   "kind": "archive-photo",
+   "queries": [
+    "design error sixties The I-35W bridge",
+    "The I-35W bridge design",
+    "design error 2007",
+    "sixties I-35W over the Mississippi, Minneapolis"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Transportation Safety Board, Collapse of I-35W Highway Bridge, 2008"
+  },
+  {
+   "text": "Two other things made it worse.",
+   "show": "archive photograph: things, worse",
+   "kind": "archive-photo",
+   "queries": [
+    "things worse The I-35W bridge",
+    "The I-35W bridge things",
+    "things worse 2007",
+    "I-35W Mississippi River bridge things"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Transportation Safety Board, Collapse of I-35W Highway Bridge, 2008"
+  },
+  {
+   "text": "Over the years, two inches of concrete had been added to the road surface, which increased the permanent load by twenty percent.",
+   "show": "moving archive: years, inches, concrete",
+   "kind": "archive-video",
+   "queries": [
+    "years inches concrete The I-35W bridge",
+    "The I-35W bridge years",
+    "years inches 2007",
+    "concrete I-35W over the Mississippi, Minneapolis"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "National Transportation Safety Board, Collapse of I-35W Highway Bridge, 2008"
+  },
+  {
+   "text": "And on the day of the collapse, the construction equipment sat directly over the weakest point.",
+   "show": "moving archive: collapse, construction, equipment",
+   "kind": "archive-video",
+   "queries": [
+    "collapse construction equipment The I-35W bridge",
+    "The I-35W bridge collapse",
+    "collapse construction 2007",
+    "equipment I-35W over the Mississippi, Minneapolis"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "National Transportation Safety Board, Collapse of I-35W Highway Bridge, 2008"
+  },
+  {
+   "text": "The board decided that corrosion was not a significant factor.",
+   "show": "archive photograph: board, decided, corrosion",
+   "kind": "archive-photo",
+   "queries": [
+    "board decided corrosion The I-35W bridge",
+    "The I-35W bridge board",
+    "board decided 2007",
+    "corrosion I-35W over the Mississippi, Minneapolis"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Transportation Safety Board, Collapse of I-35W Highway Bridge, 2008"
+  },
+  {
+   "text": "It also found that inspectors did not routinely check that safety features were functional.",
+   "show": "the people and the work named here: found, inspectors, routinely",
+   "kind": "person",
+   "queries": [
+    "found inspectors routinely The I-35W bridge",
+    "The I-35W bridge found",
+    "found inspectors 2007",
+    "routinely I-35W over the Mississippi, Minneapolis"
+   ],
+   "avoid": "a face presented as a named person who is not that person",
+   "sourceNote": "National Transportation Safety Board, Collapse of I-35W Highway Bridge, 2008"
+  },
+  {
+   "text": "Years of inspections had never caught the flaw.",
+   "show": "a page of the record: Years, inspections, never",
+   "kind": "document",
+   "queries": [
+    "Years inspections never The I-35W bridge",
+    "The I-35W bridge Years 2007",
+    "Years inspections 2007",
+    "never I-35W over the Mississippi, Minneapolis"
+   ],
+   "avoid": "a forged or unreadable document, a memo the narration does not name",
+   "sourceNote": "National Transportation Safety Board, Collapse of I-35W Highway Bridge, 2008"
+  },
+  {
+   "text": "What changed afterward?",
+   "show": "archive photograph: changed, afterward",
+   "kind": "archive-photo",
+   "queries": [
+    "changed afterward The I-35W bridge",
+    "The I-35W bridge changed",
+    "changed afterward 2007",
+    "I-35W bridge collapse 2007 changed"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Transportation Safety Board, Collapse of I-35W Highway Bridge, 2008"
+  },
+  {
+   "text": "The Federal Highway Administration told states to inspect about seven hundred bridges of similar construction.",
+   "show": "moving archive: The Federal Highway Administration, Federal, Highway",
+   "kind": "archive-video",
+   "queries": [
+    "The Federal Highway Administration Federal Highway The I-35W bridge",
+    "The I-35W bridge The Federal Highway Administration",
+    "The Federal Highway Administration Federal 2007",
+    "Highway I-35W over the Mississippi, Minneapolis"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "National Transportation Safety Board, Collapse of I-35W Highway Bridge, 2008"
+  },
+  {
+   "text": "The NTSB recommended reviewing similar designs for gusset plate problems.",
+   "show": "archive photograph: recommended, reviewing, similar",
+   "kind": "archive-photo",
+   "queries": [
+    "recommended reviewing similar The I-35W bridge",
+    "The I-35W bridge recommended",
+    "recommended reviewing 2007",
+    "similar I-35W over the Mississippi, Minneapolis"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Transportation Safety Board, Collapse of I-35W Highway Bridge, 2008"
+  },
+  {
+   "text": "Within days, the state announced a replacement.",
+   "show": "archive photograph: state, announced, replacement",
+   "kind": "archive-photo",
+   "queries": [
+    "state announced replacement The I-35W bridge",
+    "The I-35W bridge state",
+    "state announced 2007",
+    "replacement I-35W over the Mississippi, Minneapolis"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Transportation Safety Board, Collapse of I-35W Highway Bridge, 2008"
+  },
+  {
+   "text": "Construction of the new I-35W Saint Anthony Falls Bridge began on an accelerated schedule.",
+   "show": "the replacement bridge, opened early",
+   "kind": "location-now",
+   "queries": [
+    "I-35W Saint Anthony Falls Bridge I-35W over the Mississippi, Minneapolis",
+    "Minneapolis replacement bridge 2008",
+    "Construction Saint Anthony Falls Bridge I-35W The I-35W bridge",
+    "The I-35W bridge Construction",
+    "Construction Saint Anthony Falls Bridge 2007",
+    "I-35W I-35W over the Mississippi, Minneapolis"
+   ],
+   "avoid": "a postcard view, a stock skyline of another city",
+   "sourceNote": "The replacement opened 18 September 2008, about three months early, at a cost of $234 million."
+  },
+  {
+   "text": "It opened on September eighteenth, two thousand eight, about three months ahead of schedule.",
+   "show": "months",
+   "kind": "callout",
+   "queries": [
+    "September opened eighteenth The I-35W bridge",
+    "The I-35W bridge September",
+    "September opened 2007",
+    "eighteenth I-35W over the Mississippi, Minneapolis"
+   ],
+   "avoid": "a number the narration does not say, a number with no source",
+   "graphic": {
+    "template": "callout",
+    "source": "National Transportation Safety Board, Collapse of I-35W Highway Bridge, 2008",
+    "data": {
+     "value": 3,
+     "text": "months",
+     "source": "National Transportation Safety Board, Collapse of I-35W Highway Bridge, 2008",
+     "suffix": " months"
+    }
+   },
+   "sourceNote": "the narration's own figure; National Transportation Safety Board, Collapse of I-35W Highway Bridge, 2008"
+  },
+  {
+   "text": "It cost two hundred thirty-four million dollars.",
+   "show": "archive photograph: dollars",
+   "kind": "archive-photo",
+   "queries": [
+    "The I-35W bridge dollars",
+    "Minneapolis Mississippi River 2007 dollars",
+    "rush hour traffic on a freeway 2007 I-35W over the Mississippi, Minneapolis",
+    "I-35W Saint Anthony Falls Bridge The I-35W bridge"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Transportation Safety Board, Collapse of I-35W Highway Bridge, 2008"
+  },
+  {
+   "text": "It is easy to look at a bridge and trust it.",
+   "show": "moving archive: bridge, trust",
+   "kind": "archive-video",
+   "queries": [
+    "bridge trust The I-35W bridge",
+    "The I-35W bridge bridge 2007",
+    "bridge trust 2007",
+    "I-35W Mississippi River bridge bridge"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "National Transportation Safety Board, Collapse of I-35W Highway Bridge, 2008"
+  },
+  {
+   "text": "The lesson here is that a hidden detail, a plate half an inch too thin, can sit in plain sight for forty years.",
+   "show": "archive photograph: lesson, hidden, detail",
+   "kind": "archive-photo",
+   "queries": [
+    "lesson hidden detail The I-35W bridge",
+    "The I-35W bridge lesson",
+    "lesson hidden 2007",
+    "detail I-35W over the Mississippi, Minneapolis"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Transportation Safety Board, Collapse of I-35W Highway Bridge, 2008"
+  },
+  {
+   "text": "And it can be found only by people who are looking for it.",
+   "show": "archive photograph: found, people, looking",
+   "kind": "archive-photo",
+   "queries": [
+    "found people looking The I-35W bridge",
+    "The I-35W bridge found 2007",
+    "found people 2007",
+    "looking I-35W over the Mississippi, Minneapolis"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Transportation Safety Board, Collapse of I-35W Highway Bridge, 2008"
+  }
+ ]
+}
