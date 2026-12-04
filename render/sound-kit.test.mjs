@@ -39,3 +39,17 @@ test("the S4 sound bible is read, and only CC0 sounds are fetched, with their li
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("the timeline's own AUTO sounds get real CC0 recordings: beds loop-length, hits short; a file named after the token is found", async () => {
+  const { AUTO_SOUNDS, soundKind } = await import("./sound-kit.mjs");
+  const { sfxFolder } = await import("./render-film.mjs");
+  assert.equal(soundKind("AUTO-AMB-OCEAN"), "AMB");
+  assert.equal(soundKind("AUTO-BOOM"), "FX");
+  assert.equal(soundKind("SND-FX-05"), "FX");
+  assert.ok(AUTO_SOUNDS.length >= 10 && AUTO_SOUNDS.every((e) => e.phrases.length));
+  const { mkdtempSync, writeFileSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const d = mkdtempSync(join(tmpdir(), "sfx-"));
+  writeFileSync(join(d, "AUTO-AMB-OCEAN.mp3"), "x"); writeFileSync(join(d, "SND-FX-01.mp3"), "x"); writeFileSync(join(d, "notes.txt"), "x");
+  assert.deepEqual(Object.keys(sfxFolder(d)).sort(), ["AUTO-AMB-OCEAN", "SND-FX-01"]);
+});

@@ -1436,7 +1436,7 @@ export function sfxFolder(dir) {
   /** @type {Record<string, string>} */
   const out = {};
   if (!dir || !existsSync(dir)) return out;
-  for (const f of readdirSync(dir)) { const m = /^(SND-(?:AMB|FX|DES)-\d{2,3})\.(mp3|wav|m4a|aac|ogg|flac)$/i.exec(f); if (m) out[m[1].toUpperCase()] = join(dir, f); }
+  for (const f of readdirSync(dir)) { const m = /^(SND-(?:AMB|FX|DES)-\d{2,3}|AUTO-[A-Z]+(?:-[A-Z]+)?)\.(mp3|wav|m4a|aac|ogg|flac)$/i.exec(f); if (m) out[m[1].toUpperCase()] = join(dir, f); }
   return out;
 }
 

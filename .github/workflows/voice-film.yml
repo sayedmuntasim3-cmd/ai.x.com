@@ -318,6 +318,8 @@ jobs:
       - name: Prepare the render (voice, free score); the parts render on 8 runners
         id: prepare
         if: inputs.kind == 'narration'
+        env:
+          FREESOUND_API_KEY: ${{ secrets.FREESOUND_API_KEY }}
         run: |
           echo render > .stage
           node render/voice-runner.mjs progress --stage render
@@ -326,10 +328,23 @@ jobs:
           case "$voice" in run/*|"in.$EXT") ;; *) echo "::error::The voice is outside the run folder: $voice" | tee step.log; exit 1 ;; esac
           # The free score (original music made here, never under a recitation) as a quiet bed under the voice.
           mkdir -p music && touch music/.keep
+          # Real CC0 sound (Freesound) for the timeline's beds and hits; without the key, or on any failure, the
+          # synthesised sounds play as before. Each file is levelled once so one loud recording cannot shout.
+          mkdir -p sfx && touch sfx/.keep
+          if [ -n "$FREESOUND_API_KEY" ]; then
+            node render/sound-kit.mjs --auto all --out sfx/ || echo "::warning::Freesound sounds could not be fetched; the synthesised sounds play."
+            for f in sfx/AUTO-*.mp3; do [ -f "$f" ] || continue
+              case "$f" in *AMB*) t=-26 ;; *) t=-18 ;; esac
+              ffmpeg -v error -y -i "$f" -af "loudnorm=I=$t:TP=-3:LRA=11" -ar 48000 "${f%.mp3}.lv.mp3" && mv "${f%.mp3}.lv.mp3" "$f" || rm -f "$f"
+            done
+            echo "Real CC0 sounds: $(ls sfx/AUTO-*.mp3 2>/dev/null | wc -l)" | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "No FREESOUND_API_KEY: synthesised sounds only."
+          fi
           [ -f run/s4.md ] && { node render/score-synth.mjs --run run --out music/ || echo "::warning::The free score could not be made; the film plays without music."; }
           # The creator's own media is a pictures folder like any other: every part places the same files on the
           # same shots (run/own/placement.json), and the rights report names them as the creator's own.
-          echo "args=--run run --one-track $voice --words run/words.json --music music --pictures run/own --width ${RESOLUTION%x*} --height ${RESOLUTION#*x} --fps 30" >> "$GITHUB_OUTPUT"
+          echo "args=--run run --one-track $voice --words run/words.json --music music --sfx sfx --pictures run/own --width ${RESOLUTION%x*} --height ${RESOLUTION#*x} --fps 30" >> "$GITHUB_OUTPUT"
           # A re-make: the parts holding the swapped shots, and the old film for every other part.
           parts_only=""
           reuse_film=""
@@ -357,6 +372,7 @@ jobs:
           path: |
             run/
             music/
+            sfx/
             in.${{ inputs.ext }}
           retention-days: 1
           include-hidden-files: true
