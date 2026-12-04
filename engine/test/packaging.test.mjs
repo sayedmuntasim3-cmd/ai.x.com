@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import {
   TITLE_MAX, STAKE_WORDS, GAP_WORDS, THUMB_WORDS, TRUTH_CLAIM,
   parseTitleCandidates, scoreTitle, rankTitles, descriptionHook, stamp,
   chaptersFromStory, tagsFor, buildDescription, thumbnailWords, thumbnailBriefs,
-  briefReady, contrastRatio,
+  briefReady, contrastRatio, chapterRhythm, thumbnailStyleCheck,
 } from "../src/packaging.mjs";
 
 test("parseTitleCandidates: numbered, bulleted and bold titles, no headings", () => {
@@ -120,4 +121,39 @@ test("contrastRatio: white on black is 21", () => {
 test("TRUTH_CLAIM matches truth phrases", () => {
   assert.ok(TRUTH_CLAIM.test("The true story of a real disaster"));
   assert.ok(!TRUTH_CLAIM.test("How one misread test sank the rig"));
+});
+test("a chapter list YouTube can read: 0:00 first, 90-180 s apart, at most 15, short labels", () => {
+  const at = (list) => list.map(([t, title]) => ({ at: t, stamp: `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`, title }));
+  const good = at([[0, "Cold open"], [150, "The well is finished"], [300, "The test that passed"], [460, "Nine-forty"], [620, "The fire"], [780, "The spill"], [930, "What the reports found"]]);
+  assert.deepEqual(chapterRhythm(good), { ok: true, count: 7, problems: [], warnings: [] });
+  // A chapter list that starts late, jumps, or crowds is not shipped as chapters.
+  const bad = at([[40, "Start"], [60, "Too close"], [400, "A very long gap here"], [800, "x".repeat(70)]]);
+  const checked = chapterRhythm(bad);
+  const problems = checked.problems.join(" | ");
+  assert.match(problems, /must be 0:00/);
+  assert.equal(chapterRhythm(at([[0, "One"], [5, "Five seconds later"], [200, "Three"]])).problems.some((p) => /YouTube needs 10 s/.test(p)), true, "5 s between chapters is not a chapter list");
+  assert.match(problems, /label limit is 60/);
+  // The winners' 90-180 s rhythm is measured advice, not a YouTube rule: it warns.
+  assert.match(checked.warnings.join(" | "), /winners turn every 90-180 s/);
+  assert.equal(chapterRhythm(at([[0, "One"]])).ok, false);
+});
+
+test("every thumbnail is scored against the channel's signature style before it is drawn", () => {
+  const style = JSON.parse(readFileSync(new URL("../data/thumbnail-style.json", import.meta.url), "utf8"));
+  // A brief that obeys the style: four words, large, one focal point, one ring, paper on navy (16.9:1).
+  const good = thumbnailStyleCheck({ words: "THE WELL PASSED" }, { style, title: "Deepwater Horizon: the well that was already finished", wordHeightPct: 20, subjectPct: 55 });
+  assert.deepEqual(good.broken, []);
+  assert.equal(good.ok, true);
+  // Five words break `words-max`; a read-out without a source breaks the honesty rule.
+  const many = thumbnailStyleCheck({ words: "THE WELL PASSED EVERY TEST" }, { style, title: "Deepwater", wordHeightPct: 20, subjectPct: 55 });
+  assert.ok(many.broken.some((b) => b.id === "words-max"));
+  assert.equal(many.ok, false);
+  const unsourced = thumbnailStyleCheck({ words: "9:49 PM", datum: { text: "9:49 PM" } }, { style, title: "Deepwater", wordHeightPct: 20, subjectPct: 55 });
+  assert.ok(unsourced.broken.some((b) => b.id === "no-datum-without-source"));
+  // A subject share nobody measured is unmeasured, never a pass and never a failure.
+  const unmeasured = thumbnailStyleCheck({ words: "THE WELL PASSED" }, { style, title: "Deepwater" });
+  assert.deepEqual(unmeasured.unmeasured, ["subject-min"]);
+  assert.equal(unmeasured.ok, true);
+  // A small subject is a real failure when it was measured.
+  assert.ok(thumbnailStyleCheck({ words: "THE WELL PASSED" }, { style, title: "Deepwater", wordHeightPct: 20, subjectPct: 12 }).broken.some((b) => b.id === "subject-min"));
 });

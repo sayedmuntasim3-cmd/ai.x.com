@@ -62,6 +62,7 @@ function reportMeasures(report) {
   return {
     lufs: num(m.integratedLufs ?? report?.audio?.integratedLufs ?? report?.audio?.lufs),
     silence: num(m.longestSilence ?? report?.audio?.longestSilence),
+    lra: num(m.lra ?? report?.audio?.lra),
     endingSources: num(m.endingSourceCount ?? report?.endingSourceCount ?? report?.critic?.endingSources),
   };
 }
@@ -76,6 +77,7 @@ const OWNER = Object.freeze({
   ending: { stage: "render", file: "render/render-film.mjs" },
   loudness: { stage: "mix", file: "render/mix.mjs" },
   silence: { stage: "mix", file: "render/mix.mjs" },
+  lra: { stage: "mix", file: "render/mix.mjs" },
 });
 
 /**
@@ -133,6 +135,11 @@ export function judgeFilm({ watch, report = null, measured = WATCH_MEASURED }) {
   const soundEarned = lufsPart === null && silencePart === null ? null : Math.round((lufsPart ?? 0) + (silencePart ?? 0));
   checks.push({ id: "sound", label: "the sound is at the house standard", max: 10, earned: soundEarned, value: audio.lufs, target: -14, unit: "LUFS" });
 
+  // 8. Dynamics (10): the loudness range the measured winners carry. Folded from the unmerged
+  // voice-quality module: it is the measure the owner's own 3-minute film failed (1.9 LU). A film whose
+  // report carries no LRA is unmeasured here, never scored zero.
+  checks.push({ id: "lra", label: "the mix has the dynamics of the winners", max: 10, earned: audio.lra === null ? null : Math.round(10 * clamp(audio.lra / 3.5)), value: audio.lra, target: 3.5, unit: "LU" });
+
   const measuredChecks = checks.filter((c) => c.earned !== null);
   const earned = measuredChecks.reduce((n, c) => n + (c.earned ?? 0), 0);
   const possible = measuredChecks.reduce((n, c) => n + c.max, 0);
@@ -165,6 +172,28 @@ export function judgeFilm({ watch, report = null, measured = WATCH_MEASURED }) {
     checks,
     gaps: gaps.slice(0, 5).map(({ lost, ...g }) => g),
   };
+}
+
+/**
+ * The release decision, made in one place (folded from the unmerged release-board module): a film is
+ * released only when the critic passes AND the judge scores at least 8 out of 10. The checklist names
+ * every check that failed, so the release is an answer with reasons, not a mood.
+ * @param {{ judge?: { score: number | null, outOf?: number } | null, critic?: { verdict?: string } | null }} [o]
+ * @returns {{ release: boolean, checklist: { name: string, status: "pass" | "fail" | "skip", detail: string }[], blockers: string[] }}
+ */
+export function judgeRelease(o = {}) {
+  const judge = o.judge ?? null;
+  const critic = o.critic ?? null;
+  const outOf = judge?.outOf ?? 100;
+  const score = typeof judge?.score === "number" ? judge.score : null;
+  const target = Math.round(outOf * 0.8);
+  /** @type {{ name: string, status: "pass" | "fail" | "skip", detail: string }[]} */
+  const checklist = [];
+  checklist.push(score === null ? { name: "D1 judge score", status: "skip", detail: "the film was not judged" } : { name: "D1 judge score", status: score >= target ? "pass" : "fail", detail: `${score}/${outOf}, the floor is ${target}/${outOf} (8/10)` });
+  const verdict = critic?.verdict ?? null;
+  checklist.push(verdict === null ? { name: "critic verdict", status: "skip", detail: "the film has no critic report" } : { name: "critic verdict", status: verdict === "pass" ? "pass" : "fail", detail: verdict === "pass" ? "the critic passes the film" : "the critic blocks the film" });
+  const blockers = checklist.filter((c) => c.status === "fail").map((c) => c.name);
+  return { release: blockers.length === 0 && checklist.every((c) => c.status !== "skip"), checklist, blockers };
 }
 
 /**

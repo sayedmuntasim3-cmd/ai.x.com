@@ -10,6 +10,7 @@
  * (hook, chapters, sources, credits, tags, pinned comment) a person can copy.
  */
 import { NUMBER_WORDS } from "./shorts-pick.mjs";
+import { checkThumbnailPlan } from "./thumbnail-style.mjs";
 
 /** Clickbait phrases a documentary title must not contain. */
 const BANNED_TITLE = /\b(shocking|you won'?t believe|insane|unbelievable|gone wrong|destroyed|exposed|secret they|100% true|must watch)\b/i;
@@ -239,6 +240,9 @@ export function buildDescription(o) {
   return {
     hook: [line1, line2].filter(Boolean).join("\n"),
     chapters,
+    // YouTube only shows a chapter list that can actually be read as chapters; the release kit refuses one
+    // that cannot. Folded from the unmerged yt-description module (its 1.5-3 min rhythm), checked here.
+    chapterProblems: chapterRhythm(chapters).problems,
     description: parts.join("\n").replace(/\n{3,}/g, "\n\n").trim(),
     pinnedComment: pinned,
   };
@@ -317,4 +321,92 @@ export function contrastRatio(a, b) {
   const l1 = lum(a);
   const l2 = lum(b);
   return r2((Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05));
+}
+
+/**
+ * YouTube's own chapter rules, plus the rhythm the measured winners keep (folded from the unmerged
+ * yt-description module): the first chapter at 0:00, at least three chapters, no two closer than 90 s and
+ * none further apart than 180 s, at most 15, and every label short enough to read in the player.
+ */
+export const CHAPTER = Object.freeze({ minCount: 3, maxCount: 15, minGap: 10, idealMin: 90, idealMax: 180, maxLabel: 60 });
+
+/**
+ * Check a chapter list before it is pasted into a description: YouTube's own structural rules are
+ * problems (a list that breaks them does not show as chapters), the measured winners' rhythm is a warning.
+ * @param {{ at: number, stamp?: string, title: string }[]} chapters
+ * @returns {{ ok: boolean, count: number, problems: string[], warnings: string[] }}
+ */
+export function chapterRhythm(chapters) {
+  const list = Array.isArray(chapters) ? chapters.filter((c) => c && Number.isFinite(Number(c.at))) : [];
+  /** @type {string[]} */
+  const problems = [];
+  /** @type {string[]} */
+  const warnings = [];
+  if (list.length < CHAPTER.minCount) problems.push(`${list.length} chapters; YouTube needs at least ${CHAPTER.minCount}`);
+  if (list.length > CHAPTER.maxCount) problems.push(`${list.length} chapters; at most ${CHAPTER.maxCount} keep the list short`);
+  if (list.length && Number(list[0].at) !== 0) problems.push(`the first chapter starts at ${stamp(Number(list[0].at))}, it must be 0:00`);
+  for (let i = 1; i < list.length; i += 1) {
+    const gap = Number(list[i].at) - Number(list[i - 1].at);
+    const short = `"${String(list[i].title).slice(0, 30)}"`;
+    if (gap < CHAPTER.minGap) problems.push(`${short} is ${Math.round(gap)} s after the one before it; YouTube needs ${CHAPTER.minGap} s`);
+    else if (gap < CHAPTER.idealMin) warnings.push(`${short} is ${Math.round(gap)} s after the one before it; the winners turn every ${CHAPTER.idealMin}-${CHAPTER.idealMax} s`);
+    if (gap > CHAPTER.idealMax) warnings.push(`${Math.round(gap)} s pass between "${String(list[i - 1].title).slice(0, 30)}" and ${short}; the winners turn every ${CHAPTER.idealMin}-${CHAPTER.idealMax} s`);
+  }
+  for (const c of list) if (String(c.title ?? "").length > CHAPTER.maxLabel) problems.push(`"${String(c.title).slice(0, 30)}…" is ${String(c.title).length} characters; the label limit is ${CHAPTER.maxLabel}`);
+  return { ok: problems.length === 0, count: list.length, problems, warnings };
+}
+
+/**
+ * The plan `checkThumbnailPlan` reads, built from a film's thumbnail brief (the style object is passed in,
+ * so this stays pure). A measure the caller did not supply (the subject's share of the frame comes from the
+ * picture's own measurement, not from the brief) is reported as unmeasured instead of guessed.
+ * @param {{ words: string, id?: string, datum?: { text: string, source?: string } }} brief
+ * @param {{ style: any, title?: string, wordHeightPct?: number, subjectPct?: number, textPairs?: { fg: string, bg: string }[] }} o
+ * @returns {{ plan: any, unmeasured: string[], wordCount: number }}
+ */
+export function thumbnailPlan(brief, o) {
+  const style = o.style ?? {};
+  const palette = style.palette ?? {};
+  const words = String(brief?.words ?? "").toUpperCase().trim();
+  const wordCount = words.split(/\s+/).filter(Boolean).length;
+  const heightPx = Number(style.canvas?.height ?? 720);
+  // The renderer's own word size floor: the style's `words-large` rule (15 % of the frame's height).
+  const floorPct = (style.rules ?? []).find((/** @type {any} */ r) => r.id === "words-large")?.limitPctOfHeight ?? 15;
+  /** @type {string[]} */
+  const unmeasured = [];
+  if (!Number.isFinite(o.subjectPct)) unmeasured.push("subject-min");
+  const plan = {
+    words,
+    wordHeightPct: Number.isFinite(o.wordHeightPct) ? Number(o.wordHeightPct) : floorPct,
+    // An unmeasured subject is left at the rule's own floor so the style never fails on a number nobody took.
+    subjectPct: Number.isFinite(o.subjectPct) ? Number(o.subjectPct) : 100,
+    focalPoints: 1,
+    ringCount: Number(style.device?.ringCount ?? 1),
+    textPairs: o.textPairs ?? [{ fg: String(palette.paper ?? "#F7F3EA"), bg: String(palette.navy ?? "#0B1220") }],
+    title: String(o.title ?? ""),
+    ...(brief?.datum ? { datum: brief.datum } : {}),
+    redYellowText: false,
+    curvedArrow: false,
+    face: false,
+    cornerLogo: false,
+    addedFx: false,
+    fakeCounter: false,
+    phone: { words: true, seam: true, ring: true },
+  };
+  return { plan, unmeasured, wordCount };
+}
+
+/**
+ * Score a brief against the channel's signature style. A brief that breaks a rule is not shipped: the
+ * caller redraws it (fewer words, larger words) and checks again.
+ * @param {{ words: string, datum?: { text: string, source?: string } }} brief
+ * @param {{ style: any, title?: string, wordHeightPct?: number, subjectPct?: number }} o
+ * @returns {{ ok: boolean, broken: { id: string, why: string, reason: string }[], unmeasured: string[], score: number }}
+ */
+export function thumbnailStyleCheck(brief, o) {
+  const { plan, unmeasured } = thumbnailPlan(brief, o);
+  const result = checkThumbnailPlan(plan, o.style ?? { rules: [], banned: [] });
+  // A rule whose measurement the caller did not supply is unmeasured, never broken and never a pass.
+  const broken = result.broken.filter((b) => !unmeasured.includes(b.id));
+  return { ok: broken.length === 0, broken, unmeasured, score: result.score };
 }

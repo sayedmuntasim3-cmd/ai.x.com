@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { checkJudgeRecord, gapsFileText, judgeFilm, judgeForPage, judgeTrend, referenceTargets } from "../src/film-judge.mjs";
+import { checkJudgeRecord, gapsFileText, judgeFilm, judgeForPage, judgeRelease, judgeTrend, referenceTargets } from "../src/film-judge.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
@@ -71,8 +71,9 @@ test("a measure the film never reported is left out of the score, never counted 
   const ending = j.checks.find((c) => c.id === "ending");
   assert.equal(sound?.earned, null);
   assert.equal(ending?.earned, null);
-  assert.equal(j.points.possible, 80, "20 of the 100 points are unmeasured and excluded");
-  assert.equal(judgeForPage({ ...j, at: "2026-11-29T00:00:00Z" })?.unmeasured, 2);
+  assert.equal(j.points.possible, 80, "30 points (sound, ending, loudness range) are unmeasured and excluded from the 110");
+  // Three checks need the film's own report: sound, the ending's sources, and the loudness range.
+  assert.equal(judgeForPage({ ...j, at: "2026-11-29T00:00:00Z" })?.unmeasured, 3);
   assert.ok(!j.gaps.some((g) => g.id === "sound" || g.id === "ending"), "nothing is blamed for an unmeasured check");
 });
 
@@ -126,4 +127,37 @@ test("the score trend is one line per Pacific day", () => {
   assert.equal(rows.length, 2);
   assert.deepEqual(rows[0], { day: "2026-11-28", films: 2, average: 65, best: 70 });
   assert.equal(rows[1].average, 80);
+});
+
+test("the loudness range the owners' own film failed is scored, and a film that never measured it is unmeasured", () => {
+  // 1.7 LU is the voice alone (docs/missions/proof/p1/FINAL.md); the floor is 3.5 LU, so a mix with no
+  // dynamics earns part of the check and names the mix as the place to fix it.
+  const flat = judgeFilm({ watch: GOOD, report: { critic: { measures: { integratedLufs: -14, longestSilence: 0.5, endingSourceCount: 3, lra: 1.7 } } } });
+  const check = flat.checks.find((c) => c.id === "lra");
+  assert.equal(check?.value, 1.7);
+  assert.equal(check?.target, 3.5);
+  assert.ok((check?.earned ?? 0) < 10 && (check?.earned ?? 0) > 0);
+  assert.ok(flat.gaps.some((g) => g.id === "lra"), "the gap names the mix");
+  assert.equal(flat.gaps.find((g) => g.id === "lra")?.file, "render/mix.mjs");
+  // A mix with the winners' dynamics earns the whole check.
+  const wide = judgeFilm({ watch: GOOD, report: { critic: { measures: { integratedLufs: -14, longestSilence: 0.5, endingSourceCount: 3, lra: 6 } } } });
+  assert.equal(wide.checks.find((c) => c.id === "lra")?.earned, 10);
+  assert.ok(!wide.gaps.some((g) => g.id === "lra"));
+  // No LRA in the report is unmeasured: neither a pass nor a zero.
+  assert.equal(judgeFilm({ watch: GOOD, report: GOOD_REPORT }).checks.find((c) => c.id === "lra")?.earned, null);
+});
+
+test("a film is released only when the critic passes and the judge scores at least 8 of 10", () => {
+  assert.deepEqual(judgeRelease({ judge: { score: 84 }, critic: { verdict: "pass" } }).release, true);
+  const blocked = judgeRelease({ judge: { score: 62 }, critic: { verdict: "block" } });
+  assert.equal(blocked.release, false);
+  assert.deepEqual(blocked.blockers, ["D1 judge score", "critic verdict"]);
+  assert.match(blocked.checklist[0].detail, /the floor is 80\/100/);
+  // Exactly 80 is a pass (8 of 10); 79 is not.
+  assert.equal(judgeRelease({ judge: { score: 80 }, critic: { verdict: "pass" } }).release, true);
+  assert.equal(judgeRelease({ judge: { score: 79 }, critic: { verdict: "pass" } }).release, false);
+  // Nothing measured, nothing released, and never a silent pass.
+  const empty = judgeRelease({});
+  assert.equal(empty.release, false);
+  assert.deepEqual(empty.checklist.map((c) => c.status), ["skip", "skip"]);
 });

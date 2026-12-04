@@ -12,6 +12,8 @@ import {
   honesty,
   isStill,
   mapLabels,
+  narrationGaps,
+  openLoops,
   opening,
   stillHolds,
   templateVariety,
@@ -173,4 +175,40 @@ test("the B2 reel, read as shots, breaks the laws the outside review named", () 
   const open = opening(video, []);
   assert.equal(open.moving, true, "the reel opens on a picture with a chapter title over it, not a blank card");
   assert.deepEqual(mapLabels(video).map((m) => m.id), ["M05"], "the reel's route carries no place names in its own report");
+});
+
+test("a question the film asks must be paid, and the voice never goes quiet for a minute", () => {
+  const asked = openLoops([
+    { text: "How does an industry lose a well it had already finished drilling?", start: 8, end: 12 },
+    { text: "The government's estimate is four point nine million barrels.", start: 20, end: 24 },
+  ]);
+  assert.equal(asked.asked.length, 1);
+  assert.equal(asked.unpaid.length, 1, "a question asked and never answered");
+  const paid = openLoops([
+    { text: "How does an industry lose a well it had already finished drilling?", start: 8, end: 12 },
+    { text: "The answer was in the pressure test they ran that afternoon.", start: 300, end: 306 },
+  ]);
+  assert.deepEqual(paid.unpaid, [], "answered later in the film");
+  // A hole with pictures and no words is dead air (60 s here), a short breath between blocks is not.
+  const video = [{ id: "a", type: "clip", start: 0, end: 10 }, { id: "b", type: "clip", start: 10, end: 200 }];
+  const holes = narrationGaps(video, [{ text: "One.", start: 0, end: 6 }, { text: "Two.", start: 120, end: 130 }]);
+  // Two holes: the 114 s before the second block, and the 70 s of picture after it (the film runs to 200 s).
+  assert.equal(holes.length, 2);
+  assert.equal(holes[0].seconds, 114);
+  assert.equal(holes[1].seconds, 70);
+  const short = [{ id: "a", type: "clip", start: 0, end: 90 }];
+  assert.deepEqual(narrationGaps(short, [{ text: "One.", start: 0, end: 6 }, { text: "Two.", start: 40, end: 50 }]), [], "a 40 s breath is not dead air");
+  // The law reports both as warnings on a timeline: the gate never blocks on a mis-read sentence.
+  const twoLines = filmLaws({ durationSeconds: 200, video, narration: [{ text: "Why did the test pass?", start: 0, end: 6 }, { text: "Two.", start: 150, end: 160 }] });
+  assert.equal(twoLines.findings.find((f) => f.code === "unpaidLoop")?.severity, "warn");
+  assert.equal(twoLines.measures.story.narrationMeasured, false, "two spoken lines are not a narration track");
+  assert.equal(twoLines.measures.story.gaps, null, "holes are unmeasured on a stub narration");
+  // A real narration track (a line every few seconds) with one hole in it is measured and reported.
+  const track = Array.from({ length: 14 }, (_, i) => ({ text: i === 0 ? "Why did the test pass?" : `Line ${i}.`, start: i * 10, end: i * 10 + 8 }));
+  track.splice(8, 1);
+  const { findings, measures } = filmLaws({ durationSeconds: 200, video, narration: track });
+  assert.equal(measures.story.asked, 1);
+  assert.equal(measures.story.narrationMeasured, true);
+  assert.equal(measures.story.gaps, 1, "one hole: the minute with no line in it");
+  assert.equal(findings.find((f) => f.code === "narrationGap")?.severity, "warn");
 });
