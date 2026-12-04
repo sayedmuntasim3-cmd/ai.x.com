@@ -157,3 +157,10 @@ test("every thumbnail is scored against the channel's signature style before it 
   // A small subject is a real failure when it was measured.
   assert.ok(thumbnailStyleCheck({ words: "THE WELL PASSED" }, { style, title: "Deepwater", wordHeightPct: 20, subjectPct: 12 }).broken.some((b) => b.id === "subject-min"));
 });
+
+test("thumbnail words left out come from the film's own words, never fixed placeholder lines", async () => {
+  const { thumbnailBriefs } = await import("../src/packaging.mjs");
+  const b = thumbnailBriefs({ title: "x", topic: "Hyatt Regency walkway collapse, Kansas City, 1981", narration: "About sixteen hundred people packed the lobby. They came to dance. Within minutes, 114 people were dead." });
+  assert.deepEqual(b.map((x) => x.words), ["114 PEOPLE", "THEY CAME TO DANCE", "HYATT REGENCY WALKWAY"]);
+  assert.ok(!b.some((x) => /TEST LIED|IT PASSED|HOURS LATER/.test(x.words)));
+});
