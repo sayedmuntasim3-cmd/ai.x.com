@@ -1,0 +1,1081 @@
+{
+ "file": "edit-reel.mp4",
+ "durationSeconds": 60,
+ "width": 1280,
+ "height": 720,
+ "fps": 30,
+ "stats": {
+  "clips": 19,
+  "cards": 1,
+  "black": 0,
+  "scenes": 6,
+  "segmentsRendered": 20,
+  "segmentsCached": 0,
+  "audioRendered": 17,
+  "clipsFailed": 0,
+  "transitions": 1,
+  "designedShots": 1,
+  "depthShots": 0,
+  "edit": {
+   "punchIns": 9,
+   "shakes": 0,
+   "glitches": 0
+  }
+ },
+ "shots": [
+  {
+   "id": "SC0001-1",
+   "scene": "SC0001",
+   "shot": 1,
+   "start": 0,
+   "end": 2.5,
+   "frames": 75,
+   "type": "clip",
+   "url": "https://reel.local/0.mp4"
+  },
+  {
+   "id": "SC0001-1.2",
+   "scene": "SC0001",
+   "shot": 1,
+   "start": 2.5,
+   "end": 5,
+   "frames": 75,
+   "type": "clip",
+   "url": "https://reel.local/0.mp4"
+  },
+  {
+   "id": "SC0001-1.3",
+   "scene": "SC0001",
+   "shot": 1,
+   "start": 5,
+   "end": 7.5,
+   "frames": 75,
+   "type": "clip",
+   "url": "https://reel.local/0.mp4"
+  },
+  {
+   "id": "SC0001-1.4",
+   "scene": "SC0001",
+   "shot": 1,
+   "start": 7.5,
+   "end": 10,
+   "frames": 75,
+   "type": "clip",
+   "url": "https://reel.local/0.mp4"
+  },
+  {
+   "id": "SC0002-1",
+   "scene": "SC0002",
+   "shot": 1,
+   "start": 10,
+   "end": 12.5,
+   "frames": 75,
+   "type": "clip",
+   "url": "https://reel.local/1.mp4"
+  },
+  {
+   "id": "SC0002-1.2",
+   "scene": "SC0002",
+   "shot": 1,
+   "start": 12.5,
+   "end": 15,
+   "frames": 75,
+   "type": "clip",
+   "url": "https://reel.local/1.mp4"
+  },
+  {
+   "id": "SC0002-1.3",
+   "scene": "SC0002",
+   "shot": 1,
+   "start": 15,
+   "end": 17.5,
+   "frames": 75,
+   "type": "clip",
+   "url": "https://reel.local/1.mp4"
+  },
+  {
+   "id": "SC0002-1.4",
+   "scene": "SC0002",
+   "shot": 1,
+   "start": 17.5,
+   "end": 20,
+   "frames": 75,
+   "type": "clip",
+   "url": "https://reel.local/1.mp4"
+  },
+  {
+   "id": "SC0003-1",
+   "scene": "SC0003",
+   "shot": 1,
+   "start": 20,
+   "end": 22.5,
+   "frames": 75,
+   "type": "clip",
+   "url": "https://reel.local/2.mp4"
+  },
+  {
+   "id": "SC0003-1.2",
+   "scene": "SC0003",
+   "shot": 1,
+   "start": 22.5,
+   "end": 25,
+   "frames": 75,
+   "type": "clip",
+   "url": "https://reel.local/2.mp4"
+  },
+  {
+   "id": "SC0003-1.3",
+   "scene": "SC0003",
+   "shot": 1,
+   "start": 25,
+   "end": 27.5,
+   "frames": 75,
+   "type": "clip",
+   "url": "https://reel.local/2.mp4"
+  },
+  {
+   "id": "SC0003-1.4",
+   "scene": "SC0003",
+   "shot": 1,
+   "start": 27.5,
+   "end": 30,
+   "frames": 75,
+   "type": "clip",
+   "url": "https://reel.local/2.mp4"
+  },
+  {
+   "id": "SC0004-1",
+   "scene": "SC0004",
+   "shot": 1,
+   "start": 30,
+   "end": 35,
+   "frames": 150,
+   "type": "clip",
+   "url": "https://reel.local/3.mp4",
+   "chapterTitle": "Chapter 2 · The Decision"
+  },
+  {
+   "id": "SC0004-1.2",
+   "scene": "SC0004",
+   "shot": 1,
+   "start": 35,
+   "end": 40,
+   "frames": 150,
+   "type": "clip",
+   "url": "https://reel.local/3.mp4"
+  },
+  {
+   "id": "SC0005-1",
+   "scene": "SC0005",
+   "shot": 1,
+   "start": 40,
+   "end": 43,
+   "frames": 90,
+   "type": "clip",
+   "url": "https://reel.local/4.mp4"
+  },
+  {
+   "id": "SC0005-1.2",
+   "scene": "SC0005",
+   "shot": 1,
+   "start": 43,
+   "end": 46,
+   "frames": 90,
+   "type": "clip",
+   "url": "https://reel.local/4.mp4"
+  },
+  {
+   "id": "SC0005-2",
+   "scene": "SC0005",
+   "shot": 2,
+   "start": 46,
+   "end": 50,
+   "frames": 120,
+   "type": "card",
+   "url": null
+  },
+  {
+   "id": "SC0006-1",
+   "scene": "SC0006",
+   "shot": 1,
+   "start": 50,
+   "end": 53.333,
+   "frames": 100,
+   "type": "clip",
+   "url": "https://reel.local/5.mp4"
+  },
+  {
+   "id": "SC0006-1.2",
+   "scene": "SC0006",
+   "shot": 1,
+   "start": 53.333,
+   "end": 56.667,
+   "frames": 100,
+   "type": "clip",
+   "url": "https://reel.local/5.mp4"
+  },
+  {
+   "id": "SC0006-1.3",
+   "scene": "SC0006",
+   "shot": 1,
+   "start": 56.667,
+   "end": 60,
+   "frames": 100,
+   "type": "clip",
+   "url": "https://reel.local/5.mp4"
+  }
+ ],
+ "score": {
+  "cues": 2,
+  "coveredShare": 1,
+  "turns": [
+   {
+    "at": 30,
+    "marked": true
+   }
+  ],
+  "unmarked": []
+ },
+ "voicedScenes": 6,
+ "narratedScenes": 6,
+ "musicCues": {
+  "scripted": 2,
+  "played": 2
+ },
+ "soundEffects": {
+  "scripted": 7,
+  "played": 7
+ },
+ "mix": {
+  "stereo": true,
+  "channels": 2,
+  "duckDb": -14,
+  "curtains": 1,
+  "music": true,
+  "effects": true
+ },
+ "master": {
+  "integratedLufs": -14,
+  "truePeakDbtp": -1.4,
+  "loudnessRangeLu": 4.5,
+  "black": [],
+  "freezes": [
+   {
+    "start": 47.3,
+    "end": 49.7333
+   }
+  ],
+  "empty": [
+   {
+    "start": 2,
+    "end": 5.5,
+    "seconds": 3.5,
+    "brightness": 40.81,
+    "entropy": 0.466
+   },
+   {
+    "start": 11,
+    "end": 35.5,
+    "seconds": 24.5,
+    "brightness": 40.18,
+    "entropy": 0.59
+   },
+   {
+    "start": 40,
+    "end": 57,
+    "seconds": 17,
+    "brightness": 36.88,
+    "entropy": 0.518
+   }
+  ],
+  "channels": 2
+ },
+ "critic": {
+  "verdict": "block",
+  "findings": [
+   {
+    "code": "critic.short",
+    "params": {
+     "value": 60,
+     "min": 120
+    },
+    "en": "The film is 60 s; a documentary is at least 120 s.",
+    "bn": "ফিল্মটি 60 সেকেন্ড; ডকুমেন্টারি কমপক্ষে 120 সেকেন্ড হওয়া দরকার।",
+    "severity": "block",
+    "value": 60
+   },
+   {
+    "code": "critic.frenetic",
+    "params": {
+     "value": 19,
+     "max": 16
+    },
+    "en": "One minute holds 19 cuts (the limit is 16): a montage burst, not a scene.",
+    "bn": "এক মিনিটে 19টি কাট আছে (সীমা 16): এটা মন্টাজ-বিস্ফোরণ, দৃশ্য নয়।",
+    "severity": "warn",
+    "value": 19
+   },
+   {
+    "code": "critic.opening",
+    "params": {
+     "cuts": 12,
+     "moments": 0,
+     "need": 3
+    },
+    "en": "The first 30 s has 12 shots and 0 designed moments; the opening needs 3 shots and at least one designed moment.",
+    "bn": "প্রথম ৩০ সেকেন্ডে 12টি শট আর 0টি ডিজাইন করা মুহূর্ত; দরকার 3টি শট ও অন্তত একটি ডিজাইন করা মুহূর্ত।",
+    "severity": "block",
+    "value": {
+     "cuts": 12,
+     "moments": 0
+    }
+   },
+   {
+    "code": "critic.relevanceUnmeasured",
+    "params": {
+     "shots": 20
+    },
+    "en": "None of the 20 pictures was checked against the words (no vision model ran); the film is handed over unverified.",
+    "bn": "20টি ছবির একটিাও কথার সঙ্গে যাচাই হয়নি (কোনো ভিশন মডেল চলে নি); ফিল্মটি অযাচিত অবস্থায় দেওয়া হচ্ছে।",
+    "severity": "warn",
+    "value": 20
+   },
+   {
+    "code": "critic.repeats",
+    "params": {
+     "count": 3,
+     "limit": 3
+    },
+    "en": "3 pieces of footage appear more than 3 times.",
+    "bn": "3টি ফুটেজ 3 বারের বেশি ব্যবহার হয়েছে।",
+    "severity": "warn",
+    "value": 3
+   },
+   {
+    "code": "critic.empty",
+    "params": {
+     "count": 3,
+     "at": "2 s, 11 s, 40 s"
+    },
+    "en": "3 stretch(es) of black or empty picture (2 s, 11 s, 40 s): no frame of a film may ever be black.",
+    "bn": "ছবিতে 3টি কালো বা খালি অংশ (2 s, 11 s, 40 s): ফিল্মের কোনো ফ্রেম কখনো কালো হতে পারে না।",
+    "severity": "block",
+    "value": 3
+   },
+   {
+    "code": "critic.frozen",
+    "params": {
+     "count": 1
+    },
+    "en": "1 frozen stretch(es) of 2 s or more in the picture.",
+    "bn": "ছবিতে ২ সেকেন্ড বা বেশি সময়ের 1টি জমে যাওয়া অংশ আছে।",
+    "severity": "warn",
+    "value": 1
+   },
+   {
+    "code": "critic.flicker",
+    "params": {
+     "count": 2
+    },
+    "en": "2 sudden brightness jump(s) inside a shot: flicker on playback.",
+    "bn": "একটি শটের ভেতরে 2 বার হঠাৎ উজ্জ্বলতা লাফিয়েছে: প্লেব্যাকে কাঁপুনি দেখাবে।",
+    "severity": "warn",
+    "value": 2
+   },
+   {
+    "code": "critic.repeatWindow",
+    "params": {
+     "count": 13,
+     "window": 600,
+     "shots": "SC0001-1.2, SC0001-1.3, SC0001-1.4, SC0002-1.2, SC0002-1.3, SC0002-1.4, SC0003-1.2, SC0003-1.3, SC0003-1.4, SC0004-1.2, SC0005-1.2, SC0006-1.2, SC0006-1.3"
+    },
+    "en": "The same footage comes back within 600 s 13 time(s): a loop the viewer sees.",
+    "bn": "একই ফুটেজ 600 সেকেন্ডের মধ্যে 13 বার ফিরে এসেছে: দর্শক লুপটা দেখে ফেলে।",
+    "severity": "block",
+    "value": 13,
+    "shots": [
+     "SC0001-1.2",
+     "SC0001-1.3",
+     "SC0001-1.4",
+     "SC0002-1.2",
+     "SC0002-1.3",
+     "SC0002-1.4",
+     "SC0003-1.2",
+     "SC0003-1.3",
+     "SC0003-1.4",
+     "SC0004-1.2",
+     "SC0005-1.2",
+     "SC0006-1.2",
+     "SC0006-1.3"
+    ]
+   },
+   {
+    "code": "critic.unfilled",
+    "params": {
+     "count": 13,
+     "floor": 85,
+     "worst": 19,
+     "ids": "SC0001-1, SC0002-1, SC0002-1.2, SC0002-1.3, SC0002-1.4"
+    },
+    "en": "13 picture shot(s) fill less than 85% of the frame (worst 19%): the picture sits small inside black or a white border (SC0001-1, SC0002-1, SC0002-1.2, SC0002-1.3, SC0002-1.4). A picture must fill the frame.",
+    "bn": "13টি ছবির শট ফ্রেমের 85%-এর কম ভরে (সবচেয়ে খারাপ 19%): ছবি কালো বা সাদা বর্ডারের ভেতরে ছোট হয়ে আছে (SC0001-1, SC0002-1, SC0002-1.2, SC0002-1.3, SC0002-1.4)। ছবি পুরো ফ্রেম ভরবে।",
+    "severity": "block",
+    "value": 13
+   },
+   {
+    "code": "critic.samePicture",
+    "params": {
+     "count": 24,
+     "consecutive": 8,
+     "ids": "SC0001-1.3=SC0001-1.4, SC0001-1.3=SC0002-1.4, SC0002-1.2=SC0002-1.3, SC0002-1.2=SC0002-1.4"
+    },
+    "en": "24 pair(s) of shots show the same picture (8 of them back to back): SC0001-1.3=SC0001-1.4, SC0001-1.3=SC0002-1.4, SC0002-1.2=SC0002-1.3, SC0002-1.2=SC0002-1.4. A picture appears once in a film.",
+    "bn": "24 জোড়া শটে একই ছবি দেখানো হয়েছে (8টি পরপর): SC0001-1.3=SC0001-1.4, SC0001-1.3=SC0002-1.4, SC0002-1.2=SC0002-1.3, SC0002-1.2=SC0002-1.4। একটি ছবি ফিল্মে একবারই আসবে।",
+    "severity": "block",
+    "value": 24
+   },
+   {
+    "code": "critic.logo",
+    "params": {
+     "count": 1,
+     "ids": "SC0001-1.4 (top-right)"
+    },
+    "en": "A burned-in logo (a TV station's mark) is on screen in 1 clip(s): SC0001-1.4 (top-right). Reject the clip or crop the logo out.",
+    "bn": "1টি ক্লিপে পোড়ানো লোগো (টিভি চ্যানেলের চিহ্ন) দেখা যাচ্ছে: SC0001-1.4 (top-right)। ক্লিপ বাদ দিন বা লোগো কেটে ফেলুন।",
+    "severity": "block",
+    "value": 1
+   },
+   {
+    "code": "critic.cast",
+    "params": {
+     "count": 4,
+     "ids": "SC0001-1.2, SC0002-1.3, SC0003-1.2, SC0004-1.2",
+     "reason": "its colour cast sits 0.65 away from the film's own grade (cooler/greener than the rest)"
+    },
+    "en": "4 shot(s) with a colour cast the rest of the film does not have (SC0001-1.2, SC0002-1.3, SC0003-1.2, SC0004-1.2). its colour cast sits 0.65 away from the film's own grade (cooler/greener than the rest)",
+    "bn": "4টি শটে এমন রঙের আভা আছে যা বাকি ফিল্মে নেই (SC0001-1.2, SC0002-1.3, SC0003-1.2, SC0004-1.2)। its colour cast sits 0.65 away from the film's own grade (cooler/greener than the rest)",
+    "severity": "block",
+    "value": 4
+   },
+   {
+    "code": "critic.hold",
+    "params": {
+     "count": 5,
+     "ids": "SC0001-1.4, SC0002-1.4, SC0003-1.4, SC0004-1.2, SC0006-1.3",
+     "reason": "the same picture runs through 4 shots for 10 s (limit 9 s)"
+    },
+    "en": "5 shot(s) holding one picture far too long (SC0001-1.4, SC0002-1.4, SC0003-1.4, SC0004-1.2, SC0006-1.3). the same picture runs through 4 shots for 10 s (limit 9 s)",
+    "bn": "5টি শটে একই ছবি অনেক বেশি সময় ধরে রাখা হয়েছে (SC0001-1.4, SC0002-1.4, SC0003-1.4, SC0004-1.2, SC0006-1.3)। the same picture runs through 4 shots for 10 s (limit 9 s)",
+    "severity": "block",
+    "value": 5
+   }
+  ],
+  "measures": {
+   "agentFindings": 9,
+   "agentBlocks": 6,
+   "unfilledShots": 13,
+   "samePictures": 24,
+   "logoShots": 1,
+   "textOnBlackCards": 0,
+   "seconds": 60,
+   "shots": 20,
+   "avgShot": 3,
+   "longestShot": 5,
+   "shortShare": 0,
+   "movingShare": 0.933,
+   "designedMoments": 2,
+   "designedPerMinute": 2,
+   "cueCoverage": 1,
+   "firstShot": 2.5,
+   "cutsIn30": 12,
+   "momentsIn30": 0,
+   "lufs": -14,
+   "truePeak": -1.4,
+   "lra": 4.5,
+   "channels": 2,
+   "fps": 30,
+   "blurredShots": 0,
+   "flicker": 2,
+   "hook": {
+    "score": 7,
+    "beats": 12,
+    "titleAt": null,
+    "designedFirstMinute": 2,
+    "firstSentenceWords": 16
+   },
+   "hookScore": 7,
+   "busiestMinute": 19,
+   "deadMinutes": 0,
+   "longestTypeRun": 0,
+   "chapterTurns": 1,
+   "unmarkedTurns": 0,
+   "scoreCoveredShare": 1,
+   "longestQuiet": 0,
+   "blurredDesigned": 0,
+   "darkShots": 0,
+   "narrationCoverage": 1,
+   "subtitles": {
+    "coverage": 1,
+    "maxGap": 0,
+    "overlap": 0,
+    "beyond": 0
+   },
+   "repeatsInWindow": 13,
+   "missingMedia": 0,
+   "transitionsRequired": 0,
+   "transitionsMissing": 0,
+   "practice": [
+    {
+     "id": "length",
+     "label": "length in minutes",
+     "value": 1,
+     "lo": 12,
+     "hi": 21,
+     "result": "fail"
+    },
+    {
+     "id": "wpm",
+     "label": "narration words a minute",
+     "value": 66,
+     "lo": 140,
+     "hi": 165,
+     "result": "fail"
+    },
+    {
+     "id": "avgShot",
+     "label": "average seconds per shot",
+     "value": 3,
+     "lo": 3,
+     "hi": 7,
+     "result": "pass"
+    },
+    {
+     "id": "graphicsShare",
+     "label": "share of shots that are maps, charts or counters",
+     "value": 0.05,
+     "lo": 0.1,
+     "hi": 0.3,
+     "result": "fail"
+    },
+    {
+     "id": "firstGraphic",
+     "label": "first map or diagram at (seconds)",
+     "value": 46,
+     "lo": null,
+     "hi": 90,
+     "result": "pass"
+    },
+    {
+     "id": "firstNumber",
+     "label": "first number or date spoken at (seconds)",
+     "value": 0,
+     "lo": null,
+     "hi": 30,
+     "result": "pass"
+    },
+    {
+     "id": "firstQuestion",
+     "label": "first question asked at (seconds)",
+     "value": 30,
+     "lo": null,
+     "hi": 180,
+     "result": "pass"
+    },
+    {
+     "id": "newBeat",
+     "label": "longest narration without a number, date or question (seconds)",
+     "value": 30,
+     "lo": null,
+     "hi": 30,
+     "result": "pass"
+    }
+   ]
+  },
+  "advisory": [
+   {
+    "code": "critic.practiceBelow",
+    "params": {
+     "label": "length in minutes",
+     "value": 1,
+     "lo": 12,
+     "hi": 21
+    },
+    "en": "Reference bar (advisory): length in minutes is 1, target between 12 and 21.",
+    "bn": "রেফারেন্স বার (পরামর্শ): length in minutes 1, লক্ষ্য মধ্যে 12 থেকে 21।",
+    "severity": "note",
+    "value": 1
+   },
+   {
+    "code": "critic.practiceBelow",
+    "params": {
+     "label": "narration words a minute",
+     "value": 66,
+     "lo": 140,
+     "hi": 165
+    },
+    "en": "Reference bar (advisory): narration words a minute is 66, target between 140 and 165.",
+    "bn": "রেফারেন্স বার (পরামর্শ): narration words a minute 66, লক্ষ্য মধ্যে 140 থেকে 165।",
+    "severity": "note",
+    "value": 66
+   },
+   {
+    "code": "critic.practiceBelow",
+    "params": {
+     "label": "share of shots that are maps, charts or counters",
+     "value": 0.05,
+     "lo": 0.1,
+     "hi": 0.3
+    },
+    "en": "Reference bar (advisory): share of shots that are maps, charts or counters is 0.05, target between 0.1 and 0.3.",
+    "bn": "রেফারেন্স বার (পরামর্শ): share of shots that are maps, charts or counters 0.05, লক্ষ্য মধ্যে 0.1 থেকে 0.3।",
+    "severity": "note",
+    "value": 0.05
+   }
+  ]
+ },
+ "licences": [
+  {
+   "url": "https://reel.local/0.mp4",
+   "sourcePageUrl": "https://reel.local",
+   "licence": "own reel (motion kit)"
+  },
+  {
+   "url": "https://reel.local/1.mp4",
+   "sourcePageUrl": "https://reel.local",
+   "licence": "own reel (motion kit)"
+  },
+  {
+   "url": "https://reel.local/2.mp4",
+   "sourcePageUrl": "https://reel.local",
+   "licence": "own reel (motion kit)"
+  },
+  {
+   "url": "https://reel.local/3.mp4",
+   "sourcePageUrl": "https://reel.local",
+   "licence": "own reel (motion kit)"
+  },
+  {
+   "url": "https://reel.local/4.mp4",
+   "sourcePageUrl": "https://reel.local",
+   "licence": "own reel (motion kit)"
+  },
+  {
+   "url": "https://reel.local/5.mp4",
+   "sourcePageUrl": "https://reel.local",
+   "licence": "own reel (motion kit)"
+  }
+ ],
+ "motion": {
+  "profile": "documentary",
+  "level": "balanced",
+  "stills": 0,
+  "byKind": {},
+  "locked": 0,
+  "longestRepeat": 0,
+  "governed": {
+   "flash": 0,
+   "glitch": 0,
+   "whip": 0,
+   "shakes": 0,
+   "punchIns": 0
+  }
+ },
+ "warnings": [
+  "pacing: 6 long shot(s) cut into 19 beats (longest now 5.0 s).",
+  "sound: 3 hit(s) left out (first spoken line, or less than 8 s after the last hit).",
+  "sound: 2 hit(s) moved off a spoken word (AUTO-WHOOSH 19.8s to 19.853s, AUTO-CREAK 35.1s to 35.377s).",
+  "Ambience without a recording, played as synthesised room tone: AUTO-AMB-INDUSTRIAL, AUTO-AMB-RIG, AUTO-AMB-STREET.",
+  "Music drops to near-silence for 2 s before the biggest reveal (counter) at 46.0 s; 3 chapter swell(s).",
+  "Critic: The film is 60 s; a documentary is at least 120 s.",
+  "Critic: The first 30 s has 12 shots and 0 designed moments; the opening needs 3 shots and at least one designed moment.",
+  "Critic: 3 stretch(es) of black or empty picture (2 s, 11 s, 40 s): no frame of a film may ever be black.",
+  "Critic: The same footage comes back within 600 s 13 time(s): a loop the viewer sees.",
+  "Critic: 13 picture shot(s) fill less than 85% of the frame (worst 19%): the picture sits small inside black or a white border (SC0001-1, SC0002-1, SC0002-1.2, SC0002-1.3, SC0002-1.4). A picture must fill the frame.",
+  "Critic: 24 pair(s) of shots show the same picture (8 of them back to back): SC0001-1.3=SC0001-1.4, SC0001-1.3=SC0002-1.4, SC0002-1.2=SC0002-1.3, SC0002-1.2=SC0002-1.4. A picture appears once in a film.",
+  "Critic: A burned-in logo (a TV station's mark) is on screen in 1 clip(s): SC0001-1.4 (top-right). Reject the clip or crop the logo out.",
+  "Critic: 4 shot(s) with a colour cast the rest of the film does not have (SC0001-1.2, SC0002-1.3, SC0003-1.2, SC0004-1.2). its colour cast sits 0.65 away from the film's own grade (cooler/greener than the rest)",
+  "Critic: 5 shot(s) holding one picture far too long (SC0001-1.4, SC0002-1.4, SC0003-1.4, SC0004-1.2, SC0006-1.3). the same picture runs through 4 shots for 10 s (limit 9 s)"
+ ],
+ "picture": {
+  "samples": 120,
+  "flicker": [
+   {
+    "id": "SC0001-1.3",
+    "at": 5.5,
+    "from": 40.7,
+    "to": 112.8,
+    "type": "clip",
+    "still": false,
+    "url": "https://reel.local/0.mp4"
+   },
+   {
+    "id": "SC0002-1",
+    "at": 11,
+    "from": 113.6,
+    "to": 33.7,
+    "type": "clip",
+    "still": false,
+    "url": "https://reel.local/1.mp4"
+   }
+  ],
+  "blurred": [],
+  "dark": []
+ },
+ "agents": {
+  "results": [
+   {
+    "role": "cinematography-composition",
+    "file": "render/film-agents.mjs",
+    "pass": true,
+    "checked": 20,
+    "findings": []
+   },
+   {
+    "role": "color-exposure",
+    "file": "render/film-agents.mjs",
+    "pass": true,
+    "checked": 20,
+    "findings": []
+   },
+   {
+    "role": "color-white-balance",
+    "file": "render/film-agents.mjs",
+    "pass": false,
+    "checked": 20,
+    "findings": [
+     {
+      "shot": "SC0001-1.2",
+      "code": "critic.cast",
+      "severity": "block",
+      "reason": "its colour cast sits 0.65 away from the film's own grade (cooler/greener than the rest)",
+      "value": 0.6506963613722855
+     },
+     {
+      "shot": "SC0002-1.3",
+      "code": "critic.cast",
+      "severity": "warn",
+      "reason": "its colour cast sits 0.39 away from the film's own grade (cooler/greener than the rest)",
+      "value": 0.3921133733341266
+     },
+     {
+      "shot": "SC0003-1.2",
+      "code": "critic.cast",
+      "severity": "warn",
+      "reason": "its colour cast sits 0.39 away from the film's own grade (cooler/greener than the rest)",
+      "value": 0.3897164698103591
+     },
+     {
+      "shot": "SC0004-1.2",
+      "code": "critic.cast",
+      "severity": "warn",
+      "reason": "its colour cast sits 0.49 away from the film's own grade (cooler/greener than the rest)",
+      "value": 0.4930921756201749
+     }
+    ]
+   },
+   {
+    "role": "color-artifact-check",
+    "file": "render/film-agents.mjs",
+    "pass": true,
+    "checked": 20,
+    "findings": []
+   },
+   {
+    "role": "quality-artifact-qc",
+    "file": "render/film-agents.mjs",
+    "pass": true,
+    "checked": 20,
+    "findings": []
+   },
+   {
+    "role": "editing-continuity-match",
+    "file": "render/film-agents.mjs",
+    "pass": false,
+    "checked": 20,
+    "findings": [
+     {
+      "shot": "SC0001-1.4",
+      "code": "critic.hold",
+      "severity": "block",
+      "reason": "the same picture runs through 4 shots for 10 s (limit 9 s)",
+      "value": 10
+     },
+     {
+      "shot": "SC0002-1.4",
+      "code": "critic.hold",
+      "severity": "block",
+      "reason": "the same picture runs through 4 shots for 10 s (limit 9 s)",
+      "value": 10
+     },
+     {
+      "shot": "SC0003-1.4",
+      "code": "critic.hold",
+      "severity": "block",
+      "reason": "the same picture runs through 4 shots for 10 s (limit 9 s)",
+      "value": 10
+     },
+     {
+      "shot": "SC0004-1.2",
+      "code": "critic.hold",
+      "severity": "block",
+      "reason": "the same picture runs through 2 shots for 10 s (limit 9 s)",
+      "value": 10
+     },
+     {
+      "shot": "SC0006-1.3",
+      "code": "critic.hold",
+      "severity": "block",
+      "reason": "the same picture runs through 3 shots for 10 s (limit 9 s)",
+      "value": 10
+     }
+    ]
+   },
+   {
+    "role": "editing-intro-outro",
+    "file": "render/film-agents.mjs",
+    "pass": true,
+    "checked": 20,
+    "findings": []
+   },
+   {
+    "role": "animation-diagram-builder",
+    "file": "render/film-agents.mjs",
+    "pass": true,
+    "checked": 20,
+    "findings": []
+   }
+  ],
+  "grade": {
+   "rg": -0.04,
+   "bg": 0.01,
+   "shots": 20
+  },
+  "measured": 20,
+  "plan": []
+ },
+ "taste": {
+  "unfilled": [
+   {
+    "id": "SC0001-1",
+    "filled": 0.628,
+    "url": "https://reel.local/0.mp4"
+   },
+   {
+    "id": "SC0002-1",
+    "filled": 0.451,
+    "url": "https://reel.local/1.mp4"
+   },
+   {
+    "id": "SC0002-1.2",
+    "filled": 0.547,
+    "url": "https://reel.local/1.mp4"
+   },
+   {
+    "id": "SC0002-1.3",
+    "filled": 0.474,
+    "url": "https://reel.local/1.mp4"
+   },
+   {
+    "id": "SC0002-1.4",
+    "filled": 0.559,
+    "url": "https://reel.local/1.mp4"
+   },
+   {
+    "id": "SC0003-1",
+    "filled": 0.411,
+    "url": "https://reel.local/2.mp4"
+   },
+   {
+    "id": "SC0003-1.2",
+    "filled": 0.516,
+    "url": "https://reel.local/2.mp4"
+   },
+   {
+    "id": "SC0003-1.3",
+    "filled": 0.411,
+    "url": "https://reel.local/2.mp4"
+   },
+   {
+    "id": "SC0003-1.4",
+    "filled": 0.516,
+    "url": "https://reel.local/2.mp4"
+   },
+   {
+    "id": "SC0005-1",
+    "filled": 0.411,
+    "url": "https://reel.local/4.mp4"
+   },
+   {
+    "id": "SC0005-1.2",
+    "filled": 0.516,
+    "url": "https://reel.local/4.mp4"
+   },
+   {
+    "id": "SC0006-1",
+    "filled": 0.763,
+    "url": "https://reel.local/5.mp4"
+   },
+   {
+    "id": "SC0006-1.2",
+    "filled": 0.185,
+    "url": "https://reel.local/5.mp4"
+   }
+  ],
+  "logos": [
+   {
+    "id": "SC0001-1.4",
+    "corner": "top-right",
+    "share": 0.07,
+    "url": "https://reel.local/0.mp4"
+   }
+  ],
+  "cards": [],
+  "repeats": [
+   {
+    "a": "SC0001-1.3",
+    "b": "SC0001-1.4",
+    "bits": 5,
+    "consecutive": true
+   },
+   {
+    "a": "SC0001-1.3",
+    "b": "SC0002-1.4",
+    "bits": 10,
+    "consecutive": false
+   },
+   {
+    "a": "SC0002-1.2",
+    "b": "SC0002-1.3",
+    "bits": 7,
+    "consecutive": true
+   },
+   {
+    "a": "SC0002-1.2",
+    "b": "SC0002-1.4",
+    "bits": 3,
+    "consecutive": false
+   },
+   {
+    "a": "SC0002-1.2",
+    "b": "SC0003-1",
+    "bits": 5,
+    "consecutive": false
+   },
+   {
+    "a": "SC0002-1.2",
+    "b": "SC0004-1.2",
+    "bits": 9,
+    "consecutive": false
+   },
+   {
+    "a": "SC0002-1.2",
+    "b": "SC0005-1",
+    "bits": 2,
+    "consecutive": false
+   },
+   {
+    "a": "SC0002-1.2",
+    "b": "SC0005-1.2",
+    "bits": 5,
+    "consecutive": false
+   },
+   {
+    "a": "SC0002-1.3",
+    "b": "SC0002-1.4",
+    "bits": 6,
+    "consecutive": true
+   },
+   {
+    "a": "SC0002-1.3",
+    "b": "SC0003-1",
+    "bits": 6,
+    "consecutive": false
+   },
+   {
+    "a": "SC0002-1.3",
+    "b": "SC0005-1",
+    "bits": 7,
+    "consecutive": false
+   },
+   {
+    "a": "SC0002-1.3",
+    "b": "SC0005-1.2",
+    "bits": 10,
+    "consecutive": false
+   },
+   {
+    "a": "SC0002-1.4",
+    "b": "SC0003-1",
+    "bits": 2,
+    "consecutive": true
+   },
+   {
+    "a": "SC0002-1.4",
+    "b": "SC0004-1.2",
+    "bits": 8,
+    "consecutive": false
+   },
+   {
+    "a": "SC0002-1.4",
+    "b": "SC0005-1",
+    "bits": 3,
+    "consecutive": false
+   },
+   {
+    "a": "SC0002-1.4",
+    "b": "SC0005-1.2",
+    "bits": 6,
+    "consecutive": false
+   },
+   {
+    "a": "SC0003-1",
+    "b": "SC0004-1.2",
+    "bits": 10,
+    "consecutive": false
+   },
+   {
+    "a": "SC0003-1",
+    "b": "SC0005-1",
+    "bits": 5,
+    "consecutive": false
+   },
+   {
+    "a": "SC0003-1",
+    "b": "SC0005-1.2",
+    "bits": 8,
+    "consecutive": false
+   },
+   {
+    "a": "SC0003-1.3",
+    "b": "SC0003-1.4",
+    "bits": 8,
+    "consecutive": true
+   },
+   {
+    "a": "SC0004-1.2",
+    "b": "SC0005-1",
+    "bits": 7,
+    "consecutive": true
+   },
+   {
+    "a": "SC0004-1.2",
+    "b": "SC0005-1.2",
+    "bits": 10,
+    "consecutive": false
+   },
+   {
+    "a": "SC0005-1",
+    "b": "SC0005-1.2",
+    "bits": 3,
+    "consecutive": true
+   },
+   {
+    "a": "SC0006-1.2",
+    "b": "SC0006-1.3",
+    "bits": 10,
+    "consecutive": true
+   }
+  ],
+  "measured": 18
+ }
+}

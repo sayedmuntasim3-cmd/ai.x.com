@@ -720,9 +720,40 @@ role 2 em, counter label 2.2 em, diagram caption 2.4 em, chart labels 2.6 units)
 - Not changed: render (already 2-16 parallel parts), critic, film-laws, judge, packaging. No gate lowered.
 - Proof run and after-numbers: docs/missions/proof/speed/SPEED-2.md.
 
+## Round 3 · 3 Dec 2026 · freebuff/9792ed81e57ed0b1ef4e1fdf (Part 0, 1, 5-docs)
+
+- **Task:** fold PR #161 into the film path; check what P1 still holds; write the release kit.
+- **PR #161 is not merged and not mergeable as it stands.** Sixteen modules, none imported by a film stage,
+  and it conflicts with main. Its useful half is folded into the modules the film already calls, each with a
+  test: LRA into `engine/src/film-judge.mjs` (1.7 LU vs a 3.5 LU floor, naming `render/mix.mjs`); one
+  release decision (critic pass AND judge ≥ 80/100) into the same file; YouTube-legal chapters into
+  `engine/src/packaging.mjs`; the channel's signature thumbnail style into `packaging.mjs` **and**
+  `render/thumbnails.mjs` (a breaking thumbnail is redrawn, then refused — never shipped); unpaid questions
+  and narration holes into `render/film-laws.mjs` as warnings. Ten of the sixteen are left out with the
+  reason on record (`docs/missions/proof/p1/ROUND-5.md` §1).
+- **who-worked.json:** `engine/src/who-worked.mjs` + `render/who-worked.mjs`, wired into
+  `render/render-film.mjs`. A film now writes which module ran, what it decided, its numbers, and every
+  module that did not run with the reason.
+- **Part 1:** nothing left to merge. GitHub's compare (`main...freebuff/p1-proof-loop`) says the branch is
+  **10 commits ahead and 40 behind**, and every file those commits touch is already identical on main
+  (`scripts/build-bank.mjs`, `engine/src/federal-archive.mjs`, `render/graphics/templates.mjs`,
+  `local/youtube-watch.mjs`, `archive-probe.yml`, `docs/missions/proof/p1/ROUND-4.md`). Do not merge the
+  branch: it would revert 40 commits of main.
+- **Build evidence:** `cd engine && npm test` 687 pass / 0 fail; `npm run typecheck` clean; `npm run sync`
+  run (95 modules); `npm run check` (wrangler dry-run) clean; `render/critic.test.mjs` + `render/film-laws`
+  38/38.
+- **NOT verified — no film exists.** No mp4, no contact sheet, no critic report, no D1 score, no `ebur128`
+  of a film, no thumbnails: this sandbox has no `gh`/token (cannot dispatch a run), no brain key (3 Dec's
+  free quota spent), and no `ffmpeg`/Chromium (cannot render or measure). Part 2/3/4/6 are blocked on
+  credentials and a renderer, not on code. See `docs/missions/proof/p1/ROUND-5.md` §3.
+- **Release kit:** `docs/missions/proof/p1/release/` — `titles.txt` (3, ≤ 60 chars), `description.txt`
+  (hook, chapters, sources, 15 tags), `thumbnails.md` (3 style-checked briefs), `shorts.md` (3 Shorts),
+  `UPLOAD-bn.md` (Bangla steps). Chapter times are **estimated** from the 16:08 narration at its measured
+  148 wpm and labelled as such; no thumbnail file is attached because there is no film frame to draw.
+
 ## Site finished: one structure, My films, the film page (3 Dec 2026, branch freebuff/site-finished)
 - Five places with real routes (`#/`, `#/create`, `#/films`, `#/film/:id`, `#/library`, `#/account`, `#/guide`, 404): same names in the phone bottom nav and the desktop nav, back button and shared links work. Person icon opens Account (F2, F3).
-- Home is the unchanged landing (hero, how it works, closing card) + a two-button strip to Create and My films; Create is the Idea | Voiceover studio in three numbered steps with "More options" (F9, F10). Create now goes straight to the film's page.
+- Home is the unchanged landing: the same hero, the same Idea | Voiceover brief sheet and the same sections as the live site; Create is the same studio as its own page in three numbered steps with "More options" (F9, F10). Create now goes straight to the film's page.
 - My films: newest first, one card per film (thumbnail, title, date, product, one plain status + the six-step bar), empty state, refresh, 15 s self-refresh. Film page: one 16:9 frame (waveform → real chosen pictures with their sentences → finished MP4), real percent + "about N min left", red bar and one plain reason when stopped, "Try again" re-uses the recording, GitHub details link, 20-minute stall warning (F1).
 - Library: the 28-archive list is collapsed by default; Account: studio key with Connected / Not set, English | বাংলা for the shell, theme, today, guide link; Guide: 3 steps + 7 plain questions in both languages; /studio/ has the "advanced studio" banner and the false "no server, nothing uploaded" copy is gone (F4–F8).
 - Bangla/English dictionary in `src/i18n.ts`; routes in `src/routes.ts`; film data in `src/film-data.ts`; screens in `src/screens.tsx`. `voice-film.yml` default site is now the live Worker URL (the ai.zupona.com default did not resolve).

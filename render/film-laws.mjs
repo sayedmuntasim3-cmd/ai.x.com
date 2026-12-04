@@ -46,6 +46,8 @@ export const LAW = Object.freeze({
   hookBy: 13,
   /** The stake is clear by this time (§8). */
   stakeBy: 33,
+  /** The voice may not go quiet for longer than this inside a film: a hole with pictures and no words is dead air. */
+  storyGap: 60,
 });
 
 /** Picture types that are a still frame with a designed move, not footage. */
@@ -305,6 +307,56 @@ export function opening(/** @type {any[]} */ video, /** @type {any[]} */ narrati
 }
 
 /**
+ * §9 (folded from the unmerged open-loops module): a question the film asks must be answered before it
+ * ends. A loop counts as paid only by a later line that explains ("because", "the answer was", "turned
+ * out to be") — not by another question. Advisory: a heuristic over prose can be wrong, so it warns.
+ * @param {any[]} narration
+ * @returns {{ asked: { at: number, text: string }[], unpaid: { at: number, text: string }[] }}
+ */
+export function openLoops(/** @type {any[]} */ narration) {
+  const said = narration
+    .map((n) => ({ at: Number(n?.start ?? 0), text: String(n?.text ?? "").replace(/\s+/g, " ").trim() }))
+    .filter((n) => n.text)
+    .sort((a, b) => a.at - b.at);
+  /** @type {{ at: number, text: string }[]} */
+  const asked = [];
+  /** @type {number[]} */
+  const paidAt = [];
+  for (const n of said) {
+    for (const s of n.text.split(/(?<=[.!?])\s+/).filter(Boolean)) {
+      const question = /\?|\b(why|how|what|when|who|which|where)\s+(?:did|does|do|was|were|is|are|had|has|have|could|would|will|can)\b/i.test(s);
+      if (question) asked.push({ at: n.at, text: s.slice(0, 110) });
+      else if (/\b(because|the reason (?:was|is)|the answer (?:was|is)|turned out to be|it turned out)\b/i.test(s)) paidAt.push(n.at);
+    }
+  }
+  const unpaid = asked.filter((q) => !paidAt.some((p) => p > q.at + 1));
+  return { asked, unpaid };
+}
+
+/**
+ * §9 (folded from the unmerged story-arch module): the voice never stops for long. A stretch of film with
+ * pictures and no narration is dead air; measured on the narration blocks the film actually carries.
+ * @param {any[]} video @param {any[]} narration
+ * @returns {{ from: number, to: number, seconds: number }[]}
+ */
+export function narrationGaps(/** @type {any[]} */ video, /** @type {any[]} */ narration) {
+  const end = Math.max(0, ...video.map((v) => Number(v?.end) || 0), ...narration.map((n) => Number(n?.end) || 0));
+  const blocks = narration
+    .filter((n) => String(n?.text ?? "").trim() !== "")
+    .map((n) => ({ at: Number(n.start) || 0, end: Math.max(Number(n.end) || 0, Number(n.start) || 0) }))
+    .sort((a, b) => a.at - b.at);
+  /** @type {{ from: number, to: number, seconds: number }[]} */
+  const gaps = [];
+  let cursor = 0;
+  for (const b of blocks) {
+    if (b.at - cursor > LAW.storyGap) gaps.push({ from: cursor, to: b.at, seconds: Math.round((b.at - cursor) * 10) / 10 });
+    cursor = Math.max(cursor, b.end);
+  }
+  if (end - cursor > LAW.storyGap) gaps.push({ from: cursor, to: end, seconds: Math.round((end - cursor) * 10) / 10 });
+  return gaps;
+}
+
+/**
  * Every law, measured on one film's timeline. Findings are ordered as the review numbers them.
  * @param {any} timeline
  * @param {{ fills?: { id: string, filled: number }[] }} [o]
@@ -365,6 +417,19 @@ export function filmLaws(timeline, o = {}) {
   if (Number.isFinite(open.titleAt) && Number.isFinite(open.hookAt) && open.titleAt < open.hookAt) {
     findings.push({ code: "titleEarly", severity: "block", value: { at: Math.round(open.titleAt * 10) / 10, hook: Math.round(open.hookAt * 10) / 10 } });
   }
+  // §9: the story checks. They warn, never block: every one of them reads prose with a pattern, and a film
+  // must not be stopped by a mis-read sentence. They are still measured on every film, and reported.
+  const loops = openLoops(narration);
+  if (loops.unpaid.length) {
+    findings.push({ code: "unpaidLoop", severity: "warn", value: { count: loops.unpaid.length, at: Math.round(loops.unpaid[0].at * 10) / 10, question: loops.unpaid[0].text } });
+  }
+  // A hole can only be measured on a film that carries a real narration track: a timeline with two spoken
+  // lines (the critic's own fixtures) is not a film with dead air, so its holes are unmeasured, not passed.
+  const narrationMeasured = narration.filter((n) => String(n?.text ?? "").trim() !== "").length >= 12;
+  const gaps = narrationMeasured ? narrationGaps(video, narration) : [];
+  if (gaps.length) {
+    findings.push({ code: "narrationGap", severity: "warn", value: { count: gaps.length, seconds: Math.round(gaps[0].seconds * 10) / 10, from: Math.round(gaps[0].from * 10) / 10, max: LAW.storyGap } });
+  }
   return {
     findings,
     measures: {
@@ -374,6 +439,7 @@ export function filmLaws(timeline, o = {}) {
       cards: cards.long.length + cards.small.length,
       fillsMeasured: fills.length,
       opening: open,
+      story: { asked: loops.asked.length, unpaid: loops.unpaid.length, gaps: narrationMeasured ? gaps.length : null, narrationMeasured },
     },
   };
 }

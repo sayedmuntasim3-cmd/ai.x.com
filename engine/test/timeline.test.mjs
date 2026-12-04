@@ -179,7 +179,7 @@ test("the edit's sound design follows the edit: whoosh into whips, boom under fl
   const c2 = L(4, 9, 14, "SHOTS: (1) R1 card \"FOUR\" | TRANS: white flash").replace("| C1 |", "| C2 |");
   const t = build({ chapters: [{ id: "C1", markdown: c1, title: "One" }, { id: "C2", markdown: c2, title: "Two" }] });
   const auto = t.sfx.filter((e) => e.token.startsWith("AUTO-")).map((e) => [e.token, e.start, e.scene]);
-  assert.deepEqual(auto, [["AUTO-WHOOSH", 3.8, "SC0001"], ["AUTO-RISER", 7.4, "SC0003"]], "a chapter's riser is placed first, so the counter's impact 0.65 s later is the sound that is dropped as too crowded");
+  assert.deepEqual(auto, [["AUTO-WHOOSH", 3.8, "SC0001"], ["AUTO-RISER", 7.4, "SC0003"], ["AUTO-RUMBLE", 9, "SC0004"]], "a low rumble opens the new chapter; a chapter's riser is placed first, so the counter's impact 0.65 s later is the sound that is dropped as too crowded");
   const quiet = build({ chapters: [{ id: "C1", markdown: c1 }], autoSound: false });
   assert.equal(quiet.sfx.filter((e) => e.token.startsWith("AUTO-")).length, 0, "it can be switched off");
 });
@@ -271,7 +271,10 @@ test("ambience follows the place a shot shows, and the room empties before a rev
   assert.equal(ambienceFor("R3 STK-01: a crowded marketplace at noon, stalls and bicycles"), AMBIENCE.crowd);
   assert.equal(ambienceFor("R1: a bare interrogation room, one table and two chairs"), AMBIENCE.room);
   assert.equal(ambienceFor("the courtroom in Delhi, the judge's bench"), AMBIENCE.hall);
-  assert.equal(ambienceFor("open sea under a grey sky, wind and spray"), AMBIENCE.wind);
+  assert.equal(ambienceFor("open sea under a grey sky, wind and spray"), AMBIENCE.ocean);
+  assert.equal(ambienceFor("the drill floor of an offshore rig at night"), AMBIENCE.rig);
+  assert.equal(ambienceFor("inside the refinery, pipes and valves"), AMBIENCE.industrial);
+  assert.equal(ambienceFor("a farm field under a grey sky, wind"), AMBIENCE.wind);
   assert.equal(ambienceFor("R1 card: \"$4 BILLION\" in white type on black"), null, "nothing is guessed where no place is written");
   assert.deepEqual(breathWindows([
     { token: "AUTO-BOOM", kind: "hit", start: 20, end: 22.4 },

@@ -22,11 +22,12 @@ import { houseLook } from "./look.mjs";
 import { depthMaps, depthMoveFor, renderDepthShot } from "./depth/depth.mjs";
 
 /** Levels of the synthesised edit sounds in the effects mix. */
-const AUTO_GAIN = { "AUTO-WHOOSH": 0.32, "AUTO-IMPACT": 0.42, "AUTO-BOOM": 0.45, "AUTO-RISER": 0.3, "AUTO-CLICK": 0.22, "AUTO-GLITCH": 0.28 };
+const AUTO_GAIN = { "AUTO-WHOOSH": 0.32, "AUTO-IMPACT": 0.42, "AUTO-BOOM": 0.45, "AUTO-RISER": 0.3, "AUTO-CLICK": 0.22, "AUTO-GLITCH": 0.28, "AUTO-RUMBLE": 0.5, "AUTO-CREAK": 0.26 };
 /** A cue that plays under a spoken line (no gap was near) sits 5 dB down: it marks the moment, it never masks the words. */
 const UNDER_SPEECH_GAIN = 0.55;
 /** Where each designed sound sits between the speakers (left, right gains): placed, never all in the centre. */
-const SFX_PAN = { "AUTO-WHOOSH": [0.9, 0.66], "AUTO-CLICK": [0.62, 0.9], "AUTO-GLITCH": [0.5, 0.92], "AUTO-IMPACT": [0.8, 0.8], "AUTO-BOOM": [1, 1], "AUTO-RISER": [0.78, 0.78] };
+const SFX_PAN = { "AUTO-WHOOSH": [0.9, 0.66], "AUTO-CLICK": [0.62, 0.9], "AUTO-GLITCH": [0.5, 0.92], "AUTO-IMPACT": [0.8, 0.8], "AUTO-BOOM": [1, 1], "AUTO-RISER": [0.78, 0.78], "AUTO-RUMBLE": [1, 1], "AUTO-CREAK": [0.7, 0.9] };
+import { DYNAMICS, biggestReveal, dropWindows, dynamicGainExpression, swellWindows, withDrops } from "./dynamics.mjs";
 import { MASTER, curtainWindows, deepestDuckDb, gainPlan, linearLoudnorm, mergeWindows, musicGainExpression, parseLoudnorm, quietExpression, scoreReport, voiceWindows } from "./mix.mjs";
 import { critique, designedMoments, measureFilm, measurePicture } from "./critic.mjs";
 import { measureAgents } from "./film-agents.mjs";
@@ -1212,9 +1213,15 @@ export async function renderFilm(o) {
   const extra = [musicFile, sfxFile].filter((f) => f !== null);
   const musicIn = musicFile ? 1 : -1;
   const sfxIn = sfxFile ? (musicFile ? 2 : 1) : -1;
-  const duckPlan = gainPlan({ voice: voiceWindows(pieces), curtains: mergeWindows([...curtainWindows(sounds), ...(t.breaths ?? [])], 0.2) });
+  const voiceWins = voiceWindows(pieces);
+  const duckPlan = gainPlan({ voice: voiceWins, curtains: mergeWindows([...curtainWindows(sounds), ...(t.breaths ?? [])], 0.2) });
   // The duck is what the voice does to the music; the curtains are separate holes in the plan.
   const duckDb = deepestDuckDb(duckPlan.filter((w) => w.gain > 0));
+  // Music dynamics (render/dynamics.mjs): a swell at each chapter card, and near-silence before the biggest reveal.
+  const reveal = biggestReveal(sounds, t.video);
+  const swells = swellWindows(t.video, voiceWins);
+  const moodPlan = withDrops(duckPlan, dropWindows(reveal));
+  if (reveal) warnings.push(`Music drops to near-silence for ${DYNAMICS.dropSeconds} s before the biggest reveal (${reveal.why}) at ${reveal.at.toFixed(1)} s; ${swells.length} chapter swell(s).`);
   // Does the score follow the cut? A chapter's turn is marked by a new cue or a riser; where neither is,
   // the music is not following the story there, and the report says so.
   const score = scoreReport({ music: t.music, video: t.video, sfx: t.sfx });
@@ -1223,7 +1230,7 @@ export async function renderFilm(o) {
   const layers = [];
   if (musicIn > 0) {
     parts.push(`[0:a]aformat=channel_layouts=stereo,asplit=2[voice][key]`);
-    parts.push(`[${musicIn}:a]aformat=channel_layouts=stereo,volume='${musicGainExpression(duckPlan)}':eval=frame[bed]`);
+    parts.push(`[${musicIn}:a]aformat=channel_layouts=stereo,volume='${dynamicGainExpression(moodPlan, swells)}':eval=frame[bed]`);
     parts.push(`[bed][key]sidechaincompress=threshold=0.03:ratio=12:attack=8:release=320:makeup=1[ducked]`);
     layers.push("[voice]", "[ducked]");
   } else { parts.push(`[0:a]aformat=channel_layouts=stereo[voice]`); layers.push("[voice]"); }
@@ -1540,13 +1547,20 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     mkdirSync(clipsDir, { recursive: true });
     const font = args.font ?? FONT_CANDIDATES.find((f) => existsSync(f));
     const base = args.out.replace(/\.mp4$/i, "");
-    const thumbs = await renderThumbnails({ briefs: thumbnailBriefs(s7), timeline, fetchClip: (url) => downloadClip(url, clipsDir), outBase: base, workDir, font });
-    console.log(`thumbnails: ${thumbs.map((t) => t.id).join(", ")}`);
+    const thumbs = await renderThumbnails({ briefs: thumbnailBriefs(s7), timeline, fetchClip: (url) => downloadClip(url, clipsDir), outBase: base, workDir, font, title: String(filmInfo.title ?? filmInfo.film?.title ?? filmInfo.topic ?? "") });
+    console.log(`thumbnails: ${thumbs.filter((t) => t.file).map((t) => t.id).join(", ")}`);
+    for (const refused of thumbs.filter((t) => t.refused)) console.log(`! thumbnail ${refused.id} was refused by the channel style (${(refused.refused ?? []).map((r) => `${r.id}: ${r.why}`).join("; ")}); it is not shipped.`);
     // The Shorts and the Facebook cut, vertical, with their hooks and burned-in captions.
     const cuts = await renderCuts({ film: args.out, briefs: cutBriefs(s7).filter((b) => b.end <= timeline.durationSeconds), captions: timeline.captions, outBase: base, workDir, font });
     console.log(`cuts: ${cuts.map((c) => c.id).join(", ")}`);
     if (aiShots) report.warnings.unshift(`This film has ${aiShots} realistic AI scenes: when uploading, set "Altered or synthetic content" to Yes in YouTube Studio (nothing is written on the video).`);
     writeFileSync(base + ".report.json", JSON.stringify({ ...report, aiShots, thumbnails: thumbs.map((t) => ({ id: t.id, file: basename(t.file), frameFrom: t.frameFrom, bytes: t.bytes })), cuts: cuts.map((c) => ({ id: c.id, file: basename(c.file), seconds: c.seconds, size: `${c.width}x${c.height}` })) }, null, 1));
+  }
+  // who-worked.json: every module and agent that ran on THIS film, what it decided and its numbers, and
+  // every one that did not run with the reason (engine/src/who-worked.mjs). Written next to the film.
+  if (args.run) {
+    const { writeWhoWorked } = await import("./who-worked.mjs");
+    writeWhoWorked({ run: args.run, film: basename(args.out).replace(/\.mp4$/i, ""), report, judgePath: typeof args.judge === "string" ? args.judge : undefined, outBase: args.out.replace(/\.mp4$/i, ""), log: (l) => console.log(l) });
   }
   // A local film teaches the ledger it read (craft-targets.json names it); a studio film is recorded by the Worker.
   if (craft?.ledgerFile && report.critic) {

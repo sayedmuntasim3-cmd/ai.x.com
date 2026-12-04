@@ -42,7 +42,7 @@ test("a film renders to MP4 with picture, voice in its slots, captions and a rep
     assert.ok(Math.abs((await mediaDuration(out)) - 10) < 0.1, "the film is exactly as long as the timeline");
     const streams = (await run("ffprobe", ["-v", "error", "-show_entries", "stream=codec_type,width,height", "-of", "csv=p=0", out])).trim().split("\n").sort();
     assert.deepEqual(streams, ["audio", "video,320,180"]);
-    assert.equal(report.stats.segmentsRendered, 4, "clip, clip, card, black");
+    assert.equal(report.stats.segmentsRendered, 5, "clip in two beats (the hook cuts a 4 s take at 3.2 s), clip, card, black");
     assert.equal(report.voicedScenes, 2);
     assert.ok(report.warnings.some((w) => w.startsWith("SC0002: voice is 6.0 s for a 4.0 s scene")), report.warnings.join("\n"));
     assert.equal(report.licences.length, 2);
@@ -68,7 +68,7 @@ test("a film renders to MP4 with picture, voice in its slots, captions and a rep
     const again = await renderFilm(options);
     assert.equal(again.stats.segmentsRendered, 0, "a second render reuses every segment");
     assert.equal(again.stats.audioRendered, 0);
-    assert.equal(readdirSync(join(dir, "work", "segments")).length, 4);
+    assert.equal(readdirSync(join(dir, "work", "segments")).length, 5);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
