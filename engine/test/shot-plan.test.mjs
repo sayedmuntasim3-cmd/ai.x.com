@@ -356,3 +356,13 @@ test("cold open: the first hard number is a stat card by 0:20, the stake a quest
   const bare = plan.shots.map((s) => (s.type === "stat" ? { ...s, type: "live-video" } : s));
   assert.ok(hookScore(bare, sc).score < plan.hook.score);
 });
+
+test("designedMoment: a timeline label never ends on a loose word (Hyatt film 477c6f27: \"a tea dance fills the\")", () => {
+  const narration = "In 1980 the Hyatt Regency opened in Kansas City. In 1981 a tea dance fills the atrium with sixteen hundred people.";
+  const words = narration.split(" ").map((w, i) => ({ text: w, start: i * 0.4, end: i * 0.4 + 0.35 }));
+  const scene = { sc: "SC1", start: 0, end: 10, narration, words };
+  const dm = designedMoment(/** @type {any} */ (scene), {}, "");
+  assert.equal(dm?.type, "timeline");
+  for (const it of dm?.items ?? []) assert.doesNotMatch(it.label, /\s(the|a|an|of|to|and|with|in)$/i, it.label);
+  assert.equal(dm?.items?.[1]?.label, "a tea dance fills the atrium");
+});

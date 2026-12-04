@@ -1,0 +1,23 @@
+# WORK BOARD: one owner per job, no job done twice (BOSS 4, 4 Dec 2026)
+
+Read this before starting any work. If your job is here under someone else, do not do it. If code for a
+job already exists (column 2), WIRE and FIX it; never write a second copy (`scripts/dup-guard.mjs` checks).
+
+| Job | Code that already exists (reuse) | Measured problem (Hyatt 47316881380, Deepwater 47316873219) | Owner |
+|---|---|---|---|
+| Pictures match the words | film-media.mjs, voice-visuals.mjs, asset-rank/rerank.mjs (bank first, #219), eyes (#212), otherEventOf (#220), open-archives-lib.mjs, PR #4 (30 archives, kept unmerged) | slate frames as pictures, other-event footage, generic stock, blank downloads | DEPT PICTURES |
+| Eyes answer (BIG-5-CINEMATIC Part 4) | worker/vision-pool.mjs, render/asset-rank/local-eyes.py | GitHub Models answers "OK" | DEPT PICTURES |
+| Hook, first 30 s, attention, re-hooks | opening-hook.mjs, open-loops.mjs, retention-proxy.mjs (all wired NOWHERE until now), script-agents.mjs audience-first-minute, pacing.mjs, craft-ledger | opens on a garage and graffiti; panel "leaves" changed 0 shots | DEPT HOOK |
+| Boss runs every voice film (CINEMATIC Part 3) | bossism.mjs, supervise.mjs, voice-boss.mjs | Boss round re-plans 0 shots | DEPT HOOK |
+| Motion never freezes (CINEMATIC Part 1) | motion.mjs easeExpr, render-film.mjs freezedetect | 31 freezes | DEPT EDIT |
+| Designed cards/diagrams (CINEMATIC Part 2) | render-film.mjs holdOverCards, fallback-card.mjs, graphics/from-shot.mjs, motion-kit.mjs (non-mechanism) | black cards, photo instead of diagram | DEPT EDIT |
+| Thumbnails: "The Seam" (decided 3 Dec) | docs/research/THUMBNAIL-STYLE.md, engine/data/thumbnail-style.json, thumbnail-style.mjs, voice-thumbnails.mjs, thumb-variants.mjs | plain photo + words; "600 PEOPLE" (is 1,600) | DEPT THUMBNAIL |
+| Upload kit, titles, delivery checklist | upload-kit.mjs, packaging.mjs, delivery.mjs | checklist says fine while gate blocks | DEPT THUMBNAIL |
+| Duplicates, unused modules, closed PRs | scripts/dup-guard.mjs (#221), SALVAGE-LOG.md | 38 duplicate functions | SALVAGE |
+| Sound 10/10, score card autopilot, speed | BIG-2 Part 1 done | | freebuff (BIG-2) |
+| 25 mechanism animations, fx-qc, reel | motion-kit.mjs MECH_PRESETS (3) | | freebuff (BIG-3) |
+| Brain pool, few-shot, 0.3 s sync auditor, 5 s attention curve | brain-pool.mjs, groq.mjs | | freebuff (BIG-5 strong models) |
+| Script coach (rest), auto shot script, retention loop | script-coach.mjs | | freebuff (BIG-4) |
+| Watch every finished film, score, decide Ready (>= 8/10) | FILM-LAB-STATE.md | | BOSS 4 |
+
+Rules: delete nothing; free only; never lower a threshold; PR + CI green + preview 200 + production check.

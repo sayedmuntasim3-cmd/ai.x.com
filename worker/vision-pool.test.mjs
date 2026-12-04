@@ -97,3 +97,23 @@ test("one picture question per key, and a provider without a key is only a note"
   await assert.rejects(() => pool.look("q", "https://pics.test/z.jpg"));
   assert.ok(!calls.some((c) => c.url.includes("api.groq.com")), "no Groq call without a Groq key");
 });
+
+test("GitHub Models answering a plain 'OK ' is off for the run after one call, said once, and the next tier answers", async () => {
+  clearImageCache();
+  const calls = [];
+  const logs = [];
+  const fetcher = fakeFetch({
+    "models.github.ai/catalog/models": [200, [{ id: "openai/gpt-4o-mini", supported_input_modalities: ["text", "image"] }, { id: "meta/llama-3.2-11b-vision-instruct", supported_input_modalities: ["text", "image"] }]],
+    "models.github.ai/inference/chat/completions": [200, "OK "],
+    "generativelanguage.googleapis.com/v1beta/models": [200, { models: [{ name: "models/gemini-2.5-flash", supportedGenerationMethods: ["generateContent"] }] }],
+    "generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent": [200, { candidates: [{ content: { parts: [{ text: '{"score":8,"reason":"the atrium"}' }] } }] }],
+    "pics.test/a.jpg": [200, "jpegbytes"],
+    "pics.test/b.jpg": [200, "jpegbytes"],
+  }, calls);
+  const pool = visionPoolFromEnv({ GITHUB_TOKEN: "t", GEMINI_API_KEY: "m" }, { fetch: fetcher, order: ["github", "gemini"], log: (l) => logs.push(l) });
+  assert.match(await pool.look("score it", "https://pics.test/a.jpg"), /atrium/);
+  await pool.look("score it", "https://pics.test/b.jpg");
+  const chats = calls.filter((c) => c.url.includes("models.github.ai/inference/chat")).length;
+  assert.equal(chats, 1, "one plain answer is enough: no second model, no second picture");
+  assert.equal(logs.filter((l) => /GitHub Models.*off for this run/i.test(l)).length, 1);
+});

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { MOTION_PROFILES, decideMove, easeExpr, governTransitions, moveFilter, profileFor, sceneIntent, writtenMove } from "../src/motion.mjs";
+import { MOTION_PROFILES, decideMove, easeExpr, easeSpeed, governTransitions, moveFilter, profileFor, sceneIntent, writtenMove } from "../src/motion.mjs";
 import { buildTimeline } from "../src/timeline.mjs";
 
 const scene = (/** @type {Partial<{ start: number, narration: string, fields: Record<string, string> }>} */ o = {}) => ({ start: 120, narration: "The town grew.", fields: {}, ...o });
@@ -106,4 +106,11 @@ test("a film keeps the owner's picture motion; an unknown level is refused", asy
   const auto = newFilm({ topic: "Apollo 11", minutes: 3 }, "id2");
   assert.equal(auto.ok && "motionLevel" in auto.film, false);
   assert.equal(newFilm({ topic: "Apollo 11", minutes: 3, motionLevel: "wild" }, "id3").ok, false);
+});
+
+test("BIG-5 Part 1: no eased move stops at its cut (speed at both ends stays at half its average or more)", () => {
+  for (const e of /** @type {const} */ (["linear", "inOut", "out"])) for (const x of [0, 0.02, 0.5, 0.98, 1]) assert.ok(easeSpeed(e, x) >= 0.5, `${e} at ${x}: ${easeSpeed(e, x)}`);
+  // The expression ends exactly at 1 (the move lands where it was planned).
+  const at = (/** @type {string} */ expr, /** @type {number} */ on) => Function("on", "min", `return ${expr.replace(/min\(/g, "Math.min(")}`)(on);
+  for (const e of /** @type {const} */ (["inOut", "out"])) { assert.equal(at(easeExpr(e, 101), 0), 0); assert.ok(Math.abs(at(easeExpr(e, 101), 100) - 1) < 1e-9); }
 });

@@ -31,7 +31,7 @@ export const REHOOK_CODES = Object.freeze(["panel-leave", "retention-risk", "ope
  * 3 seconds) and retention-proxy.mjs retentionRisks (scenes scored under 40). Both were built and wired nowhere.
  * @param {any[]} shots @param {any[]} scenes
  */
-export function hookFindings(shots, scenes) {
+export function attentionFindings(shots, scenes) {
   /** @type {{ scene: string, code: string, detail: string }[]} */
   const out = [];
   // Only what the picture can fix: the opening's words are the owner's (audience-first-minute reports those).
@@ -78,7 +78,7 @@ export function collectFindings(o) {
     }
   }
   for (const f of o.qa?.findings ?? []) add("qa", f, f.code ?? "qa", f.detail);
-  for (const f of hookFindings(o.shots, o.scenes)) add("hook", f, f.code, f.detail);
+  for (const f of attentionFindings(o.shots, o.scenes)) add("hook", f, f.code, f.detail);
   for (const f of o.place ?? []) add("story-place", f, f.code ?? "story-place", f.detail ?? f.reason);
   for (const a of o.script ?? []) for (const f of a.findings ?? []) add(a.role ?? "script", f, f.code ?? "script", f.detail ?? f.reason);
   return out;

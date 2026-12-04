@@ -438,6 +438,9 @@ export function stakeLine(sentence) {
   return phrasesOf(sentence, BREAK_STAKE).find((t) => opensLoop(t)) ?? "";
 }
 
+/** Words a five-word timeline label must not end on ("a tea dance fills the"): the cut lands before them. */
+const LOOSE_END = /(?:\s+(?:the|a|an|of|to|and|or|but|with|in|on|at|for|from|by|its|their|his|her|that|which|who|was|were|is|are|as|into|onto|this|these|those))+$/i;
+
 /**
  * The designed moment a scene can carry, from its own words (null when it has none). Order of preference:
  * a timeline (two years said), a document (a bill, a filing, a headline), a quote (what a person said),
@@ -452,8 +455,8 @@ export function designedMoment(s, beat, person = "") {
     // Each year with the few words the voice says after it (the label), in the order spoken.
     const items = years.map((y) => {
       const sent = sentences.find((x) => x.text.includes(y)) ?? sentences[0];
-      const after = sent.text.slice(sent.text.indexOf(y) + 4).replace(/^[\s,.;:]+/, "").split(/[,.;]/)[0].trim().split(" ").slice(0, 5).join(" ");
-      const before = sent.text.slice(0, sent.text.indexOf(y)).replace(/[\s,.;:]+$/, "").split(/[,.;]/).pop()?.trim().split(" ").slice(-5).join(" ") ?? "";
+      const after = sent.text.slice(sent.text.indexOf(y) + 4).replace(/^[\s,.;:]+/, "").split(/[,.;]/)[0].trim().split(" ").slice(0, 7).join(" ").replace(LOOSE_END, "");
+      const before = sent.text.slice(0, sent.text.indexOf(y)).replace(/[\s,.;:]+$/, "").split(/[,.;]/).pop()?.trim().split(" ").slice(-5).join(" ").replace(LOOSE_END, "") ?? "";
       return { year: y, label: after.length >= 3 ? after : before };
     });
     const first = sentences.find((x) => x.text.includes(years[0])) ?? sentences[0];
@@ -573,8 +576,8 @@ export function planShots(o) {
     const years = [...new Map(dated.map((d) => [d.year, d])).values()].slice(0, 5);
     if (years.length >= 2) {
       const items = years.map(({ x, year }) => {
-        const after = x.text.slice(x.text.indexOf(year) + 4).replace(/^[\s,.;:]+/, "").split(/[,.;]/)[0].trim().split(" ").slice(0, 5).join(" ");
-        const before = x.text.slice(0, x.text.indexOf(year)).replace(/[\s,.;:]+$/, "").split(/[,.;]/).pop()?.trim().split(" ").slice(-5).join(" ") ?? "";
+        const after = x.text.slice(x.text.indexOf(year) + 4).replace(/^[\s,.;:]+/, "").split(/[,.;]/)[0].trim().split(" ").slice(0, 7).join(" ").replace(LOOSE_END, "");
+        const before = x.text.slice(0, x.text.indexOf(year)).replace(/[\s,.;:]+$/, "").split(/[,.;]/).pop()?.trim().split(" ").slice(-5).join(" ").replace(LOOSE_END, "") ?? "";
         return { year, label: after.length >= 3 ? after : before };
       });
       const first = years[0];
