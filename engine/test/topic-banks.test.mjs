@@ -132,3 +132,11 @@ test("a film can tell a missing bank from an empty one before it runs", () => {
   assert.deepEqual(bankStatus(index, "Challenger: the booster that was never meant to fly"), { known: true, built: false, topic: "challenger", assets: 0 });
   assert.equal(bankStatus({ topics: [] }, "someone else's story").known, false);
 });
+
+test("a picture titled with another event is not this film's (Key Bridge 2024 in the Hyatt 1981 film)", async () => {
+  const { otherEventOf } = await import("../src/topic-banks.mjs");
+  assert.equal(otherEventOf("Key Bridge Response 2024 b-roll Salvage crews", "Hyatt Regency walkway collapse, Kansas City, 1981"), "francis-scott-key-bridge");
+  assert.equal(otherEventOf("I-35W bridge collapse Minneapolis", "Hyatt Regency walkway collapse"), "i-35w-bridge");
+  assert.equal(otherEventOf("Hyatt Regency Kansas City lobby", "Hyatt Regency walkway collapse"), "");
+  assert.equal(otherEventOf("Gulf of Mexico shoreline", "Deepwater Horizon, 2010"), "");
+});

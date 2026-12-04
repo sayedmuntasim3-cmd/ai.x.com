@@ -407,6 +407,28 @@ export const bankFileUrl = (topic, file, baseUrl = DEFAULT_BANK_BASE_URL) => `${
  * @param {any} index the banks/index.json (or its `topics` array) @param {string} text
  * @returns {{ id: string, title: string, aliases: string[] } | null}
  */
+/**
+ * The other event a picture's title names, when it is not this film's own: the Hyatt film (run 47316881380)
+ * showed Baltimore's 2024 Key Bridge salvage footage over the 1981 walkway lines. Data-driven from BANK_TOPICS,
+ * so a new niche or topic needs no code. Returns that event's id, or "".
+ * @param {string | null | undefined} title @param {string} filmText the film's topic
+ */
+export function otherEventOf(title, filmText) {
+  const t = ` ${String(title ?? "").toLowerCase().replace(/[_\-–—,.:;()]+/g, " ").replace(/\s+/g, " ")} `;
+  if (!t.trim()) return "";
+  const own = topicForQuery(BANK_TOPICS, filmText)?.id ?? "";
+  const ownNames = own ? [own, ...(BANK_TOPICS.find((x) => x.id === own)?.aliases ?? [])].map((n) => n.toLowerCase()) : [];
+  for (const topic of BANK_TOPICS) {
+    if (topic.id === own) continue;
+    for (const name of [topic.title, ...(topic.aliases ?? [])]) {
+      const n = ` ${String(name).toLowerCase().replace(/[_\-–—,.:;()]+/g, " ").replace(/\s+/g, " ").trim()} `;
+      if (n.trim().length < 6 || ownNames.some((o) => o.includes(n.trim()))) continue;
+      if (t.includes(n)) return topic.id;
+    }
+  }
+  return "";
+}
+
 export function topicForQuery(index, text) {
   const topics = Array.isArray(index) ? index : Array.isArray(index?.topics) ? index.topics : [];
   const t = String(text ?? "").toLowerCase().replace(/\s+/g, " ");
