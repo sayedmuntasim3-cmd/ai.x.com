@@ -83,6 +83,21 @@ export const PRIMARY_EM = Object.freeze({
 export const SECONDARY_EM = Object.freeze({
   document: Object.freeze({ dateline: 4.5, docno: 4.5 }),
   quote: Object.freeze({ byline: 4.5 }),
+  chapter: Object.freeze({ kicker: 4.5 }),
+  lowerThird: Object.freeze({ role: 4.5 }),
+  counter: Object.freeze({ label: 4.5 }),
+  well: Object.freeze({ caption: 4.5 }),
+  bop: Object.freeze({ caption: 4.5 }),
+  cement: Object.freeze({ caption: 4.5 }),
+  bridge: Object.freeze({ caption: 4.5 }),
+  pier: Object.freeze({ caption: 4.5 }),
+  dam: Object.freeze({ caption: 4.5 }),
+  collapse: Object.freeze({ caption: 4.5 }),
+  rocket: Object.freeze({ caption: 4.5 }),
+  crack: Object.freeze({ caption: 4.5 }),
+  scale: Object.freeze({ caption: 4.5 }),
+  chart: Object.freeze({ caption: 4.5, source: 4.5 }),
+  timeline: Object.freeze({ title: 4.5, label: 4.5 }),
 });
 
 /** The words the review says a documented reconstruction must carry on screen (§6). */
