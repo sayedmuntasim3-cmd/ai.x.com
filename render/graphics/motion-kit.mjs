@@ -375,7 +375,7 @@ export const MECHANISM = {
     const caps = m.steps.map((s, i) => `<div class="cap" data-i="${i}">${esc(s)}</div>`).join("");
     const pips = m.steps.map((_, i) => `<b data-i="${i}"></b>`).join("");
     const body = chrome({ kicker: m.title, foot: [m.source ? `Source: ${m.source}` : "", "Schematic, not to scale"] },
-      `${mechSvg(m)}${caps}<div class="pips">${pips}</div>${m.beat?.label ? `<div class="fz">${esc(m.beat.label)}</div>` : ""}`);
+      `<div class="dA">${mechSvg(m)}</div>${caps}<div class="pips">${pips}</div>${m.beat?.label ? `<div class="fz">${esc(m.beat.label)}</div>` : ""}`);
     return kitPage({ frame: f, alpha, data: m, body, ground: "night",
       css: `${CHROME_CSS}
 .dg{position:absolute;inset:0;width:100%;height:100%}

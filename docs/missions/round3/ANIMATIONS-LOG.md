@@ -32,15 +32,26 @@ about work that is not in `main`.
 - `public/studio/engine/agent-roster.mjs`: the studio's copy is synced (`cd engine && npm run sync`).
 
 ### Measured (this machine, 4 Dec 2026)
-- `node --test render/graphics/motion-kit.test.mjs`: **14 of 16 pass**, including every new test
-  (primitives draw, the projection is pure, camera/reveal/beat/split are on the page, `beatTime` holds
-  and resumes). The 2 browser tests could **not run here**: Playwright's Chromium binary is installed but
-  the VM lacks its system libraries (`libglib-2.0.so.0`) and there is no root to install them. CI's
-  "Engine checks" job installs `--with-deps chromium` and runs the same file.
+- `node --test render/graphics/motion-kit.test.mjs`: **16 of 16 pass**, including the two real-browser
+  tests (a mechanism draws on, a failing part turns red, a morph reaches its end shape; the camera turns
+  the drawing and the x-ray drops the shell).
+  Chromium would not start on this VM (no `libglib-2.0.so.0` and no root), so its Ubuntu libraries were
+  unpacked into `/tmp` and the run used `LD_LIBRARY_PATH` plus a local DejaVu font dir. Nothing of that
+  is in the repo; CI installs them with `npx playwright install --with-deps chromium`.
+- That run found a real bug in this PR and it was fixed: the new pane selector matched nothing because
+  the drawing had lost its `.dA` wrapper, so nothing animated at all. The browser test caught it.
 - The generated page's own script was extracted and `node --check`-ed for both a full mechanism and a
   split: syntax OK.
+- `node --test render/graphics/motion-kit-layout.test.mjs` (not part of CI's `npm test`): 3 of 4 pass.
 - `cd engine && npm test`: **779 pass, 0 fail**; `npm run typecheck`: 0; `npm run check` (wrangler
   dry-run): 0; `npm run sync`: 108 modules copied.
+
+### Found, not fixed here (pre-existing, on `main` too)
+- `motion-kit-layout.test.mjs` fails the same way on `origin/main` before this PR: at 5.5 s the kicker of
+  the `well` preset sits **1 px** above the 5 % title-safe area (`48,26,190,53`), because the kit's slow
+  push (`KIT_PUSH`, +2.4 % over the whole drawing) grows the stage outward. Every kit graphic, not only a
+  mechanism, is pushed past that margin by a hair on its last frames. It is left for part 3's
+  `animation-fx-qc`, which measures the safe area on every rendered animation anyway.
 
 ### Not measured
 - **No frame has been rendered here**: this VM has no ffmpeg, so no animation of a film was produced and
