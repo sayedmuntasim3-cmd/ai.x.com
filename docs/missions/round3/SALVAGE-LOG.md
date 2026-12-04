@@ -1,0 +1,46 @@
+# Salvage log (4 Dec 2026)
+
+Owner's order: work that was written and never landed must not be written twice.
+Checked: 8 closed/open unmerged PRs, 34 remote branches with commits not on main, and the failed Actions runs of the last 3 days.
+Method: `git diff origin/main...<branch>` tested with `git apply -R` (already on main?), then a grep of main for the feature.
+
+## Brought in
+
+| Source | Decision | PR |
+|---|---|---|
+| `freebuff/big4-script-coach` (BIG-4 part 1: script coach, 10 worked examples, studio panel, Worker route) | VALUABLE for voice (marks the draft before he records). Cherry-picked clean, `npm run sync`, 16 tests pass | #214 |
+| `claude/test-film-3min` (render-film change only: limiter when loudness is on target but true peak is above -1 dBTP; its mp4 and contact sheet are proof artefacts, not ported) | VALUABLE (every film's master) | #213 |
+| Failed run: Bank st-francis-dam (4 Dec): one `ECONNRESET` on upload lost a 30-minute harvest | FIXED: `putFile` retries resets, 408, 429 and 5xx (4 tries), never a 4xx refusal; test added | #213 |
+
+## Already on main in another form (nothing to port)
+
+| Source | Where it is on main |
+|---|---|
+| #143 / `b2-motion-reel` / `freebuff/b08e2ab…` (motion proof reel) | `render/motion-reel.mjs`, merged as #145 |
+| #116 / `freebuff/voice-designed-moments` | `engine/src/voice-moments.mjs` |
+| #118 / `freebuff/voice-upload-page` | resumable upload in `src/voice-film.tsx` (`PENDING_STORE`), `public/studio/voice-upload.js` |
+| `freebuff/p1-proof-loop` | `engine/src/federal-archive.mjs`, #159 |
+| `zupona/gemini-watch-data`, `idea-film-pass2`, `first-video-plan`, `b2-log`, `p2-speed`, `p2-log`, `p3-log`, `p3-agents-at-work` | `watch-measured.mjs`, `daily-script.mjs` rest log, `script-agents.mjs` (audience-first-minute) |
+| `zupona/audience-and-beats` | `audienceFromRetention` in `craft-memory.mjs`, `holdCaptions` in `timeline.mjs`, critic edge guard |
+| `ci-bisect-engine`, `ci-bisect-worker` (temporary bisects of PR #68) | `archiveKeys`, `NO_STORE_SOURCES` in `open-archives.mjs`; never meant to merge |
+| `freebuff/q4-quran-no-surah` | #138 |
+| `claude/m2-shot-plan` | one log line; PR #49 is merged |
+
+## Refused or left open
+
+| Source | Why |
+|---|---|
+| #4 `ccr-c21902ce-p7sii2`, #6 `ccr-3f6f211f-agtnzh` | owner's order: open, untouched (each sets another Worker entry). #4's archives are ported by `claude/more-archives` |
+| `ccr-00e313f2`, `ccr-2867bb13`, `ccr-5d51ed58`, `ccr-d2a6b2aa`, `ccr-cd4452ea`, `ccr-cb190ece`, `ccr-c97a0fe4`, `ccr-48feac19`, `claude/studio-first-screen`, `freebuff/6053529…` | no merge base with main: the earlier build the owner told us to forget (2 Dec). Never restored, never compared |
+| #95 `feature/quran-film-typography-look` | Quran-only, skipped by rule; stays open |
+| #137 `zupona/round3-log-39` | a 28 Nov log of work already on main; stays open |
+| #31 `claude/zupona-studio-audit-stabilization-wrtgn1` | Groq chapter QA on the older build; Groq is now the Worker's brain |
+
+## Failed runs of the last 3 days
+
+| Run | Cause | Action |
+|---|---|---|
+| Daily film hyatt-regency-walkway (3 Dec) | Gemini free day limit (20/day), Groq busy: a limit, not a bug | none |
+| Voiceover film cc9c19a4 (3 Dec) | plan check `shots-unplanned` on SC0097 | already fixed on main by 6e06052 (14:54 the same day) |
+| Engine checks on `claude/offtopic-stock`, `freebuff/mech-animations` | work in flight | left to their owners |
+| Bank st-francis-dam (4 Dec) | upload `ECONNRESET` | fixed in #213 |
