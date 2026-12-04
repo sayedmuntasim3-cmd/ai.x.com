@@ -1,0 +1,85 @@
+{
+ "seconds": 60,
+ "shots": 20,
+ "avgShot": 3,
+ "longestShot": 5,
+ "cutsInFirst30s": 11,
+ "notes": [
+  "pacing: 6 long shot(s) cut into 19 beats (longest now 5.0 s).",
+  "sound: 3 hit(s) left out (first spoken line, or less than 8 s after the last hit).",
+  "sound: 2 hit(s) moved off a spoken word (AUTO-WHOOSH 19.8s to 19.853s, AUTO-CREAK 35.1s to 35.377s)."
+ ],
+ "sfx": [
+  "AUTO-AMB-RIG@0",
+  "AUTO-AMB-RIG@10",
+  "AUTO-WHOOSH@19.853",
+  "AUTO-AMB-INDUSTRIAL@20",
+  "AUTO-RISER@28.4",
+  "AUTO-RUMBLE@30",
+  "AUTO-IMPACT@46.05",
+  "AUTO-AMB-STREET@50"
+ ],
+ "music": [
+  {
+   "cue": "M01",
+   "start": 0,
+   "end": 30
+  },
+  {
+   "cue": "M02",
+   "start": 30,
+   "end": 60
+  }
+ ],
+ "warnings": [
+  "pacing: 6 long shot(s) cut into 19 beats (longest now 5.0 s).",
+  "sound: 3 hit(s) left out (first spoken line, or less than 8 s after the last hit).",
+  "sound: 2 hit(s) moved off a spoken word (AUTO-WHOOSH 19.8s to 19.853s, AUTO-CREAK 35.1s to 35.377s).",
+  "Ambience without a recording, played as synthesised room tone: AUTO-AMB-INDUSTRIAL, AUTO-AMB-RIG, AUTO-AMB-STREET.",
+  "Music drops to near-silence for 2 s before the biggest reveal (counter) at 46.0 s; 3 chapter swell(s).",
+  "Critic: The film is 60 s; a documentary is at least 120 s.",
+  "Critic: The first 30 s has 12 shots and 0 designed moments; the opening needs 3 shots and at least one designed moment.",
+  "Critic: 3 stretch(es) of black or empty picture (2 s, 11 s, 40 s): no frame of a film may ever be black.",
+  "Critic: The same footage comes back within 600 s 13 time(s): a loop the viewer sees.",
+  "Critic: 13 picture shot(s) fill less than 85% of the frame (worst 19%): the picture sits small inside black or a white border (SC0001-1, SC0002-1, SC0002-1.2, SC0002-1.3, SC0002-1.4). A picture must fill the frame.",
+  "Critic: 24 pair(s) of shots show the same picture (8 of them back to back): SC0001-1.3=SC0001-1.4, SC0001-1.3=SC0002-1.4, SC0002-1.2=SC0002-1.3, SC0002-1.2=SC0002-1.4. A picture appears once in a film.",
+  "Critic: A burned-in logo (a TV station's mark) is on screen in 1 clip(s): SC0001-1.4 (top-right). Reject the clip or crop the logo out.",
+  "Critic: 4 shot(s) with a colour cast the rest of the film does not have (SC0001-1.2, SC0002-1.3, SC0003-1.2, SC0004-1.2). its colour cast sits 0.65 away from the film's own grade (cooler/greener than the rest)",
+  "Critic: 5 shot(s) holding one picture far too long (SC0001-1.4, SC0002-1.4, SC0003-1.4, SC0004-1.2, SC0006-1.3). the same picture runs through 4 shots for 10 s (limit 9 s)"
+ ],
+ "master": {
+  "integratedLufs": -14,
+  "truePeakDbtp": -1.4,
+  "loudnessRangeLu": 4.5,
+  "black": [],
+  "freezes": [
+   {
+    "start": 47.3,
+    "end": 49.7333
+   }
+  ],
+  "empty": [
+   {
+    "start": 2,
+    "end": 5.5,
+    "seconds": 3.5,
+    "brightness": 40.81,
+    "entropy": 0.466
+   },
+   {
+    "start": 11,
+    "end": 35.5,
+    "seconds": 24.5,
+    "brightness": 40.18,
+    "entropy": 0.59
+   },
+   {
+    "start": 40,
+    "end": 57,
+    "seconds": 17,
+    "brightness": 36.88,
+    "entropy": 0.518
+   }
+  ]
+ }
+}

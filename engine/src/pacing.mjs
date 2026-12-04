@@ -1,0 +1,129 @@
+/**
+ * Cut pacing: how long a picture may stay before the edit turns it over.
+ *
+ * Documentary editors cut fast where attention is bought (the hook, the first
+ * 30 seconds) and where tension builds (strain, countdown, a reveal coming), and
+ * hold where a line is to be felt (a death, a name, a loss). Nothing sits longer
+ * than the ceiling without a new angle: a long shot is split into beats, and each
+ * beat after the first is a punch-in (footage) or the opposite camera move (a
+ * still), so the eye gets a new picture without a new file.
+ *
+ * Pure: the timeline calls `paceVideo` on its segments; nothing here touches disk.
+ * The numbers are the editor's grammar, in one place (my opinion of the genre,
+ * not a measurement of any channel).
+ */
+
+export const PACE = Object.freeze({
+  /** The hook: the first stretch of the film, where retention is won. */
+  openingSeconds: 30,
+  /** Longest a picture holds, by the kind of moment (seconds). */
+  hook: 3.2,
+  tension: 3.0,
+  normal: 4.6,
+  /** A line that is to be felt may hold longer, but never past the hard limit. */
+  emotional: 6.5,
+  /** No picture, still or footage, stays longer than this without a new angle. */
+  hardLimit: 6.5,
+  /** The first beat of a chapter's opening shot, so its title can be read. */
+  chapterBeat: 5,
+  /** A still with no camera move at all may not hold longer than this. */
+  stillHold: 5,
+  /** The shortest beat a split may make. */
+  minBeat: 1.5,
+  /** A shot this near the end of a tension build (to the next flash/counter/chapter) is a tension beat. */
+  tensionLead: 6,
+});
+
+const TENSION = /\b(buckl\w*|fatigue|stress(ed)?|strain|crack(s|ed|ing)?|fractur\w*|alarm\w*|warning|pressure|gas|leak\w*|fire|flames?|explo\w*|blast|blowout|collaps\w*|fail(s|ed|ing|ure)?|panic|evacuat\w*|trapped|seconds|minutes|countdown|ignor\w*|overrid\w*|skipp?ed|rushed|cut corners)\b/i;
+const EMOTION = /\b(died|dead|death|killed|lives?|lost|never (came|came home|returned)|families|family|widow\w*|children|son|daughter|mother|father|names?|remember\w*|silence|grief|mourn\w*|funeral|buried|survivors?|gone)\b/i;
+
+/**
+ * The ceiling for one shot, with the reason.
+ * @param {{ at: number, text?: string, tensionAhead?: boolean }} o `at` is the shot's start in the film, `text` what the voice says over it.
+ * @returns {{ seconds: number, why: "hook" | "tension" | "emotional" | "normal" }}
+ */
+export function shotCeiling(o) {
+  const text = String(o.text ?? "");
+  const emotional = EMOTION.test(text);
+  if (o.at < PACE.openingSeconds) return { seconds: PACE.hook, why: "hook" };
+  // A held line wins over tension only when the words themselves carry loss; strain words win otherwise.
+  if (emotional && !TENSION.test(text)) return { seconds: PACE.emotional, why: "emotional" };
+  if (o.tensionAhead || TENSION.test(text)) return { seconds: PACE.tension, why: "tension" };
+  return { seconds: PACE.normal, why: "normal" };
+}
+
+/** How many equal beats a shot of `seconds` needs under `ceiling`, never a beat under the minimum. */
+export function beatCount(/** @type {number} */ seconds, /** @type {number} */ ceiling) {
+  if (!(seconds > ceiling)) return 1;
+  const need = Math.ceil(seconds / ceiling);
+  const room = Math.max(1, Math.floor(seconds / PACE.minBeat));
+  return Math.max(1, Math.min(need, room));
+}
+
+/** A designed moment keeps its own timing: counters, maps, charts, kinetic type, graphics, chapter titles. */
+function designed(/** @type {any} */ v) {
+  return v.type !== "clip" || Boolean(v.counter || v.map || v.chart || v.graphic || v.kinetic || v.split || v.moment || v.highlight);
+}
+
+/**
+ * Split every over-long picture into beats. Returns new segments; the input is not changed.
+ * @param {any[]} video the timeline's segments (start, end, frames, type ...)
+ * @param {{ captions?: { start: number, end: number, text: string }[], fps?: number }} [o]
+ * @returns {{ video: any[], report: { split: number, added: number, stillsPushed: number, longest: number, openingCuts: number, byReason: Record<string, number> } }}
+ */
+export function paceVideo(video, o = {}) {
+  const fps = o.fps ?? 30;
+  const captions = o.captions ?? [];
+  const sayAt = (/** @type {number} */ a, /** @type {number} */ b) => captions.filter((c) => c.start < b && c.end > a).map((c) => c.text).join(" ");
+  // Tension builds toward a flash, a counter or a chapter turn: the shots just before one are tension beats.
+  const peaks = video.filter((v) => v.transition === "flash" || v.counter || v.chapterTitle).map((v) => v.start);
+  const out = [];
+  let split = 0;
+  let added = 0;
+  let held = 0;
+  /** @type {Record<string, number>} */
+  const byReason = {};
+  for (const v of video) {
+    const seconds = v.frames / fps;
+    const tensionAhead = peaks.some((p) => p >= v.end - 0.01 && p - v.end < PACE.tensionLead);
+    const ceiling = shotCeiling({ at: v.start, text: `${sayAt(v.start, v.end)} ${v.brief ?? ""}`, tensionAhead });
+    // A still is never split (its beats would be the same picture twice): it gets motion instead. One told to
+    // hold (no camera move, not written by the script: a written static is kept) for over 5 s is given a slow push.
+    if (v.still) {
+      if (seconds > PACE.stillHold && (!v.move || (v.move.kind === "hold" && !v.move.locked))) { out.push({ ...v, move: { kind: "push", amount: 0.04, dir: 1, ease: "linear", why: `a still held ${seconds.toFixed(1)} s gets a slow push (nothing sits over ${PACE.stillHold} s without movement)` } }); held += 1; }
+      else out.push(v);
+      continue;
+    }
+    // A chapter's opening shot keeps its title on the first beat, which stays long enough to read it.
+    const n = designed(v) ? 1 : beatCount(seconds, Math.min(v.chapterTitle ? PACE.chapterBeat : ceiling.seconds, PACE.hardLimit));
+    if (n === 1) { out.push(v); continue; }
+    split += 1;
+    added += n - 1;
+    byReason[ceiling.why] = (byReason[ceiling.why] ?? 0) + 1;
+    const base = Math.floor(v.frames / n);
+    let used = 0;
+    for (let k = 0; k < n; k += 1) {
+      const frames = k === n - 1 ? v.frames - used : base;
+      const offset = used / fps;
+      const start = Math.round((v.start + offset) * 1000) / 1000;
+      const end = Math.round((v.start + (used + frames) / fps) * 1000) / 1000;
+      const speed = v.speed && v.speed > 0 ? v.speed : 1;
+      /** @type {any} */
+      const part = { ...v, id: k === 0 ? v.id : `${v.id}.${k + 1}`, start, end, frames, sourceIn: v.still ? 0 : Math.round(((v.sourceIn ?? 0) + offset * speed) * 100) / 100, beat: k + 1, beats: n };
+      // Only the first beat carries the entry; only the last carries the exit.
+      if (k > 0) { delete part.transition; delete part.fadeIn; delete part.title; delete part.chip; delete part.chapterTitle; }
+      if (k < n - 1) delete part.fadeOut;
+      // The Edit Director's punch-ins and shakes belong to the beat they fall in.
+      for (const key of /** @type {const} */ (["punchIns", "shakes"])) {
+        if (v[key]) part[key] = v[key].filter((/** @type {number} */ t) => t >= offset && t < offset + frames / fps).map((/** @type {number} */ t) => Math.round((t - offset) * 1000) / 1000);
+        if (part[key] && !part[key].length) delete part[key];
+      }
+      // The second beat, the fourth ...: a punch-in, the editor's cheap new angle on the same take.
+      if (k % 2 === 1) part.punchIns = [...(part.punchIns ?? []), 0];
+      out.push(part);
+      used += frames;
+    }
+  }
+  const lengths = out.filter((v) => v.type !== "black").map((v) => v.frames / fps);
+  return { video: out, report: { split, added, stillsPushed: held, longest: lengths.length ? Math.max(...lengths) : 0, openingCuts: out.filter((v) => v.start > 0 && v.start < PACE.openingSeconds).length, byReason } };
+}
