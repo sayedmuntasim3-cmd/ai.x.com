@@ -71,3 +71,12 @@ test("missingCues: a designed moment with no sound gets a cue in the nearest gap
   assert.equal(missingCues([{ token: "AUTO-IMPACT", kind: "hit", scene: "", start: 10.5, end: 11.6 }], words, video).length, 0, "already covered");
   assert.equal(settleSound([], words, video).clear.sounds.length, 1);
 });
+
+
+test("quality-hallucination: a date and a counted thing are not bare numbers; a lone figure still is", async () => {
+  const { qualityHallucination } = await import("../src/script-agents.mjs");
+  const line = (narration) => [{ sc: "SC0001", narration }];
+  assert.deepEqual(qualityHallucination(line("On July 17, 1981, the walkways fell.")), []);
+  assert.deepEqual(qualityHallucination(line("Within minutes, 114 people were dead.")), []);
+  assert.equal(qualityHallucination(line("The final count was 114.")).length, 1);
+});
