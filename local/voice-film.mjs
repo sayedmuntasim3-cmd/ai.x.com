@@ -30,6 +30,8 @@
  * --media, free licensed pictures from the keyless archives (network).
  * Quran: the adab guard's problems and gaps instead.
  */
+import { checkJit } from "../engine/src/jit-context.mjs";
+import { identifyMotif, motifPlacements } from "../engine/src/progress-motif.mjs";
 import { execFile } from "node:child_process";
 import { open, mkdir, readFile, readdir, writeFile, stat } from "node:fs/promises";
 import { basename, join, resolve } from "node:path";
@@ -74,6 +76,19 @@ import { checkVoiceChapter } from "../engine/src/voice-scenes.mjs";
 import { parseSceneLines } from "../engine/src/scene-lines.mjs";
 
 const run = promisify(execFile);
+
+/** Report-only: the recurring quantity a film could keep returning to, and where (engine/src/progress-motif.mjs). */
+function motifMessage(/** @type {any[]} */ scenes) {
+  const motif = identifyMotif({ scenes });
+  const at = motifPlacements({ scenes, motif }).map((i) => `${Math.round(scenes[i]?.start ?? 0)} s`);
+  return msg("voice.motif", { type: motif.type, label: motif.label, places: at.length, at: at.join(", ") });
+}
+
+/** Report-only: how many designed cards land while the voice names their subject (engine/src/jit-context.mjs). Never stops a film. */
+function jitMessage(/** @type {any[]} */ shots, /** @type {any[]} */ scenes) {
+  const r = checkJit({ shots, scenes });
+  return msg("voice.jit", { inTime: r.inTimeCount, total: r.totalCount, late: r.problems.slice(0, 3).map((x) => x.split(":")[0]).join(", ") });
+}
 
 /**
  * Can this picture or clip be fetched? A ranged GET of its first bytes, with a User-Agent that names the tool (what
@@ -651,6 +666,8 @@ export async function pictures(o) {
   const planMessages = [
     msg("craft.read", { films: doctrine.films, genre: doctrine.genre, learned: Object.values(doctrine.targets).filter((t) => t.source === "learned").length, lo: rhythm.median[0], hi: rhythm.median[1], max: rhythm.max }),
     msg("voice.shotPlan", { shots: plan.shots.length, designed: designed.length, kinds: [...new Set(designed.map((x) => x.type))].join(", ") || "—", median: lens[Math.floor(lens.length / 2)] ?? 0, problems: plan.findings.length }),
+    jitMessage(plan.shots, u.scenes),
+    motifMessage(u.scenes),
     msg("voice.hook", { score: plan.hook.score, beats: plan.hook.beats, titleAt: plan.hook.titleAt === null ? null : Math.round(plan.hook.titleAt), designed: plan.hook.designed }),
   ];
   // The QA squad's pass (prompts/4 squad 8) over the finished plan: its findings join the same problems list.
