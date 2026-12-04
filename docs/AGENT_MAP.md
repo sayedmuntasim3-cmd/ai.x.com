@@ -48,7 +48,7 @@ describes the job, and add it to the roster (place 1) so it is never lost.
 | Shot variety, chapter openings, provider coverage, archive grade | `engine/src/picture-craft.mjs` via `voice-crew.mjs` → `picture-craft.json`; `render/render-film.mjs` grades archive stills | code (ffmpeg + the plan) |
 | Picture/edit agents on the master | `render/film-agents.mjs` `measureAgents` (tilt, hold, cast, exposure, glitch, open black, diagram) | code (ffmpeg) |
 | Thumbnails | `render/thumbnails.mjs` (style gate) | code |
-| Craft ledger (learns from top videos) | `youtube-watch.yml`, `reference-prior.yml`, `tools/research/` | code |
+| Craft ledger (learns from the niche's 30 best films) | `youtube-watch.yml` (Monday job), `tools/research/build-craft-ledger.mjs` → `engine/data/craft-ledger.json` + `engine/src/craft-targets.mjs`; read by `engine/src/craft-ledger.mjs` (measure, targets, "behind the best"), `pacing.mjs` `ceilingsFor`, `upload-kit.mjs` (titles, chapter cadence) and `film-judge.mjs` `behind` | code |
 | Release | `render/release-gate.mjs`, `critic.mjs`, `autofix.mjs`, `engine/src/film-judge.mjs` | code |
 | Being built 4 Dec | `engine/src/research-crew.mjs`: the research roles find names, places, dates, numbers and objects, which become exact picture queries and graphics. Also a Boss review round before render: panel + QA + agents' findings, the weak scenes re-planned once. | brain + code |
 

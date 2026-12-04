@@ -10,6 +10,7 @@
  *
  * Advisory, like the reference bar: nothing here blocks a film or moves a gate.
  */
+import { behindTheBest } from "./craft-ledger.mjs";
 import { msg } from "./messages.mjs";
 import { WATCH_MEASURED } from "./watch-measured.mjs";
 import { validateWatch, WATCH_SCHEMA } from "./youtube-watch.mjs";
@@ -88,10 +89,12 @@ const OWNER = Object.freeze({
 
 /**
  * Judge one film. `watch` is a validated answer (validateWatch) — the same shape stored for the winners.
- * @param {{ watch: any, report?: any, measured?: { n?: number, summary?: any } | null }} o
- * @returns {{ score: number | null, outOf: number, points: { earned: number, possible: number }, targets: ReturnType<typeof referenceTargets>, checks: Check[], gaps: { id: string, label: string, stage: string, file: string, lost: number, value: number | null, target: number | null, unit: string, text: { en: string, bn: string } }[] }}
+ * `craft` is the craft ledger's measured targets (CRAFT_TARGETS): our chapter cadence and length against the
+ * niche's best films, printed as "behind the best by X" (a measure either side did not take is left out).
+ * @param {{ watch: any, report?: any, measured?: { n?: number, summary?: any } | null, craft?: any }} o
+ * @returns {{ score: number | null, outOf: number, points: { earned: number, possible: number }, targets: ReturnType<typeof referenceTargets>, checks: Check[], gaps: { id: string, label: string, stage: string, file: string, lost: number, value: number | null, target: number | null, unit: string, text: { en: string, bn: string } }[], behind: { id: string, value: number, target: number, unit: string, by: number, text: { en: string, bn: string } }[] }}
  */
-export function judgeFilm({ watch, report = null, measured = WATCH_MEASURED }) {
+export function judgeFilm({ watch, report = null, measured = WATCH_MEASURED, craft = null }) {
   const t = referenceTargets(measured);
   const audio = reportMeasures(report);
   const length = isNum(watch?.lengthSeconds) && watch.lengthSeconds > 0 ? watch.lengthSeconds : null;
@@ -164,6 +167,8 @@ export function judgeFilm({ watch, report = null, measured = WATCH_MEASURED }) {
     gaps.push({ id: c.id, label: c.label, stage: own.stage, file: own.file, lost, value: c.value, target: c.target, unit: c.unit, text: msg(`judge.gap.${c.id}`, { value: c.value ?? 0, target: c.target ?? 0 }) });
   }
   gaps.sort((a, b) => b.lost - a.lost);
+  // The craft ledger's own comparison: our longest chapter gap and our length against the niche's best films.
+  const behind = craft ? behindTheBest({ chapterSeconds: longestGap, minutes: length === null ? null : length / 60 }, craft) : [];
   return {
     score,
     outOf: 100,
@@ -171,6 +176,7 @@ export function judgeFilm({ watch, report = null, measured = WATCH_MEASURED }) {
     targets: t,
     checks,
     gaps: gaps.slice(0, 5).map(({ lost, ...g }) => g),
+    behind,
   };
 }
 

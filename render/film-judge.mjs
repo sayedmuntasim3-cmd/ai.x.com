@@ -17,6 +17,7 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { parseArgs } from "node:util";
+import { CRAFT_TARGETS } from "../engine/src/craft-targets.mjs";
 import { JUDGE_MODELS, JUDGE_PROMPT, JUDGE_SCHEMA, judgeFilm } from "../engine/src/film-judge.mjs";
 import { validateWatch } from "../engine/src/youtube-watch.mjs";
 import { run } from "./render-film.mjs";
@@ -225,7 +226,8 @@ async function main() {
   fetch(`${FILES}/${file.name}?key=${encodeURIComponent(apiKey)}`, { method: "DELETE" }).catch(() => {});
   if (!watch) return skip(/quota/.test(last) ? "Gemini's daily quota ran out; no more judging today (the judge never loops)" : `no model could judge the film (${last})`);
 
-  const judged = judgeFilm({ watch, report });
+  // The craft ledger's targets (the niche's best films, measured weekly): the "behind the best by X" lines.
+  const judged = judgeFilm({ watch, report, craft: CRAFT_TARGETS });
   const judge = { ...judged, filmId: values.id ?? basename(values.film), model, at: new Date().toISOString(), watch };
   writeFileSync(`${outBase}.json`, JSON.stringify(judge, null, 1));
   writeFileSync(`${outBase}.md`, judgeMarkdown(judge));

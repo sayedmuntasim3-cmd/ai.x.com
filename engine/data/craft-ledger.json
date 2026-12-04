@@ -1,0 +1,928 @@
+{
+  "version": 1,
+  "at": "2026-12-04",
+  "source": "docs/research/data/engineering-reference-videos.json",
+  "selected": {
+    "rows": 2734,
+    "refused": 19,
+    "duplicate": 0,
+    "sameChannel": 27,
+    "candidates": 2734,
+    "films": 30,
+    "enough": true,
+    "channels": 14,
+    "minFilmBandMinutes": [
+      15,
+      60
+    ],
+    "perChannel": 3
+  },
+  "targets": {
+    "films": 30,
+    "enough": true,
+    "titleWords": 8,
+    "titleChars": 44.5,
+    "titleNumberShare": 0.3,
+    "titleQuestionShare": 0.1,
+    "formulas": {
+      "curiosity-gap": 0.1,
+      "inside-or-behind": 0.1,
+      "all-caps-word": 0.17,
+      "named-event": 0.13,
+      "number-or-money": 0.3,
+      "year": 0.13,
+      "question": 0.1,
+      "how-why-what-opener": 0.17,
+      "plain-statement": 0.27,
+      "colon-subtitle": 0.13,
+      "superlative": 0.03,
+      "how-it-works": 0.03
+    },
+    "chapterSeconds": 121,
+    "chapters": 10,
+    "minutesPerChapter": 2.2,
+    "chapterQuestionShare": 0.15,
+    "minutes": 23,
+    "viewsPerDay": 63062.5,
+    "coldOpenSeconds": 140,
+    "wordsPerMinute": null,
+    "firstNumberAtSec": null,
+    "shotSeconds": null,
+    "graphicsShare": null
+  },
+  "unmeasured": [
+    {
+      "id": "wordsPerMinute",
+      "why": "no public caption track in the free metadata"
+    },
+    {
+      "id": "firstNumberAtSec",
+      "why": "no public caption track in the free metadata"
+    },
+    {
+      "id": "firstStakeAtSec",
+      "why": "no public caption track in the free metadata"
+    },
+    {
+      "id": "shotSeconds",
+      "why": "cuts are not in the metadata; only Gemini watching a film measures them"
+    },
+    {
+      "id": "graphicsShare",
+      "why": "the graphics share is not in the metadata"
+    }
+  ],
+  "films": [
+    {
+      "videoId": "JsBZOcqZerk",
+      "at": "2026-12-04",
+      "channel": "Veritasium",
+      "title": "The Insane Real Engineering of the Nazi Enigma Machine",
+      "minutes": 47.7,
+      "views": 22433672,
+      "viewsPerDay": 336050,
+      "titleWords": 9,
+      "titleChars": 54,
+      "formulas": [
+        "curiosity-gap"
+      ],
+      "chapters": 10,
+      "chapterSeconds": 246,
+      "minutesPerChapter": 4.8,
+      "coldOpenSeconds": 256,
+      "chapterQuestionShare": 0.4,
+      "chapterNumberShare": 0,
+      "unmeasured": [
+        "wordsPerMinute",
+        "firstNumberAtSec",
+        "firstStakeAtSec",
+        "shotSeconds",
+        "graphicsShare"
+      ]
+    },
+    {
+      "videoId": "8ZyyyshzKw8",
+      "at": "2026-12-04",
+      "channel": "The B1M",
+      "title": "Inside CERN’s Huge Upgrade",
+      "minutes": 19.5,
+      "views": 504516,
+      "viewsPerDay": 268634,
+      "titleWords": 4,
+      "titleChars": 26,
+      "formulas": [
+        "inside-or-behind",
+        "all-caps-word"
+      ],
+      "chapters": 13,
+      "chapterSeconds": 80,
+      "minutesPerChapter": 1.5,
+      "coldOpenSeconds": 74,
+      "chapterQuestionShare": 0.08,
+      "chapterNumberShare": 0,
+      "unmeasured": [
+        "wordsPerMinute",
+        "firstNumberAtSec",
+        "firstStakeAtSec",
+        "shotSeconds",
+        "graphicsShare"
+      ]
+    },
+    {
+      "videoId": "mYfm059EHHU",
+      "at": "2026-12-04",
+      "channel": "The Infographics Show",
+      "title": "Boeing and Airbus Are Facing a Windowless Challenger",
+      "minutes": 15.2,
+      "views": 616152,
+      "viewsPerDay": 235423,
+      "titleWords": 8,
+      "titleChars": 52,
+      "formulas": [
+        "named-event"
+      ],
+      "chapters": 0,
+      "chapterSeconds": null,
+      "minutesPerChapter": null,
+      "coldOpenSeconds": null,
+      "chapterQuestionShare": null,
+      "chapterNumberShare": null,
+      "unmeasured": [
+        "wordsPerMinute",
+        "firstNumberAtSec",
+        "firstStakeAtSec",
+        "shotSeconds",
+        "graphicsShare",
+        "coldOpenSeconds"
+      ]
+    },
+    {
+      "videoId": "9HOA6aJ9O30",
+      "at": "2026-12-04",
+      "channel": "blancolirio",
+      "title": "Fed Ex MD-11 Runway Overrun MIA 25 Nov 2026",
+      "minutes": 16.4,
+      "views": 225713,
+      "viewsPerDay": 225713,
+      "titleWords": 9,
+      "titleChars": 43,
+      "formulas": [
+        "number-or-money",
+        "year"
+      ],
+      "chapters": 0,
+      "chapterSeconds": null,
+      "minutesPerChapter": null,
+      "coldOpenSeconds": null,
+      "chapterQuestionShare": null,
+      "chapterNumberShare": null,
+      "unmeasured": [
+        "wordsPerMinute",
+        "firstNumberAtSec",
+        "firstStakeAtSec",
+        "shotSeconds",
+        "graphicsShare",
+        "coldOpenSeconds"
+      ]
+    },
+    {
+      "videoId": "rj-G_gmFWtE",
+      "at": "2026-12-04",
+      "channel": "Practical Engineering",
+      "title": "Why Are There So Many Different Transmission Towers?",
+      "minutes": 22.6,
+      "views": 1596293,
+      "viewsPerDay": 160973,
+      "titleWords": 8,
+      "titleChars": 52,
+      "formulas": [
+        "question",
+        "how-why-what-opener"
+      ],
+      "chapters": 0,
+      "chapterSeconds": null,
+      "minutesPerChapter": null,
+      "coldOpenSeconds": null,
+      "chapterQuestionShare": null,
+      "chapterNumberShare": null,
+      "unmeasured": [
+        "wordsPerMinute",
+        "firstNumberAtSec",
+        "firstStakeAtSec",
+        "shotSeconds",
+        "graphicsShare",
+        "coldOpenSeconds"
+      ]
+    },
+    {
+      "videoId": "HDfFSvCD8j0",
+      "at": "2026-12-04",
+      "channel": "Wendover Productions",
+      "title": "The Airport Lounge Race",
+      "minutes": 19.1,
+      "views": 891537,
+      "viewsPerDay": 155529,
+      "titleWords": 4,
+      "titleChars": 23,
+      "formulas": [
+        "plain-statement"
+      ],
+      "chapters": 0,
+      "chapterSeconds": null,
+      "minutesPerChapter": null,
+      "coldOpenSeconds": null,
+      "chapterQuestionShare": null,
+      "chapterNumberShare": null,
+      "unmeasured": [
+        "wordsPerMinute",
+        "firstNumberAtSec",
+        "firstStakeAtSec",
+        "shotSeconds",
+        "graphicsShare",
+        "coldOpenSeconds"
+      ]
+    },
+    {
+      "videoId": "fqKYSxqJoN8",
+      "at": "2026-12-04",
+      "channel": "The B1M",
+      "title": "Los Angeles has a $1.8BN Olympic Headache",
+      "minutes": 16.5,
+      "views": 1159359,
+      "viewsPerDay": 130633,
+      "titleWords": 7,
+      "titleChars": 41,
+      "formulas": [
+        "number-or-money"
+      ],
+      "chapters": 9,
+      "chapterSeconds": 96,
+      "minutesPerChapter": 1.8,
+      "coldOpenSeconds": 56,
+      "chapterQuestionShare": 0,
+      "chapterNumberShare": 0,
+      "unmeasured": [
+        "wordsPerMinute",
+        "firstNumberAtSec",
+        "firstStakeAtSec",
+        "shotSeconds",
+        "graphicsShare"
+      ]
+    },
+    {
+      "videoId": "yKgox6ZKRJk",
+      "at": "2026-12-04",
+      "channel": "Engineering Explained",
+      "title": "No, The Tesla Roadster Won’t Refill Its Air Tanks (Bet)",
+      "minutes": 23.3,
+      "views": 1734527,
+      "viewsPerDay": 125011,
+      "titleWords": 10,
+      "titleChars": 55,
+      "formulas": [
+        "plain-statement"
+      ],
+      "chapters": 0,
+      "chapterSeconds": null,
+      "minutesPerChapter": null,
+      "coldOpenSeconds": null,
+      "chapterQuestionShare": null,
+      "chapterNumberShare": null,
+      "unmeasured": [
+        "wordsPerMinute",
+        "firstNumberAtSec",
+        "firstStakeAtSec",
+        "shotSeconds",
+        "graphicsShare",
+        "coldOpenSeconds"
+      ]
+    },
+    {
+      "videoId": "SCQB_gWpJ7I",
+      "at": "2026-12-04",
+      "channel": "Mentour Pilot",
+      "title": "The Pilot Was COLOR BLIND?! | The Insane Story of FedEx 1478",
+      "minutes": 41.2,
+      "views": 687446,
+      "viewsPerDay": 117849,
+      "titleWords": 12,
+      "titleChars": 60,
+      "formulas": [
+        "question",
+        "number-or-money",
+        "colon-subtitle",
+        "curiosity-gap",
+        "all-caps-word"
+      ],
+      "chapters": 0,
+      "chapterSeconds": null,
+      "minutesPerChapter": null,
+      "coldOpenSeconds": null,
+      "chapterQuestionShare": null,
+      "chapterNumberShare": null,
+      "unmeasured": [
+        "wordsPerMinute",
+        "firstNumberAtSec",
+        "firstStakeAtSec",
+        "shotSeconds",
+        "graphicsShare",
+        "coldOpenSeconds"
+      ]
+    },
+    {
+      "videoId": "c5rZ68VEaqQ",
+      "at": "2026-12-04",
+      "channel": "New Mind",
+      "title": "The Art of the Seal",
+      "minutes": 20.2,
+      "views": 148145,
+      "viewsPerDay": 90180,
+      "titleWords": 5,
+      "titleChars": 19,
+      "formulas": [
+        "plain-statement"
+      ],
+      "chapters": 0,
+      "chapterSeconds": null,
+      "minutesPerChapter": null,
+      "coldOpenSeconds": null,
+      "chapterQuestionShare": null,
+      "chapterNumberShare": null,
+      "unmeasured": [
+        "wordsPerMinute",
+        "firstNumberAtSec",
+        "firstStakeAtSec",
+        "shotSeconds",
+        "graphicsShare",
+        "coldOpenSeconds"
+      ]
+    },
+    {
+      "videoId": "aBKNGIvw4XM",
+      "at": "2026-12-04",
+      "channel": "The B1M",
+      "title": "The Race to Demolish Fukushima",
+      "minutes": 19.8,
+      "views": 3146052,
+      "viewsPerDay": 85219,
+      "titleWords": 5,
+      "titleChars": 30,
+      "formulas": [
+        "named-event"
+      ],
+      "chapters": 9,
+      "chapterSeconds": 121,
+      "minutesPerChapter": 2.2,
+      "coldOpenSeconds": 110,
+      "chapterQuestionShare": 0.11,
+      "chapterNumberShare": 0,
+      "unmeasured": [
+        "wordsPerMinute",
+        "firstNumberAtSec",
+        "firstStakeAtSec",
+        "shotSeconds",
+        "graphicsShare"
+      ]
+    },
+    {
+      "videoId": "nvE8On7CUX0",
+      "at": "2026-12-04",
+      "channel": "blancolirio",
+      "title": "N462DL Cirrus G7 21 Nov 2026 Jackson MS",
+      "minutes": 16.2,
+      "views": 303926,
+      "viewsPerDay": 85139,
+      "titleWords": 8,
+      "titleChars": 39,
+      "formulas": [
+        "number-or-money",
+        "year"
+      ],
+      "chapters": 0,
+      "chapterSeconds": null,
+      "minutesPerChapter": null,
+      "coldOpenSeconds": null,
+      "chapterQuestionShare": null,
+      "chapterNumberShare": null,
+      "unmeasured": [
+        "wordsPerMinute",
+        "firstNumberAtSec",
+        "firstStakeAtSec",
+        "shotSeconds",
+        "graphicsShare",
+        "coldOpenSeconds"
+      ]
+    },
+    {
+      "videoId": "hJSbro3EBnY",
+      "at": "2026-12-04",
+      "channel": "Engineering Explained",
+      "title": "I Fact-Checked Every Stunt in the Tesla Roadster Reveal",
+      "minutes": 18.4,
+      "views": 2935207,
+      "viewsPerDay": 84063,
+      "titleWords": 9,
+      "titleChars": 55,
+      "formulas": [
+        "plain-statement"
+      ],
+      "chapters": 0,
+      "chapterSeconds": null,
+      "minutesPerChapter": null,
+      "coldOpenSeconds": null,
+      "chapterQuestionShare": null,
+      "chapterNumberShare": null,
+      "unmeasured": [
+        "wordsPerMinute",
+        "firstNumberAtSec",
+        "firstStakeAtSec",
+        "shotSeconds",
+        "graphicsShare",
+        "coldOpenSeconds"
+      ]
+    },
+    {
+      "videoId": "SC2eSujzrUY",
+      "at": "2026-12-04",
+      "channel": "Veritasium",
+      "title": "The Biggest Chemical Coverup In History",
+      "minutes": 54.1,
+      "views": 37847717,
+      "viewsPerDay": 67355,
+      "titleWords": 6,
+      "titleChars": 39,
+      "formulas": [
+        "superlative"
+      ],
+      "chapters": 13,
+      "chapterSeconds": 247,
+      "minutesPerChapter": 4.2,
+      "coldOpenSeconds": 327,
+      "chapterQuestionShare": 0.17,
+      "chapterNumberShare": 0,
+      "unmeasured": [
+        "wordsPerMinute",
+        "firstNumberAtSec",
+        "firstStakeAtSec",
+        "shotSeconds",
+        "graphicsShare"
+      ]
+    },
+    {
+      "videoId": "-17mPnFxi30",
+      "at": "2026-12-04",
+      "channel": "Practical Engineering",
+      "title": "Stopping the Unstoppable",
+      "minutes": 15.8,
+      "views": 5630850,
+      "viewsPerDay": 64753,
+      "titleWords": 3,
+      "titleChars": 24,
+      "formulas": [
+        "plain-statement"
+      ],
+      "chapters": 0,
+      "chapterSeconds": null,
+      "minutesPerChapter": null,
+      "coldOpenSeconds": null,
+      "chapterQuestionShare": null,
+      "chapterNumberShare": null,
+      "unmeasured": [
+        "wordsPerMinute",
+        "firstNumberAtSec",
+        "firstStakeAtSec",
+        "shotSeconds",
+        "graphicsShare",
+        "coldOpenSeconds"
+      ]
+    },
+    {
+      "videoId": "aoag03mSuXQ",
+      "at": "2026-12-04",
+      "channel": "Veritasium",
+      "title": "The Internet Was Weeks Away From Disaster And No One Knew",
+      "minutes": 53,
+      "views": 16855565,
+      "viewsPerDay": 61372,
+      "titleWords": 11,
+      "titleChars": 57,
+      "formulas": [
+        "curiosity-gap"
+      ],
+      "chapters": 11,
+      "chapterSeconds": 289,
+      "minutesPerChapter": 4.8,
+      "coldOpenSeconds": 303,
+      "chapterQuestionShare": 0.18,
+      "chapterNumberShare": 0,
+      "unmeasured": [
+        "wordsPerMinute",
+        "firstNumberAtSec",
+        "firstStakeAtSec",
+        "shotSeconds",
+        "graphicsShare"
+      ]
+    },
+    {
+      "videoId": "T9d6lrvzM9o",
+      "at": "2026-12-04",
+      "channel": "The Infographics Show",
+      "title": "What an AI Crash Would Look Like, Day by Day",
+      "minutes": 32.1,
+      "views": 4918783,
+      "viewsPerDay": 58101,
+      "titleWords": 10,
+      "titleChars": 44,
+      "formulas": [
+        "how-why-what-opener"
+      ],
+      "chapters": 0,
+      "chapterSeconds": null,
+      "minutesPerChapter": null,
+      "coldOpenSeconds": null,
+      "chapterQuestionShare": null,
+      "chapterNumberShare": null,
+      "unmeasured": [
+        "wordsPerMinute",
+        "firstNumberAtSec",
+        "firstStakeAtSec",
+        "shotSeconds",
+        "graphicsShare",
+        "coldOpenSeconds"
+      ]
+    },
+    {
+      "videoId": "cIOunJpIuxI",
+      "at": "2026-12-04",
+      "channel": "Mentour Pilot",
+      "title": "A Fatal Shortcut! | The Tragic Story of Luxair Flight 9642",
+      "minutes": 51.5,
+      "views": 696256,
+      "viewsPerDay": 54254,
+      "titleWords": 11,
+      "titleChars": 58,
+      "formulas": [
+        "number-or-money",
+        "colon-subtitle"
+      ],
+      "chapters": 0,
+      "chapterSeconds": null,
+      "minutesPerChapter": null,
+      "coldOpenSeconds": null,
+      "chapterQuestionShare": null,
+      "chapterNumberShare": null,
+      "unmeasured": [
+        "wordsPerMinute",
+        "firstNumberAtSec",
+        "firstStakeAtSec",
+        "shotSeconds",
+        "graphicsShare",
+        "coldOpenSeconds"
+      ]
+    },
+    {
+      "videoId": "_huy9jU9UAA",
+      "at": "2026-12-04",
+      "channel": "The Infographics Show",
+      "title": "The Internet JUST Went Dark. The COLLAPSE Is Happening.",
+      "minutes": 36,
+      "views": 584372,
+      "viewsPerDay": 50303,
+      "titleWords": 9,
+      "titleChars": 55,
+      "formulas": [
+        "all-caps-word"
+      ],
+      "chapters": 10,
+      "chapterSeconds": 200,
+      "minutesPerChapter": 3.6,
+      "coldOpenSeconds": 218,
+      "chapterQuestionShare": 0,
+      "chapterNumberShare": 1,
+      "unmeasured": [
+        "wordsPerMinute",
+        "firstNumberAtSec",
+        "firstStakeAtSec",
+        "shotSeconds",
+        "graphicsShare"
+      ]
+    },
+    {
+      "videoId": "03wk6hVbd7o",
+      "at": "2026-12-04",
+      "channel": "blancolirio",
+      "title": "N722BD Lear 60 Loss of Control Inflight 1 Nov 2026",
+      "minutes": 21.3,
+      "views": 1204267,
+      "viewsPerDay": 49161,
+      "titleWords": 10,
+      "titleChars": 50,
+      "formulas": [
+        "number-or-money",
+        "year"
+      ],
+      "chapters": 0,
+      "chapterSeconds": null,
+      "minutesPerChapter": null,
+      "coldOpenSeconds": null,
+      "chapterQuestionShare": null,
+      "chapterNumberShare": null,
+      "unmeasured": [
+        "wordsPerMinute",
+        "firstNumberAtSec",
+        "firstStakeAtSec",
+        "shotSeconds",
+        "graphicsShare",
+        "coldOpenSeconds"
+      ]
+    },
+    {
+      "videoId": "JsRiC6vGb1E",
+      "at": "2026-12-04",
+      "channel": "Practical Engineering",
+      "title": "Windows Are Absurd",
+      "minutes": 24.5,
+      "views": 1150960,
+      "viewsPerDay": 48125,
+      "titleWords": 3,
+      "titleChars": 18,
+      "formulas": [
+        "plain-statement"
+      ],
+      "chapters": 0,
+      "chapterSeconds": null,
+      "minutesPerChapter": null,
+      "coldOpenSeconds": null,
+      "chapterQuestionShare": null,
+      "chapterNumberShare": null,
+      "unmeasured": [
+        "wordsPerMinute",
+        "firstNumberAtSec",
+        "firstStakeAtSec",
+        "shotSeconds",
+        "graphicsShare",
+        "coldOpenSeconds"
+      ]
+    },
+    {
+      "videoId": "6B96xetwrqI",
+      "at": "2026-12-04",
+      "channel": "Real Engineering",
+      "title": "The Plane That's 38% Nose",
+      "minutes": 20.3,
+      "views": 2660779,
+      "viewsPerDay": 43006,
+      "titleWords": 5,
+      "titleChars": 25,
+      "formulas": [
+        "number-or-money"
+      ],
+      "chapters": 0,
+      "chapterSeconds": null,
+      "minutesPerChapter": null,
+      "coldOpenSeconds": null,
+      "chapterQuestionShare": null,
+      "chapterNumberShare": null,
+      "unmeasured": [
+        "wordsPerMinute",
+        "firstNumberAtSec",
+        "firstStakeAtSec",
+        "shotSeconds",
+        "graphicsShare",
+        "coldOpenSeconds"
+      ]
+    },
+    {
+      "videoId": "LT2F4PUlDnI",
+      "at": "2026-12-04",
+      "channel": "Mentour Pilot",
+      "title": "There’s NOTHING The Pilots Could Have Done… | The Final Minutes Of El Al Flight 1862",
+      "minutes": 44,
+      "views": 1119815,
+      "viewsPerDay": 41732,
+      "titleWords": 16,
+      "titleChars": 84,
+      "formulas": [
+        "number-or-money",
+        "year",
+        "colon-subtitle",
+        "all-caps-word"
+      ],
+      "chapters": 0,
+      "chapterSeconds": null,
+      "minutesPerChapter": null,
+      "coldOpenSeconds": null,
+      "chapterQuestionShare": null,
+      "chapterNumberShare": null,
+      "unmeasured": [
+        "wordsPerMinute",
+        "firstNumberAtSec",
+        "firstStakeAtSec",
+        "shotSeconds",
+        "graphicsShare",
+        "coldOpenSeconds"
+      ]
+    },
+    {
+      "videoId": "xod_mCN-K38",
+      "at": "2026-12-04",
+      "channel": "Real Engineering",
+      "title": "What Is Worth Saving Before the ISS Deorbits?",
+      "minutes": 21,
+      "views": 803358,
+      "viewsPerDay": 40551,
+      "titleWords": 8,
+      "titleChars": 45,
+      "formulas": [
+        "question",
+        "how-why-what-opener"
+      ],
+      "chapters": 0,
+      "chapterSeconds": null,
+      "minutesPerChapter": null,
+      "coldOpenSeconds": null,
+      "chapterQuestionShare": null,
+      "chapterNumberShare": null,
+      "unmeasured": [
+        "wordsPerMinute",
+        "firstNumberAtSec",
+        "firstStakeAtSec",
+        "shotSeconds",
+        "graphicsShare",
+        "coldOpenSeconds"
+      ]
+    },
+    {
+      "videoId": "S19ag-Ifa8Y",
+      "at": "2026-12-04",
+      "channel": "Not Just Bikes",
+      "title": "This Small City's LRT is so Good it Made me Angry",
+      "minutes": 25.2,
+      "views": 1039460,
+      "viewsPerDay": 34995,
+      "titleWords": 11,
+      "titleChars": 49,
+      "formulas": [
+        "plain-statement"
+      ],
+      "chapters": 14,
+      "chapterSeconds": 87,
+      "minutesPerChapter": 1.8,
+      "coldOpenSeconds": 50,
+      "chapterQuestionShare": 0,
+      "chapterNumberShare": 0,
+      "unmeasured": [
+        "wordsPerMinute",
+        "firstNumberAtSec",
+        "firstStakeAtSec",
+        "shotSeconds",
+        "graphicsShare"
+      ]
+    },
+    {
+      "videoId": "WiRLNEl-4bk",
+      "at": "2026-12-04",
+      "channel": "RealLifeLore",
+      "title": "Why The Nepal Flood Was WAY Scarier Than You Think",
+      "minutes": 30.2,
+      "views": 2364222,
+      "viewsPerDay": 34320,
+      "titleWords": 10,
+      "titleChars": 50,
+      "formulas": [
+        "how-why-what-opener"
+      ],
+      "chapters": 0,
+      "chapterSeconds": null,
+      "minutesPerChapter": null,
+      "coldOpenSeconds": null,
+      "chapterQuestionShare": null,
+      "chapterNumberShare": null,
+      "unmeasured": [
+        "wordsPerMinute",
+        "firstNumberAtSec",
+        "firstStakeAtSec",
+        "shotSeconds",
+        "graphicsShare",
+        "coldOpenSeconds"
+      ]
+    },
+    {
+      "videoId": "pXypQ6d_iDg",
+      "at": "2026-12-04",
+      "channel": "SmarterEveryDay",
+      "title": "INSIDE a Nuclear Reactor Core - Smarter Every Day 317",
+      "minutes": 43.5,
+      "views": 2097684,
+      "viewsPerDay": 33892,
+      "titleWords": 10,
+      "titleChars": 53,
+      "formulas": [
+        "number-or-money",
+        "colon-subtitle",
+        "inside-or-behind",
+        "all-caps-word"
+      ],
+      "chapters": 0,
+      "chapterSeconds": null,
+      "minutesPerChapter": null,
+      "coldOpenSeconds": null,
+      "chapterQuestionShare": null,
+      "chapterNumberShare": null,
+      "unmeasured": [
+        "wordsPerMinute",
+        "firstNumberAtSec",
+        "firstStakeAtSec",
+        "shotSeconds",
+        "graphicsShare",
+        "coldOpenSeconds"
+      ]
+    },
+    {
+      "videoId": "sAYMwAL_uIk",
+      "at": "2026-12-04",
+      "channel": "Engineering with Rosie",
+      "title": "Denmark’s Gas Grid Has a Duck Curve Now",
+      "minutes": 15.7,
+      "views": 104711,
+      "viewsPerDay": 31812,
+      "titleWords": 8,
+      "titleChars": 39,
+      "formulas": [
+        "plain-statement"
+      ],
+      "chapters": 9,
+      "chapterSeconds": 92,
+      "minutesPerChapter": 1.7,
+      "coldOpenSeconds": 140,
+      "chapterQuestionShare": 0.44,
+      "chapterNumberShare": 0,
+      "unmeasured": [
+        "wordsPerMinute",
+        "firstNumberAtSec",
+        "firstStakeAtSec",
+        "shotSeconds",
+        "graphicsShare"
+      ]
+    },
+    {
+      "videoId": "gLkbK8h_9fc",
+      "at": "2026-12-04",
+      "channel": "Wendover Productions",
+      "title": "How the Channel Tunnel Works",
+      "minutes": 23.5,
+      "views": 2365422,
+      "viewsPerDay": 28253,
+      "titleWords": 5,
+      "titleChars": 28,
+      "formulas": [
+        "how-it-works",
+        "how-why-what-opener",
+        "named-event"
+      ],
+      "chapters": 0,
+      "chapterSeconds": null,
+      "minutesPerChapter": null,
+      "coldOpenSeconds": null,
+      "chapterQuestionShare": null,
+      "chapterNumberShare": null,
+      "unmeasured": [
+        "wordsPerMinute",
+        "firstNumberAtSec",
+        "firstStakeAtSec",
+        "shotSeconds",
+        "graphicsShare",
+        "coldOpenSeconds"
+      ]
+    },
+    {
+      "videoId": "y1KipwEoRBA",
+      "at": "2026-12-04",
+      "channel": "Real Engineering",
+      "title": "The Rise and Fall of the Concorde",
+      "minutes": 40.2,
+      "views": 702040,
+      "viewsPerDay": 25209,
+      "titleWords": 7,
+      "titleChars": 33,
+      "formulas": [
+        "inside-or-behind",
+        "named-event"
+      ],
+      "chapters": 0,
+      "chapterSeconds": null,
+      "minutesPerChapter": null,
+      "coldOpenSeconds": null,
+      "chapterQuestionShare": null,
+      "chapterNumberShare": null,
+      "unmeasured": [
+        "wordsPerMinute",
+        "firstNumberAtSec",
+        "firstStakeAtSec",
+        "shotSeconds",
+        "graphicsShare",
+        "coldOpenSeconds"
+      ]
+    }
+  ]
+}

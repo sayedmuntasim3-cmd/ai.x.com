@@ -17,6 +17,7 @@
  * candidates; this code has the last word, so a model's words never overrule a rule.
  */
 import { rankTitles, stamp, thumbnailBriefs } from "./packaging.mjs";
+import { titleFormulas } from "./reference-prior.mjs";
 
 /** Squad 10's numbers, once. */
 export const KIT = Object.freeze({
@@ -96,7 +97,7 @@ export function titleCheck(title, ctx = {}) {
 /**
  * Ten title candidates, ranked, each passing the title rules; a film whose candidates all fail
  * keeps its own first title and the failures are named (never hidden, never replaced by bait).
- * @param {{ candidates?: string[], topic?: string, opening?: string, stake?: string, narration?: string, invented?: boolean, named?: boolean }} o
+ * @param {{ candidates?: string[], topic?: string, opening?: string, stake?: string, narration?: string, invented?: boolean, named?: boolean, formulas?: Record<string, number> | null }} o `formulas` is the craft ledger's share of titles with each formula: a title using the winners' own patterns is ranked above one that does not (`engine/src/craft-targets.mjs`).
  */
 export function rankedTitles(o) {
   const topic = String(o.topic ?? "").trim();
@@ -111,11 +112,16 @@ export function rankedTitles(o) {
     all.push(clip(t, KIT.titleMaxChars + 20));
   }
   const ranked = rankTitles(all, { narration: o.narration ?? "", invented: o.invented === true }).ranked;
-  const passing = ranked.filter((r) => titleCheck(r.title, { stake: o.stake, opening: o.opening, invented: o.invented, named: o.named }).ok);
-  const list = passing.length ? passing : ranked;
+  // The ledger's patterns: the share of the niche's best titles that use each formula. A title that uses
+  // them ranks higher; a title with none keeps the rank the rules gave it (this changes the order, never a rule).
+  const shares = o.formulas && typeof o.formulas === "object" ? o.formulas : null;
+  const lift = (/** @type {string} */ title) => (shares ? titleFormulas(title).reduce((n, /** @type {string} */ name) => n + (Number(shares[name]) || 0), 0) : 0);
+  const ordered = shares ? [...ranked].sort((a, b) => lift(b.title) - lift(a.title)) : ranked;
+  const passing = ordered.filter((r) => titleCheck(r.title, { stake: o.stake, opening: o.opening, invented: o.invented, named: o.named }).ok);
+  const list = passing.length ? passing : ordered;
   return {
     titles: list.slice(0, KIT.titles).map((r) => r.title),
-    refused: ranked.filter((r) => !passing.includes(r)).map((r) => ({ title: r.title, problems: titleCheck(r.title, { stake: o.stake, opening: o.opening }).problems })),
+    refused: ordered.filter((r) => !passing.includes(r)).map((r) => ({ title: r.title, problems: titleCheck(r.title, { stake: o.stake, opening: o.opening }).problems })),
     topic,
   };
 }
@@ -126,17 +132,20 @@ export function rankedTitles(o) {
  * @param {{ sections?: { start: number, opening?: string, keywords?: string[] }[] }} structure
  * @param {{ start: number, end: number }[]} scenes
  * @param {number} durationSeconds
+ * @param {{ minutesPerChapter?: number | null }} [o] the craft ledger's measured chapter cadence: the minimum gap between turns is the winners' own (never under the house gap, so it can only tighten, never loosen).
  */
-export function chaptersFor(structure, scenes, durationSeconds) {
+export function chaptersFor(structure, scenes, durationSeconds, o = {}) {
   const total = Number(durationSeconds) || (scenes.length ? Number(scenes[scenes.length - 1].end) : 0);
+  const cadence = Number(o.minutesPerChapter);
+  const gap = cadence > 0 ? Math.max(KIT.chapterGap, Math.round(cadence * 60)) : KIT.chapterGap;
   /** @type {{ at: number, stamp: string, title: string }[]} */
   const chapters = [];
   const sections = (structure?.sections ?? []).filter((s) => Number.isFinite(s.start));
   for (const s of sections) {
     if (chapters.length >= KIT.chapterMax) break;
     const at = chapters.length === 0 ? 0 : Math.round(Number(s.start));
-    if (chapters.length && at - chapters[chapters.length - 1].at < KIT.chapterGap) continue;
-    if (total && at >= total - KIT.chapterGap) continue;
+    if (chapters.length && at - chapters[chapters.length - 1].at < gap) continue;
+    if (total && at >= total - gap) continue;
     const raw = String(s.opening || (s.keywords ?? []).join(" ") || "").replace(/[.!?…]+$/, "").trim();
     if (!raw) continue;
     chapters.push({ at, stamp: stamp(at), title: clip(raw.charAt(0).toUpperCase() + raw.slice(1), KIT.chapterMaxLabel) });
@@ -228,15 +237,17 @@ export function descriptionFor(o) {
  *   sources?: { title?: string, url?: string, domain?: string, licence?: string }[],
  *   thumbWords?: string[], titleForThumbs?: string, thumbnailBriefs?: any[], cta?: string,
  *   advice?: string[], aiDisclosure?: boolean, educational?: boolean, medical?: boolean, sponsoredBy?: string,
- * }} o
+ *   formulas?: Record<string, number> | null, minutesPerChapter?: number | null,
+ * }} o `formulas` and `minutesPerChapter` are the craft ledger's targets (CRAFT_TARGETS): the winners' title
+ * patterns and their chapter cadence, so the upload follows the niche's best films instead of a guess.
  */
 export function uploadKit(o) {
   const scenes = o.scenes ?? [];
   const total = Number(o.durationSeconds) || (scenes.length ? Number(scenes[scenes.length - 1].end) : 0);
   const topic = String(o.topic ?? "").trim();
   const opening = o.opening ?? scenes.filter((s) => s.start < KIT.contractSeconds).map((s) => s.narration).join(" ");
-  const ranked = rankedTitles({ candidates: o.candidates, topic, opening, stake: o.stake, narration: scenes.map((s) => s.narration).join(" "), invented: o.invented, named: o.named });
-  const { chapters, usable } = chaptersFor(o.structure, scenes, total);
+  const ranked = rankedTitles({ candidates: o.candidates, topic, opening, stake: o.stake, narration: scenes.map((s) => s.narration).join(" "), invented: o.invented, named: o.named, formulas: o.formulas });
+  const { chapters, usable } = chaptersFor(o.structure, scenes, total, { minutesPerChapter: o.minutesPerChapter });
   const { tags, hashtags } = tagsFor(topic, o.structure?.entities ?? [], scenes.map((s) => s.narration).join(" "));
   const pinned = pinnedComment(topic, o.structure?.entities ?? []);
   const rehook = midFilmRehook(scenes, total);

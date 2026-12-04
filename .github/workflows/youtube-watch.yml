@@ -8,6 +8,8 @@ name: YouTube watch
 on:
   schedule:
     - cron: "17 9 * * *"
+    # Mondays: the craft ledger (the niche's 30 best films, measured from free metadata).
+    - cron: "47 9 * * 1"
   workflow_dispatch:
 
 permissions:
@@ -20,6 +22,7 @@ concurrency:
 
 jobs:
   watch:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.schedule == '17 9 * * *' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -41,4 +44,35 @@ jobs:
           git config user.email "actions@users.noreply.github.com"
           git add engine/src/watch-measured.mjs public/studio/engine/watch-measured.mjs docs/research/YOUTUBE_WATCH_MEASURED.md
           git commit -m "YouTube watch: measured numbers from Gemini's daily films"
+          git pull --rebase origin main && git push origin HEAD:main
+
+  # The craft ledger (round 3, BIG-2 part 1), weekly: the niche's 30 best films measured from free public
+  # metadata and chapter timings (no video is downloaded), written to engine/data/craft-ledger.json and read by
+  # the planner as engine/src/craft-targets.mjs. Free: public metadata only, no key beyond the data already in
+  # docs/research/data/ (reference-prior.yml refreshes that weekly).
+  ledger:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.schedule == '47 9 * * 1' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    concurrency:
+      group: craft-ledger
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build the ledger and test it
+        run: |
+          node tools/research/build-craft-ledger.mjs
+          (cd engine && npm ci --silent && node --test test/craft-ledger.test.mjs && node --test test/pacing.test.mjs && npm run sync)
+      - name: Commit the measured reference set
+        run: |
+          if git diff --quiet && git diff --cached --quiet; then echo "nothing new"; exit 0; fi
+          git config user.name "zupona-craft-ledger"
+          git config user.email "actions@users.noreply.github.com"
+          git add engine/data/craft-ledger.json engine/src/craft-targets.mjs public/studio/engine/craft-targets.mjs docs/research/CRAFT_LEDGER.md
+          git commit -m "Craft ledger: the niche's best films, measured ($(date -u +%Y-%m-%d))"
           git pull --rebase origin main && git push origin HEAD:main
