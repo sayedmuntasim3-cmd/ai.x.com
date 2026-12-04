@@ -5,9 +5,38 @@
  * graded for contrast, with the brief's words large enough to read on a
  * phone. 1280×720 JPEG, under YouTube's 2 MB limit.
  */
-import { existsSync, mkdirSync, renameSync, statSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { thumbnailStyleCheck } from "../engine/src/packaging.mjs";
 import { run } from "./render-film.mjs";
+
+/**
+ * The channel's signature thumbnail style (docs/research/THUMBNAIL-STYLE.md, coded into
+ * engine/data/thumbnail-style.json). Every thumbnail a film ships is checked against it, and one that
+ * breaks a rule is redrawn before it is drawn — never shipped broken. The rules live in the data file, so
+ * they hold with nobody watching.
+ */
+export const THUMBNAIL_STYLE = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "engine", "data", "thumbnail-style.json"), "utf8"));
+
+/** The style's word limit and its word-size floor (15 % of the frame's height). */
+const WORD_MAX = Number((THUMBNAIL_STYLE.rules ?? []).find((/** @type {any} */ r) => r.id === "words-max")?.limit ?? 4);
+/** The floor, in percent of the frame's height. */
+const FLOOR_PCT = Number((THUMBNAIL_STYLE.rules ?? []).find((/** @type {any} */ r) => r.id === "words-large")?.limitPctOfHeight ?? 15);
+
+/**
+ * The words a thumbnail may carry: at most the style's limit, filler dropped first, the title's own words
+ * never all of them (the style's `title-differs` rule).
+ * @param {string} text
+ * @returns {string}
+ */
+export function fitWords(text) {
+  const all = String(text ?? "").toUpperCase().replace(/[\u201c\u201d"]/g, "").replace(/\s+/g, " ").trim().split(" ").filter(Boolean);
+  if (all.length <= WORD_MAX) return all.join(" ");
+  const filler = /^(THE|A|AN|OF|IN|TO|FOR|AND|OR|BUT|AT|ON|WAS|WERE|IS|IT|THAT|THIS)$/;
+  const keep = [...all].sort((a, b) => Number(filler.test(a)) - Number(filler.test(b)));
+  return keep.slice(0, WORD_MAX).join(" ");
+}
 
 /**
  * @typedef {{ id: string, words: string, image: string, scenes: string[] }} ThumbnailBrief
@@ -35,8 +64,8 @@ export function thumbnailBriefs(s7) {
 }
 
 /**
- * @param {{ briefs: ThumbnailBrief[], timeline: Timeline, fetchClip: (url: string) => Promise<string>, outBase: string, workDir?: string, font?: string, ffmpeg?: string }} o
- * @returns {Promise<{ id: string, file: string, frameFrom: string, bytes: number }[]>}
+ * @param {{ briefs: ThumbnailBrief[], timeline: Timeline, fetchClip: (url: string) => Promise<string>, outBase: string, workDir?: string, font?: string, ffmpeg?: string, title?: string, subjectPct?: number }} o
+ * @returns {Promise<{ id: string, file: string, frameFrom: string, bytes: number, refused?: { id: string, why: string }[] }[]>}
  */
 export async function renderThumbnails(o) {
   const ffmpeg = o.ffmpeg ?? "ffmpeg";
@@ -67,9 +96,32 @@ export async function renderThumbnails(o) {
     } else {
       input = ["-f", "lavfi", "-i", "color=c=0x0b110e:s=1280x720"];
     }
-    const lines = wrap(b.words.toUpperCase(), 14);
-    const longest = Math.max(...lines.map((l) => l.length));
-    const size = Math.round(Math.min(150, 1100 / Math.max(6, longest) * 1.7));
+    // The channel's signature style decides the words and their size BEFORE a frame is drawn: at most four
+    // words, set at least FLOOR_PCT of the frame's height (108 px at 720). A brief that breaks a rule is
+    // redrawn here (two words, at the floor size); one that still breaks it is refused, never shipped.
+    const floorPx = Math.ceil((FLOOR_PCT / 100) * 720);
+    const perLine = Math.max(6, Math.floor((1280 - 128) / (floorPx * 0.62)));
+    const fitted = fitWords(b.words);
+    /** @type {{ words: string, lines: string[], size: number } | null} */
+    let chosen = null;
+    /** @type {ReturnType<typeof thumbnailStyleCheck> | null} */
+    let gate = null;
+    for (const candidate of [...new Set([fitted, fitted.split(" ").slice(0, 2).join(" ")])]) {
+      const lines0 = wrap(candidate, perLine);
+      const size0 = Math.max(floorPx, Math.round(Math.min(170, 1100 / Math.max(6, Math.max(...lines0.map((l) => l.length))) * 1.7)));
+      gate = thumbnailStyleCheck({ words: candidate }, { style: THUMBNAIL_STYLE, title: o.title ?? "", wordHeightPct: (size0 / 720) * 100, subjectPct: o.subjectPct });
+      if (gate.ok) {
+        chosen = { words: candidate, lines: lines0, size: size0 };
+        break;
+      }
+    }
+    if (!chosen) {
+      // The style refuses this thumbnail: no file is written, and the film's report says why.
+      out.push({ id: b.id, file: "", frameFrom: "refused", bytes: 0, refused: gate?.broken.map((x) => ({ id: x.id, why: x.why })) ?? [] });
+      continue;
+    }
+    const lines = chosen.lines;
+    const size = chosen.size;
     const lineH = Math.round(size * 1.08);
     const esc = (/** @type {string} */ p) => p.replace(/\\/g, "/").replace(/:/g, "\\:").replace(/'/g, "\\'");
     // The look documentary thumbnails use now: a punchy, sharpened frame, a dark fade behind the words,
@@ -78,7 +130,7 @@ export async function renderThumbnails(o) {
       const textFile = o.workDir ? join(o.workDir, `thumb.${b.id}.${k}.txt`) : `${o.outBase}.${b.id}.${k}.txt`;
       writeFileSync(textFile, line);
       const last = k === lines.length - 1 && lines.length > 1;
-      return `drawtext=expansion=none:fontfile='${esc(o.font ?? "")}':textfile='${esc(textFile)}':fontcolor=${last ? "0xFFD23F" : "0xFFFFFF"}:fontsize=${size}:borderw=${Math.round(size / 13)}:bordercolor=black:shadowcolor=black@0.6:shadowx=4:shadowy=6:x=64:y=h-64-${(lines.length - k) * lineH}`;
+      return `drawtext=expansion=none:fontfile='${esc(o.font ?? "")}':textfile='${esc(textFile)}':fontcolor=${last ? "0x35E0D2" : "0xFFFFFF"}:fontsize=${size}:borderw=${Math.round(size / 13)}:bordercolor=black:shadowcolor=black@0.6:shadowx=4:shadowy=6:x=64:y=h-64-${(lines.length - k) * lineH}`;
     });
     const graph = [
       "[0]scale=1280:720:force_original_aspect_ratio=increase,crop=1280:720,setsar=1,eq=contrast=1.2:saturation=1.2:brightness=-0.02,unsharp=5:5:0.9,vignette=PI/3.6[pic]",

@@ -1540,13 +1540,20 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     mkdirSync(clipsDir, { recursive: true });
     const font = args.font ?? FONT_CANDIDATES.find((f) => existsSync(f));
     const base = args.out.replace(/\.mp4$/i, "");
-    const thumbs = await renderThumbnails({ briefs: thumbnailBriefs(s7), timeline, fetchClip: (url) => downloadClip(url, clipsDir), outBase: base, workDir, font });
-    console.log(`thumbnails: ${thumbs.map((t) => t.id).join(", ")}`);
+    const thumbs = await renderThumbnails({ briefs: thumbnailBriefs(s7), timeline, fetchClip: (url) => downloadClip(url, clipsDir), outBase: base, workDir, font, title: String(filmInfo.title ?? filmInfo.film?.title ?? filmInfo.topic ?? "") });
+    console.log(`thumbnails: ${thumbs.filter((t) => t.file).map((t) => t.id).join(", ")}`);
+    for (const refused of thumbs.filter((t) => t.refused)) console.log(`! thumbnail ${refused.id} was refused by the channel style (${(refused.refused ?? []).map((r) => `${r.id}: ${r.why}`).join("; ")}); it is not shipped.`);
     // The Shorts and the Facebook cut, vertical, with their hooks and burned-in captions.
     const cuts = await renderCuts({ film: args.out, briefs: cutBriefs(s7).filter((b) => b.end <= timeline.durationSeconds), captions: timeline.captions, outBase: base, workDir, font });
     console.log(`cuts: ${cuts.map((c) => c.id).join(", ")}`);
     if (aiShots) report.warnings.unshift(`This film has ${aiShots} realistic AI scenes: when uploading, set "Altered or synthetic content" to Yes in YouTube Studio (nothing is written on the video).`);
     writeFileSync(base + ".report.json", JSON.stringify({ ...report, aiShots, thumbnails: thumbs.map((t) => ({ id: t.id, file: basename(t.file), frameFrom: t.frameFrom, bytes: t.bytes })), cuts: cuts.map((c) => ({ id: c.id, file: basename(c.file), seconds: c.seconds, size: `${c.width}x${c.height}` })) }, null, 1));
+  }
+  // who-worked.json: every module and agent that ran on THIS film, what it decided and its numbers, and
+  // every one that did not run with the reason (engine/src/who-worked.mjs). Written next to the film.
+  if (args.run) {
+    const { writeWhoWorked } = await import("./who-worked.mjs");
+    writeWhoWorked({ run: args.run, film: basename(args.out).replace(/\.mp4$/i, ""), report, judgePath: typeof args.judge === "string" ? args.judge : undefined, outBase: args.out.replace(/\.mp4$/i, ""), log: (l) => console.log(l) });
   }
   // A local film teaches the ledger it read (craft-targets.json names it); a studio film is recorded by the Worker.
   if (craft?.ledgerFile && report.critic) {
