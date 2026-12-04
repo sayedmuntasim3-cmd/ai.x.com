@@ -61,3 +61,17 @@ Nine modules written on 2 Dec were imported by nothing. Read in full, each again
 | `retention-proxy` | REMOVED: invented numbers that look like real retention; `retention.mjs` reads the real curve. |
 
 The three removed files stay in git history.
+
+## Duplicate work: what was read and decided (4 Dec, owner: "delete one only if the same big job was done twice, and only after thinking")
+
+Guard: `scripts/dup-guard.mjs` (#221) fails `npm test` on a NEW exported function name in two files; the 38 existing ones are in `scripts/dup-guard.allow.json` and the list only shrinks.
+Each BOSS-listed candidate was read. Result: none is a big job done twice; nothing was deleted.
+
+| Candidate | What it really is | Decision |
+|---|---|---|
+| `toSrt`/`toVtt` in `captions.mjs` and `timeline.mjs` | `timeline.mjs` writes the film's .srt/.vtt from caption cues (live, `render-film.mjs`). `captions.mjs` takes scenes, splits time evenly, and also has `toSdh`, `toTranscript`, `audioDescriptions` (accessibility the live path lacks). | KEEP both. Next step if wanted: wire SDH/transcript into the upload kit, rename the scene-based pair so the names stop clashing. |
+| `masterVoice`/`measureVoice` in `voice-master.mjs` and `narration-master.mjs` | Different jobs: `narration-master` is the ffmpeg chain for the free synthetic narrator; `voice-master` is the DSP for the owner's uploaded human voice. | KEEP both. Same name, different work. |
+| `parseLedger` in `bossism.mjs` | Parses the claims ledger (markdown table of C01...), not the craft ledger. | KEEP. |
+| `craft-ledger.mjs` vs `craft-memory.mjs` | `craft-ledger`: the niche's 30 best reference films from public data (read by `film-judge`). `craft-memory`: the ledger of our own films and their audience (read by the voice film, critic, worker). Two ledgers, two jobs. | KEEP both. Only their shared names (`parseLedger`, `ledgerJson`) clash. |
+| `splitSentences` (`narrator.mjs`, `scene-lines.mjs`), `sentencesOf` (`script-agents.mjs`, `shot-plan.mjs`), `spokenValue` (`research-crew.mjs`, `story-critic.mjs`) | `sentencesOf` differs completely (text vs timed words). `splitSentences` and `spokenValue` are true twins with different edge rules and return shapes. | KEEP for now: merging could change a film's output; each needs a table of cases proving identical results first. Small jobs, not worth the risk today. |
+| `hookScore`, `contrastRatio`, `cardText`, `understand`, `words`, `decide`, `hamming`, `parseArgs`... | Same name, different meaning (checked by reading the signatures). | KEEP. |
