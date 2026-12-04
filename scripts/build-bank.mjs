@@ -37,7 +37,7 @@ const run = promisify(execFile);
 /** @param {string[]} argv */
 function args(argv) {
   /** @type {Record<string, any>} */
-  const o = { topic: "", match: "", limit: 400, download: true, upload: true, out: "banks", base: process.env.BANK_BASE_URL || DEFAULT_BANK_BASE_URL, report: [], perSource: 120, delayMs: 250, source: "" };
+  const o = { topic: "", match: "", limit: 400, download: true, upload: true, out: "banks", base: process.env.BANK_BASE_URL || DEFAULT_BANK_BASE_URL, report: [], perSource: 120, delayMs: 250, source: "", concurrency: 6, minutes: 60 };
   for (let i = 0; i < argv.length; i += 1) {
     const a = argv[i];
     if (a === "--topic") o.topic = argv[++i] ?? "";
@@ -48,10 +48,14 @@ function args(argv) {
     else if (a === "--report") o.report.push(argv[++i]);
     else if (a === "--per-source") o.perSource = Number(argv[++i]);
     else if (a === "--source") o.source = argv[++i] ?? "";
+    else if (a === "--concurrency") o.concurrency = Number(argv[++i]);
+    else if (a === "--minutes") o.minutes = Number(argv[++i]);
     else if (a === "--no-download") o.download = false;
     else if (a === "--no-upload") o.upload = false;
     else if (a === "--help" || a === "-h") o.help = true;
   }
+  // Downloads stop this many minutes after the start, so the upload still fits in the job's 90 minutes.
+  o.deadline = o.minutes > 0 ? Date.now() + o.minutes * 60_000 : Infinity;
   return o;
 }
 
@@ -65,6 +69,8 @@ const HELP = `build-bank: harvest a topic's picture bank.
   --report <pdf url>   extract report figures too (needs pdfimages)
   --per-source <n>     most results asked of each source per query (default 120)
   --source <id>        keep one source only (commons, nasa, loc, nara, dvids, smithsonian, europeana, archive-org, stock, report)
+  --concurrency <n>    downloads at once (default 6)
+  --minutes <n>        stop downloading this many minutes after the start; what finished is uploaded (default 60)
   --no-download        manifest only, no files
   --no-upload          local only
 `;
@@ -826,18 +832,39 @@ async function buildOne(o, topic) {
     if (!added) break;
   }
 
+  // Downloads run several at once and stop at the deadline: one at a time, 1,500 candidates ran past the
+  // job's 90 minutes and the whole bank was lost (runs 47261862283, 4 Dec). What finished is kept and uploaded.
   /** @type {any[]} */
   const kept = [];
-  for (const asset of ordered) {
-    if (kept.length >= o.limit) break;
-    const row = o.download ? await fetchAsset(asset, dir, o, stats) : asset;
-    if (!row) continue;
-    if (!o.download) { row.file = null; }
-    kept.push({
-      ...row,
-      kind: row.kind === "footage" ? "footage" : row.kind,
-      addedAt: new Date().toISOString(),
-    });
+  const deadline = o.deadline ?? Infinity;
+  let next = 0;
+  let inFlight = 0;
+  let tried = 0;
+  let stoppedAtDeadline = false;
+  const worker = async () => {
+    while (next < ordered.length && kept.length + inFlight < o.limit) {
+      if (Date.now() > deadline) { stoppedAtDeadline = true; return; }
+      const asset = ordered[next++];
+      inFlight += 1;
+      let row = null;
+      try { row = o.download ? await fetchAsset(asset, dir, o, stats) : asset; }
+      catch (e) { stats.errors.push(`download ${asset?.url ?? "?"}: ${e instanceof Error ? e.message : e}`); }
+      inFlight -= 1;
+      tried += 1;
+      if (tried % 50 === 0) console.log(`  downloaded ${tried} of ${ordered.length} candidates, kept ${kept.length}`);
+      if (!row || kept.length >= o.limit) continue;
+      if (!o.download) { row.file = null; }
+      kept.push({
+        ...row,
+        kind: row.kind === "footage" ? "footage" : row.kind,
+        addedAt: new Date().toISOString(),
+      });
+    }
+  };
+  await Promise.all(Array.from({ length: Math.max(1, o.download ? o.concurrency : 1) }, worker));
+  if (stoppedAtDeadline) {
+    stats.errors.push(`deadline: stopped after ${tried} of ${ordered.length} candidates; ${kept.length} kept and uploaded`);
+    console.log(`  deadline reached: ${kept.length} kept from ${tried} tried`);
   }
 
   const manifest = {
