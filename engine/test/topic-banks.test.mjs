@@ -115,6 +115,18 @@ test("the provider reads the index once, picks the topic, and falls back quietly
   assert.deepEqual(await missing.search("Deepwater Horizon", "image"), [], "a 404 bank is no results, not a crash");
 });
 
+test("a shot query that never names the event still gets the film's bank (filmText)", async () => {
+  const index = { topics: [{ id: "deepwater-horizon", title: "Deepwater Horizon", aliases: ["macondo"], assets: 3 }] };
+  const manifest = { topic: "deepwater-horizon", assets: [WEAK, BOOM, FIRE] };
+  const fetch = async (/** @type {string} */ url) => url === bankIndexUrl("https://x.test") ? Response.json(index)
+    : url === bankManifestUrl("deepwater-horizon", "https://x.test") ? Response.json(manifest) : new Response("{}", { status: 404 });
+  const bare = bankProvider({ baseUrl: "https://x.test", fetch });
+  assert.equal((await bare.search("containment boom", "image")).length, 0, "without the film's topic the shot query finds no bank");
+  const film = bankProvider({ baseUrl: "https://x.test", fetch, filmText: "Deepwater Horizon, 2010" });
+  assert.ok((await film.search("containment boom", "image")).length > 0);
+  assert.equal(await film.topicOf("containment boom"), "deepwater-horizon");
+});
+
 test("a film can tell a missing bank from an empty one before it runs", () => {
   const index = { topics: [{ id: "challenger", title: "Space Shuttle Challenger", aliases: ["challenger"], assets: 0 }] };
   assert.deepEqual(bankStatus(index, "Challenger: the booster that was never meant to fly"), { known: true, built: false, topic: "challenger", assets: 0 });

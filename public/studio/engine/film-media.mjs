@@ -1037,7 +1037,7 @@ export function openverseProvider(o = {}) {
  * The providers a run can use: the free archives (no key; the Smithsonian
  * with its free key) and whichever stock keys are set.
  * archiveEnv: the open archives' own keys (EUROPEANA_API_KEY, NARA_API_KEY, ...), see archiveKeys().
- * @param {{ pexelsKey?: string, pixabayKey?: string, smithsonianKey?: string, fetch?: FetchLike, archives?: boolean, archiveEnv?: Record<string, string>, bank?: false | { baseUrl?: string, topic?: string, manifest?: any } }} keys
+ * @param {{ pexelsKey?: string, pixabayKey?: string, smithsonianKey?: string, fetch?: FetchLike, archives?: boolean, archiveEnv?: Record<string, string>, bank?: false | { baseUrl?: string, topic?: string, filmText?: string, manifest?: any } }} keys
  * @returns {MediaProvider[]}
  */
 export function mediaProviders(keys) {
@@ -1045,7 +1045,7 @@ export function mediaProviders(keys) {
   const out = [];
   // The topic bank first (B1 part 2): a bank of the film's own subject, harvested before the run.
   // `bank: false` turns it off (the archive tests); `bank: { baseUrl, topic }` points elsewhere.
-  if (keys.bank !== false) out.push(/** @type {any} */ (bankProvider({ baseUrl: keys.bank?.baseUrl, topic: keys.bank?.topic, fetch: /** @type {any} */ (keys.fetch), manifest: keys.bank?.manifest })));
+  if (keys.bank !== false) out.push(/** @type {any} */ (bankProvider({ baseUrl: keys.bank?.baseUrl, topic: keys.bank?.topic, filmText: keys.bank?.filmText, fetch: /** @type {any} */ (keys.fetch), manifest: keys.bank?.manifest })));
   if (keys.archives !== false) {
     out.push(wikimediaProvider({ fetch: keys.fetch }), nasaProvider({ fetch: keys.fetch }), internetArchiveProvider({ fetch: keys.fetch }), locProvider({ fetch: keys.fetch }), metProvider({ fetch: keys.fetch }), articProvider({ fetch: keys.fetch }), openverseProvider({ fetch: keys.fetch }), openArchivesProvider({ fetch: keys.fetch, env: keys.archiveEnv }));
     if (keys.smithsonianKey) out.push(smithsonianProvider({ apiKey: keys.smithsonianKey, fetch: keys.fetch }));
