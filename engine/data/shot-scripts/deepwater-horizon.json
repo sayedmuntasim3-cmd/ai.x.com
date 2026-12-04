@@ -1,0 +1,1962 @@
+{
+ "topic": "deepwater-horizon",
+ "title": "Deepwater Horizon: the well that was already finished",
+ "aliases": [
+  "deepwater horizon",
+  "bp oil spill",
+  "gulf oil spill",
+  "macondo",
+  "transocean",
+  "gulf of mexico oil spill"
+ ],
+ "sources": [
+  "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011",
+  "BOEMRE / U.S. Coast Guard Joint Investigation Team report, 2011",
+  "U.S. Chemical Safety Board, blowout preventer analysis, 2014"
+ ],
+ "beats": [
+  {
+   "text": "Nine-forty at night, April 20th, 2010.",
+   "show": "archive photograph: April, night",
+   "kind": "archive-photo",
+   "queries": [
+    "April night Deepwater Horizon",
+    "Deepwater Horizon April",
+    "April night 2010",
+    "Deepwater Horizon drilling rig April"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "Forty-one miles into the Gulf of Mexico, a drilling rig called Deepwater Horizon is doing the last, dull part of a big job: closing a well.",
+   "show": "the Macondo well, forty-one miles into the Gulf",
+   "kind": "map",
+   "queries": [
+    "Gulf of Mexico oil leases map",
+    "Mississippi Canyon block map",
+    "Gulf Mexico Deepwater Horizon Deepwater Horizon",
+    "Deepwater Horizon Gulf",
+    "Gulf Mexico 2010",
+    "Deepwater Horizon Macondo well, Gulf of Mexico"
+   ],
+   "avoid": "a decorative world map, a globe, a pin on the wrong place",
+   "graphic": {
+    "template": "geomap",
+    "source": "BOEMRE/USCG Joint Investigation, 2011",
+    "data": {
+     "label": "Macondo",
+     "lat": 28.7367,
+     "lon": -88.3658,
+     "source": "BOEMRE/USCG Joint Investigation, 2011",
+     "context": "Gulf of Mexico"
+    }
+   },
+   "sourceNote": "The Macondo well, Mississippi Canyon block 252, about 41 miles off Louisiana."
+  },
+  {
+   "text": "The well is two and a half miles long, the rig is three hundred and ninety-six feet of steel with a crew of a hundred and twenty-six aboard,",
+   "show": "18,360 feet: the measured depth of the Macondo well",
+   "kind": "callout",
+   "queries": [
+    "Macondo well depth diagram",
+    "Deepwater Horizon well schematic",
+    "miles steel aboard Deepwater Horizon",
+    "Deepwater Horizon miles",
+    "miles steel 2010",
+    "aboard Macondo well, Gulf of Mexico"
+   ],
+   "avoid": "a number the narration does not say, a number with no source",
+   "graphic": {
+    "template": "callout",
+    "source": "BOEMRE/USCG Joint Investigation, 2011",
+    "data": {
+     "value": "18360",
+     "text": "feet measured depth",
+     "source": "BOEMRE/USCG Joint Investigation, 2011",
+     "suffix": " ft"
+    }
+   },
+   "sourceNote": "BOEMRE/USCG joint investigation, 2011: measured depth 18,360 ft."
+  },
+  {
+   "text": "and the men on the floor have been awake too long, and the work in front of them is paperwork and pressure testing.",
+   "show": "archive photograph: floor, awake, front",
+   "kind": "archive-photo",
+   "queries": [
+    "floor awake front Deepwater Horizon",
+    "Deepwater Horizon floor",
+    "floor awake 2010",
+    "front Macondo well, Gulf of Mexico"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "Then drilling mud starts spilling across the deck.",
+   "show": "archive photograph: drilling, starts, spilling",
+   "kind": "archive-photo",
+   "queries": [
+    "drilling starts spilling Deepwater Horizon",
+    "Deepwater Horizon drilling",
+    "drilling starts 2010",
+    "spilling Macondo well, Gulf of Mexico"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "Nine minutes later the rig is on fire.",
+   "show": "moving archive: minutes, later",
+   "kind": "archive-video",
+   "queries": [
+    "minutes later Deepwater Horizon",
+    "Deepwater Horizon minutes",
+    "minutes later 2010",
+    "Deepwater Horizon fire April 2010 minutes"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "Eleven men will not come home.",
+   "show": "eleven men did not come home",
+   "kind": "callout",
+   "queries": [
+    "Deepwater Horizon memorial",
+    "Transocean memorial service 2010",
+    "Deepwater Horizon Eleven",
+    "Deepwater Horizon oil spill response Eleven"
+   ],
+   "avoid": "a number the narration does not say, a number with no source",
+   "graphic": {
+    "template": "callout",
+    "source": "National Commission, 2011",
+    "data": {
+     "value": "11",
+     "text": "men died",
+     "source": "National Commission, 2011"
+    }
+   },
+   "sourceNote": "Eleven died; the government's incident overview records seventeen injured."
+  },
+  {
+   "text": "By the end of this film you will know the four decisions that turned a difficult well into the worst offshore oil spill in American history, and which one the official investigations say mattered most.",
+   "show": "a page of the record: American, decisions, turned",
+   "kind": "document",
+   "queries": [
+    "American decisions turned Deepwater Horizon",
+    "Deepwater Horizon American",
+    "American decisions 2010",
+    "turned Macondo well, Gulf of Mexico"
+   ],
+   "avoid": "a forged or unreadable document, a memo the narration does not name",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "The government's own estimate of what came out of the seabed is about four point nine million barrels.",
+   "show": "4.9 million barrels: the government's estimate",
+   "kind": "callout",
+   "queries": [
+    "Gulf of Mexico oil slick extent map 2010",
+    "oil spill surface burn",
+    "NOAA oil budget report",
+    "government estimate seabed Deepwater Horizon",
+    "Deepwater Horizon government",
+    "government estimate 2010"
+   ],
+   "avoid": "a number the narration does not say, a number with no source",
+   "graphic": {
+    "template": "callout",
+    "source": "National Commission / federal oil budget, 2010",
+    "data": {
+     "value": "4.9",
+     "text": "million barrels",
+     "source": "National Commission / federal oil budget, 2010",
+     "suffix": " million"
+    }
+   },
+   "sourceNote": "Federal oil budget, 2010: about 4.9 million barrels; the 2015 court finding uses about 3.19 million discharged."
+  },
+  {
+   "text": "The question is simpler than that number: how does an industry lose a well it had already finished drilling?",
+   "show": "archive photograph: question, simpler, number",
+   "kind": "archive-photo",
+   "queries": [
+    "question simpler number Deepwater Horizon",
+    "Deepwater Horizon question",
+    "question simpler 2010",
+    "number Macondo well, Gulf of Mexico"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "Start with what Macondo was.",
+   "show": "archive photograph: Start, Macondo",
+   "kind": "archive-photo",
+   "queries": [
+    "Start Macondo Deepwater Horizon",
+    "Deepwater Horizon Start",
+    "Start Macondo 2010",
+    "Macondo well blowout Start"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "Not a shallow-water platform, but an exploratory well drilled from a floating rig in five thousand feet of water, into rock another thirteen thousand feet below that.",
+   "show": "moving archive: shallow-water, platform, exploratory",
+   "kind": "archive-video",
+   "queries": [
+    "shallow-water platform exploratory Deepwater Horizon",
+    "Deepwater Horizon shallow-water",
+    "shallow-water platform 2010",
+    "exploratory Macondo well, Gulf of Mexico"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "The government's joint investigation gives the number precisely: a measured depth of eighteen thousand three hundred and sixty feet.",
+   "show": "archive photograph: government, joint, investigation",
+   "kind": "archive-photo",
+   "queries": [
+    "government joint investigation Deepwater Horizon",
+    "Deepwater Horizon government 2010",
+    "government joint 2010",
+    "investigation Macondo well, Gulf of Mexico"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "The plan had been to go deeper, to about twenty thousand two hundred feet.",
+   "show": "a page of the record: deeper",
+   "kind": "document",
+   "queries": [
+    "Deepwater Horizon deeper",
+    "Q4000 Discoverer Enterprise containment deeper",
+    "offshore drilling rig at night 2010",
+    "oil boom Louisiana marsh"
+   ],
+   "avoid": "a forged or unreadable document, a memo the narration does not name",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "BP stopped early, and its own geologists wrote why: the well had simply run out of drilling margin.",
+   "show": "the drilling window: mud weight against fracture pressure",
+   "kind": "mechanism",
+   "queries": [
+    "drilling mud circulating returns",
+    "well control mud weight gauges",
+    "stopped early geologists Deepwater Horizon",
+    "Deepwater Horizon stopped",
+    "stopped early 2010",
+    "geologists Macondo well, Gulf of Mexico"
+   ],
+   "avoid": "a photograph standing in for a mechanism, labels the narration does not say",
+   "graphic": {
+    "template": "mechanism",
+    "source": "BOEMRE/USCG Joint Investigation, 2011",
+    "data": {
+     "title": "Mud weight window",
+     "source": "BOEMRE/USCG Joint Investigation, 2011",
+     "steps": [
+      "Rock fracture",
+      "Mud holds gas",
+      "Window closes",
+      "Barrier only"
+     ],
+     "parts": [
+      {
+       "kind": "line",
+       "x1": 16,
+       "y1": 22,
+       "x2": 144,
+       "y2": 22,
+       "tone": "steel",
+       "step": 0,
+       "label": {
+        "text": "Fracture pressure",
+        "x": 18,
+        "y": 19
+       }
+      },
+      {
+       "kind": "line",
+       "x1": 16,
+       "y1": 66,
+       "x2": 144,
+       "y2": 66,
+       "tone": "steel",
+       "step": 0,
+       "label": {
+        "text": "Pore pressure",
+        "x": 18,
+        "y": 63
+       }
+      },
+      {
+       "kind": "rect",
+       "x": 62,
+       "y": 22,
+       "width": 34,
+       "height": 44,
+       "tone": "cyan",
+       "step": 1,
+       "fill": 0.22,
+       "label": {
+        "text": "Safe window",
+        "x": 100,
+        "y": 46
+       }
+      },
+      {
+       "kind": "arrow",
+       "x1": 78,
+       "y1": 78,
+       "x2": 78,
+       "y2": 60,
+       "tone": "orange",
+       "step": 2,
+       "w": 0.8
+      },
+      {
+       "kind": "arrow",
+       "x1": 84,
+       "y1": 10,
+       "x2": 84,
+       "y2": 26,
+       "tone": "orange",
+       "step": 2,
+       "w": 0.8
+      },
+      {
+       "kind": "path",
+       "d": "M76,66 L80,44 L88,22",
+       "tone": "red",
+       "step": 3,
+       "w": 0.9,
+       "label": {
+        "text": "No margin left",
+        "x": 112,
+        "y": 34
+       }
+      }
+     ],
+     "flows": []
+    }
+   },
+   "sourceNote": "National Commission, 2011, chapter 4: the narrow margin on Macondo."
+  },
+  {
+   "text": "That phrase sounds technical.",
+   "show": "a page of the record: phrase, sounds, technical",
+   "kind": "document",
+   "queries": [
+    "phrase sounds technical Deepwater Horizon",
+    "Deepwater Horizon phrase",
+    "phrase sounds 2010",
+    "technical Macondo well, Gulf of Mexico"
+   ],
+   "avoid": "a forged or unreadable document, a memo the narration does not name",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "It is not.",
+   "show": "a page of the record: Deepwater Horizon: the well that was already finished",
+   "kind": "document",
+   "queries": [
+    "Deepwater Horizon wreckage",
+    "supply vessel at sea 2010",
+    "Gulf of Mexico oil slick satellite",
+    "Gulf of Mexico from space 2010"
+   ],
+   "avoid": "a forged or unreadable document, a memo the narration does not name",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "It means the weight of mud needed to hold the oil and gas down was coming dangerously close to the weight that would crack the rock and lose the mud into the formation.",
+   "show": "moving archive: means, weight, needed",
+   "kind": "archive-video",
+   "queries": [
+    "means weight needed Deepwater Horizon",
+    "Deepwater Horizon means",
+    "means weight 2010",
+    "needed Macondo well, Gulf of Mexico"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "A rig like this one costs about half a million dollars a day before it pumps a single barrel, and the pressure to keep the clock moving is built into the business, not into any one person.",
+   "show": "moving archive: costs, dollars, pumps",
+   "kind": "archive-video",
+   "queries": [
+    "costs dollars pumps Deepwater Horizon",
+    "Deepwater Horizon costs",
+    "costs dollars 2010",
+    "pumps Macondo well, Gulf of Mexico"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "Drillers call the safe space between those two numbers the window.",
+   "show": "moving archive: Drillers, space, between",
+   "kind": "archive-video",
+   "queries": [
+    "Drillers space between Deepwater Horizon",
+    "Deepwater Horizon Drillers",
+    "Drillers space 2010",
+    "between Macondo well, Gulf of Mexico"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "On Macondo, the window had narrowed to almost nothing: the crew had already lost mud into the formation more than once while drilling the last section, a sign that the rock was fragile and the pressures were close together.",
+   "show": "the people and the work named here: Macondo, window, narrowed",
+   "kind": "person",
+   "queries": [
+    "Macondo window narrowed Deepwater Horizon",
+    "Deepwater Horizon Macondo",
+    "Macondo window 2010",
+    "narrowed Macondo well, Gulf of Mexico"
+   ],
+   "avoid": "a face presented as a named person who is not that person",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "When the window closes, every barrier on the well becomes load-bearing.",
+   "show": "a page of the record: window, closes, barrier",
+   "kind": "document",
+   "queries": [
+    "window closes barrier Deepwater Horizon",
+    "Deepwater Horizon window",
+    "window closes 2010",
+    "barrier Macondo well, Gulf of Mexico"
+   ],
+   "avoid": "a forged or unreadable document, a memo the narration does not name",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "The cement at the bottom, the steel casing, the valves on the seabed: none of them has a spare.",
+   "show": "the cement barrier and the channel through it",
+   "kind": "mechanism",
+   "queries": [
+    "casing centralizers on drill pipe",
+    "cement bond log well casing",
+    "cement bottom steel Deepwater Horizon",
+    "Deepwater Horizon cement",
+    "cement bottom 2010",
+    "steel Macondo well, Gulf of Mexico"
+   ],
+   "avoid": "a photograph standing in for a mechanism, labels the narration does not say",
+   "graphic": {
+    "template": "mechanism",
+    "preset": "cement",
+    "source": "National Commission, 2011; CSB, 2014"
+   },
+   "sourceNote": "National Commission, 2011: foam cement design and six centralizers instead of twenty-one."
+  },
+  {
+   "text": "Keep that in mind, because the next three chapters are all about barriers that were supposed to hold.",
+   "show": "archive photograph: Keep, chapters, barriers",
+   "kind": "archive-photo",
+   "queries": [
+    "Keep chapters barriers Deepwater Horizon",
+    "Deepwater Horizon Keep",
+    "Keep chapters 2010",
+    "barriers Macondo well, Gulf of Mexico"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "The well was being closed for later production, a routine step called temporary abandonment.",
+   "show": "archive photograph: closed, later, production",
+   "kind": "archive-photo",
+   "queries": [
+    "closed later production Deepwater Horizon",
+    "Deepwater Horizon closed",
+    "closed later 2010",
+    "production Macondo well, Gulf of Mexico"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "The plan was to pump cement at the bottom, set a plug near the top, and replace the heavy mud in the pipe with seawater so a production rig could come back later.",
+   "show": "archive photograph: cement, bottom, replace",
+   "kind": "archive-photo",
+   "queries": [
+    "cement bottom replace Deepwater Horizon",
+    "Deepwater Horizon cement 2010",
+    "cement bottom 2010 2010",
+    "replace Macondo well, Gulf of Mexico"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "The cement is the barrier that matters most, and the cement job on Macondo was a compromise from the start.",
+   "show": "moving archive: Macondo, cement, barrier",
+   "kind": "archive-video",
+   "queries": [
+    "Macondo cement barrier Deepwater Horizon",
+    "Deepwater Horizon Macondo 2010",
+    "Macondo cement 2010",
+    "barrier Macondo well, Gulf of Mexico 2010"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "The National Commission's chief counsel found that drilling problems forced a design that depended on getting everything right: a small volume of foam cement, in a narrow space, with little room for error.",
+   "show": "a page of the record: The National Commission, National, Commission",
+   "kind": "document",
+   "queries": [
+    "The National Commission National Commission Deepwater Horizon",
+    "Deepwater Horizon The National Commission",
+    "The National Commission National 2010",
+    "Commission Macondo well, Gulf of Mexico"
+   ],
+   "avoid": "a forged or unreadable document, a memo the narration does not name",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "Halliburton ran laboratory tests on that foam.",
+   "show": "the people and the work named here: Halliburton, laboratory, tests",
+   "kind": "person",
+   "queries": [
+    "Halliburton laboratory tests Deepwater Horizon",
+    "Deepwater Horizon Halliburton",
+    "Halliburton laboratory 2010",
+    "tests Macondo well, Gulf of Mexico"
+   ],
+   "avoid": "a face presented as a named person who is not that person",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "Some of its own results showed the mix was unstable, and the Commission found that a test of the foam's stability was not completed before the job went ahead.",
+   "show": "moving archive: Commission, results, showed",
+   "kind": "archive-video",
+   "queries": [
+    "Commission results showed Deepwater Horizon",
+    "Deepwater Horizon Commission",
+    "Commission results 2010",
+    "showed Macondo well, Gulf of Mexico"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "The design had already been changed several times as the well turned out harder than planned.",
+   "show": "a page of the record: design, already, changed",
+   "kind": "document",
+   "queries": [
+    "design already changed Deepwater Horizon",
+    "Deepwater Horizon design",
+    "design already 2010",
+    "changed Macondo well, Gulf of Mexico"
+   ],
+   "avoid": "a forged or unreadable document, a memo the narration does not name",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "BP also used six centralizers to keep the casing away from the rock wall, when the supplier had recommended twenty-one, and it decided not to wait for more to arrive.",
+   "show": "the people and the work named here: centralizers, casing, supplier",
+   "kind": "person",
+   "queries": [
+    "centralizers casing supplier Deepwater Horizon",
+    "Deepwater Horizon centralizers",
+    "centralizers casing 2010",
+    "supplier Macondo well, Gulf of Mexico"
+   ],
+   "avoid": "a face presented as a named person who is not that person",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "Fewer centralizers means the cement can channel.",
+   "show": "moving archive: Fewer, centralizers, means",
+   "kind": "archive-video",
+   "queries": [
+    "Fewer centralizers means Deepwater Horizon",
+    "Deepwater Horizon Fewer",
+    "Fewer centralizers 2010",
+    "means Macondo well, Gulf of Mexico"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "Channeling means the seal has a path through it.",
+   "show": "archive photograph: Channeling, means",
+   "kind": "archive-photo",
+   "queries": [
+    "Channeling means Deepwater Horizon",
+    "Deepwater Horizon Channeling",
+    "Channeling means 2010",
+    "Deepwater Horizon fire April 2010 Channeling"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "The procedure itself called for taking the well severely underbalanced before any additional barrier went in, which is another way of saying the plan made the cement the only thing standing between the reservoir and the rig.",
+   "show": "archive photograph: procedure, itself, severely",
+   "kind": "archive-photo",
+   "queries": [
+    "procedure itself severely Deepwater Horizon",
+    "Deepwater Horizon procedure",
+    "procedure itself 2010",
+    "severely Macondo well, Gulf of Mexico"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "None of this was hidden.",
+   "show": "moving archive: None, hidden",
+   "kind": "archive-video",
+   "queries": [
+    "None hidden Deepwater Horizon",
+    "Deepwater Horizon None",
+    "None hidden 2010",
+    "Deepwater Horizon oil spill response None"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "It was all written down, and it was all approved, by people who had done this work for decades.",
+   "show": "moving archive: written, approved, people",
+   "kind": "archive-video",
+   "queries": [
+    "written approved people Deepwater Horizon",
+    "Deepwater Horizon written",
+    "written approved 2010",
+    "people Macondo well, Gulf of Mexico"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "That is the part that should worry you.",
+   "show": "archive photograph: worry",
+   "kind": "archive-photo",
+   "queries": [
+    "Deepwater Horizon worry",
+    "Macondo well blowout worry",
+    "oil on marsh grass 2010",
+    "controlled burn Gulf of Mexico oil"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "Now the decision the investigations could not get past.",
+   "show": "archive photograph: Now, decision, investigations",
+   "kind": "archive-photo",
+   "queries": [
+    "Now decision investigations Deepwater Horizon",
+    "Deepwater Horizon Now",
+    "Now decision 2010",
+    "investigations Macondo well, Gulf of Mexico"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "Before a well is closed, you run a negative pressure test: you take the weight off the well on purpose and watch whether anything flows back.",
+   "show": "the negative pressure test data, read as a pass",
+   "kind": "document",
+   "queries": [
+    "negative pressure test Macondo pressure chart",
+    "Deepwater Horizon daily drilling report April 20 2010",
+    "closed negative pressure Deepwater Horizon",
+    "Deepwater Horizon closed 2010",
+    "closed negative 2010",
+    "pressure Macondo well, Gulf of Mexico"
+   ],
+   "avoid": "a forged or unreadable document, a memo the narration does not name",
+   "sourceNote": "National Commission, 2011: the test was conducted and interpreted improperly; the data were not ambiguous."
+  },
+  {
+   "text": "If the cement is holding, nothing should.",
+   "show": "archive photograph: cement",
+   "kind": "archive-photo",
+   "queries": [
+    "Deepwater Horizon cement Macondo well, Gulf of Mexico",
+    "oil boom Louisiana marsh cement",
+    "coast guard helicopter over Gulf 2010",
+    "Transocean Marianas semi-submersible"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "On the afternoon of April 20th the crew ran that test, twice.",
+   "show": "archive photograph: April, afternoon, twice",
+   "kind": "archive-photo",
+   "queries": [
+    "April afternoon twice Deepwater Horizon",
+    "Deepwater Horizon April 2010",
+    "April afternoon 2010",
+    "twice Macondo well, Gulf of Mexico"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "The results were not subtle.",
+   "show": "archive photograph: results, subtle",
+   "kind": "archive-photo",
+   "queries": [
+    "results subtle Deepwater Horizon",
+    "Deepwater Horizon results",
+    "results subtle 2010",
+    "Gulf of Mexico oil slick satellite results"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "Pressure kept showing up where it should not be, on the drill pipe, long after the well should have been quiet.",
+   "show": "the people and the work named here: Pressure, showing, drill",
+   "kind": "person",
+   "queries": [
+    "Pressure showing drill Deepwater Horizon",
+    "Deepwater Horizon Pressure",
+    "Pressure showing 2010",
+    "drill Macondo well, Gulf of Mexico"
+   ],
+   "avoid": "a face presented as a named person who is not that person",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "The reading was explained away on the rig floor as a quirk of the equipment, something drillers call a bladder effect.",
+   "show": "archive photograph: reading, explained, floor",
+   "kind": "archive-photo",
+   "queries": [
+    "reading explained floor Deepwater Horizon",
+    "Deepwater Horizon reading",
+    "reading explained 2010",
+    "floor Macondo well, Gulf of Mexico"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "The Commission's report is blunt: the negative pressure test was conducted and interpreted improperly, and the pressure data were not ambiguous.",
+   "show": "a page of the record: The Commission, Commission, report",
+   "kind": "document",
+   "queries": [
+    "The Commission Commission report Deepwater Horizon",
+    "Deepwater Horizon The Commission",
+    "The Commission Commission 2010",
+    "report Macondo well, Gulf of Mexico"
+   ],
+   "avoid": "a forged or unreadable document, a memo the narration does not name",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "They showed hydrocarbons flowing into the well.",
+   "show": "the people and the work named here: showed, hydrocarbons, flowing",
+   "kind": "person",
+   "queries": [
+    "showed hydrocarbons flowing Deepwater Horizon",
+    "Deepwater Horizon showed",
+    "showed hydrocarbons 2010",
+    "flowing Macondo well, Gulf of Mexico"
+   ],
+   "avoid": "a face presented as a named person who is not that person",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "On the line the crew expected to see the flow, the pressure read zero,",
+   "show": "moving archive: expected, pressure",
+   "kind": "archive-video",
+   "queries": [
+    "expected pressure Deepwater Horizon",
+    "Deepwater Horizon expected",
+    "expected pressure 2010",
+    "Deepwater Horizon drilling rig expected"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "which looked like proof the well was holding; but that line may have been blocked by the spacer fluid, a mix that had never been used on that rig before.",
+   "show": "a page of the record: looked, proof, blocked",
+   "kind": "document",
+   "queries": [
+    "looked proof blocked Deepwater Horizon",
+    "Deepwater Horizon looked",
+    "looked proof 2010",
+    "blocked Macondo well, Gulf of Mexico"
+   ],
+   "avoid": "a forged or unreadable document, a memo the narration does not name",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "A confusing test is easier to misread when the instrument that should settle it is lying.",
+   "show": "a page of the record: confusing, easier, misread",
+   "kind": "document",
+   "queries": [
+    "confusing easier misread Deepwater Horizon",
+    "Deepwater Horizon confusing",
+    "confusing easier 2010",
+    "misread Macondo well, Gulf of Mexico"
+   ],
+   "avoid": "a forged or unreadable document, a memo the narration does not name",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "A Schlumberger team that could have run a cement evaluation log had already been sent back to shore, so the test was the only check left.",
+   "show": "moving archive: Schlumberger, cement, evaluation",
+   "kind": "archive-video",
+   "queries": [
+    "Schlumberger cement evaluation Deepwater Horizon",
+    "Deepwater Horizon Schlumberger",
+    "Schlumberger cement 2010",
+    "evaluation Macondo well, Gulf of Mexico"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "It was read as a pass.",
+   "show": "moving archive: Deepwater Horizon: the well that was already finished",
+   "kind": "archive-video",
+   "queries": [
+    "Deepwater Horizon fire April 2010",
+    "coast guard helicopter over Gulf 2010 2010",
+    "Macondo well blowout",
+    "Louisiana coast barrier islands 2010"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "The well was not sealed, and everyone on that rig now believed it was.",
+   "show": "moving archive: sealed, everyone, believed",
+   "kind": "archive-video",
+   "queries": [
+    "sealed everyone believed Deepwater Horizon",
+    "Deepwater Horizon sealed",
+    "sealed everyone 2010",
+    "believed Macondo well, Gulf of Mexico"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "That belief is what makes the next twenty minutes possible.",
+   "show": "minutes",
+   "kind": "callout",
+   "queries": [
+    "belief makes minutes Deepwater Horizon",
+    "Deepwater Horizon belief",
+    "belief makes 2010",
+    "minutes Macondo well, Gulf of Mexico"
+   ],
+   "avoid": "a number the narration does not say, a number with no source",
+   "graphic": {
+    "template": "callout",
+    "source": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011",
+    "data": {
+     "value": 20,
+     "text": "minutes",
+     "source": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011",
+     "suffix": " minutes"
+    }
+   },
+   "sourceNote": "the narration's own figure; National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "At about nine-forty that night, mud began to spill onto the rig floor.",
+   "show": "archive photograph: night, began, spill",
+   "kind": "archive-photo",
+   "queries": [
+    "night began spill Deepwater Horizon",
+    "Deepwater Horizon night",
+    "night began 2010",
+    "spill Macondo well, Gulf of Mexico"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "It kept coming, and it did not stop.",
+   "show": "archive photograph: Deepwater Horizon: the well that was already finished",
+   "kind": "archive-photo",
+   "queries": [
+    "controlled burn Gulf of Mexico oil 2010",
+    "drilling floor mud circulating 2010",
+    "Deepwater Horizon wreckage 2010",
+    "Gulf of Mexico from space 2010 2010"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "The rig had instruments built for exactly this, flow-out sensors, pit levels, pressure gauges, and the crew had drilled the well for months without needing them.",
+   "show": "archive photograph: instruments, built, exactly",
+   "kind": "archive-photo",
+   "queries": [
+    "instruments built exactly Deepwater Horizon",
+    "Deepwater Horizon instruments",
+    "instruments built 2010",
+    "exactly Macondo well, Gulf of Mexico"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "What nobody had was time to argue with them.",
+   "show": "a page of the record: nobody, argue",
+   "kind": "document",
+   "queries": [
+    "nobody argue Deepwater Horizon",
+    "Deepwater Horizon nobody",
+    "nobody argue 2010",
+    "Gulf of Mexico oil slick satellite nobody"
+   ],
+   "avoid": "a forged or unreadable document, a memo the narration does not name",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "Within minutes the deck was slick and the mud was over the rotary table.",
+   "show": "the people and the work named here: minutes, slick, rotary",
+   "kind": "person",
+   "queries": [
+    "minutes slick rotary Deepwater Horizon",
+    "Deepwater Horizon minutes 2010",
+    "minutes slick 2010",
+    "rotary Macondo well, Gulf of Mexico"
+   ],
+   "avoid": "a face presented as a named person who is not that person",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "This is a kick: gas from the reservoir pushing up through the pipe because the barrier below it is not holding.",
+   "show": "a page of the record: reservoir, pushing, barrier",
+   "kind": "document",
+   "queries": [
+    "reservoir pushing barrier Deepwater Horizon",
+    "Deepwater Horizon reservoir",
+    "reservoir pushing 2010",
+    "barrier Macondo well, Gulf of Mexico Macondo well, Gulf of Mexico"
+   ],
+   "avoid": "a forged or unreadable document, a memo the narration does not name",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "The crew routed the flow into the rig's mud-gas separator, and gas found its way out through a vent line onto the deck, where hot surfaces and engines were waiting.",
+   "show": "the people and the work named here: routed, mud-gas, separator",
+   "kind": "person",
+   "queries": [
+    "routed mud-gas separator Deepwater Horizon",
+    "Deepwater Horizon routed",
+    "routed mud-gas 2010",
+    "separator Macondo well, Gulf of Mexico"
+   ],
+   "avoid": "a face presented as a named person who is not that person",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "The Commission found that the rig's gas detection and alarm systems did not give the crew the warning they were designed to give, and that the general alarm came late.",
+   "show": "moving archive: The Commission, Commission, found",
+   "kind": "archive-video",
+   "queries": [
+    "The Commission Commission found Deepwater Horizon",
+    "Deepwater Horizon The Commission 2010",
+    "The Commission Commission 2010 2010",
+    "found Macondo well, Gulf of Mexico"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "Rig crews drill for this exact moment, and the drills assume the gas has somewhere safe to go.",
+   "show": "a page of the record: Rig, crews, drill",
+   "kind": "document",
+   "queries": [
+    "Rig crews drill Deepwater Horizon",
+    "Deepwater Horizon Rig",
+    "Rig crews 2010",
+    "drill Macondo well, Gulf of Mexico 2010"
+   ],
+   "avoid": "a forged or unreadable document, a memo the narration does not name",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "Men on the floor had seconds to understand what they were looking at.",
+   "show": "archive photograph: Men, floor, seconds",
+   "kind": "archive-photo",
+   "queries": [
+    "Men floor seconds Deepwater Horizon",
+    "Deepwater Horizon Men",
+    "Men floor 2010",
+    "seconds Macondo well, Gulf of Mexico"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "Then the first explosion.",
+   "show": "archive photograph: explosion",
+   "kind": "archive-photo",
+   "queries": [
+    "Deepwater Horizon explosion",
+    "Deepwater Horizon drilling rig explosion",
+    "drilling floor mud circulating 2010 2010",
+    "Deepwater Horizon oil spill response"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "Then a second.",
+   "show": "moving archive: Deepwater Horizon: the well that was already finished",
+   "kind": "archive-video",
+   "queries": [
+    "Macondo well blowout 2010",
+    "oil on marsh grass 2010 2010",
+    "controlled burn Gulf of Mexico oil Macondo well, Gulf of Mexico",
+    "Louisiana coast barrier islands 2010 2010"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "The lights went out, the floor became smoke, and men who had been standing next to each other a minute earlier were separated by fire.",
+   "show": "archive photograph: lights, floor, became",
+   "kind": "archive-photo",
+   "queries": [
+    "lights floor became Deepwater Horizon",
+    "Deepwater Horizon lights",
+    "lights floor 2010",
+    "became Macondo well, Gulf of Mexico"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "What had been a drilling problem for a few minutes was now a rescue on a burning rig, forty-one miles from a coast that could not send help fast enough to matter.",
+   "show": "moving archive: drilling, problem, minutes",
+   "kind": "archive-video",
+   "queries": [
+    "drilling problem minutes Deepwater Horizon",
+    "Deepwater Horizon drilling 2010",
+    "drilling problem 2010",
+    "minutes Macondo well, Gulf of Mexico 2010"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "Eleven men died on Deepwater Horizon.",
+   "show": "men",
+   "kind": "callout",
+   "queries": [
+    "Eleven Deepwater Horizon Deepwater Deepwater Horizon",
+    "Deepwater Horizon Eleven 2010",
+    "Eleven Deepwater Horizon 2010",
+    "Deepwater Macondo well, Gulf of Mexico"
+   ],
+   "avoid": "a number the narration does not say, a number with no source",
+   "graphic": {
+    "template": "callout",
+    "source": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011",
+    "data": {
+     "value": 11,
+     "text": "men",
+     "source": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011",
+     "suffix": " men"
+    }
+   },
+   "sourceNote": "the narration's own figure; National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "The government's incident overview records seventeen others injured.",
+   "show": "a page of the record: government, incident, overview",
+   "kind": "document",
+   "queries": [
+    "government incident overview Deepwater Horizon",
+    "Deepwater Horizon government Macondo well, Gulf of Mexico",
+    "government incident 2010",
+    "overview Macondo well, Gulf of Mexico"
+   ],
+   "avoid": "a forged or unreadable document, a memo the narration does not name",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "They were fathers and sons and brothers, from Louisiana and Texas and beyond, and their names are read aloud at a memorial every April.",
+   "show": "a page of the record: Louisiana, Texas, April",
+   "kind": "document",
+   "queries": [
+    "Louisiana Texas April Deepwater Horizon",
+    "Deepwater Horizon Louisiana",
+    "Louisiana Texas 2010",
+    "April Macondo well, Gulf of Mexico"
+   ],
+   "avoid": "a forged or unreadable document, a memo the narration does not name",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "The rig itself was insured and replaceable, worth about five hundred and sixty million dollars.",
+   "show": "a page of the record: itself, insured, replaceable",
+   "kind": "document",
+   "queries": [
+    "itself insured replaceable Deepwater Horizon",
+    "Deepwater Horizon itself",
+    "itself insured 2010",
+    "replaceable Macondo well, Gulf of Mexico"
+   ],
+   "avoid": "a forged or unreadable document, a memo the narration does not name",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "The men were not.",
+   "show": "the people and the work named here: Deepwater Horizon: the well that was already finished",
+   "kind": "person",
+   "queries": [
+    "Deepwater Horizon wreckage Macondo well, Gulf of Mexico",
+    "supply vessel at sea 2010 2010",
+    "Gulf of Mexico oil slick satellite 2010",
+    "Gulf of Mexico from space 2010 Macondo well, Gulf of Mexico"
+   ],
+   "avoid": "a face presented as a named person who is not that person",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "The supply vessel Damon Bankston had been ordered to stand five hundred metres away that evening, and that distance is the only reason it could still manoeuvre.",
+   "show": "the supply vessel that pulled 114 men from the water",
+   "kind": "document",
+   "queries": [
+    "Damon Bankston supply vessel",
+    "Deepwater Horizon lifeboat rescue",
+    "Damon Bankston supply vessel Deepwater Horizon",
+    "Deepwater Horizon Damon Bankston",
+    "Damon Bankston supply 2010",
+    "vessel Macondo well, Gulf of Mexico"
+   ],
+   "avoid": "a forged or unreadable document, a memo the narration does not name",
+   "sourceNote": "National Commission, 2011: the Damon Bankston recovered six men from the water and 108 from lifeboats and the raft."
+  },
+  {
+   "text": "Helicopters and boats were hours away; the men in the water that night were saved by the ship that had been told to keep its distance.",
+   "show": "moving archive: Helicopters, boats, hours",
+   "kind": "archive-video",
+   "queries": [
+    "Helicopters boats hours Deepwater Horizon",
+    "Deepwater Horizon Helicopters",
+    "Helicopters boats 2010",
+    "hours Macondo well, Gulf of Mexico"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "It took the distress call, launched its fast rescue craft, pulled six men out of the water, and then recovered a hundred and eight more from the lifeboats and the raft, while the rig burned behind them.",
+   "show": "men",
+   "kind": "callout",
+   "queries": [
+    "distress launched rescue Deepwater Horizon",
+    "Deepwater Horizon distress",
+    "distress launched 2010",
+    "rescue Macondo well, Gulf of Mexico"
+   ],
+   "avoid": "a number the narration does not say, a number with no source",
+   "graphic": {
+    "template": "callout",
+    "source": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011",
+    "data": {
+     "value": 6,
+     "text": "men",
+     "source": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011",
+     "suffix": " men"
+    }
+   },
+   "sourceNote": "the narration's own figure; National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "The fire burned through the night and most of the next day, and on the morning of April 22nd the Deepwater Horizon sank.",
+   "show": "archive photograph: April, Deepwater Horizon, burned",
+   "kind": "archive-photo",
+   "queries": [
+    "April Deepwater Horizon burned Deepwater Horizon",
+    "Deepwater Horizon April Macondo well, Gulf of Mexico",
+    "April Deepwater Horizon 2010",
+    "burned Macondo well, Gulf of Mexico"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "When it went down, the riser, the almost mile-long pipe that connected the rig to the valves on the seabed, bent and tore.",
+   "show": "moving archive: riser, mile-long, connected",
+   "kind": "archive-video",
+   "queries": [
+    "riser mile-long connected Deepwater Horizon",
+    "Deepwater Horizon riser",
+    "riser mile-long 2010",
+    "connected Macondo well, Gulf of Mexico"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "Up to that moment the well had been leaking into a rig.",
+   "show": "moving archive: moment, leaking",
+   "kind": "archive-video",
+   "queries": [
+    "moment leaking Deepwater Horizon",
+    "Deepwater Horizon moment",
+    "moment leaking 2010",
+    "Deepwater Horizon fire April 2010 moment"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "Now it was leaking into the ocean, from a wound a mile underwater that no human hand could reach.",
+   "show": "archive photograph: Now, leaking, ocean",
+   "kind": "archive-photo",
+   "queries": [
+    "Now leaking ocean Deepwater Horizon",
+    "Deepwater Horizon Now 2010",
+    "Now leaking 2010",
+    "ocean Macondo well, Gulf of Mexico"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "There was one more barrier, and it was the one everybody trusted: the blowout preventer.",
+   "show": "the blowout preventer stack and the buckled pipe inside it",
+   "kind": "mechanism",
+   "queries": [
+    "blowout preventer stack diagram",
+    "Deepwater Horizon BOP on seabed",
+    "barrier everybody trusted Deepwater Horizon",
+    "Deepwater Horizon barrier",
+    "barrier everybody 2010",
+    "trusted Macondo well, Gulf of Mexico"
+   ],
+   "avoid": "a photograph standing in for a mechanism, labels the narration does not say",
+   "graphic": {
+    "template": "mechanism",
+    "source": "CSB engineering analysis, 2014",
+    "data": {
+     "title": "Blowout preventer",
+     "source": "CSB engineering analysis, 2014",
+     "steps": [
+      "Stack on seabed",
+      "Rams ready",
+      "Pipe buckled",
+      "Rams cannot cut"
+     ],
+     "parts": [
+      {
+       "kind": "rect",
+       "x": 58,
+       "y": 26,
+       "width": 46,
+       "height": 52,
+       "tone": "steel",
+       "step": 0,
+       "fill": 0.18,
+       "label": {
+        "text": "BOP stack",
+        "x": 108,
+        "y": 40
+       }
+      },
+      {
+       "kind": "line",
+       "x1": 8,
+       "y1": 22,
+       "x2": 152,
+       "y2": 22,
+       "tone": "steel",
+       "step": 0,
+       "w": 0.9,
+       "label": {
+        "text": "Seabed",
+        "x": 10,
+        "y": 19
+       }
+      },
+      {
+       "kind": "rect",
+       "x": 76,
+       "y": 4,
+       "width": 10,
+       "height": 66,
+       "tone": "cyan",
+       "step": 0,
+       "fill": 0.28,
+       "label": {
+        "text": "Riser",
+        "x": 92,
+        "y": 12
+       }
+      },
+      {
+       "kind": "rect",
+       "x": 60,
+       "y": 38,
+       "width": 42,
+       "height": 6,
+       "tone": "orange",
+       "step": 1,
+       "fill": 0.4,
+       "label": {
+        "text": "Shear rams",
+        "x": 108,
+        "y": 42
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M81,70 L81,54 L77,44 L85,36 L81,26",
+       "tone": "red",
+       "step": 2,
+       "w": 1,
+       "label": {
+        "text": "Buckled pipe",
+        "x": 24,
+        "y": 60,
+        "anchor": "start"
+       }
+      },
+      {
+       "kind": "rect",
+       "x": 58,
+       "y": 72,
+       "width": 12,
+       "height": 8,
+       "tone": "orange",
+       "step": 3,
+       "fill": 0.3,
+       "label": {
+        "text": "Dead battery",
+        "x": 24,
+        "y": 78
+       }
+      }
+     ],
+     "flows": []
+    }
+   },
+   "sourceNote": "CSB, 2014: at least seven equipment and procedural failures in the stack and its control system."
+  },
+  {
+   "text": "A stack of valves the height of a five-storey building and the weight of several hundred cars, sitting on the seabed, designed to shear the pipe and seal the well if everything else failed.",
+   "show": "a page of the record: stack, valves, height",
+   "kind": "document",
+   "queries": [
+    "stack valves height Deepwater Horizon",
+    "Deepwater Horizon stack",
+    "stack valves 2010",
+    "height Macondo well, Gulf of Mexico"
+   ],
+   "avoid": "a forged or unreadable document, a memo the narration does not name",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "It did not close.",
+   "show": "a page of the record: close",
+   "kind": "document",
+   "queries": [
+    "Deepwater Horizon close",
+    "Deepwater Horizon oil spill response close",
+    "supply vessel at sea 2010 Macondo well, Gulf of Mexico",
+    "Q4000 Discoverer Enterprise containment"
+   ],
+   "avoid": "a forged or unreadable document, a memo the narration does not name",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "The Chemical Safety Board's 2014 engineering analysis found at least seven equipment and procedural failures in that stack and its control system.",
+   "show": "the people and the work named here: The Chemical Safety Board, Chemical, Safety",
+   "kind": "person",
+   "queries": [
+    "The Chemical Safety Board Chemical Safety Deepwater Horizon",
+    "Deepwater Horizon The Chemical Safety Board",
+    "The Chemical Safety Board Chemical 2010",
+    "Safety Macondo well, Gulf of Mexico"
+   ],
+   "avoid": "a face presented as a named person who is not that person",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "The pipe inside it had buckled as the rig drifted and lost buoyancy, and the buckled pipe blocked the rams that were meant to cut it.",
+   "show": "a page of the record: inside, buckled, drifted",
+   "kind": "document",
+   "queries": [
+    "inside buckled drifted Deepwater Horizon",
+    "Deepwater Horizon inside",
+    "inside buckled 2010",
+    "drifted Macondo well, Gulf of Mexico"
+   ],
+   "avoid": "a forged or unreadable document, a memo the narration does not name",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "The emergency system that should have fired the stack on its own had a battery that could not deliver what was needed.",
+   "show": "the people and the work named here: emergency, system, fired",
+   "kind": "person",
+   "queries": [
+    "emergency system fired Deepwater Horizon",
+    "Deepwater Horizon emergency",
+    "emergency system 2010",
+    "fired Macondo well, Gulf of Mexico"
+   ],
+   "avoid": "a face presented as a named person who is not that person",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "The stack had been built by one company, maintained by another, and signed off under a testing regime that assumed conditions the accident did not provide.",
+   "show": "moving archive: stack, built, company",
+   "kind": "archive-video",
+   "queries": [
+    "stack built company Deepwater Horizon",
+    "Deepwater Horizon stack 2010",
+    "stack built 2010",
+    "company Macondo well, Gulf of Mexico"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "Remote vehicles worked it for hours and got nothing.",
+   "show": "a page of the record: Remote, vehicles, worked",
+   "kind": "document",
+   "queries": [
+    "Remote vehicles worked Deepwater Horizon",
+    "Deepwater Horizon Remote",
+    "Remote vehicles 2010",
+    "worked Macondo well, Gulf of Mexico"
+   ],
+   "avoid": "a forged or unreadable document, a memo the narration does not name",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "The board's conclusion is the sentence this film is built around: if either the cement at the bottom had held, or the blowout preventer had worked that day, there would have been no blowout.",
+   "show": "archive photograph: board, conclusion, sentence",
+   "kind": "archive-photo",
+   "queries": [
+    "board conclusion sentence Deepwater Horizon",
+    "Deepwater Horizon board",
+    "board conclusion 2010",
+    "sentence Macondo well, Gulf of Mexico"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "Two independent barriers failed on the same night.",
+   "show": "moving archive: independent, barriers, failed",
+   "kind": "archive-video",
+   "queries": [
+    "independent barriers failed Deepwater Horizon",
+    "Deepwater Horizon independent",
+    "independent barriers 2010",
+    "failed Macondo well, Gulf of Mexico"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "That is not a single mistake.",
+   "show": "moving archive: single, mistake",
+   "kind": "archive-video",
+   "queries": [
+    "single mistake Deepwater Horizon",
+    "Deepwater Horizon single",
+    "single mistake 2010",
+    "controlled burn Gulf of Mexico oil single"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "That is a system with no margin left in it, and a machine that had been treated as a guarantee when it was only equipment.",
+   "show": "moving archive: system, margin, machine",
+   "kind": "archive-video",
+   "queries": [
+    "system margin machine Deepwater Horizon",
+    "Deepwater Horizon system",
+    "system margin 2010",
+    "machine Macondo well, Gulf of Mexico"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "The well flowed for eighty-seven days.",
+   "show": "eighty-seven days of flow, then the cap",
+   "kind": "datachart",
+   "queries": [
+    "capping stack Deepwater Horizon July 2010",
+    "relief well Development Driller III",
+    "Deepwater Horizon flowed",
+    "oil boom Louisiana marsh flowed"
+   ],
+   "avoid": "made-up numbers, a chart with no source line",
+   "graphic": {
+    "template": "datachart",
+    "source": "National Commission, 2011",
+    "data": {
+     "title": "Days the well flowed",
+     "source": "National Commission, 2011",
+     "unit": "days",
+     "kind": "line",
+     "items": [
+      {
+       "label": "April 20",
+       "value": 0
+      },
+      {
+       "label": "July 15",
+       "value": 86
+      }
+     ]
+    }
+   },
+   "sourceNote": "The well was capped on 15 July 2010, eighty-six days after the blowout; the film says eighty-seven days of flow."
+  },
+  {
+   "text": "The government's oil budget put the total at roughly four point nine million barrels; the federal court later found a lower figure for what was discharged, about three point one nine million.",
+   "show": "a page of the record: government, budget, total",
+   "kind": "document",
+   "queries": [
+    "government budget total Deepwater Horizon",
+    "Deepwater Horizon government Deepwater Horizon: the well that was already finished",
+    "government budget 2010",
+    "total Macondo well, Gulf of Mexico"
+   ],
+   "avoid": "a forged or unreadable document, a memo the narration does not name",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "Either way it is the largest accidental marine oil spill in the history of the industry,",
+   "show": "archive photograph: Either, largest, accidental",
+   "kind": "archive-photo",
+   "queries": [
+    "Either largest accidental Deepwater Horizon",
+    "Deepwater Horizon Either",
+    "Either largest 2010",
+    "accidental Macondo well, Gulf of Mexico"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "and the response became its own engineering project: controlled burns at the surface, skimmers, nearly two million gallons of chemical dispersant, some of it injected a mile down at the wellhead, and a capping stack lowered onto the well in July, at a depth nothing like it had ever been used at before.",
+   "show": "the people and the work named here: July, response, became",
+   "kind": "person",
+   "queries": [
+    "July response became Deepwater Horizon",
+    "Deepwater Horizon July",
+    "July response 2010",
+    "became Macondo well, Gulf of Mexico 2010"
+   ],
+   "avoid": "a face presented as a named person who is not that person",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "The well was capped on July 15th, 2010.",
+   "show": "archive photograph: July, capped",
+   "kind": "archive-photo",
+   "queries": [
+    "July capped Deepwater Horizon",
+    "Deepwater Horizon July 2010",
+    "July capped 2010",
+    "Deepwater Horizon wreckage July"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "A relief well, drilled from a second rig, finally intersected Macondo in September and pumped cement into it, and on September 19th the well was sealed for good.",
+   "show": "archive photograph: Macondo, September, relief",
+   "kind": "archive-photo",
+   "queries": [
+    "Macondo September relief Deepwater Horizon",
+    "Deepwater Horizon Macondo Macondo well, Gulf of Mexico",
+    "Macondo September 2010",
+    "relief Macondo well, Gulf of Mexico"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "On the water, the oil reached beaches and marsh in five states.",
+   "show": "moving archive: water, reached, beaches",
+   "kind": "archive-video",
+   "queries": [
+    "water reached beaches Deepwater Horizon",
+    "Deepwater Horizon water",
+    "water reached 2010",
+    "beaches Macondo well, Gulf of Mexico"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "In the courts, it reached much further: in 2015 BP and the United States and five Gulf states reached a settlement worth twenty point eight billion dollars, the largest with a single entity in the Justice Department's history, including a five and a half billion dollar Clean Water Act penalty, the largest civil penalty in the history of environmental law.",
+   "show": "dollars",
+   "kind": "callout",
+   "queries": [
+    "United States Gulf Justice Department Deepwater Horizon",
+    "Deepwater Horizon United States",
+    "United States Gulf 2010",
+    "Justice Department Macondo well, Gulf of Mexico"
+   ],
+   "avoid": "a number the narration does not say, a number with no source",
+   "graphic": {
+    "template": "callout",
+    "source": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011",
+    "data": {
+     "value": 20800000000,
+     "text": "dollars",
+     "source": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011",
+     "suffix": " dollars"
+    }
+   },
+   "sourceNote": "the narration's own figure; National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "Three official investigations looked at Macondo, and they agreed on more than they disagreed.",
+   "show": "a page of the record: Macondo, official, investigations",
+   "kind": "document",
+   "queries": [
+    "Macondo official investigations Deepwater Horizon",
+    "Deepwater Horizon Macondo Deepwater Horizon: the well that was already finished",
+    "Macondo official 2010",
+    "investigations Macondo well, Gulf of Mexico 2010"
+   ],
+   "avoid": "a forged or unreadable document, a memo the narration does not name",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "The joint BOEMRE and Coast Guard panel named the failure of the cement barrier as the central cause.",
+   "show": "the people and the work named here: Coast Guard, joint, BOEMRE",
+   "kind": "person",
+   "queries": [
+    "Coast Guard joint BOEMRE Deepwater Horizon",
+    "Deepwater Horizon Coast Guard",
+    "Coast Guard joint 2010",
+    "BOEMRE Macondo well, Gulf of Mexico"
+   ],
+   "avoid": "a face presented as a named person who is not that person",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "The National Commission went further: the blowout was not the product of a series of aberrational decisions by a few bad actors, but of systemic failures in risk management, communication, and the government's own oversight of offshore drilling.",
+   "show": "archive photograph: The National Commission, National, Commission",
+   "kind": "archive-photo",
+   "queries": [
+    "The National Commission National Commission Deepwater Horizon 2010",
+    "Deepwater Horizon The National Commission 2010",
+    "The National Commission National 2010 2010",
+    "Commission Macondo well, Gulf of Mexico 2010"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "Its chief counsel traced every technical failure back to a failure of management, and said plainly that better management would almost certainly have prevented the blowout.",
+   "show": "archive photograph: chief, counsel, traced",
+   "kind": "archive-photo",
+   "queries": [
+    "chief counsel traced Deepwater Horizon",
+    "Deepwater Horizon chief",
+    "chief counsel 2010",
+    "traced Macondo well, Gulf of Mexico"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "It also noted something the industry did not want to hear: the same risk factors existed on other deepwater wells.",
+   "show": "moving archive: noted, industry, factors",
+   "kind": "archive-video",
+   "queries": [
+    "noted industry factors Deepwater Horizon",
+    "Deepwater Horizon noted",
+    "noted industry 2010",
+    "factors Macondo well, Gulf of Mexico"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "The Chemical Safety Board added the engineering, finding that the industry had been treating the blowout preventer as a guarantee when it was only a machine, and that nobody had tested it against the way it would actually be used.",
+   "show": "the people and the work named here: The Chemical Safety Board, Chemical, Safety",
+   "kind": "person",
+   "queries": [
+    "The Chemical Safety Board Chemical Safety Deepwater Horizon 2010",
+    "Deepwater Horizon The Chemical Safety Board 2010",
+    "The Chemical Safety Board Chemical 2010 2010",
+    "Safety Macondo well, Gulf of Mexico 2010"
+   ],
+   "avoid": "a face presented as a named person who is not that person",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "A federal court in 2014 found BP grossly negligent, allocated sixty-seven percent of the fault to BP, thirty percent to Transocean and three percent to Halliburton, and described decisions taken to save time.",
+   "show": "the court's allocation of fault",
+   "kind": "datachart",
+   "queries": [
+    "BP Deepwater Horizon court ruling 2014",
+    "Transocean Halliburton fault allocation",
+    "Transocean Halliburton federal Deepwater Horizon",
+    "Deepwater Horizon Transocean",
+    "Transocean Halliburton 2010",
+    "federal Macondo well, Gulf of Mexico"
+   ],
+   "avoid": "made-up numbers, a chart with no source line",
+   "graphic": {
+    "template": "datachart",
+    "source": "U.S. District Court, Eastern District of Louisiana, 2014",
+    "data": {
+     "title": "Fault allocated, 2014",
+     "source": "U.S. District Court, Eastern District of Louisiana, 2014",
+     "unit": "%",
+     "kind": "bars",
+     "items": [
+      {
+       "label": "BP",
+       "value": 67
+      },
+      {
+       "label": "Transocean",
+       "value": 30
+      },
+      {
+       "label": "Halliburton",
+       "value": 3
+      }
+     ]
+    }
+   },
+   "sourceNote": "2014 federal court finding: 67% BP, 30% Transocean, 3% Halliburton."
+  },
+  {
+   "text": "The Commission's recommendations all pointed one way: if an industry is going to police itself, someone outside it has to check the work.",
+   "show": "moving archive: The Commission, Commission, recommendations",
+   "kind": "archive-video",
+   "queries": [
+    "The Commission Commission recommendations Deepwater Horizon",
+    "Deepwater Horizon The Commission Macondo well, Gulf of Mexico",
+    "The Commission Commission 2010 Macondo well, Gulf of Mexico",
+    "recommendations Macondo well, Gulf of Mexico"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "Read together, the reports describe a chain in which every link was approved, documented, and considered normal by the people who made it.",
+   "show": "archive photograph: Read, together, reports",
+   "kind": "archive-photo",
+   "queries": [
+    "Read together reports Deepwater Horizon",
+    "Deepwater Horizon Read",
+    "Read together 2010",
+    "reports Macondo well, Gulf of Mexico"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "Washington's first act was structural.",
+   "show": "the people and the work named here: Washington, structural",
+   "kind": "person",
+   "queries": [
+    "Washington structural Deepwater Horizon",
+    "Deepwater Horizon Washington",
+    "Washington structural 2010",
+    "Transocean Marianas semi-submersible Washington"
+   ],
+   "avoid": "a face presented as a named person who is not that person",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "The Minerals Management Service, the agency that had both promoted offshore drilling and policed it, was broken into three separate bodies with those jobs split apart, and a new safety agency, BSEE, took over inspections and enforcement.",
+   "show": "a page of the record: The Minerals Management Service, Minerals, Management",
+   "kind": "document",
+   "queries": [
+    "The Minerals Management Service Minerals Management Deepwater Horizon",
+    "Deepwater Horizon The Minerals Management Service",
+    "The Minerals Management Service Minerals 2010",
+    "Management Macondo well, Gulf of Mexico"
+   ],
+   "avoid": "a forged or unreadable document, a memo the narration does not name",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "New well-control rules followed, covering cement design, negative pressure testing, and how a blowout preventer must be certified and maintained, and those rules were rewritten again later, in both directions, as governments changed.",
+   "show": "a page of the record: New, well-control, rules",
+   "kind": "document",
+   "queries": [
+    "New well-control rules Deepwater Horizon",
+    "Deepwater Horizon New",
+    "New well-control 2010",
+    "rules Macondo well, Gulf of Mexico"
+   ],
+   "avoid": "a forged or unreadable document, a memo the narration does not name",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "The industry built a shared containment system so that a capping stack could be on the water in days rather than months.",
+   "show": "the people and the work named here: industry, built, shared",
+   "kind": "person",
+   "queries": [
+    "industry built shared Deepwater Horizon",
+    "Deepwater Horizon industry",
+    "industry built 2010",
+    "shared Macondo well, Gulf of Mexico"
+   ],
+   "avoid": "a face presented as a named person who is not that person",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "And yet: by 2019 the Gulf of Mexico was producing more oil from deep water than it had before the spill.",
+   "show": "moving archive: Gulf, Mexico, producing",
+   "kind": "archive-video",
+   "queries": [
+    "Gulf Mexico producing Deepwater Horizon",
+    "Deepwater Horizon Gulf 2010",
+    "Gulf Mexico 2010 2010",
+    "producing Macondo well, Gulf of Mexico"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "The same rock, the same pressures, more wells, and a regulator whose budget has never matched the size of the job.",
+   "show": "moving archive: pressures, wells, regulator",
+   "kind": "archive-video",
+   "queries": [
+    "pressures wells regulator Deepwater Horizon",
+    "Deepwater Horizon pressures",
+    "pressures wells 2010",
+    "regulator Macondo well, Gulf of Mexico"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "Parts of the 2016 well-control rule were rolled back in 2019, and safety groups went to court over it; the argument about how much prevention is worth paying for has not ended.",
+   "show": "archive photograph: Parts, well-control, rolled",
+   "kind": "archive-photo",
+   "queries": [
+    "Parts well-control rolled Deepwater Horizon",
+    "Deepwater Horizon Parts",
+    "Parts well-control 2010",
+    "rolled Macondo well, Gulf of Mexico"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "So the question in this film's title still has an edge to it.",
+   "show": "the place as it is today: Macondo well, Gulf of Mexico",
+   "kind": "location-now",
+   "queries": [
+    "question title still Deepwater Horizon",
+    "Deepwater Horizon question 2010",
+    "question title 2010",
+    "still Macondo well, Gulf of Mexico"
+   ],
+   "avoid": "a postcard view, a stock skyline of another city",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "How does an industry lose a well it had already finished drilling?",
+   "show": "the people and the work named here: industry, already, finished",
+   "kind": "person",
+   "queries": [
+    "industry already finished Deepwater Horizon",
+    "Deepwater Horizon industry 2010",
+    "industry already 2010",
+    "finished Macondo well, Gulf of Mexico"
+   ],
+   "avoid": "a face presented as a named person who is not that person",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "Not through one spectacular mistake.",
+   "show": "archive photograph: spectacular, mistake",
+   "kind": "archive-photo",
+   "queries": [
+    "spectacular mistake Deepwater Horizon",
+    "Deepwater Horizon spectacular",
+    "spectacular mistake 2010",
+    "Gulf of Mexico oil slick satellite spectacular"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "Through four ordinary decisions, each one reasonable on the day, none of them written down as a risk, in a well with no margin left to absorb them.",
+   "show": "a page of the record: ordinary, decisions, reasonable",
+   "kind": "document",
+   "queries": [
+    "ordinary decisions reasonable Deepwater Horizon",
+    "Deepwater Horizon ordinary",
+    "ordinary decisions 2010",
+    "reasonable Macondo well, Gulf of Mexico"
+   ],
+   "avoid": "a forged or unreadable document, a memo the narration does not name",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "The men who died went to work on a rig that everyone believed was safe, because the paperwork said it was.",
+   "show": "archive photograph: everyone, believed, paperwork",
+   "kind": "archive-photo",
+   "queries": [
+    "everyone believed paperwork Deepwater Horizon",
+    "Deepwater Horizon everyone",
+    "everyone believed 2010",
+    "paperwork Macondo well, Gulf of Mexico"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "The record in this film is three studies: the National Commission's report to the President in 2011, the joint investigation by the offshore regulator and the Coast Guard the same year,",
+   "show": "a page of the record: National Commission, President, Coast Guard",
+   "kind": "document",
+   "queries": [
+    "National Commission President Coast Guard Deepwater Horizon",
+    "Deepwater Horizon National Commission",
+    "National Commission President 2010",
+    "Coast Guard Macondo well, Gulf of Mexico"
+   ],
+   "avoid": "a forged or unreadable document, a memo the narration does not name",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  },
+  {
+   "text": "and the Chemical Safety Board's analysis of the blowout preventer in 2014.",
+   "show": "moving archive: Chemical Safety Board, Chemical, Safety",
+   "kind": "archive-video",
+   "queries": [
+    "Chemical Safety Board Chemical Safety Deepwater Horizon",
+    "Deepwater Horizon Chemical Safety Board",
+    "Chemical Safety Board Chemical 2010",
+    "Safety Macondo well, Gulf of Mexico Macondo well, Gulf of Mexico"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011"
+  }
+ ]
+}

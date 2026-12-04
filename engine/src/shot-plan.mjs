@@ -296,9 +296,9 @@ export function worldBrief(world) {
 // Visual Director's designed moments. The voice's words and times are never touched: they are checked and put back.
 
 /** The closed vocabulary of shot types (the names render/graphics/from-shot.mjs and render-film.mjs read as v.shotType). */
-export const SHOT_TYPES = Object.freeze(["live-video", "archival-video", "photo-2.5D", "photo-designed", "title", "kinetic-type", "quote", "document", "timeline", "diagram"]);
+export const SHOT_TYPES = Object.freeze(["live-video", "archival-video", "photo-2.5D", "photo-designed", "title", "kinetic-type", "quote", "document", "timeline", "diagram", "stat"]);
 /** Types that are a designed moment (a graphic on a narration beat), drawn as an R1 card. */
-export const DESIGNED_TYPES = Object.freeze(["title", "kinetic-type", "quote", "document", "timeline", "diagram"]);
+export const DESIGNED_TYPES = Object.freeze(["title", "kinetic-type", "quote", "document", "timeline", "diagram", "stat"]);
 /** Shot length by genre (seconds): the median band and the longest one picture may hold (TRANSFORMATION.md §4). */
 export const GENRE_RHYTHM = Object.freeze({
   biography: { target: 4.5, median: [2.5, 6], max: 8 },
@@ -315,7 +315,7 @@ export const HOOK = Object.freeze({ seconds: 30, beats: 6, titleBy: 40, shotMax:
  */
 export const SHOT_MAX = 5;
 /** The sound cue under each designed moment (an Edit Director hit; kinetic type gets the renderer's own impact). */
-export const DESIGN_SOUND = Object.freeze({ title: "boom", quote: "riser", document: "click", timeline: "whoosh", "kinetic-type": "impact", diagram: "whoosh" });
+export const DESIGN_SOUND = Object.freeze({ title: "boom", quote: "riser", document: "click", timeline: "whoosh", "kinetic-type": "impact", diagram: "whoosh", stat: "impact" });
 
 /**
  * B3: the sentences that explain a mechanism (the "how it failed" visuals). A sentence that names a

@@ -1,0 +1,1466 @@
+{
+ "topic": "hyatt-regency-walkway",
+ "title": "The Hyatt Regency walkways",
+ "aliases": [
+  "hyatt regency",
+  "hyatt walkway",
+  "skywalk collapse",
+  "kansas city walkway"
+ ],
+ "sources": [
+  "National Bureau of Standards, Investigation of the Kansas City Hyatt Regency Walkways Collapse, 1982",
+  "Missouri licensing board findings, 1985"
+ ],
+ "beats": [
+  {
+   "text": "On the evening of July seventeenth, nineteen eighty-one, about sixteen hundred people packed the lobby of a brand new hotel in Kansas City, Missouri.",
+   "show": "the hotel lobby where the dance was held",
+   "kind": "map",
+   "queries": [
+    "Hyatt Regency Kansas City location map",
+    "Crown Center Kansas City aerial",
+    "July Kansas City Missouri evening The Hyatt Regency walkways",
+    "The Hyatt Regency walkways July",
+    "July Kansas City Missouri 1981",
+    "evening Hyatt Regency, Kansas City"
+   ],
+   "avoid": "a decorative world map, a globe, a pin on the wrong place",
+   "graphic": {
+    "template": "geomap",
+    "source": "NBS, 1982",
+    "data": {
+     "label": "Kansas City",
+     "lat": 39.0848,
+     "lon": -94.5783,
+     "source": "NBS, 1982",
+     "context": "Missouri"
+    }
+   },
+   "sourceNote": "Hyatt Regency Kansas City, opened July 1980; the walkways fell on 17 July 1981."
+  },
+  {
+   "text": "They came to dance.",
+   "show": "archive photograph: dance",
+   "kind": "archive-photo",
+   "queries": [
+    "The Hyatt Regency walkways dance",
+    "Hyatt Regency Kansas City atrium dance",
+    "steel rods and nuts close up 1981",
+    "Kansas City Hyatt skywalk"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Bureau of Standards, Investigation of the Kansas City Hyatt Regency Walkways Collapse, 1982"
+  },
+  {
+   "text": "Within minutes, two suspended walkways fell into the crowd, and one hundred fourteen people were dead.",
+   "show": "114 people were killed",
+   "kind": "callout",
+   "queries": [
+    "Hyatt Regency walkway collapse memorial",
+    "Kansas City Hyatt disaster 1981",
+    "minutes suspended walkways The Hyatt Regency walkways",
+    "The Hyatt Regency walkways minutes",
+    "minutes suspended 1981",
+    "walkways Hyatt Regency, Kansas City"
+   ],
+   "avoid": "a number the narration does not say, a number with no source",
+   "graphic": {
+    "template": "callout",
+    "source": "National Bureau of Standards, 1982",
+    "data": {
+     "value": "114",
+     "text": "people killed",
+     "source": "National Bureau of Standards, 1982"
+    }
+   },
+   "sourceNote": "NBS, 1982: 114 died, 216 injured."
+  },
+  {
+   "text": "It is still one of the deadliest structural failures in American history.",
+   "show": "the place as it is today: Hyatt Regency, Kansas City",
+   "kind": "location-now",
+   "queries": [
+    "American still deadliest The Hyatt Regency walkways",
+    "The Hyatt Regency walkways American",
+    "American still 1981",
+    "deadliest Hyatt Regency, Kansas City"
+   ],
+   "avoid": "a postcard view, a stock skyline of another city",
+   "sourceNote": "National Bureau of Standards, Investigation of the Kansas City Hyatt Regency Walkways Collapse, 1982"
+  },
+  {
+   "text": "And the cause was not a storm, or an earthquake, or a freak accident.",
+   "show": "a page of the record: cause, storm, earthquake",
+   "kind": "document",
+   "queries": [
+    "cause storm earthquake The Hyatt Regency walkways",
+    "The Hyatt Regency walkways cause",
+    "cause storm 1981",
+    "earthquake Hyatt Regency, Kansas City"
+   ],
+   "avoid": "a forged or unreadable document, a memo the narration does not name",
+   "sourceNote": "National Bureau of Standards, Investigation of the Kansas City Hyatt Regency Walkways Collapse, 1982"
+  },
+  {
+   "text": "It was a small change in how a few steel rods were arranged.",
+   "show": "moving archive: small, change, steel",
+   "kind": "archive-video",
+   "queries": [
+    "small change steel The Hyatt Regency walkways",
+    "The Hyatt Regency walkways small",
+    "small change 1981",
+    "steel Hyatt Regency, Kansas City"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "National Bureau of Standards, Investigation of the Kansas City Hyatt Regency Walkways Collapse, 1982"
+  },
+  {
+   "text": "Let's start with the building.",
+   "show": "a page of the record: Let, start, building",
+   "kind": "document",
+   "queries": [
+    "Let start building The Hyatt Regency walkways",
+    "The Hyatt Regency walkways Let",
+    "Let start 1981",
+    "building Hyatt Regency, Kansas City"
+   ],
+   "avoid": "a forged or unreadable document, a memo the narration does not name",
+   "sourceNote": "National Bureau of Standards, Investigation of the Kansas City Hyatt Regency Walkways Collapse, 1982"
+  },
+  {
+   "text": "The Hyatt Regency Kansas City was a forty-story hotel, and construction began in May of nineteen seventy-eight.",
+   "show": "moving archive: The Hyatt Regency Kansas City, May, Hyatt",
+   "kind": "archive-video",
+   "queries": [
+    "The Hyatt Regency Kansas City May Hyatt The Hyatt Regency walkways",
+    "The Hyatt Regency walkways The Hyatt Regency Kansas City",
+    "The Hyatt Regency Kansas City May 1981",
+    "Hyatt Hyatt Regency, Kansas City"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "National Bureau of Standards, Investigation of the Kansas City Hyatt Regency Walkways Collapse, 1982"
+  },
+  {
+   "text": "It was fast-tracked.",
+   "show": "moving archive: fast-tracked",
+   "kind": "archive-video",
+   "queries": [
+    "The Hyatt Regency walkways fast-tracked",
+    "Hyatt Regency lobby 1981 fast-tracked",
+    "hotel atrium from above 1981",
+    "Hyatt Regency Kansas City atrium"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "National Bureau of Standards, Investigation of the Kansas City Hyatt Regency Walkways Collapse, 1982"
+  },
+  {
+   "text": "The late seventies were a time of high inflation and high interest rates, and builders were under pressure to finish quickly.",
+   "show": "archive photograph: seventies, inflation, interest",
+   "kind": "archive-photo",
+   "queries": [
+    "seventies inflation interest The Hyatt Regency walkways",
+    "The Hyatt Regency walkways seventies",
+    "seventies inflation 1981",
+    "interest Hyatt Regency, Kansas City"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Bureau of Standards, Investigation of the Kansas City Hyatt Regency Walkways Collapse, 1982"
+  },
+  {
+   "text": "There were setbacks along the way.",
+   "show": "archive photograph: setbacks",
+   "kind": "archive-photo",
+   "queries": [
+    "The Hyatt Regency walkways setbacks",
+    "Hyatt Regency walkway collapse 1981 setbacks",
+    "crowd in a hotel lobby 1981",
+    "Hyatt Regency lobby 1981"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Bureau of Standards, Investigation of the Kansas City Hyatt Regency Walkways Collapse, 1982"
+  },
+  {
+   "text": "Part of the roof, about twenty-seven hundred square feet, collapsed during construction.",
+   "show": "square feet",
+   "kind": "callout",
+   "queries": [
+    "Part square collapsed The Hyatt Regency walkways",
+    "The Hyatt Regency walkways Part",
+    "Part square 1981",
+    "collapsed Hyatt Regency, Kansas City"
+   ],
+   "avoid": "a number the narration does not say, a number with no source",
+   "graphic": {
+    "template": "callout",
+    "source": "National Bureau of Standards, Investigation of the Kansas City Hyatt Regency Walkways Collapse, 1982",
+    "data": {
+     "value": 2700,
+     "text": "square feet",
+     "source": "National Bureau of Standards, Investigation of the Kansas City Hyatt Regency Walkways Collapse, 1982",
+     "suffix": " square feet"
+    }
+   },
+   "sourceNote": "the narration's own figure; National Bureau of Standards, Investigation of the Kansas City Hyatt Regency Walkways Collapse, 1982"
+  },
+  {
+   "text": "The hotel opened on July first, nineteen eighty.",
+   "show": "archive photograph: July, hotel, opened",
+   "kind": "archive-photo",
+   "queries": [
+    "July hotel opened The Hyatt Regency walkways",
+    "The Hyatt Regency walkways July 1981",
+    "July hotel 1981",
+    "opened Hyatt Regency, Kansas City"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Bureau of Standards, Investigation of the Kansas City Hyatt Regency Walkways Collapse, 1982"
+  },
+  {
+   "text": "Its signature feature was the lobby.",
+   "show": "archive photograph: signature, feature, lobby",
+   "kind": "archive-photo",
+   "queries": [
+    "signature feature lobby The Hyatt Regency walkways",
+    "The Hyatt Regency walkways signature",
+    "signature feature 1981",
+    "lobby Hyatt Regency, Kansas City"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Bureau of Standards, Investigation of the Kansas City Hyatt Regency Walkways Collapse, 1982"
+  },
+  {
+   "text": "A huge open atrium, with walkways hanging from the ceiling.",
+   "show": "moving archive: atrium, walkways, hanging",
+   "kind": "archive-video",
+   "queries": [
+    "atrium walkways hanging The Hyatt Regency walkways",
+    "The Hyatt Regency walkways atrium",
+    "atrium walkways 1981",
+    "hanging Hyatt Regency, Kansas City"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "National Bureau of Standards, Investigation of the Kansas City Hyatt Regency Walkways Collapse, 1982"
+  },
+  {
+   "text": "These skywalks connected the second, third, and fourth floors between the north and south wings.",
+   "show": "archive photograph: skywalks, connected, fourth",
+   "kind": "archive-photo",
+   "queries": [
+    "skywalks connected fourth The Hyatt Regency walkways",
+    "The Hyatt Regency walkways skywalks",
+    "skywalks connected 1981",
+    "fourth Hyatt Regency, Kansas City"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Bureau of Standards, Investigation of the Kansas City Hyatt Regency Walkways Collapse, 1982"
+  },
+  {
+   "text": "Each one was about one hundred twenty feet long and weighed roughly sixty-four thousand pounds.",
+   "show": "the suspended walkways over the atrium",
+   "kind": "archive-photo",
+   "queries": [
+    "Hyatt Regency skywalk suspended walkways",
+    "Hyatt Regency atrium walkways 1981",
+    "weighed roughly pounds The Hyatt Regency walkways",
+    "The Hyatt Regency walkways weighed",
+    "weighed roughly 1981",
+    "pounds Hyatt Regency, Kansas City"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "Each walkway was about 120 ft long and weighed about 64,000 lb."
+  },
+  {
+   "text": "The fourth-floor walkway sat directly above the second-floor walkway.",
+   "show": "moving archive: walkway, directly, second-floor",
+   "kind": "archive-video",
+   "queries": [
+    "walkway directly second-floor The Hyatt Regency walkways",
+    "The Hyatt Regency walkways walkway",
+    "walkway directly 1981",
+    "second-floor Hyatt Regency, Kansas City"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "National Bureau of Standards, Investigation of the Kansas City Hyatt Regency Walkways Collapse, 1982"
+  },
+  {
+   "text": "The third-floor walkway was offset to the side.",
+   "show": "archive photograph: third-floor, walkway, offset",
+   "kind": "archive-photo",
+   "queries": [
+    "third-floor walkway offset The Hyatt Regency walkways",
+    "The Hyatt Regency walkways third-floor",
+    "third-floor walkway 1981",
+    "offset Hyatt Regency, Kansas City"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Bureau of Standards, Investigation of the Kansas City Hyatt Regency Walkways Collapse, 1982"
+  },
+  {
+   "text": "Now, here is the engineering.",
+   "show": "the people and the work named here: Now, engineering",
+   "kind": "person",
+   "queries": [
+    "Now engineering The Hyatt Regency walkways",
+    "The Hyatt Regency walkways Now",
+    "Now engineering 1981",
+    "Kansas City Missouri 1980s downtown Now"
+   ],
+   "avoid": "a face presented as a named person who is not that person",
+   "sourceNote": "National Bureau of Standards, Investigation of the Kansas City Hyatt Regency Walkways Collapse, 1982"
+  },
+  {
+   "text": "Think of hanging a load from a ceiling by a rod.",
+   "show": "moving archive: Think, hanging, ceiling",
+   "kind": "archive-video",
+   "queries": [
+    "Think hanging ceiling The Hyatt Regency walkways",
+    "The Hyatt Regency walkways Think",
+    "Think hanging 1981",
+    "ceiling Hyatt Regency, Kansas City"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "National Bureau of Standards, Investigation of the Kansas City Hyatt Regency Walkways Collapse, 1982"
+  },
+  {
+   "text": "The rod holds the load.",
+   "show": "archive photograph: holds",
+   "kind": "archive-photo",
+   "queries": [
+    "The Hyatt Regency walkways holds",
+    "Hyatt Regency Kansas City atrium holds",
+    "crowd in a hotel lobby 1981 1981",
+    "Kansas City Hyatt skywalk 1981"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Bureau of Standards, Investigation of the Kansas City Hyatt Regency Walkways Collapse, 1982"
+  },
+  {
+   "text": "A nut under the load keeps it from sliding down.",
+   "show": "one rod carrying both walkways, then two rod sets",
+   "kind": "mechanism",
+   "queries": [
+    "Hyatt Regency walkway hanger rod detail",
+    "box beam hanger rod drawing",
+    "keeps sliding The Hyatt Regency walkways",
+    "The Hyatt Regency walkways keeps",
+    "keeps sliding 1981"
+   ],
+   "avoid": "a photograph standing in for a mechanism, labels the narration does not say",
+   "graphic": {
+    "template": "mechanism",
+    "source": "NBS, 1982",
+    "data": {
+     "title": "Hanger rod",
+     "source": "NBS, 1982",
+     "steps": [
+      "One rod",
+      "Nut at the fourth floor",
+      "Two rod sets",
+      "Fourth floor carries both"
+     ],
+     "parts": [
+      {
+       "kind": "rect",
+       "x": 20,
+       "y": 10,
+       "width": 120,
+       "height": 3,
+       "tone": "steel",
+       "step": 0,
+       "fill": 0.5,
+       "label": {
+        "text": "Ceiling",
+        "x": 20,
+        "y": 7
+       }
+      },
+      {
+       "kind": "line",
+       "x1": 80,
+       "y1": 13,
+       "x2": 80,
+       "y2": 66,
+       "tone": "cyan",
+       "step": 0,
+       "w": 1,
+       "label": {
+        "text": "One rod",
+        "x": 86,
+        "y": 26
+       }
+      },
+      {
+       "kind": "rect",
+       "x": 48,
+       "y": 30,
+       "width": 64,
+       "height": 3,
+       "tone": "steel",
+       "step": 0,
+       "fill": 0.55,
+       "label": {
+        "text": "Fourth floor",
+        "x": 116,
+        "y": 31
+       }
+      },
+      {
+       "kind": "rect",
+       "x": 48,
+       "y": 58,
+       "width": 64,
+       "height": 3,
+       "tone": "steel",
+       "step": 0,
+       "fill": 0.55,
+       "label": {
+        "text": "Second floor",
+        "x": 116,
+        "y": 59
+       }
+      },
+      {
+       "kind": "circle",
+       "cx": 80,
+       "cy": 34,
+       "r": 2.6,
+       "tone": "orange",
+       "step": 1,
+       "fill": 0.6,
+       "label": {
+        "text": "Nut",
+        "x": 86,
+        "y": 40
+       }
+      },
+      {
+       "kind": "line",
+       "x1": 80,
+       "y1": 35,
+       "x2": 80,
+       "y2": 58,
+       "tone": "orange",
+       "step": 2,
+       "w": 0.9,
+       "label": {
+        "text": "Second rod set",
+        "x": 86,
+        "y": 50
+       }
+      },
+      {
+       "kind": "arrow",
+       "x1": 60,
+       "y1": 34,
+       "x2": 60,
+       "y2": 44,
+       "tone": "red",
+       "step": 3,
+       "w": 0.8
+      },
+      {
+       "kind": "arrow",
+       "x1": 70,
+       "y1": 34,
+       "x2": 70,
+       "y2": 44,
+       "tone": "red",
+       "step": 3,
+       "w": 0.8,
+       "label": {
+        "text": "Load doubled",
+        "x": 24,
+        "y": 42
+       }
+      }
+     ],
+     "flows": []
+    }
+   },
+   "sourceNote": "NBS, 1982: the original single-rod design, and the two-rod change that doubled the load on the fourth-floor beams."
+  },
+  {
+   "text": "The original design called for one long rod on each hanger.",
+   "show": "moving archive: original, design, hanger",
+   "kind": "archive-video",
+   "queries": [
+    "original design hanger The Hyatt Regency walkways",
+    "The Hyatt Regency walkways original",
+    "original design 1981",
+    "hanger Hyatt Regency, Kansas City"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "National Bureau of Standards, Investigation of the Kansas City Hyatt Regency Walkways Collapse, 1982"
+  },
+  {
+   "text": "It ran from the ceiling, down through the fourth-floor walkway, and all the way to the second-floor walkway.",
+   "show": "a page of the record: ceiling, walkway, second-floor",
+   "kind": "document",
+   "queries": [
+    "ceiling walkway second-floor The Hyatt Regency walkways",
+    "The Hyatt Regency walkways ceiling",
+    "ceiling walkway 1981",
+    "second-floor Hyatt Regency, Kansas City 1981"
+   ],
+   "avoid": "a forged or unreadable document, a memo the narration does not name",
+   "sourceNote": "National Bureau of Standards, Investigation of the Kansas City Hyatt Regency Walkways Collapse, 1982"
+  },
+  {
+   "text": "The second floor hung from the rod itself.",
+   "show": "a page of the record: floor, itself",
+   "kind": "document",
+   "queries": [
+    "floor itself The Hyatt Regency walkways",
+    "The Hyatt Regency walkways floor",
+    "floor itself 1981",
+    "Hyatt Regency lobby 1981 floor"
+   ],
+   "avoid": "a forged or unreadable document, a memo the narration does not name",
+   "sourceNote": "National Bureau of Standards, Investigation of the Kansas City Hyatt Regency Walkways Collapse, 1982"
+  },
+  {
+   "text": "The fourth floor hung from the same rod, with its own nut.",
+   "show": "moving archive: fourth, floor",
+   "kind": "archive-video",
+   "queries": [
+    "fourth floor The Hyatt Regency walkways",
+    "The Hyatt Regency walkways fourth",
+    "fourth floor 1981",
+    "Kansas City Missouri 1980s downtown fourth"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "National Bureau of Standards, Investigation of the Kansas City Hyatt Regency Walkways Collapse, 1982"
+  },
+  {
+   "text": "Each walkway carried its own weight.",
+   "show": "a page of the record: walkway, carried, weight",
+   "kind": "document",
+   "queries": [
+    "walkway carried weight The Hyatt Regency walkways",
+    "The Hyatt Regency walkways walkway 1981",
+    "walkway carried 1981",
+    "weight Hyatt Regency, Kansas City"
+   ],
+   "avoid": "a forged or unreadable document, a memo the narration does not name",
+   "sourceNote": "National Bureau of Standards, Investigation of the Kansas City Hyatt Regency Walkways Collapse, 1982"
+  },
+  {
+   "text": "That design was already weak.",
+   "show": "archive photograph: design, already",
+   "kind": "archive-photo",
+   "queries": [
+    "design already The Hyatt Regency walkways",
+    "The Hyatt Regency walkways design",
+    "design already 1981",
+    "Hyatt Regency Kansas City atrium design"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Bureau of Standards, Investigation of the Kansas City Hyatt Regency Walkways Collapse, 1982"
+  },
+  {
+   "text": "Investigators later found it would have supported only about sixty percent of the load that the Kansas City building code required.",
+   "show": "what the walkways could carry, against what the code required",
+   "kind": "datachart",
+   "queries": [
+    "Hyatt Regency walkway load capacity NBS",
+    "Kansas City building code 1976 walkway load",
+    "Investigators Kansas City later The Hyatt Regency walkways",
+    "The Hyatt Regency walkways Investigators",
+    "Investigators Kansas City 1981",
+    "later Hyatt Regency, Kansas City"
+   ],
+   "avoid": "made-up numbers, a chart with no source line",
+   "graphic": {
+    "template": "datachart",
+    "source": "NBS, 1982",
+    "data": {
+     "title": "Load the design could carry",
+     "source": "NBS, 1982",
+     "unit": "% of code",
+     "kind": "bars",
+     "items": [
+      {
+       "label": "Original",
+       "value": 60
+      },
+      {
+       "label": "As built",
+       "value": 30
+      },
+      {
+       "label": "Code",
+       "value": 100
+      }
+     ]
+    }
+   },
+   "sourceNote": "NBS, 1982: the original design carried about 60% of the code load; the built connection about 30% of the new load."
+  },
+  {
+   "text": "Then came the change.",
+   "show": "archive photograph: change",
+   "kind": "archive-photo",
+   "queries": [
+    "The Hyatt Regency walkways change",
+    "Hyatt Regency walkway collapse 1981 change",
+    "steel rods and nuts close up 1981 1981",
+    "Hyatt Regency lobby 1981 1981"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Bureau of Standards, Investigation of the Kansas City Hyatt Regency Walkways Collapse, 1982"
+  },
+  {
+   "text": "The steel company that made the rods said that threading the whole rod would be a problem.",
+   "show": "archive photograph: steel, company, threading",
+   "kind": "archive-photo",
+   "queries": [
+    "steel company threading The Hyatt Regency walkways",
+    "The Hyatt Regency walkways steel",
+    "steel company 1981",
+    "threading Hyatt Regency, Kansas City"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Bureau of Standards, Investigation of the Kansas City Hyatt Regency Walkways Collapse, 1982"
+  },
+  {
+   "text": "The threads could be damaged while the fourth-floor walkway was lifted into place.",
+   "show": "moving archive: threads, damaged, walkway",
+   "kind": "archive-video",
+   "queries": [
+    "threads damaged walkway The Hyatt Regency walkways",
+    "The Hyatt Regency walkways threads",
+    "threads damaged 1981",
+    "walkway Hyatt Regency, Kansas City"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "National Bureau of Standards, Investigation of the Kansas City Hyatt Regency Walkways Collapse, 1982"
+  },
+  {
+   "text": "So it proposed two separate sets of rods.",
+   "show": "archive photograph: proposed, separate",
+   "kind": "archive-photo",
+   "queries": [
+    "proposed separate The Hyatt Regency walkways",
+    "The Hyatt Regency walkways proposed",
+    "proposed separate 1981",
+    "Kansas City Missouri 1980s downtown proposed"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Bureau of Standards, Investigation of the Kansas City Hyatt Regency Walkways Collapse, 1982"
+  },
+  {
+   "text": "One set would hold the fourth-floor walkway to the ceiling.",
+   "show": "archive photograph: walkway, ceiling",
+   "kind": "archive-photo",
+   "queries": [
+    "walkway ceiling The Hyatt Regency walkways",
+    "The Hyatt Regency walkways walkway Hyatt Regency, Kansas City",
+    "walkway ceiling 1981",
+    "Hyatt Regency Kansas City atrium walkway"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Bureau of Standards, Investigation of the Kansas City Hyatt Regency Walkways Collapse, 1982"
+  },
+  {
+   "text": "A second set would hang the second-floor walkway from the fourth-floor walkway.",
+   "show": "moving archive: second-floor, walkway",
+   "kind": "archive-video",
+   "queries": [
+    "second-floor walkway The Hyatt Regency walkways",
+    "The Hyatt Regency walkways second-floor",
+    "second-floor walkway 1981",
+    "Hyatt Regency walkway collapse 1981 second-floor"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "National Bureau of Standards, Investigation of the Kansas City Hyatt Regency Walkways Collapse, 1982"
+  },
+  {
+   "text": "It sounds like a small tweak.",
+   "show": "archive photograph: sounds, small, tweak",
+   "kind": "archive-photo",
+   "queries": [
+    "sounds small tweak The Hyatt Regency walkways",
+    "The Hyatt Regency walkways sounds",
+    "sounds small 1981",
+    "tweak Hyatt Regency, Kansas City"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Bureau of Standards, Investigation of the Kansas City Hyatt Regency Walkways Collapse, 1982"
+  },
+  {
+   "text": "It was not.",
+   "show": "archive photograph: The Hyatt Regency walkways",
+   "kind": "archive-photo",
+   "queries": [
+    "Kansas City Hyatt skywalk Hyatt Regency, Kansas City",
+    "crowd in a hotel lobby 1981 Hyatt Regency, Kansas City",
+    "Kansas City Missouri 1980s downtown",
+    "Crown Center Kansas City 1981"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Bureau of Standards, Investigation of the Kansas City Hyatt Regency Walkways Collapse, 1982"
+  },
+  {
+   "text": "In the new arrangement, the beams of the fourth-floor walkway now had to hold both walkways.",
+   "show": "moving archive: arrangement, beams, walkway",
+   "kind": "archive-video",
+   "queries": [
+    "arrangement beams walkway The Hyatt Regency walkways",
+    "The Hyatt Regency walkways arrangement",
+    "arrangement beams 1981",
+    "walkway Hyatt Regency, Kansas City 1981"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "National Bureau of Standards, Investigation of the Kansas City Hyatt Regency Walkways Collapse, 1982"
+  },
+  {
+   "text": "Their own weight, plus the weight of the walkway below.",
+   "show": "archive photograph: weight, walkway, below",
+   "kind": "archive-photo",
+   "queries": [
+    "weight walkway below The Hyatt Regency walkways",
+    "The Hyatt Regency walkways weight",
+    "weight walkway 1981",
+    "below Hyatt Regency, Kansas City"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Bureau of Standards, Investigation of the Kansas City Hyatt Regency Walkways Collapse, 1982"
+  },
+  {
+   "text": "The load on those beams roughly doubled.",
+   "show": "archive photograph: beams, roughly, doubled",
+   "kind": "archive-photo",
+   "queries": [
+    "beams roughly doubled The Hyatt Regency walkways",
+    "The Hyatt Regency walkways beams",
+    "beams roughly 1981",
+    "doubled Hyatt Regency, Kansas City"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Bureau of Standards, Investigation of the Kansas City Hyatt Regency Walkways Collapse, 1982"
+  },
+  {
+   "text": "And those beams were only strong enough for about thirty percent of that new load.",
+   "show": "percent",
+   "kind": "callout",
+   "queries": [
+    "beams strong enough The Hyatt Regency walkways",
+    "The Hyatt Regency walkways beams 1981",
+    "beams strong 1981",
+    "enough Hyatt Regency, Kansas City"
+   ],
+   "avoid": "a number the narration does not say, a number with no source",
+   "graphic": {
+    "template": "callout",
+    "source": "National Bureau of Standards, Investigation of the Kansas City Hyatt Regency Walkways Collapse, 1982",
+    "data": {
+     "value": 30,
+     "text": "percent",
+     "source": "National Bureau of Standards, Investigation of the Kansas City Hyatt Regency Walkways Collapse, 1982",
+     "suffix": " percent"
+    }
+   },
+   "sourceNote": "the narration's own figure; National Bureau of Standards, Investigation of the Kansas City Hyatt Regency Walkways Collapse, 1982"
+  },
+  {
+   "text": "There was a second problem.",
+   "show": "archive photograph: problem",
+   "kind": "archive-photo",
+   "queries": [
+    "The Hyatt Regency walkways problem",
+    "Hyatt Regency walkway collapse 1981 problem",
+    "crowd in a hotel lobby 1981 The Hyatt Regency walkways",
+    "Hyatt Regency lobby 1981 Hyatt Regency, Kansas City"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Bureau of Standards, Investigation of the Kansas City Hyatt Regency Walkways Collapse, 1982"
+  },
+  {
+   "text": "The rods passed through box beams, each made of two steel channels welded together.",
+   "show": "the box beam split along its weld seam",
+   "kind": "mechanism",
+   "queries": [
+    "Hyatt Regency box beam weld detail",
+    "box beam two channels welded",
+    "passed beams steel The Hyatt Regency walkways",
+    "The Hyatt Regency walkways passed",
+    "passed beams 1981",
+    "steel Hyatt Regency, Kansas City 1981"
+   ],
+   "avoid": "a photograph standing in for a mechanism, labels the narration does not say",
+   "graphic": {
+    "template": "mechanism",
+    "source": "NBS, 1982",
+    "data": {
+     "title": "Box beam",
+     "source": "NBS, 1982",
+     "steps": [
+      "Two channels",
+      "Hole at the seam",
+      "Beam bends"
+     ],
+     "parts": [
+      {
+       "kind": "rect",
+       "x": 30,
+       "y": 30,
+       "width": 100,
+       "height": 10,
+       "tone": "steel",
+       "step": 0,
+       "fill": 0.3,
+       "label": {
+        "text": "Box beam",
+        "x": 30,
+        "y": 27
+       }
+      },
+      {
+       "kind": "line",
+       "x1": 30,
+       "y1": 35,
+       "x2": 130,
+       "y2": 35,
+       "tone": "orange",
+       "step": 0,
+       "w": 0.8,
+       "label": {
+        "text": "Weld seam",
+        "x": 132,
+        "y": 36
+       }
+      },
+      {
+       "kind": "circle",
+       "cx": 66,
+       "cy": 35,
+       "r": 3,
+       "tone": "cyan",
+       "step": 1,
+       "fill": 0.4,
+       "label": {
+        "text": "Rod hole",
+        "x": 66,
+        "y": 48
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M30,30 C70,26 100,34 130,30",
+       "tone": "red",
+       "step": 2,
+       "w": 0.9,
+       "label": {
+        "text": "Beam bows",
+        "x": 30,
+        "y": 22
+       }
+      }
+     ],
+     "flows": []
+    }
+   },
+   "sourceNote": "NBS, 1982: the holes were drilled where the two channels met, the weakest point of the beam."
+  },
+  {
+   "text": "The holes were drilled right where the two channels met.",
+   "show": "moving archive: holes, drilled, right",
+   "kind": "archive-video",
+   "queries": [
+    "holes drilled right The Hyatt Regency walkways",
+    "The Hyatt Regency walkways holes",
+    "holes drilled 1981",
+    "right Hyatt Regency, Kansas City"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "National Bureau of Standards, Investigation of the Kansas City Hyatt Regency Walkways Collapse, 1982"
+  },
+  {
+   "text": "That is the weakest spot in the beam.",
+   "show": "archive photograph: weakest",
+   "kind": "archive-photo",
+   "queries": [
+    "The Hyatt Regency walkways weakest",
+    "Kansas City Missouri 1980s downtown weakest",
+    "rescue workers at a collapse 1981",
+    "Hyatt Regency walkway collapse 1981"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Bureau of Standards, Investigation of the Kansas City Hyatt Regency Walkways Collapse, 1982"
+  },
+  {
+   "text": "So here is the timeline.",
+   "show": "archive photograph: timeline",
+   "kind": "archive-photo",
+   "queries": [
+    "The Hyatt Regency walkways timeline",
+    "Kansas City Hyatt skywalk timeline",
+    "steel rods and nuts close up 1981 Hyatt Regency, Kansas City",
+    "Kansas City Missouri 1980s downtown 1981"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Bureau of Standards, Investigation of the Kansas City Hyatt Regency Walkways Collapse, 1982"
+  },
+  {
+   "text": "May nineteen seventy-eight, construction begins.",
+   "show": "moving archive: May, construction, begins",
+   "kind": "archive-video",
+   "queries": [
+    "May construction begins The Hyatt Regency walkways",
+    "The Hyatt Regency walkways May",
+    "May construction 1981",
+    "begins Hyatt Regency, Kansas City"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "National Bureau of Standards, Investigation of the Kansas City Hyatt Regency Walkways Collapse, 1982"
+  },
+  {
+   "text": "July nineteen eighty, the hotel opens.",
+   "show": "archive photograph: July, hotel, opens",
+   "kind": "archive-photo",
+   "queries": [
+    "July hotel opens The Hyatt Regency walkways",
+    "The Hyatt Regency walkways July Hyatt Regency, Kansas City",
+    "July hotel 1981 1981",
+    "opens Hyatt Regency, Kansas City"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Bureau of Standards, Investigation of the Kansas City Hyatt Regency Walkways Collapse, 1982"
+  },
+  {
+   "text": "And on Friday, July seventeenth, nineteen eighty-one, a tea dance fills the atrium.",
+   "show": "archive photograph: Friday  July, Friday, seventeenth",
+   "kind": "archive-photo",
+   "queries": [
+    "Friday July Friday seventeenth The Hyatt Regency walkways",
+    "The Hyatt Regency walkways Friday July",
+    "Friday July Friday 1981",
+    "seventeenth Hyatt Regency, Kansas City"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Bureau of Standards, Investigation of the Kansas City Hyatt Regency Walkways Collapse, 1982"
+  },
+  {
+   "text": "Around seven in the evening, about forty people stood on the second-floor walkway, with more on the third and the fourth.",
+   "show": "people",
+   "kind": "callout",
+   "queries": [
+    "evening people stood The Hyatt Regency walkways",
+    "The Hyatt Regency walkways evening",
+    "evening people 1981",
+    "stood Hyatt Regency, Kansas City"
+   ],
+   "avoid": "a number the narration does not say, a number with no source",
+   "graphic": {
+    "template": "callout",
+    "source": "National Bureau of Standards, Investigation of the Kansas City Hyatt Regency Walkways Collapse, 1982",
+    "data": {
+     "value": 40,
+     "text": "people",
+     "source": "National Bureau of Standards, Investigation of the Kansas City Hyatt Regency Walkways Collapse, 1982",
+     "suffix": " people"
+    }
+   },
+   "sourceNote": "the narration's own figure; National Bureau of Standards, Investigation of the Kansas City Hyatt Regency Walkways Collapse, 1982"
+  },
+  {
+   "text": "Guests heard popping noises, and then a loud crack.",
+   "show": "archive photograph: Guests, heard, popping",
+   "kind": "archive-photo",
+   "queries": [
+    "Guests heard popping The Hyatt Regency walkways",
+    "The Hyatt Regency walkways Guests",
+    "Guests heard 1981",
+    "popping Hyatt Regency, Kansas City"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Bureau of Standards, Investigation of the Kansas City Hyatt Regency Walkways Collapse, 1982"
+  },
+  {
+   "text": "The fourth-floor walkway dropped several inches.",
+   "show": "archive photograph: walkway, dropped, several",
+   "kind": "archive-photo",
+   "queries": [
+    "walkway dropped several The Hyatt Regency walkways",
+    "The Hyatt Regency walkways walkway The Hyatt Regency walkways",
+    "walkway dropped 1981",
+    "several Hyatt Regency, Kansas City"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Bureau of Standards, Investigation of the Kansas City Hyatt Regency Walkways Collapse, 1982"
+  },
+  {
+   "text": "Then it fell onto the second-floor walkway, and both crashed to the lobby floor.",
+   "show": "moving archive: second-floor, walkway, crashed",
+   "kind": "archive-video",
+   "queries": [
+    "second-floor walkway crashed The Hyatt Regency walkways",
+    "The Hyatt Regency walkways second-floor 1981",
+    "second-floor walkway 1981 1981",
+    "crashed Hyatt Regency, Kansas City"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "National Bureau of Standards, Investigation of the Kansas City Hyatt Regency Walkways Collapse, 1982"
+  },
+  {
+   "text": "Investigators believe that first small drop was the nut pulling through the weld.",
+   "show": "a page of the record: Investigators, believe, small",
+   "kind": "document",
+   "queries": [
+    "Investigators believe small The Hyatt Regency walkways",
+    "The Hyatt Regency walkways Investigators 1981",
+    "Investigators believe 1981",
+    "small Hyatt Regency, Kansas City"
+   ],
+   "avoid": "a forged or unreadable document, a memo the narration does not name",
+   "sourceNote": "National Bureau of Standards, Investigation of the Kansas City Hyatt Regency Walkways Collapse, 1982"
+  },
+  {
+   "text": "The box beam split along the seam.",
+   "show": "archive photograph: split",
+   "kind": "archive-photo",
+   "queries": [
+    "The Hyatt Regency walkways split",
+    "Hyatt Regency Kansas City atrium split",
+    "hotel atrium from above 1981 1981",
+    "Kansas City Hyatt skywalk The Hyatt Regency walkways"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Bureau of Standards, Investigation of the Kansas City Hyatt Regency Walkways Collapse, 1982"
+  },
+  {
+   "text": "The nut slipped through the gap, caught on the top of the beam for a moment, and then that failed too.",
+   "show": "moving archive: slipped, caught, moment",
+   "kind": "archive-video",
+   "queries": [
+    "slipped caught moment The Hyatt Regency walkways",
+    "The Hyatt Regency walkways slipped",
+    "slipped caught 1981",
+    "moment Hyatt Regency, Kansas City"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "National Bureau of Standards, Investigation of the Kansas City Hyatt Regency Walkways Collapse, 1982"
+  },
+  {
+   "text": "The whole thing came down.",
+   "show": "archive photograph: whole, thing",
+   "kind": "archive-photo",
+   "queries": [
+    "whole thing The Hyatt Regency walkways",
+    "The Hyatt Regency walkways whole",
+    "whole thing 1981",
+    "Hyatt Regency lobby 1981 whole"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Bureau of Standards, Investigation of the Kansas City Hyatt Regency Walkways Collapse, 1982"
+  },
+  {
+   "text": "The rescue lasted about fourteen hours.",
+   "show": "the fourteen-hour rescue in the atrium",
+   "kind": "archive-video",
+   "queries": [
+    "Hyatt Regency rescue 1981 firefighters",
+    "Kansas City walkway rescue cranes",
+    "rescue lasted hours The Hyatt Regency walkways",
+    "The Hyatt Regency walkways rescue",
+    "rescue lasted 1981",
+    "hours Hyatt Regency, Kansas City"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "The rescue lasted about fourteen hours; volunteers brought jacks, generators and cranes."
+  },
+  {
+   "text": "The fire department's jacks could not lift the heavy concrete and steel.",
+   "show": "moving archive: department, jacks, heavy",
+   "kind": "archive-video",
+   "queries": [
+    "department jacks heavy The Hyatt Regency walkways",
+    "The Hyatt Regency walkways department",
+    "department jacks 1981",
+    "heavy Hyatt Regency, Kansas City"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "National Bureau of Standards, Investigation of the Kansas City Hyatt Regency Walkways Collapse, 1982"
+  },
+  {
+   "text": "So volunteers brought jacks, generators, concrete saws, and even cranes from local construction companies.",
+   "show": "moving archive: volunteers, brought, jacks",
+   "kind": "archive-video",
+   "queries": [
+    "volunteers brought jacks The Hyatt Regency walkways",
+    "The Hyatt Regency walkways volunteers",
+    "volunteers brought 1981",
+    "jacks Hyatt Regency, Kansas City"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "National Bureau of Standards, Investigation of the Kansas City Hyatt Regency Walkways Collapse, 1982"
+  },
+  {
+   "text": "Cranes pushed their booms through the lobby windows.",
+   "show": "archive photograph: Cranes, pushed, booms",
+   "kind": "archive-photo",
+   "queries": [
+    "Cranes pushed booms The Hyatt Regency walkways",
+    "The Hyatt Regency walkways Cranes",
+    "Cranes pushed 1981",
+    "booms Hyatt Regency, Kansas City"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Bureau of Standards, Investigation of the Kansas City Hyatt Regency Walkways Collapse, 1982"
+  },
+  {
+   "text": "Water from broken sprinkler pipes flooded the floor, which put trapped survivors at risk of drowning.",
+   "show": "moving archive: Water, broken, sprinkler",
+   "kind": "archive-video",
+   "queries": [
+    "Water broken sprinkler The Hyatt Regency walkways",
+    "The Hyatt Regency walkways Water",
+    "Water broken 1981",
+    "sprinkler Hyatt Regency, Kansas City"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "National Bureau of Standards, Investigation of the Kansas City Hyatt Regency Walkways Collapse, 1982"
+  },
+  {
+   "text": "In the end, one hundred fourteen people died, and two hundred sixteen were injured.",
+   "show": "people",
+   "kind": "callout",
+   "queries": [
+    "people injured The Hyatt Regency walkways",
+    "The Hyatt Regency walkways people",
+    "people injured 1981",
+    "Kansas City Missouri 1980s downtown people"
+   ],
+   "avoid": "a number the narration does not say, a number with no source",
+   "graphic": {
+    "template": "callout",
+    "source": "National Bureau of Standards, Investigation of the Kansas City Hyatt Regency Walkways Collapse, 1982",
+    "data": {
+     "value": 114,
+     "text": "people",
+     "source": "National Bureau of Standards, Investigation of the Kansas City Hyatt Regency Walkways Collapse, 1982",
+     "suffix": " people"
+    }
+   },
+   "sourceNote": "the narration's own figure; National Bureau of Standards, Investigation of the Kansas City Hyatt Regency Walkways Collapse, 1982"
+  },
+  {
+   "text": "What did the investigation find?",
+   "show": "the NBS report on the collapse",
+   "kind": "document",
+   "queries": [
+    "NBS Hyatt Regency collapse report 1982 cover",
+    "Kansas City walkway investigation report",
+    "The Hyatt Regency walkways investigation",
+    "Hyatt Regency Kansas City atrium investigation"
+   ],
+   "avoid": "a forged or unreadable document, a memo the narration does not name",
+   "sourceNote": "National Bureau of Standards, 1982."
+  },
+  {
+   "text": "The National Bureau of Standards concluded that the walkways had only minimal capacity to resist their own weight.",
+   "show": "a page of the record: The National Bureau, Standards, National",
+   "kind": "document",
+   "queries": [
+    "The National Bureau Standards National The Hyatt Regency walkways",
+    "The Hyatt Regency walkways The National Bureau",
+    "The National Bureau Standards 1981",
+    "National Hyatt Regency, Kansas City"
+   ],
+   "avoid": "a forged or unreadable document, a memo the narration does not name",
+   "sourceNote": "National Bureau of Standards, Investigation of the Kansas City Hyatt Regency Walkways Collapse, 1982"
+  },
+  {
+   "text": "They would have failed under about one-third of the load they carried that night.",
+   "show": "archive photograph: failed, carried, night",
+   "kind": "archive-photo",
+   "queries": [
+    "failed carried night The Hyatt Regency walkways",
+    "The Hyatt Regency walkways failed",
+    "failed carried 1981",
+    "night Hyatt Regency, Kansas City"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Bureau of Standards, Investigation of the Kansas City Hyatt Regency Walkways Collapse, 1982"
+  },
+  {
+   "text": "But the deeper problem was communication.",
+   "show": "archive photograph: deeper, problem, communication",
+   "kind": "archive-photo",
+   "queries": [
+    "deeper problem communication The Hyatt Regency walkways",
+    "The Hyatt Regency walkways deeper",
+    "deeper problem 1981",
+    "communication Hyatt Regency, Kansas City"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Bureau of Standards, Investigation of the Kansas City Hyatt Regency Walkways Collapse, 1982"
+  },
+  {
+   "text": "The engineering firm's drawings were preliminary sketches.",
+   "show": "the shop drawing and the phone call that approved the change",
+   "kind": "document",
+   "queries": [
+    "Hyatt Regency shop drawing walkway",
+    "Hyatt Regency design change memo",
+    "engineering drawings preliminary The Hyatt Regency walkways",
+    "The Hyatt Regency walkways engineering",
+    "engineering drawings 1981",
+    "preliminary Hyatt Regency, Kansas City"
+   ],
+   "avoid": "a forged or unreadable document, a memo the narration does not name",
+   "sourceNote": "NBS, 1982: the steel company treated preliminary sketches as final; the revised rod design was approved by telephone."
+  },
+  {
+   "text": "The steel company treated them as final.",
+   "show": "archive photograph: steel, company, treated",
+   "kind": "archive-photo",
+   "queries": [
+    "steel company treated The Hyatt Regency walkways",
+    "The Hyatt Regency walkways steel 1981",
+    "steel company 1981 1981",
+    "treated Hyatt Regency, Kansas City"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Bureau of Standards, Investigation of the Kansas City Hyatt Regency Walkways Collapse, 1982"
+  },
+  {
+   "text": "A phone call approved the revised rod design.",
+   "show": "archive photograph: phone, approved, revised",
+   "kind": "archive-photo",
+   "queries": [
+    "phone approved revised The Hyatt Regency walkways",
+    "The Hyatt Regency walkways phone",
+    "phone approved 1981",
+    "revised Hyatt Regency, Kansas City"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Bureau of Standards, Investigation of the Kansas City Hyatt Regency Walkways Collapse, 1982"
+  },
+  {
+   "text": "Nobody ran the calculations that would have revealed the doubled load.",
+   "show": "moving archive: Nobody, calculations, revealed",
+   "kind": "archive-video",
+   "queries": [
+    "Nobody calculations revealed The Hyatt Regency walkways",
+    "The Hyatt Regency walkways Nobody",
+    "Nobody calculations 1981",
+    "revealed Hyatt Regency, Kansas City"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "National Bureau of Standards, Investigation of the Kansas City Hyatt Regency Walkways Collapse, 1982"
+  },
+  {
+   "text": "Each person assumed someone else had checked.",
+   "show": "archive photograph: person, assumed, checked",
+   "kind": "archive-photo",
+   "queries": [
+    "person assumed checked The Hyatt Regency walkways",
+    "The Hyatt Regency walkways person",
+    "person assumed 1981",
+    "checked Hyatt Regency, Kansas City"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Bureau of Standards, Investigation of the Kansas City Hyatt Regency Walkways Collapse, 1982"
+  },
+  {
+   "text": "The engineer of record, Jack Gillum, later said the flaw was one that any first-year engineering student could have figured out, if it had been checked.",
+   "show": "Jack Gillum, the engineer of record, at the inquiry",
+   "kind": "person",
+   "queries": [
+    "Jack Gillum Hyatt Regency",
+    "Hyatt Regency engineer testimony 1981",
+    "Jack Gillum engineer record The Hyatt Regency walkways",
+    "The Hyatt Regency walkways Jack Gillum",
+    "Jack Gillum engineer 1981",
+    "record Hyatt Regency, Kansas City"
+   ],
+   "avoid": "a face presented as a named person who is not that person",
+   "sourceNote": "Gillum, the engineer of record, later said any first-year student could have found the flaw if it had been checked."
+  },
+  {
+   "text": "What changed afterward?",
+   "show": "moving archive: changed, afterward",
+   "kind": "archive-video",
+   "queries": [
+    "changed afterward The Hyatt Regency walkways",
+    "The Hyatt Regency walkways changed",
+    "changed afterward 1981",
+    "Hyatt Regency walkway collapse 1981 changed"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "National Bureau of Standards, Investigation of the Kansas City Hyatt Regency Walkways Collapse, 1982"
+  },
+  {
+   "text": "The Missouri licensing board found the engineers who approved the final drawings guilty of gross negligence, misconduct, and unprofessional conduct.",
+   "show": "the licensing board's finding against the engineers",
+   "kind": "document",
+   "queries": [
+    "Missouri engineering board Hyatt ruling 1985",
+    "Hyatt Regency engineers disciplined",
+    "The Missouri Missouri licensing The Hyatt Regency walkways",
+    "The Hyatt Regency walkways The Missouri",
+    "The Missouri Missouri 1981",
+    "licensing Hyatt Regency, Kansas City"
+   ],
+   "avoid": "a forged or unreadable document, a memo the narration does not name",
+   "sourceNote": "The Missouri licensing board found the engineers who approved the final drawings guilty of gross negligence."
+  },
+  {
+   "text": "The firm lost its engineering licenses in four states.",
+   "show": "the people and the work named here: engineering, licenses, states",
+   "kind": "person",
+   "queries": [
+    "engineering licenses states The Hyatt Regency walkways",
+    "The Hyatt Regency walkways engineering 1981",
+    "engineering licenses 1981",
+    "states Hyatt Regency, Kansas City"
+   ],
+   "avoid": "a face presented as a named person who is not that person",
+   "sourceNote": "National Bureau of Standards, Investigation of the Kansas City Hyatt Regency Walkways Collapse, 1982"
+  },
+  {
+   "text": "It was acquitted of criminal charges.",
+   "show": "moving archive: acquitted, criminal, charges",
+   "kind": "archive-video",
+   "queries": [
+    "acquitted criminal charges The Hyatt Regency walkways",
+    "The Hyatt Regency walkways acquitted",
+    "acquitted criminal 1981",
+    "charges Hyatt Regency, Kansas City"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "National Bureau of Standards, Investigation of the Kansas City Hyatt Regency Walkways Collapse, 1982"
+  },
+  {
+   "text": "Gillum eventually accepted responsibility, and became a lecturer on engineering failures.",
+   "show": "the people and the work named here: Gillum, eventually, accepted",
+   "kind": "person",
+   "queries": [
+    "Gillum eventually accepted The Hyatt Regency walkways",
+    "The Hyatt Regency walkways Gillum",
+    "Gillum eventually 1981",
+    "accepted Hyatt Regency, Kansas City"
+   ],
+   "avoid": "a face presented as a named person who is not that person",
+   "sourceNote": "National Bureau of Standards, Investigation of the Kansas City Hyatt Regency Walkways Collapse, 1982"
+  },
+  {
+   "text": "The disaster reshaped engineering ethics.",
+   "show": "the people and the work named here: disaster, reshaped, engineering",
+   "kind": "person",
+   "queries": [
+    "disaster reshaped engineering The Hyatt Regency walkways",
+    "The Hyatt Regency walkways disaster",
+    "disaster reshaped 1981",
+    "engineering Hyatt Regency, Kansas City"
+   ],
+   "avoid": "a face presented as a named person who is not that person",
+   "sourceNote": "National Bureau of Standards, Investigation of the Kansas City Hyatt Regency Walkways Collapse, 1982"
+  },
+  {
+   "text": "It taught the profession a hard rule.",
+   "show": "moving archive: taught, profession",
+   "kind": "archive-video",
+   "queries": [
+    "taught profession The Hyatt Regency walkways",
+    "The Hyatt Regency walkways taught",
+    "taught profession 1981",
+    "Kansas City Hyatt skywalk taught"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "National Bureau of Standards, Investigation of the Kansas City Hyatt Regency Walkways Collapse, 1982"
+  },
+  {
+   "text": "The engineer of record owns the design, including every change made along the way.",
+   "show": "a page of the record: engineer, record, design",
+   "kind": "document",
+   "queries": [
+    "engineer record design The Hyatt Regency walkways",
+    "The Hyatt Regency walkways engineer",
+    "engineer record 1981",
+    "design Hyatt Regency, Kansas City"
+   ],
+   "avoid": "a forged or unreadable document, a memo the narration does not name",
+   "sourceNote": "National Bureau of Standards, Investigation of the Kansas City Hyatt Regency Walkways Collapse, 1982"
+  },
+  {
+   "text": "A shop drawing is not a rubber stamp.",
+   "show": "a page of the record: drawing, rubber, stamp",
+   "kind": "document",
+   "queries": [
+    "drawing rubber stamp The Hyatt Regency walkways",
+    "The Hyatt Regency walkways drawing",
+    "drawing rubber 1981",
+    "stamp Hyatt Regency, Kansas City"
+   ],
+   "avoid": "a forged or unreadable document, a memo the narration does not name",
+   "sourceNote": "National Bureau of Standards, Investigation of the Kansas City Hyatt Regency Walkways Collapse, 1982"
+  },
+  {
+   "text": "A phone call is not a calculation.",
+   "show": "moving archive: phone, calculation",
+   "kind": "archive-video",
+   "queries": [
+    "phone calculation The Hyatt Regency walkways",
+    "The Hyatt Regency walkways phone 1981",
+    "phone calculation 1981",
+    "Hyatt Regency lobby 1981 phone"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "National Bureau of Standards, Investigation of the Kansas City Hyatt Regency Walkways Collapse, 1982"
+  },
+  {
+   "text": "It also changed emergency management, because the rescue showed how much a city must be ready to improvise.",
+   "show": "moving archive: changed, emergency, management",
+   "kind": "archive-video",
+   "queries": [
+    "changed emergency management The Hyatt Regency walkways",
+    "The Hyatt Regency walkways changed 1981",
+    "changed emergency 1981",
+    "management Hyatt Regency, Kansas City"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "National Bureau of Standards, Investigation of the Kansas City Hyatt Regency Walkways Collapse, 1982"
+  },
+  {
+   "text": "The walkways fell in seconds.",
+   "show": "archive photograph: walkways, seconds",
+   "kind": "archive-photo",
+   "queries": [
+    "walkways seconds The Hyatt Regency walkways",
+    "The Hyatt Regency walkways walkways",
+    "walkways seconds 1981",
+    "Kansas City Missouri 1980s downtown walkways"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Bureau of Standards, Investigation of the Kansas City Hyatt Regency Walkways Collapse, 1982"
+  },
+  {
+   "text": "The mistake behind them took years to build.",
+   "show": "moving archive: mistake, behind, years",
+   "kind": "archive-video",
+   "queries": [
+    "mistake behind years The Hyatt Regency walkways",
+    "The Hyatt Regency walkways mistake",
+    "mistake behind 1981",
+    "years Hyatt Regency, Kansas City"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "National Bureau of Standards, Investigation of the Kansas City Hyatt Regency Walkways Collapse, 1982"
+  },
+  {
+   "text": "And it hid in plain sight, in a note nobody checked.",
+   "show": "archive photograph: plain, sight, nobody",
+   "kind": "archive-photo",
+   "queries": [
+    "plain sight nobody The Hyatt Regency walkways",
+    "The Hyatt Regency walkways plain",
+    "plain sight 1981",
+    "nobody Hyatt Regency, Kansas City"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Bureau of Standards, Investigation of the Kansas City Hyatt Regency Walkways Collapse, 1982"
+  }
+ ]
+}

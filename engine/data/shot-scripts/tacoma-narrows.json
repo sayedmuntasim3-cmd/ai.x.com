@@ -1,0 +1,1263 @@
+{
+ "topic": "tacoma-narrows",
+ "title": "Galloping Gertie: the Tacoma Narrows Bridge",
+ "aliases": [
+  "tacoma narrows",
+  "galloping gertie",
+  "tacoma bridge"
+ ],
+ "sources": [
+  "Federal Works Agency, Failure of the Tacoma Narrows Bridge, 1941",
+  "Washington State Highway Department records"
+ ],
+ "beats": [
+  {
+   "text": "In the summer of nineteen forty, the third-longest suspension bridge in the world opened in Washington State.",
+   "show": "four months from opening to collapse",
+   "kind": "callout",
+   "queries": [
+    "Tacoma Narrows Bridge opening July 1940",
+    "Galloping Gertie toll booth 1940",
+    "Washington State summer third-longest Galloping Gertie",
+    "Galloping Gertie Washington State",
+    "Washington State summer 1940",
+    "third-longest Tacoma Narrows, Washington"
+   ],
+   "avoid": "a number the narration does not say, a number with no source",
+   "graphic": {
+    "template": "callout",
+    "source": "Federal Works Agency, 1941",
+    "data": {
+     "value": "4",
+     "text": "months open",
+     "source": "Federal Works Agency, 1941",
+     "suffix": " months"
+    }
+   },
+   "sourceNote": "Opened 1 July 1940; collapsed 7 November 1940."
+  },
+  {
+   "text": "Just four months later, on a windy November morning, its main span of twenty-eight hundred feet twisted itself apart and fell into Puget Sound.",
+   "show": "2,800 feet: the main span",
+   "kind": "callout",
+   "queries": [
+    "Tacoma Narrows Bridge main span drawing",
+    "Tacoma Narrows Bridge elevation 1940",
+    "November Puget Sound months Galloping Gertie",
+    "Galloping Gertie November",
+    "November Puget Sound 1940",
+    "months Tacoma Narrows, Washington"
+   ],
+   "avoid": "a number the narration does not say, a number with no source",
+   "graphic": {
+    "template": "callout",
+    "source": "Federal Works Agency, 1941",
+    "data": {
+     "value": "2800",
+     "text": "feet main span",
+     "source": "Federal Works Agency, 1941",
+     "suffix": " ft"
+    }
+   },
+   "sourceNote": "Federal Works Agency, 1941: main span 2,800 ft."
+  },
+  {
+   "text": "No person died.",
+   "show": "moving archive: person",
+   "kind": "archive-video",
+   "queries": [
+    "Galloping Gertie person",
+    "Tacoma Narrows Bridge 1940 person",
+    "Puget Sound water and hills 1940",
+    "Tacoma Narrows Bridge construction"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "Federal Works Agency, Failure of the Tacoma Narrows Bridge, 1941"
+  },
+  {
+   "text": "But the film of that collapse changed how engineers build bridges to this day.",
+   "show": "the people and the work named here: collapse, changed, engineers",
+   "kind": "person",
+   "queries": [
+    "collapse changed engineers Galloping Gertie",
+    "Galloping Gertie collapse",
+    "collapse changed 1940",
+    "engineers Tacoma Narrows, Washington"
+   ],
+   "avoid": "a face presented as a named person who is not that person",
+   "sourceNote": "Federal Works Agency, Failure of the Tacoma Narrows Bridge, 1941"
+  },
+  {
+   "text": "This is the story of the Tacoma Narrows Bridge, and the nickname it earned before it ever opened to traffic: Galloping Gertie.",
+   "show": "a very long, very narrow, very shallow deck",
+   "kind": "datachart",
+   "queries": [
+    "Tacoma Narrows Bridge deck cross section",
+    "Tacoma Narrows plate girder 8 feet",
+    "Tacoma Narrows Bridge Galloping Gertie story Galloping Gertie",
+    "Galloping Gertie Tacoma Narrows Bridge",
+    "Tacoma Narrows Bridge Galloping Gertie 1940",
+    "story Tacoma Narrows, Washington"
+   ],
+   "avoid": "made-up numbers, a chart with no source line",
+   "graphic": {
+    "template": "datachart",
+    "source": "Federal Works Agency, 1941",
+    "data": {
+     "title": "Deck proportions",
+     "source": "Federal Works Agency, 1941",
+     "unit": "ft",
+     "kind": "bars",
+     "items": [
+      {
+       "label": "Span",
+       "value": 2800
+      },
+      {
+       "label": "Width",
+       "value": 39
+      },
+      {
+       "label": "Girder",
+       "value": 8
+      }
+     ]
+    }
+   },
+   "sourceNote": "Federal Works Agency, 1941: 2,800 ft span, 39 ft wide, plate girders 8 ft deep."
+  },
+  {
+   "text": "Start with the place.",
+   "show": "moving archive: Start, place",
+   "kind": "archive-video",
+   "queries": [
+    "Start place Galloping Gertie",
+    "Galloping Gertie Start",
+    "Start place 1940",
+    "Tacoma Narrows Bridge opening 1940 Start"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "Federal Works Agency, Failure of the Tacoma Narrows Bridge, 1941"
+  },
+  {
+   "text": "The Tacoma Narrows is a narrow strait of Puget Sound, between the city of Tacoma and the Kitsap Peninsula.",
+   "show": "archive photograph: The Tacoma Narrows, Puget Sound, Tacoma",
+   "kind": "archive-photo",
+   "queries": [
+    "The Tacoma Narrows Puget Sound Tacoma Galloping Gertie",
+    "Galloping Gertie The Tacoma Narrows",
+    "The Tacoma Narrows Puget Sound 1940",
+    "Tacoma Tacoma Narrows, Washington"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "Federal Works Agency, Failure of the Tacoma Narrows Bridge, 1941"
+  },
+  {
+   "text": "People had dreamed of a bridge there for decades.",
+   "show": "archive photograph: People, dreamed, bridge",
+   "kind": "archive-photo",
+   "queries": [
+    "People dreamed bridge Galloping Gertie",
+    "Galloping Gertie People",
+    "People dreamed 1940",
+    "bridge Tacoma Narrows, Washington"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "Federal Works Agency, Failure of the Tacoma Narrows Bridge, 1941"
+  },
+  {
+   "text": "The Tacoma Chamber of Commerce began pushing for one in nineteen twenty-three.",
+   "show": "moving archive: The Tacoma Chamber, Commerce, Tacoma",
+   "kind": "archive-video",
+   "queries": [
+    "The Tacoma Chamber Commerce Tacoma Galloping Gertie",
+    "Galloping Gertie The Tacoma Chamber",
+    "The Tacoma Chamber Commerce 1940",
+    "Tacoma Tacoma Narrows, Washington 1940"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "Federal Works Agency, Failure of the Tacoma Narrows Bridge, 1941"
+  },
+  {
+   "text": "Money was always the problem.",
+   "show": "archive photograph: Money, always, problem",
+   "kind": "archive-photo",
+   "queries": [
+    "Money always problem Galloping Gertie",
+    "Galloping Gertie Money",
+    "Money always 1940",
+    "problem Tacoma Narrows, Washington"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "Federal Works Agency, Failure of the Tacoma Narrows Bridge, 1941"
+  },
+  {
+   "text": "Tolls would not cover the cost, and the state also had to buy out a ferry contract.",
+   "show": "archive photograph: Tolls, cover, state",
+   "kind": "archive-photo",
+   "queries": [
+    "Tolls cover state Galloping Gertie",
+    "Galloping Gertie Tolls",
+    "Tolls cover 1940",
+    "state Tacoma Narrows, Washington"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "Federal Works Agency, Failure of the Tacoma Narrows Bridge, 1941"
+  },
+  {
+   "text": "A conventional design was drawn up by Washington State engineer Clark Eldridge.",
+   "show": "Moisseiff and the eight-foot plate girder design",
+   "kind": "person",
+   "queries": [
+    "Leon Moisseiff portrait",
+    "Clark Eldridge Tacoma Narrows design",
+    "Washington State Clark Eldridge conventional Galloping Gertie",
+    "Galloping Gertie Washington State 1940",
+    "Washington State Clark Eldridge 1940",
+    "conventional Tacoma Narrows, Washington"
+   ],
+   "avoid": "a face presented as a named person who is not that person",
+   "sourceNote": "Federal Works Agency, 1941: Moisseiff's plate-girder design replaced Eldridge's 25 ft truss."
+  },
+  {
+   "text": "It called for deep steel trusses under the roadway, twenty-five feet deep, to keep the deck stiff.",
+   "show": "feet",
+   "kind": "callout",
+   "queries": [
+    "steel trusses roadway Galloping Gertie",
+    "Galloping Gertie steel",
+    "steel trusses 1940",
+    "roadway Tacoma Narrows, Washington"
+   ],
+   "avoid": "a number the narration does not say, a number with no source",
+   "graphic": {
+    "template": "callout",
+    "source": "Federal Works Agency, Failure of the Tacoma Narrows Bridge, 1941",
+    "data": {
+     "value": 25,
+     "text": "feet",
+     "source": "Federal Works Agency, Failure of the Tacoma Narrows Bridge, 1941",
+     "suffix": " feet"
+    }
+   },
+   "sourceNote": "the narration's own figure; Federal Works Agency, Failure of the Tacoma Narrows Bridge, 1941"
+  },
+  {
+   "text": "But a cheaper plan came from New York.",
+   "show": "archive photograph: New York, cheaper",
+   "kind": "archive-photo",
+   "queries": [
+    "New York cheaper Galloping Gertie",
+    "Galloping Gertie New York",
+    "New York cheaper 1940",
+    "Puget Sound Tacoma 1940s New York"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "Federal Works Agency, Failure of the Tacoma Narrows Bridge, 1941"
+  },
+  {
+   "text": "Leon Moisseiff, a famous bridge designer who also worked on the Golden Gate Bridge, argued the bridge could be built for less.",
+   "show": "the people and the work named here: Leon Moisseiff, Golden Gate Bridge, Moisseiff",
+   "kind": "person",
+   "queries": [
+    "Leon Moisseiff Golden Gate Bridge Moisseiff Galloping Gertie",
+    "Galloping Gertie Leon Moisseiff",
+    "Leon Moisseiff Golden Gate Bridge 1940",
+    "Moisseiff Tacoma Narrows, Washington"
+   ],
+   "avoid": "a face presented as a named person who is not that person",
+   "sourceNote": "Federal Works Agency, Failure of the Tacoma Narrows Bridge, 1941"
+  },
+  {
+   "text": "He and a colleague had published an influential paper on how long, light suspension bridges behave.",
+   "show": "archive photograph: colleague, published, influential",
+   "kind": "archive-photo",
+   "queries": [
+    "colleague published influential Galloping Gertie",
+    "Galloping Gertie colleague",
+    "colleague published 1940",
+    "influential Tacoma Narrows, Washington"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "Federal Works Agency, Failure of the Tacoma Narrows Bridge, 1941"
+  },
+  {
+   "text": "Using that theory, he proposed stiffening the deck with plate girders only eight feet deep.",
+   "show": "archive photograph: Using, theory, proposed",
+   "kind": "archive-photo",
+   "queries": [
+    "Using theory proposed Galloping Gertie",
+    "Galloping Gertie Using",
+    "Using theory 1940",
+    "proposed Tacoma Narrows, Washington"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "Federal Works Agency, Failure of the Tacoma Narrows Bridge, 1941"
+  },
+  {
+   "text": "The cheaper design won.",
+   "show": "moving archive: cheaper, design",
+   "kind": "archive-video",
+   "queries": [
+    "cheaper design Galloping Gertie",
+    "Galloping Gertie cheaper",
+    "cheaper design 1940",
+    "Tacoma Narrows Bridge 1940 cheaper"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "Federal Works Agency, Failure of the Tacoma Narrows Bridge, 1941"
+  },
+  {
+   "text": "Construction began in November nineteen thirty-eight.",
+   "show": "moving archive: Construction, November, began",
+   "kind": "archive-video",
+   "queries": [
+    "Construction November began Galloping Gertie",
+    "Galloping Gertie Construction",
+    "Construction November 1940",
+    "began Tacoma Narrows, Washington"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "Federal Works Agency, Failure of the Tacoma Narrows Bridge, 1941"
+  },
+  {
+   "text": "The finished bridge had a main span of twenty-eight hundred feet.",
+   "show": "feet",
+   "kind": "callout",
+   "queries": [
+    "finished bridge Galloping Gertie",
+    "Galloping Gertie finished",
+    "finished bridge 1940",
+    "Galloping Gertie collapse finished"
+   ],
+   "avoid": "a number the narration does not say, a number with no source",
+   "graphic": {
+    "template": "callout",
+    "source": "Federal Works Agency, Failure of the Tacoma Narrows Bridge, 1941",
+    "data": {
+     "value": 2800,
+     "text": "feet",
+     "source": "Federal Works Agency, Failure of the Tacoma Narrows Bridge, 1941",
+     "suffix": " feet"
+    }
+   },
+   "sourceNote": "the narration's own figure; Federal Works Agency, Failure of the Tacoma Narrows Bridge, 1941"
+  },
+  {
+   "text": "Planners expected light traffic, so it had only two lanes, and it was just thirty-nine feet wide.",
+   "show": "moving archive: Planners, expected, light",
+   "kind": "archive-video",
+   "queries": [
+    "Planners expected light Galloping Gertie",
+    "Galloping Gertie Planners",
+    "Planners expected 1940",
+    "light Tacoma Narrows, Washington"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "Federal Works Agency, Failure of the Tacoma Narrows Bridge, 1941"
+  },
+  {
+   "text": "That is a very long, very narrow, very shallow ribbon of road, hanging between two towers.",
+   "show": "archive photograph: narrow, shallow, ribbon",
+   "kind": "archive-photo",
+   "queries": [
+    "narrow shallow ribbon Galloping Gertie",
+    "Galloping Gertie narrow",
+    "narrow shallow 1940",
+    "ribbon Tacoma Narrows, Washington"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "Federal Works Agency, Failure of the Tacoma Narrows Bridge, 1941"
+  },
+  {
+   "text": "Now, the engineering.",
+   "show": "the people and the work named here: Now, engineering",
+   "kind": "person",
+   "queries": [
+    "Now engineering Galloping Gertie",
+    "Galloping Gertie Now",
+    "Now engineering 1940",
+    "Tacoma Narrows Bridge construction Now"
+   ],
+   "avoid": "a face presented as a named person who is not that person",
+   "sourceNote": "Federal Works Agency, Failure of the Tacoma Narrows Bridge, 1941"
+  },
+  {
+   "text": "Picture a long plastic ruler held at both ends.",
+   "show": "the deck twisting, and the wind pushing the twist further",
+   "kind": "mechanism",
+   "queries": [
+    "Tacoma Narrows Bridge torsion collapse film",
+    "aeroelastic flutter bridge diagram",
+    "Picture plastic ruler Galloping Gertie",
+    "Galloping Gertie Picture",
+    "Picture plastic 1940",
+    "ruler Tacoma Narrows, Washington"
+   ],
+   "avoid": "a photograph standing in for a mechanism, labels the narration does not say",
+   "graphic": {
+    "template": "mechanism",
+    "source": "Federal Works Agency, 1941",
+    "data": {
+     "title": "Torsional flutter",
+     "source": "Federal Works Agency, 1941",
+     "steps": [
+      "Straight deck",
+      "Wind pushes",
+      "Deck twists",
+      "Twist feeds itself"
+     ],
+     "parts": [
+      {
+       "kind": "rect",
+       "x": 20,
+       "y": 44,
+       "width": 120,
+       "height": 3,
+       "tone": "cyan",
+       "step": 0,
+       "fill": 0.5,
+       "label": {
+        "text": "Bluff deck",
+        "x": 20,
+        "y": 41
+       }
+      },
+      {
+       "kind": "arrow",
+       "x1": 6,
+       "y1": 32,
+       "x2": 26,
+       "y2": 32,
+       "tone": "steel",
+       "step": 1,
+       "w": 0.8
+      },
+      {
+       "kind": "arrow",
+       "x1": 6,
+       "y1": 40,
+       "x2": 26,
+       "y2": 40,
+       "tone": "steel",
+       "step": 1,
+       "w": 0.8,
+       "label": {
+        "text": "Wind 40 mph",
+        "x": 28,
+        "y": 28
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M20,45 C60,34 100,56 140,45",
+       "tone": "orange",
+       "step": 2,
+       "w": 1,
+       "label": {
+        "text": "Twist grows",
+        "x": 20,
+        "y": 62
+       }
+      },
+      {
+       "kind": "arrow",
+       "x1": 132,
+       "y1": 56,
+       "x2": 132,
+       "y2": 40,
+       "tone": "red",
+       "step": 3,
+       "w": 0.8,
+       "label": {
+        "text": "More energy",
+        "x": 96,
+        "y": 70
+       }
+      },
+      {
+       "kind": "arrow",
+       "x1": 120,
+       "y1": 30,
+       "x2": 120,
+       "y2": 44,
+       "tone": "red",
+       "step": 3,
+       "w": 0.8
+      }
+     ],
+     "flows": []
+    }
+   },
+   "sourceNote": "Federal Works Agency, 1941: self-induced torsional oscillation, now called aeroelastic flutter."
+  },
+  {
+   "text": "Press its middle and let go, and it bounces.",
+   "show": "a page of the record: Press, middle, bounces",
+   "kind": "document",
+   "queries": [
+    "Press middle bounces Galloping Gertie",
+    "Galloping Gertie Press",
+    "Press middle 1940",
+    "bounces Tacoma Narrows, Washington"
+   ],
+   "avoid": "a forged or unreadable document, a memo the narration does not name",
+   "sourceNote": "Federal Works Agency, Failure of the Tacoma Narrows Bridge, 1941"
+  },
+  {
+   "text": "Twist it, and it twists back and forth.",
+   "show": "archive photograph: Twist, twists, forth",
+   "kind": "archive-photo",
+   "queries": [
+    "Twist twists forth Galloping Gertie",
+    "Galloping Gertie Twist",
+    "Twist twists 1940",
+    "forth Tacoma Narrows, Washington"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "Federal Works Agency, Failure of the Tacoma Narrows Bridge, 1941"
+  },
+  {
+   "text": "A bridge deck does the same thing.",
+   "show": "moving archive: bridge, thing",
+   "kind": "archive-video",
+   "queries": [
+    "bridge thing Galloping Gertie",
+    "Galloping Gertie bridge",
+    "bridge thing 1940",
+    "Tacoma Narrows Bridge opening 1940 bridge"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "Federal Works Agency, Failure of the Tacoma Narrows Bridge, 1941"
+  },
+  {
+   "text": "Engineers call these movements oscillations.",
+   "show": "the people and the work named here: Engineers, movements, oscillations",
+   "kind": "person",
+   "queries": [
+    "Engineers movements oscillations Galloping Gertie",
+    "Galloping Gertie Engineers",
+    "Engineers movements 1940",
+    "oscillations Tacoma Narrows, Washington"
+   ],
+   "avoid": "a face presented as a named person who is not that person",
+   "sourceNote": "Federal Works Agency, Failure of the Tacoma Narrows Bridge, 1941"
+  },
+  {
+   "text": "Normally, the deck's weight and stiffness, and the friction in the structure, damp these motions out.",
+   "show": "archive photograph: Normally, weight, stiffness",
+   "kind": "archive-photo",
+   "queries": [
+    "Normally weight stiffness Galloping Gertie",
+    "Galloping Gertie Normally",
+    "Normally weight 1940",
+    "stiffness Tacoma Narrows, Washington"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "Federal Works Agency, Failure of the Tacoma Narrows Bridge, 1941"
+  },
+  {
+   "text": "The Tacoma Narrows deck was so light, so narrow, and so shallow that it had very little defense.",
+   "show": "moving archive: The Tacoma Narrows, Tacoma, Narrows",
+   "kind": "archive-video",
+   "queries": [
+    "The Tacoma Narrows Tacoma Narrows Galloping Gertie",
+    "Galloping Gertie The Tacoma Narrows 1940",
+    "The Tacoma Narrows Tacoma 1940",
+    "Narrows Tacoma Narrows, Washington"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "Federal Works Agency, Failure of the Tacoma Narrows Bridge, 1941"
+  },
+  {
+   "text": "Workers noticed early on.",
+   "show": "moving archive: Workers, noticed, early",
+   "kind": "archive-video",
+   "queries": [
+    "Workers noticed early Galloping Gertie",
+    "Galloping Gertie Workers",
+    "Workers noticed 1940",
+    "early Tacoma Narrows, Washington"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "Federal Works Agency, Failure of the Tacoma Narrows Bridge, 1941"
+  },
+  {
+   "text": "Even while the deck was being built, it moved up and down in the wind.",
+   "show": "archive photograph: Even, built, moved",
+   "kind": "archive-photo",
+   "queries": [
+    "Even built moved Galloping Gertie",
+    "Galloping Gertie Even",
+    "Even built 1940",
+    "moved Tacoma Narrows, Washington"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "Federal Works Agency, Failure of the Tacoma Narrows Bridge, 1941"
+  },
+  {
+   "text": "The crews nicknamed the bridge Galloping Gertie.",
+   "show": "the people and the work named here: Galloping Gertie, crews, nicknamed",
+   "kind": "person",
+   "queries": [
+    "Galloping Gertie crews nicknamed Galloping Gertie",
+    "Galloping Gertie Galloping Gertie",
+    "Galloping Gertie crews 1940",
+    "nicknamed Tacoma Narrows, Washington"
+   ],
+   "avoid": "a face presented as a named person who is not that person",
+   "sourceNote": "Federal Works Agency, Failure of the Tacoma Narrows Bridge, 1941"
+  },
+  {
+   "text": "The motion kept going after the bridge opened on July first, nineteen forty.",
+   "show": "archive photograph: July, motion, bridge",
+   "kind": "archive-photo",
+   "queries": [
+    "July motion bridge Galloping Gertie",
+    "Galloping Gertie July",
+    "July motion 1940",
+    "bridge Tacoma Narrows, Washington 1940"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "Federal Works Agency, Failure of the Tacoma Narrows Bridge, 1941"
+  },
+  {
+   "text": "Engineers tried to fix it.",
+   "show": "the people and the work named here: Engineers, tried",
+   "kind": "person",
+   "queries": [
+    "Engineers tried Galloping Gertie",
+    "Galloping Gertie Engineers 1940",
+    "Engineers tried 1940",
+    "Puget Sound Tacoma 1940s Engineers"
+   ],
+   "avoid": "a face presented as a named person who is not that person",
+   "sourceNote": "Federal Works Agency, Failure of the Tacoma Narrows Bridge, 1941"
+  },
+  {
+   "text": "They attached tie-down cables from the plate girders to heavy concrete blocks on shore.",
+   "show": "moving archive: attached, tie-down, cables",
+   "kind": "archive-video",
+   "queries": [
+    "attached tie-down cables Galloping Gertie",
+    "Galloping Gertie attached",
+    "attached tie-down 1940",
+    "cables Tacoma Narrows, Washington"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "Federal Works Agency, Failure of the Tacoma Narrows Bridge, 1941"
+  },
+  {
+   "text": "Those cables snapped.",
+   "show": "archive photograph: cables, snapped",
+   "kind": "archive-photo",
+   "queries": [
+    "cables snapped Galloping Gertie",
+    "Galloping Gertie cables",
+    "cables snapped 1940",
+    "Tacoma Narrows Bridge 1940 cables"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "Federal Works Agency, Failure of the Tacoma Narrows Bridge, 1941"
+  },
+  {
+   "text": "The state also hired Frederick Farquharson, a professor at the University of Washington, to run wind tunnel tests and recommend solutions.",
+   "show": "the people and the work named here: Frederick Farquharson, University, Washington",
+   "kind": "person",
+   "queries": [
+    "Frederick Farquharson University Washington Galloping Gertie",
+    "Galloping Gertie Frederick Farquharson",
+    "Frederick Farquharson University 1940",
+    "Washington Tacoma Narrows, Washington"
+   ],
+   "avoid": "a face presented as a named person who is not that person",
+   "sourceNote": "Federal Works Agency, Failure of the Tacoma Narrows Bridge, 1941"
+  },
+  {
+   "text": "The fixes were still being studied when the bridge failed.",
+   "show": "the place as it is today: Tacoma Narrows, Washington",
+   "kind": "location-now",
+   "queries": [
+    "fixes still studied Galloping Gertie",
+    "Galloping Gertie fixes",
+    "fixes still 1940",
+    "studied Tacoma Narrows, Washington"
+   ],
+   "avoid": "a postcard view, a stock skyline of another city",
+   "sourceNote": "Federal Works Agency, Failure of the Tacoma Narrows Bridge, 1941"
+  },
+  {
+   "text": "Here is the timeline of that last morning, November seventh, nineteen forty.",
+   "show": "the narrows between Tacoma and the Kitsap Peninsula",
+   "kind": "map",
+   "queries": [
+    "Tacoma Narrows map 1940",
+    "Puget Sound Tacoma Kitsap map",
+    "November timeline morning Galloping Gertie",
+    "Galloping Gertie November 1940",
+    "November timeline 1940",
+    "morning Tacoma Narrows, Washington"
+   ],
+   "avoid": "a decorative world map, a globe, a pin on the wrong place",
+   "graphic": {
+    "template": "geomap",
+    "source": "Federal Works Agency, 1941",
+    "data": {
+     "label": "Tacoma Narrows",
+     "lat": 47.267,
+     "lon": -122.549,
+     "source": "Federal Works Agency, 1941",
+     "context": "Washington"
+    }
+   },
+   "sourceNote": "The bridge crossed the Tacoma Narrows between Tacoma and the Kitsap Peninsula."
+  },
+  {
+   "text": "At about nine forty-five, winds of roughly forty miles an hour began shaking the bridge.",
+   "show": "about 40 mph: not even a severe storm",
+   "kind": "callout",
+   "queries": [
+    "Tacoma Narrows wind speed gauge 1940",
+    "Galloping Gertie wind record",
+    "winds roughly miles Galloping Gertie",
+    "Galloping Gertie winds",
+    "winds roughly 1940",
+    "miles Tacoma Narrows, Washington"
+   ],
+   "avoid": "a number the narration does not say, a number with no source",
+   "graphic": {
+    "template": "callout",
+    "source": "Federal Works Agency, 1941",
+    "data": {
+     "value": "40",
+     "text": "miles an hour",
+     "source": "Federal Works Agency, 1941",
+     "suffix": " mph"
+    }
+   },
+   "sourceNote": "The Federal Works Agency report and the bridge's own instruments put the wind at about 40 mph."
+  },
+  {
+   "text": "This was not even a severe storm.",
+   "show": "moving archive: severe, storm",
+   "kind": "archive-video",
+   "queries": [
+    "severe storm Galloping Gertie",
+    "Galloping Gertie severe",
+    "severe storm 1940",
+    "Galloping Gertie collapse severe"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "Federal Works Agency, Failure of the Tacoma Narrows Bridge, 1941"
+  },
+  {
+   "text": "At first the deck moved up and down.",
+   "show": "the people and the work named here: moved",
+   "kind": "person",
+   "queries": [
+    "Galloping Gertie moved",
+    "Tacoma Narrows Bridge construction moved",
+    "Puget Sound water and hills 1940 1940",
+    "Puget Sound Tacoma 1940s"
+   ],
+   "avoid": "a face presented as a named person who is not that person",
+   "sourceNote": "Federal Works Agency, Failure of the Tacoma Narrows Bridge, 1941"
+  },
+  {
+   "text": "Then something changed.",
+   "show": "the people and the work named here: changed",
+   "kind": "person",
+   "queries": [
+    "Galloping Gertie changed",
+    "Tacoma Narrows Bridge 1940 changed",
+    "suspension bridge deck in wind 1940",
+    "Tacoma Narrows Bridge construction 1940"
+   ],
+   "avoid": "a face presented as a named person who is not that person",
+   "sourceNote": "Federal Works Agency, Failure of the Tacoma Narrows Bridge, 1941"
+  },
+  {
+   "text": "The deck began to twist, with one side rising while the other fell, and the twisting grew larger with every cycle.",
+   "show": "moving archive: began, twist, rising",
+   "kind": "archive-video",
+   "queries": [
+    "began twist rising Galloping Gertie",
+    "Galloping Gertie began",
+    "began twist 1940",
+    "rising Tacoma Narrows, Washington"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "Federal Works Agency, Failure of the Tacoma Narrows Bridge, 1941"
+  },
+  {
+   "text": "A newspaper editor named Leonard Coatsworth was driving across.",
+   "show": "Coatsworth's car on the twisting deck",
+   "kind": "archive-video",
+   "queries": [
+    "Leonard Coatsworth car Tacoma Narrows",
+    "Galloping Gertie dog Tubby",
+    "Leonard Coatsworth newspaper editor Galloping Gertie",
+    "Galloping Gertie Leonard Coatsworth",
+    "Leonard Coatsworth newspaper 1940",
+    "editor Tacoma Narrows, Washington"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "Coatsworth's own account, and the film shot that morning by Barney Elliott."
+  },
+  {
+   "text": "His car began to slide from side to side on the roadway.",
+   "show": "the people and the work named here: began, slide, roadway",
+   "kind": "person",
+   "queries": [
+    "began slide roadway Galloping Gertie",
+    "Galloping Gertie began 1940",
+    "began slide 1940",
+    "roadway Tacoma Narrows, Washington 1940"
+   ],
+   "avoid": "a face presented as a named person who is not that person",
+   "sourceNote": "Federal Works Agency, Failure of the Tacoma Narrows Bridge, 1941"
+  },
+  {
+   "text": "He got out, and crawled along the deck on his hands and knees toward the towers.",
+   "show": "moving archive: crawled, hands, knees",
+   "kind": "archive-video",
+   "queries": [
+    "crawled hands knees Galloping Gertie",
+    "Galloping Gertie crawled",
+    "crawled hands 1940",
+    "knees Tacoma Narrows, Washington"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "Federal Works Agency, Failure of the Tacoma Narrows Bridge, 1941"
+  },
+  {
+   "text": "His daughter's dog, Tubby, was left in the car.",
+   "show": "archive photograph: Tubby, daughter",
+   "kind": "archive-photo",
+   "queries": [
+    "Tubby daughter Galloping Gertie",
+    "Galloping Gertie Tubby",
+    "Tubby daughter 1940",
+    "Tacoma Narrows Bridge opening 1940 Tubby"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "Federal Works Agency, Failure of the Tacoma Narrows Bridge, 1941"
+  },
+  {
+   "text": "At about eleven o'clock, the center of the bridge broke apart, and the span fell into the water below.",
+   "show": "archive photograph: clock, center, bridge",
+   "kind": "archive-photo",
+   "queries": [
+    "clock center bridge Galloping Gertie",
+    "Galloping Gertie clock",
+    "clock center 1940",
+    "bridge Tacoma Narrows, Washington Tacoma Narrows, Washington"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "Federal Works Agency, Failure of the Tacoma Narrows Bridge, 1941"
+  },
+  {
+   "text": "The dog was the only reported death.",
+   "show": "a page of the record: reported, death",
+   "kind": "document",
+   "queries": [
+    "reported death Galloping Gertie",
+    "Galloping Gertie reported",
+    "reported death 1940",
+    "Puget Sound Tacoma 1940s reported"
+   ],
+   "avoid": "a forged or unreadable document, a memo the narration does not name",
+   "sourceNote": "Federal Works Agency, Failure of the Tacoma Narrows Bridge, 1941"
+  },
+  {
+   "text": "So what actually happened?",
+   "show": "archive photograph: actually, happened",
+   "kind": "archive-photo",
+   "queries": [
+    "actually happened Galloping Gertie",
+    "Galloping Gertie actually",
+    "actually happened 1940",
+    "Tacoma Narrows Bridge 1940 actually"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "Federal Works Agency, Failure of the Tacoma Narrows Bridge, 1941"
+  },
+  {
+   "text": "For decades, textbooks said it was resonance, like a singer shattering a glass.",
+   "show": "archive photograph: decades, textbooks, resonance",
+   "kind": "archive-photo",
+   "queries": [
+    "decades textbooks resonance Galloping Gertie",
+    "Galloping Gertie decades",
+    "decades textbooks 1940",
+    "resonance Tacoma Narrows, Washington"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "Federal Works Agency, Failure of the Tacoma Narrows Bridge, 1941"
+  },
+  {
+   "text": "The truth is more subtle, and more interesting.",
+   "show": "moving archive: truth, subtle, interesting",
+   "kind": "archive-video",
+   "queries": [
+    "truth subtle interesting Galloping Gertie",
+    "Galloping Gertie truth",
+    "truth subtle 1940",
+    "interesting Tacoma Narrows, Washington"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "Federal Works Agency, Failure of the Tacoma Narrows Bridge, 1941"
+  },
+  {
+   "text": "Wind flowing past a bluff deck can create aeroelastic flutter.",
+   "show": "archive photograph: Wind, flowing, bluff",
+   "kind": "archive-photo",
+   "queries": [
+    "Wind flowing bluff Galloping Gertie",
+    "Galloping Gertie Wind",
+    "Wind flowing 1940",
+    "bluff Tacoma Narrows, Washington"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "Federal Works Agency, Failure of the Tacoma Narrows Bridge, 1941"
+  },
+  {
+   "text": "The deck twists.",
+   "show": "archive photograph: twists",
+   "kind": "archive-photo",
+   "queries": [
+    "Galloping Gertie twists",
+    "Galloping Gertie collapse twists",
+    "1940s American car on a bridge 1940",
+    "Tacoma Narrows Bridge opening 1940"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "Federal Works Agency, Failure of the Tacoma Narrows Bridge, 1941"
+  },
+  {
+   "text": "That twist changes how the wind pushes on it.",
+   "show": "moving archive: twist, changes, pushes",
+   "kind": "archive-video",
+   "queries": [
+    "twist changes pushes Galloping Gertie",
+    "Galloping Gertie twist 1940",
+    "twist changes 1940",
+    "pushes Tacoma Narrows, Washington"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "Federal Works Agency, Failure of the Tacoma Narrows Bridge, 1941"
+  },
+  {
+   "text": "And that push twists the deck even more.",
+   "show": "archive photograph: twists",
+   "kind": "archive-photo",
+   "queries": [
+    "Galloping Gertie twists 1940",
+    "Puget Sound Tacoma 1940s twists",
+    "Puget Sound water and hills 1940 Tacoma Narrows, Washington",
+    "Galloping Gertie collapse 1940"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "Federal Works Agency, Failure of the Tacoma Narrows Bridge, 1941"
+  },
+  {
+   "text": "It is a feedback loop.",
+   "show": "archive photograph: feedback",
+   "kind": "archive-photo",
+   "queries": [
+    "Galloping Gertie feedback",
+    "Tacoma Narrows Bridge construction feedback",
+    "suspension bridge deck in wind 1940 1940",
+    "Puget Sound Tacoma 1940s 1940"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "Federal Works Agency, Failure of the Tacoma Narrows Bridge, 1941"
+  },
+  {
+   "text": "Above a wind speed of about thirty-five miles an hour, each twist added energy faster than the structure could shed it.",
+   "show": "miles an hour",
+   "kind": "callout",
+   "queries": [
+    "speed miles twist Galloping Gertie",
+    "Galloping Gertie speed",
+    "speed miles 1940",
+    "twist Tacoma Narrows, Washington"
+   ],
+   "avoid": "a number the narration does not say, a number with no source",
+   "graphic": {
+    "template": "callout",
+    "source": "Federal Works Agency, Failure of the Tacoma Narrows Bridge, 1941",
+    "data": {
+     "value": 35,
+     "text": "miles an hour",
+     "source": "Federal Works Agency, Failure of the Tacoma Narrows Bridge, 1941",
+     "suffix": " miles an hour"
+    }
+   },
+   "sourceNote": "the narration's own figure; Federal Works Agency, Failure of the Tacoma Narrows Bridge, 1941"
+  },
+  {
+   "text": "The motion grew without limit, until the steel gave way.",
+   "show": "archive photograph: motion, limit, steel",
+   "kind": "archive-photo",
+   "queries": [
+    "motion limit steel Galloping Gertie",
+    "Galloping Gertie motion",
+    "motion limit 1940",
+    "steel Tacoma Narrows, Washington"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "Federal Works Agency, Failure of the Tacoma Narrows Bridge, 1941"
+  },
+  {
+   "text": "A federal commission studied the collapse.",
+   "show": "the commission's report on the failure",
+   "kind": "document",
+   "queries": [
+    "Federal Works Agency Tacoma Narrows report 1941",
+    "Tacoma Narrows commission findings",
+    "federal commission studied Galloping Gertie",
+    "Galloping Gertie federal",
+    "federal commission 1940",
+    "studied Tacoma Narrows, Washington 1940"
+   ],
+   "avoid": "a forged or unreadable document, a memo the narration does not name",
+   "sourceNote": "Federal Works Agency, 1941; the board included Othmar Ammann and Theodore von Karman."
+  },
+  {
+   "text": "Its board included the famed engineers Othmar Ammann and Theodore von Kármán.",
+   "show": "the people and the work named here: Othmar Ammann, Theodore, board",
+   "kind": "person",
+   "queries": [
+    "Othmar Ammann Theodore board Galloping Gertie",
+    "Galloping Gertie Othmar Ammann",
+    "Othmar Ammann Theodore 1940",
+    "board Tacoma Narrows, Washington"
+   ],
+   "avoid": "a face presented as a named person who is not that person",
+   "sourceNote": "Federal Works Agency, Failure of the Tacoma Narrows Bridge, 1941"
+  },
+  {
+   "text": "They looked at several possible causes, including self-induced vibration, but did not draw one definitive conclusion.",
+   "show": "archive photograph: looked, several, possible",
+   "kind": "archive-photo",
+   "queries": [
+    "looked several possible Galloping Gertie",
+    "Galloping Gertie looked",
+    "looked several 1940",
+    "possible Tacoma Narrows, Washington"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "Federal Works Agency, Failure of the Tacoma Narrows Bridge, 1941"
+  },
+  {
+   "text": "What the world learned was clear all the same.",
+   "show": "archive photograph: world, learned, clear",
+   "kind": "archive-photo",
+   "queries": [
+    "world learned clear Galloping Gertie",
+    "Galloping Gertie world",
+    "world learned 1940",
+    "clear Tacoma Narrows, Washington"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "Federal Works Agency, Failure of the Tacoma Narrows Bridge, 1941"
+  },
+  {
+   "text": "A bridge is not just a structure.",
+   "show": "moving archive: bridge, structure",
+   "kind": "archive-video",
+   "queries": [
+    "bridge structure Galloping Gertie",
+    "Galloping Gertie bridge 1940",
+    "bridge structure 1940",
+    "Tacoma Narrows Bridge 1940 bridge"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "Federal Works Agency, Failure of the Tacoma Narrows Bridge, 1941"
+  },
+  {
+   "text": "It is a shape in moving air.",
+   "show": "archive photograph: shape, moving",
+   "kind": "archive-photo",
+   "queries": [
+    "shape moving Galloping Gertie",
+    "Galloping Gertie shape",
+    "shape moving 1940",
+    "Galloping Gertie collapse shape"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "Federal Works Agency, Failure of the Tacoma Narrows Bridge, 1941"
+  },
+  {
+   "text": "What changed afterward?",
+   "show": "archive photograph: changed, afterward",
+   "kind": "archive-photo",
+   "queries": [
+    "changed afterward Galloping Gertie",
+    "Galloping Gertie changed 1940",
+    "changed afterward 1940",
+    "Tacoma Narrows Bridge construction changed"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "Federal Works Agency, Failure of the Tacoma Narrows Bridge, 1941"
+  },
+  {
+   "text": "Engineers began to take aerodynamics seriously.",
+   "show": "the people and the work named here: Engineers, began, aerodynamics",
+   "kind": "person",
+   "queries": [
+    "Engineers began aerodynamics Galloping Gertie",
+    "Galloping Gertie Engineers Tacoma Narrows, Washington",
+    "Engineers began 1940",
+    "aerodynamics Tacoma Narrows, Washington"
+   ],
+   "avoid": "a face presented as a named person who is not that person",
+   "sourceNote": "Federal Works Agency, Failure of the Tacoma Narrows Bridge, 1941"
+  },
+  {
+   "text": "Research into bridge aeroelasticity boomed.",
+   "show": "archive photograph: Research, bridge, aeroelasticity",
+   "kind": "archive-photo",
+   "queries": [
+    "Research bridge aeroelasticity Galloping Gertie",
+    "Galloping Gertie Research",
+    "Research bridge 1940",
+    "aeroelasticity Tacoma Narrows, Washington"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "Federal Works Agency, Failure of the Tacoma Narrows Bridge, 1941"
+  },
+  {
+   "text": "Wind tunnel testing of designs eventually became standard practice, and that influence shows in every long-span suspension bridge built since.",
+   "show": "archive photograph: Wind, tunnel, testing",
+   "kind": "archive-photo",
+   "queries": [
+    "Wind tunnel testing Galloping Gertie",
+    "Galloping Gertie Wind 1940",
+    "Wind tunnel 1940",
+    "testing Tacoma Narrows, Washington"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "Federal Works Agency, Failure of the Tacoma Narrows Bridge, 1941"
+  },
+  {
+   "text": "A new Tacoma Narrows Bridge opened in nineteen fifty, using the old towers' foundations and cable anchorages.",
+   "show": "the 1950 bridge and the wreckage as a reef",
+   "kind": "location-now",
+   "queries": [
+    "Tacoma Narrows Bridge 1950",
+    "Tacoma Narrows wreckage dive reef",
+    "Tacoma Narrows Bridge Tacoma Narrows Galloping Gertie",
+    "Galloping Gertie Tacoma Narrows Bridge 1940",
+    "Tacoma Narrows Bridge Tacoma 1940",
+    "Narrows Tacoma Narrows, Washington 1940"
+   ],
+   "avoid": "a postcard view, a stock skyline of another city",
+   "sourceNote": "The second Tacoma Narrows Bridge opened in 1950 on the old foundations; the wreckage is a dive site."
+  },
+  {
+   "text": "The wreckage that fell into the water now serves as an artificial reef.",
+   "show": "archive photograph: wreckage, water, serves",
+   "kind": "archive-photo",
+   "queries": [
+    "wreckage water serves Galloping Gertie",
+    "Galloping Gertie wreckage",
+    "wreckage water 1940",
+    "serves Tacoma Narrows, Washington"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "Federal Works Agency, Failure of the Tacoma Narrows Bridge, 1941"
+  },
+  {
+   "text": "One more detail.",
+   "show": "archive photograph: detail",
+   "kind": "archive-photo",
+   "queries": [
+    "Galloping Gertie detail",
+    "Tacoma Narrows Bridge opening 1940 detail",
+    "1940s American car on a bridge 1940 1940",
+    "Tacoma Narrows Bridge 1940"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "Federal Works Agency, Failure of the Tacoma Narrows Bridge, 1941"
+  },
+  {
+   "text": "Years before it opened, at a conference, another famous bridge engineer, David Steinman, publicly predicted this bridge would fail.",
+   "show": "Steinman, who predicted the failure",
+   "kind": "person",
+   "queries": [
+    "David Steinman bridge engineer portrait",
+    "David Steinman Tacoma Narrows prediction",
+    "Years David Steinman opened Galloping Gertie",
+    "Galloping Gertie Years",
+    "Years David Steinman 1940",
+    "opened Tacoma Narrows, Washington"
+   ],
+   "avoid": "a face presented as a named person who is not that person",
+   "sourceNote": "Steinman publicly predicted the bridge would fail, years before it opened."
+  },
+  {
+   "text": "The design was cheaper, lighter, and more elegant.",
+   "show": "archive photograph: design, cheaper, lighter",
+   "kind": "archive-photo",
+   "queries": [
+    "design cheaper lighter Galloping Gertie",
+    "Galloping Gertie design",
+    "design cheaper 1940",
+    "lighter Tacoma Narrows, Washington"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "Federal Works Agency, Failure of the Tacoma Narrows Bridge, 1941"
+  },
+  {
+   "text": "It was also unproven.",
+   "show": "archive photograph: unproven",
+   "kind": "archive-photo",
+   "queries": [
+    "Galloping Gertie unproven",
+    "Galloping Gertie collapse unproven",
+    "Puget Sound water and hills 1940 Galloping Gertie: the Tacoma Narrows Bridge",
+    "Tacoma Narrows Bridge opening 1940 1940"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "Federal Works Agency, Failure of the Tacoma Narrows Bridge, 1941"
+  },
+  {
+   "text": "Galloping Gertie lasted about four months.",
+   "show": "months",
+   "kind": "callout",
+   "queries": [
+    "Galloping Gertie Galloping Gertie Galloping Gertie",
+    "Galloping Gertie Galloping Gertie 1940",
+    "Galloping Gertie Galloping 1940",
+    "Gertie Tacoma Narrows, Washington"
+   ],
+   "avoid": "a number the narration does not say, a number with no source",
+   "graphic": {
+    "template": "callout",
+    "source": "Federal Works Agency, Failure of the Tacoma Narrows Bridge, 1941",
+    "data": {
+     "value": 4,
+     "text": "months",
+     "source": "Federal Works Agency, Failure of the Tacoma Narrows Bridge, 1941",
+     "suffix": " months"
+    }
+   },
+   "sourceNote": "the narration's own figure; Federal Works Agency, Failure of the Tacoma Narrows Bridge, 1941"
+  },
+  {
+   "text": "But the lesson it left behind is still holding up every long bridge in America.",
+   "show": "archive photograph: America, lesson, behind",
+   "kind": "archive-photo",
+   "queries": [
+    "America lesson behind Galloping Gertie",
+    "Galloping Gertie America",
+    "America lesson 1940",
+    "behind Tacoma Narrows, Washington"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "Federal Works Agency, Failure of the Tacoma Narrows Bridge, 1941"
+  }
+ ]
+}
