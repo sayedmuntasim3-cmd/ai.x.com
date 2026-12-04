@@ -60,9 +60,20 @@ export function beatCount(/** @type {number} */ seconds, /** @type {number} */ c
   return Math.max(1, Math.min(need, room));
 }
 
+const KIT_NAMES = ["mechanism", "geomap", "datachart", "callout"];
+/**
+ * A card whose picture is a finished motion-kit graphic (render/graphics/motion-kit.mjs): named by the shot plan, or a
+ * chart with 2+ bars, or a one-place map. Marked once here as `kit`; the renderer and the critic respect the mark.
+ */
+export function isKitCard(/** @type {any} */ v) {
+  if (v.kit === true) return true;
+  if (v.type !== "card") return false;
+  return KIT_NAMES.includes(v.graphic?.template) || (v.chart?.bars?.length >= 2) || Boolean(v.map && !v.map.to);
+}
+
 /** A designed moment keeps its own timing: counters, maps, charts, kinetic type, graphics, chapter titles. */
 function designed(/** @type {any} */ v) {
-  return v.type !== "clip" || Boolean(v.counter || v.map || v.chart || v.graphic || v.kinetic || v.split || v.moment || v.highlight);
+  return isKitCard(v) || v.type !== "clip" || Boolean(v.counter || v.map || v.chart || v.graphic || v.kinetic || v.split || v.moment || v.highlight);
 }
 
 /**
@@ -89,6 +100,8 @@ export function paceVideo(video, o = {}) {
     const ceiling = shotCeiling({ at: v.start, text: `${sayAt(v.start, v.end)} ${v.brief ?? ""}`, tensionAhead });
     // A still is never split (its beats would be the same picture twice): it gets motion instead. One told to
     // hold (no camera move, not written by the script: a written static is kept) for over 5 s is given a slow push.
+    // A finished kit graphic (v.kit, marked once by the renderer) is never split and never punched in.
+    if (isKitCard(v)) { const { punchIns, shakes, ...rest } = v; out.push({ ...rest, kit: true }); continue; }
     if (v.still) {
       if (seconds > PACE.stillHold && (!v.move || (v.move.kind === "hold" && !v.move.locked))) { out.push({ ...v, move: { kind: "push", amount: 0.04, dir: 1, ease: "linear", why: `a still held ${seconds.toFixed(1)} s gets a slow push (nothing sits over ${PACE.stillHold} s without movement)` } }); held += 1; }
       else out.push(v);
