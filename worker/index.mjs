@@ -20,6 +20,8 @@
  *   GET  /api/youtube/callback       Google returns here; the refresh token is kept in R2
  *   POST /api/films/:id/retention    { video } -> learn where viewers left the published film   (Bearer STUDIO_TOKEN)
  *   POST /api/films/:id/render       start the GitHub render (MP4, Shorts, thumbnails)   (Bearer STUDIO_TOKEN)
+ *   POST /api/coach                  { text, topic? } -> the script coach's one free-brain pass on the owner's draft
+ *                                    (the code itself runs in the studio page; nothing is rewritten)   (Bearer STUDIO_TOKEN)
  *   POST /api/illustrate             { prompt } -> a labelled-style documentary illustration from Workers AI
  *                                    FLUX.1 schnell (task D3; free daily allocation)      (Bearer STUDIO_TOKEN)
  *   POST /api/films/:id/resume       { budgetUsd? } -> continue a failed or budget-stopped film; finished stages are kept   (Bearer STUDIO_TOKEN)
@@ -61,6 +63,7 @@ import { superviseFilm } from "../engine/src/supervise.mjs";
 import { windowNeeds } from "../engine/src/bossism.mjs";
 import { renderNeed } from "../engine/src/device-profile.mjs";
 import { msg } from "../engine/src/messages.mjs";
+import { coachWithBrain } from "../engine/src/script-coach.mjs";
 import { handleJobs, studioQueue, summary } from "./jobs-api.mjs";
 import { anthropicBatchModel, permanentError, savingModel } from "./anthropic.mjs";
 import { brainFromEnv, brainHealth } from "./brain.mjs";
@@ -478,6 +481,20 @@ export default {
       // through the `ai` binding, inside the free daily allocation. The caller (render/asset-rank/rerank.mjs)
       // burns the "Illustration" label into the picture, keeps it under 15 % of the film and lists the prompt
       // in the rights report; this route only draws.
+      // The script coach's optional free-brain pass (BIG-4 part 1): the studio's Script coach tab
+      // runs the code itself in the browser; this route adds one free brain's advice on the owner's
+      // draft and never rewrites his words.
+      if (url.pathname === "/api/coach" && request.method === "POST") {
+        if (!env.STUDIO_TOKEN) return json({ error: "Set the STUDIO_TOKEN secret first." }, 503);
+        if (!sameToken((request.headers.get("authorization") ?? "").replace(/^Bearer\\s+/i, ""), env.STUDIO_TOKEN)) return json({ error: "Wrong studio token." }, 401);
+        const body = /** @type {any} */ (await request.json().catch(() => ({})));
+        const text = String(body?.text ?? "").slice(0, 120000);
+        if (!text.trim()) return json({ error: "Give the draft." }, 400);
+        const brain = brainFromEnv(env);
+        if (!brain.ok) return json({ error: "No free brain is connected.", detail: brain.error }, 503);
+        const report = await coachWithBrain({ text, topic: String(body?.topic ?? "").slice(0, 300), brain: brain.model, maxCalls: 1 });
+        return json({ report });
+      }
       if (url.pathname === "/api/illustrate" && request.method === "POST") {
         if (!env.STUDIO_TOKEN) return json({ error: "Set the STUDIO_TOKEN secret first." }, 503);
         if (!sameToken((request.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, ""), env.STUDIO_TOKEN)) return json({ error: "Wrong studio token." }, 401);
