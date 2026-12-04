@@ -16,7 +16,12 @@ The owner paid for a team of 151 roles (`engine/src/agent-roster.mjs`, `ROLE_STA
 | Picture in the story's place (**new**, `film-agents.mjs` `storyPlace`) | not yet (needs the shot plan's subjects) | yes → `agents-plan.json` |
 | Viewer panel (`audience-panel-review`) | yes (viewer stage, model) | yes, APPLIED (`voice-crew.mjs` `voicePanel`; the Boss round in `voice-boss.mjs` re-plans the scenes it names once before render, then re-runs the panel: `boss-review.json`/`.md`) |
 | Boss revision round (`bossism.mjs` LIMITS, `revisionPlan` style) | yes (`supervise.mjs`: review, redo weak stages) | yes, before render (**new**, `voice-boss.mjs`: panel leaves, QA, story-place and script findings re-plan the named scenes once; code-only when no brain) |
-| Title, description, chapters, tags (`audience-title`, `audience-metadata`) | yes (S7, model) | yes (**new**, `voice-crew.mjs` `packagingPack` → `packaging.json`) |
+| Title, description, chapters, tags (`audience-title`, `audience-metadata`) | yes (S7, model) | yes (`voice-crew.mjs` `packagingPack` → `packaging.json`) |
+| Upload kit: 10 titles, description with sources, chapters, tags, hashtags, pinned comment, re-hook, 3 thumbnail briefs (**new**, `upload-kit.mjs`) | yes (S7) | yes → `upload-kit.json`, `upload-kit.md`, film page section "Upload kit" |
+| Safe for YouTube and advertisers: defamation, sensitive context, claim language (**new**, `film-safety.mjs`) | yes (QA rights pass) | yes, advice with timecodes (never an edit of his words) → `upload-kit.md` |
+| Captions `.srt` from the real word timings (**new**, `subtitles.mjs`) | yes (S8) | yes → `film.srt` |
+| Voice repair judgement (**new**, `voice-repair.mjs`; the chain already `voice-chain.mjs`) | — | yes → `voice-repair.json`; the original voice is kept when the cleaning measures worse |
+| Shot variety, chapter openings, provider coverage, archive grade (**new**, `picture-craft.mjs`) | yes (`film-agents.mjs`, `render/asset-rank`) | yes → `picture-craft.json`; archive stills are graded first in `render/render-film.mjs` |
 | Picture and edit agents on the master (**new**, `render/film-agents.mjs`) | yes (`render-film.mjs` runs them on any film it renders) | yes (same renderer) |
 | Taste: full frame, logos, repeats, black text cards (`picture-taste.mjs`, #123/#126) | yes | yes |
 | Critic and release gate, auto-fix re-pick (`critic.mjs`, `release-gate.mjs`, `autofix.mjs`) | yes | yes |

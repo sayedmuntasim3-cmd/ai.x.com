@@ -255,7 +255,7 @@ export async function loadFilmPage(store) {
   }));
   /** @type {Record<string, string | null>} */
   const docs = {};
-  await Promise.all(["s01", "s2", "s3", "s4", "s6", "s7"].map(async (k) => { docs[k] = await store.get(`${k}.md`); }));
+  await Promise.all(["s01", "s2", "s3", "s4", "s6", "s7", "upload-kit"].map(async (k) => { docs[k] = await store.get(`${k}.md`); }));
   const [research, filmCheck, qa, fixLog, originality, render, packaging] = await Promise.all([json("research.json"), json("film-check.json"), json("qa.json"), json("fix-log.json"), json("originality.json"), json("render.json"), json("packaging.json")]);
   return { run, chapters, s5, media, research, filmCheck, qa, fixLog: Array.isArray(fixLog) ? fixLog : null, docs, originality, render, packaging };
 }
@@ -442,6 +442,7 @@ export function renderFilmPage(d) {
 ${creditsHtml(d)}
 <section id="qa"><div class="section-head"><h2>QA report</h2></div>${doc("s6", "S6 whole-film QA", true) || `<p class="small">Not written yet.</p>`}</section>
 <section id="publish"><div class="section-head"><h2>Publishing pack</h2></div>${doc("s7", "S7 titles, description, chapters, Shorts", true) || `<p class="small">Not written yet.</p>`}</section>
+<section id="upload-kit"><div class="section-head"><h2>Upload kit</h2></div>${doc("upload-kit", "Squad 10: 10 titles, description with sources, chapters, tags, hashtags, pinned comment, the mid-film re-hook, 3 thumbnails, safety advice and the checks", true) || `<p class="small">Not written yet.</p>`}</section>
 ${d.packaging ? `<section id="packaging"><div class="section-head"><h2>Packaging (B5)</h2></div><div class="small">Titles, thumbnail briefs, chapters and tags built from the film.</div>${(d.packaging.top3 ?? (d.packaging.titles ?? []).map((/** @type {any} */ t) => ({ title: t, score: "" }))).map((/** @type {any} */ t) => `<p><b>${esc(t.title ?? t)}</b>${t.score !== "" && t.score !== undefined ? ` <span class="small">score ${esc(t.score)}</span>` : ""}</p>`).join("")}${d.packaging.description ? `<p class="small">${esc(d.packaging.description)}</p>` : ""}${(d.packaging.thumbnails ?? []).map((/** @type {any} */ t) => `<p class="small">${esc(t.id)}: ${esc(t.words)} (${esc(t.width)}×${esc(t.height)})</p>`).join("")}${(d.packaging.chapters ?? []).map((/** @type {any} */ c) => `<p class="small">${esc(c.stamp)} ${esc(c.title)}</p>`).join("")}${d.packaging.tags?.length ? `<p class="small">Tags: ${esc(d.packaging.tags.join(", "))}</p>` : ""}</section>` : ""}
 <section id="plan"><div class="section-head"><h2>Plan and bibles</h2></div>${[doc("s01", "S0–S1 intake, angle and titles"), doc("s2", "S2 claim ledger"), doc("s3", "S3 story architecture"), doc("s4", "S4 production bibles")].join("") || `<p class="small">Not written yet.</p>`}</section>
 <p class="small">Rebuilt from the run's files each time this page opens.</p>

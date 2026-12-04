@@ -19,6 +19,7 @@ import { synthSounds } from "./sfx-synth.mjs";
 import { fillGraphicFor, graphicFor, isKitShot } from "./graphics/from-shot.mjs";
 import { renderGraphicFile, loadPlaywright } from "./graphics/render-graphic.mjs";
 import { houseLook } from "./look.mjs";
+import { archiveGrade, gradeAsArchive } from "../engine/src/picture-craft.mjs";
 import { depthMaps, depthMoveFor, renderDepthShot } from "./depth/depth.mjs";
 
 /** Levels of the synthesised edit sounds in the effects mix. */
@@ -679,8 +680,12 @@ export async function renderFilm(o) {
           // drawn above
         } else {
           input = ["-loop", "1", "-framerate", String(t.fps), "-i", shot.plate];
-          if (shot.filter) chain.push(shot.filter, "setsar=1", LOOK);
-          else chain.push(`${stillMove(v.focus, false, i, n, v.move)}:d=1:s=${W}x${H}:fps=${t.fps}`, "setsar=1", LOOK);
+          // An archive photograph is restored before it moves (gentle denoise, deband, sharpen, a clean upscale
+          // of a small still); a modern stock picture or a video clip is never graded as archive
+          // (engine/src/picture-craft.mjs). The grade sits first in the chain, under the film's own look.
+          const grade = gradeAsArchive(v) ? archiveGrade({ width: shot.content?.width, height: shot.content?.height }) : "";
+          if (shot.filter) chain.push(grade ? `${grade},${shot.filter}` : shot.filter, "setsar=1", LOOK);
+          else chain.push(`${grade ? grade + "," : ""}${stillMove(v.focus, false, i, n, v.move)}:d=1:s=${W}x${H}:fps=${t.fps}`, "setsar=1", LOOK);
         }
       } catch (error) {
         stats.clipsFailed += 1;

@@ -132,7 +132,10 @@ test("every agent's real status is recorded: code, a Claude stage, or not built 
   const quranUnwired = ["quran-translation-curator", "quran-meaning-researcher", "quran-visual-matcher", "quran-visual-adab-guard", "quran-arabic-typographer", "quran-islamic-reviewer"];
   assert.ok(quranUnwired.every((id) => ROLE_STATUS[id][0] === "planned"), "a Quran role no run reaches is still planned");
   assert.equal(ROLE_STATUS["intake-transcriber"][0], "code", "the voice run transcribes its own audio");
-  assert.equal(ROLE_STATUS["voice-repair-engineer"][0], "planned", "no noise repair exists yet");
+  // 4 Dec 2026: the noise repair runs in the master's chain and the judgement that keeps the original is built
+  // (engine/src/voice-repair.mjs), so the role is code now, never planned.
+  assert.equal(ROLE_STATUS["voice-repair-engineer"][0], "code", "the repair chain and its judgement exist");
+  assert.ok(ROLE_STATUS["voice-repair-engineer"][1].includes("voice-repair.mjs"), "the repair role names its file");
   // 28 Nov 2026: the picture, edit and research agents the Apollo film showed missing are code checks; each names its file.
   const crew = { "research-freshness": "script-agents.mjs", "research-geography": "script-agents.mjs", "research-peer-review": "script-agents.mjs", "story-exposition": "script-agents.mjs", "cinematography-composition": "film-agents.mjs", "color-exposure": "film-agents.mjs", "color-white-balance": "film-agents.mjs", "color-artifact-check": "film-agents.mjs", "quality-artifact-qc": "film-agents.mjs", "editing-continuity-match": "film-agents.mjs", "editing-intro-outro": "film-agents.mjs", "animation-diagram-builder": "film-agents.mjs", "cinematography-visual-metaphor": "film-agents.mjs" };
   for (const [id, file] of Object.entries(crew)) {

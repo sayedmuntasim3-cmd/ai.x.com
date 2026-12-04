@@ -11,6 +11,10 @@
 import { VIEWER_SYSTEM } from "./film-run.mjs";
 import { runScriptAgents, sentencesOf } from "./script-agents.mjs";
 import { thumbnailBriefs, rankTitles } from "./packaging.mjs";
+import { KIT, uploadKit } from "./upload-kit.mjs";
+import { privacyAdvice, safetyAdvice } from "./film-safety.mjs";
+import { pictureCraft } from "./picture-craft.mjs";
+import { subtitlesFor } from "./subtitles.mjs";
 
 /** Words a title never uses: promises a documentary cannot keep. */
 export const BANNED_TITLE = /\b(shocking|you won'?t believe|insane|unbelievable|gone wrong|destroyed|exposed|secret they|100% true|must watch)\b/i;
@@ -28,7 +32,7 @@ const clip = (s, n) => (s.length > n ? s.slice(0, n - 1).replace(/\s+\S*$/, "") 
 /**
  * Title, description, chapters and tags for the upload, from the film's own words and structure.
  * Chapters follow YouTube's rules: the first at 0:00, at least three, each at least 10 seconds long.
- * @param {{ topic?: string, scenes: { sc: string, start: number, end: number, narration: string }[], structure?: any, durationSeconds?: number }} o
+ * @param {{ topic?: string, scenes: { sc: string, start: number, end: number, narration: string, words?: any[] }[], structure?: any, durationSeconds?: number, sources?: any[], sponsoredBy?: string, script?: string }} o
  */
 export function packagingPack(o) {
   const sections = (o.structure?.sections ?? []).filter((/** @type {any} */ s) => Number.isFinite(s.start));
@@ -62,8 +66,33 @@ export function packagingPack(o) {
     { code: "chapters-youtube-rules", ok: usable && chapters[0].at === 0, detail: usable ? "" : `only ${chapters.length} chapter(s): YouTube needs 3` },
   ];
   const ranked = rankTitles(titles, { narration: o.scenes.map((s) => s.narration).join(" ") });
-  const thumbnails = thumbnailBriefs({ words: [], title: titles[0] ?? clip(topic, 70) });
-  return { title: titles[0] ?? clip(topic, 70), titles, top3: ranked.top3, thumbnails, description, chapters: usable ? chapters : [], tags, checks };
+  // Squad 10's full craft on the same words (engine/src/upload-kit.mjs): ten ranked titles, the title contract,
+  // the description with its sources, chapters from the real timings, tags and hashtags, the pinned comment,
+  // the mid-film re-hook and the three thumbnail briefs. The material above stays as the code-only fallback.
+  const words = o.scenes.flatMap((/** @type {any} */ s) => s.words ?? []);
+  const opening = o.scenes.filter((/** @type {any} */ s) => s.start < KIT.contractSeconds).map((/** @type {any} */ s) => s.narration).join(" ");
+  const kit = uploadKit({
+    topic,
+    scenes: o.scenes,
+    structure: o.structure,
+    durationSeconds: total,
+    candidates: titles,
+    opening,
+    thumbWords: [],
+    sources: o.sources ?? [],
+    educational: /\b(invest|investment|money|market|stock|shares|econom)\w*/i.test(topic),
+    medical: /\b(health|medical|disease|hospital|surgery|symptom)\w*/i.test(topic),
+    sponsoredBy: o.sponsoredBy,
+  });
+  // Safe for YouTube and advertisers (engine/src/film-safety.mjs): advice with timecodes, never an edit of his words.
+  const safety = safetyAdvice(o.scenes, { entities: o.structure?.entities ?? [], living: true });
+  // The .srt from the real word timings (engine/src/subtitles.mjs): names take the script's spelling.
+  const subtitles = words.length ? subtitlesFor(words, { script: o.script ?? "" }) : { cues: [], checks: [], srt: "", ok: true, namesFixed: [] };
+  const thumbnails = kit.thumbnails;
+  const checks2 = [...checks.filter((c) => c.code !== "title-length"), ...kit.checks.map((c) => ({ code: `kit-${c.code}`, ok: c.ok, detail: c.detail }))];
+  // `title` keeps its long-standing meaning (the topic's own title, which the film page and the Boss read);
+  // the kit's ranked best title is `bestTitle`, and the ten ranked titles are `titles`.
+  return { title: titles[0] ?? clip(topic, 70), bestTitle: kit.title, titles: kit.titles, top3: ranked.top3, thumbnails, description: kit.description, chapters: kit.chapters, tags: kit.tags, checks: checks2, kit, safety, subtitles };
 }
 
 /**
@@ -92,7 +121,7 @@ export async function voicePanel(o) {
 
 /**
  * Everything the crew does on a voiceover film's words and plan, as one report.
- * @param {{ scenes: any[], structure: any, shots: any[], topic?: string, brain?: any, storyPlace?: (shots: any[], lines: any[]) => any, durationSeconds?: number, now?: Date }} o
+ * @param {{ scenes: any[], structure: any, shots: any[], picks?: any[], topic?: string, brain?: any, storyPlace?: (shots: any[], lines: any[]) => any, durationSeconds?: number, now?: Date }} o
  */
 export async function runVoiceCrew(o) {
   const script = runScriptAgents(o.scenes, { now: o.now });
@@ -101,14 +130,27 @@ export async function runVoiceCrew(o) {
   const panel = await voicePanel({ brain: o.brain, scenes: o.scenes, shots: o.shots, topic: o.topic });
   const total = o.durationSeconds ?? (o.scenes.length ? o.scenes[o.scenes.length - 1].end : 0);
   const short = total < 180;
+  // The pictures' own craft report: shot variety, each chapter's opening, provider coverage (engine/src/picture-craft.mjs).
+  const craft = pictureCraft({ shots: o.shots ?? [], sections: o.structure?.sections ?? [], picks: o.picks ?? [] });
   const agents = [
     ...script.results.map((r) => ({ role: r.role, ran: true, file: r.file, pass: r.pass, found: r.findings.length, ...(r.note ? { note: r.note } : {}), findings: r.findings })),
     ...(place ? [{ role: place.role, ran: true, file: place.file, pass: place.pass, found: place.findings.length, checked: place.checked, findings: place.findings }] : []),
     { role: "audience-title", ran: true, file: "engine/src/voice-crew.mjs", pass: pack.checks.every((c) => c.ok || c.code === "chapters-youtube-rules"), found: 0, note: `title: ${pack.title}`, findings: [] },
     { role: "audience-metadata", ran: true, file: "engine/src/voice-crew.mjs", pass: pack.chapters.length >= 3 || short, found: pack.chapters.length >= 3 || short ? 0 : 1, note: `${pack.chapters.length} chapters, ${pack.tags.length} tags${short ? " (a film under 3 minutes needs no chapters)" : ""}`, findings: pack.chapters.length >= 3 || short ? [] : [{ role: "audience-metadata", scene: "-", code: "few-chapters", severity: "warn", detail: pack.checks[2].detail, fix: "Add a pause between parts so each gets a chapter." }] },
+    // Squad 10 in code (engine/src/upload-kit.mjs): thumbnails, the re-hook, chapters, platform specs, the CTA slot.
+    { role: "audience-thumbnail", ran: true, file: "engine/src/upload-kit.mjs", pass: pack.thumbnails.length === 3, found: 0, note: `${pack.thumbnails.map((/** @type {any} */ t) => `${t.id} ${t.words}`).join(" / ")}`, findings: [] },
+    { role: "audience-midpoint", ran: true, file: "engine/src/upload-kit.mjs", pass: Boolean(pack.kit.midFilmRehook), found: pack.kit.midFilmRehook ? 0 : 1, note: pack.kit.midFilmRehook ? `re-hook at ${pack.kit.midFilmRehook.stamp}: ${pack.kit.midFilmRehook.line}` : "no mid-film re-hook line (the film has no line near its middle)", findings: [] },
+    { role: "story-chapter-arc", ran: true, file: "engine/src/upload-kit.mjs", pass: pack.chapters.length >= 3 || short, found: pack.chapters.length >= 3 || short ? 0 : 1, note: `${pack.chapters.length} chapters from 0:00${short ? " (a film under 3 minutes needs none)" : ""}`, findings: [] },
+    { role: "audience-platform-specs", ran: true, file: "engine/src/upload-kit.mjs", pass: true, found: 0, note: "thumbnails 1280×720 read at 168×94; captions 2 lines × 42 characters; chapters from 0:00", findings: [] },
+    { role: "audience-cta", ran: true, file: "engine/src/upload-kit.mjs", pass: true, found: 0, note: "a call-to-action slot at the end of the description (the owner fills it)", findings: [] },
+    // Safe for YouTube and advertisers (engine/src/film-safety.mjs): advice with timecodes.
+    ...pack.safety.roles.map((/** @type {any} */ r) => ({ role: r.role, ran: r.ran, file: "engine/src/film-safety.mjs", pass: r.found === 0, found: r.found, note: r.found ? `${r.found} line(s) need advice` : "no line needs advice", findings: pack.safety.findings.filter((/** @type {any} */ f) => f.role === r.role).map((/** @type {any} */ f) => ({ scene: f.scene, code: f.code, severity: f.severity, detail: `${f.stamp} ${f.detail}`, fix: f.advice })) })),
+    { role: "quality-subtitle-text", ran: true, file: "engine/src/subtitles.mjs", pass: pack.subtitles.ok, found: pack.subtitles.checks.filter((/** @type {any} */ c) => !c.ok).length, note: `${pack.subtitles.cues.length} cues, the .srt from the real word timings${pack.subtitles.namesFixed.length ? `, ${pack.subtitles.namesFixed.length} name(s) respelled` : ""}`, findings: pack.subtitles.checks.filter((/** @type {any} */ c) => !c.ok).map((/** @type {any} */ c) => ({ scene: "captions", code: c.code, severity: "warn", detail: c.detail })) },
+    // Picture craft (engine/src/picture-craft.mjs): shot variety, chapter openings, provider coverage, archive grade.
+    ...(craft ? craft.roles.map((/** @type {any} */ r) => ({ ...r })) : []),
     { role: "audience-panel-review", ran: panel.ran, file: "engine/src/voice-crew.mjs", pass: panel.ran ? (panel.stayScore ?? 10) >= 6 : null, found: panel.ran ? (panel.leaves?.length ?? 0) : 0, note: panel.ran ? `stay score ${panel.stayScore}/10: ${panel.why}` : panel.why, findings: [] },
   ];
-  return { agents, shotFindings: place?.findings ?? [], packaging: pack, panel, unverifiedPlaces: script.unverifiedPlaces };
+  return { agents, shotFindings: place?.findings ?? [], packaging: pack, panel, craft, unverifiedPlaces: script.unverifiedPlaces, privacy: privacyAdvice(o.structure?.entities ?? []) };
 }
 
 /** The agent report as text a person reads: which agents ran, what each found. @param {{ agents: any[] }} r */

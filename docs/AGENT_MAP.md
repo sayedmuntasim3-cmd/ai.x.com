@@ -41,6 +41,11 @@ describes the job, and add it to the roster (place 1) so it is never lost.
 | V6 QA audit | `engine/src/shot-plan.mjs` `auditVoiceFilm` + role-craft V6 (Hook/Sync/Cadence auditors) | brain |
 | Script agents | `engine/src/script-agents.mjs` (freshness, geography, peer review, exposition, first minute, hallucination) via `voice-crew.mjs` | code |
 | Viewer panel, packaging (V7) | `engine/src/voice-crew.mjs` `voicePanel`, `packagingPack` | brain + code |
+| Upload kit (squad 10: 10 titles, description with sources, chapters, tags, hashtags, pinned comment, re-hook, 3 thumbnail briefs) | `engine/src/upload-kit.mjs` via `voice-crew.mjs` `packagingPack` → `upload-kit.json`, `upload-kit.md`; film page section "Upload kit" | code |
+| Safe for YouTube and advertisers (defamation, sensitive context, claim language) | `engine/src/film-safety.mjs` via `voice-crew.mjs`; advice in `upload-kit.md`, findings in `upload-kit.json` | code (advice, never an edit of his words) |
+| Captions (.srt from the real word timings) | `engine/src/subtitles.mjs` via `voice-crew.mjs` → `film.srt` | code |
+| Voice repair judgement (keep the original when the cleaning measures worse) | `engine/src/voice-repair.mjs`; `local/voice-film.mjs` `master()` → `voice-repair.json` | code (the chain itself is `voice-chain.mjs`) |
+| Shot variety, chapter openings, provider coverage, archive grade | `engine/src/picture-craft.mjs` via `voice-crew.mjs` → `picture-craft.json`; `render/render-film.mjs` grades archive stills | code (ffmpeg + the plan) |
 | Picture/edit agents on the master | `render/film-agents.mjs` `measureAgents` (tilt, hold, cast, exposure, glitch, open black, diagram) | code (ffmpeg) |
 | Thumbnails | `render/thumbnails.mjs` (style gate) | code |
 | Craft ledger (learns from top videos) | `youtube-watch.yml`, `reference-prior.yml`, `tools/research/` | code |

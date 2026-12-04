@@ -1,0 +1,57 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { SUB, WEAK_END, captionLines, respellFromScript, scriptNames, srtCues, srtText, srtTime, subtitlesFor } from "../src/subtitles.mjs";
+
+/** Words at 2.4 words a second, the way a documentary reads. */
+function wordsOf(text, start = 0) {
+  const list = String(text).split(/\s+/).filter(Boolean);
+  return list.map((w, k) => ({ text: w, start: start + k / 2.4, end: start + (k + 1) / 2.4 }));
+}
+
+test("srtTime: HH:MM:SS,mmm as .srt writes it", () => {
+  assert.equal(srtTime(0), "00:00:00,000");
+  assert.equal(srtTime(61.5), "00:01:01,500");
+  assert.equal(srtTime(3661.25), "01:01:01,250");
+});
+
+test("captionLines: at most two lines of 42 characters, and no line ends on a weak word", () => {
+  const lines = captionLines(wordsOf("the engineers poured the first concrete of the bridge into the soft ground"));
+  assert.ok(lines.length <= SUB.maxLines);
+  assert.ok(lines.every((l) => l.length <= SUB.maxChars), lines.join(" | "));
+  for (const l of lines.slice(0, -1)) assert.ok(!WEAK_END.test(l.split(" ").slice(-1)[0]), `ends on a weak word: ${l}`);
+});
+
+test("srtCues: cues inside 0.8-7 s, never overlapping, the text within two lines of 42 characters", () => {
+  const words = wordsOf("In 1963 the engineers poured the first concrete into soft ground and the city had already run out of time");
+  const r = srtCues(words);
+  assert.ok(r.cues.length > 1, "a long line is split into more than one cue");
+  for (const c of r.cues) {
+    assert.ok(c.end - c.start >= SUB.minSeconds - 0.01 && c.end - c.start <= SUB.maxSeconds + 0.01, `cue ${c.start}-${c.end}`);
+    assert.ok(c.lines.length <= SUB.maxLines && c.lines.every((l) => l.length <= SUB.maxChars));
+  }
+  for (let k = 1; k < r.cues.length; k += 1) assert.ok(r.cues[k].start >= r.cues[k - 1].end - 1e-9 || r.cues[k - 1].end <= r.cues[k].start + 1e-9);
+  assert.equal(r.checks.every((c) => c.ok), true, r.checks.filter((c) => !c.ok).map((c) => `${c.code}: ${c.detail}`).join("; "));
+});
+
+test("respellFromScript: a misheard name takes the script's spelling", () => {
+  const script = "Ramesh Babu walked the site every morning.";
+  const names = scriptNames(script);
+  assert.ok(names.size >= 2, [...names.keys()].join(","));
+  const fixed = respellFromScript(wordsOf("Then Ramish Babu walked the site"), script);
+  assert.ok(fixed.fixed.some((f) => f.startsWith("Ramish -> Ramesh")), fixed.fixed.join("; "));
+  assert.equal(fixed.words.some((w) => w.text === "Ramesh"), true);
+});
+
+test("srtText: numbered cues from 1, each its times and its text", () => {
+  const srt = srtText([{ start: 0, end: 1.2, lines: ["In 1963 the"] }, { start: 1.3, end: 2.6, lines: ["engineers poured"] }]);
+  assert.match(srt, /^1\n00:00:00,000 --> 00:00:01,200\nIn 1963 the\n\n2\n/);
+  assert.match(srt, /\nengineers poured\n$/);
+});
+
+test("subtitlesFor: the whole .srt and its checks, for the upload", () => {
+  const r = subtitlesFor(wordsOf("The contractor walked the site every morning in 1963 and poured the first concrete on soft ground"), { script: "The contractor walked the site every morning." });
+  assert.ok(r.cues.length >= 1);
+  assert.match(r.srt, /-->/);
+  assert.equal(r.ok, true, r.checks.filter((c) => !c.ok).map((c) => `${c.code}: ${c.detail}`).join("; "));
+  assert.equal(subtitlesFor([{ text: "a", start: 0, end: 1 }]).cues.length, 1);
+});

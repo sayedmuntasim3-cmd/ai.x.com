@@ -57,6 +57,8 @@ import { visionPoolFromEnv } from "../worker/vision-pool.mjs";
 import { rerankRun } from "../render/asset-rank/rerank.mjs";
 import { storyPlace } from "../render/film-agents.mjs";
 import { crewMarkdown, runVoiceCrew, voicePanel } from "../engine/src/voice-crew.mjs";
+import { kitMarkdown } from "../engine/src/upload-kit.mjs";
+import { repairDecision, repairReport } from "../engine/src/voice-repair.mjs";
 import { bossReviewMarkdown, bossReviewRound } from "../engine/src/voice-boss.mjs";
 import { workerBrain } from "../render/voice-runner.mjs";
 
@@ -701,6 +703,19 @@ export async function pictures(o) {
     await writeFile(join(o.out, "agents.md"), crewMarkdown(crew));
     await writeFile(join(o.out, "agents-plan.json"), JSON.stringify({ shotFindings: crew.shotFindings }, null, 1));
     await writeFile(join(o.out, "packaging.json"), JSON.stringify(crew.packaging, null, 1));
+    // The full upload kit (squad 10, engine/src/upload-kit.mjs): what goes in the upload, and the advice.
+    // upload-kit.md carries the safety findings' timecodes under it, so the owner reads one page.
+    if (crew.packaging.kit) {
+      await writeFile(join(o.out, "upload-kit.json"), JSON.stringify({ title: crew.packaging.kit.title, titles: crew.packaging.kit.titles, contract: crew.packaging.kit.contract, description: crew.packaging.kit.description, chapters: crew.packaging.kit.chapters, tags: crew.packaging.kit.tags, hashtags: crew.packaging.kit.hashtags, pinnedComment: crew.packaging.kit.pinnedComment, midFilmRehook: crew.packaging.kit.midFilmRehook, thumbnails: crew.packaging.kit.thumbnails, advice: crew.packaging.kit.advice, checks: crew.packaging.kit.checks, safety: crew.packaging.safety.findings, privacy: crew.privacy ?? null }, null, 1));
+      await writeFile(join(o.out, "upload-kit.md"), kitMarkdown(crew.packaging.kit) + "\n" + crew.packaging.safety.markdown + "\n" + (crew.privacy ? `\n## Privacy and likeness\n- ${crew.privacy.advice}\n` : ""));
+      planMessages.push(msg("voice.uploadKit", { titles: crew.packaging.kit.titles.length, chapters: crew.packaging.kit.chapters.length, thumbnails: crew.packaging.kit.thumbnails.length, safety: crew.packaging.safety.findings.length }));
+    }
+    // The .srt from the real word timings, for the upload (captions burned in stay optional).
+    if (crew.packaging.subtitles?.srt) {
+      await writeFile(join(o.out, "film.srt"), crew.packaging.subtitles.srt);
+      planMessages.push(msg("voice.subtitles", { cues: crew.packaging.subtitles.cues.length, names: crew.packaging.subtitles.namesFixed.length, problems: crew.packaging.subtitles.checks.filter((/** @type {any} */ c) => !c.ok).length }));
+    }
+    if (crew.craft) await writeFile(join(o.out, "picture-craft.json"), JSON.stringify({ mix: crew.craft.mix, openings: crew.craft.openings, coverage: crew.craft.coverage, repeatRule: crew.craft.repeatRule, findings: crew.craft.findings }, null, 1));
     planMessages.push(msg("voice.crew", { ran: crew.agents.filter((/** @type {any} */ a) => a.ran).length, found: crew.agents.reduce((/** @type {number} */ n, /** @type {any} */ a) => n + (a.found ?? 0), 0), title: crew.packaging.title, chapters: crew.packaging.chapters.length }));
   }
   if (r.chapterMedia && !resume?.pictures) await writeFile(join(o.out, "media-C1.json"), JSON.stringify(r.chapterMedia, null, 1));
@@ -724,7 +739,20 @@ export async function master(o) {
   const loud = plan.chain.find((c) => c.step === "loudness");
   const r = await masterFile({ audio: o.audio, out: join(o.out, "master"), profile: plan.mastering.profile, presets: [plan.mastering.preset], ayahEnds: o.ayahEnds, targetLufs: typeof loud?.targetLufs === "number" ? loud.targetLufs : undefined, lang: o.lang, log: o.log });
   const done = r.results[0];
-  return { ok: r.ok, blocked: null, plan, file: done.wav, seconds: done.seconds, report: done.report };
+  // The repair judgement (engine/src/voice-repair.mjs): the chain above already cleaned the voice, so this
+  // reads the master's own before/after and keeps the recording when the cleaning measured worse.
+  /** @type {ReturnType<typeof repairDecision> | null} */
+  let repair = null;
+  try {
+    const report = JSON.parse(await readFile(done.report, "utf8"));
+    repair = repairDecision(report.before, report.after);
+    await writeFile(join(o.out, "voice-repair.json"), JSON.stringify(repairReport(repair), null, 1));
+    o.log?.("- " + msg("voice.repair", { kept: repair.keep, why: repair.why })[o.lang ?? "en"]);
+  } catch (e) {
+    o.log?.(`- the repair could not be judged (${String(/** @type {any} */ (e)?.message ?? e).slice(0, 120)}); the mastered voice is used.`);
+  }
+  if (repair && repair.keep === "original") return { ok: true, blocked: null, plan, file: o.audio, seconds: done.seconds, report: done.report, repair };
+  return { ok: r.ok, blocked: null, plan, file: done.wav, seconds: done.seconds, report: done.report, repair };
 }
 
 async function main() {

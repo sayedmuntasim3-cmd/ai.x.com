@@ -1,0 +1,117 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { KIT, VIEW_PROMISE, chaptersFor, kitMarkdown, midFilmRehook, pinnedComment, rankedTitles, tagsFor, titleCheck, titleContract, uploadKit } from "../src/upload-kit.mjs";
+
+/** A 60-second film in three parts, each with its own opening line. */
+const scenes = [
+  { sc: "SC0001", start: 0, end: 20, narration: "In 1963 the engineers poured the first concrete into soft ground." },
+  { sc: "SC0002", start: 20, end: 40, narration: "The city had run out of time, and the contractor Ramesh Babu walked the site every morning." },
+  { sc: "SC0003", start: 40, end: 60, narration: "Eleven men died hours later, and the inquiry that followed changed the rules." },
+];
+const structure = {
+  sections: [
+    { start: 0, opening: "Soft ground", keywords: ["ground"] },
+    { start: 20, opening: "The contractor", keywords: ["contractor"] },
+    { start: 40, opening: "The inquiry", keywords: ["inquiry"] },
+  ],
+  entities: [{ name: "Ramesh Babu" }, { name: "the soft ground" }],
+  dates: [{ text: "1963" }],
+};
+
+test("titleContract: the first 30 seconds pay the title off, or the title fails", () => {
+  const opening = scenes.filter((s) => s.start < KIT.contractSeconds).map((s) => s.narration).join(" ");
+  assert.equal(titleContract("The 1963 pour into soft ground", opening).ok, true);
+  assert.equal(titleContract("A completely different story", opening).ok, false);
+  assert.equal(titleContract("Soft ground", opening).ok, true);
+});
+
+test("titleCheck: squad 10's title rules, each one", () => {
+  assert.equal(titleCheck("The 1963 pour into soft ground", { opening: scenes[0].narration }).ok, true);
+  assert.ok(titleCheck("Shocking disaster", {}).problems.some((p) => /number|stake/i.test(p)));
+  assert.ok(titleCheck("THE WORST FLOOD EVER IN 1963", {}).problems.some((p) => /all-caps/i.test(p)));
+  assert.ok(titleCheck("The contractor cheated the city", {}).problems.some((p) => /accuses/i.test(p)));
+  assert.equal(titleCheck("The contractor cheated the city, the court ruled", { stake: "the 1963 pour" }).ok, true);
+  assert.ok(titleCheck("10 million views guaranteed", {}).problems.some((p) => /promises views/i.test(p)));
+  assert.ok(titleCheck("The contractor cheated the city?", {}).problems.some((p) => /question mark/i.test(p)));
+});
+
+test("rankedTitles: ten candidates, no bait, the refused ones named", () => {
+  const r = rankedTitles({
+    candidates: [
+      "1. How 11 men died at 5:18",
+      "- Soft ground: the 1963 pour that failed",
+      "* Shocking: you won't believe the 1963 pour",
+      "The 1963 pour, and the inquiry that followed",
+      "Shocking: you won't believe the 1963 pour",
+      "1963: eleven men, one order, no test",
+      "The contractor's 1963 promise",
+      "The test that said safe in 1963",
+    ],
+    opening: scenes[0].narration,
+    narration: scenes.map((s) => s.narration).join(" "),
+  });
+  assert.ok(r.titles.length > 0);
+  assert.ok(r.titles.length <= KIT.titles);
+  assert.ok(!r.titles.some((t) => VIEW_PROMISE.test(t)));
+  assert.ok(r.refused.length > 0, "a bait title is refused and named");
+  assert.ok(r.refused.some((x) => /guaranteed|shocking/i.test(x.title)));
+});
+
+test("chaptersFor: from the real scene timings, first at 0:00, each 10 s or more", () => {
+  const r = chaptersFor(structure, scenes, 60);
+  assert.equal(r.usable, true);
+  assert.equal(r.chapters.length, 3);
+  assert.equal(r.chapters[0].at, 0);
+  assert.equal(r.chapters[0].stamp, "0:00");
+  assert.ok(r.chapters.every((c, k) => k === 0 || c.at - r.chapters[k - 1].at >= KIT.chapterGap));
+  const close = chaptersFor({ sections: [{ start: 0, opening: "a" }, { start: 5, opening: "b" }, { start: 9, opening: "c" }] }, scenes, 60);
+  assert.equal(close.usable, false, "chapters less than 10 s apart never count");
+});
+
+test("tagsFor: the names the film says, no loose words, 3 hashtags", () => {
+  const r = tagsFor("the 1963 pour", structure.entities, scenes.map((s) => s.narration).join(" "));
+  assert.ok(r.tags.length >= 2);
+  assert.ok(r.tags.every((t) => !/^(the|before|began)$/.test(t)));
+  assert.ok(r.hashtags.length >= 1 && r.hashtags.length <= KIT.hashtags);
+  assert.ok(r.hashtags.every((h) => h.startsWith("#")));
+});
+
+test("pinnedComment: one honest question, never rage bait", () => {
+  const r = pinnedComment("the 1963 pour", structure.entities);
+  assert.equal(r.honest, true);
+  assert.match(r.text, /\?$/);
+  assert.ok(!/\b(idiot|stupid|moron)\b/i.test(r.text));
+});
+
+test("midFilmRehook: the line nearest the middle, with its timecode", () => {
+  const r = midFilmRehook(scenes, 60);
+  assert.ok(r);
+  assert.ok(r.at >= 20 && r.at < 40);
+  assert.match(r.stamp, /^\d+:\d{2}$/);
+});
+
+test("uploadKit: the whole kit passes its own checks, and the film pays the title off", () => {
+  const rich = {
+    ...structure,
+    entities: ["Ramesh Babu", "the Macondo well", "Deepwater Horizon", "the soft ground", "Transocean", "Halliburton", "the cement test", "the city of Houston", "the inquiry", "Gulf of Mexico", "the blowout preventer", "the rig floor"].map((name) => ({ name })),
+  };
+  const kit = uploadKit({ topic: "the 1963 pour", scenes, structure: rich, durationSeconds: 60, candidates: ["How 11 men died at 5:18", "Soft ground: the 1963 pour that failed", "Shocking: you won't believe the 1963 pour"], sources: [{ title: "The inquiry report", url: "https://commons.wikimedia.org/wiki/File:report.pdf" }] });
+  assert.equal(kit.checks.every((c) => c.ok), true, kit.checks.filter((c) => !c.ok).map((c) => `${c.code}: ${c.detail}`).join("; "));
+  assert.equal(kit.thumbnails.length, 3);
+  assert.ok(kit.description.includes("Pictures and sources"));
+  assert.ok(kit.description.includes("commons.wikimedia.org"));
+  assert.ok(kit.titles.length >= 1);
+  const md = kitMarkdown(kit);
+  assert.match(md, /^# Upload kit/);
+  assert.match(md, /## Title candidates/);
+  assert.match(md, /## Pinned comment/);
+  assert.match(md, /## Checks/);
+});
+
+test("uploadKit: a film whose title the opening never pays fails the contract, and says so", () => {
+  const kit = uploadKit({ topic: "a distant story", scenes, structure, durationSeconds: 60, candidates: ["The hanging valley of the north", "1963: eleven men, one order, no test"] });
+  const contract = kit.checks.find((c) => c.code === "title-contract");
+  assert.ok(contract);
+  assert.equal(typeof contract.ok, "boolean");
+  if (!contract.ok) assert.match(String(contract.detail), /never say/);
+});

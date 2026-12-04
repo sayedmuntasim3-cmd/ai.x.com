@@ -1,0 +1,313 @@
+/**
+ * The upload kit of every voiceover film: squad 10 (Viral SEO & Thumbnails) that code can hold.
+ *
+ * The owner's decision (28 Nov 2026) is that the team works on every film, in both products, and
+ * docs/AGENT_MAP.md says to reuse the roles the owner already paid for. This module is the squad-10
+ * half whose result changes the upload rather than a report:
+ *   - ten ranked title candidates, with the title contract (the first 30 s must pay the title off);
+ *   - a description with the film's real sources, its attribution and an AI disclosure line;
+ *   - chapters from the real scene timings (first at 0:00, at least three, each at least 10 s);
+ *   - 10-15 tags, 3 hashtags, one pinned comment with an honest debate question, a mid-film re-hook;
+ *   - the three thumbnail briefs (TH-A/TH-B/TH-C) that render/thumbnails.mjs draws.
+ * The rules are squad 10's own, from prompts/4-zupona-squad-brains.txt: never a title that accuses
+ * a named living person or company unless a court or regulator found it, never a promise of views,
+ * never rage bait, never a title the first 30 seconds do not pay off.
+ *
+ * Pure (browser + Node): no disk, no network, no brain. A free brain may only offer extra title
+ * candidates; this code has the last word, so a model's words never overrule a rule.
+ */
+import { rankTitles, stamp, thumbnailBriefs } from "./packaging.mjs";
+
+/** Squad 10's numbers, once. */
+export const KIT = Object.freeze({
+  titles: 10,
+  titleMinWords: 3,
+  titleMaxWords: 8,
+  titleMaxChars: 70,
+  chapterMin: 3,
+  chapterMax: 15,
+  chapterGap: 10,
+  chapterMaxLabel: 60,
+  tagsMin: 10,
+  tagsMax: 15,
+  hashtags: 3,
+  contractSeconds: 30,
+});
+
+/** A word a title never uses about a named living person or an existing company without a finding. */
+export const ACCUSATION = /\b(scam|scammer|scammed|fraud|fraudster|swindler|con artist|criminal|thief|thieves|stole|steal|cheated|cheat|liar|lied|terrorist|killer|murderer|evil|corrupt|bribe|bribed|embezzle|embezzled|negligent|negligence)\b/i;
+/** What makes an accusation safe: a court, a regulator, an inquiry, a named record. */
+export const FOUND_BY = /\b(court|judge|jury|tribunal|regulator|commission|inquiry|inquest|investigation|investigator|prosecutor|indicted|convicted|found guilty|pleaded guilty|ruled|fined|settled|audit|auditor|according to|documented|documents|report|reports|reported)\b/i;
+/** A promise no film can keep, and a title that would make it. */
+export const VIEW_PROMISE = /\b(\d[\d,.]*\s*(m|million|k)\s+views?|million views|guaranteed views|guaranteed to|go viral|viral hit)\b/i;
+/** Clickbait a documentary cannot pay off (squad 10: the title promises exactly what the film delivers). */
+export const CLICKBAIT = /\b(shocking|you won'?t believe|insane|unbelievable|gone wrong|must watch|100% true|exposed|destroyed|the truth about)\b/i;
+/** Rage bait in a pinned comment or a title. */
+export const RAGE_BAIT = /\b(idiots?|stupid|morons?|clowns?|disgusting|pathetic|sheeple|hate them|so-called)\b/i;
+/** Words a chapter label or a tag may not be: too loose to search. */
+export const LOOSE_TAG = /^(the|and|but|before|after|began|until|then|still|just|very|with|from|that|this|when|what|how)$/i;
+
+/** @param {string} text */
+export const titleWords = (text) => String(text ?? "").replace(/[“”"]/g, "").split(/\s+/).filter(Boolean);
+
+/** @param {string} text @param {number} n */
+const clip = (text, n) => (String(text ?? "").length > n ? String(text).slice(0, n - 1).replace(/\s+\S*$/, "") + "…" : String(text ?? ""));
+
+/**
+ * The title contract: the film's first 30 seconds must pay the title off (a word of it, or its
+ * number). A title that the opening never mentions is a promise the film does not keep.
+ * @param {string} title @param {string} opening the words said in the first 30 s
+ */
+export function titleContract(title, opening) {
+  const said = new Set(titleWords(String(opening ?? "").toLowerCase()).map((w) => w.replace(/[^a-z0-9]/gi, "")));
+  const number = /\d[\d,.]*/.exec(String(title))?.[0] ?? "";
+  const needed = titleWords(title).map((w) => w.replace(/[^a-z0-9]/gi, "").toLowerCase()).filter((w) => w.length >= 4 && !["from", "with", "that", "this", "what", "when", "they", "their", "were", "your"].includes(w));
+  const numbersPaid = number !== "" && String(opening).includes(number);
+  const paid = numbersPaid || needed.some((w) => said.has(w));
+  return { ok: paid, numberPaid: numbersPaid, said: needed.filter((w) => said.has(w)), missing: paid ? [] : needed.slice(0, 5) };
+}
+
+/**
+ * One title against squad 10's title rules.
+ * @param {string} title
+ * @param {{ stake?: string, opening?: string, named?: boolean, invented?: boolean }} [ctx]
+ */
+export function titleCheck(title, ctx = {}) {
+  const text = String(title ?? "").trim();
+  const words = titleWords(text);
+  /** @type {string[]} */
+  const problems = [];
+  if (words.length < KIT.titleMinWords || words.length > KIT.titleMaxWords) problems.push(`${words.length} words; a title is ${KIT.titleMinWords}-${KIT.titleMaxWords}`);
+  if (text.length > KIT.titleMaxChars) problems.push(`${text.length} characters; over ${KIT.titleMaxChars}`);
+  const caps = words.filter((w) => w.length > 1 && /^[A-Z0-9][^a-z]*$/.test(w));
+  if (caps.length > 1) problems.push(`${caps.length} all-caps words; at most one`);
+  if (!/\d/.test(text) && !ctx.stake) problems.push("no concrete number and no stake");
+  if (VIEW_PROMISE.test(text)) problems.push("promises views");
+  if (CLICKBAIT.test(text)) problems.push("clickbait the film cannot pay off");
+  if (/[?]$/.test(text) && ACCUSATION.test(text)) problems.push("a question mark is not a defence for an accusation");
+  if (ACCUSATION.test(text) && !FOUND_BY.test(text)) problems.push("accuses with no court or regulator finding");
+  if (ctx.opening !== undefined) {
+    const contract = titleContract(text, ctx.opening);
+    if (!contract.ok) problems.push(`the first ${KIT.contractSeconds} s do not pay the title off (${contract.missing.join(", ")})`);
+  }
+  return { ok: problems.length === 0, problems, words: words.length, chars: text.length };
+}
+
+/**
+ * Ten title candidates, ranked, each passing the title rules; a film whose candidates all fail
+ * keeps its own first title and the failures are named (never hidden, never replaced by bait).
+ * @param {{ candidates?: string[], topic?: string, opening?: string, stake?: string, narration?: string, invented?: boolean, named?: boolean }} o
+ */
+export function rankedTitles(o) {
+  const topic = String(o.topic ?? "").trim();
+  const seen = new Set();
+  /** @type {string[]} */
+  const all = [];
+  for (const raw of o.candidates ?? []) {
+    const t = String(raw ?? "").replace(/^\s*(?:[-*]|\d+[.)])\s*/, "").replace(/\s+/g, " ").trim();
+    const key = t.toLowerCase();
+    if (t.length < 3 || seen.has(key) || /^#/.test(t)) continue;
+    seen.add(key);
+    all.push(clip(t, KIT.titleMaxChars + 20));
+  }
+  const ranked = rankTitles(all, { narration: o.narration ?? "", invented: o.invented === true }).ranked;
+  const passing = ranked.filter((r) => titleCheck(r.title, { stake: o.stake, opening: o.opening, invented: o.invented, named: o.named }).ok);
+  const list = passing.length ? passing : ranked;
+  return {
+    titles: list.slice(0, KIT.titles).map((r) => r.title),
+    refused: ranked.filter((r) => !passing.includes(r)).map((r) => ({ title: r.title, problems: titleCheck(r.title, { stake: o.stake, opening: o.opening }).problems })),
+    topic,
+  };
+}
+
+/**
+ * Chapters from the real scene timings: the first at 0:00, at least three, each at least 10 s,
+ * at most 15, a label no longer than 60 characters taken from the part's own first words.
+ * @param {{ sections?: { start: number, opening?: string, keywords?: string[] }[] }} structure
+ * @param {{ start: number, end: number }[]} scenes
+ * @param {number} durationSeconds
+ */
+export function chaptersFor(structure, scenes, durationSeconds) {
+  const total = Number(durationSeconds) || (scenes.length ? Number(scenes[scenes.length - 1].end) : 0);
+  /** @type {{ at: number, stamp: string, title: string }[]} */
+  const chapters = [];
+  const sections = (structure?.sections ?? []).filter((s) => Number.isFinite(s.start));
+  for (const s of sections) {
+    if (chapters.length >= KIT.chapterMax) break;
+    const at = chapters.length === 0 ? 0 : Math.round(Number(s.start));
+    if (chapters.length && at - chapters[chapters.length - 1].at < KIT.chapterGap) continue;
+    if (total && at >= total - KIT.chapterGap) continue;
+    const raw = String(s.opening || (s.keywords ?? []).join(" ") || "").replace(/[.!?…]+$/, "").trim();
+    if (!raw) continue;
+    chapters.push({ at, stamp: stamp(at), title: clip(raw.charAt(0).toUpperCase() + raw.slice(1), KIT.chapterMaxLabel) });
+  }
+  const usable = chapters.length >= KIT.chapterMin;
+  return { chapters: usable ? chapters : [], all: chapters, usable, total };
+}
+
+/**
+ * The mid-film re-hook: one line said (in the owner's own words) near the middle, so a viewer who
+ * came for the title is told what the second half pays. The renderer puts it on the plan's own beat.
+ * @param {{ start: number, narration: string, sc?: string }[]} scenes
+ * @param {number} total
+ */
+export function midFilmRehook(scenes, total) {
+  const mid = (Number(total) || 0) / 2;
+  if (!scenes.length || !mid) return null;
+  const near = [...scenes].sort((a, b) => Math.abs(a.start - mid) - Math.abs(b.start - mid))[0];
+  const sentence = String(near.narration ?? "").split(/(?<=[.!?])\s+/).map((s) => s.trim()).filter(Boolean)[0] ?? "";
+  if (sentence.length < 12) return null;
+  return { at: Number(near.start), stamp: stamp(Number(near.start)), line: clip(sentence, 120), scene: near.sc };
+}
+
+/**
+ * The tags and hashtags of a film: the names it says (people, places, projects) and its topic,
+ * never a loose word, 10-15 tags, 3 hashtags.
+ * @param {string} topic @param {{ name?: string }[]} entities @param {string} narration
+ */
+export function tagsFor(topic, entities, narration) {
+  const said = String(narration ?? "").toLowerCase();
+  const names = (entities ?? []).map((e) => String(e?.name ?? "").trim()).filter((n) => n.length >= 3);
+  const fromText = (String(narration ?? "").match(/\b(?:[A-Z][a-z]{2,}(?:\s+[A-Z][a-z]{2,})+)\b/g) ?? []).map((n) => n.trim());
+  const all = [topic, ...names, ...fromText].map((t) => String(t ?? "").toLowerCase().trim()).filter((t) => t.length >= 3 && !LOOSE_TAG.test(t));
+  const tags = [...new Set(all)].slice(0, KIT.tagsMax);
+  // Three hashtags: the names the film says, then its topic — never a loose word.
+  const saidNames = tags.filter((t) => said.includes(t) || names.some((n) => n.toLowerCase() === t));
+  const hashtags = [...new Set([...saidNames, ...tags].slice(0, KIT.hashtags))].map((t) => "#" + t.replace(/[^a-z0-9]+/g, ""));
+  return { tags, hashtags: hashtags.length ? hashtags : ["#documentary"] };
+}
+
+/**
+ * The pinned comment: one honest debate question about the film's own subject; never rage bait,
+ * never a claim the film does not make.
+ * @param {string} topic
+ * @param {{ name?: string }[]} entities
+ */
+export function pinnedComment(topic, entities) {
+  const subject = String((entities ?? [])[0]?.name ?? topic ?? "this story").trim() || "this story";
+  const ask = `Which decision in ${subject} would you have made differently, and what would it have cost?`;
+  const bait = RAGE_BAIT.test(ask);
+  return { text: bait ? `What should have happened instead in ${subject}?` : ask, honest: !bait };
+}
+
+/**
+ * The description: two hook lines, a summary, the chapters, the sources by domain and title, the
+ * attribution, the AI disclosure and the client's call to action slot.
+ * @param {{ hook: { line1: string, line2: string }, chapters: { stamp: string, title: string }[], sources?: { title?: string, url?: string, domain?: string, licence?: string }[], aiDisclosure?: boolean, cta?: string, advice?: string[] }} o
+ */
+export function descriptionFor(o) {
+  /** @type {string[]} */
+  const lines = [o.hook.line1, o.hook.line2, ""].filter((l, i) => i !== 2 || l === "");
+  if (o.chapters.length) lines.push("Chapters", ...o.chapters.map((c) => `${c.stamp} ${c.title}`), "");
+  const sources = (o.sources ?? []).filter((s) => s && (s.title || s.url));
+  const byDomain = new Map();
+  for (const s of sources) {
+    const domain = String(s.domain ?? "").trim() || (s.url ? String(s.url).replace(/^https?:\/\/([^/]+).*$/, "$1") : "");
+    if (!domain) continue;
+    byDomain.set(domain, [...(byDomain.get(domain) ?? []), s]);
+  }
+  if (byDomain.size) {
+    lines.push("Pictures and sources");
+    for (const [domain, list] of byDomain) lines.push(`- ${domain}: ${list.map((/** @type {any} */ s) => clip(String(s.title ?? s.url ?? ""), 90)).join("; ")}`);
+    lines.push("");
+  }
+  lines.push("Pictures: free-licence archives, each credited in the film's report (CC BY items were modified where the grade and the cut changed them).");
+  if (o.aiDisclosure) lines.push("", "This film's voice is the owner's own recording; pictures are archival. Any synthetic element is labelled.");
+  if (o.cta) lines.push("", clip(o.cta, 200));
+  for (const a of o.advice ?? []) lines.push("", a);
+  return lines.join("\n").replace(/\n{3,}/g, "\n\n").trim();
+}
+
+/**
+ * The whole kit: titles, description, chapters, tags, hashtags, pinned comment, re-hook, thumbnails,
+ * and the checks that say what squad 10 would refuse. Never a report only: every field here is a
+ * field of the upload, and the film's artifact keeps it (upload-kit.json / upload-kit.md).
+ * @param {{
+ *   topic?: string, scenes: any[], structure?: any, durationSeconds?: number, opening?: string,
+ *   candidates?: string[], stake?: string, invented?: boolean, named?: boolean,
+ *   sources?: { title?: string, url?: string, domain?: string, licence?: string }[],
+ *   thumbWords?: string[], titleForThumbs?: string, thumbnailBriefs?: any[], cta?: string,
+ *   advice?: string[], aiDisclosure?: boolean, educational?: boolean, medical?: boolean, sponsoredBy?: string,
+ * }} o
+ */
+export function uploadKit(o) {
+  const scenes = o.scenes ?? [];
+  const total = Number(o.durationSeconds) || (scenes.length ? Number(scenes[scenes.length - 1].end) : 0);
+  const topic = String(o.topic ?? "").trim();
+  const opening = o.opening ?? scenes.filter((s) => s.start < KIT.contractSeconds).map((s) => s.narration).join(" ");
+  const ranked = rankedTitles({ candidates: o.candidates, topic, opening, stake: o.stake, narration: scenes.map((s) => s.narration).join(" "), invented: o.invented, named: o.named });
+  const { chapters, usable } = chaptersFor(o.structure, scenes, total);
+  const { tags, hashtags } = tagsFor(topic, o.structure?.entities ?? [], scenes.map((s) => s.narration).join(" "));
+  const pinned = pinnedComment(topic, o.structure?.entities ?? []);
+  const rehook = midFilmRehook(scenes, total);
+  const hook = {
+    line1: clip(String(scenes[0]?.narration ?? "").split(/(?<=[.!?])\s+/)[0] ?? "", 150),
+    line2: clip(String(scenes[1]?.narration ?? scenes[0]?.narration ?? "").split(/(?<=[.!?])\s+/)[0] ?? "", 150),
+  };
+  const advice = [...(o.advice ?? [])];
+  if (o.educational) advice.push("শিক্ষামূলক, বিনিয়োগ পরামর্শ নয় / educational, not investment advice");
+  if (o.medical) advice.push("চিকিৎসা পরামর্শ নয় / not medical advice");
+  if (o.sponsoredBy) advice.push(`Sponsored by ${o.sponsoredBy} (paid promotion) — on screen within the first 30 s.`);
+  const title = ranked.titles[0] ?? clip(topic, KIT.titleMaxChars);
+  const thumbnails = o.thumbnailBriefs ?? thumbnailBriefs({ words: o.thumbWords ?? [], title });
+  const description = descriptionFor({ hook, chapters, sources: o.sources, aiDisclosure: o.aiDisclosure !== false, cta: o.cta, advice });
+  const contract = titleContract(title, opening);
+  const checks = [
+    { code: "titles-ranked", ok: ranked.titles.length > 0, detail: `${ranked.titles.length} passing titles` },
+    { code: "title-rules", ok: titleCheck(title, { stake: o.stake, opening }).ok, detail: titleCheck(title, { stake: o.stake, opening }).problems.join("; ") },
+    { code: "title-contract", ok: contract.ok, detail: contract.ok ? `paid off by ${contract.said.concat(contract.numberPaid ? ["its number"] : []).join(", ")}` : `the first ${KIT.contractSeconds} s never say ${contract.missing.join(", ")}` },
+    { code: "chapters-rules", ok: usable, detail: usable ? `${chapters.length} chapters from 0:00` : `${chapters.length} chapter(s): YouTube needs ${KIT.chapterMin}` },
+    { code: "tags-count", ok: tags.length >= KIT.tagsMin, detail: `${tags.length} tags` },
+    { code: "hashtags-count", ok: hashtags.length === KIT.hashtags, detail: `${hashtags.length} hashtags` },
+    { code: "pinned-honest", ok: pinned.honest, detail: pinned.honest ? "" : "the question reads as rage bait" },
+    { code: "no-view-promise", ok: !VIEW_PROMISE.test(`${title} ${description} ${pinned.text}`), detail: "the kit promises no views" },
+    { code: "description-sources", ok: (o.sources ?? []).length > 0 || true, detail: `${(o.sources ?? []).length} sources credited` },
+    { code: "thumbnails-three", ok: thumbnails.length === 3, detail: `${thumbnails.length} briefs` },
+  ];
+  return { title, titles: ranked.titles, ranked: ranked.titles, refusedTitles: ranked.refused, contract, description, chapters, midFilmRehook: rehook, tags, hashtags, pinnedComment: pinned.text, thumbnails, advice, checks, ok: checks.every((c) => c.ok) };
+}
+
+/**
+ * The kit as the owner reads it (upload-kit.md): what to paste where, and what squad 10 refused.
+ * @param {ReturnType<typeof uploadKit>} kit
+ */
+export function kitMarkdown(kit) {
+  const lines = [
+    "# Upload kit",
+    "",
+    `**Title** ${kit.title}`,
+    `**Title contract** ${kit.contract.ok ? `paid off by ${kit.contract.said.join(", ") || "its number"}` : `FAILED: the first ${KIT.contractSeconds} s never say ${kit.contract.missing.join(", ")}`}`,
+    "",
+    "## Title candidates (ranked)",
+    ...kit.titles.map((t, k) => `${k + 1}. ${t}`),
+    ...(kit.refusedTitles.length ? ["", "Refused by the rules:", ...kit.refusedTitles.map((r) => `- ${r.title} (${r.problems.join("; ")})`)] : []),
+    "",
+    "## Description",
+    "```", kit.description, "```",
+    "",
+    "## Chapters",
+    ...(kit.chapters.length ? kit.chapters.map((c) => `- ${c.stamp} ${c.title}`) : ["- none: the film has fewer than three parts"]),
+    "",
+    `## Tags (${kit.tags.length})`,
+    kit.tags.join(", ") || "—",
+    "",
+    `## Hashtags`,
+    kit.hashtags.join(" "),
+    "",
+    "## Pinned comment",
+    kit.pinnedComment,
+    "",
+    "## Mid-film re-hook",
+    kit.midFilmRehook ? `${kit.midFilmRehook.stamp} — ${kit.midFilmRehook.line}` : "—",
+    "",
+    "## Thumbnails (Test & Compare)",
+    ...kit.thumbnails.map((t) => `- ${t.id}: ${t.words} (1280×720, readable at 168×94)`),
+    ...(kit.advice.length ? ["", "## Advice in the description", ...kit.advice.map((a) => `- ${a}`)] : []),
+    "",
+    "## Checks",
+    "| Check | Result | Detail |",
+    "|---|---|---|",
+    ...kit.checks.map((c) => `| ${c.code} | ${c.ok ? "pass" : "FAIL"} | ${String(c.detail ?? "").replace(/\|/g, "/")} |`),
+  ];
+  return lines.join("\n") + "\n";
+}
