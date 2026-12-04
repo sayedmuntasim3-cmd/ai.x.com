@@ -382,7 +382,8 @@ export async function prepareStill(o) {
   const W = o.width, H = o.height, N = Math.max(1, o.frames);
   const base = join(o.dir, `${o.key}-${plan.mode}${box.trimmed ? "-t" : ""}.png`);
   const p = `min(1\\,n/${N})`;
-  const smooth = `(3*${p}*${p}-2*${p}*${p}*${p})`;
+  // Never zero speed at either end (BIG-5 Part 1): a soft ease blended with a constant glide, the same as engine/src/motion.mjs easeExpr.
+  const smooth = `(0.6*${p}+0.4*(3*${p}*${p}-2*${p}*${p}*${p}))`;
   const forward = o.index % 2 === 0;
   if (plan.mode === "cover") {
     const W2 = W * 2, H2 = H * 2;
