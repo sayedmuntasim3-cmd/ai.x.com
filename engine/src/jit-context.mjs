@@ -23,16 +23,27 @@ const norm = (s) => String(s ?? "").toLowerCase().replace(/[^a-z0-9\s]/g, "").re
  * @returns {number | null}
  */
 export function subjectSpokenAt(subject, scenes) {
+  return subjectSpokenIn(subject, scenes)?.start ?? null;
+}
+
+/**
+ * The scene (start and end) in which the voice first names a subject. A scene may run 20 s, so a card is on
+ * time anywhere inside it, not only at its first second.
+ * @param {string} subject @param {{ start: number, end: number, narration?: string, text?: string }[]} scenes
+ * @returns {{ start: number, end: number } | null}
+ */
+export function subjectSpokenIn(subject, scenes) {
   const s = norm(subject);
   if (!s) return null;
   const words = s.split(" ").filter((w) => w.length > 2);
   if (!words.length) return null;
+  const at = (/** @type {any} */ sc) => ({ start: Number(sc.start ?? 0), end: Number(sc.end ?? sc.start ?? 0) });
   for (const sc of scenes ?? []) {
     const text = norm(sc.narration ?? sc.text ?? "");
-    if (words.every((w) => text.includes(w))) return Number(sc.start ?? 0);
+    if (words.every((w) => text.includes(w))) return at(sc);
     // Partial match: at least half the words.
     const hits = words.filter((w) => text.includes(w)).length;
-    if (hits >= Math.ceil(words.length / 2) && hits >= 1) return Number(sc.start ?? 0);
+    if (hits >= Math.ceil(words.length / 2) && hits >= 1) return at(sc);
   }
   return null;
 }
@@ -57,8 +68,10 @@ export function checkJit(o = {}, opts = {}) {
     if (!CARD_TYPES.has(sh.type)) continue;
     const subject = String(sh.subject ?? "").replace(/^[""]|[""]$/g, "").trim();
     if (!subject) continue;
-    const spokenAt = subjectSpokenAt(subject, scenes);
-    const delta = spokenAt !== null ? Math.round((sh.start - spokenAt) * 10) / 10 : null;
+    const said = subjectSpokenIn(subject, scenes);
+    const spokenAt = said ? said.start : null;
+    // Zero inside the scene that names the subject, else the distance to its nearest edge.
+    const delta = said ? Math.round((sh.start < said.start ? sh.start - said.start : sh.start > said.end ? sh.start - said.end : 0) * 10) / 10 : null;
     const inTime = delta !== null && Math.abs(delta) <= tolerance;
     cards.push({
       shotId: sh.id,

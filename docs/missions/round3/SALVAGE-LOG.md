@@ -44,3 +44,20 @@ Method: `git diff origin/main...<branch>` tested with `git apply -R` (already on
 | Voiceover film cc9c19a4 (3 Dec) | plan check `shots-unplanned` on SC0097 | already fixed on main by 6e06052 (14:54 the same day) |
 | Engine checks on `claude/offtopic-stock`, `freebuff/mech-animations` | work in flight | left to their owners |
 | Bank st-francis-dam (4 Dec) | upload `ECONNRESET` | fixed in #213 |
+
+## Unused modules (4 Dec, owner: "keep what helps, drop what harms")
+
+Nine modules written on 2 Dec were imported by nothing. Read in full, each against its live twin.
+
+| Module | Decision |
+|---|---|
+| `jit-context` | WIRED: `local/voice-film.mjs` reports how many designed cards land while the voice names them (never stops a film). Improved: a card is on time anywhere inside the scene that names it, not only in its first seconds. |
+| `progress-motif` | WIRED as a report (`voice.motif`): the recurring quantity and where it belongs. Putting the card on screen is the next step. |
+| `map-anim` | KEPT, not wired yet: multi-stop routes and zoom/pan keyframes are what `render/maps.mjs` (two-place routes) lacks. |
+| `dvids-video` | KEPT: `scripts/bank-sources.mjs` already reads DVIDS video (`parseDvids`, `parseDvidsAsset`). |
+| `thumb-variants`, `media-search-opt` | KEPT, unwired: the live thumbnails are better; the search optimiser is hard-wired to one niche. |
+| `license-check` | REMOVED: it accepts CC BY-SA (the live `FREE_LICENCES` never keeps share-alike) and rejects Pexels; wiring it would lower the licence gate. |
+| `film-quality` | REMOVED: a second score with invented weights that would contradict the measured `film-judge`. |
+| `retention-proxy` | REMOVED: invented numbers that look like real retention; `retention.mjs` reads the real curve. |
+
+The three removed files stay in git history.

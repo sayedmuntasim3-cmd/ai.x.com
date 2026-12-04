@@ -66,3 +66,10 @@ test("checkJit: empty inputs return empty", () => {
   assert.equal(r.totalCount, 0);
   assert.deepEqual(r.problems, []);
 });
+test("checkJit: a card in the middle of a long scene that names it is on time", () => {
+  const shots = [{ id: "SC2-3", type: "quote", subject: "cement failed", start: 17, end: 20, scene: "SC2" }];
+  const scenes = [{ sc: "SC2", start: 10, end: 22, narration: "The cement failed under pressure." }];
+  const r = checkJit({ shots, scenes }, { tolerance: 3 });
+  assert.equal(r.inTimeCount, 1);
+  assert.equal(r.cards[0].delta, 0);
+});
