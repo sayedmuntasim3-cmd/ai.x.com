@@ -58,6 +58,9 @@ export function gatherDelivery(o) {
   const skipped = readJson(`${judgeBase}.skipped.json`);
   const judge = has(`${judgeBase}.json`) ? "ran" : has(`${judgeBase}.sheet.json`) ? "sheet" : skipped?.why ? String(skipped.why).slice(0, 200) : null;
   const crew = readJson(join(o.out, "research-crew.json"));
+  // The master gate's verdict (render/release-gate.mjs writes it beside the film): a blocked film says so first.
+  const masterGate = readJson(join(o.out, "film.master-gate.json"));
+  const gateWhy = masterGate ? (masterGate.findings ?? []).filter((/** @type {any} */ x) => x.severity === "block").map((/** @type {any} */ x) => String(x.message?.en ?? x.code ?? "")).filter(Boolean)[0] ?? "" : "";
   const picturesPlan = readJson(join(o.run, "pictures-plan.json"));
   const facts = {
     film: true,
@@ -70,6 +73,7 @@ export function gatherDelivery(o) {
     // The crew's exact queries went into the shot plan, or a shot script matched the film's world: a line that says so exists.
     shotMatch: Boolean(crew && (Number(crew.shotsWithExactQueries) > 0 || picturesPlan?.shotScript)),
     judge,
+    gate: masterGate ? { verdict: String(masterGate.verdict ?? ""), why: gateWhy.split("\n")[0] } : null,
   };
   return { files, facts, shorts };
 }
@@ -81,14 +85,15 @@ export function gatherDelivery(o) {
  */
 export function writeDelivery(o) {
   const list = deliveryChecklist(o.facts);
-  const record = { at: new Date().toISOString(), ok: list.ok, missing: list.missing, warnings: list.warnings, line: list.line, lineBn: list.lineBn, items: list.items };
+  const record = { at: new Date().toISOString(), ok: list.ok, blocked: list.blocked, missing: list.missing, warnings: list.warnings, line: list.line, lineBn: list.lineBn, items: list.items };
   writeFileSync(join(o.out, "delivery.json"), JSON.stringify(record, null, 1));
   writeFileSync(join(o.out, "delivery.md"), [
     "# Delivery checklist",
     "",
+    ...(list.blocked ? ["**BLOCKED: the master gate stopped this film. It is not ready to upload.**  ", "**আটকে আছে: মাস্টার গেট ফিল্মটি থামিয়েছে। এটি আপলোডের জন্য তৈরি নয়।**", ""] : []),
     ...list.items.map((i) => `- [${i.status === "ok" ? "x" : " "}] ${i.status === "ok" ? "" : i.status === "warn" ? "WARN: " : "MISSING: "}${i.message.en}  \n  ${i.message.bn}`),
     "",
-    list.ok ? "Everything this film should come with is here." : `${list.line}`,
+    list.blocked ? "**This film is BLOCKED by the master gate: it is not ready to upload.**" : list.ok ? "Everything this film should come with is here." : `${list.line}`,
     list.ok ? "" : list.lineBn,
     "",
   ].join("\n"));
