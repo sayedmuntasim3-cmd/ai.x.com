@@ -480,7 +480,7 @@ function SourceDirectory({ reports, enabled, connected }: { reports: Map<string,
   };
 
   return (
-    <details className="group mt-12 rounded-[26px] border border-line bg-surface p-5 sm:p-7" open>
+    <details className="group mt-12 rounded-[26px] border border-line bg-surface p-5 sm:p-7">
       <summary className="flex cursor-pointer list-none items-center justify-between gap-4 [&::-webkit-details-marker]:hidden">
         <span className="flex items-center gap-3">
           <span className="grid size-11 place-items-center rounded-2xl bg-brand/10 text-brand-ink">

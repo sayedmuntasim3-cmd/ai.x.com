@@ -13,6 +13,8 @@ const escape = (value: string) =>
 const title = escape(String(metadata.title));
 const description = escape(String(metadata.description));
 const canonical = escape(String(metadata.alternates?.canonical ?? ""));
+const origin = canonical.replace(/\/$/, "");
+const ogImage = escape(`${origin}/og.jpg`);
 
 // Runs before first paint so a saved light/dark choice never flashes the wrong theme.
 const themeScript = `(function(){try{var t=localStorage.getItem("zupona:theme");if(t==="light"||t==="dark"){document.documentElement.dataset.theme=t;var c=t==="dark"?"#0C0C12":"#FAF8F3";document.querySelectorAll('meta[name="theme-color"]').forEach(function(m){m.setAttribute("content",c)})}}catch(e){}})();`;
@@ -33,7 +35,12 @@ ${canonical ? `<link rel="canonical" href="${canonical}">\n` : ""}<meta property
 <meta property="og:site_name" content="Zupona AI">
 <meta property="og:title" content="${title}">
 <meta property="og:description" content="${description}">
-${canonical ? `<meta property="og:url" content="${canonical}">\n` : ""}<meta name="twitter:card" content="summary_large_image">
+${canonical ? `<meta property="og:url" content="${canonical}">\n` : ""}<meta property="og:image" content="${ogImage}">
+<meta property="og:image:width" content="1392">
+<meta property="og:image:height" content="752">
+<meta property="og:image:alt" content="Zupona AI">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="${ogImage}">
 <meta name="theme-color" content="#FAF8F3" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0C0C12" media="(prefers-color-scheme: dark)">
 <meta name="color-scheme" content="light dark">

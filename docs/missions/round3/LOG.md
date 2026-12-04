@@ -750,3 +750,13 @@ role 2 em, counter label 2.2 em, diagram caption 2.4 em, chart labels 2.6 units)
   (hook, chapters, sources, 15 tags), `thumbnails.md` (3 style-checked briefs), `shorts.md` (3 Shorts),
   `UPLOAD-bn.md` (Bangla steps). Chapter times are **estimated** from the 16:08 narration at its measured
   148 wpm and labelled as such; no thumbnail file is attached because there is no film frame to draw.
+
+## Site finished: one structure, My films, the film page (3 Dec 2026, branch freebuff/site-finished)
+- Five places with real routes (`#/`, `#/create`, `#/films`, `#/film/:id`, `#/library`, `#/account`, `#/guide`, 404): same names in the phone bottom nav and the desktop nav, back button and shared links work. Person icon opens Account (F2, F3).
+- Home is the unchanged landing: the same hero, the same Idea | Voiceover brief sheet and the same sections as the live site; Create is the same studio as its own page in three numbered steps with "More options" (F9, F10). Create now goes straight to the film's page.
+- My films: newest first, one card per film (thumbnail, title, date, product, one plain status + the six-step bar), empty state, refresh, 15 s self-refresh. Film page: one 16:9 frame (waveform → real chosen pictures with their sentences → finished MP4), real percent + "about N min left", red bar and one plain reason when stopped, "Try again" re-uses the recording, GitHub details link, 20-minute stall warning (F1).
+- Library: the 28-archive list is collapsed by default; Account: studio key with Connected / Not set, English | বাংলা for the shell, theme, today, guide link; Guide: 3 steps + 7 plain questions in both languages; /studio/ has the "advanced studio" banner and the false "no server, nothing uploaded" copy is gone (F4–F8).
+- Bangla/English dictionary in `src/i18n.ts`; routes in `src/routes.ts`; film data in `src/film-data.ts`; screens in `src/screens.tsx`. `voice-film.yml` default site is now the live Worker URL (the ai.zupona.com default did not resolve).
+- Proof: `cd tools && npm run build` passes; `node tools/smoke.mjs` — 34 checks pass (hydration clean, every screen, both languages, running/stopped/ready film, My films cards).
+- og:image `/og.jpg` (1392×752) and canonical/og:url now point at the live Worker URL.
+- NOT verified: no real film was started; the Worker was not deployed; Lighthouse and before/after screenshots were not taken (no browser in this session); the Bangla switch covers the site's own shell and new screens, not the older Create/Library internals.

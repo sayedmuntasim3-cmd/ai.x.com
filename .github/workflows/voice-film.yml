@@ -26,7 +26,7 @@ on:
       site:
         description: "Site address"
         required: true
-        default: "https://ai.zupona.com"
+        default: "https://ai-x-com.sayedmuntasim3.workers.dev"
       ticket:
         description: "The Worker's ticket for this one recording (set by the studio)"
         required: true
