@@ -34,12 +34,36 @@ export function answerJson(text) {
   try { return JSON.parse(t); } catch { return null; }
 }
 
+/** The pause before question number `i` about the film's state: 2 s, growing by half each time, never over 20 s. @param {number} i */
+export const pollPause = (i) => Math.min(20_000, Math.round(2000 * 1.5 ** i));
+
+/**
+ * The fallback when the full judge cannot run (Gemini never finished reading the film, or its quota is used up):
+ * the film's contact sheet (one frame a shot) goes through the free vision relay (worker/vision-pool.mjs behind
+ * POST /api/voice/:id/vision) with a short question. It is not the winners' score, and the film's page says so:
+ * it is a plain read of the pictures, so no film goes out with no judging at all.
+ * @param {{ sheet: string, site: string, id: string, ticket: string, why?: string, fetch?: typeof fetch }} o
+ * @returns {Promise<{ text: string, model: string } | null>}
+ */
+export async function sheetOnlyJudge(o) {
+  const get = o.fetch ?? fetch;
+  const question = "This is a contact sheet of a finished documentary about an engineering disaster or megaproject: one frame per shot, each tile labelled with its shot id. In at most four short sentences: (1) do the pictures show the story or are many of them off-topic, (2) are any tiles black, a text card, a TV logo or a visible repeat, (3) what is the single biggest weakness a viewer would notice?";
+  const image = `data:image/jpeg;base64,${readFileSync(o.sheet).toString("base64")}`;
+  const res = await get(`${o.site}/api/voice/${o.id}/vision?ticket=${encodeURIComponent(o.ticket)}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ question, image }) }).catch(() => null);
+  if (!res?.ok) return null;
+  const body = await res.json().catch(() => null);
+  const text = String(body?.text ?? "").trim();
+  return text ? { text: text.slice(0, 1200), model: String(body?.model ?? "free vision") } : null;
+}
+
 /**
  * Upload a local film to Gemini's Files API and wait until it is ACTIVE.
- * @param {{ apiKey: string, file: string, fetch?: typeof fetch, sleep?: (ms: number) => Promise<void>, tries?: number }} o
+ * Gemini reads a long film for minutes (a 20-minute film stayed PROCESSING past the old 2-minute wait and was never
+ * judged, 4 Dec 2026): the wait is now up to `waitMs` (12 minutes), with a growing pause between the questions.
+ * @param {{ apiKey: string, file: string, fetch?: typeof fetch, sleep?: (ms: number) => Promise<void>, waitMs?: number }} o
  * @returns {Promise<{ uri: string, name: string, mimeType: string }>}
  */
-export async function uploadFilm({ apiKey, file, fetch: f = fetch, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), tries = 60 }) {
+export async function uploadFilm({ apiKey, file, fetch: f = fetch, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), waitMs = 12 * 60_000 }) {
   const bytes = statSync(file).size;
   const start = await f(`${UPLOAD}?uploadType=resumable&key=${encodeURIComponent(apiKey)}`, {
     method: "POST",
@@ -63,15 +87,18 @@ export async function uploadFilm({ apiKey, file, fetch: f = fetch, sleep = (ms) 
   const sent = await put.json().catch(() => null);
   if (!put.ok || !sent?.file?.name) throw new Error(`Gemini did not take the film (${put.status}): ${JSON.stringify(sent).slice(0, 200)}`);
   const name = String(sent.file.name);
-  for (let i = 0; i < tries; i += 1) {
+  let waited = 0;
+  for (let i = 0; waited <= waitMs; i += 1) {
     const got = await f(`${FILES}/${name}?key=${encodeURIComponent(apiKey)}`);
     const info = got.ok ? await got.json() : null;
     const state = String(info?.state ?? "");
     if (state === "ACTIVE") return { uri: String(info.uri ?? sent.file.uri), name, mimeType: String(info.mimeType ?? "video/mp4") };
     if (state === "FAILED") throw new Error("Gemini could not read this film (state FAILED).");
-    await sleep(2000);
+    const pause = pollPause(i);
+    await sleep(pause);
+    waited += pause;
   }
-  throw new Error("Gemini never finished reading the film (still PROCESSING).");
+  throw new Error(`Gemini never finished reading the film (still PROCESSING after ${Math.round(waitMs / 60_000)} minutes).`);
 }
 
 /** The question, for a film already uploaded. @param {{ uri: string, mimeType: string }} file */
@@ -180,12 +207,20 @@ async function main() {
   const outBase = values.out ?? values.film.replace(/\.mp4$/i, ".judge");
   mkdirSync(dirname(outBase), { recursive: true });
   /** A written reason is better than a silent failure: the film is unaffected either way. */
-  const skip = (/** @type {string} */ why) => {
+  const skip = async (/** @type {string} */ why) => {
     writeFileSync(`${outBase}.skipped.json`, JSON.stringify({ at: new Date().toISOString(), why }, null, 1));
     console.log(`::warning::The reference judge did not run: ${why}. The film is delivered and unaffected.`);
+    // Never silent: the contact sheet is still read by the free vision path, and the film's checklist says which judge ran.
+    if (values.sheet && existsSync(values.sheet) && values.site && values.id && values.ticket) {
+      const seen = await sheetOnlyJudge({ sheet: values.sheet, site: values.site, id: values.id, ticket: values.ticket, why }).catch(() => null);
+      if (seen) {
+        writeFileSync(`${outBase}.sheet.json`, JSON.stringify({ at: new Date().toISOString(), via: "contact sheet, free vision", because: why, ...seen }, null, 1));
+        console.log(`The contact sheet was judged instead (${seen.model}): ${seen.text}`);
+      } else console.log("::warning::The contact sheet could not be read by the free vision path either; the film's checklist names the reason.");
+    }
   };
   const apiKey = String(process.env.GEMINI_API_KEY ?? "").trim();
-  if (!apiKey) return skip("no GEMINI_API_KEY on this runner (add it under Settings > Secrets and variables > Actions)");
+  if (!apiKey) return await skip("no GEMINI_API_KEY on this runner (add it under Settings > Secrets and variables > Actions)");
 
   const report = values.report && existsSync(values.report) ? JSON.parse(readFileSync(values.report, "utf8")) : null;
   const models = String(process.env.JUDGE_MODELS ?? "").split(",").map((m) => m.trim()).filter(Boolean);
@@ -195,7 +230,7 @@ async function main() {
     file = await uploadFilm({ apiKey, file: values.film });
     console.log(`uploaded ${basename(values.film)} (${Math.round(statSync(values.film).size / 1048576)} MB) as ${file.name}`);
   } catch (e) {
-    return skip(String(e instanceof Error ? e.message : e));
+    return await skip(String(e instanceof Error ? e.message : e));
   }
   let watch = null;
   let model = "";
@@ -224,7 +259,7 @@ async function main() {
     break;
   }
   fetch(`${FILES}/${file.name}?key=${encodeURIComponent(apiKey)}`, { method: "DELETE" }).catch(() => {});
-  if (!watch) return skip(/quota/.test(last) ? "Gemini's daily quota ran out; no more judging today (the judge never loops)" : `no model could judge the film (${last})`);
+  if (!watch) return await skip(/quota/.test(last) ? "Gemini's daily quota ran out; no more judging today (the judge never loops)" : `no model could judge the film (${last})`);
 
   // The craft ledger's targets (the niche's best films, measured weekly): the "behind the best by X" lines.
   const judged = judgeFilm({ watch, report, craft: CRAFT_TARGETS });

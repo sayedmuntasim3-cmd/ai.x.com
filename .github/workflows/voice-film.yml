@@ -392,6 +392,8 @@ jobs:
             voice-film.log
             shorts/
             shorts.log
+            thumbs.log
+            extras.log
           retention-days: 14
           if-no-files-found: warn
 
@@ -503,6 +505,21 @@ jobs:
           # The picker reads the film's own words (run/words.json) and shot plan (run/shots.json); a Short that fails is
           # reported in shorts/shorts.json and skipped, and nothing here can stop the film from being delivered.
           node render/shorts.mjs --run run --film out/film.mp4 --out shorts 2>&1 | tee shorts.log || echo "::warning::The Shorts could not be made; the film is unaffected."
+      - name: Thumbnails (three 1280x720, from the film's strongest frames; never fails the film)
+        # A voiceover film has no S7 pack, so render-film.mjs never drew its thumbnails (the owner's 4 Dec complaint).
+        # render/voice-thumbnails.mjs draws TH-A/B/C from the kit's ranked titles and the film's best on-topic frames,
+        # through the channel's style gate; what it cannot make is said in out/thumbnails.json.
+        continue-on-error: true
+        run: |
+          node render/voice-thumbnails.mjs --film out/film.mp4 --timeline out/film.timeline.json --run run --out out 2>&1 | tee thumbs.log
+      - name: Send everything the film comes with to the owner's film page, and list what is missing
+        # The thumbnails, the upload kit (titles, description, chapters, tags, pinned comment), the .srt, the Shorts, the
+        # Boss review and the research crew go beside the film (R2, same private link rules), and out/delivery.json
+        # says in Bangla and English what a film still lacks. A missing extra never stops the film and is never hidden.
+        continue-on-error: true
+        run: |
+          node render/voice-runner.mjs extras --out out --run run --shorts shorts 2>&1 | tee extras.log
+          { echo "### Delivery"; grep -E '^(missing|warning|delivery|extras):' extras.log || echo "complete"; } >> "$GITHUB_STEP_SUMMARY" || true
       - name: Teach the craft ledger (this film's critic measures, for the next film)
         run: node render/voice-runner.mjs ledger --report out/film.report.json || echo "::warning::The film is delivered, but the craft ledger could not record it."
       - name: Tell the studio what stopped it

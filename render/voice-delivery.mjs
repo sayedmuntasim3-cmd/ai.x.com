@@ -1,0 +1,141 @@
+/**
+ * What a voiceover film comes with, gathered, checked and sent (the "no gap" autopilot).
+ *
+ * After the film is rendered, judged and its Shorts are cut, this reads the run folder (the prep artifact), the
+ * out folder (the film artifact) and the shorts folder, then:
+ *   1. copies the upload kit, the packaging, the Boss review and the research crew's summary into out/, so the
+ *      film artifact carries them (they used to stay in the prep artifact);
+ *   2. lists what the film has and what it lacks (engine/src/delivery.mjs), in plain Bangla and English, and
+ *      writes out/delivery.json and out/delivery.md; a missing extra never blocks the film and is never hidden;
+ *   3. sends every file to the studio by name (PUT /api/voice/:id/extra/:name), so the owner's film page shows
+ *      the thumbnails, the titles, the description, the chapters, the .srt and the Shorts.
+ *
+ *   node render/voice-runner.mjs extras --out out --run run --shorts shorts
+ */
+import { copyFileSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { deliveryChecklist, EXTRA_FILES } from "../engine/src/delivery.mjs";
+
+/** @param {string} file */
+const readJson = (file) => { try { return JSON.parse(readFileSync(file, "utf8")); } catch { return null; } };
+/** @param {string} file */
+const has = (file) => existsSync(file) && statSync(file).size > 0;
+
+/** The kit and review files that live in run/ and must also ride in out/. */
+const FROM_RUN = ["upload-kit.json", "upload-kit.md", "packaging.json", "boss-review.md", "boss-review.json", "research-crew.json", "film.srt"];
+
+/**
+ * @param {{ out: string, run: string, shorts?: string, exclude?: string[] }} o  exclude: names the studio did not take, left out of the facts
+ * @returns {{ files: Record<string, string>, facts: import("../engine/src/delivery.mjs").Facts, shorts: { id: string, name: string, seconds: number | null }[] }}
+ */
+export function gatherDelivery(o) {
+  mkdirSync(o.out, { recursive: true });
+  // 1. Into out/ (the film artifact), never overwriting what the render already wrote there.
+  for (const name of FROM_RUN) {
+    const from = join(o.run, name);
+    const to = join(o.out, name);
+    if (has(from) && !has(to)) copyFileSync(from, to);
+  }
+  /** @type {Record<string, string>} */
+  const files = {};
+  const take = (/** @type {string} */ name, /** @type {string} */ path) => { if (has(path) && !o.exclude?.includes(name)) files[name] = path; };
+  let thumbs = 0;
+  for (const k of ["A", "B", "C"]) { take(`thumb-${k}.jpg`, join(o.out, `thumb-${k}.jpg`)); if (files[`thumb-${k}.jpg`]) thumbs += 1; }
+  for (const name of ["upload-kit.json", "upload-kit.md", "packaging.json", "boss-review.md", "research-crew.json", "film.srt"]) take(name, join(o.out, name));
+  // The render's own caption track (out/film.srt) is the one that matches the film's timing; the kit's is the fallback (copied above).
+  const report = o.shorts ? readJson(join(o.shorts, "shorts.json")) : null;
+  const made = (report?.shorts ?? []).filter((/** @type {any} */ s) => !s.failed && s.file && has(s.file));
+  /** @type {{ id: string, name: string, seconds: number | null }[]} */
+  const shorts = [];
+  for (const [i, s] of made.slice(0, 3).entries()) {
+    const name = `short-${i + 1}.mp4`;
+    if (o.exclude?.includes(name)) continue;
+    files[name] = s.file;
+    shorts.push({ id: String(s.id), name, seconds: Number.isFinite(s.seconds) ? s.seconds : null });
+  }
+  // The judge: the full judge ran, or only the contact sheet was read, or it wrote down why it did not run.
+  const judgeBase = join(o.out, "film.judge");
+  const skipped = readJson(`${judgeBase}.skipped.json`);
+  const judge = has(`${judgeBase}.json`) ? "ran" : has(`${judgeBase}.sheet.json`) ? "sheet" : skipped?.why ? String(skipped.why).slice(0, 200) : null;
+  const crew = readJson(join(o.out, "research-crew.json"));
+  const picturesPlan = readJson(join(o.run, "pictures-plan.json"));
+  const facts = {
+    film: true,
+    thumbnails: thumbs,
+    kit: Boolean(files["upload-kit.json"]),
+    srt: Boolean(files["film.srt"]),
+    shorts: shorts.length,
+    bossReview: Boolean(files["boss-review.md"]),
+    crew: Boolean(crew),
+    // The crew's exact queries went into the shot plan, or a shot script matched the film's world: a line that says so exists.
+    shotMatch: Boolean(crew && (Number(crew.shotsWithExactQueries) > 0 || picturesPlan?.shotScript)),
+    judge,
+  };
+  return { files, facts, shorts };
+}
+
+/**
+ * Write the checklist beside the film: out/delivery.json (the studio reads it), out/delivery.md (a person does),
+ * and add its "missing: ..." line to the film's report. Never throws.
+ * @param {{ out: string, facts: import("../engine/src/delivery.mjs").Facts, thumbnails?: any, shorts?: any[], log?: (l: string) => void }} o
+ */
+export function writeDelivery(o) {
+  const list = deliveryChecklist(o.facts);
+  const record = { at: new Date().toISOString(), ok: list.ok, missing: list.missing, warnings: list.warnings, line: list.line, lineBn: list.lineBn, items: list.items };
+  writeFileSync(join(o.out, "delivery.json"), JSON.stringify(record, null, 1));
+  writeFileSync(join(o.out, "delivery.md"), [
+    "# Delivery checklist",
+    "",
+    ...list.items.map((i) => `- [${i.status === "ok" ? "x" : " "}] ${i.status === "ok" ? "" : i.status === "warn" ? "WARN: " : "MISSING: "}${i.message.en}  \n  ${i.message.bn}`),
+    "",
+    list.ok ? "Everything this film should come with is here." : `${list.line}`,
+    list.ok ? "" : list.lineBn,
+    "",
+  ].join("\n"));
+  // The film's report names it too: "missing: ..." in the warnings, so a report reader cannot miss a gap.
+  const reportFile = join(o.out, "film.report.json");
+  const report = readJson(reportFile);
+  if (report) {
+    report.delivery = { ok: list.ok, missing: list.missing, warnings: list.warnings, line: list.line, lineBn: list.lineBn };
+    if (o.thumbnails) report.thumbnails = o.thumbnails;
+    if (o.shorts) report.shorts = o.shorts;
+    if (!list.ok) report.warnings = [list.line, ...(Array.isArray(report.warnings) ? report.warnings : [])];
+    try { writeFileSync(reportFile, JSON.stringify(report, null, 1)); } catch { /* the report is a courtesy copy */ }
+  }
+  for (const i of list.items.filter((x) => x.status !== "ok")) o.log?.(`${i.status === "missing" ? "missing" : "warning"}: ${i.message.en}`);
+  o.log?.(list.ok ? "delivery: complete" : `delivery: ${list.line}`);
+  return record;
+}
+
+/**
+ * Send each gathered file to the studio by name. A file that cannot be sent is listed, never thrown: the film
+ * is already delivered.
+ * @param {{ site: string, id: string, ticket: string, fetch?: typeof fetch }} c @param {Record<string, string>} files
+ * @param {{ log?: (l: string) => void, sleep?: (ms: number) => Promise<void> }} [o]
+ * @returns {Promise<{ sent: string[], failed: { name: string, why: string }[] }>}
+ */
+export async function sendExtras(c, files, o = {}) {
+  const get = c.fetch ?? fetch;
+  const sleep = o.sleep ?? ((/** @type {number} */ ms) => new Promise((r) => setTimeout(r, ms)));
+  /** @type {string[]} */
+  const sent = [];
+  /** @type {{ name: string, why: string }[]} */
+  const failed = [];
+  // The delivery list goes last: it is the one the film page reads to say what is missing.
+  const names = Object.keys(files).filter((n) => n in EXTRA_FILES).sort((a, b) => Number(a === "delivery.json") - Number(b === "delivery.json"));
+  for (const name of names) {
+    const spec = /** @type {Record<string, { type: string, max: number }>} */ (EXTRA_FILES)[name];
+    const bytes = readFileSync(files[name]);
+    if (bytes.byteLength > spec.max) { failed.push({ name, why: `${Math.round(bytes.byteLength / 1e6)} MB is over the ${Math.round(spec.max / 1e6)} MB limit` }); continue; }
+    let why = "";
+    for (let attempt = 1; attempt <= 3; attempt += 1) {
+      const res = await get(`${c.site}/api/voice/${c.id}/extra/${name}?ticket=${encodeURIComponent(c.ticket)}`, { method: "PUT", headers: { "content-type": spec.type }, body: bytes }).catch((/** @type {any} */ e) => ({ ok: false, status: 0, text: async () => String(e?.message ?? e) }));
+      if (res.ok) { why = ""; break; }
+      why = `${res.status} ${String(await res.text().catch(() => "")).slice(0, 120)}`;
+      if (res.status >= 400 && res.status < 500) break;
+      await sleep(2000 * attempt);
+    }
+    if (why) { failed.push({ name, why }); o.log?.(`could not send ${name}: ${why}`); } else sent.push(name);
+  }
+  return { sent, failed };
+}
