@@ -67,6 +67,7 @@ production. Never force-push, reset or delete branches; on a real conflict with 
 - One milestone = one commit + push. Summaries short; no long reports.
 
 ## Map
+- **Agents:** `docs/AGENT_MAP.md` says where all 151 roles and their instructions live and how to move or add one (read it before any agent work). Main product since 4 Dec 2026: Voiceover → video.
 - `engine/src/` pure modules (browser + Node): `film-run.mjs` (the film run,
   15 model stages), `bossism.mjs` + `supervise.mjs` (graph, preflight, gates,
   revision, release), `jobs.mjs` + `job-runner.mjs` (durable queue),

@@ -1,0 +1,1125 @@
+{
+ "topic": "johnstown-flood",
+ "title": "The Johnstown Flood",
+ "aliases": [
+  "johnstown",
+  "south fork dam",
+  "conemaugh",
+  "1889 flood"
+ ],
+ "sources": [
+  "American Society of Civil Engineers committee report, 1891",
+  "University of Pittsburgh hydraulic analysis, 2016",
+  "Johnstown Flood National Memorial records"
+ ],
+ "beats": [
+  {
+   "text": "On the afternoon of May thirty-first, eighteen eighty-nine, a lake high in the Pennsylvania mountains emptied in about an hour.",
+   "show": "archive photograph: May, Pennsylvania, afternoon",
+   "kind": "archive-photo",
+   "queries": [
+    "May Pennsylvania afternoon The Johnstown Flood",
+    "The Johnstown Flood May",
+    "May Pennsylvania 1889",
+    "afternoon South Fork Dam, Pennsylvania"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "American Society of Civil Engineers committee report, 1891"
+  },
+  {
+   "text": "Fourteen and a half million cubic meters of water, nearly four billion gallons, rushed fourteen miles downhill to the mill town of Johnstown.",
+   "show": "14 miles to Johnstown in 57 minutes",
+   "kind": "callout",
+   "queries": [
+    "Johnstown flood wave 1889",
+    "Lake Conemaugh volume",
+    "Fourteen Johnstown cubic The Johnstown Flood",
+    "The Johnstown Flood Fourteen",
+    "Fourteen Johnstown 1889",
+    "cubic South Fork Dam, Pennsylvania"
+   ],
+   "avoid": "a number the narration does not say, a number with no source",
+   "graphic": {
+    "template": "callout",
+    "source": "ASCE, 1891",
+    "data": {
+     "value": "14",
+     "text": "miles to Johnstown",
+     "source": "ASCE, 1891",
+     "suffix": " mi"
+    }
+   },
+   "sourceNote": "The wave ran 14 miles and reached Johnstown 57 minutes after the dam failed."
+  },
+  {
+   "text": "When it was over, two thousand two hundred eight people were dead.",
+   "show": "2,208 people died",
+   "kind": "callout",
+   "queries": [
+    "Johnstown Flood victims 1889",
+    "Johnstown flood mass grave",
+    "The Johnstown Flood people",
+    "Johnstown Flood 1889 people"
+   ],
+   "avoid": "a number the narration does not say, a number with no source",
+   "graphic": {
+    "template": "callout",
+    "source": "Johnstown Flood memorial records",
+    "data": {
+     "value": "2208",
+     "text": "people died",
+     "source": "Johnstown Flood memorial records"
+    }
+   },
+   "sourceNote": "2,209 is often cited; the film says 2,208, the figure on the memorial's own list."
+  },
+  {
+   "text": "It remains the worst flash flood in American history.",
+   "show": "the place as it is today: South Fork Dam, Pennsylvania",
+   "kind": "location-now",
+   "queries": [
+    "American remains worst The Johnstown Flood",
+    "The Johnstown Flood American",
+    "American remains 1889",
+    "worst South Fork Dam, Pennsylvania"
+   ],
+   "avoid": "a postcard view, a stock skyline of another city",
+   "sourceNote": "American Society of Civil Engineers committee report, 1891"
+  },
+  {
+   "text": "The people of Johnstown had been warned.",
+   "show": "archive photograph: Johnstown, people, warned",
+   "kind": "archive-photo",
+   "queries": [
+    "Johnstown people warned The Johnstown Flood",
+    "The Johnstown Flood Johnstown",
+    "Johnstown people 1889",
+    "warned South Fork Dam, Pennsylvania"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "American Society of Civil Engineers committee report, 1891"
+  },
+  {
+   "text": "But the warnings did not get through, because so many earlier warnings had been false alarms.",
+   "show": "moving archive: warnings, earlier, false",
+   "kind": "archive-video",
+   "queries": [
+    "warnings earlier false The Johnstown Flood",
+    "The Johnstown Flood warnings",
+    "warnings earlier 1889",
+    "false South Fork Dam, Pennsylvania"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "American Society of Civil Engineers committee report, 1891"
+  },
+  {
+   "text": "Let's start with the dam.",
+   "show": "archive photograph: Let, start",
+   "kind": "archive-photo",
+   "queries": [
+    "Let start The Johnstown Flood",
+    "The Johnstown Flood Let",
+    "Let start 1889",
+    "South Fork Dam Let"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "American Society of Civil Engineers committee report, 1891"
+  },
+  {
+   "text": "The South Fork Dam was built by the state of Pennsylvania between eighteen thirty-eight and eighteen fifty-three, as part of a canal system.",
+   "show": "the dam, the lake, and Johnstown below",
+   "kind": "map",
+   "queries": [
+    "South Fork Dam map 1889",
+    "Conemaugh River map Johnstown",
+    "The South Fork Dam Pennsylvania South The Johnstown Flood",
+    "The Johnstown Flood The South Fork Dam",
+    "The South Fork Dam Pennsylvania 1889",
+    "South South Fork Dam, Pennsylvania"
+   ],
+   "avoid": "a decorative world map, a globe, a pin on the wrong place",
+   "graphic": {
+    "template": "geomap",
+    "source": "ASCE, 1891",
+    "data": {
+     "label": "South Fork Dam",
+     "lat": 40.348,
+     "lon": -78.775,
+     "source": "ASCE, 1891",
+     "context": "Pennsylvania"
+    }
+   },
+   "sourceNote": "The South Fork Dam held Lake Conemaugh, fourteen miles above Johnstown."
+  },
+  {
+   "text": "It was an earthen dam, and it held back a reservoir called Lake Conemaugh.",
+   "show": "moving archive: Lake Conemaugh, earthen, reservoir",
+   "kind": "archive-video",
+   "queries": [
+    "Lake Conemaugh earthen reservoir The Johnstown Flood",
+    "The Johnstown Flood Lake Conemaugh",
+    "Lake Conemaugh earthen 1889",
+    "reservoir South Fork Dam, Pennsylvania"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "American Society of Civil Engineers committee report, 1891"
+  },
+  {
+   "text": "Then railroads replaced canals.",
+   "show": "archive photograph: railroads, replaced, canals",
+   "kind": "archive-photo",
+   "queries": [
+    "railroads replaced canals The Johnstown Flood",
+    "The Johnstown Flood railroads",
+    "railroads replaced 1889",
+    "canals South Fork Dam, Pennsylvania"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "American Society of Civil Engineers committee report, 1891"
+  },
+  {
+   "text": "The state sold the dam and lake to the Pennsylvania Railroad, which sold them to private investors.",
+   "show": "archive photograph: Pennsylvania Railroad, state, Pennsylvania",
+   "kind": "archive-photo",
+   "queries": [
+    "Pennsylvania Railroad state Pennsylvania The Johnstown Flood",
+    "The Johnstown Flood Pennsylvania Railroad",
+    "Pennsylvania Railroad state 1889",
+    "Pennsylvania South Fork Dam, Pennsylvania"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "American Society of Civil Engineers committee report, 1891"
+  },
+  {
+   "text": "A group of wealthy Pittsburgh businessmen, led by Henry Clay Frick, bought the abandoned lake and turned it into an exclusive resort, the South Fork Fishing and Hunting Club.",
+   "show": "the club's members: Frick, Carnegie Steel men",
+   "kind": "person",
+   "queries": [
+    "South Fork Fishing and Hunting Club members",
+    "Henry Clay Frick portrait",
+    "Pittsburgh Henry Clay Frick South Fork Fishing The Johnstown Flood",
+    "The Johnstown Flood Pittsburgh",
+    "Pittsburgh Henry Clay Frick 1889",
+    "South Fork Fishing South Fork Dam, Pennsylvania"
+   ],
+   "avoid": "a face presented as a named person who is not that person",
+   "sourceNote": "The club was led by Henry Clay Frick; many members had ties to Carnegie Steel."
+  },
+  {
+   "text": "Its members were industrialists from steel, coal, and railroads.",
+   "show": "archive photograph: members, industrialists, steel",
+   "kind": "archive-photo",
+   "queries": [
+    "members industrialists steel The Johnstown Flood",
+    "The Johnstown Flood members",
+    "members industrialists 1889",
+    "steel South Fork Dam, Pennsylvania"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "American Society of Civil Engineers committee report, 1891"
+  },
+  {
+   "text": "Many had ties to Carnegie Steel.",
+   "show": "archive photograph: Carnegie Steel, Carnegie, Steel",
+   "kind": "archive-photo",
+   "queries": [
+    "Carnegie Steel Carnegie Steel The Johnstown Flood",
+    "The Johnstown Flood Carnegie Steel",
+    "Carnegie Steel Carnegie 1889",
+    "Steel South Fork Dam, Pennsylvania 1889"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "American Society of Civil Engineers committee report, 1891"
+  },
+  {
+   "text": "To build their resort, the club changed the dam.",
+   "show": "moving archive: build, resort, changed",
+   "kind": "archive-video",
+   "queries": [
+    "build resort changed The Johnstown Flood",
+    "The Johnstown Flood build",
+    "build resort 1889",
+    "changed South Fork Dam, Pennsylvania"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "American Society of Civil Engineers committee report, 1891"
+  },
+  {
+   "text": "They lowered the top by about three feet, so that a carriage road could run across it.",
+   "show": "the changes the club made to the dam",
+   "kind": "archive-photo",
+   "queries": [
+    "South Fork Fishing and Hunting Club dam changes",
+    "South Fork Dam lowered crest",
+    "lowered carriage The Johnstown Flood",
+    "The Johnstown Flood lowered",
+    "lowered carriage 1889"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "The club lowered the crest by about 3 ft, put a fish screen across the spillway, and never replaced the relief pipes."
+  },
+  {
+   "text": "They put a fish screen across the spillway.",
+   "show": "a dam with no relief pipes, and water going over the top",
+   "kind": "mechanism",
+   "queries": [
+    "South Fork Dam spillway 1889",
+    "South Fork Dam fish screen",
+    "screen spillway The Johnstown Flood",
+    "The Johnstown Flood screen",
+    "screen spillway 1889"
+   ],
+   "avoid": "a photograph standing in for a mechanism, labels the narration does not say",
+   "graphic": {
+    "template": "mechanism",
+    "source": "ASCE committee, 1891",
+    "data": {
+     "title": "Overtopping",
+     "source": "ASCE committee, 1891",
+     "steps": [
+      "Dam and lake",
+      "Spillway blocked",
+      "Water over the top",
+      "Dam cuts away"
+     ],
+     "parts": [
+      {
+       "kind": "poly",
+       "points": "46,40 96,40 116,74 26,74",
+       "tone": "steel",
+       "step": 0,
+       "fill": 0.3,
+       "label": {
+        "text": "Earth dam",
+        "x": 100,
+        "y": 34
+       }
+      },
+      {
+       "kind": "rect",
+       "x": 6,
+       "y": 30,
+       "width": 42,
+       "height": 26,
+       "tone": "cyan",
+       "step": 0,
+       "fill": 0.25,
+       "label": {
+        "text": "Lake Conemaugh",
+        "x": 6,
+        "y": 26
+       }
+      },
+      {
+       "kind": "rect",
+       "x": 56,
+       "y": 36,
+       "width": 10,
+       "height": 6,
+       "tone": "orange",
+       "step": 1,
+       "fill": 0.5,
+       "label": {
+        "text": "Blocked spillway",
+        "x": 68,
+        "y": 30
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M40,38 C52,34 64,34 76,40",
+       "tone": "cyan",
+       "step": 2,
+       "w": 1,
+       "label": {
+        "text": "Over the top",
+        "x": 20,
+        "y": 50
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M70,44 L84,56 L96,68",
+       "tone": "red",
+       "step": 3,
+       "w": 1.2,
+       "label": {
+        "text": "Dam cuts away",
+        "x": 100,
+        "y": 62
+       }
+      },
+      {
+       "kind": "arrow",
+       "x1": 60,
+       "y1": 60,
+       "x2": 44,
+       "y2": 60,
+       "tone": "red",
+       "step": 3,
+       "w": 0.9
+      }
+     ],
+     "flows": []
+    }
+   },
+   "sourceNote": "ASCE, 1891: the spillway was partly blocked; a 2016 analysis found the club's changes halved the safe discharge."
+  },
+  {
+   "text": "And the original relief pipes at the bottom of the dam, which could have lowered the lake in an emergency, had been sold off for scrap and were never replaced.",
+   "show": "moving archive: original, relief, pipes",
+   "kind": "archive-video",
+   "queries": [
+    "original relief pipes The Johnstown Flood",
+    "The Johnstown Flood original",
+    "original relief 1889",
+    "pipes South Fork Dam, Pennsylvania"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "American Society of Civil Engineers committee report, 1891"
+  },
+  {
+   "text": "The club had no way to drain the lake.",
+   "show": "a page of the record: drain",
+   "kind": "document",
+   "queries": [
+    "The Johnstown Flood drain",
+    "Lake Conemaugh drain",
+    "railroad bridge over a river 1889",
+    "Stone Bridge Johnstown flood"
+   ],
+   "avoid": "a forged or unreadable document, a memo the narration does not name",
+   "sourceNote": "American Society of Civil Engineers committee report, 1891"
+  },
+  {
+   "text": "Now, the engineering.",
+   "show": "the people and the work named here: Now, engineering",
+   "kind": "person",
+   "queries": [
+    "Now engineering The Johnstown Flood",
+    "The Johnstown Flood Now",
+    "Now engineering 1889",
+    "South Fork Fishing and Hunting Club Now"
+   ],
+   "avoid": "a face presented as a named person who is not that person",
+   "sourceNote": "American Society of Civil Engineers committee report, 1891"
+  },
+  {
+   "text": "A dam must be able to pass floodwater safely.",
+   "show": "moving archive: floodwater, safely",
+   "kind": "archive-video",
+   "queries": [
+    "floodwater safely The Johnstown Flood",
+    "The Johnstown Flood floodwater",
+    "floodwater safely 1889",
+    "Johnstown Flood 1889 floodwater"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "American Society of Civil Engineers committee report, 1891"
+  },
+  {
+   "text": "There are two ways.",
+   "show": "a page of the record: The Johnstown Flood",
+   "kind": "document",
+   "queries": [
+    "South Fork Dam",
+    "earthen dam embankment 1889",
+    "Johnstown Pennsylvania 1889",
+    "Johnstown Pennsylvania today 1889"
+   ],
+   "avoid": "a forged or unreadable document, a memo the narration does not name",
+   "sourceNote": "American Society of Civil Engineers committee report, 1891"
+  },
+  {
+   "text": "One is to release water through pipes at the bottom, to lower the lake level ahead of a storm.",
+   "show": "a page of the record: release, water, pipes",
+   "kind": "document",
+   "queries": [
+    "release water pipes The Johnstown Flood",
+    "The Johnstown Flood release",
+    "release water 1889",
+    "pipes South Fork Dam, Pennsylvania 1889"
+   ],
+   "avoid": "a forged or unreadable document, a memo the narration does not name",
+   "sourceNote": "American Society of Civil Engineers committee report, 1891"
+  },
+  {
+   "text": "The other is a spillway, a channel that carries overflow around the dam.",
+   "show": "moving archive: spillway, channel, carries",
+   "kind": "archive-video",
+   "queries": [
+    "spillway channel carries The Johnstown Flood",
+    "The Johnstown Flood spillway",
+    "spillway channel 1889",
+    "carries South Fork Dam, Pennsylvania"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "American Society of Civil Engineers committee report, 1891"
+  },
+  {
+   "text": "If the water rises higher than the top of an earthen dam and flows over it, the water cuts the soil away.",
+   "show": "archive photograph: water, rises, higher",
+   "kind": "archive-photo",
+   "queries": [
+    "water rises higher The Johnstown Flood",
+    "The Johnstown Flood water",
+    "water rises 1889",
+    "higher South Fork Dam, Pennsylvania"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "American Society of Civil Engineers committee report, 1891"
+  },
+  {
+   "text": "The cut grows, and the dam can wash out fast.",
+   "show": "archive photograph: grows",
+   "kind": "archive-photo",
+   "queries": [
+    "The Johnstown Flood grows",
+    "South Fork Fishing and Hunting Club grows",
+    "earthen dam embankment 1889 1889",
+    "South Fork Dam 1889"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "American Society of Civil Engineers committee report, 1891"
+  },
+  {
+   "text": "The South Fork Dam had lost its pipes and had a smaller, partly blocked spillway.",
+   "show": "moving archive: The South Fork Dam, South, pipes",
+   "kind": "archive-video",
+   "queries": [
+    "The South Fork Dam South pipes The Johnstown Flood",
+    "The Johnstown Flood The South Fork Dam 1889",
+    "The South Fork Dam South 1889",
+    "pipes South Fork Dam, Pennsylvania South Fork Dam, Pennsylvania"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "American Society of Civil Engineers committee report, 1891"
+  },
+  {
+   "text": "A hydraulic analysis published in twenty sixteen found that the club's changes cut the dam's safe discharge capacity in half.",
+   "show": "archive photograph: hydraulic, analysis, published",
+   "kind": "archive-photo",
+   "queries": [
+    "hydraulic analysis published The Johnstown Flood",
+    "The Johnstown Flood hydraulic",
+    "hydraulic analysis 1889",
+    "published South Fork Dam, Pennsylvania"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "American Society of Civil Engineers committee report, 1891"
+  },
+  {
+   "text": "On to the timeline.",
+   "show": "archive photograph: timeline",
+   "kind": "archive-photo",
+   "queries": [
+    "The Johnstown Flood timeline",
+    "Lake Conemaugh timeline",
+    "railroad bridge over a river 1889 1889",
+    "Stone Bridge Johnstown flood 1889"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "American Society of Civil Engineers committee report, 1891"
+  },
+  {
+   "text": "On May twenty-eighth, a storm formed over Nebraska and Kansas.",
+   "show": "moving archive: May, Nebraska, Kansas",
+   "kind": "archive-video",
+   "queries": [
+    "May Nebraska Kansas The Johnstown Flood",
+    "The Johnstown Flood May 1889",
+    "May Nebraska 1889",
+    "Kansas South Fork Dam, Pennsylvania"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "American Society of Civil Engineers committee report, 1891"
+  },
+  {
+   "text": "Two days later it reached western Pennsylvania and became what is described as the heaviest rainfall ever recorded in that part of the country.",
+   "show": "the rain that filled the lake",
+   "kind": "datachart",
+   "queries": [
+    "Johnstown flood rainfall 1889",
+    "Army Signal Corps rainfall 1889",
+    "Pennsylvania later reached The Johnstown Flood",
+    "The Johnstown Flood Pennsylvania",
+    "Pennsylvania later 1889",
+    "reached South Fork Dam, Pennsylvania"
+   ],
+   "avoid": "made-up numbers, a chart with no source line",
+   "graphic": {
+    "template": "datachart",
+    "source": "Army Signal Corps, 1889",
+    "data": {
+     "title": "Rain in 24 hours",
+     "source": "Army Signal Corps, 1889",
+     "unit": "inches",
+     "kind": "bars",
+     "items": [
+      {
+       "label": "Low",
+       "value": 6
+      },
+      {
+       "label": "High",
+       "value": 10
+      }
+     ]
+    }
+   },
+   "sourceNote": "The Army Signal Corps estimated six to ten inches in twenty-four hours."
+  },
+  {
+   "text": "The Army Signal Corps estimated six to ten inches in twenty-four hours.",
+   "show": "archive photograph: The Army Signal Corps, Signal, Corps",
+   "kind": "archive-photo",
+   "queries": [
+    "The Army Signal Corps Signal Corps The Johnstown Flood",
+    "The Johnstown Flood The Army Signal Corps",
+    "The Army Signal Corps Signal 1889",
+    "Corps South Fork Dam, Pennsylvania"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "American Society of Civil Engineers committee report, 1891"
+  },
+  {
+   "text": "Creeks became torrents.",
+   "show": "moving archive: Creeks, became, torrents",
+   "kind": "archive-video",
+   "queries": [
+    "Creeks became torrents The Johnstown Flood",
+    "The Johnstown Flood Creeks",
+    "Creeks became 1889",
+    "torrents South Fork Dam, Pennsylvania"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "American Society of Civil Engineers committee report, 1891"
+  },
+  {
+   "text": "Telegraph lines went down.",
+   "show": "archive photograph: Telegraph, lines",
+   "kind": "archive-photo",
+   "queries": [
+    "Telegraph lines The Johnstown Flood",
+    "The Johnstown Flood Telegraph",
+    "Telegraph lines 1889",
+    "South Fork Fishing and Hunting Club Telegraph"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "American Society of Civil Engineers committee report, 1891"
+  },
+  {
+   "text": "On the morning of May thirty-first, the club president, Elias Unger, saw that the lake was nearly at the top of the dam.",
+   "show": "the people and the work named here: May, Elias Unger, morning",
+   "kind": "person",
+   "queries": [
+    "May Elias Unger morning The Johnstown Flood",
+    "The Johnstown Flood May South Fork Dam, Pennsylvania",
+    "May Elias Unger 1889",
+    "morning South Fork Dam, Pennsylvania"
+   ],
+   "avoid": "a face presented as a named person who is not that person",
+   "sourceNote": "American Society of Civil Engineers committee report, 1891"
+  },
+  {
+   "text": "He gathered men.",
+   "show": "moving archive: gathered",
+   "kind": "archive-video",
+   "queries": [
+    "The Johnstown Flood gathered",
+    "Johnstown Flood 1889 gathered",
+    "railroad bridge over a river 1889 South Fork Dam, Pennsylvania",
+    "Lake Conemaugh"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "American Society of Civil Engineers committee report, 1891"
+  },
+  {
+   "text": "They tried to unclog the spillway, where the grate and the fish trap were blocked with debris.",
+   "show": "archive photograph: tried, unclog, spillway",
+   "kind": "archive-photo",
+   "queries": [
+    "tried unclog spillway The Johnstown Flood",
+    "The Johnstown Flood tried",
+    "tried unclog 1889",
+    "spillway South Fork Dam, Pennsylvania"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "American Society of Civil Engineers committee report, 1891"
+  },
+  {
+   "text": "They dug a ditch at the other end of the dam to let water out.",
+   "show": "archive photograph: ditch, water",
+   "kind": "archive-photo",
+   "queries": [
+    "ditch water The Johnstown Flood",
+    "The Johnstown Flood ditch",
+    "ditch water 1889",
+    "Johnstown Pennsylvania 1889 ditch"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "American Society of Civil Engineers committee report, 1891"
+  },
+  {
+   "text": "An engineer, John Parke, rode to the telegraph office to send warnings downstream.",
+   "show": "the people and the work named here: John Parke, engineer, Parke",
+   "kind": "person",
+   "queries": [
+    "John Parke engineer Parke The Johnstown Flood",
+    "The Johnstown Flood John Parke",
+    "John Parke engineer 1889",
+    "Parke South Fork Dam, Pennsylvania"
+   ],
+   "avoid": "a face presented as a named person who is not that person",
+   "sourceNote": "American Society of Civil Engineers committee report, 1891"
+  },
+  {
+   "text": "But those warnings were not passed on to Johnstown.",
+   "show": "archive photograph: Johnstown, warnings, passed",
+   "kind": "archive-photo",
+   "queries": [
+    "Johnstown warnings passed The Johnstown Flood",
+    "The Johnstown Flood Johnstown 1889",
+    "Johnstown warnings 1889",
+    "passed South Fork Dam, Pennsylvania"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "American Society of Civil Engineers committee report, 1891"
+  },
+  {
+   "text": "There had been many false alarms before.",
+   "show": "archive photograph: false, alarms",
+   "kind": "archive-photo",
+   "queries": [
+    "false alarms The Johnstown Flood",
+    "The Johnstown Flood false",
+    "false alarms 1889",
+    "Stone Bridge Johnstown flood false"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "American Society of Civil Engineers committee report, 1891"
+  },
+  {
+   "text": "Between two-fifty and two-fifty-five in the afternoon, the dam gave way.",
+   "show": "moving archive: Between, afternoon",
+   "kind": "archive-video",
+   "queries": [
+    "Between afternoon The Johnstown Flood",
+    "The Johnstown Flood Between",
+    "Between afternoon 1889",
+    "South Fork Fishing and Hunting Club Between"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "American Society of Civil Engineers committee report, 1891"
+  },
+  {
+   "text": "Witnesses said the lake emptied in thirty-five to forty-five minutes.",
+   "show": "minutes",
+   "kind": "callout",
+   "queries": [
+    "Witnesses emptied minutes The Johnstown Flood",
+    "The Johnstown Flood Witnesses",
+    "Witnesses emptied 1889",
+    "minutes South Fork Dam, Pennsylvania"
+   ],
+   "avoid": "a number the narration does not say, a number with no source",
+   "graphic": {
+    "template": "callout",
+    "source": "American Society of Civil Engineers committee report, 1891",
+    "data": {
+     "value": 45,
+     "text": "minutes",
+     "source": "American Society of Civil Engineers committee report, 1891",
+     "suffix": " minutes"
+    }
+   },
+   "sourceNote": "the narration's own figure; American Society of Civil Engineers committee report, 1891"
+  },
+  {
+   "text": "Modern modeling suggests about sixty-five minutes.",
+   "show": "archive photograph: Modern, modeling, suggests",
+   "kind": "archive-photo",
+   "queries": [
+    "Modern modeling suggests The Johnstown Flood",
+    "The Johnstown Flood Modern",
+    "Modern modeling 1889",
+    "suggests South Fork Dam, Pennsylvania"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "American Society of Civil Engineers committee report, 1891"
+  },
+  {
+   "text": "The flood tore down the valley.",
+   "show": "moving archive: flood, valley",
+   "kind": "archive-video",
+   "queries": [
+    "flood valley The Johnstown Flood",
+    "The Johnstown Flood flood",
+    "flood valley 1889",
+    "Johnstown Flood 1889 flood"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "American Society of Civil Engineers committee report, 1891"
+  },
+  {
+   "text": "At the Conemaugh Viaduct, a stone railroad bridge, debris jammed the arch and held the water back for a short time.",
+   "show": "archive photograph: Conemaugh Viaduct, Conemaugh, Viaduct",
+   "kind": "archive-photo",
+   "queries": [
+    "Conemaugh Viaduct Conemaugh Viaduct The Johnstown Flood",
+    "The Johnstown Flood Conemaugh Viaduct",
+    "Conemaugh Viaduct Conemaugh 1889",
+    "Viaduct South Fork Dam, Pennsylvania"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "American Society of Civil Engineers committee report, 1891"
+  },
+  {
+   "text": "When the bridge gave way, the wave struck harder.",
+   "show": "archive photograph: bridge, struck, harder",
+   "kind": "archive-photo",
+   "queries": [
+    "bridge struck harder The Johnstown Flood",
+    "The Johnstown Flood bridge",
+    "bridge struck 1889",
+    "harder South Fork Dam, Pennsylvania"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "American Society of Civil Engineers committee report, 1891"
+  },
+  {
+   "text": "In the village of East Conemaugh, a locomotive engineer named John Hess raced backward through the rail yard with his whistle blowing.",
+   "show": "John Hess, the engineer who warned East Conemaugh",
+   "kind": "person",
+   "queries": [
+    "John Hess locomotive Johnstown flood",
+    "East Conemaugh 1889",
+    "East Conemaugh John Hess village The Johnstown Flood",
+    "The Johnstown Flood East Conemaugh",
+    "East Conemaugh John Hess 1889",
+    "village South Fork Dam, Pennsylvania"
+   ],
+   "avoid": "a face presented as a named person who is not that person",
+   "sourceNote": "John Hess raced a locomotive backward through the rail yard, whistle blowing, and saved many people."
+  },
+  {
+   "text": "His warning saved many people.",
+   "show": "archive photograph: warning, saved, people",
+   "kind": "archive-photo",
+   "queries": [
+    "warning saved people The Johnstown Flood",
+    "The Johnstown Flood warning",
+    "warning saved 1889",
+    "people South Fork Dam, Pennsylvania"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "American Society of Civil Engineers committee report, 1891"
+  },
+  {
+   "text": "Fifty-seven minutes after the dam failed, the wave reached Johnstown, at about forty miles an hour.",
+   "show": "the wave reaching Johnstown",
+   "kind": "archive-video",
+   "queries": [
+    "Johnstown flood wave 1889 photographs",
+    "Johnstown Stone Bridge flood",
+    "Johnstown minutes failed The Johnstown Flood",
+    "The Johnstown Flood Johnstown South Fork Dam, Pennsylvania",
+    "Johnstown minutes 1889",
+    "failed South Fork Dam, Pennsylvania"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "The wave reached Johnstown 57 minutes after the failure, at about 40 mph and up to 60 ft high."
+  },
+  {
+   "text": "In places, it was sixty feet high.",
+   "show": "feet",
+   "kind": "callout",
+   "queries": [
+    "The Johnstown Flood places",
+    "South Fork Dam places",
+    "19th century American town 1889",
+    "Johnstown Pennsylvania 1889 1889"
+   ],
+   "avoid": "a number the narration does not say, a number with no source",
+   "graphic": {
+    "template": "callout",
+    "source": "American Society of Civil Engineers committee report, 1891",
+    "data": {
+     "value": 60,
+     "text": "feet",
+     "source": "American Society of Civil Engineers committee report, 1891",
+     "suffix": " feet"
+    }
+   },
+   "sourceNote": "the narration's own figure; American Society of Civil Engineers committee report, 1891"
+  },
+  {
+   "text": "It carried houses, trees, railroad cars, and barbed wire from a wire factory.",
+   "show": "the debris at the Stone Bridge, and the fire",
+   "kind": "person",
+   "queries": [
+    "Johnstown Stone Bridge 1889 debris",
+    "Johnstown flood fire",
+    "carried houses trees The Johnstown Flood",
+    "The Johnstown Flood carried",
+    "carried houses 1889",
+    "trees South Fork Dam, Pennsylvania"
+   ],
+   "avoid": "a face presented as a named person who is not that person",
+   "sourceNote": "Debris piled up at the Stone Bridge and caught fire; at least eighty people died there."
+  },
+  {
+   "text": "At the Stone Bridge in the center of town, the debris piled up, and caught fire.",
+   "show": "the people and the work named here: Stone Bridge, Stone, Bridge",
+   "kind": "person",
+   "queries": [
+    "Stone Bridge Stone Bridge The Johnstown Flood",
+    "The Johnstown Flood Stone Bridge",
+    "Stone Bridge Stone 1889",
+    "Bridge South Fork Dam, Pennsylvania"
+   ],
+   "avoid": "a face presented as a named person who is not that person",
+   "sourceNote": "American Society of Civil Engineers committee report, 1891"
+  },
+  {
+   "text": "At least eighty people died there.",
+   "show": "moving archive: least, people",
+   "kind": "archive-video",
+   "queries": [
+    "least people The Johnstown Flood",
+    "The Johnstown Flood least",
+    "least people 1889",
+    "Stone Bridge Johnstown flood least"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "American Society of Civil Engineers committee report, 1891"
+  },
+  {
+   "text": "The fire burned for three days.",
+   "show": "the people and the work named here: burned",
+   "kind": "person",
+   "queries": [
+    "The Johnstown Flood burned",
+    "South Fork Fishing and Hunting Club burned",
+    "19th century American town 1889 1889",
+    "South Fork Dam South Fork Dam, Pennsylvania"
+   ],
+   "avoid": "a face presented as a named person who is not that person",
+   "sourceNote": "American Society of Civil Engineers committee report, 1891"
+  },
+  {
+   "text": "Afterward, the American Society of Civil Engineers appointed a committee of four engineers, led by James Francis, to investigate.",
+   "show": "the people and the work named here: Afterward, American Society, Civil Engineers",
+   "kind": "person",
+   "queries": [
+    "Afterward American Society Civil Engineers The Johnstown Flood",
+    "The Johnstown Flood Afterward",
+    "Afterward American Society 1889",
+    "Civil Engineers South Fork Dam, Pennsylvania"
+   ],
+   "avoid": "a face presented as a named person who is not that person",
+   "sourceNote": "American Society of Civil Engineers committee report, 1891"
+  },
+  {
+   "text": "Its report, completed in January eighteen ninety, was kept private for a time.",
+   "show": "a page of the record: January, report, completed",
+   "kind": "document",
+   "queries": [
+    "January report completed The Johnstown Flood",
+    "The Johnstown Flood January",
+    "January report 1889",
+    "completed South Fork Dam, Pennsylvania"
+   ],
+   "avoid": "a forged or unreadable document, a memo the narration does not name",
+   "sourceNote": "American Society of Civil Engineers committee report, 1891"
+  },
+  {
+   "text": "It was finally published in eighteen ninety-one.",
+   "show": "the people and the work named here: finally, published",
+   "kind": "person",
+   "queries": [
+    "finally published The Johnstown Flood",
+    "The Johnstown Flood finally",
+    "finally published 1889",
+    "Lake Conemaugh finally"
+   ],
+   "avoid": "a face presented as a named person who is not that person",
+   "sourceNote": "American Society of Civil Engineers committee report, 1891"
+  },
+  {
+   "text": "The committee concluded that the dam would have failed even if it had been kept to its original design.",
+   "show": "a page of the record: committee, concluded, failed",
+   "kind": "document",
+   "queries": [
+    "committee concluded failed The Johnstown Flood",
+    "The Johnstown Flood committee",
+    "committee concluded 1889",
+    "failed South Fork Dam, Pennsylvania 1889"
+   ],
+   "avoid": "a forged or unreadable document, a memo the narration does not name",
+   "sourceNote": "American Society of Civil Engineers committee report, 1891"
+  },
+  {
+   "text": "That claim has since been challenged.",
+   "show": "moving archive: claim, challenged",
+   "kind": "archive-video",
+   "queries": [
+    "claim challenged The Johnstown Flood",
+    "The Johnstown Flood claim",
+    "claim challenged 1889",
+    "Johnstown Pennsylvania 1889 claim"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "American Society of Civil Engineers committee report, 1891"
+  },
+  {
+   "text": "The twenty sixteen analysis found that the changes made by the club severely reduced its ability to withstand major storms.",
+   "show": "archive photograph: analysis, found, changes",
+   "kind": "archive-photo",
+   "queries": [
+    "analysis found changes The Johnstown Flood",
+    "The Johnstown Flood analysis",
+    "analysis found 1889",
+    "changes South Fork Dam, Pennsylvania"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "American Society of Civil Engineers committee report, 1891"
+  },
+  {
+   "text": "What changed afterward?",
+   "show": "archive photograph: changed, afterward",
+   "kind": "archive-photo",
+   "queries": [
+    "changed afterward The Johnstown Flood",
+    "The Johnstown Flood changed",
+    "changed afterward 1889",
+    "Stone Bridge Johnstown flood changed"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "American Society of Civil Engineers committee report, 1891"
+  },
+  {
+   "text": "The Red Cross, led by Clara Barton, undertook a major relief effort, with fifty volunteers.",
+   "show": "Clara Barton and the Red Cross relief",
+   "kind": "document",
+   "queries": [
+    "Clara Barton Johnstown 1889",
+    "Red Cross Johnstown flood relief",
+    "The Red Cross Clara Barton Cross The Johnstown Flood",
+    "The Johnstown Flood The Red Cross",
+    "The Red Cross Clara Barton 1889",
+    "Cross South Fork Dam, Pennsylvania"
+   ],
+   "avoid": "a forged or unreadable document, a memo the narration does not name",
+   "sourceNote": "Clara Barton led the Red Cross relief effort, with fifty volunteers."
+  },
+  {
+   "text": "Support came from all over the United States and eighteen foreign countries.",
+   "show": "archive photograph: Support, United States, United",
+   "kind": "archive-photo",
+   "queries": [
+    "Support United States United The Johnstown Flood",
+    "The Johnstown Flood Support",
+    "Support United States 1889",
+    "United South Fork Dam, Pennsylvania"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "American Society of Civil Engineers committee report, 1891"
+  },
+  {
+   "text": "But the survivors lost their legal fight against the dam's owners.",
+   "show": "the court ruling that the survivors lost",
+   "kind": "document",
+   "queries": [
+    "Johnstown flood lawsuit 1890s",
+    "strict liability American law history",
+    "survivors legal fight The Johnstown Flood",
+    "The Johnstown Flood survivors",
+    "survivors legal 1889",
+    "fight South Fork Dam, Pennsylvania"
+   ],
+   "avoid": "a forged or unreadable document, a memo the narration does not name",
+   "sourceNote": "The survivors lost; the outcome later helped push American law toward strict liability."
+  },
+  {
+   "text": "Courts held that the flood could not be blamed on the club without proof of fault.",
+   "show": "moving archive: Courts, flood, blamed",
+   "kind": "archive-video",
+   "queries": [
+    "Courts flood blamed The Johnstown Flood",
+    "The Johnstown Flood Courts",
+    "Courts flood 1889",
+    "blamed South Fork Dam, Pennsylvania"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "American Society of Civil Engineers committee report, 1891"
+  },
+  {
+   "text": "Over the next century, that outcome helped push American law toward strict liability in some cases, where someone who creates a dangerous hazard can be held responsible even without a showing of negligence.",
+   "show": "a page of the record: American, century, outcome",
+   "kind": "document",
+   "queries": [
+    "American century outcome The Johnstown Flood",
+    "The Johnstown Flood American 1889",
+    "American century 1889",
+    "outcome South Fork Dam, Pennsylvania"
+   ],
+   "avoid": "a forged or unreadable document, a memo the narration does not name",
+   "sourceNote": "American Society of Civil Engineers committee report, 1891"
+  },
+  {
+   "text": "The Johnstown Flood National Memorial was established in nineteen sixty-four.",
+   "show": "the national memorial today",
+   "kind": "location-now",
+   "queries": [
+    "Johnstown Flood National Memorial",
+    "South Fork dam ruins today",
+    "The Johnstown Flood National Memorial Johnstown Flood The Johnstown Flood",
+    "The Johnstown Flood The Johnstown Flood National Memorial",
+    "The Johnstown Flood National Memorial Johnstown 1889",
+    "Flood South Fork Dam, Pennsylvania"
+   ],
+   "avoid": "a postcard view, a stock skyline of another city",
+   "sourceNote": "The Johnstown Flood National Memorial was established in 1964."
+  },
+  {
+   "text": "The old club grounds became a National Historic Landmark District in nineteen eighty-six.",
+   "show": "moving archive: National Historic Landmark District, grounds, became",
+   "kind": "archive-video",
+   "queries": [
+    "National Historic Landmark District grounds became The Johnstown Flood",
+    "The Johnstown Flood National Historic Landmark District",
+    "National Historic Landmark District grounds 1889",
+    "became South Fork Dam, Pennsylvania"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "American Society of Civil Engineers committee report, 1891"
+  },
+  {
+   "text": "The flood came from rain that no one controlled.",
+   "show": "archive photograph: flood, controlled",
+   "kind": "archive-photo",
+   "queries": [
+    "flood controlled The Johnstown Flood",
+    "The Johnstown Flood flood 1889",
+    "flood controlled 1889",
+    "South Fork Fishing and Hunting Club flood"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "American Society of Civil Engineers committee report, 1891"
+  },
+  {
+   "text": "But the loss of life came from decisions that were made years earlier, by people who changed a dam, and then did not expect to be responsible for it.",
+   "show": "archive photograph: decisions, years, earlier",
+   "kind": "archive-photo",
+   "queries": [
+    "decisions years earlier The Johnstown Flood",
+    "The Johnstown Flood decisions",
+    "decisions years 1889",
+    "earlier South Fork Dam, Pennsylvania"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "American Society of Civil Engineers committee report, 1891"
+  }
+ ]
+}
