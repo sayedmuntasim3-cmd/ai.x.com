@@ -409,7 +409,7 @@ export function strangerAsSubject(heard, title) {
 // Generic patriotic, sky and political stock too, unless the shot's own searches ask for it: the Deepwater film
 // (run 47253377273) showed waving and upside-down US flags, a bald eagle, sunset seas and a present-day
 // president in the Oval Office over lines about the rig.
-const NOT_FOOTAGE = /\b(green ?screen|greenscreen|chroma ?key|alpha channel|cartoon|clip ?art|vector|illustration|wedding|bride|groom|flags?|eagle|sunset|sunrise|patriotic|fireworks|oval office|white house|president|trump|biden|obama|election|campaign rally)\b/i;
+const NOT_FOOTAGE = /\b(green ?screen|greenscreen|chroma ?key|alpha channel|cartoon|clip ?art|vector|illustration|wedding|bride|groom|flags?|bald eagle|sunset|sunrise|patriotic|fireworks|oval office|white house|president|trump|biden|obama|election|campaign rally)\b/i;
 
 /** "not footage" when the tags say green screen, cartoon or a wedding the shot's own searches did not ask for. @param {string | null | undefined} title @param {string[]} queries */
 export function notFootage(title, queries) {
