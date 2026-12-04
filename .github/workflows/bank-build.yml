@@ -12,7 +12,7 @@ name: Topic picture bank
 # key, and no repository secret is needed for the upload. worker/banks-api.mjs checks the token against
 # this repository, this workflow's name and the audience "zupona-bank".
 # Optional: PEXELS_API_KEY, PIXABAY_API_KEY (modern footage); NARA_API_KEY, DVIDS_API_KEY, SMITHSONIAN_API_KEY,
-# EUROPEANA_API_KEY (free archive keys: a source without its key is skipped and said so in the log).
+# EUROPEANA_API_KEY, NYPL_API_TOKEN, FLICKR_API_KEY, DIGITALNZ_API_KEY (free archive keys: a source without its key is skipped and said so in the log).
 
 on:
   workflow_dispatch:
@@ -68,6 +68,9 @@ jobs:
           DVIDS_API_KEY: ${{ secrets.DVIDS_API_KEY }}
           SMITHSONIAN_API_KEY: ${{ secrets.SMITHSONIAN_API_KEY }}
           EUROPEANA_API_KEY: ${{ secrets.EUROPEANA_API_KEY }}
+          NYPL_API_TOKEN: ${{ secrets.NYPL_API_TOKEN }}
+          FLICKR_API_KEY: ${{ secrets.FLICKR_API_KEY }}
+          DIGITALNZ_API_KEY: ${{ secrets.DIGITALNZ_API_KEY }}
           TOPIC: ${{ inputs.topic }}
           LIMIT: ${{ inputs.limit }}
           BASE: ${{ inputs.base }}

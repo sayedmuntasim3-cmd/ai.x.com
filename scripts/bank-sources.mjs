@@ -3,7 +3,8 @@
  *  - a polite HTTP client (descriptive User-Agent, per-host throttle with jitter, Retry-After, backoff);
  *  - image sizing and the local downscale (ffmpeg) that replaces the old "oversized" refusal;
  *  - Commons thumb URLs and LoC IIIF URLs;
- *  - the parsers of the free archives (LoC JSON, NARA, DVIDS, Smithsonian, Europeana, Internet Archive).
+ *  - the parsers of the free archives (LoC JSON, NARA, DVIDS, Smithsonian, Europeana, Internet Archive, and the
+ *    "more archives" set: NYPL, Digital Commonwealth, Flickr Commons, NASA SVS, Cleveland, Rijksmuseum, Wellcome, DigitalNZ).
  * Every parser returns bank candidates with rights recorded; anything whose own record does not say
  * public domain / CC0 / CC BY is dropped and counted in `stats.refusedLicence`.
  */
@@ -34,6 +35,14 @@ const HOST_GAP = [
   [/(^|\.)loc\.gov$/, 900],
   [/(^|\.)archive\.org$/, 500],
   [/(^|\.)archives\.gov$/, 500],
+  [/(^|\.)nypl\.org$/, 500],
+  [/(^|\.)digitalcommonwealth\.org$/, 600],
+  [/(^|\.)flickr\.com$/, 400],
+  [/(^|\.)svs\.gsfc\.nasa\.gov$/, 700],
+  [/(^|\.)clevelandart\.org$/, 300],
+  [/(^|\.)rijksmuseum\.nl$/, 500],
+  [/(^|\.)wellcomecollection\.org$/, 300],
+  [/(^|\.)digitalnz\.org$/, 500],
 ];
 /** @type {Map<string, number>} */
 const lastCall = new Map();
@@ -410,4 +419,335 @@ export function parseIaFiles(meta, isVideo) {
   }
   return files.filter((f) => /\.(jpe?g|png)$/i.test(String(f?.name)) && !/_thumb|__ia_thumb/i.test(String(f?.name)) && Number(f?.size) > 60_000)
     .sort((a, b) => Number(b.size) - Number(a.size)).map(url);
+}
+
+// ---------------------------------------------------------------------------------------------------
+// More archives (ported from PR #4's src/media providers, rewritten for the bank). Every parser reads
+// the ITEM's own rights and fails closed: no rights statement, or one that is not public domain / CC0 /
+// plain CC BY, means the item is refused and counted in stats.refusedLicence. Share-alike, non-commercial,
+// no-derivatives and "contact the host" never pass.
+//
+// Flickr Commons rule (adds nothing to LICENCE_OK): Flickr licence id 7, "No known copyright restrictions",
+// is the statement Flickr Commons institutions give to photographs they hold with no known restriction. It
+// is accepted only for a photo returned by a search limited to Flickr Commons (is_commons=true), and is stored
+// as PUBLIC-DOMAIN with the statement kept in `rightsStatement`, the same way the Library of Congress
+// "no known restrictions" statement is stored. Ids 9 (CC0) and 10 (Public Domain Mark) are accepted anywhere;
+// id 8 (US government work) as US-GOV-PD. Every other Flickr id (all CC BY-*, NC, ND, SA, all rights
+// reserved) is refused.
+// ---------------------------------------------------------------------------------------------------
+
+/** Bump a refusal counter even when the caller's stats object does not carry it. @param {any} stats @param {string} key */
+const bump = (stats, key) => { stats[key] = (stats[key] ?? 0) + 1; };
+
+/** Words that name a kind of event, not the event: "great flood" must not match "Great Boston Molasses Flood". */
+const GENERIC_WORDS = new Set(["great", "collapse", "collapsed", "disaster", "failure", "accident", "tragedy", "history", "historic", "north", "south", "eastern", "western"]);
+
+/**
+ * Whether an item's own text is about the topic: the full title or an alias (8+ letters) is in it, or at least
+ * `min` distinct significant (non-generic) whole words of the topic's title, aliases, place and things, one of them from its name or place. A museum search
+ * for "bridge" returns spectacles; this keeps those out of a bank. @param {any} topic @param {string} text @param {number} [min]
+ */
+export function topicRelevant(topic, text, min = 2) {
+  const squash = (/** @type {any} */ x) => ` ${String(x ?? "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim()} `;
+  const hay = squash(text);
+  const names = [topic?.title, ...(topic?.aliases ?? [])].map(squash).filter((n) => n.trim().length >= 8);
+  if (names.some((n) => hay.includes(n))) return true;
+  const wordsOf = (/** @type {any[]} */ list) => list.flatMap((x) => squash(x).trim().split(" ")).filter((w) => w.length >= 5 && !GENERIC_WORDS.has(w));
+  const nameWords = new Set(wordsOf([topic?.title, ...(topic?.aliases ?? []), topic?.place]));
+  const thingWords = new Set(wordsOf(topic?.things ?? []));
+  const hit = (/** @type {string} */ w) => hay.includes(` ${w} `);
+  const named = [...nameWords].filter(hit).length;
+  const things = [...thingWords].filter((w) => !nameWords.has(w) && hit(w)).length;
+  // At least one word of the event's own name or place, and `min` words in all.
+  return named >= 1 && named + things >= min;
+}
+
+/** A third-party or in-copyright mark anywhere in an item's own text. @param {string} text */
+const copyrightMark = (text) => /©|\(c\)|copyright\s*(?:\(c\)|by|©)|all rights reserved|getty|reuters|associated press|shutterstock/i.test(text);
+
+/** An IIIF Image API rendition at most `size` px, from a base (no /full/ part). @param {string} base @param {number} [size] */
+export const iiifFull = (base, size = MAX_PICTURE_WIDTH) => `${String(base).replace(/\/$/, "")}/full/!${size},${size}/0/default.jpg`;
+
+/**
+ * NYPL Digital Collections (`api.repo.nypl.org/api/v2/items/search?publicDomainOnly=true`, token in the
+ * `Authorization: Token token="..."` header; free, from api.repo.nypl.org/sign_up). The search itself is limited to
+ * items NYPL cleared as public domain; an item whose record carries a rights statement that is not public domain is
+ * refused anyway. Shape read from NYPL's v2 documentation and PR #4: unverified against a live token (none in the sandbox).
+ * @param {any} data @param {any} topic @param {any} stats
+ */
+export function parseNypl(data, topic, stats) {
+  /** @type {any[]} */
+  const found = [];
+  const rows = [].concat(data?.nyplAPI?.response?.result ?? []);
+  for (const item of rows) {
+    if (!item?.imageID || !item?.uuid) continue;
+    const statement = stripTags(item?.rightsStatement ?? item?.rights ?? "");
+    if (statement && !/public domain|no known|no restrictions|unrestricted/i.test(statement)) { bump(stats, "refusedLicence"); continue; }
+    if (item?.publicDomain === false || item?.publicDomain === "false") { bump(stats, "refusedLicence"); continue; }
+    const title = stripTags(item?.title);
+    if (!topicRelevant(topic, `${title} ${stripTags(item?.description)}`)) { bump(stats, "refusedUnrelated"); continue; }
+    const base = `https://iiif.nypl.org/iiif/2/${encodeURIComponent(item.imageID)}`;
+    found.push(candidate(topic, {
+      id: `nypl-${String(item.uuid).replace(/[^a-z0-9]+/gi, "-")}`, title, caption: stripTags(item?.description).slice(0, 400),
+      credit: creditOf("New York Public Library", "public domain"),
+      licence: "PUBLIC-DOMAIN", licenceUrl: PD_URL, rightsStatement: statement || "NYPL: public domain (publicDomainOnly search)", source: "nypl",
+      sourceUrl: String(item?.itemLink ?? `https://digitalcollections.nypl.org/items/${item.uuid}`),
+      fileUrl: iiifFull(base), fileCandidates: [`https://images.nypl.org/index.php?id=${encodeURIComponent(item.imageID)}&t=g`],
+      width: null, height: null, year: yearOf(item?.date ?? title),
+    }));
+  }
+  return found;
+}
+
+/**
+ * Digital Commonwealth (Massachusetts libraries and archives; `/search.json`, no key). An item passes only when it
+ * is open on its own record: reuse_allowed_ssi "no restrictions" with a public-domain / no-known-restrictions
+ * statement, or "creative commons" with a CC0, public domain mark or plain CC BY licence URI. "contact host",
+ * "all rights reserved" and anything unevaluated is refused.
+ * @param {any} data @param {any} topic @param {any} stats
+ */
+export function parseDigitalCommonwealth(data, topic, stats) {
+  /** @type {any[]} */
+  const found = [];
+  for (const r of data?.data ?? []) {
+    const a = r?.attributes ?? {};
+    const image = a.exemplary_image_ssi;
+    if (!image) continue;
+    const reuse = String(a.reuse_allowed_ssi ?? "").toLowerCase();
+    const text = `${a.license_ss ?? ""} ${a.rights_ss ?? ""}`;
+    /** @type {{ licence: string, licenceVersion?: string } | null} */
+    let lic = null;
+    if (reuse === "no restrictions" && /public domain|no known (copyright )?restrictions/i.test(text) && !copyrightMark(text)) {
+      lic = europeanaLicence(a.license_uri_ss) ?? { licence: "PUBLIC-DOMAIN" };
+    } else if (reuse === "creative commons") lic = europeanaLicence(a.license_uri_ss);
+    if (!lic) { bump(stats, "refusedLicence"); continue; }
+    const type = [].concat(a.type_of_resource_ssim ?? []).join(" ");
+    if (type && !/still image/i.test(type)) continue;
+    const title = stripTags(a.title_info_primary_tsi);
+    const abstract = stripTags(a.abstract_tsi);
+    const about = `${title} ${abstract} ${[].concat(a.subject_topic_tsim ?? []).join(" ")} ${[].concat(a.subject_geographic_sim ?? []).join(" ")}`;
+    if (!topicRelevant(topic, about)) { bump(stats, "refusedUnrelated"); continue; }
+    const base = `https://iiif.digitalcommonwealth.org/iiif/2/${encodeURIComponent(image)}`;
+    found.push(candidate(topic, {
+      id: `dcommonwealth-${String(r?.id ?? image).replace(/[^a-z0-9]+/gi, "-")}`, title, caption: abstract.slice(0, 400),
+      credit: creditOf(stripTags(a.institution_name_ssi), "Digital Commonwealth", lic.licence === "CC-BY" ? `CC BY ${lic.licenceVersion}` : ""),
+      creator: stripTags(first(a.name_tsim)) || null,
+      licence: lic.licence, licenceVersion: lic.licenceVersion, rightsStatement: stripTags(a.license_ss).slice(0, 200),
+      licenceUrl: lic.licence === "CC-BY" ? `https://creativecommons.org/licenses/by/${lic.licenceVersion}/` : lic.licence === "CC0-1.0" ? "https://creativecommons.org/publicdomain/zero/1.0/" : PD_URL,
+      source: "digital-commonwealth", sourceUrl: String(a.identifier_uri_ss ?? `https://www.digitalcommonwealth.org/search/${r?.id}`),
+      fileUrl: iiifFull(base), fileCandidates: [iiifFull(base, 1280)], width: null, height: null, year: yearOf(first(a.date_tsim)),
+      place: stripTags(first(a.subject_geo_other_ssm) ?? first(a.subject_geographic_sim)).slice(0, 80),
+    }));
+  }
+  return found;
+}
+
+/** The bank licence of a Flickr licence id (see the Flickr Commons rule above), or null. @param {any} id @param {boolean} commons */
+export function flickrLicence(id, commons) {
+  switch (String(id)) {
+    case "7": return commons ? { licence: "PUBLIC-DOMAIN", licenceUrl: "https://www.flickr.com/commons/usage/", statement: "No known copyright restrictions" } : null;
+    case "8": return { licence: "US-GOV-PD", licenceUrl: "http://www.usa.gov/copyright.shtml", statement: "United States Government Work" };
+    case "9": return { licence: "CC0-1.0", licenceUrl: "https://creativecommons.org/publicdomain/zero/1.0/", statement: "CC0" };
+    case "10": return { licence: "PDM-1.0", licenceUrl: PD_URL, statement: "Public Domain Mark 1.0" };
+    default: return null;
+  }
+}
+
+/**
+ * Flickr `flickr.photos.search` (FLICKR_API_KEY, free): licence ids 7 (Commons institutions only), 8, 9, 10; asks for
+ * url_o/k/h/l and takes the largest at most 6000 px.
+ * @param {any} data @param {any} topic @param {any} stats @param {{ commons?: boolean }} [o] commons: the search was limited to Flickr Commons
+ */
+export function parseFlickr(data, topic, stats, o = {}) {
+  /** @type {any[]} */
+  const found = [];
+  for (const p of data?.photos?.photo ?? []) {
+    const lic = flickrLicence(p?.license, o.commons === true);
+    if (!lic) { bump(stats, "refusedLicence"); continue; }
+    const sizes = ["o", "k", "h", "l"].map((s) => ({ url: p?.[`url_${s}`], width: Number(p?.[`width_${s}`]) || 0, height: Number(p?.[`height_${s}`]) || 0 })).filter((s) => s.url);
+    const pick = sizes.find((s) => Math.max(s.width, s.height) <= 6000) ?? sizes[0];
+    if (!pick) continue;
+    const title = stripTags(p?.title);
+    const description = stripTags(p?.description?._content ?? p?.description);
+    if (copyrightMark(`${title} ${description}`)) { bump(stats, "refusedLicence"); continue; }
+    if (!topicRelevant(topic, `${title} ${description} ${p?.tags ?? ""}`)) { bump(stats, "refusedUnrelated"); continue; }
+    found.push(candidate(topic, {
+      id: `flickr-${String(p?.id).replace(/[^a-z0-9]+/gi, "-")}`, title, caption: description.slice(0, 400),
+      credit: creditOf(stripTags(p?.ownername), "Flickr", o.commons ? "Flickr Commons" : "", lic.statement),
+      creator: stripTags(p?.ownername) || null,
+      licence: lic.licence, licenceUrl: lic.licenceUrl, rightsStatement: lic.statement, source: "flickr",
+      sourceUrl: `https://www.flickr.com/photos/${p?.owner}/${p?.id}`, fileUrl: String(pick.url).replace(/^http:/, "https:"),
+      fileCandidates: sizes.filter((s) => s !== pick).map((s) => String(s.url).replace(/^http:/, "https:")).slice(0, 2),
+      width: pick.width || null, height: pick.height || null, year: yearOf(p?.datetaken),
+    }));
+  }
+  return found;
+}
+
+/**
+ * NASA Scientific Visualization Studio: a search result (`/api/search/`) is only a pointer; each page (`/api/<id>/`)
+ * lists the images. NASA media is public domain unless the page credits a third party. The live API answered 503 from
+ * the build sandbox, so this parser is checked with mocked data only.
+ * @param {any} page one SVS page record @param {any} topic @param {any} stats
+ */
+export function parseNasaSvs(page, topic, stats) {
+  /** @type {any[]} */
+  const found = [];
+  if (!page?.id) return found;
+  const text = `${page?.title ?? ""} ${page?.description ?? ""} ${page?.credit ?? ""}`;
+  if (copyrightMark(text) || /courtesy|\besa\b|jaxa|used with permission|permission of/i.test(stripTags(page?.credit ?? ""))) { bump(stats, "refusedLicence"); return found; }
+  const images = [page.main_image, ...(page.media_groups ?? []).flatMap((/** @type {any} */ g) => (g.items ?? []).map((/** @type {any} */ i) => i.instance))]
+    .filter((i) => i && i.media_type === "Image" && /\.(jpe?g|png)$/i.test(String(i.url)));
+  if (!images.length) return found;
+  if (!topicRelevant(topic, stripTags(text))) { bump(stats, "refusedUnrelated"); return found; }
+  const ranked = images.filter((i) => Number(i.width ?? 0) <= 8192).sort((a, b) => Number(b.pixels ?? 0) - Number(a.pixels ?? 0));
+  const best = ranked[0] ?? images[0];
+  found.push(candidate(topic, {
+    id: `svs-${page.id}`, title: stripTags(page.title), caption: stripTags(page.description).slice(0, 400),
+    credit: creditOf("NASA's Scientific Visualization Studio", "public domain"),
+    licence: "US-GOV-PD", licenceUrl: "https://www.nasa.gov/nasa-brand-center/images-and-media/", source: "nasa-svs",
+    sourceUrl: String(page.url ?? `https://svs.gsfc.nasa.gov/${page.id}/`).replace(/^http:/, "https:"),
+    fileUrl: String(best.url).replace(/^http:/, "https:"), fileCandidates: ranked.slice(1, 3).map((i) => String(i.url).replace(/^http:/, "https:")),
+    width: Number(best.width) || null, height: Number(best.height) || null, year: yearOf(page.release_date),
+  }));
+  return found;
+}
+
+/**
+ * Cleveland Museum of Art Open Access (`openaccess-api.clevelandart.org`, no key): CC0 artworks only
+ * (`share_license_status` "CC0" on the record), the 'print' rendition (about 2000 px) first.
+ * @param {any} data @param {any} topic @param {any} stats
+ */
+export function parseCleveland(data, topic, stats) {
+  /** @type {any[]} */
+  const found = [];
+  for (const a of data?.data ?? []) {
+    if (String(a?.share_license_status ?? "").toUpperCase() !== "CC0") { bump(stats, "refusedLicence"); continue; }
+    const print = a?.images?.print ?? a?.images?.web;
+    if (!print?.url || !/\.(jpe?g|png)$/i.test(String(print.url))) continue;
+    const title = stripTags(a?.title);
+    const text = `${title} ${stripTags(a?.digital_description ?? a?.wall_description)} ${a?.technique ?? ""}`;
+    if (!topicRelevant(topic, text)) { bump(stats, "refusedUnrelated"); continue; }
+    found.push(candidate(topic, {
+      id: `cleveland-${String(a?.id ?? a?.accession_number).replace(/[^a-z0-9]+/gi, "-")}`, title,
+      caption: stripTags(a?.digital_description ?? a?.wall_description).slice(0, 400),
+      credit: creditOf(stripTags(a?.creators?.[0]?.description), "Cleveland Museum of Art", "Open Access", "CC0"),
+      creator: stripTags(a?.creators?.[0]?.description) || null,
+      licence: "CC0-1.0", licenceUrl: "https://creativecommons.org/publicdomain/zero/1.0/", source: "cleveland",
+      sourceUrl: String(a?.url ?? `https://www.clevelandart.org/art/${a?.id}`), fileUrl: String(print.url).replace(/^http:/, "https:"),
+      fileCandidates: a?.images?.web?.url && a.images.web.url !== print.url ? [String(a.images.web.url).replace(/^http:/, "https:")] : [],
+      width: Number(print.width) || null, height: Number(print.height) || null, year: yearOf(a?.creation_date),
+    }));
+  }
+  return found;
+}
+
+/**
+ * One Rijksmuseum Linked Art object record (`data.rijksmuseum.nl`, fetched from a `/search/collection` hit; no key).
+ * The picture's own `referred_to_by` rights statement must be a public-domain mark or CC0 URL; "In Copyright", a missing
+ * statement or anything else is refused (PR #4 assumed a public-domain mark when none was written: not here).
+ * @param {any} record @param {any} topic @param {any} stats
+ */
+export function parseRijksRecord(record, topic, stats) {
+  /** @type {any[]} */
+  const found = [];
+  const arr = (/** @type {any} */ v) => (Array.isArray(v) ? v : v && typeof v === "object" ? [v] : []);
+  let iiif = "";
+  let rights = "";
+  for (const subject of arr(record?.subject_of)) {
+    for (const carrier of arr(subject?.digitally_carried_by)) {
+      const point = arr(carrier?.access_point).map((p) => p?.id).find((id) => typeof id === "string" && /iiif/.test(id));
+      if (point && !iiif) {
+        iiif = point;
+        rights = arr(carrier?.referred_to_by).map((r) => r?.content).find((c) => typeof c === "string" && /creativecommons|rightsstatements/.test(c)) ?? "";
+      }
+    }
+  }
+  if (!iiif) return found;
+  const lic = europeanaLicence(rights);
+  if (!lic || lic.licence === "CC-BY") { bump(stats, "refusedLicence"); return found; }
+  const names = arr(record?.identified_by);
+  const titles = names.filter((n) => n?.type === "Name" && typeof n?.content === "string");
+  const title = stripTags((titles.find((n) => arr(n.language).some((l) => l?.id === "http://vocab.getty.edu/aat/300388277")) ?? titles[0])?.content);
+  const objectNumber = names.find((n) => n?.type === "Identifier" && typeof n?.content === "string")?.content;
+  const description = arr(record?.referred_to_by).map((r) => r?.content).filter((c) => typeof c === "string").join(" ");
+  if (!topicRelevant(topic, `${title} ${stripTags(description)}`)) { bump(stats, "refusedUnrelated"); return found; }
+  const base = iiif.replace(/\/full\/.*$/, "");
+  found.push(candidate(topic, {
+    id: `rijks-${String(record?.id ?? objectNumber).replace(/[^a-z0-9]+/gi, "-").replace(/^-/, "")}`, title,
+    credit: creditOf("Rijksmuseum", lic.licence === "CC0-1.0" ? "CC0" : "public domain"),
+    licence: lic.licence, licenceUrl: lic.licence === "CC0-1.0" ? "https://creativecommons.org/publicdomain/zero/1.0/" : PD_URL, source: "rijksmuseum",
+    sourceUrl: objectNumber ? `https://www.rijksmuseum.nl/en/collection/${encodeURIComponent(objectNumber)}` : String(record?.id ?? ""),
+    fileUrl: iiifFull(base), fileCandidates: [iiif], width: null, height: null, year: "",
+  }));
+  return found;
+}
+
+/** The Wellcome licence ids a film may use, in the bank's vocabulary. */
+const WELLCOME_OK = /** @type {Record<string, { licence: string, licenceUrl: string }>} */ ({
+  "cc-0": { licence: "CC0-1.0", licenceUrl: "https://creativecommons.org/publicdomain/zero/1.0/" },
+  pdm: { licence: "PDM-1.0", licenceUrl: PD_URL },
+  "cc-by": { licence: "CC-BY", licenceUrl: "https://creativecommons.org/licenses/by/4.0/" },
+});
+
+/**
+ * Wellcome Collection images (`api.wellcomecollection.org/catalogue/v2/images`, no key): public domain mark, CC0 and
+ * plain CC BY only, read from each image's own `locations[].license.id` (the search asks for them too, but the item decides).
+ * @param {any} data @param {any} topic @param {any} stats
+ */
+export function parseWellcome(data, topic, stats) {
+  /** @type {any[]} */
+  const found = [];
+  for (const img of data?.results ?? []) {
+    const loc = (img?.locations ?? []).find((/** @type {any} */ l) => l?.url && WELLCOME_OK[String(l?.license?.id)]);
+    if (!loc) { bump(stats, "refusedLicence"); continue; }
+    const lic = WELLCOME_OK[String(loc.license.id)];
+    const title = stripTags(img?.source?.title);
+    if (!topicRelevant(topic, title)) { bump(stats, "refusedUnrelated"); continue; }
+    const base = String(loc.url).replace(/\/info\.json$/, "");
+    found.push(candidate(topic, {
+      id: `wellcome-${String(img?.id).replace(/[^a-z0-9]+/gi, "-")}`, title,
+      credit: creditOf(stripTags(img?.source?.contributors?.[0]?.agent?.label ?? ""), stripTags(loc?.credit ?? "Wellcome Collection"), "Wellcome Collection", lic.licence === "CC-BY" ? "CC BY 4.0" : ""),
+      licence: lic.licence, licenceVersion: lic.licence === "CC-BY" ? "4.0" : undefined, licenceUrl: lic.licenceUrl, source: "wellcome",
+      sourceUrl: img?.source?.id ? `https://wellcomecollection.org/works/${img.source.id}/images?id=${img.id}` : "https://wellcomecollection.org/images",
+      fileUrl: iiifFull(base), fileCandidates: [iiifFull(base, 1280)], width: null, height: null, year: "",
+    }));
+  }
+  return found;
+}
+
+/**
+ * DigitalNZ records (`api.digitalnz.org/records.json`, key optional): New Zealand libraries and museums. The record's own
+ * rights text must say public domain / CC0 / no known copyright restrictions, or a plain CC BY licence URL; its `usage`
+ * must include "Use commercially" and "Modify". "By Attribution Alone" without a CC BY URL is refused (not a licence we can name).
+ * @param {any} data @param {any} topic @param {any} stats
+ */
+export function parseDigitalNz(data, topic, stats) {
+  /** @type {any[]} */
+  const found = [];
+  for (const r of data?.search?.results ?? []) {
+    const rights = stripTags(r?.rights);
+    const usage = [].concat(r?.usage ?? []).map(String);
+    const urls = [].concat(r?.rights_url ?? [], r?.license ?? []).map(String).join(" ");
+    /** @type {{ licence: string, licenceVersion?: string } | null} */
+    let lic = null;
+    if (/^(public domain mark|public domain|cc0|no known copyright restrictions)\b/i.test(rights)) lic = /^cc0/i.test(rights) ? { licence: "CC0-1.0" } : { licence: "PUBLIC-DOMAIN" };
+    else lic = europeanaLicence(urls);
+    if (!lic || !usage.includes("Use commercially") || !usage.includes("Modify") || copyrightMark([].concat(r?.copyright ?? []).join(" "))) { bump(stats, "refusedLicence"); continue; }
+    const file = [r?.object_url, r?.large_thumbnail_url].map(String).find((u) => /^https?:/.test(u) && /\.(jpe?g|png)(\?|$)|iiif|cloudfront|s3\.amazonaws/i.test(u));
+    if (!file || !r?.landing_url) continue;
+    const title = stripTags(r?.title);
+    const description = stripTags(r?.description);
+    if (!topicRelevant(topic, `${title} ${description} ${[].concat(r?.subject ?? []).join(" ")}`)) { bump(stats, "refusedUnrelated"); continue; }
+    found.push(candidate(topic, {
+      id: `digitalnz-${r.id}`, title, caption: description.slice(0, 400),
+      credit: creditOf(stripTags(first(r?.creator) ?? ""), stripTags(r?.display_content_partner), "DigitalNZ", lic.licence === "CC-BY" ? `CC BY ${lic.licenceVersion}` : ""),
+      creator: stripTags(first(r?.creator) ?? "") || null,
+      licence: lic.licence, licenceVersion: lic.licenceVersion, rightsStatement: rights.slice(0, 200),
+      licenceUrl: lic.licence === "CC-BY" ? `https://creativecommons.org/licenses/by/${lic.licenceVersion}/` : lic.licence === "CC0-1.0" ? "https://creativecommons.org/publicdomain/zero/1.0/" : PD_URL,
+      source: "digitalnz", sourceUrl: String(r.landing_url).replace(/^http:/, "https:"), fileUrl: file.replace(/^http:/, "https:"),
+      width: null, height: null, year: yearOf(r?.display_date ?? first(r?.date)),
+    }));
+  }
+  return found;
 }

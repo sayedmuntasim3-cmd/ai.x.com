@@ -36,7 +36,8 @@ export const NO_STORE_SOURCES = Object.freeze(new Set(["nara"]));
 export function archiveKeys(env = {}) {
   /** @type {Record<string, string>} */
   const out = {};
-  for (const s of SOURCES) for (const k of /** @type {any} */ (s).keys ?? []) if (typeof env[k] === "string" && env[k].trim()) out[k] = env[k].trim();
+  // Required keys and optional ones (FLICKR_API_KEY, DIGITALNZ_API_KEY: the live search works without them, better with them).
+  for (const s of SOURCES) for (const k of [.../** @type {any} */ (s).keys ?? [], .../** @type {any} */ (s).optionalKeys ?? []]) if (typeof env[k] === "string" && env[k].trim()) out[k] = env[k].trim();
   return out;
 }
 
