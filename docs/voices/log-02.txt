@@ -1,0 +1,1 @@
+DONE 02-tacoma-narrows {"seconds":371.4,"words":862,"wpm":139.3,"peak":0.7658,"ok":false,"problems":[{"code":"narrator.pace","params":{"wpm":139.3,"min":140,"max":160},"en":"Narration pace 139.3 words a minute is outside 140-160: choose another delivery preset.","bn":"ন্যারেশনের গতি মিনিটে 139.3 শব্দ, 140-160 এর বাইরে: অন্য ডেলিভারি প্রিসেট বেছে নিন।"}]}

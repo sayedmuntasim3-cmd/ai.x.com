@@ -1,0 +1,37 @@
+On the evening of July seventeenth, nineteen eighty-one, about sixteen hundred people packed the lobby of a brand new hotel in Kansas City, Missouri. They came to dance. Within minutes, two suspended walkways fell into the crowd, and one hundred fourteen people were dead.
+
+It is still one of the deadliest structural failures in American history. And the cause was not a storm, or an earthquake, or a freak accident. It was a small change in how a few steel rods were arranged.
+
+Let's start with the building. The Hyatt Regency Kansas City was a forty-story hotel, and construction began in May of nineteen seventy-eight. It was fast-tracked. The late seventies were a time of high inflation and high interest rates, and builders were under pressure to finish quickly. There were setbacks along the way. Part of the roof, about twenty-seven hundred square feet, collapsed during construction. The hotel opened on July first, nineteen eighty.
+
+Its signature feature was the lobby. A huge open atrium, with walkways hanging from the ceiling. These skywalks connected the second, third, and fourth floors between the north and south wings. Each one was about one hundred twenty feet long and weighed roughly sixty-four thousand pounds. The fourth-floor walkway sat directly above the second-floor walkway. The third-floor walkway was offset to the side.
+
+Now, here is the engineering. Think of hanging a load from a ceiling by a rod. The rod holds the load. A nut under the load keeps it from sliding down. The original design called for one long rod on each hanger. It ran from the ceiling, down through the fourth-floor walkway, and all the way to the second-floor walkway. The second floor hung from the rod itself. The fourth floor hung from the same rod, with its own nut. Each walkway carried its own weight.
+
+That design was already weak. Investigators later found it would have supported only about sixty percent of the load that the Kansas City building code required.
+
+Then came the change. The steel company that made the rods said that threading the whole rod would be a problem. The threads could be damaged while the fourth-floor walkway was lifted into place. So it proposed two separate sets of rods. One set would hold the fourth-floor walkway to the ceiling. A second set would hang the second-floor walkway from the fourth-floor walkway.
+
+It sounds like a small tweak. It was not. In the new arrangement, the beams of the fourth-floor walkway now had to hold both walkways. Their own weight, plus the weight of the walkway below. The load on those beams roughly doubled. And those beams were only strong enough for about thirty percent of that new load.
+
+There was a second problem. The rods passed through box beams, each made of two steel channels welded together. The holes were drilled right where the two channels met. That is the weakest spot in the beam.
+
+So here is the timeline. May nineteen seventy-eight, construction begins. July nineteen eighty, the hotel opens. And on Friday, July seventeenth, nineteen eighty-one, a tea dance fills the atrium. Around seven in the evening, about forty people stood on the second-floor walkway, with more on the third and the fourth. Guests heard popping noises, and then a loud crack.
+
+The fourth-floor walkway dropped several inches. It paused. Then it fell onto the second-floor walkway, and both crashed to the lobby floor.
+
+Investigators believe that first small drop was the nut pulling through the weld. The box beam split along the seam. The nut slipped through the gap, caught on the top of the beam for a moment, and then that failed too. The whole thing came down.
+
+The rescue lasted about fourteen hours. The fire department's jacks could not lift the heavy concrete and steel. So volunteers brought jacks, generators, concrete saws, and even cranes from local construction companies. Cranes pushed their booms through the lobby windows. Water from broken sprinkler pipes flooded the floor, which put trapped survivors at risk of drowning. In the end, one hundred fourteen people died, and two hundred sixteen were injured.
+
+What did the investigation find? The National Bureau of Standards concluded that the walkways had only minimal capacity to resist their own weight. They would have failed under about one-third of the load they carried that night.
+
+But the deeper problem was communication. The engineering firm's drawings were preliminary sketches. The steel company treated them as final. A phone call approved the revised rod design. Nobody ran the calculations that would have revealed the doubled load. Each person assumed someone else had checked.
+
+The engineer of record, Jack Gillum, later said the flaw was one that any first-year engineering student could have figured out, if it had been checked.
+
+What changed afterward? The Missouri licensing board found the engineers who approved the final drawings guilty of gross negligence, misconduct, and unprofessional conduct. The firm lost its engineering licenses in four states. It was acquitted of criminal charges. Gillum eventually accepted responsibility, and became a lecturer on engineering failures.
+
+The disaster reshaped engineering ethics. It taught the profession a hard rule. The engineer of record owns the design, including every change made along the way. A shop drawing is not a rubber stamp. A phone call is not a calculation. It also changed emergency management, because the rescue showed how much a city must be ready to improvise.
+
+The walkways fell in seconds. The mistake behind them took years to build. And it hid in plain sight, in a note nobody checked.

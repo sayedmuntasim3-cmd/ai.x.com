@@ -1,0 +1,29 @@
+At six-oh-five on the evening of August first, two thousand seven, Minneapolis was in rush hour. Traffic on Interstate 35W was moving slowly across the Mississippi River. Then the center of the bridge dropped away. A hundred and eleven vehicles went down with it. Thirteen people died, and a hundred and forty-five were injured.
+
+The cause was not rust. It was not an earthquake. It was a set of steel plates that were too thin, and they had been too thin since the day the bridge was designed.
+
+First, the structure. The I-35W bridge was an eight-lane steel truss arch bridge. Officially, it was Bridge ninety-three forty. It opened in nineteen sixty-seven, and it carried about a hundred forty thousand vehicles a day, making it Minnesota's third busiest. It stretched nineteen hundred seven feet across fourteen spans. The main section was a steel truss, a framework of triangles built to carry weight.
+
+Now, here is how a truss works. Each steel member in the truss either pulls or pushes along its length. The members meet at joints. At those joints, they are connected by large flat steel sheets called gusset plates. Think of a gusset plate as the hand holding several ropes together. If the hand is too weak, the ropes do not matter. The whole structure depends on every plate.
+
+The I-35W bridge had gusset plates that were only half an inch thick. At some key joints, that was not enough.
+
+The bridge also had another weakness. It had little redundancy. A 2001 study at the University of Minnesota noted a concern about the lack of redundancy in the main truss system. That means if one important part failed, there might be no other path for the load to follow. Everything depended on every part.
+
+Here is the timeline of warnings. In nineteen ninety, the federal government rated the bridge structurally deficient, citing corrosion in its bearings. That label is not as dramatic as it sounds. About seventy-five thousand other bridges in the country had it in two thousand seven. In two thousand five, inspectors gave the bridge a sufficiency rating of fifty out of a hundred. It was deemed to have met minimum tolerable limits to be left in place. Inspection photographs from June two thousand three later showed that some gusset plates were bowed. Nobody understood what that meant.
+
+In December two thousand six, a steel reinforcement project was planned. In January two thousand seven, it was canceled, after engineers realized that drilling the holes for the reinforcement would weaken the bridge. Instead, officials chose periodic inspections.
+
+Then came summer two thousand seven, and construction. Crews were resurfacing the deck. Four of the eight lanes were closed. And a large pile of equipment and materials sat on the bridge, right above the weakest joints. Sand, water, and vehicles. About five hundred seventy-eight thousand pounds.
+
+At six-oh-five p.m., the center span gave way, followed by the adjoining spans. The structure fell into the river and onto the banks. People fell as far as one hundred fifteen feet, to the river or its banks. Eighteen construction workers were among them. A security camera at a nearby lock and dam caught images of the collapse.
+
+Help came fast. Rescue crews and volunteers poured in from all around the Twin Cities. Navy divers helped recover victims from the river. President Bush visited the site on August fourth.
+
+So what did the investigation find? The National Transportation Safety Board began right away. A parallel investigation by an outside engineering firm first spotted the problem with the gusset plates. When wreckage was recovered, investigators found that gusset plates at eight different joints in the main span had fractured. In November two thousand eight, the board issued its finding. The primary cause was the undersized gusset plates, only half an inch thick. A design error, from the nineteen sixties.
+
+Two other things made it worse. Over the years, two inches of concrete had been added to the road surface, which increased the permanent load by twenty percent. And on the day of the collapse, the construction equipment sat directly over the weakest point. The board decided that corrosion was not a significant factor. It also found that inspectors did not routinely check that safety features were functional. Years of inspections had never caught the flaw.
+
+What changed afterward? The Federal Highway Administration told states to inspect about seven hundred bridges of similar construction. The NTSB recommended reviewing similar designs for gusset plate problems. Within days, the state announced a replacement. Construction of the new I-35W Saint Anthony Falls Bridge began on an accelerated schedule. It opened on September eighteenth, two thousand eight, about three months ahead of schedule. It cost two hundred thirty-four million dollars.
+
+It is easy to look at a bridge and trust it. The lesson here is that a hidden detail, a plate half an inch too thin, can sit in plain sight for forty years. And it can be found only by people who are looking for it.

@@ -1,0 +1,29 @@
+In the summer of nineteen forty, the third-longest suspension bridge in the world opened in Washington State. Just four months later, on a windy November morning, its main span of twenty-eight hundred feet twisted itself apart and fell into Puget Sound. No person died. But the film of that collapse changed how engineers build bridges to this day.
+
+This is the story of the Tacoma Narrows Bridge, and the nickname it earned before it ever opened to traffic: Galloping Gertie.
+
+Start with the place. The Tacoma Narrows is a narrow strait of Puget Sound, between the city of Tacoma and the Kitsap Peninsula. People had dreamed of a bridge there for decades. The Tacoma Chamber of Commerce began pushing for one in nineteen twenty-three. Money was always the problem. Tolls would not cover the cost, and the state also had to buy out a ferry contract.
+
+A conventional design was drawn up by Washington State engineer Clark Eldridge. It called for deep steel trusses under the roadway, twenty-five feet deep, to keep the deck stiff. But a cheaper plan came from New York. Leon Moisseiff, a famous bridge designer who also worked on the Golden Gate Bridge, argued the bridge could be built for less. He and a colleague had published an influential paper on how long, light suspension bridges behave. Using that theory, he proposed stiffening the deck with plate girders only eight feet deep. The cheaper design won.
+
+Construction began in November nineteen thirty-eight. The finished bridge had a main span of twenty-eight hundred feet. Planners expected light traffic, so it had only two lanes, and it was just thirty-nine feet wide. That is a very long, very narrow, very shallow ribbon of road, hanging between two towers.
+
+Now, the engineering. Picture a long plastic ruler held at both ends. Press its middle and let go, and it bounces. Twist it, and it twists back and forth. A bridge deck does the same thing. Engineers call these movements oscillations. Normally, the deck's weight and stiffness, and the friction in the structure, damp these motions out. The Tacoma Narrows deck was so light, so narrow, and so shallow that it had very little defense.
+
+Workers noticed early on. Even while the deck was being built, it moved up and down in the wind. The crews nicknamed the bridge Galloping Gertie. The motion kept going after the bridge opened on July first, nineteen forty.
+
+Engineers tried to fix it. They attached tie-down cables from the plate girders to heavy concrete blocks on shore. Those cables snapped. The state also hired Frederick Farquharson, a professor at the University of Washington, to run wind tunnel tests and recommend solutions. The fixes were still being studied when the bridge failed.
+
+Here is the timeline of that last morning, November seventh, nineteen forty. At about nine forty-five, winds of roughly forty miles an hour began shaking the bridge. This was not even a severe storm. At first the deck moved up and down. Then something changed. The deck began to twist, with one side rising while the other fell, and the twisting grew larger with every cycle.
+
+A newspaper editor named Leonard Coatsworth was driving across. His car began to slide from side to side on the roadway. He got out, and crawled along the deck on his hands and knees toward the towers. His daughter's dog, Tubby, was left in the car. At about eleven o'clock, the center of the bridge broke apart, and the span fell into the water below. The dog was the only reported death.
+
+So what actually happened? For decades, textbooks said it was resonance, like a singer shattering a glass. The truth is more subtle, and more interesting. Wind flowing past a bluff deck can create aeroelastic flutter. The deck twists. That twist changes how the wind pushes on it. And that push twists the deck even more. It is a feedback loop. Above a wind speed of about thirty-five miles an hour, each twist added energy faster than the structure could shed it. The motion grew without limit, until the steel gave way.
+
+A federal commission studied the collapse. Its board included the famed engineers Othmar Ammann and Theodore von Kármán. They looked at several possible causes, including self-induced vibration, but did not draw one definitive conclusion. What the world learned was clear all the same. A bridge is not just a structure. It is a shape in moving air.
+
+What changed afterward? Engineers began to take aerodynamics seriously. Research into bridge aeroelasticity boomed. Wind tunnel testing of designs eventually became standard practice, and that influence shows in every long-span suspension bridge built since. A new Tacoma Narrows Bridge opened in nineteen fifty, using the old towers' foundations and cable anchorages. The wreckage that fell into the water now serves as an artificial reef.
+
+One more detail. Years before it opened, at a conference, another famous bridge engineer, David Steinman, publicly predicted this bridge would fail. The design was cheaper, lighter, and more elegant. It was also unproven.
+
+Galloping Gertie lasted about four months. But the lesson it left behind is still holding up every long bridge in America.
