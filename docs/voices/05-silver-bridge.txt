@@ -1,0 +1,29 @@
+On December fifteenth, nineteen sixty-seven, the evening rush hour was crowded on a bridge over the Ohio River between West Virginia and Ohio. Then the bridge fell. Forty-six people died, and two of them were never found.
+
+Investigators traced the whole collapse to one steel link, and to a crack in it that was only one tenth of an inch deep.
+
+The structure was the Silver Bridge, officially the Point Pleasant Bridge, and it carried U.S. Route 35 between Point Pleasant, West Virginia, and Gallipolis, Ohio. It was built in nineteen twenty-eight. People called it the Silver Bridge because it was painted with aluminum paint.
+
+Now, how was it built? Most suspension bridges you know hang from cables made of thousands of thin wires. The Silver Bridge was different. It hung from chains. Each link in the chain was a long steel bar, called an eyebar, with a round hole at each end. The bars were joined with big steel pins, eleven and a half inches across. Each bar was forty-five to fifty-five feet long.
+
+Here is the key detail. Earlier bridges of this kind often used four or more eyebars per link. The Silver Bridge used only two. The designers used a new, stronger steel, with more than twice the tensile strength of other steels of the era. Stronger steel meant they needed fewer bars. But fewer bars meant there was almost no backup. If one bar broke, all of the load would shift to the other. The Brooklyn Bridge, by comparison, has cables with thousands of wires, and one broken wire hardly matters.
+
+The bridge also had two unusual towers. They were called rocker towers, because they could tilt a little at the base. That reduced stress in the towers and saved material. But it also meant the towers could stand only if the chains stayed intact.
+
+Next, the timeline. The bridge was designed in nineteen twenty-six and twenty-seven. Investigators later found that it generally followed the standards of its time, and that the design calculations had no significant errors. The design safety factor was one and a half, within the norms of the day. Then on December fifteenth, nineteen sixty-seven, in the heavy rush hour traffic, one of the chains broke. The bridge collapsed into the river.
+
+What did investigators find in the wreckage? They noticed that both towers had fallen toward the West Virginia side. That told them a chain had broken somewhere on the Ohio side. If a link in the middle had failed, the towers would have fallen in opposite directions. It was a clue that pointed them to a particular place.
+
+The failure traced back to one link, called eyebar three-thirty, on the north chain on the Ohio side. It was the first link below the top of the tower. A small crack had formed because of tiny movements and wear at the bearing, and then it had grown because of corrosion inside the crack. Engineers call this stress corrosion cracking. When the link failed, the crack was only about a tenth of an inch deep.
+
+Then it went quickly. The lower side of the eyebar broke in a brittle way, like snapping glass. All the load shifted to the upper side, which stretched and tore. Now the chain had lost its backup. Another bar slipped off its pin. The chain was severed. In a suspension bridge, every part is in balance with every other part, so once the chain was gone, the collapse was inevitable.
+
+It was also found that the bridge was not overloaded. Even with the crowd of traffic, the load was within normal capacity. The place where the failure began was carrying less than half of the live load the bridge was designed to handle.
+
+Could inspectors have found the crack? The final report said it would have been very hard. The only way to detect it would have been to take the eyebar apart. The technology of the time could not detect such cracks. It took three years to complete the final report.
+
+What changed afterward? The disaster focused attention on the condition of older bridges. The government created the first national bridge inspection program, in the Federal-Aid Highway Act of nineteen sixty-eight. The American Society of Civil Engineers later named the Silver Bridge a National Historic Civil Engineering Landmark for that reason. Only two other bridges had a similar design. The one at St. Marys, West Virginia, was closed immediately, and demolished in nineteen seventy-one. A replacement, the Silver Memorial Bridge, opened in nineteen sixty-nine.
+
+Engineering historian Henry Petroski described it as a cautionary tale. He did not blame the designers. They were unaware of many of the hazards. He pointed instead to the future. Always proceed with caution, because there may be unknown dangers hidden in even the smallest design decisions.
+
+A crack of one tenth of an inch. A chain with no spare. That is all it took.

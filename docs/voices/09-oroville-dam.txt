@@ -1,0 +1,27 @@
+In February of twenty seventeen, the tallest dam in the United States nearly lost a piece of its safety system. More than one hundred eighty thousand people were told to leave their homes along the Feather River in Northern California. Nobody was killed. But for a few tense days, officials feared a thirty-foot wall of water could pour through a broken weir.
+
+The dam itself never failed. What failed were the two spillways, the safety valves built to protect it.
+
+Here is the background. Oroville Dam sits on the Feather River in Northern California. It was completed in nineteen sixty-eight, and at seven hundred seventy feet, it is the tallest dam in the country. It stores water, makes electricity, controls floods, and feeds the California State Water Project.
+
+A dam this size has several ways to let water out. Water can go through the power generators. It can go through a river outlet valve. It can also go down the main spillway, a concrete-lined channel about three thousand fifty feet long, controlled by eight big gates. That is the normal way to release lots of water quickly.
+
+And then there is the emergency spillway. This is a concrete weir, seventeen hundred thirty feet long, with a plain earthen hillside beside it. When the lake reaches nine hundred one feet above sea level, water simply spills over the top, uncontrolled, and runs down the hill. It is designed to be used rarely. By federal guidelines, such a spillway is allowed to be badly damaged when used. But it still has to work.
+
+Now consider a warning that came years earlier. In two thousand five, while the dam was being relicensed, three environmental groups raised concerns. They cited a report that said significant erosion of the hillside would occur if the emergency spillway was ever used. Federal regulators judged that the structure met their standards. Later, a safety study found that the commission had relied on old geology reports from the nineteen sixties that described the hillside as bedrock. It was actually weathered rock, which can erode deeply.
+
+Now the timeline. California had been in drought for five years. Then came heavy storms. Between February sixth and tenth, twenty seventeen, nearly thirteen inches of rain fell on the Feather River Basin. Inflow to Lake Oroville jumped from thirty thousand cubic feet per second to more than one hundred thirty thousand in a day.
+
+On February seventh, operators sent water down the main spillway and soon noticed an unusual flow. They stopped it. They found a crater about halfway down the concrete chute, where the lining had broken apart. Tests over the next days made the crater longer, from two hundred fifty feet to three hundred. Meanwhile the lake kept rising.
+
+Operators faced a trap. If they used the damaged spillway, they would probably damage it more. If they didn't, the lake would rise and flow over the emergency spillway. They tried to hold a middle path, running reduced flows down the broken chute. It wasn't enough.
+
+On February eleventh, the lake reached nine hundred one feet. For the first time since nineteen sixty-eight, water flowed over the emergency spillway. Officials said there was no danger to the dam itself. But the erosion at the base of the weir moved much faster than anyone expected. It started cutting back uphill, toward the concrete lip. If that lip collapsed, a thirty-foot surge of water could flood the communities below.
+
+The Butte County Sheriff ordered an evacuation. By February thirteenth, about one hundred eighty-eight thousand people had left. Operators nearly doubled the flow down the damaged main spillway, from fifty-five thousand to one hundred thousand cubic feet per second, to pull the lake down. By nine in the evening on February twelfth, water had stopped flowing over the emergency spillway. Crews could finally stabilize the eroded hillside, with boulders. Helicopters dropped sandbags and large rocks, and workers kept at it day and night.
+
+So what did the investigation find? Federal regulators ordered the state water department to bring in outside experts. A forensic team published a report of nearly six hundred pages in January twenty eighteen. It looked at operations, management, structural design, and geology. The failures were not one mistake. They were a chain: a chute whose last inspection before the storm was done without entering the channel, a hillside that was weaker than the drawings said, and a design that assumed the emergency spillway would almost never be needed.
+
+What changed? The state rebuilt the main spillway, finishing the first major reconstruction by November first, twenty eighteen. Temporary repairs were later torn out and replaced with steel-reinforced structural concrete. In all, the repairs took more than two million work hours. The state also kept the lake lower than usual the following winter, so the spillway would not be needed.
+
+Think about that. A hillside meant for rare use became the reason for an evacuation of nearly two hundred thousand people. Oroville did not break. But it came closer than anyone wanted. It showed that even a safety system needs inspection, and that a design assumption can age badly. Especially when the weather changes faster than the manual.

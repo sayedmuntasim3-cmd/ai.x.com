@@ -1,0 +1,1 @@
+DONE 01-hyatt-regency {"seconds":389.5,"words":926,"wpm":142.6,"peak":0.7059,"ok":true,"problems":[]}

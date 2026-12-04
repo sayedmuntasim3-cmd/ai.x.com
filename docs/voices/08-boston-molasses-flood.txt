@@ -1,0 +1,29 @@
+On a mild January afternoon in nineteen nineteen, a steel tank in Boston split open. Two point three million gallons of molasses, weighing about thirteen thousand tons, rushed into the streets of the North End at an estimated thirty-five miles an hour. Twenty-one people died. A hundred and fifty more were hurt.
+
+It sounds like a joke. It was not. It was a structural failure, a fluid dynamics problem, and a corporate scandal, all in one.
+
+Let's begin with the tank. It belonged to the Purity Distilling Company, at five twenty-nine Commercial Street, right beside Boston Harbor. Ships unloaded molasses there. The molasses was stored, and then sent through a pipeline to a plant in Cambridge, where it was turned into ethanol. Ethanol is used in alcoholic drinks, and also in munitions. The tank stood fifty feet tall and ninety feet across. It could hold up to two point three million gallons.
+
+Now, the physics. Molasses is heavy. It weighs about twelve pounds a gallon, which makes it roughly forty percent denser than water. A full tank holds an enormous amount of stored energy. And the walls have to resist the push of all that liquid, pressing outward, every second, for years.
+
+Here, the walls were not up to the job. Investigators later found that the tank was poorly built and barely tested. It had been filled to capacity only eight times since it was built, a few years before. Each fill put stress on the walls, and then released it. Metal does not like that. Repeated loading can grow tiny cracks, a process called fatigue. The investigation pointed to a manhole cover near the base of the tank, where a fatigue crack may have grown until it could not hold.
+
+There was more. The inquiry found that the company's treasurer, Arthur Jell, had overseen construction. He had no architectural or engineering experience. He skipped basic safety tests, such as filling the tank with water to check for leaks. When the tank was filled with molasses, it leaked so badly that it was painted brown to hide the leakage. Neighbors sometimes collected the molasses that dripped out. The tank also groaned each time it filled, and those warnings were ignored.
+
+Next, the timeline. On January fourteenth, a ship delivered a fresh load of molasses, which was warmed so it would flow through the pipes. The air temperature in Boston rose from about two degrees Fahrenheit to about forty-one in a day. Some researchers think fermentation inside the tank produced carbon dioxide, which added pressure.
+
+On January fifteenth, at around twelve thirty in the afternoon, the tank burst. Witnesses felt the ground shake. They heard a roar, like an elevated train going by. Some heard a sound like machine-gun fire, which was rivets shooting out of the steel.
+
+The wave of molasses was about twenty-five feet high at its peak. It was strong enough to push steel panels from the tank against the girders of the elevated railway, and to tip a streetcar off its tracks. Buildings were swept off their foundations. A truck was thrown into the harbor. Several blocks were flooded to a depth of two to three feet.
+
+Why was it so deadly? Because molasses is a non-Newtonian fluid. Its thickness changes under stress and temperature. In 2016, researchers at Harvard studied the disaster, using old newspapers, maps, weather records, and a scale model of the neighborhood filled with cold corn syrup. They concluded that the high speeds reported in nineteen nineteen were credible. The warm molasses flowed fast at first. Then it cooled as it spread through the cold streets, and got much thicker. People who had been swept up were now trapped in something like glue. The more they struggled, the more stuck they became.
+
+Among the first to arrive were one hundred sixteen cadets from the training ship Nantucket, docked nearby. They ran into the molasses to pull out survivors. Police, the Red Cross, and Army and Navy personnel followed. Many worked through the night. The cleanup took about two weeks.
+
+So what did investigators and the courts decide? A hundred and nineteen residents brought a class-action lawsuit against the United States Industrial Alcohol Company, which had bought Purity Distilling in nineteen seventeen. The company claimed the tank had been blown up by anarchists. A court-appointed auditor, Hugh Ogden, heard the case for about three years. He found the company responsible. It paid out six hundred twenty-eight thousand dollars in damages. Families of those killed reportedly received around seven thousand dollars per victim.
+
+What changed afterward? That lawsuit was one of the first class-action suits in Massachusetts, and it is considered a milestone in modern corporate regulation. It showed that a company could not simply blame outsiders for a failure it had ignored, and that engineering has to be done by people who understand the work.
+
+And there is an odd footnote. For decades afterward, residents said that on hot summer days, the North End still smelled like molasses.
+
+The tank held a sweet substance. The failure was not sweet at all. It came from a tank that was filled before it was tested, built by people without the training, and ignored when it spoke up.
