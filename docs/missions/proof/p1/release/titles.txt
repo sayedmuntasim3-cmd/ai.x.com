@@ -1,0 +1,4 @@
+# Three titles, each under 60 characters (the packaging gate's limit)
+Deepwater Horizon: The Well That Was Already Finished        (53)
+Nine Minutes: How the Macondo Well Blew Out                  (43)
+The Test Said Safe. Eleven Men Died Hours Later.             (48)
