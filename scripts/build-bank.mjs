@@ -23,13 +23,16 @@ import { createHash } from "node:crypto";
 import { mkdir, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { execFile } from "node:child_process";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { promisify } from "node:util";
 import { BANK_TOPICS, DEFAULT_BANK_BASE_URL, bankIndexEntry, bankManifestUrl, bankFileUrl, bankIndexUrl, topicForQuery, MIN_PHOTO_WIDTH, MIN_VIDEO_HEIGHT } from "../engine/src/topic-banks.mjs";
 import { logoSource } from "../render/picture-taste.mjs";
+import {
+  MAX_PICTURE_WIDTH, MAX_SOURCE_BYTES, MAX_UPLOAD_BYTES, archiveSmallFor, commonsThumbUrl, creditOf, fitImage, http, net, parseDvids, parseDvidsAsset,
+  parseEuropeana, parseIaFiles, parseIaSearch, parseLocResults, parseNara, parseSmithsonian, probeImage, stripTags, topicQueries,
+} from "./bank-sources.mjs";
 
 const run = promisify(execFile);
-const UA = "ZuponaBankBuilder/1.0 (documentary topic banks; contact: studio)";
-const MAX_UPLOAD_BYTES = 12 * 1024 * 1024; // the Worker's bank file limit
 
 /** @param {string[]} argv */
 function args(argv) {
@@ -61,38 +64,12 @@ const HELP = `build-bank: harvest a topic's picture bank.
   --base <url>         the studio origin for uploads and file URLs
   --report <pdf url>   extract report figures too (needs pdfimages)
   --per-source <n>     most results asked of each source per query (default 120)
-  --source <id>        keep one source only (commons, nasa, loc, stock, report)
+  --source <id>        keep one source only (commons, nasa, loc, nara, dvids, smithsonian, europeana, archive-org, stock, report)
   --no-download        manifest only, no files
   --no-upload          local only
 `;
 
-/** @param {number} ms */
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-
-/**
- * One polite HTTP call with a browser-ish User-Agent, a timeout and two retries on 429/5xx.
- * A source that is slow or blocked (some archives refuse a data-centre address) must fail quickly:
- * the bank is built from several sources and one of them being away never stops the rest.
- * @param {string} url @param {RequestInit} [init] @param {{ timeoutMs?: number, attempts?: number }} [o]
- */
-async function http(url, init = {}, o = {}) {
-  let last = null;
-  const attempts = o.attempts ?? 3;
-  for (let attempt = 0; attempt < attempts; attempt += 1) {
-    if (attempt) await sleep(1200 * attempt);
-    try {
-      const res = await fetch(url, { ...init, headers: { "user-agent": UA, ...(init.headers ?? {}) }, signal: AbortSignal.timeout(o.timeoutMs ?? 45_000) });
-      if (res.status === 429 || res.status >= 500) { last = res; continue; }
-      return res;
-    } catch (error) {
-      last = error;
-    }
-  }
-  if (last instanceof Error) throw last;
-  return last;
-}
-
-const stripTags = (s) => String(s ?? "").replace(/<[^>]*>/g, " ").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
+const sleep = (/** @type {number} */ ms) => net.sleep(ms);
 
 /**
  * The licence a Commons file's own metadata states, in the bank's vocabulary, or null when a film may not use it.
@@ -110,51 +87,9 @@ function commonsLicence(meta) {
   return null;
 }
 
-/** Image width and height out of the file's own header (JPEG, PNG, WebP, GIF). @param {Buffer} buf */
-function probeImage(buf) {
-  try {
-    if (buf.length > 24 && buf.toString("ascii", 1, 4) === "PNG") return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20), ext: "png" };
-    if (buf.toString("ascii", 0, 3) === "GIF") return { width: buf.readUInt16LE(6), height: buf.readUInt16LE(8), ext: "gif" };
-    if (buf.toString("ascii", 0, 4) === "RIFF" && buf.toString("ascii", 8, 12) === "WEBP") {
-      const kind = buf.toString("ascii", 12, 16);
-      if (kind === "VP8X") return { width: 1 + buf.readUIntLE(24, 3), height: 1 + buf.readUIntLE(27, 3), ext: "webp" };
-      if (kind === "VP8 ") return { width: buf.readUInt16LE(26) & 0x3fff, height: buf.readUInt16LE(28) & 0x3fff, ext: "webp" };
-      if (kind === "VP8L") { const b = buf.readUInt32LE(21); return { width: (b & 0x3fff) + 1, height: ((b >> 14) & 0x3fff) + 1, ext: "webp" }; }
-    }
-    if (buf[0] === 0xff && buf[1] === 0xd8) {
-      let i = 2;
-      while (i < buf.length - 9) {
-        if (buf[i] !== 0xff) { i += 1; continue; }
-        const marker = buf[i + 1];
-        const len = buf.readUInt16BE(i + 2);
-        if (marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc) {
-          return { height: buf.readUInt16BE(i + 5), width: buf.readUInt16BE(i + 7), ext: "jpg" };
-        }
-        i += 2 + len;
-      }
-    }
-  } catch {
-    // A truncated or odd header is not an image we can size.
-  }
-  return null;
-}
-
 /** @param {string} file */
 async function exists(file) {
   try { await stat(file); return true; } catch { return false; }
-}
-
-/** Merge two credit lines without repeating the same words. */
-function creditOf(...parts) {
-  const seen = new Set();
-  const out = [];
-  for (const p of parts) {
-    const s = stripTags(p);
-    if (!s || seen.has(s.toLowerCase())) continue;
-    seen.add(s.toLowerCase());
-    out.push(s);
-  }
-  return out.join(" — ").slice(0, 300);
 }
 
 /**
@@ -195,10 +130,15 @@ async function harvestCommons(topic, o, stats) {
     if (sha && seenSha.has(sha)) { stats.refusedDuplicate += 1; return; }
     const width = Number(info.width) || 0;
     const height = Number(info.height) || 0;
-    if (isVideo ? height < MIN_VIDEO_HEIGHT : width < MIN_PHOTO_WIDTH) { stats.refusedSmall += 1; return; }
+    const yearGuess = (/\b(1[5-9]\d\d|20[0-2]\d)\b/.exec(stripTags(meta.DateTimeOriginal?.value)) ?? [])[1] ?? "";
+    const archiveSmall = !isVideo && width < MIN_PHOTO_WIDTH && archiveSmallFor(yearGuess, width);
+    if (isVideo ? height < MIN_VIDEO_HEIGHT : width < MIN_PHOTO_WIDTH && !archiveSmall) { stats.refusedSmall += 1; return; }
     // The photo is taken at 1920 px wide (a 4K original is not needed for a 1080p film and costs
     // requests and disk); a smaller original stays its own size. The width kept is the width served.
-    const served = isImage && width > 1920 && info.thumburl ? { url: String(info.thumburl).split("?")[0], width: 1920, height: Math.round((height * 1920) / width) } : { url: String(info.url), width, height };
+    const thumb = isImage ? (width > MAX_PICTURE_WIDTH && info.thumburl ? String(info.thumburl).split("?")[0] : commonsThumbUrl(String(info.url))) : null;
+    // A big original is served as its 1920 px thumb; a small original that is over the file cap still has a thumb to fall back to.
+    const served = isImage && width > MAX_PICTURE_WIDTH ? { url: thumb || String(info.url), width: MAX_PICTURE_WIDTH, height: Math.round((height * MAX_PICTURE_WIDTH) / width) } : { url: String(info.url), width, height };
+    const thumbCandidates = isImage ? [thumb, commonsThumbUrl(String(info.url), 1280), String(info.url)].filter((u) => u && u !== served.url) : [];
     if (sha) seenSha.add(sha);
     seenTitle.add(page.title);
     const credit = creditOf(stripTags(meta.Artist?.value), stripTags(meta.Credit?.value), "Wikimedia Commons", lic.licence === "CC-BY" ? `CC BY ${lic.licenceVersion ?? "4.0"}` : "");
@@ -217,6 +157,7 @@ async function harvestCommons(topic, o, stats) {
       source: "wikimedia",
       sourceUrl: String(info.descriptionurl ?? `https://commons.wikimedia.org/wiki/${encodeURIComponent(page.title)}`),
       fileUrl: served.url,
+      fileCandidates: thumbCandidates,
       width: served.width,
       height: served.height,
       durationSeconds: isVideo ? Number(info.duration) || null : null,
@@ -225,19 +166,20 @@ async function harvestCommons(topic, o, stats) {
       keywords: [...new Set([topic.title, ...(topic.aliases ?? []), ...(topic.things ?? []), ...title.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 3)].slice(0, 30))],
       names: (topic.aliases ?? []).filter((a) => title.toLowerCase().includes(a)),
       sha1: sha || null,
-      archiveSmall: false,
+      archiveSmall,
       bytes: Number(info.size) || null,
     });
   };
-  const PROPS = "prop=imageinfo&iiprop=url|size|mime|sha1|extmetadata&iiurlwidth=1920&iiextmetadatafilter=LicenseShortName|License|Artist|Credit|ImageDescription|ObjectName|DateTimeOriginal";
+  const PROPS = "prop=imageinfo&iiprop=url|size|mime|sha1|extmetadata&iiurlwidth=1920&iilimit=1&iiextmetadatafilter=LicenseShortName|License|Artist|Credit|ImageDescription|ObjectName|DateTimeOriginal";
   const API = "https://commons.wikimedia.org/w/api.php?action=query&format=json&formatversion=2";
   /** Read every page of one generator query (the API stops at 500 results and hands back a continuation). @param {string} first @param {string} label */
   const pagesOf = async (first, label, requireMatch = false) => {
     let cont = "";
-    for (let page = 0; page < 3; page += 1) {
+    // imageinfo is only filled for 50 titles per request, so every request asks for 50 and follows the continuation.
+    for (let page = 0; page < 10; page += 1) {
       const url = `${first}${cont ? `&${cont}` : ""}`;
       try {
-        const res = await http(url);
+        const res = await http(url, {}, { attempts: 5 });
         if (!res.ok) { stats.errors.push(`${label}: ${res.status}`); return; }
         const data = await res.json();
         for (const p of data?.query?.pages ?? []) take(p, requireMatch);
@@ -267,14 +209,16 @@ async function harvestCommons(topic, o, stats) {
     } catch (error) { stats.errors.push(`commons subcategories ${cat}: ${error.message}`); return []; }
   };
   for (const cat of topic.commonsCategories ?? []) {
-    await pagesOf(`${API}&generator=categorymembers&gcmtitle=${encodeURIComponent(cat)}&gcmtype=file&gcmlimit=500&${PROPS}`, `commons category ${cat}`, true);
-    for (const sub of (await subcatsOf(cat)).slice(0, 8)) {
-      await pagesOf(`${API}&generator=categorymembers&gcmtitle=${encodeURIComponent(sub)}&gcmtype=file&gcmlimit=500&${PROPS}`, `commons category ${sub}`, true);
+    await pagesOf(`${API}&generator=categorymembers&gcmtitle=${encodeURIComponent(cat)}&gcmtype=file&gcmlimit=50&${PROPS}`, `commons category ${cat}`, true);
+    for (const sub of (await subcatsOf(cat)).slice(0, 12)) {
+      await pagesOf(`${API}&generator=categorymembers&gcmtitle=${encodeURIComponent(sub)}&gcmtype=file&gcmlimit=50&${PROPS}`, `commons category ${sub}`, true);
     }
     await sleep(o.delayMs);
   }
-  for (const q of topic.commonsQueries ?? []) {
-    await pagesOf(`${API}&generator=search&gsrsearch=${encodeURIComponent(q)}&gsrnamespace=6&gsrlimit=100&${PROPS}`, `commons search "${q}"`);
+  const curated = new Set(topic.commonsQueries ?? []);
+  for (const q of [...curated, ...topicQueries(topic).filter((x) => !curated.has(x))].slice(0, 12)) {
+    // A query that is not in the seed's own list must name the event in the file's own record.
+    await pagesOf(`${API}&generator=search&gsrsearch=${encodeURIComponent(q)}&gsrnamespace=6&gsrlimit=50&${PROPS}`, `commons search "${q}"`, !curated.has(q));
     await sleep(o.delayMs);
   }
   return found;
@@ -387,45 +331,144 @@ async function harvestNasa(topic, o, stats) {
 }
 
 /**
- * Library of Congress: only the items its own record calls public domain or unrestricted.
+ * Library of Congress through its JSON API: the photo collection (`/photos/`) and the HABS/HAER/HALS
+ * collection (buildings, bridges, dams: measured drawings and photographs, US government work).
+ * Only items whose own record says public domain or no known restrictions. A slow or 503 answer is
+ * retried with backoff (the library asks for slow clients); IIIF 1920 px renditions come first.
  * @param {any} topic @param {any} o @param {any} stats
  */
-async function harvestLoc(topic, o, stats) {
+export async function harvestLoc(topic, o, stats) {
   /** @type {any[]} */
   const found = [];
-  for (const q of topic.locQueries ?? []) {
+  const HABS = "https://www.loc.gov/collections/historic-american-buildings-landscapes-and-engineering-records/";
+  const queries = [...new Set([...(topic.locQueries ?? []), ...topicQueries(topic, 3)])].slice(0, 6);
+  for (const q of queries) {
+    for (const base of [`https://www.loc.gov/photos/?q=${encodeURIComponent(q)}`, `${HABS}?q=${encodeURIComponent(q)}`]) {
+      try {
+        const res = await http(`${base}&fo=json&c=50&at=results`, {}, { timeoutMs: 40_000, attempts: 4 });
+        if (!res.ok) { stats.errors.push(`loc "${q}": ${res.status}`); continue; }
+        const data = await res.json();
+        // The listing has no rights text: read each item's own record (rights_advisory) before trusting it.
+        for (const item of (data?.results ?? []).slice(0, 20)) {
+          if (!item?.image_url || item.access_restricted === true || !/^https:\/\/www\.loc\.gov\/item\//.test(String(item.url ?? ""))) { item.access_restricted = true; continue; }
+          try {
+            const r = await http(`${String(item.url).replace(/\/$/, "")}/?fo=json`, {}, { timeoutMs: 40_000, attempts: 3 });
+            const rec = r.ok ? (await r.json())?.item : null;
+            if (rec) { item.rights_advisory = rec.rights_advisory ?? ""; item.rights_information = rec.rights_information ?? ""; item.rights = rec.rights ?? []; }
+          } catch (error) { stats.errors.push(`loc item ${item.url}: ${error.message}`); }
+        }
+        found.push(...parseLocResults({ results: (data?.results ?? []).slice(0, 20) }, topic, stats, logoSource));
+      } catch (error) { stats.errors.push(`loc "${q}": ${error.message}`); }
+      await sleep(o.delayMs);
+    }
+  }
+  return found;
+}
+
+/**
+ * NARA catalog v2: federal records online and unrestricted. Needs NARA_API_KEY (free, from NARA);
+ * without it the source is skipped and said so.
+ * @param {any} topic @param {any} o @param {any} stats
+ */
+export async function harvestNara(topic, o, stats) {
+  const key = process.env.NARA_API_KEY;
+  if (!key) { stats.errors.push("nara: NARA_API_KEY not set, skipped"); return []; }
+  /** @type {any[]} */
+  const found = [];
+  for (const q of topicQueries(topic, 4)) {
     try {
-      const res = await http(`https://www.loc.gov/search/?q=${encodeURIComponent(q)}&fo=json&c=40&fa=online-format:image`, {}, { timeoutMs: 12_000, attempts: 1 });
-      if (!res.ok) { stats.errors.push(`loc "${q}": ${res.status}`); continue; }
-      const data = await res.json();
-      for (const item of data?.results ?? []) {
-        const rights = stripTags(Array.isArray(item.rights) ? item.rights.join(" ") : item.rights);
-        if (!/public domain|no known restrictions|unrestricted/i.test(rights)) { stats.refusedLicence += 1; continue; }
-        const url = Array.isArray(item.image_url) ? item.image_url[0] : item.image_url;
-        if (!url) continue;
-        const title = stripTags(Array.isArray(item.title) ? item.title[0] : item.title);
-        if (logoSource({ title, id: item.id, url: item.id })) { stats.refusedLogo += 1; continue; }
-        found.push({
-          id: String(item.id ?? url).replace(/[^a-z0-9]/gi, "").slice(0, 20), topic: topic.id, kind: "photo",
-          title: title || topic.title,
-          caption: stripTags(Array.isArray(item.description) ? item.description[0] : item.description).slice(0, 400),
-          credit: creditOf(item.contributor ? String(item.contributor) : "", "Library of Congress", rights),
-          creator: item.contributor ? String(item.contributor) : null,
-          licence: "PUBLIC-DOMAIN",
-          licenceUrl: "https://creativecommons.org/publicdomain/mark/1.0/",
-          source: "loc",
-          sourceUrl: String(item.id ?? ""),
-          fileUrl: String(url).replace(/^http:/, "https:"),
-          width: null, height: null, durationSeconds: null,
-          year: (/\b(1[5-9]\d\d|20[0-2]\d)\b/.exec(String(item.date ?? "")) ?? [])[1] ?? "",
-          place: stripTags(Array.isArray(item.location) ? item.location[0] : item.location).slice(0, 80),
-          keywords: [...new Set([topic.title, ...(topic.things ?? []), ...title.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 3)])].slice(0, 30),
-          names: (topic.aliases ?? []).filter((a) => title.toLowerCase().includes(a)),
-          archiveSmall: false,
-        });
+      const res = await http(`https://catalog.archives.gov/api/v2/records/search?q=${encodeURIComponent(q)}&limit=50&availableOnline=true&typeOfMaterials=Photographs%20and%20other%20Graphic%20Materials`, { headers: { "x-api-key": key } });
+      if (!res.ok) { stats.errors.push(`nara "${q}": ${res.status}`); continue; }
+      found.push(...parseNara(await res.json(), topic, stats));
+    } catch (error) { stats.errors.push(`nara "${q}": ${error.message}`); }
+    await sleep(o.delayMs);
+  }
+  return found;
+}
+
+/**
+ * DVIDS: US military photographs and video (public domain; the Coast Guard publishes here).
+ * DVIDS_API_KEY needed. A video's mp4 files come from its asset record and are cut to a short excerpt.
+ * @param {any} topic @param {any} o @param {any} stats
+ */
+export async function harvestDvids(topic, o, stats) {
+  const key = process.env.DVIDS_API_KEY;
+  if (!key) { stats.errors.push("dvids: DVIDS_API_KEY not set, skipped"); return []; }
+  /** @type {any[]} */
+  const found = [];
+  for (const q of topicQueries(topic, 4)) {
+    try {
+      const res = await http(`https://api.dvidshub.net/search?api_key=${encodeURIComponent(key)}&q=${encodeURIComponent(q)}&type%5B%5D=image&type%5B%5D=video&max_results=50&sort=score`);
+      if (!res.ok) { stats.errors.push(`dvids "${q}": ${res.status}`); continue; }
+      for (const c of parseDvids(await res.json(), topic, stats)) {
+        if (c.dvidsAssetId) {
+          const files = await http(`https://api.dvidshub.net/asset?api_key=${encodeURIComponent(key)}&id=${encodeURIComponent(c.dvidsAssetId)}`).then((r) => (r.ok ? r.json() : null)).then((d) => (d ? parseDvidsAsset(d) : [])).catch(() => []);
+          if (!files.length) continue;
+          found.push({ ...c, fileUrl: files[0], fileCandidates: files.slice(1), excerptSeconds: EXCERPT_SECONDS, excerptAt: 0 });
+        } else found.push(c);
       }
-    } catch (error) { stats.errors.push(`loc "${q}": ${error.message}`); }
-    await sleep(Math.max(o.delayMs, 800)); // the Library of Congress asks for slow clients
+    } catch (error) { stats.errors.push(`dvids "${q}": ${error.message}`); }
+    await sleep(o.delayMs);
+  }
+  return found;
+}
+
+/** Smithsonian Open Access, CC0 only (SMITHSONIAN_API_KEY, a free api.data.gov key). @param {any} topic @param {any} o @param {any} stats */
+export async function harvestSmithsonian(topic, o, stats) {
+  const key = process.env.SMITHSONIAN_API_KEY;
+  if (!key) { stats.errors.push("smithsonian: SMITHSONIAN_API_KEY not set, skipped"); return []; }
+  /** @type {any[]} */
+  const found = [];
+  for (const q of topicQueries(topic, 4)) {
+    try {
+      const res = await http(`https://api.si.edu/openaccess/api/v1.0/search?api_key=${encodeURIComponent(key)}&rows=100&q=${encodeURIComponent(`${q} AND online_media_type:"Images" AND media_usage:"CC0"`)}`);
+      if (!res.ok) { stats.errors.push(`smithsonian "${q}": ${res.status}`); continue; }
+      found.push(...parseSmithsonian(await res.json(), topic, stats));
+    } catch (error) { stats.errors.push(`smithsonian "${q}": ${error.message}`); }
+    await sleep(o.delayMs);
+  }
+  return found;
+}
+
+/** Europeana images that are public domain, CC0 or CC BY (EUROPEANA_API_KEY). @param {any} topic @param {any} o @param {any} stats */
+export async function harvestEuropeana(topic, o, stats) {
+  const key = process.env.EUROPEANA_API_KEY;
+  if (!key) { stats.errors.push("europeana: EUROPEANA_API_KEY not set, skipped"); return []; }
+  /** @type {any[]} */
+  const found = [];
+  for (const q of topicQueries(topic, 4)) {
+    try {
+      const res = await http(`https://api.europeana.eu/record/v2/search.json?wskey=${encodeURIComponent(key)}&query=${encodeURIComponent(q)}&qf=TYPE:IMAGE&qf=MIME_TYPE:image/jpeg&media=true&reusability=open&rows=60&profile=rich`);
+      if (!res.ok) { stats.errors.push(`europeana "${q}": ${res.status}`); continue; }
+      found.push(...parseEuropeana(await res.json(), topic, stats));
+    } catch (error) { stats.errors.push(`europeana "${q}": ${error.message}`); }
+    await sleep(o.delayMs);
+  }
+  return found;
+}
+
+/**
+ * Internet Archive: only items that carry a public-domain mark or CC0 in their own metadata.
+ * Films are cut to an excerpt, pictures are fetched as their largest JPEG.
+ * @param {any} topic @param {any} o @param {any} stats
+ */
+export async function harvestInternetArchive(topic, o, stats) {
+  /** @type {any[]} */
+  const found = [];
+  for (const q of topicQueries(topic, 3)) {
+    try {
+      const query = `(${q.replace(/[()"]/g, " ")}) AND mediatype:(movies OR image) AND (licenseurl:*publicdomain*)`;
+      const fl = ["identifier", "title", "description", "creator", "licenseurl", "mediatype", "year"].map((f) => `fl%5B%5D=${f}`).join("&");
+      const res = await http(`https://archive.org/advancedsearch.php?q=${encodeURIComponent(query)}&${fl}&rows=25&output=json`);
+      if (!res.ok) { stats.errors.push(`internet archive "${q}": ${res.status}`); continue; }
+      for (const c of parseIaSearch(await res.json(), topic, stats)) {
+        const meta = await http(`https://archive.org/metadata/${encodeURIComponent(c.iaIdentifier)}`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+        const files = meta ? parseIaFiles(meta, c.kind === "footage") : [];
+        if (!files.length) continue;
+        found.push({ ...c, fileUrl: files[0], fileCandidates: files.slice(1, 4), ...(c.kind === "footage" ? { excerptSeconds: EXCERPT_SECONDS, excerptAt: 0 } : {}) });
+      }
+    } catch (error) { stats.errors.push(`internet archive "${q}": ${error.message}`); }
+    await sleep(o.delayMs);
   }
   return found;
 }
@@ -592,7 +635,7 @@ const CLIP_RANK = (/** @type {string} */ url) => (/~medium\./.test(url) ? 0 : /~
  * The smallest complete file that is already 720p is tried first; a 480p cut is upscaled by nobody.
  * @param {any} asset @param {string} dir @param {any} stats
  */
-async function fetchExcerpt(asset, dir, stats) {
+export async function fetchExcerpt(asset, dir, stats) {
   const seconds = Math.min(20, Math.max(4, Number(asset.excerptSeconds ?? EXCERPT_SECONDS)));
   const askedAt = Number(asset.excerptAt ?? 0);
   const raw = join(dir, `${asset.id}-full.mp4`);
@@ -636,7 +679,7 @@ async function fetchExcerpt(asset, dir, stats) {
  * One asset downloaded, verified (it is an image or a clip, it is big enough) and named by its hash.
  * @param {any} asset @param {string} dir @param {any} o @param {any} stats
  */
-async function fetchAsset(asset, dir, o, stats) {
+export async function fetchAsset(asset, dir, o, stats) {
   if (asset.buffer) {
     const buf = asset.buffer;
     const probe = probeImage(buf);
@@ -653,18 +696,25 @@ async function fetchAsset(asset, dir, o, stats) {
   }
   for (const candidate of [asset.fileUrl, ...(asset.fileCandidates ?? []), ...(asset.source === "nasa" ? [asset.fileUrl.replace("~large.jpg", "~orig.jpg"), asset.fileUrl.replace("~large.jpg", "~medium.jpg")] : [])]) {
     try {
-      const res = await http(candidate);
+      const res = await http(candidate, {}, { timeoutMs: 90_000 });
       if (!res.ok) continue;
       const length = Number(res.headers.get("content-length") ?? "0");
-      // Too big for the bank's own file limit: try the next cut of the same item, not the next picture.
-      if (length > MAX_UPLOAD_BYTES) { stats.refusedSize += 1; continue; }
-      const buf = Buffer.from(await res.arrayBuffer());
-      if (buf.length > MAX_UPLOAD_BYTES) { stats.refusedSize += 1; return null; }
+      // Oversized is no longer a refusal: a picture over the file cap is shrunk below. Only a file too big to be worth fetching is skipped.
+      if (length > MAX_SOURCE_BYTES) { stats.refusedSize += 1; continue; }
+      let buf = Buffer.from(await res.arrayBuffer());
       const type = String(res.headers.get("content-type") ?? "");
       const isVideo = /^video\//.test(type) || /\.(mp4|webm|ogv|mov)(\?|$)/i.test(candidate);
-      const probe = isVideo ? null : probeImage(buf);
+      let probe = isVideo ? null : probeImage(buf);
       if (!probe && !isVideo) { stats.refusedNotPicture += 1; return null; }
-      if (probe && probe.width < MIN_PHOTO_WIDTH && asset.archiveSmall !== true) { stats.refusedSmall += 1; return null; }
+      if (isVideo && buf.length > MAX_UPLOAD_BYTES) { stats.refusedSize += 1; continue; }
+      if (probe && (probe.width > MAX_PICTURE_WIDTH || buf.length > MAX_UPLOAD_BYTES)) {
+        // Downscale locally to <= 1920 px and under the file cap (ffmpeg is on the runner).
+        const fit = await fitImage(buf);
+        if (fit) { buf = fit.buf; probe = { width: fit.width ?? probe.width, height: fit.height ?? probe.height, ext: "jpg" }; stats.resized = (stats.resized ?? 0) + 1; }
+        else if (buf.length > MAX_UPLOAD_BYTES) { stats.refusedSize += 1; continue; }
+      }
+      const small = probe ? probe.width < MIN_PHOTO_WIDTH : false;
+      if (probe && small && !(asset.archiveSmall === true && probe.width >= 800)) { stats.refusedSmall += 1; return null; }
       const sha = createHash("sha1").update(buf).digest("hex");
       const ext = probe?.ext ?? (type.includes("webm") ? "webm" : type.includes("mp4") ? "mp4" : "bin");
       const name = `${sha.slice(0, 16)}.${ext}`;
@@ -676,7 +726,9 @@ async function fetchAsset(asset, dir, o, stats) {
         height: probe?.height ?? asset.height ?? null,
         bytes: buf.length,
         sha1: sha,
+        archiveSmall: small,
         fileUrl: undefined,
+        fileCandidates: undefined,
       };
     } catch (error) {
       stats.errors.push(`download ${candidate}: ${error.message}`);
@@ -711,7 +763,7 @@ async function putFile(url, token, body) {
 
 /** @param {any} o @param {any} topic @param {number} indexNo */
 async function buildOne(o, topic) {
-  const stats = { refusedLicence: 0, refusedSmall: 0, refusedDuplicate: 0, refusedLogo: 0, refusedKind: 0, refusedSize: 0, refusedNotPicture: 0, refusedUnrelated: 0, errors: [] };
+  const stats = { resized: 0, refusedLicence: 0, refusedSmall: 0, refusedDuplicate: 0, refusedLogo: 0, refusedKind: 0, refusedSize: 0, refusedNotPicture: 0, refusedUnrelated: 0, errors: [] };
   const work = join(o.out, topic.id);
   const dir = join(work, "files");
   await mkdir(dir, { recursive: true });
@@ -726,6 +778,11 @@ async function buildOne(o, topic) {
   await step("commons", harvestCommons(topic, o, stats));
   await step("nasa", harvestNasa(topic, o, stats));
   await step("loc", harvestLoc(topic, o, stats));
+  await step("nara", harvestNara(topic, o, stats));
+  await step("dvids", harvestDvids(topic, o, stats));
+  await step("smithsonian", harvestSmithsonian(topic, o, stats));
+  await step("europeana", harvestEuropeana(topic, o, stats));
+  await step("internet-archive", harvestInternetArchive(topic, o, stats));
   await step("stock", harvestStock(topic, o, stats));
   for (const url of o.report) await step("report", harvestReport(topic, url, o, stats, work));
 
@@ -858,6 +915,8 @@ async function main() {
     const { manifest, stats } = await buildOne(o, topic);
     built.push({ manifest });
     console.log(`  kept ${manifest.counts.assets} (${manifest.counts.photos} photos, ${manifest.counts.footage} footage) from ${manifest.sources.join(", ") || "no source answered"}`);
+    console.log(`  resized ${stats.resized} oversized pictures to <= ${MAX_PICTURE_WIDTH} px`);
+    console.log(`  kept by source: ${Object.entries(manifest.assets.reduce((m, a) => ({ ...m, [a.source]: (m[a.source] ?? 0) + 1 }), {})).map(([k, v]) => `${k} ${v}`).join(", ") || "none"}`);
     console.log(`  refused: ${stats.refusedLicence} licence, ${stats.refusedSmall} small, ${stats.refusedDuplicate} duplicate, ${stats.refusedLogo} logo, ${stats.refusedSize} oversized, ${stats.refusedNotPicture} not a picture, ${stats.refusedUnrelated} unrelated`);
     for (const e of manifest.errors) console.log(`  ! ${e}`);
   }
@@ -873,4 +932,6 @@ async function main() {
   if (!o.upload || !process.env.STUDIO_TOKEN) console.log(`\nRead them from ${o.out}/ (not in git).`);
 }
 
-main().catch((error) => { console.error(error); process.exitCode = 1; });
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main().catch((error) => { console.error(error); process.exitCode = 1; });
+}
