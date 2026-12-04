@@ -16,7 +16,7 @@
  */
 import { MAP_FLY, mapSvg, routeSvgs } from "./maps.mjs";
 import { synthSounds } from "./sfx-synth.mjs";
-import { fillGraphicFor, graphicFor, isKitShot } from "./graphics/from-shot.mjs";
+import { fillGraphicFor, graphicFor, graphicWords, isKitShot } from "./graphics/from-shot.mjs";
 import { renderGraphicFile, loadPlaywright } from "./graphics/render-graphic.mjs";
 import { houseLook } from "./look.mjs";
 import { archiveGrade, gradeAsArchive } from "../engine/src/picture-craft.mjs";
@@ -49,7 +49,8 @@ import { cutBriefs, renderCuts } from "./cuts.mjs";
 import { renderThumbnails, thumbnailBriefs } from "./thumbnails.mjs";
 import { mergePartStats } from "./part-stats.mjs";
 import { applyStandInCard } from "./fallback-card.mjs";
-import { safeClipWindow } from "./clip-probe.mjs";
+import { probeClipWindow, safeClipWindow } from "./clip-probe.mjs";
+import { slateShare } from "../engine/src/clip-black.mjs";
 
 const SAMPLE_RATE = 48000;
 const MAX_TEMPO = MAX_VOICE_TEMPO;
@@ -257,7 +258,7 @@ function runStderr(bin, args) {
  * @returns {Promise<{ start: number, moved: boolean, clean: boolean, problem: string, probed: boolean }>}
  */
 async function blackGuardedWindow(o) {
-  const key = hash({ clip: o.src, at: Math.round(o.at * 100) / 100, need: Math.round(o.need * 100) / 100 });
+  const key = hash({ clip: o.src, at: Math.round(o.at * 100) / 100, need: Math.round(o.need * 100) / 100, rule: 2 });
   const file = join(o.cacheDir, `black-${key}.json`);
   if (existsSync(file)) {
     try { return JSON.parse(readFileSync(file, "utf8")); } catch { /* a broken cache line is probed again */ }
@@ -523,12 +524,14 @@ export async function renderFilm(o) {
   const dirs = { clips: join(o.workDir, "clips"), segments: join(o.workDir, "segments"), audio: join(o.workDir, "audio"), cards: join(o.workDir, "cards") };
   for (const d of Object.values(dirs)) mkdirSync(d, { recursive: true });
   // No empty black card as filler: a plain text card holds the nearest picture instead, moving (the words stay in the captions).
-  const heldCards = holdOverCards(t.video, { kinetic: Boolean(o.oneTrack) });
+  // A card the browser will draw as a designed graphic (kinetic type, a diagram, a quote) is kept: it IS the picture.
+  const willDraw = o.graphics !== false && Boolean(loadPlaywright());
+  const heldCards = holdOverCards(t.video, { kinetic: Boolean(o.oneTrack), keep: (/** @type {any} */ v) => willDraw && Boolean(graphicFor(v, { counterParts })) });
   if (heldCards.length) log(`Picture taste: ${heldCards.length} plain text card(s) now hold the nearest picture (${heldCards.slice(0, 6).join(", ")}).`);
   const font = o.fontFile ?? FONT_CANDIDATES.find((f) => existsSync(f));
   /** @type {string[]} */
   const warnings = [...t.notes];
-  const stats = { segmentsRendered: 0, segmentsCached: 0, audioRendered: 0, clipsFailed: 0, transitions: 0, designedShots: 0, depthShots: 0 };
+  const stats = { segmentsRendered: 0, segmentsCached: 0, audioRendered: 0, clipsFailed: 0, transitions: 0, designedShots: 0, designedPlanned: 0, depthShots: 0 };
   // A card is a designed graphic (M4), drawn by a real browser. When that browser is missing the render
   // used to fall back to the plain ffmpeg card without saying so, which is how a whole film came out as
   // text on a dark screen with no motion design at all. Say it in the report, and stop when asked.
@@ -617,6 +620,8 @@ export async function renderFilm(o) {
   // itself off with one warning when its tools are missing, and the shot keeps its ffmpeg drawing.
   const pw = o.graphics === false ? null : loadPlaywright();
   let graphicsOn = Boolean(pw);
+  // One graphic that cannot be drawn falls back alone; only several in a row (a broken browser) switch the rest off.
+  let graphicFails = 0;
   let depthOn = o.depth !== false;
   /** @type {Promise<any> | null} */
   let browser = null;
@@ -632,7 +637,7 @@ export async function renderFilm(o) {
     const kitShot = Boolean(designed && v.type === "card" && isKitShot(v, { counterParts }));
     if (kitShot && v.chapterTitle) warnings.push(`${v.id}: the chapter title "${v.chapterTitle}" is not drawn over a finished ${designed?.template} graphic; give the chapter its own card or footage.`);
     const m4 = { ...(designed ? { graphic: [designed.template, designed.data, 1] } : {}), ...(depthOn && v.still && v.frame !== "print" && v.shotType !== "photo-designed" ? { depth: 1 } : {}) };
-    const key = hash({ v: 14, ...moves, ...m4, map: v.map ?? null, transition: v.transition === "flash" || v.transition === "glitch" || v.transition === "leak" ? v.transition : null, still: Boolean(v.still), look: filmLook, fadeIn: v.fadeIn ?? 0, fadeOut: v.fadeOut ?? 0, speed: v.speed ?? 1, chapterTitle: v.chapterTitle ?? "", split: v.split ?? null, style: v.style ?? "plain", kinetic: Boolean(v.kinetic), in: v.sourceIn ?? 0, counter: Boolean(v.counter), type: v.type, url: v.url, text: v.text, title: v.title, chip: v.chip, motion: v.motion, frames: v.frames, w: t.width, h: t.height, fps: t.fps, font });
+    const key = hash({ v: 15, ...moves, ...m4, map: v.map ?? null, transition: v.transition === "flash" || v.transition === "glitch" || v.transition === "leak" ? v.transition : null, still: Boolean(v.still), look: filmLook, fadeIn: v.fadeIn ?? 0, fadeOut: v.fadeOut ?? 0, speed: v.speed ?? 1, chapterTitle: v.chapterTitle ?? "", split: v.split ?? null, style: v.style ?? "plain", kinetic: Boolean(v.kinetic), in: v.sourceIn ?? 0, counter: Boolean(v.counter), type: v.type, url: v.url, text: v.text, title: v.title, chip: v.chip, motion: v.motion, frames: v.frames, w: t.width, h: t.height, fps: t.fps, font });
     const file = join(dirs.segments, `${String(i).padStart(5, "0")}-${key}.mp4`);
     segments[i] = file;
     if (existsSync(file)) { stats.segmentsCached += 1; return; }
@@ -643,11 +648,36 @@ export async function renderFilm(o) {
     let type = v.type;
     // Two inputs (a parallax photo) need a filter graph instead of a simple filter chain.
     let complex = false;
+    // Spares (engine/src/timeline.mjs attachSpares): a picture that cannot be downloaded, or a clip that is all
+    // slate or black, gives way to the next picture ranked for the same shot before any card is drawn.
+    const spares = [...(v.spares ?? [])];
+    /** @param {unknown} error @returns {boolean} true when a spare took the shot's place (try again) */
+    const nextSpare = (error) => {
+      const s = spares.shift();
+      if (!s) return false;
+      const counts = /** @type {any} */ (stats);
+      counts.sparesUsed = (counts.sparesUsed ?? 0) + 1;
+      counts.spareSwaps = [...(counts.spareSwaps ?? []), { id: v.id, from: v.url, to: s.url, why: String(error instanceof Error ? error.message : error).slice(0, 160) }];
+      v.url = s.url;
+      v.sourcePageUrl = s.sourcePageUrl ?? null;
+      v.licence = s.licence ?? null;
+      v.sourceIn = 0;
+      if (s.still) { v.still = true; delete v.speed; } else { delete v.still; delete v.move; delete v.frame; delete v.focus; }
+      input = [];
+      chain.length = 0;
+      type = v.type;
+      complex = false;
+      return true;
+    };
+    for (;;) {
     if (type === "clip" && v.url && v.still) {
       try {
         // A photograph: framed once over a blurred copy of itself (so a portrait or odd shape fills the frame),
         // then moved slowly (push in, pull out or pan, in turn) so it lives on screen like footage.
         const src = await fetchClip(v.url);
+        // A still that is a text slate (a video's title card saved as its thumbnail) is not a picture either.
+        const look = await probeClipWindow({ file: src, at: 0, span: 1, ffmpeg }).catch(() => null);
+        if (look && (slateShare(look.frames) ?? 0) > 0) throw new Error("the picture is a text slate, not a photograph");
         const n = v.frames;
         const W = t.width;
         const H = t.height;
@@ -691,6 +721,7 @@ export async function renderFilm(o) {
           else chain.push(`${grade ? grade + "," : ""}${stillMove(v.focus, false, i, n, v.move)}:d=1:s=${W}x${H}:fps=${t.fps}`, "setsar=1", LOOK);
         }
       } catch (error) {
+        if (nextSpare(error)) continue;
         stats.clipsFailed += 1;
         warnings.push(`${v.id}: picture could not be downloaded (${error instanceof Error ? error.message : error}); a text card stands in.`);
         type = "card";
@@ -718,6 +749,7 @@ export async function renderFilm(o) {
         if (v.motion === "push") chain.push(`zoompan=z='1+0.06*on/${v.frames}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=${t.width}x${t.height}:fps=${t.fps}`);
         chain.push(LOOK);
       } catch (error) {
+        if (nextSpare(error)) continue;
         stats.clipsFailed += 1;
         warnings.push(/** @type {any} */ (error)?.black
           ? `${v.id}: the clip was refused, black picture inside its window (${error instanceof Error ? error.message : error}); a designed card stands in.`
@@ -725,6 +757,8 @@ export async function renderFilm(o) {
         type = "card";
         applyStandInCard(v);
       }
+    }
+    break;
     }
     const H = t.height;
     let mapped = false;
@@ -775,6 +809,8 @@ export async function renderFilm(o) {
         warnings.push(`${v.id}: the map could not be drawn (${error instanceof Error ? error.message : error}); a text card stands in.`);
       }
     }
+    // BIG-5 Part 2: every card the plan designs is counted, drawn or not, so the report shows planned vs drawn.
+    if (type === "card" && !mapped) { const g = graphicFor(v, { counterParts }); if (g && !g.alpha) stats.designedPlanned += 1; }
     if (designed && type === "card" && !mapped) {
       try {
         const shot = join(dirs.cards, `${hash({ g: designed, n: v.frames, w: t.width, h: t.height, fps: t.fps, v: 1 })}-graphic.mp4`);
@@ -792,9 +828,14 @@ export async function renderFilm(o) {
         chain.push("setsar=1");
         mapped = true;
         stats.designedShots += 1;
+        graphicFails = 0;
       } catch (error) {
-        graphicsOn = false;
-        warnings.push(`designed graphics off for this render (${error instanceof Error ? error.message.slice(0, 160) : error}); cards keep the ffmpeg drawing.`);
+        graphicFails += 1;
+        const why = error instanceof Error ? error.message.slice(0, 400) : String(error);
+        if (graphicFails >= 3) {
+          graphicsOn = false;
+          warnings.push(`designed graphics off for this render after ${graphicFails} failures in a row (${why}); cards keep the ffmpeg drawing with their words.`);
+        } else warnings.push(`${v.id}: the ${designed.template} graphic could not be drawn (${why}); the card shows its words instead.`);
       }
     }
     if ((type !== "clip" || !input.length) && !mapped) {
@@ -804,6 +845,9 @@ export async function renderFilm(o) {
         chain.push(CARD_BG(v.frames));
         const cardStyle = `fontfile='${escPath((paper ? serif : font) ?? "")}':fontcolor=${paper ? "0x1d1a16" : "0xe4ede7"}:fontsize=${Math.round(H * 0.065)}:line_spacing=${Math.round(H * 0.02)}:x=(w-text_w)/2:${rise(v.kinetic, "(h-text_h)/2")}`;
         const count = v.counter ? counterParts(v.text) : null;
+        // A card whose only content is its graphic (a callout, a timeline) still says its facts when the browser cannot
+        // draw it: never an empty dark frame (Hyatt film 477c6f27 had five).
+        const words = String(v.text ?? "").trim() || graphicWords(graphicFor(v, { counterParts }));
         if (v.split?.length && font) {
           // Side by side, neither emphasised: a heading on top, the panels in columns with thin dividers.
           const n = v.split.length;
@@ -916,7 +960,7 @@ export async function renderFilm(o) {
             const y = `(h-${lines.length * lineH})/2+${k * lineH}+h*0.04*(1-min(1,max(0,t-${at})/0.45))`;
             chain.push(`drawtext=expansion=none:textfile='${escPath(writeText(line, `kinetic-${k}`))}':fontfile='${escPath((paper ? serif : font) ?? "")}':fontcolor=${paper ? "0x1d1a16" : "0xe4ede7"}:fontsize=${size}:x=(w-text_w)/2:y='${y}':alpha='min(1,max(0,(t-${at})/0.35))'`);
           });
-        } else if (v.text && font) chain.push(text(wrap(v.text, 26), "card", cardStyle));
+        } else if (words && font) chain.push(text(wrap(words, 26), "card", cardStyle));
       }
     }
     // The Edit Director's punch-ins and camera shakes move the picture (titles, chips and bars stay put).

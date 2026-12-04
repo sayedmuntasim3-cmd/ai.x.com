@@ -54,7 +54,7 @@ export async function probeClipWindow(o) {
   ];
   const { stdout, stderr } = await exec(ffmpeg, args);
   const regions = parseBlackdetect(stderr).map((r) => ({ ...r, start: r.start + at, end: r.end + at }));
-  const frames = parseLuma(stdout).map((f) => ({ t: f.t + at, luma: f.luma }));
+  const frames = parseLuma(stdout).map((f) => ({ ...f, t: f.t + at }));
   // The clip's length, when ffmpeg printed it (the probe's own -t can hide the tail, so this is a hint only).
   const dur = /Duration:\s*(\d+):(\d+):([\d.]+)/.exec(stderr);
   const duration = dur ? Number(dur[1]) * 3600 + Number(dur[2]) * 60 + Number(dur[3]) : null;

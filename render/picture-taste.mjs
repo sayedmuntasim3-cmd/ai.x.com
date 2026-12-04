@@ -382,7 +382,8 @@ export async function prepareStill(o) {
   const W = o.width, H = o.height, N = Math.max(1, o.frames);
   const base = join(o.dir, `${o.key}-${plan.mode}${box.trimmed ? "-t" : ""}.png`);
   const p = `min(1\\,n/${N})`;
-  const smooth = `(3*${p}*${p}-2*${p}*${p}*${p})`;
+  // Never zero speed at either end (BIG-5 Part 1): a soft ease blended with a constant glide, the same as engine/src/motion.mjs easeExpr.
+  const smooth = `(0.6*${p}+0.4*(3*${p}*${p}-2*${p}*${p}*${p}))`;
   const forward = o.index % 2 === 0;
   if (plan.mode === "cover") {
     const W2 = W * 2, H2 = H * 2;
@@ -407,14 +408,14 @@ export async function prepareStill(o) {
  * Plain text cards (white words on an empty black ground) become the nearest picture held, moving (owner's rule: never an empty
  * black card as filler). The donor is the nearest picture shot, the one before first; the words stay in the captions. A card with
  * a designed look (graphic, paper, map, chart, counter, chapter title) is left alone.
- * @param {any[]} video the timeline's shots, changed in place @param {{ kinetic?: boolean }} [o] kinetic: a kinetic-type card is filler too (a voice film's cards are) @returns {string[]} ids of the cards that were replaced
+ * @param {any[]} video the timeline's shots, changed in place @param {{ kinetic?: boolean, keep?: (v: any) => boolean }} [o] kinetic: a kinetic-type card is filler too (a voice film's cards are); keep: a card the renderer will draw as a designed graphic stays a card @returns {string[]} ids of the cards that were replaced
  */
 export function holdOverCards(video, o = {}) {
   const pictured = (/** @type {any} */ v) => String(v?.type) === "clip" && v.url;
   /** @type {string[]} */
   const out = [];
   video.forEach((v, i) => {
-    if (!plainCard(v) || v.url || (v.kinetic && !o.kinetic)) return;
+    if (!plainCard(v) || v.url || (v.kinetic && !o.kinetic) || o.keep?.(v)) return;
     let donor = null;
     for (let d = 1; d < video.length && !donor; d += 1) donor = [video[i - d], video[i + d]].find(pictured) ?? null;
     if (!donor) return;

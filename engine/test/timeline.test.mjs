@@ -286,3 +286,19 @@ test("ambience follows the place a shot shows, and the room empties before a rev
   const t = buildTimeline({ chapters: [{ id: "C1", markdown: [line(1, 0, 3, "SHOTS: (1) R3 a crowd of pilgrims at the festival gate"), line(2, 4, 7, "SFX: SND-AMB-02 shop room tone; SHOTS: (1) R1 the room")].join("\n") }] });
   assert.deepEqual(t.sfx.filter((e) => e.kind === "bed").map((e) => [e.token, e.scene]), [["AUTO-AMB-CROWD", "SC0001"], ["SND-AMB-02", "SC0002"]], "the script's own ambience wins");
 });
+
+test("attachSpares: a picture shot carries its own other ranked pictures, never its own, never a clip that would loop", async () => {
+  const { attachSpares } = await import("../src/timeline.mjs");
+  const video = [{ id: "SC0005-1", type: "clip", url: "https://a/x.jpg", frames: 150 }, { id: "SC0006-1", type: "card", frames: 50 }];
+  const candidates = { shots: [{ id: "SC0005-1", ranked: [
+    { pick: { mediaUrl: "https://a/x.jpg", kind: "image" } },
+    { pick: { mediaUrl: "https://a/short.mp4", kind: "video", durationSeconds: 2 } },
+    { pick: { mediaUrl: "https://a/y.jpg", kind: "image", licence: { name: "PD" } } },
+    { pick: { mediaUrl: "https://a/long.mp4", kind: "video", durationSeconds: 60 } },
+  ] }] };
+  attachSpares(video, [{ candidates }], 30);
+  assert.deepEqual(video[0].spares.map((s) => s.url), ["https://a/y.jpg", "https://a/long.mp4"]);
+  assert.equal(video[0].spares[0].still, true);
+  assert.equal(video[0].spares[0].licence, "PD");
+  assert.equal(video[1].spares, undefined);
+});
