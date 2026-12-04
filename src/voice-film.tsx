@@ -4,6 +4,10 @@ import { OWN_MEDIA_ACCEPT, validateOwnMediaFiles } from "./own-media.mjs";
 import { alternativesFor, candidateFromSearch, dropSwap, filterShots, packCheck, remakeState, setSwap, shotList, swapOf, swapPlan } from "./shot-swap.mjs";
 import { DRAFT_LABEL, cardOf } from "./film-label.mjs";
 import { surahAsk } from "./quran-form.mjs";
+import { DetailsList, ErrorNote, FilmProgress, RunningStrip, StatusChip } from "./screens";
+import { voiceFilm } from "./film-data";
+import { humanReason } from "./film-human";
+import { t, useLang } from "./i18n";
 
 /**
  * Voiceover mode's "Make my film": the creator's own recording goes up in
@@ -275,6 +279,7 @@ function Stepper({ film, seconds }: { film: VoiceView; seconds: number }) {
 }
 
 export function VoiceFilm({ fileName, voiceUrl, seconds, topic }: { fileName?: string; voiceUrl?: string; seconds?: number; topic: string }) {
+  const lang = useLang();
   const [quran, setQuran] = useState(false);
   const [surah, setSurah] = useState("");
   // A recitation whose passage could not be identified surely: the creator names the surah here.
@@ -643,24 +648,19 @@ export function VoiceFilm({ fileName, voiceUrl, seconds, topic }: { fileName?: s
             {finished && !shown.draft ? <CheckIcon size={16} /> : stopped ? null : shown.draft ? null : <span className="inline-block size-2 animate-pulse rounded-full bg-brand" />}
             {STATUS[shown.status] ?? shown.status}
           </p>
-          <Stepper film={shown} seconds={secondsOf(shown.id, shown)} />
-          {shown.draft && (
+          {!finished && !stopped && (
             <div className="mt-3">
-              {cardOf(shown).reasons.length > 0 && (
-                <ul className="list-disc space-y-1 pl-5 text-[14px] text-ink-2">
-                  {cardOf(shown).reasons.map((r) => (
-                    <li key={r}>{r}</li>
-                  ))}
-                </ul>
-              )}
-              <p className="mt-2 text-[13px] leading-relaxed text-muted">This is a draft: it is yours to keep, but it is not a released film. “Try again” fixes the pictures that failed.</p>
+              <FilmProgress film={voiceFilm(shown)} />
+              <p className="mt-3 text-[13px] text-muted">You can close this page. Your film waits under “My films”.</p>
             </div>
           )}
-          {stopped && (
-            <p className="mt-3 text-[14px] text-[#c2410c]">
-              Why it stopped: {whyStopped(shown)}
-            </p>
+          {shown.draft && (
+            <div className="mt-3">
+              <p className="text-[14px] leading-relaxed text-ink-2">{t("film.draft.line", lang)}</p>
+              <DetailsList items={cardOf(shown).reasons} />
+            </div>
           )}
+          {stopped && <ErrorNote raw={whyStopped(shown)} className="mt-3" />}
           {shown.status === "needs-surah" && (
             <div className="mt-3 rounded-xl bg-brand/10 px-3 py-3">
               <p className="text-[13px] leading-relaxed text-brand-ink">We could not be sure which passage this is. Please choose the surah.</p>
@@ -701,7 +701,7 @@ export function VoiceFilm({ fileName, voiceUrl, seconds, topic }: { fileName?: s
           {remakeState(shown).kind === "remaking" && (
             <p className="mt-3 rounded-xl bg-brand/10 px-3 py-2 text-[13px] leading-relaxed text-brand-ink">{remakeState(shown).stage}</p>
           )}
-          {error && <p role="alert" className="mt-3 text-[14px] text-[#c2410c]">{error}</p>}
+          {error && <ErrorNote raw={error} className="mt-3" />}
           {finished && shown.film ? (
             <button type="button" onClick={() => setSwapping(true)} className="mt-4 flex h-11 w-full items-center justify-center rounded-full border border-line-strong text-[14px] font-medium text-ink transition hover:border-ink/40">
               Swap a shot
@@ -739,6 +739,7 @@ export function VoiceFilm({ fileName, voiceUrl, seconds, topic }: { fileName?: s
 
   return (
     <div>
+      <RunningStrip />
       {voiceUrl && fileName && (
         <>
           <details className="mt-5 rounded-2xl border border-line">
@@ -825,11 +826,7 @@ export function VoiceFilm({ fileName, voiceUrl, seconds, topic }: { fileName?: s
           </p>
         </>
       )}
-      {error && (
-        <p role="alert" className="mt-3 text-[14px] text-[#c2410c]">
-          {error}
-        </p>
-      )}
+      {error && <ErrorNote raw={error} className="mt-3" />}
       {myFilms}
       {dialogEl}
     </div>
@@ -1098,6 +1095,7 @@ function MyFilms({
   onDownload: (id: string) => void;
   onSwap: (v: VoiceView) => void;
 }) {
+  const lang = useLang();
   if (!list) {
     if (hasKey) return null;
     return (
@@ -1106,65 +1104,87 @@ function MyFilms({
       </button>
     );
   }
+  const others = list.filter((f) => f.id !== activeId);
+  const live = others.filter((f) => f.status !== "failed");
+  const stoppedList = others.filter((f) => f.status === "failed");
+  const btn = "inline-flex h-10 items-center justify-center rounded-full px-3 text-[13.5px] font-medium transition disabled:opacity-60";
+  const solid = `${btn} bg-ink text-canvas hover:opacity-90`;
+  const line = `${btn} border border-line-strong text-ink hover:border-ink/40`;
+
+  const row = (f: VoiceView) => {
+    const finished = FINISHED.includes(f.status);
+    const stopped = f.status === "failed";
+    const draft = f.draft === true;
+    const why = stopped ? humanReason(whyStopped(f), lang) : null;
+    return (
+      <li key={f.id} className="rounded-2xl border border-line p-4">
+        <p className="line-clamp-2 text-[15px] font-medium leading-snug text-ink">{f.topic || f.fileName || "Voiceover film"}</p>
+        <div className="mt-2 flex flex-wrap items-center gap-2 text-[12.5px] text-muted">
+          <StatusChip status={f.status} />
+          {f.createdAt && <span>{new Date(f.createdAt).toLocaleDateString(undefined, { day: "numeric", month: "short" })}</span>}
+        </div>
+        {draft && <p className="mt-2 text-[13px] leading-relaxed text-ink-2">{t("film.draft.line", lang)}</p>}
+        {why && <p className="mt-2 text-[13px] leading-relaxed text-ink-2">{why.text}</p>}
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          {draft && f.film ? (
+            <>
+              <button type="button" onClick={() => onDownload(f.id)} className={solid}>
+                {cardOf(f).download}
+              </button>
+              <button type="button" disabled={busy} onClick={() => onRetry(f.id)} className={line}>
+                Try again
+              </button>
+            </>
+          ) : finished && f.film ? (
+            <>
+              <button type="button" onClick={() => onDownload(f.id)} className={solid}>
+                Download
+              </button>
+              <button type="button" onClick={() => onSwap(f)} className={line}>
+                Swap a shot
+              </button>
+            </>
+          ) : stopped ? (
+            <button type="button" disabled={busy} onClick={() => onRetry(f.id)} className={`${line} col-span-2`}>
+              Try again
+            </button>
+          ) : (
+            <button type="button" onClick={() => onOpen(f)} className={`${line} col-span-2`}>
+              See progress
+            </button>
+          )}
+        </div>
+        {(draft && cardOf(f).reasons.length > 0) && <DetailsList items={cardOf(f).reasons} />}
+        {why?.details && (
+          <details className="mt-1">
+            <summary className="inline-flex min-h-8 cursor-pointer list-none items-center text-[12.5px] text-muted hover:text-ink [&::-webkit-details-marker]:hidden">{t("common.details", lang)}</summary>
+            <p className="mt-1 break-words rounded-xl bg-sunken px-3 py-2 text-[12px] leading-relaxed text-muted">{why.details}</p>
+          </details>
+        )}
+      </li>
+    );
+  };
+
   return (
     <section className="mt-6" aria-label="My films">
-      <h3 className="text-[15px] font-medium text-ink">My films</h3>
-      {list.length === 0 && <p className="mt-2 text-[14px] text-muted">Nothing yet. Your films will wait for you here.</p>}
-      <ul className="mt-2 divide-y divide-line rounded-2xl border border-line">
-        {list.filter((f) => f.id !== activeId).slice(0, 12).map((f) => {
-          const finished = FINISHED.includes(f.status);
-          const stopped = f.status === "failed";
-          const draft = f.draft === true;
-          return (
-            <li key={f.id} className="p-3">
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="truncate text-[14.5px] font-medium text-ink">{f.topic || f.fileName || "Voiceover film"}</p>
-                  <p className="text-[12.5px] text-muted">
-                    {STATUS[f.status] ?? f.status}
-                    {f.createdAt ? ` · ${new Date(f.createdAt).toLocaleDateString()}` : ""}
-                  </p>
-                </div>
-                {draft && f.film ? (
-                  <span className="flex shrink-0 items-center gap-2">
-                    <button type="button" onClick={() => onDownload(f.id)} className="h-9 shrink-0 rounded-full bg-ink px-4 text-[13px] font-medium text-canvas transition hover:opacity-90">
-                      {cardOf(f).download}
-                    </button>
-                    <button type="button" disabled={busy} onClick={() => onRetry(f.id)} className="h-9 shrink-0 rounded-full border border-line-strong px-3 text-[13px] font-medium text-ink transition hover:border-ink/40 disabled:opacity-60">
-                      Try again
-                    </button>
-                  </span>
-                ) : finished && f.film ? (
-                  <div className="flex shrink-0 flex-col gap-1.5">
-                    <button type="button" onClick={() => onDownload(f.id)} className="h-9 rounded-full bg-ink px-4 text-[13px] font-medium text-canvas transition hover:opacity-90">
-                      Download
-                    </button>
-                    <button type="button" onClick={() => onSwap(f)} className="h-9 rounded-full border border-line-strong px-4 text-[13px] font-medium text-ink transition hover:border-ink/40">
-                      Swap a shot
-                    </button>
-                  </div>
-                ) : stopped ? (
-                  <button type="button" disabled={busy} onClick={() => onRetry(f.id)} className="h-9 shrink-0 rounded-full border border-line-strong px-4 text-[13px] font-medium text-ink transition hover:border-ink/40 disabled:opacity-60">
-                    Try again
-                  </button>
-                ) : f.id !== activeId ? (
-                  <button type="button" onClick={() => onOpen(f)} className="h-9 shrink-0 rounded-full border border-line-strong px-4 text-[13px] font-medium text-ink transition hover:border-ink/40">
-                    See progress
-                  </button>
-                ) : null}
-              </div>
-              {draft && cardOf(f).reasons.length > 0 && (
-                <ul className="mt-1.5 list-disc space-y-0.5 pl-4 text-[13px] text-ink-2">
-                  {cardOf(f).reasons.map((r) => (
-                    <li key={r}>{r}</li>
-                  ))}
-                </ul>
-              )}
-              {stopped && <p className="mt-1.5 text-[13px] text-[#c2410c]">Why it stopped: {whyStopped(f)}</p>}
-            </li>
-          );
-        })}
-      </ul>
+      <div className="flex items-baseline justify-between gap-3">
+        <h3 className="text-[15px] font-medium text-ink">My films</h3>
+        {others.length > 0 && (
+          <a href="#/films" className="inline-flex min-h-11 items-center text-[13.5px] font-medium text-brand-ink">
+            {t("films.seeall", lang)}
+          </a>
+        )}
+      </div>
+      {others.length === 0 && <p className="text-[14px] text-muted">{t("films.nothing", lang)}</p>}
+      {live.length > 0 && <ul className="mt-1 space-y-3">{live.slice(0, 3).map(row)}</ul>}
+      {stoppedList.length > 0 && (
+        <details className="mt-3">
+          <summary className="inline-flex min-h-11 cursor-pointer list-none items-center text-[14px] font-medium text-ink-2 hover:text-ink [&::-webkit-details-marker]:hidden">
+            {t("films.stoppedgroup", lang).replace("{n}", String(stoppedList.length))}
+          </summary>
+          <ul className="mt-1 space-y-3">{stoppedList.slice(0, 3).map(row)}</ul>
+        </details>
+      )}
     </section>
   );
 }

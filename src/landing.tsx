@@ -36,7 +36,6 @@ import {
   ChevronRightIcon,
   ClockIcon,
   CloseIcon,
-  CoinsIcon,
   CompassIcon,
   CopyIcon,
   FilmIcon,
@@ -66,7 +65,7 @@ import { Library } from "./library";
 import { VoiceFilm } from "./voice-film";
 import { href, useRoute, type Route } from "./routes";
 import { readLang, t, useLang } from "./i18n";
-import { AccountScreen, FilmScreen, GuideScreen, HowItWorks, LibraryScreen, MyFilmsScreen, NotFoundScreen } from "./screens";
+import { AccountScreen, FilmScreen, GuideScreen, HowItWorks, LibraryScreen, MyFilmsScreen, NotFoundScreen, RunningStrip } from "./screens";
 
 const DRAFT_KEY = "zupona:studio-draft:v1";
 const THEME_KEY = "zupona:theme";
@@ -262,17 +261,15 @@ export default function Landing() {
 
       <main id="main">
         {route.screen === "home" && (
-        <section className={`${container} relative z-10 pt-6 sm:pt-12 lg:pt-16`} aria-labelledby="hero-title">
+        <section className={`${container} relative z-10 pt-4 sm:pt-8 lg:pt-10`} aria-labelledby="hero-title">
           <h1
             id="hero-title"
-            className="font-serif text-[clamp(38px,11.5vw,46px)] font-normal leading-[1] tracking-[-0.025em] text-ink motion-safe:animate-rise sm:text-[64px] lg:text-[80px]"
+            className="font-serif text-[clamp(38px,11.5vw,46px)] font-normal leading-[1] tracking-[-0.025em] text-ink motion-safe:animate-rise sm:text-[56px] lg:text-[64px]"
           >
-            Create your own
-            <br />
-            <em className="font-normal italic">documentary</em>
+            Create your own <em className="font-normal italic">documentary</em>
           </h1>
-          <p className="mt-5 max-w-[34rem] text-[18px] leading-[1.6] text-ink-2 motion-safe:animate-rise motion-safe:[animation-delay:90ms] sm:text-[20px]">
-            Turn your ideas into stunning, cinematic documentaries — researched, sourced and ready to publish.
+          <p className="mt-5 hidden max-w-[48rem] text-[18px] leading-[1.6] text-ink-2 motion-safe:animate-rise motion-safe:[animation-delay:90ms] sm:block sm:text-[20px]">
+            Start with one idea or your own voiceover. Get a sourced, finished film.
           </p>
         </section>
         )}
@@ -291,7 +288,7 @@ export default function Landing() {
         <section
           id="studio"
           aria-label="Documentary studio"
-          className={`${container} relative z-10 mt-8 grid scroll-mt-4 grid-cols-1 items-start gap-12 sm:mt-10 lg:mt-14 ${
+          className={`${container} relative z-10 mt-4 grid scroll-mt-4 grid-cols-1 items-start gap-12 sm:mt-8 ${
             SHOW_PREVIEW_AND_GALLERY ? "lg:grid-cols-[minmax(0,1.06fr)_minmax(0,0.94fr)] lg:gap-14" : ""
           }`}
         >
@@ -337,7 +334,8 @@ export default function Landing() {
         {route.screen === "notfound" && <NotFoundScreen />}
         {route.screen === "home" && (
           <>
-            <HowItWorks />
+            <Showcase />
+            <HowItWorks compact />
             <Closing />
           </>
         )}
@@ -524,9 +522,6 @@ function Composer(props: ComposerProps) {
 
       {draft.mode === "voice" && (
         <>
-          <p className="mt-5 flex items-center gap-2 text-[15px] font-medium text-ink">
-            <StepChip n={3} /> {t("create.step.voice.3", lang)}
-          </p>
           <VoiceFilm fileName={props.voice?.name} voiceUrl={props.voice?.url} seconds={props.voice?.seconds} topic={draft.topic.trim()} />
         </>
       )}
@@ -534,12 +529,12 @@ function Composer(props: ComposerProps) {
       {draft.mode === "idea" && (
       <>
       {/* Duration: five chips, plus a stepper for anything else */}
-      <div className="mt-6">
+      <div className="mt-4 sm:mt-6">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <p id="duration-label" className="flex items-center gap-2 text-[17px] font-medium text-ink">
             <StepChip n={2} /> Duration
           </p>
-          <p className="text-[13px] tabular-nums text-muted">{voiceLocked ? lockedClock : `${hours}h ${String(mins).padStart(2, "0")}m`}</p>
+          {voiceLocked && <p className="text-[13px] tabular-nums text-muted">{lockedClock}</p>}
         </div>
         {voiceLocked && <p className="mt-0.5 text-[13px] text-muted">Matched to your narration</p>}
         <div role="group" aria-labelledby="duration-label" className="mt-3 flex flex-wrap gap-2">
@@ -600,7 +595,7 @@ function Composer(props: ComposerProps) {
       </div>
 
       {/* Everything the film really reads lives under "More options" (docs/missions/ux/BUTTONS.md). */}
-      <details className="group mt-5 rounded-2xl border border-line bg-canvas/40">
+      <details className="group mt-4 rounded-2xl border border-line bg-canvas/40 sm:mt-5">
         <summary className="flex min-h-[48px] cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-[14.5px] font-medium text-ink [&::-webkit-details-marker]:hidden">
           <span className="inline-flex items-center gap-2">
             <LayersIcon size={17} className="text-ink-2" /> {t("create.more", lang)}
@@ -686,25 +681,19 @@ function Composer(props: ComposerProps) {
         </div>
       </details>
 
-      {/* Create */}
-      <p className="mt-5 flex items-center gap-2 text-[15px] font-medium text-ink">
-        <StepChip n={3} /> {t("create.step.idea.3", lang)}
-      </p>
+      {/* Create: a film that is being made shows its progress right here */}
+      <RunningStrip />
       <button
         type="button"
         onClick={onCreate}
-        className="group relative mt-3 flex h-[60px] w-full items-center justify-center overflow-hidden rounded-2xl bg-brand-gradient px-4 text-white shadow-cta transition hover:brightness-110 active:scale-[0.992]"
+        className="group relative mt-5 flex h-[56px] w-full items-center justify-center overflow-hidden rounded-2xl bg-brand-gradient px-4 text-white shadow-cta transition hover:brightness-110 active:scale-[0.992]"
       >
         <span className="flex items-center gap-2.5 text-[16px] font-semibold sm:text-[17px]">
           <SparkleIcon size={20} className="transition-transform duration-300 group-hover:rotate-[20deg] group-hover:scale-110" />
           Create documentary
         </span>
-        <span className="ml-3 hidden h-8 items-center gap-1.5 whitespace-nowrap rounded-full bg-black/25 px-3 text-[13.5px] font-semibold text-white min-[360px]:flex sm:ml-5">
-          <CoinsIcon size={17} />
-          <span>Free during beta</span>
-        </span>
       </button>
-      <p className="mt-3 text-center text-[13px] text-muted">Free during the private beta. Your settings save automatically on this device.</p>
+      <p className="mt-3 text-center text-[13px] text-muted">Free during the private beta.</p>
       </>
       )}
     </div>
@@ -790,7 +779,7 @@ function IdeaPanel({ draft, update, error, setError, ideaRef }: ComposerProps) {
   };
 
   return (
-    <div id="panel-idea" role="tabpanel" aria-labelledby="tab-idea" className="mt-6">
+    <div id="panel-idea" role="tabpanel" aria-labelledby="tab-idea" className="mt-4 sm:mt-6">
       <div className="flex items-baseline justify-between gap-3">
         <label htmlFor="idea" className="flex items-center gap-2 text-[17px] font-medium text-ink">
           <StepChip n={1} />
@@ -979,7 +968,7 @@ function VoicePanel({ draft, update, voice, setVoice, error, setError }: Compose
       <p className="flex items-center gap-2 text-[17px] font-medium text-ink">
         <StepChip n={1} /> Add your narration
       </p>
-      <p className="mt-1 text-[14px] leading-relaxed text-muted">Drop or choose your recording. Zupona builds the pictures around your voice, and the film is exactly as long as you speak.</p>
+      <p className="mt-1 text-[14px] text-muted">Your voice sets the length.</p>
 
       {voice ? (
         <div className="mt-3 flex items-center gap-3 rounded-2xl border border-line-strong bg-canvas/50 p-3">
@@ -1260,37 +1249,105 @@ function Explore({ onPick }: { onPick: (id: CategoryId) => void }) {
 /* How it works lives in ./screens so the Guide screen can use the same block. */
 
 /* ================================================================== */
+/* Showcase: real frames and a real clip from our own test reel        */
+/* (docs/missions/proof/motion/kit/kit-reel.mp4). Nothing here is mocked. */
+/* ================================================================== */
+
+const SHOWCASE_STILLS = [
+  { src: "/showcase/photo.jpg", label: "Archive photograph", alt: "A real archive photograph of a rocket launch, graded and slowly pushed in." },
+  { src: "/showcase/map.jpg", label: "Sourced map", alt: "A map of the North Sea with a pin on the Piper Alpha platform and its source line." },
+  { src: "/showcase/bars.jpg", label: "Data, drawn", alt: "A bar chart of the people on the Deepwater Horizon rig: 126 on board, 115 evacuated, 11 killed." },
+  { src: "/showcase/number.jpg", label: "One number", alt: "A large number, 11, with the line workers never came home." },
+] as const;
+
+function Showcase() {
+  const [playing, setPlaying] = useState(false);
+  const video = useRef<HTMLVideoElement>(null);
+  const start = () => {
+    setPlaying(true);
+    const v = video.current;
+    if (v) void v.play().catch(() => undefined);
+  };
+  return (
+    <section id="made" aria-labelledby="made-title" className={`${container} relative z-10 mt-20 scroll-mt-6 sm:mt-28`}>
+      <p className={eyebrow}>Made with Zupona</p>
+      <h2 id="made-title" className="mt-3 max-w-2xl text-balance font-serif text-[32px] font-normal leading-[1.06] tracking-[-0.015em] text-ink sm:text-[44px]">
+        See what the film looks like
+      </h2>
+      <p className="mt-3 max-w-lg text-[16px] leading-relaxed text-ink-2">Frames and a clip from our own test film. Maps, diagrams, data and real archive photographs.</p>
+      <div className="mt-8 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        <figure className="group relative col-span-2 overflow-hidden rounded-[22px] bg-[#07070B] shadow-card lg:row-span-2">
+          <video
+            ref={video}
+            className="aspect-video size-full object-cover lg:aspect-auto"
+            poster="/showcase/poster.jpg"
+            preload="none"
+            playsInline
+            controls={playing}
+            loop
+            aria-label="Clip: how a failing cement barrier is drawn as a diagram"
+          >
+            <source src="/showcase/clip.mp4" type="video/mp4" />
+          </video>
+          {!playing && (
+            <button
+              type="button"
+              onClick={start}
+              aria-label="Play the clip"
+              className="absolute inset-0 grid place-items-center bg-black/10 transition-colors hover:bg-black/0"
+            >
+              <span className="grid size-16 place-items-center rounded-full bg-white/95 text-[#0F1A2E] shadow-card transition-transform duration-300 group-hover:scale-105 motion-reduce:transition-none sm:size-[72px]">
+                <PlayIcon size={28} />
+              </span>
+            </button>
+          )}
+          {!playing && (
+            <figcaption className="pointer-events-none absolute left-3 top-3 rounded-full bg-black/55 px-3 py-1 text-[12px] font-medium text-white backdrop-blur">
+              Mechanism diagram, 8 seconds
+            </figcaption>
+          )}
+        </figure>
+        {SHOWCASE_STILLS.map((s) => (
+          <figure key={s.src} className="group relative aspect-video overflow-hidden rounded-[18px] bg-[#07070B]">
+            <img
+              src={s.src}
+              alt={s.alt}
+              width={800}
+              height={450}
+              loading="lazy"
+              decoding="async"
+              className="size-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04] motion-reduce:transition-none"
+            />
+            <figcaption className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-3 pb-2 pt-8 text-[12px] font-medium text-white">
+              {s.label}
+            </figcaption>
+          </figure>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/* ================================================================== */
 /* Closing + footer                                                    */
 /* ================================================================== */
 
 function Closing() {
+  const lang = useLang();
   return (
-    <section className={`${container} relative z-10 mt-16 sm:mt-24`} aria-labelledby="closing-title">
-      <div className="relative isolate overflow-hidden rounded-[32px] bg-[#07070B] px-6 py-16 text-center text-[#FAF8F3] ring-1 ring-inset ring-white/5 sm:px-12 sm:py-24">
+    <section className={`${container} relative z-10 mt-20 sm:mt-28`} aria-labelledby="closing-title">
+      <div className="relative isolate overflow-hidden rounded-[28px] bg-[#07070B] px-6 py-12 text-center text-[#FAF8F3] ring-1 ring-inset ring-white/5 sm:px-12 sm:py-16">
         <span aria-hidden="true" className="absolute -left-24 top-1/4 -z-10 size-[26rem] rounded-full bg-[#2B63F6]/30 blur-[90px]" />
         <span aria-hidden="true" className="absolute -right-24 bottom-0 -z-10 size-[28rem] rounded-full bg-[#B43CC8]/30 blur-[100px]" />
-        <span aria-hidden="true" className="absolute left-1/2 top-10 -z-10 size-40 -translate-x-1/2 rounded-full bg-[#EA3A8C]/25 blur-[60px]" />
-        <FoxMark glow className="mx-auto size-16 sm:size-20" />
-        <h2 id="closing-title" className="mx-auto mt-7 max-w-2xl text-balance font-serif text-[38px] font-normal leading-[1.05] tracking-[-0.015em] sm:text-[60px]">
+        <h2 id="closing-title" className="mx-auto max-w-2xl text-balance font-serif text-[34px] font-normal leading-[1.08] tracking-[-0.015em] sm:text-[48px]">
           Every story deserves to be <em className="text-brand-gradient italic">seen.</em>
         </h2>
-        <p className="mx-auto mt-5 max-w-md text-[16px] leading-relaxed text-[#C9C6BC] sm:text-[17px]">
-          Bring an idea. Zupona will help you tell it beautifully.
-        </p>
-        <div className="mt-9 flex flex-wrap justify-center gap-3">
-          <a
-            href={href.create}
-            className="inline-flex h-12 items-center gap-2 rounded-full bg-brand-gradient px-6 text-[15px] font-semibold text-white shadow-cta transition hover:brightness-110"
-          >
-            <SparkleIcon size={18} /> {t("home.start", useLang())}
-          </a>
-          <a
-            href={href.guide}
-            className="inline-flex h-12 items-center gap-2 rounded-full border border-white/20 px-6 text-[15px] font-medium text-[#FAF8F3] transition hover:border-white/50"
-          >
-            {t("nav.guide", useLang())} <ArrowUpRightIcon size={18} />
-          </a>
-        </div>
+        <a
+          href={href.create}
+          className="mt-8 inline-flex h-12 items-center gap-2 rounded-full bg-brand-gradient px-7 text-[15px] font-semibold text-white shadow-cta transition hover:brightness-110 active:scale-[0.98] motion-reduce:transition-none"
+        >
+          <SparkleIcon size={18} /> {t("home.start", lang)}
+        </a>
       </div>
     </section>
   );
@@ -1298,28 +1355,25 @@ function Closing() {
 
 function Footer() {
   const lang = useLang();
+  const link = "inline-flex min-h-11 items-center transition-colors hover:text-ink";
   return (
-    <footer className={`${container} relative z-10 mt-16 flex flex-col gap-4 border-t border-line py-8 text-[14px] text-muted sm:flex-row sm:items-center sm:justify-between`}>
-      <div className="flex items-center gap-2.5">
-        <FoxMark className="size-6" />
-        <span>
-          © <span suppressHydrationWarning>{new Date().getFullYear()}</span> Zupona AI. Made for imagination.
-        </span>
+    <footer className={`${container} relative z-10 mt-16 border-t border-line py-8 text-[14px] text-muted`}>
+      <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
+        <a href={href.home} className="flex items-center gap-2.5 rounded-xl text-ink" aria-label="Zupona, home">
+          <FoxMark className="size-7" />
+          <span className="text-[15px] font-medium tracking-[0.3em]">ZUPONA</span>
+        </a>
+        <nav aria-label={t("nav.footer", lang)} className="-my-3 flex flex-wrap gap-x-6">
+          <a href={href.create} className={link}>{t("nav.create", lang)}</a>
+          <a href={href.films} className={link}>{t("nav.films", lang)}</a>
+          <a href={href.library} className={link}>{t("nav.library", lang)}</a>
+          <a href={href.guide} className={link}>{t("nav.guide", lang)}</a>
+          <a href={href.account} className={link}>{t("nav.account", lang)}</a>
+        </nav>
       </div>
-      <nav aria-label={t("nav.footer", lang)} className="-my-3 flex flex-wrap gap-5">
-        <a href={href.create} className="inline-flex min-h-11 items-center transition-colors hover:text-ink">
-          {t("nav.create", lang)}
-        </a>
-        <a href={href.films} className="inline-flex min-h-11 items-center transition-colors hover:text-ink">
-          {t("nav.films", lang)}
-        </a>
-        <a href={href.guide} className="inline-flex min-h-11 items-center transition-colors hover:text-ink">
-          {t("nav.guide", lang)}
-        </a>
-        <a href="https://zupona.com" className="inline-flex min-h-11 items-center transition-colors hover:text-ink">
-          zupona.com
-        </a>
-      </nav>
+      <p className="mt-6 text-[13px]">
+        © <span suppressHydrationWarning>{new Date().getFullYear()}</span> Zupona AI
+      </p>
     </footer>
   );
 }

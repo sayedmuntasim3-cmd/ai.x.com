@@ -5,7 +5,7 @@
  * Keys are flat; each holds [English, বাংলা]. `t()` falls back to the key so a
  * missing string is visible, never blank.
  */
-import { useSyncExternalStore } from "react";
+import { useCallback, useSyncExternalStore } from "react";
 
 export type Lang = "en" | "bn";
 const KEY = "zupona:lang";
@@ -82,6 +82,28 @@ const S: Record<string, Pair> = {
   "films.watch": ["Watch", "দেখুন"],
   "films.retry": ["Try again", "আবার চেষ্টা"],
   "films.notstarted": ["Not started yet", "এখনো শুরু হয়নি"],
+  "films.seeall": ["See all films", "সব ফিল্ম দেখুন"],
+  "films.stoppedgroup": ["Stopped ({n})", "থেমে গেছে ({n})"],
+  "films.running": ["Making now", "এখন বানানো হচ্ছে"],
+  "films.nothing": ["Nothing yet. Your films will wait for you here.", "এখনো কিছু নেই। আপনার ফিল্ম এখানে অপেক্ষা করবে।"],
+  "common.details": ["Details", "বিস্তারিত"],
+  "chip.ready": ["Ready", "তৈরি"],
+  "chip.draft": ["Draft", "ড্রাফট"],
+  "chip.stopped": ["Stopped", "থেমে গেছে"],
+  "chip.paused": ["Paused", "থেমে আছে"],
+  "chip.making": ["Making", "বানানো হচ্ছে"],
+  "chip.waiting": ["Waiting", "অপেক্ষায়"],
+  "chip.review": ["In review", "রিভিউয়ে"],
+  "chip.surah": ["Needs surah", "সূরা লাগবে"],
+  "film.draftdl": ["Download draft", "ড্রাফট ডাউনলোড"],
+  "film.draft.line": ["It did not pass the quality check. It is yours to keep.", "কোয়ালিটি যাচাই পাস করেনি। এটা আপনার কাছে রাখতে পারেন।"],
+  "why.quota": ["Paused: today's free AI limit is used up. It retries automatically in about {h} h.", "থেমে আছে: আজকের ফ্রি AI লিমিট শেষ। প্রায় {h} ঘণ্টা পর নিজে থেকেই আবার চেষ্টা করবে।"],
+  "why.budget": ["Stopped at the budget limit.", "বাজেটের সীমায় থেমে গেছে।"],
+  "why.time": ["The film machine took too long. Try again.", "ফিল্ম মেশিন অনেক সময় নিয়েছে। আবার চেষ্টা করুন।"],
+  "why.check": ["One quality check did not pass. Try again.", "একটা কোয়ালিটি যাচাই পাস করেনি। আবার চেষ্টা করুন।"],
+  "why.pictures": ["Some pictures could not be found. Try again.", "কিছু ছবি পাওয়া যায়নি। আবার চেষ্টা করুন।"],
+  "why.net": ["The connection dropped. Try again.", "কানেকশন কেটে গেছে। আবার চেষ্টা করুন।"],
+  "why.generic": ["The film stopped. Try again.", "ফিল্মটা থেমে গেছে। আবার চেষ্টা করুন।"],
   "films.today": ["{n} made today", "আজ {n}টি তৈরি"],
 
   // Steps (the same six for both products)
@@ -95,7 +117,10 @@ const S: Record<string, Pair> = {
   // Film page
   "film.title": ["Watch your film being born", "আপনার ফিল্ম জন্ম নিতে দেখুন"],
   "film.back": ["My films", "আমার ফিল্ম"],
-  "film.left": ["about {min} min left", "আরও প্রায় {min} মিনিট"],
+  "film.left": ["about {min} min left (estimate)", "আরও প্রায় {min} মিনিট (আন্দাজ)"],
+  "film.left.h": ["about {h} h left (estimate)", "আরও প্রায় {h} ঘণ্টা (আন্দাজ)"],
+  "film.longer": ["taking longer than usual", "স্বাভাবিকের চেয়ে বেশি সময় লাগছে"],
+  "film.wait": ["Waiting to start", "শুরুর অপেক্ষায়"],
   "film.almost": ["almost there", "প্রায় শেষ"],
   "film.waiting": ["Waiting for a film machine", "ফিল্ম মেশিনের অপেক্ষায়"],
   "film.play": ["Play", "চালান"],
@@ -272,5 +297,6 @@ export function fill(text: string, vars: Record<string, string | number>): strin
 
 export function useT() {
   const l = useLang();
-  return (key: string) => t(key, l);
+  // Stable between renders: screens use it in effect dependencies (a new function each render looped them).
+  return useCallback((key: string) => t(key, l), [l]);
 }

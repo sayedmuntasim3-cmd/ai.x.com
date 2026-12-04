@@ -55,6 +55,8 @@ export type Film = {
   /** real chosen pictures, from the edit pack the run wrote */
   shots: FilmShot[];
   checks: string[];
+  /** a draft's plain reasons from the critic, both languages (at most three) */
+  reasons: { en: string; bn: string }[];
   score?: number | null;
   /** running but nothing new for 20 minutes */
   stale: boolean;
@@ -135,14 +137,54 @@ export function isStopped(film: Film): boolean {
   return STOPPED.includes(film.status);
 }
 
-/** The time left, from how long the film has really been running at its real percent. */
-export function minutesLeft(film: Film): number | null {
-  if (film.percent >= 100 || film.percent < 5 || !film.at) return null;
+const META_STORE = "zupona:voice-meta";
+
+/** The length of a voiceover the creator gave, remembered on this device (src/voice-film.tsx). */
+function savedSeconds(id: string): number {
+  try {
+    const all = JSON.parse(window.localStorage.getItem(META_STORE) || "{}") as Record<string, number>;
+    return Number(all[id]) || 0;
+  } catch {
+    return 0;
+  }
+}
+
+/**
+ * An honest estimate of the time left, never a promise.
+ * Voiceover: measured, a film takes 3 to 4.5 minutes of work per minute of voice (src/voice-film.tsx,
+ * estimateRange), so the middle is used: total = 3.75 x the voice, never under 10 minutes; the time left is
+ * that total minus the time already spent, and no less than a quarter of what the stage reached still leaves.
+ * Idea film (no measured length): only once a fifth is done, from the speed so far.
+ * "longer" means it has run past the estimate; null means there is nothing honest to say yet.
+ */
+export function etaOf(film: Film, now: number = Date.now()): { kind: "left"; min: number } | { kind: "longer" } | null {
+  if (film.percent >= 100 || !film.at) return null;
   const started = Date.parse(film.at);
-  if (!Number.isFinite(started)) return null;
-  const elapsed = Date.now() - started;
-  if (elapsed <= 0) return null;
-  return Math.max(1, Math.round(((elapsed * (100 - film.percent)) / film.percent) / 60000));
+  if (!Number.isFinite(started) || now <= started) return null;
+  const elapsedMin = (now - started) / 60000;
+  const voice = film.seconds || savedSeconds(film.id);
+  if (voice > 0) {
+    const total = Math.max(10, (voice / 60) * 3.75);
+    if (elapsedMin > total * 1.25) return { kind: "longer" };
+    const left = Math.max(total - elapsedMin, total * (1 - film.percent / 100) * 0.25);
+    return { kind: "left", min: Math.max(1, Math.round(left)) };
+  }
+  if (film.percent < 20 || elapsedMin < 3) return null;
+  return { kind: "left", min: Math.max(1, Math.round((elapsedMin * (100 - film.percent)) / film.percent)) };
+}
+
+export function minutesLeft(film: Film): number | null {
+  const eta = etaOf(film);
+  return eta && eta.kind === "left" ? eta.min : null;
+}
+
+/** Ids of the films this device started, newest first (idea films, then voiceover films). */
+export function localFilmIds(): string[] {
+  const idea = readLocal(IDEA_STORE)
+    .slice()
+    .sort((a, b) => String(b.at ?? "").localeCompare(String(a.at ?? "")))
+    .map((f) => f.id);
+  return [...idea.slice(0, 2), ...readVoiceIds().slice(-2).reverse()];
 }
 
 type Local = { id: string; title: string; at?: string };
@@ -227,7 +269,7 @@ async function getJson(url: string, key: string): Promise<{ res: Response; data:
 
 async function shotsOf(id: string, key: string, step: number): Promise<FilmShot[]> {
   if (!key || step < 2) return [];
-  const got = await getJson(`/api/voice/${id}/edit`, key);
+  const got = await getJson(`/api/voice/${id}/edit?lean=1`, key);
   if (!got?.res.ok) return [];
   const pack = got.data ?? {};
   const shots: ShotLike[] = Array.isArray(pack.shots) ? pack.shots : Array.isArray(pack.pack?.shots) ? pack.pack.shots : [];
@@ -242,7 +284,7 @@ function stale(progress: { at?: string }[], status: string): boolean {
 }
 
 /** One voiceover film, in the site's shape. */
-function voiceFilm(view: any, localTitle?: string): Film {
+export function voiceFilm(view: any, localTitle?: string): Film {
   const progress = Array.isArray(view.progress) ? view.progress : [];
   const { step, lines, reason } = newestMessage(progress);
   const status = String(view.status ?? "queued");
@@ -267,6 +309,9 @@ function voiceFilm(view: any, localTitle?: string): Film {
     lines,
     shots: [],
     checks,
+    reasons: Array.isArray(view.blocks)
+      ? view.blocks.slice(0, 3).map((b: any) => ({ en: String(b?.en ?? b ?? ""), bn: String(b?.bn ?? b?.en ?? b ?? "") })).filter((b: { en: string }) => b.en)
+      : [],
     score,
     stale: stale(progress, status),
     draft: status === "draft" || view.draft === true,
@@ -299,6 +344,7 @@ function ideaFilm(id: string, run: any, localTitle?: string, createdAt?: string)
     lines,
     shots: [],
     checks: [],
+    reasons: [],
     score: scoreOf(run?.quality),
     stale: false,
     draft: false,
@@ -373,6 +419,16 @@ export async function loadFilms(): Promise<Film[]> {
     }),
   );
 
+  // The film's own picture as its thumbnail: the first chosen shot of the edit pack, when one exists.
+  if (key) {
+    const withPictures = [...byId.values()].filter((f) => f.product === "voice" && f.step >= 2).slice(0, 8);
+    await Promise.all(
+      withPictures.map(async (f) => {
+        f.shots = (await shotsOf(f.id, key, f.step)).slice(0, 1);
+      }),
+    );
+  }
+
   return [...byId.values()].sort((a, b) => String(b.at ?? "").localeCompare(String(a.at ?? "")));
 }
 
@@ -389,6 +445,7 @@ function emptyFilm(id: string): Film {
     lines: [],
     shots: [],
     checks: [],
+    reasons: [],
     stale: false,
     draft: false,
   };

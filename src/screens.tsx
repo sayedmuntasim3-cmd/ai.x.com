@@ -16,12 +16,14 @@ import {
 import { FoxMark } from "./art";
 import { fill, setLang, t, useLang, useT } from "./i18n";
 import { href } from "./routes";
+import { humanReason, shortReasons } from "./film-human";
 import {
+  etaOf,
   isFinished,
   isStopped,
   loadFilm,
   loadFilms,
-  minutesLeft,
+  localFilmIds,
   readKey,
   retryFilm,
   saveKey,
@@ -46,7 +48,7 @@ const STATUS_WORDS: Record<string, string> = {
   done: "Ready",
   "done-with-gaps": "Ready",
   "awaiting-review": "Ready for the scholar's review",
-  draft: "Draft — did not pass the quality check",
+  draft: "Draft",
   failed: "Stopped",
   "stopped-budget": "Stopped at the budget limit",
   paused: "Paused",
@@ -56,15 +58,184 @@ const STATUS_WORDS: Record<string, string> = {
 
 /** The step name, or the one plain sentence that replaces it when the film is not moving. */
 function plainStatus(film: Film, lang: ReturnType<typeof useLang>): string {
+  if (film.draft || film.status === "draft") return t("chip.draft", lang);
   if (film.percent >= 100 && !isStopped(film)) return t("stage.6", lang);
   if (film.status === "failed") return lang === "bn" ? "থেমে গেছে" : "Stopped";
   if (film.status === "paused-quota") return lang === "bn" ? "থেমে আছে: আজকের ফ্রি লিমিট শেষ" : "Paused: the free daily limit is used up";
-  if (film.status === "draft") return lang === "bn" ? "ড্রাফট — কোয়ালিটি যাচাই পাস করেনি" : STATUS_WORDS.draft;
+  if (film.status === "draft") return t("chip.draft", lang);
   if (film.product === "idea") {
     const words = STATUS_WORDS[film.status];
     if (words && film.status !== "queued") return words;
   }
   return t(stepKeys[film.step] ?? "stage.1", lang);
+}
+
+/** The raw text of a problem is never shown: one plain sentence, and the details behind a small toggle. */
+export function ErrorNote({ raw, className = "" }: { raw: string; className?: string }) {
+  const lang = useLang();
+  const { text, details } = humanReason(raw, lang);
+  return (
+    <div role="alert" className={className}>
+      <p className="text-[14px] leading-relaxed text-[#c2410c]">{text}</p>
+      {details && (
+        <details className="mt-1">
+          <summary className="inline-flex min-h-8 cursor-pointer list-none items-center gap-1 text-[12.5px] text-muted hover:text-ink [&::-webkit-details-marker]:hidden">
+            {t("common.details", lang)} <ChevronDownIcon size={14} className="transition-transform [details[open]>summary_&]:rotate-180" />
+          </summary>
+          <p className="mt-1 break-words rounded-xl bg-sunken px-3 py-2 text-[12px] leading-relaxed text-muted">{details}</p>
+        </details>
+      )}
+    </div>
+  );
+}
+
+/** A draft's reasons: at most three short ones, behind the same toggle. */
+export function DetailsList({ items, max = 3 }: { items: string[]; max?: number }) {
+  const lang = useLang();
+  const list = shortReasons(items, max);
+  if (!list.length) return null;
+  return (
+    <details className="mt-1">
+      <summary className="inline-flex min-h-8 cursor-pointer list-none items-center gap-1 text-[12.5px] text-muted hover:text-ink [&::-webkit-details-marker]:hidden">
+        {t("common.details", lang)} <ChevronDownIcon size={14} className="transition-transform [details[open]>summary_&]:rotate-180" />
+      </summary>
+      <ul className="mt-1 list-disc space-y-1 pl-5 text-[12.5px] leading-relaxed text-muted">
+        {list.map((r) => (
+          <li key={r}>{r}</li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
+/** The small status word on a film card. */
+export function chipKey(status: string, draft = false): string {
+  if (draft) return "chip.draft";
+  switch (status) {
+    case "done":
+    case "done-with-gaps":
+      return "chip.ready";
+    case "draft":
+      return "chip.draft";
+    case "failed":
+    case "stopped-budget":
+      return "chip.stopped";
+    case "paused":
+    case "paused-quota":
+      return "chip.paused";
+    case "awaiting-review":
+      return "chip.review";
+    case "needs-surah":
+      return "chip.surah";
+    case "queued":
+    case "uploading":
+    case "uploaded":
+      return "chip.waiting";
+    default:
+      return "chip.making";
+  }
+}
+
+export function StatusChip({ status, draft = false }: { status: string; draft?: boolean }) {
+  const lang = useLang();
+  const key = chipKey(status, draft);
+  const tone =
+    key === "chip.stopped" || key === "chip.paused"
+      ? "bg-[#c2410c]/10 text-[#c2410c]"
+      : key === "chip.making" || key === "chip.waiting"
+        ? "bg-brand/10 text-brand-ink"
+        : "bg-sunken text-ink-2";
+  return <span className={`inline-flex h-6 items-center rounded-full px-2.5 text-[12px] font-medium ${tone}`}>{t(key, lang)}</span>;
+}
+
+/**
+ * The film's progress like a volume bar: a thin bar, the percent, the step in plain words and an honest
+ * estimate of the time left (always worded as an estimate; src/film-data.ts etaOf).
+ */
+export function FilmProgress({ film }: { film: Film }) {
+  const lang = useLang();
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 20000);
+    return () => window.clearInterval(timer);
+  }, []);
+  const stopped = isStopped(film);
+  const eta = etaOf(film, now);
+  const left =
+    !eta
+      ? t("film.wait", lang)
+      : eta.kind === "longer"
+        ? t("film.longer", lang)
+        : eta.min >= 90
+          ? fill(t("film.left.h", lang), { h: Math.round(eta.min / 6) / 10 })
+          : fill(t("film.left", lang), { min: eta.min });
+  return (
+    <div aria-live="polite">
+      <div className="h-1.5 overflow-hidden rounded-full bg-sunken" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={film.percent} aria-label={t("film.title", lang)}>
+        <span
+          className={`block h-full rounded-full transition-[width] duration-700 motion-reduce:transition-none ${stopped ? "bg-[#c2410c]" : "bg-brand-gradient"}`}
+          style={{ width: `${Math.max(3, film.percent)}%` }}
+        />
+      </div>
+      <div className="mt-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-[13px]">
+        <span className="font-medium text-ink">
+          {film.percent}% · {plainStatus(film, lang)}
+        </span>
+        {!isFinished(film) && !stopped && <span className="text-muted">{left}</span>}
+      </div>
+    </div>
+  );
+}
+
+/** The newest film of this device that is still being made, followed live. */
+export function useRunningFilm(): Film | null {
+  const [film, setFilm] = useState<Film | null>(null);
+  useEffect(() => {
+    let stop = false;
+    let timer = 0;
+    const tick = async () => {
+      let found: Film | null = null;
+      if (document.visibilityState === "visible") {
+        for (const id of localFilmIds()) {
+          const f = await loadFilm(id);
+          if (stop) return;
+          if (f && !isFinished(f) && !isStopped(f)) {
+            found = f;
+            break;
+          }
+        }
+        if (stop) return;
+        setFilm(found);
+      }
+      timer = window.setTimeout(tick, found ? 10000 : 30000);
+    };
+    void tick();
+    return () => {
+      stop = true;
+      window.clearTimeout(timer);
+    };
+  }, []);
+  return film;
+}
+
+/** In the Create card, above the button: the film that is being made now. */
+export function RunningStrip() {
+  const film = useRunningFilm();
+  const lang = useLang();
+  if (!film) return null;
+  return (
+    <div className="mt-5 rounded-2xl border border-line bg-canvas/50 p-4">
+      <div className="flex items-center justify-between gap-3">
+        <p className="line-clamp-2 min-w-0 text-[14.5px] font-medium text-ink">{film.title || t("film.title", lang)}</p>
+        <a href={href.film(film.id)} className="inline-flex min-h-11 shrink-0 items-center gap-1 text-[13.5px] font-medium text-brand-ink">
+          {t("films.open", lang)} <ArrowRightIcon size={14} />
+        </a>
+      </div>
+      <div className="mt-1">
+        <FilmProgress film={film} />
+      </div>
+    </div>
+  );
 }
 
 export function StepBar({ film, compact = false }: { film: Film; compact?: boolean }) {
@@ -115,35 +286,53 @@ function FilmCard({ film }: { film: Film }) {
   const lang = useLang();
   const ready = isFinished(film);
   const running = !ready && !isStopped(film);
+  const { text: why, details } = humanReason(film.reason, lang);
   return (
     <li className={`${card} overflow-hidden`}>
       <a href={href.film(film.id)} className="group block focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand/25">
-        <div className="relative aspect-video w-full overflow-hidden bg-sunken">
+        <div className={`relative w-full overflow-hidden bg-sunken ${film.shots[0]?.src ? "aspect-video" : "aspect-[21/9] sm:aspect-video"}`}>
           <FilmThumb film={film} />
           <span className="absolute left-3 top-3 inline-flex h-7 items-center gap-1.5 rounded-full bg-black/55 px-2.5 text-[11.5px] font-semibold uppercase tracking-[0.12em] text-white backdrop-blur">
             {film.product === "voice" ? <MicIcon size={13} /> : <BulbIcon size={13} />}
             {film.product === "voice" ? t("films.voice") : t("films.idea")}
           </span>
-          {running && (
-            <span className="absolute bottom-3 right-3 inline-flex h-7 items-center gap-1.5 rounded-full bg-black/55 px-2.5 text-[12px] font-medium text-white backdrop-blur">
-              <span className="inline-block size-1.5 animate-pulse rounded-full bg-brand" />
-              {film.percent}%
-            </span>
-          )}
         </div>
         <div className="p-4 sm:p-5">
-          <p className="line-clamp-2 min-h-[1.35em] text-[16px] font-medium leading-snug text-ink group-hover:text-brand-ink">
+          <p className="line-clamp-2 text-[16px] font-medium leading-snug text-ink group-hover:text-brand-ink sm:min-h-[2.7em]">
             {film.title || film.id.slice(0, 8)}
           </p>
-          <p className="mt-1 text-[12.5px] text-muted">
-            {film.at ? new Date(film.at).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : t("films.notstarted")}
-            {film.seconds ? ` · ${Math.round(film.seconds / 60)} min` : ""}
-          </p>
-          <StepBar film={film} compact />
+          <div className="mt-2 flex flex-wrap items-center gap-2 text-[12.5px] text-muted">
+            <StatusChip status={film.status} draft={film.draft} />
+            <span>
+              {film.at ? new Date(film.at).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : t("films.notstarted")}
+              {film.seconds ? ` · ${Math.round(film.seconds / 60)} min` : ""}
+            </span>
+          </div>
+          {running && (
+            <div className="mt-3">
+              <FilmProgress film={film} />
+            </div>
+          )}
+          {film.draft && <p className="mt-3 text-[13.5px] leading-relaxed text-ink-2">{t("film.draft.line")}</p>}
         </div>
       </a>
-      {isStopped(film) && film.reason && (
-        <p className="mx-4 mb-4 line-clamp-2 rounded-xl bg-sunken px-3 py-2 text-[13px] leading-relaxed text-ink-2">{film.reason}</p>
+      {film.draft && film.reasons.length > 0 && (
+        <div className="-mt-2 px-4 pb-4 sm:px-5">
+          <DetailsList items={film.reasons.map((r) => (lang === "bn" ? r.bn : r.en))} max={2} />
+        </div>
+      )}
+      {isStopped(film) && (
+        <div className="-mt-1 px-4 pb-4 sm:px-5">
+          <p className="text-[13.5px] leading-relaxed text-ink-2">{why}</p>
+          {details && (
+            <details className="mt-1">
+              <summary className="inline-flex min-h-8 cursor-pointer list-none items-center gap-1 text-[12.5px] text-muted hover:text-ink [&::-webkit-details-marker]:hidden">
+                {t("common.details")} <ChevronDownIcon size={14} className="transition-transform [details[open]>summary_&]:rotate-180" />
+              </summary>
+              <p className="mt-1 break-words rounded-xl bg-sunken px-3 py-2 text-[12px] leading-relaxed text-muted">{details}</p>
+            </details>
+          )}
+        </div>
       )}
     </li>
   );
@@ -237,11 +426,26 @@ export function MyFilmsScreen() {
           </a>
         </div>
       ) : (
-        <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {films.map((film) => (
-            <FilmCard key={film.id} film={film} />
-          ))}
-        </ul>
+        <>
+          <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {films.filter((f) => !isStopped(f)).map((film) => (
+              <FilmCard key={film.id} film={film} />
+            ))}
+          </ul>
+          {films.some((f) => isStopped(f)) && (
+            <details className="mt-8">
+              <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-2 text-[15px] font-medium text-ink-2 hover:text-ink [&::-webkit-details-marker]:hidden">
+                {fill(t("films.stoppedgroup"), { n: films.filter((f) => isStopped(f)).length })}
+                <ChevronDownIcon size={16} className="transition-transform [details[open]>summary_&]:rotate-180" />
+              </summary>
+              <ul className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {films.filter((f) => isStopped(f)).map((film) => (
+                  <FilmCard key={film.id} film={film} />
+                ))}
+              </ul>
+            </details>
+          )}
+        </>
       )}
       {error && (
         <p role="alert" className="mt-4 text-[14px] text-[#c2410c]">
@@ -299,7 +503,7 @@ function Frame({ film }: { film: Film }) {
       <div className="absolute inset-0 grid place-items-center px-6 text-center">
         <div>
           <FoxMark className="mx-auto size-14" glow />
-          <p className="mt-4 font-serif text-[24px] text-[#FAF8F3]">{t("film.ready")}</p>
+          <p className="mt-4 font-serif text-[24px] text-[#FAF8F3]">{film.draft ? t("chip.draft") : t("film.ready")}</p>
           {film.watch && (
             <a
               href={film.watch}
@@ -425,8 +629,7 @@ export function FilmScreen({ id }: { id: string }) {
 
   const ready = isFinished(film);
   const stopped = isStopped(film);
-  const left = minutesLeft(film);
-  const headline = ready ? t("film.ready") : stopped ? t("film.stopped") : t("film.title");
+  const headline = film.draft ? t("chip.draft") : ready ? t("film.ready") : stopped ? t("film.stopped") : t("film.title");
 
   return (
     <section className={`${container} relative z-10 pt-3 sm:pt-6`} aria-labelledby="film-title">
@@ -439,7 +642,7 @@ export function FilmScreen({ id }: { id: string }) {
             {film.product === "voice" ? t("films.voice") : t("films.idea")}
             {film.at ? ` · ${new Date(film.at).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}` : ""}
           </p>
-          <h1 id="film-title" className="mt-1.5 line-clamp-2 font-serif text-[27px] font-normal leading-[1.1] tracking-[-0.02em] text-ink sm:text-[38px]">
+          <h1 id="film-title" className="mt-1.5 font-serif text-[27px] font-normal leading-[1.1] tracking-[-0.02em] text-ink sm:text-[38px]">
             {film.title || headline}
           </h1>
         </div>
@@ -448,7 +651,7 @@ export function FilmScreen({ id }: { id: string }) {
             href={film.download}
             className="inline-flex h-12 items-center gap-2 rounded-full bg-brand-gradient px-5 text-[15px] font-semibold text-white shadow-cta transition hover:brightness-110"
           >
-            {t("film.download")}
+            {film.draft ? t("film.draftdl") : t("film.download")}
           </a>
         )}
       </div>
@@ -465,26 +668,9 @@ export function FilmScreen({ id }: { id: string }) {
         </div>
       </div>
 
-      {/* Player-style timeline */}
-      <div className="mt-4" aria-live="polite">
-        <div className="h-2 overflow-hidden rounded-full bg-sunken" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={film.percent} aria-label={t("film.title")}>
-          <span
-            className={`block h-full rounded-full transition-[width] duration-700 ${stopped ? "bg-[#c2410c]" : "bg-brand-gradient"}`}
-            style={{ width: `${Math.max(2, film.percent)}%` }}
-          />
-        </div>
-        <div className="mt-2 flex flex-wrap items-baseline justify-between gap-2 text-[13.5px]">
-          <span className={stopped ? "font-medium text-[#c2410c]" : "font-medium text-ink"}>
-            {film.percent}% · {plainStatus(film, lang)}
-          </span>
-          <span className="text-muted">
-            {ready ? "" : left !== null ? `· ${fill(t("film.left"), { min: left })}` : t("film.almost")}
-          </span>
-        </div>
-        <StepBar film={film} />
-        {!ready && film.lines.length > 0 && (
-          <p className="mt-2 line-clamp-1 text-[13px] text-muted">{film.lines[film.lines.length - 1]}</p>
-        )}
+      {/* Player-style timeline: the same bar as in the Create card */}
+      <div className="mt-4">
+        <FilmProgress film={film} />
       </div>
 
       {film.stale && !ready && (
@@ -496,9 +682,7 @@ export function FilmScreen({ id }: { id: string }) {
       {stopped && (
         <div className={`${card} mt-4 p-5`}>
           <p className="text-[13px] font-semibold uppercase tracking-[0.14em] text-[#c2410c]">{t("film.stopped")}</p>
-          <p className="mt-2 text-[15.5px] leading-relaxed text-ink">
-            {film.reason || (lang === "bn" ? "মেশিনটা কোনো বার্তা ছাড়াই থেমে গেছে।" : "The film machine stopped without a message.")}
-          </p>
+          <ErrorNote raw={film.reason} className="mt-2 [&>p]:text-[15.5px] [&>p]:text-ink" />
           <div className="mt-4 flex flex-wrap items-center gap-2">
             {film.product === "voice" && (
               <button
@@ -521,11 +705,14 @@ export function FilmScreen({ id }: { id: string }) {
               </a>
             )}
           </div>
-          {note && (
-            <p role="alert" className="mt-3 text-[14px] text-[#c2410c]">
-              {note}
-            </p>
-          )}
+          {note && <ErrorNote raw={note} className="mt-3" />}
+        </div>
+      )}
+
+      {film.draft && (
+        <div className={`${card} mt-4 p-5`}>
+          <p className="text-[15px] leading-relaxed text-ink">{t("film.draft.line")}</p>
+          <DetailsList items={film.reasons.map((r) => (lang === "bn" ? r.bn : r.en))} max={2} />
         </div>
       )}
 
@@ -775,23 +962,31 @@ export function AccountScreen() {
 /* ==================================================================== */
 
 const STEPS = [
-  { icon: <BulbIcon size={22} />, en: ["Bring an idea", "One line is enough: a bridge that failed, a dam that should not exist, a night a city flooded."], bn: ["একটা আইডিয়া দিন", "এক লাইনই যথেষ্ট: ভেঙে পড়া ব্রিজ, যে বাঁধ থাকার কথা নয়, যে রাতে শহর ডুবে গিয়েছিল।"] },
-  { icon: <LayersIcon size={22} />, en: ["Research and script", "Zupona reads the public record, writes the script and keeps a source page for every claim."], bn: ["রিসার্চ আর স্ক্রিপ্ট", "জুপোনা প্রকাশ্য তথ্য পড়ে, স্ক্রিপ্ট লেখে আর প্রতিটি দাবির সোর্স পেজ রাখে।"] },
-  { icon: <FilmIcon size={22} />, en: ["Film with real footage", "Real archive photographs run under the narration, with the licence and source in the end titles."], bn: ["আসল ছবি দিয়ে ফিল্ম", "নারration-এর নিচে আসল আর্কাইভ ছবি চলে, শেষে লাইসেন্স আর সোর্স থাকে।"] },
+  { icon: <BulbIcon size={22} />, en: ["Bring an idea", "One line is enough."], bn: ["একটা আইডিয়া দিন", "এক লাইনই যথেষ্ট।"] },
+  { icon: <LayersIcon size={22} />, en: ["We research and write", "Every claim keeps a source."], bn: ["রিসার্চ আর স্ক্রিপ্ট", "প্রতিটি দাবির সোর্স থাকে।"] },
+  { icon: <FilmIcon size={22} />, en: ["Watch your film", "Real archive pictures under your narration."], bn: ["ফিল্ম দেখুন", "আপনার নারেশনের নিচে আসল আর্কাইভ ছবি।"] },
 ];
 
-export function HowItWorks() {
+export function HowItWorks({ compact = false }: { compact?: boolean } = {}) {
   const lang = useLang();
   return (
-    <section id="how" aria-labelledby="how-title" className={`${container} relative z-10 mt-16 scroll-mt-6 sm:mt-24`}>
-      <p className={eyebrow}>{t("guide.title", lang)}</p>
-      <h2 id="how-title" className="mt-3 max-w-2xl text-balance font-serif text-[32px] font-normal leading-[1.06] tracking-[-0.015em] text-ink sm:text-[48px]">
-        {lang === "bn" ? "একটা বাক্য থেকে তৈরি ফিল্ম" : "From a single sentence to a finished film"}
+    <section id="how" aria-labelledby="how-title" className={`${container} relative z-10 mt-20 scroll-mt-6 sm:mt-28`}>
+      <p className={eyebrow}>{lang === "bn" ? "যেভাবে কাজ করে" : "How it works"}</p>
+      <h2 id="how-title" className="mt-3 max-w-2xl text-balance font-serif text-[32px] font-normal leading-[1.06] tracking-[-0.015em] text-ink sm:text-[44px]">
+        {lang === "bn" ? "একটা বাক্য থেকে তৈরি ফিল্ম" : "From one sentence to a film"}
       </h2>
-      <ol className="mt-8 grid gap-4 md:grid-cols-3">
+      <ol className="mt-8 grid gap-6 md:grid-cols-3 md:gap-8">
         {STEPS.map((s, i) => {
           const [title, text] = lang === "bn" ? s.bn : s.en;
-          return (
+          return compact ? (
+            <li key={title} className="flex gap-4 border-t border-line pt-5">
+              <span className="font-serif text-[36px] italic leading-none text-brand-ink" aria-hidden="true">{i + 1}</span>
+              <div>
+                <h3 className="font-serif text-[22px] font-normal leading-tight text-ink">{title}</h3>
+                <p className="mt-1.5 text-[15px] leading-relaxed text-ink-2">{text}</p>
+              </div>
+            </li>
+          ) : (
             <li key={title} className={`${card} p-6 sm:p-7`}>
               <div className="flex items-center justify-between">
                 <span className="grid size-12 place-items-center rounded-2xl bg-brand/10 text-brand-ink">{s.icon}</span>
