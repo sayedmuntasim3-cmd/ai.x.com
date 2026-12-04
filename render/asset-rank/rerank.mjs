@@ -34,6 +34,8 @@ import { mainTerms } from "../../engine/src/archive-guard.mjs";
 import { groqLook, groqModel } from "../../worker/groq.mjs";
 import { VISION_MIN_SCORE, createVisionCache, scorePictures } from "../../engine/src/vision-picker.mjs";
 import { visionPoolFromEnv } from "../../worker/vision-pool.mjs";
+import { eyesGate, eyesLine, runLocalEyes } from "./eyes.mjs";
+import { goodBonus, normalizeMemory, refuseKnownBad } from "../picture-memory.mjs";
 import { ILLUSTRATION_CAP, ILLUSTRATION_LABEL, workerIllustrator } from "../../engine/src/illustration.mjs";
 
 const run = promisify(execFile);
@@ -860,6 +862,10 @@ export async function rerankRun(o) {
   /** @type {Beat[]} */
   const beats = beatsFile.beats ?? [];
   const understanding = await readJsonOr(join(o.run, "understanding.json"), {});
+  // Picture memory (render/picture-memory.mjs): what earlier films on this topic learned. Loaded first; known-bad urls are
+  // refused before any download, known-good ones sort a little higher. No threshold moves.
+  const memory = normalizeMemory(await readJsonOr(join(o.run, "picture-memory.json"), null), String(o.topic ?? beatsFile.topic ?? ""));
+  const memoryStats = { refused: 0, loaded: Object.keys(memory.pictures).length };
   const topicWords = (understanding?.structure?.topicWords ?? []).map((/** @type {any} */ t) => t.word).filter((/** @type {string} */ w) => w.length > 2);
   // The final shot plan: the picks land on the shots the renderer draws, each searched from its own sentence.
   const shotPlan = await readJsonOr(join(o.run, "shots.json"), null);
@@ -979,7 +985,9 @@ export async function rerankRun(o) {
     /** @type {Map<string, any>} */
     const byId = new Map();
     for (const c of all) if (c?.id && c.previewUrl && !byId.has(c.id)) byId.set(c.id, c);
-    candidatesOf.set(s, [...byId.values()]);
+    const memoryKept = refuseKnownBad(memory, [...byId.values()]);
+    memoryStats.refused += memoryKept.refused;
+    candidatesOf.set(s, memoryKept.kept);
   };
   // One chapter's searches are planned once and asked in parallel: a query two shots share is searched
   // once (the memo below is keyed by query and providers), and the rate limiter stays the only brake.
@@ -1076,7 +1084,7 @@ export async function rerankRun(o) {
       const why = (s.named && !aboutIt && stock ? "off-subject" : "") || refusal(c, score, world) || frameFault(ans.images?.[c.id]) || notFootage(c.title, s.queries ?? [s.query ?? ""]) || strangerAsSubject(`${s.heard ?? ""} ${s.sentence ?? ""}`, c.title);
       const tags = tagHits(c.title, s.queries ?? [s.query ?? ""]);
       const fit = fitAdjust(/** @type {any} */ (fitOf.get(s)), `${c.title ?? ""} ${(c.tags ?? []).join?.(" ") ?? ""}`);
-      const row = { c, total: (/** @type {any} */ (score)?.total ?? 0) + TAG_BONUS * tags + fit + (s.named ? (stock ? -STOCK_NAMED_COST : aboutIt ? ARCHIVE_NAMED_EDGE : 0) : 0), score: { .../** @type {any} */ (score), tags, fit, stage: fitOf.get(s)?.stage ?? null }, phash: ans.images[c.id]?.phash, col: ans.images[c.id]?.col ?? null, scale: scaleOf(sim, atOf.get(s).scale), era: /** @type {any} */ (score)?.era };
+      const row = { c, total: (/** @type {any} */ (score)?.total ?? 0) + TAG_BONUS * tags + fit + goodBonus(memory, c, String(s.sentence ?? s.heard ?? "")) + (s.named ? (stock ? -STOCK_NAMED_COST : aboutIt ? ARCHIVE_NAMED_EDGE : 0) : 0), score: { .../** @type {any} */ (score), tags, fit, stage: fitOf.get(s)?.stage ?? null }, phash: ans.images[c.id]?.phash, col: ans.images[c.id]?.col ?? null, scale: scaleOf(sim, atOf.get(s).scale), era: /** @type {any} */ (score)?.era };
       if (why) { refused[why] = (refused[why] ?? 0) + 1; if ((why === "off-world" || why.startsWith("frame:")) && score) lastResort.push(row); continue; }
       ranked.push(row);
     }
@@ -1094,7 +1102,38 @@ export async function rerankRun(o) {
   // One vision provider going quiet (a used-up day, a retired model id) is a fact the summary states in
   // the provider's own words: run 46346019218 hid it behind one generic sentence and nobody could fix it.
   const visionStats = { scored: 0, banned: 0, shots: 0, stopped: "", served: /** @type {string | null} */ (null), errors: /** @type {{ provider: string, model: string | null, status: number | null, message: string }[]} */ ([]) };
-  if (o.look) {
+  // Eyes that never run out: the small vision model on the runner's own CPU checks the top candidates of every shot
+  // (render/asset-rank/eyes.mjs). The remote eyes are then only the second opinion (the hook), never the film's
+  // dependency. When the local model cannot run, the remote pool below does the whole job as before.
+  /** @type {{ stats: any, verdicts: any[] } | null} */
+  let localEyes = null;
+  if (String(env.ZUPONA_LOCAL_EYES ?? "on").toLowerCase() !== "off") {
+    const tEyes = Date.now();
+    const subjectOf = (/** @type {any} */ s) => {
+      const beat = beatAt(beats, s.start, s.end);
+      const topic = String(o.topic ?? beatsFile.topic ?? "").trim();
+      const visual = String(beat?.visual ?? "").trim();
+      const line = String(s.sentence || s.heard || "").trim().slice(0, 140);
+      return (topic ? `${topic}${visual ? `, ${visual}` : ""}` : visual || line).slice(0, 240);
+    };
+    try {
+      localEyes = await eyesGate(plan, {
+        subjectOf, memory, topic: String(o.topic ?? beatsFile.topic ?? ""), pool: Math.max(1, Number(env.ZUPONA_LOCAL_EYES_POOL) || 3), log,
+        look: (items) => runLocalEyes(items, { python, env: { HF_HOME: env.HF_HOME }, model: env.ZUPONA_LOCAL_EYES_MODEL || undefined, batch: Number(env.ZUPONA_LOCAL_EYES_BATCH) || 4, timeoutSeconds: Math.max(300, Number(env.ZUPONA_LOCAL_EYES_BUDGET) || 1500) }),
+        second: o.look ? /** @type {any} */ (o.look) : null, secondMax: Number(env.ZUPONA_REMOTE_SECOND_MAX) || 40,
+      });
+      if (!localEyes.stats.checked) { log(`Local eyes gave no verdict; the remote pool reads the pictures instead.`); localEyes = null; }
+      else log(`${eyesLine(localEyes.stats, { refused: memoryStats.refused })} (${Math.round((Date.now() - tEyes) / 1000)} s)`);
+    } catch (e) {
+      log(`::warning::Local eyes could not run (${String(/** @type {any} */ (e)?.message ?? e).slice(0, 300)}); the remote pool reads the pictures instead.`);
+    }
+    if (localEyes) {
+      memory.updatedAt = new Date().toISOString();
+      await writeFile(join(o.run, "picture-memory.json"), JSON.stringify(memory));
+      await writeFile(join(o.run, "eyes-verdicts.json"), JSON.stringify({ model: env.ZUPONA_LOCAL_EYES_MODEL || "HuggingFaceTB/SmolVLM-500M-Instruct", stats: localEyes.stats, memory: memoryStats, verdicts: localEyes.verdicts }, null, 1));
+    }
+  }
+  if (o.look && !localEyes) {
     const pool = Math.max(1, Number(env.ZUPONA_VISION_POOL) || 3);
     const visionCache = createVisionCache();
     let silent = 0;
@@ -1351,6 +1390,7 @@ export async function rerankRun(o) {
     // The shots whose pick needed no look, and the searches: how many one chapter asked, and how many were
     // distinct (a query two shots share is one search).
     textDecided: textPicks.size,
+    eyes: localEyes ? { ...localEyes.stats, memory: memoryStats, line: eyesLine(localEyes.stats, { refused: memoryStats.refused }) } : { off: true, memory: memoryStats },
     vision: {
       ...visionStats,
       min: VISION_MIN_SCORE,

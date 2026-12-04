@@ -26,7 +26,7 @@ export function writeWhoWorked(o) {
   const log = o.log ?? (() => {});
   try {
     const files = {};
-    for (const name of ["voice-report.json", "words.json", "understanding.json", "pictures-plan.json", "pictures.json", "agents-plan.json", "vision.json", "s7.md", "judge.json"]) {
+    for (const name of ["voice-report.json", "words.json", "understanding.json", "pictures-plan.json", "pictures.json", "agents-plan.json", "vision.json", "eyes-verdicts.json", "s7.md", "judge.json"]) {
       const file = join(o.run, name);
       files[name] = name.endsWith(".md") ? (existsSync(file) ? readFileSync(file, "utf8") : null) : existsSync(file) ? readJson(file) : null;
     }

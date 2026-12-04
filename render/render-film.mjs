@@ -499,7 +499,10 @@ export function partRange(video, index, count) {
  * @returns {{ gain: number, af: string } | null}
  */
 export function loudnessFix(master) {
-  if (master.integratedLufs === null || !Number.isFinite(master.integratedLufs) || Math.abs(master.integratedLufs + 14) <= 0.5) return null;
+  if (master.integratedLufs === null || !Number.isFinite(master.integratedLufs)) return null;
+  // On target but peaking above -1 dBTP (one-pass loudnorm and the AAC encoder can overshoot): a limiter alone,
+  // 2 dB under full scale so the encoded true peak lands under -1 (a 3-minute test film came out at -0.8 dBTP).
+  if (Math.abs(master.integratedLufs + 14) <= 0.5) return master.truePeakDbtp !== null && master.truePeakDbtp > -1 ? { gain: 0, af: `alimiter=limit=${Math.pow(10, -2 / 20).toFixed(4)}:level=disabled` } : null;
   const gain = Math.round((-14 - master.integratedLufs) * 100) / 100;
   const peak = (master.truePeakDbtp ?? -99) + gain;
   return { gain, af: peak > -1.2 ? `volume=${gain}dB,alimiter=limit=${Math.pow(10, -1.5 / 20).toFixed(4)}:level=disabled` : `volume=${gain}dB` };
@@ -1309,7 +1312,7 @@ export async function renderFilm(o) {
         await run(ffmpeg, ["-v", "error", "-y", "-i", o.outFile, "-map", "0", "-c:v", "copy", "-c:s", "copy", "-af", af, "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", o.outFile + ".gain.mp4"]);
         renameSync(o.outFile + ".gain.mp4", o.outFile);
         master = await measureMaster(o.outFile, ffmpeg);
-        log(`master: loudness pass ${pass} moved ${gain > 0 ? "+" : ""}${gain} dB to ${master.integratedLufs} LUFS (target -14)`);
+        log(gain ? `master: loudness pass ${pass} moved ${gain > 0 ? "+" : ""}${gain} dB to ${master.integratedLufs} LUFS (target -14)` : `master: pass ${pass} limited the true peak to ${master.truePeakDbtp} dBTP`);
       } catch (error) { warnings.push(`The loudness correction failed: ${error instanceof Error ? error.message : error}`); break; }
     }
   }

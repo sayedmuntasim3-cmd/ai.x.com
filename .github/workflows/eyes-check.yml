@@ -1,0 +1,53 @@
+name: Eyes check
+
+# Proves the film's eyes on a real runner, with no key and no quota:
+#  1. the local vision model (SmolVLM on this CPU) answers on 3 real pictures: an oil rig fire is yes for
+#     "Deepwater Horizon burning", a US flag and a sunset are no (render/asset-rank/eyes-proof.mjs);
+#  2. one real GitHub Models call is made and logged in full (worker/github-models-probe.mjs).
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "render/asset-rank/**"
+      - "render/picture-memory.mjs"
+      - "worker/vision-pool.mjs"
+      - ".github/workflows/eyes-check.yml"
+  push:
+    branches: [claude/eyes-always]
+
+permissions:
+  contents: read
+  models: read
+
+jobs:
+  eyes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/zupona
+          key: asset-rank-v3
+          restore-keys: |
+            asset-rank-v2
+            asset-rank-v1
+      - name: GitHub Models, one real call (logged in full; never fails the job)
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node worker/github-models-probe.mjs render/asset-rank/fixtures/eyes/oil-rig-fire.jpg
+      - name: Install the local eyes (CPU)
+        run: |
+          pip install -q --index-url https://download.pytorch.org/whl/cpu torch==2.7.1 torchvision==0.22.1
+          pip install -q "transformers>=4.49,<5" accelerate pillow numpy num2words
+      - name: The local eyes answer on 3 real pictures
+        run: |
+          export HF_HOME="$HOME/.cache/zupona/hf"
+          node render/asset-rank/eyes-proof.mjs --python python

@@ -380,3 +380,22 @@ test("keyed archives (NYPL, Flickr) are skipped cleanly and logged when their ke
     if (saved.f !== undefined) process.env.FLICKR_API_KEY = saved.f;
   }
 });
+
+test("putFile retries a reset connection and a busy server, but not a refusal", async () => {
+  const { putFile } = await import("./build-bank.mjs");
+  let calls = 0;
+  const flaky = async () => {
+    calls += 1;
+    if (calls === 1) throw new TypeError("fetch failed");
+    if (calls === 2) return new Response("busy", { status: 503 });
+    return new Response("ok", { status: 200 });
+  };
+  await putFile("https://x.test/a", "t", "{}", { fetchImpl: /** @type {any} */ (flaky), pauseMs: 1 });
+  assert.equal(calls, 3);
+  let refused = 0;
+  const forbidden = async () => { refused += 1; return new Response("no", { status: 403 }); };
+  await assert.rejects(putFile("https://x.test/a", "t", "{}", { fetchImpl: /** @type {any} */ (forbidden), pauseMs: 1 }), /403/);
+  assert.equal(refused, 1);
+  const dead = async () => { throw new TypeError("fetch failed"); };
+  await assert.rejects(putFile("https://x.test/a", "t", "{}", { fetchImpl: /** @type {any} */ (dead), tries: 2, pauseMs: 1 }), /fetch failed/);
+});

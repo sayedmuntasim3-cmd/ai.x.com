@@ -21,6 +21,7 @@ import { join } from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { msg } from "../engine/src/messages.mjs";
+import { emptyMemory, findingsToPictures, mergeMemory, normalizeMemory, remember, topicSlug } from "./picture-memory.mjs";
 import { GROQ_MODELS } from "../worker/groq.mjs";
 import { gatherDelivery, sendExtras, writeDelivery } from "./voice-delivery.mjs";
 import { GROQ_RETRIES_PER_MODEL, GROQ_RETRY_WAIT_MS, promptTokensOf, retryAfterMs, tokenBucket, waitText } from "../worker/groq-pacing.mjs";
@@ -75,6 +76,36 @@ export async function send(c, path, body, method = "POST") {
     await new Promise((r) => setTimeout(r, 2000 * attempt));
   }
   throw new Error(`${method} ${path} failed: ${last}`);
+}
+
+/**
+ * Picture memory through the Worker (R2 picture-memory/<topic>.json): read before the pictures stage, written after the film.
+ * Writing merges with what is stored now (counts never go down) and adds the critic's and agents' blocking findings,
+ * each against the picture that was on the shot.
+ * @param {{ site: string, id: string, ticket: string, fetch?: typeof fetch }} c
+ * @param {{ topic: string, out?: string, save?: string, run?: string, report?: any }} o
+ */
+export async function pictureMemory(c, o) {
+  const topic = topicSlug(o.topic);
+  if (topic.length < 2) return { topic: "", pictures: 0, skipped: "no topic" };
+  const path = `/picture-memory?topic=${encodeURIComponent(topic)}`;
+  const get = c.fetch ?? fetch;
+  const res = await get(endpoint(c, path));
+  const stored = res.ok ? normalizeMemory(await res.json().catch(() => null), topic) : emptyMemory(topic);
+  if (!o.save) {
+    if (o.out) writeFileSync(o.out, JSON.stringify(stored));
+    return { topic, pictures: Object.keys(stored.pictures).length };
+  }
+  const mine = existsSync(o.save) ? normalizeMemory(JSON.parse(readFileSync(o.save, "utf8")), topic) : emptyMemory(topic);
+  let findings = 0;
+  if (o.report && o.run && existsSync(join(o.run, "media-C1.json"))) {
+    const media = JSON.parse(readFileSync(join(o.run, "media-C1.json"), "utf8"));
+    const results = [...(o.report?.agents?.results ?? []), { findings: o.report?.critic?.findings ?? [] }];
+    for (const f of findingsToPictures(media, results)) { remember(mine, { url: f.url, topic, beat: f.beat, finding: f.finding }); findings += 1; }
+  }
+  const merged = mergeMemory(stored, mine);
+  const done = await send(c, path, merged, "PUT");
+  return { topic, pictures: Object.keys(merged.pictures).length, findings, bytes: done.bytes ?? 0 };
 }
 
 /**
@@ -377,6 +408,12 @@ async function main() {
   } else if (a._ === "summary") {
     const only = typeof a.stages === "string" ? a.stages.split(",") : null;
     for (const s of summarizeRun(String(a.run))) if (!only || only.includes(s.stage)) await send(c, "/progress", s);
+  } else if (a._ === "memory") {
+    // node render/voice-runner.mjs memory --topic "<film topic>" --out run/picture-memory.json   (read, before the pictures)
+    // node render/voice-runner.mjs memory --topic "<film topic>" --save run/picture-memory.json --run run --report out/film.report.json
+    const report = typeof a.report === "string" && existsSync(a.report) ? JSON.parse(readFileSync(a.report, "utf8")) : null;
+    const done = await pictureMemory(c, { topic: String(a.topic ?? ""), ...(typeof a.out === "string" ? { out: a.out } : {}), ...(typeof a.save === "string" ? { save: a.save } : {}), run: typeof a.run === "string" ? a.run : undefined, report });
+    console.log(done.skipped ? `picture memory: ${done.skipped}` : `picture memory: ${done.pictures} picture(s) for "${done.topic}"${a.save ? `, ${done.findings} critic/agent finding(s) added` : " read"}`);
   } else if (a._ === "ledger") {
     // node render/voice-runner.mjs ledger --out run/craft-ledger.json            (read, before the shot plan)
     // node render/voice-runner.mjs ledger --report out/film.report.json --run run   (record, after the gate)

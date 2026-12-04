@@ -93,6 +93,17 @@ export const FILM_CREW = [
     },
   },
   {
+    module: "local eyes + picture memory (render/asset-rank/eyes.mjs, render/picture-memory.mjs)",
+    role: "eyes-local",
+    file: "eyes-verdicts.json",
+    read: (r) => {
+      const st = r?.stats ?? {};
+      const mem = r?.memory ?? {};
+      const line = `eyes: ${st.checked ?? 0} checked locally, ${st.rejected ?? 0} rejected (flags ${st.flags ?? 0}, filler ${st.filler ?? 0}, people ${st.people ?? 0}, text ${st.text ?? 0}), ${st.remote ?? 0} remote second opinions; memory: ${mem.refused ?? 0} known-bad refused, ${st.goodReused ?? 0} known-good reused`;
+      return { decided: line, numbers: { checked: st.checked ?? 0, rejected: st.rejected ?? 0, remote: st.remote ?? 0, refused: mem.refused ?? 0, reused: st.goodReused ?? 0 } };
+    },
+  },
+  {
     module: "motion vision pool (worker/vision-pool.mjs)",
     role: "eyes",
     file: "vision.json",

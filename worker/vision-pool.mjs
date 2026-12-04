@@ -341,9 +341,25 @@ async function askOnce(spec, { key, model, question, images, fetcher, env, sleep
     const daily = res.status === 429 && /per day|per-day|\bRPD\b|\bTPD\b|daily/i.test(text);
     throw Object.assign(new Error(`${res.status} ${text.slice(0, 180)}`), { status: res.status, daily });
   }
-  const data = JSON.parse(text);
+  return parseChatReply(text, spec.label);
+}
+
+/**
+ * The reply text of an OpenAI-compatible chat answer, or an error that names what came back instead.
+ * GitHub Models answered HTTP 200 with the plain text "OK " on both its catalog and its chat URL (run 47280346732:
+ * `Unexpected token 'O', "OK " is not valid JSON`): that is not the chat API, so it is a dead model (404 in the
+ * pool's own vocabulary), said in words, never a JSON stack message.
+ * @param {string} text @param {string} [label]
+ */
+export function parseChatReply(text, label = "the provider") {
+  const body = String(text ?? "");
+  let data;
+  try { data = JSON.parse(body); } catch {
+    const plain = body.replace(/\s+/g, " ").trim().slice(0, 80);
+    throw Object.assign(new Error(`${label} answered plain text "${plain}" instead of a chat reply (the endpoint is not serving this model, or the token has no models:read)`), { status: 404 });
+  }
   const out = openAiText(data);
-  if (!out) throw Object.assign(new Error(`empty reply (${text.slice(0, 120)})`), { status: 502 });
+  if (!out) throw Object.assign(new Error(`empty reply (${body.slice(0, 120)})`), { status: 502 });
   return out;
 }
 

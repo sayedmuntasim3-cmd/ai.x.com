@@ -927,10 +927,31 @@ async function uploadToken(fallback) {
   }
 }
 
-/** @param {string} url @param {string} token @param {string} body */
-async function putFile(url, token, body) {
-  const res = await fetch(url, { method: "PUT", headers: { authorization: `Bearer ${await uploadToken(token)}`, "content-type": "application/octet-stream" }, body });
-  if (!res.ok) throw new Error(`upload ${url}: ${res.status} ${(await res.text().catch(() => "")).slice(0, 200)}`);
+/**
+ * One upload, tried up to 4 times: a dropped connection (ECONNRESET), a busy server (429, 5xx) or a timeout is
+ * retried with a growing pause, because a bank that harvested for half an hour must not be lost to one reset.
+ * A refusal (401, 403, 404...) fails at once.
+ * @param {string} url @param {string} token @param {string} body
+ * @param {{ tries?: number, pauseMs?: number, fetchImpl?: typeof fetch }} [opts]
+ */
+export async function putFile(url, token, body, opts = {}) {
+  const tries = opts.tries ?? 4;
+  const doFetch = opts.fetchImpl ?? fetch;
+  /** @type {unknown} */
+  let last;
+  for (let attempt = 1; attempt <= tries; attempt += 1) {
+    try {
+      const res = await doFetch(url, { method: "PUT", headers: { authorization: `Bearer ${await uploadToken(token)}`, "content-type": "application/octet-stream" }, body });
+      if (res.ok) return;
+      last = new Error(`upload ${url}: ${res.status} ${(await res.text().catch(() => "")).slice(0, 200)}`);
+      if (res.status !== 408 && res.status !== 429 && res.status < 500) throw last;
+    } catch (error) {
+      last = error;
+      if (error instanceof Error && error.message.startsWith("upload ") && !/: (408|429|5\d\d) /.test(error.message)) throw error;
+    }
+    if (attempt < tries) await new Promise((r) => setTimeout(r, (opts.pauseMs ?? 3000) * attempt));
+  }
+  throw last instanceof Error ? last : new Error(`upload ${url}: failed`);
 }
 
 /** @param {any} o @param {any} topic @param {number} indexNo */
