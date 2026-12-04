@@ -1254,7 +1254,7 @@ function Explore({ onPick }: { onPick: (id: CategoryId) => void }) {
 /* ================================================================== */
 
 const SHOWCASE_STILLS = [
-  { src: "/showcase/photo.jpg", label: "Archive photograph", alt: "A real archive photograph of a rocket launch, graded and slowly pushed in." },
+  { src: "/showcase/photo.jpg", label: "Archive photograph", alt: "The real US Coast Guard photograph of Deepwater Horizon on fire, 21 April 2010 (public domain)." },
   { src: "/showcase/map.jpg", label: "Sourced map", alt: "A map of the North Sea with a pin on the Piper Alpha platform and its source line." },
   { src: "/showcase/bars.jpg", label: "Data, drawn", alt: "A bar chart of the people on the Deepwater Horizon rig: 126 on board, 115 evacuated, 11 killed." },
   { src: "/showcase/number.jpg", label: "One number", alt: "A large number, 11, with the line workers never came home." },
