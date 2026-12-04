@@ -10,6 +10,7 @@
  * Nothing here touches the network or the disk, and no brain is called: the estimator runs the code-only
  * paths (the words' own beats and picture plan) to build the same prompts a real film would send.
  */
+import { CREW_SYSTEM } from "./research-crew.mjs";
 import { DIRECTOR_SYSTEM, planBeats, planShots, qaSheet, QA_SYSTEM } from "./shot-plan.mjs";
 import { brainBatches, planVoiceVisuals, VOICE_VISUALS_SYSTEM } from "./voice-visuals.mjs";
 import { voiceStructure } from "./voice-understand.mjs";
@@ -117,10 +118,19 @@ export async function estimateBrainBudget(o = {}) {
   // V6 QA: one call over the compact sheet.
   const v6 = [tokensOf([QA_SYSTEM, qaSheet({ shots: plan.shots, scenes, hook: plan.hook })])];
 
+  // RC research crew: the scene lines in batches of 5,000 characters, one JSON answer each (research-crew.mjs researchCrew).
+  const system7 = [CREW_SYSTEM, roleCraft("RC")].join("\n\n");
+  const rcLines = scenes.map((s) => `${s.sc} | ${s.narration}`);
+  /** @type {string[][]} */
+  const batchesRc = [[]];
+  for (const l of rcLines) { const last = batchesRc[batchesRc.length - 1]; if (last.length && last.join("\n").length + l.length > 5000) batchesRc.push([l]); else last.push(l); }
+  const rc = batchesRc.filter((b) => b.length).map((batch) => tokensOf([system7, `The film is about: ${topic}.\n\n${batch.join("\n")}`]));
+
   /** @type {{ stage: string, name: string, calls: number, tokens: number, largestCall: number }[]} */
   const stages = [
     { stage: "V3", name: "Director (beats)", calls: v3.length, tokens: v3.reduce((a, b) => a + b, 0), largestCall: Math.max(0, ...v3) },
     { stage: "V4", name: "Picture plan", calls: v4.length, tokens: v4.reduce((a, b) => a + b, 0), largestCall: Math.max(0, ...v4) },
+    { stage: "RC", name: "Research crew", calls: rc.length, tokens: rc.reduce((a, b) => a + b, 0), largestCall: Math.max(0, ...rc) },
     { stage: "V5", name: "Edit Director", calls: v5.length, tokens: v5.reduce((a, b) => a + b, 0), largestCall: Math.max(0, ...v5) },
     { stage: "V6", name: "QA audit", calls: v6.length, tokens: v6.reduce((a, b) => a + b, 0), largestCall: Math.max(0, ...v6) },
   ];

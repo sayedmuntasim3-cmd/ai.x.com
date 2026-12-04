@@ -42,6 +42,9 @@ const SPEC = [
   { id: "audio-sound-effects", stages: ["S4"], squad: 6, title: "SFX Designer and Ambience Designer (Audio Engineers)", prefixes: ["- SFX tags:", "- An ambience bed under everything", "- SFX only under CC0"] },
   { id: "audio-pronunciation", stages: ["S4"], squad: 6, title: "Pronunciation Lexicographer (Audio Engineers)", prefixes: ["- Apply the lexicon to every foreign name", "- Narration text arrives with numbers spelled"] },
   { id: "audio-ducking", stages: ["S4"], squad: 6, title: "Mixer (Audio Engineers)", prefixes: ["- Music ducked under voice", "- silencedetect: unscripted gaps"] },
+  { id: "research-primary-source", stages: ["RC"], squad: 4, title: "Primary-Source Researcher (Viral Story Builders)", prefixes: ["3. Primary-Source Researcher"] },
+  { id: "research-fact-ledger", stages: ["RC"], squad: 4, title: "Claim Ledger Analyst (Viral Story Builders)", prefixes: ["4. Claim Ledger Analyst"] },
+  { id: "research-counterevidence", stages: ["RC"], squad: 4, title: "Counter-Evidence and Response Hunter (Viral Story Builders)", prefixes: ["5. Counter-Evidence and Response Hunter"] },
   { id: "footage-license", stages: ["MEDIA"], squad: 2, title: "Item-Rights Verifier, License Classifier (Rights Guards)", prefixes: ["- If any doubt survives, SKIP", "- Licence class from item-level evidence", "- Public-domain footage can still be claimed"] },
   { id: "footage-release-risk", stages: ["MEDIA"], squad: 2, title: "Privacy and Likeness Officer (Rights Guards)", prefixes: ["- Anything with a cropped watermark", "- An identifiable person in a sensitive-context slot", "- Any realistic AI likeness", "- Model release status recorded"] },
   { id: "footage-rights-gate", stages: ["MEDIA"], squad: 2, title: "Editorial Restriction Officer, Ledger Keeper (Rights Guards)", prefixes: ["- Unknown licence, NC or ND", "- Editorial-only assets in a thumbnail", "- Any file sourced from Instagram", "- Attribution text generated where required"] },
@@ -57,7 +60,7 @@ const header = `/**
 `;
 const body = `export const ROLE_CRAFT = Object.freeze(${JSON.stringify(SPEC, null, 1)});
 
-/** @typedef {"V3" | "V4" | "V5" | "V6" | "S4" | "S5" | "MEDIA"} CraftStage */
+/** @typedef {"V3" | "V4" | "V5" | "V6" | "RC" | "S4" | "S5" | "MEDIA"} CraftStage */
 
 /** @param {CraftStage} stage the roles whose instructions that pass sends. */
 export function roleCraftRoles(stage) {

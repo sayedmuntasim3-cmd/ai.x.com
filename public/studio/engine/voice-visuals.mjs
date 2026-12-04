@@ -18,6 +18,7 @@ import { parseSceneLines } from "./scene-lines.mjs";
 import { checkQuranFilm, RECITATION_AUDIO } from "./quran-film.mjs";
 import { checkVoiceChapter, restoreVoiceFields, voiceSkeleton } from "./voice-scenes.mjs";
 import { cleanSubject, subjectFromTranscript } from "./picture-ladder.mjs";
+import { prependSeeableQueries, researchCrew } from "./research-crew.mjs";
 
 /** @typedef {import("./voice-scenes.mjs").VoiceScene} VoiceScene */
 /** @typedef {import("./film-run.mjs").Model} Model */
@@ -347,7 +348,7 @@ export async function filmSubject(o) {
 /**
  * reachable: checks that a picture's file can be fetched before it is chosen (the runner can afford the request).
  * worldNote: the Director pass's world (shot-plan.mjs worldBrief), so every shot names the right place, era and money.
- * @param {{ scenes: VoiceScene[], structure?: Structure | null, topic?: string, worldNote?: string, brain?: Model | null, providers?: import("./film-media.mjs").MediaProvider[], chapter?: string, batchChars?: number, maxCalls?: number, judge?: import("./film-media.mjs").MediaJudge, reachable?: (url: string) => Promise<boolean>, concurrency?: number, log?: (line: string) => void }} o
+ * @param {{ scenes: VoiceScene[], structure?: Structure | null, topic?: string, worldNote?: string, brain?: Model | null, providers?: import("./film-media.mjs").MediaProvider[], chapter?: string, batchChars?: number, maxCalls?: number, judge?: import("./film-media.mjs").MediaJudge, reachable?: (url: string) => Promise<boolean>, concurrency?: number, log?: (line: string) => void, crew?: boolean, crewBrain?: boolean }} o
  */
 export async function planVoiceVisuals(o) {
   const chapter = o.chapter ?? "C1";
@@ -360,6 +361,7 @@ export async function planVoiceVisuals(o) {
   const skeleton = voiceSkeleton(scenes, chapter).split("\n").map((l) => l.replace("| SHOTS: TODO", "| SHOTS: TODO | SRC: TODO")).join("\n");
   let written = "";
   let brainUsed = false;
+  let brainStopped = false;
   if (o.brain) {
     const brief = (subject ? `The film is about: ${subject}. ` : "") + (o.worldNote ? `${o.worldNote} ` : "") + (structure ? `Topic words: ${structure.topicWords.map((t) => t.word).join(", ")}. Names: ${structure.entities.map((e) => e.name).join(", ") || "none"}. Dates: ${structure.dates.map((d) => d.text).join("; ") || "none"}.` : "");
     const lineOf = new Map(skeleton.split("\n").map((l) => [/SC\d{4,5}/.exec(l)?.[0] ?? "", l]));
@@ -385,6 +387,7 @@ export async function planVoiceVisuals(o) {
     }
     written = parts.join("\n");
     brainUsed = answered > 0;
+    brainStopped = Boolean(stopped);
     if (brainUsed || stopped) messages.push(msg("voice.brainBatches", { done: answered, total: batches.length }));
     if (stopped) messages.push(msg("voice.brainStopped", { reason: stopped }));
   }
@@ -402,6 +405,16 @@ export async function planVoiceVisuals(o) {
     const usable = w && !/TODO/.test(w.raw) && w.fields.SHOTS && w.fields.SRC;
     return usable ? w.raw : fillLine(/** @type {string} */ (skeletonLines.get(s.sc)), wordsPlan(s, structure, subject));
   });
+  // The research crew (engine/src/research-crew.mjs): what each scene names that a viewer should see, as exact
+  // archive searches that go FIRST in each shot's SRC group; the planner's own queries stay after them.
+  /** @type {Awaited<ReturnType<typeof researchCrew>> | null} */
+  let crew = null;
+  let crewShots = 0;
+  if (o.crew !== false) {
+    crew = await researchCrew({ brain: o.crewBrain === false || brainStopped ? null : o.brain, scenes, topic: subject, structure });
+    const seeOf = new Map(crew.scenes.map((c) => [c.sc, c.seeables]));
+    lines.forEach((l, i) => { const r = prependSeeableQueries(l, seeOf.get(scenes[i].sc) ?? []); lines[i] = r.line; crewShots += r.shots; });
+  }
   const markdown = lines.join("\n");
   const findings = checkVoiceChapter(markdown, scenes);
   if (findings.some((f) => f.code === "words-changed" || f.code === "time-changed")) throw new Error("Bug: the voice's words or times are not intact after restoring them.");
@@ -426,7 +439,7 @@ export async function planVoiceVisuals(o) {
     }
     for (const p of plan) if (!p.assets.length) messages.push(msg("voice.noAsset", { scene: p.sc }));
   }
-  return { markdown, plan, findings, messages, brainUsed, changedByBrain: [...new Set(changed)], media: media ? media.stats : null, chapterMedia: media };
+  return { markdown, plan, findings, messages, brainUsed, changedByBrain: [...new Set(changed)], media: media ? media.stats : null, chapterMedia: media, crew, crewShots };
 }
 
 /** Living beings, faces and things the documented Quran rules keep off screen (titles and tags are all a non-seeing check has). */

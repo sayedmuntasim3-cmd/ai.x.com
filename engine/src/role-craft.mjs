@@ -267,6 +267,39 @@ export const ROLE_CRAFT = Object.freeze([
   ]
  },
  {
+  "id": "research-primary-source",
+  "stages": [
+   "RC"
+  ],
+  "squad": 4,
+  "title": "Primary-Source Researcher (Viral Story Builders)",
+  "lines": [
+   "3. Primary-Source Researcher"
+  ]
+ },
+ {
+  "id": "research-fact-ledger",
+  "stages": [
+   "RC"
+  ],
+  "squad": 4,
+  "title": "Claim Ledger Analyst (Viral Story Builders)",
+  "lines": [
+   "4. Claim Ledger Analyst"
+  ]
+ },
+ {
+  "id": "research-counterevidence",
+  "stages": [
+   "RC"
+  ],
+  "squad": 4,
+  "title": "Counter-Evidence and Response Hunter (Viral Story Builders)",
+  "lines": [
+   "5. Counter-Evidence and Response Hunter: the subject's statements, filings, denials."
+  ]
+ },
+ {
   "id": "footage-license",
   "stages": [
    "MEDIA"
@@ -309,7 +342,7 @@ export const ROLE_CRAFT = Object.freeze([
  }
 ]);
 
-/** @typedef {"V3" | "V4" | "V5" | "V6" | "S4" | "S5" | "MEDIA"} CraftStage */
+/** @typedef {"V3" | "V4" | "V5" | "V6" | "RC" | "S4" | "S5" | "MEDIA"} CraftStage */
 
 /** @param {CraftStage} stage the roles whose instructions that pass sends. */
 export function roleCraftRoles(stage) {
