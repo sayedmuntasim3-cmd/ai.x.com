@@ -7,6 +7,7 @@
  * shot, overlaps are trimmed), and times are snapped to whole frames, so a
  * 45-minute film never drifts by a frame however many cuts it has.
  */
+import { paceVideo } from "./pacing.mjs";
 import { formatCaptions } from "./captions.mjs";
 import { EDIT_SOUNDS } from "./edit-director.mjs";
 import { isImageUrl, shotParts } from "./film-media.mjs";
@@ -364,6 +365,9 @@ export function transitionFor(trans) {
   return null;
 }
 
+/** Words of a shot that mean steel or concrete under strain (a creak under it). */
+const STRAIN = /\b(buckl\w*|fatigue|stress(ed)?|strain|crack(s|ed|ing)?|fractur\w*|creak\w*|groan\w*|warp\w*|bulg\w*|gives? way|failing)\b/i;
+
 /**
  * The sound design an editor lays under the edit, from the edit itself:
  * a whoosh into a whip, slide or zoom; a boom under a white flash; a glitch
@@ -390,8 +394,19 @@ export function autoSounds(video, placed = []) {
   video.forEach((v, i) => {
     if (v.chapterTitle && i > 0) add("AUTO-RISER", v.start - 1.6, video[i - 1]?.scene ?? v.scene, 1.6);
   });
+  // A flash is a reveal: a riser climbs into it so the boom lands on a build, not out of nowhere.
+  video.forEach((v, i) => {
+    if (v.transition === "flash" && i > 0) {
+      const n = out.length;
+      add("AUTO-RISER", v.start - 1.6, video[i - 1]?.scene ?? v.scene, 1.6);
+      if (out.length > n) /** @type {any} */ (out[n]).into = "flash";
+    }
+  });
   video.forEach((v, i) => {
     const prev = video[i - 1];
+    // A chapter's first shot gets a low rumble under the title; steel under strain gets a creak.
+    if (v.chapterTitle && i > 0) add("AUTO-RUMBLE", v.start, v.scene, 3.2);
+    else if (STRAIN.test(String(v.brief ?? ""))) add("AUTO-CREAK", v.start + 0.1, v.scene, 1.8);
     // A sound that starts before its shot belongs to the shot before, so it sits in that shot's span.
     const before = prev?.scene ?? v.scene;
     if (v.transition === "whip" || v.transition === "slide" || v.transition === "zoom" || v.transition === "leak" || v.transition === "iris" || v.transition === "wipe" || v.transition === "blur") add("AUTO-WHOOSH", v.start - 0.2, before, 0.55);
@@ -406,7 +421,7 @@ export function autoSounds(video, placed = []) {
 }
 
 /** How long each synthesised sound lasts (render/sfx-synth.mjs). @type {Record<string, number>} */
-export const SOUND_SECONDS = Object.freeze({ "AUTO-WHOOSH": 0.55, "AUTO-IMPACT": 1.1, "AUTO-BOOM": 2.4, "AUTO-RISER": 1.6, "AUTO-CLICK": 0.18, "AUTO-GLITCH": 0.4 });
+export const SOUND_SECONDS = Object.freeze({ "AUTO-WHOOSH": 0.55, "AUTO-IMPACT": 1.1, "AUTO-BOOM": 2.4, "AUTO-RISER": 1.6, "AUTO-CLICK": 0.18, "AUTO-GLITCH": 0.4, "AUTO-RUMBLE": 3.2, "AUTO-CREAK": 1.8 });
 
 /** The ambience each kind of place sounds like (the tokens are synthesised by render/sfx-synth.mjs). */
 export const AMBIENCE = Object.freeze({
@@ -415,10 +430,16 @@ export const AMBIENCE = Object.freeze({
   wind: "AUTO-AMB-WIND",
   crowd: "AUTO-AMB-CROWD",
   hall: "AUTO-AMB-HALL",
+  ocean: "AUTO-AMB-OCEAN",
+  rig: "AUTO-AMB-RIG",
+  industrial: "AUTO-AMB-INDUSTRIAL",
 });
 
 /** What a place sounds like, most specific first: a courtroom is a hall, not a room. */
 const PLACE_SOUND = /** @type {[string, RegExp][]} */ ([
+  [AMBIENCE.rig, /\b(oil rig|drilling rig|offshore (rig|platform)|drill floor|derrick|wellhead|blowout preventer|riser pipe|platform deck)\b/i],
+  [AMBIENCE.industrial, /\b(factory|plant floor|refinery|power plant|reactor|turbine hall|steel mill|foundry|machine shop|pumping station|control room|engine room|mine shaft|construction site)\b/i],
+  [AMBIENCE.ocean, /\b(open (sea|ocean|water)|the (sea|ocean)|waves|swell|gulf of|north sea|atlantic|pacific|at sea|seabed|underwater)\b/i],
   [AMBIENCE.hall, /\b(courtroom|court house|court|cathedral|church|temple|mosque|parliament|council chamber|lecture hall|concert hall|opera house|museum hall|station hall|airport terminal)\b/i],
   [AMBIENCE.crowd, /\b(crowd|protest|rally|march(es|ing)?|stadium|audience|spectators|festival|carnival|procession|queue|busy market|bazaar|marketplace)\b/i],
   [AMBIENCE.street, /\b(street|road|alley|lane|pavement|sidewalk|traffic|junction|crossing|station platform|platform|harbour|harbor|dock|pier|parking|garage|shopfront|high street|market)\b/i],
@@ -620,7 +641,7 @@ export function fitToVoice(chapters, voice) {
 }
 
 /**
- * @param {{ chapters: { id: string, markdown: string, media?: ChapterMedia | null, title?: string, edit?: import("./edit-director.mjs").EditPlan | null }[], width?: number, height?: number, fps?: number, voice?: Record<string, { durationSeconds: number, alignment?: Parameters<typeof wordsFromAlignment>[0] }>, look?: FilmLook, autoSound?: boolean, fitVoice?: boolean, motionProfile?: import("./motion.mjs").MotionProfile, motionLevel?: string }} o
+ * @param {{ chapters: { id: string, markdown: string, media?: ChapterMedia | null, title?: string, edit?: import("./edit-director.mjs").EditPlan | null }[], width?: number, height?: number, fps?: number, voice?: Record<string, { durationSeconds: number, alignment?: Parameters<typeof wordsFromAlignment>[0] }>, look?: FilmLook, autoSound?: boolean, pacing?: boolean, fitVoice?: boolean, motionProfile?: import("./motion.mjs").MotionProfile, motionLevel?: string }} o
  *   motionProfile / motionLevel: the film's motion language and level (motion.mjs; default: general documentary, balanced)
  *   fitVoice: scene times follow the takes (fitToVoice); false keeps the script's times (a take that runs long is then sped up, at most 15%, and cut)
  * @returns {Timeline}
@@ -842,6 +863,12 @@ export function buildTimeline(o) {
       }
     }
   }
+  // Cut pacing (engine/src/pacing.mjs): fast in the hook and in tension, held on a felt line, nothing left sitting.
+  if (o.pacing !== false) {
+    const paced = paceVideo(video, { captions, fps });
+    video.splice(0, video.length, ...paced.video);
+    if (paced.report.split) notes.push(`pacing: ${paced.report.split} long shot(s) cut into ${paced.report.split + paced.report.added} beats (longest now ${paced.report.longest.toFixed(1)} s).`);
+  }
   const frames = video.reduce((n, v) => n + v.frames, 0);
   // The genre and level govern the loud moves: rationed flashes, no shakes where the genre never shakes.
   const governed = governTransitions(video, profile, level);
@@ -1010,6 +1037,8 @@ export function settleSound(sfx, words, video, o = {}) {
   // A cue with no gap near its moment plays under the line (under: true): the moment is marked, the voice
   // still wins the mix. Coverage is measured by the critic on the real edit, never assumed here.
   if (words.length) clear.sounds = [...clear.sounds, ...missingCues(clear.sounds, words, video)];
+  // A riser built for a flash's boom is no use when the boom was left out: it would climb into nothing.
+  clear.sounds = clear.sounds.filter((e) => /** @type {any} */ (e).into !== "flash" || clear.sounds.some((b) => b.token === "AUTO-BOOM" && Math.abs(b.start - e.end) < 1));
   const left = sfx.length - clear.sounds.length - clear.dropped.length;
   /** @type {{ start: number, end: number }[]} */
   const breaths = [];

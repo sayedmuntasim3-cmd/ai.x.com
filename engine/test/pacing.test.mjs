@@ -1,0 +1,73 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { PACE, beatCount, paceVideo, shotCeiling } from "../src/pacing.mjs";
+
+const FPS = 30;
+const clip = (id, start, seconds, extra = {}) => ({ id, scene: "SC1", shot: 1, start, end: start + seconds, frames: Math.round(seconds * FPS), type: "clip", url: "u", sourceIn: 1, brief: "", ...extra });
+
+test("the hook is cut fast, tension is cut fast, a felt line holds longer", () => {
+  assert.equal(shotCeiling({ at: 5, text: "calm words" }).why, "hook");
+  assert.equal(shotCeiling({ at: 5 }).seconds, PACE.hook);
+  assert.equal(shotCeiling({ at: 90, text: "the pressure kept rising and the alarm failed" }).why, "tension");
+  assert.equal(shotCeiling({ at: 90, text: "eleven families never saw them again" }).why, "emotional");
+  assert.equal(shotCeiling({ at: 90, text: "the rig sat in the Gulf" }).why, "normal");
+  assert.equal(shotCeiling({ at: 90, text: "the rig sat in the Gulf", tensionAhead: true }).why, "tension");
+  assert.ok(PACE.emotional > PACE.normal && PACE.normal > PACE.tension && PACE.tension <= PACE.hook);
+});
+
+test("beats are equal, never shorter than the minimum, one when the shot already fits", () => {
+  assert.equal(beatCount(3, 3.2), 1);
+  assert.equal(beatCount(9, 3.2), 3);
+  assert.equal(beatCount(2, 0.5), 1, "a 2 s shot cannot make beats under 1.5 s");
+  assert.equal(beatCount(4.4, 1), 2);
+});
+
+test("a long footage shot becomes beats that tile it exactly, the 2nd with a punch-in and a continuous in-point", () => {
+  const { video, report } = paceVideo([clip("A", 0, 9.1, { transition: "whip", fadeIn: 0.3, fadeOut: 0.3 })], { fps: FPS });
+  assert.equal(video.length, 3);
+  assert.equal(report.split, 1);
+  assert.equal(video.reduce((n, v) => n + v.frames, 0), Math.round(9.1 * FPS), "frames are conserved");
+  assert.equal(video[0].start, 0);
+  assert.ok(Math.abs(video[2].end - 9.1) < 0.002);
+  video.forEach((v, i) => { if (i) assert.equal(v.start, video[i - 1].end, "no gap, no overlap"); });
+  assert.equal(video[0].transition, "whip");
+  assert.equal(video[1].transition, undefined);
+  assert.equal(video[0].fadeOut, undefined, "the exit belongs to the last beat");
+  assert.equal(video[2].fadeOut, 0.3);
+  assert.deepEqual(video[1].punchIns, [0]);
+  assert.equal(video[2].punchIns, undefined);
+  assert.ok(video[1].sourceIn > video[0].sourceIn, "the footage runs on, it does not repeat");
+  assert.deepEqual(video.map((v) => v.id), ["A", "A.2", "A.3"]);
+  assert.ok(video.every((v) => v.frames / FPS <= PACE.hook + 0.01), "the first 30 s is cut at the hook ceiling");
+});
+
+test("a still is never split, a held still over 5 s is given a slow push, designed moments are left alone", () => {
+  const still = clip("S", 40, 8, { still: true, sourceIn: 0, move: { kind: "push", amount: 0.1, dir: 1, ease: "linear", why: "x" } });
+  const a = paceVideo([still], { fps: FPS });
+  assert.equal(a.video.length, 1);
+  assert.equal(a.video[0].move.kind, "push");
+  const hold = paceVideo([clip("H", 40, 7.9, { still: true, move: { kind: "hold", amount: 0, dir: 1, ease: "linear", why: "x" } })], { fps: FPS });
+  assert.equal(hold.video.length, 1);
+  assert.equal(hold.video[0].move.kind, "push");
+  assert.equal(hold.report.stillsPushed, 1);
+  const short = paceVideo([clip("K", 40, 4, { still: true, move: { kind: "hold", amount: 0, dir: 1, ease: "linear", why: "x" } })], { fps: FPS });
+  assert.equal(short.video[0].move.kind, "hold", "a short hold stays a hold");
+  const kept = paceVideo([clip("C", 40, 12, { counter: true }), { ...clip("B", 64, 12), type: "black" }], { fps: FPS }).video;
+  assert.equal(kept.length, 2);
+  const chap = paceVideo([clip("T", 52, 10, { chapterTitle: "Chapter 2" })], { fps: FPS }).video;
+  assert.equal(chap.length, 2, "a chapter's opening shot is cut in two 5 s beats");
+  assert.equal(chap[0].chapterTitle, "Chapter 2");
+  assert.equal(chap[1].chapterTitle, undefined, "the title stays on the first beat");
+});
+
+test("nothing over the hard limit survives, even on an emotional line", () => {
+  const out = paceVideo([clip("E", 60, 20)], { fps: FPS, captions: [{ start: 60, end: 80, text: "eleven families lost someone" }] }).video;
+  assert.ok(out.every((v) => v.frames / FPS <= PACE.hardLimit + 0.01));
+  assert.ok(out.length >= 4);
+});
+
+test("shots just before a flash, counter or chapter are cut as tension beats", () => {
+  const v = [clip("A", 60, 4.2), clip("B", 64.2, 3, { counter: true })];
+  const out = paceVideo(v, { fps: FPS }).video;
+  assert.equal(out.length, 3, "4.2 s before a counter is split at the 3.0 s tension ceiling");
+});
