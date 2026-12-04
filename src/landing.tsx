@@ -268,7 +268,7 @@ export default function Landing() {
           >
             Create your own <em className="font-normal italic">documentary</em>
           </h1>
-          <p className="mt-4 hidden max-w-[40rem] text-[17px] sm:block leading-[1.55] text-ink-2 motion-safe:animate-rise motion-safe:[animation-delay:90ms] sm:text-[18px]">
+          <p className="mt-5 hidden max-w-[48rem] text-[18px] leading-[1.6] text-ink-2 motion-safe:animate-rise motion-safe:[animation-delay:90ms] sm:block sm:text-[20px]">
             Start with one idea or your own voiceover. Get a sourced, finished film.
           </p>
         </section>
@@ -1096,6 +1096,7 @@ function Preview({ category, title, subtitle, runtime, age, chapters, totalSecon
   const [playing, setPlaying] = useState(false);
   const [run, setRun] = useState(0);
   const label = findOption(CATEGORIES, category).label;
+  const lang = useLang();
 
   useEffect(() => {
     if (!playing) return;
@@ -1107,10 +1108,10 @@ function Preview({ category, title, subtitle, runtime, age, chapters, totalSecon
     <aside aria-labelledby="preview-title" className="motion-safe:animate-rise motion-safe:[animation-delay:240ms] lg:sticky lg:top-6">
       <div className="flex items-end justify-between gap-4">
         <h2 id="preview-title" className="font-serif text-[23px] font-normal leading-[1.1] tracking-[-0.01em] text-ink min-[400px]:text-[26px] sm:text-[32px]">
-          Your documentary preview
+          {t("preview.title", lang)}
         </h2>
-        <a href="#explore" className="group -mb-3 inline-flex shrink-0 items-center gap-1 pb-3.5 pt-3 text-[14px] text-ink-2 sm:gap-1.5 sm:text-[15px] transition-colors hover:text-brand-ink">
-          View all <ArrowRightIcon size={18} className="transition-transform group-hover:translate-x-0.5" />
+        <a href={href.films} className="group -mb-3 inline-flex shrink-0 items-center gap-1 pb-3.5 pt-3 text-[14px] text-ink-2 sm:gap-1.5 sm:text-[15px] transition-colors hover:text-brand-ink">
+          {t("preview.films", lang)} <ArrowRightIcon size={18} className="transition-transform group-hover:translate-x-0.5" />
         </a>
       </div>
 
@@ -1152,15 +1153,15 @@ function Preview({ category, title, subtitle, runtime, age, chapters, totalSecon
 
       <div className="mt-4 rounded-[24px] border border-line bg-surface p-5">
         <div className="flex items-baseline justify-between gap-3">
-          <p className="text-[15px] font-medium text-ink">Story structure</p>
+          <p className="text-[15px] font-medium text-ink">{t("preview.story", lang)}</p>
           <p className="text-[13px] tabular-nums text-muted">
-            {chapters.length} chapters · {runtime}
+            {chapters.length} {t("preview.chapters", lang)} · {runtime}
           </p>
         </div>
         <Timeline chapters={chapters} totalSeconds={totalSeconds} />
       </div>
       <p className="mt-3 flex items-center gap-2 text-[13px] text-muted">
-        <span className="size-1.5 rounded-full bg-brand-gradient" /> Updates as you shape your film.
+        <span className="size-1.5 rounded-full bg-brand-gradient" /> {t("preview.updates", lang)}
       </p>
     </aside>
   );
