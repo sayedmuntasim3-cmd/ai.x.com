@@ -3,6 +3,7 @@
  "allowed": [
   "captionLines",
   "cardText",
+  "checkSources",
   "contrastRatio",
   "decide",
   "editDistance",
