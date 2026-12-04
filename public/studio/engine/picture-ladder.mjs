@@ -243,16 +243,20 @@ export function namedQueries(o) {
     if (year) add(`${subject} ${year}`);
     for (const n of own.slice(0, 2)) if (year) add(`${n} ${year}`);
     add(subject);
+    // Wider net (film dee52fd7 had pictures for 19 of 97 shots): the sentence's own multi-word names and dates on their own, without the
+    // film's subject in front, so the archives can answer with the place or the event itself, not only with more of the subject.
+    for (const n of own.filter((x) => x.split(/\s+/).length >= 2).slice(0, 3)) { if (year) add(`${n} ${year}`); if (thing) add(`${n} ${thing}`); add(n); }
   } else {
     for (const n of own.slice(0, 3)) { if (thing) add(`${n} ${thing}`); add(year ? `${n} ${year}` : n); }
   }
   // Mood words after the names, never instead of them.
   const anchor = out[0] ?? "";
+  if (out.length > 10) out.length = 10;
   const nameCount = out.length;
   for (const q of o.queries ?? []) {
     const s = String(q ?? "").trim();
     if (!s || isBareCommon(s)) continue;
     add(subject && !s.toLowerCase().includes(sub) ? `${subject} ${s}` : s);
   }
-  return { queries: out.slice(0, o.limit ?? 10), nameCount: Math.min(nameCount, o.limit ?? 10), named: Boolean(anchor), names: [...(subject ? [subject] : []), ...own] };
+  return { queries: out.slice(0, o.limit ?? 14), nameCount: Math.min(nameCount, o.limit ?? 14), named: Boolean(anchor), names: [...(subject ? [subject] : []), ...own] };
 }
