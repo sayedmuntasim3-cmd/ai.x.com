@@ -6,8 +6,9 @@ import test from "node:test";
 import {
   archiveSmallFor, commonsThumbUrl, europeanaLicence, fitImage, http, locIiifUrl, net, parseDvids, parseDvidsAsset, parseEuropeana,
   parseIaFiles, parseIaSearch, parseLocResults, parseNara, parseSmithsonian, retryAfterMs, topicQueries, UA,
+  flickrLicence, parseCleveland, parseDigitalCommonwealth, parseDigitalNz, parseFlickr, parseNasaSvs, parseNypl, parseRijksRecord, parseWellcome, topicRelevant,
 } from "./bank-sources.mjs";
-import { fetchAsset } from "./build-bank.mjs";
+import { fetchAsset, harvestFlickr, harvestNypl } from "./build-bank.mjs";
 
 const topic = { id: "t", title: "Hyatt Regency walkway collapse", aliases: ["hyatt regency"], year: "1981", place: "Kansas City", things: ["walkway", "atrium"], locQueries: ["Hyatt Regency Kansas City"] };
 const freshStats = () => ({ refusedLicence: 0, refusedSmall: 0, refusedLogo: 0, refusedSize: 0, refusedNotPicture: 0, errors: [] });
@@ -219,4 +220,163 @@ test("Internet Archive: only a public-domain mark or CC0 on the item; mp4 for fi
     { name: "film-1.mp4", format: "h.264", size: "5000000" }, { name: "film-1.ogv", format: "Ogg Video", size: "9" }, { name: "film-1_thumb.jpg", size: "9000" }, { name: "scan.jpg", size: "900000" } ] };
   assert.deepEqual(parseIaFiles(meta, true), ["https://archive.org/download/film-1/film-1.mp4"]);
   assert.deepEqual(parseIaFiles(meta, false), ["https://archive.org/download/film-1/scan.jpg"]);
+});
+
+// ---- More archives: NYPL, Digital Commonwealth, Flickr, NASA SVS, Cleveland, Rijksmuseum, Wellcome, DigitalNZ ----
+const molasses = { id: "m", title: "Great Boston Molasses Flood", aliases: ["molasses flood", "boston molasses"], year: "1919", place: "Boston North End", things: ["molasses", "tank"] };
+
+test("topicRelevant: a title or alias phrase, or two distinct topic words; one stray word is not enough", () => {
+  assert.equal(topicRelevant(molasses, "Molasses flood, destruction"), true);
+  assert.equal(topicRelevant(molasses, "Pitcher for molasses"), false);
+  assert.equal(topicRelevant(molasses, "Spectacles with a bridge"), false);
+  assert.equal(topicRelevant(molasses, "Pitcher for molasses", 1), true);
+});
+
+test("NYPL: public-domain items become IIIF 1920 files; a rights statement that is not public domain is refused", () => {
+  const stats = freshStats();
+  const out = parseNypl({ nyplAPI: { response: { result: [
+    { uuid: "u-1", imageID: "img1", title: "Molasses flood, Boston, 1919", itemLink: "https://digitalcollections.nypl.org/items/u-1", date: "1919" },
+    { uuid: "u-2", imageID: "img2", title: "Molasses tank Boston", rightsStatement: "In copyright. Contact NYPL." },
+    { uuid: "u-3", imageID: "img3", title: "Molasses flood map", publicDomain: false },
+    { uuid: "u-4", imageID: "img4", title: "A cat" },
+  ] } } }, molasses, stats);
+  assert.equal(out.length, 1);
+  assert.equal(out[0].source, "nypl");
+  assert.equal(out[0].licence, "PUBLIC-DOMAIN");
+  assert.equal(out[0].fileUrl, "https://iiif.nypl.org/iiif/2/img1/full/!1920,1920/0/default.jpg");
+  assert.equal(out[0].year, "1919");
+  assert.equal(stats.refusedLicence, 2);
+  assert.equal(stats.refusedUnrelated, 1);
+  assert.deepEqual(parseNypl({}, molasses, freshStats()), []);
+});
+
+test("Digital Commonwealth: open or plain CC BY / CC0 only; contact host, unevaluated, NC and all rights reserved are refused", () => {
+  const rec = (id, a) => ({ id, attributes: { title_info_primary_tsi: "Molasses flood, destruction", exemplary_image_ssi: `commonwealth:${id}`, type_of_resource_ssim: ["Still image"], institution_name_ssi: "Boston Public Library", identifier_uri_ss: `https://ark.digitalcommonwealth.org/ark:/50959/${id}`, date_tsim: ["1919"], ...a } });
+  const stats = freshStats();
+  const out = parseDigitalCommonwealth({ data: [
+    rec("a1", { reuse_allowed_ssi: "no restrictions", license_ss: "No known restrictions on use.", rights_ss: "No known copyright restrictions." }),
+    rec("a2", { reuse_allowed_ssi: "contact host", license_ss: "Contact host institution for more information.", rights_ss: "Copyright not evaluated" }),
+    rec("a3", { reuse_allowed_ssi: "creative commons", license_ss: "licensed under CC BY-NC-ND", license_uri_ss: "https://creativecommons.org/licenses/by-nc-nd/4.0/" }),
+    rec("a4", { reuse_allowed_ssi: "creative commons", license_ss: "licensed under CC BY 4.0", license_uri_ss: "https://creativecommons.org/licenses/by/4.0/" }),
+    rec("a5", { reuse_allowed_ssi: "all rights reserved", license_ss: "All rights reserved.", rights_ss: "Copyright (c) Someone." }),
+    rec("a6", { reuse_allowed_ssi: "no restrictions", license_ss: "No known restrictions on use.", rights_ss: "Copyright (c) Someone." }),
+    rec("a7", { reuse_allowed_ssi: "no restrictions", license_ss: "No known restrictions on use.", type_of_resource_ssim: ["Text"] }),
+  ] }, molasses, stats);
+  assert.deepEqual(out.map((x) => x.id), ["dcommonwealth-a1", "dcommonwealth-a4"]);
+  assert.equal(out[0].licence, "PUBLIC-DOMAIN");
+  assert.equal(out[1].licence, "CC-BY");
+  assert.equal(out[1].licenceVersion, "4.0");
+  assert.equal(out[0].fileUrl, "https://iiif.digitalcommonwealth.org/iiif/2/commonwealth%3Aa1/full/!1920,1920/0/default.jpg");
+  assert.equal(stats.refusedLicence, 4);
+});
+
+test("Flickr: Commons 'no known copyright restrictions' (7) only from a Commons search; CC0 (9) and PDM (10) anywhere; every CC BY-* / NC / SA is refused", () => {
+  assert.equal(flickrLicence(7, true)?.licence, "PUBLIC-DOMAIN");
+  assert.equal(flickrLicence(7, false), null);
+  assert.equal(flickrLicence(9, false)?.licence, "CC0-1.0");
+  assert.equal(flickrLicence(10, false)?.licence, "PDM-1.0");
+  assert.equal(flickrLicence(8, false)?.licence, "US-GOV-PD");
+  for (const id of [0, 1, 2, 3, 4, 5, 6]) assert.equal(flickrLicence(id, true), null, `licence ${id}`);
+  const photo = (id, license, extra = {}) => ({ id, owner: "o@N01", ownername: "Boston Public Library", license: String(license), title: "Molasses flood aftermath, Boston North End", description: { _content: "1919 tank" }, datetaken: "1919-01-16 00:00:00", url_k: `https://live.staticflickr.com/${id}_k.jpg`, width_k: 2048, height_k: 1365, ...extra });
+  const stats = freshStats();
+  const out = parseFlickr({ photos: { photo: [photo("1", 7), photo("2", 4), photo("3", 9), photo("4", 0), photo("5", 7, { title: "Molasses flood (c) Someone" }), photo("6", 7, { title: "Cat", description: { _content: "" } })] } }, molasses, stats, { commons: true });
+  assert.deepEqual(out.map((x) => [x.id, x.licence]), [["flickr-1", "PUBLIC-DOMAIN"], ["flickr-3", "CC0-1.0"]]);
+  assert.equal(out[0].rightsStatement, "No known copyright restrictions");
+  assert.equal(out[0].width, 2048);
+  assert.equal(stats.refusedLicence, 3);
+  assert.equal(stats.refusedUnrelated, 1);
+  // The same licence-7 photo from a search that was not limited to Commons is refused.
+  const s2 = freshStats();
+  assert.equal(parseFlickr({ photos: { photo: [photo("1", 7)] } }, molasses, s2, { commons: false }).length, 0);
+  assert.equal(s2.refusedLicence, 1);
+});
+
+test("NASA SVS: public images of a relevant page; a third-party credit or a page without a picture is dropped", () => {
+  const page = (id, extra = {}) => ({ id, title: "Great Boston Molasses Flood visualisation", description: "A flood of molasses in the North End", url: `http://svs.gsfc.nasa.gov/${id}/`, release_date: "2019-01-15T00:00:00Z",
+    main_image: { url: "https://svs.gsfc.nasa.gov/vis/a/1/small.png", media_type: "Image", width: 320, height: 180, pixels: 57600 },
+    media_groups: [{ items: [{ instance: { url: "https://svs.gsfc.nasa.gov/vis/a/1/big.jpg", media_type: "Image", width: 3840, height: 2160, pixels: 8294400 } }, { instance: { url: "https://svs.gsfc.nasa.gov/vis/a/1/m.mp4", media_type: "Video" } }] }], ...extra });
+  const stats = freshStats();
+  const out = parseNasaSvs(page(1), molasses, stats);
+  assert.equal(out.length, 1);
+  assert.equal(out[0].licence, "US-GOV-PD");
+  assert.equal(out[0].fileUrl, "https://svs.gsfc.nasa.gov/vis/a/1/big.jpg");
+  assert.equal(out[0].sourceUrl, "https://svs.gsfc.nasa.gov/1/");
+  assert.equal(parseNasaSvs(page(2, { credit: "Photo courtesy of Getty Images" }), molasses, stats).length, 0);
+  assert.equal(parseNasaSvs(page(3, { main_image: null, media_groups: [] }), molasses, stats).length, 0);
+  assert.equal(parseNasaSvs(page(4, { title: "Hurricane", description: "ocean" }), molasses, stats).length, 0);
+  assert.equal(stats.refusedLicence, 1);
+  assert.equal(stats.refusedUnrelated, 1);
+});
+
+test("Cleveland: CC0 records only, the print rendition first", () => {
+  const stats = freshStats();
+  const art = (id, share, extra = {}) => ({ id, title: "Boston molasses flood print", share_license_status: share, images: { web: { url: `https://openaccess-cdn.clevelandart.org/${id}/web.jpg`, width: "581", height: "893" }, print: { url: `https://openaccess-cdn.clevelandart.org/${id}/print.jpg`, width: "1711", height: "2630" } }, url: `https://www.clevelandart.org/art/${id}`, creation_date: "1919", creators: [{ description: "Anon (American)" }], ...extra });
+  const out = parseCleveland({ data: [art(1, "CC0"), art(2, "Copyrighted"), art(3, "CC0", { title: "Vase", technique: "clay" })] }, molasses, stats);
+  assert.equal(out.length, 1);
+  assert.equal(out[0].licence, "CC0-1.0");
+  assert.equal(out[0].fileUrl, "https://openaccess-cdn.clevelandart.org/1/print.jpg");
+  assert.equal(out[0].width, 1711);
+  assert.equal(stats.refusedLicence, 1);
+  assert.equal(stats.refusedUnrelated, 1);
+});
+
+test("Rijksmuseum: the picture's own rights URL decides; In Copyright or no statement is refused", () => {
+  const rec = (id, rights, title = "Molasses flood in Boston") => ({ id: `https://id.rijksmuseum.nl/${id}`,
+    identified_by: [{ type: "Name", content: title, language: [{ id: "http://vocab.getty.edu/aat/300388277" }] }, { type: "Identifier", content: `RP-P-${id}` }],
+    subject_of: [{ digitally_carried_by: [{ access_point: [{ id: "https://iiif.micr.io/abcde/full/max/0/default.jpg" }], ...(rights ? { referred_to_by: [{ content: rights }] } : {}) }] }] });
+  const stats = freshStats();
+  assert.equal(parseRijksRecord(rec(1, "https://creativecommons.org/publicdomain/mark/1.0/"), molasses, stats)[0].licence, "PUBLIC-DOMAIN");
+  const cc0 = parseRijksRecord(rec(2, "https://creativecommons.org/publicdomain/zero/1.0/"), molasses, stats);
+  assert.equal(cc0[0].licence, "CC0-1.0");
+  assert.equal(cc0[0].fileUrl, "https://iiif.micr.io/abcde/full/!1920,1920/0/default.jpg");
+  assert.equal(parseRijksRecord(rec(3, "https://rightsstatements.org/vocab/InC/1.0/"), molasses, stats).length, 0);
+  assert.equal(parseRijksRecord(rec(4, ""), molasses, stats).length, 0);
+  assert.equal(parseRijksRecord(rec(5, "https://creativecommons.org/publicdomain/mark/1.0/", "A teapot"), molasses, stats).length, 0);
+  assert.equal(stats.refusedLicence, 2);
+  assert.equal(stats.refusedUnrelated, 1);
+});
+
+test("Wellcome: public domain mark, CC0 and CC BY from the image's own licence id; others refused", () => {
+  const img = (id, lic, title = "Molasses flood tank, Boston") => ({ id, source: { id: `w${id}`, title }, locations: [{ url: `https://iiif.wellcomecollection.org/image/${id}/info.json`, credit: "Wellcome Collection", license: { id: lic } }] });
+  const stats = freshStats();
+  const out = parseWellcome({ results: [img("A", "pdm"), img("B", "cc-0"), img("C", "cc-by"), img("D", "cc-by-nc"), img("E", "cc-by-sa"), img("F", "pdm", "Eye-glasses")] }, molasses, stats);
+  assert.deepEqual(out.map((x) => x.licence), ["PDM-1.0", "CC0-1.0", "CC-BY"]);
+  assert.equal(out[0].fileUrl, "https://iiif.wellcomecollection.org/image/A/full/!1920,1920/0/default.jpg");
+  assert.equal(out[2].licenceVersion, "4.0");
+  assert.equal(stats.refusedLicence, 2);
+  assert.equal(stats.refusedUnrelated, 1);
+});
+
+test("DigitalNZ: public domain / CC0 / no-known-restrictions with commercial use and modify; bare 'By Attribution Alone' is refused", () => {
+  const rec = (id, rights, extra = {}) => ({ id, title: "Molasses flood tank photograph", description: "Boston 1919", rights, usage: ["Share", "Modify", "Use commercially"], landing_url: `http://example.nz/${id}`, large_thumbnail_url: `https://s3.amazonaws.com/pastperfectonline/images/${id}.jpg`, display_content_partner: "A Museum", display_date: "1919", ...extra });
+  const stats = freshStats();
+  const out = parseDigitalNz({ search: { results: [
+    rec(1, "No known copyright restrictions"), rec(2, "By Attribution Alone"), rec(3, "By Attribution Alone", { rights_url: ["https://creativecommons.org/licenses/by/3.0/nz/"] }),
+    rec(4, "No known copyright restrictions", { usage: ["Share"] }), rec(5, "Public Domain"), rec(6, "Public Domain", { copyright: ["All rights reserved"] }),
+    rec(7, "Public Domain", { title: "Tea", description: "" }),
+  ] } }, molasses, stats);
+  assert.deepEqual(out.map((x) => x.id), ["digitalnz-1", "digitalnz-3", "digitalnz-5"]);
+  assert.equal(out[1].licence, "CC-BY");
+  assert.equal(out[0].licence, "PUBLIC-DOMAIN");
+  assert.equal(out[0].rightsStatement, "No known copyright restrictions");
+  assert.equal(out[0].fileUrl, "https://s3.amazonaws.com/pastperfectonline/images/1.jpg");
+  assert.equal(stats.refusedLicence, 3);
+  assert.equal(stats.refusedUnrelated, 1);
+});
+
+test("keyed archives (NYPL, Flickr) are skipped cleanly and logged when their key is absent, with no network call", async () => {
+  const saved = { n: process.env.NYPL_API_TOKEN, f: process.env.FLICKR_API_KEY };
+  delete process.env.NYPL_API_TOKEN;
+  delete process.env.FLICKR_API_KEY;
+  try {
+    await withNet({ fetch: async () => { throw new Error("no network call expected"); } }, async () => {
+      const stats = freshStats();
+      assert.deepEqual(await harvestNypl(molasses, { delayMs: 0 }, stats), []);
+      assert.deepEqual(await harvestFlickr(molasses, { delayMs: 0 }, stats), []);
+      assert.deepEqual(stats.errors, ["nypl: NYPL_API_TOKEN not set, skipped", "flickr: FLICKR_API_KEY not set, skipped"]);
+    });
+  } finally {
+    if (saved.n !== undefined) process.env.NYPL_API_TOKEN = saved.n;
+    if (saved.f !== undefined) process.env.FLICKR_API_KEY = saved.f;
+  }
 });

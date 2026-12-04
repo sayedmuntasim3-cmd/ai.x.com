@@ -30,6 +30,7 @@ import { logoSource } from "../render/picture-taste.mjs";
 import {
   MAX_PICTURE_WIDTH, MAX_SOURCE_BYTES, MAX_UPLOAD_BYTES, archiveSmallFor, commonsThumbUrl, creditOf, fitImage, http, net, parseDvids, parseDvidsAsset,
   parseEuropeana, parseIaFiles, parseIaSearch, parseLocResults, parseNara, parseSmithsonian, probeImage, stripTags, topicQueries,
+  parseCleveland, parseDigitalCommonwealth, parseDigitalNz, parseFlickr, parseNasaSvs, parseNypl, parseRijksRecord, parseWellcome,
 } from "./bank-sources.mjs";
 
 const run = promisify(execFile);
@@ -68,7 +69,7 @@ const HELP = `build-bank: harvest a topic's picture bank.
   --base <url>         the studio origin for uploads and file URLs
   --report <pdf url>   extract report figures too (needs pdfimages)
   --per-source <n>     most results asked of each source per query (default 120)
-  --source <id>        keep one source only (commons, nasa, loc, nara, dvids, smithsonian, europeana, archive-org, stock, report)
+  --source <id>        keep one source only (commons, nasa, loc, nara, dvids, smithsonian, europeana, archive-org, nypl, digital-commonwealth, flickr, nasa-svs, cleveland, rijksmuseum, wellcome, digitalnz, stock, report)
   --concurrency <n>    downloads at once (default 6)
   --minutes <n>        stop downloading this many minutes after the start; what finished is uploaded (default 60)
   --no-download        manifest only, no files
@@ -480,6 +481,171 @@ export async function harvestInternetArchive(topic, o, stats) {
 }
 
 /**
+ * The "more archives" harvesters (PR #4's catalog, ported to the bank). Each reads one free archive through
+ * bank-sources.mjs's polite client and parser; a source whose key is missing is skipped and said so in
+ * `stats.errors`, never failed. Keys (all optional): NYPL_API_TOKEN, FLICKR_API_KEY, DIGITALNZ_API_KEY.
+ * Not ported, on purpose: USGS and NOAA photo libraries have no stable documented search API (Commons, LoC and
+ * NARA already carry their pictures).
+ */
+
+/** NYPL Digital Collections, public domain only (NYPL_API_TOKEN, free). @param {any} topic @param {any} o @param {any} stats */
+export async function harvestNypl(topic, o, stats) {
+  const token = process.env.NYPL_API_TOKEN;
+  if (!token) { stats.errors.push("nypl: NYPL_API_TOKEN not set, skipped"); return []; }
+  /** @type {any[]} */
+  const found = [];
+  for (const q of topicQueries(topic, 4)) {
+    try {
+      const res = await http(`https://api.repo.nypl.org/api/v2/items/search?q=${encodeURIComponent(q)}&publicDomainOnly=true&per_page=50`, { headers: { authorization: `Token token="${token}"`, accept: "application/json" } });
+      if (!res.ok) { stats.errors.push(`nypl "${q}": ${res.status}`); continue; }
+      found.push(...parseNypl(await res.json(), topic, stats));
+    } catch (error) { stats.errors.push(`nypl "${q}": ${error.message}`); }
+    await sleep(o.delayMs);
+  }
+  return found;
+}
+
+/** Digital Commonwealth (Massachusetts), no key: open items and CC0 / CC BY ones. @param {any} topic @param {any} o @param {any} stats */
+export async function harvestDigitalCommonwealth(topic, o, stats) {
+  /** @type {any[]} */
+  const found = [];
+  const host = "https://www.digitalcommonwealth.org";
+  for (const q of topicQueries(topic, 5)) {
+    for (const reuse of ["no restrictions", "creative commons"]) {
+      try {
+        const res = await http(`${host}/search.json?q=${encodeURIComponent(q)}&per_page=50&f%5Breuse_allowed_ssi%5D%5B%5D=${encodeURIComponent(reuse)}`);
+        if (!res.ok) { stats.errors.push(`digital commonwealth "${q}": ${res.status}`); continue; }
+        found.push(...parseDigitalCommonwealth(await res.json(), topic, stats));
+      } catch (error) { stats.errors.push(`digital commonwealth "${q}": ${error.message}`); }
+      await sleep(o.delayMs);
+    }
+  }
+  return found;
+}
+
+/**
+ * Flickr: the Flickr Commons institutions' photographs ("no known copyright restrictions", licence 7) and anyone's
+ * CC0 / public domain mark photographs (9, 10). FLICKR_API_KEY (free) needed.
+ * @param {any} topic @param {any} o @param {any} stats
+ */
+export async function harvestFlickr(topic, o, stats) {
+  const key = process.env.FLICKR_API_KEY;
+  if (!key) { stats.errors.push("flickr: FLICKR_API_KEY not set, skipped"); return []; }
+  /** @type {any[]} */
+  const found = [];
+  const extras = "license,owner_name,date_taken,tags,description,url_o,url_k,url_h,url_l";
+  for (const q of topicQueries(topic, 4)) {
+    for (const commons of [true, false]) {
+      try {
+        const url = `https://api.flickr.com/services/rest/?method=flickr.photos.search&api_key=${encodeURIComponent(key)}&text=${encodeURIComponent(q)}&license=${commons ? "7,8,9,10" : "9,10"}${commons ? "&is_commons=true" : ""}&content_type=1&media=photos&safe_search=1&sort=relevance&per_page=60&extras=${extras}&format=json&nojsoncallback=1`;
+        const res = await http(url);
+        if (!res.ok) { stats.errors.push(`flickr "${q}": ${res.status}`); continue; }
+        const data = await res.json();
+        if (data?.stat === "fail") { stats.errors.push(`flickr "${q}": ${data.message ?? "failed"}`); continue; }
+        found.push(...parseFlickr(data, topic, stats, { commons }));
+      } catch (error) { stats.errors.push(`flickr "${q}": ${error.message}`); }
+      await sleep(o.delayMs);
+    }
+  }
+  return found;
+}
+
+/** NASA Scientific Visualization Studio, no key: search, then each page's own image list. @param {any} topic @param {any} o @param {any} stats */
+export async function harvestNasaSvs(topic, o, stats) {
+  /** @type {any[]} */
+  const found = [];
+  for (const q of topicQueries(topic, 3)) {
+    try {
+      const res = await http(`https://svs.gsfc.nasa.gov/api/search/?search=${encodeURIComponent(q)}&limit=8`, {}, { attempts: 2 });
+      if (!res.ok) { stats.errors.push(`nasa svs "${q}": ${res.status}`); continue; }
+      const ids = [...new Set(((await res.json())?.results ?? []).map((/** @type {any} */ r) => r?.id).filter(Boolean))].slice(0, 5);
+      for (const id of ids) {
+        const page = await http(`https://svs.gsfc.nasa.gov/api/${id}/`, {}, { attempts: 2 }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+        if (page) found.push(...parseNasaSvs(page, topic, stats));
+      }
+    } catch (error) { stats.errors.push(`nasa svs "${q}": ${error.message}`); }
+    await sleep(o.delayMs);
+  }
+  return found;
+}
+
+/** Cleveland Museum of Art Open Access, CC0, no key. @param {any} topic @param {any} o @param {any} stats */
+export async function harvestCleveland(topic, o, stats) {
+  /** @type {any[]} */
+  const found = [];
+  for (const q of topicQueries(topic, 4)) {
+    try {
+      const res = await http(`https://openaccess-api.clevelandart.org/api/artworks/?q=${encodeURIComponent(q)}&cc0=1&has_image=1&limit=50`);
+      if (!res.ok) { stats.errors.push(`cleveland "${q}": ${res.status}`); continue; }
+      found.push(...parseCleveland(await res.json(), topic, stats));
+    } catch (error) { stats.errors.push(`cleveland "${q}": ${error.message}`); }
+    await sleep(o.delayMs);
+  }
+  return found;
+}
+
+/** Rijksmuseum (Linked Art data services, no key): search hits, then each object's own record and rights. @param {any} topic @param {any} o @param {any} stats */
+export async function harvestRijksmuseum(topic, o, stats) {
+  /** @type {any[]} */
+  const found = [];
+  const headers = { accept: "application/ld+json" };
+  const seen = new Set();
+  for (const q of topicQueries(topic, 3)) {
+    try {
+      const res = await http(`https://data.rijksmuseum.nl/search/collection?title=${encodeURIComponent(q)}&imageAvailable=true`, { headers });
+      if (!res.ok) { stats.errors.push(`rijksmuseum "${q}": ${res.status}`); continue; }
+      const ids = [...new Set(((await res.json())?.orderedItems ?? []).map((/** @type {any} */ h) => h?.id).filter(Boolean))].filter((id) => !seen.has(id)).slice(0, 12);
+      for (const id of ids) {
+        seen.add(id);
+        const rec = await http(String(id), { headers }, { attempts: 2 }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+        if (rec) found.push(...parseRijksRecord(rec, topic, stats));
+      }
+    } catch (error) { stats.errors.push(`rijksmuseum "${q}": ${error.message}`); }
+    await sleep(o.delayMs);
+  }
+  return found;
+}
+
+/** Wellcome Collection: public domain mark, CC0, CC BY; no key. @param {any} topic @param {any} o @param {any} stats */
+export async function harvestWellcome(topic, o, stats) {
+  /** @type {any[]} */
+  const found = [];
+  for (const q of topicQueries(topic, 3)) {
+    try {
+      const res = await http(`https://api.wellcomecollection.org/catalogue/v2/images?query=${encodeURIComponent(q)}&pageSize=50&locations.license=cc-0,pdm,cc-by&include=source.contributors`);
+      if (!res.ok) { stats.errors.push(`wellcome "${q}": ${res.status}`); continue; }
+      found.push(...parseWellcome(await res.json(), topic, stats));
+    } catch (error) { stats.errors.push(`wellcome "${q}": ${error.message}`); }
+    await sleep(o.delayMs);
+  }
+  return found;
+}
+
+/** DigitalNZ, open-use images; DIGITALNZ_API_KEY is used when set (the API answers without one, at a lower rate). @param {any} topic @param {any} o @param {any} stats */
+export async function harvestDigitalNz(topic, o, stats) {
+  /** @type {any[]} */
+  const found = [];
+  const key = process.env.DIGITALNZ_API_KEY;
+  if (!key) stats.errors.push("digitalnz: DIGITALNZ_API_KEY not set, searching without a key (lower rate limit)");
+  for (const q of topicQueries(topic, 3)) {
+    try {
+      const url = `https://api.digitalnz.org/records.json?text=${encodeURIComponent(q)}&per_page=50&and%5Bcategory%5D%5B%5D=Images&and%5Busage%5D%5B%5D=Use%20commercially&and%5Busage%5D%5B%5D=Modify${key ? `&api_key=${encodeURIComponent(key)}` : ""}`;
+      const res = await http(url);
+      if (!res.ok) { stats.errors.push(`digitalnz "${q}": ${res.status}`); continue; }
+      found.push(...parseDigitalNz(await res.json(), topic, stats));
+    } catch (error) { stats.errors.push(`digitalnz "${q}": ${error.message}`); }
+    await sleep(o.delayMs);
+  }
+  return found;
+}
+
+/** The more-archives set, in the order the build runs it. */
+const MORE_ARCHIVES = /** @type {[string, (topic: any, o: any, stats: any) => Promise<any[]>][]} */ ([
+  ["nypl", harvestNypl], ["digital-commonwealth", harvestDigitalCommonwealth], ["flickr", harvestFlickr], ["nasa-svs", harvestNasaSvs],
+  ["cleveland", harvestCleveland], ["rijksmuseum", harvestRijksmuseum], ["wellcome", harvestWellcome], ["digitalnz", harvestDigitalNz],
+]);
+
+/**
  * Modern b-roll footage from the two stock libraries whose keys the owner already has.
  * @param {any} topic @param {any} o @param {any} stats
  */
@@ -789,6 +955,10 @@ async function buildOne(o, topic) {
   await step("smithsonian", harvestSmithsonian(topic, o, stats));
   await step("europeana", harvestEuropeana(topic, o, stats));
   await step("internet-archive", harvestInternetArchive(topic, o, stats));
+  // The more-archives set (ZUPONA_MORE_ARCHIVES=off turns it off, as for the live search).
+  if (String(process.env.ZUPONA_MORE_ARCHIVES ?? "on").toLowerCase() !== "off") {
+    for (const [name, fn] of MORE_ARCHIVES) await step(name, fn(topic, o, stats));
+  }
   await step("stock", harvestStock(topic, o, stats));
   for (const url of o.report) await step("report", harvestReport(topic, url, o, stats, work));
 
