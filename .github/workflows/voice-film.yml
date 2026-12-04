@@ -245,6 +245,10 @@ jobs:
           [ -n "$VOICE_SELFTEST" ] || export ZUPONA_STOCK_RELAY="$SITE/api/voice/$VOICE_ID/stock?ticket=$VOICE_TICKET"
           # D3: illustrations for the lines no real picture fits, drawn free by the Worker's Workers AI (FLUX.1
           # schnell) through the runner's own ticket (never the studio key). ZUPONA_ILLUSTRATE=off turns them off.
+          # Off (4 Dec): in the Hyatt film (run 47274412191) about a third of the shots were FLUX drawings (whales in
+          # fog, a stranger's face, a "HOT HTEL" sign). A factual documentary shows real archive pictures or drawn
+          # kit graphics, never invented scenes. Set ZUPONA_ILLUSTRATE=on only for a film that asks for them.
+          export ZUPONA_ILLUSTRATE="${ZUPONA_ILLUSTRATE:-off}"
           [ -n "$VOICE_SELFTEST" ] || export ZUPONA_ILLUSTRATE_ENDPOINT="$SITE/api/voice/$VOICE_ID/illustrate?ticket=$VOICE_TICKET"
           # Free Workers AI eyes through the Worker (the runner has no Cloudflare key): worker/vision-relay.mjs.
           [ -n "$VOICE_SELFTEST" ] || export ZUPONA_VISION_ENDPOINT="$SITE/api/voice/$VOICE_ID/vision?ticket=$VOICE_TICKET"
