@@ -90,9 +90,11 @@ jobs:
       # transcribe.py converts it once to CTranslate2 and keeps it in ~/.cache/zupona-stt.
       QURAN_STT_MODEL: tarteel-ai/whisper-base-ar-quran
       ZUPONA_STT_BATCH: "8"
-      # Back to 1 (3 Dec): with 12, two Deepwater runs (47137443424, 47204874779) sat silent 99-110 min after the
-      # last brain line and never finished; with 1 the same step finished in 53.6 min. Raise again only with proof.
-      ZUPONA_MEDIA_CONCURRENCY: "1"
+      # 6 (4 Dec): at 1, Deepwater (run 47253377273) spent 183 of its 202 "listen and plan" minutes searching 202
+      # shots one at a time (~55 s a shot). The 12-way hangs of 3 Dec (47137443424, 47204874779) came before
+      # 2af544d gave every provider search a hard deadline and the warm pass a 20-minute budget: the worst case
+      # is now 20 minutes of warm searches, then the same film-order pass as at 1, served from their cache.
+      ZUPONA_MEDIA_CONCURRENCY: "6"
       # Task A2: every Node process in this film writes V8 coverage, so this film's own artifact can say which
       # modules really ran (local/coverage-report.mjs). The folder is read into run/coverage.md, then deleted.
       NODE_V8_COVERAGE: ${{ github.workspace }}/.v8cov
