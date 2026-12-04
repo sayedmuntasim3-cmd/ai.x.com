@@ -356,7 +356,7 @@ export function parseChatReply(text, label = "the provider") {
   let data;
   try { data = JSON.parse(body); } catch {
     const plain = body.replace(/\s+/g, " ").trim().slice(0, 80);
-    throw Object.assign(new Error(`${label} answered plain text "${plain}" instead of a chat reply (the endpoint is not serving this model, or the token has no models:read)`), { status: 404 });
+    throw Object.assign(new Error(`${label} answered plain text "${plain}" instead of a chat reply (the endpoint is not serving this model, or the token has no models:read)`), { status: 404, plain: true });
   }
   const out = openAiText(data);
   if (!out) throw Object.assign(new Error(`empty reply (${body.slice(0, 120)})`), { status: 502 });
@@ -453,6 +453,14 @@ export function visionPoolFromEnv(env = {}, o = {}) {
             tried.push(`${spec.label} ${model}: day used up`);
             if (models.every((m) => dead.has(`${spec.id}|${m}`))) spent.add(spec.id);
             continue;
+          }
+          // A plain-text answer ("OK ", run 47253377273: 105 calls) is the provider's endpoint, not one model: every
+          // model would answer the same, so the provider is out for the run, said once.
+          if (error?.plain) {
+            spent.add(spec.id);
+            tried.push(`${spec.label}: out for this run (plain-text answer)`);
+            o.log?.(`vision: ${spec.label} is off for this run: ${String(error.message).slice(0, 200)}`);
+            break;
           }
           // A retired or unknown id (404 "no longer available") is skipped for the rest of the run; the next id is tried.
           if (isBadModel(error)) { dead.add(`${spec.id}|${model}`); tried.push(`${spec.label} ${model}: ${entry.status ?? "bad model"}`); continue; }
