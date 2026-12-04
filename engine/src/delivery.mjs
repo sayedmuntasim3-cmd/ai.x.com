@@ -32,20 +32,23 @@ export const EXTRA_FILES = Object.freeze({
 export const isExtraName = (name) => typeof name === "string" && Object.prototype.hasOwnProperty.call(EXTRA_FILES, name);
 
 /**
- * @typedef {{ thumbnails?: number, kit?: boolean, srt?: boolean, shorts?: number, bossReview?: boolean, crew?: boolean, shotMatch?: boolean, judge?: "ran" | "sheet" | string | null, film?: boolean }} Facts
+ * @typedef {{ thumbnails?: number, kit?: boolean, srt?: boolean, shorts?: number, bossReview?: boolean, crew?: boolean, shotMatch?: boolean, judge?: "ran" | "sheet" | string | null, film?: boolean, gate?: { verdict: string, why?: string } | null }} Facts
  * @typedef {{ code: string, status: "ok" | "missing" | "warn", message: { code: string, en: string, bn: string } }} Item
  */
 
 /**
  * What a voiceover film must come with, checked against what it really has.
  * @param {Facts} f
- * @returns {{ items: Item[], missing: string[], warnings: string[], ok: boolean, line: string, lineBn: string }}
+ * @returns {{ items: Item[], missing: string[], warnings: string[], ok: boolean, blocked: boolean, line: string, lineBn: string }}
  */
 export function deliveryChecklist(f) {
   /** @type {Item[]} */
   const items = [];
   const add = (/** @type {string} */ code, /** @type {"ok" | "missing" | "warn"} */ status, /** @type {Record<string, any>} */ params = {}) => items.push({ code, status, message: msg(`delivery.${code}.${status}`, params) });
   add("film", f.film === false ? "missing" : "ok");
+  // The master gate's verdict comes first: a film it blocked is never "everything is here", whatever extras it has.
+  const blocked = f.gate?.verdict === "block";
+  if (f.gate) add("gate", blocked ? "missing" : "ok", { why: String(f.gate.why ?? "").slice(0, 200) || "no reason was recorded" });
   const th = Number(f.thumbnails ?? 0);
   add("thumbnails", th >= 3 ? "ok" : "missing", { have: th });
   add("kit", f.kit ? "ok" : "missing");
@@ -64,8 +67,8 @@ export function deliveryChecklist(f) {
   const warnings = items.filter((i) => i.status === "warn").map((i) => i.code);
   const names = (/** @type {"en" | "bn"} */ l) => items.filter((i) => i.status === "missing").map((i) => msg(`delivery.${i.code}.name`)[l]).join(l === "bn" ? ", " : ", ");
   return {
-    items, missing, warnings, ok: missing.length === 0,
-    line: missing.length ? `missing: ${names("en")}` : "complete",
-    lineBn: missing.length ? `বাদ পড়েছে: ${names("bn")}` : "সব আছে",
+    items, missing, warnings, ok: missing.length === 0, blocked,
+    line: blocked ? `BLOCKED by the master gate${missing.length > 1 ? `; missing: ${names("en")}` : ""}` : missing.length ? `missing: ${names("en")}` : "complete",
+    lineBn: blocked ? `মাস্টার গেট ফিল্মটি আটকে দিয়েছে${missing.length > 1 ? `; বাদ পড়েছে: ${names("bn")}` : ""}` : missing.length ? `বাদ পড়েছে: ${names("bn")}` : "সব আছে",
   };
 }

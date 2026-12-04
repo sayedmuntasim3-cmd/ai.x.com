@@ -38,7 +38,7 @@ test("the kit, review and crew summary are copied into out/, so the film artifac
     const g = gatherDelivery(f);
     for (const name of ["upload-kit.json", "upload-kit.md", "packaging.json", "boss-review.md", "research-crew.json", "film.srt"]) assert.ok(existsSync(join(f.out, name)), `out/${name}`);
     assert.deepEqual(Object.keys(g.files).filter((n) => n.startsWith("short-")), ["short-1.mp4", "short-2.mp4", "short-3.mp4"], "a failed Short is not offered");
-    assert.deepEqual(g.facts, { film: true, thumbnails: 3, kit: true, srt: true, shorts: 3, bossReview: true, crew: true, shotMatch: true, judge: "ran" });
+    assert.deepEqual(g.facts, { film: true, thumbnails: 3, kit: true, srt: true, shorts: 3, bossReview: true, crew: true, shotMatch: true, judge: "ran", gate: null });
   } finally { rmSync(f.dir, { recursive: true, force: true }); }
 });
 
@@ -94,5 +94,20 @@ test("a studio that is down for a moment is retried; one that stays down is list
     assert.equal(tries, 3);
     assert.deepEqual(r.sent, []);
     assert.equal(r.failed[0].name, "thumb-A.jpg");
+  } finally { rmSync(f.dir, { recursive: true, force: true }); }
+});
+
+test("a film the master gate blocked says BLOCKED at the top of delivery.md, never 'everything is here'", () => {
+  const f = folders();
+  try {
+    writeFileSync(join(f.out, "film.master-gate.json"), JSON.stringify({ verdict: "block", findings: [{ severity: "block", message: { en: "The renderer reported 5 problem(s): SC0005 picture could not be downloaded\nffmpeg log" } }] }));
+    const g = gatherDelivery(f);
+    assert.equal(g.facts.gate?.verdict, "block");
+    const rec = writeDelivery({ out: f.out, facts: g.facts });
+    const md = readFileSync(join(f.out, "delivery.md"), "utf8");
+    assert.equal(rec.blocked, true);
+    assert.match(md.split("\n").slice(0, 4).join("\n"), /BLOCKED/);
+    assert.doesNotMatch(md, /Everything this film should come with is here/);
+    assert.match(md, /5 problem\(s\)/);
   } finally { rmSync(f.dir, { recursive: true, force: true }); }
 });

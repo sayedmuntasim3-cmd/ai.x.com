@@ -161,6 +161,30 @@ test("every thumbnail is scored against the channel's signature style before it 
 test("thumbnail words left out come from the film's own words, never fixed placeholder lines", async () => {
   const { thumbnailBriefs } = await import("../src/packaging.mjs");
   const b = thumbnailBriefs({ title: "x", topic: "Hyatt Regency walkway collapse, Kansas City, 1981", narration: "About sixteen hundred people packed the lobby. They came to dance. Within minutes, 114 people were dead." });
-  assert.deepEqual(b.map((x) => x.words), ["114 PEOPLE", "THEY CAME TO DANCE", "HYATT REGENCY WALKWAY"]);
+  assert.deepEqual(b.map((x) => x.words), ["114 DEAD", "KANSAS CITY 1981", "THEY CAME TO DANCE"]);
   assert.ok(!b.some((x) => /TEST LIED|IT PASSED|HOURS LATER/.test(x.words)));
+});
+
+test("thumbnail numbers are spelled as said: a split '1 ,600' is 1,600 (never 600), and a death toll leads", async () => {
+  const { filmThumbWords, keyNumbers, joinSplitNumbers } = await import("../src/packaging.mjs");
+  assert.equal(joinSplitNumbers("about 1 ,600 people in a 40 -story hotel at 60 %"), "about 1,600 people in a 40-story hotel at 60%");
+  const said = "On the evening of July 17, 1981, about 1 ,600 people packed the lobby. They came to dance. Within seconds 114 people were dead. It was a small change in how a few steel rods were arranged. It would have supported only about 60 % of the load. Let's start with the building.";
+  const nums = keyNumbers(said);
+  assert.equal(nums[0].words, "114 DEAD");
+  assert.ok(nums.some((n) => n.words === "1,600 PEOPLE"));
+  assert.ok(nums.some((n) => n.words === "ONLY 60%"));
+  assert.ok(!nums.some((n) => /^(600|17|1981)\b/.test(n.words)), "no cut number, date or year");
+  const w = filmThumbWords(said, "Hyatt Regency walkway collapse, Kansas City, 1981");
+  assert.deepEqual(w, ["114 DEAD", "A SMALL CHANGE", "THEY CAME TO DANCE"]);
+  assert.ok(!w.some((x) => /\b600 PEOPLE|LET'S START/.test(x)));
+});
+
+test("no placeholder thumbnail words reach any film, whatever the narration", async () => {
+  const { thumbnailBriefs } = await import("../src/packaging.mjs");
+  for (const narration of ["", "Short.", "The rig exploded on April 20, 2010. Eleven workers died."]) {
+    const b = thumbnailBriefs({ title: "t", topic: "Deepwater Horizon, Gulf of Mexico, 2010", narration });
+    assert.equal(b.length, 3);
+    assert.ok(!b.some((x) => /THE TEST LIED|IT PASSED|10 HOURS LATER|WHAT FAILED/.test(x.words)), JSON.stringify(b.map((x) => x.words)));
+    assert.equal(new Set(b.map((x) => x.words)).size, 3, "three distinct lines");
+  }
 });
