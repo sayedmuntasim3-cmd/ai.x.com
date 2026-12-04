@@ -1623,11 +1623,11 @@
    "avoid": "a number the narration does not say, a number with no source",
    "graphic": {
     "template": "callout",
-    "source": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011",
+    "source": "U.S. Department of Justice, BP consent decree, 2016",
     "data": {
      "value": 20800000000,
      "text": "dollars",
-     "source": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011",
+     "source": "U.S. Department of Justice, BP consent decree, 2016",
      "suffix": " dollars"
     }
    },

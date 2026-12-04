@@ -18,7 +18,7 @@ test("the synthetic transcript tiles the film: every scene follows the one befor
 test("the estimator counts every stage from the real prompt builders, and a longer film asks for more", async () => {
   const ten = await estimateBrainBudget({ minutes: 10, scenesPerMinute: SCENES_PER_MINUTE });
   assert.equal(ten.scenes, 75);
-  assert.deepEqual(ten.stages.map((s) => s.stage), ["V3", "V4", "V5", "V6"]);
+  assert.deepEqual(ten.stages.map((s) => s.stage), ["V3", "V4", "RC", "V5", "V6"]);
   for (const s of ten.stages) {
     assert.ok(s.calls >= 1, `${s.stage} calls`);
     assert.ok(s.tokens >= s.calls * 200, `${s.stage} tokens ${s.tokens}`);

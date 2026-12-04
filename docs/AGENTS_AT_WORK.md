@@ -9,7 +9,7 @@ The owner paid for a team of 151 roles (`engine/src/agent-roster.mjs`, `ROLE_STA
 
 | Squad of checks | Idea → video (`film-run.mjs`, `bossism.mjs`) | Voiceover → video (`local/voice-film.mjs`, `render/voice-runner.mjs`) |
 |---|---|---|
-| Research, facts, sources (model stages, `source-check.mjs`) | yes (S1, S2, research, sources) | no: the words are the owner's recording |
+| Research, facts, sources (model stages, `source-check.mjs`) | yes (S1, S2, research, sources) | partly: the facts are the owner's recording, but six research roles (people-orgs, date-check, statistics, fact-ledger, primary-source, counterevidence) run as the **research crew** (`engine/src/research-crew.mjs`, stage RC): they read the transcript for every named person, organisation, place, date, number and mechanism, write exact archive searches that go first in each shot, and may turn one shot of a scene into a map, callout or mechanism card (`research-crew.json`) |
 | Story arc, hook, loops, narration (model stages) | yes (S3, S5) | hook scored in code (`shot-plan.mjs`), arc not rewritten |
 | Freshness, geography, named sources, clarity (**new**, `engine/src/script-agents.mjs`) | yes, in the QA stage → `crew.json` | yes → `agents.json`, `agents.md` |
 | Picture plan, picks, rights (footage squad, OpenCLIP `render/asset-rank`) | yes (media stage) | yes (`pictures()`, then the eyes) |

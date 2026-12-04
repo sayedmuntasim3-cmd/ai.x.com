@@ -11,7 +11,8 @@ name: Topic picture bank
 # Auth: GitHub's own identity token (OIDC, permissions: id-token: write) — the runner holds NO studio
 # key, and no repository secret is needed for the upload. worker/banks-api.mjs checks the token against
 # this repository, this workflow's name and the audience "zupona-bank".
-# Optional: PEXELS_API_KEY, PIXABAY_API_KEY (modern footage), and nothing else.
+# Optional: PEXELS_API_KEY, PIXABAY_API_KEY (modern footage); NARA_API_KEY, DVIDS_API_KEY, SMITHSONIAN_API_KEY,
+# EUROPEANA_API_KEY (free archive keys: a source without its key is skipped and said so in the log).
 
 on:
   workflow_dispatch:
@@ -63,6 +64,10 @@ jobs:
           STUDIO_TOKEN: ${{ steps.oidc.outputs.token }}
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+          NARA_API_KEY: ${{ secrets.NARA_API_KEY }}
+          DVIDS_API_KEY: ${{ secrets.DVIDS_API_KEY }}
+          SMITHSONIAN_API_KEY: ${{ secrets.SMITHSONIAN_API_KEY }}
+          EUROPEANA_API_KEY: ${{ secrets.EUROPEANA_API_KEY }}
           TOPIC: ${{ inputs.topic }}
           LIMIT: ${{ inputs.limit }}
           BASE: ${{ inputs.base }}

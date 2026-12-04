@@ -312,14 +312,14 @@ export function getAgent(id) {
  * @type {Readonly<Record<string, readonly ["code" | "model" | "built" | "planned", string]>>}
  */
 export const ROLE_STATUS = Object.freeze({
-  "research-primary-source": ["model", "research stage: the brain's own web search (Claude, Gemini) or, for a brain that cannot search, the code research desk (research-desk.mjs: Wikipedia, the pages its articles cite and the owner's SearXNG; facts may cite only pages it opened); code drops every fact without a source URL, then opens every cited page (source-check.mjs) and drops facts whose pages are gone"],
-  "research-fact-ledger": ["model", "S2 claim ledger"],
-  "research-date-check": ["model", "S2 ledger and the QA facts pass"],
-  "research-statistics": ["model", "S2 ledger: values, units and conversions"],
+  "research-primary-source": ["model", "research stage: the brain's own web search (Claude, Gemini) or, for a brain that cannot search, the code research desk (research-desk.mjs: Wikipedia, the pages its articles cite and the owner's SearXNG; facts may cite only pages it opened); code drops every fact without a source URL, then opens every cited page (source-check.mjs) and drops facts whose pages are gone. Voiceover film (role-craft.mjs RC sends this desk's line): research-crew.mjs researchCrew (stage RC) turns the transcript's named things into exact archive searches that go first in each shot's SRC group; the free brain adds searches, code finds the names without it."],
+  "research-fact-ledger": ["model", "S2 claim ledger. Voiceover film (role-craft.mjs RC sends this desk's line): research-crew.mjs validates every number a scene says (spoken words to digits) and drops any the scene does not say; brain pass RC."],
+  "research-date-check": ["model", "S2 ledger and the QA facts pass. Voiceover film: research-crew.mjs reads years and full dates (nineteen seventy-six) from the words in code and puts them in the searches."],
+  "research-statistics": ["model", "S2 ledger: values, units and conversions. Voiceover film: research-crew.mjs reads numbers with units (one hundred fourteen -> 114) in code; a spoken number may become a kit callout."],
   "research-peer-review": ["code", "script-agents.mjs researchPeerReview: \"a study found\", \"scientists say\" with no named institution, journal, year or \"according to\" nearby is a finding; voiceover films run it (voice-crew.mjs)"],
-  "research-counterevidence": ["model", "research stage records conflicts between sources"],
+  "research-counterevidence": ["model", "research stage records conflicts between sources. Voiceover film (role-craft.mjs RC sends this desk's line): research-crew.mjs brain pass RC (this desk's line is sent with it); it adds searches for the opposing record, never a claim."],
   "research-geography": ["code", "script-agents.mjs researchGeography: a place said inside a state or country it is not in (Cape Canaveral, Texas) is a finding, and places the list does not know are listed for the research desk; voiceover films run it (voice-crew.mjs)"],
-  "research-people-orgs": ["model", "research stage (people not to confuse) and the named-subject rules"],
+  "research-people-orgs": ["model", "research stage (people not to confuse) and the named-subject rules. Voiceover film: research-crew.mjs lists the named people and organisations in code (capitalised names, org words) and searches them last."],
   "research-source-diversity": ["code", "source-check.mjs counts sites per fact and per film; numbers resting on one site are named in S2, under 4 sites is a gap"],
   "research-freshness": ["code", "script-agents.mjs researchFreshness: a sentence that is true only today (currently, the latest, still the largest) without a year in it is a finding; voiceover films run it on the recording's words (voice-crew.mjs), script films can call runScriptAgents on their scenes"],
 
