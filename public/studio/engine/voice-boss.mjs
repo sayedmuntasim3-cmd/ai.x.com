@@ -8,7 +8,9 @@
 import { LIMITS, recordDecision } from "./bossism.mjs";
 import { msg } from "./messages.mjs";
 import { parseSceneLines } from "./scene-lines.mjs";
-import { DESIGNED_TYPES, GENRE_RHYTHM, HOOK, hookScore, repairSceneTypes, setField } from "./shot-plan.mjs";
+import { checkOpening } from "./opening-hook.mjs";
+import { retentionRisks } from "./retention-proxy.mjs";
+import { DESIGNED_TYPES, GENRE_RHYTHM, HOOK, hookScore, numberLine, repairSceneTypes, setField, stakeLine } from "./shot-plan.mjs";
 
 /** The round's own bounds, on top of bossism's LIMITS.maxRevisions (one round) and LIMITS.stayScore. */
 export const BOSS_ROUND = Object.freeze({ maxScenes: 12, maxShots: 24, maxCalls: 2 });
@@ -16,6 +18,34 @@ export const BOSS_ROUND = Object.freeze({ maxScenes: 12, maxShots: 24, maxCalls:
 /** Text cards that read as stiff on screen; a title, timeline and diagram are kept (the voice's own words, drawn). */
 const STIFF_TYPES = Object.freeze(["kinetic-type", "quote", "document"]);
 const STIFF_WORDS = /\b(stiff|static|text|card|diagram|slide|boring|flat|lose[s]? momentum|nothing moves|talking head)\b/i;
+
+/**
+ * The findings that ask for the picture to change where the viewer's attention drops (Dept Hook, 4 Dec 2026): a viewer
+ * left, the retention proxy's risk scenes, the opening-hook check, the audience-first-minute agent. Each such scene the
+ * old two rules left alone is re-cut or re-entered on a whip pan (replanScenes rule 3).
+ */
+export const REHOOK_CODES = Object.freeze(["panel-leave", "retention-risk", "opening-weak", "announcing-opener", "no-concrete-hook"]);
+
+/**
+ * What the existing hook modules say about this plan, as Boss findings: opening-hook.mjs checkOpening (the first
+ * 3 seconds) and retention-proxy.mjs retentionRisks (scenes scored under 40). Both were built and wired nowhere.
+ * @param {any[]} shots @param {any[]} scenes
+ */
+export function hookFindings(shots, scenes) {
+  /** @type {{ scene: string, code: string, detail: string }[]} */
+  const out = [];
+  // Only what the picture can fix: the opening's words are the owner's (audience-first-minute reports those).
+  const open = checkOpening({ shots, scenes });
+  const seen = open.problems.filter((p) => !/no event or number|no sound cue/.test(p));
+  if (seen.length && scenes[0]) out.push({ scene: scenes[0].sc, code: "opening-weak", detail: `opening: ${seen.join("; ")}` });
+  const rows = scenes.map((s) => {
+    const mine = shots.filter((x) => x.scene === s.sc);
+    const said = String(s.narration ?? "");
+    return { start: s.start, end: s.end, hasDesigned: mine.some((x) => DESIGNED_TYPES.includes(x.type)), hasNumber: Boolean(numberLine(said)) || mine.some((x) => x.type === "stat"), hasQuestion: Boolean(stakeLine(said)), wordCount: said.split(/\s+/).filter(Boolean).length };
+  });
+  for (const r of retentionRisks(rows)) out.push({ scene: scenes[r.index].sc, code: "retention-risk", detail: `retention proxy ${r.score}/100: ${r.suggestion}` });
+  return out;
+}
 
 /** @param {any} f @param {any[]} shots */
 const sceneOfFinding = (f, shots) => {
@@ -48,6 +78,7 @@ export function collectFindings(o) {
     }
   }
   for (const f of o.qa?.findings ?? []) add("qa", f, f.code ?? "qa", f.detail);
+  for (const f of hookFindings(o.shots, o.scenes)) add("hook", f, f.code, f.detail);
   for (const f of o.place ?? []) add("story-place", f, f.code ?? "story-place", f.detail ?? f.reason);
   for (const a of o.script ?? []) for (const f of a.findings ?? []) add(a.role ?? "script", f, f.code ?? "script", f.detail ?? f.reason);
   return out;
@@ -114,7 +145,7 @@ export function replanScenes(o) {
   // re-planned 0 shots, because no shot there was a stiff card or over the hold limit. A leave scene the two rules above
   // left alone gets its longest picture re-cut in two (a new picture, the opposite move); a scene too short for that
   // comes in on a whip pan (the scene's TRANS, which the timeline draws with its whoosh), so the moment the viewer left is never the same on screen.
-  const leaves = new Set(o.findings.filter((f) => f.code === "panel-leave").map((f) => f.scene));
+  const leaves = new Set(o.findings.filter((f) => REHOOK_CODES.includes(f.code)).map((f) => f.scene));
   for (const sc of [...targets].filter((x) => leaves.has(x))) {
     if (changes.length >= BOSS_ROUND.maxShots || changes.some((c) => c.scene === sc)) continue;
     const mine = next.filter((x) => x.scene === sc && !DESIGNED_TYPES.includes(x.type));

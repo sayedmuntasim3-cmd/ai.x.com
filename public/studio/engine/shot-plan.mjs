@@ -9,6 +9,7 @@
  * the voice's country and city, rupees when the voice says rupees, the voice's people, the voice's era, and
  * never a generic stock picture (Boss, 21 Nov 2026: abstract film strips, random foreigners, the Amazon for India).
  */
+import { opensLoop } from "./open-loops.mjs";
 import { msg } from "./messages.mjs";
 import { barBrief } from "./reference-bar.mjs";
 import { roleCraft } from "./role-craft.mjs";
@@ -424,19 +425,17 @@ export function numberLine(sentence) {
   return cand.sort((a, b) => Number(HUMAN_COST.test(b)) - Number(HUMAN_COST.test(a)) || a.split(" ").length - b.split(" ").length)[0] ?? "";
 }
 
-/** A stake the voice raises: a question, a denial ("was not a storm"), a "nobody checked". */
-const STAKE = /\?$|\b(?:was not|wasn't|were not|weren't|did not|didn't|nobody|no one|never|but why|but how|what (?:really )?happened|the question)\b/i;
 const BREAK_STAKE = /^(?:and|but|or|when|because|while|which|until|after|before|where|who|so|yet|as|then)$/i;
 
 /**
- * An open loop made visible (Dept Hook): the phrase of a stake sentence that carries the stake, the voice's own words,
+ * An open loop made visible (Dept Hook; the loop test is open-loops.mjs opensLoop, shared with the loop ledger): the phrase of a stake sentence that carries the stake, the voice's own words,
  * shown as a question card. "" when none fits. @param {string} sentence
  */
 export function stakeLine(sentence) {
-  if (!STAKE.test(sentence.trim())) return "";
+  if (!opensLoop(sentence.trim())) return "";
   const whole = cardLine(sentence);
-  if (whole && STAKE.test(whole)) return whole;
-  return phrasesOf(sentence, BREAK_STAKE).find((t) => STAKE.test(t)) ?? "";
+  if (whole && opensLoop(whole)) return whole;
+  return phrasesOf(sentence, BREAK_STAKE).find((t) => opensLoop(t)) ?? "";
 }
 
 /**
@@ -541,7 +540,11 @@ export function planShots(o) {
   let last = -Infinity, before = -Infinity, lastSc = "";
   for (const s of o.scenes) {
     if (design.has(s.sc)) { before = last; last = /** @type {any} */ (design.get(s.sc)).at; lastSc = s.sc; continue; }
-    const m = designedMoment(s, beatOf(s), lead);
+    // A scene with no designed moment of its own that opens a loop (a question, a stake, a denial) shows it as a
+    // question card: the open loops of open-loops.mjs made visible through the whole film, not only the hook.
+    const own = designedMoment(s, beatOf(s), lead);
+    const asks = own ? null : sentencesOf(s).find((y) => stakeLine(y.text));
+    const m = own ?? (asks ? { type: "kinetic-type", text: stakeLine(asks.text), at: asks.start, until: Math.min(s.end, asks.start + 2.6) } : null);
     const prev = design.get(lastSc);
     // The outside review's second law: the same design template never runs twice in a row. The repeat is
     // dropped here and the 45 s gap fill below finds another line for the space, so the film changes form

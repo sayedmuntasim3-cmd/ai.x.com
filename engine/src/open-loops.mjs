@@ -7,12 +7,17 @@
  * and reports which are still open. No model call, no filesystem.
  */
 
+/** A stake by denial: what it was NOT, what nobody did. Hyatt (run 47316881380) opened on "the cause was not a storm or an earthquake" and no loop was found. */
+const DENIAL = /\b(?:(?:was|were) not|wasn't|weren't) (?:a|an|the|just|caused)\b|\b(?:nobody|no one) (?:checked|noticed|asked|knew|saw|stopped|warned|listened)\b|\bnever (?:checked|noticed|asked|tested|questioned|inspected)\b/i;
+
 /** Patterns that open a loop: a question, a stake, a "what happened next", a number that demands an answer. */
 const OPEN_PATTERNS = [
   // Direct questions
   /\b(why|how|what|when|who|which|where)\s+(?:did|does|do|was|were|is|are|had|has|have|could|would|will|can)\b/i,
   // Stakes that demand resolution
   /\b(but (?:why|how|what)|the question (?:is|was|remains)|nobody knew|no one knew|remained (?:unknown|mysterious|unclear)|still (?:unknown|unclear|mysterious))\b/i,
+  // A denial or a missed warning the film will explain (Dept Hook, 4 Dec 2026: "the cause was not a storm", "nobody checked")
+  DENIAL,
   // Promises of a reveal (a stake that demands resolution; "the answer was" is a payoff, not an opening)
   /\b(would (?:later|eventually|soon)|turned out (?:that|to be)|the truth (?:was|is)|what (?:really )?happened)\b/i,
   // Numbers that demand context
@@ -36,6 +41,19 @@ function extractLoop(sentence) {
   // Otherwise take the clause that opens the loop (up to the first comma or 80 chars).
   const clause = s.split(/[,;]/)[0].trim();
   return clause.length <= 100 ? clause : clause.slice(0, 97) + "…";
+}
+
+const QUESTION = /\b(why|how|what|when|who|which|where)\s+(?:did|does|do|was|were|is|are|had|has|have|could|would|will|can)\b/i;
+const STAKE = /\b(but (?:why|how|what)|the question|nobody knew|no one knew|remained|still (?:unknown|unclear|mysterious)|would (?:later|eventually|soon)|turned out|the truth|the answer|what (?:really )?happened)\b/i;
+
+/**
+ * Does this sentence (or phrase) open a loop: a question, a stake, a promised reveal, a denial? The one test the
+ * loop ledger and the shot plan's question cards share (engine/src/shot-plan.mjs stakeLine). A bare number is not one.
+ * @param {string} sentence
+ */
+export function opensLoop(sentence) {
+  const t = String(sentence ?? "");
+  return /\?\s*$/.test(t) || QUESTION.test(t) || STAKE.test(t) || DENIAL.test(t);
 }
 
 /**
@@ -65,10 +83,8 @@ export function identifyLoops(scenes) {
       if (!opens) continue;
 
       // Don't create a loop for every number — only when it's a stake, not a plain fact.
-      const isQuestion = /\?/.test(sentence) || /\b(why|how|what|when|who|which|where)\s+(?:did|does|do|was|were|is|are|had|has|have|could|would|will|can)\b/i.test(sentence);
-      const isStake = /\b(but (?:why|how|what)|the question|nobody knew|no one knew|remained|still (?:unknown|unclear|mysterious)|would (?:later|eventually|soon)|turned out|the truth|the answer|what (?:really )?happened)\b/i.test(sentence);
-
-      if (!isQuestion && !isStake) continue;
+      if (!opensLoop(sentence)) continue;
+      const isQuestion = /\?/.test(sentence) || QUESTION.test(sentence);
 
       loopNum += 1;
       const loop = {

@@ -98,3 +98,15 @@ test("every scene a viewer left changes: a short picture is re-cut, a sliver sce
   assert.ok(!r.changes.some((c) => c.scene === "SC0003"), "a scene nobody left stays as it was");
   assert.match(bossReviewMarkdown({ findings, scenes: ["SC0001", "SC0002"], changes: r.changes, before: 4, after: 4 }), /a viewer left here/);
 });
+
+// The hook modules that were built and wired nowhere (opening-hook.mjs, retention-proxy.mjs) now feed the round.
+import { REHOOK_CODES, hookFindings } from "../src/voice-boss.mjs";
+test("opening-hook and retention-proxy findings reach the Boss, and their scenes change", () => {
+  const sc = [{ sc: "SC0001", start: 2, end: 32, narration: "In 1981 the walkways collapsed.", words: [{ start: 2 }] }, { sc: "SC0002", start: 32, end: 66, narration: "The building had a long and quiet history of meetings and dinners and parties and many other events in the years that followed its opening to the public.", words: [{ start: 6 }] }];
+  const sh = [{ id: "SC0001-1", scene: "SC0001", start: 2, end: 32, seconds: 30, type: "map", subject: "Kansas City" }, { id: "SC0002-1", scene: "SC0002", start: 32, end: 66, seconds: 34, type: "live-video", subject: "hotel" }];
+  const f = hookFindings(sh, sc);
+  assert.ok(f.some((x) => x.code === "opening-weak" && x.scene === "SC0001"), "a late, weak first picture is reported");
+  assert.ok(f.some((x) => x.code === "retention-risk" && x.scene === "SC0002"), "a 34 s scene with nothing designed is a risk");
+  assert.ok(f.every((x) => REHOOK_CODES.includes(x.code)));
+  assert.ok(collectFindings({ shots: sh, scenes: sc }).some((x) => x.source === "hook"));
+});
