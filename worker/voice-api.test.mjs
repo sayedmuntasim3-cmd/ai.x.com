@@ -702,3 +702,21 @@ test("a byte range is read the way browsers send it", () => {
   assert.equal(byteRange("bytes=1000-", 1000), "bad");
   assert.equal(byteRange("bytes=50-10", 1000), "bad");
 });
+
+test("the runner's ticket reads one picture through Workers AI; no ticket, no look; the film's looks are capped", async () => {
+  const ai = { run: async () => ({ response: '{"score":8}' }) };
+  const env = { FILMS: fakeBucket(), STUDIO_TOKEN: "owner-token", AI: ai };
+  await call(env, "POST", "/api/voice", { headers: OWNER, body: { fileName: "a.mp3", bytes: 2000 } });
+  const ticket = await makeTicket("owner-token", ID, "runner", 600);
+  const image = `data:image/jpeg;base64,${btoa("jpegbytes")}`;
+  assert.equal((await call(env, "POST", `/api/voice/${ID}/vision`, { body: { question: "q", image } })).status, 401);
+  assert.equal((await call(env, "POST", `/api/voice/${ID}/vision?ticket=${ticket}`, { body: { question: "q" } })).status, 400);
+  const ok = await call(env, "POST", `/api/voice/${ID}/vision?ticket=${ticket}`, { body: { question: "q", image } });
+  assert.equal(ok.status, 200);
+  assert.equal(ok.data.text, '{"score":8}');
+  assert.equal(ok.data.used, 1);
+  assert.equal((await call({ ...env, AI: undefined }, "POST", `/api/voice/${ID}/vision?ticket=${ticket}`, { body: { question: "q", image } })).status, 503);
+  for (let i = ok.data.used; i < ok.data.cap; i++) await call(env, "POST", `/api/voice/${ID}/vision?ticket=${ticket}`, { body: { question: "q", image } });
+  const over = await call(env, "POST", `/api/voice/${ID}/vision?ticket=${ticket}`, { body: { question: "q", image } });
+  assert.equal(over.status, 429);
+});
