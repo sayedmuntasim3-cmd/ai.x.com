@@ -150,7 +150,10 @@ export async function bossReviewRound(o) {
       const reply = await o.brain.call({ stage: "V8", system: [{ text: "You are the Boss of a documentary film. Reviewers' findings follow, one per line (scene | reviewer | code | detail). Reply with ONE fenced ```json block: {\"keep\": [scene ids worth re-planning]}. Keep only scenes where a new picture or a shorter cut would help.", cache: true }], messages: [{ role: "user", content: [{ text: sheet }] }], maxTokens: 400, effort: "low" });
       const blocks = [...String(reply.text ?? "").matchAll(/```(?:json)?\s*\n([\s\S]*?)\n```/g)];
       const keep = JSON.parse(blocks.length ? blocks[blocks.length - 1][1] : String(reply.text ?? "")).keep;
-      if (Array.isArray(keep)) { const picked = scenes.filter((s) => keep.includes(s)); if (picked.length) { scenes = picked; base.brain = true; } }
+      // The brain may strike a misread finding, never a scene a viewer walked out on (Hyatt run 47274412191:
+      // 3 scenes sent back, the brain kept none of the panel's, 0 shots re-planned).
+      const leaves = new Set(findings.filter((f) => f.code === "panel-leave").map((f) => f.scene));
+      if (Array.isArray(keep)) { const picked = scenes.filter((s) => keep.includes(s) || leaves.has(s)); if (picked.length) { scenes = picked; base.brain = true; } }
     } catch (e) {
       if (/** @type {any} */ (e)?.daily) throw e;
     }
