@@ -68,6 +68,8 @@ jobs:
           BASE: ${{ inputs.base }}
         run: |
           test -n "$STUDIO_TOKEN" || { echo "::error::No identity token: the bank cannot be stored."; exit 1; }
+          # pipefail: a failed upload must fail the job (it used to pass while every upload was refused).
+          set -o pipefail
           node scripts/build-bank.mjs --topic "$TOPIC" --limit "$LIMIT" --base "$BASE" --out banks 2>&1 | tee bank.log
 
       - name: Keep the manifests and the log (the pictures stay in R2)
