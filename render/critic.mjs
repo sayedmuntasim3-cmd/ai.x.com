@@ -23,6 +23,7 @@ import { msg } from "../engine/src/messages.mjs";
 import { MIN_FILLED } from "./picture-taste.mjs";
 import { filmLaws } from "./film-laws.mjs";
 import { placeholderTokens } from "../engine/src/claim-values.mjs";
+import { REPEAT_RULE } from "../engine/src/footage-variety.mjs";
 import { METRICS, craftReport } from "../engine/src/craft-memory.mjs";
 import { practiceCheck, practiceMeasures } from "../engine/src/reference-bar.mjs";
 
@@ -64,7 +65,7 @@ export const STANDARD = Object.freeze({
   relevanceShare: 0.8,
   relevanceMin: 0.25,
   /** The same footage used more than this many times is a repeat. */
-  repeatLimit: 3,
+  repeatLimit: REPEAT_RULE.limit,
   /**
    * A shot whose median blur score (ffmpeg's `blurdetect`, higher = blurrier) is above this is a
    * blurred copy, not a soft-focus choice: a sharp test picture measures 4-5, a 10 px box blur 33.
@@ -102,8 +103,8 @@ export const STANDARD = Object.freeze({
   subtitleCoverage: 0.95,
   subtitleGap: 3,
   /** The same footage must not return inside this window (seconds); more repeats than the limit is a loop. */
-  repeatWindow: 600,
-  repeatWindowMax: 3,
+  repeatWindow: REPEAT_RULE.windowSeconds,
+  repeatWindowMax: REPEAT_RULE.windowMax,
   /** Share of the transitions an edit plan asked for that the film may lose before it blocks. */
   transitionMiss: 0.15,
 });

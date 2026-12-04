@@ -685,9 +685,27 @@ async function fetchAsset(asset, dir, o, stats) {
   return null;
 }
 
+/** A fresh GitHub identity token, cached for one minute (the token the job fetched at its start expires mid-harvest). */
+let identity = { token: "", at: 0 };
+/** @param {string} fallback */
+async function uploadToken(fallback) {
+  const url = process.env.ACTIONS_ID_TOKEN_REQUEST_URL;
+  const bearer = process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN;
+  if (!url || !bearer) return fallback;
+  if (identity.token && Date.now() - identity.at < 60_000) return identity.token;
+  try {
+    const res = await fetch(`${url}&audience=${encodeURIComponent(process.env.BANK_AUDIENCE || "zupona-bank")}`, { headers: { authorization: `bearer ${bearer}` } });
+    const value = res.ok ? String((await res.json())?.value ?? "") : "";
+    if (value) identity = { token: value, at: Date.now() };
+    return value || fallback;
+  } catch {
+    return fallback;
+  }
+}
+
 /** @param {string} url @param {string} token @param {string} body */
 async function putFile(url, token, body) {
-  const res = await fetch(url, { method: "PUT", headers: { authorization: `Bearer ${token}`, "content-type": "application/octet-stream" }, body });
+  const res = await fetch(url, { method: "PUT", headers: { authorization: `Bearer ${await uploadToken(token)}`, "content-type": "application/octet-stream" }, body });
   if (!res.ok) throw new Error(`upload ${url}: ${res.status} ${(await res.text().catch(() => "")).slice(0, 200)}`);
 }
 

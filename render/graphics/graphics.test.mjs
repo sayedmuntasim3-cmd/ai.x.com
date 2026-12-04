@@ -210,3 +210,17 @@ test("B3 diagrams: the mechanism in the sentence picks the template and takes it
   assert.equal(g?.alpha, false);
   assert.equal(graphicFor({ type: "card", shotType: "diagram", text: "They moved to the city." }), null);
 });
+
+import { fillGraphicFor } from "./from-shot.mjs";
+
+test("fillGraphicFor: a graphic stands in for a repeating picture only where the line supports one", () => {
+  assert.equal(fillGraphicFor("It was a quiet evening in the lobby.")?.template, undefined, "nothing in the line to draw");
+  assert.equal(fillGraphicFor("The weight hung on the buckling columns, compressed far past what they could take.")?.template, "mechanism");
+  const n = fillGraphicFor("Within seconds 114 people were dead and more than 200 were hurt.");
+  assert.equal(n?.template, "callout");
+  assert.equal(n?.data.value, 114);
+  assert.match(n?.data.text, /^people/);
+  assert.equal(fillGraphicFor("On the evening of July 17, 1981, the lobby was full.")?.template, undefined, "a year is a date, not a quantity");
+  const p = fillGraphicFor("Losses reached 40 percent of the budget that year.");
+  assert.equal(p?.data.suffix, "%");
+});

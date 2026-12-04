@@ -24,10 +24,12 @@ import { join, relative } from "node:path";
 import { promisify } from "node:util";
 import { fitAdjust, planFit } from "../../engine/src/shot-fit.mjs";
 import { MIN_FILLED, NEAR_COPY_BITS, contentBox, logoSource } from "../picture-taste.mjs";
-import { FREE_LICENCES, REPEAT_WINDOW_SECONDS, internetArchiveProvider, nasaProvider, pixabayProvider, pexelsProvider, toPick, verifyArchiveItem, wikimediaProvider } from "../../engine/src/film-media.mjs";
+import { FREE_LICENCES, REPEAT_WINDOW_SECONDS, internetArchiveProvider, mediaProviders, nasaProvider, pixabayProvider, pexelsProvider, toPick, verifyArchiveItem, wikimediaProvider } from "../../engine/src/film-media.mjs";
 import { createRateLimiter, fetchShotMedia } from "../../engine/src/documentary-media-fetch.mjs";
 import { chooseByWords, judgePicture } from "../critic.mjs";
 import { namedQueries, subjectOf } from "../../engine/src/picture-ladder.mjs";
+import { archiveKeys } from "../../engine/src/open-archives.mjs";
+import { heldFrom } from "../../engine/src/footage-variety.mjs";
 import { mainTerms } from "../../engine/src/archive-guard.mjs";
 import { groqLook, groqModel } from "../../worker/groq.mjs";
 import { VISION_MIN_SCORE, createVisionCache, scorePictures } from "../../engine/src/vision-picker.mjs";
@@ -530,15 +532,15 @@ export function planChapterSearches(shots, world, historicOf) {
  * @returns {{ query: string, kind: "video" | "image", group: "stock" | "archives" }[]}
  */
 export function shotSearches(s, world, historic) {
-  const qs = s.named ? (s.queries ?? []).slice(0, 10) : shotQueries(s, world);
+  const qs = s.named ? (s.queries ?? []).slice(0, 14) : shotQueries(s, world);
   /** @type {{ query: string, kind: "video" | "image", group: "stock" | "archives" }[]} */
   const out = [];
   if (s.named) {
-    for (const q of qs.slice(0, Math.min(5, s.nameCount || 5))) {
+    for (const q of qs.slice(0, Math.min(8, s.nameCount || 8))) {
       out.push({ query: q, kind: "video", group: "archives" });
       out.push({ query: q, kind: "image", group: "archives" });
     }
-    for (const q of qs.slice(s.nameCount || 5)) out.push({ query: q, kind: "video", group: "stock" });
+    for (const q of qs.slice(Math.min(8, s.nameCount || 8))) out.push({ query: q, kind: "video", group: "stock" });
     if (qs[0]) out.push({ query: qs[0], kind: "image", group: "stock" });
   } else {
     for (const q of qs) {
@@ -886,6 +888,13 @@ export async function rerankRun(o) {
   // Real records of the named thing (R2): Commons and NASA report width, licence and restrictions with the
   // search; the Internet Archive adds century footage (mission M3 item 1), read of the public-domain collections only.
   const archives = [wikimediaProvider({ perPage: 30 }), nasaProvider({ perPage: 20 }), internetArchiveProvider({ perPage: 12 })];
+  // More free sources, the ones the plan step already knows (Library of Congress, the Met, the Art Institute, Smithsonian with its key, DVIDS / Europeana / NARA with theirs):
+  // a film of a hundred shots needs more distinct pictures than three archives hold (film dee52fd7 named 19). Openverse stays out (20 requests a minute would stall the pass).
+  // ZUPONA_MORE_ARCHIVES=off keeps the three.
+  if (String(env.ZUPONA_MORE_ARCHIVES ?? "on").toLowerCase() !== "off") {
+    const known = new Set(archives.map((p) => p.id));
+    for (const p of mediaProviders({ bank: false, smithsonianKey: env.SMITHSONIAN_API_KEY || undefined, archiveEnv: archiveKeys(env), fetch: get })) if (!known.has(p.id) && p.id !== "openverse" && p.layer === 1) archives.push(p);
+  }
   const limiter = createRateLimiter();
   /** @type {Map<string, Promise<any[]>>} */
   const searched = new Map();
@@ -932,12 +941,12 @@ export async function rerankRun(o) {
   const searchShot = async (s) => {
     const beat = beatAt(beats, s.start, s.end);
     const historic = Boolean(historicOf.get(s));
-    const qs = s.named ? s.queries.slice(0, 10) : shotQueries(s, world);
+    const qs = s.named ? s.queries.slice(0, 14) : shotQueries(s, world);
     const lists = [];
     if (s.named) {
       // A named shot: the real archives first (video, then stills) on the names; stock only for the brain's mood queries,
       // and for the names too when the archives hold fewer than three relevant records.
-      const names = qs.slice(0, Math.min(5, s.nameCount || 5));
+      const names = qs.slice(0, Math.min(8, s.nameCount || 8));
       const arch = (await Promise.all(names.flatMap((q) => [search(q, "video", archives), search(q, "image", archives)]))).flat();
       const relevant = arch.filter((c) => c && aboutNames(c, s.names ?? []));
       // A broadcaster's footage carries the station's logo and is refused later (logoSource): count only
@@ -945,7 +954,7 @@ export async function rerankRun(o) {
       // so a named shot whose archives are all broadcaster footage still fetches logo-free alternatives.
       const logoFree = relevant.filter((c) => !logoSource(/** @type {any} */ (c)));
       lists.push(Promise.resolve(arch));
-      const mood = qs.slice(s.nameCount || 5);
+      const mood = qs.slice(Math.min(8, s.nameCount || 8));
       for (const q of logoFree.length >= 3 ? mood : qs) lists.push(search(q, "video", stock));
       if (logoFree.length < 3 && qs[0]) lists.push(search(qs[0], "image", stock));
     } else {
@@ -1086,11 +1095,39 @@ export async function rerankRun(o) {
     const pool = Math.max(1, Number(env.ZUPONA_VISION_POOL) || 3);
     const visionCache = createVisionCache();
     let silent = 0;
+    // Few requests, many pictures: the free Gemini day is 20 requests a model, so the eyes read several shots'
+    // pictures in ONE request (the batched path of vision-picker) and fall back to one-picture looks only for
+    // shots nobody could read. ZUPONA_VISION_BATCH shots per request (default 6; 1 = one picture at a time).
+    const batchShots = Number(env.ZUPONA_VISION_BATCH ?? 6);
+    const batchModel = typeof (/** @type {any} */ (o).eyes?.model) === "function" ? /** @type {any} */ (o).eyes.model : null;
+    /** @type {Map<any, any>} */
+    const batched = new Map();
+    if (batchModel && batchShots > 1) {
+      const eligible = plan.filter((p) => p.s.sentence && p.ranked.length);
+      let quiet = 0;
+      for (let i = 0; i < eligible.length && quiet < 2; i += batchShots) {
+        const group = eligible.slice(i, i + batchShots);
+        let rs;
+        try { rs = await scorePictures(batchModel, group.map((p) => ({ key: String(p.s.id ?? "shot"), sentence: String(p.s.sentence || p.s.heard || ""), candidates: p.ranked.slice(0, pool).map((x) => x.c) })), { cache: visionCache, pool, batch: batchShots, minScore: VISION_MIN_SCORE }); }
+        catch { rs = []; }
+        const got = rs.reduce((/** @type {number} */ n, /** @type {any} */ r) => n + (r.scored ?? 0), 0);
+        quiet = got ? 0 : quiet + 1;
+        group.forEach((p, gi) => { if (rs[gi]?.scored) batched.set(p, rs[gi]); });
+      }
+    }
     for (const p of plan) {
       if (!p.s.sentence || !p.ranked.length) continue;
       let r;
-      try { r = await visionScoreShot(p.s, p.ranked.slice(0, pool).map((x) => x.c), /** @type {any} */ (o.look), visionCache, pool); }
-      catch (e) { visionStats.stopped = String(/** @type {any} */ (e)?.message ?? e).slice(0, 400); break; }
+      const hit = batched.get(p);
+      if (hit) {
+        /** @type {Map<string, { score: number | null, reason: string }>} */
+        const scores = new Map();
+        for (const sc of hit.scores ?? []) { const cid = String(sc.candidate?.id ?? sc.candidate ?? ""); if (cid) scores.set(cid, { score: sc.score ?? null, reason: String(sc.reason ?? "").slice(0, 160) }); }
+        r = { scores, best: hit.bestScore ?? null, scored: hit.scored ?? 0 };
+      } else {
+        try { r = await visionScoreShot(p.s, p.ranked.slice(0, pool).map((x) => x.c), /** @type {any} */ (o.look), visionCache, pool); }
+        catch (e) { visionStats.stopped = String(/** @type {any} */ (e)?.message ?? e).slice(0, 400); break; }
+      }
       visionStats.scored += r.scored;
       visionStats.shots += 1;
       silent = r.scored ? 0 : silent + 1;
@@ -1275,10 +1312,17 @@ export async function rerankRun(o) {
   // No off-topic fallback: a named shot with no relevant pick of its own holds the nearest strong pick of the film, never a random picture.
   // The same for any shot no picture fits (owner's rule: never a card of white text on empty black): it holds the nearest strong pick, moving.
   const strong = plan.map((p, i) => ({ s: p.s, pick: chosen[i] })).filter((x) => x.pick && (!x.s.named || aboutNames(/** @type {any} */ (x.pick).c, x.s.names ?? [])));
+  // The held shot takes the strong pick the repeat rule allows (not at its use limit, not inside its window), then the least used, then the nearest;
+  // never simply "the nearest": that put one clip on 49 of 97 shots (film dee52fd7).
+  /** @type {Map<string, number[]>} */
+  const heldAt = new Map();
+  const noteUse = (/** @type {string} */ id, /** @type {number} */ at) => heldAt.set(id, [...(heldAt.get(id) ?? []), at]);
+  for (const x of strong) noteUse(String(x.s.pick?.id), x.s.start);
   for (let i = 0; i < plan.length; i += 1) {
     const s = plan[i].s;
     if (chosen[i] || !strong.length) continue;
-    const near = [...strong].sort((a, b) => Math.abs(a.s.start - s.start) - Math.abs(b.s.start - s.start))[0];
+    const near = /** @type {typeof strong[number]} */ (heldFrom(strong.map((x) => ({ id: String(x.s.pick?.id), start: x.s.start, x })), s.start, { uses: (id) => (heldAt.get(id) ?? []).length, blocked: (id, at) => (heldAt.get(id) ?? []).some((t) => Math.abs(t - at) < REPEAT_WINDOW_SECONDS) })?.x);
+    noteUse(String(near.s.pick?.id), s.start);
     s.pick = { .../** @type {any} */ (near.s.pick) };
     s.status = "found"; s.review = "held"; s.held = true; s.reused = near.s.pick?.id;
     s.why = { by: "held: no picture fits this shot, the nearest strong pick is held", provider: near.s.pick?.source ?? null };

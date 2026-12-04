@@ -90,3 +90,26 @@ export function isKitShot(v, helpers = {}) {
   const g = graphicFor(v, helpers);
   return Boolean(g && !g.alpha && v.type === "card" && g.template in MOTION_TEMPLATES);
 }
+
+/**
+ * A motion-kit graphic that can stand in for a picture shot whose footage would repeat (engine/src/footage-variety.mjs),
+ * only when the sentence heard over it supports one: a mechanism the words explain, or one clear number the words state
+ * (never a year, never a made-up figure). Null means "the line supports no graphic": the shot gets other footage instead.
+ * @param {string} text the narration over the shot
+ * @returns {{ template: "mechanism" | "callout", data: any } | null}
+ */
+export function fillGraphicFor(text) {
+  const t = String(text ?? "").replace(/\s+/g, " ").trim();
+  if (t.length < 12) return null;
+  const preset = mechanismPresetFor(t);
+  if (preset) return { template: "mechanism", data: presetSpec(preset) };
+  const m = /(?:^|[^\d.,])([$€£]?)(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)\s*(%|percent|million|billion|thousand)?\s+([A-Za-z][A-Za-z'-]*(?:\s+[A-Za-z'-]+){0,5})/.exec(t);
+  if (!m) return null;
+  const whole = m[2].replace(/,/g, "");
+  const value = Number(whole);
+  if (!Number.isFinite(value) || value < 2) return null;
+  // A year counts up to nothing: 1981 is a date, not a quantity.
+  if (Number.isInteger(value) && !m[2].includes(",") && value >= 1500 && value <= 2100 && !m[3] && !m[1]) return null;
+  const suffix = m[3] === "%" || m[3] === "percent" ? "%" : m[3] ? ` ${m[3]}` : "";
+  return { template: "callout", data: { value, prefix: m[1] ?? "", suffix, text: m[4].trim(), sub: "" } };
+}

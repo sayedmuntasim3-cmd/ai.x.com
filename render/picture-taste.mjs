@@ -12,6 +12,9 @@
  *   - measureTaste     the finished master, shot by shot: filled share, hash, logo, text on black
  */
 import { spawn } from "node:child_process";
+import { logoSource } from "../engine/src/logo-source.mjs";
+
+export { logoSource };
 
 /** A pixel this dark (or this light) at the picture's edge is border, not picture. */
 export const VOID_BLACK = 18;
@@ -241,24 +244,6 @@ export function cornerLogo(frames, o = {}) {
     if (share > best.share) best = { corner: name, share };
   }
   return { found: best.share >= (o.share ?? 0.03), corner: best.corner, share: Math.round(best.share * 1000) / 1000, motion: Math.round(motion * 10) / 10 };
-}
-
-/** Broadcasters and TV collections whose footage carries the station's logo in a corner. */
-const BROADCASTERS = /\b(?:cnn|bbc(?:\s*(?:news|world))?|abc\s*news|cbs(?:\s*news)?|nbc(?:\s*news)?|fox\s*news|msnbc|c-?span|pbs\s*newshour|sky\s*news|al\s*jazeera|rt\s*news|euronews|tv\s*news(?:\s*archive)?|tvnews|news\s*at\s*(?:six|ten|nine)|evening\s*news|nightly\s*news|kqed|kgo|kpix|ktvu|wnbc|wabc|wcbs|ntv|tbs|tnt|espn)\b/i;
-/** Internet Archive identifiers of the TV News Archive: call letters, an 8-digit date, a show. */
-const TV_IDENTIFIER = /(?:^|[\/_\s-])[A-Z]{3,5}_\d{8}_\d{6}_/;
-
-/**
- * A record whose own metadata says a broadcaster made it (its title, collection, creator, tags or identifier): its footage carries a station logo.
- * @param {{ title?: string | null, id?: string, url?: string | null, previewUrl?: string | null, collection?: string | string[] | null, creator?: string | null, tags?: string[] | string | null, source?: string | null }} c
- */
-export function logoSource(c) {
-  const bag = [c.title, c.id, c.url, c.previewUrl, Array.isArray(c.collection) ? c.collection.join(" ") : c.collection, c.creator, Array.isArray(c.tags) ? c.tags.join(" ") : c.tags].filter(Boolean).join(" ");
-  const m = BROADCASTERS.exec(bag);
-  if (m) return `a broadcaster (${m[0]})`;
-  if (TV_IDENTIFIER.test(bag)) return "a TV News Archive recording";
-  if (/\b(?:tvnews|tv-news|television news)\b/i.test(bag)) return "a TV news collection";
-  return "";
 }
 
 /**
