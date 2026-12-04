@@ -30,6 +30,7 @@
  *   POST /api/voice/:id/brain            { req: { stage, system, messages, maxTokens } } (or { system, prompt }) one free-brain call (Groq, then Gemini)   (ticket, narration)
  *   POST /api/voice/:id/voice            { bytes } -> open the upload of the daily film's narration; then parts/:n and complete   (ticket, daily film only)
  *   GET  /api/voice/:id/ledger           the channel's Craft Ledger (R2 channel/craft-ledger.json), for the next film's targets   (ticket, or Bearer STUDIO_TOKEN)
+ *   POST /api/voice/:id/vision           { question, image } -> { text } one picture read by Workers AI (ticket, runner; 30 a film)
  *   POST /api/voice/:id/illustrate       { prompt } -> a free Workers AI (FLUX.1 schnell) documentary illustration (task D3)   (ticket, narration)
  *   POST /api/voice/:id/ledger           { report, genre? } the finished film's critic measures, recorded under this id   (ticket, or Bearer STUDIO_TOKEN)
  *   POST /api/voice/:id/judge            the reference judge of this film: score out of 100, the 5 gaps, the measurements   (ticket)
@@ -54,6 +55,7 @@ import { checkGithubOidc } from "./github-oidc.mjs";
 import { checkJudgeRecord } from "../engine/src/film-judge.mjs";
 import { WATCH_PREFIX } from "./youtube-watch-api.mjs";
 import { prepareBank } from "./github.mjs";
+import { VISION_RELAY_CAP, askWorkersVision, pictureBytes } from "./vision-relay.mjs";
 
 /** The Craft Ledger's one home: next to channel/lessons.json, one ledger for every film of the channel. */
 export const LEDGER_KEY = "channel/craft-ledger.json";
@@ -625,6 +627,29 @@ export async function handleVoice(request, env, url, deps = {}) {
     if (!b64) return json({ error: "The model returned no image.", model }, 502);
     return json({ prompt, model, image: `data:image/jpeg;base64,${b64}` });
 
+  }
+
+  // Free eyes for the runner: one picture and one question go to a Workers AI vision model through the `ai`
+  // binding. The runner has the ticket but no Cloudflare key. At most VISION_RELAY_CAP looks per film keeps the
+  // account inside the 10,000 neurons a day free allowance; the count lives on the recording.
+  if (sub === "vision" && method === "POST") {
+    if (!runner) return json({ error: "Wrong ticket." }, 401);
+    if (!env.AI?.run) return json({ error: "The Workers AI binding (AI) is not set on this Worker." }, 503);
+    const body = /** @type {any} */ (await request.json().catch(() => ({})));
+    const question = String(body?.question ?? "").trim().slice(0, 2000);
+    const image = String(body?.image ?? "").trim();
+    if (!question || !image) return json({ error: "Give a question and one picture (data: or https: URL)." }, 400);
+    const used = Number(rec.visionLooks ?? 0);
+    if (used >= VISION_RELAY_CAP) return json({ error: `The free Workers AI daily allowance is protected: this film already used its ${VISION_RELAY_CAP} looks (per day limit).`, used, cap: VISION_RELAY_CAP }, 429);
+    try {
+      const picture = await pictureBytes(image, deps.fetch ?? fetch);
+      rec.visionLooks = used + 1;
+      await save(bucket, rec);
+      const out = await askWorkersVision(env.AI, { question, picture });
+      return json({ text: out.text, model: out.model, used: rec.visionLooks, cap: VISION_RELAY_CAP });
+    } catch (e) {
+      return json({ error: String(/** @type {any} */ (e)?.message ?? e).slice(0, 400) }, Number(/** @type {any} */ (e)?.status) || 502);
+    }
   }
 
   // The Craft Ledger: the runner reads the channel's targets before the shot plan, and records the film after the gate.

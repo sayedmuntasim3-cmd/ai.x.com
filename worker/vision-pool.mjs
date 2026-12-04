@@ -26,6 +26,24 @@
  * the owner already stores (or the Worker's own AI binding).
  */
 
+/** GitHub Models ids that read pictures, tried (never trusted) when its catalog cannot be read. */
+const GITHUB_KNOWN_VISION = Object.freeze(["openai/gpt-4.1-mini", "openai/gpt-4o-mini", "meta/llama-3.2-11b-vision-instruct", "microsoft/phi-4-multimodal-instruct"]);
+
+/**
+ * Gemini ids, best first: the "-latest" aliases (never retired), then the newest version, flash before
+ * flash-lite before pro. A 404 on one (a model "no longer available to new users") moves to the next.
+ * @param {string} id
+ * @returns {[number, number]}
+ */
+export function geminiRank(id) {
+  const version = /latest/.test(id) ? 99 : Number((/gemini-(\d+(?:\.\d+)?)/.exec(id) ?? [])[1] ?? 0);
+  const tier = /flash-lite/.test(id) ? 1 : /flash/.test(id) ? 0 : /pro/.test(id) ? 2 : 3;
+  return [-version, tier];
+}
+
+/** Workers AI vision ids tried when the account's model search is not available. */
+const WORKERS_AI_KNOWN_VISION = Object.freeze(["@cf/meta/llama-3.2-11b-vision-instruct", "@cf/llava-hf/llava-1.5-7b-hf"]);
+
 /** The chain, in the mission's order. */
 export const VISION_ORDER = Object.freeze(["groq", "gemini", "github", "workers-ai", "openrouter", "mistral"]);
 
@@ -39,7 +57,7 @@ const LIST_TTL_MS = 6 * 60 * 60 * 1000;
 const VISION_NAME = /vision|llama-?4|llava|qwen.*(vl|-vl)|scout|maverick|pixtral|gemma-?3|gpt-4o|gpt-4\.1|phi-4.*(multimodal|vision)|internvl|molmo|idefics|granite.*vision|gemini/i;
 
 /** Model ids that are not chat-with-a-picture even though their family matches. */
-const NOT_VISION = /embed|tts|whisper|audio|rerank|moderation|image-generation|dall-e|stable-diffusion|flux|guard|aqa|live|veo|imagen|nano-banana|computer-use|search/i;
+const NOT_VISION = /embed|tts|whisper|audio|rerank|moderation|image-generation|dall-e|stable-diffusion|flux|guard|aqa|live|veo|imagen|nano-banana|computer-use|search|-image(-|$)|image-generation|image-preview|robotics|deep-research|learnlm|gemma/i;
 
 /** @param {string} id @param {RegExp} [match] @param {RegExp} [not] */
 export function looksLikeVision(id, match = VISION_NAME, not = NOT_VISION) {
@@ -169,14 +187,14 @@ function providerSpecs() {
       label: "Gemini",
       keyEnv: "GEMINI_API_KEY",
       style: "gemini",
+      models: 5,
       async list(key, fetcher) {
         const data = await getJson(fetcher, `https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key=${encodeURIComponent(key)}`, {});
         const ids = (data?.models ?? [])
           .filter((/** @type {any} */ m) => (m?.supportedGenerationMethods ?? []).includes("generateContent"))
           .map((/** @type {any} */ m) => String(m?.name ?? "").replace(/^models\//, ""));
-        // Flash first: 20 requests a day per model on the owner's key, so a second model is a second day's worth.
-        const rank = (/** @type {string} */ id) => (/flash-lite/.test(id) ? 1 : /flash/.test(id) ? 0 : /pro/.test(id) ? 2 : 3);
-        return ids.sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
+        // 20 requests a day per model on the owner's key: newest flash first, and several ids so a second model is a second day's worth.
+        return ids.sort((a, b) => { const [va, ta] = geminiRank(a); const [vb, tb] = geminiRank(b); return va - vb || ta - tb || a.localeCompare(b); });
       },
     },
     {
@@ -188,27 +206,38 @@ function providerSpecs() {
       keyEnv: "GITHUB_MODELS_TOKEN",
       style: "openai",
       chatUrl: "https://models.github.ai/inference/chat/completions",
-      async list(key, fetcher) {
-        const data = await getJson(fetcher, "https://models.github.ai/catalog/models", { authorization: `Bearer ${key}`, accept: "application/json" });
-        const rows = Array.isArray(data) ? data : (data?.models ?? data?.data ?? []);
+      async list(key, fetcher, env, note) {
+        // The catalog wants GitHub's API headers; a bare Accept got a plain-text "OK" back (run 47229703712:
+        // "unreadable model list: OK"). Whatever comes back, an unreadable catalog must not end the provider:
+        // the known vision ids are tried and a retired one answers 404 and is skipped.
+        let rows = [];
+        try {
+          const data = await getJson(fetcher, "https://models.github.ai/catalog/models", { authorization: `Bearer ${key}`, accept: "application/vnd.github+json", "x-github-api-version": "2022-11-28" });
+          rows = Array.isArray(data) ? data : (data?.models ?? data?.data ?? []);
+        } catch (error) {
+          note?.(`catalog unreadable (${short(error, 100)}); trying the known vision models`);
+        }
         const visionById = rows.filter((/** @type {any} */ m) => {
-          const caps = m?.capabilities ?? m?.supported_input_modalities ?? m?.input_modalities ?? [];
+          const caps = m?.supported_input_modalities ?? m?.capabilities ?? m?.input_modalities ?? [];
           const list = Array.isArray(caps) ? caps : Object.entries(caps).filter(([, v]) => v).map(([k]) => k);
           return list.some((/** @type {any} */ c) => /image|vision/i.test(String(c)));
         });
         const ids = (visionById.length ? visionById : rows).map((/** @type {any} */ m) => m?.id ?? m?.name).filter(Boolean);
-        return ids;
+        return ids.length ? ids : GITHUB_KNOWN_VISION;
       },
     },
     {
       id: "workers-ai",
       label: "Workers AI",
+      noFilter: true,
       keyEnv: "",
       style: "workers-ai",
       // The AI binding has no model list of its own: discovery is the account's models search when a
       // Cloudflare API token is stored, otherwise the binding itself is asked which ids run (see probe).
       async list(key, fetcher, env) {
-        if (!env.CF_ACCOUNT_ID || !env.CF_AI_TOKEN) return [];
+        // The runner has no binding: the Worker's vision route (worker/vision-relay.mjs) picks its own model.
+        if (!env.AI?.run && env.ZUPONA_VISION_ENDPOINT) return ["relay"];
+        if (!env.CF_ACCOUNT_ID || !env.CF_AI_TOKEN) return WORKERS_AI_KNOWN_VISION;
         const data = await getJson(
           fetcher,
           `https://api.cloudflare.com/client/v4/accounts/${env.CF_ACCOUNT_ID}/ai/models/search?per_page=100`,
@@ -267,6 +296,22 @@ async function askOnce(spec, { key, model, question, images, fetcher, env, sleep
     return String(data?.candidates?.[0]?.content?.parts?.map((/** @type {any} */ p) => p?.text ?? "").join("") ?? "");
   }
 
+  if (spec.style === "workers-ai" && !env.AI?.run && env.ZUPONA_VISION_ENDPOINT) {
+    // Through the Worker (voice ticket in the URL): one picture per call, the Worker caps looks per film.
+    if (images.length !== 1) throw Object.assign(new Error("Workers AI looks at one picture at a time"), { status: 501, single: true });
+    const picture = await imageBase64(fetcher, images[0]).catch(() => null);
+    const res = await fetcher(env.ZUPONA_VISION_ENDPOINT, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ question, image: picture ? `data:${picture.mimeType};base64,${picture.data}` : images[0] }),
+    });
+    const text = await res.text().catch(() => "");
+    if (!res.ok) throw Object.assign(new Error(`${res.status} ${text.slice(0, 180)}`), { status: res.status, daily: res.status === 429 });
+    const data = JSON.parse(text);
+    if (!data?.text) throw Object.assign(new Error("the Worker's vision route returned no text"), { status: 502 });
+    return String(data.text);
+  }
+
   if (spec.style === "workers-ai") {
     if (!env.AI?.run) throw Object.assign(new Error("no AI binding (env.AI) in this runtime"), { status: 501 });
     let reply;
@@ -281,10 +326,15 @@ async function askOnce(spec, { key, model, question, images, fetcher, env, sleep
     return String(data?.response ?? data?.result?.response ?? (data && !Array.isArray(data) && data.text) ?? (typeof reply === "string" ? reply : JSON.stringify(reply)));
   }
 
+  // Send the bytes as data: URLs (a stock site may refuse a provider's fetch); fall back to the URL itself.
+  const inline = await Promise.all(images.map(async (url) => {
+    const b = await imageBase64(fetcher, url).catch(() => null);
+    return b ? `data:${b.mimeType};base64,${b.data}` : url;
+  }));
   const res = await fetcher(spec.chatUrl, {
     method: "POST",
     headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
-    body: JSON.stringify(openAiBody(model, question, images)),
+    body: JSON.stringify(openAiBody(model, question, inline)),
   });
   const text = await res.text().catch(() => "");
   if (!res.ok) {
@@ -316,13 +366,15 @@ export function visionPoolFromEnv(env = {}, o = {}) {
   /** @type {{ provider: string, model: string | null, status: number | null, message: string }[]} */
   const errors = [];
   const spent = new Set();
+  /** Provider|model pairs that answered 404 (retired) or used their free day up: not asked again this run. */
+  const dead = new Set();
   let lastGood = "";
   /** @type {Map<string, { at: number, models: string[] }>} */
   const lists = new Map();
 
   /** The key for a provider, when this runtime has one. */
   function keyOf(spec) {
-    if (spec.id === "workers-ai") return env.AI?.run ? "binding" : "";
+    if (spec.id === "workers-ai") return env.AI?.run ? "binding" : env.ZUPONA_VISION_ENDPOINT ? "relay" : "";
     const own = spec.keyEnv ? String(env[spec.keyEnv] ?? "") : "";
     if (own) return own;
     // GitHub Actions already hands the job a token; GitHub Models accepts it (models:read).
@@ -343,13 +395,13 @@ export function visionPoolFromEnv(env = {}, o = {}) {
     if (hit && now() - hit.at < LIST_TTL_MS) return hit.models;
     let ids = [];
     try {
-      ids = await spec.list(key, fetcher, env);
+      ids = await spec.list(key, fetcher, env, (/** @type {string} */ m) => recordError(spec.id, null, new Error(m)));
     } catch (error) {
       recordError(spec.id, null, error);
       lists.set(`${spec.id}|${key.slice(-6)}`, { at: now(), models: [] });
       return [];
     }
-    const models = pickVisionIds(ids, maxModels);
+    const models = spec.noFilter ? ids.slice(0, maxModels) : pickVisionIds(ids, Math.max(maxModels, spec.models ?? 0));
     if (!models.length && ids.length) recordError(spec.id, null, new Error(`its model list names no vision model (${ids.slice(0, 6).join(", ")})`));
     lists.set(`${spec.id}|${key.slice(-6)}`, { at: now(), models });
     return models;
@@ -368,8 +420,8 @@ export function visionPoolFromEnv(env = {}, o = {}) {
       if (spent.has(spec.id)) { tried.push(`${spec.label}: out for this run`); continue; }
       const key = keyOf(spec);
       if (!key) { tried.push(`${spec.label}: no ${spec.keyEnv || "binding"}`); continue; }
-      const models = spec.model ? [spec.model] : await modelsOf(spec, key);
-      if (!models.length) { tried.push(`${spec.label}: no model`); continue; }
+      const models = (await modelsOf(spec, key)).filter((m) => !dead.has(`${spec.id}|${m}`));
+      if (!models.length) { tried.push(`${spec.label}: no model left`); continue; }
       for (const model of models) {
         const st = state.find((s) => s.id === spec.id);
         if (st) { st.attempts += 1; st.model = model; }
@@ -379,8 +431,17 @@ export function visionPoolFromEnv(env = {}, o = {}) {
           return text;
         } catch (error) {
           const entry = recordError(spec.id, model, error);
-          if (isDayGone(error)) { spent.add(spec.id); tried.push(`${spec.label}: day used up`); break; }
-          if (isBadModel(error)) { tried.push(`${spec.label} ${model}: ${entry.status ?? "bad model"}`); continue; }
+          // The free day is counted per model (20 a day on Gemini): this model is done, the next one is not.
+          if (isDayGone(error)) {
+            dead.add(`${spec.id}|${model}`);
+            tried.push(`${spec.label} ${model}: day used up`);
+            if (models.every((m) => dead.has(`${spec.id}|${m}`))) spent.add(spec.id);
+            continue;
+          }
+          // A retired or unknown id (404 "no longer available") is skipped for the rest of the run; the next id is tried.
+          if (isBadModel(error)) { dead.add(`${spec.id}|${model}`); tried.push(`${spec.label} ${model}: ${entry.status ?? "bad model"}`); continue; }
+          // The Worker route looks at one picture; a batch is not its job: leave it for a one-picture look.
+          if (error?.single) { tried.push(`${spec.label}: one picture at a time`); errors.pop(); break; }
           tried.push(`${spec.label} ${model}: ${entry.status ?? "failed"}`);
           // A picture the provider cannot fetch is not a reason to burn every other provider's day.
           if (/picture \d\d\d/.test(entry.message)) break;

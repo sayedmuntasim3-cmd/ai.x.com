@@ -247,6 +247,7 @@ export async function scorePictures(first, second, third) {
       const promptLines = [];
       promptLines.push("You score pictures for a documentary. For each shot, given its sentence and numbered candidate pictures (by URL), return JSON only:");
       promptLines.push('{ "shots": [ { "key": "<shot key>", "scores": [ { "index": <0-based>, "score": <0-10>, "reason": "<one line>" } ] } ] }');
+      promptLines.push("The pictures are attached to this message in the order listed below (shot by shot, index 0 first).");
       promptLines.push("Score 0-10 how well the picture shows the sentence's subject, place, year and action. 7 or more means it shows it.");
       for (const p of b) {
         promptLines.push(`\nShot ${p.key}: "${p.sentence}"`);

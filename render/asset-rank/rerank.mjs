@@ -1095,11 +1095,39 @@ export async function rerankRun(o) {
     const pool = Math.max(1, Number(env.ZUPONA_VISION_POOL) || 3);
     const visionCache = createVisionCache();
     let silent = 0;
+    // Few requests, many pictures: the free Gemini day is 20 requests a model, so the eyes read several shots'
+    // pictures in ONE request (the batched path of vision-picker) and fall back to one-picture looks only for
+    // shots nobody could read. ZUPONA_VISION_BATCH shots per request (default 6; 1 = one picture at a time).
+    const batchShots = Number(env.ZUPONA_VISION_BATCH ?? 6);
+    const batchModel = typeof (/** @type {any} */ (o).eyes?.model) === "function" ? /** @type {any} */ (o).eyes.model : null;
+    /** @type {Map<any, any>} */
+    const batched = new Map();
+    if (batchModel && batchShots > 1) {
+      const eligible = plan.filter((p) => p.s.sentence && p.ranked.length);
+      let quiet = 0;
+      for (let i = 0; i < eligible.length && quiet < 2; i += batchShots) {
+        const group = eligible.slice(i, i + batchShots);
+        let rs;
+        try { rs = await scorePictures(batchModel, group.map((p) => ({ key: String(p.s.id ?? "shot"), sentence: String(p.s.sentence || p.s.heard || ""), candidates: p.ranked.slice(0, pool).map((x) => x.c) })), { cache: visionCache, pool, batch: batchShots, minScore: VISION_MIN_SCORE }); }
+        catch { rs = []; }
+        const got = rs.reduce((/** @type {number} */ n, /** @type {any} */ r) => n + (r.scored ?? 0), 0);
+        quiet = got ? 0 : quiet + 1;
+        group.forEach((p, gi) => { if (rs[gi]?.scored) batched.set(p, rs[gi]); });
+      }
+    }
     for (const p of plan) {
       if (!p.s.sentence || !p.ranked.length) continue;
       let r;
-      try { r = await visionScoreShot(p.s, p.ranked.slice(0, pool).map((x) => x.c), /** @type {any} */ (o.look), visionCache, pool); }
-      catch (e) { visionStats.stopped = String(/** @type {any} */ (e)?.message ?? e).slice(0, 400); break; }
+      const hit = batched.get(p);
+      if (hit) {
+        /** @type {Map<string, { score: number | null, reason: string }>} */
+        const scores = new Map();
+        for (const sc of hit.scores ?? []) { const cid = String(sc.candidate?.id ?? sc.candidate ?? ""); if (cid) scores.set(cid, { score: sc.score ?? null, reason: String(sc.reason ?? "").slice(0, 160) }); }
+        r = { scores, best: hit.bestScore ?? null, scored: hit.scored ?? 0 };
+      } else {
+        try { r = await visionScoreShot(p.s, p.ranked.slice(0, pool).map((x) => x.c), /** @type {any} */ (o.look), visionCache, pool); }
+        catch (e) { visionStats.stopped = String(/** @type {any} */ (e)?.message ?? e).slice(0, 400); break; }
+      }
       visionStats.scored += r.scored;
       visionStats.shots += 1;
       silent = r.scored ? 0 : silent + 1;
