@@ -115,3 +115,20 @@ test("uploadKit: a film whose title the opening never pays fails the contract, a
   assert.equal(typeof contract.ok, "boolean");
   if (!contract.ok) assert.match(String(contract.detail), /never say/);
 });
+
+test("fact titles come from the film's own facts, pass the title rules, and each thumbnail gets a title that does not repeat it", async () => {
+  const { factTitles, pairTitles, titleCheck, uploadKit } = await import("../src/upload-kit.mjs");
+  const narration = "About 1 ,600 people packed the lobby. They came to dance. It was a small change in how a few steel rods were arranged. It would have supported only about 60 % of the load. In the end, 114 people died and 216 were injured.";
+  const topic = "Hyatt Regency walkway collapse, Kansas City, 1981";
+  const titles = factTitles({ topic, narration });
+  assert.ok(titles.includes("How A Small Change Killed 114 People"), JSON.stringify(titles));
+  assert.ok(titles.every((t) => !/\b600\b/.test(t)), "never a cut number");
+  assert.ok(titles.filter((t) => titleCheck(t).ok).length >= 4, JSON.stringify(titles.map((t) => [t, titleCheck(t).problems])));
+  // Nothing is said, nothing is claimed: no toll in the words, no toll in a title.
+  assert.ok(factTitles({ topic, narration: "The hotel opened in 1980." }).every((t) => !/Died|Killed|Dead/.test(t)));
+  const pairs = pairTitles(["Hyatt Regency Collapse: How 114 People Died", "How A Small Change Killed 114 People", "Hyatt Regency Collapse: Built to Hold Only 60%"], [{ id: "TH-A", words: "114 DEAD" }, { id: "TH-B", words: "A SMALL CHANGE" }]);
+  assert.equal(pairs[0].title, "Hyatt Regency Collapse: Built to Hold Only 60%", "the 114 thumbnail is tested with a title that does not say 114");
+  assert.equal(pairs[1].title, "Hyatt Regency Collapse: How 114 People Died");
+  const kit = uploadKit({ topic, scenes: [{ sc: "SC0001", start: 0, end: 20, narration }], durationSeconds: 20, candidates: [topic] });
+  assert.equal(kit.pairs.length, 3);
+});

@@ -317,16 +317,32 @@ export function keyNumbers(narration) {
   return out.sort((a, b) => rank[a.kind] - rank[b.kind] || a.at - b.at);
 }
 
-/** Lines that only move the telling along ("Let's start with the building.") never go on a thumbnail. */
-const SIGNPOST = /^(let'?s|so|now|here|there (is|was|were) (a|another)|what|why|how|it was not|it paused|then came|first|next|finally|and)\b/i;
+/** Lines that only move the telling along ("Let's start with the building.", "Keep that in mind.") never go on a thumbnail. */
+const SIGNPOST = /^(let'?s|so|now|here|there (is|was|were) (a|another)|what|why|how|it was not|it is not|it paused|first|next|finally|and|keep|remember|think|look|imagine|consider|notice|picture|this is|that is|that's|these are|those are)\b/i;
 /** A small cause with a big effect: the niche's strongest thumbnail idea, said in the film's own words. */
-const SMALL_CAUSE = /\b(?:a|one|single|the)\s+((?:small|tiny|single|simple|minor|last-minute|one)\s+)?(change|tweak|mistake|error|bolt|rod|weld|crack|decision|shortcut|gap|leak|valve|spark|o-ring|seal|nut|pin|switch|calculation|phone call)\b/i;
+const SMALL_CAUSE = /\b(a|one|single)\s+((?:small|tiny|single|simple|minor|last-minute)\s+)?(change|tweak|mistake|error|bolt|rod|weld|crack|decision|shortcut|gap|leak|valve|spark|o-ring|seal|nut|pin|switch|calculation|phone call)\b/gi;
+/** Words of failure and loss: a short line that has them is the story's turn ("IT DID NOT CLOSE"). */
+const TURN = /\b(not|never|nobody|no one|failed|fell|broke|collapsed|exploded|burst|sank|died|dead|gave way|came down|too late)\b/i;
+
+/**
+ * The small cause the film itself names, never one it denies ("That is not a single mistake." is no cause). Pure.
+ * @param {string} text
+ */
+export function smallCause(text) {
+  for (const m of String(text ?? "").matchAll(SMALL_CAUSE)) {
+    const before = text.slice(Math.max(0, (m.index ?? 0) - 24), m.index);
+    if (/\b(not|never|no|isn't|wasn't|nor)\s+(\w+\s+)?$/i.test(before)) continue;
+    return `${m[1]} ${m[2] ?? ""}${m[3]}`.replace(/\s+/g, " ").toUpperCase();
+  }
+  return "";
+}
 
 /**
  * Three thumbnail lines (2–4 words each) drawn from the film's own words, one per concept:
  *   [0] the stake: the starkest key number ("114 DEAD", never a cut "600 PEOPLE");
- *   [1] the mechanism: a small cause in the film's words ("A SMALL CHANGE"), else a share ("ONLY 30%");
- *   [2] the story: the shortest strong sentence ("THEY CAME TO DANCE"), else the event's name.
+ *   [1] the mechanism: a small cause the film names ("A SMALL CHANGE"), else a share ("ONLY 60%"), else the
+ *       short line where it failed ("IT DID NOT CLOSE");
+ *   [2] the story: the strongest short sentence left ("THEY CAME TO DANCE"), else the place and year.
  * Nothing is invented: every line is the narration's own words or its own number. Pure.
  * @param {string} narration @param {string} topic @returns {string[]}
  */
@@ -335,24 +351,28 @@ export function filmThumbWords(narration, topic) {
   const numbers = keyNumbers(text);
   const sentences = text.split(/(?<=[.!?])\s+/).map((x) => x.trim()).filter(Boolean);
   const name = String(topic ?? "").split(/[,:(]/)[0].replace(/^the\s+/i, "").split(/\s+/).slice(0, 3).join(" ");
-  const year = /\b(1[89]\d\d|20\d\d)\b/.exec(text)?.[1] ?? /\b(1[89]\d\d|20\d\d)\b/.exec(String(topic ?? ""))?.[1];
+  const year = /\b(1[89]\d\d|20\d\d)\b/.exec(String(topic ?? ""))?.[1] ?? /\b(1[89]\d\d|20\d\d)\b/.exec(text)?.[1];
+  const place = String(topic ?? "").split(",").slice(1).map((x) => x.trim()).find((x) => x && !/^\d+$/.test(x));
   const fits = (/** @type {string} */ x) => { const n = x.split(/\s+/).filter(Boolean).length; return n >= 2 && n <= 4 && x.length <= 26; };
   /** @type {string[]} */
   const out = [];
   const add = (/** @type {string | undefined} */ x) => { const t = String(x ?? "").replace(/[.!?"“”]/g, "").replace(/\s+/g, " ").trim().toUpperCase(); if (t && fits(t) && !out.includes(t)) { out.push(t); return true; } return false; };
+  // The short lines, strongest first: a turn (failure, loss, "not") outranks a mood line; an elliptical "were not." is weak.
+  const lines = sentences
+    .map((x, i) => ({ x: x.replace(/[.!?"“”]/g, "").trim(), i }))
+    .filter(({ x }) => /^[A-Z]/.test(x) && !SIGNPOST.test(x) && fits(x) && !/^(it|this|that)\s+(is|was)\b/i.test(x))
+    .map((l) => ({ ...l, score: (TURN.test(l.x) ? 2 : 0) + (/\b(did|was|were|had|\w+ed)\b/i.test(l.x) ? 1 : 0) - (/\b(not|never)$/i.test(l.x) ? 3 : 0) }))
+    .sort((a, b) => b.score - a.score || a.i - b.i);
   // [0] the stake.
   if (!numbers.some((n) => add(n.words))) add(year && name ? `${name.split(" ")[0]} ${year}` : name);
   // [1] the mechanism.
-  const cause = SMALL_CAUSE.exec(text);
-  const causeWords = cause ? `${/^(a|one|single)$/i.test(cause[0].split(/\s+/)[0]) ? cause[0].split(/\s+/)[0] : "ONE"} ${cause[1] ?? ""}${cause[2]}` : "";
-  if (!(cause && add(causeWords)) && !numbers.filter((n) => n.kind === "share").some((n) => add(n.words))) {
-    // No cause and no share in the words: the place and the year, both said in the topic (never a made-up claim).
-    const place = String(topic ?? "").split(",").slice(1).map((x) => x.trim()).find((x) => x && !/^\d+$/.test(x));
+  const turn = lines.find((l) => TURN.test(l.x) && l.score > 0);
+  if (!add(smallCause(text)) && !numbers.filter((n) => n.kind === "share").some((n) => add(n.words)) && !(turn && add(turn.x))) {
+    // No cause and no share in the words: another number, then the place and the year (never a made-up claim).
     if (!numbers.slice(1).some((n) => add(n.words)) && !(place && year && add(`${place} ${year}`))) add(year ? `${name.split(" ")[0]} ${year}` : name);
   }
   // [2] the story.
-  const short = sentences.map((x) => x.replace(/[.!?"“”]/g, "").trim()).filter((x) => !SIGNPOST.test(x) && !/\?$/.test(x) && fits(x) && !/^(it|this|that)\s+(is|was)\b/i.test(x));
-  if (!short.some((x) => add(x))) add(name);
+  if (!lines.some((l) => add(l.x)) && !(place && year && add(`${place} ${year}`))) add(name);
   while (out.length < 3) if (!add(out.length === 0 ? name : year ? `${name.split(" ")[0]} ${year}`.trim() : `${name.split(" ")[0]} DISASTER`)) out.push(`${name.split(" ")[0] || "THE"} STORY`.toUpperCase());
   return out.slice(0, 3);
 }
