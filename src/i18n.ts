@@ -32,6 +32,13 @@ const S: Record<string, Pair> = {
   "home.start": ["Start creating", "বানানো শুরু করুন"],
   "home.films": ["My films", "আমার ফিল্ম"],
 
+  // Preview (the card beside the brief sheet)
+  "preview.title": ["Your documentary preview", "আপনার ডকুমেন্টারির প্রিভিউ"],
+  "preview.films": ["My films", "আমার ফিল্ম"],
+  "preview.story": ["Story structure", "গল্পের গঠন"],
+  "preview.chapters": ["chapters", "অধ্যায়"],
+  "preview.updates": ["Updates as you shape your film.", "আপনি যেভাবে সাজাবেন, প্রিভিউ সেভাবেই বদলাবে।"],
+
   // Create
   "create.title": ["Create your film", "আপনার ফিল্ম বানান"],
   "create.sub": [
@@ -40,10 +47,10 @@ const S: Record<string, Pair> = {
   ],
   "create.step.idea.1": ["1 · Describe your idea", "১ · আপনার আইডিয়া লিখুন"],
   "create.step.idea.2": ["2 · Length", "২ · দৈর্ঘ্য"],
-  "create.step.idea.3": ["3 · Create film", "৩ · ফিল্ম বানান"],
+  "create.step.idea.3": ["Create film", "ফিল্ম বানান"],
   "create.step.voice.1": ["1 · Choose or record your voice", "১ · আপনার কণ্ঠ বেছে নিন বা রেকর্ড করুন"],
   "create.step.voice.2": ["2 · What is it about?", "২ · বিষয়টা কী?"],
-  "create.step.voice.3": ["3 · Create film", "৩ · ফিল্ম বানান"],
+  "create.step.voice.3": ["Create film", "ফিল্ম বানান"],
   "create.more": ["More options", "আরও অপশন"],
   "create.more.help": [
     "Idea system, age system, style and music change the finished film. Leave them as they are if unsure.",
