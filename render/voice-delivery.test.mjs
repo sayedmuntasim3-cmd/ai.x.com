@@ -50,7 +50,7 @@ test("a film that lacks things is listed 'missing: ...' in delivery.json/.md and
     const rec = writeDelivery({ out: f.out, facts: g.facts, log: (l) => lines.push(l) });
     assert.deepEqual(rec.missing, ["thumbnails", "kit", "srt", "judge"]);
     assert.deepEqual(rec.warnings, ["shorts"]);
-    assert.match(rec.line, /^missing: 3 thumbnails, the upload kit, the \.srt subtitles, the judge$/);
+    assert.match(rec.line, /^missing: 3 thumbnails, the upload kit, the .srt subtitles, the reference judge$/);
     assert.match(rec.lineBn, /^বাদ পড়েছে:/);
     assert.match(readFileSync(join(f.out, "delivery.md"), "utf8"), /MISSING: The upload kit was not made\./);
     const report = JSON.parse(readFileSync(join(f.out, "film.report.json"), "utf8"));

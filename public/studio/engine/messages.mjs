@@ -408,7 +408,7 @@ export const MESSAGES = Object.freeze({
   "delivery.shotMatch.name": { en: () => `the shot-script match`, bn: () => `শট-স্ক্রিপ্ট মিল` },
   "delivery.shotMatch.ok": { en: () => `The shot script and the crew were matched to the shots.`, bn: () => `শট-স্ক্রিপ্ট ও ক্রু শটের সাথে মেলানো হয়েছে।` },
   "delivery.shotMatch.missing": { en: (p) => `No shot-script / crew match line was recorded.`, bn: (p) => `শট-স্ক্রিপ্ট / ক্রু মেলানোর কোনো লাইন নেই।` },
-  "delivery.judge.name": { en: () => `the judge`, bn: () => `জাজ` },
+  "delivery.judge.name": { en: () => `the reference judge`, bn: () => `রেফারেন্স জাজ` },
   "delivery.judge.ok": { en: () => `The reference judge watched the film.`, bn: () => `রেফারেন্স জাজ ফিল্মটি দেখেছে।` },
   "delivery.judge.missing": { en: (p) => `The judge did not run: ${p.why}.`, bn: (p) => `জাজ চলেনি: ${p.why}।` },
   "delivery.judge.warn": { en: () => `The full judge could not read the film, so it judged the contact sheet only.`, bn: () => `পুরো জাজ ফিল্মটি পড়তে পারেনি, তাই শুধু কনট্যাক্ট শিট দেখে বিচার করেছে।` },
