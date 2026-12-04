@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { checkTicket, checkVoiceRequest, handleVoice, makeTicket, PART_SIZE, partsFor } from "./voice-api.mjs";
+import { byteRange, checkTicket, checkVoiceRequest, handleVoice, makeTicket, PART_SIZE, partsFor } from "./voice-api.mjs";
 
 /** An R2 bucket with get/put/list and multipart uploads, enough for the voice routes. */
 function fakeBucket() {
@@ -11,7 +11,7 @@ function fakeBucket() {
   const obj = (/** @type {Uint8Array} */ b) => ({ size: b.byteLength, body: new Blob([b]).stream(), text: async () => new TextDecoder().decode(b) });
   return {
     files,
-    async get(/** @type {string} */ k) { const b = files.get(k); return b ? obj(b) : null; },
+    async get(/** @type {string} */ k, /** @type {any} */ o) { const b = files.get(k); if (!b) return null; const r = o?.range; return obj(r ? b.slice(r.offset, r.offset + r.length) : b); },
     async put(/** @type {string} */ k, /** @type {string} */ v) { files.set(k, typeof v === "string" ? new TextEncoder().encode(v) : v); },
     async delete(/** @type {string[]} */ keys) { for (const k of [keys].flat()) files.delete(k); },
     async list(/** @type {any} */ o) {
@@ -146,6 +146,14 @@ test("upload in pieces, the film starts on GitHub, the runner reports and sends 
   assert.equal(dl.status, 200);
   assert.deepEqual(dl.data, film);
   assert.match(String(dl.headers.get("content-disposition")), /From 40 to a Lamborghini\.mp4/);
+  // The player streams and seeks: a byte range comes back as 206 with only those bytes.
+  assert.equal(dl.headers.get("accept-ranges"), "bytes");
+  const part = await call(env, "GET", view.data.download, { headers: { range: "bytes=100-199" } });
+  assert.equal(part.status, 206);
+  assert.equal(part.headers.get("content-range"), "bytes 100-199/4096");
+  assert.equal(part.headers.get("content-length"), "100");
+  assert.equal(part.data.byteLength, 100);
+  assert.equal((await call(env, "GET", view.data.download, { headers: { range: "bytes=5000-" } })).status, 416);
   // A download ticket cannot read the recording or report progress.
   const dlTicket = new URL(view.data.download, "https://x").searchParams.get("ticket");
   assert.equal((await call(env, "GET", `/api/voice/${ID}/audio?ticket=${dlTicket}`)).status, 401);
@@ -682,4 +690,15 @@ test("the reference judge rides on the film: saved by the runner, shown to the o
   const ref = await call(env, "GET", `/api/voice/${ID}/reference?ticket=${rt}`);
   assert.equal(ref.status, 200);
   assert.deepEqual(ref.data.records, []);
+});
+
+test("a byte range is read the way browsers send it", () => {
+  assert.deepEqual(byteRange("bytes=0-", 1000), { start: 0, end: 999 });
+  assert.deepEqual(byteRange("bytes=10-19", 1000), { start: 10, end: 19 });
+  assert.deepEqual(byteRange("bytes=900-5000", 1000), { start: 900, end: 999 });
+  assert.deepEqual(byteRange("bytes=-100", 1000), { start: 900, end: 999 });
+  assert.equal(byteRange(null, 1000), null);
+  assert.equal(byteRange("bytes=0-1,5-9", 1000), null);
+  assert.equal(byteRange("bytes=1000-", 1000), "bad");
+  assert.equal(byteRange("bytes=50-10", 1000), "bad");
 });
