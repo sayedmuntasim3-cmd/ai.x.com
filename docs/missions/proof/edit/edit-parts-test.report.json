@@ -1,23 +1,23 @@
 {
- "file": "edit-reel.mp4",
+ "file": "edit-parts-test.mp4",
  "durationSeconds": 60,
  "width": 1280,
  "height": 720,
  "fps": 30,
  "stats": {
   "clips": 19,
-  "cards": 1,
+  "cards": 0,
   "black": 0,
   "scenes": 6,
-  "segmentsRendered": 20,
+  "segmentsRendered": 19,
   "segmentsCached": 0,
-  "audioRendered": 17,
+  "audioRendered": 16,
   "clipsFailed": 0,
   "transitions": 1,
-  "designedShots": 1,
+  "designedShots": 0,
   "depthShots": 0,
   "edit": {
-   "punchIns": 9,
+   "punchIns": 0,
    "shakes": 0,
    "glitches": 0
   }
@@ -151,8 +151,7 @@
    "end": 35,
    "frames": 150,
    "type": "clip",
-   "url": "https://reel.local/3.mp4",
-   "chapterTitle": "Chapter 2 · The Decision"
+   "url": "https://reel.local/3.mp4"
   },
   {
    "id": "SC0004-1.2",
@@ -169,8 +168,8 @@
    "scene": "SC0005",
    "shot": 1,
    "start": 40,
-   "end": 43,
-   "frames": 90,
+   "end": 45,
+   "frames": 150,
    "type": "clip",
    "url": "https://reel.local/4.mp4"
   },
@@ -178,21 +177,11 @@
    "id": "SC0005-1.2",
    "scene": "SC0005",
    "shot": 1,
-   "start": 43,
-   "end": 46,
-   "frames": 90,
+   "start": 45,
+   "end": 50,
+   "frames": 150,
    "type": "clip",
    "url": "https://reel.local/4.mp4"
-  },
-  {
-   "id": "SC0005-2",
-   "scene": "SC0005",
-   "shot": 2,
-   "start": 46,
-   "end": 50,
-   "frames": 120,
-   "type": "card",
-   "url": null
   },
   {
    "id": "SC0006-1",
@@ -228,12 +217,7 @@
  "score": {
   "cues": 2,
   "coveredShare": 1,
-  "turns": [
-   {
-    "at": 30,
-    "marked": true
-   }
-  ],
+  "turns": [],
   "unmarked": []
  },
  "voicedScenes": 6,
@@ -250,42 +234,28 @@
   "stereo": true,
   "channels": 2,
   "duckDb": -14,
-  "curtains": 1,
+  "curtains": 2,
   "music": true,
   "effects": true
  },
  "master": {
   "integratedLufs": -14,
   "truePeakDbtp": -1.4,
-  "loudnessRangeLu": 4.5,
+  "loudnessRangeLu": 4.6,
   "black": [],
   "freezes": [
    {
-    "start": 47.3,
-    "end": 49.7333
+    "start": 40.6333,
+    "end": 48.3333
    }
   ],
   "empty": [
    {
     "start": 2,
-    "end": 5.5,
-    "seconds": 3.5,
-    "brightness": 40.81,
-    "entropy": 0.466
-   },
-   {
-    "start": 11,
-    "end": 35.5,
-    "seconds": 24.5,
-    "brightness": 40.18,
-    "entropy": 0.59
-   },
-   {
-    "start": 40,
     "end": 57,
-    "seconds": 17,
-    "brightness": 36.88,
-    "entropy": 0.518
+    "seconds": 55,
+    "brightness": 39.73,
+    "entropy": 0.609
    }
   ],
   "channels": 2
@@ -305,15 +275,26 @@
     "value": 60
    },
    {
+    "code": "critic.designed",
+    "params": {
+     "value": 0,
+     "need": 1.2
+    },
+    "en": "Only 0 designed moments a minute; the house style needs 1.2.",
+    "bn": "মিনিটে মাত্র 0টি ডিজাইন করা মুহূর্ত; ঘরানার নিয়মে 1.2টি দরকার।",
+    "severity": "block",
+    "value": 0
+   },
+   {
     "code": "critic.frenetic",
     "params": {
-     "value": 19,
+     "value": 18,
      "max": 16
     },
-    "en": "One minute holds 19 cuts (the limit is 16): a montage burst, not a scene.",
-    "bn": "এক মিনিটে 19টি কাট আছে (সীমা 16): এটা মন্টাজ-বিস্ফোরণ, দৃশ্য নয়।",
+    "en": "One minute holds 18 cuts (the limit is 16): a montage burst, not a scene.",
+    "bn": "এক মিনিটে 18টি কাট আছে (সীমা 16): এটা মন্টাজ-বিস্ফোরণ, দৃশ্য নয়।",
     "severity": "warn",
-    "value": 19
+    "value": 18
    },
    {
     "code": "critic.opening",
@@ -331,14 +312,30 @@
     }
    },
    {
+    "code": "critic.law.unpaidLoop",
+    "params": {
+     "count": 1,
+     "at": 30,
+     "question": "What would you do with ten hours left and twelve thousand people downstream?"
+    },
+    "en": "1 question(s) the film asks are never answered (the first at 30 s: \"What would you do with ten hours left and twelve thousand people downstream?\"). A question that is opened must be paid before the end.",
+    "bn": "ফিল্মে 1টি প্রশ্ন তোলা হয়েছে কিন্তু উত্তর দেওয়া হয়নি (প্রথমটি 30 সেকেন্ডে: \"What would you do with ten hours left and twelve thousand people downstream?\")। যে প্রশ্ন তোলা হয়, তার উত্তর শেষের আগে দিতে হবে।",
+    "severity": "warn",
+    "value": {
+     "count": 1,
+     "at": 30,
+     "question": "What would you do with ten hours left and twelve thousand people downstream?"
+    }
+   },
+   {
     "code": "critic.relevanceUnmeasured",
     "params": {
-     "shots": 20
+     "shots": 19
     },
-    "en": "None of the 20 pictures was checked against the words (no vision model ran); the film is handed over unverified.",
-    "bn": "20টি ছবির একটিাও কথার সঙ্গে যাচাই হয়নি (কোনো ভিশন মডেল চলে নি); ফিল্মটি অযাচিত অবস্থায় দেওয়া হচ্ছে।",
+    "en": "None of the 19 pictures was checked against the words (no vision model ran); the film is handed over unverified.",
+    "bn": "19টি ছবির একটিাও কথার সঙ্গে যাচাই হয়নি (কোনো ভিশন মডেল চলে নি); ফিল্মটি অযাচিত অবস্থায় দেওয়া হচ্ছে।",
     "severity": "warn",
-    "value": 20
+    "value": 19
    },
    {
     "code": "critic.repeats",
@@ -354,13 +351,13 @@
    {
     "code": "critic.empty",
     "params": {
-     "count": 3,
-     "at": "2 s, 11 s, 40 s"
+     "count": 1,
+     "at": "2 s"
     },
-    "en": "3 stretch(es) of black or empty picture (2 s, 11 s, 40 s): no frame of a film may ever be black.",
-    "bn": "ছবিতে 3টি কালো বা খালি অংশ (2 s, 11 s, 40 s): ফিল্মের কোনো ফ্রেম কখনো কালো হতে পারে না।",
+    "en": "1 stretch(es) of black or empty picture (2 s): no frame of a film may ever be black.",
+    "bn": "ছবিতে 1টি কালো বা খালি অংশ (2 s): ফিল্মের কোনো ফ্রেম কখনো কালো হতে পারে না।",
     "severity": "block",
-    "value": 3
+    "value": 1
    },
    {
     "code": "critic.frozen",
@@ -371,16 +368,6 @@
     "bn": "ছবিতে ২ সেকেন্ড বা বেশি সময়ের 1টি জমে যাওয়া অংশ আছে।",
     "severity": "warn",
     "value": 1
-   },
-   {
-    "code": "critic.flicker",
-    "params": {
-     "count": 2
-    },
-    "en": "2 sudden brightness jump(s) inside a shot: flicker on playback.",
-    "bn": "একটি শটের ভেতরে 2 বার হঠাৎ উজ্জ্বলতা লাফিয়েছে: প্লেব্যাকে কাঁপুনি দেখাবে।",
-    "severity": "warn",
-    "value": 2
    },
    {
     "code": "critic.repeatWindow",
@@ -412,102 +399,102 @@
    {
     "code": "critic.unfilled",
     "params": {
-     "count": 13,
+     "count": 19,
      "floor": 85,
-     "worst": 19,
-     "ids": "SC0001-1, SC0002-1, SC0002-1.2, SC0002-1.3, SC0002-1.4"
+     "worst": 41,
+     "ids": "SC0001-1, SC0001-1.2, SC0001-1.3, SC0001-1.4, SC0002-1"
     },
-    "en": "13 picture shot(s) fill less than 85% of the frame (worst 19%): the picture sits small inside black or a white border (SC0001-1, SC0002-1, SC0002-1.2, SC0002-1.3, SC0002-1.4). A picture must fill the frame.",
-    "bn": "13টি ছবির শট ফ্রেমের 85%-এর কম ভরে (সবচেয়ে খারাপ 19%): ছবি কালো বা সাদা বর্ডারের ভেতরে ছোট হয়ে আছে (SC0001-1, SC0002-1, SC0002-1.2, SC0002-1.3, SC0002-1.4)। ছবি পুরো ফ্রেম ভরবে।",
+    "en": "19 picture shot(s) fill less than 85% of the frame (worst 41%): the picture sits small inside black or a white border (SC0001-1, SC0001-1.2, SC0001-1.3, SC0001-1.4, SC0002-1). A picture must fill the frame.",
+    "bn": "19টি ছবির শট ফ্রেমের 85%-এর কম ভরে (সবচেয়ে খারাপ 41%): ছবি কালো বা সাদা বর্ডারের ভেতরে ছোট হয়ে আছে (SC0001-1, SC0001-1.2, SC0001-1.3, SC0001-1.4, SC0002-1)। ছবি পুরো ফ্রেম ভরবে।",
     "severity": "block",
-    "value": 13
+    "value": 19
    },
    {
     "code": "critic.samePicture",
     "params": {
-     "count": 24,
-     "consecutive": 8,
-     "ids": "SC0001-1.3=SC0001-1.4, SC0001-1.3=SC0002-1.4, SC0002-1.2=SC0002-1.3, SC0002-1.2=SC0002-1.4"
+     "count": 58,
+     "consecutive": 12,
+     "ids": "SC0002-1=SC0002-1.2, SC0002-1=SC0002-1.3, SC0002-1=SC0002-1.4, SC0002-1=SC0004-1.2"
     },
-    "en": "24 pair(s) of shots show the same picture (8 of them back to back): SC0001-1.3=SC0001-1.4, SC0001-1.3=SC0002-1.4, SC0002-1.2=SC0002-1.3, SC0002-1.2=SC0002-1.4. A picture appears once in a film.",
-    "bn": "24 জোড়া শটে একই ছবি দেখানো হয়েছে (8টি পরপর): SC0001-1.3=SC0001-1.4, SC0001-1.3=SC0002-1.4, SC0002-1.2=SC0002-1.3, SC0002-1.2=SC0002-1.4। একটি ছবি ফিল্মে একবারই আসবে।",
+    "en": "58 pair(s) of shots show the same picture (12 of them back to back): SC0002-1=SC0002-1.2, SC0002-1=SC0002-1.3, SC0002-1=SC0002-1.4, SC0002-1=SC0004-1.2. A picture appears once in a film.",
+    "bn": "58 জোড়া শটে একই ছবি দেখানো হয়েছে (12টি পরপর): SC0002-1=SC0002-1.2, SC0002-1=SC0002-1.3, SC0002-1=SC0002-1.4, SC0002-1=SC0004-1.2। একটি ছবি ফিল্মে একবারই আসবে।",
     "severity": "block",
-    "value": 24
+    "value": 58
    },
    {
     "code": "critic.logo",
     "params": {
-     "count": 1,
-     "ids": "SC0001-1.4 (top-right)"
+     "count": 2,
+     "ids": "SC0003-1.2 (top-left), SC0004-1 (top-left)"
     },
-    "en": "A burned-in logo (a TV station's mark) is on screen in 1 clip(s): SC0001-1.4 (top-right). Reject the clip or crop the logo out.",
-    "bn": "1টি ক্লিপে পোড়ানো লোগো (টিভি চ্যানেলের চিহ্ন) দেখা যাচ্ছে: SC0001-1.4 (top-right)। ক্লিপ বাদ দিন বা লোগো কেটে ফেলুন।",
+    "en": "A burned-in logo (a TV station's mark) is on screen in 2 clip(s): SC0003-1.2 (top-left), SC0004-1 (top-left). Reject the clip or crop the logo out.",
+    "bn": "2টি ক্লিপে পোড়ানো লোগো (টিভি চ্যানেলের চিহ্ন) দেখা যাচ্ছে: SC0003-1.2 (top-left), SC0004-1 (top-left)। ক্লিপ বাদ দিন বা লোগো কেটে ফেলুন।",
     "severity": "block",
-    "value": 1
+    "value": 2
    },
    {
     "code": "critic.cast",
     "params": {
-     "count": 4,
-     "ids": "SC0001-1.2, SC0002-1.3, SC0003-1.2, SC0004-1.2",
-     "reason": "its colour cast sits 0.65 away from the film's own grade (cooler/greener than the rest)"
+     "count": 3,
+     "ids": "SC0003-1.2, SC0003-1.3, SC0003-1.4",
+     "reason": "its colour cast sits 0.41 away from the film's own grade (warmer/redder than the rest)"
     },
-    "en": "4 shot(s) with a colour cast the rest of the film does not have (SC0001-1.2, SC0002-1.3, SC0003-1.2, SC0004-1.2). its colour cast sits 0.65 away from the film's own grade (cooler/greener than the rest)",
-    "bn": "4টি শটে এমন রঙের আভা আছে যা বাকি ফিল্মে নেই (SC0001-1.2, SC0002-1.3, SC0003-1.2, SC0004-1.2)। its colour cast sits 0.65 away from the film's own grade (cooler/greener than the rest)",
-    "severity": "block",
-    "value": 4
+    "en": "3 shot(s) with a colour cast the rest of the film does not have (SC0003-1.2, SC0003-1.3, SC0003-1.4). its colour cast sits 0.41 away from the film's own grade (warmer/redder than the rest)",
+    "bn": "3টি শটে এমন রঙের আভা আছে যা বাকি ফিল্মে নেই (SC0003-1.2, SC0003-1.3, SC0003-1.4)। its colour cast sits 0.41 away from the film's own grade (warmer/redder than the rest)",
+    "severity": "warn",
+    "value": 3
    },
    {
     "code": "critic.hold",
     "params": {
-     "count": 5,
-     "ids": "SC0001-1.4, SC0002-1.4, SC0003-1.4, SC0004-1.2, SC0006-1.3",
+     "count": 6,
+     "ids": "SC0001-1.4, SC0002-1.4, SC0003-1.4, SC0004-1.2, SC0005-1.2, SC0006-1.3",
      "reason": "the same picture runs through 4 shots for 10 s (limit 9 s)"
     },
-    "en": "5 shot(s) holding one picture far too long (SC0001-1.4, SC0002-1.4, SC0003-1.4, SC0004-1.2, SC0006-1.3). the same picture runs through 4 shots for 10 s (limit 9 s)",
-    "bn": "5টি শটে একই ছবি অনেক বেশি সময় ধরে রাখা হয়েছে (SC0001-1.4, SC0002-1.4, SC0003-1.4, SC0004-1.2, SC0006-1.3)। the same picture runs through 4 shots for 10 s (limit 9 s)",
+    "en": "6 shot(s) holding one picture far too long (SC0001-1.4, SC0002-1.4, SC0003-1.4, SC0004-1.2, SC0005-1.2, SC0006-1.3). the same picture runs through 4 shots for 10 s (limit 9 s)",
+    "bn": "6টি শটে একই ছবি অনেক বেশি সময় ধরে রাখা হয়েছে (SC0001-1.4, SC0002-1.4, SC0003-1.4, SC0004-1.2, SC0005-1.2, SC0006-1.3)। the same picture runs through 4 shots for 10 s (limit 9 s)",
     "severity": "block",
-    "value": 5
+    "value": 6
    }
   ],
   "measures": {
    "agentFindings": 9,
    "agentBlocks": 6,
-   "unfilledShots": 13,
-   "samePictures": 24,
-   "logoShots": 1,
+   "unfilledShots": 19,
+   "samePictures": 58,
+   "logoShots": 2,
    "textOnBlackCards": 0,
    "seconds": 60,
-   "shots": 20,
-   "avgShot": 3,
+   "shots": 19,
+   "avgShot": 3.16,
    "longestShot": 5,
    "shortShare": 0,
-   "movingShare": 0.933,
-   "designedMoments": 2,
-   "designedPerMinute": 2,
+   "movingShare": 1,
+   "designedMoments": 0,
+   "designedPerMinute": 0,
    "cueCoverage": 1,
    "firstShot": 2.5,
    "cutsIn30": 12,
    "momentsIn30": 0,
    "lufs": -14,
    "truePeak": -1.4,
-   "lra": 4.5,
+   "lra": 4.6,
    "channels": 2,
    "fps": 30,
    "blurredShots": 0,
-   "flicker": 2,
+   "flicker": 0,
    "hook": {
-    "score": 7,
+    "score": 5,
     "beats": 12,
     "titleAt": null,
-    "designedFirstMinute": 2,
+    "designedFirstMinute": 0,
     "firstSentenceWords": 16
    },
-   "hookScore": 7,
-   "busiestMinute": 19,
+   "hookScore": 5,
+   "busiestMinute": 18,
    "deadMinutes": 0,
    "longestTypeRun": 0,
-   "chapterTurns": 1,
+   "chapterTurns": 0,
    "unmarkedTurns": 0,
    "scoreCoveredShare": 1,
    "longestQuiet": 0,
@@ -544,7 +531,7 @@
     {
      "id": "avgShot",
      "label": "average seconds per shot",
-     "value": 3,
+     "value": 3.2,
      "lo": 3,
      "hi": 7,
      "result": "pass"
@@ -552,7 +539,7 @@
     {
      "id": "graphicsShare",
      "label": "share of shots that are maps, charts or counters",
-     "value": 0.05,
+     "value": 0,
      "lo": 0.1,
      "hi": 0.3,
      "result": "fail"
@@ -560,10 +547,10 @@
     {
      "id": "firstGraphic",
      "label": "first map or diagram at (seconds)",
-     "value": 46,
+     "value": null,
      "lo": null,
      "hi": 90,
-     "result": "pass"
+     "result": "unknown"
     },
     {
      "id": "firstNumber",
@@ -622,14 +609,14 @@
     "code": "critic.practiceBelow",
     "params": {
      "label": "share of shots that are maps, charts or counters",
-     "value": 0.05,
+     "value": 0,
      "lo": 0.1,
      "hi": 0.3
     },
-    "en": "Reference bar (advisory): share of shots that are maps, charts or counters is 0.05, target between 0.1 and 0.3.",
-    "bn": "রেফারেন্স বার (পরামর্শ): share of shots that are maps, charts or counters 0.05, লক্ষ্য মধ্যে 0.1 থেকে 0.3।",
+    "en": "Reference bar (advisory): share of shots that are maps, charts or counters is 0, target between 0.1 and 0.3.",
+    "bn": "রেফারেন্স বার (পরামর্শ): share of shots that are maps, charts or counters 0, লক্ষ্য মধ্যে 0.1 থেকে 0.3।",
     "severity": "note",
-    "value": 0.05
+    "value": 0
    }
   ]
  },
@@ -682,42 +669,23 @@
  },
  "warnings": [
   "pacing: 6 long shot(s) cut into 19 beats (longest now 5.0 s).",
-  "sound: 3 hit(s) left out (first spoken line, or less than 8 s after the last hit).",
+  "sound: 1 hit(s) left out (first spoken line, or less than 8 s after the last hit).",
   "sound: 2 hit(s) moved off a spoken word (AUTO-WHOOSH 19.8s to 19.853s, AUTO-CREAK 35.1s to 35.377s).",
   "Ambience without a recording, played as synthesised room tone: AUTO-AMB-INDUSTRIAL, AUTO-AMB-RIG, AUTO-AMB-STREET.",
-  "Music drops to near-silence for 2 s before the biggest reveal (counter) at 46.0 s; 3 chapter swell(s).",
+  "Music drops to near-silence for 2 s before the biggest reveal (flash reveal) at 50.0 s; 2 chapter swell(s).",
   "Critic: The film is 60 s; a documentary is at least 120 s.",
+  "Critic: Only 0 designed moments a minute; the house style needs 1.2.",
   "Critic: The first 30 s has 12 shots and 0 designed moments; the opening needs 3 shots and at least one designed moment.",
-  "Critic: 3 stretch(es) of black or empty picture (2 s, 11 s, 40 s): no frame of a film may ever be black.",
+  "Critic: 1 stretch(es) of black or empty picture (2 s): no frame of a film may ever be black.",
   "Critic: The same footage comes back within 600 s 13 time(s): a loop the viewer sees.",
-  "Critic: 13 picture shot(s) fill less than 85% of the frame (worst 19%): the picture sits small inside black or a white border (SC0001-1, SC0002-1, SC0002-1.2, SC0002-1.3, SC0002-1.4). A picture must fill the frame.",
-  "Critic: 24 pair(s) of shots show the same picture (8 of them back to back): SC0001-1.3=SC0001-1.4, SC0001-1.3=SC0002-1.4, SC0002-1.2=SC0002-1.3, SC0002-1.2=SC0002-1.4. A picture appears once in a film.",
-  "Critic: A burned-in logo (a TV station's mark) is on screen in 1 clip(s): SC0001-1.4 (top-right). Reject the clip or crop the logo out.",
-  "Critic: 4 shot(s) with a colour cast the rest of the film does not have (SC0001-1.2, SC0002-1.3, SC0003-1.2, SC0004-1.2). its colour cast sits 0.65 away from the film's own grade (cooler/greener than the rest)",
-  "Critic: 5 shot(s) holding one picture far too long (SC0001-1.4, SC0002-1.4, SC0003-1.4, SC0004-1.2, SC0006-1.3). the same picture runs through 4 shots for 10 s (limit 9 s)"
+  "Critic: 19 picture shot(s) fill less than 85% of the frame (worst 41%): the picture sits small inside black or a white border (SC0001-1, SC0001-1.2, SC0001-1.3, SC0001-1.4, SC0002-1). A picture must fill the frame.",
+  "Critic: 58 pair(s) of shots show the same picture (12 of them back to back): SC0002-1=SC0002-1.2, SC0002-1=SC0002-1.3, SC0002-1=SC0002-1.4, SC0002-1=SC0004-1.2. A picture appears once in a film.",
+  "Critic: A burned-in logo (a TV station's mark) is on screen in 2 clip(s): SC0003-1.2 (top-left), SC0004-1 (top-left). Reject the clip or crop the logo out.",
+  "Critic: 6 shot(s) holding one picture far too long (SC0001-1.4, SC0002-1.4, SC0003-1.4, SC0004-1.2, SC0005-1.2, SC0006-1.3). the same picture runs through 4 shots for 10 s (limit 9 s)"
  ],
  "picture": {
   "samples": 120,
-  "flicker": [
-   {
-    "id": "SC0001-1.3",
-    "at": 5.5,
-    "from": 40.7,
-    "to": 112.8,
-    "type": "clip",
-    "still": false,
-    "url": "https://reel.local/0.mp4"
-   },
-   {
-    "id": "SC0002-1",
-    "at": 11,
-    "from": 113.6,
-    "to": 33.7,
-    "type": "clip",
-    "still": false,
-    "url": "https://reel.local/1.mp4"
-   }
-  ],
+  "flicker": [],
   "blurred": [],
   "dark": []
  },
@@ -727,49 +695,42 @@
     "role": "cinematography-composition",
     "file": "render/film-agents.mjs",
     "pass": true,
-    "checked": 20,
+    "checked": 19,
     "findings": []
    },
    {
     "role": "color-exposure",
     "file": "render/film-agents.mjs",
     "pass": true,
-    "checked": 20,
+    "checked": 19,
     "findings": []
    },
    {
     "role": "color-white-balance",
     "file": "render/film-agents.mjs",
-    "pass": false,
-    "checked": 20,
+    "pass": true,
+    "checked": 19,
     "findings": [
-     {
-      "shot": "SC0001-1.2",
-      "code": "critic.cast",
-      "severity": "block",
-      "reason": "its colour cast sits 0.65 away from the film's own grade (cooler/greener than the rest)",
-      "value": 0.6506963613722855
-     },
-     {
-      "shot": "SC0002-1.3",
-      "code": "critic.cast",
-      "severity": "warn",
-      "reason": "its colour cast sits 0.39 away from the film's own grade (cooler/greener than the rest)",
-      "value": 0.3921133733341266
-     },
      {
       "shot": "SC0003-1.2",
       "code": "critic.cast",
       "severity": "warn",
-      "reason": "its colour cast sits 0.39 away from the film's own grade (cooler/greener than the rest)",
-      "value": 0.3897164698103591
+      "reason": "its colour cast sits 0.41 away from the film's own grade (warmer/redder than the rest)",
+      "value": 0.4139271746744174
      },
      {
-      "shot": "SC0004-1.2",
+      "shot": "SC0003-1.3",
       "code": "critic.cast",
       "severity": "warn",
-      "reason": "its colour cast sits 0.49 away from the film's own grade (cooler/greener than the rest)",
-      "value": 0.4930921756201749
+      "reason": "its colour cast sits 0.44 away from the film's own grade (warmer/redder than the rest)",
+      "value": 0.4367067289532582
+     },
+     {
+      "shot": "SC0003-1.4",
+      "code": "critic.cast",
+      "severity": "warn",
+      "reason": "its colour cast sits 0.37 away from the film's own grade (warmer/redder than the rest)",
+      "value": 0.3723850837228813
      }
     ]
    },
@@ -777,21 +738,21 @@
     "role": "color-artifact-check",
     "file": "render/film-agents.mjs",
     "pass": true,
-    "checked": 20,
+    "checked": 19,
     "findings": []
    },
    {
     "role": "quality-artifact-qc",
     "file": "render/film-agents.mjs",
     "pass": true,
-    "checked": 20,
+    "checked": 19,
     "findings": []
    },
    {
     "role": "editing-continuity-match",
     "file": "render/film-agents.mjs",
     "pass": false,
-    "checked": 20,
+    "checked": 19,
     "findings": [
      {
       "shot": "SC0001-1.4",
@@ -822,6 +783,13 @@
       "value": 10
      },
      {
+      "shot": "SC0005-1.2",
+      "code": "critic.hold",
+      "severity": "block",
+      "reason": "the same picture runs through 2 shots for 10 s (limit 9 s)",
+      "value": 10
+     },
+     {
       "shot": "SC0006-1.3",
       "code": "critic.hold",
       "severity": "block",
@@ -834,71 +802,96 @@
     "role": "editing-intro-outro",
     "file": "render/film-agents.mjs",
     "pass": true,
-    "checked": 20,
+    "checked": 19,
     "findings": []
    },
    {
     "role": "animation-diagram-builder",
     "file": "render/film-agents.mjs",
     "pass": true,
-    "checked": 20,
+    "checked": 19,
     "findings": []
    }
   ],
   "grade": {
-   "rg": -0.04,
-   "bg": 0.01,
-   "shots": 20
+   "rg": -0.47,
+   "bg": 0.14,
+   "shots": 19
   },
-  "measured": 20,
+  "measured": 19,
   "plan": []
  },
  "taste": {
   "unfilled": [
    {
     "id": "SC0001-1",
-    "filled": 0.628,
+    "filled": 0.538,
+    "url": "https://reel.local/0.mp4"
+   },
+   {
+    "id": "SC0001-1.2",
+    "filled": 0.69,
+    "url": "https://reel.local/0.mp4"
+   },
+   {
+    "id": "SC0001-1.3",
+    "filled": 0.768,
+    "url": "https://reel.local/0.mp4"
+   },
+   {
+    "id": "SC0001-1.4",
+    "filled": 0.762,
     "url": "https://reel.local/0.mp4"
    },
    {
     "id": "SC0002-1",
-    "filled": 0.451,
+    "filled": 0.42,
     "url": "https://reel.local/1.mp4"
    },
    {
     "id": "SC0002-1.2",
-    "filled": 0.547,
+    "filled": 0.459,
     "url": "https://reel.local/1.mp4"
    },
    {
     "id": "SC0002-1.3",
-    "filled": 0.474,
+    "filled": 0.478,
     "url": "https://reel.local/1.mp4"
    },
    {
     "id": "SC0002-1.4",
-    "filled": 0.559,
+    "filled": 0.495,
     "url": "https://reel.local/1.mp4"
    },
    {
     "id": "SC0003-1",
-    "filled": 0.411,
+    "filled": 0.425,
     "url": "https://reel.local/2.mp4"
    },
    {
     "id": "SC0003-1.2",
-    "filled": 0.516,
+    "filled": 0.459,
     "url": "https://reel.local/2.mp4"
    },
    {
     "id": "SC0003-1.3",
-    "filled": 0.411,
+    "filled": 0.458,
     "url": "https://reel.local/2.mp4"
    },
    {
     "id": "SC0003-1.4",
-    "filled": 0.516,
+    "filled": 0.479,
     "url": "https://reel.local/2.mp4"
+   },
+   {
+    "id": "SC0004-1",
+    "filled": 0.454,
+    "url": "https://reel.local/3.mp4"
+   },
+   {
+    "id": "SC0004-1.2",
+    "filled": 0.481,
+    "url": "https://reel.local/3.mp4"
    },
    {
     "id": "SC0005-1",
@@ -907,88 +900,177 @@
    },
    {
     "id": "SC0005-1.2",
-    "filled": 0.516,
+    "filled": 0.411,
     "url": "https://reel.local/4.mp4"
    },
    {
     "id": "SC0006-1",
-    "filled": 0.763,
+    "filled": 0.447,
     "url": "https://reel.local/5.mp4"
    },
    {
     "id": "SC0006-1.2",
-    "filled": 0.185,
+    "filled": 0.463,
+    "url": "https://reel.local/5.mp4"
+   },
+   {
+    "id": "SC0006-1.3",
+    "filled": 0.484,
     "url": "https://reel.local/5.mp4"
    }
   ],
   "logos": [
    {
-    "id": "SC0001-1.4",
-    "corner": "top-right",
-    "share": 0.07,
-    "url": "https://reel.local/0.mp4"
+    "id": "SC0003-1.2",
+    "corner": "top-left",
+    "share": 0.123,
+    "url": "https://reel.local/2.mp4"
+   },
+   {
+    "id": "SC0004-1",
+    "corner": "top-left",
+    "share": 0.089,
+    "url": "https://reel.local/3.mp4"
    }
   ],
   "cards": [],
   "repeats": [
    {
-    "a": "SC0001-1.3",
-    "b": "SC0001-1.4",
-    "bits": 5,
+    "a": "SC0002-1",
+    "b": "SC0002-1.2",
+    "bits": 8,
     "consecutive": true
    },
    {
-    "a": "SC0001-1.3",
+    "a": "SC0002-1",
+    "b": "SC0002-1.3",
+    "bits": 8,
+    "consecutive": false
+   },
+   {
+    "a": "SC0002-1",
     "b": "SC0002-1.4",
+    "bits": 6,
+    "consecutive": false
+   },
+   {
+    "a": "SC0002-1",
+    "b": "SC0004-1.2",
     "bits": 10,
     "consecutive": false
    },
    {
-    "a": "SC0002-1.2",
-    "b": "SC0002-1.3",
+    "a": "SC0002-1",
+    "b": "SC0005-1",
     "bits": 7,
-    "consecutive": true
-   },
-   {
-    "a": "SC0002-1.2",
-    "b": "SC0002-1.4",
-    "bits": 3,
     "consecutive": false
    },
    {
-    "a": "SC0002-1.2",
-    "b": "SC0003-1",
-    "bits": 5,
+    "a": "SC0002-1",
+    "b": "SC0005-1.2",
+    "bits": 7,
     "consecutive": false
    },
    {
-    "a": "SC0002-1.2",
-    "b": "SC0004-1.2",
+    "a": "SC0002-1",
+    "b": "SC0006-1",
+    "bits": 10,
+    "consecutive": false
+   },
+   {
+    "a": "SC0002-1",
+    "b": "SC0006-1.2",
+    "bits": 9,
+    "consecutive": false
+   },
+   {
+    "a": "SC0002-1",
+    "b": "SC0006-1.3",
     "bits": 9,
     "consecutive": false
    },
    {
     "a": "SC0002-1.2",
-    "b": "SC0005-1",
+    "b": "SC0002-1.3",
     "bits": 2,
+    "consecutive": true
+   },
+   {
+    "a": "SC0002-1.2",
+    "b": "SC0002-1.4",
+    "bits": 4,
+    "consecutive": false
+   },
+   {
+    "a": "SC0002-1.2",
+    "b": "SC0003-1.3",
+    "bits": 10,
+    "consecutive": false
+   },
+   {
+    "a": "SC0002-1.2",
+    "b": "SC0004-1.2",
+    "bits": 6,
+    "consecutive": false
+   },
+   {
+    "a": "SC0002-1.2",
+    "b": "SC0005-1",
+    "bits": 7,
     "consecutive": false
    },
    {
     "a": "SC0002-1.2",
     "b": "SC0005-1.2",
-    "bits": 5,
+    "bits": 7,
+    "consecutive": false
+   },
+   {
+    "a": "SC0002-1.2",
+    "b": "SC0006-1",
+    "bits": 6,
+    "consecutive": false
+   },
+   {
+    "a": "SC0002-1.2",
+    "b": "SC0006-1.2",
+    "bits": 7,
+    "consecutive": false
+   },
+   {
+    "a": "SC0002-1.2",
+    "b": "SC0006-1.3",
+    "bits": 7,
     "consecutive": false
    },
    {
     "a": "SC0002-1.3",
     "b": "SC0002-1.4",
-    "bits": 6,
+    "bits": 4,
     "consecutive": true
    },
    {
     "a": "SC0002-1.3",
-    "b": "SC0003-1",
-    "bits": 6,
+    "b": "SC0003-1.2",
+    "bits": 9,
+    "consecutive": false
+   },
+   {
+    "a": "SC0002-1.3",
+    "b": "SC0003-1.3",
+    "bits": 8,
+    "consecutive": false
+   },
+   {
+    "a": "SC0002-1.3",
+    "b": "SC0003-1.4",
+    "bits": 10,
+    "consecutive": false
+   },
+   {
+    "a": "SC0002-1.3",
+    "b": "SC0004-1.2",
+    "bits": 8,
     "consecutive": false
    },
    {
@@ -1000,82 +1082,208 @@
    {
     "a": "SC0002-1.3",
     "b": "SC0005-1.2",
-    "bits": 10,
+    "bits": 7,
+    "consecutive": false
+   },
+   {
+    "a": "SC0002-1.3",
+    "b": "SC0006-1",
+    "bits": 6,
+    "consecutive": false
+   },
+   {
+    "a": "SC0002-1.3",
+    "b": "SC0006-1.2",
+    "bits": 7,
+    "consecutive": false
+   },
+   {
+    "a": "SC0002-1.3",
+    "b": "SC0006-1.3",
+    "bits": 7,
     "consecutive": false
    },
    {
     "a": "SC0002-1.4",
     "b": "SC0003-1",
-    "bits": 2,
+    "bits": 10,
     "consecutive": true
    },
    {
     "a": "SC0002-1.4",
-    "b": "SC0004-1.2",
-    "bits": 8,
-    "consecutive": false
-   },
-   {
-    "a": "SC0002-1.4",
-    "b": "SC0005-1",
-    "bits": 3,
-    "consecutive": false
-   },
-   {
-    "a": "SC0002-1.4",
-    "b": "SC0005-1.2",
-    "bits": 6,
-    "consecutive": false
-   },
-   {
-    "a": "SC0003-1",
-    "b": "SC0004-1.2",
+    "b": "SC0003-1.3",
     "bits": 10,
     "consecutive": false
    },
    {
-    "a": "SC0003-1",
-    "b": "SC0005-1",
-    "bits": 5,
+    "a": "SC0002-1.4",
+    "b": "SC0003-1.4",
+    "bits": 10,
     "consecutive": false
    },
    {
-    "a": "SC0003-1",
+    "a": "SC0002-1.4",
+    "b": "SC0004-1.2",
+    "bits": 6,
+    "consecutive": false
+   },
+   {
+    "a": "SC0002-1.4",
+    "b": "SC0005-1",
+    "bits": 7,
+    "consecutive": false
+   },
+   {
+    "a": "SC0002-1.4",
     "b": "SC0005-1.2",
+    "bits": 7,
+    "consecutive": false
+   },
+   {
+    "a": "SC0002-1.4",
+    "b": "SC0006-1",
     "bits": 8,
+    "consecutive": false
+   },
+   {
+    "a": "SC0002-1.4",
+    "b": "SC0006-1.2",
+    "bits": 7,
+    "consecutive": false
+   },
+   {
+    "a": "SC0002-1.4",
+    "b": "SC0006-1.3",
+    "bits": 7,
+    "consecutive": false
+   },
+   {
+    "a": "SC0003-1.2",
+    "b": "SC0003-1.3",
+    "bits": 3,
+    "consecutive": true
+   },
+   {
+    "a": "SC0003-1.2",
+    "b": "SC0003-1.4",
+    "bits": 7,
     "consecutive": false
    },
    {
     "a": "SC0003-1.3",
     "b": "SC0003-1.4",
-    "bits": 8,
+    "bits": 4,
+    "consecutive": true
+   },
+   {
+    "a": "SC0003-1.3",
+    "b": "SC0005-1",
+    "bits": 9,
+    "consecutive": false
+   },
+   {
+    "a": "SC0003-1.3",
+    "b": "SC0005-1.2",
+    "bits": 9,
+    "consecutive": false
+   },
+   {
+    "a": "SC0004-1",
+    "b": "SC0004-1.2",
+    "bits": 5,
     "consecutive": true
    },
    {
     "a": "SC0004-1.2",
     "b": "SC0005-1",
-    "bits": 7,
+    "bits": 9,
     "consecutive": true
    },
    {
     "a": "SC0004-1.2",
     "b": "SC0005-1.2",
+    "bits": 9,
+    "consecutive": false
+   },
+   {
+    "a": "SC0004-1.2",
+    "b": "SC0006-1",
     "bits": 10,
+    "consecutive": false
+   },
+   {
+    "a": "SC0004-1.2",
+    "b": "SC0006-1.2",
+    "bits": 9,
+    "consecutive": false
+   },
+   {
+    "a": "SC0004-1.2",
+    "b": "SC0006-1.3",
+    "bits": 9,
     "consecutive": false
    },
    {
     "a": "SC0005-1",
     "b": "SC0005-1.2",
-    "bits": 3,
+    "bits": 0,
     "consecutive": true
+   },
+   {
+    "a": "SC0005-1",
+    "b": "SC0006-1",
+    "bits": 7,
+    "consecutive": false
+   },
+   {
+    "a": "SC0005-1",
+    "b": "SC0006-1.2",
+    "bits": 6,
+    "consecutive": false
+   },
+   {
+    "a": "SC0005-1",
+    "b": "SC0006-1.3",
+    "bits": 6,
+    "consecutive": false
+   },
+   {
+    "a": "SC0005-1.2",
+    "b": "SC0006-1",
+    "bits": 7,
+    "consecutive": true
+   },
+   {
+    "a": "SC0005-1.2",
+    "b": "SC0006-1.2",
+    "bits": 6,
+    "consecutive": false
+   },
+   {
+    "a": "SC0005-1.2",
+    "b": "SC0006-1.3",
+    "bits": 6,
+    "consecutive": false
+   },
+   {
+    "a": "SC0006-1",
+    "b": "SC0006-1.2",
+    "bits": 1,
+    "consecutive": true
+   },
+   {
+    "a": "SC0006-1",
+    "b": "SC0006-1.3",
+    "bits": 1,
+    "consecutive": false
    },
    {
     "a": "SC0006-1.2",
     "b": "SC0006-1.3",
-    "bits": 10,
+    "bits": 0,
     "consecutive": true
    }
   ],
-  "measured": 18
+  "measured": 19
  }
 }
