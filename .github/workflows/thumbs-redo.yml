@@ -1,0 +1,50 @@
+name: Thumbnails redo
+# Re-draw a finished voiceover film's three thumbnails and its titles from its own artifacts, with the
+# current code (DEPT THUMBNAIL & PACKAGING, 4 Dec 2026). Free: GitHub's runner, Commons, ffmpeg. Nothing is
+# sent to the studio: the result is an artifact to look at, "thumbs-<film id>".
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "The voice-film run that made the film (its number in the Actions URL)"
+        required: true
+      film:
+        description: "The film id (the part after voice- in the artifact name)"
+        required: true
+permissions:
+  contents: read
+  actions: read
+jobs:
+  redo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Tools
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core > /dev/null
+      - name: The film's own artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.run_id }}
+          FILM: ${{ inputs.film }}
+        run: |
+          gh run download "$RUN_ID" -n "voice-$FILM" -D prep
+          gh run download "$RUN_ID" -n "voice-$FILM-film" -D film
+          ls prep/run film/out | head -80
+      - name: Thumbnails from the subject's true pictures
+        run: |
+          mkdir -p redo
+          node render/voice-thumbnails.mjs --film film/out/film.mp4 --timeline film/out/film.timeline.json --run prep/run --out redo 2>&1 | tee redo/thumbs.log
+      - name: Titles that pair with them
+        run: node render/kit-redo.mjs --run prep/run --out redo 2>&1 | tee redo/kit.log
+      - name: Summary
+        run: |
+          { echo "### Thumbnails redo ${{ inputs.film }}"; cat redo/thumbs.log; echo; cat redo/kit.log; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: thumbs-${{ inputs.film }}
+          path: redo
+          retention-days: 14
