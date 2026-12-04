@@ -1,0 +1,84 @@
+# AGENT MAP: where every agent lives, and how to add or move one (4 Dec 2026)
+
+Give this file to any coder (freebuff, Claude, another AI). It is the one place that says where the
+owner's agents are. Keep it true: whoever adds, moves or wires an agent updates this file in the same PR.
+
+**Owner's decision, 4 Dec 2026:** the main product is **Voiceover → video** (the owner records the
+narration, the platform makes the film for his YouTube channel). Idea → video comes second for now.
+So every agent should work in the voiceover film first.
+
+**Boss's decision, 4 Dec 2026:** **reuse before building**. The owner already paid for 151 designed roles.
+When the voiceover film needs a job done, first check whether a role already describes it (places 1-2 below). If one does, wire
+that role's existing words or code into the voiceover film (place 5). Build a new role only when no role
+describes the job, and add it to the roster (place 1) so it is never lost.
+
+## The 7 places agents live
+
+| # | Place | What it is | Size |
+|---|---|---|---|
+| 1 | `engine/src/agent-roster.mjs` | **The list of all 151 roles.** `AGENTS` holds one line per role: its mission and deliverable. `ROLE_STATUS` holds each role's status, `code` / `model` / `planned`, plus a note naming the file that does the job. `rosterStatus()` counts them. | 61 KB; grep it, never open it whole |
+| 2 | `prompts/4-zupona-squad-brains.txt` | **The long written instructions:** 10 squads × 10 roles. 1 Media Hunters, 2 Rights Guards, 3 AI Creators, 4 Viral Story Builders, 5 Visual Enhancers, 6 Audio Engineers, 7 Timeline Composers, 8 Quality Checkers, 9 Render Optimizers, 10 Viral SEO & Thumbnails. | 57 KB; find a squad with `grep -n "^##### " prompts/4-zupona-squad-brains.txt` |
+| 3 | `engine/src/role-craft.mjs` | The lines of place 2 that actually reach a brain, per stage. It is **generated**: edit `local/role-craft-build.mjs`, then run `node local/role-craft-build.mjs`. | 13 KB |
+| 4 | `prompts/1-zupona-master-engine-full.txt` | The master manual. Cut per stage by `engine/src/lean-manual.mjs` `STAGE_SECTIONS`, Idea → video only. | 73 KB; never open whole |
+| 5 | **Voiceover film agents** | `local/voice-film.mjs` runs the film. The modules below each do one job in it. | |
+| 6 | **Idea film agents** | `engine/src/film-run.mjs` runs 15 model stages (S1-S7, research, QA, viewer). `engine/src/bossism.mjs` and `engine/src/supervise.mjs` are the **Boss**: graph, preflight, gates, review, one revision round, release. | |
+| 7 | **The Boss at the end of every film** | `render/release-gate.mjs` decides release or draft, using bossism `masterGate`. `render/critic.mjs` gives the critic verdict. `render/autofix.mjs` re-picks failing shots. | |
+
+### Place 5 in detail: who works in the voiceover film
+
+| Step | Agent / file | Kind |
+|---|---|---|
+| V1 words and timings | `voice-stt.yml`, `engine/src/voice-understand.mjs`, `voice-scenes.mjs` | code |
+| V3 director (beats, hook, shot plan) | `engine/src/shot-plan.mjs` `DIRECTOR_SYSTEM` + role-craft V3 (Hook Writer, cadence) | brain + code |
+| V4 pictures (queries, picks) | `engine/src/voice-visuals.mjs` `planVoiceVisuals` + role-craft V4 (Query Engineer, Literalness Judge, Visual Enhancers, colourist); `film-media.mjs`; `render/asset-rank` (OpenCLIP); `rerank.mjs` | brain + code |
+| Picture banks | `engine/src/topic-banks.mjs` `BANK_TOPICS`, `scripts/build-bank.mjs`, `bank-build.yml` | code |
+| Eyes (vision check of picks) | `worker/vision-pool.mjs`, `worker/vision-relay.mjs` | free vision models |
+| No repeats | `engine/src/footage-variety.mjs` `REPEAT_RULE`, `timeline.mjs` `enforceVariety` | code |
+| Picture in the story's place | `render/film-agents.mjs` `storyPlace` | code |
+| V5 edit (cuts, transitions, sound hits) | `engine/src/edit-director.mjs` `directEdit` + role-craft V5 (Edit-Grammar) | brain + code |
+| Pacing and sound | `engine/src/pacing.mjs`, `render/dynamics.mjs`, `sound-kit.mjs`, `music-kit.mjs` | code |
+| Graphics (maps, numbers, mechanisms) | `render/graphics/from-shot.mjs`, `motion-kit.mjs`, `maps.mjs` | code |
+| V6 QA audit | `engine/src/shot-plan.mjs` `auditVoiceFilm` + role-craft V6 (Hook/Sync/Cadence auditors) | brain |
+| Script agents | `engine/src/script-agents.mjs` (freshness, geography, peer review, exposition, first minute, hallucination) via `voice-crew.mjs` | code |
+| Viewer panel, packaging (V7) | `engine/src/voice-crew.mjs` `voicePanel`, `packagingPack` | brain + code |
+| Picture/edit agents on the master | `render/film-agents.mjs` `measureAgents` (tilt, hold, cast, exposure, glitch, open black, diagram) | code (ffmpeg) |
+| Thumbnails | `render/thumbnails.mjs` (style gate) | code |
+| Craft ledger (learns from top videos) | `youtube-watch.yml`, `reference-prior.yml`, `tools/research/` | code |
+| Release | `render/release-gate.mjs`, `critic.mjs`, `autofix.mjs`, `engine/src/film-judge.mjs` | code |
+| Being built 4 Dec | `engine/src/research-crew.mjs`: the research roles find names, places, dates, numbers and objects, which become exact picture queries and graphics. Also a Boss review round before render: panel + QA + agents' findings, the weak scenes re-planned once. | brain + code |
+
+## How to find any agent fast (copy these)
+
+```sh
+# Is there a role for this job? (place 1)
+grep -n -i "<job word>" engine/src/agent-roster.mjs | head
+# Its long instructions (place 2)
+grep -n -i "<role name>" prompts/4-zupona-squad-brains.txt | head
+# Where its code runs today
+git grep -n -i "<role-id or job word>" -- engine/src local render worker | grep -v test | head
+# Count: code / model / planned
+node -e 'import("./engine/src/agent-roster.mjs").then(m=>console.log(m.rosterStatus?.() ?? Object.values(m.ROLE_STATUS).reduce((c,[s])=>(c[s]=(c[s]||0)+1,c),{})))'
+```
+
+## Recipe: move an Idea-film role into the voiceover film
+
+1. Find the role in place 1 (its id and note) and place 2 (its long words).
+2. Code job: call the existing function from `local/voice-film.mjs` or `engine/src/voice-crew.mjs`. Do not copy it.
+3. Brain job: add the role's lines to a voice stage in `local/role-craft-build.mjs`, then run it. Respect the
+   free brain's limits (`worker/groq.mjs` prompt limit; add the stage to `engine/src/brain-budget.mjs`).
+   Always keep a code-only fallback when there is no brain.
+4. Its result must **change the film** (picture, cut, graphic, title), not only a report.
+5. Update its `ROLE_STATUS` note (where it runs in the voiceover film), this file, and `docs/AGENTS_AT_WORK.md`.
+6. Add a test, mirror with `cd engine && npm run sync`, then run `npm test`, `cd engine && npm run typecheck`, `npm run check`.
+
+## Recipe: add a brand-new agent
+
+1. Check the recipe above first; a role probably exists.
+2. Add the role to `AGENTS` and `ROLE_STATUS` in place 1 (squad, mission, deliverable, status, file).
+3. If it needs written instructions, add them under its squad in place 2, then wire them as in step 3 above.
+4. Do steps 4-6 of the recipe above.
+
+## Rules that always hold
+Free only, no paid API, no Claude API in the product. Never lower a gate, critic or test threshold. Never change
+the landing page look. Merge only through a PR: CI green, preview 200 on `/`, `/studio/`, `/api/health`, then
+check production.
