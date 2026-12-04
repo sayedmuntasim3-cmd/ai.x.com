@@ -29,6 +29,7 @@ describes the job, and add it to the roster (place 1) so it is never lost.
 | Step | Agent / file | Kind |
 |---|---|---|
 | V1 words and timings | `voice-stt.yml`, `engine/src/voice-understand.mjs`, `voice-scenes.mjs` | code |
+| Script coach (before he records) | `engine/src/script-coach.mjs` `coachScript` (code) and the optional `coachWithBrain` (one free-brain pass, `POST /api/coach`); studio tab **Script coach**; reports in `docs/missions/round3/script-coach/` | code + optional brain |
 | V3 director (beats, hook, shot plan) | `engine/src/shot-plan.mjs` `DIRECTOR_SYSTEM` + role-craft V3 (Hook Writer, cadence) | brain + code |
 | V4 pictures (queries, picks) | `engine/src/voice-visuals.mjs` `planVoiceVisuals` + role-craft V4 (Query Engineer, Literalness Judge, Visual Enhancers, colourist); `film-media.mjs`; `render/asset-rank` (OpenCLIP); `rerank.mjs` | brain + code |
 | Picture banks | `engine/src/topic-banks.mjs` `BANK_TOPICS`, `scripts/build-bank.mjs`, `bank-build.yml` | code |

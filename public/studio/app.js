@@ -4,6 +4,8 @@
 import { createRecordingAnalyzer } from "./engine/loudness.mjs";
 import { planIdea, planRecording } from "./engine/studio.mjs";
 import { isWav, measureWavFile } from "./engine/wav.mjs";
+import { coachMarkedHtml, coachReportMarkdown, coachScript } from "./engine/script-coach.mjs";
+import { say } from "./engine/messages.mjs";
 
 const T = {
   bn: {
@@ -345,7 +347,7 @@ const T = {
 const VERSION_LANG = { ar: "ar", "en-US": "en", "bn-BD": "bn" };
 const MODEL_NAMES = { eleven_multilingual_v2: "Multilingual v2", eleven_v3: "v3" };
 const $ = (sel) => document.querySelector(sel);
-const state = { lang: "bn", idea: null, analysis: null, nativeRate: true, bits: null };
+const state = { lang: "bn", idea: null, analysis: null, nativeRate: true, bits: null, coach: null, coachText: "", coachChoices: new Map() };
 
 function storedLang() {
   try { return localStorage.getItem("studio-lang"); } catch { return null; }
@@ -388,6 +390,8 @@ function applyLang(lang) {
   for (const el of document.querySelectorAll("[data-ph]")) el.placeholder = t(el.dataset.ph);
   if (state.idea) renderIdea();
   if (state.analysis) renderVoice();
+  coachCopy();
+  if (state.coach) renderCoach();
 }
 
 // ---------- Idea ----------
@@ -766,6 +770,139 @@ function renderVoice() {
   $("#voice-out").replaceChildren(report, voice);
 }
 
+// ---------- Script coach (engine/src/script-coach.mjs): his draft, marked in code before he records ----------
+
+function coachCopy() {
+  const L = (code) => say({ code }, state.lang);
+  for (const [id, code] of [
+    ["coach-title", "coach.tab"], ["coach-lead", "coach.lead"], ["coach-topic-label", "coach.topic"],
+    ["coach-drop-label", "coach.drop"], ["coach-script-label", "coach.scriptLabel"], ["coach-run", "coach.run"],
+  ]) $(`#${id}`).textContent = L(code);
+  $("#tab-coach").textContent = L("coach.tab");
+  $("#coach-script").placeholder = state.lang === "bn" ? "অথবা আপনার খসড়া এখানে পেস্ট করুন…" : "Or paste your draft here…";
+}
+
+function runCoach() {
+  const error = $("#coach-error");
+  error.hidden = true;
+  const text = $("#coach-script").value;
+  if (!text.trim()) {
+    error.textContent = say({ code: "coach.empty" }, state.lang);
+    error.hidden = false;
+    state.coach = null;
+    state.coachChoices = new Map();
+    $("#coach-out").replaceChildren();
+    return;
+  }
+  state.coachText = text;
+  state.coach = coachScript({ text, topic: $("#coach-topic").value.trim() });
+  state.coachChoices = new Map(state.coach.marks.map((m) => [m.id, ""]));
+  $("#coach-status").textContent = "";
+  renderCoach();
+  $("#coach-out").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function chooseCoach(id, choice) {
+  if (!state.coach) return;
+  state.coachChoices.set(id, state.coachChoices.get(id) === choice ? "" : choice);
+  renderCoach();
+}
+
+function downloadCoach() {
+  if (!state.coach) return;
+  const title = $("#coach-topic").value.trim() || "draft";
+  const blob = new Blob([coachReportMarkdown(state.coach, { title })], { type: "text/markdown" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "script-coach.md";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+async function askCoachBrain() {
+  if (!state.coach) return;
+  const status = $("#coach-status"), error = $("#coach-error");
+  error.hidden = true;
+  const token = $("#film-token").value.trim();
+  if (!token) { status.textContent = say({ code: "coach.brainNeeds" }, state.lang); return; }
+  status.textContent = state.lang === "bn" ? "ফ্রি-ব্রেইন পড়ছে…" : "The free brain is reading…";
+  try {
+    const res = await fetch("/api/coach", {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
+      body: JSON.stringify({ text: state.coachText, topic: $("#coach-topic").value.trim() }),
+    });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      status.textContent = "";
+      error.textContent = say({ code: "coach.brainError", params: { why: String(body.error ?? res.status) } }, state.lang);
+      error.hidden = false;
+      return;
+    }
+    const report = body.report;
+    if (!report) return;
+    const before = new Map(state.coachChoices);
+    state.coach = report;
+    state.coachChoices = new Map(report.marks.map((m) => [m.id, before.get(m.id) ?? ""]));
+    status.textContent = report.stopped
+      ? say({ code: "coach.brainStopped", params: { why: report.stopped } }, state.lang)
+      : report.brainUsed
+        ? say({ code: "coach.brainUsed", params: { count: report.marks.filter((m) => m.rule === "brain").length } }, state.lang)
+        : say({ code: "coach.brainNone" }, state.lang);
+    renderCoach();
+  } catch (e) {
+    status.textContent = "";
+    error.textContent = say({ code: "coach.brainError", params: { why: String(e.message ?? e) } }, state.lang);
+    error.hidden = false;
+  }
+}
+
+function renderCoach() {
+  const out = $("#coach-out");
+  const r = state.coach;
+  if (!r) { out.replaceChildren(); return; }
+  const lang = state.lang;
+  const L = (code, params) => say({ code, params }, lang);
+  const scores = h("div", { class: "panel" },
+    h("h3", null, L("coach.scores")),
+    h("div", { class: "score-grid" }, r.scores.map((s) => {
+      const cls = s.value === null ? "none" : s.value >= 7 ? "ok" : "warn";
+      return h("div", { class: `score ${cls}` },
+        h("b", null, s.label[lang]),
+        h("span", { class: "score-value" }, s.value === null ? "—" : `${s.value}/10`),
+        h("span", { class: "small muted" }, s.measured[lang]));
+    })),
+    r.unmeasured.length ? h("ul", { class: "small" }, r.unmeasured.map((u) => h("li", null, `${u.id}: ${u.why[lang]}`))) : null);
+
+  const fail = r.marks.filter((m) => m.kind === "fail").length;
+  const chosen = [...state.coachChoices.values()];
+  const accept = chosen.filter((v) => v === "accept").length;
+  const ignore = chosen.filter((v) => v === "ignore").length;
+  const marks = h("div", { class: "panel" },
+    h("h3", null, r.marks.length ? L("coach.marks", { count: r.marks.length, fail }) : L("coach.noMarks")),
+    r.marks.length ? h("ol", { class: "coach-marks" }, r.marks.map((m) => {
+      const choice = state.coachChoices.get(m.id) ?? "";
+      return h("li", { class: `coach-item${m.kind === "info" ? " info" : ""}` },
+        h("p", { class: "small muted" }, `${m.rule} · ${clock(m.time ?? 0)}`),
+        h("blockquote", { dir: "auto" }, m.quote),
+        h("p", null, m.why[lang]),
+        h("p", { class: "fix" }, m.fix[lang]),
+        h("div", { class: "coach-actions" },
+          h("button", { type: "button", class: "chip", "aria-pressed": String(choice === "accept"), onclick: () => chooseCoach(m.id, "accept") }, L("coach.accept")),
+          h("button", { type: "button", class: "chip", "aria-pressed": String(choice === "ignore"), onclick: () => chooseCoach(m.id, "ignore") }, L("coach.ignore"))));
+    })) : null,
+    r.marks.length ? h("p", { class: "small muted" }, L("coach.chosen", { accepted: accept, ignored: ignore, total: r.marks.length })) : null,
+    h("p", null,
+      h("button", { type: "button", class: "chip", onclick: downloadCoach }, L("coach.download")),
+      " ",
+      h("button", { type: "button", class: "chip", onclick: askCoachBrain }, L("coach.brain"))));
+
+  const markedText = h("div", { class: "coach-script", dir: "auto" });
+  markedText.innerHTML = coachMarkedHtml(state.coachText, r.marks, lang);
+  const marked = h("div", { class: "panel" }, h("h3", null, L("coach.marked")), markedText);
+  out.replaceChildren(scores, marks, marked);
+}
+
 // ---------- Wiring ----------
 
 function init() {
@@ -795,13 +932,19 @@ function init() {
   });
 
   for (const b of document.querySelectorAll("[data-tab]")) b.addEventListener("click", () => showTab(b.dataset.tab));
+  $("#coach-form").addEventListener("submit", (e) => { e.preventDefault(); runCoach(); });
+  $("#coach-file").addEventListener("change", async () => {
+    const f = $("#coach-file").files[0];
+    if (!f) return;
+    try { $("#coach-script").value = await f.text(); runCoach(); } catch { /* not a text file */ }
+  });
   for (const id of ["#q-surah", "#q-ayat", "#q-adab", "#q-format", "#q-space", "#q-reciter", "#q-arabic"]) $(id).addEventListener("input", quranSteps);
   $("#ctype").addEventListener("change", quranSteps);
   file.addEventListener("change", quranSteps);
 
   const saved = storedLang();
   applyLang(saved === "en" || saved === "bn" ? saved : "bn");
-  showTab(location.hash === "#voice" ? "voice" : "idea");
+  showTab(location.hash === "#voice" ? "voice" : location.hash === "#coach" ? "coach" : "idea");
   quranSteps();
 }
 
@@ -811,6 +954,7 @@ function showTab(name) {
   for (const b of document.querySelectorAll("[data-tab]")) b.setAttribute("aria-selected", String(b.dataset.tab === name));
   $("#panel-idea").hidden = name !== "idea";
   $("#panel-voice").hidden = name !== "voice";
+  $("#panel-coach").hidden = name !== "coach";
   // The full English film (System A) belongs to the Idea tab.
   const film = $("#film");
   if (film) film.hidden = name !== "idea";
