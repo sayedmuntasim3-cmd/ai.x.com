@@ -350,6 +350,29 @@ export async function startDailyFilm(env, deps = {}) {
  * @param {Request} request @param {any} env @param {URL} url @param {{ fetch?: typeof fetch, now?: () => number, uuid?: () => string }} [deps]
  * @returns {Promise<Response | null>}
  */
+/**
+ * One HTTP byte range ("bytes=a-b", "bytes=a-", "bytes=-n") inside a file of `size` bytes.
+ * Null when there is no usable Range header (serve the whole file), "bad" when it cannot be met (416).
+ * @param {string | null} header
+ * @param {number} size
+ * @returns {{ start: number, end: number } | null | "bad"}
+ */
+export function byteRange(header, size) {
+  const m = /^bytes=(\d*)-(\d*)$/.exec(String(header ?? "").trim());
+  if (!m || (m[1] === "" && m[2] === "")) return null;
+  let start;
+  let end;
+  if (m[1] === "") {
+    start = Math.max(0, size - Number(m[2]));
+    end = size - 1;
+  } else {
+    start = Number(m[1]);
+    end = m[2] === "" ? size - 1 : Math.min(Number(m[2]), size - 1);
+  }
+  if (start >= size || end < start) return "bad";
+  return { start, end };
+}
+
 export async function handleVoice(request, env, url, deps = {}) {
   if (url.pathname !== "/api/voice" && !url.pathname.startsWith("/api/voice/")) return null;
   if (!env.FILMS) return json({ error: "Storage is not connected yet (R2 bucket FILMS)." }, 503);
@@ -884,10 +907,17 @@ export async function handleVoice(request, env, url, deps = {}) {
     const allowed = owner || (await checkTicket(env.STUDIO_TOKEN, id, ticket, ["download", "runner"], now()));
     if (!allowed) return json({ error: "This download link has expired. Open the film again in the studio for a new one." }, 401);
     if (!rec.film) return json({ error: "The film is not ready yet." }, 404);
-    const o = await bucket.get(rec.film.key);
-    if (!o) return json({ error: "Not found." }, 404);
     const name = `${(rec.topic || rec.fileName.replace(/\.[^.]+$/, "")).replace(/[^\w -]+/g, "").trim().slice(0, 60) || "film"}.mp4`;
-    return new Response(o.body, { headers: { "content-type": "video/mp4", "content-length": String(o.size), "cache-control": "no-store", "content-disposition": `attachment; filename="${name}"` } });
+    // The studio's player streams and seeks: one byte range is served as 206, so the film starts at once
+    // and can be dragged anywhere instead of stalling while the whole file downloads.
+    const size = Number(rec.film.bytes) || 0;
+    const range = size > 0 ? byteRange(request.headers.get("range"), size) : null;
+    if (range === "bad") return new Response(null, { status: 416, headers: { "content-range": `bytes */${size}` } });
+    const o = await bucket.get(rec.film.key, range ? { range: { offset: range.start, length: range.end - range.start + 1 } } : undefined);
+    if (!o) return json({ error: "Not found." }, 404);
+    const headers = { "content-type": "video/mp4", "accept-ranges": "bytes", "cache-control": "private, max-age=3600", "content-disposition": `${url.searchParams.get("inline") === "1" ? "inline" : "attachment"}; filename="${name}"` };
+    if (range) return new Response(o.body, { status: 206, headers: { ...headers, "content-length": String(range.end - range.start + 1), "content-range": `bytes ${range.start}-${range.end}/${size}` } });
+    return new Response(o.body, { headers: { ...headers, "content-length": String(o.size) } });
   }
 
   return json({ error: "Not found." }, 404);
