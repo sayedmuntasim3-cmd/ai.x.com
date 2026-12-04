@@ -3,7 +3,11 @@
 // pure function of time (window.__seek), each labelled and honest (a schematic says "not to scale"; a chart
 // shows its source; a map credits Natural Earth):
 //   mechanism  a line drawing that builds step by step (draw-on strokes, a flow front, a part that fails),
-//              from a small JSON spec the brain or the plan can fill, or from a preset (well, cement, buckling)
+//              from a small JSON spec the brain or the plan can fill, or from a preset (well, cement, buckling);
+//              built from PARTS (beams, columns, rods, plates, bolts and nuts, welds, cables, decks, towers,
+//              dam bodies, spillway chutes, cracks, pressure and load arrows), in a fake isometric camera
+//              (isoProject / isoSlab, a slow orbit or push), with a cutaway, x-ray or exploded reveal and a
+//              freeze-label-resume beat (beatTime), and a before/after split of two drawings (split)
 //   geomap     a vector map that zooms from the region to the site, a pulsing marker and a label
 //   datachart  bars that grow with counting numbers, or a line that draws left to right with its points
 //   callout    one key number counting up with its words rising in, never more than 4 words a line
@@ -70,9 +74,11 @@ const KICK_JS = `${GRAIN_JS}const kk=$('.kick i');if(kk)kk.style.width=(9*ease('
  * @typedef {{ id?: string, kind: "path" | "rect" | "line" | "circle" | "poly" | "arrow", step?: number, tone?: keyof typeof TONE, w?: number,
  *   fill?: number, d?: string, x?: number, y?: number, width?: number, height?: number, x1?: number, y1?: number, x2?: number, y2?: number,
  *   cx?: number, cy?: number, r?: number, points?: string, label?: { text: string, x: number, y: number, anchor?: "start" | "middle" | "end" },
- *   to?: { d: string, step: number }, failAt?: number }} MechPart
+ *   to?: { d: string, step: number }, failAt?: number, reveal?: "shell" | "core" }} MechPart
  * @typedef {{ title?: string, source?: string, dy?: number, steps: (string | { note: string })[], parts: MechPart[],
- *   flows?: { d: string, step?: number, tone?: keyof typeof TONE, speed?: number, w?: number, failAt?: number }[] }} MechSpec
+ *   flows?: { d: string, step?: number, tone?: keyof typeof TONE, speed?: number, w?: number, failAt?: number }[],
+ *   cam?: { orbit?: number, push?: number }, reveal?: "cutaway" | "xray" | "exploded",
+ *   beat?: { at?: number, hold?: number, label?: string }, split?: { before: MechSpec, after: MechSpec } }} MechSpec
  */
 
 /** Numbers in a path, to check that a morph has the same shape at both ends. @param {string} d */
@@ -95,17 +101,30 @@ export function normMechanism(d) {
       q.to = { d: p.to.d, step: at(p.to.step) };
     }
     if (p.failAt !== undefined) q.failAt = at(p.failAt);
+    if (p.reveal !== undefined) {
+      if (!["shell", "core"].includes(String(p.reveal))) throw new Error(`mechanism: part ${i} reveal must be "shell" or "core"`);
+      q.reveal = /** @type {"shell" | "core"} */ (String(p.reveal));
+    }
     return /** @type {MechPart & { step: number, tone: keyof typeof TONE }} */ (q);
   });
   const flows = (d.flows ?? []).slice(0, 12).map((f) => ({ tone: /** @type {keyof typeof TONE} */ ("cyan"), speed: 0.4, w: 0.7, ...f, step: at(f.step) }));
-  return { dy: Number(d.dy) || 0, title: cap4(d.title ?? ""), source: String(d.source ?? "").slice(0, 90), steps, n, parts, flows };
+  // The camera, the reveal and the freeze beat are optional; an unknown value is refused here, so a
+  // preset can never quietly lose the move it asked for.
+  const ne = (/** @type {unknown} */ v) => Number(v) || 0;
+  const lim = (/** @type {number} */ v, /** @type {number} */ lo, /** @type {number} */ hi) => Math.min(hi, Math.max(lo, v));
+  const cam = { orbit: lim(ne(d.cam?.orbit), -4, 4), push: lim(ne(d.cam?.push), 0, 0.06) };
+  const reveal = d.reveal === undefined || d.reveal === null ? null : String(d.reveal);
+  if (reveal !== null && !MECH_REVEALS.includes(reveal)) throw new Error(`mechanism: reveal must be one of ${MECH_REVEALS.join(", ")}`);
+  const failStep = parts.find((p) => p.failAt !== undefined)?.failAt;
+  const beat = d.beat ? { at: at(d.beat.at ?? failStep ?? n - 1), hold: lim(ne(d.beat.hold), 0, 4), label: cap4(d.beat.label ?? "") } : null;
+  return { dy: ne(d.dy), title: cap4(d.title ?? ""), source: String(d.source ?? "").slice(0, 90), steps, n, parts, flows, cam, reveal, beat };
 }
 
 /** @param {ReturnType<typeof normMechanism>["parts"][number]} p */
 function partSvg(p) {
   const col = TONE[p.tone] ?? TONE.steel;
   const sw = p.w ?? (p.kind === "path" || p.kind === "line" || p.kind === "arrow" ? 0.7 : 0.5);
-  const attrs = `class="p" pathLength="1" data-step="${p.step}" data-col="${col}" data-fill="${p.fill ?? (p.kind === "rect" || p.kind === "circle" || p.kind === "poly" ? 0.22 : 0)}"${p.failAt !== undefined ? ` data-fail="${p.failAt}"` : ""}${p.to ? ` data-d0="${esc(p.d)}" data-d1="${esc(p.to.d)}" data-mstep="${p.to.step}"` : ""} style="stroke:${col};fill:${col};fill-opacity:0;stroke-width:${sw};stroke-dasharray:1 1.02;stroke-dashoffset:1;stroke-linejoin:round;stroke-linecap:butt;vector-effect:none"`;
+  const attrs = `class="p" pathLength="1" data-step="${p.step}" data-col="${col}" data-fill="${p.fill ?? (p.kind === "rect" || p.kind === "circle" || p.kind === "poly" ? 0.22 : 0)}"${p.failAt !== undefined ? ` data-fail="${p.failAt}"` : ""}${p.reveal ? ` data-rev="${p.reveal}"` : ""}${p.to ? ` data-d0="${esc(p.d)}" data-d1="${esc(p.to.d)}" data-mstep="${p.to.step}"` : ""} style="stroke:${col};fill:${col};fill-opacity:0;stroke-width:${sw};stroke-dasharray:1 1.02;stroke-dashoffset:1;stroke-linejoin:round;stroke-linecap:butt;vector-effect:none"`;
   let el = "";
   if (p.kind === "path") el = `<path ${attrs} d="${esc(p.d)}"/>`;
   else if (p.kind === "rect") el = `<rect ${attrs} x="${p.x}" y="${p.y}" width="${p.width}" height="${p.height}"/>`;
@@ -121,41 +140,257 @@ function partSvg(p) {
   return el + lab;
 }
 
+// ---------------------------------------------------------------------------------------------- mechanism primitives
+
+/** The box every mechanism drawing lives in (the drawing's viewBox). */
+export const MECH_BOX = Object.freeze({ width: 160, height: 90 });
+/** How a mechanism may reveal its inside: the shell cut away, seen through (x-ray), or the parts coming apart. */
+export const MECH_REVEALS = Object.freeze(["cutaway", "xray", "exploded"]);
+
+const r2 = (/** @type {number} */ n) => Number(Number(n).toFixed(2));
+
+/**
+ * The fake isometric camera, as a pure function so a drawing is byte-identical every render: a point
+ * (x, y) on the front face, `z` deep behind it (0 = at the front), projected into the 160 x 90 box.
+ * `deg` is the angle the depth runs back at, `tilt` how far up that depth rises.
+ * @param {number} x @param {number} y @param {number} [z] @param {{ deg?: number, tilt?: number }} [o]
+ */
+export function isoProject(x, y, z = 0, o = {}) {
+  const deg = ((Number(o.deg ?? 30) % 360) * Math.PI) / 180, tilt = Number(o.tilt ?? 0.5);
+  return { x: r2(Number(x) + Number(z) * Math.cos(deg)), y: r2(Number(y) - Number(z) * Math.sin(deg) * tilt) };
+}
+
+/** A polygon part from four projected corners. @param {{ x: number, y: number }[]} pts @param {MechPart} [o] */
+const face = (pts, o = {}) => /** @type {MechPart} */ ({ kind: "poly", points: pts.map((p) => `${p.x},${p.y}`).join(" "), ...o });
+
+/**
+ * A slab in the isometric camera: the front face (x, y, w, h) plus the top and the side of a depth `d`
+ * that runs back to the upper right. Three parts at one step, so the box draws as one piece.
+ * @param {{ x: number, y: number, w: number, h: number, d?: number, tone?: keyof typeof TONE, step?: number, fill?: number, label?: any }} p
+ * @returns {MechPart[]}
+ */
+export function isoSlab(p) {
+  const { x, y, w, h, d = 6 } = p;
+  const o = { tone: /** @type {keyof typeof TONE} */ (p.tone ?? "steel"), step: p.step ?? 0, fill: p.fill ?? 0.18 };
+  const a = isoProject(x, y, d), b = isoProject(x + w, y, d), c = isoProject(x + w, y + h, d);
+  const tl = { x: r2(x), y: r2(y) }, tr = { x: r2(x + w), y: r2(y) }, br = { x: r2(x + w), y: r2(y + h) };
+  return [face([tl, tr, b, a], o), face([tr, b, c, br], o), { kind: "rect", x: tl.x, y: tl.y, width: r2(w), height: r2(h), ...o, fill: p.fill ?? 0.22, ...(p.label ? { label: p.label } : {}) }];
+}
+
+/**
+ * The primitives every mechanism drawing is built from, in the 160 x 90 box. Each returns an array of
+ * parts, so a preset (or the plan) spreads them: `parts: [...PARTS.column({ ... }), ...PARTS.loadArrow({ ... })]`.
+ * Numbers outside the box are clamped by normMechanism, so a bad figure is a drawing in the wrong place,
+ * never a broken render. Water and oil are flows, not parts: give the spec a `flows` entry.
+ */
+export const PARTS = Object.freeze({
+  /** A beam: a straight member, flat or standing. */
+  beam({ x, y, len, w = 3.2, vertical = false, tone = "steel", step = 0, fill = 0.22, label }) {
+    return [{ kind: "rect", x: r2(x), y: r2(y), width: r2(vertical ? w : len), height: r2(vertical ? len : w), tone, step, fill, ...(label ? { label } : {}) }];
+  },
+  /** A column: a member that only carries load while it is straight; `lean` bends it when it fails. */
+  column({ x, y, height, lean = 0, w = 1.1, tone = "steel", step = 0, failAt, label }) {
+    const d = `M${r2(x)},${r2(y + height)} L${r2(x)},${r2(y)}`;
+    /** @type {MechPart} */
+    const part = { kind: "path", d, tone, step, w, ...(label ? { label } : {}) };
+    if (lean) part.to = { d: `M${r2(x)},${r2(y + height)} L${r2(x + lean)},${r2(y)}`, step: Math.min(9, step + 1) };
+    if (failAt !== undefined) part.failAt = failAt;
+    return [part];
+  },
+  /** A rod or a tie: a thin straight line between two points. */
+  rod({ x1, y1, x2, y2, w = 0.8, tone = "steel", step = 0, fill = 0, failAt, label }) {
+    /** @type {MechPart} */
+    const part = { kind: "line", x1: r2(x1), y1: r2(y1), x2: r2(x2), y2: r2(y2), tone, step, w, fill };
+    if (failAt !== undefined) part.failAt = failAt;
+    if (label) part.label = label;
+    return [part];
+  },
+  /** A plate: a flat steel or concrete panel. */
+  plate({ x, y, width, height, tone = "steel", step = 0, fill = 0.2, label }) {
+    return [{ kind: "rect", x: r2(x), y: r2(y), width: r2(width), height: r2(height), tone, step, fill, ...(label ? { label } : {}) }];
+  },
+  /** A bolt: the small round head the load passes through. */
+  bolt({ cx, cy, r = 1.4, tone = "steel", step = 0, label }) {
+    return [{ kind: "circle", cx: r2(cx), cy: r2(cy), r: r2(r), tone, step, fill: 0.55, ...(label ? { label } : {}) }];
+  },
+  /** A nut: the hexagon a bolt pulls through a plate (in the Hyatt Regency's box beam, a whole connection). */
+  nut({ cx, cy, r = 2.1, tone = "orange", step = 0, label }) {
+    const pts = Array.from({ length: 6 }, (_, i) => isoProject(cx + r * Math.cos((i * Math.PI) / 3), cy + r * Math.sin((i * Math.PI) / 3)));
+    return [face(pts, { tone, step, fill: 0.5, ...(label ? { label } : {}) })];
+  },
+  /** A weld: the zigzag bead that joins two members. */
+  weld({ x1, y1, x2, y2, amp = 0.5, steps = 8, tone = "orange", step = 0, label }) {
+    const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 1, nx = -dy / len, ny = dx / len;
+    let d = `M${r2(x1)},${r2(y1)}`;
+    for (let i = 1; i < steps; i += 1) {
+      const u = i / steps, s = (i % 2 ? 1 : -1) * amp;
+      d += ` L${r2(x1 + dx * u + nx * s)},${r2(y1 + dy * u + ny * s)}`;
+    }
+    return [{ kind: "path", d: `${d} L${r2(x2)},${r2(y2)}`, tone, step, w: 0.7, ...(label ? { label } : {}) }];
+  },
+  /** A cable: a tie that hangs a little, drawn on from one end (its anchors pay it out). */
+  cable({ x1, y1, x2, y2, sag = 3, w = 0.7, tone = "steel", step = 0, label }) {
+    const mx = r2((x1 + x2) / 2), my = r2((y1 + y2) / 2 + sag);
+    return [{ kind: "path", d: `M${r2(x1)},${r2(y1)} Q${mx},${my} ${r2(x2)},${r2(y2)}`, tone, step, w, ...(label ? { label } : {}) }];
+  },
+  /** A deck: the flat slab a bridge, a rig or a floor is. */
+  deck({ x, y, width, h = 2.6, tone = "steel", step = 0, label }) {
+    return [{ kind: "rect", x: r2(x), y: r2(y), width: r2(width), height: r2(h), tone, step, fill: 0.3, ...(label ? { label } : {}) }];
+  },
+  /** A tower: a tapering mast with one cross member (a suspension bridge's, a transmission tower's). */
+  tower({ x, y, width, height, waist = 0.55, tone = "steel", step = 0, label }) {
+    const top = r2(y), bottom = r2(y + height), mid = r2(y + height * 0.42);
+    return [
+      { kind: "path", d: `M${r2(x)},${bottom} L${r2(x + width * (1 - waist) * 0.5)},${top} L${r2(x + width * (1 + waist) * 0.5)},${top} L${r2(x + width)},${bottom}`, tone, step, w: 0.9, ...(label ? { label } : {}) },
+      { kind: "line", x1: r2(x + width * waist * 0.3), y1: mid, x2: r2(x + width * (1 - waist * 0.3)), y2: mid, tone, step, w: 0.7 },
+    ];
+  },
+  /** A dam body: the trapezoid wall, wider at its base than at its crest. */
+  damBody({ x, y, width, height, crest = 0.6, tone = "steel", step = 0, fill = 0.24, label }) {
+    const inset = r2(width * (1 - crest) * 0.5);
+    return [face([{ x: r2(x), y: r2(y + height) }, { x: r2(x + inset), y: r2(y) }, { x: r2(x + width - inset), y: r2(y) }, { x: r2(x + width), y: r2(y + height) }], { tone, step, fill, ...(label ? { label } : {}) })];
+  },
+  /** A spillway chute: the curved channel water leaves a reservoir by. */
+  spillwayChute({ x, y, width, drop = 30, curve = 0.5, tone = "steel", step = 0, w = 1.1, label }) {
+    const c = r2(curve * width);
+    return [{ kind: "path", d: `M${r2(x)},${r2(y)} C${r2(x + c)},${r2(y + drop * 0.4)} ${r2(x + width - c)},${r2(y + drop * 0.7)} ${r2(x + width)},${r2(y + drop)}`, tone, step, w, ...(label ? { label } : {}) }];
+  },
+  /** A crack: a jagged path that draws itself on, so the growth is the animation (the kit's red is failure only). */
+  crack({ x, y, len, angle = 72, jag = 6, amp = 1.1, step = 0, label }) {
+    const a = (angle * Math.PI) / 180, dx = Math.cos(a), dy = Math.sin(a), nx = -dy, ny = dx;
+    let d = `M${r2(x)},${r2(y)}`;
+    for (let i = 1; i < jag; i += 1) {
+      const u = i / jag, s = (i % 2 ? 1 : -1) * amp;
+      d += ` L${r2(x + dx * len * u + nx * s)},${r2(y + dy * len * u + ny * s)}`;
+    }
+    return [{ kind: "path", d: `${d} L${r2(x + dx * len)},${r2(y + dy * len)}`, tone: "red", step, w: 0.8, ...(label ? { label } : {}) }];
+  },
+  /** A pressure arrow: the fluid pushing up or out (blue). */
+  pressureArrow({ x1, y1, x2, y2, w = 0.8, tone = "cyan", step = 0, label }) {
+    return [{ kind: "arrow", x1: r2(x1), y1: r2(y1), x2: r2(x2), y2: r2(y2), w, tone, step, ...(label ? { label } : {}) }];
+  },
+  /** Load arrows: `n` short arrows falling on a member from above (the one accent colour, orange). */
+  loadArrow({ x, y, size = 8, n = 3, spread = 9, tone = "orange", step = 0, label }) {
+    return Array.from({ length: Math.max(1, Math.min(6, n)) }, (_, i) => {
+      const cx = r2(x + (i - (n - 1) / 2) * spread);
+      return /** @type {MechPart} */ ({ kind: "arrow", x1: cx, y1: r2(y), x2: cx, y2: r2(y + size), w: 0.8, tone, step, ...(i === n - 1 && label ? { label } : {}) });
+    });
+  },
+  /** An isometric box, the same slab the camera projects. */
+  isoBox(p) {
+    return isoSlab(p);
+  },
+});
+
+/** One mechanism drawing (its parts and its flows) as the SVG the renderer photographs. @param {ReturnType<typeof normMechanism>} m */
+function mechSvg(m) {
+  const flows = m.flows.map((fl, i) => {
+    const col = TONE[fl.tone] ?? TONE.cyan;
+    return `<mask id="mk${i}" maskUnits="userSpaceOnUse" x="0" y="0" width="160" height="90"><path class="mk" data-step="${fl.step}" pathLength="1" d="${esc(fl.d)}" style="stroke:#fff;stroke-width:${(fl.w ?? 0.7) * 3};fill:none;stroke-dasharray:1 1.02;stroke-dashoffset:1"/></mask>`
+      + `<path class="fl" data-step="${fl.step}" data-speed="${fl.speed}" data-col="${col}"${fl.failAt !== undefined ? ` data-fail="${fl.failAt}"` : ""} pathLength="1" mask="url(#mk${i})" d="${esc(fl.d)}" style="stroke:${col};stroke-width:${fl.w ?? 0.7};fill:none;stroke-dasharray:.016 .026;stroke-linecap:round;opacity:0"/>`;
+  }).join("");
+  return `<svg class="dg" viewBox="0 ${m.dy} 160 90" preserveAspectRatio="xMidYMid meet">${m.parts.map(partSvg).join("")}${flows}</svg>`;
+}
+
+/** The page JS that draws one pane (a drawing's parts, flows, arrows, labels and captions) at time `t`. */
+const DRAW_JS = `
+const nr=/-?\\d*\\.?\\d+/g;const morph=(a,b,p)=>{let i=0;const nb=b.match(nr);return a.replace(nr,(m)=>String(Number(m)+(Number(nb[i++])-Number(m))*p));};
+const drawPane=(sel,T,N)=>{const intro=.5,tail=.8,w=(T-intro-tail)/N,S=(s)=>intro+s*w,RED='${TONE.red}';
+$$(sel+' .p').forEach((e)=>{const s=+e.dataset.step,a=S(s);const p=ease('out',seg(t,a,a+w*.55));e.style.strokeDashoffset=String(1-p);
+ const f=+e.dataset.fill;if(f)e.style.fillOpacity=String(f*seg(t,a+w*.3,a+w*.7));
+ if(e.dataset.d1){const ms=S(+e.dataset.mstep);e.setAttribute('d',morph(e.dataset.d0,e.dataset.d1,ease('inOut',seg(t,ms,ms+w*.8))));}
+ if(e.dataset.fail!==undefined){const fs=S(+e.dataset.fail),k=seg(t,fs,fs+.3);const c=k>0?RED:e.dataset.col;e.style.stroke=c;e.style.fill=c;if(k>0){if(f)e.style.fillOpacity=String(Math.max(f,.38)*k);e.style.transform='translate('+(Math.sin(t*70)*.45*(1-seg(t,fs+.3,fs+1.3)))+'px,0)';}}});
+$$(sel+' .head').forEach((e)=>{const a=S(+e.dataset.step);e.style.opacity=String(seg(t,a+w*.45,a+w*.6));});
+$$(sel+' .l').forEach((e)=>{const a=S(+e.dataset.step);const p=ease('out',seg(t,a+w*.35,a+w*.65));e.style.opacity=String(p);e.setAttribute('transform','translate(0,'+(1.2*(1-p))+')');});
+$$(sel+' .mk').forEach((e)=>{const a=S(+e.dataset.step);e.style.strokeDashoffset=String(1-ease('inOut',seg(t,a,a+w*.8)));});
+$$(sel+' .fl').forEach((e)=>{const a=S(+e.dataset.step);e.style.opacity=String(seg(t,a,a+.2));e.style.strokeDashoffset=String(-(t*(+e.dataset.speed)));
+ if(e.dataset.fail!==undefined){const fs=S(+e.dataset.fail);e.style.stroke=t>=fs?RED:e.dataset.col;}});
+};`;
+// The captions and the step pips sit outside the drawing's SVG, so the page (not the pane) moves them.
+
+/**
+ * A freeze beat (\"freeze, label, resume\"): the drawing holds on the failing frame for `hold` seconds, the
+ * label sits on it, then the motion carries on. Pure, so it is tested without a browser: the time the
+ * drawing is drawn at, and whether it is being held.
+ * @param {number} t @param {number} at the second it holds at @param {number} [hold] seconds it holds for
+ */
+export function beatTime(t, at, hold = 1.2) {
+  const a = Number(at), h = Number(hold);
+  const time = Number(t);
+  if (!Number.isFinite(time) || !Number.isFinite(a) || !(h > 0)) return { t: time, frozen: false };
+  if (time < a) return { t: time, frozen: false };
+  if (time < a + h) return { t: a, frozen: true };
+  return { t: time - h, frozen: false };
+}
+
+/** The freeze beat before anything else, so every part of the drawing reads the held time. */
+const FREEZE_JS = `let t0=t;const H=D.beat?D.beat.hold:0,A=D.beat?D.beat.at:-1;if(H>0){if(t>=A+H)t-=H;else if(t>=A)t=A;}`;
+
+/**
+ * The camera (a slow orbit or push over the whole drawing), the reveal (the shell cut away, seen through,
+ * or the parts coming apart) and the freeze label. Runs after the pane is drawn, at the same `t`.
+ */
+const AFTER_JS = `const fz=$('.fz');if(fz)fz.style.opacity=String(D.beat&&D.beat.hold>0&&t0>=D.beat.at&&t0<D.beat.at+D.beat.hold?1:0);
+$$('.dg').forEach((e)=>{e.style.transformOrigin='50% 50%';const C=D.cam;if(C&&(C.orbit||C.push))e.style.transform='rotate('+(C.orbit*t/T)+'deg) scale('+(1+C.push*Math.min(1,t/T))+')';});
+const RV=D.reveal;if(RV){const rv=ease('inOut',seg(t,T*.2,T*.5)),bk=ease('inOut',seg(t,T*.74,T*.96));
+$$('[data-rev]').forEach((e)=>{const sh=e.dataset.rev==='shell';
+if(RV==='cutaway'){e.style.opacity=String(sh?1-rv:.35+.65*rv);}
+else if(RV==='xray'){e.style.opacity=String(sh?1-.82*rv:1);}
+else{ if(!e.dataset.ex){const b=e.getBBox();const cx=b.x+b.width/2-80,cy=b.y+b.height/2-45,ln=Math.hypot(cx,cy)||1;e.dataset.ex=String(cx/ln*5);e.dataset.ey=String(cy/ln*5);}
+const k=(sh?1:-1)*rv*(1-bk);e.style.transform='translate('+(+e.dataset.ex*k)+'px,'+(+e.dataset.ey*k)+'px)';}});}`;
+
+/**
+ * A before/after split: two mechanism drawings in the same frame, the \"after\" one wiping in from the
+ * left over the \"before\" one. The plan asks for it with `split: { before, after }` on a diagram card.
+ * @param {{ split: { before: MechSpec, after: MechSpec }, title?: string, source?: string }} d
+ * @param {Frame} f @param {boolean} [alpha]
+ */
+function splitHtml(d, f, alpha = false) {
+  const L = normMechanism(d.split.before), R = normMechanism(d.split.after);
+  const source = String(d.source ?? L.source ?? R.source ?? "").slice(0, 90);
+  const body = chrome({ kicker: cap4(d.title ?? L.title ?? R.title), foot: [source ? `Source: ${source}` : "", "Schematic, not to scale"] },
+    `<div class="pane pL">${mechSvg(L)}</div><div class="pane pR">${mechSvg(R)}</div><div class="bar"></div><div class="tab tL">Before</div><div class="tab tR">After</div>`);
+  return kitPage({ frame: f, alpha, data: { NL: L.n, NR: R.n, cam: { orbit: 0, push: 0 }, reveal: null, beat: null }, body, ground: "night",
+    css: `${CHROME_CSS}
+.pane{position:absolute;inset:0}.pane .dg{position:absolute;inset:0;width:100%;height:100%}
+.bar{position:absolute;top:0;bottom:0;left:100%;width:.55em;margin-left:-.27em;background:${TONE.cyan};box-shadow:0 0 2.2em rgba(79,209,232,.75)}
+.tab{position:absolute;bottom:5.8%;font:800 2.6em var(--text);letter-spacing:.16em;text-transform:uppercase;color:${TONE.paper}}
+.tL{left:6%}.tR{right:6%;color:${TONE.orange}}`,
+    seek: `${KICK_JS}
+${DRAW_JS}
+drawPane('.pL',T,D.NL);drawPane('.pR',T,D.NR);
+const k=ease('inOut',seg(t,.5,T-1)),X=(1-k)*100,pl=$('.pL'),pr=$('.pR');
+$('.bar').style.left=X+'%';pl.style.clipPath='inset(0 '+(100-X)+'% 0 0)';pr.style.clipPath='inset(0 0 0 '+X+'%)';
+const tl=$('.tL'),tr=$('.tR');if(tl)tl.style.opacity=String(1-k);if(tr)tr.style.opacity=String(k);
+${AFTER_JS}`,
+  });
+}
+
 export const MECHANISM = {
   seconds: 7,
   /** @param {MechSpec} d @param {Frame} f @param {boolean} [alpha] */
   html(d, f, alpha = false) {
+    if (d && d.split) return splitHtml(d, f, alpha);
     const m = normMechanism(d);
-    const flows = m.flows.map((fl, i) => {
-      const col = TONE[fl.tone] ?? TONE.cyan;
-      return `<mask id="mk${i}" maskUnits="userSpaceOnUse" x="0" y="0" width="160" height="90"><path class="mk" data-step="${fl.step}" pathLength="1" d="${esc(fl.d)}" style="stroke:#fff;stroke-width:${(fl.w ?? 0.7) * 3};fill:none;stroke-dasharray:1 1.02;stroke-dashoffset:1"/></mask>`
-        + `<path class="fl" data-step="${fl.step}" data-speed="${fl.speed}" data-col="${col}"${fl.failAt !== undefined ? ` data-fail="${fl.failAt}"` : ""} pathLength="1" mask="url(#mk${i})" d="${esc(fl.d)}" style="stroke:${col};stroke-width:${fl.w ?? 0.7};fill:none;stroke-dasharray:.016 .026;stroke-linecap:round;opacity:0"/>`;
-    }).join("");
     const caps = m.steps.map((s, i) => `<div class="cap" data-i="${i}">${esc(s)}</div>`).join("");
     const pips = m.steps.map((_, i) => `<b data-i="${i}"></b>`).join("");
     const body = chrome({ kicker: m.title, foot: [m.source ? `Source: ${m.source}` : "", "Schematic, not to scale"] },
-      `<svg class="dg" viewBox="0 ${m.dy} 160 90" preserveAspectRatio="xMidYMid meet">${m.parts.map(partSvg).join("")}${flows}</svg>${caps}<div class="pips">${pips}</div>`);
+      `${mechSvg(m)}${caps}<div class="pips">${pips}</div>${m.beat?.label ? `<div class="fz">${esc(m.beat.label)}</div>` : ""}`);
     return kitPage({ frame: f, alpha, data: m, body, ground: "night",
       css: `${CHROME_CSS}
 .dg{position:absolute;inset:0;width:100%;height:100%}
 .dg text.l{font:800 3.1px var(--text);fill:${TONE.paper};paint-order:stroke;stroke:${NAVY};stroke-width:1.1px;stroke-linejoin:round;opacity:0}
 .cap{position:absolute;left:6%;bottom:9.5%;font:800 5.4em var(--display);color:#EEF0EA;opacity:0;letter-spacing:-.01em;text-shadow:0 .08em .5em rgba(0,0,0,.6)}
-.pips{position:absolute;left:6%;bottom:5.8%;display:flex;gap:.7em}.pips b{width:3.2em;height:.4em;background:rgba(238,240,234,.2);border-radius:.2em}`,
-      seek: `${KICK_JS}
-const N=D.n,intro=.5,tail=.8,w=(T-intro-tail)/N,S=(s)=>intro+s*w,RED='${TONE.red}';
-const nr=/-?\\d*\\.?\\d+/g;const morph=(a,b,p)=>{let i=0;const nb=b.match(nr);return a.replace(nr,(m)=>String(Number(m)+(Number(nb[i++])-Number(m))*p));};
-$$('.p').forEach((e)=>{const s=+e.dataset.step,a=S(s);const p=ease('out',seg(t,a,a+w*.55));e.style.strokeDashoffset=String(1-p);
- const f=+e.dataset.fill;if(f)e.style.fillOpacity=String(f*seg(t,a+w*.3,a+w*.7));
- if(e.dataset.d1){const ms=S(+e.dataset.mstep);e.setAttribute('d',morph(e.dataset.d0,e.dataset.d1,ease('inOut',seg(t,ms,ms+w*.8))));}
- if(e.dataset.fail!==undefined){const fs=S(+e.dataset.fail),k=seg(t,fs,fs+.3);const c=k>0?RED:e.dataset.col;e.style.stroke=c;e.style.fill=c;if(k>0){if(f)e.style.fillOpacity=String(Math.max(f,.38)*k);e.style.transform='translate('+(Math.sin(t*70)*.45*(1-seg(t,fs+.3,fs+1.3)))+'px,0)';}}});
-$$('.head').forEach((e)=>{const a=S(+e.dataset.step);e.style.opacity=String(seg(t,a+w*.45,a+w*.6));});
-$$('.l').forEach((e)=>{const a=S(+e.dataset.step);const p=ease('out',seg(t,a+w*.35,a+w*.65));e.style.opacity=String(p);e.setAttribute('transform','translate(0,'+(1.2*(1-p))+')');});
-$$('.mk').forEach((e)=>{const a=S(+e.dataset.step);e.style.strokeDashoffset=String(1-ease('inOut',seg(t,a,a+w*.8)));});
-$$('.fl').forEach((e)=>{const a=S(+e.dataset.step);e.style.opacity=String(seg(t,a,a+.2));e.style.strokeDashoffset=String(-(t*(+e.dataset.speed)));
- if(e.dataset.fail!==undefined){const fs=S(+e.dataset.fail);e.style.stroke=t>=fs?RED:e.dataset.col;}});
-$$('.cap').forEach((e)=>{const i=+e.dataset.i,a=S(i)+.1;const inn=ease('out',seg(t,a,a+.45)),out=i<N-1?seg(t,S(i+1)-.1,S(i+1)+.1):0;e.style.opacity=String(inn*(1-out));e.style.transform='translateY('+(.5*(1-inn))+'em)';});
-$$('.pips b').forEach((e)=>{const i=+e.dataset.i;e.style.background=t>=S(i)?'${TONE.orange}':'rgba(238,240,234,.2)';});
-const fo=ease('inOut',seg(t,T-.35,T));$('.dg').style.opacity=String(1-fo*.0);`,
+.pips{position:absolute;left:6%;bottom:5.8%;display:flex;gap:.7em}.pips b{width:3.2em;height:.4em;background:rgba(238,240,234,.2);border-radius:.2em}
+.fz{position:absolute;left:0;right:0;top:12%;text-align:center;font:800 4.6em var(--display);letter-spacing:.02em;color:${TONE.red};text-shadow:0 .08em .6em rgba(0,0,0,.85);opacity:0}`,
+      seek: `${FREEZE_JS}${KICK_JS}
+${DRAW_JS}
+const N=D.n,intro=.5,tail=.8,w=(T-intro-tail)/N;
+drawPane('.dA',T,N);
+$$('.cap').forEach((e)=>{const i=+e.dataset.i,a=intro+i*w+.1;const inn=ease('out',seg(t,a,a+.45)),out=i<N-1?seg(t,intro+(i+1)*w-.1,intro+(i+1)*w+.1):0;e.style.opacity=String(inn*(1-out));e.style.transform='translateY('+(.5*(1-inn))+'em)';});
+$$('.pips b').forEach((e)=>{const i=+e.dataset.i;e.style.background=t>=intro+i*w?'${TONE.orange}':'rgba(238,240,234,.2)';});
+const fo=ease('inOut',seg(t,T-.35,T));$('.dg').style.opacity=String(1-fo*.0);
+${AFTER_JS}`,
     });
   },
 };

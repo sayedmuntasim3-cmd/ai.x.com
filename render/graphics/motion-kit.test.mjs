@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { MOTION_TEMPLATES, MECH_PRESETS, normMechanism, mechanismPresetFor, presetSpec, cap4, lines4 } from "./motion-kit.mjs";
+import { MOTION_TEMPLATES, MECH_PRESETS, normMechanism, mechanismPresetFor, presetSpec, cap4, lines4, PARTS, isoProject, isoSlab, beatTime } from "./motion-kit.mjs";
 import { graphicFor } from "./from-shot.mjs";
 import { loadPlaywright } from "./render-graphic.mjs";
 import { transitionFor } from "../../engine/src/timeline.mjs";
@@ -8,6 +8,30 @@ import { houseLook } from "../look.mjs";
 import { SCENES, reelSeconds } from "./motion-kit-reel.mjs";
 
 const F = { width: 1920, height: 1080, fps: 30, seconds: 6 };
+const PRIMS = {
+  title: "Primitives",
+  source: "Test source",
+  steps: ["Load arrives", "Member gives way", "Backup holds"],
+  parts: [
+    ...PARTS.beam({ x: 12, y: 30, len: 46, label: { text: "Box beam", x: 14, y: 28 } }),
+    ...PARTS.column({ x: 70, y: 30, height: 30, lean: 5, step: 1, failAt: 2 }),
+    ...PARTS.rod({ x1: 20, y1: 20, x2: 60, y2: 20 }),
+    ...PARTS.plate({ x: 100, y: 60, width: 40, height: 10 }),
+    ...PARTS.bolt({ cx: 70, cy: 58 }),
+    ...PARTS.nut({ cx: 76, cy: 58 }),
+    ...PARTS.weld({ x1: 20, y1: 62, x2: 40, y2: 62 }),
+    ...PARTS.cable({ x1: 100, y1: 30, x2: 140, y2: 30 }),
+    ...PARTS.deck({ x: 12, y: 66, width: 60 }),
+    ...PARTS.tower({ x: 100, y: 24, width: 16, height: 36 }),
+    ...PARTS.damBody({ x: 12, y: 12, width: 30, height: 14 }),
+    ...PARTS.spillwayChute({ x: 46, y: 12, width: 20, drop: 14 }),
+    ...PARTS.crack({ x: 22, y: 36, len: 18 }),
+    ...PARTS.pressureArrow({ x1: 34, y1: 46, x2: 34, y2: 40 }),
+    ...PARTS.loadArrow({ x: 88, y: 6, n: 3 }),
+    ...isoSlab({ x: 120, y: 64, w: 20, h: 10, d: 8 }),
+  ],
+};
+
 const wordsOnScreen = (/** @type {string} */ html) => [...html.matchAll(/<(?:div class="(?:cap|nm|ln)"[^>]*|text class="[lvx]"[^>]*|span)>(?:<span>)?([^<]+)</g)].map((m) => m[1]);
 
 test("cap4 and lines4: never more than four words on a line", () => {
@@ -129,4 +153,63 @@ test("isKitShot: a kit card is a kit shot; footage, lower thirds and chapter car
   assert.equal(isKitShot({ type: "card", chapterTitle: "Chapter 2 · X" }), false);
   assert.equal(isKitShot({ type: "clip", chapterTitle: "Chapter 2 · X", graphic: { template: "callout", data: { value: 3 } } }), false);
   assert.equal(isKitShot({ type: "clip", title: "A name" }), false);
+});
+
+test("mechanism primitives: every part draws, and the isometric camera is a pure projection", () => {
+  assert.deepEqual(isoProject(10, 20, 6), { x: 15.2, y: 18.5 });
+  assert.deepEqual(isoProject(10, 20, 6), { x: 15.2, y: 18.5 }, "the same point projects the same way every render");
+  assert.deepEqual(isoProject(10, 20), { x: 10, y: 20 }, "no depth is the front face itself");
+  const m = normMechanism(PRIMS);
+  assert.equal(m.parts.length, 21, "every builder hands back a part, and a tower hands back two");
+  const html = /** @type {any} */ (MOTION_TEMPLATES.mechanism).html(PRIMS, F);
+  assert.match(html, /<polygon/, "the nut, the dam body and the isometric faces are polygons");
+  assert.match(html, /<circle/, "the bolt is a circle");
+  assert.match(html, /data-fail="2"/, "the column that gives way is marked");
+  assert.match(html, /data-d1=/, "the column leans when it fails");
+  assert.match(html, /Schematic, not to scale/);
+  assert.match(html, /Source: Test source/);
+  assert.doesNotMatch(html, /@keyframes|transition:/);
+  for (const line of wordsOnScreen(html)) assert.ok(line.trim().split(/\s+/).length <= 4, line);
+});
+
+test("mechanism camera, reveal, beat and split: the page carries the move, and a wrong value is refused", () => {
+  const html = /** @type {any} */ (MOTION_TEMPLATES.mechanism).html({ ...PRIMS, cam: { orbit: 2, push: 0.03 }, reveal: "exploded", beat: { hold: 1.5, label: "the nut pulls through" } }, F);
+  assert.match(html, /"cam":\{"orbit":2,"push":0.03\}/);
+  assert.match(html, /"reveal":"exploded"/);
+  assert.match(html, /class="fz">the nut pulls through</, "the freeze label is on the frame");
+  assert.match(html, /D\.beat&&D\.beat\.hold>0/, "the label only shows while the drawing is held");
+  assert.throws(() => normMechanism({ ...PRIMS, reveal: "glow" }), /reveal must be one of/);
+  assert.throws(() => normMechanism({ steps: ["a"], parts: [{ kind: "rect", reveal: "outside" }] }), /shell/);
+  assert.equal(normMechanism({ steps: ["a"], parts: [{ kind: "rect", reveal: "shell" }] }).reveal, null, "a part may be shell or core without the drawing revealing");
+  const split = /** @type {any} */ (MOTION_TEMPLATES.mechanism).html({ title: "Hyatt Regency", source: "NBS 1982", split: { before: { ...PRIMS, steps: ["Single rod"] }, after: PRIMS } }, F);
+  assert.match(split, /class="pane pL"/);
+  assert.match(split, /class="pane pR"/);
+  assert.match(split, /drawPane\('\.pL'/);
+  assert.match(split, /Before/);
+  assert.match(split, /After/);
+  assert.match(split, /Schematic, not to scale/);
+  assert.equal((split.match(/class="dg"/g) ?? []).length, 2, "two drawings, one before and one after");
+});
+
+test("beatTime: a freeze beat holds the failing frame, labels it, then resumes", () => {
+  assert.deepEqual(beatTime(3, 4, 1.5), { t: 3, frozen: false });
+  assert.deepEqual(beatTime(4.5, 4, 1.5), { t: 4, frozen: true });
+  assert.deepEqual(beatTime(6, 4, 1.5), { t: 4.5, frozen: false }, "the drawing carries on where it held");
+  assert.deepEqual(beatTime(6, 4, 0), { t: 6, frozen: false }, "a beat without a hold never freezes");
+  assert.deepEqual(beatTime(6, 4), { t: 4.8, frozen: false }, "a hold defaults to 1.2 s");
+});
+
+test("browser: the camera turns the drawing and an x-ray drops the shell", { skip: !loadPlaywright() }, async () => {
+  const browser = await loadPlaywright().chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 640, height: 360 } });
+    const parts = PRIMS.parts.map((p, i) => ({ ...p, reveal: i % 2 ? "core" : "shell" }));
+    await page.setContent(/** @type {any} */ (MOTION_TEMPLATES.mechanism).html({ ...PRIMS, parts, cam: { orbit: 3, push: 0 }, reveal: "xray" }, { width: 640, height: 360, fps: 30, seconds: 6 }));
+    const at = (/** @type {number} */ t, /** @type {string} */ sel) => page.evaluate(([x, q]) => { /** @type {any} */ (window).__seek(x); const e = document.querySelector(q); return { transform: e?.style.transform ?? "", opacity: e?.style.opacity ?? "" }; }, [t, sel]);
+    const shell = '[data-rev="shell"]';
+    const early = await at(0.2, shell), late = await at(5, shell);
+    assert.ok(Number(late.opacity) < Number(early.opacity) - 0.4, "the shell fades to an outline in an x-ray");
+    const cam = await at(5, "svg.dg");
+    assert.match(cam.transform, /rotate\(/, "the camera turns the drawing");
+  } finally { await browser.close(); }
 });
