@@ -71,3 +71,17 @@ test("shots just before a flash, counter or chapter are cut as tension beats", (
   const out = paceVideo(v, { fps: FPS }).video;
   assert.equal(out.length, 3, "4.2 s before a counter is split at the 3.0 s tension ceiling");
 });
+
+test("a finished kit graphic is marked once, never split, never punched in", () => {
+  const card = (id, extra) => clip(id, 0, 12, { type: "card", url: null, text: "", ...extra, punchIns: [1, 5], shakes: [2] });
+  const shots = [
+    card("G", { graphic: { template: "callout", data: { value: 1 } } }),
+    card("C", { chart: { bars: [{ label: "a", value: 1 }, { label: "b", value: 2 }] } }),
+    card("M", { map: { lat: 1, lon: 2, label: "x" } }),
+    clip("F", 20, 9.1),
+  ];
+  const { video } = paceVideo(shots, { fps: FPS });
+  assert.equal(video.length, 3 + 3, "only the footage shot is split");
+  for (const v of video.slice(0, 3)) { assert.equal(v.kit, true); assert.equal(v.punchIns, undefined); assert.equal(v.shakes, undefined); assert.equal(v.frames, 360); }
+  assert.ok(video.slice(3).every((v) => !v.kit));
+});

@@ -16,7 +16,7 @@
  */
 import { MAP_FLY, mapSvg, routeSvgs } from "./maps.mjs";
 import { synthSounds } from "./sfx-synth.mjs";
-import { graphicFor } from "./graphics/from-shot.mjs";
+import { graphicFor, isKitShot } from "./graphics/from-shot.mjs";
 import { renderGraphicFile, loadPlaywright } from "./graphics/render-graphic.mjs";
 import { houseLook } from "./look.mjs";
 import { depthMaps, depthMoveFor, renderDepthShot } from "./depth/depth.mjs";
@@ -625,6 +625,8 @@ export async function renderFilm(o) {
     const graphic = graphicsOn && v.type === "card" ? graphicFor(v, { counterParts }) : null;
     const designed = graphic && !graphic.alpha ? graphic : null;
     // The look of an M4 shot joins the key only for shots it draws, so every other cached shot stays valid.
+    const kitShot = Boolean(designed && v.type === "card" && isKitShot(v, { counterParts }));
+    if (kitShot && v.chapterTitle) warnings.push(`${v.id}: the chapter title "${v.chapterTitle}" is not drawn over a finished ${designed?.template} graphic; give the chapter its own card or footage.`);
     const m4 = { ...(designed ? { graphic: [designed.template, designed.data, 1] } : {}), ...(depthOn && v.still && v.frame !== "print" && v.shotType !== "photo-designed" ? { depth: 1 } : {}) };
     const key = hash({ v: 14, ...moves, ...m4, map: v.map ?? null, transition: v.transition === "flash" || v.transition === "glitch" || v.transition === "leak" ? v.transition : null, still: Boolean(v.still), look: filmLook, fadeIn: v.fadeIn ?? 0, fadeOut: v.fadeOut ?? 0, speed: v.speed ?? 1, chapterTitle: v.chapterTitle ?? "", split: v.split ?? null, style: v.style ?? "plain", kinetic: Boolean(v.kinetic), in: v.sourceIn ?? 0, counter: Boolean(v.counter), type: v.type, url: v.url, text: v.text, title: v.title, chip: v.chip, motion: v.motion, frames: v.frames, w: t.width, h: t.height, fps: t.fps, font });
     const file = join(dirs.segments, `${String(i).padStart(5, "0")}-${key}.mp4`);
@@ -910,14 +912,15 @@ export async function renderFilm(o) {
       }
     }
     // The Edit Director's punch-ins and camera shakes move the picture (titles, chips and bars stay put).
-    const motion = type === "black" ? "" : editMotion(v, t.width, t.height, t.fps);
+    // A finished kit graphic (isKitShot) is never zoomed: its kicker, caption and source line sit at the frame's edges.
+    const motion = type === "black" || kitShot ? "" : editMotion(v, t.width, t.height, t.fps);
     if (motion) chain.push(motion);
     // A title over the scene's first clip, as a lower third; the source chip with the scene's first shot.
     if (type === "clip" && v.title && font) chain.push(text(wrap(v.title, 34), "title", `fontfile='${escPath(font)}':fontcolor=white:fontsize=${Math.round(H * 0.058)}:line_spacing=${Math.round(H * 0.012)}:box=1:boxcolor=black@0.45:boxborderw=${Math.round(H * 0.018)}:x=w*0.06:${rise(v.kinetic, "h*0.85-text_h")}`));
     if (BARS) chain.push(BARS);
-    if (v.chip && type !== "black" && mono) chain.push(text(v.chip, "chip", `fontfile='${escPath(mono)}':fontcolor=0xdbe7df:fontsize=${Math.max(10, Math.round(H * 0.034))}:box=1:boxcolor=black@0.55:boxborderw=${Math.round(H * 0.01)}:x=w*0.06:y=h*0.9`));
+    if (v.chip && type !== "black" && mono && !kitShot) chain.push(text(v.chip, "chip", `fontfile='${escPath(mono)}':fontcolor=0xdbe7df:fontsize=${Math.max(10, Math.round(H * 0.034))}:box=1:boxcolor=black@0.55:boxborderw=${Math.round(H * 0.01)}:x=w*0.06:y=h*0.9`));
     // A chapter opens with its number and title, top left, for about three seconds.
-    if (v.chapterTitle && font && mono && type !== "black" && designed?.template !== "chapter") {
+    if (v.chapterTitle && font && mono && type !== "black" && designed?.template !== "chapter" && !kitShot) {
       const show = Math.min(3.2, (v.frames / t.fps) * 0.8);
       const fadeAlpha = `alpha='min(1,max(0,(t-0.3)/0.4))*min(1,max(0,(${show.toFixed(2)}-t)/0.5))'`;
       const [label, ...rest] = v.chapterTitle.split(" · ");

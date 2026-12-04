@@ -51,6 +51,17 @@ function chrome(c, inner) {
   const foot = (c.foot ?? []).filter(Boolean).map((l) => `<div>${esc(l)}</div>`).join("");
   return `<div class="bgn"></div><div class="bpg"></div>${inner}${c.kicker ? `<div class="kick">${esc(cap4(c.kicker))}<i></i></div>` : ""}${foot ? `<div class="foot">${foot}</div>` : ""}<div class="vig"></div>${GRAIN}`;
 }
+/**
+ * Every kit graphic drifts: the whole frame pushes in by KIT_PUSH over its length, so no stretch of a held
+ * graphic (a callout resting on its number) is a frozen picture. Backgrounds scale with it; text stays inside
+ * the 6 % safe margins, so the push never crops a line.
+ * @param {Parameters<typeof page>[0]} p
+ */
+function kitPage(p) {
+  return page({ ...p, seek: `${p.seek};{const st=$('.stage');if(st){st.style.transformOrigin='50% 50%';st.style.transform='scale('+(1+${KIT_PUSH}*t/T)+') translate('+(-0.35*Math.sin(t*.4))+'%,'+(0.25*Math.cos(t*.33))+'%)';}}` });
+}
+/** The slow push every kit graphic carries over its whole length (2.4 %). */
+export const KIT_PUSH = 0.024;
 const KICK_JS = `${GRAIN_JS}const kk=$('.kick i');if(kk)kk.style.width=(9*ease('out',seg(t,.15,.9)))+'em';`;
 
 // ---------------------------------------------------------------------------------------------- mechanism
@@ -124,7 +135,7 @@ export const MECHANISM = {
     const pips = m.steps.map((_, i) => `<b data-i="${i}"></b>`).join("");
     const body = chrome({ kicker: m.title, foot: [m.source ? `Source: ${m.source}` : "", "Schematic, not to scale"] },
       `<svg class="dg" viewBox="0 ${m.dy} 160 90" preserveAspectRatio="xMidYMid meet">${m.parts.map(partSvg).join("")}${flows}</svg>${caps}<div class="pips">${pips}</div>`);
-    return page({ frame: f, alpha, data: m, body, ground: "night",
+    return kitPage({ frame: f, alpha, data: m, body, ground: "night",
       css: `${CHROME_CSS}
 .dg{position:absolute;inset:0;width:100%;height:100%}
 .dg text.l{font:800 3.1px var(--text);fill:${TONE.paper};paint-order:stroke;stroke:${NAVY};stroke-width:1.1px;stroke-linejoin:round;opacity:0}
@@ -237,7 +248,7 @@ export const GEOMAP = {
       `<div id="world" style="position:absolute;left:50%;top:50%;width:${f.width * K}px;height:${f.height * K}px;transform:translate(-50%,-50%) scale(${1 / K});transform-origin:50% 50%;will-change:transform">${svg}</div>`
       + `<div class="pin"><i class="r r0"></i><i class="r r1"></i><i class="r r2"></i><b></b></div>`
       + `<div class="tag"><div class="nm">${esc(label)}</div><div class="co">${esc(coord)}</div></div>`);
-    return page({ frame: f, alpha, data: { K }, body, ground: "night",
+    return kitPage({ frame: f, alpha, data: { K }, body, ground: "night",
       css: `${CHROME_CSS}
 .pin{position:absolute;left:50%;top:50%;width:0;height:0;opacity:0}.pin b{position:absolute;left:-1.1em;top:-1.1em;width:2.2em;height:2.2em;border-radius:50%;background:${TONE.orange};box-shadow:0 0 0 .35em rgba(11,27,46,.8),0 0 2.4em ${TONE.orange}}
 .pin .r{position:absolute;left:-5em;top:-5em;width:10em;height:10em;border-radius:50%;border:.28em solid ${TONE.orange};opacity:0}
@@ -275,7 +286,7 @@ export const DATACHART = {
       const dots = pts.map((p, i) => `<g class="pt" data-f="${(i / (items.length - 1)).toFixed(3)}"><circle cx="${p[0].toFixed(2)}" cy="${p[1].toFixed(2)}" r="1.5" fill="${i === items.length - 1 ? TONE.orange : TONE.cyan}" stroke="${NAVY}" stroke-width=".5"/><text class="v" x="${p[0].toFixed(2)}" y="${(p[1] - 3.2).toFixed(2)}" text-anchor="middle">${esc(items[i].text)}</text><text class="x" x="${p[0].toFixed(2)}" y="${Y0 + 6.5}" text-anchor="middle">${esc(items[i].label)}</text></g>`).join("");
       const body = chrome({ kicker: cap4(d.title ?? "Data"), foot },
         `<svg class="dg" viewBox="0 0 160 90" preserveAspectRatio="xMidYMid meet">${grid}<path id="area" d="${path}L${X1},${Y0}L${X0},${Y0}Z" fill="${TONE.cyan}" fill-opacity="0"/><path id="ln" pathLength="1" d="${path}" fill="none" stroke="${TONE.cyan}" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" style="stroke-dasharray:1 1.02;stroke-dashoffset:1"/>${dots}</svg>`);
-      return page({ frame: f, alpha, data: { kind }, body, ground: "night",
+      return kitPage({ frame: f, alpha, data: { kind }, body, ground: "night",
         css: `${CHROME_CSS}.dg{position:absolute;inset:0;width:100%;height:100%}.dg .v{font:800 3.6px var(--text);fill:${TONE.paper};paint-order:stroke;stroke:${NAVY};stroke-width:1px}.dg .x{font:600 2.8px var(--text);fill:rgba(238,240,234,.7)}.pt{opacity:0}`,
         seek: `${KICK_JS}
 const p=ease('inOut',seg(t,.6,T-1.1));$('#ln').style.strokeDashoffset=String(1-p);$('#area').setAttribute('fill-opacity',String(.16*seg(t,T-1.4,T-.5)));
@@ -288,7 +299,7 @@ $$('.pt').forEach((g)=>{const k=ease('out',seg(t,.6+(T-1.7)*(+g.dataset.f)*0.92,
       return `<div class="row" data-i="${i}" data-w="${(it.value / max).toFixed(4)}" data-n="${m ? Number(m[2].replace(/,/g, "")) : it.value}" data-pre="${esc(m?.[1] ?? "")}" data-suf="${esc(m?.[3] ?? "")}" data-dec="${dec}"><div class="lb">${esc(it.label)}</div><div class="tr"><div class="fl${it.value === max ? " top" : ""}"></div></div><div class="nv"></div></div>`;
     }).join("");
     const body = chrome({ kicker: cap4(d.title ?? "Data"), foot }, `<div class="rows" style="--n:${items.length}">${rows}</div>`);
-    return page({ frame: f, alpha, data: { kind, n: items.length }, body, ground: "night",
+    return kitPage({ frame: f, alpha, data: { kind, n: items.length }, body, ground: "night",
       css: `${CHROME_CSS}
 .rows{position:absolute;left:6%;right:6%;top:19%;bottom:15%;display:flex;flex-direction:column;justify-content:space-around}
 .row{display:flex;align-items:center;gap:2.2em;opacity:0}.lb{flex:0 0 17%;font:700 3.6em var(--text);color:#EEF0EA;text-align:right;white-space:nowrap}
@@ -313,7 +324,7 @@ export const CALLOUT = {
     const dec = (raw.split(".")[1] ?? "").length;
     const ls = lines4(d.text ?? "").slice(0, 3);
     const body = chrome({ foot: [d.sub ?? ""] }, `<div class="cb"><div class="num"></div><div class="rule"></div>${ls.map((l, i) => `<div class="ln" data-i="${i}"><span>${esc(l)}</span></div>`).join("")}</div>`);
-    return page({ frame: f, alpha, data: { value, dec, pre: d.prefix ?? "", suf: d.suffix ?? "" }, body, ground: "night",
+    return kitPage({ frame: f, alpha, data: { value, dec, pre: d.prefix ?? "", suf: d.suffix ?? "" }, body, ground: "night",
       css: `${CHROME_CSS}
 .cb{position:absolute;left:8%;right:8%;top:50%;transform:translateY(-50%);text-align:center}
 .num{font:800 22em var(--display);line-height:.95;color:${TONE.orange};letter-spacing:-.03em;font-variant-numeric:tabular-nums;text-shadow:0 0 .35em rgba(242,169,59,.28)}

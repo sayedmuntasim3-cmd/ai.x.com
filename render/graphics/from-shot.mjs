@@ -64,3 +64,14 @@ export function graphicFor(v, helpers = {}) {
   }
   return null;
 }
+
+/**
+ * True when the shot's picture is a finished motion-kit graphic (mechanism, geomap, datachart, callout): it
+ * carries its own kicker, caption and source line, so nothing is drawn on it or moved over it.
+ * @param {any} v a VideoSegment @param {Parameters<typeof graphicFor>[1]} [helpers]
+ */
+export function isKitShot(v, helpers = {}) {
+  if (v?.kit === true) return true;
+  const g = graphicFor(v, helpers);
+  return Boolean(g && !g.alpha && v.type === "card" && g.template in MOTION_TEMPLATES);
+}

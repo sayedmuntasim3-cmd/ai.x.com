@@ -108,3 +108,25 @@ test("browser: a mechanism draws on, a failing part turns red, a morph reaches i
     assert.match(end.stroke, /229|e5533d/i, "the failed part is red");
   } finally { await browser.close(); }
 });
+
+test("kit graphics: every one drifts (a slow push over its whole length), so a held card is never frozen", () => {
+  const f = { width: 1920, height: 1080, fps: 30, seconds: 8 };
+  const html = [
+    /** @type {any} */ (MOTION_TEMPLATES.callout).html({ value: 40, text: "percent of the well" }, f),
+    /** @type {any} */ (MOTION_TEMPLATES.mechanism).html(presetSpec(/** @type {any} */ (Object.keys(MECH_PRESETS)[0])), f),
+  ];
+  for (const h of html) {
+    assert.match(h, /st\.style\.transform='scale\('\+\(1\+0\.024\*t\/T\)/);
+    assert.match(h, /window\.__seek=function\(t\)/);
+  }
+});
+
+test("isKitShot: a kit card is a kit shot; footage, lower thirds and chapter cards are not", async () => {
+  const { isKitShot } = await import("./from-shot.mjs");
+  assert.equal(isKitShot({ type: "card", graphic: { template: "callout", data: { value: 3, text: "x" } } }), true);
+  assert.equal(isKitShot({ type: "card", chart: { bars: [{ label: "a", value: 1 }, { label: "b", value: 2 }] }, source: "x" }), true);
+  assert.equal(isKitShot({ type: "card", kit: true }), true);
+  assert.equal(isKitShot({ type: "card", chapterTitle: "Chapter 2 · X" }), false);
+  assert.equal(isKitShot({ type: "clip", chapterTitle: "Chapter 2 · X", graphic: { template: "callout", data: { value: 3 } } }), false);
+  assert.equal(isKitShot({ type: "clip", title: "A name" }), false);
+});
