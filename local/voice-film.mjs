@@ -55,7 +55,8 @@ import { groqLook, groqModel } from "../worker/groq.mjs";
 import { visionPoolFromEnv } from "../worker/vision-pool.mjs";
 import { rerankRun } from "../render/asset-rank/rerank.mjs";
 import { storyPlace } from "../render/film-agents.mjs";
-import { crewMarkdown, runVoiceCrew } from "../engine/src/voice-crew.mjs";
+import { crewMarkdown, runVoiceCrew, voicePanel } from "../engine/src/voice-crew.mjs";
+import { bossReviewMarkdown, bossReviewRound } from "../engine/src/voice-boss.mjs";
 import { workerBrain } from "../render/voice-runner.mjs";
 
 import { planVoice } from "../engine/src/voice-plan.mjs";
@@ -145,6 +146,11 @@ export function parseSlice(v) {
 export function sliceWords(words, slice) {
   const r3 = (/** @type {number} */ n) => Math.round(n * 1000) / 1000;
   return words.filter((w) => w.start >= slice.start && w.end <= slice.end).map((w) => ({ ...w, start: r3(w.start - slice.start), end: r3(w.end - slice.start) }));
+}
+
+/** The run folder as a Store (get/put by file name), for the Boss's decisions.json. @param {string} dir */
+function dirStore(dir) {
+  return { get: async (/** @type {string} */ k) => { try { return await readFile(join(dir, k), "utf8"); } catch { return null; } }, put: async (/** @type {string} */ k, /** @type {string} */ v) => { await writeFile(join(dir, k), v); } };
 }
 
 /** A JSON file of the run folder, or null when it is missing or unreadable. @param {string} file */
@@ -634,6 +640,44 @@ export async function pictures(o) {
     msg("voice.shotPlan", { shots: plan.shots.length, designed: designed.length, kinds: [...new Set(designed.map((x) => x.type))].join(", ") || "—", median: lens[Math.floor(lens.length / 2)] ?? 0, problems: plan.findings.length }),
     msg("voice.hook", { score: plan.hook.score, beats: plan.hook.beats, titleAt: plan.hook.titleAt === null ? null : Math.round(plan.hook.titleAt), designed: plan.hook.designed }),
   ];
+  // The QA squad's pass (prompts/4 squad 8) over the finished plan: its findings join the same problems list.
+  // A plan read from its saved file was already audited (its findings are empty, or the file would not be reused).
+  const qa = resume?.shots ? { findings: [], called: 0, stopped: "" } : await auditVoiceFilm({ brain, shots: plan.shots, scenes: u.scenes, hook: plan.hook });
+  if (!resume?.shots) planMessages.push(msg("voice.qa", { found: qa.findings.length, called: qa.called }));
+  if (qa.stopped) planMessages.push(msg("voice.brainStopped", { reason: qa.stopped }));
+  // The crew on this recording's words and plan (engine/src/voice-crew.mjs): freshness, geography, sources, clarity, the picture's
+  // place in the story, title + chapters + description, the viewer panel. Shot findings reach the render (agents-plan.json),
+  // where the critic blocks and the auto-fix loop re-picks them.
+  /** @type {any} */
+  let crew = null;
+  try {
+    crew = await runVoiceCrew({ scenes: u.scenes, structure: u.structure, shots: plan.shots, topic: o.topic, brain, storyPlace });
+  } catch (e) {
+    if (/** @type {any} */ (e)?.daily) throw e;
+    planMessages.push(msg("voice.crewFailed", { reason: String(/** @type {any} */ (e)?.message ?? e).slice(0, 120) }));
+  }
+  // The Boss's round (engine/src/voice-boss.mjs, bossism LIMITS: one round): the panel, QA, storyPlace and script agents'
+  // findings are APPLIED to the named scenes once, before the edit and the render; the panel runs again and both scores
+  // are recorded (boss-review.json / .md). A plan read from its saved file was already reviewed.
+  if (crew && !resume?.shots) {
+    try {
+      const boss = await bossReviewRound({ shots: plan.shots, scenes: u.scenes, markdown: plan.markdown, panel: crew.panel, qa, place: crew.shotFindings, script: crew.agents.filter((/** @type {any} */ a) => a.findings?.length), genre: director.genre, rhythm, hook: plan.hook, brain, rePanel: (/** @type {any[]} */ shots) => voicePanel({ brain, scenes: u.scenes, shots, topic: o.topic }), store: dirStore(o.out), log: (line) => console.log("- " + line) });
+      if (boss.changes.length) {
+        plan.shots = boss.shots; plan.markdown = boss.markdown; plan.hook = boss.hook;
+        crew.panel = boss.panel ?? crew.panel;
+        crew.shotFindings = storyPlace(plan.shots, u.scenes)?.findings ?? crew.shotFindings;
+        const pa = crew.agents.find((/** @type {any} */ a) => a.role === "audience-panel-review");
+        if (pa && crew.panel?.ran) { pa.pass = (crew.panel.stayScore ?? 10) >= 6; pa.found = crew.panel.leaves?.length ?? 0; pa.note = `stay score ${crew.panel.stayScore}/10 after the Boss's round (was ${boss.before}): ${crew.panel.why}`; }
+      }
+      const { line: _l, shots: _s, markdown: _m, panel: _p, hook: _h, ...record } = boss;
+      await writeFile(join(o.out, "boss-review.json"), JSON.stringify(record, null, 1));
+      await writeFile(join(o.out, "boss-review.md"), bossReviewMarkdown(boss));
+      planMessages.push(msg("voice.bossReview", { findings: boss.findings.length, shots: boss.changes.length, before: boss.before ?? "n/a", after: boss.after ?? "n/a" }));
+    } catch (e) {
+      if (/** @type {any} */ (e)?.daily) throw e;
+      console.log(`- boss review could not run (${String(/** @type {any} */ (e)?.message ?? e).slice(0, 120)}); the film goes on.`);
+    }
+  }
   if (!resume?.shots) await writeFile(join(o.out, "shots.json"), JSON.stringify({ genre: director.genre, world: director.world, hook: plan.hook, shots: plan.shots, findings: plan.findings }, null, 1));
   // The run folder the renderer reads (render/render-film.mjs --run <out> --one-track <recording> --words words.json).
   await writeFile(join(o.out, "s3-chapters.json"), JSON.stringify([{ id: "C1", title: o.topic ?? "" }]));
@@ -650,24 +694,12 @@ export async function pictures(o) {
   if (!resume?.edit) await writeFile(join(o.out, "edit-C1.json"), JSON.stringify(cut.edit, null, 1));
   if (!resume?.edit && cut.stats) planMessages.push(msg("voice.edit", { answered: cut.answered, calls: cut.calls, transitions: cut.stats.transitions, punchIns: cut.stats.punchIns, hits: cut.stats.hits, dropped: cut.stats.dropped }));
   if (cut.stopped) planMessages.push(msg("voice.brainStopped", { reason: cut.stopped }));
-  // The QA squad's pass (prompts/4 squad 8) over the finished plan: its findings join the same problems list, no loop of its own.
-  // A plan read from its saved file was already audited (its findings are empty, or the file would not be reused).
-  const qa = resume?.shots ? { findings: [], called: 0, stopped: "" } : await auditVoiceFilm({ brain, shots: plan.shots, scenes: u.scenes, hook: plan.hook });
-  if (!resume?.shots) planMessages.push(msg("voice.qa", { found: qa.findings.length, called: qa.called }));
-  if (qa.stopped) planMessages.push(msg("voice.brainStopped", { reason: qa.stopped }));
-  // The crew on this recording's words and plan (engine/src/voice-crew.mjs): freshness, geography, sources, clarity, the picture's
-  // place in the story, title + chapters + description, the viewer panel. Findings are reported; shot findings reach the render
-  // (agents-plan.json), where the critic blocks and the auto-fix loop re-picks them.
-  try {
-    const crew = await runVoiceCrew({ scenes: u.scenes, structure: u.structure, shots: plan.shots, topic: o.topic, brain, storyPlace });
+  if (crew) {
     await writeFile(join(o.out, "agents.json"), JSON.stringify({ agents: crew.agents, unverifiedPlaces: crew.unverifiedPlaces, panel: crew.panel }, null, 1));
     await writeFile(join(o.out, "agents.md"), crewMarkdown(crew));
     await writeFile(join(o.out, "agents-plan.json"), JSON.stringify({ shotFindings: crew.shotFindings }, null, 1));
     await writeFile(join(o.out, "packaging.json"), JSON.stringify(crew.packaging, null, 1));
-    planMessages.push(msg("voice.crew", { ran: crew.agents.filter((a) => a.ran).length, found: crew.agents.reduce((n, a) => n + (a.found ?? 0), 0), title: crew.packaging.title, chapters: crew.packaging.chapters.length }));
-  } catch (e) {
-    if (/** @type {any} */ (e)?.daily) throw e;
-    planMessages.push(msg("voice.crewFailed", { reason: String(/** @type {any} */ (e)?.message ?? e).slice(0, 120) }));
+    planMessages.push(msg("voice.crew", { ran: crew.agents.filter((/** @type {any} */ a) => a.ran).length, found: crew.agents.reduce((/** @type {number} */ n, /** @type {any} */ a) => n + (a.found ?? 0), 0), title: crew.packaging.title, chapters: crew.packaging.chapters.length }));
   }
   if (r.chapterMedia && !resume?.pictures) await writeFile(join(o.out, "media-C1.json"), JSON.stringify(r.chapterMedia, null, 1));
   // The plan record, never pictures.json: that file belongs to the owner's links, and a plan written there made the
