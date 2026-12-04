@@ -271,7 +271,7 @@ export default function Landing() {
             <br />
             <em className="font-normal italic">documentary</em>
           </h1>
-          <p className="mt-5 max-w-[30rem] text-[17px] leading-[1.6] text-ink-2 motion-safe:animate-rise motion-safe:[animation-delay:90ms] sm:text-[19px]">
+          <p className="mt-5 max-w-[34rem] text-[18px] leading-[1.6] text-ink-2 motion-safe:animate-rise motion-safe:[animation-delay:90ms] sm:text-[20px]">
             Turn your ideas into stunning, cinematic documentaries — researched, sourced and ready to publish.
           </p>
         </section>
@@ -1107,6 +1107,7 @@ function Preview({ category, title, subtitle, runtime, age, chapters, totalSecon
   const [playing, setPlaying] = useState(false);
   const [run, setRun] = useState(0);
   const label = findOption(CATEGORIES, category).label;
+  const lang = useLang();
 
   useEffect(() => {
     if (!playing) return;
@@ -1118,10 +1119,10 @@ function Preview({ category, title, subtitle, runtime, age, chapters, totalSecon
     <aside aria-labelledby="preview-title" className="motion-safe:animate-rise motion-safe:[animation-delay:240ms] lg:sticky lg:top-6">
       <div className="flex items-end justify-between gap-4">
         <h2 id="preview-title" className="font-serif text-[23px] font-normal leading-[1.1] tracking-[-0.01em] text-ink min-[400px]:text-[26px] sm:text-[32px]">
-          Your documentary preview
+          {t("preview.title", lang)}
         </h2>
-        <a href="#explore" className="group -mb-3 inline-flex shrink-0 items-center gap-1 pb-3.5 pt-3 text-[14px] text-ink-2 sm:gap-1.5 sm:text-[15px] transition-colors hover:text-brand-ink">
-          View all <ArrowRightIcon size={18} className="transition-transform group-hover:translate-x-0.5" />
+        <a href={href.films} className="group -mb-3 inline-flex shrink-0 items-center gap-1 pb-3.5 pt-3 text-[14px] text-ink-2 sm:gap-1.5 sm:text-[15px] transition-colors hover:text-brand-ink">
+          {t("preview.films", lang)} <ArrowRightIcon size={18} className="transition-transform group-hover:translate-x-0.5" />
         </a>
       </div>
 
@@ -1163,15 +1164,15 @@ function Preview({ category, title, subtitle, runtime, age, chapters, totalSecon
 
       <div className="mt-4 rounded-[24px] border border-line bg-surface p-5">
         <div className="flex items-baseline justify-between gap-3">
-          <p className="text-[15px] font-medium text-ink">Story structure</p>
+          <p className="text-[15px] font-medium text-ink">{t("preview.story", lang)}</p>
           <p className="text-[13px] tabular-nums text-muted">
-            {chapters.length} chapters · {runtime}
+            {chapters.length} {t("preview.chapters", lang)} · {runtime}
           </p>
         </div>
         <Timeline chapters={chapters} totalSeconds={totalSeconds} />
       </div>
       <p className="mt-3 flex items-center gap-2 text-[13px] text-muted">
-        <span className="size-1.5 rounded-full bg-brand-gradient" /> Updates as you shape your film.
+        <span className="size-1.5 rounded-full bg-brand-gradient" /> {t("preview.updates", lang)}
       </p>
     </aside>
   );
@@ -1264,7 +1265,7 @@ function Explore({ onPick }: { onPick: (id: CategoryId) => void }) {
 
 function Closing() {
   return (
-    <section className={`${container} relative z-10 mt-24 sm:mt-32`} aria-labelledby="closing-title">
+    <section className={`${container} relative z-10 mt-16 sm:mt-24`} aria-labelledby="closing-title">
       <div className="relative isolate overflow-hidden rounded-[32px] bg-[#07070B] px-6 py-16 text-center text-[#FAF8F3] ring-1 ring-inset ring-white/5 sm:px-12 sm:py-24">
         <span aria-hidden="true" className="absolute -left-24 top-1/4 -z-10 size-[26rem] rounded-full bg-[#2B63F6]/30 blur-[90px]" />
         <span aria-hidden="true" className="absolute -right-24 bottom-0 -z-10 size-[28rem] rounded-full bg-[#B43CC8]/30 blur-[100px]" />

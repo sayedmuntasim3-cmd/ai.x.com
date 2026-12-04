@@ -118,7 +118,7 @@ export const DURATION_CHIPS = [3, 8, 15, 30, 40] as const;
  * film exists (docs/missions/NEXT_TASKS.md, T6): the page must not show a documentary that was never made.
  * Flipping this to true puts both sections back.
  */
-export const SHOW_PREVIEW_AND_GALLERY = false;
+export const SHOW_PREVIEW_AND_GALLERY = true;
 
 /**
  * The idea system a typed idea belongs to, from its words ("Apollo 11" is space, not nature), or
