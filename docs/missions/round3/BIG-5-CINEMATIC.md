@@ -7,6 +7,7 @@ Rules: work in a branch and open a **PR** (never push to main). Run `npm test`, 
 "Idea | Voiceover" switch. Each part ends with a measured proof in the PR text, not a claim.
 
 ## PART 1. The picture never stutters or freezes (top blocker)
+Taken by DEPT EDIT session, 4 Dec — not for freebuff
 Evidence: `film.report.json` → `freezes` (ffmpeg freezedetect, render/render-film.mjs:113) found the picture frozen
 almost continuously from 251 s to 500 s. The owner sees it too: "it pulls in, then gets stuck, then moves again."
 Causes to fix:
@@ -24,6 +25,7 @@ Proof: render the Deepwater timeline (or a 60 s cut of it). freezedetect (same s
 over 1 s** outside designed holds. Add a frame-difference check: no run of more than 6 identical frames in any moving shot.
 
 ## PART 2. Words on screen are designed, never black filler and never planner code
+Taken by DEPT EDIT session, 4 Dec — not for freebuff
 - `render/picture-taste.mjs holdOverCards` (called at render-film.mjs:523 with kinetic=true for voice films) turns
   every kinetic-type card into a copy of the nearest picture. That is one cause of 272 shots having only 56 distinct
   pictures. Instead, draw the card's quoted words as kinetic type **over** a moving picture (lower third or centred,

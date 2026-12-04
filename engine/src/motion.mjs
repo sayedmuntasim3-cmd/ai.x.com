@@ -215,8 +215,20 @@ export function governTransitions(video, profile, level) {
 export function easeExpr(ease, n) {
   const p = `min(1,on/${Math.max(1, n - 1)})`;
   if (ease === "linear") return p;
-  if (ease === "out") return `(1-(1-${p})*(1-${p}))`;
-  return `(${p}*${p}*(3-2*${p}))`;
+  // BIG-5 Part 1: a documentary camera never stops at the cut. The ease is blended with a constant speed, so a move
+  // starts and ends at 60 % ("inOut") or 50 % ("out") of its average speed instead of at zero ("pulls in, gets stuck").
+  if (ease === "out") return `(0.5*${p}+0.5*(1-(1-${p})*(1-${p})))`;
+  return `(0.6*${p}+0.4*${p}*${p}*(3-2*${p}))`;
+}
+
+/**
+ * The speed of an eased move at progress x (0..1), relative to its average speed: the slowest point of a move.
+ * Mirrors easeExpr, so a test can hold the "never stops" rule. @param {Ease} ease @param {number} x
+ */
+export function easeSpeed(ease, x) {
+  if (ease === "linear") return 1;
+  if (ease === "out") return 0.5 + 0.5 * 2 * (1 - x);
+  return 0.6 + 0.4 * 6 * x * (1 - x);
 }
 
 /**

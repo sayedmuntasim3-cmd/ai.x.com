@@ -205,6 +205,17 @@ test("a plain text card holds the nearest picture; a designed card is left alone
   assert.equal(video[2].type, "card");
 });
 
+test("a card the renderer will draw as a designed graphic (keep) stays a card, even in a voice film", () => {
+  const video = [
+    { id: "a", type: "clip", url: "https://x/a.jpg", still: true },
+    { id: "k", type: "card", shotType: "kinetic-type", text: "The threads could be damaged", kinetic: true },
+    { id: "p", type: "card", text: "A plain line." },
+  ];
+  assert.deepEqual(holdOverCards(video, { kinetic: true, keep: (v) => v.shotType === "kinetic-type" }), ["p"]);
+  assert.equal(video[1].type, "card");
+  assert.equal(video[1].text, "The threads could be damaged");
+});
+
 test("dark noisy footage is not border; a flat letterbox bar is", () => {
   const dark = new Uint8Array(W * H);
   let s = 3;

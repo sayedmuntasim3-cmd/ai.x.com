@@ -208,7 +208,8 @@ test("B3 diagrams: the mechanism in the sentence picks the template and takes it
   const g = graphicFor({ type: "card", shotType: "diagram", text: "The blowout preventer closed too late." });
   assert.equal(g?.template, "bop");
   assert.equal(g?.alpha, false);
-  assert.equal(graphicFor({ type: "card", shotType: "diagram", text: "They moved to the city." }), null);
+  // No mechanism in the words: the sentence is still a designed graphic (kinetic type), never a plain or held card.
+  assert.equal(graphicFor({ type: "card", shotType: "diagram", text: "They moved to the city." })?.template, "kinetic");
 });
 
 import { fillGraphicFor } from "./from-shot.mjs";
@@ -223,4 +224,56 @@ test("fillGraphicFor: a graphic stands in for a repeating picture only where the
   assert.equal(fillGraphicFor("On the evening of July 17, 1981, the lobby was full.")?.template, undefined, "a year is a date, not a quantity");
   const p = fillGraphicFor("Losses reached 40 percent of the budget that year.");
   assert.equal(p?.data.suffix, "%");
+});
+
+test("graphics: a first encode that is not playable is tried again with PNG frames, and the reason is kept", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "zupona-graphic-"));
+  try {
+    const file = join(dir, "card-graphic.mp4");
+    /** @type {boolean[]} */ const tries = [];
+    const render = async (/** @type {any} */ o) => { tries.push(Boolean(o.png)); writeFileSync(o.out, o.png ? "good" : "bad"); return { out: o.out, frames: 5, alpha: false }; };
+    const probe = async (/** @type {string} */ f) => (await import("node:fs")).readFileSync(f, "utf8") === "good";
+    assert.equal(await renderGraphicFile({ template: "callout", data: {}, out: "", file }, { render, probe }), file);
+    assert.deepEqual(tries, [false, true]);
+    const file2 = join(dir, "two-graphic.mp4");
+    await assert.rejects(renderGraphicFile({ template: "callout", data: {}, out: "", file: file2 }, { render, probe: async () => false }), /jpeg frames: not playable.*png frames: not playable/);
+    assert.deepEqual(readdirSync(dir), ["card-graphic.mp4"]);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+// The real thing, end to end (browser + ffmpeg + ffprobe), as the film render calls it. Every unit test above uses a stand-in;
+// this one would have shown that no designed card could be drawn on the CI runner (Hyatt film 477c6f27).
+const { loadPlaywright } = await import("./render-graphic.mjs");
+const { spawnSync } = await import("node:child_process");
+const haveFfmpeg = spawnSync("ffmpeg", ["-version"]).status === 0 && spawnSync("ffprobe", ["-version"]).status === 0;
+test("graphics (real browser + ffmpeg): a callout and a timeline render to playable videos", { skip: !loadPlaywright() || !haveFfmpeg, timeout: 180_000 }, async () => {
+  const dir = mkdtempSync(join(tmpdir(), "zupona-graphic-real-"));
+  const pw = loadPlaywright();
+  let browser;
+  try {
+    try { browser = await pw.chromium.launch(); } catch (error) { return void console.log(`no browser to launch here (${error instanceof Error ? error.message.split("\n")[0] : error})`); }
+    for (const [template, data] of /** @type {[any, any][]} */ ([["callout", { value: 114, prefix: "", suffix: "", text: "people died", sub: "" }], ["timeline", { items: [{ year: "1980", label: "the hotel opens" }, { year: "1981", label: "the walkways fall" }], active: 1 }]])) {
+      const file = join(dir, `${template}-graphic.mp4`);
+      await renderGraphicFile({ template, data, out: "", file, frames: 12, width: 640, height: 360, fps: 30, browser });
+      const n = spawnSync("ffprobe", ["-v", "error", "-select_streams", "v:0", "-count_packets", "-show_entries", "stream=nb_read_packets", "-of", "csv=p=0", file], { encoding: "utf8" }).stdout.trim();
+      assert.equal(Number(n), 12, `${template}: 12 frames encoded`);
+    }
+  } finally {
+    await browser?.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("graphicWords: a graphic-only card keeps its facts as words when the browser cannot draw it", async () => {
+  const { graphicWords } = await import("./from-shot.mjs");
+  assert.equal(graphicWords({ template: "callout", data: { value: 114, prefix: "", suffix: "", text: "people died and", sub: "" } }), "114 people died and");
+  assert.equal(graphicWords({ template: "callout", data: { value: 60, suffix: "%", text: "of the load" } }), "60% of the load");
+  assert.equal(graphicWords({ template: "timeline", data: { items: [{ year: "1980", label: "the hotel opens" }, { year: "1981", label: "a tea dance" }] } }), "1980 the hotel opens · 1981 a tea dance");
+  assert.equal(graphicWords({ template: "quote", data: { quote: "It held.", by: "An engineer" } }), "“It held.” — An engineer");
+  assert.equal(graphicWords(null), "");
+});
+
+test("fillGraphicFor: the callout label never ends on a loose word (Hyatt film: \"people died and\", \"of the load that\")", () => {
+  assert.equal(fillGraphicFor("In the end 114 people died and hundreds more were hurt.")?.data.text, "people died");
+  assert.equal(fillGraphicFor("The rod carried 60 percent of the load that the design")?.data.text, "of the load");
 });

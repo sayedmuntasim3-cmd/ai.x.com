@@ -38,6 +38,9 @@ export function graphicFor(v, helpers = {}) {
     if (preset) return { template: "mechanism", data: presetSpec(preset, { source: v.source }), alpha: false };
     const d = diagramFor(text);
     if (d) return { template: d.template, data: d.data, alpha: false };
+    // No drawing knows this mechanism yet: the sentence is set as designed kinetic type, never a held stock photo
+    // with nothing on it (Hyatt film 477c6f27, SC0017-1).
+    return { template: "kinetic", data: { text }, alpha: false };
   }
   // A "stat" card is one number the voice says, drawn as the kit's callout: "114 people killed".
   if (v.type === "card" && st === "stat" && text) {
@@ -111,5 +114,33 @@ export function fillGraphicFor(text) {
   // A year counts up to nothing: 1981 is a date, not a quantity.
   if (Number.isInteger(value) && !m[2].includes(",") && value >= 1500 && value <= 2100 && !m[3] && !m[1]) return null;
   const suffix = m[3] === "%" || m[3] === "percent" ? "%" : m[3] ? ` ${m[3]}` : "";
-  return { template: "callout", data: { value, prefix: m[1] ?? "", suffix, text: m[4].trim(), sub: "" } };
+  // The label is the words after the number up to the next clause, never cut on a loose word ("114 people died and" -> "114 people died").
+  const label = m[4].trim().replace(/\s+(?:and|but|that|which|who|when|while|because|so)\b.*$/i, "").replace(/(?:\s+(?:the|a|an|of|to|and|or|but|with|in|on|at|for|from|by|its|their|his|her|that|which|who|was|were|is|are|as|into|this|these|those))+$/i, "");
+  return { template: "callout", data: { value, prefix: m[1] ?? "", suffix, text: label, sub: "" } };
+}
+
+/**
+ * The words a designed graphic says, for the plain ffmpeg card that stands in when the browser cannot draw it.
+ * A card whose only content is its graphic (a callout, a timeline) used to come out as an empty dark frame
+ * (Hyatt film 477c6f27: SC0011-1, SC0019-1, SC0026-2, SC0040-1 black); now it shows the same facts as text.
+ * @param {{ template: string, data: any } | null | undefined} g
+ * @returns {string} "" when the graphic carries no words
+ */
+export function graphicWords(g) {
+  const d = g?.data ?? {};
+  const s = (/** @type {unknown} */ x) => String(x ?? "").replace(/\s+/g, " ").trim();
+  const num = (/** @type {unknown} */ x) => { const n = Number(String(x ?? "").replace(/,/g, "")); return Number.isFinite(n) ? n.toLocaleString("en-US") : s(x); };
+  switch (g?.template) {
+    case "callout": return s(`${s(d.prefix)}${num(d.value)}${s(d.suffix)} ${s(d.text)}`);
+    case "counter": return s(`${s(d.before)} ${num(d.value)}${s(d.after)}`);
+    case "timeline": return (Array.isArray(d.items) ? d.items : []).map((/** @type {any} */ i) => s(`${s(i.year)} ${s(i.label)}`)).filter(Boolean).join(" · ");
+    case "kinetic": case "document": return s(d.text);
+    case "quote": return s(d.by ? `“${s(d.quote)}” — ${s(d.by)}` : `“${s(d.quote)}”`);
+    case "chapter": return s(d.title);
+    case "lowerThird": return s(d.name);
+    case "datachart": return s(d.title || (Array.isArray(d.items) ? d.items.map((/** @type {any} */ i) => `${s(i.label)} ${num(i.value)}`).join(" · ") : ""));
+    case "geomap": return s(d.label);
+    case "mechanism": return s(d.title || (Array.isArray(d.steps) ? (typeof d.steps[0] === "string" ? d.steps[0] : d.steps[0]?.note) : ""));
+    default: return s(d.text || d.title || d.label || "");
+  }
 }
