@@ -7,6 +7,10 @@ Merge and deploy: the owner gave written permission on 20 Nov 2026 ("মার�
 production. Never force-push, reset or delete branches; on a real conflict with the other session's work, ask him.
 
 ## Owner's decisions (newest first; never undo without him)
+- 4 Dec 2026: **delete nothing.** No file, module, archive source, tool or branch is removed, even if unused
+  or duplicated. He will widen the niche later (more niches, Quran, Bangla), and that work cost him a lot.
+  Unused or twin code is studied and its useful logic is brought into the live voiceover path; the original stays.
+  Build niche-agnostic where cheap (niche and topic as data). Any removal needs his explicit yes first.
 - 4 Dec 2026: **Voiceover → video is THE product. Idea → video is paused** (it costs money and cannot pass 3 minutes).
   Every feature, agent, thumbnail, effect, animation and upload-kit item must work in the voiceover film
   (`local/voice-film.mjs`, `voice-film.yml`) first. Anything that runs only in the Idea film is a bug to fix
