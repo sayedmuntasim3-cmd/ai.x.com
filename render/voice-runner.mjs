@@ -10,6 +10,7 @@
  *   node render/voice-runner.mjs deliver --file out/film.mp4 --report out/film.report.json [--review]
  *   node render/voice-runner.mjs editpack --file run/edit-pack.json   (save the finished film's edit pack)
  *   node render/voice-runner.mjs editpack --out pack.json            (read it back for a swap re-make)
+ *   node render/voice-runner.mjs extras --out out --run run --shorts shorts   (thumbnails, kit, .srt, Shorts and the delivery checklist)
  *
  * Environment: SITE (https://...), VOICE_ID, VOICE_TICKET; RUN_URL (optional, the Actions run page);
  * VOICE_SELFTEST=1 sends nothing (the workflow's self-test).
@@ -21,6 +22,7 @@ import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { msg } from "../engine/src/messages.mjs";
 import { GROQ_MODELS } from "../worker/groq.mjs";
+import { gatherDelivery, sendExtras, writeDelivery } from "./voice-delivery.mjs";
 import { GROQ_RETRIES_PER_MODEL, GROQ_RETRY_WAIT_MS, promptTokensOf, retryAfterMs, tokenBucket, waitText } from "../worker/groq-pacing.mjs";
 
 /** Must match PART_SIZE in worker/voice-api.mjs (the Worker says it again when an upload opens). */
@@ -201,6 +203,22 @@ export async function deliver(c, file, o) {
   }
   const minutes = o.seconds ? Math.max(1, Math.round(o.seconds / 60)) : 0;
   await send(c, "/progress", { stage: "done", params: { minutes, ...(o.review ? { review: 1 } : {}), ...(draft ? { draft: 1 } : {}) }, ...(o.report ? { report: o.report } : {}) });
+}
+
+/**
+ * Everything a voiceover film comes with beside the MP4 (render/voice-delivery.mjs): the files are sent by name,
+ * what is missing is written into out/delivery.json and sent last. Never throws for a file the studio refused.
+ * @param {{ site: string, id: string, ticket: string, fetch?: typeof fetch }} c @param {{ out: string, run: string, shorts?: string, log?: (l: string) => void, sleep?: (ms: number) => Promise<void>, thumbnails?: any }} o
+ */
+export async function deliverExtras(c, o) {
+  const first = gatherDelivery(o);
+  const sent = await sendExtras(c, first.files, o);
+  // A file the studio did not take is not "delivered": the checklist is measured again without it.
+  const kept = sent.failed.length ? gatherDelivery({ ...o, exclude: sent.failed.map((f) => f.name) }) : first;
+  const thumbs = existsSync(join(o.out, "thumbnails.json")) ? JSON.parse(readFileSync(join(o.out, "thumbnails.json"), "utf8")).thumbnails : undefined;
+  const record = writeDelivery({ out: o.out, facts: kept.facts, thumbnails: thumbs, shorts: kept.shorts, log: o.log });
+  const last = await sendExtras(c, { "delivery.json": join(o.out, "delivery.json") }, o);
+  return { record, sent: [...sent.sent, ...last.sent], failed: [...sent.failed, ...last.failed] };
 }
 
 /**
@@ -385,6 +403,10 @@ async function main() {
       const done = await editPack(c, { out: String(a.out ?? "pack.json") });
       console.log(`edit pack read: ${done.shots} shots`);
     }
+  } else if (a._ === "extras") {
+    // node render/voice-runner.mjs extras --out out --run run --shorts shorts   (after the shorts: thumbnails, kit, .srt, Shorts, checklist)
+    const done = await deliverExtras(c, { out: String(a.out ?? "out"), run: String(a.run ?? "run"), shorts: String(a.shorts ?? "shorts"), log: (l) => console.log(l) });
+    console.log(done.record.ok ? "extras: complete" : `extras: ${done.record.line}`);
   } else if (a._ === "deliver") {
     const report = typeof a.report === "string" && existsSync(a.report) ? JSON.parse(readFileSync(a.report, "utf8")) : null;
     // Quran: the located ayat, so the studio can ask the reviewer for one tap at each ayah end.
@@ -401,7 +423,7 @@ async function main() {
     const blocks = a.draft === true ? (report?.critic?.findings ?? []).filter((/** @type {any} */ f) => f.severity === "block").map((/** @type {any} */ f) => ({ code: String(f.code), en: String(f.en ?? f.code), bn: String(f.bn ?? f.code) })).slice(0, 3) : [];
     await deliver(c, String(a.file), { seconds: report?.durationSeconds ?? (Number(a.seconds) || null), review: a.review === true, report: small, ...(a.draft === true ? { draft: true, blocks } : {}) });
     console.log("delivered");
-  } else throw new Error("Use fetch, progress, summary, ledger, editpack or deliver.");
+  } else throw new Error("Use fetch, progress, summary, ledger, editpack, extras or deliver.");
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) main().catch((e) => { console.error(e.message); process.exit(1); });

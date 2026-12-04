@@ -12,7 +12,7 @@ function fakeBucket() {
   return {
     files,
     async get(/** @type {string} */ k, /** @type {any} */ o) { const b = files.get(k); if (!b) return null; const r = o?.range; return obj(r ? b.slice(r.offset, r.offset + r.length) : b); },
-    async put(/** @type {string} */ k, /** @type {string} */ v) { files.set(k, typeof v === "string" ? new TextEncoder().encode(v) : v); },
+    async put(/** @type {string} */ k, /** @type {any} */ v) { files.set(k, typeof v === "string" ? new TextEncoder().encode(v) : v && typeof v.getReader === "function" ? new Uint8Array(await new Response(v).arrayBuffer()) : v); },
     async delete(/** @type {string[]} */ keys) { for (const k of [keys].flat()) files.delete(k); },
     async list(/** @type {any} */ o) {
       const set = new Set();
@@ -719,4 +719,48 @@ test("the runner's ticket reads one picture through Workers AI; no ticket, no lo
   for (let i = ok.data.used; i < ok.data.cap; i++) await call(env, "POST", `/api/voice/${ID}/vision?ticket=${ticket}`, { body: { question: "q", image } });
   const over = await call(env, "POST", `/api/voice/${ID}/vision?ticket=${ticket}`, { body: { question: "q", image } });
   assert.equal(over.status, 429);
+});
+
+test("a film comes with its thumbnails, upload kit, Shorts and delivery checklist: runner writes by name, owner reads, others never", async () => {
+  const env = { FILMS: fakeBucket(), STUDIO_TOKEN: "owner-token", GITHUB_TOKEN: "gh", GITHUB_REPO: "o/r" };
+  const audio = new Uint8Array(4096).fill(3);
+  await call(env, "POST", "/api/voice", { headers: OWNER, body: { fileName: "a.mp3", bytes: audio.byteLength, topic: "Deepwater Horizon" } });
+  const p = await call(env, "PUT", `/api/voice/${ID}/parts/1`, { headers: OWNER, body: audio });
+  await call(env, "POST", `/api/voice/${ID}/complete`, { headers: OWNER, body: { parts: [p.data] }, fetch: async () => new Response(null, { status: 204 }) });
+  const rt = await makeTicket("owner-token", ID, "runner", 3600, Date.now());
+
+  const jpg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]);
+  // Only the runner writes; only the named files are accepted; the size limits hold.
+  assert.equal((await call(env, "PUT", `/api/voice/${ID}/extra/thumb-A.jpg`, { body: jpg })).status, 401);
+  assert.equal((await call(env, "PUT", `/api/voice/${ID}/extra/evil.sh?ticket=${rt}`, { body: jpg })).status, 400);
+  assert.equal((await call(env, "PUT", `/api/voice/${ID}/extra/thumb-A.jpg?ticket=${rt}`, { body: new Uint8Array(0) })).status, 400);
+  assert.equal((await call(env, "PUT", `/api/voice/${ID}/extra/thumb-A.jpg?ticket=${rt}`, { body: jpg })).status, 201);
+  const kit = { title: "Deepwater Horizon: what happened", titles: ["Deepwater Horizon: what happened", "The 87 minutes"], description: "d", chapters: [{ stamp: "0:00", title: "Start" }], tags: ["a"], hashtags: ["#x"], pinnedComment: "q?", advice: ["be careful"] };
+  assert.equal((await call(env, "PUT", `/api/voice/${ID}/extra/upload-kit.json?ticket=${rt}`, { body: new TextEncoder().encode(JSON.stringify(kit)) })).status, 201);
+  assert.equal((await call(env, "PUT", `/api/voice/${ID}/extra/short-1.mp4?ticket=${rt}`, { body: new Uint8Array(2048).fill(5) })).status, 201);
+  const delivery = { at: "now", ok: false, missing: ["shorts"], line: "missing: the Shorts", lineBn: "বাদ পড়েছে: শর্টস", items: [{ code: "shorts", status: "missing", message: { en: "No Short was made.", bn: "কোনো শর্ট তৈরি হয়নি।" } }] };
+  assert.equal((await call(env, "PUT", `/api/voice/${ID}/extra/delivery.json?ticket=${rt}`, { body: new TextEncoder().encode(JSON.stringify(delivery)) })).status, 201);
+  assert.equal((await call(env, "PUT", `/api/voice/${ID}/extra/delivery.json?ticket=${rt}`, { body: new TextEncoder().encode("not json") })).status, 400);
+
+  // The owner's view lists each file with a short-lived link and carries the checklist in both languages.
+  const view = await call(env, "GET", `/api/voice/${ID}`, { headers: OWNER });
+  assert.deepEqual(Object.keys(view.data.extras).sort(), ["delivery.json", "short-1.mp4", "thumb-A.jpg", "upload-kit.json"]);
+  assert.equal(view.data.delivery.missing[0], "shorts");
+  assert.equal(view.data.delivery.items[0].bn, "কোনো শর্ট তৈরি হয়নি।");
+  // The same link serves the file as stored: a thumbnail shown inline, a Short as a download.
+  const thumb = await call(env, "GET", view.data.extras["thumb-A.jpg"] + "&inline=1");
+  assert.equal(thumb.status, 200);
+  assert.equal(thumb.headers.get("content-type"), "image/jpeg");
+  assert.match(String(thumb.headers.get("content-disposition")), /^inline/);
+  assert.deepEqual([...thumb.data], [...jpg]);
+  const kitGot = await call(env, "GET", view.data.extras["upload-kit.json"]);
+  assert.equal(kitGot.data.titles[1], "The 87 minutes");
+  const short = await call(env, "GET", view.data.extras["short-1.mp4"]);
+  assert.match(String(short.headers.get("content-disposition")), /^attachment/);
+  // No ticket, no file; a file the film does not have is a 404.
+  assert.equal((await call(env, "GET", `/api/voice/${ID}/extra/thumb-A.jpg`)).status, 401);
+  assert.equal((await call(env, "GET", view.data.extras["thumb-A.jpg"].replace("thumb-A", "thumb-B"))).status, 404);
+  // Deleting the film takes its files with it.
+  await call(env, "DELETE", `/api/voice/${ID}`, { headers: OWNER });
+  assert.equal([...env.FILMS.files.keys()].filter((k) => k.includes("/extra/")).length, 0);
 });

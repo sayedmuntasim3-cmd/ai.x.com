@@ -71,7 +71,7 @@ export function shortFilter(o) {
   const W = o.width ?? SHORTS.width;
   const H = o.height ?? SHORTS.height;
   const bg = o.mode === "crop"
-    ? `[0:v]split[a][b];[b]crop='trunc(min(ih*9/16,iw)/2)*2:ih',scale=${W}:${H}:flags=lanczos[fg]`
+    ? `[0:v]crop='trunc(min(ih*9/16,iw)/2)*2:ih',scale=${W}:${H}:flags=lanczos[fg]`
     : `[0:v]split[a][b];[a]scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},gblur=sigma=28,eq=brightness=-0.2:saturation=0.85[bg];[b]scale=${W}:-2:flags=lanczos[fg]`;
   const joinUp = o.mode === "crop"
     ? "[fg]setsar=1"

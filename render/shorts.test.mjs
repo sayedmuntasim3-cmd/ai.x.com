@@ -104,3 +104,29 @@ test("one 10-second Short is rendered 1080×1920, at -14 LUFS and no louder than
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("the centre-crop filter has no unused split output (ffmpeg exit 234 on the owner's films), and a crop Short really renders", async (t) => {
+  // The graph itself: crop mode must not open a split whose second branch nothing reads.
+  const f = shortFilter({ mode: "crop", seconds: 8, fontFile: null });
+  assert.doesNotMatch(f, /split/);
+  assert.match(f, /^\[0:v\]crop=.*\[fg\];\[fg\]setsar=1/);
+  if (!hasFfmpeg()) return t.skip("ffmpeg is not installed");
+  const dir = mkdtempSync(join(tmpdir(), "shorts-crop-"));
+  try {
+    const film = join(dir, "film.mp4");
+    execFileSync("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", "testsrc2=size=1280x720:rate=30:duration=6", "-f", "lavfi", "-i", "sine=frequency=330:sample_rate=48000:duration=6", "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest", film]);
+    // All three Shorts of a film, each in the crop mode: the one that failed 2 of 3 times on the owner's films.
+    for (const id of ["short-1", "short-2", "short-3"]) {
+      const ass = join(dir, `${id}.ass`);
+      writeFileSync(ass, captionsAss(WORDS, { start: 0 }));
+      const out = join(dir, `${id}.mp4`);
+      const fontFile = findFont();
+      await renderShort({ film, start: 0, end: 5, out, id, hook: "The deck fell", mode: "crop", ass, workDir: dir, fontFile, fontDir: fontFile ? dirname(fontFile) : undefined });
+      assert.ok(existsSync(out), `${id} was rendered`);
+      const [w, h] = execFileSync("ffprobe", ["-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "csv=p=0:s=x", out]).toString().trim().split("x").map(Number);
+      assert.deepEqual([w, h], [1080, 1920]);
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

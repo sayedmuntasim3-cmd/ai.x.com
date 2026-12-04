@@ -8,6 +8,7 @@ import { DetailsList, ErrorNote, FilmProgress, RunningStrip, StatusChip } from "
 import { voiceFilm } from "./film-data";
 import { humanReason } from "./film-human";
 import { t, useLang } from "./i18n";
+import { DeliveryNote, UploadPack } from "./upload-pack";
 
 /**
  * Voiceover mode's "Make my film": the creator's own recording goes up in
@@ -21,7 +22,7 @@ const VOICE_STORE = "zupona:voice-films";
 const eyebrow = "text-[12px] font-semibold uppercase tracking-[0.16em] text-brand-ink";
 
 type Progress = { at: string; stage: string; ok: boolean; message: { en: string; bn: string } };
-type VoiceView = { id: string; status: string; progress: Progress[]; createdAt?: string; topic?: string; fileName?: string; film?: { bytes: number; seconds: number | null } | null; draft?: boolean; blocks?: { code: string; en: string; bn: string }[]; download?: string; listen?: string; run?: { runUrl?: string } | null; kind?: string; report?: { ayat?: { ref: string }[] } | null };
+type VoiceView = { id: string; status: string; progress: Progress[]; createdAt?: string; topic?: string; fileName?: string; film?: { bytes: number; seconds: number | null } | null; draft?: boolean; blocks?: { code: string; en: string; bn: string }[]; download?: string; extras?: Record<string, string>; delivery?: unknown; listen?: string; run?: { runUrl?: string } | null; kind?: string; report?: { ayat?: { ref: string }[] } | null };
 
 function readStore(key: string) {
   try {
@@ -730,6 +731,7 @@ export function VoiceFilm({ fileName, voiceUrl, seconds, topic }: { fileName?: s
               {stopped || shown.draft ? (busy ? "Starting…" : "Try again") : "Make another"}
             </button>
           </div>
+          {finished && shown.film ? <UploadPack extras={shown.extras} delivery={shown.delivery} /> : null}
         </div>
         {myFilms}
         {dialogEl}
@@ -1143,6 +1145,9 @@ function MyFilms({
               <button type="button" onClick={() => onSwap(f)} className={line}>
                 Swap a shot
               </button>
+              <button type="button" onClick={() => onOpen(f)} className={`${line} col-span-2`}>
+                {t("pack.open", lang)}
+              </button>
             </>
           ) : stopped ? (
             <button type="button" disabled={busy} onClick={() => onRetry(f.id)} className={`${line} col-span-2`}>
@@ -1155,6 +1160,7 @@ function MyFilms({
           )}
         </div>
         {(draft && cardOf(f).reasons.length > 0) && <DetailsList items={cardOf(f).reasons} />}
+        {finished && f.film ? <DeliveryNote delivery={f.delivery} /> : null}
         {why?.details && (
           <details className="mt-1">
             <summary className="inline-flex min-h-8 cursor-pointer list-none items-center text-[12.5px] text-muted hover:text-ink [&::-webkit-details-marker]:hidden">{t("common.details", lang)}</summary>

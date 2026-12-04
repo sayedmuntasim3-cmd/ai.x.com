@@ -25,6 +25,8 @@
  *   POST /api/voice/:id/retry            start a failed film again from the saved recording   (Bearer STUDIO_TOKEN)
  *   DELETE /api/voice/:id                remove the recording, the film and the record   (Bearer STUDIO_TOKEN)
  *   GET  /api/voice/:id/stock?kind=&q=   Pixabay search relayed with the Worker's own key (free; the key never leaves Cloudflare)   (ticket, or Bearer STUDIO_TOKEN)
+ *   PUT  /api/voice/:id/extra/:name      one of the files a film comes with (thumb-A.jpg, short-1.mp4, upload-kit.json ...)   (ticket)
+ *   GET  /api/voice/:id/extra/:name      that file   (ticket=download, or Bearer STUDIO_TOKEN; ?inline=1 shows a thumbnail)
  *   GET  /api/voice/:id/film             the finished MP4   (?ticket= from GET /api/voice/:id, or Bearer STUDIO_TOKEN)
  *   POST /api/voice/daily                start today's daily film (the next unused topic)   (Bearer STUDIO_TOKEN, or GitHub's OIDC token of daily-film.yml's schedule)
  *   POST /api/voice/:id/brain            { req: { stage, system, messages, maxTokens } } (or { system, prompt }) one free-brain call (Groq, then Gemini)   (ticket, narration)
@@ -53,6 +55,7 @@ import { freeBrainPool } from "./brain-pool.mjs";
 import { nextDailyTopic } from "./daily-film.mjs";
 import { checkGithubOidc } from "./github-oidc.mjs";
 import { checkJudgeRecord } from "../engine/src/film-judge.mjs";
+import { EXTRA_FILES, isExtraName } from "../engine/src/delivery.mjs";
 import { WATCH_PREFIX } from "./youtube-watch-api.mjs";
 import { prepareBank } from "./github.mjs";
 import { VISION_RELAY_CAP, askWorkersVision, pictureBytes } from "./vision-relay.mjs";
@@ -276,10 +279,21 @@ async function save(bucket, rec) {
   await bucket.put(recordKey(rec.id), JSON.stringify(rec, null, 1), { httpMetadata: { contentType: "application/json" } });
 }
 
+/**
+ * The delivery checklist as the runner measured it (engine/src/delivery.mjs), cleaned before it is kept: only
+ * known fields, short strings, so the film page can show it in both languages.
+ * @param {any} d
+ */
+export function cleanDelivery(d) {
+  const text = (/** @type {any} */ v) => String(v ?? "").slice(0, 300);
+  const items = (Array.isArray(d?.items) ? d.items : []).slice(0, 20).map((/** @type {any} */ i) => ({ code: text(i?.code).slice(0, 30), status: ["ok", "missing", "warn"].includes(i?.status) ? i.status : "missing", en: text(i?.message?.en ?? i?.en), bn: text(i?.message?.bn ?? i?.bn) }));
+  return { at: text(d?.at).slice(0, 40), ok: d?.ok === true, missing: (Array.isArray(d?.missing) ? d.missing : []).slice(0, 20).map((/** @type {any} */ m) => text(m).slice(0, 30)), line: text(d?.line), lineBn: text(d?.lineBn), items };
+}
+
 /** A record as the creator sees it (no upload ids, no keys). @param {any} rec */
 function publicView(rec) {
   const draft = rec.film?.draft === true;
-  return { id: rec.id, swaps: Array.isArray(rec.swaps) ? rec.swaps.length : 0, kind: rec.kind, topic: rec.topic, fileName: rec.fileName, bytes: rec.bytes, surah: rec.surah, ayat: rec.ayat, reciter: rec.reciter, createdAt: rec.createdAt, status: statusOf(rec), progress: rec.progress ?? [], run: rec.run ?? null, film: rec.film ? { bytes: rec.film.bytes, seconds: rec.film.seconds ?? null } : null, draft, blocks: draft ? cleanBlocks(rec.film?.blocks) : [], release: rec.release ?? null, report: rec.report ?? null, judge: rec.judge ?? null, ownFiles: Array.isArray(rec.ownFiles) ? rec.ownFiles : [] };
+  return { id: rec.id, swaps: Array.isArray(rec.swaps) ? rec.swaps.length : 0, kind: rec.kind, topic: rec.topic, fileName: rec.fileName, bytes: rec.bytes, surah: rec.surah, ayat: rec.ayat, reciter: rec.reciter, createdAt: rec.createdAt, status: statusOf(rec), progress: rec.progress ?? [], run: rec.run ?? null, film: rec.film ? { bytes: rec.film.bytes, seconds: rec.film.seconds ?? null } : null, draft, blocks: draft ? cleanBlocks(rec.film?.blocks) : [], release: rec.release ?? null, report: rec.report ?? null, judge: rec.judge ?? null, delivery: rec.delivery ?? null, ownFiles: Array.isArray(rec.ownFiles) ? rec.ownFiles : [] };
 }
 
 /**
@@ -760,6 +774,10 @@ export async function handleVoice(request, env, url, deps = {}) {
     rec.retries = (rec.retries ?? 0) + 1;
     delete rec.film;
     delete rec.report;
+    delete rec.delivery;
+    // The old film's thumbnails, kit and Shorts are not the new film's: they go with it.
+    await bucket.delete(Object.keys(rec.extras ?? {}).filter(isExtraName).map((n) => `voice/${id}/extra/${n}`)).catch(() => {});
+    delete rec.extras;
     return start(rec);
   }
 
@@ -768,7 +786,7 @@ export async function handleVoice(request, env, url, deps = {}) {
     if (rec.uploadId) await bucket.resumeMultipartUpload(rec.audioKey, rec.uploadId).abort().catch(() => {});
     if (rec.filmUpload) await bucket.resumeMultipartUpload(rec.filmUpload.key, rec.filmUpload.uploadId).abort().catch(() => {});
     const ownKeys = Array.isArray(rec.ownFiles) ? rec.ownFiles.map((f) => f.key) : [];
-    await bucket.delete([rec.audioKey, `voice/${id}/film.mp4`, `voice/${id}/film.srt`, `voice/${id}/film.vtt`, `voice/${id}/judge.json`, `voice/${id}/judge.jpg`, recordKey(id), ...ownKeys]);
+    await bucket.delete([rec.audioKey, `voice/${id}/film.mp4`, `voice/${id}/film.srt`, `voice/${id}/film.vtt`, `voice/${id}/judge.json`, `voice/${id}/judge.jpg`, recordKey(id), ...ownKeys, ...Object.keys(rec.extras ?? {}).filter(isExtraName).map((n) => `voice/${id}/extra/${n}`)]);
     return json({ ok: true, deleted: id });
   }
 
@@ -783,6 +801,8 @@ export async function handleVoice(request, env, url, deps = {}) {
       const have = Object.fromEntries(Object.keys(rec.captions).filter((e) => e === "srt" || e === "vtt").map((e) => [e, `/api/voice/${id}/captions/${e}?ticket=${dl}`]));
       if (Object.keys(have).length) view.captions = have;
     }
+    // Everything the film came with beside the MP4 (thumbnails, upload kit, Shorts, review...): one short-lived link each.
+    if (rec.extras) view.extras = Object.fromEntries(Object.keys(rec.extras).filter(isExtraName).map((n) => [n, `/api/voice/${id}/extra/${n}?ticket=${dl}`]));
     // The reference judge (D1): the score, the biggest gaps and the picture beside the closest winner.
     if (rec.judge) view.judge = { ...rec.judge, image: rec.judgeImage ? `/api/voice/${id}/judge/image?ticket=${dl}` : null };
     // Quran: the reviewer listens to the uploaded recording and taps each ayah end (POST /marks).
@@ -926,6 +946,54 @@ export async function handleVoice(request, env, url, deps = {}) {
     if (!o) return json({ error: "This film has no caption file yet." }, 404);
     const name = `${(rec.topic || rec.fileName.replace(/\.[^.]+$/, "")).replace(/[^\w -]+/g, "").trim().slice(0, 60) || "film"}.${ext}`;
     return new Response(o.body, { headers: { "content-type": CAPTION_TYPES[ext], "content-length": String(o.size), "cache-control": "no-store", "content-disposition": `attachment; filename="${name}"` } });
+  }
+
+  // Everything the film comes with beside the MP4: the three thumbnails, the upload kit, the .srt, the Shorts, the
+  // reviews and the delivery checklist. The runner sends each one by name (a fixed list: engine/src/delivery.mjs),
+  // so a retry replaces a file and nothing else can be written here. Streamed, never held whole in the Worker.
+  const extra = /^extra\/([A-Za-z0-9._-]+)$/.exec(sub);
+  if (extra && method === "PUT") {
+    if (!runner) return json({ error: "Wrong ticket." }, 401);
+    const name = extra[1];
+    if (!isExtraName(name)) return json({ error: "This is not a file a film comes with." }, 400);
+    const spec = EXTRA_FILES[name];
+    const declared = Number(request.headers.get("content-length"));
+    if (declared > spec.max) return json({ error: `${name} may be at most ${Math.round(spec.max / 1e6)} MB.` }, 413);
+    // A body with a declared length is streamed to R2 (a Short may be tens of MB); one without is read, small files only.
+    const streamed = Number.isFinite(declared) && declared > 0 && name !== "delivery.json";
+    /** @type {any} */
+    let payload = null;
+    let length = declared;
+    if (!streamed) {
+      payload = new Uint8Array(await request.arrayBuffer());
+      length = payload.byteLength;
+      if (length < 1) return json({ error: "The file is empty." }, 400);
+      if (length > spec.max) return json({ error: `${name} may be at most ${Math.round(spec.max / 1e6)} MB.` }, 413);
+    }
+    if (name === "delivery.json") {
+      const text = new TextDecoder().decode(payload);
+      let parsed = null;
+      try { parsed = JSON.parse(text); } catch { return json({ error: "The delivery list must be JSON." }, 400); }
+      await bucket.put(`voice/${id}/extra/${name}`, text, { httpMetadata: { contentType: spec.type } });
+      rec.delivery = cleanDelivery(parsed);
+    } else {
+      await bucket.put(`voice/${id}/extra/${name}`, streamed ? request.body : payload, { httpMetadata: { contentType: spec.type } });
+    }
+    rec.extras = { ...(rec.extras ?? {}), [name]: length };
+    await save(bucket, rec);
+    return json({ ok: true, name, bytes: length }, 201);
+  }
+
+  if (extra && method === "GET") {
+    const allowed = owner || (await checkTicket(env.STUDIO_TOKEN, id, ticket, ["download", "runner"], now()));
+    if (!allowed) return json({ error: "This download link has expired. Open the film again in the studio for a new one." }, 401);
+    const name = extra[1];
+    if (!isExtraName(name)) return json({ error: "Not found." }, 404);
+    const o = await bucket.get(`voice/${id}/extra/${name}`);
+    if (!o) return json({ error: "This film does not have that file." }, 404);
+    const base = (rec.topic || rec.fileName.replace(/\.[^.]+$/, "")).replace(/[^\w -]+/g, "").trim().slice(0, 50) || "film";
+    const inline = url.searchParams.get("inline") === "1" && /^image\//.test(EXTRA_FILES[name].type);
+    return new Response(o.body, { headers: { "content-type": EXTRA_FILES[name].type, "content-length": String(o.size), "cache-control": "no-store", "content-disposition": `${inline ? "inline" : "attachment"}; filename="${base} - ${name}"` } });
   }
 
   if (sub === "film" && method === "GET") {
