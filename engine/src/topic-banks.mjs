@@ -491,7 +491,7 @@ export function bankMediaResult(asset, o) {
  * mediaProviders). It reads banks/index.json once, picks the topic the query names, then reads
  * that topic's manifest once and ranks its assets. No key, no search cost, no live web call.
  * A missing bank (404) is simply no results: the ladder goes on to the free sources.
- * @param {{ baseUrl?: string, topic?: string, manifest?: any, index?: any, fetch?: typeof fetch, ttlSeconds?: number, limit?: number }} [o]
+ * @param {{ baseUrl?: string, topic?: string, filmText?: string, manifest?: any, index?: any, fetch?: typeof fetch, ttlSeconds?: number, limit?: number }} [o]
  */
 export function bankProvider(o = {}) {
   const baseUrl = String(o.baseUrl ?? DEFAULT_BANK_BASE_URL).replace(/\/+$/, "");
@@ -536,12 +536,16 @@ export function bankProvider(o = {}) {
     /** Which bank this provider can serve for a piece of text (the film topic, or a shot's sentence). @param {string} text */
     async topicOf(text) {
       if (o.topic) return o.topic;
-      const found = topicForQuery(await index(), text);
+      const idx = await index();
+      const found = topicForQuery(idx, text) ?? (o.filmText ? topicForQuery(idx, o.filmText) : null);
       return found?.id ?? null;
     },
     /** @param {string} query @param {"image" | "video"} kind */
     async search(query, kind) {
-      const topic = o.topic || topicForQuery(await index(), query)?.id || null;
+      // A shot's search ("BOP stack ram") rarely names the event: the film's own topic decides the bank then
+      // (Deepwater run 47253377273 used 0 of the bank's 306 pictures because no shot query said "Deepwater").
+      const idx = await index();
+      const topic = o.topic || topicForQuery(idx, query)?.id || (o.filmText ? topicForQuery(idx, o.filmText)?.id : null) || null;
       if (!topic) return [];
       const bank = await manifest(topic);
       const assets = Array.isArray(bank?.assets) ? bank.assets : Array.isArray(bank) ? bank : [];
