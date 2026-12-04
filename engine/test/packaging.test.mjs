@@ -125,14 +125,16 @@ test("TRUTH_CLAIM matches truth phrases", () => {
 test("a chapter list YouTube can read: 0:00 first, 90-180 s apart, at most 15, short labels", () => {
   const at = (list) => list.map(([t, title]) => ({ at: t, stamp: `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`, title }));
   const good = at([[0, "Cold open"], [150, "The well is finished"], [300, "The test that passed"], [460, "Nine-forty"], [620, "The fire"], [780, "The spill"], [930, "What the reports found"]]);
-  assert.deepEqual(chapterRhythm(good), { ok: true, count: 7, problems: [] });
+  assert.deepEqual(chapterRhythm(good), { ok: true, count: 7, problems: [], warnings: [] });
   // A chapter list that starts late, jumps, or crowds is not shipped as chapters.
   const bad = at([[40, "Start"], [60, "Too close"], [400, "A very long gap here"], [800, "x".repeat(70)]]);
-  const problems = chapterRhythm(bad).problems.join(" | ");
+  const checked = chapterRhythm(bad);
+  const problems = checked.problems.join(" | ");
   assert.match(problems, /must be 0:00/);
-  assert.match(problems, /the floor is 90 s/);
-  assert.match(problems, /the ceiling is 180 s/);
+  assert.equal(chapterRhythm(at([[0, "One"], [5, "Five seconds later"], [200, "Three"]])).problems.some((p) => /YouTube needs 10 s/.test(p)), true, "5 s between chapters is not a chapter list");
   assert.match(problems, /label limit is 60/);
+  // The winners' 90-180 s rhythm is measured advice, not a YouTube rule: it warns.
+  assert.match(checked.warnings.join(" | "), /winners turn every 90-180 s/);
   assert.equal(chapterRhythm(at([[0, "One"]])).ok, false);
 });
 

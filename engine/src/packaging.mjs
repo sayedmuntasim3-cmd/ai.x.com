@@ -328,27 +328,32 @@ export function contrastRatio(a, b) {
  * yt-description module): the first chapter at 0:00, at least three chapters, no two closer than 90 s and
  * none further apart than 180 s, at most 15, and every label short enough to read in the player.
  */
-export const CHAPTER = Object.freeze({ minCount: 3, maxCount: 15, minGap: 90, maxGap: 180, maxLabel: 60 });
+export const CHAPTER = Object.freeze({ minCount: 3, maxCount: 15, minGap: 10, idealMin: 90, idealMax: 180, maxLabel: 60 });
 
 /**
- * Check a chapter list before it is pasted into a description.
+ * Check a chapter list before it is pasted into a description: YouTube's own structural rules are
+ * problems (a list that breaks them does not show as chapters), the measured winners' rhythm is a warning.
  * @param {{ at: number, stamp?: string, title: string }[]} chapters
- * @returns {{ ok: boolean, count: number, problems: string[] }}
+ * @returns {{ ok: boolean, count: number, problems: string[], warnings: string[] }}
  */
 export function chapterRhythm(chapters) {
   const list = Array.isArray(chapters) ? chapters.filter((c) => c && Number.isFinite(Number(c.at))) : [];
   /** @type {string[]} */
   const problems = [];
+  /** @type {string[]} */
+  const warnings = [];
   if (list.length < CHAPTER.minCount) problems.push(`${list.length} chapters; YouTube needs at least ${CHAPTER.minCount}`);
   if (list.length > CHAPTER.maxCount) problems.push(`${list.length} chapters; at most ${CHAPTER.maxCount} keep the list short`);
   if (list.length && Number(list[0].at) !== 0) problems.push(`the first chapter starts at ${stamp(Number(list[0].at))}, it must be 0:00`);
   for (let i = 1; i < list.length; i += 1) {
     const gap = Number(list[i].at) - Number(list[i - 1].at);
-    if (gap < CHAPTER.minGap) problems.push(`"${String(list[i].title).slice(0, 30)}" is ${Math.round(gap)} s after the one before it; the floor is ${CHAPTER.minGap} s`);
-    if (gap > CHAPTER.maxGap) problems.push(`${Math.round(gap)} s pass between "${String(list[i - 1].title).slice(0, 30)}" and "${String(list[i].title).slice(0, 30)}"; the ceiling is ${CHAPTER.maxGap} s`);
+    const short = `"${String(list[i].title).slice(0, 30)}"`;
+    if (gap < CHAPTER.minGap) problems.push(`${short} is ${Math.round(gap)} s after the one before it; YouTube needs ${CHAPTER.minGap} s`);
+    else if (gap < CHAPTER.idealMin) warnings.push(`${short} is ${Math.round(gap)} s after the one before it; the winners turn every ${CHAPTER.idealMin}-${CHAPTER.idealMax} s`);
+    if (gap > CHAPTER.idealMax) warnings.push(`${Math.round(gap)} s pass between "${String(list[i - 1].title).slice(0, 30)}" and ${short}; the winners turn every ${CHAPTER.idealMin}-${CHAPTER.idealMax} s`);
   }
   for (const c of list) if (String(c.title ?? "").length > CHAPTER.maxLabel) problems.push(`"${String(c.title).slice(0, 30)}…" is ${String(c.title).length} characters; the label limit is ${CHAPTER.maxLabel}`);
-  return { ok: problems.length === 0, count: list.length, problems };
+  return { ok: problems.length === 0, count: list.length, problems, warnings };
 }
 
 /**
@@ -363,16 +368,16 @@ export function thumbnailPlan(brief, o) {
   const style = o.style ?? {};
   const palette = style.palette ?? {};
   const words = String(brief?.words ?? "").toUpperCase().trim();
-  const wordCountNow = words.split(/\s+/).filter(Boolean).length;
+  const wordCount = words.split(/\s+/).filter(Boolean).length;
   const heightPx = Number(style.canvas?.height ?? 720);
-  // The renderer's own word size floor: 15 % of the frame's height (the style's `words-large` rule).
+  // The renderer's own word size floor: the style's `words-large` rule (15 % of the frame's height).
   const floorPct = (style.rules ?? []).find((/** @type {any} */ r) => r.id === "words-large")?.limitPctOfHeight ?? 15;
   /** @type {string[]} */
   const unmeasured = [];
   if (!Number.isFinite(o.subjectPct)) unmeasured.push("subject-min");
   const plan = {
     words,
-    wordHeightPct: Number.isFinite(o.wordHeightPct) ? Number(o.wordHeightPct) : Math.round((floorPct / 100) * heightPx) / heightPx * 100,
+    wordHeightPct: Number.isFinite(o.wordHeightPct) ? Number(o.wordHeightPct) : floorPct,
     // An unmeasured subject is left at the rule's own floor so the style never fails on a number nobody took.
     subjectPct: Number.isFinite(o.subjectPct) ? Number(o.subjectPct) : 100,
     focalPoints: 1,
@@ -388,7 +393,7 @@ export function thumbnailPlan(brief, o) {
     fakeCounter: false,
     phone: { words: true, seam: true, ring: true },
   };
-  return { plan, unmeasured, wordCount: wordCountNow };
+  return { plan, unmeasured, wordCount };
 }
 
 /**
