@@ -894,6 +894,10 @@ export function buildTimeline(o) {
     const r = made.report;
     if (r.changes.length || r.unresolved.length) notes.push(`variety: ${r.before.distinct} distinct pictures (most used ${r.before.maxUses}x) became ${r.after.distinct} (most used ${r.after.maxUses}x); ${r.replaced.own} from the shot's own list, ${r.replaced.part} other part of a long clip, ${r.replaced.still} still with motion, ${r.replaced.graphic} graphic, ${r.replaced.pool} other chapter picture, ${r.replaced.relaxed} with the window relaxed; ${r.unresolved.length} shot(s) had nothing free.`);
   }
+  // Spares (film 477c6f27: a picture that could not be downloaded, or a clip that is all slate, became a blank card):
+  // each picture shot carries the next few pictures the picture step ranked for the same shot, so the renderer
+  // falls back to real material before it ever draws a card.
+  attachSpares(video, o.chapters, fps, (p) => Boolean(logoSource(p)));
   const frames = video.reduce((n, v) => n + v.frames, 0);
   // The genre and level govern the loud moves: rationed flashes, no shakes where the genre never shakes.
   const governed = governTransitions(video, profile, level);
@@ -1086,3 +1090,34 @@ export function resettleSound(t) {
 }
 
 export * from "./story-map.mjs";
+
+/** How many spare pictures a shot carries for the renderer. */
+export const SPARES_PER_SHOT = 3;
+
+/**
+ * Give every picture shot `spares`: the shot's own ranked candidates it does not use (stills always; a moving clip
+ * only when it is long enough not to loop), least-used first. Never the shot's own picture again.
+ * @param {any[]} video @param {{ candidates?: any }[]} chapters @param {number} fps
+ * @param {(pick: any) => boolean} [refuse]
+ */
+export function attachSpares(video, chapters, fps, refuse = () => false) {
+  /** @type {Map<string, import("./footage-variety.mjs").Pick[]>} */
+  const byShot = new Map();
+  for (const c of chapters ?? []) for (const [id, picks] of poolFromCandidates(c?.candidates, refuse).byShot) byShot.set(id, picks);
+  if (!byShot.size) return;
+  /** @type {Map<string, number>} */
+  const used = new Map();
+  for (const v of video) if (v?.url) used.set(String(v.url), (used.get(String(v.url)) ?? 0) + 1);
+  const still = (/** @type {any} */ p) => p?.kind === "image" || (!p?.kind && /\.(jpe?g|png|webp|gif|tiff?|bmp)(\?|$)/i.test(String(p?.mediaUrl ?? "")));
+  for (const v of video) {
+    if (v?.type !== "clip" || !v.url || !/^https?:/i.test(String(v.url))) continue;
+    const own = byShot.get(String(v.id).replace(/\.\d+$/, "")) ?? byShot.get(String(v.id)) ?? [];
+    const seconds = Number(v.frames) / fps;
+    const spares = own
+      .filter((p) => p.mediaUrl !== v.url && (still(p) || !(Number(p.durationSeconds) > 0) || Number(p.durationSeconds) + 0.5 >= seconds))
+      .sort((a, b) => (used.get(a.mediaUrl) ?? 0) - (used.get(b.mediaUrl) ?? 0))
+      .slice(0, SPARES_PER_SHOT)
+      .map((p) => ({ url: p.mediaUrl, still: still(p), sourcePageUrl: p.sourcePageUrl ?? null, licence: p.licence?.name ?? p.licence?.licenseId ?? (typeof p.licence === "string" ? p.licence : null) }));
+    if (spares.length) v.spares = spares;
+  }
+}

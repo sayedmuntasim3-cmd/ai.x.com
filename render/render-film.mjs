@@ -49,7 +49,8 @@ import { cutBriefs, renderCuts } from "./cuts.mjs";
 import { renderThumbnails, thumbnailBriefs } from "./thumbnails.mjs";
 import { mergePartStats } from "./part-stats.mjs";
 import { applyStandInCard } from "./fallback-card.mjs";
-import { safeClipWindow } from "./clip-probe.mjs";
+import { probeClipWindow, safeClipWindow } from "./clip-probe.mjs";
+import { slateShare } from "../engine/src/clip-black.mjs";
 
 const SAMPLE_RATE = 48000;
 const MAX_TEMPO = MAX_VOICE_TEMPO;
@@ -257,7 +258,7 @@ function runStderr(bin, args) {
  * @returns {Promise<{ start: number, moved: boolean, clean: boolean, problem: string, probed: boolean }>}
  */
 async function blackGuardedWindow(o) {
-  const key = hash({ clip: o.src, at: Math.round(o.at * 100) / 100, need: Math.round(o.need * 100) / 100 });
+  const key = hash({ clip: o.src, at: Math.round(o.at * 100) / 100, need: Math.round(o.need * 100) / 100, rule: 2 });
   const file = join(o.cacheDir, `black-${key}.json`);
   if (existsSync(file)) {
     try { return JSON.parse(readFileSync(file, "utf8")); } catch { /* a broken cache line is probed again */ }
@@ -643,11 +644,36 @@ export async function renderFilm(o) {
     let type = v.type;
     // Two inputs (a parallax photo) need a filter graph instead of a simple filter chain.
     let complex = false;
+    // Spares (engine/src/timeline.mjs attachSpares): a picture that cannot be downloaded, or a clip that is all
+    // slate or black, gives way to the next picture ranked for the same shot before any card is drawn.
+    const spares = [...(v.spares ?? [])];
+    /** @param {unknown} error @returns {boolean} true when a spare took the shot's place (try again) */
+    const nextSpare = (error) => {
+      const s = spares.shift();
+      if (!s) return false;
+      const counts = /** @type {any} */ (stats);
+      counts.sparesUsed = (counts.sparesUsed ?? 0) + 1;
+      counts.spareSwaps = [...(counts.spareSwaps ?? []), { id: v.id, from: v.url, to: s.url, why: String(error instanceof Error ? error.message : error).slice(0, 160) }];
+      v.url = s.url;
+      v.sourcePageUrl = s.sourcePageUrl ?? null;
+      v.licence = s.licence ?? null;
+      v.sourceIn = 0;
+      if (s.still) { v.still = true; delete v.speed; } else { delete v.still; delete v.move; delete v.frame; delete v.focus; }
+      input = [];
+      chain.length = 0;
+      type = v.type;
+      complex = false;
+      return true;
+    };
+    for (;;) {
     if (type === "clip" && v.url && v.still) {
       try {
         // A photograph: framed once over a blurred copy of itself (so a portrait or odd shape fills the frame),
         // then moved slowly (push in, pull out or pan, in turn) so it lives on screen like footage.
         const src = await fetchClip(v.url);
+        // A still that is a text slate (a video's title card saved as its thumbnail) is not a picture either.
+        const look = await probeClipWindow({ file: src, at: 0, span: 1, ffmpeg }).catch(() => null);
+        if (look && (slateShare(look.frames) ?? 0) > 0) throw new Error("the picture is a text slate, not a photograph");
         const n = v.frames;
         const W = t.width;
         const H = t.height;
@@ -691,6 +717,7 @@ export async function renderFilm(o) {
           else chain.push(`${grade ? grade + "," : ""}${stillMove(v.focus, false, i, n, v.move)}:d=1:s=${W}x${H}:fps=${t.fps}`, "setsar=1", LOOK);
         }
       } catch (error) {
+        if (nextSpare(error)) continue;
         stats.clipsFailed += 1;
         warnings.push(`${v.id}: picture could not be downloaded (${error instanceof Error ? error.message : error}); a text card stands in.`);
         type = "card";
@@ -718,6 +745,7 @@ export async function renderFilm(o) {
         if (v.motion === "push") chain.push(`zoompan=z='1+0.06*on/${v.frames}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=${t.width}x${t.height}:fps=${t.fps}`);
         chain.push(LOOK);
       } catch (error) {
+        if (nextSpare(error)) continue;
         stats.clipsFailed += 1;
         warnings.push(/** @type {any} */ (error)?.black
           ? `${v.id}: the clip was refused, black picture inside its window (${error instanceof Error ? error.message : error}); a designed card stands in.`
@@ -725,6 +753,8 @@ export async function renderFilm(o) {
         type = "card";
         applyStandInCard(v);
       }
+    }
+    break;
     }
     const H = t.height;
     let mapped = false;
