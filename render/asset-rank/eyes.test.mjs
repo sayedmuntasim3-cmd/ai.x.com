@@ -1,0 +1,103 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { decide, eyesGate, eyesLine, parseYesNo } from "./eyes.mjs";
+import { emptyMemory, remember } from "../picture-memory.mjs";
+import { parseChatReply } from "../../worker/vision-pool.mjs";
+
+const SUBJECT = "Deepwater Horizon burning";
+
+test("yes/no is read from the first word", () => {
+  assert.equal(parseYesNo("Yes."), true);
+  assert.equal(parseYesNo("no, it is a flag"), false);
+  assert.equal(parseYesNo("Maybe"), null);
+});
+
+test("decide: a flag, a sunset, a politician, a book page and a logo are refused; the rig fire passes", () => {
+  assert.equal(decide({ ok: true, yn: "Yes.", kind: "Fire." }, SUBJECT).ok, true);
+  for (const [kind, category] of [["American flag.", "flag"], ["Sunset over sea.", "filler"], ["Portrait of a politician.", "people"], ["Book page.", "text"], ["Company logo.", "logo"], ["Blue sky with clouds", "filler"]]) {
+    const v = decide({ ok: true, yn: "Yes.", kind }, SUBJECT);
+    assert.equal(v.ok, false, kind);
+    assert.equal(v.category, category, kind);
+  }
+});
+
+test("decide: a No answer refuses; an unreadable picture is unknown, never refused", () => {
+  assert.equal(decide({ ok: true, yn: "No.", kind: "Fire." }, SUBJECT).ok, false);
+  assert.equal(decide({ ok: false }, SUBJECT).ok, null);
+  assert.equal(decide({ ok: true, yn: "Perhaps", kind: "Fire." }, SUBJECT).ok, true, "no clear no is not a refusal");
+});
+
+test("decide: the subject can make a kind allowed (a film about a flag may show one; water with a rig on it is not filler)", () => {
+  assert.equal(decide({ ok: true, yn: "Yes.", kind: "American flag." }, "the American flag raised on Iwo Jima").ok, true);
+  assert.equal(decide({ ok: true, yn: "Yes.", kind: "Burning oil rig at sea." }, SUBJECT).ok, true);
+  assert.equal(decide({ ok: true, yn: "Yes.", kind: "Sea waves." }, SUBJECT).ok, false);
+});
+
+/** A fake model: answers by the candidate's id. */
+const fake = (table) => async (items) => new Map(items.map((i) => [i.id, table[i.id.split("|")[1]] ?? { ok: false }]));
+const shot = (id, ids, extra = {}) => ({ s: { id, sentence: "line", start: 100, ...extra }, ranked: ids.map((c, k) => ({ c: { id: c, previewUrl: `https://x/${c}.jpg` }, total: 10 - k })) });
+
+test("eyesGate: the first that passes leads; rejected ones leave; counts are kept", async () => {
+  const plan = [shot("S1", ["flag", "rig", "other"]), shot("S2", ["rig2"])];
+  const look = fake({ flag: { ok: true, yn: "No.", kind: "American flag." }, rig: { ok: true, yn: "Yes.", kind: "Fire." }, rig2: { ok: true, yn: "Yes.", kind: "Fire." } });
+  const { stats, verdicts } = await eyesGate(plan, { subjectOf: () => SUBJECT, look });
+  assert.deepEqual(plan[0].ranked.map((r) => r.c.id), ["rig", "other"]);
+  assert.equal(stats.rejected, 1);
+  assert.equal(stats.flags, 1);
+  assert.equal(stats.checked, 3);
+  assert.equal(verdicts.length, 3);
+  assert.equal(plan[0].ranked[0].verified, true);
+});
+
+test("eyesGate: when every checked candidate is refused the shot keeps no unverified picture", async () => {
+  const plan = [shot("S1", ["a", "b", "c", "d"])];
+  const look = fake({ a: { ok: true, yn: "No.", kind: "Sunset" }, b: { ok: true, yn: "No.", kind: "Sky" }, c: { ok: true, yn: "No.", kind: "Flag" } });
+  const { stats } = await eyesGate(plan, { subjectOf: () => SUBJECT, look, pool: 3 });
+  assert.equal(plan[0].ranked.length, 0);
+  assert.equal(stats.shotsEmptied, 1);
+});
+
+test("eyesGate: a shot the model could not read keeps its list (never starved on a guess)", async () => {
+  const plan = [shot("S1", ["a", "b"])];
+  const { stats } = await eyesGate(plan, { subjectOf: () => SUBJECT, look: fake({}) });
+  assert.equal(plan[0].ranked.length, 2);
+  assert.equal(stats.unread > 0, true);
+  assert.equal(stats.checked, 0);
+});
+
+test("eyesGate: a known-good picture needs no look; the verdicts are written to memory", async () => {
+  const memory = emptyMemory("deepwater");
+  remember(memory, { url: "https://x/good.jpg", yes: true, beat: "the rig burned" });
+  const plan = [shot("S1", ["good"]), shot("S2", ["new"])];
+  let asked = 0;
+  const look = async (items) => { asked += items.length; return new Map(items.map((i) => [i.id, { ok: true, yn: "Yes.", kind: "Fire." }])); };
+  const { stats } = await eyesGate(plan, { subjectOf: () => SUBJECT, look, memory, topic: "deepwater" });
+  assert.equal(asked, 1);
+  assert.equal(stats.goodReused, 1);
+  assert.equal(memory.pictures["https://x/new.jpg"].yes, 1);
+});
+
+test("eyesGate: the remote eyes are only a second opinion on the hook, and can overrule", async () => {
+  const hook = shot("S1", ["rig", "alt"], { start: 10 });
+  const later = shot("S2", ["rig2"], { start: 300 });
+  const plan = [hook, later];
+  const look = async (items) => new Map(items.map((i) => [i.id, { ok: true, yn: "Yes.", kind: "Fire." }]));
+  const asked = [];
+  const second = async (q, url) => { asked.push(url); return "No, it is a different rig."; };
+  const { stats } = await eyesGate(plan, { subjectOf: () => SUBJECT, look, second });
+  assert.deepEqual(asked, ["https://x/rig.jpg"], "only the hook shot");
+  assert.equal(stats.remote, 1);
+  assert.equal(hook.ranked.some((r) => r.c.id === "rig"), false);
+  assert.equal(later.ranked.length, 1);
+});
+
+test("eyesLine names every number", () => {
+  const line = eyesLine({ checked: 10, rejected: 4, flags: 1, filler: 2, people: 1, text: 0, remote: 3, goodReused: 2 }, { refused: 5 });
+  assert.equal(line, "eyes: 10 checked locally, 4 rejected (flags 1, filler 2, people 1, text 0), 3 remote second opinions; memory: 5 known-bad refused, 2 known-good reused");
+});
+
+test("GitHub Models answering plain OK is a dead model said in words, a chat reply is read", () => {
+  assert.throws(() => parseChatReply("OK ", "GitHub Models"), (e) => e.status === 404 && /plain text "OK"/.test(e.message) && !/Unexpected token/.test(e.message));
+  assert.equal(parseChatReply(JSON.stringify({ choices: [{ message: { content: "A burning rig." } }] })), "A burning rig.");
+  assert.throws(() => parseChatReply(JSON.stringify({ choices: [] })), (e) => e.status === 502);
+});

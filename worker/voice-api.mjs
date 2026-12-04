@@ -32,6 +32,7 @@
  *   POST /api/voice/:id/brain            { req: { stage, system, messages, maxTokens } } (or { system, prompt }) one free-brain call (Groq, then Gemini)   (ticket, narration)
  *   POST /api/voice/:id/voice            { bytes } -> open the upload of the daily film's narration; then parts/:n and complete   (ticket, daily film only)
  *   GET  /api/voice/:id/ledger           the channel's Craft Ledger (R2 channel/craft-ledger.json), for the next film's targets   (ticket, or Bearer STUDIO_TOKEN)
+ *   GET|PUT /api/voice/:id/picture-memory?topic=   the topic's picture memory (R2 picture-memory/<topic>.json)   (ticket, runner)
  *   POST /api/voice/:id/vision           { question, image } -> { text } one picture read by Workers AI (ticket, runner; 30 a film)
  *   POST /api/voice/:id/illustrate       { prompt } -> a free Workers AI (FLUX.1 schnell) documentary illustration (task D3)   (ticket, narration)
  *   POST /api/voice/:id/ledger           { report, genre? } the finished film's critic measures, recorded under this id   (ticket, or Bearer STUDIO_TOKEN)
@@ -641,6 +642,26 @@ export async function handleVoice(request, env, url, deps = {}) {
     if (!b64) return json({ error: "The model returned no image.", model }, 502);
     return json({ prompt, model, image: `data:image/jpeg;base64,${b64}` });
 
+  }
+
+  // Picture memory (render/picture-memory.mjs): which pictures the eyes and the critic found wrong or right on
+  // a topic, kept in R2 so the next film on that topic refuses known-bad urls before a download and prefers
+  // known-good ones. One JSON file per topic; the runner reads it first and writes it back after the film.
+  if (sub === "picture-memory" && (method === "GET" || method === "PUT")) {
+    if (!runner) return json({ error: "Wrong ticket." }, 401);
+    const topic = String(new URL(request.url).searchParams.get("topic") ?? "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 64);
+    if (topic.length < 2) return json({ error: "Give a topic (letters and digits)." }, 400);
+    const key = `picture-memory/${topic}.json`;
+    if (method === "GET") {
+      const obj = await bucket.get(key);
+      if (!obj) return json({ version: 1, topic, pictures: {} });
+      return new Response(await obj.text(), { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
+    }
+    const text = await request.text();
+    if (text.length > 3 * 1024 * 1024) return json({ error: "Picture memory is too large." }, 413);
+    try { if (typeof JSON.parse(text)?.pictures !== "object") throw new Error("no pictures"); } catch { return json({ error: "Send the picture memory JSON." }, 400); }
+    await bucket.put(key, text, { httpMetadata: { contentType: "application/json" } });
+    return json({ ok: true, topic, bytes: text.length });
   }
 
   // Free eyes for the runner: one picture and one question go to a Workers AI vision model through the `ai`
