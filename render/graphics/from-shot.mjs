@@ -1,7 +1,7 @@
 // Which Zupona template (if any) draws a timeline shot, read from the FX fields the film already carries
 // (engine/src/timeline.mjs VideoSegment). Null means "keep the ffmpeg drawing", so every shot has a fallback.
 import { TEMPLATES, diagramFor } from "./templates.mjs";
-import { MOTION_TEMPLATES, mechanismPresetFor, presetSpec } from "./motion-kit.mjs";
+import { MECH_PRESETS, MOTION_TEMPLATES, mechanismPresetFor, presetSpec } from "./motion-kit.mjs";
 
 /** @typedef {{ template: import("./templates.mjs").TemplateName, data: any, alpha: boolean }} Graphic */
 
@@ -15,8 +15,14 @@ const QUOTE = /^\s*[“"](.{8,220}?)[”"]\s*[—–-]{1,2}\s*(.{2,60})$/s;
 export function graphicFor(v, helpers = {}) {
   if (!v || v.type === "black") return null;
   const g = v.graphic;
-  if (g && typeof g.template === "string" && (g.template in TEMPLATES || g.template in MOTION_TEMPLATES) && g.data && typeof g.data === "object") {
-    return { template: /** @type {any} */ (g.template), data: g.data, alpha: g.template === "lowerThird" || (v.type === "clip" && g.template !== "document") };
+  if (g && typeof g.template === "string" && (g.template in TEMPLATES || g.template in MOTION_TEMPLATES)) {
+    // A preset names a mechanism the kit already draws (well, cement, buckling); the shot script says which.
+    if (g.preset && g.template === "mechanism" && g.preset in MECH_PRESETS) {
+      return { template: "mechanism", data: presetSpec(/** @type {any} */ (g.preset), { source: g.source }), alpha: false };
+    }
+    if (g.data && typeof g.data === "object") {
+      return { template: /** @type {any} */ (g.template), data: g.data, alpha: g.template === "lowerThird" || (v.type === "clip" && g.template !== "document") };
+    }
   }
   const text = String(v.text ?? "").trim();
   // "Chapter 2 · The Long Winter" -> kicker and title (the form timeline.mjs writes).
@@ -32,6 +38,15 @@ export function graphicFor(v, helpers = {}) {
     if (preset) return { template: "mechanism", data: presetSpec(preset, { source: v.source }), alpha: false };
     const d = diagramFor(text);
     if (d) return { template: d.template, data: d.data, alpha: false };
+  }
+  // A "stat" card is one number the voice says, drawn as the kit's callout: "114 people killed".
+  if (v.type === "card" && st === "stat" && text) {
+    const m = /(-?\d[\d,]*(?:\.\d+)?)/.exec(text);
+    if (m) {
+      const value = Number(m[1].replace(/,/g, ""));
+      const label = text.replace(m[0], " ").replace(/\s+/g, " ").trim();
+      if (Number.isFinite(value)) return { template: "callout", data: { value, text: label, sub: v.chip ?? "", source: v.source ?? "" }, alpha: false };
+    }
   }
   if (v.type === "card" && st === "document" && text) return { template: "document", data: { kind: v.style === "paper" ? "document" : "newspaper", text, highlight: v.highlight ?? "", masthead: v.chip ?? "" }, alpha: false };
   if (v.type === "card" && st === "quote" && text) {

@@ -1,0 +1,1178 @@
+{
+ "topic": "champlain-towers",
+ "title": "Champlain Towers South",
+ "aliases": [
+  "champlain towers",
+  "surfside collapse",
+  "surfside florida"
+ ],
+ "sources": [
+  "National Institute of Standards and Technology, Champlain Towers South investigation, 2026",
+  "Morabito Consultants structural report, 2018",
+  "Town of Surfside records"
+ ],
+ "beats": [
+  {
+   "text": "At one twenty-two in the morning on June twenty-fourth, twenty twenty-one, a twelve-story condominium on the beach in Surfside, Florida, collapsed.",
+   "show": "less than twelve seconds",
+   "kind": "callout",
+   "queries": [
+    "Champlain Towers collapse video",
+    "Surfside collapse timeline",
+    "June Surfside Florida morning Champlain Towers South",
+    "Champlain Towers South June",
+    "June Surfside Florida 2021",
+    "morning Champlain Towers South, Surfside, Florida"
+   ],
+   "avoid": "a number the narration does not say, a number with no source",
+   "graphic": {
+    "template": "callout",
+    "source": "NIST, 2026",
+    "data": {
+     "value": "12",
+     "text": "seconds",
+     "source": "NIST, 2026",
+     "prefix": "under ",
+     "suffix": " s"
+    }
+   },
+   "sourceNote": "The tower came down in under twelve seconds."
+  },
+  {
+   "text": "It took less than twelve seconds.",
+   "show": "archive photograph: seconds",
+   "kind": "archive-photo",
+   "queries": [
+    "Champlain Towers South seconds",
+    "concrete parking garage columns 2021",
+    "Champlain Towers South rubble",
+    "Collins Avenue Miami Beach 2021"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Institute of Standards and Technology, Champlain Towers South investigation, 2026"
+  },
+  {
+   "text": "Ninety-eight people died.",
+   "show": "98 people died",
+   "kind": "callout",
+   "queries": [
+    "Champlain Towers South victims",
+    "Surfside collapse memorial",
+    "Champlain Towers South people",
+    "Surfside memorial people"
+   ],
+   "avoid": "a number the narration does not say, a number with no source",
+   "graphic": {
+    "template": "callout",
+    "source": "NIST, 2026",
+    "data": {
+     "value": "98",
+     "text": "people died",
+     "source": "NIST, 2026"
+    }
+   },
+   "sourceNote": "98 people died in the collapse."
+  },
+  {
+   "text": "The building had been standing for forty years.",
+   "show": "forty years standing, three years of written warnings",
+   "kind": "datachart",
+   "queries": [
+    "Champlain Towers 40 year inspection",
+    "Morabito report 2018",
+    "building standing years Champlain Towers South",
+    "Champlain Towers South building",
+    "building standing 2021",
+    "years Champlain Towers South, Surfside, Florida"
+   ],
+   "avoid": "made-up numbers, a chart with no source line",
+   "graphic": {
+    "template": "datachart",
+    "source": "NIST, 2026; Surfside records",
+    "data": {
+     "title": "Years",
+     "source": "NIST, 2026; Surfside records",
+     "unit": "years",
+     "kind": "line",
+     "items": [
+      {
+       "label": "Built",
+       "value": 0
+      },
+      {
+       "label": "Report",
+       "value": 37
+      },
+      {
+       "label": "Collapse",
+       "value": 40
+      }
+     ]
+    }
+   },
+   "sourceNote": "Completed 1981; the Morabito report was delivered in 2018; the tower fell in 2021."
+  },
+  {
+   "text": "And for three of those years, its owners had been warned in writing that something was wrong.",
+   "show": "archive photograph: years, owners, warned",
+   "kind": "archive-photo",
+   "queries": [
+    "years owners warned Champlain Towers South",
+    "Champlain Towers South years",
+    "years owners 2021",
+    "warned Champlain Towers South, Surfside, Florida"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Institute of Standards and Technology, Champlain Towers South investigation, 2026"
+  },
+  {
+   "text": "This is the story of Champlain Towers South, and what a final federal investigation found, five years later.",
+   "show": "a page of the record: Champlain Towers South, story, Champlain",
+   "kind": "document",
+   "queries": [
+    "Champlain Towers South story Champlain Champlain Towers South",
+    "Champlain Towers South Champlain Towers South",
+    "Champlain Towers South story 2021",
+    "Champlain Champlain Towers South, Surfside, Florida"
+   ],
+   "avoid": "a forged or unreadable document, a memo the narration does not name",
+   "sourceNote": "National Institute of Standards and Technology, Champlain Towers South investigation, 2026"
+  },
+  {
+   "text": "First, the building.",
+   "show": "archive photograph: building",
+   "kind": "archive-photo",
+   "queries": [
+    "Champlain Towers South building 2021",
+    "pool deck concrete slab 2021",
+    "Champlain Towers South rubble 2021",
+    "Surfside beach today 2021"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Institute of Standards and Technology, Champlain Towers South investigation, 2026"
+  },
+  {
+   "text": "Champlain Towers South, at eighty-seven seventy-seven Collins Avenue, was completed in nineteen eighty-one.",
+   "show": "Champlain Towers South on Collins Avenue",
+   "kind": "map",
+   "queries": [
+    "Champlain Towers South location map",
+    "Surfside Florida Collins Avenue map",
+    "Champlain Towers South Collins Avenue Champlain Champlain Towers South",
+    "Champlain Towers South Champlain Towers South 2021",
+    "Champlain Towers South Collins Avenue 2021",
+    "Champlain Champlain Towers South, Surfside, Florida 2021"
+   ],
+   "avoid": "a decorative world map, a globe, a pin on the wrong place",
+   "graphic": {
+    "template": "geomap",
+    "source": "NIST, 2026",
+    "data": {
+     "label": "Surfside",
+     "lat": 25.872,
+     "lon": -80.12,
+     "source": "NIST, 2026",
+     "context": "Florida"
+    }
+   },
+   "sourceNote": "Champlain Towers South stood at 8777 Collins Avenue, Surfside."
+  },
+  {
+   "text": "It was part of a three-building complex, and it had a hundred and thirty-six units.",
+   "show": "moving archive: complex, units",
+   "kind": "archive-video",
+   "queries": [
+    "complex units Champlain Towers South",
+    "Champlain Towers South complex",
+    "complex units 2021",
+    "Surfside memorial complex"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "National Institute of Standards and Technology, Champlain Towers South investigation, 2026"
+  },
+  {
+   "text": "It was an L-shaped building, twelve stories tall, right on the ocean.",
+   "show": "archive photograph: L-shaped, building, stories",
+   "kind": "archive-photo",
+   "queries": [
+    "L-shaped building stories Champlain Towers South",
+    "Champlain Towers South L-shaped",
+    "L-shaped building 2021",
+    "stories Champlain Towers South, Surfside, Florida"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Institute of Standards and Technology, Champlain Towers South investigation, 2026"
+  },
+  {
+   "text": "Underneath it was a parking garage.",
+   "show": "archive photograph: Underneath, parking, garage",
+   "kind": "archive-photo",
+   "queries": [
+    "Underneath parking garage Champlain Towers South",
+    "Champlain Towers South Underneath",
+    "Underneath parking 2021",
+    "garage Champlain Towers South, Surfside, Florida"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Institute of Standards and Technology, Champlain Towers South investigation, 2026"
+  },
+  {
+   "text": "And on top of the garage, at ground level, was a pool deck, a big concrete slab holding the pool, the plaza, and the landscaping.",
+   "show": "the 2018 report on the pool deck waterproofing",
+   "kind": "document",
+   "queries": [
+    "Morabito Consultants report 2018 Champlain",
+    "Champlain Towers pool deck waterproofing",
+    "garage ground level Champlain Towers South",
+    "Champlain Towers South garage",
+    "garage ground 2021",
+    "level Champlain Towers South, Surfside, Florida"
+   ],
+   "avoid": "a forged or unreadable document, a memo the narration does not name",
+   "sourceNote": "Morabito Consultants, 2018: the waterproofing was not sloped and was beyond its useful life."
+  },
+  {
+   "text": "Now, the engineering.",
+   "show": "the people and the work named here: Now, engineering",
+   "kind": "person",
+   "queries": [
+    "Now engineering Champlain Towers South",
+    "Champlain Towers South Now",
+    "Now engineering 2021",
+    "rescue workers at rubble 2021"
+   ],
+   "avoid": "a face presented as a named person who is not that person",
+   "sourceNote": "National Institute of Standards and Technology, Champlain Towers South investigation, 2026"
+  },
+  {
+   "text": "A concrete building is held up by columns and slabs.",
+   "show": "archive photograph: concrete, building, columns",
+   "kind": "archive-photo",
+   "queries": [
+    "concrete building columns Champlain Towers South",
+    "Champlain Towers South concrete",
+    "concrete building 2021",
+    "columns Champlain Towers South, Surfside, Florida"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Institute of Standards and Technology, Champlain Towers South investigation, 2026"
+  },
+  {
+   "text": "The concrete handles squeezing forces.",
+   "show": "moving archive: concrete, handles, squeezing",
+   "kind": "archive-video",
+   "queries": [
+    "concrete handles squeezing Champlain Towers South",
+    "Champlain Towers South concrete 2021",
+    "concrete handles 2021",
+    "squeezing Champlain Towers South, Surfside, Florida"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "National Institute of Standards and Technology, Champlain Towers South investigation, 2026"
+  },
+  {
+   "text": "Steel bars inside the concrete, called rebar, handle the stretching forces.",
+   "show": "rust expanding inside the concrete, cracking it from within",
+   "kind": "archive-photo",
+   "queries": [
+    "rebar corrosion concrete spalling",
+    "Champlain Towers garage corrosion",
+    "Steel inside concrete Champlain Towers South",
+    "Champlain Towers South Steel",
+    "Steel inside 2021",
+    "concrete Champlain Towers South, Surfside, Florida"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "NIST: rebar corrosion in the concrete weakened the structure."
+  },
+  {
+   "text": "When the two stay locked together, the structure is strong.",
+   "show": "archive photograph: locked, together, structure",
+   "kind": "archive-photo",
+   "queries": [
+    "locked together structure Champlain Towers South",
+    "Champlain Towers South locked",
+    "locked together 2021",
+    "structure Champlain Towers South, Surfside, Florida"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Institute of Standards and Technology, Champlain Towers South investigation, 2026"
+  },
+  {
+   "text": "But if water gets in, the steel can rust.",
+   "show": "moving archive: water, steel",
+   "kind": "archive-video",
+   "queries": [
+    "water steel Champlain Towers South",
+    "Champlain Towers South water",
+    "water steel 2021",
+    "Champlain Towers South rubble water"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "National Institute of Standards and Technology, Champlain Towers South investigation, 2026"
+  },
+  {
+   "text": "Rust takes up more room than steel does, so it expands.",
+   "show": "archive photograph: Rust, takes, steel",
+   "kind": "archive-photo",
+   "queries": [
+    "Rust takes steel Champlain Towers South",
+    "Champlain Towers South Rust",
+    "Rust takes 2021",
+    "steel Champlain Towers South, Surfside, Florida"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Institute of Standards and Technology, Champlain Towers South investigation, 2026"
+  },
+  {
+   "text": "It cracks the concrete around it.",
+   "show": "archive photograph: cracks, concrete",
+   "kind": "archive-photo",
+   "queries": [
+    "cracks concrete Champlain Towers South",
+    "Champlain Towers South cracks",
+    "cracks concrete 2021",
+    "Collins Avenue Surfside cracks"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Institute of Standards and Technology, Champlain Towers South investigation, 2026"
+  },
+  {
+   "text": "Then more water gets in.",
+   "show": "moving archive: water",
+   "kind": "archive-video",
+   "queries": [
+    "Champlain Towers South water 2021",
+    "Surfside memorial water",
+    "rescue workers at rubble 2021 2021",
+    "Surfside collapse 2021"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "National Institute of Standards and Technology, Champlain Towers South investigation, 2026"
+  },
+  {
+   "text": "The damage feeds itself.",
+   "show": "archive photograph: damage, feeds, itself",
+   "kind": "archive-photo",
+   "queries": [
+    "damage feeds itself Champlain Towers South",
+    "Champlain Towers South damage",
+    "damage feeds 2021",
+    "itself Champlain Towers South, Surfside, Florida"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Institute of Standards and Technology, Champlain Towers South investigation, 2026"
+  },
+  {
+   "text": "At the center of this story is the place where a column meets a slab.",
+   "show": "the slab punching through at the column",
+   "kind": "mechanism",
+   "queries": [
+    "punching shear failure slab column",
+    "Champlain Towers pool deck column connection",
+    "center story place Champlain Towers South",
+    "Champlain Towers South center",
+    "center story 2021",
+    "place Champlain Towers South, Surfside, Florida"
+   ],
+   "avoid": "a photograph standing in for a mechanism, labels the narration does not say",
+   "graphic": {
+    "template": "mechanism",
+    "source": "NIST, 2026",
+    "data": {
+     "title": "Punching shear",
+     "source": "NIST, 2026",
+     "steps": [
+      "Column and slab",
+      "Rebar around it",
+      "Cracks spread",
+      "Slab punches through"
+     ],
+     "parts": [
+      {
+       "kind": "rect",
+       "x": 24,
+       "y": 30,
+       "width": 112,
+       "height": 9,
+       "tone": "steel",
+       "step": 0,
+       "fill": 0.4,
+       "label": {
+        "text": "Slab",
+        "x": 112,
+        "y": 27
+       }
+      },
+      {
+       "kind": "rect",
+       "x": 71,
+       "y": 39,
+       "width": 18,
+       "height": 40,
+       "tone": "steel",
+       "step": 0,
+       "fill": 0.35,
+       "label": {
+        "text": "Column",
+        "x": 92,
+        "y": 58
+       }
+      },
+      {
+       "kind": "line",
+       "x1": 62,
+       "y1": 33,
+       "x2": 98,
+       "y2": 33,
+       "tone": "cyan",
+       "step": 1,
+       "w": 0.8,
+       "label": {
+        "text": "Rebar",
+        "x": 20,
+        "y": 24
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M62,30 L56,20 M98,30 L104,20",
+       "tone": "orange",
+       "step": 2,
+       "w": 0.8,
+       "label": {
+        "text": "Cracks",
+        "x": 100,
+        "y": 14
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M64,39 L71,30 L80,26 L89,30 L96,39",
+       "tone": "red",
+       "step": 3,
+       "w": 1.1,
+       "label": {
+        "text": "Punching cone",
+        "x": 20,
+        "y": 70
+       }
+      },
+      {
+       "kind": "arrow",
+       "x1": 80,
+       "y1": 14,
+       "x2": 80,
+       "y2": 24,
+       "tone": "red",
+       "step": 3,
+       "w": 0.9
+      }
+     ],
+     "flows": []
+    }
+   },
+   "sourceNote": "NIST, 2026: the collapse began with the failure of column-to-pool-deck connections."
+  },
+  {
+   "text": "If the slab is thin or has too little steel around the column, it can fail by punching, like a coin pushed through a sheet of paper.",
+   "show": "moving archive: little, steel, column",
+   "kind": "archive-video",
+   "queries": [
+    "little steel column Champlain Towers South",
+    "Champlain Towers South little",
+    "little steel 2021",
+    "column Champlain Towers South, Surfside, Florida"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "National Institute of Standards and Technology, Champlain Towers South investigation, 2026"
+  },
+  {
+   "text": "Engineers call this a punching shear failure.",
+   "show": "the people and the work named here: Engineers, punching, shear",
+   "kind": "person",
+   "queries": [
+    "Engineers punching shear Champlain Towers South",
+    "Champlain Towers South Engineers",
+    "Engineers punching 2021",
+    "shear Champlain Towers South, Surfside, Florida"
+   ],
+   "avoid": "a face presented as a named person who is not that person",
+   "sourceNote": "National Institute of Standards and Technology, Champlain Towers South investigation, 2026"
+  },
+  {
+   "text": "It can happen without warning.",
+   "show": "archive photograph: happen, warning",
+   "kind": "archive-photo",
+   "queries": [
+    "happen warning Champlain Towers South",
+    "Champlain Towers South happen",
+    "happen warning 2021",
+    "Champlain Towers South rubble happen"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Institute of Standards and Technology, Champlain Towers South investigation, 2026"
+  },
+  {
+   "text": "Next, the timeline of warnings.",
+   "show": "moving archive: Next, timeline, warnings",
+   "kind": "archive-video",
+   "queries": [
+    "Next timeline warnings Champlain Towers South",
+    "Champlain Towers South Next",
+    "Next timeline 2021",
+    "warnings Champlain Towers South, Surfside, Florida"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "National Institute of Standards and Technology, Champlain Towers South investigation, 2026"
+  },
+  {
+   "text": "In twenty eighteen, an engineering firm named Morabito Consultants inspected the building.",
+   "show": "the people and the work named here: Morabito Consultants, engineering, Morabito",
+   "kind": "person",
+   "queries": [
+    "Morabito Consultants engineering Morabito Champlain Towers South",
+    "Champlain Towers South Morabito Consultants",
+    "Morabito Consultants engineering 2021",
+    "Morabito Champlain Towers South, Surfside, Florida"
+   ],
+   "avoid": "a face presented as a named person who is not that person",
+   "sourceNote": "National Institute of Standards and Technology, Champlain Towers South investigation, 2026"
+  },
+  {
+   "text": "The firm pointed out what it called a major error in construction of the pool deck.",
+   "show": "moving archive: pointed, major, error",
+   "kind": "archive-video",
+   "queries": [
+    "pointed major error Champlain Towers South",
+    "Champlain Towers South pointed",
+    "pointed major 2021",
+    "error Champlain Towers South, Surfside, Florida"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "National Institute of Standards and Technology, Champlain Towers South investigation, 2026"
+  },
+  {
+   "text": "The waterproofing layer was not sloped, so rainwater sat on it instead of draining away.",
+   "show": "moving archive: waterproofing, layer, sloped",
+   "kind": "archive-video",
+   "queries": [
+    "waterproofing layer sloped Champlain Towers South",
+    "Champlain Towers South waterproofing",
+    "waterproofing layer 2021",
+    "sloped Champlain Towers South, Surfside, Florida"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "National Institute of Standards and Technology, Champlain Towers South investigation, 2026"
+  },
+  {
+   "text": "Over the years, that water had badly damaged the concrete slab underneath.",
+   "show": "archive photograph: years, water, badly",
+   "kind": "archive-photo",
+   "queries": [
+    "years water badly Champlain Towers South",
+    "Champlain Towers South years 2021",
+    "years water 2021",
+    "badly Champlain Towers South, Surfside, Florida"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Institute of Standards and Technology, Champlain Towers South investigation, 2026"
+  },
+  {
+   "text": "The firm wrote that the waterproofing was beyond its useful life and needed to be removed and replaced.",
+   "show": "archive photograph: wrote, waterproofing, beyond",
+   "kind": "archive-photo",
+   "queries": [
+    "wrote waterproofing beyond Champlain Towers South",
+    "Champlain Towers South wrote",
+    "wrote waterproofing 2021",
+    "beyond Champlain Towers South, Surfside, Florida"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Institute of Standards and Technology, Champlain Towers South investigation, 2026"
+  },
+  {
+   "text": "In October twenty twenty, repairs around the pool could not be finished.",
+   "show": "moving archive: October, repairs, finished",
+   "kind": "archive-video",
+   "queries": [
+    "October repairs finished Champlain Towers South",
+    "Champlain Towers South October",
+    "October repairs 2021",
+    "finished Champlain Towers South, Surfside, Florida"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "National Institute of Standards and Technology, Champlain Towers South investigation, 2026"
+  },
+  {
+   "text": "Engineers said the deterioration was so deep that repairs might have destabilized the area.",
+   "show": "the people and the work named here: Engineers, deterioration, repairs",
+   "kind": "person",
+   "queries": [
+    "Engineers deterioration repairs Champlain Towers South",
+    "Champlain Towers South Engineers 2021",
+    "Engineers deterioration 2021",
+    "repairs Champlain Towers South, Surfside, Florida"
+   ],
+   "avoid": "a face presented as a named person who is not that person",
+   "sourceNote": "National Institute of Standards and Technology, Champlain Towers South investigation, 2026"
+  },
+  {
+   "text": "Then, on April ninth, twenty twenty-one, residents received a letter.",
+   "show": "the April 2021 letter to residents",
+   "kind": "document",
+   "queries": [
+    "Champlain Towers residents letter 2021",
+    "Surfside condo repair assessment",
+    "April ninth residents Champlain Towers South",
+    "Champlain Towers South April",
+    "April ninth 2021",
+    "residents Champlain Towers South, Surfside, Florida"
+   ],
+   "avoid": "a forged or unreadable document, a memo the narration does not name",
+   "sourceNote": "The April 2021 letter described a $15 million repair programme."
+  },
+  {
+   "text": "It described a fifteen million dollar program of repairs, and said the concrete deterioration had become much worse since the twenty eighteen report.",
+   "show": "a page of the record: described, dollar, program",
+   "kind": "document",
+   "queries": [
+    "described dollar program Champlain Towers South",
+    "Champlain Towers South described",
+    "described dollar 2021",
+    "program Champlain Towers South, Surfside, Florida"
+   ],
+   "avoid": "a forged or unreadable document, a memo the narration does not name",
+   "sourceNote": "National Institute of Standards and Technology, Champlain Towers South investigation, 2026"
+  },
+  {
+   "text": "Roof repairs had started.",
+   "show": "a page of the record: Roof, repairs, started",
+   "kind": "document",
+   "queries": [
+    "Roof repairs started Champlain Towers South",
+    "Champlain Towers South Roof",
+    "Roof repairs 2021",
+    "started Champlain Towers South, Surfside, Florida"
+   ],
+   "avoid": "a forged or unreadable document, a memo the narration does not name",
+   "sourceNote": "National Institute of Standards and Technology, Champlain Towers South investigation, 2026"
+  },
+  {
+   "text": "The main concrete work had not.",
+   "show": "the people and the work named here: concrete",
+   "kind": "person",
+   "queries": [
+    "Champlain Towers South concrete Champlain Towers South, Surfside, Florida",
+    "Collins Avenue Surfside concrete",
+    "rescue workers at rubble 2021 Champlain Towers South, Surfside, Florida",
+    "Champlain Towers South"
+   ],
+   "avoid": "a face presented as a named person who is not that person",
+   "sourceNote": "National Institute of Standards and Technology, Champlain Towers South investigation, 2026"
+  },
+  {
+   "text": "Two and a half months later, on the night of June twenty-fourth, the pool deck collapsed first, around one-fourteen in the morning.",
+   "show": "the surveillance frames: the pool deck went first",
+   "kind": "document",
+   "queries": [
+    "Champlain Towers surveillance video collapse",
+    "Surfside pool deck collapse video",
+    "June months later Champlain Towers South",
+    "Champlain Towers South June 2021",
+    "June months 2021",
+    "later Champlain Towers South, Surfside, Florida"
+   ],
+   "avoid": "a forged or unreadable document, a memo the narration does not name",
+   "sourceNote": "Surveillance video showed the pool deck collapsing first, then the north-central section."
+  },
+  {
+   "text": "Eight minutes later, the central section and the eastern wing of the tower came down.",
+   "show": "minutes",
+   "kind": "callout",
+   "queries": [
+    "minutes later central Champlain Towers South",
+    "Champlain Towers South minutes",
+    "minutes later 2021",
+    "central Champlain Towers South, Surfside, Florida"
+   ],
+   "avoid": "a number the narration does not say, a number with no source",
+   "graphic": {
+    "template": "callout",
+    "source": "National Institute of Standards and Technology, Champlain Towers South investigation, 2026",
+    "data": {
+     "value": 8,
+     "text": "minutes",
+     "source": "National Institute of Standards and Technology, Champlain Towers South investigation, 2026",
+     "suffix": " minutes"
+    }
+   },
+   "sourceNote": "the narration's own figure; National Institute of Standards and Technology, Champlain Towers South investigation, 2026"
+  },
+  {
+   "text": "Surveillance video showed a large north-central section collapsing first, followed about nine seconds later by the northeast corner.",
+   "show": "archive photograph: Surveillance, video, showed",
+   "kind": "archive-photo",
+   "queries": [
+    "Surveillance video showed Champlain Towers South",
+    "Champlain Towers South Surveillance",
+    "Surveillance video 2021",
+    "showed Champlain Towers South, Surfside, Florida"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Institute of Standards and Technology, Champlain Towers South investigation, 2026"
+  },
+  {
+   "text": "At least half of the building's hundred thirty-six units were destroyed.",
+   "show": "moving archive: least, building, units",
+   "kind": "archive-video",
+   "queries": [
+    "least building units Champlain Towers South",
+    "Champlain Towers South least",
+    "least building 2021",
+    "units Champlain Towers South, Surfside, Florida"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "National Institute of Standards and Technology, Champlain Towers South investigation, 2026"
+  },
+  {
+   "text": "About thirty-five people were rescued from the part of the building that was still standing.",
+   "show": "moving archive: people, rescued, building",
+   "kind": "archive-video",
+   "queries": [
+    "people rescued building Champlain Towers South",
+    "Champlain Towers South people 2021",
+    "people rescued 2021",
+    "building Champlain Towers South, Surfside, Florida"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "National Institute of Standards and Technology, Champlain Towers South investigation, 2026"
+  },
+  {
+   "text": "Four more were pulled from the rubble.",
+   "show": "archive photograph: pulled, rubble",
+   "kind": "archive-photo",
+   "queries": [
+    "pulled rubble Champlain Towers South",
+    "Champlain Towers South pulled",
+    "pulled rubble 2021",
+    "Surfside collapse 2021 pulled"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Institute of Standards and Technology, Champlain Towers South investigation, 2026"
+  },
+  {
+   "text": "One of them died shortly after arriving at the hospital.",
+   "show": "moving archive: shortly, arriving, hospital",
+   "kind": "archive-video",
+   "queries": [
+    "shortly arriving hospital Champlain Towers South",
+    "Champlain Towers South shortly",
+    "shortly arriving 2021",
+    "hospital Champlain Towers South, Surfside, Florida"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "National Institute of Standards and Technology, Champlain Towers South investigation, 2026"
+  },
+  {
+   "text": "Eleven others were injured.",
+   "show": "archive photograph: Eleven, others, injured",
+   "kind": "archive-photo",
+   "queries": [
+    "Eleven others injured Champlain Towers South",
+    "Champlain Towers South Eleven",
+    "Eleven others 2021",
+    "injured Champlain Towers South, Surfside, Florida"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Institute of Standards and Technology, Champlain Towers South investigation, 2026"
+  },
+  {
+   "text": "The search lasted weeks.",
+   "show": "archive photograph: search, lasted, weeks",
+   "kind": "archive-photo",
+   "queries": [
+    "search lasted weeks Champlain Towers South",
+    "Champlain Towers South search",
+    "search lasted 2021",
+    "weeks Champlain Towers South, Surfside, Florida"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Institute of Standards and Technology, Champlain Towers South investigation, 2026"
+  },
+  {
+   "text": "The remaining part of the building was demolished ten days after the collapse, because engineers judged it to be dangerously unstable.",
+   "show": "days",
+   "kind": "callout",
+   "queries": [
+    "remaining building demolished Champlain Towers South",
+    "Champlain Towers South remaining",
+    "remaining building 2021",
+    "demolished Champlain Towers South, Surfside, Florida"
+   ],
+   "avoid": "a number the narration does not say, a number with no source",
+   "graphic": {
+    "template": "callout",
+    "source": "National Institute of Standards and Technology, Champlain Towers South investigation, 2026",
+    "data": {
+     "value": 10,
+     "text": "days",
+     "source": "National Institute of Standards and Technology, Champlain Towers South investigation, 2026",
+     "suffix": " days"
+    }
+   },
+   "sourceNote": "the narration's own figure; National Institute of Standards and Technology, Champlain Towers South investigation, 2026"
+  },
+  {
+   "text": "For years, nobody could say for sure what caused it.",
+   "show": "archive photograph: years, nobody, caused",
+   "kind": "archive-photo",
+   "queries": [
+    "years nobody caused Champlain Towers South",
+    "Champlain Towers South years Champlain Towers South, Surfside, Florida",
+    "years nobody 2021",
+    "caused Champlain Towers South, Surfside, Florida"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Institute of Standards and Technology, Champlain Towers South investigation, 2026"
+  },
+  {
+   "text": "Theories included corrosion from saltwater, water leaks, poor construction, land sinking, and nearby building work.",
+   "show": "moving archive: Theories, included, corrosion",
+   "kind": "archive-video",
+   "queries": [
+    "Theories included corrosion Champlain Towers South",
+    "Champlain Towers South Theories",
+    "Theories included 2021",
+    "corrosion Champlain Towers South, Surfside, Florida"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "National Institute of Standards and Technology, Champlain Towers South investigation, 2026"
+  },
+  {
+   "text": "Then, in June twenty twenty-six, the National Institute of Standards and Technology released its technical findings.",
+   "show": "NIST's technical findings",
+   "kind": "document",
+   "queries": [
+    "NIST Champlain Towers South report",
+    "NIST Surfside investigation findings",
+    "June National Institute Standards Champlain Towers South",
+    "Champlain Towers South June Champlain Towers South, Surfside, Florida",
+    "June National Institute 2021",
+    "Standards Champlain Towers South, Surfside, Florida"
+   ],
+   "avoid": "a forged or unreadable document, a memo the narration does not name",
+   "sourceNote": "NIST released its technical findings in June 2026."
+  },
+  {
+   "text": "The team concluded the collapse began in early June twenty twenty-one, with the failure of two connections between garage columns and the pool deck.",
+   "show": "a page of the record: June, concluded, collapse",
+   "kind": "document",
+   "queries": [
+    "June concluded collapse Champlain Towers South",
+    "Champlain Towers South June Champlain Towers South",
+    "June concluded 2021",
+    "collapse Champlain Towers South, Surfside, Florida"
+   ],
+   "avoid": "a forged or unreadable document, a memo the narration does not name",
+   "sourceNote": "National Institute of Standards and Technology, Champlain Towers South investigation, 2026"
+  },
+  {
+   "text": "Over the next three weeks, cracks grew, and loads shifted onto neighboring connections that were not strong enough to carry them.",
+   "show": "archive photograph: weeks, cracks, loads",
+   "kind": "archive-photo",
+   "queries": [
+    "weeks cracks loads Champlain Towers South",
+    "Champlain Towers South weeks",
+    "weeks cracks 2021",
+    "loads Champlain Towers South, Surfside, Florida"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Institute of Standards and Technology, Champlain Towers South investigation, 2026"
+  },
+  {
+   "text": "On June twenty-fourth, two supporting columns in the middle of the tower failed, after being damaged by their connection to the pool deck.",
+   "show": "moving archive: June, supporting, columns",
+   "kind": "archive-video",
+   "queries": [
+    "June supporting columns Champlain Towers South",
+    "Champlain Towers South June Champlain Towers South, Surfside, Florida 2021",
+    "June supporting 2021",
+    "columns Champlain Towers South, Surfside, Florida 2021"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "National Institute of Standards and Technology, Champlain Towers South investigation, 2026"
+  },
+  {
+   "text": "NIST named several primary contributing factors.",
+   "show": "the people and the work named here: several, primary, contributing",
+   "kind": "person",
+   "queries": [
+    "several primary contributing Champlain Towers South",
+    "Champlain Towers South several",
+    "several primary 2021",
+    "contributing Champlain Towers South, Surfside, Florida"
+   ],
+   "avoid": "a face presented as a named person who is not that person",
+   "sourceNote": "National Institute of Standards and Technology, Champlain Towers South investigation, 2026"
+  },
+  {
+   "text": "The building had inadequate margins of safety.",
+   "show": "archive photograph: building, inadequate, margins",
+   "kind": "archive-photo",
+   "queries": [
+    "building inadequate margins Champlain Towers South",
+    "Champlain Towers South building Champlain Towers South, Surfside, Florida",
+    "building inadequate 2021",
+    "margins Champlain Towers South, Surfside, Florida"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Institute of Standards and Technology, Champlain Towers South investigation, 2026"
+  },
+  {
+   "text": "Its original design did not meet the building codes in force when it was built.",
+   "show": "moving archive: original, design, building",
+   "kind": "archive-video",
+   "queries": [
+    "original design building Champlain Towers South",
+    "Champlain Towers South original",
+    "original design 2021",
+    "building Champlain Towers South, Surfside, Florida 2021"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "National Institute of Standards and Technology, Champlain Towers South investigation, 2026"
+  },
+  {
+   "text": "The structure, as built, did not follow the blueprints, which reduced the margins even further.",
+   "show": "a page of the record: structure, built, follow",
+   "kind": "document",
+   "queries": [
+    "structure built follow Champlain Towers South",
+    "Champlain Towers South structure",
+    "structure built 2021",
+    "follow Champlain Towers South, Surfside, Florida"
+   ],
+   "avoid": "a forged or unreadable document, a memo the narration does not name",
+   "sourceNote": "National Institute of Standards and Technology, Champlain Towers South investigation, 2026"
+  },
+  {
+   "text": "Later changes and additions to the pool deck added weight.",
+   "show": "archive photograph: Later, changes, additions",
+   "kind": "archive-photo",
+   "queries": [
+    "Later changes additions Champlain Towers South",
+    "Champlain Towers South Later",
+    "Later changes 2021",
+    "additions Champlain Towers South, Surfside, Florida"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Institute of Standards and Technology, Champlain Towers South investigation, 2026"
+  },
+  {
+   "text": "And rebar corrosion in the concrete weakened it.",
+   "show": "moving archive: rebar, corrosion, concrete",
+   "kind": "archive-video",
+   "queries": [
+    "rebar corrosion concrete Champlain Towers South",
+    "Champlain Towers South rebar",
+    "rebar corrosion 2021",
+    "concrete Champlain Towers South, Surfside, Florida 2021"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "National Institute of Standards and Technology, Champlain Towers South investigation, 2026"
+  },
+  {
+   "text": "NIST ruled out vibration from nearby construction, hurricanes, sinkholes, and work on the roof.",
+   "show": "moving archive: ruled, vibration, nearby",
+   "kind": "archive-video",
+   "queries": [
+    "ruled vibration nearby Champlain Towers South",
+    "Champlain Towers South ruled",
+    "ruled vibration 2021",
+    "nearby Champlain Towers South, Surfside, Florida"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "National Institute of Standards and Technology, Champlain Towers South investigation, 2026"
+  },
+  {
+   "text": "So what changed?",
+   "show": "archive photograph: changed",
+   "kind": "archive-photo",
+   "queries": [
+    "Champlain Towers South changed",
+    "Champlain Towers South rubble changed",
+    "rescue workers at rubble 2021 Champlain Towers South",
+    "Surfside memorial"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Institute of Standards and Technology, Champlain Towers South investigation, 2026"
+  },
+  {
+   "text": "Florida already had a forty-year inspection system in two counties, created after a building collapse in nineteen seventy-four killed seven federal agents.",
+   "show": "a page of the record: Florida, already, inspection",
+   "kind": "document",
+   "queries": [
+    "Florida already inspection Champlain Towers South",
+    "Champlain Towers South Florida",
+    "Florida already 2021",
+    "inspection Champlain Towers South, Surfside, Florida"
+   ],
+   "avoid": "a forged or unreadable document, a memo the narration does not name",
+   "sourceNote": "National Institute of Standards and Technology, Champlain Towers South investigation, 2026"
+  },
+  {
+   "text": "After Surfside, in May twenty twenty-two, the Florida Legislature passed condo reform.",
+   "show": "the inspection rules Florida passed in 2022",
+   "kind": "datachart",
+   "queries": [
+    "Florida condo milestone inspection 2022",
+    "Florida SB 4-D condo safety",
+    "After Surfside May Florida Legislature Champlain Towers South",
+    "Champlain Towers South After Surfside",
+    "After Surfside May 2021",
+    "Florida Legislature Champlain Towers South, Surfside, Florida"
+   ],
+   "avoid": "made-up numbers, a chart with no source line",
+   "graphic": {
+    "template": "datachart",
+    "source": "Florida SB 4-D, 2022",
+    "data": {
+     "title": "Milestone inspections",
+     "source": "Florida SB 4-D, 2022",
+     "unit": "years",
+     "kind": "bars",
+     "items": [
+      {
+       "label": "Inland",
+       "value": 30
+      },
+      {
+       "label": "Coastal",
+       "value": 25
+      }
+     ]
+    }
+   },
+   "sourceNote": "Florida's 2022 law requires a milestone inspection at 30 years, or 25 near the coast."
+  },
+  {
+   "text": "It created a statewide inspection program for condo buildings taller than three stories.",
+   "show": "the people and the work named here: created, statewide, inspection",
+   "kind": "person",
+   "queries": [
+    "created statewide inspection Champlain Towers South",
+    "Champlain Towers South created",
+    "created statewide 2021",
+    "inspection Champlain Towers South, Surfside, Florida 2021"
+   ],
+   "avoid": "a face presented as a named person who is not that person",
+   "sourceNote": "National Institute of Standards and Technology, Champlain Towers South investigation, 2026"
+  },
+  {
+   "text": "The buildings need a milestone inspection when they reach thirty years of age, or twenty-five if near the coast.",
+   "show": "a page of the record: buildings, milestone, inspection",
+   "kind": "document",
+   "queries": [
+    "buildings milestone inspection Champlain Towers South",
+    "Champlain Towers South buildings",
+    "buildings milestone 2021",
+    "inspection Champlain Towers South, Surfside, Florida Champlain Towers South, Surfside, Florida"
+   ],
+   "avoid": "a forged or unreadable document, a memo the narration does not name",
+   "sourceNote": "National Institute of Standards and Technology, Champlain Towers South investigation, 2026"
+  },
+  {
+   "text": "After that, they are inspected every ten years.",
+   "show": "archive photograph: inspected, years",
+   "kind": "archive-photo",
+   "queries": [
+    "inspected years Champlain Towers South",
+    "Champlain Towers South inspected",
+    "inspected years 2021",
+    "pool deck concrete slab 2021 2021"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Institute of Standards and Technology, Champlain Towers South investigation, 2026"
+  },
+  {
+   "text": "The records must be shared with owners.",
+   "show": "a page of the record: records, shared, owners",
+   "kind": "document",
+   "queries": [
+    "records shared owners Champlain Towers South",
+    "Champlain Towers South records",
+    "records shared 2021",
+    "owners Champlain Towers South, Surfside, Florida"
+   ],
+   "avoid": "a forged or unreadable document, a memo the narration does not name",
+   "sourceNote": "National Institute of Standards and Technology, Champlain Towers South investigation, 2026"
+  },
+  {
+   "text": "The legal fight started the same day.",
+   "show": "the class action filed the same day",
+   "kind": "document",
+   "queries": [
+    "Champlain Towers class action 2021",
+    "Surfside settlement",
+    "legal fight started Champlain Towers South",
+    "Champlain Towers South legal",
+    "legal fight 2021",
+    "started Champlain Towers South, Surfside, Florida 2021"
+   ],
+   "avoid": "a forged or unreadable document, a memo the narration does not name",
+   "sourceNote": "A class action was filed on 24 June 2021."
+  },
+  {
+   "text": "A class action was filed on June twenty-fourth, and a court appointed counsel for the families and the owners.",
+   "show": "archive photograph: June, class, action",
+   "kind": "archive-photo",
+   "queries": [
+    "June class action Champlain Towers South",
+    "Champlain Towers South June June",
+    "June class 2021",
+    "action Champlain Towers South, Surfside, Florida"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Institute of Standards and Technology, Champlain Towers South investigation, 2026"
+  },
+  {
+   "text": "The hardest lesson is the simplest.",
+   "show": "archive photograph: hardest, lesson, simplest",
+   "kind": "archive-photo",
+   "queries": [
+    "hardest lesson simplest Champlain Towers South",
+    "Champlain Towers South hardest",
+    "hardest lesson 2021",
+    "simplest Champlain Towers South, Surfside, Florida"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Institute of Standards and Technology, Champlain Towers South investigation, 2026"
+  },
+  {
+   "text": "The building didn't fall because of one bad day.",
+   "show": "moving archive: building",
+   "kind": "archive-video",
+   "queries": [
+    "Champlain Towers South building Champlain Towers South",
+    "Champlain Towers South rubble building",
+    "oceanfront condominium building 2021",
+    "Surfside memorial 2021"
+   ],
+   "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+   "sourceNote": "National Institute of Standards and Technology, Champlain Towers South investigation, 2026"
+  },
+  {
+   "text": "It fell because of a slow failure, long documented, in a place few people could see.",
+   "show": "archive photograph: failure, documented, place",
+   "kind": "archive-photo",
+   "queries": [
+    "failure documented place Champlain Towers South",
+    "Champlain Towers South failure",
+    "failure documented 2021",
+    "place Champlain Towers South, Surfside, Florida 2021"
+   ],
+   "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+   "sourceNote": "National Institute of Standards and Technology, Champlain Towers South investigation, 2026"
+  }
+ ]
+}

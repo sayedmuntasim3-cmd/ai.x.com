@@ -47,7 +47,10 @@ const CLIP = { id: "c".repeat(16), topic: "deepwater-horizon", kind: "footage", 
 const WEAK = { id: "d".repeat(16), topic: "deepwater-horizon", kind: "photo", title: "An unrelated beach", licence: "CC0-1.0", file: "ddd.jpg", width: 1920, height: 1080 };
 
 test("every topic has the harvest terms a builder needs", () => {
-  assert.equal(BANK_TOPICS.length, 10);
+  assert.equal(BANK_TOPICS.length, 16, "the ten banks plus the six the shot scripts added");
+  for (const id of ["st-francis-dam", "teton-dam", "silver-bridge", "boston-molasses-flood", "oroville-dam", "johnstown-flood"]) {
+    assert.ok(BANK_TOPICS.some((t) => t.id === id), `${id} needs its bank`);
+  }
   for (const t of BANK_TOPICS) {
     assert.match(t.id, /^[a-z0-9-]+$/, t.id);
     assert.ok(t.title && t.aliases.length && t.commonsQueries.length, t.id);
