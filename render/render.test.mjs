@@ -605,6 +605,8 @@ test("B1: the master's own frames are sampled, so a one-second black flash betwe
 
 test("a master off -14 LUFS gets one exact gain step; within 0.5 LU it is left alone", { skip: !hasFfmpeg && "ffmpeg is not installed" }, async () => {
   assert.equal(loudnessFix({ integratedLufs: -14.4, truePeakDbtp: -3 }), null);
+  // On target but over -1 dBTP: a limiter alone, no gain.
+  assert.deepEqual(loudnessFix({ integratedLufs: -14.1, truePeakDbtp: -0.8 }), { gain: 0, af: "alimiter=limit=0.7943:level=disabled" });
   assert.equal(loudnessFix({ integratedLufs: null, truePeakDbtp: null }), null);
   assert.deepEqual(loudnessFix({ integratedLufs: -20, truePeakDbtp: -12 }), { gain: 6, af: "volume=6dB" });
   assert.match(String(loudnessFix({ integratedLufs: -15.3, truePeakDbtp: -0.5 })?.af), /^volume=1\.3dB,alimiter=/);
