@@ -99,6 +99,19 @@ export function countryNear(lon, lat) {
 }
 
 /**
+ * One point on a map layer, in that layer's own pixels: the same equirectangular projection `mapSvg` draws
+ * with, so a route or a flow line lands exactly on the place the map was drawn around (BIG-9 Part 3).
+ * @param {{ lat: number, lon: number, width: number, height: number, spanDeg: number }} layer @param {number} lat @param {number} lon
+ * @returns {{ x: number, y: number }}
+ */
+export function projectPoint(layer, lat, lon) {
+  const lat0 = Math.max(-75, Math.min(75, layer.lat));
+  const cos = Math.cos((lat0 * Math.PI) / 180);
+  const k = layer.width / (Math.max(1, layer.spanDeg) * cos);
+  return { x: (lon - layer.lon) * cos * k + layer.width / 2, y: (lat0 - lat) * k + layer.height / 2 };
+}
+
+/**
  * An SVG map centred on a place.
  * @param {{ lat: number, lon: number, width: number, height: number, spanDeg?: number }} o
  */

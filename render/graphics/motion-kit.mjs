@@ -14,7 +14,7 @@
 // Palette: navy ground, paper ink, cyan (fluid, data), orange (the one accent), red (failure only).
 import { deflateSync } from "node:zlib";
 import { page, esc } from "./templates.mjs";
-import { mapSvg } from "../maps.mjs";
+import { mapSvg, projectPoint } from "../maps.mjs";
 
 /** @typedef {{ width: number, height: number, fps: number, seconds: number }} Frame */
 
@@ -914,33 +914,75 @@ export function presetSpec(name, o = {}) {
 
 // ---------------------------------------------------------------------------------------------- geomap
 
+/**
+ * BIG-9 Part 3: the map fly-in's three stages, globe to country to site, and the one style every map in a
+ * film uses (the same place always comes back in the same style, because the style is this constant and the
+ * drawing is a pure function of `{lat, lon}`). Never a second map module: this is the kit's GEOMAP.
+ */
+export const MAP_STYLE = Object.freeze({
+  spans: Object.freeze([300, 60, 13]),
+  zoom: Object.freeze([[1, 2.6], [1.8, 1.15], [2.4, 1]]),
+  /** The share of the clip each stage is on screen, and the crossfade between them. */
+  windows: Object.freeze([[0, 0.46], [0.28, 0.74], [0.58, 1]]),
+  fade: 0.1,
+});
+
 export const GEOMAP = {
   seconds: 6,
-  /** @param {{ lat: number, lon: number, label?: string, context?: string, source?: string }} d @param {Frame} f */
+  /**
+   * @param {{ lat: number, lon: number, label?: string, context?: string, source?: string,
+   *   route?: { lat: number, lon: number }[], flow?: boolean, fly?: "globe" | "none" }} d @param {Frame} f
+   */
   html(d, f, alpha = false) {
     const lat = Number(d.lat), lon = Number(d.lon);
     if (!(Math.abs(lat) <= 90 && Math.abs(lon) <= 180)) throw new Error("geomap: lat and lon are required");
-    const K = 4, FINAL_DEG = 13;
+    const K = 4, FINAL_DEG = MAP_STYLE.spans[2];
     // One vector map four times the frame, so the whole zoom is crisp; the page scales it down to the region and back up to the site.
-    const svg = mapSvg({ lat, lon, width: f.width * K, height: f.height * K, spanDeg: FINAL_DEG * K })
+    const style = (/** @type {string} */ svg) => svg
       .replace(/<g transform="translate\([^"]*\)">[\s\S]*?<\/g>(?=<\/svg>)/, "")
       .replaceAll("#bef264", TONE.cyan).replace("#11252a", "#12283f").replace("#070f11", "#07121f").replace("#26402f", "#16394a").replace("#1a2a23", "#12283a").replace("#3b5a4a", "#3a6a86");
+    // The fly-in: the globe, then the country, then the site, each layer drawn around the same place and
+    // scaled into the next. `fly: "none"` keeps the older one-raster zoom for a shot that has no room for it.
+    const stages = d.fly === "none" ? [FINAL_DEG] : MAP_STYLE.spans;
+    const layers = stages.map((span, i) => `<div class="ly l${i}" data-i="${i}">${style(mapSvg({ lat, lon, width: f.width * K, height: f.height * K, spanDeg: span }))}</div>`).join("");
+    // A route or a flow line (a flood path, a ship track): drawn on the site layer's own projection, so it
+    // starts and ends exactly on the places it names.
+    const route = Array.isArray(d.route) ? d.route.filter((p) => Number.isFinite(Number(p?.lat)) && Number.isFinite(Number(p?.lon))) : [];
+    const layer = { lat, lon, width: f.width, height: f.height, spanDeg: FINAL_DEG };
+    const pts = [{ lat, lon }, ...route].map((p) => projectPoint(layer, Number(p.lat), Number(p.lon)));
+    const line = pts.length > 1
+      ? `<svg class="rt" width="${f.width}" height="${f.height}" viewBox="0 0 ${f.width} ${f.height}"><path class="rtr" pathLength="1" d="${pts.map((p, i) => `${i ? "L" : "M"}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join("")}" fill="none" stroke="${TONE.cyan}" stroke-width="${Math.max(3, f.height * 0.006)}" stroke-linecap="round" stroke-linejoin="round" style="stroke-dasharray:1 1.02;stroke-dashoffset:1"/></svg>`
+      : "";
     const label = cap4(d.label ?? "");
     const ns = lat >= 0 ? "N" : "S", ew = lon >= 0 ? "E" : "W";
     const coord = `${Math.abs(lat).toFixed(2)}°${ns}  ${Math.abs(lon).toFixed(2)}°${ew}`;
     const body = chrome({ kicker: d.context ? cap4(d.context) : "Location", foot: [d.source ? `Source: ${d.source}` : "", "Map: Natural Earth (public domain)"] },
-      `<div id="world" style="position:absolute;left:50%;top:50%;width:${f.width * K}px;height:${f.height * K}px;transform:translate(-50%,-50%) scale(${1 / K});transform-origin:50% 50%;will-change:transform">${svg}</div>`
+      layers + line
       + `<div class="pin"><i class="r r0"></i><i class="r r1"></i><i class="r r2"></i><b></b></div>`
       + `<div class="tag"><div class="nm">${esc(label)}</div><div class="co">${esc(coord)}</div></div>`);
-    return kitPage({ frame: f, alpha, data: { K }, body, ground: "night",
+    const zoom = d.fly === "none" ? [[1, 1]] : MAP_STYLE.zoom;
+    const windows = d.fly === "none" ? [[0, 1]] : MAP_STYLE.windows;
+    return kitPage({ frame: f, alpha, data: { K, S: stages.length, Z: zoom, W: windows, fade: MAP_STYLE.fade, flow: Boolean(d.flow), route: pts.length > 1 }, body, ground: "night",
       css: `${CHROME_CSS}
+.ly{position:absolute;left:50%;top:50%;width:${f.width * K}px;height:${f.height * K}px;transform:translate(-50%,-50%) scale(${1 / K});transform-origin:50% 50%;will-change:transform,opacity;opacity:0}
+.ly svg{display:block;width:100%;height:100%}
+.rt{position:absolute;left:0;top:0;pointer-events:none}
 .pin{position:absolute;left:50%;top:50%;width:0;height:0;opacity:0}.pin b{position:absolute;left:-1.1em;top:-1.1em;width:2.2em;height:2.2em;border-radius:50%;background:${TONE.orange};box-shadow:0 0 0 .35em rgba(11,27,46,.8),0 0 2.4em ${TONE.orange}}
 .pin .r{position:absolute;left:-5em;top:-5em;width:10em;height:10em;border-radius:50%;border:.28em solid ${TONE.orange};opacity:0}
 .tag{position:absolute;left:calc(50% + 4em);top:calc(50% - 8.4em);opacity:0}
 .tag .nm{font:800 6.4em var(--display);color:#EEF0EA;text-shadow:0 .06em .4em rgba(0,0,0,.85);line-height:1}
 .tag .co{margin-top:.5em;font:700 2.5em var(--text);letter-spacing:.14em;color:${TONE.cyan};text-shadow:0 .1em .4em rgba(0,0,0,.9)}`,
+      // The stages cross-fade while each one keeps zooming: globe -> country -> site, the pin and its place
+      // name landing on the last one, and a route or flow line drawing in over the site.
       seek: `${KICK_JS}
-const z=ease('inOut',seg(t,.6,T-1.5));const s=(1/D.K)*Math.pow(D.K,z);$('#world').style.transform='translate(-50%,-50%) scale('+s+')';
+const N=D.S;
+$$('.ly').forEach((e,i)=>{const w=D.W[i],z=D.Z[i];
+  const inn=i===0?1:ease('out',seg(t,w[0],w[0]+D.fade));
+  const out=i<N-1?ease('inOut',seg(t,w[1]-D.fade,w[1])):0;
+  e.style.opacity=String(Math.max(0,inn*(1-out)));
+  const p=ease('inOut',seg(t,w[0],w[1]));const s=(1/D.K)*(z[0]+(z[1]-z[0])*p);
+  e.style.transform='translate(-50%,-50%) scale('+s+')';});
+if(D.route){const rp=ease('inOut',seg(t,T-2.6,T-.8));const r=$('.rtr');if(r){r.style.strokeDashoffset=String(1-rp);if(D.flow&&t>T-.8)r.style.strokeDashoffset=String(-(t-T+.8)*.35);}}
 const pa=seg(t,T-2.1,T-1.5);$('.pin').style.opacity=String(pa);$('.pin b').style.transform='scale('+(.4+.6*ease('out',pa))+')';
 $$('.pin .r').forEach((e,i)=>{const k=((t-(T-1.6)+i*.55)/1.65);const ph=k-Math.floor(k);const on=t>T-1.6?1:0;e.style.opacity=String(on*(1-ph)*.85);e.style.transform='scale('+(.25+ph*1.1)+')';});
 const tg=ease('out',seg(t,T-1.5,T-.9));$('.tag').style.opacity=String(tg);$('.tag').style.transform='translateY('+(1.4*(1-tg))+'em)';`,

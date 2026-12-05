@@ -1,0 +1,3395 @@
+{
+  "version": 1,
+  "note": "BIG-9 Part 2: one 3D reconstruction for every motion-kit preset id, in the same 25 ids as render/graphics/motion-kit.mjs MECH_PRESETS (never a second preset list). Metres, Z up, the camera looks from -Y. `proportions: measured` only where the official report gives the figure; every other scene is a schematic and says so on screen. Facts deliberately left out are listed in docs/missions/round3/3D-LOG.md.",
+  "presets": {
+    "well": {
+      "title": "Well pressure",
+      "steps": [
+        "Sealed well",
+        "Cement holds back",
+        "Pressure builds below",
+        "Barrier fails"
+      ],
+      "ground": false,
+      "source": "Deepwater Horizon joint investigation report, 2011",
+      "parts": [
+        {
+          "id": "seabed",
+          "shape": "box",
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "size": [
+            9,
+            6,
+            0.3
+          ],
+          "material": "concrete",
+          "step": 0
+        },
+        {
+          "id": "casing",
+          "shape": "pipe",
+          "from": [
+            0,
+            0,
+            -0.1
+          ],
+          "to": [
+            0,
+            0,
+            -4.4
+          ],
+          "radius": 0.3,
+          "wall": 0.06,
+          "material": "steel",
+          "step": 0
+        },
+        {
+          "id": "riser",
+          "shape": "pipe",
+          "from": [
+            0,
+            0,
+            2.6
+          ],
+          "to": [
+            0,
+            0,
+            -0.2
+          ],
+          "radius": 0.18,
+          "wall": 0.04,
+          "material": "steel",
+          "step": 0
+        },
+        {
+          "id": "drillpipe",
+          "shape": "rod",
+          "from": [
+            0,
+            0,
+            2.6
+          ],
+          "to": [
+            0,
+            0,
+            -3.8
+          ],
+          "radius": 0.07,
+          "material": "cyan",
+          "step": 0
+        },
+        {
+          "id": "cement",
+          "shape": "box",
+          "center": [
+            0,
+            0,
+            -3.2
+          ],
+          "size": [
+            0.86,
+            0.86,
+            1.5
+          ],
+          "material": "orange",
+          "step": 1,
+          "label": "Cement barrier"
+        },
+        {
+          "id": "reservoir",
+          "shape": "box",
+          "center": [
+            0,
+            0,
+            -5.6
+          ],
+          "size": [
+            4.4,
+            3,
+            1.1
+          ],
+          "material": "cyan",
+          "step": 2,
+          "label": "Gas reservoir"
+        }
+      ],
+      "flows": [
+        {
+          "from": [
+            0.12,
+            0.12,
+            -4.4
+          ],
+          "to": [
+            0.12,
+            0.12,
+            -0.3
+          ],
+          "count": 34,
+          "radius": 0.045,
+          "material": "cyan",
+          "step": 3
+        },
+        {
+          "from": [
+            -0.12,
+            -0.12,
+            -4.4
+          ],
+          "to": [
+            -0.12,
+            -0.12,
+            -0.3
+          ],
+          "count": 30,
+          "radius": 0.04,
+          "material": "cyan",
+          "step": 3
+        }
+      ],
+      "camera": {
+        "move": "cutaway",
+        "from": [
+          7.4,
+          -7.2,
+          2.6
+        ],
+        "to": [
+          2.6,
+          -3.2,
+          -1.4
+        ],
+        "target": [
+          0,
+          0,
+          -1.6
+        ],
+        "lens": 42
+      },
+      "failure": {
+        "kind": "rigid-break",
+        "part": "cement",
+        "at": 0.74,
+        "amount": 1
+      },
+      "labels": [
+        {
+          "text": "Seabed",
+          "at": [
+            1.5,
+            0.9,
+            0.35
+          ],
+          "step": 0
+        },
+        {
+          "text": "Drill pipe",
+          "at": [
+            0.35,
+            0.2,
+            1.6
+          ],
+          "step": 0
+        }
+      ],
+      "proportions": "schematic"
+    },
+    "cement": {
+      "title": "Cement barrier",
+      "steps": [
+        "Casing in rock",
+        "Cement seals the gap",
+        "A channel opens",
+        "Gas escapes"
+      ],
+      "ground": false,
+      "source": "Deepwater Horizon joint investigation report, 2011",
+      "parts": [
+        {
+          "id": "rockL",
+          "shape": "box",
+          "center": [
+            -1.5,
+            0,
+            -2.2
+          ],
+          "size": [
+            2.2,
+            3.2,
+            4.6
+          ],
+          "material": "rock",
+          "step": 0,
+          "label": "Rock"
+        },
+        {
+          "id": "rockR",
+          "shape": "box",
+          "center": [
+            1.5,
+            0,
+            -2.2
+          ],
+          "size": [
+            2.2,
+            3.2,
+            4.6
+          ],
+          "material": "rock",
+          "step": 0
+        },
+        {
+          "id": "casing",
+          "shape": "pipe",
+          "from": [
+            0,
+            0,
+            0.6
+          ],
+          "to": [
+            0,
+            0,
+            -4.4
+          ],
+          "radius": 0.42,
+          "wall": 0.07,
+          "material": "steel",
+          "step": 0
+        },
+        {
+          "id": "cementL",
+          "shape": "box",
+          "center": [
+            -0.62,
+            0,
+            -2.6
+          ],
+          "size": [
+            0.34,
+            0.9,
+            3.8
+          ],
+          "material": "orange",
+          "step": 1
+        },
+        {
+          "id": "cementR",
+          "shape": "box",
+          "center": [
+            0.62,
+            0,
+            -2.6
+          ],
+          "size": [
+            0.34,
+            0.9,
+            3.8
+          ],
+          "material": "orange",
+          "step": 1,
+          "label": "Cement"
+        },
+        {
+          "id": "channel",
+          "shape": "crack",
+          "from": [
+            0.45,
+            0.5,
+            -4
+          ],
+          "to": [
+            0.5,
+            0.5,
+            -0.7
+          ],
+          "jag": 9,
+          "width": 0.07,
+          "material": "red",
+          "step": 2
+        }
+      ],
+      "flows": [
+        {
+          "from": [
+            0.5,
+            0.5,
+            -4
+          ],
+          "to": [
+            0.5,
+            0.5,
+            0.4
+          ],
+          "count": 40,
+          "radius": 0.05,
+          "material": "cyan",
+          "step": 3
+        }
+      ],
+      "camera": {
+        "move": "push",
+        "from": [
+          4.6,
+          -6.4,
+          0.8
+        ],
+        "to": [
+          1.2,
+          -2.6,
+          -1.6
+        ],
+        "target": [
+          0,
+          0,
+          -2
+        ],
+        "lens": 45
+      },
+      "failure": {
+        "kind": "crack",
+        "part": "channel",
+        "at": 0.5,
+        "host": "cementR"
+      },
+      "labels": [
+        {
+          "text": "Casing",
+          "at": [
+            0.5,
+            0.3,
+            -1.2
+          ],
+          "step": 0
+        }
+      ],
+      "proportions": "schematic"
+    },
+    "buckling": {
+      "title": "Column buckling",
+      "steps": [
+        "Column carries load",
+        "Load keeps rising",
+        "Column buckles"
+      ],
+      "source": "Schematic; the film's own source line",
+      "parts": [
+        {
+          "id": "foot",
+          "shape": "box",
+          "center": [
+            0,
+            0,
+            0.25
+          ],
+          "size": [
+            2,
+            2,
+            0.5
+          ],
+          "material": "concrete",
+          "step": 0
+        },
+        {
+          "id": "col",
+          "shape": "rod",
+          "from": [
+            0,
+            0,
+            0.5
+          ],
+          "to": [
+            0,
+            0,
+            2.9
+          ],
+          "radius": 0.18,
+          "material": "cyan",
+          "step": 0,
+          "label": "Steel column"
+        },
+        {
+          "id": "cap",
+          "shape": "box",
+          "center": [
+            0,
+            0,
+            3.1
+          ],
+          "size": [
+            2.4,
+            2.4,
+            0.4
+          ],
+          "material": "concrete",
+          "step": 0
+        },
+        {
+          "id": "load",
+          "shape": "box",
+          "center": [
+            0,
+            0,
+            3.7
+          ],
+          "size": [
+            1.6,
+            1.6,
+            0.7
+          ],
+          "material": "orange",
+          "step": 1,
+          "label": "Load"
+        }
+      ],
+      "camera": {
+        "move": "orbit",
+        "from": [
+          8.5,
+          -10,
+          5.5
+        ],
+        "to": [
+          5.5,
+          -6.5,
+          4
+        ],
+        "target": [
+          0,
+          0,
+          1.7
+        ],
+        "lens": 45,
+        "orbitDeg": 12
+      },
+      "failure": {
+        "kind": "buckle",
+        "part": "col",
+        "at": 0.72
+      },
+      "labels": [],
+      "proportions": "schematic"
+    },
+    "hanger-rod-single": {
+      "title": "One rod, two walkways",
+      "steps": [
+        "Ceiling and rod",
+        "Two walkways hung",
+        "One nut takes both",
+        "Connection fails"
+      ],
+      "source": "NBS investigation of the Hyatt Regency walkway collapse, 1982",
+      "parts": [
+        {
+          "id": "ceiling",
+          "shape": "box",
+          "center": [
+            0,
+            0,
+            6.4
+          ],
+          "size": [
+            7,
+            1.6,
+            0.35
+          ],
+          "material": "steel",
+          "step": 0,
+          "label": "Atrium ceiling"
+        },
+        {
+          "id": "rod",
+          "shape": "rod",
+          "from": [
+            0,
+            0,
+            6.2
+          ],
+          "to": [
+            0,
+            0,
+            1.2
+          ],
+          "radius": 0.09,
+          "material": "steel",
+          "step": 0,
+          "label": "One rod"
+        },
+        {
+          "id": "upper",
+          "shape": "box",
+          "center": [
+            0,
+            0,
+            4.2
+          ],
+          "size": [
+            5.4,
+            1.1,
+            0.3
+          ],
+          "material": "concrete",
+          "step": 1,
+          "label": "Upper walkway"
+        },
+        {
+          "id": "lower",
+          "shape": "box",
+          "center": [
+            0,
+            0,
+            2.2
+          ],
+          "size": [
+            5.4,
+            1.1,
+            0.3
+          ],
+          "material": "concrete",
+          "step": 1,
+          "label": "Lower walkway"
+        },
+        {
+          "id": "nut",
+          "shape": "nut",
+          "center": [
+            0,
+            0,
+            2.45
+          ],
+          "radius": 0.16,
+          "height": 0.14,
+          "material": "orange",
+          "step": 2
+        },
+        {
+          "id": "load",
+          "shape": "box",
+          "center": [
+            0,
+            0,
+            2.75
+          ],
+          "size": [
+            0.6,
+            0.6,
+            0.5
+          ],
+          "material": "orange",
+          "step": 2,
+          "label": "Double load"
+        }
+      ],
+      "camera": {
+        "move": "push",
+        "from": [
+          9.5,
+          -12,
+          5.2
+        ],
+        "to": [
+          4.8,
+          -6.4,
+          3.4
+        ],
+        "target": [
+          0,
+          0,
+          3.6
+        ],
+        "lens": 45
+      },
+      "failure": {
+        "kind": "rigid-break",
+        "part": "nut",
+        "at": 0.78,
+        "amount": 1.2
+      },
+      "labels": [],
+      "proportions": "schematic"
+    },
+    "hanger-rod-double": {
+      "title": "Two rod sets",
+      "steps": [
+        "Walkways stacked",
+        "Each on its own rods",
+        "Load shared twice",
+        "Connection holds"
+      ],
+      "source": "NBS investigation of the Hyatt Regency walkway collapse, 1982",
+      "parts": [
+        {
+          "id": "ceiling",
+          "shape": "box",
+          "center": [
+            0,
+            0,
+            6.4
+          ],
+          "size": [
+            7,
+            1.6,
+            0.35
+          ],
+          "material": "steel",
+          "step": 0,
+          "label": "Atrium ceiling"
+        },
+        {
+          "id": "rodA",
+          "shape": "rod",
+          "from": [
+            -0.8,
+            0,
+            6.2
+          ],
+          "to": [
+            -0.8,
+            0,
+            4.2
+          ],
+          "radius": 0.08,
+          "material": "steel",
+          "step": 0
+        },
+        {
+          "id": "rodB",
+          "shape": "rod",
+          "from": [
+            0.8,
+            0,
+            6.2
+          ],
+          "to": [
+            0.8,
+            0,
+            4.2
+          ],
+          "radius": 0.08,
+          "material": "steel",
+          "step": 0
+        },
+        {
+          "id": "upper",
+          "shape": "box",
+          "center": [
+            0,
+            0,
+            4.2
+          ],
+          "size": [
+            5.4,
+            1.1,
+            0.3
+          ],
+          "material": "concrete",
+          "step": 0,
+          "label": "Upper walkway"
+        },
+        {
+          "id": "rodC",
+          "shape": "rod",
+          "from": [
+            -0.8,
+            0,
+            4.2
+          ],
+          "to": [
+            -0.8,
+            0,
+            2.2
+          ],
+          "radius": 0.08,
+          "material": "steel",
+          "step": 1
+        },
+        {
+          "id": "rodD",
+          "shape": "rod",
+          "from": [
+            0.8,
+            0,
+            4.2
+          ],
+          "to": [
+            0.8,
+            0,
+            2.2
+          ],
+          "radius": 0.08,
+          "material": "steel",
+          "step": 1
+        },
+        {
+          "id": "lower",
+          "shape": "box",
+          "center": [
+            0,
+            0,
+            2.2
+          ],
+          "size": [
+            5.4,
+            1.1,
+            0.3
+          ],
+          "material": "concrete",
+          "step": 1,
+          "label": "Own rod set"
+        }
+      ],
+      "camera": {
+        "move": "push",
+        "from": [
+          9.5,
+          -12,
+          5.2
+        ],
+        "to": [
+          4.8,
+          -6.4,
+          3.4
+        ],
+        "target": [
+          0,
+          0,
+          3.6
+        ],
+        "lens": 45
+      },
+      "failure": null,
+      "labels": [],
+      "proportions": "schematic"
+    },
+    "box-beam-weld": {
+      "title": "The box beam",
+      "steps": [
+        "Two steel channels",
+        "Welded into a box",
+        "Weld carries load",
+        "Seam splits"
+      ],
+      "source": "NBS investigation of the Hyatt Regency walkway collapse, 1982",
+      "parts": [
+        {
+          "id": "channelTop",
+          "shape": "box",
+          "center": [
+            0,
+            0,
+            3.3
+          ],
+          "size": [
+            6,
+            0.5,
+            0.5
+          ],
+          "material": "steel",
+          "step": 0,
+          "label": "Channel"
+        },
+        {
+          "id": "channelBottom",
+          "shape": "box",
+          "center": [
+            0,
+            0,
+            2.7
+          ],
+          "size": [
+            6,
+            0.5,
+            0.5
+          ],
+          "material": "steel",
+          "step": 1
+        },
+        {
+          "id": "weld",
+          "shape": "rod",
+          "from": [
+            -2.9,
+            0.28,
+            3.05
+          ],
+          "to": [
+            2.9,
+            0.28,
+            3.05
+          ],
+          "radius": 0.05,
+          "material": "orange",
+          "step": 1,
+          "label": "Weld seam"
+        },
+        {
+          "id": "load",
+          "shape": "box",
+          "center": [
+            0,
+            0,
+            3.9
+          ],
+          "size": [
+            1.2,
+            0.9,
+            0.6
+          ],
+          "material": "orange",
+          "step": 2
+        },
+        {
+          "id": "seamCrack",
+          "shape": "crack",
+          "from": [
+            -2.6,
+            0.3,
+            3
+          ],
+          "to": [
+            2.2,
+            0.3,
+            3
+          ],
+          "jag": 11,
+          "width": 0.07,
+          "material": "red",
+          "step": 2
+        }
+      ],
+      "camera": {
+        "move": "orbit",
+        "from": [
+          7.5,
+          -9,
+          5.6
+        ],
+        "to": [
+          4.5,
+          -5.5,
+          4.2
+        ],
+        "target": [
+          0,
+          0,
+          3.1
+        ],
+        "lens": 50,
+        "orbitDeg": 10
+      },
+      "failure": {
+        "kind": "crack",
+        "part": "seamCrack",
+        "at": 0.74,
+        "host": "weld"
+      },
+      "labels": [],
+      "proportions": "schematic"
+    },
+    "rod-nut-pull": {
+      "title": "Nut through the beam",
+      "steps": [
+        "Rod through beam",
+        "Nut under washer",
+        "Washer bends",
+        "Nut pulls through"
+      ],
+      "source": "NBS investigation of the Hyatt Regency walkway collapse, 1982",
+      "parts": [
+        {
+          "id": "beam",
+          "shape": "box",
+          "center": [
+            0,
+            0,
+            3
+          ],
+          "size": [
+            5.6,
+            0.9,
+            0.7
+          ],
+          "material": "steel",
+          "step": 0,
+          "label": "Box beam"
+        },
+        {
+          "id": "rod",
+          "shape": "rod",
+          "from": [
+            0,
+            0,
+            6
+          ],
+          "to": [
+            0,
+            0,
+            1.6
+          ],
+          "radius": 0.08,
+          "material": "steel",
+          "step": 0
+        },
+        {
+          "id": "washer",
+          "shape": "box",
+          "center": [
+            0,
+            0,
+            2.55
+          ],
+          "size": [
+            0.7,
+            0.7,
+            0.06
+          ],
+          "material": "steel",
+          "step": 1,
+          "label": "Washer"
+        },
+        {
+          "id": "nut",
+          "shape": "nut",
+          "center": [
+            0,
+            0,
+            2.44
+          ],
+          "radius": 0.1,
+          "height": 0.12,
+          "material": "orange",
+          "step": 1
+        },
+        {
+          "id": "load",
+          "shape": "box",
+          "center": [
+            0,
+            0,
+            5.6
+          ],
+          "size": [
+            0.8,
+            0.8,
+            0.5
+          ],
+          "material": "orange",
+          "step": 2,
+          "label": "Walkway load"
+        }
+      ],
+      "camera": {
+        "move": "push",
+        "from": [
+          4.6,
+          -6.4,
+          4.4
+        ],
+        "to": [
+          1.6,
+          -3,
+          3
+        ],
+        "target": [
+          0,
+          0,
+          3.1
+        ],
+        "lens": 55
+      },
+      "failure": {
+        "kind": "rigid-break",
+        "part": "nut",
+        "at": 0.76,
+        "amount": 1.4
+      },
+      "labels": [],
+      "proportions": "schematic"
+    },
+    "torsional-flutter": {
+      "title": "Torsional flutter",
+      "steps": [
+        "Wind on the deck",
+        "Deck twists",
+        "Twist feeds wind",
+        "Deck tears apart"
+      ],
+      "source": "Federal Works Agency report on the Tacoma Narrows Bridge failure, 1941",
+      "parts": [
+        {
+          "id": "deck",
+          "shape": "box",
+          "center": [
+            0,
+            0,
+            3.2
+          ],
+          "size": [
+            9,
+            1.6,
+            0.16
+          ],
+          "material": "cyan",
+          "step": 0,
+          "label": "Bridge deck"
+        },
+        {
+          "id": "towerL",
+          "shape": "tower",
+          "center": [
+            -4.4,
+            0,
+            0
+          ],
+          "width": 0.9,
+          "depth": 0.9,
+          "height": 5.4,
+          "crest": 0.55,
+          "material": "steel",
+          "step": 0
+        },
+        {
+          "id": "towerR",
+          "shape": "tower",
+          "center": [
+            4.4,
+            0,
+            0
+          ],
+          "width": 0.9,
+          "depth": 0.9,
+          "height": 5.4,
+          "crest": 0.55,
+          "material": "steel",
+          "step": 0
+        },
+        {
+          "id": "cableL",
+          "shape": "rod",
+          "from": [
+            -4.4,
+            0,
+            5.4
+          ],
+          "to": [
+            -1.4,
+            0,
+            3.3
+          ],
+          "radius": 0.05,
+          "material": "steel",
+          "step": 0
+        },
+        {
+          "id": "cableR",
+          "shape": "rod",
+          "from": [
+            4.4,
+            0,
+            5.4
+          ],
+          "to": [
+            1.4,
+            0,
+            3.3
+          ],
+          "radius": 0.05,
+          "material": "steel",
+          "step": 0
+        },
+        {
+          "id": "wind",
+          "shape": "box",
+          "center": [
+            -6.4,
+            0,
+            3.2
+          ],
+          "size": [
+            0.3,
+            1.2,
+            0.9
+          ],
+          "material": "cyan",
+          "step": 1,
+          "label": "Wind"
+        }
+      ],
+      "flows": [
+        {
+          "from": [
+            -7.2,
+            0.4,
+            3.2
+          ],
+          "to": [
+            -1,
+            0.4,
+            3.2
+          ],
+          "count": 26,
+          "radius": 0.05,
+          "material": "cyan",
+          "step": 1
+        },
+        {
+          "from": [
+            -7.2,
+            -0.4,
+            2.8
+          ],
+          "to": [
+            -1,
+            -0.4,
+            2.8
+          ],
+          "count": 26,
+          "radius": 0.05,
+          "material": "cyan",
+          "step": 1
+        }
+      ],
+      "camera": {
+        "move": "orbit",
+        "from": [
+          10.5,
+          -13,
+          7.4
+        ],
+        "to": [
+          7,
+          -8.4,
+          5.6
+        ],
+        "target": [
+          0,
+          0,
+          3.2
+        ],
+        "lens": 45,
+        "orbitDeg": 14
+      },
+      "failure": {
+        "kind": "buckle",
+        "part": "deck",
+        "at": 0.76,
+        "amount": 1.6
+      },
+      "labels": [],
+      "proportions": "schematic"
+    },
+    "deck-stiffness": {
+      "title": "Stiffness against wind",
+      "steps": [
+        "Shallow plate girder",
+        "Almost no stiffness",
+        "A deep truss resists",
+        "Twist is stopped"
+      ],
+      "source": "Federal Works Agency report on the Tacoma Narrows Bridge failure, 1941",
+      "parts": [
+        {
+          "id": "shallow",
+          "shape": "box",
+          "center": [
+            -2.6,
+            0,
+            3
+          ],
+          "size": [
+            4.4,
+            1.4,
+            0.12
+          ],
+          "material": "cyan",
+          "step": 0,
+          "label": "Plate girder"
+        },
+        {
+          "id": "shallowSide",
+          "shape": "box",
+          "center": [
+            -2.6,
+            -0.7,
+            2.6
+          ],
+          "size": [
+            4.4,
+            0.08,
+            0.8
+          ],
+          "material": "cyan",
+          "step": 0
+        },
+        {
+          "id": "trussTop",
+          "shape": "beam",
+          "from": [
+            0.6,
+            0,
+            3.4
+          ],
+          "to": [
+            5,
+            0,
+            3.4
+          ],
+          "width": 0.16,
+          "depth": 1.4,
+          "material": "steel",
+          "step": 2
+        },
+        {
+          "id": "trussBottom",
+          "shape": "beam",
+          "from": [
+            0.6,
+            0,
+            2.2
+          ],
+          "to": [
+            5,
+            0,
+            2.2
+          ],
+          "width": 0.16,
+          "depth": 1.4,
+          "material": "steel",
+          "step": 2,
+          "label": "Deep truss"
+        },
+        {
+          "id": "diagA",
+          "shape": "rod",
+          "from": [
+            0.8,
+            0,
+            2.2
+          ],
+          "to": [
+            2.2,
+            0,
+            3.4
+          ],
+          "radius": 0.05,
+          "material": "steel",
+          "step": 2
+        },
+        {
+          "id": "diagB",
+          "shape": "rod",
+          "from": [
+            2.2,
+            0,
+            3.4
+          ],
+          "to": [
+            3.6,
+            0,
+            2.2
+          ],
+          "radius": 0.05,
+          "material": "steel",
+          "step": 2
+        },
+        {
+          "id": "diagC",
+          "shape": "rod",
+          "from": [
+            3.6,
+            0,
+            2.2
+          ],
+          "to": [
+            4.9,
+            0,
+            3.4
+          ],
+          "radius": 0.05,
+          "material": "steel",
+          "step": 2
+        },
+        {
+          "id": "wind",
+          "shape": "box",
+          "center": [
+            -5.6,
+            0,
+            3
+          ],
+          "size": [
+            0.3,
+            1,
+            0.7
+          ],
+          "material": "cyan",
+          "step": 1,
+          "label": "Wind"
+        }
+      ],
+      "camera": {
+        "move": "push",
+        "from": [
+          9,
+          -11,
+          6.4
+        ],
+        "to": [
+          5.4,
+          -7.2,
+          4.8
+        ],
+        "target": [
+          0.6,
+          0,
+          2.8
+        ],
+        "lens": 45
+      },
+      "failure": {
+        "kind": "buckle",
+        "part": "shallow",
+        "at": 0.3,
+        "amount": 1.2
+      },
+      "labels": [],
+      "proportions": "schematic"
+    },
+    "eyebar-crack": {
+      "title": "Eyebar crack",
+      "steps": [
+        "Eyebar in tension",
+        "Pin through the eye",
+        "Crack from hole",
+        "Link snaps"
+      ],
+      "source": "NTSB investigation of the Silver Bridge collapse, 1968 (eyebar 330)",
+      "parts": [
+        {
+          "id": "bar",
+          "shape": "box",
+          "center": [
+            0,
+            0,
+            3
+          ],
+          "size": [
+            6.4,
+            0.28,
+            0.9
+          ],
+          "material": "steel",
+          "step": 0,
+          "label": "Eyebar 330"
+        },
+        {
+          "id": "eyeA",
+          "shape": "nut",
+          "center": [
+            -3,
+            0,
+            3
+          ],
+          "radius": 0.5,
+          "height": 0.3,
+          "bore": 0.16,
+          "material": "steel",
+          "step": 0
+        },
+        {
+          "id": "eyeB",
+          "shape": "nut",
+          "center": [
+            3,
+            0,
+            3
+          ],
+          "radius": 0.5,
+          "height": 0.3,
+          "bore": 0.16,
+          "material": "steel",
+          "step": 0
+        },
+        {
+          "id": "crack",
+          "shape": "crack",
+          "from": [
+            -2.55,
+            0.16,
+            3
+          ],
+          "to": [
+            -1.7,
+            0.16,
+            3
+          ],
+          "jag": 9,
+          "width": 0.07,
+          "material": "red",
+          "step": 2
+        }
+      ],
+      "camera": {
+        "move": "push",
+        "from": [
+          6.4,
+          -8.4,
+          5.2
+        ],
+        "to": [
+          2,
+          -3.4,
+          3.9
+        ],
+        "target": [
+          -1.4,
+          0,
+          3
+        ],
+        "lens": 50
+      },
+      "failure": {
+        "kind": "crack",
+        "part": "crack",
+        "at": 0.76,
+        "host": "bar"
+      },
+      "labels": [],
+      "proportions": "schematic"
+    },
+    "eyebar-pin": {
+      "title": "Pin joint in a chain",
+      "steps": [
+        "Two eyebars meet",
+        "One pin joins them",
+        "Load pulls the chain",
+        "One link fails"
+      ],
+      "source": "NTSB investigation of the Silver Bridge collapse, 1968",
+      "parts": [
+        {
+          "id": "barA",
+          "shape": "box",
+          "center": [
+            -2.2,
+            0,
+            3
+          ],
+          "size": [
+            4,
+            0.26,
+            0.86
+          ],
+          "material": "steel",
+          "step": 0
+        },
+        {
+          "id": "barB",
+          "shape": "box",
+          "center": [
+            2.2,
+            0,
+            3
+          ],
+          "size": [
+            4,
+            0.26,
+            0.86
+          ],
+          "material": "steel",
+          "step": 0,
+          "label": "Eyebar chain"
+        },
+        {
+          "id": "pin",
+          "shape": "rod",
+          "from": [
+            0,
+            -0.4,
+            3
+          ],
+          "to": [
+            0,
+            0.4,
+            3
+          ],
+          "radius": 0.16,
+          "material": "orange",
+          "step": 1,
+          "label": "Pin"
+        },
+        {
+          "id": "crack",
+          "shape": "crack",
+          "from": [
+            -0.5,
+            0.14,
+            2.8
+          ],
+          "to": [
+            0.6,
+            0.14,
+            3.2
+          ],
+          "jag": 7,
+          "width": 0.07,
+          "material": "red",
+          "step": 2
+        }
+      ],
+      "camera": {
+        "move": "orbit",
+        "from": [
+          5.4,
+          -7.6,
+          5
+        ],
+        "to": [
+          3,
+          -4.2,
+          4.2
+        ],
+        "target": [
+          0,
+          0,
+          3
+        ],
+        "lens": 55,
+        "orbitDeg": 12
+      },
+      "failure": {
+        "kind": "crack",
+        "part": "crack",
+        "at": 0.74,
+        "host": "barA"
+      },
+      "labels": [],
+      "proportions": "schematic"
+    },
+    "gusset-plate": {
+      "title": "Gusset plate joint",
+      "steps": [
+        "Four members meet",
+        "One gusset plate",
+        "Half inch of steel",
+        "Plate fractures"
+      ],
+      "source": "NTSB investigation of the I-35W bridge collapse, 2008 (U10 gusset, 1/2 in plate)",
+      "parts": [
+        {
+          "id": "deck",
+          "shape": "box",
+          "center": [
+            0,
+            0,
+            5
+          ],
+          "size": [
+            8,
+            2.4,
+            0.35
+          ],
+          "material": "concrete",
+          "step": 0,
+          "label": "Deck"
+        },
+        {
+          "id": "memberA",
+          "shape": "beam",
+          "from": [
+            -3.6,
+            0,
+            4.2
+          ],
+          "to": [
+            -0.5,
+            0,
+            1.6
+          ],
+          "width": 0.3,
+          "depth": 0.45,
+          "material": "steel",
+          "step": 0
+        },
+        {
+          "id": "memberB",
+          "shape": "beam",
+          "from": [
+            3.6,
+            0,
+            4.2
+          ],
+          "to": [
+            0.5,
+            0,
+            1.6
+          ],
+          "width": 0.3,
+          "depth": 0.45,
+          "material": "steel",
+          "step": 0
+        },
+        {
+          "id": "memberC",
+          "shape": "beam",
+          "from": [
+            -0.5,
+            0,
+            1
+          ],
+          "to": [
+            -0.5,
+            0,
+            2.6
+          ],
+          "width": 0.3,
+          "depth": 0.45,
+          "material": "steel",
+          "step": 0
+        },
+        {
+          "id": "gusset",
+          "shape": "plate",
+          "center": [
+            0,
+            0,
+            2
+          ],
+          "size": [
+            1.9,
+            0.06,
+            1.9
+          ],
+          "material": "orange",
+          "step": 1,
+          "label": "Gusset plate, 1/2 in"
+        },
+        {
+          "id": "crack",
+          "shape": "crack",
+          "from": [
+            -0.7,
+            0.05,
+            1.4
+          ],
+          "to": [
+            0.5,
+            0.05,
+            2.7
+          ],
+          "jag": 9,
+          "width": 0.07,
+          "material": "red",
+          "step": 2
+        }
+      ],
+      "camera": {
+        "move": "push",
+        "from": [
+          7,
+          -9.4,
+          6.2
+        ],
+        "to": [
+          2.6,
+          -3.6,
+          3.4
+        ],
+        "target": [
+          0,
+          0,
+          2.6
+        ],
+        "lens": 48
+      },
+      "failure": {
+        "kind": "crack",
+        "part": "crack",
+        "at": 0.76,
+        "host": "gusset"
+      },
+      "labels": [],
+      "proportions": "measured"
+    },
+    "truss-load-path": {
+      "title": "Truss load path",
+      "steps": [
+        "Traffic on the deck",
+        "Truss spreads load",
+        "Members share it",
+        "One member overloaded"
+      ],
+      "source": "NTSB investigation of the I-35W bridge collapse, 2008",
+      "parts": [
+        {
+          "id": "deck",
+          "shape": "box",
+          "center": [
+            0,
+            0,
+            5.4
+          ],
+          "size": [
+            9,
+            2.2,
+            0.34
+          ],
+          "material": "concrete",
+          "step": 0,
+          "label": "Deck"
+        },
+        {
+          "id": "topChord",
+          "shape": "beam",
+          "from": [
+            -4.4,
+            0,
+            4.6
+          ],
+          "to": [
+            4.4,
+            0,
+            4.6
+          ],
+          "width": 0.26,
+          "depth": 0.4,
+          "material": "steel",
+          "step": 1
+        },
+        {
+          "id": "bottomChord",
+          "shape": "beam",
+          "from": [
+            -4.4,
+            0,
+            1.8
+          ],
+          "to": [
+            4.4,
+            0,
+            1.8
+          ],
+          "width": 0.26,
+          "depth": 0.4,
+          "material": "steel",
+          "step": 1
+        },
+        {
+          "id": "diag1",
+          "shape": "rod",
+          "from": [
+            -4.2,
+            0,
+            1.8
+          ],
+          "to": [
+            -2.2,
+            0,
+            4.6
+          ],
+          "radius": 0.09,
+          "material": "steel",
+          "step": 1
+        },
+        {
+          "id": "diag2",
+          "shape": "rod",
+          "from": [
+            -2.2,
+            0,
+            4.6
+          ],
+          "to": [
+            0,
+            0,
+            1.8
+          ],
+          "radius": 0.09,
+          "material": "steel",
+          "step": 1
+        },
+        {
+          "id": "diag3",
+          "shape": "rod",
+          "from": [
+            0,
+            0,
+            1.8
+          ],
+          "to": [
+            2.2,
+            0,
+            4.6
+          ],
+          "radius": 0.09,
+          "material": "steel",
+          "step": 1
+        },
+        {
+          "id": "diag4",
+          "shape": "rod",
+          "from": [
+            2.2,
+            0,
+            4.6
+          ],
+          "to": [
+            4.3,
+            0,
+            1.8
+          ],
+          "radius": 0.09,
+          "material": "cyan",
+          "step": 2,
+          "label": "Overloaded member"
+        },
+        {
+          "id": "traffic",
+          "shape": "box",
+          "center": [
+            -2,
+            0,
+            5.9
+          ],
+          "size": [
+            1.1,
+            0.7,
+            0.5
+          ],
+          "material": "orange",
+          "step": 2,
+          "label": "Deck load"
+        }
+      ],
+      "camera": {
+        "move": "orbit",
+        "from": [
+          10,
+          -13,
+          7.6
+        ],
+        "to": [
+          6.4,
+          -8,
+          5.8
+        ],
+        "target": [
+          0,
+          0,
+          3.4
+        ],
+        "lens": 45,
+        "orbitDeg": 12
+      },
+      "failure": {
+        "kind": "buckle",
+        "part": "diag4",
+        "at": 0.8
+      },
+      "labels": [],
+      "proportions": "schematic"
+    },
+    "bop-stack": {
+      "title": "Blowout preventer",
+      "steps": [
+        "Stack on seabed",
+        "Rams ready",
+        "Pipe buckled",
+        "Rams cannot cut"
+      ],
+      "ground": false,
+      "source": "Deepwater Horizon joint investigation report, 2011, and the CSB report, 2016",
+      "parts": [
+        {
+          "id": "seabed",
+          "shape": "box",
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "size": [
+            9,
+            6,
+            0.3
+          ],
+          "material": "concrete",
+          "step": 0,
+          "label": "Seabed"
+        },
+        {
+          "id": "stack",
+          "shape": "box",
+          "center": [
+            0,
+            0,
+            1.5
+          ],
+          "size": [
+            1.9,
+            1.9,
+            2.6
+          ],
+          "material": "steel",
+          "step": 0,
+          "label": "BOP stack"
+        },
+        {
+          "id": "riser",
+          "shape": "pipe",
+          "from": [
+            0,
+            0,
+            8
+          ],
+          "to": [
+            0,
+            0,
+            2.6
+          ],
+          "radius": 0.34,
+          "wall": 0.06,
+          "material": "steel",
+          "step": 0,
+          "label": "Riser"
+        },
+        {
+          "id": "rams",
+          "shape": "box",
+          "center": [
+            0,
+            0,
+            2.1
+          ],
+          "size": [
+            2,
+            0.9,
+            0.36
+          ],
+          "material": "orange",
+          "step": 1,
+          "label": "Shear rams"
+        },
+        {
+          "id": "pipe",
+          "shape": "rod",
+          "from": [
+            0,
+            0,
+            2.6
+          ],
+          "to": [
+            0,
+            0,
+            0.2
+          ],
+          "radius": 0.12,
+          "material": "cyan",
+          "step": 1
+        },
+        {
+          "id": "buckle",
+          "shape": "rod",
+          "from": [
+            0.45,
+            0,
+            0.3
+          ],
+          "to": [
+            0.3,
+            0,
+            2.4
+          ],
+          "radius": 0.1,
+          "material": "red",
+          "step": 2,
+          "label": "Buckled pipe"
+        },
+        {
+          "id": "battery",
+          "shape": "box",
+          "center": [
+            -1.6,
+            0,
+            0.3
+          ],
+          "size": [
+            0.6,
+            0.5,
+            0.45
+          ],
+          "material": "orange",
+          "step": 3,
+          "label": "Dead battery"
+        }
+      ],
+      "camera": {
+        "move": "cutaway",
+        "from": [
+          7.6,
+          -9.2,
+          5.4
+        ],
+        "to": [
+          2.8,
+          -3.4,
+          2.2
+        ],
+        "target": [
+          0,
+          0,
+          2.2
+        ],
+        "lens": 45
+      },
+      "failure": {
+        "kind": "buckle",
+        "part": "buckle",
+        "at": 0.72,
+        "amount": 1.4
+      },
+      "labels": [],
+      "proportions": "schematic"
+    },
+    "drilling-window": {
+      "title": "Mud weight window",
+      "steps": [
+        "Rock fracture",
+        "Mud holds gas",
+        "Window closes",
+        "Barrier only"
+      ],
+      "ground": false,
+      "source": "Deepwater Horizon joint investigation report, 2011",
+      "parts": [
+        {
+          "id": "fracture",
+          "shape": "plate",
+          "center": [
+            0,
+            0,
+            5
+          ],
+          "size": [
+            7.4,
+            1.4,
+            0.1
+          ],
+          "material": "steel",
+          "step": 0,
+          "label": "Fracture pressure"
+        },
+        {
+          "id": "pore",
+          "shape": "plate",
+          "center": [
+            0,
+            0,
+            1
+          ],
+          "size": [
+            7.4,
+            1.4,
+            0.1
+          ],
+          "material": "steel",
+          "step": 0,
+          "label": "Pore pressure"
+        },
+        {
+          "id": "window",
+          "shape": "box",
+          "center": [
+            0,
+            0,
+            3
+          ],
+          "size": [
+            2.6,
+            1,
+            4
+          ],
+          "material": "cyan",
+          "step": 1,
+          "label": "Safe window"
+        },
+        {
+          "id": "mud",
+          "shape": "rod",
+          "from": [
+            0,
+            0,
+            1.1
+          ],
+          "to": [
+            0,
+            0,
+            4.9
+          ],
+          "radius": 0.14,
+          "material": "orange",
+          "step": 2,
+          "label": "Mud weight"
+        }
+      ],
+      "camera": {
+        "move": "push",
+        "from": [
+          8.4,
+          -11,
+          6.4
+        ],
+        "to": [
+          4.6,
+          -6,
+          4.4
+        ],
+        "target": [
+          0,
+          0,
+          3
+        ],
+        "lens": 45
+      },
+      "failure": {
+        "kind": "flow",
+        "part": "mud",
+        "at": 0.74
+      },
+      "labels": [],
+      "proportions": "schematic"
+    },
+    "spillway-headcut": {
+      "title": "Spillway head cut",
+      "steps": [
+        "Water down chute",
+        "Base erodes",
+        "Crater cuts back",
+        "Toward the lip"
+      ],
+      "source": "Independent forensic team report on the Oroville Dam spillway, 2018",
+      "parts": [
+        {
+          "id": "dam",
+          "shape": "dam",
+          "center": [
+            -4.6,
+            0,
+            0
+          ],
+          "size": [
+            3.4,
+            3,
+            4.2
+          ],
+          "crest": 0.5,
+          "material": "concrete",
+          "step": 0,
+          "label": "Dam"
+        },
+        {
+          "id": "chute",
+          "shape": "plate",
+          "center": [
+            0.4,
+            0,
+            1.4
+          ],
+          "size": [
+            6.6,
+            2.6,
+            0.3
+          ],
+          "material": "concrete",
+          "step": 0,
+          "label": "Spillway chute"
+        },
+        {
+          "id": "lip",
+          "shape": "box",
+          "center": [
+            -2.6,
+            0,
+            1.6
+          ],
+          "size": [
+            0.5,
+            2.6,
+            0.5
+          ],
+          "material": "concrete",
+          "step": 0
+        },
+        {
+          "id": "headcut",
+          "shape": "crack",
+          "from": [
+            1.8,
+            0,
+            1.3
+          ],
+          "to": [
+            -1.6,
+            0,
+            1.3
+          ],
+          "jag": 10,
+          "width": 0.07,
+          "material": "red",
+          "step": 2,
+          "label": "Head cut"
+        }
+      ],
+      "flows": [
+        {
+          "from": [
+            -2.4,
+            0,
+            1.7
+          ],
+          "to": [
+            3.6,
+            0,
+            0.9
+          ],
+          "count": 44,
+          "radius": 0.07,
+          "material": "water",
+          "step": 1
+        }
+      ],
+      "camera": {
+        "move": "push",
+        "from": [
+          8,
+          -10.5,
+          6
+        ],
+        "to": [
+          3.4,
+          -4.6,
+          3.4
+        ],
+        "target": [
+          -0.6,
+          0,
+          1.6
+        ],
+        "lens": 45
+      },
+      "failure": {
+        "kind": "crack",
+        "part": "headcut",
+        "at": 0.76,
+        "host": "chute"
+      },
+      "labels": [],
+      "proportions": "schematic"
+    },
+    "spillway-clog": {
+      "title": "Clogged spillway",
+      "steps": [
+        "Spillway carries flow",
+        "Screen clogs",
+        "No way out",
+        "Water goes over"
+      ],
+      "source": "American Society of Civil Engineers report on the South Fork Dam, 1889",
+      "parts": [
+        {
+          "id": "dam",
+          "shape": "dam",
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "size": [
+            4.2,
+            3.2,
+            3.6
+          ],
+          "crest": 0.6,
+          "material": "concrete",
+          "step": 0,
+          "label": "South Fork Dam"
+        },
+        {
+          "id": "spillway",
+          "shape": "plate",
+          "center": [
+            0,
+            0,
+            3
+          ],
+          "size": [
+            4.4,
+            1.2,
+            0.16
+          ],
+          "material": "steel",
+          "step": 0,
+          "label": "Spillway"
+        },
+        {
+          "id": "rackA",
+          "shape": "rod",
+          "from": [
+            -0.7,
+            0,
+            3.2
+          ],
+          "to": [
+            -0.7,
+            0,
+            4
+          ],
+          "radius": 0.035,
+          "material": "steel",
+          "step": 1
+        },
+        {
+          "id": "rackB",
+          "shape": "rod",
+          "from": [
+            0,
+            0,
+            3.2
+          ],
+          "to": [
+            0,
+            0,
+            4
+          ],
+          "radius": 0.035,
+          "material": "steel",
+          "step": 1
+        },
+        {
+          "id": "rackC",
+          "shape": "rod",
+          "from": [
+            0.7,
+            0,
+            3.2
+          ],
+          "to": [
+            0.7,
+            0,
+            4
+          ],
+          "radius": 0.035,
+          "material": "steel",
+          "step": 1
+        },
+        {
+          "id": "debris",
+          "shape": "box",
+          "center": [
+            0,
+            0,
+            3.6
+          ],
+          "size": [
+            1.9,
+            1.1,
+            0.5
+          ],
+          "material": "orange",
+          "step": 2,
+          "label": "Debris and screen"
+        }
+      ],
+      "flows": [
+        {
+          "from": [
+            -1.9,
+            0,
+            3.7
+          ],
+          "to": [
+            1.4,
+            0,
+            1.2
+          ],
+          "count": 40,
+          "radius": 0.06,
+          "material": "water",
+          "step": 3
+        }
+      ],
+      "camera": {
+        "move": "push",
+        "from": [
+          7.6,
+          -10,
+          6.2
+        ],
+        "to": [
+          3.2,
+          -4.2,
+          4
+        ],
+        "target": [
+          0,
+          0,
+          2.6
+        ],
+        "lens": 45
+      },
+      "failure": {
+        "kind": "flow",
+        "part": "debris",
+        "at": 0.78,
+        "host": "spillway"
+      },
+      "labels": [],
+      "proportions": "schematic"
+    },
+    "punching-shear": {
+      "title": "Punching shear",
+      "steps": [
+        "Column meets slab",
+        "Load on the slab",
+        "Punching shear",
+        "Slab drops"
+      ],
+      "source": "NIST investigation of the Champlain Towers South collapse, 2024",
+      "parts": [
+        {
+          "id": "slab",
+          "shape": "box",
+          "center": [
+            0,
+            0,
+            4
+          ],
+          "size": [
+            8.4,
+            6,
+            0.42
+          ],
+          "material": "concrete",
+          "step": 0,
+          "label": "Pool deck slab"
+        },
+        {
+          "id": "col",
+          "shape": "box",
+          "center": [
+            0,
+            0,
+            1.9
+          ],
+          "size": [
+            0.9,
+            0.9,
+            3.8
+          ],
+          "material": "concrete",
+          "step": 0,
+          "label": "Column"
+        },
+        {
+          "id": "load",
+          "shape": "box",
+          "center": [
+            0,
+            0,
+            4.8
+          ],
+          "size": [
+            2.2,
+            2.2,
+            0.6
+          ],
+          "material": "orange",
+          "step": 1,
+          "label": "Deck load"
+        },
+        {
+          "id": "crackA",
+          "shape": "crack",
+          "from": [
+            -0.9,
+            0.1,
+            4
+          ],
+          "to": [
+            -2.2,
+            0.1,
+            4
+          ],
+          "jag": 7,
+          "width": 0.07,
+          "material": "red",
+          "step": 2
+        },
+        {
+          "id": "crackB",
+          "shape": "crack",
+          "from": [
+            0.9,
+            -0.1,
+            4
+          ],
+          "to": [
+            2.2,
+            -0.1,
+            4
+          ],
+          "jag": 7,
+          "width": 0.07,
+          "material": "red",
+          "step": 2
+        }
+      ],
+      "camera": {
+        "move": "push",
+        "from": [
+          8.6,
+          -11,
+          7.2
+        ],
+        "to": [
+          4.2,
+          -5.4,
+          4.6
+        ],
+        "target": [
+          0,
+          0,
+          3.4
+        ],
+        "lens": 45
+      },
+      "failure": {
+        "kind": "crack",
+        "part": "crackA",
+        "at": 0.72,
+        "host": "slab"
+      },
+      "labels": [],
+      "proportions": "schematic"
+    },
+    "rebar-corrosion": {
+      "title": "Rebar corrosion",
+      "steps": [
+        "Rebar in concrete",
+        "Water reaches steel",
+        "Rust expands",
+        "Concrete cracks"
+      ],
+      "source": "NIST investigation of the Champlain Towers South collapse, 2024",
+      "parts": [
+        {
+          "id": "slab",
+          "shape": "box",
+          "center": [
+            0,
+            0,
+            3
+          ],
+          "size": [
+            7.6,
+            3.4,
+            1.6
+          ],
+          "material": "concrete",
+          "step": 0,
+          "label": "Concrete slab"
+        },
+        {
+          "id": "rebarA",
+          "shape": "rod",
+          "from": [
+            -3.6,
+            0,
+            3.4
+          ],
+          "to": [
+            3.6,
+            0,
+            3.4
+          ],
+          "radius": 0.09,
+          "material": "cyan",
+          "step": 0,
+          "label": "Rebar"
+        },
+        {
+          "id": "rebarB",
+          "shape": "rod",
+          "from": [
+            -3.6,
+            0,
+            2.6
+          ],
+          "to": [
+            3.6,
+            0,
+            2.6
+          ],
+          "radius": 0.09,
+          "material": "cyan",
+          "step": 0
+        },
+        {
+          "id": "crack",
+          "shape": "crack",
+          "from": [
+            -0.6,
+            -1.7,
+            3.9
+          ],
+          "to": [
+            0.9,
+            -1.7,
+            2.1
+          ],
+          "jag": 8,
+          "width": 0.07,
+          "material": "red",
+          "step": 3
+        }
+      ],
+      "flows": [
+        {
+          "from": [
+            -0.6,
+            -2.6,
+            5
+          ],
+          "to": [
+            -0.6,
+            -1.6,
+            3.4
+          ],
+          "count": 22,
+          "radius": 0.05,
+          "material": "water",
+          "step": 1
+        },
+        {
+          "from": [
+            0.4,
+            -1.6,
+            3.4
+          ],
+          "to": [
+            0.9,
+            -1.7,
+            2
+          ],
+          "count": 18,
+          "radius": 0.05,
+          "material": "orange",
+          "step": 2
+        }
+      ],
+      "camera": {
+        "move": "push",
+        "from": [
+          7.2,
+          -10,
+          6.6
+        ],
+        "to": [
+          3.6,
+          -5,
+          4.4
+        ],
+        "target": [
+          0,
+          0,
+          3
+        ],
+        "lens": 45
+      },
+      "failure": {
+        "kind": "crack",
+        "part": "crack",
+        "at": 0.76,
+        "host": "slab"
+      },
+      "labels": [],
+      "proportions": "schematic"
+    },
+    "tank-fatigue": {
+      "title": "Fatigue at the manhole",
+      "steps": [
+        "Filled and emptied",
+        "Wall flexes",
+        "Crack at manhole",
+        "Wall tears open"
+      ],
+      "source": "Massachusetts Superior Court inquiry into the Great Molasses Flood, 1919-1925",
+      "parts": [
+        {
+          "id": "wall",
+          "shape": "box",
+          "center": [
+            0,
+            0,
+            3
+          ],
+          "size": [
+            6,
+            0.16,
+            4.4
+          ],
+          "material": "steel",
+          "step": 0,
+          "label": "Tank wall"
+        },
+        {
+          "id": "manhole",
+          "shape": "nut",
+          "center": [
+            -0.6,
+            -0.1,
+            2.4
+          ],
+          "radius": 0.55,
+          "height": 0.22,
+          "bore": 0.5,
+          "material": "orange",
+          "step": 1,
+          "label": "Manhole"
+        },
+        {
+          "id": "crack",
+          "shape": "crack",
+          "from": [
+            -0.05,
+            -0.12,
+            2.4
+          ],
+          "to": [
+            2.3,
+            -0.12,
+            3.2
+          ],
+          "jag": 10,
+          "width": 0.07,
+          "material": "red",
+          "step": 2,
+          "label": "Fatigue crack"
+        },
+        {
+          "id": "molasses",
+          "shape": "box",
+          "center": [
+            0,
+            0.9,
+            2.6
+          ],
+          "size": [
+            5.4,
+            1.4,
+            4
+          ],
+          "material": "oil",
+          "step": 0
+        }
+      ],
+      "camera": {
+        "move": "push",
+        "from": [
+          6.6,
+          -9.4,
+          5.6
+        ],
+        "to": [
+          2.6,
+          -3.8,
+          3.6
+        ],
+        "target": [
+          0,
+          0,
+          2.8
+        ],
+        "lens": 45
+      },
+      "failure": {
+        "kind": "crack",
+        "part": "crack",
+        "at": 0.74,
+        "host": "wall"
+      },
+      "labels": [],
+      "proportions": "schematic"
+    },
+    "hoop-stress": {
+      "title": "Tank wall bulges",
+      "steps": [
+        "Molasses fills tank",
+        "Pressure pushes out",
+        "Wall bulges",
+        "Seam gives way"
+      ],
+      "source": "Massachusetts Superior Court inquiry into the Great Molasses Flood, 1919-1925",
+      "parts": [
+        {
+          "id": "wallL",
+          "shape": "box",
+          "center": [
+            -2.4,
+            0,
+            3
+          ],
+          "size": [
+            0.16,
+            3.4,
+            4.2
+          ],
+          "material": "steel",
+          "step": 0,
+          "label": "Steel wall"
+        },
+        {
+          "id": "wallR",
+          "shape": "box",
+          "center": [
+            2.4,
+            0,
+            3
+          ],
+          "size": [
+            0.16,
+            3.4,
+            4.2
+          ],
+          "material": "steel",
+          "step": 0
+        },
+        {
+          "id": "molasses",
+          "shape": "box",
+          "center": [
+            0,
+            0,
+            2.9
+          ],
+          "size": [
+            4.6,
+            3.2,
+            3.6
+          ],
+          "material": "oil",
+          "step": 1,
+          "label": "Molasses"
+        },
+        {
+          "id": "seam",
+          "shape": "crack",
+          "from": [
+            -2.4,
+            -1.6,
+            4.6
+          ],
+          "to": [
+            -2.4,
+            -1.6,
+            1.4
+          ],
+          "jag": 10,
+          "width": 0.07,
+          "material": "red",
+          "step": 2,
+          "label": "Seam"
+        }
+      ],
+      "camera": {
+        "move": "orbit",
+        "from": [
+          8.4,
+          -10.4,
+          6.6
+        ],
+        "to": [
+          5.4,
+          -6.6,
+          5
+        ],
+        "target": [
+          0,
+          0,
+          3
+        ],
+        "lens": 45,
+        "orbitDeg": 12
+      },
+      "failure": {
+        "kind": "buckle",
+        "part": "seam",
+        "at": 0.74,
+        "amount": 1.6,
+        "host": "wallL"
+      },
+      "labels": [],
+      "proportions": "schematic"
+    },
+    "piping-tunnel": {
+      "title": "Piping through the core",
+      "steps": [
+        "Reservoir against dam",
+        "Water enters core",
+        "A path opens",
+        "Soil washes out"
+      ],
+      "source": "Independent panel report on the Teton Dam failure, 1976",
+      "parts": [
+        {
+          "id": "dam",
+          "shape": "dam",
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "size": [
+            5.6,
+            3.4,
+            3.8
+          ],
+          "crest": 0.55,
+          "material": "concrete",
+          "step": 0,
+          "label": "Earth dam"
+        },
+        {
+          "id": "core",
+          "shape": "box",
+          "center": [
+            0,
+            0,
+            1.9
+          ],
+          "size": [
+            0.7,
+            3.3,
+            3.6
+          ],
+          "material": "concrete",
+          "step": 0,
+          "label": "Clay core"
+        },
+        {
+          "id": "tunnel",
+          "shape": "crack",
+          "from": [
+            0,
+            -1.7,
+            3.4
+          ],
+          "to": [
+            0.4,
+            -1.7,
+            0.4
+          ],
+          "jag": 9,
+          "width": 0.07,
+          "material": "red",
+          "step": 2,
+          "label": "Piping path"
+        }
+      ],
+      "flows": [
+        {
+          "from": [
+            -2.6,
+            0,
+            3.5
+          ],
+          "to": [
+            0.2,
+            0,
+            3.2
+          ],
+          "count": 26,
+          "radius": 0.05,
+          "material": "water",
+          "step": 1
+        },
+        {
+          "from": [
+            0.2,
+            -1.7,
+            3
+          ],
+          "to": [
+            2.2,
+            -1.7,
+            0.3
+          ],
+          "count": 34,
+          "radius": 0.06,
+          "material": "water",
+          "step": 3
+        }
+      ],
+      "camera": {
+        "move": "push",
+        "from": [
+          8,
+          -10.6,
+          6
+        ],
+        "to": [
+          3.6,
+          -4.6,
+          3.6
+        ],
+        "target": [
+          0,
+          0,
+          2.2
+        ],
+        "lens": 45
+      },
+      "failure": {
+        "kind": "crack",
+        "part": "tunnel",
+        "at": 0.74,
+        "host": "core"
+      },
+      "labels": [],
+      "proportions": "schematic"
+    },
+    "overtopping": {
+      "title": "Over the crest",
+      "steps": [
+        "Reservoir rises",
+        "No relief pipes",
+        "Water overtops",
+        "Face erodes"
+      ],
+      "source": "American Society of Civil Engineers report on the South Fork Dam, 1889",
+      "parts": [
+        {
+          "id": "dam",
+          "shape": "dam",
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "size": [
+            4.8,
+            3.4,
+            3.6
+          ],
+          "crest": 0.55,
+          "material": "concrete",
+          "step": 0,
+          "label": "South Fork Dam"
+        },
+        {
+          "id": "toe",
+          "shape": "box",
+          "center": [
+            1.4,
+            0,
+            0.4
+          ],
+          "size": [
+            4,
+            3.4,
+            0.8
+          ],
+          "material": "concrete",
+          "step": 0,
+          "label": "Downstream toe"
+        },
+        {
+          "id": "crestErosion",
+          "shape": "crack",
+          "from": [
+            0.2,
+            -1.5,
+            3.5
+          ],
+          "to": [
+            0.2,
+            -1.5,
+            0.9
+          ],
+          "jag": 9,
+          "width": 0.07,
+          "material": "red",
+          "step": 2,
+          "label": "Face erodes"
+        }
+      ],
+      "flows": [
+        {
+          "from": [
+            -1.6,
+            0,
+            3.7
+          ],
+          "to": [
+            2.6,
+            0,
+            0.9
+          ],
+          "count": 40,
+          "radius": 0.06,
+          "material": "water",
+          "step": 1
+        }
+      ],
+      "camera": {
+        "move": "push",
+        "from": [
+          7.6,
+          -10.2,
+          6.2
+        ],
+        "to": [
+          3.2,
+          -4.4,
+          3.8
+        ],
+        "target": [
+          0,
+          0,
+          2.2
+        ],
+        "lens": 45
+      },
+      "failure": {
+        "kind": "crack",
+        "part": "crestErosion",
+        "at": 0.74,
+        "host": "dam"
+      },
+      "labels": [],
+      "proportions": "schematic"
+    },
+    "uplift": {
+      "title": "Uplift under the dam",
+      "steps": [
+        "Water seeps under",
+        "Pressure lifts base",
+        "Dam loses grip",
+        "It gives way"
+      ],
+      "source": "State of California report on the St. Francis Dam failure, 1928",
+      "parts": [
+        {
+          "id": "dam",
+          "shape": "dam",
+          "center": [
+            0,
+            0,
+            1.4
+          ],
+          "size": [
+            5.2,
+            3.2,
+            3.4
+          ],
+          "crest": 0.6,
+          "material": "concrete",
+          "step": 0,
+          "label": "Concrete dam"
+        },
+        {
+          "id": "rock",
+          "shape": "box",
+          "center": [
+            0,
+            0,
+            -0.2
+          ],
+          "size": [
+            8,
+            4.4,
+            0.9
+          ],
+          "material": "rock",
+          "step": 0,
+          "label": "Foundation rock"
+        },
+        {
+          "id": "crack",
+          "shape": "crack",
+          "from": [
+            -2.2,
+            -1.6,
+            1.4
+          ],
+          "to": [
+            2.2,
+            -1.6,
+            1.4
+          ],
+          "jag": 11,
+          "width": 0.07,
+          "material": "red",
+          "step": 2
+        }
+      ],
+      "flows": [
+        {
+          "from": [
+            -3.2,
+            -1.2,
+            0.2
+          ],
+          "to": [
+            0,
+            -1.2,
+            0.6
+          ],
+          "count": 26,
+          "radius": 0.05,
+          "material": "water",
+          "step": 1
+        },
+        {
+          "from": [
+            0,
+            -1.2,
+            0.6
+          ],
+          "to": [
+            3,
+            -1.2,
+            0.3
+          ],
+          "count": 26,
+          "radius": 0.05,
+          "material": "water",
+          "step": 1
+        }
+      ],
+      "camera": {
+        "move": "push",
+        "from": [
+          7.8,
+          -10.4,
+          5.8
+        ],
+        "to": [
+          3.4,
+          -4.6,
+          2.8
+        ],
+        "target": [
+          0,
+          0,
+          1.6
+        ],
+        "lens": 45
+      },
+      "failure": {
+        "kind": "crack",
+        "part": "crack",
+        "at": 0.74,
+        "host": "dam"
+      },
+      "labels": [],
+      "proportions": "schematic"
+    },
+    "abutment-slide": {
+      "title": "Weak abutment slides",
+      "steps": [
+        "Dam pushes the rock",
+        "Schist is weak",
+        "Slip plane forms",
+        "Abutment slides"
+      ],
+      "source": "State of California report on the St. Francis Dam failure, 1928",
+      "parts": [
+        {
+          "id": "dam",
+          "shape": "dam",
+          "center": [
+            -1,
+            0,
+            1.4
+          ],
+          "size": [
+            3.6,
+            3,
+            3.2
+          ],
+          "crest": 0.6,
+          "material": "concrete",
+          "step": 0,
+          "label": "Dam thrust"
+        },
+        {
+          "id": "abutment",
+          "shape": "box",
+          "center": [
+            1.8,
+            0,
+            0.5
+          ],
+          "size": [
+            4.4,
+            3.6,
+            1
+          ],
+          "material": "rock",
+          "step": 0,
+          "label": "Schist abutment"
+        },
+        {
+          "id": "slip",
+          "shape": "rod",
+          "from": [
+            0.4,
+            -1.7,
+            0.9
+          ],
+          "to": [
+            3.6,
+            -1.7,
+            0.4
+          ],
+          "radius": 0.06,
+          "material": "red",
+          "step": 2,
+          "label": "Slip plane"
+        }
+      ],
+      "camera": {
+        "move": "orbit",
+        "from": [
+          8.2,
+          -10.4,
+          6.4
+        ],
+        "to": [
+          5,
+          -6.4,
+          4.6
+        ],
+        "target": [
+          0.4,
+          0,
+          1.6
+        ],
+        "lens": 45,
+        "orbitDeg": 12
+      },
+      "failure": {
+        "kind": "rigid-break",
+        "part": "abutment",
+        "at": 0.76,
+        "amount": 0.8
+      },
+      "labels": [],
+      "proportions": "schematic"
+    }
+  }
+}
