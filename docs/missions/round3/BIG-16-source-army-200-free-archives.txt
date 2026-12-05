@@ -1,0 +1,83 @@
+ONE BIG TASK: THE SOURCE ARMY. 200+ FREE, LICENSED PICTURE AND FOOTAGE SOURCES AS DATA, ONE HARVESTER AGENT PER SOURCE, CHOSEN BY A PICKER THAT ONLY TAKES THE EXACT PICTURE
+Repo: sayedmuntasim3-cmd/ai.x.com. Work from the latest main. Read CLAUDE.md, docs/AGENT_MAP.md and docs/missions/round3/WORK-BOARD.md first.
+Do the parts IN ORDER in this one chat, and do not stop after one part. One PR per part.
+Merge rules: open a PR, CI green, preview 200 on /, /studio/ and /api/health, merge, check production. If you cannot open a PR,
+push freebuff/<part> and say "branch pushed, no PR".
+Voiceover → video is THE product. Free only (free APIs and free keys only; no paid plan). Delete nothing. Never lower a gate.
+Do this AFTER BIG-13 (its match score is the picker's judge).
+
+WHAT EXISTS (extend, never copy)
+- engine/src/open-archives-lib.mjs (31 sources: Wikimedia Commons, Openverse, NASA, LOC, NARA, Internet Archive, Europeana,
+  Smithsonian, NYPL, DVIDS, Flickr, Pixabay, Unsplash ...), federal-archive.mjs, film-media.mjs, topic-banks.mjs, research-sources.mjs.
+- BIG-10 sources: Chronicling America, report figures, newsreels.
+- Already named somewhere in the code: DPLA, NOAA, FEMA, NTSB, NIST, HAER, Pexels, Mixkit, Coverr, Videvo, Geograph.
+
+THE TRUTH THE BOSS MEASURED (Hyatt run 47452642740)
+- The sources found 23,197 candidates for one 9-minute film. Finding is NOT the problem.
+- Choosing is: 22,674 were refused before a download, and the eyes kept 2.
+- So every new source must come with metadata good enough to choose by: the event, place, date and licence in the record.
+  More sources only help if the picker can trust what they say.
+
+PART 1. The source registry as data (engine/data/sources/registry.json)
+- One entry per source:
+  - id, name, country, kind (photo / footage / drawing / document / map / newspaper / 3D);
+  - API or search URL, auth (none / free key name);
+  - licence rule (which licences are taken, how attribution is written);
+  - niche fit (engineering, disasters, infrastructure, history, general);
+  - rate limit; status (live / broken / needs-key).
+- Move the 31 existing sources into it (the code reads the registry; nothing is deleted, the old lists stay as the fallback).
+- Add sources until 200+ entries pass a live check. Start with the ones that hold OUR niche's real records:
+  - US federal: USBR (Bureau of Reclamation), USACE (Army Corps of Engineers digital library), FHWA, USGS multimedia,
+    NOAA photo library, NTSB dockets, NIST disaster reports, FEMA library, Chemical Safety Board, NPS, HABS/HAER/HALS (LOC),
+    state DOT archives.
+  - Aggregators: DPLA (40M items, 4000+ institutions), Calisphere, Digital Commonwealth, Mountain West, Portal to Texas History.
+  - Canada, UK, Australia, NZ: Library and Archives Canada, Canadiana, Trove (National Library of Australia, free key),
+    State Library NSW and Victoria, DigitalNZ, Archives NZ, National Library of Scotland, Geograph, UK Parliament.
+  - Europe: Europeana, Deutsche Fotothek, Bundesarchiv (CC BY-SA on Commons), Nationaal Archief, Gallica (public-domain items).
+  - Footage: Internet Archive (Prelinger, newsreels), NARA video, DVIDS, NASA video, Pexels and Pixabay video, Mixkit, Coverr.
+  - Engineering-specific: university digital collections (MIT, Caltech, Berkeley Earthquake Engineering, Purdue), professional
+    society archives with open items (ASCE landmarks), and company histories released into the public domain.
+- Every source that needs a key: free key only. Its name goes in docs as a secret NAME for the owner. If it is absent, the source
+  is skipped with a log line.
+- A source is added only after a live check returns at least one usable, licensed item for 3 niche topics.
+
+PART 2. One harvester agent per source (code roles, not model calls)
+- render/asset-rank/harvest/<id>.mjs, or one generic harvester driven by the registry entry: search, normalise to the shared
+  candidate shape (with event/place/date/licence fields), cache.
+- They run in parallel inside each source's rate limit, so many sources do not mean a slow film (BIG-13 Part 4 target stays:
+  pictures under 20 minutes).
+- Weekly workflow, sources-check.yml: live-check every source; mark broken ones; write docs/missions/round3/SOURCES-HEALTH.md.
+
+PART 3. The scout: finds new sources by itself
+- A weekly job searches for new open-licence collections:
+  - Wikidata items with a "collection" + open licence;
+  - the Openverse provider list;
+  - DPLA hubs;
+  - re3data.
+- It proposes them in SOURCES-HEALTH.md with a live check. Passing ones are added to the registry by PR.
+  This is how the count keeps growing without anyone.
+
+PART 4. The picker takes only the exact picture
+- For each shot, candidates from all sources are ranked by:
+  - the BIG-13 match score (picture vs its own sentence);
+  - "names the event" (record metadata or provenance);
+  - kind fit; sharpness (sharpness.mjs); and source trust (learned from past keeps and refusals, picture memory).
+- When the best is below the bar, the harvesters search again with the scout's exact queries (names, places, dates from the line)
+  in up to 3 rounds, then the BIG-13 ladder (designed moment, map, 3D) takes over. Never a filler.
+- Log per film: "sources: N searched, M returned, K pictures used from S different sources; top sources: ...".
+
+PART 5. Proof
+- Re-run Hyatt and Tacoma voice films. In docs/missions/round3/SOURCE-ARMY-LOG.md, record before/after:
+  - the number of sources used;
+  - the match score;
+  - the most-used picture count;
+  - the minutes;
+  - 10 example shots (line → picture → source).
+- Update WORK-BOARD.md, AGENT_MAP.md (roles: research-source-scout, research-harvester-<kind>, quality-picker).
+- Checks: npm test; cd engine && npm run typecheck; npm run check; cd engine && npm run sync.
+
+DONE MEANS
+- 200+ live sources in the registry.
+- A weekly scout that adds more by itself.
+- Hyatt and Tacoma films use pictures from many sources, each showing its line.
+- No filler, no picture on more than 3 shots.
