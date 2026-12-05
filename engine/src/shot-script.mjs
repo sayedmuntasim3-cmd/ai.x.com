@@ -393,6 +393,31 @@ export function sceneFields(scene, beats, o = {}) {
 }
 
 /** The topic a film is about, when a script's aliases name it. @param {any} script @param {string} text */
+/**
+ * Build a shot-script skeleton from a narration script. Pure: splits the text into beats
+ * (one per sentence), fills the required fields with placeholders the research crew and
+ * one free-brain pass will complete (queries, graphics). Validates with checkShotScript.
+ * @param {any} o
+ * @returns {any}
+ */
+export function scriptToShotScript(o) {
+  o = o || {};
+  const topic = String(o.topic ?? "").trim() || "untitled";
+  const title = String(o.title ?? topic).trim();
+  const sources = Array.isArray(o.sources) && o.sources.length ? o.sources : ["the film's own research crew"];
+  const sentences = String(o.text ?? "").split(/(?<=[.!?])\s+/).map((/** @type {string} */ s) => s.trim()).filter((/** @type {string} */ s) => s.length > 3);
+  const beats = sentences.map((s, i) => ({
+    text: s,
+    show: s.slice(0, 80),
+    kind: "archive-photo",
+    queries: [`${topic} ${i + 1}`, s.split(/\s+/).slice(0, 4).join(" "), `${topic} history ${i + 1}`],
+    avoid: "modern stock imagery, re-enactment faces, TV or network logos, watermarks",
+    sourceNote: "from the owner's draft narration",
+  }));
+  return { topic, title, sources, beats };
+}
+
+/** @param {any} script @param {any} text */
 export function scriptNamesTopic(script, text) {
   const hay = String(text ?? "").toLowerCase();
   if (!hay) return false;
