@@ -149,9 +149,10 @@ test("assetOnTopic: a namesake (another city's Hyatt Regency, algae, a contact s
   const algae = { ...own, id: "d", title: "Spirogyra sp.", caption: "30 Jul 2022", sourceUrl: "y" };
   const byCategory = { ...own, id: "e", title: "Figure 5.7", caption: "a beam section", sourceUrl: "z", categories: ["Hyatt Regency walkway collapse"] };
   assert.equal(assetOnTopic(own, "hyatt-regency-walkway"), true);
-  assert.equal(assetOnTopic(skyline, "hyatt-regency-walkway"), true);
+  assert.equal(assetOnTopic(skyline, "hyatt-regency-walkway"), false, "a Crown Center view is not the walkways");
   assert.equal(assetOnTopic(byCategory, "hyatt-regency-walkway"), true);
   assert.equal(assetOnTopic(tahoe, "hyatt-regency-walkway"), false);
+  assert.equal(assetOnTopic({ ...own, title: "Ford B1076 NLGRF photo contact sheet (1976-08-15)", caption: "Republican National Convention, Kansas City, Missouri", sourceUrl: "q" }, "hyatt-regency-walkway"), false, "the city alone is not the hotel");
   assert.equal(assetOnTopic(algae, "hyatt-regency-walkway"), false, "the copied keyword is not the picture's own record");
   assert.equal(assetOnTopic(algae, "deepwater-horizon"), true, "a topic without mustSay keeps every asset");
   const p = bankProvider({ topic: "hyatt-regency-walkway", manifest: { topic: "hyatt-regency-walkway", assets: [own, tahoe, algae] } });
