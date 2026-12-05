@@ -420,7 +420,7 @@ export function pictureFewShots(scripts, topic = "", n = 3) {
   for (let round = 0; out.length < n && round < 6; round++) {
     for (const s of others) {
       if (out.length >= n) break;
-      const beats = (Array.isArray(s?.beats) ? s.beats : []).filter((b) => b?.text && b?.show && Array.isArray(b?.queries) && b.queries.length >= 2);
+      const beats = (Array.isArray(s?.beats) ? s.beats : []).filter((/** @type {any} */ b) => b?.text && b?.show && Array.isArray(b?.queries) && b.queries.length >= 2);
       const b = beats[round * 3];
       if (!b) continue;
       const real = /archive|photo|document|report|newspaper|newsreel|map|drawing|diagram/i.test(`${b.kind ?? ""} ${b.show}`);
