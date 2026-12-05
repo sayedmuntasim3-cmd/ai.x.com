@@ -151,7 +151,10 @@ export async function eyesGate(plan, o) {
       stats.checked += 1;
       const url = x.c.previewUrl ?? x.c.mediaUrl ?? "";
       verdicts.push({ shot: String(st.p.s.id), id: x.c.id, url, subject: subject.slice(0, 160), yn: look?.yn, kind: look?.kind, ok: v.ok, category: v.category, reason: v.reason });
-      if (memory) remember(memory, { url, topic: o.topic, beat: String(st.p.s.sentence ?? ""), yes: v.ok, reason: v.reason });
+      // A small local model cannot tell WHICH hotel or bridge a picture shows: its "does not show the subject" is a doubt,
+      // not a fact, and written down it refused 449 pictures of the next Hyatt film before anyone looked (run 47484258816,
+      // 0 of 104 shots got a picture). Only its yes and its hard findings (flag, filler, people, text, logo) are remembered.
+      if (memory && v.category !== "mismatch") remember(memory, { url, topic: o.topic, beat: String(st.p.s.sentence ?? ""), yes: v.ok, reason: v.reason });
       if (v.ok) { st.verified = x; continue; }
       stats.rejected += 1;
       st.rejects += 1;

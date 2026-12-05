@@ -98,7 +98,11 @@ export function isKnownBad(mem, url) {
   const e = mem?.pictures?.[pictureKey(url)];
   if (!e) return false;
   if (e.findings > 0 && e.yes < 2) return true;
-  return e.no > e.yes;
+  // A "no" that was only the small local model's identity doubt ("does not show the subject") is not evidence; those were
+  // written before 5 Dec and must not keep refusing the right event's pictures. A remote second opinion or a hard finding still counts.
+  const hardNo = (e.verdicts ?? []).filter((v) => v && v.yes === false && !/^does not show the subject/.test(String(v.reason ?? ""))).length;
+  const no = (e.verdicts ?? []).length ? Math.min(e.no, hardNo + Math.max(0, e.no - (e.verdicts ?? []).length)) : e.no;
+  return no > e.yes;
 }
 
 /** Known good: verified right, never wrong, never flagged. @param {ReturnType<typeof emptyMemory>} mem @param {string} url */
