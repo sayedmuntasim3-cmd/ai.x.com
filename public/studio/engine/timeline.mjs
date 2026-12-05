@@ -8,7 +8,7 @@
  * 45-minute film never drifts by a frame however many cuts it has.
  */
 import { paceVideo } from "./pacing.mjs";
-import { enforceVariety, poolFromCandidates } from "./footage-variety.mjs";
+import { enforceVariety, footageUse, poolFromCandidates } from "./footage-variety.mjs";
 import { logoSource } from "./logo-source.mjs";
 import { formatCaptions } from "./captions.mjs";
 import { EDIT_SOUNDS } from "./edit-director.mjs";
@@ -783,7 +783,12 @@ export function buildTimeline(o) {
         } else if (row?.pick?.mediaUrl) {
           const clipSeconds = Number(row.pick.durationSeconds) || 0;
           const shotSeconds = frames / fps;
-          const sourceIn = clipSeconds > shotSeconds ? Math.round(Math.min(3, (clipSeconds - shotSeconds) / 2) * 100) / 100 : 0;
+          // Box 8 (BIG-17 Part 2): the seconds that show the shot's own words (pick.window, written by the picture step from
+          // render/clip-probe.mjs bestWindow); the old "a little way in" rule only when the clip could not be read.
+          const w = row.pick.window;
+          const windowIn = w && Number.isFinite(Number(w.sourceIn)) && Number(w.sourceIn) >= 0 && (!clipSeconds || Number(w.sourceIn) + shotSeconds <= clipSeconds + 0.05) ? Math.round(Number(w.sourceIn) * 100) / 100 : null;
+          const sourceIn = windowIn !== null ? windowIn : clipSeconds > shotSeconds ? Math.round(Math.min(3, (clipSeconds - shotSeconds) / 2) * 100) / 100 : 0;
+          if (windowIn === null && clipSeconds > shotSeconds && row.pick.kind !== "image") notes.push(`${base.id}: the clip's best window was not read, so it starts by the old rule (${sourceIn} s in).`);
           // A still photograph (an archive picture) always moves: the renderer gives it a slow push, pull or pan.
           const still = row.pick.kind === "image" || (!row.pick.kind && isImageUrl(row.pick.mediaUrl));
           // A still's move is decided from the scene (motion.mjs); footage keeps its own movement.
@@ -930,6 +935,7 @@ export function buildTimeline(o) {
     ...(clear.moved.length || clear.dropped.length ? { sound: { moved: clear.moved, dropped: clear.dropped.map((d) => ({ token: d.token, at: d.start })) } } : {}),
     ...(fit ? { timing: fit.report } : {}),
     motion: motionReport(moves, governed, profile, level),
+    clips: footageUse(video),
     ...(variety ? { variety } : {}),
     stats: { clips: video.filter((v) => v.type === "clip").length, cards: video.filter((v) => v.type === "card").length, black: video.filter((v) => v.type === "black").length, scenes },
   };

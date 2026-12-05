@@ -57,7 +57,33 @@ export function footageUse(video) {
   let adjacent = 0;
   for (let k = 1; k < clips.length; k += 1) if (clips[k].url === clips[k - 1].url && parentOf(clips[k]) !== parentOf(clips[k - 1])) adjacent += 1;
   const counts = [...starts.values()].map((s) => s.length);
+  // Box 8 (BIG-17 Part 1): what the viewer sees, by seconds. Footage moves; a still photo is still (a "still made to move" is
+  // counted as a still: its movement is a camera move, not the event); a designed graphic or a card is neither.
+  const secs = (/** @type {any} */ v) => { const n = Number(v?.end) - Number(v?.start); return Number.isFinite(n) && n > 0 ? n : 0; };
+  let movingSeconds = 0, stillSeconds = 0, graphicSeconds = 0, cardSeconds = 0;
+  /** @type {number[]} */ const movingClips = [];
+  for (const v of video ?? []) {
+    if (!v) continue;
+    const t = secs(v);
+    if (v.type === "card" || v.type === "black") { if (designed(v)) graphicSeconds += t; else cardSeconds += t; }
+    else if (designed(v)) graphicSeconds += t;
+    else if (v.still === true || v.kind === "image") stillSeconds += t;
+    else if (v.url) { movingSeconds += t; movingClips.push(t); }
+  }
+  const pictureSeconds = movingSeconds + stillSeconds;
+  const totalSeconds = pictureSeconds + graphicSeconds + cardSeconds;
+  const sortedClips = [...movingClips].sort((a, b) => a - b);
+  const pct = (/** @type {number} */ x) => (totalSeconds ? Math.round((x / totalSeconds) * 1000) / 10 : null);
+  const lastEnd = Math.max(0, ...(video ?? []).map((v) => Number(v?.end) || 0));
   return {
+    movingSeconds: Math.round(movingSeconds * 10) / 10,
+    stillSeconds: Math.round(stillSeconds * 10) / 10,
+    graphicSeconds: Math.round(graphicSeconds * 10) / 10,
+    cardSeconds: Math.round(cardSeconds * 10) / 10,
+    movingShare: pictureSeconds ? Math.round((movingSeconds / pictureSeconds) * 1000) / 10 : null,
+    movingPct: pct(movingSeconds), stillPct: pct(stillSeconds), graphicPct: pct(graphicSeconds + cardSeconds),
+    medianClipSeconds: sortedClips.length ? Math.round(sortedClips[Math.floor(sortedClips.length / 2)] * 10) / 10 : null,
+    cutsPerMinute: lastEnd > 0 ? Math.round(((video ?? []).length / (lastEnd / 60)) * 10) / 10 : null,
     segments: (video ?? []).length,
     pictures: clips.length,
     distinct: starts.size,
@@ -262,3 +288,12 @@ export function enforceVariety(video, o = {}) {
 }
 
 /** @typedef {ReturnType<typeof enforceVariety>["report"]} VarietyReport */
+
+/**
+ * The film's clips line (Box 8): "clips: moving X% still Y% graphic Z%, median clip 4.2 s, 13 picture changes/min".
+ * @param {ReturnType<typeof footageUse>} u
+ */
+export function clipsLine(u) {
+  const f = (/** @type {number | null} */ n, /** @type {string} */ unit = "") => (n === null ? "n/a" : `${n}${unit}`);
+  return `clips: moving ${f(u.movingPct, "%")} still ${f(u.stillPct, "%")} graphic ${f(u.graphicPct, "%")}, median clip ${f(u.medianClipSeconds, " s")}, ${f(u.cutsPerMinute)} picture changes/min`;
+}
