@@ -38,6 +38,9 @@ describes the job, and add it to the roster (place 1) so it is never lost.
 | Picture in the story's place | `render/film-agents.mjs` `storyPlace` | code |
 | Picture names its line (BIG-6) | `render/film-agents.mjs` `pictureMatch` + `engine/src/picture-engine.mjs` (`namesLine`, `pictureAudit`, `matchGate`): 85 % floor, stock within the measured share + 10 points, a refused line gets a designed graphic | code |
 | The top films' own visual recipe (BIG-6) | `engine/src/visual-recipe.mjs` + `tools/research/measure-visuals.mjs` (storyboard stills, captions, local eyes) → `engine/data/craft-ledger.json` targets | code |
+| How the top films hold a viewer (BIG-8) | `engine/src/visual-recipe.mjs` `holdRecipeOf` + the same `tools/research/measure-visuals.mjs` run: first stake, promise kept, loops and payoffs, re-hook spacing, no-fact and no-change stretches, interrupts, clocks, ending → `engine/data/craft-ledger.json` targets (weekly, `youtube-watch.yml`) | code |
+| The holding rules on every voice film (BIG-8) | `engine/src/holding.mjs` (`applyHolding`, `holdMarkdown`): promise card, flash-forward cold open, loop markers, clock, chapter cards, no slow zone, sound hits, ending — each carved out of the scene's own picture time, in `local/voice-film.mjs` before the edit | code |
+| The predicted holding curve and its gate (BIG-8) | `engine/src/retention-proxy.mjs` (`holdingCurve`, `holdingVerdict`, `holdFindings`) → `voice-boss.mjs` re-plans the worst windows once → `render/release-gate.mjs` blocks a film below the floor → `hold.json`, `delivery.md`, the film page | code |
 | V5 edit (cuts, transitions, sound hits) | `engine/src/edit-director.mjs` `directEdit` + role-craft V5 (Edit-Grammar) | brain + code |
 | Pacing and sound | `engine/src/pacing.mjs`, `render/dynamics.mjs`, `sound-kit.mjs`, `music-kit.mjs` | code |
 | Graphics (maps, numbers, mechanisms) | `render/graphics/from-shot.mjs`, `motion-kit.mjs`, `maps.mjs` | code |
