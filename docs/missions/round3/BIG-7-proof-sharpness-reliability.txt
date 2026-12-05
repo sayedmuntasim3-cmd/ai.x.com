@@ -6,7 +6,7 @@ Do this after BIG-6 and BIG-3.
 
 PART 1 (after Part 2). Proof loop on real films (the Boss's frame-by-frame review, made code)
 - Run the voice film (voice-film.yml) for 3 voices in docs/voices: Hyatt, Deepwater, and one other. The Worker's ticket path: see render/voice-runner.mjs and recent runs' inputs.
-- For each film, a script (extend render/film-judge.mjs or local/health-report.mjs) writes film.proof.md with these numbers:
+- NO DOUBLE WORK: BIG-2 Part 3 builds the score card. Add these numbers to THAT score card (one card, one module). film.proof.md is only its readable copy. Numbers:
   - distinct pictures / shots;
   - shots whose picture names the line's subject;
   - black or blank frames;

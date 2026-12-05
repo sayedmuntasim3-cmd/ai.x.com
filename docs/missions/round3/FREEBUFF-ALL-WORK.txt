@@ -7,6 +7,7 @@ That means the hook in the first 30 s, attention every few seconds, a picture th
 A film is Ready only at 8/10 or more. Target 9/10. Never promise views.
 
 RULES (always):
+- NO DOUBLE WORK: before each part, check git log and the logs of the other BIG tasks. If a piece is already on main, verify it and extend it. One measuring tool (build-craft-ledger.mjs), one attention/holding curve (retention-proxy.mjs), one score card (BIG-2), one thumbnail style file (engine/data/thumbnail-style.json).
 - Voiceover → video is THE product (local/voice-film.mjs, voice-film.yml). Every change must show in a real voice film.
 - REUSE FIRST: git grep the job word; if code exists, wire and fix it. No second copies (scripts/dup-guard.mjs fails the build).
 - Delete NOTHING (no file, module or branch). Free only. Never lower a gate, critic or test threshold. Never change the landing look.

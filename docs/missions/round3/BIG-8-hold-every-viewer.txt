@@ -13,6 +13,7 @@ Do this after BIG-6, BIG-3 polish and BIG-5.
 THE OWNER RECORDS THE WORDS. The film must make them impossible to leave. Never rewrite or reorder his narration: the picture, graphics, sound and edit do the work. The script coach (BIG-4) only advises before he records.
 
 PART 1. Measure how the top films hold viewers (facts, not guesses)
+- NO DOUBLE WORK: add these measures to the SAME tool and run as BIG-6 Part 1 (tools/research/build-craft-ledger.mjs + youtube-watch.yml). Skip any measure BIG-6 already stored.
 - From the craft ledger's 30 top films, use the BIG-6 Part 1 frames and the public caption tracks.
 - Measure per film:
   - seconds to the first sight of the disaster;
@@ -29,6 +30,7 @@ PART 1. Measure how the top films hold viewers (facts, not guesses)
 - Store them as targets in craft-ledger.json, and refresh them in the Monday youtube-watch job.
 
 PART 2. The holding rules, applied to every voice film automatically
+- ALREADY DONE by PR #231 (verify in a real film, fix if broken, do not rebuild): question cards for open loops, the stat card by 0:20, the stake card, the title near 0:30, re-hooks, panel-leave scenes re-planned. NEW in this part: thumbnail continuity, flash-forward, on-screen clock, chapter cards, music arc, no slow zone, the ending.
 - Thumbnail → film continuity: the thumbnail's picture or its promise is on screen within the first 15 s (top films keep the click's promise at once).
 - Flash-forward cold open: when the opening lines tell the backstory, the first 3-8 s show the disaster's most striking TRUE picture or its animation under the voice, then return. This is the picture only; his words never move.
 - Every open loop the narration opens gets a visible marker (question card / freeze). Its payoff gets a matching visual answer. Loops still unpaid at the end are reported to the script coach.
@@ -41,6 +43,7 @@ PART 2. The holding rules, applied to every voice film automatically
 - The ending: the last 20 s carry the strongest closing image and an end-screen-safe area for the next-video card. No early "outro" drop.
 
 PART 3. The retention gate (predict before release, as close as code can)
+- NO DOUBLE WORK: BIG-5 Part 4 builds the attention curve every 5 s. This part adds the gate and the targets ON THAT SAME curve (one curve, one module). Do not build a second curve.
 - Extend retention-proxy.mjs into a predicted holding curve per 5 s for the whole film, from the Part 2 events, the BIG-5 attention points and the BIG-6 picture match.
 - Compare it with the Part 1 targets. A window below target goes to voice-boss.mjs to be re-planned once (stronger picture, animation, card, interrupt or sound).
 - Fail the release when the predicted first-30 s hold or the midpoint hold is below target after the re-plan, with a plain reason in en + bn.
