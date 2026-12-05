@@ -80,7 +80,7 @@ const DETAIL = /\b(connection|rod|rods|hanger|bolt|bolts|weld\w*|beam|joint|supp
 const GENERIC = /^(the|a|an|of|in|on|at|and|disaster|collapse|collapsed|explosion|failure|fire|accident|crash|spill|sinking|flood|tragedy|incident|walkway|walkways|bridge|dam|tower|building|hotel|plant|mine|rig|ship|story|history|\d{4}|\d+)$/i;
 
 /** Pictures that are not photographs of the place or the event. */
-const NOT_A_PHOTO = /\b(chart|organi[sz]ational|diagram|schematic|map|locator|logo|emblem|seal of|document|letter|memo|page \d|pdf|cover|signature|portrait|headshot|infographic|graph|table)\b/i;
+const NOT_A_PHOTO = /\b(chart|organi[sz]ational|diagram|schematic|maps?|locator|logo|emblem|seal of|document|letter|memo|page \d|pdf|cover|signature|portrait|headshot|infographic|graph|table|closure|boundary|trajectory|forecast|satellite image)\b/i;
 
 /** @param {string} s */
 const toks = (s) => String(s ?? "").toLowerCase().replace(/[^\p{L}\p{N} ]+/gu, " ").split(/\s+/).filter(Boolean);
@@ -133,12 +133,13 @@ export function rankThumbPictures(pictures, topic) {
     if (fit.on < 0.5) continue;
     // The left of the seam is a real photograph: never a chart, map, logo, page or document (Deepwater's redo picked
     // an organisational chart as "the failed part").
-    if (NOT_A_PHOTO.test(`${p.title ?? ""} ${p.description ?? ""}`)) continue;
+    // Its Commons categories count too: a NOAA closure map's title says "Fishing Closure", its category says "Maps".
+    if (NOT_A_PHOTO.test(`${p.title ?? ""} ${p.description ?? ""}`) || (p.tags ?? []).some((t) => /^maps?\b|\bmaps of\b|\bcharts?\b|\bdiagrams?\b|\blogos?\b/i.test(t))) continue;
     if (Math.min(Number(p.width) || 0, Number(p.height) || 0) < 300) continue;
     out[fit.role].push({ ...p, fit });
   }
   // A scanned report figure ("Figure 5.6 - NARA") is real but carries its page border and label: a photo is preferred.
-  const score = (/** @type {any} */ p) => p.fit.on * 2 + (p.fit.landscape ? 1 : 0) + Math.min(1, p.fit.pixels / 1.5e6) + (p.source === "bank" ? 0.5 : 0) - (/\b(fig|figure)\b|\bNARA\b/i.test(String(p.title ?? "")) ? 0.8 : 0);
+  const score = (/** @type {any} */ p) => p.fit.on * 2 + (p.fit.landscape ? 1 : 0) + Math.min(1, p.fit.pixels / 1.5e6) + (p.source === "bank" ? 0.5 : 0) - (/\b(fig|figure)\b|\bNARA\b/i.test(String(p.title ?? "")) ? 1.6 : 0);
   for (const k of /** @type {const} */ (["event", "detail", "place"])) out[k].sort((a, b) => score(b) - score(a));
   return out;
 }
@@ -185,7 +186,8 @@ const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "
 export function seamReadout(o) {
   const text = String(o.narration ?? "").replace(/(\d) ([,.]\d)/g, "$1$2");
   const year = /\b(1[89]\d\d|20\d\d)\b/.exec(String(o.topic ?? ""))?.[1];
-  const re = /\b(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{1,2}),?\s+(1[89]\d\d|20\d\d)\b/g;
+  // "April 20th, 2010" or "April 20, 2010": the first date of the event's year the film says (its opening states it).
+  const re = /\b(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(1[89]\d\d|20\d\d)\b/g;
   let date = "";
   for (const m of text.matchAll(re)) { if (!year || m[3] === year) { date = `${Number(m[2])} ${MONTHS[["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"].indexOf(m[1])]} ${m[3]}`; break; } }
   const toll = /\b(\d{1,3}(?:,\d{3})*)\s+(?:people|men|women|workers|lives)?\s*(?:were\s+)?(?:died|dead|killed|lost)\b/i.exec(text)?.[1];

@@ -65,3 +65,15 @@ test("the Seam's read-out is one fact the film says, never a repeat of the words
   assert.equal(seamReadout({ narration, topic, words: "A SMALL CHANGE" })?.text, "114 LOST · 17 JUL 1981");
   assert.equal(seamReadout({ narration: "No dates here.", topic: "X", words: "A B" }), null, "nothing said, nothing shown");
 });
+
+test("Deepwater redo, 4 Dec: the event's own date (ordinal 'April 20th'), and a NOAA closure map is never a picture", async () => {
+  const { rankThumbPictures, seamReadout } = await import("../src/thumb-variants.mjs");
+  const said = "On the night of April 20th, 2010, the rig exploded. Eleven men died. On July 15, 2010, the well was capped.";
+  assert.equal(seamReadout({ narration: said, topic: "Deepwater Horizon, 2010", words: "11 DEAD" })?.text, "20 APR 2010");
+  const r = rankThumbPictures([
+    { title: "Deepwater Horizon Oil Spill Fishing Closure 2010-05-25", url: "map", width: 1650, height: 1275, tags: ["Maps of the Deepwater Horizon oil spill"] },
+    { title: "Figure 5.30 a - NARA - 70172364", description: "Deepwater Horizon wreckage", url: "fig", width: 3019, height: 2384 },
+    { title: "Deepwater Horizon offshore drilling unit on fire 2010", url: "fire", width: 1600, height: 1200 },
+  ], "Deepwater Horizon, 2010");
+  assert.deepEqual(r.event.map((p) => p.url), ["fire", "fig"], "the map is out; a photo ranks above a report scan");
+});
