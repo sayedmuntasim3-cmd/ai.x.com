@@ -79,6 +79,9 @@ const DETAIL = /\b(connection|rod|rods|hanger|bolt|bolts|weld\w*|beam|joint|supp
 /** Words a topic name shares with every other disaster: never enough on their own to say a picture is of this one. */
 const GENERIC = /^(the|a|an|of|in|on|at|and|disaster|collapse|collapsed|explosion|failure|fire|accident|crash|spill|sinking|flood|tragedy|incident|walkway|walkways|bridge|dam|tower|building|hotel|plant|mine|rig|ship|story|history|\d{4}|\d+)$/i;
 
+/** Pictures that are not photographs of the place or the event. */
+const NOT_A_PHOTO = /\b(chart|organi[sz]ational|diagram|schematic|map|locator|logo|emblem|seal of|document|letter|memo|page \d|pdf|cover|signature|portrait|headshot|infographic|graph|table)\b/i;
+
 /** @param {string} s */
 const toks = (s) => String(s ?? "").toLowerCase().replace(/[^\p{L}\p{N} ]+/gu, " ").split(/\s+/).filter(Boolean);
 
@@ -128,19 +131,24 @@ export function rankThumbPictures(pictures, topic) {
   for (const p of pictures ?? []) {
     const fit = pictureRole(p, topic);
     if (fit.on < 0.5) continue;
+    // The left of the seam is a real photograph: never a chart, map, logo, page or document (Deepwater's redo picked
+    // an organisational chart as "the failed part").
+    if (NOT_A_PHOTO.test(`${p.title ?? ""} ${p.description ?? ""}`)) continue;
     if (Math.min(Number(p.width) || 0, Number(p.height) || 0) < 300) continue;
     out[fit.role].push({ ...p, fit });
   }
-  const score = (/** @type {any} */ p) => p.fit.on * 2 + (p.fit.landscape ? 1 : 0) + Math.min(1, p.fit.pixels / 1.5e6) + (p.source === "bank" ? 0.5 : 0);
+  // A scanned report figure ("Figure 5.6 - NARA") is real but carries its page border and label: a photo is preferred.
+  const score = (/** @type {any} */ p) => p.fit.on * 2 + (p.fit.landscape ? 1 : 0) + Math.min(1, p.fit.pixels / 1.5e6) + (p.source === "bank" ? 0.5 : 0) - (/\b(fig|figure)\b|\bNARA\b/i.test(String(p.title ?? "")) ? 0.8 : 0);
   for (const k of /** @type {const} */ (["event", "detail", "place"])) out[k].sort((a, b) => score(b) - score(a));
   return out;
 }
 
 /**
  * The three thumbnail concepts of a film, each a different idea (YouTube's Test & Compare needs a real choice):
- *   TH-A stake:     the strongest picture of the event, one ring on the focal point, the key number ("114 DEAD");
- *   TH-B mechanism: the failed part, photo turning into a cyan drawing at the seam, the cause ("A SMALL CHANGE");
- *   TH-C story:     before | after, split, the story line ("THEY CAME TO DANCE").
+ *   TH-A stake:     the strongest picture of the event, the key number ("114 DEAD");
+ *   TH-B mechanism: the failed part, the cause ("A SMALL CHANGE");
+ *   TH-C story:     another picture of the event or the place, the story line ("THEY CAME TO DANCE").
+ * All three are drawn in The Seam (see below).
  * A concept with no picture for its role borrows the next best (never an off-topic one); with no true picture at
  * all the caller falls back to the film's own frames. Pure.
  * @param {{ pictures: ReturnType<typeof rankThumbPictures>, words: string[] }} o
@@ -156,9 +164,38 @@ export function thumbConcepts(o) {
   // "Before" is only ever a picture of the place itself, never a second wreck dressed as one.
   const before = place.length ? take(place) : null;
   const fallbackFor = (/** @type {any} */ p) => p ?? any[0] ?? null;
+  // Every variant is the channel's one signature, "The Seam" (decided 3 Dec from 72 top-channel thumbnails,
+  // docs/research/THUMBNAIL-STYLE.md section 4): the real frame left, its cyan drawing right, one orange ring on the
+  // seam, a read-out, at most four huge words on the navy plate. The variants differ in picture, words and lean.
   return [
-    { id: "TH-A", concept: "stake", layout: "full", words: o.words[0] ?? "", picture: fallbackFor(a), ring: true },
-    { id: "TH-B", concept: "mechanism", layout: "seam", words: o.words[1] ?? "", picture: fallbackFor(b ?? a), ring: true },
-    { id: "TH-C", concept: "story", layout: before && after ? "split" : "full", words: o.words[2] ?? "", picture: fallbackFor(after ?? a), before: before && after ? before : null, ring: false },
+    { id: "TH-A", concept: "stake", layout: "seam", seamTop: 700, words: o.words[0] ?? "", picture: fallbackFor(a), ring: true },
+    { id: "TH-B", concept: "mechanism", layout: "seam", seamTop: 660, words: o.words[1] ?? "", picture: fallbackFor(b ?? a), ring: true },
+    { id: "TH-C", concept: "story", layout: "seam", seamTop: 720, words: o.words[2] ?? "", picture: fallbackFor(after ?? before ?? a), before: null, ring: true },
   ];
+}
+
+const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+
+/**
+ * The Seam's mono read-out: one sourced fact the film says (its date, its toll), never needed to understand the
+ * picture and never a repeat of the words ("114 DEAD" on the plate -> "17 JUL 1981 · KANSAS CITY"). Pure.
+ * @param {{ narration: string, topic: string, words: string }} o
+ * @returns {{ text: string, source: string } | null}
+ */
+export function seamReadout(o) {
+  const text = String(o.narration ?? "").replace(/(\d) ([,.]\d)/g, "$1$2");
+  const year = /\b(1[89]\d\d|20\d\d)\b/.exec(String(o.topic ?? ""))?.[1];
+  const re = /\b(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{1,2}),?\s+(1[89]\d\d|20\d\d)\b/g;
+  let date = "";
+  for (const m of text.matchAll(re)) { if (!year || m[3] === year) { date = `${Number(m[2])} ${MONTHS[["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"].indexOf(m[1])]} ${m[3]}`; break; } }
+  const toll = /\b(\d{1,3}(?:,\d{3})*)\s+(?:people|men|women|workers|lives)?\s*(?:were\s+)?(?:died|dead|killed|lost)\b/i.exec(text)?.[1];
+  const place = String(o.topic ?? "").split(",").slice(1).map((x) => x.trim()).find((x) => x && !/^\d+$/.test(x)) ?? "";
+  const words = String(o.words ?? "").toUpperCase();
+  /** @type {string[]} */
+  const parts = [];
+  if (toll && !words.includes(toll)) parts.push(`${toll} LOST`);
+  if (date) parts.push(date);
+  if (parts.length < 2 && place && `${parts.join(" · ")} · ${place}`.length <= 28) parts.push(place.toUpperCase());
+  const out = parts.join(" · ").slice(0, 28).trim();
+  return out && /\d/.test(out) ? { text: out, source: "said in the film's narration" } : null;
 }

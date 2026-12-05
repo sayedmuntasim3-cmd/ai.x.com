@@ -25,7 +25,7 @@ import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { parseArgs } from "node:util";
 import { filmThumbWords, thumbnailStyleCheck } from "../engine/src/packaging.mjs";
-import { rankThumbPictures, thumbConcepts } from "../engine/src/thumb-variants.mjs";
+import { rankThumbPictures, seamReadout, thumbConcepts } from "../engine/src/thumb-variants.mjs";
 import { run } from "./render-film.mjs";
 import { findFont } from "./shorts.mjs";
 import { composeThumbnail } from "./thumb-compose.mjs";
@@ -188,9 +188,14 @@ export async function trueThumbnails(o) {
   for (const c of concepts) {
     if (!c.picture?.file) { refused.push({ id: c.id, refused: [{ id: "no-picture", why: "no true picture for this concept" }] }); continue; }
     const file = join(o.out, `film.${c.id}.jpg`);
-    const r = await composeThumbnail({ concept: c, file, work, font: findFont(o.font) ?? undefined, ffmpeg: o.ffmpeg });
+    const datum = seamReadout({ narration, topic, words: c.words });
+    const r = await composeThumbnail({ concept: c, file, work, font: findFont(o.font) ?? undefined, ffmpeg: o.ffmpeg, readout: datum?.text });
+    // The channel's style decides (engine/src/thumbnail-style.mjs checkThumbnailPlan via thumbnailStyleCheck): the
+    // words' measured size, their count, the title, the read-out's source. A broken rule is refused, never shipped.
+    const gate = thumbnailStyleCheck({ words: r.words, ...(datum ? { datum } : {}) }, { style: THUMBNAIL_STYLE, title: kit?.title ?? topic, wordHeightPct: Math.round((r.size / 720) * 1000) / 10 });
+    for (const b of gate.broken) r.problems.push(`style ${b.id}: ${b.why}`);
     if (r.problems.length) { refused.push({ id: c.id, refused: r.problems.map((why) => ({ id: "measured", why })) }); continue; }
-    thumbnails.push({ ...r, frameFrom: c.picture.page || c.picture.title, credit: { title: c.picture.title, page: c.picture.page ?? "", license: c.picture.license ?? "", creator: c.picture.creator ?? "" }, ...(c.before ? { before: { title: c.before.title, page: c.before.page ?? "", license: c.before.license ?? "" } } : {}) });
+    thumbnails.push({ ...r, style: { score: gate.score, unmeasured: gate.unmeasured }, datum, frameFrom: c.picture.page || c.picture.title, credit: { title: c.picture.title, page: c.picture.page ?? "", license: c.picture.license ?? "", creator: c.picture.creator ?? "" }, ...(c.before ? { before: { title: c.before.title, page: c.before.page ?? "", license: c.before.license ?? "" } } : {}) });
     log(`thumbnail ${c.id} (${c.concept}): "${r.words}" on ${c.picture.title}, contrast ${r.contrast}:1, ${r.phonePx} px on a phone`);
   }
   for (const t of thumbnails) copyFileSync(t.file, join(o.out, `thumb-${t.id.replace("TH-", "")}.jpg`));

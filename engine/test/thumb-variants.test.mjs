@@ -49,8 +49,19 @@ test("a thumbnail picture must name its subject; roles and three different conce
   assert.deepEqual(concepts.map((c) => c.concept), ["stake", "mechanism", "story"]);
   assert.equal(concepts[0].picture.url, "a");
   assert.equal(concepts[1].picture.url, "b");
-  assert.equal(concepts[1].layout, "seam");
-  // Before | after needs two pictures; with one left it is drawn full, never with an off-topic one.
-  assert.ok(["split", "full"].includes(concepts[2].layout));
-  assert.equal(concepts.filter((c) => c.ring).length, 2, "one ring each on the stake and the mechanism, none on the story");
+  // Every variant is The Seam (THUMBNAIL-STYLE.md section 4), one ring each, the seam's lean inside 640-720.
+  assert.ok(concepts.every((c) => c.layout === "seam" && c.ring && c.seamTop >= 640 && c.seamTop <= 720));
+  assert.equal(new Set(concepts.map((c) => c.picture.url)).size, 3, "three different real pictures");
+  // A chart or a document is never the left of the seam (the Deepwater redo picked an organisational chart).
+  const docs = rankThumbPictures([{ title: "Deepwater Horizon Organizational Chart", url: "o", width: 1600, height: 1200 }, { title: "Deepwater Horizon location map", url: "m", width: 1600, height: 1200 }], "Deepwater Horizon, 2010");
+  assert.equal(docs.event.length + docs.detail.length + docs.place.length, 0);
+});
+
+test("the Seam's read-out is one fact the film says, never a repeat of the words", async () => {
+  const { seamReadout } = await import("../src/thumb-variants.mjs");
+  const narration = "On the evening of July 17, 1981, about 1 ,600 people packed the lobby. In the end, 114 people died.";
+  const topic = "Hyatt Regency walkway collapse, Kansas City, 1981";
+  assert.deepEqual(seamReadout({ narration, topic, words: "114 DEAD" }), { text: "17 JUL 1981 · KANSAS CITY", source: "said in the film's narration" });
+  assert.equal(seamReadout({ narration, topic, words: "A SMALL CHANGE" })?.text, "114 LOST · 17 JUL 1981");
+  assert.equal(seamReadout({ narration: "No dates here.", topic: "X", words: "A B" }), null, "nothing said, nothing shown");
 });
