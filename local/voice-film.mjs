@@ -66,6 +66,7 @@ import { bossReviewMarkdown, bossReviewRound } from "../engine/src/voice-boss.mj
 import { checkLoops, formatLedger, identifyLoops } from "../engine/src/open-loops.mjs";
 import { ATTENTION, attentionCurve } from "../engine/src/retention-proxy.mjs";
 import { syncAudit, syncFindings } from "../engine/src/sync-audit.mjs";
+import { attentionWindows, attentionRules } from "../engine/src/attention.mjs";
 import { workerBrain } from "../render/voice-runner.mjs";
 import { musicCreditsFromRun } from "../render/music-kit.mjs";
 
@@ -747,6 +748,27 @@ export async function pictures(o) {
       crew.agents.push(attentionReport);
       crew.shotFindings = [...(crew.shotFindings ?? []), ...syncReport.findings, ...attention.findings];
       planMessages.push(msg("voice.attention", { score: attention.score, weak: attention.weak.length, changes: Math.round(attention.changedShare * 100) }));
+    }
+    // The attention rules (BIG-5 part 4, engine/src/attention.mjs): craft-ledger checks on the shot plan —
+    // first-30s picture change every 2-3s, disaster by 10s, concrete number by 20s, no 15s gap, re-hook every 2-3 min.
+    // attention-rules.json is the machine record; failures feed the Boss round as findings.
+    const _aw = attentionWindows({
+      duration: plan.shots.reduce((m, /** @type {any} */ x) => Math.max(m, Number(x.end) || 0), 0),
+      shots: plan.shots,
+      words: u.scenes.flatMap((/** @type {any} */ s) => s.words ?? []),
+      sfx: [],
+      openLoops: loops.map((/** @type {any} */ l) => ({ time: Number(l?.time ?? l?.at ?? 0) })),
+    });
+    const _ar = attentionRules({
+      duration: plan.shots.reduce((m, /** @type {any} */ x) => Math.max(m, Number(x.end) || 0), 0),
+      shots: plan.shots,
+      words: u.scenes.flatMap((/** @type {any} */ s) => s.words ?? []),
+      sfx: [],
+      openLoops: loops.map((/** @type {any} */ l) => ({ time: Number(l?.time ?? l?.at ?? 0) })),
+    });
+    await writeFile(join(o.out, "attention-rules.json"), JSON.stringify({ windows: _aw.windows, totalScore: _aw.totalScore, avgScore: _aw.avgScore, rules: _ar, failures: _ar.failures }, null, 1));
+    if (crew && _ar.failures.length) {
+      crew.shotFindings = [...(crew.shotFindings ?? []), ..._ar.failures.map((f) => ({ code: "attention.rule", severity: "warn", note: f }))];
     }
   }
   // The run folder the renderer reads (render/render-film.mjs --run <out> --one-track <recording> --words words.json).
