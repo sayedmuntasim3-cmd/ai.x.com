@@ -82,5 +82,9 @@ export async function safeClipWindow(o) {
     return { start: at, moved: false, clean: false, problem: `the clip could not be probed (${String(/** @type {any} */ (error)?.message ?? error).slice(0, 160)})`, probed: false };
   }
   const plan = planStart(probe, { from: at, need, limit: o.limit ?? SEARCH_AHEAD_SECONDS });
-  return { start: plan.start, moved: plan.moved, clean: plan.clean, problem: plan.problem, probed: true };
+  // The window's own mid-tone (0-255): the exposure match of BIG-11 Part 1 pulls every picture toward the film's one
+  // mid-grey from this measure, so a cut between two sources never jumps in brightness. Null when unmeasured.
+  const ys = probe.frames.map((f) => Number(f.luma)).filter((n) => Number.isFinite(n)).sort((a, b) => a - b);
+  const luma = ys.length ? ys[Math.floor(ys.length / 2)] : null;
+  return { start: plan.start, moved: plan.moved, clean: plan.clean, problem: plan.problem, probed: true, luma };
 }
