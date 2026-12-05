@@ -1,0 +1,112 @@
+FINISH EVERYTHING THAT IS STILL OPEN. YOU STOP ONLY WHEN EVERY BOX BELOW IS TICKED. IF ANY BOX IS OPEN, YOU DO NOT STOP.
+Repo: sayedmuntasim3-cmd/ai.x.com. Always start from the latest main. Read CLAUDE.md, docs/AGENT_MAP.md and docs/missions/round3/WORK-BOARD.md first.
+
+HOW YOU WORK (read twice)
+- Work through the boxes IN ORDER. One PR per box.
+- After each merge, go straight to the next box. Do not write a summary and wait; do not ask "shall I continue?". Continue.
+- A box is ticked only when ALL of these hold:
+  - the code is merged to main (PR, CI green, preview 200 on /, /studio/, /api/health, production checked);
+  - the voice film (local/voice-film.mjs or voice-film.yml) really calls it;
+  - its test passes.
+  A module that only exists is NOT a ticked box.
+- If you cannot open a PR, push freebuff/<box> and write "branch pushed, no PR". Then continue with the next box. Never stop
+  for this.
+- If a box is blocked by something only the owner can do (a key, a login), write one line "BLOCKED: <why>" in
+  docs/missions/round3/WORK-BOARD.md, and continue with the next box.
+- At the very end, paste the box list into docs/missions/round3/FINISH-LOG.md, with the PR number next to every box.
+  Only then may you stop.
+
+RULES
+- Voiceover → video is THE product.
+- REUSE FIRST: git grep before writing anything. Never a second copy (dup-guard fails the build).
+- Delete nothing. Never lower a gate, critic or test threshold. Free only. Never change the landing look.
+- Every user-facing message goes in engine/src/messages.mjs (en + bn).
+- Merge the latest main into your branch before each PR (other workers merge every hour).
+- BIG-14 (topic packs) is being built in ANOTHER chat right now. Do not touch its files. Build on it only after it is on main.
+
+ALREADY DONE (do not redo): tasks 01-04, BIG-11, #269 (3 modules wired), BIG-13 Part 1 (#271), BIG-16 registry modules (#274),
+#276 (picture memory no longer bans pictures on a small model's doubt).
+
+WHY THIS MATTERS (Hyatt film run 47484258816, 5 Dec)
+- 0 of 104 shots had a picture; the whole film was text cards. 21,853 pictures were found and 21,444 were refused.
+- A 500M local model was asked whether a picture shows "Hyatt Regency walkway collapse, Kansas City". It cannot know which hotel
+  a picture shows, so it said no to 34 of 37.
+- The Hyatt bank holds 72 assets, but only 4 are really the Hyatt.
+- Owner's score: 1/10, not uploadable. These boxes are what turns it into a film.
+
+THE BOXES
+
+[ ] 1. Identity by provenance (BIG-13 Part 2)
+    - bankMediaResult (engine/src/topic-banks.mjs) carries the asset's categories.
+    - bankTrusted passes an asset whose own Commons category or archive series names the event (topic.title or a mustSay
+      phrase).
+    - In rerank.mjs, a Wikimedia, LOC or NARA candidate whose own record names the event the same way is verified by
+      provenance.
+    - Test: the real Hyatt manifest (GET /api/banks/hyatt-regency-walkway/manifest.json) gives more trusted assets than
+      today's 3.
+
+[ ] 2. The small model judges only the KIND
+    - subjectOf (rerank.mjs ~line 1126) sends the beat's visual noun phrase ("steel box beam", "hotel atrium", "collapsed
+      walkway", "rescue workers"), never the event name.
+    - Measure the eyes on 50 labelled pairs (docs/voices lines + shot-script pictures). Choose the cut by the numbers; never
+      just lower it. Put the numbers in MATCH-LOG.md.
+
+[ ] 3. Rebuild the Hyatt bank, then check every bank
+    - scripts/build-bank.mjs and bank-build.yml read the Commons category "Hyatt Regency walkway collapse", its subcategories,
+      and the NARA series "Records Relating to the Kansas City Hyatt Regency Walkway Collapse".
+    - Target: 60+ assets whose own record names the event.
+    - Then run the same check for every topic in BANK_TOPICS. Write the trusted count per topic in MATCH-LOG.md.
+
+[ ] 4. Match score on every shot + the 90% gate (BIG-13 Part 3), shown in My films (en + bn)
+
+[ ] 5. Pictures in under 20 minutes (BIG-13 Part 4)
+    - Today the picture step takes 168-193 minutes.
+    - Per-provider timing, disk cache plus actions/cache, parallel within rate limits, bank first.
+
+[ ] 6. The 217-source registry used by the film (BIG-16 wiring)
+    - engine/data/sources/registry.json has no caller in local/, render/ or engine/src.
+    - Wire its live sources into rerank.mjs and film-media.mjs, inside each source's rate limit. The old lists stay as the
+      fallback.
+    - Log line per film: "sources: N searched, M returned, K used from S sources".
+    - Run sources-check and scout once and commit SOURCES-HEALTH.md.
+
+[ ] 7. BIG-2 Part 2: sound at 10/10 (file BIG-2-autopilot-10-of-10.txt)
+
+[ ] 8. BIG-2 Parts 4-5: never stuck, and the report
+    - A 9-minute voice film finishes in under 60 minutes.
+
+[ ] 9. BIG-7 Part 1: the proof loop on real films. Also wire sharpness.mjs into the picture choice
+    - A soft picture loses to a sharp one of the same subject.
+
+[ ] 10. BIG-4 Part 1: the Script Coach
+    - Land branch freebuff/big4-script-coach (commit 337a8cd): update it with main, fix it, merge it.
+    - Then Part 4, the report.
+
+[ ] 11. BIG-12 Parts 1-5: topic radar in /studio/, packaging, upload, learning (file BIG-12-growth-topics-packaging-upload.txt)
+    - Only a test and a log are on main today.
+    - The thumbnail style is permanent: never change engine/data/thumbnail-style.json.
+
+[ ] 12. BIG-17 Parts 1-5: moving clips like the top films (file BIG-17-moving-clips-like-the-top-films.txt)
+    - Measure the moving share first.
+    - Pick the right seconds of each clip for its words.
+    - Give moving footage a floor.
+    - Split long lines into 4-5 s beats with distinct clip windows.
+    - Add depth motion (parallax) for archive stills.
+
+[ ] 13. The forever loop (FREEBUFF-ALL-WORK.txt item 12)
+    - It runs a real voice film on docs/voices, reads its score card (autopilot + match score + holding curve), opens the
+      next fix by itself, and logs every round in LOOP-LOG.md.
+
+[ ] 14. WIRING.md
+    - Every module from BIG-2 to BIG-17 is listed with "called by the voice film: yes/no".
+    - Every "no" is wired in this box, or the line says why it must not be.
+
+[ ] 15. Proof
+    - Re-run the Hyatt voice film: the studio "retry" button, or POST /api/voice/477c6f27-0bd8-4891-8f16-e18a391d1363/retry
+      with the studio key.
+    - Paste into FINISH-LOG.md: the match score, the most-used picture count, the minutes, and 10 shot pairs
+      (line → picture → source).
+
+YOU ARE DONE ONLY WHEN
+- All 15 boxes are ticked, with PR numbers in FINISH-LOG.md, and production checked.
+- Until then you do not stop.
