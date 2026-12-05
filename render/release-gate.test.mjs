@@ -91,6 +91,23 @@ test("the predicted holding curve blocks a film below the floor, with its number
   }
 });
 
+test("box 10: a measured sound-sync miss beside the report holds the film, in both languages", async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "gate-sound-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const mp4 = join(dir, `${ID}.mp4`);
+  execFileSync("ffmpeg", ["-v", "error", "-f", "lavfi", "-i", "color=c=black:s=160x90:d=2", "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo", "-t", "2", "-shortest", "-c:v", "libx264", "-c:a", "aac", mp4]);
+  const report = join(dir, `${ID}.report.json`);
+  writeFileSync(report, JSON.stringify({ durationSeconds: 2, narratedScenes: 0, voicedScenes: 0, master: { integratedLufs: null, truePeakDbtp: -3, black: [] }, warnings: [] }));
+  /** @type {string[]} */
+  const out = [];
+  writeFileSync(join(dir, `${ID}.sound-score.json`), JSON.stringify({ score: 6.1, gate: { ok: false, problems: ["sync: 1 graphic number(s) off by more than 0.3 s"] } }));
+  assert.equal(await main(["--report", report, "--file", mp4], { print: (l) => out.push(l) }), 1);
+  assert.match(out.join("\n"), /The sound is held: sync: 1 graphic number\(s\) off by more than 0.3 s/);
+  assert.match(out.join("\n"), /সাউন্ড আটকে আছে/);
+  writeFileSync(join(dir, `${ID}.sound-score.json`), JSON.stringify({ score: 9.4, gate: { ok: true, problems: [] } }));
+  assert.equal(await main(["--report", report, "--file", mp4], { print: () => {} }), 0);
+});
+
 test("box 5: a film below 90% picture-to-voice match is held, with the numbers in English and Bengali", async () => {
   const ok = { at: "2026-01-01T00:00:00.000Z", gatesVersion: GATES_VERSION, gates: [{ id: "visual", verdict: "pass" }], release: { allowed: true, blockedBy: [], message: { code: "release.allowed" } } };
   /** @type {string[]} */

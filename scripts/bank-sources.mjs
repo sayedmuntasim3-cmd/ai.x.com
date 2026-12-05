@@ -494,6 +494,19 @@ export function topicRelevant(topic, text, min = 2) {
   return named >= 1 && named + things >= min;
 }
 
+/**
+ * Box 3: do an item's own categories (Commons categories, a National Archives series) name the event? A full name or a
+ * long alias, or a `mustSay` phrase of the topic, in one category is provenance the eyes cannot see.
+ * @param {any} topic @param {string[]} categories
+ */
+export function categoriesNameEvent(topic, categories) {
+  const squash = (/** @type {any} */ x) => ` ${String(x ?? "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim()} `;
+  const hay = squash((categories ?? []).join(" | "));
+  // A namesake-prone topic (mustSay) trusts its full title and mustSay phrases only; its short aliases name 200 hotels.
+  const names = [topic?.title, ...(topic?.mustSay?.length ? topic.mustSay : (topic?.aliases ?? []).filter((a) => String(a).length >= 8))].map(squash).filter((n) => n.trim().length >= 8);
+  return names.some((n) => hay.includes(n));
+}
+
 /** A third-party or in-copyright mark anywhere in an item's own text. @param {string} text */
 const copyrightMark = (text) => /©|\(c\)|copyright\s*(?:\(c\)|by|©)|all rights reserved|getty|reuters|associated press|shutterstock/i.test(text);
 

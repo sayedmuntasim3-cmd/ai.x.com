@@ -68,3 +68,34 @@ test("a fully black clip is refused, so the shot takes a card instead of a black
   assert.equal(win.clean, false);
   assert.match(win.problem, /black stretch/);
 });
+
+test("box 8: pickBestWindow starts on the scene cut inside the clip part that matches, and skips black", async () => {
+  const { pickBestWindow } = await import("./clip-probe.mjs");
+  const sims = [0.1, 0.1, 0.1, 0.1, 0.3, 0.3, 0.3, 0.3];
+  const w = pickBestWindow({ sims, seconds: 3, cuts: [4.0], duration: 8 });
+  assert.ok(w && w.sourceIn >= 4 && w.sourceIn <= 5, `starts inside the matching half, got ${w?.sourceIn}`);
+  assert.equal(w?.cutAt, 4);
+  const black = pickBestWindow({ sims, seconds: 3, regions: [{ start: 4, end: 8, duration: 4 }], duration: 8 });
+  assert.ok(black && black.sourceIn < 1.5, "a window with black inside is dropped, so the first half is used");
+  assert.equal(pickBestWindow({ sims: [], seconds: 3 }), null);
+});
+
+test("box 8: a synthetic clip (colour A 4 s, colour B 4 s) with a sentence that matches B starts inside B; an unreadable clip says why", async () => {
+  const { mkdtempSync, rmSync } = await import("node:fs");
+  const { join } = await import("node:path");
+  const { tmpdir } = await import("node:os");
+  const { execFileSync } = await import("node:child_process");
+  const { bestWindow } = await import("./clip-probe.mjs");
+  const dir = mkdtempSync(join(tmpdir(), "bw-"));
+  try {
+    const clip = join(dir, "ab.mp4");
+    execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-f", "lavfi", "-i", "color=c=red:s=320x180:r=10:d=4", "-f", "lavfi", "-i", "color=c=blue:s=320x180:r=10:d=4", "-filter_complex", "[0][1]concat=n=2:v=1:a=0", "-pix_fmt", "yuv420p", clip]);
+    const asksBlue = async (/** @type {string[]} */ files) => files.map((_, i) => (i >= 4 ? 0.9 : 0.1));
+    const got = await bestWindow({ file: clip, seconds: 3, sentence: "the blue part", score: asksBlue });
+    assert.equal(got.ok, true);
+    if (got.ok) { assert.ok(got.sourceIn >= 4 - 0.01 && got.sourceIn <= 5.01, `window starts in B, got ${got.sourceIn}`); assert.ok(got.framesRead >= 7); }
+    const bad = await bestWindow({ file: join(dir, "missing.mp4"), seconds: 3, sentence: "x", score: asksBlue });
+    assert.equal(bad.ok, false);
+    if (!bad.ok) assert.ok(bad.reason.length > 0);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});

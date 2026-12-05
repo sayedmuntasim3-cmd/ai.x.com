@@ -8,7 +8,7 @@
  * 45-minute film never drifts by a frame however many cuts it has.
  */
 import { paceVideo } from "./pacing.mjs";
-import { enforceVariety, poolFromCandidates } from "./footage-variety.mjs";
+import { enforceVariety, footageUse, poolFromCandidates } from "./footage-variety.mjs";
 import { logoSource } from "./logo-source.mjs";
 import { formatCaptions } from "./captions.mjs";
 import { EDIT_SOUNDS } from "./edit-director.mjs";
@@ -19,7 +19,7 @@ import { MOTION_PROFILES, decideMove, governTransitions, motionLevel, motionRepo
 
 /**
  * @typedef {import("./film-media.mjs").ChapterMedia} ChapterMedia
- * @typedef {{ id: string, scene: string, shot: number, start: number, end: number, frames: number, type: "clip" | "card" | "black", url: string | null, sourcePageUrl: string | null, licence: string | null, motion: "push" | "none", text: string, title: string, chip: string, brief: string, sourceIn?: number, relevance?: number, held?: boolean, counter?: boolean, style?: "plain" | "paper", kinetic?: boolean, split?: string[], fadeIn?: number, fadeOut?: number, speed?: number, chapterTitle?: string, still?: boolean, transition?: Transition, punchIns?: number[], shakes?: number[], fileHash?: string, highlight?: string, chart?: Chart, frame?: "print", focus?: "left" | "right" | "top" | "bottom" | "center", move?: import("./motion.mjs").Move, shotType?: string, graphic?: { template: string, data: any }, kit?: boolean, map?: { lat: number, lon: number, label: string, to?: { lat: number, lon: number, label: string } } }} VideoSegment
+ * @typedef {{ id: string, scene: string, shot: number, start: number, end: number, frames: number, type: "clip" | "card" | "black", url: string | null, sourcePageUrl: string | null, licence: string | null, motion: "push" | "none", text: string, title: string, chip: string, brief: string, sourceIn?: number, relevance?: number, held?: boolean, counter?: boolean, style?: "plain" | "paper", kinetic?: boolean, split?: string[], fadeIn?: number, fadeOut?: number, speed?: number, chapterTitle?: string, still?: boolean, sourceTitle?: string, transition?: Transition, punchIns?: number[], shakes?: number[], fileHash?: string, highlight?: string, chart?: Chart, frame?: "print", focus?: "left" | "right" | "top" | "bottom" | "center", move?: import("./motion.mjs").Move, shotType?: string, graphic?: { template: string, data: any }, kit?: boolean, map?: { lat: number, lon: number, label: string, to?: { lat: number, lon: number, label: string } } }} VideoSegment
  * @typedef {"whip" | "slide" | "zoom" | "flash" | "glitch" | "leak" | "iris" | "wipe" | "blur"} Transition
  *   punchIns / shakes (on a segment): seconds from the segment's start where the Edit Director punches in or shakes the camera;
  *   highlight: words on a card swept by a highlighter (paper) or an underline (FX-HIGHLIGHT); chart: an animated bar chart (FX-CHART);
@@ -44,7 +44,7 @@ import { MOTION_PROFILES, decideMove, governTransitions, motionLevel, motionRepo
  * @typedef {{ token: string, kind: "bed" | "hit", scene: string, start: number, end: number, under?: boolean }} SoundEvent
  *   `under: true` is a cue that plays under a spoken line (no gap was near): the mix levels it down, the critic still sees the moment marked.
  *   bed: ambience under the whole scene; hit: a one-shot from start (end is the scene's end)
- * @typedef {{ width: number, height: number, fps: number, durationSeconds: number, frames: number, video: VideoSegment[], narration: NarrationItem[], captions: Caption[], music: MusicSegment[], sfx: SoundEvent[], look: FilmLook, notes: string[], breaths?: { start: number, end: number }[], stats: { clips: number, cards: number, black: number, scenes: number }, timing?: { plannedSeconds: number, fittedSeconds: number, stretched: number, shortened: number, grownChapters: number, skipped: string[] }, sound?: { moved: { token: string, from: number, to: number }[], dropped: { token: string, at: number }[] }, motion?: ReturnType<typeof motionReport>, variety?: import("./footage-variety.mjs").VarietyReport }} Timeline
+ * @typedef {{ width: number, height: number, fps: number, durationSeconds: number, frames: number, video: VideoSegment[], narration: NarrationItem[], captions: Caption[], music: MusicSegment[], sfx: SoundEvent[], look: FilmLook, notes: string[], breaths?: { start: number, end: number }[], stats: { clips: number, cards: number, black: number, scenes: number }, timing?: { plannedSeconds: number, fittedSeconds: number, stretched: number, shortened: number, grownChapters: number, skipped: string[] }, sound?: { moved: { token: string, from: number, to: number }[], dropped: { token: string, at: number }[] }, motion?: ReturnType<typeof motionReport>, clips?: ReturnType<typeof import("./footage-variety.mjs").footageUse>, variety?: import("./footage-variety.mjs").VarietyReport }} Timeline
  */
 
 /** The shot plan's closed vocabulary (engine/src/shot-plan.mjs SHOT_TYPES; kept here so the timeline imports nothing from it). */
@@ -783,7 +783,12 @@ export function buildTimeline(o) {
         } else if (row?.pick?.mediaUrl) {
           const clipSeconds = Number(row.pick.durationSeconds) || 0;
           const shotSeconds = frames / fps;
-          const sourceIn = clipSeconds > shotSeconds ? Math.round(Math.min(3, (clipSeconds - shotSeconds) / 2) * 100) / 100 : 0;
+          // Box 8 (BIG-17 Part 2): the seconds that show the shot's own words (pick.window, written by the picture step from
+          // render/clip-probe.mjs bestWindow); the old "a little way in" rule only when the clip could not be read.
+          const w = row.pick.window;
+          const windowIn = w && Number.isFinite(Number(w.sourceIn)) && Number(w.sourceIn) >= 0 && (!clipSeconds || Number(w.sourceIn) + shotSeconds <= clipSeconds + 0.05) ? Math.round(Number(w.sourceIn) * 100) / 100 : null;
+          const sourceIn = windowIn !== null ? windowIn : clipSeconds > shotSeconds ? Math.round(Math.min(3, (clipSeconds - shotSeconds) / 2) * 100) / 100 : 0;
+          if (windowIn === null && clipSeconds > shotSeconds && row.pick.kind !== "image") notes.push(`${base.id}: the clip's best window was not read, so it starts by the old rule (${sourceIn} s in).`);
           // A still photograph (an archive picture) always moves: the renderer gives it a slow push, pull or pan.
           const still = row.pick.kind === "image" || (!row.pick.kind && isImageUrl(row.pick.mediaUrl));
           // A still's move is decided from the scene (motion.mjs); footage keeps its own movement.
@@ -793,7 +798,7 @@ export function buildTimeline(o) {
           const relevance = Number(row.why?.relevance ?? row.pick?.relevance);
           // D3: an illustration is marked on the segment, so the film's own records say which shots were drawn
           // (its "Illustration" label is already written into the picture by the picker).
-          video.push({ ...base, ...(Number.isFinite(relevance) ? { relevance } : {}), sourceIn: still ? 0 : sourceIn, ...(speed < 1 && !still ? { speed } : {}), ...(still ? { still: true } : {}), ...(row.pick.illustration ? { illustration: true } : {}), ...(row.held ? { held: true } : {}), ...(move ? { move } : {}), type: "clip", url: row.pick.mediaUrl, sourcePageUrl: row.pick.sourcePageUrl, licence: row.pick.licence?.name ?? row.pick.licence?.licenseId ?? null, motion: push || still ? "push" : "none", text: "", title: lead && !isChip(cardText("", ost)) ? cardText("", ost) : "", chip: [base.chip, tag].filter(Boolean).join(" · ") });
+          video.push({ ...base, ...(Number.isFinite(relevance) ? { relevance } : {}), sourceTitle: String(row.pick.title ?? "").slice(0, 160), sourceIn: still ? 0 : sourceIn, ...(speed < 1 && !still ? { speed } : {}), ...(still ? { still: true } : {}), ...(row.pick.illustration ? { illustration: true } : {}), ...(row.held ? { held: true } : {}), ...(move ? { move } : {}), type: "clip", url: row.pick.mediaUrl, sourcePageUrl: row.pick.sourcePageUrl, licence: row.pick.licence?.name ?? row.pick.licence?.licenseId ?? null, motion: push || still ? "push" : "none", text: "", title: lead && !isChip(cardText("", ost)) ? cardText("", ost) : "", chip: [base.chip, tag].filter(Boolean).join(" · ") });
         } else {
           notes.push(`${base.id}: no clip picked, a text card stands in.`);
           video.push({ ...base, type: "card", url: null, sourcePageUrl: null, licence: null, motion: "none", text: ((t) => (isChip(t) && tag ? tag : t))(cardText(shot.text, ost)) || tag });
@@ -930,6 +935,7 @@ export function buildTimeline(o) {
     ...(clear.moved.length || clear.dropped.length ? { sound: { moved: clear.moved, dropped: clear.dropped.map((d) => ({ token: d.token, at: d.start })) } } : {}),
     ...(fit ? { timing: fit.report } : {}),
     motion: motionReport(moves, governed, profile, level),
+    clips: footageUse(video),
     ...(variety ? { variety } : {}),
     stats: { clips: video.filter((v) => v.type === "clip").length, cards: video.filter((v) => v.type === "card").length, black: video.filter((v) => v.type === "black").length, scenes },
   };

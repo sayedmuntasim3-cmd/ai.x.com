@@ -60,3 +60,63 @@ export function markKnownGood(pack, urls) {
   for (const u of urls) if (u) set.add(String(u));
   return { ...pack, knownGood: [...set] };
 }
+
+/**
+ * Box 4: a pack picture is real only when its url is a direct picture or video file (never a search page).
+ * @param {any} pic
+ */
+export function isRealPackPicture(pic) {
+  const url = String(pic?.url ?? "");
+  if (!/^https:\/\//i.test(url) || /Special:Search|[?&]search=/i.test(url)) return false;
+  try { return /\.(jpe?g|png|webp|tiff?|gif|mp4|webm|mov|ogv)$/i.test(new URL(url).pathname); } catch { return false; }
+}
+
+/**
+ * Box 4: the pack's real pictures as a media provider, asked before any network search (layer 0, no rate limit).
+ * Each picture is ranked by the words its caption shares with the query; a picture with no shared word is not offered.
+ * @param {any} pack @param {{ limit?: number }} [o]
+ * @returns {any}
+ */
+export function packProvider(pack, o = {}) {
+  /** @type {any[]} */
+  const pics = (Array.isArray(pack?.pictures) ? pack.pictures : []).filter(isRealPackPicture);
+  const words = (/** @type {string} */ t) => new Set(String(t ?? "").toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 3));
+  return {
+    id: "topic-pack",
+    layer: 0,
+    kinds: ["image", "video"],
+    cacheTtlSeconds: 86_400,
+    rate: { capacity: 600, windowSeconds: 60 },
+    /** @param {string} query @param {"image" | "video"} kind */
+    async search(query, kind) {
+      const q = words(query);
+      return pics
+        .filter((p) => (/\.(mp4|webm|mov|ogv)$/i.test(new URL(p.url).pathname) ? "video" : "image") === kind)
+        .map((p) => ({ p, hit: [...words(`${p.caption} ${p.title ?? ""}`)].filter((w) => q.has(w)).length }))
+        .filter((x) => x.hit > 0)
+        .sort((a, b) => b.hit - a.hit)
+        .slice(0, o.limit ?? 24)
+        .map(({ p }) => ({
+          id: `topic-pack:${pack.slug}:${p.id ?? p.url}`,
+          source: "topic-pack",
+          mediaType: kind,
+          title: p.title ?? p.caption,
+          caption: String(p.caption ?? "").slice(0, 400),
+          categories: Array.isArray(p.categories) ? p.categories : [],
+          previewUrl: p.thumb ?? p.url,
+          mediaUrl: p.url,
+          sourcePageUrl: p.sourcePage ?? p.url,
+          creator: p.credit ?? null,
+          license: p.licenceLabel ?? "Public domain",
+          licenseUrl: p.licenceUrl ?? "https://creativecommons.org/publicdomain/mark/1.0/",
+          attributionRequired: /CC BY/i.test(String(p.licenceLabel ?? "")),
+          durationSeconds: null,
+          width: Number(p.width) || null,
+          height: Number(p.height) || null,
+          bankTopic: pack.topic ?? pack.slug,
+          bankTrusted: p.bankTrusted === true,
+          assetKind: String(p.kind ?? ""),
+        }));
+    },
+  };
+}
