@@ -7,6 +7,8 @@
  */
 
 export const LOCK_COOKIE = "zupona_site";
+/** 400 days, the longest a browser keeps a cookie; every visit renews it, so a device that opened once stays open. */
+const KEEP_SECONDS = 400 * 24 * 3600;
 const LOCK_PATH = "/__unlock";
 
 /** @param {string} key */
@@ -55,7 +57,7 @@ const html = (/** @type {string} */ body, status = 200) => new Response(body, { 
 /**
  * Null when the request may go on; otherwise the response (the lock page, or the redirect after a right key).
  * @param {Request} request @param {URL} url @param {{ SITE_LOCK?: string, STUDIO_TOKEN?: string }} env
- * @returns {Promise<Response | null>}
+ * @returns {Promise<Response | { renew: string } | null>}  renew: the page goes on, with this Set-Cookie added
  */
 export async function siteLock(request, url, env) {
   if (String(env.SITE_LOCK ?? "on").toLowerCase() === "off") return null;
@@ -69,8 +71,12 @@ export async function siteLock(request, url, env) {
     const next = String(form?.get("next") ?? "/");
     if (!sameText(given, key)) return html(lockPage("That key is not right.", next), 401);
     const to = next.startsWith("/") && !next.startsWith("//") ? next : "/";
-    return new Response(null, { status: 303, headers: { location: to, "set-cookie": `${LOCK_COOKIE}=${mark}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=2592000`, "cache-control": "no-store" } });
+    return new Response(null, { status: 303, headers: { location: to, "set-cookie": `${LOCK_COOKIE}=${mark}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${KEEP_SECONDS}`, "cache-control": "no-store" } });
   }
-  if (sameText(cookieOf(request, LOCK_COOKIE), mark)) return null;
+  if (sameText(cookieOf(request, LOCK_COOKIE), mark)) {
+    // A page visit renews the cookie, so an opened device never has to type the key again (until the key changes).
+    if (request.method === "GET" && (request.headers.get("sec-fetch-dest") === "document" || /\/$|\.html$/.test(url.pathname))) return { renew: `${LOCK_COOKIE}=${mark}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${KEEP_SECONDS}` };
+    return null;
+  }
   return html(lockPage("", url.pathname + url.search));
 }

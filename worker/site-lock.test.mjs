@@ -22,7 +22,9 @@ test("site lock: the right key sets the cookie, the wrong key is refused, and th
   const cookie = String(ok?.headers.get("set-cookie")).split(";")[0];
   assert.ok(cookie.startsWith(`${LOCK_COOKIE}=`));
   assert.doesNotMatch(cookie, /secret-key/, "the cookie never holds the key");
-  assert.equal(await siteLock(get("/studio/", cookie), new URL("https://x.dev/studio/"), env), null);
+  const again = await siteLock(get("/studio/", cookie), new URL("https://x.dev/studio/"), env);
+  assert.ok(again && !(again instanceof Response) && /Max-Age=34560000/.test(again.renew), "a page visit renews the cookie for 400 days");
+  assert.equal(await siteLock(get("/app.js", cookie), new URL("https://x.dev/app.js"), env), null);
   // A changed key locks the old cookie out.
   assert.ok(await siteLock(get("/", cookie), new URL("https://x.dev/"), { STUDIO_TOKEN: "new-key" }));
 });

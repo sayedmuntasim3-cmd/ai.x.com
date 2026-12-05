@@ -271,7 +271,13 @@ export default {
     const url = new URL(request.url);
     // The site lock (worker/site-lock.mjs): every page asks for the studio key while SITE_LOCK is not "off".
     const locked = await siteLock(request, url, env);
-    if (locked) return locked;
+    if (locked instanceof Response) return locked;
+    if (locked?.renew && !url.pathname.startsWith("/api/")) {
+      const page = await env.ASSETS.fetch(request);
+      const renewed = new Response(page.body, page);
+      renewed.headers.append("set-cookie", locked.renew);
+      return renewed;
+    }
     if (!url.pathname.startsWith("/api/")) return env.ASSETS.fetch(request);
     try {
       const media = await handleMedia(request, url, env, { waitUntil: ctx?.waitUntil ? (p) => ctx.waitUntil(p) : undefined });
