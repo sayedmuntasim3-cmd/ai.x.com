@@ -53,3 +53,15 @@ test("findings are turned into the pictures that were on the shots", () => {
   assert.equal(out[0].url, "https://x/a.jpg");
   assert.equal(out[0].beat, "the fire");
 });
+
+test("known-bad: the small model's identity doubt alone never refuses a picture; a hard finding or remote no still does", async () => {
+  const { emptyMemory, remember, isKnownBad } = await import("./picture-memory.mjs");
+  const mem = emptyMemory("hyatt");
+  remember(mem, { url: "https://x/fig5.jpg", yes: false, reason: "does not show the subject; it shows a steel beam" });
+  remember(mem, { url: "https://x/fig5.jpg", yes: false, reason: "does not show the subject; it shows a drawing" });
+  assert.equal(isKnownBad(mem, "https://x/fig5.jpg"), false);
+  remember(mem, { url: "https://x/flag.jpg", yes: false, reason: "shows a flag (flag)" });
+  assert.equal(isKnownBad(mem, "https://x/flag.jpg"), true);
+  remember(mem, { url: "https://x/r.jpg", yes: false, reason: "remote second opinion: no" });
+  assert.equal(isKnownBad(mem, "https://x/r.jpg"), true);
+});
