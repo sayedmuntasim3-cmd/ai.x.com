@@ -1,0 +1,52 @@
+ONE BIG TASK: REAL 3D RECONSTRUCTIONS AND 3D MAPS, AS THE TOP CHANNELS SHOW THEM (FREE: BLENDER ON THE RUNNER)
+Repo: sayedmuntasim3-cmd/ai.x.com. Latest main. Read CLAUDE.md, docs/AGENT_MAP.md, WORK-BOARD.md, REMAINING-WORK.md, WORLD-CLASS-ANALYSIS.md first.
+Parts in order, one PR each, never stop between parts. PR, CI green, preview 200 on /, /studio/ and /api/health, merge, check production.
+Delete nothing. Free only. Never lower a threshold. Never change the landing look. No AI video and no paid tool.
+REUSE FIRST:
+- render/graphics/motion-kit.mjs MECH_PRESETS (25 flat presets from BIG-3) stay; 3D is a NEW RENDER PATH for the same preset ids, not a second preset list;
+- mechanismPresetFor and matchBeats choose them;
+- animation-fx-qc checks them;
+- motion-kit "geomap" is the 2D map. Extend it; never write a second map module.
+Do this after BIG-3 polish.
+
+WHY
+- The niche's biggest films (Real Engineering, Plainly Difficult, Practical Engineering, Disaster Breakdown style) show the structure in 3D: the building or bridge, the camera flying in, a cutaway, the part failing in slow motion with physics, and a label freezing on the failure.
+- Our presets are flat 2D line drawings (Boss score 4/10 on 5 Dec).
+- Blender is free and runs headless on a GitHub runner CPU.
+
+PART 1. A Blender render path on the runner
+- Install Blender (official LTS tarball, cached with actions/cache) in a workflow step. Render with the Workbench or Cycles CPU engine at low samples + denoise, 1920x1080, 30 fps.
+- Measure the seconds per frame and keep each clip within the film's time budget. Render the clips in parallel jobs like render-chunked.yml.
+- A Python (bpy) scene builder takes a JSON spec (the same shape as a MECH_PRESETS entry plus 3D fields):
+  - parts as parametric primitives (beams, rods, plates, nuts, deck, towers, dam body, tank wall, pipe, BOP stack);
+  - materials (steel, concrete, water, oil);
+  - camera path (orbit / push / fly-in / cutaway);
+  - the failure step (rigid-body break, crack, buckle, water flow by particles or a simple shader);
+  - the labels.
+- House look: the same palette as the kit (navy ground, cyan lines, ONE orange accent on the failing part). Thin outlines (Freestyle or an outline shader). Labels in the reserved text zones. Small source line.
+
+PART 2. 3D versions of the 25 presets, with the facts from the official reports only
+- Each preset id gets a 3D spec with real proportions where the report gives them (Hyatt: rods, box beams, nut and washer; Tacoma: deck twist; I-35W: gusset U10; Deepwater: BOP rams on buckled pipe; Teton: piping; Oroville: slab uplift ...). Leave out what you cannot source and list it in the log.
+- Timing: the failure step lands on the narrator's verb (word timings, matchBeats), within 0.3 s.
+- The film uses the 3D clip when it rendered and passed fx-qc; otherwise the 2D preset, never a blank.
+
+PART 3. 3D maps: from the globe to the site, as top channels open their stories
+- A free map fly-in:
+  - Natural Earth country/state outlines and free elevation (SRTM/Copernicus GLO-30, public);
+  - OpenStreetMap data only within its licence, with attribution shown;
+  - a camera from the globe, to the country, to the city, to the exact site;
+  - a pin and label on the place name, landing on the word that names it;
+  - a route and flow lines where the story needs them (flood path, ship track).
+- Extend motion-kit geomap: one map style for the whole film, the same style every time the same place returns.
+
+PART 4. Proof
+- Render a 90 s 3D reel: one 3D preset per film plus 2 map fly-ins. Save it as an artifact (motion-reel.yml).
+- Run real voice films for Hyatt and Deepwater, and look at every 3D shot.
+- Write docs/missions/round3/3D-LOG.md: render times, sources, facts left out, and an honest comparison with a top channel's equivalent scene.
+- Update ROLE_STATUS (animation-3d-visualization → code, render path named), AGENT_MAP.md and the WORK-BOARD.
+- Checks: npm test; cd engine && npm run typecheck; npm run check; cd engine && npm run sync.
+
+DONE MEANS
+- Every mechanism beat in the 11 films can show a sourced 3D reconstruction, in time with the voice, in the house look.
+- Every film can open with a 3D map fly-in to the site.
+- The reel and real films prove it. The PRs are merged with production checked.
