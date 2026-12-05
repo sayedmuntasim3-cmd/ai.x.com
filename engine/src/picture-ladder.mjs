@@ -35,14 +35,17 @@ const FILLER = /^(the|a|an|how|why|what|when|story|of|and|in|on|at|to|from|with|
  * @param {string} topic @param {string} [transcript]
  */
 export function subjectOf(topic, transcript = "") {
-  const t = String(topic ?? "").trim();
-  if (!t) return subjectFromTranscript(transcript);
-  const words = t.split(/\s+/);
-  for (let i = 0; i < words.length; i += 1) {
-    if (!THING.test(words[i] ?? "")) continue;
+  return subjectOfForBeat({ visual: topic, sentence: transcript, start: 0, end: 0, visual: topic, words: transcript ? transcript.split(/\s+/) : [] }, transcript);
+}
+export function subjectOfForBeat(beat, words) {
+  const t = String(beat?.visual ?? topic ?? "").trim();
+  if (!t) return subjectFromTranscript(words);
+  const wordList = t.split(/\s+/);
+  for (let i = 0; i < wordList.length; i += 1) {
+    if (!THING.test(wordList[i] ?? "")) continue;
     let from = i;
-    while (from > 0 && /^\p{Lu}/u.test(words[from - 1] ?? "") && !FILLER.test(words[from - 1] ?? "")) from -= 1;
-    const phrase = words.slice(from, i + 1).map((w) => w.replace(/[^\p{L}\p{N}'-]/gu, "")).filter(Boolean);
+    while (from > 0 && /^\p{Lu}/u.test(wordList[from - 1] ?? "") && !FILLER.test(wordList[from - 1] ?? "")) from -= 1;
+    const phrase = wordList.slice(from, i + 1).map((w) => w.replace(/[^\p{L}\p{N}'-]/gu, "")).filter(Boolean);
     if (phrase.length >= 2) return phrase.join(" ");
   }
   const cut = /:|\s[-–—]\s/.exec(t);
