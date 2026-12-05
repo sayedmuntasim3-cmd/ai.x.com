@@ -41,6 +41,7 @@ describes the job, and add it to the roster (place 1) so it is never lost.
 | V5 edit (cuts, transitions, sound hits) | `engine/src/edit-director.mjs` `directEdit` + role-craft V5 (Edit-Grammar) | brain + code |
 | Pacing and sound | `engine/src/pacing.mjs`, `render/dynamics.mjs`, `sound-kit.mjs`, `music-kit.mjs` | code |
 | Graphics (maps, numbers, mechanisms) | `render/graphics/from-shot.mjs`, `motion-kit.mjs`, `maps.mjs` | code |
+| 3D reconstruction and 3D map fly-in (BIG-9) | `render/three-d/build_scene.py` (Blender/bpy scene builder) + `render-3d.mjs` (render, measure, check, manifest) + `qc.mjs`; specs in `engine/data/mech-3d.json`, one per `MECH_PRESETS` id; `render-film.mjs` uses a clip only when `manifest.json` says it passed, otherwise the flat preset. Map fly-in is `motion-kit.mjs` `GEOMAP` + `MAP_STYLE` (globe → country → site, routes) over `maps.mjs` `projectPoint`. Runner: `render-3d.yml`, `install-blender.sh`; reel: `reel-3d.mjs` via `motion-reel.yml` | code |
 | V6 QA audit | `engine/src/shot-plan.mjs` `auditVoiceFilm` + role-craft V6 (Hook/Sync/Cadence auditors) | brain |
 | Script agents | `engine/src/script-agents.mjs` (freshness, geography, peer review, exposition, first minute, hallucination) via `voice-crew.mjs` | code |
 | Viewer panel, packaging (V7) | `engine/src/voice-crew.mjs` `voicePanel`, `packagingPack` | brain + code |
