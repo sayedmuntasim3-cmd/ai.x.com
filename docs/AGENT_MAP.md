@@ -86,6 +86,22 @@ node -e 'import("./engine/src/agent-roster.mjs").then(m=>console.log(m.rosterSta
 3. If it needs written instructions, add them under its squad in place 2, then wire them as in step 3 above.
 4. Do steps 4-6 of the recipe above.
 
+## Where the source and score agents live (BIG-10, 5 Dec 2026)
+
+These are code jobs, not model jobs: each is one function in the file that already owned the job (nothing was copied).
+
+| Job | File | Function |
+|---|---|---|
+| Newspapers of the day (headline close-up) | `engine/src/newspaper-shot.mjs` (pure) + `scripts/bank-sources.mjs` + `scripts/build-bank.mjs` | `parseAltoHeadline`, `newspaperCrop`, `newspaperCropFilter`; `parseChroniclingAmerica`; `harvestNewspapers` |
+| The official report's figures (page, figure number, caption) | `scripts/build-bank.mjs` | `harvestReport`, `figureCaption`, `REPORT_CATALOG`, `resolveReportPdf` |
+| Whose own record names the event (trust without the eyes) | `engine/src/topic-banks.mjs` | `bankTrusted` (honours `bankTrusted` from the builder, #233) |
+| Newsreels and government film | `engine/src/film-media.mjs` | `internetArchiveProvider` (public-domain collections) |
+| Cuts on a scene (a shot starts on the event's footage) | `render/clip-probe.mjs` + `scripts/build-bank.mjs` | `detectSceneCuts`, `firstSceneAfter`; `fetchExcerpt` |
+| The licensed score and its credits | `render/music-kit.mjs` | `moodOf`, `readMusicLibrary`, `chooseLibraryTrack`, `composeMusicKit`, `musicAttribution`, `musicCreditsFromRun` |
+| The description's Music block | `engine/src/upload-kit.mjs` + `engine/src/voice-crew.mjs` + `render/kit-redo.mjs` | `descriptionFor` (music lines), `packagingPack` (passes `music`) |
+
+Licences, counts and gaps: `docs/missions/round3/SOURCES-LOG.md`.
+
 ## Rules that always hold
 Free only, no paid API, no Claude API in the product. Never lower a gate, critic or test threshold. Never change
 the landing page look. Merge only through a PR: CI green, preview 200 on `/`, `/studio/`, `/api/health`, then
