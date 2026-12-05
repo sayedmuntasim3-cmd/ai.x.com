@@ -16,7 +16,7 @@
  * Pure (browser + Node): no disk, no network, no brain. A free brain may only offer extra title
  * candidates; this code has the last word, so a model's words never overrule a rule.
  */
-import { rankTitles, stamp, thumbnailBriefs } from "./packaging.mjs";
+import { joinSplitNumbers, keyNumbers, rankTitles, smallCause, stamp, thumbnailBriefs } from "./packaging.mjs";
 import { titleFormulas } from "./reference-prior.mjs";
 
 /** Squad 10's numbers, once. */
@@ -228,6 +228,59 @@ export function descriptionFor(o) {
 }
 
 /**
+ * Title candidates built from the film's own facts (its death toll or key number, its year, its place, a small
+ * cause it names), in the niche's winning shapes: the claim goes in the title, the object in the thumbnail.
+ * Nothing is invented: a title is only made when the narration says the fact it carries. Topic is data. Pure.
+ * @param {{ topic: string, narration: string }} o
+ * @returns {string[]}
+ */
+export function factTitles(o) {
+  const text = joinSplitNumbers(o.narration);
+  const [head, ...rest] = String(o.topic ?? "").split(",").map((x) => x.trim());
+  if (!head) return [];
+  // The short name the niche's titles use: the subject's own words and its event word ("Hyatt Regency Collapse").
+  const tc = (/** @type {string} */ x) => x.replace(/\b\w/g, (c) => c.toUpperCase());
+  const eventWord = /\b(collapse|disaster|explosion|failure|fire|spill|meltdown|sinking|flood|crash|blowout)\b/i.exec(head)?.[1] ?? "";
+  const own = head.split(/\s+/).filter((w) => !/^(the|walkway|walkways|bridge|dam|tower|building|hotel|plant|rig|collapse|disaster|explosion|failure|fire|spill|meltdown|sinking|flood|crash|blowout|of|in)$/i.test(w));
+  const short = tc([...own.slice(0, 3), eventWord].filter(Boolean).join(" ")) || tc(head);
+  const year = /\b(1[89]\d\d|20\d\d)\b/.exec(rest.join(" "))?.[1] ?? /\b(1[89]\d\d|20\d\d)\b/.exec(text)?.[1] ?? "";
+  const place = rest.find((x) => x && !/^\d+$/.test(x)) ?? "";
+  const toll = keyNumbers(text).find((n) => n.kind === "toll");
+  const share = keyNumbers(text).find((n) => n.kind === "share");
+  // A cause the film names, never one it denies ("That is not a single mistake").
+  const causeTitle = tc(smallCause(text).toLowerCase());
+  /** @type {string[]} */
+  const out = [];
+  // A title carries at most one number (the rules count a number as an all-caps word), so a toll title has no year.
+  if (toll) {
+    out.push(`${short}: How ${toll.value} People Died`);
+    if (causeTitle) out.push(`How ${causeTitle} Killed ${toll.value} People`);
+    out.push(`Why the ${short} Killed ${toll.value}`);
+  }
+  if (share) out.push(`${short}: Built to Hold Only ${share.value}`);
+  if (causeTitle && year) out.push(`${causeTitle}, ${year}: The ${short}`);
+  if (year) out.push(`The ${short}, ${year}: What Really Happened`);
+  if (place && year && !toll) out.push(`${place}, ${year}: The ${short}`);
+  return out;
+}
+
+/**
+ * Each thumbnail with the title it is tested with: the best-ranked title that does not repeat the thumbnail's
+ * words (the title carries the claim, the thumbnail the object, never the same words twice). Pure.
+ * @param {string[]} titles @param {{ id: string, words: string }[]} thumbnails
+ */
+export function pairTitles(titles, thumbnails) {
+  const used = new Set();
+  return thumbnails.map((t) => {
+    const key = String(t.words ?? "").toLowerCase().split(/\s+/).filter((w) => w.length > 2 || /\d/.test(w));
+    const fits = titles.filter((title) => !key.some((w) => title.toLowerCase().includes(w)));
+    const title = fits.find((x) => !used.has(x)) ?? titles.find((x) => !used.has(x)) ?? titles[0] ?? "";
+    used.add(title);
+    return { thumbnail: t.id, words: t.words, title };
+  });
+}
+
+/**
  * The whole kit: titles, description, chapters, tags, hashtags, pinned comment, re-hook, thumbnails,
  * and the checks that say what squad 10 would refuse. Never a report only: every field here is a
  * field of the upload, and the film's artifact keeps it (upload-kit.json / upload-kit.md).
@@ -246,7 +299,8 @@ export function uploadKit(o) {
   const total = Number(o.durationSeconds) || (scenes.length ? Number(scenes[scenes.length - 1].end) : 0);
   const topic = String(o.topic ?? "").trim();
   const opening = o.opening ?? scenes.filter((s) => s.start < KIT.contractSeconds).map((s) => s.narration).join(" ");
-  const ranked = rankedTitles({ candidates: o.candidates, topic, opening, stake: o.stake, narration: scenes.map((s) => s.narration).join(" "), invented: o.invented, named: o.named, formulas: o.formulas });
+  const said = scenes.map((s) => s.narration).join(" ");
+  const ranked = rankedTitles({ candidates: [...(o.candidates ?? []), ...factTitles({ topic, narration: said })], topic, opening, stake: o.stake, narration: scenes.map((s) => s.narration).join(" "), invented: o.invented, named: o.named, formulas: o.formulas });
   const { chapters, usable } = chaptersFor(o.structure, scenes, total, { minutesPerChapter: o.minutesPerChapter });
   const { tags, hashtags } = tagsFor(topic, o.structure?.entities ?? [], scenes.map((s) => s.narration).join(" "));
   const pinned = pinnedComment(topic, o.structure?.entities ?? []);
@@ -275,7 +329,8 @@ export function uploadKit(o) {
     { code: "description-sources", ok: (o.sources ?? []).length > 0 || true, detail: `${(o.sources ?? []).length} sources credited` },
     { code: "thumbnails-three", ok: thumbnails.length === 3, detail: `${thumbnails.length} briefs` },
   ];
-  return { title, titles: ranked.titles, ranked: ranked.titles, refusedTitles: ranked.refused, contract, description, chapters, midFilmRehook: rehook, tags, hashtags, pinnedComment: pinned.text, thumbnails, advice, checks, ok: checks.every((c) => c.ok) };
+  const pairs = pairTitles(ranked.titles, thumbnails);
+  return { title, titles: ranked.titles, ranked: ranked.titles, refusedTitles: ranked.refused, contract, description, chapters, midFilmRehook: rehook, tags, hashtags, pinnedComment: pinned.text, thumbnails, pairs, advice, checks, ok: checks.every((c) => c.ok) };
 }
 
 /**
@@ -313,6 +368,7 @@ export function kitMarkdown(kit) {
     "",
     "## Thumbnails (Test & Compare)",
     ...kit.thumbnails.map((t) => `- ${t.id}: ${t.words} (1280×720, readable at 168×94)`),
+    ...((kit.pairs ?? []).length ? ["", "Test each thumbnail with its title (the title says the claim, the thumbnail shows the object):", ...(kit.pairs ?? []).map((p) => `- ${p.thumbnail} "${p.words}" + ${p.title}`)] : []),
     ...(kit.advice.length ? ["", "## Advice in the description", ...kit.advice.map((a) => `- ${a}`)] : []),
     "",
     "## Checks",

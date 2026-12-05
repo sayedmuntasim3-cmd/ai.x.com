@@ -63,3 +63,102 @@ export function thumbnailCheck(o = {}) {
   if (words.length === 0) problems.push("no text — consider adding 2-4 impactful words");
   return { ok: problems.length === 0, problems };
 }
+
+/*
+ * Picture roles and thumbnail concepts (4 Dec 2026, DEPT THUMBNAIL & PACKAGING). The film's own frames were often
+ * off-topic (Hyatt film 477c6f27: a European village under "600 PEOPLE"), so a thumbnail now starts from the
+ * strongest TRUE picture of the subject (the topic bank, then Commons, then the film), and each of the three
+ * thumbnails is a different idea, the way the niche's best channels test them. Topic is data: nothing here names
+ * a disaster.
+ */
+
+/** Words that say a picture shows the event itself or its aftermath. */
+const EVENT = /\b(collaps\w*|wreck\w*|debris|ruin\w*|rubble|explo\w*|blast|fire|burn\w*|flame\w*|damage\w*|aftermath|disaster|failure|failed|fractur\w*|crack\w*|flood\w*|sink\w*|sank|spill\w*|derail\w*|crash\w*|destroy\w*|rescue\w*|victims?)\b/i;
+/** Words that say a picture shows the part that failed, close. */
+const DETAIL = /\b(connection|rod|rods|hanger|bolt|bolts|weld\w*|beam|joint|support|bearing|gusset|rivet\w*|valve|seal|o-ring|pipe|cable|close-?up|detail|fracture surface|failure point|nut|washer|preventer|wellhead|casing|ram|rams|shear|girder|pier|anchor|cofferdam)\b/i;
+/** Words a topic name shares with every other disaster: never enough on their own to say a picture is of this one. */
+const GENERIC = /^(the|a|an|of|in|on|at|and|disaster|collapse|collapsed|explosion|failure|fire|accident|crash|spill|sinking|flood|tragedy|incident|walkway|walkways|bridge|dam|tower|building|hotel|plant|mine|rig|ship|story|history|\d{4}|\d+)$/i;
+
+/** @param {string} s */
+const toks = (s) => String(s ?? "").toLowerCase().replace(/[^\p{L}\p{N} ]+/gu, " ").split(/\s+/).filter(Boolean);
+
+/**
+ * The words that name THIS subject (not any disaster): "Hyatt Regency walkway collapse, Kansas City, 1981" ->
+ * ["hyatt", "regency"], places ["kansas", "city"]. Pure.
+ * @param {string} topic
+ */
+export function topicKeys(topic) {
+  const [head, ...rest] = String(topic ?? "").split(",");
+  const name = toks(head).filter((w) => !GENERIC.test(w) && w.length > 1);
+  const place = toks(rest.join(" ")).filter((w) => !GENERIC.test(w) && w.length > 1);
+  return { name, place };
+}
+
+/**
+ * What a candidate picture can do for a thumbnail. `on` is how surely it shows this subject (0-1, from its own
+ * title, description and categories), `role` is the job it fits best. Pure.
+ * @param {{ title?: string, description?: string, tags?: string[], width?: number | null, height?: number | null, source?: string }} pic
+ * @param {string} topic
+ * @returns {{ on: number, role: "event" | "detail" | "place", landscape: boolean, pixels: number }}
+ */
+export function pictureRole(pic, topic) {
+  const keys = topicKeys(topic);
+  const text = `${pic.title ?? ""} ${pic.description ?? ""} ${(pic.tags ?? []).join(" ")}`;
+  const have = new Set(toks(text));
+  const nameHit = keys.name.length ? keys.name.filter((w) => have.has(w)).length / keys.name.length : 0;
+  const placeHit = keys.place.length ? keys.place.filter((w) => have.has(w)).length / keys.place.length : 0;
+  // The film's own picked shots already passed the picture pass for this topic; they still need the name to count.
+  const on = Math.min(1, nameHit * 0.8 + placeHit * 0.2 + (pic.source === "bank" ? 0.2 : 0));
+  const role = DETAIL.test(text) ? "detail" : EVENT.test(text) ? "event" : "place";
+  const w = Number(pic.width) || 0;
+  const h = Number(pic.height) || 0;
+  return { on, role, landscape: w >= h, pixels: w * h };
+}
+
+/**
+ * The pictures a film's thumbnails may use, strongest first per role: only ones that name the subject
+ * (on >= 0.5), at least 300 px on the short side, landscape and larger first. Pure.
+ * @template {{ title?: string, description?: string, tags?: string[], width?: number | null, height?: number | null, source?: string }} P
+ * @param {P[]} pictures @param {string} topic
+ * @returns {{ event: (P & { fit: ReturnType<typeof pictureRole> })[], detail: (P & { fit: ReturnType<typeof pictureRole> })[], place: (P & { fit: ReturnType<typeof pictureRole> })[] }}
+ */
+export function rankThumbPictures(pictures, topic) {
+  /** @type {{ event: any[], detail: any[], place: any[] }} */
+  const out = { event: [], detail: [], place: [] };
+  for (const p of pictures ?? []) {
+    const fit = pictureRole(p, topic);
+    if (fit.on < 0.5) continue;
+    if (Math.min(Number(p.width) || 0, Number(p.height) || 0) < 300) continue;
+    out[fit.role].push({ ...p, fit });
+  }
+  const score = (/** @type {any} */ p) => p.fit.on * 2 + (p.fit.landscape ? 1 : 0) + Math.min(1, p.fit.pixels / 1.5e6) + (p.source === "bank" ? 0.5 : 0);
+  for (const k of /** @type {const} */ (["event", "detail", "place"])) out[k].sort((a, b) => score(b) - score(a));
+  return out;
+}
+
+/**
+ * The three thumbnail concepts of a film, each a different idea (YouTube's Test & Compare needs a real choice):
+ *   TH-A stake:     the strongest picture of the event, one ring on the focal point, the key number ("114 DEAD");
+ *   TH-B mechanism: the failed part, photo turning into a cyan drawing at the seam, the cause ("A SMALL CHANGE");
+ *   TH-C story:     before | after, split, the story line ("THEY CAME TO DANCE").
+ * A concept with no picture for its role borrows the next best (never an off-topic one); with no true picture at
+ * all the caller falls back to the film's own frames. Pure.
+ * @param {{ pictures: ReturnType<typeof rankThumbPictures>, words: string[] }} o
+ */
+export function thumbConcepts(o) {
+  const { event, detail, place } = o.pictures;
+  const any = [...event, ...detail, ...place];
+  const used = new Set();
+  const take = (/** @type {any[][]} */ ...lists) => { for (const l of lists) for (const p of l) { const k = p.url ?? p.file ?? p.title; if (!used.has(k)) { used.add(k); return p; } } return null; };
+  const a = take(event, detail, place);
+  const b = take(detail, event, place);
+  const after = take(event, detail);
+  // "Before" is only ever a picture of the place itself, never a second wreck dressed as one.
+  const before = place.length ? take(place) : null;
+  const fallbackFor = (/** @type {any} */ p) => p ?? any[0] ?? null;
+  return [
+    { id: "TH-A", concept: "stake", layout: "full", words: o.words[0] ?? "", picture: fallbackFor(a), ring: true },
+    { id: "TH-B", concept: "mechanism", layout: "seam", words: o.words[1] ?? "", picture: fallbackFor(b ?? a), ring: true },
+    { id: "TH-C", concept: "story", layout: before && after ? "split" : "full", words: o.words[2] ?? "", picture: fallbackFor(after ?? a), before: before && after ? before : null, ring: false },
+  ];
+}

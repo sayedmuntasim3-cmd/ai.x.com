@@ -6,7 +6,9 @@
  * speech-to-text (words) or text-to-speech alignment (characters), SRT and
  * WebVTT. Subtitle files have times per line only: word times inside a line
  * are spread by length and the transcript is marked estimated.
- * Nothing here changes a word: text is trimmed, never corrected.
+ * Nothing here changes a word: text is trimmed, never corrected. The one repair is joining the pieces a
+ * transcriber split out of ONE word ("1" ",600" -> "1,600", "40" "-story" -> "40-story", "60" "%" -> "60%"):
+ * read apart, "about 1 ,600 people" became "600 PEOPLE" on a thumbnail (Hyatt film 477c6f27, 4 Dec 2026).
  */
 import { msg } from "./messages.mjs";
 
@@ -60,6 +62,37 @@ function word(w, text = w.text ?? w.word, confidence = w.confidence ?? w.probabi
   return { text: t, start: r3(start), end: r3(Math.max(start, end)), confidence: typeof confidence === "number" ? Math.round(confidence * 1000) / 1000 : null };
 }
 
+/**
+ * A token that is the tail of the word before it, never a word of its own: ",600" or ".5" after a number,
+ * "%" or "°" alone, "-story" after a word. A lone "-" or "--" (a spoken dash) is left alone.
+ * @param {string} prev @param {string} t
+ */
+export function isWordTail(prev, t) {
+  if (!prev || !t) return false;
+  if (/^[,.]\d/.test(t) && /\d$/.test(prev)) return true;
+  if (/^(%|°[CF]?)$/.test(t) && /\d$/.test(prev)) return true;
+  if (/^-[\p{L}\p{N}]/u.test(t) && /[\p{L}\p{N}]$/u.test(prev)) return true;
+  return false;
+}
+
+/**
+ * Join the pieces of one word a transcriber returned apart. The joined word keeps the first piece's start, the
+ * last piece's end and the lower confidence. Pure.
+ * @param {Word[]} words @returns {Word[]}
+ */
+export function joinWordTails(words) {
+  /** @type {Word[]} */
+  const out = [];
+  for (const w of words) {
+    const prev = out[out.length - 1];
+    if (prev && isWordTail(prev.text, w.text)) {
+      const conf = prev.confidence == null ? w.confidence : w.confidence == null ? prev.confidence : Math.min(prev.confidence, w.confidence);
+      out[out.length - 1] = { ...prev, text: prev.text + w.text, end: Math.max(prev.end, w.end), confidence: conf };
+    } else out.push(w);
+  }
+  return out;
+}
+
 /** Our own transcribe.py output. @param {any} d @returns {Transcript} */
 function fromZupona(d) {
   return {
@@ -69,7 +102,7 @@ function fromZupona(d) {
     modelVersion: d.modelVersion ?? null,
     source: "transcribe.py",
     estimated: false,
-    words: d.words.map((/** @type {any} */ w) => word(w)).filter(Boolean),
+    words: joinWordTails(/** @type {Word[]} */ (d.words.map((/** @type {any} */ w) => word(w)).filter(Boolean))),
   };
 }
 
@@ -82,7 +115,7 @@ function fromWhisper(d) {
     if (Array.isArray(s.words) && s.words.length) for (const w of s.words) { const x = word(w); if (x) words.push(x); }
     else { estimated = true; words.push(...spread(String(s.text ?? ""), num(s.start), num(s.end))); }
   }
-  return { language: d.language ?? null, engine: "whisper", model: d.model ?? null, modelVersion: d.modelVersion ?? null, source: "whisper-json", estimated, words };
+  return { language: d.language ?? null, engine: "whisper", model: d.model ?? null, modelVersion: d.modelVersion ?? null, source: "whisper-json", estimated, words: joinWordTails(words) };
 }
 
 /**

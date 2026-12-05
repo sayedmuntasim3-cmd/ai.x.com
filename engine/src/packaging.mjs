@@ -265,22 +265,116 @@ export function thumbnailWords(text, title = "") {
 }
 
 /**
- * Three thumbnail lines (2–4 words each) drawn from the film's own words: the starkest counted number
- * ("114 PEOPLE"), the shortest punchy sentence ("THEY CAME TO DANCE"), and the event's own name.
+ * Join what a transcriber split out of one word, in plain text: "1 ,600" -> "1,600", "60 %" -> "60%",
+ * "40 -story" -> "40-story". Old runs' narration still carries the split (the words are joined at the source
+ * now, engine/src/transcript.mjs `joinWordTails`), so every reader of narration numbers goes through this.
+ * @param {string} text
+ */
+export function joinSplitNumbers(text) {
+  return String(text ?? "")
+    .replace(/(\d) ([,.]\d)/g, "$1$2")
+    .replace(/(\d) (%|°[CF]?)(?=\W|$)/g, "$1$2")
+    .replace(/([\p{L}\p{N}]) (-[\p{L}\p{N}])/gu, "$1$2");
+}
+
+/** Words of a death toll: "114 people died", "114 people were dead", "killed 114", "114 lives". */
+const TOLL_AFTER = /^(?:\w+\s+){0,3}?(?:died|dead|killed|perished|lost their lives|lives were lost|were killed|fatalities)\b/i;
+const TOLL_BEFORE = /\b(?:killed|killing|claimed|took)\s+(?:about\s+|nearly\s+|more than\s+|at least\s+)?$/i;
+/** Quantities a thumbnail may carry, by unit (the first group is people). */
+const UNIT = /^(people|men|women|workers|miners|passengers|lives|feet|ft|meters|metres|tons|tonnes|pounds|days|hours|minutes|seconds|barrels|gallons|miles|floors|stories|storeys|million|billion)\b/i;
+
+/**
+ * The film's key numbers, strongest first, spelled as the narration says them (joined, never cut: "1,600",
+ * never "600"). A death toll outranks everything ("114 DEAD"); then a share of what was needed ("ONLY 30%");
+ * then counted people; then any other quantity. Pure.
+ * @param {string} narration
+ * @returns {{ kind: "toll" | "share" | "people" | "quantity", value: string, words: string, at: number }[]}
+ */
+export function keyNumbers(narration) {
+  const text = joinSplitNumbers(narration);
+  /** @type {{ kind: "toll" | "share" | "people" | "quantity", value: string, words: string, at: number }[]} */
+  const out = [];
+  const re = /\b(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)(%?)/g;
+  for (let m = re.exec(text); m; m = re.exec(text)) {
+    const value = m[1];
+    const n = Number(value.replace(/,/g, ""));
+    const before = text.slice(Math.max(0, m.index - 40), m.index);
+    const after = text.slice(m.index + m[0].length, m.index + m[0].length + 60).replace(/^\s+/, "");
+    // A year, a date or a clock time is not a quantity.
+    if (!m[2] && /^(1[5-9]\d\d|20\d\d)$/.test(value)) continue;
+    if (/\b(January|February|March|April|May|June|July|August|September|October|November|December)\s+$/i.test(before)) continue;
+    if (m[2] === "%") {
+      if (/\bonly\s+(?:about\s+|around\s+|roughly\s+)?$/i.test(before)) out.push({ kind: "share", value: `${value}%`, words: `ONLY ${value}%`, at: m.index });
+      continue;
+    }
+    const unit = UNIT.exec(after)?.[1];
+    const toll = n > 0 && ((unit && /^(people|men|women|workers|miners|passengers|lives)$/i.test(unit) && TOLL_AFTER.test(after.slice(unit.length).trim())) || TOLL_AFTER.test(after) || TOLL_BEFORE.test(before));
+    if (toll) out.push({ kind: "toll", value, words: `${value} DEAD`, at: m.index });
+    else if (unit && /^(people|men|women|workers|miners|passengers|lives)$/i.test(unit)) out.push({ kind: "people", value, words: `${value} ${unit.toUpperCase()}`, at: m.index });
+    else if (unit && n >= 10) out.push({ kind: "quantity", value, words: `${value} ${unit.toUpperCase()}`, at: m.index });
+  }
+  const rank = { toll: 0, share: 1, people: 2, quantity: 3 };
+  return out.sort((a, b) => rank[a.kind] - rank[b.kind] || a.at - b.at);
+}
+
+/** Lines that only move the telling along ("Let's start with the building.", "Keep that in mind.") never go on a thumbnail. */
+const SIGNPOST = /^(let'?s|so|now|here|there (is|was|were) (a|another)|what|why|how|it was not|it is not|it paused|first|next|finally|and|keep|remember|think|look|imagine|consider|notice|picture|this is|that is|that's|these are|those are)\b/i;
+/** A small cause with a big effect: the niche's strongest thumbnail idea, said in the film's own words. */
+const SMALL_CAUSE = /\b(a|one|single)\s+((?:small|tiny|single|simple|minor|last-minute)\s+)?(change|tweak|mistake|error|bolt|rod|weld|crack|decision|shortcut|gap|leak|valve|spark|o-ring|seal|nut|pin|switch|calculation|phone call)\b/gi;
+/** Words of failure and loss: a short line that has them is the story's turn ("IT DID NOT CLOSE"). */
+const TURN = /\b(not|never|nobody|no one|failed|fell|broke|collapsed|exploded|burst|sank|died|dead|gave way|came down|too late)\b/i;
+
+/**
+ * The small cause the film itself names, never one it denies ("That is not a single mistake." is no cause). Pure.
+ * @param {string} text
+ */
+export function smallCause(text) {
+  for (const m of String(text ?? "").matchAll(SMALL_CAUSE)) {
+    const before = text.slice(Math.max(0, (m.index ?? 0) - 24), m.index);
+    if (/\b(not|never|no|isn't|wasn't|nor)\s+(\w+\s+)?$/i.test(before)) continue;
+    return `${m[1]} ${m[2] ?? ""}${m[3]}`.replace(/\s+/g, " ").toUpperCase();
+  }
+  return "";
+}
+
+/**
+ * Three thumbnail lines (2–4 words each) drawn from the film's own words, one per concept:
+ *   [0] the stake: the starkest key number ("114 DEAD", never a cut "600 PEOPLE");
+ *   [1] the mechanism: a small cause the film names ("A SMALL CHANGE"), else a share ("ONLY 60%"), else the
+ *       short line where it failed ("IT DID NOT CLOSE");
+ *   [2] the story: the strongest short sentence left ("THEY CAME TO DANCE"), else the place and year.
+ * Nothing is invented: every line is the narration's own words or its own number. Pure.
  * @param {string} narration @param {string} topic @returns {string[]}
  */
 export function filmThumbWords(narration, topic) {
-  const text = String(narration ?? "");
-  const out = [];
-  const num = /\b(\d[\d,.]*)\s+(people|men|women|workers|lives|dead|killed|feet|tons|days|hours|barrels|gallons|miles|floors|million|billion)\b/i.exec(text);
-  if (num) out.push(`${num[1]} ${num[2]}`);
-  const short = text.split(/(?<=[.!?])\s+/).map((x) => x.replace(/[.!?"“”]/g, "").trim()).filter((x) => { const n = x.split(/\s+/).length; return n >= 2 && n <= 4; })[0];
-  if (short) out.push(short);
+  const text = joinSplitNumbers(narration);
+  const numbers = keyNumbers(text);
+  const sentences = text.split(/(?<=[.!?])\s+/).map((x) => x.trim()).filter(Boolean);
   const name = String(topic ?? "").split(/[,:(]/)[0].replace(/^the\s+/i, "").split(/\s+/).slice(0, 3).join(" ");
-  if (name) out.push(name);
-  const year = /\b(1[89]\d\d|20\d\d)\b/.exec(text)?.[1];
-  while (out.length < 3) out.push(out.length === 0 && name ? name : year ? `${name ? name.split(" ")[0] + " " : ""}${year}`.trim() : "WHAT FAILED");
-  return out.slice(0, 3).map((x) => x.toUpperCase());
+  const year = /\b(1[89]\d\d|20\d\d)\b/.exec(String(topic ?? ""))?.[1] ?? /\b(1[89]\d\d|20\d\d)\b/.exec(text)?.[1];
+  const place = String(topic ?? "").split(",").slice(1).map((x) => x.trim()).find((x) => x && !/^\d+$/.test(x));
+  const fits = (/** @type {string} */ x) => { const n = x.split(/\s+/).filter(Boolean).length; return n >= 2 && n <= 4 && x.length <= 26; };
+  /** @type {string[]} */
+  const out = [];
+  const add = (/** @type {string | undefined} */ x) => { const t = String(x ?? "").replace(/[.!?"“”]/g, "").replace(/\s+/g, " ").trim().toUpperCase(); if (t && fits(t) && !out.includes(t)) { out.push(t); return true; } return false; };
+  // The short lines, strongest first: a turn (failure, loss, "not") outranks a mood line; an elliptical "were not." is weak.
+  const lines = sentences
+    .map((x, i) => ({ x: x.replace(/[.!?"“”]/g, "").trim(), i }))
+    .filter(({ x }) => /^[A-Z]/.test(x) && !SIGNPOST.test(x) && fits(x) && !/^(it|this|that)\s+(is|was)\b/i.test(x))
+    .map((l) => ({ ...l, score: (TURN.test(l.x) ? 2 : 0) + (/\b(did|was|were|had|\w+ed)\b/i.test(l.x) ? 1 : 0) - (/\b(not|never)$/i.test(l.x) ? 3 : 0) }))
+    .sort((a, b) => b.score - a.score || a.i - b.i);
+  // [0] the stake.
+  if (!numbers.some((n) => add(n.words))) add(year && name ? `${name.split(" ")[0]} ${year}` : name);
+  // [1] the mechanism.
+  const turn = lines.find((l) => TURN.test(l.x) && l.score > 0);
+  if (!add(smallCause(text)) && !numbers.filter((n) => n.kind === "share").some((n) => add(n.words)) && !(turn && add(turn.x))) {
+    // No cause and no share in the words: another number, then the place and the year (never a made-up claim).
+    if (!numbers.slice(1).some((n) => add(n.words)) && !(place && year && add(`${place} ${year}`))) add(year ? `${name.split(" ")[0]} ${year}` : name);
+  }
+  // [2] the story.
+  if (!lines.some((l) => add(l.x)) && !(place && year && add(`${place} ${year}`))) add(name);
+  while (out.length < 3) if (!add(out.length === 0 ? name : year ? `${name.split(" ")[0]} ${year}`.trim() : `${name.split(" ")[0]} DISASTER`)) out.push(`${name.split(" ")[0] || "THE"} STORY`.toUpperCase());
+  return out.slice(0, 3);
 }
 
 /**

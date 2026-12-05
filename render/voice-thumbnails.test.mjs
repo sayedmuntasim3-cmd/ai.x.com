@@ -7,7 +7,9 @@ import { test } from "node:test";
 import { thumbnailStyleCheck } from "../engine/src/packaging.mjs";
 import { findFont } from "./shorts.mjs";
 import { THUMBNAIL_STYLE } from "./thumbnails.mjs";
-import { frameUsable, rankShots, thumbnailWordsFor, voiceThumbnails } from "./voice-thumbnails.mjs";
+import { commonsAsks, commonsPictures } from "./thumb-pictures.mjs";
+import { coverCrop, focalPoint, layWords, paperContrast } from "./thumb-compose.mjs";
+import { conceptWords, frameUsable, rankShots, thumbnailWordsFor, trueThumbnails, voiceThumbnails } from "./voice-thumbnails.mjs";
 
 function hasFfmpeg() {
   try { execFileSync("ffmpeg", ["-version"], { stdio: "ignore" }); return true; } catch { return false; }
@@ -75,7 +77,8 @@ test("a voiceover film with no S7 pack gets three 1280x720 thumbnails from its o
     mkdirSync(out);
     writeFileSync(join(run, "upload-kit.json"), JSON.stringify({ title: "Skyline Bridge Collapse: What Went Wrong", titles: ["Skyline Bridge Collapse: What Went Wrong", "The Bolt Nobody Checked"], thumbnails: [{ id: "TH-A", words: "THE TEST LIED" }] }));
     const timeline = { durationSeconds: 70, video: [shot("SC1", 8, 14, { url: "a" }), shot("SC2", 28, 34, { url: "b", relevance: 0.8 }), shot("SC3", 48, 54, { url: "c", relevance: 0.7 }), shot("SC4", 60, 64, { type: "card", url: null })] };
-    const r = await voiceThumbnails({ film, timeline, run, out });
+    // No archive answers (offline): the film's own frames are the fallback.
+    const r = await voiceThumbnails({ film, timeline, run, out, fetch: async () => new Response("", { status: 404 }) });
     assert.equal(r.thumbnails.length, 3, r.note);
     for (const k of ["A", "B", "C"]) {
       const file = join(out, `thumb-${k}.jpg`);
@@ -98,4 +101,97 @@ test("a film whose timeline cannot be read says why instead of throwing", async 
   const r = await voiceThumbnails({ film: "nope.mp4", timeline: join(tmpdir(), "no-such-timeline.json"), out: tmpdir() });
   assert.equal(r.thumbnails.length, 0);
   assert.match(r.note, /timeline/);
+});
+
+test("the concept words come from the narration: an old kit's cut '600 PEOPLE' never returns", () => {
+  const narration = "On the evening of July 17, 1981, about 1 ,600 people packed the lobby. They came to dance. Within seconds 114 people were dead. It was a small change in how a few steel rods were arranged.";
+  const w = conceptWords({ narration, topic: "Hyatt Regency walkway collapse, Kansas City, 1981", kitWords: ["600 PEOPLE", "THEY CAME TO DANCE", "HYATT REGENCY WALKWAY"] });
+  assert.deepEqual(w, ["114 DEAD", "A SMALL CHANGE", "THEY CAME TO DANCE"]);
+  assert.ok(!w.includes("600 PEOPLE"));
+});
+
+test("true pictures of the subject become three different concepts, each measured readable (contrast, phone size)", async (t) => {
+  if (!hasFfmpeg()) return t.skip("ffmpeg is not installed");
+  const dir = mkdtempSync(join(tmpdir(), "vtrue-"));
+  try {
+    const run = join(dir, "run");
+    const out = join(dir, "out");
+    mkdirSync(run);
+    mkdirSync(out);
+    writeFileSync(join(run, "understanding.json"), JSON.stringify({ topic: "Skyline Bridge collapse, Springfield, 1990", scenes: [{ narration: "That night 41 people died. It was a single bolt. They never saw it coming." }] }));
+    const pic = (/** @type {string} */ name, /** @type {string} */ src, /** @type {number} */ w, /** @type {number} */ h) => {
+      const file = join(dir, `${name}.png`);
+      execFileSync("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", `${src}=size=${w}x${h}`, "-frames:v", "1", file]);
+      return file;
+    };
+    const pictures = [
+      { id: "1", source: "wikimedia", title: "Skyline Bridge collapse aftermath", file: pic("a", "testsrc2", 900, 600), width: 900, height: 600, page: "https://commons.wikimedia.org/wiki/File:A", license: "Public domain" },
+      { id: "2", source: "wikimedia", title: "Skyline Bridge failed bolt connection", file: pic("b", "mandelbrot", 800, 500), width: 800, height: 500, license: "CC BY 4.0" },
+      { id: "3", source: "wikimedia", title: "Skyline Bridge Springfield in 1985", file: pic("c", "smptehdbars", 600, 800), width: 600, height: 800, license: "Public domain" },
+      { id: "4", source: "wikimedia", title: "Village drone shot", file: pic("d", "testsrc", 1920, 1080), width: 1920, height: 1080, license: "CC0" },
+    ];
+    const r = await trueThumbnails({ film: "", timeline: { video: [] }, run, out, pictures });
+    assert.ok(r, "drawn");
+    assert.equal(r.thumbnails.length, 3, JSON.stringify(r.refused));
+    assert.deepEqual(r.thumbnails.slice(0, 2).map((x) => x.words), ["41 DEAD", "A SINGLE BOLT"]);
+    assert.equal(new Set(r.thumbnails.map((x) => x.concept)).size, 3, "three different ideas");
+    for (const x of r.thumbnails) {
+      assert.ok(x.contrast >= 4.5, `${x.id} contrast ${x.contrast}`);
+      assert.ok(x.phonePx >= 12, `${x.id} ${x.phonePx} px on a phone`);
+      assert.ok(!/Village/.test(x.picture), "an off-topic picture is never used");
+      const dims = execFileSync("ffprobe", ["-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "csv=p=0:s=x", x.file]).toString().trim();
+      assert.equal(dims, "1280x720");
+    }
+    const written = JSON.parse(readFileSync(join(out, "thumbnails.json"), "utf8"));
+    assert.equal(written.source, "true-pictures");
+    assert.ok(written.thumbnails.every((/** @type {any} */ x) => x.credit?.title), "every picture is credited");
+    assert.ok(existsSync(join(out, "thumb-A.jpg")));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("the archive asks name the subject; only free, unrestricted bitmaps are kept (share-alike is refused)", () => {
+  assert.deepEqual(commonsAsks("Hyatt Regency walkway collapse, Kansas City, 1981"), ['incategory:"Hyatt Regency walkway collapse"', "Hyatt Regency walkway collapse", "hyatt kansas city"]);
+  const page = (/** @type {number} */ id, /** @type {string} */ mime, /** @type {string} */ lic, extra = {}) => ({ pageid: id, title: `File:P${id}.x`, imageinfo: [{ mime, url: `https://u/${id}`, width: 500, height: 400, extmetadata: { LicenseShortName: { value: lic }, ...extra } }] });
+  const got = commonsPictures({ query: { pages: [page(1, "image/gif", "Public domain"), page(2, "image/jpeg", "CC BY-SA 4.0"), page(3, "application/pdf", "Public domain"), page(4, "image/png", "CC BY 4.0"), page(5, "image/jpeg", "Public domain", { Restrictions: { value: "trademarked" } })] } });
+  assert.deepEqual(got.map((p) => p.id), ["wikimedia:1", "wikimedia:4"]);
+});
+
+test("the words are laid out as large as the style allows; the crop keeps the focal point; contrast is measured", () => {
+  const one = layWords("114 DEAD", 1120);
+  assert.equal(one.lines.length, 1);
+  assert.ok(one.size >= 150, `${one.size}`);
+  const two = layWords("THEY CAME TO DANCE", 1120);
+  assert.equal(two.lines.length, 2);
+  assert.ok(two.size >= 108);
+  const c = coverCrop({ pw: 480, ph: 330, w: 1280, h: 720, fx: 0.8, fy: 0.5, tx: 640, ty: 360 });
+  assert.ok(c.x >= 0 && c.x <= c.sw - 1280);
+  assert.ok(paperContrast(20) > 12 && paperContrast(200) < 2);
+  const map = new Uint8Array(64 * 36);
+  for (let y = 20; y < 28; y += 1) for (let x = 44; x < 52; x += 1) map[y * 64 + x] = 255;
+  const f = focalPoint(map);
+  assert.ok(Math.abs(f.x - 960) < 100 && Math.abs(f.y - 480) < 100, JSON.stringify(f));
+});
+
+test("the kit redo writes ranked titles and one title per drawn thumbnail, never touching the film's own kit", async () => {
+  const { kitRedo } = await import("./kit-redo.mjs");
+  const dir = mkdtempSync(join(tmpdir(), "kredo-"));
+  try {
+    const run = join(dir, "run");
+    const out = join(dir, "out");
+    mkdirSync(run);
+    mkdirSync(out);
+    writeFileSync(join(run, "understanding.json"), JSON.stringify({ topic: "Hyatt Regency walkway collapse, Kansas City, 1981", scenes: [{ sc: "SC0001", start: 0, end: 30, narration: "About 1 ,600 people came. It was a small change in how the rods were arranged. In the end, 114 people died." }] }));
+    writeFileSync(join(run, "upload-kit.json"), JSON.stringify({ title: "old", titles: ["old"] }));
+    writeFileSync(join(out, "thumbnails.json"), JSON.stringify({ thumbnails: [{ id: "TH-A", words: "114 DEAD" }, { id: "TH-B", words: "A SMALL CHANGE" }, { id: "TH-C", words: "THEY CAME TO DANCE" }] }));
+    const kit = kitRedo({ run, out });
+    assert.ok(kit);
+    const redo = JSON.parse(readFileSync(join(out, "upload-kit.redo.json"), "utf8"));
+    assert.equal(redo.pairs.length, 3);
+    assert.ok(!/114/.test(redo.pairs[0].title), "the 114 thumbnail is not tested with a title that repeats 114");
+    assert.equal(JSON.parse(readFileSync(join(run, "upload-kit.json"), "utf8")).title, "old", "the film's own kit is untouched");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

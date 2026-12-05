@@ -9,6 +9,12 @@
  *
  *   node render/voice-thumbnails.mjs --film out/film.mp4 --timeline out/film.timeline.json --run run --out out
  *
+ * First choice (4 Dec 2026): the TRUE pictures of the subject (render/thumb-pictures.mjs: Commons by the topic's
+ * name and category, free licences only, the picture's own words must name the subject), drawn as three
+ * different concepts (engine/src/thumb-variants.mjs `thumbConcepts`: the stake with a ring, the failed part at the
+ * seam, before | after) by render/thumb-compose.mjs, every one measured for contrast and phone size. Only when
+ * no true picture is found does it fall back to the film's own frames, below.
+ *
  * The frames come out of the rendered film at the middle of the shots that are most on-topic (the picture
  * pass's own relevance), sharp, not dark, not a text card, not a graphic, never two from the same scene.
  * The words come from the upload kit's titles (run/upload-kit.json), or from the film's topic when there is
@@ -18,9 +24,12 @@
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { parseArgs } from "node:util";
-import { thumbnailStyleCheck } from "../engine/src/packaging.mjs";
+import { filmThumbWords, thumbnailStyleCheck } from "../engine/src/packaging.mjs";
+import { rankThumbPictures, thumbConcepts } from "../engine/src/thumb-variants.mjs";
 import { run } from "./render-film.mjs";
 import { findFont } from "./shorts.mjs";
+import { composeThumbnail } from "./thumb-compose.mjs";
+import { findThumbPictures } from "./thumb-pictures.mjs";
 import { fitWords, renderThumbnails, THUMBNAIL_STYLE } from "./thumbnails.mjs";
 
 /** The brief words every kit carried when it had none of its own (packaging.mjs `fallback`): never on a film they do not fit. */
@@ -131,6 +140,70 @@ const readJson = (file) => { try { return JSON.parse(readFileSync(file, "utf8"))
  * @returns {Promise<{ thumbnails: { id: string, file: string, words: string, frameFrom: string, bytes: number }[], refused: any[], note: string }>}
  */
 export async function voiceThumbnails(o) {
+  const truth = await trueThumbnails(o).catch((/** @type {any} */ e) => { (o.log ?? (() => {}))(`true-picture thumbnails failed: ${String(e?.message ?? e).split("\n")[0]}`); return null; });
+  if (truth && truth.thumbnails.length === 3) return truth;
+  return frameThumbnails(o);
+}
+
+/**
+ * The words for the three concepts: the film's own (narration first, so an old kit's cut number never returns),
+ * each checked against the channel style and the title. Pure.
+ * @param {{ narration?: string, topic: string, kitWords?: string[], title?: string }} o
+ */
+export function conceptWords(o) {
+  const own = o.narration ? filmThumbWords(o.narration, o.topic) : [];
+  const kit = (o.kitWords ?? []).map((w) => String(w ?? "").toUpperCase().trim()).filter((w) => w && !GENERIC.has(w));
+  const title = String(o.title ?? o.topic);
+  /** @type {string[]} */
+  const out = [];
+  for (let k = 0; k < 3; k += 1) {
+    const pick = [own[k], kit[k], ...own, ...kit].find((w) => w && !out.includes(w) && words(w).length >= 1 && words(w).length <= 4 && thumbnailStyleCheck({ words: w }, { style: THUMBNAIL_STYLE, title, wordHeightPct: 20 }).ok);
+    out.push(pick ?? `${words(o.topic)[0] ?? "THE"} ${HOOKS[k]}`);
+  }
+  return out;
+}
+
+/**
+ * The thumbnails from the subject's true pictures. Null when there are none (the caller uses the film's frames).
+ * @param {{ film: string, timeline: string | any, run?: string, out: string, ffmpeg?: string, font?: string, log?: (l: string) => void, fetch?: typeof fetch, pictures?: any[] }} o
+ */
+export async function trueThumbnails(o) {
+  const log = o.log ?? (() => {});
+  const kit = o.run ? readJson(join(o.run, "upload-kit.json")) : null;
+  const understanding = o.run ? readJson(join(o.run, "understanding.json")) : null;
+  const topic = String(understanding?.topic ?? kit?.title ?? understanding?.title ?? "").trim();
+  if (!topic) return null;
+  const work = join(o.out, ".thumbs");
+  mkdirSync(work, { recursive: true });
+  const found = o.pictures ? { pictures: o.pictures, note: `${o.pictures.length} given` } : await findThumbPictures({ topic, out: join(work, "pictures"), fetch: o.fetch, log });
+  const ranked = rankThumbPictures(found.pictures.filter((/** @type {any} */ p) => p.file), topic);
+  if (!ranked.event.length && !ranked.detail.length && !ranked.place.length) { log(`no true picture of "${topic}" was found: ${found.note}`); return null; }
+  const narration = (understanding?.scenes ?? []).map((/** @type {any} */ s) => s.narration ?? "").join(" ");
+  const chosenWords = conceptWords({ narration, topic, kitWords: (kit?.thumbnails ?? []).map((/** @type {any} */ t) => t.words), title: kit?.title ?? topic });
+  const concepts = thumbConcepts({ pictures: ranked, words: chosenWords });
+  /** @type {any[]} */
+  const thumbnails = [];
+  /** @type {any[]} */
+  const refused = [];
+  for (const c of concepts) {
+    if (!c.picture?.file) { refused.push({ id: c.id, refused: [{ id: "no-picture", why: "no true picture for this concept" }] }); continue; }
+    const file = join(o.out, `film.${c.id}.jpg`);
+    const r = await composeThumbnail({ concept: c, file, work, font: findFont(o.font) ?? undefined, ffmpeg: o.ffmpeg });
+    if (r.problems.length) { refused.push({ id: c.id, refused: r.problems.map((why) => ({ id: "measured", why })) }); continue; }
+    thumbnails.push({ ...r, frameFrom: c.picture.page || c.picture.title, credit: { title: c.picture.title, page: c.picture.page ?? "", license: c.picture.license ?? "", creator: c.picture.creator ?? "" }, ...(c.before ? { before: { title: c.before.title, page: c.before.page ?? "", license: c.before.license ?? "" } } : {}) });
+    log(`thumbnail ${c.id} (${c.concept}): "${r.words}" on ${c.picture.title}, contrast ${r.contrast}:1, ${r.phonePx} px on a phone`);
+  }
+  for (const t of thumbnails) copyFileSync(t.file, join(o.out, `thumb-${t.id.replace("TH-", "")}.jpg`));
+  const note = `${thumbnails.length} of 3 thumbnails drawn from true pictures of the subject`;
+  writeFileSync(join(o.out, "thumbnails.json"), JSON.stringify({ at: new Date().toISOString(), note, source: "true-pictures", topic, thumbnails: thumbnails.map((t) => ({ ...t, file: basename(t.file) })), refused }, null, 1));
+  return { thumbnails, refused, note };
+}
+
+/**
+ * The fallback: the film's own strongest frames (kept from the first voice thumbnails, 4 Dec 2026).
+ * @param {{ film: string, timeline: string | any, run?: string, out: string, ffmpeg?: string, font?: string, log?: (l: string) => void, stats?: typeof frameStats }} o
+ */
+export async function frameThumbnails(o) {
   const log = o.log ?? (() => {});
   const ffmpeg = o.ffmpeg ?? "ffmpeg";
   const timeline = typeof o.timeline === "string" ? readJson(o.timeline) : o.timeline;

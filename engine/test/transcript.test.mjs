@@ -95,3 +95,14 @@ test("script alignment with a perfect recogniser keeps its times exactly", () =>
   assert.equal(a.estimated, false);
   assert.ok(a.words.every((w, i) => key(w.text) === key(words[i].text)));
 });
+
+test("a number the transcriber split is one word again (Hyatt film: '1 ,600' became '600 PEOPLE')", async () => {
+  const { joinWordTails, normalizeTranscript } = await import("../src/transcript.mjs");
+  const w = (/** @type {string} */ text, /** @type {number} */ start) => ({ text, start, end: start + 0.2, confidence: 0.9 });
+  const joined = joinWordTails([w("about", 0), w("1", 0.2), w(",600", 0.4), w("people", 0.6), w("a", 0.8), w("40", 1), w("-story", 1.2), w("hotel", 1.4), w("60", 1.6), w("%", 1.8), w("-", 2), w("then", 2.2)]);
+  assert.deepEqual(joined.map((x) => x.text), ["about", "1,600", "people", "a", "40-story", "hotel", "60%", "-", "then"]);
+  assert.equal(joined[1].start, 0.2);
+  assert.ok(Math.abs(joined[1].end - 0.6) < 1e-9);
+  const t = normalizeTranscript({ engine: "faster-whisper", words: [w("about", 0), w("1", 0.2), w(",600", 0.4), w("people", 0.6)] });
+  assert.equal(t.words.map((x) => x.text).join(" "), "about 1,600 people");
+});

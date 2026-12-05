@@ -59,3 +59,14 @@ test("the delivery messages exist in both languages", () => {
     }
   }
 });
+
+test("a film the master gate blocked never reads 'everything is here'", () => {
+  const r = deliveryChecklist({ film: true, thumbnails: 3, kit: true, srt: true, shorts: 3, bossReview: true, crew: true, shotMatch: true, judge: "ran", gate: { verdict: "block", why: "5 pictures could not be downloaded" } });
+  assert.equal(r.ok, false);
+  assert.equal(r.blocked, true);
+  assert.match(r.line, /^BLOCKED/);
+  assert.match(r.items.find((i) => i.code === "gate")?.message.en ?? "", /BLOCKED.*5 pictures/);
+  const pass = deliveryChecklist({ film: true, thumbnails: 3, kit: true, srt: true, shorts: 3, bossReview: true, crew: true, shotMatch: true, judge: "ran", gate: { verdict: "release" } });
+  assert.equal(pass.ok, true);
+  assert.equal(pass.blocked, false);
+});
