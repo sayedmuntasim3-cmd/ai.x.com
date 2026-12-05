@@ -21,7 +21,7 @@ job already exists (column 2), WIRE and FIX it; never write a second copy (`scri
 | Brain pool, few-shot, 0.3 s sync auditor, 5 s attention curve | brain-pool.mjs, groq.mjs | | freebuff (BIG-5 strong models) |
 | Script coach (rest), auto shot script, retention loop | script-coach.mjs | | freebuff (BIG-4) |
 | 3D reconstructions + 3D maps | motion-kit presets, geomap | | freebuff (BIG-9) |
-| Newspapers, report figures, newsreels, licensed music | bank-sources, open-archives-lib, music-kit, score-synth | | freebuff (BIG-10) |
+| Newspapers, report figures, newsreels, licensed music | bank-sources, open-archives-lib, music-kit, score-synth | | freebuff BIG-10 — **code in (5 Dec, PRs #251/#252/#253)**: Chronicling America close-ups cut to the ALTO headline, report figures with caption/figure/page and a report catalogue, newsreel/government-film collections and scene-cut excerpts, a licensed mood-matched score (library + Freesound CC0) credited in the description. **Still open: no real film watched with them** (`SOURCES-LOG.md`) |
 | Cinematic finish (era grade, motion, type, transitions, Shorts captions) | look.mjs, motion.mjs, templates.mjs, shorts.mjs | | freebuff (BIG-11) |
 | Topic radar, packaging, upload, learning | topic-radar.mjs, upload-kit.mjs, youtube-analytics.mjs | | freebuff (BIG-12) |
 | Watch every finished film, score, decide Ready (>= 8/10) | FILM-LAB-STATE.md | | BOSS 4 |
