@@ -279,7 +279,7 @@ export async function inkOf(ffmpeg, font, text, work) {
 
 /**
  * Draw one hero thumbnail and measure it against every rule.
- * @param {{ id: string, picture: { file: string, title?: string, width?: number, height?: number, mapIsStory?: boolean }, hero?: { subject: import("../engine/src/thumb-hero.mjs").Box, use?: import("../engine/src/thumb-hero.mjs").Box, failure: { x: number, y: number, box: import("../engine/src/thumb-hero.mjs").Box, what?: string } } | null,
+ * @param {{ id: string, picture: { file: string, title?: string, description?: string, tags?: string[], width?: number, height?: number, mapIsStory?: boolean }, hero?: { subject: import("../engine/src/thumb-hero.mjs").Box, use?: import("../engine/src/thumb-hero.mjs").Box, failure: { x: number, y: number, box: import("../engine/src/thumb-hero.mjs").Box, what?: string } } | null,
  *   words: string[], title: string, file: string, work: string, ffmpeg?: string, font?: string, ring?: boolean }} o
  *   words: candidates, best first; the first that fits the subject's empty side at the full size is drawn
  */
@@ -402,7 +402,9 @@ export async function composeHero(o) {
     textPairs: [{ fg: THUMBNAIL_STYLE.palette?.paper ?? "#F7F3EA", bg: THUMBNAIL_STYLE.palette?.navy ?? "#0B1220" }], title: o.title,
     phone: { words: phonePx >= 12, seam: false, ring: drawRing ? Math.round((ringR * 94) / H) >= 6 : false },
     frame: { w: W, h: H }, subjectBox: crop.subject, wordsBox, capHeightPct, ring: ringAt, failureBox, edgeDrawing: false,
-    mapFrame: /\b(map|satellite|aster|modis|misr|landsat|from space|radar image)\b/i.test(String(o.picture.title ?? "")), mapIsStory: o.picture.mapIsStory === true,
+    // A map or a view from orbit, by its own title, description or categories (the 5 Dec Deepwater C was titled
+    // "oil spill - May 24, 2010" and only its record said satellite).
+    mapFrame: /\b(maps?|satellite|aster|modis|misr|landsat|from space|radar image|terra|aqua|earth observatory|iss\d{3}|astronaut photograph|sentinel-\d|orbit)\b/i.test(`${o.picture.title ?? ""} ${o.picture.description ?? ""} ${(o.picture.tags ?? []).join(" ")}`), mapIsStory: o.picture.mapIsStory === true,
     sourcePx: crop.sourcePx, upscaled: false, picture: String(o.picture.title ?? o.picture.file),
   };
   const gate = checkThumbnailPlan(plan, THUMBNAIL_STYLE);

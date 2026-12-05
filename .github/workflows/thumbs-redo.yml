@@ -58,9 +58,11 @@ jobs:
         run: node render/thumb-proof-sheet.mjs --ours redo --out redo/proof-sheet.png 2>&1 | tee redo/proof.log
       - name: Summary
         run: |
-          { echo "### Thumbnails redo ${{ inputs.film }}"; cat redo/thumbs.log; echo; cat redo/kit.log 2>/dev/null; cat redo/proof.log; } >> "$GITHUB_STEP_SUMMARY"
+          { echo "### Thumbnails redo ${{ inputs.film }}"; cat redo/thumbs.log; echo; cat redo/kit.log 2>/dev/null || true; cat redo/proof.log; } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
           name: thumbs-${{ inputs.film }}
           path: redo
+          # The candidate pictures (.thumbs) too, so a person can look at them and mark the hero boxes.
+          include-hidden-files: true
           retention-days: 14

@@ -30,6 +30,7 @@ import { run } from "./render-film.mjs";
 import { findFont } from "./shorts.mjs";
 import { checkThumbnailSet } from "../engine/src/thumbnail-style.mjs";
 import { heroesFor } from "../engine/src/thumb-hero.mjs";
+import { assetOnTopic, BANK_TOPICS } from "../engine/src/topic-banks.mjs";
 import { composeHero, composeThumbnail } from "./thumb-compose.mjs";
 import { fetchHeroPictures, findThumbPictures } from "./thumb-pictures.mjs";
 import { fitWords, renderThumbnails, THUMBNAIL_STYLE } from "./thumbnails.mjs";
@@ -216,7 +217,12 @@ export async function heroThumbnails(o) {
   const heroPics = o.heroPictures ?? (marked ? await fetchHeroPictures({ heroes: marked.heroes.map((h) => ({ ...h })), out: join(work, "heroes"), fetch: o.fetch, log }).catch(() => []) : []);
   const found = o.pictures ? { pictures: o.pictures } : topic ? await findThumbPictures({ topic, out: join(work, "pictures"), fetch: o.fetch, log }).catch(() => ({ pictures: [] })) : { pictures: [] };
   const ranked = rankThumbPictures(found.pictures.filter((/** @type {any} */ p) => p.file), topic);
-  const archive = [...ranked.event, ...ranked.detail, ...ranked.place].map((p) => ({ ...p, hero: null }));
+  // A bank topic with a must-say list ("Hyatt Regency" names 200 hotels) keeps only archive pictures whose own record
+  // names the event: the 5 Dec run nearly drew a Chicago Hyatt.
+  const seed = BANK_TOPICS.find((t) => [t.id.replace(/-/g, " "), t.title, ...(t.aliases ?? [])].some((a) => topic.toLowerCase().includes(String(a).toLowerCase())));
+  const archive = [...ranked.event, ...ranked.detail, ...ranked.place]
+    .filter((p) => !seed || assetOnTopic({ title: p.title, caption: p.description, sourceUrl: p.page, categories: p.tags }, seed))
+    .map((p) => ({ ...p, hero: null }));
   const frames = await filmFramePictures({ ...o, timeline });
   const pool = [...heroPics, ...archive, ...frames];
   log(`hero pool: ${heroPics.length} marked hero picture(s), ${archive.length} archive, ${frames.length} film frame(s)`);
