@@ -25,6 +25,13 @@ export const COLOR = {
 };
 
 /**
+ * The thumbnail style's palette, so a chapter card and the thumbnail of the same film are the same design
+ * (BIG-11 Part 3: the chapter title matches the thumbnail). It mirrors engine/data/thumbnail-style.json
+ * `palette`; engine/test/finish.test.mjs fails if the two ever drift apart.
+ */
+export const THUMB_PALETTE = Object.freeze({ navy: "#0B1220", paper: "#F7F3EA", cyan: "#35E0D2", orange: "#FF6A1A", grid: "#142236" });
+
+/**
  * A single easing family: one curve, a strong ease-out (things arrive fast and settle) and its in-out twin
  * for camera moves. Same numbers in CSS and in JS, so the depth camera and the graphics move alike.
  */

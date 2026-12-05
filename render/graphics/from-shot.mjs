@@ -1,6 +1,7 @@
 // Which Zupona template (if any) draws a timeline shot, read from the FX fields the film already carries
 // (engine/src/timeline.mjs VideoSegment). Null means "keep the ffmpeg drawing", so every shot has a fallback.
 import { TEMPLATES, diagramFor } from "./templates.mjs";
+import { THUMB_PALETTE } from "./brand/brand.mjs";
 import { MECH_PRESETS, MOTION_TEMPLATES, mechanismPresetFor, presetSpec } from "./motion-kit.mjs";
 
 /** @typedef {{ template: import("./templates.mjs").TemplateName, data: any, alpha: boolean }} Graphic */
@@ -25,12 +26,22 @@ export function graphicFor(v, helpers = {}) {
     }
   }
   const text = String(v.text ?? "").trim();
-  // "Chapter 2 · The Long Winter" -> kicker and title (the form timeline.mjs writes).
-  const chapter = (/** @type {string} */ c) => { const [a, ...b] = c.split(" · "); return b.length ? { kicker: a, title: b.join(" · ") } : { title: a }; };
+  // "Chapter 2 · The Long Winter" -> kicker and title (the form timeline.mjs writes). The accent is the thumbnail
+  // style's orange, so a chapter card and the thumbnail of the same film are one design (BIG-11 Part 3).
+  const chapter = (/** @type {string} */ c) => { const [a, ...b] = c.split(" · "); return { ...(b.length ? { kicker: a, title: b.join(" · ") } : { title: a }), accent: THUMB_PALETTE.orange }; };
   // The shot plan's TYPE (docs/TRANSFORMATION.md section 3, M2), when present, names the template outright.
   const st = v.shotType;
   if (v.type === "card" && st === "title" && (v.chapterTitle || text)) return { template: "chapter", data: chapter(v.chapterTitle || text), alpha: false };
   if (v.type === "card" && st === "kinetic-type" && text) return { template: "kinetic", data: { text }, alpha: false };
+  // A date stamp: the date the line is about, set on the thumbnail style's plate (never a date invented here).
+  if (v.type === "card" && st === "datestamp" && text) {
+    // The longest date the card names (a full day wins over its year), and the words around it as the label.
+    const date = /\b\d{1,2}\s+[A-Z][a-z]+\s+\d{4}\b|\b[A-Z][a-z]+\s+\d{1,2},\s*\d{4}\b|\b(1[5-9]\d\d|20[0-2]\d)\b/.exec(text)?.[0];
+    if (date) {
+      const label = text.replace(date, " ").replace(/[·—–-]+/g, " ").replace(/\s+/g, " ").trim();
+      return { template: "datestamp", data: { date, label, accent: THUMB_PALETTE.orange }, alpha: false };
+    }
+  }
   // B3: a "diagram" card is a mechanism the voice explains; the template and its labels come from those words.
   if (v.type === "card" && st === "diagram" && text) {
     // The animated mechanism drawings first (well, cement, buckling); the older diagrams keep the rest.
@@ -136,6 +147,7 @@ export function graphicWords(g) {
     case "timeline": return (Array.isArray(d.items) ? d.items : []).map((/** @type {any} */ i) => s(`${s(i.year)} ${s(i.label)}`)).filter(Boolean).join(" · ");
     case "kinetic": case "document": return s(d.text);
     case "quote": return s(d.by ? `“${s(d.quote)}” — ${s(d.by)}` : `“${s(d.quote)}”`);
+    case "datestamp": return s(`${s(d.label)} ${s(d.date)}`);
     case "chapter": return s(d.title);
     case "lowerThird": return s(d.name);
     case "datachart": return s(d.title || (Array.isArray(d.items) ? d.items.map((/** @type {any} */ i) => `${s(i.label)} ${num(i.value)}`).join(" · ") : ""));

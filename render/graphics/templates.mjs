@@ -21,11 +21,14 @@ export const GRAIN = `<svg class="grain" width="100%" height="100%"><filter id="
 
 /**
  * One page: brand CSS, the template's CSS and markup, and its seek function.
- * @param {{ css: string, body: string, seek: string, data: unknown, frame: Frame, alpha?: boolean, ground?: "night" | "paper" }} p
+ * @param {{ css: string, body: string, seek: string, data: unknown, frame: Frame, alpha?: boolean, ground?: "night" | "paper", accent?: string }} p
  */
 export function page(p) {
   const bg = p.alpha ? "transparent" : p.ground === "paper" ? "var(--paper)" : "var(--night)";
-  return `<!doctype html><html><head><meta charset="utf-8"><style>${brandCss()}
+  // A card may take the thumbnail style's accent instead of the house saffron (BIG-11 Part 3: one design with the
+  // thumbnail). The accent is a hex from engine/data/thumbnail-style.json, never a free colour.
+  const accent = /^#[0-9a-f]{6}$/i.test(String(p.accent ?? "")) ? `\n:root{--accent:${p.accent};}` : "";
+  return `<!doctype html><html><head><meta charset="utf-8"><style>${brandCss()}${accent}
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{width:${p.frame.width}px;height:${p.frame.height}px;overflow:hidden;background:${bg};}
 body{font-family:var(--text);color:var(--ink);font-size:${p.frame.height / 100}px;-webkit-font-smoothing:antialiased;text-rendering:geometricPrecision}
@@ -115,12 +118,31 @@ const b=$('.by');if(b){const p=ease('out',seg(t,.6+span,1.3+span));b.style.opaci
     },
   },
 
+  /**
+   * Date stamp: the date arrives as a plate that slides out of a rule, holds, and leaves (BIG-11 Part 3). Used on a
+   * time jump and on a document; the plate is the thumbnail style's navy, its rule the thumbnail orange, so a
+   * chapter card, its date and the thumbnail of the same film are one design.
+   */
+  datestamp: {
+    seconds: 3.5,
+    html(/** @type {{ date: string, label?: string, accent?: string }} */ d, /** @type {Frame} */ f, alpha = false) {
+      return page({ frame: f, alpha, accent: d.accent, data: d, body: `${alpha ? "" : '<div class="vignette"></div>'}<div class="stamp"><div class="rule"></div><div class="plate">${d.label ? `<div class="lab">${esc(d.label)}</div>` : ""}<div class="date">${esc(d.date)}</div></div></div>`,
+        css: `.stamp{position:absolute;left:8%;bottom:16%;display:flex;align-items:stretch}
+.rule{width:.42em;background:var(--accent);transform-origin:top}
+.plate{padding:.5em 1.8em .7em 1.4em;background:${alpha ? "rgba(11,18,32,.82)" : "var(--night)"};border-left:.06em solid var(--accent)}
+.lab{font-family:var(--text);font-weight:700;font-size:4.5em;letter-spacing:.3em;text-transform:uppercase;color:var(--accent);margin-bottom:.35em}
+.date{font-family:var(--display);font-weight:800;font-size:8.4em;line-height:1;letter-spacing:-.01em;color:${alpha ? "var(--paper)" : "var(--ink)"};font-variant-numeric:tabular-nums lining-nums}`,
+        seek: `const inn=ease('out',seg(t,.05,.5));const out=ease('inOut',seg(t,T-.4,T));$('.rule').style.transform='scaleY('+inn*(1-out)+')';const s=ease('out',seg(t,.1,.65));const p=$('.plate');p.style.clipPath='inset(0 '+(100-100*s)+'% 0 0)';p.style.transform='translateX('+(-1.4*(1-s))+'em)';p.style.opacity=String(1-out);const d=$('.date');d.style.transform='translateY('+((1-ease('out',seg(t,.25,.85)))*.18)+'em)';const l=$('.lab');if(l)l.style.opacity=String(ease('out',seg(t,.4,.95))*(1-out));`,
+      });
+    },
+  },
+
   /** Chapter title: the signature card. Number in tracked caps, title revealed from behind a moving accent rule. */
   chapter: {
     seconds: 4.5,
-    html(/** @type {{ title: string, number?: number | string, kicker?: string }} */ d, /** @type {Frame} */ f, alpha = false) {
+    html(/** @type {{ title: string, number?: number | string, kicker?: string, accent?: string }} */ d, /** @type {Frame} */ f, alpha = false) {
       const kicker = d.kicker ?? (d.number != null ? `Chapter ${String(d.number).padStart(2, "0")}` : "");
-      return page({ frame: f, alpha, data: d, body: `${alpha ? "" : '<div class="glow"></div><div class="vignette"></div>'}<div class="ch">${kicker ? `<div class="kick">${esc(kicker)}</div>` : ""}<div class="tw"><h1>${esc(d.title)}</h1></div><div class="rule"></div></div>${alpha ? "" : GRAIN}`,
+      return page({ frame: f, alpha, accent: d.accent, data: d, body: `${alpha ? "" : '<div class="glow"></div><div class="vignette"></div>'}<div class="ch">${kicker ? `<div class="kick">${esc(kicker)}</div>` : ""}<div class="tw"><h1>${esc(d.title)}</h1></div><div class="rule"></div></div>${alpha ? "" : GRAIN}`,
         css: `.ch{position:absolute;left:9%;right:9%;top:50%;transform:translateY(-50%)}
 .kick{font-family:var(--text);font-weight:700;font-size:4.5em;text-transform:uppercase;color:var(--accent);margin-bottom:1.6em}
 .tw{overflow:hidden;padding-bottom:.12em}h1{font-family:var(--display);font-weight:800;font-size:${d.title.length > 28 ? 9 : 12.5}em;line-height:1;letter-spacing:-.02em;color:var(--ink)}
