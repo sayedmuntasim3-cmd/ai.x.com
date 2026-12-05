@@ -1,0 +1,9 @@
+BOX 12 of 16 (file 20). ONE small job. Do it now, in English. Do not plan out loud. Do not ask questions; the answer to every "which?" is written below.
+Start: git fetch origin && git checkout -B freebuff/box12 origin/main
+Rules: reuse existing code (git grep first), delete nothing, never lower a threshold, free only, never change the landing look, never overwrite an existing log (add a new file).
+
+JOB: BIG-7 Part 1, the proof loop (file BIG-7-proof-sharpness-reliability.txt), and engine/src/sharpness.mjs used in the picture choice (a soft picture loses to a sharp one of the same subject).
+Measured number: soft pictures replaced on a fixture.
+
+Finish: npm test; cd engine && npm run typecheck; npm run check; cd engine && npm run sync. Then git push -u origin freebuff/box12 and open the PR (if you cannot open a PR, the pushed branch is enough; the Boss lands it).
+Reply with ONE line only: "box 12: PR <number or 'branch pushed'>, measured: <number>". Then open docs/missions/round3/boxes/box-13.txt and do it. Do not stop.

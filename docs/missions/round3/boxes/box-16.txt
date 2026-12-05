@@ -1,0 +1,8 @@
+BOX 16 of 16 (file 20). ONE small job. Do it now, in English. Do not plan out loud. Do not ask questions; the answer to every "which?" is written below.
+Start: git fetch origin && git checkout -B freebuff/box16 origin/main
+Rules: reuse existing code (git grep first), delete nothing, never lower a threshold, free only, never change the landing look, never overwrite an existing log (add a new file).
+
+JOB: proof. Write a NEW file docs/missions/round3/FINAL-BOXES-LOG.md: all 16 boxes with PR numbers and measured numbers. If you have no studio key, write "BLOCKED: Hyatt retry needs the studio key" and the Boss runs the Hyatt film.
+Measured number: boxes done of 16. Then stop: the job is finished.
+
+Finish: open the PR with the log. Reply with ONE line: "box 16: PR <number>, boxes done: <n>/16". You are finished.
