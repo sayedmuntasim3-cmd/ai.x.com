@@ -65,6 +65,7 @@ import { repairDecision, repairReport } from "../engine/src/voice-repair.mjs";
 import { bossReviewMarkdown, bossReviewRound } from "../engine/src/voice-boss.mjs";
 import { checkLoops, formatLedger, identifyLoops } from "../engine/src/open-loops.mjs";
 import { workerBrain } from "../render/voice-runner.mjs";
+import { musicCreditsFromRun } from "../render/music-kit.mjs";
 
 import { planVoice } from "../engine/src/voice-plan.mjs";
 import { ayahEndsOf } from "../engine/src/voice-master.mjs";
@@ -682,7 +683,9 @@ export async function pictures(o) {
   /** @type {any} */
   let crew = null;
   try {
-    crew = await runVoiceCrew({ scenes: u.scenes, structure: u.structure, shots: plan.shots, topic: o.topic, brain, storyPlace, pictureMatch, pictures: r.pictures ? { plan: r.plan, graphics: r.pictures.graphics } : null });
+    // BIG-10 Part 3: a licensed track the owner placed in the run's music folder before the plan is credited in the
+    // description from here; a score made later at render joins it when the kit is rebuilt (render/kit-redo.mjs).
+    crew = await runVoiceCrew({ scenes: u.scenes, structure: u.structure, shots: plan.shots, topic: o.topic, brain, storyPlace, pictureMatch, pictures: r.pictures ? { plan: r.plan, graphics: r.pictures.graphics } : null, music: musicCreditsFromRun(join(o.out, "music")) });
   } catch (e) {
     if (/** @type {any} */ (e)?.daily) throw e;
     planMessages.push(msg("voice.crewFailed", { reason: String(/** @type {any} */ (e)?.message ?? e).slice(0, 120) }));
