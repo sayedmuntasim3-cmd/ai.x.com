@@ -121,3 +121,61 @@ were regenerated: 13 of the 14 curated mechanism beats now name a preset (the BO
 - The MP4 itself: **this VM has no ffmpeg and no Playwright**, so no reel was rendered. Run
   `node render/graphics/motion-kit-reel.mjs --presets` on a machine with both, then read
   `presets-reel.json` and `fx-qc.json`.
+
+## Polish of the 25-preset reel (Boss's read, 5 Dec) — this PR
+
+### What he saw
+In `presets-reel.mp4` the labels collided or were cut: "One rod" over "Atrium ceiling", "BOP stack" over
+"Shear rams", "One gusset plate" cut, "ising water" cut at the left edge. The mechanisms also read as flat line
+drawings next to the top channels' animations.
+
+### animation-fx-qc now FAILS on exactly that
+- `animation-fx-qc.mjs` + `motion-kit.mjs` measure the **label geometry from the spec, without a browser**:
+  - `labelWidth` / `labelBoxOf` (the 3.1 px extra-bold label, its 1.1 px stroke included) and
+    `mechanismLabels`, which puts every label box where it lands at its **worst frame**: the kit's own 2.4 %
+    push and drift, then the camera at its fullest (rotate `orbit`, scale `1 + push`).
+  - `collisionReport` — two labels overlapping on both axes by more than 2 px.
+  - `layoutReport` — the collisions plus every label outside the title-safe area, checked against the 5 %
+    safe box **plus 1.5 % slack** for the difference between the advance table and the browser's own text
+    metrics (a stricter rule, never a looser one).
+  - `node render/graphics/animation-fx-qc.mjs --layout` runs it with no browser and exits 1 on a finding;
+    the pixel QC (`qcAnimation`, `qcAllPresets`) adds the same findings to its report.
+- Wired into CI: `engine-checks.yml` runs the layout gate in the tests job and the pixel QC in the platform
+  job (which has Playwright).
+- Tests: `render/graphics/motion-kit.test.mjs` — the gate fails a stacked pair and a label cut at the edge,
+  every one of the 25 drawings passes at 1920×1080 **and** 1280×720, and every drawing carries the camera and
+  the freeze beat.
+
+### The five drawings it found and the fixes
+| Preset | Found | Fixed |
+|---|---|---|
+| hanger-rod-single | "Atrium ceiling" 27 px above the top safe edge | label moved to y = 11.5 |
+| torsional-flutter | "Wind" 21 px left of the safe edge | label moved to x = 20 |
+| bop-stack | "BOP stack" overlapped "Shear rams" by 219×29 px | "Shear rams" moved from y 42 to y 52 |
+| tank-fatigue | "Tank wall" 48 px outside the left edge | label moved from x 22 to x 36 (end-anchored) |
+| overtopping | "Rising water" 146 px outside the left edge — **the boss's "ising water"** | label moved from x 18 to x 38 |
+| well, bop-stack | "Seabed" 30 px outside the left edge once the 1.5 % slack was added | label moved from x 10 to x 16 |
+| overtopping | "Downstream toe" 3 px below the bottom edge | label moved from y 82 to y 80 |
+
+After the fixes: **25 of 25 drawings pass** the layout gate at both sizes.
+
+### So it is not a flat line drawing (Part 1's moves, now on every preset)
+- `presetSpec` gives every curated drawing, unless it asks for its own: `cam: { orbit: 1.2, push: 0.012 }`
+  (a slow turn and push of the whole drawing) and a `beat` on the failing step — the drawing holds on the
+  moment it gives way, the failing part is named in the red freeze label, then the motion resumes.
+- The freeze now lands on the failing step's own second: `FREEZE_JS` converted the step index straight into
+  seconds (so "give way" froze at 3 s in an 8 s drawing). It now computes
+  `.5 + step * (T - 1.3) / steps`, the failing step's real time in the drawing.
+- A preset that names its own `cam`, `beat` or `reveal` keeps it exactly.
+
+### Not done, said plainly
+- **The cutaway is not on all 25.** `reveal: "cutaway"` needs parts marked `shell`/`core`, and most drawings
+  have no enclosing body to cut away; forcing one would draw an invented shell. It stays available and is used
+  where the drawing has a body (the BOP stack, the dam and tank drawings can be marked next). The camera and
+  the freeze beat work on all 25 and need no extra parts.
+- **The true isometric rebuild (isoSlab boxes) is not done for all 25 either**: it changes every drawing's
+  geometry, and a wrong projection is worse than a clean flat section. The camera move gives depth of motion
+  now; a per-preset isometric rebuild should be done one drawing at a time with a human looking at the frame.
+- **No frame was rendered here** (this VM has no ffmpeg/Playwright). The geometry is measured in the spec; the
+  pixels are measured by the CI job, and the reel must be re-rendered on a machine that has ffmpeg before the
+  boss looks again.
