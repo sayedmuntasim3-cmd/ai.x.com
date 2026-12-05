@@ -134,6 +134,13 @@ jobs:
             pip install -q --index-url https://download.pytorch.org/whl/cpu torch
             pip install -q transformers
           fi
+      - name: Keep the picture-search answers between runs
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/zupona/search
+          key: picture-search-${{ github.run_id }}
+          restore-keys: |
+            picture-search-
       - name: Keep the speech-to-text model between runs
         uses: actions/cache@v4
         with:
