@@ -44,7 +44,7 @@ const CHROME_CSS = `
 .gr{position:absolute;inset:0;background:url(${GRAIN_TILE});background-size:${64}px;mix-blend-mode:overlay;opacity:.16;pointer-events:none}
 .bgn{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 40%,#12283f 0%,${NAVY} 55%,#07121f 100%)}
 .bpg{position:absolute;inset:0;background-image:linear-gradient(rgba(79,209,232,.055) 1px,transparent 1px),linear-gradient(90deg,rgba(79,209,232,.055) 1px,transparent 1px);background-size:6em 6em}
-.kick{position:absolute;left:6%;top:5.6%;font:800 2.5em var(--text);letter-spacing:.16em;text-transform:uppercase;color:${TONE.cyan}}
+.kick{position:absolute;left:6%;top:7.4%;font:800 2.5em var(--text);letter-spacing:.16em;text-transform:uppercase;color:${TONE.cyan}}
 .kick i{display:block;height:.22em;width:0;background:${TONE.orange};margin-top:.55em}
 .foot{position:absolute;right:6%;bottom:5.8%;font:500 2em var(--text);color:rgba(238,240,234,.66);text-align:right;line-height:1.3}
 .vig{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 46%,transparent 52%,rgba(2,8,16,.62) 100%);pointer-events:none}
@@ -476,7 +476,7 @@ export const MECHANISM = {
 .dg text.l{font:800 3.1px var(--text);fill:${TONE.paper};paint-order:stroke;stroke:${NAVY};stroke-width:1.1px;stroke-linejoin:round;opacity:0}
 .cap{position:absolute;left:6%;bottom:9.5%;font:800 5.4em var(--display);color:#EEF0EA;opacity:0;letter-spacing:-.01em;text-shadow:0 .08em .5em rgba(0,0,0,.6)}
 .pips{position:absolute;left:6%;bottom:5.8%;display:flex;gap:.7em}.pips b{width:3.2em;height:.4em;background:rgba(238,240,234,.2);border-radius:.2em}
-.fz{position:absolute;left:0;right:0;top:12%;text-align:center;font:800 4.6em var(--display);letter-spacing:.02em;color:${TONE.red};text-shadow:0 .08em .6em rgba(0,0,0,.85);opacity:0}`,
+.fz{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;max-width:88%;top:12%;text-align:center;font:800 4.6em var(--display);letter-spacing:.02em;color:${TONE.red};text-shadow:0 .08em .6em rgba(0,0,0,.85);opacity:0}`,
       seek: `${FREEZE_JS}${KICK_JS}
 ${DRAW_JS}
 const N=D.n,intro=.5,tail=.8,w=(T-intro-tail)/N;
