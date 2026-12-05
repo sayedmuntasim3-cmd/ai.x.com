@@ -1,0 +1,54 @@
+FREEBUFF: ALL REMAINING WORK, ONE PACKET (BOSS 4, 5 Dec 2026). Paste only this file. Do everything in order. Never stop between items.
+Repo: sayedmuntasim3-cmd/ai.x.com. Before EVERY item: git pull, then read CLAUDE.md, docs/AGENT_MAP.md, docs/missions/round3/WORK-BOARD.md, docs/missions/round3/REMAINING-WORK.md.
+Every task file named below is on main in docs/missions/round3/. Open it and follow it exactly.
+
+THE GOAL (owner's words): every voiceover film is as good as or better than the best documentaries of our niche on YouTube.
+That means the hook in the first 30 s, attention every few seconds, a picture that shows exactly what is said, mechanism animations, effects, editing, sound, the thumbnail and the title.
+A film is Ready only at 8/10 or more. Target 9/10. Never promise views.
+
+RULES (always):
+- Voiceover → video is THE product (local/voice-film.mjs, voice-film.yml). Every change must show in a real voice film.
+- REUSE FIRST: git grep the job word; if code exists, wire and fix it. No second copies (scripts/dup-guard.mjs fails the build).
+- Delete NOTHING (no file, module or branch). Free only. Never lower a gate, critic or test threshold. Never change the landing look.
+- One PR per part. CI green, preview https://<branch-with-dashes>-ai-x-com.sayedmuntasim3.workers.dev returns 200 on /, /studio/ and /api/health; then merge, then check production.
+  - If your machine has no ffmpeg or browser, say so in the PR and still merge when CI + preview pass. CI renders for you.
+- After each part, write in that task's log exactly what landed and where you stopped, so the next chat continues.
+
+ORDER:
+1. BIG-6-picture-engine-and-visual-recipe.txt, all 4 parts.
+   - The right picture for every line. The top films' visual recipe measured: shot length, archive/map/diagram/stock share, hook timing.
+   - THE OWNER'S BIGGEST PROBLEM.
+   - Known facts:
+     - the open archives hold only 4-5 real Hyatt photos, so diagrams, animations and designed cards must carry the shots that have no true photo;
+     - render/asset-rank/rerank.mjs still "holds" 3 pictures across 94 shots: fix the held-repeat logic;
+     - 24 bank thumbnails fail to fetch.
+2. BIG-3 polish (one PR). In the 25-preset reel:
+   - labels collide or are cut ("One rod" over "Atrium ceiling", "BOP stack/Shear rams", "One gusset plate", "ising water" cut at the left edge). Make render/graphics/animation-fx-qc.mjs FAIL on these, and fix them;
+   - then use the isometric camera, cutaway, slow-motion failure and "freeze, label, resume" from BIG-3 Part 1, so each preset looks like the top channels' animations, not flat line drawings;
+   - the failure must happen on the narrator's verb (matchBeats).
+3. BIG-5-strong-free-models-and-sync.txt, Parts 1-5:
+   - brain pool + local CPU brain;
+   - few-shot + self-check;
+   - 0.3 s sync auditor;
+   - attention every 5 s, built on engine/src/retention-proxy.mjs, opening-hook.mjs and open-loops.mjs (already wired by PR #231).
+   - The vision eyes are done; do text brains only.
+4. BIG-2-autopilot-10-of-10.txt, Parts 2-5:
+   - sound 10/10, built on the Freesound step (#218) and render/music-kit.mjs;
+   - the score card + self-fix autopilot (the platform scores its own film and repairs it, max 2 rounds);
+   - speed (a 16-minute voice in 60 minutes or less);
+   - the report.
+5. BIG-4-script-coach-and-learning-agents.txt, Parts 1-4:
+   - extend engine/src/script-coach.mjs;
+   - an automatic shot script for a new topic;
+   - learning from own retention.
+6. BIG-7-proof-sharpness-reliability.txt:
+   - PART 2 (thumbnails): SKIP it if docs/missions/round3/BIG-7 says "Taken by THUMBNAIL STUDIO" and its PR is merged. Otherwise do it first.
+   - Then Part 1 (proof loop on 3 real films), Part 3 (sharp pictures + 2.5D parallax), Part 4 (nothing fails silently, free brain keys health).
+7. FOREVER LOOP (when all above is merged): the platform must improve without anyone.
+   - Run voice-film.yml on the voices in docs/voices one by one.
+   - Read each film's film.proof.md and score card.
+   - Fix the single biggest miss in the PLATFORM (not the one film) with a PR.
+   - Run the next voice. Log every round in docs/missions/round3/PROOF-LOG.md.
+   - Stop only when 3 films in a row score 9/10 or more on the score card against the craft-ledger targets.
+
+DO NOT TAKE: docs/missions/round3/BIG-5-CINEMATIC.md (done by Claude departments); anything a WORK-BOARD row gives to someone else.
