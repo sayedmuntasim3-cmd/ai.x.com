@@ -1,0 +1,46 @@
+name: topic-packs
+
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+    inputs:
+      count:
+        description: "Packs to build this run"
+        default: "10"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/build-topic-pack.mjs --all-voices
+      - name: Build next 10 highest-ranked packs
+        run: |
+          node -e "
+            const fs=require('fs');
+            const idx=require('./engine/data/topic-packs/index.json');
+            const topics=idx.topics||idx;
+            const have=new Set(fs.readdirSync('engine/data/topic-packs').filter(f=>f.endsWith('.json')&&f!=='index.json').map(f=>f.replace('.json','')));
+            const next=topics.filter(t=>!have.has(t.slug)).sort((a,b)=>(b.demand||0)-(a.demand||0)).slice(0,Number(process.env.COUNT||10));
+            fs.writeFileSync('/tmp/next.json', JSON.stringify(next.map(t=>t.slug)));
+            console.log(next.map(t=>t.slug).join(' '));
+          "
+        env:
+          COUNT: ${{ github.event.inputs.count || 10 }}
+      - name: Build packs
+        run: |
+          for s in $(node -e "console.log(JSON.parse(require('fs').readFileSync('/tmp/next.json','utf8')).join(' '))"); do
+            node scripts/build-topic-pack.mjs "$s" || true
+          done
+      - name: Commit
+        run: |
+          git config user.name "topic-packs bot"
+          git config user.email "bot@zupona.ai"
+          git add engine/data/topic-packs
+          if git diff --cached --quiet; then echo "no changes"; exit 0; fi
+          git commit -m "topic packs: nightly build"
+          git push
