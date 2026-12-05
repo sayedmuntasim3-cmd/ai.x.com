@@ -58,7 +58,7 @@ import { brainFromEnv } from "../worker/brain.mjs";
 import { groqLook, groqModel } from "../worker/groq.mjs";
 import { visionPoolFromEnv } from "../worker/vision-pool.mjs";
 import { rerankRun } from "../render/asset-rank/rerank.mjs";
-import { storyPlace } from "../render/film-agents.mjs";
+import { pictureMatch, storyPlace } from "../render/film-agents.mjs";
 import { crewMarkdown, runVoiceCrew, voicePanel } from "../engine/src/voice-crew.mjs";
 import { kitMarkdown } from "../engine/src/upload-kit.mjs";
 import { repairDecision, repairReport } from "../engine/src/voice-repair.mjs";
@@ -642,7 +642,7 @@ export async function pictures(o) {
   if (!resume?.beats) await writeFile(join(o.out, "beats.json"), JSON.stringify({ world: director.world, genre: director.genre, language: director.language, beats: director.beats, findings: director.findings, brainFindings: director.brainFindings }, null, 1));
   const scripts = await shotScriptsForTopic();
   const r = resume?.pictures
-    ? { markdown: resume.pictures.markdown, plan: resume.pictures.saved?.plan ?? [], findings: resume.pictures.saved?.findings ?? [], messages: [], brainUsed: true, changedByBrain: resume.pictures.saved?.changedByBrain ?? [], media: resume.pictures.saved?.media ?? null, chapterMedia: resume.pictures.chapterMedia ?? null }
+    ? { markdown: resume.pictures.markdown, plan: resume.pictures.saved?.plan ?? [], findings: resume.pictures.saved?.findings ?? [], messages: [], brainUsed: true, changedByBrain: resume.pictures.saved?.changedByBrain ?? [], media: resume.pictures.saved?.media ?? null, chapterMedia: resume.pictures.chapterMedia ?? null, pictures: resume.pictures.saved?.pictures ?? null, refusals: resume.pictures.saved?.refusals ?? null }
     : await planVoiceVisuals({ brain, scenes: u.scenes, structure: u.structure, topic: o.topic, worldNote: worldBrief(director.world), shotScripts: scripts, providers: o.media ? mediaProviders({ pexelsKey: process.env.PEXELS_API_KEY || undefined, pixabayKey: process.env.PIXABAY_API_KEY || (process.env.ZUPONA_STOCK_RELAY ? "relay" : undefined), smithsonianKey: process.env.SMITHSONIAN_API_KEY || undefined, archiveEnv: archiveKeys(process.env), bank: { filmText: o.topic }, fetch: stockRelayFetch(process.env.ZUPONA_STOCK_RELAY) }) : [], reachable: o.media ? fileReachable : undefined, concurrency: Number(process.env.ZUPONA_MEDIA_CONCURRENCY) || 1, log: (line) => console.log("- " + line) });
   if (!resume?.pictures) await writeFile(join(o.out, "pictures.md"), r.markdown + "\n");
   // The shot plan (shots.json): every shot typed, re-cut to the genre's rhythm, designed moments on the voice's own lines.
@@ -682,7 +682,7 @@ export async function pictures(o) {
   /** @type {any} */
   let crew = null;
   try {
-    crew = await runVoiceCrew({ scenes: u.scenes, structure: u.structure, shots: plan.shots, topic: o.topic, brain, storyPlace });
+    crew = await runVoiceCrew({ scenes: u.scenes, structure: u.structure, shots: plan.shots, topic: o.topic, brain, storyPlace, pictureMatch, pictures: r.pictures ? { plan: r.plan, graphics: r.pictures.graphics } : null });
   } catch (e) {
     if (/** @type {any} */ (e)?.daily) throw e;
     planMessages.push(msg("voice.crewFailed", { reason: String(/** @type {any} */ (e)?.message ?? e).slice(0, 120) }));
@@ -755,7 +755,7 @@ export async function pictures(o) {
   if (r.chapterMedia && !resume?.pictures) await writeFile(join(o.out, "media-C1.json"), JSON.stringify(r.chapterMedia, null, 1));
   // The plan record, never pictures.json: that file belongs to the owner's links, and a plan written there made the
   // renderer read "kind", "plan", "findings", "media" and "changedByBrain" as five shot ids whose links failed.
-  await writeFile(join(o.out, "pictures-plan.json"), JSON.stringify({ kind: "narration", plan: r.plan, findings: r.findings, media: r.media, changedByBrain: r.changedByBrain, shotScript: r.shotScript ?? null }, null, 1));
+  await writeFile(join(o.out, "pictures-plan.json"), JSON.stringify({ kind: "narration", plan: r.plan, findings: r.findings, media: r.media, changedByBrain: r.changedByBrain, shotScript: r.shotScript ?? null, pictures: r.pictures ?? null, refusals: r.refusals ?? null }, null, 1));
   return { ok: r.findings.length === 0 && director.findings.length === 0 && plan.findings.length === 0, messages: [...messages, ...(director.messages ?? []), ...r.messages, ...planMessages], problems: [...(director.findings ?? []).map((f) => `${f.beat}: ${f.code} (${f.detail})`), ...r.findings.map((f) => f.detail), ...qa.findings.map((f) => `${f.shot}: ${f.code} (${f.detail})`), ...plan.findings.map((f) => `${f.shot}: ${f.code} (${f.detail})`)], gaps: [] };
 }
 

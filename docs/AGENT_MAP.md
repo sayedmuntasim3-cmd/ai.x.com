@@ -36,6 +36,8 @@ describes the job, and add it to the roster (place 1) so it is never lost.
 | Eyes (vision check of picks) | `worker/vision-pool.mjs`, `worker/vision-relay.mjs` | free vision models |
 | No repeats | `engine/src/footage-variety.mjs` `REPEAT_RULE`, `timeline.mjs` `enforceVariety` | code |
 | Picture in the story's place | `render/film-agents.mjs` `storyPlace` | code |
+| Picture names its line (BIG-6) | `render/film-agents.mjs` `pictureMatch` + `engine/src/picture-engine.mjs` (`namesLine`, `pictureAudit`, `matchGate`): 85 % floor, stock within the measured share + 10 points, a refused line gets a designed graphic | code |
+| The top films' own visual recipe (BIG-6) | `engine/src/visual-recipe.mjs` + `tools/research/measure-visuals.mjs` (storyboard stills, captions, local eyes) → `engine/data/craft-ledger.json` targets | code |
 | V5 edit (cuts, transitions, sound hits) | `engine/src/edit-director.mjs` `directEdit` + role-craft V5 (Edit-Grammar) | brain + code |
 | Pacing and sound | `engine/src/pacing.mjs`, `render/dynamics.mjs`, `sound-kit.mjs`, `music-kit.mjs` | code |
 | Graphics (maps, numbers, mechanisms) | `render/graphics/from-shot.mjs`, `motion-kit.mjs`, `maps.mjs` | code |

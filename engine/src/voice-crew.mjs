@@ -3,6 +3,7 @@
  * Runs the roles that used to wait for a script film on the recording's own words, free of any paid API:
  *   research-freshness, research-geography, research-peer-review, story-exposition   (script-agents.mjs)
  *   cinematography-visual-metaphor                                                      (render/film-agents.mjs storyPlace, on the shot plan)
+ *   quality-picture-match                                                               (render/film-agents.mjs pictureMatch, on the pictures plan: BIG-6 part 3)
  *   audience-title, audience-metadata                                                   (packaging below: title, description, chapters, tags)
  *   audience-panel-review                                                               (the viewer panel, on the free brain when there is one)
  * It returns one report ({ agents, shotFindings, packaging, panel }): which agents ran and what each found. The renderer
@@ -121,11 +122,13 @@ export async function voicePanel(o) {
 
 /**
  * Everything the crew does on a voiceover film's words and plan, as one report.
- * @param {{ scenes: any[], structure: any, shots: any[], picks?: any[], topic?: string, brain?: any, storyPlace?: (shots: any[], lines: any[]) => any, durationSeconds?: number, now?: Date }} o
+ * @param {{ scenes: any[], structure: any, shots: any[], picks?: any[], topic?: string, brain?: any, storyPlace?: (shots: any[], lines: any[]) => any, pictureMatch?: (plan: any[], o?: any) => any, pictures?: { plan?: any[], graphics?: any[] }, targets?: any, durationSeconds?: number, now?: Date }} o
  */
 export async function runVoiceCrew(o) {
   const script = runScriptAgents(o.scenes, { now: o.now });
   const place = o.storyPlace ? o.storyPlace(o.shots, o.scenes) : null;
+  // The pictures the film really chose, against the words (BIG-6 part 3): its blocks gate the release.
+  const picture = o.pictureMatch && o.pictures?.plan?.length ? o.pictureMatch(o.pictures.plan, { topic: o.topic, targets: o.targets }) : null;
   const pack = packagingPack({ topic: o.topic, scenes: o.scenes, structure: o.structure, durationSeconds: o.durationSeconds });
   const panel = await voicePanel({ brain: o.brain, scenes: o.scenes, shots: o.shots, topic: o.topic });
   const total = o.durationSeconds ?? (o.scenes.length ? o.scenes[o.scenes.length - 1].end : 0);
@@ -135,6 +138,7 @@ export async function runVoiceCrew(o) {
   const agents = [
     ...script.results.map((r) => ({ role: r.role, ran: true, file: r.file, pass: r.pass, found: r.findings.length, ...(r.note ? { note: r.note } : {}), findings: r.findings })),
     ...(place ? [{ role: place.role, ran: true, file: place.file, pass: place.pass, found: place.findings.length, checked: place.checked, findings: place.findings }] : []),
+    ...(picture ? [{ role: picture.role, ran: true, file: picture.file, pass: picture.pass, found: picture.findings.length, checked: picture.checked, note: `${picture.audit.matched} of ${picture.audit.checked} lines named by their picture (${Math.round((picture.audit.share ?? 0) * 100)} %), stock ${Math.round((picture.audit.stockShare ?? 0) * 100)} %`, findings: picture.findings }] : []),
     { role: "audience-title", ran: true, file: "engine/src/voice-crew.mjs", pass: pack.checks.every((c) => c.ok || c.code === "chapters-youtube-rules"), found: 0, note: `title: ${pack.title}`, findings: [] },
     { role: "audience-metadata", ran: true, file: "engine/src/voice-crew.mjs", pass: pack.chapters.length >= 3 || short, found: pack.chapters.length >= 3 || short ? 0 : 1, note: `${pack.chapters.length} chapters, ${pack.tags.length} tags${short ? " (a film under 3 minutes needs no chapters)" : ""}`, findings: pack.chapters.length >= 3 || short ? [] : [{ role: "audience-metadata", scene: "-", code: "few-chapters", severity: "warn", detail: pack.checks[2].detail, fix: "Add a pause between parts so each gets a chapter." }] },
     // Squad 10 in code (engine/src/upload-kit.mjs): thumbnails, the re-hook, chapters, platform specs, the CTA slot.
@@ -150,7 +154,9 @@ export async function runVoiceCrew(o) {
     ...(craft ? craft.roles.map((/** @type {any} */ r) => ({ ...r })) : []),
     { role: "audience-panel-review", ran: panel.ran, file: "engine/src/voice-crew.mjs", pass: panel.ran ? (panel.stayScore ?? 10) >= 6 : null, found: panel.ran ? (panel.leaves?.length ?? 0) : 0, note: panel.ran ? `stay score ${panel.stayScore}/10: ${panel.why}` : panel.why, findings: [] },
   ];
-  return { agents, shotFindings: place?.findings ?? [], packaging: pack, panel, craft, unverifiedPlaces: script.unverifiedPlaces, privacy: privacyAdvice(o.structure?.entities ?? []) };
+  // A picture that does not name its line is a shot-level finding (the critic blocks it, the auto-fix re-picks it).
+  const shotFindings = [...(place?.findings ?? []), ...(picture?.findings ?? []).filter((/** @type {any} */ f) => f.severity === "block" || f.shot !== "film")];
+  return { agents, shotFindings, picture: picture?.audit ?? null, packaging: pack, panel, craft, unverifiedPlaces: script.unverifiedPlaces, privacy: privacyAdvice(o.structure?.entities ?? []) };
 }
 
 /** The agent report as text a person reads: which agents ran, what each found. @param {{ agents: any[] }} r */

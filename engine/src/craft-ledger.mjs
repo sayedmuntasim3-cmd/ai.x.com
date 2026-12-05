@@ -26,14 +26,22 @@ export const CRAFT = Object.freeze({
   houseChapterSeconds: 264,
 });
 
-/** What the free data cannot say, with the reason a reader can check. */
+/**
+ * What the public metadata cannot say, with the reason a reader can check. Since BIG-6 part 1 the visual
+ * recipe is measured from the public storyboard sprites and the caption track (`engine/src/visual-recipe.mjs`,
+ * `tools/research/measure-visuals.mjs`), so a film that was measured carries these numbers and they leave
+ * its `unmeasured` list; a film the runner could not read keeps the entries, and nothing is guessed.
+ */
 export const UNMEASURED = Object.freeze({
-  wordsPerMinute: "no public caption track in the free metadata",
-  firstNumberAtSec: "no public caption track in the free metadata",
-  firstStakeAtSec: "no public caption track in the free metadata",
-  shotSeconds: "cuts are not in the metadata; only Gemini watching a film measures them",
-  graphicsShare: "the graphics share is not in the metadata",
+  wordsPerMinute: "no caption track in the free metadata; measured from the public timedtext track when one exists",
+  firstNumberAtSec: "no caption track in the free metadata; measured from the public timedtext track when one exists",
+  firstStakeAtSec: "no caption track in the free metadata; measured from the public timedtext track when one exists",
+  shotSeconds: "not in the metadata; measured from the public storyboard frames' own cuts",
+  graphicsShare: "not in the metadata; measured by the local eyes on the public storyboard frames",
 });
+
+/** The visual measures the ledger stores per film (BIG-6 part 1); a missing one stays null. */
+export const VISUAL_MEASURES = Object.freeze(["shotSeconds", "graphicsShare", "archiveShare", "stockShare", "firstNumberAtSec", "disasterShownAtSec", "wordsPerMinute"]);
 
 const num = (/** @type {unknown} */ v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
 const r1 = (/** @type {number} */ v) => Math.round(v * 10) / 10;
@@ -88,8 +96,9 @@ export function chapterGaps(starts, durationSeconds) {
  * One reference film, measured. A missing measure is null and named in `unmeasured`, never filled in.
  * @param {any} v a row with id, title, channel, views, viewsPerDay, durationSeconds, chapterStarts, chapterTitles
  * @param {string} at the day it was measured (ISO)
+ * @param {any} [visuals] the film's measured visual recipe (engine/src/visual-recipe.mjs recipeOf), if it was read
  */
-export function measureReference(v, at) {
+export function measureReference(v, at, visuals = null) {
   const durationSeconds = num(v.durationSeconds) ?? (num(v.minutes) !== null ? /** @type {number} */ (num(v.minutes)) * 60 : null);
   const minutes = durationSeconds === null ? null : r1(durationSeconds / 60);
   const { at: chapterAt, gaps, coldOpenSeconds } = chapterGaps(v.chapterStarts, durationSeconds);
@@ -112,8 +121,25 @@ export function measureReference(v, at) {
     coldOpenSeconds,
     chapterQuestionShare: titles.length ? share(titles, (/** @type {string} */ t) => /\?/.test(t)) : null,
     chapterNumberShare: titles.length ? share(titles, (/** @type {string} */ t) => /\d/.test(t)) : null,
-    unmeasured: ["wordsPerMinute", "firstNumberAtSec", "firstStakeAtSec", "shotSeconds", "graphicsShare", ...(coldOpenSeconds === null ? ["coldOpenSeconds"] : [])],
+    ...visualFields(visuals),
+    unmeasured: [
+      ...["wordsPerMinute", "firstNumberAtSec", "firstStakeAtSec", "shotSeconds", "graphicsShare"].filter((id) => !measuredVisual(visuals, id)),
+      ...(coldOpenSeconds === null ? ["coldOpenSeconds"] : []),
+    ],
   };
+}
+
+/** A visual measure is carried only when it is a real number (0 is a real number; null is not). */
+function measuredVisual(/** @type {any} */ visuals, /** @type {string} */ id) {
+  return Boolean(visuals) && typeof visuals[id] === "number" && Number.isFinite(visuals[id]);
+}
+
+/** The visual measures of one film, copied only where they were measured. @param {any} visuals */
+export function visualFields(visuals) {
+  /** @type {Record<string, number | null>} */
+  const out = {};
+  for (const id of VISUAL_MEASURES) out[id] = measuredVisual(visuals, id) ? r2(Number(visuals[id])) : null;
+  return out;
 }
 
 /** Why a row cannot be a reference: named, so a reader sees the set was chosen, not picked by hand. */
@@ -131,7 +157,8 @@ function refusal(/** @type {any} */ v) {
  * `perChannel` per channel, measured. Fewer than `minFilms` rows is written down as `enough: false` — the
  * ledger never pretends to have a reference set it does not have.
  * @param {any[]} rows
- * @param {{ at?: string, source?: string, min?: number }} [o]
+ * @param {{ at?: string, source?: string, min?: number, visuals?: Record<string, any> }} [o] visuals: videoId → measured recipe
+ *   (engine/src/visual-recipe.mjs), from `tools/research/measure-visuals.mjs`; a film without one keeps nulls
  */
 export function buildLedger(rows, o = {}) {
   const at = o.at ?? new Date().toISOString().slice(0, 10);
@@ -142,6 +169,7 @@ export function buildLedger(rows, o = {}) {
   const chosen = [];
   const counted = { rows: rows.length, refused: 0, duplicate: 0, sameChannel: 0 };
   const ranked = [...rows].filter((v) => v && (v.id ?? v.videoId)).sort((a, b) => Number(b.viewsPerDay ?? b.perDay ?? 0) - Number(a.viewsPerDay ?? a.perDay ?? 0));
+  const visuals = o.visuals ?? {};
   for (const v of ranked) {
     if (refusal(v)) { counted.refused += 1; continue; }
     const id = String(v.id ?? v.videoId);
@@ -151,7 +179,7 @@ export function buildLedger(rows, o = {}) {
     if (used >= CRAFT.perChannel) { counted.sameChannel += 1; continue; }
     seen.add(id);
     perChannel.set(channel, used + 1);
-    chosen.push(measureReference(v, at));
+    chosen.push(measureReference(v, at, /** @type {any} */ (visuals)[id] ?? null));
     if (chosen.length >= min) break;
   }
   const before = [...rows.filter((v) => v && (v.id ?? v.videoId))].length;
@@ -160,7 +188,7 @@ export function buildLedger(rows, o = {}) {
     version: CRAFT.version,
     at,
     source: o.source ?? "docs/research/data/engineering-reference-videos.json",
-    selected: { ...counted, candidates: before, films: chosen.length, enough: chosen.length >= CRAFT.minFilms, channels: new Set(chosen.map((f) => f.channel)).size, minFilmBandMinutes: [CRAFT.minMinutes, CRAFT.maxMinutes], perChannel: CRAFT.perChannel },
+    selected: { ...counted, candidates: before, films: chosen.length, enough: chosen.length >= CRAFT.minFilms, channels: new Set(chosen.map((f) => f.channel)).size, minFilmBandMinutes: [CRAFT.minMinutes, CRAFT.maxMinutes], perChannel: CRAFT.perChannel, visualsMeasured: chosen.filter((f) => /** @type {any} */ (f).shotSeconds !== null).length },
     targets,
     unmeasured: Object.entries(UNMEASURED).map(([id, why]) => ({ id, why })),
     films: chosen,
@@ -201,13 +229,41 @@ export function targetsOf(films) {
     minutes: r1(/** @type {number} */ (med((f) => num(f.minutes)) ?? 0)) || null,
     viewsPerDay: med((f) => num(f.viewsPerDay)),
     coldOpenSeconds: med((f) => num(f.coldOpenSeconds)),
-    // Not in the free data at all (the caption track and the cuts are not), so these stay null.
-    wordsPerMinute: null,
-    firstNumberAtSec: null,
-    shotSeconds: null,
-    graphicsShare: null,
+    // The visual recipe (BIG-6 part 1): a median over the films that were read, null when none was.
+    // `visualFilms` says how many films stand behind every visual number, so a target is never a guess.
+    ...visualTargets(list),
   };
 }
+
+/**
+ * The visual targets: the median of each measure over the films the runner really read. A measure no film
+ * carries is null, and the platform then falls back to the house standard rather than a made-up number.
+ * @param {any[]} films
+ */
+export function visualTargets(films) {
+  const list = films ?? [];
+  const withVisuals = list.filter((f) => num(f.shotSeconds) !== null);
+  const med = (/** @type {(f: any) => number | null} */ pick) => median(withVisuals.map(pick).filter((v) => v !== null));
+  const avg = (/** @type {(f: any) => number | null} */ pick) => {
+    const xs = withVisuals.map(pick).filter((v) => v !== null);
+    return xs.length ? r2(/** @type {number[]} */ (xs).reduce((n, v) => n + /** @type {number} */ (v), 0) / xs.length) : null;
+  };
+  const first = withVisuals.map((f) => num(f.firstNumberAtSec)).filter((v) => v !== null);
+  const shown = withVisuals.map((f) => num(f.disasterShownAtSec)).filter((v) => v !== null);
+  return {
+    visualFilms: withVisuals.length,
+    shotSeconds: r1orNull(med((f) => num(f.shotSeconds))),
+    graphicsShare: avg((f) => num(f.graphicsShare)),
+    archiveShare: avg((f) => num(f.archiveShare)),
+    stockShare: avg((f) => num(f.stockShare)),
+    firstNumberAtSec: r1orNull(median(first)),
+    disasterShownAtSec: r1orNull(median(shown)),
+    wordsPerMinute: r1orNull(med((f) => num(f.wordsPerMinute))),
+  };
+}
+
+/** @param {number | null} v */
+const r1orNull = (v) => (v === null ? null : r1(v));
 
 /**
  * A ledger read from disk. Targets are recomputed from the films, so a hand-edited ledger can never carry a

@@ -64,9 +64,16 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      # BIG-6 part 1: the films' visual recipe, from the public storyboard stills and the caption track only
+      # (no video is downloaded). It needs the runner's own yt-dlp/ffmpeg and the local eyes; when any of
+      # them is missing it says so and the ledger keeps those measures unmeasured (never guessed).
+      - name: Measure the films' visual recipe
+        continue-on-error: true
+        run: |
+          node tools/research/measure-visuals.mjs --data engine/data/craft-ledger.json --out docs/research/data/engineering-visuals.json || echo "no visual recipe this week"
       - name: Build the ledger and test it
         run: |
-          node tools/research/build-craft-ledger.mjs
+          node tools/research/build-craft-ledger.mjs --visuals docs/research/data/engineering-visuals.json
           (cd engine && npm ci --silent && node --test test/craft-ledger.test.mjs && node --test test/pacing.test.mjs && npm run sync)
       - name: Thumbnail style drift against the newest top thumbnails (report only, never a change)
         # The thumbnail style is permanent (CLAUDE.md, 5 Dec 2026): this measures the ledger's films the way the hero
@@ -81,6 +88,6 @@ jobs:
           if git diff --quiet && git diff --cached --quiet; then echo "nothing new"; exit 0; fi
           git config user.name "zupona-craft-ledger"
           git config user.email "actions@users.noreply.github.com"
-          git add engine/data/craft-ledger.json engine/src/craft-targets.mjs public/studio/engine/craft-targets.mjs docs/research/CRAFT_LEDGER.md
+          git add engine/data/craft-ledger.json engine/src/craft-targets.mjs public/studio/engine/craft-targets.mjs docs/research/CRAFT_LEDGER.md docs/research/data/engineering-visuals.json
           git commit -m "Craft ledger: the niche's best films, measured ($(date -u +%Y-%m-%d))"
           git pull --rebase origin main && git push origin HEAD:main

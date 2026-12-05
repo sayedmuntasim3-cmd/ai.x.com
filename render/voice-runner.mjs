@@ -247,7 +247,7 @@ export async function deliverExtras(c, o) {
   // A file the studio did not take is not "delivered": the checklist is measured again without it.
   const kept = sent.failed.length ? gatherDelivery({ ...o, exclude: sent.failed.map((f) => f.name) }) : first;
   const thumbs = existsSync(join(o.out, "thumbnails.json")) ? JSON.parse(readFileSync(join(o.out, "thumbnails.json"), "utf8")).thumbnails : undefined;
-  const record = writeDelivery({ out: o.out, facts: kept.facts, thumbnails: thumbs, shorts: kept.shorts, log: o.log });
+  const record = writeDelivery({ out: o.out, run: o.run, facts: kept.facts, thumbnails: thumbs, shorts: kept.shorts, log: o.log });
   const last = await sendExtras(c, { "delivery.json": join(o.out, "delivery.json") }, o);
   return { record, sent: [...sent.sent, ...last.sent], failed: [...sent.failed, ...last.failed] };
 }
