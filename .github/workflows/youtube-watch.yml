@@ -68,6 +68,14 @@ jobs:
         run: |
           node tools/research/build-craft-ledger.mjs
           (cd engine && npm ci --silent && node --test test/craft-ledger.test.mjs && node --test test/pacing.test.mjs && npm run sync)
+      - name: Thumbnail style drift against the newest top thumbnails (report only, never a change)
+        # The thumbnail style is permanent (CLAUDE.md, 5 Dec 2026): this measures the ledger's films the way the hero
+        # check measures ours and reports any drift in the summary; only the owner changes the style.
+        continue-on-error: true
+        run: |
+          (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg) > /dev/null 2>&1 || true
+          node tools/research/thumb-drift.mjs
+          rm -rf .thumb-drift
       - name: Commit the measured reference set
         run: |
           if git diff --quiet && git diff --cached --quiet; then echo "nothing new"; exit 0; fi

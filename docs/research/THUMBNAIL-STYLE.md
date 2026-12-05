@@ -114,7 +114,7 @@ Titles (the title adds the question; the picture shows the object):
 To verify before publishing (I did not check these here): 11 deaths, 20 April 2010, about 9:49 PM CDT, about 5,000 ft
 (rounded) water depth, 1,400 psi on the drill pipe against 0 on the kill line.
 
-## 6. For render/thumbnails.mjs
+## 6. For render/thumbnails.mjs (the Seam; since 5 Dec 2026 only where a clean MECH_PRESETS drawing exists, never edgedetect: see section 7)
 
 1. Canvas 1280 x 720, JPEG under 2 MB (unchanged); 3 variants TH-A/B/C stay for Test & Compare.
 2. Left of the seam: one real frame from the clip pool, graded for contrast, never altered to add damage.
@@ -133,3 +133,38 @@ To verify before publishing (I did not check these here): 11 deaths, 20 April 20
    test on the plate region); the tag is excluded from this check.
 10. Forbidden: red or yellow headline text, curved arrows, faces with shocked expressions, corner logos, fake
     counters, any added fire or smoke.
+
+## 7. What the 30 biggest outliers share (looked at, 5 Dec 2026) and the hero thumbnail
+
+Method: the 30 highest-outlier videos of `docs/research/data/thumbnail-coding-2026-12.json` plus the craft ledger,
+their own thumbnails from i.ytimg.com, looked at in three contact sheets (10 each). Facts below are only what was
+seen; one looker, small sample, no view counts promised.
+
+- **Subject.** One subject almost every time (a plane, a tower, a capsule, a jet, a wreck, a person). In 24 of 30
+  it is big: about half the frame or more (my count, by eye). It is sharp and saturated; the background is plain (sky, sea, dark, blurred).
+- **Placement.** The subject is pushed to one side or to the bottom; the words take the clean space it leaves
+  (sky above a tower, the dark left of a person, the sea beside a jet). In about 26 of 30 the words do not cover the
+  subject's important part. Typical splits: subject right 55-65 % with words left; words in a top band with the
+  subject below (Plainly Difficult "COLLAPSED IN 80 MINUTES", Engineering Explained, blancolirio).
+- **Words.** 2-5 words in most (median about 3); the title of the film is not repeated word for word. A number when
+  there is one ($16 BILLION, $34 BILLION, $35BN, 80 MINUTES, MH370). A question is the commonest curiosity device
+  ("WILL THE LINE FAIL?", "...IS THIS IT?", "Who was Wrong?"). White words are the norm, often on a solid plate or
+  band (City Beautiful, Stewart Hicks, Wendover). Cap height mostly 8-13 % of the frame (estimated by eye); the biggest (The B1M "$35BN")
+  about 25 %. Our rule of >= 15 % is larger than most of them: it holds (never lowered) and makes the words shorter.
+- **Contrast and colour.** High contrast; warm subject on a cool ground is frequent (fire, sunset, orange on blue).
+- **One device.** One arrow, one outline or one glow on the subject (the outlined tower, the arrow at the stadium);
+  never several. Our ring is that one device, on the failure the picture shows.
+- **Disaster channels.** Plainly Difficult and Fascinating Horror use one true archive photo, full frame, with a short
+  claim; Disaster Breakdown uses renders with the channel name in large type (a look we do not copy).
+
+The hero thumbnail (`engine/src/thumb-hero.mjs`, `render/thumb-compose.mjs composeHero`), checked by
+`checkThumbnailPlan` (which FAILS a rule it was not given a measurement for):
+
+1. One TRUE picture, full frame, its subject box >= 50 % of the frame (measured after the crop; >= 80 % of the subject
+   kept). The marked hero pictures of each topic (`engine/data/thumb-heroes.json`, boxes drawn by a person) come
+   first, then the archive's pictures and the film's frames, measured by saliency.
+2. 2-4 words (a question as the last resort) on the navy plate with the orange bar, in the subject's empty side,
+   never over the subject; cap height >= 15 % measured on the drawn ink.
+3. One orange ring on the failure the picture shows (marked, or a saliency peak >= 2.5 sd); no ring, no thumbnail.
+4. No edge-detect drawing; no map or satellite frame unless the map is the story; >= 1280 source px across the frame.
+5. Three variants from three different pictures (two files of one photograph count as one).

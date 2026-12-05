@@ -232,3 +232,184 @@ export async function composeThumbnail(o) {
   if (bytes > Number(THUMBNAIL_STYLE.canvas?.maxBytes ?? 2e6)) problems.push(`${bytes} bytes, over YouTube's 2 MB`);
   return { id: c.id, file: o.file, words: lines.join(" "), concept: c.concept, picture: String(pic.title ?? pic.file ?? ""), contrast, phonePx, ring, readout, size, bytes, problems };
 }
+
+/* ------------------------------------------------------------------------------------------------------------
+ * The hero thumbnail (BIG-7 PART 2, 5 Dec 2026). The owner rejected the 5 Dec Seam set (subject ~20 % of the frame,
+ * the plate over the subject, an edge-detect "drawing" of noise, a ring circling nothing). The top outliers of the
+ * niche (docs/research/THUMBNAIL-STYLE.md section 7) show one big sharp subject and a few huge words in the space it
+ * leaves. composeHero draws exactly that and measures every rule on the drawn frame (checkThumbnailPlan, strict).
+ * ---------------------------------------------------------------------------------------------------------- */
+
+/** @param {string} ffmpeg @param {string} file */
+async function probeSize(ffmpeg, file) {
+  const probe = ffmpeg.replace(/ffmpeg$/, "ffprobe");
+  const { stdout } = await exec(probe, ["-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "csv=p=0", file]);
+  const [w, h] = String(stdout).trim().split(/[,\n]/).map(Number);
+  return { w, h };
+}
+
+/** A small RGB grid of a picture (96 wide) for the saliency and border measures. @param {string} ffmpeg @param {string} file @param {number} pw @param {number} ph */
+async function smallRgb(ffmpeg, file, pw, ph) {
+  const w = 96, h = Math.max(8, Math.round((96 * ph) / pw));
+  const { stdout } = await exec(ffmpeg, ["-v", "error", "-i", file, "-vf", `scale=${w}:${h}:flags=area,format=rgb24`, "-frames:v", "1", "-f", "rawvideo", "-"], { encoding: "buffer", maxBuffer: 1 << 22 });
+  return { rgb: /** @type {Buffer} */ (stdout), w, h };
+}
+
+/** @type {Map<string, { w: number, top: number, bottom: number }>} */
+const INK = new Map();
+/**
+ * The ink of a line of words at 200 px, measured by drawing it (no font tables guessed): its width and the rows its
+ * letters cover. @param {string} ffmpeg @param {string} font @param {string} text @param {string} work
+ */
+export async function lineInk(ffmpeg, font, text, work) {
+  const key = `${font}|${text}`;
+  const hit = INK.get(key);
+  if (hit) return hit;
+  const S = 200, cw = 2 * Math.ceil((Math.max(400, text.length * S * 1.1 + 200)) / 2), chh = 400; // even: ffmpeg rounds an odd width
+  const tf = join(work, `ink-${INK.size}.txt`);
+  writeFileSync(tf, text);
+  const { stdout } = await exec(ffmpeg, ["-v", "error", "-f", "lavfi", "-i", `color=c=black:s=${cw}x${chh}`, "-vf", `drawtext=expansion=none:fontfile='${esc(font)}':textfile='${esc(tf)}':fontcolor=white:fontsize=${S}:x=100:y=100,format=gray`, "-frames:v", "1", "-f", "rawvideo", "-"], { encoding: "buffer", maxBuffer: 1 << 24 });
+  const buf = /** @type {Buffer} */ (stdout);
+  let x0 = cw, x1 = 0, y0 = chh, y1 = 0;
+  for (let y = 0; y < chh; y += 1) for (let x = 0; x < cw; x += 1) if (buf[y * cw + x] > 128) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  const out = x1 >= x0 ? { w: (x1 - x0 + 1) / S, top: (y0 - 100) / S, bottom: (y1 - 100 + 1) / S } : { w: 0, top: 0, bottom: 0 };
+  INK.set(key, out);
+  return out;
+}
+
+/**
+ * Draw one hero thumbnail and measure it against every rule.
+ * @param {{ id: string, picture: { file: string, title?: string, description?: string, tags?: string[], width?: number, height?: number, mapIsStory?: boolean }, hero?: { subject: import("../engine/src/thumb-hero.mjs").Box, use?: import("../engine/src/thumb-hero.mjs").Box, failure: { x: number, y: number, box: import("../engine/src/thumb-hero.mjs").Box, what?: string } } | null,
+ *   words: string[], title: string, file: string, work: string, ffmpeg?: string, font?: string, ring?: boolean }} o
+ *   words: candidates, best first; the first that fits the subject's empty side at the full size is drawn
+ */
+export async function composeHero(o) {
+  const { heroCrop, heroWordsFit, saliencyBox, paperBorder } = await import("../engine/src/thumb-hero.mjs");
+  const { checkThumbnailPlan } = await import("../engine/src/thumbnail-style.mjs");
+  const ffmpeg = o.ffmpeg ?? "ffmpeg";
+  const font = existsSync(BLACK_FONT) ? BLACK_FONT : o.font ?? "";
+  /** @type {string[]} */
+  const problems = [];
+  const { w: pw, h: ph } = await probeSize(ffmpeg, o.picture.file);
+  let hero = o.hero ?? null;
+  let heroFrom = hero ? "marked" : "measured";
+  if (!hero) {
+    // Nobody marked this picture: the subject box from its saliency, the failure at its strongest spot, the
+    // scan's paper border cut away. A weak peak marks no failure (the ring would circle nothing).
+    const g = await smallRgb(ffmpeg, o.picture.file, pw, ph);
+    const use = paperBorder(g.rgb, g.w, g.h);
+    const s = saliencyBox(g.rgb, g.w, g.h, use);
+    const d = 0.07;
+    hero = { subject: s.box, use, failure: s.strength >= 2.5 ? { x: s.peak.x, y: s.peak.y, box: { x0: s.peak.x - d, y0: s.peak.y - d, x1: s.peak.x + d, y1: s.peak.y + d }, what: "the picture's strongest spot" } : { x: NaN, y: NaN, box: { x0: 0, y0: 0, x1: 0, y1: 0 } } };
+    heroFrom = `measured (saliency peak ${s.strength} sd)`;
+  }
+  const cap = await lineInk(ffmpeg, font, "H", o.work);
+  const capRatio = cap.bottom - cap.top || 0.73;
+  // The words' cap height: the rule's 15 % and a little more, so rounding never lands under it.
+  const minSize = Math.ceil((0.155 * H) / capRatio);
+  // The narrowest the words can be (each candidate's best line split, at the smallest allowed size): the strip the
+  // crop must leave beside the subject.
+  let narrowest = Infinity;
+  for (const cand of o.words.filter(Boolean)) {
+    const list = String(cand).toUpperCase().split(/\s+/).filter(Boolean);
+    if (list.length < 1 || list.length > 4) continue;
+    let best = Infinity;
+    const splits = [[list.join(" ")]];
+    for (let a = 1; a < list.length; a += 1) { splits.push([list.slice(0, a).join(" "), list.slice(a).join(" ")]); for (let b = a + 1; b < list.length; b += 1) splits.push([list.slice(0, a).join(" "), list.slice(a, b).join(" "), list.slice(b).join(" ")]); }
+    for (const sp of splits) { let wd = 0; for (const l of sp) wd = Math.max(wd, (await lineInk(ffmpeg, font, l, o.work)).w); best = Math.min(best, wd); }
+    narrowest = Math.min(narrowest, best);
+  }
+  const chrome = 2 * Number(THUMBNAIL_STYLE.hero?.marginPx ?? 22) + 2 * Number(THUMBNAIL_STYLE.hero?.plateWordPadPx ?? 18) + Number(THUMBNAIL_STYLE.hero?.plateBarPx ?? 12);
+  const crop = heroCrop({ pw, ph, subject: hero.subject, use: hero.use, minWords: { w: Math.ceil((Number.isFinite(narrowest) ? narrowest : 2.5) * minSize) + chrome + 2, h: Math.ceil(minSize * capRatio) + 2 * 22 + 2 * 18 + 2 } });
+  if (!crop) {
+    return { id: o.id, file: "", words: "", picture: String(o.picture.title ?? o.picture.file), problems: [`no 16:9 crop of this picture lets its subject fill >= 50 % and leaves room for the words (${heroFrom})`], plan: null };
+  }
+  const k = W / crop.crop.w;
+  const toFrame = (/** @type {number} */ fx, /** @type {number} */ fy) => ({ x: Math.round((fx * pw - crop.crop.x) * k), y: Math.round((fy * ph - crop.crop.y) * k) });
+  // The words: the first candidate that fits the empty side at full size.
+  const side = /** @type {NonNullable<typeof crop.side>} */ (crop.side);
+  const HS = THUMBNAIL_STYLE.hero ?? {};
+  const margin = Number(HS.marginPx ?? 22), pad = Number(HS.plateWordPadPx ?? 18), bar = Number(HS.plateBarPx ?? 12);
+  const room = { w: side.x1 - side.x0 - 2 * margin - 2 * pad - bar, h: side.y1 - side.y0 - 2 * margin - 2 * pad };
+  /** @type {{ lines: string[], size: number, w: number, h: number } | null} */
+  let fit = null;
+  let chosen = "";
+  for (const cand of o.words.filter(Boolean)) {
+    const lines = String(cand).toUpperCase().split(/\s+/).filter(Boolean);
+    if (lines.length < 1 || lines.length > 4) continue;
+    /** @type {Map<string, number>} */
+    const widths = new Map();
+    const opts = new Set([lines.join(" ")]);
+    for (let a = 1; a < lines.length; a += 1) { opts.add(lines.slice(0, a).join(" ")); opts.add(lines.slice(a).join(" ")); for (let b = a + 1; b < lines.length; b += 1) opts.add(lines.slice(a, b).join(" ")); }
+    for (const l of opts) widths.set(l, (await lineInk(ffmpeg, font, l, o.work)).w);
+    const f = heroWordsFit(cand, room, (l) => widths.get(l) ?? l.length * 0.7, { minSize, maxSize: 230, lineGap: capRatio + 0.26, capRatio });
+    if (f) { fit = f; chosen = f.lines.join(" "); break; }
+  }
+  if (!fit) problems.push(`no candidate words fit the ${side.side} side (${Math.round(room.w)}x${Math.round(room.h)} px) at a ${Math.round(0.155 * 1000) / 10}% cap height`);
+  const lineH = Math.round(fit ? fit.size * (capRatio + 0.26) : 0);
+  const textH = fit ? lineH * (fit.lines.length - 1) + Math.round(fit.size * capRatio) : 0;
+  const plateW = fit ? fit.w + 2 * pad + bar : 0;
+  const plateH = textH + 2 * pad;
+  // Left and right strips: the words at the top of the strip (where the eye starts); top and bottom bands: at the left.
+  const px = side.side === "right" ? side.x1 - margin - plateW : side.x0 + margin;
+  const py = side.side === "bottom" ? side.y1 - margin - plateH : side.y0 + margin;
+  const wordsBox = { x0: px, y0: py, x1: px + plateW, y1: py + plateH };
+  const hasFailure = Number.isFinite(hero.failure.x);
+  const ringAt = hasFailure ? toFrame(hero.failure.x, hero.failure.y) : null;
+  const fb = hero.failure.box;
+  const failureBox = hasFailure ? { ...(({ x, y }) => ({ x0: x, y0: y }))(toFrame(fb.x0, fb.y0)), ...(({ x, y }) => ({ x1: x, y1: y }))(toFrame(fb.x1, fb.y1)) } : null;
+  const ringR0 = failureBox ? Math.max(58, Math.min(130, Math.round(Math.min(failureBox.x1 - failureBox.x0, failureBox.y1 - failureBox.y0) / 2) + 16)) : 0;
+  // The whole ring stays in the frame (a ring cut by the edge reads as a mistake).
+  const ringR = ringAt ? Math.max(40, Math.min(ringR0, ringAt.x - 10, W - ringAt.x - 10, ringAt.y - 10, H - ringAt.y - 10)) : 0;
+  const drawRing = o.ring !== false && ringAt !== null;
+  const graph = [
+    `[0:v]crop=${crop.crop.w}:${crop.crop.h}:${crop.crop.x}:${crop.crop.y},scale=${W}:${H}:flags=lanczos,setsar=1,eq=contrast=1.12:saturation=1.14,unsharp=5:5:0.6[base]`,
+  ];
+  let last = "base";
+  if (fit) {
+    graph.push(`[${last}]drawbox=x=${px}:y=${py}:w=${plateW}:h=${plateH}:c=0x${PAL.navy}@${Number(HS.plateAlpha ?? 0.9)}:t=fill,drawbox=x=${px}:y=${py}:w=${bar}:h=${plateH}:c=0x${PAL.orange}:t=fill[plated]`);
+    last = "plated";
+  }
+  if (drawRing && ringAt) {
+    const [r, gg, b] = [0, 2, 4].map((i) => parseInt(PAL.orange.slice(i, i + 2), 16));
+    // The ring: 10 px orange with a thin navy edge each side, so it reads on fire and on white walls alike.
+    graph.push(`color=c=black@0:s=${W}x${H},format=rgba,geq=r='if(lt(abs(hypot(X-${ringAt.x},Y-${ringAt.y})-${ringR}),5),${r},11)':g='if(lt(abs(hypot(X-${ringAt.x},Y-${ringAt.y})-${ringR}),5),${gg},18)':b='if(lt(abs(hypot(X-${ringAt.x},Y-${ringAt.y})-${ringR}),5),${b},32)':a='if(lt(abs(hypot(X-${ringAt.x},Y-${ringAt.y})-${ringR}),7.5),255,0)'[rl]`);
+    graph.push(`[${last}][rl]overlay=0:0[ringed]`);
+    last = "ringed";
+  }
+  if (fit) {
+    const draws = fit.lines.map((line, i) => {
+      const tf = join(o.work, `${o.id}.hero${i}.txt`);
+      writeFileSync(tf, line);
+      const colour = i === fit.lines.length - 1 && fit.lines.length > 1 ? PAL.cyan : PAL.paper;
+      // y is the cap top: drawtext's y is the line box top, so the measured ink offset is taken off.
+      return `drawtext=expansion=none:fontfile='${esc(font)}':textfile='${esc(tf)}':fontcolor=0x${colour}:fontsize=${fit.size}:x=${px + bar + pad}:y=${Math.round(py + pad + i * lineH - cap.top * fit.size)}`;
+    });
+    graph.push(`[${last}]${draws.join(",")}[t]`);
+    last = "t";
+  }
+  await exec(ffmpeg, ["-v", "error", "-y", "-i", o.picture.file, "-filter_complex", graph.join(";"), "-map", `[${last}]`, "-frames:v", "1", "-q:v", "2", o.file], { maxBuffer: 1 << 22 });
+  await exec(ffmpeg, ["-v", "error", "-y", "-i", o.file, "-vf", "scale=168:94:flags=area", o.file.replace(/\.jpg$/, ".phone.png")]).catch(() => {});
+  // Measured on the drawn frame: the ground under the words, the cap height that was drawn.
+  const ground = fit ? await boxLuma(ffmpeg, o.file, { x: px + bar + 2, y: py + 3, w: 8, h: Math.max(8, plateH - 6) }).catch(() => ({ avg: NaN, high: NaN })) : { avg: NaN, high: NaN };
+  const contrast = paperContrast(Number.isFinite(ground.avg) ? ground.avg : 255);
+  const capHeightPct = fit ? Math.round(((fit.size * capRatio) / H) * 1000) / 10 : 0;
+  const phonePx = fit ? Math.round(((fit.size * capRatio * 94) / H) * 10) / 10 : 0;
+  const bytes = existsSync(o.file) ? statSync(o.file).size : 0;
+  const words = fit ? fit.lines.join(" ") : "";
+  const plan = {
+    layout: /** @type {const} */ ("hero"), words, wordHeightPct: fit ? Math.round((fit.size / H) * 1000) / 10 : 0, subjectPct: crop.share, focalPoints: 1, ringCount: drawRing ? 1 : 0,
+    textPairs: [{ fg: THUMBNAIL_STYLE.palette?.paper ?? "#F7F3EA", bg: THUMBNAIL_STYLE.palette?.navy ?? "#0B1220" }], title: o.title,
+    phone: { words: phonePx >= 12, seam: false, ring: drawRing ? Math.round((ringR * 94) / H) >= 6 : false },
+    frame: { w: W, h: H }, subjectBox: crop.subject, wordsBox, capHeightPct, ring: ringAt, failureBox, edgeDrawing: false,
+    // A map or a view from orbit, by its own title, description or categories (the 5 Dec Deepwater C was titled
+    // "oil spill - May 24, 2010" and only its record said satellite).
+    mapFrame: /\b(maps?|satellite|aster|modis|misr|landsat|from space|radar image|terra|aqua|earth observatory|iss\d{3}|astronaut photograph|sentinel-\d|orbit)\b/i.test(`${o.picture.title ?? ""} ${o.picture.description ?? ""} ${(o.picture.tags ?? []).join(" ")}`), mapIsStory: o.picture.mapIsStory === true,
+    sourcePx: crop.sourcePx, upscaled: false, picture: String(o.picture.title ?? o.picture.file),
+  };
+  const gate = checkThumbnailPlan(plan, THUMBNAIL_STYLE);
+  for (const b of gate.broken) problems.push(`style ${b.id}: ${b.why}`);
+  if (contrast < CONTRAST_MIN) problems.push(`words on the plate measure ${contrast}:1, under ${CONTRAST_MIN}:1`);
+  if (bytes > Number(THUMBNAIL_STYLE.canvas?.maxBytes ?? 2e6)) problems.push(`${bytes} bytes, over YouTube's 2 MB`);
+  return { id: o.id, file: o.file, words, chosen, picture: plan.picture, heroFrom, subjectPct: crop.share, kept: crop.kept, side: side.side, capHeightPct, sourcePx: crop.sourcePx, contrast, phonePx, ring: ringAt, failure: hero.failure.what ?? "", bytes, score: gate.score, problems, plan };
+}

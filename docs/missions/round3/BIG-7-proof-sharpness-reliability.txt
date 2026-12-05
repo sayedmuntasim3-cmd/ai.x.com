@@ -20,7 +20,7 @@ PART 1 (after Part 2). Proof loop on real films (the Boss's frame-by-frame revie
 - Compare each number with the craft-ledger targets (BIG-6 Part 1). Each miss names the file that owns it (WORK-BOARD).
 - Fix the top 3 misses in the platform, then re-run. Log the before/after numbers in docs/missions/round3/PROOF-LOG.md.
 
-PART 2. Thumbnails that sell. Do this FIRST in BIG-7: the owner judged the 5 Dec thumbnails not market-ready, and the Boss agrees.
+PART 2. Thumbnails that sell. Taken by THUMBNAIL STUDIO, 5 Dec, not for freebuff. Do this FIRST in BIG-7: the owner judged the 5 Dec thumbnails not market-ready, and the Boss agrees.
 - What is wrong (Hyatt and Deepwater, thumbs-redo runs 47454851054 and 47454855118):
   - the subject fills about 20 % of the frame; the word plate covers the subject;
   - the drawing half is edge-detect noise (or empty, Deepwater "IT DID NOT CLOSE");

@@ -6,11 +6,16 @@ on:
   workflow_dispatch:
     inputs:
       run_id:
-        description: "The voice-film run that made the film (its number in the Actions URL)"
-        required: true
+        description: "The voice-film run that made the film (its number in the Actions URL); empty with a topic"
+        required: false
+        default: ""
       film:
-        description: "The film id (the part after voice- in the artifact name)"
+        description: "The film id (the part after voice- in the artifact name), or a short name with a topic"
         required: true
+      topic:
+        description: "With no run: the topic alone (its hero pictures and the archive), e.g. Tacoma Narrows Bridge"
+        required: false
+        default: ""
 permissions:
   contents: read
   actions: read
@@ -26,6 +31,7 @@ jobs:
       - name: Tools
         run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core > /dev/null
       - name: The film's own artifacts
+        if: inputs.run_id != ''
         env:
           GH_TOKEN: ${{ github.token }}
           RUN_ID: ${{ inputs.run_id }}
@@ -35,16 +41,28 @@ jobs:
           gh run download "$RUN_ID" -n "voice-$FILM-film" -D film
           ls prep/run film/out | head -80
       - name: Thumbnails from the subject's true pictures
+        env:
+          TOPIC: ${{ inputs.topic }}
+          RUN_ID: ${{ inputs.run_id }}
         run: |
           mkdir -p redo
-          node render/voice-thumbnails.mjs --film film/out/film.mp4 --timeline film/out/film.timeline.json --run prep/run --out redo 2>&1 | tee redo/thumbs.log
+          if [ -n "$RUN_ID" ]; then
+            node render/voice-thumbnails.mjs --film film/out/film.mp4 --timeline film/out/film.timeline.json --run prep/run --out redo 2>&1 | tee redo/thumbs.log
+          else
+            node render/voice-thumbnails.mjs --topic "$TOPIC" --out redo 2>&1 | tee redo/thumbs.log
+          fi
       - name: Titles that pair with them
+        if: inputs.run_id != ''
         run: node render/kit-redo.mjs --run prep/run --out redo 2>&1 | tee redo/kit.log
+      - name: Phone-size proof beside five top-channel thumbnails (BIG-7 PART 2)
+        run: node render/thumb-proof-sheet.mjs --ours redo --out redo/proof-sheet.png 2>&1 | tee redo/proof.log
       - name: Summary
         run: |
-          { echo "### Thumbnails redo ${{ inputs.film }}"; cat redo/thumbs.log; echo; cat redo/kit.log; } >> "$GITHUB_STEP_SUMMARY"
+          { echo "### Thumbnails redo ${{ inputs.film }}"; cat redo/thumbs.log; echo; cat redo/kit.log 2>/dev/null || true; cat redo/proof.log; } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
           name: thumbs-${{ inputs.film }}
           path: redo
+          # The candidate pictures (.thumbs) too, so a person can look at them and mark the hero boxes.
+          include-hidden-files: true
           retention-days: 14
