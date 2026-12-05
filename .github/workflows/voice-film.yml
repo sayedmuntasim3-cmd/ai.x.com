@@ -501,6 +501,9 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: prep-${{ inputs.voice_id }}
+      - name: Style, story arc and licence checks of the finished film (never blocks)
+        continue-on-error: true
+        run: node local/film-quality-report.mjs --film out/film --run run | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Proof numbers of the finished film (distinct pictures, match, black, freezes, cards, first 30 s, sync, gate, soft pictures)
         continue-on-error: true
         run: |
