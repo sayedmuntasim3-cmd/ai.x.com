@@ -63,6 +63,8 @@ import { crewMarkdown, runVoiceCrew, voicePanel } from "../engine/src/voice-crew
 import { kitMarkdown } from "../engine/src/upload-kit.mjs";
 import { repairDecision, repairReport } from "../engine/src/voice-repair.mjs";
 import { bossReviewMarkdown, bossReviewRound } from "../engine/src/voice-boss.mjs";
+import { applyHolding, holdMarkdown } from "../engine/src/holding.mjs";
+import { holdingCurve, holdingVerdict } from "../engine/src/retention-proxy.mjs";
 import { checkLoops, formatLedger, identifyLoops } from "../engine/src/open-loops.mjs";
 import { workerBrain } from "../render/voice-runner.mjs";
 
@@ -687,12 +689,34 @@ export async function pictures(o) {
     if (/** @type {any} */ (e)?.daily) throw e;
     planMessages.push(msg("voice.crewFailed", { reason: String(/** @type {any} */ (e)?.message ?? e).slice(0, 120) }));
   }
+  // The holding rules (engine/src/holding.mjs, BIG-8 part 2): the pictures that keep a viewer, added inside the
+  // time their own scene already has (the words never move). hold-rules.json is the record the curve and the
+  // film page read; hold.json is the predicted curve and its verdict (BIG-8 part 3).
+  /** @type {ReturnType<typeof applyHolding> | null} */
+  let hold = null;
+  /** @type {ReturnType<typeof holdingCurve> | null} */
+  let curve = null;
+  /** @type {ReturnType<typeof holdingVerdict> | null} */
+  let holdVerdict = null;
+  if (!resume?.shots) {
+    const craft = Object.fromEntries(Object.entries(doctrine.targets ?? {}).map(([k, v]) => [k, /** @type {any} */ (v)?.value ?? v]));
+    const chapters = /** @type {{ at: number, title: string }[]} */ (crew?.packaging?.kit?.chapters ?? []).filter((c) => Number.isFinite(Number(c?.at)));
+    hold = applyHolding({ shots: plan.shots, scenes: u.scenes, promise: crew?.packaging?.title ?? o.topic ?? "", chapters, targets: craft, durationSeconds: o.totalSeconds, topic: o.topic });
+    if (hold.changes.length) plan.shots = hold.shots;
+    curve = holdingCurve({ shots: plan.shots, durationSeconds: o.totalSeconds });
+    holdVerdict = holdingVerdict(curve);
+    await writeFile(join(o.out, "hold-rules.json"), JSON.stringify({ targets: hold.targets, changes: hold.changes, skipped: hold.skipped, unpaid: hold.unpaid, rules: hold.rules }, null, 1));
+    await writeFile(join(o.out, "hold-rules.md"), holdMarkdown(hold) + "\n");
+    if (hold.changes.length || hold.skipped.length) planMessages.push(msg("hold.rules", { changes: hold.changes.length, skipped: hold.skipped.length, rules: hold.rules.join(", ") || "—", unpaid: hold.unpaid.length }));
+  }
   // The Boss's round (engine/src/voice-boss.mjs, bossism LIMITS: one round): the panel, QA, storyPlace and script agents'
   // findings are APPLIED to the named scenes once, before the edit and the render; the panel runs again and both scores
   // are recorded (boss-review.json / .md). A plan read from its saved file was already reviewed.
+  // BIG-8 part 3: the predicted curve's worst windows are findings of this same round (one curve, one decision),
+  // and the curve is measured again on the re-planned shots so the gate sees the film that will really render.
   if (crew && !resume?.shots) {
     try {
-      const boss = await bossReviewRound({ shots: plan.shots, scenes: u.scenes, markdown: plan.markdown, panel: crew.panel, qa, place: crew.shotFindings, script: crew.agents.filter((/** @type {any} */ a) => a.findings?.length), genre: director.genre, rhythm, hook: plan.hook, brain, rePanel: (/** @type {any[]} */ shots) => voicePanel({ brain, scenes: u.scenes, shots, topic: o.topic }), store: dirStore(o.out), log: (line) => console.log("- " + line) });
+      const boss = await bossReviewRound({ shots: plan.shots, scenes: u.scenes, markdown: plan.markdown, panel: crew.panel, qa, place: crew.shotFindings, script: crew.agents.filter((/** @type {any} */ a) => a.findings?.length), genre: director.genre, rhythm, hook: plan.hook, brain, rePanel: (/** @type {any[]} */ shots) => voicePanel({ brain, scenes: u.scenes, shots, topic: o.topic }), store: dirStore(o.out), log: (line) => console.log("- " + line), hold: curve, holdAfter: (/** @type {any[]} */ shots) => holdingCurve({ shots, durationSeconds: o.totalSeconds }) });
       if (boss.changes.length) {
         plan.shots = boss.shots; plan.markdown = boss.markdown; plan.hook = boss.hook;
         crew.panel = boss.panel ?? crew.panel;
@@ -704,12 +728,24 @@ export async function pictures(o) {
       await writeFile(join(o.out, "boss-review.json"), JSON.stringify(record, null, 1));
       await writeFile(join(o.out, "boss-review.md"), bossReviewMarkdown(boss));
       planMessages.push(msg("voice.bossReview", { findings: boss.findings.length, shots: boss.changes.length, before: boss.before ?? "n/a", after: boss.after ?? "n/a" }));
+      // The curve on the shots the round left: this is the film the gate will judge.
+      if (boss.changes.length) {
+        if (hold) hold.shots = plan.shots;
+        curve = holdingCurve({ shots: plan.shots, durationSeconds: o.totalSeconds });
+        holdVerdict = holdingVerdict(curve);
+      }
     } catch (e) {
       if (/** @type {any} */ (e)?.daily) throw e;
       console.log(`- boss review could not run (${String(/** @type {any} */ (e)?.message ?? e).slice(0, 120)}); the film goes on.`);
     }
   }
   if (!resume?.shots) await writeFile(join(o.out, "shots.json"), JSON.stringify({ genre: director.genre, world: director.world, hook: plan.hook, shots: plan.shots, findings: plan.findings }, null, 1));
+  // BIG-8 part 3: the predicted holding curve every 5 s, its verdict, and the gate's own reason in both
+  // languages. The release gate reads this file; after upload the real retention replaces the prediction.
+  if (curve && holdVerdict) {
+    await writeFile(join(o.out, "hold.json"), JSON.stringify({ at: new Date().toISOString(), windowSeconds: curve.windowSeconds, durationSeconds: o.totalSeconds, first30: curve.first30, midpoint: curve.midpoint, end: curve.end, min: curve.min, minimum: curve.minimum, target: holdVerdict.target, ok: holdVerdict.ok, below: holdVerdict.below, points: curve.points, standards: "house (YouTube retention is private; real retention replaces it after upload)" }, null, 1));
+    planMessages.push(msg("hold.curve", { first30: curve.first30, first30Target: holdVerdict.target.first30, midpoint: curve.midpoint, midpointTarget: holdVerdict.target.midpoint, ok: holdVerdict.ok }));
+  }
   // The loop ledger (engine/src/open-loops.mjs): every question or stake the voice opens and where it is paid; the shot
   // plan already put the open ones on screen as question cards. open-loops.md is the human record of it.
   {

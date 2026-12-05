@@ -14,7 +14,7 @@
  */
 import { spawn } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { cleared, gateMessage, masterGate } from "../engine/src/bossism.mjs";
@@ -50,14 +50,21 @@ export async function main(argv, deps = {}) {
     // M6: the critic's verdict is part of the release, not decoration. A film that is complete but not
     // good (a flat wall of sound, a stock montage rhythm, a slideshow, black picture) does not go out.
     const critic = report?.critic ?? null;
-    writeFileSync(values.report.replace(/\.report\.json$/, "") + ".master-gate.json", JSON.stringify({ ...g, critic: critic ? { verdict: critic.verdict, measures: critic.measures, ...(critic.craft ? { craft: critic.craft } : {}) } : null, measuredSeconds, at: new Date().toISOString() }, null, 1));
+  // BIG-8 part 3: the predicted holding curve is part of the release, not a decoration. A film whose first-30 s
+    // or midpoint hold is below the floor does not go out (the curve is written by the voice run, hold.json,
+    // beside the report when the report does not carry it).
+    const sidecar = join(dirname(resolve(values.report)), "hold.json");
+    const hold = report?.hold ?? (existsSync(sidecar) ? JSON.parse(readFileSync(sidecar, "utf8")) : null);
+    const holdBlocked = Boolean(hold && hold.ok === false);
+    writeFileSync(values.report.replace(/\.report\.json$/, "") + ".master-gate.json", JSON.stringify({ ...g, critic: critic ? { verdict: critic.verdict, measures: critic.measures, ...(critic.craft ? { craft: critic.craft } : {}) } : null, hold: hold ? { ok: hold.ok, first30: hold.first30, midpoint: hold.midpoint, target: hold.target ?? null } : null, measuredSeconds, at: new Date().toISOString() }, null, 1));
+    if (hold) print(both({ code: holdBlocked ? "hold.below" : "hold.pass", params: { first30: hold.first30, first30Target: hold.target?.first30 ?? 70, midpoint: hold.midpoint, midpointTarget: hold.target?.midpoint ?? 50 } }));
     for (const f of g.findings) print(`${f.severity.toUpperCase()}: ${both(f.message)}`);
     for (const f of critic?.findings ?? []) print(`${f.severity.toUpperCase()} ${f.code}: ${f.en}\n${f.bn}`);
     if (critic) print(`Critic: ${String(critic.verdict).toUpperCase()}\nক্রিটিক: ${critic.verdict === "pass" ? "পাস" : "ব্লক"}`);
     // The Craft Ledger's number for this film (0-100 against its genre's calibrated targets): reported, never a block.
     if (critic?.craft) print(both({ code: "craft.index", params: { index: critic.craft.index, filmId: critic.craft.filmId ?? report?.filmId ?? values.id ?? "this film", genre: critic.craft.genre } }));
-    print(both({ code: `gate.${g.verdict === "block" || critic?.verdict === "block" ? "block" : "pass"}`, params: { gate: "master" } }));
-    return g.verdict === "block" || critic?.verdict === "block" ? 1 : 0;
+    print(both({ code: `gate.${g.verdict === "block" || critic?.verdict === "block" || holdBlocked ? "block" : "pass"}`, params: { gate: "master" } }));
+    return g.verdict === "block" || critic?.verdict === "block" || holdBlocked ? 1 : 0;
   }
 
   /** @param {string} name @returns {Promise<any>} */
@@ -83,6 +90,16 @@ export async function main(argv, deps = {}) {
     print("This film has no review yet, so it is not cleared for release. Start a render from the studio, which reviews it first.\nএই ফিল্মের এখনো কোনো রিভিউ হয়নি, তাই প্রকাশের অনুমতি নেই। স্টুডিও থেকে রেন্ডার শুরু করুন; সেটি আগে রিভিউ করবে।");
     return 1;
   }
+
+  // BIG-8 part 3: the predicted holding curve, written by the voice run before the render. A film below the
+  // floor is stopped here, with the numbers, in English and Bengali; a film with no curve yet says so and goes on
+  // (the curve only exists for a film that was planned through the holding rules).
+  const hold = await read("hold.json");
+  if (hold?.ok === false) {
+    print(both({ code: "hold.below", params: { first30: hold.first30, first30Target: hold.target?.first30 ?? 70, midpoint: hold.midpoint, midpointTarget: hold.target?.midpoint ?? 50 } }));
+    return 1;
+  }
+  if (hold?.ok === true) print(both({ code: "hold.pass", params: { first30: hold.first30, first30Target: hold.target?.first30 ?? 70, midpoint: hold.midpoint, midpointTarget: hold.target?.midpoint ?? 50 } }));
   const decision = cleared(review, (await read("decisions.json")) ?? []);
   for (const g of review.gates ?? []) print(both(gateMessage(g)));
   if (decision.ok) {

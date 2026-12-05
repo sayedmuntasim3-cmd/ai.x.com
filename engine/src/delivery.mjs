@@ -26,6 +26,8 @@ export const EXTRA_FILES = Object.freeze({
   "boss-review.md": { type: "text/markdown; charset=utf-8", max: 400_000 },
   "research-crew.json": { type: "application/json; charset=utf-8", max: 400_000 },
   "delivery.json": { type: "application/json; charset=utf-8", max: 100_000 },
+  // BIG-8 part 3: the predicted holding curve every 5 s, and where the film stands against the floor.
+  "hold.json": { type: "application/json; charset=utf-8", max: 400_000 },
 });
 
 /** @param {unknown} name @returns {name is keyof typeof EXTRA_FILES} */

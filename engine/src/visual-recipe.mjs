@@ -187,7 +187,7 @@ export function cutsFromDiffs(diffs, o = {}) {
 
 /**
  * The recipe of one film, from what was measured. Every measure is null when its input is missing.
- * @param {{ frames?: number, durationSeconds?: number | null, cuts?: number[] | null, classes?: string[] | null, cues?: any[] | null, disasterAt?: number | null }} o
+ * @param {{ frames?: number, durationSeconds?: number | null, cuts?: number[] | null, diffs?: number[] | null, classes?: string[] | null, cues?: any[] | null, disasterAt?: number | null, title?: string, chapterStarts?: number[] | null, chapterCards?: number }} o
  */
 export function recipeOf(o) {
   const frames = Number(o.frames) || 0;
