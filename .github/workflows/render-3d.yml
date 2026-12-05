@@ -1,0 +1,155 @@
+name: 3D reconstructions (BIG-9)
+
+# Renders the motion kit's mechanism presets in real 3D with Blender on the runner (free; the official LTS
+# build, cached), then measures and checks every clip (render/three-d/qc.mjs) and writes one manifest. A film
+# reads that manifest and uses a clip only when it rendered AND passed the check; otherwise it keeps its flat
+# drawing. Manual only: it spends actions minutes, no model calls and no money.
+on:
+  workflow_dispatch:
+    inputs:
+      presets:
+        description: "Comma list of preset ids (empty = all 25)"
+        type: string
+        default: ""
+      groups:
+        description: "How many runners render in parallel (1-8)"
+        type: number
+        default: 6
+      seconds:
+        description: "Clip length in seconds (the budget can shorten it)"
+        type: number
+        default: 6
+      samples:
+        description: "Cycles samples per frame (low + denoise)"
+        type: number
+        default: 6
+      width:
+        description: "Frame width"
+        type: number
+        default: 1920
+      height:
+        description: "Frame height"
+        type: number
+        default: 1080
+      budget:
+        description: "Render seconds allowed per clip"
+        type: number
+        default: 300
+      limit:
+        description: "Render only this many frames per clip (a test run; 0 = full)"
+        type: number
+        default: 0
+      clips:
+        description: "Name the finished clips + manifest artifact"
+        type: string
+        default: "clips-3d"
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      groups: ${{ steps.plan.outputs.groups }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - id: plan
+        env:
+          PRESETS: ${{ inputs.presets }}
+          GROUPS: ${{ inputs.groups }}
+        run: |
+          [[ "$GROUPS" =~ ^[0-9]+$ ]] && (( GROUPS >= 1 && GROUPS <= 8 )) || { echo "::error::groups must be 1-8."; exit 1; }
+          node --input-type=module -e '
+            import { appendFileSync } from "node:fs";
+            import { chunk, threeDSpecs } from "./render/three-d/spec.mjs";
+            const all = [...threeDSpecs().keys()];
+            const asked = String(process.env.PRESETS ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+            const unknown = asked.filter((p) => !all.includes(p));
+            if (unknown.length) { console.error(`::error::not a preset: ${unknown.join(", ")}`); process.exit(1); }
+            const names = asked.length ? asked : all;
+            const groups = chunk(names, Number(process.env.GROUPS));
+            appendFileSync(process.env.GITHUB_OUTPUT, `groups=${JSON.stringify(groups)}\n`);
+            console.log(`${names.length} clips in ${groups.length} groups`);
+          '
+
+  clip:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        group: ${{ fromJSON(needs.plan.outputs.groups) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+      # The official Blender LTS tarball, cached by version: a warm cache is no download at all.
+      - name: Cache Blender
+        uses: actions/cache@v4
+        with:
+          path: ~/blender
+          key: blender-4.5.9-linux-x64-v1
+      - name: Install Blender (official LTS tarball, checksum verified)
+        run: |
+          chmod +x render/three-d/install-blender.sh
+          render/three-d/install-blender.sh "$HOME/blender"
+      - name: Render this group's 3D clips
+        env:
+          PRESETS: ${{ join(matrix.group, ',') }}
+          SECONDS_: ${{ inputs.seconds }}
+          SAMPLES: ${{ inputs.samples }}
+          WIDTH: ${{ inputs.width }}
+          HEIGHT: ${{ inputs.height }}
+          BUDGET: ${{ inputs.budget }}
+          LIMIT: ${{ inputs.limit }}
+        run: |
+          node render/three-d/render-3d.mjs \
+            --out "out-3d/${{ strategy.job-index }}" \
+            --only "$PRESETS" \
+            --seconds "$SECONDS_" --samples "$SAMPLES" \
+            --width "$WIDTH" --height "$HEIGHT" \
+            --budget "$BUDGET" --limit "$LIMIT" --jobs 2
+      - uses: actions/upload-artifact@v4
+        with:
+          name: 3d-group-${{ strategy.job-index }}
+          path: out-3d/${{ strategy.job-index }}/
+          retention-days: 7
+          if-no-files-found: error
+
+  collect:
+    needs: clip
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: 3d-group-*
+          path: parts
+          merge-multiple: false
+      - name: Write the film's manifest (only clips that passed are usable)
+        run: |
+          dirs=$(find parts -name manifest.json -printf '%h\n' | tr '\n' ' ')
+          echo "merging: $dirs"
+          node render/three-d/render-3d.mjs --merge "$(echo $dirs | tr ' ' ',')" --out clips-3d
+          node -e 'const m=require("./clips-3d/manifest.json"); console.log(`${m.rendered} of ${Object.keys(m.clips).length} clips passed`); for (const f of m.failed) console.log(`failed: ${f.preset} (${f.why})`)'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.clips }}
+          path: clips-3d/
+          retention-days: 14
+          if-no-files-found: error
+      - name: The run summary says what is usable
+        run: |
+          node -e 'const m=require("./clips-3d/manifest.json");const lines=[`# 3D clips: ${m.rendered} passed`,`| clip | frames | s/frame | passed |`,`|---|---|---|---|`,...Object.entries(m.clips).map(([k,v])=>`| ${k} | ${v.frames ?? ""} | ${v.secondsPerFrame ?? ""} | ${v.ok ? "yes" : "no: "+(v.why||"")} |`)];require("node:fs").appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join("\n")+"\n")'
