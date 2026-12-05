@@ -21,6 +21,7 @@
 import { spawn } from "node:child_process";
 import { voidMask } from "./picture-taste.mjs";
 import { matchGate, pictureAudit } from "../engine/src/picture-engine.mjs";
+import { finishReport } from "../engine/src/finish-report.mjs";
 
 export const AGENT_LIMITS = Object.freeze({
   /** A framed picture whose edge runs at least this steep (rise over run) is tilted (3 degrees). */
@@ -194,7 +195,7 @@ export function inkOf(rgb, w, h) {
  * A "frame(i)" is { rgb, w, h } read at `fps` frames a second. Every check below works on those frames only, so a test
  * needs no ffmpeg. Returns one result per role, and the film's own grade numbers.
  * @param {any[]} video the timeline's shots @param {number} count frames read @param {(i: number) => { rgb: Uint8Array, w: number, h: number }} frame @param {number} fps
- * @param {{ seconds?: number }} [o]
+ * @param {{ seconds?: number, timeline?: any, finish?: any }} [o]
  */
 export function agentsOfFrames(video, count, frame, fps, o = {}) {
   /** @typedef {{ shot: string, code: string, severity: "warn" | "block", reason: string, value?: number }} F */
@@ -301,7 +302,19 @@ export function agentsOfFrames(video, count, frame, fps, o = {}) {
   }
 
   const results = roles.map((role) => ({ role, file: "render/film-agents.mjs", pass: !(found[role] ?? []).some((f) => f.severity === "block"), checked: shots.length, findings: found[role] ?? [] }));
-  return { results, grade: { rg: r2(film.rg), bg: r2(film.bg), shots: shots.length }, measured: shots.length };
+  // BIG-11 Part 5: the finish's own card (era grades, motion, impacts, cards, transitions) as one more role, so the
+  // critic and the gate read the same numbers as the finish card. It needs the timeline (sounds, durations).
+  const finish = o.finish ?? (o.timeline ? finishReport(o.timeline) : null);
+  if (finish) {
+    results.push({
+      role: "editing-finish",
+      file: "engine/src/finish-report.mjs",
+      pass: finish.ok,
+      checked: finish.grade.pictures,
+      findings: finish.findings.map((f) => ({ shot: "film", code: f.code, severity: f.severity, reason: f.reason })),
+    });
+  }
+  return { results, grade: { rg: r2(film.rg), bg: r2(film.bg), shots: shots.length }, measured: shots.length, ...(finish ? { finish } : {}) };
 }
 
 /** @param {string} bin @param {string[]} args @returns {Promise<Buffer>} */
@@ -328,7 +341,7 @@ export async function measureAgents(file, timeline, o = {}) {
   const size = w * h * 3;
   const count = Math.floor(buf.length / size);
   const frame = (/** @type {number} */ i) => ({ rgb: new Uint8Array(buf.buffer, buf.byteOffset + i * size, size), w, h });
-  return agentsOfFrames(timeline?.video ?? [], count, frame, fps);
+  return agentsOfFrames(timeline?.video ?? [], count, frame, fps, { timeline });
 }
 
 // ---------------------------------------------------------------------------------------------------------------

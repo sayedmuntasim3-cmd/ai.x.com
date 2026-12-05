@@ -22,7 +22,7 @@ job already exists (column 2), WIRE and FIX it; never write a second copy (`scri
 | Script coach (rest), auto shot script, retention loop | script-coach.mjs | | freebuff (BIG-4) |
 | 3D reconstructions + 3D maps | motion-kit presets, geomap | | freebuff (BIG-9) |
 | Newspapers, report figures, newsreels, licensed music | bank-sources, open-archives-lib, music-kit, score-synth | | freebuff (BIG-10) |
-| Cinematic finish (era grade, motion, type, transitions, Shorts captions) | look.mjs, motion.mjs, templates.mjs, shorts.mjs | | freebuff (BIG-11) |
+| Cinematic finish (era grade, motion, type, transitions, Shorts captions) | look.mjs, motion.mjs, templates.mjs, shorts.mjs | | freebuff BIG-11 — **code done in PR (5 Dec)**: era grades + measured exposure match, motion by subject box and line energy, date stamp + chapter card in the thumbnail palette, meaningful transitions rationed against the target, subject-following Shorts crops with a 1 s hook, and the finish card (`finish-report.mjs`, role `editing-finish`). Still open: a real film rendered with it (no ffmpeg here) — `FINISH-LOG.md` says so |
 | Topic radar, packaging, upload, learning | topic-radar.mjs, upload-kit.mjs, youtube-analytics.mjs | | freebuff (BIG-12) |
 | Watch every finished film, score, decide Ready (>= 8/10) | FILM-LAB-STATE.md | | BOSS 4 |
 
