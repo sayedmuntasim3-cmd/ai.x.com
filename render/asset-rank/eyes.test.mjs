@@ -101,3 +101,14 @@ test("GitHub Models answering plain OK is a dead model said in words, a chat rep
   assert.equal(parseChatReply(JSON.stringify({ choices: [{ message: { content: "A burning rig." } }] })), "A burning rig.");
   assert.throws(() => parseChatReply(JSON.stringify({ choices: [] })), (e) => e.status === 502);
 });
+
+test("eyesGate: a trusted candidate is verified without a look; the model is never asked about it", async () => {
+  const { eyesGate: gate } = await import("./eyes.mjs");
+  const asked = [];
+  const plan = [{ s: { id: "SC1-1", sentence: "They came to dance." }, ranked: [{ c: { id: "bank1", source: "topic-bank", previewUrl: "u1" }, total: 1 }, { c: { id: "w", source: "wikimedia", previewUrl: "u2" }, total: 2 }] }];
+  plan[0].ranked.sort((a, b) => b.total - a.total);
+  const r = await gate(plan, { subjectOf: () => "Hyatt", trusted: (c) => c.source === "topic-bank", look: async (items) => { asked.push(...items); return new Map(items.map((i) => [i.id, { yn: "No.", kind: "City.", ok: true }])); }, pool: 3 });
+  assert.equal(plan[0].ranked[0].c.id, "bank1", "the trusted bank picture leads");
+  assert.equal(r.stats.trusted, 1);
+  assert.ok(!asked.some((i) => i.id.includes("bank1")));
+});

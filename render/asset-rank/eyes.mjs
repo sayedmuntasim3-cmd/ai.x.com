@@ -106,7 +106,7 @@ export async function runLocalEyes(items, o = {}) {
  * @param {{
  *   subjectOf: (s: any) => string,
  *   look: (items: { id: string, url: string, subject: string }[]) => Promise<Map<string, { yn: string, kind: string, ok: boolean }>>,
- *   memory?: any, topic?: string, pool?: number,
+ *   memory?: any, topic?: string, pool?: number, trusted?: ((c: any) => boolean) | null,
  *   second?: ((question: string, url: string) => Promise<string>) | null, secondMax?: number,
  *   log?: (line: string) => void,
  * }} o
@@ -114,7 +114,7 @@ export async function runLocalEyes(items, o = {}) {
 export async function eyesGate(plan, o) {
   const pool = Math.max(1, o.pool ?? LOCAL_POOL);
   const log = o.log ?? (() => {});
-  const stats = { checked: 0, rejected: 0, flags: 0, filler: 0, people: 0, text: 0, logo: 0, mismatch: 0, unread: 0, remote: 0, goodReused: 0, shotsEmptied: 0 };
+  const stats = { checked: 0, rejected: 0, flags: 0, filler: 0, people: 0, text: 0, logo: 0, mismatch: 0, unread: 0, remote: 0, goodReused: 0, shotsEmptied: 0, trusted: 0 };
   /** @type {any[]} */
   const verdicts = [];
   const state = plan.map((p) => ({ p, verified: /** @type {any} */ (null), tried: 0, done: !p.ranked.length || !o.subjectOf(p.s), rejects: 0, unreads: 0 }));
@@ -132,6 +132,8 @@ export async function eyesGate(plan, o) {
       (st.seen ??= new Set()).add(x.c.id);
       const url = x.c.previewUrl ?? x.c.mediaUrl ?? "";
       const id = `${st.p.s.id}|${x.c.id}`;
+      // The film's own bank picture, named as the event in its own record: verified by provenance, no look needed.
+      if (o.trusted?.(x.c)) { st.verified = x; stats.trusted = (stats.trusted ?? 0) + 1; st.tried += 1; continue; }
       // Verified before, on this topic: no look needed.
       if (memory && isKnownGood(memory, url)) { st.verified = x; stats.goodReused += 1; st.tried += 1; continue; }
       items.push({ id, url, subject: o.subjectOf(st.p.s) });
@@ -201,7 +203,7 @@ export async function eyesGate(plan, o) {
 
 /** The one line a film logs and who-worked shows. @param {ReturnType<typeof newStats> | any} st @param {{ refused?: number, reused?: number }} [mem] */
 export function eyesLine(st, mem = {}) {
-  return `eyes: ${st.checked} checked locally, ${st.rejected} rejected (flags ${st.flags}, filler ${st.filler}, people ${st.people}, text ${st.text}), ${st.remote} remote second opinions; memory: ${mem.refused ?? 0} known-bad refused, ${(mem.reused ?? 0) + (st.goodReused ?? 0)} known-good reused`;
+  return `eyes: ${st.checked} checked locally, ${st.rejected} rejected (flags ${st.flags}, filler ${st.filler}, people ${st.people}, text ${st.text}), ${st.remote} remote second opinions; memory: ${mem.refused ?? 0} known-bad refused, ${(mem.reused ?? 0) + (st.goodReused ?? 0)} known-good reused${st.trusted ? `; ${st.trusted} bank picture(s) trusted by their own record` : ""}`;
 }
 
 /** @returns {{ checked: number, rejected: number, flags: number, filler: number, people: number, text: number, remote: number, goodReused: number }} */

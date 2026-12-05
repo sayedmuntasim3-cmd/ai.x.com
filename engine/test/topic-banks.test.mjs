@@ -158,3 +158,16 @@ test("assetOnTopic: a namesake (another city's Hyatt Regency, algae, a contact s
   const got = await p.search("Hyatt Regency walkway collapse", "image");
   assert.deepEqual(got.map((r) => r.id), ["topic-bank:hyatt-regency-walkway:a"]);
 });
+
+test("bankTrusted: the film's own bank picture named in its own record is trusted; a namesake or another source is not", async () => {
+  const { bankTrusted, bankMediaResult } = await import("../src/topic-banks.mjs");
+  const film = "Hyatt Regency walkway collapse, Kansas City, 1981";
+  const fig = bankMediaResult({ id: "a", title: "Figure 5.30 a", caption: "This photographs shows a side view of one of the collapsed walkways.", licence: "PUBLIC-DOMAIN" }, { topic: "hyatt-regency-walkway" });
+  assert.equal(bankTrusted(fig, film), true);
+  assert.equal(bankTrusted({ ...fig, caption: "Pool at the Hyatt Regency Lake Tahoe" }, film), false);
+  assert.equal(bankTrusted({ ...fig, source: "wikimedia" }, film), false);
+  assert.equal(bankTrusted({ ...fig, bankTopic: "deepwater-horizon" }, film), false);
+  const dw = bankMediaResult({ id: "b", title: "Deepwater Horizon fire, 21 April 2010" }, { topic: "deepwater-horizon" });
+  assert.equal(bankTrusted(dw, "Deepwater Horizon"), true);
+  assert.equal(bankTrusted({ ...dw, title: "oil rig at sea" }, "Deepwater Horizon"), false);
+});

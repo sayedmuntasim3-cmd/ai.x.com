@@ -515,6 +515,9 @@ export function bankMediaResult(asset, o) {
     source: "topic-bank",
     mediaType: mediaKindOf(asset),
     title: asset?.title ?? asset?.caption ?? topic,
+    // The archive's own words about the picture ("side view of one of the collapsed walkways"): a NARA figure's title
+    // is only "Figure 5.30 a", so the caption is what proves it is the event (bankTrusted).
+    caption: String(asset?.caption ?? "").slice(0, 400),
     previewUrl: thumb,
     mediaUrl: href,
     sourcePageUrl: asset?.sourceUrl ?? href ?? "",
@@ -525,6 +528,23 @@ export function bankMediaResult(asset, o) {
     height: Number(asset?.height) || null,
     bankTopic: topic,
   };
+}
+
+/**
+ * A bank picture whose own record names this film's event (its title or a long alias, or a `mustSay` word) is the
+ * event by provenance: a 500M-parameter local model answering "does this show the Hyatt Regency walkway collapse?"
+ * cannot overrule it (run 47362989695: the local eyes said No to Kansas City and Yes to an oil rig).
+ * @param {any} c a candidate (bankMediaResult shape) @param {string} filmText the film's topic
+ */
+export function bankTrusted(c, filmText) {
+  if (c?.source !== "topic-bank") return false;
+  const topic = topicForQuery(BANK_TOPICS, filmText);
+  if (!topic || (c.bankTopic && c.bankTopic !== topic.id)) return false;
+  const own = `${c.title ?? ""} ${c.caption ?? ""}`.toLowerCase();
+  const names = [topic.title, ...(topic.aliases ?? []).filter((a) => String(a).length >= 8)].map((n) => String(n).toLowerCase());
+  const must = /** @type {string[]} */ (topic.mustSay ?? []);
+  // A namesake-prone topic needs its mustSay word; any other needs its own name in the record.
+  return must.length ? must.some((m) => own.includes(m)) : names.some((n) => own.includes(n));
 }
 
 /**
