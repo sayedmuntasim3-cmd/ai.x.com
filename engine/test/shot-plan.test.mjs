@@ -366,3 +366,19 @@ test("designedMoment: a timeline label never ends on a loose word (Hyatt film 47
   for (const it of dm?.items ?? []) assert.doesNotMatch(it.label, /\s(the|a|an|of|to|and|with|in)$/i, it.label);
   assert.equal(dm?.items?.[1]?.label, "a tea dance fills the atrium");
 });
+
+test("box 9: a 14 s spoken line becomes 3 beats of 4-5 s, each a different cut, and the cuts a minute are measured", () => {
+  const txt = "The walkway hung from steel rods that carried the weight of the crowd, and the rods were never tested the way the drawings said, and nobody caught it until the night of the dance.";
+  const ws = txt.split(" ");
+  const start = 70, end = 84;
+  const step = (end - start - 0.3) / ws.length;
+  /** @type {any[]} */
+  const sc = [{ sc: "SC0001", start, end, narration: txt, words: ws.map((w, k) => ({ text: w, start: start + k * step, end: start + (k + 1) * step - 0.05 })) }];
+  const md = `**SC0001** | 0:01:10-0:01:24 | C1 | NARR: ${txt} | SHOTS: (1) R2 Hyatt Regency walkway collapse | SRC: Q1 "Hyatt Regency walkway"`;
+  const plan = planShots({ markdown: md, scenes: sc, beats: [{ id: "B1", start: 60, end: 90, emotion: "tension" }], world: { city: "Kansas City", country: "United States", era: "1980s" }, genre: "documentary", topic: "Hyatt Regency walkway collapse" });
+  const own = plan.shots.filter((s) => s.start >= start - 0.01 && s.end <= end + 0.01);
+  assert.equal(own.length, 3, JSON.stringify(own.map((s) => [s.start, s.end])));
+  assert.ok(own.every((s) => s.seconds >= 4 && s.seconds <= SHOT_MAX), JSON.stringify(own.map((s) => s.seconds)));
+  const perMinute = Math.round((own.length / ((end - start) / 60)) * 10) / 10;
+  assert.equal(perMinute, 12.9, "cuts per minute on the fixture line");
+});

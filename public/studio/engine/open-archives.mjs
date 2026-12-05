@@ -10,9 +10,35 @@
  * source (share-alike, non-commercial and no-derivatives are refused).
  */
 import { SOURCES, searchMedia } from "./open-archives-lib.mjs";
+import { ALL_SOURCES } from "./source-registry.mjs";
 
 /** Sources the studio already searches with its own providers (film-media.mjs). */
 const COVERED = new Set(["wikimedia-commons", "nasa", "loc", "smithsonian", "met", "artic", "openverse", "pixabay"]);
+
+/**
+ * Box 7 (BIG-16 wiring): the 217-source registry decides which of the open archives are searched. A source the registry
+ * knows and marks not live (sources-check.yml) is skipped; one it does not know stays (the old list is the fallback), and
+ * so does the whole list if the registry would empty it. Pure.
+ * @param {string[]} ids @param {{ id: string, status?: string }[]} [registry]
+ */
+export function registryFilter(ids, registry = ALL_SOURCES) {
+  const status = new Map(registry.map((s) => [s.id, s.status]));
+  const live = ids.filter((id) => !status.has(id) || status.get(id) === "live");
+  return live.length ? live : ids;
+}
+
+/** What the open archives did this run: sources asked, sources that returned something. */
+const tally = { searched: /** @type {Set<string>} */ (new Set()), returned: /** @type {Set<string>} */ (new Set()) };
+export function archiveTally() { return { searched: tally.searched.size, returned: tally.returned.size }; }
+
+/**
+ * The film's log line for the registry sources (Box 7): "sources: N searched, M returned, K used from S sources".
+ * @param {{ searched: number, returned: number }} t @param {any[]} picks the pictures the film used
+ */
+export function sourcesLine(t, picks) {
+  const used = (picks ?? []).filter((p) => p?.archiveSource);
+  return `sources: ${t.searched} searched, ${t.returned} returned, ${used.length} used from ${new Set(used.map((p) => p.archiveSource)).size} sources`;
+}
 
 /** @param {string} code @param {string} label @param {string | undefined} url */
 function licenceText(code, label, url) {
@@ -51,11 +77,13 @@ export function openArchivesProvider(o = {}) {
     id: "open-archives", layer: 1, kinds: ["image"], cacheTtlSeconds: 86_400, rate: { capacity: 30, windowSeconds: 60 },
     async search(query, kind) {
       if (kind !== "image") return [];
-      const sources = SOURCES.map((s) => s.id).filter((id) => !COVERED.has(id));
+      const sources = registryFilter(SOURCES.map((s) => s.id).filter((id) => !COVERED.has(id)));
       const res = await searchMedia({ query, sources, rights: "attribution", minSize: 1280, orientation: "landscape", perSource: o.perSource ?? 6, limit: o.limit ?? 24, timeoutMs: 6000 }, env, { fetch: o.fetch });
+      for (const r of /** @type {any} */ (res).sources ?? []) { tally.searched.add(String(r.id)); if (r.count > 0) tally.returned.add(String(r.id)); }
       return res.results.map((r) => ({
         id: `open-archives:${r.id}`,
         source: "open-archives",
+        archiveSource: String(/** @type {any} */ (r).source ?? ""),
         mediaType: "image",
         title: r.title,
         previewUrl: r.thumbnailUrl,

@@ -36,6 +36,8 @@ jobs:
           for s in $(node -e "console.log(JSON.parse(require('fs').readFileSync('/tmp/next.json','utf8')).join(' '))"); do
             node scripts/build-topic-pack.mjs "$s" || true
           done
+      - name: Put the real pictures of each topic bank into its pack (never a search page)
+        run: node scripts/build-topic-pack.mjs --from-banks
       - name: Commit
         run: |
           git config user.name "topic-packs bot"

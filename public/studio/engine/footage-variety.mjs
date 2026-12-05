@@ -170,7 +170,7 @@ export function enforceVariety(video, o = {}) {
   const wanted = new Set(pictured.map((v) => String(v.url)));
   /** Every picture the film already shows, as a pick: the last step spreads the uses over these when nothing else is left. @type {Map<string, Pick>} */
   const known = new Map(pictured.map((v) => [String(v.url), { mediaUrl: String(v.url), kind: v.still ? "image" : "video", sourcePageUrl: v.sourcePageUrl ?? null, licence: v.licence ?? null, durationSeconds: o.durations?.get(String(v.url)) ?? null }]));
-  const report = { replaced: { own: 0, part: 0, still: 0, graphic: 0, pool: 0, relaxed: 0, spread: 0 }, unresolved: /** @type {string[]} */ ([]), changes: /** @type {{ id: string, from: string | null, to: string | null, how: string }[]} */ ([]) };
+  const report = { replaced: { own: 0, part: 0, still: 0, graphic: 0, pool: 0, relaxed: 0, spread: 0 }, unresolved: /** @type {string[]} */ ([]), changes: /** @type {{ id: string, from: string | null, to: string | null, how: string, choice?: string }[]} */ ([]) };
   let partBudget = rule.windowMax;
   let graphics = 0;
   let move = 0;
@@ -216,7 +216,7 @@ export function enforceVariety(video, o = {}) {
     }
     v.varied = how;
     take(p.mediaUrl, v, still ? null : [0, Number(v.frames) / fps]);
-    report.changes.push({ id: String(v.id), from, to: p.mediaUrl, how });
+    report.changes.push({ id: String(v.id), from, to: p.mediaUrl, how, choice: still ? "still" : "next clip" });
   };
 
   for (const v of out) {
@@ -231,9 +231,12 @@ export function enforceVariety(video, o = {}) {
     /** @type {Pick | undefined} */
     let pick;
     let how = "";
-    // 1. this shot's own other pictures
-    if ((pick = free(own)[0])) how = "own";
-    // 2. a different, non-overlapping part of the same long clip: only when the clip merely returned inside the window
+    // Box 8 (BIG-17 Part 3): before a still stands in, try (1) the shot's next-ranked video, (2) another window of the same
+    // long clip, and only then (3) a Ken Burns still (the repeat rule counts a clip that returns inside the window, so another window
+    // of a clip used nearby comes after the next clip, not before it). Each choice is named in report.changes (choice: "other window" | "next clip" | "still").
+    // 1. the shot's own next-ranked video
+    if (!pick && (pick = free(own.filter((/** @type {Pick} */ p) => !isStill(p)))[0])) how = "own";
+    // 2. a different, non-overlapping part of the same long clip, when the clip merely returned inside the window (a clip over its use limit is never reused)
     if (!pick && why === "window" && partBudget > 0 && !v.still) {
       const u = uses.get(url);
       const total = Number(o.durations?.get(url) ?? 0);
@@ -241,7 +244,7 @@ export function enforceVariety(video, o = {}) {
         for (let t = 0; t + seconds <= total - 0.1; t += 1) {
           if (u.ranges.every(([a, b]) => t >= b + 3 || t + seconds <= a - 3)) {
             v.sourceIn = t; v.varied = "part"; take(url, v, [t, t + seconds]);
-            partBudget -= 1; report.replaced.part += 1; report.changes.push({ id: String(v.id), from: url, to: url, how: "part" });
+            partBudget -= 1; report.replaced.part += 1; report.changes.push({ id: String(v.id), from: url, to: url, how: "part", choice: "other window" });
             how = "part"; break;
           }
         }
