@@ -1,7 +1,7 @@
-import registry from "../data/sources/registry.json" with { type: "json" };
+import { REGISTRY_SOURCES } from "./source-registry-data.mjs";
 
-export const SOURCE_REGISTRY = registry;
-export const ALL_SOURCES = registry.sources ?? [];
+export const SOURCE_REGISTRY = { version: 1, sources: REGISTRY_SOURCES };
+export const ALL_SOURCES = REGISTRY_SOURCES;
 export const SOURCE_COUNT = ALL_SOURCES.length;
 
 /** @param {any} s */

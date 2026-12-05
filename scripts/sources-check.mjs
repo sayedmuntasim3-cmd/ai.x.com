@@ -34,5 +34,6 @@ const lines = [
   "",
 ];
 writeFileSync("engine/data/sources/registry.json", JSON.stringify(reg, null, 2));
+writeFileSync("engine/src/source-registry-data.mjs", "export const REGISTRY_SOURCES = " + JSON.stringify(reg.sources, null, 2) + ";\n");
 writeFileSync("docs/missions/round3/SOURCES-HEALTH.md", lines.join("\n"));
 console.log("checked", results.length, "live:", results.filter((r) => r.status === "live").length);
