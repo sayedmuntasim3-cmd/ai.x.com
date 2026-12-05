@@ -1,0 +1,79 @@
+ONE BIG TASK: EVERY SPOKEN LINE SHOWS ITS EXACT PICTURE. NEVER ONE CLIP LOOPED, NEVER AN OFF-TOPIC FILLER
+Repo: sayedmuntasim3-cmd/ai.x.com. Work from the latest main. Read CLAUDE.md, docs/AGENT_MAP.md and docs/missions/round3/WORK-BOARD.md first.
+Do the parts IN ORDER in this one chat, and do not stop after one part. One PR per part.
+Your merge rules: open a PR (never push straight to main), CI green, preview 200 on /, /studio/ and /api/health, merge, then check production.
+Voiceover → video is THE product. Free only. Delete nothing. Never lower a gate, critic or test threshold. Never change the landing look.
+REUSE FIRST: render/asset-rank/rerank.mjs, eyes.mjs, rank.py (OpenCLIP), engine/src/picture-engine.mjs (BIG-6), engine/src/timeline.mjs
+(variety rule; do not change the repeat rule), engine/data/shot-scripts/*.json, the topic bank (#219, #233, d14ad0f), picture memory (#212).
+Extend these; scripts/dup-guard.mjs fails the build on a second copy.
+
+WHY (measured by the Boss on 5 Dec in the Hyatt voice film, run 47452642740. Owner's score: 1/10, "not uploadable")
+- The final film used 2 Pixabay clips for 112 shots: an abandoned shed in a forest, and a graffiti wall. Each clip was used 56 times.
+  Neither clip is the Hyatt, Kansas City, a walkway, a rod or 1981.
+- The log says why:
+  - "Eyes: 2/97 shots chosen from 198 looked-at candidates; 23197 found, 22674 refused before a download."
+  - "eyes: 41 checked locally, 39 rejected."
+  - Every remote eye failed: Groq has no vision model, Gemini returned 429/503/404, GitHub Models answered "OK".
+  - Then rerank.mjs ~line 1370, the "Held" fallback, gave all 95 empty shots one of the 2 chosen clips:
+    "Held: SC0001-1 found nothing relevant ...; it holds SC0044-1."
+- The shot script matched 88 of 88 shots (hyatt-regency-walkway), and real Hyatt pictures exist (HAER drawings, the NBS
+  report figures, the thumb-heroes Hyatt frames). They never reached the shots.
+- The picture search took 168 minutes for 47 scenes (listenAndPlan 176.5 min). That is why a film takes 3-4 hours.
+- "research crew: 0 seeables, 0 shots got exact queries".
+
+THE RULE THIS TASK MAKES TRUE (the owner's words: "what the voice says, the screen shows, 100%")
+Every shot shows the thing its words name. In this order of preference:
+- (1) the real record of THAT event: archive photo, report figure, drawing, newspaper, newsreel;
+- (2) a designed moment that shows it exactly: mechanism animation (BIG-3), map fly-in (BIG-9), number card, timeline, document card;
+- (3) a sourced reconstruction (BIG-9 3D) or a licensed illustration;
+- (4) only then generic footage, and only when it plainly shows the named kind of thing (a hotel atrium for "the atrium").
+Never a picture from another event or place. Never one clip on more than 3 shots in a film. Never two clips alternating.
+
+PART 1. Kill the 2-clip loop (rerank.mjs "Held" fallback)
+- When a shot has no verified pick, it no longer copies a strong pick. It goes down this ladder:
+  - (a) its own shot-script beat's designed moment (number, map, timeline, document, mechanism preset);
+  - (b) the best unused topic-bank or report picture of that scene;
+  - (c) the pre-eyes pick (media-C1.before.json), if it names the event or place;
+  - (d) a designed kinetic-type card of the line's key fact (never white text on empty black: the #226 cards);
+  - (e) only then the least-used strong pick, inside the repeat rule.
+- Hard cap, enforced in code with a release-gate finding: no single picture on more than 3 shots, and no picture back within the
+  repeat window. Fail the release when broken.
+- Test: a fixture with 2 strong picks and 95 empty shots must end with at most 3 uses per picture and every empty shot on (a)-(d).
+
+PART 2. The real record reaches the shots
+- Shot-script queries and topic-bank items go to the eyes FIRST and are verified by provenance (d14ad0f does this for the bank:
+  extend it to shot-script sources, HAER/HABS, NBS/NIST report figures, Chronicling America pages, Wikimedia Commons categories of the event).
+- Find out why 22674 of 23197 candidates were refused before a download, and why 39 of 41 local looks were rejected.
+  Print the refusal reasons per shot (counts by reason) into run/eyes-refusals.json. Fix every reason that refuses an on-event
+  archive picture. Never loosen a refusal of another event, people's faces as a named person, watermarks or logos.
+- Local eyes threshold: measure it on 50 hand-labelled pairs (docs/voices lines + the shot-script pictures). Choose the cut that
+  keeps 90%+ of the right pictures and refuses 90%+ of the wrong ones. Report the numbers. The choice must be measured, never "lowered".
+- research crew: find why it returned 0 seeables on Hyatt and fix it. Every named thing in a line becomes a must-see, with exact queries.
+
+PART 3. Picture-to-voice match score, measured on every shot
+- For every shot: OpenCLIP similarity between the picture and its own sentence (rank.py already embeds both), plus "names the event"
+  (provenance or title), plus "kind matches" (archive for a dated fact, map for a place, diagram for a mechanism).
+- Write run/match-score.json and one line in the log: "match: N of M shots show their words (X%), K held, worst 5: ...".
+- The release gate fails a film below 90% (a new gate, not a lowered one). The Boss round re-plans the failing shots with the
+  Part 1 ladder before release.
+- Show the score on the film page in My films, en + bn (engine/src/messages.mjs).
+
+PART 4. Pictures in minutes, not hours
+- Today: 168 minutes for 47 scenes. Target: under 20 minutes for a 9-minute voice on the GitHub runner.
+- Measure each provider's time per query (run/search-timing.json). Cache every answer on disk and in actions/cache, keyed by query.
+- Search in parallel within each provider's rate limit. Drop providers that never return a picture used in the last 10 films (measured).
+- The topic bank and the shot script answer first, with no network.
+
+PART 5. Proof and report
+- Re-run the Hyatt voice (docs/voices/01-hyatt-regency.txt; the studio "retry" button, or POST /api/voice/:id/retry) and Tacoma.
+  Paste into docs/missions/round3/MATCH-LOG.md: the match score, the most-used picture count, the minutes, and 10 shot pairs
+  (line → picture title and source).
+- Update WORK-BOARD.md, AGENT_MAP.md and AGENTS_AT_WORK.md (role: quality-picture-match, code).
+- Checks: npm test; cd engine && npm run typecheck; npm run check; cd engine && npm run sync.
+
+DONE MEANS
+- In a real Hyatt voice film, no picture is on more than 3 shots.
+- 90%+ of shots show what their words name, measured and printed.
+- The real Hyatt record (report figures, drawings, photos) is on screen.
+- Pictures take under 20 minutes.
+- All PRs merged, production checked.
