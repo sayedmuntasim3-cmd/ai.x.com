@@ -114,3 +114,11 @@ test("BIG-5 Part 1: no eased move stops at its cut (speed at both ends stays at 
   const at = (/** @type {string} */ expr, /** @type {number} */ on) => Function("on", "min", `return ${expr.replace(/min\(/g, "Math.min(")}`)(on);
   for (const e of /** @type {const} */ (["inOut", "out"])) { assert.equal(at(easeExpr(e, 101), 0), 0); assert.ok(Math.abs(at(easeExpr(e, 101), 100) - 1) < 1e-9); }
 });
+
+test("box 9: the depth camera goes to at most every third still and never to a read picture", async () => {
+  const { depthShots } = await import("../src/motion.mjs");
+  const still = (/** @type {string} */ id, /** @type {any} */ extra = {}) => ({ id, still: true, ...extra });
+  const video = [still("a"), still("b"), still("c"), still("d", { sourceTitle: "Figure 5.30 a" }), still("e"), still("f"), still("g", { shotType: "document" }), still("h"), { id: "clip", still: false }, still("i", { sourceTitle: "Front page of the Kansas City Times" }), still("j"), still("k")];
+  const got = [...depthShots(video)];
+  assert.deepEqual(got, ["a", "e", "j"], "every third eligible still; a figure, a document and a front page are skipped and do not count");
+});

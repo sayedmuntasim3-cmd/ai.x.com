@@ -42,10 +42,11 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { cpus } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
+import { soundGate, soundLine, soundScore } from "../engine/src/sound-score.mjs";
 import { fileURLToPath } from "node:url";
 import { lookFor } from "../engine/src/formats.mjs";
 import { breathWindows, buildTimeline, MAX_VOICE_TEMPO, toSrt, toVtt } from "../engine/src/timeline.mjs";
-import { easeExpr, moveFilter, profileFor } from "../engine/src/motion.mjs";
+import { depthShots, easeExpr, moveFilter, profileFor } from "../engine/src/motion.mjs";
 import { parseSceneLines } from "../engine/src/scene-lines.mjs";
 import { cutBriefs, renderCuts } from "./cuts.mjs";
 import { renderThumbnails, thumbnailBriefs } from "./thumbnails.mjs";
@@ -638,6 +639,8 @@ export async function renderFilm(o) {
   // One graphic that cannot be drawn falls back alone; only several in a row (a broken browser) switch the rest off.
   let graphicFails = 0;
   let depthOn = o.depth !== false;
+  // Box 9 (BIG-17 Part 5): the depth camera is rationed: people, buildings and equipment, at most every third still, never a read picture.
+  const depthIds = depthShots(t.video);
   /** @type {Promise<any> | null} */
   let browser = null;
   try {
@@ -651,7 +654,7 @@ export async function renderFilm(o) {
     // The look of an M4 shot joins the key only for shots it draws, so every other cached shot stays valid.
     const kitShot = Boolean(designed && v.type === "card" && isKitShot(v, { counterParts }));
     if (kitShot && v.chapterTitle) warnings.push(`${v.id}: the chapter title "${v.chapterTitle}" is not drawn over a finished ${designed?.template} graphic; give the chapter its own card or footage.`);
-    const m4 = { ...(designed ? { graphic: [designed.template, designed.data, 1] } : {}), ...(depthOn && v.still && v.frame !== "print" && v.shotType !== "photo-designed" ? { depth: 1 } : {}) };
+    const m4 = { ...(designed ? { graphic: [designed.template, designed.data, 1] } : {}), ...(depthOn && v.still && v.frame !== "print" && v.shotType !== "photo-designed" && depthIds.has(String(v.id)) ? { depth: 1 } : {}) };
     const key = hash({ v: 15, ...moves, ...m4, map: v.map ?? null, transition: v.transition === "flash" || v.transition === "glitch" || v.transition === "leak" ? v.transition : null, still: Boolean(v.still), look: filmLook, fadeIn: v.fadeIn ?? 0, fadeOut: v.fadeOut ?? 0, speed: v.speed ?? 1, chapterTitle: v.chapterTitle ?? "", split: v.split ?? null, style: v.style ?? "plain", kinetic: Boolean(v.kinetic), in: v.sourceIn ?? 0, counter: Boolean(v.counter), type: v.type, url: v.url, text: v.text, title: v.title, chip: v.chip, motion: v.motion, frames: v.frames, w: t.width, h: t.height, fps: t.fps, font });
     const file = join(dirs.segments, `${String(i).padStart(5, "0")}-${key}.mp4`);
     segments[i] = file;
@@ -1456,6 +1459,17 @@ export async function renderFilm(o) {
   // B4: the duck the mix actually applies is measured on the plan itself and reaches the critic, so a mix
   // whose music never drops under the voice is stopped here (the check was dead while nothing passed it).
   const duckingDb = pieces.some((p) => p.file) ? Math.abs(duckDb) : null;
+  // Box 10 (BIG-2 Part 2): the sound score card, every part with its measured number; <film>.sound-score.json beside the film.
+  const spoken = t.captions.flatMap((c) => (c.words ?? []).map((w) => ({ start: Number(w.start), end: Number(w.end), text: String(w.text ?? "") })));
+  const soundCard = soundScore({
+    master: mixed ?? null, duckingDb,
+    sfx: t.sfx, words: spoken.length ? spoken : null,
+    graphics: t.video.map((v) => ({ at: v.start, id: v.id, number: v.counter ? String(v.text ?? "") : /** @type {any} */ (v.graphic)?.template === "callout" ? String(/** @type {any} */ (v.graphic).data?.value ?? "") : "" })).filter((g) => /\d/.test(g.number)),
+  });
+  const soundBlocked = soundGate(soundCard);
+  log(soundLine(soundCard));
+  for (const p of soundBlocked.problems) warnings.push(`Sound: ${p}`);
+  writeFileSync(o.outFile.replace(/\.mp4$/i, "") + ".sound-score.json", JSON.stringify({ ...soundCard, gate: soundBlocked }, null, 1));
   const critic = critique(t, { master: mixed, durationSeconds: t.durationSeconds, fps: t.fps, width: t.width, height: t.height }, { channels, ...(duckingDb !== null ? { duckingDb } : {}), freezes: mixed?.freezes ?? [], relevance: t.video.map((v) => (Number.isFinite(v.relevance) ? /** @type {number} */ (v.relevance) : NaN)), ...(o.oneTrack ? {} : { voiced: pieces.filter((p) => p.file && p.scene).map((p) => /** @type {string} */ (p.scene)) }), edits: o.edits ?? [], ...(o.craft ? { craft: o.craft } : {}), ...(o.oneTrack ? { voiceFilm: true } : {}), ...(taste ? { taste } : {}), ...(agents ? { agents } : {}), ...(picture ? { blurred: picture.blurred, blurredDesigned: picture.blurredDesigned ?? [], flicker: picture.flicker, dark: picture.dark ?? [] } : {}) });
   if (critic.verdict === "block") for (const f of critic.findings.filter((x) => x.severity === "block")) warnings.push(`Critic: ${f.en}`);
   const base = o.outFile.replace(/\.mp4$/i, "");
