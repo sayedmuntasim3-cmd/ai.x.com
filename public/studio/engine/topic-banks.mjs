@@ -518,6 +518,8 @@ export function bankMediaResult(asset, o) {
     // The archive's own words about the picture ("side view of one of the collapsed walkways"): a NARA figure's title
     // is only "Figure 5.30 a", so the caption is what proves it is the event (bankTrusted).
     caption: String(asset?.caption ?? "").slice(0, 400),
+    // The archive's own categories ("Hyatt Regency walkway collapse", a NARA series): provenance the eyes cannot see.
+    categories: Array.isArray(asset?.categories) ? asset.categories.map(String).slice(0, 20) : [],
     previewUrl: thumb,
     mediaUrl: href,
     sourcePageUrl: asset?.sourceUrl ?? href ?? "",
@@ -544,7 +546,7 @@ export function bankTrusted(c, filmText) {
   if (c?.source !== "topic-bank") return false;
   const topic = topicForQuery(BANK_TOPICS, filmText);
   if (!topic || (c.bankTopic && c.bankTopic !== topic.id)) return false;
-  const own = `${c.title ?? ""} ${c.caption ?? ""}`.toLowerCase();
+  const own = `${c.title ?? ""} ${c.caption ?? ""} ${(c.categories ?? []).join(" ")}`.toLowerCase();
   const names = [topic.title, ...(topic.aliases ?? []).filter((a) => String(a).length >= 8)].map((n) => String(n).toLowerCase());
   // The builder already read the item's own record (a report figure's caption, a newspaper's stripped headline)
   // and marked it: that verdict is the provenance, and it is the only way a page or a figure of the day passes.
@@ -636,4 +638,21 @@ export function bankStatus(index, text) {
   if (!topic) return { known: false, built: false, topic: null, assets: 0 };
   const assets = Number(topic.assets) || 0;
   return { known: true, built: assets > 0, topic: topic.id, assets };
+}
+
+/**
+ * Box 1 (file 20): any archive candidate (Wikimedia, LOC, NARA ...) whose OWN record names the event is verified by
+ * provenance, the same rule as the bank: its title, caption, description or categories must hold the topic's mustSay
+ * phrase (or, for a topic without one, its title or a long alias). Stock footage never passes this way. Pure.
+ * @param {any} c @param {string} filmText
+ */
+export function recordTrusted(c, filmText) {
+  if (!c || /^(pixabay|pexels|unsplash|mixkit|coverr|videvo)$/i.test(String(c.source ?? ""))) return false;
+  const topic = topicForQuery(BANK_TOPICS, filmText);
+  if (!topic) return false;
+  const own = [c.title, c.caption, c.description, ...(Array.isArray(c.categories) ? c.categories : [])].filter(Boolean).join(" ").replace(/[_]+/g, " ").toLowerCase();
+  if (!own) return false;
+  const must = /** @type {string[]} */ (topic.mustSay ?? []);
+  const names = [topic.title, ...(topic.aliases ?? []).filter((a) => String(a).length >= 8)].map((n) => String(n).toLowerCase());
+  return must.length ? must.some((m) => own.includes(String(m).toLowerCase())) : names.some((n) => own.includes(n));
 }
