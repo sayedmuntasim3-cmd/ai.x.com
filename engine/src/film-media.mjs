@@ -338,6 +338,7 @@ export function toPick(c) {
   return {
     id: c.id, source: c.source, kind: c.mediaType, title: c.title, mediaUrl: c.mediaUrl, previewUrl: c.previewUrl, sourcePageUrl: c.sourcePageUrl,
     creator: c.creator, durationSeconds: c.durationSeconds, width: c.width, height: c.height,
+    ...(/** @type {any} */ (c).archiveSource ? { archiveSource: /** @type {any} */ (c).archiveSource } : {}),
     licence: { licenseId: c.rights.licenseId, name: c.rights.reason, licenseUrl: c.licenseUrl, attributionRequired: c.attributionRequired, creator: c.creator, sourcePageUrl: c.sourcePageUrl },
   };
 }
