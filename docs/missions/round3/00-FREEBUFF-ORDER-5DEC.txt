@@ -1,0 +1,35 @@
+FREEBUFF: TODAY'S WORK, 5 Dec (paste this first, then each task file in order, in ONE chat)
+Repo: sayedmuntasim3-cmd/ai.x.com. Always start from the latest main.
+Read first: CLAUDE.md, docs/AGENT_MAP.md, docs/missions/round3/WORK-BOARD.md (who owns which job; the code that already exists).
+
+Rules for all tasks:
+- Voiceover → video is THE product (local/voice-film.mjs, voice-film.yml). Every change must show up in a real voice film.
+- REUSE FIRST. Before writing any module: git grep the job word. If code exists, wire and fix it; never write a second copy (scripts/dup-guard.mjs fails the build on a new duplicate).
+- Delete NOTHING (no file, module or branch). Never lower a gate, critic or test threshold. Free only. Never change the landing look.
+- Open a PR for every part, never push straight to main. Merge only when CI is green and the preview returns 200 on /, /studio/ and /api/health; then check production.
+- Do not stop after one part; go on to the next automatically.
+
+ALREADY DONE ON MAIN (4-5 Dec), do not redo:
+- Shot scripts (11 topics), research crew, Boss round, VOICE-AGENTS-PORT, BIG-2 Part 1 (craft ledger), BIG-3 Part 1 (animation engine).
+- Real CC0 sound from Freesound (#218). Topic bank first in picture ranking (#219). Refuse another event's footage (#220).
+- Slate frames skipped + spare pictures (#228), eyes fixes (#230), local eyes + picture memory (#212).
+- Designed cards never black, motion never freezes (#226 = BIG-5-CINEMATIC Parts 1-2).
+- Thumbnails from the true pictures, 3 concepts, titles paired (#227, #232). Style is "The Seam" (docs/research/THUMBNAIL-STYLE.md).
+- Cold open / hook wiring of opening-hook.mjs, open-loops.mjs, retention-proxy.mjs (DEPT HOOK, PR #231).
+- Do NOT take docs/missions/round3/BIG-5-CINEMATIC.md: Claude departments did it.
+
+DO IN THIS ORDER (most visible quality first)
+0. BIG-6, all parts: the right picture for every line + the top films' visual recipe measured. File: BIG-6-picture-engine-and-visual-recipe.txt. THE OWNER'S BIGGEST PROBLEM: do it first.
+1. BIG-3, Parts 2, 3 and 4: the 25 sourced mechanism animations, animation-fx-qc, the proof reel.
+   File: BIG-3-explainer-animations.txt. THE MOST IMPORTANT: top channels win on the animated failure.
+2. BIG-5, Parts 1-4: brain pool that always answers, few-shot prompts, voice sync within 0.3 s, attention every 5 s.
+   File: BIG-5-strong-free-models-and-sync.txt.
+   - Part 1 vision: the eyes are done (#212, #230); do text brains only.
+   - Part 4: BUILD ON engine/src/retention-proxy.mjs, opening-hook.mjs and open-loops.mjs (wired by #231). Extend them; no new attention module.
+3. BIG-2, Parts 2, 3, 4 and 5: sound at 10/10, the score card plus self-fix autopilot, speed, the report.
+   File: BIG-2-autopilot-10-of-10.txt.
+   - Sound: build on the Freesound step from #218.
+4. BIG-4, all parts: script coach (extend engine/src/script-coach.mjs, already started), automatic shot script for new topics, learning from retention.
+   File: BIG-4-script-coach-and-learning-agents.txt.
+
+When a task's log has a part marked "Not started", that part is yours. When time runs out, write in the log exactly where you stopped.

@@ -1,0 +1,71 @@
+ONE BIG TASK: THE RIGHT PICTURE FOR EVERY LINE OF THE VOICE, EVERY TIME, MEASURED AGAINST HOW THE TOP FILMS ACTUALLY LOOK
+Repo: sayedmuntasim3-cmd/ai.x.com. Work from the latest main. Read CLAUDE.md, docs/AGENT_MAP.md and docs/missions/round3/WORK-BOARD.md first.
+Do the parts IN ORDER in this one chat, and do not stop after one part. One PR per part.
+Merge rules: open a PR (never push straight to main), CI green, preview 200 on /, /studio/ and /api/health, merge, then check production.
+Delete nothing. Free only. Never lower a gate, critic or test threshold. Never change the landing look. REUSE FIRST: git grep before writing; wire and fix existing code; no second copies (scripts/dup-guard.mjs).
+
+WHY (measured by the Boss, 4-5 Dec)
+- This is the owner's biggest problem: the picture does not match what the voice says.
+- Hyatt film, run 47362989695:
+  - 18,184 candidates found; 17,528 refused before a download; the eyes rejected 107 of 116;
+  - only 6 of 97 shots were chosen by looking;
+  - the other 91 fell back to about 20 repeated generic clips (a European crane, rebar on a table, two workers, a garage, a tree, the 2024 Key Bridge barge);
+  - the Hyatt bank (219 real photos) barely appears.
+  Score: 2/10.
+- The viral-film study never measured the VISUALS. In engine/data/craft-ledger.json, shotSeconds, graphicsShare, firstNumberAtSec and wordsPerMinute are all null ("unmeasured").
+  So the platform does not know how the top films look: how long a shot lasts, how much is archive vs map vs diagram vs stock, when the first number lands.
+- Already done, build on it (do not redo):
+  - #212 local eyes + picture memory;
+  - #219 bank first in rerank;
+  - #220 refuse other-event footage (otherEventOf);
+  - #228 slate skip + spares;
+  - #230 eyes fixes;
+  - #233 bank rebuild (DEPT PICTURES);
+  - #226 designed cards never black;
+  - #231 cold open;
+  - shot scripts for 11 topics (engine/data/shot-scripts);
+  - research crew (engine/src/research-crew.mjs);
+  - PR #4 = the owner's first picture code (30 open archives; keep the PR unmerged; reuse its logic through engine/src/open-archives-lib.mjs).
+
+PART 1. Measure the visual recipe of the top 30 films (free, no Gemini)
+- For each film in engine/data/craft-ledger.json films[], fetch YouTube's public storyboard sprites (the frame grids the player uses for seek previews), one frame every 2-10 s. If they are unavailable, use yt-dlp low-res on the runner. Captions via the public timedtext track where one exists.
+- Measure per film:
+  - shot change rate (frame difference);
+  - share of each picture class, classified by the local eyes (render/asset-rank/local-eyes.py): real event archive photo/footage, map, diagram/animation, text/number card, newspaper/document, interview/face, generic stock/scenery;
+  - first number on screen (seconds);
+  - first sight of the disaster (seconds);
+  - words per minute (captions).
+- Write them into craft-ledger.json targets (shotSeconds, graphicsShare, archiveShare, stockShare, firstNumberAtSec, disasterShownAtSec, wordsPerMinute). Remove the null entries only where you measured.
+- Do it in tools/research/build-craft-ledger.mjs plus the existing Monday youtube-watch.yml job, so it keeps learning.
+
+PART 2. The picture engine: a beat → its true picture, never generic filler
+- Rule (the top films' way): a line about the event shows the event, using its real archive photo/footage, a map of its place, a diagram of its mechanism, a document or newspaper of it, or a designed number/quote card. Generic stock is allowed only for a line that is truly generic, and only up to the measured stockShare of Part 1.
+- Order of sources per beat:
+  1. the shot script's beat queries (engine/src/shot-script.mjs matchBeats);
+  2. the topic bank (/api/banks/<topic>), ranked by caption/title match to the beat's names, places, dates and objects from the research crew;
+  3. the open archives (open-archives-lib, bank-sources: LoC, NARA, Commons, NYPL, Smithsonian, Europeana, DigitalNZ...) with the research crew's exact queries;
+  4. a designed graphic (map / timeline / number card / document card from render/graphics) built from the line's own facts;
+  5. only then stock.
+- Fix the funnel measured above:
+  - log why each of the 17,528 was refused, by reason;
+  - check that the eyes' rejections are correct on 30 sampled pictures (print image + verdict);
+  - a beat whose candidates are all rejected must go to step 4, never to a repeated clip.
+- One real picture may appear at most as often as REPEAT_RULE allows (engine/src/footage-variety.mjs). Do not change that rule.
+- Measure on the Hyatt and Deepwater voices (docs/voices). Report the share of shots by class against the Part 1 targets, and the share of shots whose picture names the line's subject (caption/title match or eyes verdict).
+
+PART 3. A picture auditor that fails the film when pictures do not match
+- New code role quality-picture-match. It may extend render/film-agents.mjs storyPlace and picture-taste.mjs rather than add a new file. For every shot, compare the picture's caption/title/eyes description with the line spoken over it.
+- Report the matched share on the score card and in delivery.md.
+- Fail the release when matched < 85% or stockShare > the measured target + 10 points. autofix re-picks those shots through Part 2's order.
+
+PART 4. Proof and report
+- Run real voice films for Hyatt, Deepwater and one more topic. Look at every frame of the contact sheet.
+- Write docs/missions/round3/PICTURE-ENGINE-LOG.md: the measured recipe of the top films; our film's numbers before and after; and what is still wrong.
+- Update docs/AGENT_MAP.md, docs/AGENTS_AT_WORK.md and the WORK-BOARD row "Pictures match the words" (owner: freebuff BIG-6).
+- Checks: npm test; cd engine && npm run typecheck; npm run check; cd engine && npm run sync.
+
+DONE MEANS
+- The top films' visual recipe is measured and stored, and it refreshes every Monday.
+- 85% or more of shots show what the line says. No repeated generic filler. Stock stays within the measured share.
+- The picture auditor gates release, and autofix repairs the misses.
+- The PRs are merged with production checked.
