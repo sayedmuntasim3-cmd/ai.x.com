@@ -8,7 +8,9 @@
 import { LIMITS, recordDecision } from "./bossism.mjs";
 import { msg } from "./messages.mjs";
 import { parseSceneLines } from "./scene-lines.mjs";
-import { DESIGNED_TYPES, GENRE_RHYTHM, HOOK, hookScore, repairSceneTypes, setField } from "./shot-plan.mjs";
+import { checkOpening } from "./opening-hook.mjs";
+import { retentionRisks } from "./retention-proxy.mjs";
+import { DESIGNED_TYPES, GENRE_RHYTHM, HOOK, hookScore, numberLine, repairSceneTypes, setField, stakeLine } from "./shot-plan.mjs";
 
 /** The round's own bounds, on top of bossism's LIMITS.maxRevisions (one round) and LIMITS.stayScore. */
 export const BOSS_ROUND = Object.freeze({ maxScenes: 12, maxShots: 24, maxCalls: 2 });
@@ -16,6 +18,34 @@ export const BOSS_ROUND = Object.freeze({ maxScenes: 12, maxShots: 24, maxCalls:
 /** Text cards that read as stiff on screen; a title, timeline and diagram are kept (the voice's own words, drawn). */
 const STIFF_TYPES = Object.freeze(["kinetic-type", "quote", "document"]);
 const STIFF_WORDS = /\b(stiff|static|text|card|diagram|slide|boring|flat|lose[s]? momentum|nothing moves|talking head)\b/i;
+
+/**
+ * The findings that ask for the picture to change where the viewer's attention drops (Dept Hook, 4 Dec 2026): a viewer
+ * left, the retention proxy's risk scenes, the opening-hook check, the audience-first-minute agent. Each such scene the
+ * old two rules left alone is re-cut or re-entered on a whip pan (replanScenes rule 3).
+ */
+export const REHOOK_CODES = Object.freeze(["panel-leave", "retention-risk", "opening-weak", "announcing-opener", "no-concrete-hook"]);
+
+/**
+ * What the existing hook modules say about this plan, as Boss findings: opening-hook.mjs checkOpening (the first
+ * 3 seconds) and retention-proxy.mjs retentionRisks (scenes scored under 40). Both were built and wired nowhere.
+ * @param {any[]} shots @param {any[]} scenes
+ */
+export function attentionFindings(shots, scenes) {
+  /** @type {{ scene: string, code: string, detail: string }[]} */
+  const out = [];
+  // Only what the picture can fix: the opening's words are the owner's (audience-first-minute reports those).
+  const open = checkOpening({ shots, scenes });
+  const seen = open.problems.filter((p) => !/no event or number|no sound cue/.test(p));
+  if (seen.length && scenes[0]) out.push({ scene: scenes[0].sc, code: "opening-weak", detail: `opening: ${seen.join("; ")}` });
+  const rows = scenes.map((s) => {
+    const mine = shots.filter((x) => x.scene === s.sc);
+    const said = String(s.narration ?? "");
+    return { start: s.start, end: s.end, hasDesigned: mine.some((x) => DESIGNED_TYPES.includes(x.type)), hasNumber: Boolean(numberLine(said)) || mine.some((x) => x.type === "stat"), hasQuestion: Boolean(stakeLine(said)), wordCount: said.split(/\s+/).filter(Boolean).length };
+  });
+  for (const r of retentionRisks(rows)) out.push({ scene: scenes[r.index].sc, code: "retention-risk", detail: `retention proxy ${r.score}/100: ${r.suggestion}` });
+  return out;
+}
 
 /** @param {any} f @param {any[]} shots */
 const sceneOfFinding = (f, shots) => {
@@ -48,6 +78,7 @@ export function collectFindings(o) {
     }
   }
   for (const f of o.qa?.findings ?? []) add("qa", f, f.code ?? "qa", f.detail);
+  for (const f of attentionFindings(o.shots, o.scenes)) add("hook", f, f.code, f.detail);
   for (const f of o.place ?? []) add("story-place", f, f.code ?? "story-place", f.detail ?? f.reason);
   for (const a of o.script ?? []) for (const f of a.findings ?? []) add(a.role ?? "script", f, f.code ?? "script", f.detail ?? f.reason);
   return out;
@@ -110,10 +141,35 @@ export function replanScenes(o) {
     }
     next.push(sh);
   }
+  // 3. Every scene a viewer walked out on changes (Dept Hook, 4 Dec 2026): Hyatt run 47316881380 sent 8 scenes back and
+  // re-planned 0 shots, because no shot there was a stiff card or over the hold limit. A leave scene the two rules above
+  // left alone gets its longest picture re-cut in two (a new picture, the opposite move); a scene too short for that
+  // comes in on a whip pan (the scene's TRANS, which the timeline draws with its whoosh), so the moment the viewer left is never the same on screen.
+  const leaves = new Set(o.findings.filter((f) => REHOOK_CODES.includes(f.code)).map((f) => f.scene));
+  for (const sc of [...targets].filter((x) => leaves.has(x))) {
+    if (changes.length >= BOSS_ROUND.maxShots || changes.some((c) => c.scene === sc)) continue;
+    const mine = next.filter((x) => x.scene === sc && !DESIGNED_TYPES.includes(x.type));
+    const long = [...mine].sort((a, b) => b.seconds - a.seconds)[0];
+    if (!long) continue;
+    if (long.seconds >= 2.4) {
+      const at = shots.findIndex((x) => x.id === long.id);
+      const mid = Math.round(((long.start + long.end) / 2) * 1000) / 1000;
+      const alt = pictureSubject(long, Math.max(0, at)) || long.subject;
+      const n = next.filter((x) => x.scene === sc).length;
+      const k = next.indexOf(long);
+      next.splice(k, 1, { ...long, end: mid, seconds: Math.round((mid - long.start) * 1000) / 1000, boss: "rehook" },
+        { ...long, id: `${sc}-${n + 1}`, start: mid, seconds: Math.round((long.end - mid) * 1000) / 1000, subject: alt, type: long.type === "live-video" || long.type === "archival-video" ? long.type : "photo-2.5D", move: String(long.move).includes("push-in") ? "pull-out" : "push-in", sound: "", boss: "rehook" });
+      changes.push({ shot: long.id, scene: sc, action: "rehook" });
+    } else {
+      const k = next.indexOf(long);
+      next[k] = { ...long, boss: "rehook-whip" };
+      changes.push({ shot: long.id, scene: sc, action: "rehook-whip" });
+    }
+  }
   next.sort((a, b) => a.start - b.start || String(a.id).localeCompare(String(b.id)));
   // The markdown follows: the TYPE list is written from the shots, and a re-cut scene's SHOTS line names the added shots.
   let markdown = repairSceneTypes(o.markdown, next).markdown;
-  const cut = new Set(changes.filter((c) => c.action === "recut").map((c) => c.scene));
+  const cut = new Set(changes.filter((c) => c.action === "recut" || c.action === "rehook").map((c) => c.scene));
   if (cut.size) {
     markdown = markdown.split("\n").map((raw) => {
       const l = parseSceneLines(raw)[0];
@@ -124,6 +180,8 @@ export function replanScenes(o) {
       return setField(raw, "SHOTS", `${String(l.fields.SHOTS ?? "").trim()} ${planned.slice(have).map((x, k) => `(${have + k + 1}) ${x.rung ?? "R3"} ${x.subject}`).join(" ")}`.trim());
     }).join("\n");
   }
+  const whip = new Set(changes.filter((c) => c.action === "rehook-whip").map((c) => c.scene));
+  if (whip.size) markdown = markdown.split("\n").map((raw) => { const l = parseSceneLines(raw)[0]; return l && whip.has(l.sc) ? setField(raw, "TRANS", "whip pan") : raw; }).join("\n");
   return { shots: next, markdown, changes, hook: hookScore(next, o.scenes) };
 }
 
@@ -179,7 +237,8 @@ export function bossReviewMarkdown(r) {
   const lines = ["# Boss review (before render)", ""];
   if (r.skipped) lines.push(`No revision: ${r.skipped === "no-findings" ? "the reviewers found nothing to send back" : "the round limit was reached"}.`);
   else lines.push(`${r.findings.length} finding(s) from the viewer panel, QA audit, picture-in-story check and script agents; ${r.scenes.length} scene(s) sent back; ${r.changes.length} shot(s) re-planned. Panel stay score ${r.before ?? "n/a"} → ${r.after ?? "n/a"}${r.brain ? " (the free brain trimmed the list)" : " (code decision, no brain)"}.`);
-  for (const c of r.changes) lines.push(`- ${c.shot}: ${c.action === "recut" ? "held shot re-cut in two" : "stiff text card swapped for a picture"}`);
+  const said = { recut: "held shot re-cut in two", rehook: "a viewer left here: longest picture re-cut in two (new picture, new move)", "rehook-whip": "a viewer left here: the scene now comes in on a whip pan", "card-to-picture": "stiff text card swapped for a picture" };
+  for (const c of r.changes) lines.push(`- ${c.shot}: ${/** @type {any} */ (said)[c.action] ?? c.action}`);
   for (const f of r.findings.slice(0, 12)) lines.push(`- finding ${f.scene} (${f.source}): ${f.detail}`);
   return lines.join("\n") + "\n";
 }

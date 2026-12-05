@@ -37,6 +37,7 @@ Taken by DEPT EDIT session, 4 Dec — not for freebuff
 Proof: contact sheet of the Deepwater cut. Every diagram/kinetic shot shows a drawn graphic or words over a picture.
 
 ## PART 3. The Boss (bossism + supervise) runs every voice film, the way it runs the Idea film
+**Taken by DEPT HOOK, 4 Dec — not for freebuff.**
 The owner paid about $40 for the Boss: `engine/src/bossism.mjs` + `engine/src/supervise.mjs` (graph, preflight,
 gates, review, one revision round, release). Today the voice film only uses `masterGate` at the end
 (render/release-gate.mjs), plus the pre-render review round from PR #195.

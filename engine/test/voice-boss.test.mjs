@@ -78,3 +78,35 @@ test("the brain may strike findings but never a scene a viewer left: those stay 
   const r = await bossReviewRound({ shots: shots(), scenes, markdown, panel: leftPanel, qa: { findings: [{ shot: "SC0003", code: "qa-G3", detail: "Static hold, nothing moves." }] }, brain });
   assert.ok(r.scenes.includes("SC0002"), JSON.stringify(r.scenes));
 });
+
+// Dept Hook (4 Dec 2026): Hyatt run 47316881380 sent 8 scenes back and re-planned 0 shots, because no shot in a
+// scene a viewer left was a stiff card or over the hold limit. Every leave scene now changes on screen.
+test("every scene a viewer left changes: a short picture is re-cut, a sliver scene comes in on a whip pan", () => {
+  const sh = [
+    { id: "SC0001-1", scene: "SC0001", start: 0, end: 3, seconds: 3, type: "live-video", rung: "R3", subject: "lobby", move: "slow push-in", sound: "" },
+    { id: "SC0002-1", scene: "SC0002", start: 3, end: 5, seconds: 2, type: "live-video", rung: "R3", subject: "steel rods", move: "slow push-in", sound: "" },
+    { id: "SC0003-1", scene: "SC0003", start: 5, end: 8, seconds: 3, type: "live-video", rung: "R3", subject: "walkway", move: "slow pan left", sound: "" },
+  ];
+  const sc = [{ sc: "SC0001", start: 0, end: 3, narration: "a", words: [{ start: 0 }] }, { sc: "SC0002", start: 3, end: 5, narration: "b", words: [{ start: 3 }] }, { sc: "SC0003", start: 5, end: 8, narration: "c", words: [{ start: 5 }] }];
+  const md = ["**SC0001** | 0:00:00-0:00:03 | C1 | NARR: a | SHOTS: (1) R3 lobby | TYPE: live-video | TRANS: hard cut on the beat", "**SC0002** | 0:00:03-0:00:05 | C1 | NARR: b | SHOTS: (1) R3 steel rods | TYPE: live-video | TRANS: hard cut on the beat", "**SC0003** | 0:00:05-0:00:08 | C1 | NARR: c | SHOTS: (1) R3 walkway | TYPE: live-video"].join("\n");
+  const findings = [{ scene: "SC0001", source: "panel", code: "panel-leave", detail: "feels like a lecture", stiff: false }, { scene: "SC0002", source: "panel", code: "panel-leave", detail: "dry backstory", stiff: false }];
+  const r = replanScenes({ shots: sh, scenes: sc, markdown: md, targets: ["SC0001", "SC0002"], findings });
+  assert.deepEqual(r.changes.map((c) => [c.scene, c.action]), [["SC0001", "rehook"], ["SC0002", "rehook-whip"]]);
+  assert.equal(r.shots.filter((x) => x.scene === "SC0001").length, 2);
+  assert.notEqual(r.shots.find((x) => x.id === "SC0001-2")?.subject, undefined);
+  assert.match(r.markdown.split("\n")[1], /TRANS: whip pan/);
+  assert.ok(!r.changes.some((c) => c.scene === "SC0003"), "a scene nobody left stays as it was");
+  assert.match(bossReviewMarkdown({ findings, scenes: ["SC0001", "SC0002"], changes: r.changes, before: 4, after: 4 }), /a viewer left here/);
+});
+
+// The hook modules that were built and wired nowhere (opening-hook.mjs, retention-proxy.mjs) now feed the round.
+import { REHOOK_CODES, attentionFindings } from "../src/voice-boss.mjs";
+test("opening-hook and retention-proxy findings reach the Boss, and their scenes change", () => {
+  const sc = [{ sc: "SC0001", start: 2, end: 32, narration: "In 1981 the walkways collapsed.", words: [{ start: 2 }] }, { sc: "SC0002", start: 32, end: 66, narration: "The building had a long and quiet history of meetings and dinners and parties and many other events in the years that followed its opening to the public.", words: [{ start: 6 }] }];
+  const sh = [{ id: "SC0001-1", scene: "SC0001", start: 2, end: 32, seconds: 30, type: "map", subject: "Kansas City" }, { id: "SC0002-1", scene: "SC0002", start: 32, end: 66, seconds: 34, type: "live-video", subject: "hotel" }];
+  const f = attentionFindings(sh, sc);
+  assert.ok(f.some((x) => x.code === "opening-weak" && x.scene === "SC0001"), "a late, weak first picture is reported");
+  assert.ok(f.some((x) => x.code === "retention-risk" && x.scene === "SC0002"), "a 34 s scene with nothing designed is a risk");
+  assert.ok(f.every((x) => REHOOK_CODES.includes(x.code)));
+  assert.ok(collectFindings({ shots: sh, scenes: sc }).some((x) => x.source === "hook"));
+});

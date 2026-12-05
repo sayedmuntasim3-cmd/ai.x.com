@@ -319,6 +319,44 @@ test("wordsBeat: creates a beat from words", () => {
   assert.ok(beat && beat.emotion);
 });
 
+// Dept Hook (4 Dec 2026): the Hyatt film (run 47316881380) planned "114 people killed" but showed no number in its
+// first 30 s (the 14-word sentence fit no card), opened its title at 19 s, and still scored 10/10 on the hook.
+import { numberLine, stakeLine, HOOK } from "../src/shot-plan.mjs";
+test("cold open: the first hard number is a stat card by 0:20, the stake a question card, the title near 0:30", () => {
+  assert.equal(numberLine("Within minutes, two suspended walkways fell into the crowd and 114 people were dead."), "114 people were dead");
+  assert.equal(numberLine("On the evening of July 17, 1981, the lobby filled."), "", "a date and a year are not the number");
+  assert.equal(stakeLine("And the cause was not a storm or an earthquake or a freak accident."), "the cause was not a storm");
+  assert.equal(stakeLine("The hotel opened in 1980."), "");
+  const lines = [
+    [0, "On the evening of July 17, 1981, about a thousand people packed the lobby of a brand new hotel in Kansas City."],
+    [9, "They came to dance. Within minutes, two suspended walkways fell into the crowd and 114 people were dead."],
+    [18, "It is still one of the deadliest structural failures in American history."],
+    [23, "And the cause was not a storm or an earthquake or a freak accident."],
+    [28, "It was a small change in how a few steel rods were arranged. Let's start with the building."],
+    [35, "The hotel was a forty story tower, and construction began in May of 1978."],
+  ];
+  /** @type {any[]} */
+  const sc = lines.map(([at, txt], i) => {
+    const ws = String(txt).split(" "); const end = i + 1 < lines.length ? Number(lines[i + 1][0]) : Number(at) + 7; const step = (end - Number(at) - 0.3) / ws.length;
+    return { sc: `SC000${i + 1}`, start: at, end, narration: txt, words: ws.map((w, k) => ({ text: w, start: Number(at) + k * step, end: Number(at) + (k + 1) * step - 0.05 })) };
+  });
+  const md = sc.map((s) => `**${s.sc}** | 0:00:${String(Math.floor(s.start)).padStart(2, "0")}-0:00:${String(Math.floor(s.end)).padStart(2, "0")} | C1 | NARR: ${s.narration} | SHOTS: (1) R2 Hyatt Regency walkway collapse | SRC: Q1 "Hyatt Regency walkway collapse"`).join("\n");
+  const world = { city: "Kansas City", country: "United States", era: "1980s" };
+  const plan = planShots({ markdown: md, scenes: sc, beats: [{ id: "B1", start: 0, end: 42, emotion: "tension" }], world, genre: "documentary", topic: "Hyatt Regency walkway collapse" });
+  const stat = plan.shots.find((s) => s.type === "stat");
+  assert.ok(stat && stat.start <= HOOK.numberBy && stat.subject === "114 people were dead", JSON.stringify(stat));
+  assert.equal(stat.sound, "impact", "a hit on the number");
+  const stake = plan.shots.find((s) => s.type === "kinetic-type" && /not a storm/.test(s.subject));
+  assert.ok(stake && stake.start < 30, "the stake is on screen in the cold open");
+  const title = plan.shots.find((s) => s.type === "title");
+  assert.ok(title && title.start >= HOOK.titleFrom && title.start <= HOOK.titleBy, `title at ${title?.start}`);
+  assert.equal(plan.hook.numberAt, stat.start);
+  assert.ok(plan.shots.every((s) => s.seconds <= SHOT_MAX));
+  // A plan with no number on screen loses the point it used to get for free.
+  const bare = plan.shots.map((s) => (s.type === "stat" ? { ...s, type: "live-video" } : s));
+  assert.ok(hookScore(bare, sc).score < plan.hook.score);
+});
+
 test("designedMoment: a timeline label never ends on a loose word (Hyatt film 477c6f27: \"a tea dance fills the\")", () => {
   const narration = "In 1980 the Hyatt Regency opened in Kansas City. In 1981 a tea dance fills the atrium with sixteen hundred people.";
   const words = narration.split(" ").map((w, i) => ({ text: w, start: i * 0.4, end: i * 0.4 + 0.35 }));

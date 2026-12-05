@@ -82,3 +82,13 @@ test("identifyLoops: a stake pattern opens a loop", () => {
   const loops = identifyLoops(scenes);
   assert.ok(loops.length >= 1, "stake opens a loop");
 });
+// Dept Hook (4 Dec 2026): a denial is a stake ("the cause was not a storm"), shared with the shot plan's question cards.
+import { opensLoop } from "../src/open-loops.mjs";
+test("a denial or a missed warning opens a loop; a plain fact or number does not", () => {
+  assert.ok(opensLoop("And the cause was not a storm or an earthquake."));
+  assert.ok(opensLoop("Nobody checked the drawings."));
+  assert.ok(opensLoop("Why did the rods fail?"));
+  assert.ok(!opensLoop("The hotel opened in 1980."));
+  assert.ok(!opensLoop("114 people were dead."));
+  assert.equal(identifyLoops([{ sc: "SC0004", start: 24, end: 28, narration: "And the cause was not a storm or an earthquake." }]).length, 1);
+});

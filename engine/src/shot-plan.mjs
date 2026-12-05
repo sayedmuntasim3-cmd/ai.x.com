@@ -9,6 +9,7 @@
  * the voice's country and city, rupees when the voice says rupees, the voice's people, the voice's era, and
  * never a generic stock picture (Boss, 21 Nov 2026: abstract film strips, random foreigners, the Amazon for India).
  */
+import { opensLoop } from "./open-loops.mjs";
 import { msg } from "./messages.mjs";
 import { barBrief } from "./reference-bar.mjs";
 import { roleCraft } from "./role-craft.mjs";
@@ -307,7 +308,7 @@ export const GENRE_RHYTHM = Object.freeze({
   documentary: { target: 4.5, median: [2.5, 6], max: 8 },
 });
 /** The hook (docs/research/VIRAL_STUDY.md, TRANSFORMATION.md §4): ≥6 visual beats in the first 30 s, the title by 0:40, a designed moment at least every 45 s. */
-export const HOOK = Object.freeze({ seconds: 30, beats: 6, titleBy: 40, shotMax: 4, designEvery: 45 });
+export const HOOK = Object.freeze({ seconds: 30, beats: 6, titleBy: 40, titleFrom: 20, numberBy: 20, stakeBy: 60, shotMax: 4, designEvery: 45 });
 /**
  * The outside review's first law (docs/missions/proof/p1/ROUND-3.md): no single still on screen longer
  * than this, even with a zoom. A cut is planned before a shot reaches it, so the planner never leaves the
@@ -388,17 +389,53 @@ const BREAK_BEFORE = /^(?:and|but|when|because|while|which|until|after|before|wh
  * @param {string} sentence
  */
 export function phraseLine(sentence) {
+  const fit = phrasesOf(sentence);
+  return fit.sort((a, b) => cardWeight(b) - cardWeight(a) || Math.abs(a.split(" ").length - 6) - Math.abs(b.split(" ").length - 6))[0] ?? "";
+}
+
+/** The sentence cut where speech breaks into phrases of 3 to 9 of its own words. @param {string} sentence @param {RegExp} [breakBefore] */
+function phrasesOf(sentence, breakBefore = BREAK_BEFORE) {
   const words = sentence.replace(/\s+/g, " ").trim().split(" ").filter(Boolean);
   /** @type {string[][]} */
   const phrases = [[]];
   for (const w of words) {
-    if (BREAK_BEFORE.test(w.replace(/[^A-Za-z]/g, "")) && phrases[phrases.length - 1].length) phrases.push([]);
+    if (breakBefore.test(w.replace(/[^A-Za-z]/g, "")) && phrases[phrases.length - 1].length) phrases.push([]);
     phrases[phrases.length - 1].push(w);
     if (/[,;:—–]$/.test(w)) phrases.push([]);
   }
-  const clean = (/** @type {string[]} */ p) => p.join(" ").replace(/^[\s,;:—–-]+|[\s,;:.!?—–-]+$/g, "").replace(/^(?:and|but|so|yet|then)\s+/i, "");
-  const fit = phrases.map(clean).filter((t) => { const n = t.split(" ").length; return n >= 3 && n <= 9; });
-  return fit.sort((a, b) => cardWeight(b) - cardWeight(a) || Math.abs(a.split(" ").length - 6) - Math.abs(b.split(" ").length - 6))[0] ?? "";
+  const clean = (/** @type {string[]} */ p) => p.join(" ").replace(/^[\s,;:—–-]+|[\s,;:.!?—–-]+$/g, "").replace(/^(?:and|but|so|yet|then|or)\s+/i, "");
+  return phrases.map(clean).filter((t) => { const n = t.split(" ").length; return n >= 3 && n <= 9; });
+}
+
+const MONTH = /^(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)$/i;
+const HUMAN_COST = /\b(?:dead|died|deaths?|killed|lives|injured|wounded|missing|victims?|people|workers|passengers|homes|million|billion|tons?|tonnes?|feet|miles|percent)\b/i;
+
+/**
+ * The cold open's first hard number (Dept Hook, 4 Dec 2026): a phrase the voice says with a number in it that is not a
+ * year or a date ("114 people were dead"), the human cost first. Hyatt run 47316881380 planned "114 people killed" in the
+ * picture plan, but its 14-word sentence fit no card rule and the opening showed no number at all.
+ * @param {string} sentence @returns {string}
+ */
+export function numberLine(sentence) {
+  const real = (/** @type {string} */ t) => {
+    const w = t.split(" ");
+    return w.some((x, i) => { const n = x.replace(/[^\d,.]/g, ""); if (!/\d/.test(n) || / ,/.test(t)) return false; if (/^(1[89]\d\d|20[0-4]\d)$/.test(n)) return false; return !MONTH.test((w[i - 1] ?? "").replace(/[^A-Za-z]/g, "")); });
+  };
+  const cand = [cardLine(sentence), ...phrasesOf(sentence)].filter((t) => t && real(t));
+  return cand.sort((a, b) => Number(HUMAN_COST.test(b)) - Number(HUMAN_COST.test(a)) || a.split(" ").length - b.split(" ").length)[0] ?? "";
+}
+
+const BREAK_STAKE = /^(?:and|but|or|when|because|while|which|until|after|before|where|who|so|yet|as|then)$/i;
+
+/**
+ * An open loop made visible (Dept Hook; the loop test is open-loops.mjs opensLoop, shared with the loop ledger): the phrase of a stake sentence that carries the stake, the voice's own words,
+ * shown as a question card. "" when none fits. @param {string} sentence
+ */
+export function stakeLine(sentence) {
+  if (!opensLoop(sentence.trim())) return "";
+  const whole = cardLine(sentence);
+  if (whole && opensLoop(whole)) return whole;
+  return phrasesOf(sentence, BREAK_STAKE).find((t) => opensLoop(t)) ?? "";
 }
 
 /** Words a five-word timeline label must not end on ("a tea dance fills the"): the cut lands before them. */
@@ -486,15 +523,31 @@ export function planShots(o) {
   /** @type {Map<string, NonNullable<ReturnType<typeof designedMoment>>>} */
   const design = new Map();
   const title = String(o.topic ?? "").trim();
+  // The cold open (Dept Hook, 4 Dec 2026): the first hard number on screen by 0:20 (a stat card, counted up, with a hit),
+  // then the stake the voice raises as a question card, then the title sting near 0:30 to close the open.
+  for (const s of o.scenes.filter((x) => x.start < HOOK.numberBy)) {
+    const x = sentencesOf(s).find((y) => y.start < HOOK.numberBy && numberLine(y.text));
+    if (x) { design.set(s.sc, { type: "stat", text: numberLine(x.text), at: x.start, until: Math.min(s.end, x.end + 0.8, x.start + HOOK.shotMax) }); break; }
+  }
+  const stakeIn = o.scenes.filter((x) => !design.has(x.sc) && x.start >= 8 && x.start < HOOK.stakeBy)
+    .flatMap((s) => sentencesOf(s).filter((y) => y.start >= 8 && y.start < HOOK.stakeBy && stakeLine(y.text)).map((y) => ({ s, y })))[0];
+  if (stakeIn) design.set(stakeIn.s.sc, { type: "kinetic-type", text: stakeLine(stakeIn.y.text), at: stakeIn.y.start, until: Math.min(stakeIn.s.end, stakeIn.y.start + 2.6) });
   if (title) {
-    // The title lands as the hook's first claim ends: the first sentence that ends after 12 s, before 0:40.
-    const s = o.scenes.find((x) => x.start >= 12 && x.start < HOOK.titleBy - 3) ?? o.scenes.find((x) => x.end > 12 && x.start < HOOK.titleBy - 3);
+    // The title sting closes the cold open: the first scene from 0:20 the open has not already used, before 0:40;
+    // else the first sentence that ends after 12 s (the older rule).
+    const s = o.scenes.find((x) => !design.has(x.sc) && x.start >= HOOK.titleFrom && x.start < HOOK.titleBy - 3)
+      ?? o.scenes.find((x) => !design.has(x.sc) && x.start >= 12 && x.start < HOOK.titleBy - 3)
+      ?? o.scenes.find((x) => !design.has(x.sc) && x.end > 12 && x.start < HOOK.titleBy - 3);
     if (s) design.set(s.sc, { type: "title", text: title, at: Math.max(s.start, 12), until: Math.min(s.end, Math.max(s.start, 12) + 3.5) });
   }
   let last = -Infinity, before = -Infinity, lastSc = "";
   for (const s of o.scenes) {
     if (design.has(s.sc)) { before = last; last = /** @type {any} */ (design.get(s.sc)).at; lastSc = s.sc; continue; }
-    const m = designedMoment(s, beatOf(s), lead);
+    // A scene with no designed moment of its own that opens a loop (a question, a stake, a denial) shows it as a
+    // question card: the open loops of open-loops.mjs made visible through the whole film, not only the hook.
+    const own = designedMoment(s, beatOf(s), lead);
+    const asks = own ? null : sentencesOf(s).find((y) => stakeLine(y.text));
+    const m = own ?? (asks ? { type: "kinetic-type", text: stakeLine(asks.text), at: asks.start, until: Math.min(s.end, asks.start + 2.6) } : null);
     const prev = design.get(lastSc);
     // The outside review's second law: the same design template never runs twice in a row. The repeat is
     // dropped here and the 45 s gap fill below finds another line for the space, so the film changes form
@@ -569,7 +622,7 @@ export function planShots(o) {
       let a = Math.max(s.start, Math.min(d.at, s.end - 2.5));
       if (a - s.start < 1.2) a = s.start; // no sliver of picture before the card
       let b = Math.min(s.end, Math.max(a + 2.5, Math.min(d.until, a + 5)));
-      if (s.end - b < 1.2) b = s.end;
+      if (s.end - b < 1.2 && s.end - a <= SHOT_MAX) b = s.end; // never past the 5 s law for a card either
       cut(s.start, a);
       parts.push({ from: a, to: b, card: true });
       cut(b, s.end);
@@ -700,14 +753,18 @@ export function hookScore(shots, scenes) {
   const beats = shots.filter((s) => s.start < HOOK.seconds).length;
   const titleAt = shots.find((s) => s.type === "title")?.start ?? null;
   const designed = shots.filter((s) => DESIGNED_TYPES.includes(s.type) && s.start < 60).length;
+  // The first hard number on screen (a stat card, or a card whose words carry a number that is not a year).
+  const numberAt = shots.find((s) => s.start < HOOK.seconds && (s.type === "stat" || (DESIGNED_TYPES.includes(s.type) && s.type !== "title" && s.type !== "timeline" && numberLine(String(s.subject ?? "")))))?.start ?? null;
   const firstWords = scenes[0]?.words[0]?.start ?? 0;
   let score = 0;
   score += Math.min(4, (beats / HOOK.beats) * 4);
   score += titleAt !== null && titleAt <= HOOK.titleBy ? 2 : 0;
-  score += Math.min(2, designed);
+  // A designed moment in the first minute is worth one point; the number on screen by 0:20 the other (Dept Hook:
+  // Hyatt scored 10/10 here with no number and no event picture in its first 30 s).
+  score += Math.min(1, designed) + (numberAt !== null && numberAt <= HOOK.numberBy ? 1 : 0);
   score += firstWords < 1.5 ? 1 : 0; // the voice starts at once: no logo, no silence
   score += shots.filter((s) => s.start < HOOK.seconds).every((s) => s.seconds <= HOOK.shotMax + 0.5) ? 1 : 0;
-  return { beats, titleAt, designed, score: Math.round(score * 10) / 10, of: 10 };
+  return { beats, titleAt, designed, numberAt, score: Math.round(score * 10) / 10, of: 10 };
 }
 
 /**

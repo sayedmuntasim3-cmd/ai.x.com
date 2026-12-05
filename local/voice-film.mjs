@@ -63,6 +63,7 @@ import { crewMarkdown, runVoiceCrew, voicePanel } from "../engine/src/voice-crew
 import { kitMarkdown } from "../engine/src/upload-kit.mjs";
 import { repairDecision, repairReport } from "../engine/src/voice-repair.mjs";
 import { bossReviewMarkdown, bossReviewRound } from "../engine/src/voice-boss.mjs";
+import { checkLoops, formatLedger, identifyLoops } from "../engine/src/open-loops.mjs";
 import { workerBrain } from "../render/voice-runner.mjs";
 
 import { planVoice } from "../engine/src/voice-plan.mjs";
@@ -709,6 +710,13 @@ export async function pictures(o) {
     }
   }
   if (!resume?.shots) await writeFile(join(o.out, "shots.json"), JSON.stringify({ genre: director.genre, world: director.world, hook: plan.hook, shots: plan.shots, findings: plan.findings }, null, 1));
+  // The loop ledger (engine/src/open-loops.mjs): every question or stake the voice opens and where it is paid; the shot
+  // plan already put the open ones on screen as question cards. open-loops.md is the human record of it.
+  {
+    const loops = identifyLoops(u.scenes);
+    await writeFile(join(o.out, "open-loops.json"), JSON.stringify({ ...checkLoops(loops), loops }, null, 1));
+    await writeFile(join(o.out, "open-loops.md"), formatLedger(loops) + "\n");
+  }
   // The run folder the renderer reads (render/render-film.mjs --run <out> --one-track <recording> --words words.json).
   await writeFile(join(o.out, "s3-chapters.json"), JSON.stringify([{ id: "C1", title: o.topic ?? "" }]));
   // A quiet score under a narration (never under a recitation): s4.md is the cue plan the free score composes.
