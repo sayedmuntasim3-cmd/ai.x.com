@@ -274,3 +274,167 @@ export function motionReport(moves, governed, profile = MOTION_PROFILES.document
   }
   return { profile: profile.id, level, stills: moves.filter(Boolean).length, byKind, locked, longestRepeat, governed };
 }
+
+// ---------------------------------------------------------------------------------------------------------------
+// BIG-11 Part 2: motion that breathes. The move now answers to the picture's own content and to the energy of the
+// line, a calm modern shot keeps the breath of a handheld camera, and an impact sound gets its shake on the hit.
+
+/** How much a line's delivery pushes the camera: share of the level's own amount. */
+export const MOTION_ENERGY = Object.freeze({ still: 0.6, calm: 0.8, moving: 1, urgent: 1.25 });
+
+/**
+ * The energy of one spoken line, in code: the written delivery first (a direction wins over words), then the
+ * sentence's own stress (an exclamation, a number, an impact verb, a short punchy line), and finally how fast it
+ * is spoken when the timings are known. Returns a key of MOTION_ENERGY.
+ * @param {{ text?: string, delivery?: string, seconds?: number }} line
+ * @returns {keyof typeof MOTION_ENERGY}
+ */
+export function energyOf(line) {
+  const text = String(line?.text ?? "");
+  const delivery = String(line?.delivery ?? "").toLowerCase();
+  if (/\b(soft|quiet|gentle|warm|reflect|tender|calm|wistful|hushed|somber|sombre|still)\b/.test(delivery)) return "calm";
+  if (/\b(tense|urgent|ominous|dark|grave|menac|dread|alarm|shout|scream)\b/.test(delivery)) return "urgent";
+  let score = 0;
+  if (/!/.test(text)) score += 1;
+  if (/\b(killed|died|dead|crash(ed)?|explo(de|ded|sion)|collaps(e|ed|ing)|blast|fire|flood|sank|struck|slam(med)?|burst)\b/i.test(text)) score += 1;
+  if (/\b\d[\d,]*\b/.test(text)) score += 0.5;
+  const words = text.split(/\s+/).filter(Boolean).length;
+  const seconds = Number(line?.seconds);
+  if (Number.isFinite(seconds) && seconds > 0 && words > 0) {
+    const perSecond = words / seconds;
+    if (perSecond >= 3.4) score += 0.75;
+    else if (perSecond <= 1.9) score -= 0.75;
+  }
+  if (words > 0 && words <= 5 && seconds && seconds < 3) score += 0.25;
+  if (score >= 1.25) return "urgent";
+  if (score >= 0.5) return "moving";
+  if (score <= -0.5) return "calm";
+  return "still";
+}
+
+/**
+ * A still's move toward what the picture is about: the subject box the eyes measured (0-1 across the frame), else
+ * the Edit Director's focus. A subject to the left pulls the camera left, a low subject is looked down to, a small
+ * subject is pushed in on, a subject that fills the frame is pulled back from. `null` when the box says nothing
+ * (a centred or unmeasured subject), so the caller keeps its own decision.
+ * @param {{ box?: { x: number, y: number, w: number, h: number } | null, focus?: string | null, seconds: number, level: MotionLevel, intent?: Intent, energy?: keyof typeof MOTION_ENERGY }} o
+ * @returns {Move | null}
+ */
+export function subjectMove(o) {
+  const lv = MOTION_LEVELS[o.level];
+  const energy = MOTION_ENERGY[o.energy ?? "moving"];
+  const cap = Math.max(lv.min, Math.min(lv.amount, lv.perSecond * Math.max(1, o.seconds))) * energy;
+  const box = o.box;
+  if (box && Number.isFinite(box.x) && Number.isFinite(box.w)) {
+    const cx = box.x + box.w / 2;
+    const cy = Number.isFinite(box.y) && Number.isFinite(box.h) ? box.y + box.h / 2 : 0.5;
+    const area = Math.max(0, Math.min(1, box.w)) * Math.max(0, Math.min(1, Number(box.h) || 0.5));
+    const amount = Math.round(Math.max(lv.min, cap) * 1000) / 1000;
+    // The subject is off to one side: pan (or tilt) toward it, never away.
+    if (Math.abs(cx - 0.5) >= 0.12) {
+      const dir = /** @type {1 | -1} */ (cx > 0.5 ? -1 : 1);
+      return { kind: "pan", amount, dir, ease: "inOut", why: `the subject box sits ${cx > 0.5 ? "right" : "left"} of centre, so the camera travels to it` };
+    }
+    if (Math.abs(cy - 0.5) >= 0.14) {
+      const dir = /** @type {1 | -1} */ (cy > 0.5 ? -1 : 1);
+      return { kind: "tilt", amount, dir, ease: "inOut", why: `the subject box sits ${cy > 0.5 ? "low" : "high"} in the frame, so the camera tilts to it` };
+    }
+    if (area > 0 && area < 0.22) return { kind: "push", amount, dir: 1, ease: "out", why: "the subject is small in the frame, so the camera pushes in on it" };
+    if (area > 0.55) return { kind: "pull", amount, dir: 1, ease: "inOut", why: "the subject fills the frame, so the camera pulls back to show it whole" };
+  }
+  if (o.focus === "left" || o.focus === "right") {
+    return { kind: "pan", amount: Math.round(Math.max(lv.min, cap) * 1000) / 1000, dir: o.focus === "right" ? -1 : 1, ease: "inOut", why: `the Edit Director framed the subject on the ${o.focus}` };
+  }
+  if (o.focus === "top" || o.focus === "bottom") {
+    return { kind: "tilt", amount: Math.round(Math.max(lv.min, cap) * 1000) / 1000, dir: o.focus === "bottom" ? -1 : 1, ease: "inOut", why: `the Edit Director framed the subject ${o.focus === "bottom" ? "low" : "high"}` };
+  }
+  return null;
+}
+
+/**
+ * The gentle handheld drift of a calm modern shot: moving footage already moves, but a locked-off frame reads as a
+ * tripod in a documentary. The drift is tiny (about 0.6 % of the frame) and slow, and only for a calm film and a
+ * shot of some length. Null when it would add nothing (a short shot, a moving genre, reduced motion).
+ * @param {{ seconds: number, level: MotionLevel, live: boolean }} o
+ */
+export function handheldMove(o) {
+  if (!o.live || o.level === "reduced" || o.level === "dynamic") return null;
+  if (!(o.seconds >= 3)) return null;
+  const size = o.level === "calm" ? 0.008 : 0.005;
+  return { kind: /** @type {MoveKind} */ ("drift"), amount: size, dir: 1, ease: /** @type {Ease} */ ("linear"), why: "a calm modern shot keeps the breath of a handheld camera" };
+}
+
+/**
+ * The drift as an ffmpeg filter for real footage: a slightly larger crop that floats over the frame and is scaled
+ * back, so the picture never shows an empty edge. Two slow sines (x and y, different periods) read as a hand, not
+ * a machine. Empty for a still (its move is the zoompan) or when there is no drift.
+ * @param {Move | null | undefined} m @param {{ width: number, height: number, fps: number }} f
+ */
+export function handheldFilter(m, f) {
+  if (!m || m.kind !== "drift" || !(m.amount > 0)) return "";
+  const zoom = 1 + Math.max(0.004, m.amount);
+  const ampX = (m.amount * 0.55).toFixed(4);
+  const ampY = (m.amount * 0.4).toFixed(4);
+  return `crop=iw/${zoom.toFixed(4)}:ih/${zoom.toFixed(4)}:'(in_w-out_w)*(0.5+${ampX}*sin(t*0.55))':'(in_h-out_h)*(0.5+${ampY}*cos(t*0.41))',scale=${f.width}:${f.height}:flags=lanczos`;
+}
+
+/** The sound tokens that are an impact: a collapse, an explosion, a hit. */
+export const IMPACT_TOKENS = /(BOOM|CRASH|IMPACT|COLLAPSE|EXPLO|SMASH|THUD|HIT|BLAST)/i;
+
+/**
+ * Whether every impact sound gets its camera shake on the hit (BIG-11 Part 2: within 0.1 s), and whether every
+ * shake has a sound under it. Measured on the timeline, so a shake that was planned but never written is a finding,
+ * not an assumption.
+ * @param {{ token: string, start: number }[]} sfx @param {{ id?: string, start: number, shakes?: number[] }[]} video
+ * @param {{ window?: number }} [o]
+ */
+export function impactSync(sfx, video, o = {}) {
+  const window = o.window ?? 0.1;
+  const hits = (sfx ?? []).filter((s) => IMPACT_TOKENS.test(String(s?.token ?? "")) && Number.isFinite(Number(s?.start)));
+  const shakes = (video ?? []).flatMap((v) => (v.shakes ?? []).map((at) => ({ id: String(v.id ?? ""), at: Number(v.start) + Number(at) })));
+  /** @type {{ token: string, at: number, shot: string }[]} */
+  const paired = [];
+  /** @type {{ token: string, at: number }[]} */
+  const missing = [];
+  const used = new Set();
+  for (const h of hits) {
+    const hit = Number(h.start);
+    const near = shakes.find((s) => !used.has(s) && Math.abs(s.at - hit) <= window);
+    if (near) { used.add(near); paired.push({ token: String(h.token), at: hit, shot: near.id }); }
+    else missing.push({ token: String(h.token), at: hit });
+  }
+  const orphanShakes = shakes.filter((s) => !used.has(s)).map((s) => ({ shot: s.id, at: Math.round(s.at * 1000) / 1000 }));
+  return { hits: hits.length, shakes: shakes.length, paired, missing, orphanShakes, ok: missing.length === 0 };
+}
+
+/**
+ * The breathing of the film's motion, from the timeline alone: stills that do not move, clips with no handheld
+ * breath in a calm film, and the slow-motion moments a reveal asks for.
+ * @param {{ id?: string, type?: string, still?: boolean, seconds?: number, frames?: number, move?: Move | null, speed?: number, start?: number, end?: number }[]} video
+ * @param {{ level?: MotionLevel, profile?: MotionProfile }} [o]
+ */
+export function motionBreath(video, o = {}) {
+  const level = o.level ?? MOTION_PROFILES.documentary.level;
+  /** @type {{ shot: string, seconds: number }[]} */
+  const frozen = [];
+  /** @type {{ shot: string, seconds: number }[]} */
+  const noBreath = [];
+  let stills = 0;
+  let moved = 0;
+  let slow = 0;
+  for (const v of video ?? []) {
+    if (!v || v.type === "card" || v.type === "black") continue;
+    // A segment's length: its own field first, then its start and end (the timeline's own clock), then its frames.
+    const seconds = Number(v.seconds ?? (Number.isFinite(Number(v.end)) && Number.isFinite(Number(v.start)) ? Number(v.end) - Number(v.start) : (Number(v.frames) || 0) / 30));
+    if (Number(v.speed) > 0 && Number(v.speed) < 0.85) slow += 1;
+    if (v.still !== true) {
+      if (level !== "reduced" && seconds >= 3 && !v.speed) noBreath.push({ shot: String(v.id ?? ""), seconds: Math.round(seconds * 10) / 10 });
+      continue;
+    }
+    stills += 1;
+    const m = v.move;
+    if (m && m.kind !== "hold" && (Number(m.amount) || 0) > 0) moved += 1;
+    else if (seconds >= 1.2) frozen.push({ shot: String(v.id ?? ""), seconds: Math.round(seconds * 10) / 10 });
+  }
+  return { stills, moved, frozen, noBreath, slow, ok: frozen.length === 0, level };
+}
