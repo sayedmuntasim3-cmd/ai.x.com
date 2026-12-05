@@ -36,7 +36,10 @@ export const SHORTS = Object.freeze({
   height: 1920,
   min: SHORT_LIMITS.min,
   max: SHORT_LIMITS.max,
-  hookSeconds: 2,
+  // BIG-11 Part 4: the hook line is on screen inside the first second (a Short is won or lost before 1 s),
+  // and the closing line holds the last two.
+  hookSeconds: 1,
+  hookHoldSeconds: 2.4,
   outroSeconds: 2,
   outro: "Full film on the channel",
 });
@@ -62,18 +65,99 @@ export function findFont(given) {
 const esc = (p) => p.replace(/\\/g, "/").replace(/:/g, "\\:").replace(/'/g, "\\'");
 
 /**
+ * Where the upright crop sits across the frame for each shot of a Short (BIG-11 Part 4: the crop follows the
+ * subject, never a blind centre crop). `focus` is the Edit Director's own word for the picture; a subject box
+ * (0-1, from the eyes) wins over it. Returns the crossover times (seconds into the Short) and the centre each
+ * crop holds, clamped so the crop never leaves the frame.
+ * @param {{ start: number, end: number, focus?: string, box?: { x: number, w: number } | null, subject?: string }[]} shots
+ * @param {{ start: number, end: number }} span
+ */
+export function subjectTrack(shots, span) {
+  /** @type {{ at: number, cx: number, why: string }[]} */
+  const track = [];
+  for (const s of shots ?? []) {
+    if (!(s.end > span.start && s.start < span.end)) continue;
+    const at = r3(Math.max(0, s.start - span.start));
+    const box = s.box && Number.isFinite(s.box.x) && Number.isFinite(s.box.w) ? s.box : null;
+    let cx = 0.5;
+    let why = "centred: nothing in the shot says where the subject is";
+    if (box) {
+      cx = Math.min(0.75, Math.max(0.25, box.x + box.w / 2));
+      why = `the subject box sits at ${Math.round(cx * 100)} % across the frame`;
+    } else if (s.focus === "left" || s.focus === "right") {
+      cx = s.focus === "left" ? 0.35 : 0.65;
+      why = `the Edit Director framed the subject on the ${s.focus}`;
+    }
+    track.push({ at, cx: r3(cx), why });
+  }
+  return track.length ? track : [{ at: 0, cx: 0.5, why: "centred: the Short covers no planned shot" }];
+}
+
+/**
+ * The crop's x as one ffmpeg expression over the Short's own clock: the centre holds until the next shot's own
+ * start, then moves (a 0.6 s ease is left to the expression's step, which reads as a cut, exactly as the film's
+ * own cut does).
+ * @param {{ at: number, cx: number }[]} track @param {{ width?: number, height?: number }} [o]
+ */
+export function cropExpression(track, o = {}) {
+  const W = o.width ?? SHORTS.width;
+  const H = o.height ?? SHORTS.height;
+  const left = `(iw-ow)`;
+  const at = (/** @type {number} */ cx) => `(${left}*${cx.toFixed(3)})`;
+  if (!track?.length) return at(0.5);
+  let expr = at(track[track.length - 1].cx);
+  for (let i = track.length - 2; i >= 0; i -= 1) expr = `if(lt(t,${r3(track[i + 1].at).toFixed(3)}),${at(track[i].cx)},${expr})`;
+  void W; void H;
+  return expr.replace(/^if\(lt\(t,0\.000\),/, "if(lt(t,0),");
+}
+
+/**
+ * How much of a Short's spoken time sits under a caption (BIG-11 Part 4: coverage, measured, not assumed).
+ * @param {{ start: number, end: number }[]} chunks cue times relative to the Short
+ * @param {number} seconds the Short's length
+ */
+export function captionCoverage(chunks, seconds) {
+  const total = Math.max(0.001, Number(seconds) || 0);
+  const spans = (chunks ?? []).filter((c) => c.end > c.start).map((c) => [Math.max(0, c.start), Math.min(total, c.end)]).sort((a, b) => a[0] - b[0]);
+  let covered = 0;
+  let end = -1;
+  for (const [a, b] of spans) {
+    const from = Math.max(a, end);
+    if (b > from) { covered += b - from; end = b; }
+  }
+  return { seconds: r3(covered), share: Math.round((covered / total) * 1000) / 1000, ok: covered / total >= 0.9 };
+}
+
+/**
+ * Whether a Short loops: it ends on a sentence's end and on the same kind of picture it opened with, so a replay
+ * does not jar (BIG-11 Part 4).
+ * @param {{ start: number, end: number, opensWith?: string, closesWith?: string }} pick
+ * @param {{ start: number, end: number, type?: string, subject?: string }[]} shots
+ */
+export function loopReport(pick, shots) {
+  const cover = (shots ?? []).filter((s) => s.end > pick.start && s.start < pick.end);
+  const first = cover[0];
+  const last = cover[cover.length - 1];
+  const closes = /[.!?…]["'”’)\]]*$/.test(String(pick.closesWith ?? "").trim());
+  const sameKind = Boolean(first && last && String(first.type ?? "clip") === String(last.type ?? "clip"));
+  return { ok: closes && sameKind, closes, sameKind, first: String(first?.subject ?? ""), last: String(last?.subject ?? "") };
+}
+
+/**
  * The filter for one Short: the stretch of the film (already trimmed by -ss/-t),
- * turned upright, its captions burned in, the hook on for the first two
- * seconds and the closing line on for the last two.
- * @param {{ mode: "blurred" | "crop", hook?: string, hookFile?: string, fontFile?: string | null, ass?: string | null, fontDir?: string, seconds: number, width?: number, height?: number }} o
+ * turned upright, its captions burned in, the hook on for the first second and
+ * the closing line on for the last two.
+ * @param {{ mode: "blurred" | "crop" | "subject", hook?: string, hookFile?: string, fontFile?: string | null, ass?: string | null, fontDir?: string, seconds: number, width?: number, height?: number, track?: { at: number, cx: number }[] | null }} o
  */
 export function shortFilter(o) {
   const W = o.width ?? SHORTS.width;
   const H = o.height ?? SHORTS.height;
-  const bg = o.mode === "crop"
-    ? `[0:v]crop='trunc(min(ih*9/16,iw)/2)*2:ih',scale=${W}:${H}:flags=lanczos[fg]`
+  // The crop follows the subject when a track exists (BIG-11 Part 4); the centre is the fallback.
+  const x = o.track?.length ? cropExpression(o.track, o) : "(iw-ow)/2";
+  const bg = o.mode === "crop" || o.mode === "subject"
+    ? `[0:v]crop='trunc(min(ih*9/16,iw)/2)*2:ih:${x}:0',scale=${W}:${H}:flags=lanczos[fg]`
     : `[0:v]split[a][b];[a]scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},gblur=sigma=28,eq=brightness=-0.2:saturation=0.85[bg];[b]scale=${W}:-2:flags=lanczos[fg]`;
-  const joinUp = o.mode === "crop"
+  const joinUp = o.mode === "crop" || o.mode === "subject"
     ? "[fg]setsar=1"
     : "[bg][fg]overlay=(W-w)/2:(H-h)/2:shortest=1,setsar=1";
   /** @type {string[]} */
@@ -82,7 +166,8 @@ export function shortFilter(o) {
     const font = `fontfile='${esc(o.fontFile)}'`;
     const stroke = Math.max(3, Math.round(W * 0.006));
     if (o.hookFile) {
-      drawn.push(`drawtext=${font}:textfile='${esc(o.hookFile)}':expansion=none:text_align=C:fontcolor=white:fontsize=${Math.round(W * 0.088)}:line_spacing=${Math.round(W * 0.022)}:borderw=${stroke}:bordercolor=black:box=1:boxcolor=black@0.35:boxborderw=${Math.round(W * 0.025)}:x=(w-text_w)/2:y=h*0.1:enable='lt(t,${SHORTS.hookSeconds})'`);
+      // The hook holds a little past its first second (the line is read, not flashed), then leaves the frame.
+      drawn.push(`drawtext=${font}:textfile='${esc(o.hookFile)}':expansion=none:text_align=C:fontcolor=white:fontsize=${Math.round(W * 0.088)}:line_spacing=${Math.round(W * 0.022)}:borderw=${stroke}:bordercolor=black:box=1:boxcolor=black@0.35:boxborderw=${Math.round(W * 0.025)}:x=(w-text_w)/2:y=h*0.1:alpha='min(1,t/0.25)*min(1,max(0,(${SHORTS.hookHoldSeconds}-t)/0.35))':enable='lt(t,${SHORTS.hookHoldSeconds})'`);
     }
     // The closing line sits in the middle of the frame, clear of the caption band and of the platform's own buttons.
     drawn.push(`drawtext=${font}:text='${SHORTS.outro.replace(/'/g, "\\'")}':expansion=none:fontcolor=white:fontsize=${Math.round(W * 0.058)}:borderw=${Math.max(2, stroke - 1)}:bordercolor=black:box=1:boxcolor=black@0.55:boxborderw=${Math.round(W * 0.02)}:x=(w-text_w)/2:y=h*0.42:enable='gte(t,${r3(Math.max(0, o.seconds - SHORTS.outroSeconds))})'`);
@@ -175,8 +260,9 @@ export function quranAss(scenes, o = {}) {
  * times in; a test can hand any stretch, so a 10 s one is renderable).
  * @param {{
  *   film: string, start: number, end: number, out: string, id?: string,
- *   hook?: string, mode?: "blurred" | "crop", ass?: string | null, workDir?: string,
+ *   hook?: string, mode?: "blurred" | "crop" | "subject", ass?: string | null, workDir?: string,
  *   fontFile?: string | null, fontDir?: string, ffmpeg?: string, log?: (l: string) => void,
+ *   track?: { at: number, cx: number }[] | null, shots?: any[]
  * }} o
  */
 export async function renderShort(o) {
@@ -188,6 +274,8 @@ export async function renderShort(o) {
   mkdirSync(dirname(o.out), { recursive: true });
   const hookFile = join(workDir, `${id}.hook.txt`);
   if (o.hook && o.fontFile) writeFileSync(hookFile, wrap(o.hook, 18).join("\n"));
+  // The upright crop follows the subject of each shot inside the Short (BIG-11 Part 4).
+  const track = o.track ?? (o.shots?.length ? subjectTrack(o.shots, { start: o.start, end: o.end }) : null);
   const filter = shortFilter({
     mode: o.mode ?? "crop",
     hook: o.hook,
@@ -196,6 +284,7 @@ export async function renderShort(o) {
     ass: o.ass ?? null,
     fontDir: o.fontDir,
     seconds,
+    track,
   });
   /** @type {string[]} */
   const warnings = [];
@@ -207,7 +296,7 @@ export async function renderShort(o) {
     if (!/drawtext/i.test(String(error))) throw error;
     warnings.push("this ffmpeg cannot draw text: the hook line and the closing line are missing");
     o.log?.(msg("shorts.noFont").en);
-    const plain = shortFilter({ mode: o.mode ?? "crop", ass: o.ass ?? null, fontDir: o.fontDir, seconds });
+    const plain = shortFilter({ mode: o.mode ?? "crop", ass: o.ass ?? null, fontDir: o.fontDir, seconds, track });
     await run(ffmpeg, shortArgs({ film: o.film, start: o.start, end: o.end, out: o.out + ".part.mp4", filter: plain, ffmpeg }));
   }
   renameSync(o.out + ".part.mp4", o.out);
@@ -241,6 +330,7 @@ export async function renderShort(o) {
     peak: master?.truePeakDbtp ?? null,
     hook: o.hook ?? "",
     mode: o.mode ?? "crop",
+    ...(track ? { track } : {}),
     warnings,
   };
 }
@@ -267,7 +357,7 @@ async function readJson(file) {
  * shorts.json. A Short that fails is reported and skipped; the film is never
  * touched, and the other Shorts still render.
  * @param {{ run: string, film: string, out?: string, kind?: "narration" | "quran", count?: number, font?: string,
- *          ffmpeg?: string, log?: (l: string) => void, shorts?: { start: number, end: number, id: string, hook?: string, mode?: "blurred" | "crop" }[] }} o
+ *          ffmpeg?: string, log?: (l: string) => void, shorts?: { start: number, end: number, id: string, hook?: string, mode?: "blurred" | "crop" | "subject" }[] }} o
  */
 export async function shortsFromRun(o) {
   const ffmpeg = o.ffmpeg ?? "ffmpeg";
@@ -331,8 +421,15 @@ export async function shortsFromRun(o) {
     const end = r3(p.end);
     const seconds = r3(end - start);
     const covered = shots.filter((/** @type {any} */ s) => s.end > start && s.start < end);
-    const mode = p.mode ?? reframeMode(covered);
+    // A filmed subject: the upright crop follows it (BIG-11 Part 4), never a blind centre crop. A card (words, a
+    // map) still keeps its whole frame over the blurred fill, because its information is spread across the frame.
+    const asked = p.mode ?? reframeMode(covered);
+    const follows = asked === "crop" && covered.some((/** @type {any} */ s) => s.focus || s.box);
+    const mode = asked === "crop" && follows ? "subject" : asked;
+    const track = mode === "subject" ? subjectTrack(covered, { start, end }) : null;
     const hook = p.hook ?? "";
+    /** @type {ReturnType<typeof captionCoverage> | null} */
+    let captions = null;
     try {
       let ass = null;
       if (kind === "quran") {
@@ -357,15 +454,20 @@ export async function shortsFromRun(o) {
         mkdirSync(outDir, { recursive: true });
         const inside = filmWords.filter((w) => w.end > start && w.start < end);
         writeFileSync(ass, captionsAss(inside, { start, width: SHORTS.width, height: SHORTS.height, font: fontName }));
+        // Measured, not assumed: how much of the Short's own seconds sit under a burned-in caption.
+        const shifted = inside.map((w) => ({ ...w, start: r3(Math.max(0, w.start - start)), end: r3(Math.max(0, w.end - start)) }));
+        captions = captionCoverage(captionChunks(shifted), seconds);
       }
       const r = await renderShort({
         film, start, end, out: join(outDir, `${id}.mp4`), id, hook, mode, ass,
-        workDir: outDir, fontFile, fontDir, ffmpeg, log,
+        workDir: outDir, fontFile, fontDir, ffmpeg, log, track, shots,
       });
       made.push({
         ...r,
         hook,
         reframe: mode,
+        ...(captions ? { captions } : {}),
+        loop: loopReport(p, shots),
         ...(kind === "quran" ? { surah: p.surah, fromAyah: p.fromAyah, toAyah: p.toAyah } : {}),
       });
       log(msg("shorts.rendered", { id, seconds: r.seconds, width: r.width, height: r.height, lufs: r.lufs ?? "?", peak: r.peak ?? "?" }).en);
