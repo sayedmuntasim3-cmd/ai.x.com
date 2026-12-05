@@ -1,0 +1,68 @@
+ONE BIG TASK: AGENTS BEFORE THE OWNER RECORDS, AND AFTER HE PUBLISHES. A SCRIPT COACH, AND A CHANNEL THAT LEARNS FROM ITS OWN VIEWERS.
+Repo: sayedmuntasim3-cmd/ai.x.com. Work from the latest main. Read CLAUDE.md and docs/AGENT_MAP.md first.
+Do the parts IN ORDER in this one chat, and do not stop after one part. One PR per part.
+Your merge rules: open a PR (never push straight to main), CI green, preview 200 on /, /studio/ and /api/health, merge, then check production.
+
+WHY
+- In Voiceover → video, the film can never be better than the words the owner records.
+- The owner paid for about 30 story, research and audience model roles. Today they run only in the Idea film (engine/src/film-run.mjs):
+  - story-chapter-arc, story-narration, story-continuity, story-ending, story-open-loops;
+  - screenplay-hook-doctor, screenplay-realism-auditor;
+  - research-fact-ledger, research-date-check, research-statistics, research-counterevidence;
+  - quality-claim-language, quality-defamation;
+  - audience-midpoint, audience-cta, audience-audience-fit.
+- Put them to work BEFORE he records, as a script coach.
+- After he publishes, the channel must learn from its own viewers, not only from other channels. The retention and analytics code exists (engine/src/retention.mjs, worker/youtube-analytics.mjs) but nothing closes the loop.
+
+PART 1. The Script Coach (a new tab in the Voiceover product; the landing look is unchanged)
+- The owner pastes his draft narration (or uploads a .txt) in the studio. It works in English; explanations are in bn and en through engine/src/messages.mjs.
+- A new pure module, engine/src/script-coach.mjs. It runs the roles above in CODE first, then one optional free-brain pass. Reuse the prompts/4 lines through local/role-craft-build.mjs and the craft ledger targets (engine/data/craft-ledger.json).
+- Code checks:
+  - the hook names the disaster, and the first number or name lands within 30 s of read time (2.4 words/s);
+  - an open loop at least every 90 s;
+  - a re-hook near the midpoint;
+  - chapter lengths against the ledger;
+  - sentences over 38 words;
+  - acronyms not explained;
+  - absolute claims;
+  - a living person or company blamed without a source;
+  - numbers without a source;
+  - dates checked against the shot script and research crew facts where they exist.
+- Output: the owner's text with inline marks, each mark giving the rule, why it matters, and one suggested rewrite. The owner accepts or ignores each one. NEVER auto-rewrite his words. Never invent facts: a suggested number must come from engine/data/shot-scripts or a named report.
+- A score card: hook, loops, pace, clarity, facts and safety, each with its measured number.
+- Test it on all 10 of docs/voices/*.txt, and save the reports to docs/missions/round3/script-coach/.
+- Update the ROLE_STATUS notes of every role used.
+
+PART 2. Shot script from any new script, automatically
+- When the owner's new topic has no hand-written engine/data/shot-scripts/<topic>.json, the coach writes one in the SAME schema (engine/src/shot-script.mjs validate) from his script. It uses the research crew (engine/src/research-crew.mjs) plus one free-brain pass for queries and graphics.
+- It must pass the schema check: 3 or more queries per beat, kinds varied, every number sourced.
+- It also writes a BANK_TOPICS seed entry suggestion and dispatches bank-build for the topic when the film starts. Use the existing workflow and OIDC path; no new secrets.
+- After this, a brand-new topic gets the same picture quality as the 11 hand-written ones, with nobody writing anything.
+- Test: a new short script (not one of the 11) gets a valid shot script, and 80% or more of its shots match a beat.
+
+PART 3. The channel learns from its own viewers (after-upload loop)
+- When a film is published (the owner pastes its YouTube URL on the film page, or a video id), the YouTube Analytics path (worker/youtube-analytics.mjs, engine/src/retention.mjs) pulls the retention curve at 48 h and at 7 days. This needs only the owner's existing OAuth path. If it is not connected, the page says so in plain words and nothing breaks.
+- Map every retention dip over 3 points to its scene, shot, picture and narration line.
+- A new code role, audience-retention-doctor, classifies each dip from the film's own data:
+  - a picture mismatch;
+  - a long hold;
+  - a text card;
+  - a slow line;
+  - a music drop;
+  - a promise not paid.
+- Write the lessons into the craft ledger as "own channel" entries, weighted above other channels once there are 3 or more films.
+- Show the lessons on the film page, in bn and en.
+- Never promise views. Show only measured numbers.
+- Test with a fixture retention curve: the dips map to the right scenes, and the ledger updates.
+
+PART 4. Report
+- Write docs/missions/round3/SCRIPT-COACH-LOG.md: the roles moved, the tests, the coach scores of the 10 voices, and what is unmeasured.
+- Update docs/AGENT_MAP.md (place 5 table) and docs/AGENTS_AT_WORK.md.
+- Checks: npm test; cd engine && npm run typecheck; npm run check; cd engine && npm run sync.
+- Never lower a gate, critic or test threshold. Free only. Never change the landing page look.
+
+DONE MEANS
+- The owner gets a marked-up coach report on any script before he records.
+- Any new topic gets an automatic, valid shot script and a bank.
+- Published films feed their own retention lessons back into the craft ledger.
+- The PRs are merged with production checked.

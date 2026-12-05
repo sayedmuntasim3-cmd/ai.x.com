@@ -1,0 +1,64 @@
+ONE BIG TASK: EVERY ENGINEERING FAILURE IS SHOWN AS A CLEAR, CORRECT ANIMATION, LIKE THE TOP CHANNELS
+Repo: sayedmuntasim3-cmd/ai.x.com. Work from the latest main. Read CLAUDE.md and docs/AGENT_MAP.md first.
+Do the parts IN ORDER in this one chat, and do not stop after one part. One PR per part.
+Your merge rules: open a PR (never push straight to main), CI green, preview 200 on /, /studio/ and /api/health, merge, then check production.
+
+WHY
+- The niche's top films win on one thing: the viewer finally SEES why the structure failed. That means an animated cutaway of the load path, the weak part, and the moment it gives way.
+- Our motion kit (render/graphics/motion-kit.mjs MECH_PRESETS) has only 3 mechanism presets (well, cement, buckling), plus the older BOP drawing in templates.mjs.
+- The owner's 11 films need about 25 distinct, factually correct mechanism animations.
+- Three roles are still "planned" in engine/src/agent-roster.mjs. Build them in this task: animation-2d-animation, animation-3d-visualization, animation-fx-qc.
+
+PART 1. A mechanism animation engine (free code only: SVG/canvas frames rendered by ffmpeg, no paid tool, no AI video)
+- Extend render/graphics/motion-kit.mjs. Never build a second kit. Grep first: git grep -n "MECH_PRESETS\|mechanismPresetFor\|presetSpec" -- render engine/src.
+- Primitives:
+  - beams, columns, rods, plates, bolts and nuts, welds, cables, deck, tower, dam body, spillway chute, water and oil flow, pressure arrows, load arrows, crack growth;
+  - a fake-3D isometric camera with a slow orbit or push;
+  - cutaway reveal, x-ray fade, exploded view;
+  - before/after split, slow-motion failure, and a "freeze, label, resume" beat.
+- Style: the existing kit colours and fonts, thin precise lines, one accent colour for the failing part, and labels that never collide (reuse the reserved text zones from PR #184).
+- Timing: every animation takes its beats from the narration's word timings, so the failure happens on the word "snapped" or "gave way" (use matchBeats in engine/src/shot-script.mjs and the research crew numbers).
+- Build animation-2d-animation (flat diagrams) and animation-3d-visualization (isometric orbit and cutaway) as roles, using this engine.
+
+PART 2. The 25 presets for the owner's 11 films. Facts from the official reports only.
+- Leave out any detail you cannot source, and list it in the log.
+- The presets:
+  - Hyatt Regency (NBS 1982): the original single-rod design vs the as-built double-rod change; the nut pulling through the box beam; the load doubling on the upper connection.
+  - Tacoma Narrows (1940 board of engineers): torsional flutter; the deck twisting; the solid plate girder vs a truss; vortex shedding vs aeroelastic flutter (show the correction that the textbook "resonance" story is wrong).
+  - Silver Bridge (NTSB 1970): the eyebar chain; stress-corrosion crack at eyebar 330; no redundancy, so the chain unzips.
+  - I-35W (NTSB 2008): the undersized gusset plate at U10; added dead load from the 2007 resurfacing and construction materials.
+  - Champlain Towers South (NIST, 2021–): pool deck and garage slab; water and corrosion; punching shear at a column. NIST's final findings are pending, so mark anything not yet published as "under investigation".
+  - Deepwater Horizon (National Commission, CSB): mud weight window; cement barrier with nitrogen foam; the negative pressure test misread; the BOP blind shear ram failing on the buckled pipe.
+  - St. Francis Dam: the paleo-landslide abutment; the uplift; the collapse sequence.
+  - Teton Dam (Independent Panel 1976): piping through the key trench; erosion of the wind-blown silt core.
+  - Oroville (Independent Forensic Team 2018): spillway slab uplift; the drains and joints; erosion of the emergency spillway's headcut.
+  - Boston molasses (1919): tank wall too thin, steel brittle in the cold, fatigue from refills; the hydrostatic pressure curve.
+  - Johnstown (South Fork Dam, 1889): the lowered crest, removed discharge pipes, the blocked spillway, overtopping.
+- Each preset is a spec in MECH_PRESETS, with:
+  - a source field;
+  - the steps the narration triggers;
+  - a mechanismPresetFor() keyword map, so the research crew and the shot scripts pick it automatically.
+- Add each preset's graphic to the matching beats in engine/data/shot-scripts/<topic>.json where the beat explains the mechanism.
+
+PART 3. animation-fx-qc, the animation checker
+- Code checks on every rendered animation:
+  - no label collision or text off-frame;
+  - the failing part is highlighted when the narrator names it, within 0.3 s;
+  - no frozen frames over 2 s;
+  - the line contrast is readable on phone (measured luma contrast);
+  - the source is shown in small print.
+- Wire it into render/film-agents.mjs measureAgents, so the critic and autofix see its findings.
+
+PART 4. Proof reel
+- Render a 90 s reel with one preset per film, and save it as an artifact in a workflow run (motion-reel.yml).
+- Write docs/missions/round3/ANIMATIONS-LOG.md: each preset, its source, its test, and every fact you left out.
+- Update ROLE_STATUS for the 3 roles from "planned" to "code", with the file named.
+- Update docs/AGENT_MAP.md and docs/AGENTS_AT_WORK.md.
+- Checks: npm test; cd engine && npm run typecheck; npm run check; cd engine && npm run sync.
+- Never lower a gate, critic or test threshold. Free only. Never change the landing page look.
+
+DONE MEANS
+- 25 sourced mechanism presets animate in time with the narration.
+- The 3 planned animation roles are built and checked by animation-fx-qc.
+- The shot scripts point at them, and the reel shows them.
+- The PRs are merged with production checked.

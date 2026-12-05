@@ -1,0 +1,86 @@
+ONE BIG TASK (after VOICE-AGENTS-PORT is merged): THE PLATFORM MAKES A 10/10 FILM ON ITS OWN, EVERY DAY, WITH NOBODY WATCHING
+Repo: sayedmuntasim3-cmd/ai.x.com. Work from the latest main. Read CLAUDE.md and docs/AGENT_MAP.md first.
+Do the parts IN ORDER in this one chat, and do not stop after one part. One PR per part.
+Your merge rules apply: CI green, preview 200 on /, /studio/ and /api/health, merge, then check production.
+
+GOAL
+- The owner records a voice and uploads it. With no Claude and no freebuff, the platform delivers a film that holds a viewer like the top engineering-disaster documentaries on YouTube.
+- It also delivers an honest score and an upload kit, and fixes its own weak spots before it says "ready".
+- Never promise views.
+
+PART 1. The craft ledger really learns from the best films (today it holds only 2 test films; it learned nothing)
+- Files: local/craft-memory.mjs, .github/workflows/youtube-watch.yml, reference-prior.yml, tools/research/, and the craft-ledger step in local/voice-film.mjs and render/voice-runner.mjs.
+- Build a reference set of at least 30 top videos in the niche:
+  - engineering disasters and megaprojects, 15 to 60 minutes long, with the highest views per day since publishing;
+  - found with the YouTube Data API key the workflows already use (free quota).
+- Measure for each video, using only free, legal data (API metadata, chapters, the public caption track when available):
+  - title pattern and length;
+  - words per minute;
+  - how soon the hook names the disaster, and the first number or name;
+  - chapter length;
+  - how often a question or open loop appears;
+  - the length of the cold open before the title.
+- Measure the pace and cuts from the reference prior the repo already computes (reference-prior.yml). Never download or re-upload anyone's video.
+- Write engine/data/craft-ledger.json, with every number carrying its video id and the date measured.
+- Feed the ledger's targets into what already reads them: pacing.mjs shot lengths, the hook rules in shot-plan.mjs, packaging titles, and the film judge.
+- Each finished film is compared with the ledger and gets its own "behind the best by X" line in the report.
+- Schedule: refresh weekly in youtube-watch.yml.
+- Test: the ledger loads, and pacing targets change when the ledger changes.
+
+PART 2. Sound at 10/10
+- Files: render/dynamics.mjs, sound-kit.mjs, music-kit.mjs, engine/src/pacing.mjs, release-gate.mjs. Do not undo the work merged in PR #183.
+- Loudness: the final master hits -14 LUFS integrated and -1 dBTP true peak. Keep the existing LRA gate; never lower it.
+- Voice first:
+  - music sits about 18 to 22 dB under the voice, measured per scene, never by one global setting;
+  - add a speech-clarity check (the voice band above music by a measured margin), with a test on a real render.
+- Music follows the story:
+  - quiet tension under the build-up;
+  - a drop to near silence one beat before each reveal;
+  - a swell on the reveal;
+  - a sombre bed on deaths;
+  - no music under quoted testimony.
+  - Use the story beats that already exist: pacing.mjs beats, shot-script kind, the research-crew numbers.
+- SFX:
+  - only where the picture shows the thing (fire, metal, water, alarm);
+  - never more than one per 8 s;
+  - never on top of a number being spoken.
+- Sync: every graphic number and caption lands within 0.3 s of its spoken word. Measure it in the report and fail the release when it is off.
+- Test with a 60 s real render; save the before/after numbers.
+
+PART 3. Self-check and self-fix before "ready" (the autopilot)
+- Files: engine/src/film-judge.mjs, render/film-judge.mjs, render/critic.mjs, render/autofix.mjs, render/release-gate.mjs, engine/src/voice-boss.mjs.
+- A single score card, 0 to 10, per film. The parts:
+  - pictures matching the words: shot-script and research-crew matches plus vision results;
+  - repeats;
+  - pace against the craft ledger;
+  - hook;
+  - sound: LUFS, LRA, voice clarity, sync;
+  - graphics;
+  - upload kit complete.
+- Each part shows its measured number and its reason. Nothing is guessed: a part without data says "not measured" and cannot add points.
+- Autopilot: when the score is below 8, the platform runs the existing fix paths at most 2 times, then scores again:
+  - autofix re-picks;
+  - the Boss round;
+  - search harder for the weakest scenes.
+- If it is still below 8, deliver as Draft with the 3 biggest reasons in plain words, in en and bn through messages.mjs.
+- Show the score card on the film page in the studio, in en and bn. Do not change the landing look.
+- Test: a film with a forced repeat fault gets fixed by the loop and its score rises; a film that cannot be fixed stays Draft with reasons.
+
+PART 4. Fast and never stuck
+- A 10-minute voice gives a finished film in 40 minutes or less on the free GitHub runners.
+- Measure the minutes per stage from the last real runs (voice-film.yml artifacts, run/*.json).
+- Speed up the slowest stage without lowering quality: media concurrency (ZUPONA_MEDIA_CONCURRENCY), caching banks, chunked render.
+- Any stage that stops must retry once by itself, then report a plain reason.
+- Add the minutes per stage to the report and the score card.
+
+PART 5. Report
+- Write docs/missions/round3/AUTOPILOT-LOG.md: what was measured, what changed, the before/after numbers, and what is still not measured.
+- Update docs/AGENT_MAP.md for any agent you touch.
+- Never lower a gate, critic or test threshold. Free only. Never change the landing page look.
+
+DONE MEANS
+- The craft ledger holds 30 or more real reference videos and drives pacing, the hook, titles and the judge.
+- The master hits -14 LUFS and -1 dBTP, with voice clarity and sync measured.
+- Every film gets a measured score card, and the autopilot fixes it or explains it.
+- A 10-minute voice finishes in 40 minutes or less.
+- All PRs are merged with production checked.

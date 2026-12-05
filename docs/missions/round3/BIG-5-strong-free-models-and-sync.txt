@@ -1,0 +1,75 @@
+ONE BIG TASK: EVERY FREE MODEL ON THE PLATFORM IS STRONG, ALWAYS ANSWERS, AND KEEPS EVERY PICTURE, NUMBER AND SOUND IN SYNC WITH THE OWNER'S VOICE
+Repo: sayedmuntasim3-cmd/ai.x.com. Work from the latest main. Read CLAUDE.md and docs/AGENT_MAP.md first.
+Do the parts IN ORDER in this one chat, and do not stop after one part. One PR per part.
+Your merge rules: open a PR (never push straight to main), CI green, preview 200 on /, /studio/ and /api/health, merge, then check production.
+Voiceover → video is THE product. Free only. Never lower a gate, critic or test threshold. Never change the landing look.
+
+WHY (measured by the Boss on 4 Dec, Deepwater film run 47280346732)
+- Every remote "eye" failed:
+  - Groq has no vision model;
+  - Gemini returned 429/503;
+  - GitHub Models answered "OK" instead of JSON;
+  - the Workers AI cap was used up at once.
+- The brains answer only a few calls per film.
+- So the agents that should choose, check and remember pictures were mostly silent.
+- A Claude worker is adding a local vision model on the runner plus a picture memory (branch claude/eyes-always). Build on it after it merges; do not duplicate it.
+
+PART 1. A brain pool that always answers (text models)
+- Files: worker/brain-pool.mjs, worker/groq.mjs, engine/src/brain-budget.mjs, .github/workflows/pool-check.yml.
+- Chain every free text provider the code knows: Groq, Gemini, Cerebras, SambaNova, Mistral, OpenRouter (free models), GitHub Models, Workers AI.
+- Each provider gets:
+  - a per-model daily and per-minute budget, measured and stored in R2 (not guessed);
+  - automatic skip on 429/503/404, with a retry after the reset time;
+  - a JSON-repair step (one retry with "answer only JSON").
+- Add a runner-local fallback brain: a small open instruct model on CPU (e.g. Qwen2.5-1.5B-Instruct or similar via transformers or llama.cpp, cached with actions/cache). The film's text stages (V3, V4, RC, V5, V6, V7, the Boss round, the panel) therefore never go silent.
+- Log per film: "brains: N calls, by provider ..., M fell back to local".
+- pool-check.yml runs daily and writes which keys and models work. Show it on /studio/ as a plain health list, in en and bn.
+
+PART 2. Stronger free models through better asking (no paid model)
+- For every model stage, write few-shot examples from REAL good outputs: the 11 shot scripts in engine/data/shot-scripts, the craft ledger, and the best Boss-reviewed scenes.
+- Use a strict JSON schema, a self-check pass ("list what in your answer is not in the transcript"), and majority vote over 2 answers on the hook and the picture choice.
+- Measure the quality before and after on a fixed test set of 50 real lines from docs/voices, using code-checkable criteria:
+  - valid JSON;
+  - names and numbers present in the line;
+  - queries specific;
+  - no invented facts.
+- Report the numbers.
+
+PART 3. Picture, number, graphic and sound in sync with the voice (consistency)
+- Files: engine/src/timeline.mjs (do not change the repeat rule), engine/src/pacing.mjs, render/render-film.mjs, render/dynamics.mjs, render/graphics/*.
+- Use the word timings (run/words.json) as the clock.
+- Each shot starts within 0.25 s of the first word its beat is about. Each number card lands on its spoken number. Each mechanism animation's failure moment lands on its verb ("snapped", "gave way", "failed"). Each map lands on its place name.
+- Every SFX sits on the picture event it belongs to. The music drop comes one beat before each reveal.
+- Cuts fall on natural pauses (gaps over 0.2 s between words) unless an accent is intended.
+- Add a sync auditor (code role quality-timeline-qc): it measures every shot, card, SFX and drop against its word. Fail the release when more than 5% are off by more than 0.3 s; autofix re-times them. Report the number on the score card.
+- Consistency across the film:
+  - one colour grade for archive and one for modern footage, applied consistently;
+  - one type style for cards;
+  - names spelled the same everywhere (captions, cards, kit);
+  - the same place always shown with the same map style.
+
+PART 4. Attention, measured every 5 seconds (retention, as the top channels do)
+- An attention curve in code over the timeline. Every 5 s window gets points for:
+  - a visual change;
+  - a new fact or number;
+  - movement in the frame;
+  - a sound event;
+  - an open-loop question.
+- Rules, using the craft ledger targets:
+  - first 30 s: a picture change every 2-3 s, the disaster named by 10 s, a concrete number by 20 s;
+  - no 15 s window without a change;
+  - a re-hook every 2-3 minutes.
+- Windows that fail go to the Boss round (engine/src/voice-boss.mjs) to be re-planned with a stronger picture, an animation or a card.
+- Put the curve as a small chart in the report and on the film page.
+
+PART 5. Report
+- Write docs/missions/round3/STRONG-MODELS-LOG.md with the before/after numbers for each part.
+- Update docs/AGENT_MAP.md and docs/AGENTS_AT_WORK.md.
+- Checks: npm test; cd engine && npm run typecheck; npm run check; cd engine && npm run sync.
+
+DONE MEANS
+- No film stage goes silent: a local model fills in when every remote one is out.
+- The model answers are measurably better on the 50-line test set.
+- 95% or more of shots, cards, animations and SFX land within 0.3 s of their words, measured and shown.
+- The attention curve is measured, and weak windows are fixed by the Boss round.
+- The PRs are merged with production checked.
