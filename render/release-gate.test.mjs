@@ -68,3 +68,25 @@ test("before publishing: the master is measured with ffprobe and compared with t
   assert.match(out.join("\n"), /The master runs 2 s; the film should run 600 s\./);
   assert.equal(await main(["--report", join(dir, "missing.report.json")], { print: () => {} }), 1, "no report, no release");
 });
+
+test("the predicted holding curve blocks a film below the floor, with its numbers in both languages", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "gate-hold-"));
+  try {
+    const cleared = { at: "2026-01-01T00:00:00.000Z", gatesVersion: GATES_VERSION, gates: [{ id: "research", verdict: "pass" }], release: { allowed: true, blockedBy: [], message: { code: "release.allowed" } } };
+    writeFileSync(join(dir, "review.json"), JSON.stringify(cleared));
+    writeFileSync(join(dir, "hold.json"), JSON.stringify({ ok: false, first30: 55, midpoint: 41, target: { first30: 70, midpoint: 50 }, points: [] }));
+    /** @type {string[]} */
+    const out = [];
+    assert.equal(await main(["--run", dir], { print: (l) => out.push(l) }), 1, "a film below the floor does not go out");
+    assert.match(out.join("\n"), /55/);
+    assert.match(out.join("\n"), /আনুমানিক ধরে-রাখা সর্বনিম্নের নিচে/, "the reason reads in Bengali too");
+
+    // The same film with a curve above the floor is cleared.
+    writeFileSync(join(dir, "hold.json"), JSON.stringify({ ok: true, first30: 82, midpoint: 66, target: { first30: 70, midpoint: 50 }, points: [] }));
+    out.length = 0;
+    assert.equal(await main(["--run", dir], { print: (l) => out.push(l) }), 0);
+    assert.match(out.join("\n"), /82/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

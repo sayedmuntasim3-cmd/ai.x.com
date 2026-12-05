@@ -22,7 +22,7 @@ const readJson = (file) => { try { return JSON.parse(readFileSync(file, "utf8"))
 const has = (file) => existsSync(file) && statSync(file).size > 0;
 
 /** The kit and review files that live in run/ and must also ride in out/. */
-const FROM_RUN = ["upload-kit.json", "upload-kit.md", "packaging.json", "boss-review.md", "boss-review.json", "research-crew.json", "film.srt"];
+const FROM_RUN = ["upload-kit.json", "upload-kit.md", "packaging.json", "boss-review.md", "boss-review.json", "research-crew.json", "film.srt", "hold.json", "hold-rules.json", "hold-rules.md"];
 
 /**
  * @param {{ out: string, run: string, shorts?: string, exclude?: string[] }} o  exclude: names the studio did not take, left out of the facts
@@ -41,7 +41,7 @@ export function gatherDelivery(o) {
   const take = (/** @type {string} */ name, /** @type {string} */ path) => { if (has(path) && !o.exclude?.includes(name)) files[name] = path; };
   let thumbs = 0;
   for (const k of ["A", "B", "C"]) { take(`thumb-${k}.jpg`, join(o.out, `thumb-${k}.jpg`)); if (files[`thumb-${k}.jpg`]) thumbs += 1; }
-  for (const name of ["upload-kit.json", "upload-kit.md", "packaging.json", "boss-review.md", "research-crew.json", "film.srt"]) take(name, join(o.out, name));
+  for (const name of ["upload-kit.json", "upload-kit.md", "packaging.json", "boss-review.md", "research-crew.json", "film.srt", "hold.json"]) take(name, join(o.out, name));
   // The render's own caption track (out/film.srt) is the one that matches the film's timing; the kit's is the fallback (copied above).
   const report = o.shorts ? readJson(join(o.shorts, "shorts.json")) : null;
   const made = (report?.shorts ?? []).filter((/** @type {any} */ s) => !s.failed && s.file && has(s.file));
@@ -109,6 +109,20 @@ export function writeDelivery(o) {
       `- Generic stock: ${Math.round((audit.stockShare ?? 0) * 100)} % of the pictures (the best films' share + 10 points = ${Math.round((audit.stockCeiling ?? 0) * 100)} %).`,
       `- Sources that gave a picture: ${Object.entries(audit.steps ?? {}).filter(([, n]) => n > 0).map(([k, n]) => `${k} ${n}`).join(", ") || "none"}.`,
       ...(audit.graphics?.length ? [`- ${audit.graphics.length} line(s) carry a designed graphic of their own facts instead of a refused picture.`] : []),
+      ""].join("\n"));
+  }
+  // BIG-8 part 3: the predicted holding curve in the checklist a person reads (hold.json, written by the voice run).
+  const hold = readJson(join(o.out, "hold.json")) ?? readJson(join(o.run ?? o.out, "hold.json"));
+  if (hold && Array.isArray(hold.points)) {
+    const md = readFileSync(join(o.out, "delivery.md"), "utf8");
+    const clock = (/** @type {number} */ s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
+    const step = Math.max(1, Math.ceil(hold.points.length / 24));
+    writeFileSync(join(o.out, "delivery.md"), [md.trimEnd(), "", "## Predicted hold (BIG-8)", "",
+      `- 0:30: **${hold.first30}** of 100 still watching (the floor is ${hold.target?.first30 ?? 70}); midpoint: **${hold.midpoint}** (floor ${hold.target?.midpoint ?? 50}) — ${hold.ok ? "above the floor" : "**BELOW THE FLOOR: the release gate blocks this film**"}.`,
+      `- Lowest point: ${hold.minimum?.hold ?? hold.min} at ${clock(Number(hold.minimum?.at ?? 0))}; windows losing most: ${(hold.below ?? []).slice(0, 6).map(clock).join(", ") || "none"}.`,
+      "- The top films' real retention is private; this is the house floor (7 in 10 at 0:30, half at the middle) and it is replaced by the channel's own numbers after upload.",
+      "", "| Time | Predicted still watching | What moved it |", "|---|---|---|",
+      ...hold.points.filter((/** @type {any} */ _p, /** @type {number} */ i) => i % step === 0).map((/** @type {any} */ p) => `| ${clock(Number(p.at))} | ${p.hold} | ${(p.events ?? []).slice(0, 4).join(", ") || "nothing new on screen"} |`),
       ""].join("\n"));
   }
   // The film's report names it too: "missing: ..." in the warnings, so a report reader cannot miss a gap.

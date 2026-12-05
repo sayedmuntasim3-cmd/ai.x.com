@@ -1,0 +1,105 @@
+/**
+ * BIG-8 part 2: the holding rules. Pure: a plan in, a plan out, and the voice never moves.
+ */
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { applyHolding, holdMarkdown, holdTargets, HOUSE_HOLD } from "../src/holding.mjs";
+
+const scenes = [
+  { sc: "SC0001", start: 0, end: 30, narration: "A walkway hung over a lobby in Kansas City." },
+  { sc: "SC0002", start: 30, end: 70, narration: "But why did it fall at 7:05 that evening?" },
+  { sc: "SC0003", start: 70, end: 120, narration: "The answer was a plate half as thick." },
+];
+
+/** A plan of plain pictures, the shape the shot plan makes. */
+const shots = () => [
+  { id: "SC0001-1", scene: "SC0001", start: 0, end: 10, seconds: 10, type: "photo-2.5D", rung: "R3", subject: "Kansas City hotel lobby", move: "push-in", sound: "" },
+  { id: "SC0001-2", scene: "SC0001", start: 10, end: 30, seconds: 20, type: "photo-2.5D", rung: "R3", subject: "The atrium in 1981", move: "push-in", sound: "" },
+  { id: "SC0002-1", scene: "SC0002", start: 30, end: 50, seconds: 20, type: "live-video", rung: "R3", subject: "the collapsed walkway under debris", move: "push-in", sound: "" },
+  { id: "SC0002-2", scene: "SC0002", start: 50, end: 70, seconds: 20, type: "photo-2.5D", rung: "R3", subject: "the lobby after the collapse", move: "pull-out", sound: "" },
+  { id: "SC0003-1", scene: "SC0003", start: 70, end: 120, seconds: 50, type: "photo-2.5D", rung: "R3", subject: "the hanger rod", move: "push-in", sound: "" },
+];
+
+const span = (/** @type {any[]} */ list) => list.reduce((a, s) => [Math.min(a[0], s.start), Math.max(a[1], s.end)], [Infinity, -Infinity]);
+
+test("the holding rules add pictures but never move a shot: the film's own clock is untouched", () => {
+  const before = span(shots());
+  const r = applyHolding({ shots: shots(), scenes, promise: "The Hyatt Walkway Collapse", chapters: [], durationSeconds: 120 });
+  assert.deepEqual(span(r.shots), before, "the first start and the last end are the same");
+  const sorted = [...r.shots].sort((a, b) => a.start - b.start);
+  assert.deepEqual(r.shots.map((s) => s.id).sort(), sorted.map((s) => s.id).filter((id) => r.shots.some((s) => s.id === id)).sort(), "ids stay unique");
+  assert.equal(new Set(r.shots.map((s) => s.id)).size, r.shots.length, "no two shots share an id");
+  // Every second of the film still has a picture.
+  for (let t = 0; t < 120; t += 0.5) assert.ok(r.shots.some((s) => s.start <= t && s.end > t), `a picture covers ${t} s`);
+});
+
+test("the thumbnail's promise is on screen by 15 s when it was not", () => {
+  const r = applyHolding({ shots: shots(), scenes, promise: "The Plate That Broke", durationSeconds: 120 });
+  const card = r.shots.find((s) => s.boss === "hold-promise");
+  assert.ok(card, "a promise card was added");
+  assert.ok(card.start < 15, `it starts at ${card.start}`);
+  assert.match(String(card.subject), /The Plate That Broke/);
+  assert.ok(r.changes.some((c) => c.rule === "promise"));
+  // A plan that already says it needs no card.
+  const already = shots();
+  already[0].subject = "the Hyatt walkway";
+  const again = applyHolding({ shots: already, scenes, promise: "The Hyatt Walkway Collapse", durationSeconds: 120 });
+  // The cold open on the collapsed walkway already keeps that promise, so the card is not needed.
+  assert.ok(again.notes.some((n) => n.rule === "promise"));
+  assert.equal(again.shots.some((s) => s.boss === "hold-promise"), false, "the promise already shows");
+});
+
+test("the flash-forward opens on the disaster's true picture when the opening lines tell the backstory", () => {
+  const r = applyHolding({ shots: shots(), scenes, promise: "The Hyatt Walkway Collapse", durationSeconds: 120 });
+  const flash = r.shots.find((s) => s.boss === "flash-forward");
+  assert.ok(flash, "the cold open was put on the disaster");
+  assert.match(String(flash.subject), /collapse/);
+  assert.ok(flash.start < 1 && flash.seconds <= HOUSE_HOLD.flashForward + 0.01, "3-8 s at the very start");
+  // An opening line that already reports the event needs no flash-forward.
+  const opening = [{ ...scenes[0], narration: "In 1981, the walkway collapsed and killed 114 people." }, scenes[1], scenes[2]];
+  const direct = applyHolding({ shots: shots(), scenes: opening, durationSeconds: 120 });
+  assert.equal(direct.shots.some((s) => s.boss === "flash-forward"), false);
+});
+
+test("every open loop gets a marker, and an unpaid loop is named for the script coach", () => {
+  const r = applyHolding({ shots: shots(), scenes, durationSeconds: 120 });
+  assert.ok(r.loops.length >= 1, "the question opens a loop");
+  const markers = r.shots.filter((s) => s.boss === "hold-loop");
+  assert.equal(markers.length, r.loops.length);
+  const unanswered = applyHolding({ shots: shots(), scenes: [{ ...scenes[0], narration: "A walkway hung over a lobby." }, { ...scenes[1], narration: "But why did it fall?" }, { ...scenes[2], narration: "A plate half as thick." }], durationSeconds: 120 });
+  assert.ok(unanswered.unpaid.length >= 1, "a loop the film never pays is named");
+  assert.match(holdMarkdown(unanswered), /go to the script coach/);
+});
+
+test("an on-screen clock when the narration counts time, and a chapter card at every chapter", () => {
+  const r = applyHolding({ shots: shots(), scenes, chapters: [{ at: 70, title: "The Plate" }], durationSeconds: 120 });
+  const clock = r.shots.find((s) => s.boss === "hold-clock");
+  assert.ok(clock, "the clock was drawn");
+  assert.match(String(clock.subject), /7:05/);
+  const chapter = r.shots.find((s) => s.boss === "hold-chapter");
+  assert.ok(chapter);
+  assert.equal(chapter.type, "title");
+  assert.equal(chapter.subject, "The Plate");
+});
+
+test("no slow zone: a long gap with no new fact gets a card, and a long quiet picture gets a sound hit", () => {
+  const r = applyHolding({ shots: shots(), scenes: [{ sc: "SC0001", start: 0, end: 120, narration: "The lobby." }], durationSeconds: 120 });
+  assert.ok(r.shots.some((s) => s.boss === "hold-fact"), "a card breaks the gap");
+  assert.ok(r.shots.some((s) => s.boss === "hold-interrupt" && s.sound), "a sound hit lands after the quiet run");
+  assert.ok(r.changes.some((c) => c.rule === "interrupt"));
+});
+
+test("the targets are the stricter of the house floor and the measured ledger", () => {
+  assert.equal(holdTargets({}).noFactMax, HOUSE_HOLD.noFactMax);
+  assert.equal(holdTargets({ longestNoFactSeconds: 12 }).noFactMax, 12, "a measured number can only tighten");
+  assert.equal(holdTargets({ longestNoFactSeconds: 60 }).noFactMax, HOUSE_HOLD.noFactMax, "never looser");
+  assert.equal(holdTargets({ rehookSpacingSeconds: { value: 9, source: "learned" } }).interruptEvery, 9, "a { value } descriptor reads too");
+  assert.equal(holdTargets({ longestNoFactSeconds: 12 }).source, "house and the ledger");
+});
+
+test("a plan with nothing to work with does nothing and says why", () => {
+  const r = applyHolding({ shots: [], scenes: [], durationSeconds: 0 });
+  assert.equal(r.shots.length, 0);
+  assert.ok(r.skipped.length >= 1);
+  assert.ok(r.changes.length === 0);
+});

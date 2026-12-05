@@ -219,7 +219,7 @@ function table(rows) {
  * @typedef {import("./film-media.mjs").ChapterMedia} ChapterMedia
  * @typedef {import("./film-media.mjs").ShotMedia} ShotMedia
  * @typedef {{ id: string, title: string, start: string, end: string, firstScene?: string, lastScene?: string }} PlanChapter
- * @typedef {{ run: any, chapters: PlanChapter[], s5: Record<string, string>, media: Record<string, ChapterMedia>, research: any, filmCheck: any, qa: any, fixLog: any[] | null, docs: Record<string, string | null>, originality?: any, render?: any, packaging?: any }} PageData
+ * @typedef {{ run: any, chapters: PlanChapter[], s5: Record<string, string>, media: Record<string, ChapterMedia>, research: any, filmCheck: any, qa: any, fixLog: any[] | null, docs: Record<string, string | null>, originality?: any, render?: any, packaging?: any, hold?: any }} PageData
  */
 
 const STAGE_LABEL = /** @type {Record<string, string>} */ ({ market: "YouTube demand", originality: "Originality", s01: "S0–S1 plan", research: "Research", sources: "Sources checked", s2: "S2 claim ledger", s3: "S3 structure", s4: "S4 bibles", qa: "QA", viewer: "Viewer panel", s6: "S6 report", s7: "S7 publishing" });
@@ -256,8 +256,8 @@ export async function loadFilmPage(store) {
   /** @type {Record<string, string | null>} */
   const docs = {};
   await Promise.all(["s01", "s2", "s3", "s4", "s6", "s7", "upload-kit"].map(async (k) => { docs[k] = await store.get(`${k}.md`); }));
-  const [research, filmCheck, qa, fixLog, originality, render, packaging] = await Promise.all([json("research.json"), json("film-check.json"), json("qa.json"), json("fix-log.json"), json("originality.json"), json("render.json"), json("packaging.json")]);
-  return { run, chapters, s5, media, research, filmCheck, qa, fixLog: Array.isArray(fixLog) ? fixLog : null, docs, originality, render, packaging };
+  const [research, filmCheck, qa, fixLog, originality, render, packaging, hold] = await Promise.all([json("research.json"), json("film-check.json"), json("qa.json"), json("fix-log.json"), json("originality.json"), json("render.json"), json("packaging.json"), json("hold.json")]);
+  return { run, chapters, s5, media, research, filmCheck, qa, fixLog: Array.isArray(fixLog) ? fixLog : null, docs, originality, render, packaging, hold };
 }
 
 /** @param {number} n */
@@ -378,6 +378,26 @@ function creditsHtml(d) {
 }
 
 /**
+ * BIG-8 part 3: the predicted holding curve, drawn as one line the owner can read at a glance (one point every
+ * 5 s), with the floor it must clear. Nothing here is a real retention number: the page says so.
+ * @param {any} hold
+ */
+function holdSection(hold) {
+  if (!hold || !Array.isArray(hold.points) || !hold.points.length) return "";
+  const points = hold.points;
+  const w = 900, h = 160, n = points.length;
+  const x = (/** @type {number} */ i) => Math.round((i / Math.max(1, n - 1)) * w);
+  const y = (/** @type {number} */ v) => Math.round(h - (Math.max(0, Math.min(100, Number(v))) / 100) * h);
+  const line = points.map((/** @type {any} */ p, /** @type {number} */ i) => `${x(i)},${y(p.hold)}`).join(" ");
+  const floor = y(Number(hold.target?.first30 ?? 70));
+  const clock = (/** @type {number} */ s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
+  const worst = (hold.below ?? []).slice(0, 6).map(clock).join(", ") || "none";
+  return `<section id="hold"><div class="section-head"><h2>Predicted hold</h2><p class="small">One point every 5 s, from the pictures the film really has (holding rules, designed moments, sound hits, cuts). The floor is the house standard: ${hold.target?.first30 ?? 70} of 100 at 0:30, ${hold.target?.midpoint ?? 50} at the middle. YouTube's own retention is private and, once the film is uploaded, replaces this line.</p></div>
+<svg viewBox="0 0 ${w} ${h}" width="100%" height="160" role="img" aria-label="Predicted hold, one point every 5 seconds"><line x1="0" y1="${floor}" x2="${w}" y2="${floor}" stroke="currentColor" stroke-opacity="0.3" stroke-dasharray="6 6"/><polyline fill="none" stroke="currentColor" stroke-width="2" points="${line}"/></svg>
+<p class="small">0:30: <b>${hold.first30}</b> of 100 · middle: <b>${hold.midpoint}</b> · lowest ${hold.minimum?.hold ?? hold.min} at ${clock(Number(hold.minimum?.at ?? 0))} · ${hold.ok ? "above the floor" : "BELOW THE FLOOR: the release gate blocks this film"} · windows losing most: ${worst}</p></section>`;
+}
+
+/**
  * The whole page.
  * @param {PageData} d
  */
@@ -410,7 +430,7 @@ export function renderFilmPage(d) {
     return `<details class="block"${k === 0 ? " open" : ""}><summary>${summary}</summary><div class="scenes">${chapterHtml(d.s5[c.id], m)}</div></details>`;
   }).join("\n");
   const doc = (/** @type {string} */ key, /** @type {string} */ title, open = false) => (d.docs[key] ? `<details class="block"${open ? " open" : ""}><summary>${esc(title)}</summary><div class="md">${markdown(d.docs[key])}</div></details>` : "");
-  const nav = [["overview", "Overview"], ["script", "Script and shots"], ["sources", "Sources"], ...(found ? [["credits", "Footage credits"]] : []), ["qa", "QA report"], ["publish", "Publishing pack"], ["plan", "Plan and bibles"]];
+  const nav = [["overview", "Overview"], ["script", "Script and shots"], ...(d.hold ? [["hold", "Predicted hold"]] : []), ["sources", "Sources"], ...(found ? [["credits", "Footage credits"]] : []), ["qa", "QA report"], ["publish", "Publishing pack"], ["plan", "Plan and bibles"]];
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -439,6 +459,7 @@ export function renderFilmPage(d) {
 </header>
 <section id="script"><div class="section-head"><h2>Script and shots</h2><p class="small">Narration as the voice will read it, then each shot with the clip found for it. To put a picture you choose into a shot, paste its link with the shot id in the studio ("Your own picture for a shot"), or commit it as <code>pictures/&lt;film id&gt;/SC0012-1.jpg</code> (.png, .webp or .mp4 too); it replaces that shot in the render. Its rights are your decision and responsibility.</p></div>${chaptersHtml || `<p class="small">No chapter written yet.</p>`}</section>
 <section id="sources"><div class="section-head"><h2>Sources</h2><p class="small">The research file every chapter was written from. Conflicting sources are shown, never resolved silently.</p></div>${sourcesHtml(d)}</section>
+${holdSection(d.hold)}
 ${creditsHtml(d)}
 <section id="qa"><div class="section-head"><h2>QA report</h2></div>${doc("s6", "S6 whole-film QA", true) || `<p class="small">Not written yet.</p>`}</section>
 <section id="publish"><div class="section-head"><h2>Publishing pack</h2></div>${doc("s7", "S7 titles, description, chapters, Shorts", true) || `<p class="small">Not written yet.</p>`}</section>

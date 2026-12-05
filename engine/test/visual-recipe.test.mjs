@@ -5,8 +5,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  ARCHIVE_CLASSES, GRAPHIC_CLASSES, VISUAL_CLASSES, classOfKind, cutsFromDiffs, cuesFromVtt, disasterShownAt, firstNumberAt,
-  medianOf, recipeOf, storyboardFrames, storyboardSpec, wordsPerMinuteOf,
+  ARCHIVE_CLASSES, GRAPHIC_CLASSES, VISUAL_CLASSES, bigCutsOf, classOfKind, clockMarksOf, cuesAsScenes, cuesFromVtt, cutsFromDiffs,
+  disasterShownAt, endingOf, firstNumberAt, firstStakeAt, holdRecipeOf, longestGap, longestNoFact, medianOf, promiseKeptAt,
+  recipeOf, rehookSpacingOf, storyboardFrames, storyboardSpec, wordsPerMinuteOf,
 } from "../src/visual-recipe.mjs";
 import { buildLedger, measureReference, parseLedger, targetsOf } from "../src/craft-ledger.mjs";
 
@@ -143,4 +144,98 @@ test("medianOf: the middle, and 0 is a measurement", () => {
   assert.equal(medianOf([4, 1, 3, 2]), 2.5);
   assert.equal(medianOf([]), null);
   assert.equal(medianOf([0]), 0);
+});
+
+/* ---- BIG-8 part 1: how the top films hold a viewer, from the same stills and captions ---- */
+
+const TRACK = cuesFromVtt([
+  "WEBVTT",
+  "",
+  "00:00:02.000 --> 00:00:06.000",
+  "Nobody checked the pin plate.",
+  "",
+  "00:00:10.000 --> 00:00:14.000",
+  "114 people died that night.",
+  "",
+  "00:00:30.000 --> 00:00:35.000",
+  "The answer was a plate half as thick.",
+  "",
+  "00:02:00.000 --> 00:02:05.000",
+  "Why did the walkway fall?",
+  "",
+  "00:03:00.000 --> 00:03:05.000",
+  "The answer was a snapped hanger rod.",
+  "",
+  "00:03:40.000 --> 00:03:45.000",
+  "40 tonnes came down at 7:05.",
+  "",
+].join("\n"));
+const DIFFS = (() => { const d = Array(51).fill(2); for (const i of [19, 34, 49]) d[i] = 45; return d; })();
+const CUTS = [20, 35, 50];
+
+test("the first stake is the first caption that names deaths, money or danger", () => {
+  assert.equal(firstStakeAt(TRACK), 10, "the first stake is 114 people dead");
+  assert.equal(firstStakeAt(cuesFromVtt("WEBVTT\n\n00:05.000 --> 00:09.000\nA hotel lobby in Kansas City\n")), null);
+  assert.equal(firstStakeAt([]), null, "an empty track has no stake, never 0");
+});
+
+test("the title's promise is kept at the first caption that carries its word or number", () => {
+  assert.equal(promiseKeptAt(TRACK, "The Hyatt Walkway Collapse"), 120, "\"walkway\" is first said at 2:00");
+  assert.equal(promiseKeptAt(TRACK, "Why 114 People Died"), 10, "the title's own number is the promise");
+  assert.equal(promiseKeptAt(TRACK, "The Seam"), null, "\"seam\" is never said: the promise is not kept");
+  assert.equal(promiseKeptAt(TRACK, ""), null);
+});
+
+test("the longest stretch with no new fact, counting the film's own start and end", () => {
+  assert.deepEqual(longestNoFact(TRACK, 240), { seconds: 210, from: 10, to: 220 }, "two figures, far apart");
+  assert.equal(longestGap([], 60).seconds, 60, "no event at all: the whole film");
+  assert.equal(longestGap([10, 20], 30).seconds, 10);
+  assert.equal(longestGap([0, 30], 30).seconds, 30, "the start and the end are the film's own boundaries");
+});
+
+test("the clocks the narration counts, and when the last new fact lands", () => {
+  const clocks = cuesFromVtt("WEBVTT\n\n00:10.000 --> 00:14.000\nFour hours before the collapse\n\n00:40.000 --> 00:44.000\nAt 7:05 that evening\n\n00:50.000 --> 00:54.000\nT-12 minutes\n");
+  assert.equal(clockMarksOf(clocks).length, 3);
+  assert.equal(clockMarksOf(TRACK).length, 1, "\"at 7:05\" is the one clock in this track");
+  assert.deepEqual(endingOf(TRACK, 240), { endingNewFactAtSec: 220, endingSeconds: 20 });
+  assert.equal(endingOf([], 240).endingNewFactAtSec, null, "nothing said: no ending fact, never 0");
+});
+
+test("pattern interrupts are the cuts big enough to be one, and their spacing", () => {
+  assert.deepEqual(bigCutsOf(DIFFS, CUTS), CUTS, "every cut here jumps 45");
+  assert.deepEqual(bigCutsOf(DIFFS, CUTS, { min: 50 }), []);
+  assert.deepEqual(bigCutsOf([2, 3, 4], [1, 2], {}), [], "a slow pan is not a pattern interrupt");
+  assert.deepEqual(rehookSpacingOf([10, 30, 70], 120), { median: 30, max: 50 });
+  assert.deepEqual(rehookSpacingOf([], 120), { median: null, max: null });
+});
+
+test("the holding recipe of a film, and null wherever its inputs are missing", () => {
+  const r = holdRecipeOf({ cues: TRACK, cuts: CUTS, diffs: DIFFS, durationSeconds: 240, title: "The Hyatt Walkway Collapse", chapterStarts: [0, 120] });
+  assert.equal(r.firstStakeAtSec, 10);
+  assert.equal(r.promiseKeptAtSec, 120);
+  assert.equal(r.openLoopsPerMinute, 0.5, "two loops in four minutes");
+  assert.equal(r.loopPayoffSeconds, 44, "28 s and 60 s until the answer: the median is 44");
+  assert.equal(r.unpaidLoopShare, 0);
+  assert.equal(r.rehookSpacingSeconds, 15);
+  assert.equal(r.interruptsPerMinute, 0.8, "three big cuts in four minutes");
+  assert.equal(r.longestNoFactSeconds, 210);
+  assert.equal(r.clockMarks, 1);
+  assert.equal(r.chapterCardsPerMinute, 0.5, "two chapter marks in four minutes");
+  assert.equal(r.endingSeconds, 20);
+  const empty = holdRecipeOf({});
+  for (const k of ["firstStakeAtSec", "promiseKeptAtSec", "openLoopsPerMinute", "loopPayoffSeconds", "unpaidLoopShare", "rehookSpacingSeconds", "longestNoFactSeconds", "longestNoChangeSeconds", "interruptsPerMinute", "clockMarks", "endingNewFactAtSec", "endingSeconds"]) assert.equal(/** @type {any} */ (empty)[k], null, `${k} with nothing read`);
+});
+
+test("the craft ledger stores the holding targets, and stores none that no film supports", () => {
+  const row = { id: "v2", title: "Why The Hyatt Walkway Fell", channel: "A", views: 1000, viewsPerDay: 5000, durationSeconds: 1200, chapterStarts: [0, 120, 300], chapterTitles: ["A", "B", "C"] };
+  const visuals = { v2: { shotSeconds: 5, graphicsShare: 0.3, archiveShare: 0.4, stockShare: 0.1, firstNumberAtSec: 4, disasterShownAtSec: 30, wordsPerMinute: 150, firstStakeAtSec: 12, promiseKeptAtSec: 9, openLoopsPerMinute: 1.2, loopPayoffSeconds: 40, unpaidLoopShare: 0, rehookSpacingSeconds: 18, longestNoFactSeconds: 22, longestNoChangeSeconds: 6, interruptsPerMinute: 3, clockMarks: 2, endingNewFactAtSec: 1100, endingSeconds: 100 } };
+  const m = measureReference(row, "2026-12-05", visuals.v2);
+  assert.equal(m.firstStakeAtSec, 12);
+  assert.equal(m.rehookSpacingSeconds, 18);
+  const { ledger } = buildLedger([row], { at: "2026-12-05", visuals });
+  assert.equal(ledger.targets.firstStakeAtSec, 12);
+  assert.equal(ledger.targets.interruptsPerMinute, 3);
+  assert.equal(ledger.targets.chapterCardsPerMinute, 0.2, "3 chapter cards over 20 minutes");
+  assert.equal(targetsOf([]).firstStakeAtSec, null, "no film read: no holding target, never a made-up one");
+  assert.equal(targetsOf([]).chapterCardsPerMinute, null);
 });
