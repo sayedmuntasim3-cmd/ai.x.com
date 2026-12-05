@@ -404,3 +404,29 @@ export function scriptNamesTopic(script, text) {
 export function scriptsForTopic(scripts, topic) {
   return (Array.isArray(scripts) ? scripts : []).filter((s) => scriptNamesTopic(s, topic));
 }
+
+/**
+ * Few-shot examples for the picture plan (V4), from the hand-written shot scripts of OTHER films (BIG-5 Part 2):
+ * the model sees how a real line becomes what is seen and the archive searches, in the scene-line shape it must
+ * answer in. Never the film's own script (that one already decides its scenes). Picks beats that name a concrete
+ * archive item (R2), spread across the scripts. Pure.
+ * @param {any[]} scripts @param {string} [topic] @param {number} [n]
+ * @returns {{ input: string, output: string }[]}
+ */
+export function pictureFewShots(scripts, topic = "", n = 3) {
+  const others = (Array.isArray(scripts) ? scripts : []).filter((s) => !topic || !scriptNamesTopic(s, topic));
+  /** @type {{ input: string, output: string }[]} */
+  const out = [];
+  for (let round = 0; out.length < n && round < 6; round++) {
+    for (const s of others) {
+      if (out.length >= n) break;
+      const beats = (Array.isArray(s?.beats) ? s.beats : []).filter((b) => b?.text && b?.show && Array.isArray(b?.queries) && b.queries.length >= 2);
+      const b = beats[round * 3];
+      if (!b) continue;
+      const real = /archive|photo|document|report|newspaper|newsreel|map|drawing|diagram/i.test(`${b.kind ?? ""} ${b.show}`);
+      const qs = b.queries.slice(0, 2).map((/** @type {any} */ q, /** @type {number} */ i) => `Q${i + 1} "${String(q)}"`).join(" ");
+      out.push({ input: String(b.text), output: `ANCHOR: ${b.show} | SHOTS: (1) ${real ? "R2" : "R3"} ${b.show} | SRC: ${qs}` });
+    }
+  }
+  return out;
+}
