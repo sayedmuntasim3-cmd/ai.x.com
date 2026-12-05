@@ -173,6 +173,9 @@ export const BANK_TOPICS = Object.freeze([
     place: "Kansas City",
     things: ["walkway", "hanger rod", "atrium", "hotel"],
     commonsCategories: ["Category:Hyatt Regency walkway collapse", "Category:Hyatt Regency Kansas City"],
+    // "Hyatt Regency" names 200 hotels (the bank held Casablanca, Okinawa, Lake Tahoe): a picture is this event only
+    // when its own record also says one of these.
+    mustSay: ["kansas city", "walkway", "skywalk", "crown center"],
     commonsQueries: ["Hyatt Regency walkway collapse", "Hyatt Regency Kansas City", "Hyatt Regency Kansas City atrium", "Crown Center Kansas City 1981", "skywalk collapse Kansas City"],
     nasaQueries: [],
     locQueries: ["Hyatt Regency Kansas City"],
@@ -317,6 +320,22 @@ export function topicSeed(id) {
 }
 
 /** The words a bank's assets carry, lower case. @param {any} asset */
+/**
+ * Whether a bank asset is this topic's own picture. A topic whose name is shared by other things (a hotel chain, a
+ * common word) lists `mustSay`: the asset's OWN record (title, caption, description, source page, categories; never
+ * the keywords the builder copies from the seed) must say one of them. A topic without `mustSay` keeps every asset.
+ * @param {any} asset @param {any} topic a BANK_TOPICS seed, or its id
+ */
+export function assetOnTopic(asset, topic) {
+  const seed = typeof topic === "string" ? BANK_TOPICS.find((t) => t.id === topic) : topic;
+  const must = /** @type {string[]} */ (seed?.mustSay ?? []);
+  if (!must.length) return true;
+  let page = String(asset?.sourceUrl ?? "");
+  try { page = decodeURIComponent(page); } catch { /* a broken escape keeps the raw text */ }
+  const own = [asset?.title, asset?.caption, asset?.description, page, ...(asset?.categories ?? [])].filter(Boolean).join(" ").replace(/[_]+/g, " ").toLowerCase();
+  return must.some((m) => own.includes(String(m).toLowerCase()));
+}
+
 export function assetText(asset) {
   if (!asset || typeof asset !== "object") return "";
   return [asset.title, asset.caption, asset.description, asset.place, asset.year, ...(asset.keywords ?? []), ...(asset.names ?? []), asset.kind]
@@ -570,7 +589,8 @@ export function bankProvider(o = {}) {
       const topic = o.topic || topicForQuery(idx, query)?.id || (o.filmText ? topicForQuery(idx, o.filmText)?.id : null) || null;
       if (!topic) return [];
       const bank = await manifest(topic);
-      const assets = Array.isArray(bank?.assets) ? bank.assets : Array.isArray(bank) ? bank : [];
+      // Built before a seed said `mustSay`, a bank can still hold other places' pictures: they never leave it.
+      const assets = (Array.isArray(bank?.assets) ? bank.assets : Array.isArray(bank) ? bank : []).filter((a) => assetOnTopic(a, topic));
       if (!assets.length) return [];
       return rankBankAssets(assets, query, { kind, limit: o.limit ?? 24 })
         .filter((x) => x.relevance > 0)

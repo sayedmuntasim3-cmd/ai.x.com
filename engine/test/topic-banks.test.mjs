@@ -140,3 +140,21 @@ test("a picture titled with another event is not this film's (Key Bridge 2024 in
   assert.equal(otherEventOf("Hyatt Regency Kansas City lobby", "Hyatt Regency walkway collapse"), "");
   assert.equal(otherEventOf("Gulf of Mexico shoreline", "Deepwater Horizon, 2010"), "");
 });
+
+test("assetOnTopic: a namesake (another city's Hyatt Regency, algae, a contact sheet) is not the Hyatt walkway's picture", async () => {
+  const { assetOnTopic, bankProvider } = await import("../src/topic-banks.mjs");
+  const own = { id: "a", kind: "photo", title: "Figure 5.30 a", caption: "This photographs shows a side view of one of the collapsed walkways.", sourceUrl: "https://commons.wikimedia.org/wiki/File:Figure_5.30_a_-_NARA_-_70172364.jpg", keywords: ["Hyatt Regency walkway collapse"], width: 1920, height: 1516, licence: "PUBLIC-DOMAIN" };
+  const skyline = { ...own, id: "b", title: "Views from Liberty Memorial 6119", caption: "Views from Liberty Memorial, The Westin Kansas City at Crown Center", sourceUrl: "x" };
+  const tahoe = { ...own, id: "c", title: "Hyatt Regency Lake Tahoe Resort", caption: "Pool at the Hyatt Regency Lake Tahoe", sourceUrl: "https://commons.wikimedia.org/wiki/File:Tahoe.jpg" };
+  const algae = { ...own, id: "d", title: "Spirogyra sp.", caption: "30 Jul 2022", sourceUrl: "y" };
+  const byCategory = { ...own, id: "e", title: "Figure 5.7", caption: "a beam section", sourceUrl: "z", categories: ["Hyatt Regency walkway collapse"] };
+  assert.equal(assetOnTopic(own, "hyatt-regency-walkway"), true);
+  assert.equal(assetOnTopic(skyline, "hyatt-regency-walkway"), true);
+  assert.equal(assetOnTopic(byCategory, "hyatt-regency-walkway"), true);
+  assert.equal(assetOnTopic(tahoe, "hyatt-regency-walkway"), false);
+  assert.equal(assetOnTopic(algae, "hyatt-regency-walkway"), false, "the copied keyword is not the picture's own record");
+  assert.equal(assetOnTopic(algae, "deepwater-horizon"), true, "a topic without mustSay keeps every asset");
+  const p = bankProvider({ topic: "hyatt-regency-walkway", manifest: { topic: "hyatt-regency-walkway", assets: [own, tahoe, algae] } });
+  const got = await p.search("Hyatt Regency walkway collapse", "image");
+  assert.deepEqual(got.map((r) => r.id), ["topic-bank:hyatt-regency-walkway:a"]);
+});
