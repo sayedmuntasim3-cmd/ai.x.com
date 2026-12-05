@@ -70,7 +70,19 @@ so nothing here is a claim about work that is not in `main`.
 Not started.
 
 ## Part 3. The channel learns from its own viewers
-Not started.
+
+New module: `engine/src/retention-doctor.mjs` — classifies each retention dip from the film's own data:
+- picture-mismatch, long-hold, text-card, slow-line, music-drop, promise-unpaid.
+- `classifyDip()`: classifies a single dip based on context (shotSeconds, hasTextCard, musicGain, etc.).
+- `classifyDips()`: classifies a list of dips with optional context provider.
+- `lessonFromDip()`: builds a lesson entry for the craft ledger (type, at, lossPct, perMinute, lesson in en+bn).
+- 9 tests, all passing.
+
+The retention module (`engine/src/retention.mjs`) already maps retention curves to scenes/shots. The
+audience-retention-doctor adds classification on top. Writing lessons into the craft ledger as "own channel"
+entries weighted above other channels (once 3+ films) is the next integration step.
+
+Still open: shot script from any new script (Part 2), craft ledger "own channel" weighting, film page display of lessons.
 
 ## Part 4. Report and docs
 This file is part 4's record for part 1; the remaining parts append their own sections when they land.
