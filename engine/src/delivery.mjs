@@ -34,7 +34,7 @@ export const EXTRA_FILES = Object.freeze({
 export const isExtraName = (name) => typeof name === "string" && Object.prototype.hasOwnProperty.call(EXTRA_FILES, name);
 
 /**
- * @typedef {{ thumbnails?: number, kit?: boolean, srt?: boolean, shorts?: number, bossReview?: boolean, crew?: boolean, shotMatch?: boolean, judge?: "ran" | "sheet" | string | null, film?: boolean, gate?: { verdict: string, why?: string } | null }} Facts
+ * @typedef {{ thumbnails?: number, kit?: boolean, srt?: boolean, shorts?: number, bossReview?: boolean, crew?: boolean, shotMatch?: boolean, judge?: "ran" | "sheet" | string | null, film?: boolean, gate?: { verdict: string, why?: string } | null, pictureFailures?: number }} Facts
  * @typedef {{ code: string, status: "ok" | "missing" | "warn", message: { code: string, en: string, bn: string } }} Item
  */
 
@@ -60,6 +60,8 @@ export function deliveryChecklist(f) {
   add("bossReview", f.bossReview ? "ok" : "missing");
   add("crew", f.crew ? "ok" : "missing");
   add("shotMatch", f.shotMatch ? "ok" : "missing");
+  const pf = Number(f.pictureFailures ?? 0);
+  add("pictureFailures", pf === 0 ? "ok" : "warn", { have: pf });
   // The judge: it ran (ok), it read the contact sheet only (warn, said plainly), or it did not run and says why (missing, with the reason).
   const j = f.judge;
   if (j === "ran") add("judge", "ok");
