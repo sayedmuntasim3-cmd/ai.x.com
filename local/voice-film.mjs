@@ -31,6 +31,7 @@
  * Quran: the adab guard's problems and gaps instead.
  */
 import { timedCachedFetch } from "../render/search-cache.mjs";
+import { retryOnce } from "../engine/src/stage-budget.mjs";
 import { checkJit } from "../engine/src/jit-context.mjs";
 import { identifyMotif, motifPlacements } from "../engine/src/progress-motif.mjs";
 import { execFile } from "node:child_process";
@@ -680,7 +681,7 @@ export async function pictures(o) {
   const picturesStarted = Date.now();
   const r = resume?.pictures
     ? { markdown: resume.pictures.markdown, plan: resume.pictures.saved?.plan ?? [], findings: resume.pictures.saved?.findings ?? [], messages: [], brainUsed: true, changedByBrain: resume.pictures.saved?.changedByBrain ?? [], media: resume.pictures.saved?.media ?? null, chapterMedia: resume.pictures.chapterMedia ?? null, pictures: resume.pictures.saved?.pictures ?? null, refusals: resume.pictures.saved?.refusals ?? null }
-    : await planVoiceVisuals({ brain, scenes: u.scenes, structure: u.structure, topic: o.topic, worldNote: worldBrief(director.world), shotScripts: scripts, providers: o.media ? mediaProviders({ pexelsKey: process.env.PEXELS_API_KEY || undefined, pixabayKey: process.env.PIXABAY_API_KEY || (process.env.ZUPONA_STOCK_RELAY ? "relay" : undefined), smithsonianKey: process.env.SMITHSONIAN_API_KEY || undefined, archiveEnv: archiveKeys(process.env), bank: { filmText: o.topic }, fetch: searchNet.fetch }) : [], reachable: o.media ? fileReachable : undefined, concurrency: Number(process.env.ZUPONA_MEDIA_CONCURRENCY) || 1, log: (line) => console.log("- " + line) });
+    : await retryOnce("pictures", () => planVoiceVisuals({ brain, scenes: u.scenes, structure: u.structure, topic: o.topic, worldNote: worldBrief(director.world), shotScripts: scripts, providers: o.media ? mediaProviders({ pexelsKey: process.env.PEXELS_API_KEY || undefined, pixabayKey: process.env.PIXABAY_API_KEY || (process.env.ZUPONA_STOCK_RELAY ? "relay" : undefined), smithsonianKey: process.env.SMITHSONIAN_API_KEY || undefined, archiveEnv: archiveKeys(process.env), bank: { filmText: o.topic }, fetch: searchNet.fetch }) : [], reachable: o.media ? fileReachable : undefined, concurrency: Number(process.env.ZUPONA_MEDIA_CONCURRENCY) || 1, log: (line) => console.log("- " + line) }), { log: (line) => console.log("- " + line) });
   if (!resume?.pictures) await writeFile(join(o.out, "pictures.md"), r.markdown + "\n");
   if (!resume?.pictures) { await searchNet.writeTiming(join(o.out, "search-timing.json")); const sn = searchNet.summary(); console.log(`pictures step: ${Math.round((Date.now() - picturesStarted) / 1000)} s, ${sn.calls} search calls (${sn.cached} from the disk cache)`); }
   // The shot plan (shots.json): every shot typed, re-cut to the genre's rhythm, designed moments on the voice's own lines.
