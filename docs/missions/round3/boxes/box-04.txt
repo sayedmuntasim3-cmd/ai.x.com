@@ -1,0 +1,12 @@
+BOX 4 of 16 (file 20). ONE small job. Do it now, in English. Do not plan out loud. Do not ask questions; the answer to every "which?" is written below.
+Start: git fetch origin && git checkout -B freebuff/box4 origin/main
+Rules: reuse existing code (git grep first), delete nothing, never lower a threshold, free only, never change the landing look, never overwrite an existing log (add a new file).
+
+JOB: make the topic packs real (BIG-14 fix).
+1. engine/data/topic-packs/*.json: every picture must be a direct file URL (jpg/png/webp/tif or a video file) taken from the rebuilt bank manifest (box 3), with licence and provenance. Remove nothing else: replace each search-page URL entry by real bank items.
+2. Add a test that fails if any pack picture url contains "Special:Search" or is not a file URL.
+3. In local/voice-film.mjs the pack's pictures go into the candidate list (today they are only logged).
+Measured number: real pictures in the Hyatt pack.
+
+Finish: npm test; cd engine && npm run typecheck; npm run check; cd engine && npm run sync. Then git push -u origin freebuff/box4 and open the PR (if you cannot open a PR, the pushed branch is enough; the Boss lands it).
+Reply with ONE line only: "box 4: PR <number or 'branch pushed'>, measured: <number>". Then open docs/missions/round3/boxes/box-05.txt and do it. Do not stop.

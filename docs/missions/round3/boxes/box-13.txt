@@ -1,0 +1,9 @@
+BOX 13 of 16 (file 20). ONE small job. Do it now, in English. Do not plan out loud. Do not ask questions; the answer to every "which?" is written below.
+Start: git fetch origin && git checkout -B freebuff/box13 origin/main
+Rules: reuse existing code (git grep first), delete nothing, never lower a threshold, free only, never change the landing look, never overwrite an existing log (add a new file).
+
+JOB: BIG-4 Part 1, the Script Coach: git merge origin/freebuff/big4-script-coach (commit 337a8cd) into your branch, fix conflicts and tests, keep everything. Then Part 4, the report (file BIG-4-script-coach-and-learning-agents.txt).
+Measured number: tests passing in the script coach.
+
+Finish: npm test; cd engine && npm run typecheck; npm run check; cd engine && npm run sync. Then git push -u origin freebuff/box13 and open the PR (if you cannot open a PR, the pushed branch is enough; the Boss lands it).
+Reply with ONE line only: "box 13: PR <number or 'branch pushed'>, measured: <number>". Then open docs/missions/round3/boxes/box-14.txt and do it. Do not stop.

@@ -1,0 +1,9 @@
+BOX 11 of 16 (file 20). ONE small job. Do it now, in English. Do not plan out loud. Do not ask questions; the answer to every "which?" is written below.
+Start: git fetch origin && git checkout -B freebuff/box11 origin/main
+Rules: reuse existing code (git grep first), delete nothing, never lower a threshold, free only, never change the landing look, never overwrite an existing log (add a new file).
+
+JOB: BIG-2 Parts 4-5: a 9-minute voice film finishes in under 60 minutes, never stuck; write the report.
+Measured number: planned minutes per stage.
+
+Finish: npm test; cd engine && npm run typecheck; npm run check; cd engine && npm run sync. Then git push -u origin freebuff/box11 and open the PR (if you cannot open a PR, the pushed branch is enough; the Boss lands it).
+Reply with ONE line only: "box 11: PR <number or 'branch pushed'>, measured: <number>". Then open docs/missions/round3/boxes/box-12.txt and do it. Do not stop.

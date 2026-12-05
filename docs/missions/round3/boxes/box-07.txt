@@ -1,0 +1,12 @@
+BOX 7 of 16 (file 20). ONE small job. Do it now, in English. Do not plan out loud. Do not ask questions; the answer to every "which?" is written below.
+Start: git fetch origin && git checkout -B freebuff/box7 origin/main
+Rules: reuse existing code (git grep first), delete nothing, never lower a threshold, free only, never change the landing look, never overwrite an existing log (add a new file).
+
+JOB: the 217-source registry used by the film (BIG-16 wiring).
+1. engine/src/source-registry.mjs live sources go into rerank.mjs archives list and film-media.mjs, inside each source's rate limit; the old lists stay as fallback.
+2. Log line "sources: N searched, M returned, K used from S sources".
+3. Run sources-check and scout workflows once; commit SOURCES-HEALTH.md.
+Measured number: live sources used.
+
+Finish: npm test; cd engine && npm run typecheck; npm run check; cd engine && npm run sync. Then git push -u origin freebuff/box7 and open the PR (if you cannot open a PR, the pushed branch is enough; the Boss lands it).
+Reply with ONE line only: "box 7: PR <number or 'branch pushed'>, measured: <number>". Then open docs/missions/round3/boxes/box-08.txt and do it. Do not stop.

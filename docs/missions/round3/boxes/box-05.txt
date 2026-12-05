@@ -1,0 +1,11 @@
+BOX 5 of 16 (file 20). ONE small job. Do it now, in English. Do not plan out loud. Do not ask questions; the answer to every "which?" is written below.
+Start: git fetch origin && git checkout -B freebuff/box5 origin/main
+Rules: reuse existing code (git grep first), delete nothing, never lower a threshold, free only, never change the landing look, never overwrite an existing log (add a new file).
+
+JOB: match score on every shot + the 90% gate (BIG-13 Part 3).
+1. Extend the match score from #271 so every shot gets: OpenCLIP similarity to its sentence (rank.py), names-the-event (bankTrusted or recordTrusted), kind fit. Write run/match-score.json and the log line "match: N of M shots show their words (X%)".
+2. release-gate fails below 90%. Show the score in My films (engine/src/messages.mjs en + bn).
+Measured number: the score on a fixture film.
+
+Finish: npm test; cd engine && npm run typecheck; npm run check; cd engine && npm run sync. Then git push -u origin freebuff/box5 and open the PR (if you cannot open a PR, the pushed branch is enough; the Boss lands it).
+Reply with ONE line only: "box 5: PR <number or 'branch pushed'>, measured: <number>". Then open docs/missions/round3/boxes/box-06.txt and do it. Do not stop.

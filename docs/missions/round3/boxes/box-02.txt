@@ -1,0 +1,11 @@
+BOX 2 of 16 (file 20). ONE small job. Do it now, in English. Do not plan out loud. Do not ask questions; the answer to every "which?" is written below.
+Start: git fetch origin && git checkout -B freebuff/box2 origin/main
+Rules: reuse existing code (git grep first), delete nothing, never lower a threshold, free only, never change the landing look, never overwrite an existing log (add a new file).
+
+JOB: measure the local eyes on 50 labelled pairs and choose the cut by numbers (the KIND-only question is already on main, d3b6685).
+1. Make docs/research/data/eyes-pairs.json: 50 pairs {imageUrl, kindPhrase, truth: true|false}. 25 true: pictures from engine/data/shot-scripts/*.json beats and the Hyatt bank manifest whose own caption shows that kind. 25 false: the same pictures paired with a wrong kind.
+2. Add local/eyes-bench.mjs that runs render/asset-rank/eyes.mjs runLocalEyes on them (on the GitHub runner via a small workflow eyes-bench.yml if your machine has no python/torch) and prints accuracy, true-yes rate, false-yes rate.
+3. Write the numbers to a NEW file docs/missions/round3/EYES-BENCH-LOG.md. Measured number to report: accuracy %.
+
+Finish: npm test; cd engine && npm run typecheck; npm run check; cd engine && npm run sync. Then git push -u origin freebuff/box2 and open the PR (if you cannot open a PR, the pushed branch is enough; the Boss lands it).
+Reply with ONE line only: "box 2: PR <number or 'branch pushed'>, measured: <number>". Then open docs/missions/round3/boxes/box-03.txt and do it. Do not stop.
