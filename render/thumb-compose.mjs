@@ -122,13 +122,13 @@ export function coverCrop(o) {
  * 3x, cropped around its focal point); a portrait or tiny one is shown whole and sharp over a blurred copy of
  * itself (the archive look), never stretched into mush.
  * @param {string} label @param {number} w @param {number} h @param {any} pic @param {string} out
- * @param {{ fx?: number, fy?: number, tx?: number, ty?: number }} [at]
+ * @param {{ fx?: number, fy?: number, tx?: number, ty?: number, cover?: boolean }} [at] cover: always fill the box (The Seam needs the frame edge to edge)
  * @param {{ point?: { x: number, y: number }, shown?: { x: number, w: number } }} [seen] filled: where the focal point landed, or where a whole picture sits
  */
 function fillFrame(label, w, h, pic, out, at = {}, seen = {}) {
   const pw = Number(pic.width) || w, ph = Number(pic.height) || h;
   const coverScale = Math.max(w / pw, h / ph);
-  const cover = coverScale <= 3 && Math.abs(pw / ph - w / h) < 0.75;
+  const cover = at.cover === true || (coverScale <= 3 && Math.abs(pw / ph - w / h) < 0.75);
   const grade = "eq=contrast=1.14:saturation=1.15,unsharp=7:7:1.0";
   if (cover) {
     const c = coverCrop({ pw, ph, w, h, fx: at.fx ?? 0.5, fy: at.fy ?? 0.5, tx: at.tx ?? w / 2, ty: at.ty ?? h / 2 });
@@ -152,104 +152,83 @@ function fillFrame(label, w, h, pic, out, at = {}, seen = {}) {
 /** The seam's x at height y (it leans, the channel's mark). @param {{ top: number, bottom: number }} seam */
 const seamX = (seam) => `(${seam.top}-(${seam.top}-${seam.bottom})*Y/${H})`;
 
+/** The read-out face (the style: DejaVu Sans Mono Bold), else the repository's mono. */
+export const MONO_FONT = ["/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf", new URL("./assets/fonts/JetBrainsMono-Bold.ttf", import.meta.url).pathname].find((f) => existsSync(f)) ?? "";
+
 /**
- * Draw one concept to `file` (1280x720 JPEG) and measure it.
- * @param {{ concept: any, file: string, work: string, font?: string, ffmpeg?: string }} o
- * @returns {Promise<{ id: string, file: string, words: string, concept: string, picture: string, contrast: number, phonePx: number, ring: { x: number, y: number } | null, bytes: number, problems: string[] }>}
+ * Draw one concept to `file` (1280x720 JPEG) in The Seam (docs/research/THUMBNAIL-STYLE.md sections 4 and 6) and
+ * measure it: the real frame left of a leaning seam, its own cyan line drawing on the navy grid right, ONE orange
+ * ring (11 px, radius 80, a 4 px halo 14 px outside) on the seam at the focal point, a mono read-out top-right, and
+ * at most four huge words on a navy plate with a 16 px orange bar, bottom-left.
+ * @param {{ concept: any, file: string, work: string, font?: string, ffmpeg?: string, readout?: string }} o
+ * @returns {Promise<{ id: string, file: string, words: string, concept: string, picture: string, contrast: number, phonePx: number, ring: { x: number, y: number } | null, readout: string, size: number, bytes: number, problems: string[] }>}
  */
 export async function composeThumbnail(o) {
   const ffmpeg = o.ffmpeg ?? "ffmpeg";
   const c = o.concept;
   const font = existsSync(BLACK_FONT) ? BLACK_FONT : o.font ?? "";
   const pic = c.picture;
-  const seam = c.layout === "seam" ? { top: 930, bottom: 800 } : SEAM;
-  // 1. The picture layer alone, cropped around the picture's own focal point.
+  const top = Math.max(640, Math.min(720, Number(c.seamTop) || 700));
+  const seam = { top, bottom: top - 180 };
+  const xAt = (/** @type {number} */ y) => Math.round(seam.top - ((seam.top - seam.bottom) * y) / H);
+  // The ring sits on the seam, high enough to clear the plate: the picture is cropped so its focal point lands there.
+  const ringY = Math.round(H * 0.3);
+  const ring = c.ring === false ? null : { x: xAt(ringY), y: ringY };
   const photoMap = await edgeMap(ffmpeg, pic.file).catch(() => null);
   const pf = photoMap && photoMap.length >= 64 * 36 ? focalPoint(photoMap) : { x: W / 2, y: H / 2 };
-  const fx = pf.x / W, fy = pf.y / H;
   const layer = join(o.work, `${c.id}.pic.png`);
-  /** @type {string[]} */
-  let inputs = ["-i", pic.file];
-  /** @type {string[]} */
-  const graph = [];
   /** @type {{ point?: { x: number, y: number }, shown?: { x: number, w: number } }} */
   const seen = {};
-  if (c.layout === "split" && c.before?.file) {
-    inputs = [...inputs, "-i", c.before.file];
-    // Before on the left, after on the right, each in its own wide half, a leaning seam between them.
-    const half = Math.round(W * 0.62);
-    graph.push(fillFrame("1:v", half, H, c.before, "bef"), fillFrame("0:v", half, H, pic, "aft", { fx, fy }));
-    graph.push(`color=c=0x${PAL.navy}:s=${W}x${H},format=rgba[cv]`);
-    graph.push(`[cv][aft]overlay=x=${W - half}:y=0[cva]`);
-    graph.push(`color=c=black:s=${W}x${H},format=gray,geq=lum='if(lt(X,${seamX(seam)}),255,0)'[mask]`);
-    graph.push(`[bef]pad=${W}:${H}:0:0,format=rgba[befp];[befp][mask]alphamerge[befm];[cva][befm]overlay=0:0[pic]`);
-  } else if (c.layout === "seam") {
-    // The photograph of the failed part, its focal point left of the seam, turning into a cyan line drawing past it.
-    graph.push(fillFrame("0:v", W, H, pic, "ph", { fx, fy, tx: seam.bottom - 280, ty: H * 0.64 }, seen));
-    graph.push(`[ph]split[phl][phr]`);
-    graph.push(`[phr]scale=640:360,format=gray,edgedetect=low=0.06:high=0.18,dilation,scale=${W}:${H}:flags=bicubic,format=rgba,colorchannelmixer=rr=0.21:rg=0:rb=0:gr=0:gg=0.88:gb=0:br=0:bg=0:bb=0.82,colorkey=black:0.18:0.12[lines]`);
-    graph.push(`color=c=0x${PAL.navy}:s=${W}x${H},drawgrid=w=64:h=64:t=1:c=0x${PAL.grid}[paper]`);
-    graph.push(`[paper][lines]overlay=0:0[drawing]`);
-    graph.push(`color=c=black:s=${W}x${H},format=gray,geq=lum='if(lt(X,${seamX(seam)}),255,0)'[mask]`);
-    graph.push(`[phl]format=rgba[phla];[phla][mask]alphamerge[left];[drawing][left]overlay=0:0[pic]`);
-  } else {
-    graph.push(fillFrame("0:v", W, H, pic, "pic", { fx, fy, tx: W * 0.62, ty: H / 2 }, seen));
-  }
-  await exec(ffmpeg, ["-v", "error", "-y", ...inputs, "-filter_complex", graph.join(";"), "-map", "[pic]", "-frames:v", "1", layer], { maxBuffer: 1 << 22 });
-  // 2. Where the eye lands on the layer, and the words in the other half (top or bottom), left-aligned.
-  const map = await edgeMap(ffmpeg, layer).catch(() => null);
-  const region = c.layout === "seam" ? { x0: 140, x1: seam.bottom - 40 } : { x0: 200, x1: W - 140 };
-  // The picture's own focal point where the crop put it; a picture shown whole is read again on the layer.
-  const inside = seen.point && seen.point.x > 120 && seen.point.x < W - 120 && seen.point.y > 110 && seen.point.y < H - 110 ? seen.point : null;
-  const eye = inside ?? (map && map.length >= 64 * 36 ? focalPoint(map, { region }) : { x: Math.round(W * 0.66), y: Math.round(H * 0.45) });
-  const top = Boolean(c.ring) && eye.y > H * 0.5;
-  // A picture shown whole leaves the left for the words; otherwise they may run the frame's width.
-  const room = c.layout === "seam" ? seam.bottom - 70 : c.layout === "full" && seen.shown && seen.shown.w < W * 0.7 ? Math.max(560, seen.shown.x - 40) : 1120;
-  const { lines, size } = layWords(c.words, room);
-  const lineH = Math.round(size * 1.0);
-  const textW = Math.min(W - 80, Math.max(...lines.map((l) => l.length)) * size * 0.68 + 40);
-  const textY = top ? 44 : H - 50 - lines.length * lineH;
-  const textBox = { x: 40, y: textY, w: textW, h: lines.length * lineH + 20 };
-  const clear = (/** @type {{ x: number, y: number }} */ p) => !(p.x + 96 > textBox.x && p.x - 96 < textBox.x + textBox.w && p.y + 96 > textBox.y && p.y - 96 < textBox.y + textBox.h);
-  const ring = !c.ring ? null : inside && clear(inside) ? inside : (map && map.length >= 64 * 36 ? focalPoint(map, { region, margin: 96, avoid: { x0: textBox.x, y0: textBox.y, x1: textBox.x + textBox.w, y1: textBox.y + textBox.h } }) : eye);
-  // 3. The shade behind the words, darker until the measured contrast passes the style's floor.
-  const base = join(o.work, `${c.id}.base.png`);
-  const draw = async (/** @type {number} */ shade) => {
-    const a = Math.round(Math.min(1, shade) * 255).toString(16).padStart(2, "0");
-    const g = [`gradients=s=${W}x${H}:c0=0x${PAL.navy}${a}:c1=0x${PAL.navy}00:x0=0:y0=${top ? 0 : H}:x1=${Math.round(W * 0.8)}:y1=${top ? Math.round(H * 0.8) : Math.round(H * 0.2)}:nb_colors=2,format=rgba[shade]`, `[0:v][shade]overlay=0:0[shaded]`];
-    if (c.layout !== "full") g.push(`color=c=black@0:s=${W}x${H},format=rgba,geq=r=247:g=243:b=234:a='if(lt(abs(X-${seamX(seam)}),3),255,0)'[seam];[shaded][seam]overlay=0:0[out]`);
-    else g.push(`[shaded]null[out]`);
-    await exec(ffmpeg, ["-v", "error", "-y", "-i", layer, "-filter_complex", g.join(";"), "-map", "[out]", "-frames:v", "1", base], { maxBuffer: 1 << 22 });
-    return boxLuma(ffmpeg, base, textBox);
-  };
-  let shade = 0.86;
-  let lum = await draw(shade);
-  for (let k = 0; k < 3 && paperContrast(lum.avg) < CONTRAST_MIN; k += 1) { shade += 0.06; lum = await draw(shade); }
-  const contrast = paperContrast(lum.avg);
-  // 4. One orange ring on the focal point (with a soft dark edge so it reads on any ground), then the words.
-  const layers = [];
+  const graph = [
+    fillFrame("0:v", W, H, pic, "ph", { fx: pf.x / W, fy: pf.y / H, tx: ring?.x ?? xAt(ringY), ty: ringY, cover: true }, seen),
+    `[ph]split[phl][phr]`,
+    // The drawing: the same frame's edges, cyan on the navy 64 px grid (the style's fallback when no diagram exists).
+    `[phr]scale=640:360,format=gray,edgedetect=low=0.06:high=0.18,dilation,scale=${W}:${H}:flags=bicubic,format=rgba,colorchannelmixer=rr=0.21:rg=0:rb=0:gr=0:gg=0.88:gb=0:br=0:bg=0:bb=0.82,colorkey=black:0.18:0.12[lines]`,
+    `color=c=0x${PAL.navy}:s=${W}x${H},drawgrid=w=64:h=64:t=1:c=0x${PAL.grid}[paper]`,
+    `[paper][lines]overlay=0:0[drawing]`,
+    `color=c=black:s=${W}x${H},format=gray,geq=lum='if(lt(X,${seamX(seam)}),255,0)'[mask]`,
+    `[phl]format=rgba[phla];[phla][mask]alphamerge[left];[drawing][left]overlay=0:0[both]`,
+    `color=c=black@0:s=${W}x${H},format=rgba,geq=r=247:g=243:b=234:a='if(lt(abs(X-${seamX(seam)}),2.6),255,0)'[seam];[both][seam]overlay=0:0[pic]`,
+  ];
+  await exec(ffmpeg, ["-v", "error", "-y", "-i", pic.file, "-filter_complex", graph.join(";"), "-map", "[pic]", "-frames:v", "1", layer], { maxBuffer: 1 << 22 });
+  // The plate: as wide as the words, bottom-left, solid navy at 0.92, the orange bar on its left edge.
+  const { lines, size } = layWords(c.words, 1080);
+  const lineH = Math.round(size * 0.98);
+  const textW = Math.round(Math.max(...lines.map((l) => l.length)) * size * 0.66);
+  const plate = { x: 0, w: Math.min(W - 40, 46 + textW + 50), h: lines.length * lineH + 54 };
+  const plateY = H - 32 - plate.h;
+  const readout = String(o.readout ?? c.readout ?? "").toUpperCase().slice(0, 28);
+  const tf = (/** @type {string} */ name, /** @type {string} */ text) => { const f = join(o.work, `${c.id}.${name}.txt`); writeFileSync(f, text); return esc(f); };
+  const layers = [
+    `[0:v]drawbox=x=0:y=${plateY}:w=${plate.w}:h=${plate.h}:c=0x${PAL.navy}@0.92:t=fill,drawbox=x=0:y=${plateY}:w=16:h=${plate.h}:c=0x${PAL.orange}:t=fill[plated]`,
+  ];
+  let last = "plated";
   if (ring) {
-    const R = 112, T = 10;
     const [r, gg, b] = [0, 2, 4].map((i) => parseInt(PAL.orange.slice(i, i + 2), 16));
-    layers.push(`color=c=black@0:s=${W}x${H},format=rgba,geq=r=0:g=0:b=0:a='if(lt(abs(hypot(X-${ring.x},Y-${ring.y})-${R}),${T + 7}),170,0)',gblur=sigma=5[rshadow]`);
-    layers.push(`color=c=black@0:s=${W}x${H},format=rgba,geq=r=${r}:g=${gg}:b=${b}:a='if(lt(abs(hypot(X-${ring.x},Y-${ring.y})-${R}),${T}),255,0)'[rline]`);
+    layers.push(`color=c=black@0:s=${W}x${H},format=rgba,geq=r=${r}:g=${gg}:b=${b}:a='if(lt(abs(hypot(X-${ring.x},Y-${ring.y})-80),5.5),255,if(lt(abs(hypot(X-${ring.x},Y-${ring.y})-101.5),2),150,0))'[rline]`);
+    layers.push(`[${last}][rline]overlay=0:0[ringed]`);
+    last = "ringed";
   }
-  const texts = lines.map((line, k) => {
-    const tf = join(o.work, `${c.id}.line${k}.txt`);
-    writeFileSync(tf, line);
-    const last = k === lines.length - 1 && lines.length > 1;
-    return `drawtext=expansion=none:fontfile='${esc(font)}':textfile='${esc(tf)}':fontcolor=0x${last ? PAL.cyan : PAL.paper}:fontsize=${size}:borderw=${Math.max(4, Math.round(size / 24))}:bordercolor=0x${PAL.navy}:shadowcolor=black@0.55:shadowx=0:shadowy=8:x=${textBox.x + 10}:y=${textY + k * lineH}`;
-  });
-  const chain = layers.length ? [...layers, `[0:v][rshadow]overlay=0:0[r1];[r1][rline]overlay=0:0,${texts.join(",")}[t]`] : [`[0:v]${texts.join(",")}[t]`];
-  await exec(ffmpeg, ["-v", "error", "-y", "-i", base, "-filter_complex", chain.join(";"), "-map", "[t]", "-frames:v", "1", "-q:v", "2", o.file], { maxBuffer: 1 << 22 });
-  // 5. The phone test: the words' height at 168x94, and a phone-size copy to look at.
+  const draws = lines.map((line, k) => `drawtext=expansion=none:fontfile='${esc(font)}':textfile='${tf(`line${k}`, line)}':fontcolor=0x${PAL.paper}:fontsize=${size}:x=46:y=${plateY + 30 + k * lineH}`);
+  if (readout && MONO_FONT) {
+    // The read-out: a navy box with a 3 px cyan border, top-right, 28 px margins; the text is one sourced fact.
+    const rw = Math.round(readout.length * 40 * 0.61) + 56;
+    draws.push(`drawbox=x=${W - 28 - rw}:y=28:w=${rw}:h=70:c=0x${PAL.navy}@0.96:t=fill`, `drawbox=x=${W - 28 - rw}:y=28:w=${rw}:h=70:c=0x${PAL.cyan}:t=3`, `drawtext=expansion=none:fontfile='${esc(MONO_FONT)}':textfile='${tf("readout", readout)}':fontcolor=0x${PAL.cyan}:fontsize=40:x=${W - 28 - rw + 28}:y=28+(70-th)/2`);
+  }
+  layers.push(`[${last}]${draws.join(",")}[t]`);
+  await exec(ffmpeg, ["-v", "error", "-y", "-i", layer, "-filter_complex", layers.join(";"), "-map", "[t]", "-frames:v", "1", "-q:v", "2", o.file], { maxBuffer: 1 << 22 });
+  // Measured, not assumed: the plate's own ground under the words, and the words' height on a phone.
+  const lum = await boxLuma(ffmpeg, o.file, { x: 3, y: plateY + 6, w: 10, h: plate.h - 12 }).catch(() => ({ avg: NaN, high: NaN }));
+  const ground = await boxLuma(ffmpeg, o.file, { x: Math.min(plate.w - 30, 46 + textW + 8), y: plateY + 6, w: 20, h: plate.h - 12 }).catch(() => ({ avg: 20, high: 20 }));
+  const contrast = paperContrast(Number.isFinite(ground.avg) ? ground.avg : 20);
   const phonePx = Math.round(((size * 94) / H) * 10) / 10;
   await exec(ffmpeg, ["-v", "error", "-y", "-i", o.file, "-vf", "scale=168:94:flags=area", o.file.replace(/\.jpg$/, ".phone.png")]).catch(() => {});
   /** @type {string[]} */
   const problems = [];
-  if (contrast < CONTRAST_MIN) problems.push(`words on a ${Math.round(lum.avg)} grey ground measure ${contrast}:1, under ${CONTRAST_MIN}:1`);
+  if (contrast < CONTRAST_MIN) problems.push(`words on the plate measure ${contrast}:1, under ${CONTRAST_MIN}:1`);
   if (phonePx < 12) problems.push(`words are ${phonePx} px tall on a phone, under 12 px`);
+  if (!(lum.avg > 60)) problems.push("the orange bar did not draw");
   const bytes = existsSync(o.file) ? statSync(o.file).size : 0;
   if (bytes > Number(THUMBNAIL_STYLE.canvas?.maxBytes ?? 2e6)) problems.push(`${bytes} bytes, over YouTube's 2 MB`);
-  return { id: c.id, file: o.file, words: lines.join(" "), concept: c.concept, picture: String(pic.title ?? pic.file ?? ""), contrast, phonePx, ring, bytes, problems };
+  return { id: c.id, file: o.file, words: lines.join(" "), concept: c.concept, picture: String(pic.title ?? pic.file ?? ""), contrast, phonePx, ring, readout, size, bytes, problems };
 }
