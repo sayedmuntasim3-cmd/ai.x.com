@@ -384,6 +384,8 @@ jobs:
           set -a; . "$RUNNER_TEMP/film-timing.env"; set +a
           mkdir -p run
           node -e 'const e=process.env,n=(k)=>e[k]?Number(e[k]):null,m=(a,b)=>a!=null&&b!=null?Math.round((b-a)/6)/10:null;const t={listenAndPlan:m(n("t0"),n("words")),pictures:m(n("words"),n("pictures")),prepare:m(n("pictures")??n("words"),n("prepare")),renderParts:n("parts")??null};require("fs").writeFileSync("run/film-timing.json",JSON.stringify(t,null,1));console.log("Minutes per stage: "+JSON.stringify(t))' | tee -a "$GITHUB_STEP_SUMMARY"
+          # Box 11: the same minutes against the plan for a 9-minute voice (engine/src/stage-budget.mjs), run/stage-budget.json.
+          node --input-type=module -e 'import { stageReport } from "./engine/src/stage-budget.mjs"; import { readFileSync, writeFileSync } from "node:fs"; const t=JSON.parse(readFileSync("run/film-timing.json","utf8")); const r=stageReport({listenAndPlan:t.listenAndPlan,prepare:t.prepare}); writeFileSync("run/stage-budget.json",JSON.stringify({measured:t,plan:r},null,1)); console.log("Stage budget: "+r.stages.filter(s=>s.actual!==null).map(s=>s.stage+" "+s.actual+" of "+s.planned+" min").join(", ")+"; worst: "+(r.worst||"none"))' | tee -a "$GITHUB_STEP_SUMMARY"
           # The picture pass reports its own split (download, embed, search) in run/rank-C1.json.
           [ -f run/rank-C1.json ] && node -e 'const r=require("./run/rank-C1.json").summary;console.log("Pictures: "+JSON.stringify({seconds:r.seconds,candidates:r.candidates,textDecided:r.textDecided,searchPlan:r.searchPlan}))' | tee -a "$GITHUB_STEP_SUMMARY" || true
       - name: Which module ran in this film (V8 coverage)
