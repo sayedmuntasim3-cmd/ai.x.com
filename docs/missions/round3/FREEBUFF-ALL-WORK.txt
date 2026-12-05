@@ -44,6 +44,7 @@ ORDER:
 6. BIG-7-proof-sharpness-reliability.txt:
    - PART 2 (thumbnails): SKIP it if docs/missions/round3/BIG-7 says "Taken by THUMBNAIL STUDIO" and its PR is merged. Otherwise do it first.
    - Then Part 1 (proof loop on 3 real films), Part 3 (sharp pictures + 2.5D parallax), Part 4 (nothing fails silently, free brain keys health).
+6b. BIG-8-hold-every-viewer.txt, all 4 parts: after the click, hold the viewer to the end the way the world's top channels do (measured holding craft, holding rules in every film, a predicted holding curve that gates release). Build on retention-proxy, opening-hook, open-loops and BIG-5 Part 4; no second module.
 7. FOREVER LOOP (when all above is merged): the platform must improve without anyone.
    - Run voice-film.yml on the voices in docs/voices one by one.
    - Read each film's film.proof.md and score card.

@@ -1,0 +1,61 @@
+ONE BIG TASK: AFTER THE CLICK, HOLD THE VIEWER TO THE END, AS THE WORLD'S TOP DOCUMENTARY CHANNELS DO
+Repo: sayedmuntasim3-cmd/ai.x.com. Latest main. Read CLAUDE.md, docs/AGENT_MAP.md, WORK-BOARD.md, REMAINING-WORK.md first.
+Parts in order, one PR each, never stop between parts. PR, CI green, preview 200 on /, /studio/ and /api/health, merge, check production.
+Delete nothing. Free only. Never lower a threshold. Never change the landing look. Never promise views.
+REUSE FIRST. This builds ON what exists. Grep first and extend; never write a second module:
+- engine/src/opening-hook.mjs, open-loops.mjs, retention-proxy.mjs (wired into the voice Boss round by PR #231);
+- engine/src/voice-boss.mjs, shot-plan.mjs, pacing.mjs, edit-director.mjs, script-agents.mjs (audience-first-minute);
+- engine/src/craft-ledger.mjs + engine/data/craft-ledger.json;
+- BIG-5 Part 4 (attention every 5 s) and BIG-6 Part 1 (the top films' measured visual recipe), which come before this task;
+- render/music-kit.mjs and sound-kit.mjs.
+Do this after BIG-6, BIG-3 polish and BIG-5.
+
+THE OWNER RECORDS THE WORDS. The film must make them impossible to leave. Never rewrite or reorder his narration: the picture, graphics, sound and edit do the work. The script coach (BIG-4) only advises before he records.
+
+PART 1. Measure how the top films hold viewers (facts, not guesses)
+- From the craft ledger's 30 top films, use the BIG-6 Part 1 frames and the public caption tracks.
+- Measure per film:
+  - seconds to the first sight of the disaster;
+  - seconds to the first stake (deaths, money, danger);
+  - whether the opening shows the thumbnail's picture or promise, and by which second;
+  - open loops per minute, and the seconds until each loop is paid;
+  - re-hook spacing;
+  - the longest stretch with no new fact;
+  - the longest stretch with no visual change;
+  - pattern interrupts per minute (punch-in, map move, archive→animation switch, sound hit, silence beat);
+  - on-screen clocks and timelines ("4 hours before");
+  - chapter cards;
+  - the ending (when the last new fact lands, and the end-screen length).
+- Store them as targets in craft-ledger.json, and refresh them in the Monday youtube-watch job.
+
+PART 2. The holding rules, applied to every voice film automatically
+- Thumbnail → film continuity: the thumbnail's picture or its promise is on screen within the first 15 s (top films keep the click's promise at once).
+- Flash-forward cold open: when the opening lines tell the backstory, the first 3-8 s show the disaster's most striking TRUE picture or its animation under the voice, then return. This is the picture only; his words never move.
+- Every open loop the narration opens gets a visible marker (question card / freeze). Its payoff gets a matching visual answer. Loops still unpaid at the end are reported to the script coach.
+- Pattern interrupt at the measured rate: punch-in, map move, archive→animation, a sound hit on a reveal, one beat of silence before the biggest reveal.
+- An on-screen clock or timeline when the narration counts time toward the disaster.
+- A chapter card at every chapter (the upload kit already has the chapters), with a re-hook visual.
+- Human stakes with respect: the names and photos of the people, when the sources give them; never a fake face.
+- Music arc per chapter (tension rising into each reveal, a drop on the reveal), built on music-kit. Duck under the voice. Never louder than the voice.
+- No "slow zone": no stretch longer than the measured target without a new fact on screen (a number card, a map, a document, an animation step).
+- The ending: the last 20 s carry the strongest closing image and an end-screen-safe area for the next-video card. No early "outro" drop.
+
+PART 3. The retention gate (predict before release, as close as code can)
+- Extend retention-proxy.mjs into a predicted holding curve per 5 s for the whole film, from the Part 2 events, the BIG-5 attention points and the BIG-6 picture match.
+- Compare it with the Part 1 targets. A window below target goes to voice-boss.mjs to be re-planned once (stronger picture, animation, card, interrupt or sound).
+- Fail the release when the predicted first-30 s hold or the midpoint hold is below target after the re-plan, with a plain reason in en + bn.
+- Show the curve on the film page and in delivery.md.
+- After publish, BIG-4 Part 3's real retention replaces the prediction, and its lessons tune these rules (weighted above other channels after 3 films).
+
+PART 4. Proof and report
+- Run real voice films for Hyatt, Deepwater and Tacoma.
+- Watch the first 60 s and the midpoint frame by frame. Compare every Part 1 measure with the targets.
+- Write docs/missions/round3/HOLD-LOG.md with before/after numbers and what is still below the top films.
+- Update AGENT_MAP.md, AGENTS_AT_WORK.md and the WORK-BOARD.
+- Checks: npm test; cd engine && npm run typecheck; npm run check; cd engine && npm run sync.
+
+DONE MEANS
+- The top films' holding craft is measured and stored, and refreshed every Monday.
+- Every voice film applies the holding rules automatically.
+- A predicted holding curve gates release. The real retention feeds back after upload.
+- 3 real films meet the targets, shown with numbers. The PRs are merged with production checked.
