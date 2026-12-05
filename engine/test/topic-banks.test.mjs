@@ -172,3 +172,14 @@ test("bankTrusted: the film's own bank picture named in its own record is truste
   assert.equal(bankTrusted(dw, "Deepwater Horizon"), true);
   assert.equal(bankTrusted({ ...dw, title: "oil rig at sea" }, "Deepwater Horizon"), false);
 });
+
+test("box 1: a record whose own category names the event is trusted; another Hyatt or plain stock is not", async () => {
+  const { bankTrusted, recordTrusted, bankMediaResult } = await import("../src/topic-banks.mjs");
+  const film = "Hyatt Regency walkway collapse, Kansas City, 1981";
+  const fig = bankMediaResult({ id: "a", title: "Figure 5.6", caption: "Scope and content: rods and beams.", categories: ["Hyatt Regency walkway collapse", "PD US NIST"], file: "a.jpg" }, { topic: "hyatt-regency-walkway" });
+  assert.deepEqual(fig.categories, ["Hyatt Regency walkway collapse", "PD US NIST"]);
+  assert.equal(bankTrusted(fig, film), true);
+  assert.equal(recordTrusted({ source: "wikimedia", title: "File:x.jpg", categories: ["Hyatt Regency walkway collapse"] }, film), true);
+  assert.equal(recordTrusted({ source: "wikimedia", title: "Hyatt Regency Lake Tahoe lobby" }, film), false);
+  assert.equal(recordTrusted({ source: "pixabay", title: "hyatt regency walkway collapse" }, film), false);
+});
