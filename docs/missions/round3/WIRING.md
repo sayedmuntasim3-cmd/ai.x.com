@@ -124,6 +124,15 @@ self-test film (the words are the workflow's lighthouse sample, the pictures fol
 - **The designed moment works:** `SC0005-2` carries the "Augustin Fresnel" overlay on the picture.
 - **The critic blocks this film** (3 logo shots) and the master gate blocks it (`master.warnings`).
 
+## New wirings (task 15, 5 Dec 2026)
+
+| module | wired into | evidence |
+| --- | --- | --- |
+| `engine/src/autopilot.mjs` (`runAutopilot`, `draftMessage`) | `local/voice-film.mjs` main(), after pictures(): scores the film on hold.json, runs the loop, writes autopilot.json, logs draftMessage when below 8/10 | code-level wiring; needs a real film run to measure |
+| `engine/src/shot-script.mjs` (`scriptToShotScript`) | `local/voice-film.mjs` pictures(): when no hand-written shot script matches the topic, builds one from the narration and adds it to the scripts list | code-level wiring |
+| `engine/src/retention-doctor.mjs` (`classifyDips`, `lessonFromDip`) | `engine/src/voice-boss.mjs`: collectFindings classifies retention dips; exported `retentionDoctorLessons` helper | code-level wiring; unit tests pass |
+| `engine/src/sharpness.mjs` (`laplacianVariance`, `sharpnessDelta`) | already in render/voice-thumbnails.mjs (edge density); film-media candidate tie-break pending image bytes | partial |
+
 ## Not verified
 
 - Nothing in this file is unmeasured any more for these four wirings; the next unknown is the black

@@ -84,9 +84,10 @@ New in this pass:
 - `engine/src/messages.mjs`: added `autopilot.draft` message (en + bn).
 - `engine/test/autopilot.test.mjs`: 5 tests (early pass, fix rounds, early stop, draft message, constants).
 
-Still open: wiring `runAutopilot` into `local/voice-film.mjs` (the Boss round and autofix already exist
-as fix paths; the loop needs to call them). Displaying the score card on the studio film page
-(`public/studio/film.js`) using `judgeForPage()`.
+Wired (5 Dec): `runAutopilot` is now called in `local/voice-film.mjs` main() after pictures(), scoring
+on hold.json, writing autopilot.json and logging draftMessage when below 8/10. The fix paths (Boss round,
+autofix) already run inside pictures(); the loop re-scores the result.
+Still open: displaying the score card on the studio film page (`public/studio/film.js`) using `judgeForPage()`.
 
 ## Part 4 — fast and never stuck
 
