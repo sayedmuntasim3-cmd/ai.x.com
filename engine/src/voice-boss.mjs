@@ -10,6 +10,7 @@ import { msg } from "./messages.mjs";
 import { parseSceneLines } from "./scene-lines.mjs";
 import { checkOpening } from "./opening-hook.mjs";
 import { holdFindings, retentionRisks } from "./retention-proxy.mjs";
+import { classifyDips, lessonFromDip, CLASSIFICATIONS } from "./retention-doctor.mjs";
 import { DESIGNED_TYPES, GENRE_RHYTHM, HOOK, hookScore, numberLine, repairSceneTypes, setField, stakeLine } from "./shot-plan.mjs";
 
 /** The round's own bounds, on top of bossism's LIMITS.maxRevisions (one round) and LIMITS.stayScore. */
@@ -61,12 +62,31 @@ const sceneOfFinding = (f, shots) => {
 
 /**
  * Every finding of the four reporters, mapped to a scene.
- * @param {{ panel?: any, qa?: { findings?: any[] }, place?: any[], script?: any[], shots: any[], scenes: any[], hold?: any }} o
+ * @param {{ panel?: any, qa?: { findings?: any[] }, place?: any[], script?: any[], shots: any[], scenes: any[], hold?: any, dips?: any[] }} o
  * @returns {{ scene: string, source: string, code: string, detail: string, stiff: boolean }[]}
  */
 export function collectFindings(o) {
   /** @type {{ scene: string, source: string, code: string, detail: string, stiff: boolean }[]} */
   const out = [];
+  // Retention doctor (BIG-4 Part 3): classify each retention dip from the film's own data and surface
+  // the classified cause as a Boss finding, so the re-plan targets the right scenes.
+  if (Array.isArray(o?.dips) && o.dips.length) {
+    const classified = classifyDips(o.dips, (dip) => {
+      const sh = (o.shots ?? []).find((x) => x.scene === dip.scene);
+      return {
+        shotSeconds: sh?.seconds ?? null,
+        shotType: sh?.type ?? null,
+        hasTextCard: sh?.type === "kinetic-type" || sh?.type === "quote" || sh?.type === "document",
+        pictureMatchesSubject: null,
+      };
+    });
+    for (const c of classified) {
+      const scene = c.dip?.scene;
+      if (!scene) continue;
+      const cls = /** @type {any} */ (CLASSIFICATIONS)[c.classification];
+      out.push({ scene, source: "retention-doctor", code: c.classification, detail: `${cls?.label?.en ?? c.classification}: ${Math.round(c.dip?.lossPct ?? 0)}% lost at ${Math.round(c.dip?.start ?? 0)}s`, stiff: false });
+    }
+  }
   const add = (/** @type {string} */ source, /** @type {any} */ f, /** @type {string} */ code, /** @type {string} */ detail) => {
     const scene = sceneOfFinding(f, o.shots);
     if (scene) out.push({ scene, source, code, detail: String(detail ?? "").slice(0, 200), stiff: STIFF_WORDS.test(String(detail ?? "")) });
@@ -238,6 +258,15 @@ export async function bossReviewRound(o) {
   o.log?.(line);
   if (o.store) await recordDecision(o.store, { actor: "bossism", action: "voice-revision", message: msg("voice.bossReview", { findings: findings.length, shots: r.changes.length, before: fmt(base.before), after: fmt(base.after) }), reason: scenes.join(", "), round });
   return { ...base, shots: r.shots, markdown: r.markdown, hook: r.hook, panel: panelAfter, line };
+}
+
+/**
+ * Run the retention doctor on a list of dips and return the classified lessons (BIG-4 Part 3). Pure;
+ * the caller passes the dips and an optional context resolver. Returns lessons in the same order.
+ * @param {any[]} dips @param {(dip: any) => any} [contextFor]
+ */
+export function retentionDoctorLessons(dips, contextFor) {
+  return classifyDips(dips ?? [], contextFor).map((c) => lessonFromDip({ classification: c.classification, dip: c.dip }));
 }
 
 /** The short human record (boss-review.md). @param {any} r a bossReviewRound result */

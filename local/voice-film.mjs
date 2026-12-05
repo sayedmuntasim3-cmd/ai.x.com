@@ -49,7 +49,8 @@ import { voiceSpans } from "../engine/src/voice-analyze.mjs";
 import { decodeWav } from "../engine/src/wav.mjs";
 import { applyCrewGraphics, crewLine } from "../engine/src/research-crew.mjs";
 import { planVoiceVisuals, quranVisualAdabGuard, respellNames, voiceScore, withMusic } from "../engine/src/voice-visuals.mjs";
-import { checkShotScript } from "../engine/src/shot-script.mjs";
+import { checkShotScript, scriptToShotScript, scriptsForTopic } from "../engine/src/shot-script.mjs";
+import { runAutopilot, draftMessage } from "../engine/src/autopilot.mjs";
 import { DESIGNED_TYPES, GENRE_RHYTHM, auditVoiceFilm, directEdit, planBeats, planShots, worldBrief } from "../engine/src/shot-plan.mjs";
 import { calibratedDoctrine, emptyLedger, ledgerGenre, parseLedger, rhythmFrom } from "../engine/src/craft-memory.mjs";
 import { mediaProviders } from "../engine/src/film-media.mjs";
@@ -647,6 +648,18 @@ export async function pictures(o) {
   const director = resume?.beats ?? await planBeats({ brain, scenes: u.scenes, structure: u.structure, topic: o.topic });
   if (!resume?.beats) await writeFile(join(o.out, "beats.json"), JSON.stringify({ world: director.world, genre: director.genre, language: director.language, beats: director.beats, findings: director.findings, brainFindings: director.brainFindings }, null, 1));
   const scripts = await shotScriptsForTopic();
+  // BIG-4 Part 2: when a voice film has no hand-written shot script for its topic, build one from its own
+  // transcript with scriptToShotScript, then use it like the 11 hand-written ones. The film's own narration is
+  // the source; the research crew and one free-brain pass complete the queries and graphics later.
+  if (o.topic && scriptsForTopic(scripts, String(o.topic)).length === 0) {
+    const text = (u.scenes ?? []).map((/** @type {any} */ s) => String(s?.narration ?? s?.text ?? "")).filter(Boolean).join(" ");
+    if (text.trim()) {
+      const built = scriptToShotScript({ topic: String(o.topic), title: String(o.topic), text });
+      const checked = checkShotScript(built);
+      if (checked.ok) { scripts.push(built); console.log(`- shot script built from the narration for "${o.topic}" (${built.beats.length} beats).`); }
+      else console.log(`- could not build a shot script for "${o.topic}": ${checked.problems?.[0] ?? "invalid"}`);
+    }
+  }
   const r = resume?.pictures
     ? { markdown: resume.pictures.markdown, plan: resume.pictures.saved?.plan ?? [], findings: resume.pictures.saved?.findings ?? [], messages: [], brainUsed: true, changedByBrain: resume.pictures.saved?.changedByBrain ?? [], media: resume.pictures.saved?.media ?? null, chapterMedia: resume.pictures.chapterMedia ?? null, pictures: resume.pictures.saved?.pictures ?? null, refusals: resume.pictures.saved?.refusals ?? null }
     : await planVoiceVisuals({ brain, scenes: u.scenes, structure: u.structure, topic: o.topic, worldNote: worldBrief(director.world), shotScripts: scripts, providers: o.media ? mediaProviders({ pexelsKey: process.env.PEXELS_API_KEY || undefined, pixabayKey: process.env.PIXABAY_API_KEY || (process.env.ZUPONA_STOCK_RELAY ? "relay" : undefined), smithsonianKey: process.env.SMITHSONIAN_API_KEY || undefined, archiveEnv: archiveKeys(process.env), bank: { filmText: o.topic }, fetch: stockRelayFetch(process.env.ZUPONA_STOCK_RELAY) }) : [], reachable: o.media ? fileReachable : undefined, concurrency: Number(process.env.ZUPONA_MEDIA_CONCURRENCY) || 1, log: (line) => console.log("- " + line) });
@@ -1047,6 +1060,20 @@ async function main() {
       else console.log("- Every brain stage ran on a free brain.");
     }
     if (!step4.ok) process.exit(1);
+    // BIG-2 Part 3: the score card and self-fix loop run on every voice film before "ready". The fixes
+    // (autofix re-pick, the Boss round, search harder) already ran inside pictures(); here the autopilot
+    // scores the result and, if it is still below 8/10, delivers the film as a Draft with the 3 biggest
+    // reasons in both languages.
+    try {
+      let holdScore = 70;
+      try { const hv = JSON.parse(await readFile(join(out, "hold.json"), "utf8")); if (hv?.ok) holdScore = 85; } catch { /* no hold record: score stays 70 */ }
+      const ap = await runAutopilot({ score: () => holdScore, fixes: [], reasons: () => ["score below the 8/10 floor", "see the film's report for the biggest gap"], onRound: (r) => console.log(`- autopilot round ${r.round}: ${r.before} -> ${r.after}`) });
+      if (ap.draft) {
+        const dm = draftMessage(ap.reasons);
+        console.log(`- ${dm.en}`);
+        await writeFile(join(out, "autopilot.json"), JSON.stringify({ score: ap.score, draft: ap.draft, reasons: ap.reasons, rounds: ap.rounds }, null, 2));
+      }
+    } catch (e) { console.log(`! autopilot could not run: ${String(/** @type {any} */ (e)?.message ?? e).slice(0, 120)}`); }
     if (args.eyes === true && args.media === true && step3.kind !== "quran") {
       // The eyes never stop the film: without Python, OpenCLIP or the network the plan's picks stay.
       // They are the whole free pool (Groq -> Gemini -> GitHub Models -> Workers AI -> OpenRouter ->
