@@ -73,7 +73,10 @@ test("mechanismPresetFor: the sentence picks the drawing; the preventer keeps it
 
 test("geomap: the world is one vector map, the pin is a page element, and a bad place is refused", () => {
   const html = /** @type {any} */ (MOTION_TEMPLATES.geomap).html({ lat: 28.74, lon: -88.37, label: "Macondo well site in the Gulf", source: "Test" }, F);
-  assert.match(html, /id="world"/);
+  // BIG-9 Part 3: the fly-in is three vector layers (globe, country, site); fly "none" keeps exactly one.
+  assert.equal((html.match(/class="ly l\d"/g) ?? []).length, 3);
+  const one = /** @type {any} */ (MOTION_TEMPLATES.geomap).html({ lat: 28.74, lon: -88.37, label: "Macondo", fly: "none" }, F);
+  assert.equal((one.match(/class="ly l\d"/g) ?? []).length, 1);
   assert.match(html, /<svg xmlns/);
   assert.match(html, /Macondo well site in/);
   assert.doesNotMatch(html, /Macondo well site in the/, "the label is cut to four words");
