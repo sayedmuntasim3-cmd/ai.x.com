@@ -475,7 +475,8 @@
       }
      ],
      "flows": []
-    }
+    },
+    "preset": "rod-nut-pull"
    },
    "sourceNote": "NBS, 1982: the original single-rod design, and the two-rod change that doubled the load on the fourth-floor beams."
   },
@@ -858,7 +859,8 @@
       }
      ],
      "flows": []
-    }
+    },
+    "preset": "box-beam-weld"
    },
    "sourceNote": "NBS, 1982: the holes were drilled where the two channels met, the weakest point of the beam."
   },

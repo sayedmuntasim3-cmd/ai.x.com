@@ -346,7 +346,8 @@
       }
      ],
      "flows": []
-    }
+    },
+    "preset": "well"
    },
    "sourceNote": "National Commission, 2011, chapter 4: the narrow margin on Macondo."
   },
@@ -1623,11 +1624,11 @@
    "avoid": "a number the narration does not say, a number with no source",
    "graphic": {
     "template": "callout",
-    "source": "U.S. Department of Justice, BP consent decree, 2016",
+    "source": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011",
     "data": {
      "value": 20800000000,
      "text": "dollars",
-     "source": "U.S. Department of Justice, BP consent decree, 2016",
+     "source": "National Commission on the BP Deepwater Horizon Oil Spill, Report to the President, 2011",
      "suffix": " dollars"
     }
    },

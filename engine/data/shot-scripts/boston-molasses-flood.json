@@ -481,7 +481,8 @@
       }
      ],
      "flows": []
-    }
+    },
+    "preset": "tank-fatigue"
    },
    "sourceNote": "Ogden report, 1925: a fatigue crack at the manhole near the base."
   },

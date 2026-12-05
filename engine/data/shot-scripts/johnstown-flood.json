@@ -361,7 +361,8 @@
       }
      ],
      "flows": []
-    }
+    },
+    "preset": "overtopping"
    },
    "sourceNote": "ASCE, 1891: the spillway was partly blocked; a 2016 analysis found the club's changes halved the safe discharge."
   },

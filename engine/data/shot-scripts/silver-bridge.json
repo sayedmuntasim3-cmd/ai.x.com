@@ -170,7 +170,8 @@
       }
      ],
      "flows": []
-    }
+    },
+    "preset": "eyebar-crack"
    },
    "sourceNote": "NTSB, 1971: the failure began at eyebar 330 with a crack about a tenth of an inch deep."
   },

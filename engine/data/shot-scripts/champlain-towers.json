@@ -470,7 +470,8 @@
       }
      ],
      "flows": []
-    }
+    },
+    "preset": "punching-shear"
    },
    "sourceNote": "NIST, 2026: the collapse began with the failure of column-to-pool-deck connections."
   },

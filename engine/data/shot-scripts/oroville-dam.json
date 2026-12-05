@@ -162,7 +162,8 @@
       }
      ],
      "flows": []
-    }
+    },
+    "preset": "spillway-headcut"
    },
    "sourceNote": "DWR forensic report, 2018: the hillside eroded back toward the weir faster than expected."
   },

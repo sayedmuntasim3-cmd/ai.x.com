@@ -487,7 +487,8 @@
       }
      ],
      "flows": []
-    }
+    },
+    "preset": "torsional-flutter"
    },
    "sourceNote": "Federal Works Agency, 1941: self-induced torsional oscillation, now called aeroelastic flutter."
   },

@@ -10,6 +10,7 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { checkShotScript, KIT_KINDS, matchTokens } from "../engine/src/shot-script.mjs";
+import { mechanismPresetFor } from "../render/graphics/motion-kit.mjs";
 
 /** What the screen shows for a kind, from the sentence's own names. Curated beats write their own line. */
 function genericShow(kind, keys, topic) {
@@ -878,7 +879,16 @@ function buildTopic(topic, narration) {
     const noKitRecently = !beats.slice(-5).some((b) => KIT_KINDS.includes(b.kind));
     const num = !fact && noKitRecently ? numberFact(sentence, topic) : null;
     let kind = "";
-    if (fact) { fact.used = true; kind = fact.kind; }
+    if (fact) {
+      fact.used = true;
+      kind = fact.kind;
+      // A mechanism beat names the kit's drawing for its own words, so the film shows the curated
+      // mechanism preset instead of a one-off array of shapes. The written data stays as the fallback.
+      if (fact.graphic?.template === "mechanism" && !fact.graphic.preset) {
+        const preset = mechanismPresetFor(sentence) ?? mechanismPresetFor(fact.show);
+        if (preset) fact.graphic = { ...fact.graphic, preset };
+      }
+    }
     else if (num) { kind = "callout"; }
     else {
       const last = beats.slice(-3).map((b) => b.kind);
