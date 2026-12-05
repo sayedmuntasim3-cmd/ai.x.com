@@ -132,3 +132,18 @@ test("fact titles come from the film's own facts, pass the title rules, and each
   const kit = uploadKit({ topic, scenes: [{ sc: "SC0001", start: 0, end: 20, narration }], durationSeconds: 20, candidates: [topic] });
   assert.equal(kit.pairs.length, 3);
 });
+
+test("the description credits the licensed score automatically, in the words its licence asks for", async () => {
+  const { uploadKit } = await import("../src/upload-kit.mjs");
+  const narration = "About 1,600 people packed the lobby. They came to dance.";
+  const kit = uploadKit({
+    topic: "Hyatt Regency walkway collapse, Kansas City, 1981",
+    scenes: [{ sc: "SC0001", start: 0, end: 20, narration }],
+    durationSeconds: 20,
+    candidates: ["Hyatt Regency walkway collapse"],
+    music: [{ title: "The Long Walk", creator: "Kevin MacLeod", licence: "CC-BY", attribution: "“The Long Walk” Kevin MacLeod (incompetech.com), CC BY 4.0" }],
+  });
+  assert.match(kit.description, /Music\n- “The Long Walk” Kevin MacLeod \(incompetech\.com\), CC BY 4\.0/);
+  const none = uploadKit({ topic: "Hyatt Regency walkway collapse", scenes: [{ sc: "SC0001", start: 0, end: 20, narration }], durationSeconds: 20, candidates: ["Hyatt Regency walkway collapse"] });
+  assert.doesNotMatch(none.description, /\nMusic\n/);
+});
