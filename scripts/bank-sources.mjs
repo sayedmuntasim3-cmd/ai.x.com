@@ -159,6 +159,37 @@ export async function fitImage(buf, o = {}) {
 }
 
 /**
+ * Cut a picture with an ffmpeg filter and keep the result under the file cap (the newspaper close-up,
+ * BIG-10 Part 1: the crop is the asset, so the film's ordinary slow push lands on the headline).
+ * Null when ffmpeg is not there or nothing fits, which leaves the caller its whole page.
+ * @param {Buffer} buf @param {string} filter @param {{ maxBytes?: number }} [o]
+ */
+export async function cropImage(buf, filter, o = {}) {
+  const maxBytes = o.maxBytes ?? MAX_UPLOAD_BYTES;
+  const dir = await mkdtemp(join(tmpdir(), "bank-crop-"));
+  try {
+    const input = join(dir, "in.bin");
+    const output = join(dir, "out.jpg");
+    await writeFile(input, buf);
+    for (const q of [3, 5, 8, 12]) {
+      await net.run(process.env.FFMPEG_PATH || "ffmpeg", [
+        "-hide_banner", "-loglevel", "error", "-y", "-i", input, "-frames:v", "1", "-vf", filter, "-q:v", String(q), output,
+      ], { timeout: 180_000, maxBuffer: 8 * 1024 * 1024 });
+      const out = await readFile(output);
+      if (out.length <= maxBytes) {
+        const probe = probeImage(out);
+        return { buf: out, width: probe?.width ?? null, height: probe?.height ?? null, ext: "jpg" };
+      }
+    }
+    return null;
+  } catch {
+    return null;
+  } finally {
+    await rm(dir, { recursive: true, force: true }).catch(() => {});
+  }
+}
+
+/**
  * The Commons thumbnail URL of an original (`.../commons/a/ab/X.jpg` to `.../commons/thumb/a/ab/X.jpg/1920px-X.jpg`).
  * A format that a thumb renders as another type (tif, svg) gets the thumb suffix Commons uses.
  * @param {string} url @param {number} [width]
@@ -174,7 +205,8 @@ export function locIiifUrl(url, size = MAX_PICTURE_WIDTH) {
   const m = /^(https?:\/\/(?:tile\.loc\.gov\/image-services\/iiif\/[^/]+))(?:\/|$)/.exec(String(url));
   if (m) return `${m[1].replace(/^http:/, "https:")}/full/!${size},${size}/0/default.jpg`;
   // .../storage-services/service/pnp/hec/31400/31445v.jpg  ->  iiif/service:pnp:hec:31400:31445
-  const st = /^https?:\/\/tile\.loc\.gov\/storage-services\/service\/((?:[\w-]+\/)+)(\d+)[a-z]?(?:_\d+px)?\.jpg$/i.exec(String(url));
+  // (Chronicling America's newspaper pages come the same way, as .jp2: the IIIF service serves them as jpg.)
+  const st = /^https?:\/\/tile\.loc\.gov\/storage-services\/service\/((?:[\w-]+\/)+)(\d+)[a-z]?(?:_\d+px)?\.(?:jpe?g|jp2|tiff?)$/i.exec(String(url));
   return st ? `https://tile.loc.gov/image-services/iiif/service:${st[1].replace(/\/$/, "").replace(/\//g, ":")}:${st[2]}/full/!${size},${size}/0/default.jpg` : null;
 }
 
@@ -540,6 +572,94 @@ export function parseDigitalCommonwealth(data, topic, stats) {
     }));
   }
   return found;
+}
+
+/**
+ * The papers of the day (BIG-10 Part 1): a front page out of the Library of Congress's Chronicling America
+ * collection, found by the event's own words and its year. Every page it serves up to 1963 is public domain
+ * (the collection's own statement, "no known restrictions on publication"); a later page, a restricted page or
+ * one whose record claims a copyright is refused, because a licensed scan is not something this bank may hold.
+ * The OCR URL is kept beside the page so the builder can read the headline and its box (`engine/src/newspaper-shot.mjs`).
+ * @param {any} data the loc.gov collection JSON (`/collections/chronicling-america/?fo=json&at=results`)
+ * @param {any} topic @param {any} stats @param {{ maxYear?: number }} [o]
+ */
+export function parseChroniclingAmerica(data, topic, stats, o = {}) {
+  /** @type {any[]} */
+  const found = [];
+  const maxYear = Number(o.maxYear ?? NEWSPAPER_PUBLIC_DOMAIN_UNTIL);
+  for (const item of data?.results ?? []) {
+    const date = stripTags(first(item.date) ?? item.date ?? String(item.id ?? ""));
+    const year = yearOf(date);
+    // A page after 1963 is only kept when its own record says public domain; the collection scan of a later page is not a licence.
+    if (!year || Number(year) > maxYear) { bump(stats, "refusedLicence"); continue; }
+    const rights = stripTags([].concat(item.rights_advisory ?? [], item.rights_information ?? []).join(" "));
+    if (item.access_restricted === true || (/copyright(ed)?\b|all rights reserved/i.test(rights) && !/no known restrictions|public domain|unrestricted/i.test(rights))) {
+      bump(stats, "refusedLicence");
+      continue;
+    }
+    const urls = [].concat(item.image_url ?? []).map(String).filter((u) => /\/(resource|storage-services)\/|\.(jpe?g|png|jp2|tif)(#|$)/i.test(u));
+    if (!urls.length) continue;
+    const widthOf = (/** @type {string} */ u) => Number(/[#&]w=(\d+)/.exec(u)?.[1] ?? 0);
+    const ordered = [...urls].sort((a, b) => widthOf(b) - widthOf(a)).map((u) => u.split("#")[0].replace(/^http:/, "https:"));
+    const iiif = ordered.map((u) => locIiifUrl(u)).find(Boolean);
+    const files = [...(iiif ? [iiif] : []), ...ordered];
+    const pageUrl = String(item.id ?? "").replace(/^http:/, "https:");
+    const title = stripTags(first(item.title)) || `${topic.title}, ${date}`;
+    const seq = Number(/[?&]sp=(\d+)/.exec(pageUrl)?.[1] ?? 0) || Number(/page[_ -]?(\d+)/i.exec(title)?.[1] ?? 0) || 1;
+    found.push(candidate(topic, {
+      id: `loc-news-${String(item.id ?? date).replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").slice(-44)}`,
+      kind: "newspaper", title, caption: stripTags(first(item.description)).slice(0, 400),
+      credit: creditOf(newspaperNameOf(title), indexDateOf(date, title), "Library of Congress, Chronicling America", "public domain"),
+      licence: "PUBLIC-DOMAIN", licenceUrl: PD_URL, rightsStatement: rights || "Chronicling America: public domain page (to 1963)",
+      source: "chronicling-america", sourceUrl: pageUrl,
+      fileUrl: files[0], fileCandidates: files.slice(1, 3), width: null, height: null, year,
+      place: stripTags(first(item.location)).slice(0, 80),
+      newspaperName: newspaperNameOf(title), newspaperDate: indexDateOf(date, title), pageNumber: seq,
+      ocrUrl: chroniclingOcrUrl(pageUrl),
+      // The page was found by the event's own words: the builder confirms it against the headline before trusting it.
+      bankTrusted: false,
+    }));
+  }
+  return found;
+}
+
+/** The last year whose Chronicling America pages are public domain (the collection stops there). */
+export const NEWSPAPER_PUBLIC_DOMAIN_UNTIL = 1963;
+
+/**
+ * The paper's name out of a page title ("The sun. [volume] (New York [N.Y.]) 1833-1916, April 16, 1912, Page 1").
+ * @param {string} title
+ */
+export function newspaperNameOf(title) {
+  const s = stripTags(title);
+  const m = /,?\s*(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2},?\s*\d{4}/i.exec(s);
+  const name = (m ? s.slice(0, m.index) : s).replace(/,?\s*page\s+\d+\s*$/i, "").replace(/\s*[.,]+$/, "").trim();
+  return name || s.slice(0, 120);
+}
+
+/**
+ * The date line of a page: the loc.gov `date` field, or the date written into its title.
+ * @param {string} date @param {string} title
+ */
+export function indexDateOf(date, title) {
+  const own = stripTags(date);
+  if (/(January|February|March|April|May|June|July|August|September|October|November|December)/i.test(own)) return own.slice(0, 60);
+  const m = /,?\s*((?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2},?\s*\d{4})/i.exec(String(title ?? ""));
+  if (m) return m[1];
+  const iso = /\b(\d{4}-\d{2}-\d{2})\b/.exec(`${own} ${title}`)?.[1];
+  return iso || own.slice(0, 40);
+}
+
+/**
+ * The ALTO OCR file the Library of Congress publishes beside one newspaper page, from the page's own URL
+ * (`/resource/sn83030214/1912-04-16/ed-1/?sp=1`). Null when the URL is not a page.
+ * @param {string} pageUrl
+ */
+export function chroniclingOcrUrl(pageUrl) {
+  const m = /\/resource\/([^/?#]+)\/(\d{4}-\d{2}-\d{2})\/ed-(\d+)/i.exec(String(pageUrl));
+  if (!m) return null;
+  const seq = Number(/[?&]sp=(\d+)/.exec(String(pageUrl))?.[1] ?? 1) || 1;
+  return `https://chroniclingamerica.loc.gov/lccn/${m[1]}/${m[2]}/ed-${m[3]}/seq-${seq}/ocr.xml`;
 }
 
 /** The bank licence of a Flickr licence id (see the Flickr Commons rule above), or null. @param {any} id @param {boolean} commons */

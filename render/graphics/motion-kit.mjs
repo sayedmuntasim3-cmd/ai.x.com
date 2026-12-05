@@ -14,7 +14,7 @@
 // Palette: navy ground, paper ink, cyan (fluid, data), orange (the one accent), red (failure only).
 import { deflateSync } from "node:zlib";
 import { page, esc } from "./templates.mjs";
-import { mapSvg } from "../maps.mjs";
+import { mapSvg, projectPoint } from "../maps.mjs";
 
 /** @typedef {{ width: number, height: number, fps: number, seconds: number }} Frame */
 
@@ -44,7 +44,7 @@ const CHROME_CSS = `
 .gr{position:absolute;inset:0;background:url(${GRAIN_TILE});background-size:${64}px;mix-blend-mode:overlay;opacity:.16;pointer-events:none}
 .bgn{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 40%,#12283f 0%,${NAVY} 55%,#07121f 100%)}
 .bpg{position:absolute;inset:0;background-image:linear-gradient(rgba(79,209,232,.055) 1px,transparent 1px),linear-gradient(90deg,rgba(79,209,232,.055) 1px,transparent 1px);background-size:6em 6em}
-.kick{position:absolute;left:6%;top:5.6%;font:800 2.5em var(--text);letter-spacing:.16em;text-transform:uppercase;color:${TONE.cyan}}
+.kick{position:absolute;left:6%;top:7.4%;font:800 2.5em var(--text);letter-spacing:.16em;text-transform:uppercase;color:${TONE.cyan}}
 .kick i{display:block;height:.22em;width:0;background:${TONE.orange};margin-top:.55em}
 .foot{position:absolute;right:6%;bottom:5.8%;font:500 2em var(--text);color:rgba(238,240,234,.66);text-align:right;line-height:1.3}
 .vig{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 46%,transparent 52%,rgba(2,8,16,.62) 100%);pointer-events:none}
@@ -138,6 +138,100 @@ function partSvg(p) {
   }
   const lab = p.label ? `<text class="l" data-step="${p.step}" x="${p.label.x}" y="${p.label.y}" text-anchor="${p.label.anchor}">${esc(p.label.text)}</text>` : "";
   return el + lab;
+}
+
+// ---------------------------------------------------------------------------------------------- label geometry
+
+/** The label type of a mechanism drawing (`.dg text.l`): 3.1 px in the 160 x 90 box, weight 800. */
+export const MECH_LABEL_SIZE = 3.1;
+/** The label's own stroke (`stroke-width:1.1px`, paint-order stroke): each side of a box grows by half of it. */
+export const MECH_LABEL_STROKE = 1.1;
+
+/** Advance width per character, in ems, for the kit's extra-bold sans (Inter). Approximate by design: the
+ * model is there to catch a collision or a crop before a frame is rendered, not to replace the browser. */
+const ADVANCE = Object.freeze({
+  narrow: "ijltfrI.,:;'`!|()[]{}/\\",
+  wide: "mwMW@%&",
+  space: " ",
+});
+/** @param {string} c */
+function advanceOf(c) {
+  if (ADVANCE.space.includes(c)) return 0.28;
+  if (ADVANCE.narrow.includes(c)) return 0.36;
+  if (ADVANCE.wide.includes(c)) return 0.89;
+  if (/[0-9]/.test(c)) return 0.63;
+  if (/[A-Z]/.test(c)) return 0.71;
+  if (/[a-z]/.test(c)) return 0.57;
+  return 0.5;
+}
+
+/**
+ * How wide a label is, in drawing units, at the label font (with its stroke).
+ * @param {string} text @param {number} [size]
+ */
+export function labelWidth(text, size = MECH_LABEL_SIZE) {
+  let em = 0;
+  for (const c of String(text ?? "")) em += advanceOf(c);
+  return em * size + MECH_LABEL_STROKE;
+}
+
+/**
+ * The four edges of a label anchored at (x, y) in the drawing's own units: start, middle or end.
+ * @param {{ text: string, x: number, y: number, anchor?: "start" | "middle" | "end" }} label
+ */
+export function labelBoxOf(label) {
+  const size = MECH_LABEL_SIZE, pad = MECH_LABEL_STROKE / 2;
+  const w = labelWidth(label.text, size);
+  const left = label.anchor === "end" ? label.x - w : label.anchor === "middle" ? label.x - w / 2 : label.x;
+  return { left: left - pad, top: label.y - 0.78 * size - pad, right: left + w + pad, bottom: label.y + 0.26 * size + pad };
+}
+
+/**
+ * The worst-case place of a point in the frame: the kit's own slow push (`KIT_PUSH`) and drift, then the
+ * mechanism camera at its fullest (a rotation of `orbit` degrees and a scale of `1 + push`) around the box's
+ * centre. The drawing is measured where it is most likely to crop, never at its stillest frame.
+ * @param {{ x: number, y: number }} p @param {{ orbit?: number, push?: number }} [cam]
+ * @returns {{ x: number, y: number }}
+ */
+export function worstCasePoint(p, cam = {}) {
+  const cx = MECH_BOX.width / 2, cy = MECH_BOX.height / 2;
+  // CSS translate percentages on the stage are of the frame's own size: 0.35 % across, 0.25 % down.
+  const dx = 0.0035 * MECH_BOX.width, dy = 0.0025 * MECH_BOX.height;
+  const s = (1 + KIT_PUSH) * (1 + Math.max(0, Math.min(0.06, Number(cam.push) || 0)));
+  const a = ((Math.max(-4, Math.min(4, Number(cam.orbit) || 0))) * Math.PI) / 180;
+  const x0 = (Number(p.x) - cx) * s + dx, y0 = (Number(p.y) - cy) * s + dy;
+  return { x: cx + x0 * Math.cos(a) - y0 * Math.sin(a), y: cy + x0 * Math.sin(a) + y0 * Math.cos(a) };
+}
+
+/**
+ * Every label of a mechanism spec, in the frame's pixels, where it lands at its worst: the place a crop or a
+ * collision would show. Pure, so a render-free test can gate the drawing.
+ * @param {{ parts?: any[], cam?: { orbit?: number, push?: number } }} spec
+ * @param {{ width?: number, height?: number }} [o]
+ * @returns {{ text: string, step: number, box: { left: number, top: number, right: number, bottom: number } }[]}
+ */
+export function mechanismLabels(spec, o = {}) {
+  const width = o.width ?? 1920, height = o.height ?? 1080;
+  const kx = width / MECH_BOX.width, ky = height / MECH_BOX.height;
+  /** @type {{ text: string, step: number, box: { left: number, top: number, right: number, bottom: number } }[]} */
+  const out = [];
+  for (const part of spec?.parts ?? []) {
+    const label = part?.label;
+    if (!label || !String(label.text ?? "").trim()) continue;
+    const box = labelBoxOf(label);
+    const corners = [{ x: box.left, y: box.top }, { x: box.right, y: box.top }, { x: box.left, y: box.bottom }, { x: box.right, y: box.bottom }].map((p) => worstCasePoint(p, spec?.cam));
+    out.push({
+      text: String(label.text),
+      step: Number(part.step ?? 0),
+      box: {
+        left: Math.min(...corners.map((p) => p.x)) * kx,
+        right: Math.max(...corners.map((p) => p.x)) * kx,
+        top: Math.min(...corners.map((p) => p.y)) * ky,
+        bottom: Math.max(...corners.map((p) => p.y)) * ky,
+      },
+    });
+  }
+  return out;
 }
 
 // ---------------------------------------------------------------------------------------------- mechanism primitives
@@ -324,7 +418,7 @@ export function beatTime(t, at, hold = 1.2) {
 }
 
 /** The freeze beat before anything else, so every part of the drawing reads the held time. */
-const FREEZE_JS = `let t0=t;const H=D.beat?D.beat.hold:0,A=D.beat?D.beat.at:-1;if(H>0){if(t>=A+H)t-=H;else if(t>=A)t=A;}`;
+const FREEZE_JS = `let t0=t;const H=D.beat?D.beat.hold:0,A=D.beat?(.5+Math.min(D.n-1,D.beat.at)*((T-1.3)/D.n)):-1;if(H>0){if(t>=A+H)t-=H;else if(t>=A)t=A;}`;
 
 /**
  * The camera (a slow orbit or push over the whole drawing), the reveal (the shell cut away, seen through,
@@ -382,7 +476,7 @@ export const MECHANISM = {
 .dg text.l{font:800 3.1px var(--text);fill:${TONE.paper};paint-order:stroke;stroke:${NAVY};stroke-width:1.1px;stroke-linejoin:round;opacity:0}
 .cap{position:absolute;left:6%;bottom:9.5%;font:800 5.4em var(--display);color:#EEF0EA;opacity:0;letter-spacing:-.01em;text-shadow:0 .08em .5em rgba(0,0,0,.6)}
 .pips{position:absolute;left:6%;bottom:5.8%;display:flex;gap:.7em}.pips b{width:3.2em;height:.4em;background:rgba(238,240,234,.2);border-radius:.2em}
-.fz{position:absolute;left:0;right:0;top:12%;text-align:center;font:800 4.6em var(--display);letter-spacing:.02em;color:${TONE.red};text-shadow:0 .08em .6em rgba(0,0,0,.85);opacity:0}`,
+.fz{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;max-width:88%;top:12%;text-align:center;font:800 4.6em var(--display);letter-spacing:.02em;color:${TONE.red};text-shadow:0 .08em .6em rgba(0,0,0,.85);opacity:0}`,
       seek: `${FREEZE_JS}${KICK_JS}
 ${DRAW_JS}
 const N=D.n,intro=.5,tail=.8,w=(T-intro-tail)/N;
@@ -402,7 +496,7 @@ export const MECH_PRESETS = {
     dy: 6,
     steps: ["Sealed well", "Cement holds back", "Pressure builds below", "Barrier fails"],
     parts: [
-      { kind: "line", x1: 8, y1: 24, x2: 152, y2: 24, tone: "steel", step: 0, label: { text: "Seabed", x: 10, y: 21.5 } },
+      { kind: "line", x1: 8, y1: 24, x2: 152, y2: 24, tone: "steel", step: 0, label: { text: "Seabed", x: 16, y: 21.5 } },
       { kind: "line", x1: 70, y1: 24, x2: 70, y2: 74, tone: "steel", step: 0, w: 0.9, label: { text: "Casing", x: 66, y: 56, anchor: "end" } },
       { kind: "line", x1: 90, y1: 24, x2: 90, y2: 74, tone: "steel", step: 0, w: 0.9 },
       { kind: "rect", x: 77, y: 14, width: 6, height: 60, tone: "cyan", step: 0, fill: 0.3, label: { text: "Drill pipe", x: 96, y: 46 } },
@@ -452,7 +546,7 @@ export const MECH_PRESETS = {
     title: "One rod, two walkways",
     steps: ["Ceiling and rod", "Two walkways hung", "One nut takes both", "Connection fails"],
     parts: [
-      ...PARTS.beam({ x: 24, y: 8, len: 112, w: 1.4, label: { text: "Atrium ceiling", x: 26, y: 6 } }),
+      ...PARTS.beam({ x: 24, y: 8, len: 112, w: 1.4, label: { text: "Atrium ceiling", x: 26, y: 11.5 } }),
       ...PARTS.rod({ x1: 80, y1: 8, x2: 80, y2: 82, w: 1, step: 0, failAt: 3, label: { text: "One rod", x: 84, y: 16 } }),
       ...PARTS.deck({ x: 52, y: 30, width: 56, step: 1, label: { text: "Upper walkway", x: 110, y: 33 } }),
       ...PARTS.deck({ x: 52, y: 56, width: 56, step: 1, label: { text: "Lower walkway", x: 110, y: 59 } }),
@@ -513,7 +607,7 @@ export const MECH_PRESETS = {
       { kind: "path", d: "M24,38 L136,38 L136,44 L24,44 Z", tone: "cyan", step: 0, w: 0.9, fill: 0.3, failAt: 3, to: { d: "M24,32 L136,44 L136,50 L24,42 Z", step: 2 }, label: { text: "Bridge deck", x: 140, y: 40, anchor: "end" } },
       ...PARTS.beam({ x: 20, y: 18, len: 3, vertical: true }),
       ...PARTS.beam({ x: 137, y: 18, len: 3, vertical: true }),
-      ...PARTS.pressureArrow({ x1: 8, y1: 30, x2: 26, y2: 32, step: 1, label: { text: "Wind", x: 8, y: 27 } }),
+      ...PARTS.pressureArrow({ x1: 8, y1: 30, x2: 26, y2: 32, step: 1, label: { text: "Wind", x: 20, y: 26 } }),
       ...PARTS.pressureArrow({ x1: 8, y1: 40, x2: 26, y2: 42, step: 1 }),
       ...PARTS.pressureArrow({ x1: 8, y1: 50, x2: 26, y2: 52, step: 1 }),
       ...PARTS.crack({ x: 60, y: 40, len: 40, angle: 12, jag: 8, amp: 1.2, step: 3, failAt: 3 }),
@@ -602,9 +696,9 @@ export const MECH_PRESETS = {
     steps: ["Stack on seabed", "Rams ready", "Pipe buckled", "Rams cannot cut"],
     parts: [
       { kind: "rect", x: 58, y: 26, width: 46, height: 52, tone: "steel", step: 0, fill: 0.18, label: { text: "BOP stack", x: 108, y: 40 } },
-      { kind: "line", x1: 8, y1: 22, x2: 152, y2: 22, tone: "steel", step: 0, w: 0.9, label: { text: "Seabed", x: 10, y: 19 } },
+      { kind: "line", x1: 8, y1: 22, x2: 152, y2: 22, tone: "steel", step: 0, w: 0.9, label: { text: "Seabed", x: 16, y: 19 } },
       { kind: "rect", x: 76, y: 4, width: 10, height: 66, tone: "cyan", step: 0, fill: 0.28, label: { text: "Riser", x: 92, y: 12 } },
-      { kind: "rect", x: 60, y: 38, width: 42, height: 6, tone: "orange", step: 1, fill: 0.4, label: { text: "Shear rams", x: 108, y: 42 } },
+      { kind: "rect", x: 60, y: 38, width: 42, height: 6, tone: "orange", step: 1, fill: 0.4, label: { text: "Shear rams", x: 108, y: 52 } },
       { kind: "path", d: "M81,70 L81,54 L77,44 L85,36 L81,26", tone: "red", step: 2, w: 1, label: { text: "Buckled pipe", x: 24, y: 60 } },
       { kind: "rect", x: 58, y: 72, width: 12, height: 8, tone: "orange", step: 3, fill: 0.3, label: { text: "Dead battery", x: 24, y: 78 } },
     ],
@@ -686,7 +780,7 @@ export const MECH_PRESETS = {
     title: "Fatigue at the manhole",
     steps: ["Filled and emptied", "Wall flexes", "Crack at manhole", "Wall tears open"],
     parts: [
-      ...PARTS.plate({ x: 40, y: 18, width: 16, height: 58, fill: 0.3, label: { text: "Tank wall", x: 22, y: 24, anchor: "end" } }),
+      ...PARTS.plate({ x: 40, y: 18, width: 16, height: 58, fill: 0.3, label: { text: "Tank wall", x: 36, y: 24, anchor: "end" } }),
       ...PARTS.bolt({ cx: 48, cy: 48, r: 5, tone: "orange", step: 1, label: { text: "Manhole", x: 60, y: 56 } }),
       ...PARTS.pressureArrow({ x1: 20, y1: 36, x2: 36, y2: 36, step: 2 }),
       ...PARTS.pressureArrow({ x1: 20, y1: 58, x2: 36, y2: 58, step: 2, label: { text: "Repeated cycles", x: 18, y: 66 } }),
@@ -729,9 +823,9 @@ export const MECH_PRESETS = {
     steps: ["Reservoir rises", "No relief pipes", "Water overtops", "Face erodes"],
     parts: [
       ...PARTS.damBody({ x: 44, y: 20, width: 56, height: 56, crest: 0.55, label: { text: "South Fork Dam", x: 46, y: 16 } }),
-      ...PARTS.plate({ x: 44, y: 74, width: 80, height: 6, fill: 0.4, step: 0, label: { text: "Downstream toe", x: 90, y: 82 } }),
+      ...PARTS.plate({ x: 44, y: 74, width: 80, height: 6, fill: 0.4, step: 0, label: { text: "Downstream toe", x: 90, y: 80 } }),
       ...PARTS.crack({ x: 52, y: 72, len: 24, angle: 250, jag: 6, amp: 1.2, step: 3, failAt: 3 }),
-      ...PARTS.loadArrow({ x: 40, y: 30, n: 2, spread: 8, step: 1, label: { text: "Rising water", x: 18, y: 26, anchor: "end" } }),
+      ...PARTS.loadArrow({ x: 40, y: 30, n: 2, spread: 8, step: 1, label: { text: "Rising water", x: 38, y: 26, anchor: "end" } }),
     ],
     flows: [{ d: "M50,22 C52,38 54,54 50,72", step: 2, tone: "cyan", speed: 0.6, w: 0.9 }],
   },
@@ -798,40 +892,97 @@ export function mechanismPresetFor(text) {
   return null;
 }
 
-/** A preset as a spec for a graphic shot, with the sentence's own words as the caption trail. @param {keyof typeof MECH_PRESETS} name @param {{ source?: string }} [o] */
+/**
+ * A preset as a spec for a graphic shot, with the sentence's own words as the caption trail. Every curated
+ * drawing gets the kit's two moves unless it asks for its own (BIG-3 polish, 5 Dec): a slow camera orbit and
+ * push (`.dg` turns a little and comes closer, so a drawing is never a flat still) and a freeze-label-resume
+ * beat on the failing step (the drawing holds on the moment it gives way, the failing part is named, then the
+ * motion carries on). A preset that names its own `cam`, `beat` or `reveal` keeps it exactly.
+ * @param {keyof typeof MECH_PRESETS} name @param {{ source?: string }} [o] */
 export function presetSpec(name, o = {}) {
-  return { ...structuredClone(MECH_PRESETS[name]), ...(o.source ? { source: o.source } : {}) };
+  const spec = /** @type {any} */ (structuredClone(MECH_PRESETS[name]));
+  if (!spec.cam) spec.cam = { orbit: 1.2, push: 0.012 };
+  if (spec.beat === undefined) {
+    const failing = (spec.parts ?? []).find((/** @type {any} */ p) => p.failAt !== undefined);
+    if (failing) {
+      const named = (spec.parts ?? []).find((/** @type {any} */ p) => p.failAt === failing.failAt && p.label?.text);
+      spec.beat = { at: failing.failAt, hold: 0.7, label: named?.label?.text ?? "" };
+    }
+  }
+  return { ...spec, ...(o.source ? { source: o.source } : {}) };
 }
 
 // ---------------------------------------------------------------------------------------------- geomap
 
+/**
+ * BIG-9 Part 3: the map fly-in's three stages, globe to country to site, and the one style every map in a
+ * film uses (the same place always comes back in the same style, because the style is this constant and the
+ * drawing is a pure function of `{lat, lon}`). Never a second map module: this is the kit's GEOMAP.
+ */
+export const MAP_STYLE = Object.freeze({
+  spans: Object.freeze([300, 60, 13]),
+  zoom: Object.freeze([[1, 2.6], [1.8, 1.15], [2.4, 1]]),
+  /** The share of the clip each stage is on screen, and the crossfade between them. */
+  windows: Object.freeze([[0, 0.46], [0.28, 0.74], [0.58, 1]]),
+  fade: 0.1,
+});
+
 export const GEOMAP = {
   seconds: 6,
-  /** @param {{ lat: number, lon: number, label?: string, context?: string, source?: string }} d @param {Frame} f */
+  /**
+   * @param {{ lat: number, lon: number, label?: string, context?: string, source?: string,
+   *   route?: { lat: number, lon: number }[], flow?: boolean, fly?: "globe" | "none" }} d @param {Frame} f
+   */
   html(d, f, alpha = false) {
     const lat = Number(d.lat), lon = Number(d.lon);
     if (!(Math.abs(lat) <= 90 && Math.abs(lon) <= 180)) throw new Error("geomap: lat and lon are required");
-    const K = 4, FINAL_DEG = 13;
+    const K = 4, FINAL_DEG = MAP_STYLE.spans[2];
     // One vector map four times the frame, so the whole zoom is crisp; the page scales it down to the region and back up to the site.
-    const svg = mapSvg({ lat, lon, width: f.width * K, height: f.height * K, spanDeg: FINAL_DEG * K })
+    const style = (/** @type {string} */ svg) => svg
       .replace(/<g transform="translate\([^"]*\)">[\s\S]*?<\/g>(?=<\/svg>)/, "")
       .replaceAll("#bef264", TONE.cyan).replace("#11252a", "#12283f").replace("#070f11", "#07121f").replace("#26402f", "#16394a").replace("#1a2a23", "#12283a").replace("#3b5a4a", "#3a6a86");
+    // The fly-in: the globe, then the country, then the site, each layer drawn around the same place and
+    // scaled into the next. `fly: "none"` keeps the older one-raster zoom for a shot that has no room for it.
+    const stages = d.fly === "none" ? [FINAL_DEG] : MAP_STYLE.spans;
+    const layers = stages.map((span, i) => `<div class="ly l${i}" data-i="${i}">${style(mapSvg({ lat, lon, width: f.width * K, height: f.height * K, spanDeg: span }))}</div>`).join("");
+    // A route or a flow line (a flood path, a ship track): drawn on the site layer's own projection, so it
+    // starts and ends exactly on the places it names.
+    const route = Array.isArray(d.route) ? d.route.filter((p) => Number.isFinite(Number(p?.lat)) && Number.isFinite(Number(p?.lon))) : [];
+    const layer = { lat, lon, width: f.width, height: f.height, spanDeg: FINAL_DEG };
+    const pts = [{ lat, lon }, ...route].map((p) => projectPoint(layer, Number(p.lat), Number(p.lon)));
+    const line = pts.length > 1
+      ? `<svg class="rt" width="${f.width}" height="${f.height}" viewBox="0 0 ${f.width} ${f.height}"><path class="rtr" pathLength="1" d="${pts.map((p, i) => `${i ? "L" : "M"}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join("")}" fill="none" stroke="${TONE.cyan}" stroke-width="${Math.max(3, f.height * 0.006)}" stroke-linecap="round" stroke-linejoin="round" style="stroke-dasharray:1 1.02;stroke-dashoffset:1"/></svg>`
+      : "";
     const label = cap4(d.label ?? "");
     const ns = lat >= 0 ? "N" : "S", ew = lon >= 0 ? "E" : "W";
     const coord = `${Math.abs(lat).toFixed(2)}°${ns}  ${Math.abs(lon).toFixed(2)}°${ew}`;
     const body = chrome({ kicker: d.context ? cap4(d.context) : "Location", foot: [d.source ? `Source: ${d.source}` : "", "Map: Natural Earth (public domain)"] },
-      `<div id="world" style="position:absolute;left:50%;top:50%;width:${f.width * K}px;height:${f.height * K}px;transform:translate(-50%,-50%) scale(${1 / K});transform-origin:50% 50%;will-change:transform">${svg}</div>`
+      layers + line
       + `<div class="pin"><i class="r r0"></i><i class="r r1"></i><i class="r r2"></i><b></b></div>`
       + `<div class="tag"><div class="nm">${esc(label)}</div><div class="co">${esc(coord)}</div></div>`);
-    return kitPage({ frame: f, alpha, data: { K }, body, ground: "night",
+    const zoom = d.fly === "none" ? [[1, 1]] : MAP_STYLE.zoom;
+    const windows = d.fly === "none" ? [[0, 1]] : MAP_STYLE.windows;
+    return kitPage({ frame: f, alpha, data: { K, S: stages.length, Z: zoom, W: windows, fade: MAP_STYLE.fade, flow: Boolean(d.flow), route: pts.length > 1 }, body, ground: "night",
       css: `${CHROME_CSS}
+.ly{position:absolute;left:50%;top:50%;width:${f.width * K}px;height:${f.height * K}px;transform:translate(-50%,-50%) scale(${1 / K});transform-origin:50% 50%;will-change:transform,opacity;opacity:0}
+.ly svg{display:block;width:100%;height:100%}
+.rt{position:absolute;left:0;top:0;pointer-events:none}
 .pin{position:absolute;left:50%;top:50%;width:0;height:0;opacity:0}.pin b{position:absolute;left:-1.1em;top:-1.1em;width:2.2em;height:2.2em;border-radius:50%;background:${TONE.orange};box-shadow:0 0 0 .35em rgba(11,27,46,.8),0 0 2.4em ${TONE.orange}}
 .pin .r{position:absolute;left:-5em;top:-5em;width:10em;height:10em;border-radius:50%;border:.28em solid ${TONE.orange};opacity:0}
 .tag{position:absolute;left:calc(50% + 4em);top:calc(50% - 8.4em);opacity:0}
 .tag .nm{font:800 6.4em var(--display);color:#EEF0EA;text-shadow:0 .06em .4em rgba(0,0,0,.85);line-height:1}
 .tag .co{margin-top:.5em;font:700 2.5em var(--text);letter-spacing:.14em;color:${TONE.cyan};text-shadow:0 .1em .4em rgba(0,0,0,.9)}`,
+      // The stages cross-fade while each one keeps zooming: globe -> country -> site, the pin and its place
+      // name landing on the last one, and a route or flow line drawing in over the site.
       seek: `${KICK_JS}
-const z=ease('inOut',seg(t,.6,T-1.5));const s=(1/D.K)*Math.pow(D.K,z);$('#world').style.transform='translate(-50%,-50%) scale('+s+')';
+const N=D.S;
+$$('.ly').forEach((e,i)=>{const w=D.W[i],z=D.Z[i];
+  const inn=i===0?1:ease('out',seg(t,w[0],w[0]+D.fade));
+  const out=i<N-1?ease('inOut',seg(t,w[1]-D.fade,w[1])):0;
+  e.style.opacity=String(Math.max(0,inn*(1-out)));
+  const p=ease('inOut',seg(t,w[0],w[1]));const s=(1/D.K)*(z[0]+(z[1]-z[0])*p);
+  e.style.transform='translate(-50%,-50%) scale('+s+')';});
+if(D.route){const rp=ease('inOut',seg(t,T-2.6,T-.8));const r=$('.rtr');if(r){r.style.strokeDashoffset=String(1-rp);if(D.flow&&t>T-.8)r.style.strokeDashoffset=String(-(t-T+.8)*.35);}}
 const pa=seg(t,T-2.1,T-1.5);$('.pin').style.opacity=String(pa);$('.pin b').style.transform='scale('+(.4+.6*ease('out',pa))+')';
 $$('.pin .r').forEach((e,i)=>{const k=((t-(T-1.6)+i*.55)/1.65);const ph=k-Math.floor(k);const on=t>T-1.6?1:0;e.style.opacity=String(on*(1-ph)*.85);e.style.transform='scale('+(.25+ph*1.1)+')';});
 const tg=ease('out',seg(t,T-1.5,T-.9));$('.tag').style.opacity=String(tg);$('.tag').style.transform='translateY('+(1.4*(1-tg))+'em)';`,

@@ -393,6 +393,31 @@ export function sceneFields(scene, beats, o = {}) {
 }
 
 /** The topic a film is about, when a script's aliases name it. @param {any} script @param {string} text */
+/**
+ * Build a shot-script skeleton from a narration script. Pure: splits the text into beats
+ * (one per sentence), fills the required fields with placeholders the research crew and
+ * one free-brain pass will complete (queries, graphics). Validates with checkShotScript.
+ * @param {any} o
+ * @returns {any}
+ */
+export function scriptToShotScript(o) {
+  o = o || {};
+  const topic = String(o.topic ?? "").trim() || "untitled";
+  const title = String(o.title ?? topic).trim();
+  const sources = Array.isArray(o.sources) && o.sources.length ? o.sources : ["the film's own research crew"];
+  const sentences = String(o.text ?? "").split(/(?<=[.!?])\s+/).map((/** @type {string} */ s) => s.trim()).filter((/** @type {string} */ s) => s.length > 3);
+  const beats = sentences.map((s, i) => ({
+    text: s,
+    show: s.slice(0, 80),
+    kind: "archive-photo",
+    queries: [`${topic} ${i + 1}`, s.split(/\s+/).slice(0, 4).join(" "), `${topic} history ${i + 1}`],
+    avoid: "modern stock imagery, re-enactment faces, TV or network logos, watermarks",
+    sourceNote: "from the owner's draft narration",
+  }));
+  return { topic, title, sources, beats };
+}
+
+/** @param {any} script @param {any} text */
 export function scriptNamesTopic(script, text) {
   const hay = String(text ?? "").toLowerCase();
   if (!hay) return false;
@@ -403,4 +428,30 @@ export function scriptNamesTopic(script, text) {
 /** Every script that names this film's topic. @param {any[]} scripts @param {string} topic */
 export function scriptsForTopic(scripts, topic) {
   return (Array.isArray(scripts) ? scripts : []).filter((s) => scriptNamesTopic(s, topic));
+}
+
+/**
+ * Few-shot examples for the picture plan (V4), from the hand-written shot scripts of OTHER films (BIG-5 Part 2):
+ * the model sees how a real line becomes what is seen and the archive searches, in the scene-line shape it must
+ * answer in. Never the film's own script (that one already decides its scenes). Picks beats that name a concrete
+ * archive item (R2), spread across the scripts. Pure.
+ * @param {any[]} scripts @param {string} [topic] @param {number} [n]
+ * @returns {{ input: string, output: string }[]}
+ */
+export function pictureFewShots(scripts, topic = "", n = 3) {
+  const others = (Array.isArray(scripts) ? scripts : []).filter((s) => !topic || !scriptNamesTopic(s, topic));
+  /** @type {{ input: string, output: string }[]} */
+  const out = [];
+  for (let round = 0; out.length < n && round < 6; round++) {
+    for (const s of others) {
+      if (out.length >= n) break;
+      const beats = (Array.isArray(s?.beats) ? s.beats : []).filter((/** @type {any} */ b) => b?.text && b?.show && Array.isArray(b?.queries) && b.queries.length >= 2);
+      const b = beats[round * 3];
+      if (!b) continue;
+      const real = /archive|photo|document|report|newspaper|newsreel|map|drawing|diagram/i.test(`${b.kind ?? ""} ${b.show}`);
+      const qs = b.queries.slice(0, 2).map((/** @type {any} */ q, /** @type {number} */ i) => `Q${i + 1} "${String(q)}"`).join(" ");
+      out.push({ input: String(b.text), output: `ANCHOR: ${b.show} | SHOTS: (1) ${real ? "R2" : "R3"} ${b.show} | SRC: ${qs}` });
+    }
+  }
+  return out;
 }

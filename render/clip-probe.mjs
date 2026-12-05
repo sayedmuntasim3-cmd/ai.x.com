@@ -64,6 +64,59 @@ export async function probeClipWindow(o) {
 }
 
 /**
+ * The scene cuts ffmpeg found in a clip's log: the `pts_time` of every frame whose change passed the
+ * threshold (`select=gt(scene,...),showinfo`). Read purely, so the cut list can be tested without ffmpeg.
+ * @param {string} stderr
+ * @returns {number[]} seconds, ascending, one per cut
+ */
+export function parseSceneCuts(stderr) {
+  /** @type {number[]} */
+  const cuts = [];
+  for (const m of String(stderr ?? "").matchAll(/pts_time:\s*([0-9]+(?:\.[0-9]+)?)/g)) {
+    const t = Number(m[1]);
+    if (Number.isFinite(t) && t >= 0 && (!cuts.length || t > cuts[cuts.length - 1] + 0.05)) cuts.push(t);
+  }
+  return cuts;
+}
+
+/**
+ * Where the archive's own footage starts: the first scene cut after a short head, so a cut never begins in the
+ * middle of a shot (and never on a leader card). 0 when the clip has no usable cut, which the caller then
+ * treats as "no scene reading" and keeps its own in-point.
+ * @param {number[]} cuts @param {{ after?: number, before?: number }} [o]
+ */
+export function firstSceneAfter(cuts, o = {}) {
+  const after = Number(o.after ?? 5);
+  const before = Number(o.before ?? 90);
+  const sorted = [...(cuts ?? [])].filter((t) => Number.isFinite(t)).sort((a, b) => a - b);
+  return sorted.find((t) => t >= after && t <= before) ?? 0;
+}
+
+/**
+ * Ask ffmpeg for a clip's scene cuts (BIG-10 Part 2): one pass, no frames written. A probe that cannot run
+ * returns no cuts, never a guess.
+ * @param {{ file: string, ffmpeg?: string, exec?: Exec, span?: number, threshold?: number }} o
+ */
+export async function detectSceneCuts(o) {
+  const threshold = Number(o.threshold ?? 0.3);
+  const span = Number(o.span ?? 0);
+  const args = [
+    "-hide_banner", "-nostats",
+    ...(span > 0 ? ["-t", String(span)] : []),
+    "-i", o.file,
+    "-an",
+    "-vf", `select='gt(scene,${threshold})',showinfo`,
+    "-f", "null", "-",
+  ];
+  try {
+    const { stderr } = await (o.exec ?? capture)(o.ffmpeg ?? "ffmpeg", args);
+    return parseSceneCuts(stderr);
+  } catch {
+    return [];
+  }
+}
+
+/**
  * The window a shot may use: `sourceIn` when it is clean, the next clean window when it is not.
  * A probe that cannot run is not a licence to use a black frame — the caller is told, once.
  *

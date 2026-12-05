@@ -123,6 +123,7 @@ export function brainFromEnv(env, o = {}) {
         accountId: o.accountId,
         accountToken: o.accountToken,
         preferProvider: prefer,
+        localBrain: env.BRAIN_URL && env.BRAIN_MODEL ? { url: env.BRAIN_URL, model: env.BRAIN_MODEL, apiKey: env.BRAIN_KEY } : undefined,
       }),
     };
   }

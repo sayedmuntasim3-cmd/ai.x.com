@@ -26,13 +26,15 @@ export const EXTRA_FILES = Object.freeze({
   "boss-review.md": { type: "text/markdown; charset=utf-8", max: 400_000 },
   "research-crew.json": { type: "application/json; charset=utf-8", max: 400_000 },
   "delivery.json": { type: "application/json; charset=utf-8", max: 100_000 },
+  // BIG-8 part 3: the predicted holding curve every 5 s, and where the film stands against the floor.
+  "hold.json": { type: "application/json; charset=utf-8", max: 400_000 },
 });
 
 /** @param {unknown} name @returns {name is keyof typeof EXTRA_FILES} */
 export const isExtraName = (name) => typeof name === "string" && Object.prototype.hasOwnProperty.call(EXTRA_FILES, name);
 
 /**
- * @typedef {{ thumbnails?: number, kit?: boolean, srt?: boolean, shorts?: number, bossReview?: boolean, crew?: boolean, shotMatch?: boolean, judge?: "ran" | "sheet" | string | null, film?: boolean, gate?: { verdict: string, why?: string } | null }} Facts
+ * @typedef {{ thumbnails?: number, kit?: boolean, srt?: boolean, shorts?: number, bossReview?: boolean, crew?: boolean, shotMatch?: boolean, judge?: "ran" | "sheet" | string | null, film?: boolean, gate?: { verdict: string, why?: string } | null, pictureFailures?: number }} Facts
  * @typedef {{ code: string, status: "ok" | "missing" | "warn", message: { code: string, en: string, bn: string } }} Item
  */
 
@@ -58,6 +60,8 @@ export function deliveryChecklist(f) {
   add("bossReview", f.bossReview ? "ok" : "missing");
   add("crew", f.crew ? "ok" : "missing");
   add("shotMatch", f.shotMatch ? "ok" : "missing");
+  const pf = Number(f.pictureFailures ?? 0);
+  add("pictureFailures", pf === 0 ? "ok" : "warn", { have: pf });
   // The judge: it ran (ok), it read the contact sheet only (warn, said plainly), or it did not run and says why (missing, with the reason).
   const j = f.judge;
   if (j === "ran") add("judge", "ok");

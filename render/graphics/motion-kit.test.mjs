@@ -1,12 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { MOTION_TEMPLATES, MECH_PRESETS, normMechanism, mechanismPresetFor, presetSpec, cap4, lines4, PARTS, isoProject, isoSlab, beatTime } from "./motion-kit.mjs";
+import { MOTION_TEMPLATES, MECH_PRESETS, normMechanism, mechanismPresetFor, presetSpec, cap4, lines4, PARTS, isoProject, isoSlab, beatTime, labelWidth, mechanismLabels } from "./motion-kit.mjs";
 import { graphicFor } from "./from-shot.mjs";
 import { loadPlaywright } from "./render-graphic.mjs";
 import { transitionFor } from "../../engine/src/timeline.mjs";
 import { houseLook } from "../look.mjs";
 import { SCENES, reelSeconds, presetScenes } from "./motion-kit-reel.mjs";
-import { safeBox, boxOverflow, marginProblem, frozenReport } from "./animation-fx-qc.mjs";
+import { safeBox, boxOverflow, marginProblem, frozenReport, collisionReport, layoutReport } from "./animation-fx-qc.mjs";
 import { readFileSync, readdirSync } from "node:fs";
 
 const F = { width: 1920, height: 1080, fps: 30, seconds: 6 };
@@ -73,7 +73,10 @@ test("mechanismPresetFor: the sentence picks the drawing; the preventer keeps it
 
 test("geomap: the world is one vector map, the pin is a page element, and a bad place is refused", () => {
   const html = /** @type {any} */ (MOTION_TEMPLATES.geomap).html({ lat: 28.74, lon: -88.37, label: "Macondo well site in the Gulf", source: "Test" }, F);
-  assert.match(html, /id="world"/);
+  // BIG-9 Part 3: the fly-in is three vector layers (globe, country, site); fly "none" keeps exactly one.
+  assert.equal((html.match(/class="ly l\d"/g) ?? []).length, 3);
+  const one = /** @type {any} */ (MOTION_TEMPLATES.geomap).html({ lat: 28.74, lon: -88.37, label: "Macondo", fly: "none" }, F);
+  assert.equal((one.match(/class="ly l\d"/g) ?? []).length, 1);
   assert.match(html, /<svg xmlns/);
   assert.match(html, /Macondo well site in/);
   assert.doesNotMatch(html, /Macondo well site in the/, "the label is cut to four words");
@@ -276,4 +279,63 @@ test("browser: the camera turns the drawing and an x-ray drops the shell", { ski
     const cam = await at(5, "svg.dg");
     assert.match(cam.transform, /rotate\(/, "the camera turns the drawing");
   } finally { await browser.close(); }
+});
+
+// --------------------------------------------------------------------------------- the reel's layout gate
+// The boss's read of the 25-preset reel (5 Dec): labels collide ("One rod" over "Atrium ceiling",
+// "BOP stack"/"Shear rams") and words are cut at the edge ("ising water" at the left of "Rising water").
+// animation-fx-qc now measures exactly that, without a browser, and this test is the gate.
+
+test("the layout gate fails a label that sits on another, and one that is cut at the edge", () => {
+  const stacked = { parts: [
+    { kind: "rect", x: 60, y: 30, width: 40, height: 20, label: { text: "BOP stack", x: 104, y: 40 } },
+    { kind: "rect", x: 60, y: 40, width: 40, height: 6, label: { text: "Shear rams", x: 104, y: 42 } },
+  ] };
+  const a = layoutReport(stacked);
+  assert.equal(a.ok, false, "two labels two units apart is a collision");
+  assert.ok(a.collisions.some((c) => /BOP stack/.test(c) && /Shear rams/.test(c)), a.collisions.join("; "));
+  // The "Rising water" crop: a label anchored at its end, close to the left edge, leaves the safe area.
+  const cropped = { parts: [{ kind: "arrow", x1: 40, y1: 30, x2: 10, y2: 30, label: { text: "Rising water", x: 18, y: 26, anchor: "end" } }] };
+  const b = layoutReport(cropped);
+  assert.equal(b.ok, false);
+  assert.match(b.margin.join(" "), /Rising water.*left/);
+  // A clean drawing passes.
+  assert.equal(layoutReport({ parts: [{ kind: "rect", x: 60, y: 40, width: 20, height: 10, label: { text: "Beam", x: 84, y: 46 } }] }).ok, true);
+});
+
+test("the collision measure only counts a real overlap", () => {
+  const box = (left, top, right, bottom) => ({ text: `${left}`, box: { left, top, right, bottom } });
+  assert.deepEqual(collisionReport([box(0, 0, 100, 30), box(0, 32, 100, 60)]), [], "labels that merely sit above each other do not collide");
+  assert.equal(collisionReport([box(0, 0, 100, 30), box(0, 20, 100, 60)]).length, 1, "a real overlap of a third of a line is a collision");
+});
+
+test("every one of the 25 drawings: no label collision, every label inside the title-safe area", () => {
+  /** @type {string[]} */
+  const bad = [];
+  for (const name of Object.keys(MECH_PRESETS)) {
+    for (const [width, height] of [[1920, 1080], [1280, 720]]) {
+      const r = layoutReport(presetSpec(/** @type {any} */ (name)), { width, height });
+      if (!r.ok) bad.push(`${name} ${width}x${height}: ${[...r.collisions, ...r.margin].join("; ")}`);
+    }
+  }
+  assert.deepEqual(bad, [], bad.join("\n"));
+});
+
+test("every drawing carries the camera and the freeze beat on its failing step (BIG-3 polish)", () => {
+  for (const name of Object.keys(MECH_PRESETS)) {
+    const spec = presetSpec(/** @type {any} */ (name));
+    assert.ok(spec.cam && (spec.cam.orbit || spec.cam.push), `${name} has no camera move`);
+    const fails = (spec.parts ?? []).some((p) => p.failAt !== undefined);
+    if (fails) {
+      assert.ok(spec.beat, `${name} fails a part but has no freeze beat`);
+      assert.ok(spec.beat.hold > 0, `${name} holds for no time`);
+      const step = (spec.parts ?? []).find((p) => p.failAt !== undefined)?.failAt;
+      assert.equal(spec.beat.at, step, `${name} freezes on a different step than the failure`);
+    }
+    // A preset that asks for its own camera keeps it.
+    assert.ok(normMechanism({ ...spec }).cam.orbit <= 4);
+  }
+  // The label measure is proportional: a longer label is wider than a short one.
+  assert.ok(labelWidth("Rising water") > labelWidth("Wind"));
+  assert.ok(mechanismLabels(presetSpec("bop-stack")).every((b) => b.box.right > b.box.left));
 });

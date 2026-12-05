@@ -1,15 +1,27 @@
-name: Motion proof reel (B2)
+name: Motion proof reels (B2 + BIG-9)
 
-# Builds docs/missions/proof/motion/reel.mp4: the 60-second motion proof of task B2, rendered by the same
-# modules the films render with (templates, moves, grade, maps). Manual only: it spends no model calls.
+# Two reels, both rendered by the same modules the films render with, and both saved as artifacts:
+#   - the 60-second motion proof of task B2 (templates, moves, grade, maps);
+#   - the 90-second 3D proof of BIG-9: one Blender reconstruction per film, plus two 3D map fly-ins.
+# Manual only: it spends actions minutes, no model calls and no money.
 on:
   workflow_dispatch:
+    inputs:
+      with_3d:
+        description: "Also render the BIG-9 3D reel (Blender clips + 2 map fly-ins)"
+        type: boolean
+        default: true
+      only_3d:
+        description: "Skip the B2 reel and render only the 3D reel"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 jobs:
   reel:
+    if: ${{ !inputs.only_3d }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -32,3 +44,67 @@ jobs:
             docs/missions/proof/motion/reel.sheet.jpg
             docs/missions/proof/motion/reel.json
           if-no-files-found: error
+
+  clips3d:
+    if: ${{ inputs.with_3d }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+      - name: Cache Blender
+        uses: actions/cache@v4
+        with:
+          path: ~/blender
+          key: blender-4.5.9-linux-x64-v1
+      - name: Install Blender (official LTS tarball, checksum verified)
+        run: |
+          chmod +x render/three-d/install-blender.sh
+          render/three-d/install-blender.sh "$HOME/blender"
+      # One clip per film (11) and every other preset the reel proves, in one pooled runner: 4 at a time.
+      - name: Render the reel's 3D clips
+        run: |
+          node render/three-d/render-3d.mjs --out clips-3d --seconds 6 --samples 6 --width 1920 --height 1080 --budget 300 --jobs 4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: clips-3d
+          path: clips-3d/
+          retention-days: 7
+          if-no-files-found: error
+
+  reel3d:
+    if: ${{ inputs.with_3d }}
+    needs: clips3d
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install ffmpeg and fonts
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core > /dev/null
+      - name: Install the graphics engine (the two map fly-ins)
+        run: npm ci --no-audit --no-fund && npx playwright install --with-deps chromium
+      - uses: actions/download-artifact@v4
+        with:
+          name: clips-3d
+          path: clips-3d
+      - name: Build the 3D reel
+        run: node render/three-d/reel-3d.mjs --clips clips-3d --out docs/missions/proof/3d
+      - name: Upload the 3D reel, its contact sheet and its report
+        uses: actions/upload-artifact@v4
+        with:
+          name: 3d-reel
+          path: |
+            docs/missions/proof/3d/3d-reel.mp4
+            docs/missions/proof/3d/3d-reel.sheet.jpg
+            docs/missions/proof/3d/3d-reel.json
+          if-no-files-found: error
+      - name: The run summary says what the reel proves
+        run: |
+          node -e 'const r=require("./docs/missions/proof/3d/3d-reel.json");const l=[`# 3D reel: ${r.seconds} s from ${r.clips} passing clips`,`Scenes: ${r.scenes.length} (maps: ${r.maps})`,`Left out (no passing clip): ${r.leftOut.length ? r.leftOut.join(", ") : "none"}`,`| scene | s | how |`,`|---|---|---|`,...r.scenes.map((s)=>`| ${s.id} | ${s.seconds} | ${s.how} |`)];require("node:fs").appendFileSync(process.env.GITHUB_STEP_SUMMARY,l.join("\n")+"\n")'

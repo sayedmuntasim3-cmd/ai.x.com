@@ -17,6 +17,7 @@
 import { MAP_FLY, mapSvg, routeSvgs } from "./maps.mjs";
 import { synthSounds } from "./sfx-synth.mjs";
 import { fillGraphicFor, graphicFor, graphicWords, isKitShot } from "./graphics/from-shot.mjs";
+import { threeDClipForShot } from "./three-d/spec.mjs";
 import { renderGraphicFile, loadPlaywright } from "./graphics/render-graphic.mjs";
 import { exposureFilter, exposureFixForLuma, exposureJumps, gradeForShot, houseLook } from "./look.mjs";
 import { handheldFilter, handheldMove } from "../engine/src/motion.mjs";
@@ -532,7 +533,7 @@ export async function renderFilm(o) {
   const font = o.fontFile ?? FONT_CANDIDATES.find((f) => existsSync(f));
   /** @type {string[]} */
   const warnings = [...t.notes];
-  const stats = { segmentsRendered: 0, segmentsCached: 0, audioRendered: 0, clipsFailed: 0, transitions: 0, designedShots: 0, designedPlanned: 0, depthShots: 0 };
+  const stats = { segmentsRendered: 0, segmentsCached: 0, audioRendered: 0, clipsFailed: 0, transitions: 0, designedShots: 0, designedPlanned: 0, depthShots: 0, threeDShots: 0 };
   // A card is a designed graphic (M4), drawn by a real browser. When that browser is missing the render
   // used to fall back to the plain ffmpeg card without saying so, which is how a whole film came out as
   // text on a dark screen with no motion design at all. Say it in the report, and stop when asked.
@@ -833,6 +834,29 @@ export async function renderFilm(o) {
     }
     // BIG-5 Part 2: every card the plan designs is counted, drawn or not, so the report shows planned vs drawn.
     if (type === "card" && !mapped) { const g = graphicFor(v, { counterParts }); if (g && !g.alpha) stats.designedPlanned += 1; }
+    // BIG-9: a mechanism shot shows its rendered 3D reconstruction when one rendered and passed the animation
+    // check (render/three-d/qc.mjs). When none exists, or it failed, the flat drawing below is drawn exactly as
+    // before: the film never loses a shot to a missing clip, and never shows a blank.
+    if (designed && type === "card" && !mapped && designed.template === "mechanism") {
+      const clip = threeDClipForShot(v, { dir: o.threeDClips ?? process.env.ZUPONA_3D_CLIPS });
+      if (clip) {
+        try {
+          const shot = join(dirs.cards, `${hash({ clip: clip.file, n: v.frames, w: t.width, h: t.height, fps: t.fps, v: 1 })}-3d.mp4`);
+          if (!existsSync(shot)) {
+            // The clip's own slot may be shorter or longer than the shot: it is looped or cut to exactly the
+            // shot's frames and scaled to the frame, so the film's cut stays frame-exact.
+            await run(ffmpeg, ["-v", "error", "-y", "-stream_loop", "-1", "-i", clip.file, "-frames:v", String(v.frames), "-vf", `scale=${t.width}:${t.height},setsar=1,fps=${t.fps}`, "-an", ...enc, shot + ".part.mp4"]);
+            renameSync(shot + ".part.mp4", shot);
+          }
+          input = ["-i", shot];
+          chain.push("setsar=1");
+          mapped = true;
+          stats.threeDShots = (stats.threeDShots ?? 0) + 1;
+        } catch (error) {
+          warnings.push(`${v.id}: the 3D clip for ${v.graphic?.preset} could not be used (${error instanceof Error ? error.message.slice(0, 160) : error}); the flat drawing stands in.`);
+        }
+      }
+    }
     if (designed && type === "card" && !mapped) {
       try {
         const shot = join(dirs.cards, `${hash({ g: designed, n: v.frames, w: t.width, h: t.height, fps: t.fps, v: 1 })}-graphic.mp4`);

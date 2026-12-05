@@ -9,7 +9,7 @@ import { LIMITS, recordDecision } from "./bossism.mjs";
 import { msg } from "./messages.mjs";
 import { parseSceneLines } from "./scene-lines.mjs";
 import { checkOpening } from "./opening-hook.mjs";
-import { retentionRisks } from "./retention-proxy.mjs";
+import { holdFindings, retentionRisks } from "./retention-proxy.mjs";
 import { DESIGNED_TYPES, GENRE_RHYTHM, HOOK, hookScore, numberLine, repairSceneTypes, setField, stakeLine } from "./shot-plan.mjs";
 
 /** The round's own bounds, on top of bossism's LIMITS.maxRevisions (one round) and LIMITS.stayScore. */
@@ -24,16 +24,18 @@ const STIFF_WORDS = /\b(stiff|static|text|card|diagram|slide|boring|flat|lose[s]
  * left, the retention proxy's risk scenes, the opening-hook check, the audience-first-minute agent. Each such scene the
  * old two rules left alone is re-cut or re-entered on a whip pan (replanScenes rule 3).
  */
-export const REHOOK_CODES = Object.freeze(["panel-leave", "retention-risk", "opening-weak", "announcing-opener", "no-concrete-hook"]);
+export const REHOOK_CODES = Object.freeze(["panel-leave", "retention-risk", "opening-weak", "announcing-opener", "no-concrete-hook", "holding-gap"]);
 
 /**
  * What the existing hook modules say about this plan, as Boss findings: opening-hook.mjs checkOpening (the first
  * 3 seconds) and retention-proxy.mjs retentionRisks (scenes scored under 40). Both were built and wired nowhere.
- * @param {any[]} shots @param {any[]} scenes
+ * BIG-8 part 3: the predicted holding curve's worst windows join the same list (one curve, one decision).
+ * @param {any[]} shots @param {any[]} scenes @param {any} [hold] the curve from retention-proxy holdingCurve
  */
-export function attentionFindings(shots, scenes) {
+export function attentionFindings(shots, scenes, hold = null) {
   /** @type {{ scene: string, code: string, detail: string }[]} */
   const out = [];
+  if (hold) for (const f of holdFindings(hold, scenes)) out.push(f);
   // Only what the picture can fix: the opening's words are the owner's (audience-first-minute reports those).
   const open = checkOpening({ shots, scenes });
   const seen = open.problems.filter((p) => !/no event or number|no sound cue/.test(p));
@@ -59,7 +61,7 @@ const sceneOfFinding = (f, shots) => {
 
 /**
  * Every finding of the four reporters, mapped to a scene.
- * @param {{ panel?: any, qa?: { findings?: any[] }, place?: any[], script?: any[], shots: any[], scenes: any[] }} o
+ * @param {{ panel?: any, qa?: { findings?: any[] }, place?: any[], script?: any[], shots: any[], scenes: any[], hold?: any }} o
  * @returns {{ scene: string, source: string, code: string, detail: string, stiff: boolean }[]}
  */
 export function collectFindings(o) {
@@ -78,7 +80,7 @@ export function collectFindings(o) {
     }
   }
   for (const f of o.qa?.findings ?? []) add("qa", f, f.code ?? "qa", f.detail);
-  for (const f of attentionFindings(o.shots, o.scenes)) add("hook", f, f.code, f.detail);
+  for (const f of attentionFindings(o.shots, o.scenes, o.hold ?? null)) add("hook", f, f.code, f.detail);
   for (const f of o.place ?? []) add("story-place", f, f.code ?? "story-place", f.detail ?? f.reason);
   for (const a of o.script ?? []) for (const f of a.findings ?? []) add(a.role ?? "script", f, f.code ?? "script", f.detail ?? f.reason);
   return out;
@@ -188,7 +190,7 @@ export function replanScenes(o) {
 /**
  * The Boss's round. One round only (LIMITS.maxRevisions): findings in, a decision, the named scenes re-planned, the panel
  * run once more, everything recorded. With brain=null (or a brain that fails) the code's own decision stands.
- * @param {{ shots: any[], scenes: any[], markdown: string, panel?: any, qa?: { findings?: any[] }, place?: any[], script?: any[], genre?: string, rhythm?: any, hook?: any, brain?: any, rePanel?: (shots: any[]) => Promise<any>, store?: import("./film-run.mjs").Store, round?: number, log?: (line: string) => void }} o
+ * @param {{ shots: any[], scenes: any[], markdown: string, panel?: any, qa?: { findings?: any[] }, place?: any[], script?: any[], genre?: string, rhythm?: any, hook?: any, brain?: any, rePanel?: (shots: any[]) => Promise<any>, store?: import("./film-run.mjs").Store, round?: number, log?: (line: string) => void, hold?: any, holdAfter?: (shots: any[]) => any }} o
  */
 export async function bossReviewRound(o) {
   const round = o.round ?? 1;
@@ -196,8 +198,11 @@ export async function bossReviewRound(o) {
   /** @type {any} */
   const base = { round, at: new Date().toISOString(), before, after: before, findings: [], scenes: [], changes: [], calls: 0, brain: false, skipped: "" };
   if (round > LIMITS.maxRevisions) return { ...base, skipped: "limit", shots: o.shots, markdown: o.markdown, hook: o.hook, panel: o.panel };
-  const findings = collectFindings({ panel: o.panel, qa: o.qa, place: o.place, script: o.script, shots: o.shots, scenes: o.scenes });
+  const findings = collectFindings({ panel: o.panel, qa: o.qa, place: o.place, script: o.script, shots: o.shots, scenes: o.scenes, hold: o.hold ?? null });
   base.findings = findings;
+  // BIG-8 part 3: the predicted holding curve before and after this one round, so the gate and the page can
+  // say what the round was worth (the curve is the same module's, never a second one).
+  base.holdBefore = o.hold ? { first30: o.hold.first30, midpoint: o.hold.midpoint, min: o.hold.min, points: o.hold.points?.length ?? 0 } : null;
   if (!findings.length) return { ...base, skipped: "no-findings", shots: o.shots, markdown: o.markdown, hook: o.hook, panel: o.panel };
   let scenes = decideScenes(findings, o.scenes);
   // One brain call at most: it may strike scenes the panel misread; it never adds any. A failure leaves the code's list.
@@ -225,6 +230,9 @@ export async function bossReviewRound(o) {
     try { panelAfter = await o.rePanel(r.shots); } catch (e) { if (/** @type {any} */ (e)?.daily) throw e; }
   }
   base.after = panelAfter?.ran ? (panelAfter.stayScore ?? null) : null;
+  if (o.holdAfter) {
+    try { base.holdAfter = o.holdAfter(r.shots) ?? null; } catch { base.holdAfter = null; }
+  }
   const fmt = (/** @type {any} */ x) => (x === null || x === undefined ? "n/a" : x);
   const line = `boss review: ${findings.length} findings, ${r.changes.length} shots re-planned, panel ${fmt(base.before)}→${fmt(base.after)}`;
   o.log?.(line);

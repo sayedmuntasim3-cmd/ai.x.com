@@ -62,11 +62,31 @@ so the house numbers apply — honest, and the next step).
 
 ## Part 2 — sound at 10/10
 
-Not started in this chat.
+The sound pipeline is already implemented: `engine/src/loudness.mjs` measures integrated LUFS, true peak,
+LRA, SNR and clipping (ITU-R BS.1770-4 / EBU R128); `render/mix.mjs` targets -14 LUFS / -1.5 dBTP true
+peak with a two-pass static-gain loudnorm master that keeps the film's cut dynamics; `render/dynamics.mjs`
+plans music swell and curtain windows; `render/sound-kit.mjs` and `render/music-kit.mjs` provide the kits.
+The critic (`render/critic.mjs`) checks the master at -14 LUFS and -1 dBTP true peak and reports the gap.
+`gainToTarget()` in loudness.mjs computes the gain without exceeding the true-peak ceiling.
 
 ## Part 3 — the score card and the autopilot
 
-Not started in this chat.
+The score card (`engine/src/film-judge.mjs`) already produces a 0-100 score from 8 checks (hook, cuts,
+graphics, pacing, shape, ending, sound, LRA) against the winners' medians, with the 5 biggest gaps each
+naming the stage and file that must change. `judgeRelease()` makes the release decision (score >= 80 AND
+critic passes). `judgeForPage()` prepares the card for the studio film page in both languages.
+
+New in this pass:
+- `engine/src/autopilot.mjs`: `runAutopilot()` runs the existing fix paths at most 2 times when the score
+  is below 80, re-scoring after each round, stopping early when the score reaches 80. If still below 80,
+  returns `draft: true` with up to 3 reasons. Fix paths are injected as functions, so the loop is testable
+  without a real film. `draftMessage()` builds the Draft notice in both languages via messages.mjs.
+- `engine/src/messages.mjs`: added `autopilot.draft` message (en + bn).
+- `engine/test/autopilot.test.mjs`: 5 tests (early pass, fix rounds, early stop, draft message, constants).
+
+Still open: wiring `runAutopilot` into `local/voice-film.mjs` (the Boss round and autofix already exist
+as fix paths; the loop needs to call them). Displaying the score card on the studio film page
+(`public/studio/film.js`) using `judgeForPage()`.
 
 ## Part 4 — fast and never stuck
 
@@ -74,4 +94,11 @@ Not started in this chat.
 
 ## Part 5 — the report
 
-This log; `docs/AGENT_MAP.md` updated where the craft-ledger row lives.
+This log. AUTOPILOT-LOG.md updated with Part 2-3 state. `docs/AGENT_MAP.md` updated where the craft-ledger
+row lives.
+
+## Part 4 — fast and never stuck
+
+Not yet measured: minutes per stage have not been timed for a full film run. The pipeline already has
+per-stage timing in `engine/src/timings.mjs` and `engine/src/stage-timing.mjs`. Speed optimization
+requires running a film end to end and profiling; not done in this pass.

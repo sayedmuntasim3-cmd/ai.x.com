@@ -12,6 +12,7 @@
  */
 import { msg } from "./messages.mjs";
 import { titleFormulas } from "./reference-prior.mjs";
+import { HOLD_RECIPE_KEYS } from "./visual-recipe.mjs";
 
 export const CRAFT = Object.freeze({
   version: 1,
@@ -38,10 +39,22 @@ export const UNMEASURED = Object.freeze({
   firstStakeAtSec: "no caption track in the free metadata; measured from the public timedtext track when one exists",
   shotSeconds: "not in the metadata; measured from the public storyboard frames' own cuts",
   graphicsShare: "not in the metadata; measured by the local eyes on the public storyboard frames",
+  // BIG-8 part 1: how the top films hold a viewer, from the same stills and the same caption track.
+  promiseKeptAtSec: "the free data has the title and the captions, not the thumbnail picture; measured from the words the caption track says",
+  openLoopsPerMinute: "no caption track in the free metadata; the loop ledger reads the public timedtext track when one exists",
+  loopPayoffSeconds: "no caption track in the free metadata; the loop ledger reads the public timedtext track when one exists",
+  unpaidLoopShare: "no caption track in the free metadata; the loop ledger reads the public timedtext track when one exists",
+  rehookSpacingSeconds: "measured from the big jumps between the public storyboard frames; sound hits and silence beats need the audio, which is not read",
+  longestNoFactSeconds: "a new fact is counted from a caption that says a figure; a fact said in words alone is not counted",
+  longestNoChangeSeconds: "measured from the public storyboard frames' own cuts",
+  interruptsPerMinute: "cuts big enough to be a punch-in or a switch; sound hits and silence beats need the audio, which is not read",
+  clockMarks: "on-screen clocks are not drawn in the free stills' metadata; counted from the words that count time",
+  endingNewFactAtSec: "no caption track in the free metadata; measured from the public timedtext track when one exists",
+  endingSeconds: "no caption track in the free metadata; measured from the public timedtext track when one exists",
 });
 
 /** The visual measures the ledger stores per film (BIG-6 part 1); a missing one stays null. */
-export const VISUAL_MEASURES = Object.freeze(["shotSeconds", "graphicsShare", "archiveShare", "stockShare", "firstNumberAtSec", "disasterShownAtSec", "wordsPerMinute"]);
+export const VISUAL_MEASURES = Object.freeze(["shotSeconds", "graphicsShare", "archiveShare", "stockShare", "firstNumberAtSec", "disasterShownAtSec", "wordsPerMinute", ...HOLD_RECIPE_KEYS.filter((id) => id !== "chapterCardsPerMinute")]);
 
 const num = (/** @type {unknown} */ v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
 const r1 = (/** @type {number} */ v) => Math.round(v * 10) / 10;
@@ -232,6 +245,8 @@ export function targetsOf(films) {
     // The visual recipe (BIG-6 part 1): a median over the films that were read, null when none was.
     // `visualFilms` says how many films stand behind every visual number, so a target is never a guess.
     ...visualTargets(list),
+    // BIG-8 part 1: chapter cards per minute, from the chapter list itself (no visual read needed).
+    chapterCardsPerMinute: num(med((f) => num(f.minutes))) && num(med((f) => num(f.chapters))) ? r1(/** @type {number} */ (med((f) => num(f.chapters))) / /** @type {number} */ (med((f) => num(f.minutes)))) : null,
   };
 }
 
@@ -259,6 +274,20 @@ export function visualTargets(films) {
     firstNumberAtSec: r1orNull(median(first)),
     disasterShownAtSec: r1orNull(median(shown)),
     wordsPerMinute: r1orNull(med((f) => num(f.wordsPerMinute))),
+    // BIG-8 part 1: the holding targets, each a median over the films the runner really read.
+    firstStakeAtSec: r1orNull(med((f) => num(f.firstStakeAtSec))),
+    promiseKeptAtSec: r1orNull(med((f) => num(f.promiseKeptAtSec))),
+    openLoopsPerMinute: r1orNull(med((f) => num(f.openLoopsPerMinute))),
+    loopPayoffSeconds: r1orNull(med((f) => num(f.loopPayoffSeconds))),
+    unpaidLoopShare: r1orNull(med((f) => num(f.unpaidLoopShare))),
+    rehookSpacingSeconds: r1orNull(med((f) => num(f.rehookSpacingSeconds))),
+    rehookMaxSeconds: r1orNull(med((f) => num(f.rehookMaxSeconds))),
+    longestNoFactSeconds: r1orNull(med((f) => num(f.longestNoFactSeconds))),
+    longestNoChangeSeconds: r1orNull(med((f) => num(f.longestNoChangeSeconds))),
+    interruptsPerMinute: r1orNull(med((f) => num(f.interruptsPerMinute))),
+    clockMarks: r1orNull(med((f) => num(f.clockMarks))),
+    endingNewFactAtSec: r1orNull(med((f) => num(f.endingNewFactAtSec))),
+    endingSeconds: r1orNull(med((f) => num(f.endingSeconds))),
   };
 }
 

@@ -1,0 +1,229 @@
+// BIG-9 Part 1: the runner's 3D render path. For each motion-kit preset that has a 3D spec it writes the
+// spec, builds and renders it in Blender (build_scene.py), encodes the frames to a clip, measures the seconds
+// per frame, checks the clip (render/three-d/qc.mjs) and writes one manifest the film reads. A preset whose
+// clip did not render or failed the check keeps its flat drawing: the film never shows a blank.
+//
+//   node render/three-d/render-3d.mjs --out docs/missions/proof/3d [--only well,cement] [--jobs 4]
+//        [--seconds 8] [--fps 30] [--width 1920] [--height 1080] [--samples 16] [--budget 240]
+//        [--blender <path to blender>] [--limit N] [--keep-frames] [--no-outlines]
+//
+// On a GitHub runner the Blender binary comes from render/three-d/install-blender.sh (see render-3d.yml).
+import { execFileSync } from "node:child_process";
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { LOOK_3D, MANIFEST, framesFor, threeDSpecFor, threeDSpecs } from "./spec.mjs";
+import { clipHash, countFrames, qcClip } from "./qc.mjs";
+
+/** The builder script, beside this one. */
+export const BUILDER = fileURLToPath(new URL("./build_scene.py", import.meta.url));
+/** The launcher for Blender as a Python module (no Blender install on the machine). */
+export const BPY_LAUNCHER = fileURLToPath(new URL("./bpy_launcher.py", import.meta.url));
+
+/**
+ * The command that runs the builder: the official Blender binary when one is named (the runner), otherwise
+ * Blender as a Python module (`pip install bpy`), which is how a machine without a Blender install renders.
+ * @param {{ blender?: string, python?: string, spec: string, out: string, seconds: number, fps: number, width: number, height: number, samples: number, outlines: boolean, limit?: number }} o
+ * @returns {{ cmd: string, args: string[] }}
+ */
+export function blenderCommand(o) {
+  const flags = ["--spec", o.spec, "--out", o.out, "--seconds", String(o.seconds), "--fps", String(o.fps),
+    "--width", String(o.width), "--height", String(o.height), "--samples", String(o.samples)];
+  if (o.outlines === false) flags.push("--no-outlines");
+  if (o.limit) flags.push("--limit", String(o.limit));
+  if (o.blender) return { cmd: o.blender, args: ["-b", "--factory-startup", "--python", BUILDER, "--", ...flags] };
+  return { cmd: o.python ?? "python3", args: [BPY_LAUNCHER, BUILDER, "--", ...flags] };
+}
+
+/** The report line the builder prints, or null when the build died before it. */
+export function parseReport(stdout) {
+  const lines = String(stdout).split(/\r?\n/).filter((l) => l.startsWith("RENDER3D_REPORT "));
+  if (!lines.length) return null;
+  try { return JSON.parse(lines[lines.length - 1].slice("RENDER3D_REPORT ".length)); } catch { return null; }
+}
+
+/** The ffmpeg arguments that turn a folder of PNG frames into the clip the film uses. */
+export function encodeArgs(dir, out, fps) {
+  return ["-v", "error", "-y", "-framerate", String(fps), "-i", join(dir, "%04d.png"), "-frames:v", String(Math.max(1, Math.round(Number(fps) * 600))),
+    "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-pix_fmt", "yuv420p", "-movflags", "+faststart", out];
+}
+
+/** The clips a run renders: every preset with a 3D spec, or only the ones named. */
+export function clipList(only = []) {
+  const specs = threeDSpecs();
+  const names = only.length ? only : [...specs.keys()];
+  return names.map((n) => threeDSpecFor(n)).filter(Boolean);
+}
+
+/** How many clips one runner can do in parallel (default: one per CPU, at most 4). */
+export function jobsFor(/** @type {number | undefined} */ n) {
+  const cpus = Number(process.env.NUMBER_OF_PROCESSORS ?? 0) || 2;
+  return Math.max(1, Math.min(4, Math.floor(Number(n) || cpus)));
+}
+
+/** @param {string} bin @param {string[]} args */
+const run = (bin, args) => execFileSync(bin, args, { stdio: ["ignore", "pipe", "pipe"], maxBuffer: 1 << 28 }).toString();
+
+/**
+ * Render one spec to a clip, measure it and check it. Returns the manifest entry.
+ * @param {any} spec @param {{ out: string, work: string, fps: number, width: number, height: number, samples: number, outlines: boolean,
+ *   blender?: string, python?: string, seconds?: number, limit?: number, ffmpeg?: string, keepFrames?: boolean }} o
+ */
+export function renderClip(spec, o) {
+  const name = spec.preset;
+  const seconds = Number(o.seconds ?? 8);
+  const frames = framesFor(seconds, o.fps);
+  const framesDir = join(o.work, `${name}-frames`);
+  const specFile = join(o.work, `${name}.json`);
+  rmSync(framesDir, { recursive: true, force: true });
+  mkdirSync(framesDir, { recursive: true });
+  writeFileSync(specFile, JSON.stringify(spec, null, 2));
+  const entry = { preset: name, ok: false, file: `${name}.mp4`, seconds, frames, expectedFrames: frames };
+  try {
+    const cmd = blenderCommand({ ...o, spec: specFile, out: framesDir, seconds });
+    const t0 = Date.now();
+    const out = run(cmd.cmd, cmd.args);
+    const wall = (Date.now() - t0) / 1000;
+    const report = parseReport(out);
+    entry.renderSeconds = Number((report?.renderSeconds ?? wall).toFixed(2));
+    entry.secondsPerFrame = Number((report?.secondsPerFrame ?? wall / frames).toFixed(3));
+    entry.samples = report?.samples ?? o.samples;
+    entry.outlines = report?.outlines ?? o.outlines;
+    entry.cameraMove = report?.cameraMove ?? spec.camera.move;
+    const written = countFrames(framesDir);
+    entry.framesRendered = written;
+    if (!written) throw new Error("Blender wrote no frames");
+    if (written !== frames) throw new Error(`Blender wrote ${written} frames, the slot needs ${frames}`);
+    const file = join(o.out, `${name}.mp4`);
+    run(o.ffmpeg ?? "ffmpeg", encodeArgs(framesDir, file, o.fps));
+    const qc = qcClip({ file, expectedFrames: frames, fps: o.fps, seconds, failureAt: spec.failure ? spec.failure.at : null, ffmpeg: o.ffmpeg });
+    entry.qc = qc;
+    entry.bytes = statSync(file).size;
+    entry.hash = clipHash(file);
+    entry.passed = qc.passed;
+    if (qc.passed) entry.ok = entry.bytes > 2048;
+    else entry.why = qc.findings.join("; ");
+    if (!o.keepFrames) rmSync(framesDir, { recursive: true, force: true });
+    return entry;
+  } catch (error) {
+    entry.why = String(error instanceof Error ? error.message : error).slice(0, 300);
+    return entry;
+  }
+}
+
+/** Run `fn` over `items` with at most `limit` at a time, keeping the order. */
+export async function pool(items, limit, fn) {
+  const out = new Array(items.length);
+  let next = 0;
+  await Promise.all(Array.from({ length: Math.max(1, Math.min(limit, items.length)) }, async () => {
+    for (;;) {
+      const i = next++;
+      if (i >= items.length) return;
+      out[i] = await fn(items[i], i);
+    }
+  }));
+  return out;
+}
+
+/**
+ * The render's own manifest: what the film reads. `clips[preset].ok` is the only permission the film needs.
+ * @param {any[]} entries @param {{ fps: number, width: number, height: number, samples: number, secondsPerFrame?: number }} meta
+ */
+export function manifestOf(entries, meta) {
+  const clips = {};
+  for (const e of entries) {
+    if (!e) continue;
+    const { preset, ...rest } = e;
+    clips[preset] = rest;
+  }
+  return {
+    tool: "Zupona 3D render path (BIG-9)",
+    generated: new Date().toISOString(),
+    look: { ...LOOK_3D, ...meta },
+    clips,
+    rendered: entries.filter((e) => e?.ok).length,
+    failed: entries.filter((e) => e && !e.ok).map((e) => ({ preset: e.preset, why: e.why })),
+  };
+}
+
+/**
+ * Join the manifests of several render groups into one: the collect job's only job. A clip that one group
+ * failed stays failed; a preset is never "ok" just because another group did not render it.
+ * @param {string[]} dirs @param {{ fps: number, width: number, height: number, samples: number }} [meta]
+ */
+export function mergeManifests(dirs, meta = { fps: LOOK_3D.fps, width: LOOK_3D.resolution[0], height: LOOK_3D.resolution[1], samples: LOOK_3D.samples }) {
+  const clips = {};
+  for (const dir of dirs) {
+    const file = join(dir, MANIFEST);
+    if (!existsSync(file)) continue;
+    const m = JSON.parse(readFileSync(file, "utf8"));
+    for (const [name, clip] of Object.entries(m.clips ?? {})) {
+      if (!(name in clips) || (clip.ok && !clips[name].ok)) clips[name] = clip;
+    }
+  }
+  const list = Object.entries(clips).map(([preset, c]) => ({ preset, ...c }));
+  return manifestOf(list, meta);
+}
+
+/** Copy the group manifests' clips into one folder beside the merged manifest. */
+export function collectClips(dirs, out) {
+  mkdirSync(out, { recursive: true });
+  for (const dir of dirs) {
+    if (!existsSync(join(dir, MANIFEST))) continue;
+    for (const f of readdirSync(dir)) if (f.endsWith(".mp4")) copyFileSync(join(dir, f), join(out, f));
+  }
+}
+
+async function main() {
+  const arg = (/** @type {string} */ k, /** @type {any} */ d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
+  // The collect job: several render groups, one manifest the film reads.
+  if (process.argv.includes("--merge")) {
+    const dirs = String(arg("--merge", "")).split(",").map((s) => s.trim()).filter(Boolean);
+    const out = resolve(arg("--out", "clips-3d"));
+    collectClips(dirs, out);
+    const manifest = mergeManifests(dirs);
+    writeFileSync(join(out, MANIFEST), JSON.stringify(manifest, null, 2));
+    console.log(`${manifest.rendered}/${Object.keys(manifest.clips).length} clips ok -> ${join(out, MANIFEST)}`);
+    if (!manifest.rendered) process.exit(1);
+    return;
+  }
+  const flag = (/** @type {string} */ k) => process.argv.includes(k);
+  const out = resolve(arg("--out", "docs/missions/proof/3d"));
+  const work = resolve(arg("--work", join(out, ".work")));
+  const fps = Number(arg("--fps", String(LOOK_3D.fps)));
+  const width = Number(arg("--width", String(LOOK_3D.resolution[0])));
+  const height = Number(arg("--height", String(LOOK_3D.resolution[1])));
+  const samples = Number(arg("--samples", String(LOOK_3D.samples)));
+  const seconds = Number(arg("--seconds", "8"));
+  const budget = Number(arg("--budget", "240"));
+  const outlines = !flag("--no-outlines");
+  const keepFrames = flag("--keep-frames");
+  const only = String(arg("--only", "")).split(",").map((s) => s.trim()).filter(Boolean);
+  const limit = Number(arg("--limit", "0")) || undefined;
+  const blender = arg("--blender", process.env.BLENDER_BIN || "");
+  const ffmpeg = process.env.FFMPEG ?? "ffmpeg";
+  mkdirSync(out, { recursive: true });
+  mkdirSync(work, { recursive: true });
+
+  const specs = clipList(only);
+  if (!specs.length) { console.error("render-3d: no preset with a 3D spec"); process.exit(1); }
+
+  // Measure the machine once on a short probe, then give every clip the longest slot the budget allows.
+  const probe = renderClip(specs[0], { out: join(work, "probe"), work: join(work, "probe"), fps, width, height, samples, outlines, blender, python: arg("--python", undefined), limit: limit ?? 3, seconds: 1, ffmpeg, keepFrames: false });
+  mkdirSync(join(work, "probe"), { recursive: true });
+  const spf = probe.secondsPerFrame ?? 0;
+  const slot = spf > 0 ? Math.min(seconds, Math.max(3, Math.floor(budget / spf / fps))) : seconds;
+  console.log(`machine: ${spf || "?"} s/frame at ${width}x${height}/${samples} samples -> ${slot} s slots (budget ${budget} s each)`);
+
+  const entries = await pool(specs, jobsFor(Number(arg("--jobs", "0")) || undefined), (spec, i) => {
+    const entry = renderClip(spec, { out, work, fps, width, height, samples, outlines, blender, python: arg("--python", undefined), seconds: slot, limit, ffmpeg, keepFrames });
+    console.log(`${i + 1}/${specs.length} ${spec.preset}: ${entry.ok ? "ok" : "FAILED"} ${entry.secondsPerFrame ?? "?"} s/frame${entry.why ? ` (${entry.why})` : ""}`);
+    return entry;
+  });
+  const manifest = manifestOf(entries, { fps, width, height, samples, secondsPerFrame: spf, seconds: slot });
+  writeFileSync(join(out, MANIFEST), JSON.stringify(manifest, null, 2));
+  console.log(`${manifest.rendered}/${entries.length} clips ok -> ${join(out, MANIFEST)}`);
+  if (!manifest.rendered) process.exit(1);
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) main().catch((e) => { console.error(e); process.exit(1); });

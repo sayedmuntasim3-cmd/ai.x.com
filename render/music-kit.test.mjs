@@ -3,7 +3,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "no
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { composeMusicKit, musicPlan, musicPrompt } from "./music-kit.mjs";
+import { chooseLibraryTrack, composeMusicKit, libraryTrackOk, moodOf, musicAttribution, musicCreditsFromRun, musicPlan, musicPrompt, readMusicLibrary } from "./music-kit.mjs";
 
 const cues = musicPlan(readFileSync(new URL("../productions/ramesh-babu/USA/s4.md", import.meta.url), "utf8"));
 
@@ -29,7 +29,7 @@ test("each cue is composed as long as its longest stretch (10 s to 5 min), exist
     /** @type {number[]} */
     const waits = [];
     const r = await composeMusicKit({ cues: cues.slice(0, 5), lengths: { M01: 29, M02: 45, M03: 600, M04: 4 }, apiKey: "K", outDir: dir, look: "documentary", fetch: fake, sleep: async (ms) => { waits.push(ms); } });
-    assert.deepEqual(r, { composed: 3, kept: 1, unused: ["M05"], failed: [] }, "M02 is kept; M05 never plays");
+    assert.deepEqual(r, { composed: 3, kept: 1, unused: ["M05"], failed: [], library: 0, freesound: 0 }, "M02 is kept; M05 never plays");
     assert.deepEqual(waits, [3000], "a 429 waits and tries again");
     assert.deepEqual(calls.slice(1).map((c) => [c.body.music_length_ms, c.body.force_instrumental, c.body.model_id]), [[29000, true, "music_v1"], [300000, true, "music_v1"], [10000, true, "music_v1"]]);
     assert.equal(calls[0].headers["xi-api-key"], "K");

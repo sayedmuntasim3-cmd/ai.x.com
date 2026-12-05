@@ -11,6 +11,7 @@ The owner paid for a team of 151 roles (`engine/src/agent-roster.mjs`, `ROLE_STA
 |---|---|---|
 | Research, facts, sources (model stages, `source-check.mjs`) | yes (S1, S2, research, sources) | partly: the facts are the owner's recording, but six research roles (people-orgs, date-check, statistics, fact-ledger, primary-source, counterevidence) run as the **research crew** (`engine/src/research-crew.mjs`, stage RC): they read the transcript for every named person, organisation, place, date, number and mechanism, write exact archive searches that go first in each shot, and may turn one shot of a scene into a map, callout or mechanism card (`research-crew.json`) |
 | Story arc, hook, loops, narration (model stages) | yes (S3, S5) | hook scored in code (`shot-plan.mjs`), arc not rewritten |
+| Holding the viewer after the click (**BIG-8**, `holding.mjs`, `retention-proxy.mjs`) | the hook score only | yes: `applyHolding` adds the promise card, the flash-forward cold open, a marker per loop, the clock, chapter cards, no-slow-zone cards and sound hits **inside the scene's own picture time** (his words never move); `holdingCurve` predicts the hold every 5 s and the release gate blocks a film below the floor → `hold-rules.json`/`.md`, `hold.json`, `delivery.md`, the film page |
 | Script coach, before he records (**new**, `script-coach.mjs`) | not yet | yes: the studio's **Script coach** tab marks his draft for the hook, loops, pace, clarity, facts and safety, then one optional free-brain pass; advice only, his words are never rewritten; ten reports in `docs/missions/round3/script-coach/` |
 | Freshness, geography, named sources, clarity (**new**, `engine/src/script-agents.mjs`) | yes, in the QA stage → `crew.json` | yes → `agents.json`, `agents.md` |
 | Picture plan, picks, rights (footage squad, OpenCLIP `render/asset-rank`) | yes (media stage) | yes (`pictures()`, then the eyes) |
@@ -26,6 +27,8 @@ The owner paid for a team of 151 roles (`engine/src/agent-roster.mjs`, `ROLE_STA
 | Picture and edit agents on the master (**new**, `render/film-agents.mjs`) | yes (`render-film.mjs` runs them on any film it renders) | yes (same renderer) |
 | Taste: full frame, logos, repeats, black text cards (`picture-taste.mjs`, #123/#126) | yes | yes |
 | Critic and release gate, auto-fix re-pick (`critic.mjs`, `release-gate.mjs`, `autofix.mjs`) | yes | yes |
+| Sync with the voice (**new**, `engine/src/sync-audit.mjs`, BIG-5 part 3) | not yet (the Idea film has no recording) | yes: every cut, number card and sound cue measured against his own word timings (0.3 s; more than 5 % late blocks the release) → `sync-audit.json`, the `voice.sync` line |
+| Attention curve every 5 s (**new**, `engine/src/retention-proxy.mjs` `attentionCurve`, BIG-5 part 4) | not yet | yes: 5-second windows scored on the picture, a figure, movement, sound and open questions; the first-30 s rules and the 15 s no-change rule; weak windows go to the Boss round → `attention.json`, the `voice.attention` line |
 
 ## The script coach (4 Dec, BIG-4 part 1)
 

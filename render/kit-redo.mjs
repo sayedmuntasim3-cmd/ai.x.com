@@ -11,6 +11,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { kitMarkdown, uploadKit } from "../engine/src/upload-kit.mjs";
+import { musicCreditsFromRun } from "./music-kit.mjs";
 
 /** @param {string} file */
 const readJson = (file) => { try { return JSON.parse(readFileSync(file, "utf8")); } catch { return null; } };
@@ -28,7 +29,10 @@ export function kitRedo(o) {
   // The drawn thumbnails' own words, when the redo drew them, so the pairs are the ones on the pictures.
   const drawn = readJson(join(o.out, "thumbnails.json"));
   const briefs = (drawn?.thumbnails ?? []).map((/** @type {any} */ t) => ({ id: t.id, words: t.words }));
-  const kit = uploadKit({ topic, scenes, structure: understanding?.structure, candidates: [...(old?.titles ?? []), topic], ...(briefs.length === 3 ? { thumbnailBriefs: briefs } : {}) });
+  // BIG-10 Part 3: the score's credit lines, read from the run's own music folder (the kit is rebuilt after the render,
+  // when the licensed tracks or the synth score exist) — so the description credits every track automatically.
+  const music = musicCreditsFromRun(join(o.run, "music"));
+  const kit = uploadKit({ topic, scenes, structure: understanding?.structure, candidates: [...(old?.titles ?? []), topic], ...(briefs.length === 3 ? { thumbnailBriefs: briefs } : {}), ...(music.length ? { music } : {}) });
   writeFileSync(join(o.out, "upload-kit.redo.json"), JSON.stringify({ title: kit.title, titles: kit.titles, pairs: kit.pairs, thumbnails: kit.thumbnails, refusedTitles: kit.refusedTitles }, null, 1));
   writeFileSync(join(o.out, "upload-kit.redo.md"), kitMarkdown(kit));
   return kit;
