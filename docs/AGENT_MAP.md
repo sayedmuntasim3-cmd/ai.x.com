@@ -113,3 +113,11 @@ Licences, counts and gaps: `docs/missions/round3/SOURCES-LOG.md`.
 Free only, no paid API, no Claude API in the product. Never lower a gate, critic or test threshold. Never change
 the landing page look. Merge only through a PR: CI green, preview 200 on `/`, `/studio/`, `/api/health`, then
 check production.
+
+## BIG-16 (5 Dec 2026): source army (code)
+
+- `engine/src/source-registry.mjs`: loads `engine/data/sources/registry.json` (217 sources), helpers.
+- `engine/src/source-harvester.mjs`: generic harvester driven by a registry entry (normalise, cache, harvest/harvestAll).
+- `engine/src/source-scout.mjs`: scout proposing new collections (Wikidata, Openverse, DPLA, re3data).
+- `engine/src/source-picker.mjs`: picker ranking by BIG-13 match score + names-event + kind fit + sharpness + source trust.
+- Roles: research-source-scout, research-harvester-<kind>, quality-picker. Weekly workflow `.github/workflows/sources-check.yml`.

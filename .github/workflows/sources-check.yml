@@ -1,0 +1,22 @@
+name: sources-check
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch: {}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Live-check sources
+        run: node scripts/sources-check.mjs
+      - name: Commit health report
+        run: |
+          git config user.name "source-scout"
+          git config user.email "source-scout@users.noreply.github.com"
+          git add docs/missions/round3/SOURCES-HEALTH.md || true
+          git commit -m "sources: weekly health check" || true
+          git push || true
