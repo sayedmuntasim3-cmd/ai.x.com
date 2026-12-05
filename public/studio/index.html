@@ -38,6 +38,7 @@
     <button type="button" role="tab" id="tab-idea" aria-controls="panel-idea" aria-selected="true" data-tab="idea" data-t="tabIdea"></button>
     <button type="button" role="tab" id="tab-voice" aria-controls="panel-voice" aria-selected="false" data-tab="voice" data-t="tabVoice"></button>
     <button type="button" role="tab" id="tab-coach" aria-controls="panel-coach" aria-selected="false" data-tab="coach"></button>
+    <button type="button" role="tab" id="tab-radar" aria-controls="panel-radar" aria-selected="false" data-tab="radar"></button>
   </nav>
   <div class="grid">
     <section class="col" id="panel-idea" role="tabpanel" aria-labelledby="idea-h">
@@ -94,6 +95,18 @@
         <p class="error" id="coach-error" role="alert" hidden></p>
       </form>
       <div id="coach-out" class="out" aria-live="polite"></div>
+    </section>
+
+    <section class="col" id="panel-radar" role="tabpanel" aria-labelledby="radar-h" hidden>
+      <form class="card" id="radar-form" novalidate>
+        <h2 id="radar-h"><span id="radar-title"></span></h2>
+        <p class="muted small" id="radar-lead"></p>
+        <label><span id="radar-niche-label"></span>
+          <input id="radar-niche" type="text" maxlength="200" value="engineering disaster documentary" dir="auto"></label>
+        <button class="go" type="submit" id="radar-run"></button>
+        <p class="status" id="radar-status" role="status"></p>
+      </form>
+      <div id="radar-out" class="out" aria-live="polite"></div>
     </section>
 
     <section class="col" id="panel-voice" role="tabpanel" aria-labelledby="voice-h">
