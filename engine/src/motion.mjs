@@ -438,3 +438,26 @@ export function motionBreath(video, o = {}) {
   }
   return { stills, moved, frozen, noBreath, slow, ok: frozen.length === 0, level };
 }
+
+/** Titles and kinds of pictures that are read, not looked at: they never get the depth camera. */
+const FLAT_PICTURE = /\b(figure|fig\.|newspaper|front page|headline|map|diagram|chart|graph|document|report|memo|letter|blueprint|drawing|table|page \d+|certificate)\b/i;
+
+/**
+ * Box 9 (BIG-17 Part 5): which stills get the depth camera (render/depth/depth.mjs, the 2.5D parallax). Archive stills of
+ * people, buildings and equipment, at most every third still; never a document, map, report figure or newspaper (they are
+ * read, so a moving plane would only blur the words). Pure.
+ * @param {{ id?: string, still?: boolean, frame?: string, shotType?: string, title?: string, brief?: string, sourceTitle?: string }[]} video
+ * @returns {Set<string>} the ids of the shots that get depth
+ */
+export function depthShots(video) {
+  const chosen = new Set();
+  let eligible = 0;
+  for (const v of video ?? []) {
+    if (!v?.still) continue;
+    const flat = v.frame === "print" || (v.shotType && /^(photo-designed|document|diagram|timeline|stat|quote|title|kinetic-type)$/.test(v.shotType)) || FLAT_PICTURE.test(`${v.title ?? ""} ${v.sourceTitle ?? ""}`);
+    if (flat) continue;
+    if (eligible % 3 === 0) chosen.add(String(v.id));
+    eligible += 1;
+  }
+  return chosen;
+}
