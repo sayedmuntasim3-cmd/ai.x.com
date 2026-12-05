@@ -39,6 +39,10 @@ export const PICTURE_STOCK_SOURCES = Object.freeze(["pexels", "pixabay", "mixkit
 
 /** The release rule (BIG-6 part 3). Never lowered. */
 export const MATCH_FLOOR = 0.85;
+/** BIG-13 Part 3: the exact-picture gate. A film must show its words on at least 90 % of its shots. A new gate, not a lowered one. */
+export const EXACT_PICTURE_FLOOR = 0.90;
+export const EXACT_MATCH_FLOOR = EXACT_PICTURE_FLOOR;
+export const BIG13_FLOOR = EXACT_PICTURE_FLOOR;
 export const STOCK_ALLOWANCE = 0.1;
 /** Share of a film's shots that must be named by their own line, and the stock share's fallback when the
  * best films were not measured yet: the task's own numbers, used only until Part 1 measures the real ones. */
@@ -278,3 +282,18 @@ export function matchGate(audit) {
   if (stock !== null && stock > ceiling) findings.push({ code: "critic.stockShare", severity: "block", reason: `generic stock is ${Math.round(stock * 100)} % of the pictures (the best films' share + ${Math.round(STOCK_ALLOWANCE * 100)} points = ${Math.round(ceiling * 100)} %)` });
   return { pass: findings.length === 0, findings };
 }
+
+/**
+ * BIG-13 Part 3: the exact-picture gate. Fails a film whose match score is below 90 %.
+ * @param {{ share: number | null, held?: number | null, checked?: number }} audit
+ * @returns {{ pass: boolean, findings: { code: string, severity: "block", reason: string }[] }}
+ */
+export function exactPictureGate(audit) {
+  /** @type {{ code: string, severity: "block", reason: string }[]} */
+  const findings = [];
+  const share = audit?.share ?? null;
+  if (share !== null && share < EXACT_PICTURE_FLOOR) findings.push({ code: "critic.exactPicture", severity: "block", reason: `only ${Math.round(share * 100)} % of the shots show their words (floor ${Math.round(EXACT_PICTURE_FLOOR * 100)} %): ${audit.checked ?? 0} shots checked` });
+  return { pass: findings.length === 0, findings };
+}
+export const exactMatchGate = exactPictureGate;
+export const big13Gate = exactPictureGate;

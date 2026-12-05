@@ -438,13 +438,19 @@ export async function chapterMedia(o) {
       // The nearest strong shot in film time, a picture of the same chapter that the viewer has already seen.
       // One that the repeat rule allows here comes first (not at its use limit, not inside the window), then the least used, then the
       // nearest; only when none is free is one held anyway (a repeat beats a card). Never "the nearest": that put one clip on half a film.
-      const near = /** @type {ShotMedia} */ (heldFrom(strong.map((r) => ({ id: String(r.pick?.id), start: r.start, r })), row.start, { uses: (id) => history.count(id), blocked: (id, at) => history.blocked(id, at) })?.r);
+      const near = heldFrom(strong.map((r) => ({ id: String(r.pick?.id), start: r.start, r })), row.start, { uses: (id) => history.count(id), blocked: (id, at) => history.blocked(id, at) });
+      if (!near?.r) {
+        // No strong pick the repeat rule still allows: leave the shot unresolved instead of looping one clip.
+        row.trace.push({ query: "", provider: "held", outcome: "no-allowed-pick", returned: 0, allowed: 0 });
+        return;
+      }
+      const held = /** @type {any} */ (near.r);
       row.status = "found";
-      row.pick = near.pick;
+      row.pick = held.pick;
       row.alternates = [];
-      row.reused = near.pick?.id;
-      row.why = { by: "reused: no strong picture found for this shot, the nearest strong one of the chapter is held", provider: near.pick?.source };
-      history.add(near.pick?.id ?? "", row.start);
+      row.reused = held.pick?.id;
+      row.why = { by: "reused: no strong picture found for this shot, the nearest strong one of the chapter is held", provider: held.pick?.source };
+      history.add(held.pick?.id ?? "", row.start);
       row.trace.push({ query: "", provider: "held", outcome: "reused", returned: 1, allowed: 1 });
     }
   };

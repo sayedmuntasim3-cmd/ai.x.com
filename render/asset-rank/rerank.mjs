@@ -23,6 +23,7 @@ import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { promisify } from "node:util";
 import { fitAdjust, planFit } from "../../engine/src/shot-fit.mjs";
+import { namesLine } from "../../engine/src/picture-engine.mjs";
 import { MIN_FILLED, NEAR_COPY_BITS, contentBox, logoSource } from "../picture-taste.mjs";
 import { FREE_LICENCES, REPEAT_WINDOW_SECONDS, internetArchiveProvider, mediaProviders, nasaProvider, pixabayProvider, pexelsProvider, toPick, verifyArchiveItem, wikimediaProvider } from "../../engine/src/film-media.mjs";
 import { createRateLimiter, fetchShotMedia } from "../../engine/src/documentary-media-fetch.mjs";
@@ -30,7 +31,7 @@ import { bankTrusted, otherEventOf } from "../../engine/src/topic-banks.mjs";
 import { chooseByWords, judgePicture } from "../critic.mjs";
 import { namedQueries, subjectOf } from "../../engine/src/picture-ladder.mjs";
 import { archiveKeys } from "../../engine/src/open-archives.mjs";
-import { heldFrom } from "../../engine/src/footage-variety.mjs";
+import { REPEAT_RULE, heldFrom } from "../../engine/src/footage-variety.mjs";
 import { mainTerms } from "../../engine/src/archive-guard.mjs";
 import { groqLook, groqModel } from "../../worker/groq.mjs";
 import { VISION_MIN_SCORE, createVisionCache, scorePictures } from "../../engine/src/vision-picker.mjs";
@@ -1364,24 +1365,72 @@ export async function rerankRun(o) {
       // free-licence clip with a picture may be offered (engine/src/edit-pack.mjs checks it again).
       top: p.ranked.slice(0, 5).map((x) => ({ id: x.c.id, title: String(x.c.title ?? "").slice(0, 60), previewUrl: x.c.previewUrl ?? null, mediaUrl: x.c.mediaUrl ?? null, source: x.c.source ?? null, sourcePageUrl: x.c.sourcePageUrl ?? null, kind: x.c.mediaType ?? x.c.kind ?? null, licence: x.c.rights?.licenseId ?? x.c.licence?.licenseId ?? (typeof x.c.licence === "string" ? x.c.licence : null), ...x.score })) });
   });
-  // No off-topic fallback: a named shot with no relevant pick of its own holds the nearest strong pick of the film, never a random picture.
-  // The same for any shot no picture fits (owner's rule: never a card of white text on empty black): it holds the nearest strong pick, moving.
+  // BIG-13 Part 1: kill the 2-clip loop. A shot with no verified pick no longer copies one strong pick onto
+  // the rest of the film. It goes down this ladder, and only the last rung may reuse a strong pick, and then
+  // only while the repeat rule still allows it (heldFrom returns undefined once every pick is at the limit).
+  //   (a) its own shot-script beat's designed moment (number, map, timeline, document, mechanism preset)
+  //   (b) the best unused topic-bank or report picture of that scene
+  //   (c) the pre-eyes pick (media-C1.before.json), if it names the event or place
+  //   (d) a designed kinetic-type card of the line's key fact (left as a gap, so the gaps block makes it)
+  //   (e) only then the least-used strong pick, inside the repeat rule
   const strong = plan.map((p, i) => ({ s: p.s, pick: chosen[i] })).filter((x) => x.pick && (!x.s.named || aboutNames(/** @type {any} */ (x.pick).c, x.s.names ?? [])));
-  // The held shot takes the strong pick the repeat rule allows (not at its use limit, not inside its window), then the least used, then the nearest;
-  // never simply "the nearest": that put one clip on 49 of 97 shots (film dee52fd7).
   /** @type {Map<string, number[]>} */
   const heldAt = new Map();
   const noteUse = (/** @type {string} */ id, /** @type {number} */ at) => heldAt.set(id, [...(heldAt.get(id) ?? []), at]);
   for (const x of strong) noteUse(String(x.s.pick?.id), x.s.start);
+  const beforeMedia = await readJsonOr(join(o.run, "media-C1.before.json"), null);
+  const beforePickOf = new Map((beforeMedia?.shots ?? []).map((/** @type {any} */ s) => [`${s.scene}-${s.shot}`, s.pick]));
+  const usedIds = new Set(strong.map((x) => String(x.s.pick?.id)));
   for (let i = 0; i < plan.length; i += 1) {
     const s = plan[i].s;
     if (chosen[i] || !strong.length) continue;
-    const near = /** @type {typeof strong[number]} */ (heldFrom(strong.map((x) => ({ id: String(x.s.pick?.id), start: x.s.start, x })), s.start, { uses: (id) => (heldAt.get(id) ?? []).length, blocked: (id, at) => (heldAt.get(id) ?? []).some((t) => Math.abs(t - at) < REPEAT_WINDOW_SECONDS) })?.x);
-    noteUse(String(near.s.pick?.id), s.start);
-    s.pick = { .../** @type {any} */ (near.s.pick) };
-    s.status = "found"; s.review = "held"; s.held = true; s.reused = near.s.pick?.id;
-    s.why = { by: "held: no picture fits this shot, the nearest strong pick is held", provider: near.s.pick?.source ?? null };
-    log(`Held: ${s.id} found nothing relevant for ${(s.names ?? []).slice(0, 2).join(" / ")}; it holds ${near.s.id}.`);
+    const spShot = shotPlan?.shots?.find((/** @type {any} */ y) => y.id === `${s.scene}-${s.shot}`);
+    const designedType = Boolean(spShot?.type && !PICTURE_TYPES.includes(spShot.type));
+    if (designedType) {
+      // (a): the shot script already carries a designed moment; leave it as a gap so the renderer draws it.
+      s.review = "designed-moment";
+      continue;
+    }
+    // (b): best unused topic-bank or report picture of that scene.
+    const candList = candidatesOf.get(s) ?? [];
+    const bankUnused = candList.find((/** @type {any} */ c) => (c.source === "topic-bank" || bankTrusted(c, filmTopic)) && !usedIds.has(String(c.id)));
+    if (bankUnused) {
+      const bPick = bankUnused.licence ? { ...bankUnused, kind: bankUnused.mediaType } : toPick(bankUnused);
+      delete bPick.rights; delete bPick.mediaType; delete bPick.layer;
+      s.pick = bPick;
+      s.status = "found"; s.review = "bank"; s.held = false;
+      chosen[i] = { c: bankUnused, total: 0, score: {}, phash: null, col: null, scale: null, sequence: null };
+      usedIds.add(String(bankUnused.id));
+      noteUse(String(bankUnused.id), s.start);
+      log(`Held-ladder (b): ${s.id} uses an unused topic-bank picture ${bankUnused.id}.`);
+      continue;
+    }
+    // (c): the pre-eyes pick, if it names the event or place.
+    const beforePick = beforePickOf.get(`${s.scene}-${s.shot}`);
+    if (beforePick && (aboutNames(beforePick, s.names ?? []) || bankTrusted(beforePick, filmTopic))) {
+      const bp = beforePick.licence ? { ...beforePick, kind: beforePick.mediaType } : (beforePick.kind ? beforePick : toPick(beforePick));
+      delete bp.rights; delete bp.mediaType; delete bp.layer;
+      s.pick = bp;
+      s.status = "found"; s.review = "before"; s.held = false;
+      chosen[i] = { c: beforePick, total: 0, score: {}, phash: null, col: null, scale: null, sequence: null };
+      usedIds.add(String(beforePick.id ?? beforePick.mediaUrl ?? beforePick.title));
+      noteUse(String(beforePick.id ?? beforePick.mediaUrl ?? beforePick.title), s.start);
+      log(`Held-ladder (c): ${s.id} reuses its pre-eyes pick.`);
+      continue;
+    }
+    // (e): only then the least-used strong pick, inside the repeat rule.
+    const near = heldFrom(strong.map((x) => ({ id: String(x.s.pick?.id), start: x.s.start, x })), s.start, { uses: (id) => (heldAt.get(id) ?? []).length, blocked: (id, at) => (heldAt.get(id) ?? []).some((t) => Math.abs(t - at) < REPEAT_WINDOW_SECONDS) });
+    if (near && (heldAt.get(String(near.s.pick?.id)) ?? []).length < REPEAT_RULE.limit) {
+      noteUse(String(near.s.pick?.id), s.start);
+      s.pick = { .../** @type {any} */ (near.s.pick) };
+      s.status = "found"; s.review = "held"; s.held = true; s.reused = near.s.pick?.id;
+      s.why = { by: "held: no picture fits this shot, the nearest strong pick is held", provider: near.s.pick?.source ?? null };
+      chosen[i] = near;
+      log(`Held: ${s.id} found nothing relevant for ${(s.names ?? []).slice(0, 2).join(" / ")}; it holds ${near.s.id}.`);
+      continue;
+    }
+    // (d): no allowed picture left; leave empty so the gaps block turns it into a kinetic card of its own words.
+    s.review = "held-none";
   }
   const picks = report.filter((r) => r.after);
   // Continuity across the chosen picks (M3 item 5), measured on the same pass: no extra requests or passes.
@@ -1450,7 +1499,33 @@ export async function rerankRun(o) {
     for (const g of gaps) { const m = media.shots.find((/** @type {any} */ y) => y.scene === g.scene && y.shot === g.shot); if (m) { m.status = "gap-card"; delete m.pick; } }
     log(`Gaps: ${gaps.length} shot(s) had no picture that shows the line; each is now a designed card of its own words (${gaps.map((g) => `${g.scene}-${g.shot}`).join(", ")}).`);
   }
+  // BIG-13 Part 2: refusal reasons per shot, counted by reason, into run/eyes-refusals.json.
+  const refusalByReason = {};
+  const refusalByShot = plan.map((/** @type {any} */ p) => {
+    const r = p.refused ?? {};
+    for (const [k, v] of Object.entries(r)) refusalByReason[k] = (refusalByReason[k] ?? 0) + (/** @type {number} */ (v) || 0);
+    return { shot: p.s.id, refused: r };
+  });
+  await writeFile(join(o.run, "eyes-refusals.json"), JSON.stringify({ byReason: refusalByReason, byShot: refusalByShot }, null, 1));
   summary.gapCards = gaps.length;
+  // BIG-13 Part 3: picture-to-voice match score, measured on every shot. OpenCLIP similarity (rank.py) plus
+  // "names the event" (provenance/title) plus "kind matches". Written to run/match-score.json.
+  const matchRows = report.map((/** @type {any} */ r) => {
+    const pick = (media.shots ?? []).find((/** @type {any} */ m) => m.scene === r.scene && m.shot === r.shot)?.pick ?? null;
+    const said = String(r.sentence ?? "");
+    const names = namesLine(pick, said);
+    const sim = r.why?.score?.relevance ?? null;
+    const held = Boolean((media.shots ?? []).find((/** @type {any} */ m) => m.scene === r.scene && m.shot === r.shot)?.held);
+    const kindMatch = pick ? (r.kind === "video" ? "footage" : "still") : "none";
+    const score = (typeof sim === "number" ? sim : 0) + (names === true ? 1 : 0);
+    return { scene: r.scene, shot: r.shot, sentence: said.slice(0, 120), picture: String(pick?.title ?? pick?.id ?? "").slice(0, 120), source: pick?.source ?? null, namesLine: names, similarity: sim, held, kindMatch, score };
+  });
+  const matched = matchRows.filter((x) => x.namesLine === true).length;
+  const heldCount = matchRows.filter((x) => x.held).length;
+  const worst5 = [...matchRows].sort((a, b) => a.score - b.score).slice(0, 5).map((x) => `${x.scene}-${x.shot}`);
+  const matchShare = matchRows.length ? Math.round((matched / matchRows.length) * 1000) / 10 : 0;
+  await writeFile(join(o.run, "match-score.json"), JSON.stringify({ shots: matchRows.length, matched, held: heldCount, share: matchShare, floor: 90, worst5, rows: matchRows }, null, 1));
+  log(`match: ${matched} of ${matchRows.length} shots show their words (${matchShare}%), ${heldCount} held, worst 5: ${worst5.join(", ")}`);
   await writeFile(mediaPath, JSON.stringify(media, null, 1));
   await writeFile(join(o.run, "rank-C1.json"), JSON.stringify({ summary, shots: report }, null, 1));
   log(`Eyes: ${summary.picked}/${summary.shots} shots chosen from ${summary.candidates.total} looked-at candidates (${summary.candidates.perShotMin}-${summary.candidates.perShotMax} per shot; ${summary.candidates.found} found, ${summary.candidates.dropped} refused before a download); ${summary.textDecided} decided by their own words without a look; video ${summary.video}/${summary.picked}; ${summary.flaggedOff} still look off-world; ${summary.images.unseen} thumbnails could not be fetched; ${summary.seconds.total} s (search ${summary.seconds.search} s, download ${summary.seconds.fetch ?? "-"} s, embed ${summary.seconds.embed ?? "-"} s, seeing ${summary.seconds.see} s).`);

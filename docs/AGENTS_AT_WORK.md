@@ -73,3 +73,10 @@ Left: cinematography-lighting, cinematography-accessibility, animation-2d-animat
 animation-fx-qc, color-skin-tone, quality-accessibility-qc, intake-rights-intake, voice-repair-engineer, six Quran roles
 (translation, meaning, visual-matcher, adab-guard, typographer, reviewer) and six version roles (Arabic, Bangla writers and reviewers,
 numerals, packaging localizer).
+
+## BIG-13 (5 Dec 2026): quality-picture-match (code)
+
+- `render/asset-rank/rerank.mjs`: the "Held" fallback replaced by the ladder (designed moment → unused topic-bank picture → pre-eyes pick → kinetic card → held only inside the repeat rule).
+- `engine/src/footage-variety.mjs` `heldFrom`: returns `undefined` at the 3-use cap, so no picture lands on more than 3 shots through holding.
+- `engine/src/picture-engine.mjs`: `EXACT_PICTURE_FLOOR = 0.90` + `exactPictureGate` (new gate, not a lowered one).
+- `run/match-score.json` + `run/eyes-refusals.json` written per run; log line `match: N of M shots show their words (X%), K held, worst 5: ...`.
