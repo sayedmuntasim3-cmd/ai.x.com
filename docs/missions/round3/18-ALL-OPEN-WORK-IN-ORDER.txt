@@ -1,0 +1,77 @@
+ONE FILE: EVERYTHING STILL OPEN, IN ORDER. THE BOSS CHECKED MAIN ON 5 DEC EVENING; DO NOT REDO WHAT IS LISTED AS DONE
+Repo: sayedmuntasim3-cmd/ai.x.com. Always start from the latest main. Read CLAUDE.md, docs/AGENT_MAP.md and docs/missions/round3/WORK-BOARD.md first.
+Do the items IN ORDER in this one chat and do not stop between items. One PR per item.
+
+RULES
+- Voiceover → video is THE product. A module the voice film (local/voice-film.mjs, voice-film.yml) never calls is NOT done.
+- REUSE FIRST (git grep before writing). Never a second copy: dup-guard fails the build.
+- Delete nothing. Never lower a gate, critic or test threshold. Free only. Never change the landing look.
+- PRs:
+  - Open the PR yourself. Merge when CI is green and the preview answers 200 on /, /studio/ and /api/health, then check production.
+  - The live site now has a lock page. Previews have no studio key, so they show the normal site.
+  - If you cannot open a PR, push freebuff/<item> and say "branch pushed, no PR".
+- Merge the latest main into your branch before each PR.
+
+DONE ON MAIN (do not redo)
+- Tasks 01-04 (BIG-10, BIG-9, BIG-5, BIG-8) and BIG-11.
+- Task 15: only the wiring of autopilot, scriptToShotScript and retention-doctor (#269).
+- BIG-13: only Part 1 (Held loop cap, match score gate, refusal counts, #271).
+- BIG-16: only the registry (217 sources), harvester, scout and picker modules (#274).
+- #276 (Boss): picture memory no longer stores the small model's identity doubt as known-bad.
+
+THE MEASURED PROBLEM (Hyatt run 47484258816, 5 Dec, on code before #271 and #276)
+- 0 of 104 shots got a picture; the whole film was text cards (owner: not uploadable).
+- 21,853 candidates were found and 21,444 were refused before a download. The local eyes (SmolVLM-500M) were asked "does it
+  show Hyatt Regency walkway collapse, Kansas City ...?" and said no to 34 of 37.
+- A 500M model cannot know WHICH hotel a picture shows. Identity must come from provenance (the record: title, caption, Commons
+  category, archive series). The small model may only judge the KIND of thing ("steel box beam", "hotel atrium", "collapsed
+  walkway", "rescue workers").
+- The Hyatt topic bank (/api/banks/hyatt-regency-walkway/manifest.json) holds 72 assets. Only 4 carry the Commons category
+  "Hyatt Regency walkway collapse", and only 3 pass bankTrusted. The rest are generic Kansas City (a Ford 1976 contact sheet,
+  Liberty Memorial views). The NARA series "Records Relating to the Kansas City Hyatt Regency Walkway Collapse" and the NBS
+  report figures are the real record. They are barely in the bank.
+
+ITEM 1. BIG-13 Parts 2-5 (file BIG-13-every-line-its-exact-picture.txt), with these exact changes
+- Provenance first:
+  - bankMediaResult (engine/src/topic-banks.mjs) carries the asset's categories.
+  - bankTrusted also passes an asset whose own Commons category or archive series names the event (topic.title or a mustSay
+    phrase).
+  - In rerank, a non-bank archive candidate (Wikimedia, LOC, NARA) whose own record names the event the same way is verified
+    by provenance, like the bank.
+- The small model's question becomes the KIND: subjectOf (rerank.mjs ~line 1126) sends the beat's visual noun phrase (from
+  the shot script beat or the line's object nouns), never the event name. Identity stays with provenance.
+- Measure the local eyes on 50 labelled pairs, as the file says. Choose the cut by numbers, not by lowering.
+- Rebuild the Hyatt bank (scripts/build-bank.mjs, bank-build.yml) from the Commons category "Hyatt Regency walkway collapse",
+  its subcategories, and the NARA series. Target: 60+ assets whose own record names the event. Then do the same check for every
+  topic in BANK_TOPICS. Report the trusted count per topic in docs/missions/round3/MATCH-LOG.md.
+- Parts 3-5 as written: match score on every shot, the 90% gate, pictures under 20 minutes, the proof films.
+
+ITEM 2. BIG-16 wiring
+- The registry (engine/data/sources/registry.json, 217 sources) is not read by the film yet (git grep finds no caller in local/,
+  render/ or engine/src).
+- Wire its live sources into the voice film's search (rerank.mjs archives list and film-media.mjs), inside each source's rate
+  limit. Keep the existing lists as the fallback.
+- Add the per-film sources log line. Run the weekly sources-check and scout workflows once and commit SOURCES-HEALTH.md.
+
+ITEM 3. Task 15's open items (file 15-FINISH-TASKS-05-TO-10.txt), all still open
+- BIG-2 Parts 2, 4, 5.
+- BIG-7 Part 1, and sharpness.mjs into the picture choice.
+- BIG-4 Part 1 (land branch freebuff/big4-script-coach, commit 337a8cd) and Part 4.
+- BIG-12 Parts 1-5.
+- The forever loop.
+- WIRING.md.
+
+ITEM 4. BIG-14, the moat (file BIG-14-the-moat-topic-packs.txt)
+- Build it on the rebuilt banks (item 1) and the registry (item 2). Never a second bank format: a topic pack extends the bank
+  manifest.
+
+ITEM 5. BIG-17 (file BIG-17-moving-clips-like-the-top-films.txt), when it is on main
+- The Boss's YouTube clips study writes it; do it as written.
+
+DONE MEANS
+- A real Hyatt voice film puts the real record on screen:
+  - 90%+ of shots show their words (match score);
+  - no picture on more than 3 shots;
+  - pictures in under 20 minutes.
+- Every module from BIG-2 to BIG-17 is called by the voice film (WIRING.md).
+- All PRs merged, production checked.
