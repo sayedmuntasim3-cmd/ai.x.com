@@ -182,3 +182,15 @@ test("the six topics that had no bank now have one, with real Commons searches",
     assert.ok(topic.commonsCategories.length >= 1, `${id}: no Commons category`);
   }
 });
+
+test("pictureFewShots: real lines from other films' scripts, in the scene-line shape, never the film's own", async () => {
+  const { pictureFewShots } = await import("../src/shot-script.mjs");
+  const mk = (topic, n) => ({ topic, aliases: [topic], beats: Array.from({ length: n }, (_, i) => ({ text: `${topic} line ${i}`, show: "archive photograph: the rig", kind: "archive-photo", queries: [`${topic} rig`, `${topic} fire`] })) });
+  const ex = pictureFewShots([mk("Deepwater Horizon", 4), mk("Hyatt Regency walkway collapse", 4)], "Hyatt Regency walkway collapse", 3);
+  assert.ok(ex.length >= 1);
+  for (const e of ex) {
+    assert.doesNotMatch(e.input, /Hyatt/);
+    assert.match(e.output, /^ANCHOR: .+ \| SHOTS: \(1\) R2 .+ \| SRC: Q1 ".+" Q2 ".+"$/);
+  }
+  assert.deepEqual(pictureFewShots([], "x"), []);
+});

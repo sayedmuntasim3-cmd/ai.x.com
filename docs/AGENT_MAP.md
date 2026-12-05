@@ -43,7 +43,10 @@ describes the job, and add it to the roster (place 1) so it is never lost.
 | The predicted holding curve and its gate (BIG-8) | `engine/src/retention-proxy.mjs` (`holdingCurve`, `holdingVerdict`, `holdFindings`) → `voice-boss.mjs` re-plans the worst windows once → `render/release-gate.mjs` blocks a film below the floor → `hold.json`, `delivery.md`, the film page | code |
 | V5 edit (cuts, transitions, sound hits) | `engine/src/edit-director.mjs` `directEdit` + role-craft V5 (Edit-Grammar) | brain + code |
 | Pacing and sound | `engine/src/pacing.mjs`, `render/dynamics.mjs`, `sound-kit.mjs`, `music-kit.mjs` | code |
+| Sync with his voice (BIG-5 part 3) | `engine/src/sync-audit.mjs` `syncAudit` (role `quality-timeline-qc`): every cut, number card and sound cue measured against the owner's own `words.json` (0.3 s, 5 % late blocks) → `sync-audit.json`, message `voice.sync`, findings into `agents-plan.json` | code |
+| Attention every 5 s (BIG-5 part 4) | `engine/src/retention-proxy.mjs` `attentionCurve` / `ATTENTION` (role `audience-retention`): 5-second windows scored on picture change, a figure, movement, a sound event and an open question; first-30 rules, the 15 s no-change rule; weak windows become the Boss round findings → `attention.json`, message `voice.attention` | code |
 | Graphics (maps, numbers, mechanisms) | `render/graphics/from-shot.mjs`, `motion-kit.mjs`, `maps.mjs` | code |
+| 3D reconstruction and 3D map fly-in (BIG-9) | `render/three-d/build_scene.py` (Blender/bpy scene builder) + `render-3d.mjs` (render, measure, check, manifest) + `qc.mjs`; specs in `engine/data/mech-3d.json`, one per `MECH_PRESETS` id; `render-film.mjs` uses a clip only when `manifest.json` says it passed, otherwise the flat preset. Map fly-in is `motion-kit.mjs` `GEOMAP` + `MAP_STYLE` (globe → country → site, routes) over `maps.mjs` `projectPoint`. Runner: `render-3d.yml`, `install-blender.sh`; reel: `reel-3d.mjs` via `motion-reel.yml` | code |
 | V6 QA audit | `engine/src/shot-plan.mjs` `auditVoiceFilm` + role-craft V6 (Hook/Sync/Cadence auditors) | brain |
 | Script agents | `engine/src/script-agents.mjs` (freshness, geography, peer review, exposition, first minute, hallucination) via `voice-crew.mjs` | code |
 | Viewer panel, packaging (V7) | `engine/src/voice-crew.mjs` `voicePanel`, `packagingPack` | brain + code |
@@ -88,6 +91,22 @@ node -e 'import("./engine/src/agent-roster.mjs").then(m=>console.log(m.rosterSta
 2. Add the role to `AGENTS` and `ROLE_STATUS` in place 1 (squad, mission, deliverable, status, file).
 3. If it needs written instructions, add them under its squad in place 2, then wire them as in step 3 above.
 4. Do steps 4-6 of the recipe above.
+
+## Where the source and score agents live (BIG-10, 5 Dec 2026)
+
+These are code jobs, not model jobs: each is one function in the file that already owned the job (nothing was copied).
+
+| Job | File | Function |
+|---|---|---|
+| Newspapers of the day (headline close-up) | `engine/src/newspaper-shot.mjs` (pure) + `scripts/bank-sources.mjs` + `scripts/build-bank.mjs` | `parseAltoHeadline`, `newspaperCrop`, `newspaperCropFilter`; `parseChroniclingAmerica`; `harvestNewspapers` |
+| The official report's figures (page, figure number, caption) | `scripts/build-bank.mjs` | `harvestReport`, `figureCaption`, `REPORT_CATALOG`, `resolveReportPdf` |
+| Whose own record names the event (trust without the eyes) | `engine/src/topic-banks.mjs` | `bankTrusted` (honours `bankTrusted` from the builder, #233) |
+| Newsreels and government film | `engine/src/film-media.mjs` | `internetArchiveProvider` (public-domain collections) |
+| Cuts on a scene (a shot starts on the event's footage) | `render/clip-probe.mjs` + `scripts/build-bank.mjs` | `detectSceneCuts`, `firstSceneAfter`; `fetchExcerpt` |
+| The licensed score and its credits | `render/music-kit.mjs` | `moodOf`, `readMusicLibrary`, `chooseLibraryTrack`, `composeMusicKit`, `musicAttribution`, `musicCreditsFromRun` |
+| The description's Music block | `engine/src/upload-kit.mjs` + `engine/src/voice-crew.mjs` + `render/kit-redo.mjs` | `descriptionFor` (music lines), `packagingPack` (passes `music`) |
+
+Licences, counts and gaps: `docs/missions/round3/SOURCES-LOG.md`.
 
 ## Rules that always hold
 Free only, no paid API, no Claude API in the product. Never lower a gate, critic or test threshold. Never change

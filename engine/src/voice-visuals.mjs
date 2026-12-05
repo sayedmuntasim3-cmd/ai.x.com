@@ -20,7 +20,9 @@ import { checkQuranFilm, RECITATION_AUDIO } from "./quran-film.mjs";
 import { checkVoiceChapter, restoreVoiceFields, voiceSkeleton } from "./voice-scenes.mjs";
 import { cleanSubject, subjectFromTranscript } from "./picture-ladder.mjs";
 import { prependSeeableQueries, researchCrew } from "./research-crew.mjs";
-import { matchBeats, sceneFields, scriptsForTopic } from "./shot-script.mjs";
+import { matchBeats, pictureFewShots, sceneFields, scriptsForTopic } from "./shot-script.mjs";
+import { fewShotBlock } from "./few-shot.mjs";
+import { selfCheck } from "./self-check.mjs";
 
 /** @typedef {import("./voice-scenes.mjs").VoiceScene} VoiceScene */
 /** @typedef {import("./film-run.mjs").Model} Model */
@@ -369,6 +371,13 @@ export async function planVoiceVisuals(o) {
     const lineOf = new Map(skeleton.split("\n").map((l) => [/SC\d{4,5}/.exec(l)?.[0] ?? "", l]));
     const batches = brainBatches(scenes, structure, (sc) => (lineOf.get(sc) ?? "").length, o.batchChars);
     const maxCalls = o.maxCalls ?? 40;
+    // BIG-5 Part 2: three real lines from other films' shot scripts show the model the shape and the concreteness
+    // wanted (what is seen, then short archive searches), and every answer is self-checked against the voice.
+    const shots = fewShotBlock(pictureFewShots(o.shotScripts ?? [], o.topic ?? subject, 3), { inputLabel: "NARR", outputLabel: "Fill" });
+    const system = `${VOICE_VISUALS_SYSTEM}\n\n${roleCraft("V4")}${shots ? `\n\n${shots}` : ""}`;
+    const reference = `${subject} ${o.worldNote ?? ""} ${structure ? structure.topicWords.map((t) => t.word).join(" ") : ""}`;
+    /** @type {string[]} */
+    const invented = [];
     /** @type {string[]} */
     const parts = [];
     let answered = 0, stopped = "";
@@ -377,8 +386,11 @@ export async function planVoiceVisuals(o) {
       try {
         answered += await runFitting(batch, async (part) => {
           const text = part.map((s) => lineOf.get(s.sc)).join("\n");
-          const reply = await /** @type {Model} */ (o.brain).call({ stage: "V4", system: [{ text: `${VOICE_VISUALS_SYSTEM}\n\n${roleCraft("V4")}`, cache: true }], messages: [{ role: "user", content: [{ text: `${brief}\n\n${text}` }] }], maxTokens: Math.min(32000, 400 + part.length * 260), effort: "medium" });
+          const reply = await /** @type {Model} */ (o.brain).call({ stage: "V4", system: [{ text: system, cache: true }], messages: [{ role: "user", content: [{ text: `${brief}\n\n${text}` }] }], maxTokens: Math.min(32000, 400 + part.length * 260), effort: "medium" });
           parts.push(reply.text ?? "");
+          // Self-check: a name or number in the searches that neither these lines nor the film's subject says.
+          const srcs = String(reply.text ?? "").split("\n").map((l) => (/SRC:\s*([^|]*)/.exec(l)?.[1] ?? "")).join(" ");
+          for (const w of selfCheck(srcs, `${text} ${reference}`).invented) if (!invented.includes(w)) invented.push(w);
         });
       } catch (e) {
         // A used-up day (429) stops the brain for the rest of the film; those scenes are planned from their own words.
@@ -392,6 +404,10 @@ export async function planVoiceVisuals(o) {
     brainStopped = Boolean(stopped);
     if (brainUsed || stopped) messages.push(msg("voice.brainBatches", { done: answered, total: batches.length }));
     if (stopped) messages.push(msg("voice.brainStopped", { reason: stopped }));
+    if (invented.length) {
+      messages.push(msg("voice.selfCheck", { count: invented.length, words: invented.slice(0, 8).join(", ") }));
+      o.log?.(`self-check: ${invented.length} name(s)/number(s) in the picture searches the voice never says: ${invented.slice(0, 8).join(", ")}`);
+    }
   }
   if (!brainUsed) messages.push(msg("voice.noBrain"));
 

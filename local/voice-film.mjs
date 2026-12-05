@@ -66,7 +66,11 @@ import { bossReviewMarkdown, bossReviewRound } from "../engine/src/voice-boss.mj
 import { applyHolding, holdMarkdown } from "../engine/src/holding.mjs";
 import { holdingCurve, holdingVerdict } from "../engine/src/retention-proxy.mjs";
 import { checkLoops, formatLedger, identifyLoops } from "../engine/src/open-loops.mjs";
+import { ATTENTION, attentionCurve } from "../engine/src/retention-proxy.mjs";
+import { syncAudit, syncFindings } from "../engine/src/sync-audit.mjs";
+import { attentionWindows, attentionRules } from "../engine/src/attention.mjs";
 import { workerBrain } from "../render/voice-runner.mjs";
+import { musicCreditsFromRun } from "../render/music-kit.mjs";
 
 import { planVoice } from "../engine/src/voice-plan.mjs";
 import { ayahEndsOf } from "../engine/src/voice-master.mjs";
@@ -684,7 +688,9 @@ export async function pictures(o) {
   /** @type {any} */
   let crew = null;
   try {
-    crew = await runVoiceCrew({ scenes: u.scenes, structure: u.structure, shots: plan.shots, topic: o.topic, brain, storyPlace, pictureMatch, pictures: r.pictures ? { plan: r.plan, graphics: r.pictures.graphics } : null });
+    // BIG-10 Part 3: a licensed track the owner placed in the run's music folder before the plan is credited in the
+    // description from here; a score made later at render joins it when the kit is rebuilt (render/kit-redo.mjs).
+    crew = await runVoiceCrew({ scenes: u.scenes, structure: u.structure, shots: plan.shots, topic: o.topic, brain, storyPlace, pictureMatch, pictures: r.pictures ? { plan: r.plan, graphics: r.pictures.graphics } : null, music: musicCreditsFromRun(join(o.out, "music")) });
   } catch (e) {
     if (/** @type {any} */ (e)?.daily) throw e;
     planMessages.push(msg("voice.crewFailed", { reason: String(/** @type {any} */ (e)?.message ?? e).slice(0, 120) }));
@@ -752,6 +758,54 @@ export async function pictures(o) {
     const loops = identifyLoops(u.scenes);
     await writeFile(join(o.out, "open-loops.json"), JSON.stringify({ ...checkLoops(loops), loops }, null, 1));
     await writeFile(join(o.out, "open-loops.md"), formatLedger(loops) + "\n");
+    // The sync auditor (BIG-5 part 3, engine/src/sync-audit.mjs): every cut, number card and sound cue measured
+    // against the word it belongs to, with the owner's recording as the clock. Its findings reach the Boss round
+    // and the critic through agents-plan.json: a release where more than 5 % are late is blocked and retimed.
+    const words = u.scenes.flatMap((/** @type {any} */ s) => s.words ?? []);
+    const sync = syncAudit({ words, shots: plan.shots });
+    await writeFile(join(o.out, "sync-audit.json"), JSON.stringify(sync, null, 1));
+    planMessages.push(msg("voice.sync", { checked: sync.checked, share: sync.share === null ? "n/a" : Math.round((sync.share ?? 0) * 1000) / 10, late: sync.checked - sync.within, limit: sync.withinSeconds }));
+    // The attention curve (BIG-5 part 4, engine/src/retention-proxy.mjs): 5-second windows scored on the picture,
+    // the figures, movement, sound and the open questions; the weak ones go to the Boss round as findings.
+    const firstNumber = plan.shots.find((/** @type {any} */ x) => /\d/.test(String(x.subject ?? x.text ?? "")));
+    const disaster = plan.shots.find((/** @type {any} */ x) => /collaps|disaster|explo|fire|flood|sink|snapp|gave way|fail|crash|broke/i.test(String(x.subject ?? "")));
+    const attention = attentionCurve({
+      video: plan.shots,
+      loops,
+      disasterAt: disaster ? Number(disaster.start) : null,
+      firstNumberAt: firstNumber ? Number(firstNumber.start) : null,
+      durationSeconds: plan.shots.reduce((m, /** @type {any} */ x) => Math.max(m, Number(x.end) || 0), 0),
+    });
+    await writeFile(join(o.out, "attention.json"), JSON.stringify({ score: attention.score, changedShare: attention.changedShare, first30: attention.first30, gaps: attention.gaps, curve: attention.curve, weak: attention.weak, findings: attention.findings }, null, 1));
+    if (crew) {
+      const syncReport = syncFindings(sync);
+      const attentionReport = { role: "audience-retention", file: "engine/src/retention-proxy.mjs", ran: true, ranBy: "code", pass: attention.pass !== false, found: attention.findings.length, note: `attention ${attention.score}/100 over ${attention.windows.length} five-second windows; ${attention.changedShare * 100} % carry a change; ${attention.gaps.length} stretch over ${ATTENTION.maxGapSeconds} s`, findings: attention.findings };
+      crew.agents.push(syncReport);
+      crew.agents.push(attentionReport);
+      crew.shotFindings = [...(crew.shotFindings ?? []), ...syncReport.findings, ...attention.findings];
+      planMessages.push(msg("voice.attention", { score: attention.score, weak: attention.weak.length, changes: Math.round(attention.changedShare * 100) }));
+    }
+    // The attention rules (BIG-5 part 4, engine/src/attention.mjs): craft-ledger checks on the shot plan —
+    // first-30s picture change every 2-3s, disaster by 10s, concrete number by 20s, no 15s gap, re-hook every 2-3 min.
+    // attention-rules.json is the machine record; failures feed the Boss round as findings.
+    const _aw = attentionWindows({
+      duration: plan.shots.reduce((m, /** @type {any} */ x) => Math.max(m, Number(x.end) || 0), 0),
+      shots: plan.shots,
+      words: u.scenes.flatMap((/** @type {any} */ s) => s.words ?? []),
+      sfx: [],
+      openLoops: loops.map((/** @type {any} */ l) => ({ time: Number(l?.time ?? l?.at ?? 0) })),
+    });
+    const _ar = attentionRules({
+      duration: plan.shots.reduce((m, /** @type {any} */ x) => Math.max(m, Number(x.end) || 0), 0),
+      shots: plan.shots,
+      words: u.scenes.flatMap((/** @type {any} */ s) => s.words ?? []),
+      sfx: [],
+      openLoops: loops.map((/** @type {any} */ l) => ({ time: Number(l?.time ?? l?.at ?? 0) })),
+    });
+    await writeFile(join(o.out, "attention-rules.json"), JSON.stringify({ windows: _aw.windows, totalScore: _aw.totalScore, avgScore: _aw.avgScore, rules: _ar, failures: _ar.failures }, null, 1));
+    if (crew && _ar.failures.length) {
+      crew.shotFindings = [...(crew.shotFindings ?? []), ..._ar.failures.map((f) => ({ code: "attention.rule", severity: "warn", note: f }))];
+    }
   }
   // The run folder the renderer reads (render/render-film.mjs --run <out> --one-track <recording> --words words.json).
   await writeFile(join(o.out, "s3-chapters.json"), JSON.stringify([{ id: "C1", title: o.topic ?? "" }]));

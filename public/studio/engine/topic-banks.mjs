@@ -527,6 +527,10 @@ export function bankMediaResult(asset, o) {
     width: Number(asset?.width) || null,
     height: Number(asset?.height) || null,
     bankTopic: topic,
+    // The builder's own verdict on provenance (#233): a report figure or a newspaper page whose own record names
+    // the event. Carried through so the eyes are not asked to re-earn it (bankTrusted below).
+    bankTrusted: asset?.bankTrusted === true,
+    assetKind: String(asset?.kind ?? ""),
   };
 }
 
@@ -542,6 +546,9 @@ export function bankTrusted(c, filmText) {
   if (!topic || (c.bankTopic && c.bankTopic !== topic.id)) return false;
   const own = `${c.title ?? ""} ${c.caption ?? ""}`.toLowerCase();
   const names = [topic.title, ...(topic.aliases ?? []).filter((a) => String(a).length >= 8)].map((n) => String(n).toLowerCase());
+  // The builder already read the item's own record (a report figure's caption, a newspaper's stripped headline)
+  // and marked it: that verdict is the provenance, and it is the only way a page or a figure of the day passes.
+  if (c.bankTrusted === true) return true;
   const must = /** @type {string[]} */ (topic.mustSay ?? []);
   // A namesake-prone topic needs its mustSay word; any other needs its own name in the record.
   return must.length ? must.some((m) => own.includes(m)) : names.some((n) => own.includes(n));

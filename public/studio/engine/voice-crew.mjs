@@ -33,7 +33,7 @@ const clip = (s, n) => (s.length > n ? s.slice(0, n - 1).replace(/\s+\S*$/, "") 
 /**
  * Title, description, chapters and tags for the upload, from the film's own words and structure.
  * Chapters follow YouTube's rules: the first at 0:00, at least three, each at least 10 seconds long.
- * @param {{ topic?: string, scenes: { sc: string, start: number, end: number, narration: string, words?: any[] }[], structure?: any, durationSeconds?: number, sources?: any[], sponsoredBy?: string, script?: string }} o
+ * @param {{ topic?: string, scenes: { sc: string, start: number, end: number, narration: string, words?: any[] }[], structure?: any, durationSeconds?: number, sources?: any[], music?: any[], sponsoredBy?: string, script?: string }} o
  */
 export function packagingPack(o) {
   const sections = (o.structure?.sections ?? []).filter((/** @type {any} */ s) => Number.isFinite(s.start));
@@ -81,6 +81,8 @@ export function packagingPack(o) {
     opening,
     thumbWords: [],
     sources: o.sources ?? [],
+    // BIG-10 Part 3: the score's own credit lines go into the description automatically.
+    music: o.music ?? [],
     educational: /\b(invest|investment|money|market|stock|shares|econom)\w*/i.test(topic),
     medical: /\b(health|medical|disease|hospital|surgery|symptom)\w*/i.test(topic),
     sponsoredBy: o.sponsoredBy,
@@ -122,14 +124,14 @@ export async function voicePanel(o) {
 
 /**
  * Everything the crew does on a voiceover film's words and plan, as one report.
- * @param {{ scenes: any[], structure: any, shots: any[], picks?: any[], topic?: string, brain?: any, storyPlace?: (shots: any[], lines: any[]) => any, pictureMatch?: (plan: any[], o?: any) => any, pictures?: { plan?: any[], graphics?: any[] }, targets?: any, durationSeconds?: number, now?: Date }} o
+ * @param {{ scenes: any[], structure: any, shots: any[], picks?: any[], topic?: string, brain?: any, storyPlace?: (shots: any[], lines: any[]) => any, pictureMatch?: (plan: any[], o?: any) => any, pictures?: { plan?: any[], graphics?: any[] }, targets?: any, durationSeconds?: number, music?: any[], now?: Date }} o
  */
 export async function runVoiceCrew(o) {
   const script = runScriptAgents(o.scenes, { now: o.now });
   const place = o.storyPlace ? o.storyPlace(o.shots, o.scenes) : null;
   // The pictures the film really chose, against the words (BIG-6 part 3): its blocks gate the release.
   const picture = o.pictureMatch && o.pictures?.plan?.length ? o.pictureMatch(o.pictures.plan, { topic: o.topic, targets: o.targets }) : null;
-  const pack = packagingPack({ topic: o.topic, scenes: o.scenes, structure: o.structure, durationSeconds: o.durationSeconds });
+  const pack = packagingPack({ topic: o.topic, scenes: o.scenes, structure: o.structure, durationSeconds: o.durationSeconds, music: o.music });
   const panel = await voicePanel({ brain: o.brain, scenes: o.scenes, shots: o.shots, topic: o.topic });
   const total = o.durationSeconds ?? (o.scenes.length ? o.scenes[o.scenes.length - 1].end : 0);
   const short = total < 180;
