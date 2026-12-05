@@ -145,7 +145,7 @@ export function heroCrop(o) {
  * @param {{ minSize: number, maxSize: number, lineGap?: number, capRatio?: number }} o
  * @returns {{ lines: string[], size: number, w: number, h: number } | null}
  */
-export function fitWords(words, room, widthOf, o) {
+export function heroWordsFit(words, room, widthOf, o) {
   const list = String(words ?? "").toUpperCase().split(/\s+/).filter(Boolean);
   if (!list.length) return null;
   const gap = o.lineGap ?? 0.98;

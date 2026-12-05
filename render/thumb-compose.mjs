@@ -261,7 +261,7 @@ const INK = new Map();
  * The ink of a line of words at 200 px, measured by drawing it (no font tables guessed): its width and the rows its
  * letters cover. @param {string} ffmpeg @param {string} font @param {string} text @param {string} work
  */
-export async function inkOf(ffmpeg, font, text, work) {
+export async function lineInk(ffmpeg, font, text, work) {
   const key = `${font}|${text}`;
   const hit = INK.get(key);
   if (hit) return hit;
@@ -284,7 +284,7 @@ export async function inkOf(ffmpeg, font, text, work) {
  *   words: candidates, best first; the first that fits the subject's empty side at the full size is drawn
  */
 export async function composeHero(o) {
-  const { heroCrop, fitWords, saliencyBox, paperBorder } = await import("../engine/src/thumb-hero.mjs");
+  const { heroCrop, heroWordsFit, saliencyBox, paperBorder } = await import("../engine/src/thumb-hero.mjs");
   const { checkThumbnailPlan } = await import("../engine/src/thumbnail-style.mjs");
   const ffmpeg = o.ffmpeg ?? "ffmpeg";
   const font = existsSync(BLACK_FONT) ? BLACK_FONT : o.font ?? "";
@@ -303,7 +303,7 @@ export async function composeHero(o) {
     hero = { subject: s.box, use, failure: s.strength >= 2.5 ? { x: s.peak.x, y: s.peak.y, box: { x0: s.peak.x - d, y0: s.peak.y - d, x1: s.peak.x + d, y1: s.peak.y + d }, what: "the picture's strongest spot" } : { x: NaN, y: NaN, box: { x0: 0, y0: 0, x1: 0, y1: 0 } } };
     heroFrom = `measured (saliency peak ${s.strength} sd)`;
   }
-  const cap = await inkOf(ffmpeg, font, "H", o.work);
+  const cap = await lineInk(ffmpeg, font, "H", o.work);
   const capRatio = cap.bottom - cap.top || 0.73;
   // The words' cap height: the rule's 15 % and a little more, so rounding never lands under it.
   const minSize = Math.ceil((0.155 * H) / capRatio);
@@ -316,7 +316,7 @@ export async function composeHero(o) {
     let best = Infinity;
     const splits = [[list.join(" ")]];
     for (let a = 1; a < list.length; a += 1) { splits.push([list.slice(0, a).join(" "), list.slice(a).join(" ")]); for (let b = a + 1; b < list.length; b += 1) splits.push([list.slice(0, a).join(" "), list.slice(a, b).join(" "), list.slice(b).join(" ")]); }
-    for (const sp of splits) { let wd = 0; for (const l of sp) wd = Math.max(wd, (await inkOf(ffmpeg, font, l, o.work)).w); best = Math.min(best, wd); }
+    for (const sp of splits) { let wd = 0; for (const l of sp) wd = Math.max(wd, (await lineInk(ffmpeg, font, l, o.work)).w); best = Math.min(best, wd); }
     narrowest = Math.min(narrowest, best);
   }
   const chrome = 2 * Number(THUMBNAIL_STYLE.hero?.marginPx ?? 22) + 2 * Number(THUMBNAIL_STYLE.hero?.plateWordPadPx ?? 18) + Number(THUMBNAIL_STYLE.hero?.plateBarPx ?? 12);
@@ -341,8 +341,8 @@ export async function composeHero(o) {
     const widths = new Map();
     const opts = new Set([lines.join(" ")]);
     for (let a = 1; a < lines.length; a += 1) { opts.add(lines.slice(0, a).join(" ")); opts.add(lines.slice(a).join(" ")); for (let b = a + 1; b < lines.length; b += 1) opts.add(lines.slice(a, b).join(" ")); }
-    for (const l of opts) widths.set(l, (await inkOf(ffmpeg, font, l, o.work)).w);
-    const f = fitWords(cand, room, (l) => widths.get(l) ?? l.length * 0.7, { minSize, maxSize: 230, lineGap: capRatio + 0.26, capRatio });
+    for (const l of opts) widths.set(l, (await lineInk(ffmpeg, font, l, o.work)).w);
+    const f = heroWordsFit(cand, room, (l) => widths.get(l) ?? l.length * 0.7, { minSize, maxSize: 230, lineGap: capRatio + 0.26, capRatio });
     if (f) { fit = f; chosen = f.lines.join(" "); break; }
   }
   if (!fit) problems.push(`no candidate words fit the ${side.side} side (${Math.round(room.w)}x${Math.round(room.h)} px) at a ${Math.round(0.155 * 1000) / 10}% cap height`);

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { boxArea, boxOverlap, emptySides, fitWords, heroCrop, heroesFor, paperBorder, saliencyBox } from "../src/thumb-hero.mjs";
+import { boxArea, boxOverlap, emptySides, heroWordsFit, heroCrop, heroesFor, paperBorder, saliencyBox } from "../src/thumb-hero.mjs";
 import heroes from "../data/thumb-heroes.json" with { type: "json" };
 
 test("the hero crop makes the subject >= 52 % of the frame, keeps >= 80 % of it, never leaves the picture and leaves a strip for the words", () => {
@@ -22,9 +22,9 @@ test("a subject too small or too wide for 50 % and a words strip gives no crop (
 
 test("the words fit their room as large as possible, never under the floor", () => {
   const widthOf = (/** @type {string} */ l) => l.length * 0.7;
-  const f = fitWords("114 DEAD", { w: 600, h: 400 }, widthOf, { minSize: 150, maxSize: 230, capRatio: 0.73 });
+  const f = heroWordsFit("114 DEAD", { w: 600, h: 400 }, widthOf, { minSize: 150, maxSize: 230, capRatio: 0.73 });
   assert.ok(f && f.size >= 150 && f.w <= 600 && f.h <= 400);
-  assert.equal(fitWords("THE WHOLE STRUCTURE FAILED", { w: 300, h: 400 }, widthOf, { minSize: 150, maxSize: 230 }), null);
+  assert.equal(heroWordsFit("THE WHOLE STRUCTURE FAILED", { w: 300, h: 400 }, widthOf, { minSize: 150, maxSize: 230 }), null);
 });
 
 test("saliency finds the bright wreck on a flat ground; a print's paper border is cut away", () => {
