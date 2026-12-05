@@ -37,6 +37,20 @@ test("untimed shots share the scene, picked clips are used, and voice length set
   assert.equal(t.captions[t.captions.length - 1].end, 6, "captions end when the voice ends, not the scene");
 });
 
+test("box 8: a pick's best window sets the clip's in-point; without one the old rule stands and the notes say so", () => {
+  const md = `**SC0001** | 0:00:00-0:00:03 | C1 | b | E | C01 | NARR: One two three. | W 3/3 | ANCHOR: x | SHOTS: (1) R3 mill | MOTION: 1.05x push | LOOK: L`;
+  const mk = (/** @type {any} */ extra) => ({ chapter: "C1", providers: ["pexels"], repeatWindowSeconds: 600, stats: { shots: 1, found: 1, missing: 0, noQuery: 0 }, shots: [
+    { scene: "SC0001", shot: 1, start: 0, end: 3, rung: "R3", description: "", queries: ["mill"], status: "found", query: "mill", alternates: [], trace: [], why: { by: "OpenCLIP ViT-B/32", relevance: 0.41, total: 4.3 }, pick: { id: "p1", source: "pexels", mediaUrl: "https://v/1.mp4", previewUrl: null, sourcePageUrl: "https://p/1", creator: null, durationSeconds: 20, width: 1920, height: 1080, ...extra, licence: { licenseId: "PEXELS", name: "Pexels License", licenseUrl: null, attributionRequired: false, creator: null, sourcePageUrl: "https://p/1" } } },
+  ] });
+  const withWindow = buildTimeline({ chapters: [{ id: "C1", markdown: md, media: /** @type {any} */ (mk({ window: { sourceIn: 11.5, score: 0.3 } })) }], voice: { SC0001: { durationSeconds: 3 } } });
+  assert.equal(withWindow.video[0].sourceIn, 11.5);
+  assert.ok(!withWindow.notes.some((n) => /best window was not read/.test(n)));
+  const without = buildTimeline({ chapters: [{ id: "C1", markdown: md, media: /** @type {any} */ (mk({})) }], voice: { SC0001: { durationSeconds: 3 } } });
+  assert.equal(without.video[0].sourceIn, 3, "the old rule: min(3, (20 - 3) / 2)");
+  assert.ok(without.notes.some((n) => /best window was not read/.test(n)));
+  assert.ok(withWindow.clips.movingSeconds >= 3 && withWindow.clips.movingShare === 100);
+});
+
 test("captions break at sentence ends and SRT is well formed", () => {
   const c = captionLines("This first sentence is long enough. Then a much longer sentence that has to wrap onto another line.", 0, 10);
   assert.equal(c[0].text, "This first sentence is long enough.");

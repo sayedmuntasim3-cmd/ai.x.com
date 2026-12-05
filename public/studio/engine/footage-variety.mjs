@@ -57,7 +57,33 @@ export function footageUse(video) {
   let adjacent = 0;
   for (let k = 1; k < clips.length; k += 1) if (clips[k].url === clips[k - 1].url && parentOf(clips[k]) !== parentOf(clips[k - 1])) adjacent += 1;
   const counts = [...starts.values()].map((s) => s.length);
+  // Box 8 (BIG-17 Part 1): what the viewer sees, by seconds. Footage moves; a still photo is still (a "still made to move" is
+  // counted as a still: its movement is a camera move, not the event); a designed graphic or a card is neither.
+  const secs = (/** @type {any} */ v) => { const n = Number(v?.end) - Number(v?.start); return Number.isFinite(n) && n > 0 ? n : 0; };
+  let movingSeconds = 0, stillSeconds = 0, graphicSeconds = 0, cardSeconds = 0;
+  /** @type {number[]} */ const movingClips = [];
+  for (const v of video ?? []) {
+    if (!v) continue;
+    const t = secs(v);
+    if (v.type === "card" || v.type === "black") { if (designed(v)) graphicSeconds += t; else cardSeconds += t; }
+    else if (designed(v)) graphicSeconds += t;
+    else if (v.still === true || v.kind === "image") stillSeconds += t;
+    else if (v.url) { movingSeconds += t; movingClips.push(t); }
+  }
+  const pictureSeconds = movingSeconds + stillSeconds;
+  const totalSeconds = pictureSeconds + graphicSeconds + cardSeconds;
+  const sortedClips = [...movingClips].sort((a, b) => a - b);
+  const pct = (/** @type {number} */ x) => (totalSeconds ? Math.round((x / totalSeconds) * 1000) / 10 : null);
+  const lastEnd = Math.max(0, ...(video ?? []).map((v) => Number(v?.end) || 0));
   return {
+    movingSeconds: Math.round(movingSeconds * 10) / 10,
+    stillSeconds: Math.round(stillSeconds * 10) / 10,
+    graphicSeconds: Math.round(graphicSeconds * 10) / 10,
+    cardSeconds: Math.round(cardSeconds * 10) / 10,
+    movingShare: pictureSeconds ? Math.round((movingSeconds / pictureSeconds) * 1000) / 10 : null,
+    movingPct: pct(movingSeconds), stillPct: pct(stillSeconds), graphicPct: pct(graphicSeconds + cardSeconds),
+    medianClipSeconds: sortedClips.length ? Math.round(sortedClips[Math.floor(sortedClips.length / 2)] * 10) / 10 : null,
+    cutsPerMinute: lastEnd > 0 ? Math.round(((video ?? []).length / (lastEnd / 60)) * 10) / 10 : null,
     segments: (video ?? []).length,
     pictures: clips.length,
     distinct: starts.size,
@@ -144,7 +170,7 @@ export function enforceVariety(video, o = {}) {
   const wanted = new Set(pictured.map((v) => String(v.url)));
   /** Every picture the film already shows, as a pick: the last step spreads the uses over these when nothing else is left. @type {Map<string, Pick>} */
   const known = new Map(pictured.map((v) => [String(v.url), { mediaUrl: String(v.url), kind: v.still ? "image" : "video", sourcePageUrl: v.sourcePageUrl ?? null, licence: v.licence ?? null, durationSeconds: o.durations?.get(String(v.url)) ?? null }]));
-  const report = { replaced: { own: 0, part: 0, still: 0, graphic: 0, pool: 0, relaxed: 0, spread: 0 }, unresolved: /** @type {string[]} */ ([]), changes: /** @type {{ id: string, from: string | null, to: string | null, how: string }[]} */ ([]) };
+  const report = { replaced: { own: 0, part: 0, still: 0, graphic: 0, pool: 0, relaxed: 0, spread: 0 }, unresolved: /** @type {string[]} */ ([]), changes: /** @type {{ id: string, from: string | null, to: string | null, how: string, choice?: string }[]} */ ([]) };
   let partBudget = rule.windowMax;
   let graphics = 0;
   let move = 0;
@@ -190,7 +216,7 @@ export function enforceVariety(video, o = {}) {
     }
     v.varied = how;
     take(p.mediaUrl, v, still ? null : [0, Number(v.frames) / fps]);
-    report.changes.push({ id: String(v.id), from, to: p.mediaUrl, how });
+    report.changes.push({ id: String(v.id), from, to: p.mediaUrl, how, choice: still ? "still" : "next clip" });
   };
 
   for (const v of out) {
@@ -205,9 +231,12 @@ export function enforceVariety(video, o = {}) {
     /** @type {Pick | undefined} */
     let pick;
     let how = "";
-    // 1. this shot's own other pictures
-    if ((pick = free(own)[0])) how = "own";
-    // 2. a different, non-overlapping part of the same long clip: only when the clip merely returned inside the window
+    // Box 8 (BIG-17 Part 3): before a still stands in, try (1) the shot's next-ranked video, (2) another window of the same
+    // long clip, and only then (3) a Ken Burns still (the repeat rule counts a clip that returns inside the window, so another window
+    // of a clip used nearby comes after the next clip, not before it). Each choice is named in report.changes (choice: "other window" | "next clip" | "still").
+    // 1. the shot's own next-ranked video
+    if (!pick && (pick = free(own.filter((/** @type {Pick} */ p) => !isStill(p)))[0])) how = "own";
+    // 2. a different, non-overlapping part of the same long clip, when the clip merely returned inside the window (a clip over its use limit is never reused)
     if (!pick && why === "window" && partBudget > 0 && !v.still) {
       const u = uses.get(url);
       const total = Number(o.durations?.get(url) ?? 0);
@@ -215,7 +244,7 @@ export function enforceVariety(video, o = {}) {
         for (let t = 0; t + seconds <= total - 0.1; t += 1) {
           if (u.ranges.every(([a, b]) => t >= b + 3 || t + seconds <= a - 3)) {
             v.sourceIn = t; v.varied = "part"; take(url, v, [t, t + seconds]);
-            partBudget -= 1; report.replaced.part += 1; report.changes.push({ id: String(v.id), from: url, to: url, how: "part" });
+            partBudget -= 1; report.replaced.part += 1; report.changes.push({ id: String(v.id), from: url, to: url, how: "part", choice: "other window" });
             how = "part"; break;
           }
         }
@@ -262,3 +291,12 @@ export function enforceVariety(video, o = {}) {
 }
 
 /** @typedef {ReturnType<typeof enforceVariety>["report"]} VarietyReport */
+
+/**
+ * The film's clips line (Box 8): "clips: moving X% still Y% graphic Z%, median clip 4.2 s, 13 picture changes/min".
+ * @param {ReturnType<typeof footageUse>} u
+ */
+export function clipsLine(u) {
+  const f = (/** @type {number | null} */ n, /** @type {string} */ unit = "") => (n === null ? "n/a" : `${n}${unit}`);
+  return `clips: moving ${f(u.movingPct, "%")} still ${f(u.stillPct, "%")} graphic ${f(u.graphicPct, "%")}, median clip ${f(u.medianClipSeconds, " s")}, ${f(u.cutsPerMinute)} picture changes/min`;
+}

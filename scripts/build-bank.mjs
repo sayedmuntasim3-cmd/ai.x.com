@@ -28,7 +28,7 @@ import { promisify } from "node:util";
 import { BANK_TOPICS, DEFAULT_BANK_BASE_URL, assetOnTopic, bankIndexEntry, bankManifestUrl, bankFileUrl, bankIndexUrl, topicForQuery, MIN_PHOTO_WIDTH, MIN_VIDEO_HEIGHT } from "../engine/src/topic-banks.mjs";
 import { logoSource } from "../render/picture-taste.mjs";
 import {
-  MAX_PICTURE_WIDTH, MAX_SOURCE_BYTES, MAX_UPLOAD_BYTES, archiveSmallFor, commonsThumbUrl, creditOf, cropImage, fitImage, http, net, parseDvids, parseDvidsAsset,
+  MAX_PICTURE_WIDTH, MAX_SOURCE_BYTES, MAX_UPLOAD_BYTES, archiveSmallFor, categoriesNameEvent, commonsThumbUrl, creditOf, cropImage, fitImage, http, net, parseDvids, parseDvidsAsset,
   parseEuropeana, parseIaFiles, parseIaSearch, parseLocResults, parseNara, parseSmithsonian, probeImage, stripTags, topicQueries, topicRelevant,
   parseCleveland, parseChroniclingAmerica, parseDigitalCommonwealth, parseDigitalNz, parseFlickr, parseNasaSvs, parseNypl, parseRijksRecord, parseWellcome,
 } from "./bank-sources.mjs";
@@ -178,6 +178,8 @@ async function harvestCommons(topic, o, stats) {
       place: /\bgulf|louisiana|alabama|mississippi|texas\b/i.test(title) ? topic.place : "",
       keywords: [...new Set([topic.title, ...(topic.aliases ?? []), ...(topic.things ?? []), ...title.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 3)].slice(0, 30))],
       names: (topic.aliases ?? []).filter((a) => title.toLowerCase().includes(a)),
+      // Box 3: the file's own Commons categories or archive series name the event (the film's eyes are not asked to re-earn it).
+      bankTrusted: categoriesNameEvent(topic, stripTags(meta.Categories?.value).split("|")),
       sha1: sha || null,
       archiveSmall,
       bytes: Number(info.size) || null,
@@ -213,21 +215,35 @@ async function harvestCommons(topic, o, stats) {
     return topicWords.some((w) => t.includes(w));
   };
   /** One level of subcategories: a spill's category is mostly subcategories (satellite pictures, response, beaches). @param {string} cat */
-  const subcatsOf = async (cat) => {
+  const subcatsOf = async (/** @type {string} */ cat, own = false) => {
     try {
-      const res = await http(`${API}&list=categorymembers&cmtitle=${encodeURIComponent(cat)}&cmtype=subcat&cmlimit=60`);
+      const res = await http(`${API}&list=categorymembers&cmtitle=${encodeURIComponent(cat)}&cmtype=subcat&cmlimit=100`);
       if (!res.ok) return [];
       const data = await res.json();
-      return (data?.query?.categorymembers ?? []).map((m) => String(m.title)).filter((t) => t.startsWith("Category:") && relatedCategory(t));
+      return (data?.query?.categorymembers ?? []).map((m) => String(m.title)).filter((t) => t.startsWith("Category:") && (own || relatedCategory(t)));
     } catch (error) { stats.errors.push(`commons subcategories ${cat}: ${error.message}`); return []; }
   };
-  for (const cat of topic.commonsCategories ?? []) {
-    await pagesOf(`${API}&generator=categorymembers&gcmtitle=${encodeURIComponent(cat)}&gcmtype=file&gcmlimit=50&${PROPS}`, `commons category ${cat}`, true);
-    for (const sub of (await subcatsOf(cat)).slice(0, 12)) {
-      await pagesOf(`${API}&generator=categorymembers&gcmtitle=${encodeURIComponent(sub)}&gcmtype=file&gcmlimit=50&${PROPS}`, `commons category ${sub}`, true);
+  /**
+   * Box 3: the whole category tree, recursive (breadth first, depth 4, 60 categories at most). Everything under a
+   * category that itself names the event is the event's own; under any other root a subcategory is crawled only when
+   * its name shares a word with the topic (the upload-stream rule above).
+   */
+  const crawled = new Set();
+  /** @param {string} root */
+  const crawlTree = async (root) => {
+    /** @type {{ cat: string, depth: number, own: boolean }[]} */
+    const queue = [{ cat: root, depth: 0, own: categoriesNameEvent(topic, [root.replace(/^Category:/, "")]) }];
+    while (queue.length && crawled.size < 60) {
+      const { cat, depth, own } = /** @type {any} */ (queue.shift());
+      if (crawled.has(cat)) continue;
+      crawled.add(cat);
+      await pagesOf(`${API}&generator=categorymembers&gcmtitle=${encodeURIComponent(cat)}&gcmtype=file&gcmlimit=50&${PROPS}`, `commons category ${cat}`, true);
+      if (depth >= 4) continue;
+      for (const sub of await subcatsOf(cat, own)) queue.push({ cat: sub, depth: depth + 1, own });
+      await sleep(o.delayMs);
     }
-    await sleep(o.delayMs);
-  }
+  };
+  for (const cat of topic.commonsCategories ?? []) await crawlTree(cat);
   const curated = new Set(topic.commonsQueries ?? []);
   for (const q of [...curated, ...topicQueries(topic).filter((x) => !curated.has(x))].slice(0, 12)) {
     // A query that is not in the seed's own list must name the event in the file's own record.

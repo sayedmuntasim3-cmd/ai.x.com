@@ -46,13 +46,14 @@ import { soundGate, soundLine, soundScore } from "../engine/src/sound-score.mjs"
 import { fileURLToPath } from "node:url";
 import { lookFor } from "../engine/src/formats.mjs";
 import { breathWindows, buildTimeline, MAX_VOICE_TEMPO, toSrt, toVtt } from "../engine/src/timeline.mjs";
-import { easeExpr, moveFilter, profileFor } from "../engine/src/motion.mjs";
+import { depthShots, easeExpr, moveFilter, profileFor } from "../engine/src/motion.mjs";
 import { parseSceneLines } from "../engine/src/scene-lines.mjs";
 import { cutBriefs, renderCuts } from "./cuts.mjs";
 import { renderThumbnails, thumbnailBriefs } from "./thumbnails.mjs";
 import { mergePartStats } from "./part-stats.mjs";
 import { applyStandInCard } from "./fallback-card.mjs";
-import { probeClipWindow, safeClipWindow } from "./clip-probe.mjs";
+import { bestWindow, probeClipWindow, safeClipWindow } from "./clip-probe.mjs";
+import { clipsLine, footageUse } from "../engine/src/footage-variety.mjs";
 import { slateShare } from "../engine/src/clip-black.mjs";
 
 const SAMPLE_RATE = 48000;
@@ -257,16 +258,24 @@ function runStderr(bin, args) {
  * ever showed. The probe looks at the exact window the shot will cut (`sourceIn`, the shot's own length)
  * and moves the in-point to the next clean stretch; the answer is cached per (clip, in-point, length) so
  * a re-render of the same shot costs nothing.
- * @param {{ src: string, at: number, need: number, ffmpeg: string, cacheDir: string }} o
+ * @param {{ src: string, at: number, need: number, ffmpeg: string, cacheDir: string, sentence?: string, noBest?: boolean }} o
  * @returns {Promise<{ start: number, moved: boolean, clean: boolean, problem: string, probed: boolean }>}
  */
 async function blackGuardedWindow(o) {
-  const key = hash({ clip: o.src, at: Math.round(o.at * 100) / 100, need: Math.round(o.need * 100) / 100, rule: 2 });
+  const key = hash({ clip: o.src, at: Math.round(o.at * 100) / 100, need: Math.round(o.need * 100) / 100, rule: 3, said: String(o.sentence ?? "").slice(0, 200) });
   const file = join(o.cacheDir, `black-${key}.json`);
   if (existsSync(file)) {
     try { return JSON.parse(readFileSync(file, "utf8")); } catch { /* a broken cache line is probed again */ }
   }
-  const win = await safeClipWindow({ file: o.src, at: o.at, need: o.need, ffmpeg: o.ffmpeg });
+  // Box 8 (BIG-17 Part 2): the seconds that show the shot's own words, found by looking at the clip (OpenCLIP, one frame a
+  // second); the in-point the timeline wrote stays when the clip cannot be read, and the log says so.
+  let at = o.at;
+  if (o.sentence && !o.noBest) {
+    const best = await bestWindow({ file: o.src, seconds: o.need, sentence: o.sentence, ffmpeg: o.ffmpeg, python: process.env.ZUPONA_RANK_PYTHON || "python3" });
+    if (best.ok) at = best.sourceIn;
+    else console.log(`clip window: ${basename(o.src)} not read (${best.reason}); the old in-point stays.`);
+  }
+  const win = await safeClipWindow({ file: o.src, at, need: o.need, ffmpeg: o.ffmpeg });
   try { writeFileSync(file, JSON.stringify(win)); } catch { /* a cache that cannot be written only costs a probe */ }
   return win;
 }
@@ -630,6 +639,8 @@ export async function renderFilm(o) {
   // One graphic that cannot be drawn falls back alone; only several in a row (a broken browser) switch the rest off.
   let graphicFails = 0;
   let depthOn = o.depth !== false;
+  // Box 9 (BIG-17 Part 5): the depth camera is rationed: people, buildings and equipment, at most every third still, never a read picture.
+  const depthIds = depthShots(t.video);
   /** @type {Promise<any> | null} */
   let browser = null;
   try {
@@ -643,7 +654,7 @@ export async function renderFilm(o) {
     // The look of an M4 shot joins the key only for shots it draws, so every other cached shot stays valid.
     const kitShot = Boolean(designed && v.type === "card" && isKitShot(v, { counterParts }));
     if (kitShot && v.chapterTitle) warnings.push(`${v.id}: the chapter title "${v.chapterTitle}" is not drawn over a finished ${designed?.template} graphic; give the chapter its own card or footage.`);
-    const m4 = { ...(designed ? { graphic: [designed.template, designed.data, 1] } : {}), ...(depthOn && v.still && v.frame !== "print" && v.shotType !== "photo-designed" ? { depth: 1 } : {}) };
+    const m4 = { ...(designed ? { graphic: [designed.template, designed.data, 1] } : {}), ...(depthOn && v.still && v.frame !== "print" && v.shotType !== "photo-designed" && depthIds.has(String(v.id)) ? { depth: 1 } : {}) };
     const key = hash({ v: 15, ...moves, ...m4, map: v.map ?? null, transition: v.transition === "flash" || v.transition === "glitch" || v.transition === "leak" ? v.transition : null, still: Boolean(v.still), look: filmLook, fadeIn: v.fadeIn ?? 0, fadeOut: v.fadeOut ?? 0, speed: v.speed ?? 1, chapterTitle: v.chapterTitle ?? "", split: v.split ?? null, style: v.style ?? "plain", kinetic: Boolean(v.kinetic), in: v.sourceIn ?? 0, counter: Boolean(v.counter), type: v.type, url: v.url, text: v.text, title: v.title, chip: v.chip, motion: v.motion, frames: v.frames, w: t.width, h: t.height, fps: t.fps, font });
     const file = join(dirs.segments, `${String(i).padStart(5, "0")}-${key}.mp4`);
     segments[i] = file;
@@ -749,7 +760,7 @@ export async function renderFilm(o) {
         // first. A dirty window moves its in-point; a clip with no clean window is never drawn black —
         // the shot takes the designed stand-in card below and the report names the clip.
         const need = Math.max(0.2, (Number(v.end) - Number(v.start)) * (v.speed && v.speed < 1 ? v.speed : 1));
-        const win = await blackGuardedWindow({ src, at: Math.max(0, Number(v.sourceIn) || 0), need, ffmpeg, cacheDir: dirs.cards });
+        const win = await blackGuardedWindow({ src, at: Math.max(0, Number(v.sourceIn) || 0), need, ffmpeg, cacheDir: dirs.cards, sentence: String(v.brief ?? ""), noBest: process.env.ZUPONA_BEST_WINDOW === "off" || Number(v.speed) > 0 && Number(v.speed) < 1 });
         if (win.moved && win.clean) warnings.push(`${v.id}: the clip's in-point moved from ${Number(v.sourceIn ?? 0).toFixed(1)} s to ${win.start} s (black inside the original window).`);
         // BIG-11 Part 1: the same measured mid-tone match as a still, and the era grade for old footage.
         const clipFix = exposureFixForLuma(win.luma);
@@ -1671,6 +1682,10 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   // M6: the timeline (shot times, types, scene ids) is written next to the film, so the contact sheets
   // and the weak-shot loop are drawn from what was actually rendered, not from a second reading of the script.
   writeFileSync(args.out.replace(/\.mp4$/i, "") + ".timeline.json", JSON.stringify(timeline));
+  // Box 8 (BIG-17 Part 1): moving / still / graphic seconds of the film as rendered, one log line and run/clips-report.json.
+  const clipsUse = footageUse(timeline.video);
+  console.log(clipsLine(clipsUse));
+  writeFileSync(args.out.replace(/\.mp4$/i, "") + ".clips-report.json", JSON.stringify(clipsUse, null, 1));
   // The three A/B thumbnails from the S7 briefs, next to the film.
   const s7 = await loadRunText(from, "s7.md");
   if (s7) {

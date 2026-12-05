@@ -165,3 +165,26 @@ test("a sentence's own multi-word names are also searched without the film's sub
   assert.ok(q.queries.includes("Kansas City 1981") || q.queries.includes("Kansas City"), q.queries.join(" | "));
   assert.ok(q.queries.some((x) => /Hyatt Regency/.test(x) && !/Tacoma/.test(x)), q.queries.join(" | "));
 });
+
+test("box 8: footageUse measures moving, still, graphic seconds, the median clip and the cuts a minute exactly", async () => {
+  const { clipsLine, footageUse } = await import("../src/footage-variety.mjs");
+  // 60 s: three 6 s clips (moving 18 s), five 4 s stills (20 s), two 5 s graphics (10 s), a 12 s card.
+  const seg = (/** @type {number} */ start, /** @type {number} */ len, /** @type {any} */ extra) => ({ id: `s${start}`, start, end: start + len, ...extra });
+  const video = [
+    seg(0, 6, { type: "clip", url: "a" }), seg(6, 4, { type: "clip", url: "p1", still: true }), seg(10, 6, { type: "clip", url: "b" }),
+    seg(16, 4, { type: "clip", url: "p2", still: true }), seg(20, 5, { type: "card", graphic: { template: "geomap" } }), seg(25, 4, { type: "clip", url: "p3", still: true }),
+    seg(29, 6, { type: "clip", url: "c" }), seg(35, 4, { type: "clip", url: "p4", still: true }), seg(39, 5, { type: "card", counter: true }),
+    seg(44, 4, { type: "clip", url: "p5", still: true }), seg(48, 12, { type: "card" }),
+  ];
+  const u = footageUse(video);
+  assert.equal(u.movingSeconds, 18);
+  assert.equal(u.stillSeconds, 20);
+  assert.equal(u.graphicSeconds, 10);
+  assert.equal(u.cardSeconds, 12);
+  assert.equal(u.movingShare, 47.4); // 18 of 38 picture seconds
+  assert.equal(u.movingPct, 30);
+  assert.equal(u.medianClipSeconds, 6);
+  assert.equal(u.cutsPerMinute, 11);
+  assert.equal(clipsLine(u), "clips: moving 30% still 33.3% graphic 36.7%, median clip 6 s, 11 picture changes/min");
+  assert.equal(footageUse([]).movingShare, null);
+});

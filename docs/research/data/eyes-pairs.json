@@ -1,0 +1,302 @@
+[
+ {
+  "imageUrl": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/tacoma-narrows/files/6013452c830890a8.jpg",
+  "kindPhrase": "a bridge collapsing",
+  "truth": true,
+  "topic": "tacoma-narrows"
+ },
+ {
+  "imageUrl": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/tacoma-narrows/files/6013452c830890a8.jpg",
+  "kindPhrase": "a plant specimen",
+  "truth": false,
+  "topic": "tacoma-narrows"
+ },
+ {
+  "imageUrl": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/tacoma-narrows/files/3f2882f99ee165bd.png",
+  "kindPhrase": "a bridge collapsing",
+  "truth": true,
+  "topic": "tacoma-narrows"
+ },
+ {
+  "imageUrl": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/tacoma-narrows/files/3f2882f99ee165bd.png",
+  "kindPhrase": "a plant specimen",
+  "truth": false,
+  "topic": "tacoma-narrows"
+ },
+ {
+  "imageUrl": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/johnstown-flood/files/3a99e51ef9daef03.jpg",
+  "kindPhrase": "a flooded town street with wreckage",
+  "truth": true,
+  "topic": "johnstown-flood"
+ },
+ {
+  "imageUrl": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/johnstown-flood/files/3a99e51ef9daef03.jpg",
+  "kindPhrase": "an aircraft",
+  "truth": false,
+  "topic": "johnstown-flood"
+ },
+ {
+  "imageUrl": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/johnstown-flood/files/8c4325e87643373d.jpg",
+  "kindPhrase": "a flooded town street with wreckage",
+  "truth": true,
+  "topic": "johnstown-flood"
+ },
+ {
+  "imageUrl": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/johnstown-flood/files/8c4325e87643373d.jpg",
+  "kindPhrase": "an aircraft",
+  "truth": false,
+  "topic": "johnstown-flood"
+ },
+ {
+  "imageUrl": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/johnstown-flood/files/042400c2628a618d.jpg",
+  "kindPhrase": "a flooded town street with wreckage",
+  "truth": true,
+  "topic": "johnstown-flood"
+ },
+ {
+  "imageUrl": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/johnstown-flood/files/042400c2628a618d.jpg",
+  "kindPhrase": "an aircraft",
+  "truth": false,
+  "topic": "johnstown-flood"
+ },
+ {
+  "imageUrl": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/johnstown-flood/files/2e354c6cb631ef40.jpg",
+  "kindPhrase": "a flooded town street with wreckage",
+  "truth": true,
+  "topic": "johnstown-flood"
+ },
+ {
+  "imageUrl": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/johnstown-flood/files/2e354c6cb631ef40.jpg",
+  "kindPhrase": "an aircraft",
+  "truth": false,
+  "topic": "johnstown-flood"
+ },
+ {
+  "imageUrl": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/johnstown-flood/files/ba7d86a12a7e78c5.jpg",
+  "kindPhrase": "a flooded town street with wreckage",
+  "truth": true,
+  "topic": "johnstown-flood"
+ },
+ {
+  "imageUrl": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/johnstown-flood/files/ba7d86a12a7e78c5.jpg",
+  "kindPhrase": "an aircraft",
+  "truth": false,
+  "topic": "johnstown-flood"
+ },
+ {
+  "imageUrl": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/johnstown-flood/files/78b87413fbe0eba7.jpg",
+  "kindPhrase": "a flooded town street with wreckage",
+  "truth": true,
+  "topic": "johnstown-flood"
+ },
+ {
+  "imageUrl": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/johnstown-flood/files/78b87413fbe0eba7.jpg",
+  "kindPhrase": "an aircraft",
+  "truth": false,
+  "topic": "johnstown-flood"
+ },
+ {
+  "imageUrl": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/8982ab3ce1c9f9b7.jpg",
+  "kindPhrase": "a boat on open water working on an oil spill",
+  "truth": true,
+  "topic": "deepwater-horizon"
+ },
+ {
+  "imageUrl": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/8982ab3ce1c9f9b7.jpg",
+  "kindPhrase": "a plant specimen",
+  "truth": false,
+  "topic": "deepwater-horizon"
+ },
+ {
+  "imageUrl": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/5f111cc753dbe2b7.jpg",
+  "kindPhrase": "a boat on open water working on an oil spill",
+  "truth": true,
+  "topic": "deepwater-horizon"
+ },
+ {
+  "imageUrl": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/5f111cc753dbe2b7.jpg",
+  "kindPhrase": "a plant specimen",
+  "truth": false,
+  "topic": "deepwater-horizon"
+ },
+ {
+  "imageUrl": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/3d5f844199007ee0.jpg",
+  "kindPhrase": "a boat on open water working on an oil spill",
+  "truth": true,
+  "topic": "deepwater-horizon"
+ },
+ {
+  "imageUrl": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/3d5f844199007ee0.jpg",
+  "kindPhrase": "a plant specimen",
+  "truth": false,
+  "topic": "deepwater-horizon"
+ },
+ {
+  "imageUrl": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/029a8a0815bf1bec.jpg",
+  "kindPhrase": "a boat on open water working on an oil spill",
+  "truth": true,
+  "topic": "deepwater-horizon"
+ },
+ {
+  "imageUrl": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/029a8a0815bf1bec.jpg",
+  "kindPhrase": "a plant specimen",
+  "truth": false,
+  "topic": "deepwater-horizon"
+ },
+ {
+  "imageUrl": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/d345092a914db362.jpg",
+  "kindPhrase": "an aircraft",
+  "truth": true,
+  "topic": "deepwater-horizon"
+ },
+ {
+  "imageUrl": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/d345092a914db362.jpg",
+  "kindPhrase": "a bridge collapsing",
+  "truth": false,
+  "topic": "deepwater-horizon"
+ },
+ {
+  "imageUrl": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/e69c98cc374361eb.jpg",
+  "kindPhrase": "an aircraft",
+  "truth": true,
+  "topic": "deepwater-horizon"
+ },
+ {
+  "imageUrl": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/e69c98cc374361eb.jpg",
+  "kindPhrase": "a bridge collapsing",
+  "truth": false,
+  "topic": "deepwater-horizon"
+ },
+ {
+  "imageUrl": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/oroville-dam/files/14b34769c13aecf5.jpg",
+  "kindPhrase": "a lake seen from the air or space",
+  "truth": true,
+  "topic": "oroville-dam"
+ },
+ {
+  "imageUrl": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/oroville-dam/files/14b34769c13aecf5.jpg",
+  "kindPhrase": "a flooded town street with wreckage",
+  "truth": false,
+  "topic": "oroville-dam"
+ },
+ {
+  "imageUrl": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/oroville-dam/files/4d228c6da73d4ffa.jpg",
+  "kindPhrase": "a lake seen from the air or space",
+  "truth": true,
+  "topic": "oroville-dam"
+ },
+ {
+  "imageUrl": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/oroville-dam/files/4d228c6da73d4ffa.jpg",
+  "kindPhrase": "a flooded town street with wreckage",
+  "truth": false,
+  "topic": "oroville-dam"
+ },
+ {
+  "imageUrl": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/oroville-dam/files/dffcb6e76edcc49f.jpg",
+  "kindPhrase": "a lake seen from the air or space",
+  "truth": true,
+  "topic": "oroville-dam"
+ },
+ {
+  "imageUrl": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/oroville-dam/files/dffcb6e76edcc49f.jpg",
+  "kindPhrase": "a flooded town street with wreckage",
+  "truth": false,
+  "topic": "oroville-dam"
+ },
+ {
+  "imageUrl": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/oroville-dam/files/e7e1a38c18a2acd4.jpg",
+  "kindPhrase": "a lake seen from the air or space",
+  "truth": true,
+  "topic": "oroville-dam"
+ },
+ {
+  "imageUrl": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/oroville-dam/files/e7e1a38c18a2acd4.jpg",
+  "kindPhrase": "a flooded town street with wreckage",
+  "truth": false,
+  "topic": "oroville-dam"
+ },
+ {
+  "imageUrl": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/827127bc143cbdf8.jpg",
+  "kindPhrase": "a collapsed building walkway",
+  "truth": true,
+  "topic": "hyatt-regency-walkway"
+ },
+ {
+  "imageUrl": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/827127bc143cbdf8.jpg",
+  "kindPhrase": "a boat on open water working on an oil spill",
+  "truth": false,
+  "topic": "hyatt-regency-walkway"
+ },
+ {
+  "imageUrl": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/f76cc34e8a962a1b.jpg",
+  "kindPhrase": "a collapsed building walkway",
+  "truth": true,
+  "topic": "hyatt-regency-walkway"
+ },
+ {
+  "imageUrl": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/f76cc34e8a962a1b.jpg",
+  "kindPhrase": "a boat on open water working on an oil spill",
+  "truth": false,
+  "topic": "hyatt-regency-walkway"
+ },
+ {
+  "imageUrl": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/dab1e75079184458.jpg",
+  "kindPhrase": "a collapsed building walkway",
+  "truth": true,
+  "topic": "hyatt-regency-walkway"
+ },
+ {
+  "imageUrl": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/dab1e75079184458.jpg",
+  "kindPhrase": "a boat on open water working on an oil spill",
+  "truth": false,
+  "topic": "hyatt-regency-walkway"
+ },
+ {
+  "imageUrl": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/43c142d1e957372a.jpg",
+  "kindPhrase": "a collapsed building walkway",
+  "truth": true,
+  "topic": "hyatt-regency-walkway"
+ },
+ {
+  "imageUrl": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/43c142d1e957372a.jpg",
+  "kindPhrase": "a boat on open water working on an oil spill",
+  "truth": false,
+  "topic": "hyatt-regency-walkway"
+ },
+ {
+  "imageUrl": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/oroville-dam/files/d48600dc6bb4ba04.jpg",
+  "kindPhrase": "a plant specimen",
+  "truth": true,
+  "topic": "oroville-dam"
+ },
+ {
+  "imageUrl": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/oroville-dam/files/d48600dc6bb4ba04.jpg",
+  "kindPhrase": "a collapsed building walkway",
+  "truth": false,
+  "topic": "oroville-dam"
+ },
+ {
+  "imageUrl": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/oroville-dam/files/ec28213a3f83e0fc.jpg",
+  "kindPhrase": "a plant specimen",
+  "truth": true,
+  "topic": "oroville-dam"
+ },
+ {
+  "imageUrl": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/oroville-dam/files/ec28213a3f83e0fc.jpg",
+  "kindPhrase": "a collapsed building walkway",
+  "truth": false,
+  "topic": "oroville-dam"
+ },
+ {
+  "imageUrl": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/oroville-dam/files/7fb8d8d495b30d6e.jpg",
+  "kindPhrase": "a plant specimen",
+  "truth": true,
+  "topic": "oroville-dam"
+ },
+ {
+  "imageUrl": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/oroville-dam/files/7fb8d8d495b30d6e.jpg",
+  "kindPhrase": "a collapsed building walkway",
+  "truth": false,
+  "topic": "oroville-dam"
+ }
+]
