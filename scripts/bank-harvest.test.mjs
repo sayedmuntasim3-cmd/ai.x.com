@@ -504,3 +504,13 @@ test("the report's PDF is the one its agency page links, never an invented path"
     assert.equal(await resolveReportPdf("https://www.nist.gov/none"), null, "a page with no PDF link is reported, not guessed");
   });
 });
+
+test("box 3: a file whose own category or archive series names the event is bankTrusted, a namesake hotel is not", async () => {
+  const { categoriesNameEvent } = await import("./bank-sources.mjs");
+  const { BANK_TOPICS } = await import("../engine/src/topic-banks.mjs");
+  const hyatt = BANK_TOPICS.find((t) => t.id === "hyatt-regency-walkway");
+  assert.equal(categoriesNameEvent(hyatt, ["Hyatt Regency walkway collapse", "PD US NIST"]), true);
+  assert.equal(categoriesNameEvent(hyatt, ["US National Archives series: Records Relating to the Kansas City Hyatt Regency Walkway Collapse"]), true);
+  assert.equal(categoriesNameEvent(hyatt, ["Hyatt Regency Casablanca", "Hotels in Morocco"]), false);
+  assert.equal(categoriesNameEvent(hyatt, []), false);
+});
