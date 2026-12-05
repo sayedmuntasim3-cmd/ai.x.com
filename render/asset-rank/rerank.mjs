@@ -1125,10 +1125,12 @@ export async function rerankRun(o) {
     const tEyes = Date.now();
     const subjectOf = (/** @type {any} */ s) => {
       const beat = beatAt(beats, s.start, s.end);
-      const topic = String(o.topic ?? beatsFile.topic ?? "").trim();
-      const visual = String(beat?.visual ?? "").trim();
+      const visual = String(beat?.visual ?? "").trim() || "";
       const line = String(s.sentence || s.heard || "").trim().slice(0, 140);
-      return (topic ? `${topic}${visual ? `, ${visual}` : ""}` : visual || line).slice(0, 240);
+      // The small model judges only the KIND: send the beat's visual noun phrase ("steel box beam", "hotel atrium",
+      // "collapsed walkway", "rescue workers"), never the event name. Identity stays with provenance (bankTrusted),
+      // and the event name still travels through the searches above.
+      return visual || line;
     };
     try {
       localEyes = await eyesGate(plan, {

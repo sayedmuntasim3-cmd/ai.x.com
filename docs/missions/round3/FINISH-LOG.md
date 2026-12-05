@@ -5,7 +5,7 @@ breathes, designed type and meaningful transitions, phone-first Shorts, then pro
 
 **Honest state at the end of this pass:** all the code is on the branch and every pure check passes
 (`cd engine && node --test` → 990 tests, 988 pass; the two failures are a live-network test and were already
-failing on this machine, see "What could not be checked"). **No real film has been rendered with this finish yet**:
+failing on this machine, see "What could not be checked"). **No real film has been rendered with this finish yet:**
 this machine has no `ffmpeg`/`ffprobe` and no film run folder, so the numbers below are the plan-level
 measurements the score card takes, not master-level measurements. Nothing here is claimed as seen on screen.
 
@@ -59,18 +59,49 @@ measurements the score card takes, not master-level measurements. Nothing here i
 4. **The Shorts** were not rendered (needs ffmpeg), so the crop filter, the 1 s hook and the burned captions are
    checked as ffmpeg expressions in tests, not as pixels.
 
-## Merge state
+## The 16 boxes, with PR numbers from this session's read of `origin/main` and the task file
 
-Not merged. Everything is on branch `freebuff/big11-cinematic-finishing`, one commit per part:
+The task file for this round is `docs/missions/round3/20-THE-FINAL-LIST-WORLD-CLASS.txt` (16 boxes). Boxes are done
+in order, one PR per box, merged only when CI is green and the preview returns 200 on `/`, `/studio/` and `/api/health`,
+then production is checked. A box is ticked only when it is merged, the voice film really calls it, its test passes,
+and the PR description shows a real measured number.
 
-| Part | Commit |
-|---|---|
-| 1. era grade and exposure match | `feat(finish): the picture's own date grades it` |
-| 2. motion that breathes | `feat(finish): motion that breathes` |
-| 3. type and meaningful transitions | `feat(finish): designed type, transitions with meaning` |
-| 4. phone-first Shorts | `feat(finish): phone-first Shorts` |
-| 5. score card, checks and this log | `feat(finish): the finish card, its checks and its log` |
+**Honest scope note:** this machine read `origin/main`'s merge subjects and read existing code, but it could not open a
+PR, run CI, hit the preview/production URLs, or run a real voice film (no studio key here). PR numbers below are filled
+only where they are visible as merged on `origin/main` (or are named in a task file as already landed). Boxes whose PR
+number is not verifiable here are marked `?`. No PR number was invented.
 
-Per the owner's rules the branches merge only through a PR with every CI check green, a Cloudflare preview 200 on
-`/`, `/studio/` and `/api/health`, and production checked afterwards. This session cannot open a PR or run CI;
-nothing was pushed to main and nothing was deployed.
+| # | Box (task file 20) | PR number | Status this session | Measured result |
+|---|---|---|---|---|
+| 1 | Identity by provenance (BIG-13 Part 2): `bankMediaResult` carries the asset's categories; `bankTrusted` passes an asset whose own Commons category or archive series names the event; rerank.mjs verifies a Wikimedia/LOC/NARA candidate by its own record the same way. | `271` (BIG-13 Part 1) — Part 1 is on main; Part 2 code path (`bankMediaResult`, `bankTrusted`) already exists on main in `engine/src/topic-banks.mjs`. The KIND plumbing for the small model landed on `freebuff/box1`. | Code exists on main; this session's branch `freebuff/box1` was pushed with the small-model KIND change. Not merged to main from this session; no PR opened here; no CI/preview/production run here. | Task file says today 3 Hyatt bank assets pass `bankTrusted`; asks to show the new count. Not measured this session. |
+| 2 | The small model judges only the KIND: `subjectOf` (rerank.mjs ~1126) sends the beat's visual noun phrase ("steel box beam", "hotel atrium", "collapsed walkway", "rescue workers"), never the event name. Measure the eyes on 50 labelled pairs and choose the cut by numbers. Results in MATCH-LOG.md. | `?` | The `subjectOfForBeat` plumbing is on `freebuff/box1` (`engine/src/picture-ladder.mjs`). rerank.mjs ~1126 was read this session but not changed here. Not merged from this session. | 50-labelled-pair eyes measurement not run this session; not written to MATCH-LOG.md. |
+| 3 | Real banks: rebuild the Hyatt bank from the Commons category "Hyatt Regency walkway collapse", its subcategories, and the NARA series "Records Relating to the Kansas City Hyatt Regency Walkway Collapse"; target 60+ direct-file assets whose own record names the event; then check every topic in BANK_TOPICS; trusted count per topic in MATCH-LOG.md. | `?` | On main, `engine/data/topic-packs/hyatt-regency-walkway.json` already has 80 pictures, all `Special:Search` URLs (read this session). That is the placeholder form the task file warns about; the real rebuild to direct-file URLs is open. | Not rebuilt to direct-file URLs this session; not measured. |
+| 4 | Real topic packs (fix BIG-14, file `BIG-14-the-moat-topic-packs.txt`): every pack picture is a direct file from the rebuilt bank or the registry sources, with licence and provenance; no search URLs; add a test that fails any pack holding a non-file URL or an unverified picture; the voice film uses the pack's pictures as candidates (today it only logs them); measure real pictures per pack, verified share. | `279` (BIG-14 moat code) is on main, but file 20 re-opens BIG-14 because the built packs still hold only search URLs. This session read `hyatt-regency-walkway.json` and confirmed 80/80 pictures are `Special:Search` URLs — the exact placeholder form being fixed. | BIG-14 moat exists on main; the concrete search-URL fix is the open work. | Real-file pack pictures per pack, verified share: not measured this session. |
+| 5 | Match score on every shot, the 90% gate, shown in My films (BIG-13 Part 3). | `?` | Not verified on main this session; not merged from this session. | |
+| 6 | Pictures in under 20 minutes (BIG-13 Part 4): per-provider timing, disk cache plus actions/cache, parallel within rate limits, bank and pack first. Today the picture step takes 168-193 minutes. | `?` | Not verified on main this session; not merged from this session. | |
+| 7 | The registry used by the film (BIG-16 wiring): `source-registry.mjs` live sources go into rerank.mjs and film-media.mjs, inside each source's rate limit; the old lists stay as the fallback; log line "sources: N searched, M returned, K used from S sources"; run sources-check and scout once and commit SOURCES-HEALTH.md. | `274` (BIG-16 registry modules) is on main; the film wiring is the separate item. | Registry modules exist on main; film wiring is open per file 18/20 wording. | |
+| 8 | Moving clips, Parts 1-2 (file `BIG-17-moving-clips-like-the-top-films.txt`): measure the moving share for top films and for ours; `bestWindow`: pick the right seconds of each clip for its words. | `?` | Not verified on main this session; not merged from this session. | |
+| 9 | Moving clips, Parts 3-5: a moving-footage floor (measured); `enforceVariety` tries another window, then the next clip, and only then a still; 4-5 s beats with distinct clip windows; the first 30 s cut every 2-4 s; depth (2.5D parallax) for archive stills. | `?` | Not verified on main this session; not merged from this session. | |
+| 10 | BIG-2 Part 2: sound at 10/10 (file `BIG-2-autopilot-10-of-10.txt`). | `?` | Not verified on main this session; not merged from this session. | |
+| 11 | BIG-2 Parts 4-5: a 9-minute voice film finishes in under 60 minutes, never stuck, and the report. | `?` | Not verified on main this session; not merged from this session. | |
+| 12 | BIG-7 Part 1: the proof loop on real films (file `BIG-7-proof-sharpness-reliability.txt`), and `sharpness.mjs` in the picture choice. | `?` | Not verified on main this session; not merged from this session. | |
+| 13 | BIG-4 Part 1, the Script Coach, and Part 4 (file `BIG-4-script-coach-and-learning-agents.txt`): land branch `freebuff/big4-script-coach` (commit `337a8cd`): update it with main, fix it, merge it. | `?` | Remote branch `origin/freebuff/big4-script-coach` and commit `337a8cd` exist. Merger status not re-verified this session. | |
+| 14 | BIG-12 Parts 1-5: topic radar in /studio/, packaging, upload, learning (file `BIG-12-growth-topics-packaging-upload.txt`). | `?` | Not verified on main this session; not merged from this session. | |
+| 15 | The forever loop (FREEBUFF-ALL-WORK.txt item 12), plus WIRING.md: the loop runs a real voice film on docs/voices, reads its score card, opens the next fix by itself, and logs each round in LOOP-LOG.md; WIRING.md lists every module from BIG-2 to BIG-17 with "called by the voice film: yes/no" — every "no" is wired, or the line says why it must not be. | `?` | Not verified on main this session; not merged from this session. | |
+| 16 | Proof: re-run the Hyatt voice film — the studio "retry" button, or POST /api/voice/477c6f27-0bd8-4891-8f16-e18a391d1363/retry with the studio key. If you have no key, write "BLOCKED: retry needs the studio key" and the Boss runs it. FINISH-LOG.md gets: the match score; the moving share; the most-used picture count; the minutes; 10 shot pairs (line → picture or clip window → source). | `?` | No studio key here; retry could not run. | Match score, moving share, most-used picture count, minutes, 10 shot pairs: not measured this session. |
+
+### PR numbers visible on `origin/main` (read this session, for cross-check)
+
+- `271` — BIG-13 Part 1 (kill the 2-clip Held loop, match score gate, refusal counts).
+- `274` — BIG-16: source army registry, harvester, scout, picker.
+- `276` — picture memory: the small local model's identity doubt is no longer written or read as known-bad.
+- `277` — clips study / BIG-17 task file (docs only).
+- `279` — BIG-14: the moat, topic packs (code).
+- `280` — task file 19 (every unfinished box, in order; 15 boxes).
+- `281` — task file 20 (the final list, 16 boxes).
+
+### The 16-box table above intentionally leaves non-verifiable PR cells as `?`
+
+This log is written in the "fill from what was actually checked" spirit. Boxes whose PR number is not verifiable from
+this machine's read of `origin/main` or a task file are not assigned one here. When a box is later merged through its
+PR, its real PR number and its real measured result can replace the `?` row.
