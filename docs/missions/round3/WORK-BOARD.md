@@ -3,7 +3,7 @@
 Read this before starting any work. If your job is here under someone else, do not do it. If code for a
 job already exists (column 2), WIRE and FIX it; never write a second copy (`scripts/dup-guard.mjs` checks).
 
-**freebuff, 5 Dec:** after BIG-3 do BIG-6 (pictures), then BIG-5, BIG-2, BIG-4. Task files: `docs/missions/round3/BIG-*.txt`.
+**freebuff, 5 Dec:** after BIG-3 do BIG-6 (pictures), then BIG-5, BIG-2, BIG-4, then BIG-7. Missing work: `REMAINING-WORK.md`. Task files: `docs/missions/round3/BIG-*.txt`.
 
 | Job | Code that already exists (reuse) | Measured problem (Hyatt 47316881380, Deepwater 47316873219) | Owner |
 |---|---|---|---|
