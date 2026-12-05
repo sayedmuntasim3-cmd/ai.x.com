@@ -32,3 +32,7 @@ job already exists (column 2), WIRE and FIX it; never write a second copy (`scri
 | Watch every finished film, score, decide Ready (>= 8/10) | FILM-LAB-STATE.md | | BOSS 4 |
 
 Rules: delete nothing; free only; never lower a threshold; PR + CI green + preview 200 + production check.
+
+## BLOCKED (Box 15 report, 5 Dec)
+- BLOCKED: Hyatt bank 60+ trusted pictures needs NARA_API_KEY (docs/missions/round3/BANK-TRUST-LOG.md).
+- BLOCKED: 180 registry sources have no query recipe (docs/missions/round3/FINAL-BOXES-LOG.md).
