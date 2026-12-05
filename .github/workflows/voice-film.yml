@@ -492,6 +492,9 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: prep-${{ inputs.voice_id }}
+      - name: Style, story arc and licence checks of the finished film (never blocks)
+        continue-on-error: true
+        run: node local/film-quality-report.mjs --film out/film --run run | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Contact sheet of the finished film (one frame a shot, the weak ones named)
         # Task A2: every film now leaves the picture it made in one image a person can judge (render/contact-sheet.mjs).
         # A shot that keeps failing is escalated in the sheet's own list; that never stops the film being delivered.

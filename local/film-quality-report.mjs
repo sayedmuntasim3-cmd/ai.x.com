@@ -1,0 +1,43 @@
+#!/usr/bin/env node
+/**
+ * Box 15: the style, story-arc and licence checks (engine/src/doc-style.mjs, story-arch.mjs, license-check.mjs) run on every
+ * finished voice film. Each is reported with its own measured numbers; a check with no data is "not measured". The
+ * aggregate in film-quality.mjs is NOT used: it counts a missing dimension as 0, which would be a guess.
+ *   node local/film-quality-report.mjs --film out/film [--run run]
+ */
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { analyzeStyle } from "../engine/src/doc-style.mjs";
+import { checkSources } from "../engine/src/license-check.mjs";
+import { checkArc } from "../engine/src/story-arch.mjs";
+
+/**
+ * @param {{ timeline?: any, scenes?: { sc?: string, start: number, end: number, narration?: string, text?: string }[] | null }} f
+ */
+export function filmQuality(f) {
+  const video = f.timeline?.video ?? [];
+  const scenes = f.scenes ?? [];
+  const shots = video.map((/** @type {any} */ v) => ({ type: v.shotType ?? (v.type === "clip" ? (v.still ? "photo-2.5D" : "live-video") : v.type), start: v.start, end: v.end }));
+  const style = video.length && scenes.length ? analyzeStyle({ shots, scenes }) : null;
+  const arc = scenes.length ? checkArc({ scenes }) : null;
+  const sources = video.filter((/** @type {any} */ v) => v.url).map((/** @type {any} */ v) => ({ url: v.url, license: v.licence ?? "" }));
+  const licence = sources.length ? checkSources(sources) : null;
+  return {
+    style: style ? { measured: true, score: style.score, problems: style.problems } : { measured: false, reason: "no timeline or scenes" },
+    arc: arc ? { measured: true, ok: arc.ok, problems: arc.problems } : { measured: false, reason: "no scenes" },
+    licence: licence ? { measured: true, safe: licence.safe, unsafe: licence.unsafe, needsAttribution: licence.needsAttribution, total: licence.total, problems: licence.problems.slice(0, 5) } : { measured: false, reason: "no picture shots" },
+  };
+}
+
+function main() {
+  const arg = (/** @type {string} */ k, /** @type {string} */ d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
+  const film = arg("--film", ""); const run = arg("--run", "run");
+  if (!film) { console.error("usage: node local/film-quality-report.mjs --film out/film [--run run]"); process.exit(2); }
+  const read = (/** @type {string} */ f) => (existsSync(f) ? JSON.parse(readFileSync(f, "utf8")) : null);
+  const u = read(join(run, "understanding.json"));
+  const scenes = (u?.scenes ?? []).map((/** @type {any} */ s) => ({ sc: s.sc, start: Number(s.start), end: Number(s.end), narration: s.narration ?? s.text ?? "" }));
+  const q = filmQuality({ timeline: read(`${film}.timeline.json`), scenes });
+  writeFileSync(`${film}.quality.json`, JSON.stringify(q, null, 1));
+  console.log(`quality: style ${q.style.measured ? `${q.style.score}/100` : "not measured"}, arc ${q.arc.measured ? (q.arc.ok ? "ok" : `${q.arc.problems.length} problem(s)`) : "not measured"}, licences ${q.licence.measured ? `${q.licence.safe} of ${q.licence.total} safe` : "not measured"}`);
+}
+if (process.argv[1] && process.argv[1].endsWith("film-quality-report.mjs")) main();
