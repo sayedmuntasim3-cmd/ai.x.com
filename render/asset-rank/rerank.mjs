@@ -26,7 +26,7 @@ import { fitAdjust, planFit } from "../../engine/src/shot-fit.mjs";
 import { MIN_FILLED, NEAR_COPY_BITS, contentBox, logoSource } from "../picture-taste.mjs";
 import { FREE_LICENCES, REPEAT_WINDOW_SECONDS, internetArchiveProvider, mediaProviders, nasaProvider, pixabayProvider, pexelsProvider, toPick, verifyArchiveItem, wikimediaProvider } from "../../engine/src/film-media.mjs";
 import { createRateLimiter, fetchShotMedia } from "../../engine/src/documentary-media-fetch.mjs";
-import { otherEventOf } from "../../engine/src/topic-banks.mjs";
+import { bankTrusted, otherEventOf } from "../../engine/src/topic-banks.mjs";
 import { chooseByWords, judgePicture } from "../critic.mjs";
 import { namedQueries, subjectOf } from "../../engine/src/picture-ladder.mjs";
 import { archiveKeys } from "../../engine/src/open-archives.mjs";
@@ -995,9 +995,12 @@ export async function rerankRun(o) {
     /** @type {Map<string, any>} */
     const byId = new Map();
     for (const c of all) if (c?.id && c.previewUrl && !byId.has(c.id)) byId.set(c.id, c);
-    const memoryKept = refuseKnownBad(memory, [...byId.values()]);
+    // The film's own bank picture named as the event is never refused by an earlier small model's "no" (bankTrusted).
+    const filmTopic = String(o.topic ?? beatsFile.topic ?? "");
+    const ownBank = [...byId.values()].filter((c) => bankTrusted(c, filmTopic));
+    const memoryKept = refuseKnownBad(memory, [...byId.values()].filter((c) => !ownBank.includes(c)));
     memoryStats.refused += memoryKept.refused;
-    candidatesOf.set(s, memoryKept.kept);
+    candidatesOf.set(s, [...ownBank, ...memoryKept.kept]);
   };
   // One chapter's searches are planned once and asked in parallel: a query two shots share is searched
   // once (the memo below is keyed by query and providers), and the rate limiter stays the only brake.
@@ -1128,7 +1131,7 @@ export async function rerankRun(o) {
     };
     try {
       localEyes = await eyesGate(plan, {
-        subjectOf, memory, topic: String(o.topic ?? beatsFile.topic ?? ""), pool: Math.max(1, Number(env.ZUPONA_LOCAL_EYES_POOL) || 3), log,
+        subjectOf, memory, topic: String(o.topic ?? beatsFile.topic ?? ""), trusted: (c) => bankTrusted(c, String(o.topic ?? beatsFile.topic ?? "")), pool: Math.max(1, Number(env.ZUPONA_LOCAL_EYES_POOL) || 3), log,
         look: (items) => runLocalEyes(items, { python, env: { HF_HOME: env.HF_HOME }, model: env.ZUPONA_LOCAL_EYES_MODEL || undefined, batch: Number(env.ZUPONA_LOCAL_EYES_BATCH) || 4, timeoutSeconds: Math.max(300, Number(env.ZUPONA_LOCAL_EYES_BUDGET) || 1500) }),
         second: o.look ? /** @type {any} */ (o.look) : null, secondMax: Number(env.ZUPONA_REMOTE_SECOND_MAX) || 40,
       });

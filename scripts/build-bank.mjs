@@ -25,7 +25,7 @@ import { execFile } from "node:child_process";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { promisify } from "node:util";
-import { BANK_TOPICS, DEFAULT_BANK_BASE_URL, bankIndexEntry, bankManifestUrl, bankFileUrl, bankIndexUrl, topicForQuery, MIN_PHOTO_WIDTH, MIN_VIDEO_HEIGHT } from "../engine/src/topic-banks.mjs";
+import { BANK_TOPICS, DEFAULT_BANK_BASE_URL, assetOnTopic, bankIndexEntry, bankManifestUrl, bankFileUrl, bankIndexUrl, topicForQuery, MIN_PHOTO_WIDTH, MIN_VIDEO_HEIGHT } from "../engine/src/topic-banks.mjs";
 import { logoSource } from "../render/picture-taste.mjs";
 import {
   MAX_PICTURE_WIDTH, MAX_SOURCE_BYTES, MAX_UPLOAD_BYTES, archiveSmallFor, commonsThumbUrl, creditOf, fitImage, http, net, parseDvids, parseDvidsAsset,
@@ -156,6 +156,8 @@ async function harvestCommons(topic, o, stats) {
       kind: isVideo ? "footage" : "photo",
       title,
       caption: stripTags(meta.ImageDescription?.value).slice(0, 400),
+      // The file's own Commons categories ("A|B|C"): what tells the event's own photo from a namesake (mustSay).
+      categories: stripTags(meta.Categories?.value).split("|").map((c) => c.trim()).filter(Boolean).slice(0, 20),
       credit,
       creator: stripTags(meta.Artist?.value).slice(0, 160) || null,
       licence: lic.licence,
@@ -177,7 +179,7 @@ async function harvestCommons(topic, o, stats) {
       bytes: Number(info.size) || null,
     });
   };
-  const PROPS = "prop=imageinfo&iiprop=url|size|mime|sha1|extmetadata&iiurlwidth=1920&iilimit=1&iiextmetadatafilter=LicenseShortName|License|Artist|Credit|ImageDescription|ObjectName|DateTimeOriginal";
+  const PROPS = "prop=imageinfo&iiprop=url|size|mime|sha1|extmetadata&iiurlwidth=1920&iilimit=1&iiextmetadatafilter=LicenseShortName|License|Artist|Credit|ImageDescription|ObjectName|DateTimeOriginal|Categories";
   const API = "https://commons.wikimedia.org/w/api.php?action=query&format=json&formatversion=2";
   /** Read every page of one generator query (the API stops at 500 results and hands back a continuation). @param {string} first @param {string} label */
   const pagesOf = async (first, label, requireMatch = false) => {
@@ -982,6 +984,12 @@ async function buildOne(o, topic) {
   }
   await step("stock", harvestStock(topic, o, stats));
   for (const url of o.report) await step("report", harvestReport(topic, url, o, stats, work));
+
+  // A topic whose name others share (engine/src/topic-banks.mjs mustSay): only its own pictures are kept.
+  const before = harvested.length;
+  harvested.splice(0, harvested.length, ...harvested.filter((a) => assetOnTopic(a, topic)));
+  stats.refusedUnrelated += before - harvested.length;
+  if (before > harvested.length) console.log(`  not this ${topic.title}: ${before - harvested.length} refused (mustSay)`);
 
   // Exact duplicates (the same bytes under two names) and near-duplicates (the same file title).
   const byHash = new Map();
