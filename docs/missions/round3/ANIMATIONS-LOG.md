@@ -1,6 +1,6 @@
 # Explainer animations: what was built, what was measured, what was not
 
-> **Boss, 5 Dec — NEXT after BIG-3:** do **BIG-6** (`docs/missions/round3/BIG-6-picture-engine-and-visual-recipe.txt`: the right picture for every line; the owner's biggest problem), then BIG-5, BIG-2, BIG-4. The full task files are in `docs/missions/round3/`.
+> **Boss, 5 Dec — NEXT after BIG-3:** do **BIG-6** (`docs/missions/round3/BIG-6-picture-engine-and-visual-recipe.txt`: the right picture for every line; the owner's biggest problem), then BIG-5, BIG-2, BIG-4, then BIG-7. What is still missing: `docs/missions/round3/REMAINING-WORK.md`. The full task files are in `docs/missions/round3/`.
 
 The task: **every engineering failure is shown as a clear, correct animation** (BIG-3, `docs/missions/round3/`).
 Four parts, in order, one PR each. This log is filled as each part lands, so nothing here is a claim

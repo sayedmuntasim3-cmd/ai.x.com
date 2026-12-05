@@ -1,0 +1,50 @@
+ONE BIG TASK: PROVE EVERY FIX IN REAL FILMS, SHARP PICTURES, A THUMBNAIL DRAWN FROM THE FILM, AND NOTHING FAILS SILENTLY
+Repo: sayedmuntasim3-cmd/ai.x.com. Latest main. Read CLAUDE.md, docs/AGENT_MAP.md, docs/missions/round3/WORK-BOARD.md and REMAINING-WORK.md first.
+Parts in order, one PR each, do not stop after one part. PR, CI green, preview 200 on /, /studio/ and /api/health, merge, check production.
+Delete nothing. Free only. Never lower a threshold. Never change the landing look. Reuse first (git grep; scripts/dup-guard.mjs).
+Do this after BIG-6 and BIG-3.
+
+PART 1. Proof loop on real films (the Boss's frame-by-frame review, made code)
+- Run the voice film (voice-film.yml) for 3 voices in docs/voices: Hyatt, Deepwater, and one other. The Worker's ticket path: see render/voice-runner.mjs and recent runs' inputs.
+- For each film, a script (extend render/film-judge.mjs or local/health-report.mjs) writes film.proof.md with these numbers:
+  - distinct pictures / shots;
+  - shots whose picture names the line's subject;
+  - black or blank frames;
+  - slates;
+  - designed cards planned = drawn;
+  - first 30 s: cuts, number card time, disaster-shown time;
+  - freezes;
+  - sync offsets;
+  - thumbnail checkThumbnailPlan;
+  - master gate verdict.
+- Compare each number with the craft-ledger targets (BIG-6 Part 1). Each miss names the file that owns it (WORK-BOARD).
+- Fix the top 3 misses in the platform, then re-run. Log the before/after numbers in docs/missions/round3/PROOF-LOG.md.
+
+PART 2. Thumbnail drawn from the film ("The Seam", docs/research/THUMBNAIL-STYLE.md)
+- The right side of the seam is the film's own mechanism drawing (BIG-3 MECH_PRESETS frame for that topic) in cyan on navy, instead of edgedetect.
+- The orange ring sits on the preset's failing part (its coordinates come from the preset), not an edge-density guess.
+- The 3 variants use 3 different source frames.
+- render/voice-thumbnails.mjs, engine/src/thumbnail-style.mjs checkThumbnailPlan. Re-run thumbs-redo.yml for Hyatt and Deepwater; look at them.
+
+PART 3. Sharp, moving pictures
+- Fetch the largest free original:
+  - LoC/NARA TIFF or full JPEG;
+  - Commons original instead of the thumbnail;
+  - bank items at full size.
+- When the longest side is < 1600 px, upscale it on the runner CPU with a free model (Real-ESRGAN ncnn or similar, cached with actions/cache). Never invent content.
+- 2.5D parallax on key stills: a depth map from a small free model on CPU (DEPT EDIT left the "depth-camera numpy install" open), layered push.
+- Measure the sharpness (Laplacian variance) before/after on the contact sheet.
+
+PART 4. Nothing fails silently
+- Every picture download failure retries another candidate. Count and report the failures in delivery.md.
+- The 24 "thumbnails could not be fetched" in the Hyatt log: find out why, and fix it.
+- Free brains:
+  - OpenRouter: pick a live free model slug from its /models list at run time;
+  - report Mistral 403, Cerebras unset and DVIDS inactive in pool-check.yml in plain words (en + bn on /studio/).
+- No fake keys. The owner adds keys only in GitHub/Cloudflare secrets.
+
+DONE MEANS
+- 3 real films measured with film.proof.md, the top misses fixed and re-run.
+- Thumbnails drawn from the film's own mechanism.
+- Pictures sharp at 1080p, with parallax on key stills.
+- Every failure is counted and visible. The PRs are merged with production checked.
