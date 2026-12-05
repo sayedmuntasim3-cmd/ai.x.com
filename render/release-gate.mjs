@@ -56,6 +56,11 @@ export async function main(argv, deps = {}) {
     const sidecar = join(dirname(resolve(values.report)), "hold.json");
     const hold = report?.hold ?? (existsSync(sidecar) ? JSON.parse(readFileSync(sidecar, "utf8")) : null);
     const holdBlocked = Boolean(hold && hold.ok === false);
+    // Box 10 (BIG-2 Part 2): a measured sound-sync miss (a graphic number more than 0.3 s from its spoken word) stops the film.
+    const soundFile = values.report.replace(/\.report\.json$/, "") + ".sound-score.json";
+    const sound = existsSync(soundFile) ? JSON.parse(readFileSync(soundFile, "utf8")) : null;
+    const soundBlocked = Boolean(sound && sound.gate && sound.gate.ok === false);
+    if (sound) print(both({ code: soundBlocked ? "sound.below" : "sound.pass", params: { score: sound.score ?? "not measured", problems: (sound.gate?.problems ?? []).join("; ") } }));
     writeFileSync(values.report.replace(/\.report\.json$/, "") + ".master-gate.json", JSON.stringify({ ...g, critic: critic ? { verdict: critic.verdict, measures: critic.measures, ...(critic.craft ? { craft: critic.craft } : {}) } : null, hold: hold ? { ok: hold.ok, first30: hold.first30, midpoint: hold.midpoint, target: hold.target ?? null } : null, measuredSeconds, at: new Date().toISOString() }, null, 1));
     if (hold) print(both({ code: holdBlocked ? "hold.below" : "hold.pass", params: { first30: hold.first30, first30Target: hold.target?.first30 ?? 70, midpoint: hold.midpoint, midpointTarget: hold.target?.midpoint ?? 50 } }));
     for (const f of g.findings) print(`${f.severity.toUpperCase()}: ${both(f.message)}`);
@@ -63,8 +68,8 @@ export async function main(argv, deps = {}) {
     if (critic) print(`Critic: ${String(critic.verdict).toUpperCase()}\nক্রিটিক: ${critic.verdict === "pass" ? "পাস" : "ব্লক"}`);
     // The Craft Ledger's number for this film (0-100 against its genre's calibrated targets): reported, never a block.
     if (critic?.craft) print(both({ code: "craft.index", params: { index: critic.craft.index, filmId: critic.craft.filmId ?? report?.filmId ?? values.id ?? "this film", genre: critic.craft.genre } }));
-    print(both({ code: `gate.${g.verdict === "block" || critic?.verdict === "block" || holdBlocked ? "block" : "pass"}`, params: { gate: "master" } }));
-    return g.verdict === "block" || critic?.verdict === "block" || holdBlocked ? 1 : 0;
+    print(both({ code: `gate.${g.verdict === "block" || critic?.verdict === "block" || holdBlocked || soundBlocked ? "block" : "pass"}`, params: { gate: "master" } }));
+    return g.verdict === "block" || critic?.verdict === "block" || holdBlocked || soundBlocked ? 1 : 0;
   }
 
   /** @param {string} name @returns {Promise<any>} */
