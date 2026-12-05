@@ -25,6 +25,7 @@ import { promisify } from "node:util";
 import { fitAdjust, planFit } from "../../engine/src/shot-fit.mjs";
 import { namesLine } from "../../engine/src/picture-engine.mjs";
 import { scoreShot, summariseMatch } from "../../engine/src/match-score.mjs";
+import { sharpScore, softPenalties } from "../../engine/src/sharpness.mjs";
 import { MIN_FILLED, NEAR_COPY_BITS, contentBox, logoSource } from "../picture-taste.mjs";
 import { FREE_LICENCES, REPEAT_WINDOW_SECONDS, internetArchiveProvider, mediaProviders, nasaProvider, pixabayProvider, pexelsProvider, toPick, verifyArchiveItem, wikimediaProvider } from "../../engine/src/film-media.mjs";
 import { createRateLimiter, fetchShotMedia } from "../../engine/src/documentary-media-fetch.mjs";
@@ -1079,6 +1080,8 @@ export async function rerankRun(o) {
 
   // The shot's own sentence first, in story order (engine/src/shot-fit.mjs): launch lines get launch pictures, the Moon only when the words reach it.
   const fitOf = planFit(shots);
+  /** Box 12: how many candidates had a measured sharpness, how many were set back as softer than a same-subject picture, and how many shots changed their best pick because of it. */
+  const sharpStats = { measured: 0, penalised: 0, replaced: 0 };
   const plan = shots.map((/** @type {any} */ s) => {
     const beat = beatAt(beats, s.start, s.end);
     const historic = historicEra(beat?.era || world.era);
@@ -1103,6 +1106,11 @@ export async function rerankRun(o) {
       if (why) { refused[why] = (refused[why] ?? 0) + 1; if ((why === "off-world" || why.startsWith("frame:")) && score) lastResort.push(row); continue; }
       ranked.push(row);
     }
+    // Box 12 (BIG-7 Part 1): a soft picture loses to a sharp one of the same subject (sharpness measured in rank.py).
+    const softened = softPenalties(ranked.map((x) => ({ id: String(x.c.id), relevance: Number.isFinite(Number(/** @type {any} */ (x.score)?.relevance)) ? Number(/** @type {any} */ (x.score).relevance) : null, sharp: sharpScore(ans.images?.[x.c.id]?.sharp) })));
+    const topBefore = ranked.length ? ranked.reduce((a, b) => (b.total > a.total ? b : a)) : null;
+    for (const x of ranked) { if (sharpScore(ans.images?.[x.c.id]?.sharp) !== null) sharpStats.measured += 1; const pen = softened.get(String(x.c.id)); if (pen) { x.total -= pen; /** @type {any} */ (x).soft = pen; sharpStats.penalised += 1; } }
+    if (topBefore && softened.size && ranked.reduce((a, b) => (b.total > a.total ? b : a)) !== topBefore) sharpStats.replaced += 1;
     // Never an empty shot: when everything was refused as off-world, the least off-world come back, pushed down.
     if (!ranked.length) for (const x of lastResort) ranked.push({ ...x, total: x.total - FIT_BONUS });
     ranked.sort((a, b) => b.total - a.total);
@@ -1509,6 +1517,8 @@ export async function rerankRun(o) {
     for (const [k, v] of Object.entries(r)) refusalByReason[k] = (refusalByReason[k] ?? 0) + (/** @type {number} */ (v) || 0);
     return { shot: p.s.id, refused: r };
   });
+  await writeFile(join(o.run, "sharpness.json"), JSON.stringify(sharpStats, null, 1));
+  log(`sharpness: ${sharpStats.measured} candidates measured, ${sharpStats.penalised} softer than a same-subject picture, ${sharpStats.replaced} shot(s) changed their best pick for a sharper one`);
   await writeFile(join(o.run, "eyes-refusals.json"), JSON.stringify({ byReason: refusalByReason, byShot: refusalByShot }, null, 1));
   summary.gapCards = gaps.length;
   // BIG-13 Part 3: picture-to-voice match score, measured on every shot. OpenCLIP similarity (rank.py) plus
