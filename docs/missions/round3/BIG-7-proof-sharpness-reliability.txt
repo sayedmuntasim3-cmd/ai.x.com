@@ -4,7 +4,7 @@ Parts in order, one PR each, do not stop after one part. PR, CI green, preview 2
 Delete nothing. Free only. Never lower a threshold. Never change the landing look. Reuse first (git grep; scripts/dup-guard.mjs).
 Do this after BIG-6 and BIG-3.
 
-PART 1. Proof loop on real films (the Boss's frame-by-frame review, made code)
+PART 1 (after Part 2). Proof loop on real films (the Boss's frame-by-frame review, made code)
 - Run the voice film (voice-film.yml) for 3 voices in docs/voices: Hyatt, Deepwater, and one other. The Worker's ticket path: see render/voice-runner.mjs and recent runs' inputs.
 - For each film, a script (extend render/film-judge.mjs or local/health-report.mjs) writes film.proof.md with these numbers:
   - distinct pictures / shots;
@@ -20,11 +20,25 @@ PART 1. Proof loop on real films (the Boss's frame-by-frame review, made code)
 - Compare each number with the craft-ledger targets (BIG-6 Part 1). Each miss names the file that owns it (WORK-BOARD).
 - Fix the top 3 misses in the platform, then re-run. Log the before/after numbers in docs/missions/round3/PROOF-LOG.md.
 
-PART 2. Thumbnail drawn from the film ("The Seam", docs/research/THUMBNAIL-STYLE.md)
-- The right side of the seam is the film's own mechanism drawing (BIG-3 MECH_PRESETS frame for that topic) in cyan on navy, instead of edgedetect.
-- The orange ring sits on the preset's failing part (its coordinates come from the preset), not an edge-density guess.
-- The 3 variants use 3 different source frames.
-- render/voice-thumbnails.mjs, engine/src/thumbnail-style.mjs checkThumbnailPlan. Re-run thumbs-redo.yml for Hyatt and Deepwater; look at them.
+PART 2. Thumbnails that sell. Do this FIRST in BIG-7: the owner judged the 5 Dec thumbnails not market-ready, and the Boss agrees.
+- What is wrong (Hyatt and Deepwater, thumbs-redo runs 47454851054 and 47454855118):
+  - the subject fills about 20 % of the frame; the word plate covers the subject;
+  - the drawing half is edge-detect noise (or empty, Deepwater "IT DID NOT CLOSE");
+  - the ring circles nothing visible;
+  - Deepwater C is a satellite map.
+- Our own coding of 72 thumbnails (docs/research/THUMBNAIL-STYLE.md section 2):
+  - 100 % of the top thumbnails have the subject at >= 40 % of the frame, and 86 % at >= 50 %;
+  - large words are the biggest gap (44 % vs 17 %);
+  - one focal point.
+- New hard rules, enforced in engine/src/thumbnail-style.mjs checkThumbnailPlan, which must FAIL a thumbnail that breaks them:
+  - one dramatic, sharp, TRUE subject (the burning rig, the fallen walkways, the twisting deck) fills >= 50 % of the frame, measured by a subject box;
+  - the words never cover the subject: they sit on the subject's empty side, 2-4 words, cap height >= 15 % of the frame;
+  - the ring or arrow sits on a failure that is visible in the picture;
+  - no edge-detect drawing ever. The drawing half of "The Seam" is used only when a clean BIG-3 MECH_PRESETS drawing exists for the topic (the ring on the preset's failing part). Otherwise the thumbnail is a full-frame photo with the orange ring and the navy word plate (the palette stays);
+  - no satellite or map frame unless the map IS the story;
+  - the 3 variants come from 3 different pictures;
+  - source pictures are at least 1280 px wide (or Part 3's upscale).
+- Render Hyatt, Deepwater and Tacoma with thumbs-redo.yml. Put each next to 5 top-channel thumbnails at phone size (320 x 180) in one sheet, look at it, and write the measured subject share and word size in PROOF-LOG.md.
 
 PART 3. Sharp, moving pictures
 - Fetch the largest free original:
