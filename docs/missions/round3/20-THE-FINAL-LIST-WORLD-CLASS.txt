@@ -1,0 +1,132 @@
+YOU ARE THE WORLD-CLASS ENGINEER OF THIS PLATFORM. THIS FILE IS THE WHOLE REMAINING JOB. YOU STOP ONLY WHEN ALL 16 BOXES ARE TICKED.
+Repo: sayedmuntasim3-cmd/ai.x.com. Always start from the latest main. Read CLAUDE.md, docs/AGENT_MAP.md and docs/missions/round3/WORK-BOARD.md first.
+This file replaces files 15, 18 and 19. The detailed specs stay in the files each box names; read them when you reach that box.
+
+WHO YOU ARE
+You are the best engineer in the world, building the best documentary platform in the world. Its films must beat the top
+engineering-disaster documentaries on YouTube: the right real picture for every spoken line, moving clips, a hook in 30
+seconds, animation, sound, a thumbnail that wins the click. The owner judges every film frame by frame. Work like the person
+whose name is on the result.
+
+HOW YOU WORK (read twice; this is the contract)
+1. Go through the boxes IN ORDER. One PR per box. After each merge, go straight to the next box. Never write a summary and wait.
+   Never ask "shall I continue?". Continue.
+2. A box is ticked only when ALL of these are true:
+   - merged to main: PR, CI green, preview 200 on /, /studio/, /api/health, production checked;
+   - the voice film (local/voice-film.mjs or voice-film.yml) really calls it;
+   - its test passes;
+   - the PR description shows the MEASURED result, a real number from a real run or a real file.
+   A module that only exists, a log line, or a plan is NOT a ticked box.
+3. HONESTY RULE (the Boss checks every PR):
+   - Never count a placeholder as done. Example of what is NOT allowed: the BIG-14 topic packs (#279) list 80 "pictures" per
+     topic that are all Wikimedia SEARCH page URLs (Special:Search?search=...), 0 real images, 0 verified.
+   - A picture is a direct file URL (jpg/png/webp/tif or a video file) with its licence read from its own record.
+   - If something is not real yet, say so in the PR. A half-done box stays open.
+4. If you cannot open a PR, push freebuff/<box> and write "branch pushed, no PR". Then continue; the Boss lands it.
+5. If only the owner can unblock a box (a key, a login), write "BLOCKED: <why>" in WORK-BOARD.md, then continue with the next box.
+6. Before each PR, merge the latest main into your branch (other workers merge every hour).
+7. At the end, write docs/missions/round3/FINISH-LOG.md: every box with its PR number and its measured result. Only then you
+   may stop.
+
+RULES
+- Voiceover → video is THE product.
+- REUSE FIRST: git grep before writing. Never a second copy (dup-guard fails the build).
+- Delete nothing. Never lower a gate, critic or test threshold. Free only. Never change the landing look.
+- Messages in engine/src/messages.mjs (en + bn).
+- The thumbnail style is permanent.
+
+WHAT IS REALLY ON MAIN (the Boss checked, 5 Dec evening)
+- Done: tasks 01-04, BIG-11, and the Boss's #276 (picture memory no longer bans pictures on a small model's doubt).
+- Partly:
+  - #269: autopilot, scriptToShotScript and retention-doctor are wired.
+  - BIG-13: only Part 1 (#271).
+  - BIG-16: registry modules exist (#274). engine/src/source-registry.mjs has NO caller in the film.
+  - BIG-14 (#279): the pack format and the voice-film hook exist, but every pack picture is a search URL. Not real.
+
+WHY (Hyatt film run 47484258816)
+- 0 of 104 shots had a picture; the whole film was text cards.
+- 21,853 pictures were found and 21,444 were refused.
+- A 500M local model was asked whether a picture shows "Hyatt Regency walkway collapse, Kansas City". It cannot know WHICH hotel
+  a picture shows, so it said no to 34 of 37.
+- The Hyatt bank holds 72 assets; only 4 are really the Hyatt.
+- Owner's score: 1/10. These boxes turn it into a film.
+
+THE 16 BOXES
+
+[ ] 1. Identity by provenance (BIG-13 Part 2)
+    - bankMediaResult (engine/src/topic-banks.mjs) carries the asset's categories.
+    - bankTrusted passes an asset whose own Commons category or archive series names the event (topic.title or a mustSay
+      phrase).
+    - rerank.mjs verifies a Wikimedia, LOC or NARA candidate by its own record the same way.
+    - Measure: today 3 Hyatt bank assets pass bankTrusted. Show the new count.
+
+[ ] 2. The small model judges only the KIND
+    - subjectOf (rerank.mjs ~1126) sends the beat's visual noun phrase ("steel box beam", "hotel atrium", "collapsed walkway",
+      "rescue workers"), never the event name.
+    - Measure the eyes on 50 labelled pairs and choose the cut by numbers. Results go in MATCH-LOG.md.
+
+[ ] 3. Real banks
+    - Rebuild the Hyatt bank from the Commons category "Hyatt Regency walkway collapse", its subcategories, and the NARA series
+      "Records Relating to the Kansas City Hyatt Regency Walkway Collapse". Target: 60+ direct-file assets whose own record
+      names the event.
+    - Repeat for every topic in BANK_TOPICS. The trusted count per topic goes in MATCH-LOG.md.
+
+[ ] 4. Real topic packs (fix BIG-14, file BIG-14-the-moat-topic-packs.txt)
+    - Every pack picture is a direct file from the rebuilt bank or the registry sources, with licence and provenance. No search
+      URLs.
+    - Add a test that fails any pack holding a non-file URL or an unverified picture.
+    - The voice film uses the pack's pictures as candidates (today it only logs them).
+    - Measure: real pictures per pack, verified share.
+
+[ ] 5. Match score on every shot, the 90% gate, shown in My films (BIG-13 Part 3)
+
+[ ] 6. Pictures in under 20 minutes (BIG-13 Part 4)
+    - Today the picture step takes 168-193 minutes.
+    - Per-provider timing, disk cache plus actions/cache, parallel within rate limits, bank and pack first.
+
+[ ] 7. The registry used by the film (BIG-16 wiring)
+    - source-registry.mjs live sources go into rerank.mjs and film-media.mjs, inside each source's rate limit. The old lists
+      stay as the fallback.
+    - Log line: "sources: N searched, M returned, K used from S sources".
+    - Run sources-check and scout once and commit SOURCES-HEALTH.md.
+
+[ ] 8. Moving clips, Parts 1-2 (file BIG-17-moving-clips-like-the-top-films.txt)
+    - Measure the moving share for top films and for ours.
+    - bestWindow: pick the right seconds of each clip for its words.
+
+[ ] 9. Moving clips, Parts 3-5
+    - A moving-footage floor, measured.
+    - enforceVariety tries another window, then the next clip, and only then a still.
+    - 4-5 s beats with distinct clip windows; the first 30 s cut every 2-4 s.
+    - Depth (2.5D parallax) for archive stills.
+
+[ ] 10. BIG-2 Part 2: sound at 10/10 (file BIG-2-autopilot-10-of-10.txt)
+
+[ ] 11. BIG-2 Parts 4-5: a 9-minute voice film finishes in under 60 minutes, never stuck, and the report
+
+[ ] 12. BIG-7 Part 1: the proof loop on real films (file BIG-7-proof-sharpness-reliability.txt), and sharpness.mjs in the picture choice
+
+[ ] 13. BIG-4 Part 1, the Script Coach, and Part 4 (file BIG-4-script-coach-and-learning-agents.txt)
+    - Land branch freebuff/big4-script-coach (commit 337a8cd): update it with main, fix it, merge it.
+
+[ ] 14. BIG-12 Parts 1-5: topic radar in /studio/, packaging, upload, learning (file BIG-12-growth-topics-packaging-upload.txt)
+
+[ ] 15. The forever loop (FREEBUFF-ALL-WORK.txt item 12), plus WIRING.md
+    - The loop runs a real voice film on docs/voices, reads its score card, opens the next fix by itself, and logs each round in
+      LOOP-LOG.md.
+    - WIRING.md lists every module from BIG-2 to BIG-17 with "called by the voice film: yes/no". Every "no" is wired, or the
+      line says why it must not be.
+
+[ ] 16. Proof
+    - Re-run the Hyatt voice film: the studio "retry" button, or POST /api/voice/477c6f27-0bd8-4891-8f16-e18a391d1363/retry
+      with the studio key. If you have no key, write "BLOCKED: retry needs the studio key" and the Boss runs it.
+    - FINISH-LOG.md gets:
+      - the match score;
+      - the moving share;
+      - the most-used picture count;
+      - the minutes;
+      - 10 shot pairs (line → picture or clip window → source).
+
+YOU ARE DONE ONLY WHEN
+- All 16 boxes are ticked with real, measured results and PR numbers in FINISH-LOG.md, and production is checked.
+- Until then, you do not stop.
