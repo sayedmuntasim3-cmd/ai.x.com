@@ -33,6 +33,7 @@ import {
   parseCleveland, parseChroniclingAmerica, parseDigitalCommonwealth, parseDigitalNz, parseFlickr, parseNasaSvs, parseNypl, parseRijksRecord, parseWellcome,
 } from "./bank-sources.mjs";
 import { newspaperCrop, newspaperCropFilter, parseAltoHeadline } from "../engine/src/newspaper-shot.mjs";
+import { detectSceneCuts, firstSceneAfter } from "../render/clip-probe.mjs";
 
 const run = promisify(execFile);
 
@@ -967,7 +968,15 @@ export async function fetchExcerpt(asset, dir, stats) {
       // An archive film opens on its agency's bumper (NASA Earth Science, a CSB title card): the cut starts
       // past it, in the footage itself, unless the caller asked for a time.
       const skip = size.duration > 60 ? Math.min(45, Math.round(size.duration * 0.2)) : 10;
-      const at = Math.max(askedAt || skip, 0);
+      // BIG-10 Part 2: the excerpt starts on a scene cut, so the shot is the event's own footage and not the middle
+      // of a shot or an agency's leader card. A clip ffmpeg cannot read keeps the bumper skip.
+      let sceneAt = 0;
+      if (!askedAt) {
+        const cuts = await detectSceneCuts({ file: raw, exec: (bin, args) => run(bin, args, { timeout: 120_000, maxBuffer: 8 * 1024 * 1024 }), span: Math.min(120, size.duration || 120) });
+        sceneAt = firstSceneAfter(cuts, { after: Math.max(4, Math.round(skip / 2)), before: Math.max(60, skip * 2) });
+        if (sceneAt) stats.sceneIn = (stats.sceneIn ?? 0) + 1;
+      }
+      const at = Math.max(askedAt || sceneAt || skip, 0);
       await run(process.env.FFMPEG_PATH || "ffmpeg", [
         "-hide_banner", "-loglevel", "error", "-y", "-ss", String(at), "-i", raw, "-t", String(seconds),
         "-vf", "scale=-2:720", "-c:v", "libx264", "-preset", "veryfast", "-crf", "27", "-an", "-movflags", "+faststart", out,
@@ -979,7 +988,7 @@ export async function fetchExcerpt(asset, dir, stats) {
       const sha = createHash("sha1").update(buf).digest("hex");
       const name = `${sha.slice(0, 16)}.mp4`;
       await writeFile(join(dir, name), buf);
-      return { ...asset, kind: "footage", file: name, width: size.width, height: size.height, durationSeconds: seconds, excerptAt: at, bytes: buf.length, sha1: sha, fileUrl: undefined, fileCandidates: undefined, excerptOf: String(source) };
+      return { ...asset, kind: "footage", file: name, width: size.width, height: size.height, durationSeconds: seconds, excerptAt: at, sceneIn: sceneAt > 0, bytes: buf.length, sha1: sha, fileUrl: undefined, fileCandidates: undefined, excerptOf: String(source) };
     } catch (error) {
       await rm(raw, { force: true }).catch(() => {});
       await rm(out, { force: true }).catch(() => {});

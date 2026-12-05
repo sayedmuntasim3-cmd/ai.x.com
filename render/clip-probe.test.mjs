@@ -2,7 +2,7 @@
 // before the shot is cut. A probe that cannot run is reported, never treated as clean.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { probeClipWindow, safeClipWindow } from "./clip-probe.mjs";
+import { detectSceneCuts, firstSceneAfter, parseSceneCuts, probeClipWindow, safeClipWindow } from "./clip-probe.mjs";
 
 test("the probe walks the clip in its own clock and moves a dirty in-point", async () => {
   const seen = [];
@@ -31,6 +31,33 @@ test("a clip that cannot be probed is reported, never passed as clean", async ()
   assert.equal(win.probed, false);
   assert.equal(win.clean, false);
   assert.match(win.problem, /could not be probed/);
+});
+
+test("scene cuts are read from ffmpeg's log, in order, without duplicates", () => {
+  const log = ["[Parsed_showinfo_1] n:   0 pts:      0 pts_time:0.0", "[Parsed_showinfo_1] n:  12 pts:  96000 pts_time:4.0", "[Parsed_showinfo_1] n:  30 pts: 240000 pts_time:10.0", "[Parsed_showinfo_1] n:  31 pts: 240001 pts_time:10.0"].join("\n");
+  assert.deepEqual(parseSceneCuts(log), [0, 4, 10]);
+  assert.deepEqual(parseSceneCuts("no frames here"), []);
+});
+
+test("the in-point is the first scene cut after a short head, and 0 when there is none", () => {
+  assert.equal(firstSceneAfter([0, 2, 11, 30]), 11);
+  assert.equal(firstSceneAfter([0, 2, 4]), 0);
+  assert.equal(firstSceneAfter([]), 0);
+  assert.equal(firstSceneAfter([8, 20], { after: 10, before: 15 }), 0);
+  assert.equal(firstSceneAfter([8, 20], { after: 10, before: 30 }), 20);
+});
+
+test("detectSceneCuts asks ffmpeg once and never guesses when the clip cannot be read", async () => {
+  const seen = [];
+  const exec = async (_bin, args) => {
+    seen.push(args);
+    return { stdout: "", stderr: "[Parsed_showinfo_1] pts_time:7.5" };
+  };
+  assert.deepEqual(await detectSceneCuts({ file: "newsreel.mp4", exec, span: 120 }), [7.5]);
+  assert.ok(seen[0].some((a) => String(a).includes("gt(scene,0.3)")));
+  assert.ok(seen[0].includes("-t") && seen[0].includes("120"));
+  const broken = async () => { throw new Error("ffmpeg exited 1"); };
+  assert.deepEqual(await detectSceneCuts({ file: "broken.mp4", exec: broken }), []);
 });
 
 test("a fully black clip is refused, so the shot takes a card instead of a black frame", async () => {
