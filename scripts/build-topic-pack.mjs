@@ -30,6 +30,12 @@ async function importTopicBanks() {
 }
 
 function buildPictures(slug, shot, seed) {
+  // Box 4: a pack's pictures are real files out of the topic's bank (node scripts/build-topic-pack.mjs --from-banks).
+  // The old search-page entries ("Special:Search?search=...") are never written again; an existing real pack keeps its pictures.
+  const kept = existsSync(join(OUT, slug + ".json")) ? (JSON.parse(readFileSync(join(OUT, slug + ".json"), "utf8")).pictures ?? []).filter((p) => !/Special:Search/i.test(String(p.url))) : [];
+  if (kept.length) return kept;
+  return [];
+  // eslint-disable-next-line no-unreachable
   const pics = [];
   const seen = new Set();
   const add = (q, kind = "archive-photo") => {
@@ -186,6 +192,35 @@ async function main() {
       mkdirSync(OUT, { recursive: true });
       writeFileSync(join(OUT, slug + ".json"), JSON.stringify(pack, null, 2));
       console.log("built", slug, "pictures", pics.length);
+    }
+    return;
+  }
+  if (args.includes("--from-banks")) {
+    // Box 4: replace every search-page picture by real files out of the topic's bank manifest (trusted first, on-topic only).
+    const { bankFileUrl, assetOnTopic } = await import("../engine/src/topic-banks.mjs");
+    const base = process.env.BANK_BASE_URL || "https://ai-x-com.sayedmuntasim3.workers.dev";
+    const only = args.filter((a) => !a.startsWith("--"));
+    for (const f of readdirSync(OUT).filter((x) => x.endsWith(".json") && x !== "index.json")) {
+      const slug = f.replace(/\.json$/, "");
+      if (only.length && !only.includes(slug)) continue;
+      const pack = JSON.parse(readFileSync(join(OUT, f), "utf8"));
+      const topic = seedBySlug.get(slug) || seedBySlug.get(pack.topic);
+      let manifest = null;
+      try { const r = await fetch(`${base}/api/banks/${encodeURIComponent(topic?.id ?? slug)}/manifest.json`); if (r.ok) manifest = await r.json(); } catch (e) { console.warn(slug, "bank manifest:", e.message); }
+      const assets = (manifest?.assets ?? []).filter((a) => a.file && (!topic || assetOnTopic(a, topic.id)));
+      if (!assets.length) { console.warn(slug, "no bank assets: pack left as it was"); continue; }
+      assets.sort((a, b) => (b.bankTrusted === true) - (a.bankTrusted === true) || (a.kind === "footage") - (b.kind === "footage"));
+      const lic = (a) => { const l = String(a.licence ?? "").toUpperCase(); return l === "CC-BY" ? `CC BY ${a.licenceVersion ?? "4.0"}` : l === "CC0-1.0" ? "CC0 1.0" : "Public domain"; };
+      pack.pictures = assets.slice(0, 80).map((a) => ({
+        id: a.id, url: bankFileUrl(manifest.topic ?? slug, a.file, base), thumb: a.thumb ? bankFileUrl(manifest.topic ?? slug, a.thumb, base) : null,
+        licence: String(a.licence ?? "PD"), licenceLabel: lic(a), licenceUrl: a.licenceUrl ?? null, source: a.source ?? "bank", sourcePage: a.sourceUrl ?? null, credit: a.credit ?? null,
+        title: a.title ?? "", caption: String(a.caption || a.title || "").slice(0, 300), categories: (a.categories ?? []).slice(0, 8),
+        kind: a.kind === "footage" ? "archive-video" : "archive-photo", width: a.width ?? null, height: a.height ?? null,
+        bankTrusted: a.bankTrusted === true, provenanceChecked: a.bankTrusted === true, matchScore: a.bankTrusted === true ? 0.95 : 0.6,
+      }));
+      pack.builtAt = new Date().toISOString();
+      writeFileSync(join(OUT, f), JSON.stringify(pack, null, 2));
+      console.log("pack", slug, "real pictures", pack.pictures.length, "trusted", pack.pictures.filter((x) => x.bankTrusted).length);
     }
     return;
   }
