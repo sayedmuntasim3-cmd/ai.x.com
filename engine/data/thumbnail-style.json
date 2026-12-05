@@ -8,6 +8,22 @@
   "type": { "words": "Inter Black", "readout": "DejaVu Sans Mono Bold", "wordsHeightPx": [150, 170], "readoutPx": 40 },
   "phoneTest": { "width": 168, "height": 94, "mustSurvive": ["words", "seam", "ring"], "readoutIsBonus": true },
   "device": { "name": "photo-to-drawing seam", "ringCount": 1, "ringColor": "orange", "drawingColor": "cyan" },
+  "hero": {
+    "about": "The permanent hero layout (BIG-7 PART 2, 5 Dec 2026; docs/research/THUMBNAIL-STYLE.md section 7). One true picture full frame, the subject box >= 50 %, the words on the navy plate with the orange bar in the subject's empty side, one orange ring on the visible failure. Change only with the owner's yes.",
+    "subjectShareTarget": 0.56,
+    "subjectKeptMin": 0.8,
+    "capHeightMarginPct": 0.5,
+    "marginPx": 22,
+    "plateWordPadPx": 18,
+    "plateBarPx": 12,
+    "plateAlpha": 0.9,
+    "ringWidthPx": 10,
+    "ringRadiusPx": [58, 130],
+    "lastLineColor": "cyan",
+    "lastResortWords": ["WHY?", "HOW?", "THE CAUSE"],
+    "seam": "only where a clean BIG-3 MECH_PRESETS drawing exists for the topic; never an edge-detect drawing"
+  },
+  "topBaseline": { "at": "2026-12-05", "films": 30, "subjectPct": 44.4, "contrast": 59.4, "saturation": 38.7, "tolerance": { "subjectPct": 10, "contrast": 8, "saturation": 8 }, "method": "tools/research/thumb-drift.mjs: the craft ledger's 30 films, hqdefault cropped to 16:9, saliency subject box (engine/src/thumb-hero.mjs), luma sd, mean saturation; medians. The Monday ledger job re-measures and only REPORTS drift." },
   "rules": [
     { "id": "words-max", "limit": 4, "reason": "Strong niche thumbnails: median 3.5 words; 1-4 words on 64% of strong uploads." },
     { "id": "words-large", "limitPctOfHeight": 15, "reason": "Large words on 44% of strong vs 17% of weak uploads (largest gap measured)." },
@@ -17,7 +33,13 @@
     { "id": "one-ring", "limit": 1, "reason": "The failure ring is the recurring device; one ring keeps one focal point." },
     { "id": "title-differs", "reason": "Strong uploads put the claim in the title and the object in the picture; repeating words adds nothing." },
     { "id": "no-datum-without-source", "reason": "Honesty: the read-out number must appear, with its source, in the film." },
-    { "id": "phone-test", "reason": "Words, seam and ring must survive at 168x94; the read-out tag is allowed to vanish." }
+    { "id": "phone-test", "reason": "Words, seam and ring must survive at 168x94; the read-out tag is allowed to vanish (a hero thumbnail has no seam)." },
+    { "id": "subject-box", "limitPct": 50, "reason": "BIG-7 PART 2 (5 Dec, after the owner rejected the 5 Dec set at ~20 %): one dramatic, sharp, true subject fills >= 50 % of the frame, measured by its box; 86 % of strong uploads reach 50 %." },
+    { "id": "words-off-subject", "reason": "BIG-7 PART 2: the words sit on the subject's empty side and never cover it (the 5 Dec plate covered the subject)." },
+    { "id": "cap-height", "limitPctOfHeight": 15, "reason": "BIG-7 PART 2: the words' measured cap height is >= 15 % of the frame." },
+    { "id": "ring-on-failure", "reason": "BIG-7 PART 2: the ring sits on a failure the picture shows (the 5 Dec ring circled nothing)." },
+    { "id": "source-sharp", "limit": 1280, "reason": "BIG-7 PART 2: at least 1280 source pixels across the frame (or a real upscale); the 5 Dec sources were soft 480 px." },
+    { "id": "three-pictures", "limit": 3, "reason": "BIG-7 PART 2: the 3 variants come from 3 different pictures." }
   ],
   "banned": [
     { "id": "red-yellow-text", "reason": "Red and yellow headline text is the commonest disaster look (Disaster Breakdown, Mentour, blancolirio, Thunderf00t)." },
@@ -25,6 +47,8 @@
     { "id": "shock-face", "reason": "Faces did not separate winners (17% strong vs 25% weak) and are the ColdFusion/Engineering Explained template." },
     { "id": "corner-logo", "reason": "Corner logos and watermarks are common (Practical Engineering, Wendover, ColdFusion); the seam is our mark." },
     { "id": "added-fx", "reason": "Honesty: never add fire, smoke, damage or people to a real frame." },
-    { "id": "fake-counter", "reason": "Honesty: no invented counters, views or claims." }
+    { "id": "fake-counter", "reason": "Honesty: no invented counters, views or claims." },
+    { "id": "edge-drawing", "reason": "BIG-7 PART 2: no edge-detect drawing ever (the 5 Dec drawing half was noise or empty); a drawing only from a clean MECH_PRESETS diagram." },
+    { "id": "map-frame", "reason": "BIG-7 PART 2: no satellite or map frame unless the map IS the story (Deepwater C was a satellite map)." }
   ]
 }

@@ -106,7 +106,7 @@ export async function findThumbPictures(o) {
   for (const ask of asked) {
     const params = new URLSearchParams({
       action: "query", format: "json", formatversion: "2", generator: "search", gsrnamespace: "6", gsrlimit: "30",
-      gsrsearch: `${ask} filetype:bitmap`, prop: "imageinfo", iiprop: "url|size|mime|extmetadata", iiurlwidth: "1600",
+      gsrsearch: `${ask} filetype:bitmap`, prop: "imageinfo", iiprop: "url|size|mime|extmetadata", iiurlwidth: "2560",
       iiextmetadatafilter: "LicenseShortName|License|LicenseUrl|Artist|Credit|Restrictions|ImageDescription|Categories",
     });
     const res = await politeGet(get, `https://commons.wikimedia.org/w/api.php?${params}`);
@@ -134,6 +134,52 @@ export async function findThumbPictures(o) {
   const note = `${pictures.length} true picture(s) of the subject (${ranked.event.length} event, ${ranked.detail.length} detail, ${ranked.place.length} place found)`;
   log(note);
   return { pictures, ranked: rankThumbPictures(pictures, o.topic), asked, note };
+}
+
+/**
+ * The curated hero pictures of a topic (engine/data/thumb-heroes.json), fetched LARGE from Commons: the original
+ * when it is at most 4000 px wide (a 3019 px NARA scan, not the bank's 1920 copy), else a 3200 px rendering (TIFF
+ * scans come back as JPEG). Each keeps its marked boxes. Free licences only, as for every Commons picture. Never throws.
+ * @param {{ heroes: any[], out: string, fetch?: typeof fetch, log?: (l: string) => void }} o
+ * @returns {Promise<(ThumbPicture & { hero: any })[]>}
+ */
+export async function fetchHeroPictures(o) {
+  const get = o.fetch ?? fetch;
+  const log = o.log ?? (() => {});
+  mkdirSync(o.out, { recursive: true });
+  const base = { action: "query", format: "json", formatversion: "2", prop: "imageinfo", iiprop: "url|size|mime|extmetadata", iiurlwidth: "3200", iiextmetadatafilter: "LicenseShortName|License|LicenseUrl|Artist|Credit|Restrictions|ImageDescription|Categories" };
+  /** @type {Map<string, any>} title -> page */
+  const pages = new Map();
+  const titled = o.heroes.filter((h) => h.title);
+  if (titled.length) {
+    const res = await politeGet(get, `https://commons.wikimedia.org/w/api.php?${new URLSearchParams({ ...base, titles: titled.map((h) => `File:${h.title}`).join("|") })}`);
+    const data = res ? await res.json().catch(() => ({})) : {};
+    for (const p of data?.query?.pages ?? []) pages.set(String(p.title ?? "").replace(/^File:/, ""), p);
+  }
+  for (const h of o.heroes.filter((x) => x.prefix && x.search)) {
+    const res = await politeGet(get, `https://commons.wikimedia.org/w/api.php?${new URLSearchParams({ ...base, generator: "search", gsrnamespace: "6", gsrlimit: "10", gsrsearch: h.search })}`);
+    const data = res ? await res.json().catch(() => ({})) : {};
+    const hit = (data?.query?.pages ?? []).find((/** @type {any} */ p) => String(p.title ?? "").replace(/^File:/, "").startsWith(h.prefix));
+    if (hit) { h.title = String(hit.title).replace(/^File:/, ""); pages.set(h.title, hit); } else log(`hero: nothing on Commons starts with "${h.prefix}"`);
+  }
+  /** @type {(ThumbPicture & { hero: any })[]} */
+  const out = [];
+  for (const h of o.heroes) {
+    const page = pages.get(String(h.title ?? ""));
+    const pic = page ? commonsPictures({ query: { pages: [page] } })[0] : null;
+    if (!pic) { if (h.title) log(`hero: "${h.title}" is not on Commons with a free licence`); continue; }
+    const info = page.imageinfo?.[0] ?? {};
+    const original = Number(info.width) <= 4000 && /^image\/(jpeg|png)$/.test(String(info.mime ?? ""));
+    const url = original ? String(info.url) : String(info.thumburl ?? info.url);
+    const res = await politeGet(get, url, 3);
+    if (!res) { log(`hero: "${h.title}" could not be downloaded`); continue; }
+    const ext = (/\.(jpe?g|png)(?:$|\?)/i.exec(url)?.[1] ?? "jpg").toLowerCase();
+    const file = join(o.out, `hero-${pic.id.replace(/[^a-z0-9]+/gi, "-")}.${ext}`);
+    writeFileSync(file, Buffer.from(await res.arrayBuffer()));
+    out.push({ ...pic, file, hero: h.subject && h.failure ? { subject: h.subject, use: h.use, failure: h.failure } : null, role: h.role ?? "event" });
+  }
+  log(`hero pictures: ${out.length} of ${o.heroes.length} fetched`);
+  return out;
 }
 
 if (process.argv[1] && import.meta.url === `file://${process.argv[1]}`) {
