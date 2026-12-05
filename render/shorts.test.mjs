@@ -27,7 +27,9 @@ test("a Short is turned upright, captioned, hooked and closed", () => {
   assert.match(blurred, /overlay=\(W-w\)\/2:\(H-h\)\/2/);
   assert.match(blurred, /subtitles='\/tmp\/x\.ass'/);
   // The hook is on screen for the first two seconds only, the closing line for the last two.
-  assert.match(crop, /enable='lt\(t,2\)'/);
+  // BIG-11 Part 4: the hook is on screen inside the first second and holds a little past it, then leaves.
+  assert.match(crop, new RegExp(`enable='lt\\(t,${SHORTS.hookHoldSeconds}\\)'`));
+  assert.ok(SHORTS.hookSeconds <= 1, "the hook line is on screen inside the first second");
   assert.match(crop, /Full film on the channel/);
   assert.match(crop, /enable='gte\(t,38\)'/);
   assert.match(shortFilter({ mode: "crop", seconds: 10, fontFile: "/tmp/font.ttf" }), /gte\(t,8\)/);

@@ -19,7 +19,8 @@ import { synthSounds } from "./sfx-synth.mjs";
 import { fillGraphicFor, graphicFor, graphicWords, isKitShot } from "./graphics/from-shot.mjs";
 import { threeDClipForShot } from "./three-d/spec.mjs";
 import { renderGraphicFile, loadPlaywright } from "./graphics/render-graphic.mjs";
-import { houseLook } from "./look.mjs";
+import { exposureFilter, exposureFixForLuma, exposureJumps, gradeForShot, houseLook } from "./look.mjs";
+import { handheldFilter, handheldMove } from "../engine/src/motion.mjs";
 import { archiveGrade, gradeAsArchive } from "../engine/src/picture-craft.mjs";
 import { depthMaps, depthMoveFor, renderDepthShot } from "./depth/depth.mjs";
 
@@ -561,6 +562,10 @@ export async function renderFilm(o) {
   // The grades live in render/look.mjs, shared with the motion proof reel, so a film and its proof are one look.
   const filmLook = t.look ?? "documentary";
   const LOOK = houseLook(filmLook);
+  // BIG-11 Part 1: one grade per picture, decided by its own date: an era look on an old picture, the film's house
+  // grade on a modern one, and nothing on our own graphics. `LOOK` stays the film's grade for anything
+  // lookForShot does not know (a card drawn by the fallback).
+  const lookOf = (/** @type {any} */ v, /** @type {any} */ fix) => gradeForShot(v, filmLook, fix);
   // Cinematic films are framed 2.39:1 with black bars, on every shot, so the frame never jumps.
   const bar = filmLook === "cinematic" ? Math.max(0, Math.round((t.height - t.width / 2.39) / 2)) : 0;
   const BARS = bar ? `drawbox=x=0:y=0:w=iw:h=${bar}:color=black:t=fill,drawbox=x=0:y=ih-${bar}:w=iw:h=${bar}:color=black:t=fill` : "";
@@ -679,6 +684,11 @@ export async function renderFilm(o) {
         // A still that is a text slate (a video's title card saved as its thumbnail) is not a picture either.
         const look = await probeClipWindow({ file: src, at: 0, span: 1, ffmpeg }).catch(() => null);
         if (look && (slateShare(look.frames) ?? 0) > 0) throw new Error("the picture is a text slate, not a photograph");
+        // Its measured mid-tone, pulled toward the film's one mid-grey before the era grade (BIG-11 Part 1): the
+        // measure is the probe's own, so a cut between two sources never jumps in brightness.
+        const stillFix = exposureFixForLuma(look?.frames?.[0]?.luma);
+        const stillLook = lookOf(v, stillFix);
+        if (stillFix) { const c = /** @type {any} */ (stats); c.exposure = [...(c.exposure ?? []), { id: String(v.id ?? ""), at: i, luma: look?.frames?.[0]?.luma ?? null, ...stillFix }]; }
         const n = v.frames;
         const W = t.width;
         const H = t.height;
@@ -701,7 +711,7 @@ export async function renderFilm(o) {
               const shot = join(dirs.cards, `${hash({ plateKey, mv, n, fps: t.fps, v: 1 })}-depth.mp4`);
               if (!existsSync(shot)) await renderDepthShot({ maps, move: mv, width: W, height: H, fps: t.fps, frames: n, out: shot + ".part.mp4", ffmpeg }).then(() => renameSync(shot + ".part.mp4", shot));
               input = ["-i", shot];
-              chain.push("setsar=1", LOOK);
+              chain.push("setsar=1", ...(stillLook.filter ? [stillLook.filter] : []));
               deep = true;
               stats.depthShots += 1;
             }
@@ -718,8 +728,9 @@ export async function renderFilm(o) {
           // of a small still); a modern stock picture or a video clip is never graded as archive
           // (engine/src/picture-craft.mjs). The grade sits first in the chain, under the film's own look.
           const grade = gradeAsArchive(v) ? archiveGrade({ width: shot.content?.width, height: shot.content?.height }) : "";
-          if (shot.filter) chain.push(grade ? `${grade},${shot.filter}` : shot.filter, "setsar=1", LOOK);
-          else chain.push(`${grade ? grade + "," : ""}${stillMove(v.focus, false, i, n, v.move)}:d=1:s=${W}x${H}:fps=${t.fps}`, "setsar=1", LOOK);
+          const exposure = exposureFilter(stillFix);
+          if (shot.filter) chain.push([grade, exposure, shot.filter].filter(Boolean).join(","), "setsar=1", ...(stillLook.filter ? [stillLook.filter] : []));
+          else chain.push(`${[grade, exposure].filter(Boolean).map((f) => f + ",").join("")}${stillMove(v.focus, false, i, n, v.move)}:d=1:s=${W}x${H}:fps=${t.fps}`, "setsar=1", ...(stillLook.filter ? [stillLook.filter] : []));
         }
       } catch (error) {
         if (nextSpare(error)) continue;
@@ -739,6 +750,10 @@ export async function renderFilm(o) {
         const need = Math.max(0.2, (Number(v.end) - Number(v.start)) * (v.speed && v.speed < 1 ? v.speed : 1));
         const win = await blackGuardedWindow({ src, at: Math.max(0, Number(v.sourceIn) || 0), need, ffmpeg, cacheDir: dirs.cards });
         if (win.moved && win.clean) warnings.push(`${v.id}: the clip's in-point moved from ${Number(v.sourceIn ?? 0).toFixed(1)} s to ${win.start} s (black inside the original window).`);
+        // BIG-11 Part 1: the same measured mid-tone match as a still, and the era grade for old footage.
+        const clipFix = exposureFixForLuma(win.luma);
+        const clipLook = lookOf(v, clipFix);
+        if (clipFix) { const c = /** @type {any} */ (stats); c.exposure = [...(c.exposure ?? []), { id: String(v.id ?? ""), at: i, luma: win.luma ?? null, ...clipFix }]; }
         // A probe that could not run leaves the clip unverified (the critic still measures the master);
         // a probe that ran and found black is a hard stop for this clip.
         if (!win.probed) warnings.push(`${v.id}: the clip was not checked for black (${win.problem}); it is used unverified.`);
@@ -748,7 +763,12 @@ export async function renderFilm(o) {
         if (v.speed && v.speed < 1) chain.push(`setpts=PTS/${v.speed}`);
         chain.push(frame);
         if (v.motion === "push") chain.push(`zoompan=z='1+0.06*on/${v.frames}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=${t.width}x${t.height}:fps=${t.fps}`);
-        chain.push(LOOK);
+        // A calm modern shot keeps the breath of a handheld camera (BIG-11 Part 2); a written move keeps its own.
+        const drift = v.motion === "push" ? null : handheldMove({ seconds: v.frames / t.fps, level: /** @type {any} */ (t.motion?.level ?? "balanced"), live: true });
+        if (drift) chain.push(...handheldFilter(drift, { width: t.width, height: t.height, fps: t.fps }).split(","));
+        const clipExposure = exposureFilter(clipFix);
+        if (clipExposure) chain.push(clipExposure);
+        if (clipLook.filter) chain.push(clipLook.filter);
       } catch (error) {
         if (nextSpare(error)) continue;
         stats.clipsFailed += 1;
@@ -785,7 +805,8 @@ export async function renderFilm(o) {
         const draw = Math.max(0.8, Math.min(2.4, (v.frames / t.fps) * 0.6)).toFixed(2);
         input = ["-loop", "1", "-framerate", String(t.fps), "-i", basePng, "-loop", "1", "-framerate", String(t.fps), "-i", linePng];
         complex = true;
-        chain.push(`[1]format=rgba,geq=r='r(X,Y)':g='g(X,Y)':b='b(X,Y)':a='alpha(X,Y)*lte(((X-${ax})*${dx}+(Y-${ay})*${dy})/${len2},T/${draw})'[rl];[0]format=rgba[rb];[rb][rl]overlay=format=auto,format=yuv420p`, "setsar=1", LOOK);
+        // A drawn map is our own graphic: it stays clean (no era grade, no house grade).
+        chain.push(`[1]format=rgba,geq=r='r(X,Y)':g='g(X,Y)':b='b(X,Y)':a='alpha(X,Y)*lte(((X-${ax})*${dx}+(Y-${ay})*${dy})/${len2},T/${draw})'[rl];[0]format=rgba[rb];[rb][rl]overlay=format=auto,format=yuv420p`, "setsar=1");
         const label = (/** @type {string} */ words, /** @type {number} */ x, /** @type {number} */ y, /** @type {string} */ from, /** @type {string} */ name) => (words && font ? `drawtext=expansion=none:textfile='${escPath(writeText(words.toUpperCase(), name))}':fontfile='${escPath(font)}':fontcolor=white:fontsize=${Math.round(H * 0.048)}:box=1:boxcolor=black@0.55:boxborderw=${Math.round(H * 0.012)}:x=${Math.min(W - Math.round(W * 0.25), x + Math.round(H * 0.04))}:y=${Math.max(Math.round(H * 0.04), y - Math.round(H * 0.09))}:alpha='min(1,max(0,(t-${from})/0.4))'` : "");
         chain.push(...[label(v.map.label, ax, ay, "0.15", "route-from"), label(v.map.to.label, bx, by, draw, "route-to")].filter(Boolean));
         mapped = true;
@@ -803,7 +824,8 @@ export async function renderFilm(o) {
           await run(ffmpeg, ["-v", "error", "-y", "-i", svg, "-frames:v", "1", png]);
         }
         input = ["-loop", "1", "-framerate", String(t.fps), "-i", png];
-        chain.push(`zoompan=z='1+${MAP_FLY.zoom - 1}*${easeExpr("inOut", v.frames)}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=${t.width}x${t.height}:fps=${t.fps}`, "setsar=1", LOOK);
+        // Our own map is clean, never era-graded (the map is a design, not archive footage).
+        chain.push(`zoompan=z='1+${MAP_FLY.zoom - 1}*${easeExpr("inOut", v.frames)}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=${t.width}x${t.height}:fps=${t.fps}`, "setsar=1");
         if (v.map.label && font) chain.push(`drawtext=expansion=none:textfile='${escPath(writeText(v.map.label.toUpperCase(), "map-label"))}':fontfile='${escPath(font)}':fontcolor=white:fontsize=${Math.round(H * 0.052)}:box=1:boxcolor=black@0.55:boxborderw=${Math.round(H * 0.014)}:x=w/2+${Math.round(H * 0.06)}:y=h/2-${Math.round(H * 0.1)}:alpha='min(1,max(0,(t-0.35)/0.4))'`);
         mapped = true;
       } catch (error) {
@@ -995,6 +1017,12 @@ export async function renderFilm(o) {
     if (type === "clip" && v.title && font) chain.push(text(wrap(v.title, 34), "title", `fontfile='${escPath(font)}':fontcolor=white:fontsize=${Math.round(H * 0.058)}:line_spacing=${Math.round(H * 0.012)}:box=1:boxcolor=black@0.45:boxborderw=${Math.round(H * 0.018)}:x=w*0.06:${rise(v.kinetic, "h*0.85-text_h")}`));
     if (BARS) chain.push(BARS);
     if (v.chip && type !== "black" && mono && !kitShot) chain.push(text(v.chip, "chip", `fontfile='${escPath(mono)}':fontcolor=0xdbe7df:fontsize=${Math.max(10, Math.round(H * 0.034))}:box=1:boxcolor=black@0.55:boxborderw=${Math.round(H * 0.01)}:x=w*0.06:y=h*0.9`));
+    // A time jump carries its date (BIG-11 Part 3): the year on a small plate, top right, fading in with the wipe.
+    if (v.dateStamp && font && mono && type !== "black") {
+      const show = Math.min(3, (v.frames / t.fps) * 0.75);
+      const alpha = `alpha='min(1,max(0,(t-0.15)/0.35))*min(1,max(0,(${show.toFixed(2)}-t)/0.45))'`;
+      chain.push(`drawtext=expansion=none:textfile='${escPath(writeText(String(v.dateStamp), "datestamp"))}':fontfile='${escPath(font)}':fontcolor=white:fontsize=${Math.round(H * 0.045)}:box=1:boxcolor=0x0B1220@0.82:boxborderw=${Math.round(H * 0.016)}:x=w-text_w-${Math.round(W * 0.055)}:y=${Math.max(bar, 0) + Math.round(H * 0.06)}:${alpha}`);
+    }
     // A chapter opens with its number and title, top left, for about three seconds.
     if (v.chapterTitle && font && mono && type !== "black" && designed?.template !== "chapter" && !kitShot) {
       const show = Math.min(3.2, (v.frames / t.fps) * 0.8);
@@ -1605,6 +1633,16 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       console.log(`moments: ${fitted.placed.length} placed from the words (${fitted.placed.map((p) => p.kind).join(", ") || "none"}), ${brain.length} already planned, ${fitted.dropped.length + plan.skipped.length} left out`);
     }
   }
+  // BIG-11 Part 3: the cuts that carry meaning. Only a cut nothing else decided is touched (the script's TRANS and
+  // the Edit Director come first), a journey flies on the map, a jump in time wipes with its date, an impact gets one
+  // rationed flash, and the count is kept against the film's own target.
+  if (!process.argv.includes("--no-transitions")) {
+    const { planTransitions } = await import("../engine/src/transitions.mjs");
+    const plan = planTransitions(timeline.video, { sfx: timeline.sfx });
+    if (plan.changes.length) console.log(`transitions: ${plan.changes.map((c) => `${c.shot} ${c.kind}`).join(", ")}`);
+    if (plan.tooMany) timeline.notes.push(`transitions: ${plan.named} named transitions in ${Math.round(timeline.durationSeconds)} s (${plan.perMinute} a minute); the target is at most ${plan.target.max}. A hard cut is the default.`);
+    timeline.finish = { ...(timeline.finish ?? {}), transitions: plan };
+  }
   // The Craft Ledger's targets for this film (written by local/voice-film.mjs): the critic notes each measure short of them.
   const craftFile = args.run ? join(args.run, "craft-targets.json") : null;
   const craft = craftFile && existsSync(craftFile) ? JSON.parse(readFileSync(craftFile, "utf8")) : null;
@@ -1647,6 +1685,21 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   if (craft?.ledgerFile && report.critic) {
     const { recordFilm } = await import("../local/craft-memory.mjs");
     for (const line of recordFilm({ file: craft.ledgerFile, filmId: craft.filmId ?? basename(args.out).replace(/\.mp4$/i, ""), report, genre: craft.genre })) console.log(line);
+  }
+  // BIG-11 Part 5: the finish's own score card, measured on the timeline and the renderer's own exposure readings.
+  // Written beside the film so the critic, the gate and the owner read the same numbers as FINISH-LOG.md.
+  if (!part) {
+    const { finishReport, finishMarkdown } = await import("../engine/src/finish-report.mjs");
+    const fixes = /** @type {any} */ (report)?.stats?.exposure ?? [];
+    const jumps = exposureJumps(fixes);
+    timeline.finish = { ...(timeline.finish ?? {}), exposure: { fixes, jumps, measured: fixes.length } };
+    const shortsFile = join(dirname(args.out), "shorts", "shorts.json");
+    if (existsSync(shortsFile)) timeline.shorts = JSON.parse(readFileSync(shortsFile, "utf8"));
+    const card = finishReport({ ...timeline, look });
+    const base = args.out.replace(/\.mp4$/i, "");
+    writeFileSync(base + ".finish.json", JSON.stringify(card, null, 1));
+    writeFileSync(base + ".finish.md", finishMarkdown(card, { film: basename(args.out) }));
+    console.log(`finish: ${card.grade.dated.length} era-graded picture(s), ${card.motion.frozen.length} frozen still(s), ${card.impacts.missing.length} impact(s) without a shake, ${card.cards.animated}/${card.cards.cards} cards animated, ${card.transitions.named} named transition(s) (${card.transitions.perMinute}/min), ${card.findings.length} finding(s)`);
   }
   console.log(JSON.stringify({ ...report, licences: report.licences.length, warnings: report.warnings.length }, null, 1));
 }

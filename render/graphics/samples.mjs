@@ -11,6 +11,7 @@ export const SAMPLES = /** @type {const} */ ([
   ["lowerThird", { name: "Isambard Kingdom Brunel", role: "Engineer, Great Western Railway" }],
   ["quote", { quote: "I have not failed. I've just found ten thousand ways that won't work.", by: "Thomas Edison" }],
   ["chapter", { number: 2, title: "The Long Winter" }],
+  ["datestamp", { date: "17 March 1974", label: "The last inspection", accent: "#FF6A1A" }],
   ["timeline", { title: "The race to the Pole", items: [{ year: 1897, label: "Belgica sails south" }, { year: 1901, label: "Discovery expedition" }, { year: 1907, label: "Nimrod reaches 88°S" }, { year: 1911, label: "Amundsen at the Pole" }], active: 3 }],
   ["document", { masthead: "The Evening Record", date: "Tuesday, 15 April 1912", headline: "Liner Sinks After Striking Iceberg", text: "The ship went down at 2.20 a.m. Of the 2,224 people on board, more than 1,500 were lost in the freezing water of the North Atlantic.", highlight: "more than 1,500 were lost" }],
 ]);
