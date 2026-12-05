@@ -138,6 +138,7 @@ export const MESSAGES = Object.freeze({
   "critique.stopped": { en: (p) => `The script still fails the story critic after ${p.max} rewrite(s), so it is not narrated: ${p.codes}.`, bn: (p) => `${p.max} বার আবার লেখার পরও স্ক্রিপ্ট গল্প-সমালোচকের পরীক্ষায় ফেল, তাই এটি ন্যারেট করা হবে না: ${p.codes}।` },
   // The critic (render/critic.mjs): every measure it reads, in both languages.
   "critic.pictureMismatch": { en: (p) => `The picture does not match the line${p.detail ? `: ${p.detail}` : ""} (picture match ${p.match ?? "?"}; the floor is 0.85).`, bn: (p) => `ছবিটি লাইনের সঙ্গে মেলেনি${p.detail ? `: ${p.detail}` : ""} (পিকচার ম্যাচ ${p.match ?? "?"}; সর্বনিম্ন ০.৮৫)।` },
+  "critic.exactPicture": { en: (p) => `Too few shots show their own words: ${p.match ?? "?"} (floor 0.90).`, bn: (p) => `খুব কম শট তাদের নিজের শব্দ দেখায়: ${p.match ?? "?"} (সর্বনিম্ন ০.৯০)।` },
   "critic.stockShare": { en: (p) => `Generic stock is too much of the film: ${p.reason ?? `${p.value} % of the pictures`}.`, bn: (p) => `ফিল্মে সাধারণ স্টকের পরিমাণ বেশি: ${p.reason ?? `ছবির ${p.value}%`}।` },
   "critic.sync": { en: (p) => `Out of sync with the voice: ${p.reason ?? p.detail ?? "pictures, cards or cues land away from their words"}.`, bn: (p) => `কণ্ঠের সঙ্গে সিংক ভাঙছে: ${p.reason ?? p.detail ?? "ছবি, কার্ড বা কিউ নিজের শব্দ থেকে দূরে পড়ছে"}।` },
   "attention.hookCuts": { en: (p) => `The opening is slow: ${p.reason ?? "too few picture changes in the first 30 s"}.`, bn: (p) => `শুরুটা ধীর: ${p.reason ?? "প্রথম ৩০ সেকেন্ডে ছবি বদলাচ্ছে খুব কম"}।` },

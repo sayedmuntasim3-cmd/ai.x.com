@@ -29,8 +29,15 @@ export const GRAPHIC_SHARE = 0.25;
  * @returns {R | undefined}
  */
 export function heldFrom(strong, at, o) {
-  const score = (/** @type {R} */ r) => [o.uses(r.id) >= REPEAT_RULE.limit || o.blocked(r.id, at) ? 1 : 0, o.uses(r.id), Math.abs(r.start - at)];
-  return [...strong].sort((a, b) => { const x = score(a), y = score(b); return x[0] - y[0] || x[1] - y[1] || x[2] - y[2]; })[0];
+  // BIG-13 Part 1: a picture may be held only while its USE COUNT is under the hard cap (REPEAT_RULE.limit).
+  // The repeat window is a preference, not a refusal: a repeat inside the window still beats a card, but
+  // the release gate counts it (critic.repeatWindow). Once every strong pick is at the use limit there is
+  // no allowed pick, so return undefined and let the caller fall down the ladder (designed card, topic-bank
+  // picture, pre-eyes pick) instead of looping one clip onto the rest of the film.
+  const allowed = (strong ?? []).filter((/** @type {R} */ r) => !(o.uses(r.id) >= REPEAT_RULE.limit));
+  if (!allowed.length) return undefined;
+  const score = (/** @type {R} */ r) => [o.blocked(r.id, at) ? 1 : 0, o.uses(r.id), Math.abs(r.start - at)];
+  return [...allowed].sort((a, b) => { const x = score(a), y = score(b); return x[0] - y[0] || x[1] - y[1] || x[2] - y[2]; })[0];
 }
 
 /** The shot a beat belongs to: "SC0008-1.2" is the second beat of "SC0008-1". @param {any} v */
