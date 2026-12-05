@@ -376,6 +376,8 @@ export function kitMarkdown(kit) {
     "",
     "## Thumbnails (Test & Compare)",
     ...kit.thumbnails.map((t) => `- ${t.id}: ${t.words} (1280×720, readable at 168×94)`),
+    "",
+    "How to test: in YouTube Studio open the video, Details, Thumbnail, Test & Compare; add the three thumbnails above (one test, YouTube picks by watch time). / ইউটিউব স্টুডিওতে ভিডিও খুলুন, Details, Thumbnail, Test & Compare; উপরের তিনটি থাম্বনেইল দিন (একটি টেস্ট, ইউটিউব দেখার সময় দিয়ে বাছে)।",
     ...((kit.pairs ?? []).length ? ["", "Test each thumbnail with its title (the title says the claim, the thumbnail shows the object):", ...(kit.pairs ?? []).map((p) => `- ${p.thumbnail} "${p.words}" + ${p.title}`)] : []),
     ...(kit.advice.length ? ["", "## Advice in the description", ...kit.advice.map((a) => `- ${a}`)] : []),
     "",

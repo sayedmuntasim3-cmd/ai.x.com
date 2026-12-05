@@ -5,6 +5,7 @@ import { createRecordingAnalyzer } from "./engine/loudness.mjs";
 import { planIdea, planRecording } from "./engine/studio.mjs";
 import { isWav, measureWavFile } from "./engine/wav.mjs";
 import { coachMarkedHtml, coachReportMarkdown, coachScript } from "./engine/script-coach.mjs";
+import { anniversariesAhead, radarSuggestions } from "./engine/topic-radar.mjs";
 import { say } from "./engine/messages.mjs";
 
 const T = {
@@ -391,6 +392,7 @@ function applyLang(lang) {
   if (state.idea) renderIdea();
   if (state.analysis) renderVoice();
   coachCopy();
+  radarCopy();
   if (state.coach) renderCoach();
 }
 
@@ -770,6 +772,38 @@ function renderVoice() {
   $("#voice-out").replaceChildren(report, voice);
 }
 
+// ---------- Topic radar (engine/src/topic-radar.mjs): which topics have demand now ----------
+
+function radarCopy() {
+  const L = (code) => say({ code }, state.lang);
+  for (const [id, code] of [["radar-title", "radar.tab"], ["radar-lead", "radar.lead"], ["radar-niche-label", "radar.niche"], ["radar-run", "radar.run"]]) $(`#${id}`).textContent = L(code);
+  $("#tab-radar").textContent = L("radar.tab");
+}
+
+async function runRadar() {
+  const out = $("#radar-out"), status = $("#radar-status");
+  out.replaceChildren();
+  const ahead = anniversariesAhead({ now: Date.now() });
+  /** @type {any[] | null} */
+  let outliers = null;
+  const token = $("#film-token")?.value.trim();
+  if (token) {
+    status.textContent = state.lang === "bn" ? "ইউটিউবে খোঁজা হচ্ছে…" : "Searching YouTube…";
+    try {
+      const res = await fetch(`/api/ideas?q=${encodeURIComponent($("#radar-niche").value.trim() || "engineering disaster documentary")}&months=3`, { headers: { authorization: `Bearer ${token}` } });
+      const body = await res.json().catch(() => ({}));
+      if (res.ok && Array.isArray(body.picks)) outliers = body.picks;
+      else status.textContent = String(body.error ?? res.status);
+    } catch { status.textContent = say({ code: "radar.keyNeeded" }, state.lang); }
+  } else status.textContent = say({ code: "radar.keyNeeded" }, state.lang);
+  if (outliers) status.textContent = "";
+  const picks = radarSuggestions({ anniversaries: ahead, outliers, now: Date.now() });
+  if (!picks.length) { out.append(h("p", { class: "muted" }, say({ code: "radar.none" }, state.lang))); return; }
+  const list = h("ol", {});
+  for (const p of picks) list.append(h("li", {}, say({ code: p.kind === "anniversary" ? "radar.anniversary" : "radar.outlier", params: { title: p.title, ours: p.ours, ...p.why } }, state.lang)));
+  out.append(list);
+}
+
 // ---------- Script coach (engine/src/script-coach.mjs): his draft, marked in code before he records ----------
 
 function coachCopy() {
@@ -933,6 +967,7 @@ function init() {
 
   for (const b of document.querySelectorAll("[data-tab]")) b.addEventListener("click", () => showTab(b.dataset.tab));
   $("#coach-form").addEventListener("submit", (e) => { e.preventDefault(); runCoach(); });
+  $("#radar-form").addEventListener("submit", (e) => { e.preventDefault(); runRadar(); });
   $("#coach-file").addEventListener("change", async () => {
     const f = $("#coach-file").files[0];
     if (!f) return;
@@ -944,7 +979,7 @@ function init() {
 
   const saved = storedLang();
   applyLang(saved === "en" || saved === "bn" ? saved : "bn");
-  showTab(location.hash === "#voice" ? "voice" : location.hash === "#coach" ? "coach" : "idea");
+  showTab(location.hash === "#voice" ? "voice" : location.hash === "#coach" ? "coach" : location.hash === "#radar" ? "radar" : "idea");
   quranSteps();
 }
 
@@ -955,6 +990,7 @@ function showTab(name) {
   $("#panel-idea").hidden = name !== "idea";
   $("#panel-voice").hidden = name !== "voice";
   $("#panel-coach").hidden = name !== "coach";
+  $("#panel-radar").hidden = name !== "radar";
   // The full English film (System A) belongs to the Idea tab.
   const film = $("#film");
   if (film) film.hidden = name !== "idea";

@@ -504,6 +504,11 @@ jobs:
       - name: Style, story arc and licence checks of the finished film (never blocks)
         continue-on-error: true
         run: node local/film-quality-report.mjs --film out/film --run run | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Proof numbers of the finished film (distinct pictures, match, black, freezes, cards, first 30 s, sync, gate, soft pictures)
+        continue-on-error: true
+        run: |
+          f=$(ls out/*.timeline.json 2>/dev/null | head -1); [ -n "$f" ] || exit 0
+          node local/film-proof.mjs --film "${f%.timeline.json}" --run run | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Contact sheet of the finished film (one frame a shot, the weak ones named)
         # Task A2: every film now leaves the picture it made in one image a person can judge (render/contact-sheet.mjs).
         # A shot that keeps failing is escalated in the sheet's own list; that never stops the film being delivered.
