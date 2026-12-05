@@ -403,3 +403,24 @@ test("D2: a shot's candidates are scored against its sentence before the cut, an
   await visionScoreShot(shot, cands, look, cache, 3);
   assert.equal(asked, 2);
 });
+
+test("box 12: a soft picture loses to a sharp one of the same subject; an unmeasured one is left alone", async () => {
+  const { sharpScore, softPenalties } = await import("../../engine/src/sharpness.mjs");
+  // Calibration on the repo's own fixture: the oil-rig photo (variance 289) against the same photo blurred by 2 px (19).
+  assert.equal(sharpScore(289), 0.731);
+  assert.equal(sharpScore(19), 0.151);
+  assert.equal(sharpScore(null), null);
+  const cands = [
+    { id: "sharp", relevance: 0.30, sharp: sharpScore(289) },
+    { id: "soft", relevance: 0.31, sharp: sharpScore(19) },
+    { id: "other-subject", relevance: 0.20, sharp: sharpScore(19) },
+    { id: "unmeasured", relevance: 0.30, sharp: null },
+  ];
+  const pen = softPenalties(cands);
+  assert.equal(pen.has("sharp"), false);
+  assert.equal(pen.get("soft"), 0.87, "1.5 x (0.731 - 0.151)");
+  assert.equal(pen.has("other-subject"), false, "a different subject is not compared");
+  assert.equal(pen.has("unmeasured"), false);
+  // 0.31 vs 0.30 relevance is 0.1 of total: the soft picture would have won; with the penalty it loses.
+  assert.ok(10 * 0.31 - pen.get("soft") < 10 * 0.30);
+});

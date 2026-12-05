@@ -3,7 +3,7 @@
   python rank.py score <request.json> <answer.json>
       request: {"texts": [str], "images": [{"id": str, "url": str}], "cache": dir,
                 "fetch_workers", "fetch_budget_seconds", "embed_batch", "budget_seconds", "vectors"}
-      answer:  {"model", "seconds", "timings": {"fetch", "embed"}, "images": {id: {"ok", "phash"}}, "sim": {id: [cos per text]}}
+      answer:  {"model", "seconds", "timings": {"fetch", "embed"}, "images": {id: {"ok", "phash", "sharp"}}, "sim": {id: [cos per text]}}
                with "vectors": true in the request, also "vectors": {id: [floats]} and "textVectors": [[floats]]
   python rank.py sheet <sheet.json> <out.jpg>
       sheet: {"title": str, "cache": dir, "tiles": [{"url", "label", "mark"}]}  (a contact sheet for a person)
@@ -95,6 +95,18 @@ def phash(img):
     low = (dct @ small @ dct.T)[:8, :8]
     bits = (low > np.median(low)).flatten()
     return "%016x" % int("".join("1" if b else "0" for b in bits), 2)
+
+
+def sharp(img):
+    """Box 12: Laplacian variance of the 256 px grayscale thumbnail (engine/src/sharpness.mjs scales it 0-1)."""
+    import numpy as np
+    g = img.convert("L")
+    g.thumbnail((256, 256))
+    a = np.asarray(g, dtype=np.float32)
+    if a.shape[0] < 3 or a.shape[1] < 3:
+        return 0.0
+    lap = 4 * a[1:-1, 1:-1] - a[:-2, 1:-1] - a[2:, 1:-1] - a[1:-1, :-2] - a[1:-1, 2:]
+    return round(float(lap.var()), 2)
 
 
 def colour(img):
@@ -193,7 +205,7 @@ def score(req_path, out_path):
             img = Image.open(f).convert("RGB")
         except Exception:
             continue
-        info[u] = {"phash": phash(img), "w": img.width, "h": img.height, "col": colour(img), "gray": gray_tile(img)}
+        info[u] = {"phash": phash(img), "w": img.width, "h": img.height, "col": colour(img), "gray": gray_tile(img), "sharp": sharp(img)}
         todo.append((u, img, cached, meta))
     def encode(batch):
         with torch.no_grad():
@@ -235,7 +247,7 @@ def score(req_path, out_path):
     for im in images:
         u = im.get("url")
         if u in vec:
-            out["images"][im["id"]] = {"ok": True, "phash": info[u]["phash"], "col": info[u].get("col"), "gray": info[u].get("gray")}
+            out["images"][im["id"]] = {"ok": True, "phash": info[u]["phash"], "col": info[u].get("col"), "gray": info[u].get("gray"), "sharp": info[u].get("sharp")}
             out["sim"][im["id"]] = [round(float(x), 4) for x in (t @ vec[u])]
         else:
             out["images"][im["id"]] = {"ok": False}
