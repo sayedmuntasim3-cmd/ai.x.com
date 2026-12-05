@@ -39,6 +39,12 @@ jobs:
         run: npm test
       - name: Strict JSDoc type check
         run: npm run typecheck
+      # animation-fx-qc's geometry gate (BIG-3 polish, 5 Dec): every mechanism drawing's labels must not
+      # collide and must stay inside the title-safe area. Pure, so it runs here without a browser; the
+      # pixel measurement (frozen frames, the failing part's colour) follows in the platform job.
+      - name: Mechanism label layout
+        working-directory: .
+        run: node render/graphics/animation-fx-qc.mjs --layout
 
   platform:
     # The Worker's API client and the ffmpeg renderer (a real 10-second render).
@@ -56,5 +62,8 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Tests (engine, worker, render)
         run: npm test
+      # The pixel half of animation-fx-qc: no frozen stretch, the failing part turns red, no label off-frame.
+      - name: Animation fx-qc (the 25 drawings, measured)
+        run: node render/graphics/animation-fx-qc.mjs --out docs/missions/proof/motion/fx-qc.json
       - name: Cloudflare build check
         run: npm run check

@@ -10,7 +10,7 @@ import { createHash } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { MECH_PRESETS, MOTION_TEMPLATES, presetSpec, TONE } from "./motion-kit.mjs";
+import { MECH_PRESETS, MOTION_TEMPLATES, mechanismLabels, presetSpec, TONE } from "./motion-kit.mjs";
 import { loadPlaywright } from "./render-graphic.mjs";
 
 /** The title-safe margin the kit's own layout rules use (5 %). */
@@ -20,6 +20,10 @@ export const QC_SAFE_MARGIN = 0.05;
 export const QC_TOLERANCE_PX = 2;
 /** How many frames are sampled across an animation; enough to see a freeze at any step, cheap to run. */
 export const QC_SAMPLES = 9;
+/** The pure geometry model reads a label's width from an advance table, not from the browser's own text
+ * metrics, so it checks the safe area with this much more room: a drawing that passes here passes in pixels
+ * too. It makes the rule stricter, never looser. */
+export const QC_LAYOUT_SLACK = 0.015;
 
 /** @param {number} width @param {number} height @param {number} [margin] */
 export function safeBox(width, height, margin = QC_SAFE_MARGIN) {
@@ -53,6 +57,43 @@ export function marginProblem(item, safe, tolerance = QC_TOLERANCE_PX) {
   if (worst <= tolerance) return null;
   const edge = Object.entries(o).sort((a, b) => b[1] - a[1])[0][0];
   return `${item.label}: ${Math.round(worst)} px outside the ${edge} safe edge`;
+}
+
+/**
+ * Two labels that sit on top of each other: one is unreadable, and on a phone the pair reads as a smear.
+ * Measured on the boxes a label really occupies (its own stroke included), with a small tolerance at the
+ * edges so two labels that merely touch are not called a collision.
+ * @param {{ text: string, box: { left: number, top: number, right: number, bottom: number } }[]} boxes
+ * @param {number} [tolerance] overlap in pixels on each axis before it counts (default 2)
+ * @returns {string[]}
+ */
+export function collisionReport(boxes, tolerance = QC_TOLERANCE_PX) {
+  /** @type {string[]} */
+  const out = [];
+  for (let i = 0; i < boxes.length; i += 1) for (let j = i + 1; j < boxes.length; j += 1) {
+    const a = boxes[i], b = boxes[j];
+    const ox = Math.min(a.box.right, b.box.right) - Math.max(a.box.left, b.box.left);
+    const oy = Math.min(a.box.bottom, b.box.bottom) - Math.max(a.box.top, b.box.top);
+    if (ox > tolerance && oy > tolerance) out.push(`"${a.text}" overlaps "${b.text}" by ${Math.round(ox)}x${Math.round(oy)} px`);
+  }
+  return out;
+}
+
+/**
+ * The label layout of one mechanism drawing, measured without a browser: every label box at its worst frame
+ * (the kit's push, drift and the camera), the ones that leave the title-safe area, and the ones that overlap.
+ * The examples the Boss saw in the 25-preset reel (one label over another, a word cut at the edge) are exactly
+ * these two findings, so this is the check that must fail on them.
+ * @param {any} spec a mechanism spec (presetSpec)
+ * @param {{ width?: number, height?: number }} [o]
+ */
+export function layoutReport(spec, o = {}) {
+  const width = o.width ?? 1920, height = o.height ?? 1080;
+  const boxes = mechanismLabels(spec, { width, height });
+  const safe = safeBox(width, height, QC_SAFE_MARGIN + QC_LAYOUT_SLACK);
+  const margin = boxes.map((b) => ({ label: b.text, box: b.box })).map((b) => marginProblem(b, safe)).filter(Boolean);
+  const collisions = collisionReport(boxes);
+  return { labels: boxes.length, boxes, safe, margin, collisions, ok: !margin.length && !collisions.length };
 }
 
 /**
@@ -98,6 +139,11 @@ export async function qcAnimation(o) {
       await page.evaluate((/** @type {number} */ x) => /** @type {any} */ (window).__seek(x), t);
       signatures.push(sha(await page.screenshot({ type: "png" })));
     }
+    // The kit's own geometry, measured on the spec: two labels on top of each other, a label outside the
+    // title-safe area. These are the reel findings the boss saw, and they fail here whether or not the
+    // browser's rendering happens to hide them behind an animation step.
+    const layout = o.data && Array.isArray(o.data.parts) ? layoutReport(o.data, { width, height }) : null;
+    if (layout) problems.push(...layout.collisions.map((c) => `labels: ${c}`), ...layout.margin.map((m) => `safe area: ${m}`));
     const motion = frozenReport(signatures);
     if (!motion.moving) problems.push(`frozen: the drawing does not change across ${samples} frames`);
     else if (motion.frozen > 2) problems.push(`frozen: ${motion.frozen} of ${samples - 1} frame pairs are identical`);
@@ -132,7 +178,7 @@ export async function qcAnimation(o) {
     });
     const failRed = { marks: marks.length, red: marks.filter((m) => /229,\s*83,\s*61/i.test(m.stroke) || /229,\s*83,\s*61/i.test(m.fill)).length };
     if (marks.length && !failRed.red) problems.push(`failure colour: none of ${marks.length} failing parts is red`);
-    return { template: o.template, seconds, safe, samples, motion, margin, failRed, problems, ok: problems.length === 0 };
+    return { template: o.template, seconds, safe, samples, motion, margin, collisions: layout?.collisions ?? [], layoutOk: layout ? layout.ok : null, failRed, problems, ok: problems.length === 0 };
   } finally {
     await page.close();
     if (own) await browser.close();
@@ -161,9 +207,28 @@ async function main() {
   const arg = (/** @type {string} */ k, /** @type {string} */ d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
   const out = arg("--out", "docs/missions/proof/motion/fx-qc.json");
   const only = process.argv.slice(2).filter((a) => !a.startsWith("--") && a !== out);
+  const layoutOnly = process.argv.includes("--layout");
+  // The pure geometry runs everywhere, browser or not: the reel's collisions and crops are found in the spec.
+  const names = Object.keys(MECH_PRESETS).filter((n) => !only.length || only.includes(n));
+  /** @type {{ preset: string, layout: ReturnType<typeof layoutReport> }[]} */
+  const layouts = names.map((name) => ({ preset: name, layout: layoutReport(presetSpec(/** @type {any} */ (name), { source: "Schematic, not to scale" })) }));
+  let layoutBad = 0;
+  for (const { preset, layout } of layouts) {
+    if (layout.ok) continue;
+    layoutBad += 1;
+    console.log(`BAD ${String(preset).padEnd(20)} labels=${layout.labels} margin=${layout.margin.length} collisions=${layout.collisions.length}`);
+    for (const p of [...layout.collisions, ...layout.margin].slice(0, 6)) console.log(`    - ${p}`);
+  }
+  console.log(`layout: ${layouts.length - layoutBad} of ${layouts.length} drawings pass (no collision, every label inside the safe area)`);
+  if (layoutOnly) {
+    if (!layoutBad) return;
+    process.exitCode = 1;
+    return;
+  }
   if (!loadPlaywright()) {
-    console.error("animation-fx-qc: playwright is not installed; nothing was measured.");
-    process.exit(2);
+    console.error("animation-fx-qc: playwright is not installed; the pixels were not measured (the layout above was).");
+    process.exitCode = layoutBad ? 1 : 2;
+    return;
   }
   const reports = only.length
     ? await qcAllPresets().then((all) => all.filter((r) => only.includes(/** @type {string} */ (r.preset))))
@@ -173,12 +238,12 @@ async function main() {
   let bad = 0;
   for (const r of reports) {
     const tag = r.ok ? "ok " : "BAD";
-    console.log(`${tag} ${String(r.preset).padEnd(20)} frozen=${r.motion.frozen} margin=${r.margin.length} red=${r.failRed.red}/${r.failRed.marks}`);
+    console.log(`${tag} ${String(r.preset).padEnd(20)} frozen=${r.motion.frozen} margin=${r.margin.length} collisions=${(r.collisions ?? []).length} red=${r.failRed.red}/${r.failRed.marks}`);
     for (const p of r.problems.slice(0, 4)) console.log(`    - ${p}`);
     if (!r.ok) bad += 1;
   }
   console.log(`${reports.length - bad} of ${reports.length} animations pass; report -> ${out}`);
-  if (bad) process.exitCode = 1;
+  if (bad || layoutBad) process.exitCode = 1;
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) main().catch((e) => { console.error(e); process.exit(1); });

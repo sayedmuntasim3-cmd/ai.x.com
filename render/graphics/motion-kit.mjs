@@ -140,6 +140,100 @@ function partSvg(p) {
   return el + lab;
 }
 
+// ---------------------------------------------------------------------------------------------- label geometry
+
+/** The label type of a mechanism drawing (`.dg text.l`): 3.1 px in the 160 x 90 box, weight 800. */
+export const MECH_LABEL_SIZE = 3.1;
+/** The label's own stroke (`stroke-width:1.1px`, paint-order stroke): each side of a box grows by half of it. */
+export const MECH_LABEL_STROKE = 1.1;
+
+/** Advance width per character, in ems, for the kit's extra-bold sans (Inter). Approximate by design: the
+ * model is there to catch a collision or a crop before a frame is rendered, not to replace the browser. */
+const ADVANCE = Object.freeze({
+  narrow: "ijltfrI.,:;'`!|()[]{}/\\",
+  wide: "mwMW@%&",
+  space: " ",
+});
+/** @param {string} c */
+function advanceOf(c) {
+  if (ADVANCE.space.includes(c)) return 0.28;
+  if (ADVANCE.narrow.includes(c)) return 0.36;
+  if (ADVANCE.wide.includes(c)) return 0.89;
+  if (/[0-9]/.test(c)) return 0.63;
+  if (/[A-Z]/.test(c)) return 0.71;
+  if (/[a-z]/.test(c)) return 0.57;
+  return 0.5;
+}
+
+/**
+ * How wide a label is, in drawing units, at the label font (with its stroke).
+ * @param {string} text @param {number} [size]
+ */
+export function labelWidth(text, size = MECH_LABEL_SIZE) {
+  let em = 0;
+  for (const c of String(text ?? "")) em += advanceOf(c);
+  return em * size + MECH_LABEL_STROKE;
+}
+
+/**
+ * The four edges of a label anchored at (x, y) in the drawing's own units: start, middle or end.
+ * @param {{ text: string, x: number, y: number, anchor?: "start" | "middle" | "end" }} label
+ */
+export function labelBoxOf(label) {
+  const size = MECH_LABEL_SIZE, pad = MECH_LABEL_STROKE / 2;
+  const w = labelWidth(label.text, size);
+  const left = label.anchor === "end" ? label.x - w : label.anchor === "middle" ? label.x - w / 2 : label.x;
+  return { left: left - pad, top: label.y - 0.78 * size - pad, right: left + w + pad, bottom: label.y + 0.26 * size + pad };
+}
+
+/**
+ * The worst-case place of a point in the frame: the kit's own slow push (`KIT_PUSH`) and drift, then the
+ * mechanism camera at its fullest (a rotation of `orbit` degrees and a scale of `1 + push`) around the box's
+ * centre. The drawing is measured where it is most likely to crop, never at its stillest frame.
+ * @param {{ x: number, y: number }} p @param {{ orbit?: number, push?: number }} [cam]
+ * @returns {{ x: number, y: number }}
+ */
+export function worstCasePoint(p, cam = {}) {
+  const cx = MECH_BOX.width / 2, cy = MECH_BOX.height / 2;
+  // CSS translate percentages on the stage are of the frame's own size: 0.35 % across, 0.25 % down.
+  const dx = 0.0035 * MECH_BOX.width, dy = 0.0025 * MECH_BOX.height;
+  const s = (1 + KIT_PUSH) * (1 + Math.max(0, Math.min(0.06, Number(cam.push) || 0)));
+  const a = ((Math.max(-4, Math.min(4, Number(cam.orbit) || 0))) * Math.PI) / 180;
+  const x0 = (Number(p.x) - cx) * s + dx, y0 = (Number(p.y) - cy) * s + dy;
+  return { x: cx + x0 * Math.cos(a) - y0 * Math.sin(a), y: cy + x0 * Math.sin(a) + y0 * Math.cos(a) };
+}
+
+/**
+ * Every label of a mechanism spec, in the frame's pixels, where it lands at its worst: the place a crop or a
+ * collision would show. Pure, so a render-free test can gate the drawing.
+ * @param {{ parts?: any[], cam?: { orbit?: number, push?: number } }} spec
+ * @param {{ width?: number, height?: number }} [o]
+ * @returns {{ text: string, step: number, box: { left: number, top: number, right: number, bottom: number } }[]}
+ */
+export function mechanismLabels(spec, o = {}) {
+  const width = o.width ?? 1920, height = o.height ?? 1080;
+  const kx = width / MECH_BOX.width, ky = height / MECH_BOX.height;
+  /** @type {{ text: string, step: number, box: { left: number, top: number, right: number, bottom: number } }[]} */
+  const out = [];
+  for (const part of spec?.parts ?? []) {
+    const label = part?.label;
+    if (!label || !String(label.text ?? "").trim()) continue;
+    const box = labelBoxOf(label);
+    const corners = [{ x: box.left, y: box.top }, { x: box.right, y: box.top }, { x: box.left, y: box.bottom }, { x: box.right, y: box.bottom }].map((p) => worstCasePoint(p, spec?.cam));
+    out.push({
+      text: String(label.text),
+      step: Number(part.step ?? 0),
+      box: {
+        left: Math.min(...corners.map((p) => p.x)) * kx,
+        right: Math.max(...corners.map((p) => p.x)) * kx,
+        top: Math.min(...corners.map((p) => p.y)) * ky,
+        bottom: Math.max(...corners.map((p) => p.y)) * ky,
+      },
+    });
+  }
+  return out;
+}
+
 // ---------------------------------------------------------------------------------------------- mechanism primitives
 
 /** The box every mechanism drawing lives in (the drawing's viewBox). */
@@ -324,7 +418,7 @@ export function beatTime(t, at, hold = 1.2) {
 }
 
 /** The freeze beat before anything else, so every part of the drawing reads the held time. */
-const FREEZE_JS = `let t0=t;const H=D.beat?D.beat.hold:0,A=D.beat?D.beat.at:-1;if(H>0){if(t>=A+H)t-=H;else if(t>=A)t=A;}`;
+const FREEZE_JS = `let t0=t;const H=D.beat?D.beat.hold:0,A=D.beat?(.5+Math.min(D.n-1,D.beat.at)*((T-1.3)/D.n)):-1;if(H>0){if(t>=A+H)t-=H;else if(t>=A)t=A;}`;
 
 /**
  * The camera (a slow orbit or push over the whole drawing), the reveal (the shell cut away, seen through,
@@ -402,7 +496,7 @@ export const MECH_PRESETS = {
     dy: 6,
     steps: ["Sealed well", "Cement holds back", "Pressure builds below", "Barrier fails"],
     parts: [
-      { kind: "line", x1: 8, y1: 24, x2: 152, y2: 24, tone: "steel", step: 0, label: { text: "Seabed", x: 10, y: 21.5 } },
+      { kind: "line", x1: 8, y1: 24, x2: 152, y2: 24, tone: "steel", step: 0, label: { text: "Seabed", x: 16, y: 21.5 } },
       { kind: "line", x1: 70, y1: 24, x2: 70, y2: 74, tone: "steel", step: 0, w: 0.9, label: { text: "Casing", x: 66, y: 56, anchor: "end" } },
       { kind: "line", x1: 90, y1: 24, x2: 90, y2: 74, tone: "steel", step: 0, w: 0.9 },
       { kind: "rect", x: 77, y: 14, width: 6, height: 60, tone: "cyan", step: 0, fill: 0.3, label: { text: "Drill pipe", x: 96, y: 46 } },
@@ -452,7 +546,7 @@ export const MECH_PRESETS = {
     title: "One rod, two walkways",
     steps: ["Ceiling and rod", "Two walkways hung", "One nut takes both", "Connection fails"],
     parts: [
-      ...PARTS.beam({ x: 24, y: 8, len: 112, w: 1.4, label: { text: "Atrium ceiling", x: 26, y: 6 } }),
+      ...PARTS.beam({ x: 24, y: 8, len: 112, w: 1.4, label: { text: "Atrium ceiling", x: 26, y: 11.5 } }),
       ...PARTS.rod({ x1: 80, y1: 8, x2: 80, y2: 82, w: 1, step: 0, failAt: 3, label: { text: "One rod", x: 84, y: 16 } }),
       ...PARTS.deck({ x: 52, y: 30, width: 56, step: 1, label: { text: "Upper walkway", x: 110, y: 33 } }),
       ...PARTS.deck({ x: 52, y: 56, width: 56, step: 1, label: { text: "Lower walkway", x: 110, y: 59 } }),
@@ -513,7 +607,7 @@ export const MECH_PRESETS = {
       { kind: "path", d: "M24,38 L136,38 L136,44 L24,44 Z", tone: "cyan", step: 0, w: 0.9, fill: 0.3, failAt: 3, to: { d: "M24,32 L136,44 L136,50 L24,42 Z", step: 2 }, label: { text: "Bridge deck", x: 140, y: 40, anchor: "end" } },
       ...PARTS.beam({ x: 20, y: 18, len: 3, vertical: true }),
       ...PARTS.beam({ x: 137, y: 18, len: 3, vertical: true }),
-      ...PARTS.pressureArrow({ x1: 8, y1: 30, x2: 26, y2: 32, step: 1, label: { text: "Wind", x: 8, y: 27 } }),
+      ...PARTS.pressureArrow({ x1: 8, y1: 30, x2: 26, y2: 32, step: 1, label: { text: "Wind", x: 20, y: 26 } }),
       ...PARTS.pressureArrow({ x1: 8, y1: 40, x2: 26, y2: 42, step: 1 }),
       ...PARTS.pressureArrow({ x1: 8, y1: 50, x2: 26, y2: 52, step: 1 }),
       ...PARTS.crack({ x: 60, y: 40, len: 40, angle: 12, jag: 8, amp: 1.2, step: 3, failAt: 3 }),
@@ -602,9 +696,9 @@ export const MECH_PRESETS = {
     steps: ["Stack on seabed", "Rams ready", "Pipe buckled", "Rams cannot cut"],
     parts: [
       { kind: "rect", x: 58, y: 26, width: 46, height: 52, tone: "steel", step: 0, fill: 0.18, label: { text: "BOP stack", x: 108, y: 40 } },
-      { kind: "line", x1: 8, y1: 22, x2: 152, y2: 22, tone: "steel", step: 0, w: 0.9, label: { text: "Seabed", x: 10, y: 19 } },
+      { kind: "line", x1: 8, y1: 22, x2: 152, y2: 22, tone: "steel", step: 0, w: 0.9, label: { text: "Seabed", x: 16, y: 19 } },
       { kind: "rect", x: 76, y: 4, width: 10, height: 66, tone: "cyan", step: 0, fill: 0.28, label: { text: "Riser", x: 92, y: 12 } },
-      { kind: "rect", x: 60, y: 38, width: 42, height: 6, tone: "orange", step: 1, fill: 0.4, label: { text: "Shear rams", x: 108, y: 42 } },
+      { kind: "rect", x: 60, y: 38, width: 42, height: 6, tone: "orange", step: 1, fill: 0.4, label: { text: "Shear rams", x: 108, y: 52 } },
       { kind: "path", d: "M81,70 L81,54 L77,44 L85,36 L81,26", tone: "red", step: 2, w: 1, label: { text: "Buckled pipe", x: 24, y: 60 } },
       { kind: "rect", x: 58, y: 72, width: 12, height: 8, tone: "orange", step: 3, fill: 0.3, label: { text: "Dead battery", x: 24, y: 78 } },
     ],
@@ -686,7 +780,7 @@ export const MECH_PRESETS = {
     title: "Fatigue at the manhole",
     steps: ["Filled and emptied", "Wall flexes", "Crack at manhole", "Wall tears open"],
     parts: [
-      ...PARTS.plate({ x: 40, y: 18, width: 16, height: 58, fill: 0.3, label: { text: "Tank wall", x: 22, y: 24, anchor: "end" } }),
+      ...PARTS.plate({ x: 40, y: 18, width: 16, height: 58, fill: 0.3, label: { text: "Tank wall", x: 36, y: 24, anchor: "end" } }),
       ...PARTS.bolt({ cx: 48, cy: 48, r: 5, tone: "orange", step: 1, label: { text: "Manhole", x: 60, y: 56 } }),
       ...PARTS.pressureArrow({ x1: 20, y1: 36, x2: 36, y2: 36, step: 2 }),
       ...PARTS.pressureArrow({ x1: 20, y1: 58, x2: 36, y2: 58, step: 2, label: { text: "Repeated cycles", x: 18, y: 66 } }),
@@ -729,9 +823,9 @@ export const MECH_PRESETS = {
     steps: ["Reservoir rises", "No relief pipes", "Water overtops", "Face erodes"],
     parts: [
       ...PARTS.damBody({ x: 44, y: 20, width: 56, height: 56, crest: 0.55, label: { text: "South Fork Dam", x: 46, y: 16 } }),
-      ...PARTS.plate({ x: 44, y: 74, width: 80, height: 6, fill: 0.4, step: 0, label: { text: "Downstream toe", x: 90, y: 82 } }),
+      ...PARTS.plate({ x: 44, y: 74, width: 80, height: 6, fill: 0.4, step: 0, label: { text: "Downstream toe", x: 90, y: 80 } }),
       ...PARTS.crack({ x: 52, y: 72, len: 24, angle: 250, jag: 6, amp: 1.2, step: 3, failAt: 3 }),
-      ...PARTS.loadArrow({ x: 40, y: 30, n: 2, spread: 8, step: 1, label: { text: "Rising water", x: 18, y: 26, anchor: "end" } }),
+      ...PARTS.loadArrow({ x: 40, y: 30, n: 2, spread: 8, step: 1, label: { text: "Rising water", x: 38, y: 26, anchor: "end" } }),
     ],
     flows: [{ d: "M50,22 C52,38 54,54 50,72", step: 2, tone: "cyan", speed: 0.6, w: 0.9 }],
   },
@@ -798,9 +892,24 @@ export function mechanismPresetFor(text) {
   return null;
 }
 
-/** A preset as a spec for a graphic shot, with the sentence's own words as the caption trail. @param {keyof typeof MECH_PRESETS} name @param {{ source?: string }} [o] */
+/**
+ * A preset as a spec for a graphic shot, with the sentence's own words as the caption trail. Every curated
+ * drawing gets the kit's two moves unless it asks for its own (BIG-3 polish, 5 Dec): a slow camera orbit and
+ * push (`.dg` turns a little and comes closer, so a drawing is never a flat still) and a freeze-label-resume
+ * beat on the failing step (the drawing holds on the moment it gives way, the failing part is named, then the
+ * motion carries on). A preset that names its own `cam`, `beat` or `reveal` keeps it exactly.
+ * @param {keyof typeof MECH_PRESETS} name @param {{ source?: string }} [o] */
 export function presetSpec(name, o = {}) {
-  return { ...structuredClone(MECH_PRESETS[name]), ...(o.source ? { source: o.source } : {}) };
+  const spec = /** @type {any} */ (structuredClone(MECH_PRESETS[name]));
+  if (!spec.cam) spec.cam = { orbit: 1.2, push: 0.012 };
+  if (spec.beat === undefined) {
+    const failing = (spec.parts ?? []).find((/** @type {any} */ p) => p.failAt !== undefined);
+    if (failing) {
+      const named = (spec.parts ?? []).find((/** @type {any} */ p) => p.failAt === failing.failAt && p.label?.text);
+      spec.beat = { at: failing.failAt, hold: 0.7, label: named?.label?.text ?? "" };
+    }
+  }
+  return { ...spec, ...(o.source ? { source: o.source } : {}) };
 }
 
 // ---------------------------------------------------------------------------------------------- geomap
