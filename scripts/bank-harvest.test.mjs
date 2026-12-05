@@ -6,9 +6,10 @@ import test from "node:test";
 import {
   archiveSmallFor, commonsThumbUrl, europeanaLicence, fitImage, http, locIiifUrl, net, parseDvids, parseDvidsAsset, parseEuropeana,
   parseIaFiles, parseIaSearch, parseLocResults, parseNara, parseSmithsonian, retryAfterMs, topicQueries, UA,
+  chroniclingOcrUrl, indexDateOf, newspaperNameOf, parseChroniclingAmerica,
   flickrLicence, parseCleveland, parseDigitalCommonwealth, parseDigitalNz, parseFlickr, parseNasaSvs, parseNypl, parseRijksRecord, parseWellcome, topicRelevant,
 } from "./bank-sources.mjs";
-import { fetchAsset, harvestFlickr, harvestNypl } from "./build-bank.mjs";
+import { fetchAsset, figureCaption, harvestFlickr, harvestNewspapers, harvestNypl, resolveReportPdf } from "./build-bank.mjs";
 
 const topic = { id: "t", title: "Hyatt Regency walkway collapse", aliases: ["hyatt regency"], year: "1981", place: "Kansas City", things: ["walkway", "atrium"], locQueries: ["Hyatt Regency Kansas City"] };
 const freshStats = () => ({ refusedLicence: 0, refusedSmall: 0, refusedLogo: 0, refusedSize: 0, refusedNotPicture: 0, errors: [] });
@@ -18,7 +19,7 @@ function jpeg(width, height, pad = 0) {
   const sof = Buffer.from([0xff, 0xc0, 0, 17, 8, height >> 8, height & 255, width >> 8, width & 255, 3, 1, 0x22, 0, 2, 0x11, 1, 3, 0x11, 1]);
   return Buffer.concat([Buffer.from([0xff, 0xd8]), sof, Buffer.alloc(pad, 1)]);
 }
-const res = (status, body, headers = {}) => ({ status, ok: status >= 200 && status < 300, headers: new Headers(headers), json: async () => body, arrayBuffer: async () => (Buffer.isBuffer(body) ? body.buffer.slice(body.byteOffset, body.byteOffset + body.length) : new ArrayBuffer(0)) });
+const res = (status, body, headers = {}) => ({ status, ok: status >= 200 && status < 300, headers: new Headers(headers), json: async () => body, text: async () => (typeof body === "string" ? body : JSON.stringify(body)), arrayBuffer: async () => (Buffer.isBuffer(body) ? body.buffer.slice(body.byteOffset, body.byteOffset + body.length) : new ArrayBuffer(0)) });
 
 /** Swap the network for the length of one test. */
 async function withNet(patch, fn) {
@@ -398,4 +399,108 @@ test("putFile retries a reset connection and a busy server, but not a refusal", 
   assert.equal(refused, 1);
   const dead = async () => { throw new TypeError("fetch failed"); };
   await assert.rejects(putFile("https://x.test/a", "t", "{}", { fetchImpl: /** @type {any} */ (dead), tries: 2, pauseMs: 1 }), /fetch failed/);
+});
+
+// ---------------------------------------------------------------------------------------------------
+// BIG-10 Part 1: the papers of the day and the report of record.
+// ---------------------------------------------------------------------------------------------------
+
+const hyatt = { id: "hyatt", title: "Hyatt Regency walkway collapse", aliases: ["hyatt regency"], year: "1981", place: "Kansas City", things: ["walkway"], mustSay: ["walkway", "hyatt"] };
+
+/** One loc.gov Chronicling America result, as the collection JSON carries it. */
+const paper = (o = {}) => ({
+  id: "https://www.loc.gov/resource/sn83030214/1912-04-16/ed-1/?sp=1",
+  title: "The sun. [volume] (New York [N.Y.]) 1833-1916, April 16, 1912, Page 1",
+  date: "1912-04-16",
+  image_url: ["https://tile.loc.gov/storage-services/service/ndnp/nyu/batch_x/0001.jp2#h=8000&w=6000"],
+  ...o,
+});
+
+test("Chronicling America: a page up to 1963 is public domain, with the ALTO OCR URL kept for the headline", () => {
+  const stats = freshStats();
+  const out = parseChroniclingAmerica({ results: [paper()] }, hyatt, stats);
+  assert.equal(out.length, 1);
+  assert.equal(out[0].kind, "newspaper");
+  assert.equal(out[0].source, "chronicling-america");
+  assert.equal(out[0].licence, "PUBLIC-DOMAIN");
+  assert.equal(out[0].newspaperName, "The sun. [volume] (New York [N.Y.]) 1833-1916");
+  assert.equal(out[0].newspaperDate, "April 16, 1912");
+  assert.equal(out[0].pageNumber, 1);
+  assert.equal(out[0].ocrUrl, "https://chroniclingamerica.loc.gov/lccn/sn83030214/1912-04-16/ed-1/seq-1/ocr.xml");
+  assert.match(String(out[0].fileUrl), /^https:\/\/tile\.loc\.gov\/image-services\/iiif\/service:ndnp:nyu:batch_x:0001\/full\/!1920,1920\/0\/default\.jpg$/);
+  assert.equal(stats.refusedLicence, 0);
+});
+
+test("a page after 1963, a restricted page and one claiming a copyright are all refused", () => {
+  const stats = freshStats();
+  const out = parseChroniclingAmerica({ results: [
+    paper({ id: "https://www.loc.gov/resource/sn1/1970-05-02/ed-1/?sp=1", date: "1970-05-02" }),
+    paper({ access_restricted: true }),
+    paper({ rights_advisory: ["Copyright by the Sun Publishing Company"] }),
+    paper({ rights_advisory: ["No known restrictions on publication"] }),
+  ] }, hyatt, stats);
+  assert.equal(out.length, 1, "only the unrestricted page is kept");
+  assert.equal(stats.refusedLicence, 3);
+});
+
+test("the OCR URL and the date line come from the page's own URL and title", () => {
+  assert.equal(chroniclingOcrUrl("https://www.loc.gov/resource/sn83030214/1912-04-16/ed-2/?sp=7"), "https://chroniclingamerica.loc.gov/lccn/sn83030214/1912-04-16/ed-2/seq-7/ocr.xml");
+  assert.equal(chroniclingOcrUrl("https://example.com/x"), null);
+  assert.equal(newspaperNameOf("The evening record, June 1, 1889, Page 3"), "The evening record");
+  assert.equal(indexDateOf("1889-06-01", "The evening record, June 1, 1889, Page 3"), "June 1, 1889");
+  assert.equal(indexDateOf("", "The evening record, June 1, 1889, Page 3"), "June 1, 1889");
+});
+
+test("newspapers: the page's own OCR gives the headline, its box, and the trust the eyes must not re-earn", async () => {
+  const boston = { id: "molasses", title: "Boston molasses flood", aliases: ["molasses flood"], year: "1919", place: "Boston", things: ["molasses", "tank"], mustSay: ["molasses"] };
+  const alto = `<alto><Layout><Page WIDTH="6000" HEIGHT="8000"><PrintSpace>
+<TextBlock><TextLine HPOS="400" VPOS="300" WIDTH="5000" HEIGHT="380"><String CONTENT="THE KANSAS CITY" HPOS="400" VPOS="300" WIDTH="2600" HEIGHT="340"/><String CONTENT="SUN" HPOS="3100" VPOS="300" WIDTH="700" HEIGHT="340"/></TextLine>
+<TextLine HPOS="400" VPOS="900" WIDTH="5200" HEIGHT="260"><String CONTENT="HOTEL WALKWAYS COLLAPSE, KILLING MANY" HPOS="400" VPOS="900" WIDTH="5000" HEIGHT="230"/></TextLine>
+</TextBlock></PrintSpace></Page></Layout></alto>`;
+  const calls = [];
+  await withNet({
+    fetch: async (url) => {
+      calls.push(String(url));
+      if (String(url).endsWith("/ocr.xml")) return res(200, alto);
+      if (String(url).includes("chronicling-america")) return res(200, { results: [paper({ title: "The Boston Daily Globe, January 16, 1919, Page 1", id: "https://www.loc.gov/resource/sn1/1919-01-16/ed-1/?sp=1", date: "1919-01-16" })] });
+      return res(404, {});
+    },
+  }, async () => {
+    const stats = freshStats();
+    const out = await harvestNewspapers(boston, { delayMs: 0 }, stats);
+    assert.equal(out.length, 1);
+    assert.equal(out[0].headline, "HOTEL WALKWAYS COLLAPSE, KILLING MANY");
+    assert.ok(out[0].headlineBox && out[0].headlineBox.h > 0);
+    assert.equal(out[0].bankTrusted, false, "a Kansas City headline does not name the Boston flood");
+    assert.match(out[0].title, /The Boston Daily Globe, January 16, 1919: “HOTEL WALKWAYS COLLAPSE, KILLING MANY”/);
+    assert.ok(calls.some((u) => u.includes("dates=1919/1919")));
+  });
+});
+
+test("a report's figure keeps its own caption and number, so the figure names the event", () => {
+  const text = "NBSIR 82-2465\n\nFigure 5.30 a\nThe second-floor walkway that fell into the atrium at the Hyatt Regency.\n\nTable 4. Loads";
+  const fig = figureCaption(text);
+  assert.equal(fig.number, "5.30");
+  assert.match(fig.caption, /second-floor walkway/);
+  assert.deepEqual(figureCaption("no figure here"), { number: "", caption: "" });
+});
+
+test("the report's PDF is the one its agency page links, never an invented path", async () => {
+  await withNet({
+    fetch: async (url) => {
+      if (String(url).endsWith("/report.pdf")) return new Response("pdf", { status: 200 });
+      return res(200, {}, {});
+    },
+  }, async () => {
+    assert.equal(await resolveReportPdf("https://example.gov/dir/report.pdf"), "https://example.gov/dir/report.pdf");
+  });
+  const html = `<a href="/about">about</a><a href="/files/nbsir82-2465.pdf">the report</a><a href="/other.pdf">other</a>`;
+  await withNet({
+    fetch: async () => ({ status: 200, ok: true, headers: new Headers(), text: async () => html, json: async () => ({}) }),
+  }, async () => {
+    assert.equal(await resolveReportPdf("https://www.nist.gov/publications/hyatt"), "https://www.nist.gov/files/nbsir82-2465.pdf");
+  });
+  await withNet({ fetch: async () => ({ status: 200, ok: true, headers: new Headers(), text: async () => "<a href=\"/about\">about</a>", json: async () => ({}) }) }, async () => {
+    assert.equal(await resolveReportPdf("https://www.nist.gov/none"), null, "a page with no PDF link is reported, not guessed");
+  });
 });
