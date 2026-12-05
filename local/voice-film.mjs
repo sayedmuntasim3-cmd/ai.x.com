@@ -64,6 +64,8 @@ import { kitMarkdown } from "../engine/src/upload-kit.mjs";
 import { repairDecision, repairReport } from "../engine/src/voice-repair.mjs";
 import { bossReviewMarkdown, bossReviewRound } from "../engine/src/voice-boss.mjs";
 import { checkLoops, formatLedger, identifyLoops } from "../engine/src/open-loops.mjs";
+import { ATTENTION, attentionCurve } from "../engine/src/retention-proxy.mjs";
+import { syncAudit, syncFindings } from "../engine/src/sync-audit.mjs";
 import { workerBrain } from "../render/voice-runner.mjs";
 
 import { planVoice } from "../engine/src/voice-plan.mjs";
@@ -716,6 +718,33 @@ export async function pictures(o) {
     const loops = identifyLoops(u.scenes);
     await writeFile(join(o.out, "open-loops.json"), JSON.stringify({ ...checkLoops(loops), loops }, null, 1));
     await writeFile(join(o.out, "open-loops.md"), formatLedger(loops) + "\n");
+    // The sync auditor (BIG-5 part 3, engine/src/sync-audit.mjs): every cut, number card and sound cue measured
+    // against the word it belongs to, with the owner's recording as the clock. Its findings reach the Boss round
+    // and the critic through agents-plan.json: a release where more than 5 % are late is blocked and retimed.
+    const words = u.scenes.flatMap((/** @type {any} */ s) => s.words ?? []);
+    const sync = syncAudit({ words, shots: plan.shots });
+    await writeFile(join(o.out, "sync-audit.json"), JSON.stringify(sync, null, 1));
+    planMessages.push(msg("voice.sync", { checked: sync.checked, share: sync.share === null ? "n/a" : Math.round((sync.share ?? 0) * 1000) / 10, late: sync.checked - sync.within, limit: sync.withinSeconds }));
+    // The attention curve (BIG-5 part 4, engine/src/retention-proxy.mjs): 5-second windows scored on the picture,
+    // the figures, movement, sound and the open questions; the weak ones go to the Boss round as findings.
+    const firstNumber = plan.shots.find((/** @type {any} */ x) => /\d/.test(String(x.subject ?? x.text ?? "")));
+    const disaster = plan.shots.find((/** @type {any} */ x) => /collaps|disaster|explo|fire|flood|sink|snapp|gave way|fail|crash|broke/i.test(String(x.subject ?? "")));
+    const attention = attentionCurve({
+      video: plan.shots,
+      loops,
+      disasterAt: disaster ? Number(disaster.start) : null,
+      firstNumberAt: firstNumber ? Number(firstNumber.start) : null,
+      durationSeconds: plan.shots.reduce((m, /** @type {any} */ x) => Math.max(m, Number(x.end) || 0), 0),
+    });
+    await writeFile(join(o.out, "attention.json"), JSON.stringify({ score: attention.score, changedShare: attention.changedShare, first30: attention.first30, gaps: attention.gaps, curve: attention.curve, weak: attention.weak, findings: attention.findings }, null, 1));
+    if (crew) {
+      const syncReport = syncFindings(sync);
+      const attentionReport = { role: "audience-retention", file: "engine/src/retention-proxy.mjs", ran: true, ranBy: "code", pass: attention.pass !== false, found: attention.findings.length, note: `attention ${attention.score}/100 over ${attention.windows.length} five-second windows; ${attention.changedShare * 100} % carry a change; ${attention.gaps.length} stretch over ${ATTENTION.maxGapSeconds} s`, findings: attention.findings };
+      crew.agents.push(syncReport);
+      crew.agents.push(attentionReport);
+      crew.shotFindings = [...(crew.shotFindings ?? []), ...syncReport.findings, ...attention.findings];
+      planMessages.push(msg("voice.attention", { score: attention.score, weak: attention.weak.length, changes: Math.round(attention.changedShare * 100) }));
+    }
   }
   // The run folder the renderer reads (render/render-film.mjs --run <out> --one-track <recording> --words words.json).
   await writeFile(join(o.out, "s3-chapters.json"), JSON.stringify([{ id: "C1", title: o.topic ?? "" }]));

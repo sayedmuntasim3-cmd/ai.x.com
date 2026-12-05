@@ -40,6 +40,8 @@ describes the job, and add it to the roster (place 1) so it is never lost.
 | The top films' own visual recipe (BIG-6) | `engine/src/visual-recipe.mjs` + `tools/research/measure-visuals.mjs` (storyboard stills, captions, local eyes) → `engine/data/craft-ledger.json` targets | code |
 | V5 edit (cuts, transitions, sound hits) | `engine/src/edit-director.mjs` `directEdit` + role-craft V5 (Edit-Grammar) | brain + code |
 | Pacing and sound | `engine/src/pacing.mjs`, `render/dynamics.mjs`, `sound-kit.mjs`, `music-kit.mjs` | code |
+| Sync with his voice (BIG-5 part 3) | `engine/src/sync-audit.mjs` `syncAudit` (role `quality-timeline-qc`): every cut, number card and sound cue measured against the owner's own `words.json` (0.3 s, 5 % late blocks) → `sync-audit.json`, message `voice.sync`, findings into `agents-plan.json` | code |
+| Attention every 5 s (BIG-5 part 4) | `engine/src/retention-proxy.mjs` `attentionCurve` / `ATTENTION` (role `audience-retention`): 5-second windows scored on picture change, a figure, movement, a sound event and an open question; first-30 rules, the 15 s no-change rule; weak windows become the Boss round findings → `attention.json`, message `voice.attention` | code |
 | Graphics (maps, numbers, mechanisms) | `render/graphics/from-shot.mjs`, `motion-kit.mjs`, `maps.mjs` | code |
 | V6 QA audit | `engine/src/shot-plan.mjs` `auditVoiceFilm` + role-craft V6 (Hook/Sync/Cadence auditors) | brain |
 | Script agents | `engine/src/script-agents.mjs` (freshness, geography, peer review, exposition, first minute, hallucination) via `voice-crew.mjs` | code |
