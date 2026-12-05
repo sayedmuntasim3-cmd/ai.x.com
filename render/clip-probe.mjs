@@ -8,7 +8,7 @@
  * @module clip-probe
  */
 import { spawn } from "node:child_process";
-import { BLACK_MIN_SECONDS, SEARCH_AHEAD_SECONDS, parseBlackdetect, parseLuma, planStart } from "../engine/src/clip-black.mjs";
+import { BLACK_MIN_SECONDS, SEARCH_AHEAD_SECONDS, blackInWindow, parseBlackdetect, parseLuma, planStart } from "../engine/src/clip-black.mjs";
 
 /** @typedef {{ start: number, end: number, duration: number }} BlackRegion */
 /** @typedef {(bin: string, args: string[]) => Promise<{ stdout: string, stderr: string }>} Exec */
@@ -140,4 +140,79 @@ export async function safeClipWindow(o) {
   const ys = probe.frames.map((f) => Number(f.luma)).filter((n) => Number.isFinite(n)).sort((a, b) => a - b);
   const luma = ys.length ? ys[Math.floor(ys.length / 2)] : null;
   return { start: plan.start, moved: plan.moved, clean: plan.clean, problem: plan.problem, probed: true, luma };
+}
+
+/**
+ * Box 8 (BIG-17 Part 2), the pure choice: given a similarity per sampled second of a clip (frame t is the second t..t+1),
+ * the scene cuts and the black stretches, the start of the best `seconds`-long window. A window with black inside is
+ * dropped; the start snaps to the last scene cut at most 1.5 s before it (never in the middle of a dissolve), when the
+ * window still fits. Returns null when no window can be read.
+ * @param {{ sims: number[], seconds: number, cuts?: number[], regions?: BlackRegion[], duration?: number | null }} o
+ * @returns {{ sourceIn: number, score: number, cutAt: number | null } | null}
+ */
+export function pickBestWindow(o) {
+  const sims = (o.sims ?? []).map(Number);
+  const need = Math.max(0.5, Number(o.seconds) || 0.5);
+  const total = Number.isFinite(Number(o.duration)) && Number(o.duration) > 0 ? Number(o.duration) : sims.length;
+  if (sims.length < 1 || !sims.every(Number.isFinite)) return null;
+  const width = Math.min(sims.length, Math.max(1, Math.round(need)));
+  /** @type {{ start: number, score: number } | null} */
+  let best = null;
+  for (let s = 0; s + width <= sims.length; s += 1) {
+    if (blackInWindow(o.regions ?? [], s, need).length) continue;
+    const mean = sims.slice(s, s + width).reduce((a, b) => a + b, 0) / width;
+    if (!best || mean > best.score + 1e-9) best = { start: s, score: mean };
+  }
+  if (!best) return null;
+  let start = best.start;
+  const cut = [...(o.cuts ?? [])].filter((c) => c <= start && start - c <= 1.5).pop() ?? null;
+  if (cut !== null && cut + need <= total && !blackInWindow(o.regions ?? [], cut, need).length) start = cut;
+  return { sourceIn: Math.round(start * 100) / 100, score: Math.round(best.score * 1000) / 1000, cutAt: cut };
+}
+
+/**
+ * Box 8 (BIG-17 Part 2): the seconds of a clip that show the shot's own sentence. Scene cuts are found, one frame a
+ * second is taken (120 at most), every frame is scored against the sentence with the same OpenCLIP rank.py uses, black
+ * windows are dropped, and the best `seconds` window is returned. A clip that cannot be read returns
+ * `{ ok: false, reason }` and the caller keeps its old rule (and says so).
+ * @param {{ file: string, seconds: number, sentence: string, ffmpeg?: string, python?: string, exec?: Exec, maxFrames?: number,
+ *   score?: (files: string[], sentence: string) => Promise<number[] | null>, tmp?: string }} o
+ * @returns {Promise<{ ok: true, sourceIn: number, score: number, cutAt: number | null, framesRead: number } | { ok: false, reason: string }>}
+ */
+export async function bestWindow(o) {
+  const { mkdtemp, readdir, rm, writeFile, readFile } = await import("node:fs/promises");
+  const { tmpdir } = await import("node:os");
+  const { join, dirname } = await import("node:path");
+  const exec = o.exec ?? capture;
+  const ffmpeg = o.ffmpeg ?? "ffmpeg";
+  const maxFrames = Math.min(120, o.maxFrames ?? 120);
+  const dir = await mkdtemp(join(o.tmp ?? tmpdir(), "bestwin-"));
+  try {
+    const cuts = await detectSceneCuts({ file: o.file, ffmpeg, exec, span: maxFrames });
+    await exec(ffmpeg, ["-hide_banner", "-nostats", "-i", o.file, "-an", "-vf", "fps=1,scale=384:-2", "-frames:v", String(maxFrames), "-q:v", "4", join(dir, "f%03d.jpg")]);
+    const files = (await readdir(dir)).filter((f) => f.endsWith(".jpg")).sort().map((f) => join(dir, f));
+    if (!files.length) return { ok: false, reason: "no frame could be read from the clip" };
+    const sims = await (o.score ?? defaultScore(o.python ?? "python3", dir, { writeFile, readFile, join, dirname, exec }))(files, o.sentence);
+    if (!sims || sims.length !== files.length) return { ok: false, reason: "the frames could not be scored against the sentence" };
+    const probe = await probeClipWindow({ file: o.file, at: 0, span: Math.min(maxFrames, files.length), ffmpeg, exec }).catch(() => null);
+    const win = pickBestWindow({ sims, seconds: o.seconds, cuts, regions: probe?.regions ?? [], duration: probe?.duration ?? files.length });
+    if (!win) return { ok: false, reason: "every window of the clip holds black" };
+    return { ok: true, ...win, framesRead: files.length };
+  } catch (error) {
+    return { ok: false, reason: String(/** @type {any} */ (error)?.message ?? error).slice(0, 160) };
+  } finally {
+    await rm(dir, { recursive: true, force: true }).catch(() => {});
+  }
+}
+
+/** The default scorer: render/asset-rank/rank.py on file:// frames, one similarity per frame. */
+function defaultScore(/** @type {string} */ python, /** @type {string} */ dir, /** @type {any} */ io) {
+  return async (/** @type {string[]} */ files, /** @type {string} */ sentence) => {
+    const script = new URL("./asset-rank/rank.py", import.meta.url).pathname;
+    const req = io.join(dir, "req.json"), ans = io.join(dir, "ans.json");
+    await io.writeFile(req, JSON.stringify({ texts: [sentence], images: files.map((f, i) => ({ id: String(i), url: `file://${f}` })), cache: io.join(dir, "cache") }));
+    await io.exec(python, [script, "score", req, ans]);
+    const out = JSON.parse(await io.readFile(ans, "utf8"));
+    return files.map((_, i) => Number(out?.sim?.[String(i)]?.[0]));
+  };
 }
