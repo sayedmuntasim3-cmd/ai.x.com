@@ -12,6 +12,7 @@
 import { canSee } from "./film-run.mjs";
 import { roleCraft } from "./role-craft.mjs";
 import { chapterMedia, FREE_LICENCES } from "./film-media.mjs";
+import { pictureAudit, refusalSummary } from "./picture-engine.mjs";
 import { msg } from "./messages.mjs";
 import { barBrief } from "./reference-bar.mjs";
 import { parseSceneLines } from "./scene-lines.mjs";
@@ -349,7 +350,7 @@ export async function filmSubject(o) {
 /**
  * reachable: checks that a picture's file can be fetched before it is chosen (the runner can afford the request).
  * worldNote: the Director pass's world (shot-plan.mjs worldBrief), so every shot names the right place, era and money.
- * @param {{ scenes: VoiceScene[], structure?: Structure | null, topic?: string, worldNote?: string, brain?: Model | null, providers?: import("./film-media.mjs").MediaProvider[], chapter?: string, batchChars?: number, maxCalls?: number, judge?: import("./film-media.mjs").MediaJudge, reachable?: (url: string) => Promise<boolean>, concurrency?: number, log?: (line: string) => void, shotScripts?: any[] , crew?: boolean, crewBrain?: boolean }} o
+ * @param {{ scenes: VoiceScene[], structure?: Structure | null, topic?: string, worldNote?: string, brain?: Model | null, providers?: import("./film-media.mjs").MediaProvider[], chapter?: string, batchChars?: number, maxCalls?: number, judge?: import("./film-media.mjs").MediaJudge, reachable?: (url: string) => Promise<boolean>, concurrency?: number, log?: (line: string) => void, shotScripts?: any[] , crew?: boolean, crewBrain?: boolean, targets?: any }} o
  */
 export async function planVoiceVisuals(o) {
   const chapter = o.chapter ?? "C1";
@@ -458,7 +459,11 @@ export async function planVoiceVisuals(o) {
 
   /** @type {Awaited<ReturnType<typeof chapterMedia>> | null} */
   let media = null;
-  /** @type {{ sc: string, start: number, end: number, narration: string, shots: string, assets: any[] }[]} */
+  /** @type {ReturnType<typeof pictureAudit> | null} */
+  let pictures = null;
+  /** @type {ReturnType<typeof refusalSummary> | null} */
+  let refusals = null;
+  /** @type {{ sc: string, start: number, end: number, narration: string, shots: string, assets: any[], graphic?: { kind: string, text: string } }[]} */
   const plan = parseSceneLines(markdown).map((l) => {
     const s = /** @type {VoiceScene} */ (scenes.find((x) => x.sc === l.sc));
     return { sc: l.sc, start: s.start, end: s.end, narration: s.narration, shots: l.fields.SHOTS ?? "", assets: [] };
@@ -474,8 +479,19 @@ export async function planVoiceVisuals(o) {
       if (shot.pick) p.assets.push({ shot: shot.shot, url: shot.pick.mediaUrl, page: shot.pick.sourcePageUrl, source: shot.pick.source, title: shot.pick.title, licence: shot.pick.licence, review: shot.review ?? "unreviewed" });
     }
     for (const p of plan) if (!p.assets.length) messages.push(msg("voice.noAsset", { scene: p.sc }));
+    // BIG-6 part 2: every line against the picture that was really chosen (a title that names the line's
+    // subject), and why the refused candidates were refused, by reason. A line whose pictures were all
+    // refused gets the designed graphic of its own facts (step 4), never a repeated generic clip.
+    pictures = pictureAudit({ plan, topic: subject, targets: o.targets });
+    refusals = refusalSummary(media.shots);
+    const graphicOf = new Map(pictures.graphics.map((g) => [g.sc, g]));
+    for (const p of plan) { const g = graphicOf.get(p.sc); if (g) p.graphic = g; }
+    if (pictures.checked) {
+      messages.push(msg("voice.pictureMatch", { matched: pictures.matched, checked: pictures.checked, share: Math.round((pictures.share ?? 0) * 100), stock: Math.round((pictures.stockShare ?? 0) * 100) }));
+      if (pictures.graphics.length) messages.push(msg("voice.pictureLow", { count: pictures.graphics.length, kinds: [...new Set(pictures.graphics.map((g) => g.kind))].join(", ") }));
+    }
   }
-  return { markdown, plan, findings, messages, brainUsed, changedByBrain: [...new Set(changed)], media: media ? media.stats : null, chapterMedia: media, shotScript, crew, crewShots };
+  return { markdown, plan, findings, messages, brainUsed, changedByBrain: [...new Set(changed)], media: media ? media.stats : null, chapterMedia: media, shotScript, crew, crewShots, pictures, refusals };
 }
 
 /** Living beings, faces and things the documented Quran rules keep off screen (titles and tags are all a non-seeing check has). */

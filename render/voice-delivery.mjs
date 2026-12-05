@@ -81,7 +81,7 @@ export function gatherDelivery(o) {
 /**
  * Write the checklist beside the film: out/delivery.json (the studio reads it), out/delivery.md (a person does),
  * and add its "missing: ..." line to the film's report. Never throws.
- * @param {{ out: string, facts: import("../engine/src/delivery.mjs").Facts, thumbnails?: any, shorts?: any[], log?: (l: string) => void }} o
+ * @param {{ out: string, run?: string, facts: import("../engine/src/delivery.mjs").Facts, thumbnails?: any, shorts?: any[], log?: (l: string) => void }} o
  */
 export function writeDelivery(o) {
   const list = deliveryChecklist(o.facts);
@@ -97,6 +97,20 @@ export function writeDelivery(o) {
     list.ok ? "" : list.lineBn,
     "",
   ].join("\n"));
+  // BIG-6 part 2/3: the pictures against the words, in the checklist a person reads (the audit the voice run
+  // made: pictures-plan.json pictures). A film whose lines do not name their pictures says so here.
+  const plan = readJson(join(o.run ?? o.out, "pictures-plan.json"));
+  const audit = plan?.pictures ?? null;
+  if (audit && Number.isFinite(audit.checked) && audit.checked > 0) {
+    const md = readFileSync(join(o.out, "delivery.md"), "utf8");
+    const share = Math.round((audit.share ?? 0) * 100);
+    writeFileSync(join(o.out, "delivery.md"), [md.trimEnd(), "", "## Pictures against the words (BIG-6)", "",
+      `- ${audit.matched} of ${audit.checked} lines show a picture that names them (${share} %; the floor is ${Math.round((audit.floor ?? 0.85) * 100)} %).`,
+      `- Generic stock: ${Math.round((audit.stockShare ?? 0) * 100)} % of the pictures (the best films' share + 10 points = ${Math.round((audit.stockCeiling ?? 0) * 100)} %).`,
+      `- Sources that gave a picture: ${Object.entries(audit.steps ?? {}).filter(([, n]) => n > 0).map(([k, n]) => `${k} ${n}`).join(", ") || "none"}.`,
+      ...(audit.graphics?.length ? [`- ${audit.graphics.length} line(s) carry a designed graphic of their own facts instead of a refused picture.`] : []),
+      ""].join("\n"));
+  }
   // The film's report names it too: "missing: ..." in the warnings, so a report reader cannot miss a gap.
   const reportFile = join(o.out, "film.report.json");
   const report = readJson(reportFile);

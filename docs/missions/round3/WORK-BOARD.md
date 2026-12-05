@@ -7,7 +7,7 @@ job already exists (column 2), WIRE and FIX it; never write a second copy (`scri
 
 | Job | Code that already exists (reuse) | Measured problem (Hyatt 47316881380, Deepwater 47316873219) | Owner |
 |---|---|---|---|
-| Pictures match the words | film-media.mjs, voice-visuals.mjs, asset-rank/rerank.mjs (bank first, #219), eyes (#212), otherEventOf (#220), open-archives-lib.mjs, PR #4 (30 archives, kept unmerged) | slate frames as pictures, other-event footage, generic stock, blank downloads | freebuff BIG-6 (after DEPT PICTURES #233) |
+| Pictures match the words | film-media.mjs, voice-visuals.mjs, asset-rank/rerank.mjs (bank first, #219), eyes (#212), otherEventOf (#220), open-archives-lib.mjs, PR #4 (30 archives, kept unmerged) | slate frames as pictures, other-event footage, generic stock, blank downloads | freebuff BIG-6 — **done in PR (5 Dec)**: the measured visual recipe, the picture audit and the 85 % release rule. Still open: a real film watched frame by frame |
 | Eyes answer (BIG-5-CINEMATIC Part 4) | worker/vision-pool.mjs, render/asset-rank/local-eyes.py | GitHub Models answers "OK" | DEPT PICTURES |
 | Hook, first 30 s, attention, re-hooks | opening-hook.mjs, open-loops.mjs, retention-proxy.mjs (all wired NOWHERE until now), script-agents.mjs audience-first-minute, pacing.mjs, craft-ledger | opens on a garage and graffiti; panel "leaves" changed 0 shots | DEPT HOOK |
 | Boss runs every voice film (CINEMATIC Part 3) | bossism.mjs, supervise.mjs, voice-boss.mjs | Boss round re-plans 0 shots | DEPT HOOK |

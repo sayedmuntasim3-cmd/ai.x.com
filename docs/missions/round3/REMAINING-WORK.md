@@ -7,7 +7,7 @@ AI, a person) works from this file and docs/missions/round3/WORK-BOARD.md. Delet
 
 | # | Missing | Why it blocks 9/10 | Task file | State |
 |---|---|---|---|---|
-| 1 | Right picture for every line + top films' visual recipe measured | 91 of 97 shots were repeated generic clips; the ledger never measured shots/graphics/archive share | BIG-6 | not started |
+| 1 | Right picture for every line + top films' visual recipe measured | 91 of 97 shots were repeated generic clips; the ledger never measured shots/graphics/archive share | BIG-6 | code in (5 Dec): recipe measurement, picture audit, 85 % + stock gate, designed graphic for a refused line. Numbers still need a real film on a machine that can render |
 | 2 | 25 mechanism animations, fx-qc, reel | top films win on the animated failure; we have 3 | BIG-3 | in progress (freebuff) |
 | 3 | Voice sync 0.3 s, brain pool that never goes silent, attention every 5 s | cards/SFX land off the word; brains answer few calls; judge reads contact sheet only | BIG-5 | not started |
 | 4 | Sound 10/10, score card + self-fix autopilot, speed | the platform must score and fix itself with nobody watching | BIG-2 | Part 1 done |

@@ -51,6 +51,8 @@ export const SHOT_CODES = Object.freeze([
   "critic.hold",
   "critic.openBlack",
   "critic.pictureOutOfPlace",
+  // BIG-6 part 3: a shot whose picture does not name its line is re-picked through the picture engine.
+  "critic.pictureMismatch",
 ]);
 
 /** A shot type that needs a picture to draw (a card draws itself). Same list as the critic's. */

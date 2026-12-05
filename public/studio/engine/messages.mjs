@@ -432,6 +432,8 @@ export const MESSAGES = Object.freeze({
   "voice.pacing": { en: (p) => `Free brain pacing: ${p.model} is at its minute's limit, so the next call waits ${p.seconds} s.`, bn: (p) => `ফ্রি ব্রেইন পেসিং: ${p.model} এই মিনিটের সীমায়, তাই পরের কল ${p.seconds} সেকেন্ড অপেক্ষা করবে।` },
   "voice.paidBrainRefused": { en: () => "The paid brain (Claude) is never used for voice films; set GROQ_API_KEY or GEMINI_API_KEY for a free one.", bn: () => "ভয়েস ফিল্মে পেইড ব্রেইন (Claude) কখনো ব্যবহার হয় না; ফ্রি ব্রেইনের জন্য GROQ_API_KEY বা GEMINI_API_KEY দিন।" },
   "voice.assetRefused": { en: (p) => `A picture from ${p.source} was refused: ${p.reason}`, bn: (p) => `${p.source} থেকে একটি ছবি বাদ দেওয়া হয়েছে: ${p.reason}` },
+  "voice.pictureMatch": { en: (p) => `Pictures: ${p.matched} of ${p.checked} lines show a picture that names them (${p.share}%), stock ${p.stock}%.`, bn: (p) => `ছবি: ${p.checked}টি লাইনের ${p.matched}টিতে সেই লাইনের বিষয়ই দেখানো হয়েছে (${p.share}%), স্টক ${p.stock}%।` },
+  "voice.pictureLow": { en: (p) => `${p.count} line(s) have no picture of their own and now carry a designed graphic (${p.kinds}).`, bn: (p) => `${p.count}টি লাইনের নিজস্ব ছবি নেই, সেখানে ডিজাইন করা গ্রাফিক বসেছে (${p.kinds})।` },
   "voice.noAsset": { en: (p) => `No free licensed picture was found for ${p.scene}.`, bn: (p) => `${p.scene}-এর জন্য বিনামূল্যের লাইসেন্সসহ কোনো ছবি পাওয়া যায়নি।` },
   "voice.meaningGap": { en: () => "No translation with a licence that allows its use is bundled, so meanings are not shown.", bn: () => "ব্যবহারের অনুমতিসহ কোনো অনুবাদ সাথে নেই, তাই অর্থ দেখানো হচ্ছে না।" },
   // Voice mastering: what was measured

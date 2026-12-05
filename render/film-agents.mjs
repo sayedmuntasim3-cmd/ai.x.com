@@ -12,12 +12,15 @@
  *   editing-intro-outro             the opening held on black; a hard stop with no fade-out
  *   animation-diagram-builder       a designed card with nothing drawn on it, or text cut at the edge
  *   cinematography-visual-metaphor  a picture that belongs to another part of the story (render/film-agents.mjs, storyPlace)
+ *   quality-picture-match           the picture does not name the line spoken over it, or the film leans on generic stock
+ *                                   (render/film-agents.mjs, pictureMatch; the rule is engine/src/picture-engine.mjs matchGate)
  *
  * What is measured beyond this (full frame, logos, repeats, empty black cards) stays in render/picture-taste.mjs;
  * nothing there is loosened. All the numbers below are new checks, none replaces a threshold of the critic.
  */
 import { spawn } from "node:child_process";
 import { voidMask } from "./picture-taste.mjs";
+import { matchGate, pictureAudit } from "../engine/src/picture-engine.mjs";
 
 export const AGENT_LIMITS = Object.freeze({
   /** A framed picture whose edge runs at least this steep (rise over run) is tilted (3 degrees). */
@@ -362,4 +365,32 @@ export function storyPlace(shots, lines, o = {}) {
     if (away.length && !away.some((w) => everywhere.includes(w))) findings.push({ shot: String(s.id), code: "critic.pictureOutOfPlace", severity: "block", reason: `shows "${String(s.subject).slice(0, 60)}" but the lines around it say nothing of ${away.slice(0, 2).join(" or ")}; that is said much later or earlier in the film` });
   }
   return { role: "cinematography-visual-metaphor", file: "render/film-agents.mjs", pass: !findings.some((f) => f.severity === "block"), checked, findings };
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// quality-picture-match (BIG-6 part 3): does every picture name the line spoken over it?
+
+/**
+ * The picture audit as one agent's report: the film's matched share against the 85 % floor, and its stock
+ * share against the best films' measured share. The block findings go into agents-plan.json (the renderer's
+ * `--run` reads them into the critic), so a film whose pictures do not match does not reach release; the
+ * per-scene misses are warnings, and render/autofix.mjs re-picks the named scenes through the picture engine.
+ * @param {{ sc: string, narration?: string, assets?: any[] }[]} plan the pictures plan (pictures-plan.json plan[])
+ * @param {{ topic?: string, targets?: any, misses?: number }} [o]
+ */
+export function pictureMatch(plan, o = {}) {
+  const audit = pictureAudit({ plan, topic: o.topic, targets: o.targets });
+  const gate = matchGate(audit);
+  const misses = audit.misses.slice(0, o.misses ?? 12).map((m) => ({ shot: m.sc, code: "critic.pictureMismatch", severity: /** @type {const} */ ("warn"), reason: `${m.said ? `the line says "${m.said}"` : "the line"}: ${m.why} (shown: ${m.picture})` }));
+  return {
+    role: "quality-picture-match",
+    file: "render/film-agents.mjs",
+    pass: gate.pass,
+    checked: audit.checked,
+    findings: [
+      ...gate.findings.map((f) => ({ shot: "film", code: f.code, severity: /** @type {const} */ ("block"), reason: f.reason })),
+      ...misses,
+    ],
+    audit,
+  };
 }
