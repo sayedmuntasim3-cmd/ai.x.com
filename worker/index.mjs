@@ -47,6 +47,7 @@
 import { WorkflowEntrypoint } from "cloudflare:workers";
 import { NonRetryableError } from "cloudflare:workflows";
 import { quotaAwareStep, watchFetch } from "./quota-step.mjs";
+import { siteLock } from "./site-lock.mjs";
 
 /** Nights a film may sleep for Gemini's free daily quota before it stops. */
 const MAX_QUOTA_NIGHTS = 7;
@@ -268,6 +269,9 @@ export default {
   /** @param {Request} request @param {any} env */
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    // The site lock (worker/site-lock.mjs): every page asks for the studio key while SITE_LOCK is not "off".
+    const locked = await siteLock(request, url, env);
+    if (locked) return locked;
     if (!url.pathname.startsWith("/api/")) return env.ASSETS.fetch(request);
     try {
       const media = await handleMedia(request, url, env, { waitUntil: ctx?.waitUntil ? (p) => ctx.waitUntil(p) : undefined });
