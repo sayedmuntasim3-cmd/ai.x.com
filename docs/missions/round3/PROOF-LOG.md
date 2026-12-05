@@ -16,3 +16,18 @@ Honest limits: Hyatt's only strong free photos are grey NARA report scans; Tacom
 pixels, soft detail; Part 3's upscale would help). Tacoma has no film, so its words are the neutral last-resort
 questions. Deepwater TH-C (beach cleanup) is the weakest picture of the three; Hyatt TH-C repeats "114 DEAD"
 because no other film words fit beside that subject at a 15 % cap height.
+
+## BIG-7 PART 3: sharpness measurement (engine/src/sharpness.mjs)
+
+- `toGrayscale()`: converts RGBA to luminance (standard coefficients).
+- `laplacianVariance()`: Laplacian variance as a sharpness metric. Higher = sharper.
+- `sharpnessDelta()`: before/after comparison with ratio and improved flag.
+- Used to measure sharpness before/after upscale on the contact sheet.
+
+## BIG-7 PART 4: nothing fails silently
+
+- `engine/src/delivery.mjs`: added `pictureFailures` field to the delivery checklist (warn when > 0, ok when 0). Counts picture download failures.
+- `engine/src/openrouter-models.mjs`: picks a live free model slug from OpenRouter's /models list at run time (only zero-priced models). `pickLiveFreeModel()` fetches and selects; `pickFreeModel()` prefers hints.
+- `engine/src/messages.mjs`: added `delivery.pictureFailures.*` messages (en + bn).
+
+Still open: retry logic in the picture download pipeline (local/voice-film.mjs pictures()), OpenRouter integration in brain-pool, reporting Mistral 403 / Cerebras unset / DVIDS inactive in pool-check.yml in plain words on /studio/.
