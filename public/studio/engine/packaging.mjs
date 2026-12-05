@@ -490,6 +490,9 @@ export function thumbnailPlan(brief, o) {
   /** @type {string[]} */
   const unmeasured = [];
   if (!Number.isFinite(o.subjectPct)) unmeasured.push("subject-min");
+  // The hero rules (BIG-7 PART 2) need the drawn frame's boxes: a brief has none, so they are unmeasured here and
+  // render/thumb-compose.mjs `composeHero` measures them on the real thumbnail (checkThumbnailPlan, strict).
+  unmeasured.push("subject-box", "words-off-subject", "cap-height", "ring-on-failure", "source-sharp", "edge-drawing");
   const plan = {
     words,
     wordHeightPct: Number.isFinite(o.wordHeightPct) ? Number(o.wordHeightPct) : floorPct,
