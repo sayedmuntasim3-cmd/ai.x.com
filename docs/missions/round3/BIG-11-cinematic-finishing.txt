@@ -1,0 +1,72 @@
+ONE BIG TASK: THE FINISH THAT MAKES A FILM LOOK EXPENSIVE: GRADE, TEXTURE, MOTION, TYPE, TRANSITIONS, CAPTIONS
+Repo: sayedmuntasim3-cmd/ai.x.com. Latest main. Read CLAUDE.md, docs/AGENT_MAP.md, WORK-BOARD.md, REMAINING-WORK.md, WORLD-CLASS-ANALYSIS.md first.
+Parts in order, one PR each, never stop between parts. PR, CI green, preview 200 on /, /studio/ and /api/health, merge, check production.
+Delete nothing. Free only. Never lower a threshold. Never change the landing look.
+REUSE FIRST, and extend; never write a second copy:
+- render/look.mjs ("one grade, never a second copy");
+- engine/src/motion.mjs (easeExpr fixed in #226);
+- render/render-film.mjs;
+- render/graphics/templates.mjs and from-shot.mjs (cards, callouts, lower thirds);
+- engine/src/subtitles.mjs (srt);
+- render/shorts.mjs;
+- render/film-agents.mjs (measures).
+Do this after BIG-2 (sound/score card) so each change shows on the one score card.
+
+WHY
+- Even with the right pictures, a film looks cheap without the finish the top channels apply to every frame: an era-true grade, gentle texture, motion that breathes, type that feels designed, transitions that carry meaning, and phone-first captions on Shorts.
+
+PART 1. Grade and texture by era (extend look.mjs)
+- Era looks, chosen by the picture's date (bank/archive metadata):
+  - 1880-1940: sepia/mono, grain, soft vignette;
+  - 1940-1980: faded colour, grain;
+  - 1980-2005: light video softness;
+  - modern: clean.
+- Modern footage gets one consistent documentary grade. Our own graphics stay clean.
+- Never alter what a historical picture shows. The grade is gentle and measured (no crushed blacks, skin tones safe).
+- Match the exposure and white balance across neighbouring shots (measured luma/chroma), so cuts do not jump.
+
+PART 2. Motion that breathes
+- Ken Burns on every still, with the direction chosen by the picture's content (toward the subject box from the eyes or the saliency).
+- Speed scaled to the line's energy.
+- Gentle handheld drift on calm modern shots.
+- A small camera shake and flash frame on impact SFX (the collapse, the explosion), synced to the sound hit within 0.1 s.
+- Speed ramps on real footage at the reveal (slow motion for the failure moment).
+- The 2.5D parallax from BIG-7 Part 3 on key stills.
+
+PART 3. Type, cards and transitions with meaning
+- One designed type system:
+  - lower thirds for people and places;
+  - date stamps;
+  - number counters that roll to the spoken number;
+  - quote cards from reports;
+  - chapter title cards matching the thumbnail style (engine/data/thumbnail-style.json palette).
+- Animated in and out, never static text on black.
+- Transitions:
+  - a hard cut by default;
+  - a match cut where two shots share a shape;
+  - a whip or flash only on accents;
+  - a map zoom between places;
+  - a "time jump" wipe with the date on a flashback;
+  - a dip to black only at chapter ends.
+- Measure the transition count against the BIG-6 targets. Too many is as bad as too few.
+
+PART 4. Captions and Shorts, phone-first
+- Main film: the srt stays exact (word timings).
+- Shorts:
+  - burned-in word-by-word captions, large, in the safe zone, with the key word highlighted in the accent colour;
+  - the hook line in the first 1 s;
+  - a vertical crop that follows the subject (saliency), not a centre crop;
+  - a loop-friendly ending;
+  - a 30-59 s length cut on sentence ends.
+- Score each Short on the same card.
+
+PART 5. Proof
+- Run real voice films for Hyatt and Deepwater, plus their 3 Shorts.
+- Look at every frame of the contact sheet and the first 60 s, and compare with a top channel's equivalent minute.
+- Write docs/missions/round3/FINISH-LOG.md with measured numbers: exposure jumps between cuts, still shots without motion, impact shots without shake, cards without animation, Shorts caption coverage.
+- Update AGENT_MAP.md and the WORK-BOARD.
+- Checks: npm test; cd engine && npm run typecheck; npm run check; cd engine && npm run sync.
+
+DONE MEANS
+- Every frame has the finish: era grade, motion, designed type, meaningful transitions, phone-first Shorts.
+- All of it is measured on the score card. The PRs are merged with production checked.

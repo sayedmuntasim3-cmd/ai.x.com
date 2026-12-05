@@ -70,7 +70,8 @@ test("a voiceover film with no S7 pack gets three 1280x720 thumbnails from its o
   const dir = mkdtempSync(join(tmpdir(), "vthumb-"));
   try {
     const film = join(dir, "film.mp4");
-    execFileSync("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", "mandelbrot=size=1280x720:rate=10", "-t", "70", "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", film]);
+    // A 1080p film whose frames have one clear subject (a wreck-coloured block with detail) on a plain ground.
+    execFileSync("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", "color=c=0x2a3440:s=1920x1080:rate=10", "-vf", "drawbox=x=1000:y=0:w=900:h=1080:c=0xd2691e:t=fill,drawbox=x=1380:y=420:w=120:h=120:c=0xffffff:t=fill,drawbox=x=1040:y=40:w=820:h=1000:c=0x5a3010:t=10,drawbox=x=1100:y=100:w=700:h=880:c=0x5a3010:t=10,eq=brightness=0.25*sin(t/5):eval=frame,noise=alls=10:allf=t", "-t", "70", "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", film]);
     const run = join(dir, "run");
     const out = join(dir, "out");
     mkdirSync(run);
@@ -92,6 +93,13 @@ test("a voiceover film with no S7 pack gets three 1280x720 thumbnails from its o
     assert.ok(written.thumbnails.every((x) => !/TEST LIED/.test(x.words)), "never the generic placeholder words");
     // Three different pictures: the frames come from three different scenes of the film.
     assert.equal(new Set(written.thumbnails.map((x) => x.frameFrom)).size, 3);
+    // Every one measured against the hero rules (BIG-7 PART 2).
+    for (const x of written.thumbnails) {
+      assert.ok(x.subjectPct >= 50, `${x.id} subject ${x.subjectPct}%`);
+      assert.ok(x.capHeightPct >= 15, `${x.id} cap ${x.capHeightPct}%`);
+      assert.ok(x.sourcePx >= 1280, `${x.id} ${x.sourcePx} source px`);
+      assert.equal(x.plan.edgeDrawing, false);
+    }
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

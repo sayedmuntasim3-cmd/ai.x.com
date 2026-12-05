@@ -152,7 +152,7 @@ test("every thumbnail is scored against the channel's signature style before it 
   assert.ok(unsourced.broken.some((b) => b.id === "no-datum-without-source"));
   // A subject share nobody measured is unmeasured, never a pass and never a failure.
   const unmeasured = thumbnailStyleCheck({ words: "THE WELL PASSED" }, { style, title: "Deepwater" });
-  assert.deepEqual(unmeasured.unmeasured, ["subject-min"]);
+  assert.deepEqual(unmeasured.unmeasured, ["subject-min", "subject-box", "words-off-subject", "cap-height", "ring-on-failure", "source-sharp", "edge-drawing"]);
   assert.equal(unmeasured.ok, true);
   // A small subject is a real failure when it was measured.
   assert.ok(thumbnailStyleCheck({ words: "THE WELL PASSED" }, { style, title: "Deepwater", wordHeightPct: 20, subjectPct: 12 }).broken.some((b) => b.id === "subject-min"));

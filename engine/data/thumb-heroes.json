@@ -1,0 +1,240 @@
+{
+ "version": 1,
+ "about": "The hero pictures of each bank topic for its thumbnails (BIG-7 PART 2, 5 Dec 2026). Each one is a TRUE, free picture on Wikimedia Commons, looked at by a person. 'subject' is the box of the dramatic subject, 'use' the usable part (a scan's paper border and 'Fig.' label cut away), 'failure' the failure the picture itself shows (the ring goes there); all in fractions of the picture. An entry without boxes is measured by render/thumb-compose.mjs (saliency) and must still pass every rule. 'prefix' + 'search' find a file whose full title is long.",
+ "topics": {
+  "deepwater-horizon": {
+   "aliases": [
+    "deepwater horizon",
+    "macondo",
+    "bp oil spill",
+    "gulf oil spill"
+   ],
+   "heroes": [
+    {
+     "title": "Deepwater Horizon offshore drilling unit on fire 2010.jpg",
+     "role": "event",
+     "subject": {
+      "x0": 0.35,
+      "y0": 0.15,
+      "x1": 0.8,
+      "y1": 0.88
+     },
+     "failure": {
+      "x": 0.55,
+      "y": 0.48,
+      "box": {
+       "x0": 0.45,
+       "y0": 0.2,
+       "x1": 0.65,
+       "y1": 0.62
+      },
+      "what": "the fire at the derrick"
+     }
+    },
+    {
+     "title": "Deepwater Horizon offshore drilling unit on fire.jpg",
+     "role": "event"
+    },
+    {
+     "title": "Deepwater Horizon fire 2010-04-21.jpg",
+     "role": "event"
+    },
+    {
+     "title": "100421-G-XXXXL- 003 - Deepwater Horizon fire.jpg",
+     "role": "event"
+    }
+   ]
+  },
+  "hyatt-regency-walkway": {
+   "aliases": [
+    "hyatt regency",
+    "hyatt walkway",
+    "kansas city walkway",
+    "skywalk collapse"
+   ],
+   "heroes": [
+    {
+     "title": "Figure 5.6 - NARA - 70172359.jpg",
+     "role": "detail",
+     "use": {
+      "x0": 0.075,
+      "y0": 0.105,
+      "x1": 0.92,
+      "y1": 0.878
+     },
+     "subject": {
+      "x0": 0.21,
+      "y0": 0.36,
+      "x1": 0.925,
+      "y1": 0.775
+     },
+     "failure": {
+      "x": 0.42,
+      "y": 0.6,
+      "box": {
+       "x0": 0.33,
+       "y0": 0.45,
+       "x1": 0.52,
+       "y1": 0.75
+      },
+      "what": "the crushed corner of the fallen walkway"
+     }
+    },
+    {
+     "title": "Figure 5.30 a - NARA - 70172364.jpg",
+     "role": "detail",
+     "use": {
+      "x0": 0.06,
+      "y0": 0.06,
+      "x1": 0.95,
+      "y1": 0.875
+     },
+     "subject": {
+      "x0": 0.06,
+      "y0": 0.53,
+      "x1": 0.905,
+      "y1": 0.83
+     },
+     "failure": {
+      "x": 0.5,
+      "y": 0.7,
+      "box": {
+       "x0": 0.38,
+       "y0": 0.6,
+       "x1": 0.62,
+       "y1": 0.8
+      },
+      "what": "the collapsed walkway's crushed box beam"
+     }
+    },
+    {
+     "title": "Figure 5.7 - NARA - 70172360.jpg",
+     "role": "mechanism",
+     "use": {
+      "x0": 0.11,
+      "y0": 0.09,
+      "x1": 0.89,
+      "y1": 0.87
+     },
+     "subject": {
+      "x0": 0.12,
+      "y0": 0.1,
+      "x1": 0.6,
+      "y1": 0.55
+     },
+     "failure": {
+      "x": 0.55,
+      "y": 0.2,
+      "box": {
+       "x0": 0.45,
+       "y0": 0.1,
+       "x1": 0.65,
+       "y1": 0.32
+      },
+      "what": "the hanger rod's nut pulled into the box beam"
+     }
+    },
+    {
+     "title": "Figure 5.4 - NARA - 70172329.jpg",
+     "role": "place"
+    }
+   ]
+  },
+  "tacoma-narrows": {
+   "aliases": [
+    "tacoma narrows",
+    "galloping gertie"
+   ],
+   "heroes": [
+    {
+     "prefix": "VERTICAL AND TORSIONAL OSCILLATIONS, 3-4 VIEW",
+     "search": "\"VERTICAL AND TORSIONAL OSCILLATIONS\" Tacoma Narrows",
+     "role": "event",
+     "use": {
+      "x0": 0.08,
+      "y0": 0.1,
+      "x1": 0.86,
+      "y1": 0.8
+     },
+     "subject": {
+      "x0": 0.08,
+      "y0": 0.5,
+      "x1": 0.86,
+      "y1": 0.8
+     },
+     "failure": {
+      "x": 0.69,
+      "y": 0.58,
+      "box": {
+       "x0": 0.6,
+       "y0": 0.5,
+       "x1": 0.78,
+       "y1": 0.68
+      },
+      "what": "the deck twisting up"
+     }
+    },
+    {
+     "prefix": "VERTICAL AND TORSIONAL MOTION VIEWED FROM EAST TOWER",
+     "search": "\"VERTICAL AND TORSIONAL MOTION\" Tacoma Narrows",
+     "role": "event",
+     "use": {
+      "x0": 0.07,
+      "y0": 0.12,
+      "x1": 0.81,
+      "y1": 0.8
+     },
+     "subject": {
+      "x0": 0.07,
+      "y0": 0.45,
+      "x1": 0.81,
+      "y1": 0.8
+     },
+     "failure": {
+      "x": 0.48,
+      "y": 0.55,
+      "box": {
+       "x0": 0.38,
+       "y0": 0.46,
+       "x1": 0.58,
+       "y1": 0.64
+      },
+      "what": "the deck tilted under the abandoned car"
+     }
+    },
+    {
+     "prefix": "VERTICAL OSCILLATIONS, 3-4 VIEW",
+     "search": "\"VERTICAL OSCILLATIONS\" Tacoma Narrows 16MM",
+     "role": "event",
+     "use": {
+      "x0": 0.07,
+      "y0": 0.18,
+      "x1": 0.86,
+      "y1": 0.9
+     },
+     "subject": {
+      "x0": 0.06,
+      "y0": 0.6,
+      "x1": 0.55,
+      "y1": 0.9
+     },
+     "failure": {
+      "x": 0.3,
+      "y": 0.68,
+      "box": {
+       "x0": 0.18,
+       "y0": 0.6,
+       "x1": 0.45,
+       "y1": 0.8
+      },
+      "what": "the deck rising in a wave"
+     }
+    },
+    {
+     "title": "Tacoma Narrows still.png",
+     "role": "event"
+    }
+   ]
+  }
+ }
+}
