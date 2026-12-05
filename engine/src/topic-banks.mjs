@@ -172,7 +172,7 @@ export const BANK_TOPICS = Object.freeze([
     year: "1981",
     place: "Kansas City",
     things: ["walkway", "hanger rod", "atrium", "hotel"],
-    commonsCategories: ["Category:Hyatt Regency walkway collapse", "Category:Hyatt Regency Kansas City"],
+    commonsCategories: ["Category:Hyatt Regency walkway collapse", "Category:US National Archives series: Records Relating to the Kansas City Hyatt Regency Walkway Collapse", "Category:Hyatt Regency Kansas City"],
     // "Hyatt Regency" names 200 hotels (the bank held Casablanca, Okinawa, Lake Tahoe): a picture is this event only
     // when its own record also says one of these ("kansas city" or "crown center" alone let in Ford's 1976 convention contact sheets; "walkway" alone, Columbus).
     mustSay: ["walkway collapse", "collapsed walkway", "hyatt regency walkway", "skywalk", "hyatt regency kansas city"],
