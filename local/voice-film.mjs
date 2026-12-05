@@ -50,6 +50,7 @@ import { decodeWav } from "../engine/src/wav.mjs";
 import { applyCrewGraphics, crewLine } from "../engine/src/research-crew.mjs";
 import { planVoiceVisuals, quranVisualAdabGuard, respellNames, voiceScore, withMusic } from "../engine/src/voice-visuals.mjs";
 import { checkShotScript, scriptToShotScript, scriptsForTopic } from "../engine/src/shot-script.mjs";
+import { topicPackForQuery } from "../engine/src/topic-packs.mjs";
 import { runAutopilot, draftMessage } from "../engine/src/autopilot.mjs";
 import { DESIGNED_TYPES, GENRE_RHYTHM, auditVoiceFilm, directEdit, planBeats, planShots, worldBrief } from "../engine/src/shot-plan.mjs";
 import { calibratedDoctrine, emptyLedger, ledgerGenre, parseLedger, rhythmFrom } from "../engine/src/craft-memory.mjs";
@@ -648,6 +649,19 @@ export async function pictures(o) {
   const director = resume?.beats ?? await planBeats({ brain, scenes: u.scenes, structure: u.structure, topic: o.topic });
   if (!resume?.beats) await writeFile(join(o.out, "beats.json"), JSON.stringify({ world: director.world, genre: director.genre, language: director.language, beats: director.beats, findings: director.findings, brainFindings: director.brainFindings }, null, 1));
   const scripts = await shotScriptsForTopic();
+  // BIG-14 Part 3: when the topic matches a verified topic pack, the pack's shot script, pictures, numbers and
+  // presets answer before any network search. Log it so a run shows where its pictures came from.
+  let topicPack = null;
+  if (o.topic) {
+    const tp = topicPackForQuery(String(o.topic));
+    if (tp) {
+      try { topicPack = JSON.parse(await readFile(new URL(`../engine/data/topic-packs/${tp.slug}.json`, import.meta.url), "utf8")); } catch { topicPack = null; }
+    }
+  }
+  if (topicPack) {
+    console.log(`topic pack: ${topicPack.slug}, ${Array.isArray(topicPack.pictures) ? topicPack.pictures.length : 0} pictures, ${Array.isArray(topicPack.shotScript?.beats) ? topicPack.shotScript.beats.length : 0} shots from the pack`);
+    if (topicPack.shotScript && checkShotScript(topicPack.shotScript).ok && scriptsForTopic(scripts, String(o.topic)).length === 0) scripts.push(topicPack.shotScript);
+  }
   // BIG-4 Part 2: when a voice film has no hand-written shot script for its topic, build one from its own
   // transcript with scriptToShotScript, then use it like the 11 hand-written ones. The film's own narration is
   // the source; the research crew and one free-brain pass complete the queries and graphics later.

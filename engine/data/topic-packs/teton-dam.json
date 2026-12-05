@@ -1,0 +1,2552 @@
+{
+  "version": 1,
+  "slug": "teton-dam",
+  "topic": "teton-dam",
+  "title": "The Teton Dam",
+  "builtAt": "2026-12-05T11:01:58.247Z",
+  "pictures": [
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=Teton%20Dam",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=Teton%20Dam",
+      "caption": "Teton Dam",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=Teton%20Dam%20failure%201976",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=Teton%20Dam%20failure%201976",
+      "caption": "Teton Dam failure 1976",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=Teton%20Dam%20breach",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=Teton%20Dam%20breach",
+      "caption": "Teton Dam breach",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=Rexburg%20Idaho%20flood%201976",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=Rexburg%20Idaho%20flood%201976",
+      "caption": "Rexburg Idaho flood 1976",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=Teton%20River%20Idaho",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=Teton%20River%20Idaho",
+      "caption": "Teton River Idaho",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=Bureau%20of%20Reclamation%20Teton%20Dam",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=Bureau%20of%20Reclamation%20Teton%20Dam",
+      "caption": "Bureau of Reclamation Teton Dam",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=Teton%20Dam%20construction%201975",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=Teton%20Dam%20construction%201975",
+      "caption": "Teton Dam construction 1975",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=Teton%20Dam%20reservoir",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=Teton%20Dam%20reservoir",
+      "caption": "Teton Dam reservoir",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=Saturday%20June%20Idaho%20morning%20The%20Teton%20Dam",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=Saturday%20June%20Idaho%20morning%20The%20Teton%20Dam",
+      "caption": "Saturday June Idaho morning The Teton Dam",
+      "kind": "document",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Teton%20Dam%20Saturday%20June",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Teton%20Dam%20Saturday%20June",
+      "caption": "The Teton Dam Saturday June",
+      "kind": "document",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=Saturday%20June%20Idaho%201976",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=Saturday%20June%20Idaho%201976",
+      "caption": "Saturday June Idaho 1976",
+      "kind": "document",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=morning%20Teton%20Dam%2C%20Idaho",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=morning%20Teton%20Dam%2C%20Idaho",
+      "caption": "morning Teton Dam, Idaho",
+      "kind": "document",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=Teton%20Dam%20flood%20victims%201976",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=Teton%20Dam%20flood%20victims%201976",
+      "caption": "Teton Dam flood victims 1976",
+      "kind": "callout",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=Teton%20Dam%20flood%20livestock",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=Teton%20Dam%20flood%20livestock",
+      "caption": "Teton Dam flood livestock",
+      "kind": "callout",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Teton%20Dam%20lunchtime",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Teton%20Dam%20lunchtime",
+      "caption": "The Teton Dam lunchtime",
+      "kind": "callout",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=Teton%20Dam%20failure%201976%20lunchtime",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=Teton%20Dam%20failure%201976%20lunchtime",
+      "caption": "Teton Dam failure 1976 lunchtime",
+      "kind": "callout",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=Eleven%20people%20livestock%20The%20Teton%20Dam",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=Eleven%20people%20livestock%20The%20Teton%20Dam",
+      "caption": "Eleven people livestock The Teton Dam",
+      "kind": "archive-video",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Teton%20Dam%20Eleven",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Teton%20Dam%20Eleven",
+      "caption": "The Teton Dam Eleven",
+      "kind": "archive-video",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=Eleven%20people%201976",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=Eleven%20people%201976",
+      "caption": "Eleven people 1976",
+      "kind": "archive-video",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=livestock%20Teton%20Dam%2C%20Idaho",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=livestock%20Teton%20Dam%2C%20Idaho",
+      "caption": "livestock Teton Dam, Idaho",
+      "kind": "archive-video",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Teton%20Dam%20filling",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Teton%20Dam%20filling",
+      "caption": "The Teton Dam filling",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=Teton%20Dam%20breach%20filling",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=Teton%20Dam%20breach%20filling",
+      "caption": "Teton Dam breach filling",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=river%20flooding%20farmland%201976",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=river%20flooding%20farmland%201976",
+      "caption": "river flooding farmland 1976",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Teton%20Dam%20Teton%20dollars%20The%20Teton%20Dam",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Teton%20Dam%20Teton%20dollars%20The%20Teton%20Dam",
+      "caption": "The Teton Dam Teton dollars The Teton Dam",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Teton%20Dam%20The%20Teton%20Dam",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Teton%20Dam%20The%20Teton%20Dam",
+      "caption": "The Teton Dam The Teton Dam",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Teton%20Dam%20Teton%201976",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Teton%20Dam%20Teton%201976",
+      "caption": "The Teton Dam Teton 1976",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=dollars%20Teton%20Dam%2C%20Idaho",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=dollars%20Teton%20Dam%2C%20Idaho",
+      "caption": "dollars Teton Dam, Idaho",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=failure%20federal%20government%20The%20Teton%20Dam",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=failure%20federal%20government%20The%20Teton%20Dam",
+      "caption": "failure federal government The Teton Dam",
+      "kind": "archive-video",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Teton%20Dam%20failure",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Teton%20Dam%20failure",
+      "caption": "The Teton Dam failure",
+      "kind": "archive-video",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=failure%20federal%201976",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=failure%20federal%201976",
+      "caption": "failure federal 1976",
+      "kind": "archive-video",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=government%20Teton%20Dam%2C%20Idaho",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=government%20Teton%20Dam%2C%20Idaho",
+      "caption": "government Teton Dam, Idaho",
+      "kind": "archive-video",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=Total%20damage%20estimates%20The%20Teton%20Dam",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=Total%20damage%20estimates%20The%20Teton%20Dam",
+      "caption": "Total damage estimates The Teton Dam",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Teton%20Dam%20Total",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Teton%20Dam%20Total",
+      "caption": "The Teton Dam Total",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=Total%20damage%201976",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=Total%20damage%201976",
+      "caption": "Total damage 1976",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=estimates%20Teton%20Dam%2C%20Idaho",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=estimates%20Teton%20Dam%2C%20Idaho",
+      "caption": "estimates Teton Dam, Idaho",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Teton%20Dam%20wrong",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Teton%20Dam%20wrong",
+      "caption": "The Teton Dam wrong",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=Bureau%20of%20Reclamation%20Teton%20Dam%20construction%20wrong",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=Bureau%20of%20Reclamation%20Teton%20Dam%20construction%20wrong",
+      "caption": "Bureau of Reclamation Teton Dam construction wrong",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=bulldozer%20in%20flood%20water%201976",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=bulldozer%20in%20flood%20water%201976",
+      "caption": "bulldozer in flood water 1976",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=answer%20starts%20ground%20The%20Teton%20Dam",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=answer%20starts%20ground%20The%20Teton%20Dam",
+      "caption": "answer starts ground The Teton Dam",
+      "kind": "archive-video",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Teton%20Dam%20answer",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Teton%20Dam%20answer",
+      "caption": "The Teton Dam answer",
+      "kind": "archive-video",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=answer%20starts%201976",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=answer%20starts%201976",
+      "caption": "answer starts 1976",
+      "kind": "archive-video",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=ground%20Teton%20Dam%2C%20Idaho",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=ground%20Teton%20Dam%2C%20Idaho",
+      "caption": "ground Teton Dam, Idaho",
+      "kind": "archive-video",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Teton%20Dam%20project",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Teton%20Dam%20project",
+      "caption": "The Teton Dam project",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=Rexburg%20Idaho%20flood%201976%20project",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=Rexburg%20Idaho%20flood%201976%20project",
+      "caption": "Rexburg Idaho flood 1976 project",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=earthen%20dam%20embankment%201976",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=earthen%20dam%20embankment%201976",
+      "caption": "earthen dam embankment 1976",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=Bureau%20of%20Reclamation%20Teton%20Dam%20construction",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=Bureau%20of%20Reclamation%20Teton%20Dam%20construction",
+      "caption": "Bureau of Reclamation Teton Dam construction",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Teton%20Dam%20Teton%20built%20The%20Teton%20Dam",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Teton%20Dam%20Teton%20built%20The%20Teton%20Dam",
+      "caption": "The Teton Dam Teton built The Teton Dam",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Teton%20Dam%20The%20Teton%20Dam%201976",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Teton%20Dam%20The%20Teton%20Dam%201976",
+      "caption": "The Teton Dam The Teton Dam 1976",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Teton%20Dam%20Teton%201976%201976",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Teton%20Dam%20Teton%201976%201976",
+      "caption": "The Teton Dam Teton 1976 1976",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=built%20Teton%20Dam%2C%20Idaho",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=built%20Teton%20Dam%2C%20Idaho",
+      "caption": "built Teton Dam, Idaho",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=Bureau%20Reclamation%20Teton%20River%20The%20Teton%20Dam",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=Bureau%20Reclamation%20Teton%20River%20The%20Teton%20Dam",
+      "caption": "Bureau Reclamation Teton River The Teton Dam",
+      "kind": "archive-video",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Teton%20Dam%20Bureau",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Teton%20Dam%20Bureau",
+      "caption": "The Teton Dam Bureau",
+      "kind": "archive-video",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=Bureau%20Reclamation%201976",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=Bureau%20Reclamation%201976",
+      "caption": "Bureau Reclamation 1976",
+      "kind": "archive-video",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=Teton%20River%20Teton%20Dam%2C%20Idaho",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=Teton%20River%20Teton%20Dam%2C%20Idaho",
+      "caption": "Teton River Teton Dam, Idaho",
+      "kind": "archive-video",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=Congress%20authorized%20The%20Teton%20Dam",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=Congress%20authorized%20The%20Teton%20Dam",
+      "caption": "Congress authorized The Teton Dam",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Teton%20Dam%20Congress",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Teton%20Dam%20Congress",
+      "caption": "The Teton Dam Congress",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=Congress%20authorized%201976",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=Congress%20authorized%201976",
+      "caption": "Congress authorized 1976",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=Teton%20Dam%20failure%201976%20Congress",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=Teton%20Dam%20failure%201976%20Congress",
+      "caption": "Teton Dam failure 1976 Congress",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=Teton%20Dam%20reservoir%20aerial",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=Teton%20Dam%20reservoir%20aerial",
+      "caption": "Teton Dam reservoir aerial",
+      "kind": "callout",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=earthen%20creating%20reservoir%20The%20Teton%20Dam",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=earthen%20creating%20reservoir%20The%20Teton%20Dam",
+      "caption": "earthen creating reservoir The Teton Dam",
+      "kind": "callout",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Teton%20Dam%20earthen",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Teton%20Dam%20earthen",
+      "caption": "The Teton Dam earthen",
+      "kind": "callout",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=earthen%20creating%201976",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=earthen%20creating%201976",
+      "caption": "earthen creating 1976",
+      "kind": "callout",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=reservoir%20Teton%20Dam%2C%20Idaho",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=reservoir%20Teton%20Dam%2C%20Idaho",
+      "caption": "reservoir Teton Dam, Idaho",
+      "kind": "callout",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=control%20spring%20runoff%20The%20Teton%20Dam",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=control%20spring%20runoff%20The%20Teton%20Dam",
+      "caption": "control spring runoff The Teton Dam",
+      "kind": "archive-video",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Teton%20Dam%20control",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Teton%20Dam%20control",
+      "caption": "The Teton Dam control",
+      "kind": "archive-video",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=control%20spring%201976",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=control%20spring%201976",
+      "caption": "control spring 1976",
+      "kind": "archive-video",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=runoff%20Teton%20Dam%2C%20Idaho",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=runoff%20Teton%20Dam%2C%20Idaho",
+      "caption": "runoff Teton Dam, Idaho",
+      "kind": "archive-video",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=everyone%20wanted%20The%20Teton%20Dam",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=everyone%20wanted%20The%20Teton%20Dam",
+      "caption": "everyone wanted The Teton Dam",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Teton%20Dam%20everyone",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Teton%20Dam%20everyone",
+      "caption": "The Teton Dam everyone",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=everyone%20wanted%201976",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=everyone%20wanted%201976",
+      "caption": "everyone wanted 1976",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=Teton%20Dam%20breach%20everyone",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=Teton%20Dam%20breach%20everyone",
+      "caption": "Teton Dam breach everyone",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=Teton%20Dam%20lawsuit%201971",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=Teton%20Dam%20lawsuit%201971",
+      "caption": "Teton Dam lawsuit 1971",
+      "kind": "document",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=Teton%20Dam%20environmental%20review",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=Teton%20Dam%20environmental%20review",
+      "caption": "Teton Dam environmental review",
+      "kind": "document",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=environmental%20groups%20The%20Teton%20Dam",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=environmental%20groups%20The%20Teton%20Dam",
+      "caption": "environmental groups The Teton Dam",
+      "kind": "document",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Teton%20Dam%20environmental",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Teton%20Dam%20environmental",
+      "caption": "The Teton Dam environmental",
+      "kind": "document",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=environmental%20groups%201976",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=environmental%20groups%201976",
+      "caption": "environmental groups 1976",
+      "kind": "document",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=questioned%20economics%20environmental%20The%20Teton%20Dam",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=questioned%20economics%20environmental%20The%20Teton%20Dam",
+      "caption": "questioned economics environmental The Teton Dam",
+      "kind": "archive-video",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Teton%20Dam%20questioned",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Teton%20Dam%20questioned",
+      "caption": "The Teton Dam questioned",
+      "kind": "archive-video",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=questioned%20economics%201976",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=questioned%20economics%201976",
+      "caption": "questioned economics 1976",
+      "kind": "archive-video",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=environmental%20Teton%20Dam%2C%20Idaho",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=environmental%20Teton%20Dam%2C%20Idaho",
+      "caption": "environmental Teton Dam, Idaho",
+      "kind": "archive-video",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    }
+  ],
+  "keyNumbers": [
+    {
+      "value": "11",
+      "text": "eleven people died, and 16,000 head of livestock",
+      "source": "Teton Dam Failure Review Group, 1976"
+    },
+    {
+      "value": "310",
+      "text": "310 feet high, a reservoir 17 miles long",
+      "source": "Bureau of Reclamation design, 1964"
+    },
+    {
+      "value": "2",
+      "text": "inches",
+      "source": "U.S. Department of the Interior, Teton Dam Failure Review Group, 1976"
+    },
+    {
+      "value": "Planned 1; Spring 2; June 4",
+      "text": "the filling rate, doubled twice",
+      "source": "Review Group, 1976"
+    },
+    {
+      "value": "240",
+      "text": "feet",
+      "source": "U.S. Department of the Interior, Teton Dam Failure Review Group, 1976"
+    },
+    {
+      "value": "2",
+      "text": "minutes",
+      "source": "U.S. Department of the Interior, Teton Dam Failure Review Group, 1976"
+    },
+    {
+      "value": "Claims 7000",
+      "text": "the claims the government paid",
+      "source": "Bureau of Reclamation, 1987"
+    }
+  ],
+  "timeline": [
+    {
+      "step": 1,
+      "text": "On the morning of Saturday, June fifth, nineteen seventy-six, a muddy leak showed up in a brand new dam in eastern Idaho."
+    },
+    {
+      "step": 2,
+      "text": "By lunchtime, the dam was gone."
+    },
+    {
+      "step": 3,
+      "text": "Eleven people died, along with sixteen thousand head of livestock."
+    },
+    {
+      "step": 4,
+      "text": "And the dam had been filling for the very first time."
+    },
+    {
+      "step": 5,
+      "text": "The Teton Dam had cost about a hundred million dollars to build."
+    },
+    {
+      "step": 6,
+      "text": "Its failure cost the federal government more than three hundred million dollars in claims."
+    },
+    {
+      "step": 7,
+      "text": "Total damage estimates reached two billion dollars."
+    },
+    {
+      "step": 8,
+      "text": "So what went wrong?"
+    },
+    {
+      "step": 9,
+      "text": "The answer starts with the ground the dam was built on."
+    },
+    {
+      "step": 10,
+      "text": "First, the project."
+    },
+    {
+      "step": 11,
+      "text": "The Teton Dam was built by the U.S."
+    },
+    {
+      "step": 12,
+      "text": "Bureau of Reclamation on the Teton River in eastern Idaho."
+    },
+    {
+      "step": 13,
+      "text": "Congress authorized it in nineteen sixty-four."
+    },
+    {
+      "step": 14,
+      "text": "The plan was an earthen dam, three hundred ten feet high, creating a reservoir seventeen miles long."
+    },
+    {
+      "step": 15,
+      "text": "It would control spring runoff, supply water, and generate power."
+    },
+    {
+      "step": 16,
+      "text": "Not everyone wanted it."
+    },
+    {
+      "step": 17,
+      "text": "In nineteen seventy-one, environmental groups sued to stop it."
+    },
+    {
+      "step": 18,
+      "text": "They questioned the economics, the environmental review, and the geology of the site."
+    },
+    {
+      "step": 19,
+      "text": "The suit failed to stop the work, and a thirty-nine million dollar contract was awarded in December of nineteen seventy-one."
+    },
+    {
+      "step": 20,
+      "text": "Now, the engineering."
+    },
+    {
+      "step": 21,
+      "text": "An earthen dam is basically a giant, carefully packed pile of dirt."
+    },
+    {
+      "step": 22,
+      "text": "It holds water because the center, called the core, is made of material that water cannot easily pass through."
+    },
+    {
+      "step": 23,
+      "text": "The sides and the foundation have to work the same way."
+    },
+    {
+      "step": 24,
+      "text": "Water will always search for a path."
+    },
+    {
+      "step": 25,
+      "text": "If it finds even a tiny crack, it can begin to carry soil away with it."
+    },
+    {
+      "step": 26,
+      "text": "That process is called piping."
+    },
+    {
+      "step": 27,
+      "text": "A thin trickle becomes a tunnel."
+    },
+    {
+      "step": 28,
+      "text": "The tunnel grows."
+    },
+    {
+      "step": 29,
+      "text": "And since the water moves faster as the tunnel grows, the erosion speeds up."
+    },
+    {
+      "step": 30,
+      "text": "By the time you can see it, it may be too late."
+    },
+    {
+      "step": 31,
+      "text": "The Teton site had several problems."
+    },
+    {
+      "step": 32,
+      "text": "The canyon rock was basalt and rhyolite, which engineers considered permeable."
+    },
+    {
+      "step": 33,
+      "text": "Test cores showed the rock was highly fissured, especially on the right side."
+    },
+    {
+      "step": 34,
+      "text": "Fissures were up to one point seven inches wide."
+    },
+    {
+      "step": 35,
+      "text": "The Bureau planned to seal those cracks by injecting grout into the rock at high pressure."
+    },
+    {
+      "step": 36,
+      "text": "In nineteen seventy-three, when the dam was half built, workers found large open fissures in the excavation near the right end."
+    },
+    {
+      "step": 37,
+      "text": "Some were actually caves, one of them a hundred feet long."
+    },
+    {
+      "step": 38,
+      "text": "A later House of Representatives committee said that finding the caves should have made the Bureau doubt that grout could fill them."
+    },
+    {
+      "step": 39,
+      "text": "Geologists with the U.S."
+    },
+    {
+      "step": 40,
+      "text": "Geological Survey also warned that the area was seismically active."
+    },
+    {
+      "step": 41,
+      "text": "But their concerns were watered down in a six-month rewrite before the final memo reached the Bureau."
+    },
+    {
+      "step": 42,
+      "text": "The dam was finished in November of nineteen seventy-five."
+    },
+    {
+      "step": 43,
+      "text": "Filling began at the standard rate, one foot a day."
+    },
+    {
+      "step": 44,
+      "text": "But the winter snow had been heavy."
+    },
+    {
+      "step": 45,
+      "text": "Five months in, the engineer in charge asked to double the rate to handle the spring runoff."
+    },
+    {
+      "step": 46,
+      "text": "A month later, monitoring showed that groundwater was moving a thousand times faster than expected."
+    },
+    {
+      "step": 47,
+      "text": "The filling rate was doubled again, to four feet a day."
+    },
+    {
+      "step": 48,
+      "text": "Then the timeline moves quickly."
+    },
+    {
+      "step": 49,
+      "text": "On June third and fourth, three small springs appeared downstream."
+    },
+    {
+      "step": 50,
+      "text": "The water was clear, and some leaking is normal in an earthen dam."
+    },
+    {
+      "step": 51,
+      "text": "The reservoir was nearly full, about two hundred forty feet deep."
+    },
+    {
+      "step": 52,
+      "text": "On the morning of June fifth, at seven-thirty, a muddy leak appeared."
+    },
+    {
+      "step": 53,
+      "text": "Muddy water means soil is leaving the dam."
+    },
+    {
+      "step": 54,
+      "text": "By nine-thirty, a wet spot on the downstream face was discharging twenty to thirty cubic feet per second, and the embankment was washing out."
+    },
+    {
+      "step": 55,
+      "text": "Bulldozers were sent to plug the leak."
+    },
+    {
+      "step": 56,
+      "text": "The gap kept growing, and swallowed their equipment."
+    },
+    {
+      "step": 57,
+      "text": "At eleven-fifteen, officials told the sheriff to evacuate downstream residents."
+    },
+    {
+      "step": 58,
+      "text": "Two bulldozer operators had to be pulled to safety with ropes."
+    },
+    {
+      "step": 59,
+      "text": "At eleven fifty-five, the crest of the dam sagged and collapsed."
+    },
+    {
+      "step": 60,
+      "text": "Two minutes later, the right third of the dam wall disintegrated."
+    },
+    {
+      "step": 61,
+      "text": "More than two million cubic feet of water per second poured through the breach."
+    },
+    {
+      "step": 62,
+      "text": "That is many times the flow of Niagara Falls."
+    },
+    {
+      "step": 63,
+      "text": "By eight that night, the reservoir was empty, and more than two-thirds of the dam wall was still standing."
+    },
+    {
+      "step": 64,
+      "text": "The flood hit the small farm towns of Wilford and Sugar City and wiped them off the riverbank."
+    },
+    {
+      "step": 65,
+      "text": "It struck Rexburg, where logs from a lumberyard were swept into a gasoline tank and set the water on fire."
+    },
+    {
+      "step": 66,
+      "text": "Idaho Falls had time to prepare."
+    },
+    {
+      "step": 67,
+      "text": "And at the older American Falls Dam downstream, operators increased the discharge, and the dam held."
+    },
+    {
+      "step": 68,
+      "text": "What did the investigation find?"
+    },
+    {
+      "step": 69,
+      "text": "An investigating panel identified piping as the most probable cause."
+    },
+    {
+      "step": 70,
+      "text": "The dam's core was made of loess, a wind-blown silt that was cracked and permeable."
+    },
+    {
+      "step": 71,
+      "text": "The abutments were fissured rock."
+    },
+    {
+      "step": 72,
+      "text": "Water seeped through and around the dam, and eroded it from the inside."
+    },
+    {
+      "step": 73,
+      "text": "The panel could not say exactly how the piping began."
+    },
+    {
+      "step": 74,
+      "text": "It wrote that the fundamental cause was a combination of geological factors and design decisions."
+    },
+    {
+      "step": 75,
+      "text": "The Bureau reviewed its other dams under its Safety of Dams program."
+    },
+    {
+      "step": 76,
+      "text": "It identified two other dangerous dams, Fontenelle and Jackson Lake."
+    },
+    {
+      "step": 77,
+      "text": "The federal government paid more than seven thousand claims, totaling over three hundred twenty-two million dollars."
+    },
+    {
+      "step": 78,
+      "text": "That program ran until nineteen eighty-seven."
+    },
+    {
+      "step": 79,
+      "text": "The Teton Dam has never been rebuilt."
+    },
+    {
+      "step": 80,
+      "text": "It remains a lesson about first fills."
+    },
+    {
+      "step": 81,
+      "text": "A dam's real test is the first time it holds water."
+    },
+    {
+      "step": 82,
+      "text": "And the signs of trouble are a clear spring, then a muddy one."
+    }
+  ],
+  "mapPoint": {
+    "label": "teton-dam",
+    "lat": 0,
+    "lon": 0
+  },
+  "mechPreset": "piping-tunnel",
+  "threeDPreset": "piping-tunnel",
+  "shotScript": {
+    "topic": "teton-dam",
+    "title": "The Teton Dam",
+    "aliases": [
+      "teton dam",
+      "teton river idaho",
+      "rexburg flood"
+    ],
+    "sources": [
+      "U.S. Department of the Interior, Teton Dam Failure Review Group, 1976",
+      "U.S. House of Representatives committee report, 1976"
+    ],
+    "beats": [
+      {
+        "text": "On the morning of Saturday, June fifth, nineteen seventy-six, a muddy leak showed up in a brand new dam in eastern Idaho.",
+        "show": "a page of the record: Saturday  June, Idaho, morning",
+        "kind": "document",
+        "queries": [
+          "Saturday June Idaho morning The Teton Dam",
+          "The Teton Dam Saturday June",
+          "Saturday June Idaho 1976",
+          "morning Teton Dam, Idaho"
+        ],
+        "avoid": "a forged or unreadable document, a memo the narration does not name",
+        "sourceNote": "U.S. Department of the Interior, Teton Dam Failure Review Group, 1976"
+      },
+      {
+        "text": "By lunchtime, the dam was gone.",
+        "show": "eleven people died, and 16,000 head of livestock",
+        "kind": "callout",
+        "queries": [
+          "Teton Dam flood victims 1976",
+          "Teton Dam flood livestock",
+          "The Teton Dam lunchtime",
+          "Teton Dam failure 1976 lunchtime"
+        ],
+        "avoid": "a number the narration does not say, a number with no source",
+        "graphic": {
+          "template": "callout",
+          "source": "Teton Dam Failure Review Group, 1976",
+          "data": {
+            "value": "11",
+            "text": "people died",
+            "source": "Teton Dam Failure Review Group, 1976"
+          }
+        },
+        "sourceNote": "Eleven people and about 16,000 head of livestock died."
+      },
+      {
+        "text": "Eleven people died, along with sixteen thousand head of livestock.",
+        "show": "moving archive: Eleven, people, livestock",
+        "kind": "archive-video",
+        "queries": [
+          "Eleven people livestock The Teton Dam",
+          "The Teton Dam Eleven",
+          "Eleven people 1976",
+          "livestock Teton Dam, Idaho"
+        ],
+        "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+        "sourceNote": "U.S. Department of the Interior, Teton Dam Failure Review Group, 1976"
+      },
+      {
+        "text": "And the dam had been filling for the very first time.",
+        "show": "archive photograph: filling",
+        "kind": "archive-photo",
+        "queries": [
+          "The Teton Dam filling",
+          "Teton Dam breach filling",
+          "river flooding farmland 1976",
+          "Teton River Idaho"
+        ],
+        "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+        "sourceNote": "U.S. Department of the Interior, Teton Dam Failure Review Group, 1976"
+      },
+      {
+        "text": "The Teton Dam had cost about a hundred million dollars to build.",
+        "show": "archive photograph: The Teton Dam, Teton, dollars",
+        "kind": "archive-photo",
+        "queries": [
+          "The Teton Dam Teton dollars The Teton Dam",
+          "The Teton Dam The Teton Dam",
+          "The Teton Dam Teton 1976",
+          "dollars Teton Dam, Idaho"
+        ],
+        "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+        "sourceNote": "U.S. Department of the Interior, Teton Dam Failure Review Group, 1976"
+      },
+      {
+        "text": "Its failure cost the federal government more than three hundred million dollars in claims.",
+        "show": "moving archive: failure, federal, government",
+        "kind": "archive-video",
+        "queries": [
+          "failure federal government The Teton Dam",
+          "The Teton Dam failure",
+          "failure federal 1976",
+          "government Teton Dam, Idaho"
+        ],
+        "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+        "sourceNote": "U.S. Department of the Interior, Teton Dam Failure Review Group, 1976"
+      },
+      {
+        "text": "Total damage estimates reached two billion dollars.",
+        "show": "archive photograph: Total, damage, estimates",
+        "kind": "archive-photo",
+        "queries": [
+          "Total damage estimates The Teton Dam",
+          "The Teton Dam Total",
+          "Total damage 1976",
+          "estimates Teton Dam, Idaho"
+        ],
+        "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+        "sourceNote": "U.S. Department of the Interior, Teton Dam Failure Review Group, 1976"
+      },
+      {
+        "text": "So what went wrong?",
+        "show": "archive photograph: wrong",
+        "kind": "archive-photo",
+        "queries": [
+          "The Teton Dam wrong",
+          "Bureau of Reclamation Teton Dam construction wrong",
+          "bulldozer in flood water 1976",
+          "Teton Dam breach"
+        ],
+        "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+        "sourceNote": "U.S. Department of the Interior, Teton Dam Failure Review Group, 1976"
+      },
+      {
+        "text": "The answer starts with the ground the dam was built on.",
+        "show": "moving archive: answer, starts, ground",
+        "kind": "archive-video",
+        "queries": [
+          "answer starts ground The Teton Dam",
+          "The Teton Dam answer",
+          "answer starts 1976",
+          "ground Teton Dam, Idaho"
+        ],
+        "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+        "sourceNote": "U.S. Department of the Interior, Teton Dam Failure Review Group, 1976"
+      },
+      {
+        "text": "First, the project.",
+        "show": "archive photograph: project",
+        "kind": "archive-photo",
+        "queries": [
+          "The Teton Dam project",
+          "Rexburg Idaho flood 1976 project",
+          "earthen dam embankment 1976",
+          "Bureau of Reclamation Teton Dam construction"
+        ],
+        "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+        "sourceNote": "U.S. Department of the Interior, Teton Dam Failure Review Group, 1976"
+      },
+      {
+        "text": "The Teton Dam was built by the U.S.",
+        "show": "archive photograph: The Teton Dam, Teton, built",
+        "kind": "archive-photo",
+        "queries": [
+          "The Teton Dam Teton built The Teton Dam",
+          "The Teton Dam The Teton Dam 1976",
+          "The Teton Dam Teton 1976 1976",
+          "built Teton Dam, Idaho"
+        ],
+        "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+        "sourceNote": "U.S. Department of the Interior, Teton Dam Failure Review Group, 1976"
+      },
+      {
+        "text": "Bureau of Reclamation on the Teton River in eastern Idaho.",
+        "show": "moving archive: Bureau, Reclamation, Teton River",
+        "kind": "archive-video",
+        "queries": [
+          "Bureau Reclamation Teton River The Teton Dam",
+          "The Teton Dam Bureau",
+          "Bureau Reclamation 1976",
+          "Teton River Teton Dam, Idaho"
+        ],
+        "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+        "sourceNote": "U.S. Department of the Interior, Teton Dam Failure Review Group, 1976"
+      },
+      {
+        "text": "Congress authorized it in nineteen sixty-four.",
+        "show": "archive photograph: Congress, authorized",
+        "kind": "archive-photo",
+        "queries": [
+          "Congress authorized The Teton Dam",
+          "The Teton Dam Congress",
+          "Congress authorized 1976",
+          "Teton Dam failure 1976 Congress"
+        ],
+        "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+        "sourceNote": "U.S. Department of the Interior, Teton Dam Failure Review Group, 1976"
+      },
+      {
+        "text": "The plan was an earthen dam, three hundred ten feet high, creating a reservoir seventeen miles long.",
+        "show": "310 feet high, a reservoir 17 miles long",
+        "kind": "callout",
+        "queries": [
+          "Teton Dam construction 1975",
+          "Teton Dam reservoir aerial",
+          "earthen creating reservoir The Teton Dam",
+          "The Teton Dam earthen",
+          "earthen creating 1976",
+          "reservoir Teton Dam, Idaho"
+        ],
+        "avoid": "a number the narration does not say, a number with no source",
+        "graphic": {
+          "template": "callout",
+          "source": "Bureau of Reclamation design, 1964",
+          "data": {
+            "value": "310",
+            "text": "feet high",
+            "source": "Bureau of Reclamation design, 1964",
+            "suffix": " ft"
+          }
+        },
+        "sourceNote": "The dam was 310 ft high; the reservoir was 17 miles long."
+      },
+      {
+        "text": "It would control spring runoff, supply water, and generate power.",
+        "show": "moving archive: control, spring, runoff",
+        "kind": "archive-video",
+        "queries": [
+          "control spring runoff The Teton Dam",
+          "The Teton Dam control",
+          "control spring 1976",
+          "runoff Teton Dam, Idaho"
+        ],
+        "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+        "sourceNote": "U.S. Department of the Interior, Teton Dam Failure Review Group, 1976"
+      },
+      {
+        "text": "Not everyone wanted it.",
+        "show": "archive photograph: everyone, wanted",
+        "kind": "archive-photo",
+        "queries": [
+          "everyone wanted The Teton Dam",
+          "The Teton Dam everyone",
+          "everyone wanted 1976",
+          "Teton Dam breach everyone"
+        ],
+        "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+        "sourceNote": "U.S. Department of the Interior, Teton Dam Failure Review Group, 1976"
+      },
+      {
+        "text": "In nineteen seventy-one, environmental groups sued to stop it.",
+        "show": "the 1971 suit that failed to stop the dam",
+        "kind": "document",
+        "queries": [
+          "Teton Dam lawsuit 1971",
+          "Teton Dam environmental review",
+          "environmental groups The Teton Dam",
+          "The Teton Dam environmental",
+          "environmental groups 1976"
+        ],
+        "avoid": "a forged or unreadable document, a memo the narration does not name",
+        "sourceNote": "Environmental groups sued in 1971; the suit failed and a $39 million contract was awarded that December."
+      },
+      {
+        "text": "They questioned the economics, the environmental review, and the geology of the site.",
+        "show": "moving archive: questioned, economics, environmental",
+        "kind": "archive-video",
+        "queries": [
+          "questioned economics environmental The Teton Dam",
+          "The Teton Dam questioned",
+          "questioned economics 1976",
+          "environmental Teton Dam, Idaho"
+        ],
+        "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+        "sourceNote": "U.S. Department of the Interior, Teton Dam Failure Review Group, 1976"
+      },
+      {
+        "text": "The suit failed to stop the work, and a thirty-nine million dollar contract was awarded in December of nineteen seventy-one.",
+        "show": "archive photograph: December, failed, dollar",
+        "kind": "archive-photo",
+        "queries": [
+          "December failed dollar The Teton Dam",
+          "The Teton Dam December",
+          "December failed 1976",
+          "dollar Teton Dam, Idaho"
+        ],
+        "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+        "sourceNote": "U.S. Department of the Interior, Teton Dam Failure Review Group, 1976"
+      },
+      {
+        "text": "Now, the engineering.",
+        "show": "the people and the work named here: Now, engineering",
+        "kind": "person",
+        "queries": [
+          "Now engineering The Teton Dam",
+          "The Teton Dam Now",
+          "Now engineering 1976",
+          "Rexburg Idaho flood 1976 Now"
+        ],
+        "avoid": "a face presented as a named person who is not that person",
+        "sourceNote": "U.S. Department of the Interior, Teton Dam Failure Review Group, 1976"
+      },
+      {
+        "text": "An earthen dam is basically a giant, carefully packed pile of dirt.",
+        "show": "moving archive: earthen, basically, giant",
+        "kind": "archive-video",
+        "queries": [
+          "earthen basically giant The Teton Dam",
+          "The Teton Dam earthen 1976",
+          "earthen basically 1976",
+          "giant Teton Dam, Idaho"
+        ],
+        "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+        "sourceNote": "U.S. Department of the Interior, Teton Dam Failure Review Group, 1976"
+      },
+      {
+        "text": "It holds water because the center, called the core, is made of material that water cannot easily pass through.",
+        "show": "water finding a path through the dam and carrying the soil with it",
+        "kind": "mechanism",
+        "queries": [
+          "Teton Dam piping failure diagram",
+          "Teton Dam core loess",
+          "holds water center The Teton Dam",
+          "The Teton Dam holds",
+          "holds water 1976",
+          "center Teton Dam, Idaho"
+        ],
+        "avoid": "a photograph standing in for a mechanism, labels the narration does not say",
+        "graphic": {
+          "template": "mechanism",
+          "source": "Teton Dam Failure Review Group, 1976",
+          "data": {
+            "title": "Piping",
+            "source": "Teton Dam Failure Review Group, 1976",
+            "steps": [
+              "Dam and core",
+              "Water finds a path",
+              "Soil washes out"
+            ],
+            "parts": [
+              {
+                "kind": "poly",
+                "points": "56,18 96,18 116,74 36,74",
+                "tone": "steel",
+                "step": 0,
+                "fill": 0.3,
+                "label": {
+                  "text": "Earth dam",
+                  "x": 100,
+                  "y": 26
+                }
+              },
+              {
+                "kind": "rect",
+                "x": 8,
+                "y": 30,
+                "width": 50,
+                "height": 44,
+                "tone": "cyan",
+                "step": 0,
+                "fill": 0.2,
+                "label": {
+                  "text": "Reservoir",
+                  "x": 10,
+                  "y": 26
+                }
+              },
+              {
+                "kind": "rect",
+                "x": 66,
+                "y": 26,
+                "width": 16,
+                "height": 46,
+                "tone": "orange",
+                "step": 0,
+                "fill": 0.25,
+                "label": {
+                  "text": "Core",
+                  "x": 84,
+                  "y": 50
+                }
+              },
+              {
+                "kind": "path",
+                "d": "M56,54 C70,56 80,60 96,64",
+                "tone": "cyan",
+                "step": 1,
+                "w": 0.9
+              },
+              {
+                "kind": "path",
+                "d": "M96,64 C102,70 108,74 114,78",
+                "tone": "red",
+                "step": 2,
+                "w": 1,
+                "label": {
+                  "text": "Pipe",
+                  "x": 118,
+                  "y": 68
+                }
+              },
+              {
+                "kind": "circle",
+                "cx": 100,
+                "cy": 66,
+                "r": 3,
+                "tone": "red",
+                "step": 2,
+                "fill": 0.4
+              }
+            ],
+            "flows": []
+          },
+          "preset": "piping-tunnel"
+        },
+        "sourceNote": "Review Group, 1976: piping was the most probable cause; the loess core was cracked and permeable."
+      },
+      {
+        "text": "The sides and the foundation have to work the same way.",
+        "show": "a page of the record: sides, foundation",
+        "kind": "document",
+        "queries": [
+          "sides foundation The Teton Dam",
+          "The Teton Dam sides",
+          "sides foundation 1976",
+          "Teton River Idaho sides"
+        ],
+        "avoid": "a forged or unreadable document, a memo the narration does not name",
+        "sourceNote": "U.S. Department of the Interior, Teton Dam Failure Review Group, 1976"
+      },
+      {
+        "text": "Water will always search for a path.",
+        "show": "moving archive: Water, always, search",
+        "kind": "archive-video",
+        "queries": [
+          "Water always search The Teton Dam",
+          "The Teton Dam Water",
+          "Water always 1976",
+          "search Teton Dam, Idaho"
+        ],
+        "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+        "sourceNote": "U.S. Department of the Interior, Teton Dam Failure Review Group, 1976"
+      },
+      {
+        "text": "If it finds even a tiny crack, it can begin to carry soil away with it.",
+        "show": "a page of the record: finds, crack, begin",
+        "kind": "document",
+        "queries": [
+          "finds crack begin The Teton Dam",
+          "The Teton Dam finds",
+          "finds crack 1976",
+          "begin Teton Dam, Idaho"
+        ],
+        "avoid": "a forged or unreadable document, a memo the narration does not name",
+        "sourceNote": "U.S. Department of the Interior, Teton Dam Failure Review Group, 1976"
+      },
+      {
+        "text": "That process is called piping.",
+        "show": "a page of the record: process, piping",
+        "kind": "document",
+        "queries": [
+          "process piping The Teton Dam",
+          "The Teton Dam process",
+          "process piping 1976",
+          "Bureau of Reclamation Teton Dam construction process"
+        ],
+        "avoid": "a forged or unreadable document, a memo the narration does not name",
+        "sourceNote": "U.S. Department of the Interior, Teton Dam Failure Review Group, 1976"
+      },
+      {
+        "text": "A thin trickle becomes a tunnel.",
+        "show": "moving archive: trickle, becomes, tunnel",
+        "kind": "archive-video",
+        "queries": [
+          "trickle becomes tunnel The Teton Dam",
+          "The Teton Dam trickle",
+          "trickle becomes 1976",
+          "tunnel Teton Dam, Idaho"
+        ],
+        "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+        "sourceNote": "U.S. Department of the Interior, Teton Dam Failure Review Group, 1976"
+      },
+      {
+        "text": "The tunnel grows.",
+        "show": "archive photograph: tunnel, grows",
+        "kind": "archive-photo",
+        "queries": [
+          "tunnel grows The Teton Dam",
+          "The Teton Dam tunnel",
+          "tunnel grows 1976",
+          "Teton Dam failure 1976 tunnel"
+        ],
+        "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+        "sourceNote": "U.S. Department of the Interior, Teton Dam Failure Review Group, 1976"
+      },
+      {
+        "text": "And since the water moves faster as the tunnel grows, the erosion speeds up.",
+        "show": "archive photograph: water, moves, faster",
+        "kind": "archive-photo",
+        "queries": [
+          "water moves faster The Teton Dam",
+          "The Teton Dam water 1976",
+          "water moves 1976",
+          "faster Teton Dam, Idaho"
+        ],
+        "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+        "sourceNote": "U.S. Department of the Interior, Teton Dam Failure Review Group, 1976"
+      },
+      {
+        "text": "By the time you can see it, it may be too late.",
+        "show": "moving archive: The Teton Dam",
+        "kind": "archive-video",
+        "queries": [
+          "Teton Dam breach 1976",
+          "bulldozer in flood water 1976 1976",
+          "Teton River Idaho 1976",
+          "Rexburg Idaho 1976"
+        ],
+        "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+        "sourceNote": "U.S. Department of the Interior, Teton Dam Failure Review Group, 1976"
+      },
+      {
+        "text": "The Teton site had several problems.",
+        "show": "archive photograph: The Teton, Teton, several",
+        "kind": "archive-photo",
+        "queries": [
+          "The Teton Teton several The Teton Dam",
+          "The Teton Dam The Teton",
+          "The Teton Teton 1976",
+          "several Teton Dam, Idaho"
+        ],
+        "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+        "sourceNote": "U.S. Department of the Interior, Teton Dam Failure Review Group, 1976"
+      },
+      {
+        "text": "The canyon rock was basalt and rhyolite, which engineers considered permeable.",
+        "show": "the open fissures and caves found in the right abutment",
+        "kind": "archive-photo",
+        "queries": [
+          "Teton Dam foundation fissures",
+          "Teton Dam grouting 1973",
+          "canyon basalt rhyolite The Teton Dam",
+          "The Teton Dam canyon",
+          "canyon basalt 1976",
+          "rhyolite Teton Dam, Idaho"
+        ],
+        "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+        "sourceNote": "In 1973 workers found large open fissures and caves in the right abutment, one cave 100 ft long."
+      },
+      {
+        "text": "Test cores showed the rock was highly fissured, especially on the right side.",
+        "show": "moving archive: Test, cores, showed",
+        "kind": "archive-video",
+        "queries": [
+          "Test cores showed The Teton Dam",
+          "The Teton Dam Test",
+          "Test cores 1976",
+          "showed Teton Dam, Idaho"
+        ],
+        "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+        "sourceNote": "U.S. Department of the Interior, Teton Dam Failure Review Group, 1976"
+      },
+      {
+        "text": "Fissures were up to one point seven inches wide.",
+        "show": "inches",
+        "kind": "callout",
+        "queries": [
+          "Fissures inches The Teton Dam",
+          "The Teton Dam Fissures",
+          "Fissures inches 1976",
+          "Teton Dam failure 1976 Fissures"
+        ],
+        "avoid": "a number the narration does not say, a number with no source",
+        "graphic": {
+          "template": "callout",
+          "source": "U.S. Department of the Interior, Teton Dam Failure Review Group, 1976",
+          "data": {
+            "value": 2,
+            "text": "inches",
+            "source": "U.S. Department of the Interior, Teton Dam Failure Review Group, 1976",
+            "suffix": " inches"
+          }
+        },
+        "sourceNote": "the narration's own figure; U.S. Department of the Interior, Teton Dam Failure Review Group, 1976"
+      },
+      {
+        "text": "The Bureau planned to seal those cracks by injecting grout into the rock at high pressure.",
+        "show": "archive photograph: The Bureau, Bureau, planned",
+        "kind": "archive-photo",
+        "queries": [
+          "The Bureau Bureau planned The Teton Dam",
+          "The Teton Dam The Bureau",
+          "The Bureau Bureau 1976",
+          "planned Teton Dam, Idaho"
+        ],
+        "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+        "sourceNote": "U.S. Department of the Interior, Teton Dam Failure Review Group, 1976"
+      },
+      {
+        "text": "In nineteen seventy-three, when the dam was half built, workers found large open fissures in the excavation near the right end.",
+        "show": "moving archive: built, workers, found",
+        "kind": "archive-video",
+        "queries": [
+          "built workers found The Teton Dam",
+          "The Teton Dam built",
+          "built workers 1976",
+          "found Teton Dam, Idaho"
+        ],
+        "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+        "sourceNote": "U.S. Department of the Interior, Teton Dam Failure Review Group, 1976"
+      },
+      {
+        "text": "Some were actually caves, one of them a hundred feet long.",
+        "show": "archive photograph: actually, caves",
+        "kind": "archive-photo",
+        "queries": [
+          "actually caves The Teton Dam",
+          "The Teton Dam actually",
+          "actually caves 1976",
+          "Teton Dam breach actually"
+        ],
+        "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+        "sourceNote": "U.S. Department of the Interior, Teton Dam Failure Review Group, 1976"
+      },
+      {
+        "text": "A later House of Representatives committee said that finding the caves should have made the Bureau doubt that grout could fill them.",
+        "show": "archive photograph: House, Representatives, Bureau",
+        "kind": "archive-photo",
+        "queries": [
+          "House Representatives Bureau The Teton Dam",
+          "The Teton Dam House",
+          "House Representatives 1976",
+          "Bureau Teton Dam, Idaho"
+        ],
+        "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+        "sourceNote": "U.S. Department of the Interior, Teton Dam Failure Review Group, 1976"
+      },
+      {
+        "text": "Geologists with the U.S.",
+        "show": "the people and the work named here: Geologists",
+        "kind": "person",
+        "queries": [
+          "The Teton Dam Geologists",
+          "Rexburg Idaho flood 1976 Geologists",
+          "aerial of a dam reservoir 1976",
+          "Bureau of Reclamation Teton Dam construction 1976"
+        ],
+        "avoid": "a face presented as a named person who is not that person",
+        "sourceNote": "U.S. Department of the Interior, Teton Dam Failure Review Group, 1976"
+      },
+      {
+        "text": "Geological Survey also warned that the area was seismically active.",
+        "show": "archive photograph: Geological Survey, Geological, Survey",
+        "kind": "archive-photo",
+        "queries": [
+          "Geological Survey Geological Survey The Teton Dam",
+          "The Teton Dam Geological Survey",
+          "Geological Survey Geological 1976",
+          "Survey Teton Dam, Idaho"
+        ],
+        "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+        "sourceNote": "U.S. Department of the Interior, Teton Dam Failure Review Group, 1976"
+      },
+      {
+        "text": "But their concerns were watered down in a six-month rewrite before the final memo reached the Bureau.",
+        "show": "a page of the record: Bureau, concerns, watered",
+        "kind": "document",
+        "queries": [
+          "Bureau concerns watered The Teton Dam",
+          "The Teton Dam Bureau 1976",
+          "Bureau concerns 1976",
+          "watered Teton Dam, Idaho"
+        ],
+        "avoid": "a forged or unreadable document, a memo the narration does not name",
+        "sourceNote": "U.S. Department of the Interior, Teton Dam Failure Review Group, 1976"
+      },
+      {
+        "text": "The dam was finished in November of nineteen seventy-five.",
+        "show": "moving archive: November, finished",
+        "kind": "archive-video",
+        "queries": [
+          "November finished The Teton Dam",
+          "The Teton Dam November",
+          "November finished 1976",
+          "Teton Dam failure 1976 November"
+        ],
+        "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+        "sourceNote": "U.S. Department of the Interior, Teton Dam Failure Review Group, 1976"
+      },
+      {
+        "text": "Filling began at the standard rate, one foot a day.",
+        "show": "the filling rate, doubled twice",
+        "kind": "datachart",
+        "queries": [
+          "Teton Dam filling rate 1976",
+          "Teton reservoir filling record",
+          "Filling began standard The Teton Dam",
+          "The Teton Dam Filling 1976",
+          "Filling began 1976",
+          "standard Teton Dam, Idaho"
+        ],
+        "avoid": "made-up numbers, a chart with no source line",
+        "graphic": {
+          "template": "datachart",
+          "source": "Review Group, 1976",
+          "data": {
+            "title": "Reservoir filling rate",
+            "source": "Review Group, 1976",
+            "unit": "ft/day",
+            "kind": "bars",
+            "items": [
+              {
+                "label": "Planned",
+                "value": 1
+              },
+              {
+                "label": "Spring",
+                "value": 2
+              },
+              {
+                "label": "June",
+                "value": 4
+              }
+            ]
+          }
+        },
+        "sourceNote": "Filling began at 1 ft a day, was doubled to 2, then to 4 ft a day."
+      },
+      {
+        "text": "But the winter snow had been heavy.",
+        "show": "archive photograph: winter, heavy",
+        "kind": "archive-photo",
+        "queries": [
+          "winter heavy The Teton Dam",
+          "The Teton Dam winter",
+          "winter heavy 1976",
+          "Teton Dam breach winter"
+        ],
+        "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+        "sourceNote": "U.S. Department of the Interior, Teton Dam Failure Review Group, 1976"
+      },
+      {
+        "text": "Five months in, the engineer in charge asked to double the rate to handle the spring runoff.",
+        "show": "the people and the work named here: months, engineer, charge",
+        "kind": "person",
+        "queries": [
+          "months engineer charge The Teton Dam",
+          "The Teton Dam months",
+          "months engineer 1976",
+          "charge Teton Dam, Idaho"
+        ],
+        "avoid": "a face presented as a named person who is not that person",
+        "sourceNote": "U.S. Department of the Interior, Teton Dam Failure Review Group, 1976"
+      },
+      {
+        "text": "A month later, monitoring showed that groundwater was moving a thousand times faster than expected.",
+        "show": "archive photograph: month, later, monitoring",
+        "kind": "archive-photo",
+        "queries": [
+          "month later monitoring The Teton Dam",
+          "The Teton Dam month",
+          "month later 1976",
+          "monitoring Teton Dam, Idaho"
+        ],
+        "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+        "sourceNote": "U.S. Department of the Interior, Teton Dam Failure Review Group, 1976"
+      },
+      {
+        "text": "The filling rate was doubled again, to four feet a day.",
+        "show": "archive photograph: filling, doubled, again",
+        "kind": "archive-photo",
+        "queries": [
+          "filling doubled again The Teton Dam",
+          "The Teton Dam filling Teton Dam, Idaho",
+          "filling doubled 1976",
+          "again Teton Dam, Idaho"
+        ],
+        "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+        "sourceNote": "U.S. Department of the Interior, Teton Dam Failure Review Group, 1976"
+      },
+      {
+        "text": "Then the timeline moves quickly.",
+        "show": "moving archive: timeline, moves, quickly",
+        "kind": "archive-video",
+        "queries": [
+          "timeline moves quickly The Teton Dam",
+          "The Teton Dam timeline",
+          "timeline moves 1976",
+          "quickly Teton Dam, Idaho"
+        ],
+        "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+        "sourceNote": "U.S. Department of the Interior, Teton Dam Failure Review Group, 1976"
+      },
+      {
+        "text": "On June third and fourth, three small springs appeared downstream.",
+        "show": "archive photograph: June, fourth, small",
+        "kind": "archive-photo",
+        "queries": [
+          "June fourth small The Teton Dam",
+          "The Teton Dam June",
+          "June fourth 1976",
+          "small Teton Dam, Idaho"
+        ],
+        "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+        "sourceNote": "U.S. Department of the Interior, Teton Dam Failure Review Group, 1976"
+      },
+      {
+        "text": "The water was clear, and some leaking is normal in an earthen dam.",
+        "show": "archive photograph: water, clear, leaking",
+        "kind": "archive-photo",
+        "queries": [
+          "water clear leaking The Teton Dam",
+          "The Teton Dam water Teton Dam, Idaho",
+          "water clear 1976",
+          "leaking Teton Dam, Idaho"
+        ],
+        "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+        "sourceNote": "U.S. Department of the Interior, Teton Dam Failure Review Group, 1976"
+      },
+      {
+        "text": "The reservoir was nearly full, about two hundred forty feet deep.",
+        "show": "feet",
+        "kind": "callout",
+        "queries": [
+          "reservoir nearly The Teton Dam",
+          "The Teton Dam reservoir",
+          "reservoir nearly 1976",
+          "Rexburg Idaho flood 1976 reservoir"
+        ],
+        "avoid": "a number the narration does not say, a number with no source",
+        "graphic": {
+          "template": "callout",
+          "source": "U.S. Department of the Interior, Teton Dam Failure Review Group, 1976",
+          "data": {
+            "value": 240,
+            "text": "feet",
+            "source": "U.S. Department of the Interior, Teton Dam Failure Review Group, 1976",
+            "suffix": " feet"
+          }
+        },
+        "sourceNote": "the narration's own figure; U.S. Department of the Interior, Teton Dam Failure Review Group, 1976"
+      },
+      {
+        "text": "On the morning of June fifth, at seven-thirty, a muddy leak appeared.",
+        "show": "archive photograph: June, morning, fifth",
+        "kind": "archive-photo",
+        "queries": [
+          "June morning fifth The Teton Dam",
+          "The Teton Dam June 1976",
+          "June morning 1976",
+          "fifth Teton Dam, Idaho"
+        ],
+        "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+        "sourceNote": "U.S. Department of the Interior, Teton Dam Failure Review Group, 1976"
+      },
+      {
+        "text": "Muddy water means soil is leaving the dam.",
+        "show": "archive photograph: Muddy, water, means",
+        "kind": "archive-photo",
+        "queries": [
+          "Muddy water means The Teton Dam",
+          "The Teton Dam Muddy",
+          "Muddy water 1976",
+          "means Teton Dam, Idaho"
+        ],
+        "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+        "sourceNote": "U.S. Department of the Interior, Teton Dam Failure Review Group, 1976"
+      },
+      {
+        "text": "By nine-thirty, a wet spot on the downstream face was discharging twenty to thirty cubic feet per second, and the embankment was washing out.",
+        "show": "moving archive: downstream, discharging, cubic",
+        "kind": "archive-video",
+        "queries": [
+          "downstream discharging cubic The Teton Dam",
+          "The Teton Dam downstream",
+          "downstream discharging 1976",
+          "cubic Teton Dam, Idaho"
+        ],
+        "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+        "sourceNote": "U.S. Department of the Interior, Teton Dam Failure Review Group, 1976"
+      },
+      {
+        "text": "Bulldozers were sent to plug the leak.",
+        "show": "moving archive: Bulldozers",
+        "kind": "archive-video",
+        "queries": [
+          "The Teton Dam Bulldozers",
+          "Teton River Idaho Bulldozers",
+          "bulldozer in flood water 1976 Teton Dam, Idaho",
+          "Teton Dam failure 1976"
+        ],
+        "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+        "sourceNote": "U.S. Department of the Interior, Teton Dam Failure Review Group, 1976"
+      },
+      {
+        "text": "The gap kept growing, and swallowed their equipment.",
+        "show": "archive photograph: growing, swallowed, equipment",
+        "kind": "archive-photo",
+        "queries": [
+          "growing swallowed equipment The Teton Dam",
+          "The Teton Dam growing",
+          "growing swallowed 1976",
+          "equipment Teton Dam, Idaho"
+        ],
+        "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+        "sourceNote": "U.S. Department of the Interior, Teton Dam Failure Review Group, 1976"
+      },
+      {
+        "text": "At eleven-fifteen, officials told the sheriff to evacuate downstream residents.",
+        "show": "the people and the work named here: eleven-fifteen, officials, sheriff",
+        "kind": "person",
+        "queries": [
+          "eleven-fifteen officials sheriff The Teton Dam",
+          "The Teton Dam eleven-fifteen",
+          "eleven-fifteen officials 1976",
+          "sheriff Teton Dam, Idaho"
+        ],
+        "avoid": "a face presented as a named person who is not that person",
+        "sourceNote": "U.S. Department of the Interior, Teton Dam Failure Review Group, 1976"
+      },
+      {
+        "text": "Two bulldozer operators had to be pulled to safety with ropes.",
+        "show": "the people and the work named here: bulldozer, operators, pulled",
+        "kind": "person",
+        "queries": [
+          "bulldozer operators pulled The Teton Dam",
+          "The Teton Dam bulldozer",
+          "bulldozer operators 1976",
+          "pulled Teton Dam, Idaho"
+        ],
+        "avoid": "a face presented as a named person who is not that person",
+        "sourceNote": "U.S. Department of the Interior, Teton Dam Failure Review Group, 1976"
+      },
+      {
+        "text": "At eleven fifty-five, the crest of the dam sagged and collapsed.",
+        "show": "the breach: more than two million cubic feet a second",
+        "kind": "archive-video",
+        "queries": [
+          "Teton Dam breach film 1976",
+          "Teton Dam collapse newsreel",
+          "crest sagged collapsed The Teton Dam",
+          "The Teton Dam crest",
+          "crest sagged 1976",
+          "collapsed Teton Dam, Idaho"
+        ],
+        "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+        "sourceNote": "At 11:55 the crest sagged; two minutes later the right third of the dam disintegrated."
+      },
+      {
+        "text": "Two minutes later, the right third of the dam wall disintegrated.",
+        "show": "minutes",
+        "kind": "callout",
+        "queries": [
+          "minutes later right The Teton Dam",
+          "The Teton Dam minutes",
+          "minutes later 1976",
+          "right Teton Dam, Idaho"
+        ],
+        "avoid": "a number the narration does not say, a number with no source",
+        "graphic": {
+          "template": "callout",
+          "source": "U.S. Department of the Interior, Teton Dam Failure Review Group, 1976",
+          "data": {
+            "value": 2,
+            "text": "minutes",
+            "source": "U.S. Department of the Interior, Teton Dam Failure Review Group, 1976",
+            "suffix": " minutes"
+          }
+        },
+        "sourceNote": "the narration's own figure; U.S. Department of the Interior, Teton Dam Failure Review Group, 1976"
+      },
+      {
+        "text": "More than two million cubic feet of water per second poured through the breach.",
+        "show": "archive photograph: cubic, water, poured",
+        "kind": "archive-photo",
+        "queries": [
+          "cubic water poured The Teton Dam",
+          "The Teton Dam cubic",
+          "cubic water 1976",
+          "poured Teton Dam, Idaho"
+        ],
+        "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+        "sourceNote": "U.S. Department of the Interior, Teton Dam Failure Review Group, 1976"
+      },
+      {
+        "text": "That is many times the flow of Niagara Falls.",
+        "show": "archive photograph: Niagara Falls, times, Niagara",
+        "kind": "archive-photo",
+        "queries": [
+          "Niagara Falls times Niagara The Teton Dam",
+          "The Teton Dam Niagara Falls",
+          "Niagara Falls times 1976",
+          "Niagara Teton Dam, Idaho"
+        ],
+        "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+        "sourceNote": "U.S. Department of the Interior, Teton Dam Failure Review Group, 1976"
+      },
+      {
+        "text": "By eight that night, the reservoir was empty, and more than two-thirds of the dam wall was still standing.",
+        "show": "the place as it is today: Teton Dam, Idaho",
+        "kind": "location-now",
+        "queries": [
+          "night reservoir empty The Teton Dam",
+          "The Teton Dam night",
+          "night reservoir 1976",
+          "empty Teton Dam, Idaho"
+        ],
+        "avoid": "a postcard view, a stock skyline of another city",
+        "sourceNote": "U.S. Department of the Interior, Teton Dam Failure Review Group, 1976"
+      },
+      {
+        "text": "The flood hit the small farm towns of Wilford and Sugar City and wiped them off the riverbank.",
+        "show": "the towns down the Teton River",
+        "kind": "map",
+        "queries": [
+          "Teton River Rexburg map",
+          "Teton Dam flood path map 1976",
+          "Wilford Sugar City flood The Teton Dam",
+          "The Teton Dam Wilford",
+          "Wilford Sugar City 1976",
+          "flood Teton Dam, Idaho"
+        ],
+        "avoid": "a decorative world map, a globe, a pin on the wrong place",
+        "graphic": {
+          "template": "geomap",
+          "source": "Review Group, 1976",
+          "data": {
+            "label": "Rexburg",
+            "lat": 43.826,
+            "lon": -111.789,
+            "source": "Review Group, 1976",
+            "context": "Idaho"
+          }
+        },
+        "sourceNote": "The flood hit Wilford, Sugar City and Rexburg, and reached Idaho Falls."
+      },
+      {
+        "text": "It struck Rexburg, where logs from a lumberyard were swept into a gasoline tank and set the water on fire.",
+        "show": "archive photograph: Rexburg, struck, lumberyard",
+        "kind": "archive-photo",
+        "queries": [
+          "Rexburg struck lumberyard The Teton Dam",
+          "The Teton Dam Rexburg",
+          "Rexburg struck 1976",
+          "lumberyard Teton Dam, Idaho"
+        ],
+        "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+        "sourceNote": "U.S. Department of the Interior, Teton Dam Failure Review Group, 1976"
+      },
+      {
+        "text": "Idaho Falls had time to prepare.",
+        "show": "moving archive: Idaho Falls, Idaho, Falls",
+        "kind": "archive-video",
+        "queries": [
+          "Idaho Falls Idaho Falls The Teton Dam",
+          "The Teton Dam Idaho Falls",
+          "Idaho Falls Idaho 1976",
+          "Falls Teton Dam, Idaho"
+        ],
+        "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+        "sourceNote": "U.S. Department of the Interior, Teton Dam Failure Review Group, 1976"
+      },
+      {
+        "text": "And at the older American Falls Dam downstream, operators increased the discharge, and the dam held.",
+        "show": "the people and the work named here: American Falls Dam, older, American",
+        "kind": "person",
+        "queries": [
+          "American Falls Dam older American The Teton Dam",
+          "The Teton Dam American Falls Dam",
+          "American Falls Dam older 1976",
+          "American Teton Dam, Idaho"
+        ],
+        "avoid": "a face presented as a named person who is not that person",
+        "sourceNote": "U.S. Department of the Interior, Teton Dam Failure Review Group, 1976"
+      },
+      {
+        "text": "What did the investigation find?",
+        "show": "a page of the record: investigation",
+        "kind": "document",
+        "queries": [
+          "The Teton Dam investigation",
+          "Teton Dam breach investigation",
+          "earthen dam embankment 1976 1976",
+          "Teton River Idaho Teton Dam, Idaho"
+        ],
+        "avoid": "a forged or unreadable document, a memo the narration does not name",
+        "sourceNote": "U.S. Department of the Interior, Teton Dam Failure Review Group, 1976"
+      },
+      {
+        "text": "An investigating panel identified piping as the most probable cause.",
+        "show": "a page of the record: investigating, panel, identified",
+        "kind": "document",
+        "queries": [
+          "investigating panel identified The Teton Dam",
+          "The Teton Dam investigating",
+          "investigating panel 1976",
+          "identified Teton Dam, Idaho"
+        ],
+        "avoid": "a forged or unreadable document, a memo the narration does not name",
+        "sourceNote": "U.S. Department of the Interior, Teton Dam Failure Review Group, 1976"
+      },
+      {
+        "text": "The dam's core was made of loess, a wind-blown silt that was cracked and permeable.",
+        "show": "archive photograph: loess, wind-blown, cracked",
+        "kind": "archive-photo",
+        "queries": [
+          "loess wind-blown cracked The Teton Dam",
+          "The Teton Dam loess",
+          "loess wind-blown 1976",
+          "cracked Teton Dam, Idaho"
+        ],
+        "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+        "sourceNote": "U.S. Department of the Interior, Teton Dam Failure Review Group, 1976"
+      },
+      {
+        "text": "The abutments were fissured rock.",
+        "show": "archive photograph: abutments, fissured",
+        "kind": "archive-photo",
+        "queries": [
+          "abutments fissured The Teton Dam",
+          "The Teton Dam abutments",
+          "abutments fissured 1976",
+          "Bureau of Reclamation Teton Dam construction abutments"
+        ],
+        "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+        "sourceNote": "U.S. Department of the Interior, Teton Dam Failure Review Group, 1976"
+      },
+      {
+        "text": "Water seeped through and around the dam, and eroded it from the inside.",
+        "show": "moving archive: Water, seeped, eroded",
+        "kind": "archive-video",
+        "queries": [
+          "Water seeped eroded The Teton Dam",
+          "The Teton Dam Water The Teton Dam",
+          "Water seeped 1976",
+          "eroded Teton Dam, Idaho"
+        ],
+        "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+        "sourceNote": "U.S. Department of the Interior, Teton Dam Failure Review Group, 1976"
+      },
+      {
+        "text": "The panel could not say exactly how the piping began.",
+        "show": "archive photograph: panel, exactly, piping",
+        "kind": "archive-photo",
+        "queries": [
+          "panel exactly piping The Teton Dam",
+          "The Teton Dam panel",
+          "panel exactly 1976",
+          "piping Teton Dam, Idaho"
+        ],
+        "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+        "sourceNote": "U.S. Department of the Interior, Teton Dam Failure Review Group, 1976"
+      },
+      {
+        "text": "It wrote that the fundamental cause was a combination of geological factors and design decisions.",
+        "show": "archive photograph: wrote, fundamental, cause",
+        "kind": "archive-photo",
+        "queries": [
+          "wrote fundamental cause The Teton Dam",
+          "The Teton Dam wrote",
+          "wrote fundamental 1976",
+          "cause Teton Dam, Idaho"
+        ],
+        "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+        "sourceNote": "U.S. Department of the Interior, Teton Dam Failure Review Group, 1976"
+      },
+      {
+        "text": "The Bureau reviewed its other dams under its Safety of Dams program.",
+        "show": "the claims the government paid",
+        "kind": "datachart",
+        "queries": [
+          "Teton Dam claims paid 1987",
+          "Bureau of Reclamation Safety of Dams program",
+          "The Bureau Safety Dams The Teton Dam",
+          "The Teton Dam The Bureau 1976",
+          "The Bureau Safety 1976",
+          "Dams Teton Dam, Idaho"
+        ],
+        "avoid": "made-up numbers, a chart with no source line",
+        "graphic": {
+          "template": "datachart",
+          "source": "Bureau of Reclamation, 1987",
+          "data": {
+            "title": "Claims paid",
+            "source": "Bureau of Reclamation, 1987",
+            "unit": "claims",
+            "kind": "bars",
+            "items": [
+              {
+                "label": "Claims",
+                "value": 7000
+              }
+            ]
+          }
+        },
+        "sourceNote": "The government paid more than 7,000 claims totalling over $322 million."
+      },
+      {
+        "text": "It identified two other dangerous dams, Fontenelle and Jackson Lake.",
+        "show": "the two other dams the Bureau then examined",
+        "kind": "location-now",
+        "queries": [
+          "Fontenelle Dam Wyoming",
+          "Jackson Lake Dam Wyoming",
+          "Fontenelle Jackson Lake identified The Teton Dam",
+          "The Teton Dam Fontenelle",
+          "Fontenelle Jackson Lake 1976",
+          "identified Teton Dam, Idaho 1976"
+        ],
+        "avoid": "a postcard view, a stock skyline of another city",
+        "sourceNote": "The Bureau's Safety of Dams program identified Fontenelle and Jackson Lake as dangerous."
+      },
+      {
+        "text": "The federal government paid more than seven thousand claims, totaling over three hundred twenty-two million dollars.",
+        "show": "archive photograph: federal, government, claims",
+        "kind": "archive-photo",
+        "queries": [
+          "federal government claims The Teton Dam",
+          "The Teton Dam federal",
+          "federal government 1976",
+          "claims Teton Dam, Idaho"
+        ],
+        "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+        "sourceNote": "U.S. Department of the Interior, Teton Dam Failure Review Group, 1976"
+      },
+      {
+        "text": "That program ran until nineteen eighty-seven.",
+        "show": "moving archive: program",
+        "kind": "archive-video",
+        "queries": [
+          "The Teton Dam program",
+          "Teton Dam failure 1976 program",
+          "earthen dam embankment 1976 Teton Dam, Idaho",
+          "Rexburg Idaho flood 1976"
+        ],
+        "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+        "sourceNote": "U.S. Department of the Interior, Teton Dam Failure Review Group, 1976"
+      },
+      {
+        "text": "The Teton Dam has never been rebuilt.",
+        "show": "archive photograph: The Teton Dam, Teton, never",
+        "kind": "archive-photo",
+        "queries": [
+          "The Teton Dam Teton never The Teton Dam",
+          "The Teton Dam The Teton Dam Teton Dam, Idaho",
+          "The Teton Dam Teton 1976 Teton Dam, Idaho",
+          "never Teton Dam, Idaho"
+        ],
+        "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+        "sourceNote": "U.S. Department of the Interior, Teton Dam Failure Review Group, 1976"
+      },
+      {
+        "text": "It remains a lesson about first fills.",
+        "show": "archive photograph: remains, lesson, fills",
+        "kind": "archive-photo",
+        "queries": [
+          "remains lesson fills The Teton Dam",
+          "The Teton Dam remains",
+          "remains lesson 1976",
+          "fills Teton Dam, Idaho"
+        ],
+        "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+        "sourceNote": "U.S. Department of the Interior, Teton Dam Failure Review Group, 1976"
+      },
+      {
+        "text": "A dam's real test is the first time it holds water.",
+        "show": "moving archive: holds, water",
+        "kind": "archive-video",
+        "queries": [
+          "holds water The Teton Dam",
+          "The Teton Dam holds 1976",
+          "holds water 1976 1976",
+          "Teton River Idaho holds"
+        ],
+        "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+        "sourceNote": "U.S. Department of the Interior, Teton Dam Failure Review Group, 1976"
+      },
+      {
+        "text": "And the signs of trouble are a clear spring, then a muddy one.",
+        "show": "archive photograph: signs, trouble, clear",
+        "kind": "archive-photo",
+        "queries": [
+          "signs trouble clear The Teton Dam",
+          "The Teton Dam signs",
+          "signs trouble 1976",
+          "clear Teton Dam, Idaho"
+        ],
+        "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+        "sourceNote": "U.S. Department of the Interior, Teton Dam Failure Review Group, 1976"
+      }
+    ]
+  },
+  "knownBad": [],
+  "knownGood": [],
+  "verified": true,
+  "matchThreshold": 0.9
+}
