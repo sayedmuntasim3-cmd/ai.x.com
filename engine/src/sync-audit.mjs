@@ -34,7 +34,7 @@ const normWord = (word) => String(word ?? "").toLowerCase().replace(/[^\p{L}\p{N
  * @param {any} words
  * @returns {{ text: string, start: number, end: number }[]}
  */
-export function spokenWords(words) {
+export function auditWords(words) {
   const list = Array.isArray(words) ? words : Array.isArray(words?.words) ? words.words : [];
   return list
     .map((/** @type {any} */ w, /** @type {number} */ i, /** @type {any[]} */ all) => {
@@ -101,7 +101,7 @@ export function numberSpokenAt(value, words) {
  *   sfx: the sound cues ({ start, kind, at? })
  */
 export function syncAudit(o) {
-  const words = spokenWords(o.words);
+  const words = auditWords(o.words);
   /** @type {{ id: string, kind: string, at: number, wordAt: number | null, off: number | null }[]} */
   const items = [];
   if (!words.length) return { checked: 0, within: 0, share: null, items, numbers: [], worst: [], pass: null, withinSeconds: SYNC.withinSeconds, failShare: SYNC.failShare, note: "no word timings on this run" };

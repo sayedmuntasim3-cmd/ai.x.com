@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { SYNC, distanceToWord, numberSpokenAt, spokenWords, syncAudit, syncFindings } from "../src/sync-audit.mjs";
+import { SYNC, distanceToWord, numberSpokenAt, auditWords, syncAudit, syncFindings } from "../src/sync-audit.mjs";
 
 /** A recording: three words a second, starting at 0 — "The tank wall snapped at 1,600 people". */
 const words = [
@@ -14,23 +14,23 @@ const words = [
 ];
 
 test("spoken words are read from words.json and from a bare array", () => {
-  assert.equal(spokenWords(words).length, 7);
-  assert.equal(spokenWords({ words }).length, 7);
-  assert.equal(spokenWords(null).length, 0);
+  assert.equal(auditWords(words).length, 7);
+  assert.equal(auditWords({ words }).length, 7);
+  assert.equal(auditWords(null).length, 0);
 });
 
 test("a moment inside a word is on it; a moment in a pause is not", () => {
-  assert.equal(distanceToWord(0.3, spokenWords(words)), 0, "inside \"tank\"");
-  assert.equal(distanceToWord(1.2, spokenWords(words)), 0, "inside \"snapped\"");
-  const gap = distanceToWord(1.6, spokenWords(words));
+  assert.equal(distanceToWord(0.3, auditWords(words)), 0, "inside \"tank\"");
+  assert.equal(distanceToWord(1.2, auditWords(words)), 0, "inside \"snapped\"");
+  const gap = distanceToWord(1.6, auditWords(words));
   assert.ok(gap !== null && gap > 0 && gap < 0.2, `a pause has a distance, got ${gap}`);
 });
 
 test("a number is found where the voice says it, in digits and in words", () => {
-  const stated = spokenWords(words);
+  const stated = auditWords(words);
   assert.equal(numberSpokenAt(1600, stated), 1.9);
   assert.equal(numberSpokenAt(9999, stated), null);
-  const spelled = spokenWords([{ word: "sixteen", start: 4 }, { word: "hundred", start: 4.4 }, { word: "people", start: 4.9 }]);
+  const spelled = auditWords([{ word: "sixteen", start: 4 }, { word: "hundred", start: 4.4 }, { word: "people", start: 4.9 }]);
   assert.equal(numberSpokenAt(1600, spelled), 4);
 });
 
