@@ -119,8 +119,8 @@
      "subject": {
       "x0": 0.12,
       "y0": 0.1,
-      "x1": 0.62,
-      "y1": 0.62
+      "x1": 0.6,
+      "y1": 0.55
      },
      "failure": {
       "x": 0.55,
@@ -151,34 +151,6 @@
      "search": "\"VERTICAL AND TORSIONAL OSCILLATIONS\" Tacoma Narrows",
      "role": "event",
      "use": {
-      "x0": 0.07,
-      "y0": 0.12,
-      "x1": 0.81,
-      "y1": 0.8
-     },
-     "subject": {
-      "x0": 0.07,
-      "y0": 0.45,
-      "x1": 0.81,
-      "y1": 0.8
-     },
-     "failure": {
-      "x": 0.48,
-      "y": 0.55,
-      "box": {
-       "x0": 0.38,
-       "y0": 0.46,
-       "x1": 0.58,
-       "y1": 0.64
-      },
-      "what": "the deck tilted under the abandoned car"
-     }
-    },
-    {
-     "prefix": "VERTICAL AND TORSIONAL MOTION VIEWED FROM EAST TOWER",
-     "search": "\"VERTICAL AND TORSIONAL MOTION\" Tacoma Narrows",
-     "role": "event",
-     "use": {
       "x0": 0.08,
       "y0": 0.1,
       "x1": 0.86,
@@ -200,6 +172,34 @@
        "y1": 0.68
       },
       "what": "the deck twisting up"
+     }
+    },
+    {
+     "prefix": "VERTICAL AND TORSIONAL MOTION VIEWED FROM EAST TOWER",
+     "search": "\"VERTICAL AND TORSIONAL MOTION\" Tacoma Narrows",
+     "role": "event",
+     "use": {
+      "x0": 0.07,
+      "y0": 0.12,
+      "x1": 0.81,
+      "y1": 0.8
+     },
+     "subject": {
+      "x0": 0.07,
+      "y0": 0.45,
+      "x1": 0.81,
+      "y1": 0.8
+     },
+     "failure": {
+      "x": 0.48,
+      "y": 0.55,
+      "box": {
+       "x0": 0.38,
+       "y0": 0.46,
+       "x1": 0.58,
+       "y1": 0.64
+      },
+      "what": "the deck tilted under the abandoned car"
      }
     },
     {
