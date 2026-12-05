@@ -26,6 +26,8 @@ The owner paid for a team of 151 roles (`engine/src/agent-roster.mjs`, `ROLE_STA
 | Picture and edit agents on the master (**new**, `render/film-agents.mjs`) | yes (`render-film.mjs` runs them on any film it renders) | yes (same renderer) |
 | Taste: full frame, logos, repeats, black text cards (`picture-taste.mjs`, #123/#126) | yes | yes |
 | Critic and release gate, auto-fix re-pick (`critic.mjs`, `release-gate.mjs`, `autofix.mjs`) | yes | yes |
+| Sync with the voice (**new**, `engine/src/sync-audit.mjs`, BIG-5 part 3) | not yet (the Idea film has no recording) | yes: every cut, number card and sound cue measured against his own word timings (0.3 s; more than 5 % late blocks the release) → `sync-audit.json`, the `voice.sync` line |
+| Attention curve every 5 s (**new**, `engine/src/retention-proxy.mjs` `attentionCurve`, BIG-5 part 4) | not yet | yes: 5-second windows scored on the picture, a figure, movement, sound and open questions; the first-30 s rules and the 15 s no-change rule; weak windows go to the Boss round → `attention.json`, the `voice.attention` line |
 
 ## The script coach (4 Dec, BIG-4 part 1)
 
