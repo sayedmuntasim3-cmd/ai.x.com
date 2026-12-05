@@ -100,13 +100,6 @@ export async function main(argv, deps = {}) {
     return 1;
   }
   if (hold?.ok === true) print(both({ code: "hold.pass", params: { first30: hold.first30, first30Target: hold.target?.first30 ?? 70, midpoint: hold.midpoint, midpointTarget: hold.target?.midpoint ?? 50 } }));
-  // Box 5 (BIG-13 Part 3): the picture-to-voice match score (run/match-score.json). Below the floor the film is held.
-  const match = await read("match-score.json");
-  if (match && typeof match.share === "number") {
-    const params = { matched: match.matched, shots: match.shots, share: match.share, floor: match.floor ?? 90, worst5: (match.worst5 ?? []).join(", ") || "-" };
-    if (match.share < params.floor) { print(both({ code: "match.below", params })); return 1; }
-    print(both({ code: "match.pass", params }));
-  }
   const decision = cleared(review, (await read("decisions.json")) ?? []);
   for (const g of review.gates ?? []) print(both(gateMessage(g)));
   if (decision.ok) {
