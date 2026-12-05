@@ -1,0 +1,72 @@
+ONE FILE: FINISH EVERYTHING THAT IS STILL OPEN IN TASKS 05-10, AND WIRE EVERY NEW MODULE INTO THE VOICE FILM
+Repo: sayedmuntasim3-cmd/ai.x.com. Always start from the latest main. Read CLAUDE.md, docs/AGENT_MAP.md and docs/missions/round3/WORK-BOARD.md first.
+Do the items IN ORDER in this one chat and do not stop between items. One PR per item.
+
+RULES (same as always)
+- Voiceover → video is THE product (local/voice-film.mjs, .github/workflows/voice-film.yml). A module the voice film never calls
+  is NOT done.
+- REUSE FIRST: git grep the job word before writing anything. Never a second copy (scripts/dup-guard.mjs fails the build).
+- Delete nothing. Never lower a gate, critic or test threshold. Free only. Never change the landing look (colours, fonts,
+  layout, the "Idea | Voiceover" switch).
+- Every new user-facing message goes in engine/src/messages.mjs (en + bn).
+- Checks before each PR: npm test; cd engine && npm run typecheck; npm run check; cd engine && npm run sync.
+- PRs:
+  - Open the PR yourself.
+  - Merge only when CI is green and the preview answers 200 on /, /studio/ and /api/health. Then check production.
+  - If you truly cannot open a PR, push the branch as freebuff/<item>, and say in your final message: "branch pushed, no PR".
+    The Boss lands it.
+- Start each item by merging the latest main into your branch (several workers merge every hour).
+
+WHAT IS ALREADY ON MAIN (do not redo; Boss checked 5 Dec)
+- BIG-10 all parts (#251-#254).
+- BIG-9 all parts (#257).
+- BIG-5 all parts (#250 via #255, #256, #258, #259).
+- BIG-8 all parts (#261).
+- BIG-2 Part 1 (craft ledger) and Part 3 (autopilot.mjs, #260).
+- BIG-7 Parts 3-4 (sharpness.mjs, nothing fails silently, #262). BIG-7 Part 2 belongs to the Claude thumbnail studio: skip it.
+- BIG-4 Part 2 (scriptToShotScript, #266) and Part 3 (retention-doctor.mjs, #263).
+- BIG-12: only engine/test/topic-radar.test.mjs and GROWTH-LOG.md (#264).
+- BIG-11 all parts: PR #267, landed by the Boss.
+
+ITEM 1. BIG-2 (file BIG-2-autopilot-10-of-10.txt): Parts 2, 4 and 5
+- Part 2: sound at 10/10, as written in the file.
+- Part 4: fast and never stuck. Target: a 9-minute voice film finishes in under 60 minutes on the runner. Today the picture
+  step alone took 168 minutes (Hyatt run 47452642740). Coordinate with BIG-13 Part 4: the same cache, never a second one.
+- Part 5: report.
+- WIRE autopilot.mjs (#260) into local/voice-film.mjs so the score card and self-fix loop run on every voice film before
+  "ready". Today only render/voice-delivery.mjs imports it.
+
+ITEM 2. BIG-7 (file BIG-7-proof-sharpness-reliability.txt): Part 1, the proof loop on real films
+- As written in the file.
+- WIRE sharpness.mjs (#262) into the voice film's picture choice: a soft or upscaled picture loses to a sharp one of the same
+  subject. Today only render/voice-thumbnails.mjs uses it.
+
+ITEM 3. BIG-4 (file BIG-4-script-coach-and-learning-agents.txt): Part 1 and Part 4, and wiring
+- Part 1, the Script Coach: there is an unmerged branch freebuff/big4-script-coach (commit 337a8cd, 26 files, 21 h old).
+  Bring it up to date with main, fix it, and land it. Do not start again from zero.
+- WIRE scriptToShotScript (#266): when a voice film has no hand-written shot script for its topic, the voice film builds one
+  from its own transcript with scriptToShotScript, then uses it like the 11 hand-written ones.
+- WIRE retention-doctor.mjs (#263) into the voice film's Boss round (engine/src/voice-boss.mjs). Today nothing calls it.
+- Part 4: report.
+
+ITEM 4. BIG-12 (file BIG-12-growth-topics-packaging-upload.txt): Parts 1-5, the real work
+- Only a test and a log are on main. Build Parts 1-5 as written.
+- REUSE: engine/src/topic-radar.mjs (exists, 32 h old), upload-kit.mjs, youtube-analytics.mjs, packaging.json, the
+  permanent thumbnail style (docs/research/THUMBNAIL-STYLE.md, engine/data/thumbnail-style.json: never change it).
+- The topic radar lives in the studio (/studio/), never on the landing page.
+
+ITEM 5. FREEBUFF-ALL-WORK.txt item 12: the forever loop
+- As written in that file.
+- The loop must run the real voice film on the docs/voices recordings, read its own score card (autopilot + match score from
+  BIG-13 + holding curve from BIG-8), open the next fix itself, and log every round in docs/missions/round3/LOOP-LOG.md.
+
+ITEM 6. Final check: everything is wired
+- Run node local/coverage-report.mjs on one real voice film (the film's coverage step in voice-film.yml writes run/coverage.md).
+- In docs/missions/round3/WIRING.md, list every module from BIG-2, 4, 5, 7, 8, 9, 10, 11 and 12 and say: called by the voice
+  film yes or no.
+- Every "no" is wired in this item, or the line says why it must not be.
+
+DONE MEANS
+- Every item merged, production checked.
+- WIRING.md shows every new module called by a real voice film.
+- One real voice film ran after the last merge, with its score card pasted into LOOP-LOG.md.
