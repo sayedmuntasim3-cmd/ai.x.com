@@ -1,0 +1,59 @@
+ONE BIG TASK: THE REAL MATERIAL TOP CHANNELS USE: NEWSPAPERS OF THE DAY, NEWSREELS, OFFICIAL REPORT FIGURES, AND REAL MUSIC (ALL FREE AND LICENSED)
+Repo: sayedmuntasim3-cmd/ai.x.com. Latest main. Read CLAUDE.md, docs/AGENT_MAP.md, WORK-BOARD.md, REMAINING-WORK.md, WORLD-CLASS-ANALYSIS.md first.
+Parts in order, one PR each, never stop between parts. PR, CI green, preview 200 on /, /studio/ and /api/health, merge, check production.
+Delete nothing. Free only. Never lower a threshold. Never change the landing look.
+REUSE FIRST:
+- scripts/bank-sources.mjs, scripts/build-bank.mjs, bank-build.yml (topic banks);
+- engine/src/open-archives-lib.mjs (the owner's 30-archive code from PR #4);
+- the item-level licence check (fail closed);
+- film-media.mjs and the BIG-6 source order.
+Add sources to THESE files. Never write a second archive client (scripts/dup-guard.mjs).
+- Music: render/music-kit.mjs calls ElevenLabs (a PAID key, so not used), and render/score-synth.mjs makes synth beds. Extend those two; no third music module.
+Do this after BIG-6.
+
+WHY
+- The open archives hold only about 4-5 real Hyatt photos (DEPT PICTURES, 5 Dec). Top channels fill the gap with:
+  - the newspapers of the day (headline close-ups);
+  - newsreels and TV news footage;
+  - the official report's own figures and photos (NBS, NTSB, CSB, NIST, Forensic Teams: US government works are public domain);
+  - court and hearing documents;
+  - before/after aerials.
+- Our music is a synth bed. The top films use a real, emotional score.
+
+PART 1. Newspapers and documents of the day
+- Library of Congress Chronicling America (free API, public-domain pages up to 1963):
+  - find the event's front pages by date and place;
+  - crop the headline with OCR box coordinates;
+  - render a "newspaper close-up" shot: slow push on the headline, paper texture, date line.
+  - Good for Johnstown 1889, Boston molasses 1919, St. Francis 1928, Tacoma 1940, Silver Bridge 1967.
+- After 1963, use only public-domain or properly licensed scans. Otherwise build a designed "headline card" quoting the real headline with its source (no fake newspaper look).
+- Official report figures: download the report PDFs (NBS 1982 Hyatt, NTSB, CSB, NIST, Oroville IFT, the National Commission). Extract their figures and photos with pdfimages, and their captions. Store them in the topic bank as kind "report-figure", with page and figure number as the source.
+- Mark these as bankTrusted (DEPT PICTURES #233 logic), because they name the event.
+
+PART 2. Real footage: newsreels, government film and TV
+- Internet Archive collections that are public domain or CC: Prelinger (already referenced in film-media.mjs: check and extend), Universal Newsreels (public domain), NASA, US Army Corps, NARA's public-domain film on archive.org.
+- C-SPAN only where its terms allow; otherwise never.
+- Search by event, date and place. Find scene cuts in the clips (ffmpeg scene detect). Use the clip in-point past any slate (#228). Item-level licence check, fail closed.
+- Tacoma Narrows 1940 film, the Hindenburg and Challenger-style newsreels, Oroville spillway government video, DWH Coast Guard footage (DVIDS / USCG): real moving footage of the actual event beats any still.
+
+PART 3. Real music, free and licensed
+- A licensed music library in R2 with mood tags (tension, dread, grief, wonder, investigation, aftermath), tempo and key. Sources:
+  - Freesound CC0 music loops and stems (the key is already wired, #218);
+  - Free Music Archive (CC BY only, attribution in the description);
+  - Incompetech / Kevin MacLeod (CC BY; attribution in the upload-kit description, done automatically);
+  - Musopen (public domain).
+- Record each track's licence and attribution. Never use a track without them.
+- Scoring: the BIG-8 music arc chooses tracks per chapter. Cut on bars, rise into each reveal, drop or silence on the reveal, duck under the voice by the BIG-2 loudness rules. score-synth stays as the fallback.
+- The upload kit's description gets the exact attribution lines automatically.
+
+PART 4. Proof
+- Run real voice films for Hyatt, Tacoma and Deepwater. Count the shots that are newspaper, report figure, real event footage and real music cues, against the BIG-6 measured shares.
+- Look at every new shot.
+- Write docs/missions/round3/SOURCES-LOG.md: sources, licences, counts, and gaps.
+- Update AGENT_MAP.md and the WORK-BOARD.
+- Checks: npm test; cd engine && npm run typecheck; npm run check; cd engine && npm run sync.
+
+DONE MEANS
+- Every film draws on newspapers of the day, official report figures and real event footage where they exist, all licensed and credited.
+- Every film has a real, licensed, mood-matched score with automatic attribution.
+- The PRs are merged with production checked.
