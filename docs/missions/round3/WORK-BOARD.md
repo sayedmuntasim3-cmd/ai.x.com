@@ -25,6 +25,8 @@ job already exists (column 2), WIRE and FIX it; never write a second copy (`scri
 | Newspapers, report figures, newsreels, licensed music | bank-sources, open-archives-lib, music-kit, score-synth | | freebuff BIG-10 — **code in (5 Dec, PRs #251/#252/#253)**: Chronicling America close-ups cut to the ALTO headline, report figures with caption/figure/page and a report catalogue, newsreel/government-film collections and scene-cut excerpts, a licensed mood-matched score (library + Freesound CC0) credited in the description. **Still open: no real film watched with them** (`SOURCES-LOG.md`) |
 | Cinematic finish (era grade, motion, type, transitions, Shorts captions) | look.mjs, motion.mjs, templates.mjs, shorts.mjs | | freebuff (BIG-11) |
 | Topic radar, packaging, upload, learning | topic-radar.mjs, upload-kit.mjs, youtube-analytics.mjs | | freebuff (BIG-12) |
+| Every line its exact picture: kill the 2-clip "Held" loop, real record to the shots, match score gate, pictures in minutes | rerank.mjs, eyes.mjs, rank.py, picture-engine.mjs | | freebuff (BIG-13), NEXT after the current file; measured cause in the file (Hyatt run 47452642740) |
+| The moat: 500 verified topic packs, nightly harvester, pack-first voice film, learning from every refusal | bank-harvest.mjs, shot-scripts, picture memory | | freebuff (BIG-14), after BIG-13 |
 | Watch every finished film, score, decide Ready (>= 8/10) | FILM-LAB-STATE.md | | BOSS 4 |
 
 Rules: delete nothing; free only; never lower a threshold; PR + CI green + preview 200 + production check.

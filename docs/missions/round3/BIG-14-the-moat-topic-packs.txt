@@ -1,0 +1,63 @@
+ONE BIG TASK: THE MOAT. A LIBRARY OF VERIFIED, READY "TOPIC PACKS" THAT GROWS EVERY NIGHT AND THAT NOBODY CAN COPY QUICKLY
+Repo: sayedmuntasim3-cmd/ai.x.com. Work from the latest main. Read CLAUDE.md, docs/AGENT_MAP.md and docs/missions/round3/WORK-BOARD.md first.
+Do the parts IN ORDER in this one chat, and do not stop after one part. One PR per part.
+Your merge rules: open a PR (never push straight to main), CI green, preview 200 on /, /studio/ and /api/health, merge, then check production.
+Voiceover → video is THE product. Free only. Delete nothing. Never lower a gate. Never change the landing look.
+Do BIG-13 first; this builds on its match score.
+REUSE FIRST: the topic bank (scripts/bank-harvest.mjs, engine/data banks), engine/data/shot-scripts, picture memory (#212),
+BIG-9 3D presets, BIG-10 sources (Chronicling America, report figures, newsreels), the craft ledger. Extend them; never a second copy.
+
+WHY
+The owner wants a platform that others cannot match for years. Code can be copied. What cannot be copied fast is ACCUMULATED,
+VERIFIED WORK:
+- thousands of event pictures, each checked to be the right event, with licence and source;
+- mechanism animations and 3D reconstructions drawn from the official reports;
+- every picture the Boss or a viewer refused, remembered.
+Each film the platform makes must make the next one better and faster. Owner's niche, fixed: Engineering Disasters &
+Megaprojects. Niche and topic stay data, so more niches can be added later.
+
+PART 1. The topic list (500 topics, as data)
+- engine/data/topic-packs/index.json: the 500 most-searched topics of the niche for a USA, Canada, UK and Australia audience.
+  Disasters, megaprojects, hidden infrastructure, engineering mysteries.
+- Each topic: name, aliases, date, place (lat/lon), the official report (title, URL, publisher), and the event's Wikimedia Commons
+  category.
+- Ranked by measured demand: the YouTube Data API with the owner's free key (if absent, Wikipedia pageviews, which are free), plus
+  how many films in the craft ledger covered it.
+- No view counts are ever promised; demand is only a ranking input.
+
+PART 2. The nightly harvester builds one pack per topic
+- .github/workflows/topic-packs.yml: nightly, 10 topics a night, the highest-ranked first.
+- Each pack, engine/data/topic-packs/<slug>.json:
+  - 30-80 verified pictures (event archive photos, report figures, drawings, newspaper pages, newsreel excerpts with in/out times),
+    each with licence, source page and a provenance check that it is THIS event;
+  - the key numbers with their source sentence;
+  - a timeline;
+  - a map point;
+  - the matching mechanism preset (BIG-3) and 3D preset (BIG-9), when one fits;
+  - a shot script (engine/data/shot-scripts format), written from the report.
+- Pictures are stored as URLs plus small thumbnails only (repo size stays sane). Full files are fetched at render time and cached.
+- A pack passes only when the BIG-13 match check says 90%+ of its pictures show their caption.
+
+PART 3. The voice film uses the pack first
+- local/voice-film.mjs: when the topic (typed, or found from the words) matches a pack, the pack's shot script, pictures, numbers
+  and presets answer before any network search.
+- Log line: "topic pack: <slug>, N pictures, M shots from the pack".
+- Expected effect: pictures in under 5 minutes, and the right event on screen.
+
+PART 4. The platform learns from every film
+- Every Boss refusal, viewer swap ("My films" shot swap) and failed match goes into the pack as known-bad.
+- Every kept picture with a high match score goes in as known-good (extend picture memory; never a second memory).
+- docs/missions/round3/MOAT-LOG.md: packs built, pictures verified, average match score per film, and minutes per film,
+  week by week.
+
+PART 5. Proof
+- Build packs for the 10 topics in docs/voices.
+- Re-run 2 voice films and paste the before/after match score and minutes into MOAT-LOG.md.
+- Update WORK-BOARD.md, AGENT_MAP.md (role: research-topic-pack, code).
+- Checks: npm test; cd engine && npm run typecheck; npm run check; cd engine && npm run sync.
+
+DONE MEANS
+- 10 packs exist, each verified.
+- The nightly job adds 10 more every night.
+- A voice film on a pack topic uses the pack and shows the right event.
+- Every film's refusals make the next film better.
