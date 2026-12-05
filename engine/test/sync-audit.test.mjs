@@ -1,57 +1,80 @@
-import assert from "node:assert/strict";
 import test from "node:test";
-import { auditSync, measureItem, retime, itemsFromShots, itemsFromCards, itemsFromSfx, DEFAULT_TOLERANCE } from "../src/sync-audit.mjs";
+import assert from "node:assert/strict";
+import { SYNC, distanceToWord, numberSpokenAt, auditWords, syncAudit, syncFindings } from "../src/sync-audit.mjs";
 
-test("measureItem computes offset and off flag", () => {
-  const m = measureItem({ id: "s1", type: "shot", actual: 1.0, expected: 1.2 });
-  assert.equal(m.offset, 0.2);
-  assert.equal(m.off, false);
-  const m2 = measureItem({ id: "s2", actual: 1.0, expected: 1.4 });
-  assert.equal(m2.off, true);
+/** A recording: three words a second, starting at 0 — "The tank wall snapped at 1,600 people". */
+const words = [
+  { word: "The", start: 0.0, end: 0.2 },
+  { word: "tank", start: 0.25, end: 0.55 },
+  { word: "wall", start: 0.6, end: 0.95 },
+  { word: "snapped", start: 1.0, end: 1.5 },
+  { word: "at", start: 1.7, end: 1.85 },
+  { word: "1,600", start: 1.9, end: 2.4 },
+  { word: "people", start: 2.5, end: 3.0 },
+];
+
+test("spoken words are read from words.json and from a bare array", () => {
+  assert.equal(auditWords(words).length, 7);
+  assert.equal(auditWords({ words }).length, 7);
+  assert.equal(auditWords(null).length, 0);
 });
 
-test("auditSync passes when <= 5% off", () => {
-  const items = [
-    { id: "a", actual: 0, expected: 0 },
-    { id: "b", actual: 1, expected: 1.1 },
-    { id: "c", actual: 2, expected: 2.5 }, // off
+test("a moment inside a word is on it; a moment in a pause is not", () => {
+  assert.equal(distanceToWord(0.3, auditWords(words)), 0, "inside \"tank\"");
+  assert.equal(distanceToWord(1.2, auditWords(words)), 0, "inside \"snapped\"");
+  const gap = distanceToWord(1.6, auditWords(words));
+  assert.ok(gap !== null && gap > 0 && gap < 0.2, `a pause has a distance, got ${gap}`);
+});
+
+test("a number is found where the voice says it, in digits and in words", () => {
+  const stated = auditWords(words);
+  assert.equal(numberSpokenAt(1600, stated), 1.9);
+  assert.equal(numberSpokenAt(9999, stated), null);
+  const spelled = auditWords([{ word: "sixteen", start: 4 }, { word: "hundred", start: 4.4 }, { word: "people", start: 4.9 }]);
+  assert.equal(numberSpokenAt(1600, spelled), 4);
+});
+
+test("a cut on a word start is synced; a cut in a pause past the rule is not", () => {
+  const shots = [
+    { id: "s1", scene: 1, start: 0.0, end: 1.0, type: "clip" },
+    { id: "s2", scene: 1, start: 1.0, end: 1.7, type: "clip" },
   ];
-  const r = auditSync({ items });
-  assert.equal(r.total, 3);
-  assert.equal(r.offCount, 1);
-  assert.equal(r.pass, false); // 33% off
+  const onTime = syncAudit({ words, shots });
+  assert.equal(onTime.checked, 2);
+  assert.equal(onTime.within, 2);
+  assert.equal(onTime.pass, true);
+  const late = syncAudit({ words, shots: [{ id: "s1", scene: 1, start: 5.0, end: 6.0, type: "clip" }] });
+  assert.ok(/** @type {number} */ (late.items[0].off) > SYNC.withinSeconds);
+  assert.equal(late.pass, false, "the one picture it could measure was off, so the film is not in sync");
 });
 
-test("auditSync passes when all within tolerance", () => {
-  const items = [{ id: "a", actual: 0, expected: 0.1 }, { id: "b", actual: 1, expected: 1.2 }];
-  const r = auditSync({ items });
-  assert.equal(r.offCount, 0);
-  assert.equal(r.pass, true);
+test("a number card must land on the spoken number", () => {
+  const shots = [
+    { id: "n1", scene: 1, start: 1.9, end: 2.4, type: "stat", text: "1,600 people lost their homes" },
+    { id: "n2", scene: 2, start: 8.0, end: 9.0, type: "stat", text: "1,600 evacuees" },
+  ];
+  const audit = syncAudit({ words, shots });
+  const numbers = audit.numbers;
+  assert.equal(numbers.length, 2);
+  assert.equal(numbers[0].off, 0, "the card on the number is on time");
+  assert.equal(numbers[1].off, 6.1, "the card six seconds after the number is measured against it");
+  assert.equal(syncFindings(audit).pass, false, "half the cards are off, so the film fails");
 });
 
-test("retime sets actual to expected", () => {
-  const out = retime([{ id: "x", actual: 5, expected: 3 }]);
-  assert.equal(out[0].actual, 3);
+test("a sound cue is measured against the picture change it belongs to", () => {
+  const shots = [
+    { id: "s1", scene: 1, start: 0, end: 1, type: "clip" },
+    { id: "s2", scene: 1, start: 1.0, end: 1.9, type: "clip" },
+  ];
+  const ok = syncAudit({ words, shots, sfx: [{ id: "hit", kind: "hit", start: 1.05 }] });
+  assert.equal(ok.items.find((i) => i.kind === "sfx")?.off, 0.05);
+  const early = syncAudit({ words, shots, sfx: [{ id: "hit", kind: "hit", start: 0.4 }] });
+  assert.ok(/** @type {number} */ (early.items.find((i) => i.kind === "sfx")?.off) > SYNC.withinSeconds);
 });
 
-test("itemsFromShots matches nearest word", () => {
-  const items = itemsFromShots({ shots: [{ id: "s1", start: 1.0 }], words: [{ text: "hi", start: 1.05 }] });
-  assert.equal(items.length, 1);
-  assert.equal(items[0].expected, 1.05);
-});
-
-test("itemsFromCards finds number in words", () => {
-  const items = itemsFromCards({ cards: [{ id: "c1", start: 2, number: "42" }], words: [{ text: "forty", start: 1 }, { text: "42", start: 2.1 }] });
-  assert.equal(items.length, 1);
-  assert.equal(items[0].expected, 2.1);
-});
-
-test("itemsFromSfx matches token", () => {
-  const items = itemsFromSfx({ sfx: [{ token: "BOOM", start: 3 }], events: [{ token: "BOOM", time: 3.05 }] });
-  assert.equal(items.length, 1);
-  assert.ok(!items[0].off);
-});
-
-test("DEFAULT_TOLERANCE is 0.3", () => {
-  assert.equal(DEFAULT_TOLERANCE, 0.3);
+test("no word timings means nothing is claimed", () => {
+  const audit = syncAudit({ words: [], shots: [{ id: "s1", start: 0, end: 2, type: "clip" }] });
+  assert.equal(audit.checked, 0);
+  assert.equal(audit.pass, null);
+  assert.match(audit.note ?? "", /no word timings/);
 });

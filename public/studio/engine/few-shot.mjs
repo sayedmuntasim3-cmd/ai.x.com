@@ -35,8 +35,9 @@ export function fewShotBlock(examples, o = {}) {
  * @param {{ schema?: object }} [o]
  * @returns {string}
  */
-export function withFewShot(basePrompt, examples, o = {}) {
-  const block = fewShotBlock(examples, o);
+export function withFewShot(basePrompt, examples, o = /** @type {any} */ ({})) {
+  const oo = /** @type {any} */ (o ?? {});
+  const block = fewShotBlock(examples, { inputLabel: oo.inputLabel, outputLabel: oo.outputLabel, max: oo.max });
   const schema = o.schema ? `\nRespond with JSON matching this schema: ${JSON.stringify(o.schema)}` : "";
   return [basePrompt, block, schema, "Answer only with valid JSON. No prose, no markdown fences."].filter(Boolean).join("\n\n");
 }

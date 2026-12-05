@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { attentionCurve, attentionRules, windows } from "../src/attention.mjs";
+import { attentionWindows, attentionRules, windows } from "../src/attention.mjs";
 
 test("windows tile duration", () => {
   const w = windows(12, 5);
@@ -9,8 +9,8 @@ test("windows tile duration", () => {
   assert.equal(w[2].end, 12);
 });
 
-test("attentionCurve scores a window with all signals", () => {
-  const r = attentionCurve({
+test("attentionWindows scores a window with all signals", () => {
+  const r = attentionWindows({
     duration: 10,
     shots: [{ start: 1, move: { kind: "push" } }],
     words: [{ text: "42 units", start: 1 }],

@@ -55,7 +55,7 @@ function hasDigit(text) { return /\d/.test(String(text ?? "")); }
  * }} [o]
  * @returns {{ windows: { start: number, end: number, score: number, signals: { visualChange: boolean, newFact: boolean, movement: boolean, sound: boolean, openLoop: boolean } }[], totalScore: number, avgScore: number }}
  */
-export function attentionCurve(o = {}) {
+export function attentionWindows(o = {}) {
   const duration = Number(o.duration) || 0;
   const windowSize = o.windowSize || DEFAULT_WINDOW;
   const shots = Array.isArray(o.shots) ? o.shots : [];
@@ -158,4 +158,4 @@ export function attentionRules(o = {}) {
   return { failures, pass: failures.length === 0 };
 }
 
-export default { attentionCurve, attentionRules, windows, DEFAULT_WINDOW, HARD_GAP_SECONDS };
+export default { attentionWindows, attentionRules, windows, DEFAULT_WINDOW, HARD_GAP_SECONDS };

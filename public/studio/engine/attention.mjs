@@ -37,8 +37,10 @@ export function windows(duration, windowSize = DEFAULT_WINDOW) {
   return out;
 }
 
+/** @param {any} t @param {any} w */
 function inWindow(t, w) { return t >= w.start && t < w.end; }
 
+/** @param {any} text */
 function hasDigit(text) { return /\d/.test(String(text ?? "")); }
 
 /**
@@ -53,7 +55,7 @@ function hasDigit(text) { return /\d/.test(String(text ?? "")); }
  * }} [o]
  * @returns {{ windows: { start: number, end: number, score: number, signals: { visualChange: boolean, newFact: boolean, movement: boolean, sound: boolean, openLoop: boolean } }[], totalScore: number, avgScore: number }}
  */
-export function attentionCurve(o = {}) {
+export function attentionWindows(o = {}) {
   const duration = Number(o.duration) || 0;
   const windowSize = o.windowSize || DEFAULT_WINDOW;
   const shots = Array.isArray(o.shots) ? o.shots : [];
@@ -100,8 +102,8 @@ export function attentionRules(o = {}) {
   const sfx = Array.isArray(o.sfx) ? o.sfx : [];
   const loops = Array.isArray(o.openLoops) ? o.openLoops : [];
   const loopTimes = loops.map((l) => (typeof l === "number" ? l : Number(l?.time))).filter(Number.isFinite);
-  const disasterBy = Number.isFinite(o.disasterBySeconds) ? o.disasterBySeconds : 10;
-  const numberBy = Number.isFinite(o.numberBySeconds) ? o.numberBySeconds : 20;
+  const disasterBy = Number.isFinite(o?.disasterBySeconds) ? Number(o.disasterBySeconds) : 10;
+  const numberBy = Number.isFinite(o?.numberBySeconds) ? Number(o.numberBySeconds) : 20;
 
   const failures = [];
 
@@ -156,4 +158,4 @@ export function attentionRules(o = {}) {
   return { failures, pass: failures.length === 0 };
 }
 
-export default { attentionCurve, attentionRules, windows, DEFAULT_WINDOW, HARD_GAP_SECONDS };
+export default { attentionWindows, attentionRules, windows, DEFAULT_WINDOW, HARD_GAP_SECONDS };

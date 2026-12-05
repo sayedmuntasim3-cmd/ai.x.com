@@ -5,7 +5,8 @@
  */
 
 /** Extract candidate proper nouns / names (capitalised words of length >= 3). */
-export function extractNames(text) {
+/** @param {any} [text] */
+export function extractNames(text = "") {
   const out = new Set();
   const re = /\b[A-Z][a-zA-Z]{2,}\b/g;
   let m;
@@ -14,7 +15,8 @@ export function extractNames(text) {
 }
 
 /** Extract candidate numbers (integers and decimals, with optional commas). */
-export function extractNumbers(text) {
+/** @param {any} [text] */
+export function extractNumbers(text = "") {
   const out = new Set();
   const re = /\b\d{1,3}(?:,\d{3})*(?:\.\d+)?\b/g;
   let m;
