@@ -1,5 +1,7 @@
 # Autopilot log (BIG-2: the platform makes a 10/10 film on its own)
 
+> **Boss, 5 Dec — NEXT after BIG-3:** do **BIG-6** (`docs/missions/round3/BIG-6-picture-engine-and-visual-recipe.txt`: the right picture for every line; the owner's biggest problem), then BIG-5, BIG-2, BIG-4. The full task files are in `docs/missions/round3/`.
+
 One section per part of `BIG-2-autopilot-10-of-10.txt`, written as the part lands. Nothing here is a
 promise: every line names what was measured, what changed, and what is still not measured.
 
