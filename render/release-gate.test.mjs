@@ -90,3 +90,17 @@ test("the predicted holding curve blocks a film below the floor, with its number
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("box 5: a film below 90% picture-to-voice match is held, with the numbers in English and Bengali", async () => {
+  const ok = { at: "2026-01-01T00:00:00.000Z", gatesVersion: GATES_VERSION, gates: [{ id: "visual", verdict: "pass" }], release: { allowed: true, blockedBy: [], message: { code: "release.allowed" } } };
+  /** @type {string[]} */
+  const out = [];
+  const low = fakeStudio({ "review.json": ok, "match-score.json": { shots: 20, matched: 17, held: 2, share: 85, floor: 90, worst5: ["1-2", "3-1"] } });
+  assert.equal(await main(["--api", "https://ai.zupona.com", "--id", ID], { fetch: low.fetch, print: (l) => out.push(l) }), 1);
+  assert.match(out.join("\n"), /Only 17 of 20 shots show their words \(85%\)/);
+  assert.match(out.join("\n"), /ন্যূনতম 90%/);
+  out.length = 0;
+  const good = fakeStudio({ "review.json": ok, "match-score.json": { shots: 20, matched: 19, held: 0, share: 95, floor: 90, worst5: [] } });
+  assert.equal(await main(["--api", "https://ai.zupona.com", "--id", ID], { fetch: good.fetch, print: (l) => out.push(l) }), 0);
+  assert.match(out.join("\n"), /19 of 20 shots show their words \(95%/);
+});
