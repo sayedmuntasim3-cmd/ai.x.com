@@ -380,7 +380,8 @@
       }
      ],
      "flows": []
-    }
+    },
+    "preset": "gusset-plate"
    },
    "sourceNote": "NTSB, 2008: undersized gusset plates, half an inch thick, were the primary cause."
   },

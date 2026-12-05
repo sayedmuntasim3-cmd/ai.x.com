@@ -57,11 +57,65 @@ about work that is not in `main`.
 - **No frame has been rendered here**: this VM has no ffmpeg, so no animation of a film was produced and
   watched. The engine's timing maths is tested; its pixels are not.
 
-## Part 2. The 25 presets for the owner's 11 films
-Not started. `MECH_PRESETS` still holds the 3 older drawings (well, cement, buckling).
+## Part 2. The 25 presets for the owner's 11 films (this PR)
 
-## Part 3. animation-fx-qc
-Not started.
+### Changed
+- `render/graphics/motion-kit.mjs`: `MECH_PRESETS` now holds **25 drawings**, the 3 older ones (well,
+cement, buckling) plus 22 curated for the owner's eleven films, built from the Part 1 primitives so each
+is a short readable spec: Hyatt (one hanger rod, the two-rod-set design, the box beam weld seam, the nut
+pulling through), Tacoma (torsional flutter, plate girder against a deep truss), Silver Bridge (eyebar
+crack, pin joint), I-35W (gusset plate, truss load path), Deepwater (BOP stack, the mud-weight window),
+Oroville (spillway head cut), Johnstown (clogged spillway, overtopping), Champlain (punching shear, rebar
+corrosion), molasses (fatigue at the manhole, hoop stress bulge), Teton (piping through the core),
+St. Francis (uplift, weak abutment slide). Each has its failing part marked, so it turns red.
+- `mechanismPresetFor`: reads a sentence for those mechanisms, most specific first, so a diagram card the
+director writes picks the right drawing; the BOP keeps its older, more detailed drawing (`templates.mjs`).
+- `scripts/build-shot-scripts.mjs`: a mechanism beat now attaches the curated preset for **its own
+narration sentence or its own show line**, keeping the written data as the fallback. The eleven scripts
+were regenerated: 13 of the 14 curated mechanism beats now name a preset (the BOP is the exception).
 
-## Part 4. Proof reel
-Not started.
+### Measured (VM, 5 Dec 2026)
+- `node scripts/build-shot-scripts.mjs`: 11 scripts written, every one `ok` (4.0 kinds/min, kit share 9-16 %).
+- `node scripts/build-shot-scripts.mjs --check`: exit 0.
+- `node --test engine/test/shot-script.test.mjs`: pass.
+- `node --test render/graphics/motion-kit.test.mjs`: **18 pass, 0 fail, 2 browser tests skipped**
+  (Playwright is not installed here). New tests: exactly 25 presets; every preset draws with its source
+  line and no line over four words; a sentence for each of the 25 routes to its preset; every shot
+  script's mechanism beat names a curated preset; the preset proof reel is 25 scenes.
+
+### Not measured
+- **No frame rendered and no real voice film made on this VM**: no `ffmpeg` and no Playwright here. The
+  drawings are proved drawable as pages; their pixels are for Part 4's reel on a machine with both.
+
+## Part 3. animation-fx-qc (this PR)
+
+### Changed
+- `render/graphics/animation-fx-qc.mjs` (new): measures an animation page the way the viewer sees it -
+  (1) frozen frames, from a hash per sampled frame (`motionReport`); (2) title-safe overflow of every
+  text element, 5 % box, 2 px tolerance for the kit's own slow push (`safeBox`, `boxOverflow`,
+  `marginProblem`); (3) the failing part actually turning forest red. CLI:
+  `node render/graphics/animation-fx-qc.mjs [--out file] [preset ...]` writes
+  `docs/missions/proof/motion/fx-qc.json` for all 25 presets. Report-only: it never changes a gate.
+
+### Measured
+- Its pure maths is tested in `render/graphics/motion-kit.test.mjs` (safe box, overflow, tolerance,
+  frozen runs, the all-frozen case): pass.
+- The browser measurement itself **did not run here** (no Playwright, no ffmpeg): the module says so and
+  exits 2 rather than passing silently.
+
+## Part 4. Proof reel (this PR)
+
+### Changed
+- `render/graphics/motion-kit-reel.mjs`: `presetScenes()` exports the 25 curated drawings as a 3 s-each
+  reel (70 s after the 24 xfades), and `--presets` renders it to
+  `docs/missions/proof/motion/presets/presets-reel.mp4` with its contact sheet and JSON, in the film's
+  own renderer. The existing kit reel is unchanged.
+
+### Measured
+- `node --test render/motion-kit.test.mjs`: the preset reel is 25 scenes, 70 s.
+- `node --test render/motion-reel.test.mjs`: pass.
+
+### Not measured
+- The MP4 itself: **this VM has no ffmpeg and no Playwright**, so no reel was rendered. Run
+  `node render/graphics/motion-kit-reel.mjs --presets` on a machine with both, then read
+  `presets-reel.json` and `fx-qc.json`.

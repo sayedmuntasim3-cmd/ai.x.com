@@ -442,6 +442,327 @@ export const MECH_PRESETS = {
     ],
     flows: [],
   },
+
+  // ------------------------------------------------------------------------------------------ the eleven films
+  // Each of the owner's eleven films explains its own mechanism. These drawings are the curated set for
+  // them, built from PARTS so a drawing is one short, readable spec; the shot scripts name them by key.
+
+  // Hyatt Regency, Kansas City, 1981: one rod carried both walkways.
+  "hanger-rod-single": {
+    title: "One rod, two walkways",
+    steps: ["Ceiling and rod", "Two walkways hung", "One nut takes both", "Connection fails"],
+    parts: [
+      ...PARTS.beam({ x: 24, y: 8, len: 112, w: 1.4, label: { text: "Atrium ceiling", x: 26, y: 6 } }),
+      ...PARTS.rod({ x1: 80, y1: 8, x2: 80, y2: 82, w: 1, step: 0, failAt: 3, label: { text: "One rod", x: 84, y: 16 } }),
+      ...PARTS.deck({ x: 52, y: 30, width: 56, step: 1, label: { text: "Upper walkway", x: 110, y: 33 } }),
+      ...PARTS.deck({ x: 52, y: 56, width: 56, step: 1, label: { text: "Lower walkway", x: 110, y: 59 } }),
+      ...PARTS.nut({ cx: 80, cy: 60, r: 2.6, step: 2, failAt: 3 }),
+      ...PARTS.loadArrow({ x: 68, y: 16, n: 3, spread: 8, step: 2, label: { text: "Double load", x: 96, y: 22 } }),
+    ],
+    flows: [],
+  },
+  // Hyatt Regency: the change that was meant to fix it, each walkway on its own rod set.
+  "hanger-rod-double": {
+    title: "Two rod sets",
+    steps: ["Walkways stacked", "Each on its own rods", "Load shared twice", "Connection holds"],
+    parts: [
+      ...PARTS.beam({ x: 24, y: 8, len: 112, w: 1.4 }),
+      ...PARTS.rod({ x1: 66, y1: 8, x2: 66, y2: 32, w: 0.9 }),
+      ...PARTS.rod({ x1: 94, y1: 8, x2: 94, y2: 32, w: 0.9 }),
+      ...PARTS.deck({ x: 52, y: 30, width: 56, step: 1 }),
+      ...PARTS.rod({ x1: 58, y1: 8, x2: 58, y2: 58, w: 0.9, step: 1 }),
+      ...PARTS.rod({ x1: 102, y1: 8, x2: 102, y2: 58, w: 0.9, step: 1 }),
+      ...PARTS.deck({ x: 52, y: 56, width: 56, step: 2, label: { text: "Own rod set", x: 110, y: 59 } }),
+      ...PARTS.loadArrow({ x: 66, y: 16, n: 3, spread: 14, step: 2 }),
+    ],
+    flows: [],
+  },
+  // Hyatt Regency: two channels welded into a box, and the weld seam that split.
+  "box-beam-weld": {
+    title: "The box beam",
+    steps: ["Two steel channels", "Welded into a box", "Weld carries load", "Seam splits"],
+    parts: [
+      ...PARTS.plate({ x: 40, y: 22, width: 80, height: 12, label: { text: "Channel", x: 122, y: 30 } }),
+      ...PARTS.plate({ x: 40, y: 50, width: 80, height: 12, step: 1 }),
+      ...PARTS.weld({ x1: 42, y1: 43, x2: 118, y2: 43, amp: 1.2, steps: 14, step: 1, label: { text: "Weld seam", x: 122, y: 45 } }),
+      ...PARTS.loadArrow({ x: 72, y: 6, n: 3, spread: 10, step: 2 }),
+      ...PARTS.crack({ x: 50, y: 44, len: 65, angle: 0, jag: 9, amp: 0.9, step: 2, failAt: 3 }),
+    ],
+    flows: [],
+  },
+  // Hyatt Regency: the nut under the box beam, pulling through it.
+  "rod-nut-pull": {
+    title: "Nut through the beam",
+    steps: ["Rod through beam", "Nut under washer", "Washer bends", "Nut pulls through"],
+    parts: [
+      ...PARTS.plate({ x: 38, y: 34, width: 84, height: 14, fill: 0.28, label: { text: "Box beam", x: 124, y: 42 } }),
+      ...PARTS.rod({ x1: 80, y1: 6, x2: 80, y2: 72, w: 1, step: 0, failAt: 3 }),
+      ...PARTS.bolt({ cx: 80, cy: 34, r: 2, step: 0 }),
+      ...PARTS.plate({ x: 71, y: 45, width: 18, height: 3, step: 1, label: { text: "Washer", x: 92, y: 50 } }),
+      ...PARTS.nut({ cx: 80, cy: 50, r: 3, step: 1, failAt: 3 }),
+      ...PARTS.loadArrow({ x: 70, y: 12, n: 3, spread: 10, step: 2, label: { text: "Walkway load", x: 100, y: 16 } }),
+      ...PARTS.crack({ x: 74, y: 44, len: 24, angle: 0, jag: 6, amp: 0.8, step: 2, failAt: 3 }),
+    ],
+    flows: [],
+  },
+  // Tacoma Narrows, 1940: the deck twisting, and the wind feeding the twist.
+  "torsional-flutter": {
+    title: "Torsional flutter",
+    steps: ["Wind on the deck", "Deck twists", "Twist feeds wind", "Deck tears apart"],
+    parts: [
+      { kind: "path", d: "M24,38 L136,38 L136,44 L24,44 Z", tone: "cyan", step: 0, w: 0.9, fill: 0.3, failAt: 3, to: { d: "M24,32 L136,44 L136,50 L24,42 Z", step: 2 }, label: { text: "Bridge deck", x: 140, y: 40, anchor: "end" } },
+      ...PARTS.beam({ x: 20, y: 18, len: 3, vertical: true }),
+      ...PARTS.beam({ x: 137, y: 18, len: 3, vertical: true }),
+      ...PARTS.pressureArrow({ x1: 8, y1: 30, x2: 26, y2: 32, step: 1, label: { text: "Wind", x: 8, y: 27 } }),
+      ...PARTS.pressureArrow({ x1: 8, y1: 40, x2: 26, y2: 42, step: 1 }),
+      ...PARTS.pressureArrow({ x1: 8, y1: 50, x2: 26, y2: 52, step: 1 }),
+      ...PARTS.crack({ x: 60, y: 40, len: 40, angle: 12, jag: 8, amp: 1.2, step: 3, failAt: 3 }),
+    ],
+    flows: [],
+  },
+  // Tacoma Narrows: why the shallow solid girder twisted where a deep truss would not.
+  "deck-stiffness": {
+    title: "Stiffness against wind",
+    steps: ["Shallow plate girder", "Almost no stiffness", "A deep truss resists", "Twist is stopped"],
+    parts: [
+      ...PARTS.plate({ x: 14, y: 28, width: 54, height: 4, step: 0, label: { text: "Plate girder", x: 16, y: 24 } }),
+      ...PARTS.column({ x: 16, y: 32, height: 30, w: 0.9 }),
+      ...PARTS.column({ x: 66, y: 32, height: 30, w: 0.9 }),
+      ...PARTS.beam({ x: 92, y: 26, len: 54, step: 2 }),
+      ...PARTS.beam({ x: 92, y: 50, len: 54, step: 2, label: { text: "Deep truss", x: 96, y: 56 } }),
+      ...PARTS.rod({ x1: 92, y1: 26, x2: 110, y2: 50, step: 2 }),
+      ...PARTS.rod({ x1: 110, y1: 26, x2: 128, y2: 50, step: 2 }),
+      ...PARTS.rod({ x1: 128, y1: 26, x2: 146, y2: 50, step: 2 }),
+      ...PARTS.pressureArrow({ x1: 80, y1: 36, x2: 90, y2: 38, step: 1, label: { text: "Wind", x: 78, y: 32 } }),
+    ],
+    flows: [],
+  },
+  // Silver Bridge, 1967: the eyebar, its pin, and the crack that ended the bridge.
+  "eyebar-crack": {
+    title: "Eyebar crack",
+    steps: ["Eyebar in tension", "Pin through the eye", "Crack from hole", "Link snaps"],
+    parts: [
+      ...PARTS.plate({ x: 28, y: 34, width: 104, height: 18, step: 0, label: { text: "Eyebar 330", x: 60, y: 30 } }),
+      ...PARTS.bolt({ cx: 40, cy: 43, r: 4, step: 0 }),
+      ...PARTS.bolt({ cx: 120, cy: 43, r: 4, step: 0 }),
+      ...PARTS.rod({ x1: 8, y1: 43, x2: 26, y2: 43, w: 1.2, step: 1, failAt: 3 }),
+      ...PARTS.rod({ x1: 134, y1: 43, x2: 152, y2: 43, w: 1.2, step: 1, failAt: 3 }),
+      ...PARTS.loadArrow({ x: 100, y: 12, n: 2, spread: 12, step: 1, label: { text: "Chain load", x: 106, y: 18 } }),
+      ...PARTS.crack({ x: 46, y: 40, len: 26, angle: 8, jag: 7, amp: 1, step: 2, failAt: 2 }),
+    ],
+    flows: [],
+  },
+  // Silver Bridge: two links and the one pin that joins them.
+  "eyebar-pin": {
+    title: "Pin joint in a chain",
+    steps: ["Two eyebars meet", "One pin joins them", "Load pulls the chain", "One link fails"],
+    parts: [
+      ...PARTS.plate({ x: 18, y: 36, width: 62, height: 14, step: 0 }),
+      ...PARTS.plate({ x: 80, y: 36, width: 62, height: 14, step: 0, label: { text: "Eyebar chain", x: 84, y: 30 } }),
+      ...PARTS.bolt({ cx: 80, cy: 43, r: 4, step: 1, failAt: 3, label: { text: "Pin", x: 88, y: 56 } }),
+      ...PARTS.loadArrow({ x: 40, y: 14, n: 2, spread: 50, step: 1 }),
+      ...PARTS.crack({ x: 60, y: 40, len: 30, angle: 4, jag: 7, amp: 0.9, step: 2, failAt: 2 }),
+    ],
+    flows: [],
+  },
+  // I-35W, Minneapolis, 2007: four members meeting on one half-inch gusset plate.
+  "gusset-plate": {
+    title: "Gusset plate joint",
+    steps: ["Four members meet", "One gusset plate", "Half inch of steel", "Plate fractures"],
+    parts: [
+      ...PARTS.plate({ x: 62, y: 34, width: 36, height: 30, fill: 0.3, step: 1, label: { text: "Gusset plate", x: 100, y: 38 } }),
+      ...PARTS.beam({ x: 16, y: 32, len: 48, w: 4, step: 0 }),
+      ...PARTS.beam({ x: 96, y: 32, len: 48, w: 4, step: 0 }),
+      ...PARTS.rod({ x1: 64, y1: 62, x2: 26, y2: 80, w: 2, step: 0 }),
+      ...PARTS.rod({ x1: 96, y1: 62, x2: 134, y2: 80, w: 2, step: 0 }),
+      ...PARTS.loadArrow({ x: 74, y: 10, n: 3, spread: 8, step: 2, label: { text: "Deck load", x: 102, y: 16 } }),
+      ...PARTS.crack({ x: 66, y: 40, len: 26, angle: 60, jag: 6, amp: 1, step: 2, failAt: 2 }),
+    ],
+    flows: [],
+  },
+  // I-35W: how the truss was meant to spread deck load into its members.
+  "truss-load-path": {
+    title: "Truss load path",
+    steps: ["Traffic on the deck", "Truss spreads load", "Members share it", "One member overloaded"],
+    parts: [
+      ...PARTS.deck({ x: 20, y: 18, width: 120, step: 0 }),
+      ...PARTS.beam({ x: 34, y: 54, len: 92, step: 1 }),
+      ...PARTS.rod({ x1: 34, y1: 54, x2: 56, y2: 22, w: 1.1, step: 1 }),
+      ...PARTS.rod({ x1: 56, y1: 22, x2: 78, y2: 54, w: 1.1, step: 1 }),
+      ...PARTS.rod({ x1: 78, y1: 54, x2: 100, y2: 22, w: 1.1, step: 1 }),
+      ...PARTS.rod({ x1: 100, y1: 22, x2: 126, y2: 54, w: 1.1, step: 1, failAt: 3 }),
+      ...PARTS.plate({ x: 24, y: 54, width: 112, height: 4, fill: 0.4, step: 1 }),
+      ...PARTS.loadArrow({ x: 44, y: 8, n: 4, spread: 20, step: 2, label: { text: "Deck load", x: 100, y: 12 } }),
+    ],
+    flows: [],
+  },
+  // Deepwater Horizon, 2010: the stack of rams on the seabed and the pipe it could not cut.
+  "bop-stack": {
+    title: "Blowout preventer",
+    steps: ["Stack on seabed", "Rams ready", "Pipe buckled", "Rams cannot cut"],
+    parts: [
+      { kind: "rect", x: 58, y: 26, width: 46, height: 52, tone: "steel", step: 0, fill: 0.18, label: { text: "BOP stack", x: 108, y: 40 } },
+      { kind: "line", x1: 8, y1: 22, x2: 152, y2: 22, tone: "steel", step: 0, w: 0.9, label: { text: "Seabed", x: 10, y: 19 } },
+      { kind: "rect", x: 76, y: 4, width: 10, height: 66, tone: "cyan", step: 0, fill: 0.28, label: { text: "Riser", x: 92, y: 12 } },
+      { kind: "rect", x: 60, y: 38, width: 42, height: 6, tone: "orange", step: 1, fill: 0.4, label: { text: "Shear rams", x: 108, y: 42 } },
+      { kind: "path", d: "M81,70 L81,54 L77,44 L85,36 L81,26", tone: "red", step: 2, w: 1, label: { text: "Buckled pipe", x: 24, y: 60 } },
+      { kind: "rect", x: 58, y: 72, width: 12, height: 8, tone: "orange", step: 3, fill: 0.3, label: { text: "Dead battery", x: 24, y: 78 } },
+    ],
+    flows: [],
+  },
+  // Deepwater Horizon: the drilling window, mud weight against fracture and pore pressure.
+  "drilling-window": {
+    title: "Mud weight window",
+    steps: ["Rock fracture", "Mud holds gas", "Window closes", "Barrier only"],
+    parts: [
+      { kind: "line", x1: 16, y1: 22, x2: 144, y2: 22, tone: "steel", step: 0, label: { text: "Fracture pressure", x: 18, y: 19 } },
+      { kind: "line", x1: 16, y1: 66, x2: 144, y2: 66, tone: "steel", step: 0, label: { text: "Pore pressure", x: 18, y: 63 } },
+      { kind: "rect", x: 62, y: 22, width: 34, height: 44, tone: "cyan", step: 1, fill: 0.22, label: { text: "Safe window", x: 100, y: 46 } },
+      { kind: "arrow", x1: 78, y1: 78, x2: 78, y2: 60, tone: "orange", step: 2, w: 0.8 },
+      { kind: "arrow", x1: 84, y1: 10, x2: 84, y2: 26, tone: "orange", step: 2, w: 0.8, label: { text: "Mud weight", x: 96, y: 12 } },
+      { kind: "path", d: "M76,66 L80,44 L88,22", tone: "red", step: 3, w: 0.9, label: { text: "No margin", x: 112, y: 34 } },
+    ],
+    flows: [],
+  },
+  // Oroville, 2017: water cutting the spillway chute back toward its concrete lip.
+  "spillway-headcut": {
+    title: "Spillway head cut",
+    steps: ["Water down chute", "Base erodes", "Crater cuts back", "Toward the lip"],
+    parts: [
+      ...PARTS.damBody({ x: 12, y: 16, width: 34, height: 58, crest: 0.5 }),
+      ...PARTS.spillwayChute({ x: 46, y: 20, width: 62, drop: 48, curve: 0.35, step: 0, label: { text: "Spillway chute", x: 82, y: 16 } }),
+      ...PARTS.crack({ x: 88, y: 64, len: 34, angle: 175, jag: 8, amp: 2.4, step: 2, failAt: 3, label: { text: "Head cut", x: 100, y: 56 } }),
+      ...PARTS.loadArrow({ x: 48, y: 30, n: 2, spread: 8, step: 1 }),
+    ],
+    flows: [
+      { d: "M50,22 C62,34 74,46 96,68", step: 1, tone: "cyan", speed: 0.6, w: 0.8 },
+      { d: "M88,70 C82,62 84,56 86,50", step: 3, tone: "red", speed: 0.5, w: 0.7 },
+    ],
+  },
+  // Johnstown, 1889: the spillway screen clogged and the water went over the crest.
+  "spillway-clog": {
+    title: "Clogged spillway",
+    steps: ["Spillway carries flow", "Screen clogs", "No way out", "Water goes over"],
+    parts: [
+      ...PARTS.damBody({ x: 14, y: 18, width: 40, height: 56, crest: 0.6 }),
+      ...PARTS.plate({ x: 54, y: 28, width: 56, height: 8, fill: 0.3, step: 0, label: { text: "Spillway", x: 112, y: 33 } }),
+      ...PARTS.rod({ x1: 62, y1: 20, x2: 62, y2: 74, w: 0.6, step: 1 }),
+      ...PARTS.rod({ x1: 70, y1: 20, x2: 70, y2: 74, w: 0.6, step: 1 }),
+      ...PARTS.rod({ x1: 78, y1: 20, x2: 78, y2: 74, w: 0.6, step: 1 }),
+      ...PARTS.plate({ x: 62, y: 40, width: 34, height: 10, tone: "orange", step: 2, fill: 0.45, label: { text: "Debris and screen", x: 98, y: 48 } }),
+      ...PARTS.crack({ x: 30, y: 58, len: 22, angle: 95, jag: 6, amp: 1, step: 3, failAt: 3 }),
+    ],
+    flows: [{ d: "M22,20 C30,30 34,40 36,52", step: 3, tone: "cyan", speed: 0.6, w: 0.9 }],
+  },
+  // Champlain Towers South, 2021: the slab punching through at the pool deck column.
+  "punching-shear": {
+    title: "Punching shear",
+    steps: ["Column meets slab", "Load on the slab", "Punching shear", "Slab drops"],
+    parts: [
+      ...PARTS.plate({ x: 16, y: 26, width: 128, height: 8, fill: 0.26, label: { text: "Pool deck slab", x: 100, y: 22 } }),
+      ...PARTS.column({ x: 72, y: 34, height: 42, w: 3, step: 0, label: { text: "Column", x: 58, y: 58, anchor: "end" } }),
+      ...PARTS.loadArrow({ x: 64, y: 8, n: 3, spread: 9, step: 1, label: { text: "Deck load", x: 96, y: 12 } }),
+      ...PARTS.crack({ x: 66, y: 34, len: 16, angle: 200, jag: 5, amp: 0.8, step: 2, failAt: 2 }),
+      ...PARTS.crack({ x: 94, y: 34, len: 16, angle: -20, jag: 5, amp: 0.8, step: 2, failAt: 2 }),
+    ],
+    flows: [],
+  },
+  // Champlain Towers South: water reaching rebar, rust expanding, concrete cracking.
+  "rebar-corrosion": {
+    title: "Rebar corrosion",
+    steps: ["Rebar in concrete", "Water reaches steel", "Rust expands", "Concrete cracks"],
+    parts: [
+      ...PARTS.plate({ x: 20, y: 28, width: 120, height: 38, fill: 0.2, label: { text: "Concrete slab", x: 96, y: 24 } }),
+      ...PARTS.rod({ x1: 26, y1: 42, x2: 134, y2: 42, w: 1.4, step: 0, label: { text: "Rebar", x: 26, y: 39 } }),
+      ...PARTS.rod({ x1: 26, y1: 54, x2: 134, y2: 54, w: 1.4, step: 0 }),
+      ...PARTS.pressureArrow({ x1: 46, y1: 10, x2: 52, y2: 38, step: 1, label: { text: "Water in", x: 58, y: 12 } }),
+      ...PARTS.pressureArrow({ x1: 54, y1: 50, x2: 60, y2: 62, step: 2, label: { text: "Rust expands", x: 74, y: 66 } }),
+      ...PARTS.crack({ x: 64, y: 30, len: 26, angle: 82, jag: 6, amp: 1, step: 3, failAt: 3 }),
+    ],
+    flows: [{ d: "M46,10 C48,22 50,30 52,38", step: 1, tone: "cyan", speed: 0.4, w: 0.7 }],
+  },
+  // Boston molasses, 1919: the manhole and the fatigue crack that ran from it.
+  "tank-fatigue": {
+    title: "Fatigue at the manhole",
+    steps: ["Filled and emptied", "Wall flexes", "Crack at manhole", "Wall tears open"],
+    parts: [
+      ...PARTS.plate({ x: 40, y: 18, width: 16, height: 58, fill: 0.3, label: { text: "Tank wall", x: 22, y: 24, anchor: "end" } }),
+      ...PARTS.bolt({ cx: 48, cy: 48, r: 5, tone: "orange", step: 1, label: { text: "Manhole", x: 60, y: 56 } }),
+      ...PARTS.pressureArrow({ x1: 20, y1: 36, x2: 36, y2: 36, step: 2 }),
+      ...PARTS.pressureArrow({ x1: 20, y1: 58, x2: 36, y2: 58, step: 2, label: { text: "Repeated cycles", x: 18, y: 66 } }),
+      ...PARTS.crack({ x: 56, y: 46, len: 26, angle: 20, jag: 7, amp: 1, step: 2, failAt: 3 }),
+    ],
+    flows: [],
+  },
+  // Boston molasses: the wall bulging under the liquid's own weight.
+  "hoop-stress": {
+    title: "Tank wall bulges",
+    steps: ["Molasses fills tank", "Pressure pushes out", "Wall bulges", "Seam gives way"],
+    parts: [
+      { kind: "path", d: "M48,18 C48,40 48,58 48,78", tone: "steel", step: 0, w: 1.4, failAt: 3, to: { d: "M48,18 C38,40 38,58 48,78", step: 2 }, label: { text: "Steel wall", x: 34, y: 24, anchor: "end" } },
+      { kind: "path", d: "M112,18 C112,40 112,58 112,78", tone: "steel", step: 0, w: 1.4, failAt: 3, to: { d: "M112,18 C122,40 122,58 112,78", step: 2 } },
+      { kind: "rect", x: 49, y: 30, width: 62, height: 44, tone: "cyan", step: 1, fill: 0.3, label: { text: "Molasses", x: 66, y: 54 } },
+      ...PARTS.pressureArrow({ x1: 84, y1: 40, x2: 104, y2: 40, step: 2 }),
+      ...PARTS.pressureArrow({ x1: 84, y1: 60, x2: 104, y2: 60, step: 2 }),
+      ...PARTS.crack({ x: 48, y: 70, len: 18, angle: 100, jag: 5, amp: 0.8, step: 3, failAt: 3 }),
+    ],
+    flows: [],
+  },
+  // Teton, 1976: water finding a path through the dam's core and carrying the soil out.
+  "piping-tunnel": {
+    title: "Piping through the core",
+    steps: ["Reservoir against dam", "Water enters core", "A path opens", "Soil washes out"],
+    parts: [
+      ...PARTS.damBody({ x: 14, y: 16, width: 50, height: 58, crest: 0.55, label: { text: "Earth dam", x: 16, y: 12 } }),
+      ...PARTS.plate({ x: 52, y: 20, width: 10, height: 50, fill: 0.4, step: 0, label: { text: "Clay core", x: 64, y: 26 } }),
+      ...PARTS.crack({ x: 56, y: 58, len: 26, angle: 35, jag: 6, amp: 1.2, step: 2, failAt: 3, label: { text: "Piping path", x: 72, y: 70 } }),
+      ...PARTS.loadArrow({ x: 92, y: 26, n: 3, spread: 8, step: 1 }),
+    ],
+    flows: [
+      { d: "M100,30 C86,34 70,42 60,54", step: 1, tone: "cyan", speed: 0.5, w: 0.8 },
+      { d: "M58,64 C64,68 72,72 82,74", step: 3, tone: "red", speed: 0.4, w: 0.8 },
+    ],
+  },
+  // Johnstown, 1889: no relief, water over the crest, the downstream face eroding.
+  "overtopping": {
+    title: "Over the crest",
+    steps: ["Reservoir rises", "No relief pipes", "Water overtops", "Face erodes"],
+    parts: [
+      ...PARTS.damBody({ x: 44, y: 20, width: 56, height: 56, crest: 0.55, label: { text: "South Fork Dam", x: 46, y: 16 } }),
+      ...PARTS.plate({ x: 44, y: 74, width: 80, height: 6, fill: 0.4, step: 0, label: { text: "Downstream toe", x: 90, y: 82 } }),
+      ...PARTS.crack({ x: 52, y: 72, len: 24, angle: 250, jag: 6, amp: 1.2, step: 3, failAt: 3 }),
+      ...PARTS.loadArrow({ x: 40, y: 30, n: 2, spread: 8, step: 1, label: { text: "Rising water", x: 18, y: 26, anchor: "end" } }),
+    ],
+    flows: [{ d: "M50,22 C52,38 54,54 50,72", step: 2, tone: "cyan", speed: 0.6, w: 0.9 }],
+  },
+  // St. Francis, 1928: water pressure under the dam lifting its base.
+  "uplift": {
+    title: "Uplift under the dam",
+    steps: ["Water seeps under", "Pressure lifts base", "Dam loses grip", "It gives way"],
+    parts: [
+      ...PARTS.damBody({ x: 40, y: 22, width: 56, height: 38, crest: 0.6, label: { text: "Concrete dam", x: 42, y: 18 } }),
+      ...PARTS.plate({ x: 24, y: 62, width: 108, height: 8, fill: 0.32, step: 0, label: { text: "Foundation rock", x: 100, y: 74 } }),
+      ...PARTS.pressureArrow({ x1: 56, y1: 80, x2: 56, y2: 64, step: 1 }),
+      ...PARTS.pressureArrow({ x1: 68, y1: 80, x2: 68, y2: 62, step: 1, label: { text: "Water pressure", x: 84, y: 80 } }),
+      ...PARTS.pressureArrow({ x1: 80, y1: 80, x2: 80, y2: 64, step: 1 }),
+      ...PARTS.crack({ x: 44, y: 60, len: 30, angle: 2, jag: 7, amp: 0.9, step: 2, failAt: 3 }),
+      ...PARTS.pressureArrow({ x1: 112, y1: 46, x2: 130, y2: 46, tone: "orange", step: 3, label: { text: "Slides out", x: 116, y: 42 } }),
+    ],
+    flows: [{ d: "M22,72 C34,70 46,68 58,66", step: 1, tone: "cyan", speed: 0.4, w: 0.7 }],
+  },
+  // St. Francis: the weak schist abutment and the slip plane under the dam's thrust.
+  "abutment-slide": {
+    title: "Weak abutment slides",
+    steps: ["Dam pushes the rock", "Schist is weak", "Slip plane forms", "Abutment slides"],
+    parts: [
+      ...PARTS.damBody({ x: 56, y: 22, width: 44, height: 38, crest: 0.6, label: { text: "Dam thrust", x: 58, y: 18 } }),
+      ...PARTS.plate({ x: 18, y: 60, width: 124, height: 14, fill: 0.26, step: 0, label: { text: "Schist abutment", x: 92, y: 70 } }),
+      ...PARTS.pressureArrow({ x1: 104, y1: 40, x2: 126, y2: 40, tone: "orange", step: 1 }),
+      ...PARTS.rod({ x1: 100, y1: 60, x2: 140, y2: 74, w: 1.4, tone: "red", step: 2, failAt: 3, label: { text: "Slip plane", x: 106, y: 56 } }),
+      ...PARTS.crack({ x: 70, y: 64, len: 20, angle: 12, jag: 6, amp: 0.9, step: 3, failAt: 3 }),
+    ],
+    flows: [],
+  },
 };
 
 /**
@@ -451,7 +772,26 @@ export const MECH_PRESETS = {
  */
 export function mechanismPresetFor(text) {
   const t = String(text ?? "");
-  if (/\b(blowout preventer|bop|rams?|shear(?:ed)?)\b/i.test(t)) return null;
+  if (/\b(blowout preventer|bop|rams?)\b/i.test(t) || /\bshear(?:ed)? the pipe\b/i.test(t)) return null;
+  // The eleven films' own mechanisms, most specific first, so a sentence never falls into a general drawing.
+  if (/\b(punch\w*|slab (?:drops|punches)|column meets a slab)\b/i.test(t)) return "punching-shear";
+  if (/\b(rebar|corrosion|rust\w*)\b/i.test(t)) return "rebar-corrosion";
+  if (/\b(fatigue|manhole)\b/i.test(t)) return "tank-fatigue";
+  if (/\b(hoop|bulg\w*|tank wall)\b/i.test(t)) return "hoop-stress";
+  if (/\b(eyebar|chain link)\b/i.test(t)) return /\bcrack/i.test(t) ? "eyebar-crack" : "eyebar-pin";
+  if (/\b(gusset)\b/i.test(t)) return "gusset-plate";
+  if (/\b(flutter|twist\w*|torsion\w*|oscillat\w*)\b/i.test(t)) return "torsional-flutter";
+  if (/\b(plate girder|stiff\w*|deep truss)\b/i.test(t)) return "deck-stiffness";
+  if (/\b(truss|load path)\b/i.test(t)) return "truss-load-path";
+  if (/\b(hanger|rod from the ceiling|one long rod|two rod sets)\b/i.test(t)) return /\b(two|own rod|separate|doubled)\b/i.test(t) ? "hanger-rod-double" : "hanger-rod-single";
+  if (/\b(nut|washer)\b/i.test(t)) return "rod-nut-pull";
+  if (/\b(box beam|weld seam|two channels|welded)\b/i.test(t)) return "box-beam-weld";
+  if (/\b(piping|seep\w*|clay core|core of the dam|finding a path|path through the (?:dam|core))\b/i.test(t)) return "piping-tunnel";
+  if (/\b(overtopp?(?:ed|ing|s)?|over the top|fish screen)\b/i.test(t)) return "overtopping";
+  if (/\b(spillway|erosion|crater|weir|head cut)\b/i.test(t)) return "spillway-headcut";
+  if (/\b(uplift|underneath|foundation|up under|under the dam|lifts? the base)\b/i.test(t)) return "uplift";
+  if (/\b(abutment|schist|conglomerate|rock on either side)\b/i.test(t)) return "abutment-slide";
+  if (/\b(drilling window|mud weight|fracture pressure|pore pressure)\b/i.test(t)) return "drilling-window";
   if (/\b(buckl\w*|columns?|compress\w*|struts?)\b/i.test(t)) return "buckling";
   if (/\b(cement|barrier|casing)\b/i.test(t)) return "cement";
   if (/\b(well|riser|drill ?pipe|gas kick|pressure|blowout)\b/i.test(t)) return "well";

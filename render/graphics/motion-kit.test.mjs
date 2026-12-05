@@ -5,7 +5,9 @@ import { graphicFor } from "./from-shot.mjs";
 import { loadPlaywright } from "./render-graphic.mjs";
 import { transitionFor } from "../../engine/src/timeline.mjs";
 import { houseLook } from "../look.mjs";
-import { SCENES, reelSeconds } from "./motion-kit-reel.mjs";
+import { SCENES, reelSeconds, presetScenes } from "./motion-kit-reel.mjs";
+import { safeBox, boxOverflow, marginProblem, frozenReport } from "./animation-fx-qc.mjs";
+import { readFileSync, readdirSync } from "node:fs";
 
 const F = { width: 1920, height: 1080, fps: 30, seconds: 6 };
 const PRIMS = {
@@ -197,6 +199,68 @@ test("beatTime: a freeze beat holds the failing frame, labels it, then resumes",
   assert.deepEqual(beatTime(6, 4, 1.5), { t: 4.5, frozen: false }, "the drawing carries on where it held");
   assert.deepEqual(beatTime(6, 4, 0), { t: 6, frozen: false }, "a beat without a hold never freezes");
   assert.deepEqual(beatTime(6, 4), { t: 4.8, frozen: false }, "a hold defaults to 1.2 s");
+});
+
+test("the 25 mechanism presets: one for every mechanism of the eleven films, all drawable", () => {
+  assert.equal(Object.keys(MECH_PRESETS).length, 25, "the owner's eleven films get 25 curated drawings");
+  const routes = {
+    "hanger rod": "hanger-rod-single",
+    "two rod sets": "hanger-rod-double",
+    "box beam weld seam": "box-beam-weld",
+    "the nut under the load": "rod-nut-pull",
+    "torsional flutter twist": "torsional-flutter",
+    "plate girder stiffness": "deck-stiffness",
+    "eyebar crack": "eyebar-crack",
+    "a chain link and pin": "eyebar-pin",
+    "gusset plate joint": "gusset-plate",
+    "truss load path": "truss-load-path",
+    "punching shear slab": "punching-shear",
+    "rebar corrosion rust": "rebar-corrosion",
+    "fatigue at the manhole": "tank-fatigue",
+    "tank wall bulges": "hoop-stress",
+    "piping through the core": "piping-tunnel",
+    "water overtops the dam": "overtopping",
+    "uplift under the dam": "uplift",
+    "weak schist abutment slides": "abutment-slide",
+    "mud weight drilling window": "drilling-window",
+  };
+  for (const [sentence, preset] of Object.entries(routes)) assert.equal(mechanismPresetFor(sentence), preset, sentence);
+  assert.equal(mechanismPresetFor("The blowout preventer closed too late."), null, "the BOP keeps its older drawing");
+});
+
+test("every shot script's mechanism beat names a curated preset", () => {
+  const dir = new URL("../../engine/data/shot-scripts/", import.meta.url);
+  const files = readdirSync(dir).filter((f) => f.endsWith(".json"));
+  assert.equal(files.length, 11);
+  for (const f of files) {
+    const script = JSON.parse(readFileSync(new URL(f, dir), "utf8"));
+    const mechs = script.beats.filter((/** @type {any} */ b) => b.kind === "mechanism");
+    assert.ok(mechs.length >= 1, `${f} explains a mechanism`);
+    for (const b of mechs) {
+      // The BOP is deliberately the one exception: its older, more detailed drawing stays.
+      if (/blowout preventer/i.test(b.text)) continue;
+      assert.ok(b.graphic?.preset in MECH_PRESETS, `${f}: "${b.text.slice(0, 50)}" has a curated preset`);
+    }
+  }
+});
+
+test("proof reel: all 25 drawings, about 70 s of them, sourced by the film's own preset", () => {
+  const scenes = presetScenes();
+  assert.equal(scenes.length, 25);
+  assert.equal(Math.round(reelSeconds(scenes)), 70, "25 x 3 s minus the 24 xfade overlaps");
+  assert.deepEqual(new Set(scenes.map((s) => s.id)).size, 25);
+  for (const s of scenes) assert.ok(s.template === "mechanism" && typeof s.data === "function");
+});
+
+test("animation-fx-qc: the safe box, its overflow and frozen-frame maths", () => {
+  const safe = safeBox(1920, 1080);
+  assert.deepEqual(safe, { left: 96, top: 54, right: 1824, bottom: 1026 });
+  assert.deepEqual(boxOverflow({ left: 90, top: 60, right: 1800, bottom: 1000 }, safe), { left: 6, top: 0, right: 0, bottom: 0 });
+  assert.equal(marginProblem({ label: "a line", box: { left: 95, top: 60, right: 1800, bottom: 1000 } }, safe), null, "one pixel of push drift is allowed");
+  assert.match(String(marginProblem({ label: "a line", box: { left: 40, top: 60, right: 1800, bottom: 1000 } }, safe)), /56 px outside the left/);
+  assert.deepEqual(frozenReport(["a", "b", "c"]), { samples: 3, frozen: 0, longestFreeze: 0, moving: true });
+  assert.deepEqual(frozenReport(["a", "a", "b", "b", "b"]), { samples: 5, frozen: 3, longestFreeze: 2, moving: true });
+  assert.equal(frozenReport(["a", "a", "a"]).moving, false);
 });
 
 test("browser: the camera turns the drawing and an x-ray drops the shell", { skip: !loadPlaywright() }, async () => {

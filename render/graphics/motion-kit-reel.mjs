@@ -7,7 +7,7 @@ import { mkdirSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { renderGraphicFile, loadPlaywright } from "./render-graphic.mjs";
-import { presetSpec } from "./motion-kit.mjs";
+import { MECH_PRESETS, presetSpec } from "./motion-kit.mjs";
 import { depthMaps, renderDepthShot } from "../depth/depth.mjs";
 import { houseLook } from "../look.mjs";
 
@@ -28,6 +28,21 @@ export const SCENES = /** @type {const} */ ([
   { id: "callout-87", kind: "graphic", template: "callout", seconds: 4, data: { value: 87, text: "days until the well was capped", sub: "20 April to 15 July 2010" }, into: ["hblur", 0.4] },
 ]);
 
+/**
+ * The proof reel for the 25 curated mechanism drawings: every one of the eleven films' mechanisms, three
+ * seconds each, so the whole set runs in 75 s. The film's own presets are the only source.
+ */
+export function presetScenes() {
+  return Object.keys(MECH_PRESETS).map((name) => ({
+    id: `mech-${name}`,
+    kind: "graphic",
+    template: "mechanism",
+    seconds: 3,
+    data: () => presetSpec(/** @type {any} */ (name), { source: "Schematic; the film's own source line" }),
+    into: ["fade", 0.2],
+  }));
+}
+
 /** Total running time of a scene list after the overlaps. @param {readonly any[]} scenes */
 export function reelSeconds(scenes) {
   return scenes.reduce((s, c, i) => s + c.seconds - (i && c.into ? c.into[1] : 0), 0);
@@ -38,7 +53,9 @@ const ff = (a, args) => execFileSync(a, args, { stdio: ["ignore", "ignore", "pip
 
 async function main() {
   const arg = (/** @type {string} */ k, /** @type {string} */ d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
-  const out = resolve(arg("--out", "docs/missions/proof/motion/kit"));
+  const allPresets = process.argv.includes("--presets");
+  const scenes = allPresets ? presetScenes() : SCENES;
+  const out = resolve(arg("--out", allPresets ? "docs/missions/proof/motion/presets" : "docs/missions/proof/motion/kit"));
   const work = resolve(arg("--work", join(tmpdir(), "zupona-kit-reel")));
   const photos = resolve(arg("--photos", "docs/missions/proof/motion/src"));
   const pics = ["Apollo_11_Launch.jpg", "Apollo_11_rollout.jpg", "Apollo_11_Eagle.jpg"]; // public-domain NASA stills already in the repo (src/CREDITS.md)
@@ -49,7 +66,7 @@ async function main() {
   const report = [];
   const files = [];
   let photo = 0;
-  for (const sc of SCENES) {
+  for (const sc of scenes) {
     const t0 = Date.now();
     const file = join(work, `${sc.id}.mp4`);
     const frames = Math.round(sc.seconds * FPS);
@@ -73,21 +90,21 @@ async function main() {
   await browser.close();
   // One filter graph: each scene opens with its transition over the end of the one before.
   const inputs = files.flatMap((f) => ["-i", f]);
-  let graph = "", last = "[0:v]", at = SCENES[0].seconds;
-  for (let i = 1; i < SCENES.length; i += 1) {
-    const [name, d] = SCENES[i].into ?? ["fade", 0.2];
-    const label = i === SCENES.length - 1 ? "[v]" : `[x${i}]`;
+  let graph = "", last = "[0:v]", at = scenes[0].seconds;
+  for (let i = 1; i < scenes.length; i += 1) {
+    const [name, d] = scenes[i].into ?? ["fade", 0.2];
+    const label = i === scenes.length - 1 ? "[v]" : `[x${i}]`;
     graph += `${last}[${i}:v]xfade=transition=${name}:duration=${d}:offset=${(at - d).toFixed(3)}${label};`;
-    at += SCENES[i].seconds - d; last = label;
+    at += scenes[i].seconds - d; last = label;
   }
-  const film = join(out, "kit-reel.mp4");
+  const film = join(out, allPresets ? "presets-reel.mp4" : "kit-reel.mp4");
   const t1 = Date.now();
   ff("ffmpeg", ["-v", "error", "-y", ...inputs, "-filter_complex", graph.replace(/;$/, ""), "-map", "[v]", "-r", String(FPS), "-c:v", "libx264", "-preset", "slow", "-crf", "25", "-maxrate", "6M", "-bufsize", "12M", "-pix_fmt", "yuv420p", "-movflags", "+faststart", film]);
-  const total = reelSeconds(SCENES);
-  const sheet = join(out, "kit-reel.sheet.jpg");
+  const total = reelSeconds(scenes);
+  const sheet = join(out, allPresets ? "presets-reel.sheet.jpg" : "kit-reel.sheet.jpg");
   const every = 2.5;
   ff("ffmpeg", ["-v", "error", "-y", "-i", film, "-vf", `fps=1/${every},scale=480:-2,tile=6x${Math.ceil(total / every / 6)}`, "-frames:v", "1", "-q:v", "3", sheet]);
-  writeFileSync(join(out, "kit-reel.json"), JSON.stringify({ seconds: Number(total.toFixed(1)), bytes: statSync(film).size, assemblySeconds: Number(((Date.now() - t1) / 1000).toFixed(1)), scenes: report }, null, 2));
+  writeFileSync(join(out, allPresets ? "presets-reel.json" : "kit-reel.json"), JSON.stringify({ seconds: Number(total.toFixed(1)), bytes: statSync(film).size, assemblySeconds: Number(((Date.now() - t1) / 1000).toFixed(1)), scenes: report }, null, 2));
   console.log(`reel ${total.toFixed(1)} s, ${(statSync(film).size / 1e6).toFixed(1)} MB -> ${film}`);
 }
 
