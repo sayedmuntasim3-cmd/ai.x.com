@@ -20,6 +20,10 @@ job already exists (column 2), WIRE and FIX it; never write a second copy (`scri
 | 25 mechanism animations, fx-qc, reel | motion-kit.mjs MECH_PRESETS (3) | | freebuff (BIG-3) |
 | Brain pool, few-shot, 0.3 s sync auditor, 5 s attention curve | brain-pool.mjs, groq.mjs | | freebuff (BIG-5 strong models) |
 | Script coach (rest), auto shot script, retention loop | script-coach.mjs | | freebuff (BIG-4) |
+| 3D reconstructions + 3D maps | motion-kit presets, geomap | | freebuff (BIG-9) |
+| Newspapers, report figures, newsreels, licensed music | bank-sources, open-archives-lib, music-kit, score-synth | | freebuff (BIG-10) |
+| Cinematic finish (era grade, motion, type, transitions, Shorts captions) | look.mjs, motion.mjs, templates.mjs, shorts.mjs | | freebuff (BIG-11) |
+| Topic radar, packaging, upload, learning | topic-radar.mjs, upload-kit.mjs, youtube-analytics.mjs | | freebuff (BIG-12) |
 | Watch every finished film, score, decide Ready (>= 8/10) | FILM-LAB-STATE.md | | BOSS 4 |
 
 Rules: delete nothing; free only; never lower a threshold; PR + CI green + preview 200 + production check.

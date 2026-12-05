@@ -1,0 +1,63 @@
+ONE BIG TASK: PICK TOPICS THE AUDIENCE WANTS NOW, PACKAGE THEM TO WIN THE CLICK, UPLOAD AND LEARN, AUTOMATICALLY
+Repo: sayedmuntasim3-cmd/ai.x.com. Latest main. Read CLAUDE.md, docs/AGENT_MAP.md, WORK-BOARD.md, REMAINING-WORK.md, WORLD-CLASS-ANALYSIS.md first.
+Parts in order, one PR each, never stop between parts. PR, CI green, preview 200 on /, /studio/ and /api/health, merge, check production.
+Delete nothing. Free only (the YouTube Data API free quota and the owner's existing OAuth). Never lower a threshold. Never change the landing look. Never promise views; show only measured numbers.
+REUSE FIRST, and extend; never write a second copy:
+- engine/src/topic-radar.mjs (outlier videos per niche: already written) + worker/youtube.mjs;
+- engine/src/upload-kit.mjs, packaging.mjs, delivery.mjs;
+- the thumbnail style (engine/data/thumbnail-style.json; permanent by the owner's 5 Dec decision; change it only with his yes);
+- worker/youtube-analytics.mjs + engine/src/retention.mjs (BIG-4 Part 3);
+- craft-ledger + youtube-watch.yml.
+Do this after the quality tasks (BIG-6, 3, 9, 10, 5, 8, 2, 11, 7).
+
+WHY
+- A great film on a topic nobody searches this month, or with a weak title, never gets its chance.
+- Top channels choose topics by demand (anniversaries, news echoes, outlier videos), write titles in proven formulas, upload on a rhythm, and learn from every upload.
+
+PART 1. Topic radar for the voiceover product (studio tab; the landing look is unchanged)
+- Wire topic-radar.mjs into the studio for the niche (engineering disasters and megaprojects). It shows:
+  - outlier videos in the last 30 / 90 days (views ÷ channel median);
+  - topics with demand but few good films (the gap);
+  - anniversaries in the next 60 days (from the shot-script dates and a list of famous disasters);
+  - news echoes (a new collapse or report that makes an old case searched again: YouTube search volume proxy via the API's result counts and recency).
+- For each suggestion: why (measured numbers), the competing films (their length, age and views), and what our film would add.
+- In en + bn via messages.mjs. The owner picks; nothing is auto-produced.
+
+PART 2. Packaging that wins the click
+- Titles: 10 per film from the craft-ledger formulas (numbers, named event, curiosity gap), each checked:
+  - true to the film;
+  - under 60 chars with the key words in the first 40;
+  - never repeating the thumbnail words;
+  - no clickbait the film does not pay off.
+- Paired with the 3 thumbnails (THUMBNAIL STUDIO's permanent style).
+- Ask the owner to use YouTube's built-in "Test & Compare" with the 3 pairs. The upload kit says how, in en + bn.
+- Description:
+  - the first 2 lines are the hook;
+  - chapters, sources with links, music attribution (BIG-10);
+  - 3-5 hashtags.
+- Tags from the radar's search terms. A pinned comment that opens a question. End screen and card suggestions that point to the next film.
+
+PART 3. Upload, schedule and Shorts funnel (owner's OAuth only; if not connected, the page says so and nothing breaks)
+- One click on the film page uploads the video as PRIVATE or SCHEDULED (never public without the owner's click), with the title, description, tags, chapters, captions (srt), thumbnail and category.
+- Shorts are uploaded the same way, each linking to the full film (related video), and scheduled to lead the film by 1-2 days.
+- Suggest a steady publishing rhythm from the channel's own data once there are 3 or more uploads.
+
+PART 4. Learn from every upload (closes the loop with BIG-4 Part 3)
+- At 48 h and 7 days, pull CTR, average view duration, retention curve and traffic sources.
+- Lessons:
+  - which title formula and thumbnail concept won;
+  - which topic types hold;
+  - where viewers leave (mapped to scenes by BIG-4).
+- They are written into the craft ledger as "own channel" entries (weighted above other channels after 3 films) and shown on the film page in plain en + bn.
+- Never show a guess as a number.
+
+PART 5. Proof and report
+- Fixture tests for the radar, packaging checks, upload (a mocked API) and the lessons.
+- One real dry run on a finished film: the kit built, the upload prepared as PRIVATE only if the owner connected OAuth; otherwise stop at "ready".
+- Write docs/missions/round3/GROWTH-LOG.md.
+- Update AGENT_MAP.md and the WORK-BOARD.
+- Checks: npm test; cd engine && npm run typecheck; npm run check; cd engine && npm run sync.
+
+DONE MEANS
+- The owner sees which topics have demand now, gets a complete winning package for every film, can upload privately or on a schedule in one click, and every upload teaches the platform.
+- The PRs are merged with production checked.

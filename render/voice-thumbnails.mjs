@@ -28,8 +28,11 @@ import { filmThumbWords, thumbnailStyleCheck } from "../engine/src/packaging.mjs
 import { rankThumbPictures, seamReadout, thumbConcepts } from "../engine/src/thumb-variants.mjs";
 import { run } from "./render-film.mjs";
 import { findFont } from "./shorts.mjs";
-import { composeThumbnail } from "./thumb-compose.mjs";
-import { findThumbPictures } from "./thumb-pictures.mjs";
+import { checkThumbnailSet } from "../engine/src/thumbnail-style.mjs";
+import { heroesFor } from "../engine/src/thumb-hero.mjs";
+import { assetOnTopic, BANK_TOPICS } from "../engine/src/topic-banks.mjs";
+import { composeHero, composeThumbnail } from "./thumb-compose.mjs";
+import { fetchHeroPictures, findThumbPictures } from "./thumb-pictures.mjs";
 import { fitWords, renderThumbnails, THUMBNAIL_STYLE } from "./thumbnails.mjs";
 
 /** The brief words every kit carried when it had none of its own (packaging.mjs `fallback`): never on a film they do not fit. */
@@ -37,6 +40,8 @@ const GENERIC = new Set(["THE TEST LIED", "IT PASSED", "10 HOURS LATER"]);
 const FILLER = /^(THE|A|AN|OF|IN|TO|FOR|AND|OR|BUT|AT|ON|WAS|WERE|IS|IT|THAT|THIS|HOW|WHY|WHAT|WHEN|WITH|FROM|BY|AS|HAS|HAD|NEVER|CAME|HOME)$/;
 /** Honest two-word hooks: they claim nothing about the film beyond "this is the story of what happened". */
 const HOOKS = Object.freeze(["WHAT HAPPENED", "THE CAUSE", "FINAL HOURS", "THE WARNING", "THE REAL STORY"]);
+/** The last-resort words of a hero thumbnail: questions, the niche's own device ("WILL THE LINE FAIL?", "...IS THIS IT?"). */
+const SHORT_HOOKS = Object.freeze((THUMBNAIL_STYLE.hero?.lastResortWords ?? ["WHY?", "HOW?", "THE CAUSE"]).map(String));
 /** A frame is never a TV logo or a text card: the shot's own source line or chip names it. */
 const LOGO_OR_CARD = /\b(logo|watermark|screenshot|news ?room|broadcast|tv ?news|chyron|banner|card)\b/i;
 
@@ -140,10 +145,135 @@ const readJson = (file) => { try { return JSON.parse(readFileSync(file, "utf8"))
  * @returns {Promise<{ thumbnails: { id: string, file: string, words: string, frameFrom: string, bytes: number }[], refused: any[], note: string }>}
  */
 export async function voiceThumbnails(o) {
-  const truth = await trueThumbnails(o).catch((/** @type {any} */ e) => { (o.log ?? (() => {}))(`true-picture thumbnails failed: ${String(e?.message ?? e).split("\n")[0]}`); return null; });
-  if (truth && truth.thumbnails.length === 3) return truth;
-  return frameThumbnails(o);
+  // Since 5 Dec 2026 (BIG-7 PART 2) every voice film's thumbnails are hero thumbnails, measured against every rule;
+  // the Seam (trueThumbnails) and the old frame cards (frameThumbnails) are kept, not called.
+  return heroThumbnails(o);
 }
+
+/** The hero pictures of every bank topic, marked by a person (engine/data/thumb-heroes.json). */
+export const THUMB_HEROES = JSON.parse(readFileSync(new URL("../engine/data/thumb-heroes.json", import.meta.url), "utf8"));
+
+/**
+ * A tiny grey signature of a picture (8x8 means): two files of one photograph (Commons keeps copies under several
+ * names) are one picture, never two variants. @param {string} file @param {string} ffmpeg
+ */
+async function signature(file, ffmpeg) {
+  const out = await new Promise((res) => {
+    import("node:child_process").then(({ execFile }) => execFile(ffmpeg, ["-v", "error", "-i", file, "-vf", "scale=8:8:flags=area,format=gray", "-frames:v", "1", "-f", "rawvideo", "-"], { encoding: "buffer" }, (err, stdout) => res(err ? null : stdout)));
+  });
+  return /** @type {Buffer | null} */ (out);
+}
+/** @param {Buffer | null} a @param {Buffer | null} b */
+const samePicture = (a, b) => { if (!a || !b || a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i += 1) d += Math.abs(a[i] - b[i]); return d / a.length < 9; };
+
+/**
+ * The film's own strongest frames as pictures (full size), for when the topic has too few true pictures.
+ * @param {{ film: string, timeline: string | any, out: string, ffmpeg?: string, stats?: typeof frameStats }} o
+ */
+async function filmFramePictures(o) {
+  const ffmpeg = o.ffmpeg ?? "ffmpeg";
+  const timeline = typeof o.timeline === "string" ? readJson(o.timeline) : o.timeline;
+  if (!timeline?.video?.length || !o.film) return [];
+  const stats = o.stats ?? ((/** @type {string} */ f) => frameStats(f, ffmpeg));
+  const work = join(o.out, ".thumbs");
+  mkdirSync(work, { recursive: true });
+  /** @type {any[]} */
+  const frames = [];
+  const seen = new Set();
+  for (const [i, { shot }] of rankShots(timeline.video, { total: Number(timeline.durationSeconds) || undefined }).slice(0, 24).entries()) {
+    if (frames.length >= 6) break;
+    if (seen.has(shot.scene)) continue;
+    const at = (Number(shot.start) + Number(shot.end)) / 2;
+    const file = join(work, `hero-frame${i}.jpg`);
+    try {
+      await run(ffmpeg, ["-v", "error", "-y", "-ss", at.toFixed(2), "-i", o.film, "-frames:v", "1", "-q:v", "2", file]);
+      if (!frameUsable(await stats(file))) continue;
+    } catch { continue; }
+    seen.add(shot.scene);
+    frames.push({ id: `frame:${shot.scene}`, source: "film", title: `the film's own frame, scene ${shot.scene} (${shot.chip ?? shot.sourcePageUrl ?? "film"})`, file, page: shot.sourcePageUrl ?? "", license: shot.license ?? "", creator: "", hero: null, role: "event", scene: String(shot.scene) });
+  }
+  return frames;
+}
+
+/**
+ * The three hero thumbnails (BIG-7 PART 2): the topic's marked hero pictures first, then the true pictures the
+ * archives give (measured), then the film's own frames (measured). Each concept takes the first picture that
+ * passes EVERY rule (subject box >= 50 %, words off the subject, cap height >= 15 %, ring on the visible failure,
+ * >= 1280 source px, contrast, phone size); the set needs 3 different pictures. What could not be made is said,
+ * never shipped weak.
+ * @param {{ film: string, timeline: string | any, run?: string, out: string, ffmpeg?: string, font?: string, log?: (l: string) => void, fetch?: typeof fetch, pictures?: any[], heroPictures?: any[], topic?: string, stats?: typeof frameStats }} o
+ */
+export async function heroThumbnails(o) {
+  const log = o.log ?? (() => {});
+  const ffmpeg = o.ffmpeg ?? "ffmpeg";
+  const kit = o.run ? readJson(join(o.run, "upload-kit.json")) : null;
+  const understanding = o.run ? readJson(join(o.run, "understanding.json")) : null;
+  const topic = String(o.topic ?? understanding?.topic ?? kit?.title ?? understanding?.title ?? "").trim();
+  const timeline = typeof o.timeline === "string" ? readJson(o.timeline) : o.timeline;
+  if (!topic && !timeline?.video?.length) return { thumbnails: [], refused: [], note: "the film's timeline could not be read and it names no topic, so no picture could be chosen" };
+  const work = join(o.out, ".thumbs");
+  mkdirSync(work, { recursive: true });
+  const marked = heroesFor(THUMB_HEROES, topic);
+  const heroPics = o.heroPictures ?? (marked ? await fetchHeroPictures({ heroes: marked.heroes.map((h) => ({ ...h })), out: join(work, "heroes"), fetch: o.fetch, log }).catch(() => []) : []);
+  const found = o.pictures ? { pictures: o.pictures } : topic ? await findThumbPictures({ topic, out: join(work, "pictures"), fetch: o.fetch, log }).catch(() => ({ pictures: [] })) : { pictures: [] };
+  const ranked = rankThumbPictures(found.pictures.filter((/** @type {any} */ p) => p.file), topic);
+  // A bank topic with a must-say list ("Hyatt Regency" names 200 hotels) keeps only archive pictures whose own record
+  // names the event: the 5 Dec run nearly drew a Chicago Hyatt.
+  const seed = BANK_TOPICS.find((t) => [t.id.replace(/-/g, " "), t.title, ...(t.aliases ?? [])].some((a) => topic.toLowerCase().includes(String(a).toLowerCase())));
+  const archive = [...ranked.event, ...ranked.detail, ...ranked.place]
+    .filter((p) => !seed || assetOnTopic({ title: p.title, caption: p.description, sourceUrl: p.page, categories: p.tags }, seed))
+    .map((p) => ({ ...p, hero: null }));
+  const frames = await filmFramePictures({ ...o, timeline });
+  const pool = [...heroPics, ...archive, ...frames];
+  log(`hero pool: ${heroPics.length} marked hero picture(s), ${archive.length} archive, ${frames.length} film frame(s)`);
+  const narration = (understanding?.scenes ?? []).map((/** @type {any} */ s) => s.narration ?? "").join(" ");
+  const title = String(kit?.title ?? topic);
+  const chosenWords = conceptWords({ narration, topic, kitWords: (kit?.thumbnails ?? []).map((/** @type {any} */ t) => t.words), title });
+  const own = narration ? filmThumbWords(narration, topic) : [];
+  const concepts = ["stake", "mechanism", "story"];
+  /** @type {any[]} */
+  const thumbnails = [];
+  /** @type {any[]} */
+  const refused = [];
+  /** @type {Set<string>} */
+  const used = new Set();
+  /** @type {(Buffer | null)[]} */
+  const usedSigs = [];
+  /** @type {Set<string>} */
+  const takenWords = new Set();
+  for (let k = 0; k < 3; k += 1) {
+    const id = `TH-${String.fromCharCode(65 + k)}`;
+    // Short neutral hooks last (a question claims nothing): long words cannot stand beside a subject at 15 % caps.
+    const all = [...new Set([chosenWords[k], ...own, ...chosenWords, `${words1(topic)} ${HOOKS[k]}`, ...SHORT_HOOKS].filter(Boolean))];
+    // Words another variant already wears go last: three variants, three different ideas.
+    const words = [...all.filter((w) => !takenWords.has(w)), ...all.filter((w) => takenWords.has(w))];
+    /** @type {string[]} */
+    const tried = [];
+    let made = null;
+    for (const pic of pool) {
+      const key = String(pic.page || pic.file);
+      if (used.has(key) || tried.length >= 10) continue;
+      const sig = await signature(pic.file, ffmpeg);
+      if (usedSigs.some((u) => samePicture(u, sig))) { used.add(key); continue; }
+      const file = join(o.out, `film.${id}.jpg`);
+      const r = await composeHero({ id, picture: pic, hero: pic.hero, words: [words[0], ...words.slice(1)], title, file, work, ffmpeg, font: findFont(o.font) ?? undefined }).catch((/** @type {any} */ e) => ({ problems: [String(e?.message ?? e).split("\n")[0]], file: "" }));
+      if (!r.problems.length) { made = r; used.add(key); usedSigs.push(sig); takenWords.add(String(r.chosen ?? "")); break; }
+      tried.push(`${String(pic.title ?? pic.file).slice(0, 60)}: ${r.problems[0]}`);
+    }
+    if (!made) { refused.push({ id, refused: tried.map((why) => ({ id: "measured", why })) }); log(`${id}: no picture passed every rule (${tried.length} tried)`); continue; }
+    const pic = pool.find((p) => String(p.title ?? p.file) === made.picture || p.file === made.picture) ?? {};
+    thumbnails.push({ ...made, concept: concepts[k], frameFrom: pic.page || pic.title || "", credit: { title: pic.title ?? "", page: pic.page ?? "", license: pic.license ?? "", creator: pic.creator ?? "" } });
+    log(`thumbnail ${id}: "${made.words}" on ${made.picture} (${made.heroFrom}), subject ${made.subjectPct}% of the frame, cap ${made.capHeightPct}%, ${made.sourcePx} source px, words ${made.side}, ring on ${made.failure || "the failure"}`);
+  }
+  const set = checkThumbnailSet(thumbnails.map((t) => t.plan), THUMBNAIL_STYLE);
+  for (const t of thumbnails) copyFileSync(t.file, join(o.out, `thumb-${t.id.replace("TH-", "")}.jpg`));
+  const note = `${thumbnails.length} of 3 hero thumbnails passed every rule${set.ok ? "" : ` (${set.broken.map((b) => b.why).join("; ")})`}`;
+  writeFileSync(join(o.out, "thumbnails.json"), JSON.stringify({ at: new Date().toISOString(), note, source: "hero", topic, set, thumbnails: thumbnails.map((t) => ({ ...t, file: basename(t.file) })), refused }, null, 1));
+  return { thumbnails, refused, note, set };
+}
+
+/** The first word of the topic's name (a hook's subject). @param {string} topic */
+const words1 = (topic) => words(String(topic).split(",")[0]).filter((w) => !FILLER.test(w))[0] ?? "THE";
 
 /**
  * The words for the three concepts: the film's own (narration first, so an old kit's cut number never returns),
@@ -261,10 +391,11 @@ export async function frameThumbnails(o) {
 }
 
 if (process.argv[1] && import.meta.url === `file://${process.argv[1]}`) {
-  const { values } = parseArgs({ args: process.argv.slice(2), options: { film: { type: "string" }, timeline: { type: "string" }, run: { type: "string" }, out: { type: "string" }, font: { type: "string" } } });
-  if (!values.film || !values.timeline || !values.out) { console.error("Usage: node render/voice-thumbnails.mjs --film out/film.mp4 --timeline out/film.timeline.json [--run run] --out out"); process.exit(2); }
+  const { values } = parseArgs({ args: process.argv.slice(2), options: { film: { type: "string" }, timeline: { type: "string" }, run: { type: "string" }, out: { type: "string" }, font: { type: "string" }, topic: { type: "string" } } });
+  // --topic alone (no film yet, e.g. Tacoma on 5 Dec): the hero pictures and the archive only.
+  if (!values.out || (!values.topic && (!values.film || !values.timeline))) { console.error("Usage: node render/voice-thumbnails.mjs --film out/film.mp4 --timeline out/film.timeline.json [--run run] --out out | --topic <topic> --out out"); process.exit(2); }
   mkdirSync(values.out, { recursive: true });
-  const r = await voiceThumbnails({ film: values.film, timeline: values.timeline, run: values.run, out: values.out, font: values.font, log: (l) => console.log(l) });
+  const r = await voiceThumbnails({ film: values.film ?? "", timeline: values.timeline ?? { video: [] }, run: values.run, out: values.out, font: values.font, topic: values.topic, log: (l) => console.log(l) });
   console.log(r.note);
   if (!r.thumbnails.length) console.log(`::warning::No thumbnail was drawn: ${r.note}`);
 }
