@@ -27,7 +27,7 @@ job already exists (column 2), WIRE and FIX it; never write a second copy (`scri
 | Topic radar, packaging, upload, learning | topic-radar.mjs, upload-kit.mjs, youtube-analytics.mjs | | freebuff (BIG-12) |
 | Every line its exact picture: kill the 2-clip "Held" loop, real record to the shots, match score gate, pictures in minutes | rerank.mjs, eyes.mjs, rank.py, picture-engine.mjs | | freebuff (BIG-13), code in (5 Dec): Held ladder + 3-use cap in heldFrom, match-score.json + 90 % gate, eyes-refusals.json; real film run + frame review pending (MATCH-LOG.md) |
 | Source army: 200+ free archives, harvester per source, scout, exact-picture picker | source-registry.mjs, source-harvester.mjs, source-scout.mjs, source-picker.mjs, registry.json | | freebuff (BIG-16), code in (5 Dec): 217 sources in registry, generic harvester, scout, picker, weekly sources-check.yml; real film runs pending (SOURCE-ARMY-LOG.md) |
-| The moat: 500 verified topic packs, nightly harvester, pack-first voice film, learning from every refusal | bank-harvest.mjs, shot-scripts, picture memory | | freebuff (BIG-14), after BIG-13 |
+| The moat: 500 verified topic packs, nightly harvester, pack-first voice film, learning from every refusal | topic-packs.mjs, build-topic-pack.mjs, topic-packs.yml, MOAT-LOG.md | | freebuff (BIG-14), code in (5 Dec): 500-topic index, 10 packs, nightly workflow, pack-first voice film, learning helpers; real film re-runs pending (MOAT-LOG.md) |
 | Watch every finished film, score, decide Ready (>= 8/10) | FILM-LAB-STATE.md | | BOSS 4 |
 
 Rules: delete nothing; free only; never lower a threshold; PR + CI green + preview 200 + production check.

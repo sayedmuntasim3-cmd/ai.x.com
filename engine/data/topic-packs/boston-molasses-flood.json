@@ -1,0 +1,2401 @@
+{
+  "version": 1,
+  "slug": "boston-molasses-flood",
+  "topic": "boston-molasses-flood",
+  "title": "The Boston molasses flood",
+  "builtAt": "2026-12-05T11:01:58.257Z",
+  "pictures": [
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=Great%20Molasses%20Flood",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=Great%20Molasses%20Flood",
+      "caption": "Great Molasses Flood",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=Boston%20molasses%20flood%201919",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=Boston%20molasses%20flood%201919",
+      "caption": "Boston molasses flood 1919",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=Purity%20Distilling%20Company",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=Purity%20Distilling%20Company",
+      "caption": "Purity Distilling Company",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=molasses%20tank%20Commercial%20Street",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=molasses%20tank%20Commercial%20Street",
+      "caption": "molasses tank Commercial Street",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=North%20End%20Boston%201919",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=North%20End%20Boston%201919",
+      "caption": "North End Boston 1919",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=molasses%20flood%20damage",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=molasses%20flood%20damage",
+      "caption": "molasses flood damage",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=Boston%20elevated%20railway%201919",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=Boston%20elevated%20railway%201919",
+      "caption": "Boston elevated railway 1919",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=January%20Boston%20afternoon%20The%20Boston%20molasses%20flood",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=January%20Boston%20afternoon%20The%20Boston%20molasses%20flood",
+      "caption": "January Boston afternoon The Boston molasses flood",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Boston%20molasses%20flood%20January",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Boston%20molasses%20flood%20January",
+      "caption": "The Boston molasses flood January",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=January%20Boston%201919",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=January%20Boston%201919",
+      "caption": "January Boston 1919",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=afternoon%20North%20End%2C%20Boston",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=afternoon%20North%20End%2C%20Boston",
+      "caption": "afternoon North End, Boston",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=molasses%20tank%20capacity%201919",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=molasses%20tank%20capacity%201919",
+      "caption": "molasses tank capacity 1919",
+      "kind": "callout",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=Purity%20Distilling%20tank%20dimensions",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=Purity%20Distilling%20tank%20dimensions",
+      "caption": "Purity Distilling tank dimensions",
+      "kind": "callout",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=North%20End%20gallons%20molasses%20The%20Boston%20molasses%20flood",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=North%20End%20gallons%20molasses%20The%20Boston%20molasses%20flood",
+      "caption": "North End gallons molasses The Boston molasses flood",
+      "kind": "callout",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Boston%20molasses%20flood%20North%20End",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Boston%20molasses%20flood%20North%20End",
+      "caption": "The Boston molasses flood North End",
+      "kind": "callout",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=North%20End%20gallons%201919",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=North%20End%20gallons%201919",
+      "caption": "North End gallons 1919",
+      "kind": "callout",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=molasses%20North%20End%2C%20Boston",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=molasses%20North%20End%2C%20Boston",
+      "caption": "molasses North End, Boston",
+      "kind": "callout",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=Boston%20molasses%20flood%20victims",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=Boston%20molasses%20flood%20victims",
+      "caption": "Boston molasses flood victims",
+      "kind": "callout",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=Great%20Molasses%20Flood%201919",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=Great%20Molasses%20Flood%201919",
+      "caption": "Great Molasses Flood 1919",
+      "kind": "callout",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Boston%20molasses%20flood%20people",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Boston%20molasses%20flood%20people",
+      "caption": "The Boston molasses flood people",
+      "kind": "callout",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=Boston%20molasses%20flood%201919%20people",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=Boston%20molasses%20flood%201919%20people",
+      "caption": "Boston molasses flood 1919 people",
+      "kind": "callout",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=Purity%20Distilling%20Company%20molasses%20tank",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=Purity%20Distilling%20Company%20molasses%20tank",
+      "caption": "Purity Distilling Company molasses tank",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=elevated%20railway%20Boston%201919",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=elevated%20railway%20Boston%201919",
+      "caption": "elevated railway Boston 1919",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=North%20End%20Boston%20today%201919",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=North%20End%20Boston%20today%201919",
+      "caption": "North End Boston today 1919",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Boston%20molasses%20flood%20sounds",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Boston%20molasses%20flood%20sounds",
+      "caption": "The Boston molasses flood sounds",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=Boston%20molasses%20flood%201919%20sounds",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=Boston%20molasses%20flood%201919%20sounds",
+      "caption": "Boston molasses flood 1919 sounds",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=elevated%20railway%20Boston%201919%201919",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=elevated%20railway%20Boston%201919%201919",
+      "caption": "elevated railway Boston 1919 1919",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=molasses%20flood%20damage%201919",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=molasses%20flood%20damage%201919",
+      "caption": "molasses flood damage 1919",
+      "kind": "archive-video",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=city%20street%20crowd%201919%201919",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=city%20street%20crowd%201919%201919",
+      "caption": "city street crowd 1919 1919",
+      "kind": "archive-video",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=Boston%20Harbor%20waterfront%201919",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=Boston%20Harbor%20waterfront%201919",
+      "caption": "Boston Harbor waterfront 1919",
+      "kind": "archive-video",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=structural%20failure%20fluid%20The%20Boston%20molasses%20flood",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=structural%20failure%20fluid%20The%20Boston%20molasses%20flood",
+      "caption": "structural failure fluid The Boston molasses flood",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Boston%20molasses%20flood%20structural",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Boston%20molasses%20flood%20structural",
+      "caption": "The Boston molasses flood structural",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=structural%20failure%201919",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=structural%20failure%201919",
+      "caption": "structural failure 1919",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=fluid%20North%20End%2C%20Boston",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=fluid%20North%20End%2C%20Boston",
+      "caption": "fluid North End, Boston",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=Let%20begin%20The%20Boston%20molasses%20flood",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=Let%20begin%20The%20Boston%20molasses%20flood",
+      "caption": "Let begin The Boston molasses flood",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Boston%20molasses%20flood%20Let",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Boston%20molasses%20flood%20Let",
+      "caption": "The Boston molasses flood Let",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=Let%20begin%201919",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=Let%20begin%201919",
+      "caption": "Let begin 1919",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=North%20End%20Boston%201919%20Let",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=North%20End%20Boston%201919%20Let",
+      "caption": "North End Boston 1919 Let",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=Purity%20Distilling%20Company%20Boston%20location",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=Purity%20Distilling%20Company%20Boston%20location",
+      "caption": "Purity Distilling Company Boston location",
+      "kind": "map",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=North%20End%20Boston%201919%20map",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=North%20End%20Boston%201919%20map",
+      "caption": "North End Boston 1919 map",
+      "kind": "map",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=Purity%20Distilling%20Company%20Commercial%20Street%20Boston%20Harbor%20The%20Boston%20molasses%20flood",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=Purity%20Distilling%20Company%20Commercial%20Street%20Boston%20Harbor%20The%20Boston%20molasses%20flood",
+      "caption": "Purity Distilling Company Commercial Street Boston Harbor The Boston molasses flood",
+      "kind": "map",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Boston%20molasses%20flood%20Purity%20Distilling%20Company",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Boston%20molasses%20flood%20Purity%20Distilling%20Company",
+      "caption": "The Boston molasses flood Purity Distilling Company",
+      "kind": "map",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=Purity%20Distilling%20Company%20Commercial%20Street%201919",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=Purity%20Distilling%20Company%20Commercial%20Street%201919",
+      "caption": "Purity Distilling Company Commercial Street 1919",
+      "kind": "map",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=Boston%20Harbor%20North%20End%2C%20Boston",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=Boston%20Harbor%20North%20End%2C%20Boston",
+      "caption": "Boston Harbor North End, Boston",
+      "kind": "map",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=Ships%20unloaded%20molasses%20The%20Boston%20molasses%20flood",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=Ships%20unloaded%20molasses%20The%20Boston%20molasses%20flood",
+      "caption": "Ships unloaded molasses The Boston molasses flood",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Boston%20molasses%20flood%20Ships",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Boston%20molasses%20flood%20Ships",
+      "caption": "The Boston molasses flood Ships",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=Ships%20unloaded%201919",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=Ships%20unloaded%201919",
+      "caption": "Ships unloaded 1919",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=molasses%20North%20End%2C%20Boston%201919",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=molasses%20North%20End%2C%20Boston%201919",
+      "caption": "molasses North End, Boston 1919",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=Cambridge%20molasses%20stored%20The%20Boston%20molasses%20flood",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=Cambridge%20molasses%20stored%20The%20Boston%20molasses%20flood",
+      "caption": "Cambridge molasses stored The Boston molasses flood",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Boston%20molasses%20flood%20Cambridge",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Boston%20molasses%20flood%20Cambridge",
+      "caption": "The Boston molasses flood Cambridge",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=Cambridge%20molasses%201919",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=Cambridge%20molasses%201919",
+      "caption": "Cambridge molasses 1919",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=stored%20North%20End%2C%20Boston",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=stored%20North%20End%2C%20Boston",
+      "caption": "stored North End, Boston",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=Ethanol%20alcoholic%20drinks%20The%20Boston%20molasses%20flood",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=Ethanol%20alcoholic%20drinks%20The%20Boston%20molasses%20flood",
+      "caption": "Ethanol alcoholic drinks The Boston molasses flood",
+      "kind": "archive-video",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Boston%20molasses%20flood%20Ethanol",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Boston%20molasses%20flood%20Ethanol",
+      "caption": "The Boston molasses flood Ethanol",
+      "kind": "archive-video",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=Ethanol%20alcoholic%201919",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=Ethanol%20alcoholic%201919",
+      "caption": "Ethanol alcoholic 1919",
+      "kind": "archive-video",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=drinks%20North%20End%2C%20Boston",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=drinks%20North%20End%2C%20Boston",
+      "caption": "drinks North End, Boston",
+      "kind": "archive-video",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Boston%20molasses%20flood%20stood",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Boston%20molasses%20flood%20stood",
+      "caption": "The Boston molasses flood stood",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=molasses%20flood%20damage%20stood",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=molasses%20flood%20damage%20stood",
+      "caption": "molasses flood damage stood",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=elevated%20railway%20Boston%201919%20North%20End%2C%20Boston",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=elevated%20railway%20Boston%201919%20North%20End%2C%20Boston",
+      "caption": "elevated railway Boston 1919 North End, Boston",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=Boston%20molasses%20flood%201919%201919",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=Boston%20molasses%20flood%201919%201919",
+      "caption": "Boston molasses flood 1919 1919",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Boston%20molasses%20flood%20gallons",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Boston%20molasses%20flood%20gallons",
+      "caption": "The Boston molasses flood gallons",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=Purity%20Distilling%20Company%20molasses%20tank%20gallons",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=Purity%20Distilling%20Company%20molasses%20tank%20gallons",
+      "caption": "Purity Distilling Company molasses tank gallons",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=city%20street%20crowd%201919%201919%201919",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=city%20street%20crowd%201919%201919%201919",
+      "caption": "city street crowd 1919 1919 1919",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=molasses%20flood%20damage%20North%20End%2C%20Boston",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=molasses%20flood%20damage%20North%20End%2C%20Boston",
+      "caption": "molasses flood damage North End, Boston",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=Now%20physics%20The%20Boston%20molasses%20flood",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=Now%20physics%20The%20Boston%20molasses%20flood",
+      "caption": "Now physics The Boston molasses flood",
+      "kind": "archive-video",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Boston%20molasses%20flood%20Now",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Boston%20molasses%20flood%20Now",
+      "caption": "The Boston molasses flood Now",
+      "kind": "archive-video",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=Now%20physics%201919",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=Now%20physics%201919",
+      "caption": "Now physics 1919",
+      "kind": "archive-video",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=Commercial%20Street%20Boston%201919%20Now",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=Commercial%20Street%20Boston%201919%20Now",
+      "caption": "Commercial Street Boston 1919 Now",
+      "kind": "archive-video",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=Molasses%20heavy%20The%20Boston%20molasses%20flood",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=Molasses%20heavy%20The%20Boston%20molasses%20flood",
+      "caption": "Molasses heavy The Boston molasses flood",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Boston%20molasses%20flood%20Molasses",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Boston%20molasses%20flood%20Molasses",
+      "caption": "The Boston molasses flood Molasses",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=Molasses%20heavy%201919",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=Molasses%20heavy%201919",
+      "caption": "Molasses heavy 1919",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=Boston%20molasses%20flood%201919%20Molasses",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=Boston%20molasses%20flood%201919%20Molasses",
+      "caption": "Boston molasses flood 1919 Molasses",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=molasses%20density%201919",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=molasses%20density%201919",
+      "caption": "molasses density 1919",
+      "kind": "datachart",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=molasses%20viscosity%20temperature",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=molasses%20viscosity%20temperature",
+      "caption": "molasses viscosity temperature",
+      "kind": "datachart",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=weighs%20pounds%20gallon%20The%20Boston%20molasses%20flood",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=weighs%20pounds%20gallon%20The%20Boston%20molasses%20flood",
+      "caption": "weighs pounds gallon The Boston molasses flood",
+      "kind": "datachart",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Boston%20molasses%20flood%20weighs",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Boston%20molasses%20flood%20weighs",
+      "caption": "The Boston molasses flood weighs",
+      "kind": "datachart",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=weighs%20pounds%201919",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=weighs%20pounds%201919",
+      "caption": "weighs pounds 1919",
+      "kind": "datachart",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=gallon%20North%20End%2C%20Boston",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=gallon%20North%20End%2C%20Boston",
+      "caption": "gallon North End, Boston",
+      "kind": "datachart",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=holds%20enormous%20amount%20The%20Boston%20molasses%20flood",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=holds%20enormous%20amount%20The%20Boston%20molasses%20flood",
+      "caption": "holds enormous amount The Boston molasses flood",
+      "kind": "archive-video",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Boston%20molasses%20flood%20holds",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Boston%20molasses%20flood%20holds",
+      "caption": "The Boston molasses flood holds",
+      "kind": "archive-video",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    }
+  ],
+  "keyNumbers": [
+    {
+      "value": "2.3",
+      "text": "2.3 million gallons, about 13,000 tons",
+      "source": "Ogden report, 1925"
+    },
+    {
+      "value": "21",
+      "text": "21 people died, 150 were hurt",
+      "source": "Ogden report, 1925"
+    },
+    {
+      "value": "Water 8.3; Molasses 12",
+      "text": "molasses against water",
+      "source": "Ogden report, 1925"
+    },
+    {
+      "value": "3",
+      "text": "feet",
+      "source": "Hugh Ogden, auditor's report to the Massachusetts Superior Court, 1925"
+    },
+    {
+      "value": "628000",
+      "text": "dollars",
+      "source": "Hugh Ogden, auditor's report to the Massachusetts Superior Court, 1925"
+    }
+  ],
+  "timeline": [
+    {
+      "step": 1,
+      "text": "On a mild January afternoon in nineteen nineteen, a steel tank in Boston split open."
+    },
+    {
+      "step": 2,
+      "text": "Two point three million gallons of molasses, weighing about thirteen thousand tons, rushed into the streets of the North End at an estimated thirty-five miles a"
+    },
+    {
+      "step": 3,
+      "text": "Twenty-one people died."
+    },
+    {
+      "step": 4,
+      "text": "A hundred and fifty more were hurt."
+    },
+    {
+      "step": 5,
+      "text": "It sounds like a joke."
+    },
+    {
+      "step": 6,
+      "text": "It was not."
+    },
+    {
+      "step": 7,
+      "text": "It was a structural failure, a fluid dynamics problem, and a corporate scandal, all in one."
+    },
+    {
+      "step": 8,
+      "text": "Let's begin with the tank."
+    },
+    {
+      "step": 9,
+      "text": "It belonged to the Purity Distilling Company, at five twenty-nine Commercial Street, right beside Boston Harbor."
+    },
+    {
+      "step": 10,
+      "text": "Ships unloaded molasses there."
+    },
+    {
+      "step": 11,
+      "text": "The molasses was stored, and then sent through a pipeline to a plant in Cambridge, where it was turned into ethanol."
+    },
+    {
+      "step": 12,
+      "text": "Ethanol is used in alcoholic drinks, and also in munitions."
+    },
+    {
+      "step": 13,
+      "text": "The tank stood fifty feet tall and ninety feet across."
+    },
+    {
+      "step": 14,
+      "text": "It could hold up to two point three million gallons."
+    },
+    {
+      "step": 15,
+      "text": "Now, the physics."
+    },
+    {
+      "step": 16,
+      "text": "Molasses is heavy."
+    },
+    {
+      "step": 17,
+      "text": "It weighs about twelve pounds a gallon, which makes it roughly forty percent denser than water."
+    },
+    {
+      "step": 18,
+      "text": "A full tank holds an enormous amount of stored energy."
+    },
+    {
+      "step": 19,
+      "text": "And the walls have to resist the push of all that liquid, pressing outward, every second, for years."
+    },
+    {
+      "step": 20,
+      "text": "Here, the walls were not up to the job."
+    },
+    {
+      "step": 21,
+      "text": "Investigators later found that the tank was poorly built and barely tested."
+    },
+    {
+      "step": 22,
+      "text": "It had been filled to capacity only eight times since it was built, a few years before."
+    },
+    {
+      "step": 23,
+      "text": "Each fill put stress on the walls, and then released it."
+    },
+    {
+      "step": 24,
+      "text": "Metal does not like that."
+    },
+    {
+      "step": 25,
+      "text": "Repeated loading can grow tiny cracks, a process called fatigue."
+    },
+    {
+      "step": 26,
+      "text": "The investigation pointed to a manhole cover near the base of the tank, where a fatigue crack may have grown until it could not hold."
+    },
+    {
+      "step": 27,
+      "text": "There was more."
+    },
+    {
+      "step": 28,
+      "text": "The inquiry found that the company's treasurer, Arthur Jell, had overseen construction."
+    },
+    {
+      "step": 29,
+      "text": "He had no architectural or engineering experience."
+    },
+    {
+      "step": 30,
+      "text": "He skipped basic safety tests, such as filling the tank with water to check for leaks."
+    },
+    {
+      "step": 31,
+      "text": "When the tank was filled with molasses, it leaked so badly that it was painted brown to hide the leakage."
+    },
+    {
+      "step": 32,
+      "text": "Neighbors sometimes collected the molasses that dripped out."
+    },
+    {
+      "step": 33,
+      "text": "The tank also groaned each time it filled, and those warnings were ignored."
+    },
+    {
+      "step": 34,
+      "text": "Next, the timeline."
+    },
+    {
+      "step": 35,
+      "text": "On January fourteenth, a ship delivered a fresh load of molasses, which was warmed so it would flow through the pipes."
+    },
+    {
+      "step": 36,
+      "text": "The air temperature in Boston rose from about two degrees Fahrenheit to about forty-one in a day."
+    },
+    {
+      "step": 37,
+      "text": "Some researchers think fermentation inside the tank produced carbon dioxide, which added pressure."
+    },
+    {
+      "step": 38,
+      "text": "On January fifteenth, at around twelve thirty in the afternoon, the tank burst."
+    },
+    {
+      "step": 39,
+      "text": "Witnesses felt the ground shake."
+    },
+    {
+      "step": 40,
+      "text": "They heard a roar, like an elevated train going by."
+    },
+    {
+      "step": 41,
+      "text": "Some heard a sound like machine-gun fire, which was rivets shooting out of the steel."
+    },
+    {
+      "step": 42,
+      "text": "The wave of molasses was about twenty-five feet high at its peak."
+    },
+    {
+      "step": 43,
+      "text": "It was strong enough to push steel panels from the tank against the girders of the elevated railway, and to tip a streetcar off its tracks."
+    },
+    {
+      "step": 44,
+      "text": "Buildings were swept off their foundations."
+    },
+    {
+      "step": 45,
+      "text": "A truck was thrown into the harbor."
+    },
+    {
+      "step": 46,
+      "text": "Several blocks were flooded to a depth of two to three feet."
+    },
+    {
+      "step": 47,
+      "text": "Why was it so deadly?"
+    },
+    {
+      "step": 48,
+      "text": "Because molasses is a non-Newtonian fluid."
+    },
+    {
+      "step": 49,
+      "text": "Its thickness changes under stress and temperature."
+    },
+    {
+      "step": 50,
+      "text": "In 2016, researchers at Harvard studied the disaster, using old newspapers, maps, weather records, and a scale model of the neighborhood filled with cold corn s"
+    },
+    {
+      "step": 51,
+      "text": "They concluded that the high speeds reported in nineteen nineteen were credible."
+    },
+    {
+      "step": 52,
+      "text": "The warm molasses flowed fast at first."
+    },
+    {
+      "step": 53,
+      "text": "Then it cooled as it spread through the cold streets, and got much thicker."
+    },
+    {
+      "step": 54,
+      "text": "People who had been swept up were now trapped in something like glue."
+    },
+    {
+      "step": 55,
+      "text": "The more they struggled, the more stuck they became."
+    },
+    {
+      "step": 56,
+      "text": "Among the first to arrive were one hundred sixteen cadets from the training ship Nantucket, docked nearby."
+    },
+    {
+      "step": 57,
+      "text": "They ran into the molasses to pull out survivors."
+    },
+    {
+      "step": 58,
+      "text": "Police, the Red Cross, and Army and Navy personnel followed."
+    },
+    {
+      "step": 59,
+      "text": "Many worked through the night."
+    },
+    {
+      "step": 60,
+      "text": "The cleanup took about two weeks."
+    },
+    {
+      "step": 61,
+      "text": "So what did investigators and the courts decide?"
+    },
+    {
+      "step": 62,
+      "text": "A hundred and nineteen residents brought a class-action lawsuit against the United States Industrial Alcohol Company, which had bought Purity Distilling in nine"
+    },
+    {
+      "step": 63,
+      "text": "The company claimed the tank had been blown up by anarchists."
+    },
+    {
+      "step": 64,
+      "text": "A court-appointed auditor, Hugh Ogden, heard the case for about three years."
+    },
+    {
+      "step": 65,
+      "text": "He found the company responsible."
+    },
+    {
+      "step": 66,
+      "text": "It paid out six hundred twenty-eight thousand dollars in damages."
+    },
+    {
+      "step": 67,
+      "text": "Families of those killed reportedly received around seven thousand dollars per victim."
+    },
+    {
+      "step": 68,
+      "text": "What changed afterward?"
+    },
+    {
+      "step": 69,
+      "text": "That lawsuit was one of the first class-action suits in Massachusetts, and it is considered a milestone in modern corporate regulation."
+    },
+    {
+      "step": 70,
+      "text": "It showed that a company could not simply blame outsiders for a failure it had ignored, and that engineering has to be done by people who understand the work."
+    },
+    {
+      "step": 71,
+      "text": "And there is an odd footnote."
+    },
+    {
+      "step": 72,
+      "text": "For decades afterward, residents said that on hot summer days, the North End still smelled like molasses."
+    },
+    {
+      "step": 73,
+      "text": "The tank held a sweet substance."
+    },
+    {
+      "step": 74,
+      "text": "The failure was not sweet at all."
+    },
+    {
+      "step": 75,
+      "text": "It came from a tank that was filled before it was tested, built by people without the training, and ignored when it spoke up."
+    }
+  ],
+  "mapPoint": {
+    "label": "boston-molasses-flood",
+    "lat": 0,
+    "lon": 0
+  },
+  "mechPreset": "tank-fatigue",
+  "threeDPreset": "tank-fatigue",
+  "shotScript": {
+    "topic": "boston-molasses-flood",
+    "title": "The Boston molasses flood",
+    "aliases": [
+      "boston molasses",
+      "molasses flood",
+      "purity distilling",
+      "great molasses"
+    ],
+    "sources": [
+      "Hugh Ogden, auditor's report to the Massachusetts Superior Court, 1925",
+      "Harvard University study of the flood, 2016"
+    ],
+    "beats": [
+      {
+        "text": "On a mild January afternoon in nineteen nineteen, a steel tank in Boston split open.",
+        "show": "archive photograph: January, Boston, afternoon",
+        "kind": "archive-photo",
+        "queries": [
+          "January Boston afternoon The Boston molasses flood",
+          "The Boston molasses flood January",
+          "January Boston 1919",
+          "afternoon North End, Boston"
+        ],
+        "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+        "sourceNote": "Hugh Ogden, auditor's report to the Massachusetts Superior Court, 1925"
+      },
+      {
+        "text": "Two point three million gallons of molasses, weighing about thirteen thousand tons, rushed into the streets of the North End at an estimated thirty-five miles an hour.",
+        "show": "2.3 million gallons, about 13,000 tons",
+        "kind": "callout",
+        "queries": [
+          "molasses tank capacity 1919",
+          "Purity Distilling tank dimensions",
+          "North End gallons molasses The Boston molasses flood",
+          "The Boston molasses flood North End",
+          "North End gallons 1919",
+          "molasses North End, Boston"
+        ],
+        "avoid": "a number the narration does not say, a number with no source",
+        "graphic": {
+          "template": "callout",
+          "source": "Ogden report, 1925",
+          "data": {
+            "value": "2.3",
+            "text": "million gallons",
+            "source": "Ogden report, 1925",
+            "suffix": " million"
+          }
+        },
+        "sourceNote": "The tank held up to 2.3 million gallons, about 13,000 tons."
+      },
+      {
+        "text": "Twenty-one people died.",
+        "show": "21 people died, 150 were hurt",
+        "kind": "callout",
+        "queries": [
+          "Boston molasses flood victims",
+          "Great Molasses Flood 1919",
+          "The Boston molasses flood people",
+          "Boston molasses flood 1919 people"
+        ],
+        "avoid": "a number the narration does not say, a number with no source",
+        "graphic": {
+          "template": "callout",
+          "source": "Ogden report, 1925",
+          "data": {
+            "value": "21",
+            "text": "people died",
+            "source": "Ogden report, 1925"
+          }
+        },
+        "sourceNote": "21 died and about 150 were injured."
+      },
+      {
+        "text": "A hundred and fifty more were hurt.",
+        "show": "archive photograph: The Boston molasses flood",
+        "kind": "archive-photo",
+        "queries": [
+          "Purity Distilling Company molasses tank",
+          "elevated railway Boston 1919",
+          "molasses flood damage",
+          "North End Boston today 1919"
+        ],
+        "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+        "sourceNote": "Hugh Ogden, auditor's report to the Massachusetts Superior Court, 1925"
+      },
+      {
+        "text": "It sounds like a joke.",
+        "show": "archive photograph: sounds",
+        "kind": "archive-photo",
+        "queries": [
+          "The Boston molasses flood sounds",
+          "Boston molasses flood 1919 sounds",
+          "elevated railway Boston 1919 1919",
+          "North End Boston 1919"
+        ],
+        "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+        "sourceNote": "Hugh Ogden, auditor's report to the Massachusetts Superior Court, 1925"
+      },
+      {
+        "text": "It was not.",
+        "show": "moving archive: The Boston molasses flood",
+        "kind": "archive-video",
+        "queries": [
+          "molasses flood damage 1919",
+          "city street crowd 1919 1919",
+          "Boston molasses flood 1919",
+          "Boston Harbor waterfront 1919"
+        ],
+        "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+        "sourceNote": "Hugh Ogden, auditor's report to the Massachusetts Superior Court, 1925"
+      },
+      {
+        "text": "It was a structural failure, a fluid dynamics problem, and a corporate scandal, all in one.",
+        "show": "archive photograph: structural, failure, fluid",
+        "kind": "archive-photo",
+        "queries": [
+          "structural failure fluid The Boston molasses flood",
+          "The Boston molasses flood structural",
+          "structural failure 1919",
+          "fluid North End, Boston"
+        ],
+        "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+        "sourceNote": "Hugh Ogden, auditor's report to the Massachusetts Superior Court, 1925"
+      },
+      {
+        "text": "Let's begin with the tank.",
+        "show": "archive photograph: Let, begin",
+        "kind": "archive-photo",
+        "queries": [
+          "Let begin The Boston molasses flood",
+          "The Boston molasses flood Let",
+          "Let begin 1919",
+          "North End Boston 1919 Let"
+        ],
+        "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+        "sourceNote": "Hugh Ogden, auditor's report to the Massachusetts Superior Court, 1925"
+      },
+      {
+        "text": "It belonged to the Purity Distilling Company, at five twenty-nine Commercial Street, right beside Boston Harbor.",
+        "show": "529 Commercial Street, beside the harbor",
+        "kind": "map",
+        "queries": [
+          "Purity Distilling Company Boston location",
+          "North End Boston 1919 map",
+          "Purity Distilling Company Commercial Street Boston Harbor The Boston molasses flood",
+          "The Boston molasses flood Purity Distilling Company",
+          "Purity Distilling Company Commercial Street 1919",
+          "Boston Harbor North End, Boston"
+        ],
+        "avoid": "a decorative world map, a globe, a pin on the wrong place",
+        "graphic": {
+          "template": "geomap",
+          "source": "Ogden report, 1925",
+          "data": {
+            "label": "North End",
+            "lat": 42.3663,
+            "lon": -71.0545,
+            "source": "Ogden report, 1925",
+            "context": "Boston"
+          }
+        },
+        "sourceNote": "The tank stood at 529 Commercial Street, beside Boston Harbor."
+      },
+      {
+        "text": "Ships unloaded molasses there.",
+        "show": "archive photograph: Ships, unloaded, molasses",
+        "kind": "archive-photo",
+        "queries": [
+          "Ships unloaded molasses The Boston molasses flood",
+          "The Boston molasses flood Ships",
+          "Ships unloaded 1919",
+          "molasses North End, Boston 1919"
+        ],
+        "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+        "sourceNote": "Hugh Ogden, auditor's report to the Massachusetts Superior Court, 1925"
+      },
+      {
+        "text": "The molasses was stored, and then sent through a pipeline to a plant in Cambridge, where it was turned into ethanol.",
+        "show": "archive photograph: Cambridge, molasses, stored",
+        "kind": "archive-photo",
+        "queries": [
+          "Cambridge molasses stored The Boston molasses flood",
+          "The Boston molasses flood Cambridge",
+          "Cambridge molasses 1919",
+          "stored North End, Boston"
+        ],
+        "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+        "sourceNote": "Hugh Ogden, auditor's report to the Massachusetts Superior Court, 1925"
+      },
+      {
+        "text": "Ethanol is used in alcoholic drinks, and also in munitions.",
+        "show": "moving archive: Ethanol, alcoholic, drinks",
+        "kind": "archive-video",
+        "queries": [
+          "Ethanol alcoholic drinks The Boston molasses flood",
+          "The Boston molasses flood Ethanol",
+          "Ethanol alcoholic 1919",
+          "drinks North End, Boston"
+        ],
+        "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+        "sourceNote": "Hugh Ogden, auditor's report to the Massachusetts Superior Court, 1925"
+      },
+      {
+        "text": "The tank stood fifty feet tall and ninety feet across.",
+        "show": "archive photograph: stood",
+        "kind": "archive-photo",
+        "queries": [
+          "The Boston molasses flood stood",
+          "molasses flood damage stood",
+          "elevated railway Boston 1919 North End, Boston",
+          "Boston molasses flood 1919 1919"
+        ],
+        "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+        "sourceNote": "Hugh Ogden, auditor's report to the Massachusetts Superior Court, 1925"
+      },
+      {
+        "text": "It could hold up to two point three million gallons.",
+        "show": "archive photograph: gallons",
+        "kind": "archive-photo",
+        "queries": [
+          "The Boston molasses flood gallons",
+          "Purity Distilling Company molasses tank gallons",
+          "city street crowd 1919 1919 1919",
+          "molasses flood damage North End, Boston"
+        ],
+        "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+        "sourceNote": "Hugh Ogden, auditor's report to the Massachusetts Superior Court, 1925"
+      },
+      {
+        "text": "Now, the physics.",
+        "show": "moving archive: Now, physics",
+        "kind": "archive-video",
+        "queries": [
+          "Now physics The Boston molasses flood",
+          "The Boston molasses flood Now",
+          "Now physics 1919",
+          "Commercial Street Boston 1919 Now"
+        ],
+        "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+        "sourceNote": "Hugh Ogden, auditor's report to the Massachusetts Superior Court, 1925"
+      },
+      {
+        "text": "Molasses is heavy.",
+        "show": "archive photograph: Molasses, heavy",
+        "kind": "archive-photo",
+        "queries": [
+          "Molasses heavy The Boston molasses flood",
+          "The Boston molasses flood Molasses",
+          "Molasses heavy 1919",
+          "Boston molasses flood 1919 Molasses"
+        ],
+        "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+        "sourceNote": "Hugh Ogden, auditor's report to the Massachusetts Superior Court, 1925"
+      },
+      {
+        "text": "It weighs about twelve pounds a gallon, which makes it roughly forty percent denser than water.",
+        "show": "molasses against water",
+        "kind": "datachart",
+        "queries": [
+          "molasses density 1919",
+          "molasses viscosity temperature",
+          "weighs pounds gallon The Boston molasses flood",
+          "The Boston molasses flood weighs",
+          "weighs pounds 1919",
+          "gallon North End, Boston"
+        ],
+        "avoid": "made-up numbers, a chart with no source line",
+        "graphic": {
+          "template": "datachart",
+          "source": "Ogden report, 1925",
+          "data": {
+            "title": "Density",
+            "source": "Ogden report, 1925",
+            "unit": "lb/gal",
+            "kind": "bars",
+            "items": [
+              {
+                "label": "Water",
+                "value": 8.3
+              },
+              {
+                "label": "Molasses",
+                "value": 12
+              }
+            ]
+          }
+        },
+        "sourceNote": "Molasses weighs about 12 lb a gallon, roughly 40% denser than water."
+      },
+      {
+        "text": "A full tank holds an enormous amount of stored energy.",
+        "show": "moving archive: holds, enormous, amount",
+        "kind": "archive-video",
+        "queries": [
+          "holds enormous amount The Boston molasses flood",
+          "The Boston molasses flood holds",
+          "holds enormous 1919",
+          "amount North End, Boston"
+        ],
+        "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+        "sourceNote": "Hugh Ogden, auditor's report to the Massachusetts Superior Court, 1925"
+      },
+      {
+        "text": "And the walls have to resist the push of all that liquid, pressing outward, every second, for years.",
+        "show": "archive photograph: walls, resist, liquid",
+        "kind": "archive-photo",
+        "queries": [
+          "walls resist liquid The Boston molasses flood",
+          "The Boston molasses flood walls",
+          "walls resist 1919",
+          "liquid North End, Boston"
+        ],
+        "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+        "sourceNote": "Hugh Ogden, auditor's report to the Massachusetts Superior Court, 1925"
+      },
+      {
+        "text": "Here, the walls were not up to the job.",
+        "show": "archive photograph: walls",
+        "kind": "archive-photo",
+        "queries": [
+          "The Boston molasses flood walls 1919",
+          "Purity Distilling Company molasses tank walls",
+          "elevated railway Boston 1919 The Boston molasses flood",
+          "molasses flood damage The Boston molasses flood"
+        ],
+        "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+        "sourceNote": "Hugh Ogden, auditor's report to the Massachusetts Superior Court, 1925"
+      },
+      {
+        "text": "Investigators later found that the tank was poorly built and barely tested.",
+        "show": "a page of the record: Investigators, later, found",
+        "kind": "document",
+        "queries": [
+          "Investigators later found The Boston molasses flood",
+          "The Boston molasses flood Investigators",
+          "Investigators later 1919",
+          "found North End, Boston"
+        ],
+        "avoid": "a forged or unreadable document, a memo the narration does not name",
+        "sourceNote": "Hugh Ogden, auditor's report to the Massachusetts Superior Court, 1925"
+      },
+      {
+        "text": "It had been filled to capacity only eight times since it was built, a few years before.",
+        "show": "archive photograph: filled, capacity, times",
+        "kind": "archive-photo",
+        "queries": [
+          "filled capacity times The Boston molasses flood",
+          "The Boston molasses flood filled",
+          "filled capacity 1919",
+          "times North End, Boston"
+        ],
+        "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+        "sourceNote": "Hugh Ogden, auditor's report to the Massachusetts Superior Court, 1925"
+      },
+      {
+        "text": "Each fill put stress on the walls, and then released it.",
+        "show": "archive photograph: stress, walls, released",
+        "kind": "archive-photo",
+        "queries": [
+          "stress walls released The Boston molasses flood",
+          "The Boston molasses flood stress",
+          "stress walls 1919",
+          "released North End, Boston"
+        ],
+        "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+        "sourceNote": "Hugh Ogden, auditor's report to the Massachusetts Superior Court, 1925"
+      },
+      {
+        "text": "Metal does not like that.",
+        "show": "moving archive: Metal",
+        "kind": "archive-video",
+        "queries": [
+          "The Boston molasses flood Metal",
+          "Commercial Street Boston 1919 Metal",
+          "city street crowd 1919 1919 North End, Boston",
+          "Purity Distilling Company molasses tank 1919"
+        ],
+        "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+        "sourceNote": "Hugh Ogden, auditor's report to the Massachusetts Superior Court, 1925"
+      },
+      {
+        "text": "Repeated loading can grow tiny cracks, a process called fatigue.",
+        "show": "the fatigue crack at the manhole, and the wall giving way",
+        "kind": "mechanism",
+        "queries": [
+          "molasses tank manhole fatigue crack",
+          "molasses tank failure diagram",
+          "Repeated loading cracks The Boston molasses flood",
+          "The Boston molasses flood Repeated",
+          "Repeated loading 1919",
+          "cracks North End, Boston"
+        ],
+        "avoid": "a photograph standing in for a mechanism, labels the narration does not say",
+        "graphic": {
+          "template": "mechanism",
+          "source": "Ogden report, 1925",
+          "data": {
+            "title": "Tank wall",
+            "source": "Ogden report, 1925",
+            "steps": [
+              "Tank full",
+              "Load on the wall",
+              "Crack at manhole",
+              "Wall bursts"
+            ],
+            "parts": [
+              {
+                "kind": "rect",
+                "x": 46,
+                "y": 14,
+                "width": 68,
+                "height": 62,
+                "tone": "steel",
+                "step": 0,
+                "fill": 0.2,
+                "label": {
+                  "text": "Steel tank",
+                  "x": 118,
+                  "y": 30
+                }
+              },
+              {
+                "kind": "rect",
+                "x": 50,
+                "y": 30,
+                "width": 60,
+                "height": 44,
+                "tone": "orange",
+                "step": 1,
+                "fill": 0.32,
+                "label": {
+                  "text": "Molasses",
+                  "x": 118,
+                  "y": 52
+                }
+              },
+              {
+                "kind": "circle",
+                "cx": 80,
+                "cy": 68,
+                "r": 4,
+                "tone": "cyan",
+                "step": 1,
+                "fill": 0.5,
+                "label": {
+                  "text": "Manhole",
+                  "x": 86,
+                  "y": 82
+                }
+              },
+              {
+                "kind": "path",
+                "d": "M76,64 L80,56 L78,48",
+                "tone": "red",
+                "step": 2,
+                "w": 0.9,
+                "label": {
+                  "text": "Fatigue crack",
+                  "x": 20,
+                  "y": 44
+                }
+              },
+              {
+                "kind": "path",
+                "d": "M46,40 L24,50 L8,46",
+                "tone": "red",
+                "step": 3,
+                "w": 1.2
+              },
+              {
+                "kind": "arrow",
+                "x1": 20,
+                "y1": 66,
+                "x2": 34,
+                "y2": 60,
+                "tone": "orange",
+                "step": 3,
+                "w": 0.9
+              }
+            ],
+            "flows": []
+          },
+          "preset": "tank-fatigue"
+        },
+        "sourceNote": "Ogden report, 1925: a fatigue crack at the manhole near the base."
+      },
+      {
+        "text": "The investigation pointed to a manhole cover near the base of the tank, where a fatigue crack may have grown until it could not hold.",
+        "show": "a page of the record: investigation, pointed, manhole",
+        "kind": "document",
+        "queries": [
+          "investigation pointed manhole The Boston molasses flood",
+          "The Boston molasses flood investigation",
+          "investigation pointed 1919",
+          "manhole North End, Boston"
+        ],
+        "avoid": "a forged or unreadable document, a memo the narration does not name",
+        "sourceNote": "Hugh Ogden, auditor's report to the Massachusetts Superior Court, 1925"
+      },
+      {
+        "text": "There was more.",
+        "show": "archive photograph: The Boston molasses flood",
+        "kind": "archive-photo",
+        "queries": [
+          "North End Boston 1919 1919",
+          "steel storage tank 1919",
+          "Commercial Street Boston 1919",
+          "North End Boston today 1919 1919"
+        ],
+        "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+        "sourceNote": "Hugh Ogden, auditor's report to the Massachusetts Superior Court, 1925"
+      },
+      {
+        "text": "The inquiry found that the company's treasurer, Arthur Jell, had overseen construction.",
+        "show": "Arthur Jell, the treasurer who oversaw the tank",
+        "kind": "archive-photo",
+        "queries": [
+          "Arthur Jell Purity Distilling",
+          "molasses tank construction 1915",
+          "Arthur Jell inquiry found The Boston molasses flood",
+          "The Boston molasses flood Arthur Jell",
+          "Arthur Jell inquiry 1919",
+          "found North End, Boston 1919"
+        ],
+        "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+        "sourceNote": "The inquiry found the company's treasurer, Arthur Jell, had no architectural or engineering experience."
+      },
+      {
+        "text": "He had no architectural or engineering experience.",
+        "show": "the people and the work named here: architectural, engineering, experience",
+        "kind": "person",
+        "queries": [
+          "architectural engineering experience The Boston molasses flood",
+          "The Boston molasses flood architectural",
+          "architectural engineering 1919",
+          "experience North End, Boston"
+        ],
+        "avoid": "a face presented as a named person who is not that person",
+        "sourceNote": "Hugh Ogden, auditor's report to the Massachusetts Superior Court, 1925"
+      },
+      {
+        "text": "He skipped basic safety tests, such as filling the tank with water to check for leaks.",
+        "show": "moving archive: skipped, basic, safety",
+        "kind": "archive-video",
+        "queries": [
+          "skipped basic safety The Boston molasses flood",
+          "The Boston molasses flood skipped",
+          "skipped basic 1919",
+          "safety North End, Boston"
+        ],
+        "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+        "sourceNote": "Hugh Ogden, auditor's report to the Massachusetts Superior Court, 1925"
+      },
+      {
+        "text": "When the tank was filled with molasses, it leaked so badly that it was painted brown to hide the leakage.",
+        "show": "the tank painted brown to hide the leaks",
+        "kind": "document",
+        "queries": [
+          "molasses tank painted brown leak",
+          "Purity Distilling tank leak",
+          "filled molasses leaked The Boston molasses flood",
+          "The Boston molasses flood filled 1919",
+          "filled molasses 1919",
+          "leaked North End, Boston"
+        ],
+        "avoid": "a forged or unreadable document, a memo the narration does not name",
+        "sourceNote": "The tank leaked so badly it was painted brown; neighbours collected the drips."
+      },
+      {
+        "text": "Neighbors sometimes collected the molasses that dripped out.",
+        "show": "the people and the work named here: Neighbors, sometimes, collected",
+        "kind": "person",
+        "queries": [
+          "Neighbors sometimes collected The Boston molasses flood",
+          "The Boston molasses flood Neighbors",
+          "Neighbors sometimes 1919",
+          "collected North End, Boston"
+        ],
+        "avoid": "a face presented as a named person who is not that person",
+        "sourceNote": "Hugh Ogden, auditor's report to the Massachusetts Superior Court, 1925"
+      },
+      {
+        "text": "The tank also groaned each time it filled, and those warnings were ignored.",
+        "show": "moving archive: groaned, filled, warnings",
+        "kind": "archive-video",
+        "queries": [
+          "groaned filled warnings The Boston molasses flood",
+          "The Boston molasses flood groaned",
+          "groaned filled 1919",
+          "warnings North End, Boston"
+        ],
+        "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+        "sourceNote": "Hugh Ogden, auditor's report to the Massachusetts Superior Court, 1925"
+      },
+      {
+        "text": "Next, the timeline.",
+        "show": "a page of the record: Next, timeline",
+        "kind": "document",
+        "queries": [
+          "Next timeline The Boston molasses flood",
+          "The Boston molasses flood Next",
+          "Next timeline 1919",
+          "Purity Distilling Company molasses tank Next"
+        ],
+        "avoid": "a forged or unreadable document, a memo the narration does not name",
+        "sourceNote": "Hugh Ogden, auditor's report to the Massachusetts Superior Court, 1925"
+      },
+      {
+        "text": "On January fourteenth, a ship delivered a fresh load of molasses, which was warmed so it would flow through the pipes.",
+        "show": "the people and the work named here: January, fourteenth, delivered",
+        "kind": "person",
+        "queries": [
+          "January fourteenth delivered The Boston molasses flood",
+          "The Boston molasses flood January 1919",
+          "January fourteenth 1919",
+          "delivered North End, Boston"
+        ],
+        "avoid": "a face presented as a named person who is not that person",
+        "sourceNote": "Hugh Ogden, auditor's report to the Massachusetts Superior Court, 1925"
+      },
+      {
+        "text": "The air temperature in Boston rose from about two degrees Fahrenheit to about forty-one in a day.",
+        "show": "moving archive: Boston, Fahrenheit, temperature",
+        "kind": "archive-video",
+        "queries": [
+          "Boston Fahrenheit temperature The Boston molasses flood",
+          "The Boston molasses flood Boston",
+          "Boston Fahrenheit 1919",
+          "temperature North End, Boston"
+        ],
+        "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+        "sourceNote": "Hugh Ogden, auditor's report to the Massachusetts Superior Court, 1925"
+      },
+      {
+        "text": "Some researchers think fermentation inside the tank produced carbon dioxide, which added pressure.",
+        "show": "a page of the record: researchers, think, fermentation",
+        "kind": "document",
+        "queries": [
+          "researchers think fermentation The Boston molasses flood",
+          "The Boston molasses flood researchers",
+          "researchers think 1919",
+          "fermentation North End, Boston"
+        ],
+        "avoid": "a forged or unreadable document, a memo the narration does not name",
+        "sourceNote": "Hugh Ogden, auditor's report to the Massachusetts Superior Court, 1925"
+      },
+      {
+        "text": "On January fifteenth, at around twelve thirty in the afternoon, the tank burst.",
+        "show": "a page of the record: January, fifteenth, afternoon",
+        "kind": "document",
+        "queries": [
+          "January fifteenth afternoon The Boston molasses flood",
+          "The Boston molasses flood January North End, Boston",
+          "January fifteenth 1919",
+          "afternoon North End, Boston 1919"
+        ],
+        "avoid": "a forged or unreadable document, a memo the narration does not name",
+        "sourceNote": "Hugh Ogden, auditor's report to the Massachusetts Superior Court, 1925"
+      },
+      {
+        "text": "Witnesses felt the ground shake.",
+        "show": "moving archive: Witnesses, ground, shake",
+        "kind": "archive-video",
+        "queries": [
+          "Witnesses ground shake The Boston molasses flood",
+          "The Boston molasses flood Witnesses",
+          "Witnesses ground 1919",
+          "shake North End, Boston"
+        ],
+        "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+        "sourceNote": "Hugh Ogden, auditor's report to the Massachusetts Superior Court, 1925"
+      },
+      {
+        "text": "They heard a roar, like an elevated train going by.",
+        "show": "archive photograph: heard, elevated, train",
+        "kind": "archive-photo",
+        "queries": [
+          "heard elevated train The Boston molasses flood",
+          "The Boston molasses flood heard",
+          "heard elevated 1919",
+          "train North End, Boston"
+        ],
+        "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+        "sourceNote": "Hugh Ogden, auditor's report to the Massachusetts Superior Court, 1925"
+      },
+      {
+        "text": "Some heard a sound like machine-gun fire, which was rivets shooting out of the steel.",
+        "show": "archive photograph: heard, sound, machine-gun",
+        "kind": "archive-photo",
+        "queries": [
+          "heard sound machine-gun The Boston molasses flood",
+          "The Boston molasses flood heard 1919",
+          "heard sound 1919",
+          "machine-gun North End, Boston"
+        ],
+        "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+        "sourceNote": "Hugh Ogden, auditor's report to the Massachusetts Superior Court, 1925"
+      },
+      {
+        "text": "The wave of molasses was about twenty-five feet high at its peak.",
+        "show": "the wave through the North End streets",
+        "kind": "archive-video",
+        "queries": [
+          "Great Molasses Flood wave damage photos",
+          "Boston molasses flood 1919 photographs",
+          "The Boston molasses flood molasses 1919",
+          "North End Boston 1919 molasses"
+        ],
+        "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+        "sourceNote": "The wave was about 25 ft high at its peak and moved at up to about 35 mph."
+      },
+      {
+        "text": "It was strong enough to push steel panels from the tank against the girders of the elevated railway, and to tip a streetcar off its tracks.",
+        "show": "archive photograph: strong, enough, steel",
+        "kind": "archive-photo",
+        "queries": [
+          "strong enough steel The Boston molasses flood",
+          "The Boston molasses flood strong",
+          "strong enough 1919",
+          "steel North End, Boston"
+        ],
+        "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+        "sourceNote": "Hugh Ogden, auditor's report to the Massachusetts Superior Court, 1925"
+      },
+      {
+        "text": "Buildings were swept off their foundations.",
+        "show": "archive photograph: Buildings, swept, foundations",
+        "kind": "archive-photo",
+        "queries": [
+          "Buildings swept foundations The Boston molasses flood",
+          "The Boston molasses flood Buildings",
+          "Buildings swept 1919",
+          "foundations North End, Boston"
+        ],
+        "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+        "sourceNote": "Hugh Ogden, auditor's report to the Massachusetts Superior Court, 1925"
+      },
+      {
+        "text": "A truck was thrown into the harbor.",
+        "show": "moving archive: truck, thrown, harbor",
+        "kind": "archive-video",
+        "queries": [
+          "truck thrown harbor The Boston molasses flood",
+          "The Boston molasses flood truck",
+          "truck thrown 1919",
+          "harbor North End, Boston"
+        ],
+        "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+        "sourceNote": "Hugh Ogden, auditor's report to the Massachusetts Superior Court, 1925"
+      },
+      {
+        "text": "Several blocks were flooded to a depth of two to three feet.",
+        "show": "feet",
+        "kind": "callout",
+        "queries": [
+          "Several blocks flooded The Boston molasses flood",
+          "The Boston molasses flood Several",
+          "Several blocks 1919",
+          "flooded North End, Boston"
+        ],
+        "avoid": "a number the narration does not say, a number with no source",
+        "graphic": {
+          "template": "callout",
+          "source": "Hugh Ogden, auditor's report to the Massachusetts Superior Court, 1925",
+          "data": {
+            "value": 3,
+            "text": "feet",
+            "source": "Hugh Ogden, auditor's report to the Massachusetts Superior Court, 1925",
+            "suffix": " feet"
+          }
+        },
+        "sourceNote": "the narration's own figure; Hugh Ogden, auditor's report to the Massachusetts Superior Court, 1925"
+      },
+      {
+        "text": "Why was it so deadly?",
+        "show": "the people and the work named here: Why, deadly",
+        "kind": "person",
+        "queries": [
+          "Why deadly The Boston molasses flood",
+          "The Boston molasses flood Why",
+          "Why deadly 1919",
+          "molasses flood damage Why"
+        ],
+        "avoid": "a face presented as a named person who is not that person",
+        "sourceNote": "Hugh Ogden, auditor's report to the Massachusetts Superior Court, 1925"
+      },
+      {
+        "text": "Because molasses is a non-Newtonian fluid.",
+        "show": "the Harvard study: warm molasses running fast, then thickening",
+        "kind": "person",
+        "queries": [
+          "Harvard molasses flood study 2016",
+          "molasses flow viscosity experiment",
+          "Newtonian molasses non-Newtonian The Boston molasses flood",
+          "The Boston molasses flood Newtonian",
+          "Newtonian molasses 1919",
+          "non-Newtonian North End, Boston"
+        ],
+        "avoid": "a face presented as a named person who is not that person",
+        "sourceNote": "Harvard researchers, 2016: the warm molasses flowed fast, then cooled and thickened."
+      },
+      {
+        "text": "Its thickness changes under stress and temperature.",
+        "show": "the people and the work named here: thickness, changes, stress",
+        "kind": "person",
+        "queries": [
+          "thickness changes stress The Boston molasses flood",
+          "The Boston molasses flood thickness",
+          "thickness changes 1919",
+          "stress North End, Boston"
+        ],
+        "avoid": "a face presented as a named person who is not that person",
+        "sourceNote": "Hugh Ogden, auditor's report to the Massachusetts Superior Court, 1925"
+      },
+      {
+        "text": "In 2016, researchers at Harvard studied the disaster, using old newspapers, maps, weather records, and a scale model of the neighborhood filled with cold corn syrup.",
+        "show": "moving archive: Harvard, researchers, studied",
+        "kind": "archive-video",
+        "queries": [
+          "Harvard researchers studied The Boston molasses flood",
+          "The Boston molasses flood Harvard",
+          "Harvard researchers 1919",
+          "studied North End, Boston"
+        ],
+        "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+        "sourceNote": "Hugh Ogden, auditor's report to the Massachusetts Superior Court, 1925"
+      },
+      {
+        "text": "They concluded that the high speeds reported in nineteen nineteen were credible.",
+        "show": "a page of the record: concluded, speeds, reported",
+        "kind": "document",
+        "queries": [
+          "concluded speeds reported The Boston molasses flood",
+          "The Boston molasses flood concluded",
+          "concluded speeds 1919",
+          "reported North End, Boston"
+        ],
+        "avoid": "a forged or unreadable document, a memo the narration does not name",
+        "sourceNote": "Hugh Ogden, auditor's report to the Massachusetts Superior Court, 1925"
+      },
+      {
+        "text": "The warm molasses flowed fast at first.",
+        "show": "the people and the work named here: molasses, flowed",
+        "kind": "person",
+        "queries": [
+          "molasses flowed The Boston molasses flood",
+          "The Boston molasses flood molasses North End, Boston",
+          "molasses flowed 1919",
+          "Commercial Street Boston 1919 molasses"
+        ],
+        "avoid": "a face presented as a named person who is not that person",
+        "sourceNote": "Hugh Ogden, auditor's report to the Massachusetts Superior Court, 1925"
+      },
+      {
+        "text": "Then it cooled as it spread through the cold streets, and got much thicker.",
+        "show": "archive photograph: cooled, spread, streets",
+        "kind": "archive-photo",
+        "queries": [
+          "cooled spread streets The Boston molasses flood",
+          "The Boston molasses flood cooled",
+          "cooled spread 1919",
+          "streets North End, Boston"
+        ],
+        "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+        "sourceNote": "Hugh Ogden, auditor's report to the Massachusetts Superior Court, 1925"
+      },
+      {
+        "text": "People who had been swept up were now trapped in something like glue.",
+        "show": "moving archive: People, swept, trapped",
+        "kind": "archive-video",
+        "queries": [
+          "People swept trapped The Boston molasses flood",
+          "The Boston molasses flood People 1919",
+          "People swept 1919",
+          "trapped North End, Boston"
+        ],
+        "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+        "sourceNote": "Hugh Ogden, auditor's report to the Massachusetts Superior Court, 1925"
+      },
+      {
+        "text": "The more they struggled, the more stuck they became.",
+        "show": "archive photograph: struggled, stuck, became",
+        "kind": "archive-photo",
+        "queries": [
+          "struggled stuck became The Boston molasses flood",
+          "The Boston molasses flood struggled",
+          "struggled stuck 1919",
+          "became North End, Boston"
+        ],
+        "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+        "sourceNote": "Hugh Ogden, auditor's report to the Massachusetts Superior Court, 1925"
+      },
+      {
+        "text": "Among the first to arrive were one hundred sixteen cadets from the training ship Nantucket, docked nearby.",
+        "show": "the rescue: 116 cadets from the training ship Nantucket",
+        "kind": "archive-video",
+        "queries": [
+          "USS Nantucket training ship 1919",
+          "molasses flood rescue 1919",
+          "Nantucket arrive cadets The Boston molasses flood",
+          "The Boston molasses flood Nantucket",
+          "Nantucket arrive 1919",
+          "cadets North End, Boston"
+        ],
+        "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+        "sourceNote": "116 cadets from the training ship Nantucket were among the first to help."
+      },
+      {
+        "text": "They ran into the molasses to pull out survivors.",
+        "show": "moving archive: molasses, survivors",
+        "kind": "archive-video",
+        "queries": [
+          "molasses survivors The Boston molasses flood",
+          "The Boston molasses flood molasses The Boston molasses flood",
+          "molasses survivors 1919",
+          "Boston molasses flood 1919 molasses 1919"
+        ],
+        "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+        "sourceNote": "Hugh Ogden, auditor's report to the Massachusetts Superior Court, 1925"
+      },
+      {
+        "text": "Police, the Red Cross, and Army and Navy personnel followed.",
+        "show": "archive photograph: Police, Red Cross, Army",
+        "kind": "archive-photo",
+        "queries": [
+          "Police Red Cross Army The Boston molasses flood",
+          "The Boston molasses flood Police",
+          "Police Red Cross 1919",
+          "Army North End, Boston"
+        ],
+        "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+        "sourceNote": "Hugh Ogden, auditor's report to the Massachusetts Superior Court, 1925"
+      },
+      {
+        "text": "Many worked through the night.",
+        "show": "archive photograph: worked, night",
+        "kind": "archive-photo",
+        "queries": [
+          "worked night The Boston molasses flood",
+          "The Boston molasses flood worked",
+          "worked night 1919",
+          "Purity Distilling Company molasses tank worked"
+        ],
+        "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+        "sourceNote": "Hugh Ogden, auditor's report to the Massachusetts Superior Court, 1925"
+      },
+      {
+        "text": "The cleanup took about two weeks.",
+        "show": "moving archive: cleanup, weeks",
+        "kind": "archive-video",
+        "queries": [
+          "cleanup weeks The Boston molasses flood",
+          "The Boston molasses flood cleanup",
+          "cleanup weeks 1919",
+          "North End Boston 1919 cleanup"
+        ],
+        "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+        "sourceNote": "Hugh Ogden, auditor's report to the Massachusetts Superior Court, 1925"
+      },
+      {
+        "text": "So what did investigators and the courts decide?",
+        "show": "a page of the record: investigators, courts, decide",
+        "kind": "document",
+        "queries": [
+          "investigators courts decide The Boston molasses flood",
+          "The Boston molasses flood investigators 1919",
+          "investigators courts 1919",
+          "decide North End, Boston"
+        ],
+        "avoid": "a forged or unreadable document, a memo the narration does not name",
+        "sourceNote": "Hugh Ogden, auditor's report to the Massachusetts Superior Court, 1925"
+      },
+      {
+        "text": "A hundred and nineteen residents brought a class-action lawsuit against the United States Industrial Alcohol Company, which had bought Purity Distilling in nineteen seventeen.",
+        "show": "the class action that became a milestone",
+        "kind": "document",
+        "queries": [
+          "Massachusetts class action molasses 1919",
+          "corporate regulation history 1920s",
+          "United States Industrial Alcohol Company Purity Distilling residents The Boston molasses flood",
+          "The Boston molasses flood United States Industrial Alcohol Company",
+          "United States Industrial Alcohol Company Purity Distilling 1919",
+          "residents North End, Boston"
+        ],
+        "avoid": "a forged or unreadable document, a memo the narration does not name",
+        "sourceNote": "The suit is considered one of the first class actions in Massachusetts and a milestone in corporate regulation."
+      },
+      {
+        "text": "The company claimed the tank had been blown up by anarchists.",
+        "show": "moving archive: company, claimed, blown",
+        "kind": "archive-video",
+        "queries": [
+          "company claimed blown The Boston molasses flood",
+          "The Boston molasses flood company",
+          "company claimed 1919",
+          "blown North End, Boston"
+        ],
+        "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+        "sourceNote": "Hugh Ogden, auditor's report to the Massachusetts Superior Court, 1925"
+      },
+      {
+        "text": "A court-appointed auditor, Hugh Ogden, heard the case for about three years.",
+        "show": "the auditor's finding against the company",
+        "kind": "document",
+        "queries": [
+          "Hugh Ogden molasses flood report",
+          "United States Industrial Alcohol lawsuit",
+          "Hugh Ogden court-appointed auditor The Boston molasses flood",
+          "The Boston molasses flood Hugh Ogden",
+          "Hugh Ogden court-appointed 1919",
+          "auditor North End, Boston"
+        ],
+        "avoid": "a forged or unreadable document, a memo the narration does not name",
+        "sourceNote": "Auditor Hugh Ogden found the company responsible and awarded $628,000."
+      },
+      {
+        "text": "He found the company responsible.",
+        "show": "archive photograph: found, company, responsible",
+        "kind": "archive-photo",
+        "queries": [
+          "found company responsible The Boston molasses flood",
+          "The Boston molasses flood found",
+          "found company 1919",
+          "responsible North End, Boston"
+        ],
+        "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+        "sourceNote": "Hugh Ogden, auditor's report to the Massachusetts Superior Court, 1925"
+      },
+      {
+        "text": "It paid out six hundred twenty-eight thousand dollars in damages.",
+        "show": "dollars",
+        "kind": "callout",
+        "queries": [
+          "dollars damages The Boston molasses flood",
+          "The Boston molasses flood dollars",
+          "dollars damages 1919",
+          "molasses flood damage dollars"
+        ],
+        "avoid": "a number the narration does not say, a number with no source",
+        "graphic": {
+          "template": "callout",
+          "source": "Hugh Ogden, auditor's report to the Massachusetts Superior Court, 1925",
+          "data": {
+            "value": 628000,
+            "text": "dollars",
+            "source": "Hugh Ogden, auditor's report to the Massachusetts Superior Court, 1925",
+            "suffix": " dollars"
+          }
+        },
+        "sourceNote": "the narration's own figure; Hugh Ogden, auditor's report to the Massachusetts Superior Court, 1925"
+      },
+      {
+        "text": "Families of those killed reportedly received around seven thousand dollars per victim.",
+        "show": "a page of the record: Families, killed, reportedly",
+        "kind": "document",
+        "queries": [
+          "Families killed reportedly The Boston molasses flood",
+          "The Boston molasses flood Families",
+          "Families killed 1919",
+          "reportedly North End, Boston"
+        ],
+        "avoid": "a forged or unreadable document, a memo the narration does not name",
+        "sourceNote": "Hugh Ogden, auditor's report to the Massachusetts Superior Court, 1925"
+      },
+      {
+        "text": "What changed afterward?",
+        "show": "archive photograph: changed, afterward",
+        "kind": "archive-photo",
+        "queries": [
+          "changed afterward The Boston molasses flood",
+          "The Boston molasses flood changed",
+          "changed afterward 1919",
+          "Commercial Street Boston 1919 changed"
+        ],
+        "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+        "sourceNote": "Hugh Ogden, auditor's report to the Massachusetts Superior Court, 1925"
+      },
+      {
+        "text": "That lawsuit was one of the first class-action suits in Massachusetts, and it is considered a milestone in modern corporate regulation.",
+        "show": "moving archive: Massachusetts, lawsuit, class-action",
+        "kind": "archive-video",
+        "queries": [
+          "Massachusetts lawsuit class-action The Boston molasses flood",
+          "The Boston molasses flood Massachusetts",
+          "Massachusetts lawsuit 1919",
+          "class-action North End, Boston"
+        ],
+        "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+        "sourceNote": "Hugh Ogden, auditor's report to the Massachusetts Superior Court, 1925"
+      },
+      {
+        "text": "It showed that a company could not simply blame outsiders for a failure it had ignored, and that engineering has to be done by people who understand the work.",
+        "show": "the people and the work named here: showed, company, simply",
+        "kind": "person",
+        "queries": [
+          "showed company simply The Boston molasses flood",
+          "The Boston molasses flood showed",
+          "showed company 1919",
+          "simply North End, Boston"
+        ],
+        "avoid": "a face presented as a named person who is not that person",
+        "sourceNote": "Hugh Ogden, auditor's report to the Massachusetts Superior Court, 1925"
+      },
+      {
+        "text": "And there is an odd footnote.",
+        "show": "archive photograph: footnote",
+        "kind": "archive-photo",
+        "queries": [
+          "The Boston molasses flood footnote",
+          "Boston molasses flood 1919 footnote",
+          "city street crowd 1919 1919 The Boston molasses flood",
+          "North End Boston 1919 North End, Boston"
+        ],
+        "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+        "sourceNote": "Hugh Ogden, auditor's report to the Massachusetts Superior Court, 1925"
+      },
+      {
+        "text": "For decades afterward, residents said that on hot summer days, the North End still smelled like molasses.",
+        "show": "the place as it is today: North End, Boston",
+        "kind": "location-now",
+        "queries": [
+          "North End decades afterward The Boston molasses flood",
+          "The Boston molasses flood North End 1919",
+          "North End decades 1919",
+          "afterward North End, Boston"
+        ],
+        "avoid": "a postcard view, a stock skyline of another city",
+        "sourceNote": "Hugh Ogden, auditor's report to the Massachusetts Superior Court, 1925"
+      },
+      {
+        "text": "The tank held a sweet substance.",
+        "show": "archive photograph: sweet, substance",
+        "kind": "archive-photo",
+        "queries": [
+          "sweet substance The Boston molasses flood",
+          "The Boston molasses flood sweet",
+          "sweet substance 1919",
+          "molasses flood damage sweet"
+        ],
+        "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+        "sourceNote": "Hugh Ogden, auditor's report to the Massachusetts Superior Court, 1925"
+      },
+      {
+        "text": "The failure was not sweet at all.",
+        "show": "archive photograph: failure, sweet",
+        "kind": "archive-photo",
+        "queries": [
+          "failure sweet The Boston molasses flood",
+          "The Boston molasses flood failure",
+          "failure sweet 1919",
+          "Commercial Street Boston 1919 failure"
+        ],
+        "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+        "sourceNote": "Hugh Ogden, auditor's report to the Massachusetts Superior Court, 1925"
+      },
+      {
+        "text": "It came from a tank that was filled before it was tested, built by people without the training, and ignored when it spoke up.",
+        "show": "moving archive: filled, tested, built",
+        "kind": "archive-video",
+        "queries": [
+          "filled tested built The Boston molasses flood",
+          "The Boston molasses flood filled North End, Boston",
+          "filled tested 1919",
+          "built North End, Boston"
+        ],
+        "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+        "sourceNote": "Hugh Ogden, auditor's report to the Massachusetts Superior Court, 1925"
+      }
+    ]
+  },
+  "knownBad": [],
+  "knownGood": [],
+  "verified": true,
+  "matchThreshold": 0.9
+}

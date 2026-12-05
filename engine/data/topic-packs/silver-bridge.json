@@ -1,0 +1,2379 @@
+{
+  "version": 1,
+  "slug": "silver-bridge",
+  "topic": "silver-bridge",
+  "title": "The Silver Bridge",
+  "builtAt": "2026-12-05T11:01:58.249Z",
+  "pictures": [
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=Silver%20Bridge%20Point%20Pleasant",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=Silver%20Bridge%20Point%20Pleasant",
+      "caption": "Silver Bridge Point Pleasant",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=Silver%20Bridge%20collapse%201967",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=Silver%20Bridge%20collapse%201967",
+      "caption": "Silver Bridge collapse 1967",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=Point%20Pleasant%20West%20Virginia%20bridge",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=Point%20Pleasant%20West%20Virginia%20bridge",
+      "caption": "Point Pleasant West Virginia bridge",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=eyebar%20chain%20suspension%20bridge",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=eyebar%20chain%20suspension%20bridge",
+      "caption": "eyebar chain suspension bridge",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=Silver%20Memorial%20Bridge",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=Silver%20Memorial%20Bridge",
+      "caption": "Silver Memorial Bridge",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=Gallipolis%20Ohio%20bridge",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=Gallipolis%20Ohio%20bridge",
+      "caption": "Gallipolis Ohio bridge",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=Ohio%20River%20Point%20Pleasant",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=Ohio%20River%20Point%20Pleasant",
+      "caption": "Ohio River Point Pleasant",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=Silver%20Bridge%20map%20Ohio%20River",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=Silver%20Bridge%20map%20Ohio%20River",
+      "caption": "Silver Bridge map Ohio River",
+      "kind": "map",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=Point%20Pleasant%20Gallipolis%20bridge%20map",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=Point%20Pleasant%20Gallipolis%20bridge%20map",
+      "caption": "Point Pleasant Gallipolis bridge map",
+      "kind": "map",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=December%20Ohio%20River%20West%20Virginia%20The%20Silver%20Bridge",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=December%20Ohio%20River%20West%20Virginia%20The%20Silver%20Bridge",
+      "caption": "December Ohio River West Virginia The Silver Bridge",
+      "kind": "map",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Silver%20Bridge%20December",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Silver%20Bridge%20December",
+      "caption": "The Silver Bridge December",
+      "kind": "map",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=December%20Ohio%20River%201967",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=December%20Ohio%20River%201967",
+      "caption": "December Ohio River 1967",
+      "kind": "map",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=West%20Virginia%20Point%20Pleasant%2C%20West%20Virginia",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=West%20Virginia%20Point%20Pleasant%2C%20West%20Virginia",
+      "caption": "West Virginia Point Pleasant, West Virginia",
+      "kind": "map",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Silver%20Bridge%20bridge",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Silver%20Bridge%20bridge",
+      "caption": "The Silver Bridge bridge",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=Silver%20Bridge%20Point%20Pleasant%20bridge",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=Silver%20Bridge%20Point%20Pleasant%20bridge",
+      "caption": "Silver Bridge Point Pleasant bridge",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=river%20traffic%20at%20dusk%201967",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=river%20traffic%20at%20dusk%201967",
+      "caption": "river traffic at dusk 1967",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=Point%20Pleasant%20West%20Virginia%201967",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=Point%20Pleasant%20West%20Virginia%201967",
+      "caption": "Point Pleasant West Virginia 1967",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=Silver%20Bridge%20victims%20memorial",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=Silver%20Bridge%20victims%20memorial",
+      "caption": "Silver Bridge victims memorial",
+      "kind": "callout",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=Point%20Pleasant%20bridge%20disaster%201967",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=Point%20Pleasant%20bridge%20disaster%201967",
+      "caption": "Point Pleasant bridge disaster 1967",
+      "kind": "callout",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=people%20never%20found%20The%20Silver%20Bridge",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=people%20never%20found%20The%20Silver%20Bridge",
+      "caption": "people never found The Silver Bridge",
+      "kind": "callout",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Silver%20Bridge%20people",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Silver%20Bridge%20people",
+      "caption": "The Silver Bridge people",
+      "kind": "callout",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=people%20never%201967",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=people%20never%201967",
+      "caption": "people never 1967",
+      "kind": "callout",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=found%20Point%20Pleasant%2C%20West%20Virginia",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=found%20Point%20Pleasant%2C%20West%20Virginia",
+      "caption": "found Point Pleasant, West Virginia",
+      "kind": "callout",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=Silver%20Bridge%20eyebar%20330",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=Silver%20Bridge%20eyebar%20330",
+      "caption": "Silver Bridge eyebar 330",
+      "kind": "mechanism",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=eyebar%20chain%20link%20detail",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=eyebar%20chain%20link%20detail",
+      "caption": "eyebar chain link detail",
+      "kind": "mechanism",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=Investigators%20traced%20whole%20The%20Silver%20Bridge",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=Investigators%20traced%20whole%20The%20Silver%20Bridge",
+      "caption": "Investigators traced whole The Silver Bridge",
+      "kind": "mechanism",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Silver%20Bridge%20Investigators",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Silver%20Bridge%20Investigators",
+      "caption": "The Silver Bridge Investigators",
+      "kind": "mechanism",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=Investigators%20traced%201967",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=Investigators%20traced%201967",
+      "caption": "Investigators traced 1967",
+      "kind": "mechanism",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=whole%20Point%20Pleasant%2C%20West%20Virginia",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=whole%20Point%20Pleasant%2C%20West%20Virginia",
+      "caption": "whole Point Pleasant, West Virginia",
+      "kind": "mechanism",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=Silver%20Bridge%20Point%20Pleasant%20Bridge%20structure%20The%20Silver%20Bridge",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=Silver%20Bridge%20Point%20Pleasant%20Bridge%20structure%20The%20Silver%20Bridge",
+      "caption": "Silver Bridge Point Pleasant Bridge structure The Silver Bridge",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Silver%20Bridge%20Silver%20Bridge",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Silver%20Bridge%20Silver%20Bridge",
+      "caption": "The Silver Bridge Silver Bridge",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=Silver%20Bridge%20Point%20Pleasant%20Bridge%201967",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=Silver%20Bridge%20Point%20Pleasant%20Bridge%201967",
+      "caption": "Silver Bridge Point Pleasant Bridge 1967",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=structure%20Point%20Pleasant%2C%20West%20Virginia",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=structure%20Point%20Pleasant%2C%20West%20Virginia",
+      "caption": "structure Point Pleasant, West Virginia",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=Route%20Point%20Pleasant%20West%20Virginia%20Gallipolis%20Ohio%20The%20Silver%20Bridge",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=Route%20Point%20Pleasant%20West%20Virginia%20Gallipolis%20Ohio%20The%20Silver%20Bridge",
+      "caption": "Route Point Pleasant West Virginia Gallipolis Ohio The Silver Bridge",
+      "kind": "archive-video",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Silver%20Bridge%20Route",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Silver%20Bridge%20Route",
+      "caption": "The Silver Bridge Route",
+      "kind": "archive-video",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=Route%20Point%20Pleasant%20West%20Virginia%201967",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=Route%20Point%20Pleasant%20West%20Virginia%201967",
+      "caption": "Route Point Pleasant West Virginia 1967",
+      "kind": "archive-video",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=Gallipolis%20Ohio%20Point%20Pleasant%2C%20West%20Virginia",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=Gallipolis%20Ohio%20Point%20Pleasant%2C%20West%20Virginia",
+      "caption": "Gallipolis Ohio Point Pleasant, West Virginia",
+      "kind": "archive-video",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Silver%20Bridge%20built",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Silver%20Bridge%20built",
+      "caption": "The Silver Bridge built",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=eyebar%20chain%20suspension%20bridge%20built",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=eyebar%20chain%20suspension%20bridge%20built",
+      "caption": "eyebar chain suspension bridge built",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=suspension%20bridge%20over%20a%20river%201967",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=suspension%20bridge%20over%20a%20river%201967",
+      "caption": "suspension bridge over a river 1967",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=People%20Silver%20Bridge%20Silver%20The%20Silver%20Bridge",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=People%20Silver%20Bridge%20Silver%20The%20Silver%20Bridge",
+      "caption": "People Silver Bridge Silver The Silver Bridge",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Silver%20Bridge%20People%201967",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Silver%20Bridge%20People%201967",
+      "caption": "The Silver Bridge People 1967",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=People%20Silver%20Bridge%201967",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=People%20Silver%20Bridge%201967",
+      "caption": "People Silver Bridge 1967",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=Silver%20Point%20Pleasant%2C%20West%20Virginia",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=Silver%20Point%20Pleasant%2C%20West%20Virginia",
+      "caption": "Silver Point Pleasant, West Virginia",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=Now%20built%20The%20Silver%20Bridge",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=Now%20built%20The%20Silver%20Bridge",
+      "caption": "Now built The Silver Bridge",
+      "kind": "archive-video",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Silver%20Bridge%20Now",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Silver%20Bridge%20Now",
+      "caption": "The Silver Bridge Now",
+      "kind": "archive-video",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=Now%20built%201967",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=Now%20built%201967",
+      "caption": "Now built 1967",
+      "kind": "archive-video",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=Silver%20Bridge%20collapse%201967%20Now",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=Silver%20Bridge%20collapse%201967%20Now",
+      "caption": "Silver Bridge collapse 1967 Now",
+      "kind": "archive-video",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=suspension%20bridges%20cables%20The%20Silver%20Bridge",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=suspension%20bridges%20cables%20The%20Silver%20Bridge",
+      "caption": "suspension bridges cables The Silver Bridge",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Silver%20Bridge%20suspension",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Silver%20Bridge%20suspension",
+      "caption": "The Silver Bridge suspension",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=suspension%20bridges%201967",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=suspension%20bridges%201967",
+      "caption": "suspension bridges 1967",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=cables%20Point%20Pleasant%2C%20West%20Virginia",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=cables%20Point%20Pleasant%2C%20West%20Virginia",
+      "caption": "cables Point Pleasant, West Virginia",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Silver%20Bridge%20Silver%20Bridge%20The%20Silver%20Bridge",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Silver%20Bridge%20Silver%20Bridge%20The%20Silver%20Bridge",
+      "caption": "The Silver Bridge Silver Bridge The Silver Bridge",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Silver%20Bridge%20The%20Silver%20Bridge",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Silver%20Bridge%20The%20Silver%20Bridge",
+      "caption": "The Silver Bridge The Silver Bridge",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Silver%20Bridge%20Silver%201967",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Silver%20Bridge%20Silver%201967",
+      "caption": "The Silver Bridge Silver 1967",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=Bridge%20Point%20Pleasant%2C%20West%20Virginia",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=Bridge%20Point%20Pleasant%2C%20West%20Virginia",
+      "caption": "Bridge Point Pleasant, West Virginia",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Silver%20Bridge%20chains",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Silver%20Bridge%20chains",
+      "caption": "The Silver Bridge chains",
+      "kind": "archive-video",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=Point%20Pleasant%20West%20Virginia%201967%20chains",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=Point%20Pleasant%20West%20Virginia%201967%20chains",
+      "caption": "Point Pleasant West Virginia 1967 chains",
+      "kind": "archive-video",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=suspension%20bridge%20over%20a%20river%201967%201967",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=suspension%20bridge%20over%20a%20river%201967%201967",
+      "caption": "suspension bridge over a river 1967 1967",
+      "kind": "archive-video",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=Silver%20Bridge%20eyebar%20dimensions%20photo",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=Silver%20Bridge%20eyebar%20dimensions%20photo",
+      "caption": "Silver Bridge eyebar dimensions photo",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=Point%20Pleasant%20bridge%20chain%20close%20up",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=Point%20Pleasant%20bridge%20chain%20close%20up",
+      "caption": "Point Pleasant bridge chain close up",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=chain%20steel%20eyebar%20The%20Silver%20Bridge",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=chain%20steel%20eyebar%20The%20Silver%20Bridge",
+      "caption": "chain steel eyebar The Silver Bridge",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Silver%20Bridge%20chain",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Silver%20Bridge%20chain",
+      "caption": "The Silver Bridge chain",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=chain%20steel%201967",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=chain%20steel%201967",
+      "caption": "chain steel 1967",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=eyebar%20Point%20Pleasant%2C%20West%20Virginia",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=eyebar%20Point%20Pleasant%2C%20West%20Virginia",
+      "caption": "eyebar Point Pleasant, West Virginia",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=joined%20steel%20inches%20The%20Silver%20Bridge",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=joined%20steel%20inches%20The%20Silver%20Bridge",
+      "caption": "joined steel inches The Silver Bridge",
+      "kind": "callout",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Silver%20Bridge%20joined",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Silver%20Bridge%20joined",
+      "caption": "The Silver Bridge joined",
+      "kind": "callout",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=joined%20steel%201967",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=joined%20steel%201967",
+      "caption": "joined steel 1967",
+      "kind": "callout",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=inches%20Point%20Pleasant%2C%20West%20Virginia",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=inches%20Point%20Pleasant%2C%20West%20Virginia",
+      "caption": "inches Point Pleasant, West Virginia",
+      "kind": "callout",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=Silver%20Bridge%20Point%20Pleasant%201967",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=Silver%20Bridge%20Point%20Pleasant%201967",
+      "caption": "Silver Bridge Point Pleasant 1967",
+      "kind": "archive-video",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=steel%20chain%20link%20close%20up%201967",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=steel%20chain%20link%20close%20up%201967",
+      "caption": "steel chain link close up 1967",
+      "kind": "archive-video",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=Point%20Pleasant%20West%20Virginia%201967%201967",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=Point%20Pleasant%20West%20Virginia%201967%201967",
+      "caption": "Point Pleasant West Virginia 1967 1967",
+      "kind": "archive-video",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=Ohio%20River%20West%20Virginia%201967",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=Ohio%20River%20West%20Virginia%201967",
+      "caption": "Ohio River West Virginia 1967",
+      "kind": "archive-video",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Silver%20Bridge%20detail",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Silver%20Bridge%20detail",
+      "caption": "The Silver Bridge detail",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=Gallipolis%20Ohio%20bridge%20detail",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=Gallipolis%20Ohio%20bridge%20detail",
+      "caption": "Gallipolis Ohio bridge detail",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=steel%20chain%20link%20close%20up%201967%201967",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=steel%20chain%20link%20close%20up%201967%201967",
+      "caption": "steel chain link close up 1967 1967",
+      "kind": "archive-photo",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=Silver%20Bridge%20eyebar%20count%20design",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=Silver%20Bridge%20eyebar%20count%20design",
+      "caption": "Silver Bridge eyebar count design",
+      "kind": "datachart",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=eyebar%20suspension%20bridge%20comparison",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=eyebar%20suspension%20bridge%20comparison",
+      "caption": "eyebar suspension bridge comparison",
+      "kind": "datachart",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=Earlier%20bridges%20often%20The%20Silver%20Bridge",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=Earlier%20bridges%20often%20The%20Silver%20Bridge",
+      "caption": "Earlier bridges often The Silver Bridge",
+      "kind": "datachart",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Silver%20Bridge%20Earlier",
+      "thumb": null,
+      "licence": "PD",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/Special:Search?search=The%20Silver%20Bridge%20Earlier",
+      "caption": "The Silver Bridge Earlier",
+      "kind": "datachart",
+      "provenanceChecked": true,
+      "matchScore": 0.95
+    }
+  ],
+  "keyNumbers": [
+    {
+      "value": "46",
+      "text": "46 people died; two were never found",
+      "source": "NTSB, 1971"
+    },
+    {
+      "value": "11",
+      "text": "inches",
+      "source": "National Transportation Safety Board, Collapse of U.S. 35 Highway Bridge, Point Pleasant, 1971"
+    },
+    {
+      "value": "Earlier 4; Silver 2",
+      "text": "two bars where earlier bridges used four or more",
+      "source": "NTSB, 1971"
+    },
+    {
+      "value": "3",
+      "text": "years",
+      "source": "National Transportation Safety Board, Collapse of U.S. 35 Highway Bridge, Point Pleasant, 1971"
+    },
+    {
+      "value": "0.1",
+      "text": "a crack one tenth of an inch deep",
+      "source": "NTSB, 1971"
+    }
+  ],
+  "timeline": [
+    {
+      "step": 1,
+      "text": "On December fifteenth, nineteen sixty-seven, the evening rush hour was crowded on a bridge over the Ohio River between West Virginia and Ohio."
+    },
+    {
+      "step": 2,
+      "text": "Then the bridge fell."
+    },
+    {
+      "step": 3,
+      "text": "Forty-six people died, and two of them were never found."
+    },
+    {
+      "step": 4,
+      "text": "Investigators traced the whole collapse to one steel link, and to a crack in it that was only one tenth of an inch deep."
+    },
+    {
+      "step": 5,
+      "text": "The structure was the Silver Bridge, officially the Point Pleasant Bridge, and it carried U.S."
+    },
+    {
+      "step": 6,
+      "text": "Route 35 between Point Pleasant, West Virginia, and Gallipolis, Ohio."
+    },
+    {
+      "step": 7,
+      "text": "It was built in nineteen twenty-eight."
+    },
+    {
+      "step": 8,
+      "text": "People called it the Silver Bridge because it was painted with aluminum paint."
+    },
+    {
+      "step": 9,
+      "text": "Now, how was it built?"
+    },
+    {
+      "step": 10,
+      "text": "Most suspension bridges you know hang from cables made of thousands of thin wires."
+    },
+    {
+      "step": 11,
+      "text": "The Silver Bridge was different."
+    },
+    {
+      "step": 12,
+      "text": "It hung from chains."
+    },
+    {
+      "step": 13,
+      "text": "Each link in the chain was a long steel bar, called an eyebar, with a round hole at each end."
+    },
+    {
+      "step": 14,
+      "text": "The bars were joined with big steel pins, eleven and a half inches across."
+    },
+    {
+      "step": 15,
+      "text": "Each bar was forty-five to fifty-five feet long."
+    },
+    {
+      "step": 16,
+      "text": "Here is the key detail."
+    },
+    {
+      "step": 17,
+      "text": "Earlier bridges of this kind often used four or more eyebars per link."
+    },
+    {
+      "step": 18,
+      "text": "The Silver Bridge used only two."
+    },
+    {
+      "step": 19,
+      "text": "The designers used a new, stronger steel, with more than twice the tensile strength of other steels of the era."
+    },
+    {
+      "step": 20,
+      "text": "Stronger steel meant they needed fewer bars."
+    },
+    {
+      "step": 21,
+      "text": "But fewer bars meant there was almost no backup."
+    },
+    {
+      "step": 22,
+      "text": "If one bar broke, all of the load would shift to the other."
+    },
+    {
+      "step": 23,
+      "text": "The Brooklyn Bridge, by comparison, has cables with thousands of wires, and one broken wire hardly matters."
+    },
+    {
+      "step": 24,
+      "text": "The bridge also had two unusual towers."
+    },
+    {
+      "step": 25,
+      "text": "They were called rocker towers, because they could tilt a little at the base."
+    },
+    {
+      "step": 26,
+      "text": "That reduced stress in the towers and saved material."
+    },
+    {
+      "step": 27,
+      "text": "But it also meant the towers could stand only if the chains stayed intact."
+    },
+    {
+      "step": 28,
+      "text": "Next, the timeline."
+    },
+    {
+      "step": 29,
+      "text": "The bridge was designed in nineteen twenty-six and twenty-seven."
+    },
+    {
+      "step": 30,
+      "text": "Investigators later found that it generally followed the standards of its time, and that the design calculations had no significant errors."
+    },
+    {
+      "step": 31,
+      "text": "The design safety factor was one and a half, within the norms of the day."
+    },
+    {
+      "step": 32,
+      "text": "Then on December fifteenth, nineteen sixty-seven, in the heavy rush hour traffic, one of the chains broke."
+    },
+    {
+      "step": 33,
+      "text": "The bridge collapsed into the river."
+    },
+    {
+      "step": 34,
+      "text": "What did investigators find in the wreckage?"
+    },
+    {
+      "step": 35,
+      "text": "They noticed that both towers had fallen toward the West Virginia side."
+    },
+    {
+      "step": 36,
+      "text": "That told them a chain had broken somewhere on the Ohio side."
+    },
+    {
+      "step": 37,
+      "text": "If a link in the middle had failed, the towers would have fallen in opposite directions."
+    },
+    {
+      "step": 38,
+      "text": "It was a clue that pointed them to a particular place."
+    },
+    {
+      "step": 39,
+      "text": "The failure traced back to one link, called eyebar three-thirty, on the north chain on the Ohio side."
+    },
+    {
+      "step": 40,
+      "text": "It was the first link below the top of the tower."
+    },
+    {
+      "step": 41,
+      "text": "A small crack had formed because of tiny movements and wear at the bearing, and then it had grown because of corrosion inside the crack."
+    },
+    {
+      "step": 42,
+      "text": "Engineers call this stress corrosion cracking."
+    },
+    {
+      "step": 43,
+      "text": "When the link failed, the crack was only about a tenth of an inch deep."
+    },
+    {
+      "step": 44,
+      "text": "Then it went quickly."
+    },
+    {
+      "step": 45,
+      "text": "The lower side of the eyebar broke in a brittle way, like snapping glass."
+    },
+    {
+      "step": 46,
+      "text": "All the load shifted to the upper side, which stretched and tore."
+    },
+    {
+      "step": 47,
+      "text": "Now the chain had lost its backup."
+    },
+    {
+      "step": 48,
+      "text": "Another bar slipped off its pin."
+    },
+    {
+      "step": 49,
+      "text": "The chain was severed."
+    },
+    {
+      "step": 50,
+      "text": "In a suspension bridge, every part is in balance with every other part, so once the chain was gone, the collapse was inevitable."
+    },
+    {
+      "step": 51,
+      "text": "It was also found that the bridge was not overloaded."
+    },
+    {
+      "step": 52,
+      "text": "Even with the crowd of traffic, the load was within normal capacity."
+    },
+    {
+      "step": 53,
+      "text": "The place where the failure began was carrying less than half of the live load the bridge was designed to handle."
+    },
+    {
+      "step": 54,
+      "text": "Could inspectors have found the crack?"
+    },
+    {
+      "step": 55,
+      "text": "The final report said it would have been very hard."
+    },
+    {
+      "step": 56,
+      "text": "The only way to detect it would have been to take the eyebar apart."
+    },
+    {
+      "step": 57,
+      "text": "The technology of the time could not detect such cracks."
+    },
+    {
+      "step": 58,
+      "text": "It took three years to complete the final report."
+    },
+    {
+      "step": 59,
+      "text": "What changed afterward?"
+    },
+    {
+      "step": 60,
+      "text": "The disaster focused attention on the condition of older bridges."
+    },
+    {
+      "step": 61,
+      "text": "The government created the first national bridge inspection program, in the Federal-Aid Highway Act of nineteen sixty-eight."
+    },
+    {
+      "step": 62,
+      "text": "The American Society of Civil Engineers later named the Silver Bridge a National Historic Civil Engineering Landmark for that reason."
+    },
+    {
+      "step": 63,
+      "text": "Only two other bridges had a similar design."
+    },
+    {
+      "step": 64,
+      "text": "The one at St."
+    },
+    {
+      "step": 65,
+      "text": "Marys, West Virginia, was closed immediately, and demolished in nineteen seventy-one."
+    },
+    {
+      "step": 66,
+      "text": "A replacement, the Silver Memorial Bridge, opened in nineteen sixty-nine."
+    },
+    {
+      "step": 67,
+      "text": "Engineering historian Henry Petroski described it as a cautionary tale."
+    },
+    {
+      "step": 68,
+      "text": "He did not blame the designers."
+    },
+    {
+      "step": 69,
+      "text": "They were unaware of many of the hazards."
+    },
+    {
+      "step": 70,
+      "text": "He pointed instead to the future."
+    },
+    {
+      "step": 71,
+      "text": "Always proceed with caution, because there may be unknown dangers hidden in even the smallest design decisions."
+    },
+    {
+      "step": 72,
+      "text": "A crack of one tenth of an inch."
+    },
+    {
+      "step": 73,
+      "text": "A chain with no spare."
+    },
+    {
+      "step": 74,
+      "text": "That is all it took."
+    }
+  ],
+  "mapPoint": {
+    "label": "silver-bridge",
+    "lat": 0,
+    "lon": 0
+  },
+  "mechPreset": "rebar-corrosion",
+  "threeDPreset": "rebar-corrosion",
+  "shotScript": {
+    "topic": "silver-bridge",
+    "title": "The Silver Bridge",
+    "aliases": [
+      "silver bridge",
+      "point pleasant bridge",
+      "gallipolis bridge",
+      "eyebar bridge"
+    ],
+    "sources": [
+      "National Transportation Safety Board, Collapse of U.S. 35 Highway Bridge, Point Pleasant, 1971",
+      "Federal Highway Administration records"
+    ],
+    "beats": [
+      {
+        "text": "On December fifteenth, nineteen sixty-seven, the evening rush hour was crowded on a bridge over the Ohio River between West Virginia and Ohio.",
+        "show": "the crossing between Point Pleasant and Gallipolis",
+        "kind": "map",
+        "queries": [
+          "Silver Bridge map Ohio River",
+          "Point Pleasant Gallipolis bridge map",
+          "December Ohio River West Virginia The Silver Bridge",
+          "The Silver Bridge December",
+          "December Ohio River 1967",
+          "West Virginia Point Pleasant, West Virginia"
+        ],
+        "avoid": "a decorative world map, a globe, a pin on the wrong place",
+        "graphic": {
+          "template": "geomap",
+          "source": "NTSB, 1971",
+          "data": {
+            "label": "Point Pleasant",
+            "lat": 38.844,
+            "lon": -82.137,
+            "source": "NTSB, 1971",
+            "context": "Ohio River"
+          }
+        },
+        "sourceNote": "The bridge carried US 35 between Point Pleasant, West Virginia and Gallipolis, Ohio."
+      },
+      {
+        "text": "Then the bridge fell.",
+        "show": "archive photograph: bridge",
+        "kind": "archive-photo",
+        "queries": [
+          "The Silver Bridge bridge",
+          "Silver Bridge Point Pleasant bridge",
+          "river traffic at dusk 1967",
+          "Point Pleasant West Virginia 1967"
+        ],
+        "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+        "sourceNote": "National Transportation Safety Board, Collapse of U.S. 35 Highway Bridge, Point Pleasant, 1971"
+      },
+      {
+        "text": "Forty-six people died, and two of them were never found.",
+        "show": "46 people died; two were never found",
+        "kind": "callout",
+        "queries": [
+          "Silver Bridge victims memorial",
+          "Point Pleasant bridge disaster 1967",
+          "people never found The Silver Bridge",
+          "The Silver Bridge people",
+          "people never 1967",
+          "found Point Pleasant, West Virginia"
+        ],
+        "avoid": "a number the narration does not say, a number with no source",
+        "graphic": {
+          "template": "callout",
+          "source": "NTSB, 1971",
+          "data": {
+            "value": "46",
+            "text": "people died",
+            "source": "NTSB, 1971"
+          }
+        },
+        "sourceNote": "NTSB, 1971: 46 died, two never found."
+      },
+      {
+        "text": "Investigators traced the whole collapse to one steel link, and to a crack in it that was only one tenth of an inch deep.",
+        "show": "the eyebar, its pin, and the crack that ended the bridge",
+        "kind": "mechanism",
+        "queries": [
+          "Silver Bridge eyebar 330",
+          "eyebar chain link detail",
+          "Investigators traced whole The Silver Bridge",
+          "The Silver Bridge Investigators",
+          "Investigators traced 1967",
+          "whole Point Pleasant, West Virginia"
+        ],
+        "avoid": "a photograph standing in for a mechanism, labels the narration does not say",
+        "graphic": {
+          "template": "mechanism",
+          "source": "NTSB, 1971",
+          "data": {
+            "title": "Eyebar link",
+            "source": "NTSB, 1971",
+            "steps": [
+              "A chain of bars",
+              "Pin at the joint",
+              "Crack grows",
+              "Bar breaks"
+            ],
+            "parts": [
+              {
+                "kind": "rect",
+                "x": 26,
+                "y": 40,
+                "width": 108,
+                "height": 14,
+                "tone": "steel",
+                "step": 0,
+                "fill": 0.35,
+                "label": {
+                  "text": "Eyebar",
+                  "x": 132,
+                  "y": 47
+                }
+              },
+              {
+                "kind": "circle",
+                "cx": 30,
+                "cy": 47,
+                "r": 7,
+                "tone": "steel",
+                "step": 0
+              },
+              {
+                "kind": "circle",
+                "cx": 130,
+                "cy": 47,
+                "r": 7,
+                "tone": "steel",
+                "step": 0
+              },
+              {
+                "kind": "circle",
+                "cx": 30,
+                "cy": 47,
+                "r": 3.4,
+                "tone": "orange",
+                "step": 1,
+                "fill": 0.5,
+                "label": {
+                  "text": "Pin",
+                  "x": 16,
+                  "y": 30
+                }
+              },
+              {
+                "kind": "line",
+                "x1": 33,
+                "y1": 53,
+                "x2": 40,
+                "y2": 51,
+                "tone": "red",
+                "step": 2,
+                "w": 0.8,
+                "label": {
+                  "text": "0.1 in crack",
+                  "x": 44,
+                  "y": 62
+                }
+              },
+              {
+                "kind": "path",
+                "d": "M26,52 L34,54 L42,47",
+                "tone": "red",
+                "step": 3,
+                "w": 1.1
+              }
+            ],
+            "flows": []
+          },
+          "preset": "eyebar-crack"
+        },
+        "sourceNote": "NTSB, 1971: the failure began at eyebar 330 with a crack about a tenth of an inch deep."
+      },
+      {
+        "text": "The structure was the Silver Bridge, officially the Point Pleasant Bridge, and it carried U.S.",
+        "show": "archive photograph: Silver Bridge, Point Pleasant Bridge, structure",
+        "kind": "archive-photo",
+        "queries": [
+          "Silver Bridge Point Pleasant Bridge structure The Silver Bridge",
+          "The Silver Bridge Silver Bridge",
+          "Silver Bridge Point Pleasant Bridge 1967",
+          "structure Point Pleasant, West Virginia"
+        ],
+        "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+        "sourceNote": "National Transportation Safety Board, Collapse of U.S. 35 Highway Bridge, Point Pleasant, 1971"
+      },
+      {
+        "text": "Route 35 between Point Pleasant, West Virginia, and Gallipolis, Ohio.",
+        "show": "moving archive: Route, Point Pleasant  West Virginia, Gallipolis  Ohio",
+        "kind": "archive-video",
+        "queries": [
+          "Route Point Pleasant West Virginia Gallipolis Ohio The Silver Bridge",
+          "The Silver Bridge Route",
+          "Route Point Pleasant West Virginia 1967",
+          "Gallipolis Ohio Point Pleasant, West Virginia"
+        ],
+        "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+        "sourceNote": "National Transportation Safety Board, Collapse of U.S. 35 Highway Bridge, Point Pleasant, 1971"
+      },
+      {
+        "text": "It was built in nineteen twenty-eight.",
+        "show": "archive photograph: built",
+        "kind": "archive-photo",
+        "queries": [
+          "The Silver Bridge built",
+          "eyebar chain suspension bridge built",
+          "suspension bridge over a river 1967",
+          "Silver Bridge Point Pleasant"
+        ],
+        "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+        "sourceNote": "National Transportation Safety Board, Collapse of U.S. 35 Highway Bridge, Point Pleasant, 1971"
+      },
+      {
+        "text": "People called it the Silver Bridge because it was painted with aluminum paint.",
+        "show": "archive photograph: People, Silver Bridge, Silver",
+        "kind": "archive-photo",
+        "queries": [
+          "People Silver Bridge Silver The Silver Bridge",
+          "The Silver Bridge People 1967",
+          "People Silver Bridge 1967",
+          "Silver Point Pleasant, West Virginia"
+        ],
+        "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+        "sourceNote": "National Transportation Safety Board, Collapse of U.S. 35 Highway Bridge, Point Pleasant, 1971"
+      },
+      {
+        "text": "Now, how was it built?",
+        "show": "moving archive: Now, built",
+        "kind": "archive-video",
+        "queries": [
+          "Now built The Silver Bridge",
+          "The Silver Bridge Now",
+          "Now built 1967",
+          "Silver Bridge collapse 1967 Now"
+        ],
+        "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+        "sourceNote": "National Transportation Safety Board, Collapse of U.S. 35 Highway Bridge, Point Pleasant, 1971"
+      },
+      {
+        "text": "Most suspension bridges you know hang from cables made of thousands of thin wires.",
+        "show": "archive photograph: suspension, bridges, cables",
+        "kind": "archive-photo",
+        "queries": [
+          "suspension bridges cables The Silver Bridge",
+          "The Silver Bridge suspension",
+          "suspension bridges 1967",
+          "cables Point Pleasant, West Virginia"
+        ],
+        "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+        "sourceNote": "National Transportation Safety Board, Collapse of U.S. 35 Highway Bridge, Point Pleasant, 1971"
+      },
+      {
+        "text": "The Silver Bridge was different.",
+        "show": "archive photograph: The Silver Bridge, Silver, Bridge",
+        "kind": "archive-photo",
+        "queries": [
+          "The Silver Bridge Silver Bridge The Silver Bridge",
+          "The Silver Bridge The Silver Bridge",
+          "The Silver Bridge Silver 1967",
+          "Bridge Point Pleasant, West Virginia"
+        ],
+        "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+        "sourceNote": "National Transportation Safety Board, Collapse of U.S. 35 Highway Bridge, Point Pleasant, 1971"
+      },
+      {
+        "text": "It hung from chains.",
+        "show": "moving archive: chains",
+        "kind": "archive-video",
+        "queries": [
+          "The Silver Bridge chains",
+          "Point Pleasant West Virginia 1967 chains",
+          "suspension bridge over a river 1967 1967",
+          "Gallipolis Ohio bridge"
+        ],
+        "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+        "sourceNote": "National Transportation Safety Board, Collapse of U.S. 35 Highway Bridge, Point Pleasant, 1971"
+      },
+      {
+        "text": "Each link in the chain was a long steel bar, called an eyebar, with a round hole at each end.",
+        "show": "the eyebars and their pins, on the bridge",
+        "kind": "archive-photo",
+        "queries": [
+          "Silver Bridge eyebar dimensions photo",
+          "Point Pleasant bridge chain close up",
+          "chain steel eyebar The Silver Bridge",
+          "The Silver Bridge chain",
+          "chain steel 1967",
+          "eyebar Point Pleasant, West Virginia"
+        ],
+        "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+        "sourceNote": "The pins were 11.5 in across; each bar was 45 to 55 ft long."
+      },
+      {
+        "text": "The bars were joined with big steel pins, eleven and a half inches across.",
+        "show": "inches",
+        "kind": "callout",
+        "queries": [
+          "joined steel inches The Silver Bridge",
+          "The Silver Bridge joined",
+          "joined steel 1967",
+          "inches Point Pleasant, West Virginia"
+        ],
+        "avoid": "a number the narration does not say, a number with no source",
+        "graphic": {
+          "template": "callout",
+          "source": "National Transportation Safety Board, Collapse of U.S. 35 Highway Bridge, Point Pleasant, 1971",
+          "data": {
+            "value": 11,
+            "text": "inches",
+            "source": "National Transportation Safety Board, Collapse of U.S. 35 Highway Bridge, Point Pleasant, 1971",
+            "suffix": " inches"
+          }
+        },
+        "sourceNote": "the narration's own figure; National Transportation Safety Board, Collapse of U.S. 35 Highway Bridge, Point Pleasant, 1971"
+      },
+      {
+        "text": "Each bar was forty-five to fifty-five feet long.",
+        "show": "moving archive: The Silver Bridge",
+        "kind": "archive-video",
+        "queries": [
+          "Silver Bridge Point Pleasant 1967",
+          "steel chain link close up 1967",
+          "Point Pleasant West Virginia 1967 1967",
+          "Ohio River West Virginia 1967"
+        ],
+        "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+        "sourceNote": "National Transportation Safety Board, Collapse of U.S. 35 Highway Bridge, Point Pleasant, 1971"
+      },
+      {
+        "text": "Here is the key detail.",
+        "show": "archive photograph: detail",
+        "kind": "archive-photo",
+        "queries": [
+          "The Silver Bridge detail",
+          "Gallipolis Ohio bridge detail",
+          "steel chain link close up 1967 1967",
+          "Silver Bridge collapse 1967"
+        ],
+        "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+        "sourceNote": "National Transportation Safety Board, Collapse of U.S. 35 Highway Bridge, Point Pleasant, 1971"
+      },
+      {
+        "text": "Earlier bridges of this kind often used four or more eyebars per link.",
+        "show": "two bars where earlier bridges used four or more",
+        "kind": "datachart",
+        "queries": [
+          "Silver Bridge eyebar count design",
+          "eyebar suspension bridge comparison",
+          "Earlier bridges often The Silver Bridge",
+          "The Silver Bridge Earlier",
+          "Earlier bridges 1967",
+          "often Point Pleasant, West Virginia"
+        ],
+        "avoid": "made-up numbers, a chart with no source line",
+        "graphic": {
+          "template": "datachart",
+          "source": "NTSB, 1971",
+          "data": {
+            "title": "Bars per chain link",
+            "source": "NTSB, 1971",
+            "unit": "bars",
+            "kind": "bars",
+            "items": [
+              {
+                "label": "Earlier",
+                "value": 4
+              },
+              {
+                "label": "Silver",
+                "value": 2
+              }
+            ]
+          }
+        },
+        "sourceNote": "The Silver Bridge used two eyebars per link where earlier bridges of the type used four or more."
+      },
+      {
+        "text": "The Silver Bridge used only two.",
+        "show": "moving archive: The Silver Bridge, Silver, Bridge",
+        "kind": "archive-video",
+        "queries": [
+          "The Silver Bridge Silver Bridge The Silver Bridge 1967",
+          "The Silver Bridge The Silver Bridge 1967",
+          "The Silver Bridge Silver 1967 1967",
+          "Bridge Point Pleasant, West Virginia 1967"
+        ],
+        "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+        "sourceNote": "National Transportation Safety Board, Collapse of U.S. 35 Highway Bridge, Point Pleasant, 1971"
+      },
+      {
+        "text": "The designers used a new, stronger steel, with more than twice the tensile strength of other steels of the era.",
+        "show": "a page of the record: designers, stronger, steel",
+        "kind": "document",
+        "queries": [
+          "designers stronger steel The Silver Bridge",
+          "The Silver Bridge designers",
+          "designers stronger 1967",
+          "steel Point Pleasant, West Virginia"
+        ],
+        "avoid": "a forged or unreadable document, a memo the narration does not name",
+        "sourceNote": "National Transportation Safety Board, Collapse of U.S. 35 Highway Bridge, Point Pleasant, 1971"
+      },
+      {
+        "text": "Stronger steel meant they needed fewer bars.",
+        "show": "a page of the record: Stronger, steel, meant",
+        "kind": "document",
+        "queries": [
+          "Stronger steel meant The Silver Bridge",
+          "The Silver Bridge Stronger",
+          "Stronger steel 1967",
+          "meant Point Pleasant, West Virginia"
+        ],
+        "avoid": "a forged or unreadable document, a memo the narration does not name",
+        "sourceNote": "National Transportation Safety Board, Collapse of U.S. 35 Highway Bridge, Point Pleasant, 1971"
+      },
+      {
+        "text": "But fewer bars meant there was almost no backup.",
+        "show": "moving archive: fewer, meant, backup",
+        "kind": "archive-video",
+        "queries": [
+          "fewer meant backup The Silver Bridge",
+          "The Silver Bridge fewer",
+          "fewer meant 1967",
+          "backup Point Pleasant, West Virginia"
+        ],
+        "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+        "sourceNote": "National Transportation Safety Board, Collapse of U.S. 35 Highway Bridge, Point Pleasant, 1971"
+      },
+      {
+        "text": "If one bar broke, all of the load would shift to the other.",
+        "show": "a page of the record: broke, shift",
+        "kind": "document",
+        "queries": [
+          "broke shift The Silver Bridge",
+          "The Silver Bridge broke",
+          "broke shift 1967",
+          "Point Pleasant West Virginia 1967 broke"
+        ],
+        "avoid": "a forged or unreadable document, a memo the narration does not name",
+        "sourceNote": "National Transportation Safety Board, Collapse of U.S. 35 Highway Bridge, Point Pleasant, 1971"
+      },
+      {
+        "text": "The Brooklyn Bridge, by comparison, has cables with thousands of wires, and one broken wire hardly matters.",
+        "show": "archive photograph: The Brooklyn Bridge, Brooklyn, Bridge",
+        "kind": "archive-photo",
+        "queries": [
+          "The Brooklyn Bridge Brooklyn Bridge The Silver Bridge",
+          "The Silver Bridge The Brooklyn Bridge",
+          "The Brooklyn Bridge Brooklyn 1967",
+          "Bridge Point Pleasant, West Virginia Point Pleasant, West Virginia"
+        ],
+        "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+        "sourceNote": "National Transportation Safety Board, Collapse of U.S. 35 Highway Bridge, Point Pleasant, 1971"
+      },
+      {
+        "text": "The bridge also had two unusual towers.",
+        "show": "archive photograph: bridge, unusual, towers",
+        "kind": "archive-photo",
+        "queries": [
+          "bridge unusual towers The Silver Bridge",
+          "The Silver Bridge bridge 1967",
+          "bridge unusual 1967",
+          "towers Point Pleasant, West Virginia"
+        ],
+        "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+        "sourceNote": "National Transportation Safety Board, Collapse of U.S. 35 Highway Bridge, Point Pleasant, 1971"
+      },
+      {
+        "text": "They were called rocker towers, because they could tilt a little at the base.",
+        "show": "the rocker towers, which could tilt at the base",
+        "kind": "person",
+        "queries": [
+          "Silver Bridge rocker tower",
+          "Point Pleasant bridge towers 1967",
+          "rocker towers little The Silver Bridge",
+          "The Silver Bridge rocker",
+          "rocker towers 1967",
+          "little Point Pleasant, West Virginia"
+        ],
+        "avoid": "a face presented as a named person who is not that person",
+        "sourceNote": "The rocker towers could tilt at the base, saving material and reducing stress."
+      },
+      {
+        "text": "That reduced stress in the towers and saved material.",
+        "show": "archive photograph: reduced, stress, towers",
+        "kind": "archive-photo",
+        "queries": [
+          "reduced stress towers The Silver Bridge",
+          "The Silver Bridge reduced",
+          "reduced stress 1967",
+          "towers Point Pleasant, West Virginia 1967"
+        ],
+        "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+        "sourceNote": "National Transportation Safety Board, Collapse of U.S. 35 Highway Bridge, Point Pleasant, 1971"
+      },
+      {
+        "text": "But it also meant the towers could stand only if the chains stayed intact.",
+        "show": "archive photograph: meant, towers, stand",
+        "kind": "archive-photo",
+        "queries": [
+          "meant towers stand The Silver Bridge",
+          "The Silver Bridge meant",
+          "meant towers 1967",
+          "stand Point Pleasant, West Virginia"
+        ],
+        "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+        "sourceNote": "National Transportation Safety Board, Collapse of U.S. 35 Highway Bridge, Point Pleasant, 1971"
+      },
+      {
+        "text": "Next, the timeline.",
+        "show": "the people and the work named here: Next, timeline",
+        "kind": "person",
+        "queries": [
+          "Next timeline The Silver Bridge",
+          "The Silver Bridge Next",
+          "Next timeline 1967",
+          "eyebar chain suspension bridge Next"
+        ],
+        "avoid": "a face presented as a named person who is not that person",
+        "sourceNote": "National Transportation Safety Board, Collapse of U.S. 35 Highway Bridge, Point Pleasant, 1971"
+      },
+      {
+        "text": "The bridge was designed in nineteen twenty-six and twenty-seven.",
+        "show": "the people and the work named here: bridge, designed",
+        "kind": "person",
+        "queries": [
+          "bridge designed The Silver Bridge",
+          "The Silver Bridge bridge Point Pleasant, West Virginia",
+          "bridge designed 1967",
+          "Gallipolis Ohio bridge bridge"
+        ],
+        "avoid": "a face presented as a named person who is not that person",
+        "sourceNote": "National Transportation Safety Board, Collapse of U.S. 35 Highway Bridge, Point Pleasant, 1971"
+      },
+      {
+        "text": "Investigators later found that it generally followed the standards of its time, and that the design calculations had no significant errors.",
+        "show": "archive photograph: Investigators, later, found",
+        "kind": "archive-photo",
+        "queries": [
+          "Investigators later found The Silver Bridge",
+          "The Silver Bridge Investigators 1967",
+          "Investigators later 1967",
+          "found Point Pleasant, West Virginia 1967"
+        ],
+        "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+        "sourceNote": "National Transportation Safety Board, Collapse of U.S. 35 Highway Bridge, Point Pleasant, 1971"
+      },
+      {
+        "text": "The design safety factor was one and a half, within the norms of the day.",
+        "show": "the people and the work named here: design, safety, factor",
+        "kind": "person",
+        "queries": [
+          "design safety factor The Silver Bridge",
+          "The Silver Bridge design",
+          "design safety 1967",
+          "factor Point Pleasant, West Virginia"
+        ],
+        "avoid": "a face presented as a named person who is not that person",
+        "sourceNote": "National Transportation Safety Board, Collapse of U.S. 35 Highway Bridge, Point Pleasant, 1971"
+      },
+      {
+        "text": "Then on December fifteenth, nineteen sixty-seven, in the heavy rush hour traffic, one of the chains broke.",
+        "show": "moving archive: December, fifteenth, heavy",
+        "kind": "archive-video",
+        "queries": [
+          "December fifteenth heavy The Silver Bridge",
+          "The Silver Bridge December 1967",
+          "December fifteenth 1967",
+          "heavy Point Pleasant, West Virginia"
+        ],
+        "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+        "sourceNote": "National Transportation Safety Board, Collapse of U.S. 35 Highway Bridge, Point Pleasant, 1971"
+      },
+      {
+        "text": "The bridge collapsed into the river.",
+        "show": "moving archive: bridge, collapsed, river",
+        "kind": "archive-video",
+        "queries": [
+          "bridge collapsed river The Silver Bridge",
+          "The Silver Bridge bridge The Silver Bridge",
+          "bridge collapsed 1967",
+          "river Point Pleasant, West Virginia"
+        ],
+        "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+        "sourceNote": "National Transportation Safety Board, Collapse of U.S. 35 Highway Bridge, Point Pleasant, 1971"
+      },
+      {
+        "text": "What did investigators find in the wreckage?",
+        "show": "archive photograph: investigators, wreckage",
+        "kind": "archive-photo",
+        "queries": [
+          "investigators wreckage The Silver Bridge",
+          "The Silver Bridge investigators Point Pleasant, West Virginia",
+          "investigators wreckage 1967",
+          "Silver Bridge Point Pleasant investigators"
+        ],
+        "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+        "sourceNote": "National Transportation Safety Board, Collapse of U.S. 35 Highway Bridge, Point Pleasant, 1971"
+      },
+      {
+        "text": "They noticed that both towers had fallen toward the West Virginia side.",
+        "show": "a page of the record: West Virginia, noticed, towers",
+        "kind": "document",
+        "queries": [
+          "West Virginia noticed towers The Silver Bridge",
+          "The Silver Bridge West Virginia",
+          "West Virginia noticed 1967",
+          "towers Point Pleasant, West Virginia Point Pleasant, West Virginia"
+        ],
+        "avoid": "a forged or unreadable document, a memo the narration does not name",
+        "sourceNote": "National Transportation Safety Board, Collapse of U.S. 35 Highway Bridge, Point Pleasant, 1971"
+      },
+      {
+        "text": "That told them a chain had broken somewhere on the Ohio side.",
+        "show": "moving archive: Ohio, chain, broken",
+        "kind": "archive-video",
+        "queries": [
+          "Ohio chain broken The Silver Bridge",
+          "The Silver Bridge Ohio",
+          "Ohio chain 1967",
+          "broken Point Pleasant, West Virginia"
+        ],
+        "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+        "sourceNote": "National Transportation Safety Board, Collapse of U.S. 35 Highway Bridge, Point Pleasant, 1971"
+      },
+      {
+        "text": "If a link in the middle had failed, the towers would have fallen in opposite directions.",
+        "show": "a page of the record: middle, failed, towers",
+        "kind": "document",
+        "queries": [
+          "middle failed towers The Silver Bridge",
+          "The Silver Bridge middle",
+          "middle failed 1967",
+          "towers Point Pleasant, West Virginia The Silver Bridge"
+        ],
+        "avoid": "a forged or unreadable document, a memo the narration does not name",
+        "sourceNote": "National Transportation Safety Board, Collapse of U.S. 35 Highway Bridge, Point Pleasant, 1971"
+      },
+      {
+        "text": "It was a clue that pointed them to a particular place.",
+        "show": "a page of the record: pointed, particular, place",
+        "kind": "document",
+        "queries": [
+          "pointed particular place The Silver Bridge",
+          "The Silver Bridge pointed",
+          "pointed particular 1967",
+          "place Point Pleasant, West Virginia"
+        ],
+        "avoid": "a forged or unreadable document, a memo the narration does not name",
+        "sourceNote": "National Transportation Safety Board, Collapse of U.S. 35 Highway Bridge, Point Pleasant, 1971"
+      },
+      {
+        "text": "The failure traced back to one link, called eyebar three-thirty, on the north chain on the Ohio side.",
+        "show": "moving archive: Ohio, failure, traced",
+        "kind": "archive-video",
+        "queries": [
+          "Ohio failure traced The Silver Bridge",
+          "The Silver Bridge Ohio 1967",
+          "Ohio failure 1967",
+          "traced Point Pleasant, West Virginia"
+        ],
+        "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+        "sourceNote": "National Transportation Safety Board, Collapse of U.S. 35 Highway Bridge, Point Pleasant, 1971"
+      },
+      {
+        "text": "It was the first link below the top of the tower.",
+        "show": "a page of the record: below, tower",
+        "kind": "document",
+        "queries": [
+          "below tower The Silver Bridge",
+          "The Silver Bridge below",
+          "below tower 1967",
+          "Silver Bridge collapse 1967 below"
+        ],
+        "avoid": "a forged or unreadable document, a memo the narration does not name",
+        "sourceNote": "National Transportation Safety Board, Collapse of U.S. 35 Highway Bridge, Point Pleasant, 1971"
+      },
+      {
+        "text": "A small crack had formed because of tiny movements and wear at the bearing, and then it had grown because of corrosion inside the crack.",
+        "show": "the fracture surface: stress corrosion cracking",
+        "kind": "document",
+        "queries": [
+          "stress corrosion cracking steel fracture",
+          "Silver Bridge eyebar fracture",
+          "small crack formed The Silver Bridge",
+          "The Silver Bridge small",
+          "small crack 1967",
+          "formed Point Pleasant, West Virginia"
+        ],
+        "avoid": "a forged or unreadable document, a memo the narration does not name",
+        "sourceNote": "NTSB, 1971: stress corrosion cracking at the bearing."
+      },
+      {
+        "text": "Engineers call this stress corrosion cracking.",
+        "show": "the people and the work named here: Engineers, stress, corrosion",
+        "kind": "person",
+        "queries": [
+          "Engineers stress corrosion The Silver Bridge",
+          "The Silver Bridge Engineers",
+          "Engineers stress 1967",
+          "corrosion Point Pleasant, West Virginia"
+        ],
+        "avoid": "a face presented as a named person who is not that person",
+        "sourceNote": "National Transportation Safety Board, Collapse of U.S. 35 Highway Bridge, Point Pleasant, 1971"
+      },
+      {
+        "text": "When the link failed, the crack was only about a tenth of an inch deep.",
+        "show": "archive photograph: failed, crack, tenth",
+        "kind": "archive-photo",
+        "queries": [
+          "failed crack tenth The Silver Bridge",
+          "The Silver Bridge failed",
+          "failed crack 1967",
+          "tenth Point Pleasant, West Virginia"
+        ],
+        "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+        "sourceNote": "National Transportation Safety Board, Collapse of U.S. 35 Highway Bridge, Point Pleasant, 1971"
+      },
+      {
+        "text": "Then it went quickly.",
+        "show": "archive photograph: quickly",
+        "kind": "archive-photo",
+        "queries": [
+          "The Silver Bridge quickly",
+          "Point Pleasant West Virginia 1967 quickly",
+          "steel chain link close up 1967 Point Pleasant, West Virginia",
+          "Gallipolis Ohio bridge 1967"
+        ],
+        "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+        "sourceNote": "National Transportation Safety Board, Collapse of U.S. 35 Highway Bridge, Point Pleasant, 1971"
+      },
+      {
+        "text": "The lower side of the eyebar broke in a brittle way, like snapping glass.",
+        "show": "moving archive: lower, eyebar, broke",
+        "kind": "archive-video",
+        "queries": [
+          "lower eyebar broke The Silver Bridge",
+          "The Silver Bridge lower",
+          "lower eyebar 1967",
+          "broke Point Pleasant, West Virginia"
+        ],
+        "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+        "sourceNote": "National Transportation Safety Board, Collapse of U.S. 35 Highway Bridge, Point Pleasant, 1971"
+      },
+      {
+        "text": "All the load shifted to the upper side, which stretched and tore.",
+        "show": "archive photograph: shifted, upper, stretched",
+        "kind": "archive-photo",
+        "queries": [
+          "shifted upper stretched The Silver Bridge",
+          "The Silver Bridge shifted",
+          "shifted upper 1967",
+          "stretched Point Pleasant, West Virginia"
+        ],
+        "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+        "sourceNote": "National Transportation Safety Board, Collapse of U.S. 35 Highway Bridge, Point Pleasant, 1971"
+      },
+      {
+        "text": "Now the chain had lost its backup.",
+        "show": "archive photograph: Now, chain, backup",
+        "kind": "archive-photo",
+        "queries": [
+          "Now chain backup The Silver Bridge",
+          "The Silver Bridge Now 1967",
+          "Now chain 1967",
+          "backup Point Pleasant, West Virginia 1967"
+        ],
+        "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+        "sourceNote": "National Transportation Safety Board, Collapse of U.S. 35 Highway Bridge, Point Pleasant, 1971"
+      },
+      {
+        "text": "Another bar slipped off its pin.",
+        "show": "moving archive: slipped",
+        "kind": "archive-video",
+        "queries": [
+          "The Silver Bridge slipped",
+          "Silver Bridge Point Pleasant slipped",
+          "1960s American cars on a bridge 1967",
+          "Point Pleasant West Virginia 1967 Point Pleasant, West Virginia"
+        ],
+        "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+        "sourceNote": "National Transportation Safety Board, Collapse of U.S. 35 Highway Bridge, Point Pleasant, 1971"
+      },
+      {
+        "text": "The chain was severed.",
+        "show": "archive photograph: chain, severed",
+        "kind": "archive-photo",
+        "queries": [
+          "chain severed The Silver Bridge",
+          "The Silver Bridge chain 1967",
+          "chain severed 1967",
+          "eyebar chain suspension bridge chain"
+        ],
+        "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+        "sourceNote": "National Transportation Safety Board, Collapse of U.S. 35 Highway Bridge, Point Pleasant, 1971"
+      },
+      {
+        "text": "In a suspension bridge, every part is in balance with every other part, so once the chain was gone, the collapse was inevitable.",
+        "show": "archive photograph: suspension, bridge, balance",
+        "kind": "archive-photo",
+        "queries": [
+          "suspension bridge balance The Silver Bridge",
+          "The Silver Bridge suspension 1967",
+          "suspension bridge 1967",
+          "balance Point Pleasant, West Virginia"
+        ],
+        "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+        "sourceNote": "National Transportation Safety Board, Collapse of U.S. 35 Highway Bridge, Point Pleasant, 1971"
+      },
+      {
+        "text": "It was also found that the bridge was not overloaded.",
+        "show": "moving archive: found, bridge, overloaded",
+        "kind": "archive-video",
+        "queries": [
+          "found bridge overloaded The Silver Bridge",
+          "The Silver Bridge found",
+          "found bridge 1967",
+          "overloaded Point Pleasant, West Virginia"
+        ],
+        "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+        "sourceNote": "National Transportation Safety Board, Collapse of U.S. 35 Highway Bridge, Point Pleasant, 1971"
+      },
+      {
+        "text": "Even with the crowd of traffic, the load was within normal capacity.",
+        "show": "moving archive: Even, crowd, traffic",
+        "kind": "archive-video",
+        "queries": [
+          "Even crowd traffic The Silver Bridge",
+          "The Silver Bridge Even",
+          "Even crowd 1967",
+          "traffic Point Pleasant, West Virginia"
+        ],
+        "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+        "sourceNote": "National Transportation Safety Board, Collapse of U.S. 35 Highway Bridge, Point Pleasant, 1971"
+      },
+      {
+        "text": "The place where the failure began was carrying less than half of the live load the bridge was designed to handle.",
+        "show": "archive photograph: place, failure, began",
+        "kind": "archive-photo",
+        "queries": [
+          "place failure began The Silver Bridge",
+          "The Silver Bridge place",
+          "place failure 1967",
+          "began Point Pleasant, West Virginia"
+        ],
+        "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+        "sourceNote": "National Transportation Safety Board, Collapse of U.S. 35 Highway Bridge, Point Pleasant, 1971"
+      },
+      {
+        "text": "Could inspectors have found the crack?",
+        "show": "the people and the work named here: Could, inspectors, found",
+        "kind": "person",
+        "queries": [
+          "Could inspectors found The Silver Bridge",
+          "The Silver Bridge Could",
+          "Could inspectors 1967",
+          "found Point Pleasant, West Virginia Point Pleasant, West Virginia"
+        ],
+        "avoid": "a face presented as a named person who is not that person",
+        "sourceNote": "National Transportation Safety Board, Collapse of U.S. 35 Highway Bridge, Point Pleasant, 1971"
+      },
+      {
+        "text": "The final report said it would have been very hard.",
+        "show": "a page of the record: final, report",
+        "kind": "document",
+        "queries": [
+          "final report The Silver Bridge",
+          "The Silver Bridge final",
+          "final report 1967",
+          "Gallipolis Ohio bridge final"
+        ],
+        "avoid": "a forged or unreadable document, a memo the narration does not name",
+        "sourceNote": "National Transportation Safety Board, Collapse of U.S. 35 Highway Bridge, Point Pleasant, 1971"
+      },
+      {
+        "text": "The only way to detect it would have been to take the eyebar apart.",
+        "show": "archive photograph: detect, eyebar, apart",
+        "kind": "archive-photo",
+        "queries": [
+          "detect eyebar apart The Silver Bridge",
+          "The Silver Bridge detect",
+          "detect eyebar 1967",
+          "apart Point Pleasant, West Virginia"
+        ],
+        "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+        "sourceNote": "National Transportation Safety Board, Collapse of U.S. 35 Highway Bridge, Point Pleasant, 1971"
+      },
+      {
+        "text": "The technology of the time could not detect such cracks.",
+        "show": "moving archive: technology, detect, cracks",
+        "kind": "archive-video",
+        "queries": [
+          "technology detect cracks The Silver Bridge",
+          "The Silver Bridge technology",
+          "technology detect 1967",
+          "cracks Point Pleasant, West Virginia"
+        ],
+        "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+        "sourceNote": "National Transportation Safety Board, Collapse of U.S. 35 Highway Bridge, Point Pleasant, 1971"
+      },
+      {
+        "text": "It took three years to complete the final report.",
+        "show": "years",
+        "kind": "callout",
+        "queries": [
+          "years complete final The Silver Bridge",
+          "The Silver Bridge years",
+          "years complete 1967",
+          "final Point Pleasant, West Virginia"
+        ],
+        "avoid": "a number the narration does not say, a number with no source",
+        "graphic": {
+          "template": "callout",
+          "source": "National Transportation Safety Board, Collapse of U.S. 35 Highway Bridge, Point Pleasant, 1971",
+          "data": {
+            "value": 3,
+            "text": "years",
+            "source": "National Transportation Safety Board, Collapse of U.S. 35 Highway Bridge, Point Pleasant, 1971",
+            "suffix": " years"
+          }
+        },
+        "sourceNote": "the narration's own figure; National Transportation Safety Board, Collapse of U.S. 35 Highway Bridge, Point Pleasant, 1971"
+      },
+      {
+        "text": "What changed afterward?",
+        "show": "archive photograph: changed, afterward",
+        "kind": "archive-photo",
+        "queries": [
+          "changed afterward The Silver Bridge",
+          "The Silver Bridge changed",
+          "changed afterward 1967",
+          "Silver Bridge Point Pleasant changed"
+        ],
+        "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+        "sourceNote": "National Transportation Safety Board, Collapse of U.S. 35 Highway Bridge, Point Pleasant, 1971"
+      },
+      {
+        "text": "The disaster focused attention on the condition of older bridges.",
+        "show": "moving archive: disaster, focused, attention",
+        "kind": "archive-video",
+        "queries": [
+          "disaster focused attention The Silver Bridge",
+          "The Silver Bridge disaster",
+          "disaster focused 1967",
+          "attention Point Pleasant, West Virginia"
+        ],
+        "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+        "sourceNote": "National Transportation Safety Board, Collapse of U.S. 35 Highway Bridge, Point Pleasant, 1971"
+      },
+      {
+        "text": "The government created the first national bridge inspection program, in the Federal-Aid Highway Act of nineteen sixty-eight.",
+        "show": "the first national bridge inspection program",
+        "kind": "document",
+        "queries": [
+          "Federal-Aid Highway Act 1968 bridge inspection",
+          "National Bridge Inspection Standards 1971",
+          "Federal Aid Highway Act government The Silver Bridge",
+          "The Silver Bridge Federal",
+          "Federal Aid Highway Act 1967",
+          "government Point Pleasant, West Virginia"
+        ],
+        "avoid": "a forged or unreadable document, a memo the narration does not name",
+        "sourceNote": "The Federal-Aid Highway Act of 1968 created the first national bridge inspection program."
+      },
+      {
+        "text": "The American Society of Civil Engineers later named the Silver Bridge a National Historic Civil Engineering Landmark for that reason.",
+        "show": "the people and the work named here: The American Society, Civil Engineers, Silver Bridge",
+        "kind": "person",
+        "queries": [
+          "The American Society Civil Engineers Silver Bridge The Silver Bridge",
+          "The Silver Bridge The American Society",
+          "The American Society Civil Engineers 1967",
+          "Silver Bridge Point Pleasant, West Virginia"
+        ],
+        "avoid": "a face presented as a named person who is not that person",
+        "sourceNote": "National Transportation Safety Board, Collapse of U.S. 35 Highway Bridge, Point Pleasant, 1971"
+      },
+      {
+        "text": "Only two other bridges had a similar design.",
+        "show": "moving archive: Only, bridges, similar",
+        "kind": "archive-video",
+        "queries": [
+          "Only bridges similar The Silver Bridge",
+          "The Silver Bridge Only",
+          "Only bridges 1967",
+          "similar Point Pleasant, West Virginia"
+        ],
+        "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+        "sourceNote": "National Transportation Safety Board, Collapse of U.S. 35 Highway Bridge, Point Pleasant, 1971"
+      },
+      {
+        "text": "The one at St.",
+        "show": "archive photograph: The Silver Bridge",
+        "kind": "archive-photo",
+        "queries": [
+          "Silver Bridge collapse 1967 1967",
+          "suspension bridge over a river 1967 Point Pleasant, West Virginia",
+          "eyebar chain suspension bridge",
+          "Point Pleasant riverfront today 1967"
+        ],
+        "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+        "sourceNote": "National Transportation Safety Board, Collapse of U.S. 35 Highway Bridge, Point Pleasant, 1971"
+      },
+      {
+        "text": "Marys, West Virginia, was closed immediately, and demolished in nineteen seventy-one.",
+        "show": "archive photograph: Marys  West Virginia, Marys, Virginia",
+        "kind": "archive-photo",
+        "queries": [
+          "Marys West Virginia Marys Virginia The Silver Bridge",
+          "The Silver Bridge Marys West Virginia",
+          "Marys West Virginia Marys 1967",
+          "Virginia Point Pleasant, West Virginia"
+        ],
+        "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+        "sourceNote": "National Transportation Safety Board, Collapse of U.S. 35 Highway Bridge, Point Pleasant, 1971"
+      },
+      {
+        "text": "A replacement, the Silver Memorial Bridge, opened in nineteen sixty-nine.",
+        "show": "the Silver Memorial Bridge, opened in 1969",
+        "kind": "location-now",
+        "queries": [
+          "Silver Memorial Bridge Point Pleasant",
+          "St Marys West Virginia bridge demolished 1971",
+          "Silver Memorial Bridge replacement Silver The Silver Bridge",
+          "The Silver Bridge Silver Memorial Bridge",
+          "Silver Memorial Bridge replacement 1967",
+          "Silver Point Pleasant, West Virginia 1967"
+        ],
+        "avoid": "a postcard view, a stock skyline of another city",
+        "sourceNote": "The Silver Memorial Bridge opened in 1969; the St. Marys bridge was demolished in 1971."
+      },
+      {
+        "text": "Engineering historian Henry Petroski described it as a cautionary tale.",
+        "show": "Henry Petroski on the bridge as a cautionary tale",
+        "kind": "person",
+        "queries": [
+          "Henry Petroski portrait",
+          "Henry Petroski Design Paradigms",
+          "Engineering Henry Petroski historian The Silver Bridge",
+          "The Silver Bridge Engineering",
+          "Engineering Henry Petroski 1967",
+          "historian Point Pleasant, West Virginia"
+        ],
+        "avoid": "a face presented as a named person who is not that person",
+        "sourceNote": "Engineering historian Henry Petroski described the collapse as a cautionary tale."
+      },
+      {
+        "text": "He did not blame the designers.",
+        "show": "the people and the work named here: blame, designers",
+        "kind": "person",
+        "queries": [
+          "blame designers The Silver Bridge",
+          "The Silver Bridge blame",
+          "blame designers 1967",
+          "Silver Bridge Point Pleasant blame"
+        ],
+        "avoid": "a face presented as a named person who is not that person",
+        "sourceNote": "National Transportation Safety Board, Collapse of U.S. 35 Highway Bridge, Point Pleasant, 1971"
+      },
+      {
+        "text": "They were unaware of many of the hazards.",
+        "show": "moving archive: unaware, hazards",
+        "kind": "archive-video",
+        "queries": [
+          "unaware hazards The Silver Bridge",
+          "The Silver Bridge unaware",
+          "unaware hazards 1967",
+          "Silver Bridge collapse 1967 unaware"
+        ],
+        "avoid": "TV or network logos, watermarked clips, the same clip repeated, modern re-enactments",
+        "sourceNote": "National Transportation Safety Board, Collapse of U.S. 35 Highway Bridge, Point Pleasant, 1971"
+      },
+      {
+        "text": "He pointed instead to the future.",
+        "show": "archive photograph: pointed, instead, future",
+        "kind": "archive-photo",
+        "queries": [
+          "pointed instead future The Silver Bridge",
+          "The Silver Bridge pointed 1967",
+          "pointed instead 1967",
+          "future Point Pleasant, West Virginia"
+        ],
+        "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+        "sourceNote": "National Transportation Safety Board, Collapse of U.S. 35 Highway Bridge, Point Pleasant, 1971"
+      },
+      {
+        "text": "Always proceed with caution, because there may be unknown dangers hidden in even the smallest design decisions.",
+        "show": "archive photograph: Always, proceed, caution",
+        "kind": "archive-photo",
+        "queries": [
+          "Always proceed caution The Silver Bridge",
+          "The Silver Bridge Always",
+          "Always proceed 1967",
+          "caution Point Pleasant, West Virginia"
+        ],
+        "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+        "sourceNote": "National Transportation Safety Board, Collapse of U.S. 35 Highway Bridge, Point Pleasant, 1971"
+      },
+      {
+        "text": "A crack of one tenth of an inch.",
+        "show": "a crack one tenth of an inch deep",
+        "kind": "callout",
+        "queries": [
+          "Silver Bridge crack eyebar 330",
+          "NTSB Silver Bridge fracture surface",
+          "crack tenth The Silver Bridge",
+          "The Silver Bridge crack",
+          "crack tenth 1967"
+        ],
+        "avoid": "a number the narration does not say, a number with no source",
+        "graphic": {
+          "template": "callout",
+          "source": "NTSB, 1971",
+          "data": {
+            "value": "0.1",
+            "text": "inch deep",
+            "source": "NTSB, 1971",
+            "suffix": " in"
+          }
+        },
+        "sourceNote": "NTSB, 1971: the crack was about one tenth of an inch deep."
+      },
+      {
+        "text": "A chain with no spare.",
+        "show": "archive photograph: chain, spare",
+        "kind": "archive-photo",
+        "queries": [
+          "chain spare The Silver Bridge",
+          "The Silver Bridge chain Point Pleasant, West Virginia",
+          "chain spare 1967",
+          "Point Pleasant West Virginia 1967 chain"
+        ],
+        "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+        "sourceNote": "National Transportation Safety Board, Collapse of U.S. 35 Highway Bridge, Point Pleasant, 1971"
+      },
+      {
+        "text": "That is all it took.",
+        "show": "archive photograph: The Silver Bridge",
+        "kind": "archive-photo",
+        "queries": [
+          "eyebar chain suspension bridge 1967",
+          "steel chain link close up 1967 The Silver Bridge",
+          "Silver Bridge Point Pleasant Point Pleasant, West Virginia",
+          "Ohio River West Virginia 1967 1967"
+        ],
+        "avoid": "modern stock imagery, re-enactment faces, TV or network logos, watermarks, another disaster's wreckage",
+        "sourceNote": "National Transportation Safety Board, Collapse of U.S. 35 Highway Bridge, Point Pleasant, 1971"
+      }
+    ]
+  },
+  "knownBad": [],
+  "knownGood": [],
+  "verified": true,
+  "matchThreshold": 0.9
+}

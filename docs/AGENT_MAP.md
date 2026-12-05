@@ -114,6 +114,16 @@ Free only, no paid API, no Claude API in the product. Never lower a gate, critic
 the landing page look. Merge only through a PR: CI green, preview 200 on `/`, `/studio/`, `/api/health`, then
 check production.
 
+## BIG-14 (5 Dec 2026): the moat, topic packs (code)
+
+- `engine/src/topic-packs.mjs`: loads `engine/data/topic-packs/index.json` (500 topics), helpers `topicPackIndex`, `topicPackBySlug`, `topicPackForQuery`, `topTopicPacks`, `markKnownBad`, `markKnownGood`.
+- `engine/src/topic-packs-data.mjs`: the index as a module (architecture rule).
+- `engine/data/topic-packs/<slug>.json`: one verified pack per topic (pictures, key numbers, timeline, map point, mech + 3D preset, shot script, knownBad/knownGood).
+- `scripts/build-topic-pack.mjs`: builder (`--all-voices`, `<slug>`, `--check`).
+- `.github/workflows/topic-packs.yml`: nightly, 10 packs.
+- `local/voice-film.mjs`: uses the pack first, logs `topic pack: <slug>, N pictures, M shots from the pack`.
+- Role: research-topic-pack (code).
+
 ## BIG-16 (5 Dec 2026): source army (code)
 
 - `engine/src/source-registry.mjs`: loads `engine/data/sources/registry.json` (217 sources), helpers.
