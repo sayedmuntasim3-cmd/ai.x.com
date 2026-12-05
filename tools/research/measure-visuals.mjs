@@ -12,8 +12,13 @@
  *   - the local eyes (render/asset-rank/local-eyes.py, a small open model on CPU, no key) on sampled frames:
  *     the picture class (real event archive, map, diagram, text card, document, face, stock).
  *
+ * BIG-8 part 1 adds the holding measures to the SAME recipe, from the SAME stills and captions: the first
+ * stake, the promise kept from the title, open loops and their payoffs, re-hook spacing, the longest stretch
+ * with no new fact or no visual change, pattern interrupts, the clocks the narration counts, and the ending.
+ * Sound hits and silence beats need the audio track and are named `unmeasured`, never guessed.
+ *
  * It writes one recipe per film ({ videoId: { shotSeconds, graphicsShare, archiveShare, stockShare,
- * firstNumberAtSec, disasterShownAtSec, wordsPerMinute, ... } }); `tools/research/build-craft-ledger.mjs
+ * firstNumberAtSec, disasterShownAtSec, wordsPerMinute, firstStakeAtSec, promiseKeptAtSec, ... } }); `tools/research/build-craft-ledger.mjs
  * --visuals <that file>` puts the numbers into engine/data/craft-ledger.json, and removes them from
  * `unmeasured` only where they were really read. Nothing is downloaded from YouTube as a video: only the
  * storyboard stills and the caption text are fetched, which the platform's own player serves publicly.
@@ -221,10 +226,15 @@ export async function measureFilm(videoId, meta = {}) {
     } else unread.push("captions: the track could not be downloaded");
   } else unread.push("captions: no public English track");
   const durationSeconds = Number(meta.durationSeconds ?? player.durationSeconds) || null;
+  const cuts = diffs.length ? cutsFromDiffs(diffs) : null;
   const recipe = recipeOf({
     frames,
     durationSeconds,
-    cuts: diffs.length ? cutsFromDiffs(diffs) : null,
+    cuts,
+    // BIG-8 part 1: the same frames' jump sizes say which cuts are big enough to be a pattern interrupt,
+    // and the title says when the film keeps the promise its thumbnail made.
+    diffs,
+    title: String(meta.title ?? ""),
     classes: classes ? classes.map((c) => c.class) : null,
     cues,
     disasterAt: classes ? disasterShownAt(classes) : null,

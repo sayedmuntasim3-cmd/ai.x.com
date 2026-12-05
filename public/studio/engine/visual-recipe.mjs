@@ -15,6 +15,7 @@
  * `tools/research/measure-visuals.mjs`, the ledger merge in `engine/src/craft-ledger.mjs`. A measure the
  * sources do not carry is null, never guessed.
  */
+import { identifyLoops } from "./open-loops.mjs";
 
 /** The picture classes the top films mix (BIG-6 part 1). `unknown` is counted, never quietly dropped. */
 export const VISUAL_CLASSES = Object.freeze(["event-archive", "map", "diagram", "text-card", "document", "face", "stock", "unknown"]);
@@ -211,11 +212,198 @@ export function recipeOf(o) {
     firstNumberAtSec: cues ? firstNumberAt(cues) : null,
     disasterShownAtSec: Number.isFinite(Number(o.disasterAt)) ? Math.round(Number(o.disasterAt) * 10) / 10 : null,
     wordsPerMinute: cues ? wordsPerMinuteOf(cues) : null,
+    // BIG-8 part 1: the same film read for how it holds a viewer (the same stills, the same caption track).
+    ...holdRecipeOf({ cuts: o.cuts ?? null, diffs: o.diffs ?? null, classes: o.classes ?? null, cues, durationSeconds: o.durationSeconds ?? null, title: o.title, chapterStarts: o.chapterStarts ?? null, chapterCards: o.chapterCards }),
+  };
+}
+
+/* ---- BIG-8 part 1: how the top films hold a viewer, from the same two free sources ---- */
+
+/**
+ * The measures of holding (round 3, BIG-8 part 1). Added to the SAME recipe the BIG-6 part 1 tool writes,
+ * from the same storyboard stills and the public caption track: no second measurement, no new download.
+ */
+export const HOLD_RECIPE_KEYS = Object.freeze([
+  "firstStakeAtSec",
+  "promiseKeptAtSec",
+  "openLoopsPerMinute",
+  "loopPayoffSeconds",
+  "unpaidLoopShare",
+  "rehookSpacingSeconds",
+  "longestNoFactSeconds",
+  "longestNoChangeSeconds",
+  "interruptsPerMinute",
+  "clockMarks",
+  "chapterCardsPerMinute",
+  "endingNewFactAtSec",
+  "endingSeconds",
+]);
+
+/** What the caption track calls a stake: a death, an injury, money, a danger, the disaster's own verb. */
+export const STAKE_TEXT = /\b(?:died|die|dies|dying|dead|death|killed|kill|injur\w*|victim\w*|missing|casualt\w*|cost|costs|paid|spent|dollars?|million|billion|thousand|danger\w*|warning|evacuat\w*|flood\w*|fire\w*|collapse\w*|sank|sinking|crashed|exploded|explosion|blew|failed|failure|broke|tore|split)\b|\$/i;
+
+/** Words that only join a title together; they never carry its promise. */
+const TITLE_STOP = new Set(["the", "and", "for", "that", "this", "with", "from", "into", "when", "what", "why", "how", "was", "were", "its", "his", "her", "their", "they", "you", "about", "after", "before", "over", "under", "inside", "who", "which", "had", "has", "have", "not", "but", "all", "one", "out", "now"]);
+
+/** @param {number} v */
+const r1 = (v) => Math.round(v * 10) / 10;
+
+/**
+ * The caption cues as scenes, so `open-loops.mjs` reads the public track the same way it reads a plan
+ * (one loop ledger, never a second pattern list).
+ * @param {{ start: number, end: number, text: string }[]} cues
+ */
+export function cuesAsScenes(cues) {
+  return (cues ?? []).map((c, i) => ({ sc: `C${String(i + 1).padStart(4, "0")}`, start: Number(c.start), end: Number(c.end), narration: String(c.text ?? "") }));
+}
+
+/**
+ * The first second the caption track names a stake (deaths, money, danger). Null when the track never does.
+ * @param {{ start: number, text: string }[]} cues
+ */
+export function firstStakeAt(cues) {
+  for (const c of cues ?? []) if (STAKE_TEXT.test(String(c.text ?? ""))) return r1(Number(c.start));
+  return null;
+}
+
+/**
+ * The first second the film keeps the thumbnail's promise: a caption that carries a word (or the number) of its
+ * title. The free data has no thumbnail picture, so this measures the promise in the WORDS, and says so.
+ * @param {{ start: number, text: string }[]} cues @param {string} title
+ */
+export function promiseKeptAt(cues, title) {
+  const t = String(title ?? "");
+  const words = [...new Set(t.toLowerCase().split(/[^a-z0-9$%,.]+/).filter((w) => w.length > 3 && !TITLE_STOP.has(w)))];
+  const number = /\d[\d,.]*/.exec(t)?.[0] ?? null;
+  if (!words.length && !number) return null;
+  for (const c of cues ?? []) {
+    const text = String(c.text ?? "");
+    const low = text.toLowerCase();
+    if (number && text.includes(number)) return r1(Number(c.start));
+    if (words.some((w) => new RegExp(`\\b${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`).test(low))) return r1(Number(c.start));
+  }
+  return null;
+}
+
+/**
+ * The cuts big enough to read as a pattern interrupt (a punch-in, a map move, an archive→animation switch):
+ * the frame jump is at least `min` on its own. Sound hits and silence beats need the audio track, which this
+ * free measurement does not read, so they are not counted.
+ * @param {number[]} diffs @param {number[]} cuts the indices after which the picture changes @param {{ min?: number }} [o]
+ */
+export function bigCutsOf(diffs, cuts, o = {}) {
+  const min = o.min ?? 30;
+  return (cuts ?? []).filter((i) => Number(diffs?.[i - 1] ?? 0) >= min);
+}
+
+/**
+ * The longest stretch between two events, counting the film's own start and end as events.
+ * @param {number[]} times @param {number} duration
+ * @returns {{ seconds: number | null, from: number, to: number }}
+ */
+export function longestGap(times, duration) {
+  const d = Number(duration);
+  if (!(d > 0)) return { seconds: null, from: 0, to: 0 };
+  const at = [...new Set((times ?? []).map(Number).filter((t) => t > 0 && t < d))].sort((a, b) => a - b);
+  const marks = [0, ...at, d];
+  let best = { seconds: -1, from: 0, to: 0 };
+  for (let i = 1; i < marks.length; i += 1) {
+    const gap = marks[i] - marks[i - 1];
+    if (gap > best.seconds) best = { seconds: gap, from: marks[i - 1], to: marks[i] };
+  }
+  return { seconds: best.seconds < 0 ? null : r1(best.seconds), from: r1(best.from), to: r1(best.to) };
+}
+
+/**
+ * The longest stretch with no new fact: the gap between two captions that say a figure (a year, a count, money),
+ * or from the start to the first one, or from the last one to the end. A number spoken is the free track's
+ * marker for a new fact; a fact said without a number is not counted, and the doc says so.
+ * @param {{ start: number, text: string }[]} cues @param { number } duration
+ */
+export function longestNoFact(cues, duration) {
+  const facts = (cues ?? []).filter((c) => /\d/.test(String(c.text ?? ""))).map((c) => Number(c.start));
+  return longestGap(facts, duration);
+}
+
+/**
+ * The spacing of the biggest visual interruptions: the median and longest gap between them. Null with fewer
+ * than two, never 0.
+ * @param {number[]} bigCuts @param {number} duration
+ */
+export function rehookSpacingOf(bigCuts, duration) {
+  const at = [...new Set((bigCuts ?? []).map(Number).filter((t) => t > 0))].sort((a, b) => a - b);
+  if (!at.length) return { median: null, max: null };
+  if (at.length === 1) return { median: null, max: longestGap(at, duration).seconds };
+  const gaps = [];
+  for (let i = 1; i < at.length; i += 1) gaps.push(at[i] - at[i - 1]);
+  return { median: r1(medianOf(gaps) ?? 0), max: r1(longestGap(at, duration).seconds ?? 0) };
+}
+
+/**
+ * The on-screen clocks the narration counts with ("4 hours before", "T-12", "at 5:30", "three days later").
+ * The free measurement sees the words, not the drawn clock; this is what the film SAYS it counts.
+ * @param {{ start: number, text: string }[]} cues
+ */
+export function clockMarksOf(cues) {
+  const re = /\b(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\s+(?:seconds?|minutes?|hours?|days?|weeks?|months?|years?)\s+(?:before|after|later|earlier|into|away)\b|\bT[- ]?\d+\b|\bat \d{1,2}:\d{2}\b/gi;
+  /** @type {{ at: number, text: string }[]} */
+  const out = [];
+  for (const c of cues ?? []) {
+    const m = re.exec(String(c.text ?? ""));
+    re.lastIndex = 0;
+    if (m) out.push({ at: r1(Number(c.start)), text: String(m[0]) });
+  }
+  return out;
+}
+
+/**
+ * The ending: when the last new fact lands (the last caption with a figure), and how many seconds follow it.
+ * @param {{ start: number, text: string }[]} cues @param {number} duration
+ */
+export function endingOf(cues, duration) {
+  const facts = (cues ?? []).filter((c) => /\d/.test(String(c.text ?? ""))).map((c) => Number(c.start));
+  const last = facts.length ? Math.max(...facts) : null;
+  const d = Number(duration);
+  return { endingNewFactAtSec: last === null ? null : r1(last), endingSeconds: last === null || !(d > 0) ? null : r1(Math.max(0, d - last)) };
+}
+
+/**
+ * The holding recipe: the same film, read for how it holds a viewer (BIG-8 part 1). A measure its inputs do
+ * not carry is null, never 0.
+ * @param {{ cuts?: number[] | null, diffs?: number[] | null, classes?: string[] | null, cues?: any[] | null, durationSeconds?: number | null, title?: string, chapterStarts?: number[] | null, chapterCards?: number }} o
+ */
+export function holdRecipeOf(o) {
+  const cues = Array.isArray(o.cues) ? o.cues : null;
+  const duration = Number(o.durationSeconds) || 0;
+  const cuts = Array.isArray(o.cuts) ? o.cuts : [];
+  const minutes = duration > 0 ? duration / 60 : 0;
+  const big = bigCutsOf(o.diffs ?? [], cuts);
+  const spacing = rehookSpacingOf(big, duration);
+  const loops = cues ? identifyLoops(cuesAsScenes(cues)) : [];
+  const paid = loops.filter((l) => l.paid && l.paidAt !== null && Number.isFinite(Number(l.paidAt))).map((l) => Number(l.paidAt) - Number(l.openedAt));
+  const chapters = Number(o.chapterCards ?? 0) || (Array.isArray(o.chapterStarts) ? o.chapterStarts.length : 0);
+  const ending = endingOf(cues ?? [], duration);
+  const interrupts = minutes > 0 ? big.length / minutes : null;
+  return {
+    firstStakeAtSec: cues ? firstStakeAt(cues) : null,
+    promiseKeptAtSec: cues ? promiseKeptAt(cues, String(o.title ?? "")) : null,
+    openLoopsPerMinute: cues && minutes > 0 ? r1(loops.length / minutes) : null,
+    loopPayoffSeconds: paid.length ? r1(medianOf(paid) ?? 0) : null,
+    unpaidLoopShare: loops.length ? Math.round((loops.filter((l) => !l.paid).length / loops.length) * 100) / 100 : null,
+    rehookSpacingSeconds: spacing.median,
+    rehookMaxSeconds: spacing.max,
+    longestNoFactSeconds: cues ? longestNoFact(cues, duration).seconds : null,
+    longestNoChangeSeconds: cuts.length ? longestGap(cuts, duration).seconds : null,
+    interruptsPerMinute: interrupts === null ? null : r1(interrupts),
+    clockMarks: cues ? clockMarksOf(cues).length : null,
+    chapterCardsPerMinute: chapters && minutes > 0 ? r1(chapters / minutes) : null,
+    endingNewFactAtSec: ending.endingNewFactAtSec,
+    endingSeconds: ending.endingSeconds,
   };
 }
 
 /** The measures a recipe carries (the keys the craft ledger stores per film). */
-export const RECIPE_KEYS = Object.freeze(["shotSeconds", "graphicsShare", "archiveShare", "stockShare", "firstNumberAtSec", "disasterShownAtSec", "wordsPerMinute"]);
+export const RECIPE_KEYS = Object.freeze(["shotSeconds", "graphicsShare", "archiveShare", "stockShare", "firstNumberAtSec", "disasterShownAtSec", "wordsPerMinute", ...HOLD_RECIPE_KEYS]);
 
 /**
  * The film's own disaster moment: the first sampled frame whose eyes' kind names the disaster
