@@ -1,0 +1,73 @@
+ONE BIG TASK: MOVING CLIPS LIKE THE TOP FILMS. SHORT CLIPS OF THE RIGHT SECONDS, A NEW PICTURE EVERY 4-5 s, STILLS THAT MOVE IN DEPTH
+Repo: sayedmuntasim3-cmd/ai.x.com. Work from the latest main. Read CLAUDE.md, docs/AGENT_MAP.md, docs/missions/round3/WORK-BOARD.md and docs/research/CLIPS-STUDY.md first.
+Do the parts IN ORDER in this one chat, and do not stop after one part. One PR per part.
+Your merge rules: open a PR (never push straight to main), CI green, preview 200 on /, /studio/ and /api/health, merge, then check production.
+Voiceover → video is THE product. Free only. Delete nothing. Never lower a gate, critic or test threshold. Never change the landing look.
+REUSE FIRST: render/clip-probe.mjs (detectSceneCuts, probeClipWindow, safeClipWindow), engine/src/clip-black.mjs, engine/src/footage-variety.mjs (footageUse,
+enforceVariety, heldFrom, GRAPHIC_SHARE), engine/src/timeline.mjs (sourceIn near line 786; the variety rule stays), render/asset-rank/rerank.mjs (VIDEO_EDGE, rank.py OpenCLIP),
+render/asset-rank/eyes.mjs, engine/src/motion.mjs (decideMove, moveFilter), engine/src/film-media.mjs (internet-archive provider), engine/src/source-picker.mjs (BIG-16),
+tools/research/measure-visuals.mjs + engine/src/visual-recipe.mjs + engine/src/craft-ledger.mjs (CRAFT_TARGETS), local/youtube-watch.mjs + engine/src/youtube-watch.mjs.
+Extend these; scripts/dup-guard.mjs fails the build on a second copy. Do not redo BIG-13 (repeat cap, match score, Held ladder), BIG-14, BIG-16 or BIG-10/11 work.
+
+WHY (numbers; "estimated" is my reading and must NOT become a target until Part 1 measures it)
+- The owner says the best films hold viewers mostly with short moving clips. [estimated, plausible]
+- Measured by Gemini on 15 top films: median 4.5 s per shot (4.2-7.4), graphics share median 45 %. [YOUTUBE_WATCH_MEASURED.md] So about 130 picture changes in 10 minutes.
+- Not measured anywhere: moving share, clip length, how stills move. [CLIPS-STUDY.md section 2]
+- Our code: VIDEO_EDGE = 0.5 (about 0.05 relevance) in rerank.mjs:105; the eyes see one thumbnail (eyes.mjs:133-171); timeline.mjs:786 starts a clip at min(3, (clip-shot)/2) s;
+  enforceVariety swaps a repeating clip for a Ken Burns still (footage-variety.mjs ~187), which lowers the moving share; nothing counts moving share; no 2.5D parallax in motion.mjs.
+
+PART 1. Measure it (before tuning anything)
+- engine/src/footage-variety.mjs: extend footageUse with movingSeconds, stillSeconds, graphicSeconds, cardSeconds, medianClipSeconds, movingShare (of picture seconds), cuts per minute.
+  Print one log line per film: "clips: moving X% still Y% graphic Z%, median clip 4.2 s, 13 picture changes/min". Write run/clips-report.json. Test: a fixture segment list gives exact shares.
+- Top films: extend the Gemini watch prompt in local/youtube-watch.mjs + summarizeWatches (engine/src/youtube-watch.mjs) with: share of screen time that is moving footage, still photo, still made to move, map/diagram/animation,
+  talking head; median moving-clip seconds; share of moving clips that show the real event vs generic B-roll; seconds from start to the first moving shot of the event. Keep old fields. Rewrite YOUTUBE_WATCH_MEASURED.md with them.
+  Also add to tools/research/measure-visuals.mjs a motion test per storyboard interval (frame difference inside a cut = moving, near zero = still), so a film is measured without Gemini quota. Run both on the runner (youtube-watch.yml);
+  write docs/research/data/engineering-clips.json. A film not read gives null, never 0.
+- engine/src/craft-ledger.mjs: add CRAFT_TARGETS.movingShare, medianClipSeconds, cutsPerMinute (medians over films really read; null until 10 films). Never invent a target.
+- Our own films: run the meter on the last 5 finished films (run/ artifacts) and put the table in docs/research/CLIPS-STUDY.md section 5 beside the top films.
+
+PART 2. Show the RIGHT seconds of a clip (not the first seconds)
+- render/clip-probe.mjs: add bestWindow({ file, seconds, sentence }): detectSceneCuts, sample 1 frame per second (ffmpeg, capped at 120 frames, windows of the shot length), score each window with the same OpenCLIP embed rank.py
+  already uses against the shot's own sentence, drop black/frozen windows (clip-black.mjs), return { sourceIn, score, cutAt }. Start on a scene cut, never inside a dissolve.
+- engine/src/timeline.mjs line 786: use the bestWindow result when present (rerank writes it into the pick as pick.window); fall back to the old rule only when the clip could not be read, and say so in the notes.
+- render/asset-rank/eyes.mjs and rerank.mjs: for a video candidate that survives the first look, look at 3 frames of its best window (not only previewUrl). Refusal reasons are printed into run/eyes-refusals.json as today.
+  Never loosen a refusal of another event, a named person's face, a watermark or a logo.
+- Long archive items (newsreels, Corps of Engineers, NARA films, hours long): cut a scene excerpt of 3-8 s around the best window; credit the item and the time code in the picture's source line.
+- Tests: a synthetic clip (colour A for 4 s, colour B for 4 s) with a sentence matching B must start inside B; an unreadable clip falls back and says so.
+
+PART 3. Moving beats still, inside the rules
+- rerank.mjs: replace the fixed VIDEO_EDGE by a measured one: score 40 labelled shots (docs/voices lines + pictures) with and without a video bonus and choose the smallest bonus at which a clip that matches
+  ("kind matches", match score at least the still's) wins. Print the numbers; the choice is measured, never "lowered" or "raised by feel".
+- footage-variety.mjs enforceVariety: before it falls back to a still, try, in order: (1) another window of the same long clip that does not overlap (new bestWindow), (2) the shot's next-ranked video candidate,
+  (3) only then the Ken Burns still. Report each choice in report.changes (how: "other window", "next clip", "still").
+- Critic and release gate: add the finding "moving share below target" using CRAFT_TARGETS.movingShare once it exists (Part 1). Where the real record is a still (a dated photo, a report figure, a newspaper) the still is correct:
+  the floor counts only shots whose kind is footage-eligible (match kind "footage"). A new gate, never a lowered one. The Boss round re-plans failing shots before release.
+- Show moving share and median clip length on the film page in My films, en + bn (engine/src/messages.mjs).
+
+PART 4. A new picture every 4-5 s (cadence), each beat its own clip
+- Target comes from CRAFT_TARGETS.shotSeconds (median 4.5 s, measured). In the shot planner (the code that makes ids like SC0008-1.2: look with git grep -n "\\.2" in engine/src/shot-script.mjs and timeline.mjs), split any
+  spoken line longer than 1.6 x target into beats of target length at word boundaries (the cut lands on a stressed word or a comma). Each beat asks its own queries (the shot-script beat text), gets its own clip window.
+  Clip shorter than the beat: use the best window shorter than the beat plus a cut to the next candidate, never a loop (the `fits` rule stays).
+- First 30 seconds: cut every 2-4 s, the first picture within 2 s is a moving shot of the event or its strongest designed moment (reuse the #231 cold open); never a title card first.
+- Tests: a 14 s line becomes 3 beats of 4-5 s with 3 different windows; the repeat rule (REPEAT_RULE) still holds.
+
+PART 5. Stills that move in depth (2.5D)
+- engine/src/motion.mjs + render (the existing still move filter): add "depth" move: a 2-layer parallax of an archive still. Foreground = the subject box already found by the eyes (BIG-11 "motion by subject box");
+  background = the rest, blurred and enlarged; layers move 1.0x and 0.6x of the pan; subject stays inside the frame. Pure ffmpeg (overlay, crop, boxblur), free. Optional if the runner has it: a free local depth model for a true
+  depth map; the box method must work without it.
+- decideMove picks "depth" for archive stills of people, buildings and equipment at most every third still, never on documents, maps, report figures or newspapers. Rationed like the other moves (motion.mjs profiles).
+- Make the film-run.mjs line 150 promise true ("portraits float in parallax") or reword it; do not leave a promise with no code.
+- Test: moveFilter("depth", ...) builds a valid filter graph; a golden 3 s render has a pixel difference between the layers over time (use the existing master measurement).
+
+PART 6. Proof
+- Run the Hyatt voice (docs/voices/01-hyatt-regency.txt) and Tacoma Narrows. Paste into docs/missions/round3/CLIPS-LOG.md: before/after table from clips-report.json (moving share, median clip, changes per minute),
+  10 shot pairs (line, clip title, window start-end, source), and the top-film table from Part 1 beside it.
+- Update WORK-BOARD.md, AGENT_MAP.md and AGENTS_AT_WORK.md (role: moving-clips, code).
+- Checks: npm test; cd engine && npm run typecheck; npm run check; cd engine && npm run sync.
+
+DONE MEANS
+- docs/research/CLIPS-STUDY.md has MEASURED top-film moving share, clip length and cadence (not estimates), and our own films beside them.
+- In a real Hyatt voice film, the log prints moving share and median clip length, and they are within the top films' measured range, with every clip showing the seconds that match its words.
+- No clip looped, no clip on more than 3 shots (BIG-13 still holds), no black or empty window.
+- Archive stills of people and places move in depth where the rule allows.
+- All PRs merged, production checked, and the Boss has watched the film frame by frame.
