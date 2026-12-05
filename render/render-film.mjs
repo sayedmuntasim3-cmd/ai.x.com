@@ -42,6 +42,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { cpus } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
+import { soundGate, soundLine, soundScore } from "../engine/src/sound-score.mjs";
 import { fileURLToPath } from "node:url";
 import { lookFor } from "../engine/src/formats.mjs";
 import { breathWindows, buildTimeline, MAX_VOICE_TEMPO, toSrt, toVtt } from "../engine/src/timeline.mjs";
@@ -1458,6 +1459,17 @@ export async function renderFilm(o) {
   // B4: the duck the mix actually applies is measured on the plan itself and reaches the critic, so a mix
   // whose music never drops under the voice is stopped here (the check was dead while nothing passed it).
   const duckingDb = pieces.some((p) => p.file) ? Math.abs(duckDb) : null;
+  // Box 10 (BIG-2 Part 2): the sound score card, every part with its measured number; <film>.sound-score.json beside the film.
+  const spoken = t.captions.flatMap((c) => (c.words ?? []).map((w) => ({ start: Number(w.start), end: Number(w.end), text: String(w.text ?? "") })));
+  const soundCard = soundScore({
+    master: mixed ?? null, duckingDb,
+    sfx: t.sfx, words: spoken.length ? spoken : null,
+    graphics: t.video.map((v) => ({ at: v.start, id: v.id, number: v.counter ? String(v.text ?? "") : /** @type {any} */ (v.graphic)?.template === "callout" ? String(/** @type {any} */ (v.graphic).data?.value ?? "") : "" })).filter((g) => /\d/.test(g.number)),
+  });
+  const soundBlocked = soundGate(soundCard);
+  log(soundLine(soundCard));
+  for (const p of soundBlocked.problems) warnings.push(`Sound: ${p}`);
+  writeFileSync(o.outFile.replace(/\.mp4$/i, "") + ".sound-score.json", JSON.stringify({ ...soundCard, gate: soundBlocked }, null, 1));
   const critic = critique(t, { master: mixed, durationSeconds: t.durationSeconds, fps: t.fps, width: t.width, height: t.height }, { channels, ...(duckingDb !== null ? { duckingDb } : {}), freezes: mixed?.freezes ?? [], relevance: t.video.map((v) => (Number.isFinite(v.relevance) ? /** @type {number} */ (v.relevance) : NaN)), ...(o.oneTrack ? {} : { voiced: pieces.filter((p) => p.file && p.scene).map((p) => /** @type {string} */ (p.scene)) }), edits: o.edits ?? [], ...(o.craft ? { craft: o.craft } : {}), ...(o.oneTrack ? { voiceFilm: true } : {}), ...(taste ? { taste } : {}), ...(agents ? { agents } : {}), ...(picture ? { blurred: picture.blurred, blurredDesigned: picture.blurredDesigned ?? [], flicker: picture.flicker, dark: picture.dark ?? [] } : {}) });
   if (critic.verdict === "block") for (const f of critic.findings.filter((x) => x.severity === "block")) warnings.push(`Critic: ${f.en}`);
   const base = o.outFile.replace(/\.mp4$/i, "");
