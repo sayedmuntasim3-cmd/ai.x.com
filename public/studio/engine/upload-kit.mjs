@@ -202,7 +202,7 @@ export function pinnedComment(topic, entities) {
 /**
  * The description: two hook lines, a summary, the chapters, the sources by domain and title, the
  * attribution, the AI disclosure and the client's call to action slot.
- * @param {{ hook: { line1: string, line2: string }, chapters: { stamp: string, title: string }[], sources?: { title?: string, url?: string, domain?: string, licence?: string }[], aiDisclosure?: boolean, cta?: string, advice?: string[] }} o
+ * @param {{ hook: { line1: string, line2: string }, chapters: { stamp: string, title: string }[], sources?: { title?: string, url?: string, domain?: string, licence?: string }[], music?: { title?: string, creator?: string, licence?: string, attribution?: string }[], aiDisclosure?: boolean, cta?: string, advice?: string[] }} o
  */
 export function descriptionFor(o) {
   /** @type {string[]} */
@@ -218,6 +218,13 @@ export function descriptionFor(o) {
   if (byDomain.size) {
     lines.push("Pictures and sources");
     for (const [domain, list] of byDomain) lines.push(`- ${domain}: ${list.map((/** @type {any} */ s) => clip(String(s.title ?? s.url ?? ""), 90)).join("; ")}`);
+    lines.push("");
+  }
+  // BIG-10 Part 3: a licensed score is credited here, automatically, in the words its licence asks for.
+  const music = (o.music ?? []).filter((m) => m && (m.attribution || m.title));
+  if (music.length) {
+    lines.push("Music");
+    for (const m of music) lines.push(`- ${String(m.attribution ?? "").trim() || `“${m.title}” by ${m.creator ?? "unknown"}, ${m.licence ?? "licensed for use"}`}`);
     lines.push("");
   }
   lines.push("Pictures: free-licence archives, each credited in the film's report (CC BY items were modified where the grade and the cut changed them).");
@@ -288,6 +295,7 @@ export function pairTitles(titles, thumbnails) {
  *   topic?: string, scenes: any[], structure?: any, durationSeconds?: number, opening?: string,
  *   candidates?: string[], stake?: string, invented?: boolean, named?: boolean,
  *   sources?: { title?: string, url?: string, domain?: string, licence?: string }[],
+ *   music?: { title?: string, creator?: string, licence?: string, attribution?: string }[],
  *   thumbWords?: string[], titleForThumbs?: string, thumbnailBriefs?: any[], cta?: string,
  *   advice?: string[], aiDisclosure?: boolean, educational?: boolean, medical?: boolean, sponsoredBy?: string,
  *   formulas?: Record<string, number> | null, minutesPerChapter?: number | null,
@@ -315,7 +323,7 @@ export function uploadKit(o) {
   if (o.sponsoredBy) advice.push(`Sponsored by ${o.sponsoredBy} (paid promotion) — on screen within the first 30 s.`);
   const title = ranked.titles[0] ?? clip(topic, KIT.titleMaxChars);
   const thumbnails = o.thumbnailBriefs ?? thumbnailBriefs({ words: o.thumbWords ?? [], title, topic, narration: scenes.map((s) => s.narration).join(" ") });
-  const description = descriptionFor({ hook, chapters, sources: o.sources, aiDisclosure: o.aiDisclosure !== false, cta: o.cta, advice });
+  const description = descriptionFor({ hook, chapters, sources: o.sources, music: o.music, aiDisclosure: o.aiDisclosure !== false, cta: o.cta, advice });
   const contract = titleContract(title, opening);
   const checks = [
     { code: "titles-ranked", ok: ranked.titles.length > 0, detail: `${ranked.titles.length} passing titles` },

@@ -9,7 +9,7 @@ import {
   norm3d, threeDClipFor, threeDSpecFor, threeDSpecs,
 } from "./spec.mjs";
 import { blenderCommand, encodeArgs, manifestOf, parseReport } from "./render-3d.mjs";
-import { FREEZE_TOLERANCE, MIN_RED_SHARE, meanDiff, redShare, verdict } from "./qc.mjs";
+import { FREEZE_TOLERANCE, MIN_RED_SHARE, meanDiff, redShare, threeDVerdict } from "./qc.mjs";
 
 test("every motion-kit preset has a 3D reconstruction, and no other preset exists", () => {
   const specs = threeDSpecs();
@@ -102,10 +102,10 @@ test("the check finds a freeze, a wrong length and a failure that stays cold", (
   assert.ok(redShare(red) > 0.9);
   assert.ok(redShare(Buffer.alloc(300)) < MIN_RED_SHARE);
   const moving = { frames: 180, expectedFrames: 180, diffs: Array(8).fill(6), redAfterFailure: 0.2, failureExpected: true, samples: 9 };
-  assert.equal(verdict(moving).passed, true);
-  assert.match(verdict({ ...moving, diffs: [0, 0, 0, 0, 0, 0, 0, 0] }).findings.join(" "), /freezes/);
-  assert.match(verdict({ ...moving, frames: 100 }).findings.join(" "), /100 frames/);
-  assert.match(verdict({ ...moving, redAfterFailure: 0 }).findings.join(" "), /never turns red/);
+  assert.equal(threeDVerdict(moving).passed, true);
+  assert.match(threeDVerdict({ ...moving, diffs: [0, 0, 0, 0, 0, 0, 0, 0] }).findings.join(" "), /freezes/);
+  assert.match(threeDVerdict({ ...moving, frames: 100 }).findings.join(" "), /100 frames/);
+  assert.match(threeDVerdict({ ...moving, redAfterFailure: 0 }).findings.join(" "), /never turns red/);
 });
 
 test("the runner's command, report and encode are the same on a Blender install and on the bpy module", () => {

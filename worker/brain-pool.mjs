@@ -382,6 +382,7 @@ export function freeBrainPool(o = {}) {
   const now = o.now ?? (() => Date.now());
   const log = o.log ?? ((l) => console.log(l));
   const counter = dailyCounter({ now });
+  const stats = { calls: 0, byProvider: /** @type {Record<string, number>} */ ({}), localFallbacks: 0 };
   const brainRoute = o.brainRoute;
   const preferProvider = (o.preferProvider ?? "").toLowerCase().trim();
   const preferModel = (o.preferModel ?? "").trim();
@@ -617,6 +618,8 @@ export function freeBrainPool(o = {}) {
   async function call(req) {
     const cls = req.cls ?? (req.jsonSchema ? "fast" : (preferClass || "long"));
     const pick = pickModel(cls);
+    stats.calls += 1;
+    if (pick) stats.byProvider[pick.providerId] = (stats.byProvider[pick.providerId] ?? 0) + 1;
     if (!pick) {
       throw Object.assign(new Error(`The free brain pool has no provider that can do "${cls}". Add a key (GROQ_API_KEY, GEMINI_API_KEY, CEREBRAS_API_KEY, MISTRAL_API_KEY, OPENROUTER_API_KEY, SAMBANOVA_API_KEY) or enable the Workers AI ai binding.`), { status: 503 });
     }
@@ -665,6 +668,14 @@ export function freeBrainPool(o = {}) {
           parsed = null;
         }
         if (parsed === null || !matchesSchema(parsed, req.jsonSchema)) {
+          // JSON-repair step: one retry on the same provider with a stricter instruction.
+          try {
+            const retryReq = { ...req, system: [...(req.system ?? []), "Answer only with valid JSON. No prose, no markdown fences."] };
+            const retryReply = await provider.provider.call({ ...retryReq, model: pick.model });
+            let retryParsed;
+            try { retryParsed = JSON.parse(retryReply.text); } catch { retryParsed = null; }
+            if (retryParsed !== null && matchesSchema(retryParsed, req.jsonSchema)) return retryReply;
+          } catch { /* fall through to cross-provider repair */ }
           // Repair: try one more model (the next provider that has the class).
           const repaired = await repair(req, pick.providerId, cls);
           if (repaired) return repaired;
@@ -679,6 +690,27 @@ export function freeBrainPool(o = {}) {
       if (e?.status === 429 || e?.status === 413 || e?.status >= 500) {
         const repaired = await repair(req, pick.providerId, cls);
         if (repaired) return repaired;
+        // Local fallback brain: when every remote provider is out, run a small open instruct model on CPU
+        // (Qwen2.5-1.5B-Instruct or similar) so the film's text stages never go silent.
+        if (o.localBrain?.url && o.localBrain?.model) {
+          try {
+            const lb = o.localBrain;
+            const url = String(lb.url).replace(/\/$/, "") + "/v1/chat/completions";
+            const res = await get(url, { method: "POST", headers: { "content-type": "application/json", ...(lb.apiKey ? { authorization: `Bearer ${lb.apiKey}` } : {}) }, body: JSON.stringify({ model: lb.model, messages: [
+              ...(req.system ?? []).map((b) => ({ role: "system", content: typeof b === "string" ? b : b.text })),
+              ...req.messages.map((m) => ({ role: m.role === "assistant" ? "assistant" : "user", content: typeof m.content === "string" ? m.content : (Array.isArray(m.content) ? m.content.map((c) => c.text ?? "").join("\n") : "") })),
+            ], max_tokens: Math.min(req.maxTokens ?? 1000, 4096) }) });
+            if (res.ok) {
+              const data = await res.json().catch(() => ({}));
+              const text = String(data?.choices?.[0]?.message?.content ?? "");
+              if (text.trim()) {
+                stats.localFallbacks += 1;
+                log(`brains: fell back to local model ${lb.model}`);
+                return { text, stopReason: "end_turn", model: lb.model, usage: { input_tokens: 0, output_tokens: Math.ceil(text.length / 3.8) } };
+              }
+            }
+          } catch { /* local unavailable; fall through */ }
+        }
         // The others were tried too: a busy or used-up one is the more useful answer (the caller waits or stops
         // with its reason); a prompt too big for all of them stays tooLarge.
         if (e?.tooLarge && lastRepairError && !lastRepairError.tooLarge) throw lastRepairError;
@@ -736,6 +768,7 @@ export function freeBrainPool(o = {}) {
     price: FREE_POOL_PRICE,
     call,
     small,
+    stats: () => ({ calls: stats.calls, byProvider: { ...stats.byProvider }, localFallbacks: stats.localFallbacks }),
     likelyModel,
     /** @returns {Promise<{ providers: { id: string, name: string, free: any, models: string[], used: number, tokens: number, lastDay: string }[], totalUsed: number }>} */
     async pool() {

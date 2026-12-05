@@ -39,7 +39,7 @@ export function redShare(buf) {
  * The verdict from the measured numbers, pure so it is tested without a renderer.
  * @param {{ frames: number, expectedFrames: number, diffs: number[], redAfterFailure: number, failureExpected: boolean, samples: number }} m
  */
-export function verdict(m) {
+export function threeDVerdict(m) {
   const findings = [];
   const moving = m.diffs.filter((d) => d > FREEZE_TOLERANCE).length;
   if (m.frames !== m.expectedFrames) findings.push(`the clip has ${m.frames} frames, its slot needs ${m.expectedFrames}`);
@@ -78,7 +78,7 @@ export function qcClip(o) {
   const redAfterFailure = failureExpected
     ? Math.max(...bufs.filter((_, i) => i / (samples - 1) >= o.failureAt).map(redShare), redShare(bufs[bufs.length - 1]))
     : 0;
-  return { ...verdict({ frames, expectedFrames, diffs, redAfterFailure, failureExpected, samples }), frames, expectedFrames, diffs: diffs.map((d) => Number(d.toFixed(2))) };
+  return { ...threeDVerdict({ frames, expectedFrames, diffs, redAfterFailure, failureExpected, samples }), frames, expectedFrames, diffs: diffs.map((d) => Number(d.toFixed(2))) };
 }
 
 /**

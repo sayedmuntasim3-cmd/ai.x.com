@@ -28,17 +28,19 @@ import { promisify } from "node:util";
 import { BANK_TOPICS, DEFAULT_BANK_BASE_URL, assetOnTopic, bankIndexEntry, bankManifestUrl, bankFileUrl, bankIndexUrl, topicForQuery, MIN_PHOTO_WIDTH, MIN_VIDEO_HEIGHT } from "../engine/src/topic-banks.mjs";
 import { logoSource } from "../render/picture-taste.mjs";
 import {
-  MAX_PICTURE_WIDTH, MAX_SOURCE_BYTES, MAX_UPLOAD_BYTES, archiveSmallFor, commonsThumbUrl, creditOf, fitImage, http, net, parseDvids, parseDvidsAsset,
-  parseEuropeana, parseIaFiles, parseIaSearch, parseLocResults, parseNara, parseSmithsonian, probeImage, stripTags, topicQueries,
-  parseCleveland, parseDigitalCommonwealth, parseDigitalNz, parseFlickr, parseNasaSvs, parseNypl, parseRijksRecord, parseWellcome,
+  MAX_PICTURE_WIDTH, MAX_SOURCE_BYTES, MAX_UPLOAD_BYTES, archiveSmallFor, commonsThumbUrl, creditOf, cropImage, fitImage, http, net, parseDvids, parseDvidsAsset,
+  parseEuropeana, parseIaFiles, parseIaSearch, parseLocResults, parseNara, parseSmithsonian, probeImage, stripTags, topicQueries, topicRelevant,
+  parseCleveland, parseChroniclingAmerica, parseDigitalCommonwealth, parseDigitalNz, parseFlickr, parseNasaSvs, parseNypl, parseRijksRecord, parseWellcome,
 } from "./bank-sources.mjs";
+import { newspaperCrop, newspaperCropFilter, parseAltoHeadline } from "../engine/src/newspaper-shot.mjs";
+import { detectSceneCuts, firstSceneAfter } from "../render/clip-probe.mjs";
 
 const run = promisify(execFile);
 
 /** @param {string[]} argv */
 function args(argv) {
   /** @type {Record<string, any>} */
-  const o = { topic: "", match: "", limit: 400, download: true, upload: true, out: "banks", base: process.env.BANK_BASE_URL || DEFAULT_BANK_BASE_URL, report: [], perSource: 120, delayMs: 250, source: "", concurrency: 6, minutes: 60 };
+  const o = { topic: "", match: "", limit: 400, download: true, upload: true, out: "banks", base: process.env.BANK_BASE_URL || DEFAULT_BANK_BASE_URL, report: [], perSource: 120, delayMs: 250, source: "", concurrency: 6, minutes: 60, reports: true };
   for (let i = 0; i < argv.length; i += 1) {
     const a = argv[i];
     if (a === "--topic") o.topic = argv[++i] ?? "";
@@ -53,6 +55,7 @@ function args(argv) {
     else if (a === "--minutes") o.minutes = Number(argv[++i]);
     else if (a === "--no-download") o.download = false;
     else if (a === "--no-upload") o.upload = false;
+    else if (a === "--no-report") o.reports = false;
     else if (a === "--help" || a === "-h") o.help = true;
   }
   // Downloads stop this many minutes after the start, so the upload still fits in the job's 90 minutes.
@@ -68,8 +71,9 @@ const HELP = `build-bank: harvest a topic's picture bank.
   --out <dir>          where the bank is written (default banks/)
   --base <url>         the studio origin for uploads and file URLs
   --report <pdf url>   extract report figures too (needs pdfimages)
+  --no-report          skip the official investigation reports of this topic
   --per-source <n>     most results asked of each source per query (default 120)
-  --source <id>        keep one source only (commons, nasa, loc, nara, dvids, smithsonian, europeana, archive-org, nypl, digital-commonwealth, flickr, nasa-svs, cleveland, rijksmuseum, wellcome, digitalnz, stock, report)
+  --source <id>        keep one source only (commons, nasa, loc, chronicling-america, nara, dvids, smithsonian, europeana, archive-org, nypl, digital-commonwealth, flickr, nasa-svs, cleveland, rijksmuseum, wellcome, digitalnz, stock, report)
   --concurrency <n>    downloads at once (default 6)
   --minutes <n>        stop downloading this many minutes after the start; what finished is uploaded (default 60)
   --no-download        manifest only, no files
@@ -372,6 +376,93 @@ export async function harvestLoc(topic, o, stats) {
     }
   }
   return found;
+}
+
+/**
+ * The papers of the day (BIG-10 Part 1): front pages from the Library of Congress's Chronicling America
+ * collection for the event's year, cut to the headline that names it. Free, no key, public domain to 1963.
+ * Each page's own ALTO OCR is read for the headline and its box (`engine/src/newspaper-shot.mjs`); a page
+ * whose OCR cannot be read is kept whole and reported, never guessed at. The close-up is cut at download
+ * time (`fetchAsset`), so the bank holds the newspaper shot itself and the film's ordinary slow push lands
+ * on the words, masthead and date line still in frame.
+ * @param {any} topic @param {any} o @param {any} stats
+ */
+export async function harvestNewspapers(topic, o, stats) {
+  const year = String(topic.year ?? "").slice(0, 4);
+  if (!/^(1[89]\d\d|20[0-2]\d)$/.test(year)) { stats.errors.push("newspapers: the topic has no year, skipped"); return []; }
+  /** @type {any[]} */
+  const found = [];
+  const queries = [...new Set([...(topic.newspaperQueries ?? []), ...topicQueries(topic, 4)])].slice(0, 4);
+  const BASE = "https://www.loc.gov/collections/chronicling-america/";
+  // Four queries name the same page often: it is kept once, and its OCR is read once.
+  const seen = new Set();
+  let pagesRead = 0;
+  for (const q of queries) {
+    try {
+      const url = `${BASE}?q=${encodeURIComponent(q)}&dates=${year}/${year}&fo=json&c=25&at=results`;
+      const res = await http(url, {}, { timeoutMs: 45_000, attempts: 4 });
+      if (!res.ok) { stats.errors.push(`newspapers "${q}": ${res.status}`); continue; }
+      for (const c of parseChroniclingAmerica(await res.json(), topic, stats)) {
+        if (seen.has(c.id)) continue;
+        seen.add(c.id);
+        if (pagesRead < 8 && c.ocrUrl) {
+          pagesRead += 1;
+          try {
+            const ocr = await http(String(c.ocrUrl), {}, { timeoutMs: 45_000, attempts: 2 });
+            const alto = ocr.ok ? parseAltoHeadline(await ocr.text()) : null;
+            if (alto) {
+              c.headline = alto.headline;
+              c.headlineBox = alto.box;
+              c.caption = [(c.caption || ""), alto.headline].filter(Boolean).join(" — ").slice(0, 400);
+              c.title = `${c.newspaperName}, ${c.newspaperDate}: “${alto.headline}”`.slice(0, 300);
+              // The page names the event in its own headline: that is the trust the eyes are not asked to re-earn (#233).
+              c.bankTrusted = topicRelevant(topic, `${c.title} ${c.caption}`);
+            } else stats.errors.push(`newspapers OCR ${c.ocrUrl}: no headline read`);
+          } catch (error) { stats.errors.push(`newspapers OCR ${c.ocrUrl}: ${error instanceof Error ? error.message : error}`); }
+          await sleep(o.delayMs);
+        }
+        if (!c.bankTrusted && !c.headline) c.caption = c.caption || "front page of the day";
+        found.push(c);
+      }
+    } catch (error) { stats.errors.push(`newspapers "${q}": ${error instanceof Error ? error.message : error}`); }
+    await sleep(o.delayMs);
+  }
+  return found;
+}
+
+/**
+ * The official report of an event, where one exists: the agency's own landing page, from which the builder
+ * reads the PDF link (never an invented file path). BIG-10 Part 1: the report's figures and photos are the
+ * event's own public domain material, and the report itself is the document of record.
+ * @type {Record<string, { title: string, page: string }[]>}
+ */
+export const REPORT_CATALOG = {
+  "hyatt-regency-walkway": [{ title: "NBS Investigation of the Kansas City Hyatt Regency Walkways Collapse (NBSIR 82-2465)", page: "https://www.nist.gov/publications/investigation-kansas-city-hyatt-regency-walkways-collapse" }],
+  "deepwater-horizon": [{ title: "CSB investigation of the Macondo blowout and explosion", page: "https://www.csb.gov/macondo-blowout-and-explosion/" }],
+  "i-35w-bridge": [{ title: "NTSB Highway Accident Report: I-35W Mississippi River bridge collapse", page: "https://www.ntsb.gov/investigations/AccidentReports/Pages/HAR0801.aspx" }],
+  "oroville-dam": [{ title: "Independent Forensic Team report on the Oroville Dam spillway incident", page: "https://damsafety.org/oroville" }],
+};
+
+/**
+ * The PDF a report landing page links to: the first link that looks like the report itself, absolute.
+ * A page that cannot be read, or that links no PDF, returns null and is reported, never guessed.
+ * @param {string} pageUrl
+ */
+export async function resolveReportPdf(pageUrl) {
+  if (/\.pdf(\?|$)/i.test(pageUrl)) return pageUrl;
+  const res = await http(pageUrl, {}, { timeoutMs: 45_000, attempts: 2 });
+  if (!res.ok) return null;
+  const html = await res.text();
+  const links = [...html.matchAll(/href\s*=\s*["']([^"']+\.pdf(?:\?[^"']*)?)["']/gi)].map((m) => m[1]);
+  if (!links.length) return null;
+  const scored = links
+    .map((href) => ({ href, score: (/report|final|investig|volume|study|pdf\/|\/files\//i.test(href) ? 2 : 0) + (/hyatt|macondo|deepwater|oroville|i-?35|bridge|collapse|spillway/i.test(href) ? 3 : 0) }))
+    .sort((a, b) => b.score - a.score);
+  try {
+    return new URL(scored[0].href, pageUrl).toString();
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -709,6 +800,45 @@ async function harvestStock(topic, o, stats) {
   return found;
 }
 
+/** Whether this machine can read a report's text (poppler's pdftotext, usually installed beside pdfimages). */
+let pdftotextFound = /** @type {boolean | null} */ (null);
+async function hasPdftotext() {
+  if (pdftotextFound === null) {
+    try { await run("pdftotext", ["-v"], { timeout: 20_000 }); pdftotextFound = true; } catch { pdftotextFound = false; }
+  }
+  return pdftotextFound;
+}
+
+/**
+ * The text of one page of a report PDF, or "" when this machine cannot read it (the figure is then kept
+ * with its page number alone). @param {string} pdf @param {number} page
+ */
+async function pageText(pdf, page) {
+  if (!(page > 0) || !(await hasPdftotext())) return "";
+  try {
+    const { stdout } = await run("pdftotext", ["-layout", "-f", String(page), "-l", String(page), pdf, "-"], { timeout: 60_000, maxBuffer: 4 * 1024 * 1024 });
+    return String(stdout);
+  } catch {
+    return "";
+  }
+}
+
+/**
+ * The figure's own caption on a report page: its "Figure 3.2" (or "Photo 4") line and the words under it.
+ * The caption is what tells a report figure of the event from a plot or a diagram of something else.
+ * @param {string} text
+ * @returns {{ number: string, caption: string }}
+ */
+export function figureCaption(text) {
+  const lines = String(text ?? "").split("\n").map((l) => l.replace(/\s+/g, " ").trim()).filter(Boolean);
+  const at = lines.findIndex((l) => /^(?:fig(?:ure)?\.?\s*[0-9]|photo(?:graph)?\s*[0-9])/i.test(l));
+  if (at < 0) return { number: "", caption: "" };
+  const first = lines[at];
+  const number = (/^(?:fig(?:ure)?\.?|photo(?:graph)?)\s*([0-9][0-9A-Za-z.\u2013-]*)/i.exec(first)?.[1] ?? "").replace(/[.\u2013-]+$/, "");
+  const more = lines.slice(at + 1, at + 3).filter((l) => !/^(?:fig(?:ure)?\.?\s*[0-9]|table\s+[0-9])/i.test(l));
+  return { number, caption: [first, ...more].join(" ").slice(0, 300) };
+}
+
 /**
  * Investigation-report figures: the photos out of the report PDF, public domain because a US
  * government investigation wrote it. `pdfimages` (poppler) does the extraction, and each figure keeps
@@ -716,7 +846,7 @@ async function harvestStock(topic, o, stats) {
  * @param {any} topic @param {string} reportUrl @param {any} o @param {any} stats
  * @param {string} work
  */
-async function harvestReport(topic, reportUrl, o, stats, work) {
+async function harvestReport(topic, reportUrl, o, stats, work, reportTitle = "") {
   /** @type {any[]} */
   const found = [];
   try {
@@ -749,6 +879,8 @@ async function harvestReport(topic, reportUrl, o, stats, work) {
     if (!figures.length) { stats.errors.push(`report ${reportUrl}: no figure big enough`); return found; }
     await run("pdfimages", ["-j", pdf, join(dir, "fig")]);
     const files = (await readdir(dir)).filter((f) => /^fig-\d+\.(jpe?g|png)$/i.test(f)).slice(0, 80);
+    /** The page text, read once per page, for the figure's own caption (BIG-10 Part 1). @type {Map<number, string>} */
+    const pageTexts = new Map();
     for (const f of files) {
       const info = await stat(join(dir, f));
       if (info.size < 40_000) continue;
@@ -758,14 +890,23 @@ async function harvestReport(topic, reportUrl, o, stats, work) {
       const index = Number(f.replace(/^fig-/, "").replace(/\.[a-z]+$/i, "")) || 0;
       // The page map is in extraction order; keep the figure within it whatever pdfimages numbers from.
       const page = figures[Math.min(Math.max(index, 0), figures.length - 1)]?.page ?? 0;
+      if (!pageTexts.has(page)) pageTexts.set(page, await pageText(pdf, page));
+      const fig = figureCaption(pageTexts.get(page) ?? "");
+      const report = reportTitle || `${topic.title} investigation report`;
+      const caption = fig.caption || `${report}, page ${page}`;
+      // A report the government wrote about this event is the event's own material: its figures name it, so the eyes
+      // are not asked to re-earn the trust (#233 logic, docs/missions/round3/WORK-BOARD.md).
+      const trusted = topicRelevant(topic, `${report} ${caption} ${topic.title}`);
       found.push({
-        id: `report-${createHash("sha1").update(buf).digest("hex").slice(0, 16)}`, topic: topic.id, kind: "diagram",
-        title: `${topic.title}: report figure, page ${page}`, caption: `${topic.title} investigation report, page ${page}`,
-        credit: creditOf(`${topic.title} investigation report`, `page ${page}`, "US government work, public domain"),
+        id: `report-${createHash("sha1").update(buf).digest("hex").slice(0, 16)}`, topic: topic.id, kind: "report-figure",
+        title: `${topic.title}: report figure${fig.number ? ` ${fig.number}` : ""}, page ${page}`.slice(0, 300),
+        caption: caption.slice(0, 400),
+        credit: creditOf(report, fig.number ? `figure ${fig.number}` : "", `page ${page}`, "US government work, public domain"),
         creator: null, licence: "US-GOV-PD", licenceUrl: "https://creativecommons.org/publicdomain/mark/1.0/",
-        source: "report", sourceUrl: reportUrl, fileUrl: null,
+        source: "report", sourceUrl: reportUrl, fileUrl: null, figureNumber: fig.number || null, pageNumber: page,
+        bankTrusted: trusted,
         buffer: buf, width: probe.width, height: probe.height, durationSeconds: null,
-        year: topic.year, place: topic.place, keywords: [topic.title, ...(topic.things ?? []), "report", "figure"], names: [],
+        year: topic.year, place: topic.place, keywords: [topic.title, ...(topic.things ?? []), "report", "figure", fig.number].filter(Boolean), names: [],
       });
     }
   } catch (error) {
@@ -827,7 +968,15 @@ export async function fetchExcerpt(asset, dir, stats) {
       // An archive film opens on its agency's bumper (NASA Earth Science, a CSB title card): the cut starts
       // past it, in the footage itself, unless the caller asked for a time.
       const skip = size.duration > 60 ? Math.min(45, Math.round(size.duration * 0.2)) : 10;
-      const at = Math.max(askedAt || skip, 0);
+      // BIG-10 Part 2: the excerpt starts on a scene cut, so the shot is the event's own footage and not the middle
+      // of a shot or an agency's leader card. A clip ffmpeg cannot read keeps the bumper skip.
+      let sceneAt = 0;
+      if (!askedAt) {
+        const cuts = await detectSceneCuts({ file: raw, exec: (bin, args) => run(bin, args, { timeout: 120_000, maxBuffer: 8 * 1024 * 1024 }), span: Math.min(120, size.duration || 120) });
+        sceneAt = firstSceneAfter(cuts, { after: Math.max(4, Math.round(skip / 2)), before: Math.max(60, skip * 2) });
+        if (sceneAt) stats.sceneIn = (stats.sceneIn ?? 0) + 1;
+      }
+      const at = Math.max(askedAt || sceneAt || skip, 0);
       await run(process.env.FFMPEG_PATH || "ffmpeg", [
         "-hide_banner", "-loglevel", "error", "-y", "-ss", String(at), "-i", raw, "-t", String(seconds),
         "-vf", "scale=-2:720", "-c:v", "libx264", "-preset", "veryfast", "-crf", "27", "-an", "-movflags", "+faststart", out,
@@ -839,7 +988,7 @@ export async function fetchExcerpt(asset, dir, stats) {
       const sha = createHash("sha1").update(buf).digest("hex");
       const name = `${sha.slice(0, 16)}.mp4`;
       await writeFile(join(dir, name), buf);
-      return { ...asset, kind: "footage", file: name, width: size.width, height: size.height, durationSeconds: seconds, excerptAt: at, bytes: buf.length, sha1: sha, fileUrl: undefined, fileCandidates: undefined, excerptOf: String(source) };
+      return { ...asset, kind: "footage", file: name, width: size.width, height: size.height, durationSeconds: seconds, excerptAt: at, sceneIn: sceneAt > 0, bytes: buf.length, sha1: sha, fileUrl: undefined, fileCandidates: undefined, excerptOf: String(source) };
     } catch (error) {
       await rm(raw, { force: true }).catch(() => {});
       await rm(out, { force: true }).catch(() => {});
@@ -881,6 +1030,14 @@ export async function fetchAsset(asset, dir, o, stats) {
       let probe = isVideo ? null : probeImage(buf);
       if (!probe && !isVideo) { stats.refusedNotPicture += 1; return null; }
       if (isVideo && buf.length > MAX_UPLOAD_BYTES) { stats.refusedSize += 1; continue; }
+      // The newspaper close-up (BIG-10 Part 1): a page whose OCR gave us the headline is cut to it here, so the
+      // bank holds the shot itself (masthead and date line still in frame). A page we could not read stays whole.
+      if (asset.kind === "newspaper" && asset.headlineBox && probe && (await hasFfmpeg())) {
+        const cut = newspaperCrop(asset.headlineBox, probe.width, probe.height);
+        const cropped = cut ? await cropImage(buf, newspaperCropFilter(cut, { minWidth: MAX_PICTURE_WIDTH })) : null;
+        if (cropped) { buf = cropped.buf; probe = { width: cropped.width ?? probe.width, height: cropped.height ?? probe.height, ext: "jpg" }; stats.newspaperCrops = (stats.newspaperCrops ?? 0) + 1; }
+        else stats.errors.push(`newspaper crop ${asset.id}: kept the whole page (the crop could not be cut)`);
+      }
       if (probe && (probe.width > MAX_PICTURE_WIDTH || buf.length > MAX_UPLOAD_BYTES)) {
         // Downscale locally to <= 1920 px and under the file cap (ffmpeg is on the runner).
         const fit = await fitImage(buf);
@@ -973,6 +1130,7 @@ async function buildOne(o, topic) {
   await step("commons", harvestCommons(topic, o, stats));
   await step("nasa", harvestNasa(topic, o, stats));
   await step("loc", harvestLoc(topic, o, stats));
+  await step("chronicling-america", harvestNewspapers(topic, o, stats));
   await step("nara", harvestNara(topic, o, stats));
   await step("dvids", harvestDvids(topic, o, stats));
   await step("smithsonian", harvestSmithsonian(topic, o, stats));
@@ -983,7 +1141,13 @@ async function buildOne(o, topic) {
     for (const [name, fn] of MORE_ARCHIVES) await step(name, fn(topic, o, stats));
   }
   await step("stock", harvestStock(topic, o, stats));
-  for (const url of o.report) await step("report", harvestReport(topic, url, o, stats, work));
+  // The topic's own official report (BIG-10 Part 1), resolved from the agency's landing page, plus any --report.pdf.
+  const catalog = o.reports ? REPORT_CATALOG[topic.id] ?? [] : [];
+  for (const entry of [...o.report.map((url) => ({ title: "", page: url })), ...catalog]) {
+    const pdfUrl = await resolveReportPdf(entry.page);
+    if (!pdfUrl) { stats.errors.push(`report ${entry.page}: no PDF link found on the page`); continue; }
+    await step("report", harvestReport(topic, pdfUrl, o, stats, work, entry.title));
+  }
 
   // A topic whose name others share (engine/src/topic-banks.mjs mustSay): only its own pictures are kept.
   const before = harvested.length;

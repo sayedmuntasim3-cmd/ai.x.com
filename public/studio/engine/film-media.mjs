@@ -776,8 +776,14 @@ export function internetArchiveProvider(o = {}) {
   const get = o.fetch ?? ((url, init) => fetch(url, init));
   const perPage = o.perPage ?? 12;
   const details = o.details ?? 4;
-  /** Collections the archive itself says are public domain (Prelinger = "films from the Prelinger Archives"). */
-  const PUBLIC = ["nasa", "prelinger", "publicmovies", "public_domain_movies", "publicdomainmovies", "feature_films", "classic_tv", "film_noir", "avgeeks"];
+  /**
+   * Collections the archive itself says are public domain (Prelinger = "films from the Prelinger Archives").
+   * BIG-10 Part 2: the newsreels and the government's own film are the event itself on screen, not a still of
+   * it: Universal Newsreels (public domain, 1929-1967), NARA's uploads, the US Army Corps of Engineers, and
+   * NASA's film. A collection name the archive does not have simply returns nothing; the licence filter below
+   * still refuses any item that is not public domain.
+   */
+  const PUBLIC = ["nasa", "prelinger", "universal_newsreels", "usnationalarchives", "usarmycorpsofengineers", "publicmovies", "public_domain_movies", "publicdomainmovies", "feature_films", "classic_tv", "film_noir", "avgeeks"];
   /** @type {Map<string, any>} */
   const metaCache = new Map();
   return {
