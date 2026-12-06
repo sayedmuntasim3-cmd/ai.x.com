@@ -40,6 +40,7 @@ import { VISION_MIN_SCORE, createVisionCache, scorePictures } from "../../engine
 import { visionPoolFromEnv } from "../../worker/vision-pool.mjs";
 import { eyesGate, eyesLine, runLocalEyes } from "./eyes.mjs";
 import { goodBonus, normalizeMemory, refuseKnownBad } from "../picture-memory.mjs";
+import { ENOUGH_CANDIDATES, SEARCH_TIMEOUT_MS, SEARCH_WORKERS, picturesPaceLine, runSearchBudget } from "../search-budget.mjs";
 import { ILLUSTRATION_CAP, ILLUSTRATION_LABEL, workerIllustrator } from "../../engine/src/illustration.mjs";
 
 const run = promisify(execFile);
@@ -917,6 +918,13 @@ export async function rerankRun(o) {
     const known = new Set(archives.map((p) => p.id));
     for (const p of mediaProviders({ bank: false, smithsonianKey: env.SMITHSONIAN_API_KEY || undefined, archiveEnv: archiveKeys(env), fetch: get })) if (!known.has(p.id) && p.id !== "openverse" && p.layer === 1) archives.push(p);
   }
+  // F2: the picture step's budget (render/search-budget.mjs): a limit on every search, 4 at a time, and a shot stops
+  // searching once it holds 3 candidates. Was: every planned search awaited before a shot could rank anything.
+  const searchBudget = {
+    concurrency: Math.max(1, Number(env.ZUPONA_SEARCH_WORKERS) || SEARCH_WORKERS),
+    timeoutMs: Math.max(1000, Number(env.ZUPONA_SEARCH_TIMEOUT_MS) || SEARCH_TIMEOUT_MS),
+    enough: Math.max(1, Number(env.ZUPONA_SEARCH_ENOUGH) || ENOUGH_CANDIDATES),
+  };
   const limiter = createRateLimiter();
   /** @type {Map<string, Promise<any[]>>} */
   const searched = new Map();
@@ -969,30 +977,32 @@ export async function rerankRun(o) {
       // A named shot: the real archives first (video, then stills) on the names; stock only for the brain's mood queries,
       // and for the names too when the archives hold fewer than three relevant records.
       const names = qs.slice(0, Math.min(8, s.nameCount || 8));
-      const arch = (await Promise.all(names.flatMap((q) => [search(q, "video", archives), search(q, "image", archives)]))).flat();
+      const arch = (await runSearchBudget(names.flatMap((q) => [() => search(q, "video", archives), () => search(q, "image", archives)]), searchBudget)).results.flat();
       const relevant = arch.filter((c) => c && aboutNames(c, s.names ?? []));
       // A broadcaster's footage carries the station's logo and is refused later (logoSource): count only
       // logo-free records when deciding whether the archives already hold enough to skip stock name searches,
       // so a named shot whose archives are all broadcaster footage still fetches logo-free alternatives.
       const logoFree = relevant.filter((c) => !logoSource(/** @type {any} */ (c)));
-      lists.push(Promise.resolve(arch));
+      lists.push(() => Promise.resolve(arch));
       const mood = qs.slice(Math.min(8, s.nameCount || 8));
-      for (const q of logoFree.length >= 3 ? mood : qs) lists.push(search(q, "video", stock));
-      if (logoFree.length < 3 && qs[0]) lists.push(search(qs[0], "image", stock));
+      for (const q of logoFree.length >= 3 ? mood : qs) lists.push(() => search(q, "video", stock));
+      if (logoFree.length < 3 && qs[0]) lists.push(() => search(qs[0], "image", stock));
     } else {
     // Video first: every search on stock video; stills only from the best search; archives only for real history.
     for (const q of qs) {
-      lists.push(search(q, "video", stock));
+      lists.push(() => search(q, "video", stock));
       if (historic) {
-        lists.push(search(q, "video", archives));
-        lists.push(search(q, "image", archives));
+        lists.push(() => search(q, "video", archives));
+        lists.push(() => search(q, "image", archives));
       }
     }
-    if (qs[0]) lists.push(search(qs[0], "image", stock));
+    if (qs[0]) lists.push(() => search(qs[0], "image", stock));
     }
-    let all = (await Promise.all(lists)).flat();
+    // F2: the searches run under the budget — each with its own limit, four at a time, and the rest of the shot's list
+    // is never searched once it already holds enough candidates (a slow source can no longer hold a shot hostage).
+    let all = (await runSearchBudget(lists, searchBudget)).results.flat();
     // The film's place pool only when the shot's own searches found little: a generic street must not outbid the sentence.
-    if (!s.named && new Set(all.map((c) => c?.id)).size < 40) all = all.concat((await Promise.all(pool.map((q) => search(q, "video", stock)))).flat());
+    if (!s.named && new Set(all.map((c) => c?.id)).size < 40) all = all.concat((await runSearchBudget(pool.map((q) => () => search(q, "video", stock)), searchBudget)).results.flat());
     // A named shot keeps its plan pick only when that pick is about the name.
     if (s.pick && (!s.named || aboutNames({ source: s.pick.source, title: s.pick.title }, s.names ?? []))) all.push({ ...s.pick, mediaType: s.pick.kind, rights: { allowed: true, licenseId: s.pick.licence?.licenseId } });
     /** @type {Map<string, any>} */
@@ -1018,6 +1028,7 @@ export async function rerankRun(o) {
   const todoShots = [...shots];
   await Promise.all(Array.from({ length: Math.max(1, Number(env.ZUPONA_SEARCH_CONCURRENCY) || 8) }, async () => { for (let s = todoShots.shift(); s; s = todoShots.shift()) await searchShot(s); }));
   const searchSeconds = (Date.now() - t0) / 1000;
+  if (shots.length) log(picturesPaceLine({ shots: shots.length, seconds: searchSeconds }));
   // P2: persist the search cache so re-runs skip already-searched queries.
   try { await writeFile(cachePath, JSON.stringify(diskCache)); } catch { /* best effort */ }
   const empty = shots.filter((/** @type {any} */ s) => !(candidatesOf.get(s) ?? []).length).length;

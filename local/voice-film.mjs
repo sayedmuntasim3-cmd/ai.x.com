@@ -32,6 +32,7 @@
  */
 import { archiveTally, sourcesLine } from "../engine/src/open-archives.mjs";
 import { timedCachedFetch } from "../render/search-cache.mjs";
+import { picturesPaceLine, slowestSources } from "../render/search-budget.mjs";
 import { retryOnce } from "../engine/src/stage-budget.mjs";
 import { checkJit } from "../engine/src/jit-context.mjs";
 import { identifyMotif, motifPlacements } from "../engine/src/progress-motif.mjs";
@@ -687,7 +688,14 @@ export async function pictures(o) {
   if (!resume?.pictures) await writeFile(join(o.out, "pictures.md"), r.markdown + "\n");
   // The sources line is only a log line: it must never stop a film (r.media.shots can be a count, not a list).
   if (!resume?.pictures) { try { const ms = r.media?.shots; console.log(sourcesLine(archiveTally(), (Array.isArray(ms) ? ms : []).map((/** @type {any} */ x) => x?.pick))); } catch (e) { console.log("- sources line skipped: " + (e?.message ?? e)); } }
-  if (!resume?.pictures) { await searchNet.writeTiming(join(o.out, "search-timing.json")); const sn = searchNet.summary(); console.log(`pictures step: ${Math.round((Date.now() - picturesStarted) / 1000)} s, ${sn.calls} search calls (${sn.cached} from the disk cache)`); }
+  if (!resume?.pictures) {
+    await searchNet.writeTiming(join(o.out, "search-timing.json"));
+    const sn = searchNet.summary();
+    // F2: the pace and the slowest sources, so the next run's limits are set from a measured number, not a guess.
+    const shotsPlanned = Array.isArray(r.media?.shots) ? r.media.shots.length : 0;
+    console.log(picturesPaceLine({ shots: shotsPlanned, seconds: (Date.now() - picturesStarted) / 1000 }, slowestSources(sn)));
+    console.log(`pictures step: ${Math.round((Date.now() - picturesStarted) / 1000)} s, ${sn.calls} search calls (${sn.cached} from the disk cache)`);
+  }
   // The shot plan (shots.json): every shot typed, re-cut to the genre's rhythm, designed moments on the voice's own lines.
   // The Craft Ledger: the targets earlier films taught for this genre (never looser than the house), read by the
   // shot plan here and by the renderer's critic through craft-targets.json.
