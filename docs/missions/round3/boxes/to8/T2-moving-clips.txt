@@ -1,0 +1,5 @@
+# T2: real moving clips
+
+Read CLAUDE.md first. Rules: delete nothing; never lower a gate; wire it into the VOICE film (local/voice-film.mjs, .github/workflows/voice-film.yml); search first with `git grep -n -i "<word>" -- engine/src render local scripts` and extend what exists; run the test file you touched; one PR to main; put ONE measured number (before -> after) in the PR body. No NARA (no key). Free sources only, no paid API.
+
+Top films hold viewers with short real clips. Find archive films (Internet Archive, Prelinger, DVIDS, NASA, Wikimedia Commons video) for each spoken line, cut 3-6 s pieces with render/clip-probe.mjs, and offer them as candidates before stills. Stills that remain must move (motion.mjs). Number: share of shots in the Hyatt film that are moving footage (target >= 40%).

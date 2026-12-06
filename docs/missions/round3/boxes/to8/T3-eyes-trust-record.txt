@@ -1,0 +1,5 @@
+# T3: the eyes trust the record
+
+Read CLAUDE.md first. Rules: delete nothing; never lower a gate; wire it into the VOICE film (local/voice-film.mjs, .github/workflows/voice-film.yml); search first with `git grep -n -i "<word>" -- engine/src render local scripts` and extend what exists; run the test file you touched; one PR to main; put ONE measured number (before -> after) in the PR body. No NARA (no key). Free sources only, no paid API.
+
+Box 2 measured: the small vision model says yes to the right picture only 32% of the time. A picture whose source title/caption/date names the event (e.g. 'Hyatt Regency' + 1981) counts as a match even if the model says no; the model may only reject clear off-topic pictures. Never store a model 'no' as known-bad (see #276). Number: true-yes and false-yes on the box 2 test set (target true-yes >= 70%, false-yes <= 5%).

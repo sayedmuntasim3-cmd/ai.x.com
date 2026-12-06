@@ -1,0 +1,5 @@
+# T7: learn from every film
+
+Read CLAUDE.md first. Rules: delete nothing; never lower a gate; wire it into the VOICE film (local/voice-film.mjs, .github/workflows/voice-film.yml); search first with `git grep -n -i "<word>" -- engine/src render local scripts` and extend what exists; run the test file you touched; one PR to main; put ONE measured number (before -> after) in the PR body. No NARA (no key). Free sources only, no paid API.
+
+After each voice film, write its faults (repeats, text cards, weak or off-topic shots, sound, black frames) to a ledger that the next film reads first and avoids. Check engine/src/forever-loop.mjs and the craft ledger before building; extend them. Number: a fault seen in one film appears again in the next = 0 times (show two runs).

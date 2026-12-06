@@ -1,0 +1,5 @@
+# T4: sound to 7/10
+
+Read CLAUDE.md first. Rules: delete nothing; never lower a gate; wire it into the VOICE film (local/voice-film.mjs, .github/workflows/voice-film.yml); search first with `git grep -n -i "<word>" -- engine/src render local scripts` and extend what exists; run the test file you touched; one PR to main; put ONE measured number (before -> after) in the PR body. No NARA (no key). Free sources only, no paid API.
+
+Box 10 measured 3.6/10. Add a free music bed under the voice (ducked under speech), soft hits on big cuts, room tone in silences, final loudness -14 LUFS, no clipping. Free licensed music only (e.g. Free Music Archive CC0/CC-BY, Pixabay music via the existing key). Number: the box 10 sound score on the same fixture.
