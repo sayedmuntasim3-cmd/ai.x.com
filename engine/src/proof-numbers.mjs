@@ -5,6 +5,8 @@
  * "not measured"; it never counts as a pass.
  */
 
+import { repeatsWithin } from "./footage-variety.mjs";
+
 /** Which file owns which miss (docs/missions/round3/WORK-BOARD.md). */
 export const OWNERS = Object.freeze({
   distinctPictures: "render/asset-rank/rerank.mjs",
@@ -75,14 +77,8 @@ export function proofNumbers(f) {
     add("longestShotSeconds", longest, "<= 8", longest <= 8, `the longest shot is ${longest} s`);
   } else { add("avgShotSeconds", null, "<= 5", null, "no shot lengths"); add("longestShotSeconds", null, "<= 8", null, "no shot lengths"); }
   if (pics.length) {
-    /** @type {Map<string, number>} */
-    const last = new Map();
-    let again = 0;
-    for (const v of [...pics].sort((a, b) => Number(a.start) - Number(b.start))) {
-      const at = Number(v.start), before = last.get(v.url);
-      if (before !== undefined && at - before < 60) again += 1;
-      last.set(v.url, at);
-    }
+    // F1: the builder's own 60 s floor (engine/src/footage-variety.mjs repeated this count; now there is one implementation).
+    const again = repeatsWithin(pics);
     add("repeatsWithin60", again, "0", again === 0, `${again} picture(s) shown again within 60 s`);
   } else add("repeatsWithin60", null, "0", null, "the timeline has no picture shots");
   const misses = numbers.filter((n) => n.ok === false).map((n) => `${n.id}: ${n.reason} (target ${n.target}); fix in ${n.owner}`);

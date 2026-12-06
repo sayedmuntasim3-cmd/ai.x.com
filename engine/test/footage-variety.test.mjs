@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { REPEAT_RULE, enforceVariety, footageUse, heldFrom, poolFromCandidates } from "../src/footage-variety.mjs";
+import { REPEAT_RULE, enforceVariety, footageUse, heldFrom, poolFromCandidates, repeatsWithin } from "../src/footage-variety.mjs";
 import { buildTimeline } from "../src/timeline.mjs";
 import { logoSource } from "../src/logo-source.mjs";
 
@@ -12,7 +12,7 @@ const still = (u) => ({ mediaUrl: u, kind: "image", title: u });
 const run = (segs, o = {}) => enforceVariety(segs, { fps: FPS, ...o });
 
 test("the repeat rule is one set of numbers, and the critic reads the same ones", async () => {
-  assert.deepEqual({ ...REPEAT_RULE }, { limit: 3, windowSeconds: 600, windowMax: 3 });
+  assert.deepEqual({ ...REPEAT_RULE }, { limit: 3, windowSeconds: 600, floorSeconds: 60, windowMax: 3 });
   const { STANDARD } = await import("../../render/critic.mjs");
   assert.equal(STANDARD.repeatLimit, REPEAT_RULE.limit);
   assert.equal(STANDARD.repeatWindow, REPEAT_RULE.windowSeconds);
@@ -102,6 +102,48 @@ test("when the film truly has few pictures the uses are spread, one picture neve
   assert.ok(u.maxUses <= 6, `no picture carries the film (most used ${u.maxUses})`);
   assert.equal(u.backToBack, 0);
   assert.equal(u.distinct, 5);
+});
+
+test("F1: no picture twice within 60 s — a 30-shot fixture goes from 15 returns to 0", () => {
+  // 30 shots of 4 s (120 s), 6 pictures picked by the picture step and 9 more the chapter kept: 15 distinct for 30 shots.
+  const segs = Array.from({ length: 30 }, (_, i) => seg(`SC${i + 1}-1`, `p${i % 6}`, i * 4));
+  const pool = Array.from({ length: 9 }, (_, i) => video(`q${i + 1}`));
+  // floorSeconds: 0 is exactly what the builder did before F1 (the long window was relaxed to nothing).
+  const before = run(segs, { pool, rule: { ...REPEAT_RULE, floorSeconds: 0 } });
+  const after = run(segs, { pool });
+  assert.equal(repeatsWithin(segs), 24, "the picture plan itself shows 6 pictures again and again");
+  assert.equal(repeatsWithin(before.video), 15, "what the builder allowed before F1");
+  assert.equal(repeatsWithin(after.video), 0, "nothing comes back inside 60 s when the film has enough pictures");
+  assert.equal(after.report.windowRepeats.before, 24);
+  assert.equal(after.report.windowRepeats.after, 0);
+  assert.equal(after.report.windowRepeats.seconds, 60);
+  assert.equal(after.report.unresolved.length, 0);
+  // The long window may still be relaxed, but only for a picture that has been off screen for 60 s.
+  for (const v of after.video) {
+    const earlier = after.video.filter((x) => x.url === v.url && Number(x.start) < Number(v.start));
+    for (const x of earlier) assert.ok(Number(v.start) - Number(x.start) >= 60, `${v.url} returns ${Number(v.start) - Number(x.start)} s after ${x.start} s`);
+  }
+});
+
+test("F1: when a picture must come back, it comes back from another framing, never the same frames", () => {
+  // Two 60 s clips carry 10 shots: the rule allows 3 uses each, so two shots per clip must return inside 60 s.
+  const segs = Array.from({ length: 10 }, (_, i) => seg(`SC${i + 1}-1`, i % 2 ? "b" : "a", i * 4, 4));
+  const durations = new Map([["a", 60], ["b", 60]]);
+  const before = run(segs, { durations, rule: { ...REPEAT_RULE, floorSeconds: 0 } });
+  const after = run(segs, { durations });
+  assert.equal(after.report.replaced.reframe >= 4, true, `reframed ${after.report.replaced.reframe} returning shots`);
+  assert.ok(before.report.replaced.reframe === 0);
+  // Every showing of a clip starts at its own window: no two uses share the same frames.
+  /** @type {Map<string, [number, number][]>} */
+  const windows = new Map();
+  for (const v of after.video) {
+    const at = Number(v.sourceIn ?? 0);
+    const made = windows.get(v.url) ?? [];
+    assert.equal(made.some(([a, b]) => at < b && at + 4 > a), false, `${v.url} at ${v.start} s repeats frames ${at}-${at + 4}`);
+    made.push([at, at + 4]);
+    windows.set(v.url, made);
+  }
+  assert.equal(repeatsWithin(after.video), 8, "with two clips and ten shots the repeats cannot be zero; they are reframed, and the number stays honest");
 });
 
 test("heldFrom: the pick the rule allows beats the nearest; then the least used; then the nearest", () => {

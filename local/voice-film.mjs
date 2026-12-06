@@ -32,6 +32,7 @@
  */
 import { archiveTally, sourcesLine } from "../engine/src/open-archives.mjs";
 import { timedCachedFetch } from "../render/search-cache.mjs";
+import { REPEAT_RULE, repeatsWithin } from "../engine/src/footage-variety.mjs";
 import { retryOnce } from "../engine/src/stage-budget.mjs";
 import { checkJit } from "../engine/src/jit-context.mjs";
 import { identifyMotif, motifPlacements } from "../engine/src/progress-motif.mjs";
@@ -881,6 +882,14 @@ export async function pictures(o) {
     planMessages.push(msg("voice.crew", { ran: crew.agents.filter((/** @type {any} */ a) => a.ran).length, found: crew.agents.reduce((/** @type {number} */ n, /** @type {any} */ a) => n + (a.found ?? 0), 0), title: crew.packaging.title, chapters: crew.packaging.chapters.length }));
   }
   if (r.chapterMedia && !resume?.pictures) await writeFile(join(o.out, "media-C1.json"), JSON.stringify(r.chapterMedia, null, 1));
+  // F1: the 60 s floor is reported at the picture plan of every voice film, so the run's own log says how many pictures
+  // the timeline builder will have to replace (engine/src/footage-variety.mjs enforceVariety does it, never the same frames).
+  if (!resume?.pictures && Array.isArray(r.chapterMedia?.shots)) {
+    const planned = r.chapterMedia.shots.map((/** @type {any} */ s, /** @type {number} */ i) => ({ start: Number.isFinite(Number(s.start)) ? Number(s.start) : i * 4, url: s.pick?.mediaUrl ?? null }));
+    const again = repeatsWithin(planned, REPEAT_RULE.floorSeconds);
+    if (again) console.log(`- picture plan: ${again} picture(s) come back inside ${REPEAT_RULE.floorSeconds} s; the timeline builder replaces them with the next-best picture, or another framing of the same clip.`);
+    await writeFile(join(o.out, "picture-repeats.json"), JSON.stringify({ seconds: REPEAT_RULE.floorSeconds, repeats: again, shots: planned.length }, null, 1));
+  }
   // The plan record, never pictures.json: that file belongs to the owner's links, and a plan written there made the
   // renderer read "kind", "plan", "findings", "media" and "changedByBrain" as five shot ids whose links failed.
   await writeFile(join(o.out, "pictures-plan.json"), JSON.stringify({ kind: "narration", plan: r.plan, findings: r.findings, media: r.media, changedByBrain: r.changedByBrain, shotScript: r.shotScript ?? null, pictures: r.pictures ?? null, refusals: r.refusals ?? null }, null, 1));
