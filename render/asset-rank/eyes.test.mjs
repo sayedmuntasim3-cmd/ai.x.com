@@ -112,3 +112,11 @@ test("eyesGate: a trusted candidate is verified without a look; the model is nev
   assert.equal(r.stats.trusted, 1);
   assert.ok(!asked.some((i) => i.id.includes("bank1")));
 });
+
+test("T3: a model No does not overrule a record that names the subject; a hard finding still refuses", () => {
+  const rec = { title: "Hyatt Regency walkway collapse", caption: "Kansas City", year: "1981" };
+  assert.equal(decide({ ok: true, yn: "No.", kind: "A hotel lobby." }, "the Hyatt Regency walkway", rec).ok, true);
+  assert.equal(decide({ ok: true, yn: "No.", kind: "A hotel lobby." }, "the Hyatt Regency walkway", rec).category, "record");
+  assert.equal(decide({ ok: true, yn: "No.", kind: "A hotel lobby." }, "the Hyatt Regency walkway", { title: "Orchid specimen" }).ok, false, "a record that does not name it changes nothing");
+  assert.equal(decide({ ok: true, yn: "No.", kind: "Logo." }, "the Hyatt Regency walkway", rec).ok, false, "a logo is still refused");
+});

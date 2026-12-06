@@ -17,6 +17,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { goodBonus, isKnownGood, remember } from "../picture-memory.mjs";
+import { namesLine } from "../../engine/src/picture-engine.mjs";
 
 const run = promisify(execFile);
 
@@ -53,10 +54,13 @@ export function parseYesNo(text) {
 
 /**
  * The verdict on one picture from the model's two short answers.
+ * T3: a model "No" never overrules the picture's own record. When the record (title, caption, date) names the subject, the picture
+ * counts as a match (category "record"); the model may still refuse only a hard finding (flag, filler, people, text, logo).
  * @param {{ yn?: string, kind?: string, ok?: boolean }} look @param {string} subject what the film's line or topic is about
+ * @param {{ title?: string | null, caption?: string | null, year?: string | number | null } | null} [record]
  * @returns {{ ok: boolean | null, category: string, reason: string, yes: boolean | null }}
  */
-export function decide(look, subject) {
+export function decide(look, subject, record = null) {
   if (!look || look.ok === false) return { ok: null, category: "unknown", reason: "the model could not read the picture", yes: null };
   const kind = String(look.kind ?? "").replace(/\s+/g, " ").trim();
   const yes = parseYesNo(look.yn ?? "");
@@ -65,6 +69,7 @@ export function decide(look, subject) {
     if (r.test.test(kind) && !r.unless.test(about)) return { ok: false, category: r.category, reason: `shows ${kind.toLowerCase()} (${r.category})`, yes: false };
   }
   if (bareWater(kind) && !/\b(sea|ocean|wave|beach|coast|water|shore|offshore|flood|tsunami)\b/i.test(about)) return { ok: false, category: "filler", reason: `shows ${kind.toLowerCase()} (filler)`, yes: false };
+  if (yes === false && record && namesLine({ title: `${record.title ?? ""} ${record.caption ?? ""} ${record.year ?? ""}` }, about) === true) return { ok: true, category: "record", reason: "its own record names the subject; the model's No is a doubt", yes: true };
   if (yes === false) return { ok: false, category: "mismatch", reason: `does not show the subject; it shows ${kind.toLowerCase() || "something else"}`, yes: false };
   return { ok: true, category: yes === true ? "verified" : "unread", reason: yes === true ? `shows the subject (${kind.toLowerCase()})` : `no clear answer; shows ${kind.toLowerCase()}`, yes };
 }
@@ -145,7 +150,7 @@ export async function eyesGate(plan, o) {
     for (const [id, { st, x }] of owner) {
       const look = got.get(id);
       const subject = o.subjectOf(st.p.s);
-      const v = decide(look ?? { ok: false }, subject);
+      const v = decide(look ?? { ok: false }, subject, x.c);
       st.tried += 1;
       if (v.ok === null) { stats.unread += 1; st.unreads += 1; continue; }
       stats.checked += 1;
@@ -154,7 +159,7 @@ export async function eyesGate(plan, o) {
       // A small local model cannot tell WHICH hotel or bridge a picture shows: its "does not show the subject" is a doubt,
       // not a fact, and written down it refused 449 pictures of the next Hyatt film before anyone looked (run 47484258816,
       // 0 of 104 shots got a picture). Only its yes and its hard findings (flag, filler, people, text, logo) are remembered.
-      if (memory && v.category !== "mismatch") remember(memory, { url, topic: o.topic, beat: String(st.p.s.sentence ?? ""), yes: v.ok, reason: v.reason });
+      if (memory && v.category !== "mismatch" && v.category !== "record") remember(memory, { url, topic: o.topic, beat: String(st.p.s.sentence ?? ""), yes: v.ok, reason: v.reason });
       if (v.ok) { st.verified = x; continue; }
       stats.rejected += 1;
       st.rejects += 1;
