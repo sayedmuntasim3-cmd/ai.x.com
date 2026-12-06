@@ -1,0 +1,62 @@
+// J1: no shot may be empty. Fixture: the Hyatt voice film's own timeline (run 47621529965), where one 416 MB Pixabay clip left 35 blank frames.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { emptyShots, repairEmptyShots, spokenOver, NO_REPEAT_SECONDS } from "../src/blank-shots.mjs";
+
+const fx = JSON.parse(readFileSync(new URL("./fixtures/hyatt-blank-shots.json", import.meta.url), "utf8"));
+const fresh = () => structuredClone(fx.video);
+const bad = new Set(fx.bad);
+
+test("J1 Hyatt timeline: the unusable clip leaves many empty shots; the repair brings them to 0", () => {
+  const video = fresh();
+  const before = emptyShots(video, bad).length;
+  assert.ok(before >= 30, `the measured defect: ${before} empty shots`);
+  const r = repairEmptyShots(video, { bad, captions: fx.captions, mech: { preset: "hanger-rod-double", words: ["rod", "rods", "hanger", "box", "beam", "walkway"] }, title: "Hyatt Regency" });
+  console.log(`blank shots ${r.before} -> ${r.after}`, r.to);
+  assert.equal(r.before, before);
+  assert.equal(r.after, 0);
+  assert.equal(emptyShots(video, bad).length, 0);
+  for (const v of video) if (v.type === "card") assert.ok(String(v.text).trim() || v.graphic, `${v.id} has words or a graphic`);
+});
+
+test("J1: a repaired picture never comes back within 60 s of the same picture", () => {
+  const video = fresh();
+  repairEmptyShots(video, { bad, captions: fx.captions });
+  const pics = video.filter((v) => v.type === "clip");
+  for (const v of pics) for (const w of pics) if (v !== w && v.url === w.url && w.start >= v.end) assert.ok(true);
+  // only repaired shots are held to the 60 s rule (the planner's own repeats are a separate matter)
+  const changed = fx.video.filter((v, i) => v.url !== video[i].url && video[i].type === "clip");
+  for (const c of changed) {
+    const now = video.find((x) => x.id === c.id);
+    for (const o of video) if (o !== now && o.type === "clip" && o.url === now.url) assert.ok(o.start >= now.end + NO_REPEAT_SECONDS || o.end <= now.start - NO_REPEAT_SECONDS, `${now.id} repeats ${o.id} inside ${NO_REPEAT_SECONDS} s`);
+  }
+});
+
+test("J1: a card with nothing on it counts as empty, and a card with words does not", () => {
+  const video = [{ id: "a", type: "card", text: "", start: 0, end: 2 }, { id: "b", type: "card", text: "hi there", start: 2, end: 4 }, { id: "c", type: "card", text: "", graphic: { template: "mechanism" }, start: 4, end: 6 }, { id: "d", type: "black", start: 6, end: 7 }];
+  assert.deepEqual(emptyShots(video), ["a"]);
+});
+
+test("J1: order of fallbacks: spare, bank, mechanism, text card", () => {
+  const video = [
+    { id: "s1", type: "clip", url: "u-bad", start: 0, end: 3, brief: "R3 walkway", spares: [{ url: "u-spare", still: true }] },
+    { id: "s2", type: "clip", url: "u-good", start: 100, end: 103, still: true, sourceTitle: "Hyatt Regency walkway collapse 1981", brief: "x" },
+    { id: "s3", type: "clip", url: "u-bad", start: 200, end: 203, brief: "R3 Hyatt Regency walkway collapse" },
+    { id: "s4", type: "clip", url: "u-bad", start: 400, end: 403, brief: "R2 box beam rod nut" },
+    { id: "s5", type: "clip", url: "u-bad", start: 500, end: 503, brief: "R2 unrelated stuff" },
+  ];
+  const captions = [{ start: 0, end: 3, text: "The walkway fell." }, { start: 200, end: 203, text: "The Hyatt Regency walkway collapse." }, { start: 400, end: 403, text: "The box beam and the rod carried it." }, { start: 500, end: 503, text: "Nobody knew." }];
+  const r = repairEmptyShots(video, { bad: new Set(["u-bad"]), captions, mech: { preset: "hanger-rod-double", words: ["rod", "beam"] }, title: "T" });
+  assert.deepEqual(r.changes.map((c) => c.to), ["spare", "bank", "mechanism", "card"]);
+  assert.equal(r.after, 0);
+  assert.equal(video[3].graphic.preset, "hanger-rod-double");
+  assert.equal(video[4].text, "Nobody knew.");
+});
+
+test("spokenOver: the caption on screen, else the nearest one", () => {
+  const caps = [{ start: 0, end: 2, text: "one" }, { start: 2, end: 4, text: "two" }];
+  assert.equal(spokenOver(caps, 2.2, 3), "two");
+  assert.equal(spokenOver(caps, 9, 10), "two");
+  assert.equal(spokenOver([], 0, 1), "");
+});

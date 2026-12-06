@@ -1,0 +1,117 @@
+/**
+ * J1: no shot may ever be empty.
+ *
+ * Hyatt film 477c6f27 (run 47621529965) had 35 blank beige frames: one Pixabay clip (348144_large.mp4) was 416 MB,
+ * over the downloader's 400 MB limit, so every shot that held it fell to a "stand-in" paper card whose text was empty
+ * (render/fallback-card.mjs finds no quoted words and no title in a held shot). Repair is done BEFORE rendering, from a
+ * list of picture URLs that proved unusable (missing, too big, not decodable):
+ *   1. the shot's own spare picture that is usable;
+ *   2. another on-topic picture from the film's bank not on screen within WINDOW seconds either side;
+ *   3. the topic's mechanism diagram (mechPreset) when the sentence talks about that mechanism;
+ *   4. a designed text card holding the words being spoken (never empty).
+ * Pure: no network, no ffmpeg (render/render-film.mjs measures which URLs are bad).
+ */
+
+/** A picture may not come back within this many seconds. */
+export const NO_REPEAT_SECONDS = 60;
+
+const STOP = new Set("the a an and or of to in on at for by with from as is was were be been it its this that these those his her their our your you we they he she i not no but so if than then into over under about after before during while which who whom what when where why how also just only very more most some any each every other another such own same too can could would should may might will shall do does did done have has had having".split(" "));
+
+/** @param {unknown} s @returns {string[]} the meaningful lower-case words of a text */
+export function topicWords(s) {
+  return [...new Set(String(s ?? "").toLowerCase().replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter((w) => w.length > 2 && !STOP.has(w)))];
+}
+
+/** @param {any} v a timeline shot @returns {boolean} true when the shot has a designed graphic or words of its own */
+function hasContent(v) {
+  return Boolean(String(v.text ?? "").trim() || v.graphic || v.map || v.chart || v.split?.length || v.counter || v.highlight);
+}
+
+/**
+ * The shots that would render as an empty frame: a picture whose file is unusable, or a card with nothing on it.
+ * @param {any[]} video @param {Set<string>} [bad] URLs that proved unusable
+ * @returns {string[]} shot ids
+ */
+export function emptyShots(video, bad = new Set()) {
+  return (video ?? []).filter((v) => v && v.type !== "black" && ((v.type === "clip" && v.url && bad.has(String(v.url))) || (v.type === "card" && !hasContent(v)))).map((v) => String(v.id));
+}
+
+/** The words spoken over a shot's seconds. @param {any[] | undefined} captions @param {number} from @param {number} to */
+export function spokenOver(captions, from, to) {
+  const mid = (from + to) / 2;
+  const hit = (captions ?? []).find((c) => mid >= Number(c.start) && mid < Number(c.end)) ?? (captions ?? []).reduce((best, c) => (best && Math.abs((best.start + best.end) / 2 - mid) < Math.abs((c.start + c.end) / 2 - mid) ? best : c), null);
+  return String(hit?.text ?? "").replace(/\s+/g, " ").trim();
+}
+
+/**
+ * Repair every shot that would be empty. Mutates `video` in place and returns what it did.
+ * @param {any[]} video
+ * @param {{ bad?: Set<string>, captions?: any[], mech?: { preset: string, words: string[] } | null, title?: string, window?: number, minOverlap?: number }} [o]
+ * @returns {{ before: number, after: number, to: Record<string, number>, changes: { id: string, to: string, url?: string }[] }}
+ */
+export function repairEmptyShots(video, o = {}) {
+  const bad = o.bad ?? new Set();
+  const window = o.window ?? NO_REPEAT_SECONDS;
+  const minOverlap = o.minOverlap ?? 1;
+  const before = emptyShots(video, bad);
+  /** @type {{ id: string, to: string, url?: string }[]} */
+  const changes = [];
+  const worst = new Set(before);
+  const picture = (/** @type {any} */ v) => v.type === "clip" && v.url && !bad.has(String(v.url));
+  // The bank: every distinct usable picture the film already holds, with the words that describe it.
+  /** @type {Map<string, any>} */
+  const bank = new Map();
+  for (const v of video) if (picture(v) && !worst.has(String(v.id)) && !bank.has(String(v.url))) bank.set(String(v.url), { url: String(v.url), still: Boolean(v.still), sourcePageUrl: v.sourcePageUrl ?? null, licence: v.licence ?? null, title: String(v.sourceTitle ?? ""), relevance: Number(v.relevance), words: new Set(topicWords(`${v.sourceTitle ?? ""} ${String(v.sourcePageUrl ?? "").replace(/^https?:\/\/[^/]+/, "").replace(/[-_/]/g, " ")}`)) });
+  const mechAt = video.filter((v) => v.graphic?.template === "mechanism").map((v) => Number(v.start));
+  for (const v of video) {
+    if (!worst.has(String(v.id))) continue;
+    const said = spokenOver(o.captions, Number(v.start), Number(v.end)) || String(v.text ?? "");
+    const need = new Set(topicWords(`${said} ${String(v.brief ?? "").replace(/^R\d\s+/, "")}`));
+    const usedNear = (/** @type {string} */ url) => video.some((x) => x !== v && picture(x) && String(x.url) === url && Number(x.start) < Number(v.end) + window && Number(x.end) > Number(v.start) - window);
+    // 1. the shot's own spare
+    const spare = (v.spares ?? []).find((/** @type {any} */ s) => s?.url && !bad.has(String(s.url)) && !usedNear(String(s.url)));
+    let done = false;
+    if (spare) {
+      Object.assign(v, { type: "clip", shotType: v.shotType === "kinetic-type" || v.shotType === "diagram" ? "archival-video" : v.shotType, url: spare.url, sourcePageUrl: spare.sourcePageUrl ?? null, licence: spare.licence ?? null, sourceIn: 0, still: Boolean(spare.still), held: false });
+      if (!spare.still) delete v.still;
+      changes.push({ id: String(v.id), to: "spare", url: spare.url });
+      done = true;
+    }
+    // 2. another picture of the bank that speaks of the same things (title/page words share a topic word with the line) and is not on screen near this shot
+    if (!done) {
+      let best = null; let bestScore = 0;
+      for (const c of bank.values()) {
+        if (usedNear(c.url)) continue;
+        let overlap = 0; for (const w of c.words) if (need.has(w)) overlap += 1;
+        if (overlap < minOverlap) continue;
+        const score = overlap + (Number.isFinite(c.relevance) ? c.relevance : 0);
+        if (score > bestScore) { best = c; bestScore = score; }
+      }
+      if (best) {
+        Object.assign(v, { type: "clip", shotType: v.shotType === "kinetic-type" || v.shotType === "diagram" ? "archival-video" : v.shotType, url: best.url, sourcePageUrl: best.sourcePageUrl, licence: best.licence, sourceTitle: best.title, sourceIn: 0, still: best.still, held: false });
+        if (!best.still) delete v.still;
+        changes.push({ id: String(v.id), to: "bank", url: best.url });
+        done = true;
+      }
+    }
+    if (done) continue;
+    // 3. the topic's mechanism diagram, when this line talks about the mechanism and no diagram ran in the last 25 s
+    const words = topicWords(said);
+    const mechHit = o.mech?.words?.some((w) => words.includes(w)) ?? false;
+    const text = said || String(o.title ?? "").trim() || "Engineering disasters";
+    const clear = { type: "card", url: null, sourcePageUrl: null, licence: null, motion: "none", still: undefined, spares: undefined, held: false, sourceTitle: undefined, text };
+    if (o.mech && mechHit && !mechAt.some((t) => Math.abs(t - Number(v.start)) < 25)) {
+      Object.assign(v, clear, { shotType: "diagram", graphic: { template: "mechanism", preset: o.mech.preset } });
+      mechAt.push(Number(v.start));
+      changes.push({ id: String(v.id), to: "mechanism" });
+      continue;
+    }
+    // 4. a designed text card with the words being spoken
+    Object.assign(v, clear, { shotType: "kinetic-type" });
+    changes.push({ id: String(v.id), to: "card" });
+  }
+  /** @type {Record<string, number>} */
+  const to = {};
+  for (const c of changes) to[c.to] = (to[c.to] ?? 0) + 1;
+  return { before: before.length, after: emptyShots(video, bad).length, to, changes };
+}

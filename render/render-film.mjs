@@ -52,6 +52,9 @@ import { cutBriefs, renderCuts } from "./cuts.mjs";
 import { renderThumbnails, thumbnailBriefs } from "./thumbnails.mjs";
 import { mergePartStats } from "./part-stats.mjs";
 import { applyStandInCard } from "./fallback-card.mjs";
+import { isBlankSegment } from "./blank-check.mjs";
+import { repairEmptyShots, emptyShots, spokenOver } from "../engine/src/blank-shots.mjs";
+import { PACK_MECH } from "./graphics/pack-mechanism.mjs";
 import { bestWindow, probeClipWindow, safeClipWindow } from "./clip-probe.mjs";
 import { clipsLine, footageUse } from "../engine/src/footage-variety.mjs";
 import { slateShare } from "../engine/src/clip-black.mjs";
@@ -538,6 +541,33 @@ export async function renderFilm(o) {
   // No empty black card as filler: a plain text card holds the nearest picture instead, moving (the words stay in the captions).
   // A card the browser will draw as a designed graphic (kinetic type, a diagram, a quote) is kept: it IS the picture.
   const willDraw = o.graphics !== false && Boolean(loadPlaywright());
+  // J1: no empty shot. Every picture is downloaded and decoded BEFORE any shot is drawn; the ones that cannot be used (missing, over
+  // the size limit, not decodable) are replaced by another on-topic picture from the film's bank, the mechanism diagram, or a designed
+  // text card with the spoken words (engine/src/blank-shots.mjs). Hyatt film 477c6f27 had 35 blank frames from one 416 MB clip.
+  if (!o.joinParts) {
+    const dlPre = o.fetchClip ?? ((/** @type {string} */ url) => downloadClip(url, dirs.clips));
+    const urls = [...new Set(t.video.filter((/** @type {any} */ v) => v.type === "clip" && v.url).map((/** @type {any} */ v) => String(v.url)))];
+    /** @type {Set<string>} */
+    const bad = new Set();
+    /** @type {Map<string, string>} */
+    const why = new Map();
+    await pool(urls, 4, async (url) => {
+      try {
+        const f = await dlPre(url);
+        const still = /\.(jpe?g|png|webp|tiff?)(?:$|[?#])/i.test(new URL(url, "file:///x").pathname);
+        await run(ffmpeg, ["-v", "error", "-i", f, ...(still ? [] : ["-t", "1"]), "-frames:v", "1", "-f", "null", "-"]);
+      } catch (error) {
+        bad.add(url);
+        why.set(url, String(error instanceof Error ? error.message : error).slice(0, 120));
+      }
+    });
+    const presetOf = t.video.map((/** @type {any} */ v) => v.graphic?.preset).find((/** @type {any} */ p) => p && p in PACK_MECH);
+    const mech = presetOf ? { preset: String(presetOf), words: /** @type {any} */ (PACK_MECH)[presetOf].words } : null;
+    const fixed = repairEmptyShots(t.video, { bad, captions: t.captions, mech, title: String(t.title ?? "") });
+    const sum = { unusablePictures: bad.size, emptyBefore: fixed.before, emptyAfter: fixed.after, repaired: fixed.to };
+    /** @type {any} */ (t).blankShots = sum;
+    if (fixed.before) { log(`Blank shots: ${fixed.before} -> ${fixed.after} (${Object.entries(fixed.to).map(([k, n]) => `${k} ${n}`).join(", ")}); unusable: ${[...bad].map((u) => `${u.slice(-50)} (${why.get(u)})`).join("; ")}`); t.notes?.push?.(`J1: ${fixed.before} shot(s) would have been empty (unusable picture files); repaired: ${JSON.stringify(fixed.to)}.`); }
+  }
   const heldCards = holdOverCards(t.video, { kinetic: Boolean(o.oneTrack), keep: (/** @type {any} */ v) => willDraw && Boolean(graphicFor(v, { counterParts })) });
   if (heldCards.length) log(`Picture taste: ${heldCards.length} plain text card(s) now hold the nearest picture (${heldCards.slice(0, 6).join(", ")}).`);
   const font = o.fontFile ?? FONT_CANDIDATES.find((f) => existsSync(f));
@@ -644,8 +674,13 @@ export async function renderFilm(o) {
   /** @type {Promise<any> | null} */
   let browser = null;
   try {
+  // J1 gate: after the shots are drawn each one is measured; a blank one becomes a designed text card with the spoken words and is drawn again.
+  /** @type {Set<number> | null} */
+  let only = null;
+  for (let pass = 0; pass < 2; pass += 1) {
   await pool(o.joinParts ? [] : t.video, limit, async (v, i) => {
     if (i < first || i >= range.end) return;
+    if (only && !only.has(i)) return;
     // v: bump whenever the way a shot is drawn changes, so cached shots from an older look are redone.
     // The Edit Director's moves join the key only when a shot has them, so every other cached shot stays valid.
     const moves = { ...(v.punchIns?.length || v.shakes?.length ? { punchIns: v.punchIns ?? [], shakes: v.shakes ?? [] } : {}), ...(v.fileHash ? { file: v.fileHash } : {}), ...(v.chart ? { chart: v.chart } : {}), ...(v.highlight ? { highlight: v.highlight } : {}), ...(v.still && v.frame ? { frame: v.frame } : {}), ...(v.still && v.focus ? { focus: v.focus } : {}), ...(v.moment ? { moment: [v.moment.template, v.moment.data, Math.round((v.moment.at - v.start) * 100), Math.round(v.moment.seconds * 100), 2] } : {}), ...(v.still && v.move ? { move: [v.move.kind, v.move.amount, v.move.dir, v.move.ease, v.move.why.startsWith("reduced")] } : {}) };
@@ -752,6 +787,7 @@ export async function renderFilm(o) {
         // Never the renderer's empty dark ground: the shot's own brief goes on the paper card (see
         // render/fallback-card.mjs; the Apollo and Chicago films both had a black frame here).
         applyStandInCard(v);
+        if (!String(v.text ?? "").trim()) v.text = spokenOver(t.captions, Number(v.start), Number(v.end)) || String(t.title ?? "Engineering disasters");
       }
     } else if (type === "clip" && v.url) {
       try {
@@ -789,6 +825,7 @@ export async function renderFilm(o) {
           : `${v.id}: clip could not be downloaded (${error instanceof Error ? error.message : error}); a text card stands in.`);
         type = "card";
         applyStandInCard(v);
+        if (!String(v.text ?? "").trim()) v.text = spokenOver(t.captions, Number(v.start), Number(v.end)) || String(t.title ?? "Engineering disasters");
       }
     }
     break;
@@ -1085,6 +1122,24 @@ export async function renderFilm(o) {
     stats.segmentsRendered += 1;
     if ((stats.segmentsRendered + stats.segmentsCached) % 50 === 0) log(`picture: ${stats.segmentsRendered + stats.segmentsCached}/${t.video.length}`);
   });
+  if (o.joinParts) break;
+  /** @type {number[]} */
+  const blank = [];
+  await pool(t.video.map((_, i) => i).filter((i) => i >= first && i < range.end && t.video[i].type !== "black" && (!only || only.has(i))), 3, async (i) => {
+    const m = await isBlankSegment({ file: segments[i], seconds: Number(t.video[i].frames) / t.fps, ffmpeg }).catch(() => ({ blank: false, detail: -1 }));
+    if (m.blank) blank.push(i);
+  });
+  const gate = /** @type {any} */ (stats);
+  gate.blankShots = { pass: pass + 1, found: blank.length, ids: blank.map((i) => t.video[i].id).slice(0, 40) };
+  if (!blank.length) break;
+  if (pass === 1) { warnings.push(`BLANK SHOTS after the second draw: ${blank.map((i) => t.video[i].id).join(", ")}`); break; }
+  log(`Blank shots found in the render: ${blank.length} (${blank.slice(0, 8).map((i) => t.video[i].id).join(", ")}); drawn again as text cards.`);
+  only = new Set(blank);
+  for (const i of blank) {
+    const v = t.video[i];
+    Object.assign(v, { type: "card", url: null, still: undefined, spares: undefined, motion: "none", shotType: "kinetic-type", graphic: undefined, text: spokenOver(t.captions, Number(v.start), Number(v.end)) || String(t.title ?? "Engineering disasters") });
+  }
+  }
   } finally {
   // On every path (a failed shot included) the browser is closed, so no Chromium outlives the render.
   // A browser that never started was already reported (designed graphics off); closing it must not throw again.
