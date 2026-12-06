@@ -1,0 +1,115 @@
+/**
+ * J2: the picture search is topic-locked.
+ *
+ * Hyatt film 477c6f27 (run 47621529965): of 16 distinct pictures, most were about something else (chairs, a flood, the I-35W bridge,
+ * a Zoom meeting, a Finnish police building, the Hyatt in COLUMBUS). A search result is accepted only when its own words (title,
+ * description, tags, the path of its page) name the film's subject: the topic's entities and place and year, or its failure mechanism.
+ * A line with no such picture gets the mechanism diagram or a designed card, never an off-topic picture.
+ * Data first: the lock is read from a topic pack (title, aliases, first timeline step, mechPreset), so any niche or topic works.
+ * Pure.
+ */
+const STOP = new Set("the a an and or of to in on at for by with from as is was were be this that its it into over under after before during while which who what when where why how not no but their his her our your you we they he she i".split(" "));
+/** Words that say a picture shows the event itself (wreckage, collapse), not only the building. */
+const EVENT = /\b(collaps\w*|disaster|wreck\w*|debris|rubble|rescue|victims?|investigation|failure|failed|fell|fall|crash\w*|catastroph\w*|accident)\b/i;
+/** Words of a failure's structure that no stock picture of "a building" has. */
+const STOCK_ONLY = /\b(chairs?|furniture|meeting|zoom|conference|business|marketing|insurance|leadership|concept|3d|isolated|vector|clipart|logo|icon)\b/i;
+
+/** @param {unknown} s @returns {string[]} lower-case word stems (a trailing s dropped) */
+export function stems(s) {
+  return [...new Set(String(s ?? "").toLowerCase().replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter((w) => w.length > 2 && !STOP.has(w)).map((w) => (w.length > 4 && w.endsWith("s") ? w.slice(0, -1) : w)))];
+}
+
+/**
+ * @typedef {{ entities: string[], place: string[], years: string[], mechanism: string[], phrases: string[] }} TopicLock
+ */
+
+/**
+ * The lock of one topic, from its pack. Null when the pack names nothing to lock on.
+ * @param {any} pack @param {Record<string, { words: string[] }>} [mechs] the failure-mechanism words by preset (render/graphics/pack-mechanism.mjs PACK_MECH)
+ * @returns {TopicLock | null}
+ */
+export function topicLockFor(pack, mechs = {}) {
+  if (!pack) return null;
+  const title = String(pack.title ?? pack.topic ?? "");
+  const aliases = Array.isArray(pack.shotScript?.aliases) ? pack.shotScript.aliases.map(String) : [];
+  const first = String(pack.timeline?.[0]?.text ?? "");
+  const entities = stems([title, ...aliases].join(" "));
+  // "in Kansas City, Missouri": the place the first line of the story names.
+  const placeText = /\b(?:in|at|near|outside)\s+((?:[A-Z][a-z]+)(?:\s+[A-Z][a-z]+){0,2}(?:,\s*[A-Z][a-z]+)?)/.exec(first)?.[1] ?? "";
+  const place = stems(placeText);
+  const years = [...new Set(`${title} ${aliases.join(" ")} ${first}`.match(/\b(?:1[5-9]|20)\d\d\b/g) ?? [])];
+  const mechanism = (mechs[pack.mechPreset]?.words ?? []).map(String);
+  const phrases = [title, ...aliases].map((p) => String(p).toLowerCase().replace(/^the\s+/, "").trim()).filter((p) => p.includes(" "));
+  if (!entities.length && !mechanism.length) return null;
+  return { entities, place, years, mechanism, phrases };
+}
+
+/**
+ * Does this candidate's own text name the film's subject? Returns the verdict and the reason (for the report).
+ * Accepted when: (a) the place AND at least one entity appear; or (b) two entities plus an event word or the year; or (c) two mechanism words plus one entity.
+ * A generic stock word (chairs, meeting, concept ...) never saves a candidate that fails these.
+ * @param {{ title?: string, caption?: string, description?: string, tags?: string[] | string, sourcePageUrl?: string, source?: string }} c
+ * @param {TopicLock | null} lock
+ * @returns {{ ok: boolean, why: string }}
+ */
+export function topicLocked(c, lock) {
+  if (!lock) return { ok: true, why: "no lock" };
+  if (c.source === "topic-pack") return { ok: true, why: "the topic pack's own picture" };
+  const page = String(c.sourcePageUrl ?? "");
+  let path = "";
+  try { path = decodeURIComponent(new URL(page).pathname.replace(/\.(jpe?g|png|webm|ogv|mp4|webp|gif|tiff?)$/i, "")).replace(/[-_/:.]+/g, " "); } catch { path = ""; }
+  const text = [c.title, c.caption, c.description, Array.isArray(c.tags) ? c.tags.join(" ") : c.tags, path].filter(Boolean).join(" ");
+  const have = new Set(stems(text));
+  const hits = lock.entities.filter((e) => have.has(e));
+  const place = lock.place.filter((p) => have.has(p));
+  const mech = lock.mechanism.map((m) => stems(m)[0]).filter((m) => m && have.has(m));
+  const year = lock.years.some((y) => have.has(y));
+  const phrase = lock.phrases.find((p) => text.toLowerCase().includes(p));
+  const event = EVENT.test(text);
+  // A place of the topic is named by all its words ("kansas" and "city"), or by its first (distinctive) word
+  const placed = lock.place.length > 0 && place.length > 0 && (place.length >= 2 || place[0] === lock.place[0]);
+  if (placed && hits.length >= 1) return { ok: true, why: `place ${place.join(" ")} + ${hits.join(" ")}` };
+  if (hits.length >= 2 && (event || year)) return { ok: true, why: `${hits.join(" ")} + ${event ? "the event" : "the year"}` };
+  if (phrase && (placed || event || year)) return { ok: true, why: `"${phrase}" + place/event/year` };
+  if (mech.length >= 2 && hits.length >= 1) return { ok: true, why: `mechanism ${mech.join(" ")} + ${hits.join(" ")}` };
+  return { ok: false, why: STOCK_ONLY.test(text) ? "generic stock picture" : hits.length ? `names ${hits.join(" ")} but not this place, year or event` : "names nothing of this topic" };
+}
+
+/**
+ * The measured share of a timeline's pictures that pass the lock (distinct pictures by url).
+ * @param {any[]} video @param {TopicLock | null} lock
+ * @returns {{ distinct: number, onTopic: number, offTopic: number, share: number, off: { url: string, title: string, why: string }[] }}
+ */
+export function onTopicShare(video, lock) {
+  /** @type {Map<string, any>} */
+  const seen = new Map();
+  for (const v of video ?? []) if (v?.type === "clip" && v.url && !seen.has(String(v.url))) seen.set(String(v.url), v);
+  let on = 0;
+  /** @type {{ url: string, title: string, why: string }[]} */
+  const off = [];
+  for (const [url, v] of seen) {
+    const r = topicLocked({ title: v.sourceTitle, sourcePageUrl: v.sourcePageUrl, source: v.source }, lock);
+    if (r.ok) on += 1; else off.push({ url, title: String(v.sourceTitle ?? ""), why: r.why });
+  }
+  return { distinct: seen.size, onTopic: on, offTopic: seen.size - on, share: seen.size ? Math.round((on / seen.size) * 100) / 100 : 0, off };
+}
+
+/**
+ * Topic-locked search queries for one line: the subject with its place and year ("Hyatt Regency Kansas City 1981"), and the
+ * subject with the mechanism words the line itself says ("Hyatt Regency walkway hanger rod box beam"). They go FIRST.
+ * @param {TopicLock | null} lock @param {string} sentence
+ * @returns {string[]}
+ */
+export function lockQueries(lock, sentence) {
+  if (!lock) return [];
+  const name = lock.phrases[1] ?? lock.phrases[0] ?? lock.entities.slice(0, 2).join(" ");
+  if (!name) return [];
+  const said = new Set(stems(sentence));
+  const mech = lock.mechanism.filter((m) => said.has(stems(m)[0])).slice(0, 3);
+  const placeWords = String(lock.place.length ? lock.place.join(" ") : "").replace(/\bkansa\b/, "kansas");
+  return [...new Set([
+    `${name} ${placeWords} ${lock.years[0] ?? ""}`.replace(/\s+/g, " ").trim(),
+    ...(mech.length ? [`${name} ${mech.join(" ")}`] : []),
+    `${name} ${placeWords} ${lock.entities.find((e) => EVENT.test(e)) ?? "collapse"}`.replace(/\s+/g, " ").trim(),
+  ])];
+}

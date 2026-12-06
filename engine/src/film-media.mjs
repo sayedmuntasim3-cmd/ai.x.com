@@ -19,6 +19,7 @@ import { bankProvider } from "./topic-banks.mjs";
 import { REPEAT_RULE, heldFrom } from "./footage-variety.mjs";
 import { recipeQueryLadder } from "./open-archives-recipes.mjs";
 import { logoSource } from "./logo-source.mjs";
+import { lockQueries, topicLocked } from "./topic-lock.mjs";
 
 /** No clip may appear twice within this many seconds of film time. */
 export const REPEAT_WINDOW_SECONDS = REPEAT_RULE.windowSeconds;
@@ -353,7 +354,7 @@ export function toPick(c) {
  * `done` carries shots settled by an earlier attempt (key: shotKey); they are not searched again. A
  * Cloudflare Worker run may make only 50 requests and a chapter needs more, so the film run saves the
  * settled shots and the next run (a fresh one) searches only the rest (film 70577b9b, 20 Nov 2026).
- * @param {{ chapter: string, markdown: string, providers: MediaProvider[], history?: ReturnType<typeof createUseHistory>, limiter?: ReturnType<typeof createRateLimiter>, kind?: MediaKind, maxWaitMs?: number, timeoutMs?: number, sleep?: (ms: number) => Promise<void>, judge?: MediaJudge, done?: Record<string, ShotMedia>, wholeWord?: boolean, reachable?: (url: string) => Promise<boolean>, concurrency?: number, topic?: string, subject?: string, holdWeak?: boolean, heard?: Record<string, string>, log?: (line: string) => void, deadlineMs?: number, warmBudgetMs?: number, judgeTimeoutMs?: number, heartbeatMs?: number, clock?: () => number }} o
+ * @param {{ lock?: import("./topic-lock.mjs").TopicLock | null, chapter: string, markdown: string, providers: MediaProvider[], history?: ReturnType<typeof createUseHistory>, limiter?: ReturnType<typeof createRateLimiter>, kind?: MediaKind, maxWaitMs?: number, timeoutMs?: number, sleep?: (ms: number) => Promise<void>, judge?: MediaJudge, done?: Record<string, ShotMedia>, wholeWord?: boolean, reachable?: (url: string) => Promise<boolean>, concurrency?: number, topic?: string, subject?: string, holdWeak?: boolean, heard?: Record<string, string>, log?: (line: string) => void, deadlineMs?: number, warmBudgetMs?: number, judgeTimeoutMs?: number, heartbeatMs?: number, clock?: () => number }} o
  * log: progress lines (every 10 shots, a heartbeat); warmBudgetMs: the 12-way first pass stops starting shots after this long (default 20 min), the film-order pass asks the rest live.
  * heard: the narration of each scene (key: scene id); with it every shot is searched by the named things of its sentence first.
  * @returns {Promise<ChapterMedia>}
@@ -380,7 +381,9 @@ export async function chapterMedia(o) {
     // Named things first (done in code, after the brain): the film's subject plus the people, craft, places and years of the shot's own sentence.
     const subject = o.subject || subjectOf(o.topic ?? "");
     const nq = o.heard ? namedQueries({ sentence: o.heard[shot.scene] ?? shot.description, subject, queries: own }) : null;
-    const queries = nq?.queries.length ? [...new Set([...nq.queries, ...ladder])] : ladder;
+    // J2: the topic's own place/year/mechanism queries go before every other query (engine/src/topic-lock.mjs).
+    const locked = o.lock ? lockQueries(o.lock, o.heard?.[shot.scene] ?? shot.description) : [];
+    const queries = [...new Set([...locked, ...(nq?.queries.length ? [...nq.queries, ...ladder] : ladder)])];
     const named = Boolean(nq?.named);
     /** @type {ShotMedia} */
     const row = { ...shot, status: queries.length ? "missing" : "no-query", query: null, pick: null, alternates: [], trace: [] };
@@ -399,6 +402,11 @@ export async function chapterMedia(o) {
       // Every candidate here passed its item-level rights check inside fetchShotMedia.
       // A broadcaster's footage carries the station's logo in a corner (the critic blocks it later): refused here, at selection.
       const free = found.candidates.filter((c) => c.rights.allowed && FREE_LICENCES.includes(c.rights.licenseId) && !logoSource(/** @type {any} */ (c)) && (!o.wholeWord || (named ? isRelevant(query, c.title) : titleHasWords(c.title, query))));
+      // J2: a picture that does not name the film's subject is never shown (a diagram or card is better than an off-topic picture).
+      if (o.lock) {
+        const off = free.filter((c) => !topicLocked(/** @type {any} */ (c), o.lock ?? null).ok);
+        if (off.length) { row.trace.push({ query, provider: "topic-lock", outcome: "off-topic", returned: off.length, allowed: 0 }); for (const c of off) free.splice(free.indexOf(c), 1); }
+      }
       // A clip too short to show is not footage: try the next query/provider. Among the rest, a clip at
       // least as long as the shot comes first, so a long shot is not filled by a 2-second clip that repeats.
       const shotSeconds = Math.max(0, shot.end - shot.start);

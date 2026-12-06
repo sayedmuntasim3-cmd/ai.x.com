@@ -44,19 +44,62 @@ export function spokenOver(captions, from, to) {
 }
 
 /**
+ * The shots that show a picture the viewer saw less than `window` seconds ago, with another picture in between (a hold of
+ * one picture over contiguous shots is one use, not a return).
+ * @param {any[]} video @param {number} [window] @param {Set<string>} [bad]
+ * @returns {string[]} shot ids
+ */
+export function returnsInWindow(video, window = NO_REPEAT_SECONDS, bad = new Set()) {
+  /** @type {Map<string, { end: number, last: number }>} */
+  const seen = new Map();
+  /** @type {string[]} */
+  const out = [];
+  let prev = "";
+  let flagged = false;
+  (video ?? []).forEach((v, i) => {
+    if (!v || v.type !== "clip" || !v.url || bad.has(String(v.url))) { prev = ""; flagged = false; return; }
+    const u = String(v.url);
+    const was = seen.get(u);
+    // A return, and the rest of the hold that follows it (those shots go with it).
+    const runOn = prev === u && flagged;
+    const back = Boolean(was && prev !== u && Number(v.start) - was.end < window);
+    if (back || runOn) out.push(String(v.id));
+    flagged = back || runOn;
+    seen.set(u, { end: Number(v.end), last: i });
+    prev = u;
+  });
+  return out;
+}
+
+/**
  * Repair every shot that would be empty. Mutates `video` in place and returns what it did.
  * @param {any[]} video
- * @param {{ bad?: Set<string>, captions?: any[], mech?: { preset: string, words: string[] } | null, title?: string, window?: number, minOverlap?: number }} [o]
- * @returns {{ before: number, after: number, to: Record<string, number>, changes: { id: string, to: string, url?: string }[] }}
+ * @param {{ bad?: Set<string>, noReturns?: boolean, captions?: any[], mech?: { preset: string, words: string[] } | null, title?: string, window?: number, minOverlap?: number }} [o]
+ * @returns {{ before: number, after: number, returnsBefore: number, returnsAfter: number, to: Record<string, number>, changes: { id: string, to: string, url?: string }[] }}
  */
 export function repairEmptyShots(video, o = {}) {
+  const first = repairOnce(video, o);
+  // A repair can turn a run of one picture into a return (A A A -> A card A): go again until nothing comes back, at most 4 times.
+  for (let pass = 1; pass < 4 && o.noReturns && returnsInWindow(video, o.window ?? NO_REPEAT_SECONDS, o.bad ?? new Set()).length; pass += 1) {
+    const more = repairOnce(video, o);
+    first.changes.push(...more.changes);
+    for (const [k, n] of Object.entries(more.to)) first.to[k] = (first.to[k] ?? 0) + n;
+    first.returnsAfter = more.returnsAfter;
+    first.after = more.after;
+  }
+  return first;
+}
+
+/** @param {any[]} video @param {any} o */
+function repairOnce(video, o) {
   const bad = o.bad ?? new Set();
   const window = o.window ?? NO_REPEAT_SECONDS;
   const minOverlap = o.minOverlap ?? 1;
   const before = emptyShots(video, bad);
+  const returns = o.noReturns ? returnsInWindow(video, window, bad) : [];
   /** @type {{ id: string, to: string, url?: string }[]} */
   const changes = [];
-  const worst = new Set(before);
+  const worst = new Set([...before, ...returns]);
   const picture = (/** @type {any} */ v) => v.type === "clip" && v.url && !bad.has(String(v.url));
   // The bank: every distinct usable picture the film already holds, with the words that describe it.
   /** @type {Map<string, any>} */
@@ -97,7 +140,7 @@ export function repairEmptyShots(video, o = {}) {
     if (done) continue;
     // 3. the topic's mechanism diagram, when this line talks about the mechanism and no diagram ran in the last 25 s
     const words = topicWords(said);
-    const mechHit = o.mech?.words?.some((w) => words.includes(w)) ?? false;
+    const mechHit = o.mech?.words?.some((/** @type {string} */ w) => words.includes(w)) ?? false;
     const text = said || String(o.title ?? "").trim() || "Engineering disasters";
     const clear = { type: "card", url: null, sourcePageUrl: null, licence: null, motion: "none", still: undefined, spares: undefined, held: false, sourceTitle: undefined, text };
     if (o.mech && mechHit && !mechAt.some((t) => Math.abs(t - Number(v.start)) < 25)) {
@@ -113,5 +156,5 @@ export function repairEmptyShots(video, o = {}) {
   /** @type {Record<string, number>} */
   const to = {};
   for (const c of changes) to[c.to] = (to[c.to] ?? 0) + 1;
-  return { before: before.length, after: emptyShots(video, bad).length, to, changes };
+  return { before: before.length, after: emptyShots(video, bad).length, returnsBefore: returns.length, returnsAfter: o.noReturns ? returnsInWindow(video, window, bad).length : 0, to, changes };
 }
