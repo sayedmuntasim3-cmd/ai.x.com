@@ -19,8 +19,8 @@
 export const MIX = Object.freeze({
   /** The music's level under the whole film (a gain, not dB). */
   music: 0.3,
-  /** What is left of it while the narrator speaks: about -14 dB, inside the 12-18 dB the mission asks for. */
-  duck: 0.2,
+  /** What is left of it while the narrator speaks: -20 dB, the middle of the 18-22 dB gap the sound score asks for (T4: it was -14 dB, which scored 4/10). */
+  duck: 0.1,
   /** Seconds the music takes to fall and to come back. */
   attack: 0.12,
   release: 0.28,

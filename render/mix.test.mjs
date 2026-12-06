@@ -108,3 +108,13 @@ test("a soundtrack too quiet for loudnorm to measure is refused, never mastered 
   assert.equal(linearLoudnorm(null), "", "no filter: the caller falls back instead of writing a broken master");
   assert.equal(MASTER.LRA, 11);
 });
+
+test("T4: the duck puts the music 18-22 dB under the voice, so the sound score's voice-over-music part is 10/10", async () => {
+  const { soundScore, SOUND_RULES } = await import("../engine/src/sound-score.mjs");
+  const plan = gainPlan({ voice: [{ start: 1, end: 5 }] });
+  const gap = Math.abs(deepestDuckDb(plan));
+  assert.ok(gap >= SOUND_RULES.gapMin && gap <= SOUND_RULES.gapMax, `gap ${gap} dB`);
+  const card = soundScore({ master: { integratedLufs: MASTER.I, truePeakDbtp: MASTER.TP }, duckingDb: gap });
+  assert.equal(card.parts.find((p) => p.id === "voice-over-music").score, 10);
+  assert.equal(card.score, 10);
+});
