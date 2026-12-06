@@ -65,3 +65,21 @@ test("known-bad: the small model's identity doubt alone never refuses a picture;
   remember(mem, { url: "https://x/r.jpg", yes: false, reason: "remote second opinion: no" });
   assert.equal(isKnownBad(mem, "https://x/r.jpg"), true);
 });
+
+test("T7: a fault seen in film 1 is refused in film 2 (reappearing faults: 1 -> 0)", async () => {
+  const { faultsOfFilm, refuseKnownBad, emptyMemory, remember } = await import("./picture-memory.mjs");
+  const film1 = [
+    { start: 0, end: 4, url: "https://p/black.jpg" }, { start: 4, end: 8, url: "https://p/ok.jpg" },
+    ...Array.from({ length: 6 }, (_, i) => ({ start: 10 + i * 4, end: 14 + i * 4, url: "https://p/clip.mp4" })),
+    { start: 40, end: 44, url: "https://p/thrice.jpg" }, { start: 50, end: 54, url: "https://p/thrice.jpg" }, { start: 60, end: 64, url: "https://p/thrice.jpg" },
+  ];
+  const faults = faultsOfFilm(film1, { master: { black: [{ start: 1, end: 2 }] } });
+  assert.deepEqual(faults.map((f) => f.url).sort(), ["https://p/black.jpg", "https://p/clip.mp4"], "a black stretch and a clip that carried 6 shots; three uses alone is only counted");
+  const mem = emptyMemory("hyatt");
+  for (const f of faults) remember(mem, { url: f.url, finding: f.finding, beat: f.beat });
+  const pool = [...film1.map((v) => ({ previewUrl: v.url })), { previewUrl: "https://p/new.jpg" }];
+  const film2 = refuseKnownBad(mem, pool).kept;
+  const again = faults.filter((f) => film2.some((c) => c.previewUrl === f.url)).length;
+  assert.equal(faults.length, 2, "film 1 had 2 faults");
+  assert.equal(again, 0, "film 2 shows none of them again");
+});
