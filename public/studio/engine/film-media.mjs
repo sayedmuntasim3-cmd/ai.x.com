@@ -17,6 +17,7 @@ import { msg } from "./messages.mjs";
 import { parseSceneLines, toSeconds } from "./scene-lines.mjs";
 import { bankProvider } from "./topic-banks.mjs";
 import { REPEAT_RULE, heldFrom } from "./footage-variety.mjs";
+import { recipeQueryLadder } from "./open-archives-recipes.mjs";
 import { logoSource } from "./logo-source.mjs";
 
 /** No clip may appear twice within this many seconds of film time. */
@@ -797,19 +798,26 @@ export function internetArchiveProvider(o = {}) {
     id: "internet-archive", layer: 1, kinds: ["video"], cacheTtlSeconds: 86_400, rate: { capacity: 30, windowSeconds: 60 },
     async search(query, kind, signal) {
       if (kind !== "video") return [];
+      /** @param {string} text */
+      const ask = async (text) => {
       const publicQ = PUBLIC.map((c) => `collection:(${c})`).join(" OR ");
       const params = new URLSearchParams();
-      params.set("q", `(${query.slice(0, 160)}) AND mediatype:(movies) AND (${publicQ} OR licenseurl:(*publicdomain*))`);
+      params.set("q", `(${text.slice(0, 160)}) AND mediatype:(movies) AND (${publicQ} OR licenseurl:(*publicdomain*))`);
       for (const fl of ["identifier", "title", "year", "description", "licenseurl", "collection", "creator"]) params.append("fl[]", fl);
       params.set("rows", String(perPage)); params.set("page", "1"); params.set("output", "json");
       const res = await get(`https://archive.org/advancedsearch.php?${params}`, { headers: { "user-agent": COMMONS_UA }, signal });
       if (!res.ok) throw httpError(res);
       const data = /** @type {any} */ (await res.json());
       const docs = (Array.isArray(data?.response?.docs) ? data.response.docs : []).filter((/** @type {any} */ d) => typeof d?.identifier === "string");
-      const publicDocs = docs.filter((/** @type {any} */ d) => {
+      return docs.filter((/** @type {any} */ d) => {
         const cols = (Array.isArray(d.collection) ? d.collection : [d.collection]).filter(Boolean).map((/** @type {string} */ c) => String(c).toLowerCase());
         return cols.some((/** @type {string} */ c) => PUBLIC.includes(c)) || /publicdomain|public domain/i.test(String(d.licenseurl ?? d.license ?? ""));
       });
+      };
+      // T2: a long line finds no film; ask again with its 3, then 2 key words (a short ask finds archive reels).
+      /** @type {any[]} */
+      let publicDocs = [];
+      for (const text of recipeQueryLadder(query)) { publicDocs = await ask(text); if (publicDocs.length) break; }
       const items = await Promise.all(publicDocs.slice(0, details).map(async (/** @type {any} */ d) => {
         if (!metaCache.has(d.identifier)) metaCache.set(d.identifier, await jsonOrNull(get, `https://archive.org/metadata/${encodeURIComponent(d.identifier)}`, { headers: { "user-agent": COMMONS_UA }, signal }));
         return [d, metaCache.get(d.identifier)];

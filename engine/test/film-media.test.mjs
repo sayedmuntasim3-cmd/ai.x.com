@@ -446,3 +446,15 @@ test("SPEED-2: a chapter searched 6 at a time picks exactly what one at a time p
   assert.deepEqual(picks(b), picks(a), "same pictures on the same shots");
   assert.ok(many.calls.length <= one.calls.length, `no extra provider calls (${many.calls.length} vs ${one.calls.length})`);
 });
+
+test("T2: the archive film search asks again with fewer words when a long line finds no film", async () => {
+  const asked = [];
+  const f = async (/** @type {string} */ url) => {
+    if (url.includes("advancedsearch")) { asked.push(decodeURIComponent(url)); return Response.json({ response: { docs: asked.length < 3 ? [] : [{ identifier: "dam-reel", title: "Dam", year: "1950", collection: ["prelinger"] }] } }); }
+    if (url.startsWith("https://archive.org/metadata/")) return Response.json({ files: [{ name: "dam.mp4", format: "h.264", width: "1920", height: "1080", length: "90" }] });
+    return Response.json({});
+  };
+  const picks = await internetArchiveProvider({ fetch: f, perPage: 5, details: 2 }).search("Hoover Dam concrete pour construction workers 1934", "video");
+  assert.equal(asked.length, 3, "full line, then 3 words, then 2 words");
+  assert.equal(picks.length, 1);
+});
