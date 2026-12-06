@@ -1,0 +1,5 @@
+# T6: hook and pace
+
+Read CLAUDE.md first. Rules: delete nothing; never lower a gate; wire it into the VOICE film (local/voice-film.mjs, .github/workflows/voice-film.yml); search first with `git grep -n -i "<word>" -- engine/src render local scripts` and extend what exists; run the test file you touched; one PR to main; put ONE measured number (before -> after) in the PR body. No NARA (no key). Free sources only, no paid API.
+
+First 30 s: open on the strongest real picture or clip, a big number or question on screen, no title card first. After that a cut every 3-5 s, no shot over 8 s, no picture twice within 60 s. Number: from local/film-proof.mjs (first-30-s score, average shot length, repeats).

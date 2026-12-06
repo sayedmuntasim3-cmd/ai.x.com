@@ -1,0 +1,5 @@
+# T5: 'how it failed' animation in every film
+
+Read CLAUDE.md first. Rules: delete nothing; never lower a gate; wire it into the VOICE film (local/voice-film.mjs, .github/workflows/voice-film.yml); search first with `git grep -n -i "<word>" -- engine/src render local scripts` and extend what exists; run the test file you touched; one PR to main; put ONE measured number (before -> after) in the PR body. No NARA (no key). Free sources only, no paid API.
+
+Each topic pack names a mechPreset. Make the voice film show that animation exactly on the line that explains the failure (Hyatt: the one-rod to two-rod change that doubled the load on the box beam). Number: of the 10 topic packs, how many render their mechanism animation in a test render.

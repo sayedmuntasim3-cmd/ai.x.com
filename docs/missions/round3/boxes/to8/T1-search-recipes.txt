@@ -1,0 +1,5 @@
+# T1: search recipes for the free sources
+
+Read CLAUDE.md first. Rules: delete nothing; never lower a gate; wire it into the VOICE film (local/voice-film.mjs, .github/workflows/voice-film.yml); search first with `git grep -n -i "<word>" -- engine/src render local scripts` and extend what exists; run the test file you touched; one PR to main; put ONE measured number (before -> after) in the PR body. No NARA (no key). Free sources only, no paid API.
+
+About 180 of 217 entries in the source registry have no query recipe (box 7 log). Add recipes (search URL template, JSON path to the real file URL, licence field) for 30 free sources most likely to hold engineering/disaster photos or film: Library of Congress, Internet Archive, Wikimedia Commons categories, NASA, USGS, NOAA, FEMA, DVIDS, Europeana, Smithsonian, Flickr Commons, state archives and universities with open APIs. File: engine/src/open-archives.mjs (+ its test). Number: how many sources return >= 1 real file for "Hyatt Regency walkway collapse 1981" (before vs after).
