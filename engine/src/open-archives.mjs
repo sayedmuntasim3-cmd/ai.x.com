@@ -11,6 +11,7 @@
  */
 import { SOURCES, searchMedia } from "./open-archives-lib.mjs";
 import { ALL_SOURCES } from "./source-registry.mjs";
+import { RECIPES, searchRecipes } from "./open-archives-recipes.mjs";
 
 /** Sources the studio already searches with its own providers (film-media.mjs). */
 const COVERED = new Set(["wikimedia-commons", "nasa", "loc", "smithsonian", "met", "artic", "openverse", "pixabay"]);
@@ -68,7 +69,7 @@ export function archiveKeys(env = {}) {
 }
 
 /**
- * @param {{ env?: Record<string, string | undefined>, fetch?: import("./film-media.mjs").FetchLike, perSource?: number, limit?: number }} [o]
+ * @param {{ env?: Record<string, string | undefined>, fetch?: import("./film-media.mjs").FetchLike, perSource?: number, limit?: number, recipes?: boolean }} [o]
  * @returns {import("./documentary-media-fetch.mjs").MediaProvider}
  */
 export function openArchivesProvider(o = {}) {
@@ -79,8 +80,13 @@ export function openArchivesProvider(o = {}) {
       if (kind !== "image") return [];
       const sources = registryFilter(SOURCES.map((s) => s.id).filter((id) => !COVERED.has(id)));
       const res = await searchMedia({ query, sources, rights: "attribution", minSize: 1280, orientation: "landscape", perSource: o.perSource ?? 6, limit: o.limit ?? 24, timeoutMs: 6000 }, env, { fetch: o.fetch });
+      // T1: the keyless recipe sources (LoC collections, Internet Archive collections, Commons categories) join the same search.
+      const doFetch = o.fetch ?? globalThis.fetch;
+      const recipeHits = o.recipes === false || !doFetch ? [] : await searchRecipes(query, async (/** @type {string} */ u) => { const r = await doFetch(u, { headers: { "User-Agent": "ZuponaStudio/1.0 (documentary research)" } }); if (!r.ok) throw new Error(String(r.status)); return r.json(); }, RECIPES.filter((r) => registryFilter([r.id]).length));
+      for (const h of recipeHits) { tally.searched.add(h.id); if (h.count > 0) tally.returned.add(h.id); }
+      const recipeResults = recipeHits.flatMap((h) => h.results).map((c) => ({ id: c.source + ":" + c.id, title: c.title, thumbnailUrl: c.thumb, fullUrl: c.full, pageUrl: c.page, creator: c.creator, collection: null, sourceName: c.source, width: c.width, height: c.height, source: c.source, license: { code: c.licence.code, label: c.licence.label, url: c.licence.url ?? null, attribution: c.licence.code === "cc-by" } }));
       for (const r of /** @type {any} */ (res).sources ?? []) { tally.searched.add(String(r.id)); if (r.count > 0) tally.returned.add(String(r.id)); }
-      return res.results.map((r) => ({
+      return [...res.results, ...recipeResults].map((r) => ({
         id: `open-archives:${r.id}`,
         source: "open-archives",
         archiveSource: String(/** @type {any} */ (r).source ?? ""),
