@@ -886,7 +886,7 @@ export function masterGate(report, o = {}) {
   /** @type {string[]} */
   const warnings = Array.isArray(report.warnings) ? report.warnings.map(String) : [];
   // A picture or voice that failed, black the script did not ask for, or a voice cut short is a defect; a missing music cue is not.
-  const serious = warnings.filter((w) => /could not be (downloaded|drawn|measured)|Black picture|s cut\.|normalisation failed/i.test(w));
+  const serious = warnings.filter((w) => /could not be (downloaded|drawn|measured)|BLANK SHOTS|Black picture|s cut\.|normalisation failed/i.test(w));
   if (serious.length) f.push({ code: "master.warnings", severity: "block", message: msg("master.warnings", { count: serious.length, first: serious[0].slice(0, 200) }) });
   else if (warnings.length) f.push({ code: "master.warnings", severity: "note", message: msg("master.warnings", { count: warnings.length, first: warnings[0].slice(0, 200) }) });
   return gate("master", f, { lufs: m?.integratedLufs ?? null, truePeak: m?.truePeakDbtp ?? null, voiced: report.voicedScenes, narrated: report.narratedScenes, warnings: warnings.length });
