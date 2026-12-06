@@ -16,6 +16,10 @@ export const OWNERS = Object.freeze({
   syncOffsets: "render/render-film.mjs",
   masterGate: "render/release-gate.mjs",
   softPictures: "engine/src/sharpness.mjs",
+  openingTitleCard: "engine/src/shot-plan.mjs",
+  avgShotSeconds: "engine/src/shot-plan.mjs",
+  longestShotSeconds: "engine/src/shot-plan.mjs",
+  repeatsWithin60: "engine/src/footage-variety.mjs",
 });
 
 /**
@@ -56,6 +60,31 @@ export function proofNumbers(f) {
   else add("masterGate", null, "pass", null, "no master gate verdict beside the report");
   if (typeof f.soft === "number") add("softPictures", f.soft, "0 left", f.soft === 0, `${f.soft} soft picture(s) kept although a sharper one of the same subject was offered`);
   else add("softPictures", null, "0 left", null, "no sharpness numbers (older cache)");
+  // T6 (hook and pace): no title card first, a cut every 3-5 s (average at most 5), no shot over 8 s, no picture twice within 60 s.
+  const timed = [...video].filter((v) => Number.isFinite(Number(v?.start))).sort((a, b) => Number(a.start) - Number(b.start));
+  const lens = timed.map((v, i) => (Number.isFinite(Number(v.end)) ? Number(v.end) : Number(timed[i + 1]?.start)) - Number(v.start)).filter((d) => Number.isFinite(d) && d > 0);
+  const r2 = (/** @type {number} */ n) => Math.round(n * 100) / 100;
+  if (timed.length) {
+    const t0 = timed[0];
+    const titleFirst = t0.type === "card" && (t0.shotType === "title" || Boolean(t0.chapterTitle)) ? 1 : 0;
+    add("openingTitleCard", titleFirst, "0 (open on a real picture)", titleFirst === 0, titleFirst ? "the film opens on a title card" : "the film opens on a picture or a designed hook, not a title card");
+  } else add("openingTitleCard", null, "0", null, "no timeline");
+  if (lens.length) {
+    const avg = r2(lens.reduce((a, b) => a + b, 0) / lens.length), longest = r2(Math.max(...lens));
+    add("avgShotSeconds", avg, "<= 5", avg <= 5, `${lens.length} shots average ${avg} s`);
+    add("longestShotSeconds", longest, "<= 8", longest <= 8, `the longest shot is ${longest} s`);
+  } else { add("avgShotSeconds", null, "<= 5", null, "no shot lengths"); add("longestShotSeconds", null, "<= 8", null, "no shot lengths"); }
+  if (pics.length) {
+    /** @type {Map<string, number>} */
+    const last = new Map();
+    let again = 0;
+    for (const v of [...pics].sort((a, b) => Number(a.start) - Number(b.start))) {
+      const at = Number(v.start), before = last.get(v.url);
+      if (before !== undefined && at - before < 60) again += 1;
+      last.set(v.url, at);
+    }
+    add("repeatsWithin60", again, "0", again === 0, `${again} picture(s) shown again within 60 s`);
+  } else add("repeatsWithin60", null, "0", null, "the timeline has no picture shots");
   const misses = numbers.filter((n) => n.ok === false).map((n) => `${n.id}: ${n.reason} (target ${n.target}); fix in ${n.owner}`);
   return { numbers, misses, measured: numbers.filter((n) => n.ok !== null).length };
 }
