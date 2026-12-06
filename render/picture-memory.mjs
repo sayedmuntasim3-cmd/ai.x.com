@@ -151,3 +151,29 @@ export function findingsToPictures(media, results) {
   }
   return out;
 }
+
+/**
+ * T7: the film's own measured faults, per picture, for the next film to avoid. A picture on screen during a black stretch of the
+ * master, or used at least `2 * limit` times (a clip that carried the film), is a fault the next film on this topic must not repeat.
+ * (A repeat over the plain limit is only counted, not refused: the picture may be right, it was just overused.)
+ * @param {{ start?: number, end?: number, url?: string | null }[]} video the timeline's shots
+ * @param {{ master?: { black?: { start: number, end: number }[] } } | null} report
+ * @param {number} [limit] the repeat rule's use limit (footage-variety REPEAT_RULE.limit)
+ * @returns {{ url: string, finding: string, beat: string }[]}
+ */
+export function faultsOfFilm(video, report, limit = 3) {
+  /** @type {Map<string, { url: string, finding: string }>} */
+  const out = new Map();
+  const shots = (video ?? []).filter((v) => v?.url);
+  for (const b of report?.master?.black ?? []) {
+    for (const v of shots) {
+      const s = Number(v.start), e = Number.isFinite(Number(v.end)) ? Number(v.end) : s;
+      if (s < Number(b.end) && e > Number(b.start) && !out.has(String(v.url))) out.set(String(v.url), { url: String(v.url), finding: `black frames: on screen during a black stretch (${Number(b.start).toFixed(1)}-${Number(b.end).toFixed(1)} s)` });
+    }
+  }
+  /** @type {Map<string, number>} */
+  const uses = new Map();
+  for (const v of shots) uses.set(String(v.url), (uses.get(String(v.url)) ?? 0) + 1);
+  for (const [url, n] of uses) if (n >= 2 * limit && !out.has(url)) out.set(url, { url, finding: `overused: carried ${n} shots of one film` });
+  return [...out.values()].map((f) => ({ ...f, beat: "" }));
+}
