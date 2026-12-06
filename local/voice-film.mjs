@@ -51,6 +51,7 @@ import { directQuranFilm, shotTable } from "../engine/src/quran-director.mjs";
 import { voiceSpans } from "../engine/src/voice-analyze.mjs";
 import { decodeWav } from "../engine/src/wav.mjs";
 import { applyCrewGraphics, crewLine } from "../engine/src/research-crew.mjs";
+import { withPackMechanism } from "../render/graphics/pack-mechanism.mjs";
 import { planVoiceVisuals, quranVisualAdabGuard, respellNames, voiceScore, withMusic } from "../engine/src/voice-visuals.mjs";
 import { checkShotScript, scriptToShotScript, scriptsForTopic } from "../engine/src/shot-script.mjs";
 import { packProvider, topicPackForQuery } from "../engine/src/topic-packs.mjs";
@@ -698,7 +699,8 @@ export async function pictures(o) {
   // The research crew (engine/src/research-crew.mjs): exact queries already went into the picture plan; a number, place or
   // mechanism it found may turn ONE shot of a scene into a kit graphic. run/research-crew.json keeps what it found.
   if (r.crew && !resume?.shots) {
-    const g = applyCrewGraphics(plan, r.crew.scenes);
+    // T5: the topic pack's own failure mechanism is drawn on the line that explains it (render/graphics/pack-mechanism.mjs).
+    const g = applyCrewGraphics(plan, withPackMechanism(r.crew.scenes, u.scenes, topicPack?.mechPreset));
     plan.markdown = g.markdown; plan.shots = g.shots;
     await writeFile(join(o.out, "research-crew.json"), JSON.stringify({ seeables: r.crew.scenes, shotsWithExactQueries: r.crewShots, graphics: g.ids, brainUsed: r.crew.brainUsed, dropped: r.crew.dropped }, null, 1));
     messages.push(msg("voice.researchCrew", { line: crewLine(r.crew, r.crewShots, g.graphics) }));
