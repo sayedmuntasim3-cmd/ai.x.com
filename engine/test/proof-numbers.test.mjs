@@ -22,8 +22,14 @@ test("box 12: the proof numbers of a fixture film, each miss naming the file tha
   assert.equal(by.syncOffsets.ok, true);
   assert.equal(by.masterGate.ok, true);
   assert.equal(by.softPictures.ok, false);
-  assert.equal(p.measured, 9);
-  assert.equal(p.misses.length, 5);
+  assert.equal(by.openingTitleCard.ok, true);
+  assert.equal(by.avgShotSeconds.ok, true);
+  assert.equal(by.longestShotSeconds.value, 9, "the shot at 31 s runs 9 s to the next cut");
+  assert.equal(by.longestShotSeconds.ok, false);
+  assert.equal(by.repeatsWithin60.value, 2, "two of the eight pictures come back inside 60 s");
+  assert.equal(p.measured, 13);
+  assert.equal(p.misses.length, 7);
+  assert.equal(proofNumbers({ video: [{ start: 0, end: 4, type: "card", shotType: "title" }] }).numbers.find((n) => n.id === "openingTitleCard")?.ok, false);
   assert.ok(p.misses.every((m) => /fix in [a-z/.-]+\.m?js/.test(m)));
   assert.match(p.misses[0], new RegExp(OWNERS.distinctPictures.replace(/[./]/g, "\\$&")));
   assert.match(proofMarkdown(p), /\| softPictures \| 2 \| 0 left \| NO \|/);
