@@ -27,10 +27,11 @@ export const OWNERS = Object.freeze({
   repeatsWithin60: "engine/src/footage-variety.mjs",
   soundScore: "engine/src/sound-score.mjs",
   masterLoudness: "render/mix.mjs",
+  wordsUnderPictures: "engine/src/word-lower-thirds.mjs",
 });
 
 /**
- * @param {{ video?: any[], captions?: any[], sfx?: any[], planned?: { designed?: number }, report?: any, match?: any, sound?: any, soft?: number | null, targets?: { distinctShare?: number, namesShare?: number, firstThirtyCutsMin?: number } }} f
+ * @param {{ video?: any[], captions?: any[], sfx?: any[], wordMatch?: any, planned?: { designed?: number }, report?: any, match?: any, sound?: any, soft?: number | null, targets?: { distinctShare?: number, namesShare?: number, firstThirtyCutsMin?: number } }} f
  * @returns {{ numbers: { id: string, value: number | null, target: string, ok: boolean | null, owner: string, reason: string }[], misses: string[], measured: number }}
  */
 export function proofNumbers(f) {
@@ -66,6 +67,9 @@ export function proofNumbers(f) {
   const loudness = f.sound?.parts?.find((/** @type {any} */ p) => p.id === "loudness");
   if (loudness?.measured) add("masterLoudness", loudness.value?.lufs ?? null, "-16 to -14 LUFS, true peak <= -1 dBTP", loudness.value?.lufs >= -16 && loudness.value?.lufs <= -14 && (loudness.value?.truePeak ?? 0) <= -1, loudness.reason);
   else add("masterLoudness", null, "-16 to -14 LUFS", null, "no master loudness in the sound score");
+  // C3: the share of picture shots whose own record shares a word with the words under them (floor 80%).
+  if (typeof f.wordMatch?.share === "number") add("wordsUnderPictures", f.wordMatch.share, ">= 80%", f.wordMatch.ok === true, `${f.wordMatch.matched} of ${f.wordMatch.shots} shots show a word they speak; ${f.wordMatch.lowerThirds ?? 0} lower-third(s), ${f.wordMatch.maps ?? 0} map(s)`);
+  else add("wordsUnderPictures", null, ">= 80%", null, "no picture/word match in the timeline");
   const sync = f.sound?.parts?.find((/** @type {any} */ p) => p.id === "sync");
   if (sync?.measured) add("syncOffsets", sync.value.off, "0 off by more than 0.3 s", sync.value.off === 0, sync.reason);
   else add("syncOffsets", null, "0 off", null, "no sync measurement");

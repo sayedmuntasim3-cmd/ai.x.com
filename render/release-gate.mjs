@@ -70,15 +70,20 @@ export async function main(argv, deps = {}) {
     const motion = timeline ? filmMotion(timeline.video ?? [], { captions: timeline.captions ?? [], sfx: timeline.sfx ?? [] }) : null;
     const motionBlocked = Boolean(motion && motion.misses.length);
     if (motion) print(motionMessage(motion));
-    writeFileSync(values.report.replace(/\.report\.json$/, "") + ".master-gate.json", JSON.stringify({ ...g, critic: critic ? { verdict: critic.verdict, measures: critic.measures, ...(critic.craft ? { craft: critic.craft } : {}) } : null, hold: hold ? { ok: hold.ok, first30: hold.first30, midpoint: hold.midpoint, target: hold.target ?? null } : null, motion: motion ? { ok: motion.ok, longestShotSeconds: motion.longestShotSeconds, longestStillSeconds: motion.longestStillSeconds, stillsWithMotionShare: motion.stillsWithMotionShare, patternBreaksPerMinute: motion.patternBreaksPerMinute, maxPatternGapSeconds: motion.maxPatternGapSeconds, coldOpen: motion.coldOpen, misses: motion.misses } : null, measuredSeconds, at: new Date().toISOString() }, null, 1));
+    // C3: the picture matches the word. Below 80% of picture shots sharing a word with the words under them, the
+    // film is held; the timeline's own plan wrote the number (engine/src/word-lower-thirds.mjs).
+    const wordMatch = timeline?.wordMatch ?? null;
+    const wordsBlocked = Boolean(wordMatch && wordMatch.ok === false);
+    if (wordMatch) print(`${wordMatch.matched} of ${wordMatch.shots} shots show a word they speak (${wordMatch.share}%, floor ${wordMatch.floor}%): ${wordMatch.ok ? "pass" : "BLOCK"}\n${wordMatch.matched}/${wordMatch.shots} শট নিজের কথার সাথে মেলে (${wordMatch.share}%, ন্যূনতম ${wordMatch.floor}%)।`);
+    writeFileSync(values.report.replace(/\.report\.json$/, "") + ".master-gate.json", JSON.stringify({ ...g, critic: critic ? { verdict: critic.verdict, measures: critic.measures, ...(critic.craft ? { craft: critic.craft } : {}) } : null, hold: hold ? { ok: hold.ok, first30: hold.first30, midpoint: hold.midpoint, target: hold.target ?? null } : null, motion: motion ? { ok: motion.ok, longestShotSeconds: motion.longestShotSeconds, longestStillSeconds: motion.longestStillSeconds, stillsWithMotionShare: motion.stillsWithMotionShare, patternBreaksPerMinute: motion.patternBreaksPerMinute, maxPatternGapSeconds: motion.maxPatternGapSeconds, coldOpen: motion.coldOpen, misses: motion.misses } : null, words: wordMatch ? { ok: wordMatch.ok, share: wordMatch.share, matched: wordMatch.matched, shots: wordMatch.shots, floor: wordMatch.floor, lowerThirds: wordMatch.lowerThirds, maps: wordMatch.maps } : null, measuredSeconds, at: new Date().toISOString() }, null, 1));
     if (hold) print(both({ code: holdBlocked ? "hold.below" : "hold.pass", params: { first30: hold.first30, first30Target: hold.target?.first30 ?? 70, midpoint: hold.midpoint, midpointTarget: hold.target?.midpoint ?? 50 } }));
     for (const f of g.findings) print(`${f.severity.toUpperCase()}: ${both(f.message)}`);
     for (const f of critic?.findings ?? []) print(`${f.severity.toUpperCase()} ${f.code}: ${f.en}\n${f.bn}`);
     if (critic) print(`Critic: ${String(critic.verdict).toUpperCase()}\nক্রিটিক: ${critic.verdict === "pass" ? "পাস" : "ব্লক"}`);
     // The Craft Ledger's number for this film (0-100 against its genre's calibrated targets): reported, never a block.
     if (critic?.craft) print(both({ code: "craft.index", params: { index: critic.craft.index, filmId: critic.craft.filmId ?? report?.filmId ?? values.id ?? "this film", genre: critic.craft.genre } }));
-    print(both({ code: `gate.${g.verdict === "block" || critic?.verdict === "block" || holdBlocked || soundBlocked || motionBlocked ? "block" : "pass"}`, params: { gate: "master" } }));
-    return g.verdict === "block" || critic?.verdict === "block" || holdBlocked || soundBlocked || motionBlocked ? 1 : 0;
+    print(both({ code: `gate.${g.verdict === "block" || critic?.verdict === "block" || holdBlocked || soundBlocked || motionBlocked || wordsBlocked ? "block" : "pass"}`, params: { gate: "master" } }));
+    return g.verdict === "block" || critic?.verdict === "block" || holdBlocked || soundBlocked || motionBlocked || wordsBlocked ? 1 : 0;
   }
 
   /** @param {string} name @returns {Promise<any>} */
