@@ -313,6 +313,32 @@ export const BANK_TOPICS = Object.freeze([
   },
 ]);
 
+/**
+ * C1: a topic pack as a bank seed. The pack is what the owner writes for a film (title, aliases, place, year,
+ * pictures, shot script), so its bank can be harvested without a second hand-written seed; a seed that exists
+ * already wins (it carries the harvest queries and `mustSay`). Pure.
+ * @param {any} pack
+ * @returns {any}
+ */
+export function bankSeedFromPack(pack) {
+  const id = String(pack?.slug ?? pack?.topic ?? "").toLowerCase().trim();
+  const script = pack?.shotScript ?? {};
+  const places = [pack?.mapPoint?.label, ...(script?.places ?? [])].filter(Boolean).map(String);
+  return {
+    id,
+    title: String(pack?.title ?? script?.title ?? id),
+    aliases: [...new Set([id, ...(script?.aliases ?? []), ...(pack?.aliases ?? [])].filter(Boolean).map(String))],
+    year: String(pack?.year ?? script?.year ?? ""),
+    place: String(pack?.place ?? script?.place ?? places[0] ?? ""),
+    things: [...new Set([...(pack?.keyNumbers ?? []).map((/** @type {any} */ k) => k?.text).filter(Boolean).map(String), ...(script?.things ?? [])])].slice(0, 12),
+    commonsCategories: (pack?.pictures ?? []).map((/** @type {any} */ p) => p?.categories).flat().filter(Boolean),
+    commonsQueries: [String(pack?.title ?? id), ...(script?.aliases ?? [])].filter(Boolean).map(String),
+    nasaQueries: [],
+    locQueries: [String(pack?.title ?? id)],
+    footageQueries: [],
+  };
+}
+
 /** @param {string} id */
 export function topicSeed(id) {
   const key = String(id ?? "").toLowerCase().trim();
