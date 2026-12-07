@@ -39,7 +39,7 @@ import { groqLook, groqModel } from "../../worker/groq.mjs";
 import { VISION_MIN_SCORE, createVisionCache, scorePictures } from "../../engine/src/vision-picker.mjs";
 import { visionPoolFromEnv } from "../../worker/vision-pool.mjs";
 import { eyesGate, eyesLine, runLocalEyes } from "./eyes.mjs";
-import { goodBonus, normalizeMemory, refuseKnownBad } from "../picture-memory.mjs";
+import { applyLessons, goodBonus, normalizeMemory, refuseKnownBad, soundTargetFor } from "../picture-memory.mjs";
 import { ILLUSTRATION_CAP, ILLUSTRATION_LABEL, workerIllustrator } from "../../engine/src/illustration.mjs";
 
 const run = promisify(execFile);
@@ -941,6 +941,15 @@ export async function rerankRun(o) {
     return /** @type {Promise<any[]>} */ (searched.get(k));
   };
 
+  // F3: read what earlier films on this topic taught before any search: a shot whose line once fell to a text card must
+  // find a picture (the card's own words join its queries), and the weak / off-topic pictures are refused below.
+  const lessons = applyLessons(memory, media);
+  if (lessons.mustPicture.length) log(`Memory: ${lessons.mustPicture.length} shot(s) must have a picture (a text card stood there in an earlier film); ${lessons.extraQueries} extra search(es) added.`);
+  const soundTarget = soundTargetFor(memory);
+  if (soundTarget) {
+    log(`Memory: the sound scored ${soundTarget.was}/10 on this topic; this film is asked for ${soundTarget.lufs} LUFS and no silence over ${soundTarget.maxSilenceSeconds} s.`);
+    try { await writeFile(join(o.run, "sound-targets.json"), JSON.stringify(soundTarget, null, 1)); } catch { /* a record, never a stoppage */ }
+  }
   const shots = media.shots.filter((/** @type {any} */ s) => s.status !== "no-query" || s.queries?.length);
   // P2: shard — keep only this shard's shots. The rest are left with their plan picks (not re-ranked).
   if (shard) {

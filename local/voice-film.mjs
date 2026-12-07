@@ -32,6 +32,7 @@
  */
 import { archiveTally, sourcesLine } from "../engine/src/open-archives.mjs";
 import { timedCachedFetch } from "../render/search-cache.mjs";
+import { normalizeMemory } from "../render/picture-memory.mjs";
 import { retryOnce } from "../engine/src/stage-budget.mjs";
 import { checkJit } from "../engine/src/jit-context.mjs";
 import { identifyMotif, motifPlacements } from "../engine/src/progress-motif.mjs";
@@ -647,6 +648,14 @@ export async function pictures(o) {
   const brain = o.brain ?? null;
   const resume = o.resume ?? null;
   const kept = /** @type {string[]} */ (resume?.stages ?? []);
+  // F3: what earlier films on this topic taught is read before the pictures are planned (the studio's runner writes
+  // run/picture-memory.json through the Worker's memory command; a topic's first film simply has none).
+  try {
+    const mem = normalizeMemory(JSON.parse(await readFile(join(o.out, "picture-memory.json"), "utf8")), String(o.topic ?? ""));
+    const cards = mem.lessons?.cards?.length ?? 0;
+    const fault = mem.lessons?.sound ?? null;
+    if (cards || fault) console.log(`- picture memory: ${Object.keys(mem.pictures).length} picture(s) known, ${cards} card(s) where a picture was wanted to avoid, ${fault ? `sound ${fault.score}/10 to fix` : "no sound fault"}.`);
+  } catch { /* a topic's first film: nothing learned yet */ }
   /** @type {any[]} */
   const messages = kept.length ? [msg("voice.resumed", { stages: kept.join(", ") })] : [];
   // The Director pass first (beats.json): the world, the genre and a beat sheet; the picture plan is told the world.
