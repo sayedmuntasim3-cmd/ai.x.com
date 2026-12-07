@@ -31,6 +31,7 @@
  * Quran: the adab guard's problems and gaps instead.
  */
 import { tagSentences } from "../engine/src/sentence-tags.mjs";
+import { chooseVisualTypes } from "../engine/src/director-types.mjs";
 import { archiveTally, sourcesLine } from "../engine/src/open-archives.mjs";
 import { timedCachedFetch } from "../render/search-cache.mjs";
 import { retryOnce } from "../engine/src/stage-budget.mjs";
@@ -38,6 +39,7 @@ import { checkJit } from "../engine/src/jit-context.mjs";
 import { identifyMotif, motifPlacements } from "../engine/src/progress-motif.mjs";
 import { execFile } from "node:child_process";
 import { open, mkdir, readFile, readdir, writeFile, stat } from "node:fs/promises";
+import { createHash } from "node:crypto";
 import { basename, join, resolve } from "node:path";
 import { promisify } from "node:util";
 import { createRecordingAnalyzer } from "../engine/src/loudness.mjs";
@@ -288,22 +290,59 @@ export async function cutSlice(o) {
  * in the film's coverage, never hidden. ZUPONA_BRAIN_STOP=on keeps the old stop-and-resume behaviour.
  * @param {any} model @returns {any}
  */
-export function neverStopBrain(model) {
+export function neverStopBrain(model, o = {}) {
   if (!model) return model;
   /** @type {{ stage: string, reason: string }[]} */
   const codeStages = [];
+  /** Every failed attempt, said out loud (E5): a stage never drops to code without a line here. @type {{ stage: string, status: number|null, reason: string, retried: number }[]} */
+  const failures = [];
+  /** Answers served from the disk cache (E5). @type {{ stage: string }[]} */
+  const cacheHits = [];
+  const retries = o.retries ?? 2;
+  const sleep = o.sleep ?? ((/** @type {number} */ ms) => new Promise((r) => setTimeout(r, ms)));
+  /** @type {Record<string, any>} */
+  let cache = {};
+  let cacheLoaded = false;
+  const loadCache = async () => {
+    if (cacheLoaded) return;
+    cacheLoaded = true;
+    if (o.cacheFile) { try { cache = JSON.parse(await readFile(o.cacheFile, "utf8")); } catch { cache = {}; } }
+  };
+  const keyOf = (/** @type {any} */ req) => createHash("sha1").update(JSON.stringify([req?.stage, req?.system, req?.messages, req?.maxTokens, req?.temperature, req?.jsonSchema ?? null])).digest("hex");
   let spent = "";
   const wrapped = Object.create(model);
   wrapped.codeStages = codeStages;
+  wrapped.failures = failures;
+  wrapped.cacheHits = cacheHits;
   wrapped.call = async (/** @type {any} */ req) => {
     const stage = String(req?.stage ?? "");
     if (spent) { codeStages.push({ stage, reason: spent }); throw Object.assign(new Error(`The free brains' day is used up; this stage finishes in code. ${spent}`), { status: 429 }); }
-    try { return await model.call(req); } catch (e) {
-      const err = /** @type {any} */ (e);
-      if (!err?.daily) throw e;
-      spent = String(err.message ?? e).slice(0, 160);
-      codeStages.push({ stage, reason: spent });
-      throw Object.assign(new Error(`The free brains' day is used up; this stage finishes in code. ${spent}`), { status: 429 });
+    await loadCache();
+    const key = keyOf(req);
+    if (o.cacheFile && cache[key]) { cacheHits.push({ stage }); return cache[key]; }
+    for (let attempt = 0; ; attempt += 1) {
+      try {
+        const reply = await model.call(req);
+        if (o.cacheFile && reply?.text) {
+          cache[key] = { text: reply.text, stopReason: reply.stopReason, model: reply.model, usage: reply.usage };
+          try { await writeFile(o.cacheFile, JSON.stringify(cache)); } catch { /* a cache that cannot be saved costs nothing but the saving */ }
+        }
+        return reply;
+      } catch (e) {
+        const err = /** @type {any} */ (e);
+        if (err?.daily) {
+          spent = String(err.message ?? e).slice(0, 160);
+          codeStages.push({ stage, reason: spent });
+          failures.push({ stage, status: err.status ?? null, reason: spent, retried: attempt });
+          throw Object.assign(new Error(`The free brains' day is used up; this stage finishes in code. ${spent}`), { status: 429 });
+        }
+        // A busy minute (429) or a server hiccup (5xx) is waited out and asked again; a prompt that is too big or a
+        // refused request is not (asking again cannot change the answer).
+        const busy = err?.status === 429 || err?.status >= 500;
+        if (busy && !err?.tooLarge && attempt < retries) { await sleep(2000 * 3 ** attempt); continue; }
+        failures.push({ stage, status: err?.status ?? null, reason: String(err?.message ?? e).slice(0, 160), retried: attempt });
+        throw e;
+      }
     }
   };
   return wrapped;
@@ -317,7 +356,7 @@ export function neverStopBrain(model) {
  */
 export function voiceBrain(env, o = {}) {
   const r = voiceBrainRaw(env, o);
-  return String(env.ZUPONA_BRAIN_STOP ?? "").toLowerCase() === "on" ? r : { ...r, model: neverStopBrain(r.model) };
+  return String(env.ZUPONA_BRAIN_STOP ?? "").toLowerCase() === "on" ? r : { ...r, model: neverStopBrain(r.model, { cacheFile: o.cacheFile }) };
 }
 
 /** @param {Record<string, string | undefined>} env @param {{ fetch?: typeof fetch }} [o] @returns {{ model: any, kind: string, refused?: boolean }} */
@@ -741,13 +780,19 @@ export async function pictures(o) {
   // The research crew (engine/src/research-crew.mjs): exact queries already went into the picture plan; a number, place or
   // mechanism it found may turn ONE shot of a scene into a kit graphic. run/research-crew.json keeps what it found.
   if (r.crew && !resume?.shots) {
-    // T5: the topic pack's own failure mechanism is drawn on the line that explains it (render/graphics/pack-mechanism.mjs).
-    const g = applyCrewGraphics(plan, withPackMechanism(r.crew.scenes, u.scenes, topicPack?.mechPreset));
-    plan.markdown = g.markdown; plan.shots = g.shots;
     // E1: every sentence tagged (people, places, dates, numbers, objects, mechanism, emotion) and its numbers checked
     // against the topic pack; stored here for the search, the graphics and the lower-thirds.
     const sentenceTags = tagSentences(u.scenes, r.crew.scenes.map((c) => ({ sc: c.sc, seeables: /** @type {any} */ (c).tags ?? c.seeables })), topicPack ?? null);
     messages.push(msg("voice.sentenceTags", { tagged: sentenceTags.tagged, sentences: sentenceTags.sentences, pct: Math.round(sentenceTags.share * 100) }));
+    // T5: the topic pack's own failure mechanism is drawn on the line that explains it (render/graphics/pack-mechanism.mjs).
+    // E2: a scene the shot script owns keeps its searches, but the places, figures and mechanisms its voice names
+    // still reach the graphics (applyCrewGraphics itself never touches a shot marked scripted).
+    const forGraphics = r.crew.scenes.map((c) => (c.seeables.length ? c : { ...c, seeables: /** @type {any} */ (c).tags ?? [] }));
+    const g = applyCrewGraphics(plan, withPackMechanism(forGraphics, u.scenes, topicPack?.mechPreset));
+    // E2: the director's visual type for every shot (map, number, mechanism, timeline, quote), and what the plan met.
+    const types = chooseVisualTypes(g.shots, sentenceTags.tags);
+    await writeFile(join(o.out, "director-types.json"), JSON.stringify({ ...types, graphicsApplied: g.ids }, null, 1));
+    plan.markdown = g.markdown; plan.shots = g.shots;
     await writeFile(join(o.out, "research-crew.json"), JSON.stringify({ sentenceTags, seeables: r.crew.scenes, shotsWithExactQueries: r.crewShots, graphics: g.ids, brainUsed: r.crew.brainUsed, dropped: r.crew.dropped }, null, 1));
     messages.push(msg("voice.researchCrew", { line: crewLine(r.crew, r.crewShots, g.graphics) }));
   }
@@ -1099,7 +1144,7 @@ async function main() {
       if (!understanding.ok) process.exit(1);
     }
     const adab = ["strict", "nature", "people-distant"].includes(String(args.adab)) ? /** @type {any} */ (args.adab) : "strict";
-    const vb = voiceBrain(process.env);
+    const vb = voiceBrain(process.env, { cacheFile: String(process.env.ZUPONA_BRAIN_CACHE ?? "").toLowerCase() === "off" ? undefined : join(out, "brain-cache.json") });
     if (vb.refused) console.log("- " + msg("voice.paidBrainRefused")[lang]);
     else if (vb.model) console.log(`- Brain: ${vb.kind}`);
     // The ledger (--ledger, default out/craft-ledger.json): read here; this film is added to it after the render,
@@ -1130,7 +1175,10 @@ async function main() {
     const onCode = /** @type {any} */ (vb.model)?.codeStages;
     if (Array.isArray(onCode)) {
       const stages = [...new Set(onCode.map((x) => x.stage))];
-      await writeFile(join(out, "brain-coverage.json"), JSON.stringify({ ranOnCode: stages, calls: onCode }, null, 1));
+      const wm = /** @type {any} */ (vb.model);
+      await writeFile(join(out, "brain-coverage.json"), JSON.stringify({ ranOnCode: stages, calls: onCode, failures: wm?.failures ?? [], cacheHits: wm?.cacheHits ?? [] }, null, 1));
+      if ((wm?.failures ?? []).length) console.log(`! Brain failures (each stage that fell back to code is listed): ${wm.failures.map((/** @type {any} */ f) => `${f.stage} ${f.status ?? ""} after ${f.retried} retr${f.retried === 1 ? "y" : "ies"}`).join(", ")}`);
+      if ((wm?.cacheHits ?? []).length) console.log(`- Brain answers served from the disk cache: ${wm.cacheHits.length}.`);
       if (stages.length) console.log(`- Ran on code, not on a brain (the free brains' day was used up): ${stages.join(", ")}. The film is finished with the code fallbacks; quality is lower on these stages.`);
       else console.log("- Every brain stage ran on a free brain.");
     }
