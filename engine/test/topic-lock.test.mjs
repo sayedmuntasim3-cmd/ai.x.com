@@ -59,3 +59,18 @@ test("J2 measured on the Hyatt timeline: off-topic pictures refused, blank 0, no
   assert.ok(still.offTopic === 0, `off-topic pictures left: ${still.off.map((o) => o.url.slice(-40))}`);
   void repairEmptyShots;
 });
+
+test("J2b: run 47730197818 found no pack: the index slug differs from the file name; the file is found and the lock works without a pack too", async () => {
+  const { packFileFor, topicPackForQuery } = await import("../src/topic-packs.mjs");
+  const names = ["hyatt-regency-walkway", "i-35w-bridge", "tacoma-narrows"];
+  const tp = topicPackForQuery("Hyatt Regency walkway collapse, Kansas City, 1981");
+  assert.equal(tp.slug, "hyatt-regency-walkway-collapse");
+  assert.equal(packFileFor(names, tp.slug), "hyatt-regency-walkway");
+  assert.equal(packFileFor(names, "i-35w-bridge"), "i-35w-bridge");
+  assert.equal(packFileFor(names, "something-else"), null);
+  // No pack file: the index name and aliases plus the typed topic's place and year are enough.
+  const bare = topicLockFor({ title: tp.name, shotScript: { aliases: tp.aliases } }, {}, "Hyatt Regency walkway collapse, Kansas City, 1981");
+  assert.ok(bare.place.includes("city") && bare.years.includes("1981"));
+  assert.equal(topicLocked({ title: "Kansas City Hyatt Regency Walkways Collapse 1.gif" }, bare).ok, true);
+  for (const t of ["Hyatt Regency Columbus walkway", "Halloween 1981 Kennett Missouri USA", "chairs, empty, concept, business"]) assert.equal(topicLocked({ title: t }, bare).ok, false, t);
+});
