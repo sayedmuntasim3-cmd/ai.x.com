@@ -54,7 +54,7 @@ import { applyCrewGraphics, crewLine } from "../engine/src/research-crew.mjs";
 import { withPackMechanism, PACK_MECH } from "../render/graphics/pack-mechanism.mjs";
 import { planVoiceVisuals, quranVisualAdabGuard, respellNames, voiceScore, withMusic } from "../engine/src/voice-visuals.mjs";
 import { checkShotScript, scriptToShotScript, scriptsForTopic } from "../engine/src/shot-script.mjs";
-import { packProvider, topicPackForQuery } from "../engine/src/topic-packs.mjs";
+import { packFileFor, packProvider, topicPackForQuery } from "../engine/src/topic-packs.mjs";
 import { topicLockFor } from "../engine/src/topic-lock.mjs";
 import { runAutopilot, draftMessage } from "../engine/src/autopilot.mjs";
 import { DESIGNED_TYPES, GENRE_RHYTHM, auditVoiceFilm, directEdit, planBeats, planShots, worldBrief } from "../engine/src/shot-plan.mjs";
@@ -657,10 +657,22 @@ export async function pictures(o) {
   // BIG-14 Part 3: when the topic matches a verified topic pack, the pack's shot script, pictures, numbers and
   // presets answer before any network search. Log it so a run shows where its pictures came from.
   let topicPack = null;
+  /** @type {any} */
+  let topicLockSource = null;
   if (o.topic) {
     const tp = topicPackForQuery(String(o.topic));
     if (tp) {
-      try { topicPack = JSON.parse(await readFile(new URL(`../engine/data/topic-packs/${tp.slug}.json`, import.meta.url), "utf8")); } catch { topicPack = null; }
+      // The index slug and the pack's file name can differ ("hyatt-regency-walkway-collapse" in the index, hyatt-regency-walkway.json on disk):
+      // run 47730197818 found no pack for that reason, so its pictures, mechanism animation and topic lock never ran. A file whose slug starts
+      // the index slug (or the other way round) is the same topic.
+      try {
+        const dir = new URL("../engine/data/topic-packs/", import.meta.url);
+        const names = (await readdir(dir)).filter((f) => f.endsWith(".json") && f !== "index.json").map((f) => f.slice(0, -5));
+        const file = packFileFor(names, String(tp.slug));
+        if (file) topicPack = JSON.parse(await readFile(new URL(`${file}.json`, dir), "utf8"));
+      } catch { topicPack = null; }
+      // No pack file at all: the topic's own name and aliases still lock the picture search (engine/src/topic-lock.mjs).
+      if (!topicPack) topicLockSource = { title: tp.name, shotScript: { aliases: tp.aliases ?? [] } };
     }
   }
   if (topicPack) {
@@ -684,10 +696,10 @@ export async function pictures(o) {
   const picturesStarted = Date.now();
   const r = resume?.pictures
     ? { markdown: resume.pictures.markdown, plan: resume.pictures.saved?.plan ?? [], findings: resume.pictures.saved?.findings ?? [], messages: [], brainUsed: true, changedByBrain: resume.pictures.saved?.changedByBrain ?? [], media: resume.pictures.saved?.media ?? null, chapterMedia: resume.pictures.chapterMedia ?? null, pictures: resume.pictures.saved?.pictures ?? null, refusals: resume.pictures.saved?.refusals ?? null }
-    : await retryOnce("pictures", () => planVoiceVisuals({ lock: topicLockFor(topicPack, PACK_MECH), brain, scenes: u.scenes, structure: u.structure, topic: o.topic, worldNote: worldBrief(director.world), shotScripts: scripts, providers: o.media ? [...(topicPack ? [packProvider(topicPack)] : []), ...mediaProviders({ pexelsKey: process.env.PEXELS_API_KEY || undefined, pixabayKey: process.env.PIXABAY_API_KEY || (process.env.ZUPONA_STOCK_RELAY ? "relay" : undefined), smithsonianKey: process.env.SMITHSONIAN_API_KEY || undefined, archiveEnv: archiveKeys(process.env), bank: { filmText: o.topic }, fetch: searchNet.fetch })] : [], reachable: o.media ? fileReachable : undefined, concurrency: Number(process.env.ZUPONA_MEDIA_CONCURRENCY) || 1, log: (line) => console.log("- " + line) }), { log: (line) => console.log("- " + line) });
+    : await retryOnce("pictures", () => planVoiceVisuals({ lock: topicLockFor(topicPack ?? topicLockSource, PACK_MECH, o.topic), brain, scenes: u.scenes, structure: u.structure, topic: o.topic, worldNote: worldBrief(director.world), shotScripts: scripts, providers: o.media ? [...(topicPack ? [packProvider(topicPack)] : []), ...mediaProviders({ pexelsKey: process.env.PEXELS_API_KEY || undefined, pixabayKey: process.env.PIXABAY_API_KEY || (process.env.ZUPONA_STOCK_RELAY ? "relay" : undefined), smithsonianKey: process.env.SMITHSONIAN_API_KEY || undefined, archiveEnv: archiveKeys(process.env), bank: { filmText: o.topic }, fetch: searchNet.fetch })] : [], reachable: o.media ? fileReachable : undefined, concurrency: Number(process.env.ZUPONA_MEDIA_CONCURRENCY) || 1, log: (line) => console.log("- " + line) }), { log: (line) => console.log("- " + line) });
   if (!resume?.pictures) await writeFile(join(o.out, "pictures.md"), r.markdown + "\n");
   // J2: the topic lock travels with the run, so the renderer refuses an off-topic picture that reached the timeline by any other road (spares, held repeats, own media search).
-  { const lock = topicLockFor(topicPack, PACK_MECH); if (lock) await writeFile(join(o.out, "topic-lock.json"), JSON.stringify(lock, null, 1)); }
+  { const lock = topicLockFor(topicPack ?? topicLockSource, PACK_MECH, o.topic); if (lock) await writeFile(join(o.out, "topic-lock.json"), JSON.stringify(lock, null, 1)); }
   // The sources line is only a log line: it must never stop a film (r.media.shots can be a count, not a list).
   if (!resume?.pictures) { try { const ms = r.media?.shots; console.log(sourcesLine(archiveTally(), (Array.isArray(ms) ? ms : []).map((/** @type {any} */ x) => x?.pick))); } catch (e) { console.log("- sources line skipped: " + (e?.message ?? e)); } }
   if (!resume?.pictures) { await searchNet.writeTiming(join(o.out, "search-timing.json")); const sn = searchNet.summary(); console.log(`pictures step: ${Math.round((Date.now() - picturesStarted) / 1000)} s, ${sn.calls} search calls (${sn.cached} from the disk cache)`); }
