@@ -75,6 +75,7 @@ import { kitMarkdown } from "../engine/src/upload-kit.mjs";
 import { repairDecision, repairReport } from "../engine/src/voice-repair.mjs";
 import { bossReviewMarkdown, bossReviewRound } from "../engine/src/voice-boss.mjs";
 import { snapShots } from "../engine/src/sync-snap.mjs";
+import { scoreFilm, filmScoreMarkdown } from "../engine/src/film-score.mjs";
 import { applyHolding, holdMarkdown } from "../engine/src/holding.mjs";
 import { holdingCurve, holdingVerdict } from "../engine/src/retention-proxy.mjs";
 import { checkLoops, formatLedger, identifyLoops } from "../engine/src/open-loops.mjs";
@@ -831,13 +832,16 @@ export async function pictures(o) {
   /** @type {ReturnType<typeof holdingCurve> | null} */
   let curve = null;
   /** @type {ReturnType<typeof holdingVerdict> | null} */
+  // E6: pictures() has no totalSeconds option; reading o.totalSeconds made the holding curve blind (0 points, every score 0)
+  // and the Boss round and the gate judged nothing. The voice's own length is the end of its last scene.
+  const totalSeconds = Number(o.totalSeconds) || Number(u.scenes.at(-1)?.end) || 0;
   let holdVerdict = null;
   if (!resume?.shots) {
     const craft = Object.fromEntries(Object.entries(doctrine.targets ?? {}).map(([k, v]) => [k, /** @type {any} */ (v)?.value ?? v]));
     const chapters = /** @type {{ at: number, title: string }[]} */ (crew?.packaging?.kit?.chapters ?? []).filter((c) => Number.isFinite(Number(c?.at)));
-    hold = applyHolding({ shots: plan.shots, scenes: u.scenes, promise: crew?.packaging?.title ?? o.topic ?? "", chapters, targets: craft, durationSeconds: o.totalSeconds, topic: o.topic });
+    hold = applyHolding({ shots: plan.shots, scenes: u.scenes, promise: crew?.packaging?.title ?? o.topic ?? "", chapters, targets: craft, durationSeconds: totalSeconds, topic: o.topic });
     if (hold.changes.length) plan.shots = hold.shots;
-    curve = holdingCurve({ shots: plan.shots, durationSeconds: o.totalSeconds });
+    curve = holdingCurve({ shots: plan.shots, durationSeconds: totalSeconds });
     holdVerdict = holdingVerdict(curve);
     await writeFile(join(o.out, "hold-rules.json"), JSON.stringify({ targets: hold.targets, changes: hold.changes, skipped: hold.skipped, unpaid: hold.unpaid, rules: hold.rules }, null, 1));
     await writeFile(join(o.out, "hold-rules.md"), holdMarkdown(hold) + "\n");
@@ -850,7 +854,7 @@ export async function pictures(o) {
   // and the curve is measured again on the re-planned shots so the gate sees the film that will really render.
   if (crew && !resume?.shots) {
     try {
-      const boss = await bossReviewRound({ shots: plan.shots, scenes: u.scenes, markdown: plan.markdown, panel: crew.panel, qa, place: crew.shotFindings, script: crew.agents.filter((/** @type {any} */ a) => a.findings?.length), genre: director.genre, rhythm, hook: plan.hook, brain, rePanel: (/** @type {any[]} */ shots) => voicePanel({ brain, scenes: u.scenes, shots, topic: o.topic }), store: dirStore(o.out), log: (line) => console.log("- " + line), hold: curve, holdAfter: (/** @type {any[]} */ shots) => holdingCurve({ shots, durationSeconds: o.totalSeconds }) });
+      const boss = await bossReviewRound({ shots: plan.shots, scenes: u.scenes, markdown: plan.markdown, panel: crew.panel, qa, place: crew.shotFindings, script: crew.agents.filter((/** @type {any} */ a) => a.findings?.length), genre: director.genre, rhythm, hook: plan.hook, brain, rePanel: (/** @type {any[]} */ shots) => voicePanel({ brain, scenes: u.scenes, shots, topic: o.topic }), store: dirStore(o.out), log: (line) => console.log("- " + line), hold: curve, holdAfter: (/** @type {any[]} */ shots) => holdingCurve({ shots, durationSeconds: totalSeconds }) });
       if (boss.changes.length) {
         plan.shots = boss.shots; plan.markdown = boss.markdown; plan.hook = boss.hook;
         crew.panel = boss.panel ?? crew.panel;
@@ -865,7 +869,7 @@ export async function pictures(o) {
       // The curve on the shots the round left: this is the film the gate will judge.
       if (boss.changes.length) {
         if (hold) hold.shots = plan.shots;
-        curve = holdingCurve({ shots: plan.shots, durationSeconds: o.totalSeconds });
+        curve = holdingCurve({ shots: plan.shots, durationSeconds: totalSeconds });
         holdVerdict = holdingVerdict(curve);
       }
     } catch (e) {
@@ -877,7 +881,7 @@ export async function pictures(o) {
   // BIG-8 part 3: the predicted holding curve every 5 s, its verdict, and the gate's own reason in both
   // languages. The release gate reads this file; after upload the real retention replaces the prediction.
   if (curve && holdVerdict) {
-    await writeFile(join(o.out, "hold.json"), JSON.stringify({ at: new Date().toISOString(), windowSeconds: curve.windowSeconds, durationSeconds: o.totalSeconds, first30: curve.first30, midpoint: curve.midpoint, end: curve.end, min: curve.min, minimum: curve.minimum, target: holdVerdict.target, ok: holdVerdict.ok, below: holdVerdict.below, points: curve.points, standards: "house (YouTube retention is private; real retention replaces it after upload)" }, null, 1));
+    await writeFile(join(o.out, "hold.json"), JSON.stringify({ at: new Date().toISOString(), windowSeconds: curve.windowSeconds, durationSeconds: totalSeconds, first30: curve.first30, midpoint: curve.midpoint, end: curve.end, min: curve.min, minimum: curve.minimum, target: holdVerdict.target, ok: holdVerdict.ok, below: holdVerdict.below, points: curve.points, standards: "house (YouTube retention is private; real retention replaces it after upload)" }, null, 1));
     planMessages.push(msg("hold.curve", { first30: curve.first30, first30Target: holdVerdict.target.first30, midpoint: curve.midpoint, midpointTarget: holdVerdict.target.midpoint, ok: holdVerdict.ok }));
   }
   // The loop ledger (engine/src/open-loops.mjs): every question or stake the voice opens and where it is paid; the shot
@@ -1188,9 +1192,16 @@ async function main() {
     // scores the result and, if it is still below 8/10, delivers the film as a Draft with the 3 biggest
     // reasons in both languages.
     try {
-      let holdScore = 70;
-      try { const hv = JSON.parse(await readFile(join(out, "hold.json"), "utf8")); if (hv?.ok) holdScore = 85; } catch { /* no hold record: score stays 70 */ }
-      const ap = await runAutopilot({ score: () => holdScore, fixes: [], reasons: () => ["score below the 8/10 floor", "see the film's report for the biggest gap"], onRound: (r) => console.log(`- autopilot round ${r.round}: ${r.before} -> ${r.after}`) });
+      // E6: the score is the film's own measured one (engine/src/film-score.mjs), never a fixed 70 or 85. Ready is 8/10.
+      /** @type {Record<string, any>} */
+      const measured = {};
+      for (const n of await readdir(out)) if (n.endsWith(".json")) { try { measured[n] = JSON.parse(await readFile(join(out, n), "utf8")); } catch { /* a half-written file is not evidence */ } }
+      const fs = scoreFilm(measured);
+      await writeFile(join(out, "film-score.json"), JSON.stringify(fs, null, 1));
+      await writeFile(join(out, "film-score.md"), filmScoreMarkdown(fs));
+      console.log(`- Film score: ${fs.score === null ? "not measurable" : `${fs.score}/10`} from ${fs.measured} measured parts; weakest: ${fs.weakest.map((w) => `${Math.floor(w.at / 60)}:${String(Math.round(w.at % 60)).padStart(2, "0")} ${w.kind}`).join(", ") || "none"}.`);
+      const holdScore = fs.score === null ? 0 : Math.round(fs.score * 10);
+      const ap = await runAutopilot({ score: () => holdScore, fixes: [], reasons: () => fs.behind.length ? fs.behind.slice(0, 3) : ["score below the 8/10 floor", "see the film's report for the biggest gap"], onRound: (r) => console.log(`- autopilot round ${r.round}: ${r.before} -> ${r.after}`) });
       if (ap.draft) {
         const dm = draftMessage(ap.reasons);
         console.log(`- ${dm.en}`);
