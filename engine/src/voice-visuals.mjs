@@ -465,7 +465,9 @@ export async function planVoiceVisuals(o) {
   if (o.crew !== false) {
     crew = await researchCrew({ brain: o.crewBrain === false || brainStopped ? null : o.brain, scenes, topic: subject, structure });
     const seeOf = new Map(crew.scenes.map((c) => [c.sc, scriptScenes.has(c.sc) ? [] : c.seeables]));
-    for (const c of crew.scenes) if (scriptScenes.has(c.sc)) c.seeables = [];
+    // The shot script wins the SEARCHES of its scenes, but what the voice names is still kept as tags (E1: before, a film
+    // with a script stored no entities at all).
+    for (const c of crew.scenes) if (scriptScenes.has(c.sc)) { /** @type {any} */ (c).tags = c.seeables; c.seeables = []; }
     lines.forEach((l, i) => { const r = prependSeeableQueries(l, seeOf.get(scenes[i].sc) ?? []); lines[i] = r.line; crewShots += r.shots; });
   }
   const markdown = lines.join("\n");
