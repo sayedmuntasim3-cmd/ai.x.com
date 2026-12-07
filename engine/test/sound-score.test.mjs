@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { SOUND_RULES, sfxViolations, soundGate, soundLine, soundScore, syncOffsets } from "../src/sound-score.mjs";
+import { SOUND_RULES, SOUND_STORY, actGainExpression, effectsSayWords, filmActs, sfxViolations, soundGate, soundLine, soundScore, soundStory, syncOffsets } from "../src/sound-score.mjs";
 
 const words = [
   { start: 10, end: 10.4, text: "In" }, { start: 10.4, end: 10.9, text: "1981," }, { start: 20, end: 20.5, text: "114" }, { start: 20.5, end: 21, text: "died" },
@@ -19,23 +19,70 @@ test("box 10: a graphic number is matched to its spoken word and a miss over 0.3
   const off = syncOffsets([{ at: 20.1, number: "114", id: "SC1" }, { at: 11.5, number: "1981", id: "SC2" }], words);
   assert.deepEqual(off.map((o) => o.id), ["SC1", "SC2"]);
   assert.ok(Math.abs(off[0].offset - 0.1) < 1e-6);
-  const fine = soundScore({ master: { integratedLufs: -14.2, truePeakDbtp: -1.5 }, duckingDb: 20, sfx: [{ start: 5, end: 6, token: "BOOM", kind: "hit" }], words, graphics: [{ at: 20.1, number: "114", id: "SC1" }] });
+  const fine = soundScore({ master: { integratedLufs: -15, truePeakDbtp: -1.5 }, duckingDb: 20, sfx: [{ start: 5, end: 6, token: "BOOM", kind: "hit" }], words, graphics: [{ at: 20.1, number: "114", id: "SC1" }] });
   assert.equal(fine.score, 10);
   assert.equal(soundGate(fine).ok, true);
-  const late = soundScore({ master: { integratedLufs: -14.2, truePeakDbtp: -1.5 }, duckingDb: 20, sfx: [], words, graphics: [{ at: 20.9, number: "114", id: "SC1" }] });
+  const late = soundScore({ master: { integratedLufs: -15, truePeakDbtp: -1.5 }, duckingDb: 20, sfx: [], words, graphics: [{ at: 20.9, number: "114", id: "SC1" }] });
   assert.equal(soundGate(late).ok, false);
   assert.match(soundGate(late).problems[0], /off by more than 0.3 s/);
 });
 
-test("box 10: a part with no data says not measured and adds no points; the fixture film scores 3.6/10 on its two measured parts", () => {
+test("box 10: a part with no data says not measured and adds no points; the fixture film scores 5.1/10 on its two measured parts", () => {
   const card = soundScore({ master: { integratedLufs: -16.5, truePeakDbtp: -0.2 }, duckingDb: 15, sfx: null, words: null, graphics: null });
   assert.equal(card.measuredParts, 2);
   assert.equal(card.parts.find((p) => p.id === "effects").measured, false);
   assert.match(card.parts.find((p) => p.id === "effects").reason, /^not measured/);
-  assert.equal(card.parts.find((p) => p.id === "loudness").score, 1.6); // 2.0 LU past the 0.5 allowance (-6) and 0.8 dB over the true-peak limit (-2.4)
+  assert.equal(card.parts.find((p) => p.id === "loudness").score, 4.6); // 1.5 LU off the -15 target, past the 0.5 allowance (-3), and 0.8 dB over the true-peak limit (-2.4)
   assert.equal(card.parts.find((p) => p.id === "voice-over-music").score, 5.5); // 3 dB short of the 18 dB gap
-  assert.equal(card.score, 3.6, "the mean of the two measured parts only");
+  assert.equal(card.score, 5.1, "the mean of the two measured parts only");
   assert.equal(soundScore({}).score, null);
   assert.equal(SOUND_RULES.gapMin, 18);
   assert.match(soundLine(card), /^sound: /);
+});
+
+test("C2: the film's four acts are calm, tension, the collapse and the aftermath", () => {
+  const acts = filmActs({ durationSeconds: 100, video: [{ start: 0, end: 100 }], sfx: [{ token: "AUTO-BOOM", start: 60, end: 62 }] });
+  assert.deepEqual(acts.map((a) => a.id), ["calm", "tension", "impact", "aftermath"]);
+  assert.equal(acts[2].start, 60);
+  assert.equal(acts[3].end, 100);
+  // The largest number's impact is the collapse when no boom exists; a film with none still has its acts.
+  assert.equal(filmActs({ durationSeconds: 90, video: [{ start: 0, end: 90, counter: true, text: "114" }], sfx: [{ token: "AUTO-IMPACT", start: 40, end: 41 }] })[2].start, 40);
+  assert.equal(filmActs({ durationSeconds: 90, video: [{ start: 0, end: 90 }], sfx: [] }).length, 4);
+  assert.deepEqual(filmActs({}), []);
+});
+
+test("C2: the story card asks for four beds, a 1.2-2.2 s held breath with a hit, and effects only on their words", () => {
+  const words = [{ start: 58, end: 58.4, text: "The" }, { start: 58.4, end: 58.9, text: "steel" }, { start: 58.9, end: 59.3, text: "hanger" }];
+  const t = {
+    durationSeconds: 100, video: [{ start: 0, end: 100 }], music: [{ cue: "M01", start: 0, end: 100 }],
+    sfx: [{ token: "AUTO-BOOM", start: 60, end: 62 }, { token: "AUTO-CREAK", start: 58.5, end: 59.2, kind: "fx" }, { token: "AUTO-SIREN", start: 80, end: 81, kind: "fx" }],
+    words,
+  };
+  const before = soundStory(t);
+  assert.equal(before.silenceSeconds, SOUND_STORY.silence);
+  assert.equal(before.impact, true);
+  assert.equal(before.beds, 1);
+  assert.equal(before.ok, false);
+  assert.ok(before.problems.some((p) => /bed changes for 1 of 4 acts/.test(p)));
+  // The siren at 80 s has no word asking for it; the creak sits under "steel hanger".
+  assert.deepEqual(before.unjustified.map((u) => u.token), ["AUTO-SIREN"]);
+  const after = soundStory({ ...t, musicBeds: 4 });
+  assert.equal(after.score, 8);
+  assert.ok(!after.problems.some((p) => /bed/.test(p)));
+  assert.ok(effectsSayWords([{ token: "AUTO-IMPACT", start: 60, end: 61 }], []).length === 0, "the collapse hit is a beat, not place sound");
+  const quiet = soundStory({ durationSeconds: 100, video: [{ start: 0, end: 100 }], sfx: [], music: [{ cue: "M01", start: 0, end: 100 }] });
+  assert.equal(quiet.impactAt, null);
+  assert.ok(quiet.problems.some((p) => /no collapse moment/.test(p)));
+  assert.match(actGainExpression([{ id: "tension", start: 0, end: 10 }]), /^1(\*|$)/);
+  assert.match(actGainExpression([{ id: "impact", start: 0, end: 10 }]), /0\.18/);
+});
+
+test("C2: a story part joins the card and the release; an act problem stops the film", () => {
+  const story = soundStory({ durationSeconds: 100, video: [{ start: 0, end: 100 }], sfx: [{ token: "AUTO-BOOM", start: 60, end: 62 }], music: [{ cue: "M01", start: 0, end: 100 }], words: [] });
+  const card = soundScore({ story, master: { integratedLufs: -15, truePeakDbtp: -1.5 }, duckingDb: 20, sfx: [{ token: "AUTO-BOOM", start: 60, end: 62 }], words: [], graphics: [] });
+  assert.equal(card.parts.find((p) => p.id === "story-arc").measured, true);
+  assert.equal(soundGate(card).ok, false);
+  assert.match(soundGate(card).problems[0], /^story:/);
+  const good = soundScore({ story: { ...story, ok: true, problems: [], score: 10 }, master: { integratedLufs: -15, truePeakDbtp: -1.5 }, duckingDb: 20, sfx: [], words: [], graphics: [] });
+  assert.equal(soundGate(good).ok, true);
 });

@@ -42,7 +42,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { cpus } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
-import { soundGate, soundLine, soundScore } from "../engine/src/sound-score.mjs";
+import { SOUND_STORY, actGainExpression, soundGate, soundLine, soundScore, soundStory } from "../engine/src/sound-score.mjs";
 import { fileURLToPath } from "node:url";
 import { lookFor } from "../engine/src/formats.mjs";
 import { breathWindows, buildTimeline, MAX_VOICE_TEMPO, toSrt, toVtt } from "../engine/src/timeline.mjs";
@@ -1310,6 +1310,15 @@ export async function renderFilm(o) {
   // 4. Sound effects: per scene, its ambience looped low under the whole scene and its one-shots at their moments.
   /** @type {string | null} */
   let sfxFile = null;
+  // C2: the story's four acts, the held breath before the collapse and the hit inside it. A collapse the edit gave
+  // no impact gets one here (the synth library already has it), so the strongest moment is never a silent one.
+  const storyWords = t.captions.flatMap((c) => (c.words ?? []).map((w) => ({ start: Number(w.start), end: Number(w.end), text: String(w.text ?? "") })));
+  const story = soundStory({ durationSeconds: t.durationSeconds, video: t.video, sfx: t.sfx, music: t.music, moments: t.moments?.strongest ? [t.moments.strongest] : [], words: storyWords });
+  if (story.impactAt !== null && !story.impact) {
+    const shot = t.video.find((v) => story.impactAt >= v.start && story.impactAt < v.end) ?? t.video[t.video.length - 1];
+    t.sfx = [...(t.sfx ?? []), { token: "AUTO-IMPACT", kind: "fx", scene: shot?.scene ?? "SC0001", start: story.impactAt, end: Math.min(t.durationSeconds, story.impactAt + 1.1) }];
+    warnings.push(`The collapse at ${story.impactAt.toFixed(1)} s had no hit: an impact was added there.`);
+  }
   // The edit's own sound design is synthesised here (free, nobody's copyright); a file the owner gives wins.
   const needsSynth = (t.sfx ?? []).some((e) => e.token.startsWith("AUTO-") || (e.kind === "bed" && !o.sfx?.[e.token]));
   const synth = needsSynth ? await synthSounds(join(dirs.audio, "synth"), ffmpeg) : {};
@@ -1319,8 +1328,12 @@ export async function renderFilm(o) {
   for (const token of roomTone) sfxFiles[token] = synth["AUTO-ROOM"];
   if (roomTone.length) warnings.push(`Ambience without a recording, played as synthesised room tone: ${roomTone.sort().join(", ")}.`);
   const sounds = (t.sfx ?? []).filter((e) => sfxFiles[e.token]);
-  // The room empties before a reveal (the music's own holes are the curtains): the hit lands in a silence.
-  const silences = breathWindows(sounds);
+  // The room empties before a reveal (the music's own holes are the curtains): the hit lands in a silence. C2's
+  // held breath before the collapse is the same rule with the length the sound brief asks for (1-2 s).
+  const silences = [
+    ...breathWindows(sounds),
+    ...(story.impactAt !== null ? [{ start: Math.max(0, story.impactAt - SOUND_STORY.silence), end: story.impactAt }] : []),
+  ];
   const missingSfx = new Set((t.sfx ?? []).filter((e) => !sfxFiles[e.token]).map((e) => e.token));
   if (missingSfx.size && sounds.length) warnings.push(`Sound effects without a file: ${[...missingSfx].sort().join(", ")}.`);
   if (sounds.length) {
@@ -1417,7 +1430,8 @@ export async function renderFilm(o) {
   const layers = [];
   if (musicIn > 0) {
     parts.push(`[0:a]aformat=channel_layouts=stereo,asplit=2[voice][key]`);
-    parts.push(`[${musicIn}:a]aformat=channel_layouts=stereo,volume='${dynamicGainExpression(moodPlan, swells)}':eval=frame[bed]`);
+    // C2: the bed changes with the act — calm under the voice, tension forward, a lift at the collapse, aftermath down.
+    parts.push(`[${musicIn}:a]aformat=channel_layouts=stereo,volume='${dynamicGainExpression(moodPlan, swells)}*${actGainExpression(story.acts)}':eval=frame[bed]`);
     parts.push(`[bed][key]sidechaincompress=threshold=0.03:ratio=12:attack=8:release=320:makeup=1[ducked]`);
     layers.push("[voice]", "[ducked]");
   } else { parts.push(`[0:a]aformat=channel_layouts=stereo[voice]`); layers.push("[voice]"); }
@@ -1530,6 +1544,7 @@ export async function renderFilm(o) {
   // Box 10 (BIG-2 Part 2): the sound score card, every part with its measured number; <film>.sound-score.json beside the film.
   const spoken = t.captions.flatMap((c) => (c.words ?? []).map((w) => ({ start: Number(w.start), end: Number(w.end), text: String(w.text ?? "") })));
   const soundCard = soundScore({
+    story: story.impactAt === null ? story : { ...soundStory({ durationSeconds: t.durationSeconds, video: t.video, sfx: t.sfx, music: t.music, moments: t.moments?.strongest ? [t.moments.strongest] : [], words: spoken, musicBeds: musicFile ? story.acts.length : 0 }), acts: story.acts },
     master: mixed ?? null, duckingDb,
     sfx: t.sfx, words: spoken.length ? spoken : null,
     graphics: t.video.map((v) => ({ at: v.start, id: v.id, number: v.counter ? String(v.text ?? "") : /** @type {any} */ (v.graphic)?.template === "callout" ? String(/** @type {any} */ (v.graphic).data?.value ?? "") : "" })).filter((g) => /\d/.test(g.number)),

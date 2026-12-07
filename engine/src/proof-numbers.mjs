@@ -25,6 +25,8 @@ export const OWNERS = Object.freeze({
   patternBreaksPerMinute: "engine/src/shot-plan.mjs",
   coldOpenHook: "engine/src/shot-plan.mjs",
   repeatsWithin60: "engine/src/footage-variety.mjs",
+  soundScore: "engine/src/sound-score.mjs",
+  masterLoudness: "render/mix.mjs",
 });
 
 /**
@@ -58,6 +60,12 @@ export function proofNumbers(f) {
   const first = video.filter((v) => Number(v?.start) < 30).length;
   if (video.length) add("firstThirtyCuts", first, `>= ${t.firstThirtyCutsMin}`, first >= t.firstThirtyCutsMin, `${first} cuts in the first 30 s`);
   else add("firstThirtyCuts", null, `>= ${t.firstThirtyCutsMin}`, null, "no timeline");
+  // C2: the sound card's own score (acts, breath, hit, duck, sync, loudness) and the master's loudness, as numbers.
+  if (typeof f.sound?.score === "number") add("soundScore", f.sound.score, ">= 8 (of 10)", f.sound.score >= 8, `${f.sound.score}/10 over ${f.sound.measuredParts ?? "?"} measured part(s)`);
+  else add("soundScore", null, ">= 8", null, "no <film>.sound-score.json");
+  const loudness = f.sound?.parts?.find((/** @type {any} */ p) => p.id === "loudness");
+  if (loudness?.measured) add("masterLoudness", loudness.value?.lufs ?? null, "-16 to -14 LUFS, true peak <= -1 dBTP", loudness.value?.lufs >= -16 && loudness.value?.lufs <= -14 && (loudness.value?.truePeak ?? 0) <= -1, loudness.reason);
+  else add("masterLoudness", null, "-16 to -14 LUFS", null, "no master loudness in the sound score");
   const sync = f.sound?.parts?.find((/** @type {any} */ p) => p.id === "sync");
   if (sync?.measured) add("syncOffsets", sync.value.off, "0 off by more than 0.3 s", sync.value.off === 0, sync.reason);
   else add("syncOffsets", null, "0 off", null, "no sync measurement");
