@@ -47,6 +47,7 @@ function args(argv) {
     if (a === "--topic") o.topic = argv[++i] ?? "";
     else if (a === "--match") o.match = argv[++i] ?? "";
     else if (a === "--pack") o.pack = argv[++i] ?? "";
+    else if (a === "--seed-file") o.seedFile = argv[++i] ?? "";
     else if (a === "--limit") o.limit = Number(argv[++i]);
     else if (a === "--out") o.out = argv[++i] ?? "banks";
     else if (a === "--base") o.base = argv[++i] ?? o.base;
@@ -1352,6 +1353,23 @@ async function main() {
       process.exitCode = 1;
       return;
     }
+  }
+  // D1: "all" also covers every topic pack (a pack the seed list does not know yet becomes a seed from its own fields).
+  if (o.topic === "all") {
+    try {
+      for (const f of (await readdir(join("engine", "data", "topic-packs"))).filter((n) => n.endsWith(".json") && n !== "index.json")) {
+        const seed = bankSeedFromPack(JSON.parse(await readFile(join("engine", "data", "topic-packs", f), "utf8")));
+        if (seed.id && !seeds.some((t) => t.id === seed.id || t.aliases?.includes(seed.id))) seeds.push(seed);
+      }
+    } catch { /* the built-in seeds still run */ }
+  }
+  // D1: a seed file (made from a film's own script, engine/src/bank-seed-auto.mjs) is a topic the list does not know yet.
+  if (o.seedFile) {
+    try {
+      const seed = JSON.parse(await readFile(o.seedFile, "utf8"));
+      if (!seeds.some((t) => t.id === seed.id)) seeds.push(seed);
+      o.topic = o.topic || seed.id;
+    } catch (error) { console.error(`No seed file "${o.seedFile}": ${error instanceof Error ? error.message : error}`); process.exitCode = 1; return; }
   }
   const list = o.topic === "all" ? seeds : seeds.filter((t) => t.id === o.topic);
   if (!list.length) { console.error(`No topic "${o.topic}".\n${HELP}`); process.exitCode = 1; return; }

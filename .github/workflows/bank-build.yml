@@ -15,6 +15,9 @@ name: Topic picture bank
 # EUROPEANA_API_KEY, NYPL_API_TOKEN, FLICKR_API_KEY, DIGITALNZ_API_KEY (free archive keys: a source without its key is skipped and said so in the log).
 
 on:
+  # D1: every night all packs are refreshed, so a film's bank is full before the film starts.
+  schedule:
+    - cron: "17 3 * * *"
   workflow_dispatch:
     inputs:
       topic:
@@ -28,14 +31,14 @@ on:
         description: "Studio origin"
         default: "https://ai-x-com.sayedmuntasim3.workers.dev"
 
-run-name: "Bank ${{ inputs.topic }}"
+run-name: "Bank ${{ inputs.topic || 'all' }}"
 
 permissions:
   contents: read
   id-token: write
 
 concurrency:
-  group: bank-${{ inputs.topic }}
+  group: bank-${{ inputs.topic || 'all' }}
   cancel-in-progress: false
 
 jobs:
@@ -71,9 +74,9 @@ jobs:
           NYPL_API_TOKEN: ${{ secrets.NYPL_API_TOKEN }}
           FLICKR_API_KEY: ${{ secrets.FLICKR_API_KEY }}
           DIGITALNZ_API_KEY: ${{ secrets.DIGITALNZ_API_KEY }}
-          TOPIC: ${{ inputs.topic }}
-          LIMIT: ${{ inputs.limit }}
-          BASE: ${{ inputs.base }}
+          TOPIC: ${{ inputs.topic || 'all' }}
+          LIMIT: ${{ inputs.limit || '400' }}
+          BASE: ${{ inputs.base || 'https://ai-x-com.sayedmuntasim3.workers.dev' }}
         run: |
           test -n "$STUDIO_TOKEN" || { echo "::error::No identity token: the bank cannot be stored."; exit 1; }
           # pipefail: a failed upload must fail the job (it used to pass while every upload was refused).
