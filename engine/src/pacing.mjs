@@ -21,9 +21,9 @@ export const PACE = Object.freeze({
   tension: 3.0,
   normal: 4.6,
   /** A line that is to be felt may hold longer, but never past the hard limit. */
-  emotional: 6.5,
-  /** No picture, still or footage, stays longer than this without a new angle. */
-  hardLimit: 6.5,
+  emotional: 6,
+  /** No picture, still or footage, stays longer than this without a new angle (B1: six seconds). */
+  hardLimit: 6,
   /** The first beat of a chapter's opening shot, so its title can be read. */
   chapterBeat: 5,
   /** A still with no camera move at all may not hold longer than this. */
@@ -71,6 +71,39 @@ export function ceilingsFor(targets) {
   return { ...house, opening, source: "ledger" };
 }
 
+/**
+ * B1: the camera move a still gets, in a cycle that never repeats the previous still's move. A still that came in
+ * with a real move keeps it unless it is the same move as the still before, in which case its direction is flipped.
+ * @param {{ kind?: string, amount?: number, dir?: number, ease?: string, why?: string, locked?: boolean } | null | undefined} move
+ * @param {{ kind: string, dir: number } | null} prev
+ * @param {number} seconds
+ * @returns {{ kind: string, amount: number, dir: number, ease: string, why: string }}
+ */
+export function nextStillMove(move, prev, seconds) {
+  const cycle = [
+    { kind: "push", dir: 1 }, { kind: "pan", dir: 1 }, { kind: "pull", dir: -1 },
+    { kind: "tilt", dir: 1 }, { kind: "drift", dir: -1 }, { kind: "pan", dir: -1 },
+  ];
+  // A static the script wrote on purpose is kept exactly: the film never overrules a written choice. A scripted
+  // push/pan is a move, and the editor still sequences it so two stills in a row do not move the same way.
+  if (move && move.locked === true && (move.kind === "hold" || !move.kind)) return { kind: "hold", amount: Number(move.amount) || 0, dir: Number(move.dir) || 1, ease: String(move.ease ?? "linear"), why: String(move.why ?? "the script's own static, kept") };
+  if (move && move.kind && move.kind !== "hold") {
+    const dir = prev && prev.kind === move.kind && prev.dir === (move.dir ?? 1) ? -(move.dir ?? 1) : (move.dir ?? 1);
+    if (prev && prev.kind === move.kind && prev.dir === dir) {
+      const next = cycle.find((c) => c.kind !== move.kind) ?? cycle[0];
+      return { ...next, amount: 0.04, ease: "linear", why: `two stills in a row would move the same way; this one ${next.kind}s instead (B1: a different direction every time)` };
+    }
+    return { kind: String(move.kind), amount: Number(move.amount) > 0 ? Number(move.amount) : 0.04, dir, ease: String(move.ease ?? "linear"), why: String(move.why ?? "the still keeps its own move") };
+  }
+  const next = cycle.find((c) => !prev || c.kind !== prev.kind) ?? cycle[0];
+  return {
+    ...next,
+    amount: 0.04,
+    ease: "linear",
+    why: `every still moves (B1): a ${next.kind} over ${seconds.toFixed(1)} s, a different direction from the still before it`,
+  };
+}
+
 /** How many equal beats a shot of `seconds` needs under `ceiling`, never a beat under the minimum. */
 export function beatCount(/** @type {number} */ seconds, /** @type {number} */ ceiling) {
   if (!(seconds > ceiling)) return 1;
@@ -112,6 +145,8 @@ export function paceVideo(video, o = {}) {
   let split = 0;
   let added = 0;
   let held = 0;
+  /** @type {{ kind: string, dir: number } | null} */
+  let prevStill = null;
   /** @type {Record<string, number>} */
   const byReason = {};
   for (const v of video) {
@@ -123,8 +158,12 @@ export function paceVideo(video, o = {}) {
     // A finished kit graphic (v.kit, marked once by the renderer) is never split and never punched in.
     if (isKitCard(v)) { const { punchIns, shakes, ...rest } = v; out.push({ ...rest, kit: true }); continue; }
     if (v.still) {
-      if (seconds > PACE.stillHold && (!v.move || (v.move.kind === "hold" && !v.move.locked))) { out.push({ ...v, move: { kind: "push", amount: 0.04, dir: 1, ease: "linear", why: `a still held ${seconds.toFixed(1)} s gets a slow push (nothing sits over ${PACE.stillHold} s without movement)` } }); held += 1; }
-      else out.push(v);
+      // B1: every still carries its own slow move, and no two stills in a row move the same way. A script's locked
+      // move is still allowed to set the direction; only a repeat of the still before it is turned around.
+      const move = nextStillMove(v.move, prevStill, seconds);
+      prevStill = { kind: move.kind, dir: move.dir };
+      out.push({ ...v, move });
+      held += 1;
       continue;
     }
     // A chapter's opening shot keeps its title on the first beat, which stays long enough to read it.
