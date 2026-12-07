@@ -31,6 +31,7 @@
  * Quran: the adab guard's problems and gaps instead.
  */
 import { tagSentences } from "../engine/src/sentence-tags.mjs";
+import { chooseVisualTypes } from "../engine/src/director-types.mjs";
 import { archiveTally, sourcesLine } from "../engine/src/open-archives.mjs";
 import { timedCachedFetch } from "../render/search-cache.mjs";
 import { retryOnce } from "../engine/src/stage-budget.mjs";
@@ -740,13 +741,19 @@ export async function pictures(o) {
   // The research crew (engine/src/research-crew.mjs): exact queries already went into the picture plan; a number, place or
   // mechanism it found may turn ONE shot of a scene into a kit graphic. run/research-crew.json keeps what it found.
   if (r.crew && !resume?.shots) {
-    // T5: the topic pack's own failure mechanism is drawn on the line that explains it (render/graphics/pack-mechanism.mjs).
-    const g = applyCrewGraphics(plan, withPackMechanism(r.crew.scenes, u.scenes, topicPack?.mechPreset));
-    plan.markdown = g.markdown; plan.shots = g.shots;
     // E1: every sentence tagged (people, places, dates, numbers, objects, mechanism, emotion) and its numbers checked
     // against the topic pack; stored here for the search, the graphics and the lower-thirds.
     const sentenceTags = tagSentences(u.scenes, r.crew.scenes.map((c) => ({ sc: c.sc, seeables: /** @type {any} */ (c).tags ?? c.seeables })), topicPack ?? null);
     messages.push(msg("voice.sentenceTags", { tagged: sentenceTags.tagged, sentences: sentenceTags.sentences, pct: Math.round(sentenceTags.share * 100) }));
+    // T5: the topic pack's own failure mechanism is drawn on the line that explains it (render/graphics/pack-mechanism.mjs).
+    // E2: a scene the shot script owns keeps its searches, but the places, figures and mechanisms its voice names
+    // still reach the graphics (applyCrewGraphics itself never touches a shot marked scripted).
+    const forGraphics = r.crew.scenes.map((c) => (c.seeables.length ? c : { ...c, seeables: /** @type {any} */ (c).tags ?? [] }));
+    const g = applyCrewGraphics(plan, withPackMechanism(forGraphics, u.scenes, topicPack?.mechPreset));
+    // E2: the director's visual type for every shot (map, number, mechanism, timeline, quote), and what the plan met.
+    const types = chooseVisualTypes(g.shots, sentenceTags.tags);
+    await writeFile(join(o.out, "director-types.json"), JSON.stringify({ ...types, graphicsApplied: g.ids }, null, 1));
+    plan.markdown = g.markdown; plan.shots = g.shots;
     await writeFile(join(o.out, "research-crew.json"), JSON.stringify({ sentenceTags, seeables: r.crew.scenes, shotsWithExactQueries: r.crewShots, graphics: g.ids, brainUsed: r.crew.brainUsed, dropped: r.crew.dropped }, null, 1));
     messages.push(msg("voice.researchCrew", { line: crewLine(r.crew, r.crewShots, g.graphics) }));
   }
