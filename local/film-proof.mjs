@@ -18,6 +18,7 @@ const sharp = read(join(run, "sharpness.json"));
 const proof = proofNumbers({
   video: timeline?.video ?? [], captions: timeline?.captions ?? [], sfx: timeline?.sfx ?? [], report: read(`${film}.report.json`), match: read(join(run, "match-score.json")), sound: read(`${film}.sound-score.json`),
   planned: timeline?.video ? { designed: timeline.video.filter((/** @type {any} */ v) => v.shotType && /^(title|kinetic-type|quote|document|timeline|diagram|stat)$/.test(v.shotType)).length } : undefined,
+  wordMatch: timeline?.wordMatch ?? null,
   soft: sharp ? Math.max(0, sharp.penalised - sharp.replaced) : null,
 });
 writeFileSync(`${film}.proof.json`, JSON.stringify(proof, null, 1));
