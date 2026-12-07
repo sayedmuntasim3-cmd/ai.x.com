@@ -74,7 +74,7 @@ export function returnsInWindow(video, window = NO_REPEAT_SECONDS, bad = new Set
 /**
  * Repair every shot that would be empty. Mutates `video` in place and returns what it did.
  * @param {any[]} video
- * @param {{ bad?: Set<string>, noReturns?: boolean, captions?: any[], mech?: { preset: string, words: string[] } | null, title?: string, window?: number, minOverlap?: number }} [o]
+ * @param {{ bad?: Set<string>, extra?: any[], accept?: (c: any) => boolean, noReturns?: boolean, captions?: any[], mech?: { preset: string, words: string[] } | null, title?: string, window?: number, minOverlap?: number }} [o]
  * @returns {{ before: number, after: number, returnsBefore: number, returnsAfter: number, to: Record<string, number>, changes: { id: string, to: string, url?: string }[] }}
  */
 export function repairEmptyShots(video, o = {}) {
@@ -104,7 +104,15 @@ function repairOnce(video, o) {
   // The bank: every distinct usable picture the film already holds, with the words that describe it.
   /** @type {Map<string, any>} */
   const bank = new Map();
-  for (const v of video) if (picture(v) && !worst.has(String(v.id)) && !bank.has(String(v.url))) bank.set(String(v.url), { url: String(v.url), still: Boolean(v.still), sourcePageUrl: v.sourcePageUrl ?? null, licence: v.licence ?? null, title: String(v.sourceTitle ?? ""), relevance: Number(v.relevance), words: new Set(topicWords(`${v.sourceTitle ?? ""} ${String(v.sourcePageUrl ?? "").replace(/^https?:\/\/[^/]+/, "").replace(/[-_/]/g, " ")}`)) });
+  for (const v of video) if (picture(v) && !worst.has(String(v.id)) && !bank.has(String(v.url)) && (!o.accept || o.accept({ title: v.sourceTitle, sourcePageUrl: v.sourcePageUrl, url: v.url }))) bank.set(String(v.url), { url: String(v.url), still: Boolean(v.still), sourcePageUrl: v.sourcePageUrl ?? null, licence: v.licence ?? null, title: String(v.sourceTitle ?? ""), relevance: Number(v.relevance), words: new Set(topicWords(`${v.sourceTitle ?? ""} ${String(v.sourcePageUrl ?? "").replace(/^https?:\/\/[^/]+/, "").replace(/[-_/]/g, " ")}`)) });
+  // The topic's own bank (the report's figures, real photographs) that the timeline did not use: on-topic by construction, offered when the line shares no word with the timeline's pictures.
+  for (const e of o.extra ?? []) {
+    const url = String(e?.url ?? e?.mediaUrl ?? "");
+    if (!url || bad.has(url) || bank.has(url) || (o.accept && !o.accept(e))) continue;
+    bank.set(url, { url, still: e.still !== false, sourcePageUrl: e.sourcePageUrl ?? null, licence: e.licence ?? null, title: String(e.title ?? ""), relevance: NaN, bank: true, words: new Set(topicWords(`${e.title ?? ""} ${e.caption ?? ""}`)) });
+  }
+  /** @type {Map<string, number>} how many shots this repair already gave each picture (spreads the use) */
+  const given = new Map();
   const mechAt = video.filter((v) => v.graphic?.template === "mechanism").map((v) => Number(v.start));
   for (const v of video) {
     if (!worst.has(String(v.id))) continue;
@@ -122,17 +130,19 @@ function repairOnce(video, o) {
     }
     // 2. another picture of the bank that speaks of the same things (title/page words share a topic word with the line) and is not on screen near this shot
     if (!done) {
-      let best = null; let bestScore = 0;
+      let best = null; let bestScore = -Infinity;
       for (const c of bank.values()) {
         if (usedNear(c.url)) continue;
         let overlap = 0; for (const w of c.words) if (need.has(w)) overlap += 1;
-        if (overlap < minOverlap) continue;
-        const score = overlap + (Number.isFinite(c.relevance) ? c.relevance : 0);
+        // No shared word: with a topic lock every picture here is on-topic, so a figure of the topic's own bank still beats a card (least used first).
+        if (overlap < minOverlap && !o.accept) continue;
+        const score = overlap * 10 + (c.bank ? 3 : 0) + (Number.isFinite(c.relevance) ? c.relevance : 0) - (given.get(c.url) ?? 0) * 4;
         if (score > bestScore) { best = c; bestScore = score; }
       }
       if (best) {
         Object.assign(v, { type: "clip", shotType: v.shotType === "kinetic-type" || v.shotType === "diagram" ? "archival-video" : v.shotType, url: best.url, sourcePageUrl: best.sourcePageUrl, licence: best.licence, sourceTitle: best.title, sourceIn: 0, still: best.still, held: false });
         if (!best.still) delete v.still;
+        given.set(best.url, (given.get(best.url) ?? 0) + 1);
         changes.push({ id: String(v.id), to: "bank", url: best.url });
         done = true;
       }
@@ -157,4 +167,18 @@ function repairOnce(video, o) {
   const to = {};
   for (const c of changes) to[c.to] = (to[c.to] ?? 0) + 1;
   return { before: before.length, after: emptyShots(video, bad).length, returnsBefore: returns.length, returnsAfter: o.noReturns ? returnsInWindow(video, window, bad).length : 0, to, changes };
+}
+
+/** Card types that earn their place: a number, a quote, a date, a title, a diagram, a map, a chart, a document. */
+const EARNED = new Set(["title", "quote", "stat", "timeline", "diagram", "document", "datestamp", "map", "chart"]);
+
+/**
+ * The share of shots that are a plain text card (words with nothing else): filler, not a number or a quote.
+ * @param {any[]} video
+ * @returns {{ plain: number, total: number, share: number }}
+ */
+export function plainCardShare(video) {
+  const shots = (video ?? []).filter((v) => v && v.type !== "black");
+  const plain = shots.filter((v) => v.type === "card" && !v.graphic && !v.counter && !v.map && !v.chart && !v.split?.length && !v.highlight && !EARNED.has(String(v.shotType))).length;
+  return { plain, total: shots.length, share: shots.length ? Math.round((plain / shots.length) * 1000) / 1000 : 0 };
 }
