@@ -407,6 +407,11 @@ jobs:
           echo "coverage: $count process file(s) in $NODE_V8_COVERAGE" | tee -a "$GITHUB_STEP_SUMMARY"
           node local/coverage-report.mjs --dir "$NODE_V8_COVERAGE" --root . --out run/coverage.md | head -n 4 | tee -a "$GITHUB_STEP_SUMMARY" || echo "::warning::The coverage report could not be written."
           rm -rf "$NODE_V8_COVERAGE"
+      - name: Agent report card (E0)
+        if: always()
+        run: |
+          # Every agent of AGENT_MAP Place 5: ran yes/no, which brain answered, its own quality number.
+          node local/agents-report.mjs --run run --out out --coverage run/coverage.md --write run | tee -a "$GITHUB_STEP_SUMMARY" || true
       - name: Tell the studio what stopped it
         if: failure()
         run: |
@@ -425,6 +430,7 @@ jobs:
             run/*.json
             run/*.md
             run/coverage.md
+            run/agents-report.md
             voice-film.log
             shorts/
             shorts.log
