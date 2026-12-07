@@ -74,6 +74,7 @@ import { crewMarkdown, runVoiceCrew, voicePanel } from "../engine/src/voice-crew
 import { kitMarkdown } from "../engine/src/upload-kit.mjs";
 import { repairDecision, repairReport } from "../engine/src/voice-repair.mjs";
 import { bossReviewMarkdown, bossReviewRound } from "../engine/src/voice-boss.mjs";
+import { snapShots } from "../engine/src/sync-snap.mjs";
 import { scoreFilm, filmScoreMarkdown } from "../engine/src/film-score.mjs";
 import { applyHolding, holdMarkdown } from "../engine/src/holding.mjs";
 import { holdingCurve, holdingVerdict } from "../engine/src/retention-proxy.mjs";
@@ -893,7 +894,12 @@ export async function pictures(o) {
     // against the word it belongs to, with the owner's recording as the clock. Its findings reach the Boss round
     // and the critic through agents-plan.json: a release where more than 5 % are late is blocked and retimed.
     const words = u.scenes.flatMap((/** @type {any} */ s) => s.words ?? []);
+    // E4: a cut in a pause between words, or a number card before the number is said, is moved onto its word first
+    // (engine/src/sync-snap.mjs); the audit then measures the film as it will be cut.
+    const snapped = snapShots(plan.shots, words);
+    if (snapped.moved) plan.shots = snapped.shots;
     const sync = syncAudit({ words, shots: plan.shots });
+    await writeFile(join(o.out, "sync-snap.json"), JSON.stringify({ moved: snapped.moved, numbersMoved: snapped.numbersMoved }, null, 1));
     await writeFile(join(o.out, "sync-audit.json"), JSON.stringify(sync, null, 1));
     planMessages.push(msg("voice.sync", { checked: sync.checked, share: sync.share === null ? "n/a" : Math.round((sync.share ?? 0) * 1000) / 10, late: sync.checked - sync.within, limit: sync.withinSeconds }));
     // The attention curve (BIG-5 part 4, engine/src/retention-proxy.mjs): 5-second windows scored on the picture,
