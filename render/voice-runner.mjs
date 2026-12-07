@@ -22,6 +22,7 @@ import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { msg } from "../engine/src/messages.mjs";
 import { emptyMemory, faultsOfFilm, findingsToPictures, mergeMemory, normalizeMemory, remember, topicSlug } from "./picture-memory.mjs";
+import { filmFaults, rememberFilmFaults } from "../engine/src/film-faults.mjs";
 import { GROQ_MODELS } from "../worker/groq.mjs";
 import { gatherDelivery, sendExtras, writeDelivery } from "./voice-delivery.mjs";
 import { GROQ_RETRIES_PER_MODEL, GROQ_RETRY_WAIT_MS, promptTokensOf, retryAfterMs, tokenBucket, waitText } from "../worker/groq-pacing.mjs";
@@ -105,6 +106,13 @@ export async function pictureMemory(c, o) {
   }
   // T7: the film's own measured faults (black stretches, a clip that carried the film) are written too, so the next film on this topic avoids them.
   if (o.timeline?.video) for (const f of faultsOfFilm(o.timeline.video, o.report)) { remember(mine, { url: f.url, topic, beat: f.beat, finding: f.finding }); findings += 1; }
+  // B3: the film's own measured faults (black, off-topic, repeated, cards, long stills, sound) go into the memory
+  // the next film reads, so it avoids them; a faulted picture is also refused before its next download.
+  if (o.timeline?.video) {
+    const measured = filmFaults(o.timeline.video, { report: o.report });
+    for (const f of measured.faults) if (f.url) { remember(mine, { url: f.url, topic, beat: f.shot ?? "", finding: `${f.code}: ${f.detail}` }); findings += 1; }
+    mine.filmFaults = rememberFilmFaults(mine.filmFaults, { filmId: String(o.report?.filmId ?? ""), faults: measured.faults });
+  }
   const merged = mergeMemory(stored, mine);
   const done = await send(c, path, merged, "PUT");
   return { topic, pictures: Object.keys(merged.pictures).length, findings, bytes: done.bytes ?? 0 };
