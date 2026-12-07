@@ -51,10 +51,11 @@ import { directQuranFilm, shotTable } from "../engine/src/quran-director.mjs";
 import { voiceSpans } from "../engine/src/voice-analyze.mjs";
 import { decodeWav } from "../engine/src/wav.mjs";
 import { applyCrewGraphics, crewLine } from "../engine/src/research-crew.mjs";
-import { withPackMechanism } from "../render/graphics/pack-mechanism.mjs";
+import { withPackMechanism, PACK_MECH } from "../render/graphics/pack-mechanism.mjs";
 import { planVoiceVisuals, quranVisualAdabGuard, respellNames, voiceScore, withMusic } from "../engine/src/voice-visuals.mjs";
 import { checkShotScript, scriptToShotScript, scriptsForTopic } from "../engine/src/shot-script.mjs";
 import { packProvider, topicPackForQuery } from "../engine/src/topic-packs.mjs";
+import { topicLockFor } from "../engine/src/topic-lock.mjs";
 import { runAutopilot, draftMessage } from "../engine/src/autopilot.mjs";
 import { DESIGNED_TYPES, GENRE_RHYTHM, auditVoiceFilm, directEdit, planBeats, planShots, worldBrief } from "../engine/src/shot-plan.mjs";
 import { calibratedDoctrine, emptyLedger, ledgerGenre, parseLedger, rhythmFrom } from "../engine/src/craft-memory.mjs";
@@ -683,8 +684,10 @@ export async function pictures(o) {
   const picturesStarted = Date.now();
   const r = resume?.pictures
     ? { markdown: resume.pictures.markdown, plan: resume.pictures.saved?.plan ?? [], findings: resume.pictures.saved?.findings ?? [], messages: [], brainUsed: true, changedByBrain: resume.pictures.saved?.changedByBrain ?? [], media: resume.pictures.saved?.media ?? null, chapterMedia: resume.pictures.chapterMedia ?? null, pictures: resume.pictures.saved?.pictures ?? null, refusals: resume.pictures.saved?.refusals ?? null }
-    : await retryOnce("pictures", () => planVoiceVisuals({ brain, scenes: u.scenes, structure: u.structure, topic: o.topic, worldNote: worldBrief(director.world), shotScripts: scripts, providers: o.media ? [...(topicPack ? [packProvider(topicPack)] : []), ...mediaProviders({ pexelsKey: process.env.PEXELS_API_KEY || undefined, pixabayKey: process.env.PIXABAY_API_KEY || (process.env.ZUPONA_STOCK_RELAY ? "relay" : undefined), smithsonianKey: process.env.SMITHSONIAN_API_KEY || undefined, archiveEnv: archiveKeys(process.env), bank: { filmText: o.topic }, fetch: searchNet.fetch })] : [], reachable: o.media ? fileReachable : undefined, concurrency: Number(process.env.ZUPONA_MEDIA_CONCURRENCY) || 1, log: (line) => console.log("- " + line) }), { log: (line) => console.log("- " + line) });
+    : await retryOnce("pictures", () => planVoiceVisuals({ lock: topicLockFor(topicPack, PACK_MECH), brain, scenes: u.scenes, structure: u.structure, topic: o.topic, worldNote: worldBrief(director.world), shotScripts: scripts, providers: o.media ? [...(topicPack ? [packProvider(topicPack)] : []), ...mediaProviders({ pexelsKey: process.env.PEXELS_API_KEY || undefined, pixabayKey: process.env.PIXABAY_API_KEY || (process.env.ZUPONA_STOCK_RELAY ? "relay" : undefined), smithsonianKey: process.env.SMITHSONIAN_API_KEY || undefined, archiveEnv: archiveKeys(process.env), bank: { filmText: o.topic }, fetch: searchNet.fetch })] : [], reachable: o.media ? fileReachable : undefined, concurrency: Number(process.env.ZUPONA_MEDIA_CONCURRENCY) || 1, log: (line) => console.log("- " + line) }), { log: (line) => console.log("- " + line) });
   if (!resume?.pictures) await writeFile(join(o.out, "pictures.md"), r.markdown + "\n");
+  // J2: the topic lock travels with the run, so the renderer refuses an off-topic picture that reached the timeline by any other road (spares, held repeats, own media search).
+  { const lock = topicLockFor(topicPack, PACK_MECH); if (lock) await writeFile(join(o.out, "topic-lock.json"), JSON.stringify(lock, null, 1)); }
   // The sources line is only a log line: it must never stop a film (r.media.shots can be a count, not a list).
   if (!resume?.pictures) { try { const ms = r.media?.shots; console.log(sourcesLine(archiveTally(), (Array.isArray(ms) ? ms : []).map((/** @type {any} */ x) => x?.pick))); } catch (e) { console.log("- sources line skipped: " + (e?.message ?? e)); } }
   if (!resume?.pictures) { await searchNet.writeTiming(join(o.out, "search-timing.json")); const sn = searchNet.summary(); console.log(`pictures step: ${Math.round((Date.now() - picturesStarted) / 1000)} s, ${sn.calls} search calls (${sn.cached} from the disk cache)`); }

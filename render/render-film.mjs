@@ -53,6 +53,7 @@ import { renderThumbnails, thumbnailBriefs } from "./thumbnails.mjs";
 import { mergePartStats } from "./part-stats.mjs";
 import { applyStandInCard } from "./fallback-card.mjs";
 import { isBlankSegment } from "./blank-check.mjs";
+import { topicLocked } from "../engine/src/topic-lock.mjs";
 import { repairEmptyShots, emptyShots, spokenOver } from "../engine/src/blank-shots.mjs";
 import { PACK_MECH } from "./graphics/pack-mechanism.mjs";
 import { bestWindow, probeClipWindow, safeClipWindow } from "./clip-probe.mjs";
@@ -397,7 +398,7 @@ export function retryAfterSeconds(v, now = Date.now()) {
  * @typedef {import("../engine/src/timeline.mjs").Timeline} Timeline
  * oneTrack: the voice system's path: one recording is the whole narration, laid from 0:00, never sped up,
  *   slowed, cut or re-ordered (the timeline was built on its own word times); per-scene voice is ignored.
- * @typedef {{ timeline: Timeline, workDir: string, outFile: string, oneTrack?: { file: string }, voice?: Record<string, string>, music?: Record<string, string>, sfx?: Record<string, string>, fetchClip?: (url: string) => Promise<string>, fontFile?: string, concurrency?: number, ffmpeg?: string, ffprobe?: string, log?: (line: string) => void, part?: { index: number, count: number }, joinParts?: string[], edits?: any[], craft?: any, agentsPlan?: any[], guard?: boolean }} RenderOptions
+ * @typedef {{ timeline: Timeline, workDir: string, outFile: string, oneTrack?: { file: string }, voice?: Record<string, string>, music?: Record<string, string>, sfx?: Record<string, string>, fetchClip?: (url: string) => Promise<string>, fontFile?: string, concurrency?: number, ffmpeg?: string, ffprobe?: string, log?: (line: string) => void, part?: { index: number, count: number }, joinParts?: string[], edits?: any[], craft?: any, agentsPlan?: any[], lock?: import("../engine/src/topic-lock.mjs").TopicLock | null, guard?: boolean }} RenderOptions
  *   edits: the Edit Director's plans (edit-C1.json ...), so the critic can say whether what the editor asked for reached the film.
  */
 
@@ -561,12 +562,24 @@ export async function renderFilm(o) {
         why.set(url, String(error instanceof Error ? error.message : error).slice(0, 120));
       }
     });
+    // J2: a picture that does not name the film's subject (topic-lock.json, written by local/voice-film.mjs) is refused the same way.
+    const lockOff = [];
+    if (o.lock) {
+      /** @type {Map<string, any>} */
+      const by = new Map();
+      for (const v of t.video) if (v.type === "clip" && v.url && /^https?:/i.test(String(v.url)) && !/\/api\/banks\//.test(String(v.url))) {
+        const e = by.get(String(v.url)) ?? { titles: new Set(), page: v.sourcePageUrl };
+        if (v.sourceTitle) e.titles.add(String(v.sourceTitle));
+        by.set(String(v.url), e);
+      }
+      for (const [url, e] of by) if (!topicLocked({ title: [...e.titles].join(" "), sourcePageUrl: e.page }, o.lock).ok) { bad.add(url); lockOff.push(url); why.set(url, "off-topic picture"); }
+    }
     const presetOf = t.video.map((/** @type {any} */ v) => v.graphic?.preset).find((/** @type {any} */ p) => p && p in PACK_MECH);
     const mech = presetOf ? { preset: String(presetOf), words: /** @type {any} */ (PACK_MECH)[presetOf].words } : null;
-    const fixed = repairEmptyShots(t.video, { bad, captions: t.captions, mech, title: String(t.title ?? "") });
-    const sum = { unusablePictures: bad.size, emptyBefore: fixed.before, emptyAfter: fixed.after, repaired: fixed.to };
+    const fixed = repairEmptyShots(t.video, { bad, noReturns: true, captions: t.captions, mech, title: String(t.title ?? "") });
+    const sum = { unusablePictures: bad.size - lockOff.length, offTopicPictures: lockOff.length, emptyBefore: fixed.before, emptyAfter: fixed.after, returnsBefore: fixed.returnsBefore, returnsAfter: fixed.returnsAfter, repaired: fixed.to };
     /** @type {any} */ (t).blankShots = sum;
-    if (fixed.before) { log(`Blank shots: ${fixed.before} -> ${fixed.after} (${Object.entries(fixed.to).map(([k, n]) => `${k} ${n}`).join(", ")}); unusable: ${[...bad].map((u) => `${u.slice(-50)} (${why.get(u)})`).join("; ")}`); t.notes?.push?.(`J1: ${fixed.before} shot(s) would have been empty (unusable picture files); repaired: ${JSON.stringify(fixed.to)}.`); }
+    if (fixed.before || fixed.returnsBefore || lockOff.length) { log(`Blank shots: ${fixed.before} -> ${fixed.after}; pictures coming back within 60 s: ${fixed.returnsBefore} -> ${fixed.returnsAfter}; off-topic pictures refused: ${lockOff.length} (${Object.entries(fixed.to).map(([k, n]) => `${k} ${n}`).join(", ")}); unusable: ${[...bad].map((u) => `${u.slice(-50)} (${why.get(u)})`).join("; ")}`); t.notes?.push?.(`J1: ${fixed.before} shot(s) would have been empty (unusable picture files); repaired: ${JSON.stringify(fixed.to)}.`); }
   }
   const heldCards = holdOverCards(t.video, { kinetic: Boolean(o.oneTrack), keep: (/** @type {any} */ v) => willDraw && Boolean(graphicFor(v, { counterParts })) });
   if (heldCards.length) log(`Picture taste: ${heldCards.length} plain text card(s) now hold the nearest picture (${heldCards.slice(0, 6).join(", ")}).`);
@@ -1732,7 +1745,9 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   if (args.part && !partArg) throw new Error(`--part must look like 2/8, not "${args.part}".`);
   const part = partArg ? { index: Number(partArg[1]) - 1, count: Number(partArg[2]) } : undefined;
   const joinParts = typeof args.join === "string" ? args.join.split(",").map((f) => f.trim()).filter(Boolean) : undefined;
-  const report = await renderFilm({ guard: !process.argv.includes("--no-guard"), timeline, oneTrack, voice: oneTrack ? {} : voice, music: musicFolder(args.music), sfx: sfxFolder(args.sfx), workDir, outFile: args.out, fontFile: args.font, requireGraphics: process.argv.includes("--require-graphics"), ...(process.argv.includes("--no-graphics") ? { graphics: false } : {}), edits: chapters.map((c) => c.edit).filter(Boolean), ...(craft ? { craft } : {}), ...(agentsPlan.length ? { agentsPlan } : {}), log: (l) => console.log(l), ...(part ? { part } : {}), ...(joinParts ? { joinParts } : {}) });
+  const lockFile = args.run ? join(args.run, "topic-lock.json") : null;
+  const lock = lockFile && existsSync(lockFile) ? JSON.parse(readFileSync(lockFile, "utf8")) : null;
+  const report = await renderFilm({ guard: !process.argv.includes("--no-guard"), ...(lock ? { lock } : {}), timeline, oneTrack, voice: oneTrack ? {} : voice, music: musicFolder(args.music), sfx: sfxFolder(args.sfx), workDir, outFile: args.out, fontFile: args.font, requireGraphics: process.argv.includes("--require-graphics"), ...(process.argv.includes("--no-graphics") ? { graphics: false } : {}), edits: chapters.map((c) => c.edit).filter(Boolean), ...(craft ? { craft } : {}), ...(agentsPlan.length ? { agentsPlan } : {}), log: (l) => console.log(l), ...(part ? { part } : {}), ...(joinParts ? { joinParts } : {}) });
   if (part) { console.log(JSON.stringify(report, null, 1)); process.exit(0); }
   // M6: the timeline (shot times, types, scene ids) is written next to the film, so the contact sheets
   // and the weak-shot loop are drawn from what was actually rendered, not from a second reading of the script.
