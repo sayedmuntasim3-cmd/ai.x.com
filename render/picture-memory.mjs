@@ -8,6 +8,8 @@
  * Pure (no network, no filesystem) except the CLI helpers in render/voice-runner.mjs that move the file.
  */
 
+import { emptyFaultMemory, mergeFaultMemory, normalizeFaultMemory } from "../engine/src/film-faults.mjs";
+
 export const MEMORY_VERSION = 1;
 /** Most pictures one topic remembers (oldest verdicts leave first). */
 export const MEMORY_CAP = 4000;
@@ -32,7 +34,7 @@ const words = (text) => new Set(String(text ?? "").toLowerCase().match(/[a-z]{4,
 
 /** @returns {{ version: number, topic: string, updatedAt: string, pictures: Record<string, any> }} @param {string} [topic] */
 export function emptyMemory(topic = "") {
-  return { version: MEMORY_VERSION, topic, updatedAt: "", pictures: {} };
+  return { version: MEMORY_VERSION, topic, updatedAt: "", pictures: {}, filmFaults: emptyFaultMemory(topic) };
 }
 
 /** A memory file that may be anything (a failed download, old shape) as a safe memory. @param {any} raw @param {string} [topic] */
@@ -45,6 +47,8 @@ export function normalizeMemory(raw, topic = "") {
     out.pictures[k] = { url: String(e.url ?? k), yes: Number(e.yes) || 0, no: Number(e.no) || 0, findings: Number(e.findings) || 0, verdicts: Array.isArray(e.verdicts) ? e.verdicts.slice(-6) : [], at: String(e.at ?? "") };
   }
   out.updatedAt = String(raw.updatedAt ?? "");
+  // B3: the film faults ride with the picture memory, so the next film on this topic reads both.
+  out.filmFaults = normalizeFaultMemory(raw.filmFaults, out.topic);
   return out;
 }
 
@@ -86,6 +90,7 @@ export function mergeMemory(a, b) {
     out.pictures[k] = { ...x, yes: Math.max(x.yes, e.yes), no: Math.max(x.no, e.no), findings: Math.max(x.findings, e.findings), verdicts: [...x.verdicts, ...e.verdicts].slice(-6), at: String(x.at) > String(e.at) ? x.at : e.at };
   }
   out.updatedAt = new Date().toISOString();
+  out.filmFaults = mergeFaultMemory(a?.filmFaults, b?.filmFaults);
   return trim(out);
 }
 
