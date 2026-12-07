@@ -1,0 +1,23 @@
+{
+  "about": "Labelled by hand. 'off' rows are the 11 distinct pictures of Hyatt film run 47730197818 (timeline urls; all were seen on its contact sheet: costume party, sinkhole pipe, wooden chairs, Zoom speech, house sketch, library table, Finnish police HQ, other Hyatt hotels). 'on' rows are built from the Hyatt bank's own commonsCategories/queries (engine/src/topic-banks.mjs) and the NBS report figure names: they are what a good search should offer.",
+  "topic": "Hyatt Regency walkway collapse, Kansas City, 1981",
+  "rows": [
+    {"label":"off","title":"Hyatt Regency Columbus walkway - DPLA - 23348f5ab765ac4315d850056f3cbb85.jpg","sentence":"A new hotel in Kansas City, Missouri."},
+    {"label":"off","title":"Hyatt Regency Columbus and walkway - DPLA - c6843cc856cf875f17edb79b8d080694.jpg","sentence":"Small change in steel."},
+    {"label":"off","title":"Headquarters of the National Bureau of Standards under construction in Gaithersburg, Maryland (1964).jpg","sentence":"Structural failures in American history."},
+    {"label":"off","title":"Drawing, Design for Recangular Library Table with Putti Faces Carved on Each of Rounded Corners, 1900-05.jpg","sentence":"Builders were under pressure to finish."},
+    {"label":"off","title":"National Bureau of Investigation headquarters - Jokiniemi, Vantaa Finland; 2024 April.jpg","sentence":"Seventies inflation, interest rates."},
+    {"label":"off","title":"wooden chairs furniture fog stock footage","source":"pixabay","sentence":"July, the hotel opened."},
+    {"label":"off","title":"Halloween 1981 Kennett Missouri USA.jpg","sentence":"Skywalks connected the fourth floor."},
+    {"label":"off","title":"People work in the channel.jpg","sentence":"The third-floor walkway was offset."},
+    {"label":"off","title":"theatre stage curtain painting","sentence":"Think of the hanging ceiling."},
+    {"label":"off","title":"old house sketch engraving 3782_11024941374_cee71a79d1_o.jpg","sentence":"The ceiling walkway, second floor."},
+    {"label":"off","title":"Nieuwjaarsspeech Jack Mikkers 2017.webm","sentence":"The second-floor walkway."},
+    {"label":"on","title":"Hyatt Regency walkway collapse aftermath, Kansas City, 1981.jpg","sentence":"On Friday, July 17, 1981, a tea dance filled the atrium."},
+    {"label":"on","title":"Hyatt Regency Kansas City atrium and skywalks before the collapse.jpg","sentence":"A huge open atrium with walkways hanging."},
+    {"label":"on","title":"Box beam and hanger rod connection detail - NBS report figure 5.30","caption":"Hyatt Regency walkway, original and as-built hanger rod connection","sentence":"The rods passed through box beams."},
+    {"label":"on","title":"Kansas City Hyatt Regency walkway collapse rescue, July 1981","sentence":"The rescue lasted about 14 hours."},
+    {"label":"on","title":"NBS investigation of the Kansas City Hyatt Regency walkway collapse, 1982 report cover","sentence":"What did the investigation find?"},
+    {"label":"on","title":"Crown Center Kansas City, Hyatt Regency Hotel, 1980","sentence":"A new hotel in Kansas City, Missouri."}
+  ]
+}
