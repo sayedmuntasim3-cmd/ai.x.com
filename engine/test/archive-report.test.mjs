@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { djvuFigurePages, figureCaption, reportFigureAssets, reportPageUrl, REPORT_ARCHIVE } from "../src/archive-report.mjs";
+import { djvuFigurePages, reportFigureCaption, reportFigureAssets, reportPageUrl, REPORT_ARCHIVE } from "../src/archive-report.mjs";
 import { bankSeedFromPack } from "../src/topic-banks.mjs";
 
 const XML = `<DjVuXML><BODY>
@@ -18,9 +18,9 @@ const XML = `<DjVuXML><BODY>
 </BODY></DjVuXML>`;
 
 test("a figure caption is the report's own line, numbered", () => {
-  assert.deepEqual(figureCaption("Figure 3.11 Elevation of typical box beam-hanger rod assembly."), { figure: "3.11", caption: "Elevation of typical box beam-hanger rod assembly." });
-  assert.equal(figureCaption("Page 35 Figure 3.1 Plan showing outline of tower section."), null);
-  assert.equal(figureCaption("see Figure 3.2 above"), null);
+  assert.deepEqual(reportFigureCaption("Figure 3.11 Elevation of typical box beam-hanger rod assembly."), { figure: "3.11", caption: "Elevation of typical box beam-hanger rod assembly." });
+  assert.equal(reportFigureCaption("Page 35 Figure 3.1 Plan showing outline of tower section."), null);
+  assert.equal(reportFigureCaption("see Figure 3.2 above"), null);
 });
 
 test("only the pages that print a caption line are figure pages, in scan order", () => {

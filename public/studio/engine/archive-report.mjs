@@ -34,7 +34,7 @@ export const reportPageUrl = (id, page) =>
  * @param {string} line
  * @returns {{ figure: string, caption: string } | null}
  */
-export function figureCaption(line) {
+export function reportFigureCaption(line) {
   // A caption line starts with the word: an errata note ("Page 25 Figure 3.8 (at top of page), replace…") is not one.
   const m = /^\s*Figure\s+(\d+(?:\.\d+)?[A-Za-z]?)\b[.:]?\s*(.*)$/.exec(String(line ?? ""));
   if (!m) return null;
@@ -69,7 +69,7 @@ export function djvuFigurePages(xml) {
     }
     let hit = null;
     for (const line of lines) {
-      const cap = figureCaption(line);
+      const cap = reportFigureCaption(line);
       if (cap) { hit = cap; break; }
     }
     if (!hit) continue;
