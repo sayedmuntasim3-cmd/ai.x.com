@@ -71,6 +71,7 @@ import { crewMarkdown, runVoiceCrew, voicePanel } from "../engine/src/voice-crew
 import { kitMarkdown } from "../engine/src/upload-kit.mjs";
 import { repairDecision, repairReport } from "../engine/src/voice-repair.mjs";
 import { bossReviewMarkdown, bossReviewRound } from "../engine/src/voice-boss.mjs";
+import { snapShots } from "../engine/src/sync-snap.mjs";
 import { applyHolding, holdMarkdown } from "../engine/src/holding.mjs";
 import { holdingCurve, holdingVerdict } from "../engine/src/retention-proxy.mjs";
 import { checkLoops, formatLedger, identifyLoops } from "../engine/src/open-loops.mjs";
