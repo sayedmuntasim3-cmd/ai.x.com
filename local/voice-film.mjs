@@ -30,6 +30,7 @@
  * --media, free licensed pictures from the keyless archives (network).
  * Quran: the adab guard's problems and gaps instead.
  */
+import { tagSentences } from "../engine/src/sentence-tags.mjs";
 import { archiveTally, sourcesLine } from "../engine/src/open-archives.mjs";
 import { timedCachedFetch } from "../render/search-cache.mjs";
 import { retryOnce } from "../engine/src/stage-budget.mjs";
@@ -743,7 +744,11 @@ export async function pictures(o) {
     // T5: the topic pack's own failure mechanism is drawn on the line that explains it (render/graphics/pack-mechanism.mjs).
     const g = applyCrewGraphics(plan, withPackMechanism(r.crew.scenes, u.scenes, topicPack?.mechPreset));
     plan.markdown = g.markdown; plan.shots = g.shots;
-    await writeFile(join(o.out, "research-crew.json"), JSON.stringify({ seeables: r.crew.scenes, shotsWithExactQueries: r.crewShots, graphics: g.ids, brainUsed: r.crew.brainUsed, dropped: r.crew.dropped }, null, 1));
+    // E1: every sentence tagged (people, places, dates, numbers, objects, mechanism, emotion) and its numbers checked
+    // against the topic pack; stored here for the search, the graphics and the lower-thirds.
+    const sentenceTags = tagSentences(u.scenes, r.crew.scenes.map((c) => ({ sc: c.sc, seeables: /** @type {any} */ (c).tags ?? c.seeables })), topicPack ?? null);
+    messages.push(msg("voice.sentenceTags", { tagged: sentenceTags.tagged, sentences: sentenceTags.sentences, pct: Math.round(sentenceTags.share * 100) }));
+    await writeFile(join(o.out, "research-crew.json"), JSON.stringify({ sentenceTags, seeables: r.crew.scenes, shotsWithExactQueries: r.crewShots, graphics: g.ids, brainUsed: r.crew.brainUsed, dropped: r.crew.dropped }, null, 1));
     messages.push(msg("voice.researchCrew", { line: crewLine(r.crew, r.crewShots, g.graphics) }));
   }
   const lens = plan.shots.map((x) => x.seconds).sort((a, b) => a - b);
