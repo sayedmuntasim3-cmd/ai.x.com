@@ -56,6 +56,7 @@ import { planVoiceVisuals, quranVisualAdabGuard, respellNames, voiceScore, withM
 import { checkShotScript, scriptToShotScript, scriptsForTopic } from "../engine/src/shot-script.mjs";
 import { packFileFor, packProvider, topicPackForQuery } from "../engine/src/topic-packs.mjs";
 import { topicLockFor } from "../engine/src/topic-lock.mjs";
+import { assetOnTopic, bankIndexUrl, bankManifestUrl, bankMediaResult, topicForQuery } from "../engine/src/topic-banks.mjs";
 import { runAutopilot, draftMessage } from "../engine/src/autopilot.mjs";
 import { DESIGNED_TYPES, GENRE_RHYTHM, auditVoiceFilm, directEdit, planBeats, planShots, worldBrief } from "../engine/src/shot-plan.mjs";
 import { calibratedDoctrine, emptyLedger, ledgerGenre, parseLedger, rhythmFrom } from "../engine/src/craft-memory.mjs";
@@ -700,6 +701,20 @@ export async function pictures(o) {
   if (!resume?.pictures) await writeFile(join(o.out, "pictures.md"), r.markdown + "\n");
   // J2: the topic lock travels with the run, so the renderer refuses an off-topic picture that reached the timeline by any other road (spares, held repeats, own media search).
   { const lock = topicLockFor(topicPack ?? topicLockSource, PACK_MECH, o.topic); if (lock) await writeFile(join(o.out, "topic-lock.json"), JSON.stringify(lock, null, 1)); }
+  // The topic's own bank (the report's figures, real photographs), whole: the renderer fills a shot that has no picture from it before any card is drawn.
+  if (o.media && o.topic) {
+    try {
+      const idx = await (await fetch(bankIndexUrl())).json();
+      const bt = topicForQuery(idx, String(o.topic));
+      if (bt) {
+        const man = await (await fetch(bankManifestUrl(bt.id))).json();
+        const assets = (Array.isArray(man?.assets) ? man.assets : []).filter((/** @type {any} */ a) => assetOnTopic(a, bt.id));
+        const list = assets.map((/** @type {any} */ a) => bankMediaResult(a, { topic: bt.id })).filter((/** @type {any} */ r) => r.mediaUrl && r.mediaType === "image").map((/** @type {any} */ r) => ({ url: r.mediaUrl, still: true, title: r.title, caption: r.caption, source: "topic-bank", sourcePageUrl: r.sourcePageUrl, licence: r.license ?? r.licence?.name ?? null }));
+        await writeFile(join(o.out, "topic-bank.json"), JSON.stringify(list, null, 1));
+        console.log(`topic bank: ${list.length} pictures of ${bt.id} kept for the renderer`);
+      }
+    } catch (e) { console.log("- topic bank list skipped: " + (/** @type {any} */ (e)?.message ?? e)); }
+  }
   // The sources line is only a log line: it must never stop a film (r.media.shots can be a count, not a list).
   if (!resume?.pictures) { try { const ms = r.media?.shots; console.log(sourcesLine(archiveTally(), (Array.isArray(ms) ? ms : []).map((/** @type {any} */ x) => x?.pick))); } catch (e) { console.log("- sources line skipped: " + (e?.message ?? e)); } }
   if (!resume?.pictures) { await searchNet.writeTiming(join(o.out, "search-timing.json")); const sn = searchNet.summary(); console.log(`pictures step: ${Math.round((Date.now() - picturesStarted) / 1000)} s, ${sn.calls} search calls (${sn.cached} from the disk cache)`); }

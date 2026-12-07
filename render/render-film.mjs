@@ -54,7 +54,7 @@ import { mergePartStats } from "./part-stats.mjs";
 import { applyStandInCard } from "./fallback-card.mjs";
 import { isBlankSegment } from "./blank-check.mjs";
 import { topicLocked } from "../engine/src/topic-lock.mjs";
-import { repairEmptyShots, emptyShots, spokenOver } from "../engine/src/blank-shots.mjs";
+import { repairEmptyShots, emptyShots, spokenOver, plainCardShare } from "../engine/src/blank-shots.mjs";
 import { PACK_MECH } from "./graphics/pack-mechanism.mjs";
 import { bestWindow, probeClipWindow, safeClipWindow } from "./clip-probe.mjs";
 import { clipsLine, footageUse } from "../engine/src/footage-variety.mjs";
@@ -398,7 +398,7 @@ export function retryAfterSeconds(v, now = Date.now()) {
  * @typedef {import("../engine/src/timeline.mjs").Timeline} Timeline
  * oneTrack: the voice system's path: one recording is the whole narration, laid from 0:00, never sped up,
  *   slowed, cut or re-ordered (the timeline was built on its own word times); per-scene voice is ignored.
- * @typedef {{ timeline: Timeline, workDir: string, outFile: string, oneTrack?: { file: string }, voice?: Record<string, string>, music?: Record<string, string>, sfx?: Record<string, string>, fetchClip?: (url: string) => Promise<string>, fontFile?: string, concurrency?: number, ffmpeg?: string, ffprobe?: string, log?: (line: string) => void, part?: { index: number, count: number }, joinParts?: string[], edits?: any[], craft?: any, agentsPlan?: any[], lock?: import("../engine/src/topic-lock.mjs").TopicLock | null, guard?: boolean }} RenderOptions
+ * @typedef {{ timeline: Timeline, workDir: string, outFile: string, oneTrack?: { file: string }, voice?: Record<string, string>, music?: Record<string, string>, sfx?: Record<string, string>, fetchClip?: (url: string) => Promise<string>, fontFile?: string, concurrency?: number, ffmpeg?: string, ffprobe?: string, log?: (line: string) => void, part?: { index: number, count: number }, joinParts?: string[], edits?: any[], craft?: any, agentsPlan?: any[], lock?: import("../engine/src/topic-lock.mjs").TopicLock | null, guard?: boolean, bank?: any[] }} RenderOptions
  *   edits: the Edit Director's plans (edit-C1.json ...), so the critic can say whether what the editor asked for reached the film.
  */
 
@@ -576,9 +576,14 @@ export async function renderFilm(o) {
     }
     const presetOf = t.video.map((/** @type {any} */ v) => v.graphic?.preset).find((/** @type {any} */ p) => p && p in PACK_MECH);
     const mech = presetOf ? { preset: String(presetOf), words: /** @type {any} */ (PACK_MECH)[presetOf].words } : null;
-    const fixed = repairEmptyShots(t.video, { bad, noReturns: true, captions: t.captions, mech, title: String(t.title ?? "") });
+    const bankFile = o.bank ?? [];
+    const fixed = repairEmptyShots(t.video, { bad, noReturns: true, extra: bankFile, ...(o.lock ? { accept: (/** @type {any} */ c) => topicLocked(c, o.lock ?? null).ok } : {}), captions: t.captions, mech, title: String(t.title ?? "") });
     const sum = { unusablePictures: bad.size - lockOff.length, offTopicPictures: lockOff.length, emptyBefore: fixed.before, emptyAfter: fixed.after, returnsBefore: fixed.returnsBefore, returnsAfter: fixed.returnsAfter, repaired: fixed.to };
     /** @type {any} */ (t).blankShots = sum;
+    // Cards are for a number or a quote: more than 15% plain text cards is a defect that blocks release (bossism masterGate: CARD SHARE).
+    const cards = plainCardShare(t.video);
+    /** @type {any} */ (sum).plainCards = cards;
+    if (cards.share > 0.15) t.notes?.push?.(`CARD SHARE ${Math.round(cards.share * 100)}% of shots are plain text cards (limit 15%): ${cards.plain} of ${cards.total}.`);
     if (fixed.before || fixed.returnsBefore || lockOff.length) { log(`Blank shots: ${fixed.before} -> ${fixed.after}; pictures coming back within 60 s: ${fixed.returnsBefore} -> ${fixed.returnsAfter}; off-topic pictures refused: ${lockOff.length} (${Object.entries(fixed.to).map(([k, n]) => `${k} ${n}`).join(", ")}); unusable: ${[...bad].map((u) => `${u.slice(-50)} (${why.get(u)})`).join("; ")}`); t.notes?.push?.(`J1: ${fixed.before} shot(s) would have been empty (unusable picture files); repaired: ${JSON.stringify(fixed.to)}.`); }
   }
   const heldCards = holdOverCards(t.video, { kinetic: Boolean(o.oneTrack), keep: (/** @type {any} */ v) => willDraw && Boolean(graphicFor(v, { counterParts })) });
@@ -1762,7 +1767,9 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const joinParts = typeof args.join === "string" ? args.join.split(",").map((f) => f.trim()).filter(Boolean) : undefined;
   const lockFile = args.run ? join(args.run, "topic-lock.json") : null;
   const lock = lockFile && existsSync(lockFile) ? JSON.parse(readFileSync(lockFile, "utf8")) : null;
-  const report = await renderFilm({ guard: !process.argv.includes("--no-guard"), ...(lock ? { lock } : {}), timeline, oneTrack, voice: oneTrack ? {} : voice, music: musicFolder(args.music), sfx: sfxFolder(args.sfx), workDir, outFile: args.out, fontFile: args.font, requireGraphics: process.argv.includes("--require-graphics"), ...(process.argv.includes("--no-graphics") ? { graphics: false } : {}), edits: chapters.map((c) => c.edit).filter(Boolean), ...(craft ? { craft } : {}), ...(agentsPlan.length ? { agentsPlan } : {}), log: (l) => console.log(l), ...(part ? { part } : {}), ...(joinParts ? { joinParts } : {}) });
+  const bankFile = args.run ? join(args.run, "topic-bank.json") : null;
+  const bank = bankFile && existsSync(bankFile) ? JSON.parse(readFileSync(bankFile, "utf8")) : [];
+  const report = await renderFilm({ ...(bank.length ? { bank } : {}), guard: !process.argv.includes("--no-guard"), ...(lock ? { lock } : {}), timeline, oneTrack, voice: oneTrack ? {} : voice, music: musicFolder(args.music), sfx: sfxFolder(args.sfx), workDir, outFile: args.out, fontFile: args.font, requireGraphics: process.argv.includes("--require-graphics"), ...(process.argv.includes("--no-graphics") ? { graphics: false } : {}), edits: chapters.map((c) => c.edit).filter(Boolean), ...(craft ? { craft } : {}), ...(agentsPlan.length ? { agentsPlan } : {}), log: (l) => console.log(l), ...(part ? { part } : {}), ...(joinParts ? { joinParts } : {}) });
   if (part) { console.log(JSON.stringify(report, null, 1)); process.exit(0); }
   // M6: the timeline (shot times, types, scene ids) is written next to the film, so the contact sheets
   // and the weak-shot loop are drawn from what was actually rendered, not from a second reading of the script.

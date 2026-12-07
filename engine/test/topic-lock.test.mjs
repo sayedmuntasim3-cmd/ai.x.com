@@ -74,3 +74,35 @@ test("J2b: run 47730197818 found no pack: the index slug differs from the file n
   assert.equal(topicLocked({ title: "Kansas City Hyatt Regency Walkways Collapse 1.gif" }, bare).ok, true);
   for (const t of ["Hyatt Regency Columbus walkway", "Halloween 1981 Kennett Missouri USA", "chairs, empty, concept, business"]) assert.equal(topicLocked({ title: t }, bare).ok, false, t);
 });
+
+test("J4: excluded pictures are refused even from the bank; the bank's own pictures pass", () => {
+  const withEx = topicLockFor(pack, PACK_MECH);
+  assert.ok(withEx.excluded.length >= 10, "the pack flags the off-topic pictures run 47730197818 showed");
+  assert.equal(topicLocked({ title: "x", sourcePageUrl: "https://commons.wikimedia.org/wiki/File:Halloween_1981_Kennett_Missouri_USA.jpg" }, withEx).ok, false);
+  assert.match(topicLocked({ title: "x", mediaUrl: "https://cdn.pixabay.com/video/2016/04/05/2709-161671404_large.mp4", sourcePageUrl: "https://pixabay.com/videos/id-2709/" }, withEx).why, /excluded/);
+  assert.equal(topicLocked({ title: "Figure 5.4", source: "topic-bank" }, withEx).ok, true);
+  assert.ok(pack.knownBad !== undefined, "nothing deleted from the pack");
+});
+
+test("J4 measured on the Hyatt timeline: plain cards fall under 15% when the topic's own bank (44 report figures) is offered", async () => {
+  const { repairEmptyShots, plainCardShare } = await import("../src/blank-shots.mjs");
+  const run = (extra) => {
+    const video = structuredClone(fx.video);
+    const bad = new Set(fx.bad);
+    const by = new Map();
+    for (const v of video) if (v.type === "clip" && v.url) { const e = by.get(v.url) ?? { titles: new Set(), page: v.sourcePageUrl }; if (v.sourceTitle) e.titles.add(v.sourceTitle); by.set(v.url, e); }
+    const exLock = topicLockFor(pack, PACK_MECH);
+    for (const [url, e] of by) if (!topicLocked({ title: [...e.titles].join(" "), sourcePageUrl: e.page, mediaUrl: url }, exLock).ok) bad.add(url);
+    repairEmptyShots(video, { bad, noReturns: true, extra, accept: (c) => topicLocked(c, exLock).ok, captions: fx.captions, mech: { preset: "hanger-rod-double", words: ["rod", "rods", "hanger", "beam", "walkway"] }, title: "Hyatt Regency" });
+    return { video, share: plainCardShare(video) };
+  };
+  // The bank as C1 harvests it: the report's figures, each with the report's own caption (here a stand-in list of 44 captions of that shape).
+  const figures = Array.from({ length: 44 }, (_, i) => ({ url: `https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/fig${i}.jpg`, still: true, title: `Figure ${5 + Math.floor(i / 10)}.${i % 10 + 1}`, caption: ["side view of the collapsed walkway", "the hanger rod and box beam detail", "damaged second and fourth floor walkways", "the atrium after the collapse"][i % 4], source: "topic-bank" }));
+  const before = run([]);
+  const after = run(figures);
+  console.log(`J4 Hyatt: plain cards ${Math.round(before.share.share * 100)}% (${before.share.plain}/${before.share.total}) -> ${Math.round(after.share.share * 100)}% (${after.share.plain}/${after.share.total}) with 44 bank figures`);
+  assert.ok(after.share.share < 0.15, `cards ${after.share.share}`);
+  assert.ok(after.share.share < before.share.share);
+  const pics = new Set(after.video.filter((v) => v.type === "clip").map((v) => v.url));
+  assert.ok(pics.size >= 30, `distinct pictures ${pics.size}`);
+});
