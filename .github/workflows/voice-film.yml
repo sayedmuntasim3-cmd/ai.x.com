@@ -58,6 +58,8 @@ permissions:
   contents: read
   # GitHub Models reads the picture questions with this job's own token when no other free eyes answer.
   models: read
+  # D1: GitHub's own identity token lets the film refresh its topic's picture bank before it chooses pictures (no stored key).
+  id-token: write
 
 concurrency:
   group: voice-${{ inputs.voice_id }}

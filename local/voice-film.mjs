@@ -660,6 +660,15 @@ export async function pictures(o) {
   let topicPack = null;
   /** @type {any} */
   let topicLockSource = null;
+  // D1: the film's own topic bank is full (>= 40 real pictures) before any picture is chosen; a script with no pack gets a seed from its own names.
+  if (o.media && process.env.ZUPONA_BANK_REFRESH !== "off") {
+    try {
+      const { ensureTopicBank } = await import("../scripts/bank-for-film.mjs");
+      const text = (u.scenes ?? []).map((/** @type {any} */ s) => String(s?.narration ?? s?.text ?? "")).filter(Boolean).join(" ");
+      const bank = await ensureTopicBank({ text, topic: String(o.topic ?? ""), out: o.out, log: (line) => console.log("- " + line) });
+      await writeFile(join(o.out, "bank-gate.json"), JSON.stringify(bank, null, 1));
+    } catch (e) { console.log("- bank refresh skipped: " + (/** @type {any} */ (e)?.message ?? e)); }
+  }
   if (o.topic) {
     const tp = topicPackForQuery(String(o.topic));
     if (tp) {
