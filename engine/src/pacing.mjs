@@ -79,7 +79,7 @@ export function ceilingsFor(targets) {
  * @param {number} seconds
  * @returns {{ kind: string, amount: number, dir: number, ease: string, why: string }}
  */
-export function stillMove(move, prev, seconds) {
+export function nextStillMove(move, prev, seconds) {
   const cycle = [
     { kind: "push", dir: 1 }, { kind: "pan", dir: 1 }, { kind: "pull", dir: -1 },
     { kind: "tilt", dir: 1 }, { kind: "drift", dir: -1 }, { kind: "pan", dir: -1 },
@@ -160,7 +160,7 @@ export function paceVideo(video, o = {}) {
     if (v.still) {
       // B1: every still carries its own slow move, and no two stills in a row move the same way. A script's locked
       // move is still allowed to set the direction; only a repeat of the still before it is turned around.
-      const move = stillMove(v.move, prevStill, seconds);
+      const move = nextStillMove(v.move, prevStill, seconds);
       prevStill = { kind: move.kind, dir: move.dir };
       out.push({ ...v, move });
       held += 1;
