@@ -4,7 +4,12 @@
  * each preset has a cue (words the kit maps back to the same preset) and the words that mark the explaining line; the best
  * scene is turned into a "mechanism" seeable that applyCrewGraphics (engine/src/research-crew.mjs) draws as a diagram card.
  * Pure. Presets without a cue are left to the old keyword rule.
+ *
+ * B2: the card must be an ANIMATED drawing, not a still card: it carries `template: "mechanism"` and the pack's
+ * `preset`, so the motion kit draws it step by step (render/graphics/motion-kit.mjs). A cue with no preset was a
+ * static diagram; `isAnimatedMechanism` is the one test of whether a graphic really animates.
  */
+import { MECH_PRESETS } from "./motion-kit.mjs";
 
 /** preset -> { cue: the card text (maps back to the preset), words: spoken words that mark the explaining line } */
 export const PACK_MECH = Object.freeze({
@@ -37,7 +42,43 @@ export function packMechanismScene(scenes, preset) {
     if (!best || seen.size > best.hits) best = { sc: s.sc, hits: seen.size, at: first ? first.at : Number(s.start ?? 0) };
   }
   if (!best || best.hits < 2) return null;
-  return { sc: best.sc, seeables: [{ kind: "mechanism", name: preset, queries: [], at: best.at, graphic: { type: "mechanism", text: m.cue }, by: "code" }] };
+  return { sc: best.sc, seeables: [mechanismSeeable(preset, m.cue, best.at)] };
+}
+
+/** One animated mechanism seeable for the kit's preset. @param {string} preset @param {string} cue @param {number} at */
+function mechanismSeeable(preset, cue, at) {
+  return { kind: "mechanism", name: preset, queries: [], at, graphic: { type: "mechanism", template: "mechanism", preset, text: cue, title: cue }, by: "code" };
+}
+
+/** Does this graphic animate? A mechanism card with a preset the kit knows, drawn in two or more steps. @param {any} graphic */
+export function isAnimatedMechanism(graphic) {
+  if (!graphic || (graphic.template !== "mechanism" && graphic.type !== "mechanism")) return false;
+  const spec = typeof graphic.preset === "string" ? /** @type {any} */ (MECH_PRESETS)[graphic.preset] : null;
+  return Boolean(spec && Array.isArray(spec.parts) && spec.parts.length > 0 && (spec.steps?.length ?? 0) >= 2);
+}
+
+/**
+ * Every scene whose narration holds at least two of the preset's marker words, in film order.
+ * @param {{ sc: string, start?: number, narration?: string, words?: { text: string, start: number }[] }[]} scenes
+ * @param {string} preset
+ * @returns {{ sc: string, seeables: any[] }[]}
+ */
+export function packMechanismScenes(scenes, preset) {
+  const m = /** @type {Record<string, { cue: string, words: string[] }>} */ (PACK_MECH)[preset];
+  if (!m || !Array.isArray(scenes)) return [];
+  const want = new Set(m.words);
+  const norm = (/** @type {string} */ w) => w.toLowerCase().replace(/[^a-z]/g, "");
+  // A plural or an inflection still names the same thing: "walkways" is "walkway".
+  const inWant = (/** @type {string} */ w) => want.has(w) || (w.endsWith("s") && want.has(w.slice(0, -1)));
+  const out = [];
+  for (const s of scenes) {
+    const toks = s.words?.length ? s.words.map((w) => ({ w: norm(String(w.text)), at: Number(w.start) })) : String(s.narration ?? "").split(/\s+/).map((w) => ({ w: norm(w), at: Number(s.start) }));
+    const seen = new Set(toks.map((t) => t.w).filter(inWant));
+    if (seen.size < 2) continue;
+    const first = toks.find((t) => inWant(t.w));
+    out.push({ sc: s.sc, seeables: [mechanismSeeable(preset, m.cue, first ? first.at : Number(s.start ?? 0))] });
+  }
+  return out;
 }
 
 /**
@@ -45,9 +86,88 @@ export function packMechanismScene(scenes, preset) {
  * @param {{ sc: string, seeables: any[] }[]} crewScenes @param {any[]} scenes @param {string | null | undefined} preset
  */
 export function withPackMechanism(crewScenes, scenes, preset) {
-  const add = preset ? packMechanismScene(scenes, preset) : null;
-  if (!add) return crewScenes;
-  const has = crewScenes.some((c) => c.sc === add.sc);
-  if (!has) return [...crewScenes, add];
-  return crewScenes.map((c) => (c.sc === add.sc ? { ...c, seeables: [...add.seeables, ...c.seeables] } : c));
+  const adds = preset ? packMechanismScenes(scenes, preset) : [];
+  if (!adds.length) return crewScenes;
+  const byScene = new Map(crewScenes.map((c) => [String(c.sc), c]));
+  const out = [...crewScenes];
+  for (const add of adds) {
+    const has = byScene.get(String(add.sc));
+    if (!has) { out.push(add); continue; }
+    const at = out.indexOf(has);
+    out[at] = { ...has, seeables: [...add.seeables, ...has.seeables] };
+  }
+  return out;
+}
+
+/** @param {string} text @param {Set<string>} want */
+function mechanismHits(text, want) {
+  const norm = (/** @type {string} */ w) => w.toLowerCase().replace(/[^a-z]/g, "");
+  const inWant = (/** @type {string} */ w) => want.has(w) || (w.endsWith("s") && want.has(w.slice(0, -1)));
+  return new Set(String(text ?? "").split(/\s+/).map(norm).filter(inWant)).size;
+}
+
+/**
+ * Every run of consecutive beats that talk about the mechanism, with the beat that best names it. A run is one
+ * explanation, so one animated diagram opens it; six diagrams on six sentences is a slideshow, not a film.
+ * @param {{ text?: string }[]} beats @param {string} preset
+ * @returns {{ from: number, to: number, best: number, hits: number }[]}
+ */
+export function mechanismRuns(beats, preset) {
+  const m = /** @type {Record<string, { cue: string, words: string[] }>} */ (PACK_MECH)[preset];
+  if (!m || !Array.isArray(beats)) return [];
+  const want = new Set(m.words);
+  /** @type {{ from: number, to: number, best: number, hits: number }[]} */
+  const runs = [];
+  let cur = null;
+  beats.forEach((b, i) => {
+    const hits = mechanismHits(String(b?.text ?? ""), want);
+    if (hits >= 2) {
+      if (!cur) cur = { from: i, to: i, best: i, hits };
+      else { cur.to = i; if (hits > cur.hits) { cur.best = i; cur.hits = hits; } }
+    } else if (cur) { runs.push(cur); cur = null; }
+  });
+  if (cur) runs.push(cur);
+  return runs;
+}
+
+/**
+ * Put one animated mechanism diagram on every run of mechanism talk, where that run names it best. Existing
+ * graphics are kept; a beat that already animates this preset is not duplicated.
+ * @param {{ text?: string, graphic?: any }[]} beats @param {string} preset
+ * @returns {{ beats: any[], runs: number, added: number }}
+ */
+export function withMechanismCards(beats, preset) {
+  const cue = /** @type {Record<string, { cue: string }>} */ (PACK_MECH)[preset]?.cue;
+  if (!cue || !Array.isArray(beats)) return { beats, runs: 0, added: 0 };
+  const out = beats.map((b) => ({ ...b }));
+  const runs = mechanismRuns(beats, preset);
+  let added = 0;
+  for (const run of runs) {
+    if (out[run.best] && isAnimatedMechanism(out[run.best].graphic) && out[run.best].graphic.preset === preset) continue;
+    out[run.best] = { ...out[run.best], graphic: { template: "mechanism", type: "mechanism", preset, title: cue, text: cue, data: { title: cue, steps: /** @type {any} */ (MECH_PRESETS)[preset].steps ?? [] } } };
+    added += 1;
+  }
+  return { beats: out, runs: runs.length, added };
+}
+
+/**
+ * B2's number: how many mechanism sentences are explained by an animated mechanism diagram. A sentence is covered
+ * when its run has an animated diagram of the pack's preset on one of its beats.
+ * @param {{ text?: string, graphic?: any }[]} beats @param {string} preset
+ * @returns {{ sentences: number, covered: number, share: number, runs: number, animatedRuns: number }}
+ */
+export function mechanismCoverage(beats, preset) {
+  const runs = mechanismRuns(beats, preset);
+  const sentences = runs.reduce((n, r) => n + (r.to - r.from + 1), 0);
+  let covered = 0;
+  let animatedRuns = 0;
+  for (const run of runs) {
+    let ok = false;
+    for (let i = run.from; i <= run.to; i += 1) {
+      const g = beats?.[i]?.graphic;
+      if (isAnimatedMechanism(g)) ok = true;
+    }
+    if (ok) { animatedRuns += 1; covered += run.to - run.from + 1; }
+  }
+  return { sentences, covered, share: sentences ? Math.round((covered / sentences) * 1000) / 1000 : 0, runs: runs.length, animatedRuns };
 }
