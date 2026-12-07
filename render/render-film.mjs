@@ -586,6 +586,13 @@ export async function renderFilm(o) {
     if (cards.share > 0.15) t.notes?.push?.(`CARD SHARE ${Math.round(cards.share * 100)}% of shots are plain text cards (limit 15%): ${cards.plain} of ${cards.total}.`);
     if (fixed.before || fixed.returnsBefore || lockOff.length) { log(`Blank shots: ${fixed.before} -> ${fixed.after}; pictures coming back within 60 s: ${fixed.returnsBefore} -> ${fixed.returnsAfter}; off-topic pictures refused: ${lockOff.length} (${Object.entries(fixed.to).map(([k, n]) => `${k} ${n}`).join(", ")}); unusable: ${[...bad].map((u) => `${u.slice(-50)} (${why.get(u)})`).join("; ")}`); t.notes?.push?.(`J1: ${fixed.before} shot(s) would have been empty (unusable picture files); repaired: ${JSON.stringify(fixed.to)}.`); }
   }
+  // D1: the join renders nothing, but its timeline (and the critic reading it) must show the same pictures the parts drew:
+  // the same deterministic bank fill, with no download probe (the parts already probed).
+  if (o.guard && o.joinParts) {
+    const presetJ = t.video.map((/** @type {any} */ v) => v.graphic?.preset).find((/** @type {any} */ p) => p && p in PACK_MECH);
+    const fixedJ = repairEmptyShots(t.video, { bad: new Set(), noReturns: true, extra: o.bank ?? [], ...(o.lock ? { accept: (/** @type {any} */ c) => topicLocked(c, o.lock ?? null).ok } : {}), captions: t.captions, mech: presetJ ? { preset: String(presetJ), words: /** @type {any} */ (PACK_MECH)[presetJ].words } : null, title: String(t.title ?? "") });
+    log(`Join: the parts' bank fill is applied to the timeline too (${fixedJ.before} empty shots -> ${fixedJ.after}).`);
+  }
   const heldCards = holdOverCards(t.video, { kinetic: Boolean(o.oneTrack), keep: (/** @type {any} */ v) => willDraw && Boolean(graphicFor(v, { counterParts })) });
   if (heldCards.length) log(`Picture taste: ${heldCards.length} plain text card(s) now hold the nearest picture (${heldCards.slice(0, 6).join(", ")}).`);
   const font = o.fontFile ?? FONT_CANDIDATES.find((f) => existsSync(f));

@@ -13,6 +13,16 @@
  */
 
 /** A picture may not come back within this many seconds. */
+import { MOTION_PROFILES, decideMove } from "./motion.mjs";
+
+/** D1(B1 follow-up): a still that fills a shot gets a camera move like every other still (the renderer moves only a still with a `move` record). @param {any} v @param {any[]} moves */
+function fillMove(v, moves) {
+  const move = decideMove({ intent: /** @type {any} */ ("read"), seconds: (Number(v.end) - Number(v.start)) || 3, profile: MOTION_PROFILES.documentary, level: "balanced", previous: moves, index: moves.length });
+  moves.push(move);
+  v.move = move;
+  v.motion = "push";
+}
+
 export const NO_REPEAT_SECONDS = 60;
 
 const STOP = new Set("the a an and or of to in on at for by with from as is was were be been it its this that these those his her their our your you we they he she i not no but so if than then into over under about after before during while which who whom what when where why how also just only very more most some any each every other another such own same too can could would should may might will shall do does did done have has had having".split(" "));
@@ -92,6 +102,8 @@ export function repairEmptyShots(video, o = {}) {
 
 /** @param {any[]} video @param {any} o */
 function repairOnce(video, o) {
+  /** @type {any[]} */
+  const fillMoves = video.filter((/** @type {any} */ x) => x.move).map((/** @type {any} */ x) => x.move);
   const bad = o.bad ?? new Set();
   const window = o.window ?? NO_REPEAT_SECONDS;
   const minOverlap = o.minOverlap ?? 1;
@@ -124,7 +136,7 @@ function repairOnce(video, o) {
     let done = false;
     if (spare) {
       Object.assign(v, { type: "clip", shotType: v.shotType === "kinetic-type" || v.shotType === "diagram" ? "archival-video" : v.shotType, url: spare.url, sourcePageUrl: spare.sourcePageUrl ?? null, licence: spare.licence ?? null, sourceIn: 0, still: Boolean(spare.still), held: false });
-      if (!spare.still) delete v.still;
+      if (!spare.still) delete v.still; else if (!v.move) fillMove(v, fillMoves);
       changes.push({ id: String(v.id), to: "spare", url: spare.url });
       done = true;
     }
@@ -141,7 +153,7 @@ function repairOnce(video, o) {
       }
       if (best) {
         Object.assign(v, { type: "clip", shotType: v.shotType === "kinetic-type" || v.shotType === "diagram" ? "archival-video" : v.shotType, url: best.url, sourcePageUrl: best.sourcePageUrl, licence: best.licence, sourceTitle: best.title, sourceIn: 0, still: best.still, held: false });
-        if (!best.still) delete v.still;
+        if (!best.still) delete v.still; else if (!v.move) fillMove(v, fillMoves);
         given.set(best.url, (given.get(best.url) ?? 0) + 1);
         changes.push({ id: String(v.id), to: "bank", url: best.url });
         done = true;
