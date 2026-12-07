@@ -4,6 +4,7 @@
  * (timeline, match-score.json, sound-score.json, the report's master). A number the run did not write is null and says
  * "not measured"; it never counts as a pass.
  */
+import { filmMotion } from "./film-motion.mjs";
 
 /** Which file owns which miss (docs/missions/round3/WORK-BOARD.md). */
 export const OWNERS = Object.freeze({
@@ -19,11 +20,15 @@ export const OWNERS = Object.freeze({
   openingTitleCard: "engine/src/shot-plan.mjs",
   avgShotSeconds: "engine/src/shot-plan.mjs",
   longestShotSeconds: "engine/src/shot-plan.mjs",
+  longestStillSeconds: "engine/src/pacing.mjs",
+  stillsWithMotionShare: "engine/src/pacing.mjs",
+  patternBreaksPerMinute: "engine/src/shot-plan.mjs",
+  coldOpenHook: "engine/src/shot-plan.mjs",
   repeatsWithin60: "engine/src/footage-variety.mjs",
 });
 
 /**
- * @param {{ video?: any[], planned?: { designed?: number }, report?: any, match?: any, sound?: any, soft?: number | null, targets?: { distinctShare?: number, namesShare?: number, firstThirtyCutsMin?: number } }} f
+ * @param {{ video?: any[], captions?: any[], sfx?: any[], planned?: { designed?: number }, report?: any, match?: any, sound?: any, soft?: number | null, targets?: { distinctShare?: number, namesShare?: number, firstThirtyCutsMin?: number } }} f
  * @returns {{ numbers: { id: string, value: number | null, target: string, ok: boolean | null, owner: string, reason: string }[], misses: string[], measured: number }}
  */
 export function proofNumbers(f) {
@@ -73,7 +78,16 @@ export function proofNumbers(f) {
     const avg = r2(lens.reduce((a, b) => a + b, 0) / lens.length), longest = r2(Math.max(...lens));
     add("avgShotSeconds", avg, "<= 5", avg <= 5, `${lens.length} shots average ${avg} s`);
     add("longestShotSeconds", longest, "<= 8", longest <= 8, `the longest shot is ${longest} s`);
-  } else { add("avgShotSeconds", null, "<= 5", null, "no shot lengths"); add("longestShotSeconds", null, "<= 8", null, "no shot lengths"); }
+    // B1: the motion grammar. A still is a shot too, every still moves its own way, the picture changes register at
+    // least every 30 s, and the film opens on its strongest moment before the title.
+    const motion = filmMotion(video, { captions: f.captions, sfx: f.sfx });
+    if (motion.stills) add("longestStillSeconds", motion.longestStillSeconds, "<= 6", (motion.longestStillSeconds ?? 0) <= 6, `the longest still is ${motion.longestStillSeconds} s`);
+    else add("longestStillSeconds", null, "<= 6", null, "no still shots");
+    if (motion.stills) add("stillsWithMotionShare", motion.stillsWithMotionShare, "= 1", motion.stillsWithMotion === motion.stills, `${motion.stillsWithMotion} of ${motion.stills} stills carry a camera move`);
+    else add("stillsWithMotionShare", null, "= 1", null, "no still shots");
+    add("patternBreaksPerMinute", motion.patternBreaksPerMinute, ">= 2 (a break every 30 s)", motion.maxPatternGapSeconds <= 30, `${motion.patternBreaks} pattern breaks, the longest stretch without one ${motion.maxPatternGapSeconds} s`);
+    add("coldOpenHook", motion.coldOpen.ok ? 1 : 0, "1 (moment, a sound hit, then the title by 40 s)", motion.coldOpen.ok, motion.coldOpen.ok ? `opens on its strongest moment (${motion.coldOpen.momentAt} s), title at ${motion.coldOpen.titleAt} s` : `cold open: moment at ${motion.coldOpen.momentAt ?? "never"} s, title at ${motion.coldOpen.titleAt ?? "never"} s, sound hit ${motion.coldOpen.titleHit ? "yes" : "no"}`);
+  } else { add("avgShotSeconds", null, "<= 5", null, "no shot lengths"); add("longestShotSeconds", null, "<= 8", null, "no shot lengths"); add("longestStillSeconds", null, "<= 6", null, "no shot lengths"); add("stillsWithMotionShare", null, "= 1", null, "no shot lengths"); add("patternBreaksPerMinute", null, ">= 2", null, "no shot lengths"); add("coldOpenHook", null, "1", null, "no shot lengths"); }
   if (pics.length) {
     /** @type {Map<string, number>} */
     const last = new Map();

@@ -18,6 +18,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { cleared, gateMessage, masterGate } from "../engine/src/bossism.mjs";
+import { filmMotion, motionMessage } from "../engine/src/film-motion.mjs";
 import { say } from "../engine/src/messages.mjs";
 
 /** @param {string} file @returns {Promise<number | null>} seconds, from the file itself */
@@ -61,15 +62,23 @@ export async function main(argv, deps = {}) {
     const sound = existsSync(soundFile) ? JSON.parse(readFileSync(soundFile, "utf8")) : null;
     const soundBlocked = Boolean(sound && sound.gate && sound.gate.ok === false);
     if (sound) print(both({ code: soundBlocked ? "sound.below" : "sound.pass", params: { score: sound.score ?? "not measured", problems: (sound.gate?.problems ?? []).join("; ") } }));
-    writeFileSync(values.report.replace(/\.report\.json$/, "") + ".master-gate.json", JSON.stringify({ ...g, critic: critic ? { verdict: critic.verdict, measures: critic.measures, ...(critic.craft ? { craft: critic.craft } : {}) } : null, hold: hold ? { ok: hold.ok, first30: hold.first30, midpoint: hold.midpoint, target: hold.target ?? null } : null, measuredSeconds, at: new Date().toISOString() }, null, 1));
+    // B1: the motion grammar of the finished film. No shot over 6 s, every still moves its own way, a pattern break at
+    // least every 30 s, and the cold open's strongest moment and sound hit before the title. The timeline is the
+    // film's own record, written beside the report; a film without one says so and is not held for it.
+    const timelineFile = values.report.replace(/\.report\.json$/, ".timeline.json");
+    const timeline = existsSync(timelineFile) ? JSON.parse(readFileSync(timelineFile, "utf8")) : null;
+    const motion = timeline ? filmMotion(timeline.video ?? [], { captions: timeline.captions ?? [], sfx: timeline.sfx ?? [] }) : null;
+    const motionBlocked = Boolean(motion && motion.misses.length);
+    if (motion) print(motionMessage(motion));
+    writeFileSync(values.report.replace(/\.report\.json$/, "") + ".master-gate.json", JSON.stringify({ ...g, critic: critic ? { verdict: critic.verdict, measures: critic.measures, ...(critic.craft ? { craft: critic.craft } : {}) } : null, hold: hold ? { ok: hold.ok, first30: hold.first30, midpoint: hold.midpoint, target: hold.target ?? null } : null, motion: motion ? { ok: motion.ok, longestShotSeconds: motion.longestShotSeconds, longestStillSeconds: motion.longestStillSeconds, stillsWithMotionShare: motion.stillsWithMotionShare, patternBreaksPerMinute: motion.patternBreaksPerMinute, maxPatternGapSeconds: motion.maxPatternGapSeconds, coldOpen: motion.coldOpen, misses: motion.misses } : null, measuredSeconds, at: new Date().toISOString() }, null, 1));
     if (hold) print(both({ code: holdBlocked ? "hold.below" : "hold.pass", params: { first30: hold.first30, first30Target: hold.target?.first30 ?? 70, midpoint: hold.midpoint, midpointTarget: hold.target?.midpoint ?? 50 } }));
     for (const f of g.findings) print(`${f.severity.toUpperCase()}: ${both(f.message)}`);
     for (const f of critic?.findings ?? []) print(`${f.severity.toUpperCase()} ${f.code}: ${f.en}\n${f.bn}`);
     if (critic) print(`Critic: ${String(critic.verdict).toUpperCase()}\nক্রিটিক: ${critic.verdict === "pass" ? "পাস" : "ব্লক"}`);
     // The Craft Ledger's number for this film (0-100 against its genre's calibrated targets): reported, never a block.
     if (critic?.craft) print(both({ code: "craft.index", params: { index: critic.craft.index, filmId: critic.craft.filmId ?? report?.filmId ?? values.id ?? "this film", genre: critic.craft.genre } }));
-    print(both({ code: `gate.${g.verdict === "block" || critic?.verdict === "block" || holdBlocked || soundBlocked ? "block" : "pass"}`, params: { gate: "master" } }));
-    return g.verdict === "block" || critic?.verdict === "block" || holdBlocked || soundBlocked ? 1 : 0;
+    print(both({ code: `gate.${g.verdict === "block" || critic?.verdict === "block" || holdBlocked || soundBlocked || motionBlocked ? "block" : "pass"}`, params: { gate: "master" } }));
+    return g.verdict === "block" || critic?.verdict === "block" || holdBlocked || soundBlocked || motionBlocked ? 1 : 0;
   }
 
   /** @param {string} name @returns {Promise<any>} */
