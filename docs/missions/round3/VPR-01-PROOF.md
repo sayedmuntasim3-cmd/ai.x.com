@@ -95,3 +95,60 @@ but must land with a workflow-scoped token:
 
 **Blocked on:** a GitHub token with `actions:write` (to dispatch `voice-film.yml`) and `workflow` scope
 (to land §5), plus the studio ticket/keys a real narration run needs.
+
+## 7. Plan job wiring — `freebuff/vpr-01-canonical-plan-wiring`
+
+PR #336 added `--write-timeline` / `--timeline`, but `--write-timeline` accepted the flag and never wrote the
+file: the CLI reached `renderFilm()` with no `--out` and died. The plan job could not have worked. This branch
+makes the flag real and wires the existing `render-chunked.yml` on top of it.
+
+### 7.1 What changed
+
+- `render/render-film.mjs`
+  - `RenderOptions.planFile`: `renderFilm()` runs the same repair the parts run (guard, card hold-over), writes
+    the repaired timeline to that path and returns `{ plan, shots, durationSeconds, blankShots, warnings }`
+    without drawing a frame. `--write-timeline <file>` passes it, then exits 0.
+  - The CLI parser no longer walks the arguments in blind pairs: a flag with no value (`--no-graphics`,
+    `--no-guard`) used to swallow the next flag, so a later `--write-timeline` was read as a value and the plan
+    was never written (the run silently fell back to per-part repair).
+- `render/render.test.mjs`: a plan-only render writes the plan, draws no MP4, and records the repair it made.
+- `docs/missions/round3/render-chunked-canonical-plan.patch`: the reviewed wiring for the existing workflow
+  (plan job writes `run/film.timeline.json` and uploads `${out_artifact}-plan`; parts and join read
+  `--timeline` when it exists; the autofix loop rewrites the plan before it re-draws the affected parts; every
+  added step is best effort, so a missing plan leaves the old per-part behaviour).
+  The token used here cannot push `.github/workflows/` (no `workflow` scope), so the change is a patch to
+  apply with a workflow-scoped token; it is **not** running in production.
+  `actionlint 1.7.7` is clean on the wired file.
+
+### 7.2 Checks actually run (this branch)
+
+| Check | Result |
+|---|---|
+| `node --test render/render.test.mjs` (full ffmpeg) | **27 / 27 pass** (1 new: the plan-only write) |
+| `cd engine && npm test` | **1179 / 1179 pass** |
+| `cd engine && npm run typecheck` | clean |
+| `node --test render/autofix.test.mjs` | 10 / 10 pass |
+| `node scripts/dup-guard.mjs` | 39 known duplicates, none new |
+| `actionlint .github/workflows/render-chunked.yml` (wired copy) | clean (it caught `join` needing `needs: [plan, part]`, fixed) |
+| `git apply --check` of the patch | applies cleanly |
+| GitHub push of the workflow change | **refused**: `without workflow scope` — no workaround taken |
+
+### 7.3 One real run of the new plan job, then the parts and the join
+
+A run folder with a real chapter (`s5-C1.md`), `media-C1.json` (3 picks, one pointing at a file that does not
+exist) and two recorded scene takes was rendered through the same command lines the workflow now uses
+(`--no-graphics`: this machine has no Chromium, so cards use the ffmpeg fallback).
+
+| Measure | Value |
+|---|---|
+| Plan job (`--write-timeline run/film.timeline.json`) | 4 shots, 8.0 s, `empty shots 1 -> 0`, `plain cards 1/4`; log: `Blank shots: 1 -> 0 ... (card 1)`, `Picture taste: 1 plain text card(s) now hold the nearest picture (SC0002-2)` |
+| Repair ran once | `Blank shots:` appears 1× in `plan.log`, **0×** in part 1, part 2 and the join |
+| Parts 1–2 + join (`--timeline`) | 2 parts, joined `out/film.mp4`, 8.000 s, h264 320×180 10 fps + aac |
+| Saved `out/film.timeline.json` vs the plan | **byte-identical**, SHA-256 `aa6d1bed65b625858e2ca47b2686b0c3e9dbecb02e8956ba25f0a1e1ecf4b239`, 4/4 shots with the same ids, URLs and times |
+| Re-pick (autofix path) | `media-C1.json` re-pointed SC0002-2 at a third clip, plan rewritten (`90e9796e…`), **part 2 only** redrawn, rejoined; saved timeline again byte-identical to the new plan, SC0002-2 now the new clip |
+| Release gate on the joined film | **BLOCK**, honestly: `critic.short` (8 s film), `CARD SHARE 25%`, `critic.relevanceUnmeasured`, `critic.artifact` (test pattern is neon), `finish.still-frozen`. None of these is a plan/part disagreement; the fixture is a test pattern, not a documentary. |
+
+What this proves: one plan is written once, the parts and the join render exactly it, the autofix rewrite
+reaches the parts, and the gate still reads the joined film. What it does not prove: a real production run
+(no workflow dispatch: `403 Resource not accessible by personal access token`), and the designed-graphics plan
+path (no Chromium here). Definition of DONE items 2–8 remain open exactly as in §6.
