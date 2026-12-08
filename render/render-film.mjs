@@ -398,7 +398,7 @@ export function retryAfterSeconds(v, now = Date.now()) {
  * @typedef {import("../engine/src/timeline.mjs").Timeline} Timeline
  * oneTrack: the voice system's path: one recording is the whole narration, laid from 0:00, never sped up,
  *   slowed, cut or re-ordered (the timeline was built on its own word times); per-scene voice is ignored.
- * @typedef {{ timeline: Timeline, workDir: string, outFile: string, oneTrack?: { file: string }, voice?: Record<string, string>, music?: Record<string, string>, sfx?: Record<string, string>, fetchClip?: (url: string) => Promise<string>, fontFile?: string, concurrency?: number, ffmpeg?: string, ffprobe?: string, log?: (line: string) => void, part?: { index: number, count: number }, joinParts?: string[], edits?: any[], craft?: any, agentsPlan?: any[], lock?: import("../engine/src/topic-lock.mjs").TopicLock | null, guard?: boolean, bank?: any[] }} RenderOptions
+ * @typedef {{ timeline: Timeline, workDir: string, outFile: string, oneTrack?: { file: string }, voice?: Record<string, string>, music?: Record<string, string>, sfx?: Record<string, string>, fetchClip?: (url: string) => Promise<string>, fontFile?: string, concurrency?: number, ffmpeg?: string, ffprobe?: string, log?: (line: string) => void, part?: { index: number, count: number }, joinParts?: string[], edits?: any[], craft?: any, agentsPlan?: any[], lock?: import("../engine/src/topic-lock.mjs").TopicLock | null, guard?: boolean, canonical?: boolean, bank?: any[] }} RenderOptions
  *   edits: the Edit Director's plans (edit-C1.json ...), so the critic can say whether what the editor asked for reached the film.
  */
 
@@ -526,6 +526,66 @@ export function loudnessFix(master) {
 }
 
 /**
+ * J1/J2: no empty shot. Every picture is downloaded and decoded BEFORE any shot is drawn; the ones that cannot be
+ * used are replaced by another on-topic picture from the film's bank, the mechanism diagram, or a designed text
+ * card with the spoken words (engine/src/blank-shots.mjs). A picture that does not name the film's subject
+ * (topic-lock.json) is refused the same way.
+ *
+ * It is exported because the picture repair must happen ONCE, on the one canonical timeline, and not again inside
+ * each render part: a part that repairs its own slices and a join that repairs nothing write two different stories
+ * (Hyatt run 47777311874: 116 cards in the saved timeline for a picture the parts had already fixed).
+ * @param {Timeline} t
+ * @param {{ clipDir: string, fetchClip?: (url: string) => Promise<string>, lock?: import("../engine/src/topic-lock.mjs").TopicLock | null, log?: (line: string) => void, ffmpeg?: string }} o
+ */
+export async function guardTimeline(t, o) {
+  const ffmpeg = o.ffmpeg ?? "ffmpeg";
+  const log = o.log ?? (() => {});
+// J1: no empty shot. Every picture is downloaded and decoded BEFORE any shot is drawn; the ones that cannot be used (missing, over
+// the size limit, not decodable) are replaced by another on-topic picture from the film's bank, the mechanism diagram, or a designed
+// text card with the spoken words (engine/src/blank-shots.mjs). Hyatt film 477c6f27 had 35 blank frames from one 416 MB clip.
+  const dlPre = o.fetchClip ?? ((/** @type {string} */ url) => downloadClip(url, o.clipDir));
+  const urls = [...new Set(t.video.filter((/** @type {any} */ v) => v.type === "clip" && v.url).map((/** @type {any} */ v) => String(v.url)))];
+  /** @type {Set<string>} */
+  const bad = new Set();
+  /** @type {Map<string, string>} */
+  const why = new Map();
+  await pool(urls, 4, async (url) => {
+    try {
+      const f = await dlPre(url);
+      const still = /\.(jpe?g|png|webp|tiff?)(?:$|[?#])/i.test(new URL(url, "file:///x").pathname);
+      await run(ffmpeg, ["-v", "error", "-i", f, ...(still ? [] : ["-t", "1"]), "-frames:v", "1", "-f", "null", "-"]);
+    } catch (error) {
+      bad.add(url);
+      why.set(url, String(error instanceof Error ? error.message : error).slice(0, 120));
+    }
+  });
+  // J2: a picture that does not name the film's subject (topic-lock.json, written by local/voice-film.mjs) is refused the same way.
+  const lockOff = [];
+  if (o.lock) {
+    /** @type {Map<string, any>} */
+    const by = new Map();
+    for (const v of t.video) if (v.type === "clip" && v.url && /^https?:/i.test(String(v.url)) && !/\/api\/banks\//.test(String(v.url))) {
+      const e = by.get(String(v.url)) ?? { titles: new Set(), page: v.sourcePageUrl };
+      if (v.sourceTitle) e.titles.add(String(v.sourceTitle));
+      by.set(String(v.url), e);
+    }
+    for (const [url, e] of by) if (!topicLocked({ title: [...e.titles].join(" "), sourcePageUrl: e.page }, o.lock).ok) { bad.add(url); lockOff.push(url); why.set(url, "off-topic picture"); }
+  }
+  const presetOf = t.video.map((/** @type {any} */ v) => v.graphic?.preset).find((/** @type {any} */ p) => p && p in PACK_MECH);
+  const mech = presetOf ? { preset: String(presetOf), words: /** @type {any} */ (PACK_MECH)[presetOf].words } : null;
+  const bankFile = o.bank ?? [];
+  const fixed = repairEmptyShots(t.video, { bad, noReturns: true, extra: bankFile, ...(o.lock ? { accept: (/** @type {any} */ c) => topicLocked(c, o.lock ?? null).ok } : {}), captions: t.captions, mech, title: String(t.title ?? "") });
+  const sum = { unusablePictures: bad.size - lockOff.length, offTopicPictures: lockOff.length, emptyBefore: fixed.before, emptyAfter: fixed.after, returnsBefore: fixed.returnsBefore, returnsAfter: fixed.returnsAfter, repaired: fixed.to };
+  /** @type {any} */ (t).blankShots = sum;
+  // Cards are for a number or a quote: more than 15% plain text cards is a defect that blocks release (bossism masterGate: CARD SHARE).
+  const cards = plainCardShare(t.video);
+  /** @type {any} */ (sum).plainCards = cards;
+  if (cards.share > 0.15) t.notes?.push?.(`CARD SHARE ${Math.round(cards.share * 100)}% of shots are plain text cards (limit 15%): ${cards.plain} of ${cards.total}.`);
+  if (fixed.before || fixed.returnsBefore || lockOff.length) { log(`Blank shots: ${fixed.before} -> ${fixed.after}; pictures coming back within 60 s: ${fixed.returnsBefore} -> ${fixed.returnsAfter}; off-topic pictures refused: ${lockOff.length} (${Object.entries(fixed.to).map(([k, n]) => `${k} ${n}`).join(", ")}); unusable: ${[...bad].map((u) => `${u.slice(-50)} (${why.get(u)})`).join("; ")}`); t.notes?.push?.(`J1: ${fixed.before} shot(s) would have been empty (unusable picture files); repaired: ${JSON.stringify(fixed.to)}.`); }
+  return sum;
+}
+
+/**
  * Render the timeline. Returns what was rendered and every warning.
  * With `part`, only that part's picture is rendered to outFile (no sound): a chunked render's job.
  * With `joinParts`, the parts' pictures are joined (no shot rendered) and the sound is mixed once over the
@@ -542,52 +602,13 @@ export async function renderFilm(o) {
   // No empty black card as filler: a plain text card holds the nearest picture instead, moving (the words stay in the captions).
   // A card the browser will draw as a designed graphic (kinetic type, a diagram, a quote) is kept: it IS the picture.
   const willDraw = o.graphics !== false && Boolean(loadPlaywright());
-  // J1: no empty shot. Every picture is downloaded and decoded BEFORE any shot is drawn; the ones that cannot be used (missing, over
-  // the size limit, not decodable) are replaced by another on-topic picture from the film's bank, the mechanism diagram, or a designed
-  // text card with the spoken words (engine/src/blank-shots.mjs). Hyatt film 477c6f27 had 35 blank frames from one 416 MB clip.
-  if (o.guard && !o.joinParts) {
-    const dlPre = o.fetchClip ?? ((/** @type {string} */ url) => downloadClip(url, dirs.clips));
-    const urls = [...new Set(t.video.filter((/** @type {any} */ v) => v.type === "clip" && v.url).map((/** @type {any} */ v) => String(v.url)))];
-    /** @type {Set<string>} */
-    const bad = new Set();
-    /** @type {Map<string, string>} */
-    const why = new Map();
-    await pool(urls, 4, async (url) => {
-      try {
-        const f = await dlPre(url);
-        const still = /\.(jpe?g|png|webp|tiff?)(?:$|[?#])/i.test(new URL(url, "file:///x").pathname);
-        await run(ffmpeg, ["-v", "error", "-i", f, ...(still ? [] : ["-t", "1"]), "-frames:v", "1", "-f", "null", "-"]);
-      } catch (error) {
-        bad.add(url);
-        why.set(url, String(error instanceof Error ? error.message : error).slice(0, 120));
-      }
-    });
-    // J2: a picture that does not name the film's subject (topic-lock.json, written by local/voice-film.mjs) is refused the same way.
-    const lockOff = [];
-    if (o.lock) {
-      /** @type {Map<string, any>} */
-      const by = new Map();
-      for (const v of t.video) if (v.type === "clip" && v.url && /^https?:/i.test(String(v.url)) && !/\/api\/banks\//.test(String(v.url))) {
-        const e = by.get(String(v.url)) ?? { titles: new Set(), page: v.sourcePageUrl };
-        if (v.sourceTitle) e.titles.add(String(v.sourceTitle));
-        by.set(String(v.url), e);
-      }
-      for (const [url, e] of by) if (!topicLocked({ title: [...e.titles].join(" "), sourcePageUrl: e.page }, o.lock).ok) { bad.add(url); lockOff.push(url); why.set(url, "off-topic picture"); }
-    }
-    const presetOf = t.video.map((/** @type {any} */ v) => v.graphic?.preset).find((/** @type {any} */ p) => p && p in PACK_MECH);
-    const mech = presetOf ? { preset: String(presetOf), words: /** @type {any} */ (PACK_MECH)[presetOf].words } : null;
-    const bankFile = o.bank ?? [];
-    const fixed = repairEmptyShots(t.video, { bad, noReturns: true, extra: bankFile, ...(o.lock ? { accept: (/** @type {any} */ c) => topicLocked(c, o.lock ?? null).ok } : {}), captions: t.captions, mech, title: String(t.title ?? "") });
-    const sum = { unusablePictures: bad.size - lockOff.length, offTopicPictures: lockOff.length, emptyBefore: fixed.before, emptyAfter: fixed.after, returnsBefore: fixed.returnsBefore, returnsAfter: fixed.returnsAfter, repaired: fixed.to };
-    /** @type {any} */ (t).blankShots = sum;
-    // Cards are for a number or a quote: more than 15% plain text cards is a defect that blocks release (bossism masterGate: CARD SHARE).
-    const cards = plainCardShare(t.video);
-    /** @type {any} */ (sum).plainCards = cards;
-    if (cards.share > 0.15) t.notes?.push?.(`CARD SHARE ${Math.round(cards.share * 100)}% of shots are plain text cards (limit 15%): ${cards.plain} of ${cards.total}.`);
-    if (fixed.before || fixed.returnsBefore || lockOff.length) { log(`Blank shots: ${fixed.before} -> ${fixed.after}; pictures coming back within 60 s: ${fixed.returnsBefore} -> ${fixed.returnsAfter}; off-topic pictures refused: ${lockOff.length} (${Object.entries(fixed.to).map(([k, n]) => `${k} ${n}`).join(", ")}); unusable: ${[...bad].map((u) => `${u.slice(-50)} (${why.get(u)})`).join("; ")}`); t.notes?.push?.(`J1: ${fixed.before} shot(s) would have been empty (unusable picture files); repaired: ${JSON.stringify(fixed.to)}.`); }
+  // A canonical timeline was repaired once, before the parts: never repair it a second time here.
+  if (o.guard && !o.joinParts && !o.canonical) await guardTimeline(t, { clipDir: dirs.clips, ...(o.fetchClip ? { fetchClip: o.fetchClip } : {}), ...(o.lock ? { lock: o.lock } : {}), ...(o.ffmpeg ? { ffmpeg: o.ffmpeg } : {}), log });
+  // The same rule: a canonical timeline already had its cards held over a picture when the plan was repaired.
+  if (!o.canonical) {
+    const heldCards = holdOverCards(t.video, { kinetic: Boolean(o.oneTrack), keep: (/** @type {any} */ v) => willDraw && Boolean(graphicFor(v, { counterParts })) });
+    if (heldCards.length) log(`Picture taste: ${heldCards.length} plain text card(s) now hold the nearest picture (${heldCards.slice(0, 6).join(", ")}).`);
   }
-  const heldCards = holdOverCards(t.video, { kinetic: Boolean(o.oneTrack), keep: (/** @type {any} */ v) => willDraw && Boolean(graphicFor(v, { counterParts })) });
-  if (heldCards.length) log(`Picture taste: ${heldCards.length} plain text card(s) now hold the nearest picture (${heldCards.slice(0, 6).join(", ")}).`);
   const font = o.fontFile ?? FONT_CANDIDATES.find((f) => existsSync(f));
   /** @type {string[]} */
   const warnings = [...t.notes];
@@ -1660,7 +1681,10 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const args = /** @type {Record<string, string>} */ ({});
   // --no-graphics draws the cards with ffmpeg instead of a browser: for a machine with no Chromium.
   for (let i = 2; i < process.argv.length; i += 2) args[process.argv[i].replace(/^--/, "")] = process.argv[i + 1];
-  if (!args.out || !(args.run || (args.api && args.id))) {
+  // --write-timeline: repair the whole plan once (every picture probed and replaced) and save it as the one timeline
+  // the parts and the join both render. It renders nothing, so it needs no --out.
+  const writeTimeline = typeof args["write-timeline"] === "string" ? args["write-timeline"] : null;
+  if ((!args.out && !writeTimeline) || !(args.run || (args.api && args.id))) {
     console.error("Usage: node render/render-film.mjs (--run <folder> | --api <site> --id <film id>) --out film.mp4 [--voice <folder> | --one-track <recording> --words <words.json>] [--music <folder>] [--sfx <folder>] [--look documentary|cinematic|archive] [--timing voice|script] [--motion reduced|calm|balanced|dynamic] [--ai <folder>] [--pictures <folder>] [--part i/N | --join part1.mp4,part2.mp4,...] [--width 1920 --height 1080 --fps 30 --work .render --font file.ttf] [--require-graphics]");
     process.exit(2);
   }
@@ -1681,10 +1705,13 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   // The voice system: one recording is the whole narration; captions come from its own word times.
   const oneTrack = typeof args["one-track"] === "string" ? { file: args["one-track"] } : undefined;
   // Scenes follow the takes (no take sped up or cut); --timing script keeps the script's times.
-  const timeline = buildTimeline({ chapters, voice: oneTrack ? {} : spoken, look, fillGraphic: fillGraphicFor, width: Number(args.width ?? 1920), height: Number(args.height ?? 1080), fps: Number(args.fps ?? 30), fitVoice: args.timing !== "script", motionProfile: profileFor({ formatId: filmInfo.formatId ?? filmInfo.film?.formatId, contentType: filmInfo.contentType ?? filmInfo.film?.contentType, topic: filmInfo.topic ?? filmInfo.film?.topic, text: chapters.flatMap((c) => parseSceneLines(c.markdown).map((sc) => sc.narration)).join(" ") }), motionLevel: args.motion ?? filmInfo.motionLevel ?? filmInfo.film?.motionLevel });
+  // A canonical plan (--timeline) was built and repaired once by --write-timeline; every part and the join read the
+  // same file, so the saved out/*.timeline.json, the critic and the joined frames cannot disagree.
+  const canonical = typeof args.timeline === "string" ? JSON.parse(readFileSync(args.timeline, "utf8")) : null;
+  let timeline = canonical ?? buildTimeline({ chapters, voice: oneTrack ? {} : spoken, look, fillGraphic: fillGraphicFor, width: Number(args.width ?? 1920), height: Number(args.height ?? 1080), fps: Number(args.fps ?? 30), fitVoice: args.timing !== "script", motionProfile: profileFor({ formatId: filmInfo.formatId ?? filmInfo.film?.formatId, contentType: filmInfo.contentType ?? filmInfo.film?.contentType, topic: filmInfo.topic ?? filmInfo.film?.topic, text: chapters.flatMap((c) => parseSceneLines(c.markdown).map((sc) => sc.narration)).join(" ") }), motionLevel: args.motion ?? filmInfo.motionLevel ?? filmInfo.film?.motionLevel });
   if (timeline.timing) console.log(`timing: ${timeline.timing.plannedSeconds} s planned, ${timeline.timing.fittedSeconds} s fitted to the voice (${timeline.timing.stretched} scenes longer, ${timeline.timing.shortened} shorter)`);
   console.log(`look: ${look}`);
-  if (oneTrack && typeof args.words === "string") {
+  if (!canonical && oneTrack && typeof args.words === "string") {
     const { captionsForVoice, resettleSound } = await import("../engine/src/timeline.mjs");
     timeline.captions = captionsForVoice(JSON.parse(readFileSync(args.words, "utf8")).words, timeline.durationSeconds);
     // The captions now hold the recording's own word times: the hits and the breaths are placed against those.
@@ -1692,7 +1719,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   }
   // AI scenes made by ai-scenes.mjs replace their cards (stories with one cast).
   let aiShots = 0;
-  if (args.ai) {
+  if (!canonical && args.ai) {
     const { applyAiScenes } = await import("./ai-scenes.mjs");
     aiShots = applyAiScenes(timeline, args.ai);
     if (aiShots) console.log(`AI scenes: ${aiShots}`);
@@ -1701,7 +1728,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   // The creator's own media of a voice film arrives the same way: the runner downloads the files into
   // run/own/ and decides, with the eyes, which shot each one belongs on (render/own-place.mjs writes
   // placement.json there), so the same applyOwnPictures call below puts both on the timeline.
-  if (args.pictures) {
+  if (!canonical && args.pictures) {
     const { applyOwnPictures, downloadPictureLinks, linkEntriesOnly, ownPictureFolder } = await import("./own-pictures.mjs");
     const { placementFolder } = await import("./own-place.mjs");
     const ownPlaced = placementFolder(args.pictures);
@@ -1729,7 +1756,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   }
   // Designed moments for a voice film, found in its words (engine/src/voice-moments.mjs): names, big numbers, dates, places,
   // quotes and a title, laid over the existing pictures. The brain's own designed shots are kept and the plan fills the gaps.
-  if (oneTrack && typeof args.words === "string" && !process.argv.includes("--no-moments")) {
+  if (!canonical && oneTrack && typeof args.words === "string" && !process.argv.includes("--no-moments")) {
     if (!loadPlaywright() || process.argv.includes("--no-graphics")) {
       timeline.notes.push("moments: no graphics browser on this machine, so the words' own designed moments were not planned.");
     } else {
@@ -1747,7 +1774,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   // BIG-11 Part 3: the cuts that carry meaning. Only a cut nothing else decided is touched (the script's TRANS and
   // the Edit Director come first), a journey flies on the map, a jump in time wipes with its date, an impact gets one
   // rationed flash, and the count is kept against the film's own target.
-  if (!process.argv.includes("--no-transitions")) {
+  if (!canonical && !process.argv.includes("--no-transitions")) {
     const { planTransitions } = await import("../engine/src/transitions.mjs");
     const plan = planTransitions(timeline.video, { sfx: timeline.sfx });
     if (plan.changes.length) console.log(`transitions: ${plan.changes.map((c) => `${c.shot} ${c.kind}`).join(", ")}`);
