@@ -624,3 +624,32 @@ test("a master off -14 LUFS gets one exact gain step; within 0.5 LU it is left a
     assert.ok(/** @type {number} */ (after.truePeakDbtp) <= -1, `true peak at most -1 dBTP (${after.truePeakDbtp})`);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+test("a canonical plan is not repaired a second time: a part and the join render the timeline the plan wrote", { skip: !hasFfmpeg && "ffmpeg is not installed" }, async () => {
+  const dir = mkdtempSync(join(tmpdir(), "zupona-canonical-"));
+  try {
+    const clip = join(dir, "clip.mp4");
+    await run("ffmpeg", ["-v", "error", "-f", "lavfi", "-i", "testsrc=s=320x180:r=10:d=2", "-pix_fmt", "yuv420p", clip]);
+    /** @returns {any} one 2 s picture, one empty card that the guard would fill from the picture's own bank */
+    const plan = () => ({
+      width: 160, height: 90, fps: 10, durationSeconds: 4, frames: 40,
+      video: [
+        { id: "S1-1", scene: "S1", shot: 1, start: 0, end: 2, frames: 20, type: "clip", url: "https://pictures.example/mill.jpg", sourcePageUrl: "https://archive.example/mill", licence: "Public domain", motion: "push", text: "", title: "", chip: "", brief: "the mill", still: true, sourceTitle: "The mill at dawn" },
+        { id: "S1-2", scene: "S1", shot: 2, start: 2, end: 4, frames: 20, type: "card", url: null, sourcePageUrl: null, licence: null, motion: "none", text: "the wheel has stopped", title: "", chip: "", brief: "the mill" },
+      ],
+      narration: [], captions: [{ start: 0, end: 4, text: "The mill at dawn, the wheel has stopped." }], music: [], sfx: [],
+      look: "documentary", notes: [], stats: { clips: 1, cards: 1, black: 0, scenes: 1 },
+    });
+    const empty = async (canonical) => {
+      const timeline = plan();
+      await renderFilm({ timeline, canonical, workDir: join(dir, "work-" + (canonical ? "plan" : "part")), outFile: join(dir, (canonical ? "plan" : "part") + ".mp4"), fetchClip: async () => clip, concurrency: 1 });
+      return timeline.video.map((/** @type {any} */ v) => v.type);
+    };
+    // A part that builds its own plan repairs the empty card into the picture it already holds.
+    assert.deepEqual(await empty(false), ["clip", "clip"], "without a canonical plan the guard fills the card, as before");
+    // The part and the join that read the plan's own file must draw exactly what the plan says: no second repair, no filler.
+    assert.deepEqual(await empty(true), ["clip", "card"], "with the canonical plan the card stays the plan's card");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
