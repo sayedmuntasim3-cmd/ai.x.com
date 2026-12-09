@@ -1,0 +1,29 @@
+{
+  "kind": "local render of an existing plan (NOT a production run)",
+  "date": "2026-12-09",
+  "branch": "vpr-02-code-fixes",
+  "base": "origin/main 3f393fc",
+  "plan": "docs/missions/proof/pr144/out/film.timeline.json",
+  "command": "renderFilm({ timeline: <pr144 plan>, canonical: true, guard: false, workDir: /tmp/hyatt/work, outFile: /tmp/hyatt/film.mp4, concurrency: 4 })",
+  "output": {
+    "file": "/tmp/hyatt/film.mp4",
+    "bytes": 35962462,
+    "durationSeconds": 72.0,
+    "video": "h264 1920x1080 30/1",
+    "audio": "aac"
+  },
+  "planMotion": {
+    "shots": 19,
+    "stills": 11,
+    "moved": 8,
+    "frozen": 3,
+    "frozenIds": ["SC0002-1", "SC0004-1", "SC0007-1"],
+    "stillsWithoutMove": 3
+  },
+  "notes": [
+    "The film renders; the saved plan's 3 frozen stills have no move field.",
+    "22 warnings during the render (logo on SC0003-1 and SC0006-1 among them).",
+    "The critic's movingShare is measured from the master and was not measured in this run."
+  ],
+  "frames": ["docs/missions/proof/vpr-02/hyatt-frame-30s.jpg", "docs/missions/proof/vpr-02/hyatt-frame-55s.jpg"]
+}
