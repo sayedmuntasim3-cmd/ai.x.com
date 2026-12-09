@@ -46,7 +46,7 @@ import { SOUND_STORY, actGainExpression, soundGate, soundLine, soundScore, sound
 import { fileURLToPath } from "node:url";
 import { lookFor } from "../engine/src/formats.mjs";
 import { breathWindows, buildTimeline, MAX_VOICE_TEMPO, toSrt, toVtt } from "../engine/src/timeline.mjs";
-import { depthShots, easeExpr, moveFilter, profileFor } from "../engine/src/motion.mjs";
+import { MOTION_PROFILES, decideMove, depthShots, easeExpr, moveFilter, profileFor } from "../engine/src/motion.mjs";
 import { parseSceneLines } from "../engine/src/scene-lines.mjs";
 import { cutBriefs, renderCuts } from "./cuts.mjs";
 import { renderThumbnails, thumbnailBriefs } from "./thumbnails.mjs";
@@ -526,6 +526,33 @@ export function loudnessFix(master) {
 }
 
 /**
+ * A shot repaired from the film's bank or a spare can be a still the timeline never planned a move for.
+ * The renderer would fall back to its old rota, but the film's own motion report would call that shot
+ * frozen (finish.still-frozen). Give every repaired still the move the film's motion language asks for,
+ * so the written plan and the drawn frames agree. Pure: reads only the timeline.
+ * @param {any[]} video
+ * @param {{ id: string, to: string }[]} changes the repair's own list (engine/src/blank-shots.mjs)
+ * @param {{ profile: import("../engine/src/motion.mjs").MotionProfile, level: import("../engine/src/motion.mjs").MotionLevel, fps: number }} o
+ * @returns {number} how many moves were added
+ */
+export function assignRepairedMoves(video, changes, o) {
+  const repaired = new Set((changes ?? []).filter((c) => c.to === "spare" || c.to === "bank").map((c) => String(c.id)));
+  const moves = (video ?? []).filter((v) => v?.move).map((v) => v.move);
+  let added = 0;
+  (video ?? []).forEach((v, i) => {
+    if (!v || !repaired.has(String(v.id)) || v.still !== true || v.move) return;
+    const seconds = Number.isFinite(Number(v.end)) && Number.isFinite(Number(v.start))
+      ? Number(v.end) - Number(v.start)
+      : (Number(v.frames) || 0) / (Number(o.fps) || 30);
+    if (!(seconds >= 1.2)) return; // a shot this short reads better still (motion.mjs decides the same)
+    v.move = decideMove({ intent: "plain", seconds, profile: o.profile, level: o.level, previous: moves, index: i });
+    moves.push(v.move);
+    added += 1;
+  });
+  return added;
+}
+
+/**
  * J1/J2: no empty shot. Every picture is downloaded and decoded BEFORE any shot is drawn; the ones that cannot be
  * used are replaced by another on-topic picture from the film's bank, the mechanism diagram, or a designed text
  * card with the spoken words (engine/src/blank-shots.mjs). A picture that does not name the film's subject
@@ -575,7 +602,7 @@ export async function guardTimeline(t, o) {
   const mech = presetOf ? { preset: String(presetOf), words: /** @type {any} */ (PACK_MECH)[presetOf].words } : null;
   const bankFile = o.bank ?? [];
   const fixed = repairEmptyShots(t.video, { bad, noReturns: true, extra: bankFile, ...(o.lock ? { accept: (/** @type {any} */ c) => topicLocked(c, o.lock ?? null).ok } : {}), captions: t.captions, mech, title: String(t.title ?? "") });
-  const sum = { unusablePictures: bad.size - lockOff.length, offTopicPictures: lockOff.length, emptyBefore: fixed.before, emptyAfter: fixed.after, returnsBefore: fixed.returnsBefore, returnsAfter: fixed.returnsAfter, repaired: fixed.to };
+  const sum = { unusablePictures: bad.size - lockOff.length, offTopicPictures: lockOff.length, emptyBefore: fixed.before, emptyAfter: fixed.after, returnsBefore: fixed.returnsBefore, returnsAfter: fixed.returnsAfter, repaired: fixed.to, changes: fixed.changes };
   /** @type {any} */ (t).blankShots = sum;
   // Cards are for a number or a quote: more than 15% plain text cards is a defect that blocks release (bossism masterGate: CARD SHARE).
   const cards = plainCardShare(t.video);
@@ -604,6 +631,16 @@ export async function renderFilm(o) {
   const willDraw = o.graphics !== false && Boolean(loadPlaywright());
   // A canonical timeline was repaired once, before the parts: never repair it a second time here.
   if (o.guard && !o.joinParts && !o.canonical) await guardTimeline(t, { clipDir: dirs.clips, ...(o.fetchClip ? { fetchClip: o.fetchClip } : {}), ...(o.lock ? { lock: o.lock } : {}), ...(o.ffmpeg ? { ffmpeg: o.ffmpeg } : {}), log });
+  // A repaired shot is a still the timeline never planned a move for. The renderer would draw its old
+  // rota fallback, but the film's own motion report would call that shot frozen (finish.still-frozen).
+  // Give every repaired still the move the film's motion language asks for, so the plan reads the frames.
+  if (o.guard && !o.joinParts && !o.canonical) {
+    const repair = /** @type {any} */ (t).blankShots;
+    const profile = profileFor({ formatId: /** @type {any} */ (t).formatId, contentType: /** @type {any} */ (t).contentType, topic: /** @type {any} */ (t).topic, text: /** @type {any} */ (t).text });
+    const level = /** @type {any} */ (t).motion?.level ?? profile.level;
+    const added = assignRepairedMoves(t.video, repair?.changes ?? [], { profile, level, fps: Number(t.fps) || 30 });
+    if (added) log(`Motion: ${added} repaired still(s) got a planned move, so the motion report reads the frames.`);
+  }
   // The same rule: a canonical timeline already had its cards held over a picture when the plan was repaired.
   if (!o.canonical) {
     const heldCards = holdOverCards(t.video, { kinetic: Boolean(o.oneTrack), keep: (/** @type {any} */ v) => willDraw && Boolean(graphicFor(v, { counterParts })) });

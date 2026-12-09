@@ -152,3 +152,25 @@ What this proves: one plan is written once, the parts and the join render exactl
 reaches the parts, and the gate still reads the joined film. What it does not prove: a real production run
 (no workflow dispatch: `403 Resource not accessible by personal access token`), and the designed-graphics plan
 path (no Chromium here). Definition of DONE items 2–8 remain open exactly as in §6.
+
+## 8. Repaired stills now carry the move the frames draw (9 Dec 2026)
+
+**Root cause, from the code:** `guardTimeline()` fills an unusable shot from the film's bank or a spare
+(`engine/src/blank-shots.mjs`, `repairOnce`). The timeline's own planner (`engine/src/timeline.mjs:796`) has
+already given moves to the shots it planned, but a shot created later by the repair gets no `move`. The
+renderer then uses its older rota fallback (`stillMove()` in `render/render-film.mjs`), so the picture does
+move on screen, while `motionBreath()` (`engine/src/motion.mjs:416`) sees `v.still === true` and no move and
+reports the shot as frozen. `finish-report.mjs` turns that into `finish.still-frozen`, which the release gate
+reads. The plan and the frames disagreed; the film was not frozen.
+
+**Change:** `assignRepairedMoves()` in `render/render-film.mjs` is pure. It takes the repair's own `changes`
+list (now stored in `timeline.blankShots.changes`), and for each `spare`/`bank` repair that is a still of
+1.2 s or more with no move, it assigns the move the film's motion language asks for through the existing
+`decideMove()`. A planned move is never replaced; moving footage and very short shots get none.
+
+**Evidence:** `node --test render/render.test.mjs` — **28 tests, 6 pass, 22 skipped** (ffmpeg is not
+installed here), 0 fail; the new test "a repaired still gets the film's own move" passes. `node --test
+engine/test/film-motion.test.mjs engine/test/motion.test.mjs engine/test/blank-shots.test.mjs
+engine/test/finish.test.mjs` — **40 / 40 pass**. `node --check render/render-film.mjs` — clean. No threshold,
+gate or critic rule was changed. This is a unit-level proof: no real film was rendered, so the effect on a
+production `movingShare` is **not measured**.
