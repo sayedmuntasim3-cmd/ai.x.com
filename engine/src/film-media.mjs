@@ -418,7 +418,16 @@ export async function chapterMedia(o) {
       const rel = new Map(usable.map((c) => [c, relevanceScore(c.title, `${shot.description} ${query}`)]));
       usable.sort((a, b) => durationFit(a, shotSeconds) - durationFit(b, shotSeconds) || (rel.get(b) ?? 0) - (rel.get(a) ?? 0));
       row.query = query;
-      if (o.judge) { ctx.pools.set(row, usable); break search; }
+      if (o.judge) {
+        // A judge needs a pool to compare. One query that returns one picture is not a choice (the mission's
+        // "a single candidate is not a decision"). Gather the next query's and provider's candidates until the
+        // judge's own pool is full; the first query's order is kept and no candidate is repeated.
+        const pool = ctx.pools.get(row) ?? [];
+        for (const c of usable) if (!pool.some((p) => p.id === c.id)) pool.push(c);
+        ctx.pools.set(row, pool);
+        if (pool.length >= JUDGE_POOL) break search;
+        continue;
+      }
       // A file that cannot be fetched would become a text card in the film: try the next candidate instead.
       if (ctx.reachable) {
         let at = -1;
