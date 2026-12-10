@@ -34,6 +34,7 @@ import { tagSentences } from "../engine/src/sentence-tags.mjs";
 import { chooseVisualTypes } from "../engine/src/director-types.mjs";
 import { archiveTally, sourcesLine } from "../engine/src/open-archives.mjs";
 import { timedCachedFetch } from "../render/search-cache.mjs";
+import { normalizeMemory } from "../render/picture-memory.mjs";
 import { retryOnce } from "../engine/src/stage-budget.mjs";
 import { checkJit } from "../engine/src/jit-context.mjs";
 import { identifyMotif, motifPlacements } from "../engine/src/progress-motif.mjs";
@@ -79,6 +80,7 @@ import { snapShots } from "../engine/src/sync-snap.mjs";
 import { scoreFilm, filmScoreMarkdown } from "../engine/src/film-score.mjs";
 import { applyHolding, holdMarkdown } from "../engine/src/holding.mjs";
 import { holdingCurve, holdingVerdict } from "../engine/src/retention-proxy.mjs";
+import { planRetentionBeats, minuteRetentionReport } from "../engine/src/retention-planner.mjs";
 import { checkLoops, formatLedger, identifyLoops } from "../engine/src/open-loops.mjs";
 import { ATTENTION, attentionCurve } from "../engine/src/retention-proxy.mjs";
 import { syncAudit, syncFindings } from "../engine/src/sync-audit.mjs";
@@ -691,6 +693,14 @@ export async function pictures(o) {
   const brain = o.brain ?? null;
   const resume = o.resume ?? null;
   const kept = /** @type {string[]} */ (resume?.stages ?? []);
+  // F3: what earlier films on this topic taught is read before the pictures are planned (the studio's runner writes
+  // run/picture-memory.json through the Worker's memory command; a topic's first film simply has none).
+  try {
+    const mem = normalizeMemory(JSON.parse(await readFile(join(o.out, "picture-memory.json"), "utf8")), String(o.topic ?? ""));
+    const cards = mem.lessons?.cards?.length ?? 0;
+    const fault = mem.lessons?.sound ?? null;
+    if (cards || fault) console.log(`- picture memory: ${Object.keys(mem.pictures).length} picture(s) known, ${cards} card(s) where a picture was wanted to avoid, ${fault ? `sound ${fault.score}/10 to fix` : "no sound fault"}.`);
+  } catch { /* a topic's first film: nothing learned yet */ }
   /** @type {any[]} */
   const messages = kept.length ? [msg("voice.resumed", { stages: kept.join(", ") })] : [];
   // The Director pass first (beats.json): the world, the genre and a beat sheet; the picture plan is told the world.
@@ -968,6 +978,19 @@ export async function pictures(o) {
   if (!resume?.edit) await writeFile(join(o.out, "edit-C1.json"), JSON.stringify(cut.edit, null, 1));
   if (!resume?.edit && cut.stats) planMessages.push(msg("voice.edit", { answered: cut.answered, calls: cut.calls, transitions: cut.stats.transitions, punchIns: cut.stats.punchIns, hits: cut.stats.hits, dropped: cut.stats.dropped }));
   if (cut.stopped) planMessages.push(msg("voice.brainStopped", { reason: cut.stopped }));
+  // W6 retention planner (engine/src/retention-planner.mjs): a push-in and a sound hit at the word time of every question,
+  // number and reveal, and a punch-in in every stretch with no change (never a new cut). film.retention.json is the
+  // per-minute score and the gate the release reads.
+  {
+    const rWords = u.scenes.flatMap((/** @type {any} */ s) => s.words ?? []);
+    const rDuration = plan.shots.reduce((m, /** @type {any} */ x) => Math.max(m, Number(x.end) || 0), 0);
+    const rBefore = minuteRetentionReport({ shots: plan.shots, words: rWords, edit: cut.edit, duration: rDuration });
+    const rPlan = planRetentionBeats({ shots: plan.shots, words: rWords, edit: cut.edit, duration: rDuration });
+    if (!resume?.edit) { cut.edit = rPlan.edit; await writeFile(join(o.out, "edit-C1.json"), JSON.stringify(cut.edit, null, 1)); }
+    const rAfter = minuteRetentionReport({ shots: plan.shots, words: rWords, edit: cut.edit, duration: rDuration });
+    await writeFile(join(o.out, "film.retention.json"), JSON.stringify({ at: new Date().toISOString(), before: { score: rBefore.score, longestStaticGapSeconds: rBefore.longestStaticGapSeconds, changesPerMinute: rBefore.changesPerMinute, first30: rBefore.first30.strength }, added: { beats: rPlan.beats.length, filled: rPlan.filled.length }, ...rAfter }, null, 1));
+    planMessages.push(msg("voice.retention", { score: rAfter.score, gap: rAfter.longestStaticGapSeconds, first30: rAfter.first30.strength, ok: rAfter.ok }));
+  }
   if (crew) {
     await writeFile(join(o.out, "agents.json"), JSON.stringify({ agents: crew.agents, unverifiedPlaces: crew.unverifiedPlaces, panel: crew.panel }, null, 1));
     await writeFile(join(o.out, "agents.md"), crewMarkdown(crew));
