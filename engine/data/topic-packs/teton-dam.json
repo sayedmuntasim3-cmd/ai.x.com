@@ -1974,9 +1974,9 @@
     }
   ],
   "mapPoint": {
-    "label": "teton-dam",
-    "lat": 0,
-    "lon": 0
+    "label": "Rexburg, Idaho",
+    "lat": 43.826,
+    "lon": -111.7897
   },
   "mechPreset": "piping-tunnel",
   "threeDPreset": "piping-tunnel",

@@ -1936,9 +1936,9 @@
     }
   ],
   "mapPoint": {
-    "label": "boston-molasses-flood",
-    "lat": 0,
-    "lon": 0
+    "label": "Boston, Massachusetts",
+    "lat": 42.3584,
+    "lon": -71.0598
   },
   "mechPreset": "tank-fatigue",
   "threeDPreset": "tank-fatigue",

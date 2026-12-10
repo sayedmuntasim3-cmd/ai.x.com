@@ -1927,9 +1927,9 @@
     }
   ],
   "mapPoint": {
-    "label": "tacoma-narrows",
-    "lat": 0,
-    "lon": 0
+    "label": "Tacoma, Washington",
+    "lat": 47.2529,
+    "lon": -122.4443
   },
   "mechPreset": "torsional-flutter",
   "threeDPreset": "torsional-flutter",
