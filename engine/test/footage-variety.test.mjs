@@ -188,3 +188,12 @@ test("box 8: footageUse measures moving, still, graphic seconds, the median clip
   assert.equal(clipsLine(u), "clips: moving 30% still 33.3% graphic 36.7%, median clip 6 s, 11 picture changes/min");
   assert.equal(footageUse([]).movingShare, null);
 });
+
+test("heldStrong returns the strong pick itself, not heldFrom's wrapper (rerank crashed on 'reading pick' of the wrapper's .s)", async () => {
+  const { heldStrong } = await import("../src/footage-variety.mjs");
+  const strong = [{ s: { id: "S1", start: 10, pick: { id: "p1" } }, pick: { c: { id: "p1" } } }, { s: { id: "S2", start: 40, pick: { id: "p2" } }, pick: { c: { id: "p2" } } }];
+  const near = heldStrong(strong, 12, { uses: () => 0, blocked: () => false });
+  assert.equal(near?.s.id, "S1");
+  assert.equal(near?.s.pick.id, "p1", "near.s.pick is readable");
+  assert.equal(heldStrong([], 12, { uses: () => 0, blocked: () => false }), undefined);
+});

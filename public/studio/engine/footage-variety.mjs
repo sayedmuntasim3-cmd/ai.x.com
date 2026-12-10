@@ -40,6 +40,18 @@ export function heldFrom(strong, at, o) {
   return [...allowed].sort((a, b) => { const x = score(a), y = score(b); return x[0] - y[0] || x[1] - y[1] || x[2] - y[2]; })[0];
 }
 
+/**
+ * heldFrom over rerank's strong picks ({ s: the shot, pick: its ranked pick }), returning the strong pick itself. heldFrom hands back
+ * the wrapper it was given ({ id, start, x }); rerank read `.s.pick` off the wrapper and crashed ("Cannot read properties of
+ * undefined (reading 'pick')", Hyatt run 48648667489), so the eyes' whole pass was lost whenever a shot reached this last step.
+ * @param {{ s: any, pick: any }[]} strong @param {number} at @param {{ uses: (id: string) => number, blocked: (id: string, at: number) => boolean }} o
+ * @returns {{ s: any, pick: any } | undefined}
+ */
+export function heldStrong(strong, at, o) {
+  const hit = heldFrom((strong ?? []).map((x) => ({ id: String(x.s?.pick?.id), start: Number(x.s?.start), x })), at, o);
+  return /** @type {any} */ (hit)?.x;
+}
+
 /** The shot a beat belongs to: "SC0008-1.2" is the second beat of "SC0008-1". @param {any} v */
 export function parentOf(v) { return String(v?.id ?? "").replace(/\.\d+$/, ""); }
 

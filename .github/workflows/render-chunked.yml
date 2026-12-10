@@ -76,8 +76,44 @@ jobs:
             echo "parts=$(seq -s, 1 "$PARTS" | sed 's/^/[/;s/$/]/')" >> "$GITHUB_OUTPUT"
           fi
 
-  part:
+  # One plan for the whole film: every picture is probed and the empty shots are filled from the topic's bank ONCE, here, and the
+  # parts and the join all render that one timeline (render/render-film.mjs --write-timeline / --timeline). Without it every part
+  # repaired its own slice and the join, which the critic reads, kept the unrepaired plan: Hyatt run 48648667489 judged 53
+  # shots of plain cards while the parts had drawn pictures. If this job cannot make the plan the parts repair as they always did.
+  canon:
     needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      ARGS: ${{ inputs.args }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install ffmpeg and fonts
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core > /dev/null
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ inputs.artifact }}
+      - name: Make the one plan
+        continue-on-error: true
+        run: |
+          [[ "$ARGS" =~ ^[A-Za-z0-9_./=:,\ -]+$ ]] || { echo "::error::Bad render arguments."; exit 1; }
+          mkdir -p plan
+          read -r -a argv <<< "$ARGS"
+          node render/render-film.mjs "${argv[@]}" --write-timeline plan/timeline.json --work .render 2>&1 | tee plan/plan.log
+          test -s plan/timeline.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ inputs.out_artifact }}-plan
+          path: plan/
+          retention-days: 1
+          if-no-files-found: ignore
+
+  part:
+    needs: [plan, canon]
     runs-on: ubuntu-latest
     timeout-minutes: 120
     strategy:
@@ -109,13 +145,19 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: ${{ inputs.artifact }}
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: ${{ inputs.out_artifact }}-plan
+          path: plan
       - name: Render this part's picture
         run: |
           # The arguments come from the calling workflow; only plain paths and flags are accepted.
           [[ "$ARGS" =~ ^[A-Za-z0-9_./=:,\ -]+$ ]] || { echo "::error::Bad render arguments."; exit 1; }
           mkdir -p parts
           read -r -a argv <<< "$ARGS"
-          node render/render-film.mjs "${argv[@]}" --part "$PART/$PARTS" --work .render --out "parts/part-$PART.mp4"
+          plan=(); [ -s plan/timeline.json ] && plan=(--timeline plan/timeline.json)
+          node render/render-film.mjs "${argv[@]}" "${plan[@]}" --part "$PART/$PARTS" --work .render --out "parts/part-$PART.mp4"
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ inputs.out_artifact }}-part-${{ matrix.part }}
@@ -157,6 +199,11 @@ jobs:
           pattern: ${{ inputs.out_artifact }}-part-*
           path: parts
           merge-multiple: true
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: ${{ inputs.out_artifact }}-plan
+          path: plan
       - name: A re-make joins the new parts with the old film's own picture
         if: inputs.reuse_url != ''
         run: |
@@ -177,7 +224,8 @@ jobs:
           for f in ${list//,/ }; do [ -s "$f" ] || { echo "::error::$f is missing."; exit 1; }; done
           mkdir -p out
           read -r -a argv <<< "$ARGS"
-          node render/render-film.mjs "${argv[@]}" --join "${list%,}" --work .render --out out/film.mp4
+          plan=(); [ -s plan/timeline.json ] && plan=(--timeline plan/timeline.json)
+          node render/render-film.mjs "${argv[@]}" "${plan[@]}" --join "${list%,}" --work .render --out out/film.mp4
       # Before the film is blocked: re-pick only the shots the gate points at from the candidates the eyes
       # already found, draw only the parts holding them, and check again. At most two rounds (render/autofix.mjs).
       - name: Fix the failing shots, then check the film again
