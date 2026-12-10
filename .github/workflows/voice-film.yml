@@ -649,11 +649,15 @@ jobs:
         # out/shot-check.json lists the shots whose picture does not show what is said, with what the frame shows.
         continue-on-error: true
         env:
+          TOPIC: ${{ inputs.topic }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           node render/shot-check.mjs --film out/film.mp4 --timeline out/film.timeline.json --out out --max 60 ${TOPIC:+--topic "$TOPIC"} 2>&1 | tee shot-check.log
+          # One automatic round: the Worker re-picks each shot that does not fit from its own alternatives and renders only
+          # the parts holding them again (worker/voice-api.mjs shot-check; the Worker keeps the flag, a second report changes nothing).
+          [ -s out/shot-check.json ] && curl -sS -m 60 -X POST "$SITE/api/voice/$VOICE_ID/shot-check?ticket=$VOICE_TICKET" -H 'content-type: application/json' --data @out/shot-check.json 2>&1 | tee -a shot-check.log || true
       - name: Thumbnails (three 1280x720, from the film's strongest frames; never fails the film)
         timeout-minutes: 30
         # A voiceover film has no S7 pack, so render-film.mjs never drew its thumbnails (the owner's 4 Dec complaint).

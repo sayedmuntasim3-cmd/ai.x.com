@@ -50,7 +50,7 @@
 import { isStalled, stalledEntry, cancelRun, lastSign } from "./voice-watchdog.mjs";
 import { msg } from "../engine/src/messages.mjs";
 import { checkMarks } from "../engine/src/quran-marks.mjs";
-import { applySwaps, changedParts, checkEditPack, checkSwaps, EDIT_PACK_VERSION, leanPack, MAX_PACK_BYTES } from "../engine/src/edit-pack.mjs";
+import { applySwaps, autoSwapsFor, changedParts, checkEditPack, checkSwaps, EDIT_PACK_VERSION, leanPack, MAX_PACK_BYTES } from "../engine/src/edit-pack.mjs";
 import { addAudience, addRecord, emptyLedger, ledgerJson, parseLedger, recordFromReport } from "../engine/src/craft-memory.mjs";
 import { GROQ_MODELS, GROQ_PROMPT_LIMIT, groqMessages, groqModel, promptTokens } from "./groq.mjs";
 import { freeBrainPool } from "./brain-pool.mjs";
@@ -745,6 +745,35 @@ export async function handleVoice(request, env, url, deps = {}) {
     // The old film stays (still downloadable while the new one is made): it is the re-make's own source,
     // for the parts whose shots did not change. The new film overwrites it when it is delivered.
     // The studio's own copy of the pack now shows the new pictures (the old one stays offered).
+    await bucket.put(editPackKey(id), JSON.stringify(applySwaps(pack, checked.value.swaps)), { httpMetadata: { contentType: "application/json" } });
+    rec.progress.push(progressEntry("swaps", { count: checked.value.swaps.length, parts: parts.changed.length }));
+    return start(rec);
+  }
+
+  // D6: the runner's own post-render check (render/shot-check.mjs) names the shots whose picture does not show the words said over
+  // them. ONE automatic round: each is re-picked from its own alternatives and only the parts holding them are rendered again.
+  // The runner's ticket is enough (no studio key); the same swap rules apply (free licences only, the old pick stays offered).
+  if (sub === "shot-check" && method === "POST") {
+    if (!runner) return json({ error: "Wrong ticket." }, 401);
+    const body = /** @type {any} */ (await request.json().catch(() => null));
+    const failing = (Array.isArray(body?.failing) ? body.failing : []).map((/** @type {any} */ x) => String(x?.id ?? x)).filter(Boolean).slice(0, 60);
+    rec.shotCheck = { at: new Date(now()).toISOString(), checked: Number(body?.checked) || 0, failing: failing.length };
+    const no = async (/** @type {string} */ why) => { await save(bucket, rec); return json({ remade: false, why, failing: failing.length }); };
+    if (!failing.length) return no("every checked shot fits its words");
+    if (rec.autoSwapDone) return no("the one automatic round has already run");
+    if (!rec.film) return no("the film is not delivered yet");
+    if (rec.kind === "quran") return no("a Quran film's pictures are not changed automatically");
+    const stored = await bucket.get(editPackKey(id));
+    if (!stored) return no("this film has no edit pack");
+    let pack = null;
+    try { pack = JSON.parse(await stored.text()); } catch { return no("the edit pack could not be read"); }
+    const auto = autoSwapsFor(pack, failing);
+    const checked = auto.swaps.length ? checkSwaps({ swaps: auto.swaps }, pack) : null;
+    if (!checked || !checked.ok) return no(checked && !checked.ok ? checked.error : "no failing shot has another free picture to try");
+    const parts = changedParts(pack, checked.value.swaps);
+    rec.swaps = checked.value.swaps;
+    rec.autoSwapDone = true;
+    rec.retries = (rec.retries ?? 0) + 1;
     await bucket.put(editPackKey(id), JSON.stringify(applySwaps(pack, checked.value.swaps)), { httpMetadata: { contentType: "application/json" } });
     rec.progress.push(progressEntry("swaps", { count: checked.value.swaps.length, parts: parts.changed.length }));
     return start(rec);
