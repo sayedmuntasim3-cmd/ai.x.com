@@ -30,7 +30,7 @@ export const REPEAT_WINDOW_SECONDS = REPEAT_RULE.windowSeconds;
  * rights metadata, checked item by item (verifyArchiveItem); CC BY needs the
  * credit that the run writes into the description.
  */
-export const FREE_LICENCES = Object.freeze(["PEXELS", "PIXABAY", "CC0-1.0", "PDM-1.0", "PUBLIC-DOMAIN", "US-GOV-PD", "CC-BY"]);
+export const FREE_LICENCES = Object.freeze(["PEXELS", "PIXABAY", "CC0-1.0", "PDM-1.0", "PUBLIC-DOMAIN", "US-GOV-PD", "CC-BY", "OWNER-LIBRARY"]);
 
 /**
  * Archives: real, historical, scientific and museum pictures, free for

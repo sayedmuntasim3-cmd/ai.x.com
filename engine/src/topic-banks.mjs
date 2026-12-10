@@ -7,6 +7,8 @@
 // bank first (film-media.mjs `mediaProviders` puts this provider at the front), matching each
 // sentence by the names, years and places it says, then by the clip score the rerank pass adds.
 
+import { isQuranText, wantsIllustration } from "./owner-library.mjs";
+
 export const MIN_PHOTO_WIDTH = 1280;
 export const MIN_VIDEO_HEIGHT = 720;
 
@@ -16,6 +18,8 @@ export const MIN_VIDEO_HEIGHT = 720;
 export const LICENCE_OK = Object.freeze([
   "PD", "PDM-1.0", "CC0-1.0", "CC-BY",
   "US-GOV-PD", "PUBLIC-DOMAIN", "PEXELS", "PIXABAY",
+  // The owner's own picture library (engine/src/owner-library.mjs): his own files and his own AI illustrations.
+  "OWNER-LIBRARY",
 ]);
 
 export function isLicenceOk(licence) {
@@ -353,6 +357,9 @@ export function topicSeed(id) {
  * @param {any} asset @param {any} topic a BANK_TOPICS seed, or its id
  */
 export function assetOnTopic(asset, topic) {
+  // The owner's library is niche-level: a picture of "a collapsed walkway" is not an event's own photo, and it does not claim to be.
+  // It passes the mustSay wall, and never earns bankTrusted (it is never "the event by provenance").
+  if (asset?.library === "owner") return true;
   const seed = typeof topic === "string" ? BANK_TOPICS.find((t) => t.id === topic) : topic;
   const must = /** @type {string[]} */ (seed?.mustSay ?? []);
   if (!must.length) return true;
@@ -520,6 +527,7 @@ export function bankLicence(asset) {
   if (licence === "CC0-1.0") return { license: "CC0 1.0", licenseUrl: "https://creativecommons.org/publicdomain/zero/1.0/", attributionRequired: false };
   if (licence === "CC-BY") return { license: `CC BY ${asset?.licenceVersion ?? "4.0"}`.trim(), licenseUrl: asset?.licenceUrl ?? "https://creativecommons.org/licenses/by/4.0/", attributionRequired: true };
   if (licence === "PEXELS") return { license: "Pexels License", licenseUrl: "https://www.pexels.com/license/", attributionRequired: false };
+  if (licence === "OWNER-LIBRARY") return { license: "Owner's own library", licenseUrl: "", attributionRequired: false };
   if (licence === "PIXABAY") return { license: "Pixabay Content License", licenseUrl: "https://pixabay.com/service/license-summary/", attributionRequired: false };
   // PD, PDM-1.0, US-GOV-PD, PUBLIC-DOMAIN: the archive's own public-domain statement.
   return { license: "Public domain", licenseUrl: "https://creativecommons.org/publicdomain/mark/1.0/", attributionRequired: false };
@@ -559,6 +567,8 @@ export function bankMediaResult(asset, o) {
     // the event. Carried through so the eyes are not asked to re-earn it (bankTrusted below).
     bankTrusted: asset?.bankTrusted === true,
     assetKind: String(asset?.kind ?? ""),
+    // An AI illustration of the owner's library: never shown as real archive (owner-library.mjs AI_KIND).
+    aiGenerated: asset?.aiGenerated === true || asset?.kind === "ai-illustration",
   };
 }
 
@@ -645,7 +655,9 @@ export function bankProvider(o = {}) {
       if (!topic) return [];
       const bank = await manifest(topic);
       // Built before a seed said `mustSay`, a bank can still hold other places' pictures: they never leave it.
-      const assets = (Array.isArray(bank?.assets) ? bank.assets : Array.isArray(bank) ? bank : []).filter((a) => assetOnTopic(a, topic));
+      // An AI illustration serves only a reconstruction / diagram shot, and never a Quran film (owner-library.mjs).
+      const illustrate = wantsIllustration(query) && !isQuranText(`${o.filmText ?? ""} ${query}`);
+      const assets = (Array.isArray(bank?.assets) ? bank.assets : Array.isArray(bank) ? bank : []).filter((a) => assetOnTopic(a, topic) && (illustrate || !(a?.aiGenerated === true || a?.kind === "ai-illustration")));
       if (!assets.length) return [];
       return rankBankAssets(assets, query, { kind, limit: o.limit ?? 24 })
         .filter((x) => x.relevance > 0)

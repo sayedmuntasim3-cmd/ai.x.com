@@ -760,7 +760,7 @@ export async function pictures(o) {
       const bt = topicForQuery(idx, String(o.topic));
       if (bt) {
         const man = await (await fetch(bankManifestUrl(bt.id))).json();
-        const assets = (Array.isArray(man?.assets) ? man.assets : []).filter((/** @type {any} */ a) => assetOnTopic(a, bt.id));
+        const assets = (Array.isArray(man?.assets) ? man.assets : []).filter((/** @type {any} */ a) => assetOnTopic(a, bt.id) && a?.aiGenerated !== true && a?.kind !== "ai-illustration"); // an AI illustration never fills a gap as archive (owner-library.mjs)
         const list = assets.map((/** @type {any} */ a) => bankMediaResult(a, { topic: bt.id })).filter((/** @type {any} */ r) => r.mediaUrl && r.mediaType === "image").map((/** @type {any} */ r) => ({ url: r.mediaUrl, still: true, title: r.title, caption: r.caption, source: "topic-bank", sourcePageUrl: r.sourcePageUrl, licence: r.license ?? r.licence?.name ?? null }));
         await writeFile(join(o.out, "topic-bank.json"), JSON.stringify(list, null, 1));
         console.log(`topic bank: ${list.length} pictures of ${bt.id} kept for the renderer`);

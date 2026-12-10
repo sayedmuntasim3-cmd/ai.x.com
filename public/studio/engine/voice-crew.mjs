@@ -9,6 +9,7 @@
  * It returns one report ({ agents, shotFindings, packaging, panel }): which agents ran and what each found. The renderer
  * adds the picture agents (render/film-agents.mjs) on the finished master and the critic reads both.
  */
+import { aiPictureCount } from "./owner-library.mjs";
 import { VIEWER_SYSTEM } from "./film-run.mjs";
 import { runScriptAgents, sentencesOf } from "./script-agents.mjs";
 import { thumbnailBriefs, rankTitles } from "./packaging.mjs";
@@ -33,7 +34,7 @@ const clip = (s, n) => (s.length > n ? s.slice(0, n - 1).replace(/\s+\S*$/, "") 
 /**
  * Title, description, chapters and tags for the upload, from the film's own words and structure.
  * Chapters follow YouTube's rules: the first at 0:00, at least three, each at least 10 seconds long.
- * @param {{ topic?: string, scenes: { sc: string, start: number, end: number, narration: string, words?: any[] }[], structure?: any, durationSeconds?: number, sources?: any[], music?: any[], sponsoredBy?: string, script?: string }} o
+ * @param {{ topic?: string, scenes: { sc: string, start: number, end: number, narration: string, words?: any[] }[], structure?: any, durationSeconds?: number, sources?: any[], music?: any[], sponsoredBy?: string, shots?: any[], script?: string }} o
  */
 export function packagingPack(o) {
   const sections = (o.structure?.sections ?? []).filter((/** @type {any} */ s) => Number.isFinite(s.start));
@@ -86,6 +87,8 @@ export function packagingPack(o) {
     educational: /\b(invest|investment|money|market|stock|shares|econom)\w*/i.test(topic),
     medical: /\b(health|medical|disease|hospital|surgery|symptom)\w*/i.test(topic),
     sponsoredBy: o.sponsoredBy,
+    // The owner's Drive library: AI illustrations on screen need YouTube's altered/synthetic disclosure (owner-library.mjs).
+    aiIllustrations: aiPictureCount(o.shots),
   });
   // Safe for YouTube and advertisers (engine/src/film-safety.mjs): advice with timecodes, never an edit of his words.
   const safety = safetyAdvice(o.scenes, { entities: o.structure?.entities ?? [], living: true });
