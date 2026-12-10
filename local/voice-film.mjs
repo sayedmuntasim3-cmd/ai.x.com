@@ -846,7 +846,7 @@ export async function pictures(o) {
   try {
     // BIG-10 Part 3: a licensed track the owner placed in the run's music folder before the plan is credited in the
     // description from here; a score made later at render joins it when the kit is rebuilt (render/kit-redo.mjs).
-    crew = await runVoiceCrew({ scenes: u.scenes, structure: u.structure, shots: plan.shots, topic: o.topic, brain, storyPlace, pictureMatch, pictures: r.pictures ? { plan: r.plan, graphics: r.pictures.graphics } : null, music: musicCreditsFromRun(join(o.out, "music")) });
+    crew = await runVoiceCrew({ scenes: u.scenes, structure: u.structure, shots: plan.shots, topic: o.topic, brain, storyPlace, pictureMatch, pictures: r.pictures ? { plan: r.plan, graphics: r.pictures.graphics } : null, music: musicCreditsFromRun(join(o.out, "music")), market: await readFile(new URL("../engine/data/niche-market.json", import.meta.url), "utf8").then(JSON.parse, () => undefined) });
   } catch (e) {
     if (/** @type {any} */ (e)?.daily) throw e;
     planMessages.push(msg("voice.crewFailed", { reason: String(/** @type {any} */ (e)?.message ?? e).slice(0, 120) }));
@@ -1017,7 +1017,7 @@ export async function pictures(o) {
     // The full upload kit (squad 10, engine/src/upload-kit.mjs): what goes in the upload, and the advice.
     // upload-kit.md carries the safety findings' timecodes under it, so the owner reads one page.
     if (crew.packaging.kit) {
-      await writeFile(join(o.out, "upload-kit.json"), JSON.stringify({ title: crew.packaging.kit.title, titles: crew.packaging.kit.titles, contract: crew.packaging.kit.contract, description: crew.packaging.kit.description, chapters: crew.packaging.kit.chapters, tags: crew.packaging.kit.tags, hashtags: crew.packaging.kit.hashtags, pinnedComment: crew.packaging.kit.pinnedComment, midFilmRehook: crew.packaging.kit.midFilmRehook, thumbnails: crew.packaging.kit.thumbnails, pairs: crew.packaging.kit.pairs ?? [], advice: crew.packaging.kit.advice, checks: crew.packaging.kit.checks, safety: crew.packaging.safety.findings, privacy: crew.privacy ?? null }, null, 1));
+      await writeFile(join(o.out, "upload-kit.json"), JSON.stringify({ title: crew.packaging.kit.title, titles: crew.packaging.kit.titles, contract: crew.packaging.kit.contract, description: crew.packaging.kit.description, chapters: crew.packaging.kit.chapters, shortlist: crew.packaging.kit.shortlist, endScreen: crew.packaging.kit.endScreen, pairChecks: crew.packaging.kit.pairChecks, tags: crew.packaging.kit.tags, hashtags: crew.packaging.kit.hashtags, pinnedComment: crew.packaging.kit.pinnedComment, midFilmRehook: crew.packaging.kit.midFilmRehook, thumbnails: crew.packaging.kit.thumbnails, pairs: crew.packaging.kit.pairs ?? [], advice: crew.packaging.kit.advice, checks: crew.packaging.kit.checks, safety: crew.packaging.safety.findings, privacy: crew.privacy ?? null }, null, 1));
       await writeFile(join(o.out, "upload-kit.md"), kitMarkdown(crew.packaging.kit) + "\n" + crew.packaging.safety.markdown + "\n" + (crew.privacy ? `\n## Privacy and likeness\n- ${crew.privacy.advice}\n` : ""));
       planMessages.push(msg("voice.uploadKit", { titles: crew.packaging.kit.titles.length, chapters: crew.packaging.kit.chapters.length, thumbnails: crew.packaging.kit.thumbnails.length, safety: crew.packaging.safety.findings.length }));
     }
