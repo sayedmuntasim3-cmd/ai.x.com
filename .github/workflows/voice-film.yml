@@ -603,7 +603,7 @@ jobs:
         # through the channel's style gate; what it cannot make is said in out/thumbnails.json.
         continue-on-error: true
         run: |
-          node render/voice-thumbnails.mjs --film out/film.mp4 --timeline out/film.timeline.json --run run --out out ${TOPIC:+--topic "$TOPIC"} 2>&1 | tee thumbs.log
+          node render/thumb-guarantee.mjs --film out/film.mp4 --timeline out/film.timeline.json --run run --out out ${TOPIC:+--topic "$TOPIC"} 2>&1 | tee thumbs.log
       - name: Send everything the film comes with to the owner's film page, and list what is missing
         timeout-minutes: 30
         # The thumbnails, the upload kit (titles, description, chapters, tags, pinned comment), the .srt, the Shorts, the
