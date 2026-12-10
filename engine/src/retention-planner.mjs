@@ -158,7 +158,7 @@ export function hookStrength(o) {
  * Returns a NEW edit plan; the input is untouched.
  * @param {{ shots: any[], words: any[], edit?: any, duration?: number }} o
  */
-export function planRetention(o) {
+export function planRetentionBeats(o) {
   const shots = (o.shots ?? []).filter((s) => s && Number.isFinite(Number(s.start)));
   const duration = o.duration ?? shots.reduce((m, s) => Math.max(m, Number(s.end) || 0), 0);
   const edit = JSON.parse(JSON.stringify(o.edit ?? { chapter: "C1", by: "edit-director", scenes: [], problems: [] }));
@@ -248,7 +248,7 @@ export function planRetention(o) {
  * The per-minute retention report and the gate.
  * @param {{ shots: any[], words?: any[], edit?: any, duration?: number }} o
  */
-export function retentionReport(o) {
+export function minuteRetentionReport(o) {
   const shots = (o.shots ?? []).filter((s) => s && Number.isFinite(Number(s.start)));
   const duration = o.duration ?? shots.reduce((m, s) => Math.max(m, Number(s.end) || 0), 0);
   const events = visualEvents(shots, o.edit);

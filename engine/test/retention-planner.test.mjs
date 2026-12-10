@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { beatMoments, hookStrength, planRetention, retentionReport, visualEvents, RETENTION } from "../src/retention-planner.mjs";
+import { beatMoments, hookStrength, planRetentionBeats, minuteRetentionReport, visualEvents, RETENTION } from "../src/retention-planner.mjs";
 import { EDIT_LIMITS, validateEditPlan } from "../src/edit-director.mjs";
 
 // A 4-minute documentary fixture shaped like the Hyatt film: long photo holds of 8-14 s, a card in the hook,
@@ -32,9 +32,9 @@ test("beat moments: questions, numbers and reveals at the word's own time", () =
 
 test("planner shrinks the longest static gap, adds beats at word time, and never adds a cut", () => {
   const f = film();
-  const before = retentionReport({ shots: f.shots, words: f.words, duration: f.duration });
-  const plan = planRetention({ shots: f.shots, words: f.words, duration: f.duration });
-  const after = retentionReport({ shots: f.shots, words: f.words, edit: plan.edit, duration: f.duration });
+  const before = minuteRetentionReport({ shots: f.shots, words: f.words, duration: f.duration });
+  const plan = planRetentionBeats({ shots: f.shots, words: f.words, duration: f.duration });
+  const after = minuteRetentionReport({ shots: f.shots, words: f.words, edit: plan.edit, duration: f.duration });
   console.log(`before: gap ${before.longestStaticGapSeconds}s, ${before.changesPerMinute}/min, first30 ${before.first30.strength}, score ${before.score}, beats ${before.beats.covered}/${before.beats.total}`);
   console.log(`after:  gap ${after.longestStaticGapSeconds}s, ${after.changesPerMinute}/min, first30 ${after.first30.strength}, score ${after.score}, beats ${after.beats.covered}/${after.beats.total}`);
   assert.ok(after.longestStaticGapSeconds < before.longestStaticGapSeconds);
@@ -45,7 +45,7 @@ test("planner shrinks the longest static gap, adds beats at word time, and never
 
 test("the planner respects the Edit Director's limits", () => {
   const f = film();
-  const plan = planRetention({ shots: f.shots, words: f.words, duration: f.duration });
+  const plan = planRetentionBeats({ shots: f.shots, words: f.words, duration: f.duration });
   const caps = { punch: Math.ceil(f.duration / EDIT_LIMITS.punchPerSeconds), shake: Math.ceil(f.duration / EDIT_LIMITS.shakePerSeconds) };
   assert.ok(plan.edit.scenes.reduce((n, e) => n + e.punchIns.length, 0) <= caps.punch);
   assert.ok(plan.edit.scenes.reduce((n, e) => n + e.shakes.length, 0) <= caps.shake);
@@ -70,9 +70,9 @@ test("first 30 s: a card plus a slow still scores weak; real moving pictures sco
 });
 
 test("the gate names a minute that sits still and a minute over the cut limit", () => {
-  const still = retentionReport({ shots: [{ start: 0, end: 60, type: "photo-2.5D", scene: "SC1" }], words: [], duration: 60 });
+  const still = minuteRetentionReport({ shots: [{ start: 0, end: 60, type: "photo-2.5D", scene: "SC1" }], words: [], duration: 60 });
   assert.equal(still.ok, false);
   assert.ok(still.misses.some((m) => m.rule === "retention.gap") && still.misses.some((m) => m.rule === "retention.minute"));
-  const cutty = retentionReport({ shots: Array.from({ length: 20 }, (_, i) => ({ start: i * 3, end: i * 3 + 3, type: "live-video", scene: "SC1" })), words: [], duration: 60 });
+  const cutty = minuteRetentionReport({ shots: Array.from({ length: 20 }, (_, i) => ({ start: i * 3, end: i * 3 + 3, type: "live-video", scene: "SC1" })), words: [], duration: 60 });
   assert.ok(cutty.misses.some((m) => m.rule === "retention.cuts"));
 });

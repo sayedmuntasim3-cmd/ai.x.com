@@ -79,7 +79,7 @@ import { snapShots } from "../engine/src/sync-snap.mjs";
 import { scoreFilm, filmScoreMarkdown } from "../engine/src/film-score.mjs";
 import { applyHolding, holdMarkdown } from "../engine/src/holding.mjs";
 import { holdingCurve, holdingVerdict } from "../engine/src/retention-proxy.mjs";
-import { planRetention, retentionReport } from "../engine/src/retention-planner.mjs";
+import { planRetentionBeats, minuteRetentionReport } from "../engine/src/retention-planner.mjs";
 import { checkLoops, formatLedger, identifyLoops } from "../engine/src/open-loops.mjs";
 import { ATTENTION, attentionCurve } from "../engine/src/retention-proxy.mjs";
 import { syncAudit, syncFindings } from "../engine/src/sync-audit.mjs";
@@ -975,10 +975,10 @@ export async function pictures(o) {
   {
     const rWords = u.scenes.flatMap((/** @type {any} */ s) => s.words ?? []);
     const rDuration = plan.shots.reduce((m, /** @type {any} */ x) => Math.max(m, Number(x.end) || 0), 0);
-    const rBefore = retentionReport({ shots: plan.shots, words: rWords, edit: cut.edit, duration: rDuration });
-    const rPlan = planRetention({ shots: plan.shots, words: rWords, edit: cut.edit, duration: rDuration });
+    const rBefore = minuteRetentionReport({ shots: plan.shots, words: rWords, edit: cut.edit, duration: rDuration });
+    const rPlan = planRetentionBeats({ shots: plan.shots, words: rWords, edit: cut.edit, duration: rDuration });
     if (!resume?.edit) { cut.edit = rPlan.edit; await writeFile(join(o.out, "edit-C1.json"), JSON.stringify(cut.edit, null, 1)); }
-    const rAfter = retentionReport({ shots: plan.shots, words: rWords, edit: cut.edit, duration: rDuration });
+    const rAfter = minuteRetentionReport({ shots: plan.shots, words: rWords, edit: cut.edit, duration: rDuration });
     await writeFile(join(o.out, "film.retention.json"), JSON.stringify({ at: new Date().toISOString(), before: { score: rBefore.score, longestStaticGapSeconds: rBefore.longestStaticGapSeconds, changesPerMinute: rBefore.changesPerMinute, first30: rBefore.first30.strength }, added: { beats: rPlan.beats.length, filled: rPlan.filled.length }, ...rAfter }, null, 1));
     planMessages.push(msg("voice.retention", { score: rAfter.score, gap: rAfter.longestStaticGapSeconds, first30: rAfter.first30.strength, ok: rAfter.ok }));
   }
