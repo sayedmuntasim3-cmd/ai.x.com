@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { claimLedger, claimLedgerMarkdown, packFigures, valueOf } from "../src/claim-ledger.mjs";
+import { claimLedger, claimLedgerMarkdown, packFigures, claimValue } from "../src/claim-ledger.mjs";
 
 const pack = {
   slug: "hyatt-regency-walkway", title: "The Hyatt Regency walkway collapse",
@@ -47,11 +47,11 @@ test("a search that found an item marks its claim sourced, and the tags of a scr
   assert.match(l.claims[0].source, /commons\.wikimedia\.org/);
 });
 
-test("valueOf reads figures in the shapes the packs write, and refuses text with no figure", () => {
-  assert.equal(valueOf("114"), 114);
-  assert.equal(valueOf("2,700"), 2700);
-  assert.equal(valueOf("1.6 million"), 1600000);
-  assert.equal(valueOf("square feet"), null);
+test("claimValue reads figures in the shapes the packs write, and refuses text with no figure", () => {
+  assert.equal(claimValue("114"), 114);
+  assert.equal(claimValue("2,700"), 2700);
+  assert.equal(claimValue("1.6 million"), 1600000);
+  assert.equal(claimValue("square feet"), null);
   assert.deepEqual(packFigures(pack).map((f) => f.value), [114, 2700]);
   assert.equal(claimLedger({}).note.length > 0, true, "an empty film says so instead of claiming zero claims");
   assert.equal(claimLedgerMarkdown(claimLedger({ scenes, crew, pack })).split("\n")[0], "# Claim ledger");

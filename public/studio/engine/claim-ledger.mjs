@@ -24,7 +24,7 @@ const LEDGER_KINDS = new Set(["number", "date", "person", "org", "place"]);
 const digitsOf = (text) => [...String(text ?? "").matchAll(/\d[\d,]*(?:\.\d+)?/g)].map((m) => Number(m[0].replace(/,/g, ""))).filter((v) => Number.isFinite(v));
 
 /** A value written as a number or a figure word ("114", "2,700", "1.6 million") → 1600000. @param {any} raw */
-export function valueOf(raw) {
+export function claimValue(raw) {
   const t = String(raw ?? "").replace(/,/g, "").trim();
   const m = /(-?\d+(?:\.\d+)?)\s*(thousand|million|billion)?/i.exec(t);
   if (!m) return null;
@@ -41,7 +41,7 @@ export function valueOf(raw) {
 export function packFigures(pack) {
   const list = Array.isArray(pack?.keyNumbers) ? pack.keyNumbers : [];
   return list
-    .map((/** @type {any} */ k) => ({ value: valueOf(k?.value ?? k?.text), text: String(k?.text ?? k?.value ?? ""), source: String(k?.source ?? pack?.source ?? "") }))
+    .map((/** @type {any} */ k) => ({ value: claimValue(k?.value ?? k?.text), text: String(k?.text ?? k?.value ?? ""), source: String(k?.source ?? pack?.source ?? "") }))
     .filter((/** @type {{ value: number | null }} */ k) => k.value !== null);
 }
 
