@@ -16,6 +16,8 @@ export const EXTRA_FILES = Object.freeze({
   "thumb-A.jpg": { type: "image/jpeg", max: 4_000_000 },
   "thumb-B.jpg": { type: "image/jpeg", max: 4_000_000 },
   "thumb-C.jpg": { type: "image/jpeg", max: 4_000_000 },
+  "thumb-chosen.jpg": { type: "image/jpeg", max: 4_000_000 },
+  "thumbnails.json": { type: "application/json; charset=utf-8", max: 100_000 },
   "short-1.mp4": { type: "video/mp4", max: 95_000_000 },
   "short-2.mp4": { type: "video/mp4", max: 95_000_000 },
   "short-3.mp4": { type: "video/mp4", max: 95_000_000 },
@@ -34,7 +36,7 @@ export const EXTRA_FILES = Object.freeze({
 export const isExtraName = (name) => typeof name === "string" && Object.prototype.hasOwnProperty.call(EXTRA_FILES, name);
 
 /**
- * @typedef {{ thumbnails?: number, kit?: boolean, srt?: boolean, shorts?: number, bossReview?: boolean, crew?: boolean, shotMatch?: boolean, judge?: "ran" | "sheet" | string | null, film?: boolean, gate?: { verdict: string, why?: string } | null, pictureFailures?: number }} Facts
+ * @typedef {{ thumbnails?: number, thumbnailsChosen?: number, kit?: boolean, srt?: boolean, shorts?: number, bossReview?: boolean, crew?: boolean, shotMatch?: boolean, judge?: "ran" | "sheet" | string | null, film?: boolean, gate?: { verdict: string, why?: string } | null, pictureFailures?: number }} Facts
  * @typedef {{ code: string, status: "ok" | "missing" | "warn", message: { code: string, en: string, bn: string } }} Item
  */
 
@@ -53,6 +55,8 @@ export function deliveryChecklist(f) {
   if (f.gate) add("gate", blocked ? "missing" : "ok", { why: String(f.gate.why ?? "").slice(0, 200) || "no reason was recorded" });
   const th = Number(f.thumbnails ?? 0);
   add("thumbnails", th >= 3 ? "ok" : "missing", { have: th });
+  // W5 gate: three thumbnails AND exactly one marked as the chosen best (only checked when the film reports it).
+  if (f.thumbnailsChosen !== undefined) add("thumbChosen", Number(f.thumbnailsChosen) === 1 ? "ok" : "missing", { have: Number(f.thumbnailsChosen) });
   add("kit", f.kit ? "ok" : "missing");
   add("srt", f.srt ? "ok" : "missing");
   const sh = Number(f.shorts ?? 0);

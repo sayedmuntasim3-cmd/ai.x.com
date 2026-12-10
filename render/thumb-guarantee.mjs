@@ -1,0 +1,146 @@
+#!/usr/bin/env node
+/**
+ * W5 THUMBNAIL DELIVERY: a voiceover film ALWAYS ends with 3 real 1280x720 thumbnails, exactly one marked as the
+ * chosen best (with a reason), saved in out/ (the film artifact), in the upload kit and in out/thumbnails.json.
+ *
+ * Order: the hero thumbnails (render/voice-thumbnails.mjs, every style rule measured) first; any of TH-A/B/C that
+ * could not be made is filled from the film's own best frames (frameThumbnails); if even that fails, a plain
+ * frame cut to 1280x720 (never zero). Nothing is deleted or lowered: the hero path is unchanged.
+ *
+ *   node render/thumb-guarantee.mjs --film out/film.mp4 --timeline out/film.timeline.json --run run --out out [--topic T]
+ */
+import { execFile } from "node:child_process";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { basename, join } from "node:path";
+import { parseArgs } from "node:util";
+import { promisify } from "node:util";
+import { frameThumbnails, voiceThumbnails } from "./voice-thumbnails.mjs";
+
+const exec = promisify(execFile);
+const IDS = ["A", "B", "C"];
+const W = 1280;
+const H = 720;
+
+/** @param {string} p */
+const readJson = (p) => { try { return JSON.parse(readFileSync(p, "utf8")); } catch { return null; } };
+
+/** The pixel size of a JPEG (its SOFn marker), or null. Pure. @param {Buffer} buf */
+export function jpegSize(buf) {
+  if (!buf || buf.length < 4 || buf[0] !== 0xff || buf[1] !== 0xd8) return null;
+  let i = 2;
+  while (i + 9 < buf.length) {
+    if (buf[i] !== 0xff) { i += 1; continue; }
+    const m = buf[i + 1];
+    if (m === 0xd8 || (m >= 0xd0 && m <= 0xd7) || m === 0x01 || m === 0xff) { i += m === 0xff ? 1 : 2; continue; }
+    const len = buf.readUInt16BE(i + 2);
+    if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) return { height: buf.readUInt16BE(i + 5), width: buf.readUInt16BE(i + 7) };
+    i += 2 + len;
+  }
+  return null;
+}
+
+/** Is this file a real 1280x720 JPEG? @param {string} file */
+export function isThumbFile(file) {
+  try { const s = jpegSize(readFileSync(file)); return Boolean(s && s.width === W && s.height === H); } catch { return false; }
+}
+
+/**
+ * Which thumbnail is the best, and why. Hero thumbnails (a real subject picture, measured) beat film frames; then
+ * the larger subject, the bigger letters and the sharper source. Pure.
+ * @param {{ id: string, source: string, subjectPct?: number, capHeightPct?: number, sourcePx?: number, words?: string }[]} list
+ * @returns {{ id: string, reason: string } | null}
+ */
+export function chooseBest(list) {
+  if (!list.length) return null;
+  const score = (/** @type {any} */ t) => (t.source === "hero" ? 1000 : t.source === "film-frame" ? 100 : 0) + (Number(t.subjectPct) || 0) + 2 * (Number(t.capHeightPct) || 0) + Math.min(Number(t.sourcePx) || 0, 2560) / 100;
+  const best = [...list].sort((a, b) => score(b) - score(a) || a.id.localeCompare(b.id))[0];
+  const bits = [best.source === "hero" ? "a real picture of the subject" : best.source === "film-frame" ? "the film's own strongest frame" : "a plain film frame"];
+  if (best.subjectPct) bits.push(`subject ${best.subjectPct}% of the frame`);
+  if (best.capHeightPct) bits.push(`letters ${best.capHeightPct}% tall`);
+  if (best.words) bits.push(`words "${best.words}"`);
+  return { id: best.id, reason: `${best.id} chosen: ${bits.join(", ")}; ${list.length} compared` };
+}
+
+/** @param {string} film @param {number} at @param {string} file */
+async function plainFrame(film, at, file, ffmpeg = "ffmpeg") {
+  await exec(ffmpeg, ["-v", "error", "-y", "-ss", at.toFixed(2), "-i", film, "-frames:v", "1", "-vf", `scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H}`, "-q:v", "2", file]);
+}
+
+/**
+ * Make sure out/ holds thumb-A/B/C.jpg (1280x720), mark the best, write the record, and tell the upload kit.
+ * @param {{ film: string, timeline: string | any, run?: string, out: string, ffmpeg?: string, font?: string, topic?: string, log?: (l: string) => void, heroMade?: boolean }} o
+ */
+export async function guaranteeThumbnails(o) {
+  const log = o.log ?? (() => {});
+  const ffmpeg = o.ffmpeg ?? "ffmpeg";
+  mkdirSync(o.out, { recursive: true });
+  const prior = readJson(join(o.out, "thumbnails.json")) ?? {};
+  /** @type {Record<string, any>} */
+  const byId = Object.fromEntries((prior.thumbnails ?? []).map((/** @type {any} */ t) => [String(t.id), t]));
+  /** @type {any[]} */
+  const kept = [];
+  /** @type {string[]} */
+  const missing = [];
+  for (const k of IDS) {
+    const id = `TH-${k}`;
+    const file = join(o.out, `thumb-${k}.jpg`);
+    if (existsSync(file) && isThumbFile(file)) kept.push({ ...(byId[id] ?? {}), id, file: basename(file), source: byId[id]?.source ?? (prior.source === "hero" ? "hero" : "film-frame") });
+    else missing.push(k);
+  }
+  const fills = [];
+  if (missing.length) {
+    log(`thumbnails: ${missing.length} of 3 missing (${missing.join(",")}); filling from the film's own frames`);
+    const tmp = join(o.out, ".thumbs-fallback");
+    mkdirSync(tmp, { recursive: true });
+    const r = await frameThumbnails({ film: o.film, timeline: o.timeline, run: o.run, out: tmp, font: o.font, ffmpeg, log }).catch(() => ({ thumbnails: [] }));
+    for (const k of [...missing]) {
+      const t = r.thumbnails.find((/** @type {any} */ x) => x.id === `TH-${k}`);
+      const from = join(tmp, `thumb-${k}.jpg`);
+      if (t && existsSync(from) && isThumbFile(from)) { copyFileSync(from, join(o.out, `thumb-${k}.jpg`)); fills.push({ id: `TH-${k}`, file: `thumb-${k}.jpg`, words: t.words, source: "film-frame", frameFrom: t.frameFrom }); missing.splice(missing.indexOf(k), 1); }
+    }
+  }
+  if (missing.length) {
+    // Last resort: a plain frame (no words) so the owner is never left with zero.
+    const timeline = typeof o.timeline === "string" ? readJson(o.timeline) : o.timeline;
+    const dur = Number(timeline?.durationSeconds) || 60;
+    for (const k of [...missing]) {
+      const file = join(o.out, `thumb-${k}.jpg`);
+      const at = dur * (0.25 + 0.25 * IDS.indexOf(k));
+      try { await plainFrame(o.film, at, file, ffmpeg); } catch { continue; }
+      if (isThumbFile(file)) { fills.push({ id: `TH-${k}`, file: `thumb-${k}.jpg`, words: "", source: "plain-frame", frameFrom: `${at.toFixed(0)} s` }); missing.splice(missing.indexOf(k), 1); }
+    }
+  }
+  const thumbnails = [...kept, ...fills].sort((a, b) => a.id.localeCompare(b.id)).map((t) => ({ id: t.id, file: t.file, words: t.words ?? "", source: t.source, subjectPct: t.subjectPct, capHeightPct: t.capHeightPct, sourcePx: t.sourcePx, frameFrom: t.frameFrom, credit: t.credit }));
+  const best = chooseBest(thumbnails);
+  const marked = thumbnails.map((t) => ({ ...t, chosen: best?.id === t.id }));
+  const note = `${marked.length} of 3 thumbnails delivered (1280x720)${fills.length ? `; ${fills.length} filled from the film's own frames` : ""}${best ? `; ${best.reason}` : ""}`;
+  const record = { ...prior, at: new Date().toISOString(), note, thumbnails: marked, chosen: best, missing: missing.map((k) => `TH-${k}`) };
+  writeFileSync(join(o.out, "thumbnails.json"), JSON.stringify(record, null, 1));
+  if (best) copyFileSync(join(o.out, `thumb-${best.id.slice(3)}.jpg`), join(o.out, "thumb-chosen.jpg"));
+  for (const dir of [o.out, o.run].filter(Boolean)) annotateKit(/** @type {string} */ (dir), best, marked);
+  log(note);
+  return record;
+}
+
+/** Say the chosen thumbnail in the upload kit (json + md), when the kit exists there. @param {string} dir @param {any} best @param {any[]} list */
+export function annotateKit(dir, best, list) {
+  if (!best) return;
+  const json = join(dir, "upload-kit.json");
+  const kit = readJson(json);
+  if (kit) writeFileSync(json, JSON.stringify({ ...kit, thumbnailFiles: list.map((t) => t.file), thumbnailChosen: best }, null, 2));
+  const md = join(dir, "upload-kit.md");
+  if (existsSync(md)) {
+    const text = readFileSync(md, "utf8").replace(/\n## Thumbnails \(delivered\)[\s\S]*$/, "");
+    writeFileSync(md, `${text.trimEnd()}\n\n## Thumbnails (delivered)\n${list.map((t) => `- ${t.file}${t.chosen ? "  <- CHOSEN" : ""}${t.words ? `: "${t.words}"` : ""}`).join("\n")}\n\n${best.reason}\n`);
+  }
+}
+
+if (process.argv[1] && import.meta.url === `file://${process.argv[1]}`) {
+  const { values } = parseArgs({ args: process.argv.slice(2), options: { film: { type: "string" }, timeline: { type: "string" }, run: { type: "string" }, out: { type: "string" }, font: { type: "string" }, topic: { type: "string" } } });
+  if (!values.out || !values.film || !values.timeline) { console.error("Usage: node render/thumb-guarantee.mjs --film out/film.mp4 --timeline out/film.timeline.json [--run run] --out out [--topic T]"); process.exit(2); }
+  const log = (/** @type {string} */ l) => console.log(l);
+  mkdirSync(values.out, { recursive: true });
+  try { await voiceThumbnails({ film: values.film, timeline: values.timeline, run: values.run, out: values.out, font: values.font, topic: values.topic, log }); } catch (e) { console.log(`::warning::hero thumbnails failed (${String(/** @type {any} */ (e)?.message ?? e).split("\n")[0]}); using film frames`); }
+  const r = await guaranteeThumbnails({ film: values.film, timeline: values.timeline, run: values.run, out: values.out, font: values.font, topic: values.topic, log });
+  if (r.thumbnails.length < 3) { console.log(`::error::only ${r.thumbnails.length} of 3 thumbnails exist`); process.exit(1); }
+}
