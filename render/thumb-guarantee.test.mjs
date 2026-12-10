@@ -47,4 +47,5 @@ test("never zero: with no hero thumbnails, 3 real 1280x720 files are made from t
   assert.equal(d.facts.thumbnails, 3);
   assert.equal(d.facts.thumbnailsChosen, 1);
   assert.ok(!deliveryChecklist(d.facts).missing.includes("thumbChosen"));
+  assert.match(deliveryChecklist(d.facts).items.find((i) => i.code === "thumbChosen").message.en, /chosen/);
 });

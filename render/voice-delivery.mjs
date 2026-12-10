@@ -69,7 +69,8 @@ export function gatherDelivery(o) {
   const facts = {
     film: true,
     thumbnails: thumbs,
-    thumbnailsChosen: chosenCount,
+    // Only films that went through render/thumb-guarantee.mjs (it writes thumbnails.json) are held to "exactly 1 chosen".
+    ...(thumbRec ? { thumbnailsChosen: chosenCount, thumbnailChosenReason: String(thumbRec.chosen?.reason ?? "") } : {}),
     kit: Boolean(files["upload-kit.json"]),
     srt: Boolean(files["film.srt"]),
     shorts: shorts.length,
