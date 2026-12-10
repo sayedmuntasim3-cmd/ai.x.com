@@ -18,6 +18,7 @@
  */
 import { joinSplitNumbers, keyNumbers, rankTitles, smallCause, stamp, thumbnailBriefs } from "./packaging.mjs";
 import { titleFormulas } from "./reference-prior.mjs";
+import { endScreen, pairCheck, titleShortlist, PACK } from "./packaging-plus.mjs";
 
 /** Squad 10's numbers, once. */
 export const KIT = Object.freeze({
@@ -299,7 +300,7 @@ export function pairTitles(titles, thumbnails) {
  *   music?: { title?: string, creator?: string, licence?: string, attribution?: string }[],
  *   thumbWords?: string[], titleForThumbs?: string, thumbnailBriefs?: any[], cta?: string,
  *   advice?: string[], aiDisclosure?: boolean, aiIllustrations?: number, educational?: boolean, medical?: boolean, sponsoredBy?: string,
- *   formulas?: Record<string, number> | null, minutesPerChapter?: number | null,
+ *   formulas?: Record<string, number> | null, minutesPerChapter?: number | null, market?: any,
  * }} o `formulas` and `minutesPerChapter` are the craft ledger's targets (CRAFT_TARGETS): the winners' title
  * patterns and their chapter cadence, so the upload follows the niche's best films instead of a guess.
  */
@@ -322,9 +323,15 @@ export function uploadKit(o) {
   if (o.educational) advice.push("শিক্ষামূলক, বিনিয়োগ পরামর্শ নয় / educational, not investment advice");
   if (o.medical) advice.push("চিকিৎসা পরামর্শ নয় / not medical advice");
   if (o.sponsoredBy) advice.push(`Sponsored by ${o.sponsoredBy} (paid promotion) — on screen within the first 30 s.`);
-  const title = ranked.titles[0] ?? clip(topic, KIT.titleMaxChars);
-  const thumbnails = o.thumbnailBriefs ?? thumbnailBriefs({ words: o.thumbWords ?? [], title, topic, narration: scenes.map((s) => s.narration).join(" ") });
-  const description = descriptionFor({ hook, chapters, sources: o.sources, music: o.music, aiDisclosure: o.aiDisclosure !== false, aiIllustrations: o.aiIllustrations, cta: o.cta, advice });
+  // The niche market ledger (engine/data/niche-market.json): five titles of at most 60 characters, ordered by the winners' patterns.
+  const shortlist = o.market ? titleShortlist([...ranked.titles, ...(o.candidates ?? []), ...factTitles({ topic, narration: said })], o.market, { stake: o.stake, opening, check: titleCheck }) : null;
+  const thumbnails = o.thumbnailBriefs ?? thumbnailBriefs({ words: o.thumbWords ?? [], title: shortlist?.titles[0]?.title ?? ranked.titles[0] ?? topic, topic, narration: scenes.map((s) => s.narration).join(" ") });
+  // The title that repeats the fewest thumbnail words wins among the passing five (the ledger's order breaks ties).
+  const cleanest = shortlist?.titles.map((t, i) => ({ t, i, bad: pairCheck(t.title, thumbnails).rows.filter((r) => !r.ok).length })).sort((a, b) => a.bad - b.bad || a.i - b.i)[0];
+  const title = cleanest?.t.title ?? ranked.titles[0] ?? clip(topic, KIT.titleMaxChars);
+  const ending = o.market ? endScreen({ durationSeconds: total, topic, market: o.market }) : null;
+  const description0 = descriptionFor({ hook, chapters, sources: o.sources, music: o.music, aiDisclosure: o.aiDisclosure !== false, aiIllustrations: o.aiIllustrations, cta: o.cta, advice });
+  const description = ending?.descriptionLine ? `${description0}\n\n${ending.descriptionLine}` : description0;
   const contract = titleContract(title, opening);
   const checks = [
     { code: "titles-ranked", ok: ranked.titles.length > 0, detail: `${ranked.titles.length} passing titles` },
@@ -338,8 +345,14 @@ export function uploadKit(o) {
     { code: "description-sources", ok: (o.sources ?? []).length > 0 || true, detail: `${(o.sources ?? []).length} sources credited` },
     { code: "thumbnails-three", ok: thumbnails.length === 3, detail: `${thumbnails.length} briefs` },
   ];
-  const pairs = pairTitles(ranked.titles, thumbnails);
-  return { title, titles: ranked.titles, ranked: ranked.titles, refusedTitles: ranked.refused, contract, description, chapters, midFilmRehook: rehook, tags, hashtags, pinnedComment: pinned.text, thumbnails, pairs, advice, aiIllustrations: Number(o.aiIllustrations) || 0, aiNote: Number(o.aiIllustrations) > 0 ? `${o.aiIllustrations} AI illustration shot(s): set "Altered or synthetic content" to Yes in YouTube Studio` : "", checks, ok: checks.every((c) => c.ok) };
+  const pairs = pairTitles(shortlist?.titles.length ? shortlist.titles.map((t) => t.title) : ranked.titles, thumbnails);
+  const pairChecks = o.market ? pairCheck(title, thumbnails, pairs) : null;
+  if (o.market) {
+    checks.push({ code: "title-60", ok: [...title].length <= PACK.titleMaxChars, detail: `${[...title].length} characters (limit ${PACK.titleMaxChars})` });
+    checks.push({ code: "shortlist-five", ok: (shortlist?.titles.length ?? 0) >= PACK.shortlist, detail: `${shortlist?.titles.length ?? 0} titles pass the rules and the 60-character cut` });
+    checks.push({ code: "thumbnail-not-title", ok: pairChecks?.ok === true, detail: pairChecks?.ok ? "no thumbnail repeats the title's words" : (pairChecks?.repeats ?? []).join("; ") });
+  }
+  return { shortlist: shortlist?.titles ?? [], endScreen: ending, pairChecks, title, titles: ranked.titles, ranked: ranked.titles, refusedTitles: ranked.refused, contract, description, chapters, midFilmRehook: rehook, tags, hashtags, pinnedComment: pinned.text, thumbnails, pairs, advice, aiIllustrations: Number(o.aiIllustrations) || 0, aiNote: Number(o.aiIllustrations) > 0 ? `${o.aiIllustrations} AI illustration shot(s): set "Altered or synthetic content" to Yes in YouTube Studio` : "", checks, ok: checks.every((c) => c.ok) };
 }
 
 /**
@@ -356,6 +369,10 @@ export function kitMarkdown(kit) {
     "## Title candidates (ranked)",
     ...kit.titles.map((t, k) => `${k + 1}. ${t}`),
     ...(kit.refusedTitles.length ? ["", "Refused by the rules:", ...kit.refusedTitles.map((r) => `- ${r.title} (${r.problems.join("; ")})`)] : []),
+    "",
+    ...((kit.shortlist ?? []).length ? ["", "## The five titles (60 characters or fewer, scored against the niche ledger)", ...kit.shortlist.map((/** @type {any} */ t, /** @type {number} */ k) => `${k + 1}. ${t.title} (${t.chars} chars, score ${t.score}: ${t.reasons.join("; ") || "no ledger pattern"})`)] : []),
+    ...(kit.endScreen ? ["", "## End screen", `- Starts at ${kit.endScreen.stamp} (last ${PACK.endScreenSeconds} s): ${kit.endScreen.elements.join(" + ")}`, ...(kit.endScreen.next ? [`- Next film: ${kit.endScreen.next.title} (${kit.endScreen.next.reason})`] : []), `- ${kit.endScreen.note}`] : []),
+    ...(kit.pairChecks ? ["", "## Title and thumbnail pair check", ...(kit.pairChecks.ok ? ["- No thumbnail repeats the title's words."] : kit.pairChecks.repeats.map((/** @type {string} */ r) => `- REPEAT: ${r}`))] : []),
     "",
     "## Description",
     "```", kit.description, "```",
