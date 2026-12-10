@@ -56,6 +56,8 @@ import { freeBrainPool } from "./brain-pool.mjs";
 import { nextDailyTopic } from "./daily-film.mjs";
 import { checkGithubOidc } from "./github-oidc.mjs";
 import { checkJudgeRecord } from "../engine/src/film-judge.mjs";
+import { checkFrameJudgeRecord } from "../engine/src/frame-judge.mjs";
+import { MAX_REVISION_ROUNDS, REVISION_BUDGET_MS } from "../engine/src/judge-revise.mjs";
 import { EXTRA_FILES, isExtraName } from "../engine/src/delivery.mjs";
 import { WATCH_PREFIX } from "./youtube-watch-api.mjs";
 import { prepareBank } from "./github.mjs";
@@ -825,6 +827,7 @@ export async function handleVoice(request, env, url, deps = {}) {
     // Everything the film came with beside the MP4 (thumbnails, upload kit, Shorts, review...): one short-lived link each.
     if (rec.extras) view.extras = Object.fromEntries(Object.keys(rec.extras).filter(isExtraName).map((n) => [n, `/api/voice/${id}/extra/${n}?ticket=${dl}`]));
     // The reference judge (D1): the score, the biggest gaps and the picture beside the closest winner.
+    if (rec.frameJudge) view.frameJudge = rec.frameJudge;
     if (rec.judge) view.judge = { ...rec.judge, image: rec.judgeImage ? `/api/voice/${id}/judge/image?ticket=${dl}` : null };
     // Quran: the reviewer listens to the uploaded recording and taps each ayah end (POST /marks).
     if (rec.kind === "quran" && rec.uploaded) view.listen = `/api/voice/${id}/audio?ticket=${await makeTicket(env.STUDIO_TOKEN, id, "listen", DOWNLOAD_TICKET_SECONDS, now())}`;
@@ -886,6 +889,36 @@ export async function handleVoice(request, env, url, deps = {}) {
     rec.judge = { score: record.score, outOf: 100, at: record.at, model: record.model, gaps: (record.gaps ?? []).slice(0, 5), unmeasured: (record.checks ?? []).filter((/** @type {any} */ c) => c.earned === null).length };
     await save(bucket, rec);
     return json({ ok: true, score: record.score }, 201);
+  }
+
+  // W14: the judge that watches every frame. The runner sends the score out of 10, the top 3 weaknesses (en + bn) and,
+  // when picture orders exist, swaps from the film's own edit pack. The Worker runs those swaps through the same re-make
+  // as the owner's own swaps, at most MAX_REVISION_ROUNDS times and inside REVISION_BUDGET_MS of the first request.
+  if (sub === "frame-judge" && method === "POST") {
+    if (!runner) return json({ error: "Wrong ticket." }, 401);
+    const checked = checkFrameJudgeRecord(await request.json().catch(() => null));
+    if (!checked.ok) return json({ error: checked.error }, 400);
+    const { swaps: asked, ...kept } = checked.value;
+    const rounds = rec.autoRevisions ?? 0;
+    rec.frameJudge = { ...kept, round: rounds };
+    let started = false;
+    if (!kept.ready && Array.isArray(asked) && asked.length && rounds < MAX_REVISION_ROUNDS && rec.kind !== "quran" && now() - Date.parse(rec.createdAt) < REVISION_BUDGET_MS) {
+      const stored = await bucket.get(editPackKey(id));
+      let pack = null;
+      try { pack = stored ? JSON.parse(await stored.text()) : null; } catch { pack = null; }
+      const ok = pack ? checkSwaps({ swaps: asked }, pack) : null;
+      if (ok?.ok) {
+        rec.swaps = ok.value.swaps;
+        rec.retries = (rec.retries ?? 0) + 1;
+        rec.autoRevisions = rounds + 1;
+        await bucket.put(editPackKey(id), JSON.stringify(applySwaps(pack, ok.value.swaps)), { httpMetadata: { contentType: "application/json" } });
+        rec.progress.push(progressEntry("swaps", { count: ok.value.swaps.length, parts: changedParts(pack, ok.value.swaps).changed.length }));
+        started = true;
+      }
+    }
+    if (started) { await start(rec); return json({ ok: true, revising: true, round: rec.autoRevisions }, 201); }
+    await save(bucket, rec);
+    return json({ ok: true, revising: false }, 201);
   }
 
   if (sub === "judge" && method === "GET") {

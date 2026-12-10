@@ -12,6 +12,12 @@
 
 /** @typedef {(p: Params) => string} Render */
 
+/** The ten dimensions of the frame judge, in English and Bangla (engine/src/frame-judge.mjs). */
+const JUDGE_DIM = /** @type {Record<string, string[]>} */ ({
+  hook: ["Hook", "হুক"], pictureWord: ["Picture matches the words", "ছবি ও কথার মিল"], archive: ["Real archive share", "আসল আর্কাইভের অংশ"],
+  motion: ["Motion", "গতি"], mechanism: ["Mechanism graphics", "কীভাবে কাজ করে তার গ্রাফিক"], variety: ["Variety", "বৈচিত্র্য"],
+  textPages: ["Text pages", "লেখার পাতা"], sound: ["Sound", "শব্দ"], thumbnail: ["Thumbnail", "থাম্বনেইল"], title: ["Title", "শিরোনাম"],
+});
 const WHY = {
   coverage: ["much of the speech is not Quran", "কথার অনেকটা কুরআন নয়"],
   quality: ["too few words of the ayat were heard", "আয়াতের খুব কম শব্দ শোনা গেছে"],
@@ -449,6 +455,8 @@ export const MESSAGES = Object.freeze({
   "voice.sync": { en: (p) => `Sync audit on the words: ${p.checked} picture(s), card(s) and cue(s) measured, ${p.share}% within ${p.limit} s of their word; ${p.late} late.`, bn: (p) => `শব্দের সঙ্গে সিংক অডিট: ${p.checked}টি ছবি, কার্ড ও কিউ মাপা হয়েছে, ${p.share}% শব্দের ${p.limit} সেকেন্ডের মধ্যে; ${p.late}টি দেরিতে।` },
   "voice.retention": { en: (p) => `Retention plan: ${p.score}/100; longest stretch without a visual change ${p.gap} s; first 30 s ${p.first30}/100 — ${p.ok ? "passes" : "below the floor, so release is blocked"} (film.retention.json).`, bn: (p) => `রিটেনশন পরিকল্পনা: ${p.score}/১০০; ছবিতে পরিবর্তন ছাড়া সবচেয়ে লম্বা অংশ ${p.gap} সেকেন্ড; প্রথম ৩০ সেকেন্ড ${p.first30}/১০০ — ${p.ok ? "পাস করেছে" : "সর্বনিম্নের নিচে, তাই প্রকাশ আটকে আছে"} (film.retention.json)।` },
   "voice.attention": { en: (p) => `Attention curve: ${p.score}/100 over five-second windows; ${p.changes}% carry a change; ${p.weak} weak window(s) sent to the Boss round.`, bn: (p) => `অ্যাটেনশন কার্ভ: পাঁচ সেকেন্ডের উইন্ডোতে ${p.score}/১০০; ${p.changes}% উইন্ডোতে পরিবর্তন আছে; ${p.weak}টি দুর্বল উইন্ডো বসের রাউন্ডে পাঠানো হয়েছে।` },
+  "judge.weak": { en: (p) => `${JUDGE_DIM[String(p.dimension)]?.[0] ?? p.dimension}: ${p.score}/10. Now: ${p.measure}. Needed: ${p.target}.`, bn: (p) => `${JUDGE_DIM[String(p.dimension)]?.[1] ?? p.dimension}: ${p.score}/১০। এখন: ${p.measure}। দরকার: ${p.target}।` },
+  "judge.revise": { en: (p) => `Auto-fix round ${p.round}: ${p.count} picture(s) swapped to lift the score from ${p.before}/10.`, bn: (p) => `স্বয়ংক্রিয় সংশোধন, রাউন্ড ${p.round}: স্কোর ${p.before}/১০ থেকে বাড়াতে ${p.count}টি ছবি বদলানো হয়েছে।` },
   "autopilot.draft": { en: (p) => `Draft: the film could not reach 8/10. ${p.reasons}`, bn: (p) => `খসড়া: ফিল্মটি ৮/১০-এ পৌঁছাতে পারেনি। ${p.reasons}` },
   "attention.rule": { en: (p) => `Attention rule: ${p.note ?? p.detail ?? "a craft-ledger rule failed"}.`, bn: (p) => `অ্যাটেনশন নিয়ম: ${p.note ?? p.detail ?? "একটি ক্র্যাফট-লেজার নিয়ম ব্যর্থ হয়েছে"}।` },
   "voice.crew": { en: (p) => `The crew read the recording: ${p.ran} agents ran, ${p.found} finding(s); title "${p.title}", ${p.chapters} chapter(s) (agents.md).`, bn: (p) => `ক্রু রেকর্ডিংটি পড়েছে: ${p.ran}টি এজেন্ট চলেছে, ${p.found}টি পর্যবেক্ষণ; শিরোনাম "${p.title}", ${p.chapters}টি চ্যাপ্টার (agents.md)।` },
