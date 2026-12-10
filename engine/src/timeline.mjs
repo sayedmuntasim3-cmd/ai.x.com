@@ -8,6 +8,7 @@
  * 45-minute film never drifts by a frame however many cuts it has.
  */
 import { paceVideo } from "./pacing.mjs";
+import { budgetCuts } from "./cut-budget.mjs";
 import { enforceVariety, footageUse, poolFromCandidates } from "./footage-variety.mjs";
 import { logoSource } from "./logo-source.mjs";
 import { formatCaptions } from "./captions.mjs";
@@ -875,6 +876,10 @@ export function buildTimeline(o) {
   if (o.pacing !== false) {
     const paced = paceVideo(video, { captions, fps });
     video.splice(0, video.length, ...paced.video);
+    // Cut budget (engine/src/cut-budget.mjs): no minute over the critic's cut limit; joins land off phrase boundaries first.
+    const budget = budgetCuts(video, { captions, fps });
+    video.splice(0, video.length, ...budget.video);
+    if (budget.report.joined) notes.push(`cut budget: ${budget.report.joined} cut(s) joined, busiest minute ${Math.max(...budget.report.before)} -> ${Math.max(...budget.report.after)} cuts.`);
     if (paced.report.split) notes.push(`pacing: ${paced.report.split} long shot(s) cut into ${paced.report.split + paced.report.added} beats (longest now ${paced.report.longest.toFixed(1)} s).`);
   }
   // The repeat rule (engine/src/footage-variety.mjs, the numbers the critic uses): a piece of footage at most 3 times, never back to
