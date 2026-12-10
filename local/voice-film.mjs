@@ -67,6 +67,7 @@ import { DESIGNED_TYPES, GENRE_RHYTHM, auditVoiceFilm, directEdit, planBeats, pl
 import { calibratedDoctrine, emptyLedger, ledgerGenre, parseLedger, rhythmFrom } from "../engine/src/craft-memory.mjs";
 import { mediaProviders } from "../engine/src/film-media.mjs";
 import { archiveKeys } from "../engine/src/open-archives.mjs";
+import { eventProfile, researchReport, reportLine } from "../engine/src/archive-researcher.mjs";
 import { brainFromEnv } from "../worker/brain.mjs";
 import { groqLook, groqModel } from "../worker/groq.mjs";
 import { visionPoolFromEnv } from "../worker/vision-pool.mjs";
@@ -779,6 +780,8 @@ export async function pictures(o) {
   }
   // The sources line is only a log line: it must never stop a film (r.media.shots can be a count, not a list).
   if (!resume?.pictures) { try { const ms = r.media?.shots; console.log(sourcesLine(archiveTally(), (Array.isArray(ms) ? ms : []).map((/** @type {any} */ x) => x?.pick))); } catch (e) { console.log("- sources line skipped: " + (e?.message ?? e)); } }
+  // W11: the archive researcher's count (engine/src/archive-researcher.mjs): real event photos and entities with no picture.
+  try { const ms = r.media?.shots; if (Array.isArray(ms)) { const ar = researchReport(ms, eventProfile({ topic: o.topic })); console.log("- " + reportLine(ar)); await writeFile(join(o.out, "archive-research.json"), JSON.stringify(ar, null, 1)); } } catch (e) { console.log("- archive research report skipped: " + (e?.message ?? e)); }
   if (!resume?.pictures) { await searchNet.writeTiming(join(o.out, "search-timing.json")); const sn = searchNet.summary(); console.log(`pictures step: ${Math.round((Date.now() - picturesStarted) / 1000)} s, ${sn.calls} search calls (${sn.cached} from the disk cache)`); }
   // The shot plan (shots.json): every shot typed, re-cut to the genre's rhythm, designed moments on the voice's own lines.
   // The Craft Ledger: the targets earlier films taught for this genre (never looser than the house), read by the
