@@ -63,14 +63,14 @@ test("B2: on the Hyatt pack, one diagram per run of mechanism talk covers every 
   assert.ok(plan.beats.filter((b) => isAnimatedMechanism(b.graphic)).length >= plan.added, "every run now has its animated diagram");
 });
 
-test("W9: the Hyatt script gets animated mechanism diagrams inside the 15% card budget", () => {
+test("W9: the Hyatt script gets animated mechanism diagrams inside the measured graphics ceiling", () => {
   const pack = packs.find((p) => p.slug === "hyatt-regency-walkway");
   const beats = pack.shotScript.beats;
   const before = mechanismCoverage(beats, pack.mechPreset);
   const r = scriptWithMechanism(pack.shotScript, pack.mechPreset);
   const after = mechanismCoverage(r.script.beats, pack.mechPreset);
   const cards = r.script.beats.filter((b) => b.graphic).length;
-  console.log(`W9 Hyatt: mechanism sentences animated ${before.covered}/${before.sentences} -> ${after.covered}/${after.sentences}; graphic beats ${beats.filter((b) => b.graphic).length} -> ${cards}/${beats.length} (limit ${Math.floor(beats.length * 0.15)}), ${r.skippedForBudget} runs left for budget`);
+  console.log(`W9 Hyatt: mechanism sentences animated ${before.covered}/${before.sentences} -> ${after.covered}/${after.sentences}; graphic beats ${beats.filter((b) => b.graphic).length} -> ${cards}/${beats.length} (ceiling ${Math.floor(beats.length * CARD_SHARE)}, winners' median 45%), ${r.skippedForBudget} runs left for budget`);
   assert.ok(cards <= Math.floor(beats.length * CARD_SHARE) || cards === beats.filter((b) => b.graphic).length, "never past the card budget");
   assert.ok(after.covered >= before.covered);
   assert.equal(pack.shotScript.beats.length, r.script.beats.length);

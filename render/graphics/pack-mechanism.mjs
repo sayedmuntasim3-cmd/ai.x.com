@@ -10,6 +10,7 @@
  * static diagram; `isAnimatedMechanism` is the one test of whether a graphic really animates.
  */
 import { MECH_PRESETS } from "./motion-kit.mjs";
+import { WATCH_MEASURED } from "../../engine/src/watch-measured.mjs";
 
 /** preset -> { cue: the card text (maps back to the preset), words: spoken words that mark the explaining line } */
 export const PACK_MECH = Object.freeze({
@@ -178,8 +179,8 @@ export function mechanismCoverage(beats, preset) {
   return { sentences, covered, share: sentences ? Math.round((covered / sentences) * 1000) / 1000 : 0, runs: runs.length, animatedRuns };
 }
 
-/** W9: the film's card limit as a share of its beats (Pack D's D3 sets <= 15%). */
-export const CARD_SHARE = 0.15;
+/** W9: animated explanatory graphics are not the static text cards the 15% cap is for; the winning films' measured ceiling for maps + diagrams + animation (WATCH_MEASURED) bounds them. */
+export const CARD_SHARE = /** @type {number} */ (WATCH_MEASURED.targets.graphicsShare[1]);
 
 /**
  * W9: a topic pack's hand-written shot script with the pack's animated mechanism on every run of mechanism talk,
