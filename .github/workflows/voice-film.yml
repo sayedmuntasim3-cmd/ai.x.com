@@ -58,6 +58,8 @@ permissions:
   contents: read
   # GitHub Models reads the picture questions with this job's own token when no other free eyes answer.
   models: read
+  # D1: GitHub's own identity token lets the film refresh its topic's picture bank before it chooses pictures (no stored key).
+  id-token: write
 
 concurrency:
   group: voice-${{ inputs.voice_id }}
@@ -101,6 +103,7 @@ jobs:
       VOICE_SELFTEST: ${{ inputs.selftest == 'yes' && '1' || '' }}
     steps:
       - name: Check the inputs
+        timeout-minutes: 30
         run: |
           echo "t0=$(date +%s)" > "$RUNNER_TEMP/film-timing.env"
           echo "::add-mask::$VOICE_TICKET"
@@ -111,18 +114,24 @@ jobs:
           [[ "$RESOLUTION" =~ ^[0-9]{3,4}x[0-9]{3,4}$ ]] || { echo "::error::Bad resolution."; exit 1; }
           [ -z "$VOICE_SELFTEST" ] || [[ "$KIND/$EXT" = narration/wav ]] || { echo "::error::The self-test is a narration in wav."; exit 1; }
       - uses: actions/checkout@v4
+        timeout-minutes: 30
       - uses: actions/setup-node@v4
+        timeout-minutes: 30
         with:
           node-version: 22
       - uses: actions/setup-python@v5
+        timeout-minutes: 30
         with:
           python-version: "3.12"
       - name: Tell the studio a machine took it
+        timeout-minutes: 30
         run: echo started > .stage && node render/voice-runner.mjs progress --stage started
       - name: Install the code's packages
+        timeout-minutes: 25
         # local/voice-film.mjs imports worker/brain.mjs, which loads @anthropic-ai/sdk (never called: free brains only).
         run: npm ci --omit=dev --no-audit --no-fund
       - name: Install ffmpeg and speech-to-text (faster-whisper)
+        timeout-minutes: 25
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core > /dev/null
           pip install -q faster-whisper==1.2.1
@@ -135,6 +144,7 @@ jobs:
             pip install -q transformers
           fi
       - name: Keep the picture-search answers between runs
+        timeout-minutes: 30
         uses: actions/cache@v4
         with:
           path: ~/.cache/zupona/search
@@ -142,6 +152,7 @@ jobs:
           restore-keys: |
             picture-search-
       - name: Keep the speech-to-text model between runs
+        timeout-minutes: 30
         uses: actions/cache@v4
         with:
           path: |
@@ -149,6 +160,7 @@ jobs:
             ~/.cache/zupona-stt
           key: whisper-${{ inputs.kind }}-v1
       - name: Fetch the recording (private, with this run's ticket)
+        timeout-minutes: 20
         run: |
           echo intake > .stage
           if [ -n "$VOICE_SELFTEST" ]; then
@@ -158,6 +170,7 @@ jobs:
           fi
           node render/voice-runner.mjs fetch --out "in.$EXT" 2>&1 | tee step.log && test "${PIPESTATUS[0]}" = 0
       - name: Re-make from the saved edit pack (only the swapped shots change)
+        timeout-minutes: 120
         if: inputs.kind == 'narration' && inputs.swaps != ''
         run: |
           echo words > .stage
@@ -175,6 +188,7 @@ jobs:
           echo "words=$(date +%s)" >> "$RUNNER_TEMP/film-timing.env"
           echo "pictures=$(date +%s)" >> "$RUNNER_TEMP/film-timing.env"
       - name: Listen, write down every word, understand, master, find pictures
+        timeout-minutes: 200
         if: inputs.swaps == ''
         env:
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
@@ -224,6 +238,7 @@ jobs:
           node render/voice-runner.mjs summary --run run
           echo "words=$(date +%s)" >> "$RUNNER_TEMP/film-timing.env"
       - name: Keep the picture-ranking model and every thumbnail's embedding between runs (OpenCLIP, CPU)
+        timeout-minutes: 30
         if: inputs.kind == 'narration'
         uses: actions/cache@v4
         with:
@@ -236,6 +251,7 @@ jobs:
             asset-rank-v1
             asset-rank-
       - name: Look at the pictures (OpenCLIP chooses on-topic, in the film's world)
+        timeout-minutes: 60
         # A re-make keeps every picture the person did not swap: the eyes never re-pick them.
         if: inputs.kind == 'narration' && inputs.swaps == ''
         env:
@@ -281,6 +297,7 @@ jobs:
           fi
           echo "pictures=$(date +%s)" >> "$RUNNER_TEMP/film-timing.env"
       - name: The creator's own photos and clips (placed on the shots their words match)
+        timeout-minutes: 30
         if: inputs.kind == 'narration'
         run: |
           # The files the creator added in the studio (R2 voice/<id>/own/, behind the studio key) come down with
@@ -294,6 +311,7 @@ jobs:
             node render/own-place.mjs --pictures run/own --run run --python python 2>&1 | tee -a voice-film.log || echo "::warning::The creator's own files could not be placed; the searched pictures are used."
           fi
       - name: Quran pictures (adab guard; no living beings, no AI pictures)
+        timeout-minutes: 30
         if: inputs.kind == 'quran'
         env:
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
@@ -303,6 +321,7 @@ jobs:
           node local/quran-media.mjs --run run --detect python --clip 2>&1 | tail -n 20
           node render/voice-runner.mjs summary --run run --stages pictures
       - name: Make the film from the one recording (Quran)
+        timeout-minutes: 120
         if: inputs.kind == 'quran'
         run: |
           echo render > .stage
@@ -312,17 +331,20 @@ jobs:
           node render/quran-render.mjs --run run --audio run/master/mosque-hall.wav ${reciter:+--reciter "$reciter"} --out out/film.mp4 2>&1 | tee step.log
           test "${PIPESTATUS[0]}" = 0
       - name: Send the film to the studio (private, Quran)
+        timeout-minutes: 30
         if: inputs.kind == 'quran'
         run: |
           echo deliver > .stage
           node render/voice-runner.mjs deliver --file out/film.mp4 --seconds "$(ffprobe -v error -show_entries format=duration -of default=nw=1:nk=1 out/film.mp4)" --review --run run
       - name: Shorts (three vertical cuts of whole ayat; never fails the film)
+        timeout-minutes: 30
         if: inputs.kind == 'quran'
         continue-on-error: true
         run: |
           # 30-55 s each, 9:16, the Arabic ayah and its Pickthall line burned in, the recitation only.
           node render/shorts.mjs --run run --film out/film.mp4 --kind quran --out shorts 2>&1 | tee shorts.log || echo "::warning::The Shorts could not be made; the film is unaffected."
       - name: Prepare the render (voice, free score); the parts render on 8 runners
+        timeout-minutes: 90
         id: prepare
         if: inputs.kind == 'narration'
         env:
@@ -373,6 +395,7 @@ jobs:
           echo "prepare=$(date +%s)" >> "$RUNNER_TEMP/film-timing.env"
           echo "parts=$parts" >> "$RUNNER_TEMP/film-timing.env"
       - uses: actions/upload-artifact@v4
+        timeout-minutes: 30
         if: inputs.kind == 'narration'
         with:
           name: prep-${{ inputs.voice_id }}
@@ -385,6 +408,7 @@ jobs:
           include-hidden-files: true
           if-no-files-found: error
       - name: Minutes per stage (listen and plan, pictures, prepare; the render parts and the join are their own jobs)
+        timeout-minutes: 30
         if: always()
         run: |
           [ -f "$RUNNER_TEMP/film-timing.env" ] || exit 0
@@ -396,6 +420,7 @@ jobs:
           # The picture pass reports its own split (download, embed, search) in run/rank-C1.json.
           [ -f run/rank-C1.json ] && node -e 'const r=require("./run/rank-C1.json").summary;console.log("Pictures: "+JSON.stringify({seconds:r.seconds,candidates:r.candidates,textDecided:r.textDecided,searchPlan:r.searchPlan}))' | tee -a "$GITHUB_STEP_SUMMARY" || true
       - name: Which module ran in this film (V8 coverage)
+        timeout-minutes: 30
         if: always()
         run: |
           # A wiring map nobody measured is a guess: the film's own coverage names every module that ran, and
@@ -405,7 +430,14 @@ jobs:
           echo "coverage: $count process file(s) in $NODE_V8_COVERAGE" | tee -a "$GITHUB_STEP_SUMMARY"
           node local/coverage-report.mjs --dir "$NODE_V8_COVERAGE" --root . --out run/coverage.md | head -n 4 | tee -a "$GITHUB_STEP_SUMMARY" || echo "::warning::The coverage report could not be written."
           rm -rf "$NODE_V8_COVERAGE"
+      - name: Agent report card (E0)
+        timeout-minutes: 30
+        if: always()
+        run: |
+          # Every agent of AGENT_MAP Place 5: ran yes/no, which brain answered, its own quality number.
+          node local/agents-report.mjs --run run --out out --coverage run/coverage.md --write run | tee -a "$GITHUB_STEP_SUMMARY" || true
       - name: Tell the studio what stopped it
+        timeout-minutes: 30
         if: failure()
         run: |
           # A recitation that waits for its surah already reported its own question; a generic failure here
@@ -414,8 +446,9 @@ jobs:
           stage=$(cat .stage 2>/dev/null || echo started)
           # The failing step's own words: the gate's BLOCK lines first, else that step's last lines.
           why=$( (grep -h '^BLOCK:' step.log 2>/dev/null || tail -n 3 step.log 2>/dev/null) | head -n 3 | tr '\n' ' ' | cut -c1-300)
-          node render/voice-runner.mjs progress --stage "$stage" --error "The film machine stopped${why:+: $why}. Details: $RUN_URL" || true
+          node render/voice-runner.mjs progress --stage "$stage" --error "The film machine stopped at stage $stage${why:+: $why}. If no reason is given, a step passed its time limit. Details: $RUN_URL" || true
       - uses: actions/upload-artifact@v4
+        timeout-minutes: 30
         if: always()
         with:
           name: voice-${{ inputs.voice_id }}
@@ -423,6 +456,7 @@ jobs:
             run/*.json
             run/*.md
             run/coverage.md
+            run/agents-report.md
             voice-film.log
             shorts/
             shorts.log
@@ -458,27 +492,34 @@ jobs:
       VOICE_ID: ${{ inputs.voice_id }}
       VOICE_TICKET: ${{ inputs.ticket }}
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      TOPIC: ${{ inputs.topic }}
       RENDER_RESULT: ${{ needs.render.result }}
       VOICE_SELFTEST: ${{ inputs.selftest == 'yes' && '1' || '' }}
     steps:
       - run: echo "::add-mask::$VOICE_TICKET"
       - uses: actions/checkout@v4
+        timeout-minutes: 30
       - uses: actions/setup-node@v4
+        timeout-minutes: 30
         with:
           node-version: 22
       - name: The parts rendered and joined
+        timeout-minutes: 30
         run: |
           echo render > .stage
           [ "$RENDER_RESULT" = success ] || { echo "Rendering the film in parts stopped ($RENDER_RESULT)." | tee step.log; exit 1; }
       - name: Install ffmpeg
+        timeout-minutes: 25
         run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
       - uses: actions/download-artifact@v4
+        timeout-minutes: 30
         with:
           name: film-${{ inputs.voice_id }}
           path: out
       # The film is never taken away from the creator: a film the gate still blocks after the auto-fix rounds
       # is delivered as a DRAFT, marked, with the plain reasons — not as a released film, and no threshold moves.
       - name: Check the finished film
+        timeout-minutes: 30
         id: gate
         run: |
           echo check > .stage
@@ -491,6 +532,7 @@ jobs:
             echo "::warning::The film did not pass its quality check after the auto-fix rounds; it is delivered as a marked draft, never as a released film."
           fi
       - name: Send the film to the studio (private)
+        timeout-minutes: 30
         run: |
           echo deliver > .stage
           if [ "${{ steps.gate.outputs.passed }}" = yes ]; then
@@ -499,17 +541,21 @@ jobs:
             node render/voice-runner.mjs deliver --file out/film.mp4 --report out/film.report.json --draft
           fi
       - uses: actions/download-artifact@v4
+        timeout-minutes: 30
         with:
           name: prep-${{ inputs.voice_id }}
       - name: Style, story arc and licence checks of the finished film (never blocks)
+        timeout-minutes: 30
         continue-on-error: true
         run: node local/film-quality-report.mjs --film out/film --run run | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Proof numbers of the finished film (distinct pictures, match, black, freezes, cards, first 30 s, sync, gate, soft pictures)
+        timeout-minutes: 30
         continue-on-error: true
         run: |
           f=$(ls out/*.timeline.json 2>/dev/null | head -1); [ -n "$f" ] || exit 0
           node local/film-proof.mjs --film "${f%.timeline.json}" --run run | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Contact sheet of the finished film (one frame a shot, the weak ones named)
+        timeout-minutes: 30
         # Task A2: every film now leaves the picture it made in one image a person can judge (render/contact-sheet.mjs).
         # A shot that keeps failing is escalated in the sheet's own list; that never stops the film being delivered.
         continue-on-error: true
@@ -518,6 +564,7 @@ jobs:
           # What the step really left, so a missing sheet is visible in the run, not only in an artifact.
           ls -l out/ | tail -n 20
       - name: Judge the film against the best in the niche (free Gemini; never blocks the film)
+        timeout-minutes: 25
         # Task D1: our film is uploaded to Gemini's free Files API and asked the winners' own question
         # (engine/src/youtube-watch.mjs schema), then scored against the medians Gemini measured in them
         # (engine/src/film-judge.mjs): the score, the 5 biggest gaps (each naming its stage and file) and one
@@ -529,6 +576,7 @@ jobs:
           node render/film-judge.mjs --film out/film.mp4 --report out/film.report.json --out out/film.judge \
             --sheet out/film.sheet-C1.jpg --site "$SITE" --id "$VOICE_ID" --ticket "$VOICE_TICKET" 2>&1 | tee judge.log
       - name: Save the edit pack (every shot, its words, six free pictures)
+        timeout-minutes: 30
         # "My films" reads this to show the shots and offers the swaps; the film is delivered either
         # way, so a packing problem is a warning, never a stopped film.
         continue-on-error: true
@@ -542,19 +590,22 @@ jobs:
           node render/edit-pack.mjs --run run --film-id "$VOICE_ID" --parts "$PARTS" --out run/edit-pack.json 2>&1 | tee -a step.log
           node render/voice-runner.mjs editpack --file run/edit-pack.json || echo "::warning::The edit pack was not saved; the film is delivered."
       - name: Shorts (three vertical cuts of the strongest moments; never fails the film)
+        timeout-minutes: 30
         continue-on-error: true
         run: |
           # The picker reads the film's own words (run/words.json) and shot plan (run/shots.json); a Short that fails is
           # reported in shorts/shorts.json and skipped, and nothing here can stop the film from being delivered.
           node render/shorts.mjs --run run --film out/film.mp4 --out shorts 2>&1 | tee shorts.log || echo "::warning::The Shorts could not be made; the film is unaffected."
       - name: Thumbnails (three 1280x720, from the film's strongest frames; never fails the film)
+        timeout-minutes: 30
         # A voiceover film has no S7 pack, so render-film.mjs never drew its thumbnails (the owner's 4 Dec complaint).
         # render/voice-thumbnails.mjs draws TH-A/B/C from the kit's ranked titles and the film's best on-topic frames,
         # through the channel's style gate; what it cannot make is said in out/thumbnails.json.
         continue-on-error: true
         run: |
-          node render/voice-thumbnails.mjs --film out/film.mp4 --timeline out/film.timeline.json --run run --out out 2>&1 | tee thumbs.log
+          node render/voice-thumbnails.mjs --film out/film.mp4 --timeline out/film.timeline.json --run run --out out ${TOPIC:+--topic "$TOPIC"} 2>&1 | tee thumbs.log
       - name: Send everything the film comes with to the owner's film page, and list what is missing
+        timeout-minutes: 30
         # The thumbnails, the upload kit (titles, description, chapters, tags, pinned comment), the .srt, the Shorts, the
         # Boss review and the research crew go beside the film (R2, same private link rules), and out/delivery.json
         # says in Bangla and English what a film still lacks. A missing extra never stops the film and is never hidden.
@@ -563,6 +614,7 @@ jobs:
           node render/voice-runner.mjs extras --out out --run run --shorts shorts 2>&1 | tee extras.log
           { echo "### Delivery"; grep -E '^(missing|warning|delivery|extras):' extras.log || echo "complete"; } >> "$GITHUB_STEP_SUMMARY" || true
       - name: Teach the picture memory (the eyes' verdicts and every critic/agent finding, per topic)
+        timeout-minutes: 30
         continue-on-error: true
         env:
           TOPIC: ${{ inputs.topic }}
@@ -570,14 +622,17 @@ jobs:
           [ -n "$TOPIC" ] && node render/voice-runner.mjs memory --topic "$TOPIC" --save run/picture-memory.json --run run --report out/film.report.json || echo "::warning::Picture memory was not saved (no topic, or the Worker refused)."
           [ -f run/eyes-verdicts.json ] && node -e 'const j=JSON.parse(require("fs").readFileSync("run/eyes-verdicts.json","utf8"));const s=j.stats||{},m=j.memory||{};console.log(`eyes: ${s.checked} checked locally, ${s.rejected} rejected (flags ${s.flags}, filler ${s.filler}, people ${s.people}, text ${s.text}), ${s.remote} remote second opinions; memory: ${m.refused} known-bad refused, ${s.goodReused} known-good reused`)' || true
       - name: Teach the craft ledger (this film's critic measures, for the next film)
+        timeout-minutes: 30
         run: node render/voice-runner.mjs ledger --report out/film.report.json || echo "::warning::The film is delivered, but the craft ledger could not record it."
       - name: Tell the studio what stopped it
+        timeout-minutes: 30
         if: failure()
         run: |
           stage=$(cat .stage 2>/dev/null || echo render)
           why=$( (grep -h '^BLOCK:' step.log 2>/dev/null || tail -n 3 step.log 2>/dev/null) | head -n 3 | tr '\n' ' ' | cut -c1-300)
-          node render/voice-runner.mjs progress --stage "$stage" --error "The film machine stopped${why:+: $why}. Details: $RUN_URL" || true
+          node render/voice-runner.mjs progress --stage "$stage" --error "The film machine stopped at stage $stage${why:+: $why}. If no reason is given, a step passed its time limit. Details: $RUN_URL" || true
       - uses: actions/upload-artifact@v4
+        timeout-minutes: 30
         if: always()
         with:
           name: voice-${{ inputs.voice_id }}-film

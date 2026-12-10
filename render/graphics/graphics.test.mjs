@@ -278,3 +278,9 @@ test("fillGraphicFor: the callout label never ends on a loose word (Hyatt film: 
   assert.equal(fillGraphicFor("In the end 114 people died and hundreds more were hurt.")?.data.text, "people died");
   assert.equal(fillGraphicFor("The rod carried 60 percent of the load that the design")?.data.text, "of the load");
 });
+
+test("the collapse graphic's page builds (its seek script had unescaped template holes: 'fall is not defined')", async () => {
+  const { TEMPLATES } = await import("./templates.mjs");
+  const html = TEMPLATES.collapse.html({ caption: "the walkways fall" }, 0);
+  assert.match(String(html), /\$\{fall\*/);
+});

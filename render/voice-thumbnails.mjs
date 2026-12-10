@@ -208,7 +208,12 @@ export async function heroThumbnails(o) {
   const ffmpeg = o.ffmpeg ?? "ffmpeg";
   const kit = o.run ? readJson(join(o.run, "upload-kit.json")) : null;
   const understanding = o.run ? readJson(join(o.run, "understanding.json")) : null;
-  const topic = String(o.topic ?? understanding?.topic ?? kit?.title ?? understanding?.title ?? "").trim();
+  // The film's topic can be named by the creator ("Hyatt Regency walkway collapse"), by the bank D1 refreshed for it, or only by the
+  // kit's headline ("How A Small Change Killed 114 People", run 47777311874: no hero matched, 0 of 3 thumbnails). The first
+  // name that matches a marked hero topic wins; otherwise the first name there is.
+  const gate = o.run ? readJson(join(o.run, "bank-gate.json")) : null;
+  const names = [o.topic, understanding?.topic, gate?.id ? String(gate.id).replace(/-/g, " ") : "", kit?.title, understanding?.title].map((x) => String(x ?? "").trim()).filter(Boolean);
+  const topic = names.find((n) => heroesFor(THUMB_HEROES, n)) ?? names[0] ?? "";
   const timeline = typeof o.timeline === "string" ? readJson(o.timeline) : o.timeline;
   if (!topic && !timeline?.video?.length) return { thumbnails: [], refused: [], note: "the film's timeline could not be read and it names no topic, so no picture could be chosen" };
   const work = join(o.out, ".thumbs");

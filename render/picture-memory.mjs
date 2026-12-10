@@ -8,6 +8,8 @@
  * Pure (no network, no filesystem) except the CLI helpers in render/voice-runner.mjs that move the file.
  */
 
+import { emptyFaultMemory, mergeFaultMemory, normalizeFaultMemory } from "../engine/src/film-faults.mjs";
+
 export const MEMORY_VERSION = 2;
 /** Most lessons of one kind one topic remembers (the newest stay). */
 export const LESSON_CAP = 40;
@@ -34,7 +36,7 @@ const words = (text) => new Set(String(text ?? "").toLowerCase().match(/[a-z]{4,
 
 /** @returns {{ version: number, topic: string, updatedAt: string, pictures: Record<string, any>, lessons: { cards: { beat: string, at: string }[], weak: { beat: string, code: string, at: string }[], sound: any | null } }} @param {string} [topic] */
 export function emptyMemory(topic = "") {
-  return { version: MEMORY_VERSION, topic, updatedAt: "", pictures: {}, lessons: { cards: [], weak: [], sound: null } };
+  return { version: MEMORY_VERSION, topic, updatedAt: "", pictures: {}, lessons: { cards: [], weak: [], sound: null }, filmFaults: emptyFaultMemory(topic) };
 }
 
 /** The lessons of a memory that may predate F3 (or be anything at all). @param {any} raw */
@@ -56,6 +58,8 @@ export function normalizeMemory(raw, topic = "") {
   }
   out.lessons = normalizeLessons(raw.lessons);
   out.updatedAt = String(raw.updatedAt ?? "");
+  // B3: the film faults ride with the picture memory, so the next film on this topic reads both.
+  out.filmFaults = normalizeFaultMemory(raw.filmFaults, out.topic);
   return out;
 }
 
@@ -105,6 +109,7 @@ export function mergeMemory(a, b) {
     sound: String(bL.sound?.at ?? "") >= String(aL.sound?.at ?? "") ? bL.sound ?? aL.sound : aL.sound,
   };
   out.updatedAt = new Date().toISOString();
+  out.filmFaults = mergeFaultMemory(a?.filmFaults, b?.filmFaults);
   return trim(out);
 }
 

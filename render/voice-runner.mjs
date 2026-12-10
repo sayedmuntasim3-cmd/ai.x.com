@@ -22,6 +22,7 @@ import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { msg } from "../engine/src/messages.mjs";
 import { emptyMemory, findingsToPictures, learnedFaults, mergeMemory, normalizeMemory, remember, rememberFaults, soundTargetFor, topicSlug } from "./picture-memory.mjs";
+import { filmFaults, rememberFilmFaults } from "../engine/src/film-faults.mjs";
 import { GROQ_MODELS } from "../worker/groq.mjs";
 import { gatherDelivery, sendExtras, writeDelivery } from "./voice-delivery.mjs";
 import { GROQ_RETRIES_PER_MODEL, GROQ_RETRY_WAIT_MS, promptTokensOf, retryAfterMs, tokenBucket, waitText } from "../worker/groq-pacing.mjs";
@@ -113,6 +114,13 @@ export async function pictureMemory(c, o) {
     findings += learned.pictures.length;
     if (learned.lessons.cards.length) console.log(`picture memory: ${learned.lessons.cards.length} card(s) where a picture was wanted are learned`);
     if (learned.lessons.sound) console.log(`picture memory: the sound scored ${learned.lessons.sound.score}/10; the next film is asked for ${soundTargetFor(mine)?.lufs ?? -14} LUFS`);
+  }
+  // B3: the film's own measured faults (black, off-topic, repeated, cards, long stills, sound) go into the memory
+  // the next film reads, so it avoids them; a faulted picture is also refused before its next download.
+  if (o.timeline?.video) {
+    const measured = filmFaults(o.timeline.video, { report: o.report });
+    for (const f of measured.faults) if (f.url) { remember(mine, { url: f.url, topic, beat: f.shot ?? "", finding: `${f.code}: ${f.detail}` }); findings += 1; }
+    mine.filmFaults = rememberFilmFaults(mine.filmFaults, { filmId: String(o.report?.filmId ?? ""), faults: measured.faults });
   }
   const merged = mergeMemory(stored, mine);
   const done = await send(c, path, merged, "PUT");
@@ -407,8 +415,18 @@ async function main() {
   if (!/^https?:\/\/[\w.-]+(:\d+)?$/.test(c.site) || !/^[0-9a-f-]{36}$/.test(c.id) || !c.ticket) throw new Error("Set SITE, VOICE_ID and VOICE_TICKET.");
   const runUrl = process.env.RUN_URL || undefined;
   if (a._ === "fetch") {
-    const res = await fetch(endpoint(c, "/audio"));
-    if (!res.ok || !res.body) throw new Error(`The recording could not be fetched: ${res.status} ${await res.text()}`);
+    // Four tries with a limit on the wait for the answer, so a dropped connection does not stop the film.
+    let res, why = "";
+    for (let t = 1; t <= 4; t += 1) {
+      try {
+        res = await fetch(endpoint(c, "/audio"), { signal: AbortSignal.timeout(600_000) });
+        if (res.ok && res.body) break;
+        why = `${res.status} ${await res.text()}`;
+        if (res.status < 500) break;
+      } catch (e) { why = e instanceof Error ? e.message : String(e); res = undefined; }
+      await new Promise((r) => setTimeout(r, 3000 * t));
+    }
+    if (!res || !res.ok || !res.body) throw new Error(`The recording could not be fetched: ${why}`);
     await pipeline(Readable.fromWeb(/** @type {any} */ (res.body)), createWriteStream(String(a.out)));
     console.log(`fetched ${statSync(String(a.out)).size} bytes`);
   } else if (a._ === "own") {

@@ -20,15 +20,16 @@ export function stems(s) {
 }
 
 /**
- * @typedef {{ entities: string[], place: string[], years: string[], mechanism: string[], phrases: string[] }} TopicLock
+ * @typedef {{ entities: string[], place: string[], years: string[], mechanism: string[], phrases: string[], excluded?: { match: string, why: string }[] }} TopicLock
  */
 
 /**
  * The lock of one topic, from its pack. Null when the pack names nothing to lock on.
  * @param {any} pack @param {Record<string, { words: string[] }>} [mechs] the failure-mechanism words by preset (render/graphics/pack-mechanism.mjs PACK_MECH)
+ * @param {string} [topicText] the topic as typed ("Hyatt Regency walkway collapse, Kansas City, 1981"): its place and year join the lock
  * @returns {TopicLock | null}
  */
-export function topicLockFor(pack, mechs = {}) {
+export function topicLockFor(pack, mechs = {}, topicText = "") {
   if (!pack) return null;
   const title = String(pack.title ?? pack.topic ?? "");
   const aliases = Array.isArray(pack.shotScript?.aliases) ? pack.shotScript.aliases.map(String) : [];
@@ -36,25 +37,32 @@ export function topicLockFor(pack, mechs = {}) {
   const entities = stems([title, ...aliases].join(" "));
   // "in Kansas City, Missouri": the place the first line of the story names.
   const placeText = /\b(?:in|at|near|outside)\s+((?:[A-Z][a-z]+)(?:\s+[A-Z][a-z]+){0,2}(?:,\s*[A-Z][a-z]+)?)/.exec(first)?.[1] ?? "";
-  const place = stems(placeText);
-  const years = [...new Set(`${title} ${aliases.join(" ")} ${first}`.match(/\b(?:1[5-9]|20)\d\d\b/g) ?? [])];
+  // The typed topic: "..., Kansas City, 1981" names the place after a comma and the year.
+  const typed = String(topicText ?? "").split(",").map((x) => x.trim()).slice(1).filter((x) => x && !/^\d{4}$/.test(x)).join(" ");
+  const place = stems(`${placeText} ${typed}`);
+  const years = [...new Set(`${title} ${aliases.join(" ")} ${first} ${topicText ?? ""}`.match(/\b(?:1[5-9]|20)\d\d\b/g) ?? [])];
   const mechanism = (mechs[pack.mechPreset]?.words ?? []).map(String);
   const phrases = [title, ...aliases].map((p) => String(p).toLowerCase().replace(/^the\s+/, "").trim()).filter((p) => p.includes(" "));
   if (!entities.length && !mechanism.length) return null;
-  return { entities, place, years, mechanism, phrases };
+  // Pictures the owner's boss has seen and refused for this topic (a flag; nothing is deleted from any bank).
+  const excluded = (Array.isArray(pack.excluded) ? pack.excluded : []).filter((/** @type {any} */ x) => x?.match).map((/** @type {any} */ x) => ({ match: String(x.match), why: String(x.why ?? "excluded") }));
+  return { entities, place, years, mechanism, phrases, ...(excluded.length ? { excluded } : {}) };
 }
 
 /**
  * Does this candidate's own text name the film's subject? Returns the verdict and the reason (for the report).
  * Accepted when: (a) the place AND at least one entity appear; or (b) two entities plus an event word or the year; or (c) two mechanism words plus one entity.
  * A generic stock word (chairs, meeting, concept ...) never saves a candidate that fails these.
- * @param {{ title?: string, caption?: string, description?: string, tags?: string[] | string, sourcePageUrl?: string, source?: string }} c
+ * @param {{ title?: string, caption?: string, description?: string, tags?: string[] | string, sourcePageUrl?: string, source?: string, mediaUrl?: string, url?: string }} c
  * @param {TopicLock | null} lock
  * @returns {{ ok: boolean, why: string }}
  */
 export function topicLocked(c, lock) {
   if (!lock) return { ok: true, why: "no lock" };
-  if (c.source === "topic-pack") return { ok: true, why: "the topic pack's own picture" };
+  const raw = [c.title, c.caption, c.sourcePageUrl, c.mediaUrl, c.url].filter(Boolean).join(" ");
+  const bar = (lock.excluded ?? []).find((x) => raw.includes(x.match));
+  if (bar) return { ok: false, why: `excluded: ${bar.why}` };
+  if (c.source === "topic-pack" || c.source === "topic-bank") return { ok: true, why: "the topic's own bank picture" };
   const page = String(c.sourcePageUrl ?? "");
   let path = "";
   try { path = decodeURIComponent(new URL(page).pathname.replace(/\.(jpe?g|png|webm|ogv|mp4|webp|gif|tiff?)$/i, "")).replace(/[-_/:.]+/g, " "); } catch { path = ""; }

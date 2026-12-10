@@ -1,0 +1,63 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { planWordMatches, snapShotsToWords, wordPictureMatch, wordsUnderShots } from "../src/word-lower-thirds.mjs";
+
+const words = [
+  { start: 0, end: 0.3, text: "The" }, { start: 0.3, end: 0.6, text: "walkways" }, { start: 0.6, end: 0.9, text: "fell." },
+  { start: 1.2, end: 1.5, text: "In" }, { start: 1.5, end: 1.9, text: "Kansas" }, { start: 1.9, end: 2.2, text: "City" },
+  { start: 2.6, end: 3, text: "114" }, { start: 3, end: 3.3, text: "died." },
+];
+
+const video = [
+  { id: "S1-1", scene: "S1", type: "clip", url: "https://x/1.jpg", start: 0, end: 1.05, frames: 32, brief: "walkway in a hotel atrium", chip: "", title: "" },
+  { id: "S1-2", scene: "S1", type: "clip", url: "https://x/2.jpg", start: 1.05, end: 2.5, frames: 43, brief: "kansas city skyline", chip: "", title: "" },
+  { id: "S1-3", scene: "S1", type: "clip", url: "https://x/3.jpg", start: 2.5, end: 3.6, frames: 33, brief: "empty lobby", chip: "", title: "" },
+];
+
+test("a cut inside a word moves back to that word, and the frames move between the two shots", () => {
+  const r = snapShotsToWords(video, words, 30);
+  const second = r.video[1];
+  assert.equal(second.start, 1.5, "the cut goes to the word the picture is about ('Kansas')");
+  assert.equal(r.video[0].end, 1.5);
+  
+  
+  const total = r.video.reduce((n, v) => n + v.frames, 0);
+  assert.equal(total, 32 + 43 + 33, "the scene keeps every frame");
+});
+
+test("a cut the writer timed by hand, or onto another scene, keeps its place", () => {
+  const timed = video.map((v, i) => (i === 1 ? { ...v, timed: true } : v));
+  assert.equal(snapShotsToWords(timed, words, 30).video[1].start, 1.05);
+  const other = video.map((v, i) => (i === 1 ? { ...v, scene: "S2" } : v));
+  assert.equal(snapShotsToWords(other, words, 30).video[1].start, 1.05);
+});
+
+test("the words under a shot are the words spoken in it", () => {
+  assert.deepEqual(wordsUnderShots(video, words).map((ws) => ws.map((w) => w.text)), [["The", "walkways", "fell."], ["In", "Kansas", "City"], ["114", "died."]]);
+});
+
+test("the match counts a picture whose own record shares a word with its shot, and the gate floor is 80%", () => {
+  const m = wordPictureMatch(video, words);
+  assert.equal(m.shots, 3);
+  assert.equal(m.matched, 2, "the walkway and skyline briefs share a word; the empty lobby does not");
+  assert.equal(m.share, 66.7);
+  assert.equal(m.floor, 80);
+  assert.equal(m.ok, false);
+  assert.deepEqual(m.misses.map((x) => x.id), ["S1-3"]);
+});
+
+test("C3 plans the cut, the lower-third at a named place and the number, and measures the result", () => {
+  const plan = planWordMatches(video, words, { fps: 30 });
+  assert.ok(plan.moved >= 1, `${plan.moved} cuts moved onto their word`);
+  assert.deepEqual(plan.thirds.map((t) => t.text), ["Kansas City", "114"]);
+  assert.ok(["person", "place"].includes(plan.thirds[0].kind), plan.thirds[0].kind);
+  assert.equal(plan.thirds[1].kind, "number");
+  assert.equal(plan.video[1].title, "Kansas City");
+  assert.equal(plan.match.shots, 3);
+  const mapPoint = { lat: 39.08, lon: -94.58, label: "Kansas City" };
+  const mapped = planWordMatches([
+    { id: "C1", scene: "S1", type: "card", start: 0, end: 2, frames: 60, text: "Kansas City", chip: "", title: "" },
+  ], words, { mapPoint });
+  assert.equal(mapped.maps.length, 1);
+  assert.deepEqual(mapped.video[0].map, mapPoint);
+});

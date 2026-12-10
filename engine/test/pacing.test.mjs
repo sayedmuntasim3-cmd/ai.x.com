@@ -41,7 +41,7 @@ test("a long footage shot becomes beats that tile it exactly, the 2nd with a pun
   assert.ok(video.every((v) => v.frames / FPS <= PACE.hook + 0.01), "the first 30 s is cut at the hook ceiling");
 });
 
-test("a still is never split, a held still over 5 s is given a slow push, designed moments are left alone", () => {
+test("a still is never split, every still is given its own slow move, designed moments are left alone", () => {
   const still = clip("S", 40, 8, { still: true, sourceIn: 0, move: { kind: "push", amount: 0.1, dir: 1, ease: "linear", why: "x" } });
   const a = paceVideo([still], { fps: FPS });
   assert.equal(a.video.length, 1);
@@ -51,7 +51,13 @@ test("a still is never split, a held still over 5 s is given a slow push, design
   assert.equal(hold.video[0].move.kind, "push");
   assert.equal(hold.report.stillsPushed, 1);
   const short = paceVideo([clip("K", 40, 4, { still: true, move: { kind: "hold", amount: 0, dir: 1, ease: "linear", why: "x" } })], { fps: FPS });
-  assert.equal(short.video[0].move.kind, "hold", "a short hold stays a hold");
+  assert.notEqual(short.video[0].move.kind, "hold", "B1: a still with no move is never left flat");
+  assert.ok(short.video[0].move.amount > 0);
+  // B1: no two stills in a row move the same way.
+  const two = paceVideo([clip("S1", 40, 4, { still: true }), clip("S2", 44, 4, { still: true })], { fps: FPS }).video;
+  assert.notDeepEqual([two[0].move.kind, two[0].move.dir], [two[1].move.kind, two[1].move.dir]);
+  const same = paceVideo([clip("S3", 40, 4, { still: true, move: { kind: "push", amount: 0.05, dir: 1, ease: "linear", why: "x" } }), clip("S4", 44, 4, { still: true, move: { kind: "push", amount: 0.05, dir: 1, ease: "linear", why: "x" } })], { fps: FPS }).video;
+  assert.notEqual(same[1].move.dir, same[0].move.dir, "a repeated push is turned around");
   const kept = paceVideo([clip("C", 40, 12, { counter: true }), { ...clip("B", 64, 12), type: "black" }], { fps: FPS }).video;
   assert.equal(kept.length, 2);
   const chap = paceVideo([clip("T", 52, 10, { chapterTitle: "Chapter 2" })], { fps: FPS }).video;
@@ -60,9 +66,10 @@ test("a still is never split, a held still over 5 s is given a slow push, design
   assert.equal(chap[1].chapterTitle, undefined, "the title stays on the first beat");
 });
 
-test("nothing over the hard limit survives, even on an emotional line", () => {
+test("B1: nothing over 6 s survives, even on an emotional line", () => {
+  assert.equal(PACE.hardLimit, 6);
   const out = paceVideo([clip("E", 60, 20)], { fps: FPS, captions: [{ start: 60, end: 80, text: "eleven families lost someone" }] }).video;
-  assert.ok(out.every((v) => v.frames / FPS <= PACE.hardLimit + 0.01));
+  assert.ok(out.every((v) => v.frames / FPS <= 6.01), "no shot is over six seconds");
   assert.ok(out.length >= 4);
 });
 

@@ -37,7 +37,11 @@ import { REPEAT_RULE, heldFrom } from "../../engine/src/footage-variety.mjs";
 import { mainTerms } from "../../engine/src/archive-guard.mjs";
 import { groqLook, groqModel } from "../../worker/groq.mjs";
 import { VISION_MIN_SCORE, createVisionCache, scorePictures } from "../../engine/src/vision-picker.mjs";
+import { mediaEvidence, shotEvidence } from "../../engine/src/media-evidence.mjs";
 import { visionPoolFromEnv } from "../../worker/vision-pool.mjs";
+import { fillFromPool } from "../../engine/src/shot-fill.mjs";
+import { anchorQueries } from "../../engine/src/research-queries.mjs";
+import { topicGate } from "../../engine/src/topic-gate.mjs";
 import { eyesGate, eyesLine, runLocalEyes } from "./eyes.mjs";
 import { applyLessons, goodBonus, normalizeMemory, refuseKnownBad, soundTargetFor } from "../picture-memory.mjs";
 import { ILLUSTRATION_CAP, ILLUSTRATION_LABEL, workerIllustrator } from "../../engine/src/illustration.mjs";
@@ -291,7 +295,9 @@ export async function writeQueries(o) {
   const out = new Map();
   for (const s of o.shots) {
     const brain = got.get(s.id);
-    out.set(s.id, brain ? { queries: brain, by: "brain" } : { queries: sentenceQueries(s.heard || s.sentence, o.world), by: "words" });
+    const base = brain ?? sentenceQueries(s.heard || s.sentence, o.world);
+    // A2: the film's own name leads the searches (event, structure, year, place) crossed with the line's mechanism words.
+    out.set(s.id, { queries: anchorQueries(base, { sentence: s.sentence || s.heard, topic: o.topic, world: o.world }), by: brain ? "brain" : "words" });
   }
   return { queries: out, calls, answered };
 }
@@ -1108,7 +1114,7 @@ export async function rerankRun(o) {
       const score = sim ? scoreOf(sim, atOf.get(s), { kind: c.mediaType, historic }) : byText ? { total: 0, place: 0.5, quality: 0.5, era: 0.5, watermark: 0, offBy: -1, offWhy: "", by: "text" } : null;
       const stock = STOCK_SOURCES.includes(String(c.source));
       const aboutIt = !s.named || aboutNames(c, s.names ?? []);
-      const why = (s.named && !aboutIt && stock ? "off-subject" : "") || refusal(c, score, world) || frameFault(ans.images?.[c.id]) || notFootage(c.title, s.queries ?? [s.query ?? ""]) || strangerAsSubject(`${s.heard ?? ""} ${s.sentence ?? ""}`, c.title) || (otherEventOf(c.title, filmTopic) ? "another event" : "");
+      const why = (s.named && !aboutIt && stock ? "off-subject" : "") || refusal(c, score, world) || frameFault(ans.images?.[c.id]) || notFootage(c.title, s.queries ?? [s.query ?? ""]) || strangerAsSubject(`${s.heard ?? ""} ${s.sentence ?? ""}`, c.title) || (otherEventOf(c.title, filmTopic) ? "another event" : "") || (bankTrusted(c, filmTopic) || recordTrusted(c, filmTopic) ? "" : topicGate(c, { topic: filmTopic, sentence: `${s.heard ?? ""} ${s.sentence ?? ""}`, queries: s.queries ?? [s.query ?? ""], names: s.names ?? [] }));
       const tags = tagHits(c.title, s.queries ?? [s.query ?? ""]);
       const fit = fitAdjust(/** @type {any} */ (fitOf.get(s)), `${c.title ?? ""} ${(c.tags ?? []).join?.(" ") ?? ""}`);
       const row = { c, total: (/** @type {any} */ (score)?.total ?? 0) + TAG_BONUS * tags + fit + goodBonus(memory, c, String(s.sentence ?? s.heard ?? "")) + (s.named ? (stock ? -STOCK_NAMED_COST : aboutIt ? ARCHIVE_NAMED_EDGE : 0) : 0), score: { .../** @type {any} */ (score), tags, fit, stage: fitOf.get(s)?.stage ?? null }, phash: ans.images[c.id]?.phash, col: ans.images[c.id]?.col ?? null, scale: scaleOf(sim, atOf.get(s).scale), era: /** @type {any} */ (score)?.era };
@@ -1425,6 +1431,30 @@ export async function rerankRun(o) {
       log(`Held-ladder (b): ${s.id} uses an unused topic-bank picture ${bankUnused.id}.`);
       continue;
     }
+    // (b2) A3: any on-topic picture the WHOLE film found (every candidate that passed the gates in any shot), unused first,
+    // never on screen within 60 s; a text card is the last resort, not the first.
+    const filmPool = [];
+    const seenPool = new Set();
+    for (const q of plan) for (const x of q.ranked.slice(0, 6)) {
+      const id = String(x.c.id);
+      if (seenPool.has(id)) continue;
+      seenPool.add(id);
+      filmPool.push({ id, c: x.c, title: x.c.title, caption: x.c.caption, mediaType: x.c.mediaType, trusted: bankTrusted(x.c, filmTopic) || recordTrusted(x.c, filmTopic), total: x.total });
+    }
+    const poolHit = fillFromPool({ sentence: `${s.sentence ?? ""} ${s.heard ?? ""}`, queries: s.queries ?? [], start: s.start }, filmPool, { usedAt: heldAt, windowSeconds: 60, limit: REPEAT_RULE.limit });
+    if (poolHit) {
+      const hit = filmPool.find((f) => f.id === poolHit.id);
+      const pc = /** @type {any} */ (hit?.c);
+      const pPick = pc.licence ? { ...pc, kind: pc.mediaType } : toPick(pc);
+      delete pPick.rights; delete pPick.mediaType; delete pPick.layer;
+      s.pick = pPick;
+      s.status = "found"; s.review = "film-pool"; s.held = false;
+      chosen[i] = { c: pc, total: 0, score: {}, phash: null, col: null, scale: null, sequence: null };
+      usedIds.add(poolHit.id);
+      noteUse(poolHit.id, s.start);
+      log(`Held-ladder (b2): ${s.id} takes the on-topic picture ${poolHit.id} the film found elsewhere.`);
+      continue;
+    }
     // (c): the pre-eyes pick, if it names the event or place.
     const beforePick = beforePickOf.get(`${s.scene}-${s.shot}`);
     if (beforePick && (aboutNames(beforePick, s.names ?? []) || bankTrusted(beforePick, filmTopic))) {
@@ -1548,6 +1578,15 @@ export async function rerankRun(o) {
   const { matched, held: heldCount, share: matchShare, worst5 } = sum;
   await writeFile(join(o.run, "match-score.json"), JSON.stringify({ shots: sum.shots, matched, held: heldCount, share: matchShare, floor: sum.floor, ok: sum.ok, worst5, rows: matchRows }, null, 1));
   log(`match: ${matched} of ${matchRows.length} shots show their words (${matchShare}%), ${heldCount} held, worst 5: ${worst5.join(", ")}`);
+  // M3 evidence: what every placed picture proves, written beside the pick and counted once, in the same
+  // words the release review reads (engine/src/media-evidence.mjs). A pick nobody verified, a licence with
+  // holes and a historical shot that reads as modern are named here, not rounded to "chosen".
+  const historicOfShot = new Map(plan.map((/** @type {any} */ p) => [`${p.s.scene}-${p.s.shot}`, Boolean(p.historic)]));
+  for (const m of media.shots ?? []) m.evidence = shotEvidence(m, { chapter: media.chapter ?? "C1", historic: historicOfShot.get(`${m.scene}-${m.shot}`) ?? false });
+  const mediaProof = mediaEvidence([{ chapter: media.chapter ?? "C1", shots: media.shots ?? [] }], { historic: (/** @type {any} */ m) => historicOfShot.get(`${m.scene}-${m.shot}`) ?? false });
+  await writeFile(join(o.run, "media-evidence.json"), JSON.stringify({ at: new Date().toISOString(), totals: mediaProof.totals, byChapter: mediaProof.byChapter, lines: mediaProof.lines, shots: mediaProof.shots }, null, 1));
+  summary.evidence = mediaProof.totals;
+  log(`Evidence: ${mediaProof.totals.verified} of ${mediaProof.totals.placed} placed shot(s) verified; ${mediaProof.totals.unreviewed} unreviewed, ${mediaProof.totals.rejected} refused by their own critic, ${mediaProof.totals.notFree + mediaProof.totals.rightsIncomplete} with an incomplete licence record, ${mediaProof.totals.eraMismatch} era mismatch, ${mediaProof.totals.eraUnknown} era not measured, ${mediaProof.totals.placeUnknown} place not measured.`);
   await writeFile(mediaPath, JSON.stringify(media, null, 1));
   await writeFile(join(o.run, "rank-C1.json"), JSON.stringify({ summary, shots: report }, null, 1));
   log(`Eyes: ${summary.picked}/${summary.shots} shots chosen from ${summary.candidates.total} looked-at candidates (${summary.candidates.perShotMin}-${summary.candidates.perShotMax} per shot; ${summary.candidates.found} found, ${summary.candidates.dropped} refused before a download); ${summary.textDecided} decided by their own words without a look; video ${summary.video}/${summary.picked}; ${summary.flaggedOff} still look off-world; ${summary.images.unseen} thumbnails could not be fetched; ${summary.seconds.total} s (search ${summary.seconds.search} s, download ${summary.seconds.fetch ?? "-"} s, embed ${summary.seconds.embed ?? "-"} s, seeing ${summary.seconds.see} s).`);

@@ -21,6 +21,7 @@
  */
 import { AGENTS, ROLE_STATUS } from "./agent-roster.mjs";
 import { FREE_LICENCES } from "./film-media.mjs";
+import { mediaEvidence } from "./media-evidence.mjs";
 import { chapterSpec, isStoryFilm, pictureCredits, titleProblems } from "./film-run.mjs";
 import { msg } from "./messages.mjs";
 import { checkFilm, factualSignals, parseSceneLines } from "./scene-lines.mjs";
@@ -60,12 +61,15 @@ export const LIMITS = Object.freeze({
  * values and claims without evidence; 3: every narrated sentence of a true-story
  * film is linked to its claims, and evidence is matched to the claim it supports;
  * 4: every gate reports PASS, FAIL, BLOCKED or NOT APPLICABLE, and a gate that
- * could not run blocks; 5: the script gate runs the story critic).
+ * could not run blocks; 5: the script gate runs the story critic; 6: the
+ * visual gate reads every chosen picture's evidence (a recorded verdict that
+ * it shows the line, a complete free-licence record, a measured era) and
+ * blocks when any is missing; an unverified picture is never released).
  */
-export const GATES_VERSION = 5;
+export const GATES_VERSION = 6;
 
 /** Gates whose failure stops a release; the others ask for revision and are listed. */
-export const CRITICAL_GATES = Object.freeze(["research", "claims", "script", "rights", "master"]);
+export const CRITICAL_GATES = Object.freeze(["research", "claims", "script", "visual", "rights", "master"]);
 
 /**
  * The stages of an idea film, in run order, as film-run.mjs runs them, with
@@ -747,6 +751,8 @@ export async function reviewRun({ store, film }) {
     const rights = [];
     /** @type {any[]} */
     const mediaFiles = [];
+    /** @type {{ chapter: string, shots: any[] }[]} */
+    const evidenceChapters = [];
     let shots = 0;
     let missing = 0;
     for (const c of plan) {
@@ -763,12 +769,27 @@ export async function reviewRun({ store, film }) {
         const which = miss.slice(0, 12).map((/** @type {any} */ s) => `${s.scene}-${s.shot} "${String(s.description ?? "").slice(0, 80)}"`).join("; ");
         visual.push({ code: "visual.missing", severity: share > LIMITS.missingShareBlock ? "block" : "revise", message: msg("visual.missing", { chapter: c.id, missing: miss.length, shots: counted }), target: `s5:${c.id}`, note: `No licensed picture fits these shots: ${which}. Describe each so free archives or stock can show it (a real place, object or document, an exact searchable description, two different queries), or make it a graphic the editor builds.` });
       }
-      const unreviewed = list.filter((/** @type {any} */ s) => s.status === "found" && s.review !== "fit").length;
-      if (unreviewed) visual.push({ code: "visual.unreviewed", severity: "note", message: msg("visual.unreviewed", { chapter: c.id, count: unreviewed }) });
+      // Everything a chosen picture must prove, in one place (engine/src/media-evidence.mjs): a recorded
+      // verdict that it shows the line, a complete free-licence record, and a measured era. A missing
+      // verdict is UNREVIEWED, never approved; a picture its own critic refused is REJECTED. Both block:
+      // the earlier gate counted only the word "fit", the picker wrote "eyes", and neither was critical.
+      const evidence = mediaEvidence([{ chapter: c.id, shots: list }]);
+      const t = evidence.totals;
+      evidenceChapters.push({ chapter: c.id, shots: list });
+      /** @param {(e: any) => boolean} pick @returns {string} */
+      const ids = (pick) => evidence.shots.filter(pick).slice(0, 8).map((e) => e.shot).join(", ");
+      if (t.unreviewed) visual.push({ code: "visual.unreviewed", severity: "block", message: msg("visual.unreviewed", { chapter: c.id, count: t.unreviewed, placed: t.placed }), target: `s5:${c.id}`, note: `These placed pictures have no recorded verdict that they show the line over them: ${ids((/** @type {any} */ e) => e.review.verdict === "UNREVIEWED")}. Run the eyes again for this chapter, or replace each picture with one they can read. An unchecked picture is never released.` });
+      if (t.rejected) visual.push({ code: "visual.rejected", severity: "block", message: msg("visual.rejected", { chapter: c.id, count: t.rejected }), target: `s5:${c.id}`, note: `These pictures were refused by their own critic and still sit in the cut: ${ids((/** @type {any} */ e) => e.review.verdict === "REJECTED")}. Re-pick each shot from the next candidates, or make it a designed card.` });
+      if (t.notFree + t.rightsIncomplete) visual.push({ code: "visual.licence", severity: "block", message: msg("visual.licence", { chapter: c.id, count: t.notFree + t.rightsIncomplete }), target: `s5:${c.id}`, note: `These placed pictures have no complete free-licence record: ${ids((/** @type {any} */ e) => e.rights.verdict !== "FREE")}. Keep the licence id, the item's own page, the media file's URL and the creator (when a credit is required) for every picture, or use another picture.` });
+      if (t.eraMismatch) visual.push({ code: "visual.eraMismatch", severity: "block", message: msg("visual.eraMismatch", { chapter: c.id, count: t.eraMismatch }), target: `s5:${c.id}`, note: `These historical shots use a picture whose era score says it looks modern: ${ids((/** @type {any} */ e) => e.era.verdict === "MISMATCH")}. Use an archival picture or footage of that period, or mark the shot as a modern reconstruction.` });
+      if (t.eraUnknown) visual.push({ code: "visual.eraUnknown", severity: "note", message: msg("visual.eraUnknown", { chapter: c.id, count: t.eraUnknown, placed: t.placed }) });
+      if (t.placeUnknown) visual.push({ code: "visual.placeUnknown", severity: "note", message: msg("visual.placeUnknown", { chapter: c.id, count: t.placeUnknown, placed: t.placed }) });
+      visual.push({ code: "visual.verified", severity: "note", message: msg("visual.verified", { chapter: c.id, count: t.verified, placed: t.placed }) });
       const bad = list.filter((/** @type {any} */ s) => s.status === "found" && !(s.pick && FREE_LICENCES.includes(String(s.pick.licence?.licenseId ?? "")) && s.pick.sourcePageUrl));
       if (bad.length) rights.push({ code: "rights.unlicensed", severity: "block", message: msg("rights.unlicensed", { chapter: c.id, count: bad.length, ids: bad.slice(0, 8).map((/** @type {any} */ s) => `${s.scene}-${s.shot}`).join(", ") }) });
     }
     if (!mediaFiles.length) visual.push({ code: "visual.none", severity: "block", message: msg("visual.none") });
+    const evidence = mediaEvidence(evidenceChapters);
     const s7 = (await store.get("s7.md")) ?? "";
     const credits = pictureCredits(mediaFiles).split("\n").filter(Boolean);
     const uncredited = credits.filter((line) => !s7.includes(line));
@@ -776,7 +797,7 @@ export async function reviewRun({ store, film }) {
     const own = Object.keys((await readJson(store, "pictures.json")) ?? {}).length;
     if (own) rights.push({ code: "rights.owner", severity: "note", message: msg("rights.owner", { count: own }) });
     if (film.allowAi) rights.push({ code: "rights.ai", severity: "note", message: msg("rights.ai") });
-    gates.push(gate("visual", visual, { shots, missing }));
+    gates.push(gate("visual", visual, { shots, missing, placed: evidence.totals.placed, verified: evidence.totals.verified, unreviewed: evidence.totals.unreviewed, rejected: evidence.totals.rejected, licenceIncomplete: evidence.totals.notFree + evidence.totals.rightsIncomplete, eraMismatch: evidence.totals.eraMismatch, eraUnknown: evidence.totals.eraUnknown, placeUnknown: evidence.totals.placeUnknown, byChapter: evidence.byChapter }));
     gates.push(gate("rights", rights, { credits: credits.length, uncredited: uncredited.length, ownPictures: own }));
   }
 
@@ -886,7 +907,7 @@ export function masterGate(report, o = {}) {
   /** @type {string[]} */
   const warnings = Array.isArray(report.warnings) ? report.warnings.map(String) : [];
   // A picture or voice that failed, black the script did not ask for, or a voice cut short is a defect; a missing music cue is not.
-  const serious = warnings.filter((w) => /could not be (downloaded|drawn|measured)|BLANK SHOTS|Black picture|s cut\.|normalisation failed/i.test(w));
+  const serious = warnings.filter((w) => /could not be (downloaded|drawn|measured)|BLANK SHOTS|CARD SHARE|Black picture|s cut\.|normalisation failed/i.test(w));
   if (serious.length) f.push({ code: "master.warnings", severity: "block", message: msg("master.warnings", { count: serious.length, first: serious[0].slice(0, 200) }) });
   else if (warnings.length) f.push({ code: "master.warnings", severity: "note", message: msg("master.warnings", { count: warnings.length, first: warnings[0].slice(0, 200) }) });
   return gate("master", f, { lufs: m?.integratedLufs ?? null, truePeak: m?.truePeakDbtp ?? null, voiced: report.voicedScenes, narrated: report.narratedScenes, warnings: warnings.length });

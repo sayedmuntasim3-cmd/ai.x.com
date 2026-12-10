@@ -30,6 +30,8 @@
  * --media, free licensed pictures from the keyless archives (network).
  * Quran: the adab guard's problems and gaps instead.
  */
+import { tagSentences } from "../engine/src/sentence-tags.mjs";
+import { chooseVisualTypes } from "../engine/src/director-types.mjs";
 import { archiveTally, sourcesLine } from "../engine/src/open-archives.mjs";
 import { timedCachedFetch } from "../render/search-cache.mjs";
 import { normalizeMemory } from "../render/picture-memory.mjs";
@@ -38,6 +40,7 @@ import { checkJit } from "../engine/src/jit-context.mjs";
 import { identifyMotif, motifPlacements } from "../engine/src/progress-motif.mjs";
 import { execFile } from "node:child_process";
 import { open, mkdir, readFile, readdir, writeFile, stat } from "node:fs/promises";
+import { createHash } from "node:crypto";
 import { basename, join, resolve } from "node:path";
 import { promisify } from "node:util";
 import { createRecordingAnalyzer } from "../engine/src/loudness.mjs";
@@ -52,11 +55,13 @@ import { directQuranFilm, shotTable } from "../engine/src/quran-director.mjs";
 import { voiceSpans } from "../engine/src/voice-analyze.mjs";
 import { decodeWav } from "../engine/src/wav.mjs";
 import { applyCrewGraphics, crewLine } from "../engine/src/research-crew.mjs";
+import { claimLedger, claimLedgerMarkdown } from "../engine/src/claim-ledger.mjs";
 import { withPackMechanism, PACK_MECH } from "../render/graphics/pack-mechanism.mjs";
 import { planVoiceVisuals, quranVisualAdabGuard, respellNames, voiceScore, withMusic } from "../engine/src/voice-visuals.mjs";
 import { checkShotScript, scriptToShotScript, scriptsForTopic } from "../engine/src/shot-script.mjs";
-import { packProvider, topicPackForQuery } from "../engine/src/topic-packs.mjs";
+import { packFileFor, packProvider, topicPackForQuery } from "../engine/src/topic-packs.mjs";
 import { topicLockFor } from "../engine/src/topic-lock.mjs";
+import { assetOnTopic, bankIndexUrl, bankManifestUrl, bankMediaResult, topicForQuery } from "../engine/src/topic-banks.mjs";
 import { runAutopilot, draftMessage } from "../engine/src/autopilot.mjs";
 import { DESIGNED_TYPES, GENRE_RHYTHM, auditVoiceFilm, directEdit, planBeats, planShots, worldBrief } from "../engine/src/shot-plan.mjs";
 import { calibratedDoctrine, emptyLedger, ledgerGenre, parseLedger, rhythmFrom } from "../engine/src/craft-memory.mjs";
@@ -71,6 +76,8 @@ import { crewMarkdown, runVoiceCrew, voicePanel } from "../engine/src/voice-crew
 import { kitMarkdown } from "../engine/src/upload-kit.mjs";
 import { repairDecision, repairReport } from "../engine/src/voice-repair.mjs";
 import { bossReviewMarkdown, bossReviewRound } from "../engine/src/voice-boss.mjs";
+import { snapShots } from "../engine/src/sync-snap.mjs";
+import { scoreFilm, filmScoreMarkdown } from "../engine/src/film-score.mjs";
 import { applyHolding, holdMarkdown } from "../engine/src/holding.mjs";
 import { holdingCurve, holdingVerdict } from "../engine/src/retention-proxy.mjs";
 import { checkLoops, formatLedger, identifyLoops } from "../engine/src/open-loops.mjs";
@@ -286,22 +293,59 @@ export async function cutSlice(o) {
  * in the film's coverage, never hidden. ZUPONA_BRAIN_STOP=on keeps the old stop-and-resume behaviour.
  * @param {any} model @returns {any}
  */
-export function neverStopBrain(model) {
+export function neverStopBrain(model, o = {}) {
   if (!model) return model;
   /** @type {{ stage: string, reason: string }[]} */
   const codeStages = [];
+  /** Every failed attempt, said out loud (E5): a stage never drops to code without a line here. @type {{ stage: string, status: number|null, reason: string, retried: number }[]} */
+  const failures = [];
+  /** Answers served from the disk cache (E5). @type {{ stage: string }[]} */
+  const cacheHits = [];
+  const retries = o.retries ?? 2;
+  const sleep = o.sleep ?? ((/** @type {number} */ ms) => new Promise((r) => setTimeout(r, ms)));
+  /** @type {Record<string, any>} */
+  let cache = {};
+  let cacheLoaded = false;
+  const loadCache = async () => {
+    if (cacheLoaded) return;
+    cacheLoaded = true;
+    if (o.cacheFile) { try { cache = JSON.parse(await readFile(o.cacheFile, "utf8")); } catch { cache = {}; } }
+  };
+  const keyOf = (/** @type {any} */ req) => createHash("sha1").update(JSON.stringify([req?.stage, req?.system, req?.messages, req?.maxTokens, req?.temperature, req?.jsonSchema ?? null])).digest("hex");
   let spent = "";
   const wrapped = Object.create(model);
   wrapped.codeStages = codeStages;
+  wrapped.failures = failures;
+  wrapped.cacheHits = cacheHits;
   wrapped.call = async (/** @type {any} */ req) => {
     const stage = String(req?.stage ?? "");
     if (spent) { codeStages.push({ stage, reason: spent }); throw Object.assign(new Error(`The free brains' day is used up; this stage finishes in code. ${spent}`), { status: 429 }); }
-    try { return await model.call(req); } catch (e) {
-      const err = /** @type {any} */ (e);
-      if (!err?.daily) throw e;
-      spent = String(err.message ?? e).slice(0, 160);
-      codeStages.push({ stage, reason: spent });
-      throw Object.assign(new Error(`The free brains' day is used up; this stage finishes in code. ${spent}`), { status: 429 });
+    await loadCache();
+    const key = keyOf(req);
+    if (o.cacheFile && cache[key]) { cacheHits.push({ stage }); return cache[key]; }
+    for (let attempt = 0; ; attempt += 1) {
+      try {
+        const reply = await model.call(req);
+        if (o.cacheFile && reply?.text) {
+          cache[key] = { text: reply.text, stopReason: reply.stopReason, model: reply.model, usage: reply.usage };
+          try { await writeFile(o.cacheFile, JSON.stringify(cache)); } catch { /* a cache that cannot be saved costs nothing but the saving */ }
+        }
+        return reply;
+      } catch (e) {
+        const err = /** @type {any} */ (e);
+        if (err?.daily) {
+          spent = String(err.message ?? e).slice(0, 160);
+          codeStages.push({ stage, reason: spent });
+          failures.push({ stage, status: err.status ?? null, reason: spent, retried: attempt });
+          throw Object.assign(new Error(`The free brains' day is used up; this stage finishes in code. ${spent}`), { status: 429 });
+        }
+        // A busy minute (429) or a server hiccup (5xx) is waited out and asked again; a prompt that is too big or a
+        // refused request is not (asking again cannot change the answer).
+        const busy = err?.status === 429 || err?.status >= 500;
+        if (busy && !err?.tooLarge && attempt < retries) { await sleep(2000 * 3 ** attempt); continue; }
+        failures.push({ stage, status: err?.status ?? null, reason: String(err?.message ?? e).slice(0, 160), retried: attempt });
+        throw e;
+      }
     }
   };
   return wrapped;
@@ -315,7 +359,7 @@ export function neverStopBrain(model) {
  */
 export function voiceBrain(env, o = {}) {
   const r = voiceBrainRaw(env, o);
-  return String(env.ZUPONA_BRAIN_STOP ?? "").toLowerCase() === "on" ? r : { ...r, model: neverStopBrain(r.model) };
+  return String(env.ZUPONA_BRAIN_STOP ?? "").toLowerCase() === "on" ? r : { ...r, model: neverStopBrain(r.model, { cacheFile: o.cacheFile }) };
 }
 
 /** @param {Record<string, string | undefined>} env @param {{ fetch?: typeof fetch }} [o] @returns {{ model: any, kind: string, refused?: boolean }} */
@@ -666,10 +710,31 @@ export async function pictures(o) {
   // BIG-14 Part 3: when the topic matches a verified topic pack, the pack's shot script, pictures, numbers and
   // presets answer before any network search. Log it so a run shows where its pictures came from.
   let topicPack = null;
+  /** @type {any} */
+  let topicLockSource = null;
+  // D1: the film's own topic bank is full (>= 40 real pictures) before any picture is chosen; a script with no pack gets a seed from its own names.
+  if (o.media && process.env.ZUPONA_BANK_REFRESH !== "off") {
+    try {
+      const { ensureTopicBank } = await import("../scripts/bank-for-film.mjs");
+      const text = (u.scenes ?? []).map((/** @type {any} */ s) => String(s?.narration ?? s?.text ?? "")).filter(Boolean).join(" ");
+      const bank = await ensureTopicBank({ text, topic: String(o.topic ?? ""), out: o.out, log: (line) => console.log("- " + line) });
+      await writeFile(join(o.out, "bank-gate.json"), JSON.stringify(bank, null, 1));
+    } catch (e) { console.log("- bank refresh skipped: " + (/** @type {any} */ (e)?.message ?? e)); }
+  }
   if (o.topic) {
     const tp = topicPackForQuery(String(o.topic));
     if (tp) {
-      try { topicPack = JSON.parse(await readFile(new URL(`../engine/data/topic-packs/${tp.slug}.json`, import.meta.url), "utf8")); } catch { topicPack = null; }
+      // The index slug and the pack's file name can differ ("hyatt-regency-walkway-collapse" in the index, hyatt-regency-walkway.json on disk):
+      // run 47730197818 found no pack for that reason, so its pictures, mechanism animation and topic lock never ran. A file whose slug starts
+      // the index slug (or the other way round) is the same topic.
+      try {
+        const dir = new URL("../engine/data/topic-packs/", import.meta.url);
+        const names = (await readdir(dir)).filter((f) => f.endsWith(".json") && f !== "index.json").map((f) => f.slice(0, -5));
+        const file = packFileFor(names, String(tp.slug));
+        if (file) topicPack = JSON.parse(await readFile(new URL(`${file}.json`, dir), "utf8"));
+      } catch { topicPack = null; }
+      // No pack file at all: the topic's own name and aliases still lock the picture search (engine/src/topic-lock.mjs).
+      if (!topicPack) topicLockSource = { title: tp.name, shotScript: { aliases: tp.aliases ?? [] } };
     }
   }
   if (topicPack) {
@@ -693,10 +758,24 @@ export async function pictures(o) {
   const picturesStarted = Date.now();
   const r = resume?.pictures
     ? { markdown: resume.pictures.markdown, plan: resume.pictures.saved?.plan ?? [], findings: resume.pictures.saved?.findings ?? [], messages: [], brainUsed: true, changedByBrain: resume.pictures.saved?.changedByBrain ?? [], media: resume.pictures.saved?.media ?? null, chapterMedia: resume.pictures.chapterMedia ?? null, pictures: resume.pictures.saved?.pictures ?? null, refusals: resume.pictures.saved?.refusals ?? null }
-    : await retryOnce("pictures", () => planVoiceVisuals({ lock: topicLockFor(topicPack, PACK_MECH), brain, scenes: u.scenes, structure: u.structure, topic: o.topic, worldNote: worldBrief(director.world), shotScripts: scripts, providers: o.media ? [...(topicPack ? [packProvider(topicPack)] : []), ...mediaProviders({ pexelsKey: process.env.PEXELS_API_KEY || undefined, pixabayKey: process.env.PIXABAY_API_KEY || (process.env.ZUPONA_STOCK_RELAY ? "relay" : undefined), smithsonianKey: process.env.SMITHSONIAN_API_KEY || undefined, archiveEnv: archiveKeys(process.env), bank: { filmText: o.topic }, fetch: searchNet.fetch })] : [], reachable: o.media ? fileReachable : undefined, concurrency: Number(process.env.ZUPONA_MEDIA_CONCURRENCY) || 1, log: (line) => console.log("- " + line) }), { log: (line) => console.log("- " + line) });
+    : await retryOnce("pictures", () => planVoiceVisuals({ lock: topicLockFor(topicPack ?? topicLockSource, PACK_MECH, o.topic), brain, scenes: u.scenes, structure: u.structure, topic: o.topic, worldNote: worldBrief(director.world), shotScripts: scripts, providers: o.media ? [...(topicPack ? [packProvider(topicPack)] : []), ...mediaProviders({ pexelsKey: process.env.PEXELS_API_KEY || undefined, pixabayKey: process.env.PIXABAY_API_KEY || (process.env.ZUPONA_STOCK_RELAY ? "relay" : undefined), smithsonianKey: process.env.SMITHSONIAN_API_KEY || undefined, archiveEnv: archiveKeys(process.env), bank: { filmText: o.topic }, fetch: searchNet.fetch })] : [], reachable: o.media ? fileReachable : undefined, concurrency: Number(process.env.ZUPONA_MEDIA_CONCURRENCY) || 1, log: (line) => console.log("- " + line) }), { log: (line) => console.log("- " + line) });
   if (!resume?.pictures) await writeFile(join(o.out, "pictures.md"), r.markdown + "\n");
   // J2: the topic lock travels with the run, so the renderer refuses an off-topic picture that reached the timeline by any other road (spares, held repeats, own media search).
-  { const lock = topicLockFor(topicPack, PACK_MECH); if (lock) await writeFile(join(o.out, "topic-lock.json"), JSON.stringify(lock, null, 1)); }
+  { const lock = topicLockFor(topicPack ?? topicLockSource, PACK_MECH, o.topic); if (lock) await writeFile(join(o.out, "topic-lock.json"), JSON.stringify(lock, null, 1)); }
+  // The topic's own bank (the report's figures, real photographs), whole: the renderer fills a shot that has no picture from it before any card is drawn.
+  if (o.media && o.topic) {
+    try {
+      const idx = await (await fetch(bankIndexUrl())).json();
+      const bt = topicForQuery(idx, String(o.topic));
+      if (bt) {
+        const man = await (await fetch(bankManifestUrl(bt.id))).json();
+        const assets = (Array.isArray(man?.assets) ? man.assets : []).filter((/** @type {any} */ a) => assetOnTopic(a, bt.id) && a?.aiGenerated !== true && a?.kind !== "ai-illustration"); // an AI illustration never fills a gap as archive (owner-library.mjs)
+        const list = assets.map((/** @type {any} */ a) => bankMediaResult(a, { topic: bt.id })).filter((/** @type {any} */ r) => r.mediaUrl && r.mediaType === "image").map((/** @type {any} */ r) => ({ url: r.mediaUrl, still: true, title: r.title, caption: r.caption, source: "topic-bank", sourcePageUrl: r.sourcePageUrl, licence: r.license ?? r.licence?.name ?? null }));
+        await writeFile(join(o.out, "topic-bank.json"), JSON.stringify(list, null, 1));
+        console.log(`topic bank: ${list.length} pictures of ${bt.id} kept for the renderer`);
+      }
+    } catch (e) { console.log("- topic bank list skipped: " + (/** @type {any} */ (e)?.message ?? e)); }
+  }
   // The sources line is only a log line: it must never stop a film (r.media.shots can be a count, not a list).
   if (!resume?.pictures) { try { const ms = r.media?.shots; console.log(sourcesLine(archiveTally(), (Array.isArray(ms) ? ms : []).map((/** @type {any} */ x) => x?.pick))); } catch (e) { console.log("- sources line skipped: " + (e?.message ?? e)); } }
   if (!resume?.pictures) { await searchNet.writeTiming(join(o.out, "search-timing.json")); const sn = searchNet.summary(); console.log(`pictures step: ${Math.round((Date.now() - picturesStarted) / 1000)} s, ${sn.calls} search calls (${sn.cached} from the disk cache)`); }
@@ -712,11 +791,29 @@ export async function pictures(o) {
   // The research crew (engine/src/research-crew.mjs): exact queries already went into the picture plan; a number, place or
   // mechanism it found may turn ONE shot of a scene into a kit graphic. run/research-crew.json keeps what it found.
   if (r.crew && !resume?.shots) {
+    // E1: every sentence tagged (people, places, dates, numbers, objects, mechanism, emotion) and its numbers checked
+    // against the topic pack; stored here for the search, the graphics and the lower-thirds.
+    const sentenceTags = tagSentences(u.scenes, r.crew.scenes.map((c) => ({ sc: c.sc, seeables: /** @type {any} */ (c).tags ?? c.seeables })), topicPack ?? null);
+    messages.push(msg("voice.sentenceTags", { tagged: sentenceTags.tagged, sentences: sentenceTags.sentences, pct: Math.round(sentenceTags.share * 100) }));
     // T5: the topic pack's own failure mechanism is drawn on the line that explains it (render/graphics/pack-mechanism.mjs).
-    const g = applyCrewGraphics(plan, withPackMechanism(r.crew.scenes, u.scenes, topicPack?.mechPreset));
+    // E2: a scene the shot script owns keeps its searches, but the places, figures and mechanisms its voice names
+    // still reach the graphics (applyCrewGraphics itself never touches a shot marked scripted).
+    const forGraphics = r.crew.scenes.map((c) => (c.seeables.length ? c : { ...c, seeables: /** @type {any} */ (c).tags ?? [] }));
+    const g = applyCrewGraphics(plan, withPackMechanism(forGraphics, u.scenes, topicPack?.mechPreset));
+    // E2: the director's visual type for every shot (map, number, mechanism, timeline, quote), and what the plan met.
+    const types = chooseVisualTypes(g.shots, sentenceTags.tags);
+    await writeFile(join(o.out, "director-types.json"), JSON.stringify({ ...types, graphicsApplied: g.ids }, null, 1));
     plan.markdown = g.markdown; plan.shots = g.shots;
-    await writeFile(join(o.out, "research-crew.json"), JSON.stringify({ seeables: r.crew.scenes, shotsWithExactQueries: r.crewShots, graphics: g.ids, brainUsed: r.crew.brainUsed, dropped: r.crew.dropped }, null, 1));
+    await writeFile(join(o.out, "research-crew.json"), JSON.stringify({ sentenceTags, seeables: r.crew.scenes, shotsWithExactQueries: r.crewShots, graphics: g.ids, brainUsed: r.crew.brainUsed, dropped: r.crew.dropped }, null, 1));
     messages.push(msg("voice.researchCrew", { line: crewLine(r.crew, r.crewShots, g.graphics) }));
+    // R4 (mission §3.2): the claim ledger. Every number, date and named thing the voice says, where it is said, and
+    // what this run can back it with; a claim with no source is marked for review, never dropped and never rewritten.
+    try {
+      const ledger = claimLedger({ scenes: u.scenes, crew: forGraphics, pack: topicPack ?? null });
+      await writeFile(join(o.out, "claim-ledger.json"), JSON.stringify(ledger, null, 1));
+      await writeFile(join(o.out, "claim-ledger.md"), claimLedgerMarkdown(ledger) + "\n");
+      messages.push(msg("voice.claimLedger", { claims: ledger.checked, supported: ledger.supported + ledger.sourced, review: ledger.needsReview, pct: ledger.share === null ? 0 : Math.round(ledger.share * 100) }));
+    } catch (e) { messages.push(msg("voice.claimLedgerFailed", { reason: String(/** @type {any} */ (e)?.message ?? e).slice(0, 120) })); }
   }
   const lens = plan.shots.map((x) => x.seconds).sort((a, b) => a - b);
   const designed = plan.shots.filter((x) => DESIGNED_TYPES.includes(x.type));
@@ -753,13 +850,16 @@ export async function pictures(o) {
   /** @type {ReturnType<typeof holdingCurve> | null} */
   let curve = null;
   /** @type {ReturnType<typeof holdingVerdict> | null} */
+  // E6: pictures() has no totalSeconds option; reading o.totalSeconds made the holding curve blind (0 points, every score 0)
+  // and the Boss round and the gate judged nothing. The voice's own length is the end of its last scene.
+  const totalSeconds = Number(o.totalSeconds) || Number(u.scenes.at(-1)?.end) || 0;
   let holdVerdict = null;
   if (!resume?.shots) {
     const craft = Object.fromEntries(Object.entries(doctrine.targets ?? {}).map(([k, v]) => [k, /** @type {any} */ (v)?.value ?? v]));
     const chapters = /** @type {{ at: number, title: string }[]} */ (crew?.packaging?.kit?.chapters ?? []).filter((c) => Number.isFinite(Number(c?.at)));
-    hold = applyHolding({ shots: plan.shots, scenes: u.scenes, promise: crew?.packaging?.title ?? o.topic ?? "", chapters, targets: craft, durationSeconds: o.totalSeconds, topic: o.topic });
+    hold = applyHolding({ shots: plan.shots, scenes: u.scenes, promise: crew?.packaging?.title ?? o.topic ?? "", chapters, targets: craft, durationSeconds: totalSeconds, topic: o.topic });
     if (hold.changes.length) plan.shots = hold.shots;
-    curve = holdingCurve({ shots: plan.shots, durationSeconds: o.totalSeconds });
+    curve = holdingCurve({ shots: plan.shots, durationSeconds: totalSeconds });
     holdVerdict = holdingVerdict(curve);
     await writeFile(join(o.out, "hold-rules.json"), JSON.stringify({ targets: hold.targets, changes: hold.changes, skipped: hold.skipped, unpaid: hold.unpaid, rules: hold.rules }, null, 1));
     await writeFile(join(o.out, "hold-rules.md"), holdMarkdown(hold) + "\n");
@@ -772,7 +872,7 @@ export async function pictures(o) {
   // and the curve is measured again on the re-planned shots so the gate sees the film that will really render.
   if (crew && !resume?.shots) {
     try {
-      const boss = await bossReviewRound({ shots: plan.shots, scenes: u.scenes, markdown: plan.markdown, panel: crew.panel, qa, place: crew.shotFindings, script: crew.agents.filter((/** @type {any} */ a) => a.findings?.length), genre: director.genre, rhythm, hook: plan.hook, brain, rePanel: (/** @type {any[]} */ shots) => voicePanel({ brain, scenes: u.scenes, shots, topic: o.topic }), store: dirStore(o.out), log: (line) => console.log("- " + line), hold: curve, holdAfter: (/** @type {any[]} */ shots) => holdingCurve({ shots, durationSeconds: o.totalSeconds }) });
+      const boss = await bossReviewRound({ shots: plan.shots, scenes: u.scenes, markdown: plan.markdown, panel: crew.panel, qa, place: crew.shotFindings, script: crew.agents.filter((/** @type {any} */ a) => a.findings?.length), genre: director.genre, rhythm, hook: plan.hook, brain, rePanel: (/** @type {any[]} */ shots) => voicePanel({ brain, scenes: u.scenes, shots, topic: o.topic }), store: dirStore(o.out), log: (line) => console.log("- " + line), hold: curve, holdAfter: (/** @type {any[]} */ shots) => holdingCurve({ shots, durationSeconds: totalSeconds }) });
       if (boss.changes.length) {
         plan.shots = boss.shots; plan.markdown = boss.markdown; plan.hook = boss.hook;
         crew.panel = boss.panel ?? crew.panel;
@@ -787,7 +887,7 @@ export async function pictures(o) {
       // The curve on the shots the round left: this is the film the gate will judge.
       if (boss.changes.length) {
         if (hold) hold.shots = plan.shots;
-        curve = holdingCurve({ shots: plan.shots, durationSeconds: o.totalSeconds });
+        curve = holdingCurve({ shots: plan.shots, durationSeconds: totalSeconds });
         holdVerdict = holdingVerdict(curve);
       }
     } catch (e) {
@@ -799,7 +899,7 @@ export async function pictures(o) {
   // BIG-8 part 3: the predicted holding curve every 5 s, its verdict, and the gate's own reason in both
   // languages. The release gate reads this file; after upload the real retention replaces the prediction.
   if (curve && holdVerdict) {
-    await writeFile(join(o.out, "hold.json"), JSON.stringify({ at: new Date().toISOString(), windowSeconds: curve.windowSeconds, durationSeconds: o.totalSeconds, first30: curve.first30, midpoint: curve.midpoint, end: curve.end, min: curve.min, minimum: curve.minimum, target: holdVerdict.target, ok: holdVerdict.ok, below: holdVerdict.below, points: curve.points, standards: "house (YouTube retention is private; real retention replaces it after upload)" }, null, 1));
+    await writeFile(join(o.out, "hold.json"), JSON.stringify({ at: new Date().toISOString(), windowSeconds: curve.windowSeconds, durationSeconds: totalSeconds, first30: curve.first30, midpoint: curve.midpoint, end: curve.end, min: curve.min, minimum: curve.minimum, target: holdVerdict.target, ok: holdVerdict.ok, below: holdVerdict.below, points: curve.points, standards: "house (YouTube retention is private; real retention replaces it after upload)" }, null, 1));
     planMessages.push(msg("hold.curve", { first30: curve.first30, first30Target: holdVerdict.target.first30, midpoint: curve.midpoint, midpointTarget: holdVerdict.target.midpoint, ok: holdVerdict.ok }));
   }
   // The loop ledger (engine/src/open-loops.mjs): every question or stake the voice opens and where it is paid; the shot
@@ -812,7 +912,12 @@ export async function pictures(o) {
     // against the word it belongs to, with the owner's recording as the clock. Its findings reach the Boss round
     // and the critic through agents-plan.json: a release where more than 5 % are late is blocked and retimed.
     const words = u.scenes.flatMap((/** @type {any} */ s) => s.words ?? []);
+    // E4: a cut in a pause between words, or a number card before the number is said, is moved onto its word first
+    // (engine/src/sync-snap.mjs); the audit then measures the film as it will be cut.
+    const snapped = snapShots(plan.shots, words);
+    if (snapped.moved) plan.shots = snapped.shots;
     const sync = syncAudit({ words, shots: plan.shots });
+    await writeFile(join(o.out, "sync-snap.json"), JSON.stringify({ moved: snapped.moved, numbersMoved: snapped.numbersMoved }, null, 1));
     await writeFile(join(o.out, "sync-audit.json"), JSON.stringify(sync, null, 1));
     planMessages.push(msg("voice.sync", { checked: sync.checked, share: sync.share === null ? "n/a" : Math.round((sync.share ?? 0) * 1000) / 10, late: sync.checked - sync.within, limit: sync.withinSeconds }));
     // The attention curve (BIG-5 part 4, engine/src/retention-proxy.mjs): 5-second windows scored on the picture,
@@ -1061,7 +1166,7 @@ async function main() {
       if (!understanding.ok) process.exit(1);
     }
     const adab = ["strict", "nature", "people-distant"].includes(String(args.adab)) ? /** @type {any} */ (args.adab) : "strict";
-    const vb = voiceBrain(process.env);
+    const vb = voiceBrain(process.env, { cacheFile: String(process.env.ZUPONA_BRAIN_CACHE ?? "").toLowerCase() === "off" ? undefined : join(out, "brain-cache.json") });
     if (vb.refused) console.log("- " + msg("voice.paidBrainRefused")[lang]);
     else if (vb.model) console.log(`- Brain: ${vb.kind}`);
     // The ledger (--ledger, default out/craft-ledger.json): read here; this film is added to it after the render,
@@ -1092,7 +1197,10 @@ async function main() {
     const onCode = /** @type {any} */ (vb.model)?.codeStages;
     if (Array.isArray(onCode)) {
       const stages = [...new Set(onCode.map((x) => x.stage))];
-      await writeFile(join(out, "brain-coverage.json"), JSON.stringify({ ranOnCode: stages, calls: onCode }, null, 1));
+      const wm = /** @type {any} */ (vb.model);
+      await writeFile(join(out, "brain-coverage.json"), JSON.stringify({ ranOnCode: stages, calls: onCode, failures: wm?.failures ?? [], cacheHits: wm?.cacheHits ?? [] }, null, 1));
+      if ((wm?.failures ?? []).length) console.log(`! Brain failures (each stage that fell back to code is listed): ${wm.failures.map((/** @type {any} */ f) => `${f.stage} ${f.status ?? ""} after ${f.retried} retr${f.retried === 1 ? "y" : "ies"}`).join(", ")}`);
+      if ((wm?.cacheHits ?? []).length) console.log(`- Brain answers served from the disk cache: ${wm.cacheHits.length}.`);
       if (stages.length) console.log(`- Ran on code, not on a brain (the free brains' day was used up): ${stages.join(", ")}. The film is finished with the code fallbacks; quality is lower on these stages.`);
       else console.log("- Every brain stage ran on a free brain.");
     }
@@ -1102,9 +1210,16 @@ async function main() {
     // scores the result and, if it is still below 8/10, delivers the film as a Draft with the 3 biggest
     // reasons in both languages.
     try {
-      let holdScore = 70;
-      try { const hv = JSON.parse(await readFile(join(out, "hold.json"), "utf8")); if (hv?.ok) holdScore = 85; } catch { /* no hold record: score stays 70 */ }
-      const ap = await runAutopilot({ score: () => holdScore, fixes: [], reasons: () => ["score below the 8/10 floor", "see the film's report for the biggest gap"], onRound: (r) => console.log(`- autopilot round ${r.round}: ${r.before} -> ${r.after}`) });
+      // E6: the score is the film's own measured one (engine/src/film-score.mjs), never a fixed 70 or 85. Ready is 8/10.
+      /** @type {Record<string, any>} */
+      const measured = {};
+      for (const n of await readdir(out)) if (n.endsWith(".json")) { try { measured[n] = JSON.parse(await readFile(join(out, n), "utf8")); } catch { /* a half-written file is not evidence */ } }
+      const fs = scoreFilm(measured);
+      await writeFile(join(out, "film-score.json"), JSON.stringify(fs, null, 1));
+      await writeFile(join(out, "film-score.md"), filmScoreMarkdown(fs));
+      console.log(`- Film score: ${fs.score === null ? "not measurable" : `${fs.score}/10`} from ${fs.measured} measured parts; weakest: ${fs.weakest.map((w) => `${Math.floor(w.at / 60)}:${String(Math.round(w.at % 60)).padStart(2, "0")} ${w.kind}`).join(", ") || "none"}.`);
+      const holdScore = fs.score === null ? 0 : Math.round(fs.score * 10);
+      const ap = await runAutopilot({ score: () => holdScore, fixes: [], reasons: () => fs.behind.length ? fs.behind.slice(0, 3) : ["score below the 8/10 floor", "see the film's report for the biggest gap"], onRound: (r) => console.log(`- autopilot round ${r.round}: ${r.before} -> ${r.after}`) });
       if (ap.draft) {
         const dm = draftMessage(ap.reasons);
         console.log(`- ${dm.en}`);

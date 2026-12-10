@@ -18,6 +18,8 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { cleared, gateMessage, masterGate } from "../engine/src/bossism.mjs";
+import { EXACT_PICTURE_FLOOR } from "../engine/src/picture-engine.mjs";
+import { filmMotion, motionMessage } from "../engine/src/film-motion.mjs";
 import { say } from "../engine/src/messages.mjs";
 
 /** @param {string} file @returns {Promise<number | null>} seconds, from the file itself */
@@ -41,7 +43,28 @@ const both = (m) => `${say(m, "en")}\n${say(m, "bn")}`;
  */
 export async function main(argv, deps = {}) {
   const print = deps.print ?? ((/** @type {string} */ l) => console.log(l));
-  const { values } = parseArgs({ args: argv, options: { api: { type: "string" }, id: { type: "string" }, run: { type: "string" }, report: { type: "string" }, file: { type: "string" } } });
+    const { values } = parseArgs({ args: argv, options: { api: { type: "string" }, id: { type: "string" }, run: { type: "string" }, report: { type: "string" }, file: { type: "string" }, evidence: { type: "string" } } });
+
+  // M3/M6: the media evidence of the film, checked as a release requirement of its own. The file is written
+  // by the picture step (render/asset-rank/rerank.mjs). A missing file is BLOCKED, never a pass: a film whose
+  // pictures were never counted has not shown that they are verified.
+  if (values.evidence) {
+    if (!existsSync(values.evidence)) {
+      print(`BLOCKED: no media evidence file at ${values.evidence}, so no chosen picture is shown to be verified.\nব্লকড: ${values.evidence} ফাইলে ছবির কোনো প্রমাণ নেই, তাই কোনো বাছাই করা ছবি যাচাই করা বলে প্রমাণিত নয়।`);
+      return 1;
+    }
+    const doc = JSON.parse(readFileSync(values.evidence, "utf8"));
+    const t = doc?.totals ?? null;
+    if (!t || !Number.isFinite(Number(t.placed))) {
+      print(`BLOCKED: the media evidence file has no counts, so nothing was measured.\nব্লকড: ছবির প্রমাণ ফাইলে কোনো গণনা নেই, তাই কিছুই মাপা হয়নি।`);
+      return 1;
+    }
+    const licence = Number(t.notFree ?? 0) + Number(t.rightsIncomplete ?? 0);
+    const failed = Number(t.unreviewed ?? 0) + Number(t.rejected ?? 0) + licence + Number(t.eraMismatch ?? 0);
+    print(both({ code: failed || !t.placed ? "media.evidenceBlocked" : "media.evidencePassed", params: { failed, placed: t.placed, verified: t.verified ?? 0, unreviewed: t.unreviewed ?? 0, rejected: t.rejected ?? 0, licence, era: t.eraMismatch ?? 0 } }));
+    for (const line of Array.isArray(doc.lines) ? doc.lines : []) print(line);
+    return failed || !t.placed ? 1 : 0;
+  }
 
   if (values.report) {
     const report = existsSync(values.report) ? JSON.parse(readFileSync(values.report, "utf8")) : null;
@@ -61,15 +84,31 @@ export async function main(argv, deps = {}) {
     const sound = existsSync(soundFile) ? JSON.parse(readFileSync(soundFile, "utf8")) : null;
     const soundBlocked = Boolean(sound && sound.gate && sound.gate.ok === false);
     if (sound) print(both({ code: soundBlocked ? "sound.below" : "sound.pass", params: { score: sound.score ?? "not measured", problems: (sound.gate?.problems ?? []).join("; ") } }));
-    writeFileSync(values.report.replace(/\.report\.json$/, "") + ".master-gate.json", JSON.stringify({ ...g, critic: critic ? { verdict: critic.verdict, measures: critic.measures, ...(critic.craft ? { craft: critic.craft } : {}) } : null, hold: hold ? { ok: hold.ok, first30: hold.first30, midpoint: hold.midpoint, target: hold.target ?? null } : null, measuredSeconds, at: new Date().toISOString() }, null, 1));
+    // B1: the motion grammar of the finished film. No shot over 6 s, every still moves its own way, a pattern break at
+    // least every 30 s, and the cold open's strongest moment and sound hit before the title. The timeline is the
+    // film's own record, written beside the report; a film without one says so and is not held for it.
+    const timelineFile = values.report.replace(/\.report\.json$/, ".timeline.json");
+    const timeline = existsSync(timelineFile) ? JSON.parse(readFileSync(timelineFile, "utf8")) : null;
+    const motion = timeline ? filmMotion(timeline.video ?? [], { captions: timeline.captions ?? [], sfx: timeline.sfx ?? [] }) : null;
+    const motionBlocked = Boolean(motion && motion.misses.length);
+    if (motion) print(motionMessage(motion));
+    // C3: the picture matches the word. Below 80% of picture shots sharing a word with the words under them, the
+    // film is held; the timeline's own plan wrote the number (engine/src/word-lower-thirds.mjs).
+    const wordMatch = timeline?.wordMatch ?? null;
+    const wordsBlocked = Boolean(wordMatch && wordMatch.ok === false);
+    if (wordMatch) print(`${wordMatch.matched} of ${wordMatch.shots} shots show a word they speak (${wordMatch.share}%, floor ${wordMatch.floor}%): ${wordMatch.ok ? "pass" : "BLOCK"}\n${wordMatch.matched}/${wordMatch.shots} শট নিজের কথার সাথে মেলে (${wordMatch.share}%, ন্যূনতম ${wordMatch.floor}%)।`);
+    writeFileSync(values.report.replace(/\.report\.json$/, "") + ".master-gate.json", JSON.stringify({ ...g, critic: critic ? { verdict: critic.verdict, measures: critic.measures, ...(critic.craft ? { craft: critic.craft } : {}) } : null, hold: hold ? { ok: hold.ok, first30: hold.first30, midpoint: hold.midpoint, target: hold.target ?? null } : null, motion: motion ? { ok: motion.ok, longestShotSeconds: motion.longestShotSeconds, longestStillSeconds: motion.longestStillSeconds, stillsWithMotionShare: motion.stillsWithMotionShare, patternBreaksPerMinute: motion.patternBreaksPerMinute, maxPatternGapSeconds: motion.maxPatternGapSeconds, coldOpen: motion.coldOpen, misses: motion.misses } : null, words: wordMatch ? { ok: wordMatch.ok, share: wordMatch.share, matched: wordMatch.matched, shots: wordMatch.shots, floor: wordMatch.floor, lowerThirds: wordMatch.lowerThirds, maps: wordMatch.maps } : null, measuredSeconds, status: g.verdict !== "block" && critic?.verdict !== "block" && !holdBlocked && !soundBlocked && !motionBlocked && !wordsBlocked ? "released" : "draft", at: new Date().toISOString() }, null, 1));
     if (hold) print(both({ code: holdBlocked ? "hold.below" : "hold.pass", params: { first30: hold.first30, first30Target: hold.target?.first30 ?? 70, midpoint: hold.midpoint, midpointTarget: hold.target?.midpoint ?? 50 } }));
     for (const f of g.findings) print(`${f.severity.toUpperCase()}: ${both(f.message)}`);
     for (const f of critic?.findings ?? []) print(`${f.severity.toUpperCase()} ${f.code}: ${f.en}\n${f.bn}`);
     if (critic) print(`Critic: ${String(critic.verdict).toUpperCase()}\nক্রিটিক: ${critic.verdict === "pass" ? "পাস" : "ব্লক"}`);
     // The Craft Ledger's number for this film (0-100 against its genre's calibrated targets): reported, never a block.
     if (critic?.craft) print(both({ code: "craft.index", params: { index: critic.craft.index, filmId: critic.craft.filmId ?? report?.filmId ?? values.id ?? "this film", genre: critic.craft.genre } }));
-    print(both({ code: `gate.${g.verdict === "block" || critic?.verdict === "block" || holdBlocked || soundBlocked ? "block" : "pass"}`, params: { gate: "master" } }));
-    return g.verdict === "block" || critic?.verdict === "block" || holdBlocked || soundBlocked ? 1 : 0;
+    const blocked = g.verdict === "block" || critic?.verdict === "block" || holdBlocked || soundBlocked || motionBlocked || wordsBlocked;
+    print(both({ code: `gate.${blocked ? "block" : "pass"}`, params: { gate: "master" } }));
+    // The film's own status, said plainly: a film that failed a check is a DRAFT for inspection, never a release.
+    print(both({ code: blocked ? "release.draft" : "release.released" }));
+    return blocked ? 1 : 0;
   }
 
   /** @param {string} name @returns {Promise<any>} */
@@ -108,7 +147,8 @@ export async function main(argv, deps = {}) {
   // Box 5 (BIG-13 Part 3): the picture-to-voice match score (run/match-score.json). Below the floor the film is held.
   const match = await read("match-score.json");
   if (match && typeof match.share === "number") {
-    const params = { matched: match.matched, shots: match.shots, share: match.share, floor: match.floor ?? 90, worst5: (match.worst5 ?? []).join(", ") || "-" };
+    // One number for one rule: the floor is the engine's own EXACT_PICTURE_FLOOR (90 %), never a second literal here.
+    const params = { matched: match.matched, shots: match.shots, share: match.share, floor: match.floor ?? Math.round(EXACT_PICTURE_FLOOR * 100), worst5: (match.worst5 ?? []).join(", ") || "-" };
     if (match.share < params.floor) { print(both({ code: "match.below", params })); return 1; }
     print(both({ code: "match.pass", params }));
   }

@@ -13,6 +13,16 @@
  */
 
 /** A picture may not come back within this many seconds. */
+import { MOTION_PROFILES, decideMove } from "./motion.mjs";
+
+/** D1(B1 follow-up): a still that fills a shot gets a camera move like every other still (the renderer moves only a still with a `move` record). @param {any} v @param {any[]} moves */
+function fillMove(v, moves) {
+  const move = decideMove({ intent: /** @type {any} */ ("read"), seconds: (Number(v.end) - Number(v.start)) || 3, profile: MOTION_PROFILES.documentary, level: "balanced", previous: moves, index: moves.length });
+  moves.push(move);
+  v.move = move;
+  v.motion = "push";
+}
+
 export const NO_REPEAT_SECONDS = 60;
 
 const STOP = new Set("the a an and or of to in on at for by with from as is was were be been it its this that these those his her their our your you we they he she i not no but so if than then into over under about after before during while which who whom what when where why how also just only very more most some any each every other another such own same too can could would should may might will shall do does did done have has had having".split(" "));
@@ -74,7 +84,7 @@ export function returnsInWindow(video, window = NO_REPEAT_SECONDS, bad = new Set
 /**
  * Repair every shot that would be empty. Mutates `video` in place and returns what it did.
  * @param {any[]} video
- * @param {{ bad?: Set<string>, noReturns?: boolean, captions?: any[], mech?: { preset: string, words: string[] } | null, title?: string, window?: number, minOverlap?: number }} [o]
+ * @param {{ bad?: Set<string>, extra?: any[], accept?: (c: any) => boolean, noReturns?: boolean, captions?: any[], mech?: { preset: string, words: string[] } | null, title?: string, window?: number, minOverlap?: number }} [o]
  * @returns {{ before: number, after: number, returnsBefore: number, returnsAfter: number, to: Record<string, number>, changes: { id: string, to: string, url?: string }[] }}
  */
 export function repairEmptyShots(video, o = {}) {
@@ -92,6 +102,8 @@ export function repairEmptyShots(video, o = {}) {
 
 /** @param {any[]} video @param {any} o */
 function repairOnce(video, o) {
+  /** @type {any[]} */
+  const fillMoves = video.filter((/** @type {any} */ x) => x.move).map((/** @type {any} */ x) => x.move);
   const bad = o.bad ?? new Set();
   const window = o.window ?? NO_REPEAT_SECONDS;
   const minOverlap = o.minOverlap ?? 1;
@@ -104,7 +116,15 @@ function repairOnce(video, o) {
   // The bank: every distinct usable picture the film already holds, with the words that describe it.
   /** @type {Map<string, any>} */
   const bank = new Map();
-  for (const v of video) if (picture(v) && !worst.has(String(v.id)) && !bank.has(String(v.url))) bank.set(String(v.url), { url: String(v.url), still: Boolean(v.still), sourcePageUrl: v.sourcePageUrl ?? null, licence: v.licence ?? null, title: String(v.sourceTitle ?? ""), relevance: Number(v.relevance), words: new Set(topicWords(`${v.sourceTitle ?? ""} ${String(v.sourcePageUrl ?? "").replace(/^https?:\/\/[^/]+/, "").replace(/[-_/]/g, " ")}`)) });
+  for (const v of video) if (picture(v) && !worst.has(String(v.id)) && !bank.has(String(v.url)) && (!o.accept || o.accept({ title: v.sourceTitle, sourcePageUrl: v.sourcePageUrl, url: v.url }))) bank.set(String(v.url), { url: String(v.url), still: Boolean(v.still), sourcePageUrl: v.sourcePageUrl ?? null, licence: v.licence ?? null, title: String(v.sourceTitle ?? ""), relevance: Number(v.relevance), words: new Set(topicWords(`${v.sourceTitle ?? ""} ${String(v.sourcePageUrl ?? "").replace(/^https?:\/\/[^/]+/, "").replace(/[-_/]/g, " ")}`)) });
+  // The topic's own bank (the report's figures, real photographs) that the timeline did not use: on-topic by construction, offered when the line shares no word with the timeline's pictures.
+  for (const e of o.extra ?? []) {
+    const url = String(e?.url ?? e?.mediaUrl ?? "");
+    if (!url || bad.has(url) || bank.has(url) || (o.accept && !o.accept(e))) continue;
+    bank.set(url, { url, still: e.still !== false, sourcePageUrl: e.sourcePageUrl ?? null, licence: e.licence ?? null, title: String(e.title ?? ""), relevance: NaN, bank: true, words: new Set(topicWords(`${e.title ?? ""} ${e.caption ?? ""}`)) });
+  }
+  /** @type {Map<string, number>} how many shots this repair already gave each picture (spreads the use) */
+  const given = new Map();
   const mechAt = video.filter((v) => v.graphic?.template === "mechanism").map((v) => Number(v.start));
   for (const v of video) {
     if (!worst.has(String(v.id))) continue;
@@ -116,23 +136,25 @@ function repairOnce(video, o) {
     let done = false;
     if (spare) {
       Object.assign(v, { type: "clip", shotType: v.shotType === "kinetic-type" || v.shotType === "diagram" ? "archival-video" : v.shotType, url: spare.url, sourcePageUrl: spare.sourcePageUrl ?? null, licence: spare.licence ?? null, sourceIn: 0, still: Boolean(spare.still), held: false });
-      if (!spare.still) delete v.still;
+      if (!spare.still) delete v.still; else if (!v.move) fillMove(v, fillMoves);
       changes.push({ id: String(v.id), to: "spare", url: spare.url });
       done = true;
     }
     // 2. another picture of the bank that speaks of the same things (title/page words share a topic word with the line) and is not on screen near this shot
     if (!done) {
-      let best = null; let bestScore = 0;
+      let best = null; let bestScore = -Infinity;
       for (const c of bank.values()) {
         if (usedNear(c.url)) continue;
         let overlap = 0; for (const w of c.words) if (need.has(w)) overlap += 1;
-        if (overlap < minOverlap) continue;
-        const score = overlap + (Number.isFinite(c.relevance) ? c.relevance : 0);
+        // No shared word: with a topic lock every picture here is on-topic, so a figure of the topic's own bank still beats a card (least used first).
+        if (overlap < minOverlap && !o.accept) continue;
+        const score = overlap * 10 + (c.bank ? 3 : 0) + (Number.isFinite(c.relevance) ? c.relevance : 0) - (given.get(c.url) ?? 0) * 4;
         if (score > bestScore) { best = c; bestScore = score; }
       }
       if (best) {
         Object.assign(v, { type: "clip", shotType: v.shotType === "kinetic-type" || v.shotType === "diagram" ? "archival-video" : v.shotType, url: best.url, sourcePageUrl: best.sourcePageUrl, licence: best.licence, sourceTitle: best.title, sourceIn: 0, still: best.still, held: false });
-        if (!best.still) delete v.still;
+        if (!best.still) delete v.still; else if (!v.move) fillMove(v, fillMoves);
+        given.set(best.url, (given.get(best.url) ?? 0) + 1);
         changes.push({ id: String(v.id), to: "bank", url: best.url });
         done = true;
       }
@@ -157,4 +179,18 @@ function repairOnce(video, o) {
   const to = {};
   for (const c of changes) to[c.to] = (to[c.to] ?? 0) + 1;
   return { before: before.length, after: emptyShots(video, bad).length, returnsBefore: returns.length, returnsAfter: o.noReturns ? returnsInWindow(video, window, bad).length : 0, to, changes };
+}
+
+/** Card types that earn their place: a number, a quote, a date, a title, a diagram, a map, a chart, a document. */
+const EARNED = new Set(["title", "quote", "stat", "timeline", "diagram", "document", "datestamp", "map", "chart"]);
+
+/**
+ * The share of shots that are a plain text card (words with nothing else): filler, not a number or a quote.
+ * @param {any[]} video
+ * @returns {{ plain: number, total: number, share: number }}
+ */
+export function plainCardShare(video) {
+  const shots = (video ?? []).filter((v) => v && v.type !== "black");
+  const plain = shots.filter((v) => v.type === "card" && !v.graphic && !v.counter && !v.map && !v.chart && !v.split?.length && !v.highlight && !EARNED.has(String(v.shotType))).length;
+  return { plain, total: shots.length, share: shots.length ? Math.round((plain / shots.length) * 1000) / 1000 : 0 };
 }

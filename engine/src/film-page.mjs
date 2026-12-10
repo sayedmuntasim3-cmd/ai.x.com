@@ -219,7 +219,7 @@ function table(rows) {
  * @typedef {import("./film-media.mjs").ChapterMedia} ChapterMedia
  * @typedef {import("./film-media.mjs").ShotMedia} ShotMedia
  * @typedef {{ id: string, title: string, start: string, end: string, firstScene?: string, lastScene?: string }} PlanChapter
- * @typedef {{ run: any, chapters: PlanChapter[], s5: Record<string, string>, media: Record<string, ChapterMedia>, research: any, filmCheck: any, qa: any, fixLog: any[] | null, docs: Record<string, string | null>, originality?: any, render?: any, packaging?: any, hold?: any }} PageData
+ * @typedef {{ run: any, chapters: PlanChapter[], s5: Record<string, string>, media: Record<string, ChapterMedia>, research: any, filmCheck: any, qa: any, fixLog: any[] | null, docs: Record<string, string | null>, originality?: any, render?: any, packaging?: any, hold?: any, agentsReport?: any }} PageData
  */
 
 const STAGE_LABEL = /** @type {Record<string, string>} */ ({ market: "YouTube demand", originality: "Originality", s01: "S0–S1 plan", research: "Research", sources: "Sources checked", s2: "S2 claim ledger", s3: "S3 structure", s4: "S4 bibles", qa: "QA", viewer: "Viewer panel", s6: "S6 report", s7: "S7 publishing" });
@@ -256,8 +256,8 @@ export async function loadFilmPage(store) {
   /** @type {Record<string, string | null>} */
   const docs = {};
   await Promise.all(["s01", "s2", "s3", "s4", "s6", "s7", "upload-kit"].map(async (k) => { docs[k] = await store.get(`${k}.md`); }));
-  const [research, filmCheck, qa, fixLog, originality, render, packaging, hold] = await Promise.all([json("research.json"), json("film-check.json"), json("qa.json"), json("fix-log.json"), json("originality.json"), json("render.json"), json("packaging.json"), json("hold.json")]);
-  return { run, chapters, s5, media, research, filmCheck, qa, fixLog: Array.isArray(fixLog) ? fixLog : null, docs, originality, render, packaging, hold };
+  const [research, filmCheck, qa, fixLog, originality, render, packaging, hold, agentsReport] = await Promise.all([json("research.json"), json("film-check.json"), json("qa.json"), json("fix-log.json"), json("originality.json"), json("render.json"), json("packaging.json"), json("hold.json"), json("agents-report.json")]);
+  return { run, chapters, s5, media, research, filmCheck, qa, fixLog: Array.isArray(fixLog) ? fixLog : null, docs, originality, render, packaging, hold, agentsReport };
 }
 
 /** @param {number} n */
@@ -377,6 +377,13 @@ function creditsHtml(d) {
   return `<section id="credits"><div class="section-head"><h2>Footage credits</h2><p class="small">Every clip the run picked, with its licence page. Credit is not required by these licences; listing creators in the description is good practice.</p></div>${groups}</section>`;
 }
 
+/** E0: the agent report card (run/agents-report.json) as a table. @param {any} r */
+function agentsSection(r) {
+  if (!r || !Array.isArray(r.rows) || !r.rows.length) return "";
+  const rows = r.rows.map((/** @type {any} */ x) => `<tr><td>${esc(x.name)}</td><td>${x.ran === null ? "n/a" : x.ran ? "yes" : "<b>NO</b>"}</td><td>${esc(x.brain)}</td><td>${x.seconds ?? ""}</td><td>${x.quality ? esc(`${x.quality.label}: ${x.quality.value}`) : ""}</td><td>${esc((x.findings ?? []).slice(0, 2).join(" / ").slice(0, 200))}</td></tr>`).join("");
+  return `<section id="agents"><div class="section-head"><h2>Agent report card</h2><p class="small">${esc(String(r.measured))} of ${esc(String(r.total))} agents with a measured status; ${esc(String(r.withQuality))} with their own quality number; ${esc(String(r.realBrain))} answered by a real model.${(r.failing ?? []).length ? ` Not measured: ${esc((r.failing ?? []).join("; ").slice(0, 400))}` : ""}</p></div><div class="md"><table><thead><tr><th>Agent</th><th>Ran</th><th>Brain</th><th>s</th><th>Quality</th><th>Findings</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
+}
+
 /**
  * BIG-8 part 3: the predicted holding curve, drawn as one line the owner can read at a glance (one point every
  * 5 s), with the floor it must clear. Nothing here is a real retention number: the page says so.
@@ -430,7 +437,7 @@ export function renderFilmPage(d) {
     return `<details class="block"${k === 0 ? " open" : ""}><summary>${summary}</summary><div class="scenes">${chapterHtml(d.s5[c.id], m)}</div></details>`;
   }).join("\n");
   const doc = (/** @type {string} */ key, /** @type {string} */ title, open = false) => (d.docs[key] ? `<details class="block"${open ? " open" : ""}><summary>${esc(title)}</summary><div class="md">${markdown(d.docs[key])}</div></details>` : "");
-  const nav = [["overview", "Overview"], ["script", "Script and shots"], ...(d.hold ? [["hold", "Predicted hold"]] : []), ["sources", "Sources"], ...(found ? [["credits", "Footage credits"]] : []), ["qa", "QA report"], ["publish", "Publishing pack"], ["plan", "Plan and bibles"]];
+  const nav = [["overview", "Overview"], ["script", "Script and shots"], ...(d.hold ? [["hold", "Predicted hold"]] : []), ...(d.agentsReport ? [["agents", "Agent report card"]] : []), ["sources", "Sources"], ...(found ? [["credits", "Footage credits"]] : []), ["qa", "QA report"], ["publish", "Publishing pack"], ["plan", "Plan and bibles"]];
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -460,6 +467,7 @@ export function renderFilmPage(d) {
 <section id="script"><div class="section-head"><h2>Script and shots</h2><p class="small">Narration as the voice will read it, then each shot with the clip found for it. To put a picture you choose into a shot, paste its link with the shot id in the studio ("Your own picture for a shot"), or commit it as <code>pictures/&lt;film id&gt;/SC0012-1.jpg</code> (.png, .webp or .mp4 too); it replaces that shot in the render. Its rights are your decision and responsibility.</p></div>${chaptersHtml || `<p class="small">No chapter written yet.</p>`}</section>
 <section id="sources"><div class="section-head"><h2>Sources</h2><p class="small">The research file every chapter was written from. Conflicting sources are shown, never resolved silently.</p></div>${sourcesHtml(d)}</section>
 ${holdSection(d.hold)}
+${agentsSection(d.agentsReport)}
 ${creditsHtml(d)}
 <section id="qa"><div class="section-head"><h2>QA report</h2></div>${doc("s6", "S6 whole-film QA", true) || `<p class="small">Not written yet.</p>`}</section>
 <section id="publish"><div class="section-head"><h2>Publishing pack</h2></div>${doc("s7", "S7 titles, description, chapters, Shorts", true) || `<p class="small">Not written yet.</p>`}</section>
