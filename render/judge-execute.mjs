@@ -21,6 +21,8 @@ import { titleShortlist } from "../engine/src/packaging-plus.mjs";
 import { spokenOver } from "../engine/src/blank-shots.mjs";
 import { designFor } from "./design-fill.mjs";
 
+/** The orders this module runs on a plan (the rest are picture swaps, or packaging the runner handles). */
+export const EXECUTABLE_ACTIONS = Object.freeze(["split-hook", "add-move", "insert-mechanism", "retime-card", "add-sound"]);
 const clone = (/** @type {any} */ v) => JSON.parse(JSON.stringify(v));
 const TEXT = new Set(["title", "quote", "document", "kinetic-type"]);
 
@@ -52,9 +54,11 @@ export function executeOrders(o) {
     const plan = planRetentionBeats({ shots: tl.video, words: o.words ?? [], edit });
     edit = plan.edit;
     let moved = 0;
-    for (const sc of edit.scenes ?? []) for (const t of sc.punchIns ?? []) {
+    // The planner's punch-ins and shakes belong to the shot they fall in, as seconds from that shot's start (the render's own shape).
+    for (const sc of edit.scenes ?? []) for (const key of /** @type {const} */ (["punchIns", "shakes"])) for (const t of sc[key] ?? []) {
       const s = tl.video.find((v) => t >= v.start && t < v.end);
-      if (s && !s.move) { s.move = { kind: "punch", why: "retention planner push-in at a spoken beat" }; s.still = false; moved += 1; }
+      const rel = s ? Math.round((t - s.start) * 1000) / 1000 : null;
+      if (s && rel !== null && !(s[key] ?? []).includes(rel)) { s[key] = [...(s[key] ?? []), rel].sort((a, b) => a - b); moved += 1; }
     }
     // The planner's own record of what it placed; the render reads `edit` (punchIns, shakes, hits) at its word times.
     for (const v of tl.video) if (v.still && !v.move && !TEXT.has(v.shotType) && !v.graphic) { v.move = { kind: "push", amount: 0.03, why: "judge: a frozen picture gets a slow push-in" }; v.still = false; moved += 1; }

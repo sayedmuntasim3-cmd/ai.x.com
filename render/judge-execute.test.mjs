@@ -48,3 +48,17 @@ test("a title is chosen only from candidates that pass; with none it says so", (
   const none = executeOrders({ orders: [{ action: "retitle", dimension: "title", shots: [], from: 0, to: 0 }], timeline: f.timeline });
   assert.match(none.unrun[0].why, /no title candidates/);
 });
+
+test("a re-make leaves the revision orders in the run folder, and the planner's punch-ins land on their shots", async () => {
+  const { mkdtempSync, readFileSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const { writeRunFromPack } = await import("./edit-pack.mjs");
+  const dir = mkdtempSync(join(tmpdir(), "rev-"));
+  const pack = { script: [{ id: "C1", title: "", markdown: "x" }], shots: [], words: [], revision: { round: 1, orders: [{ dimension: "hook", action: "split-hook", shots: [], from: 0, to: 3 }] } };
+  writeRunFromPack(pack, [], dir);
+  assert.equal(JSON.parse(readFileSync(join(dir, "revision-orders.json"), "utf8")).orders[0].action, "split-hook");
+  const f = weakFilm();
+  const r = executeOrders({ orders: [{ action: "add-move", dimension: "motion", shots: [], from: 0, to: 0 }], timeline: f.timeline, words: wordsOf(f.timeline.narration) });
+  assert.ok(r.timeline.video.some((s) => (s.punchIns ?? []).length), "a punch-in sits on a shot, as seconds from its start");
+});

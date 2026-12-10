@@ -20,7 +20,7 @@ import { FRAME_STEP_SECONDS, frameJudgeRecord, judgeFrames } from "../engine/src
 import { swapsFromOrders } from "../engine/src/judge-revise.mjs";
 import { packFromRun } from "./edit-pack.mjs";
 import { eyeFrames } from "./frame-eyes.mjs";
-import { executeOrders } from "./judge-execute.mjs";
+import { EXECUTABLE_ACTIONS, executeOrders } from "./judge-execute.mjs";
 import { visionPoolFromEnv } from "../worker/vision-pool.mjs";
 import { promisify } from "node:util";
 import { execFile } from "node:child_process";
@@ -120,7 +120,7 @@ export async function runFrameJudge(o) {
       }
     } catch (e) { log(`! The fix orders could not be executed: ${String(/** @type {any} */ (e)?.message ?? e).slice(0, 160)}`); }
   }
-  const record = frameJudgeRecord(judged, { swaps, executed });
+  const record = frameJudgeRecord(judged, { swaps, executed, orders: judged.fixOrders.filter((x) => !x.auto && EXECUTABLE_ACTIONS.includes(/** @type {any} */ (x.action))) });
   writeFileSync(`${base}.json`, JSON.stringify({ ...record, orders: judged.fixOrders }, null, 1));
   writeFileSync(`${base}.md`, frameJudgeMarkdown(judged));
   log(`- Frame judge: ${judged.score === null ? "not measurable" : `${judged.score}/10`} (${judged.ready ? "Ready" : "not Ready"}); weakest: ${judged.weaknesses.map((w) => `${w.dimension} ${w.score}`).join(", ") || "none"}; ${swaps.length} picture swap(s) ready.`);

@@ -171,7 +171,7 @@ export function judgeFrames(o) {
       share = 1 - dead.length / measured.length;
       still = [...new Map(dead.map((f) => shotAt(f.t)).filter(Boolean).map((s) => [s.id, s])).values()];
     } else if (shots.length) {
-      const dead = shots.filter((s) => s.still && !s.move && !s.kinetic && !TEXT_TYPES.has(s.shotType) && !isMech(s));
+      const dead = shots.filter((s) => s.still && !s.move && !s.punchIns?.length && !s.shakes?.length && !s.kinetic && !TEXT_TYPES.has(s.shotType) && !isMech(s));
       share = 1 - dead.reduce((a, s) => a + secs(s), 0) / total;
       still = dead;
     } else share = null;
@@ -276,7 +276,7 @@ export function judgeFrames(o) {
 
 /**
  * The record the Worker keeps and the result screen shows: the score out of 10 and the top 3 weaknesses, en + bn.
- * @param {ReturnType<typeof judgeFrames>} r @param {{ at?: string, round?: number, swaps?: any[], executed?: any }} [o]
+ * @param {ReturnType<typeof judgeFrames>} r @param {{ at?: string, round?: number, swaps?: any[], executed?: any, orders?: any[] }} [o]
  */
 export function frameJudgeRecord(r, o = {}) {
   return {
@@ -286,6 +286,7 @@ export function frameJudgeRecord(r, o = {}) {
     fixes: r.fixOrders.slice(0, 20).map((f) => ({ dimension: f.dimension, action: f.action, shots: f.shots.slice(0, 20), from: f.from, to: f.to, auto: f.auto, change: f.change })),
     swaps: (o.swaps ?? []).slice(0, 40),
     ...(o.executed ? { executed: o.executed } : {}),
+    orders: (o.orders ?? []).slice(0, 40).map((x) => ({ dimension: x.dimension, action: x.action, shots: x.shots.slice(0, 40), from: x.from, to: x.to })),
   };
 }
 
@@ -302,5 +303,6 @@ export function checkFrameJudgeRecord(body) {
   for (const w of b.weaknesses) if (!w?.text || typeof w.text.en !== "string" || typeof w.text.bn !== "string" || !w.text.en.trim() || !w.text.bn.trim()) return { ok: false, error: "a weakness must carry its text in English and Bangla." };
   if (!Array.isArray(b.dimensions) || b.dimensions.length > 10) return { ok: false, error: "dimensions must be a list of at most 10." };
   if (b.swaps !== undefined && !Array.isArray(b.swaps)) return { ok: false, error: "swaps must be a list." };
+  if (b.orders !== undefined && (!Array.isArray(b.orders) || b.orders.length > 40 || b.orders.some((/** @type {any} */ x) => typeof x?.action !== "string" || !Array.isArray(x.shots)))) return { ok: false, error: "orders must be a list of at most 40 {action, shots}." };
   return { ok: true, value: { ...b, at: typeof b.at === "string" ? b.at : new Date().toISOString() } };
 }

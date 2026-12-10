@@ -277,6 +277,8 @@ export function partOfShot(pack, shotId) {
 export function changedParts(pack, swaps) {
   const allParts = (Array.isArray(pack?.parts) ? pack.parts : []).map((/** @type {any} */ p) => Number(p?.index) || 0).filter((/** @type {any} */ n) => n > 0);
   const wanted = new Set();
+  // W14: a pack carrying judge revision orders (hook beats, graphics, card timing, sound) changes the whole film's plan, so every part is rendered again.
+  if (Array.isArray(pack?.revision?.orders) && pack.revision.orders.length) return { changed: [...allParts], kept: [], all: true };
   let unknown = allParts.length === 0;
   for (const swap of Array.isArray(swaps) ? swaps : []) {
     const shot = shotOf(pack, swap?.shotId);
