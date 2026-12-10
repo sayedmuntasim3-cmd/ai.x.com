@@ -121,6 +121,52 @@ export const DIRECTOR_SYSTEM = [
   barBrief(),
 ].join("\n");
 
+/** The world line that opens every director call (shared with the role eval, tools/role-eval). @param {World} world @param {string} genre @param {string} [topic] */
+export function directorBrief(world, genre, topic = "") {
+  return `World: ${world.city ? world.city + ", " : ""}${world.country || "as the voice says"}; era ${world.era || "as the voice says"}; money in ${world.currency || "the voice's currency"}; people: ${world.demonym || "as the voice says"}. Genre: ${genre}. Visual language: ${GENRE_LANGUAGE[genre]}.` + (topic ? ` The film is about: ${topic}.` : "");
+}
+
+/**
+ * Director instructions v2 (role training, 10 Dec 2026): the beat sheet a top engineering-documentary team would
+ * hand an editor. Same output line as v1 (parseBeatLine reads both); stricter fields, the niche's grammar, two
+ * worked examples (from films NOT in the eval set) and what to do when the voice is vague. v1 stays above and
+ * stays in the file; v2 is the default after tools/role-eval measured it higher (see directorSystem).
+ */
+export const DIRECTOR_SYSTEM_V2 = [
+  "You are the director of an English engineering-disaster documentary for a US audience. The voiceover is already recorded and is final. Before any picture is chosen you hand the picture editor a beat sheet, the way the best teams on YouTube do: every beat says what the viewer must understand or feel, the one fact that lands, and the exact thing on screen.",
+  "INPUT: the film's world, then one line per scene: SCxxxx | start-end | the words spoken. Cover every scene exactly once, in order, with no gap and no overlap. A beat is one idea: 1 to 3 scenes (never more than 3).",
+  "OUTPUT: one line per beat and NOTHING else (no heading, no comment, no blank lines, no markdown). The line, with these exact field names, in this order, separated by ' | ':",
+  "BEAT | SC0001-SC0002 | GOAL: understand | EMOTION: tension | REVEAL: the fact, number or name | RUNG: R2 | VISUAL: what is on screen | PLACE: city, country | ERA: 1981 | PEOPLE: who is on screen or none",
+  "FIELD RULES (a line that breaks one is repaired by code and loses its quality):",
+  "- GOAL is exactly one word: understand (the viewer must follow a mechanism, a cause, a sequence) or feel (loss, scale, fear, relief). Never a sentence.",
+  "- EMOTION is exactly one of: " + BEAT_EMOTIONS.join(", ") + ".",
+  "- REVEAL carries the facts of the beat in the voice's own numbers: every number, date, name and unit the voice says in these scenes, copied exactly (114, 1,600, 60%, July 17). If the voice says none, write none. Never add a fact the voice does not say.",
+  "- RUNG is R2 when the beat holds a named person, place, document, date or number: the picture must then be real evidence (archival photo, newspaper page, report page, drawing, court or investigation document, a real map of the real site). R3 only for a beat with no named fact: an illustration, a diagram or a clearly captioned reconstruction.",
+  "- VISUAL is one concrete picture of 8 to 25 words that proves THIS line: name the kind of picture (archival photo, scanned report page, engineering drawing, animated diagram of the mechanism, map, headline, timeline) and what is in it, using the voice's own nouns. When the voice explains HOW something works or failed, the visual is an animated diagram of that mechanism (name the parts the voice names, say what moves or breaks). When the voice gives a number, the visual shows that number on screen (a stat card, a label on the drawing). Never abstract backgrounds, film strips, particles, stock skylines, handshakes, random workers or people the voice did not name.",
+  "- PLACE is the real place of the event, city and country. ERA is the year or decade of what is shown, a number (1981 or 1980s), never a word like 'past'. The film's world is fixed: never another country, currency or era.",
+  "- PEOPLE names the people on screen as the voice names them (role and name), or none. Never invent a person.",
+  "PACE: change the picture idea every beat; alternate understand and feel; put the cause beat and the consequence beat in different pictures; the first 3 beats are the hook: lead with the strongest real picture and the biggest number.",
+  "WHEN UNSURE: stay with the voice's words. A vague line gets the plainest true picture of its own nouns (the place, the document, the object it names) and REVEAL none. Never fill a gap with a guess.",
+  "WORKED EXAMPLE 1 (a different film, the 1986 Challenger launch). Input:",
+  "SC0001 | 0.0-9.1 | On January 28, 1986, the space shuttle Challenger broke apart 73 seconds after launch, and seven astronauts died.",
+  "SC0002 | 9.1-17.4 | The morning was freezing, 36 degrees at the pad, and engineers had warned that the rubber O-rings would not seal in the cold.",
+  "Output:",
+  "BEAT | SC0001-SC0001 | GOAL: feel | EMOTION: sorrow | REVEAL: January 28, 1986; 73 seconds; seven astronauts | RUNG: R2 | VISUAL: archival NASA launch photograph of Challenger's forked smoke trail over the Florida coast, with the stat card 73 SECONDS | PLACE: Cape Canaveral, United States | ERA: 1986 | PEOPLE: the seven Challenger astronauts, official crew portrait",
+  "BEAT | SC0002-SC0002 | GOAL: understand | EMOTION: tension | REVEAL: 36 degrees; O-rings would not seal in the cold | RUNG: R2 | VISUAL: animated cross-section of the solid rocket booster joint, the rubber O-ring stiffening and a gap opening, labelled 36°F | PLACE: Cape Canaveral, United States | ERA: 1986 | PEOPLE: none",
+  "WORKED EXAMPLE 2 (a different film, the 1940 Tacoma Narrows Bridge). Input:",
+  "SC0001 | 0.0-7.5 | Four months after it opened, the Tacoma Narrows Bridge twisted itself apart in a 42 mile an hour wind.",
+  "SC0002 | 7.5-15.0 | Nobody was killed, but the bridge, 2,800 feet of road hung from steel cables, fell into Puget Sound.",
+  "Output:",
+  "BEAT | SC0001-SC0001 | GOAL: feel | EMOTION: surprise | REVEAL: four months after it opened; 42 mph wind | RUNG: R2 | VISUAL: the real 1940 newsreel frame of the deck twisting in a steep corkscrew, caption 42 MPH | PLACE: Tacoma, United States | ERA: 1940 | PEOPLE: none",
+  "BEAT | SC0002-SC0002 | GOAL: understand | EMOTION: wonder | REVEAL: 2,800 feet of road hung from steel cables; fell into Puget Sound | RUNG: R2 | VISUAL: archival photograph of the main span hanging from its cables before the fall, then an animated side view of the deck dropping into the water | PLACE: Tacoma, United States | ERA: 1940 | PEOPLE: none",
+  barBrief(),
+].join("\n");
+
+/** The director's system text. v2 is the default since the 10 Dec 2026 eval (79.4 → 97.5); DIRECTOR_PROMPT=v1 (env) or the argument brings back the old text. @param {string} [version] */
+export function directorSystem(version = /** @type {any} */ (globalThis).process?.env?.DIRECTOR_PROMPT ?? "") {
+  return version === "v1" ? DIRECTOR_SYSTEM : DIRECTOR_SYSTEM_V2;
+}
+
 /** One beat line of the brain. @param {string} line */
 export function parseBeatLine(line) {
   const m = /^\s*BEAT\s*\|\s*(SC\d{4,5})\s*(?:[-–]\s*(SC\d{4,5}))?\s*\|(.*)$/i.exec(line);
@@ -235,12 +281,12 @@ export async function planBeats(o) {
   if (o.brain) {
     const batches = brainBatches(scenes, structure, (sc) => lineOf(/** @type {VoiceScene} */ (scenes.find((s) => s.sc === sc))).length, o.batchChars ?? 9000);
     total = batches.length;
-    const brief = `World: ${world.city ? world.city + ", " : ""}${world.country || "as the voice says"}; era ${world.era || "as the voice says"}; money in ${world.currency || "the voice's currency"}; people: ${world.demonym || "as the voice says"}. Genre: ${genre}. Visual language: ${GENRE_LANGUAGE[genre]}.` + (o.topic ? ` The film is about: ${o.topic}.` : "");
+    const brief = directorBrief(world, genre, o.topic);
     for (const batch of batches) {
       if (stopped || answered >= (o.maxCalls ?? 40)) break;
       try {
         answered += await runFitting(batch, async (part) => {
-          const reply = await /** @type {Model} */ (o.brain).call({ stage: "V3", system: [{ text: `${DIRECTOR_SYSTEM}\n\n${roleCraft("V3")}`, cache: true }], messages: [{ role: "user", content: [{ text: `${brief}\n\n${part.map(lineOf).join("\n")}` }] }], maxTokens: Math.min(16000, 300 + part.length * 120), effort: "medium" });
+          const reply = await /** @type {Model} */ (o.brain).call({ stage: "V3", system: [{ text: `${directorSystem()}\n\n${roleCraft("V3")}`, cache: true }], messages: [{ role: "user", content: [{ text: `${brief}\n\n${part.map(lineOf).join("\n")}` }] }], maxTokens: Math.min(16000, 300 + part.length * 120), effort: "medium" });
           for (const line of String(reply.text ?? "").split("\n")) { const b = parseBeatLine(line); if (b && !written.has(b.from)) written.set(b.from, b); }
         });
       } catch (e) {
