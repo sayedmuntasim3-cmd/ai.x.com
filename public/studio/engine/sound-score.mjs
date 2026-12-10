@@ -8,7 +8,7 @@
  * spoken word (a measured miss fails the release: soundGate).
  */
 
-export const SOUND_RULES = Object.freeze({ lufs: -15, lufsTol: 1, peakMax: -1, gapMin: 18, gapMax: 22, sfxEverySeconds: 8, syncSeconds: 0.3 });
+export const SOUND_RULES = Object.freeze({ lufs: -14, lufsTol: 1, peakMax: -1, gapMin: 18, gapMax: 22, sfxEverySeconds: 8, syncSeconds: 0.3 });
 
 /** C2: the four acts of the story the bed follows, and the held breath before the collapse. */
 export const SOUND_STORY = Object.freeze({
@@ -202,6 +202,7 @@ export function syncOffsets(graphics, words) {
  *   words?: { start: number, end: number, text: string }[] | null,
  *   graphics?: { at: number, number: string, id?: string }[] | null,
  *   story?: ReturnType<typeof soundStory> | null,
+ *   clarity?: { measured: boolean, marginLu?: number | null, voiceLufs?: number, bedSpeechLufs?: number | null, pauseLiftLu?: number | null, musicPresent?: boolean, sfxCount?: number | null, problems: string[] } | null,
  * }} m
  */
 export function soundScore(m) {
@@ -234,6 +235,13 @@ export function soundScore(m) {
   if (m.story) {
     parts.push({ id: "story-arc", measured: true, score: r1(clamp(m.story.score)), value: { acts: m.story.acts.length, beds: m.story.beds, silenceSeconds: m.story.silenceSeconds, impact: m.story.impact }, reason: m.story.ok ? `4 acts, ${m.story.beds} beds, ${m.story.silenceSeconds} s of held breath before the hit at ${m.story.impactAt} s (${m.story.impactWhy}), every soft effect on its word` : m.story.problems.join("; "), problems: m.story.problems });
   } else parts.push(notMeasured("story-arc", "no story plan"));
+  // W12: voice clarity measured on the mixed soundtrack (render/sound-clarity.mjs): the bed under speech, the lift in the pauses.
+  const cl = m.clarity;
+  if (cl?.measured) {
+    const margin = cl.marginLu ?? null;
+    const short = margin === null ? 0 : Math.max(0, 12 - margin);
+    parts.push({ id: "voice-clarity", measured: true, score: r1(clamp(10 - short * 1.5)), value: { marginLu: margin, pauseLiftLu: cl.pauseLiftLu ?? null, sfx: cl.sfxCount ?? null }, problems: cl.problems, reason: margin === null ? "no music or effects under speech: the voice is fully clear" : `music and effects ${margin} LU under the voice while it speaks, ${cl.pauseLiftLu ?? "n/a"} LU louder in the pauses (rule: 12+ LU under)` });
+  } else parts.push(notMeasured("voice-clarity", "the bed was not measured against the voice"));
   const measured = parts.filter((p) => p.measured);
   const score = measured.length ? r1(measured.reduce((a, p) => a + p.score, 0) / measured.length) : null;
   return { score, outOf: 10, measuredParts: measured.length, parts };
@@ -250,6 +258,8 @@ export function soundGate(card) {
   // C2: the arc is a gate, not decoration: no acts, no bed change, no breath or no hit stops the film.
   const story = card.parts.find((p) => p.id === "story-arc");
   if (story?.measured && story.problems?.length) problems.push(`story: ${story.reason}`);
+  const clear = card.parts.find((p) => p.id === "voice-clarity");
+  if (clear?.measured && clear.problems?.length) problems.push(...clear.problems);
   const loud = card.parts.find((p) => p.id === "loudness");
   if (loud?.measured && (loud.value.lufs < SOUND_RULES.lufs - SOUND_RULES.lufsTol || loud.value.lufs > SOUND_RULES.lufs + SOUND_RULES.lufsTol)) problems.push(`loudness: ${loud.reason}`);
   if (loud?.measured && loud.value.truePeak !== null && loud.value.truePeak > SOUND_RULES.peakMax) problems.push(`true peak: ${loud.reason}`);
