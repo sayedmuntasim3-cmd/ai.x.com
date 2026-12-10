@@ -10,6 +10,7 @@
  * adds the picture agents (render/film-agents.mjs) on the finished master and the critic reads both.
  */
 import { aiPictureCount } from "./owner-library.mjs";
+import { askHeadings } from "./chapter-headings.mjs";
 import { VIEWER_SYSTEM } from "./film-run.mjs";
 import { runScriptAgents, sentencesOf } from "./script-agents.mjs";
 import { thumbnailBriefs, rankTitles } from "./packaging.mjs";
@@ -34,7 +35,7 @@ const clip = (s, n) => (s.length > n ? s.slice(0, n - 1).replace(/\s+\S*$/, "") 
 /**
  * Title, description, chapters and tags for the upload, from the film's own words and structure.
  * Chapters follow YouTube's rules: the first at 0:00, at least three, each at least 10 seconds long.
- * @param {{ topic?: string, scenes: { sc: string, start: number, end: number, narration: string, words?: any[] }[], structure?: any, durationSeconds?: number, sources?: any[], music?: any[], sponsoredBy?: string, shots?: any[], script?: string, market?: any }} o
+ * @param {{ headings?: Record<string, string> | null, topic?: string, scenes: { sc: string, start: number, end: number, narration: string, words?: any[] }[], structure?: any, durationSeconds?: number, sources?: any[], music?: any[], sponsoredBy?: string, shots?: any[], script?: string, market?: any }} o
  */
 export function packagingPack(o) {
   const sections = (o.structure?.sections ?? []).filter((/** @type {any} */ s) => Number.isFinite(s.start));
@@ -79,6 +80,7 @@ export function packagingPack(o) {
     structure: o.structure,
     durationSeconds: total,
     candidates: titles,
+    headings: o.headings ?? null,
     opening,
     thumbWords: [],
     sources: o.sources ?? [],
@@ -136,7 +138,9 @@ export async function runVoiceCrew(o) {
   const place = o.storyPlace ? o.storyPlace(o.shots, o.scenes) : null;
   // The pictures the film really chose, against the words (BIG-6 part 3): its blocks gate the release.
   const picture = o.pictureMatch && o.pictures?.plan?.length ? o.pictureMatch(o.pictures.plan, { topic: o.topic, targets: o.targets }) : null;
-  const pack = packagingPack({ topic: o.topic, scenes: o.scenes, structure: o.structure, durationSeconds: o.durationSeconds, music: o.music, market: o.market });
+  // Written chapter headings (engine/src/chapter-headings.mjs): the free brain's, or the deterministic fallback inside the kit.
+  const headings = await askHeadings(o.brain, (o.structure?.sections ?? []).filter((/** @type {any} */ x) => Number.isFinite(x.start)).map((/** @type {any} */ x) => ({ at: x.start, opening: x.opening, keywords: x.keywords })), { topic: o.topic });
+  const pack = packagingPack({ topic: o.topic, scenes: o.scenes, structure: o.structure, durationSeconds: o.durationSeconds, music: o.music, market: o.market, headings });
   const panel = await voicePanel({ brain: o.brain, scenes: o.scenes, shots: o.shots, topic: o.topic });
   const total = o.durationSeconds ?? (o.scenes.length ? o.scenes[o.scenes.length - 1].end : 0);
   const short = total < 180;
