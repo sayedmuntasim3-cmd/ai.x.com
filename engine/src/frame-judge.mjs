@@ -64,7 +64,9 @@ export function atLeast(v, target) {
 function isArchive(s) {
   return s.shotType === "archival-video" || ARCHIVE_HOSTS.test(String(s.sourcePageUrl ?? "")) || ARCHIVE_HOSTS.test(String(s.url ?? ""));
 }
-const isPicture = (/** @type {any} */ s) => !TEXT_TYPES.has(s.shotType) && !MECHANISM_TYPES.has(s.shotType) && s.shotType !== "map";
+/** A designed explanation: a diagram, timeline or map, or any shot carrying a drawn graphic (design-fill, mechanism, chart, counter). */
+const isMech = (/** @type {any} */ s) => MECHANISM_TYPES.has(s.shotType) || s.type === "map" || s.type === "diagram" || Boolean(s.graphic || s.map || s.chart || s.counter);
+const isPicture = (/** @type {any} */ s) => !TEXT_TYPES.has(s.shotType) && !isMech(s);
 const srcKey = (/** @type {any} */ s) => String(s.sourcePageUrl || s.url || "").replace(/[?#].*$/, "");
 
 /**
@@ -169,7 +171,7 @@ export function judgeFrames(o) {
       share = 1 - dead.length / measured.length;
       still = [...new Map(dead.map((f) => shotAt(f.t)).filter(Boolean).map((s) => [s.id, s])).values()];
     } else if (shots.length) {
-      const dead = shots.filter((s) => s.still && !s.move && !s.kinetic && !TEXT_TYPES.has(s.shotType) && !MECHANISM_TYPES.has(s.shotType));
+      const dead = shots.filter((s) => s.still && !s.move && !s.kinetic && !TEXT_TYPES.has(s.shotType) && !isMech(s));
       share = 1 - dead.reduce((a, s) => a + secs(s), 0) / total;
       still = dead;
     } else share = null;
@@ -180,7 +182,7 @@ export function judgeFrames(o) {
 
   // 5. Mechanism graphics: maps, diagrams, timelines, against the recipe's graphics share.
   {
-    const mech = shots.filter((s) => MECHANISM_TYPES.has(s.shotType) || s.type === "map" || s.type === "diagram");
+    const mech = shots.filter(isMech);
     const share = mech.reduce((a, s) => a + secs(s), 0) / total;
     const g = recipe.graphics;
     const lines = narr.filter((n) => MECHANISM_WORDS.test(String(n.text)));
@@ -274,7 +276,7 @@ export function judgeFrames(o) {
 
 /**
  * The record the Worker keeps and the result screen shows: the score out of 10 and the top 3 weaknesses, en + bn.
- * @param {ReturnType<typeof judgeFrames>} r @param {{ at?: string, round?: number, swaps?: any[] }} [o]
+ * @param {ReturnType<typeof judgeFrames>} r @param {{ at?: string, round?: number, swaps?: any[], executed?: any }} [o]
  */
 export function frameJudgeRecord(r, o = {}) {
   return {
@@ -283,6 +285,7 @@ export function frameJudgeRecord(r, o = {}) {
     weaknesses: r.weaknesses.map((w) => ({ dimension: w.dimension, score: w.score, text: { en: w.text.en, bn: w.text.bn } })),
     fixes: r.fixOrders.slice(0, 20).map((f) => ({ dimension: f.dimension, action: f.action, shots: f.shots.slice(0, 20), from: f.from, to: f.to, auto: f.auto, change: f.change })),
     swaps: (o.swaps ?? []).slice(0, 40),
+    ...(o.executed ? { executed: o.executed } : {}),
   };
 }
 

@@ -31,7 +31,7 @@ test("the runner writes the record and the readable report from the film and its
   const film = clip(dir);
   writeFileSync(join(dir, "film.timeline.json"), JSON.stringify(referenceFilm().timeline));
   const lines = [];
-  const out = await runFrameJudge({ film, log: (l) => lines.push(l) });
+  const out = await runFrameJudge({ film, noEyes: true, log: (l) => lines.push(l) });
   const saved = JSON.parse(readFileSync(join(dir, "film.frame-judge.json"), "utf8"));
   assert.equal(saved.outOf, 10);
   assert.equal(saved.dimensions.length, 10);
