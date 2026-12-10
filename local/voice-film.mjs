@@ -89,6 +89,7 @@ import { planRetentionBeats, minuteRetentionReport } from "../engine/src/retenti
 import { checkLoops, formatLedger, identifyLoops } from "../engine/src/open-loops.mjs";
 import { ATTENTION, attentionCurve } from "../engine/src/retention-proxy.mjs";
 import { syncAudit, syncFindings } from "../engine/src/sync-audit.mjs";
+import { seenSyncRun } from "./seen-sync.mjs";
 import { retimeToWords, visualSync, visualSyncFindings } from "../engine/src/visual-sync.mjs";
 import { attentionWindows, attentionRules } from "../engine/src/attention.mjs";
 import { filmRecipe, recipeDeviations, recipeMeasures, recipeRows } from "../engine/src/film-recipe.mjs";
@@ -1285,6 +1286,7 @@ async function main() {
       try {
         await rerankRun({ run: out, brain: vb.model, look: eyes ? eyes.look : null, eyes, topic: typeof args.topic === "string" ? args.topic : undefined, log: (line) => console.log("- " + line) });
         console.log(`- Eyes done in ${Math.round((Date.now() - t) / 1000)} s${eyes ? ` (${eyes.describe()})` : ""}.`);
+        await seenSyncRun({ run: out, look: eyes ? eyes.look : null, log: (line) => console.log("- " + line) }).catch((e) => console.log(`! Picture sync on what is seen failed (${String(e?.message ?? e).slice(0, 120)}).`));
       } catch (e) {
         console.log(`! The eyes could not rank the pictures (${String(/** @type {any} */ (e)?.message ?? e).slice(0, 700)}); the plan's picks stay.`);
       }
