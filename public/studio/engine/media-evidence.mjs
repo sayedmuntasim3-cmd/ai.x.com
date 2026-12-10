@@ -340,6 +340,9 @@ export function filmEvidence(o = {}) {
     const t = evidence.totals;
     /** @param {(e: any) => boolean} pick @returns {string[]} */
     const idsOf = (pick) => evidence.shots.filter(pick).map((e) => String(e.shot ?? "")).filter(Boolean).slice(0, 8);
+    // A record that says "missing" or "no-query" is a record with no picture: the shot is not placed, so the
+    // film has a hole where the plan asks for a picture. It is never counted as evidence.
+    if (t.missing) add("visual.shotNoPicture", "incomplete", { chapter: c.id, count: t.missing, placed: t.placed, shots: idsOf((e) => e.review.verdict === "NO_MEDIA") });
     if (t.unreviewed) add("visual.unreviewed", "invalid", { chapter: c.id, count: t.unreviewed, placed: t.placed, shots: idsOf((e) => e.review.verdict === "UNREVIEWED") });
     if (t.rejected) add("visual.rejected", "invalid", { chapter: c.id, count: t.rejected, placed: t.placed, shots: idsOf((e) => e.review.verdict === "REJECTED") });
     if (t.notFree + t.rightsIncomplete) add("visual.licence", "invalid", { chapter: c.id, count: t.notFree + t.rightsIncomplete, placed: t.placed, shots: idsOf((e) => e.rights.verdict !== "FREE") });
@@ -423,12 +426,13 @@ export function verifyEvidence(doc) {
       placeUnknown: list.filter((r) => r?.place?.verdict === "UNKNOWN").length,
       eraUnknown: list.filter((r) => r?.era?.verdict === "UNKNOWN").length,
       eraMismatch: list.filter((r) => r?.era?.verdict === "MISMATCH").length,
-      missing: 0,
+      missing: list.filter((r) => r?.review?.verdict === "NO_MEDIA").length,
       missingRecords: missing.length,
       duplicate: duplicate.length,
       unplanned: unplanned.length,
     };
     if (missing.length) add("visual.shotMissing", { chapter: ch, count: missing.length, shots: missing.map((/** @type {any} */ s) => s.id).slice(0, 10) });
+    if (counts.missing) add("visual.shotNoPicture", { chapter: ch, count: counts.missing, placed: counts.placed, shots: list.filter((/** @type {any} */ r) => r?.review?.verdict === "NO_MEDIA").map((/** @type {any} */ r) => String(r?.shot ?? "")).filter(Boolean).slice(0, 8) });
     if (duplicate.length) add("visual.shotDuplicate", { chapter: ch, count: duplicate.length, shots: duplicate.slice(0, 10) });
     if (unplanned.length) add("visual.shotUnplanned", { chapter: ch, count: unplanned.length, shots: unplanned.slice(0, 10) });
     const t = counts;
@@ -438,6 +442,13 @@ export function verifyEvidence(doc) {
     if (t.eraMismatch) add("visual.eraMismatch", { chapter: ch, count: t.eraMismatch, placed: t.placed, cause: "invalid" });
     for (const k of COUNT_KEYS) totals[k] += Number(counts[k] ?? 0);
   }
+  // A chapter the file does not list cannot hide work: a planned shot, or a record, that names a chapter outside
+  // the file's own chapter list is a hole, never a silent skip.
+  const known = new Set(chapters.map((/** @type {any} */ c) => String(c.chapter)));
+  const strayPlanned = (planned ?? []).filter((/** @type {any} */ s) => s && !known.has(String(s?.chapter)));
+  if (strayPlanned.length) add("visual.shotUnplaced", { count: strayPlanned.length, shots: strayPlanned.map((/** @type {any} */ s) => s.id).slice(0, 10) });
+  const strayRows = (rows ?? []).filter((/** @type {any} */ r) => !known.has(String(r?.chapter)));
+  if (strayRows.length) add("evidence.unknownChapter", { count: strayRows.length, chapters: [...new Set(strayRows.map((/** @type {any} */ r) => String(r?.chapter)))].slice(0, 6).join(", ") });
   // The file's own totals must agree with its records: a file that was not rebuilt as a whole is not a proof.
   const claimed = doc?.totals ?? null;
   if (claimed) {

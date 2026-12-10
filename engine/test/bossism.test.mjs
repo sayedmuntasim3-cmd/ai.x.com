@@ -155,7 +155,8 @@ test("each gate reads the evidence and sends defects to the stage that made them
   assert.match(find("research.contradiction")[0].message.en, /F00, F01 make the same claim with different values/);
   assert.deepEqual(find("story.lowStay").map((f) => f.target), ["s5:C1"]);
   assert.match(String(find("story.lowStay")[0].note), /the 19-year-old leaves \(nothing happens\)/);
-  assert.deepEqual(find("visual.missing").map((f) => f.severity), ["revise"], "one of three shots missing is a revision, not a block");
+  assert.deepEqual(find("visual.missing").map((f) => f.severity), ["revise"], "the share of missing pictures still sends the chapter back for a better description");
+  assert.deepEqual(find("visual.shotNoPicture").map((f) => f.severity), ["block"], "a required shot with a record but no picture is a hole: the release is blocked, not revised");
   assert.deepEqual(find("visual.unreviewed").map((f) => [f.severity, f.target]), [["block", "s5:C1"]], "a pick nobody verified blocks the release, it is not a note");
   assert.match(String(find("visual.unreviewed")[0].note), /SC0002-1/, "the shot is named");
   assert.equal(find("visual.rejected").length, 0);
@@ -176,7 +177,7 @@ test("each gate reads the evidence and sends defects to the stage that made them
     missingRecords: 0,
     duplicate: 0,
     unplanned: 0,
-    status: "FAIL",
+    status: "BLOCKED",
     byChapter: { C1: { chapter: "C1", expected: 3, designed: 0, shots: 3, placed: 2, verified: 0, unreviewed: 1, rejected: 0, notFree: 1, rightsIncomplete: 1, placeUnknown: 2, eraUnknown: 0, eraMismatch: 0, missing: 1, duplicate: 0, unplanned: 0, missingRecords: 0 } },
   }, "every count carries its denominator: a zero is measured, not assumed");
   assert.deepEqual(find("rights.unlicensed").map((f) => f.severity), ["block"], "a share-alike picture is never released");

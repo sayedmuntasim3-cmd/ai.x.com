@@ -257,6 +257,58 @@ test("Bossism.reviewRun and the independent gate agree: PASS, FAIL and BLOCKED",
   }
 });
 
+test("a required shot whose record holds no picture is BLOCKED, not passed as placed evidence", async () => {
+  // The media step can write a record that says "missing" or "no-query". That record is not a picture: the
+  // shot is still a hole, however few of the film's shots it is (the old share threshold let 1 in 20 through).
+  for (const status of ["missing", "no-query"]) {
+    const media = completeMedia();
+    media.C2.shots[1] = { scene: "SC0006", shot: 1, status };
+    const proof = filmEvidence({ chapters: CHAPTERS, shotPlan: shotPlan(), media });
+    assert.equal(proof.status, "BLOCKED", `${status} record is not a picture`);
+    const f = proof.findings.find((x) => x.code === "visual.shotNoPicture");
+    assert.deepEqual([f?.chapter, f?.count, f?.shots], ["C2", 1, ["SC0006-1"]]);
+    assert.equal(proof.totals.placed, 3);
+    assert.equal(proof.totals.missing, 1);
+    // The independent file check reads the same hole, even though the record exists and the totals agree.
+    const check = verifyEvidence({ plan: proof.plan, totals: proof.totals, shots: proof.shots });
+    assert.equal(check.status, "BLOCKED");
+    assert.ok(check.findings.some((x) => x.code === "visual.shotNoPicture" && x.chapter === "C2"));
+  }
+  const media = completeMedia();
+  media.C1.shots[0] = { scene: "SC0001", shot: 1, status: "missing" };
+  const review = await reviewRun({ store: store(runFiles(media)), film: FILM });
+  assert.equal(visual(review).status, "BLOCKED");
+  assert.equal(finding(review, "visual.shotNoPicture").length, 1);
+  assert.ok(review.release.blockedBy.includes("visual"));
+});
+
+test("a written evidence file cannot hide a chapter or hang a shot off an unknown one", async () => {
+  const full = filmEvidence({ chapters: CHAPTERS, shotPlan: shotPlan(), media: completeMedia() });
+  // Its own chapter list drops C2, but its plan still asks for C2's pictures: that is an unplaced shot, not
+  // "no picture shots, nothing to check".
+  const hidden = { ...full, plan: { ...full.plan, chapters: full.plan.chapters.filter((c) => c.chapter !== "C2") } };
+  const a = verifyEvidence(hidden);
+  assert.equal(a.status, "BLOCKED");
+  assert.equal(a.findings.find((f) => f.code === "visual.shotUnplaced")?.count, 2);
+  // A record that names a chapter the file does not list is refused, not silently dropped.
+  const stray = { ...full, shots: full.shots.map((r, i) => (i === 0 ? { ...r, chapter: "C9" } : r)) };
+  const b = verifyEvidence(stray);
+  assert.equal(b.status, "BLOCKED");
+  assert.deepEqual(b.findings.find((f) => f.code === "evidence.unknownChapter")?.chapters, "C9");
+  // The written file is the one a hand edit could bend: the gate refuses both.
+  const dir = mkdtempSync(join(tmpdir(), "zupona-evidence-"));
+  try {
+    for (const [name, doc] of [["hidden.json", hidden], ["stray.json", stray]]) {
+      const file = join(dir, name);
+      writeFileSync(file, JSON.stringify(doc));
+      /** @type {string[]} */ const out = [];
+      assert.equal(await main(["--evidence", file], { print: (l) => out.push(l) }), 1, name);
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test("a film whose plan has no picture shots is NOT APPLICABLE, never a silent pass", () => {
   const designed = shotPlan({ "SC0001-1": "kinetic-type", "SC0002-1": "counter", "SC0005-1": "map", "SC0006-1": "chart" });
   const proof = filmEvidence({ chapters: CHAPTERS, shotPlan: designed, media: {} });
