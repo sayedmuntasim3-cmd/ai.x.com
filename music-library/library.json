@@ -1,0 +1,583 @@
+{
+ "note": "Real, free-licensed music (Kevin MacLeod, incompetech.com, CC BY 4.0: commercial use allowed, credit required; no NC/ND track is allowed here). Moods are the owner-facing tags tension/dread (build, impact), grief/aftermath (sombre), wonder (resolve), investigation (calm bed); the tags are editorial judgements, not measured. Used by render/music-kit.mjs --library; the synth score (render/score-synth.mjs) is always the fallback.",
+ "tracks": [
+  {
+   "id": "mm-dark-fog",
+   "title": "Dark Fog",
+   "creator": "Kevin MacLeod",
+   "licence": "CC-BY",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+   "attribution": "“Dark Fog” Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 License http://creativecommons.org/licenses/by/4.0/",
+   "url": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Dark%20Fog.mp3",
+   "source": "incompetech",
+   "sourceUrl": "https://incompetech.com/music/royalty-free/",
+   "moods": [
+    "tension"
+   ]
+  },
+  {
+   "id": "mm-disquiet",
+   "title": "Disquiet",
+   "creator": "Kevin MacLeod",
+   "licence": "CC-BY",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+   "attribution": "“Disquiet” Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 License http://creativecommons.org/licenses/by/4.0/",
+   "url": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Disquiet.mp3",
+   "source": "incompetech",
+   "sourceUrl": "https://incompetech.com/music/royalty-free/",
+   "moods": [
+    "tension"
+   ]
+  },
+  {
+   "id": "mm-evening-of-chaos",
+   "title": "Evening of Chaos",
+   "creator": "Kevin MacLeod",
+   "licence": "CC-BY",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+   "attribution": "“Evening of Chaos” Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 License http://creativecommons.org/licenses/by/4.0/",
+   "url": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Evening%20of%20Chaos.mp3",
+   "source": "incompetech",
+   "sourceUrl": "https://incompetech.com/music/royalty-free/",
+   "moods": [
+    "tension"
+   ]
+  },
+  {
+   "id": "mm-crypto",
+   "title": "Crypto",
+   "creator": "Kevin MacLeod",
+   "licence": "CC-BY",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+   "attribution": "“Crypto” Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 License http://creativecommons.org/licenses/by/4.0/",
+   "url": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Crypto.mp3",
+   "source": "incompetech",
+   "sourceUrl": "https://incompetech.com/music/royalty-free/",
+   "moods": [
+    "tension"
+   ]
+  },
+  {
+   "id": "mm-interloper",
+   "title": "Interloper",
+   "creator": "Kevin MacLeod",
+   "licence": "CC-BY",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+   "attribution": "“Interloper” Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 License http://creativecommons.org/licenses/by/4.0/",
+   "url": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Interloper.mp3",
+   "source": "incompetech",
+   "sourceUrl": "https://incompetech.com/music/royalty-free/",
+   "moods": [
+    "tension"
+   ]
+  },
+  {
+   "id": "mm-dark-times",
+   "title": "Dark Times",
+   "creator": "Kevin MacLeod",
+   "licence": "CC-BY",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+   "attribution": "“Dark Times” Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 License http://creativecommons.org/licenses/by/4.0/",
+   "url": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Dark%20Times.mp3",
+   "source": "incompetech",
+   "sourceUrl": "https://incompetech.com/music/royalty-free/",
+   "moods": [
+    "tension"
+   ]
+  },
+  {
+   "id": "mm-hitman",
+   "title": "Hitman",
+   "creator": "Kevin MacLeod",
+   "licence": "CC-BY",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+   "attribution": "“Hitman” Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 License http://creativecommons.org/licenses/by/4.0/",
+   "url": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Hitman.mp3",
+   "source": "incompetech",
+   "sourceUrl": "https://incompetech.com/music/royalty-free/",
+   "moods": [
+    "tension"
+   ]
+  },
+  {
+   "id": "mm-impact-moderato",
+   "title": "Impact Moderato",
+   "creator": "Kevin MacLeod",
+   "licence": "CC-BY",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+   "attribution": "“Impact Moderato” Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 License http://creativecommons.org/licenses/by/4.0/",
+   "url": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Impact%20Moderato.mp3",
+   "source": "incompetech",
+   "sourceUrl": "https://incompetech.com/music/royalty-free/",
+   "moods": [
+    "tension",
+    "dread"
+   ]
+  },
+  {
+   "id": "mm-impact-prelude",
+   "title": "Impact Prelude",
+   "creator": "Kevin MacLeod",
+   "licence": "CC-BY",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+   "attribution": "“Impact Prelude” Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 License http://creativecommons.org/licenses/by/4.0/",
+   "url": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Impact%20Prelude.mp3",
+   "source": "incompetech",
+   "sourceUrl": "https://incompetech.com/music/royalty-free/",
+   "moods": [
+    "tension"
+   ]
+  },
+  {
+   "id": "mm-final-battle-of-the-dark-wizards",
+   "title": "Final Battle of the Dark Wizards",
+   "creator": "Kevin MacLeod",
+   "licence": "CC-BY",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+   "attribution": "“Final Battle of the Dark Wizards” Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 License http://creativecommons.org/licenses/by/4.0/",
+   "url": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Final%20Battle%20of%20the%20Dark%20Wizards.mp3",
+   "source": "incompetech",
+   "sourceUrl": "https://incompetech.com/music/royalty-free/",
+   "moods": [
+    "tension",
+    "dread"
+   ]
+  },
+  {
+   "id": "mm-ossuary-1-a-beginning",
+   "title": "Ossuary 1 - A Beginning",
+   "creator": "Kevin MacLeod",
+   "licence": "CC-BY",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+   "attribution": "“Ossuary 1 - A Beginning” Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 License http://creativecommons.org/licenses/by/4.0/",
+   "url": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Ossuary%201%20-%20A%20Beginning.mp3",
+   "source": "incompetech",
+   "sourceUrl": "https://incompetech.com/music/royalty-free/",
+   "moods": [
+    "dread"
+   ]
+  },
+  {
+   "id": "mm-the-descent",
+   "title": "The Descent",
+   "creator": "Kevin MacLeod",
+   "licence": "CC-BY",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+   "attribution": "“The Descent” Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 License http://creativecommons.org/licenses/by/4.0/",
+   "url": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/The%20Descent.mp3",
+   "source": "incompetech",
+   "sourceUrl": "https://incompetech.com/music/royalty-free/",
+   "moods": [
+    "dread"
+   ]
+  },
+  {
+   "id": "mm-darkest-child",
+   "title": "Darkest Child",
+   "creator": "Kevin MacLeod",
+   "licence": "CC-BY",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+   "attribution": "“Darkest Child” Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 License http://creativecommons.org/licenses/by/4.0/",
+   "url": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Darkest%20Child.mp3",
+   "source": "incompetech",
+   "sourceUrl": "https://incompetech.com/music/royalty-free/",
+   "moods": [
+    "dread"
+   ]
+  },
+  {
+   "id": "mm-dark-walk",
+   "title": "Dark Walk",
+   "creator": "Kevin MacLeod",
+   "licence": "CC-BY",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+   "attribution": "“Dark Walk” Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 License http://creativecommons.org/licenses/by/4.0/",
+   "url": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Dark%20Walk.mp3",
+   "source": "incompetech",
+   "sourceUrl": "https://incompetech.com/music/royalty-free/",
+   "moods": [
+    "dread"
+   ]
+  },
+  {
+   "id": "mm-ghost-story",
+   "title": "Ghost Story",
+   "creator": "Kevin MacLeod",
+   "licence": "CC-BY",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+   "attribution": "“Ghost Story” Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 License http://creativecommons.org/licenses/by/4.0/",
+   "url": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Ghost%20Story.mp3",
+   "source": "incompetech",
+   "sourceUrl": "https://incompetech.com/music/royalty-free/",
+   "moods": [
+    "dread"
+   ]
+  },
+  {
+   "id": "mm-gathering-darkness",
+   "title": "Gathering Darkness",
+   "creator": "Kevin MacLeod",
+   "licence": "CC-BY",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+   "attribution": "“Gathering Darkness” Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 License http://creativecommons.org/licenses/by/4.0/",
+   "url": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Gathering%20Darkness.mp3",
+   "source": "incompetech",
+   "sourceUrl": "https://incompetech.com/music/royalty-free/",
+   "moods": [
+    "dread"
+   ]
+  },
+  {
+   "id": "mm-lightless-dawn",
+   "title": "Lightless Dawn",
+   "creator": "Kevin MacLeod",
+   "licence": "CC-BY",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+   "attribution": "“Lightless Dawn” Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 License http://creativecommons.org/licenses/by/4.0/",
+   "url": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Lightless%20Dawn.mp3",
+   "source": "incompetech",
+   "sourceUrl": "https://incompetech.com/music/royalty-free/",
+   "moods": [
+    "dread"
+   ]
+  },
+  {
+   "id": "mm-anguish",
+   "title": "Anguish",
+   "creator": "Kevin MacLeod",
+   "licence": "CC-BY",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+   "attribution": "“Anguish” Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 License http://creativecommons.org/licenses/by/4.0/",
+   "url": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Anguish.mp3",
+   "source": "incompetech",
+   "sourceUrl": "https://incompetech.com/music/royalty-free/",
+   "moods": [
+    "dread"
+   ]
+  },
+  {
+   "id": "mm-sad-trio",
+   "title": "Sad Trio",
+   "creator": "Kevin MacLeod",
+   "licence": "CC-BY",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+   "attribution": "“Sad Trio” Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 License http://creativecommons.org/licenses/by/4.0/",
+   "url": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Sad%20Trio.mp3",
+   "source": "incompetech",
+   "sourceUrl": "https://incompetech.com/music/royalty-free/",
+   "moods": [
+    "grief"
+   ]
+  },
+  {
+   "id": "mm-at-rest",
+   "title": "At Rest",
+   "creator": "Kevin MacLeod",
+   "licence": "CC-BY",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+   "attribution": "“At Rest” Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 License http://creativecommons.org/licenses/by/4.0/",
+   "url": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/At%20Rest.mp3",
+   "source": "incompetech",
+   "sourceUrl": "https://incompetech.com/music/royalty-free/",
+   "moods": [
+    "grief",
+    "aftermath"
+   ]
+  },
+  {
+   "id": "mm-ossuary-6-air",
+   "title": "Ossuary 6 - Air",
+   "creator": "Kevin MacLeod",
+   "licence": "CC-BY",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+   "attribution": "“Ossuary 6 - Air” Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 License http://creativecommons.org/licenses/by/4.0/",
+   "url": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Ossuary%206%20-%20Air.mp3",
+   "source": "incompetech",
+   "sourceUrl": "https://incompetech.com/music/royalty-free/",
+   "moods": [
+    "grief",
+    "aftermath"
+   ]
+  },
+  {
+   "id": "mm-gymnopedie-no-1",
+   "title": "Gymnopedie No 1",
+   "creator": "Kevin MacLeod",
+   "licence": "CC-BY",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+   "attribution": "“Gymnopedie No 1” Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 License http://creativecommons.org/licenses/by/4.0/",
+   "url": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Gymnopedie%20No%201.mp3",
+   "source": "incompetech",
+   "sourceUrl": "https://incompetech.com/music/royalty-free/",
+   "moods": [
+    "grief"
+   ]
+  },
+  {
+   "id": "mm-heart-of-nowhere",
+   "title": "Heart of Nowhere",
+   "creator": "Kevin MacLeod",
+   "licence": "CC-BY",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+   "attribution": "“Heart of Nowhere” Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 License http://creativecommons.org/licenses/by/4.0/",
+   "url": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Heart%20of%20Nowhere.mp3",
+   "source": "incompetech",
+   "sourceUrl": "https://incompetech.com/music/royalty-free/",
+   "moods": [
+    "grief"
+   ]
+  },
+  {
+   "id": "mm-long-time-coming",
+   "title": "Long Time Coming",
+   "creator": "Kevin MacLeod",
+   "licence": "CC-BY",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+   "attribution": "“Long Time Coming” Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 License http://creativecommons.org/licenses/by/4.0/",
+   "url": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Long%20Time%20Coming.mp3",
+   "source": "incompetech",
+   "sourceUrl": "https://incompetech.com/music/royalty-free/",
+   "moods": [
+    "grief"
+   ]
+  },
+  {
+   "id": "mm-aftermath",
+   "title": "Aftermath",
+   "creator": "Kevin MacLeod",
+   "licence": "CC-BY",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+   "attribution": "“Aftermath” Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 License http://creativecommons.org/licenses/by/4.0/",
+   "url": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Aftermath.mp3",
+   "source": "incompetech",
+   "sourceUrl": "https://incompetech.com/music/royalty-free/",
+   "moods": [
+    "aftermath"
+   ]
+  },
+  {
+   "id": "mm-echoes-of-time",
+   "title": "Echoes of Time",
+   "creator": "Kevin MacLeod",
+   "licence": "CC-BY",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+   "attribution": "“Echoes of Time” Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 License http://creativecommons.org/licenses/by/4.0/",
+   "url": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Echoes%20of%20Time.mp3",
+   "source": "incompetech",
+   "sourceUrl": "https://incompetech.com/music/royalty-free/",
+   "moods": [
+    "aftermath"
+   ]
+  },
+  {
+   "id": "mm-healing",
+   "title": "Healing",
+   "creator": "Kevin MacLeod",
+   "licence": "CC-BY",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+   "attribution": "“Healing” Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 License http://creativecommons.org/licenses/by/4.0/",
+   "url": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Healing.mp3",
+   "source": "incompetech",
+   "sourceUrl": "https://incompetech.com/music/royalty-free/",
+   "moods": [
+    "aftermath"
+   ]
+  },
+  {
+   "id": "mm-atlantean-twilight",
+   "title": "Atlantean Twilight",
+   "creator": "Kevin MacLeod",
+   "licence": "CC-BY",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+   "attribution": "“Atlantean Twilight” Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 License http://creativecommons.org/licenses/by/4.0/",
+   "url": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Atlantean%20Twilight.mp3",
+   "source": "incompetech",
+   "sourceUrl": "https://incompetech.com/music/royalty-free/",
+   "moods": [
+    "aftermath"
+   ]
+  },
+  {
+   "id": "mm-dreams-become-real",
+   "title": "Dreams Become Real",
+   "creator": "Kevin MacLeod",
+   "licence": "CC-BY",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+   "attribution": "“Dreams Become Real” Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 License http://creativecommons.org/licenses/by/4.0/",
+   "url": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Dreams%20Become%20Real.mp3",
+   "source": "incompetech",
+   "sourceUrl": "https://incompetech.com/music/royalty-free/",
+   "moods": [
+    "wonder"
+   ]
+  },
+  {
+   "id": "mm-despair-and-triumph",
+   "title": "Despair and Triumph",
+   "creator": "Kevin MacLeod",
+   "licence": "CC-BY",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+   "attribution": "“Despair and Triumph” Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 License http://creativecommons.org/licenses/by/4.0/",
+   "url": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Despair%20and%20Triumph.mp3",
+   "source": "incompetech",
+   "sourceUrl": "https://incompetech.com/music/royalty-free/",
+   "moods": [
+    "wonder"
+   ]
+  },
+  {
+   "id": "mm-heroic-age",
+   "title": "Heroic Age",
+   "creator": "Kevin MacLeod",
+   "licence": "CC-BY",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+   "attribution": "“Heroic Age” Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 License http://creativecommons.org/licenses/by/4.0/",
+   "url": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Heroic%20Age.mp3",
+   "source": "incompetech",
+   "sourceUrl": "https://incompetech.com/music/royalty-free/",
+   "moods": [
+    "wonder"
+   ]
+  },
+  {
+   "id": "mm-silver-blue-light",
+   "title": "Silver Blue Light",
+   "creator": "Kevin MacLeod",
+   "licence": "CC-BY",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+   "attribution": "“Silver Blue Light” Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 License http://creativecommons.org/licenses/by/4.0/",
+   "url": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Silver%20Blue%20Light.mp3",
+   "source": "incompetech",
+   "sourceUrl": "https://incompetech.com/music/royalty-free/",
+   "moods": [
+    "wonder"
+   ]
+  },
+  {
+   "id": "mm-fluidscape",
+   "title": "Fluidscape",
+   "creator": "Kevin MacLeod",
+   "licence": "CC-BY",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+   "attribution": "“Fluidscape” Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 License http://creativecommons.org/licenses/by/4.0/",
+   "url": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Fluidscape.mp3",
+   "source": "incompetech",
+   "sourceUrl": "https://incompetech.com/music/royalty-free/",
+   "moods": [
+    "wonder"
+   ]
+  },
+  {
+   "id": "mm-floating-cities",
+   "title": "Floating Cities",
+   "creator": "Kevin MacLeod",
+   "licence": "CC-BY",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+   "attribution": "“Floating Cities” Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 License http://creativecommons.org/licenses/by/4.0/",
+   "url": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Floating%20Cities.mp3",
+   "source": "incompetech",
+   "sourceUrl": "https://incompetech.com/music/royalty-free/",
+   "moods": [
+    "wonder"
+   ]
+  },
+  {
+   "id": "mm-windswept",
+   "title": "Windswept",
+   "creator": "Kevin MacLeod",
+   "licence": "CC-BY",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+   "attribution": "“Windswept” Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 License http://creativecommons.org/licenses/by/4.0/",
+   "url": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Windswept.mp3",
+   "source": "incompetech",
+   "sourceUrl": "https://incompetech.com/music/royalty-free/",
+   "moods": [
+    "wonder"
+   ]
+  },
+  {
+   "id": "mm-reaching-out",
+   "title": "Reaching Out",
+   "creator": "Kevin MacLeod",
+   "licence": "CC-BY",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+   "attribution": "“Reaching Out” Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 License http://creativecommons.org/licenses/by/4.0/",
+   "url": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Reaching%20Out.mp3",
+   "source": "incompetech",
+   "sourceUrl": "https://incompetech.com/music/royalty-free/",
+   "moods": [
+    "wonder"
+   ]
+  },
+  {
+   "id": "mm-thinking-music",
+   "title": "Thinking Music",
+   "creator": "Kevin MacLeod",
+   "licence": "CC-BY",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+   "attribution": "“Thinking Music” Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 License http://creativecommons.org/licenses/by/4.0/",
+   "url": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Thinking%20Music.mp3",
+   "source": "incompetech",
+   "sourceUrl": "https://incompetech.com/music/royalty-free/",
+   "moods": [
+    "investigation"
+   ]
+  },
+  {
+   "id": "mm-eastern-thought",
+   "title": "Eastern Thought",
+   "creator": "Kevin MacLeod",
+   "licence": "CC-BY",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+   "attribution": "“Eastern Thought” Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 License http://creativecommons.org/licenses/by/4.0/",
+   "url": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Eastern%20Thought.mp3",
+   "source": "incompetech",
+   "sourceUrl": "https://incompetech.com/music/royalty-free/",
+   "moods": [
+    "investigation"
+   ]
+  },
+  {
+   "id": "mm-slow-burn",
+   "title": "Slow Burn",
+   "creator": "Kevin MacLeod",
+   "licence": "CC-BY",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+   "attribution": "“Slow Burn” Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 License http://creativecommons.org/licenses/by/4.0/",
+   "url": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Slow%20Burn.mp3",
+   "source": "incompetech",
+   "sourceUrl": "https://incompetech.com/music/royalty-free/",
+   "moods": [
+    "investigation"
+   ]
+  },
+  {
+   "id": "mm-night-in-venice",
+   "title": "Night in Venice",
+   "creator": "Kevin MacLeod",
+   "licence": "CC-BY",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+   "attribution": "“Night in Venice” Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 License http://creativecommons.org/licenses/by/4.0/",
+   "url": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Night%20in%20Venice.mp3",
+   "source": "incompetech",
+   "sourceUrl": "https://incompetech.com/music/royalty-free/",
+   "moods": [
+    "investigation"
+   ]
+  },
+  {
+   "id": "mm-return-of-the-mummy",
+   "title": "Return of the Mummy",
+   "creator": "Kevin MacLeod",
+   "licence": "CC-BY",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+   "attribution": "“Return of the Mummy” Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 License http://creativecommons.org/licenses/by/4.0/",
+   "url": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Return%20of%20the%20Mummy.mp3",
+   "source": "incompetech",
+   "sourceUrl": "https://incompetech.com/music/royalty-free/",
+   "moods": [
+    "investigation"
+   ]
+  }
+ ]
+}
