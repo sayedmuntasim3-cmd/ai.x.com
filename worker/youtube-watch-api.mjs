@@ -3,12 +3,14 @@
  *
  *   POST /api/youtube-watch   { videoId }  -> the measured record, stored in R2 at research/youtube-watch/<videoId>.json
  *   GET  /api/youtube-watch                -> { watched: [ids], stoppedToday } ; ?all=1 adds every stored record
+ *   POST /api/youtube-watch   { videoId, kind: "hook" } -> the hook anatomy of the first 75 s (W16), stored at research/youtube-hook/<id>.json, asked once
+ *   GET  /api/youtube-watch?hooks=1        -> { hooked: [ids], stoppedToday } ; hooks=all adds every stored hook record
  *
  * Auth: Bearer STUDIO_TOKEN, or GitHub's OIDC token of .github/workflows/youtube-watch.yml on main (no stored secret).
  * Quota: the first 429 or quota answer from every model writes a stop-for-the-day marker (Pacific date, the day
  * Gemini resets on) and the route refuses until tomorrow. There is no retry loop: one request per model, at most two.
  */
-import { WATCH_MODELS, buildWatchRequest, isVideoId, validateWatch } from "../engine/src/youtube-watch.mjs";
+import { WATCH_MODELS, HOOK_PREFIX, buildHookRequest, buildWatchRequest, isVideoId, validateHook, validateWatch } from "../engine/src/youtube-watch.mjs";
 import { checkGithubOidc } from "./github-oidc.mjs";
 
 export const WATCH_PREFIX = "research/youtube-watch/";
@@ -50,17 +52,20 @@ export async function handleYoutubeWatch(request, env, url, deps) {
       const list = r.ok ? ((await r.json()).models ?? []) : [];
       return json({ models: list.filter((/** @type {any} */ m) => (m.supportedGenerationMethods ?? []).includes("generateContent")).map((/** @type {any} */ m) => String(m.name).replace(/^models\//, "")) });
     }
+    const hookMode = url.searchParams.get("hooks");
+    const prefix = hookMode ? HOOK_PREFIX : WATCH_PREFIX;
     const ids = [];
     let cursor;
     do {
-      const page = await env.FILMS.list({ prefix: WATCH_PREFIX, cursor, limit: 1000 });
+      const page = await env.FILMS.list({ prefix, cursor, limit: 1000 });
       for (const o of page.objects ?? []) { const m = /\/([A-Za-z0-9_-]{11})\.json$/.exec(o.key); if (m) ids.push(m[1]); }
       cursor = page.truncated ? page.cursor : undefined;
     } while (cursor);
-    if (url.searchParams.get("all") !== "1") return json({ watched: ids, stoppedToday });
+    const listKey = hookMode ? "hooked" : "watched";
+    if (hookMode ? hookMode !== "all" : url.searchParams.get("all") !== "1") return json({ [listKey]: ids, stoppedToday });
     const records = [];
-    for (const id of ids) { const o = await env.FILMS.get(`${WATCH_PREFIX}${id}.json`); if (o) try { records.push(JSON.parse(await o.text())); } catch { /* skip */ } }
-    return json({ watched: ids, stoppedToday, records });
+    for (const id of ids) { const o = await env.FILMS.get(`${prefix}${id}.json`); if (o) try { records.push(JSON.parse(await o.text())); } catch { /* skip */ } }
+    return json({ [listKey]: ids, stoppedToday, records });
   }
   if (request.method !== "POST") return json({ error: "Use GET or POST." }, 405);
 
@@ -68,14 +73,15 @@ export async function handleYoutubeWatch(request, env, url, deps) {
   try { body = await request.json(); } catch { return json({ error: "Send JSON: { videoId }." }, 400); }
   const videoId = body?.videoId;
   if (!isVideoId(videoId)) return json({ error: "videoId must be an 11-character YouTube id." }, 400);
-  const key = `${WATCH_PREFIX}${videoId}.json`;
+  const hook = body?.kind === "hook";
+  const key = `${hook ? HOOK_PREFIX : WATCH_PREFIX}${videoId}.json`;
   const have = await env.FILMS.get(key);
   if (have) return json({ ok: true, cached: true, record: JSON.parse(await have.text()) });
   const ignoreStop = owner && url.searchParams.get("retry") === "1"; // owner re-checks after a stop, one film
   if (stoppedToday && !ignoreStop) return json({ error: "Gemini's daily quota ran out; no more watching today.", stoppedToday: true }, 429);
   if (!env.GEMINI_API_KEY) return json({ error: "Gemini needs the GEMINI_API_KEY secret." }, 503);
 
-  const sent = JSON.stringify(buildWatchRequest(videoId));
+  const sent = JSON.stringify(hook ? buildHookRequest(videoId) : buildWatchRequest(videoId));
   let lastError = "";
   let notFound = 0;
   /** @type {string[]} */ const attempts = [];
@@ -93,9 +99,9 @@ export async function handleYoutubeWatch(request, env, url, deps) {
     if (!res.ok) return json({ error: `Gemini ${model} answered ${res.status}: ${text.slice(0, 300)}` }, 502);
     let raw;
     try { raw = JSON.parse(JSON.parse(text).candidates?.[0]?.content?.parts?.map((/** @type {any} */ p) => p.text ?? "").join("") ?? ""); } catch { return json({ error: `${model} did not return the JSON.` }, 422); }
-    const checked = validateWatch(raw);
+    const checked = hook ? validateHook(raw) : validateWatch(raw);
     if (!checked.ok) return json({ error: "The answer failed the check; not stored.", problems: checked.errors, model }, 422);
-    const record = { videoId, watchedAt: new Date(now).toISOString(), model, source: "gemini-video", ...checked.value };
+    const record = { videoId, watchedAt: new Date(now).toISOString(), model, source: hook ? "gemini-video-hook" : "gemini-video", ...checked.value };
     await env.FILMS.put(key, JSON.stringify(record));
     return json({ ok: true, record });
   }
