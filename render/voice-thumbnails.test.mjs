@@ -203,3 +203,13 @@ test("the kit redo writes ranked titles and one title per drawn thumbnail, never
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("a kit headline with no place name still finds the topic's marked heroes (the bank D1 refreshed names the topic)", async () => {
+  const { mkdtempSync, writeFileSync, mkdirSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const { heroesFor } = await import("../engine/src/thumb-hero.mjs");
+  const { THUMB_HEROES } = await import("./voice-thumbnails.mjs");
+  assert.equal(heroesFor(THUMB_HEROES, "How A Small Change Killed 114 People"), null, "the headline alone matches nothing (run 47777311874: 0 of 3)");
+  assert.ok(heroesFor(THUMB_HEROES, "hyatt regency walkway"), "the bank's topic id matches the marked heroes");
+});
