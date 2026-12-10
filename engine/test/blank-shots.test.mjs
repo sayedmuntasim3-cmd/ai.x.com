@@ -60,3 +60,11 @@ test("spokenOver: the caption on screen, else the nearest one", () => {
   assert.equal(spokenOver(caps, 9, 10), "two");
   assert.equal(spokenOver([], 0, 1), "");
 });
+
+test("a still that fills a shot gets a camera move (the renderer moves only a still with a move record)", async () => {
+  const { repairEmptyShots } = await import("../src/blank-shots.mjs");
+  const video = [{ id: "A", type: "card", url: null, start: 0, end: 3, text: "", brief: "R2 the walkway collapse" }, { id: "B", type: "card", url: null, start: 3, end: 6, text: "", brief: "R2 the atrium" }];
+  const bank = [{ url: "https://x.test/a.jpg", still: true, title: "walkway collapse photo" }, { url: "https://x.test/b.jpg", still: true, title: "atrium photo" }];
+  repairEmptyShots(video, { bad: new Set(), noReturns: true, extra: bank, captions: [] });
+  for (const v of video) if (v.type === "clip") assert.ok(v.move && v.move.kind !== "hold" && v.motion === "push", `${v.id} moves`);
+});
