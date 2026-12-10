@@ -14,6 +14,7 @@
  *   chunked: --part 3/8 renders the picture of part 3 of 8; --join p1.mp4,...,p8.mp4 joins them and mixes the sound once
  *   options: --voice <SC0001.mp3 ...> --music <M01.mp3 ...> --sfx <SND-FX-01.mp3 ...> --width 1920 --height 1080 --fps 30 --work .render --font /path/font.ttf
  */
+import { cropStill } from "./crop-still.mjs";
 import { MAP_FLY, mapSvg, routeSvgs } from "./maps.mjs";
 import { synthSounds } from "./sfx-synth.mjs";
 import { fillGraphicFor, graphicFor, graphicWords, isKitShot } from "./graphics/from-shot.mjs";
@@ -679,6 +680,23 @@ export async function renderFilm(o) {
     }
   }
   const fetchClip = o.fetchClip ?? ((url) => downloadClip(url, dirs.clips));
+  // W13 visual editor: no full page of text on screen (crop to the figure or the narrated line), a returning big photo in a new framing.
+  if (o.visualEdit !== false && !process.env.NO_VISUAL_EDIT) {
+    try {
+      const { probePicture } = await import("../local/doc-probe.mjs");
+      const { editVisuals, visualMeasure, visualGate } = await import("../engine/src/visual-editor.mjs");
+      /** @type {Record<string, any>} */ const facts = {};
+      for (const v of t.video) if (v.type === "clip" && v.still && v.url && !facts[v.url]) { try { facts[v.url] = await probePicture(await fetchClip(v.url), { ffmpeg, ffprobe }); } catch { /* unprobed picture stays as it is */ } }
+      const narrationAt = (/** @type {number} */ a, /** @type {number} */ b) => (t.captions ?? []).filter((c) => c.start < b && c.end > a).map((c) => c.text).join(" ");
+      const before = visualMeasure(t.video, facts);
+      const edited = editVisuals(t.video, { facts, narrationAt });
+      t.video.splice(0, t.video.length, ...edited.video);
+      const after = visualMeasure(t.video, facts);
+      const gate = visualGate(after);
+      log(`visual editor: full text pages ${before.fullTextPages} -> ${after.fullTextPages}, framings/min ${before.framingsPerMinute} -> ${after.framingsPerMinute}, longest same-kind run ${after.longestSameKindRun}, ${edited.needSwap.length} shot(s) need another picture${gate.ok ? "" : " (gate: " + gate.problems.join("; ") + ")"}`);
+      /** @type {any} */ (stats).visualEditor = { before, after, gate, needSwap: edited.needSwap, changes: edited.changes.length };
+    } catch (error) { warnings.push(`visual editor skipped: ${error instanceof Error ? error.message.slice(0, 160) : error}`); }
+  }
   const limit = o.concurrency ?? Math.max(1, cpus().length - 1);
   // Quality-led encoding with a ceiling: about 6 Mbit/s at 1080p30 (scaled by frame size and rate),
   // so a 45-minute film stays near 2 GB at worst and far below it for calm footage.
@@ -820,10 +838,10 @@ export async function renderFilm(o) {
       try {
         // A photograph: framed once over a blurred copy of itself (so a portrait or odd shape fills the frame),
         // then moved slowly (push in, pull out or pan, in turn) so it lives on screen like footage.
-        const src = await fetchClip(v.url);
+        const src = v.crop ? await cropStill(await fetchClip(v.url), v.crop, dirs.cards, ffmpeg) : await fetchClip(v.url); // W13: a figure / line / detail framing
         // A still that is a text slate (a video's title card saved as its thumbnail) is not a picture either.
         const look = await probeClipWindow({ file: src, at: 0, span: 1, ffmpeg }).catch(() => null);
-        if (look && (slateShare(look.frames) ?? 0) > 0) throw new Error("the picture is a text slate, not a photograph");
+        if (look && !v.crop && (slateShare(look.frames) ?? 0) > 0) throw new Error("the picture is a text slate, not a photograph");
         // Its measured mid-tone, pulled toward the film's one mid-grey before the era grade (BIG-11 Part 1): the
         // measure is the probe's own, so a cut between two sources never jumps in brightness.
         const stillFix = exposureFixForLuma(look?.frames?.[0]?.luma);
@@ -832,7 +850,7 @@ export async function renderFilm(o) {
         const n = v.frames;
         const W = t.width;
         const H = t.height;
-        const plateKey = hash({ still: v.url, w: W, h: H });
+        const plateKey = hash({ still: v.url, w: W, h: H, ...(v.crop ? { crop: v.crop } : {}) });
         // Full frame, always (owner's note on film e0b87efb: small pictures in black, in tilted white borders): the picture's real
         // content box is cut out (no black, no white border, no jagged mosaic edge), then framed by its shape: a camera's crop
         // toward the subject, a slow pan across a panorama or down a portrait; a blurred copy only for a picture too small to
