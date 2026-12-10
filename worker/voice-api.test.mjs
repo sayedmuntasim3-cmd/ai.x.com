@@ -797,3 +797,25 @@ test("W14: the frame judge's score and top 3 weaknesses ride on the film; its pi
   const ready = await call(env, "POST", `/api/voice/${ID}/frame-judge?ticket=${rt}`, { body: weak({ ready: true, score: 8.4 }), fetch: gh });
   assert.equal(ready.data.revising, false);
 });
+
+test("W14: judge orders with no picture swap still re-make the whole film, once per round, and the pack carries them", async () => {
+  const env = { FILMS: fakeBucket(), STUDIO_TOKEN: "owner-token", GITHUB_TOKEN: "gh", GITHUB_REPO: "o/r" };
+  await call(env, "POST", "/api/voice", { headers: OWNER, body: { fileName: "story.mp3", bytes: 5e6, kind: "narration" } });
+  const rt = await makeTicket("owner-token", ID, "runner", 3600);
+  const cand = (/** @type {string} */ id) => ({ id, source: "wikimedia", licence: "CC0-1.0", mediaUrl: `https://upload.example/${id}.jpg`, thumbnailUrl: `https://upload.example/${id}.jpg`, sourcePageUrl: `https://commons.wikimedia.org/wiki/File:${id}` });
+  const shot = (/** @type {number} */ n) => ({ id: `SC000${n}-1`, scene: `SC000${n}`, index: 1, start: n * 3, end: n * 3 + 3, words: "x", pick: cand(`p${n}`), candidates: [cand(`p${n}`)] });
+  const pack = { version: 1, filmId: ID, shots: [shot(0), shot(1)], parts: [{ index: 1, from: 0, to: 3 }, { index: 2, from: 3, to: 6 }], chapters: [], words: [] };
+  await env.FILMS.put(`voice/${ID}/edit.json`, JSON.stringify(pack));
+  /** @type {any[]} */
+  const sent = [];
+  const gh = async (/** @type {string} */ _u, /** @type {any} */ init) => { sent.push(JSON.parse(init.body)); return new Response(null, { status: 204 }); };
+  const rec = { score: 5, outOf: 10, ready: false, at: new Date().toISOString(), measured: 10, frames: 9, dimensions: [], weaknesses: [{ dimension: "hook", score: 3, text: { en: "Hook.", bn: "হুক।" } }], swaps: [], orders: [{ dimension: "hook", action: "split-hook", shots: ["SC0000-1"], from: 0, to: 3 }] };
+  const r = await call(env, "POST", `/api/voice/${ID}/frame-judge?ticket=${rt}`, { body: rec, fetch: gh });
+  assert.equal(r.data.revising, true);
+  assert.equal(sent.length, 1);
+  const stored = JSON.parse(await (await env.FILMS.get(`voice/${ID}/edit.json`)).text());
+  assert.equal(stored.revision.orders[0].action, "split-hook");
+  assert.equal(stored.revision.round, 1);
+  const { changedParts } = await import("../engine/src/edit-pack.mjs");
+  assert.deepEqual(changedParts(stored, [{ shotId: "SC0000-1" }]).changed, [1, 2], "every part is rendered again");
+});

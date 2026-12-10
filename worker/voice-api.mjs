@@ -747,7 +747,7 @@ export async function handleVoice(request, env, url, deps = {}) {
     // The old film stays (still downloadable while the new one is made): it is the re-make's own source,
     // for the parts whose shots did not change. The new film overwrites it when it is delivered.
     // The studio's own copy of the pack now shows the new pictures (the old one stays offered).
-    await bucket.put(editPackKey(id), JSON.stringify(applySwaps(pack, checked.value.swaps)), { httpMetadata: { contentType: "application/json" } });
+    await bucket.put(editPackKey(id), JSON.stringify({ ...applySwaps(pack, checked.value.swaps), revision: null }), { httpMetadata: { contentType: "application/json" } });
     rec.progress.push(progressEntry("swaps", { count: checked.value.swaps.length, parts: parts.changed.length }));
     return start(rec);
   }
@@ -945,21 +945,26 @@ export async function handleVoice(request, env, url, deps = {}) {
     if (!runner) return json({ error: "Wrong ticket." }, 401);
     const checked = checkFrameJudgeRecord(await request.json().catch(() => null));
     if (!checked.ok) return json({ error: checked.error }, 400);
-    const { swaps: asked, ...kept } = checked.value;
+    const { swaps: asked0, ...kept } = checked.value;
+    const orders = Array.isArray(kept.orders) ? kept.orders : [];
+    let asked = Array.isArray(asked0) ? asked0 : [];
     const rounds = rec.autoRevisions ?? 0;
     rec.frameJudge = { ...kept, round: rounds };
     let started = false;
-    if (!kept.ready && Array.isArray(asked) && asked.length && rounds < MAX_REVISION_ROUNDS && rec.kind !== "quran" && now() - Date.parse(rec.createdAt) < REVISION_BUDGET_MS) {
+    if (!kept.ready && (asked.length || orders.length) && rounds < MAX_REVISION_ROUNDS && rec.kind !== "quran" && now() - Date.parse(rec.createdAt) < REVISION_BUDGET_MS) {
       const stored = await bucket.get(editPackKey(id));
       let pack = null;
       try { pack = stored ? JSON.parse(await stored.text()) : null; } catch { pack = null; }
+      // Orders with no picture swap still re-make the film (the re-make path needs one swap: the first shot keeps its own pick).
+      if (pack && !asked.length) { const first = (pack.shots ?? []).find((/** @type {any} */ x) => x?.pick?.id); if (first) asked = [{ shotId: first.id, candidateId: first.pick.id }]; }
       const ok = pack ? checkSwaps({ swaps: asked }, pack) : null;
       if (ok?.ok) {
         rec.swaps = ok.value.swaps;
         rec.retries = (rec.retries ?? 0) + 1;
         rec.autoRevisions = rounds + 1;
-        await bucket.put(editPackKey(id), JSON.stringify(applySwaps(pack, ok.value.swaps)), { httpMetadata: { contentType: "application/json" } });
-        rec.progress.push(progressEntry("swaps", { count: ok.value.swaps.length, parts: changedParts(pack, ok.value.swaps).changed.length }));
+        const next = { ...applySwaps(pack, ok.value.swaps), revision: orders.length ? { round: rec.autoRevisions, orders } : null };
+        await bucket.put(editPackKey(id), JSON.stringify(next), { httpMetadata: { contentType: "application/json" } });
+        rec.progress.push(progressEntry("swaps", { count: ok.value.swaps.length, parts: changedParts(next, ok.value.swaps).changed.length }));
         started = true;
       }
     }
