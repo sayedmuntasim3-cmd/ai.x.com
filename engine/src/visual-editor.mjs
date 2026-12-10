@@ -27,13 +27,13 @@ export const FRAMINGS = Object.freeze([
   { name: "detail-right", crop: { x: 0.5, y: 0.2, w: 0.46, h: 0.46 } },
 ]);
 
-/** @param {any} v @param {Record<string, any>} facts @returns {"document" | "photo" | "graphic" | "map" | "black"} */
+/** @param {any} v @param {Record<string, any>} facts @returns {"document" | "photo" | "footage" | "graphic" | "map" | "black"} */
 export function kindOf(v, facts) {
   if (v?.type === "black") return "black";
   if (v?.map) return "map";
   if (v?.type === "card" || v?.graphic || v?.chart || v?.kit) return "graphic";
   if (v?.url && facts?.[v.url]?.textHeavy && !v.crop) return "document";
-  return "photo";
+  return v?.still ? "photo" : "footage";
 }
 
 const clamp01 = (/** @type {number} */ n) => Math.min(1, Math.max(0, n));
@@ -74,6 +74,7 @@ export function editVisuals(video, o = {}) {
   /** @type {string[]} */ const needSwap = [];
   /** @type {{ id: string, what: string }[]} */ const changes = [];
   let lastDoc = -Infinity;
+  /** @type {any[][]} */ const splits = [];
   // 1. documents
   for (const v of out) {
     if (kindOf(v, facts) !== "document") continue;
@@ -84,9 +85,20 @@ export function editVisuals(video, o = {}) {
     if (!figure && Number(v.start) - lastDoc < DOC_RULE.gapSeconds) { needSwap.push(String(v.id)); continue; }
     v.crop = c.crop; v.docMoment = !figure;
     if (!figure) { v.frame = "print"; v.style = "paper"; if (c.highlight) v.highlight = c.highlight; v.motion = "push"; lastDoc = Number(v.start); }
-    if (!figure && Number(v.end) - Number(v.start) > DOC_RULE.maxSeconds) v.docMaxSeconds = DOC_RULE.maxSeconds; // the renderer/pacing may cut at this
     changes.push({ id: String(v.id), what: `document -> ${c.how}` });
+    // The 4 s cap: the page shows for DOC_RULE.maxSeconds; the rest of the shot is a new shot that must get another picture
+    // (needSwap). Until it does it keeps the same crop, so no full page is ever shown.
+    const dur = Number(v.end) - Number(v.start);
+    if (!figure && dur > DOC_RULE.maxSeconds + 0.4 && Number(v.frames) > 1) {
+      const keep = Math.max(1, Math.round((Number(v.frames) * DOC_RULE.maxSeconds) / dur));
+      const rest = { ...v, id: `${v.id}.r`, start: Number(v.start) + DOC_RULE.maxSeconds, frames: Number(v.frames) - keep, docMoment: false, held: true };
+      delete rest.highlight; delete rest.transition; delete rest.fadeIn; delete rest.chapterTitle; delete rest.punchIns; delete rest.shakes;
+      v.end = rest.start; v.frames = keep; delete v.fadeOut;
+      splits.push([v, rest]);
+      needSwap.push(String(rest.id));
+    }
   }
+  for (const [v, rest] of splits) out.splice(out.indexOf(v) + 1, 0, rest);
   // 2. repeats: a returning picture gets a different framing (big photos), else it must be swapped
   /** @type {Map<string, { at: number, used: Set<string> }>} */ const seen = new Map();
   for (const v of out) {
@@ -104,6 +116,23 @@ export function editVisuals(video, o = {}) {
     } else seen.set(key, { at: Number(v.start), used: new Set([mine]) });
   }
   return { video: out, needSwap: [...new Set(needSwap)], changes };
+}
+
+/**
+ * Shots that break the 'no more than 2 in a row of one kind' rule: the 3rd, 4th ... of a run. Cards, maps and graphics are never listed
+ * (the picture choice only swaps real pictures; the card share is another module's rule).
+ * @param {any[]} video @param {Record<string, any>} [facts] @returns {string[]}
+ */
+export function runExcess(video, facts = {}) {
+  /** @type {string[]} */ const ids = [];
+  let run = 0, prev = "";
+  for (const v of video ?? []) {
+    if (!v || v.type === "black") continue;
+    const k = kindOf(v, facts);
+    run = k === prev ? run + 1 : 1; prev = k;
+    if (run > GATE.maxRun && (k === "photo" || k === "footage")) ids.push(String(v.id));
+  }
+  return ids;
 }
 
 /**

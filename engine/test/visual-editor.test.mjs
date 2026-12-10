@@ -30,3 +30,30 @@ test("run of one kind is gated", () => {
 test("matchLine picks the line sharing the narration words", () => {
   assert.equal(matchLine([{ text: "other things" }, { text: "bridge collapsed" }], "the bridge collapsed").text, "bridge collapsed");
 });
+
+import { runExcess } from "../src/visual-editor.mjs";
+import { repairEmptyShots } from "../src/blank-shots.mjs";
+
+test("a page longer than 4 s is cut: 4 s of the line, the rest listed for another picture; frames add up", () => {
+  const v = [{ id: "a", type: "clip", url: "page1", still: true, start: 10, end: 20, frames: 300 }];
+  const r = editVisuals(v, { facts, narrationAt: () => "steel hanger rods" });
+  assert.equal(r.video.length, 2);
+  assert.equal(r.video[0].end, 14);
+  assert.equal(r.video[0].frames + r.video[1].frames, 300);
+  assert.deepEqual(r.needSwap, ["a.r"]);
+  assert.ok(r.video[1].crop, "the rest keeps the crop until swapped: never a full page");
+});
+test("runExcess lists the 3rd+ real picture of one kind, never a card", () => {
+  const v = [seg("a", "u1", 0, { still: true }), seg("b", "u2", 5, { still: true }), seg("c", "u3", 10, { still: true }), seg("d", "u4", 15, { still: true }), seg("e", "u5", 20, { type: "card" })];
+  assert.deepEqual(runExcess(v, {}), ["c", "d"]);
+});
+test("forced shots get another picture from the bank, or stay; never a card; refused pages are not offered", () => {
+  const mk = (id, url, start) => ({ id, type: "clip", url, still: true, start, end: start + 5, frames: 150, sourceTitle: "walkway collapse" });
+  const video = [mk("a", "p1", 0), mk("b", "p2", 100), mk("c", "p3", 200)];
+  const r = repairEmptyShots(video, { force: new Set(["a"]), noReturns: true, extra: [{ url: "page1", title: "walkway collapse" }, { url: "photo9", title: "walkway collapse" }], refuse: (u) => u === "page1", captions: [{ start: 0, end: 5, text: "walkway collapse" }] });
+  assert.equal(video[0].url, "photo9");
+  assert.ok(r.changes.every((c) => c.to !== "card"));
+  const none = [mk("a", "p1", 0)];
+  repairEmptyShots(none, { force: new Set(["a"]), noReturns: true, extra: [] });
+  assert.equal(none[0].type, "clip");
+});

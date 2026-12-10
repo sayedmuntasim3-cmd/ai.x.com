@@ -684,16 +684,25 @@ export async function renderFilm(o) {
   if (o.visualEdit !== false && !process.env.NO_VISUAL_EDIT) {
     try {
       const { probePicture } = await import("../local/doc-probe.mjs");
-      const { editVisuals, visualMeasure, visualGate } = await import("../engine/src/visual-editor.mjs");
+      const { editVisuals, runExcess, visualMeasure, visualGate } = await import("../engine/src/visual-editor.mjs");
       /** @type {Record<string, any>} */ const facts = {};
       for (const v of t.video) if (v.type === "clip" && v.still && v.url && !facts[v.url]) { try { facts[v.url] = await probePicture(await fetchClip(v.url), { ffmpeg, ffprobe }); } catch { /* unprobed picture stays as it is */ } }
       const narrationAt = (/** @type {number} */ a, /** @type {number} */ b) => (t.captions ?? []).filter((c) => c.start < b && c.end > a).map((c) => c.text).join(" ");
       const before = visualMeasure(t.video, facts);
       const edited = editVisuals(t.video, { facts, narrationAt });
       t.video.splice(0, t.video.length, ...edited.video);
+      // The shots it could not fix (a 2nd page inside 45 s, the rest of a 4 s page, a picture back inside 60 s, the 3rd+ of one kind in a
+      // row) get another real picture through the film's own picture choice (engine/src/blank-shots.mjs): spare, then the bank; never a card.
+      const force = new Set([...edited.needSwap, ...runExcess(t.video, facts)]);
+      if (force.size) {
+        const urlOf = new Map(t.video.map((/** @type {any} */ v) => [String(v.id), v.url]));
+        const swapped = repairEmptyShots(t.video, { force, noReturns: true, extra: o.bank ?? [], refuse: (/** @type {string} */ u) => Boolean(facts[u]?.textHeavy), ...(o.lock ? { accept: (/** @type {any} */ c) => topicLocked(c, o.lock ?? null).ok } : {}), captions: t.captions, title: String(t.title ?? "") });
+        for (const v of t.video) if (urlOf.has(String(v.id)) && urlOf.get(String(v.id)) !== v.url) { delete v.crop; delete v.docMoment; delete v.framing; delete v.highlight; if (v.frame === "print") delete v.frame; if (v.style === "paper") delete v.style; }
+        /** @type {any} */ (stats).visualSwaps = swapped.changes.filter((c) => force.has(String(c.id))).length;
+      }
       const after = visualMeasure(t.video, facts);
       const gate = visualGate(after);
-      log(`visual editor: full text pages ${before.fullTextPages} -> ${after.fullTextPages}, framings/min ${before.framingsPerMinute} -> ${after.framingsPerMinute}, longest same-kind run ${after.longestSameKindRun}, ${edited.needSwap.length} shot(s) need another picture${gate.ok ? "" : " (gate: " + gate.problems.join("; ") + ")"}`);
+      log(`visual editor: full text pages ${before.fullTextPages} -> ${after.fullTextPages}, framings/min ${before.framingsPerMinute} -> ${after.framingsPerMinute}, longest same-kind run ${after.longestSameKindRun}, ${(/** @type {any} */ (stats).visualSwaps ?? 0)} of ${force.size} shot(s) got another picture${gate.ok ? "" : " (gate: " + gate.problems.join("; ") + ")"}`);
       /** @type {any} */ (stats).visualEditor = { before, after, gate, needSwap: edited.needSwap, changes: edited.changes.length };
     } catch (error) { warnings.push(`visual editor skipped: ${error instanceof Error ? error.message.slice(0, 160) : error}`); }
   }
