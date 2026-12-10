@@ -18,6 +18,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { cleared, gateMessage, masterGate } from "../engine/src/bossism.mjs";
+import { verifyEvidence } from "../engine/src/media-evidence.mjs";
 import { EXACT_PICTURE_FLOOR } from "../engine/src/picture-engine.mjs";
 import { filmMotion, motionMessage } from "../engine/src/film-motion.mjs";
 import { say } from "../engine/src/messages.mjs";
@@ -46,24 +47,36 @@ export async function main(argv, deps = {}) {
     const { values } = parseArgs({ args: argv, options: { api: { type: "string" }, id: { type: "string" }, run: { type: "string" }, report: { type: "string" }, file: { type: "string" }, evidence: { type: "string" } } });
 
   // M3/M6: the media evidence of the film, checked as a release requirement of its own. The file is written
-  // by the picture step (render/asset-rank/rerank.mjs). A missing file is BLOCKED, never a pass: a film whose
-  // pictures were never counted has not shown that they are verified.
+  // by the picture step (render/asset-rank/rerank.mjs) and carries the film plan it is judged against. A
+  // missing, unreadable or partial file is BLOCKED, never a pass: "the file exists" proves nothing.
   if (values.evidence) {
     if (!existsSync(values.evidence)) {
       print(`BLOCKED: no media evidence file at ${values.evidence}, so no chosen picture is shown to be verified.\nব্লকড: ${values.evidence} ফাইলে ছবির কোনো প্রমাণ নেই, তাই কোনো বাছাই করা ছবি যাচাই করা বলে প্রমাণিত নয়।`);
       return 1;
     }
-    const doc = JSON.parse(readFileSync(values.evidence, "utf8"));
-    const t = doc?.totals ?? null;
-    if (!t || !Number.isFinite(Number(t.placed))) {
-      print(`BLOCKED: the media evidence file has no counts, so nothing was measured.\nব্লকড: ছবির প্রমাণ ফাইলে কোনো গণনা নেই, তাই কিছুই মাপা হয়নি।`);
+    /** @type {any} */
+    let doc;
+    try {
+      doc = JSON.parse(readFileSync(values.evidence, "utf8"));
+    } catch {
+      print(`BLOCKED: the media evidence file at ${values.evidence} cannot be read, so nothing was measured.\nব্লকড: ${values.evidence} ফাইলের প্রমাণ পড়া যায় না, তাই কিছুই মাপা হয়নি।`);
       return 1;
     }
+    // The same rules as Bossism (engine/src/media-evidence.mjs, verifyEvidence): the file's plan and its
+    // records must agree, every required shot must have exactly one record, and its own totals must match.
+    const check = verifyEvidence(doc);
+    const t = check.totals;
     const licence = Number(t.notFree ?? 0) + Number(t.rightsIncomplete ?? 0);
     const failed = Number(t.unreviewed ?? 0) + Number(t.rejected ?? 0) + licence + Number(t.eraMismatch ?? 0);
-    print(both({ code: failed || !t.placed ? "media.evidenceBlocked" : "media.evidencePassed", params: { failed, placed: t.placed, verified: t.verified ?? 0, unreviewed: t.unreviewed ?? 0, rejected: t.rejected ?? 0, licence, era: t.eraMismatch ?? 0 } }));
-    for (const line of Array.isArray(doc.lines) ? doc.lines : []) print(line);
-    return failed || !t.placed ? 1 : 0;
+    if (check.status === "PASS") print(both({ code: "media.evidencePassed", params: { failed, placed: t.placed, verified: t.verified, unreviewed: t.unreviewed, rejected: t.rejected, licence, era: t.eraMismatch } }));
+    else if (check.status === "NOT APPLICABLE") print(both({ code: "media.noPictureShots" }));
+    else if (check.status === "FAIL") print(both({ code: "media.evidenceBlocked", params: { failed, placed: t.placed, verified: t.verified, unreviewed: t.unreviewed, rejected: t.rejected, licence, era: t.eraMismatch } }));
+    else print(both({ code: "media.evidenceIncomplete", params: { expected: t.expected, records: t.shots, missing: Number(t.missingRecords ?? 0) + Number(t.duplicate ?? 0) + Number(t.unplanned ?? 0) } }));
+    for (const line of check.lines) print(line);
+    if (check.status !== "PASS" && check.status !== "NOT APPLICABLE") {
+      for (const f of check.findings.slice(0, 8)) print(both({ code: f.code, params: f }));
+    }
+    return check.status === "PASS" || check.status === "NOT APPLICABLE" ? 0 : 1;
   }
 
   if (values.report) {
