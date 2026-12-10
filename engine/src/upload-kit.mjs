@@ -18,6 +18,7 @@
  */
 import { joinSplitNumbers, keyNumbers, rankTitles, smallCause, stamp, thumbnailBriefs } from "./packaging.mjs";
 import { titleFormulas } from "./reference-prior.mjs";
+import { headingFallback, validHeading } from "./chapter-headings.mjs";
 import { endScreen, pairCheck, titleShortlist, PACK } from "./packaging-plus.mjs";
 
 /** Squad 10's numbers, once. */
@@ -133,7 +134,7 @@ export function rankedTitles(o) {
  * @param {{ sections?: { start: number, opening?: string, keywords?: string[] }[] }} structure
  * @param {{ start: number, end: number }[]} scenes
  * @param {number} durationSeconds
- * @param {{ minutesPerChapter?: number | null }} [o] the craft ledger's measured chapter cadence: the minimum gap between turns is the winners' own (never under the house gap, so it can only tighten, never loosen).
+ * @param {{ minutesPerChapter?: number | null, headings?: Record<string, string> | null, entities?: string[], topic?: string }} [o] `headings`: written headings by rounded start second (askHeadings); the craft ledger's measured chapter cadence: the minimum gap between turns is the winners' own (never under the house gap, so it can only tighten, never loosen).
  */
 export function chaptersFor(structure, scenes, durationSeconds, o = {}) {
   const total = Number(durationSeconds) || (scenes.length ? Number(scenes[scenes.length - 1].end) : 0);
@@ -141,6 +142,7 @@ export function chaptersFor(structure, scenes, durationSeconds, o = {}) {
   const gap = cadence > 0 ? Math.max(KIT.chapterGap, Math.round(cadence * 60)) : KIT.chapterGap;
   /** @type {{ at: number, stamp: string, title: string }[]} */
   const chapters = [];
+  const used = new Set();
   const sections = (structure?.sections ?? []).filter((s) => Number.isFinite(s.start));
   for (const s of sections) {
     if (chapters.length >= KIT.chapterMax) break;
@@ -149,7 +151,10 @@ export function chaptersFor(structure, scenes, durationSeconds, o = {}) {
     if (total && at >= total - gap) continue;
     const raw = String(s.opening || (s.keywords ?? []).join(" ") || "").replace(/[.!?…]+$/, "").trim();
     if (!raw) continue;
-    chapters.push({ at, stamp: stamp(at), title: clip(raw.charAt(0).toUpperCase() + raw.slice(1), KIT.chapterMaxLabel) });
+    // Written headings (engine/src/chapter-headings.mjs): the brain's when it follows the rule, else built from the part's own words; never a first-sentence clip.
+    const given = o.headings?.[String(Math.round(Number(s.start)))];
+    const title = validHeading(given) ? String(given).trim() : headingFallback(raw, { entities: o.entities, topic: o.topic, hook: chapters.length === 0, used });
+    chapters.push({ at, stamp: stamp(at), title });
   }
   const usable = chapters.length >= KIT.chapterMin;
   return { chapters: usable ? chapters : [], all: chapters, usable, total };
@@ -300,7 +305,7 @@ export function pairTitles(titles, thumbnails) {
  *   music?: { title?: string, creator?: string, licence?: string, attribution?: string }[],
  *   thumbWords?: string[], titleForThumbs?: string, thumbnailBriefs?: any[], cta?: string,
  *   advice?: string[], aiDisclosure?: boolean, aiIllustrations?: number, educational?: boolean, medical?: boolean, sponsoredBy?: string,
- *   formulas?: Record<string, number> | null, minutesPerChapter?: number | null, market?: any,
+ *   formulas?: Record<string, number> | null, minutesPerChapter?: number | null, headings?: Record<string, string> | null, market?: any,
  * }} o `formulas` and `minutesPerChapter` are the craft ledger's targets (CRAFT_TARGETS): the winners' title
  * patterns and their chapter cadence, so the upload follows the niche's best films instead of a guess.
  */
@@ -311,7 +316,7 @@ export function uploadKit(o) {
   const opening = o.opening ?? scenes.filter((s) => s.start < KIT.contractSeconds).map((s) => s.narration).join(" ");
   const said = scenes.map((s) => s.narration).join(" ");
   const ranked = rankedTitles({ candidates: [...(o.candidates ?? []), ...factTitles({ topic, narration: said })], topic, opening, stake: o.stake, narration: scenes.map((s) => s.narration).join(" "), invented: o.invented, named: o.named, formulas: o.formulas });
-  const { chapters, usable } = chaptersFor(o.structure, scenes, total, { minutesPerChapter: o.minutesPerChapter });
+  const { chapters, usable } = chaptersFor(o.structure, scenes, total, { minutesPerChapter: o.minutesPerChapter, headings: o.headings, topic, entities: (o.structure?.entities ?? []).map((/** @type {any} */ e) => String(e?.name ?? e)) });
   const { tags, hashtags } = tagsFor(topic, o.structure?.entities ?? [], scenes.map((s) => s.narration).join(" "));
   const pinned = pinnedComment(topic, o.structure?.entities ?? []);
   const rehook = midFilmRehook(scenes, total);
