@@ -44,9 +44,9 @@ const CHROME_CSS = `
 .gr{position:absolute;inset:0;background:url(${GRAIN_TILE});background-size:${64}px;mix-blend-mode:overlay;opacity:.16;pointer-events:none}
 .bgn{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 40%,#12283f 0%,${NAVY} 55%,#07121f 100%)}
 .bpg{position:absolute;inset:0;background-image:linear-gradient(rgba(79,209,232,.055) 1px,transparent 1px),linear-gradient(90deg,rgba(79,209,232,.055) 1px,transparent 1px);background-size:6em 6em}
-.kick{position:absolute;left:6%;top:7.4%;font:800 2.5em var(--text);letter-spacing:.16em;text-transform:uppercase;color:${TONE.cyan}}
+.kick{position:absolute;left:6.4%;top:7.4%;font:800 2.5em var(--text);letter-spacing:.16em;text-transform:uppercase;color:${TONE.cyan}}
 .kick i{display:block;height:.22em;width:0;background:${TONE.orange};margin-top:.55em}
-.foot{position:absolute;right:6%;bottom:5.8%;font:500 2em var(--text);color:rgba(238,240,234,.66);text-align:right;line-height:1.3}
+.foot{position:absolute;right:6.6%;bottom:6.6%;font:500 2em var(--text);color:rgba(238,240,234,.66);text-align:right;line-height:1.3}
 .vig{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 46%,transparent 52%,rgba(2,8,16,.62) 100%);pointer-events:none}
 `;
 
@@ -558,15 +558,16 @@ export const MECH_PRESETS = {
   // Hyatt Regency: the change that was meant to fix it, each walkway on its own rod set.
   "hanger-rod-double": {
     title: "Two rod sets",
-    steps: ["Walkways stacked", "Each on its own rods", "Load shared twice", "Connection holds"],
+    steps: ["Walkways stacked", "Each on its own rods", "Load shared twice", "Nut pulls through"],
     parts: [
       ...PARTS.beam({ x: 24, y: 16, len: 112, w: 1.4 }),
       ...PARTS.rod({ x1: 66, y1: 16, x2: 66, y2: 40, w: 0.9 }),
       ...PARTS.rod({ x1: 94, y1: 16, x2: 94, y2: 40, w: 0.9 }),
       ...PARTS.deck({ x: 52, y: 38, width: 56, step: 1 }),
-      ...PARTS.rod({ x1: 58, y1: 16, x2: 58, y2: 66, w: 0.9, step: 1 }),
+      ...PARTS.rod({ x1: 58, y1: 16, x2: 58, y2: 66, w: 0.9, step: 1, failAt: 3 }),
       ...PARTS.rod({ x1: 102, y1: 16, x2: 102, y2: 66, w: 0.9, step: 1 }),
       ...PARTS.deck({ x: 52, y: 64, width: 56, step: 2, label: { text: "Own rod set", x: 110, y: 67 } }),
+      ...PARTS.nut({ cx: 58, cy: 43, r: 2.4, step: 2, failAt: 3, label: { text: "Nut", x: 44, y: 47 } }),
       ...PARTS.loadArrow({ x: 66, y: 24, n: 3, spread: 14, step: 2 }),
     ],
     flows: [],
@@ -1027,7 +1028,7 @@ $$('.pt').forEach((g)=>{const k=ease('out',seg(t,.6+(T-1.7)*(+g.dataset.f)*0.92,
     const body = chrome({ kicker: cap4(d.title ?? "Data"), foot }, `<div class="rows" style="--n:${items.length}">${rows}</div>`);
     return kitPage({ frame: f, alpha, data: { kind, n: items.length }, body, ground: "night",
       css: `${CHROME_CSS}
-.rows{position:absolute;left:6%;right:6%;top:19%;bottom:15%;display:flex;flex-direction:column;justify-content:space-around}
+.rows{position:absolute;left:6.8%;right:6.8%;top:19%;bottom:15%;display:flex;flex-direction:column;justify-content:space-around}
 .row{display:flex;align-items:center;gap:2.2em;opacity:0}.lb{flex:0 0 17%;font:700 3.6em var(--text);color:#EEF0EA;text-align:right;white-space:nowrap}
 .tr{flex:1;height:5.2em;background:rgba(238,240,234,.07);border-radius:.4em;overflow:hidden}.fl{height:100%;width:0;background:linear-gradient(90deg,#1b7f95,${TONE.cyan});border-radius:.4em}.fl.top{background:linear-gradient(90deg,#c9761a,${TONE.orange})}
 .nv{flex:0 0 19%;font:800 5em var(--display);color:${TONE.orange};font-variant-numeric:tabular-nums}`,
@@ -1050,13 +1051,13 @@ export const CALLOUT = {
     const dec = (raw.split(".")[1] ?? "").length;
     const ls = lines4(d.text ?? "").slice(0, 3);
     const body = chrome({ foot: [d.sub ?? ""] }, `<div class="cb"><div class="num"></div><div class="rule"></div>${ls.map((l, i) => `<div class="ln" data-i="${i}"><span>${esc(l)}</span></div>`).join("")}</div>`);
-    return kitPage({ frame: f, alpha, data: { value, dec, pre: d.prefix ?? "", suf: d.suffix ?? "" }, body, ground: "night",
+    return kitPage({ frame: f, alpha, data: { value, dec, year: d.year === true, pre: d.prefix ?? "", suf: d.suffix ?? "" }, body, ground: "night",
       css: `${CHROME_CSS}
-.cb{position:absolute;left:8%;right:8%;top:50%;transform:translateY(-50%);text-align:center}
+.cb{position:absolute;left:9.5%;right:9.5%;top:50%;transform:translateY(-50%);text-align:center}
 .num{font:800 22em var(--display);line-height:.95;color:${TONE.orange};letter-spacing:-.03em;font-variant-numeric:tabular-nums;text-shadow:0 0 .35em rgba(242,169,59,.28)}
 .rule{height:.5em;width:0;margin:.9em auto 1em;background:${TONE.cyan}}
 .ln{overflow:hidden;font:700 6.4em var(--display);color:#EEF0EA;line-height:1.15}.ln span{display:inline-block}`,
-      seek: `const p=ease('out',seg(t,.3,1.7));const n=$('.num');n.textContent=D.pre+(D.value*p).toLocaleString('en-US',{minimumFractionDigits:D.dec,maximumFractionDigits:D.dec})+D.suf;
+      seek: `const p=ease('out',seg(t,.3,1.7));const n=$('.num');n.textContent=D.pre+(D.value*p).toLocaleString('en-US',{minimumFractionDigits:D.dec,maximumFractionDigits:D.dec,useGrouping:!D.year})+D.suf;
 n.style.transform='scale('+(1.07-.07*ease('out',seg(t,.15,1.1))+.05*seg(t,1.1,T))+')';n.style.opacity=String(seg(t,.05,.3));
 $('.rule').style.width=(26*ease('out',seg(t,.1,.5)))+'em';
 $$('.ln').forEach((e)=>{const i=+e.dataset.i,a=.1+i*.1,k=ease('out',seg(t,a,a+.3));e.firstChild.style.transform='translateY('+(110*(1-k))+'%)';e.style.opacity=String(k>0?1:0);});
