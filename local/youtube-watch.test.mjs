@@ -21,3 +21,23 @@ test("pickCandidates: 1M+, English, 8-45 min, unwatched, best channels first, ma
   const many = Array.from({ length: 40 }, (_, i) => row(String(i).padStart(11, "x"), "Other", 2e6 + i));
   assert.equal(pickCandidates(many, new Set()).length, 15);
 });
+
+import { planDaily, hookMarkdown } from "./youtube-watch.mjs";
+import { summarizeHooks, bestHooks } from "../engine/src/youtube-watch.mjs";
+
+test("W16 planDaily: hooks of films already watched first, then new films with their hook, never more than the daily budget", () => {
+  const q = planDaily({ watched: ["b", "a", "c"], hooked: ["c"], candidates: [{ id: "n1" }, { id: "n2" }], max: 15 });
+  assert.deepEqual(q.map((x) => `${x.kind}:${x.id}`), ["hook:a", "hook:b", "watch:n1", "hook:n1", "watch:n2", "hook:n2"]);
+  assert.equal(planDaily({ watched: Array.from({ length: 30 }, (_, i) => `w${i}`), hooked: [], candidates: [{ id: "x" }] }).length, 15);
+  assert.deepEqual(planDaily({ watched: ["a"], hooked: ["a"], candidates: [] }), []);
+});
+
+test("W16 hookMarkdown: says so when nothing is measured, else tables the medians and the 5 best", () => {
+  assert.match(hookMarkdown(summarizeHooks([]), []), /No hook measured yet/);
+  const win = (visual) => ({ visual, what: "A bridge walkway falls into a crowded lobby" });
+  const recs = Array.from({ length: 11 }, (_, i) => ({ videoId: `vid${String(i).padStart(8, "0")}`, w0: win("climax-cold-open"), w1: win("real-footage"), w2: win("map"), w3: win("stock"), coldOpenIsClimax: true, cutsFirst30: 9 + (i % 3), musicStartsAtSec: 3, firstSfxAtSec: 5, firstMapAtSec: 20, firstRealFootageAtSec: 4, titlePromisePaidAtSec: 25, firstRehookAtSec: 40 }));
+  const md = hookMarkdown(summarizeHooks(recs), bestHooks(recs, 5));
+  assert.match(md, /Hook anatomy/);
+  assert.match(md, /climax-cold-open/);
+  assert.equal(md.split("\n").filter((l) => /^\| vid/.test(l)).length, 5);
+});

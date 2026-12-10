@@ -185,9 +185,160 @@ export function applyMeasured(base, measured) {
   return { ...base, ...measured.targets };
 }
 
-/** The data module's text. @param {{ n: number, updated: string | null, summary: any }} m */
+/** The data module's text. `hook` (W16) is the hook anatomy summary, or null before any hook is measured. @param {{ n: number, updated: string | null, summary: any, hook?: { summary: any, best?: any[] } | null }} m */
 export function measuredModuleText(m) {
   const targets = targetsFromSummary(m.summary);
-  const body = JSON.stringify({ n: m.n, updated: m.updated, targets, summary: m.summary }, null, 2);
-  return `/** Written by local/youtube-watch.mjs (daily). Gemini watched n films; targets apply from ${MIN_FILMS_FOR_TARGETS} on. Do not edit by hand. */\nexport const WATCH_MEASURED = Object.freeze(${body});\n`;
+  const hook = m.hook?.summary?.n ? { n: m.hook.summary.n, targets: hookTargetsFromSummary(m.hook.summary), summary: m.hook.summary, best: m.hook.best ?? [] } : null;
+  const body = JSON.stringify({ n: m.n, updated: m.updated, targets, summary: m.summary, hook }, null, 2);
+  return `/** Written by local/youtube-watch.mjs (daily). Gemini watched n films; targets apply from ${MIN_FILMS_FOR_TARGETS} on (hook anatomy: from ${MIN_HOOKS_FOR_TARGETS} hook records). Do not edit by hand. */\nexport const WATCH_MEASURED = Object.freeze(${body});\n`;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// W16: the hook anatomy. A second, cheap question about the FIRST 75 SECONDS of a winner (one request, the video clipped
+// with videoMetadata so only that stretch is read), stored once per film under research/youtube-hook/<id>.json and
+// never asked twice. The medians become the hook half of the ONE recipe (engine/src/film-recipe.mjs).
+// ---------------------------------------------------------------------------------------------------------------
+
+/** What can be on screen. */
+export const HOOK_VISUALS = Object.freeze(["climax-cold-open", "real-footage", "map", "diagram-animation", "number-on-screen", "title-card", "talking-head", "stock", "text-card", "other"]);
+/** The four stretches of the first minute. */
+export const HOOK_WINDOWS = Object.freeze([{ id: "w0", from: 0, to: 5 }, { id: "w1", from: 5, to: 15 }, { id: "w2", from: 15, to: 30 }, { id: "w3", from: 30, to: 60 }]);
+/** Only the first 75 seconds are watched. */
+export const HOOK_CLIP_SECONDS = 75;
+/** The hook medians become targets from this many hook records on (one fewer than the film medians: the question is simpler). */
+export const MIN_HOOKS_FOR_TARGETS = 10;
+/** Prefix of the stored hook records in the Worker's bucket. */
+export const HOOK_PREFIX = "research/youtube-hook/";
+
+const WIN = { type: "OBJECT", required: ["visual", "what"], properties: { visual: { type: "STRING", enum: [...HOOK_VISUALS], description: "The main thing on screen in this stretch." }, what: { type: "STRING", description: "In one short sentence: what is shown and said." } } };
+const AT = (/** @type {string} */ d) => num(`${d} Seconds from 0:00. Use -1 if it does not happen in the first 75 seconds.`);
+
+/** Gemini's responseSchema for one hook. */
+export const HOOK_SCHEMA = Object.freeze({
+  type: "OBJECT",
+  required: ["w0", "w1", "w2", "w3", "coldOpenIsClimax", "cutsFirst30", "musicStartsAtSec", "firstSfxAtSec", "firstMapAtSec", "firstRealFootageAtSec", "titlePromisePaidAtSec", "firstRehookAtSec"],
+  properties: {
+    w0: { ...WIN, description: "0 to 5 seconds." },
+    w1: { ...WIN, description: "5 to 15 seconds." },
+    w2: { ...WIN, description: "15 to 30 seconds." },
+    w3: { ...WIN, description: "30 to 60 seconds: the main thing on screen." },
+    coldOpenIsClimax: { type: "BOOLEAN", description: "True if the film opens on its own climax or most dramatic moment (the disaster itself) before it explains anything." },
+    cutsFirst30: num("Number of picture cuts (shot changes) between 0 and 30 seconds."),
+    musicStartsAtSec: AT("When music is first heard."),
+    firstSfxAtSec: AT("When the first sound effect (impact, whoosh, rumble, alarm) is heard."),
+    firstMapAtSec: AT("When the first map, diagram or animation appears."),
+    firstRealFootageAtSec: AT("When real archive, news or on-site footage first appears."),
+    titlePromisePaidAtSec: AT("When the film first delivers on what its title promises (the thing the viewer clicked for is shown or said)."),
+    firstRehookAtSec: AT("When the first re-hook happens after the opening: a new question, a twist or an open loop that pulls the viewer on."),
+  },
+});
+
+/** The fixed hook prompt. */
+export const HOOK_PROMPT = [
+  "You are watching only the first 75 seconds of a documentary film. Measure how it hooks. Answer ONLY with the JSON that the schema asks for.",
+  "Seconds are from 0:00 of the film. Count, do not guess. Use -1 for a moment that does not happen in these 75 seconds, never an invented time.",
+  "For each stretch (0-5, 5-15, 15-30, 30-60 seconds) choose the single main thing on screen from the allowed list and say in one short sentence what is shown and said.",
+].join("\n");
+
+/** The request body for the hook question: the same film, clipped to its first 75 seconds. @param {string} videoId */
+export function buildHookRequest(videoId) {
+  return {
+    contents: [{ role: "user", parts: [{ fileData: { fileUri: watchUrl(videoId) }, videoMetadata: { startOffset: "0s", endOffset: `${HOOK_CLIP_SECONDS}s` } }, { text: HOOK_PROMPT }] }],
+    generationConfig: { temperature: 0, responseMimeType: "application/json", responseSchema: HOOK_SCHEMA },
+  };
+}
+
+const AT_KEYS = ["musicStartsAtSec", "firstSfxAtSec", "firstMapAtSec", "firstRealFootageAtSec", "titlePromisePaidAtSec", "firstRehookAtSec"];
+
+/**
+ * Check one hook answer. A time of -1 (or less) is stored as null ("did not happen in the first 75 s"), never as a number.
+ * @param {any} raw
+ * @returns {{ ok: true, value: any } | { ok: false, errors: string[] }}
+ */
+export function validateHook(raw) {
+  /** @type {string[]} */ const errors = [];
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return { ok: false, errors: ["not an object"] };
+  for (const w of HOOK_WINDOWS) {
+    const x = raw[w.id];
+    if (!x || typeof x !== "object" || !HOOK_VISUALS.includes(x.visual) || typeof x.what !== "string" || x.what.trim().length < 3) errors.push(`${w.id} needs a visual from the list and a sentence`);
+  }
+  if (typeof raw.coldOpenIsClimax !== "boolean") errors.push("coldOpenIsClimax must be true or false");
+  if (!isNum(raw.cutsFirst30) || raw.cutsFirst30 < 0 || raw.cutsFirst30 > 60) errors.push("cutsFirst30 implausible");
+  for (const k of AT_KEYS) if (!isNum(raw[k]) || raw[k] > HOOK_CLIP_SECONDS + 5) errors.push(`${k} out of range`);
+  if (errors.length) return { ok: false, errors };
+  return {
+    ok: true,
+    value: {
+      ...Object.fromEntries(HOOK_WINDOWS.map((w) => [w.id, { visual: raw[w.id].visual, what: raw[w.id].what.trim() }])),
+      coldOpenIsClimax: raw.coldOpenIsClimax,
+      cutsFirst30: Math.round(raw.cutsFirst30),
+      ...Object.fromEntries(AT_KEYS.map((k) => [k, raw[k] < 0 ? null : raw[k]])),
+    },
+  };
+}
+
+/**
+ * The medians over validated hook records. `found` is the share of films where the moment happened inside the clip.
+ * @param {any[]} hooks
+ */
+export function summarizeHooks(hooks) {
+  const ok = hooks.filter((h) => validateHook({ ...h, ...Object.fromEntries(AT_KEYS.map((k) => [k, h?.[k] ?? -1])) }).ok);
+  const n = ok.length;
+  const at = Object.fromEntries(AT_KEYS.map((k) => {
+    const v = /** @type {number[]} */ (ok.map((h) => h[k]).filter((x) => isNum(x)));
+    return [k, { median: r1(med(v)), found: n ? r2(v.length / n) : null }];
+  }));
+  const windows = HOOK_WINDOWS.map((w) => {
+    /** @type {Record<string, number>} */ const count = {};
+    for (const h of ok) count[h[w.id].visual] = (count[h[w.id].visual] ?? 0) + 1;
+    const top = Object.entries(count).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+    return { id: w.id, from: w.from, to: w.to, visual: top[0]?.[0] ?? null, share: n && top[0] ? r2(top[0][1] / n) : null, mix: Object.fromEntries(top.map(([k, c]) => [k, r2(c / n)])) };
+  });
+  const cuts = ok.map((h) => h.cutsFirst30);
+  return {
+    n,
+    windows,
+    coldOpenClimaxShare: n ? r2(ok.filter((h) => h.coldOpenIsClimax).length / n) : null,
+    cutsFirst30: { p25: r1(quantile(cuts, 0.25)), median: r1(med(cuts)), p75: r1(quantile(cuts, 0.75)) },
+    at,
+  };
+}
+
+/**
+ * How well a hook is built (my opinion of "best", stated so it can be argued with): opens on the climax, cuts fast, pays the
+ * title early, re-hooks inside the first minute, music early. Higher is better; used only to pick the examples shown.
+ * @param {any} h
+ */
+export function hookScore(h) {
+  const paid = isNum(h.titlePromisePaidAtSec) ? Math.max(0, 1 - h.titlePromisePaidAtSec / 60) : 0;
+  const rehook = isNum(h.firstRehookAtSec) ? Math.max(0, 1 - h.firstRehookAtSec / 60) : 0;
+  const music = isNum(h.musicStartsAtSec) ? Math.max(0, 1 - h.musicStartsAtSec / 30) : 0;
+  return r2((h.coldOpenIsClimax ? 1 : 0) + Math.min(h.cutsFirst30 / 12, 1) + paid + rehook + 0.5 * music) ?? 0;
+}
+
+/** The best examples (up to 5) of the stored hooks. @param {any[]} hooks @param {number} k */
+export function bestHooks(hooks, k = 5) {
+  return hooks.filter((h) => validateHook({ ...h, ...Object.fromEntries(AT_KEYS.map((key) => [key, h?.[key] ?? -1])) }).ok)
+    .map((h) => ({ videoId: h.videoId, score: hookScore(h), h }))
+    .sort((a, b) => b.score - a.score || String(a.videoId).localeCompare(String(b.videoId)))
+    .slice(0, k)
+    .map(({ videoId, score, h }) => ({ videoId, score, coldOpenIsClimax: h.coldOpenIsClimax, cutsFirst30: h.cutsFirst30, titlePromisePaidAtSec: h.titlePromisePaidAtSec, firstRehookAtSec: h.firstRehookAtSec, musicStartsAtSec: h.musicStartsAtSec, opens: h.w0.what, first60: h.w3.what }));
+}
+
+/**
+ * The hook targets the recipe uses, only from MIN_HOOKS_FOR_TARGETS records on; {} before that.
+ * @param {ReturnType<typeof summarizeHooks>} s
+ */
+export function hookTargetsFromSummary(s) {
+  if (!s || s.n < MIN_HOOKS_FOR_TARGETS) return {};
+  /** @type {Record<string, any>} */ const t = { windows: s.windows.map((w) => ({ id: w.id, from: w.from, to: w.to, visual: w.visual, share: w.share })) };
+  if (s.cutsFirst30.median !== null) t.cutsFirst30 = { lo: s.cutsFirst30.p25, median: s.cutsFirst30.median, hi: s.cutsFirst30.p75 };
+  // A moment that happened in fewer than half of the films is not a rule.
+  const by = (/** @type {string} */ k) => (s.at[k]?.median !== null && (s.at[k]?.found ?? 0) >= 0.5 ? Math.ceil(s.at[k].median) : null);
+  for (const [name, k] of /** @type {const} */ ([["musicBySec", "musicStartsAtSec"], ["sfxBySec", "firstSfxAtSec"], ["mapBySec", "firstMapAtSec"], ["realFootageBySec", "firstRealFootageAtSec"], ["promisePaidBySec", "titlePromisePaidAtSec"], ["rehookBySec", "firstRehookAtSec"]])) {
+    const v = by(k);
+    if (v !== null) t[name] = v;
+  }
+  if (s.coldOpenClimaxShare !== null) t.coldOpenClimaxShare = s.coldOpenClimaxShare;
+  return t;
 }
