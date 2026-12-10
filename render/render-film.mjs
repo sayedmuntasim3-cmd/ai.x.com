@@ -56,6 +56,7 @@ import { isBlankSegment } from "./blank-check.mjs";
 import { topicLocked } from "../engine/src/topic-lock.mjs";
 import { repairEmptyShots, emptyShots, spokenOver, plainCardShare } from "../engine/src/blank-shots.mjs";
 import { PACK_MECH } from "./graphics/pack-mechanism.mjs";
+import { designFill } from "./design-fill.mjs";
 import { bestWindow, probeClipWindow, safeClipWindow } from "./clip-probe.mjs";
 import { clipsLine, footageUse } from "../engine/src/footage-variety.mjs";
 import { slateShare } from "../engine/src/clip-black.mjs";
@@ -616,6 +617,10 @@ export async function guardTimeline(t, o) {
   const sum = { unusablePictures: bad.size - lockOff.length, offTopicPictures: lockOff.length, emptyBefore: fixed.before, emptyAfter: fixed.after, returnsBefore: fixed.returnsBefore, returnsAfter: fixed.returnsAfter, repaired: fixed.to };
   /** @type {any} */ (t).blankShots = sum;
   // Cards are for a number or a quote: more than 15% plain text cards is a defect that blocks release (bossism masterGate: CARD SHARE).
+  // D3: a shot no picture fits is drawn from its own words (timeline, date stamp, mechanism, number, report page) before it is counted as a text card.
+  const drawn = designFill(t.video, { captions: t.captions });
+  if (drawn.designed.length) log(`Design fill: ${drawn.designed.length} text card(s) became designed graphics (${[...new Set(drawn.designed.map((d) => d.template))].join(", ")}).`);
+  /** @type {any} */ (sum).designFilled = drawn.designed.length;
   const cards = plainCardShare(t.video);
   /** @type {any} */ (sum).plainCards = cards;
   if (cards.share > 0.15) t.notes?.push?.(`CARD SHARE ${Math.round(cards.share * 100)}% of shots are plain text cards (limit 15%): ${cards.plain} of ${cards.total}.`);
