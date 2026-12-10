@@ -19,20 +19,20 @@ test("box 10: a graphic number is matched to its spoken word and a miss over 0.3
   const off = syncOffsets([{ at: 20.1, number: "114", id: "SC1" }, { at: 11.5, number: "1981", id: "SC2" }], words);
   assert.deepEqual(off.map((o) => o.id), ["SC1", "SC2"]);
   assert.ok(Math.abs(off[0].offset - 0.1) < 1e-6);
-  const fine = soundScore({ master: { integratedLufs: -15, truePeakDbtp: -1.5 }, duckingDb: 20, sfx: [{ start: 5, end: 6, token: "BOOM", kind: "hit" }], words, graphics: [{ at: 20.1, number: "114", id: "SC1" }] });
+  const fine = soundScore({ master: { integratedLufs: -14, truePeakDbtp: -1.5 }, duckingDb: 20, sfx: [{ start: 5, end: 6, token: "BOOM", kind: "hit" }], words, graphics: [{ at: 20.1, number: "114", id: "SC1" }] });
   assert.equal(fine.score, 10);
   assert.equal(soundGate(fine).ok, true);
-  const late = soundScore({ master: { integratedLufs: -15, truePeakDbtp: -1.5 }, duckingDb: 20, sfx: [], words, graphics: [{ at: 20.9, number: "114", id: "SC1" }] });
+  const late = soundScore({ master: { integratedLufs: -14, truePeakDbtp: -1.5 }, duckingDb: 20, sfx: [], words, graphics: [{ at: 20.9, number: "114", id: "SC1" }] });
   assert.equal(soundGate(late).ok, false);
   assert.match(soundGate(late).problems[0], /off by more than 0.3 s/);
 });
 
 test("box 10: a part with no data says not measured and adds no points; the fixture film scores 5.1/10 on its two measured parts", () => {
-  const card = soundScore({ master: { integratedLufs: -16.5, truePeakDbtp: -0.2 }, duckingDb: 15, sfx: null, words: null, graphics: null });
+  const card = soundScore({ master: { integratedLufs: -15.5, truePeakDbtp: -0.2 }, duckingDb: 15, sfx: null, words: null, graphics: null });
   assert.equal(card.measuredParts, 2);
   assert.equal(card.parts.find((p) => p.id === "effects").measured, false);
   assert.match(card.parts.find((p) => p.id === "effects").reason, /^not measured/);
-  assert.equal(card.parts.find((p) => p.id === "loudness").score, 4.6); // 1.5 LU off the -15 target, past the 0.5 allowance (-3), and 0.8 dB over the true-peak limit (-2.4)
+  assert.equal(card.parts.find((p) => p.id === "loudness").score, 4.6); // 1.5 LU off the -14 target, past the 0.5 allowance (-3), and 0.8 dB over the true-peak limit (-2.4)
   assert.equal(card.parts.find((p) => p.id === "voice-over-music").score, 5.5); // 3 dB short of the 18 dB gap
   assert.equal(card.score, 5.1, "the mean of the two measured parts only");
   assert.equal(soundScore({}).score, null);
@@ -79,10 +79,21 @@ test("C2: the story card asks for four beds, a 1.2-2.2 s held breath with a hit,
 
 test("C2: a story part joins the card and the release; an act problem stops the film", () => {
   const story = soundStory({ durationSeconds: 100, video: [{ start: 0, end: 100 }], sfx: [{ token: "AUTO-BOOM", start: 60, end: 62 }], music: [{ cue: "M01", start: 0, end: 100 }], words: [] });
-  const card = soundScore({ story, master: { integratedLufs: -15, truePeakDbtp: -1.5 }, duckingDb: 20, sfx: [{ token: "AUTO-BOOM", start: 60, end: 62 }], words: [], graphics: [] });
+  const card = soundScore({ story, master: { integratedLufs: -14, truePeakDbtp: -1.5 }, duckingDb: 20, sfx: [{ token: "AUTO-BOOM", start: 60, end: 62 }], words: [], graphics: [] });
   assert.equal(card.parts.find((p) => p.id === "story-arc").measured, true);
   assert.equal(soundGate(card).ok, false);
   assert.match(soundGate(card).problems[0], /^story:/);
-  const good = soundScore({ story: { ...story, ok: true, problems: [], score: 10 }, master: { integratedLufs: -15, truePeakDbtp: -1.5 }, duckingDb: 20, sfx: [], words: [], graphics: [] });
+  const good = soundScore({ story: { ...story, ok: true, problems: [], score: 10 }, master: { integratedLufs: -14, truePeakDbtp: -1.5 }, duckingDb: 20, sfx: [], words: [], graphics: [] });
   assert.equal(soundGate(good).ok, true);
+});
+
+test("W12: voice clarity is a measured part and a too-loud bed stops the film", () => {
+  const loud = soundScore({ clarity: { measured: true, marginLu: 8, pauseLiftLu: 2, problems: ["voice clarity: only 8 LU under"] } });
+  const part = loud.parts.find((p) => p.id === "voice-clarity");
+  assert.equal(part.measured, true);
+  assert.ok(part.score < 8);
+  assert.equal(soundGate(loud).ok, false);
+  const clear = soundScore({ clarity: { measured: true, marginLu: 16.4, pauseLiftLu: 8.3, problems: [] } });
+  assert.equal(clear.parts.find((p) => p.id === "voice-clarity").score, 10);
+  assert.equal(soundScore({}).parts.find((p) => p.id === "voice-clarity").measured, false);
 });
