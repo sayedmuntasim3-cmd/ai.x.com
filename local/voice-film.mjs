@@ -84,6 +84,7 @@ import { planRetentionBeats, minuteRetentionReport } from "../engine/src/retenti
 import { checkLoops, formatLedger, identifyLoops } from "../engine/src/open-loops.mjs";
 import { ATTENTION, attentionCurve } from "../engine/src/retention-proxy.mjs";
 import { syncAudit, syncFindings } from "../engine/src/sync-audit.mjs";
+import { retimeToWords, visualSync, visualSyncFindings } from "../engine/src/visual-sync.mjs";
 import { attentionWindows, attentionRules } from "../engine/src/attention.mjs";
 import { filmRecipe, recipeDeviations, recipeMeasures, recipeRows } from "../engine/src/film-recipe.mjs";
 import { workerBrain } from "../render/voice-runner.mjs";
@@ -918,6 +919,12 @@ export async function pictures(o) {
     // (engine/src/sync-snap.mjs); the audit then measures the film as it will be cut.
     const snapped = snapShots(plan.shots, words);
     if (snapped.moved) plan.shots = snapped.shots;
+    // W10 (engine/src/visual-sync.mjs): the picture on screen at each spoken thing must show it; cuts move so it lands within 0.5 s.
+    const vRetimed = retimeToWords(plan.shots, { words });
+    if (vRetimed.moved) plan.shots = vRetimed.shots;
+    const vSync = visualSync({ words, shots: plan.shots });
+    await writeFile(join(o.out, "film.sync.json"), JSON.stringify({ ...vSync, moved: vRetimed.moved, before: vRetimed.before, items: vSync.items.slice(0, 400) }, null, 1));
+    planMessages.push(msg("voice.visualSync", { share: vSync.accuracy === null ? "n/a" : Math.round(vSync.accuracy * 1000) / 10, total: vSync.total, limit: vSync.withinSeconds, lag: vSync.meanLag ?? "n/a", moved: vRetimed.moved, missing: vSync.searchRequests.length }));
     const sync = syncAudit({ words, shots: plan.shots });
     await writeFile(join(o.out, "sync-snap.json"), JSON.stringify({ moved: snapped.moved, numbersMoved: snapped.numbersMoved }, null, 1));
     await writeFile(join(o.out, "sync-audit.json"), JSON.stringify(sync, null, 1));
@@ -938,6 +945,9 @@ export async function pictures(o) {
       const syncReport = syncFindings(sync);
       const attentionReport = { role: "audience-retention", file: "engine/src/retention-proxy.mjs", ran: true, ranBy: "code", pass: attention.pass !== false, found: attention.findings.length, note: `attention ${attention.score}/100 over ${attention.windows.length} five-second windows; ${attention.changedShare * 100} % carry a change; ${attention.gaps.length} stretch over ${ATTENTION.maxGapSeconds} s`, findings: attention.findings };
       crew.agents.push(syncReport);
+      const vsReport = visualSyncFindings(vSync);
+      crew.agents.push(vsReport);
+      crew.shotFindings = [...(crew.shotFindings ?? []), ...vsReport.findings];
       crew.agents.push(attentionReport);
       crew.shotFindings = [...(crew.shotFindings ?? []), ...syncReport.findings, ...attention.findings];
       planMessages.push(msg("voice.attention", { score: attention.score, weak: attention.weak.length, changes: Math.round(attention.changedShare * 100) }));

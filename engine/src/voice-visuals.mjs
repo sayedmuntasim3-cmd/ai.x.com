@@ -20,6 +20,7 @@ import { checkQuranFilm, RECITATION_AUDIO } from "./quran-film.mjs";
 import { checkVoiceChapter, restoreVoiceFields, voiceSkeleton } from "./voice-scenes.mjs";
 import { cleanSubject, subjectFromTranscript } from "./picture-ladder.mjs";
 import { prependSeeableQueries, researchCrew } from "./research-crew.mjs";
+import { entityGaps } from "./visual-sync.mjs";
 import { matchBeats, pictureFewShots, sceneFields, scriptsForTopic } from "./shot-script.mjs";
 import { fewShotBlock } from "./few-shot.mjs";
 import { selfCheck } from "./self-check.mjs";
@@ -464,6 +465,8 @@ export async function planVoiceVisuals(o) {
   let crewShots = 0;
   if (o.crew !== false) {
     crew = await researchCrew({ brain: o.crewBrain === false || brainStopped ? null : o.brain, scenes, topic: subject, structure });
+    // W10: what the voice names that no seeable covers gets its own search through the same path (visual-sync.mjs).
+    for (const c of crew.scenes) { const sn = scenes.find((x) => x.sc === c.sc); if (sn?.words?.length) c.seeables.push(...entityGaps(sn.words, c.seeables, subject)); }
     const seeOf = new Map(crew.scenes.map((c) => [c.sc, c.seeables]));
     // The shot script wins the FIRST search of its scenes, but what the voice names is still kept as tags (E1: before, a
     // film with a script stored no entities at all) AND its exact queries still go after the script's own (R3: on the
