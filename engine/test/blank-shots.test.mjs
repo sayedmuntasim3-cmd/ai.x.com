@@ -68,3 +68,16 @@ test("a still that fills a shot gets a camera move (the renderer moves only a st
   repairEmptyShots(video, { bad: new Set(), noReturns: true, extra: bank, captions: [] });
   for (const v of video) if (v.type === "clip") assert.ok(v.move && v.move.kind !== "hold" && v.motion === "push", `${v.id} moves`);
 });
+
+test("a film whose picture step found nothing still gets the topic's own bank pictures, even with the topic lock on (Hyatt run 48623848529: 0 pictures)", async () => {
+  const { repairEmptyShots } = await import("../src/blank-shots.mjs");
+  const { topicLocked } = await import("../src/topic-lock.mjs");
+  const lock = { entities: ["hyatt", "regency", "walkway"], place: ["kansa", "city"], years: ["1981"], mechanism: ["rod"], phrases: ["hyatt regency"], excluded: [] };
+  const video = [0, 1, 2, 3].map((i) => ({ id: `S${i}`, type: "card", shotType: "live-video", url: null, start: i * 3, end: i * 3 + 3, text: "", brief: "R2 the walkways" }));
+  // A report figure's own title names none of the topic ("Figure 5.30 a"): the lock must still accept it because it is the topic's own bank.
+  const bank = [0, 1, 2, 3].map((i) => ({ url: `https://x.test/f${i}.jpg`, still: true, title: `Figure 5.${i} a`, source: "topic-bank", licence: "PD" }));
+  const r = repairEmptyShots(video, { bad: new Set(), noReturns: true, extra: bank, accept: (c) => topicLocked(c, lock).ok, captions: [] });
+  assert.equal(r.before, 4);
+  assert.equal(r.after, 0);
+  assert.equal(video.filter((v) => v.type === "clip").length, 4, "no shot is left without a picture");
+});

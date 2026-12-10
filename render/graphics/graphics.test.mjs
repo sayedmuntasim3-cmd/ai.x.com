@@ -284,3 +284,16 @@ test("the collapse graphic's page builds (its seek script had unescaped template
   const html = TEMPLATES.collapse.html({ caption: "the walkways fall" }, 0);
   assert.match(String(html), /\$\{fall\*/);
 });
+
+test("an oil-well drawing is never drawn for another subject (Hyatt SC0007-2: 'builders were under pressure' drew drill pipe and a cement barrier)", async () => {
+  const { diagramFor } = await import("./templates.mjs");
+  const { mechanismPresetFor } = await import("./motion-kit.mjs");
+  const line = "and builders were under pressure to finish quickly.";
+  assert.equal(diagramFor(line, { topic: "hyatt regency walkway skywalk collapse kansa city" }), null);
+  assert.equal(diagramFor(line, { topic: "" }), null, "an unknown topic draws no well");
+  assert.equal(diagramFor(line, { topic: "deepwater horizon macondo blowout" })?.template, "well", "its own film still gets it");
+  assert.equal(diagramFor(line)?.template, "well", "no topic given at all keeps the old behaviour for old callers");
+  assert.equal(mechanismPresetFor("The pressure built below the cement barrier.", { topic: "hyatt regency walkway" }), null);
+  assert.equal(mechanismPresetFor("The pressure built below the cement barrier.", { topic: "deepwater horizon" }), "cement");
+  assert.equal(mechanismPresetFor("Two rod sets hung the second floor walkway.", { topic: "hyatt regency walkway" }) !== null, true, "the walkway's own drawings stay");
+});
