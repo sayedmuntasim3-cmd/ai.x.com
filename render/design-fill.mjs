@@ -17,7 +17,7 @@ export function isPlainCard(v) {
 }
 
 /** @param {string} said @returns {{ template: string, data: any } | null} */
-export function designFor(said) {
+export function designFor(said, topic) {
   const t = String(said ?? "").replace(/\s+/g, " ").trim();
   if (t.length < 12) return null;
   const years = [...new Set([...t.matchAll(YEAR)].map((m) => m[1]))];
@@ -29,7 +29,7 @@ export function designFor(said) {
     }).filter((i) => i.label);
     if (items.length >= 2) return { template: "timeline", data: { items, active: items.length - 1 } };
   }
-  const mech = fillGraphicFor(t);
+  const mech = fillGraphicFor(t, topic);
   if (mech) return mech;
   const full = DATE.exec(t)?.[0] ?? (years.length === 1 ? years[0] : null);
   if (full) return { template: "datestamp", data: { date: full, label: t.replace(full, " ").replace(/[·—–,-]+/g, " ").replace(/\s+/g, " ").trim().split(" ").slice(0, 8).join(" ") } };
@@ -48,7 +48,7 @@ export function designFill(video, o = {}) {
   const designed = [];
   for (const v of plain) {
     const said = spokenOver(o.captions ?? [], Number(v.start), Number(v.end)) || String(v.text ?? "");
-    const g = designFor(said);
+    const g = designFor(said, typeof v.filmTopic === "string" ? v.filmTopic : undefined);
     if (!g) continue;
     v.graphic = { template: g.template, data: g.data };
     v.shotType = g.template === "timeline" ? "timeline" : g.template === "datestamp" ? "datestamp" : g.template === "document" ? "document" : v.shotType;

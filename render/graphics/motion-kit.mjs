@@ -865,8 +865,11 @@ export const MECH_PRESETS = {
  * a preventer sentence returns null here.
  * @param {string} text @returns {keyof typeof MECH_PRESETS | null}
  */
-export function mechanismPresetFor(text) {
+export function mechanismPresetFor(text, o = {}) {
   const t = String(text ?? "");
+  // The oil-well drawings (cement, well, drilling window) belong to a film about a well. With the film's topic known (o.topic a string,
+  // "" = unknown) they are never drawn for another subject.
+  const oilOk = typeof o.topic !== "string" || /\b(oil|offshore|drill\w*|rig|well|wellhead|riser|deepwater|macondo|blowout|petroleum|borehole|gulf of mexico)\b/i.test(o.topic);
   if (/\b(blowout preventer|bop|rams?)\b/i.test(t) || /\bshear(?:ed)? the pipe\b/i.test(t)) return null;
   // The eleven films' own mechanisms, most specific first, so a sentence never falls into a general drawing.
   if (/\b(punch\w*|slab (?:drops|punches)|column meets a slab)\b/i.test(t)) return "punching-shear";
@@ -886,10 +889,10 @@ export function mechanismPresetFor(text) {
   if (/\b(spillway|erosion|crater|weir|head cut)\b/i.test(t)) return "spillway-headcut";
   if (/\b(uplift|underneath|foundation|up under|under the dam|lifts? the base)\b/i.test(t)) return "uplift";
   if (/\b(abutment|schist|conglomerate|rock on either side)\b/i.test(t)) return "abutment-slide";
-  if (/\b(drilling window|mud weight|fracture pressure|pore pressure)\b/i.test(t)) return "drilling-window";
+  if (oilOk && /\b(drilling window|mud weight|fracture pressure|pore pressure)\b/i.test(t)) return "drilling-window";
   if (/\b(buckl\w*|columns?|compress\w*|struts?)\b/i.test(t)) return "buckling";
-  if (/\b(cement|barrier|casing)\b/i.test(t)) return "cement";
-  if (/\b(well|riser|drill ?pipe|gas kick|pressure|blowout)\b/i.test(t)) return "well";
+  if (oilOk && /\b(cement|barrier|casing)\b/i.test(t)) return "cement";
+  if (oilOk && /\b(well|riser|drill ?pipe|gas kick|pressure|blowout)\b/i.test(t)) return "well";
   return null;
 }
 

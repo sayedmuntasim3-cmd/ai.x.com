@@ -31,6 +31,9 @@ const LEADING = /^[,.;:—–\-!?%)\]}”"']+\s*/;
 /** @param {string} s */
 const key = (s) => s.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "").toLowerCase();
 
+/** Words that are never a name, whatever the recogniser's casing around a stray full stop. */
+const FUNCTION_WORDS = new Set("the a an and or but so of in on at to for from by with as is was were be been it its this that these those he she they we you i his her their our your not no yes if then than when while after before into over under about because there here what which who whom how why".split(" "));
+
 /**
  * The words the recording itself uses as one word, and the names it
  * capitalises in the middle of a sentence. Both come from the whole transcript,
@@ -49,13 +52,23 @@ export function captionVocabulary(words) {
   }
   // A name is a word capitalised where it is not the first word of a sentence: the
   // recogniser already knows it is a name there, and that knowledge is reused elsewhere.
+  // Not a function word ("The" after a stray full stop would capitalise every "the" in the film: Hyatt run 48623848529,
+  // "from The ceiling"), and not a word that is mostly written lower case.
+  /** @type {Map<string, { cap: number, low: number }>} */
+  const seen = new Map();
   for (let i = 0; i < list.length; i += 1) {
     const bare = list[i].replace(/^[^\p{L}]+|[^\p{L}]+$/gu, "");
-    if (!/^\p{Lu}/u.test(bare)) continue;
-    const before = i > 0 ? list[i - 1] : "";
-    if (i === 0 || /[.!?][”"']?$/.test(before)) continue;
-    names.add(bare.toLowerCase());
+    if (!bare) continue;
+    const k = bare.toLowerCase();
+    const row = seen.get(k) ?? { cap: 0, low: 0 };
+    if (!/^\p{Lu}/u.test(bare)) row.low += 1;
+    else {
+      const before = i > 0 ? list[i - 1] : "";
+      if (!(i === 0 || /[.!?][”"']?$/.test(before))) row.cap += 1;
+    }
+    seen.set(k, row);
   }
+  for (const [k, row] of seen) if (row.cap > 0 && row.cap > row.low && !FUNCTION_WORDS.has(k)) names.add(k);
   return { vocab, names };
 }
 
