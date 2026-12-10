@@ -153,6 +153,14 @@ jobs:
           key: picture-search-${{ github.run_id }}
           restore-keys: |
             picture-search-
+      - name: Keep the licensed music tracks between runs
+        timeout-minutes: 10
+        uses: actions/cache@v4
+        with:
+          path: .music-cache
+          key: music-library-${{ hashFiles('music-library/library.json') }}
+          restore-keys: |
+            music-library-
       - name: Keep the speech-to-text model between runs
         timeout-minutes: 30
         uses: actions/cache@v4
@@ -417,6 +425,9 @@ jobs:
           else
             echo "No FREESOUND_API_KEY: synthesised sounds only."
           fi
+          # W12: real free-licensed music (music-library/library.json, Kevin MacLeod CC BY) per cue by mood, its credit
+          # written to music/music-kit.json for the upload kit; any cue it cannot fill (or any failure) is made by the synth score below.
+          [ -f run/s4.md ] && { MUSIC_CACHE_DIR=.music-cache node render/music-kit.mjs --run run --out music/ --library music-library/library.json || echo "::warning::The music library could not fill every cue; the synth score fills the rest."; }
           [ -f run/s4.md ] && { node render/score-synth.mjs --run run --out music/ || echo "::warning::The free score could not be made; the film plays without music."; }
           # The creator's own media is a pictures folder like any other: every part places the same files on the
           # same shots (run/own/placement.json), and the rights report names them as the creator's own.
