@@ -18,6 +18,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { cleared, gateMessage, masterGate } from "../engine/src/bossism.mjs";
+import { EXACT_PICTURE_FLOOR } from "../engine/src/picture-engine.mjs";
 import { filmMotion, motionMessage } from "../engine/src/film-motion.mjs";
 import { say } from "../engine/src/messages.mjs";
 
@@ -122,7 +123,8 @@ export async function main(argv, deps = {}) {
   // Box 5 (BIG-13 Part 3): the picture-to-voice match score (run/match-score.json). Below the floor the film is held.
   const match = await read("match-score.json");
   if (match && typeof match.share === "number") {
-    const params = { matched: match.matched, shots: match.shots, share: match.share, floor: match.floor ?? 90, worst5: (match.worst5 ?? []).join(", ") || "-" };
+    // One number for one rule: the floor is the engine's own EXACT_PICTURE_FLOOR (90 %), never a second literal here.
+    const params = { matched: match.matched, shots: match.shots, share: match.share, floor: match.floor ?? Math.round(EXACT_PICTURE_FLOOR * 100), worst5: (match.worst5 ?? []).join(", ") || "-" };
     if (match.share < params.floor) { print(both({ code: "match.below", params })); return 1; }
     print(both({ code: "match.pass", params }));
   }
