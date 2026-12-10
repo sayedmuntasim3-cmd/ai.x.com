@@ -143,7 +143,7 @@ export async function downloadFile(id, o = {}) {
 }
 
 /** Words of a file name ("Meta_AI_collapsed_walkway_3.png" -> "collapsed walkway"). @param {string} name */
-export function nameWords(name) {
+export function libraryNameWords(name) {
   return String(name).replace(/\.[a-z0-9]+$/i, "").replace(/^Meta[_ -]?AI[_ -]?/i, "").replace(/[_\-.]+/g, " ").replace(/\b[0-9a-f]{6,}\b/gi, " ").replace(/\d+/g, " ").replace(/\s+/g, " ").trim().toLowerCase();
 }
 
@@ -155,7 +155,7 @@ export function nameWords(name) {
  */
 export function libraryAsset(f, where, probe, labels = []) {
   const ai = isAiName(f.name);
-  const words = nameWords(f.name);
+  const words = libraryNameWords(f.name);
   const keywords = [...new Set([...labels, ...words.split(" ").filter((w) => w.length > 2)])];
   return {
     id: ai ? `owner-ai-${f.id}` : `owner-${f.id}`,

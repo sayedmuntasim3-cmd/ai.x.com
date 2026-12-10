@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { AI_KIND, aiPictureCount, downloadFile, foldersForTopic, isAiName, isPrivateListing, libraryAsset, listFolder, needsAiDisclosure, nameWords, parseFolderListing, wantsIllustration } from "../src/owner-library.mjs";
+import { AI_KIND, aiPictureCount, downloadFile, foldersForTopic, isAiName, isPrivateListing, libraryAsset, listFolder, needsAiDisclosure, libraryNameWords, parseFolderListing, wantsIllustration } from "../src/owner-library.mjs";
 import { assetOnTopic, bankMediaResult, bankProvider, qualityOk } from "../src/topic-banks.mjs";
 import { classifyLicense } from "../src/documentary-media-fetch.mjs";
 import { uploadKit } from "../src/upload-kit.mjs";
@@ -52,7 +52,7 @@ test("Meta_AI files are ai-illustration, never real archive; the licence is the 
   const ai = libraryAsset({ id: "F1", name: "Meta_AI_collapsed_walkway_3.png" }, { category: "c", folderId: "x" }, { width: 1024, height: 1024 }, ["walkway"]);
   assert.equal(ai.kind, AI_KIND);
   assert.equal(ai.aiGenerated, true);
-  assert.equal(nameWords("Meta_AI_collapsed_walkway_3.png"), "collapsed walkway");
+  assert.equal(libraryNameWords("Meta_AI_collapsed_walkway_3.png"), "collapsed walkway");
   const real = libraryAsset({ id: "F2", name: "bridge.jpg" }, { category: "c", folderId: "x" }, { width: 2000, height: 1000 });
   assert.equal(real.kind, "photo");
   assert.equal(needsAiDisclosure([real]), false);
