@@ -423,6 +423,13 @@ async function main() {
   } else if (a._ === "own") {
     const got = await fetchOwnMedia(c, String(a.out));
     console.log(got.files.length ? `own media: ${got.files.length} file(s), ${got.bytes} bytes (${got.files.map((f) => f.file).join(", ")})` : "own media: the creator added none");
+  } else if (a._ === "beat") {
+    // W15 watchdog: a sign of life every 5 minutes until the step ends (the workflow kills this on exit). Never fails a film.
+    const every = Number(process.env.ZUPONA_BEAT_MS) || 300_000;
+    for (;;) {
+      await send({ ...c, timeoutMs: 20_000 }, "/progress", { stage: "beat", runUrl }).catch(() => {});
+      await new Promise((r) => setTimeout(r, every));
+    }
   } else if (a._ === "progress") {
     await send(c, "/progress", { stage: a.stage, params: typeof a.params === "string" ? JSON.parse(a.params) : {}, ...(typeof a.error === "string" ? { error: a.error } : {}), runUrl });
   } else if (a._ === "summary") {
@@ -481,7 +488,7 @@ async function main() {
     const blocks = a.draft === true ? (report?.critic?.findings ?? []).filter((/** @type {any} */ f) => f.severity === "block").map((/** @type {any} */ f) => ({ code: String(f.code), en: String(f.en ?? f.code), bn: String(f.bn ?? f.code) })).slice(0, 3) : [];
     await deliver(c, String(a.file), { seconds: report?.durationSeconds ?? (Number(a.seconds) || null), review: a.review === true, report: small, ...(a.draft === true ? { draft: true, blocks } : {}) });
     console.log("delivered");
-  } else throw new Error("Use fetch, progress, summary, ledger, editpack, extras or deliver.");
+  } else throw new Error("Use fetch, progress, beat, summary, ledger, editpack, extras or deliver.");
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) main().catch((e) => { console.error(e.message); process.exit(1); });
