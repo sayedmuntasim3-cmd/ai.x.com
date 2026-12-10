@@ -353,7 +353,7 @@ export async function filmSubject(o) {
 /**
  * reachable: checks that a picture's file can be fetched before it is chosen (the runner can afford the request).
  * worldNote: the Director pass's world (shot-plan.mjs worldBrief), so every shot names the right place, era and money.
- * @param {{ lock?: import("./topic-lock.mjs").TopicLock | null, scenes: VoiceScene[], structure?: Structure | null, topic?: string, worldNote?: string, brain?: Model | null, providers?: import("./film-media.mjs").MediaProvider[], chapter?: string, batchChars?: number, maxCalls?: number, judge?: import("./film-media.mjs").MediaJudge, reachable?: (url: string) => Promise<boolean>, concurrency?: number, log?: (line: string) => void, shotScripts?: any[] , crew?: boolean, crewBrain?: boolean, targets?: any }} o
+ * @param {{ lock?: import("./topic-lock.mjs").TopicLock | null, scenes: VoiceScene[], structure?: Structure | null, topic?: string, worldNote?: string, brain?: Model | null, providers?: import("./film-media.mjs").MediaProvider[], chapter?: string, batchChars?: number, maxCalls?: number, pictureBudgetMs?: number, judge?: import("./film-media.mjs").MediaJudge, reachable?: (url: string) => Promise<boolean>, concurrency?: number, log?: (line: string) => void, shotScripts?: any[] , crew?: boolean, crewBrain?: boolean, targets?: any }} o
  */
 export async function planVoiceVisuals(o) {
   const chapter = o.chapter ?? "C1";
@@ -497,7 +497,7 @@ export async function planVoiceVisuals(o) {
   if (o.providers?.length) {
     const judge = o.brain && canSee(o.brain) ? o.judge : undefined;
     // Voiceover films: a picture must name what was searched (the archives match "car" to "Carina Nebula").
-    media = await chapterMedia({ lock: o.lock ?? null, chapter, markdown, providers: o.providers, judge, wholeWord: true, reachable: o.reachable, concurrency: o.concurrency, log: o.log, topic: o.topic, subject: o.topic ? undefined : found.subject, holdWeak: true, heard: Object.fromEntries(scenes.map((x) => [x.sc, x.narration])) });
+    media = await chapterMedia({ lock: o.lock ?? null, chapter, markdown, providers: o.providers, judge, wholeWord: true, reachable: o.reachable, concurrency: o.concurrency, pictureBudgetMs: o.pictureBudgetMs, log: o.log, topic: o.topic, subject: o.topic ? undefined : found.subject, holdWeak: true, heard: Object.fromEntries(scenes.map((x) => [x.sc, x.narration])) });
     for (const shot of media.shots) {
       const p = plan.find((x) => x.sc === shot.scene);
       if (!p) continue;

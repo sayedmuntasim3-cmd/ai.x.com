@@ -47,6 +47,7 @@
  * limit. The runner never holds the studio key: it gets a ticket, an HMAC of the
  * studio key over (voice id, purpose, expiry), good for one recording only.
  */
+import { isStalled, stalledEntry, cancelRun, lastSign } from "./voice-watchdog.mjs";
 import { msg } from "../engine/src/messages.mjs";
 import { checkMarks } from "../engine/src/quran-marks.mjs";
 import { applySwaps, changedParts, checkEditPack, checkSwaps, EDIT_PACK_VERSION, leanPack, MAX_PACK_BYTES } from "../engine/src/edit-pack.mjs";
@@ -813,6 +814,21 @@ export async function handleVoice(request, env, url, deps = {}) {
 
   if (sub === "" && method === "GET") {
     if (!owner) return json({ error: "Wrong studio token." }, 401);
+    // W15 watchdog: 20 minutes with no sign of life -> marked stopped (en + bn); once, it is started again by itself.
+    if (statusOf(rec) === "running" && rec.uploaded && now() - lastSign(rec) > 20 * 60_000) {
+      const ended = rec.beatAt ? false : await runEnded(rec, env, deps.fetch);
+      if (isStalled(rec, now(), ended)) {
+        await cancelRun(rec, env, deps.fetch);
+        const again = !rec.watchdogRetried && Boolean(env.GITHUB_TOKEN && env.GITHUB_REPO);
+        rec.progress.push(stalledEntry(rec, now(), again));
+        if (again) {
+          rec.watchdogRetried = true;
+          rec.retries = (rec.retries ?? 0) + 1;
+          delete rec.beatAt; delete rec.film; delete rec.report; delete rec.delivery;
+          await start(rec);
+        } else await save(bucket, rec);
+      }
+    }
     const view = /** @type {any} */ (publicView(rec));
     const dl = await makeTicket(env.STUDIO_TOKEN, id, "download", DOWNLOAD_TICKET_SECONDS, now());
     if (rec.film) view.download = `/api/voice/${id}/film?ticket=${dl}`;
@@ -843,6 +859,8 @@ export async function handleVoice(request, env, url, deps = {}) {
     if (!runner) return json({ error: "Wrong ticket." }, 401);
     const body = /** @type {any} */ (await request.json().catch(() => null));
     const stage = String(body?.stage ?? "");
+    // W15: the runner's 5-minute sign of life. It only moves the watchdog's clock; it is not a progress line.
+    if (stage === "beat") { rec.beatAt = new Date(now()).toISOString(); await save(bucket, rec); return json({ ok: true, beat: true }); }
     if (!VOICE_STAGES.includes(/** @type {any} */ (stage))) return json({ error: `stage must be one of ${VOICE_STAGES.join(", ")}.` }, 400);
     /** @type {Record<string, string | number>} */
     const params = {};
