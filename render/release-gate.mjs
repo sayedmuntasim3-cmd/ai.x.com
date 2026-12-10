@@ -79,6 +79,10 @@ export async function main(argv, deps = {}) {
     const sidecar = join(dirname(resolve(values.report)), "hold.json");
     const hold = report?.hold ?? (existsSync(sidecar) ? JSON.parse(readFileSync(sidecar, "utf8")) : null);
     const holdBlocked = Boolean(hold && hold.ok === false);
+    const retSidecar = join(dirname(resolve(values.report)), "film.retention.json");
+    const retention = existsSync(retSidecar) ? JSON.parse(readFileSync(retSidecar, "utf8")) : null;
+    const retentionBlocked = Boolean(retention && retention.ok === false);
+    if (retention) print(both({ code: retentionBlocked ? "retention.below" : "retention.pass", params: { misses: (retention.misses ?? []).map((/** @type {any} */ m) => m.detail).join("; "), score: retention.score, gap: retention.longestStaticGapSeconds } }));
     // Box 10 (BIG-2 Part 2): a measured sound-sync miss (a graphic number more than 0.3 s from its spoken word) stops the film.
     const soundFile = values.report.replace(/\.report\.json$/, "") + ".sound-score.json";
     const sound = existsSync(soundFile) ? JSON.parse(readFileSync(soundFile, "utf8")) : null;
@@ -97,14 +101,14 @@ export async function main(argv, deps = {}) {
     const wordMatch = timeline?.wordMatch ?? null;
     const wordsBlocked = Boolean(wordMatch && wordMatch.ok === false);
     if (wordMatch) print(`${wordMatch.matched} of ${wordMatch.shots} shots show a word they speak (${wordMatch.share}%, floor ${wordMatch.floor}%): ${wordMatch.ok ? "pass" : "BLOCK"}\n${wordMatch.matched}/${wordMatch.shots} শট নিজের কথার সাথে মেলে (${wordMatch.share}%, ন্যূনতম ${wordMatch.floor}%)।`);
-    writeFileSync(values.report.replace(/\.report\.json$/, "") + ".master-gate.json", JSON.stringify({ ...g, critic: critic ? { verdict: critic.verdict, measures: critic.measures, ...(critic.craft ? { craft: critic.craft } : {}) } : null, hold: hold ? { ok: hold.ok, first30: hold.first30, midpoint: hold.midpoint, target: hold.target ?? null } : null, motion: motion ? { ok: motion.ok, longestShotSeconds: motion.longestShotSeconds, longestStillSeconds: motion.longestStillSeconds, stillsWithMotionShare: motion.stillsWithMotionShare, patternBreaksPerMinute: motion.patternBreaksPerMinute, maxPatternGapSeconds: motion.maxPatternGapSeconds, coldOpen: motion.coldOpen, misses: motion.misses } : null, words: wordMatch ? { ok: wordMatch.ok, share: wordMatch.share, matched: wordMatch.matched, shots: wordMatch.shots, floor: wordMatch.floor, lowerThirds: wordMatch.lowerThirds, maps: wordMatch.maps } : null, measuredSeconds, status: g.verdict !== "block" && critic?.verdict !== "block" && !holdBlocked && !soundBlocked && !motionBlocked && !wordsBlocked ? "released" : "draft", at: new Date().toISOString() }, null, 1));
+    writeFileSync(values.report.replace(/\.report\.json$/, "") + ".master-gate.json", JSON.stringify({ ...g, critic: critic ? { verdict: critic.verdict, measures: critic.measures, ...(critic.craft ? { craft: critic.craft } : {}) } : null, hold: hold ? { ok: hold.ok, first30: hold.first30, midpoint: hold.midpoint, target: hold.target ?? null } : null, motion: motion ? { ok: motion.ok, longestShotSeconds: motion.longestShotSeconds, longestStillSeconds: motion.longestStillSeconds, stillsWithMotionShare: motion.stillsWithMotionShare, patternBreaksPerMinute: motion.patternBreaksPerMinute, maxPatternGapSeconds: motion.maxPatternGapSeconds, coldOpen: motion.coldOpen, misses: motion.misses } : null, words: wordMatch ? { ok: wordMatch.ok, share: wordMatch.share, matched: wordMatch.matched, shots: wordMatch.shots, floor: wordMatch.floor, lowerThirds: wordMatch.lowerThirds, maps: wordMatch.maps } : null, measuredSeconds, status: g.verdict !== "block" && critic?.verdict !== "block" && !holdBlocked && !retentionBlocked && !soundBlocked && !motionBlocked && !wordsBlocked ? "released" : "draft", at: new Date().toISOString() }, null, 1));
     if (hold) print(both({ code: holdBlocked ? "hold.below" : "hold.pass", params: { first30: hold.first30, first30Target: hold.target?.first30 ?? 70, midpoint: hold.midpoint, midpointTarget: hold.target?.midpoint ?? 50 } }));
     for (const f of g.findings) print(`${f.severity.toUpperCase()}: ${both(f.message)}`);
     for (const f of critic?.findings ?? []) print(`${f.severity.toUpperCase()} ${f.code}: ${f.en}\n${f.bn}`);
     if (critic) print(`Critic: ${String(critic.verdict).toUpperCase()}\nক্রিটিক: ${critic.verdict === "pass" ? "পাস" : "ব্লক"}`);
     // The Craft Ledger's number for this film (0-100 against its genre's calibrated targets): reported, never a block.
     if (critic?.craft) print(both({ code: "craft.index", params: { index: critic.craft.index, filmId: critic.craft.filmId ?? report?.filmId ?? values.id ?? "this film", genre: critic.craft.genre } }));
-    const blocked = g.verdict === "block" || critic?.verdict === "block" || holdBlocked || soundBlocked || motionBlocked || wordsBlocked;
+    const blocked = g.verdict === "block" || critic?.verdict === "block" || holdBlocked || retentionBlocked || soundBlocked || motionBlocked || wordsBlocked;
     print(both({ code: `gate.${blocked ? "block" : "pass"}`, params: { gate: "master" } }));
     // The film's own status, said plainly: a film that failed a check is a DRAFT for inspection, never a release.
     print(both({ code: blocked ? "release.draft" : "release.released" }));
@@ -144,6 +148,13 @@ export async function main(argv, deps = {}) {
     return 1;
   }
   if (hold?.ok === true) print(both({ code: "hold.pass", params: { first30: hold.first30, first30Target: hold.target?.first30 ?? 70, midpoint: hold.midpoint, midpointTarget: hold.target?.midpoint ?? 50 } }));
+  // W6: the retention plan (engine/src/retention-planner.mjs): a gap, a weak minute or a weak first 30 s stops the film.
+  const retention = await read("film.retention.json");
+  if (retention?.ok === false) {
+    print(both({ code: "retention.below", params: { misses: (retention.misses ?? []).map((/** @type {any} */ m) => m.detail).join("; ") } }));
+    return 1;
+  }
+  if (retention?.ok === true) print(both({ code: "retention.pass", params: { score: retention.score, gap: retention.longestStaticGapSeconds } }));
   // Box 5 (BIG-13 Part 3): the picture-to-voice match score (run/match-score.json). Below the floor the film is held.
   const match = await read("match-score.json");
   if (match && typeof match.share === "number") {

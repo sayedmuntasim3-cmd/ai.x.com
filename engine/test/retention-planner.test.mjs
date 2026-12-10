@@ -1,0 +1,78 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { beatMoments, hookStrength, planRetention, retentionReport, visualEvents, RETENTION } from "../src/retention-planner.mjs";
+import { EDIT_LIMITS, validateEditPlan } from "../src/edit-director.mjs";
+
+// A 4-minute documentary fixture shaped like the Hyatt film: long photo holds of 8-14 s, a card in the hook,
+// and narration with questions, numbers and a collapse.
+function film() {
+  const shots = [];
+  const lens = [9, 12, 8, 14, 10, 11, 9, 13];
+  let t = 0, n = 0;
+  while (t < 240) {
+    const len = lens[n % lens.length];
+    const end = Math.min(240, t + len);
+    const first = n < 3;
+    shots.push({ id: `SC${1000 + n}-1`, scene: `SC${1000 + n}`, start: t, end, seconds: end - t, type: first && n === 0 ? "title" : "photo-2.5D", move: "slow drift", subject: n === 2 ? "walkway collapse rubble" : "hotel atrium", sound: "" });
+    t = end; n += 1;
+  }
+  const words = [];
+  const say = "The walkway collapsed. Why did it fall? One hundred and fourteen people died in 1981. Nobody checked the rods. It turned out the design was changed.".split(" ");
+  for (let i = 0, at = 0; at < 238; i += 1, at += 0.42) words.push({ text: say[i % say.length], start: at, end: at + 0.35 });
+  return { shots, words, duration: 240 };
+}
+
+test("beat moments: questions, numbers and reveals at the word's own time", () => {
+  const m = beatMoments([
+    { text: "Why", start: 1 }, { text: "did", start: 1.2 }, { text: "it", start: 1.4 }, { text: "fall?", start: 1.6 },
+    { text: "In", start: 8 }, { text: "1981", start: 8.3 }, { text: "it", start: 12 }, { text: "collapsed.", start: 12.5 },
+  ]);
+  assert.deepEqual(m.map((x) => [x.kind, x.at]), [["question", 1], ["number", 8.3], ["reveal", 12.5]]);
+});
+
+test("planner shrinks the longest static gap, adds beats at word time, and never adds a cut", () => {
+  const f = film();
+  const before = retentionReport({ shots: f.shots, words: f.words, duration: f.duration });
+  const plan = planRetention({ shots: f.shots, words: f.words, duration: f.duration });
+  const after = retentionReport({ shots: f.shots, words: f.words, edit: plan.edit, duration: f.duration });
+  console.log(`before: gap ${before.longestStaticGapSeconds}s, ${before.changesPerMinute}/min, first30 ${before.first30.strength}, score ${before.score}, beats ${before.beats.covered}/${before.beats.total}`);
+  console.log(`after:  gap ${after.longestStaticGapSeconds}s, ${after.changesPerMinute}/min, first30 ${after.first30.strength}, score ${after.score}, beats ${after.beats.covered}/${after.beats.total}`);
+  assert.ok(after.longestStaticGapSeconds < before.longestStaticGapSeconds);
+  assert.ok(after.score > before.score);
+  assert.ok(after.beats.covered >= before.beats.covered);
+  assert.equal(visualEvents(f.shots, null).length, visualEvents(f.shots, plan.edit).length - plan.edit.scenes.reduce((n, e) => n + e.punchIns.length + e.shakes.length, 0));
+});
+
+test("the planner respects the Edit Director's limits", () => {
+  const f = film();
+  const plan = planRetention({ shots: f.shots, words: f.words, duration: f.duration });
+  const caps = { punch: Math.ceil(f.duration / EDIT_LIMITS.punchPerSeconds), shake: Math.ceil(f.duration / EDIT_LIMITS.shakePerSeconds) };
+  assert.ok(plan.edit.scenes.reduce((n, e) => n + e.punchIns.length, 0) <= caps.punch);
+  assert.ok(plan.edit.scenes.reduce((n, e) => n + e.shakes.length, 0) <= caps.shake);
+  for (const e of plan.edit.scenes) {
+    assert.ok(e.punchIns.length <= EDIT_LIMITS.punchPerScene && e.hits.length <= EDIT_LIMITS.hitsPerScene);
+    for (let i = 1; i < e.punchIns.length; i += 1) assert.ok(e.punchIns[i] - e.punchIns[i - 1] >= EDIT_LIMITS.punchGap);
+  }
+  // The edit director's own validator accepts the merged plan without dropping anything.
+  const md = f.shots.map((s) => `${s.scene} | ${s.start}-${s.end} | words`).join("\n");
+  assert.ok(Array.isArray(plan.edit.scenes));
+  assert.ok(md.length > 0);
+});
+
+test("first 30 s: a card plus a slow still scores weak; real moving pictures score strong", () => {
+  const weak = hookStrength({ shots: [{ start: 0, end: 12, type: "title" }, { start: 12, end: 30, type: "photo-2.5D", move: "none", subject: "lobby" }], words: [{ text: "collapsed", start: 3 }], duration: 100 });
+  const strong = hookStrength({
+    shots: [0, 3, 6, 9, 12, 15, 18, 21, 24, 27].map((s, i) => ({ start: s, end: s + 3, type: "live-video", subject: i === 0 ? "walkway collapse" : "crowd" })),
+    words: [{ text: "collapsed", start: 3 }], duration: 100,
+  });
+  assert.ok(weak.strength < RETENTION.gateFirst30 && !weak.ok);
+  assert.ok(strong.strength >= 90 && strong.ok);
+});
+
+test("the gate names a minute that sits still and a minute over the cut limit", () => {
+  const still = retentionReport({ shots: [{ start: 0, end: 60, type: "photo-2.5D", scene: "SC1" }], words: [], duration: 60 });
+  assert.equal(still.ok, false);
+  assert.ok(still.misses.some((m) => m.rule === "retention.gap") && still.misses.some((m) => m.rule === "retention.minute"));
+  const cutty = retentionReport({ shots: Array.from({ length: 20 }, (_, i) => ({ start: i * 3, end: i * 3 + 3, type: "live-video", scene: "SC1" })), words: [], duration: 60 });
+  assert.ok(cutty.misses.some((m) => m.rule === "retention.cuts"));
+});

@@ -1,0 +1,301 @@
+/**
+ * Retention planner (W6): the voice is the owner's and fixed, so a viewer is held by PICTURES, EDIT and SOUND.
+ *
+ * Pure. Takes the shot plan, the words (the owner's recording is the clock) and the Edit Director's plan, and:
+ *   1. measures the film as visual events (cuts, graphics, punch-ins, shakes) and sound hits;
+ *   2. puts a push-in and a sound hit AT THE WORD TIME of every spoken question, number and reveal;
+ *   3. fills every stretch longer than a few seconds with a punch-in or shake (never a cut, so the cut limit holds);
+ *   4. scores every minute and the first 30 s, and gives a gate (film.retention.json).
+ *
+ * It extends engine/src/edit-director.mjs (same SceneEdit shape and EDIT_LIMITS) and never loosens them.
+ */
+import { EDIT_LIMITS } from "./edit-director.mjs";
+import { DESIGNED_TYPES } from "./shot-plan.mjs";
+import { WATCH_MEASURED } from "./watch-measured.mjs";
+
+// The targets are the measured winners (23 films), never a second copy: shot median, p75 and p25.
+const SHOT = WATCH_MEASURED.summary.shotSeconds;
+
+export const RETENTION = Object.freeze({
+  /** A visual change at least this often (the target) and never a stretch past gapMax. */
+  gapTarget: SHOT.median,
+  gapMax: SHOT.p75,
+  /** The first 30 s are tighter. */
+  hookSeconds: 30,
+  hookGapMax: SHOT.p25,
+  /** A beat is covered when a change or hit lands within this many seconds of its word. */
+  beatWindow: 0.7,
+  /** The house cut limit; punch-ins and moves are used instead of more cuts. */
+  maxCutsPerMinute: 16,
+  /** Gate: no stretch over this, no minute under this score, a first 30 s at least this strong. */
+  gateGapSeconds: 10,
+  gateMinuteScore: 50,
+  gateFirst30: 60,
+  /** Sound hits at most this many per minute (clutter is not retention). */
+  maxHitsPerMinute: 6,
+});
+
+const r1 = (/** @type {number} */ n) => Math.round(n * 10) / 10;
+const r3 = (/** @type {number} */ n) => Math.round(n * 1000) / 1000;
+const clamp = (/** @type {number} */ n, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, n));
+const norm = (/** @type {any} */ t) => String(t ?? "").toLowerCase().replace(/^[^a-z0-9]+|[^a-z0-9%]+$/g, "");
+
+const DISASTER = /\b(collaps\w*|disaster|explo\w*|fire|flood\w*|sank|sink\w*|snapp\w*|crash\w*|fail\w*|burst|broke|killed|dead|died|rubble|wreck\w*)\b/i;
+const CARDLIKE = new Set(["black", "title", "card", ...DESIGNED_TYPES]);
+const MOVING = new Set(["live-video", "archival-video", "clip"]);
+const SCALE = /^(hundred|hundreds|thousand|thousands|million|millions|billion|billions)$/;
+const REVEAL_WORD = /^(collapsed|collapse|collapses|snapped|exploded|sank|crashed|killed|destroyed|discovered|revealed|vanished)$/;
+
+/**
+ * Where the narration asks, counts or reveals: { at, kind, text }, on the recording's own clock.
+ * @param {{ text: string, start: number, end?: number }[]} words
+ */
+export function beatMoments(words) {
+  const ws = (Array.isArray(words) ? words : []).filter((w) => w && Number.isFinite(Number(w.start)));
+  /** @type {{ at: number, kind: "question" | "number" | "reveal", text: string, sound: string }[]} */
+  const out = [];
+  let sentenceStart = 0;
+  for (let i = 0; i < ws.length; i += 1) {
+    const raw = String(ws[i].text ?? "");
+    const t = norm(raw);
+    const at = Number(ws[i].start);
+    if (/\?$/.test(raw.trim())) {
+      out.push({ at: Number(ws[sentenceStart].start), kind: "question", text: ws.slice(sentenceStart, i + 1).map((w) => w.text).join(" ").slice(0, 80), sound: "whoosh" });
+    }
+    if (/[.?!]$/.test(raw.trim())) sentenceStart = i + 1;
+    if (/\d/.test(t) || (SCALE.test(t) && i > 0)) {
+      const at2 = SCALE.test(t) && !/\d/.test(t) ? Number(ws[i - 1].start) : at;
+      out.push({ at: at2, kind: "number", text: SCALE.test(t) && !/\d/.test(t) ? `${ws[i - 1].text} ${raw}` : raw, sound: "click" });
+    } else if (REVEAL_WORD.test(t) || (t === "out" && norm(ws[i - 1]?.text) === "turned") || (t === "reason" && norm(ws[i - 1]?.text) === "the") || (t === "truth" && norm(ws[i - 1]?.text) === "the")) {
+      out.push({ at, kind: "reveal", text: raw, sound: "impact" });
+    }
+  }
+  out.sort((a, b) => a.at - b.at);
+  // One beat per 3 s: "1,600 people" is one moment, and a reveal right after a number is the same breath.
+  /** @type {typeof out} */
+  const kept = [];
+  for (const b of out) {
+    const last = kept[kept.length - 1];
+    if (last && b.at - last.at < 3) { if (b.kind === "reveal" && last.kind !== "reveal") kept[kept.length - 1] = b; continue; }
+    kept.push(b);
+  }
+  return kept;
+}
+
+/**
+ * Every moment the picture changes: a cut, a designed graphic, a punch-in, a shake.
+ * @param {any[]} shots @param {any} edit the Edit Director's plan ({ scenes: SceneEdit[] })
+ */
+export function visualEvents(shots, edit) {
+  /** @type {{ at: number, kind: "cut" | "graphic" | "punch" | "shake" }[]} */
+  const ev = [];
+  for (const s of shots ?? []) {
+    if (!s || !Number.isFinite(Number(s.start)) || String(s.type) === "black") continue;
+    ev.push({ at: Number(s.start), kind: DESIGNED_TYPES.includes(String(s.type)) || s.type === "card" ? "graphic" : "cut" });
+  }
+  for (const e of edit?.scenes ?? []) {
+    for (const t of e.punchIns ?? []) ev.push({ at: Number(t), kind: "punch" });
+    for (const t of e.shakes ?? []) ev.push({ at: Number(t), kind: "shake" });
+  }
+  return ev.sort((a, b) => a.at - b.at);
+}
+
+/** Sound hits: the edit's hits and the shots' own sound cues. @param {any[]} shots @param {any} edit */
+export function soundEvents(shots, edit) {
+  /** @type {number[]} */
+  const at = [];
+  for (const e of edit?.scenes ?? []) for (const h of e.hits ?? []) at.push(Number(h.at));
+  for (const s of shots ?? []) if (s?.sound && String(s.sound) !== "none") at.push(Number(s.start));
+  return at.filter(Number.isFinite).sort((a, b) => a - b);
+}
+
+/** Longest stretch between events, and every gap over `over`. @param {number[]} times @param {number} duration @param {number} over */
+function gapsOf(times, duration, over) {
+  const edges = [0, ...times.filter((t) => t > 0 && t < duration), duration];
+  let longest = 0;
+  /** @type {{ from: number, to: number, seconds: number }[]} */
+  const gaps = [];
+  for (let i = 1; i < edges.length; i += 1) {
+    const seconds = edges[i] - edges[i - 1];
+    longest = Math.max(longest, seconds);
+    if (seconds > over) gaps.push({ from: r1(edges[i - 1]), to: r1(edges[i]), seconds: r1(seconds) });
+  }
+  return { longest: r1(longest), gaps };
+}
+
+/**
+ * The first 30 seconds: real pictures, motion, no cards or slow stills, a change every few seconds, and the climax
+ * (a disaster picture) when the narration teases it.
+ * @param {{ shots: any[], words: any[], edit: any, duration: number }} o
+ */
+export function hookStrength(o) {
+  const H = RETENTION.hookSeconds;
+  const end = Math.min(H, o.duration || H);
+  const shots = (o.shots ?? []).filter((s) => Number(s.start) < end);
+  const events = visualEvents(shots, o.edit).filter((e) => e.at < end);
+  const { longest } = gapsOf(events.map((e) => e.at), end, RETENTION.hookGapMax);
+  const span = (/** @type {any} */ s) => Math.max(0, Math.min(end, Number(s.end)) - Number(s.start));
+  const total = shots.reduce((n, s) => n + span(s), 0) || 1;
+  const cardSeconds = shots.filter((s) => CARDLIKE.has(String(s.type))).reduce((n, s) => n + span(s), 0);
+  const slowStillSeconds = shots.filter((s) => !CARDLIKE.has(String(s.type)) && !MOVING.has(String(s.type)) && span(s) > 4 && !events.some((e) => e.kind !== "cut" && e.at > Number(s.start) && e.at < Number(s.end))).reduce((n, s) => n + span(s), 0);
+  const moving = shots.filter((s) => MOVING.has(String(s.type)) || (s.move && s.move !== "none" && s.move !== "graphic")).reduce((n, s) => n + span(s), 0);
+  const teased = (o.words ?? []).some((w) => Number(w.start) < end && DISASTER.test(String(w.text)));
+  const disasterShot = shots.find((s) => !CARDLIKE.has(String(s.type)) && DISASTER.test(String(s.subject ?? "")) && Number(s.start) < 10);
+  const gapPart = 40 * clamp(1 - (longest - RETENTION.hookGapMax) / 6);
+  const realPart = 25 * clamp(1 - (cardSeconds + slowStillSeconds) / total);
+  const motionPart = 20 * clamp(moving / total);
+  const coldPart = teased ? (disasterShot ? 15 : 0) : 15;
+  const strength = Math.round(gapPart + realPart + motionPart + coldPart);
+  return {
+    strength, events: events.length, longestGapSeconds: longest, cardSeconds: r1(cardSeconds), slowStillSeconds: r1(slowStillSeconds),
+    movingShare: r1((moving / total) * 100) / 100, teasesClimax: teased, coldOpenAt: disasterShot ? Number(disasterShot.start) : null,
+    ok: strength >= RETENTION.gateFirst30,
+  };
+}
+
+/**
+ * Plan: add the word-time beats and fill the long stretches, inside the Edit Director's own limits.
+ * Returns a NEW edit plan; the input is untouched.
+ * @param {{ shots: any[], words: any[], edit?: any, duration?: number }} o
+ */
+export function planRetention(o) {
+  const shots = (o.shots ?? []).filter((s) => s && Number.isFinite(Number(s.start)));
+  const duration = o.duration ?? shots.reduce((m, s) => Math.max(m, Number(s.end) || 0), 0);
+  const edit = JSON.parse(JSON.stringify(o.edit ?? { chapter: "C1", by: "edit-director", scenes: [], problems: [] }));
+  if (!Array.isArray(edit.scenes)) edit.scenes = [];
+  /** @type {Map<string, { start: number, end: number }>} */
+  const range = new Map();
+  for (const s of shots) {
+    const r = range.get(s.scene) ?? { start: Infinity, end: -Infinity };
+    r.start = Math.min(r.start, Number(s.start));
+    r.end = Math.max(r.end, Number(s.end));
+    range.set(s.scene, r);
+  }
+  const sceneAt = (/** @type {number} */ t) => { for (const [sc, r] of range) if (t >= r.start + EDIT_LIMITS.edgeSeconds && t <= r.end - EDIT_LIMITS.edgeSeconds) return sc; return null; };
+  const entry = (/** @type {string} */ sc) => {
+    let e = edit.scenes.find((/** @type {any} */ x) => x.scene === sc);
+    if (!e) { e = { scene: sc, punchIns: [], shakes: [], hits: [], why: "retention planner" }; edit.scenes.push(e); }
+    e.punchIns ??= []; e.shakes ??= []; e.hits ??= [];
+    return e;
+  };
+  const all = (/** @type {"punchIns" | "shakes"} */ k) => edit.scenes.reduce((/** @type {number} */ n, /** @type {any} */ e) => n + (e[k]?.length ?? 0), 0);
+  const caps = { punch: Math.max(1, Math.ceil(duration / EDIT_LIMITS.punchPerSeconds)), shake: Math.max(1, Math.ceil(duration / EDIT_LIMITS.shakePerSeconds)) };
+  const hitsInMinute = (/** @type {number} */ t) => soundEvents(shots, edit).filter((h) => Math.floor(h / 60) === Math.floor(t / 60)).length;
+  const wordStarts = (o.words ?? []).map((w) => Number(w.start)).filter(Number.isFinite);
+  const snap = (/** @type {number} */ t) => wordStarts.reduce((best, w) => (Math.abs(w - t) < Math.abs(best - t) && Math.abs(w - t) <= 0.8 ? w : best), t);
+
+  /** Try a visual event at t: punch-in first, a shake when the punch cap or spacing refuses. @param {number} t */
+  const addVisual = (t) => {
+    const sc = sceneAt(t);
+    if (!sc) return null;
+    const e = entry(sc);
+    if (e.punchIns.length < EDIT_LIMITS.punchPerScene && e.punchIns.every((/** @type {number} */ x) => Math.abs(x - t) >= EDIT_LIMITS.punchGap) && all("punchIns") < caps.punch) {
+      e.punchIns.push(r3(t)); e.punchIns.sort((/** @type {number} */ a, /** @type {number} */ b) => a - b);
+      return "punch";
+    }
+    if (e.shakes.length < EDIT_LIMITS.shakePerScene && e.shakes.every((/** @type {number} */ x) => Math.abs(x - t) >= EDIT_LIMITS.shakeGap) && all("shakes") < caps.shake) {
+      e.shakes.push(r3(t)); e.shakes.sort((/** @type {number} */ a, /** @type {number} */ b) => a - b);
+      return "shake";
+    }
+    return null;
+  };
+  /** @param {number} t @param {string} sound */
+  const addHit = (t, sound) => {
+    const sc = sceneAt(t);
+    if (!sc) return false;
+    const e = entry(sc);
+    if (e.hits.length >= EDIT_LIMITS.hitsPerScene || e.hits.some((/** @type {any} */ h) => Math.abs(h.at - t) < EDIT_LIMITS.hitGap) || hitsInMinute(t) >= RETENTION.maxHitsPerMinute) return false;
+    e.hits.push({ at: r3(t), sound }); e.hits.sort((/** @type {any} */ a, /** @type {any} */ b) => a.at - b.at);
+    return true;
+  };
+
+  const moments = beatMoments(o.words ?? []);
+  /** @type {{ at: number, kind: string, text: string, visual: string | null, hit: boolean }[]} */
+  const placed = [];
+  // 1. The beats at their word time: a push-in (unless a change is already there) and a sound hit.
+  for (const m of moments) {
+    const near = visualEvents(shots, edit).some((e) => Math.abs(e.at - m.at) <= RETENTION.beatWindow);
+    const visual = near ? "existing" : addVisual(Math.max(m.at - 0.05, 0));
+    const hit = addHit(m.at, m.sound);
+    placed.push({ at: r1(m.at), kind: m.kind, text: m.text, visual, hit });
+  }
+  // 2. Every stretch over the limit gets evenly spaced changes, each snapped to a word start.
+  /** @type {{ at: number, kind: string }[]} */
+  const filled = [];
+  for (let pass = 0; pass < 3; pass += 1) {
+    let progressed = false;
+    const times = visualEvents(shots, edit).map((e) => e.at);
+    const edges = [0, ...times.filter((t) => t > 0 && t < duration), duration];
+    for (let i = 1; i < edges.length; i += 1) {
+      const a = edges[i - 1], b = edges[i], len = b - a;
+      const limit = a < RETENTION.hookSeconds ? RETENTION.hookGapMax : RETENTION.gapMax;
+      if (len <= limit) continue;
+      const step = a < RETENTION.hookSeconds ? RETENTION.hookGapMax - 0.5 : RETENTION.gapTarget + 0.5;
+      const k = Math.ceil(len / step) - 1;
+      for (let j = 1; j <= k; j += 1) {
+        const want = a + (len * j) / (k + 1);
+        const t = snap(want);
+        const kind = addVisual(t) ?? addVisual(want);
+        if (kind) { filled.push({ at: r1(t), kind }); progressed = true; }
+      }
+    }
+    if (!progressed) break;
+  }
+  return { edit, beats: placed, filled };
+}
+
+/**
+ * The per-minute retention report and the gate.
+ * @param {{ shots: any[], words?: any[], edit?: any, duration?: number }} o
+ */
+export function retentionReport(o) {
+  const shots = (o.shots ?? []).filter((s) => s && Number.isFinite(Number(s.start)));
+  const duration = o.duration ?? shots.reduce((m, s) => Math.max(m, Number(s.end) || 0), 0);
+  const events = visualEvents(shots, o.edit);
+  const sounds = soundEvents(shots, o.edit);
+  const moments = beatMoments(o.words ?? []);
+  const covered = (/** @type {number} */ at) => events.some((e) => Math.abs(e.at - at) <= RETENTION.beatWindow) || sounds.some((h) => Math.abs(h - at) <= RETENTION.beatWindow);
+  const whole = gapsOf(events.map((e) => e.at), duration, RETENTION.gapMax);
+  // Minutes; a tail under 15 s is folded into the minute before it.
+  /** @type {[number, number][]} */
+  const slots = [];
+  for (let s = 0; s < duration; s += 60) slots.push([s, Math.min(duration, s + 60)]);
+  if (slots.length > 1 && slots[slots.length - 1][1] - slots[slots.length - 1][0] < 15) { const t = /** @type {[number, number]} */ (slots.pop()); slots[slots.length - 1][1] = t[1]; }
+  const minutes = slots.map(([from, to], idx) => {
+    const sec = to - from;
+    const inside = events.filter((e) => e.at >= from && e.at < to);
+    const cuts = inside.filter((e) => e.kind === "cut" || e.kind === "graphic").length;
+    const gaps = gapsOf([from, ...inside.map((e) => e.at)].map((t) => t - from).filter((t) => t > 0), sec, RETENTION.gapMax);
+    const mom = moments.filter((m) => m.at >= from && m.at < to);
+    const beatShare = mom.length ? mom.filter((m) => covered(m.at)).length / mom.length : 1;
+    const hits = sounds.filter((h) => h >= from && h < to).length;
+    const perMinute = (inside.length / sec) * 60;
+    const gapPart = 40 * clamp(1 - (gaps.longest - RETENTION.gapTarget) / 7);
+    const densityPart = 30 * clamp(perMinute / 10);
+    const beatPart = 20 * beatShare;
+    const soundPart = 10 * clamp(hits / Math.max(1, Math.round(sec / 20)));
+    return {
+      minute: idx + 1, from: r1(from), to: r1(to), changes: inside.length, changesPerMinute: r1(perMinute), cutsPerMinute: r1((cuts / sec) * 60),
+      punchIns: inside.filter((e) => e.kind === "punch" || e.kind === "shake").length, hits, longestGapSeconds: gaps.longest,
+      beats: mom.length, beatsCovered: mom.filter((m) => covered(m.at)).length,
+      score: Math.round(gapPart + densityPart + beatPart + soundPart),
+    };
+  });
+  const hook = hookStrength({ shots, words: o.words ?? [], edit: o.edit, duration });
+  const score = minutes.length ? Math.round(minutes.reduce((n, m) => n + m.score * (m.to - m.from), 0) / minutes.reduce((n, m) => n + (m.to - m.from), 0)) : 0;
+  const maxCuts = minutes.reduce((m, x) => Math.max(m, x.cutsPerMinute), 0);
+  /** @type {{ rule: string, detail: string }[]} */
+  const misses = [];
+  if (!hook.ok) misses.push({ rule: "retention.first30", detail: `the first 30 s score ${hook.strength}/100 (floor ${RETENTION.gateFirst30}): longest gap ${hook.longestGapSeconds} s, ${hook.cardSeconds} s of cards, ${hook.slowStillSeconds} s of slow stills${hook.teasesClimax && hook.coldOpenAt === null ? ", the climax is teased but not shown in the first 10 s" : ""}` });
+  if (whole.longest > RETENTION.gateGapSeconds) misses.push({ rule: "retention.gap", detail: `${whole.longest} s with no visual change (limit ${RETENTION.gateGapSeconds} s): ${whole.gaps.filter((g) => g.seconds > RETENTION.gateGapSeconds).map((g) => `${g.from}-${g.to}`).join(", ")}` });
+  for (const m of minutes) if (m.score < RETENTION.gateMinuteScore) misses.push({ rule: "retention.minute", detail: `minute ${m.minute} scores ${m.score}/100 (floor ${RETENTION.gateMinuteScore}); longest gap ${m.longestGapSeconds} s, ${m.changesPerMinute} changes/min` });
+  if (maxCuts > RETENTION.maxCutsPerMinute) misses.push({ rule: "retention.cuts", detail: `${maxCuts} cuts in one minute (limit ${RETENTION.maxCutsPerMinute}); use moves, not more cuts` });
+  return {
+    durationSeconds: r1(duration), score,
+    longestStaticGapSeconds: whole.longest, gapsOverLimit: whole.gaps,
+    changesPerMinute: duration ? r1((events.length / duration) * 60) : 0,
+    beats: { total: moments.length, covered: moments.filter((m) => covered(m.at)).length },
+    first30: hook, minutes, misses, ok: misses.length === 0,
+    limits: { gapTarget: RETENTION.gapTarget, gapMax: RETENTION.gapMax, gateGapSeconds: RETENTION.gateGapSeconds, maxCutsPerMinute: RETENTION.maxCutsPerMinute },
+  };
+}
