@@ -12,10 +12,15 @@ const STOCK = "https://www.pexels.com/photo/";
 function shot(s) {
   const isPic = !["title", "quote", "document", "kinetic-type", "diagram", "timeline"].includes(s.shotType);
   return {
-    id: `SC${String(Math.floor(s.id / 2) + 1).padStart(4, "0")}-${(s.id % 2) + 1}`, start: s.start, end: s.end, shotType: s.shotType,
+    id: `SC${String(Math.floor(s.id / 2) + 1).padStart(4, "0")}-${(s.id % 2) + 1}`, start: s.start, end: s.end, frames: Math.round((s.end - s.start) * 30), shotType: s.shotType,
     relevance: isPic ? s.rel : undefined, sourcePageUrl: isPic ? s.page : "", url: isPic ? s.page + "/img" : "",
     still: isPic && !s.move, move: s.move ? { kind: "push" } : undefined, title: s.text ?? "", type: isPic ? "clip" : "card",
   };
+}
+
+/** The words of a narration with a time each, spread evenly across its line (what the speech-to-text step writes). */
+export function wordsOf(narration) {
+  return narration.flatMap((n) => { const w = String(n.text).split(/\s+/); const d = (n.end - n.start) / w.length; return w.map((text, i) => ({ text, start: n.start + i * d, end: n.start + (i + 1) * d })); });
 }
 
 export function referenceFilm() {
@@ -37,7 +42,7 @@ export function referenceFilm() {
   const sfx = Array.from({ length: 15 }, (_, i) => ({ token: "AUTO-HIT", kind: "hit", scene: "SC0001", start: 10 + i * 11, end: 10.5 + i * 11 }));
   const frames = Array.from({ length: 90 }, (_, i) => ({ t: i * 2 + 0.5, diff: 0.05, match: 0.8 }));
   return {
-    timeline: { durationSeconds: 180, video, narration, music: [{ cue: "M01", start: 0, end: 180 }], sfx },
+    timeline: { durationSeconds: 180, video, narration, captions: narration, music: [{ cue: "M01", start: 0, end: 180 }], sfx },
     frames, narration: narration.map((n) => n.text).join(" "), sound: { score: 8.2 },
     packaging: { title: "Why did 114 people die in 12 seconds at the Hyatt?", thumbnails: { count: 3, distinctPictures: 3, styleOk: true } },
   };
@@ -55,7 +60,7 @@ export function weakFilm() {
   const narration = [{ scene: "SC0001", start: 3, end: 12, text: "A long time ago in a city there was a hotel." }, { scene: "SC0002", start: 75, end: 80, text: "Then 114 people died." }];
   const frames = Array.from({ length: 90 }, (_, i) => ({ t: i * 2 + 0.5, diff: i % 4 === 0 ? 0.04 : 0.001, match: 0.3 }));
   return {
-    timeline: { durationSeconds: 180, video, narration, music: [{ cue: "M01", start: 0, end: 70 }], sfx: [{ token: "AUTO-HIT", kind: "hit", start: 30, end: 30.5 }, { token: "AUTO-HIT", kind: "hit", start: 100, end: 100.5 }] },
+    timeline: { durationSeconds: 180, video, narration, captions: narration, music: [{ cue: "M01", start: 0, end: 70 }], sfx: [{ token: "AUTO-HIT", kind: "hit", start: 30, end: 30.5 }, { token: "AUTO-HIT", kind: "hit", start: 100, end: 100.5 }] },
     frames, narration: narration.map((n) => n.text).join(" "),
     packaging: { title: "The Hyatt Regency walkway collapse of 1981", thumbnails: { count: 2, distinctPictures: 2, styleOk: false } },
   };

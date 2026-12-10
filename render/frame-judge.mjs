@@ -12,13 +12,19 @@
  * It never stops a film: every failure is a warning and a written reason.
  */
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { FRAME_STEP_SECONDS, frameJudgeRecord, judgeFrames } from "../engine/src/frame-judge.mjs";
 import { swapsFromOrders } from "../engine/src/judge-revise.mjs";
 import { packFromRun } from "./edit-pack.mjs";
+import { eyeFrames } from "./frame-eyes.mjs";
+import { executeOrders } from "./judge-execute.mjs";
+import { visionPoolFromEnv } from "../worker/vision-pool.mjs";
+import { promisify } from "node:util";
+import { execFile } from "node:child_process";
+const run = promisify(execFile);
 
 const W = 32, H = 18;
 
@@ -50,7 +56,7 @@ export function frameJudgeMarkdown(r) {
 }
 
 /**
- * @param {{ film: string, timeline?: string, run?: string, out?: string, site?: string, id?: string, ticket?: string, log?: (l: string) => void }} o
+ * @param {{ film: string, timeline?: string, run?: string, noEyes?: boolean, out?: string, site?: string, id?: string, ticket?: string, log?: (l: string) => void }} o
  */
 export async function runFrameJudge(o) {
   const log = o.log ?? ((l) => console.log(l));
@@ -59,7 +65,21 @@ export async function runFrameJudge(o) {
   const timeline = readJson(o.timeline ?? o.film.replace(/\.mp4$/i, ".timeline.json"));
   if (!timeline) throw new Error("the film's timeline file is missing, so there is nothing to read the shots from");
   const dir = dirname(o.film);
-  const frames = sampleFrames(o.film);
+  let frames = sampleFrames(o.film);
+  // The eyes (free vision pool, cached): some frames are read against the words said over them. Never stops the judge.
+  if (String(process.env.ZUPONA_VISION ?? "on").toLowerCase() !== "off" && !o.noEyes) {
+    try {
+      const pool = visionPoolFromEnv(process.env, { log: (l) => log("- " + l) });
+      const tmp = join(dir, ".frame-eyes.jpg");
+      const seen = await eyeFrames({
+        frames, timeline, key: `${statSync(o.film).size}`, cacheFile: `${base}.eyes.json`, max: 40, log,
+        frame: async (at) => { await run("ffmpeg", ["-v", "error", "-y", "-ss", at.toFixed(2), "-i", o.film, "-frames:v", "1", "-vf", "scale=448:-1", "-q:v", "4", tmp]); return `data:image/jpeg;base64,${readFileSync(tmp).toString("base64")}`; },
+        look: async (q, img) => { const x = await pool.look(q, img); return typeof x === "string" ? x : String(/** @type {any} */ (x)?.text ?? /** @type {any} */ (x)?.answer ?? JSON.stringify(x)); },
+      });
+      frames = seen.frames;
+      log(`- Eyes: ${seen.asked} frame(s) read now, ${seen.cached} from the cache, ${seen.unread} unreadable.`);
+    } catch (e) { log(`! The eyes did not run: ${String(/** @type {any} */ (e)?.message ?? e).slice(0, 120)}`); }
+  }
   const sound = readJson(join(dir, "sound-score.json"));
   const thumbs = readJson(join(dir, "thumbnails.json"));
   const kit = readJson(join(dir, "upload-kit.json"));
@@ -81,7 +101,26 @@ export async function runFrameJudge(o) {
       if (s.skipped.length) log(`- ${s.skipped.length} picture order(s) have no usable alternative and stay listed for a person.`);
     }
   }
-  const record = frameJudgeRecord(judged, { swaps });
+  // The orders that are not a picture swap are executed by the modules that own them (render/judge-execute.mjs), and the
+  // revised timeline is judged again on paper: a PLANNED score, labelled as such (the pictures change when it is rendered).
+  /** @type {any} */
+  let executed = null;
+  if (!judged.ready && judged.score !== null) {
+    try {
+      const words = readJson(join(o.run ?? "run", "words.json"))?.words ?? [];
+      const ex = executeOrders({ orders: judged.fixOrders.filter((x) => !x.auto), timeline, words, edit: readJson(join(o.run ?? "run", "edit.json")) ?? undefined, titleCandidates: Array.isArray(kit?.titles) ? kit.titles.map((/** @type {any} */ t) => (typeof t === "string" ? t : t?.title)).filter(Boolean) : undefined });
+      const planned = judgeFrames({ timeline: ex.timeline, frames: undefined, sound, packaging });
+      writeFileSync(`${base}.revised-timeline.json`, JSON.stringify(ex.timeline));
+      if (ex.edit) writeFileSync(`${base}.revised-edit.json`, JSON.stringify(ex.edit, null, 1));
+      executed = { changes: ex.changes, unrun: ex.unrun, delegated: ex.delegated, title: ex.title, plannedScore: planned.score, plannedFrom: judged.score, note: "planned: re-scored on the revised timeline, not on a rendered film" };
+      log(`- Fix orders executed: ${ex.changes.map((c) => c.action).join(", ") || "none"}; planned score ${judged.score} -> ${planned.score}; ${ex.unrun.length} not runnable, ${ex.delegated.length} delegated.`);
+      if (ex.delegated.some((d) => d.action === "remake-thumbnails") && existsSync(o.film)) {
+        try { await run("node", [join(dirname(fileURLToPath(import.meta.url)), "thumb-guarantee.mjs"), "--film", o.film, "--timeline", o.timeline ?? o.film.replace(/\.mp4$/i, ".timeline.json"), "--run", o.run ?? "run", "--out", dir], { timeout: 600000 }); executed.thumbnailsRemade = true; log("- Thumbnails made again through the permanent style."); }
+        catch (e) { log(`! Thumbnails could not be made again: ${String(/** @type {any} */ (e)?.message ?? e).slice(0, 120)}`); }
+      }
+    } catch (e) { log(`! The fix orders could not be executed: ${String(/** @type {any} */ (e)?.message ?? e).slice(0, 160)}`); }
+  }
+  const record = frameJudgeRecord(judged, { swaps, executed });
   writeFileSync(`${base}.json`, JSON.stringify({ ...record, orders: judged.fixOrders }, null, 1));
   writeFileSync(`${base}.md`, frameJudgeMarkdown(judged));
   log(`- Frame judge: ${judged.score === null ? "not measurable" : `${judged.score}/10`} (${judged.ready ? "Ready" : "not Ready"}); weakest: ${judged.weaknesses.map((w) => `${w.dimension} ${w.score}`).join(", ") || "none"}; ${swaps.length} picture swap(s) ready.`);
