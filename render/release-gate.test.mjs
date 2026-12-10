@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { GATES_VERSION } from "../engine/src/bossism.mjs";
+import { filmEvidence } from "../engine/src/media-evidence.mjs";
 import { main, probeSeconds } from "./release-gate.mjs";
 
 const ID = "0f8fad5b-d9cb-469f-a165-70867728950e";
@@ -121,17 +122,33 @@ test("the pictures: a missing evidence file blocks, an unverified pick blocks, a
     assert.match(out.join("\n"), /BLOCKED/);
     assert.match(out.join("\n"), /ব্লকড/);
 
+    // The film's plan and its records: the gate judges the pictures against the plan, not against a total.
+    const chapters = [{ id: "C1", firstScene: "SC0001", lastScene: "SC0002" }];
+    const shotPlan = { shots: [
+      { id: "SC0001-1", scene: "SC0001", shot: 1, type: "live-video" },
+      { id: "SC0002-1", scene: "SC0002", shot: 1, type: "photo-2.5D" },
+    ] };
+    const pick = { id: "p1", source: "wikimedia", sourcePageUrl: "https://commons.wikimedia.org/wiki/File:A.jpg", mediaUrl: "https://upload.wikimedia.org/A.jpg", licence: { licenseId: "CC0-1.0" } };
+    const good = { scene: "SC0001", shot: 1, status: "found", review: "fit", why: { vision: { best: 0.8 } }, pick };
+    const unreviewed = { scene: "SC0002", shot: 1, status: "found", review: "held", pick: { ...pick, id: "p2" } };
     const file = join(dir, "media-evidence.json");
-    writeFileSync(file, JSON.stringify({ totals: { shots: 10, placed: 9, verified: 8, unreviewed: 1, rejected: 0, notFree: 0, rightsIncomplete: 0, eraMismatch: 0 }, lines: ["C1: 8 of 9 placed shot(s) verified (1 unreviewed…)"] }));
+
+    const failed = filmEvidence({ chapters, shotPlan, media: { C1: { chapter: "C1", shots: [good, unreviewed] } } });
+    assert.equal(failed.status, "FAIL");
+    writeFileSync(file, JSON.stringify(failed));
     out.length = 0;
     assert.equal(await main(["--evidence", file], { print: (l) => out.push(l) }), 1, "one unreviewed pick blocks the release");
-    assert.match(out.join("\n"), /Pictures: 1 of 9 placed shots failed verification \(1 unreviewed/);
+    assert.match(out.join("\n"), /Pictures: 1 of 2 placed shots failed verification \(1 unreviewed/);
     assert.match(out.join("\n"), /1টি যাচাই হয়নি/);
 
-    writeFileSync(file, JSON.stringify({ totals: { shots: 10, placed: 9, verified: 9, unreviewed: 0, rejected: 0, notFree: 0, rightsIncomplete: 0, eraMismatch: 0 } }));
-    assert.equal(await main(["--evidence", file], { print: () => {} }), 0, "every placed picture verified: the pictures pass");
+    const passed = filmEvidence({ chapters, shotPlan, media: { C1: { chapter: "C1", shots: [good, { ...unreviewed, review: "fit" }] } } });
+    assert.equal(passed.status, "PASS");
+    writeFileSync(file, JSON.stringify(passed));
+    assert.equal(await main(["--evidence", file], { print: () => {} }), 0, "every required picture verified: the pictures pass");
 
-    // A file with no counts is not a measured pass.
+    // A file from the old shape (a total and nothing to check it against) is not a measured pass.
+    writeFileSync(file, JSON.stringify({ totals: { shots: 10, placed: 9, verified: 9 }, lines: [] }));
+    assert.equal(await main(["--evidence", file], { print: () => {} }), 1, "a total without a plan is not a proof");
     writeFileSync(file, JSON.stringify({ shots: [] }));
     assert.equal(await main(["--evidence", file], { print: () => {} }), 1, "no denominator, no pass");
   } finally {

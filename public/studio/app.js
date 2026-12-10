@@ -778,6 +778,20 @@ function radarCopy() {
   const L = (code) => say({ code }, state.lang);
   for (const [id, code] of [["radar-title", "radar.tab"], ["radar-lead", "radar.lead"], ["radar-niche-label", "radar.niche"], ["radar-run", "radar.run"]]) $(`#${id}`).textContent = L(code);
   $("#tab-radar").textContent = L("radar.tab");
+  renderMarket();
+}
+
+/** The niche market ledger's top 10 (engine/data/niche-market.json, written by local/niche-market.mjs). */
+let marketTop = null;
+async function renderMarket() {
+  try { if (!marketTop) marketTop = await (await fetch("/studio/data/niche-market-top.json")).json(); } catch { marketTop = null; }
+  const card = $("#market-card");
+  if (!card) return;
+  if (!marketTop?.topics?.length) { card.hidden = true; return; }
+  card.hidden = false;
+  $("#market-title").textContent = say({ code: "market.title" }, state.lang);
+  $("#market-lead").textContent = say({ code: "market.lead", params: { n: marketTop.topics.length, films: marketTop.nicheFilms } }, state.lang);
+  $("#market-list").replaceChildren(...marketTop.topics.map((t) => h("li", {}, say({ code: "market.row", params: t }, state.lang))));
 }
 
 async function runRadar() {

@@ -1,0 +1,67 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { handleVoice, makeTicket } from "./voice-api.mjs";
+import { isStalled, lastSign, STALL_MS } from "./voice-watchdog.mjs";
+
+function bucket() {
+  /** @type {Map<string, string>} */
+  const f = new Map();
+  return {
+    f,
+    async get(/** @type {string} */ k) { const v = f.get(k); return v === undefined ? null : { size: v.length, text: async () => v }; },
+    async put(/** @type {string} */ k, /** @type {any} */ v) { f.set(k, typeof v === "string" ? v : ""); },
+    async delete() {},
+    async list() { return { objects: [], delimitedPrefixes: [] }; },
+  };
+}
+const ID = "11111111-2222-3333-4444-555555555555";
+const OWNER = { authorization: "Bearer owner-token" };
+const RUN = "https://github.com/o/r/actions/runs/77";
+
+/** @param {any} env @param {string} method @param {string} path @param {{ body?: any, headers?: any, now: () => number, fetch?: any }} o */
+async function call(env, method, path, o) {
+  const url = new URL(`https://ai.example.com${path}`);
+  const res = await handleVoice(new Request(url, { method, headers: o.headers, body: o.body === undefined ? undefined : JSON.stringify(o.body) }), env, url, { uuid: () => ID, fetch: o.fetch, now: o.now });
+  return { status: res?.status, data: await res?.json() };
+}
+
+test("pure rules: a beat counts as life; no beat + run still going is never cut", () => {
+  const t0 = Date.parse("2026-12-10T10:00:00Z");
+  const rec = { progress: [{ at: new Date(t0).toISOString() }], beatAt: new Date(t0 + 60_000).toISOString() };
+  assert.equal(lastSign(rec), t0 + 60_000);
+  assert.equal(isStalled(rec, t0 + 60_000 + STALL_MS - 1, false), false);
+  assert.equal(isStalled(rec, t0 + 60_000 + STALL_MS + 1, false), true);
+  const old = { progress: [{ at: new Date(t0).toISOString() }] };
+  assert.equal(isStalled(old, t0 + STALL_MS * 3, false), false, "older runner without beats, still running");
+  assert.equal(isStalled(old, t0 + STALL_MS * 3, true), true, "its run is over");
+});
+
+test("a silent film is stopped, said in en + bn, and started again once", async () => {
+  let t = Date.now();
+  const env = { FILMS: bucket(), STUDIO_TOKEN: "owner-token", GITHUB_TOKEN: "g", GITHUB_REPO: "o/r" };
+  /** @type {string[]} */ const asked = [];
+  const gh = async (/** @type {string} */ u, /** @type {any} */ init) => { asked.push(`${init?.method ?? "GET"} ${u}`); return new Response(null, { status: u.endsWith("/cancel") ? 202 : 204 }); };
+  const o = { now: () => t, fetch: gh, headers: OWNER };
+  env.FILMS.f.set(`voice/${ID}/voice.json`, JSON.stringify({ id: ID, kind: "narration", ext: "mp3", fileName: "story.mp3", bytes: 5000, topic: "", surah: null, ayat: "", reciter: "", audioKey: `voice/${ID}/audio.mp3`, uploaded: true, createdAt: new Date(t).toISOString(), progress: [] }));
+  const ticket = await makeTicket("owner-token", ID, "runner", 3600 * 6, t);
+  await call(env, "POST", `/api/voice/${ID}/progress?ticket=${ticket}`, { now: () => t, body: { stage: "pictures", runUrl: RUN } });
+  await call(env, "POST", `/api/voice/${ID}/progress?ticket=${ticket}`, { now: () => t, body: { stage: "beat" } });
+  t += 10 * 60_000;
+  assert.equal((await call(env, "GET", `/api/voice/${ID}`, o)).data.status, "running", "10 minutes of silence is fine");
+  t += 15 * 60_000;
+  const view = (await call(env, "GET", `/api/voice/${ID}`, o)).data;
+  assert.ok(asked.includes(`POST https://api.github.com/repos/o/r/actions/runs/77/cancel`), "the stuck run is cancelled");
+  assert.ok(asked.some((u) => u.includes("voice-film.yml/dispatches")), "and started again");
+  const stopped = view.progress.find((/** @type {any} */ e) => !e.ok);
+  assert.match(stopped.message.en, /went quiet at "pictures"/);
+  assert.match(stopped.message.bn, /চুপ/);
+  assert.equal(view.status, "queued", "the owner sees a fresh start, never a frozen stage");
+  // second time: stopped, not started again
+  await call(env, "POST", `/api/voice/${ID}/progress?ticket=${ticket}`, { now: () => t, body: { stage: "pictures", runUrl: RUN } });
+  await call(env, "POST", `/api/voice/${ID}/progress?ticket=${ticket}`, { now: () => t, body: { stage: "beat" } });
+  t += 30 * 60_000;
+  const before = asked.filter((u) => u.includes("dispatches")).length;
+  const second = (await call(env, "GET", `/api/voice/${ID}`, o)).data;
+  assert.equal(second.status, "failed");
+  assert.equal(asked.filter((u) => u.includes("dispatches")).length, before, "only one automatic retry");
+});

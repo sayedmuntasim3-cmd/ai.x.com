@@ -106,6 +106,8 @@ jobs:
         timeout-minutes: 30
         run: |
           echo "t0=$(date +%s)" > "$RUNNER_TEMP/film-timing.env"
+          # W15: the film's own clock (engine/src/film-clock.mjs): every stage's time budget counts from here.
+          echo "ZUPONA_FILM_T0=$(date +%s)" >> "$GITHUB_ENV"
           echo "::add-mask::$VOICE_TICKET"
           [[ "$VOICE_ID" =~ ^[0-9a-f-]{36}$ ]] || { echo "::error::Bad voiceover ID."; exit 1; }
           [[ "$SITE" =~ ^https://[A-Za-z0-9.-]+$ ]] || { echo "::error::Bad site."; exit 1; }
@@ -187,6 +189,25 @@ jobs:
           test "${PIPESTATUS[0]}" = 0
           echo "words=$(date +%s)" >> "$RUNNER_TEMP/film-timing.env"
           echo "pictures=$(date +%s)" >> "$RUNNER_TEMP/film-timing.env"
+      - name: Continue from the last finished stage (a retry never starts from zero)
+        timeout-minutes: 30
+        if: inputs.swaps == ''
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            run/run.json
+            run/words.json
+            run/understanding.json
+            run/beats.json
+            run/pictures.md
+            run/pictures-plan.json
+            run/pictures.json
+            run/media-C1.json
+            run/shots.json
+            run/edit-C1.json
+          key: voice-ckpt-${{ inputs.voice_id }}-none
+          restore-keys: |
+            voice-ckpt-${{ inputs.voice_id }}-
       - name: Listen, write down every word, understand, master, find pictures
         timeout-minutes: 200
         if: inputs.swaps == ''
@@ -202,6 +223,9 @@ jobs:
           DIGITALNZ_API_KEY: ${{ secrets.DIGITALNZ_API_KEY }}
         run: |
           echo words > .stage
+          # W15 watchdog: a sign of life every 5 minutes, so the studio can tell "slow" from "stuck" (20 min of silence).
+          node render/voice-runner.mjs beat & beat_pid=$!
+          trap 'kill $beat_pid 2>/dev/null || true' EXIT
           # Free modern stock (Pixabay) with the Worker's own key, relayed for this one recording.
           [ -n "$VOICE_SELFTEST" ] || export ZUPONA_STOCK_RELAY="$SITE/api/voice/$VOICE_ID/stock?ticket=$VOICE_TICKET"
           if [ "$KIND" = quran ]; then
@@ -237,6 +261,23 @@ jobs:
           test "${PIPESTATUS[0]}" = 0
           node render/voice-runner.mjs summary --run run
           echo "words=$(date +%s)" >> "$RUNNER_TEMP/film-timing.env"
+      - name: Save the finished stages (so a retry continues from here)
+        timeout-minutes: 30
+        if: always() && inputs.swaps == ''
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            run/run.json
+            run/words.json
+            run/understanding.json
+            run/beats.json
+            run/pictures.md
+            run/pictures-plan.json
+            run/pictures.json
+            run/media-C1.json
+            run/shots.json
+            run/edit-C1.json
+          key: voice-ckpt-${{ inputs.voice_id }}-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Keep the picture-ranking model and every thumbnail's embedding between runs (OpenCLIP, CPU)
         timeout-minutes: 30
         if: inputs.kind == 'narration'
@@ -268,6 +309,9 @@ jobs:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
         run: |
+          # W15 watchdog: a sign of life every 5 minutes.
+          node render/voice-runner.mjs beat & beat_pid=$!
+          trap 'kill $beat_pid 2>/dev/null || true' EXIT
           echo pictures > .stage
           [ -n "$VOICE_SELFTEST" ] || export ZUPONA_STOCK_RELAY="$SITE/api/voice/$VOICE_ID/stock?ticket=$VOICE_TICKET"
           # D3: illustrations for the lines no real picture fits, drawn free by the Worker's Workers AI (FLUX.1
@@ -350,6 +394,9 @@ jobs:
         env:
           FREESOUND_API_KEY: ${{ secrets.FREESOUND_API_KEY }}
         run: |
+          # W15 watchdog: a sign of life every 5 minutes.
+          node render/voice-runner.mjs beat & beat_pid=$!
+          trap 'kill $beat_pid 2>/dev/null || true' EXIT
           echo render > .stage
           node render/voice-runner.mjs progress --stage render
           voice=$(sed -n 's/^Mastered voice: \(.*\) (use it.*/\1/p; s/^Tightened voice: \(.*\) (use it.*/\1/p' voice-film.log | head -n 1)
@@ -596,6 +643,17 @@ jobs:
           # The picker reads the film's own words (run/words.json) and shot plan (run/shots.json); a Short that fails is
           # reported in shorts/shorts.json and skipped, and nothing here can stop the film from being delivered.
           node render/shorts.mjs --run run --film out/film.mp4 --out shorts 2>&1 | tee shorts.log || echo "::warning::The Shorts could not be made; the film is unaffected."
+      - name: Self-check every picture shot against its words (free vision, never fails the film)
+        timeout-minutes: 25
+        # D6: each picture shot's frame is read again by free vision (Groq first) and compared with the words said over it;
+        # out/shot-check.json lists the shots whose picture does not show what is said, with what the frame shows.
+        continue-on-error: true
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          node render/shot-check.mjs --film out/film.mp4 --timeline out/film.timeline.json --out out --max 60 ${TOPIC:+--topic "$TOPIC"} 2>&1 | tee shot-check.log
       - name: Thumbnails (three 1280x720, from the film's strongest frames; never fails the film)
         timeout-minutes: 30
         # A voiceover film has no S7 pack, so render-film.mjs never drew its thumbnails (the owner's 4 Dec complaint).
