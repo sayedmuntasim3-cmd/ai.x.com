@@ -547,11 +547,11 @@ export const MECH_PRESETS = {
     steps: ["Ceiling and rod", "Two walkways hung", "One nut takes both", "Connection fails"],
     parts: [
       ...PARTS.beam({ x: 24, y: 14, len: 112, w: 1.4, label: { text: "Atrium ceiling", x: 26, y: 17.5 } }),
-      ...PARTS.rod({ x1: 80, y1: 14, x2: 80, y2: 82, w: 1, step: 0, failAt: 3, label: { text: "One rod", x: 84, y: 22 } }),
+      ...PARTS.rod({ x1: 80, y1: 14, x2: 80, y2: 82, w: 1, step: 0, failAt: 3, label: { text: "One rod", x: 84, y: 18 } }),
       ...PARTS.deck({ x: 52, y: 30, width: 56, step: 1, label: { text: "Upper walkway", x: 110, y: 33 } }),
       ...PARTS.deck({ x: 52, y: 56, width: 56, step: 1, label: { text: "Lower walkway", x: 110, y: 59 } }),
       ...PARTS.nut({ cx: 80, cy: 60, r: 2.6, step: 2, failAt: 3 }),
-      ...PARTS.loadArrow({ x: 68, y: 16, n: 3, spread: 8, step: 2, label: { text: "Double load", x: 96, y: 22 } }),
+      ...PARTS.loadArrow({ x: 68, y: 16, n: 3, spread: 8, step: 2, label: { text: "Double load", x: 96, y: 27 } }),
     ],
     flows: [],
   },
