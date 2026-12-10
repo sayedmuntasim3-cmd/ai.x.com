@@ -1,0 +1,486 @@
+{
+ "note": "Candidate topics for the owner's channel (niche: Engineering Disasters & Megaprojects, US audience). The LIST is the Boss's choice (opinion); the ranking is measured from docs/research/data/engineering-reference-videos.json by engine/src/niche-market.mjs. Add a topic here as data; no code change. keywords are matched against reference titles (lowercase, word start).",
+ "niche": "engineering-disasters-megaprojects",
+ "seeds": [
+  {
+   "id": "hyatt-walkway",
+   "title": "Hyatt Regency walkway collapse (1981)",
+   "pillar": "disasters",
+   "angle": "one small design change, 114 dead",
+   "keywords": [
+    "hyatt",
+    "walkway"
+   ],
+   "filmed": true
+  },
+  {
+   "id": "st-francis-dam",
+   "title": "St. Francis Dam failure (1928) and the LA Aqueduct",
+   "pillar": "disasters",
+   "angle": "the engineer who trusted himself",
+   "keywords": [
+    "st. francis",
+    "st francis",
+    "mulholland",
+    "la aqueduct",
+    "los angeles aqueduct"
+   ]
+  },
+  {
+   "id": "tacoma-narrows",
+   "title": "Tacoma Narrows Bridge (1940)",
+   "pillar": "disasters",
+   "angle": "not resonance: what really twisted it",
+   "keywords": [
+    "tacoma narrows",
+    "galloping gertie"
+   ]
+  },
+  {
+   "id": "big-dig",
+   "title": "Boston Big Dig",
+   "pillar": "megaprojects",
+   "angle": "the most expensive highway ever and its leaks",
+   "keywords": [
+    "big dig"
+   ]
+  },
+  {
+   "id": "katrina-levees",
+   "title": "New Orleans levee failures in Katrina (2005)",
+   "pillar": "disasters",
+   "angle": "a flood wall that was never a storm failure",
+   "keywords": [
+    "katrina",
+    "new orleans levee",
+    "levee failure"
+   ]
+  },
+  {
+   "id": "oroville-spillway",
+   "title": "Oroville spillway crisis (2017)",
+   "pillar": "disasters",
+   "angle": "188,000 people evacuated by a spillway",
+   "keywords": [
+    "oroville",
+    "spillway"
+   ]
+  },
+  {
+   "id": "i35w-bridge",
+   "title": "I-35W Minneapolis bridge collapse (2007)",
+   "pillar": "disasters",
+   "angle": "a gusset plate half as thick as it should be",
+   "keywords": [
+    "i-35w",
+    "minneapolis bridge",
+    "gusset"
+   ]
+  },
+  {
+   "id": "hanford",
+   "title": "Hanford: cleaning up the biggest US nuclear waste site",
+   "pillar": "megaprojects",
+   "angle": "a 70-year cleanup that is still not finished",
+   "keywords": [
+    "hanford"
+   ]
+  },
+  {
+   "id": "camp-century",
+   "title": "Camp Century, the US base under the Greenland ice",
+   "pillar": "mysteries",
+   "angle": "a city under the ice the army left behind",
+   "keywords": [
+    "camp century"
+   ]
+  },
+  {
+   "id": "power-grid",
+   "title": "The 2003 Northeast blackout",
+   "pillar": "hidden-infrastructure",
+   "angle": "a tree, a software bug and 50 million people",
+   "keywords": [
+    "power grid",
+    "electric grid",
+    "northeast blackout",
+    "2003 blackout"
+   ]
+  },
+  {
+   "id": "merrimack-gas",
+   "title": "The 2018 Merrimack Valley gas explosions",
+   "pillar": "disasters",
+   "angle": "one wrong pressure sensor, 60 fires",
+   "keywords": [
+    "merrimack",
+    "gas explosion"
+   ]
+  },
+  {
+   "id": "hoover-dam",
+   "title": "Hoover Dam: how it was poured",
+   "pillar": "megaprojects",
+   "angle": "the concrete that is still curing",
+   "keywords": [
+    "hoover dam"
+   ]
+  },
+  {
+   "id": "second-avenue-subway",
+   "title": "Why American subways cost so much",
+   "pillar": "megaprojects",
+   "angle": "a mile of tunnel for 2.5 billion dollars",
+   "keywords": [
+    "second avenue",
+    "subway cost",
+    "subways cost"
+   ]
+  },
+  {
+   "id": "deep-tunnel",
+   "title": "Chicago's Deep Tunnel flood-control system",
+   "pillar": "hidden-infrastructure",
+   "angle": "the tunnel that holds a city's storm",
+   "keywords": [
+    "deep tunnel",
+    "chicago flood",
+    "combined sewer"
+   ]
+  },
+  {
+   "id": "teton-dam",
+   "title": "Teton Dam failure (1976)",
+   "pillar": "disasters",
+   "angle": "a dam that failed on its first fill",
+   "keywords": [
+    "teton dam",
+    "teton"
+   ]
+  },
+  {
+   "id": "challenger",
+   "title": "Challenger: the O-ring engineers who said no",
+   "pillar": "disasters",
+   "angle": "the night-before warning that was overruled",
+   "keywords": [
+    "challenger disaster",
+    "challenger shuttle",
+    "space shuttle challenger"
+   ]
+  },
+  {
+   "id": "columbia-shuttle",
+   "title": "Space Shuttle Columbia: the foam strike",
+   "pillar": "disasters",
+   "angle": "a briefcase-sized piece of foam",
+   "keywords": [
+    "space shuttle columbia",
+    "columbia disaster",
+    "columbia accident"
+   ]
+  },
+  {
+   "id": "deepwater-horizon",
+   "title": "Deepwater Horizon blowout (2010)",
+   "pillar": "disasters",
+   "angle": "the cement job and the blowout preventer",
+   "keywords": [
+    "deepwater horizon",
+    "blowout preventer",
+    "bp oil"
+   ]
+  },
+  {
+   "id": "three-mile-island",
+   "title": "Three Mile Island (1979)",
+   "pillar": "disasters",
+   "angle": "a stuck valve and a misread gauge",
+   "keywords": [
+    "three mile island"
+   ]
+  },
+  {
+   "id": "chernobyl",
+   "title": "Chernobyl reactor 4: the safety test",
+   "pillar": "disasters",
+   "angle": "the test that was meant to make it safer",
+   "keywords": [
+    "chernobyl"
+   ]
+  },
+  {
+   "id": "fukushima",
+   "title": "Fukushima Daiichi: the seawall that was too low",
+   "pillar": "disasters",
+   "angle": "a known tsunami risk, a wall built too short",
+   "keywords": [
+    "fukushima"
+   ]
+  },
+  {
+   "id": "titan-sub",
+   "title": "The Titan submersible implosion",
+   "pillar": "disasters",
+   "angle": "carbon fibre, no certification, and the warnings",
+   "keywords": [
+    "titan sub",
+    "oceangate",
+    "titan submersible"
+   ]
+  },
+  {
+   "id": "baltimore-key-bridge",
+   "title": "Francis Scott Key Bridge collapse (2024)",
+   "pillar": "disasters",
+   "angle": "one ship strike and no pier protection",
+   "keywords": [
+    "key bridge",
+    "baltimore bridge"
+   ]
+  },
+  {
+   "id": "champlain-towers",
+   "title": "Surfside: Champlain Towers South collapse (2021)",
+   "pillar": "disasters",
+   "angle": "the pool deck and the report no one acted on",
+   "keywords": [
+    "surfside",
+    "champlain towers"
+   ]
+  },
+  {
+   "id": "boeing-737-max",
+   "title": "Boeing 737 MAX and MCAS",
+   "pillar": "disasters",
+   "angle": "one sensor, one software fix, 346 dead",
+   "keywords": [
+    "737 max",
+    "mcas"
+   ]
+  },
+  {
+   "id": "sampoong",
+   "title": "Sampoong Department Store collapse (1995)",
+   "pillar": "disasters",
+   "angle": "cracks on the fifth floor and a store left open",
+   "keywords": [
+    "sampoong"
+   ]
+  },
+  {
+   "id": "vajont-dam",
+   "title": "Vajont Dam: the wave over the wall",
+   "pillar": "disasters",
+   "angle": "the dam held; the mountain did not",
+   "keywords": [
+    "vajont"
+   ]
+  },
+  {
+   "id": "banqiao-dam",
+   "title": "Banqiao Dam failure (1975)",
+   "pillar": "disasters",
+   "angle": "the dam-failure chain that killed 171,000",
+   "keywords": [
+    "banqiao"
+   ]
+  },
+  {
+   "id": "quebec-bridge",
+   "title": "Quebec Bridge collapses (1907, 1916)",
+   "pillar": "disasters",
+   "angle": "the bridge that fell twice and the iron rings",
+   "keywords": [
+    "quebec bridge"
+   ]
+  },
+  {
+   "id": "citigroup-center",
+   "title": "Citicorp Center: the secret fix (1978)",
+   "pillar": "disasters",
+   "angle": "a student's question and welds fixed at night",
+   "keywords": [
+    "citicorp",
+    "citigroup center",
+    "lemessurier"
+   ]
+  },
+  {
+   "id": "kemper-arena",
+   "title": "Kemper Arena and Kansas City structural failures",
+   "pillar": "disasters",
+   "angle": "the roof that gave way in a storm",
+   "keywords": [
+    "kemper arena"
+   ]
+  },
+  {
+   "id": "panama-canal",
+   "title": "Panama Canal: the failure that became a triumph",
+   "pillar": "megaprojects",
+   "angle": "what the French got wrong, what the US changed",
+   "keywords": [
+    "panama canal"
+   ]
+  },
+  {
+   "id": "eurotunnel",
+   "title": "The Channel Tunnel: two crews, one meeting point",
+   "pillar": "megaprojects",
+   "angle": "two boring machines that had to meet in the dark",
+   "keywords": [
+    "channel tunnel",
+    "chunnel",
+    "eurotunnel"
+   ]
+  },
+  {
+   "id": "california-high-speed-rail",
+   "title": "California High-Speed Rail: 15 years, no track",
+   "pillar": "megaprojects",
+   "angle": "the cost line that kept moving",
+   "keywords": [
+    "california high speed",
+    "high-speed rail",
+    "high speed rail"
+   ]
+  },
+  {
+   "id": "seattle-sr99-bertha",
+   "title": "Bertha, the stuck Seattle tunnel machine",
+   "pillar": "megaprojects",
+   "angle": "the world's largest drill that stopped",
+   "keywords": [
+    "bertha",
+    "seattle tunnel"
+   ]
+  },
+  {
+   "id": "golden-gate-bridge",
+   "title": "Golden Gate Bridge: building in fog and wind",
+   "pillar": "megaprojects",
+   "angle": "the safety net that saved 19 men",
+   "keywords": [
+    "golden gate"
+   ]
+  },
+  {
+   "id": "mackinac-bridge",
+   "title": "Mackinac Bridge and the Mighty Mac's wind rules",
+   "pillar": "hidden-infrastructure",
+   "angle": "why drivers get escorted over it in the wind",
+   "keywords": [
+    "mackinac"
+   ]
+  },
+  {
+   "id": "interstate-system",
+   "title": "The Interstate Highway System: the cities it cut",
+   "pillar": "megaprojects",
+   "angle": "the plan that paved through neighborhoods",
+   "keywords": [
+    "interstate highway",
+    "interstate system"
+   ]
+  },
+  {
+   "id": "love-canal",
+   "title": "Love Canal: the neighborhood built on waste",
+   "pillar": "disasters",
+   "angle": "a school on a chemical dump",
+   "keywords": [
+    "love canal"
+   ]
+  },
+  {
+   "id": "flint-water",
+   "title": "Flint water crisis: how the pipes failed",
+   "pillar": "disasters",
+   "angle": "one water-source switch and a missing corrosion inhibitor",
+   "keywords": [
+    "flint water",
+    "flint crisis"
+   ]
+  },
+  {
+   "id": "texas-grid-2021",
+   "title": "Texas grid failure (Winter Storm Uri, 2021)",
+   "pillar": "disasters",
+   "angle": "four minutes and 30 seconds from total collapse",
+   "keywords": [
+    "texas grid",
+    "winter storm uri",
+    "ercot"
+   ]
+  },
+  {
+   "id": "st-lawrence-seaway",
+   "title": "The St. Lawrence Seaway: a megaproject that moved a town",
+   "pillar": "megaprojects",
+   "angle": "the Lost Villages under the water",
+   "keywords": [
+    "st. lawrence seaway",
+    "saint lawrence seaway",
+    "seaway"
+   ]
+  },
+  {
+   "id": "mississippi-river-control",
+   "title": "Old River Control: the structure holding the Mississippi in place",
+   "pillar": "hidden-infrastructure",
+   "angle": "the river that wants to change course",
+   "keywords": [
+    "old river control",
+    "atchafalaya"
+   ]
+  },
+  {
+   "id": "davis-besse",
+   "title": "Davis-Besse: the reactor with a hole in its lid",
+   "pillar": "disasters",
+   "angle": "boric acid ate through six inches of steel",
+   "keywords": [
+    "davis-besse",
+    "davis besse"
+   ]
+  },
+  {
+   "id": "kingdome",
+   "title": "The Kingdome demolition and big-stadium engineering",
+   "pillar": "megaprojects",
+   "angle": "a stadium built to last, torn down in 16 seconds",
+   "keywords": [
+    "kingdome"
+   ]
+  },
+  {
+   "id": "skyway-bridge",
+   "title": "Sunshine Skyway Bridge collapse (1980)",
+   "pillar": "disasters",
+   "angle": "a ship, a storm and one missing pier",
+   "keywords": [
+    "skyway",
+    "sunshine skyway"
+   ]
+  },
+  {
+   "id": "sleipner-a",
+   "title": "Sleipner A platform: the concrete that sank",
+   "pillar": "disasters",
+   "angle": "a finite-element error worth 250 million dollars",
+   "keywords": [
+    "sleipner"
+   ]
+  },
+  {
+   "id": "edmund-fitzgerald",
+   "title": "SS Edmund Fitzgerald: the freighter lost on Lake Superior",
+   "pillar": "mysteries",
+   "angle": "what the hatch covers and the shoal tell us",
+   "keywords": [
+    "edmund fitzgerald"
+   ]
+  }
+ ]
+}
