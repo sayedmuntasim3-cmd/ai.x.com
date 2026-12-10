@@ -15,7 +15,9 @@ import { autoBankSeed } from "../engine/src/bank-seed-auto.mjs";
 import { packFileFor, topicPackForQuery } from "../engine/src/topic-packs.mjs";
 
 export const MIN_PICTURES = 40;
-const FRESH_MS = 12 * 3600 * 1000;
+const FRESH_MS = 24 * 3600 * 1000;
+/** The in-film refresh never holds a film more than this: run 48519607505 spent 63 min here. The nightly bank-build does the full harvest. */
+export const MAX_REFRESH_MS = 5 * 60 * 1000;
 
 /** @param {string} base */
 async function readIndex(base) {
@@ -32,9 +34,10 @@ async function oidcToken() {
 }
 
 /** @param {string[]} args @param {Record<string,string>} env */
-const harvest = (args, env) => new Promise((resolve) => {
+const harvest = (args, env, ms = MAX_REFRESH_MS) => new Promise((resolve) => {
   const p = spawn(process.execPath, ["scripts/build-bank.mjs", ...args], { stdio: ["ignore", "inherit", "inherit"], env: { ...process.env, ...env } });
-  p.on("close", (c) => resolve(c === 0)); p.on("error", () => resolve(false));
+  const timer = setTimeout(() => { console.log(`bank: the in-film refresh stops at ${Math.round(ms / 60000)} min; the nightly build finishes the harvest`); p.kill("SIGTERM"); }, ms);
+  p.on("close", (c) => { clearTimeout(timer); resolve(c === 0); }); p.on("error", () => { clearTimeout(timer); resolve(false); });
 });
 
 /**
@@ -76,13 +79,9 @@ export async function ensureTopicBank(o) {
   const up = token ? [] : ["--no-upload"];
   if (!token) log("bank: no identity token here; harvesting without upload (the film reads it from this run)");
   log(`bank: ${seed.id} has ${before} pictures, harvesting (gate ${min})`);
-  await harvest(["--seed-file", seedFile, "--topic", seed.id, "--limit", "400", "--base", base, "--out", join(dir, "banks"), ...up], env);
+  await harvest(["--seed-file", seedFile, "--topic", seed.id, "--limit", "400", "--minutes", "4", "--base", base, "--out", join(dir, "banks"), ...up], env);
   let after = count(topicForQuery(await readIndex(base), seed.id) ?? topicForQuery(await readIndex(base), topic || seed.title));
-  if (after < min) {
-    log(`bank: only ${after} pictures, under the gate ${min}: harvesting wider`);
-    await harvest(["--seed-file", seedFile, "--topic", seed.id, "--limit", "800", "--per-source", "300", "--base", base, "--out", join(dir, "banks"), ...up], env);
-    after = count(topicForQuery(await readIndex(base), seed.id));
-  }
+  if (after < min) log(`bank: only ${after} pictures, under the gate ${min}: the nightly bank-build harvests wider (the film does not wait)`);
   log(`bank: ${seed.id} ${before} -> ${after} pictures; gate ${after >= min ? "passed" : "NOT passed"} (${min})`);
   return { id: seed.id, before, after, gate: after >= min, harvested: true };
 }
