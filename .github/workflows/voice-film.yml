@@ -596,6 +596,17 @@ jobs:
           # The picker reads the film's own words (run/words.json) and shot plan (run/shots.json); a Short that fails is
           # reported in shorts/shorts.json and skipped, and nothing here can stop the film from being delivered.
           node render/shorts.mjs --run run --film out/film.mp4 --out shorts 2>&1 | tee shorts.log || echo "::warning::The Shorts could not be made; the film is unaffected."
+      - name: Self-check every picture shot against its words (free vision, never fails the film)
+        timeout-minutes: 25
+        # D6: each picture shot's frame is read again by free vision (Groq first) and compared with the words said over it;
+        # out/shot-check.json lists the shots whose picture does not show what is said, with what the frame shows.
+        continue-on-error: true
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          node render/shot-check.mjs --film out/film.mp4 --timeline out/film.timeline.json --out out --max 60 ${TOPIC:+--topic "$TOPIC"} 2>&1 | tee shot-check.log
       - name: Thumbnails (three 1280x720, from the film's strongest frames; never fails the film)
         timeout-minutes: 30
         # A voiceover film has no S7 pack, so render-film.mjs never drew its thumbnails (the owner's 4 Dec complaint).
