@@ -8,6 +8,7 @@
  * itself (engine/data/niche-topic-seeds.json): a topic is DATA, so another niche only needs another seed file.
  * No view count is ever promised: "views/day" here describes OTHER channels' films, never ours.
  */
+import { median } from "./craft-ledger.mjs";
 import { topRisers, risePatterns, RISE_PATTERNS } from "./reference-prior.mjs";
 
 export const MARKET_VERSION = 1;
@@ -16,13 +17,8 @@ export const MARKET_WEIGHTS = Object.freeze({ demand: 0.35, outlier: 0.25, gap: 
 /** Fewest matching reference films for a topic to count as "measured"; below this it is ranked on its angle only. */
 export const MIN_PROOF = 3;
 
-/** @param {number[]} xs */
-export function median(xs) {
-  const a = xs.filter((x) => Number.isFinite(x)).sort((p, q) => p - q);
-  if (!a.length) return 0;
-  const m = a.length >> 1;
-  return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2;
-}
+/** The ledger's one median (craft-ledger.mjs); an empty list is 0 here. @param {number[]} xs */
+const med = (xs) => median(xs) ?? 0;
 const round = (/** @type {number} */ x, d = 1) => Math.round(x * 10 ** d) / 10 ** d;
 const clamp01 = (/** @type {number} */ x) => Math.max(0, Math.min(1, x));
 const kw = (/** @type {string} */ k) => new RegExp(`(^|[^a-z0-9])${k.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`);
@@ -49,8 +45,8 @@ export function matchTopic(seed, rows) {
  */
 export function scoreSeed(seed, rows, ctx) {
   const hits = matchTopic(seed, rows);
-  const vpd = median(hits.map((h) => Number(h.viewsPerDay)));
-  const out = median(hits.map((h) => Number(h.outlier)));
+  const vpd = med(hits.map((h) => Number(h.viewsPerDay)));
+  const out = med(hits.map((h) => Number(h.outlier)));
   const channels = new Set(hits.map((h) => h.channel)).size;
   const ratio = ctx.nicheMedianVpd > 0 && vpd > 0 ? vpd / ctx.nicheMedianVpd : 0;
   // Shrink toward a cautious 0.4 when few films back the number: one big film must not outrank a pattern.
@@ -100,7 +96,7 @@ export function winningPatterns(rows, thumbTags = {}) {
     lengths: lift((r) => [lengthBucket(r.minutes)], rows, winners),
     thumbnails: tagged.length >= 20 ? lift((r) => thumbTags[r.id], tagged, taggedWin) : [],
     thumbnailSample: tagged.length,
-    titleChars: { winnersMedian: Math.round(median(winners.map((r) => String(r.title).length))), allMedian: Math.round(median(rows.map((r) => String(r.title).length))) },
+    titleChars: { winnersMedian: Math.round(med(winners.map((r) => String(r.title).length))), allMedian: Math.round(med(rows.map((r) => String(r.title).length))) },
   };
 }
 
@@ -112,7 +108,7 @@ export function pillarTable(rows) {
   /** @type {Map<string, any[]>} */
   const m = new Map();
   for (const r of rows) { const k = r.pillar ?? "other"; m.set(k, [...(m.get(k) ?? []), r]); }
-  return [...m.entries()].map(([pillar, list]) => ({ pillar, films: list.length, medianViewsPerDay: Math.round(median(list.map((r) => r.viewsPerDay))), medianOutlier: round(median(list.map((r) => r.outlier)), 2), medianMinutes: round(median(list.map((r) => r.minutes)), 1) })).sort((a, b) => b.medianViewsPerDay - a.medianViewsPerDay);
+  return [...m.entries()].map(([pillar, list]) => ({ pillar, films: list.length, medianViewsPerDay: Math.round(med(list.map((r) => r.viewsPerDay))), medianOutlier: round(med(list.map((r) => r.outlier)), 2), medianMinutes: round(med(list.map((r) => r.minutes)), 1) })).sort((a, b) => b.medianViewsPerDay - a.medianViewsPerDay);
 }
 
 /**
@@ -121,7 +117,7 @@ export function pillarTable(rows) {
  */
 export function buildMarket(o) {
   const rows = nicheRows(o.rows ?? []);
-  const ctx = { nicheMedianVpd: median(rows.map((r) => r.viewsPerDay)) };
+  const ctx = { nicheMedianVpd: med(rows.map((r) => r.viewsPerDay)) };
   /** @type {any[]} */
   const seeds = (o.seeds?.seeds ?? []).filter((/** @type {any} */ s) => !s.filmed);
   const scored = seeds.map((/** @type {any} */ seed) => ({ seed, s: scoreSeed(seed, rows, ctx) }));

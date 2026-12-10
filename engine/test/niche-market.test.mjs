@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { buildMarket, matchTopic, scoreSeed, nicheRows, topTen, median } from "../src/niche-market.mjs";
+import { buildMarket, matchTopic, scoreSeed, nicheRows, topTen } from "../src/niche-market.mjs";
 
 const row = (id, title, o = {}) => ({ id, title, channel: o.channel ?? "A", channelFit: "core", pillar: "disasters", durationSeconds: 900, minutes: 15, views: 1000, viewsPerDay: o.vpd ?? 100, outlier: o.outlier ?? 1, ageDays: 200, formulas: [], ...o });
 const rows = [row("1", "The Hyatt walkway", { vpd: 900, outlier: 2 }), row("2", "Dam failure Oroville", { vpd: 100 }), row("3", "Oroville spillway crisis", { vpd: 200 }), row("4", "Oroville again", { vpd: 300, channel: "B" }), row("5", "Other thing", { vpd: 50 }), row("6", "A short", { durationSeconds: 60 })];
@@ -33,7 +33,6 @@ test("buildMarket ranks, skips filmed topics, gives every topic a reason, and is
   assert.match(m.topics[1].reason, /Unmeasured/);
   assert.deepEqual(buildMarket({ rows, seeds }), m);
   assert.equal(topTen(m).length, 2);
-  assert.equal(median([1, 3, 2]), 2);
 });
 
 test("the shipped ledger has 40 ranked topics, each with a reason, and promises no views", () => {
