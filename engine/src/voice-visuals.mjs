@@ -464,11 +464,16 @@ export async function planVoiceVisuals(o) {
   let crewShots = 0;
   if (o.crew !== false) {
     crew = await researchCrew({ brain: o.crewBrain === false || brainStopped ? null : o.brain, scenes, topic: subject, structure });
-    const seeOf = new Map(crew.scenes.map((c) => [c.sc, scriptScenes.has(c.sc) ? [] : c.seeables]));
-    // The shot script wins the SEARCHES of its scenes, but what the voice names is still kept as tags (E1: before, a film
-    // with a script stored no entities at all).
-    for (const c of crew.scenes) if (scriptScenes.has(c.sc)) { /** @type {any} */ (c).tags = c.seeables; c.seeables = []; }
-    lines.forEach((l, i) => { const r = prependSeeableQueries(l, seeOf.get(scenes[i].sc) ?? []); lines[i] = r.line; crewShots += r.shots; });
+    const seeOf = new Map(crew.scenes.map((c) => [c.sc, c.seeables]));
+    // The shot script wins the FIRST search of its scenes, but what the voice names is still kept as tags (E1: before, a
+    // film with a script stored no entities at all) AND its exact queries still go after the script's own (R3: on the
+    // 7 Dec Hyatt film the script matched 88 of 88 shots, every crew query was dropped and the film reported 0).
+    for (const c of crew.scenes) if (scriptScenes.has(c.sc)) /** @type {any} */ (c).tags = c.seeables;
+    lines.forEach((l, i) => {
+      const sc = scenes[i].sc;
+      const r = prependSeeableQueries(l, seeOf.get(sc) ?? [], { first: scriptScenes.has(sc) ? "line" : "crew" });
+      lines[i] = r.line; crewShots += r.shots;
+    });
   }
   const markdown = lines.join("\n");
   const findings = checkVoiceChapter(markdown, scenes);

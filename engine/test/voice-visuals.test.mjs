@@ -225,3 +225,24 @@ test("respellNames: a misheard name takes the topic's spelling; other words stay
   assert.equal(n, 1);
   assert.equal(respellNames([{ text: "Ramish" }], ""), 0);
 });
+
+test("a shot script that matches every scene keeps its own query first and no longer swallows the crew (R3)", async () => {
+  // The production shape of the 7 Dec Hyatt film: a shot script matches every scene, the crew finds named things.
+  const rich = [
+    "On the evening of July 17, 1981, about 1,600 people packed the lobby of the Hyatt Regency hotel in Kansas City, Missouri.",
+    "Two suspended walkways above the Hyatt Regency lobby in Kansas City carried the crowd that night.",
+  ].map((narration, i) => ({ id: i + 1, sc: `SC000${i + 1}`, start: i * 10, end: i * 10 + 10, narration, words: narration.split(/\s+/).map((text, k) => ({ text, start: i * 10 + k * 0.4, end: i * 10 + k * 0.4 + 0.4 })) }));
+  const script = {
+    topic: "Hyatt Regency walkway collapse", title: "Hyatt Regency walkway collapse",
+    beats: rich.map((s, i) => ({ kind: "archive-photo", text: s.narration, show: `archive photograph: ${s.narration.slice(0, 40)}`, queries: [`script search ${i}`] })),
+  };
+  const r = await planVoiceVisuals({ scenes: rich, structure: null, topic: "Hyatt Regency walkway collapse", shotScripts: [script] });
+  assert.ok(r.shotScript, "the script decided the film");
+  assert.ok(r.crewShots > 0, `the crew's exact queries reached ${r.crewShots} shots`);
+  const first = r.markdown.split("\n").find((l) => l.includes("SC0001")) ?? "";
+  const src = /\|\s*SRC:\s?(.*?)(?=\s\|\s|$)/.exec(first)?.[1] ?? "";
+  assert.match(src, /^Q1 "script search 0"/, `the script's own search stays first: ${src}`);
+  assert.match(src, /Hyatt Regency (HABS|aerial)|Hyatt Regency 1981/, `the crew's exact queries follow: ${src}`);
+  // The film's finds are kept as tags for the graphics as well.
+  assert.ok(r.crew?.scenes.some((c) => (/** @type {any} */ (c).tags ?? []).length), "the tags are kept");
+});

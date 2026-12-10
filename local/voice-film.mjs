@@ -54,6 +54,7 @@ import { directQuranFilm, shotTable } from "../engine/src/quran-director.mjs";
 import { voiceSpans } from "../engine/src/voice-analyze.mjs";
 import { decodeWav } from "../engine/src/wav.mjs";
 import { applyCrewGraphics, crewLine } from "../engine/src/research-crew.mjs";
+import { claimLedger, claimLedgerMarkdown } from "../engine/src/claim-ledger.mjs";
 import { withPackMechanism, PACK_MECH } from "../render/graphics/pack-mechanism.mjs";
 import { planVoiceVisuals, quranVisualAdabGuard, respellNames, voiceScore, withMusic } from "../engine/src/voice-visuals.mjs";
 import { checkShotScript, scriptToShotScript, scriptsForTopic } from "../engine/src/shot-script.mjs";
@@ -796,6 +797,14 @@ export async function pictures(o) {
     plan.markdown = g.markdown; plan.shots = g.shots;
     await writeFile(join(o.out, "research-crew.json"), JSON.stringify({ sentenceTags, seeables: r.crew.scenes, shotsWithExactQueries: r.crewShots, graphics: g.ids, brainUsed: r.crew.brainUsed, dropped: r.crew.dropped }, null, 1));
     messages.push(msg("voice.researchCrew", { line: crewLine(r.crew, r.crewShots, g.graphics) }));
+    // R4 (mission §3.2): the claim ledger. Every number, date and named thing the voice says, where it is said, and
+    // what this run can back it with; a claim with no source is marked for review, never dropped and never rewritten.
+    try {
+      const ledger = claimLedger({ scenes: u.scenes, crew: forGraphics, pack: topicPack ?? null });
+      await writeFile(join(o.out, "claim-ledger.json"), JSON.stringify(ledger, null, 1));
+      await writeFile(join(o.out, "claim-ledger.md"), claimLedgerMarkdown(ledger) + "\n");
+      messages.push(msg("voice.claimLedger", { claims: ledger.checked, supported: ledger.supported + ledger.sourced, review: ledger.needsReview, pct: ledger.share === null ? 0 : Math.round(ledger.share * 100) }));
+    } catch (e) { messages.push(msg("voice.claimLedgerFailed", { reason: String(/** @type {any} */ (e)?.message ?? e).slice(0, 120) })); }
   }
   const lens = plan.shots.map((x) => x.seconds).sort((a, b) => a - b);
   const designed = plan.shots.filter((x) => DESIGNED_TYPES.includes(x.type));
