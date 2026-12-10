@@ -111,16 +111,18 @@ function repairOnce(video, o) {
   const returns = o.noReturns ? returnsInWindow(video, window, bad) : [];
   /** @type {{ id: string, to: string, url?: string }[]} */
   const changes = [];
-  const worst = new Set([...before, ...returns]);
+  // W13: `force` = shots the visual editor wants another picture for (never turned into a card); `refuse(url)` = pictures not to offer (full text pages).
+  const force = o.force instanceof Set ? o.force : new Set(o.force ?? []);
+  const worst = new Set([...before, ...returns, ...force]);
   const picture = (/** @type {any} */ v) => v.type === "clip" && v.url && !bad.has(String(v.url));
   // The bank: every distinct usable picture the film already holds, with the words that describe it.
   /** @type {Map<string, any>} */
   const bank = new Map();
-  for (const v of video) if (picture(v) && !worst.has(String(v.id)) && !bank.has(String(v.url)) && (!o.accept || o.accept({ title: v.sourceTitle, sourcePageUrl: v.sourcePageUrl, url: v.url }))) bank.set(String(v.url), { url: String(v.url), still: Boolean(v.still), sourcePageUrl: v.sourcePageUrl ?? null, licence: v.licence ?? null, title: String(v.sourceTitle ?? ""), relevance: Number(v.relevance), words: new Set(topicWords(`${v.sourceTitle ?? ""} ${String(v.sourcePageUrl ?? "").replace(/^https?:\/\/[^/]+/, "").replace(/[-_/]/g, " ")}`)) });
+  for (const v of video) if (picture(v) && !worst.has(String(v.id)) && !bank.has(String(v.url)) && !(o.refuse && o.refuse(String(v.url))) && (!o.accept || o.accept({ title: v.sourceTitle, sourcePageUrl: v.sourcePageUrl, url: v.url }))) bank.set(String(v.url), { url: String(v.url), still: Boolean(v.still), sourcePageUrl: v.sourcePageUrl ?? null, licence: v.licence ?? null, title: String(v.sourceTitle ?? ""), relevance: Number(v.relevance), words: new Set(topicWords(`${v.sourceTitle ?? ""} ${String(v.sourcePageUrl ?? "").replace(/^https?:\/\/[^/]+/, "").replace(/[-_/]/g, " ")}`)) });
   // The topic's own bank (the report's figures, real photographs) that the timeline did not use: on-topic by construction, offered when the line shares no word with the timeline's pictures.
   for (const e of o.extra ?? []) {
     const url = String(e?.url ?? e?.mediaUrl ?? "");
-    if (!url || bad.has(url) || bank.has(url) || (o.accept && !o.accept(e))) continue;
+    if (!url || bad.has(url) || bank.has(url) || (o.refuse && o.refuse(url)) || (o.accept && !o.accept(e))) continue;
     bank.set(url, { url, still: e.still !== false, sourcePageUrl: e.sourcePageUrl ?? null, licence: e.licence ?? null, title: String(e.title ?? ""), relevance: NaN, bank: true, words: new Set(topicWords(`${e.title ?? ""} ${e.caption ?? ""}`)) });
   }
   /** @type {Map<string, number>} how many shots this repair already gave each picture (spreads the use) */
@@ -160,6 +162,7 @@ function repairOnce(video, o) {
       }
     }
     if (done) continue;
+    if (force.has(String(v.id)) && !before.includes(String(v.id)) && !returns.includes(String(v.id))) continue; // W13: nothing better to show: it stays as it is
     // 3. the topic's mechanism diagram, when this line talks about the mechanism and no diagram ran in the last 25 s
     const words = topicWords(said);
     const mechHit = o.mech?.words?.some((/** @type {string} */ w) => words.includes(w)) ?? false;
