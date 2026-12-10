@@ -13,6 +13,8 @@
  * not a measurement of any channel).
  */
 
+import { filmRecipe, hookShotCeiling } from "./film-recipe.mjs";
+
 export const PACE = Object.freeze({
   /** The hook: the first stretch of the film, where retention is won. */
   openingSeconds: 30,
@@ -59,10 +61,14 @@ export function shotCeiling(o, pace = ceilingsFor(null)) {
  * fast cuts through that measured stretch (never under 30 s, never past 75 s, so one outlier film cannot turn the
  * whole film into a stutter). Without a ledger, or with a measure it does not carry, the house numbers stand.
  * @param {{ coldOpenSeconds?: number | null, films?: number } | null | undefined} targets
+ * @param {ReturnType<typeof filmRecipe>} [recipe] the one recipe (film-recipe.mjs)
  * @returns {{ opening: number, hook: number, tension: number, normal: number, emotional: number, source: "house" | "ledger" }}
  */
-export function ceilingsFor(targets) {
-  const house = { opening: PACE.openingSeconds, hook: PACE.hook, tension: PACE.tension, normal: PACE.normal, emotional: PACE.emotional, source: /** @type {"house" | "ledger"} */ ("house") };
+export function ceilingsFor(targets, recipe = filmRecipe()) {
+  // W16: the first 30 s are cut at least as fast as the winners' measured first minute (film-recipe.mjs); the recipe can
+  // only tighten the house ceiling, never loosen it.
+  const measuredHook = hookShotCeiling(recipe);
+  const house = { opening: PACE.openingSeconds, hook: measuredHook === null ? PACE.hook : Math.min(PACE.hook, measuredHook), tension: PACE.tension, normal: PACE.normal, emotional: PACE.emotional, source: /** @type {"house" | "ledger"} */ ("house") };
   const measured = Number(targets?.coldOpenSeconds);
   if (!(Number(targets?.films) > 0) || !(measured > 0)) return house;
   const opening = Math.min(75, Math.max(PACE.openingSeconds, Math.round(measured)));
@@ -131,12 +137,12 @@ function designed(/** @type {any} */ v) {
 /**
  * Split every over-long picture into beats. Returns new segments; the input is not changed.
  * @param {any[]} video the timeline's segments (start, end, frames, type ...)
- * @param {{ captions?: { start: number, end: number, text: string }[], fps?: number, targets?: { coldOpenSeconds?: number | null, films?: number } | null }} [o] `targets` is the craft ledger's (CRAFT_TARGETS).
+ * @param {{ captions?: { start: number, end: number, text: string }[], fps?: number, recipe?: ReturnType<typeof filmRecipe>, targets?: { coldOpenSeconds?: number | null, films?: number } | null }} [o] `targets` is the craft ledger's (CRAFT_TARGETS).
  * @returns {{ video: any[], report: { split: number, added: number, stillsPushed: number, longest: number, openingCuts: number, byReason: Record<string, number>, pace: { opening: number, source: "house" | "ledger" } } }}
  */
 export function paceVideo(video, o = {}) {
   const fps = o.fps ?? 30;
-  const pace = ceilingsFor(o.targets);
+  const pace = ceilingsFor(o.targets, o.recipe);
   const captions = o.captions ?? [];
   const sayAt = (/** @type {number} */ a, /** @type {number} */ b) => captions.filter((c) => c.start < b && c.end > a).map((c) => c.text).join(" ");
   // Tension builds toward a flash, a counter or a chapter turn: the shots just before one are tension beats.

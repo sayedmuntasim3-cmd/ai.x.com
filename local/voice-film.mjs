@@ -56,7 +56,7 @@ import { voiceSpans } from "../engine/src/voice-analyze.mjs";
 import { decodeWav } from "../engine/src/wav.mjs";
 import { applyCrewGraphics, crewLine } from "../engine/src/research-crew.mjs";
 import { claimLedger, claimLedgerMarkdown } from "../engine/src/claim-ledger.mjs";
-import { withPackMechanism, PACK_MECH } from "../render/graphics/pack-mechanism.mjs";
+import { withPackMechanism, scriptWithMechanism, PACK_MECH } from "../render/graphics/pack-mechanism.mjs";
 import { planVoiceVisuals, quranVisualAdabGuard, respellNames, voiceScore, withMusic } from "../engine/src/voice-visuals.mjs";
 import { checkShotScript, scriptToShotScript, scriptsForTopic } from "../engine/src/shot-script.mjs";
 import { packFileFor, packProvider, topicPackForQuery } from "../engine/src/topic-packs.mjs";
@@ -86,6 +86,7 @@ import { checkLoops, formatLedger, identifyLoops } from "../engine/src/open-loop
 import { ATTENTION, attentionCurve } from "../engine/src/retention-proxy.mjs";
 import { syncAudit, syncFindings } from "../engine/src/sync-audit.mjs";
 import { attentionWindows, attentionRules } from "../engine/src/attention.mjs";
+import { filmRecipe, recipeDeviations, recipeMeasures, recipeRows } from "../engine/src/film-recipe.mjs";
 import { workerBrain } from "../render/voice-runner.mjs";
 import { musicCreditsFromRun } from "../render/music-kit.mjs";
 
@@ -741,7 +742,7 @@ export async function pictures(o) {
   }
   if (topicPack) {
     console.log(`topic pack: ${topicPack.slug}, ${Array.isArray(topicPack.pictures) ? topicPack.pictures.length : 0} pictures, ${Array.isArray(topicPack.shotScript?.beats) ? topicPack.shotScript.beats.length : 0} shots from the pack`);
-    if (topicPack.shotScript && checkShotScript(topicPack.shotScript).ok && scriptsForTopic(scripts, String(o.topic)).length === 0) scripts.push(topicPack.shotScript);
+    if (topicPack.shotScript && checkShotScript(topicPack.shotScript).ok && scriptsForTopic(scripts, String(o.topic)).length === 0) scripts.push(scriptWithMechanism(topicPack.shotScript, topicPack.mechPreset).script);
   }
   // BIG-4 Part 2: when a voice film has no hand-written shot script for its topic, build one from its own
   // transcript with scriptToShotScript, then use it like the 11 hand-written ones. The film's own narration is
@@ -964,6 +965,16 @@ export async function pictures(o) {
     await writeFile(join(o.out, "attention-rules.json"), JSON.stringify({ windows: _aw.windows, totalScore: _aw.totalScore, avgScore: _aw.avgScore, rules: _ar, failures: _ar.failures }, null, 1));
     if (crew && _ar.failures.length) {
       crew.shotFindings = [...(crew.shotFindings ?? []), ..._ar.failures.map((f) => ({ code: "attention.rule", severity: "warn", note: f }))];
+    }
+    // W16: the plan against the ONE recipe (engine/src/film-recipe.mjs; the judge reads the same numbers). Advisory rows,
+    // written for the report and sent to the Boss round; they never lower or replace a gate.
+    {
+      const _dur = plan.shots.reduce((m, /** @type {any} */ x) => Math.max(m, Number(x.end) || 0), 0);
+      const _rec = filmRecipe();
+      const _dev = recipeDeviations(recipeMeasures({ shots: plan.shots, narration: u.scenes.flatMap((/** @type {any} */ s) => s.words ?? []), durationSeconds: _dur, reveals: (u.structure?.reveals ?? []).map(Number).filter(Number.isFinite), openLoops: loops.map((/** @type {any} */ l) => Number(l?.time ?? l?.at ?? 0)) }), _rec);
+      await writeFile(join(o.out, "recipe-deviations.json"), JSON.stringify({ recipe: recipeRows(_rec), ..._dev }, null, 1));
+      planMessages.push(msg("voice.recipe", { known: _dev.known, off: _dev.off, films: _rec.films, hookFilms: _rec.hookFilms }));
+      if (crew) crew.shotFindings = [...(crew.shotFindings ?? []), ..._dev.rows.filter((r) => r.route).map((r) => ({ code: "recipe.deviation", severity: "warn", note: `${r.id} is ${r.value} ${r.unit}, the winners' recipe wants ${r.lo ?? "up"}${r.hi !== null ? ` to ${r.hi}` : "+"} (${r.source})` }))];
     }
   }
   // The run folder the renderer reads (render/render-film.mjs --run <out> --one-track <recording> --words words.json).

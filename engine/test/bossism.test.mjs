@@ -123,6 +123,12 @@ function smallRun(/** @type {Record<string, string>} */ over = {}) {
   const line = (/** @type {number} */ n, /** @type {string} */ claims) => `**SC000${n}** | 0:00:0${(n - 1) * 5}-0:00:${n === 2 ? "10" : "05"} | C1 | beat | E | ${claims} | NARR: x | W 1/1 | SHOTS: (1) R3 mill | LOOK: LOOK-M`;
   return memoryStore({
     "s3-chapters.json": JSON.stringify([{ id: "C1", title: "A", start: "0:00:00", end: "0:00:10", firstScene: "SC0001", lastScene: "SC0002", brief: "b" }]),
+    // The shot plan says which shots need a picture: the evidence is judged against it, not against itself.
+    "shots.json": JSON.stringify({ shots: [
+      { id: "SC0001-1", scene: "SC0001", shot: 1, type: "photo-2.5D", start: 0, end: 5 },
+      { id: "SC0002-1", scene: "SC0002", shot: 1, type: "live-video", start: 5, end: 10 },
+      { id: "SC0002-2", scene: "SC0002", shot: 2, type: "live-video", start: 10, end: 15 },
+    ] }),
     "s2.md": "| ID | Claim |\n|---|---|\n| **C01** | The mill opened |\n| **C02** | It closed |",
     "s5-C1.md": [line(1, "C01"), line(2, "C02, C07")].join("\n"),
     "research.json": JSON.stringify({ facts: Array.from({ length: 8 }, (_, i) => ({ id: `F0${i}`, claim: i < 2 ? "The mill opened in the year" : `fact number ${i} about the old town mill`, value: i === 1 ? "1802" : "1790", sources: ["https://a.org/1"] })) }),
@@ -149,7 +155,8 @@ test("each gate reads the evidence and sends defects to the stage that made them
   assert.match(find("research.contradiction")[0].message.en, /F00, F01 make the same claim with different values/);
   assert.deepEqual(find("story.lowStay").map((f) => f.target), ["s5:C1"]);
   assert.match(String(find("story.lowStay")[0].note), /the 19-year-old leaves \(nothing happens\)/);
-  assert.deepEqual(find("visual.missing").map((f) => f.severity), ["revise"], "one of three shots missing is a revision, not a block");
+  assert.deepEqual(find("visual.missing").map((f) => f.severity), ["revise"], "the share of missing pictures still sends the chapter back for a better description");
+  assert.deepEqual(find("visual.shotNoPicture").map((f) => f.severity), ["block"], "a required shot with a record but no picture is a hole: the release is blocked, not revised");
   assert.deepEqual(find("visual.unreviewed").map((f) => [f.severity, f.target]), [["block", "s5:C1"]], "a pick nobody verified blocks the release, it is not a note");
   assert.match(String(find("visual.unreviewed")[0].note), /SC0002-1/, "the shot is named");
   assert.equal(find("visual.rejected").length, 0);
@@ -157,6 +164,8 @@ test("each gate reads the evidence and sends defects to the stage that made them
   assert.deepEqual(/** @type {any} */ (review.gates.find((g) => g.id === "visual")).evidence, {
     shots: 3,
     missing: 1,
+    expected: 3,
+    designed: 0,
     placed: 2,
     verified: 0,
     unreviewed: 1,
@@ -165,7 +174,11 @@ test("each gate reads the evidence and sends defects to the stage that made them
     eraMismatch: 0,
     eraUnknown: 0,
     placeUnknown: 2,
-    byChapter: { C1: { shots: 3, placed: 2, verified: 0, unreviewed: 1, rejected: 0, notFree: 1, rightsIncomplete: 1, placeUnknown: 2, eraUnknown: 0, eraMismatch: 0, missing: 1 } },
+    missingRecords: 0,
+    duplicate: 0,
+    unplanned: 0,
+    status: "BLOCKED",
+    byChapter: { C1: { chapter: "C1", expected: 3, designed: 0, shots: 3, placed: 2, verified: 0, unreviewed: 1, rejected: 0, notFree: 1, rightsIncomplete: 1, placeUnknown: 2, eraUnknown: 0, eraMismatch: 0, missing: 1, duplicate: 0, unplanned: 0, missingRecords: 0 } },
   }, "every count carries its denominator: a zero is measured, not assumed");
   assert.deepEqual(find("rights.unlicensed").map((f) => f.severity), ["block"], "a share-alike picture is never released");
   assert.equal(find("rights.credit").length, 1, "a CC BY picture whose credit is missing from the description blocks release");
