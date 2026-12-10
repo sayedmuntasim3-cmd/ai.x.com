@@ -37,6 +37,7 @@ import { REPEAT_RULE, heldFrom } from "../../engine/src/footage-variety.mjs";
 import { mainTerms } from "../../engine/src/archive-guard.mjs";
 import { groqLook, groqModel } from "../../worker/groq.mjs";
 import { VISION_MIN_SCORE, createVisionCache, scorePictures } from "../../engine/src/vision-picker.mjs";
+import { mediaEvidence, shotEvidence } from "../../engine/src/media-evidence.mjs";
 import { visionPoolFromEnv } from "../../worker/vision-pool.mjs";
 import { fillFromPool } from "../../engine/src/shot-fill.mjs";
 import { anchorQueries } from "../../engine/src/research-queries.mjs";
@@ -1568,6 +1569,15 @@ export async function rerankRun(o) {
   const { matched, held: heldCount, share: matchShare, worst5 } = sum;
   await writeFile(join(o.run, "match-score.json"), JSON.stringify({ shots: sum.shots, matched, held: heldCount, share: matchShare, floor: sum.floor, ok: sum.ok, worst5, rows: matchRows }, null, 1));
   log(`match: ${matched} of ${matchRows.length} shots show their words (${matchShare}%), ${heldCount} held, worst 5: ${worst5.join(", ")}`);
+  // M3 evidence: what every placed picture proves, written beside the pick and counted once, in the same
+  // words the release review reads (engine/src/media-evidence.mjs). A pick nobody verified, a licence with
+  // holes and a historical shot that reads as modern are named here, not rounded to "chosen".
+  const historicOfShot = new Map(plan.map((/** @type {any} */ p) => [`${p.s.scene}-${p.s.shot}`, Boolean(p.historic)]));
+  for (const m of media.shots ?? []) m.evidence = shotEvidence(m, { chapter: media.chapter ?? "C1", historic: historicOfShot.get(`${m.scene}-${m.shot}`) ?? false });
+  const mediaProof = mediaEvidence([{ chapter: media.chapter ?? "C1", shots: media.shots ?? [] }], { historic: (/** @type {any} */ m) => historicOfShot.get(`${m.scene}-${m.shot}`) ?? false });
+  await writeFile(join(o.run, "media-evidence.json"), JSON.stringify({ at: new Date().toISOString(), totals: mediaProof.totals, byChapter: mediaProof.byChapter, lines: mediaProof.lines, shots: mediaProof.shots }, null, 1));
+  summary.evidence = mediaProof.totals;
+  log(`Evidence: ${mediaProof.totals.verified} of ${mediaProof.totals.placed} placed shot(s) verified; ${mediaProof.totals.unreviewed} unreviewed, ${mediaProof.totals.rejected} refused by their own critic, ${mediaProof.totals.notFree + mediaProof.totals.rightsIncomplete} with an incomplete licence record, ${mediaProof.totals.eraMismatch} era mismatch, ${mediaProof.totals.eraUnknown} era not measured, ${mediaProof.totals.placeUnknown} place not measured.`);
   await writeFile(mediaPath, JSON.stringify(media, null, 1));
   await writeFile(join(o.run, "rank-C1.json"), JSON.stringify({ summary, shots: report }, null, 1));
   log(`Eyes: ${summary.picked}/${summary.shots} shots chosen from ${summary.candidates.total} looked-at candidates (${summary.candidates.perShotMin}-${summary.candidates.perShotMax} per shot; ${summary.candidates.found} found, ${summary.candidates.dropped} refused before a download); ${summary.textDecided} decided by their own words without a look; video ${summary.video}/${summary.picked}; ${summary.flaggedOff} still look off-world; ${summary.images.unseen} thumbnails could not be fetched; ${summary.seconds.total} s (search ${summary.seconds.search} s, download ${summary.seconds.fetch ?? "-"} s, embed ${summary.seconds.embed ?? "-"} s, seeing ${summary.seconds.see} s).`);

@@ -78,3 +78,13 @@ are video, every shot is native ≥1080p, and the time taken is reported.
   Not done: a trained aesthetic head (GitHub raw is blocked here; a CLIP quality prompt stands in), Internet Archive video
   (its public-domain films measured 640 px wide, 6 of 6 Prelinger items: they fail the 1080p gate), sequence continuity
   (item 5). Unverified: the workflow step on a GitHub runner (run here in the cloud container).
+- 10 Dec 2026: **every chosen picture now carries its own evidence, and one module decides it.**
+  `engine/src/media-evidence.mjs` (new, pure) turns a media row into a record: was a verdict
+  recorded that the picture shows the line, is the licence free and complete (id, item page, asset
+  URL, creator when a credit is owed), does the place agree, does the era agree. The picker writes
+  the record on the row (`s.evidence`) and the film's counts to `run/media-evidence.json`; the
+  release review reads them back through the same functions, so there is one vocabulary, not two.
+  The old gate counted only the word `"fit"` while the picker wrote `"eyes"`, and said the result
+  as a note — that is why an unchecked picture could be released. 5 new tests in
+  `engine/test/media-evidence.test.mjs`. Not measured on real footage: no film run was possible
+  from this session (see `docs/missions/M3-M6-2026-12-10.md`).

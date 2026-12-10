@@ -85,3 +85,22 @@ can invent.
 Each of these is a machine setup step, not a code gap: the moment one render with a key and the model can
 run, rounds 1…n are three commands above, and every number lands in `out/slice.sheets.json` and
 `out/slice.critic.json`.
+
+## 10 December 2026: the picture evidence is now part of the verdict (round 1 still not run)
+
+What changed in the gate, so the next real slice records it:
+
+- Every placed picture is written with its evidence (`engine/src/media-evidence.mjs`, saved on the row
+  and in `run/media-evidence.json`): the verdict that it shows the line, the licence id with its item
+  page and asset URL and creator, and a measured place and era.
+- `node render/release-gate.mjs --evidence run/media-evidence.json` returns 1 when any pick is
+  unreviewed, refused by its own critic, short of a complete licence record, or from the wrong era on
+  a historical shot. A missing file is BLOCKED, not a pass.
+- `out/<film>.master-gate.json` now carries `status: "released" | "draft"`. `voice-film.yml` is meant to
+  fail the job when the film was delivered as a draft; that workflow change is in
+  `docs/missions/patches/voice-film-draft-is-not-a-release.patch` and is **not applied** yet (the push
+  token has no `workflow` scope).
+
+Round 1 is still empty. No real slice could be rendered from this session: there is no studio token or
+workflow dispatch here, `NARA_API_KEY` and `PEXELS_API_KEY` are not set, and the owner's free Gemini key
+allows 20 requests a day per model. No number in this log was invented to fill the row.
