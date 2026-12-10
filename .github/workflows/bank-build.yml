@@ -51,6 +51,13 @@ jobs:
         with:
           node-version: "22"
 
+      # The owner's Drive library (engine/data/owner-library.json): downloaded pictures and their local tags are kept between runs.
+      - uses: actions/cache@v4
+        with:
+          path: banks/.owner-library
+          key: owner-library-v1-${{ github.run_id }}
+          restore-keys: owner-library-v1-
+
       - name: Sign in with GitHub's own identity (no stored studio key)
         id: oidc
         run: |

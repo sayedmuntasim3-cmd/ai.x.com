@@ -33,6 +33,7 @@ import {
   parseEuropeana, parseIaFiles, parseIaSearch, parseLocResults, parseNara, parseSmithsonian, probeImage, stripTags, topicQueries, topicRelevant,
   parseCleveland, parseChroniclingAmerica, parseDigitalCommonwealth, parseDigitalNz, parseFlickr, parseNasaSvs, parseNypl, parseRijksRecord, parseWellcome,
 } from "./bank-sources.mjs";
+import { harvestOwnerLibrary } from "./owner-library-harvest.mjs";
 import { newspaperCrop, newspaperCropFilter, parseAltoHeadline } from "../engine/src/newspaper-shot.mjs";
 import { detectSceneCuts, firstSceneAfter } from "../render/clip-probe.mjs";
 
@@ -1183,6 +1184,8 @@ async function buildOne(o, topic) {
     for (const [name, fn] of MORE_ARCHIVES) await step(name, fn(topic, o, stats));
   }
   await step("stock", harvestStock(topic, o, stats));
+  // The owner's own Drive library (engine/data/owner-library.json): a folder that is not shared logs one line and is skipped.
+  await step("owner-library", harvestOwnerLibrary(topic, o, stats).catch((e) => { stats.errors.push(`owner library: ${e?.message ?? e}`); return []; }));
   // The topic's own official report (BIG-10 Part 1), resolved from the agency's landing page, plus any --report.pdf.
   const catalog = o.reports ? REPORT_CATALOG[topic.id] ?? [] : [];
   for (const entry of [...o.report.map((url) => ({ title: "", page: url })), ...catalog]) {
@@ -1211,7 +1214,7 @@ async function buildOne(o, topic) {
       if (byHash.has(a.sha1)) { stats.refusedDuplicate += 1; continue; }
       byHash.set(a.sha1, a);
     }
-    if (titleKey && byTitle.has(titleKey)) { stats.refusedDuplicate += 1; continue; }
+    if (titleKey && byTitle.has(titleKey) && a.library !== "owner") { stats.refusedDuplicate += 1; continue; }
     if (titleKey) byTitle.add(titleKey);
     if (o.source && a.source !== o.source) { stats.refusedKind += 1; continue; }
     unique.push(a);

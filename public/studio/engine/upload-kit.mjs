@@ -202,7 +202,7 @@ export function pinnedComment(topic, entities) {
 /**
  * The description: two hook lines, a summary, the chapters, the sources by domain and title, the
  * attribution, the AI disclosure and the client's call to action slot.
- * @param {{ hook: { line1: string, line2: string }, chapters: { stamp: string, title: string }[], sources?: { title?: string, url?: string, domain?: string, licence?: string }[], music?: { title?: string, creator?: string, licence?: string, attribution?: string }[], aiDisclosure?: boolean, cta?: string, advice?: string[] }} o
+ * @param {{ hook: { line1: string, line2: string }, chapters: { stamp: string, title: string }[], sources?: { title?: string, url?: string, domain?: string, licence?: string }[], music?: { title?: string, creator?: string, licence?: string, attribution?: string }[], aiDisclosure?: boolean, aiIllustrations?: number, cta?: string, advice?: string[] }} o
  */
 export function descriptionFor(o) {
   /** @type {string[]} */
@@ -228,7 +228,8 @@ export function descriptionFor(o) {
     lines.push("");
   }
   lines.push("Pictures: free-licence archives, each credited in the film's report (CC BY items were modified where the grade and the cut changed them).");
-  if (o.aiDisclosure) lines.push("", "This film's voice is the owner's own recording; pictures are archival. Any synthetic element is labelled.");
+  if ((o.aiIllustrations ?? 0) > 0) lines.push("", `Altered or synthetic content: ${o.aiIllustrations} illustration shot(s) in this film are AI-generated reconstructions, not archival photographs. The voice is the owner's own recording.`);
+  else if (o.aiDisclosure) lines.push("", "This film's voice is the owner's own recording; pictures are archival. Any synthetic element is labelled.");
   if (o.cta) lines.push("", clip(o.cta, 200));
   for (const a of o.advice ?? []) lines.push("", a);
   return lines.join("\n").replace(/\n{3,}/g, "\n\n").trim();
@@ -297,7 +298,7 @@ export function pairTitles(titles, thumbnails) {
  *   sources?: { title?: string, url?: string, domain?: string, licence?: string }[],
  *   music?: { title?: string, creator?: string, licence?: string, attribution?: string }[],
  *   thumbWords?: string[], titleForThumbs?: string, thumbnailBriefs?: any[], cta?: string,
- *   advice?: string[], aiDisclosure?: boolean, educational?: boolean, medical?: boolean, sponsoredBy?: string,
+ *   advice?: string[], aiDisclosure?: boolean, aiIllustrations?: number, educational?: boolean, medical?: boolean, sponsoredBy?: string,
  *   formulas?: Record<string, number> | null, minutesPerChapter?: number | null,
  * }} o `formulas` and `minutesPerChapter` are the craft ledger's targets (CRAFT_TARGETS): the winners' title
  * patterns and their chapter cadence, so the upload follows the niche's best films instead of a guess.
@@ -323,7 +324,7 @@ export function uploadKit(o) {
   if (o.sponsoredBy) advice.push(`Sponsored by ${o.sponsoredBy} (paid promotion) — on screen within the first 30 s.`);
   const title = ranked.titles[0] ?? clip(topic, KIT.titleMaxChars);
   const thumbnails = o.thumbnailBriefs ?? thumbnailBriefs({ words: o.thumbWords ?? [], title, topic, narration: scenes.map((s) => s.narration).join(" ") });
-  const description = descriptionFor({ hook, chapters, sources: o.sources, music: o.music, aiDisclosure: o.aiDisclosure !== false, cta: o.cta, advice });
+  const description = descriptionFor({ hook, chapters, sources: o.sources, music: o.music, aiDisclosure: o.aiDisclosure !== false, aiIllustrations: o.aiIllustrations, cta: o.cta, advice });
   const contract = titleContract(title, opening);
   const checks = [
     { code: "titles-ranked", ok: ranked.titles.length > 0, detail: `${ranked.titles.length} passing titles` },
@@ -338,7 +339,7 @@ export function uploadKit(o) {
     { code: "thumbnails-three", ok: thumbnails.length === 3, detail: `${thumbnails.length} briefs` },
   ];
   const pairs = pairTitles(ranked.titles, thumbnails);
-  return { title, titles: ranked.titles, ranked: ranked.titles, refusedTitles: ranked.refused, contract, description, chapters, midFilmRehook: rehook, tags, hashtags, pinnedComment: pinned.text, thumbnails, pairs, advice, checks, ok: checks.every((c) => c.ok) };
+  return { title, titles: ranked.titles, ranked: ranked.titles, refusedTitles: ranked.refused, contract, description, chapters, midFilmRehook: rehook, tags, hashtags, pinnedComment: pinned.text, thumbnails, pairs, advice, aiIllustrations: Number(o.aiIllustrations) || 0, aiNote: Number(o.aiIllustrations) > 0 ? `${o.aiIllustrations} AI illustration shot(s): set "Altered or synthetic content" to Yes in YouTube Studio` : "", checks, ok: checks.every((c) => c.ok) };
 }
 
 /**
@@ -379,6 +380,7 @@ export function kitMarkdown(kit) {
     "",
     "How to test: in YouTube Studio open the video, Details, Thumbnail, Test & Compare; add the three thumbnails above (one test, YouTube picks by watch time). / ইউটিউব স্টুডিওতে ভিডিও খুলুন, Details, Thumbnail, Test & Compare; উপরের তিনটি থাম্বনেইল দিন (একটি টেস্ট, ইউটিউব দেখার সময় দিয়ে বাছে)।",
     ...((kit.pairs ?? []).length ? ["", "Test each thumbnail with its title (the title says the claim, the thumbnail shows the object):", ...(kit.pairs ?? []).map((p) => `- ${p.thumbnail} "${p.words}" + ${p.title}`)] : []),
+    ...(kit.aiNote ? ["", "## YouTube disclosure", `- ${kit.aiNote}`] : []),
     ...(kit.advice.length ? ["", "## Advice in the description", ...kit.advice.map((a) => `- ${a}`)] : []),
     "",
     "## Checks",
