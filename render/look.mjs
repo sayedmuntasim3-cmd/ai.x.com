@@ -76,6 +76,11 @@ export function lookForShot(v, filmLook) {
   if (!v) return { filter: house, era: "house", look: String(filmLook ?? "documentary"), year: null, why: "no shot: the film's house grade" };
   const graphic = v.type === "card" || v.graphic || v.chart || v.map || v.counter || v.kinetic || v.split?.length || v.chapterTitle;
   if (graphic) return { filter: "", era: "graphics", look: "clean", year: null, why: "our own graphic stays clean: it is already in the house colours" };
+  // D4: a report figure, drawing or page is not a photograph: no film-stock treatment (Hyatt run 47777311874 graded 48 of 66 pictures,
+  // mostly NBS report figures, as 1980s video). It gets the house grade, like every other picture.
+  if (v.type === "clip" && /\b(figures?|fig\.?|NBSIR|NBS|report|drawings?|diagrams?|plans?|charts?|tables?|pages?|sketch)\b/i.test(String(v.sourceTitle ?? ""))) {
+    return { filter: house, era: "house", look: String(filmLook ?? "documentary"), year: null, why: "a report figure or drawing is not a photograph: the film's house grade, no film-stock look" };
+  }
   const year = yearOfShot(v);
   const era = year === null ? null : eraOfYear(year);
   if (!era || era === "clean") {

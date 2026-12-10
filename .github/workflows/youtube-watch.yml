@@ -31,7 +31,7 @@ jobs:
         with:
           node-version: 22
       - name: The pure parts (no network)
-        run: node --test engine/test/youtube-watch.test.mjs local/youtube-watch.test.mjs
+        run: node --test engine/test/youtube-watch.test.mjs engine/test/film-recipe.test.mjs local/youtube-watch.test.mjs worker/youtube-watch-api.test.mjs
       - name: Watch up to 15 films, recompute the medians
         env:
           SITE: https://ai-x-com.sayedmuntasim3.workers.dev
