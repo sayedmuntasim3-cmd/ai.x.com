@@ -657,7 +657,7 @@ export async function renderFilm(o) {
   // A card the browser will draw as a designed graphic (kinetic type, a diagram, a quote) is kept: it IS the picture.
   const willDraw = o.graphics !== false && Boolean(loadPlaywright());
   // A canonical timeline was repaired once, before the parts: never repair it a second time here.
-  if (o.guard && !o.joinParts && !o.canonical) await guardTimeline(t, { clipDir: dirs.clips, ...(o.fetchClip ? { fetchClip: o.fetchClip } : {}), ...(o.lock ? { lock: o.lock } : {}), ...(o.ffmpeg ? { ffmpeg: o.ffmpeg } : {}), log });
+  if (o.guard && !o.joinParts && !o.canonical) await guardTimeline(t, { clipDir: dirs.clips, ...(o.fetchClip ? { fetchClip: o.fetchClip } : {}), ...(o.lock ? { lock: o.lock } : {}), ...(o.bank ? { bank: o.bank } : {}), ...(o.ffmpeg ? { ffmpeg: o.ffmpeg } : {}), log });
   // The same rule: a canonical timeline already had its cards held over a picture when the plan was repaired.
   if (!o.canonical) {
     const heldCards = holdOverCards(t.video, { kinetic: Boolean(o.oneTrack), keep: (/** @type {any} */ v) => willDraw && Boolean(graphicFor(v, { counterParts })) });

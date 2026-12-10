@@ -33,7 +33,7 @@ import { bankTrusted, otherEventOf, recordTrusted } from "../../engine/src/topic
 import { chooseByWords, judgePicture } from "../critic.mjs";
 import { namedQueries, subjectOf } from "../../engine/src/picture-ladder.mjs";
 import { archiveKeys } from "../../engine/src/open-archives.mjs";
-import { REPEAT_RULE, heldFrom } from "../../engine/src/footage-variety.mjs";
+import { REPEAT_RULE, heldFrom, heldStrong } from "../../engine/src/footage-variety.mjs";
 import { mainTerms } from "../../engine/src/archive-guard.mjs";
 import { groqLook, groqModel } from "../../worker/groq.mjs";
 import { VISION_MIN_SCORE, createVisionCache, scorePictures } from "../../engine/src/vision-picker.mjs";
@@ -1482,13 +1482,13 @@ export async function rerankRun(o) {
       continue;
     }
     // (e): only then the least-used strong pick, inside the repeat rule.
-    const near = heldFrom(strong.map((x) => ({ id: String(x.s.pick?.id), start: x.s.start, x })), s.start, { uses: (id) => (heldAt.get(id) ?? []).length, blocked: (id, at) => (heldAt.get(id) ?? []).some((t) => Math.abs(t - at) < REPEAT_WINDOW_SECONDS) });
+    const near = heldStrong(strong, s.start, { uses: (id) => (heldAt.get(id) ?? []).length, blocked: (id, at) => (heldAt.get(id) ?? []).some((t) => Math.abs(t - at) < REPEAT_WINDOW_SECONDS) });
     if (near && (heldAt.get(String(near.s.pick?.id)) ?? []).length < REPEAT_RULE.limit) {
       noteUse(String(near.s.pick?.id), s.start);
       s.pick = { .../** @type {any} */ (near.s.pick) };
       s.status = "found"; s.review = "held"; s.held = true; s.reused = near.s.pick?.id;
       s.why = { by: "held: no picture fits this shot, the nearest strong pick is held", provider: near.s.pick?.source ?? null };
-      chosen[i] = near;
+      chosen[i] = near.pick;
       log(`Held: ${s.id} found nothing relevant for ${(s.names ?? []).slice(0, 2).join(" / ")}; it holds ${near.s.id}.`);
       continue;
     }
