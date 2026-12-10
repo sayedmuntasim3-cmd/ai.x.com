@@ -24,7 +24,7 @@ test("only vision model ids survive the provider's list", () => {
   assert.equal(looksLikeVision("meta-llama/llama-4-scout-17b-16e-instruct"), true);
   assert.equal(looksLikeVision("openai/gpt-oss-120b"), false, "a text-only writer is not an eye");
   assert.equal(looksLikeVision("text-embedding-3-small"), false);
-  assert.deepEqual(pickVisionIds(GROQ_LIST.data.map((m) => m.id)), ["meta-llama/llama-4-scout-17b-16e-instruct"], "a retired id is never assumed");
+  assert.deepEqual(pickVisionIds(GROQ_LIST.data.map((m) => m.id)), ["meta-llama/llama-4-scout-17b-16e-instruct", "qwen/qwen3.8-27b"], "a retired id is never assumed; qwen3.8-27b read a picture on Groq (10 Dec) and is an eye");
   // A list that prefixes every id with "models/" is read the same way the API wants it back.
   assert.deepEqual(pickVisionIds(["models/gemini-2.5-flash", "models/gemini-2.5-flash-lite"]), ["gemini-2.5-flash", "gemini-2.5-flash-lite"]);
 });
@@ -116,4 +116,11 @@ test("GitHub Models answering a plain 'OK ' is off for the run after one call, s
   const chats = calls.filter((c) => c.url.includes("models.github.ai/inference/chat")).length;
   assert.equal(chats, 1, "one plain answer is enough: no second model, no second picture");
   assert.equal(logs.filter((l) => /GitHub Models.*off for this run/i.test(l)).length, 1);
+});
+
+test("Groq's qwen/qwen3.8-27b counts as a vision model (it read a picture on 10 Dec); a speech model still does not", async () => {
+  const { looksLikeVision } = await import("./vision-pool.mjs");
+  assert.equal(looksLikeVision("qwen/qwen3.8-27b"), true);
+  assert.equal(looksLikeVision("whisper-large-v3"), false);
+  assert.equal(looksLikeVision("openai/gpt-oss-120b"), false);
 });
