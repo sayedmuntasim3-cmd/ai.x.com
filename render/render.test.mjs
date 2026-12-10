@@ -523,6 +523,22 @@ test("throttling archives get one download at a time; other hosts run together; 
   assert.equal(retryAfterSeconds("soon"), null);
 });
 
+test("M4: a download is streamed with a size cap, and an error page is not a picture", async () => {
+  const { notMediaType, streamToFile } = await import("./render-film.mjs");
+  assert.equal(notMediaType("text/html; charset=utf-8"), "text/html");
+  assert.equal(notMediaType("application/json"), "application/json");
+  assert.equal(notMediaType("image/jpeg"), "");
+  assert.equal(notMediaType("video/mp4"), "");
+  assert.equal(notMediaType(null), "");
+  const dir = mkdtempSync(join(tmpdir(), "m4-"));
+  const body = (n) => new Response(new ReadableStream({ start(c) { for (let i = 0; i < n; i += 1) c.enqueue(new Uint8Array(1000)); c.close(); } }));
+  assert.equal(await streamToFile(body(5), join(dir, "ok.bin"), 10_000), 5000);
+  assert.ok(existsSync(join(dir, "ok.bin")));
+  await assert.rejects(streamToFile(body(50), join(dir, "big.bin"), 10_000), /over the/);
+  assert.equal(existsSync(join(dir, "big.bin")), false, "an over-size file is removed");
+  rmSync(dir, { recursive: true, force: true });
+});
+
 test("parts are runs of whole shots, about equal in frames, covering the film once", () => {
   const video = [30, 30, 60, 15, 45, 90, 30, 30].map((frames) => ({ frames }));
   for (const count of [1, 2, 3, 5, 8, 12]) {
