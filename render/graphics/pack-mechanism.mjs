@@ -133,21 +133,27 @@ export function mechanismRuns(beats, preset) {
 /**
  * Put one animated mechanism diagram on every run of mechanism talk, where that run names it best. Existing
  * graphics are kept; a beat that already animates this preset is not duplicated.
- * @param {{ text?: string, graphic?: any }[]} beats @param {string} preset
- * @returns {{ beats: any[], runs: number, added: number }}
+ * W9: `opts.maxGraphics` is the film's card budget: the diagrams added never take the film's graphic beats (those it
+ * already has plus these) past it; the runs with most mechanism words get the room first.
+ * @param {{ text?: string, graphic?: any }[]} beats @param {string} preset @param {{ maxGraphics?: number }} [opts]
+ * @returns {{ beats: any[], runs: number, added: number, skippedForBudget: number }}
  */
-export function withMechanismCards(beats, preset) {
+export function withMechanismCards(beats, preset, opts = {}) {
   const cue = /** @type {Record<string, { cue: string }>} */ (PACK_MECH)[preset]?.cue;
-  if (!cue || !Array.isArray(beats)) return { beats, runs: 0, added: 0 };
+  if (!cue || !Array.isArray(beats)) return { beats, runs: 0, added: 0, skippedForBudget: 0 };
   const out = beats.map((b) => ({ ...b }));
   const runs = mechanismRuns(beats, preset);
+  let room = Number.isFinite(opts.maxGraphics) ? Math.max(0, /** @type {number} */ (opts.maxGraphics) - beats.filter((b) => b?.graphic).length) : Infinity;
+  const chosen = new Set(runs.filter((r) => !(out[r.best] && isAnimatedMechanism(out[r.best].graphic) && out[r.best].graphic.preset === preset)).sort((a, b) => b.hits - a.hits || a.from - b.from).slice(0, room));
+  const skippedForBudget = runs.length - chosen.size - runs.filter((r) => out[r.best] && isAnimatedMechanism(out[r.best].graphic) && out[r.best].graphic.preset === preset).length;
   let added = 0;
   for (const run of runs) {
+    if (!chosen.has(run)) continue;
     if (out[run.best] && isAnimatedMechanism(out[run.best].graphic) && out[run.best].graphic.preset === preset) continue;
     out[run.best] = { ...out[run.best], graphic: { template: "mechanism", type: "mechanism", preset, title: cue, text: cue, data: { title: cue, steps: /** @type {any} */ (MECH_PRESETS)[preset].steps ?? [] } } };
     added += 1;
   }
-  return { beats: out, runs: runs.length, added };
+  return { beats: out, runs: runs.length, added, skippedForBudget };
 }
 
 /**
@@ -170,4 +176,18 @@ export function mechanismCoverage(beats, preset) {
     if (ok) { animatedRuns += 1; covered += run.to - run.from + 1; }
   }
   return { sentences, covered, share: sentences ? Math.round((covered / sentences) * 1000) / 1000 : 0, runs: runs.length, animatedRuns };
+}
+
+/** W9: the film's card limit as a share of its beats (Pack D's D3 sets <= 15%). */
+export const CARD_SHARE = 0.15;
+
+/**
+ * W9: a topic pack's hand-written shot script with the pack's animated mechanism on every run of mechanism talk,
+ * inside the card budget. The film used to draw only the 2 hand-placed cards; the script is what the voice film reads.
+ * @param {{ beats?: any[] } & Record<string, any>} script @param {string | null | undefined} preset
+ */
+export function scriptWithMechanism(script, preset) {
+  if (!preset || !Array.isArray(script?.beats)) return { script, added: 0, skippedForBudget: 0 };
+  const r = withMechanismCards(script.beats, preset, { maxGraphics: Math.floor(script.beats.length * CARD_SHARE) });
+  return { script: { ...script, beats: r.beats }, added: r.added, skippedForBudget: r.skippedForBudget };
 }

@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { mechanismPresetFor, MECH_PRESETS } from "./motion-kit.mjs";
-import { PACK_MECH, isAnimatedMechanism, mechanismCoverage, packMechanismScene, packMechanismScenes, withMechanismCards, withPackMechanism } from "./pack-mechanism.mjs";
+import { packMechanismScene, packMechanismScenes, withPackMechanism, isAnimatedMechanism, withMechanismCards, mechanismCoverage, scriptWithMechanism, CARD_SHARE, PACK_MECH } from "./pack-mechanism.mjs";
 
 const packs = readdirSync("engine/data/topic-packs").filter((f) => f.endsWith(".json") && f !== "index.json").map((f) => JSON.parse(readFileSync(`engine/data/topic-packs/${f}`, "utf8")));
 
@@ -61,4 +61,18 @@ test("B2: on the Hyatt pack, one diagram per run of mechanism talk covers every 
   assert.ok(plan.runs >= 5 && plan.added >= 5);
   assert.equal(beats.filter((b) => isAnimatedMechanism(b.graphic)).length, 2, "the raw pack is not changed");
   assert.ok(plan.beats.filter((b) => isAnimatedMechanism(b.graphic)).length >= plan.added, "every run now has its animated diagram");
+});
+
+test("W9: the Hyatt script gets animated mechanism diagrams inside the 15% card budget", () => {
+  const pack = packs.find((p) => p.slug === "hyatt-regency-walkway");
+  const beats = pack.shotScript.beats;
+  const before = mechanismCoverage(beats, pack.mechPreset);
+  const r = scriptWithMechanism(pack.shotScript, pack.mechPreset);
+  const after = mechanismCoverage(r.script.beats, pack.mechPreset);
+  const cards = r.script.beats.filter((b) => b.graphic).length;
+  console.log(`W9 Hyatt: mechanism sentences animated ${before.covered}/${before.sentences} -> ${after.covered}/${after.sentences}; graphic beats ${beats.filter((b) => b.graphic).length} -> ${cards}/${beats.length} (limit ${Math.floor(beats.length * 0.15)}), ${r.skippedForBudget} runs left for budget`);
+  assert.ok(cards <= Math.floor(beats.length * CARD_SHARE) || cards === beats.filter((b) => b.graphic).length, "never past the card budget");
+  assert.ok(after.covered >= before.covered);
+  assert.equal(pack.shotScript.beats.length, r.script.beats.length);
+  assert.equal(beats.filter((b) => isAnimatedMechanism(b.graphic)).length, 2, "the pack itself is not changed");
 });
