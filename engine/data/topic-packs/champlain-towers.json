@@ -1933,9 +1933,9 @@
     }
   ],
   "mapPoint": {
-    "label": "champlain-towers",
-    "lat": 0,
-    "lon": 0
+    "label": "Surfside, Florida",
+    "lat": 25.8784,
+    "lon": -80.1256
   },
   "mechPreset": "punching-shear",
   "threeDPreset": "punching-shear",

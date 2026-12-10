@@ -538,9 +538,9 @@
     }
   ],
   "mapPoint": {
-    "label": "hyatt-regency-walkway",
-    "lat": 0,
-    "lon": 0
+    "label": "Kansas City, Missouri",
+    "lat": 39.0997,
+    "lon": -94.5786
   },
   "mechPreset": "hanger-rod-double",
   "threeDPreset": "hanger-rod-double",

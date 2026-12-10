@@ -1944,9 +1944,9 @@
     }
   ],
   "mapPoint": {
-    "label": "i-35w-bridge",
-    "lat": 0,
-    "lon": 0
+    "label": "Minneapolis, Minnesota",
+    "lat": 44.98,
+    "lon": -93.2638
   },
   "mechPreset": "rebar-corrosion",
   "threeDPreset": "rebar-corrosion",

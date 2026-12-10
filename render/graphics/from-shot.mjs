@@ -73,7 +73,7 @@ export function graphicFor(v, helpers = {}) {
     // FX-CHART with two or more ledger numbers: bars that grow, or a line that draws left to right for years.
     if (v.chart?.bars?.length >= 2) return { template: "datachart", data: { title: v.chart.title || "", items: v.chart.bars, source: v.chart.source || "the film's source ledger" }, alpha: false };
     // FX-MAP with one place (a route keeps its own two-pin drawing): the zoom from the region to the site.
-    if (v.map && !v.map.to && Number.isFinite(v.map.lat) && Number.isFinite(v.map.lon)) return { template: "geomap", data: { lat: v.map.lat, lon: v.map.lon, label: v.map.label || "", context: v.map.context }, alpha: false };
+    if (v.map && !v.map.to && Number.isFinite(v.map.lat) && Number.isFinite(v.map.lon) && !(v.map.lat === 0 && v.map.lon === 0)) return { template: "geomap", data: { lat: v.map.lat, lon: v.map.lon, label: v.map.label || "", context: v.map.context }, alpha: false };
     if (!text || v.chart || v.map || v.split?.length) return null; // the rest of charts, maps and splits keep their own drawing
     if (v.counter && helpers.counterParts) {
       const c = helpers.counterParts(text);
