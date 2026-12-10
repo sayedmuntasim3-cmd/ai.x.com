@@ -195,7 +195,7 @@ export function createRateLimiter(options = {}) {
  * @typedef {{ shotId: string, query: string, kind: MediaKind, minWidth?: number }} ShotRequest
  * @typedef {{ layer: 3 | 4 | 5, run(shot: ShotRequest): Promise<MediaCandidate[]> }} LayerFallback
  * @typedef {(candidate: MediaCandidate) => Promise<boolean>} ItemVerifier
- * @typedef {{ providers: MediaProvider[], cache?: TextCache | null, limiter: Limiter, used?: { has(candidateId: string): boolean }, fallbacks?: LayerFallback[], verifyItem?: ItemVerifier, minCandidates?: number, maxWaitMs?: number, timeoutMs?: number, deadlineMs?: number, sleep?: (ms: number) => Promise<void> }} FetchShotDeps
+ * @typedef {{ providers: MediaProvider[], cache?: TextCache | null, limiter: Limiter, used?: { has(candidateId: string): boolean }, fallbacks?: LayerFallback[], verifyItem?: ItemVerifier, minCandidates?: number, maxWaitMs?: number, cacheOnly?: boolean, timeoutMs?: number, deadlineMs?: number, sleep?: (ms: number) => Promise<void> }} FetchShotDeps
  * @typedef {"ok" | "cached" | "empty" | "skipped_busy" | "rate_limited" | "auth_error" | "timeout" | "unavailable"} ProviderOutcome
  * @typedef {{ shotId: string, candidates: MediaCandidate[], layerUsed: MediaLayer | null, trace: { provider: string, outcome: ProviderOutcome, returned: number, allowed: number }[] }} FetchShotResult
  */
@@ -249,6 +249,8 @@ async function loadProvider(provider, query, kind, key, deps) {
       // A cache error must not stop the search; the provider is asked instead.
     }
   }
+  // M2: the picture budget is spent: only what is already in memory answers; no live search, never a serial crawl.
+  if (deps.cacheOnly) return { outcome: "skipped_busy", results: [] };
   const maxWaitMs = deps.maxWaitMs ?? 15_000;
   const slot = deps.limiter.acquire(provider.id, provider.rate.capacity, provider.rate.windowSeconds, maxWaitMs);
   if (!slot.granted) return { outcome: "skipped_busy", results: [] };
