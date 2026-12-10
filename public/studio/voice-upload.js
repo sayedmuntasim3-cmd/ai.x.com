@@ -103,6 +103,19 @@ function init() {
       if (v.judge.image) { const a = document.createElement("a"); a.href = v.judge.image; a.className = "go"; a.textContent = t("beside"); box.appendChild(a); }
       out.appendChild(box);
     }
+    // W14: the frame judge: the score out of 10 (Ready is 8 or more) and the 3 biggest weaknesses, in the reader's language.
+    if (v.frameJudge) {
+      const fj = v.frameJudge, bn = lang() === "bn";
+      const box = document.createElement("section");
+      box.className = "judge frame-judge";
+      const head = document.createElement("p");
+      head.className = "status";
+      const score = fj.score === null || fj.score === undefined ? (bn ? "মাপা যায়নি" : "not measurable") : `${fj.score}/10`;
+      head.textContent = `${bn ? "ফ্রেম বিচারক" : "Frame judge"}: ${score} — ${fj.ready ? (bn ? "প্রস্তুত" : "Ready") : (bn ? "প্রস্তুত নয়, ৮ লাগবে" : "not Ready, 8 is the floor")}`;
+      box.appendChild(head);
+      for (const w of (fj.weaknesses ?? []).slice(0, 3)) { const p = document.createElement("p"); p.className = "muted small"; p.textContent = `${bn ? "দুর্বলতা" : "Weak"}: ${w.text?.[lang()] ?? w.dimension}`; box.appendChild(p); }
+      out.appendChild(box);
+    }
     if (!["done", "awaiting-review", "failed", "needs-surah"].includes(v.status)) setTimeout(() => follow(id), 10000);
   };
   const last = read("studio-voice-id");
