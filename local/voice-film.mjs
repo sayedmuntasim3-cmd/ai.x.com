@@ -56,7 +56,7 @@ import { voiceSpans } from "../engine/src/voice-analyze.mjs";
 import { decodeWav } from "../engine/src/wav.mjs";
 import { applyCrewGraphics, crewLine } from "../engine/src/research-crew.mjs";
 import { claimLedger, claimLedgerMarkdown } from "../engine/src/claim-ledger.mjs";
-import { withPackMechanism, PACK_MECH } from "../render/graphics/pack-mechanism.mjs";
+import { withPackMechanism, scriptWithMechanism, PACK_MECH } from "../render/graphics/pack-mechanism.mjs";
 import { planVoiceVisuals, quranVisualAdabGuard, respellNames, voiceScore, withMusic } from "../engine/src/voice-visuals.mjs";
 import { checkShotScript, scriptToShotScript, scriptsForTopic } from "../engine/src/shot-script.mjs";
 import { packFileFor, packProvider, topicPackForQuery } from "../engine/src/topic-packs.mjs";
@@ -740,7 +740,7 @@ export async function pictures(o) {
   }
   if (topicPack) {
     console.log(`topic pack: ${topicPack.slug}, ${Array.isArray(topicPack.pictures) ? topicPack.pictures.length : 0} pictures, ${Array.isArray(topicPack.shotScript?.beats) ? topicPack.shotScript.beats.length : 0} shots from the pack`);
-    if (topicPack.shotScript && checkShotScript(topicPack.shotScript).ok && scriptsForTopic(scripts, String(o.topic)).length === 0) scripts.push(topicPack.shotScript);
+    if (topicPack.shotScript && checkShotScript(topicPack.shotScript).ok && scriptsForTopic(scripts, String(o.topic)).length === 0) scripts.push(scriptWithMechanism(topicPack.shotScript, topicPack.mechPreset).script);
   }
   // BIG-4 Part 2: when a voice film has no hand-written shot script for its topic, build one from its own
   // transcript with scriptToShotScript, then use it like the 11 hand-written ones. The film's own narration is
