@@ -95,6 +95,10 @@ export class ProviderError extends Error {
   }
 }
 
+/** M2: a source that times out this many times in a row is closed for BREAKER_CLOSED_MS (a closed source answers at once as "skipped"). */
+export const BREAKER_MISSES = 3;
+export const BREAKER_CLOSED_MS = 10 * 60_000;
+
 /**
  * Rate limiter per provider using the generic cell rate algorithm: `capacity`
  * requests per `windowSeconds`, bursting up to `capacity`. A request that
@@ -109,6 +113,9 @@ export function createRateLimiter(options = {}) {
   const now = options.now ?? (() => Date.now());
   /** @type {Map<string, { tat: number, blockedUntil: number }>} */
   const state = new Map();
+  /** M2: consecutive timeouts per source; three in a row close it for a while (run 47730197818: LoC timed out 416 times). */
+  /** @type {Map<string, number>} */
+  const misses = new Map();
   /** @param {string} id */
   const get = (id) => {
     const existing = state.get(id);
@@ -144,6 +151,23 @@ export function createRateLimiter(options = {}) {
      */
     blockedFor(providerId) {
       return Math.max(0, (state.get(providerId)?.blockedUntil ?? 0) - now());
+    },
+    /**
+     * M2 breaker: report one answer; BREAKER_MISSES timeouts in a row close the source.
+     * @param {string} providerId
+     * @param {boolean} ok
+     * @param {number} [capacity]
+     * @param {number} [windowSeconds]
+     * @returns {boolean} true when this call closed the source
+     */
+    note(providerId, ok, capacity = 1, windowSeconds = 60) {
+      if (ok) { misses.set(providerId, 0); return false; }
+      const n = (misses.get(providerId) ?? 0) + 1;
+      misses.set(providerId, n);
+      if (n < BREAKER_MISSES) return false;
+      misses.set(providerId, 0);
+      this.penalize(providerId, BREAKER_CLOSED_MS, capacity, windowSeconds);
+      return true;
     },
     /**
      * Close the provider for everyone until Retry-After passes; afterwards it
@@ -250,13 +274,14 @@ async function loadProvider(provider, query, kind, key, deps) {
         // Results are still returned; only the next search pays for the miss.
       }
     }
+    deps.limiter.note?.(provider.id, true, provider.rate.capacity, provider.rate.windowSeconds);
     return { outcome: results.length > 0 ? "ok" : "empty", results };
   } catch (error) {
     if (error instanceof ProviderError) {
       if (error.status === "rate_limited") deps.limiter.penalize(provider.id, error.retryAfterMs || 60_000, provider.rate.capacity, provider.rate.windowSeconds);
       return { outcome: error.status, results: [] };
     }
-    if (error instanceof Error && error.name === "TimeoutError") return { outcome: "timeout", results: [] };
+    if (error instanceof Error && error.name === "TimeoutError") { deps.limiter.note?.(provider.id, false, provider.rate.capacity, provider.rate.windowSeconds); return { outcome: "timeout", results: [] }; }
     return { outcome: "unavailable", results: [] };
   }
 }
