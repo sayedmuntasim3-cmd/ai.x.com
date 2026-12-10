@@ -354,7 +354,7 @@ export function toPick(c) {
  * `done` carries shots settled by an earlier attempt (key: shotKey); they are not searched again. A
  * Cloudflare Worker run may make only 50 requests and a chapter needs more, so the film run saves the
  * settled shots and the next run (a fresh one) searches only the rest (film 70577b9b, 20 Nov 2026).
- * @param {{ lock?: import("./topic-lock.mjs").TopicLock | null, chapter: string, markdown: string, providers: MediaProvider[], history?: ReturnType<typeof createUseHistory>, limiter?: ReturnType<typeof createRateLimiter>, kind?: MediaKind, maxWaitMs?: number, timeoutMs?: number, sleep?: (ms: number) => Promise<void>, judge?: MediaJudge, done?: Record<string, ShotMedia>, wholeWord?: boolean, reachable?: (url: string) => Promise<boolean>, concurrency?: number, topic?: string, subject?: string, holdWeak?: boolean, heard?: Record<string, string>, log?: (line: string) => void, deadlineMs?: number, warmBudgetMs?: number, judgeTimeoutMs?: number, heartbeatMs?: number, clock?: () => number }} o
+ * @param {{ lock?: import("./topic-lock.mjs").TopicLock | null, chapter: string, markdown: string, providers: MediaProvider[], history?: ReturnType<typeof createUseHistory>, limiter?: ReturnType<typeof createRateLimiter>, kind?: MediaKind, maxWaitMs?: number, timeoutMs?: number, sleep?: (ms: number) => Promise<void>, judge?: MediaJudge, done?: Record<string, ShotMedia>, wholeWord?: boolean, reachable?: (url: string) => Promise<boolean>, concurrency?: number, topic?: string, subject?: string, holdWeak?: boolean, heard?: Record<string, string>, log?: (line: string) => void, deadlineMs?: number, warmBudgetMs?: number, pictureBudgetMs?: number, judgeTimeoutMs?: number, heartbeatMs?: number, clock?: () => number }} o
  * log: progress lines (every 10 shots, a heartbeat); warmBudgetMs: the 12-way first pass stops starting shots after this long (default 20 min), the film-order pass asks the rest live.
  * heard: the narration of each scene (key: scene id); with it every shot is searched by the named things of its sentence first.
  * @returns {Promise<ChapterMedia>}
@@ -369,7 +369,7 @@ export async function chapterMedia(o) {
   const pools = new Map();
   const list = stockShots(o.markdown);
   /** One shot's search; shots[at] keeps the film order whatever finishes first. */
-  const makeOne = (/** @type {{ history: ReturnType<typeof createUseHistory>, shots: ShotMedia[], pools: Map<ShotMedia, any[]>, cache?: ReturnType<typeof createMemoryCache>, maxWaitMs?: number, reachable?: (url: string) => Promise<boolean> }} */ ctx) => async (/** @type {StockShot} */ shot, /** @type {number} */ at) => {
+  const makeOne = (/** @type {{ history: ReturnType<typeof createUseHistory>, shots: ShotMedia[], pools: Map<ShotMedia, any[]>, cache?: ReturnType<typeof createMemoryCache>, maxWaitMs?: number, cacheOnly?: () => boolean, reachable?: (url: string) => Promise<boolean> }} */ ctx) => async (/** @type {StockShot} */ shot, /** @type {number} */ at) => {
     // The shot's own queries first, then one simpler query built from its description: a full sentence
     // sent to an archive is often answered with nothing, while its two or three subject words are not.
     const own = [...shot.queries];
@@ -396,7 +396,7 @@ export async function chapterMedia(o) {
     search: for (const step of plan(named ? "NAMED" : shot.rung)) for (const query of queries) {
       const found = await fetchShotMedia(
         { shotId: `${shot.scene}-${shot.shot}`, query, kind: step.kind },
-        { providers: step.providers, limiter, used: { has: (id) => ctx.history.blocked(id, shot.start) }, verifyItem: verifyArchiveItem, minCandidates: 1, cache: ctx.cache, maxWaitMs: ctx.maxWaitMs, timeoutMs: o.timeoutMs, deadlineMs: o.deadlineMs, sleep: o.sleep },
+        { providers: step.providers, limiter, used: { has: (id) => ctx.history.blocked(id, shot.start) }, verifyItem: verifyArchiveItem, minCandidates: 1, cache: ctx.cache, maxWaitMs: ctx.maxWaitMs, cacheOnly: ctx.cacheOnly?.() ?? false, timeoutMs: o.timeoutMs, deadlineMs: o.deadlineMs, sleep: o.sleep },
       );
       row.trace.push(...found.trace.map((t) => ({ query, ...t })));
       // Every candidate here passed its item-level rights check inside fetchShotMedia.
@@ -475,6 +475,9 @@ export async function chapterMedia(o) {
   const workers = Math.max(1, o.concurrency ?? 1);
   const clock = o.clock ?? (() => Date.now());
   const t0 = clock();
+  // M2: the whole picture stage has one hard budget (default 25 min). Past it nothing is searched live: what the first pass found
+  // is used, every other shot is left to the bank, a graphic or a held picture, and the film goes on (run 48519607505 died at 200 min).
+  const budgetMs = o.pictureBudgetMs ?? 25 * 60_000;
   const say = (/** @type {string} */ code, /** @type {Record<string, any>} */ p) => { try { o.log?.(msg(code, p).en); } catch { /* a log line never stops a film */ } };
   const minutes = () => Math.max(0, Math.round((clock() - t0) / 60_000));
   /** Counts a finished shot; a line every 10 shots and at the end. @param {string} pass @param {{ done: number }} c */
@@ -485,9 +488,9 @@ export async function chapterMedia(o) {
   /** @type {any} */ (beat)?.unref?.();
   try {
     if (workers > 1) {
-      const warm = makeOne({ history: createUseHistory(), shots: [], pools: new Map(), cache, maxWaitMs: 300_000, reachable });
+      const warm = makeOne({ history: createUseHistory(), shots: [], pools: new Map(), cache, maxWaitMs: 30_000, cacheOnly: () => clock() - t0 > budgetMs, reachable });
       const counter = { done: 0 };
-      const budget = o.warmBudgetMs ?? 20 * 60_000;
+      const budget = o.warmBudgetMs ?? Math.round(budgetMs * 0.8);
       let stopped = false;
       state.pass = "warm";
       await runPool(list, workers, async (shot, at) => {
@@ -499,7 +502,7 @@ export async function chapterMedia(o) {
     }
     const real = { done: 0 };
     state.pass = "film-order"; state.done = 0;
-    const one = makeOne({ history, shots, pools, cache: workers > 1 ? cache : undefined, maxWaitMs: o.maxWaitMs, reachable: workers > 1 ? reachable : o.reachable });
+    const one = makeOne({ history, shots, pools, cache: workers > 1 ? cache : undefined, maxWaitMs: o.maxWaitMs, cacheOnly: () => clock() - t0 > budgetMs, reachable: workers > 1 ? reachable : o.reachable });
     await runPool(list, 1, async (shot, at) => { await one(shot, at); progress("film-order", real); state.done = real.done; });
   } finally {
     if (beat) clearInterval(beat);

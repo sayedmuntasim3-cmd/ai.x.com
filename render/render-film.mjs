@@ -39,7 +39,7 @@ import { emptyStretches, parseSamples } from "./visual-audit.mjs";
 import { attachMoments, momentSounds, planMoments } from "../engine/src/voice-moments.mjs";
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { createWriteStream, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
 import { cpus } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { SOUND_STORY, actGainExpression, soundGate, soundLine, soundScore, soundStory } from "../engine/src/sound-score.mjs";
@@ -350,17 +350,55 @@ async function downloadClip(url, dir) {
         // An archive master of several GB (seen: 3.6 GB) takes many minutes and cannot be held: a text card stands in at once.
         const bytes = Number(res.headers.get("content-length"));
         if (bytes > MAX_CLIP_BYTES) { await res.body?.cancel(); lastError = new Error(`the file is ${Math.round(bytes / 1e6)} MB, over the ${MAX_CLIP_BYTES / 1e6} MB limit`); break; }
-        writeFileSync(file + ".part", Buffer.from(await res.arrayBuffer()));
+        // M4: an error page saved under a picture's name is not a picture; the file is streamed to disk with a size cap
+        // (a server that sends no length is cut at the cap too), never held whole in memory.
+        const type = notMediaType(res.headers.get("content-type"));
+        if (type) { await res.body?.cancel(); lastError = new Error(`the server answered ${type}, not a picture or clip`); break; }
+        await streamToFile(res, file + ".part", MAX_CLIP_BYTES);
         renameSync(file + ".part", file);
         return file;
       } catch (error) {
         lastError = error;
+        if (/** @type {any} */ (error)?.fatal) break;
         const wait = /** @type {any} */ (error)?.wait ?? 2 ** attempt;
         await new Promise((r) => setTimeout(r, wait * 1000));
       }
     }
     throw lastError;
   });
+}
+
+/** M4: a content type that can never be a picture or a clip (an error page, JSON, XML); empty when it may be one. @param {string | null} v */
+export function notMediaType(v) {
+  const t = String(v ?? "").split(";")[0].trim().toLowerCase();
+  return /^(text\/|application\/(json|xml|xhtml\+xml|javascript))/.test(t) ? t : "";
+}
+
+/**
+ * M4: write a response body to a file as it arrives; over `cap` bytes the file is removed and it throws.
+ * @param {Response} res @param {string} file @param {number} cap
+ */
+export async function streamToFile(res, file, cap) {
+  if (!res.body) throw new Error("the answer has no body");
+  const out = createWriteStream(file);
+  out.on("error", () => {});
+  let n = 0;
+  try {
+    const reader = res.body.getReader();
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      n += value.length;
+      if (n > cap) { await reader.cancel(); throw Object.assign(new Error(`the file is over the ${cap / 1e6} MB limit`), { fatal: true }); }
+      if (!out.write(value)) await new Promise((r) => out.once("drain", r));
+    }
+    await new Promise((r, j) => { out.once("error", j); out.end(r); });
+    return n;
+  } catch (e) {
+    await new Promise((r) => { out.once("close", r); out.destroy(); });
+    try { unlinkSync(file); } catch { /* nothing to remove */ }
+    throw e;
+  }
 }
 
 /** Archives ask for a User-Agent that names the tool (Wikimedia answers 429 to anonymous bulk downloads). */
