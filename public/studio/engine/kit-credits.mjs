@@ -43,7 +43,7 @@ export function pictureSources(licences) {
 
 /** Pictures on screen that an owner's AI illustration made (their ids or urls carry "owner-ai-"). @param {any[]} video timeline.video */
 export function aiPictures(video) {
-  return (video ?? []).filter((v) => /owner-ai-/.test(`${v?.id ?? ""} ${v?.url ?? ""} ${v?.sourcePageUrl ?? ""}`)).length;
+  return (video ?? []).filter((v) => v && (v.ai === true || v.aiGenerated === true || /owner-ai-/.test(`${v.id ?? ""} ${v.url ?? ""} ${v.sourcePageUrl ?? ""}`))).length;
 }
 
 /**
