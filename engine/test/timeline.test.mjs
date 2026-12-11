@@ -324,6 +324,10 @@ test("W12: a voiceover film's scenes with no MUS field keep the score playing (n
   assert.deepEqual(plain.music.map((m) => [m.cue, m.start, m.end]), [["M01", 8, 12]], "without the option the old behaviour stands");
   const carried = buildTimeline({ chapters: [{ id: "C1", markdown: md }], carryMusic: true });
   assert.deepEqual(carried.music.map((m) => [m.cue, m.start, m.end]), [["M01", 0, 16]], "the opening and the next scene are covered; none is a stop; nothing resumes after it");
+
+  const stoppedBeforeCue = [line(1, ""), line(2, " | MUS: none"), line(3, " | MUS: M01"), line(4, "")].join("\n");
+  const afterStop = buildTimeline({ chapters: [{ id: "C1", markdown: stoppedBeforeCue }], carryMusic: true });
+  assert.deepEqual(afterStop.music.map((m) => [m.cue, m.start, m.end]), [["M01", 8, 16]], "an explicit opening silence is not backfilled by a later first cue");
 });
 
 test("W12: designed moments get a loud cue only for a title, chapter, map, chart or counter; a name or kinetic line gets a soft click", async () => {
