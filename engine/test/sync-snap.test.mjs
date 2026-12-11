@@ -32,3 +32,11 @@ test("a move that would leave a shot under a second is refused", () => {
   const r = snapShots([{ id: "A", type: "live-video", start: 0, end: 0.8 }, { id: "B", type: "live-video", start: 0.8, end: 5 }], [{ text: "x", start: 0.4, end: 0.5 }]);
   assert.equal(r.moved, 0);
 });
+
+test("W12: a number said twice snaps its card to the nearest saying, not the first in the film (Hyatt '114' at 17 s and 281 s)", () => {
+  const words = [{ text: "114", start: 17, end: 17.4 }, ...Array.from({ length: 6 }, (_, i) => ({ text: "w", start: 100 + i, end: 100.5 + i })), { text: "114", start: 281.16, end: 281.6 }];
+  const shots = [{ id: "a", start: 0, end: 280, type: "image" }, { id: "b", start: 280, end: 285.5, type: "card", text: "114 people" }];
+  const r = snapShots(shots, words);
+  assert.equal(r.shots[1].start, 281.16);
+  assert.equal(r.numbersMoved, 1);
+});

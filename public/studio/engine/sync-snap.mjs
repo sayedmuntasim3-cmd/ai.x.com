@@ -38,7 +38,7 @@ export function snapShots(shots, wordsIn, o = {}) {
     const s = out[i];
     const value = NUMBER_CARD_TYPES.has(String(s.type)) || s.counter ? numberOf(String(s.text ?? s.counter?.text ?? s.subject ?? "")) : null;
     if (value !== null && value !== undefined) {
-      const said = numberSpokenAt(value, words);
+      const said = numberSpokenAt(value, words, Number(s.start));
       if (said !== null && said !== undefined && Math.abs(said - Number(s.start)) > SYNC.withinSeconds && said > Number(s.start) && said < Number(s.end) - 0.3) {
         if (move(i, said)) { numbersMoved += 1; moved += 1; }
         continue;

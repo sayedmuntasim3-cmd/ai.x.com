@@ -316,3 +316,12 @@ test("attachSpares: a picture shot carries its own other ranked pictures, never 
   assert.equal(video[0].spares[0].licence, "PD");
   assert.equal(video[1].spares, undefined);
 });
+
+test("W12: a voiceover film's scenes with no MUS field keep the score playing (no silent opening); 'none' is still silence", () => {
+  const line = (/** @type {number} */ i, /** @type {string} */ mus) => `**SC000${i}** | 0:00:${String((i - 1) * 4).padStart(2, "0")}-0:00:${String(i * 4).padStart(2, "0")} | C1 | b | E | C01 | NARR: One two three four. | W 4/4 | ANCHOR: x | SHOTS: (1) R3 mill | MOTION: 1.05x push | LOOK: L${mus}`;
+  const md = [line(1, ""), line(2, ""), line(3, " | MUS: M01"), line(4, ""), line(5, " | MUS: none"), line(6, "")].join("\n");
+  const plain = buildTimeline({ chapters: [{ id: "C1", markdown: md }] });
+  assert.deepEqual(plain.music.map((m) => [m.cue, m.start, m.end]), [["M01", 8, 12]], "without the option the old behaviour stands");
+  const carried = buildTimeline({ chapters: [{ id: "C1", markdown: md }], carryMusic: true });
+  assert.deepEqual(carried.music.map((m) => [m.cue, m.start, m.end]), [["M01", 0, 16]], "the opening and the next scene are covered; none is a stop; nothing resumes after it");
+});

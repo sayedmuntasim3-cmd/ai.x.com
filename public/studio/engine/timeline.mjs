@@ -645,8 +645,9 @@ export function fitToVoice(chapters, voice) {
 }
 
 /**
- * @param {{ chapters: { id: string, markdown: string, media?: ChapterMedia | null, title?: string, edit?: import("./edit-director.mjs").EditPlan | null, candidates?: any }[], width?: number, height?: number, fps?: number, voice?: Record<string, { durationSeconds: number, alignment?: Parameters<typeof wordsFromAlignment>[0] }>, look?: FilmLook, autoSound?: boolean, pacing?: boolean, fitVoice?: boolean, motionProfile?: import("./motion.mjs").MotionProfile, motionLevel?: string, variety?: boolean, fillGraphic?: (text: string, seg: any) => { template: string, data: any } | null, mapPoint?: { lat: number, lon: number, label?: string } | null, topic?: any }} o
+ * @param {{ chapters: { id: string, markdown: string, media?: ChapterMedia | null, title?: string, edit?: import("./edit-director.mjs").EditPlan | null, candidates?: any }[], width?: number, height?: number, fps?: number, voice?: Record<string, { durationSeconds: number, alignment?: Parameters<typeof wordsFromAlignment>[0] }>, look?: FilmLook, autoSound?: boolean, carryMusic?: boolean, pacing?: boolean, fitVoice?: boolean, motionProfile?: import("./motion.mjs").MotionProfile, motionLevel?: string, variety?: boolean, fillGraphic?: (text: string, seg: any) => { template: string, data: any } | null, mapPoint?: { lat: number, lon: number, label?: string } | null, topic?: any }} o
  *   motionProfile / motionLevel: the film's motion language and level (motion.mjs; default: general documentary, balanced)
+ *   carryMusic: a scene with no MUS field keeps the previous cue playing (a voiceover film's one bed); "none" still means silence
  *   fitVoice: scene times follow the takes (fitToVoice); false keeps the script's times (a take that runs long is then sped up, at most 15%, and cut)
  * @returns {Timeline}
  */
@@ -663,6 +664,8 @@ export function buildTimeline(o) {
   const captions = [];
   /** @type {MusicSegment[]} */
   const music = [];
+  /** @type {number | null} */
+  let openingFrom = null;
   /** @type {SoundEvent[]} */
   const sfx = [];
   /** @type {string[]} */
@@ -841,7 +844,16 @@ export function buildTimeline(o) {
       }
 
       const cue = sceneMusic(s.fields.MUS ?? "", s.start, s.end);
+      // W12: a voiceover film's score is one bed under the whole voice. A scene whose line carries no MUS field at all
+      // (measured on the real Hyatt film: the first 80 s and four single scenes had none, so the film opened in silence)
+      // keeps the music playing; only an explicit "none" / "drops out" is silence.
+      if (o.carryMusic && !cue && !(s.fields.MUS ?? "").trim()) {
+        const last = music[music.length - 1];
+        if (last && Math.abs(last.end - s.start) < 0.001) last.end = s.end;
+        else if (!last) openingFrom ??= s.start;
+      }
       if (cue) {
+        if (o.carryMusic && openingFrom !== null && !music.length) { cue.start = Math.min(cue.start, openingFrom); }
         const last = music[music.length - 1];
         // The same cue across touching scenes is one continuous segment.
         if (last && last.cue === cue.cue && Math.abs(last.end - cue.start) < 0.001) last.end = cue.end;

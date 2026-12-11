@@ -447,3 +447,25 @@ export function momentSounds(placed) {
     return { token, kind: "hit", scene: "moments", start: p.at, end: Math.round((p.at + (token === "AUTO-WHOOSH" ? 0.55 : 0.18)) * 1000) / 1000 };
   });
 }
+
+/**
+ * W12: a moment's sound obeys the film's own sound rules (engine/src/sound-score.mjs): never within `gap` seconds of another
+ * effect (the film's own hits and the moments already kept), and never on a spoken number. Measured on the real Hyatt
+ * film: 5 moment whooshes broke the 8 s rule and one landed on "70s", so the effects part scored 0/10.
+ * @param {{ token: string, kind: string, start: number, end: number }[]} sounds the moment sounds (momentSounds)
+ * @param {{ start: number, end: number, kind?: string }[]} existing the film's effects already placed
+ * @param {{ start: number, end: number, text: string }[]} words the spoken words with times
+ * @param {number} [gap]
+ */
+export function spaceMomentSounds(sounds, existing, words, gap = 8) {
+  const kept = [];
+  const taken = [...(existing ?? [])].filter((e) => e.kind !== "bed").map((e) => e.start);
+  const numbers = (words ?? []).filter((w) => /\d/.test(String(w.text)));
+  for (const s of [...sounds].sort((a, b) => a.start - b.start)) {
+    if (taken.some((t) => Math.abs(t - s.start) < gap)) continue;
+    if (numbers.some((w) => s.start < w.end && s.end > w.start)) continue;
+    kept.push(s);
+    taken.push(s.start);
+  }
+  return kept;
+}

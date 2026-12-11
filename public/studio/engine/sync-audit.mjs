@@ -75,11 +75,16 @@ export function numberOf(text) {
 /**
  * Where a number is said: the first word that is that number (digits), or the word just before "hundred" /
  * "thousand" when the value is a word count. Null when the film never says it.
- * @param {number} value @param {{ text: string, start: number }[]} words
+ * With `near` (a card's start) the occurrence closest to it is returned, not the first in the film: a number said twice
+ * ("114" at 17 s and again at 281 s on the real Hyatt film) belongs to the card beside it.
+ * @param {number} value @param {{ text: string, start: number }[]} words @param {number} [near]
  */
-export function numberSpokenAt(value, words) {
+export function numberSpokenAt(value, words, near) {
   const asDigits = new Set([String(value), String(value).replace(/\B(?=(\d{3})+(?!\d))/g, ",")]);
-  for (const w of words) if (asDigits.has(w.text)) return w.start;
+  if (Number.isFinite(near)) {
+    const hits = words.filter((w) => asDigits.has(w.text));
+    if (hits.length) return hits.reduce((b, w) => (Math.abs(w.start - /** @type {number} */ (near)) < Math.abs(b.start - /** @type {number} */ (near)) ? w : b)).start;
+  } else for (const w of words) if (asDigits.has(w.text)) return w.start;
   // "sixteen hundred" for 1600 and "two thousand" for 2000: the leading number word, scaled by the next one.
   for (let i = 0; i < words.length; i += 1) {
     const n = NUMBER_WORDS[/** @type {keyof typeof NUMBER_WORDS} */ (words[i].text)];
@@ -122,7 +127,7 @@ export function syncAudit(o) {
     const text = String(s?.text ?? s?.counter?.text ?? s?.subject ?? "");
     const value = numberOf(text);
     if (value === null) continue;
-    const saidAt = numberSpokenAt(value, words);
+    const saidAt = numberSpokenAt(value, words, Number(s?.start));
     const cardAt = Number(s?.start);
     numbers.push({ id: String(s?.id ?? ""), value, cardAt, saidAt, off: saidAt === null || !Number.isFinite(cardAt) ? null : Math.round(Math.abs(cardAt - saidAt) * 1000) / 1000 });
   }
