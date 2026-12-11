@@ -26,6 +26,8 @@ export const EXTRA_FILES = Object.freeze({
   "packaging.json": { type: "application/json; charset=utf-8", max: 400_000 },
   "film.srt": { type: "application/x-subrip; charset=utf-8", max: 2_000_000 },
   "boss-review.md": { type: "text/markdown; charset=utf-8", max: 400_000 },
+  "voice-coach.md": { type: "text/markdown; charset=utf-8", max: 100_000 },
+  "voice-coach.json": { type: "application/json; charset=utf-8", max: 100_000 },
   "research-crew.json": { type: "application/json; charset=utf-8", max: 400_000 },
   "delivery.json": { type: "application/json; charset=utf-8", max: 100_000 },
   // BIG-8 part 3: the predicted holding curve every 5 s, and where the film stands against the floor.
