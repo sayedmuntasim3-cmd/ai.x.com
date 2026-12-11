@@ -61,7 +61,7 @@ import { repairEmptyShots, emptyShots, spokenOver, plainCardShare } from "../eng
 import { PACK_MECH } from "./graphics/pack-mechanism.mjs";
 import { designFill, capMechanisms } from "./design-fill.mjs";
 import { wholeCardText } from "../engine/src/card-text.mjs";
-import { splitLongShots, beatSplit } from "../engine/src/split-shots.mjs";
+import { splitLongShots, beatSplit, holdPictureOverCards } from "../engine/src/split-shots.mjs";
 import { bestWindow, probeClipWindow, safeClipWindow } from "./clip-probe.mjs";
 import { clipsLine, footageUse } from "../engine/src/footage-variety.mjs";
 import { slateShare } from "../engine/src/clip-black.mjs";
@@ -697,7 +697,7 @@ export async function guardTimeline(t, o) {
   const presetOf = t.video.map((/** @type {any} */ v) => v.graphic?.preset).find((/** @type {any} */ p) => p && p in PACK_MECH);
   const mech = presetOf ? { preset: String(presetOf), words: /** @type {any} */ (PACK_MECH)[presetOf].words } : null;
   const bankFile = o.bank ?? [];
-  const repairOpts = { bad, noReturns: true, extra: bankFile, ...(o.lock ? { accept: (/** @type {any} */ c) => topicLocked(c, o.lock ?? null).ok } : {}), captions: t.captions, mech, title: String(t.title ?? "") };
+  const repairOpts = { bad, noReturns: true, yieldPlain: bankFile.length > 0, extra: bankFile, ...(o.lock ? { accept: (/** @type {any} */ c) => topicLocked(c, o.lock ?? null).ok } : {}), captions: t.captions, mech, title: String(t.title ?? "") };
   const fixed = repairEmptyShots(t.video, repairOpts);
   const sum = { unusablePictures: bad.size - lockOff.length, offTopicPictures: lockOff.length, emptyBefore: fixed.before, emptyAfter: fixed.after, returnsBefore: fixed.returnsBefore, returnsAfter: fixed.returnsAfter, repaired: fixed.to };
   /** @type {any} */ (t).blankShots = sum;
@@ -708,10 +708,14 @@ export async function guardTimeline(t, o) {
   { const cap = capMechanisms(t.video); if (cap.demoted.length) { repairEmptyShots(t.video, repairOpts); log(`Mechanisms: ${cap.demoted.length} repeat(s) of a drawing given another picture (${[...new Set(cap.demoted.map((d) => d.preset))].join(", ")}); uses now ${JSON.stringify(cap.uses)}.`); /** @type {any} */ (sum).mechanismRepeatsReplaced = cap.demoted.length; } }
   if (drawn.designed.length) log(`Design fill: ${drawn.designed.length} text card(s) became designed graphics (${[...new Set(drawn.designed.map((d) => d.template))].join(", ")}).`);
   /** @type {any} */ (sum).designFilled = drawn.designed.length;
+  // A beat with no picture of its own holds the picture just before it in a new framing and move, before it becomes a typed sentence.
+  { const hp = holdPictureOverCards(t.video); if (hp.held.length) { log(`Held pictures: ${hp.held.length} text card(s) now hold the picture before them (${hp.held.slice(0, 4).map((h) => `${h.id}<-${h.from}`).join(", ")}).`); /** @type {any} */ (sum).cardsHeldOverPicture = hp.held.length; } }
   // A text card shows a whole phrase, never a cut piece of a sentence ("rods were arranged. Let's start with The").
   const whole = wholeCardText(t.video, t.captions);
   if (whole.fixed.length) log(`Card text: ${whole.fixed.length} cut fragment(s) now show the whole phrase (${whole.fixed.slice(0, 3).map((f) => `${f.id}: "${f.to.slice(0, 50)}"`).join("; ")}).`);
   /** @type {any} */ (sum).cardTextFixed = whole.fixed.length;
+  if (whole.merged.length) log(`Card text: ${whole.merged.length} duplicate card(s) in a row merged into one held card (${whole.merged.slice(0, 4).map((m) => m.id).join(", ")}).`);
+  /** @type {any} */ (sum).cardsMerged = whole.merged.length;
   // The beats: a still held longer than ~6 s is cut into parts of the same picture (each its own move), then the visual editor gives every part
   // its own framing or document line. Footage and designed moments are not split.
   { const bs = beatSplit(t.video, { fps: t.fps, captions: t.captions }); if (bs.split.length) { t.video.splice(0, t.video.length, ...bs.video); log(`Beats: ${bs.split.length} held picture(s) cut into ${bs.split.reduce((n, x) => n + x.parts, 0)} parts (${bs.split.slice(0, 3).map((x) => `${x.id}x${x.parts}`).join(", ")}).`); /** @type {any} */ (sum).beatsSplit = bs.split.length; } }

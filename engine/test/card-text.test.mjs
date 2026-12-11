@@ -31,3 +31,17 @@ test("wholeCardText fixes only plain text cards and leaves graphics alone", () =
   assert.equal(video[2].text, "were arranged");
   assert.ok(wordsOf([{ start: 0, end: 1, text: "a b" }]).length === 2);
 });
+
+test("two cards in a row that widen to the same sentence become one held card", () => {
+  const WORDS2 = [...w("It is still one of the deadliest failures ever."), ...w("Then came the inquiry.", 6)];
+  const video = [
+    { id: "A", type: "card", start: 0.4, end: 1.4, frames: 30, text: "It is still one" },
+    { id: "B", type: "card", start: 2.0, end: 3.4, frames: 30, text: "deadliest failures ever." },
+    { id: "C", type: "card", start: 6.2, end: 7.2, frames: 30, text: "Then came the inquiry." },
+  ];
+  const r = wholeCardText(video, [{ start: 0, end: 8, text: "x", words: WORDS2 }]);
+  assert.deepEqual(r.merged, [{ id: "B", into: "A" }]);
+  assert.equal(video.length, 2);
+  assert.equal(video[0].end, 3.4);
+  assert.equal(video[0].frames, 60);
+});

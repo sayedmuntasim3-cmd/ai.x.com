@@ -32,11 +32,16 @@ export function topicWords(s) {
   return [...new Set(String(s ?? "").toLowerCase().replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter((w) => w.length > 2 && !STOP.has(w)))];
 }
 
+/** A "quote" card whose text is the narrator's own sentence, not a quotation (no quotation marks): plain text for the fill and for the card gate. @param {any} v */
+export function plainQuote(v) {
+  return Boolean(v && v.type === "card" && String(v.shotType) === "quote" && !v.graphic && !/["“”]/.test(String(v.text ?? "")));
+}
+
 /** @param {any} v a timeline shot @returns {boolean} true when the shot has a designed graphic or words of its own */
 function hasContent(v) {
   // A designed moment (diagram, timeline, stat, date, document, map, chart, title) is content even before its words are set: the bank
   // fill must never overwrite it with a scan (Hyatt run 48670780051 lost its rod and box-beam animations to report pages).
-  return Boolean(String(v.text ?? "").trim() || v.graphic || v.map || v.chart || v.split?.length || v.counter || v.highlight || (v.type === "card" && EARNED.has(String(v.shotType))));
+  return Boolean(String(v.text ?? "").trim() || v.graphic || v.map || v.chart || v.split?.length || v.counter || v.highlight || (v.type === "card" && EARNED.has(String(v.shotType)) && !plainQuote(v)));
 }
 
 /**
@@ -113,11 +118,14 @@ function repairOnce(video, o) {
   const minOverlap = o.minOverlap ?? 1;
   const before = emptyShots(video, bad);
   const returns = o.noReturns ? returnsInWindow(video, window, bad) : [];
+  // yieldPlain: a card that is only the narrator's own sentence typed on screen (a kinetic or quote card) is not a picture: it yields to a bank
+  // picture when one fits (Hyatt run 48729529211: 67 of 116 shots were such cards and the fill, which took only empty cards, never touched them).
+  const plainText = o.yieldPlain ? video.filter((/** @type {any} */ v) => v && v.type === "card" && String(v.text ?? "").trim() && !v.graphic && !v.counter && !v.map && !v.chart && !v.split?.length && !v.highlight && !v.chapterTitle && (!EARNED.has(String(v.shotType)) || plainQuote(v))).map((/** @type {any} */ v) => String(v.id)) : [];
   /** @type {{ id: string, to: string, url?: string }[]} */
   const changes = [];
   // W13: `force` = shots the visual editor wants another picture for (never turned into a card); `refuse(url)` = pictures not to offer (full text pages).
   const force = o.force instanceof Set ? o.force : new Set(o.force ?? []);
-  const worst = new Set([...before, ...returns, ...force]);
+  const worst = new Set([...before, ...returns, ...force, ...plainText]);
   const picture = (/** @type {any} */ v) => v.type === "clip" && v.url && !bad.has(String(v.url));
   // The bank: every distinct usable picture the film already holds, with the words that describe it.
   /** @type {Map<string, any>} */
@@ -173,6 +181,8 @@ function repairOnce(video, o) {
       }
     }
     if (done) continue;
+    // A plain text card that no picture could replace stays as it is (its whole sentence), for the design fill to draw if its words allow.
+    if (plainText.includes(String(v.id)) && !before.includes(String(v.id)) && !returns.includes(String(v.id)) && !force.has(String(v.id))) continue;
     if (force.has(String(v.id)) && !before.includes(String(v.id)) && !returns.includes(String(v.id))) continue; // W13: nothing better to show: it stays as it is
     // 3. the topic's mechanism diagram, when this line talks about the mechanism and no diagram ran in the last 25 s
     const words = topicWords(said);
@@ -207,6 +217,6 @@ const EARNED = new Set(["title", "quote", "stat", "timeline", "diagram", "docume
  */
 export function plainCardShare(video) {
   const shots = (video ?? []).filter((v) => v && v.type !== "black");
-  const plain = shots.filter((v) => v.type === "card" && !v.graphic && !v.counter && !v.map && !v.chart && !v.split?.length && !v.highlight && !EARNED.has(String(v.shotType))).length;
+  const plain = shots.filter((v) => v.type === "card" && !v.graphic && !v.counter && !v.map && !v.chart && !v.split?.length && !v.highlight && (!EARNED.has(String(v.shotType)) || plainQuote(v))).length;
   return { plain, total: shots.length, share: shots.length ? Math.round((plain / shots.length) * 1000) / 1000 : 0 };
 }
