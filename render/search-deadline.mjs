@@ -18,7 +18,8 @@ export const SEARCH_PHASE_MINUTES = 25;
 export function searchPhaseMs(env = {}) {
   const raw = env.ZUPONA_SEARCH_PHASE_MINUTES;
   const minutes = raw === undefined || raw === "" ? SEARCH_PHASE_MINUTES : Number(raw);
-  if (!Number.isFinite(minutes) || minutes <= 0) return Infinity;
+  if (!Number.isFinite(minutes)) return SEARCH_PHASE_MINUTES * 60_000;
+  if (minutes <= 0) return Infinity;
   return minutes * 60_000;
 }
 
@@ -30,6 +31,6 @@ export function searchPhaseMs(env = {}) {
  * @returns {{ providers: P[], late: boolean }}
  */
 export function providersForNow(providers, t) {
-  if (!(t.now > t.deadline)) return { providers, late: false };
+  if (t.now < t.deadline) return { providers, late: false };
   return { providers: providers.filter((p) => p.id === "topic-bank"), late: true };
 }
