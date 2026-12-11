@@ -35,7 +35,7 @@ const clip = (s, n) => (s.length > n ? s.slice(0, n - 1).replace(/\s+\S*$/, "") 
 /**
  * Title, description, chapters and tags for the upload, from the film's own words and structure.
  * Chapters follow YouTube's rules: the first at 0:00, at least three, each at least 10 seconds long.
- * @param {{ headings?: Record<string, string> | null, topic?: string, scenes: { sc: string, start: number, end: number, narration: string, words?: any[] }[], structure?: any, durationSeconds?: number, sources?: any[], music?: any[], sponsoredBy?: string, shots?: any[], script?: string, market?: any }} o
+ * @param {{ aiIllustrationsMax?: number, headings?: Record<string, string> | null, topic?: string, scenes: { sc: string, start: number, end: number, narration: string, words?: any[] }[], structure?: any, durationSeconds?: number, sources?: any[], music?: any[], sponsoredBy?: string, shots?: any[], script?: string, market?: any }} o
  */
 export function packagingPack(o) {
   const sections = (o.structure?.sections ?? []).filter((/** @type {any} */ s) => Number.isFinite(s.start));
@@ -92,7 +92,9 @@ export function packagingPack(o) {
     // The niche market ledger (engine/data/niche-market.json): five titles of 60 characters or fewer, end screen, pair check.
     market: o.market,
     // The owner's Drive library: AI illustrations on screen need YouTube's altered/synthetic disclosure (owner-library.mjs).
-    aiIllustrations: aiPictureCount(o.shots),
+    // The photo-poor strategy (engine/src/photo-poor.mjs) may add tagged AI illustrations at render, at most 30 % of the shots: the disclosure covers that ceiling.
+    aiIllustrations: Math.max(aiPictureCount(o.shots), Number(o.aiIllustrationsMax) || 0),
+    aiIllustrationsUpTo: (Number(o.aiIllustrationsMax) || 0) > aiPictureCount(o.shots),
   });
   // Safe for YouTube and advertisers (engine/src/film-safety.mjs): advice with timecodes, never an edit of his words.
   const safety = safetyAdvice(o.scenes, { entities: o.structure?.entities ?? [], living: true });
@@ -131,7 +133,7 @@ export async function voicePanel(o) {
 
 /**
  * Everything the crew does on a voiceover film's words and plan, as one report.
- * @param {{ scenes: any[], structure: any, shots: any[], market?: any, picks?: any[], topic?: string, brain?: any, storyPlace?: (shots: any[], lines: any[]) => any, pictureMatch?: (plan: any[], o?: any) => any, pictures?: { plan?: any[], graphics?: any[] }, targets?: any, durationSeconds?: number, music?: any[], now?: Date }} o
+ * @param {{ aiIllustrationsMax?: number, scenes: any[], structure: any, shots: any[], market?: any, picks?: any[], topic?: string, brain?: any, storyPlace?: (shots: any[], lines: any[]) => any, pictureMatch?: (plan: any[], o?: any) => any, pictures?: { plan?: any[], graphics?: any[] }, targets?: any, durationSeconds?: number, music?: any[], now?: Date }} o
  */
 export async function runVoiceCrew(o) {
   const script = runScriptAgents(o.scenes, { now: o.now });
@@ -140,7 +142,7 @@ export async function runVoiceCrew(o) {
   const picture = o.pictureMatch && o.pictures?.plan?.length ? o.pictureMatch(o.pictures.plan, { topic: o.topic, targets: o.targets }) : null;
   // Written chapter headings (engine/src/chapter-headings.mjs): the free brain's, or the deterministic fallback inside the kit.
   const headings = await askHeadings(o.brain, (o.structure?.sections ?? []).filter((/** @type {any} */ x) => Number.isFinite(x.start)).map((/** @type {any} */ x) => ({ at: x.start, opening: x.opening, keywords: x.keywords })), { topic: o.topic });
-  const pack = packagingPack({ topic: o.topic, scenes: o.scenes, structure: o.structure, durationSeconds: o.durationSeconds, music: o.music, market: o.market, headings });
+  const pack = packagingPack({ topic: o.topic, scenes: o.scenes, structure: o.structure, durationSeconds: o.durationSeconds, music: o.music, market: o.market, headings, aiIllustrationsMax: o.aiIllustrationsMax });
   const panel = await voicePanel({ brain: o.brain, scenes: o.scenes, shots: o.shots, topic: o.topic });
   const total = o.durationSeconds ?? (o.scenes.length ? o.scenes[o.scenes.length - 1].end : 0);
   const short = total < 180;

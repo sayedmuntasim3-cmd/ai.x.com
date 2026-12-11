@@ -208,7 +208,7 @@ export function pinnedComment(topic, entities) {
 /**
  * The description: two hook lines, a summary, the chapters, the sources by domain and title, the
  * attribution, the AI disclosure and the client's call to action slot.
- * @param {{ hook: { line1: string, line2: string }, chapters: { stamp: string, title: string }[], sources?: { title?: string, url?: string, domain?: string, licence?: string }[], music?: { title?: string, creator?: string, licence?: string, attribution?: string }[], aiDisclosure?: boolean, aiIllustrations?: number, cta?: string, advice?: string[] }} o
+ * @param {{ hook: { line1: string, line2: string }, chapters: { stamp: string, title: string }[], sources?: { title?: string, url?: string, domain?: string, licence?: string }[], music?: { title?: string, creator?: string, licence?: string, attribution?: string }[], aiDisclosure?: boolean, aiIllustrations?: number, aiIllustrationsUpTo?: boolean, cta?: string, advice?: string[] }} o
  */
 export function descriptionFor(o) {
   /** @type {string[]} */
@@ -234,7 +234,7 @@ export function descriptionFor(o) {
     lines.push("");
   }
   lines.push("Pictures: free-licence archives, each credited in the film's report (CC BY items were modified where the grade and the cut changed them).");
-  if ((o.aiIllustrations ?? 0) > 0) lines.push("", `Altered or synthetic content: ${o.aiIllustrations} illustration shot(s) in this film are AI-generated reconstructions, not archival photographs. The voice is the owner's own recording.`);
+  if ((o.aiIllustrations ?? 0) > 0) lines.push("", `Altered or synthetic content: ${o.aiIllustrationsUpTo ? "up to " : ""}${o.aiIllustrations} illustration shot(s) in this film are AI-generated reconstructions, not archival photographs. The voice is the owner's own recording.`);
   else if (o.aiDisclosure) lines.push("", "This film's voice is the owner's own recording; pictures are archival. Any synthetic element is labelled.");
   if (o.cta) lines.push("", clip(o.cta, 200));
   for (const a of o.advice ?? []) lines.push("", a);
@@ -304,7 +304,7 @@ export function pairTitles(titles, thumbnails) {
  *   sources?: { title?: string, url?: string, domain?: string, licence?: string }[],
  *   music?: { title?: string, creator?: string, licence?: string, attribution?: string }[],
  *   thumbWords?: string[], titleForThumbs?: string, thumbnailBriefs?: any[], cta?: string,
- *   advice?: string[], aiDisclosure?: boolean, aiIllustrations?: number, educational?: boolean, medical?: boolean, sponsoredBy?: string,
+ *   advice?: string[], aiDisclosure?: boolean, aiIllustrations?: number, aiIllustrationsUpTo?: boolean, educational?: boolean, medical?: boolean, sponsoredBy?: string,
  *   formulas?: Record<string, number> | null, minutesPerChapter?: number | null, headings?: Record<string, string> | null, market?: any,
  * }} o `formulas` and `minutesPerChapter` are the craft ledger's targets (CRAFT_TARGETS): the winners' title
  * patterns and their chapter cadence, so the upload follows the niche's best films instead of a guess.
@@ -335,7 +335,7 @@ export function uploadKit(o) {
   const cleanest = shortlist?.titles.map((t, i) => ({ t, i, bad: pairCheck(t.title, thumbnails).rows.filter((r) => !r.ok).length })).sort((a, b) => a.bad - b.bad || a.i - b.i)[0];
   const title = cleanest?.t.title ?? ranked.titles[0] ?? clip(topic, KIT.titleMaxChars);
   const ending = o.market ? endScreen({ durationSeconds: total, topic, market: o.market }) : null;
-  const description0 = descriptionFor({ hook, chapters, sources: o.sources, music: o.music, aiDisclosure: o.aiDisclosure !== false, aiIllustrations: o.aiIllustrations, cta: o.cta, advice });
+  const description0 = descriptionFor({ hook, chapters, sources: o.sources, music: o.music, aiDisclosure: o.aiDisclosure !== false, aiIllustrations: o.aiIllustrations, aiIllustrationsUpTo: o.aiIllustrationsUpTo, cta: o.cta, advice });
   const description = ending?.descriptionLine ? `${description0}\n\n${ending.descriptionLine}` : description0;
   const contract = titleContract(title, opening);
   const checks = [

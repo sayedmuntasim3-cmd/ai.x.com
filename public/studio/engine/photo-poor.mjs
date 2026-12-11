@@ -1,0 +1,108 @@
+/**
+ * The photo-poor topic strategy (W13). Pure (browser + Node): no disk, no network.
+ *
+ * Many disasters have almost no free real photographs (Hyatt: 0 real event photos, 46 report figures, 354 owner AI
+ * illustrations). The top channels still look cinematic. For every scene the picture is chosen in this order:
+ *   real archive photo > report figure (a document: paper move, highlight) > mechanism (3D/2D) > map / route > owner AI illustration > kinetic type.
+ * Variety is a rule on top of the ladder: never 3 shots of one kind in a row; AI illustrations at most 30 % of the film and never
+ * for a line that makes a claim about a real person or a specific fact (a number, a date, a name, a quote).
+ * An AI illustration is tagged (`ai: true`), carries the chip "Illustration", is counted for the upload kit's disclosure and is
+ * never shown as a real record. Cards of Pack D (card share) and motion (W8) are not touched here: only a plain kinetic card
+ * may give way to a picture, never the other way round.
+ */
+
+export const LADDER = Object.freeze(["photo", "figure", "mechanism", "map", "ai", "kinetic"]);
+export const STRATEGY_RULE = Object.freeze({ maxRun: 2, aiShareMax: 0.3, repeatSeconds: 60, aiChip: "Illustration" });
+
+/** @param {any} v @returns {"photo" | "figure" | "mechanism" | "map" | "ai" | "kinetic" | "graphic" | "black"} */
+export function strategyKind(v) {
+  if (!v || v.type === "black") return "black";
+  if (v.ai === true || v.aiGenerated === true || /owner-ai-/.test(String(v.url ?? ""))) return "ai";
+  if (v.map) return "map";
+  if (v.graphic?.template === "mechanism" || v.shotType === "diagram" || v.kit || /^(mechanism|3d)/i.test(String(v.graphic?.template ?? ""))) return "mechanism";
+  if (v.type === "card") {
+    if (v.shotType === "document" || v.graphic?.template === "document") return "figure";
+    if (v.graphic || v.chart || v.counter || v.split?.length || v.highlight) return "graphic";
+    return "kinetic";
+  }
+  if (/^figure\b|\bfig\.? ?\d|\b(nist|nbs)\b|report/i.test(String(v.sourceTitle ?? ""))) return "figure";
+  return "photo";
+}
+
+/** A line that makes a claim about a real person or a specific fact: no AI illustration may stand for it. @param {string} text @param {string[]} [people] */
+export function claimsFact(text, people = []) {
+  const t = String(text ?? "");
+  if (/\d/.test(t) || /["“”]/.test(t)) return true;
+  if (/\b(killed|died|dead|victims?|injured|survivors?|fatal\w*|blamed|negligen\w*|guilty|convicted|licen[sc]e)\b/i.test(t)) return true;
+  if (/\b(mr|mrs|ms|dr|engineer|inspector|captain|president|mayor)\.?\s+[A-Z]/.test(t)) return true;
+  const lower = t.toLowerCase();
+  return people.some((p) => p && lower.includes(String(p).toLowerCase()));
+}
+
+/**
+ * What the film looks like by kind, the longest same-kind run and the plain cards.
+ * @param {any[]} video
+ */
+export function strategyMeasure(video) {
+  const shots = (video ?? []).filter((v) => v && v.type !== "black");
+  /** @type {Record<string, number>} */ const count = {};
+  let longest = 0, run = 0, prev = "";
+  for (const v of shots) { const k = strategyKind(v); count[k] = (count[k] ?? 0) + 1; run = k === prev ? run + 1 : 1; prev = k; longest = Math.max(longest, run); }
+  const n = shots.length || 1;
+  /** @type {Record<string, number>} */ const share = {};
+  for (const [k, c] of Object.entries(count)) share[k] = Math.round((c / n) * 1000) / 10;
+  return { shots: shots.length, count, share, longestSameKindRun: longest, plainCards: count.kinetic ?? 0, aiShare: share.ai ?? 0 };
+}
+
+/** Would placing `kind` at index i make a run of 3+ with its neighbours? @param {string[]} kinds @param {number} i @param {string} kind */
+function makesRun(kinds, i, kind) {
+  const at = (/** @type {number} */ j) => (j === i ? kind : kinds[j]);
+  let l = 0, r = 0;
+  while (i - l - 1 >= 0 && at(i - l - 1) === kind) l += 1;
+  while (i + r + 1 < kinds.length && at(i + r + 1) === kind) r += 1;
+  return l + 1 + r > STRATEGY_RULE.maxRun;
+}
+
+/**
+ * Re-choose the pictures of a plan by the ladder and the variety rule. Only a plain kinetic card, or the 3rd+ shot of a run of one
+ * kind, is replaced; a real photo, a figure, a mechanism or a map already in the plan is never taken away.
+ * @param {any[]} video
+ * @param {{ photos?: any[], figures?: any[], ai?: any[], people?: string[], narrationAt?: (a: number, b: number) => string, aiShareMax?: number }} [o]
+ *   figures / ai: candidate pictures `{ url, sourcePageUrl, licence, title }`
+ * @returns {{ video: any[], changes: { id: string, from: string, to: string, url?: string }[], before: ReturnType<typeof strategyMeasure>, after: ReturnType<typeof strategyMeasure> }}
+ */
+export function applyStrategy(video, o = {}) {
+  const out = (video ?? []).map((v) => ({ ...v }));
+  const before = strategyMeasure(out);
+  const kinds = out.map(strategyKind);
+  const live = out.filter((v) => v.type !== "black").length || 1;
+  const aiMax = Math.floor(live * (o.aiShareMax ?? STRATEGY_RULE.aiShareMax));
+  let aiUsed = kinds.filter((k) => k === "ai").length;
+  /** @type {Map<string, number>} */ const lastAt = new Map();
+  for (const v of out) if (v.url) lastAt.set(String(v.url), Math.max(lastAt.get(String(v.url)) ?? -Infinity, Number(v.start)));
+  /** @type {Map<string, number>} */ const used = new Map();
+  const fresh = (/** @type {any} */ p, /** @type {number} */ start) => p?.url && !out.some((x) => x.url === p.url && Math.abs(Number(x.start) - start) < STRATEGY_RULE.repeatSeconds);
+  const pick = (/** @type {any[]} */ list, /** @type {number} */ start) => (list ?? []).filter((p) => fresh(p, start)).sort((a, b) => (used.get(a.url) ?? 0) - (used.get(b.url) ?? 0))[0] ?? null;
+  /** @type {{ id: string, from: string, to: string, url?: string }[]} */ const changes = [];
+  for (let i = 0; i < out.length; i += 1) {
+    const v = out[i], k = kinds[i];
+    const runTooLong = (k === "photo" || k === "figure" || k === "ai") && makesRun(kinds, i, k) && i > 0 && kinds[i - 1] === k && kinds[i - 2] === k;
+    if (!(k === "kinetic" || runTooLong)) continue;
+    const said = o.narrationAt ? o.narrationAt(Number(v.start), Number(v.end)) : String(v.text ?? "");
+    // The ladder, skipping what the plan cannot offer here: photo (the picture step's job), figure, mechanism / map (made by their own steps), then AI, then keep.
+    for (const want of /** @type {const} */ (["photo", "figure", "ai"])) {
+      if (want === k || makesRun(kinds, i, want)) continue;
+      const cand = want === "photo" ? pick(o.photos ?? [], Number(v.start)) : want === "figure" ? pick(o.figures ?? [], Number(v.start)) : (aiUsed < aiMax && !claimsFact(said, o.people) ? pick(o.ai ?? [], Number(v.start)) : null);
+      if (!cand) continue;
+      const base = { type: "clip", url: cand.url, sourcePageUrl: cand.sourcePageUrl ?? null, licence: cand.licence ?? null, sourceTitle: cand.title ?? "", still: true, motion: "push", held: false };
+      for (const f of ["text", "kinetic", "graphic", "split", "highlight", "counter", "chart", "style", "designFill"]) delete v[f];
+      Object.assign(v, base, want === "photo" ? { shotType: "archival-photo" } : want === "figure" ? { shotType: "document", frame: "print", style: "paper" } : { shotType: "reconstruction", ai: true, chip: STRATEGY_RULE.aiChip, aiGenerated: true });
+      if (want === "ai") aiUsed += 1;
+      used.set(cand.url, (used.get(cand.url) ?? 0) + 1);
+      kinds[i] = want;
+      changes.push({ id: String(v.id), from: k, to: want, url: cand.url });
+      break;
+    }
+  }
+  return { video: out, changes, before, after: strategyMeasure(out) };
+}
