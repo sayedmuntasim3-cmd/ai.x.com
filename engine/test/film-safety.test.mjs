@@ -56,3 +56,10 @@ test("a victim's picture is refused, and a privacy note names the people who nee
   assert.match(p.advice, /release/);
   assert.deepEqual(p.names, ["Ramesh Babu"]);
 });
+
+test("safetyAdvice: a named official body that made the finding is not an accusation without a record", () => {
+  const scenes = [{ sc: "S1", start: 0, narration: "The Missouri Licensing Board found the engineers who approved the final drawings guilty of gross negligence." }];
+  assert.equal(safetyAdvice(scenes, { entities: [{ name: "Missouri Licensing Board" }] }).findings.filter((f) => f.code === "defamation-no-finding").length, 0);
+  const bare = [{ sc: "S1", start: 0, narration: "Jack Smith was negligent and corrupt." }];
+  assert.equal(safetyAdvice(bare, {}).findings.filter((f) => f.code === "defamation-no-finding").length, 1);
+});

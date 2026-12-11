@@ -3,6 +3,16 @@
  "niche": "engineering-disasters-megaprojects",
  "builtFrom": "docs/research/data/engineering-reference-videos.json",
  "honesty": "Measured from public view counts of OTHER channels' films. It ranks topics against each other; it never predicts or promises views for the owner's channel. The candidate list is the Boss's opinion (engine/data/niche-topic-seeds.json).",
+ "kitTags": [
+  "engineering disasters",
+  "engineering documentary",
+  "structural failure",
+  "what went wrong",
+  "engineering failure"
+ ],
+ "kitHashtags": [
+  "EngineeringDisasters"
+ ],
  "weights": {
   "demand": 0.35,
   "outlier": 0.25,

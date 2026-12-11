@@ -179,30 +179,41 @@ export function midFilmRehook(scenes, total) {
  * The tags and hashtags of a film: the names it says (people, places, projects) and its topic,
  * never a loose word, 10-15 tags, 3 hashtags.
  * @param {string} topic @param {{ name?: string }[]} entities @param {string} narration
+ * @param {{ extra?: string[], hashtags?: string[] }} [o] the niche's own tags and first hashtag (niche-market.json kitTags / kitHashtags)
  */
-export function tagsFor(topic, entities, narration) {
+export function tagsFor(topic, entities, narration, o = {}) {
   const said = String(narration ?? "").toLowerCase();
+  const topicText = String(topic ?? "").toLowerCase();
   const names = (entities ?? []).map((e) => String(e?.name ?? "").trim()).filter((n) => n.length >= 3);
-  const fromText = (String(narration ?? "").match(/\b(?:[A-Z][a-z]{2,}(?:\s+[A-Z][a-z]{2,})+)\b/g) ?? []).map((n) => n.trim());
-  const all = [topic, ...names, ...fromText].map((t) => String(t ?? "").toLowerCase().trim()).filter((t) => t.length >= 3 && !LOOSE_TAG.test(t));
-  const tags = [...new Set(all)].slice(0, KIT.tagsMax);
-  // Three hashtags: the names the film says, then its topic — never a loose word.
-  const saidNames = tags.filter((t) => said.includes(t) || names.some((n) => n.toLowerCase() === t));
-  const hashtags = [...new Set([...saidNames, ...tags].slice(0, KIT.hashtags))].map((t) => "#" + t.replace(/[^a-z0-9]+/g, ""));
+  const fromText = (String(narration ?? "").match(/\b(?:[A-Z][a-z]{2,}(?:\s+(?:of|the|for|and)\s+[A-Z][a-z]{2,}|\s+[A-Z][a-z]{2,})+)\b/g) ?? []).map((n) => n.trim());
+  const clean = (/** @type {string} */ t) => String(t ?? "").toLowerCase().trim().replace(/^the\s+/, "");
+  // A single word is a tag only when it is in the topic itself: "american", "jack" and "standards" are not searches anyone makes.
+  const keep = (/** @type {string} */ t) => t.length >= 3 && !LOOSE_TAG.test(t) && (/\s/.test(t) || topicText.includes(t));
+  const all = [topic, ...names, ...fromText, ...(o.extra ?? [])].map(clean).filter(keep);
+  // A name cut in two by "of" ("national bureau" + "standards") is dropped when the whole name is also there.
+  const whole = new Set(all);
+  const tags = [...new Set(all)].filter((t) => ![...whole].some((w) => w !== t && w.length > t.length && w.startsWith(t + " ") && /\s(of|for|and)\s/.test(w.slice(t.length)))).slice(0, KIT.tagsMax);
+  // Three hashtags: the niche's own first (when the ledger names one), then the names the film says most often.
+  const count = (/** @type {string} */ t) => said.split(t).length - 1;
+  const camel = (/** @type {string} */ t) => "#" + t.split(/[^a-z0-9]+/).filter(Boolean).map((w) => w[0].toUpperCase() + w.slice(1)).join("");
+  const own = (o.hashtags ?? []).map((h) => "#" + String(h).replace(/[^A-Za-z0-9]/g, "")).filter((h) => h.length > 2);
+  const saidNames = tags.filter((t) => /\s/.test(t) && count(t) > 0).sort((a, b) => count(b) - count(a) || a.localeCompare(b));
+  const rest = [...saidNames, ...tags].filter((t) => !(o.extra ?? []).includes(t));
+  const hashtags = o.hashtags?.length ? [...new Set([...own.slice(0, 1), ...rest.map(camel)])].slice(0, KIT.hashtags) : [...new Set([...tags.filter((t) => said.includes(t) || names.some((n) => n.toLowerCase() === t)), ...tags].slice(0, KIT.hashtags))].map((t) => "#" + t.replace(/[^a-z0-9]+/g, ""));
   return { tags, hashtags: hashtags.length ? hashtags : ["#documentary"] };
 }
 
 /**
- * The pinned comment: one honest debate question about the film's own subject; never rage bait,
- * never a claim the film does not make.
- * @param {string} topic
- * @param {{ name?: string }[]} entities
+ * The pinned comment: one honest question about the film's own event (the topic before its first comma, so "Kansas City, 1981" is
+ * not read out as the event), never rage bait.
+ * @param {string} topic @param {{ name?: string }[]} entities
  */
 export function pinnedComment(topic, entities) {
-  const subject = String((entities ?? [])[0]?.name ?? topic ?? "this story").trim() || "this story";
-  const ask = `Which decision in ${subject} would you have made differently, and what would it have cost?`;
+  const event = String(topic ?? "").split(",")[0].trim();
+  const subject = event.length >= 6 ? event : String((entities ?? [])[0]?.name ?? "this story").trim() || "this story";
+  const ask = `Which warning in the ${subject} would you have acted on first, and what would it have cost?`;
   const bait = RAGE_BAIT.test(ask);
-  return { text: bait ? `What should have happened instead in ${subject}?` : ask, honest: !bait };
+  return { text: bait ? `What should have happened instead in the ${subject}?` : ask, honest: !bait };
 }
 
 /**
@@ -317,7 +328,7 @@ export function uploadKit(o) {
   const said = scenes.map((s) => s.narration).join(" ");
   const ranked = rankedTitles({ candidates: [...(o.candidates ?? []), ...factTitles({ topic, narration: said })], topic, opening, stake: o.stake, narration: scenes.map((s) => s.narration).join(" "), invented: o.invented, named: o.named, formulas: o.formulas });
   const { chapters, usable } = chaptersFor(o.structure, scenes, total, { minutesPerChapter: o.minutesPerChapter, headings: o.headings, topic, entities: (o.structure?.entities ?? []).map((/** @type {any} */ e) => String(e?.name ?? e)) });
-  const { tags, hashtags } = tagsFor(topic, o.structure?.entities ?? [], scenes.map((s) => s.narration).join(" "));
+  const { tags, hashtags } = tagsFor(topic, o.structure?.entities ?? [], scenes.map((s) => s.narration).join(" "), { extra: o.market?.kitTags, hashtags: o.market?.kitHashtags });
   const pinned = pinnedComment(topic, o.structure?.entities ?? []);
   const rehook = midFilmRehook(scenes, total);
   const hook = {

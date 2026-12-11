@@ -147,3 +147,19 @@ test("the description credits the licensed score automatically, in the words its
   const none = uploadKit({ topic: "Hyatt Regency walkway collapse", scenes: [{ sc: "SC0001", start: 0, end: 20, narration }], durationSeconds: 20, candidates: ["Hyatt Regency walkway collapse"] });
   assert.doesNotMatch(none.description, /\nMusic\n/);
 });
+
+import { tagsFor as tagsForW7, pinnedComment as pinnedW7 } from "../src/upload-kit.mjs";
+test("W7 tags: no single loose words, no split names, the niche's own tags and a camel-case niche hashtag first", () => {
+  const entities = [{ name: "Kansas City" }, { name: "American" }, { name: "Jack" }, { name: "The Hyatt Regency Kansas City" }, { name: "National Bureau" }, { name: "Standards" }];
+  const narr = "The Hyatt Regency Kansas City opened. The National Bureau of Standards tested it. Kansas City mourned. Hyatt Regency Kansas City was sued.";
+  const r = tagsForW7("Hyatt Regency walkway collapse, Kansas City, 1981", entities, narr, { extra: ["engineering disasters"], hashtags: ["EngineeringDisasters"] });
+  for (const bad of ["american", "jack", "standards", "national bureau", "the hyatt regency kansas city"]) assert.ok(!r.tags.includes(bad), bad);
+  assert.ok(r.tags.includes("hyatt regency kansas city") && r.tags.includes("engineering disasters"));
+  assert.equal(r.hashtags[0], "#EngineeringDisasters");
+  assert.ok(r.hashtags.every((h) => /^#[A-Za-z0-9]+$/.test(h)) && r.hashtags.length === 3);
+});
+test("W7 pinned comment names the event, not 'Kansas City'", () => {
+  const p = pinnedW7("Hyatt Regency walkway collapse, Kansas City, 1981", [{ name: "Kansas City" }]);
+  assert.match(p.text, /in the Hyatt Regency walkway collapse would you/);
+  assert.equal(p.honest, true);
+});

@@ -608,6 +608,12 @@ jobs:
         timeout-minutes: 30
         continue-on-error: true
         run: node local/film-quality-report.mjs --film out/film --run run | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Upload kit of the finished film (real picture licences, music credits, AI disclosure; never blocks)
+        timeout-minutes: 10
+        # W7: the kit is first built at planning time, before any picture or track is fetched. Here its description gets
+        # every picture's source page and licence and every music track's credit (out/upload-kit.json, upload-kit.md, credits.txt).
+        continue-on-error: true
+        run: node render/kit-finish.mjs --run run --out out --music music | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Proof numbers of the finished film (distinct pictures, match, black, freezes, cards, first 30 s, sync, gate, soft pictures)
         timeout-minutes: 30
         continue-on-error: true
