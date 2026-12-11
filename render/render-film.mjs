@@ -1016,6 +1016,7 @@ export async function renderFilm(o) {
     break;
     }
     const H = t.height;
+    const W = t.width; // the date plate (dateStamp) uses it; only some inner blocks declared their own
     let mapped = false;
     if (type === "card" && v.map?.to) {
       try {
