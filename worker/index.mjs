@@ -78,6 +78,7 @@ import { authUrl, exchangeCode, learnFromVideo, signState, verifyState } from ".
 import { lessonsText } from "../engine/src/retention.mjs";
 import REFERENCE_PRIOR from "../engine/data/reference-prior.json";
 import { handleVoice, ledgerAudience } from "./voice-api.mjs";
+import { runFilmDoctor } from "./film-doctor.mjs";
 import { handleMedia } from "./media-api.mjs";
 import { handleBanks } from "./banks-api.mjs";
 import { BANK_TOPICS } from "../engine/src/topic-banks.mjs";
@@ -266,6 +267,10 @@ export class FilmRunWorkflow extends WorkflowEntrypoint {
 }
 
 export default {
+  /** The film doctor (worker/film-doctor.mjs): every 30 minutes, with no Claude session, failed voice films are started again. @param {any} _event @param {any} env @param {any} ctx */
+  async scheduled(_event, env, ctx) {
+    ctx.waitUntil(runFilmDoctor(env).then((r) => console.log("film doctor", JSON.stringify(r))).catch((e) => console.log("film doctor failed:", String(e?.message ?? e))));
+  },
   /** @param {Request} request @param {any} env */
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
