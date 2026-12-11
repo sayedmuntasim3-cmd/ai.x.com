@@ -33,7 +33,7 @@ export function parseVerdict(text) {
 }
 
 /**
- * @param {{ timeline: any, topic?: string, max?: number, frame: (at: number) => Promise<string | null>, look: (question: string, dataUrl: string) => Promise<string>, log?: (l: string) => void }} o
+ * @param {{ timeline: any, topic?: string, max?: number, budgetMs?: number, now?: () => number, frame: (at: number) => Promise<string | null>, look: (question: string, dataUrl: string) => Promise<string>, log?: (l: string) => void }} o
  */
 export async function checkShots(o) {
   const log = o.log ?? (() => {});
@@ -43,7 +43,10 @@ export async function checkShots(o) {
   /** @type {any[]} */
   const failing = [];
   const tally = { yes: 0, partly: 0, no: 0, unread: 0 };
+  // W20: a self-check that never fails the film must not cost the film 25 minutes: past its time budget the rest stays unread.
+  const clock = o.now ?? Date.now, began = clock(), budget = o.budgetMs ?? 10 * 60_000;
   for (const v of chosen) {
+    if (clock() - began > budget) { log(`shot-check: time budget of ${Math.round(budget / 60_000)} min used; the remaining shots stay unread`); break; }
     const said = spokenOver(o.timeline.captions ?? [], Number(v.start), Number(v.end)) || String(v.text ?? "");
     if (said.split(/\s+/).filter(Boolean).length < 3) continue;
     const frame = await o.frame((Number(v.start) + Number(v.end)) / 2).catch(() => null);

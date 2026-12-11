@@ -18,3 +18,12 @@ test("a shot whose frame does not fit its words is reported with what the frame 
   assert.equal(r.checked, 2);
   assert.deepEqual(r.failing.map((f) => [f.id, f.saw]), [["A", "a beach at noon"]]);
 });
+
+test("the self-check stops at its time budget", async () => {
+  const { checkShots } = await import("./shot-check.mjs");
+  const video = Array.from({ length: 5 }, (_, i) => ({ type: "clip", url: "u" + i, id: "S" + i, start: i, end: i + 1 }));
+  const captions = video.map((v) => ({ start: v.start, end: v.end, text: "the walkway fell at the hotel lobby" }));
+  let t = 0, looked = 0;
+  const r = await checkShots({ timeline: { video, captions }, budgetMs: 1500, now: () => t, frame: async () => "f", look: async () => { looked += 1; t += 1000; return '{"fits":"yes","saw":"x"}'; } });
+  assert.ok(looked < 5 && r.yes === looked);
+});
