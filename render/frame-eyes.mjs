@@ -24,7 +24,7 @@ export async function eyeFrames(o) {
   if (o.cacheFile && existsSync(o.cacheFile)) { try { cache = JSON.parse(readFileSync(o.cacheFile, "utf8")); } catch { cache = {}; } }
   const step = Math.max(1, Math.ceil(o.frames.length / (o.max ?? 40)));
   const chosen = new Set(o.frames.filter((_, i) => i % step === 0).map((f) => f.t));
-  let asked = 0, cached = 0, unread = 0;
+  let asked = 0, cached = 0, unread = 0, streak = 0;
   const out = [];
   for (const f of o.frames) {
     if (!chosen.has(f.t)) { out.push(f); continue; }
@@ -33,11 +33,13 @@ export async function eyeFrames(o) {
     const id = createHash("sha1").update(`${o.key}|${f.t}|${said}`).digest("hex").slice(0, 16);
     let v = cache[id];
     if (v) cached += 1;
+    else if (streak >= 5) { unread += 1; out.push(f); continue; } // five unreadable in a row: every free eye is out for now, stop asking
     else {
       const img = await o.frame(f.t).catch(() => null);
       const reply = img ? await o.look(buildQuestion(said, o.topic ?? ""), img).catch((/** @type {any} */ e) => { log(`frame-eyes: ${f.t}s not read: ${String(e?.message ?? e).slice(0, 80)}`); return ""; }) : "";
       const parsed = parseVerdict(reply);
-      if (!parsed) { unread += 1; out.push(f); continue; }
+      if (!parsed) { unread += 1; streak += 1; out.push(f); continue; }
+      streak = 0;
       v = cache[id] = parsed;
       asked += 1;
     }

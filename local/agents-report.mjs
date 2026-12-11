@@ -43,6 +43,7 @@ async function main() {
     ranModules: modulesFromCoverage(cov),
     brainCalls: files["brain-calls.json"],
     codeStages: files["brain-coverage.json"]?.ranOnCode,
+    resumedStages: files["brain-coverage.json"]?.resumed,
   });
   const dest = val("--write", run);
   await mkdir(dest, { recursive: true });

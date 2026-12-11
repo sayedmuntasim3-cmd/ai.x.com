@@ -11,6 +11,7 @@
  *   3. the engineering category of the subject ("suspension bridge collapse")
  *   4. the era with the category ("1940s suspension bridge")
  */
+import { queryOk } from "./query-guard.mjs";
 
 /** @type {[RegExp, string[]][]} */
 const CATEGORIES = [
@@ -153,6 +154,8 @@ export function queryLadder(shot) {
     let s = String(q ?? "").replace(/\s+/g, " ").trim();
     // A subject found from the speech goes in every query: the archives answer a bare phrase with anything it names.
     if (s && shot.subject && subject && !s.toLowerCase().includes(subject.toLowerCase())) s = `${subject} ${s}`;
+    // Agent exam (picture-search writer): a cut-off sentence, an abstract idea, filler or an invented picture is not a search.
+    if (s && shot.subject && !queryOk(s, subject)) return;
     if (s && !out.some((o) => o.toLowerCase() === s.toLowerCase())) out.push(s);
   };
   for (const q of shot.queries) add(subject && bare(q) && !q.toLowerCase().includes(subject.toLowerCase()) ? `${subject} ${q}` : isBareCommon(q) ? "" : q);

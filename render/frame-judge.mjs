@@ -13,10 +13,11 @@
  */
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { FRAME_STEP_SECONDS, frameJudgeRecord, judgeFrames } from "../engine/src/frame-judge.mjs";
+import { combineJudges, measuredFacts, measuredJudge, measuredShotLists } from "../engine/src/measured-judge.mjs";
 import { swapsFromOrders } from "../engine/src/judge-revise.mjs";
 import { packFromRun } from "./edit-pack.mjs";
 import { eyeFrames } from "./frame-eyes.mjs";
@@ -49,7 +50,7 @@ const readJson = (f) => { try { return JSON.parse(readFileSync(f, "utf8")); } ca
 
 /** The markdown a person reads beside the film. @param {ReturnType<typeof judgeFrames>} r */
 export function frameJudgeMarkdown(r) {
-  const L = [`# Frame judge: ${r.score === null ? "not measurable" : `${r.score}/10`} (${r.ready ? "Ready" : "not Ready: 8 is the floor, and no dimension under 5"})`, "", `${r.framesSampled} frames, ${r.measured} of 10 dimensions measured.`, ""];
+  const L = [`# Frame judge: ${r.score === null ? "not measurable" : `${r.score}/10`} (${r.ready ? "Ready" : "not Ready: 8 is the floor, and no dimension under 5"})${/** @type {any} */ (r).basis ? ` — ${/** @type {any} */ (r).basis}` : ""}`, "", `${r.framesSampled} frames, ${r.measured} of 10 dimensions measured.`, ""];
   for (const d of r.dimensions) L.push(`- ${d.id}: ${d.score === null ? "unmeasured" : `${d.score}/10`} — ${d.measure}${d.target ? ` (needs ${d.target}; ${d.source})` : ""}`);
   if (r.fixOrders.length) { L.push("", "## Fix orders"); for (const f of r.fixOrders) L.push(`- [${f.auto ? "auto" : "by a person"}] ${f.dimension} ${f.action} ${f.from}-${f.to} s: ${f.change.en}`); }
   return L.join("\n") + "\n";
@@ -65,6 +66,7 @@ export async function runFrameJudge(o) {
   const timeline = readJson(o.timeline ?? o.film.replace(/\.mp4$/i, ".timeline.json"));
   if (!timeline) throw new Error("the film's timeline file is missing, so there is nothing to read the shots from");
   const dir = dirname(o.film);
+  const stem = basename(o.film).replace(/\.mp4$/i, "");
   let frames = sampleFrames(o.film);
   // The eyes (free vision pool, cached): some frames are read against the words said over them. Never stops the judge.
   if (String(process.env.ZUPONA_VISION ?? "on").toLowerCase() !== "off" && !o.noEyes) {
@@ -80,7 +82,7 @@ export async function runFrameJudge(o) {
       log(`- Eyes: ${seen.asked} frame(s) read now, ${seen.cached} from the cache, ${seen.unread} unreadable.`);
     } catch (e) { log(`! The eyes did not run: ${String(/** @type {any} */ (e)?.message ?? e).slice(0, 120)}`); }
   }
-  const sound = readJson(join(dir, "sound-score.json"));
+  const sound = readJson(join(dir, `${stem}.sound-score.json`)) ?? readJson(join(dir, "sound-score.json"));
   const thumbs = readJson(join(dir, "thumbnails.json"));
   const kit = readJson(join(dir, "upload-kit.json"));
   const list = Array.isArray(thumbs) ? thumbs : Array.isArray(thumbs?.thumbnails) ? thumbs.thumbnails : null;
@@ -88,7 +90,12 @@ export async function runFrameJudge(o) {
     title: typeof kit?.title === "string" ? kit.title : typeof kit?.titles?.[0] === "string" ? kit.titles[0] : typeof kit?.titles?.[0]?.title === "string" ? kit.titles[0].title : undefined,
     thumbnails: list ? { count: list.length, distinctPictures: new Set(list.map((/** @type {any} */ t) => t?.picture ?? t?.frame ?? t?.file)).size, styleOk: thumbs?.ok !== false && list.every((/** @type {any} */ t) => t?.ok !== false) } : null,
   };
-  const judged = judgeFrames({ timeline, frames, sound, packaging });
+  const plan = judgeFrames({ timeline, frames, sound, packaging });
+  // W19: the measured floor. What the renderer really drew (text cards, picture seconds, repeats, freezes, the gates) holds the
+  // score down, and with no vision answer the record says "measured, not watched" instead of trusting the plan.
+  const found = { clips: readJson(join(dir, `${stem}.clips-report.json`)), report: readJson(join(dir, `${stem}.report.json`)), proof: readJson(join(dir, `${stem}.proof.json`)), gate: readJson(join(dir, `${stem}.master-gate.json`)), sound: readJson(join(dir, `${stem}.sound-score.json`)) ?? sound, timeline };
+  const eyesRead = frames.filter((f) => typeof f.match === "number").length;
+  const judged = combineJudges(plan, measuredJudge(measuredFacts(found), measuredShotLists(found)), eyesRead);
   // Picture orders become swaps from the film's own edit pack (built from the run folder; uploaded so the Worker can run them).
   /** @type {any[]} */
   let swaps = [];

@@ -35,6 +35,7 @@ import { chooseVisualTypes } from "../engine/src/director-types.mjs";
 import { archiveTally, sourcesLine } from "../engine/src/open-archives.mjs";
 import { timedCachedFetch } from "../render/search-cache.mjs";
 import { picturesPaceLine, slowestSources } from "../render/search-budget.mjs";
+import { REPEAT_RULE, repeatsWithin } from "../engine/src/footage-variety.mjs";
 import { normalizeMemory } from "../render/picture-memory.mjs";
 import { retryOnce } from "../engine/src/stage-budget.mjs";
 import { filmClockFromEnv } from "../engine/src/film-clock.mjs";
@@ -232,11 +233,17 @@ export function runSignature(about = {}) {
  * @param {Record<string, unknown>} [about]
  * @returns {Promise<{ matches: boolean, stages: string[], words: any, understanding: any, beats: any, pictures: any, shots: any, edit: any }>}
  */
-export async function resumeState(out, about = {}) {
-  /** @type {{ matches: boolean, stages: string[], words: any, understanding: any, beats: any, pictures: any, shots: any, edit: any }} */
+export async function resumeState(out, about = {}, opts = {}) {
+  /** @type {{ matches: boolean, stages: string[], words: any, understanding: any, beats: any, pictures: any, shots: any, edit: any, planCodeChanged?: boolean }} */
   const none = { matches: false, stages: [], words: null, understanding: null, beats: null, pictures: null, shots: null, edit: null };
-  const saved = await readJson(join(out, "run.json"));
+  // The run.json of the PREVIOUS run: the caller reads it before this run writes its own (the check below compared a file the run had
+  // just overwritten with itself, so it never refused anything).
+  const saved = opts.prior !== undefined ? opts.prior : await readJson(join(out, "run.json"));
   if (!saved || saved.version !== 1 || saved.signature !== runSignature(about)) return none;
+  // The words and the understanding cost the most (speech-to-text) and do not depend on our planning code; the beats, pictures, shots and
+  // edit are the planning, so they are reused only if the code that made them is the code that is running (a planVersion that differs, or a
+  // run.json from before planVersion existed, re-plans). Hyatt run 48670780051 was a resume: every fix since the last plan had never run.
+  const planCodeChanged = typeof opts.planVersion === "string" && saved.planVersion !== opts.planVersion;
 
   const words = await readJson(join(out, "words.json"));
   const okWords = words && Array.isArray(words.words) && words.words.length > 0 && words.check?.ok !== false ? words : null;
@@ -244,7 +251,7 @@ export async function resumeState(out, about = {}) {
   const okUnderstanding = understanding && understanding.ok === true && Array.isArray(understanding.scenes) && understanding.scenes.length ? understanding : null;
   const scenes = okUnderstanding?.scenes ?? [];
 
-  const beats = await readJson(join(out, "beats.json"));
+  const beats = planCodeChanged ? null : await readJson(join(out, "beats.json"));
   const okBeats = okUnderstanding && beats && Array.isArray(beats.beats) && beats.beats.length > 0
     && Number(beats.beats[0].start) <= 0.01
     && Number(beats.beats[beats.beats.length - 1].end) >= Number(scenes[scenes.length - 1].end) - 0.5
@@ -253,7 +260,7 @@ export async function resumeState(out, about = {}) {
 
   // The picture plan: one complete line per scene, the voice's words and times intact, and the media when it was asked for.
   let okPictures = null;
-  const markdown = await readFile(join(out, "pictures.md"), "utf8").catch(() => null);
+  const markdown = planCodeChanged ? null : await readFile(join(out, "pictures.md"), "utf8").catch(() => null);
   if (okUnderstanding && markdown) {
     const lines = parseSceneLines(markdown);
     const complete = lines.length === scenes.length && lines.every((l) => l.fields.SHOTS && l.fields.SRC && !/TODO/.test(l.raw));
@@ -280,7 +287,20 @@ export async function resumeState(out, about = {}) {
   if (okPictures) stages.push("pictures");
   if (okShots) stages.push("shots");
   if (okEdit) stages.push("edit");
-  return { matches: true, stages, words: okWords, understanding: okUnderstanding, beats: okBeats, pictures: okPictures, shots: okShots, edit: okEdit };
+  return { matches: true, stages, words: okWords, understanding: okUnderstanding, beats: okBeats, pictures: okPictures, shots: okShots, edit: okEdit, planCodeChanged };
+}
+
+/**
+ * A version of the planning code: a hash of every engine module and of this file. A saved plan made by other code is not reused.
+ * @param {URL} [root] the repository root
+ * @returns {Promise<string>}
+ */
+export async function planVersion(root = new URL("../", import.meta.url)) {
+  const h = createHash("sha1");
+  const dir = new URL("engine/src/", root);
+  for (const f of (await readdir(dir)).filter((n) => n.endsWith(".mjs")).sort()) { h.update(f); h.update(await readFile(new URL(f, dir))); }
+  h.update("voice-film.mjs"); h.update(await readFile(new URL("local/voice-film.mjs", root)));
+  return h.digest("hex").slice(0, 16);
 }
 
 /**
@@ -1055,10 +1075,18 @@ export async function pictures(o) {
     planMessages.push(msg("voice.crew", { ran: crew.agents.filter((/** @type {any} */ a) => a.ran).length, found: crew.agents.reduce((/** @type {number} */ n, /** @type {any} */ a) => n + (a.found ?? 0), 0), title: crew.packaging.title, chapters: crew.packaging.chapters.length }));
   }
   if (r.chapterMedia && !resume?.pictures) await writeFile(join(o.out, "media-C1.json"), JSON.stringify(r.chapterMedia, null, 1));
+  // F1: the 60 s floor is reported at the picture plan of every voice film, so the run's own log says how many pictures
+  // the timeline builder will have to replace (engine/src/footage-variety.mjs enforceVariety does it, never the same frames).
+  if (!resume?.pictures && Array.isArray(r.chapterMedia?.shots)) {
+    const planned = r.chapterMedia.shots.map((/** @type {any} */ s, /** @type {number} */ i) => ({ start: Number.isFinite(Number(s.start)) ? Number(s.start) : i * 4, url: s.pick?.mediaUrl ?? null }));
+    const again = repeatsWithin(planned, REPEAT_RULE.floorSeconds);
+    if (again) console.log(`- picture plan: ${again} picture(s) come back inside ${REPEAT_RULE.floorSeconds} s; the timeline builder replaces them with the next-best picture, or another framing of the same clip.`);
+    await writeFile(join(o.out, "picture-repeats.json"), JSON.stringify({ seconds: REPEAT_RULE.floorSeconds, repeats: again, shots: planned.length }, null, 1));
+  }
   // The plan record, never pictures.json: that file belongs to the owner's links, and a plan written there made the
   // renderer read "kind", "plan", "findings", "media" and "changedByBrain" as five shot ids whose links failed.
   await writeFile(join(o.out, "pictures-plan.json"), JSON.stringify({ kind: "narration", plan: r.plan, findings: r.findings, media: r.media, changedByBrain: r.changedByBrain, shotScript: r.shotScript ?? null, pictures: r.pictures ?? null, refusals: r.refusals ?? null }, null, 1));
-  return { ok: r.findings.length === 0 && director.findings.length === 0 && plan.findings.length === 0, messages: [...messages, ...(director.messages ?? []), ...r.messages, ...planMessages], problems: [...(director.findings ?? []).map((f) => `${f.beat}: ${f.code} (${f.detail})`), ...r.findings.map((f) => f.detail), ...qa.findings.map((f) => `${f.shot}: ${f.code} (${f.detail})`), ...plan.findings.map((f) => `${f.shot}: ${f.code} (${f.detail})`)], gaps: [] };
+  return { resumed: kept, ok: r.findings.length === 0 && director.findings.length === 0 && plan.findings.length === 0, messages: [...messages, ...(director.messages ?? []), ...r.messages, ...planMessages], problems: [...(director.findings ?? []).map((f) => `${f.beat}: ${f.code} (${f.detail})`), ...r.findings.map((f) => f.detail), ...qa.findings.map((f) => `${f.shot}: ${f.code} (${f.detail})`), ...plan.findings.map((f) => `${f.shot}: ${f.code} (${f.detail})`)], gaps: [] };
 }
 
 /**
@@ -1139,8 +1167,11 @@ async function main() {
     stt: typeof args.stt === "string" ? args.stt : null,
     model: typeof args.model === "string" ? args.model : null,
   };
-  await writeFile(join(out, "run.json"), JSON.stringify({ version: 1, signature: runSignature(fingerprint), about: fingerprint }, null, 1));
-  const resume = await resumeState(out, fingerprint);
+  const priorRun = await readJson(join(out, "run.json"));
+  const codeVersion = await planVersion().catch(() => "unknown");
+  await writeFile(join(out, "run.json"), JSON.stringify({ version: 1, signature: runSignature(fingerprint), about: fingerprint, planVersion: codeVersion }, null, 1));
+  const resume = await resumeState(out, fingerprint, { prior: priorRun, planVersion: codeVersion });
+  if (resume.planCodeChanged) console.log(`- re-planned: code changed since the saved plan (${priorRun?.planVersion ?? "none recorded"} -> ${codeVersion}); the words and the understanding are kept, the beats, pictures, shots and edit are made again.`);
   // Long silences out, so the film never holds on dead air (--tighten off keeps the recording as it is).
   let voicePath = source;
   /** @type {((t: number) => number) | undefined} */
@@ -1255,7 +1286,7 @@ async function main() {
     if (Array.isArray(onCode)) {
       const stages = [...new Set(onCode.map((x) => x.stage))];
       const wm = /** @type {any} */ (vb.model);
-      await writeFile(join(out, "brain-coverage.json"), JSON.stringify({ ranOnCode: stages, calls: onCode, failures: wm?.failures ?? [], cacheHits: wm?.cacheHits ?? [] }, null, 1));
+      await writeFile(join(out, "brain-coverage.json"), JSON.stringify({ ranOnCode: stages, calls: onCode, failures: wm?.failures ?? [], cacheHits: wm?.cacheHits ?? [], resumed: step4?.resumed ?? [] }, null, 1));
       if ((wm?.failures ?? []).length) console.log(`! Brain failures (each stage that fell back to code is listed): ${wm.failures.map((/** @type {any} */ f) => `${f.stage} ${f.status ?? ""} after ${f.retried} retr${f.retried === 1 ? "y" : "ies"}`).join(", ")}`);
       if ((wm?.cacheHits ?? []).length) console.log(`- Brain answers served from the disk cache: ${wm.cacheHits.length}.`);
       if (stages.length) console.log(`- Ran on code, not on a brain (the free brains' day was used up): ${stages.join(", ")}. The film is finished with the code fallbacks; quality is lower on these stages.`);

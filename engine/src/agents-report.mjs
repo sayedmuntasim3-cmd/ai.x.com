@@ -95,7 +95,7 @@ export const PLACE5 = [
  */
 
 /**
- * @param {{ files: Record<string, any>, ranModules?: Set<string>|string[]|null, brainCalls?: any[]|null, codeStages?: string[]|null }} i
+ * @param {{ files: Record<string, any>, ranModules?: Set<string>|string[]|null, brainCalls?: any[]|null, codeStages?: string[]|null, resumedStages?: string[]|null }} i
  * @returns {{ rows: Row[], measured: number, total: number, withQuality: number, realBrain: number, failing: string[] }}
  */
 export function buildAgentsReport(i) {
@@ -103,6 +103,9 @@ export function buildAgentsReport(i) {
   const ran = i.ranModules ? new Set(i.ranModules) : null;
   const calls = Array.isArray(i.brainCalls) ? i.brainCalls : [];
   const codeStages = new Set(i.codeStages ?? []);
+  // Stages a re-run took from the previous run's saved files (voice-film resumeState): no model call happens in the re-run, the answer is in the file.
+  const RESUMED = /** @type {Record<string, string>} */ ({ beats: "V3", pictures: "V4", shots: "V6", edit: "V5" });
+  const resumed = new Set((i.resumedStages ?? []).map((/** @type {string} */ s) => RESUMED[s]).filter(Boolean));
   /** @param {string} n */
   const f = (n) => files[n] ?? files["film." + n] ?? null;
   /** @type {Row[]} */
@@ -130,6 +133,7 @@ export function buildAgentsReport(i) {
         brain = "real: " + Object.entries(by).map(([m, n]) => `${m} x${n}`).join(", ");
         seconds = mine.reduce((s, c) => s + (Number(c.seconds) || 0), 0);
       } else if ((a.stages ?? []).some((s) => codeStages.has(s))) brain = "code fallback";
+      else if (didRun && (a.stages ?? []).some((s) => resumed.has(s))) brain = "resumed (answer from the earlier run's saved file)";
       else if (a.kind === "brain" || a.stages) { brain = "not said"; if (didRun) problems.push("a brain agent with no recorded answer (neither a model call nor a code fallback)"); }
       else brain = "code (no brain call recorded)";
     }
