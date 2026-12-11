@@ -457,7 +457,7 @@ test("the footage desk sees the thumbnails, its verdict picks the clip, and its 
   assert.ok(judged[0].messages[0].content.some((/** @type {any} */ b) => b.image === "https://images.pexels.com/2.jpg?w=320"));
   assert.equal(judged[0].effort, "low");
   const c1 = JSON.parse(store.m.get("media-C1.json"));
-  assert.deepEqual(c1.shots.map((/** @type {any} */ s) => [s.pick.id, s.review]).slice(0, 2), [["pexels:video:2", "fit"], ["pexels:video:4", "fit"]], "the second candidate, as the desk said");
+  assert.deepEqual(c1.shots.map((/** @type {any} */ s) => [s.pick.id, s.review]).slice(0, 2), [["pexels:video:2", "fit"], ["pexels:video:6", "fit"]], "the second candidate of each shot's own gathered pool (VPR-01: the pool is filled from the next query, so shot 2 sees 5-8), as the desk said");
   assert.equal(state.usage["media-judge:C1"].calls, 1);
   assert.equal(state.status, "done");
 });

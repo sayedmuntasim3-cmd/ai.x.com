@@ -433,7 +433,8 @@ export async function chapterMedia(o) {
       const rel = new Map(usable.map((c) => [c, relevanceScore(`${c.title ?? ""} ${/** @type {any} */ (c).caption ?? ""}`, `${shot.description} ${query}`)]));
       const tier = (/** @type {any} */ c) => (profile ? evidenceOf(c, profile).tier : 0);
       usable.sort((a, b) => durationFit(a, shotSeconds) - durationFit(b, shotSeconds) || tier(b) - tier(a) || (rel.get(b) ?? 0) - (rel.get(a) ?? 0));
-      row.query = query;
+      // With a judge the row keeps the FIRST query that found anything (the pool's top candidates came from it).
+      if (!o.judge || !(ctx.pools.get(row)?.length)) row.query = query;
       if (o.judge) {
         // A judge needs a pool to compare. One query that returns one picture is not a choice (the mission's
         // "a single candidate is not a decision"). Gather the next query's and provider's candidates until the
