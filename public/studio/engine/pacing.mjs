@@ -83,7 +83,7 @@ export function ceilingsFor(targets, recipe = filmRecipe()) {
  * @param {{ kind?: string, amount?: number, dir?: number, ease?: string, why?: string, locked?: boolean } | null | undefined} move
  * @param {{ kind: string, dir: number } | null} prev
  * @param {number} seconds
- * @returns {{ kind: string, amount: number, dir: number, ease: string, why: string }}
+ * @returns {{ kind: string, amount: number, dir: number, ease: string, why: string, locked?: boolean }}
  */
 export function nextStillMove(move, prev, seconds) {
   const cycle = [
