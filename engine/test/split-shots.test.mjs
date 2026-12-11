@@ -52,3 +52,19 @@ test("beatSplit cuts a held still into parts of the SAME picture, each with its 
   assert.equal(parts[1].transition, undefined);
   assert.equal(video.filter((v) => v.id === "S2-1").length, 1, "footage is not split");
 });
+
+test("a plain card straight after a still holds that picture in a new move; a quotation, a number and a card after a graphic stay", async () => {
+  const { holdPictureOverCards } = await import("../src/split-shots.mjs");
+  const pic = { ...clip("P", 0, 4), still: true, shotType: "archival-video", move: { kind: "push", amount: 0.05, dir: 1 } };
+  const video = [pic,
+    { id: "C1", type: "card", shotType: "kinetic-type", text: "The rods carried the load.", start: 4, end: 8 },
+    { id: "N", type: "card", shotType: "stat", text: "114 people", start: 8, end: 11 },
+    { id: "C2", type: "card", shotType: "kinetic-type", text: "Another typed sentence.", start: 11, end: 15 }];
+  const { held } = holdPictureOverCards(video);
+  assert.deepEqual(held, [{ id: "C1", from: "P" }]);
+  assert.equal(video[1].type, "clip");
+  assert.equal(video[1].url, pic.url);
+  assert.notEqual(video[1].move.kind, "push");
+  assert.equal(video[2].type, "card");
+  assert.equal(video[3].type, "card", "after a graphic there is no picture to hold");
+});

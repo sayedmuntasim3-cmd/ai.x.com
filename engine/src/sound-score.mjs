@@ -163,7 +163,9 @@ const notMeasured = (/** @type {string} */ id, /** @type {string} */ why) => ({ 
  * @param {{ start: number, end: number, text: string }[]} words the spoken words with times
  */
 export function sfxViolations(sfx, words) {
-  const hits = [...(sfx ?? [])].filter((s) => s.kind !== "bed").sort((a, b) => a.start - b.start);
+  const all = [...(sfx ?? [])].filter((s) => s.kind !== "bed").sort((a, b) => a.start - b.start);
+  // A soft click (a typed name, a date) is a mark, not a hit: it is judged for landing on a number, not for spacing.
+  const hits = all.filter((s) => s.token !== "AUTO-CLICK");
   const spokenNumbers = (words ?? []).filter((w) => /\d/.test(String(w.text)));
   /** @type {{ at: number, token: string, why: string }[]} */
   const out = [];
@@ -172,6 +174,10 @@ export function sfxViolations(sfx, words) {
     const n = spokenNumbers.find((w) => h.start < w.end && h.end > w.start);
     if (n) out.push({ at: h.start, token: String(h.token ?? ""), why: `lands on the spoken number "${n.text}"` });
   });
+  for (const c of all.filter((s) => s.token === "AUTO-CLICK")) {
+    const n = spokenNumbers.find((w) => c.start < w.end && c.end > w.start);
+    if (n) out.push({ at: c.start, token: "AUTO-CLICK", why: `lands on the spoken number "${n.text}"` });
+  }
   return out;
 }
 

@@ -46,6 +46,7 @@ import { eyesGate, eyesLine, runLocalEyes } from "./eyes.mjs";
 import { applyLessons, goodBonus, normalizeMemory, refuseKnownBad, remember, soundTargetFor } from "../picture-memory.mjs";
 import { wrongPlace } from "../../engine/src/place-guard.mjs";
 import { providersForNow, searchPhaseMs } from "../search-deadline.mjs";
+import { canonicalQuery, laneSearch } from "./search-lanes.mjs";
 import { ENOUGH_CANDIDATES, SEARCH_TIMEOUT_MS, SEARCH_WORKERS, picturesPaceLine, runSearchBudget } from "../search-budget.mjs";
 import { ILLUSTRATION_CAP, ILLUSTRATION_LABEL, workerIllustrator } from "../../engine/src/illustration.mjs";
 
@@ -969,6 +970,13 @@ export async function rerankRun(o) {
   let diskCache = {};
   try { if (existsSync(cachePath)) diskCache = JSON.parse(await readFile(cachePath, "utf8")) || {}; } catch { diskCache = {}; }
   /** @param {string} query @param {"video" | "image"} kind @param {any[]} providers */
+  // W20d: every provider has its own lane, a slow one (Pexels: one slot per 18 s after its burst) is asked only when the fast lanes found
+  // too little, and queries that say the same thing (same stems after stop-words) share one search. ZUPONA_SEARCH_LANES=off is the old way.
+  const lanesOn = String(env.ZUPONA_SEARCH_LANES ?? "on").toLowerCase() !== "off";
+  /** @type {Map<string, Promise<any[]>>} */
+  const aliases = new Map();
+  const laneStats = { searches: 0, aliased: 0, fromCache: 0 };
+  /** @param {string} query @param {"video" | "image"} kind @param {any[]} providers */
   // W17: one deadline for the whole search phase (render/search-deadline.mjs): late searches ask only the topic bank.
   const searchDeadline = Date.now() + searchPhaseMs(env);
   let lateSearches = 0;
@@ -978,14 +986,23 @@ export async function rerankRun(o) {
     if (timed.late && !providers.length) return Promise.resolve([]);
     if (timed.late && ++lateSearches === 1) log(`Search deadline reached (${Math.round(searchPhaseMs(env) / 60000)} min): from here a search asks only the topic bank; the plan's own picks stay for the rest.`);
     const k = `${kind}|${providers.map((p) => p.id).join(",")}|${query}`;
+    const canon = canonicalQuery(query);
+    const ck = canon ? `${kind}|${providers.map((p) => p.id).join(",")}|~${canon}` : "";
     if (!searched.has(k)) {
       if (Array.isArray(diskCache[k])) {
+        laneStats.fromCache += 1;
         searched.set(k, Promise.resolve(diskCache[k]));
+      } else if (lanesOn && ck && aliases.has(ck)) {
+        laneStats.aliased += 1;
+        searched.set(k, /** @type {Promise<any[]>} */ (aliases.get(ck)));
       } else {
-        searched.set(k, fetchShotMedia({ shotId: k, query, kind }, { providers, limiter, verifyItem: verifyArchiveItem, minCandidates: 999, maxWaitMs: 900_000 }).then((r) => {
-          diskCache[k] = r.candidates;
-          return r.candidates;
-        }).catch(() => []));
+        laneStats.searches += 1;
+        const ask = lanesOn
+          ? laneSearch(providers, (ps, wait) => fetchShotMedia({ shotId: k, query, kind }, { providers: ps, limiter, verifyItem: verifyArchiveItem, minCandidates: 999, maxWaitMs: wait }), { enough: Math.max(2, Number(env.ZUPONA_LANE_ENOUGH) || 4), slowWaitMs: Math.max(1000, Number(env.ZUPONA_SLOW_WAIT_MS) || 20_000) })
+          : fetchShotMedia({ shotId: k, query, kind }, { providers, limiter, verifyItem: verifyArchiveItem, minCandidates: 999, maxWaitMs: 900_000 }).then((r) => r.candidates);
+        const p = ask.then((c) => { diskCache[k] = c; return c; }).catch(() => []);
+        searched.set(k, p);
+        if (ck) aliases.set(ck, p);
       }
     }
     return /** @type {Promise<any[]>} */ (searched.get(k));
@@ -1083,6 +1100,7 @@ export async function rerankRun(o) {
     for (let p = queue.shift(); p; p = queue.shift()) await search(p.query, p.kind, p.group === "archives" ? archives : stock);
   }));
   const preSearchSeconds = (Date.now() - t0) / 1000;
+  log(`Search lanes ${lanesOn ? "on" : "off"}: ${planned.length} planned, ${laneStats.searches} asked, ${laneStats.aliased} shared with a same-meaning query, ${laneStats.fromCache} from the cache, ${Math.round(preSearchSeconds)} s.`);
   // Shots are gathered several at a time (their searches are already in hand): one after another took an hour on 463 shots.
   const todoShots = [...shots];
   await Promise.all(Array.from({ length: Math.max(1, Number(env.ZUPONA_SEARCH_CONCURRENCY) || 8) }, async () => { for (let s = todoShots.shift(); s; s = todoShots.shift()) await searchShot(s); }));
