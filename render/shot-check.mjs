@@ -33,13 +33,23 @@ export function parseVerdict(text) {
 }
 
 /**
+ * The shots most at risk of showing the wrong picture, in the order they are checked: the opening 60 s (the hook)
+ * first, then shots with no relevance score at all (no eyes verdict), then the lowest relevance. Kept in film order.
+ * @param {any[]} shots @param {number} max
+ */
+export function atRiskShots(shots, max) {
+  const risk = (/** @type {any} */ v) => (Number(v.start) < 60 ? -2 : Number.isFinite(Number(v.relevance)) && v.relevance !== null && v.relevance !== undefined ? Number(v.relevance) : -1);
+  const ranked = shots.map((v, i) => ({ v, i, r: risk(v) })).sort((a, b) => a.r - b.r || a.i - b.i).slice(0, max);
+  return ranked.sort((a, b) => a.i - b.i).map((x) => x.v);
+}
+
+/**
  * @param {{ timeline: any, topic?: string, max?: number, budgetMs?: number, now?: () => number, frame: (at: number) => Promise<string | null>, look: (question: string, dataUrl: string) => Promise<string>, log?: (l: string) => void }} o
  */
 export async function checkShots(o) {
   const log = o.log ?? (() => {});
   const shots = (o.timeline?.video ?? []).filter((/** @type {any} */ v) => v.type === "clip" && v.url && !v.graphic);
-  const step = Math.max(1, Math.ceil(shots.length / (o.max ?? 60)));
-  const chosen = shots.filter((_, i) => i % step === 0);
+  const chosen = atRiskShots(shots, o.max ?? 60);
   /** @type {any[]} */
   const failing = [];
   const tally = { yes: 0, partly: 0, no: 0, unread: 0 };
