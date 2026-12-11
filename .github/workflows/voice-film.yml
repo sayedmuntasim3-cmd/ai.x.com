@@ -630,7 +630,15 @@ jobs:
         continue-on-error: true
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          # W19: the frame judge's eyes are the whole free pool (worker/vision-pool.mjs), not only Gemini: runs 48623848529 to
+          # 48670780051 had Groq "no key" here, so every frame read failed. Same keys as the picture-look step; the Workers AI
+          # relay needs the film's own ticket.
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
         run: |
+          [ -n "$VOICE_SELFTEST" ] || export ZUPONA_VISION_ENDPOINT="$SITE/api/voice/$VOICE_ID/vision?ticket=$VOICE_TICKET"
           node render/film-judge.mjs --film out/film.mp4 --report out/film.report.json --out out/film.judge \
             --sheet out/film.sheet-C1.jpg --site "$SITE" --id "$VOICE_ID" --ticket "$VOICE_TICKET" 2>&1 | tee judge.log
       - name: Save the edit pack (every shot, its words, six free pictures)

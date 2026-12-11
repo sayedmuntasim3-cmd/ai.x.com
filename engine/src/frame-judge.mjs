@@ -280,7 +280,7 @@ export function judgeFrames(o) {
  */
 export function frameJudgeRecord(r, o = {}) {
   return {
-    score: r.score, outOf: 10, ready: r.ready, at: o.at ?? new Date().toISOString(), round: o.round ?? 0, measured: r.measured, frames: r.framesSampled,
+    score: r.score, outOf: 10, ready: r.ready, ...(/** @type {any} */ (r).basis ? { basis: /** @type {any} */ (r).basis } : {}), ...(/** @type {any} */ (r).measuredJudge ? { measuredJudge: /** @type {any} */ (r).measuredJudge } : {}), at: o.at ?? new Date().toISOString(), round: o.round ?? 0, measured: r.measured, frames: r.framesSampled,
     dimensions: r.dimensions.map((d) => ({ id: d.id, score: d.score, measure: d.measure, target: d.target })),
     weaknesses: r.weaknesses.map((w) => ({ dimension: w.dimension, score: w.score, text: { en: w.text.en, bn: w.text.bn } })),
     fixes: r.fixOrders.slice(0, 20).map((f) => ({ dimension: f.dimension, action: f.action, shots: f.shots.slice(0, 20), from: f.from, to: f.to, auto: f.auto, change: f.change })),
