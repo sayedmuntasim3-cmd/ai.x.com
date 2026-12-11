@@ -34,7 +34,9 @@ export function topicWords(s) {
 
 /** @param {any} v a timeline shot @returns {boolean} true when the shot has a designed graphic or words of its own */
 function hasContent(v) {
-  return Boolean(String(v.text ?? "").trim() || v.graphic || v.map || v.chart || v.split?.length || v.counter || v.highlight);
+  // A designed moment (diagram, timeline, stat, date, document, map, chart, title) is content even before its words are set: the bank
+  // fill must never overwrite it with a scan (Hyatt run 48670780051 lost its rod and box-beam animations to report pages).
+  return Boolean(String(v.text ?? "").trim() || v.graphic || v.map || v.chart || v.split?.length || v.counter || v.highlight || (v.type === "card" && EARNED.has(String(v.shotType))));
 }
 
 /**
@@ -102,6 +104,8 @@ export function repairEmptyShots(video, o = {}) {
 
 /** @param {any[]} video @param {any} o */
 function repairOnce(video, o) {
+  // A designed card with no words yet is given the words spoken over it (the renderer draws a diagram or a stat from them).
+  for (const v of video) if (v && v.type === "card" && EARNED.has(String(v.shotType)) && !String(v.text ?? "").trim() && !v.graphic && !v.map && !v.chart) { const said = spokenOver(o.captions, Number(v.start), Number(v.end)); if (said) v.text = said; }
   /** @type {any[]} */
   const fillMoves = video.filter((/** @type {any} */ x) => x.move).map((/** @type {any} */ x) => x.move);
   const bad = o.bad ?? new Set();
@@ -123,10 +127,15 @@ function repairOnce(video, o) {
   for (const e of o.extra ?? []) {
     const url = String(e?.url ?? e?.mediaUrl ?? "");
     if (!url || bad.has(url) || bank.has(url) || (o.refuse && o.refuse(url)) || (o.accept && !o.accept(e))) continue;
-    bank.set(url, { url, still: e.still !== false, sourcePageUrl: e.sourcePageUrl ?? null, licence: e.licence ?? null, title: String(e.title ?? ""), relevance: NaN, bank: true, words: new Set(topicWords(`${e.title ?? ""} ${e.caption ?? ""}`)) });
+    bank.set(url, { url, still: e.still !== false, photo: e.photo === true, sourcePageUrl: e.sourcePageUrl ?? null, licence: e.licence ?? null, title: String(e.title ?? ""), relevance: NaN, bank: true, words: new Set(topicWords(`${e.title ?? ""} ${e.caption ?? ""}`)) });
   }
   /** @type {Map<string, number>} how many shots this repair already gave each picture (spreads the use) */
   const given = new Map();
+  // One picture shows at most twice in a film (60 s apart, the window below), then another picture or a designed card.
+  const maxUses = o.maxUses ?? 2;
+  /** @type {Map<string, number>} */
+  const held = new Map();
+  for (const v of video) if (picture(v) && !worst.has(String(v.id)) && v.url) { const u = String(v.url); const prev = video[video.indexOf(v) - 1]; if (!(prev && picture(prev) && String(prev.url) === u)) held.set(u, (held.get(u) ?? 0) + 1); }
   const mechAt = video.filter((v) => v.graphic?.template === "mechanism").map((v) => Number(v.start));
   for (const v of video) {
     if (!worst.has(String(v.id))) continue;
@@ -147,10 +156,12 @@ function repairOnce(video, o) {
       let best = null; let bestScore = -Infinity;
       for (const c of bank.values()) {
         if (usedNear(c.url)) continue;
+        if ((held.get(c.url) ?? 0) + (given.get(c.url) ?? 0) >= maxUses) continue;
         let overlap = 0; for (const w of c.words) if (need.has(w)) overlap += 1;
         // No shared word: with a topic lock every picture here is on-topic, so a figure of the topic's own bank still beats a card (least used first).
         if (overlap < minOverlap && !o.accept) continue;
-        const score = overlap * 10 + (c.bank ? 3 : 0) + (Number.isFinite(c.relevance) ? c.relevance : 0) - (given.get(c.url) ?? 0) * 4;
+        // A real photograph of the event beats a scanned report page when both fit, and the film opens on one.
+        const score = overlap * 10 + (c.bank ? 3 : 0) + (c.photo ? 8 + (Number(v.start) < 30 ? 20 : 0) : 0) + (Number.isFinite(c.relevance) ? c.relevance : 0) - (given.get(c.url) ?? 0) * 4;
         if (score > bestScore) { best = c; bestScore = score; }
       }
       if (best) {
