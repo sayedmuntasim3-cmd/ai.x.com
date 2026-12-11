@@ -108,6 +108,21 @@ test("with a judge, only a clip it says fits is used; nothing fitting means no c
   assert.deepEqual(fallback.shots.map((s) => [s.pick?.id, s.review]), [["pexels:video:1", "unreviewed"], ["pexels:video:2", "unreviewed"], ["pexels:video:3", "unreviewed"]]);
 });
 
+test("a judge sees a real pool, not the first query's single picture", async () => {
+  const md = `**SC0001** | 0:00:00-0:00:10 | C1 | b | E | C01 | NARR: (wordless) | W 0/0 | ANCHOR: x | SHOTS: (1) R3 old mill wheel turning | SRC: Pexels · Q1 "old mill" | LOOK: L`;
+  let calls = 0;
+  /** @type {import("../src/film-media.mjs").MediaProvider} */
+  const stock = { id: "pexels", layer: 2, kinds: ["video"], cacheTtlSeconds: 0, rate: { capacity: 100, windowSeconds: 60 }, async search() {
+    calls += 1;
+    const ids = calls === 1 ? [1] : [1, 2, 3];
+    return ids.map((n) => ({ id: `pexels:video:${n}`, source: "pexels", mediaType: "video", title: `clip ${n}`, previewUrl: `https://images.pexels.com/${n}.jpg?w=320`, mediaUrl: `https://v/${n}.mp4`, sourcePageUrl: `https://www.pexels.com/video/${n}/`, creator: null, license: "Pexels License", licenseUrl: null, durationSeconds: 8, width: 1920, height: 1080, attributionRequired: false }));
+  } };
+  let seen = 0;
+  await chapterMedia({ chapter: "C1", markdown: md, providers: [stock], judge: async (_c, shots) => { seen = Math.max(seen, shots[0].candidates.length); return {}; } });
+  assert.equal(seen, 3, "the pool is filled from the next query; it is not stopped at the first query's single picture");
+  assert.ok(calls > 1, "the shortfall actually asks again instead of accepting one candidate");
+});
+
 test("Pexels previews are asked for at 320 px, so the judge's images stay cheap", async () => {
   const f = /** @type {any} */ (async () => Response.json({ videos: [{ id: 5, url: "https://www.pexels.com/video/5/", image: "https://images.pexels.com/videos/5/pictures/preview-0.jpg?auto=compress&cs=tinysrgb&fit=crop&h=630&w=1200", video_files: [{ link: "https://v/5.mp4", file_type: "video/mp4", width: 1920, height: 1080 }] }] }));
   const [r] = await pexelsProvider({ apiKey: "k", fetch: f }).search("x", "video", AbortSignal.timeout(1000));
