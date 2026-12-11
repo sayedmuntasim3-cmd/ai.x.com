@@ -18,6 +18,7 @@
  * `plan` is the voice pictures plan (`pictures-plan.json`, `plan[]`): { sc, narration, assets: [{ title, source,
  * page, url }] }. The audit never looks at a shot's planned description, only at the picture that was chosen.
  */
+import { DANGLING } from "./card-text.mjs";
 
 /** The order of sources per beat (BIG-6 part 2). A picture records the step that gave it. */
 export const PICTURE_STEPS = Object.freeze([
@@ -124,14 +125,10 @@ export function namesLine(picture, said) {
   return false;
 }
 
-/** Words a card may not end on: they need the word after them. */
-const CARD_DANGLING = new Set("and or but the a an of to in on at for by with from is was were be been are that which who as than into onto about around between not no its their his her our your second third fourth fifth first enough only strong big heavy".split(" "));
-
-/** A clause cut to at most 9 words, without a dangling end. @param {string} clause */
+/** A clause cut to at most 9 words, without a dangling end (the dangling list is card-text.mjs, the film's one card-text module). @param {string} clause */
 export function cardCut(clause) {
-  const w = String(clause ?? "").replace(/\s+/g, " ").trim().split(" ").filter(Boolean);
-  let cut = w.slice(0, 9);
-  while (cut.length > 3 && CARD_DANGLING.has(cut[cut.length - 1].toLowerCase().replace(/[^a-z]/g, ""))) cut.pop();
+  const cut = String(clause ?? "").replace(/\s+/g, " ").trim().split(" ").filter(Boolean).slice(0, 9);
+  while (cut.length > 3 && DANGLING.test(cut[cut.length - 1].replace(/[^A-Za-z]/g, ""))) cut.pop();
   return cut.join(" ");
 }
 
