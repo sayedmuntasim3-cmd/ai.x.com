@@ -50,6 +50,19 @@ export const RAGE_BAIT = /\b(idiots?|stupid|morons?|clowns?|disgusting|pathetic|
 /** Words a chapter label or a tag may not be: too loose to search. */
 export const LOOSE_TAG = /^(the|and|but|before|after|began|until|then|still|just|very|with|from|that|this|when|what|how)$/i;
 
+/**
+ * The event's name from a topic that may be a file name ("10-johnstown-flood" -> "Johnstown Flood"): a leading number and
+ * the separators go, an all-lower-case name is capitalised. A real topic ("Hyatt Regency walkway collapse, Kansas City, 1981") is untouched.
+ * @param {string} topic
+ */
+export function cleanTopic(topic) {
+  const t = String(topic ?? "").trim();
+  // one token with separators is a file name or a slug; anything with spaces or commas is a real topic
+  if (!/^[A-Za-z0-9][A-Za-z0-9_.-]*$/.test(t) || !/[-_]/.test(t)) return t;
+  const name = t.replace(/\.[a-z0-9]{2,4}$/i, "").replace(/^\d+[-_]+/, "").split(/[-_]+/).filter(Boolean).join(" ");
+  return name === name.toLowerCase() ? name.replace(/\b[a-z]/g, (c) => c.toUpperCase()) : name;
+}
+
 /** @param {string} text */
 export const titleWords = (text) => String(text ?? "").replace(/[“”"]/g, "").split(/\s+/).filter(Boolean);
 
@@ -285,6 +298,9 @@ export function factTitles(o) {
   if (share) out.push(`${short}: Built to Hold Only ${share.value}`);
   if (causeTitle && year) out.push(`${causeTitle}, ${year}: The ${short}`);
   if (year) out.push(`The ${short}, ${year}: What Really Happened`);
+  if (year) out.push(`What Caused the ${short} of ${year}?`);
+  if (year) out.push(`Inside the ${short}, ${year}`);
+  if (toll) out.push(`The ${short}: Why ${toll.value} People Died`);
   if (place && year && !toll) out.push(`${place}, ${year}: The ${short}`);
   return out;
 }
@@ -323,7 +339,7 @@ export function pairTitles(titles, thumbnails) {
 export function uploadKit(o) {
   const scenes = o.scenes ?? [];
   const total = Number(o.durationSeconds) || (scenes.length ? Number(scenes[scenes.length - 1].end) : 0);
-  const topic = String(o.topic ?? "").trim();
+  const topic = cleanTopic(String(o.topic ?? "").trim());
   const opening = o.opening ?? scenes.filter((s) => s.start < KIT.contractSeconds).map((s) => s.narration).join(" ");
   const said = scenes.map((s) => s.narration).join(" ");
   const ranked = rankedTitles({ candidates: [...(o.candidates ?? []), ...factTitles({ topic, narration: said })], topic, opening, stake: o.stake, narration: scenes.map((s) => s.narration).join(" "), invented: o.invented, named: o.named, formulas: o.formulas });

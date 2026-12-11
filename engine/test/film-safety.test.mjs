@@ -63,3 +63,8 @@ test("safetyAdvice: a named official body that made the finding is not an accusa
   const bare = [{ sc: "S1", start: 0, narration: "Jack Smith was negligent and corrupt." }];
   assert.equal(safetyAdvice(bare, {}).findings.filter((f) => f.code === "defamation-no-finding").length, 1);
 });
+
+test("safetyAdvice: a denied or legal use of the word is not an accusation (Johnstown: 'without a showing of negligence')", () => {
+  const scenes = [{ sc: "S1", start: 0, narration: "Strict liability in America holds a person responsible even without a showing of negligence." }];
+  assert.equal(safetyAdvice(scenes, { entities: [{ name: "America" }] }).findings.filter((f) => f.code === "defamation-no-finding").length, 0);
+});

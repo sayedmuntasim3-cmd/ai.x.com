@@ -163,3 +163,18 @@ test("W7 pinned comment names the event, not 'Kansas City'", () => {
   assert.match(p.text, /in the Hyatt Regency walkway collapse would you/);
   assert.equal(p.honest, true);
 });
+
+import { cleanTopic, uploadKit as kitW7, factTitles as factW7 } from "../src/upload-kit.mjs";
+test("W7 topic from a file name: '10-johnstown-flood' is the event 'Johnstown Flood', a real topic is untouched (Johnstown run 48762995663)", () => {
+  assert.equal(cleanTopic("10-johnstown-flood"), "Johnstown Flood");
+  assert.equal(cleanTopic("02_tacoma_narrows.mp3"), "Tacoma Narrows");
+  assert.equal(cleanTopic("Hyatt Regency walkway collapse, Kansas City, 1981"), "Hyatt Regency walkway collapse, Kansas City, 1981");
+  assert.equal(cleanTopic("Johnstown"), "Johnstown");
+});
+test("W7 any event gets five distinct titles when it has a year and a toll, none with the slug in it", () => {
+  const narration = "At the stone bridge the debris caught fire. At least 80 people died there in 1889. The flood came down the valley.";
+  const t = factW7({ topic: "Johnstown Flood", narration });
+  assert.ok(new Set(t).size >= 5, t.join(" | "));
+  const kit = kitW7({ topic: "10-johnstown-flood", scenes: [{ sc: "S1", start: 0, end: 20, narration }, { sc: "S2", start: 20, end: 40, narration: "The dam broke." }], durationSeconds: 40 });
+  assert.ok(kit.titles.every((x) => !/10-/.test(x) && !/Flood Flood/.test(x)), kit.titles.join(" | "));
+});
