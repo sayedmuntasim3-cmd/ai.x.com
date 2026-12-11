@@ -499,6 +499,12 @@ jobs:
         run: |
           # Every agent of AGENT_MAP Place 5: ran yes/no, which brain answered, its own quality number.
           node local/agents-report.mjs --run run --out out --coverage run/coverage.md --write run | tee -a "$GITHUB_STEP_SUMMARY" || true
+      - name: Wait for the judge (it ran beside the self-check, the thumbnails, the kit and the ledger; the film is already delivered)
+        timeout-minutes: 27
+        continue-on-error: true
+        run: |
+          for i in $(seq 1 1500); do pgrep -f render/film-judge.mjs > /dev/null || break; sleep 1; done
+          tail -n 40 judge.log 2>/dev/null || echo "(no judge log: the judge did not start)"
       - name: Tell the studio what stopped it
         timeout-minutes: 30
         if: failure()
@@ -685,12 +691,6 @@ jobs:
           # One automatic round: the Worker re-picks each shot that does not fit from its own alternatives and renders only
           # the parts holding them again (worker/voice-api.mjs shot-check; the Worker keeps the flag, a second report changes nothing).
           [ -s out/shot-check.json ] && curl -sS -m 60 -X POST "$SITE/api/voice/$VOICE_ID/shot-check?ticket=$VOICE_TICKET" -H 'content-type: application/json' --data @out/shot-check.json 2>&1 | tee -a shot-check.log || true
-      - name: Wait for the judge (it ran beside the picture self-check)
-        timeout-minutes: 27
-        continue-on-error: true
-        run: |
-          for i in $(seq 1 1500); do pgrep -f render/film-judge.mjs > /dev/null || break; sleep 1; done
-          tail -n 40 judge.log 2>/dev/null || echo "(no judge log: the judge did not start)"
       - name: Thumbnails (three 1280x720, from the film's strongest frames; never fails the film)
         timeout-minutes: 30
         # A voiceover film has no S7 pack, so render-film.mjs never drew its thumbnails (the owner's 4 Dec complaint).
