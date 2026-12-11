@@ -847,10 +847,16 @@ export function buildTimeline(o) {
       // W12: a voiceover film's score is one bed under the whole voice. A scene whose line carries no MUS field at all
       // (measured on the real Hyatt film: the first 80 s and four single scenes had none, so the film opened in silence)
       // keeps the music playing; only an explicit "none" / "drops out" is silence.
-      if (o.carryMusic && !cue && !(s.fields.MUS ?? "").trim()) {
-        const last = music[music.length - 1];
-        if (last && Math.abs(last.end - s.start) < 0.001) last.end = s.end;
-        else if (!last) openingFrom ??= s.start;
+      if (o.carryMusic && !cue) {
+        const explicitMusic = String(s.fields.MUS ?? "").trim();
+        if (!explicitMusic) {
+          const last = music[music.length - 1];
+          if (last && Math.abs(last.end - s.start) < 0.001) last.end = s.end;
+          else if (!last) openingFrom ??= s.start;
+        } else {
+          // An explicit silence/drop-out closes an unclaimed opening; a later cue must not backfill across it.
+          openingFrom = null;
+        }
       }
       if (cue) {
         if (o.carryMusic && openingFrom !== null && !music.length) { cue.start = Math.min(cue.start, openingFrom); }
