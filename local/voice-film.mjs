@@ -1050,7 +1050,7 @@ export async function pictures(o) {
   // The plan record, never pictures.json: that file belongs to the owner's links, and a plan written there made the
   // renderer read "kind", "plan", "findings", "media" and "changedByBrain" as five shot ids whose links failed.
   await writeFile(join(o.out, "pictures-plan.json"), JSON.stringify({ kind: "narration", plan: r.plan, findings: r.findings, media: r.media, changedByBrain: r.changedByBrain, shotScript: r.shotScript ?? null, pictures: r.pictures ?? null, refusals: r.refusals ?? null }, null, 1));
-  return { ok: r.findings.length === 0 && director.findings.length === 0 && plan.findings.length === 0, messages: [...messages, ...(director.messages ?? []), ...r.messages, ...planMessages], problems: [...(director.findings ?? []).map((f) => `${f.beat}: ${f.code} (${f.detail})`), ...r.findings.map((f) => f.detail), ...qa.findings.map((f) => `${f.shot}: ${f.code} (${f.detail})`), ...plan.findings.map((f) => `${f.shot}: ${f.code} (${f.detail})`)], gaps: [] };
+  return { resumed: kept, ok: r.findings.length === 0 && director.findings.length === 0 && plan.findings.length === 0, messages: [...messages, ...(director.messages ?? []), ...r.messages, ...planMessages], problems: [...(director.findings ?? []).map((f) => `${f.beat}: ${f.code} (${f.detail})`), ...r.findings.map((f) => f.detail), ...qa.findings.map((f) => `${f.shot}: ${f.code} (${f.detail})`), ...plan.findings.map((f) => `${f.shot}: ${f.code} (${f.detail})`)], gaps: [] };
 }
 
 /**
@@ -1247,7 +1247,7 @@ async function main() {
     if (Array.isArray(onCode)) {
       const stages = [...new Set(onCode.map((x) => x.stage))];
       const wm = /** @type {any} */ (vb.model);
-      await writeFile(join(out, "brain-coverage.json"), JSON.stringify({ ranOnCode: stages, calls: onCode, failures: wm?.failures ?? [], cacheHits: wm?.cacheHits ?? [] }, null, 1));
+      await writeFile(join(out, "brain-coverage.json"), JSON.stringify({ ranOnCode: stages, calls: onCode, failures: wm?.failures ?? [], cacheHits: wm?.cacheHits ?? [], resumed: step4?.resumed ?? [] }, null, 1));
       if ((wm?.failures ?? []).length) console.log(`! Brain failures (each stage that fell back to code is listed): ${wm.failures.map((/** @type {any} */ f) => `${f.stage} ${f.status ?? ""} after ${f.retried} retr${f.retried === 1 ? "y" : "ies"}`).join(", ")}`);
       if ((wm?.cacheHits ?? []).length) console.log(`- Brain answers served from the disk cache: ${wm.cacheHits.length}.`);
       if (stages.length) console.log(`- Ran on code, not on a brain (the free brains' day was used up): ${stages.join(", ")}. The film is finished with the code fallbacks; quality is lower on these stages.`);
