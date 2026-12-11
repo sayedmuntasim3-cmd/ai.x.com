@@ -359,6 +359,28 @@ function runQuiet(bin, args) {
   });
 }
 
+/** Plates being made right now, by final path: shots of one picture are prepared at the same time. @type {Map<string, Promise<void>>} */
+const PLATES_IN_FLIGHT = new Map();
+
+/**
+ * The plate at `base`, made once. The shots of one picture are prepared concurrently and share the plate's name, so a second
+ * shot used to see the file ALREADY THERE while the first one's ffmpeg was still writing it and read half a PNG ("Invalid data
+ * found when processing input", CI test 364, 11 Dec 2026). It is now written under a private name and renamed into place only
+ * when whole, and callers of the same plate wait for the one writer.
+ * @param {string} base @param {(tmp: string) => Promise<unknown>} make writes the plate to the path it is given
+ */
+export async function ensurePlate(base, make) {
+  const { existsSync, renameSync } = await import("node:fs");
+  if (existsSync(base)) return;
+  let job = PLATES_IN_FLIGHT.get(base);
+  if (!job) {
+    const tmp = base.replace(/(\.[a-z0-9]+)$/i, `.${process.pid}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}.part$1`);
+    job = (async () => { await make(tmp); renameSync(tmp, base); })().finally(() => PLATES_IN_FLIGHT.delete(base));
+    PLATES_IN_FLIGHT.set(base, job);
+  }
+  await job;
+}
+
 /**
  * A still picture made ready to fill a W x H frame: its real content box is measured and cut out (no black, no white
  * border, no jagged mosaic edge), then framed by its shape (framePlan). `cover` and `blur-fill` come back as one plate for the
@@ -387,20 +409,20 @@ export async function prepareStill(o) {
   const forward = o.index % 2 === 0;
   if (plan.mode === "cover") {
     const W2 = W * 2, H2 = H * 2;
-    if (!existsSync(base)) await runQuiet(ffmpeg, ["-v", "error", "-y", "-i", o.src, "-frames:v", "1", "-vf", `${crop}scale=${W2}:${H2}:force_original_aspect_ratio=increase:flags=lanczos,crop=${W2}:${H2}:x='max(0,min(iw-${W2},${subject.x.toFixed(3)}*iw-${W2 / 2}))':y='max(0,min(ih-${H2},${subject.y.toFixed(3)}*ih-${H2 / 2}))',setsar=1`, base]);
+    await ensurePlate(base, (tmp) => runQuiet(ffmpeg, ["-v", "error", "-y", "-i", o.src, "-frames:v", "1", "-vf", `${crop}scale=${W2}:${H2}:force_original_aspect_ratio=increase:flags=lanczos,crop=${W2}:${H2}:x='max(0,min(iw-${W2},${subject.x.toFixed(3)}*iw-${W2 / 2}))':y='max(0,min(ih-${H2},${subject.y.toFixed(3)}*ih-${H2 / 2}))',setsar=1`, tmp]));
     return { mode: "cover", plate: base, filter: null, content, trimmed: box.trimmed };
   }
   if (plan.mode === "pan-across") {
-    if (!existsSync(base)) await runQuiet(ffmpeg, ["-v", "error", "-y", "-i", o.src, "-frames:v", "1", "-vf", `${crop}scale='min(16000,trunc(iw*${H}/ih/2)*2)':${H}:flags=lanczos,setsar=1`, base]);
+    await ensurePlate(base, (tmp) => runQuiet(ffmpeg, ["-v", "error", "-y", "-i", o.src, "-frames:v", "1", "-vf", `${crop}scale='min(16000,trunc(iw*${H}/ih/2)*2)':${H}:flags=lanczos,setsar=1`, tmp]));
     return { mode: "pan-across", plate: base, filter: `crop=${W}:${H}:x='(iw-${W})*${forward ? smooth : `(1-${smooth})`}':y=0`, content, trimmed: box.trimmed };
   }
   if (plan.mode === "pan-down") {
-    if (!existsSync(base)) await runQuiet(ffmpeg, ["-v", "error", "-y", "-i", o.src, "-frames:v", "1", "-vf", `${crop}scale=${W}:'min(16000,trunc(ih*${W}/iw/2)*2)':flags=lanczos,setsar=1`, base]);
+    await ensurePlate(base, (tmp) => runQuiet(ffmpeg, ["-v", "error", "-y", "-i", o.src, "-frames:v", "1", "-vf", `${crop}scale=${W}:'min(16000,trunc(ih*${W}/iw/2)*2)':flags=lanczos,setsar=1`, tmp]));
     return { mode: "pan-down", plate: base, filter: `crop=${W}:${H}:x=0:y='(ih-${H})*${smooth}'`, content, trimmed: box.trimmed };
   }
   // Last resort: the content is too small to fill the frame sharply; it sits over a blurred copy of itself.
   const W2 = W * 2, H2 = H * 2;
-  if (!existsSync(base)) await runQuiet(ffmpeg, ["-v", "error", "-y", "-i", o.src, "-frames:v", "1", "-filter_complex", `[0]${crop}split=2[bg][fg];[bg]scale=${W2}:${H2}:force_original_aspect_ratio=increase,crop=${W2}:${H2},boxblur=30:2,eq=brightness=-0.07:saturation=0.8[bgb];[fg]scale=${W2}:${H2}:force_original_aspect_ratio=decrease[fgs];[bgb][fgs]overlay=(W-w)/2:(H-h)/2,setsar=1`, base]);
+  await ensurePlate(base, (tmp) => runQuiet(ffmpeg, ["-v", "error", "-y", "-i", o.src, "-frames:v", "1", "-filter_complex", `[0]${crop}split=2[bg][fg];[bg]scale=${W2}:${H2}:force_original_aspect_ratio=increase,crop=${W2}:${H2},boxblur=30:2,eq=brightness=-0.07:saturation=0.8[bgb];[fg]scale=${W2}:${H2}:force_original_aspect_ratio=decrease[fgs];[bgb][fgs]overlay=(W-w)/2:(H-h)/2,setsar=1`, tmp]));
   return { mode: "blur-fill", plate: base, filter: null, content, trimmed: box.trimmed };
 }
 
