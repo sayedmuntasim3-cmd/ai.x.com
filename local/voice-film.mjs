@@ -75,6 +75,7 @@ import { calibratedDoctrine, emptyLedger, ledgerGenre, parseLedger, rhythmFrom }
 import { mediaProviders } from "../engine/src/film-media.mjs";
 import { archiveKeys } from "../engine/src/open-archives.mjs";
 import { eventProfile, researchReport, reportLine } from "../engine/src/archive-researcher.mjs";
+import { voiceCoach, voiceCoachMarkdown } from "../engine/src/voice-coach.mjs";
 import { brainFromEnv } from "../worker/brain.mjs";
 import { groqLook, groqModel } from "../worker/groq.mjs";
 import { visionPoolFromEnv } from "../worker/vision-pool.mjs";
@@ -628,6 +629,8 @@ export async function words(o) {
   const check = checkTranscript(final, o.totalSeconds);
   const result = { ...final, words: check.words, check: { ok: check.ok, problems: check.problems, lowConfidenceShare: check.lowConfidenceShare }, messages: check.messages };
   await writeFile(join(o.out, "words.json"), JSON.stringify(result, null, 1));
+  // W11: the voice coach reads the real recording (en + bn, never rewrites a word): where a viewer would leave, the strongest line, 5 tips.
+  try { const vc = voiceCoach({ words: check.words }); await writeFile(join(o.out, "voice-coach.json"), JSON.stringify(vc, null, 1)); await writeFile(join(o.out, "voice-coach.md"), voiceCoachMarkdown(vc, "en") + "\n---\n\n" + voiceCoachMarkdown(vc, "bn")); console.log(`- voice coach: ${vc.leavePoints.length} leave point(s), strongest line ${vc.strongest ? "found" : "none"}`); } catch (e) { console.log("- voice coach skipped: " + (e?.message ?? e)); }
   return result;
 }
 
