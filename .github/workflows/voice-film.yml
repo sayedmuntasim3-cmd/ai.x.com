@@ -213,6 +213,7 @@ jobs:
             run/media-C1.json
             run/shots.json
             run/edit-C1.json
+            run/search-cache.json
           key: voice-ckpt-${{ inputs.voice_id }}-none
           restore-keys: |
             voice-ckpt-${{ inputs.voice_id }}-
@@ -285,6 +286,7 @@ jobs:
             run/media-C1.json
             run/shots.json
             run/edit-C1.json
+            run/search-cache.json
           key: voice-ckpt-${{ inputs.voice_id }}-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Keep the picture-ranking model and every thumbnail's embedding between runs (OpenCLIP, CPU)
         timeout-minutes: 30
@@ -640,7 +642,10 @@ jobs:
         run: |
           [ -n "$VOICE_SELFTEST" ] || export ZUPONA_VISION_ENDPOINT="$SITE/api/voice/$VOICE_ID/vision?ticket=$VOICE_TICKET"
           node render/film-judge.mjs --film out/film.mp4 --report out/film.report.json --out out/film.judge \
-            --sheet out/film.sheet-C1.jpg --site "$SITE" --id "$VOICE_ID" --ticket "$VOICE_TICKET" 2>&1 | tee judge.log
+            --sheet out/film.sheet-C1.jpg --site "$SITE" --id "$VOICE_ID" --ticket "$VOICE_TICKET" > judge.log 2>&1 &
+          # W20: the judge (14 min measured on run 48689862552) only reads the film, like the picture self-check (25 min) that
+          # follows; both ran one after the other. It now runs beside it; the step "Wait for the judge" collects it.
+          echo "judge started in the background (log: judge.log)"
       - name: Save the edit pack (every shot, its words, six free pictures)
         timeout-minutes: 30
         # "My films" reads this to show the shots and offers the swaps; the film is delivered either
@@ -677,6 +682,12 @@ jobs:
           # One automatic round: the Worker re-picks each shot that does not fit from its own alternatives and renders only
           # the parts holding them again (worker/voice-api.mjs shot-check; the Worker keeps the flag, a second report changes nothing).
           [ -s out/shot-check.json ] && curl -sS -m 60 -X POST "$SITE/api/voice/$VOICE_ID/shot-check?ticket=$VOICE_TICKET" -H 'content-type: application/json' --data @out/shot-check.json 2>&1 | tee -a shot-check.log || true
+      - name: Wait for the judge (it ran beside the picture self-check)
+        timeout-minutes: 27
+        continue-on-error: true
+        run: |
+          for i in $(seq 1 1500); do pgrep -f render/film-judge.mjs > /dev/null || break; sleep 1; done
+          tail -n 40 judge.log 2>/dev/null || echo "(no judge log: the judge did not start)"
       - name: Thumbnails (three 1280x720, from the film's strongest frames; never fails the film)
         timeout-minutes: 30
         # A voiceover film has no S7 pack, so render-film.mjs never drew its thumbnails (the owner's 4 Dec complaint).

@@ -260,3 +260,13 @@ test("a short day-limit rest is kept, but one call never waits longer than the c
   assert.ok(t <= 16 * 60_000, `waited ${t} ms`);
   assert.ok(asked >= 2 && asked < 10);
 });
+
+test("a spent brain never stops the film: parts are written in code from their own source", async () => {
+  const { codeNarration, brainSpent } = await import("./daily-script.mjs");
+  const src = "## A\nThe walkway fell on a Friday evening in July of 1981 at the hotel. Two suspended walkways crowded with dancers dropped into the lobby below. [3] More than a hundred people died in the collapse that night.";
+  const t = codeNarration(src, 20);
+  assert.match(t, /walkway fell/);
+  assert.doesNotMatch(t, /##|\[3\]/);
+  assert.ok(brainSpent(new Error("The free brain did not answer within 15 minutes: 429")));
+  assert.ok(!brainSpent(new Error("The brain refused the request: 400")));
+});
