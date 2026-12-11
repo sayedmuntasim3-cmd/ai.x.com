@@ -44,9 +44,9 @@ const CHROME_CSS = `
 .gr{position:absolute;inset:0;background:url(${GRAIN_TILE});background-size:${64}px;mix-blend-mode:overlay;opacity:.16;pointer-events:none}
 .bgn{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 40%,#12283f 0%,${NAVY} 55%,#07121f 100%)}
 .bpg{position:absolute;inset:0;background-image:linear-gradient(rgba(79,209,232,.055) 1px,transparent 1px),linear-gradient(90deg,rgba(79,209,232,.055) 1px,transparent 1px);background-size:6em 6em}
-.kick{position:absolute;left:6%;top:7.4%;font:800 2.5em var(--text);letter-spacing:.16em;text-transform:uppercase;color:${TONE.cyan}}
+.kick{position:absolute;left:6.4%;top:7.4%;font:800 2.5em var(--text);letter-spacing:.16em;text-transform:uppercase;color:${TONE.cyan}}
 .kick i{display:block;height:.22em;width:0;background:${TONE.orange};margin-top:.55em}
-.foot{position:absolute;right:6%;bottom:5.8%;font:500 2em var(--text);color:rgba(238,240,234,.66);text-align:right;line-height:1.3}
+.foot{position:absolute;right:6.6%;bottom:6.6%;font:500 2em var(--text);color:rgba(238,240,234,.66);text-align:right;line-height:1.3}
 .vig{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 46%,transparent 52%,rgba(2,8,16,.62) 100%);pointer-events:none}
 `;
 
@@ -546,28 +546,29 @@ export const MECH_PRESETS = {
     title: "One rod, two walkways",
     steps: ["Ceiling and rod", "Two walkways hung", "One nut takes both", "Connection fails"],
     parts: [
-      ...PARTS.beam({ x: 24, y: 8, len: 112, w: 1.4, label: { text: "Atrium ceiling", x: 26, y: 11.5 } }),
-      ...PARTS.rod({ x1: 80, y1: 8, x2: 80, y2: 82, w: 1, step: 0, failAt: 3, label: { text: "One rod", x: 84, y: 16 } }),
+      ...PARTS.beam({ x: 24, y: 14, len: 112, w: 1.4, label: { text: "Atrium ceiling", x: 26, y: 17.5 } }),
+      ...PARTS.rod({ x1: 80, y1: 14, x2: 80, y2: 82, w: 1, step: 0, failAt: 3, label: { text: "One rod", x: 84, y: 18 } }),
       ...PARTS.deck({ x: 52, y: 30, width: 56, step: 1, label: { text: "Upper walkway", x: 110, y: 33 } }),
       ...PARTS.deck({ x: 52, y: 56, width: 56, step: 1, label: { text: "Lower walkway", x: 110, y: 59 } }),
       ...PARTS.nut({ cx: 80, cy: 60, r: 2.6, step: 2, failAt: 3 }),
-      ...PARTS.loadArrow({ x: 68, y: 16, n: 3, spread: 8, step: 2, label: { text: "Double load", x: 96, y: 22 } }),
+      ...PARTS.loadArrow({ x: 68, y: 16, n: 3, spread: 8, step: 2, label: { text: "Double load", x: 96, y: 27 } }),
     ],
     flows: [],
   },
   // Hyatt Regency: the change that was meant to fix it, each walkway on its own rod set.
   "hanger-rod-double": {
     title: "Two rod sets",
-    steps: ["Walkways stacked", "Each on its own rods", "Load shared twice", "Connection holds"],
+    steps: ["Walkways stacked", "Each on its own rods", "Load shared twice", "Nut pulls through"],
     parts: [
-      ...PARTS.beam({ x: 24, y: 8, len: 112, w: 1.4 }),
-      ...PARTS.rod({ x1: 66, y1: 8, x2: 66, y2: 32, w: 0.9 }),
-      ...PARTS.rod({ x1: 94, y1: 8, x2: 94, y2: 32, w: 0.9 }),
-      ...PARTS.deck({ x: 52, y: 30, width: 56, step: 1 }),
-      ...PARTS.rod({ x1: 58, y1: 8, x2: 58, y2: 58, w: 0.9, step: 1 }),
-      ...PARTS.rod({ x1: 102, y1: 8, x2: 102, y2: 58, w: 0.9, step: 1 }),
-      ...PARTS.deck({ x: 52, y: 56, width: 56, step: 2, label: { text: "Own rod set", x: 110, y: 59 } }),
-      ...PARTS.loadArrow({ x: 66, y: 16, n: 3, spread: 14, step: 2 }),
+      ...PARTS.beam({ x: 24, y: 16, len: 112, w: 1.4 }),
+      ...PARTS.rod({ x1: 66, y1: 16, x2: 66, y2: 40, w: 0.9 }),
+      ...PARTS.rod({ x1: 94, y1: 16, x2: 94, y2: 40, w: 0.9 }),
+      ...PARTS.deck({ x: 52, y: 38, width: 56, step: 1 }),
+      ...PARTS.rod({ x1: 58, y1: 16, x2: 58, y2: 66, w: 0.9, step: 1, failAt: 3 }),
+      ...PARTS.rod({ x1: 102, y1: 16, x2: 102, y2: 66, w: 0.9, step: 1 }),
+      ...PARTS.deck({ x: 52, y: 64, width: 56, step: 2, label: { text: "Own rod set", x: 110, y: 67 } }),
+      ...PARTS.nut({ cx: 58, cy: 43, r: 2.4, step: 2, failAt: 3, label: { text: "Nut", x: 44, y: 47 } }),
+      ...PARTS.loadArrow({ x: 66, y: 24, n: 3, spread: 14, step: 2 }),
     ],
     flows: [],
   },
@@ -700,7 +701,7 @@ export const MECH_PRESETS = {
       { kind: "rect", x: 76, y: 4, width: 10, height: 66, tone: "cyan", step: 0, fill: 0.28, label: { text: "Riser", x: 92, y: 12 } },
       { kind: "rect", x: 60, y: 38, width: 42, height: 6, tone: "orange", step: 1, fill: 0.4, label: { text: "Shear rams", x: 108, y: 52 } },
       { kind: "path", d: "M81,70 L81,54 L77,44 L85,36 L81,26", tone: "red", step: 2, w: 1, label: { text: "Buckled pipe", x: 24, y: 60 } },
-      { kind: "rect", x: 58, y: 72, width: 12, height: 8, tone: "orange", step: 3, fill: 0.3, label: { text: "Dead battery", x: 24, y: 78 } },
+      { kind: "rect", x: 58, y: 72, width: 12, height: 8, tone: "orange", step: 3, fill: 0.3, label: { text: "Dead battery", x: 24, y: 70 } },
     ],
     flows: [],
   },
@@ -807,7 +808,7 @@ export const MECH_PRESETS = {
     title: "Piping through the core",
     steps: ["Reservoir against dam", "Water enters core", "A path opens", "Soil washes out"],
     parts: [
-      ...PARTS.damBody({ x: 14, y: 16, width: 50, height: 58, crest: 0.55, label: { text: "Earth dam", x: 16, y: 12 } }),
+      ...PARTS.damBody({ x: 14, y: 16, width: 50, height: 58, crest: 0.55, label: { text: "Earth dam", x: 18, y: 22 } }),
       ...PARTS.plate({ x: 52, y: 20, width: 10, height: 50, fill: 0.4, step: 0, label: { text: "Clay core", x: 64, y: 26 } }),
       ...PARTS.crack({ x: 56, y: 58, len: 26, angle: 35, jag: 6, amp: 1.2, step: 2, failAt: 3, label: { text: "Piping path", x: 72, y: 70 } }),
       ...PARTS.loadArrow({ x: 92, y: 26, n: 3, spread: 8, step: 1 }),
@@ -823,7 +824,7 @@ export const MECH_PRESETS = {
     steps: ["Reservoir rises", "No relief pipes", "Water overtops", "Face erodes"],
     parts: [
       ...PARTS.damBody({ x: 44, y: 20, width: 56, height: 56, crest: 0.55, label: { text: "South Fork Dam", x: 46, y: 16 } }),
-      ...PARTS.plate({ x: 44, y: 74, width: 80, height: 6, fill: 0.4, step: 0, label: { text: "Downstream toe", x: 90, y: 80 } }),
+      ...PARTS.plate({ x: 44, y: 74, width: 80, height: 6, fill: 0.4, step: 0, label: { text: "Downstream toe", x: 50, y: 78 } }),
       ...PARTS.crack({ x: 52, y: 72, len: 24, angle: 250, jag: 6, amp: 1.2, step: 3, failAt: 3 }),
       ...PARTS.loadArrow({ x: 40, y: 30, n: 2, spread: 8, step: 1, label: { text: "Rising water", x: 38, y: 26, anchor: "end" } }),
     ],
@@ -864,8 +865,11 @@ export const MECH_PRESETS = {
  * a preventer sentence returns null here.
  * @param {string} text @returns {keyof typeof MECH_PRESETS | null}
  */
-export function mechanismPresetFor(text) {
+export function mechanismPresetFor(text, o = {}) {
   const t = String(text ?? "");
+  // The oil-well drawings (cement, well, drilling window) belong to a film about a well. With the film's topic known (o.topic a string,
+  // "" = unknown) they are never drawn for another subject.
+  const oilOk = typeof o.topic !== "string" || /\b(oil|offshore|drill\w*|rig|well|wellhead|riser|deepwater|macondo|blowout|petroleum|borehole|gulf of mexico)\b/i.test(o.topic);
   if (/\b(blowout preventer|bop|rams?)\b/i.test(t) || /\bshear(?:ed)? the pipe\b/i.test(t)) return null;
   // The eleven films' own mechanisms, most specific first, so a sentence never falls into a general drawing.
   if (/\b(punch\w*|slab (?:drops|punches)|column meets a slab)\b/i.test(t)) return "punching-shear";
@@ -885,10 +889,10 @@ export function mechanismPresetFor(text) {
   if (/\b(spillway|erosion|crater|weir|head cut)\b/i.test(t)) return "spillway-headcut";
   if (/\b(uplift|underneath|foundation|up under|under the dam|lifts? the base)\b/i.test(t)) return "uplift";
   if (/\b(abutment|schist|conglomerate|rock on either side)\b/i.test(t)) return "abutment-slide";
-  if (/\b(drilling window|mud weight|fracture pressure|pore pressure)\b/i.test(t)) return "drilling-window";
+  if (oilOk && /\b(drilling window|mud weight|fracture pressure|pore pressure)\b/i.test(t)) return "drilling-window";
   if (/\b(buckl\w*|columns?|compress\w*|struts?)\b/i.test(t)) return "buckling";
-  if (/\b(cement|barrier|casing)\b/i.test(t)) return "cement";
-  if (/\b(well|riser|drill ?pipe|gas kick|pressure|blowout)\b/i.test(t)) return "well";
+  if (oilOk && /\b(cement|barrier|casing)\b/i.test(t)) return "cement";
+  if (oilOk && /\b(well|riser|drill ?pipe|gas kick|pressure|blowout)\b/i.test(t)) return "well";
   return null;
 }
 
@@ -1027,7 +1031,7 @@ $$('.pt').forEach((g)=>{const k=ease('out',seg(t,.6+(T-1.7)*(+g.dataset.f)*0.92,
     const body = chrome({ kicker: cap4(d.title ?? "Data"), foot }, `<div class="rows" style="--n:${items.length}">${rows}</div>`);
     return kitPage({ frame: f, alpha, data: { kind, n: items.length }, body, ground: "night",
       css: `${CHROME_CSS}
-.rows{position:absolute;left:6%;right:6%;top:19%;bottom:15%;display:flex;flex-direction:column;justify-content:space-around}
+.rows{position:absolute;left:6.8%;right:6.8%;top:19%;bottom:15%;display:flex;flex-direction:column;justify-content:space-around}
 .row{display:flex;align-items:center;gap:2.2em;opacity:0}.lb{flex:0 0 17%;font:700 3.6em var(--text);color:#EEF0EA;text-align:right;white-space:nowrap}
 .tr{flex:1;height:5.2em;background:rgba(238,240,234,.07);border-radius:.4em;overflow:hidden}.fl{height:100%;width:0;background:linear-gradient(90deg,#1b7f95,${TONE.cyan});border-radius:.4em}.fl.top{background:linear-gradient(90deg,#c9761a,${TONE.orange})}
 .nv{flex:0 0 19%;font:800 5em var(--display);color:${TONE.orange};font-variant-numeric:tabular-nums}`,
@@ -1050,13 +1054,13 @@ export const CALLOUT = {
     const dec = (raw.split(".")[1] ?? "").length;
     const ls = lines4(d.text ?? "").slice(0, 3);
     const body = chrome({ foot: [d.sub ?? ""] }, `<div class="cb"><div class="num"></div><div class="rule"></div>${ls.map((l, i) => `<div class="ln" data-i="${i}"><span>${esc(l)}</span></div>`).join("")}</div>`);
-    return kitPage({ frame: f, alpha, data: { value, dec, pre: d.prefix ?? "", suf: d.suffix ?? "" }, body, ground: "night",
+    return kitPage({ frame: f, alpha, data: { value, dec, year: d.year === true, pre: d.prefix ?? "", suf: d.suffix ?? "" }, body, ground: "night",
       css: `${CHROME_CSS}
-.cb{position:absolute;left:8%;right:8%;top:50%;transform:translateY(-50%);text-align:center}
+.cb{position:absolute;left:9.5%;right:9.5%;top:50%;transform:translateY(-50%);text-align:center}
 .num{font:800 22em var(--display);line-height:.95;color:${TONE.orange};letter-spacing:-.03em;font-variant-numeric:tabular-nums;text-shadow:0 0 .35em rgba(242,169,59,.28)}
 .rule{height:.5em;width:0;margin:.9em auto 1em;background:${TONE.cyan}}
 .ln{overflow:hidden;font:700 6.4em var(--display);color:#EEF0EA;line-height:1.15}.ln span{display:inline-block}`,
-      seek: `const p=ease('out',seg(t,.3,1.7));const n=$('.num');n.textContent=D.pre+(D.value*p).toLocaleString('en-US',{minimumFractionDigits:D.dec,maximumFractionDigits:D.dec})+D.suf;
+      seek: `const p=ease('out',seg(t,.3,1.7));const n=$('.num');n.textContent=D.pre+(D.value*p).toLocaleString('en-US',{minimumFractionDigits:D.dec,maximumFractionDigits:D.dec,useGrouping:!D.year})+D.suf;
 n.style.transform='scale('+(1.07-.07*ease('out',seg(t,.15,1.1))+.05*seg(t,1.1,T))+')';n.style.opacity=String(seg(t,.05,.3));
 $('.rule').style.width=(26*ease('out',seg(t,.1,.5)))+'em';
 $$('.ln').forEach((e)=>{const i=+e.dataset.i,a=.1+i*.1,k=ease('out',seg(t,a,a+.3));e.firstChild.style.transform='translateY('+(110*(1-k))+'%)';e.style.opacity=String(k>0?1:0);});

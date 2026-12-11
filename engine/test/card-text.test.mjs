@@ -1,0 +1,33 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { isFragment, wholePhrase, wholeCardText, wordsOf } from "../src/card-text.mjs";
+
+const w = (s, t0 = 0) => s.split(" ").map((text, i) => ({ text, start: t0 + i * 0.4, end: t0 + i * 0.4 + 0.35 }));
+const WORDS = [...w("The rods were arranged so that each held one walkway."), ...w("Let's start with the engineering of the connection, because that is where it failed.", 5)];
+
+test("a cut fragment is told from a whole phrase and a key number", () => {
+  assert.equal(isFragment("rods were arranged. Let's start with The"), true);
+  assert.equal(isFragment("The rods passed through box beams"), true, "no full stop: cut");
+  assert.equal(isFragment("The rescue lasted about 14 hours."), false);
+  assert.equal(isFragment("114 people"), false, "a key number stays");
+});
+test("the card shows the whole sentence around the shot's words, in their own casing", () => {
+  assert.equal(wholePhrase(WORDS, 0.8, 1.9), "The rods were arranged so that each held one walkway.");
+});
+test("a long sentence gives the clause that holds the shot's words, never a cut piece", () => {
+  const got = wholePhrase(WORDS, 5.2, 7.0);
+  assert.ok(got && !/[,;:]$/.test(got) && got.split(" ").length <= 16, got);
+});
+test("wholeCardText fixes only plain text cards and leaves graphics alone", () => {
+  const video = [
+    { id: "A", type: "card", start: 0.8, end: 1.9, text: "were arranged so that each" },
+    { id: "B", type: "card", start: 0, end: 1, text: "114 people" },
+    { id: "C", type: "card", start: 0.8, end: 1.9, text: "were arranged", graphic: { template: "timeline", data: {} } },
+  ];
+  const r = wholeCardText(video, [{ start: 0, end: 12, text: "x", words: WORDS }]);
+  assert.deepEqual(r.fixed.map((f) => f.id), ["A"]);
+  assert.equal(video[0].text, "The rods were arranged so that each held one walkway.");
+  assert.equal(video[1].text, "114 people");
+  assert.equal(video[2].text, "were arranged");
+  assert.ok(wordsOf([{ start: 0, end: 1, text: "a b" }]).length === 2);
+});

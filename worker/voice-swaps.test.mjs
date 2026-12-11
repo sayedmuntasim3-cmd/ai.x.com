@@ -173,3 +173,25 @@ test("a film that has not finished, or has no pack, cannot be swapped", async ()
   const other = env({ rec: {} });
   assert.equal((await call(other, "POST", `/api/voice/${ID}/swaps`, { headers: OWNER, body: { swaps: [{ shotId: "SC0001-1", candidateId: "nope:1" }] } })).status, 400);
 });
+
+test("D6: the runner's shot-check re-picks the shots that do not fit, once; a second report changes nothing", async () => {
+  const e = env();
+  const p = JSON.parse(await (await e.FILMS.get(`voice/${ID}/edit.json`)).text());
+  const first = p.shots.find((/** @type {any} */ s) => s.id === "SC0001-1");
+  first.candidates = [...first.candidates, { ...first.pick, id: "pexels:video:7", mediaUrl: "https://videos.test/pexelsvideo7.mp4", previewUrl: "https://images.test/pexelsvideo7.jpg" }];
+  await e.FILMS.put(`voice/${ID}/edit.json`, JSON.stringify(p));
+  const ticket = await makeTicket("owner-token", ID, "runner", 600);
+  const gh = dispatcher();
+  assert.equal((await call(e, "POST", `/api/voice/${ID}/shot-check`, { body: { failing: [{ id: "SC0001-1" }] } })).status, 401, "a ticket is needed");
+  const none = await call(e, "POST", `/api/voice/${ID}/shot-check?ticket=${ticket}`, { body: { failing: [] }, fetch: gh.fetch });
+  assert.equal(none.data.remade, false);
+  const done = await call(e, "POST", `/api/voice/${ID}/shot-check?ticket=${ticket}`, { body: { checked: 20, failing: [{ id: "SC0001-1" }, { id: "SC0001-2" }] }, fetch: gh.fetch });
+  assert.equal(done.status, 202);
+  assert.equal(gh.sent.length, 1);
+  const sent = JSON.parse(gh.sent[0].body.inputs.swaps);
+  assert.deepEqual(sent.swaps.map((/** @type {any} */ s) => [s.shotId, s.pick.id]), [["SC0001-1", "pexels:video:7"]], "SC0001-2 has no other free picture, so it is left alone");
+  const again = await call(e, "POST", `/api/voice/${ID}/shot-check?ticket=${await makeTicket("owner-token", ID, "runner", 600)}`, { body: { failing: [{ id: "SC0001-1" }] }, fetch: gh.fetch });
+  assert.equal(again.data.remade, false);
+  assert.match(again.data.why, /already/);
+  assert.equal(gh.sent.length, 1, "one automatic round only");
+});

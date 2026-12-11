@@ -197,5 +197,18 @@ await test("a result marked noStore (NARA's terms) keeps the whole answer out of
 });
 console.log(cases.map((c) => c.status + " " + c.name + (c.error ? " — " + c.error : "")).join("\n"));
 const failures = cases.filter((c) => c.status === "FAIL");
+await test("M2: a source that times out three times in a row is closed, then answers at once as skipped", async () => {
+  let t = 0;
+  const limiter = createRateLimiter({ now: () => t });
+  let calls = 0;
+  const p = { id: "loc", layer: 1, kinds: ["image"], cacheTtlSeconds: 60, rate: { capacity: 100, windowSeconds: 60 }, search: async () => { calls += 1; throw Object.assign(new Error("slow"), { name: "TimeoutError" }); } };
+  const d = deps([p], { limiter, cache: null });
+  for (let i = 0; i < 10; i += 1) await fetchShotMedia({ shotId: "s" + i, query: "q" + i, kind: "image" }, d);
+  assert.equal(calls, 3, "asked " + calls + " times");
+  t = 11 * 60_000;
+  await fetchShotMedia({ shotId: "z", query: "again", kind: "image" }, d);
+  assert.equal(calls, 4);
+});
+
 console.log("\n" + (cases.length - failures.length) + "/" + cases.length + " documentary media fetch cases passed.");
 if (failures.length) process.exitCode = 1;

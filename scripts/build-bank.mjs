@@ -33,6 +33,7 @@ import {
   parseEuropeana, parseIaFiles, parseIaSearch, parseLocResults, parseNara, parseSmithsonian, probeImage, stripTags, topicQueries, topicRelevant,
   parseCleveland, parseChroniclingAmerica, parseDigitalCommonwealth, parseDigitalNz, parseFlickr, parseNasaSvs, parseNypl, parseRijksRecord, parseWellcome,
 } from "./bank-sources.mjs";
+import { harvestOwnerLibrary } from "./owner-library-harvest.mjs";
 import { newspaperCrop, newspaperCropFilter, parseAltoHeadline } from "../engine/src/newspaper-shot.mjs";
 import { detectSceneCuts, firstSceneAfter } from "../render/clip-probe.mjs";
 
@@ -374,7 +375,7 @@ export async function harvestLoc(topic, o, stats) {
   /** @type {any[]} */
   const found = [];
   const HABS = "https://www.loc.gov/collections/historic-american-buildings-landscapes-and-engineering-records/";
-  const queries = [...new Set([...(topic.locQueries ?? []), ...topicQueries(topic, 3)])].slice(0, 6);
+  const queries = [...new Set([...(topic.locQueries ?? []), ...topicQueries(topic, 3)])].slice(0, topic.locQueries?.length > 6 ? 10 : 6);
   for (const q of queries) {
     for (const base of [`https://www.loc.gov/photos/?q=${encodeURIComponent(q)}`, `${HABS}?q=${encodeURIComponent(q)}`]) {
       try {
@@ -575,7 +576,7 @@ export async function harvestEuropeana(topic, o, stats) {
 export async function harvestInternetArchive(topic, o, stats) {
   /** @type {any[]} */
   const found = [];
-  for (const q of topicQueries(topic, 3)) {
+  for (const q of [...new Set([...(topic.iaQueries ?? []), ...topicQueries(topic, 3)])].slice(0, 8)) {
     try {
       const query = `(${q.replace(/[()"]/g, " ")}) AND mediatype:(movies OR image) AND (licenseurl:*publicdomain*)`;
       const fl = ["identifier", "title", "description", "creator", "licenseurl", "mediatype", "year"].map((f) => `fl%5B%5D=${f}`).join("&");
@@ -1183,6 +1184,8 @@ async function buildOne(o, topic) {
     for (const [name, fn] of MORE_ARCHIVES) await step(name, fn(topic, o, stats));
   }
   await step("stock", harvestStock(topic, o, stats));
+  // The owner's own Drive library (engine/data/owner-library.json): a folder that is not shared logs one line and is skipped.
+  await step("owner-library", harvestOwnerLibrary(topic, o, stats).catch((e) => { stats.errors.push(`owner library: ${e?.message ?? e}`); return []; }));
   // The topic's own official report (BIG-10 Part 1), resolved from the agency's landing page, plus any --report.pdf.
   const catalog = o.reports ? REPORT_CATALOG[topic.id] ?? [] : [];
   for (const entry of [...o.report.map((url) => ({ title: "", page: url })), ...catalog]) {
@@ -1211,7 +1214,7 @@ async function buildOne(o, topic) {
       if (byHash.has(a.sha1)) { stats.refusedDuplicate += 1; continue; }
       byHash.set(a.sha1, a);
     }
-    if (titleKey && byTitle.has(titleKey)) { stats.refusedDuplicate += 1; continue; }
+    if (titleKey && byTitle.has(titleKey) && a.library !== "owner") { stats.refusedDuplicate += 1; continue; }
     if (titleKey) byTitle.add(titleKey);
     if (o.source && a.source !== o.source) { stats.refusedKind += 1; continue; }
     unique.push(a);

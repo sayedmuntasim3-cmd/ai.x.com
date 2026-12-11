@@ -13,6 +13,7 @@
 import { behindTheBest } from "./craft-ledger.mjs";
 import { msg } from "./messages.mjs";
 import { WATCH_MEASURED } from "./watch-measured.mjs";
+import { filmRecipe } from "./film-recipe.mjs";
 import { validateWatch, WATCH_SCHEMA } from "./youtube-watch.mjs";
 
 /** The models that accept a video file, tried in this order (free tier: one request each, never a loop). */
@@ -39,20 +40,19 @@ const r1 = (/** @type {number} */ v) => Math.round(v * 10) / 10;
  * @param {{ n?: number, summary?: any } | null | undefined} measured
  */
 export function referenceTargets(measured = WATCH_MEASURED) {
-  const m = measured ?? {};
-  const s = m.summary ?? {};
-  const pick = (/** @type {any} */ v, /** @type {number} */ fallback, /** @type {number} */ hi) => (isNum(v) ? Math.min(hi, v) : fallback);
-  const films = isNum(m.n) ? Number(m.n) : 0;
-  const tag = films >= 5 ? `measured in ${films} films` : "our craft floor (too few films measured)";
+  // W16: the judge reads the same recipe the planner plans to (film-recipe.mjs), so one film is never planned to one
+  // number and judged against another. The judge's own limits (never above these caps) stay here.
+  const r = filmRecipe(measured);
+  const cap = (/** @type {number} */ v, /** @type {number} */ hi) => Math.min(hi, v);
   return {
-    films,
-    firstNumberAtSec: { value: pick(s.firstNumberAtSec, 30, 30), source: tag },
-    firstStakeAtSec: { value: pick(s.firstStakeAtSec, 45, 60), source: tag },
-    shotSeconds: { value: pick(s.shotSeconds?.median, 6, 12), source: tag },
-    graphicsShare: { value: pick(s.graphicsShare?.median, 0.3, 0.8), source: tag },
-    chapterGapSeconds: { value: pick(s.chapterGapSeconds, 240, 300), source: tag },
-    firstRevealAt: { value: pick(s.firstRevealAtFraction, 0.35, 0.6), source: tag },
-    lastRevealAt: { value: pick(s.lastRevealAtFraction, 0.72, 0.9), source: tag },
+    films: r.films,
+    firstNumberAtSec: { value: cap(r.firstNumberBySec.value, 30), source: r.firstNumberBySec.source },
+    firstStakeAtSec: { value: cap(r.firstStakeBySec.value, 60), source: r.firstStakeBySec.source },
+    shotSeconds: { value: cap(r.shot.median, 12), source: r.shot.source },
+    graphicsShare: { value: cap(r.graphics.median, 0.8), source: r.graphics.source },
+    chapterGapSeconds: { value: cap(r.chapterGapSeconds.value, 300), source: r.chapterGapSeconds.source },
+    firstRevealAt: { value: cap(r.reveal.first.value, 0.6), source: r.reveal.first.source },
+    lastRevealAt: { value: cap(r.reveal.last.value, 0.9), source: r.reveal.last.source },
   };
 }
 

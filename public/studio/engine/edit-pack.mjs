@@ -277,6 +277,8 @@ export function partOfShot(pack, shotId) {
 export function changedParts(pack, swaps) {
   const allParts = (Array.isArray(pack?.parts) ? pack.parts : []).map((/** @type {any} */ p) => Number(p?.index) || 0).filter((/** @type {any} */ n) => n > 0);
   const wanted = new Set();
+  // W14: a pack carrying judge revision orders (hook beats, graphics, card timing, sound) changes the whole film's plan, so every part is rendered again.
+  if (Array.isArray(pack?.revision?.orders) && pack.revision.orders.length) return { changed: [...allParts], kept: [], all: true };
   let unknown = allParts.length === 0;
   for (const swap of Array.isArray(swaps) ? swaps : []) {
     const shot = shotOf(pack, swap?.shotId);
@@ -398,4 +400,28 @@ export function checkEditPack(raw, bytes = 0) {
   if (script.some((/** @type {any} */ c) => !c || typeof c.markdown !== "string")) return { ok: false, error: "Every chapter of the edit pack needs its words (markdown)." };
   if (!Array.isArray(pack.parts) || !pack.parts.length) return { ok: false, error: "The edit pack needs its render parts." };
   return { ok: true, value: pack };
+}
+
+/**
+ * D6: the swaps an automatic re-pick makes for the shots a post-render check judged "do not fit". For each failing shot the first of
+ * its own alternatives (the ranker's order) that is not the picture already there and is not used by another shot of the film; a shot
+ * with no such alternative is left alone. One round only: the caller keeps the flag.
+ * @param {any} pack @param {string[]} failing shot ids
+ * @returns {{ swaps: { shotId: string, candidateId: string }[], skipped: string[] }}
+ */
+export function autoSwapsFor(pack, failing) {
+  const shots = Array.isArray(pack?.shots) ? pack.shots : [];
+  const used = new Set(shots.map((/** @type {any} */ s) => String(s?.pick?.mediaUrl ?? "")).filter(Boolean));
+  /** @type {{ shotId: string, candidateId: string }[]} */
+  const swaps = [];
+  /** @type {string[]} */
+  const skipped = [];
+  for (const id of [...new Set((failing ?? []).map(String))].slice(0, MAX_SWAPS)) {
+    const shot = shotOf(pack, id);
+    const c = shot ? (Array.isArray(shot.candidates) ? shot.candidates : []).find((/** @type {any} */ x) => x?.id && x.id !== shot.pick?.id && x.mediaUrl && !used.has(String(x.mediaUrl)) && x.licence && FREE_LICENCES.includes(x.licence)) : null;
+    if (!shot || !c) { skipped.push(id); continue; }
+    used.add(String(c.mediaUrl));
+    swaps.push({ shotId: shot.id, candidateId: String(c.id) });
+  }
+  return { swaps, skipped };
 }

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { REPEAT_RULE, enforceVariety, footageUse, heldFrom, poolFromCandidates } from "../src/footage-variety.mjs";
+import { REPEAT_RULE, enforceVariety, footageUse, heldFrom, poolFromCandidates, repeatsWithin } from "../src/footage-variety.mjs";
 import { buildTimeline } from "../src/timeline.mjs";
 import { logoSource } from "../src/logo-source.mjs";
 
@@ -12,7 +12,7 @@ const still = (u) => ({ mediaUrl: u, kind: "image", title: u });
 const run = (segs, o = {}) => enforceVariety(segs, { fps: FPS, ...o });
 
 test("the repeat rule is one set of numbers, and the critic reads the same ones", async () => {
-  assert.deepEqual({ ...REPEAT_RULE }, { limit: 3, windowSeconds: 600, windowMax: 3 });
+  assert.deepEqual({ ...REPEAT_RULE }, { limit: 3, windowSeconds: 600, floorSeconds: 60, windowMax: 3 });
   const { STANDARD } = await import("../../render/critic.mjs");
   assert.equal(STANDARD.repeatLimit, REPEAT_RULE.limit);
   assert.equal(STANDARD.repeatWindow, REPEAT_RULE.windowSeconds);
@@ -56,7 +56,7 @@ test("beats of one shot are one shot: the same clip may run through its own beat
   assert.equal(r.report.changes.length, 0);
 });
 
-test("fill order: own list, then another part of a long clip, then a still with motion, then a graphic, then other chapter pictures", () => {
+test("fill order: own list, then another part of a long clip, the chapter's moving clip, then a still with motion, then a graphic, then other chapter pictures", () => {
   const base = () => [seg("SC1-1", "a", 0, 4), seg("SC2-1", "z", 4, 4), seg("SC3-1", "a", 8, 4)];
   // 1. own
   assert.equal(run(base(), { byShot: new Map([["SC3-1", [video("own")]]]), pool: [still("s")] }).report.changes[0].how, "own");
@@ -65,18 +65,24 @@ test("fill order: own list, then another part of a long clip, then a still with 
   assert.equal(part.report.changes[0].how, "part");
   assert.equal(part.video[2].url, "a");
   assert.ok(part.video[2].sourceIn >= 7, "the second use starts after the first one's seconds, with a gap");
-  // 3. a still, moving
+  // 3. T2: the chapter's moving clip comes before a still; a still only when no footage is free, and it moves
   const st = run(base(), { pool: [video("v"), still("s")] });
-  assert.equal(st.video[2].url, "s");
-  assert.equal(st.video[2].still, true);
-  assert.ok(st.video[2].move && st.video[2].move.kind !== "hold", "a stand-in still always moves");
-  // 4. a graphic only where the line supports it
-  const g = run(base(), { pool: [video("v")], fillGraphic: () => ({ template: "mechanism", data: { x: 1 } }) });
+  assert.equal(st.video[2].url, "v", "a moving clip beats an archive still");
+  assert.equal(st.report.changes[0].how, "moving");
+  const stillOnly = run(base(), { pool: [still("s")] });
+  assert.equal(stillOnly.video[2].url, "s");
+  assert.equal(stillOnly.video[2].still, true);
+  assert.ok(stillOnly.video[2].move && stillOnly.video[2].move.kind !== "hold", "a stand-in still always moves");
+  // 4. a graphic only where the line supports it (and only when no real footage of the chapter is free)
+  const g = run(base(), { pool: [], fillGraphic: () => ({ template: "mechanism", data: { x: 1 } }) });
   assert.equal(g.video[2].type, "card");
   assert.equal(g.video[2].graphic.template, "mechanism");
-  const noG = run(base(), { pool: [video("v")], fillGraphic: () => null });
-  assert.equal(noG.video[2].url, "v", "no supported graphic: another picture of the chapter");
-  assert.equal(noG.report.changes[0].how, "pool");
+  const noG = run(base(), { pool: [], fillGraphic: () => null });
+  assert.deepEqual(noG.report.unresolved, [], "no graphic and nothing else free: the picture comes back from another framing (F1 floor), never the same frame");
+  const noG2 = run(base(), { pool: [video("v")], fillGraphic: () => null });
+  assert.equal(noG2.video[2].url, "v", "no supported graphic: another picture of the chapter");
+  assert.equal(noG2.report.changes[0].how, "moving");
+  assert.equal(noG.video[2].url, "a");
 });
 
 test("a moving clip shorter than the shot is never used (it would loop)", () => {
@@ -102,6 +108,48 @@ test("when the film truly has few pictures the uses are spread, one picture neve
   assert.ok(u.maxUses <= 6, `no picture carries the film (most used ${u.maxUses})`);
   assert.equal(u.backToBack, 0);
   assert.equal(u.distinct, 5);
+});
+
+test("F1: no picture twice within 60 s — a 30-shot fixture goes from 15 returns to 0", () => {
+  // 30 shots of 4 s (120 s), 6 pictures picked by the picture step and 9 more the chapter kept: 15 distinct for 30 shots.
+  const segs = Array.from({ length: 30 }, (_, i) => seg(`SC${i + 1}-1`, `p${i % 6}`, i * 4));
+  const pool = Array.from({ length: 9 }, (_, i) => video(`q${i + 1}`));
+  // floorSeconds: 0 is exactly what the builder did before F1 (the long window was relaxed to nothing).
+  const before = run(segs, { pool, rule: { ...REPEAT_RULE, floorSeconds: 0 } });
+  const after = run(segs, { pool });
+  assert.equal(repeatsWithin(segs), 24, "the picture plan itself shows 6 pictures again and again");
+  assert.equal(repeatsWithin(before.video), 15, "what the builder allowed before F1");
+  assert.equal(repeatsWithin(after.video), 0, "nothing comes back inside 60 s when the film has enough pictures");
+  assert.equal(after.report.windowRepeats.before, 24);
+  assert.equal(after.report.windowRepeats.after, 0);
+  assert.equal(after.report.windowRepeats.seconds, 60);
+  assert.equal(after.report.unresolved.length, 0);
+  // The long window may still be relaxed, but only for a picture that has been off screen for 60 s.
+  for (const v of after.video) {
+    const earlier = after.video.filter((x) => x.url === v.url && Number(x.start) < Number(v.start));
+    for (const x of earlier) assert.ok(Number(v.start) - Number(x.start) >= 60, `${v.url} returns ${Number(v.start) - Number(x.start)} s after ${x.start} s`);
+  }
+});
+
+test("F1: when a picture must come back, it comes back from another framing, never the same frames", () => {
+  // Two 60 s clips carry 10 shots: the rule allows 3 uses each, so two shots per clip must return inside 60 s.
+  const segs = Array.from({ length: 10 }, (_, i) => seg(`SC${i + 1}-1`, i % 2 ? "b" : "a", i * 4, 4));
+  const durations = new Map([["a", 60], ["b", 60]]);
+  const before = run(segs, { durations, rule: { ...REPEAT_RULE, floorSeconds: 0 } });
+  const after = run(segs, { durations });
+  assert.equal(after.report.replaced.reframe >= 4, true, `reframed ${after.report.replaced.reframe} returning shots`);
+  assert.ok(before.report.replaced.reframe === 0);
+  // Every showing of a clip starts at its own window: no two uses share the same frames.
+  /** @type {Map<string, [number, number][]>} */
+  const windows = new Map();
+  for (const v of after.video) {
+    const at = Number(v.sourceIn ?? 0);
+    const made = windows.get(v.url) ?? [];
+    assert.equal(made.some(([a, b]) => at < b && at + 4 > a), false, `${v.url} at ${v.start} s repeats frames ${at}-${at + 4}`);
+    made.push([at, at + 4]);
+    windows.set(v.url, made);
+  }
+  assert.equal(repeatsWithin(after.video), 8, "with two clips and ten shots the repeats cannot be zero; they are reframed, and the number stays honest");
 });
 
 test("heldFrom: the pick the rule allows beats the nearest; then the least used; then the nearest", () => {
@@ -183,8 +231,48 @@ test("box 8: footageUse measures moving, still, graphic seconds, the median clip
   assert.equal(u.cardSeconds, 12);
   assert.equal(u.movingShare, 47.4); // 18 of 38 picture seconds
   assert.equal(u.movingPct, 30);
+  // T2: the owner's number is a share of SHOTS (3 clips of 8 picture shots), and it travels with the seconds.
+  assert.equal(u.movingShots, 3);
+  assert.equal(u.stillShots, 5);
+  assert.equal(u.movingShotShare, 37.5);
   assert.equal(u.medianClipSeconds, 6);
   assert.equal(u.cutsPerMinute, 11);
-  assert.equal(clipsLine(u), "clips: moving 30% still 33.3% graphic 36.7%, median clip 6 s, 11 picture changes/min");
+  assert.equal(clipsLine(u), "clips: moving 30% still 33.3% graphic 36.7% of picture seconds (37.5% of 8 picture shots are moving footage), median clip 6 s, 11 picture changes/min");
   assert.equal(footageUse([]).movingShare, null);
+});
+
+test("T2: a moving clip the chapter found is taken before an archive still", () => {
+  // Shot 2 cannot keep its own clip (back to back). A still the shot asked for itself is the better match and stays;
+  // with none of its own, the chapter's moving clip beats the chapter's still: a still only stands in for footage.
+  const segs = [seg("SC1-1", "x", 0), seg("SC2-1", "x", 4)];
+  const pool = [video("chapter-clip"), still("chapter-still")];
+  const own = run(segs, { byShot: new Map([["SC2-1", [still("own-still")]]]), pool });
+  assert.equal(own.video[1].url, "own-still", "the still the shot asked for is the better match");
+  const r = run(segs, { pool });
+  assert.equal(r.video[1].url, "chapter-clip");
+  assert.equal(r.video[1].still, undefined, "it is real footage, so it is not a still");
+  assert.equal(r.report.replaced.moving, 1);
+  assert.equal(r.report.replaced.still, 0);
+  assert.equal(footageUse(r.video).movingShots, 2);
+});
+
+test("T2: a still that stays moves; a frame the script locked still is left alone", () => {
+  const segs = [seg("SC1-1", "photo", 0, 5, { still: true }), seg("SC2-1", "locked", 5, 5, { still: true, move: { kind: "hold", amount: 0, dir: 1, ease: "linear", why: "the script asks for static", locked: true } })];
+  const r = run(segs);
+  assert.equal(r.report.stillMotion, 1);
+  assert.notEqual(r.video[0].move?.kind, "hold");
+  assert.ok(Number(r.video[0].move?.amount) > 0, "a still left frozen is a bug (motion.mjs fills its move)");
+  assert.equal(r.video[1].move.kind, "hold");
+  assert.equal(r.video[1].move.locked, true);
+  const breath = footageUse(r.video);
+  assert.equal(breath.stillShots, 2);
+});
+
+test("heldStrong returns the strong pick itself, not heldFrom's wrapper (rerank crashed on 'reading pick' of the wrapper's .s)", async () => {
+  const { heldStrong } = await import("../src/footage-variety.mjs");
+  const strong = [{ s: { id: "S1", start: 10, pick: { id: "p1" } }, pick: { c: { id: "p1" } } }, { s: { id: "S2", start: 40, pick: { id: "p2" } }, pick: { c: { id: "p2" } } }];
+  const near = heldStrong(strong, 12, { uses: () => 0, blocked: () => false });
+  assert.equal(near?.s.id, "S1");
+  assert.equal(near?.s.pick.id, "p1", "near.s.pick is readable");
+  assert.equal(heldStrong([], 12, { uses: () => 0, blocked: () => false }), undefined);
 });

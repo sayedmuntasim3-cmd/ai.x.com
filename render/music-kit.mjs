@@ -232,9 +232,18 @@ async function placeLibraryTrack(track, cue, outDir, get) {
     if (track.file && existsSync(track.file)) {
       writeFileSync(file + ".part", readFileSync(track.file));
     } else if (track.url) {
-      const res = await get(track.url);
-      if (!res.ok) return null;
-      writeFileSync(file + ".part", Buffer.from(await res.arrayBuffer()));
+      // W12: a track fetched once is kept in MUSIC_CACHE_DIR (the workflow caches that folder), so a film never
+      // waits on the network for a song it has used before; the cache is best effort, never a reason to fail.
+      const cacheDir = process.env.MUSIC_CACHE_DIR;
+      const cached = cacheDir ? join(cacheDir, `${track.id.replace(/[^\w.-]/g, "_")}.${ext}`) : null;
+      if (cached && existsSync(cached)) writeFileSync(file + ".part", readFileSync(cached));
+      else {
+        const res = await get(track.url);
+        if (!res.ok) return null;
+        const bytes = Buffer.from(await res.arrayBuffer());
+        writeFileSync(file + ".part", bytes);
+        if (cached) { try { mkdirSync(cacheDir, { recursive: true }); writeFileSync(cached + ".part", bytes); renameSync(cached + ".part", cached); } catch { /* cache is optional */ } }
+      }
     } else return null;
     renameSync(file + ".part", file);
     return { file: `${cue}.${ext}` };

@@ -5,8 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { buildTimeline } from "../engine/src/timeline.mjs";
-import { MOTION_PROFILES } from "../engine/src/motion.mjs";
-import { assignRepairedMoves, loudnessFix, measureMaster, mediaDuration, partRange, renderFilm, run } from "./render-film.mjs";
+import { loudnessFix, measureMaster, mediaDuration, partRange, renderFilm, run } from "./render-film.mjs";
 
 const hasFfmpeg = spawnSync("ffmpeg", ["-version"]).status === 0;
 
@@ -524,6 +523,22 @@ test("throttling archives get one download at a time; other hosts run together; 
   assert.equal(retryAfterSeconds("soon"), null);
 });
 
+test("M4: a download is streamed with a size cap, and an error page is not a picture", async () => {
+  const { notMediaType, streamToFile } = await import("./render-film.mjs");
+  assert.equal(notMediaType("text/html; charset=utf-8"), "text/html");
+  assert.equal(notMediaType("application/json"), "application/json");
+  assert.equal(notMediaType("image/jpeg"), "");
+  assert.equal(notMediaType("video/mp4"), "");
+  assert.equal(notMediaType(null), "");
+  const dir = mkdtempSync(join(tmpdir(), "m4-"));
+  const body = (n) => new Response(new ReadableStream({ start(c) { for (let i = 0; i < n; i += 1) c.enqueue(new Uint8Array(1000)); c.close(); } }));
+  assert.equal(await streamToFile(body(5), join(dir, "ok.bin"), 10_000), 5000);
+  assert.ok(existsSync(join(dir, "ok.bin")));
+  await assert.rejects(streamToFile(body(50), join(dir, "big.bin"), 10_000), /over the/);
+  assert.equal(existsSync(join(dir, "big.bin")), false, "an over-size file is removed");
+  rmSync(dir, { recursive: true, force: true });
+});
+
 test("parts are runs of whole shots, about equal in frames, covering the film once", () => {
   const video = [30, 30, 60, 15, 45, 90, 30, 30].map((frames) => ({ frames }));
   for (const count of [1, 2, 3, 5, 8, 12]) {
@@ -685,23 +700,4 @@ test("a canonical plan is not repaired a second time: a part and the join render
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
-});
-
-test("a repaired still gets the film's own move, so the motion report reads the frames", () => {
-  const video = [
-    { id: "a", type: "clip", url: "https://x/a.jpg", still: true, start: 0, end: 5, frames: 150 },
-    { id: "b", type: "clip", url: "https://x/b.jpg", still: true, start: 5, end: 10, frames: 150, move: { kind: "pan", amount: 0.05, dir: 1, ease: "inOut", why: "planned" } },
-    { id: "c", type: "clip", url: "https://x/c.jpg", still: true, start: 10, end: 11, frames: 30 },
-    { id: "d", type: "clip", url: "https://x/d.mp4", start: 11, end: 16, frames: 150 },
-  ];
-  const added = assignRepairedMoves(
-    video,
-    [{ id: "a", to: "bank" }, { id: "b", to: "spare" }, { id: "c", to: "bank" }, { id: "d", to: "bank" }],
-    { profile: MOTION_PROFILES.documentary, level: "balanced", fps: 30 },
-  );
-  assert.equal(added, 1, "only the repaired 5 s still with no move gets one");
-  assert.ok(video[0].move && video[0].move.amount > 0, "the repaired still moves, so motionBreath can count it");
-  assert.equal(video[1].move.why, "planned", "a move the timeline planned is never replaced");
-  assert.equal(video[2].move, undefined, "a 1 s still legitimately holds");
-  assert.equal(video[3].move, undefined, "moving footage gets no added move");
 });

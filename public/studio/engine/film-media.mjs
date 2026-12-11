@@ -9,6 +9,7 @@
  * Pure ES module with injected fetch, so it runs in the Worker and in Node
  * tests with fakes alike.
  */
+import { eventProfile, archiveQueries, rankByEvidence, evidenceOf, commonsCategorySearchUrl, commonsCategoryFilesUrl, pickCategories } from "./archive-researcher.mjs";
 import { openArchivesProvider } from "./open-archives.mjs";
 import { isChallenge, isRelevant, locGate } from "./archive-guard.mjs";
 import { namedQueries, queryLadder, subjectOf } from "./picture-ladder.mjs";
@@ -30,7 +31,7 @@ export const REPEAT_WINDOW_SECONDS = REPEAT_RULE.windowSeconds;
  * rights metadata, checked item by item (verifyArchiveItem); CC BY needs the
  * credit that the run writes into the description.
  */
-export const FREE_LICENCES = Object.freeze(["PEXELS", "PIXABAY", "CC0-1.0", "PDM-1.0", "PUBLIC-DOMAIN", "US-GOV-PD", "CC-BY"]);
+export const FREE_LICENCES = Object.freeze(["PEXELS", "PIXABAY", "CC0-1.0", "PDM-1.0", "PUBLIC-DOMAIN", "US-GOV-PD", "CC-BY", "OWNER-LIBRARY"]);
 
 /**
  * Archives: real, historical, scientific and museum pictures, free for
@@ -354,7 +355,7 @@ export function toPick(c) {
  * `done` carries shots settled by an earlier attempt (key: shotKey); they are not searched again. A
  * Cloudflare Worker run may make only 50 requests and a chapter needs more, so the film run saves the
  * settled shots and the next run (a fresh one) searches only the rest (film 70577b9b, 20 Nov 2026).
- * @param {{ lock?: import("./topic-lock.mjs").TopicLock | null, chapter: string, markdown: string, providers: MediaProvider[], history?: ReturnType<typeof createUseHistory>, limiter?: ReturnType<typeof createRateLimiter>, kind?: MediaKind, maxWaitMs?: number, timeoutMs?: number, sleep?: (ms: number) => Promise<void>, judge?: MediaJudge, done?: Record<string, ShotMedia>, wholeWord?: boolean, reachable?: (url: string) => Promise<boolean>, concurrency?: number, topic?: string, subject?: string, holdWeak?: boolean, heard?: Record<string, string>, log?: (line: string) => void, deadlineMs?: number, warmBudgetMs?: number, judgeTimeoutMs?: number, heartbeatMs?: number, clock?: () => number }} o
+ * @param {{ lock?: import("./topic-lock.mjs").TopicLock | null, chapter: string, markdown: string, providers: MediaProvider[], history?: ReturnType<typeof createUseHistory>, limiter?: ReturnType<typeof createRateLimiter>, kind?: MediaKind, maxWaitMs?: number, timeoutMs?: number, sleep?: (ms: number) => Promise<void>, judge?: MediaJudge, done?: Record<string, ShotMedia>, wholeWord?: boolean, reachable?: (url: string) => Promise<boolean>, concurrency?: number, topic?: string, subject?: string, holdWeak?: boolean, heard?: Record<string, string>, log?: (line: string) => void, deadlineMs?: number, warmBudgetMs?: number, pictureBudgetMs?: number, judgeTimeoutMs?: number, heartbeatMs?: number, clock?: () => number }} o
  * log: progress lines (every 10 shots, a heartbeat); warmBudgetMs: the 12-way first pass stops starting shots after this long (default 20 min), the film-order pass asks the rest live.
  * heard: the narration of each scene (key: scene id); with it every shot is searched by the named things of its sentence first.
  * @returns {Promise<ChapterMedia>}
@@ -368,8 +369,14 @@ export async function chapterMedia(o) {
   /** @type {Map<ShotMedia, import("./documentary-media-fetch.mjs").MediaCandidate[]>} */
   const pools = new Map();
   const list = stockShots(o.markdown);
+  // W11: the film's event as searchable parts (archive-researcher.mjs): exact event searches, real event photos ranked first.
+  const profile = o.topic ? eventProfile({ topic: o.topic }) : null;
   /** One shot's search; shots[at] keeps the film order whatever finishes first. */
-  const makeOne = (/** @type {{ history: ReturnType<typeof createUseHistory>, shots: ShotMedia[], pools: Map<ShotMedia, any[]>, cache?: ReturnType<typeof createMemoryCache>, maxWaitMs?: number, reachable?: (url: string) => Promise<boolean> }} */ ctx) => async (/** @type {StockShot} */ shot, /** @type {number} */ at) => {
+  // J5: a picture that names the film's subject in its OWN words (the topic's bank figure "Figure 5.4" whose caption says "the missing second and fourth floor walkways",
+  // a Commons file "Kansas City Hyatt Regency Walkways Collapse") is not required to repeat the shot's query words in its title: the run of 7 Dec 2026
+  // refused all 269 bank answers that way and picked nothing.
+  const ownTopic = (/** @type {any} */ c) => Boolean(o.lock) && (c.source === "topic-bank" || c.source === "topic-pack" || (topicLocked(c, o.lock ?? null).ok && topicLocked(c, o.lock ?? null).why !== "no lock"));
+  const makeOne = (/** @type {{ history: ReturnType<typeof createUseHistory>, shots: ShotMedia[], pools: Map<ShotMedia, any[]>, cache?: ReturnType<typeof createMemoryCache>, maxWaitMs?: number, cacheOnly?: () => boolean, reachable?: (url: string) => Promise<boolean> }} */ ctx) => async (/** @type {StockShot} */ shot, /** @type {number} */ at) => {
     // The shot's own queries first, then one simpler query built from its description: a full sentence
     // sent to an archive is often answered with nothing, while its two or three subject words are not.
     const own = [...shot.queries];
@@ -383,7 +390,8 @@ export async function chapterMedia(o) {
     const nq = o.heard ? namedQueries({ sentence: o.heard[shot.scene] ?? shot.description, subject, queries: own }) : null;
     // J2: the topic's own place/year/mechanism queries go before every other query (engine/src/topic-lock.mjs).
     const locked = o.lock ? lockQueries(o.lock, o.heard?.[shot.scene] ?? shot.description) : [];
-    const queries = [...new Set([...locked, ...(nq?.queries.length ? [...nq.queries, ...ladder] : ladder)])];
+    const exact = profile ? archiveQueries(profile, { sentence: o.heard?.[shot.scene] ?? shot.description, limit: 2 }) : [];
+    const queries = [...new Set([...locked, ...exact, ...(nq?.queries.length ? [...nq.queries, ...ladder] : ladder)])];
     const named = Boolean(nq?.named);
     /** @type {ShotMedia} */
     const row = { ...shot, status: queries.length ? "missing" : "no-query", query: null, pick: null, alternates: [], trace: [] };
@@ -396,12 +404,12 @@ export async function chapterMedia(o) {
     search: for (const step of plan(named ? "NAMED" : shot.rung)) for (const query of queries) {
       const found = await fetchShotMedia(
         { shotId: `${shot.scene}-${shot.shot}`, query, kind: step.kind },
-        { providers: step.providers, limiter, used: { has: (id) => ctx.history.blocked(id, shot.start) }, verifyItem: verifyArchiveItem, minCandidates: 1, cache: ctx.cache, maxWaitMs: ctx.maxWaitMs, timeoutMs: o.timeoutMs, deadlineMs: o.deadlineMs, sleep: o.sleep },
+        { providers: step.providers, limiter, used: { has: (id) => ctx.history.blocked(id, shot.start) }, verifyItem: verifyArchiveItem, minCandidates: 1, cache: ctx.cache, maxWaitMs: ctx.maxWaitMs, cacheOnly: ctx.cacheOnly?.() ?? false, timeoutMs: o.timeoutMs, deadlineMs: o.deadlineMs, sleep: o.sleep },
       );
       row.trace.push(...found.trace.map((t) => ({ query, ...t })));
       // Every candidate here passed its item-level rights check inside fetchShotMedia.
       // A broadcaster's footage carries the station's logo in a corner (the critic blocks it later): refused here, at selection.
-      const free = found.candidates.filter((c) => c.rights.allowed && FREE_LICENCES.includes(c.rights.licenseId) && !logoSource(/** @type {any} */ (c)) && (!o.wholeWord || (named ? isRelevant(query, c.title) : titleHasWords(c.title, query))));
+      const free = found.candidates.filter((c) => c.rights.allowed && FREE_LICENCES.includes(c.rights.licenseId) && !logoSource(/** @type {any} */ (c)) && (!o.wholeWord || ownTopic(c) || (named ? isRelevant(query, c.title) : titleHasWords(c.title, query))));
       // J2: a picture that does not name the film's subject is never shown (a diagram or card is better than an off-topic picture).
       if (o.lock) {
         const off = free.filter((c) => !topicLocked(/** @type {any} */ (c), o.lock ?? null).ok);
@@ -413,10 +421,18 @@ export async function chapterMedia(o) {
       const usable = free.filter((c) => durationFit(c, shotSeconds) < 2);
       if (usable.length < free.length) row.trace.push({ query, provider: "length", outcome: "too-short", returned: free.length - usable.length, allowed: 0 });
       if (!usable.length) continue;
+      // W11: stock that names the event is refused, copies of one photograph count once, real event photos come first.
+      if (profile) {
+        const ranked = rankByEvidence(usable, profile);
+        if (ranked.refused.length) row.trace.push({ query, provider: "evidence", outcome: "stock-pretends-event", returned: ranked.refused.length, allowed: 0 });
+        usable.splice(0, usable.length, ...ranked.kept);
+        if (!usable.length) continue;
+      }
       // Order by length fit, then (when no brain can look at the pictures) by how many of the shot's own
       // words the candidate's title actually names. The top search result is not automatically the best shot.
-      const rel = new Map(usable.map((c) => [c, relevanceScore(c.title, `${shot.description} ${query}`)]));
-      usable.sort((a, b) => durationFit(a, shotSeconds) - durationFit(b, shotSeconds) || (rel.get(b) ?? 0) - (rel.get(a) ?? 0));
+      const rel = new Map(usable.map((c) => [c, relevanceScore(`${c.title ?? ""} ${/** @type {any} */ (c).caption ?? ""}`, `${shot.description} ${query}`)]));
+      const tier = (/** @type {any} */ c) => (profile ? evidenceOf(c, profile).tier : 0);
+      usable.sort((a, b) => durationFit(a, shotSeconds) - durationFit(b, shotSeconds) || tier(b) - tier(a) || (rel.get(b) ?? 0) - (rel.get(a) ?? 0));
       row.query = query;
       if (o.judge) { ctx.pools.set(row, usable); break search; }
       // A file that cannot be fetched would become a text card in the film: try the next candidate instead.
@@ -475,6 +491,9 @@ export async function chapterMedia(o) {
   const workers = Math.max(1, o.concurrency ?? 1);
   const clock = o.clock ?? (() => Date.now());
   const t0 = clock();
+  // M2: the whole picture stage has one hard budget (default 25 min). Past it nothing is searched live: what the first pass found
+  // is used, every other shot is left to the bank, a graphic or a held picture, and the film goes on (run 48519607505 died at 200 min).
+  const budgetMs = o.pictureBudgetMs ?? 25 * 60_000;
   const say = (/** @type {string} */ code, /** @type {Record<string, any>} */ p) => { try { o.log?.(msg(code, p).en); } catch { /* a log line never stops a film */ } };
   const minutes = () => Math.max(0, Math.round((clock() - t0) / 60_000));
   /** Counts a finished shot; a line every 10 shots and at the end. @param {string} pass @param {{ done: number }} c */
@@ -485,9 +504,9 @@ export async function chapterMedia(o) {
   /** @type {any} */ (beat)?.unref?.();
   try {
     if (workers > 1) {
-      const warm = makeOne({ history: createUseHistory(), shots: [], pools: new Map(), cache, maxWaitMs: 300_000, reachable });
+      const warm = makeOne({ history: createUseHistory(), shots: [], pools: new Map(), cache, maxWaitMs: 30_000, cacheOnly: () => clock() - t0 > budgetMs, reachable });
       const counter = { done: 0 };
-      const budget = o.warmBudgetMs ?? 20 * 60_000;
+      const budget = o.warmBudgetMs ?? Math.round(budgetMs * 0.8);
       let stopped = false;
       state.pass = "warm";
       await runPool(list, workers, async (shot, at) => {
@@ -499,7 +518,7 @@ export async function chapterMedia(o) {
     }
     const real = { done: 0 };
     state.pass = "film-order"; state.done = 0;
-    const one = makeOne({ history, shots, pools, cache: workers > 1 ? cache : undefined, maxWaitMs: o.maxWaitMs, reachable: workers > 1 ? reachable : o.reachable });
+    const one = makeOne({ history, shots, pools, cache: workers > 1 ? cache : undefined, maxWaitMs: o.maxWaitMs, cacheOnly: () => clock() - t0 > budgetMs, reachable: workers > 1 ? reachable : o.reachable });
     await runPool(list, 1, async (shot, at) => { await one(shot, at); progress("film-order", real); state.done = real.done; });
   } finally {
     if (beat) clearInterval(beat);
@@ -679,7 +698,7 @@ const COMMONS_UA = "ZuponaStudio/1.0 (documentary media search; https://github.c
  * historical documents, plus some video. No key. Each result carries its file
  * page's rights metadata (licence, author, restrictions), so the item check
  * needs no second request. Images come as 1920 px renditions.
- * @param {{ fetch?: FetchLike, perPage?: number }} [o]
+ * @param {{ fetch?: FetchLike, perPage?: number, eventCategories?: boolean }} [o] eventCategories: also list the Commons category that carries the query's own words (W11)
  * @returns {MediaProvider}
  */
 export function wikimediaProvider(o = {}) {
@@ -692,9 +711,21 @@ export function wikimediaProvider(o = {}) {
       // "Apollo 11", "Chernobyl disaster"): a short query asks both, and the second finds what no title says.
       const asks = [query.slice(0, 200)];
       if (query.trim().split(/\s+/).length <= 5 && !/["]/.test(query)) asks.push(`incategory:"${query.replace(/\b(19|20)\d\d\b/g, " ").replace(/\s+/g, " ").trim()}"`);
+      // W11: the category of the event itself ("Hyatt Regency walkway collapse"): the files no title names.
+      const cats = kind === "image" && o.eventCategories ? await this.categories(query, signal).catch(() => []) : [];
       const seen = new Set();
-      const lists = await Promise.all(asks.map((ask) => this.ask(ask, kind, signal).catch((/** @type {any} */ e) => { if (ask === asks[0]) throw e; return []; })));
+      const lists = await Promise.all([...asks.map((ask) => this.ask(ask, kind, signal).catch((/** @type {any} */ e) => { if (ask === asks[0]) throw e; return []; })), ...cats.map((/** @type {string} */ cat) => this.askCategory(cat, kind, signal).catch(() => []))]);
       return lists.flat().filter((/** @type {any} */ c) => (seen.has(c.id) ? false : (seen.add(c.id), true)));
+    },
+    /** Commons categories that carry the query's own words (two requests at most, cached a day by the disk cache). */
+    async categories(/** @type {string} */ query, /** @type {AbortSignal | undefined} */ signal) {
+      if (query.trim().split(/\s+/).length < 3) return [];
+      const res = await archiveGet(get, commonsCategorySearchUrl(query), { headers: { "user-agent": COMMONS_UA, "api-user-agent": COMMONS_UA }, signal }, signal, { browserUa: false });
+      if (!res.ok) return [];
+      return pickCategories(await res.json(), query, 2);
+    },
+    async askCategory(/** @type {string} */ category, /** @type {"image" | "video"} */ kind, /** @type {AbortSignal | undefined} */ signal) {
+      return this.pages(commonsCategoryFilesUrl(category, perPage), kind, signal);
     },
     async ask(/** @type {string} */ ask, /** @type {"image" | "video"} */ kind, /** @type {AbortSignal | undefined} */ signal) {
       const params = new URLSearchParams({
@@ -704,7 +735,10 @@ export function wikimediaProvider(o = {}) {
         iiextmetadatafilter: "LicenseShortName|License|LicenseUrl|Artist|Credit|AttributionRequired|Restrictions|ImageDescription|ObjectName|Categories",
       });
       // Commons requires its own identifying agent, so the retry keeps it (no browser string) and only repeats the ask.
-      const res = await archiveGet(get, `https://commons.wikimedia.org/w/api.php?${params}`, { headers: { "user-agent": COMMONS_UA, "api-user-agent": COMMONS_UA }, signal }, signal, { browserUa: false });
+      return this.pages(`https://commons.wikimedia.org/w/api.php?${params}`, kind, signal);
+    },
+    async pages(/** @type {string} */ url, /** @type {"image" | "video"} */ kind, /** @type {AbortSignal | undefined} */ signal) {
+      const res = await archiveGet(get, url, { headers: { "user-agent": COMMONS_UA, "api-user-agent": COMMONS_UA }, signal }, signal, { browserUa: false });
       if (!res.ok) throw httpError(res);
       const data = /** @type {any} */ (await res.json());
       const pages = Array.isArray(data?.query?.pages) ? data.query.pages : Object.values(data?.query?.pages ?? {});
@@ -1076,7 +1110,7 @@ export function mediaProviders(keys) {
   // `bank: false` turns it off (the archive tests); `bank: { baseUrl, topic }` points elsewhere.
   if (keys.bank !== false) out.push(/** @type {any} */ (bankProvider({ baseUrl: keys.bank?.baseUrl, topic: keys.bank?.topic, filmText: keys.bank?.filmText, fetch: /** @type {any} */ (keys.fetch), manifest: keys.bank?.manifest })));
   if (keys.archives !== false) {
-    out.push(wikimediaProvider({ fetch: keys.fetch }), nasaProvider({ fetch: keys.fetch }), internetArchiveProvider({ fetch: keys.fetch }), locProvider({ fetch: keys.fetch }), metProvider({ fetch: keys.fetch }), articProvider({ fetch: keys.fetch }), openverseProvider({ fetch: keys.fetch }), openArchivesProvider({ fetch: keys.fetch, env: keys.archiveEnv }));
+    out.push(wikimediaProvider({ fetch: keys.fetch, eventCategories: true }), nasaProvider({ fetch: keys.fetch }), internetArchiveProvider({ fetch: keys.fetch }), locProvider({ fetch: keys.fetch }), metProvider({ fetch: keys.fetch }), articProvider({ fetch: keys.fetch }), openverseProvider({ fetch: keys.fetch }), openArchivesProvider({ fetch: keys.fetch, env: keys.archiveEnv }));
     if (keys.smithsonianKey) out.push(smithsonianProvider({ apiKey: keys.smithsonianKey, fetch: keys.fetch }));
   }
   if (keys.pexelsKey) out.push(pexelsProvider({ apiKey: keys.pexelsKey, fetch: keys.fetch }));

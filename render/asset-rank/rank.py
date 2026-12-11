@@ -205,7 +205,10 @@ def score(req_path, out_path):
             img = Image.open(f).convert("RGB")
         except Exception:
             continue
-        info[u] = {"phash": phash(img), "w": img.width, "h": img.height, "col": colour(img), "gray": gray_tile(img), "sharp": sharp(img)}
+        # The identity of the downloaded bytes: the evidence record names the picture itself, not only its URL.
+        with open(f, "rb") as raw:
+            digest = hashlib.sha256(raw.read()).hexdigest()
+        info[u] = {"phash": phash(img), "w": img.width, "h": img.height, "col": colour(img), "gray": gray_tile(img), "sharp": sharp(img), "sha256": digest}
         todo.append((u, img, cached, meta))
     def encode(batch):
         with torch.no_grad():
@@ -247,7 +250,7 @@ def score(req_path, out_path):
     for im in images:
         u = im.get("url")
         if u in vec:
-            out["images"][im["id"]] = {"ok": True, "phash": info[u]["phash"], "col": info[u].get("col"), "gray": info[u].get("gray"), "sharp": info[u].get("sharp")}
+            out["images"][im["id"]] = {"ok": True, "phash": info[u]["phash"], "col": info[u].get("col"), "gray": info[u].get("gray"), "sharp": info[u].get("sharp"), "sha256": info[u].get("sha256")}
             out["sim"][im["id"]] = [round(float(x), 4) for x in (t @ vec[u])]
         else:
             out["images"][im["id"]] = {"ok": False}

@@ -20,6 +20,7 @@ import { checkQuranFilm, RECITATION_AUDIO } from "./quran-film.mjs";
 import { checkVoiceChapter, restoreVoiceFields, voiceSkeleton } from "./voice-scenes.mjs";
 import { cleanSubject, subjectFromTranscript } from "./picture-ladder.mjs";
 import { prependSeeableQueries, researchCrew } from "./research-crew.mjs";
+import { entityGaps } from "./visual-sync.mjs";
 import { matchBeats, pictureFewShots, sceneFields, scriptsForTopic } from "./shot-script.mjs";
 import { fewShotBlock } from "./few-shot.mjs";
 import { selfCheck } from "./self-check.mjs";
@@ -352,7 +353,7 @@ export async function filmSubject(o) {
 /**
  * reachable: checks that a picture's file can be fetched before it is chosen (the runner can afford the request).
  * worldNote: the Director pass's world (shot-plan.mjs worldBrief), so every shot names the right place, era and money.
- * @param {{ lock?: import("./topic-lock.mjs").TopicLock | null, scenes: VoiceScene[], structure?: Structure | null, topic?: string, worldNote?: string, brain?: Model | null, providers?: import("./film-media.mjs").MediaProvider[], chapter?: string, batchChars?: number, maxCalls?: number, judge?: import("./film-media.mjs").MediaJudge, reachable?: (url: string) => Promise<boolean>, concurrency?: number, log?: (line: string) => void, shotScripts?: any[] , crew?: boolean, crewBrain?: boolean, targets?: any }} o
+ * @param {{ lock?: import("./topic-lock.mjs").TopicLock | null, scenes: VoiceScene[], structure?: Structure | null, topic?: string, worldNote?: string, brain?: Model | null, providers?: import("./film-media.mjs").MediaProvider[], chapter?: string, batchChars?: number, maxCalls?: number, pictureBudgetMs?: number, judge?: import("./film-media.mjs").MediaJudge, reachable?: (url: string) => Promise<boolean>, concurrency?: number, log?: (line: string) => void, shotScripts?: any[] , crew?: boolean, crewBrain?: boolean, targets?: any }} o
  */
 export async function planVoiceVisuals(o) {
   const chapter = o.chapter ?? "C1";
@@ -464,11 +465,18 @@ export async function planVoiceVisuals(o) {
   let crewShots = 0;
   if (o.crew !== false) {
     crew = await researchCrew({ brain: o.crewBrain === false || brainStopped ? null : o.brain, scenes, topic: subject, structure });
-    const seeOf = new Map(crew.scenes.map((c) => [c.sc, scriptScenes.has(c.sc) ? [] : c.seeables]));
-    // The shot script wins the SEARCHES of its scenes, but what the voice names is still kept as tags (E1: before, a film
-    // with a script stored no entities at all).
-    for (const c of crew.scenes) if (scriptScenes.has(c.sc)) { /** @type {any} */ (c).tags = c.seeables; c.seeables = []; }
-    lines.forEach((l, i) => { const r = prependSeeableQueries(l, seeOf.get(scenes[i].sc) ?? []); lines[i] = r.line; crewShots += r.shots; });
+    // W10: what the voice names that no seeable covers gets its own search through the same path (visual-sync.mjs).
+    for (const c of crew.scenes) { const sn = scenes.find((x) => x.sc === c.sc); if (sn?.words?.length) c.seeables.push(...entityGaps(sn.words, c.seeables, subject)); }
+    const seeOf = new Map(crew.scenes.map((c) => [c.sc, c.seeables]));
+    // The shot script wins the FIRST search of its scenes, but what the voice names is still kept as tags (E1: before, a
+    // film with a script stored no entities at all) AND its exact queries still go after the script's own (R3: on the
+    // 7 Dec Hyatt film the script matched 88 of 88 shots, every crew query was dropped and the film reported 0).
+    for (const c of crew.scenes) if (scriptScenes.has(c.sc)) /** @type {any} */ (c).tags = c.seeables;
+    lines.forEach((l, i) => {
+      const sc = scenes[i].sc;
+      const r = prependSeeableQueries(l, seeOf.get(sc) ?? [], { first: scriptScenes.has(sc) ? "line" : "crew" });
+      lines[i] = r.line; crewShots += r.shots;
+    });
   }
   const markdown = lines.join("\n");
   const findings = checkVoiceChapter(markdown, scenes);
@@ -489,7 +497,7 @@ export async function planVoiceVisuals(o) {
   if (o.providers?.length) {
     const judge = o.brain && canSee(o.brain) ? o.judge : undefined;
     // Voiceover films: a picture must name what was searched (the archives match "car" to "Carina Nebula").
-    media = await chapterMedia({ lock: o.lock ?? null, chapter, markdown, providers: o.providers, judge, wholeWord: true, reachable: o.reachable, concurrency: o.concurrency, log: o.log, topic: o.topic, subject: o.topic ? undefined : found.subject, holdWeak: true, heard: Object.fromEntries(scenes.map((x) => [x.sc, x.narration])) });
+    media = await chapterMedia({ lock: o.lock ?? null, chapter, markdown, providers: o.providers, judge, wholeWord: true, reachable: o.reachable, concurrency: o.concurrency, pictureBudgetMs: o.pictureBudgetMs, log: o.log, topic: o.topic, subject: o.topic ? undefined : found.subject, holdWeak: true, heard: Object.fromEntries(scenes.map((x) => [x.sc, x.narration])) });
     for (const shot of media.shots) {
       const p = plan.find((x) => x.sc === shot.scene);
       if (!p) continue;

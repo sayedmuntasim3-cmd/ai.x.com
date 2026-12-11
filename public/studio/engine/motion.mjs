@@ -439,6 +439,38 @@ export function motionBreath(video, o = {}) {
   return { stills, moved, frozen, noBreath, slow, ok: frozen.length === 0, level };
 }
 
+/**
+ * T2, "stills that remain must move": the finished segment list is checked once, after every pass that can put a
+ * still on a shot (the variety pass's Ken Burns stand-ins and pool stills, the autofixer, the spares), so no
+ * archive photograph is ever shown frozen. A still with no move, or with a plain "hold", gets the gentle move its
+ * length allows, decided by the same rules as every other still; a frame the script locked still and reduced
+ * motion are left exactly as they are. Returns how many stills it had to move.
+ * @param {any[]} video @param {{ profile?: MotionProfile, level?: MotionLevel, fps?: number }} [o]
+ */
+export function stillMoves(video, o = {}) {
+  const profile = o.profile ?? MOTION_PROFILES.documentary;
+  const level = o.level ?? profile.level;
+  const fps = o.fps ?? 30;
+  /** @type {Move[]} */
+  const moves = [];
+  let added = 0;
+  for (const v of video ?? []) {
+    if (!v || v.type === "card" || v.type === "black") continue;
+    const seconds = Number(v.seconds ?? (Number.isFinite(Number(v.end)) && Number.isFinite(Number(v.start)) ? Number(v.end) - Number(v.start) : (Number(v.frames) || 0) / fps));
+    if (v.still !== true) { if (v.move) moves.push(v.move); continue; }
+    const now = v.move;
+    // A written lock ("static", "hold") and reduced motion are the script's and the film's own decisions: kept.
+    if (now && (now.locked || (now.kind !== "hold" && Number(now.amount) > 0))) { moves.push(now); continue; }
+    if (level === "reduced") { if (now) moves.push(now); continue; }
+    const move = decideMove({ intent: "plain", seconds, written: null, profile, level, previous: moves, index: moves.length });
+    if (move.kind === "hold") { if (now) moves.push(now); continue; }
+    v.move = move;
+    moves.push(move);
+    added += 1;
+  }
+  return { video, added };
+}
+
 /** Titles and kinds of pictures that are read, not looked at: they never get the depth camera. */
 const FLAT_PICTURE = /\b(figure|fig\.|newspaper|front page|headline|map|diagram|chart|graph|document|report|memo|letter|blueprint|drawing|table|page \d+|certificate)\b/i;
 

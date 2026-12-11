@@ -1932,9 +1932,9 @@
     }
   ],
   "mapPoint": {
-    "label": "silver-bridge",
-    "lat": 0,
-    "lon": 0
+    "label": "Point Pleasant, West Virginia",
+    "lat": 38.8445,
+    "lon": -82.1371
   },
   "mechPreset": "rebar-corrosion",
   "threeDPreset": "rebar-corrosion",

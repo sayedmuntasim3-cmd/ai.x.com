@@ -60,3 +60,57 @@ test("spokenOver: the caption on screen, else the nearest one", () => {
   assert.equal(spokenOver(caps, 9, 10), "two");
   assert.equal(spokenOver([], 0, 1), "");
 });
+
+test("a still that fills a shot gets a camera move (the renderer moves only a still with a move record)", async () => {
+  const { repairEmptyShots } = await import("../src/blank-shots.mjs");
+  const video = [{ id: "A", type: "card", url: null, start: 0, end: 3, text: "", brief: "R2 the walkway collapse" }, { id: "B", type: "card", url: null, start: 3, end: 6, text: "", brief: "R2 the atrium" }];
+  const bank = [{ url: "https://x.test/a.jpg", still: true, title: "walkway collapse photo" }, { url: "https://x.test/b.jpg", still: true, title: "atrium photo" }];
+  repairEmptyShots(video, { bad: new Set(), noReturns: true, extra: bank, captions: [] });
+  for (const v of video) if (v.type === "clip") assert.ok(v.move && v.move.kind !== "hold" && v.motion === "push", `${v.id} moves`);
+});
+
+test("a film whose picture step found nothing still gets the topic's own bank pictures, even with the topic lock on (Hyatt run 48623848529: 0 pictures)", async () => {
+  const { repairEmptyShots } = await import("../src/blank-shots.mjs");
+  const { topicLocked } = await import("../src/topic-lock.mjs");
+  const lock = { entities: ["hyatt", "regency", "walkway"], place: ["kansa", "city"], years: ["1981"], mechanism: ["rod"], phrases: ["hyatt regency"], excluded: [] };
+  const video = [0, 1, 2, 3].map((i) => ({ id: `S${i}`, type: "card", shotType: "live-video", url: null, start: i * 3, end: i * 3 + 3, text: "", brief: "R2 the walkways" }));
+  // A report figure's own title names none of the topic ("Figure 5.30 a"): the lock must still accept it because it is the topic's own bank.
+  const bank = [0, 1, 2, 3].map((i) => ({ url: `https://x.test/f${i}.jpg`, still: true, title: `Figure 5.${i} a`, source: "topic-bank", licence: "PD" }));
+  const r = repairEmptyShots(video, { bad: new Set(), noReturns: true, extra: bank, accept: (c) => topicLocked(c, lock).ok, captions: [] });
+  assert.equal(r.before, 4);
+  assert.equal(r.after, 0);
+  assert.equal(video.filter((v) => v.type === "clip").length, 4, "no shot is left without a picture");
+});
+
+test("the bank fill: a designed moment is never overwritten, a picture shows at most twice, a real photograph beats a report scan and opens the film", async () => {
+  const { repairEmptyShots } = await import("../src/blank-shots.mjs");
+  const video = [
+    { id: "A", type: "card", shotType: "live-video", url: null, start: 0, end: 4, text: "", brief: "R2 the walkways" },
+    { id: "D", type: "card", shotType: "diagram", url: null, start: 4, end: 8, text: "", brief: "R1 diagram card" },
+    { id: "B", type: "card", shotType: "live-video", url: null, start: 70, end: 74, text: "", brief: "R2 the walkways" },
+    { id: "C", type: "card", shotType: "live-video", url: null, start: 140, end: 144, text: "", brief: "R2 the walkways" },
+    { id: "E", type: "card", shotType: "live-video", url: null, start: 210, end: 214, text: "", brief: "R2 the walkways" },
+  ];
+  const bank = [
+    { url: "https://x.test/scan.jpg", still: true, title: "Figure 3.1", source: "topic-bank", licence: "PD", photo: false },
+    { url: "https://x.test/photo.jpg", still: true, title: "Figure 5.30 a", source: "topic-bank", licence: "PD", photo: true },
+  ];
+  repairEmptyShots(video, { bad: new Set(), noReturns: true, extra: bank, accept: () => true, captions: [{ start: 4, end: 8, text: "two rod sets doubled the load" }] });
+  assert.equal(video[0].url, "https://x.test/photo.jpg", "the film opens on the real photograph");
+  assert.equal(video[1].type, "card", "the diagram moment is still a card");
+  assert.ok(video[1].text, "and it got the words spoken over it");
+  const uses = {};
+  for (const v of video) if (v.url) uses[v.url] = (uses[v.url] ?? 0) + 1;
+  assert.ok(Object.values(uses).every((n) => n <= 2), JSON.stringify(uses));
+  assert.equal(video.filter((v) => v.type === "clip").length, 4, "two pictures x two uses fill the four empty shots");
+});
+
+test("the pack's own mechanism drawing is placed at most twice and 60 s apart (Hyatt: 'Load shared twice' came up 14 times)", async () => {
+  const { repairEmptyShots } = await import("../src/blank-shots.mjs");
+  const video = Array.from({ length: 12 }, (_, i) => ({ id: `S${i}`, type: "card", shotType: "live-video", url: null, start: i * 30, end: i * 30 + 5, text: "", brief: "R2 walkway" }));
+  const captions = video.map((v) => ({ start: v.start, end: v.end, text: "the rods carried the walkway load" }));
+  repairEmptyShots(video, { bad: new Set(), noReturns: true, extra: [], captions, mech: { preset: "hanger-rod-double", words: ["rods", "walkway"] } });
+  const m = video.filter((v) => v.graphic?.template === "mechanism");
+  assert.ok(m.length >= 1 && m.length <= 2, `drawn ${m.length} times`);
+  for (let i = 1; i < m.length; i += 1) assert.ok(m[i].start - m[i - 1].start >= 60);
+});

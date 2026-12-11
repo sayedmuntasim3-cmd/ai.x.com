@@ -1,0 +1,62 @@
+{
+ "Boston, Massachusetts": {
+  "label": "Boston, Massachusetts",
+  "lat": 42.3584,
+  "lon": -71.0598,
+  "source": "GeoNames via Open-Meteo geocoding (CC BY 4.0)"
+ },
+ "Surfside, Florida": {
+  "label": "Surfside, Florida",
+  "lat": 25.8784,
+  "lon": -80.1256,
+  "source": "GeoNames via Open-Meteo geocoding (CC BY 4.0)"
+ },
+ "Kansas City": {
+  "label": "Kansas City, Missouri",
+  "lat": 39.0997,
+  "lon": -94.5786,
+  "source": "GeoNames via Open-Meteo geocoding (CC BY 4.0)"
+ },
+ "Minneapolis": {
+  "label": "Minneapolis, Minnesota",
+  "lat": 44.98,
+  "lon": -93.2638,
+  "source": "GeoNames via Open-Meteo geocoding (CC BY 4.0)"
+ },
+ "Johnstown, Pennsylvania": {
+  "label": "Johnstown, Pennsylvania",
+  "lat": 40.3267,
+  "lon": -78.922,
+  "source": "GeoNames via Open-Meteo geocoding (CC BY 4.0)"
+ },
+ "Oroville, California": {
+  "label": "Oroville, California",
+  "lat": 39.5139,
+  "lon": -121.5578,
+  "source": "GeoNames via Open-Meteo geocoding (CC BY 4.0)"
+ },
+ "Point Pleasant, West Virginia": {
+  "label": "Point Pleasant, West Virginia",
+  "lat": 38.8445,
+  "lon": -82.1371,
+  "source": "GeoNames via Open-Meteo geocoding (CC BY 4.0)"
+ },
+ "Santa Clarita, California": {
+  "label": "Santa Clarita, California",
+  "lat": 34.3917,
+  "lon": -118.5426,
+  "source": "GeoNames via Open-Meteo geocoding (CC BY 4.0)"
+ },
+ "Tacoma, Washington": {
+  "label": "Tacoma, Washington",
+  "lat": 47.2529,
+  "lon": -122.4443,
+  "source": "GeoNames via Open-Meteo geocoding (CC BY 4.0)"
+ },
+ "Rexburg, Idaho": {
+  "label": "Rexburg, Idaho",
+  "lat": 43.826,
+  "lon": -111.7897,
+  "source": "GeoNames via Open-Meteo geocoding (CC BY 4.0)"
+ }
+}

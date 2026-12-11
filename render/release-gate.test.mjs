@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { GATES_VERSION } from "../engine/src/bossism.mjs";
+import { filmEvidence } from "../engine/src/media-evidence.mjs";
 import { main, probeSeconds } from "./release-gate.mjs";
 
 const ID = "0f8fad5b-d9cb-469f-a165-70867728950e";
@@ -59,6 +60,7 @@ test("before publishing: the master is measured with ffprobe and compared with t
   assert.equal(await main(["--report", report, "--file", mp4], { print: () => {} }), 0);
   const written = JSON.parse(readFileSync(join(dir, `${ID}.master-gate.json`), "utf8"));
   assert.equal(written.verdict, "pass");
+  assert.equal(written.status, "released", "a film that passed says so in its own record");
   assert.ok(Math.abs(written.measuredSeconds - 2) < 0.2, "the gate records what it measured");
 
   writeFileSync(report, JSON.stringify({ ...good, durationSeconds: 600 }));
@@ -66,6 +68,9 @@ test("before publishing: the master is measured with ffprobe and compared with t
   const out = [];
   assert.equal(await main(["--report", report, "--file", mp4], { print: (l) => out.push(l) }), 1, "a 2-second file is not a 10-minute film, whatever the report says");
   assert.match(out.join("\n"), /The master runs 2 s; the film should run 600 s\./);
+  assert.match(out.join("\n"), /DRAFT for inspection, never a released documentary/, "a failed film is called a draft, not a released film");
+  assert.match(out.join("\n"), /খসড়া/, "and says the same in Bengali");
+  assert.equal(JSON.parse(readFileSync(join(dir, `${ID}.master-gate.json`), "utf8")).status, "draft");
   assert.equal(await main(["--report", join(dir, "missing.report.json")], { print: () => {} }), 1, "no report, no release");
 });
 
@@ -106,6 +111,49 @@ test("box 10: a measured sound-sync miss beside the report holds the film, in bo
   assert.match(out.join("\n"), /সাউন্ড আটকে আছে/);
   writeFileSync(join(dir, `${ID}.sound-score.json`), JSON.stringify({ score: 9.4, gate: { ok: true, problems: [] } }));
   assert.equal(await main(["--report", report, "--file", mp4], { print: () => {} }), 0);
+});
+
+test("the pictures: a missing evidence file blocks, an unverified pick blocks, a fully verified film passes", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "gate-evidence-"));
+  try {
+    /** @type {string[]} */
+    const out = [];
+    assert.equal(await main(["--evidence", join(dir, "media-evidence.json")], { print: (l) => out.push(l) }), 1, "a film whose pictures were never counted has shown nothing");
+    assert.match(out.join("\n"), /BLOCKED/);
+    assert.match(out.join("\n"), /ব্লকড/);
+
+    // The film's plan and its records: the gate judges the pictures against the plan, not against a total.
+    const chapters = [{ id: "C1", firstScene: "SC0001", lastScene: "SC0002" }];
+    const shotPlan = { shots: [
+      { id: "SC0001-1", scene: "SC0001", shot: 1, type: "live-video" },
+      { id: "SC0002-1", scene: "SC0002", shot: 1, type: "photo-2.5D" },
+    ] };
+    const pick = { id: "p1", source: "wikimedia", sourcePageUrl: "https://commons.wikimedia.org/wiki/File:A.jpg", mediaUrl: "https://upload.wikimedia.org/A.jpg", licence: { licenseId: "CC0-1.0" } };
+    const good = { scene: "SC0001", shot: 1, status: "found", review: "fit", why: { vision: { best: 0.8 } }, pick };
+    const unreviewed = { scene: "SC0002", shot: 1, status: "found", review: "held", pick: { ...pick, id: "p2" } };
+    const file = join(dir, "media-evidence.json");
+
+    const failed = filmEvidence({ chapters, shotPlan, media: { C1: { chapter: "C1", shots: [good, unreviewed] } } });
+    assert.equal(failed.status, "FAIL");
+    writeFileSync(file, JSON.stringify(failed));
+    out.length = 0;
+    assert.equal(await main(["--evidence", file], { print: (l) => out.push(l) }), 1, "one unreviewed pick blocks the release");
+    assert.match(out.join("\n"), /Pictures: 1 of 2 placed shots failed verification \(1 unreviewed/);
+    assert.match(out.join("\n"), /1টি যাচাই হয়নি/);
+
+    const passed = filmEvidence({ chapters, shotPlan, media: { C1: { chapter: "C1", shots: [good, { ...unreviewed, review: "fit" }] } } });
+    assert.equal(passed.status, "PASS");
+    writeFileSync(file, JSON.stringify(passed));
+    assert.equal(await main(["--evidence", file], { print: () => {} }), 0, "every required picture verified: the pictures pass");
+
+    // A file from the old shape (a total and nothing to check it against) is not a measured pass.
+    writeFileSync(file, JSON.stringify({ totals: { shots: 10, placed: 9, verified: 9 }, lines: [] }));
+    assert.equal(await main(["--evidence", file], { print: () => {} }), 1, "a total without a plan is not a proof");
+    writeFileSync(file, JSON.stringify({ shots: [] }));
+    assert.equal(await main(["--evidence", file], { print: () => {} }), 1, "no denominator, no pass");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test("box 5: a film below 90% picture-to-voice match is held, with the numbers in English and Bengali", async () => {

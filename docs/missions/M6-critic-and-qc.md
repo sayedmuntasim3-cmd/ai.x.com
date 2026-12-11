@@ -81,5 +81,13 @@ passes the same gates.
   measured "before" frame, the comparison against the reference standard and its draft caveat, and the
   rounds table, which has round 0 (the baseline) and nothing after it. A real 0:00–3:00 slice of `993f09ea`
   needs three things this machine does not have: a stock key or `ZUPONA_STOCK_RELAY`, OpenCLIP (~600 MB) for
-  the relevance scores, and Chromium for the designed graphics. Without them a slice would measure text cards
-  standing in for footage, which is not the film; so no slice was rendered and none is claimed.
+  the relevance scores, and Chromium for the designed graphics. Without them a slice would measure   text cards standing in for footage, which is not the film; so no slice was rendered and none is claimed.
+- 2026-12-10: **pictures are a release requirement, and a draft is not a release.** The `visual` gate
+  is now critical (`GATES_VERSION = 6`) and reads the evidence module's verdicts: an unreviewed pick,
+  a picture its own critic refused, an incomplete licence record and an era mismatch on a historical
+  shot each **block**, with the shots named. `render/release-gate.mjs --evidence run/media-evidence.json`
+  makes the same check a release requirement of its own (a missing file is BLOCKED), and
+  `out/<film>.master-gate.json` now records `status: "released" | "draft"`. In `voice-film.yml` the
+  finished film is still delivered as a draft first, but the job now goes **red** when it is a draft,
+  so a failed release can no longer look like a green run. Item 4 (the real slice) is still open: no
+  real film could be run from this session.

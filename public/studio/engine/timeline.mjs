@@ -8,6 +8,7 @@
  * 45-minute film never drifts by a frame however many cuts it has.
  */
 import { paceVideo } from "./pacing.mjs";
+import { budgetCuts } from "./cut-budget.mjs";
 import { enforceVariety, footageUse, poolFromCandidates } from "./footage-variety.mjs";
 import { logoSource } from "./logo-source.mjs";
 import { formatCaptions } from "./captions.mjs";
@@ -875,6 +876,10 @@ export function buildTimeline(o) {
   if (o.pacing !== false) {
     const paced = paceVideo(video, { captions, fps });
     video.splice(0, video.length, ...paced.video);
+    // Cut budget (engine/src/cut-budget.mjs): no minute over the critic's cut limit; joins land off phrase boundaries first.
+    const budget = budgetCuts(video, { captions, fps });
+    video.splice(0, video.length, ...budget.video);
+    if (budget.report.joined) notes.push(`cut budget: ${budget.report.joined} cut(s) joined, busiest minute ${Math.max(...budget.report.before)} -> ${Math.max(...budget.report.after)} cuts.`);
     if (paced.report.split) notes.push(`pacing: ${paced.report.split} long shot(s) cut into ${paced.report.split + paced.report.added} beats (longest now ${paced.report.longest.toFixed(1)} s).`);
   }
   // The repeat rule (engine/src/footage-variety.mjs, the numbers the critic uses): a piece of footage at most 3 times, never back to
@@ -894,11 +899,11 @@ export function buildTimeline(o) {
       for (const [id, picks] of offered.byShot) byShot.set(id, picks);
       for (const p of offered.pool) { pool.set(p.mediaUrl, p); if (Number(p.durationSeconds) > 0) durations.set(p.mediaUrl, Number(p.durationSeconds)); }
     }
-    const made = enforceVariety(video, { fps, captions, byShot, pool: [...pool.values()], durations, fillGraphic: o.fillGraphic ?? null });
+    const made = enforceVariety(video, { fps, captions, byShot, pool: [...pool.values()], durations, fillGraphic: o.fillGraphic ?? null, motionProfile: profile, motionLevel: level });
     video.splice(0, video.length, ...made.video);
     variety = made.report;
     const r = made.report;
-    if (r.changes.length || r.unresolved.length) notes.push(`variety: ${r.before.distinct} distinct pictures (most used ${r.before.maxUses}x) became ${r.after.distinct} (most used ${r.after.maxUses}x); ${r.replaced.own} from the shot's own list, ${r.replaced.part} other part of a long clip, ${r.replaced.still} still with motion, ${r.replaced.graphic} graphic, ${r.replaced.pool} other chapter picture, ${r.replaced.relaxed} with the window relaxed; ${r.unresolved.length} shot(s) had nothing free.`);
+    if (r.changes.length || r.unresolved.length) notes.push(`variety: ${r.before.distinct} distinct pictures (most used ${r.before.maxUses}x) became ${r.after.distinct} (most used ${r.after.maxUses}x); ${r.replaced.own} from the shot's own list, ${r.replaced.part} other part of a long clip, ${r.replaced.moving} chapter clip instead of a still, ${r.replaced.still} still with motion, ${r.replaced.graphic} graphic, ${r.replaced.pool} other chapter picture, ${r.replaced.relaxed} with the long window relaxed, ${r.replaced.reframe} back from another framing; ${r.stillMotion} still(s) given their move; ${r.windowRepeats.before} picture(s) returned within ${r.windowRepeats.seconds} s before, ${r.windowRepeats.after} after; ${r.unresolved.length} shot(s) had nothing free.`);
   }
   // Spares (film 477c6f27: a picture that could not be downloaded, or a clip that is all slate, became a blank card):
   // each picture shot carries the next few pictures the picture step ranked for the same shot, so the renderer
