@@ -1263,8 +1263,12 @@ export async function rerankRun(o) {
   const vkey = (/** @type {any} */ p, /** @type {any} */ x) => `${p.s.id}|${x.c.id}`;
   let asked = 0, looks = 0;
   const t2 = Date.now();
+  // W20: the step has a 60-minute limit and search can use 33 of it. The critics' eyes get at most 12 minutes, and never run past
+  // minute 50 of the step: past that what is chosen stays chosen and the film goes on (a slow free brain must never kill a film).
+  const lookDeadline = Math.min(t2 + (Number(env.ZUPONA_LOOK_BUDGET_MS) || 12 * 60_000), t0 + (Number(env.ZUPONA_STEP_BUDGET_MS) || 50 * 60_000));
+  const overLook = () => Date.now() > lookDeadline;
   if (o.brain) {
-    for (let round = 0; round < 3; round += 1) {
+    for (let round = 0; round < 3 && !overLook(); round += 1) {
       // Judged on the cut as it would be chosen now: a shot whose pick is not a confirmed fit is asked again,
       // and is offered only candidates no other shot has taken (no repeats, so a fit taken elsewhere is no help).
       const now = chooseSequence(plan);
@@ -1312,6 +1316,7 @@ export async function rerankRun(o) {
       const ask = plan.map((p, i) => ({ p, pick: chosen[i] })).filter(({ p, pick }) => pick && p.s.sentence && verdicts.get(vkey(p, pick))?.by !== "eyes");
       let again = false;
       for (const { p, pick } of ask) {
+        if (!stopped && overLook()) stopped = "time budget for the eyes used up";
         if (stopped) break;
         const c = /** @type {any} */ (pick).c;
         if (!small.has(c.id)) small.set(c.id, await shrinkImage(c.previewUrl));
