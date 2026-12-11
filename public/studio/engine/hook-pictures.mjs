@@ -23,9 +23,9 @@ export function isCardShot(v) {
 /** A line that claims a person or a specific fact: no AI illustration may stand for it. @param {string} text */
 export function claimsFactLine(text, people = []) {
   const t = String(text ?? "");
-  if (/\\d|["“”]/.test(t)) return true;
-  if (/\\b(killed|died|dead|death|victims?|injured|survivors?|fatal\\w*|said|quote|named|called|blamed|negligen\\w*|guilty|convicted)\\b/i.test(t)) return true;
-  if (/\\b(mr|mrs|ms|dr|engineer|inspector|captain|president|mayor)\\.?\\s+[A-Z]/i.test(t)) return true;
+  if (/\d|["“”]/.test(t)) return true;
+  if (/\b(killed|died|dead|death|victims?|injured|survivors?|fatal\w*|said|quote|named|called|blamed|negligen\w*|guilty|convicted)\b/i.test(t)) return true;
+  if (/\b(mr|mrs|ms|dr|engineer|inspector|captain|president|mayor)\.?\s+[A-Z]/i.test(t)) return true;
   const lower = t.toLowerCase();
   return people.some((p) => p && lower.includes(String(p).toLowerCase()));
 }
