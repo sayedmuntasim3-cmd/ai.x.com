@@ -33,6 +33,60 @@ export function titleCase(t) {
   return words(t).map((w, i) => (i > 0 && STOP.has(w.toLowerCase()) && w.length <= 3 ? w.toLowerCase() : cap(w))).join(" ");
 }
 
+
+/** A hook heading: 2-7 words, at most 40 characters, not a flat label (the plain-phrase rule keeps its own 5-word limit). @param {string} h */
+export function validHook(h) {
+  const t = String(h ?? "").trim();
+  const n = words(t).length;
+  return n >= 2 && n <= 7 && t.length <= HEADING_RULE.maxChars && !FLAT.test(t) && !/[.!]$/.test(t);
+}
+const PRONOUN = /^(it|they|he|she|we|you|that|which|who|this|these|those|there|them|what|one|someone|everyone|nothing|something)$/i;
+const FAIL_VERB = "failed|collapsed|broke|burst|fell|overflowed|exploded|ignited|cracked|sank|flooded|crashed|leaked|melted|buckled";
+const STRUCTURE = /\b(dam|bridge|walkway|walkways|tunnel|tower|plant|reservoir|spillway|levee|building|hotel|reactor|rig|platform|canal|mine|stadium|pipeline|viaduct|roof)\b/i;
+const VERBISH_END = /(ed|ing)$|^(died|fell|was|were|had|did|came|went|said|found|made|took|saw|got)$/i;
+
+/**
+ * Hook-shaped headings from the part's own facts, best first: "Why the Spillway Failed" (a failure the part names), "The 20 Million Tons
+ * Behind the Dam" (a number with its unit and the structure it belongs to), "Who Was Jack Smith?" (a person), "Inside the Kansas City Building Code".
+ * Every word comes from the part's text; none claims more than the part says. No brain needed.
+ * @param {string} text @param {string[]} entities
+ * @returns {string[]}
+ */
+export function hookHeadings(text, entities = []) {
+  const t = String(text ?? "").replace(/[“”"]/g, "");
+  /** @type {string[]} */
+  const out = [];
+  const bad = new RegExp(`\\b([A-Za-z]+)(?:\\s+([A-Za-z]+))?\\s+(?:also\\s+|then\\s+|finally\\s+|suddenly\\s+)?(${FAIL_VERB})\\b`, "i").exec(t);
+  if (bad) {
+    const subject = [bad[1], bad[2]].filter((w) => w && !STOP.has(w.toLowerCase()) && !PRONOUN.test(w));
+    const last = subject.slice(-(bad[2] && subject.length === 2 ? 2 : 1));
+    if (last.length && !VERBISH_END.test(last[last.length - 1])) {
+      const subj = titleCase(last.join(" ")), verb = cap(bad[3]);
+      out.push(`Why the ${subj} ${verb}`, `The ${subj} That ${verb}`, `When the ${subj} ${verb}`, `How the ${subj} ${verb}`);
+    }
+  }
+  const num = /(\d[\d,]*(?:\.\d+)?)\s*(million|billion|thousand|hundred|%|percent)?\s*([A-Za-z]+(?:\s+[A-Za-z]+)?)?/.exec(t.replace(/\b(19|20)\d\d\b/g, " "));
+  if (num && Number(num[1].replace(/,/g, "")) > 1) {
+    const unit = /^(%|percent)$/i.test(num[2] ?? "") ? "Percent" : (num[2] ? cap(num[2]) : "");
+    const noun = unit === "Percent" ? [] : String(num[3] ?? "").split(/\s+/).filter((w) => w && !STOP.has(w.toLowerCase()) && !VERBISH_END.test(w)).slice(0, 1);
+    const figure = [num[1], unit, ...noun.map(cap)].filter(Boolean).join(" ");
+    const structure = STRUCTURE.exec(t)?.[1];
+    const people = /^(people|men|women|workers?|passengers?|guests?|residents?|victims?|lives|children|families|soldiers|crew)$/i.test(noun[0] ?? "");
+    if (words(figure).length >= 2) {
+      if (people) out.push(structure ? `The ${figure} at the ${cap(structure)}` : `Who Were the ${figure}?`, `Who Were the ${figure}?`);
+      else out.push(...(structure && unit !== "Percent" ? [`The ${figure} Behind the ${cap(structure)}`] : []), `Why ${figure} Mattered`, `What ${figure} Meant`, `The ${figure} Question`);
+    }
+  }
+  for (const e of entities) {
+    const name = String(e).trim();
+    if (!name || !t.toLowerCase().includes(name.toLowerCase()) || words(name).length > 3) continue;
+    const person = /^\p{Lu}\p{L}+ \p{Lu}\p{L}+$/u.test(name) && !STRUCTURE.test(name) && !/(city|county|river|lake|bureau|board|society|company|club|code|army|corps|park)\b/i.test(name);
+    out.push(...(person ? [`Who Was ${name}?`, `The Story of ${name}`] : [`Inside the ${name}`, `The ${name} Problem`]));
+    break;
+  }
+  return out;
+}
+
 /**
  * A heading from the part's own words, no brain: named things and numbers first (as they stand in the text),
  * then the most frequent strong words; 2-5 words in the order the narration says them.
@@ -41,6 +95,14 @@ export function titleCase(t) {
  * @returns {string}
  */
 export function headingFallback(text, o = {}) {
+  // A hook from the part's own facts first (never two headings starting alike); the plain phrase below is the last resort.
+  const firstWord = (/** @type {string} */ h) => `w:${(words(h)[0] ?? "").toLowerCase()}`;
+  for (const h of hookHeadings(text, o.entities ?? [])) {
+    if (!validHook(h) || o.used?.has(h.toLowerCase()) || o.used?.has(firstWord(h))) continue;
+    if (o.hook && /^(the|why|how|what|who|inside)\b/i.test(h) === false) continue;
+    o.used?.add(h.toLowerCase()); o.used?.add(firstWord(h));
+    return h;
+  }
   const ws = words(text);
   const entities = (o.entities ?? []).map((e) => String(e).trim()).filter(Boolean);
   const lower = String(text).toLowerCase();
@@ -60,7 +122,7 @@ export function headingFallback(text, o = {}) {
     const score = (/** @type {string} */ w, /** @type {number} */ i) => (GENERIC.test(w) ? -2.5 : 0) + (/^\d/.test(w) ? 2.5 : 0) + (i > 0 && /^[A-Z]/.test(w) ? 3 : 0) + Math.min(w.length, 9) / 4 - (/ly$/i.test(w) && w.length > 4 ? 4 : 0);
     // a phrase neither starts nor ends on a verb: "Investigators Believe", "40 People Stood" are not headings
     const verbish = (/** @type {string} */ w) => /^[a-z]/.test(w) && (/(ed|ing)$/i.test(w) || /^(sat|stood|said|found|believe|believes|made|took|came|went|had|began|fell|ran|saw|knew|told|got|gave|held|kept|left|put|set|thought|felt|became|show|shows|showed|says|say)$/i.test(w));
-    const content = (/** @type {string} */ w) => !STOP.has(w.toLowerCase()) && !/^(later|else|someone|everyone|anyone|nobody|something|everything|really|actually|already|again|soon|then)$/i.test(w) && !(/ly$/i.test(w) && w.length > 4);
+    const content = (/** @type {string} */ w) => !STOP.has(w.toLowerCase()) && !/^(later|many|least|most|several|else|someone|everyone|anyone|nobody|something|everything|really|actually|already|again|soon|then)$/i.test(w) && !(/ly$/i.test(w) && w.length > 4);
     /** @type {{ at: number, ws: string[], s: number }[]} */
     const runs = [];
     for (let i = 0; i < ws.length; i++) {
