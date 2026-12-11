@@ -57,13 +57,23 @@ test("a licence is free only with a known free id, a source page and the asset i
 });
 
 test("place and era are measured, and a historical shot that reads as modern is a mismatch", () => {
-  assert.deepEqual(placeEvidence({ score: { place: 0.8 } }), { verdict: "AGREE", score: 0.8 });
-  assert.deepEqual(placeEvidence({ score: { place: 0.2 } }), { verdict: "UNKNOWN", score: 0.2 });
-  assert.deepEqual(placeEvidence({}), { verdict: "UNKNOWN", score: null });
+  assert.deepEqual(placeEvidence({ score: { place: 0.8 } }), { verdict: "AGREE", score: 0.8, level: "country", name: null, countryScore: 0.8 });
+  assert.deepEqual(placeEvidence({ score: { place: 0.2 } }), { verdict: "UNKNOWN", score: 0.2, level: "country", name: null, countryScore: 0.2 });
+  assert.deepEqual(placeEvidence({}), { verdict: "UNKNOWN", score: null, level: "country", name: null, countryScore: null });
   assert.equal(eraEvidence({ score: { era: 0.9 } }, false).verdict, "AGREE", "a modern scene has no era to break");
   assert.equal(eraEvidence({ score: { era: 0.9 } }, true).verdict, "AGREE");
   assert.equal(eraEvidence({ score: { era: MATCH_FLOOR - 0.2 } }, true).verdict, "MISMATCH", "the modern prompt won a historical shot");
   assert.equal(eraEvidence({}, true).verdict, "UNKNOWN", "no measurement is unknown, never a pass");
+});
+
+test("a film that names a city needs the city measured; the country alone does not prove it", () => {
+  const measured = placeEvidence({ placeLevel: "city", placeName: "Bengaluru", score: { place: 0.8, city: 0.62 }, city: 0.62 });
+  assert.equal(measured.level, "city");
+  assert.equal(measured.name, "Bengaluru");
+  assert.equal(measured.verdict, "AGREE");
+  assert.equal(measured.countryScore, 0.8);
+  assert.equal(placeEvidence({ placeLevel: "city", score: { place: 0.8 }, city: 0.2 }).verdict, "UNKNOWN", "the country prompt won: the city is unproven");
+  assert.equal(placeEvidence({ placeLevel: "city", score: { place: 0.8 } }).verdict, "UNKNOWN", "a city with no city measurement is unknown, never the country's answer");
 });
 
 test("the summary counts every shot with its denominator, and a missing picture is not a pass", () => {
@@ -108,4 +118,8 @@ test("an era mismatch and an incomplete licence are named on the shot, not round
     checksum: null,
     query: null,
   });
+
+  // rank.py hashes the downloaded bytes; the evidence names the picture it looked at, not only its URL.
+  const hashed = shotEvidence(row({ pick: { ...row().pick, checksum: "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08" } }));
+  assert.equal(hashed.source.checksum, "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08");
 });
