@@ -45,7 +45,7 @@ export function gatherDelivery(o) {
   take("thumbnails.json", join(o.out, "thumbnails.json"));
   const thumbRec = readJson(join(o.out, "thumbnails.json"));
   const chosenCount = thumbRec ? (thumbRec.thumbnails ?? []).filter((/** @type {any} */ t) => t.chosen).length : 0;
-  for (const name of ["upload-kit.json", "upload-kit.md", "packaging.json", "boss-review.md", "voice-coach.md", "voice-coach.json", "research-crew.json", "film.srt", "hold.json"]) take(name, join(o.out, name));
+  for (const name of ["upload-kit.json", "upload-kit.md", "credits.txt", "packaging.json", "boss-review.md", "voice-coach.md", "voice-coach.json", "research-crew.json", "film.srt", "hold.json"]) take(name, join(o.out, name));
   // The render's own caption track (out/film.srt) is the one that matches the film's timing; the kit's is the fallback (copied above).
   const report = o.shorts ? readJson(join(o.shorts, "shorts.json")) : null;
   const made = (report?.shorts ?? []).filter((/** @type {any} */ s) => !s.failed && s.file && has(s.file));
