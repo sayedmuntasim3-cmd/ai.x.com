@@ -117,7 +117,7 @@ export function fillGraphicFor(text, topic) {
   const t = String(text ?? "").replace(/\s+/g, " ").trim();
   if (t.length < 12) return null;
   const preset = mechanismPresetFor(t, { topic });
-  if (preset) return { template: "mechanism", data: presetSpec(preset) };
+  if (preset) return { template: "mechanism", data: presetSpec(preset), preset };
   const m = /(?:^|[^\d.,])([$€£]?)(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)\s*(%|percent|million|billion|thousand)?\s+([A-Za-z][A-Za-z'-]*(?:\s+[A-Za-z'-]+){0,5})/.exec(t);
   if (!m) return null;
   const whole = m[2].replace(/,/g, "");

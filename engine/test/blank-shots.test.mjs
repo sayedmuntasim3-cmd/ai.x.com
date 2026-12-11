@@ -104,3 +104,13 @@ test("the bank fill: a designed moment is never overwritten, a picture shows at 
   assert.ok(Object.values(uses).every((n) => n <= 2), JSON.stringify(uses));
   assert.equal(video.filter((v) => v.type === "clip").length, 4, "two pictures x two uses fill the four empty shots");
 });
+
+test("the pack's own mechanism drawing is placed at most twice and 60 s apart (Hyatt: 'Load shared twice' came up 14 times)", async () => {
+  const { repairEmptyShots } = await import("../src/blank-shots.mjs");
+  const video = Array.from({ length: 12 }, (_, i) => ({ id: `S${i}`, type: "card", shotType: "live-video", url: null, start: i * 30, end: i * 30 + 5, text: "", brief: "R2 walkway" }));
+  const captions = video.map((v) => ({ start: v.start, end: v.end, text: "the rods carried the walkway load" }));
+  repairEmptyShots(video, { bad: new Set(), noReturns: true, extra: [], captions, mech: { preset: "hanger-rod-double", words: ["rods", "walkway"] } });
+  const m = video.filter((v) => v.graphic?.template === "mechanism");
+  assert.ok(m.length >= 1 && m.length <= 2, `drawn ${m.length} times`);
+  for (let i = 1; i < m.length; i += 1) assert.ok(m[i].start - m[i - 1].start >= 60);
+});
