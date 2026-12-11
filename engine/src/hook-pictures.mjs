@@ -20,7 +20,7 @@ export function isCardShot(v) {
   return !v.url && Boolean(v.text || v.kinetic || v.graphic || v.counter || v.chart);
 }
 
-/** A line that claims a person or a specific fact: no AI illustration may stand for it. @param {string} text */
+/** A line that claims a person or a specific fact: no AI illustration may stand for it. @param {string} text @param {string[]} [people] */
 export function claimsFactLine(text, people = []) {
   const t = String(text ?? "");
   if (/\d|["“”]/.test(t)) return true;
