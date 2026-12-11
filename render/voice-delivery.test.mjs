@@ -21,6 +21,7 @@ function folders({ thumbs = 3, shorts = 3, kit = true, judge = "ran" } = {}) {
   }
   writeFileSync(join(run, "boss-review.md"), "# Boss");
   writeFileSync(join(run, "research-crew.json"), JSON.stringify({ seeables: [], shotsWithExactQueries: 12 }));
+  if (kit) writeFileSync(join(out, "credits.txt"), "Picture | CC BY 4.0 | https://example.org/source");
   writeFileSync(join(out, "film.report.json"), JSON.stringify({ warnings: ["w"], durationSeconds: 60 }));
   for (const k of ["A", "B", "C"].slice(0, thumbs)) writeFileSync(join(out, `thumb-${k}.jpg`), "jpg");
   const made = [];
@@ -36,7 +37,7 @@ test("the kit, review and crew summary are copied into out/, so the film artifac
   const f = folders();
   try {
     const g = gatherDelivery(f);
-    for (const name of ["upload-kit.json", "upload-kit.md", "packaging.json", "boss-review.md", "research-crew.json", "film.srt"]) assert.ok(existsSync(join(f.out, name)), `out/${name}`);
+    for (const name of ["upload-kit.json", "upload-kit.md", "credits.txt", "packaging.json", "boss-review.md", "research-crew.json", "film.srt"]) assert.ok(existsSync(join(f.out, name)), `out/${name}`);
     assert.deepEqual(Object.keys(g.files).filter((n) => n.startsWith("short-")), ["short-1.mp4", "short-2.mp4", "short-3.mp4"], "a failed Short is not offered");
     assert.deepEqual(g.facts, { film: true, thumbnails: 3, kit: true, srt: true, shorts: 3, bossReview: true, crew: true, shotMatch: true, judge: "ran", gate: null });
   } finally { rmSync(f.dir, { recursive: true, force: true }); }
@@ -76,7 +77,8 @@ test("each file goes to the studio by name; a 4xx is not retried; the checklist 
     const names = puts.map((p) => p.name);
     assert.equal(names.filter((n) => n === refuse).length, 1, "a 4xx is final");
     assert.equal(names.at(-1), "delivery.json", "the checklist goes last");
-    assert.ok(names.includes("thumb-A.jpg") && names.includes("upload-kit.json") && names.includes("film.srt") && names.includes("boss-review.md"));
+    assert.ok(names.includes("thumb-A.jpg") && names.includes("upload-kit.json") && names.includes("credits.txt") && names.includes("film.srt") && names.includes("boss-review.md"));
+    assert.equal(puts.find((p) => p.name === "credits.txt")?.ct, "text/plain; charset=utf-8");
     assert.equal(puts.find((p) => p.name === "thumb-B.jpg")?.ct, "image/jpeg");
     assert.deepEqual(done.failed.map((x) => x.name), [refuse]);
     // The refused Short is not counted as delivered: two of three, a warning.
