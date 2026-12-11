@@ -1,5 +1,3 @@
-import { claimsFact } from "./photo-poor.mjs";
-
 /**
  * Hook picture floor (W6, with W13's photo-poor ladder): the first 30 seconds are never a wall of cards, even in a photo-poor film.
  *
@@ -23,8 +21,13 @@ export function isCardShot(v) {
 }
 
 /** A line that claims a person or a specific fact: no AI illustration may stand for it. @param {string} text */
-export function claimsFactLine(text) {
-  return /\d|\b(died|dead|death|killed|victims?|said|quote|named|called)\b/i.test(String(text ?? ""));
+export function claimsFactLine(text, people = []) {
+  const t = String(text ?? "");
+  if (/\\d|["“”]/.test(t)) return true;
+  if (/\\b(killed|died|dead|death|victims?|injured|survivors?|fatal\\w*|said|quote|named|called|blamed|negligen\\w*|guilty|convicted)\\b/i.test(t)) return true;
+  if (/\\b(mr|mrs|ms|dr|engineer|inspector|captain|president|mayor)\\.?\\s+[A-Z]/i.test(t)) return true;
+  const lower = t.toLowerCase();
+  return people.some((p) => p && lower.includes(String(p).toLowerCase()));
 }
 
 /** @param {any[]} video @param {number} hook */
