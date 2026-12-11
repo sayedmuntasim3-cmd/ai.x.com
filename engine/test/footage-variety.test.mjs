@@ -56,7 +56,7 @@ test("beats of one shot are one shot: the same clip may run through its own beat
   assert.equal(r.report.changes.length, 0);
 });
 
-test("fill order: own list, then another part of a long clip, then a still with motion, then a graphic, then other chapter pictures", () => {
+test("fill order: own list, then another part of a long clip, the chapter's moving clip, then a still with motion, then a graphic, then other chapter pictures", () => {
   const base = () => [seg("SC1-1", "a", 0, 4), seg("SC2-1", "z", 4, 4), seg("SC3-1", "a", 8, 4)];
   // 1. own
   assert.equal(run(base(), { byShot: new Map([["SC3-1", [video("own")]]]), pool: [still("s")] }).report.changes[0].how, "own");
@@ -65,18 +65,24 @@ test("fill order: own list, then another part of a long clip, then a still with 
   assert.equal(part.report.changes[0].how, "part");
   assert.equal(part.video[2].url, "a");
   assert.ok(part.video[2].sourceIn >= 7, "the second use starts after the first one's seconds, with a gap");
-  // 3. a still, moving
+  // 3. T2: the chapter's moving clip comes before a still; a still only when no footage is free, and it moves
   const st = run(base(), { pool: [video("v"), still("s")] });
-  assert.equal(st.video[2].url, "s");
-  assert.equal(st.video[2].still, true);
-  assert.ok(st.video[2].move && st.video[2].move.kind !== "hold", "a stand-in still always moves");
-  // 4. a graphic only where the line supports it
-  const g = run(base(), { pool: [video("v")], fillGraphic: () => ({ template: "mechanism", data: { x: 1 } }) });
+  assert.equal(st.video[2].url, "v", "a moving clip beats an archive still");
+  assert.equal(st.report.changes[0].how, "moving");
+  const stillOnly = run(base(), { pool: [still("s")] });
+  assert.equal(stillOnly.video[2].url, "s");
+  assert.equal(stillOnly.video[2].still, true);
+  assert.ok(stillOnly.video[2].move && stillOnly.video[2].move.kind !== "hold", "a stand-in still always moves");
+  // 4. a graphic only where the line supports it (and only when no real footage of the chapter is free)
+  const g = run(base(), { pool: [], fillGraphic: () => ({ template: "mechanism", data: { x: 1 } }) });
   assert.equal(g.video[2].type, "card");
   assert.equal(g.video[2].graphic.template, "mechanism");
-  const noG = run(base(), { pool: [video("v")], fillGraphic: () => null });
-  assert.equal(noG.video[2].url, "v", "no supported graphic: another picture of the chapter");
-  assert.equal(noG.report.changes[0].how, "pool");
+  const noG = run(base(), { pool: [], fillGraphic: () => null });
+  assert.deepEqual(noG.report.unresolved, [], "no graphic and nothing else free: the picture comes back from another framing (F1 floor), never the same frame");
+  const noG2 = run(base(), { pool: [video("v")], fillGraphic: () => null });
+  assert.equal(noG2.video[2].url, "v", "no supported graphic: another picture of the chapter");
+  assert.equal(noG2.report.changes[0].how, "moving");
+  assert.equal(noG.video[2].url, "a");
 });
 
 test("a moving clip shorter than the shot is never used (it would loop)", () => {
@@ -225,10 +231,41 @@ test("box 8: footageUse measures moving, still, graphic seconds, the median clip
   assert.equal(u.cardSeconds, 12);
   assert.equal(u.movingShare, 47.4); // 18 of 38 picture seconds
   assert.equal(u.movingPct, 30);
+  // T2: the owner's number is a share of SHOTS (3 clips of 8 picture shots), and it travels with the seconds.
+  assert.equal(u.movingShots, 3);
+  assert.equal(u.stillShots, 5);
+  assert.equal(u.movingShotShare, 37.5);
   assert.equal(u.medianClipSeconds, 6);
   assert.equal(u.cutsPerMinute, 11);
-  assert.equal(clipsLine(u), "clips: moving 30% still 33.3% graphic 36.7%, median clip 6 s, 11 picture changes/min");
+  assert.equal(clipsLine(u), "clips: moving 30% still 33.3% graphic 36.7% of picture seconds (37.5% of 8 picture shots are moving footage), median clip 6 s, 11 picture changes/min");
   assert.equal(footageUse([]).movingShare, null);
+});
+
+test("T2: a moving clip the chapter found is taken before an archive still", () => {
+  // Shot 2 cannot keep its own clip (back to back). A still the shot asked for itself is the better match and stays;
+  // with none of its own, the chapter's moving clip beats the chapter's still: a still only stands in for footage.
+  const segs = [seg("SC1-1", "x", 0), seg("SC2-1", "x", 4)];
+  const pool = [video("chapter-clip"), still("chapter-still")];
+  const own = run(segs, { byShot: new Map([["SC2-1", [still("own-still")]]]), pool });
+  assert.equal(own.video[1].url, "own-still", "the still the shot asked for is the better match");
+  const r = run(segs, { pool });
+  assert.equal(r.video[1].url, "chapter-clip");
+  assert.equal(r.video[1].still, undefined, "it is real footage, so it is not a still");
+  assert.equal(r.report.replaced.moving, 1);
+  assert.equal(r.report.replaced.still, 0);
+  assert.equal(footageUse(r.video).movingShots, 2);
+});
+
+test("T2: a still that stays moves; a frame the script locked still is left alone", () => {
+  const segs = [seg("SC1-1", "photo", 0, 5, { still: true }), seg("SC2-1", "locked", 5, 5, { still: true, move: { kind: "hold", amount: 0, dir: 1, ease: "linear", why: "the script asks for static", locked: true } })];
+  const r = run(segs);
+  assert.equal(r.report.stillMotion, 1);
+  assert.notEqual(r.video[0].move?.kind, "hold");
+  assert.ok(Number(r.video[0].move?.amount) > 0, "a still left frozen is a bug (motion.mjs fills its move)");
+  assert.equal(r.video[1].move.kind, "hold");
+  assert.equal(r.video[1].move.locked, true);
+  const breath = footageUse(r.video);
+  assert.equal(breath.stillShots, 2);
 });
 
 test("heldStrong returns the strong pick itself, not heldFrom's wrapper (rerank crashed on 'reading pick' of the wrapper's .s)", async () => {

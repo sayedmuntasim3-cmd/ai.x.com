@@ -13,6 +13,7 @@
  * Pure (browser + Node): no disk, no network. The renderer's graphics are asked through a callback
  * (`fillGraphic`), because the motion kit lives in render/.
  */
+import { stillMoves } from "./motion.mjs";
 
 /**
  * The one repeat rule. `limit`: uses of one file in a film. `windowSeconds`: it may not return inside this, unless nothing else is free.
@@ -96,14 +97,17 @@ export function footageUse(video) {
   // counted as a still: its movement is a camera move, not the event); a designed graphic or a card is neither.
   const secs = (/** @type {any} */ v) => { const n = Number(v?.end) - Number(v?.start); return Number.isFinite(n) && n > 0 ? n : 0; };
   let movingSeconds = 0, stillSeconds = 0, graphicSeconds = 0, cardSeconds = 0;
+  // T2: the owner's own number is a share of SHOTS ("share of shots that are moving footage"), not of seconds, so
+  // both are counted here and both are printed by clipsLine.
+  let movingShots = 0, stillShots = 0;
   /** @type {number[]} */ const movingClips = [];
   for (const v of video ?? []) {
     if (!v) continue;
     const t = secs(v);
     if (v.type === "card" || v.type === "black") { if (designed(v)) graphicSeconds += t; else cardSeconds += t; }
     else if (designed(v)) graphicSeconds += t;
-    else if (v.still === true || v.kind === "image") stillSeconds += t;
-    else if (v.url) { movingSeconds += t; movingClips.push(t); }
+    else if (v.still === true || v.kind === "image") { stillSeconds += t; stillShots += 1; }
+    else if (v.url) { movingSeconds += t; movingClips.push(t); movingShots += 1; }
   }
   const pictureSeconds = movingSeconds + stillSeconds;
   const totalSeconds = pictureSeconds + graphicSeconds + cardSeconds;
@@ -116,6 +120,8 @@ export function footageUse(video) {
     graphicSeconds: Math.round(graphicSeconds * 10) / 10,
     cardSeconds: Math.round(cardSeconds * 10) / 10,
     movingShare: pictureSeconds ? Math.round((movingSeconds / pictureSeconds) * 1000) / 10 : null,
+    movingShots, stillShots,
+    movingShotShare: movingShots + stillShots ? Math.round((movingShots / (movingShots + stillShots)) * 1000) / 10 : null,
     movingPct: pct(movingSeconds), stillPct: pct(stillSeconds), graphicPct: pct(graphicSeconds + cardSeconds),
     medianClipSeconds: sortedClips.length ? Math.round(sortedClips[Math.floor(sortedClips.length / 2)] * 10) / 10 : null,
     cutsPerMinute: lastEnd > 0 ? Math.round(((video ?? []).length / (lastEnd / 60)) * 10) / 10 : null,
@@ -187,7 +193,7 @@ const designed = (v) => Boolean(v.counter || v.map || v.chart || v.graphic || v.
  *      clip or another framing of the still (`reframe`), never the same frame. `windowRepeats` carries the 60 s number before and after.
  * A shot nothing can help (no picture known at all, or only the one it already shows) is listed in `unresolved`; nothing here lowers a gate.
  * @param {any[]} video the segments (type clip/card/black, url, start, end, frames ...)
- * @param {{ fps?: number, captions?: { start: number, end: number, text: string }[], byShot?: Map<string, Pick[]>, pool?: Pick[], durations?: Map<string, number>, fillGraphic?: ((text: string, seg: any) => { template: string, data: any } | null) | null, rule?: typeof REPEAT_RULE }} [o]
+ * @param {{ fps?: number, captions?: { start: number, end: number, text: string }[], byShot?: Map<string, Pick[]>, pool?: Pick[], durations?: Map<string, number>, fillGraphic?: ((text: string, seg: any) => { template: string, data: any } | null) | null, motionProfile?: import("./motion.mjs").MotionProfile, motionLevel?: import("./motion.mjs").MotionLevel, rule?: typeof REPEAT_RULE }} [o]
  */
 export function enforceVariety(video, o = {}) {
   const fps = o.fps ?? 30;
@@ -207,7 +213,7 @@ export function enforceVariety(video, o = {}) {
   const wanted = new Set(pictured.map((v) => String(v.url)));
   /** Every picture the film already shows, as a pick: the last step spreads the uses over these when nothing else is left. @type {Map<string, Pick>} */
   const known = new Map(pictured.map((v) => [String(v.url), { mediaUrl: String(v.url), kind: v.still ? "image" : "video", sourcePageUrl: v.sourcePageUrl ?? null, licence: v.licence ?? null, durationSeconds: o.durations?.get(String(v.url)) ?? null }]));
-  const report = { replaced: { own: 0, part: 0, still: 0, graphic: 0, pool: 0, relaxed: 0, spread: 0, reframe: 0 }, unresolved: /** @type {string[]} */ ([]), changes: /** @type {{ id: string, from: string | null, to: string | null, how: string, choice?: string }[]} */ ([]) };
+  const report = { replaced: { own: 0, part: 0, moving: 0, still: 0, graphic: 0, pool: 0, relaxed: 0, spread: 0, reframe: 0 }, stillMotion: 0, unresolved: /** @type {string[]} */ ([]), changes: /** @type {{ id: string, from: string | null, to: string | null, how: string, choice?: string }[]} */ ([]) };
   let partBudget = rule.windowMax;
   let graphics = 0;
   let move = 0;
@@ -239,7 +245,7 @@ export function enforceVariety(video, o = {}) {
     if (range) u.ranges.push(range);
   };
   /** Prefer footage nobody has used or asked for, then the least used. @param {Pick[]} list */
-  const ranked = (list) => [...list].sort((a, b) => (wanted.has(a.mediaUrl) ? 1 : 0) - (wanted.has(b.mediaUrl) ? 1 : 0) || (uses.get(a.mediaUrl)?.starts.length ?? 0) - (uses.get(b.mediaUrl)?.starts.length ?? 0));
+  const ranked = (list) => [...list].sort((a, b) => (wanted.has(a.mediaUrl) ? 1 : 0) - (wanted.has(b.mediaUrl) ? 1 : 0) || (isStill(a) ? 1 : 0) - (isStill(b) ? 1 : 0) || (uses.get(a.mediaUrl)?.starts.length ?? 0) - (uses.get(b.mediaUrl)?.starts.length ?? 0));
   /** A moving clip that is shorter than the shot would loop: never. @param {Pick} p @param {number} seconds */
   const fits = (p, seconds) => isStill(p) || !(Number(p.durationSeconds) > 0) || Number(p.durationSeconds) + 0.5 >= seconds;
 
@@ -299,8 +305,13 @@ export function enforceVariety(video, o = {}) {
         if (how === "part") { last = v; continue; }
       }
     }
-    // 3. an archive still with motion: this shot's, then the chapter's
-    if (!pick && (pick = free(own.filter(isStill))[0] ?? free(pool.filter(isStill))[0])) how = "still";
+    // 2b. T2, moving before still: an archive still the shot asked for itself is the better match, so it goes first;
+    // when the shot has none, a real moving clip the chapter already found beats a chapter still, because a still
+    // only stands in for footage and every still lowers the film's moving share (CLIPS-STUDY.md, gap 3).
+    if (!pick && (pick = free(own.filter(isStill))[0])) how = "still";
+    if (!pick && (pick = free(pool.filter((/** @type {Pick} */ p) => !isStill(p)))[0])) how = "moving";
+    // 3. an archive still with motion from the chapter, when no footage of the chapter is free
+    if (!pick && (pick = free(pool.filter(isStill))[0])) how = "still";
     // 4. a motion-kit graphic, where the line supports one
     if (!pick && o.fillGraphic && graphics < graphicCap && seconds <= 6 && !designed(v) && !(last && last.type === "card")) {
       const g = o.fillGraphic(sayAt(Number(v.start), Number(v.end)), v);
@@ -344,7 +355,7 @@ export function enforceVariety(video, o = {}) {
       put(v, pick, how, reframeAt);
       if (reframeAt !== null) v.reframed = true;
       if (reframed) v.varied = "reframe";
-      report.replaced[/** @type {"own" | "still" | "pool" | "relaxed" | "spread"} */ (how)] += 1;
+      report.replaced[/** @type {"own" | "moving" | "still" | "pool" | "relaxed" | "spread"} */ (how)] += 1;
     } else {
       // Nothing is free: the shot keeps its picture, and the report says so (the critic will too).
       report.unresolved.push(String(v.id));
@@ -352,6 +363,9 @@ export function enforceVariety(video, o = {}) {
     }
     last = v;
   }
+  // T2, "stills that remain must move": this pass can put a still on a shot after the timeline decided the film's
+  // moves (a Ken Burns stand-in, a pool still), so the guarantee is kept here, on the finished list, by motion.mjs.
+  report.stillMotion = stillMoves(out, { fps, profile: o.motionProfile, level: o.motionLevel }).added;
   const after = footageUse(out);
   const windowRepeats = { seconds: rule.floorSeconds ?? 60, before: repeatsWithin(video, rule.floorSeconds ?? 60), after: repeatsWithin(out, rule.floorSeconds ?? 60) };
   return { video: out, report: { ...report, before, after, windowRepeats } };
@@ -365,5 +379,6 @@ export function enforceVariety(video, o = {}) {
  */
 export function clipsLine(u) {
   const f = (/** @type {number | null} */ n, /** @type {string} */ unit = "") => (n === null ? "n/a" : `${n}${unit}`);
-  return `clips: moving ${f(u.movingPct, "%")} still ${f(u.stillPct, "%")} graphic ${f(u.graphicPct, "%")}, median clip ${f(u.medianClipSeconds, " s")}, ${f(u.cutsPerMinute)} picture changes/min`;
+  const shots = u.movingShotShare === null || u.movingShotShare === undefined ? "" : ` (${u.movingShotShare}% of ${u.movingShots + u.stillShots} picture shots are moving footage)`;
+  return `clips: moving ${f(u.movingPct, "%")} still ${f(u.stillPct, "%")} graphic ${f(u.graphicPct, "%")} of picture seconds${shots}, median clip ${f(u.medianClipSeconds, " s")}, ${f(u.cutsPerMinute)} picture changes/min`;
 }
