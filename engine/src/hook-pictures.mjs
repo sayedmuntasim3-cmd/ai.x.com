@@ -1,3 +1,5 @@
+import { claimsFact } from "./photo-poor.mjs";
+
 /**
  * Hook picture floor (W6, with W13's photo-poor ladder): the first 30 seconds are never a wall of cards, even in a photo-poor film.
  *
@@ -39,7 +41,7 @@ export function hookCardShare(video, hook = HOOK_FLOOR.hookSeconds) {
 
 /**
  * @param {any[]} video the timeline's shots
- * @param {{ photos?: any[], figures?: any[], mechanism?: any[], ai?: any[], narrationAt?: (a: number, b: number) => string, hookSeconds?: number, maxCardShare?: number }} [o]
+ * @param {{ photos?: any[], figures?: any[], mechanism?: any[], ai?: any[], narrationAt?: (a: number, b: number) => string, hookSeconds?: number, maxCardShare?: number, people?: string[] }} [o]
  */
 export function hookPictureFloor(video, o = {}) {
   const hook = o.hookSeconds ?? HOOK_FLOOR.hookSeconds;
@@ -61,7 +63,7 @@ export function hookPictureFloor(video, o = {}) {
     /** @type {[string, any[] | undefined, string][]} */
     const rungs = [
       ["photo", o.photos, "archival-photo"], ["figure", o.figures, "document"], ["mechanism", o.mechanism, "diagram"],
-      ...(claimsFactLine(said) ? [] : /** @type {[string, any[] | undefined, string][]} */ ([["ai", o.ai, "reconstruction"]])),
+      ...(claimsFactLine(said, o.people) ? [] : /** @type {[string, any[] | undefined, string][]} */ ([["ai", o.ai, "reconstruction"]])),
     ];
     let done = false;
     for (const [name, list, shotType] of rungs) {
@@ -69,7 +71,7 @@ export function hookPictureFloor(video, o = {}) {
       if (!cand) continue;
       for (const f of CARD_FIELDS) delete v[f];
       Object.assign(v, { type: "clip", url: cand.url, sourcePageUrl: cand.sourcePageUrl ?? null, licence: cand.licence ?? null, sourceTitle: cand.title ?? "", still: true, motion: "push", held: false, shotType, hookPicture: name,
-        ...(name === "figure" ? { frame: "print", style: "paper" } : {}), ...(name === "ai" ? { ai: true, chip: "Illustration" } : {}) });
+        ...(name === "figure" ? { frame: "print", style: "paper" } : {}), ...(name === "ai" ? { ai: true, aiGenerated: true, chip: "Illustration" } : {}) });
       usedHere.add(String(cand.url));
       changes.push({ id: String(v.id ?? ""), at: Number(v.start), to: name, url: String(cand.url) });
       done = true;
