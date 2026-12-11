@@ -19,6 +19,7 @@
  * studio's R2 through the Worker's bank routes with STUDIO_TOKEN, index last so a reader never sees a
  * half bank. Nothing here touches a film: this is a build step.
  */
+import { wrongPlace } from "../engine/src/place-guard.mjs";
 import { createHash } from "node:crypto";
 import { mkdir, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { execFile } from "node:child_process";
@@ -137,6 +138,8 @@ async function harvestCommons(topic, o, stats) {
     if (!isVideo && !isImage) { stats.refusedKind += 1; return; }
     const ownText = `${String(page.title ?? "")} ${stripTags(meta.ObjectName?.value)} ${stripTags(meta.ImageDescription?.value)} ${stripTags(meta.Categories?.value)}`.toLowerCase();
     if (requireMatch && !strongNames.some((n) => ownText.includes(n))) { stats.refusedUnrelated += 1; return; }
+    // W10d: a file whose own words name another city or state than the topic's (the Hyatt in Columbus) is not this event.
+    if (wrongPlace({ title: String(page.title ?? ""), caption: stripTags(meta.ImageDescription?.value), description: stripTags(meta.ObjectName?.value) }, `${topic.title} ${topic.place ?? ""}`).wrong) { stats.refusedUnrelated += 1; return; }
     const title = stripTags(meta.ObjectName?.value) || String(page.title ?? "").replace(/^File:/, "").replace(/\.[a-z0-9]+$/i, "").replace(/_/g, " ");
     if (logoSource({ title, id: page.title, url: info.descriptionurl })) { stats.refusedLogo += 1; return; }
     // A screenshot of a viewer or a map application is not a picture of the event (2 of 60 in the
@@ -465,6 +468,26 @@ export const REPORT_CATALOG = {
 };
 
 /**
+ * W10d: a landing page that links the report by DOI only (NIST: "doi.org/10.6028/NBS.IR.82-2465A") carries no .pdf link.
+ * The DOI is followed; it counts only when it resolves to a PDF (content-type application/pdf). Nothing is guessed.
+ * @param {string} html @param {string} pageUrl @param {typeof fetch} [fetcher]
+ * @returns {Promise<string | null>}
+ */
+export async function doiPdf(html, pageUrl, fetcher = fetch) {
+  const dois = [...new Set([...html.matchAll(/href\s*=\s*["'](?:https?:\/\/dx\.doi\.org\/)?(https?:\/\/(?:dx\.)?doi\.org\/10\.[^"'\s]+)["']/gi)].map((m) => m[1]))].slice(0, 4);
+  for (const doi of dois) {
+    try {
+      const r = await fetcher(doi, { method: "GET", redirect: "follow", signal: AbortSignal.timeout(45_000), headers: { "user-agent": "Mozilla/5.0 (compatible; ZuponaBank/1.0)" } });
+      const type = String(r.headers.get("content-type") ?? "");
+      try { await r.body?.cancel(); } catch { /* the body is not needed */ }
+      if (r.ok && /application\/pdf/i.test(type)) return String(r.url);
+    } catch { /* the next DOI */ }
+  }
+  void pageUrl;
+  return null;
+}
+
+/**
  * The PDF a report landing page links to: the first link that looks like the report itself, absolute.
  * A page that cannot be read, or that links no PDF, returns null and is reported, never guessed.
  * @param {string} pageUrl
@@ -475,7 +498,7 @@ export async function resolveReportPdf(pageUrl) {
   if (!res.ok) return null;
   const html = await res.text();
   const links = [...html.matchAll(/href\s*=\s*["']([^"']+\.pdf(?:\?[^"']*)?)["']/gi)].map((m) => m[1]);
-  if (!links.length) return null;
+  if (!links.length) return doiPdf(html, pageUrl);
   const scored = links
     .map((href) => ({ href, score: (/report|final|investig|volume|study|pdf\/|\/files\//i.test(href) ? 2 : 0) + (/hyatt|macondo|deepwater|oroville|i-?35|bridge|collapse|spillway/i.test(href) ? 3 : 0) }))
     .sort((a, b) => b.score - a.score);
@@ -889,7 +912,7 @@ export function figureCaption(text) {
  * @param {any} topic @param {string} reportUrl @param {any} o @param {any} stats
  * @param {string} work
  */
-async function harvestReport(topic, reportUrl, o, stats, work, reportTitle = "") {
+export async function harvestReport(topic, reportUrl, o, stats, work, reportTitle = "") {
   /** @type {any[]} */
   const found = [];
   try {

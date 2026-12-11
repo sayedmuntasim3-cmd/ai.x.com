@@ -1,0 +1,92 @@
+{
+  "tool": "Zupona 3D render path (BIG-9)",
+  "generated": "2026-12-11T03:35:55.635Z",
+  "look": {
+    "engine": "CYCLES",
+    "device": "CPU",
+    "samples": 6,
+    "denoise": true,
+    "outlines": true,
+    "resolution": [
+      1920,
+      1080
+    ],
+    "fps": 30,
+    "width": 1920,
+    "height": 1080,
+    "secondsPerFrame": 31.289,
+    "seconds": 3
+  },
+  "clips": {
+    "hanger-rod-double": {
+      "ok": true,
+      "file": "hanger-rod-double.mp4",
+      "seconds": 3,
+      "frames": 90,
+      "expectedFrames": 90,
+      "renderSeconds": 2734.39,
+      "secondsPerFrame": 30.382,
+      "samples": 6,
+      "outlines": true,
+      "cameraMove": "push",
+      "framesRendered": 90,
+      "qc": {
+        "passed": true,
+        "findings": [],
+        "moving": 8,
+        "redAfterFailure": 0,
+        "frames": 90,
+        "expectedFrames": 90,
+        "diffs": [
+          4.41,
+          9.87,
+          22.06,
+          19.58,
+          24.31,
+          26.38,
+          24.12,
+          9.62
+        ]
+      },
+      "bytes": 983724,
+      "hash": "70f2770806c71d20",
+      "passed": true
+    },
+    "box-beam-weld": {
+      "ok": true,
+      "file": "box-beam-weld.mp4",
+      "seconds": 3,
+      "frames": 90,
+      "expectedFrames": 90,
+      "renderSeconds": 3166.76,
+      "secondsPerFrame": 35.186,
+      "samples": 6,
+      "outlines": true,
+      "cameraMove": "orbit",
+      "framesRendered": 90,
+      "qc": {
+        "passed": true,
+        "findings": [],
+        "moving": 8,
+        "redAfterFailure": 0.004340277777777778,
+        "frames": 90,
+        "expectedFrames": 90,
+        "diffs": [
+          3.92,
+          9.38,
+          31.97,
+          21.24,
+          17.29,
+          24.79,
+          13.96,
+          4.41
+        ]
+      },
+      "bytes": 992240,
+      "hash": "2b93d2fed4cf9e75",
+      "passed": true
+    }
+  },
+  "rendered": 2,
+  "failed": []
+}

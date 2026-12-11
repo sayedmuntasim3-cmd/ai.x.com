@@ -130,3 +130,20 @@ test("the runner's command, report and encode are the same on a Blender install 
   assert.equal(man.clips.well.ok, true);
   assert.deepEqual(man.failed, [{ preset: "cement", why: "budget" }]);
 });
+
+test("W9: the shipped clips are used by default; a failed or missing clip keeps the flat drawing", async () => {
+  const { threeDClipFor, threeDClipForShot, DEFAULT_CLIPS_DIR } = await import("./spec.mjs");
+  const old = process.env.ZUPONA_3D_CLIPS;
+  delete process.env.ZUPONA_3D_CLIPS;
+  try {
+    assert.ok(threeDClipFor("hanger-rod-double"), "Hyatt's doubled-load hanger has a checked clip");
+    assert.ok(threeDClipFor("box-beam-weld"));
+    assert.equal(threeDClipFor("rod-nut-pull"), null, "no clip passed for this one: the 2D drawing stays");
+    assert.equal(threeDClipFor("hanger-rod-single"), null);
+    assert.ok(threeDClipForShot({ type: "card", graphic: { template: "mechanism", preset: "hanger-rod-double" } }));
+    assert.equal(threeDClipForShot({ type: "card", graphic: { template: "callout" } }), null);
+    assert.ok(DEFAULT_CLIPS_DIR.endsWith("engine/data/clips-3d/"));
+    process.env.ZUPONA_3D_CLIPS = "/nonexistent";
+    assert.equal(threeDClipFor("hanger-rod-double", { dir: "/nonexistent" }), null);
+  } finally { if (old === undefined) delete process.env.ZUPONA_3D_CLIPS; else process.env.ZUPONA_3D_CLIPS = old; }
+});

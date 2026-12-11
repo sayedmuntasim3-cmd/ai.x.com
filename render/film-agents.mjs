@@ -384,7 +384,7 @@ export function storyPlace(shots, lines, o = {}) {
 // quality-picture-match (BIG-6 part 3): does every picture name the line spoken over it?
 
 /**
- * The picture audit as one agent's report: the film's matched share against the 85 % floor, and its stock
+ * The picture audit as one agent's report: the film's matched share against the 90 % floor, and its stock
  * share against the best films' measured share. The block findings go into agents-plan.json (the renderer's
  * `--run` reads them into the critic), so a film whose pictures do not match does not reach release; the
  * per-scene misses are warnings, and render/autofix.mjs re-picks the named scenes through the picture engine.

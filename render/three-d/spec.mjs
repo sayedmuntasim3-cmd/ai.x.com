@@ -223,6 +223,9 @@ export function chunk(list, n) {
   return Array.from({ length: k }, (_, i) => list.filter((_, j) => j % k === i));
 }
 
+/** The 3D clips that ship with the repo (rendered by render-3d.yml, checked by render/three-d/qc.mjs). */
+export const DEFAULT_CLIPS_DIR = fileURLToPath(new URL("../../engine/data/clips-3d/", import.meta.url));
+
 /** The manifest a render writes beside its clips. */
 export const MANIFEST = "manifest.json";
 
@@ -233,7 +236,9 @@ export const MANIFEST = "manifest.json";
  * @returns {{ file: string, seconds: number, qc: any } | null}
  */
 export function threeDClipFor(preset, o = {}) {
-  const dir = o.dir ?? process.env.ZUPONA_3D_CLIPS ?? "";
+  // W9: with no directory named, the clips checked in at engine/data/clips-3d are used (rendered once by render-3d.yml;
+  // a preset is the same drawing in every film, so no film renders anything). A missing or failing clip is still null.
+  const dir = o.dir ?? (process.env.ZUPONA_3D_CLIPS || DEFAULT_CLIPS_DIR);
   if (!dir) return null;
   const file = join(dir, MANIFEST);
   if (!existsSync(file)) return null;

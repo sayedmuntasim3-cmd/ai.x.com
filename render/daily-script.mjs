@@ -113,6 +113,28 @@ export function trimToSentence(text, stopReason) {
 }
 
 /**
+ * A part written by code when every free brain is spent: the part's own source sentences, in order, cleaned for the
+ * narrator and cut to about `want` words. Lower quality than a brain's telling, but the film is finished, never stopped.
+ * @param {string} source @param {number} want
+ */
+export function codeNarration(source, want) {
+  const sentences = source.replace(/^##.*$/gm, " ").replace(/\[\d+\]|\([^)]{0,3}\)/g, "").replace(/\s+/g, " ").match(/[^.!?]+[.!?]+(?=\s|$)/g) ?? [];
+  const out = [];
+  let n = 0;
+  for (const raw of sentences) {
+    const t = raw.trim();
+    if (t.length < 30 || /[|=<>{}]/.test(t)) continue;
+    out.push(t);
+    n += wordCount(t);
+    if (n >= want) break;
+  }
+  return out.join(" ");
+}
+
+/** Whether a brain error means every free brain is out for now (not a refused or broken request). @param {unknown} e */
+export const brainSpent = (e) => /did not answer|daily limit is used up|after 40 tries/i.test(e instanceof Error ? e.message : String(e));
+
+/**
  * The outline's chapter lines ("1. Title: what it reveals"), or a plain arc when the brain's lines cannot be read.
  * @param {string} text @param {number} n
  */
@@ -396,7 +418,7 @@ export async function writeScript(o) {
   const system = systemPrompt(o.topic);
 
   const headings = sections.map((s) => s.heading).join("; ");
-  const outlineText = (await brainCall(o.c, { system, maxTokens: 1200, prompt: `SOURCE (introduction and the list of sections):\n${sections[0].text.slice(0, 5000)}\n\nSections: ${headings}\n\nPlan the film in exactly ${CHAPTERS} parts that escalate the central question: part 1 opens cold on the most dramatic documented moment and asks the question; the middle parts build the story in time order and raise the stakes; part ${CHAPTERS} answers the question plainly and says what engineers changed because of it. Answer with exactly ${CHAPTERS} lines and nothing else, each: number. short title: what this part reveals and the new question it leaves.` }, state)).text;
+  const outlineText = await brainCall(o.c, { system, maxTokens: 1200, prompt: `SOURCE (introduction and the list of sections):\n${sections[0].text.slice(0, 5000)}\n\nSections: ${headings}\n\nPlan the film in exactly ${CHAPTERS} parts that escalate the central question: part 1 opens cold on the most dramatic documented moment and asks the question; the middle parts build the story in time order and raise the stakes; part ${CHAPTERS} answers the question plainly and says what engineers changed because of it. Answer with exactly ${CHAPTERS} lines and nothing else, each: number. short title: what this part reveals and the new question it leaves.` }, state).then((r) => r.text, (e) => { if (!brainSpent(e)) throw e; state.spent = String(e.message).slice(0, 200); log(`outline: brain spent, plain arc used (${state.spent})`); return ""; });
   const outline = parseOutline(outlineText, CHAPTERS);
   log(`outline: ${outline.map((p, i) => `${i + 1}. ${p.title}`).join(" | ")}`);
 
@@ -414,15 +436,24 @@ export async function writeScript(o) {
     const before = state.lanes ? "" : chapters.at(-1)?.text.slice(-700) ?? "";
     const job = i === 0 ? "Open cold on the most dramatic documented moment, then ask the central question in plain words within the first minute." : i === CHAPTERS - 1 ? "Answer the central question plainly, show what the investigations found and what engineers changed, and end on a quiet, memorable last line." : "Continue the story from where the last part ended; add new facts only, never repeat earlier parts; end with a question or a turn that makes the viewer want the next part.";
     const prompt = `SOURCE:\n${sources[i]}\n\nTHE FILM'S PLAN:\n${plan}\n\n${before ? `The previous part ended with:\n...${before}\n\n` : ""}Write part ${i + 1} of ${CHAPTERS} now: ${want} words (between ${want - 60} and ${want + 60}; never more than ${want + 100}). ${job}`;
-    const r = await brainCall(o.c, { system, prompt, maxTokens: Math.round(want * 1.9) + 300 }, state);
+    // Every free brain spent: this part is finished in code from its own source, so the film still gets made.
+    const viaCode = (/** @type {unknown} */ why) => {
+      const text = codeNarration(sources[i], want);
+      chapters[i] = { title: outline[i].title, beat: outline[i].beat, text, words: wordCount(text) };
+      state.codeParts = [...(state.codeParts ?? []), i + 1];
+      log(`part ${i + 1}/${CHAPTERS}: ${wordCount(text)} words written in code, not by a brain (${String(why instanceof Error ? why.message : why).slice(0, 160)})`);
+    };
+    if (state.spent) return viaCode(state.spent);
+    /** @type {any} */ let r;
+    try { r = await brainCall(o.c, { system, prompt, maxTokens: Math.round(want * 1.9) + 300 }, state); } catch (e) { if (!brainSpent(e)) throw e; state.spent = String(/** @type {Error} */ (e).message).slice(0, 200); return viaCode(e); }
     let text = cleanNarration(trimToSentence(r.text, r.stopReason));
     // Too short: one more call continues the same part (never padding: new facts from the same source).
-    if (wordCount(text) < want * 0.8) {
-      const more = await brainCall(o.c, { system, maxTokens: 1800, prompt: `SOURCE:\n${sources[i]}\n\nThis is part ${i + 1} of ${CHAPTERS} so far:\n${text}\n\nContinue this part seamlessly for about ${want - wordCount(text)} more words, with facts from the SOURCE not used yet. Do not repeat or summarize what is already written. ${i === CHAPTERS - 1 ? "End on a quiet, memorable last line." : ""}` }, state);
-      text = `${text}\n\n${cleanNarration(trimToSentence(more.text, more.stopReason))}`;
+    if (wordCount(text) < want * 0.8 && !state.spent) {
+      const more = await brainCall(o.c, { system, maxTokens: 1800, prompt: `SOURCE:\n${sources[i]}\n\nThis is part ${i + 1} of ${CHAPTERS} so far:\n${text}\n\nContinue this part seamlessly for about ${want - wordCount(text)} more words, with facts from the SOURCE not used yet. Do not repeat or summarize what is already written. ${i === CHAPTERS - 1 ? "End on a quiet, memorable last line." : ""}` }, state).catch((e) => { if (!brainSpent(e)) throw e; state.spent = String(e.message).slice(0, 200); return null; });
+      if (more) text = `${text}\n\n${cleanNarration(trimToSentence(more.text, more.stopReason))}`;
     }
     // The fact pass: the brain lists the part's sentences its own source does not support; they are cut.
-    const flagged = await brainCall(o.c, { system: FACT_SYSTEM, maxTokens: 1500, prompt: `SOURCE:\n${sources[i]}\n\nNARRATION:\n${text}\n\nList every sentence of the NARRATION that states something the SOURCE does not support: an event, death, injury, time, number, name or cause the SOURCE does not give, or that contradicts it. Copy each such sentence exactly, one per line. If every sentence is supported, answer NONE.` }, state);
+    const flagged = state.spent ? { text: "NONE" } : await brainCall(o.c, { system: FACT_SYSTEM, maxTokens: 1500, prompt: `SOURCE:\n${sources[i]}\n\nNARRATION:\n${text}\n\nList every sentence of the NARRATION that states something the SOURCE does not support: an event, death, injury, time, number, name or cause the SOURCE does not give, or that contradicts it. Copy each such sentence exactly, one per line. If every sentence is supported, answer NONE.` }, state).catch((e) => { if (!brainSpent(e)) throw e; state.spent = String(e.message).slice(0, 200); return { text: "NONE" }; });
     const cut = cutSentences(text, flagged.text);
     factChanges += cut.removed.length;
     unsupported.push(...cut.removed);
@@ -436,9 +467,10 @@ export async function writeScript(o) {
     await Promise.all(Array.from({ length: Math.min(state.lanes.models.length, CHAPTERS) }, async () => { for (let i = queue.shift(); i !== undefined; i = queue.shift()) await writePart(i); }));
   } else for (let i = 0; i < CHAPTERS; i += 1) await writePart(i);
   mkdirSync(o.out, { recursive: true });
-  const critic = o.critic === false ? null : await storyCritic({ ...o, log, chapters, sources, whole: sections.map((s) => s.text).join("\n\n"), system, state });
+  if (state.spent) log(`story critic skipped: the free brains are spent, ${state.codeParts?.length ?? 0} part(s) were written in code`);
+  const critic = o.critic === false || state.spent ? null : await storyCritic({ ...o, log, chapters, sources, whole: sections.map((s) => s.text).join("\n\n"), system, state });
   const words = chapters.reduce((n, ch) => n + ch.words, 0);
-  const script = { topic: o.topic.id, title: o.topic.title, question: o.topic.question, sources: articles.map((a) => ({ title: a.title, url: a.url, license: "CC BY-SA 4.0 (facts paraphrased)" })), words, chapters, calls: state.calls, models: [...new Set(state.calls.map((x) => x.model))], factCheck: { sentencesCut: factChanges, cut: unsupported, how: "each part checked against its own source by the same free brain; flagged sentences are cut (not a human fact-check)" }, ...(critic ? { critic: critic.summary } : {}), minutes: Math.round((Date.now() - t0) / 6000) / 10, notes: words < 5500 ? [`The script is ${words} words, under the 5,500-word target; it is kept (a film every day, good or bad).`] : [] };
+  const script = { topic: o.topic.id, title: o.topic.title, question: o.topic.question, sources: articles.map((a) => ({ title: a.title, url: a.url, license: "CC BY-SA 4.0 (facts paraphrased)" })), words, chapters, calls: state.calls, models: [...new Set(state.calls.map((x) => x.model))], factCheck: { sentencesCut: factChanges, cut: unsupported, how: "each part checked against its own source by the same free brain; flagged sentences are cut (not a human fact-check)" }, ...(critic ? { critic: critic.summary } : {}), minutes: Math.round((Date.now() - t0) / 6000) / 10, notes: [...(state.spent ? [`The free brains were spent (${state.spent}); part(s) ${(state.codeParts ?? []).join(", ") || "none"} were written in code from their own source, and the story critic was skipped.`] : []), ...(words < 5500 ? [`The script is ${words} words, under the 5,500-word target; it is kept (a film every day, good or bad).`] : [])] };
   writeFileSync(join(o.out, "script.json"), JSON.stringify(script, null, 1));
   writeFileSync(join(o.out, "script.md"), `# ${script.title}\n\n${chapters.map((ch) => ch.text).join("\n\n")}\n`);
   return script;

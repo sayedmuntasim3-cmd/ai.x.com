@@ -43,7 +43,8 @@ import { fillFromPool } from "../../engine/src/shot-fill.mjs";
 import { anchorQueries } from "../../engine/src/research-queries.mjs";
 import { topicGate } from "../../engine/src/topic-gate.mjs";
 import { eyesGate, eyesLine, runLocalEyes } from "./eyes.mjs";
-import { applyLessons, goodBonus, normalizeMemory, refuseKnownBad, soundTargetFor } from "../picture-memory.mjs";
+import { applyLessons, goodBonus, normalizeMemory, refuseKnownBad, remember, soundTargetFor } from "../picture-memory.mjs";
+import { wrongPlace } from "../../engine/src/place-guard.mjs";
 import { ENOUGH_CANDIDATES, SEARCH_TIMEOUT_MS, SEARCH_WORKERS, picturesPaceLine, runSearchBudget } from "../search-budget.mjs";
 import { ILLUSTRATION_CAP, ILLUSTRATION_LABEL, workerIllustrator } from "../../engine/src/illustration.mjs";
 
@@ -173,6 +174,17 @@ export function placePrompts(world) {
   const region = world.country ? REGION_OF[world.country] : undefined;
   if (!world.country) return [];
   return [`a photo taken in ${world.country}`, ...Object.entries(REGIONS).filter(([r]) => r !== region).map(([, t]) => t)];
+}
+
+/**
+ * The two prompts of the city check: the film's own city against its own country. A picture of the
+ * country in another city answers the country prompt, so it does not prove the city. Empty when the
+ * film names no city: its place check stays the country one, and nothing is invented.
+ * @param {World} world
+ */
+export function cityPrompts(world) {
+  if (!world.city || !world.country) return [];
+  return [`a photo taken in ${world.city}`, `a photo taken in ${world.country}`];
 }
 
 /** Searches for one shot: its own words in the film's country, then bare. @param {{ query?: string | null, queries?: string[] }} shot @param {World} world */
@@ -614,13 +626,16 @@ const softmax = (xs) => { const m = Math.max(...xs); const e = xs.map((x) => Mat
  * One candidate's scores from its CLIP similarities. `at` maps each prompt group to its rows in the
  * text list. total = 10·relevance + place + 0.5·quality + 0.3·era − 10·(how far an off prompt beats
  * the shot's own) + VIDEO_EDGE for video. CLIP similarities sit near 0.15-0.35, so 0.05 of relevance is 0.5.
- * @param {number[]} sim @param {{ pos: number[], off: { row: number, why: string, text: string }[], place: number[], quality: number[], watermark: number[], era: number[] }} at @param {{ kind: string, historic: boolean }} o
+ * @param {number[]} sim @param {{ pos: number[], off: { row: number, why: string, text: string }[], place: number[], city?: number[], quality: number[], watermark: number[], era: number[] }} at @param {{ kind: string, historic: boolean }} o
  */
 export function scoreOf(sim, at, o) {
   const relevance = at.pos.reduce((a, r) => a + sim[r], 0) / at.pos.length;
   let off = -1, offWhy = "", offText = "";
   for (const x of at.off) if (sim[x.row] > off) { off = sim[x.row]; offWhy = x.why; offText = x.text; }
   const place = at.place.length ? softmax(at.place.map((r) => sim[r]))[0] : 0.5;
+  // City against country: 0.5 is a tie (the picture fits both prompts equally), above 0.5 means the
+  // picture is closer to the film's own city than to its country alone.
+  const city = at.city?.length ? softmax(at.city.map((r) => sim[r]))[0] : null;
   const quality = softmax(at.quality.map((r) => sim[r]))[0];
   const watermark = softmax(at.watermark.map((r) => sim[r]))[0];
   const eraP = softmax(at.era.map((r) => sim[r]));
@@ -628,7 +643,7 @@ export function scoreOf(sim, at, o) {
   const offBy = at.off.length ? off - relevance : -1;
   const total = 10 * relevance + place + 0.5 * quality + 0.3 * era - 10 * Math.max(0, offBy + 0.03) + (o.kind === "video" ? VIDEO_EDGE : 0);
   const r = (/** @type {number} */ n) => Math.round(n * 1000) / 1000;
-  return { total: r(total), relevance: r(relevance), place: r(place), quality: r(quality), era: r(era), watermark: r(watermark), offBy: r(offBy), offWhy: offBy > 0 ? `${offWhy} (${offText})` : "" };
+  return { total: r(total), relevance: r(relevance), place: r(place), city: city === null ? null : r(city), quality: r(quality), era: r(era), watermark: r(watermark), offBy: r(offBy), offWhy: offBy > 0 ? `${offWhy} (${offText})` : "" };
 }
 
 /** Hamming distance of two 16-hex-digit hashes. @param {string} a @param {string} b */
@@ -1038,6 +1053,14 @@ export async function rerankRun(o) {
     for (const c of all) if (c?.id && c.previewUrl && !byId.has(c.id)) byId.set(c.id, c);
     // The film's own bank picture named as the event is never refused by an earlier small model's "no" (bankTrusted).
     const filmTopic = String(o.topic ?? beatsFile.topic ?? "");
+    // W10d: a picture whose own words name another city or state than the film's is refused, even from the film's own bank,
+    // and kept in picture memory as known-bad for this topic (the Hyatt in Columbus opened the Hyatt film).
+    for (const [id, c] of [...byId]) {
+      const wp = wrongPlace({ title: c.title, caption: c.caption, description: c.description, tags: c.tags, sourcePageUrl: c.sourcePageUrl ?? c.pageUrl ?? c.page }, filmTopic);
+      if (!wp.wrong) continue;
+      byId.delete(id);
+      remember(memory, { url: String(c.previewUrl ?? c.url ?? id), topic: filmTopic, yes: false, reason: `wrong place: ${wp.other.join(", ")}` });
+    }
     const ownBank = [...byId.values()].filter((c) => bankTrusted(c, filmTopic) || recordTrusted(c, filmTopic));
     const memoryKept = refuseKnownBad(memory, [...byId.values()].filter((c) => !ownBank.includes(c)));
     memoryStats.refused += memoryKept.refused;
@@ -1078,7 +1101,7 @@ export async function rerankRun(o) {
   const texts = [];
   const row = (/** @type {string} */ t) => { const i = texts.indexOf(t); if (i >= 0) return i; texts.push(t); return texts.length - 1; };
   const off = offPrompts(world).map((x) => ({ ...x, row: row(x.text) }));
-  const shared = { off, place: placePrompts(world).map(row), quality: QUALITY.map(row), watermark: WATERMARK.map(row), era: ERA.map(row), scale: SCALE_PROMPTS.map(row) };
+  const shared = { off, place: placePrompts(world).map(row), city: cityPrompts(world).map(row), quality: QUALITY.map(row), watermark: WATERMARK.map(row), era: ERA.map(row), scale: SCALE_PROMPTS.map(row) };
   const atOf = new Map(shots.map((/** @type {any} */ s) => [s, { ...shared, pos: shotPrompts(s, beatAt(beats, s.start, s.end), world).map(row) }]));
   // When the shot's own words already name one clip, that shot is not sent to the eyes at all: nothing of
   // it is downloaded or embedded, and its best three are scored by their tags alone.
@@ -1135,7 +1158,7 @@ export async function rerankRun(o) {
       // A text-decided shot's shortlist is scored by its tags: no thumbnail was looked at, so watermark and
       // off-world are unknown (never failed), and the critic's eyes still see the pick itself. No relevance
       // number is written: 0 would read as a weak picture to the critic and the contact sheet; absent is unknown.
-      const score = sim ? scoreOf(sim, atOf.get(s), { kind: c.mediaType, historic }) : byText ? { total: 0, place: 0.5, quality: 0.5, era: 0.5, watermark: 0, offBy: -1, offWhy: "", by: "text" } : null;
+      const score = sim ? scoreOf(sim, atOf.get(s), { kind: c.mediaType, historic }) : byText ? { total: 0, place: 0.5, city: null, quality: 0.5, era: 0.5, watermark: 0, offBy: -1, offWhy: "", by: "text" } : null;
       const stock = STOCK_SOURCES.includes(String(c.source));
       const aboutIt = !s.named || aboutNames(c, s.names ?? []);
       const why = (s.named && !aboutIt && stock ? "off-subject" : "") || refusal(c, score, world) || frameFault(ans.images?.[c.id]) || notFootage(c.title, s.queries ?? [s.query ?? ""]) || strangerAsSubject(`${s.heard ?? ""} ${s.sentence ?? ""}`, c.title) || (otherEventOf(c.title, filmTopic) ? "another event" : "") || (bankTrusted(c, filmTopic) || recordTrusted(c, filmTopic) ? "" : topicGate(c, { topic: filmTopic, sentence: `${s.heard ?? ""} ${s.sentence ?? ""}`, queries: s.queries ?? [s.query ?? ""], names: s.names ?? [] }));
@@ -1263,8 +1286,12 @@ export async function rerankRun(o) {
   const vkey = (/** @type {any} */ p, /** @type {any} */ x) => `${p.s.id}|${x.c.id}`;
   let asked = 0, looks = 0;
   const t2 = Date.now();
+  // W20: the step has a 60-minute limit and search can use 33 of it. The critics' eyes get at most 12 minutes, and never run past
+  // minute 50 of the step: past that what is chosen stays chosen and the film goes on (a slow free brain must never kill a film).
+  const lookDeadline = Math.min(t2 + (Number(env.ZUPONA_LOOK_BUDGET_MS) || 12 * 60_000), t0 + (Number(env.ZUPONA_STEP_BUDGET_MS) || 50 * 60_000));
+  const overLook = () => Date.now() > lookDeadline;
   if (o.brain) {
-    for (let round = 0; round < 3; round += 1) {
+    for (let round = 0; round < 3 && !overLook(); round += 1) {
       // Judged on the cut as it would be chosen now: a shot whose pick is not a confirmed fit is asked again,
       // and is offered only candidates no other shot has taken (no repeats, so a fit taken elsewhere is no help).
       const now = chooseSequence(plan);
@@ -1312,6 +1339,7 @@ export async function rerankRun(o) {
       const ask = plan.map((p, i) => ({ p, pick: chosen[i] })).filter(({ p, pick }) => pick && p.s.sentence && verdicts.get(vkey(p, pick))?.by !== "eyes");
       let again = false;
       for (const { p, pick } of ask) {
+        if (!stopped && overLook()) stopped = "time budget for the eyes used up";
         if (stopped) break;
         const c = /** @type {any} */ (pick).c;
         if (!small.has(c.id)) small.set(c.id, await shrinkImage(c.previewUrl));
@@ -1402,12 +1430,15 @@ export async function rerankRun(o) {
     if (pick) {
       const c = pick.c;
       s.pick = c.licence ? { ...c, kind: c.mediaType } : toPick(c);
+      // The identity of the very bytes that were looked at (rank.py hashes each downloaded thumbnail), so
+      // the evidence record can name the picture, not only its URL. Null when it came from an older cache.
+      s.pick.checksum = ans.images?.[c.id]?.sha256 ?? null;
       delete s.pick.rights; delete s.pick.mediaType; delete s.pick.layer;
       s.status = "found";
       s.review = textPicks.has(p.s) ? "text" : "eyes";
       s.alternates = p.ranked.filter((x) => x.c.id !== c.id).slice(0, 3).map((x) => x.c.id);
       const critic = verdicts.get(`${s.id}|${c.id}`) ?? null;
-                                      s.why = { by: /** @type {any} */ (c).illustration ? "illustration" : `OpenCLIP ${ans.model}`, ...pick.score, scale: pick.scale ?? null, provider: c.source, licence: s.pick.licence?.licenseId ?? null, candidates: p.seen, passed: p.ranked.length, refused: p.refused, sequence: pick.sequence ?? null, before, critic, repicks: repicks.get(p) ?? 0, record: recordClass(c, p.historic), textMatch: textPicks.has(p.s), vision: /** @type {any} */ (c).illustration ? { best: null, by: "illustration" } : (vision.get(`${s.id}|${c.id}`) ?? null), ...(/** @type {any} */ (c).illustration ? { label: ILLUSTRATION_LABEL, prompt: /** @type {any} */ (c).prompt } : {}) };
+                                      s.why = { by: /** @type {any} */ (c).illustration ? "illustration" : `OpenCLIP ${ans.model}`, ...pick.score, scale: pick.scale ?? null, provider: c.source, licence: s.pick.licence?.licenseId ?? null, candidates: p.seen, passed: p.ranked.length, refused: p.refused, sequence: pick.sequence ?? null, before, critic, repicks: repicks.get(p) ?? 0, record: recordClass(c, p.historic), textMatch: textPicks.has(p.s), placeLevel: world.city ? "city" : "country", placeName: world.city || world.country || null, vision: /** @type {any} */ (c).illustration ? { best: null, by: "illustration" } : (vision.get(`${s.id}|${c.id}`) ?? null), ...(/** @type {any} */ (c).illustration ? { label: ILLUSTRATION_LABEL, prompt: /** @type {any} */ (c).prompt } : {}) };
       if (critic?.fits === false) s.review = "critic-miss";
       if (/** @type {any} */ (c).illustration) { s.status = "illustration"; s.review = "illustration"; }
     }

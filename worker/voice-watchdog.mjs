@@ -8,6 +8,8 @@
 import { msg } from "../engine/src/messages.mjs";
 
 export const STALL_MS = 20 * 60_000;
+/** A GitHub job lives 6 h at most: silence past this means the run is gone, whatever GitHub or the beat says. */
+export const DEAD_MS = 7 * 3_600_000;
 
 /** The newest sign of life, in ms (0 when there is none). @param {any} rec */
 export function lastSign(rec) {
@@ -22,6 +24,7 @@ export const silentMinutes = (rec, nowMs) => Math.max(0, Math.round((nowMs - las
 export function isStalled(rec, nowMs, ended) {
   const last = lastSign(rec);
   if (!last || nowMs - last <= STALL_MS) return false;
+  if (nowMs - last > DEAD_MS) return true;
   return Boolean(rec?.beatAt) || ended;
 }
 

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CANDIDATE_CAP, MIN_VIDEO_WIDTH, SCALE_PROMPTS, VIDEO_EDGE, beatAt, capCandidates, chooseSequence, colourDistance, decisiveByText, hamming, historicEra, namesOtherCountry, offPrompts, placePrompts, planChapterSearches, refusal, scaleOf, scoreOf, sequenceBonus, shotPrompts, shotQueries, shotSearches, tagHits, textRank, worldQueries } from "./rerank.mjs";
+import { CANDIDATE_CAP, MIN_VIDEO_WIDTH, SCALE_PROMPTS, VIDEO_EDGE, beatAt, capCandidates, chooseSequence, cityPrompts, colourDistance, decisiveByText, hamming, historicEra, namesOtherCountry, offPrompts, placePrompts, planChapterSearches, refusal, scaleOf, scoreOf, sequenceBonus, shotPrompts, shotQueries, shotSearches, tagHits, textRank, worldQueries } from "./rerank.mjs";
 
 const INDIA = { country: "India", city: "Bengaluru", demonym: "Indian", currency: "rupees", era: "2010s–2020s" };
 
@@ -41,6 +41,19 @@ test("eyes: an off-world picture loses to an on-topic one even when it matches t
   assert.ok(rupees.total > dollars.total, `${rupees.total} > ${dollars.total}`);
   const still = scoreOf([0.25, 0.25, 0.18, 0.26, 0.2, 0.25, 0.2, 0.1, 0.2, 0.1, 0.2], at, { kind: "image", historic: false });
   assert.ok(rupees.total > still.total, "video wins a tie");
+});
+
+test("eyes: a film that names a city measures the city against its own country", () => {
+  assert.deepEqual(cityPrompts(INDIA), ["a photo taken in Bengaluru", "a photo taken in India"]);
+  assert.deepEqual(cityPrompts({ country: "India" }), [], "no city named: the country check stands alone");
+  assert.deepEqual(cityPrompts({ city: "Bengaluru" }), [], "a city without its country cannot be compared");
+  // rows: 0-1 the shot, 2-3 place (India first), 4-5 city (Bengaluru first), 6-7 quality, 8-9 watermark, 10-11 era.
+  const at = { pos: [0, 1], off: [], place: [2, 3], city: [4, 5], quality: [6, 7], watermark: [8, 9], era: [10, 11] };
+  const inCity = scoreOf([0.3, 0.3, 0.2, 0.25, 0.3, 0.2, 0.2, 0.2, 0.1, 0.1, 0.3, 0.2], at, { kind: "image", historic: false });
+  const elsewhere = scoreOf([0.3, 0.3, 0.2, 0.25, 0.2, 0.3, 0.2, 0.2, 0.1, 0.1, 0.3, 0.2], at, { kind: "image", historic: false });
+  assert.ok(inCity.city >= 0.5, `the city prompt won (${inCity.city})`);
+  assert.ok(elsewhere.city < 0.5, `the country prompt won (${elsewhere.city})`);
+  assert.equal(scoreOf([0.3, 0.3, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.1, 0.1, 0.3, 0.2], { ...at, city: [] }, { kind: "image", historic: false }).city, null, "no city prompt: nothing is claimed");
 });
 
 test("eyes: hard filters (licence, size, frame, watermark, another country's tags)", () => {

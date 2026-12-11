@@ -17,6 +17,11 @@
  *   6. no slow zone: no stretch longer than the target without a new fact on screen;
  *   7. a pattern interrupt at the measured rate (a sound hit on the picture that follows a long quiet run);
  *   8. the ending: the last seconds keep a picture, the last new fact is named, and the end-screen area is kept.
+ *   9. (W16 long-form) a re-hook at least every `rehookEvery` s (a chapter card, a graphic, an open-loop marker, a question):
+ *      a stretch without one gets the owner's own strongest sentence of that stretch as a word card, verbatim;
+ *  10. (W16) a takeaway: the owner's closing sentence on screen before the end-screen area;
+ *  11. (W16) a record of the chapters that carry no "how it failed" picture (reported, never drawn from nothing), and the
+ *      teaser line (the owner's strongest later sentence) the cold open may use. docs/research/RETENTION_LONGFORM.md.
  *
  * Pure: no disk, no network, no brain. A rule whose material is missing does nothing and says so; nothing is
  * invented, and no face is ever made up (pictures come only from the subjects the plan already found).
@@ -34,6 +39,11 @@ export const HOUSE_HOLD = Object.freeze({
   noFactMax: 25,
   /** A picture may not hold longer than this without a sound hit or a designed moment. */
   interruptEvery: 20,
+  /** W16 long-form: the longest stretch without a re-hook event (chapter card, graphic, loop marker or question). The winners'
+   * first re-hook comes at a median 24.5 s and their turns or reveals every ~3.5 min; the owner asked for 60-90 s. */
+  rehookEvery: 90,
+  /** A takeaway card is held this long. */
+  takeawaySeconds: 4,
   /** A chapter card's length. */
   chapterCardSeconds: 3.5,
   /** The last seconds: a picture stays, and the next-video card's safe area is kept clear. */
@@ -49,7 +59,7 @@ const CLOCK = /\b(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|
 const DISASTER_PICTURE = /\b(collaps\w*|fell|fall\w*|burnt?|burning|fire|smoke|flood\w*|wreck\w*|ruin\w*|crash\w*|explod\w*|explosion|sank|sink\w*|damage\w*|broke|broken|tore|split|debris)\b/i;
 
 /** A sentence that reports an event, rather than setting a scene (the opening lines' own test). */
-const EVENT_WORDS = /\b(\d|failed|crashed|exploded|collapsed|sank|died|killed|broke|fell|struck|hit|blew|tore|split|opened|closed|flooded)\b/i;
+const EVENT_WORDS = /\b(failed|crashed|exploded|collapsed|sank|died|killed|broke|fell|struck|hit|blew|tore|split|opened|closed|flooded)\b/i;
 
 /** Cards the flash-forward and the markers may use. */
 const CARD_TYPES = Object.freeze(["kinetic-type", "title", "stat", "timeline", "quote"]);
@@ -76,6 +86,8 @@ export function holdTargets(craft = {}) {
     flashForward: HOUSE_HOLD.flashForward,
     noFactMax: tighter(HOUSE_HOLD.noFactMax, craft.longestNoFactSeconds),
     interruptEvery: tighter(HOUSE_HOLD.interruptEvery, craft.rehookSpacingSeconds),
+    rehookEvery: tighter(HOUSE_HOLD.rehookEvery, craft.rehookEverySeconds),
+    takeawaySeconds: HOUSE_HOLD.takeawaySeconds,
     chapterCardSeconds: HOUSE_HOLD.chapterCardSeconds,
     endScreenSeconds: HOUSE_HOLD.endScreenSeconds,
     loopMarkerWindow: HOUSE_HOLD.loopMarkerWindow,
@@ -127,6 +139,49 @@ function place(shots, at, seconds, make) {
 const card = (/** @type {string} */ type, /** @type {string} */ subject, /** @type {string} */ sound, /** @type {string} */ rule) => (/** @type {any} */ o) => ({
   ...o, type, rung: "R1", subject, move: "graphic", sound, boss: rule,
 });
+
+/** Types that explain HOW something failed (the mechanism a chapter should carry once). */
+export const MECHANISM_TYPES = Object.freeze(["diagram", "timeline", "mechanism"]);
+/** Types that re-hook the eye: every designed card, maps and mechanism animations. */
+const REHOOK_TYPES = new Set([...DESIGNED_TYPES, "map", "mechanism"]);
+const STRONG = /\d|\b(died|dead|killed|collaps\w*|fell|failed|exploded|crashed|sank|trapped|never|nobody|why|how)\b|\?/i;
+
+/** Sentences of a scene with the time each starts (the owner's words; the scene's start when no word clock exists). @param {any} scene */
+function sentencesOf(scene) {
+  const text = said(scene?.narration);
+  if (!text) return [];
+  const parts = text.match(/[^.!?]+[.!?]*/g)?.map((x) => x.trim()).filter(Boolean) ?? [];
+  const words = Array.isArray(scene.words) ? scene.words.filter((/** @type {any} */ w) => Number.isFinite(Number(w.start))) : [];
+  const span = Math.max(0, Number(scene.end) - Number(scene.start));
+  let seen = 0;
+  const total = parts.reduce((n, x) => n + x.split(/\s+/).length, 0) || 1;
+  return parts.map((text) => {
+    const n = text.split(/\s+/).length;
+    const at = words.length ? Number(words[Math.min(words.length - 1, Math.round((seen / total) * words.length))].start) : Number(scene.start) + (seen / total) * span;
+    seen += n;
+    return { text, at: r3(at) };
+  });
+}
+
+/**
+ * The moments that re-hook a viewer, from the plan alone: chapter and designed cards, graphics, mechanism animations, and
+ * the questions the owner asks. Sorted by time. @param {any[]} shots @param {any[]} scenes
+ */
+export function rehookEvents(shots, scenes) {
+  /** @type {{ at: number, kind: string }[]} */
+  const out = [];
+  for (const s of shots) if (REHOOK_TYPES.has(s.type) || s.template === "mechanism" || s.graphic) out.push({ at: Number(s.start), kind: s.type === "title" ? "chapter" : "graphic" });
+  for (const sc of scenes) for (const x of sentencesOf(sc)) if (x.text.includes("?")) out.push({ at: x.at, kind: "question" });
+  return out.filter((e) => Number.isFinite(e.at)).sort((a, b) => a.at - b.at);
+}
+
+/** The longest stretch between re-hook events over [0, duration], with where it starts. @param {{ at: number }[]} events @param {number} duration */
+export function longestWithoutRehook(events, duration) {
+  const marks = [0, ...events.map((e) => e.at), duration];
+  let best = { seconds: 0, from: 0 };
+  for (let i = 1; i < marks.length; i += 1) if (marks[i] - marks[i - 1] > best.seconds) best = { seconds: r3(marks[i] - marks[i - 1]), from: marks[i - 1] };
+  return best;
+}
 
 /**
  * Apply the holding rules to a plan. Returns the new shot list (the same scenes and words, pictures added or
@@ -183,6 +238,7 @@ export function applyHolding(o) {
   // 3. A visible marker for every open loop the narration opens (the shot plan's own cards count).
   const loops = identifyLoops(scenes);
   for (const loop of loops) {
+    if (duration > 0 && loop.openedAt > duration - t.endScreenSeconds) continue; // the end-screen area stays clear
     const marked = shots.some((s) => Math.abs(s.start - loop.openedAt) <= t.loopMarkerWindow && CARD_TYPES.includes(s.type));
     if (marked) continue;
     const put = place(shots, loop.openedAt + 0.2, 3, card("kinetic-type", loop.question, "whoosh", "hold-loop"));
@@ -219,6 +275,7 @@ export function applyHolding(o) {
     let lastFact = 0;
     for (const s of shots) {
       const designed = DESIGNED_TYPES.includes(s.type);
+      if (duration > 0 && s.start > duration - t.endScreenSeconds) break; // the end-screen area stays clear
       if (designed || s.type === "map") lastFact = s.start;
       else if (s.start - lastFact > t.noFactMax) {
         const scene = scenes.find((x) => Number(x.start) <= s.start && Number(x.end) > s.start);
@@ -253,15 +310,59 @@ export function applyHolding(o) {
     } else skipped.push({ rule: "ending", at: end, detail: "the last seconds hold only cards; no closing picture to keep" });
   }
 
+  // 9. A re-hook at least every `rehookEvery` s. A stretch with none gets the owner's strongest sentence of that stretch,
+  // verbatim, as a word card (text on screen is a lever the voice does not forbid; nothing is written for the owner).
+  if (duration > 0) {
+    for (let guard = 0; guard < 40; guard += 1) {
+      const body = longestWithoutRehook(rehookEvents(shots, scenes).filter((e) => e.at < duration - t.endScreenSeconds), duration - t.endScreenSeconds);
+      if (body.seconds <= t.rehookEvery) break;
+      const mid = body.from + Math.min(t.rehookEvery * 0.6, body.seconds / 2);
+      const pool = scenes.flatMap((sc) => sentencesOf(sc)).filter((x) => x.at > body.from + 5 && x.at < body.from + body.seconds - 5 && x.text.length <= 110);
+      const pick = [...pool].sort((a, b) => Number(STRONG.test(b.text)) - Number(STRONG.test(a.text)) || Math.abs(a.at - mid) - Math.abs(b.at - mid))[0];
+      if (!pick) { skipped.push({ rule: "rehook", at: body.from, detail: `a ${Math.round(body.seconds)} s stretch with no re-hook and no sentence of the owner's to show` }); break; }
+      const put = place(shots, pick.at + 0.2, 3.5, card("kinetic-type", pick.text, "whoosh", "hold-rehook"));
+      if (put) changes.push({ rule: "rehook", at: put.at, detail: `the owner's line "${pick.text.slice(0, 60)}" on screen at ${put.at} s breaks a ${Math.round(body.seconds)} s stretch with no re-hook` });
+      else { skipped.push({ rule: "rehook", at: pick.at, detail: `a ${Math.round(body.seconds)} s stretch with no re-hook and no picture time for the line` }); break; }
+    }
+  }
+
+  // 10. The takeaway: the owner's closing sentence on screen just before the end-screen area.
+  if (duration > 0 && scenes.length) {
+    const last = scenes[scenes.length - 1];
+    const closing = sentencesOf(last).filter((x) => x.text.length <= 110).at(-1);
+    const marked = shots.some((s) => s.boss === "hold-takeaway");
+    const at = duration - t.endScreenSeconds - t.takeawaySeconds - 1;
+    if (!closing) skipped.push({ rule: "takeaway", at, detail: "no closing sentence short enough to show" });
+    else if (marked || shots.some((s) => s.type === "kinetic-type" && s.start > at - 12 && s.start < duration - t.endScreenSeconds && said(s.subject) === closing.text)) notes.push({ rule: "takeaway", at, detail: "a closing word card is already on screen" });
+    else if (at > 0) {
+      const put = place(shots, at, t.takeawaySeconds, card("kinetic-type", closing.text, "boom", "hold-takeaway"));
+      if (put) changes.push({ rule: "takeaway", at: put.at, detail: `the owner's closing line "${closing.text.slice(0, 60)}" is the takeaway card at ${put.at} s, before the end-screen area` });
+      else skipped.push({ rule: "takeaway", at, detail: "no picture time before the end screen for the takeaway" });
+    }
+  }
+
+  // 11. Reported, never invented: chapters with no "how it failed" picture, and the teaser line.
+  /** @type {{ at: number, title: string, covered: boolean }[]} */
+  const mechanism = [];
+  {
+    const cs = (Array.isArray(o.chapters) ? o.chapters : []).filter((c) => Number.isFinite(Number(c.at))).sort((a, b) => Number(a.at) - Number(b.at));
+    cs.forEach((c, i) => {
+      const to = i + 1 < cs.length ? Number(cs[i + 1].at) : duration || Infinity;
+      mechanism.push({ at: Number(c.at), title: String(c.title ?? ""), covered: shots.some((s) => s.start >= Number(c.at) && s.start < to && (MECHANISM_TYPES.includes(s.type) || s.template === "mechanism")) });
+    });
+    for (const m of mechanism.filter((x) => !x.covered)) notes.push({ rule: "mechanism", at: m.at, detail: `chapter "${m.title}" carries no how-it-failed picture (diagram, timeline or mechanism animation)` });
+  }
+  const teaser = scenes.flatMap((sc) => sentencesOf(sc)).filter((x) => x.at > 20 && x.text.length <= 90 && STRONG.test(x.text) && DISASTER_PICTURE.test(x.text)).sort((a, b) => b.text.length - a.text.length)[0] ?? null;
+
   const rules = [...new Set(changes.map((c) => c.rule))];
-  return { shots, changes, skipped, notes, loops, unpaid, targets: t, rules, endScreenSeconds: t.endScreenSeconds, verdict: { rules: rules.length, skipped: skipped.length } };
+  return { mechanism, teaser: teaser ? { text: teaser.text, at: teaser.at } : null, shots, changes, skipped, notes, loops, unpaid, targets: t, rules, endScreenSeconds: t.endScreenSeconds, verdict: { rules: rules.length, skipped: skipped.length } };
 }
 
 /** The human record (hold-rules.md), plain enough for the owner to check at a glance. @param {ReturnType<typeof applyHolding>} r */
 export function holdMarkdown(r) {
   const lines = ["# Holding rules (BIG-8)", ""];
   lines.push(`${r.changes.length} change(s) to the pictures, ${r.skipped.length} rule(s) with nothing to work with. The words were not touched.`, "");
-  const said = { promise: "the thumbnail's promise", "flash-forward": "flash-forward cold open", loop: "open-loop marker", clock: "on-screen clock", chapter: "chapter card", "no-slow-zone": "no slow zone", interrupt: "pattern interrupt", ending: "the ending" };
+  const said = { rehook: "re-hook word card", takeaway: "takeaway card", promise: "the thumbnail's promise", "flash-forward": "flash-forward cold open", loop: "open-loop marker", clock: "on-screen clock", chapter: "chapter card", "no-slow-zone": "no slow zone", interrupt: "pattern interrupt", ending: "the ending" };
   for (const c of r.changes) lines.push(`- ${/** @type {any} */ (said)[c.rule] ?? c.rule} at ${c.at} s: ${c.detail}`);
   for (const n of r.notes ?? []) lines.push(`- already in place (${n.rule}): ${n.detail}`);
   for (const s of r.skipped) lines.push(`- not done (${s.rule}): ${s.detail}`);

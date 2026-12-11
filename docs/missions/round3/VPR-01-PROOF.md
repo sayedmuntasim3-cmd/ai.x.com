@@ -152,3 +152,61 @@ What this proves: one plan is written once, the parts and the join render exactl
 reaches the parts, and the gate still reads the joined film. What it does not prove: a real production run
 (no workflow dispatch: `403 Resource not accessible by personal access token`), and the designed-graphics plan
 path (no Chromium here). Definition of DONE items 2–8 remain open exactly as in §6.
+
+## 8. Repaired stills now carry the move the frames draw (9 Dec 2026)
+
+**Root cause, from the code:** `guardTimeline()` fills an unusable shot from the film's bank or a spare
+(`engine/src/blank-shots.mjs`, `repairOnce`). The timeline's own planner (`engine/src/timeline.mjs:796`) has
+already given moves to the shots it planned, but a shot created later by the repair gets no `move`. The
+renderer then uses its older rota fallback (`stillMove()` in `render/render-film.mjs`), so the picture does
+move on screen, while `motionBreath()` (`engine/src/motion.mjs:416`) sees `v.still === true` and no move and
+reports the shot as frozen. `finish-report.mjs` turns that into `finish.still-frozen`, which the release gate
+reads. The plan and the frames disagreed; the film was not frozen.
+
+**Change:** `assignRepairedMoves()` in `render/render-film.mjs` is pure. It takes the repair's own `changes`
+list (now stored in `timeline.blankShots.changes`), and for each `spare`/`bank` repair that is a still of
+1.2 s or more with no move, it assigns the move the film's motion language asks for through the existing
+`decideMove()`. A planned move is never replaced; moving footage and very short shots get none.
+
+**Evidence:** `node --test render/render.test.mjs` — **28 tests, 6 pass, 22 skipped** (ffmpeg is not
+installed here), 0 fail; the new test "a repaired still gets the film's own move" passes. `node --test
+engine/test/film-motion.test.mjs engine/test/motion.test.mjs engine/test/blank-shots.test.mjs
+engine/test/finish.test.mjs` — **40 / 40 pass**. `node --check render/render-film.mjs` — clean. No threshold,
+gate or critic rule was changed. This is a unit-level proof: no real film was rendered, so the effect on a
+production `movingShare` is **not measured**.
+
+### 8.1 The defect on a real plan (pr144 Hyatt, 19 shots, 72 s)
+
+Measured with `motionBreath()` on `docs/missions/proof/pr144/out/film.timeline.json`: **11 stills, 8 moved,
+3 frozen** (`SC0002-1` 5 s, `SC0004-1` 3.5 s, `SC0007-1` 5 s); the same 3 stills have no `move` field. So the
+frozen shots are the ones no planner wrote a move for. This is a plan-level measurement of an existing
+plan, not a new production run. The fix above applies at the plan job, so a new plan cannot leave them empty.
+
+**A real render of that plan, locally (not production):** `renderFilm()` with `canonical: true` on the same
+pr144 plan drew `/tmp/hyatt/film.mp4` — **72.000 s, h264 1920×1080 30 fps, aac audio, 35,962,462 bytes**, from
+the plan's own Wikimedia pictures (ffmpeg 7 static, real downloads). 22 warnings, including the logo the
+critic already names on `SC0003-1` and `SC0006-1`. Frames from the MP4:
+`docs/missions/proof/vpr-02/hyatt-frame-30s.jpg` (La Rochelle harbour light) and
+`docs/missions/proof/vpr-02/hyatt-frame-55s.jpg` (cliff light); measurements:
+`docs/missions/proof/vpr-02/hyatt-local-render.json`. This proves the pictures draw and the plan renders; it
+does **not** prove a production run, a critic pass, narration or candidate provenance.
+
+## 9. Candidate supply: a judged shot no longer stops at its first picture (9 Dec 2026)
+
+**Root cause, from the code:** in `chapterMedia()` (`engine/src/film-media.mjs`), a shot's search loop ran
+`if (o.judge) { pools.set(row, usable); break search; }`. The first query that returned any usable picture
+ended the whole search, and `fetchShotMedia` was called with `minCandidates: 1`. The vision judge then saw a
+pool of often one candidate, while `JUDGE_POOL` is 4 — it had nothing to compare (the mission's "one picture
+is not a decision").
+
+**Change:** the judge path now adds each query's usable candidates to the row's pool (deduplicated by id,
+first query's order kept) and continues to the next query until the pool reaches `JUDGE_POOL`; a full pool
+still stops the search. The 10-minute repeat rule, the topic lock, the licence and logo filters, and the
+length filter are unchanged.
+
+**Evidence:** `node --test engine/test/film-media.test.mjs` — **21 tests, 20 pass, 1 fail**; the failure is
+`more legal sources: the Library of Congress, ...` and it is a network timeout in `verifyArchiveItem` in this
+sandbox (no relation to the judge path). The new test "a judge sees a real pool" passes: a provider that
+returns one picture on the first query and three on the next gives the judge **3 candidates**, and the search
+asks again (`calls > 1`). Not measured: request cost on a real run, and the effect on a production
+`rank-C1.json` (no workflow dispatch).

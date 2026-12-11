@@ -4,7 +4,7 @@
  *        [--transcript <json|srt|vtt>] [--stt faster-whisper|pocketsphinx] [--model small.en]
  *        [--surah 93] [--ayat 1-11] [--passage "93, 94:1-8"] [--opening auto|none|basmala|istiadha|both] [--closing auto|none|sadaqa]
  *        [--adab strict|nature|people-distant]
- *        [--script <the words as written, .txt>] [--topic "what the film is about"] [--media] [--tighten on|off]
+ *        [--script <the words as written, .txt>] [--topic "what the film is about"] [--media] [--tighten on|off] [--teaser on|off]
  *        [--retakes on|off]
  *        [--marks marks.json]   (Quran: the reviewer's ayah times {start, ends[], by}; they become confirmed ends)
  *        [--eyes]               (with --media: after the plan, every picture shot is searched again from its own sentence,
@@ -53,6 +53,7 @@ import { measureWavFile } from "../engine/src/wav.mjs";
 import { msg } from "../engine/src/messages.mjs";
 import { alignScript, checkTranscript, normalizeTranscript } from "../engine/src/transcript.mjs";
 import { understandVoice } from "../engine/src/voice-understand.mjs";
+import { pickTeaser, withTeaser, teaserFilter, TEASER } from "../engine/src/teaser-voice.mjs";
 import { buildQuranIndex } from "../engine/src/quran.mjs";
 import { locateRecitation, spansFromWords } from "../engine/src/quran-locate.mjs";
 import { meaningTable, parseTanzilText, passageMeaning, planMeanings } from "../engine/src/quran-meaning.mjs";
@@ -74,6 +75,7 @@ import { calibratedDoctrine, emptyLedger, ledgerGenre, parseLedger, rhythmFrom }
 import { mediaProviders } from "../engine/src/film-media.mjs";
 import { archiveKeys } from "../engine/src/open-archives.mjs";
 import { eventProfile, researchReport, reportLine } from "../engine/src/archive-researcher.mjs";
+import { voiceCoach, voiceCoachMarkdown } from "../engine/src/voice-coach.mjs";
 import { brainFromEnv } from "../worker/brain.mjs";
 import { groqLook, groqModel } from "../worker/groq.mjs";
 import { visionPoolFromEnv } from "../worker/vision-pool.mjs";
@@ -87,7 +89,7 @@ import { snapShots } from "../engine/src/sync-snap.mjs";
 import { scoreFilm, filmScoreMarkdown } from "../engine/src/film-score.mjs";
 import { applyHolding, holdMarkdown } from "../engine/src/holding.mjs";
 import { holdingCurve, holdingVerdict } from "../engine/src/retention-proxy.mjs";
-import { planRetentionBeats, minuteRetentionReport } from "../engine/src/retention-planner.mjs";
+import { planRetentionBeats, minuteRetentionReport, longformReport } from "../engine/src/retention-planner.mjs";
 import { checkLoops, formatLedger, identifyLoops } from "../engine/src/open-loops.mjs";
 import { ATTENTION, attentionCurve } from "../engine/src/retention-proxy.mjs";
 import { syncAudit, syncFindings } from "../engine/src/sync-audit.mjs";
@@ -211,7 +213,7 @@ async function readJson(file) {
 }
 
 /** The fields that tie a run folder to one recording and one brief; a different one must not be reused. */
-const SIGNATURE_FIELDS = /** @type {const} */ (["audio", "bytes", "topic", "kind", "slice", "media", "tighten", "transcript", "script", "stt", "model"]);
+const SIGNATURE_FIELDS = /** @type {const} */ (["audio", "bytes", "topic", "kind", "slice", "media", "tighten", "teaser", "transcript", "script", "stt", "model"]);
 
 /**
  * The run folder's fingerprint: the same recording, the same brief. Files saved under another signature are not
@@ -518,6 +520,27 @@ export async function intake(o) {
 }
 
 /**
+ * W16: open the film on the owner's own strongest line (engine/src/teaser-voice.mjs). The line is cut from the recording
+ * the film uses, laid in front of it with a pause, and the word list moves with it, so every later time stays true.
+ * Returns null (nothing changed) when no line qualifies or the cut fails its own check.
+ * @param {{ out: string, audio: string, words: any[], totalSeconds: number }} o
+ */
+export async function teaserRecording(o) {
+  const t = pickTeaser(o.words, { totalSeconds: o.totalSeconds });
+  if (!t) return null;
+  const file = join(o.out, "teaser-voice.wav");
+  try {
+    await run("ffmpeg", ["-hide_banner", "-loglevel", "error", "-y", "-i", o.audio, "-filter_complex", teaserFilter(t), "-map", "[o]", "-c:a", "pcm_f32le", file], { maxBuffer: 1 << 26 });
+  } catch { return null; }
+  const spoken = Number((await run("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", file])).stdout);
+  const moved = withTeaser(o.words, t);
+  // The new recording must be the old one plus the teaser and the pause (within a frame); otherwise keep the original.
+  if (!(Math.abs(spoken - (o.totalSeconds + moved.offset)) < 0.25)) return null;
+  await writeFile(join(o.out, "teaser.json"), JSON.stringify({ text: t.text, from: t.from, to: t.to, seconds: t.seconds, score: t.score, offset: moved.offset, gapSeconds: TEASER.gapSeconds, newSeconds: spoken, source: basename(o.audio) }, null, 1));
+  return { file, words: moved.words, seconds: spoken, offset: moved.offset, teaser: t };
+}
+
+/**
  * Take the long silences out of the recording (engine/src/voice-tighten.mjs) into tightened.wav,
  * at the original rate; the original file is never changed. Null when nothing is long enough to cut.
  * A recitation (and a recording whose kind is not known yet) keeps every natural pause.
@@ -606,6 +629,8 @@ export async function words(o) {
   const check = checkTranscript(final, o.totalSeconds);
   const result = { ...final, words: check.words, check: { ok: check.ok, problems: check.problems, lowConfidenceShare: check.lowConfidenceShare }, messages: check.messages };
   await writeFile(join(o.out, "words.json"), JSON.stringify(result, null, 1));
+  // W11: the voice coach reads the real recording (en + bn, never rewrites a word): where a viewer would leave, the strongest line, 5 tips.
+  try { const vc = voiceCoach({ words: check.words }); await writeFile(join(o.out, "voice-coach.json"), JSON.stringify(vc, null, 1)); await writeFile(join(o.out, "voice-coach.md"), voiceCoachMarkdown(vc, "en") + "\n---\n\n" + voiceCoachMarkdown(vc, "bn")); console.log(`- voice coach: ${vc.leavePoints.length} leave point(s), strongest line ${vc.strongest ? "found" : "none"}`); } catch (e) { console.log("- voice coach skipped: " + (e?.message ?? e)); }
   return result;
 }
 
@@ -906,7 +931,7 @@ export async function pictures(o) {
     if (hold.changes.length) plan.shots = hold.shots;
     curve = holdingCurve({ shots: plan.shots, durationSeconds: totalSeconds });
     holdVerdict = holdingVerdict(curve);
-    await writeFile(join(o.out, "hold-rules.json"), JSON.stringify({ targets: hold.targets, changes: hold.changes, skipped: hold.skipped, unpaid: hold.unpaid, rules: hold.rules }, null, 1));
+    await writeFile(join(o.out, "hold-rules.json"), JSON.stringify({ targets: hold.targets, changes: hold.changes, skipped: hold.skipped, unpaid: hold.unpaid, rules: hold.rules, mechanism: hold.mechanism, teaser: hold.teaser }, null, 1));
     await writeFile(join(o.out, "hold-rules.md"), holdMarkdown(hold) + "\n");
     if (hold.changes.length || hold.skipped.length) planMessages.push(msg("hold.rules", { changes: hold.changes.length, skipped: hold.skipped.length, rules: hold.rules.join(", ") || "—", unpaid: hold.unpaid.length }));
   }
@@ -1051,7 +1076,13 @@ export async function pictures(o) {
     const rPlan = planRetentionBeats({ shots: plan.shots, words: rWords, edit: cut.edit, duration: rDuration });
     if (!resume?.edit) { cut.edit = rPlan.edit; await writeFile(join(o.out, "edit-C1.json"), JSON.stringify(cut.edit, null, 1)); }
     const rAfter = minuteRetentionReport({ shots: plan.shots, words: rWords, edit: cut.edit, duration: rDuration });
-    await writeFile(join(o.out, "film.retention.json"), JSON.stringify({ at: new Date().toISOString(), before: { score: rBefore.score, longestStaticGapSeconds: rBefore.longestStaticGapSeconds, changesPerMinute: rBefore.changesPerMinute, first30: rBefore.first30.strength }, added: { beats: rPlan.beats.length, filled: rPlan.filled.length }, ...rAfter }, null, 1));
+    // W16 long-form (docs/research/RETENTION_LONGFORM.md): re-hook rhythm, a how-it-failed picture per chapter, teaser, takeaway,
+    // end-screen space. Only a hole over twice the re-hook limit stops the film; the rest is advice for the Boss round.
+    const rLong = longformReport({ shots: plan.shots, scenes: u.scenes, chapters: /** @type {any[]} */ (crew?.packaging?.kit?.chapters ?? []), duration: rDuration });
+    rAfter.misses = [...rAfter.misses, ...rLong.misses];
+    rAfter.ok = rAfter.ok && rLong.ok;
+    if (crew) crew.shotFindings = [...(crew.shotFindings ?? []), ...rLong.advice.map((note) => ({ code: "retention.longform", severity: "warn", note }))];
+    await writeFile(join(o.out, "film.retention.json"), JSON.stringify({ at: new Date().toISOString(), before: { score: rBefore.score, longestStaticGapSeconds: rBefore.longestStaticGapSeconds, changesPerMinute: rBefore.changesPerMinute, first30: rBefore.first30.strength }, added: { beats: rPlan.beats.length, filled: rPlan.filled.length }, ...rAfter, longform: rLong }, null, 1));
     planMessages.push(msg("voice.retention", { score: rAfter.score, gap: rAfter.longestStaticGapSeconds, first30: rAfter.first30.strength, ok: rAfter.ok }));
   }
   if (crew) {
@@ -1252,6 +1283,20 @@ async function main() {
       // Cut again on the mastered length, so the last picture holds through the reverb's tail. Word times do not move.
       understanding = await understand({ out, transcript: step2, totalSeconds: m.seconds, kind: /** @type {any} */ (hasGiven ? "quran" : args.kind), ...about });
       if (!understanding.ok) process.exit(1);
+    }
+    // W16: the cold-open teaser (the owner's own strongest sentence first). A narration only; `--teaser off` leaves the film as recorded.
+    if (args.teaser !== "off" && understanding.kind !== "quran" && step2.words?.length) {
+      const current = mastered ?? voicePath;
+      const secs = Number((await run("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", current])).stdout) || step1.report.durationSeconds;
+      const tz = await teaserRecording({ out, audio: current, words: step2.words, totalSeconds: secs });
+      if (tz) {
+        if (mastered) mastered = tz.file; else voicePath = tz.file;
+        step2 = { ...step2, words: tz.words };
+        await writeFile(join(out, "words.json"), JSON.stringify(step2, null, 1));
+        understanding = await understand({ out, transcript: step2, totalSeconds: tz.seconds, kind: /** @type {any} */ (hasGiven ? "quran" : args.kind), ...about });
+        if (!understanding.ok) process.exit(1);
+        console.log(`- ${msg("voice.teaser", { seconds: Math.round(tz.teaser.seconds * 10) / 10, text: tz.teaser.text.slice(0, 80) })[lang]}`);
+      }
     }
     const adab = ["strict", "nature", "people-distant"].includes(String(args.adab)) ? /** @type {any} */ (args.adab) : "strict";
     const vb = voiceBrain(process.env, { cacheFile: String(process.env.ZUPONA_BRAIN_CACHE ?? "").toLowerCase() === "off" ? undefined : join(out, "brain-cache.json") });
