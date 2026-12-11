@@ -101,14 +101,24 @@ const shotId = (x) => (x?.scene != null ? `${x.scene}-${x.shot ?? 1}` : x?.id !=
 
 /**
  * Does the picture's place agree with the film's place? The picker's `place`
- * is a probability over its place prompts.
+ * is a probability over its place prompts; a film that names a city also
+ * measures its own city against its country (`city`). The city check is proof
+ * only when both prompts were measured: with the country alone, the city is
+ * unproven, never assumed.
  * @param {any} why the row's `why`
- * @returns {{ verdict: MatchVerdict, score: number | null }}
+ * @returns {{ verdict: MatchVerdict, score: number | null, level: "city" | "country", name: string | null, countryScore: number | null }}
  */
 export function placeEvidence(why) {
-  const score = num(why?.score?.place) ?? num(why?.place);
-  if (score === null) return { verdict: "UNKNOWN", score: null };
-  return { verdict: score >= MATCH_FLOOR ? "AGREE" : "UNKNOWN", score };
+  const level = /** @type {"city" | "country"} */ (why?.placeLevel === "city" ? "city" : "country");
+  const name = why?.placeName ? String(why.placeName) : null;
+  const countryScore = num(why?.score?.place) ?? num(why?.place);
+  if (level === "city") {
+    const score = num(why?.city) ?? num(why?.score?.city);
+    if (score === null) return { verdict: "UNKNOWN", score: null, level, name, countryScore };
+    return { verdict: score >= MATCH_FLOOR ? "AGREE" : "UNKNOWN", score, level, name, countryScore };
+  }
+  if (countryScore === null) return { verdict: "UNKNOWN", score: null, level, name, countryScore };
+  return { verdict: countryScore >= MATCH_FLOOR ? "AGREE" : "UNKNOWN", score: countryScore, level, name, countryScore };
 }
 
 /**
