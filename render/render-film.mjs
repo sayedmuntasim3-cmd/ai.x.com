@@ -586,6 +586,25 @@ export function pageContent(gray) {
 }
 
 /**
+ * W6 hook picture floor (engine/src/hook-pictures.mjs): the first 30 s are never a wall of cards. Cards become the strongest picture the
+ * bank has (photo > figure > mechanism > fact-free tagged illustration). Runs after the visual editor and W13's strategy; NO_HOOK_FLOOR=1 turns it off.
+ * @param {any} t the timeline @param {any} o the render options @param {(line: string) => void} log
+ */
+export async function applyHookFloor(t, o, log) {
+  if (o.hookFloor === false || process.env.NO_HOOK_FLOOR) return;
+  try {
+    const { hookPictureFloor } = await import("../engine/src/hook-pictures.mjs");
+    const isFigure = (/** @type {any} */ e) => /^figure\b|\bfig\.? ?\d|\b(nist|nbs)\b|report/i.test(String(e?.title ?? ""));
+    const real = (o.bank ?? []).filter((/** @type {any} */ e) => e?.url && e.origin !== "owner-library");
+    const narration = (/** @type {number} */ a, /** @type {number} */ b) => (t.captions ?? []).filter((/** @type {any} */ c) => c.start < b && c.end > a).map((/** @type {any} */ c) => c.text).join(" ");
+    const r = hookPictureFloor(t.video, { photos: real.filter((/** @type {any} */ e) => !isFigure(e)), figures: real.filter(isFigure), ai: o.bankAi ?? [], narrationAt: narration });
+    if (!r.changes.length && !r.unfixed.length) return;
+    t.video.splice(0, t.video.length, ...r.video);
+    log(`hook picture floor: cards in the first 30 s ${Math.round(r.before.share * 100)}% -> ${Math.round(r.after.share * 100)}% (${r.changes.length} card(s) became pictures, ${r.unfixed.length} had nothing to replace them)`);
+  } catch (error) { log(`hook picture floor skipped: ${error instanceof Error ? error.message.slice(0, 160) : error}`); }
+}
+
+/**
  * W13 visual editor on a timeline: no full page of text on screen (crop to the figure or the narrated line, highlighted), a returning
  * big photo in a new framing. Run on the one canonical plan (guardTimeline), so the parts, the join and the critic all see the same crops.
  * @param {Timeline} t @param {any} o render options @param {{ fetchClip: (url: string) => Promise<string>, ffmpeg: string, ffprobe: string, log: (l: string) => void, warnings: string[], stats: any }} ctx
@@ -705,6 +724,7 @@ export async function guardTimeline(t, o) {
   { const bs = beatSplit(t.video, { fps: t.fps, captions: t.captions }); if (bs.split.length) { t.video.splice(0, t.video.length, ...bs.video); log(`Beats: ${bs.split.length} held picture(s) cut into ${bs.split.reduce((n, x) => n + x.parts, 0)} parts (${bs.split.slice(0, 3).map((x) => `${x.id}x${x.parts}`).join(", ")}).`); /** @type {any} */ (sum).beatsSplit = bs.split.length; } }
   // The visual editor (W13, #362) on the one plan: documents cropped to the figure or the spoken line with a paper frame and a highlight; repeats reframed.
   await applyVisualEdit(t, o, { fetchClip: dlPre, ffmpeg, ffprobe: o.ffprobe ?? "ffprobe", log, warnings: /** @type {any} */ (t).notes ?? [], stats: sum });
+  await applyHookFloor(t, o, log);
   const cards = plainCardShare(t.video);
   /** @type {any} */ (sum).plainCards = cards;
   if (cards.share > 0.15) t.notes?.push?.(`CARD SHARE ${Math.round(cards.share * 100)}% of shots are plain text cards (limit 15%): ${cards.plain} of ${cards.total}.`);
@@ -768,7 +788,7 @@ export async function renderFilm(o) {
   }
   const fetchClip = o.fetchClip ?? ((url) => downloadClip(url, dirs.clips));
   // W13 visual editor (now run once on the plan, applyVisualEdit; a render without a plan or a guard still runs it here).
-  if (!o.canonical && !(o.guard && !o.joinParts)) await applyVisualEdit(t, o, { fetchClip, ffmpeg, ffprobe, log, warnings, stats });
+  if (!o.canonical && !(o.guard && !o.joinParts)) { await applyVisualEdit(t, o, { fetchClip, ffmpeg, ffprobe, log, warnings, stats }); await applyHookFloor(t, o, log); }
   const limit = o.concurrency ?? Math.max(1, cpus().length - 1);
   // Quality-led encoding with a ceiling: about 6 Mbit/s at 1080p30 (scaled by frame size and rate),
   // so a 45-minute film stays near 2 GB at worst and far below it for calm footage.
