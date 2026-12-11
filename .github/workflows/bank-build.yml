@@ -27,6 +27,9 @@ on:
       limit:
         description: "Most assets kept per topic"
         default: "400"
+      extra:
+        description: "Extra build-bank flags, e.g. --source loc --no-upload (a diagnostic run)"
+        default: ""
       base:
         description: "Studio origin"
         default: "https://ai-x-com.sayedmuntasim3.workers.dev"
@@ -82,13 +85,14 @@ jobs:
           FLICKR_API_KEY: ${{ secrets.FLICKR_API_KEY }}
           DIGITALNZ_API_KEY: ${{ secrets.DIGITALNZ_API_KEY }}
           TOPIC: ${{ inputs.topic || 'all' }}
+          EXTRA: ${{ inputs.extra || '' }}
           LIMIT: ${{ inputs.limit || '400' }}
           BASE: ${{ inputs.base || 'https://ai-x-com.sayedmuntasim3.workers.dev' }}
         run: |
           test -n "$STUDIO_TOKEN" || { echo "::error::No identity token: the bank cannot be stored."; exit 1; }
           # pipefail: a failed upload must fail the job (it used to pass while every upload was refused).
           set -o pipefail
-          node scripts/build-bank.mjs --topic "$TOPIC" --limit "$LIMIT" --base "$BASE" --out banks 2>&1 | tee bank.log
+          node scripts/build-bank.mjs --topic "$TOPIC" --limit "$LIMIT" --base "$BASE" --out banks $EXTRA 2>&1 | tee bank.log
 
       - name: Keep the manifests and the log (the pictures stay in R2)
         if: always()
