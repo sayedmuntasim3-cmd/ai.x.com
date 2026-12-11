@@ -55,7 +55,7 @@ export function wholePhrase(words, start, end) {
 /**
  * Give every text card a whole phrase, in place.
  * @param {any[]} video @param {any[]} captions
- * @returns {{ fixed: { id: string, from: string, to: string }[] }}
+ * @returns {{ fixed: { id: string, from: string, to: string }[], merged: { id: string, into: string }[] }}
  */
 export function wholeCardText(video, captions) {
   const words = wordsOf(captions);
@@ -74,5 +74,17 @@ export function wholeCardText(video, captions) {
     fixed.push({ id: String(v.id), from: text, to: whole });
     v.text = whole;
   }
-  return { fixed };
+  // Two cards in a row that now say the same sentence (the parts of one split shot widened to the same whole phrase): one card, held for both
+  // times, never the same text twice (Hyatt run 48729529211: SC0003-1/2, SC0004-1/2 ... "114 people died" twice).
+  /** @type {{ id: string, into: string }[]} */
+  const merged = [];
+  for (let i = (video?.length ?? 0) - 1; i > 0; i -= 1) {
+    const a = video[i - 1], b = video[i];
+    if (a && b && a.type === "card" && b.type === "card" && !a.graphic && !b.graphic && String(a.text ?? "").trim() && String(a.text).trim() === String(b.text ?? "").trim()) {
+      a.end = b.end; a.frames = (Number(a.frames) || 0) + (Number(b.frames) || 0);
+      merged.push({ id: String(b.id), into: String(a.id) });
+      video.splice(i, 1);
+    }
+  }
+  return { fixed, merged };
 }

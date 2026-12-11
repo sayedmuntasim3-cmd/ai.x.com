@@ -75,16 +75,25 @@ export function numberOf(text) {
 /**
  * Where a number is said: the first word that is that number (digits), or the word just before "hundred" /
  * "thousand" when the value is a word count. Null when the film never says it.
- * With `near` (a card's start) the occurrence closest to it is returned, not the first in the film: a number said twice
- * ("114" at 17 s and again at 281 s on the real Hyatt film) belongs to the card beside it.
+ * W10: with `near` (the card's own time) the mention closest to the card wins, not the film's first one: a film that says
+ * "114" six times has six cards, and each belongs to its own mention (Hyatt: a card at 262 s was measured against 17 s).
  * @param {number} value @param {{ text: string, start: number }[]} words @param {number} [near]
  */
 export function numberSpokenAt(value, words, near) {
   const asDigits = new Set([String(value), String(value).replace(/\B(?=(\d{3})+(?!\d))/g, ",")]);
   if (Number.isFinite(near)) {
-    const hits = words.filter((w) => asDigits.has(w.text));
-    if (hits.length) return hits.reduce((b, w) => (Math.abs(w.start - /** @type {number} */ (near)) < Math.abs(b.start - /** @type {number} */ (near)) ? w : b)).start;
-  } else for (const w of words) if (asDigits.has(w.text)) return w.start;
+    /** @type {number[]} */
+    const hits = [];
+    for (const w of words) if (asDigits.has(String(w.text).replace(/[.,;:!?%]+$/, "")) || asDigits.has(/^\d[\d,]*/.exec(String(w.text))?.[0] ?? "")) hits.push(w.start); // "40-story" (auditWords keeps it as "40story") says 40
+    for (let i = 0; i < words.length; i += 1) {
+      const n = NUMBER_WORDS[/** @type {keyof typeof NUMBER_WORDS} */ (words[i].text.toLowerCase().replace(/[^a-z-]/g, "").split("-")[0])]; // "forty-story" says forty
+      if (!n) continue;
+      const next = NUMBER_WORDS[/** @type {keyof typeof NUMBER_WORDS} */ (words[i + 1]?.text ?? "")];
+      if ((next && next >= 100 ? n * next : n) === value) hits.push(words[i].start);
+    }
+    if (hits.length) return hits.reduce((b, v) => (Math.abs(v - /** @type {number} */ (near)) < Math.abs(b - /** @type {number} */ (near)) ? v : b), hits[0]);
+  }
+  for (const w of words) if (asDigits.has(w.text)) return w.start;
   // "sixteen hundred" for 1600 and "two thousand" for 2000: the leading number word, scaled by the next one.
   for (let i = 0; i < words.length; i += 1) {
     const n = NUMBER_WORDS[/** @type {keyof typeof NUMBER_WORDS} */ (words[i].text)];
@@ -127,8 +136,8 @@ export function syncAudit(o) {
     const text = String(s?.text ?? s?.counter?.text ?? s?.subject ?? "");
     const value = numberOf(text);
     if (value === null) continue;
-    const saidAt = numberSpokenAt(value, words, Number(s?.start));
     const cardAt = Number(s?.start);
+    const saidAt = numberSpokenAt(value, words, cardAt);
     numbers.push({ id: String(s?.id ?? ""), value, cardAt, saidAt, off: saidAt === null || !Number.isFinite(cardAt) ? null : Math.round(Math.abs(cardAt - saidAt) * 1000) / 1000 });
   }
   for (const n of numbers) if (n.off !== null) items.push({ id: `${n.id} (number ${n.value})`, kind: "number", at: n.cardAt, wordAt: n.saidAt, off: n.off });
