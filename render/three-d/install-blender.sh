@@ -30,7 +30,9 @@ fetch() {
   local base="$1"
   echo "Downloading $base/$FILE"
   curl -fsSL --retry 3 --retry-delay 5 --max-time 900 -o "$TMP/$FILE" "$base/$FILE" || return 1
-  curl -fsSL --retry 3 --max-time 60 -o "$TMP/$FILE.sha256" "$base/$FILE.sha256" || return 1
+  # Blender publishes one checksum list per release (blender-X.Y.Z.sha256), not one file per tarball.
+  curl -fsSL --retry 3 --max-time 60 -o "$TMP/all.sha256" "$base/blender-${VERSION}.sha256" || return 1
+  grep -F "$FILE" "$TMP/all.sha256" > "$TMP/$FILE.sha256" || return 1
 }
 
 if ! fetch "$PRIMARY"; then
