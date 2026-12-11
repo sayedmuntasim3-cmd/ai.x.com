@@ -1061,7 +1061,11 @@ export function missingCues(sounds, words, video) {
     if (v.type === "black" || !(v.counter || v.kinetic || v.chart || v.map || v.chapterTitle || (v.moment && !v.moment.failed))) continue;
     const at = Number(v.moment?.at ?? v.start);
     if (all().some((e) => Math.abs(e.start - at) <= 1.5 || (e.start <= at + 0.2 && e.end >= at))) continue;
-    const token = v.moment?.kind === "title" || v.chapterTitle ? "AUTO-IMPACT" : "AUTO-WHOOSH";
+    // W12: only a title, a chapter, a map, a chart or a counter earns a whoosh/impact. A name, date or kinetic line is
+    // marked by a soft click: the real Hyatt film (run 48729529211) had 108 effects, 100+ of them whooshes about 3.7 s
+    // apart, which is noise, not a mix. The critic's cue coverage is still met (a click is a cue).
+    const loud = v.moment?.kind === "title" || v.chapterTitle || v.map || v.chart || v.counter;
+    const token = v.moment?.kind === "title" || v.chapterTitle ? "AUTO-IMPACT" : loud ? "AUTO-WHOOSH" : "AUTO-CLICK";
     const len = SOUND_SECONDS[token];
     let placed = false;
     for (let k = 0; k <= 28 && !placed; k += 1) {
