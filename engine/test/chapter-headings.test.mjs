@@ -44,3 +44,10 @@ test("askHeadings keeps only valid answers, null on a bad brain", async () => {
   assert.equal(await askHeadings({ call: async () => { throw new Error("quota"); } }, [{ at: 0, opening: "a" }]), null);
   assert.equal(await askHeadings(null, sections), null);
 });
+
+import { headingFallback as headingW7, validHeading as validW7 } from "../src/chapter-headings.mjs";
+test("W7 fallback: one phrase the part says, never scattered words or a verb at its edge (real Hyatt run 48729529211)", () => {
+  assert.equal(headingW7("The fourth floor walkway sat directly above the second floor walkway."), "Fourth Floor Walkway");
+  assert.equal(headingW7("Investigators believe that first small drop was the nut pulling through the weld."), "First Small Drop");
+  for (const t of ["Each person assumed someone else had checked.", "Investigators later found it would have supported only sixty percent of the load.", "On the evening of July 17, 1981, about 1,600 people packed the lobby of a brand new hotel in Kansas City, Missouri."]) assert.ok(validW7(headingW7(t, { topic: "Hyatt Regency walkway collapse" })), t);
+});
