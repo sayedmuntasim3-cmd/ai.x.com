@@ -194,3 +194,36 @@ test("a Worker call that never answers is cut off and tried again, so a film nev
   assert.equal(r.text, "ok");
   assert.equal(calls, 2);
 });
+
+test("topic search cache: read merges under this run's own entries; save keeps only non-empty searches; stale R2 data is ignored", async () => {
+  const { searchCache } = await import("./voice-runner.mjs");
+  const { readFileSync, existsSync } = await import("node:fs");
+  const { join } = await import("node:path");
+  const { tmpdir } = await import("node:os");
+  const { mkdtempSync, writeFileSync } = await import("node:fs");
+  const dir = mkdtempSync(join(tmpdir(), "sc-"));
+  const file = join(dir, "search-cache.json");
+  const now = Date.parse("2026-12-11T10:00:00Z");
+  let stored = { version: 1, topic: "hyatt", savedAt: "2026-12-10T10:00:00Z", entries: { "video|px|walkway": [{ id: "a" }], "video|px|lobby": [{ id: "b" }] } };
+  /** @type {any[]} */ const puts = [];
+  const f = /** @type {any} */ (async (/** @type {string} */ u, /** @type {any} */ init) => {
+    if (init?.method === "PUT") { puts.push(JSON.parse(init.body)); stored = JSON.parse(init.body); return new Response("{}", { status: 200 }); }
+    return new Response(JSON.stringify(stored), { status: 200 });
+  });
+  const c = { site: "https://s", id: "i", ticket: "t", fetch: f };
+  writeFileSync(file, JSON.stringify({ "video|px|walkway": [{ id: "mine" }], "video|px|empty": [] }));
+  const r = await searchCache(c, { topic: "Hyatt", file, now });
+  assert.equal(r.fromR2, 2);
+  const merged = JSON.parse(readFileSync(file, "utf8"));
+  assert.equal(merged["video|px|walkway"][0].id, "mine", "this run's entry wins");
+  assert.equal(merged["video|px|lobby"][0].id, "b", "an earlier film's search is reused");
+  const saved = await searchCache(c, { topic: "Hyatt", file, save: true, now });
+  assert.equal(saved.entries, 2, "the empty search is not kept");
+  assert.ok(puts[0].entries["video|px|lobby"]);
+  // 20 days later the stored cache is stale: only this run's file remains
+  stored = { ...stored, savedAt: "2026-11-20T10:00:00Z" };
+  writeFileSync(file, JSON.stringify({ "video|px|new": [{ id: "n" }] }));
+  const stale = await searchCache(c, { topic: "Hyatt", file, now });
+  assert.equal(stale.fromR2, 0);
+  assert.ok(existsSync(file));
+});

@@ -81,3 +81,18 @@ test("the film list tells the truth: a days-old 'running' film whose run is gone
   assert.ok(!asked.some((u) => u.includes("dispatches")), "no automatic restart of an old film");
   assert.equal(JSON.parse(b.f.get(`voice/${ID}/voice.json`) ?? "{}").progress.at(-1).ok, false, "saved, so it stays stopped");
 });
+
+test("search-cache endpoint: runner ticket only; round trip per topic", async () => {
+  const env = { FILMS: bucket(), STUDIO_TOKEN: "owner-token" };
+  env.FILMS.f.set(`voice/${ID}/voice.json`, JSON.stringify({ id: ID, kind: "narration", ext: "mp3", audioKey: `voice/${ID}/audio.mp3`, uploaded: true, createdAt: new Date().toISOString(), progress: [] }));
+  const t = Date.now();
+  const ticket = await makeTicket("owner-token", ID, "runner", 3600, t);
+  const denied = await call(env, "GET", `/api/voice/${ID}/search-cache?topic=hyatt`, { now: () => t, headers: OWNER });
+  assert.equal(denied.status, 401);
+  const put = await call(env, "PUT", `/api/voice/${ID}/search-cache?topic=Hyatt&ticket=${ticket}`, { now: () => t, body: { version: 1, entries: { "video|p|q": [{ id: 1 }] } } });
+  assert.equal(put.status, 200);
+  const got = await call(env, "GET", `/api/voice/${ID}/search-cache?topic=hyatt&ticket=${ticket}`, { now: () => t });
+  assert.deepEqual(got.data.entries["video|p|q"], [{ id: 1 }]);
+  const bad = await call(env, "PUT", `/api/voice/${ID}/search-cache?topic=hyatt&ticket=${ticket}`, { now: () => t, body: { nothing: 1 } });
+  assert.equal(bad.status, 400);
+});
