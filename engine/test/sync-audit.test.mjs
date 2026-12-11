@@ -78,3 +78,11 @@ test("no word timings means nothing is claimed", () => {
   assert.equal(audit.pass, null);
   assert.match(audit.note ?? "", /no word timings/);
 });
+
+test("a number card is measured against the mention nearest to it, not the film's first (W10)", async () => {
+  const { numberSpokenAt } = await import("../src/sync-audit.mjs");
+  const w = [{ text: "114", start: 17 }, { text: "x", start: 100 }, { text: "114", start: 262.5 }, { text: "40story", start: 182 }];
+  assert.equal(numberSpokenAt(114, w), 17);
+  assert.equal(numberSpokenAt(114, w, 262), 262.5);
+  assert.equal(numberSpokenAt(40, w, 180), 182);
+});
