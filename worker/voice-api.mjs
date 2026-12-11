@@ -411,6 +411,16 @@ export async function handleVoice(request, env, url, deps = {}) {
       const listed = await bucket.list({ prefix: "voice/", delimiter: "/" });
       const ids = (listed.delimitedPrefixes ?? []).map((/** @type {string} */ p) => p.split("/")[1]).filter((/** @type {string} */ id) => ID.test(id));
       const recs = (await Promise.all(ids.slice(0, 100).map((/** @type {string} */ id) => load(bucket, id)))).filter(Boolean);
+      // Status truth: a film marked running whose run is gone is shown (and saved) as stopped, with the retry button path.
+      // No automatic restart here: a retry of a days-old film is the creator's choice (POST /:id/retry).
+      for (const r of recs) {
+        if (statusOf(r) !== "running" || !r.uploaded || now() - lastSign(r) <= 20 * 60_000) continue;
+        const ended = r.beatAt ? false : await runEnded(r, env, deps.fetch);
+        if (!isStalled(r, now(), ended)) continue;
+        await cancelRun(r, env, deps.fetch);
+        r.progress.push(stalledEntry(r, now(), false));
+        await save(bucket, r).catch(() => {});
+      }
       recs.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
       return json({ films: recs.map(publicView) });
     }

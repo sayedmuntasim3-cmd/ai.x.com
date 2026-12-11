@@ -65,3 +65,19 @@ test("a silent film is stopped, said in en + bn, and started again once", async 
   assert.equal(second.status, "failed");
   assert.equal(asked.filter((u) => u.includes("dispatches")).length, before, "only one automatic retry");
 });
+
+test("the film list tells the truth: a days-old 'running' film whose run is gone is shown as stopped, never restarted", async () => {
+  const t = Date.parse("2026-12-11T10:00:00Z");
+  const b = bucket();
+  b.list = async () => ({ objects: [], delimitedPrefixes: [`voice/${ID}/`] });
+  const env = { FILMS: b, STUDIO_TOKEN: "owner-token", GITHUB_TOKEN: "g", GITHUB_REPO: "o/r" };
+  /** @type {string[]} */ const asked = [];
+  const gh = async (/** @type {string} */ u, /** @type {any} */ init) => { asked.push(`${init?.method ?? "GET"} ${u}`); return new Response(null, { status: 202 }); };
+  const old = new Date(t - 11 * 24 * 3600_000).toISOString();
+  b.f.set(`voice/${ID}/voice.json`, JSON.stringify({ id: ID, kind: "narration", ext: "mp3", fileName: "a.mp3", bytes: 5, topic: "St. Francis", audioKey: `voice/${ID}/audio.mp3`, uploaded: true, createdAt: old, beatAt: old, run: { runUrl: RUN }, progress: [{ at: old, stage: "pictures", ok: true, message: { en: "x", bn: "x" } }] }));
+  const { data } = await call(env, "GET", "/api/voice", { now: () => t, fetch: gh, headers: OWNER });
+  assert.equal(data.films[0].status, "failed");
+  assert.match(data.films[0].progress.at(-1).message.en, /Make again/);
+  assert.ok(!asked.some((u) => u.includes("dispatches")), "no automatic restart of an old film");
+  assert.equal(JSON.parse(b.f.get(`voice/${ID}/voice.json`) ?? "{}").progress.at(-1).ok, false, "saved, so it stays stopped");
+});
