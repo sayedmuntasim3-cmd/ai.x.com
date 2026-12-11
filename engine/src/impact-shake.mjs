@@ -1,0 +1,49 @@
+/**
+ * Impact shake: every impact sound (BOOM, IMPACT, CRASH ...) carries a camera shake ON the hit.
+ * The shakes the Edit Director plans come from a model and are rare, so the hits the timeline places in code
+ * (a counter, a kinetic line, a chapter title, a flash reveal) landed with no shake at all (finish report on the Hyatt
+ * film of run 48689862552: 8 of 8 impacts without a shake). Here the shake is put on the shot under the hit, at the
+ * hit's own time, unless one is already within the finish window (engine/src/motion.mjs impactSync, 0.1 s).
+ *
+ * Pure: the input is not changed. Finished kit graphics and black shots are never shaken (the renderer skips them).
+ */
+import { IMPACT_TOKENS } from "./motion.mjs";
+import { isKitCard } from "./pacing.mjs";
+
+export const IMPACT_SHAKE = Object.freeze({
+  /** An existing shake this close to the hit already covers it (the finish report's window). */
+  window: 0.1,
+  /** Two shakes in one shot are at least this far apart (seconds). */
+  gap: 1,
+  /** A hit this close to the end of its shot is shaken on the next shot's first frame (seconds). */
+  tail: 0.15,
+});
+
+/**
+ * @param {any[]} video the timeline's segments @param {{ token?: string, start?: number }[]} sfx
+ * @returns {{ video: any[], report: { hits: number, added: number, covered: number, skipped: { token: string, at: number, why: string }[] } }}
+ */
+export function shakeOnImpacts(video, sfx) {
+  const out = (video ?? []).map((v) => ({ ...v }));
+  const hits = (sfx ?? []).filter((s) => IMPACT_TOKENS.test(String(s?.token ?? "")) && Number.isFinite(Number(s?.start)));
+  let added = 0;
+  let covered = 0;
+  /** @type {{ token: string, at: number, why: string }[]} */
+  const skipped = [];
+  const absolute = () => out.flatMap((v) => (v.shakes ?? []).map((/** @type {number} */ s) => Number(v.start) + Number(s)));
+  for (const h of hits) {
+    const at = Number(h.start);
+    if (absolute().some((a) => Math.abs(a - at) <= IMPACT_SHAKE.window)) { covered += 1; continue; }
+    // A hit in the last instant of a shot is shaken on the next shot's first frame (a hit right on the cut).
+    let shot = out.find((v) => v.type !== "black" && at >= Number(v.start) && at < Number(v.end));
+    let cut = false;
+    if (shot && Number(shot.end) - at < IMPACT_SHAKE.tail) { const next = out[out.indexOf(shot) + 1]; if (next && next.type !== "black" && Number(next.start) - at <= IMPACT_SHAKE.window) { shot = next; cut = true; } }
+    if (!shot) { skipped.push({ token: String(h.token), at, why: "no picture under the hit" }); continue; }
+    if (isKitCard(shot)) { skipped.push({ token: String(h.token), at, why: "a finished graphic is not shaken" }); continue; }
+    const rel = cut ? 0 : Math.round((at - Number(shot.start)) * 1000) / 1000;
+    if ((shot.shakes ?? []).some((/** @type {number} */ s) => Math.abs(s - rel) < IMPACT_SHAKE.gap)) { skipped.push({ token: String(h.token), at, why: "a shake already sits within 1 s in the shot" }); continue; }
+    shot.shakes = [...(shot.shakes ?? []), rel].sort((a, b) => a - b);
+    added += 1;
+  }
+  return { video: out, report: { hits: hits.length, added, covered, skipped } };
+}
