@@ -43,7 +43,8 @@ import { fillFromPool } from "../../engine/src/shot-fill.mjs";
 import { anchorQueries } from "../../engine/src/research-queries.mjs";
 import { topicGate } from "../../engine/src/topic-gate.mjs";
 import { eyesGate, eyesLine, runLocalEyes } from "./eyes.mjs";
-import { applyLessons, goodBonus, normalizeMemory, refuseKnownBad, soundTargetFor } from "../picture-memory.mjs";
+import { applyLessons, goodBonus, normalizeMemory, refuseKnownBad, remember, soundTargetFor } from "../picture-memory.mjs";
+import { wrongPlace } from "../../engine/src/place-guard.mjs";
 import { ENOUGH_CANDIDATES, SEARCH_TIMEOUT_MS, SEARCH_WORKERS, picturesPaceLine, runSearchBudget } from "../search-budget.mjs";
 import { ILLUSTRATION_CAP, ILLUSTRATION_LABEL, workerIllustrator } from "../../engine/src/illustration.mjs";
 
@@ -1052,6 +1053,14 @@ export async function rerankRun(o) {
     for (const c of all) if (c?.id && c.previewUrl && !byId.has(c.id)) byId.set(c.id, c);
     // The film's own bank picture named as the event is never refused by an earlier small model's "no" (bankTrusted).
     const filmTopic = String(o.topic ?? beatsFile.topic ?? "");
+    // W10d: a picture whose own words name another city or state than the film's is refused, even from the film's own bank,
+    // and kept in picture memory as known-bad for this topic (the Hyatt in Columbus opened the Hyatt film).
+    for (const [id, c] of [...byId]) {
+      const wp = wrongPlace({ title: c.title, caption: c.caption, description: c.description, tags: c.tags, sourcePageUrl: c.sourcePageUrl ?? c.pageUrl ?? c.page }, filmTopic);
+      if (!wp.wrong) continue;
+      byId.delete(id);
+      remember(memory, { url: String(c.previewUrl ?? c.url ?? id), topic: filmTopic, yes: false, reason: `wrong place: ${wp.other.join(", ")}` });
+    }
     const ownBank = [...byId.values()].filter((c) => bankTrusted(c, filmTopic) || recordTrusted(c, filmTopic));
     const memoryKept = refuseKnownBad(memory, [...byId.values()].filter((c) => !ownBank.includes(c)));
     memoryStats.refused += memoryKept.refused;
