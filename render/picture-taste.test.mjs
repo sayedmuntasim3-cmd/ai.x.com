@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { MIN_FILLED, contentBox, cornerLogo, dHash, framePlan, hamming, logoSource, repeatedPictures, subjectCentre, tasteOfFrames, textOnBlack, voidShare } from "./picture-taste.mjs";
+import { MIN_FILLED, contentBox, ensurePlate, cornerLogo, dHash, framePlan, hamming, logoSource, repeatedPictures, subjectCentre, tasteOfFrames, textOnBlack, voidShare } from "./picture-taste.mjs";
 
 const W = 128, H = 72;
 /** A busy picture (a deterministic texture) the size of the frame. */
@@ -224,4 +224,29 @@ test("dark noisy footage is not border; a flat letterbox bar is", () => {
   const barred = texture(9);
   for (let y = 0; y < 10; y += 1) for (let x = 0; x < W; x += 1) barred[y * W + x] = 16;
   assert.ok(voidShare(barred, W, H) > 0.1, "flat video-black bars are border");
+});
+
+test("ensurePlate: shots of one picture share one writer, and nobody sees a half-written plate (CI test 364)", async () => {
+  const { mkdtempSync, writeFileSync, readFileSync, existsSync, rmSync, readdirSync } = await import("node:fs");
+  const { join } = await import("node:path");
+  const { tmpdir } = await import("node:os");
+  const dir = mkdtempSync(join(tmpdir(), "plate-"));
+  try {
+    const base = join(dir, "key-cover.png");
+    let writers = 0;
+    const slow = async (/** @type {string} */ tmp) => { writers += 1; writeFileSync(tmp, "HALF"); await new Promise((r) => setTimeout(r, 40)); writeFileSync(tmp, "WHOLE"); };
+    const seen = await Promise.all([1, 2, 3].map(async () => { await ensurePlate(base, slow); return readFileSync(base, "utf8"); }));
+    assert.deepEqual(seen, ["WHOLE", "WHOLE", "WHOLE"], "every caller reads the finished plate");
+    assert.equal(writers, 1, "one writer for the three shots");
+    assert.deepEqual(readdirSync(dir), ["key-cover.png"], "no private file is left behind");
+    await ensurePlate(base, slow);
+    assert.equal(writers, 1, "an existing plate is reused");
+    // A writer that fails leaves nothing behind and the next caller can try again.
+    const bad = join(dir, "bad.png");
+    await assert.rejects(ensurePlate(bad, async (tmp) => { writeFileSync(tmp, "PARTIAL"); throw new Error("ffmpeg died"); }), /ffmpeg died/);
+    assert.equal(existsSync(bad), false);
+    assert.deepEqual(readdirSync(dir), ["key-cover.png"], "a failed writer removes its private partial file");
+    await ensurePlate(bad, async (tmp) => writeFileSync(tmp, "OK"));
+    assert.equal(readFileSync(bad, "utf8"), "OK");
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });
