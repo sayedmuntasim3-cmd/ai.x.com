@@ -6,6 +6,8 @@
  */
 import { filmMotion } from "./film-motion.mjs";
 
+import { repeatsWithin } from "./footage-variety.mjs";
+
 /** Which file owns which miss (docs/missions/round3/WORK-BOARD.md). */
 export const OWNERS = Object.freeze({
   distinctPictures: "render/asset-rank/rerank.mjs",
@@ -101,14 +103,8 @@ export function proofNumbers(f) {
     add("coldOpenHook", motion.coldOpen.ok ? 1 : 0, "1 (moment, a sound hit, then the title by 40 s)", motion.coldOpen.ok, motion.coldOpen.ok ? `opens on its strongest moment (${motion.coldOpen.momentAt} s), title at ${motion.coldOpen.titleAt} s` : `cold open: moment at ${motion.coldOpen.momentAt ?? "never"} s, title at ${motion.coldOpen.titleAt ?? "never"} s, sound hit ${motion.coldOpen.titleHit ? "yes" : "no"}`);
   } else { add("avgShotSeconds", null, "<= 5", null, "no shot lengths"); add("longestShotSeconds", null, "<= 8", null, "no shot lengths"); add("longestStillSeconds", null, "<= 6", null, "no shot lengths"); add("stillsWithMotionShare", null, "= 1", null, "no shot lengths"); add("patternBreaksPerMinute", null, ">= 2", null, "no shot lengths"); add("coldOpenHook", null, "1", null, "no shot lengths"); }
   if (pics.length) {
-    /** @type {Map<string, number>} */
-    const last = new Map();
-    let again = 0;
-    for (const v of [...pics].sort((a, b) => Number(a.start) - Number(b.start))) {
-      const at = Number(v.start), before = last.get(v.url);
-      if (before !== undefined && at - before < 60) again += 1;
-      last.set(v.url, at);
-    }
+    // F1: the builder's own 60 s floor (engine/src/footage-variety.mjs repeated this count; now there is one implementation).
+    const again = repeatsWithin(pics);
     add("repeatsWithin60", again, "0", again === 0, `${again} picture(s) shown again within 60 s`);
   } else add("repeatsWithin60", null, "0", null, "the timeline has no picture shots");
   const misses = numbers.filter((n) => n.ok === false).map((n) => `${n.id}: ${n.reason} (target ${n.target}); fix in ${n.owner}`);

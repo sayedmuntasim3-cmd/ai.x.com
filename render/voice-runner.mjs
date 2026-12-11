@@ -25,6 +25,7 @@ import { emptyMemory, findingsToPictures, learnedFaults, mergeMemory, normalizeM
 import { filmFaults, rememberFilmFaults } from "../engine/src/film-faults.mjs";
 import { GROQ_MODELS } from "../worker/groq.mjs";
 import { gatherDelivery, sendExtras, writeDelivery } from "./voice-delivery.mjs";
+import { degradedWords } from "../engine/src/degraded-layers.mjs";
 import { GROQ_RETRIES_PER_MODEL, GROQ_RETRY_WAIT_MS, promptTokensOf, retryAfterMs, tokenBucket, waitText } from "../worker/groq-pacing.mjs";
 
 /** Must match PART_SIZE in worker/voice-api.mjs (the Worker says it again when an upload opens). */
@@ -252,7 +253,9 @@ export async function deliver(c, file, o) {
     if (existsSync(captions)) await putText(c, `/captions/${ext}`, readFileSync(captions, "utf8"));
   }
   const minutes = o.seconds ? Math.max(1, Math.round(o.seconds / 60)) : 0;
-  await send(c, "/progress", { stage: "done", params: { minutes, ...(o.review ? { review: 1 } : {}), ...(draft ? { draft: 1 } : {}) }, ...(o.report ? { report: o.report } : {}) });
+  // W11: a layer that failed quietly (music, sound effects, sound check, picture clips) is named, never plain "done".
+  const lost = degradedWords(o.fullReport ?? o.report);
+  await send(c, "/progress", { stage: "done", params: { minutes, ...(o.review ? { review: 1 } : {}), ...(draft ? { draft: 1 } : {}), ...(lost.en && !o.review ? { degradedEn: lost.en, degradedBn: lost.bn } : {}) }, ...(o.report ? { report: o.report } : {}) });
 }
 
 /**
@@ -495,7 +498,7 @@ async function main() {
     // --draft: the film did not pass the quality check after the auto-fix rounds; it is delivered anyway, marked,
     // with the plain reasons the critic gave (never relabelled as released, never a lowered threshold).
     const blocks = a.draft === true ? (report?.critic?.findings ?? []).filter((/** @type {any} */ f) => f.severity === "block").map((/** @type {any} */ f) => ({ code: String(f.code), en: String(f.en ?? f.code), bn: String(f.bn ?? f.code) })).slice(0, 3) : [];
-    await deliver(c, String(a.file), { seconds: report?.durationSeconds ?? (Number(a.seconds) || null), review: a.review === true, report: small, ...(a.draft === true ? { draft: true, blocks } : {}) });
+    await deliver(c, String(a.file), { seconds: report?.durationSeconds ?? (Number(a.seconds) || null), review: a.review === true, report: small, fullReport: report, ...(a.draft === true ? { draft: true, blocks } : {}) });
     console.log("delivered");
   } else throw new Error("Use fetch, progress, beat, summary, ledger, editpack, extras or deliver.");
 }

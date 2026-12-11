@@ -83,7 +83,7 @@ export function ceilingsFor(targets, recipe = filmRecipe()) {
  * @param {{ kind?: string, amount?: number, dir?: number, ease?: string, why?: string, locked?: boolean } | null | undefined} move
  * @param {{ kind: string, dir: number } | null} prev
  * @param {number} seconds
- * @returns {{ kind: string, amount: number, dir: number, ease: string, why: string }}
+ * @returns {{ kind: string, amount: number, dir: number, ease: string, why: string, locked?: boolean }}
  */
 export function nextStillMove(move, prev, seconds) {
   const cycle = [
@@ -92,7 +92,7 @@ export function nextStillMove(move, prev, seconds) {
   ];
   // A static the script wrote on purpose is kept exactly: the film never overrules a written choice. A scripted
   // push/pan is a move, and the editor still sequences it so two stills in a row do not move the same way.
-  if (move && move.locked === true && (move.kind === "hold" || !move.kind)) return { kind: "hold", amount: Number(move.amount) || 0, dir: Number(move.dir) || 1, ease: String(move.ease ?? "linear"), why: String(move.why ?? "the script's own static, kept") };
+  if (move && move.locked === true && (move.kind === "hold" || !move.kind)) return { kind: "hold", amount: Number(move.amount) || 0, dir: Number(move.dir) || 1, ease: String(move.ease ?? "linear"), why: String(move.why ?? "the script's own static, kept"), locked: true };
   if (move && move.kind && move.kind !== "hold") {
     const dir = prev && prev.kind === move.kind && prev.dir === (move.dir ?? 1) ? -(move.dir ?? 1) : (move.dir ?? 1);
     if (prev && prev.kind === move.kind && prev.dir === dir) {

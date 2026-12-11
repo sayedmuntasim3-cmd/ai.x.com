@@ -180,9 +180,11 @@ export const BANK_TOPICS = Object.freeze([
     // "Hyatt Regency" names 200 hotels (the bank held Casablanca, Okinawa, Lake Tahoe): a picture is this event only
     // when its own record also says one of these ("kansas city" or "crown center" alone let in Ford's 1976 convention contact sheets; "walkway" alone, Columbus).
     mustSay: ["walkway collapse", "collapsed walkway", "hyatt regency walkway", "skywalk", "hyatt regency kansas city"],
-    commonsQueries: ["Hyatt Regency walkway collapse", "Hyatt Regency Kansas City", "Hyatt Regency Kansas City atrium", "Crown Center Kansas City 1981", "skywalk collapse Kansas City"],
+    commonsQueries: ["Hyatt Regency walkway collapse", "Hyatt Regency Kansas City", "Hyatt Regency Kansas City atrium", "Crown Center Kansas City 1981", "skywalk collapse Kansas City", "Hyatt Regency Kansas City rescue 1981", "Hyatt Regency walkway hearing", "Hyatt Regency Kansas City construction", "Crown Center construction Kansas City", "Hyatt Regency walkway box beam hanger rod"],
     nasaQueries: [],
-    locQueries: ["Hyatt Regency Kansas City"],
+    locQueries: ["Hyatt Regency Kansas City", "Hyatt Regency walkway collapse 1981", "Kansas City hotel skywalk collapse", "Crown Center Kansas City hotel", "Hyatt Regency Kansas City rescue", "Kansas City hotel disaster 1981"],
+    // W10c: Internet Archive searches (public-domain-marked items only, build-bank.mjs harvestInternetArchive): newsreels, hearings, photographs.
+    iaQueries: ["Hyatt Regency walkway collapse", "Kansas City Hyatt skywalk 1981", "Hyatt Regency Kansas City collapse", "Kansas City hotel collapse 1981 hearing"],
     footageQueries: ["hotel atrium", "1970s city"],
   },
   {
