@@ -26,8 +26,11 @@ export function snapShots(shots, wordsIn, o = {}) {
     const prev = i > 0 ? out[i - 1] : null;
     const cur = out[i];
     if (prev && Math.abs(Number(prev.end) - Number(cur.start)) > 0.05) return false; // not adjacent: leave it
-    if (prev && to - Number(prev.start) < minLen) return false;
-    if (Number(cur.end) - to < minLen) return false;
+    // W10: a shot is never made shorter than minSeconds, and a shot that is already shorter than that (a 0.3 s kinetic flash)
+    // is never made shorter at all (it may grow). Before, every such flash refused every move: 9 of the 12 late items on Hyatt.
+    const keep = (/** @type {any} */ x, /** @type {number} */ len) => Math.min(minLen, Number(x.end) - Number(x.start)) <= len + 1e-9;
+    if (prev && !keep(prev, to - Number(prev.start))) return false;
+    if (!keep(cur, Number(cur.end) - to)) return false;
     if (prev) prev.end = Math.round(to * 1000) / 1000;
     cur.start = Math.round(to * 1000) / 1000;
     if (Number.isFinite(Number(cur.seconds))) cur.seconds = Math.round((Number(cur.end) - to) * 1000) / 1000;
@@ -38,7 +41,7 @@ export function snapShots(shots, wordsIn, o = {}) {
     const s = out[i];
     const value = NUMBER_CARD_TYPES.has(String(s.type)) || s.counter ? numberOf(String(s.text ?? s.counter?.text ?? s.subject ?? "")) : null;
     if (value !== null && value !== undefined) {
-      const said = numberSpokenAt(value, words);
+      const said = numberSpokenAt(value, words, Number(s.start));
       if (said !== null && said !== undefined && Math.abs(said - Number(s.start)) > SYNC.withinSeconds && said > Number(s.start) && said < Number(s.end) - 0.3) {
         if (move(i, said)) { numbersMoved += 1; moved += 1; }
         continue;
@@ -46,9 +49,17 @@ export function snapShots(shots, wordsIn, o = {}) {
     }
     const off = distanceToWord(Number(s.start), words);
     if (off === null || off <= SYNC.withinSeconds) continue;
-    let best = null;
-    for (const w of words) { const d = Math.abs(/** @type {number} */ (w.start) - Number(s.start)); if (d <= window && (best === null || d < Math.abs(best - Number(s.start)))) best = /** @type {number} */ (w.start); }
-    if (best !== null && move(i, best)) moved += 1;
+    // Where a cut in a pause can land: the next word's start, or the end of the word just said (the picture changes as
+    // the sentence finishes). Nearest first; the first one that keeps every shot long enough wins.
+    const t0 = Number(s.start);
+    const spots = [];
+    for (const w of words) {
+      const ws = /** @type {number} */ (w.start), we = /** @type {number} */ (w.end);
+      if (Math.abs(ws - t0) <= window) spots.push(ws);
+      if (we <= t0 && t0 - we <= window) spots.push(we + SYNC.wordSpanSlack);
+    }
+    spots.sort((a, b) => Math.abs(a - t0) - Math.abs(b - t0));
+    for (const to of spots) { if (move(i, to)) { moved += 1; break; } }
   }
   return { shots: out, moved, numbersMoved };
 }

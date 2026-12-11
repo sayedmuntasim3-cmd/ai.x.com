@@ -4,7 +4,7 @@
  *        [--transcript <json|srt|vtt>] [--stt faster-whisper|pocketsphinx] [--model small.en]
  *        [--surah 93] [--ayat 1-11] [--passage "93, 94:1-8"] [--opening auto|none|basmala|istiadha|both] [--closing auto|none|sadaqa]
  *        [--adab strict|nature|people-distant]
- *        [--script <the words as written, .txt>] [--topic "what the film is about"] [--media] [--tighten on|off]
+ *        [--script <the words as written, .txt>] [--topic "what the film is about"] [--media] [--tighten on|off] [--teaser on|off]
  *        [--retakes on|off]
  *        [--marks marks.json]   (Quran: the reviewer's ayah times {start, ends[], by}; they become confirmed ends)
  *        [--eyes]               (with --media: after the plan, every picture shot is searched again from its own sentence,
@@ -53,6 +53,7 @@ import { measureWavFile } from "../engine/src/wav.mjs";
 import { msg } from "../engine/src/messages.mjs";
 import { alignScript, checkTranscript, normalizeTranscript } from "../engine/src/transcript.mjs";
 import { understandVoice } from "../engine/src/voice-understand.mjs";
+import { pickTeaser, withTeaser, teaserFilter, TEASER } from "../engine/src/teaser-voice.mjs";
 import { buildQuranIndex } from "../engine/src/quran.mjs";
 import { locateRecitation, spansFromWords } from "../engine/src/quran-locate.mjs";
 import { meaningTable, parseTanzilText, passageMeaning, planMeanings } from "../engine/src/quran-meaning.mjs";
@@ -213,7 +214,7 @@ async function readJson(file) {
 }
 
 /** The fields that tie a run folder to one recording and one brief; a different one must not be reused. */
-const SIGNATURE_FIELDS = /** @type {const} */ (["audio", "bytes", "topic", "kind", "slice", "media", "tighten", "transcript", "script", "stt", "model"]);
+const SIGNATURE_FIELDS = /** @type {const} */ (["audio", "bytes", "topic", "kind", "slice", "media", "tighten", "teaser", "transcript", "script", "stt", "model"]);
 
 /**
  * The run folder's fingerprint: the same recording, the same brief. Files saved under another signature are not
@@ -517,6 +518,27 @@ export async function intake(o) {
   const report = voiceReport(analysis, layout, { file: basename(o.audio), bytes: (await stat(o.audio)).size });
   await writeFile(join(o.out, "voice-report.json"), JSON.stringify(report, null, 2));
   return { ok: report.ok, report, analysisWav, sttWav, messages: report.messages };
+}
+
+/**
+ * W16: open the film on the owner's own strongest line (engine/src/teaser-voice.mjs). The line is cut from the recording
+ * the film uses, laid in front of it with a pause, and the word list moves with it, so every later time stays true.
+ * Returns null (nothing changed) when no line qualifies or the cut fails its own check.
+ * @param {{ out: string, audio: string, words: any[], totalSeconds: number }} o
+ */
+export async function teaserRecording(o) {
+  const t = pickTeaser(o.words, { totalSeconds: o.totalSeconds });
+  if (!t) return null;
+  const file = join(o.out, "teaser-voice.wav");
+  try {
+    await run("ffmpeg", ["-hide_banner", "-loglevel", "error", "-y", "-i", o.audio, "-filter_complex", teaserFilter(t), "-map", "[o]", "-c:a", "pcm_f32le", file], { maxBuffer: 1 << 26 });
+  } catch { return null; }
+  const spoken = Number((await run("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", file])).stdout);
+  const moved = withTeaser(o.words, t);
+  // The new recording must be the old one plus the teaser and the pause (within a frame); otherwise keep the original.
+  if (!(Math.abs(spoken - (o.totalSeconds + moved.offset)) < 0.25)) return null;
+  await writeFile(join(o.out, "teaser.json"), JSON.stringify({ text: t.text, from: t.from, to: t.to, seconds: t.seconds, score: t.score, offset: moved.offset, gapSeconds: TEASER.gapSeconds, newSeconds: spoken, source: basename(o.audio) }, null, 1));
+  return { file, words: moved.words, seconds: spoken, offset: moved.offset, teaser: t };
 }
 
 /**
@@ -1272,6 +1294,20 @@ async function main() {
       // Cut again on the mastered length, so the last picture holds through the reverb's tail. Word times do not move.
       understanding = await understand({ out, transcript: step2, totalSeconds: m.seconds, kind: /** @type {any} */ (hasGiven ? "quran" : args.kind), ...about });
       if (!understanding.ok) process.exit(1);
+    }
+    // W16: the cold-open teaser (the owner's own strongest sentence first). A narration only; `--teaser off` leaves the film as recorded.
+    if (args.teaser !== "off" && understanding.kind !== "quran" && step2.words?.length) {
+      const current = mastered ?? voicePath;
+      const secs = Number((await run("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", current])).stdout) || step1.report.durationSeconds;
+      const tz = await teaserRecording({ out, audio: current, words: step2.words, totalSeconds: secs });
+      if (tz) {
+        if (mastered) mastered = tz.file; else voicePath = tz.file;
+        step2 = { ...step2, words: tz.words };
+        await writeFile(join(out, "words.json"), JSON.stringify(step2, null, 1));
+        understanding = await understand({ out, transcript: step2, totalSeconds: tz.seconds, kind: /** @type {any} */ (hasGiven ? "quran" : args.kind), ...about });
+        if (!understanding.ok) process.exit(1);
+        console.log(`- ${msg("voice.teaser", { seconds: Math.round(tz.teaser.seconds * 10) / 10, text: tz.teaser.text.slice(0, 80) })[lang]}`);
+      }
     }
     const adab = ["strict", "nature", "people-distant"].includes(String(args.adab)) ? /** @type {any} */ (args.adab) : "strict";
     const vb = voiceBrain(process.env, { cacheFile: String(process.env.ZUPONA_BRAIN_CACHE ?? "").toLowerCase() === "off" ? undefined : join(out, "brain-cache.json") });

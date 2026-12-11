@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { deliveryChecklist } from "../engine/src/delivery.mjs";
-import { chooseBest, guaranteeThumbnails, isThumbFile, jpegSize } from "./thumb-guarantee.mjs";
+import { annotateKit, chooseBest, guaranteeThumbnails, isThumbFile, jpegSize } from "./thumb-guarantee.mjs";
 import { gatherDelivery } from "./voice-delivery.mjs";
 
 const hasFfmpeg = () => { try { execFileSync("ffmpeg", ["-version"], { stdio: "ignore" }); return true; } catch { return false; } };
@@ -48,4 +48,22 @@ test("never zero: with no hero thumbnails, 3 real 1280x720 files are made from t
   assert.equal(d.facts.thumbnailsChosen, 1);
   assert.ok(!deliveryChecklist(d.facts).missing.includes("thumbChosen"));
   assert.match(deliveryChecklist(d.facts).items.find((i) => i.code === "thumbChosen").message.en, /chosen/);
+});
+
+test("a concrete stake beats a bare question as the chosen thumbnail", () => {
+  const r = chooseBest([
+    { id: "TH-A", source: "hero", subjectPct: 57.9, capHeightPct: 16.5, words: "114 DEAD" },
+    { id: "TH-B", source: "hero", subjectPct: 52.6, capHeightPct: 23.3, words: "WHY?" },
+    { id: "TH-C", source: "hero", subjectPct: 54.2, capHeightPct: 15.6, words: "114 DEAD" },
+  ]);
+  assert.equal(r?.id, "TH-A");
+});
+
+test("the kit's thumbnail words are the delivered ones", () => {
+  const dir = mkdtempSync(join(tmpdir(), "thk-"));
+  writeFileSync(join(dir, "upload-kit.json"), JSON.stringify({ thumbnails: [{ id: "TH-A", words: "OLD" }, { id: "TH-B", words: "OLD2" }] }));
+  annotateKit(dir, { id: "TH-A", reason: "r" }, [{ id: "TH-A", file: "thumb-A.jpg", words: "114 DEAD", chosen: true }, { id: "TH-B", file: "thumb-B.jpg", words: "WHY?" }]);
+  const k = JSON.parse(readFileSync(join(dir, "upload-kit.json"), "utf8"));
+  assert.deepEqual(k.thumbnails.map((t) => t.words), ["114 DEAD", "WHY?"]);
+  assert.equal(k.thumbnailBriefs[0].words, "OLD");
 });

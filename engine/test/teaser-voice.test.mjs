@@ -1,0 +1,93 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { pickTeaser, withTeaser, teaserSentences, teaserFilter, TEASER } from "../src/teaser-voice.mjs";
+
+/** A narration told at 2.5 words a second: each line is a sentence. */
+function narrate(lines) {
+  let t = 0; /** @type {any[]} */ const words = [];
+  for (const line of lines) {
+    for (const text of line.split(" ")) { words.push({ text, start: Math.round(t * 1000) / 1000, end: Math.round((t + 0.36) * 1000) / 1000 }); t += 0.4; }
+    t += 0.5;
+  }
+  return words;
+}
+const calmLines = (n, k = 3) => Array.from({ length: n }, (_, i) => `The committee met in room ${i + k} to discuss the budget for the next quarter.`);
+const lines = [
+  ...calmLines(12),
+  "On the evening of July 17 1981 a crowd gathered in a hotel lobby in Kansas City for a tea dance.",
+  "The hotel was new and proud of its glass atrium and its three walkways.",
+  "Two of the walkways hung over the lobby from steel rods fixed to the ceiling.",
+  "Nobody had checked how the second walkway was really hung from the rods.",
+  "At seven oh five both walkways fell onto the crowded lobby floor and one hundred fourteen people died.",
+  "Rescuers dug through the rubble for hours that night.",
+  "The investigation began the next morning with a single question.",
+  "Why did a small change in the drawings matter so much to the people who built it.",
+  "The answer came from a box beam that carried twice the load it had been designed for.",
+  "The engineers had approved a change nobody drew again and nobody recalculated.",
+  "Years later the licences of the two engineers were taken away by the state.",
+  "The building code has been changed and every change now needs a signed calculation.",
+  "That is how a hotel lobby taught a profession the cost of a quiet shortcut.",
+  "Remember the lesson.",
+  ...calmLines(16),
+];
+
+test("the teaser is the owner's most dramatic whole sentence(s), 5-10 s, after the opening and before the last minute", () => {
+  const words = narrate(lines);
+  const t = pickTeaser(words);
+  assert.ok(t, "a teaser was found");
+  assert.match(t.text, /fell onto the crowded lobby floor/);
+  assert.ok(t.seconds >= TEASER.minSeconds - 0.4 && t.seconds <= TEASER.maxSeconds + 0.4, `${t.seconds} s`);
+  assert.ok(t.from >= 60, `from ${t.from}: a teaser is a flash-forward, never from the first minute`);
+  // Only the owner's words: every word of the text is in the recording's words, in order.
+  const said = words.map((w) => w.text).join(" ");
+  assert.ok(said.includes(t.text));
+});
+
+test("withTeaser puts the same words first and moves the rest by one constant; nothing is added", () => {
+  const words = narrate(lines);
+  const t = pickTeaser(words);
+  const r = withTeaser(words, t);
+  assert.equal(r.words.length, words.length + (t.wordTo - t.wordFrom + 1));
+  assert.ok(r.words[0].start < 0.2);
+  const headCount = t.wordTo - t.wordFrom + 1;
+  assert.equal(r.words[headCount].text, words[0].text);
+  assert.ok(Math.abs(r.words[headCount].start - (words[0].start + r.offset)) < 1e-6);
+  assert.ok(r.words[headCount - 1].end <= r.offset - TEASER.gapSeconds + 1e-6, "the teaser ends before the pause");
+  for (let i = 1; i < r.words.length; i += 1) assert.ok(r.words[i].start >= r.words[i - 1].start - 1e-9, "times only go forward");
+});
+
+test("no teaser when nothing in the middle shows a disaster, or the recording is too short", () => {
+  const calm = narrate(Array.from({ length: 14 }, (_, i) => `The committee met in room ${i + 3} to discuss the budget for the next quarter of the year.`));
+  assert.equal(pickTeaser(calm), null);
+  assert.equal(pickTeaser(narrate(["Too short to cut anything from."])), null);
+});
+
+test("sentences end at punctuation or a pause; the audio filter lays teaser, pause, film with no overlap", () => {
+  const s = teaserSentences(narrate(["One two three.", "Four five six"]));
+  assert.equal(s.length, 2);
+  const f = teaserFilter({ from: 30.5, to: 38.2, seconds: 7.7 }, 0.9);
+  assert.match(f, /atrim=start=30.5:end=38.2/);
+  assert.match(f, /adelay=8600:all=1/);
+  assert.match(f, /amix=inputs=2:normalize=0/);
+});
+
+test("stake first: a line with deaths and a number beats a line with only drama words, and agrees with the voice coach's strongest line", async () => {
+  const { voiceCoach } = await import("../src/voice-coach.mjs");
+  const mix = [
+    ...calmLines(12),
+    "On the evening of July 17 1981 a crowd gathered in a hotel lobby in Kansas City for a tea dance.",
+    "Smoke and fire and rubble filled the street outside for a long time that night.",
+    "Within minutes two suspended walkways fell into the crowd and 114 people were dead.",
+    "The hotel was new and proud of its glass atrium and its three walkways.",
+    ...calmLines(24),
+  ];
+  const words = narrate(mix);
+  const t = pickTeaser(words);
+  assert.match(t.text, /114 people were dead/);
+  assert.ok(Math.abs(voiceCoach({ words }).strongest.at - t.from) < 2.5, "the teaser holds the coach's own strongest line");
+  // A strong line in the first minute is NOT used (it would be heard twice): the coach's line at ~13 s loses to a later one.
+  const early = narrate(["Within minutes two suspended walkways fell into the crowd and 114 people were dead.", ...calmLines(12), "Later that night the rescuers found twenty people trapped under the collapsed floor.", ...calmLines(24)]);
+  const te = pickTeaser(early);
+  assert.match(te.text, /trapped under the collapsed floor/);
+  assert.ok(te.from >= 60);
+});

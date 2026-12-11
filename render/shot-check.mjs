@@ -33,17 +33,30 @@ export function parseVerdict(text) {
 }
 
 /**
- * @param {{ timeline: any, topic?: string, max?: number, frame: (at: number) => Promise<string | null>, look: (question: string, dataUrl: string) => Promise<string>, log?: (l: string) => void }} o
+ * The shots most at risk of showing the wrong picture, in the order they are checked: the opening 60 s (the hook)
+ * first, then shots with no relevance score at all (no eyes verdict), then the lowest relevance. Kept in film order.
+ * @param {any[]} shots @param {number} max
+ */
+export function atRiskShots(shots, max) {
+  const risk = (/** @type {any} */ v) => (Number(v.start) < 60 ? -2 : Number.isFinite(Number(v.relevance)) && v.relevance !== null && v.relevance !== undefined ? Number(v.relevance) : -1);
+  const ranked = shots.map((v, i) => ({ v, i, r: risk(v) })).sort((a, b) => a.r - b.r || a.i - b.i).slice(0, max);
+  return ranked.sort((a, b) => a.i - b.i).map((x) => x.v);
+}
+
+/**
+ * @param {{ timeline: any, topic?: string, max?: number, budgetMs?: number, now?: () => number, frame: (at: number) => Promise<string | null>, look: (question: string, dataUrl: string) => Promise<string>, log?: (l: string) => void }} o
  */
 export async function checkShots(o) {
   const log = o.log ?? (() => {});
   const shots = (o.timeline?.video ?? []).filter((/** @type {any} */ v) => v.type === "clip" && v.url && !v.graphic);
-  const step = Math.max(1, Math.ceil(shots.length / (o.max ?? 60)));
-  const chosen = shots.filter((_, i) => i % step === 0);
+  const chosen = atRiskShots(shots, o.max ?? 60);
   /** @type {any[]} */
   const failing = [];
   const tally = { yes: 0, partly: 0, no: 0, unread: 0 };
+  // W20: a self-check that never fails the film must not cost the film 25 minutes: past its time budget the rest stays unread.
+  const clock = o.now ?? Date.now, began = clock(), budget = o.budgetMs ?? 10 * 60_000;
   for (const v of chosen) {
+    if (clock() - began > budget) { log(`shot-check: time budget of ${Math.round(budget / 60_000)} min used; the remaining shots stay unread`); break; }
     const said = spokenOver(o.timeline.captions ?? [], Number(v.start), Number(v.end)) || String(v.text ?? "");
     if (said.split(/\s+/).filter(Boolean).length < 3) continue;
     const frame = await o.frame((Number(v.start) + Number(v.end)) / 2).catch(() => null);
