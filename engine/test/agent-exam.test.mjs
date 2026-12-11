@@ -66,3 +66,15 @@ test("card-text cutter: a figure keeps its comma, a card never ends on a word th
   const cut = cards.rows.filter((r) => dang.test(graphicForLine(r.said).text.trim()));
   assert.equal(cut.length, 0, cut.map((r) => r.sc).join(","));
 });
+
+import { buildAgentsReport } from "../src/agents-report.mjs";
+
+test("v4-pictures 'no recorded answer': a stage a re-run took from the saved files is said so, not reported as a missing answer", () => {
+  const files = { "pictures-plan.json": { plan: [] }, "media-C1.json": {} };
+  const base = { files, ranModules: ["engine/src/voice-visuals.mjs"], brainCalls: [{ stage: "V7", model: "m", seconds: 1 }] };
+  const before = buildAgentsReport(base).rows.find((r) => r.id === "v4-pictures");
+  assert.ok(before.problems.some((p) => /no recorded answer/.test(p)));
+  const after = buildAgentsReport({ ...base, resumedStages: ["beats", "pictures"] }).rows.find((r) => r.id === "v4-pictures");
+  assert.deepEqual(after.problems, []);
+  assert.match(after.brain, /resumed/);
+});
