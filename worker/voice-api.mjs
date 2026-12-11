@@ -47,15 +47,18 @@
  * limit. The runner never holds the studio key: it gets a ticket, an HMAC of the
  * studio key over (voice id, purpose, expiry), good for one recording only.
  */
+import { isStalled, stalledEntry, cancelRun, lastSign } from "./voice-watchdog.mjs";
 import { msg } from "../engine/src/messages.mjs";
 import { checkMarks } from "../engine/src/quran-marks.mjs";
-import { applySwaps, changedParts, checkEditPack, checkSwaps, EDIT_PACK_VERSION, leanPack, MAX_PACK_BYTES } from "../engine/src/edit-pack.mjs";
+import { applySwaps, autoSwapsFor, changedParts, checkEditPack, checkSwaps, EDIT_PACK_VERSION, leanPack, MAX_PACK_BYTES } from "../engine/src/edit-pack.mjs";
 import { addAudience, addRecord, emptyLedger, ledgerJson, parseLedger, recordFromReport } from "../engine/src/craft-memory.mjs";
 import { GROQ_MODELS, GROQ_PROMPT_LIMIT, groqMessages, groqModel, promptTokens } from "./groq.mjs";
 import { freeBrainPool } from "./brain-pool.mjs";
 import { nextDailyTopic } from "./daily-film.mjs";
 import { checkGithubOidc } from "./github-oidc.mjs";
 import { checkJudgeRecord } from "../engine/src/film-judge.mjs";
+import { checkFrameJudgeRecord } from "../engine/src/frame-judge.mjs";
+import { MAX_REVISION_ROUNDS, REVISION_BUDGET_MS } from "../engine/src/judge-revise.mjs";
 import { EXTRA_FILES, isExtraName } from "../engine/src/delivery.mjs";
 import { WATCH_PREFIX } from "./youtube-watch-api.mjs";
 import { prepareBank } from "./github.mjs";
@@ -744,6 +747,35 @@ export async function handleVoice(request, env, url, deps = {}) {
     // The old film stays (still downloadable while the new one is made): it is the re-make's own source,
     // for the parts whose shots did not change. The new film overwrites it when it is delivered.
     // The studio's own copy of the pack now shows the new pictures (the old one stays offered).
+    await bucket.put(editPackKey(id), JSON.stringify({ ...applySwaps(pack, checked.value.swaps), revision: null }), { httpMetadata: { contentType: "application/json" } });
+    rec.progress.push(progressEntry("swaps", { count: checked.value.swaps.length, parts: parts.changed.length }));
+    return start(rec);
+  }
+
+  // D6: the runner's own post-render check (render/shot-check.mjs) names the shots whose picture does not show the words said over
+  // them. ONE automatic round: each is re-picked from its own alternatives and only the parts holding them are rendered again.
+  // The runner's ticket is enough (no studio key); the same swap rules apply (free licences only, the old pick stays offered).
+  if (sub === "shot-check" && method === "POST") {
+    if (!runner) return json({ error: "Wrong ticket." }, 401);
+    const body = /** @type {any} */ (await request.json().catch(() => null));
+    const failing = (Array.isArray(body?.failing) ? body.failing : []).map((/** @type {any} */ x) => String(x?.id ?? x)).filter(Boolean).slice(0, 60);
+    rec.shotCheck = { at: new Date(now()).toISOString(), checked: Number(body?.checked) || 0, failing: failing.length };
+    const no = async (/** @type {string} */ why) => { await save(bucket, rec); return json({ remade: false, why, failing: failing.length }); };
+    if (!failing.length) return no("every checked shot fits its words");
+    if (rec.autoSwapDone) return no("the one automatic round has already run");
+    if (!rec.film) return no("the film is not delivered yet");
+    if (rec.kind === "quran") return no("a Quran film's pictures are not changed automatically");
+    const stored = await bucket.get(editPackKey(id));
+    if (!stored) return no("this film has no edit pack");
+    let pack = null;
+    try { pack = JSON.parse(await stored.text()); } catch { return no("the edit pack could not be read"); }
+    const auto = autoSwapsFor(pack, failing);
+    const checked = auto.swaps.length ? checkSwaps({ swaps: auto.swaps }, pack) : null;
+    if (!checked || !checked.ok) return no(checked && !checked.ok ? checked.error : "no failing shot has another free picture to try");
+    const parts = changedParts(pack, checked.value.swaps);
+    rec.swaps = checked.value.swaps;
+    rec.autoSwapDone = true;
+    rec.retries = (rec.retries ?? 0) + 1;
     await bucket.put(editPackKey(id), JSON.stringify(applySwaps(pack, checked.value.swaps)), { httpMetadata: { contentType: "application/json" } });
     rec.progress.push(progressEntry("swaps", { count: checked.value.swaps.length, parts: parts.changed.length }));
     return start(rec);
@@ -813,6 +845,21 @@ export async function handleVoice(request, env, url, deps = {}) {
 
   if (sub === "" && method === "GET") {
     if (!owner) return json({ error: "Wrong studio token." }, 401);
+    // W15 watchdog: 20 minutes with no sign of life -> marked stopped (en + bn); once, it is started again by itself.
+    if (statusOf(rec) === "running" && rec.uploaded && now() - lastSign(rec) > 20 * 60_000) {
+      const ended = rec.beatAt ? false : await runEnded(rec, env, deps.fetch);
+      if (isStalled(rec, now(), ended)) {
+        await cancelRun(rec, env, deps.fetch);
+        const again = !rec.watchdogRetried && Boolean(env.GITHUB_TOKEN && env.GITHUB_REPO);
+        rec.progress.push(stalledEntry(rec, now(), again));
+        if (again) {
+          rec.watchdogRetried = true;
+          rec.retries = (rec.retries ?? 0) + 1;
+          delete rec.beatAt; delete rec.film; delete rec.report; delete rec.delivery;
+          await start(rec);
+        } else await save(bucket, rec);
+      }
+    }
     const view = /** @type {any} */ (publicView(rec));
     const dl = await makeTicket(env.STUDIO_TOKEN, id, "download", DOWNLOAD_TICKET_SECONDS, now());
     if (rec.film) view.download = `/api/voice/${id}/film?ticket=${dl}`;
@@ -825,6 +872,7 @@ export async function handleVoice(request, env, url, deps = {}) {
     // Everything the film came with beside the MP4 (thumbnails, upload kit, Shorts, review...): one short-lived link each.
     if (rec.extras) view.extras = Object.fromEntries(Object.keys(rec.extras).filter(isExtraName).map((n) => [n, `/api/voice/${id}/extra/${n}?ticket=${dl}`]));
     // The reference judge (D1): the score, the biggest gaps and the picture beside the closest winner.
+    if (rec.frameJudge) view.frameJudge = rec.frameJudge;
     if (rec.judge) view.judge = { ...rec.judge, image: rec.judgeImage ? `/api/voice/${id}/judge/image?ticket=${dl}` : null };
     // Quran: the reviewer listens to the uploaded recording and taps each ayah end (POST /marks).
     if (rec.kind === "quran" && rec.uploaded) view.listen = `/api/voice/${id}/audio?ticket=${await makeTicket(env.STUDIO_TOKEN, id, "listen", DOWNLOAD_TICKET_SECONDS, now())}`;
@@ -843,6 +891,8 @@ export async function handleVoice(request, env, url, deps = {}) {
     if (!runner) return json({ error: "Wrong ticket." }, 401);
     const body = /** @type {any} */ (await request.json().catch(() => null));
     const stage = String(body?.stage ?? "");
+    // W15: the runner's 5-minute sign of life. It only moves the watchdog's clock; it is not a progress line.
+    if (stage === "beat") { rec.beatAt = new Date(now()).toISOString(); await save(bucket, rec); return json({ ok: true, beat: true }); }
     if (!VOICE_STAGES.includes(/** @type {any} */ (stage))) return json({ error: `stage must be one of ${VOICE_STAGES.join(", ")}.` }, 400);
     /** @type {Record<string, string | number>} */
     const params = {};
@@ -886,6 +936,41 @@ export async function handleVoice(request, env, url, deps = {}) {
     rec.judge = { score: record.score, outOf: 100, at: record.at, model: record.model, gaps: (record.gaps ?? []).slice(0, 5), unmeasured: (record.checks ?? []).filter((/** @type {any} */ c) => c.earned === null).length };
     await save(bucket, rec);
     return json({ ok: true, score: record.score }, 201);
+  }
+
+  // W14: the judge that watches every frame. The runner sends the score out of 10, the top 3 weaknesses (en + bn) and,
+  // when picture orders exist, swaps from the film's own edit pack. The Worker runs those swaps through the same re-make
+  // as the owner's own swaps, at most MAX_REVISION_ROUNDS times and inside REVISION_BUDGET_MS of the first request.
+  if (sub === "frame-judge" && method === "POST") {
+    if (!runner) return json({ error: "Wrong ticket." }, 401);
+    const checked = checkFrameJudgeRecord(await request.json().catch(() => null));
+    if (!checked.ok) return json({ error: checked.error }, 400);
+    const { swaps: asked0, ...kept } = checked.value;
+    const orders = Array.isArray(kept.orders) ? kept.orders : [];
+    let asked = Array.isArray(asked0) ? asked0 : [];
+    const rounds = rec.autoRevisions ?? 0;
+    rec.frameJudge = { ...kept, round: rounds };
+    let started = false;
+    if (!kept.ready && (asked.length || orders.length) && rounds < MAX_REVISION_ROUNDS && rec.kind !== "quran" && now() - Date.parse(rec.createdAt) < REVISION_BUDGET_MS) {
+      const stored = await bucket.get(editPackKey(id));
+      let pack = null;
+      try { pack = stored ? JSON.parse(await stored.text()) : null; } catch { pack = null; }
+      // Orders with no picture swap still re-make the film (the re-make path needs one swap: the first shot keeps its own pick).
+      if (pack && !asked.length) { const first = (pack.shots ?? []).find((/** @type {any} */ x) => x?.pick?.id); if (first) asked = [{ shotId: first.id, candidateId: first.pick.id }]; }
+      const ok = pack ? checkSwaps({ swaps: asked }, pack) : null;
+      if (ok?.ok) {
+        rec.swaps = ok.value.swaps;
+        rec.retries = (rec.retries ?? 0) + 1;
+        rec.autoRevisions = rounds + 1;
+        const next = { ...applySwaps(pack, ok.value.swaps), revision: orders.length ? { round: rec.autoRevisions, orders } : null };
+        await bucket.put(editPackKey(id), JSON.stringify(next), { httpMetadata: { contentType: "application/json" } });
+        rec.progress.push(progressEntry("swaps", { count: ok.value.swaps.length, parts: changedParts(next, ok.value.swaps).changed.length }));
+        started = true;
+      }
+    }
+    if (started) { await start(rec); return json({ ok: true, revising: true, round: rec.autoRevisions }, 201); }
+    await save(bucket, rec);
+    return json({ ok: true, revising: false }, 201);
   }
 
   if (sub === "judge" && method === "GET") {

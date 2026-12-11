@@ -8,7 +8,11 @@
  * Pure (no network, no filesystem) except the CLI helpers in render/voice-runner.mjs that move the file.
  */
 
-export const MEMORY_VERSION = 1;
+import { emptyFaultMemory, mergeFaultMemory, normalizeFaultMemory } from "../engine/src/film-faults.mjs";
+
+export const MEMORY_VERSION = 2;
+/** Most lessons of one kind one topic remembers (the newest stay). */
+export const LESSON_CAP = 40;
 /** Most pictures one topic remembers (oldest verdicts leave first). */
 export const MEMORY_CAP = 4000;
 /** The sort bonus of a known-good picture, and the extra when the beat's words match what it was good for. Small on purpose. */
@@ -30,9 +34,17 @@ export function pictureKey(url) {
 /** @param {string} text */
 const words = (text) => new Set(String(text ?? "").toLowerCase().match(/[a-z]{4,}/g) ?? []);
 
-/** @returns {{ version: number, topic: string, updatedAt: string, pictures: Record<string, any> }} @param {string} [topic] */
+/** @returns {{ version: number, topic: string, updatedAt: string, pictures: Record<string, any>, lessons: { cards: { beat: string, at: string }[], weak: { beat: string, code: string, at: string }[], sound: any | null } }} @param {string} [topic] */
 export function emptyMemory(topic = "") {
-  return { version: MEMORY_VERSION, topic, updatedAt: "", pictures: {} };
+  return { version: MEMORY_VERSION, topic, updatedAt: "", pictures: {}, lessons: { cards: [], weak: [], sound: null }, filmFaults: emptyFaultMemory(topic) };
+}
+
+/** The lessons of a memory that may predate F3 (or be anything at all). @param {any} raw */
+function normalizeLessons(raw) {
+  const cards = Array.isArray(raw?.cards) ? raw.cards.filter((/** @type {any} */ c) => c && typeof c.beat === "string" && c.beat.trim()).map((/** @type {any} */ c) => ({ beat: String(c.beat).slice(0, 160), at: String(c.at ?? "") })).slice(-LESSON_CAP) : [];
+  const weak = Array.isArray(raw?.weak) ? raw.weak.filter((/** @type {any} */ w) => w && typeof w.beat === "string").map((/** @type {any} */ w) => ({ beat: String(w.beat).slice(0, 160), code: String(w.code ?? "").slice(0, 80), at: String(w.at ?? "") })).slice(-LESSON_CAP) : [];
+  const sound = raw?.sound && typeof raw.sound === "object" ? { score: Number(raw.sound.score) || 0, lufs: raw.sound.lufs ?? null, fixes: Array.isArray(raw.sound.fixes) ? raw.sound.fixes.map(String).slice(0, 4) : [], at: String(raw.sound.at ?? "") } : null;
+  return { cards, weak, sound };
 }
 
 /** A memory file that may be anything (a failed download, old shape) as a safe memory. @param {any} raw @param {string} [topic] */
@@ -44,7 +56,10 @@ export function normalizeMemory(raw, topic = "") {
     const e = /** @type {any} */ (v);
     out.pictures[k] = { url: String(e.url ?? k), yes: Number(e.yes) || 0, no: Number(e.no) || 0, findings: Number(e.findings) || 0, verdicts: Array.isArray(e.verdicts) ? e.verdicts.slice(-6) : [], at: String(e.at ?? "") };
   }
+  out.lessons = normalizeLessons(raw.lessons);
   out.updatedAt = String(raw.updatedAt ?? "");
+  // B3: the film faults ride with the picture memory, so the next film on this topic reads both.
+  out.filmFaults = normalizeFaultMemory(raw.filmFaults, out.topic);
   return out;
 }
 
@@ -85,7 +100,16 @@ export function mergeMemory(a, b) {
     if (!x) { out.pictures[k] = e; continue; }
     out.pictures[k] = { ...x, yes: Math.max(x.yes, e.yes), no: Math.max(x.no, e.no), findings: Math.max(x.findings, e.findings), verdicts: [...x.verdicts, ...e.verdicts].slice(-6), at: String(x.at) > String(e.at) ? x.at : e.at };
   }
+  // F3: the lessons add up like the counts (the newest verdict on the sound wins).
+  const aL = normalizeLessons(out.lessons), bL = normalizeLessons(b?.lessons);
+  const uniq = (/** @type {any[]} */ rows, /** @type {(x: any) => string} */ key) => [...new Map([...rows].map((x) => [key(x), x])).values()].slice(-LESSON_CAP);
+  out.lessons = {
+    cards: uniq([...aL.cards, ...bL.cards], (c) => c.beat),
+    weak: uniq([...aL.weak, ...bL.weak], (w) => `${w.beat}|${w.code}`),
+    sound: String(bL.sound?.at ?? "") >= String(aL.sound?.at ?? "") ? bL.sound ?? aL.sound : aL.sound,
+  };
   out.updatedAt = new Date().toISOString();
+  out.filmFaults = mergeFaultMemory(a?.filmFaults, b?.filmFaults);
   return trim(out);
 }
 
@@ -176,4 +200,142 @@ export function faultsOfFilm(video, report, limit = 3) {
   for (const v of shots) uses.set(String(v.url), (uses.get(String(v.url)) ?? 0) + 1);
   for (const [url, n] of uses) if (n >= 2 * limit && !out.has(url)) out.set(url, { url, finding: `overused: carried ${n} shots of one film` });
   return [...out.values()].map((f) => ({ ...f, beat: "" }));
+}
+
+/**
+ * F3: a card that carries words the film wanted a picture for. A designed moment (graphic, counter, chart, map,
+ * kinetic type, chapter title) is the plan's own choice, never a picture that failed to arrive.
+ * @param {any} v
+ */
+const plainCard = (v) => Boolean(v && v.type === "card" && !v.graphic && !v.counter && !v.chart && !v.map && !v.kinetic && !v.moment && !v.highlight && !v.chapterTitle && !v.title);
+
+/** The finding codes that say a picture is weak or about the wrong thing. */
+const WEAK_CODE = /weak|off.?topic|relevance|out.?of.?place|mismatch|stranger|wrong.?place|not.?about/i;
+
+/** The words of a line, for matching a learned fault to the shot that would repeat it. @param {string} text */
+const lineWords = (text) => new Set(String(text ?? "").toLowerCase().match(/[a-z]{4,}/g) ?? []);
+
+/**
+ * F3: every fault a finished film can teach, not only two. T7 learned black stretches and over-used clips; this reads
+ * the film's own record for the rest:
+ *   pictures  a picture on screen during black frames, a clip that carried the film, and a picture the critic or an
+ *             agent called weak / off-topic (named by shot, mapped to the picture that was on it);
+ *   cards     a plain text card standing where the plan wanted a picture (a shot of the media with words);
+ *   sound     the judge's own sound check under 6/10, with the fix it named (loudness / silence).
+ * @param {{ video?: any[], report?: any, media?: any, limit?: number }} o
+ * @returns {{ pictures: { url: string, finding: string, beat: string }[], lessons: { cards: { beat: string, at: string }[], weak: { beat: string, code: string, at: string }[], sound: { score: number, lufs: number | null, fixes: string[], at: string } | null } }}
+ */
+export function learnedFaults(o) {
+  const video = o?.video ?? [];
+  const report = o?.report ?? null;
+  const media = o?.media ?? null;
+  const byShot = new Map((media?.shots ?? []).map((/** @type {any} */ s) => [String(s?.id), s]));
+  const pictures = faultsOfFilm(video, report, o?.limit ?? undefined).map((f) => ({ url: f.url, finding: f.finding, beat: f.beat }));
+  /** @type {{ beat: string, code: string, at: string }[]} */
+  const weak = [];
+  const now = new Date().toISOString();
+  const results = [...(report?.agents?.results ?? []), { findings: report?.critic?.findings ?? [] }];
+  for (const r of results) {
+    for (const f of r?.findings ?? []) {
+      const severity = String(f?.severity ?? "");
+      if (severity && severity !== "block" && severity !== "warn") continue;
+      const code = String(f?.code ?? "");
+      if (!WEAK_CODE.test(code)) continue;
+      const named = Array.isArray(f?.shots) ? f.shots : f?.shot ? [f.shot] : [];
+      for (const id of named) {
+        const s = /** @type {any} */ (byShot.get(String(id)));
+        if (!s) continue;
+        const url = s?.pick?.previewUrl ?? s?.pick?.url ?? "";
+        const beat = String(s?.sentence ?? s?.heard ?? "").slice(0, 160);
+        if (pictureKey(url)) pictures.push({ url, finding: `${code}: ${String(f.reason ?? "")}`.slice(0, 160), beat });
+        if (beat) weak.push({ beat, code: code.slice(0, 80), at: now });
+      }
+    }
+  }
+  /** @type {{ beat: string, at: string }[]} */
+  const cards = [];
+  for (const v of video) {
+    if (!plainCard(v)) continue;
+    // The card's id is the timeline shot ("SC0008-1"); the media may name it the same way or only its scene ("SC0008").
+    const base = (/** @type {any} */ id) => String(id ?? "").replace(/(-\d+)?(\.\d+)?$/, "");
+    const s = /** @type {any} */ (byShot.get(String(v?.id)) ?? [...byShot.values()].find((x) => base(x?.id) === base(v?.id)));
+    const beat = String(s?.sentence ?? s?.heard ?? v?.text ?? "").trim().slice(0, 160);
+    if (beat) cards.push({ beat, at: now });
+  }
+  const soundCheck = (report?.judge?.checks ?? []).find((/** @type {any} */ c) => c?.id === "sound" && typeof c.earned === "number");
+  const sound = soundCheck && soundCheck.earned < 6
+    ? {
+      score: soundCheck.earned,
+      lufs: typeof soundCheck.value === "number" ? soundCheck.value : null,
+      fixes: (report?.judge?.gaps ?? []).filter((/** @type {any} */ g) => /loud|silence|sound/i.test(String(g?.id ?? ""))).map((/** @type {any} */ g) => String(g.id)),
+      at: now,
+    }
+    : null;
+  return { pictures, lessons: { cards, weak, sound } };
+}
+
+/**
+ * F3: write what the film taught into the topic's memory (the pictures through remember, the lessons beside them).
+ * @param {ReturnType<typeof emptyMemory>} mem @param {ReturnType<typeof learnedFaults>} learned
+ */
+export function rememberFaults(mem, learned) {
+  for (const p of learned?.pictures ?? []) remember(mem, { url: p.url, finding: p.finding, beat: p.beat, topic: mem.topic });
+  const L = mem.lessons ?? (mem.lessons = normalizeLessons(null));
+  const cards = [...L.cards, ...(learned?.lessons?.cards ?? [])];
+  const weak = [...L.weak, ...(learned?.lessons?.weak ?? [])];
+  L.cards = [...new Map(cards.map((c) => [c.beat, c])).values()].slice(-LESSON_CAP);
+  L.weak = [...new Map(weak.map((w) => [`${w.beat}|${w.code}`, w])).values()].slice(-LESSON_CAP);
+  if (learned?.lessons?.sound) L.sound = learned.lessons.sound;
+  return mem;
+}
+
+/**
+ * F3: the next film reads the lessons first. A shot whose line matches a learned card (two words in common) must have a
+ * picture: it is marked, and the card's own words are added to its queries so the search can find one. The weak /
+ * off-topic pictures never come back because they were written as findings and refuseKnownBad drops them. Pure: it only
+ * marks the shots it is given.
+ * @param {ReturnType<typeof emptyMemory>} mem @param {{ shots?: any[] }} media
+ * @returns {{ mustPicture: string[], extraQueries: number, sound: any | null }}
+ */
+export function applyLessons(mem, media) {
+  /** @type {string[]} */
+  const mustPicture = [];
+  let extraQueries = 0;
+  const cards = mem?.lessons?.cards ?? [];
+  for (const s of media?.shots ?? []) {
+    const mine = lineWords(`${s?.sentence ?? ""} ${s?.heard ?? ""}`);
+    if (!mine.size) continue;
+    const hit = cards.find((/** @type {any} */ c) => {
+      let shared = 0;
+      for (const w of lineWords(c.beat)) if (mine.has(w)) shared += 1;
+      return shared >= 2;
+    });
+    if (!hit) continue;
+    s.mustPicture = true;
+    s.lessons = [...(s.lessons ?? []), `a card stood here in an earlier film: ${hit.beat}`.slice(0, 160)];
+    mustPicture.push(String(s.id ?? ""));
+    const query = hit.beat.split(/\s+/).slice(0, 6).join(" ").trim();
+    if (query) {
+      s.queries = Array.isArray(s.queries) ? s.queries : [];
+      if (!s.queries.includes(query)) { s.queries.push(query); extraQueries += 1; }
+    }
+  }
+  return { mustPicture, extraQueries, sound: mem?.lessons?.sound ?? null };
+}
+
+/**
+ * F3: what a film with a learned sound fault must hit next time (the judge's own numbers: -14 LUFS, no silence over
+ * 0.8 s). Null when nothing was learned.
+ * @param {ReturnType<typeof emptyMemory>} mem
+ */
+export function soundTargetFor(mem) {
+  const s = mem?.lessons?.sound;
+  if (!s) return null;
+  return {
+    lufs: -14,
+    maxSilenceSeconds: 0.8,
+    was: Number(s.score) || 0,
+    fixes: Array.isArray(s.fixes) ? s.fixes : [],
+    why: `the last film on this topic scored ${s.score}/10 on sound (any score under 6 is learned and fixed next time)`,
+  };
 }

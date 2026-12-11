@@ -14,6 +14,8 @@
  *   - a re-hook every 2-3 minutes.
  */
 
+import { filmRecipe, hookShotCeiling } from "./film-recipe.mjs";
+
 export const DEFAULT_WINDOW = 5;
 export const HARD_GAP_SECONDS = 15;
 
@@ -91,7 +93,8 @@ export function attentionWindows(o = {}) {
  *   sfx?: { start: number }[],
  *   openLoops?: { time: number }[] | number[],
  *   disasterBySeconds?: number,   // when the disaster is named (default 10)
- *   numberBySeconds?: number,     // when a concrete number appears (default 20)
+ *   numberBySeconds?: number,     // when a concrete number appears (default: the recipe's, film-recipe.mjs)
+ *   recipe?: ReturnType<typeof filmRecipe>,
  * }} [o]
  * @returns {{ failures: string[], pass: boolean }}
  */
@@ -103,7 +106,11 @@ export function attentionRules(o = {}) {
   const loops = Array.isArray(o.openLoops) ? o.openLoops : [];
   const loopTimes = loops.map((l) => (typeof l === "number" ? l : Number(l?.time))).filter(Number.isFinite);
   const disasterBy = Number.isFinite(o?.disasterBySeconds) ? Number(o.disasterBySeconds) : 10;
-  const numberBy = Number.isFinite(o?.numberBySeconds) ? Number(o.numberBySeconds) : 20;
+  const recipe = o.recipe ?? filmRecipe();
+  // W16: the number and the hook cadence come from the one recipe (film-recipe.mjs), not from numbers kept here.
+  const numberBy = Number.isFinite(o?.numberBySeconds) ? Number(o.numberBySeconds) : recipe.firstNumberBySec.value;
+  const hookCeiling = hookShotCeiling(recipe);
+  const hookGap = hookCeiling === null ? 3 : hookCeiling + 0.4;
 
   const failures = [];
 
@@ -116,8 +123,8 @@ export function attentionRules(o = {}) {
     if (t - last > maxGap) maxGap = t - last;
     last = t;
   }
-  if (first30Shots.length === 0 || maxGap > 3) {
-    failures.push(`first 30s: picture change gap ${maxGap.toFixed(1)}s exceeds 3s`);
+  if (first30Shots.length === 0 || maxGap > hookGap) {
+    failures.push(`first 30s: picture change gap ${maxGap.toFixed(1)}s exceeds ${hookGap}s`);
   }
 
   // disaster named by 10s: a shot or word before 10s? We check that some word before disasterBy contains a known disaster token? Instead, check that there is activity (a shot) before 10s.

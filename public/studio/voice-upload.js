@@ -1,5 +1,7 @@
 // Voiceover tab: send the chosen recording to the studio's film machines (worker/voice-api.mjs)
 // and follow the film. The recording stays private; its words are the script, unchanged.
+import { filmRecipe, recipeRows } from "./engine/film-recipe.mjs";
+import { say as sayMessage } from "./engine/messages.mjs";
 const $ = (s) => document.querySelector(s);
 const T = {
   en: { make: "Make the film on the studio's machines", key: "Studio key", up: (p) => `Uploading… ${p}%`, start: "Starting…", noFile: "Choose a recording first.", noKey: "Enter your studio key.", badKey: "That studio key is not right.", surah: "The surah is a number from 1 to 114, or leave it empty and the recording is read for you.", ask: "We could not be sure which passage this is. Please choose the surah.", pick: "Surah (1-114)", cont: "Continue", pickBad: "Choose the surah: a number from 1 to 114.", dl: "Download the film", cap: (e) => `Download captions (.${e})`, review: "A Quran film is never published before a qualified scholar has reviewed it.", stopped: "Stopped", net: "No connection. Try again.", judge: (s) => `Film score: ${s} of 100 against the best films in this niche.`, gap: "Biggest gap", unmeasured: "Some checks could not be measured and are left out of the score.", beside: "Our film beside the best films", judgeTitle: "How it compares" },
@@ -13,6 +15,26 @@ const write = (k, v) => { try { localStorage.setItem(k, v); } catch { /* private
 function init() {
   const form = $("#voice-form");
   if (!form) return;
+  // W16: the one winning recipe, shown to the owner (en + bn from messages.mjs); each number says if it was measured in winning films or is our floor.
+  const recipeBox = document.createElement("details");
+  recipeBox.className = "recipe-table muted small";
+  const drawRecipe = () => {
+    const L = lang();
+    recipeBox.textContent = "";
+    const sum = document.createElement("summary");
+    sum.textContent = sayMessage({ code: "recipe.title" }, L);
+    recipeBox.appendChild(sum);
+    const table = document.createElement("table");
+    for (const r of recipeRows(filmRecipe())) {
+      const tr = document.createElement("tr");
+      for (const text of [sayMessage({ code: `recipe.${r.id}` }, L), r.value, sayMessage({ code: r.measured ? "recipe.measured" : "recipe.floor" }, L)]) { const td = document.createElement("td"); td.textContent = text; tr.appendChild(td); }
+      table.appendChild(tr);
+    }
+    recipeBox.appendChild(table);
+  };
+  drawRecipe();
+  new MutationObserver(drawRecipe).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
+  form.after(recipeBox);
   const box = document.createElement("div");
   box.className = "voice-make";
   box.innerHTML = `<label class="row"><span class="vk-label"></span><input id="vk-key" type="password" autocomplete="current-password"></label><button type="button" class="go" id="vk-go"></button><div id="vk-out" aria-live="polite"></div>`;
@@ -79,6 +101,19 @@ function init() {
       for (const g of (v.judge.gaps ?? []).slice(0, 5)) { const p = document.createElement("p"); p.className = "muted small"; p.textContent = `${t("gap")}: ${g.text?.[lang()] ?? g.id}`; box.appendChild(p); }
       if (v.judge.unmeasured) { const p = document.createElement("p"); p.className = "muted small"; p.textContent = t("unmeasured"); box.appendChild(p); }
       if (v.judge.image) { const a = document.createElement("a"); a.href = v.judge.image; a.className = "go"; a.textContent = t("beside"); box.appendChild(a); }
+      out.appendChild(box);
+    }
+    // W14: the frame judge: the score out of 10 (Ready is 8 or more) and the 3 biggest weaknesses, in the reader's language.
+    if (v.frameJudge) {
+      const fj = v.frameJudge, bn = lang() === "bn";
+      const box = document.createElement("section");
+      box.className = "judge frame-judge";
+      const head = document.createElement("p");
+      head.className = "status";
+      const score = fj.score === null || fj.score === undefined ? (bn ? "মাপা যায়নি" : "not measurable") : `${fj.score}/10`;
+      head.textContent = `${bn ? "ফ্রেম বিচারক" : "Frame judge"}: ${score} — ${fj.ready ? (bn ? "প্রস্তুত" : "Ready") : (bn ? "প্রস্তুত নয়, ৮ লাগবে" : "not Ready, 8 is the floor")}`;
+      box.appendChild(head);
+      for (const w of (fj.weaknesses ?? []).slice(0, 3)) { const p = document.createElement("p"); p.className = "muted small"; p.textContent = `${bn ? "দুর্বলতা" : "Weak"}: ${w.text?.[lang()] ?? w.dimension}`; box.appendChild(p); }
       out.appendChild(box);
     }
     if (!["done", "awaiting-review", "failed", "needs-surah"].includes(v.status)) setTimeout(() => follow(id), 10000);

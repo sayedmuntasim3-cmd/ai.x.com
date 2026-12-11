@@ -98,6 +98,29 @@ test("exact queries go first in each shot's group and the planner's queries stay
   assert.equal(prependSeeableQueries(line, []).line, line);
 });
 
+test("a scene the shot script owns keeps its own query first and still gets the crew's exact queries", () => {
+  // The form engine/src/shot-script.mjs sceneFields writes: no "label · " prefix.
+  const line = 'SC0001 | 0:00:00.0-0:00:10.5 | NARRATION: x | SHOTS: (1) 0:00:00.0-0:00:10.5 R1 locator | SRC: Q1 "Hyatt Regency Kansas City location map" Q2 "Crown Center Kansas City aerial"';
+  const seeables = [{ kind: "place", name: "Kansas City", queries: ["Kansas City 1981", "Kansas City aerial"] }];
+  const r = prependSeeableQueries(line, seeables, { first: "line" });
+  assert.equal(r.shots, 1);
+  // The script's search stays Q1, the crew follows, and nothing repeats.
+  assert.match(r.line, /SRC: Q1 "Hyatt Regency Kansas City location map" Q2 "Crown Center Kansas City aerial" Q3 "Kansas City 1981" Q4 "Kansas City aerial"$/);
+  assert.doesNotMatch(r.line, /·/);
+  // A query both sides ask for is written once.
+  const same = prependSeeableQueries(line, [{ kind: "place", name: "Kansas City", queries: ["Crown Center Kansas City aerial"] }], { first: "line" });
+  assert.equal(same.shots, 0);
+  assert.equal(same.line, line);
+  // The crew's own form still labels each group.
+  const labelled = prependSeeableQueries('SC0002 | 0:00:11.0-0:00:20.0 | NARRATION: y | SHOTS: (1) R3 city | SRC: city · Q1 "city night"', seeables, { first: "line" });
+  assert.match(labelled.line, /city · Q1 "city night" Q2 "Kansas City 1981" Q3 "Kansas City aerial"/);
+});
+
+test("the crew line counts a scene's tags, so a film whose finds were kept does not read as zero", () => {
+  const crew = { scenes: [{ sc: "SC0001", seeables: [], tags: [{ kind: "place", name: "Kansas City", queries: ["a"] }] }, { sc: "SC0002", seeables: [{ kind: "object", name: "rod", queries: ["b"] }] }] };
+  assert.match(crewLine(crew, 3, 0), /^research crew: 2 seeables, 3 shots got exact queries, 0 graphics$/);
+});
+
 test("one picture shot of a scene may become a kit graphic, never the only picture, never over the share", () => {
   const sc = scene("SC0001", "The well was two and a half miles long and the rig stood three hundred ninety-six feet tall.");
   const crew = [{ sc: "SC0001", seeables: [{ kind: "number", name: "396 feet", queries: [], at: 4, unit: "feet", value: 396, graphic: { type: "callout", text: "396 feet" } }] }];

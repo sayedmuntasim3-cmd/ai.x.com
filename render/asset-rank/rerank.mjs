@@ -17,7 +17,7 @@
  * Without Python or the model the old picks stay and the reason is printed: the film never stops here.
  */
 import { execFile, spawn } from "node:child_process";
-import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
@@ -33,13 +33,17 @@ import { bankTrusted, otherEventOf, recordTrusted } from "../../engine/src/topic
 import { chooseByWords, judgePicture } from "../critic.mjs";
 import { namedQueries, subjectOf } from "../../engine/src/picture-ladder.mjs";
 import { archiveKeys } from "../../engine/src/open-archives.mjs";
-import { REPEAT_RULE, heldFrom } from "../../engine/src/footage-variety.mjs";
+import { REPEAT_RULE, heldFrom, heldStrong } from "../../engine/src/footage-variety.mjs";
 import { mainTerms } from "../../engine/src/archive-guard.mjs";
 import { groqLook, groqModel } from "../../worker/groq.mjs";
 import { VISION_MIN_SCORE, createVisionCache, scorePictures } from "../../engine/src/vision-picker.mjs";
+import { PICTURE_TYPES as PICTURE_SHOT_TYPES, chapterOfScene, filmEvidence, shotEvidence } from "../../engine/src/media-evidence.mjs";
 import { visionPoolFromEnv } from "../../worker/vision-pool.mjs";
+import { fillFromPool } from "../../engine/src/shot-fill.mjs";
+import { anchorQueries } from "../../engine/src/research-queries.mjs";
+import { topicGate } from "../../engine/src/topic-gate.mjs";
 import { eyesGate, eyesLine, runLocalEyes } from "./eyes.mjs";
-import { goodBonus, normalizeMemory, refuseKnownBad } from "../picture-memory.mjs";
+import { applyLessons, goodBonus, normalizeMemory, refuseKnownBad, soundTargetFor } from "../picture-memory.mjs";
 import { ENOUGH_CANDIDATES, SEARCH_TIMEOUT_MS, SEARCH_WORKERS, picturesPaceLine, runSearchBudget } from "../search-budget.mjs";
 import { ILLUSTRATION_CAP, ILLUSTRATION_LABEL, workerIllustrator } from "../../engine/src/illustration.mjs";
 
@@ -190,8 +194,9 @@ export function worldQueries(world, topicWords) {
   return [...new Set(/** @type {string[]} */ (out))];
 }
 
-/** Picture types that are footage or a photograph (the designed cards are drawn, not searched). */
-export const PICTURE_TYPES = Object.freeze(["live-video", "archival-video", "photo-2.5D", "photo-designed"]);
+/** Picture types that are footage or a photograph (the designed cards are drawn, not searched).
+ * The list lives in engine/src/media-evidence.mjs, so the picker and the evidence check cannot disagree. */
+export const PICTURE_TYPES = PICTURE_SHOT_TYPES;
 
 /**
  * The words heard over a shot, and the whole sentence they belong to (a shot that holds a fragment is
@@ -292,19 +297,30 @@ export async function writeQueries(o) {
   const out = new Map();
   for (const s of o.shots) {
     const brain = got.get(s.id);
-    out.set(s.id, brain ? { queries: brain, by: "brain" } : { queries: sentenceQueries(s.heard || s.sentence, o.world), by: "words" });
+    const base = brain ?? sentenceQueries(s.heard || s.sentence, o.world);
+    // A2: the film's own name leads the searches (event, structure, year, place) crossed with the line's mechanism words.
+    out.set(s.id, { queries: anchorQueries(base, { sentence: s.sentence || s.heard, topic: o.topic, world: o.world }), by: brain ? "brain" : "words" });
   }
   return { queries: out, calls, answered };
 }
 
 /**
  * The media shots of the final shot plan (shots.json), so every pick lands on the shot the renderer
- * draws (scene and shot number as in s5-C1.md), each with the words heard over it.
+ * draws (scene and shot number as in s5-C1.md), each with the words heard over it. `within` keeps only
+ * one chapter's scenes: a film-wide shot plan must not pour every chapter into one media file.
  * @param {{ shots: { id: string, scene: string, start: number, end: number, type: string, rung?: string, subject?: string }[] }} plan
  * @param {{ text: string, start: number, end: number }[]} words
+ * @param {{ chapter?: string, firstScene?: string, lastScene?: string } | null} [within]
  */
-export function planMediaShots(plan, words) {
-  return plan.shots.filter((s) => PICTURE_TYPES.includes(s.type)).map((s) => {
+export function planMediaShots(plan, words, within = null) {
+  const first = within?.firstScene ? Number(String(within.firstScene).replace(/^SC/, "")) : null;
+  const last = within?.lastScene ? Number(String(within.lastScene).replace(/^SC/, "")) : null;
+  const mine = (/** @type {string} */ scene) => {
+    if (first === null || last === null) return true;
+    const n = Number(String(scene).replace(/^SC/, ""));
+    return Number.isFinite(n) && n >= first && n <= last;
+  };
+  return plan.shots.filter((s) => PICTURE_TYPES.includes(s.type) && mine(s.scene)).map((s) => {
     const { heard, sentence } = shotSentence(words, Number(s.start), Number(s.end));
     return { scene: s.scene, shot: Number(String(s.id).split("-").pop()), id: s.id, start: Number(s.start), end: Number(s.end), type: s.type, rung: s.rung ?? "R3", description: s.subject ?? "", heard, sentence, query: /** @type {string | null} */ (null), queries: /** @type {string[]} */ ([]), status: "planned", alternates: [], trace: [] };
   });
@@ -849,7 +865,7 @@ function relayFetch(relay) {
  * every picture shot is searched from its own sentence (the free brain writes the searches, else code),
  * video first; archives only in a historical scene. After OpenCLIP chooses, the critic's eyes (`look`)
  * check every pick against its sentence; a miss is re-picked from the next candidates, at most twice.
- * @param {{ run: string, python?: string, ffmpeg?: string, env?: Record<string, string | undefined>, log?: (s: string) => void, sheet?: boolean, brain?: { call: (req: any) => Promise<{ text?: string }> } | null, look?: ((question: string, imageUrl: string) => Promise<string>) | null, eyes?: { describe?: () => string, status?: () => any } | null, illustrate?: ((sentence: string, options?: Record<string, any>) => Promise<any>) | null, topic?: string }} o
+ * @param {{ run: string, chapter?: string, python?: string, ffmpeg?: string, env?: Record<string, string | undefined>, log?: (s: string) => void, sheet?: boolean, brain?: { call: (req: any) => Promise<{ text?: string }> } | null, look?: ((question: string, imageUrl: string) => Promise<string>) | null, eyes?: { describe?: () => string, status?: () => any } | null, illustrate?: ((sentence: string, options?: Record<string, any>) => Promise<any>) | null, topic?: string }} o
  */
 export async function rerankRun(o) {
   // P2: shard support — run only a subset of shots so the picture step can be split across N runners.
@@ -859,8 +875,9 @@ export async function rerankRun(o) {
   const t0 = Date.now();
   const env = o.env ?? process.env;
   const log = o.log ?? ((s) => console.log(s));
-  const mediaPath = join(o.run, "media-C1.json");
-  const media = await readJsonOr(mediaPath, { chapter: "C1", providers: [], repeatWindowSeconds: REPEAT_WINDOW_SECONDS, shots: [] });
+  const chapter = typeof o.chapter === "string" && /^C\d+$/.test(o.chapter) ? o.chapter : "C1";
+  const mediaPath = join(o.run, `media-${chapter}.json`);
+  const media = await readJsonOr(mediaPath, { chapter, providers: [], repeatWindowSeconds: REPEAT_WINDOW_SECONDS, shots: [] });
   const beatsFile = await readJsonOr(join(o.run, "beats.json"), { world: {}, beats: [] });
   /** The film's own event: a candidate titled with another event (Key Bridge 2024 in a Hyatt 1981 film) is refused. */
   const filmTopic = String(o.topic ?? beatsFile.topic ?? "");
@@ -881,7 +898,9 @@ export async function rerankRun(o) {
   /** @type {{ calls: number, answered: number, by: Record<string, number> } | null} */
   let written = null;
   if (shotPlan?.shots?.length && wordsFile?.words?.length) {
-    media.shots = planMediaShots(shotPlan, wordsFile.words);
+    const chaptersFile = await readJsonOr(join(o.run, "s3-chapters.json"), []);
+    const within = Array.isArray(chaptersFile) ? chaptersFile.find((/** @type {any} */ c) => c.id === chapter) ?? null : null;
+    media.shots = planMediaShots(shotPlan, wordsFile.words, within);
     const w = await writeQueries({ brain: o.brain ?? null, shots: media.shots, world, topic: o.topic ?? beatsFile.topic, log });
     for (const m of media.shots) { const q = /** @type {any} */ (w.queries.get(m.id)); m.queries = q.queries; m.query = q.queries[0] ?? null; m.queriesBy = q.by; }
     written = { calls: w.calls, answered: w.answered, by: { brain: media.shots.filter((/** @type {any} */ m) => m.queriesBy === "brain").length, words: media.shots.filter((/** @type {any} */ m) => m.queriesBy === "words").length } };
@@ -949,6 +968,15 @@ export async function rerankRun(o) {
     return /** @type {Promise<any[]>} */ (searched.get(k));
   };
 
+  // F3: read what earlier films on this topic taught before any search: a shot whose line once fell to a text card must
+  // find a picture (the card's own words join its queries), and the weak / off-topic pictures are refused below.
+  const lessons = applyLessons(memory, media);
+  if (lessons.mustPicture.length) log(`Memory: ${lessons.mustPicture.length} shot(s) must have a picture (a text card stood there in an earlier film); ${lessons.extraQueries} extra search(es) added.`);
+  const soundTarget = soundTargetFor(memory);
+  if (soundTarget) {
+    log(`Memory: the sound scored ${soundTarget.was}/10 on this topic; this film is asked for ${soundTarget.lufs} LUFS and no silence over ${soundTarget.maxSilenceSeconds} s.`);
+    try { await writeFile(join(o.run, "sound-targets.json"), JSON.stringify(soundTarget, null, 1)); } catch { /* a record, never a stoppage */ }
+  }
   const shots = media.shots.filter((/** @type {any} */ s) => s.status !== "no-query" || s.queries?.length);
   // P2: shard — keep only this shard's shots. The rest are left with their plan picks (not re-ranked).
   if (shard) {
@@ -1110,7 +1138,7 @@ export async function rerankRun(o) {
       const score = sim ? scoreOf(sim, atOf.get(s), { kind: c.mediaType, historic }) : byText ? { total: 0, place: 0.5, quality: 0.5, era: 0.5, watermark: 0, offBy: -1, offWhy: "", by: "text" } : null;
       const stock = STOCK_SOURCES.includes(String(c.source));
       const aboutIt = !s.named || aboutNames(c, s.names ?? []);
-      const why = (s.named && !aboutIt && stock ? "off-subject" : "") || refusal(c, score, world) || frameFault(ans.images?.[c.id]) || notFootage(c.title, s.queries ?? [s.query ?? ""]) || strangerAsSubject(`${s.heard ?? ""} ${s.sentence ?? ""}`, c.title) || (otherEventOf(c.title, filmTopic) ? "another event" : "");
+      const why = (s.named && !aboutIt && stock ? "off-subject" : "") || refusal(c, score, world) || frameFault(ans.images?.[c.id]) || notFootage(c.title, s.queries ?? [s.query ?? ""]) || strangerAsSubject(`${s.heard ?? ""} ${s.sentence ?? ""}`, c.title) || (otherEventOf(c.title, filmTopic) ? "another event" : "") || (bankTrusted(c, filmTopic) || recordTrusted(c, filmTopic) ? "" : topicGate(c, { topic: filmTopic, sentence: `${s.heard ?? ""} ${s.sentence ?? ""}`, queries: s.queries ?? [s.query ?? ""], names: s.names ?? [] }));
       const tags = tagHits(c.title, s.queries ?? [s.query ?? ""]);
       const fit = fitAdjust(/** @type {any} */ (fitOf.get(s)), `${c.title ?? ""} ${(c.tags ?? []).join?.(" ") ?? ""}`);
       const row = { c, total: (/** @type {any} */ (score)?.total ?? 0) + TAG_BONUS * tags + fit + goodBonus(memory, c, String(s.sentence ?? s.heard ?? "")) + (s.named ? (stock ? -STOCK_NAMED_COST : aboutIt ? ARCHIVE_NAMED_EDGE : 0) : 0), score: { .../** @type {any} */ (score), tags, fit, stage: fitOf.get(s)?.stage ?? null }, phash: ans.images[c.id]?.phash, col: ans.images[c.id]?.col ?? null, scale: scaleOf(sim, atOf.get(s).scale), era: /** @type {any} */ (score)?.era };
@@ -1427,6 +1455,30 @@ export async function rerankRun(o) {
       log(`Held-ladder (b): ${s.id} uses an unused topic-bank picture ${bankUnused.id}.`);
       continue;
     }
+    // (b2) A3: any on-topic picture the WHOLE film found (every candidate that passed the gates in any shot), unused first,
+    // never on screen within 60 s; a text card is the last resort, not the first.
+    const filmPool = [];
+    const seenPool = new Set();
+    for (const q of plan) for (const x of q.ranked.slice(0, 6)) {
+      const id = String(x.c.id);
+      if (seenPool.has(id)) continue;
+      seenPool.add(id);
+      filmPool.push({ id, c: x.c, title: x.c.title, caption: x.c.caption, mediaType: x.c.mediaType, trusted: bankTrusted(x.c, filmTopic) || recordTrusted(x.c, filmTopic), total: x.total });
+    }
+    const poolHit = fillFromPool({ sentence: `${s.sentence ?? ""} ${s.heard ?? ""}`, queries: s.queries ?? [], start: s.start }, filmPool, { usedAt: heldAt, windowSeconds: 60, limit: REPEAT_RULE.limit });
+    if (poolHit) {
+      const hit = filmPool.find((f) => f.id === poolHit.id);
+      const pc = /** @type {any} */ (hit?.c);
+      const pPick = pc.licence ? { ...pc, kind: pc.mediaType } : toPick(pc);
+      delete pPick.rights; delete pPick.mediaType; delete pPick.layer;
+      s.pick = pPick;
+      s.status = "found"; s.review = "film-pool"; s.held = false;
+      chosen[i] = { c: pc, total: 0, score: {}, phash: null, col: null, scale: null, sequence: null };
+      usedIds.add(poolHit.id);
+      noteUse(poolHit.id, s.start);
+      log(`Held-ladder (b2): ${s.id} takes the on-topic picture ${poolHit.id} the film found elsewhere.`);
+      continue;
+    }
     // (c): the pre-eyes pick, if it names the event or place.
     const beforePick = beforePickOf.get(`${s.scene}-${s.shot}`);
     if (beforePick && (aboutNames(beforePick, s.names ?? []) || bankTrusted(beforePick, filmTopic))) {
@@ -1441,13 +1493,13 @@ export async function rerankRun(o) {
       continue;
     }
     // (e): only then the least-used strong pick, inside the repeat rule.
-    const near = heldFrom(strong.map((x) => ({ id: String(x.s.pick?.id), start: x.s.start, x })), s.start, { uses: (id) => (heldAt.get(id) ?? []).length, blocked: (id, at) => (heldAt.get(id) ?? []).some((t) => Math.abs(t - at) < REPEAT_WINDOW_SECONDS) });
+    const near = heldStrong(strong, s.start, { uses: (id) => (heldAt.get(id) ?? []).length, blocked: (id, at) => (heldAt.get(id) ?? []).some((t) => Math.abs(t - at) < REPEAT_WINDOW_SECONDS) });
     if (near && (heldAt.get(String(near.s.pick?.id)) ?? []).length < REPEAT_RULE.limit) {
       noteUse(String(near.s.pick?.id), s.start);
       s.pick = { .../** @type {any} */ (near.s.pick) };
       s.status = "found"; s.review = "held"; s.held = true; s.reused = near.s.pick?.id;
       s.why = { by: "held: no picture fits this shot, the nearest strong pick is held", provider: near.s.pick?.source ?? null };
-      chosen[i] = near;
+      chosen[i] = near.pick;
       log(`Held: ${s.id} found nothing relevant for ${(s.names ?? []).slice(0, 2).join(" / ")}; it holds ${near.s.id}.`);
       continue;
     }
@@ -1512,7 +1564,7 @@ export async function rerankRun(o) {
   // marked gap or a card, never an unrelated photo). The plan files say so, so the renderer draws a card.
   const gaps = plan.filter((p, i) => !chosen[i] && p.s.heard && p.s.review !== "held").map((p) => ({ scene: p.s.scene, shot: p.s.shot, text: p.s.heard }));
   if (gaps.length) {
-    const s5 = join(o.run, "s5-C1.md");
+    const s5 = join(o.run, `s5-${chapter}.md`);
     if (existsSync(s5)) await writeFile(s5, markGaps(await readFile(s5, "utf8"), gaps));
     if (shotPlan?.shots) {
       for (const g of gaps) { const x = shotPlan.shots.find((/** @type {any} */ y) => y.id === `${g.scene}-${g.shot}`); if (x) { x.type = "kinetic-type"; x.subject = cardText(g.text); x.gap = "no picture showed the line"; } }
@@ -1550,8 +1602,52 @@ export async function rerankRun(o) {
   const { matched, held: heldCount, share: matchShare, worst5 } = sum;
   await writeFile(join(o.run, "match-score.json"), JSON.stringify({ shots: sum.shots, matched, held: heldCount, share: matchShare, floor: sum.floor, ok: sum.ok, worst5, rows: matchRows }, null, 1));
   log(`match: ${matched} of ${matchRows.length} shots show their words (${matchShare}%), ${heldCount} held, worst 5: ${worst5.join(", ")}`);
+  // M3/M6 evidence, film-wide: every chapter's media file is read back and the whole film is judged
+  // against its own plan (engine/src/media-evidence.mjs, filmEvidence). Rows are grouped into the
+  // chapter their scene belongs to, so a film-wide shot plan cannot hide one chapter's pictures in
+  // another's file. The file is rebuilt from every media-C*.json on disk in a fixed order: earlier
+  // chapters are never overwritten, and building it twice gives the same answer.
+  const historicOfShot = new Map(plan.map((/** @type {any} */ p) => [`${p.s.scene}-${p.s.shot}`, Boolean(p.historic)]));
+  for (const m of media.shots ?? []) m.evidence = shotEvidence(m, { chapter: media.chapter ?? chapter, historic: historicOfShot.get(`${m.scene}-${m.shot}`) ?? false });
+  const chaptersPlan = await readJsonOr(join(o.run, "s3-chapters.json"), []);
+  const chapters = Array.isArray(chaptersPlan) ? chaptersPlan : [];
+  const shotPlanForEvidence = await readJsonOr(join(o.run, "shots.json"), null);
+  /** @type {Map<string, any>} */
+  const mediaDocs = new Map();
+  /** @type {string[]} */
+  const fileConflicts = [];
+  /** @type {string[]} */
+  let mediaFilesOnDisk = [];
+  try { mediaFilesOnDisk = (await readdir(o.run)).filter((f) => /^media-C\d+\.json$/.test(f)).sort(); } catch { mediaFilesOnDisk = []; }
+  for (const f of mediaFilesOnDisk) {
+    if (f === `media-${chapter}.json`) continue; // this chapter was just written in memory
+    const doc = await readJsonOr(join(o.run, f), null);
+    const claimed = String(doc?.chapter ?? f.replace(/^media-/, "").replace(/\.json$/, ""));
+    if (!doc) { fileConflicts.push(`${f} cannot be read`); mediaDocs.set(claimed, null); continue; }
+    if (mediaDocs.has(claimed) && mediaDocs.get(claimed) !== null && mediaDocs.get(claimed) !== doc) fileConflicts.push(`${f} and another file both claim ${claimed}`);
+    mediaDocs.set(claimed, doc);
+  }
+  mediaDocs.set(chapter, media);
+  /** @type {Record<string, any>} */
+  const evidenceMedia = {};
+  for (const [id, doc] of mediaDocs) {
+    const rows = Array.isArray(doc?.shots) ? doc.shots : null;
+    if (!(id in evidenceMedia)) evidenceMedia[id] = rows ? { chapter: id, shots: [] } : null;
+    for (const row of rows ?? []) {
+      const where = chapterOfScene(row?.scene, chapters) ?? id;
+      if (!evidenceMedia[where]) evidenceMedia[where] = { chapter: where, shots: [] };
+      evidenceMedia[where].shots.push(row);
+    }
+  }
+  const proof = filmEvidence({ chapters, shotPlan: shotPlanForEvidence, media: evidenceMedia });
+  for (const why of fileConflicts) proof.findings.push({ code: "evidence.fileConflict", cause: "incomplete", why });
+  const blockedByFiles = fileConflicts.length > 0;
+  const status = blockedByFiles && proof.status !== "FAIL" ? "BLOCKED" : blockedByFiles ? "BLOCKED" : proof.status;
+  await writeFile(join(o.run, "media-evidence.json"), JSON.stringify({ at: new Date().toISOString(), film: String(o.topic ?? beatsFile.topic ?? ""), status, totals: proof.totals, byChapter: proof.byChapter, plan: proof.plan, findings: proof.findings, lines: proof.lines, shots: proof.shots }, null, 1));
+  summary.evidence = { ...proof.totals, status };
+  log(`Evidence: ${status}; ${proof.totals.verified} of ${proof.totals.placed} placed shot(s) verified across ${Object.keys(proof.byChapter).length} chapter(s); ${proof.totals.expected} required picture shot(s), ${proof.totals.missingRecords} with no record, ${proof.totals.duplicate} duplicated, ${proof.totals.unplanned} unplanned; ${proof.totals.unreviewed} unreviewed, ${proof.totals.rejected} refused by their own critic, ${proof.totals.notFree + proof.totals.rightsIncomplete} with an incomplete licence record, ${proof.totals.eraMismatch} era mismatch, ${proof.totals.eraUnknown} era not measured, ${proof.totals.placeUnknown} place not measured.`);
   await writeFile(mediaPath, JSON.stringify(media, null, 1));
-  await writeFile(join(o.run, "rank-C1.json"), JSON.stringify({ summary, shots: report }, null, 1));
+  await writeFile(join(o.run, `rank-${chapter}.json`), JSON.stringify({ summary, shots: report }, null, 1));
   log(`Eyes: ${summary.picked}/${summary.shots} shots chosen from ${summary.candidates.total} looked-at candidates (${summary.candidates.perShotMin}-${summary.candidates.perShotMax} per shot; ${summary.candidates.found} found, ${summary.candidates.dropped} refused before a download); ${summary.textDecided} decided by their own words without a look; video ${summary.video}/${summary.picked}; ${summary.flaggedOff} still look off-world; ${summary.images.unseen} thumbnails could not be fetched; ${summary.seconds.total} s (search ${summary.seconds.search} s, download ${summary.seconds.fetch ?? "-"} s, embed ${summary.seconds.embed ?? "-"} s, seeing ${summary.seconds.see} s).`);
   if (summary.critic) log(`Critic: ${summary.critic.shotsAsked} shot questions by words, ${summary.critic.looked} looks by eye; ${summary.critic.firstRoundMisses} shots sent back (${summary.critic.repicked} re-picks); now ${summary.critic.fits} fit, ${summary.critic.misses} still miss, ${summary.critic.unknown} not judged (${summary.seconds.look} s).`);
   log(`Cut: colour change between neighbours ${summary.sequence.colourDistanceMean ?? "-"} (0 = one colour, 1 = a new world); scale changes on ${summary.sequence.scaleVariety ?? "-"} of neighbouring pairs; ${summary.sequence.eraMismatch} pick(s) broke a historical scene.`);
@@ -1597,7 +1693,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   // Mistral), not one model on one key: see worker/vision-pool.mjs. Vision is on unless ZUPONA_VISION=off.
   const eyes = String(process.env.ZUPONA_VISION ?? "on").toLowerCase() !== "off" ? visionPoolFromEnv(process.env, { log: (line) => console.log(`- ${line}`) }) : null;
   if (eyes) console.log(`- Eyes: ${eyes.order.join(" -> ")}`);
-  rerankRun({ run: a.run, python: typeof a.python === "string" ? a.python : undefined, sheet: a.sheet === true, shard: typeof a.shard === "string" ? a.shard : undefined, brain: groq ? groqModel({ apiKey: groq }) : null, look: eyes ? eyes.look : groq ? groqLook({ apiKey: groq }) : null, eyes, topic: typeof a.topic === "string" ? a.topic : undefined, illustrate }).catch((e) => {
+  rerankRun({ run: a.run, chapter: typeof a.chapter === "string" ? a.chapter : undefined, python: typeof a.python === "string" ? a.python : undefined, sheet: a.sheet === true, shard: typeof a.shard === "string" ? a.shard : undefined, brain: groq ? groqModel({ apiKey: groq }) : null, look: eyes ? eyes.look : groq ? groqLook({ apiKey: groq }) : null, eyes, topic: typeof a.topic === "string" ? a.topic : undefined, illustrate }).catch((e) => {
     // The plan's own picks stay: the film is never stopped by the eyes.
     console.log(`::warning::The eyes could not rank the pictures (${String(e?.message ?? e).slice(0, 700)}); the plan's picks stay.`);
   });

@@ -18,6 +18,8 @@
  */
 import { joinSplitNumbers, keyNumbers, rankTitles, smallCause, stamp, thumbnailBriefs } from "./packaging.mjs";
 import { titleFormulas } from "./reference-prior.mjs";
+import { headingFallback, validHeading } from "./chapter-headings.mjs";
+import { endScreen, pairCheck, titleShortlist, PACK } from "./packaging-plus.mjs";
 
 /** Squad 10's numbers, once. */
 export const KIT = Object.freeze({
@@ -132,7 +134,7 @@ export function rankedTitles(o) {
  * @param {{ sections?: { start: number, opening?: string, keywords?: string[] }[] }} structure
  * @param {{ start: number, end: number }[]} scenes
  * @param {number} durationSeconds
- * @param {{ minutesPerChapter?: number | null }} [o] the craft ledger's measured chapter cadence: the minimum gap between turns is the winners' own (never under the house gap, so it can only tighten, never loosen).
+ * @param {{ minutesPerChapter?: number | null, headings?: Record<string, string> | null, entities?: string[], topic?: string }} [o] `headings`: written headings by rounded start second (askHeadings); the craft ledger's measured chapter cadence: the minimum gap between turns is the winners' own (never under the house gap, so it can only tighten, never loosen).
  */
 export function chaptersFor(structure, scenes, durationSeconds, o = {}) {
   const total = Number(durationSeconds) || (scenes.length ? Number(scenes[scenes.length - 1].end) : 0);
@@ -140,6 +142,7 @@ export function chaptersFor(structure, scenes, durationSeconds, o = {}) {
   const gap = cadence > 0 ? Math.max(KIT.chapterGap, Math.round(cadence * 60)) : KIT.chapterGap;
   /** @type {{ at: number, stamp: string, title: string }[]} */
   const chapters = [];
+  const used = new Set();
   const sections = (structure?.sections ?? []).filter((s) => Number.isFinite(s.start));
   for (const s of sections) {
     if (chapters.length >= KIT.chapterMax) break;
@@ -148,7 +151,10 @@ export function chaptersFor(structure, scenes, durationSeconds, o = {}) {
     if (total && at >= total - gap) continue;
     const raw = String(s.opening || (s.keywords ?? []).join(" ") || "").replace(/[.!?…]+$/, "").trim();
     if (!raw) continue;
-    chapters.push({ at, stamp: stamp(at), title: clip(raw.charAt(0).toUpperCase() + raw.slice(1), KIT.chapterMaxLabel) });
+    // Written headings (engine/src/chapter-headings.mjs): the brain's when it follows the rule, else built from the part's own words; never a first-sentence clip.
+    const given = o.headings?.[String(Math.round(Number(s.start)))];
+    const title = validHeading(given) ? String(given).trim() : headingFallback(raw, { entities: o.entities, topic: o.topic, hook: chapters.length === 0, used });
+    chapters.push({ at, stamp: stamp(at), title });
   }
   const usable = chapters.length >= KIT.chapterMin;
   return { chapters: usable ? chapters : [], all: chapters, usable, total };
@@ -202,7 +208,7 @@ export function pinnedComment(topic, entities) {
 /**
  * The description: two hook lines, a summary, the chapters, the sources by domain and title, the
  * attribution, the AI disclosure and the client's call to action slot.
- * @param {{ hook: { line1: string, line2: string }, chapters: { stamp: string, title: string }[], sources?: { title?: string, url?: string, domain?: string, licence?: string }[], music?: { title?: string, creator?: string, licence?: string, attribution?: string }[], aiDisclosure?: boolean, cta?: string, advice?: string[] }} o
+ * @param {{ hook: { line1: string, line2: string }, chapters: { stamp: string, title: string }[], sources?: { title?: string, url?: string, domain?: string, licence?: string }[], music?: { title?: string, creator?: string, licence?: string, attribution?: string }[], aiDisclosure?: boolean, aiIllustrations?: number, cta?: string, advice?: string[] }} o
  */
 export function descriptionFor(o) {
   /** @type {string[]} */
@@ -228,7 +234,8 @@ export function descriptionFor(o) {
     lines.push("");
   }
   lines.push("Pictures: free-licence archives, each credited in the film's report (CC BY items were modified where the grade and the cut changed them).");
-  if (o.aiDisclosure) lines.push("", "This film's voice is the owner's own recording; pictures are archival. Any synthetic element is labelled.");
+  if ((o.aiIllustrations ?? 0) > 0) lines.push("", `Altered or synthetic content: ${o.aiIllustrations} illustration shot(s) in this film are AI-generated reconstructions, not archival photographs. The voice is the owner's own recording.`);
+  else if (o.aiDisclosure) lines.push("", "This film's voice is the owner's own recording; pictures are archival. Any synthetic element is labelled.");
   if (o.cta) lines.push("", clip(o.cta, 200));
   for (const a of o.advice ?? []) lines.push("", a);
   return lines.join("\n").replace(/\n{3,}/g, "\n\n").trim();
@@ -297,8 +304,8 @@ export function pairTitles(titles, thumbnails) {
  *   sources?: { title?: string, url?: string, domain?: string, licence?: string }[],
  *   music?: { title?: string, creator?: string, licence?: string, attribution?: string }[],
  *   thumbWords?: string[], titleForThumbs?: string, thumbnailBriefs?: any[], cta?: string,
- *   advice?: string[], aiDisclosure?: boolean, educational?: boolean, medical?: boolean, sponsoredBy?: string,
- *   formulas?: Record<string, number> | null, minutesPerChapter?: number | null,
+ *   advice?: string[], aiDisclosure?: boolean, aiIllustrations?: number, educational?: boolean, medical?: boolean, sponsoredBy?: string,
+ *   formulas?: Record<string, number> | null, minutesPerChapter?: number | null, headings?: Record<string, string> | null, market?: any,
  * }} o `formulas` and `minutesPerChapter` are the craft ledger's targets (CRAFT_TARGETS): the winners' title
  * patterns and their chapter cadence, so the upload follows the niche's best films instead of a guess.
  */
@@ -309,7 +316,7 @@ export function uploadKit(o) {
   const opening = o.opening ?? scenes.filter((s) => s.start < KIT.contractSeconds).map((s) => s.narration).join(" ");
   const said = scenes.map((s) => s.narration).join(" ");
   const ranked = rankedTitles({ candidates: [...(o.candidates ?? []), ...factTitles({ topic, narration: said })], topic, opening, stake: o.stake, narration: scenes.map((s) => s.narration).join(" "), invented: o.invented, named: o.named, formulas: o.formulas });
-  const { chapters, usable } = chaptersFor(o.structure, scenes, total, { minutesPerChapter: o.minutesPerChapter });
+  const { chapters, usable } = chaptersFor(o.structure, scenes, total, { minutesPerChapter: o.minutesPerChapter, headings: o.headings, topic, entities: (o.structure?.entities ?? []).map((/** @type {any} */ e) => String(e?.name ?? e)) });
   const { tags, hashtags } = tagsFor(topic, o.structure?.entities ?? [], scenes.map((s) => s.narration).join(" "));
   const pinned = pinnedComment(topic, o.structure?.entities ?? []);
   const rehook = midFilmRehook(scenes, total);
@@ -321,9 +328,15 @@ export function uploadKit(o) {
   if (o.educational) advice.push("শিক্ষামূলক, বিনিয়োগ পরামর্শ নয় / educational, not investment advice");
   if (o.medical) advice.push("চিকিৎসা পরামর্শ নয় / not medical advice");
   if (o.sponsoredBy) advice.push(`Sponsored by ${o.sponsoredBy} (paid promotion) — on screen within the first 30 s.`);
-  const title = ranked.titles[0] ?? clip(topic, KIT.titleMaxChars);
-  const thumbnails = o.thumbnailBriefs ?? thumbnailBriefs({ words: o.thumbWords ?? [], title, topic, narration: scenes.map((s) => s.narration).join(" ") });
-  const description = descriptionFor({ hook, chapters, sources: o.sources, music: o.music, aiDisclosure: o.aiDisclosure !== false, cta: o.cta, advice });
+  // The niche market ledger (engine/data/niche-market.json): five titles of at most 60 characters, ordered by the winners' patterns.
+  const shortlist = o.market ? titleShortlist([...ranked.titles, ...(o.candidates ?? []), ...factTitles({ topic, narration: said })], o.market, { stake: o.stake, opening, check: titleCheck }) : null;
+  const thumbnails = o.thumbnailBriefs ?? thumbnailBriefs({ words: o.thumbWords ?? [], title: shortlist?.titles[0]?.title ?? ranked.titles[0] ?? topic, topic, narration: scenes.map((s) => s.narration).join(" ") });
+  // The title that repeats the fewest thumbnail words wins among the passing five (the ledger's order breaks ties).
+  const cleanest = shortlist?.titles.map((t, i) => ({ t, i, bad: pairCheck(t.title, thumbnails).rows.filter((r) => !r.ok).length })).sort((a, b) => a.bad - b.bad || a.i - b.i)[0];
+  const title = cleanest?.t.title ?? ranked.titles[0] ?? clip(topic, KIT.titleMaxChars);
+  const ending = o.market ? endScreen({ durationSeconds: total, topic, market: o.market }) : null;
+  const description0 = descriptionFor({ hook, chapters, sources: o.sources, music: o.music, aiDisclosure: o.aiDisclosure !== false, aiIllustrations: o.aiIllustrations, cta: o.cta, advice });
+  const description = ending?.descriptionLine ? `${description0}\n\n${ending.descriptionLine}` : description0;
   const contract = titleContract(title, opening);
   const checks = [
     { code: "titles-ranked", ok: ranked.titles.length > 0, detail: `${ranked.titles.length} passing titles` },
@@ -337,8 +350,14 @@ export function uploadKit(o) {
     { code: "description-sources", ok: (o.sources ?? []).length > 0 || true, detail: `${(o.sources ?? []).length} sources credited` },
     { code: "thumbnails-three", ok: thumbnails.length === 3, detail: `${thumbnails.length} briefs` },
   ];
-  const pairs = pairTitles(ranked.titles, thumbnails);
-  return { title, titles: ranked.titles, ranked: ranked.titles, refusedTitles: ranked.refused, contract, description, chapters, midFilmRehook: rehook, tags, hashtags, pinnedComment: pinned.text, thumbnails, pairs, advice, checks, ok: checks.every((c) => c.ok) };
+  const pairs = pairTitles(shortlist?.titles.length ? shortlist.titles.map((t) => t.title) : ranked.titles, thumbnails);
+  const pairChecks = o.market ? pairCheck(title, thumbnails, pairs) : null;
+  if (o.market) {
+    checks.push({ code: "title-60", ok: [...title].length <= PACK.titleMaxChars, detail: `${[...title].length} characters (limit ${PACK.titleMaxChars})` });
+    checks.push({ code: "shortlist-five", ok: (shortlist?.titles.length ?? 0) >= PACK.shortlist, detail: `${shortlist?.titles.length ?? 0} titles pass the rules and the 60-character cut` });
+    checks.push({ code: "thumbnail-not-title", ok: pairChecks?.ok === true, detail: pairChecks?.ok ? "no thumbnail repeats the title's words" : (pairChecks?.repeats ?? []).join("; ") });
+  }
+  return { shortlist: shortlist?.titles ?? [], endScreen: ending, pairChecks, title, titles: ranked.titles, ranked: ranked.titles, refusedTitles: ranked.refused, contract, description, chapters, midFilmRehook: rehook, tags, hashtags, pinnedComment: pinned.text, thumbnails, pairs, advice, aiIllustrations: Number(o.aiIllustrations) || 0, aiNote: Number(o.aiIllustrations) > 0 ? `${o.aiIllustrations} AI illustration shot(s): set "Altered or synthetic content" to Yes in YouTube Studio` : "", checks, ok: checks.every((c) => c.ok) };
 }
 
 /**
@@ -355,6 +374,10 @@ export function kitMarkdown(kit) {
     "## Title candidates (ranked)",
     ...kit.titles.map((t, k) => `${k + 1}. ${t}`),
     ...(kit.refusedTitles.length ? ["", "Refused by the rules:", ...kit.refusedTitles.map((r) => `- ${r.title} (${r.problems.join("; ")})`)] : []),
+    "",
+    ...((kit.shortlist ?? []).length ? ["", "## The five titles (60 characters or fewer, scored against the niche ledger)", ...kit.shortlist.map((/** @type {any} */ t, /** @type {number} */ k) => `${k + 1}. ${t.title} (${t.chars} chars, score ${t.score}: ${t.reasons.join("; ") || "no ledger pattern"})`)] : []),
+    ...(kit.endScreen ? ["", "## End screen", `- Starts at ${kit.endScreen.stamp} (last ${PACK.endScreenSeconds} s): ${kit.endScreen.elements.join(" + ")}`, ...(kit.endScreen.next ? [`- Next film: ${kit.endScreen.next.title} (${kit.endScreen.next.reason})`] : []), `- ${kit.endScreen.note}`] : []),
+    ...(kit.pairChecks ? ["", "## Title and thumbnail pair check", ...(kit.pairChecks.ok ? ["- No thumbnail repeats the title's words."] : kit.pairChecks.repeats.map((/** @type {string} */ r) => `- REPEAT: ${r}`))] : []),
     "",
     "## Description",
     "```", kit.description, "```",
@@ -379,6 +402,7 @@ export function kitMarkdown(kit) {
     "",
     "How to test: in YouTube Studio open the video, Details, Thumbnail, Test & Compare; add the three thumbnails above (one test, YouTube picks by watch time). / ইউটিউব স্টুডিওতে ভিডিও খুলুন, Details, Thumbnail, Test & Compare; উপরের তিনটি থাম্বনেইল দিন (একটি টেস্ট, ইউটিউব দেখার সময় দিয়ে বাছে)।",
     ...((kit.pairs ?? []).length ? ["", "Test each thumbnail with its title (the title says the claim, the thumbnail shows the object):", ...(kit.pairs ?? []).map((p) => `- ${p.thumbnail} "${p.words}" + ${p.title}`)] : []),
+    ...(kit.aiNote ? ["", "## YouTube disclosure", `- ${kit.aiNote}`] : []),
     ...(kit.advice.length ? ["", "## Advice in the description", ...kit.advice.map((a) => `- ${a}`)] : []),
     "",
     "## Checks",

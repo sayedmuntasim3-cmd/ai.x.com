@@ -25,13 +25,15 @@ import { execFile } from "node:child_process";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { promisify } from "node:util";
-import { BANK_TOPICS, DEFAULT_BANK_BASE_URL, assetOnTopic, bankIndexEntry, bankManifestUrl, bankFileUrl, bankIndexUrl, topicForQuery, MIN_PHOTO_WIDTH, MIN_VIDEO_HEIGHT } from "../engine/src/topic-banks.mjs";
+import { BANK_TOPICS, DEFAULT_BANK_BASE_URL, assetOnTopic, bankIndexEntry, bankManifestUrl, bankFileUrl, bankIndexUrl, topicForQuery, MIN_PHOTO_WIDTH, MIN_VIDEO_HEIGHT, bankSeedFromPack } from "../engine/src/topic-banks.mjs";
+import { REPORT_ARCHIVE, reportFigureAssets } from "../engine/src/archive-report.mjs";
 import { logoSource } from "../render/picture-taste.mjs";
 import {
   MAX_PICTURE_WIDTH, MAX_SOURCE_BYTES, MAX_UPLOAD_BYTES, archiveSmallFor, categoriesNameEvent, commonsThumbUrl, creditOf, cropImage, fitImage, http, net, parseDvids, parseDvidsAsset,
   parseEuropeana, parseIaFiles, parseIaSearch, parseLocResults, parseNara, parseSmithsonian, probeImage, stripTags, topicQueries, topicRelevant,
   parseCleveland, parseChroniclingAmerica, parseDigitalCommonwealth, parseDigitalNz, parseFlickr, parseNasaSvs, parseNypl, parseRijksRecord, parseWellcome,
 } from "./bank-sources.mjs";
+import { harvestOwnerLibrary } from "./owner-library-harvest.mjs";
 import { newspaperCrop, newspaperCropFilter, parseAltoHeadline } from "../engine/src/newspaper-shot.mjs";
 import { detectSceneCuts, firstSceneAfter } from "../render/clip-probe.mjs";
 
@@ -45,6 +47,8 @@ function args(argv) {
     const a = argv[i];
     if (a === "--topic") o.topic = argv[++i] ?? "";
     else if (a === "--match") o.match = argv[++i] ?? "";
+    else if (a === "--pack") o.pack = argv[++i] ?? "";
+    else if (a === "--seed-file") o.seedFile = argv[++i] ?? "";
     else if (a === "--limit") o.limit = Number(argv[++i]);
     else if (a === "--out") o.out = argv[++i] ?? "banks";
     else if (a === "--base") o.base = argv[++i] ?? o.base;
@@ -67,6 +71,7 @@ const HELP = `build-bank: harvest a topic's picture bank.
 
   --topic <id|all>     ${BANK_TOPICS.map((t) => t.id).join(", ")}
   --match "<text>"     the bank for a film's topic, by the event it names (a film calls it this way)
+  --pack <slug>        harvest a topic pack's own bank (engine/data/topic-packs/<slug>.json)
   --limit <n>          most assets kept per topic (default 400)
   --out <dir>          where the bank is written (default banks/)
   --base <url>         the studio origin for uploads and file URLs
@@ -587,6 +592,28 @@ export async function harvestInternetArchive(topic, o, stats) {
     await sleep(o.delayMs);
   }
   return found;
+}
+
+/**
+ * C1: the figures inside the topic's own investigation report. The Internet Archive scans a federal report and
+ * serves each page as an image; the scan's OCR names the pages that carry a numbered figure, and the report's own
+ * caption goes into the bank with the agency's credit. Public domain, no key, no search cost.
+ * @param {any} topic @param {any} o @param {any} stats
+ */
+export async function harvestReportArchive(topic, o, stats) {
+  const seed = REPORT_ARCHIVE[topic.id];
+  if (!seed) return [];
+  try {
+    const res = await http(`https://archive.org/download/${encodeURIComponent(seed.id)}/${encodeURIComponent(seed.id)}_djvu.xml`, {}, { timeoutMs: 120_000 });
+    if (!res.ok) { stats.errors.push(`report scan ${seed.id}: ${res.status}`); return []; }
+    const xml = await res.text();
+    const assets = reportFigureAssets(xml, seed, topic);
+    if (!assets.length) stats.errors.push(`report scan ${seed.id}: no figure caption found in the OCR`);
+    return assets;
+  } catch (error) {
+    stats.errors.push(`report scan ${seed.id}: ${error instanceof Error ? error.message : error}`);
+    return [];
+  }
 }
 
 /**
@@ -1157,6 +1184,8 @@ async function buildOne(o, topic) {
     for (const [name, fn] of MORE_ARCHIVES) await step(name, fn(topic, o, stats));
   }
   await step("stock", harvestStock(topic, o, stats));
+  // The owner's own Drive library (engine/data/owner-library.json): a folder that is not shared logs one line and is skipped.
+  await step("owner-library", harvestOwnerLibrary(topic, o, stats).catch((e) => { stats.errors.push(`owner library: ${e?.message ?? e}`); return []; }));
   // The topic's own official report (BIG-10 Part 1), resolved from the agency's landing page, plus any --report.pdf.
   const catalog = o.reports ? REPORT_CATALOG[topic.id] ?? [] : [];
   for (const entry of [...o.report.map((url) => ({ title: "", page: url })), ...catalog]) {
@@ -1164,6 +1193,8 @@ async function buildOne(o, topic) {
     if (!pdfUrl) { stats.errors.push(`report ${entry.page}: no PDF link found on the page`); continue; }
     await step("report", harvestReport(topic, pdfUrl, o, stats, work, entry.title));
   }
+  // C1: the figures inside the topic's own scanned investigation report (public domain, page by page).
+  if (o.reports !== false) await step("report-figures", harvestReportArchive(topic, o, stats));
 
   // A topic whose name others share (engine/src/topic-banks.mjs mustSay): only its own pictures are kept.
   const before = harvested.length;
@@ -1183,7 +1214,7 @@ async function buildOne(o, topic) {
       if (byHash.has(a.sha1)) { stats.refusedDuplicate += 1; continue; }
       byHash.set(a.sha1, a);
     }
-    if (titleKey && byTitle.has(titleKey)) { stats.refusedDuplicate += 1; continue; }
+    if (titleKey && byTitle.has(titleKey) && a.library !== "owner") { stats.refusedDuplicate += 1; continue; }
     if (titleKey) byTitle.add(titleKey);
     if (o.source && a.source !== o.source) { stats.refusedKind += 1; continue; }
     unique.push(a);
@@ -1311,7 +1342,39 @@ async function main() {
     if (!o.topic) process.exitCode = 1;
     return;
   }
-  const list = o.topic === "all" ? BANK_TOPICS : BANK_TOPICS.filter((t) => t.id === o.topic);
+  // C1: a topic pack is the unit the owner writes, so a pack can be harvested directly. A pack the seed list
+  // does not know yet becomes a seed from its own fields, so a new subject needs no code before its bank exists.
+  const seeds = [...BANK_TOPICS];
+  if (o.pack) {
+    try {
+      const pack = JSON.parse(await readFile(join("engine", "data", "topic-packs", `${String(o.pack).replace(/\.json$/, "")}.json`), "utf8"));
+      o.topic = String(pack.slug ?? pack.topic ?? o.pack);
+      const seed = seeds.find((t) => t.id === o.topic) ?? bankSeedFromPack(pack);
+      if (!seeds.some((t) => t.id === seed.id)) seeds.push(seed);
+    } catch (error) {
+      console.error(`No topic pack "${o.pack}": ${error instanceof Error ? error.message : error}`);
+      process.exitCode = 1;
+      return;
+    }
+  }
+  // D1: "all" also covers every topic pack (a pack the seed list does not know yet becomes a seed from its own fields).
+  if (o.topic === "all") {
+    try {
+      for (const f of (await readdir(join("engine", "data", "topic-packs"))).filter((n) => n.endsWith(".json") && n !== "index.json")) {
+        const seed = bankSeedFromPack(JSON.parse(await readFile(join("engine", "data", "topic-packs", f), "utf8")));
+        if (seed.id && !seeds.some((t) => t.id === seed.id || t.aliases?.includes(seed.id))) seeds.push(seed);
+      }
+    } catch { /* the built-in seeds still run */ }
+  }
+  // D1: a seed file (made from a film's own script, engine/src/bank-seed-auto.mjs) is a topic the list does not know yet.
+  if (o.seedFile) {
+    try {
+      const seed = JSON.parse(await readFile(o.seedFile, "utf8"));
+      if (!seeds.some((t) => t.id === seed.id)) seeds.push(seed);
+      o.topic = o.topic || seed.id;
+    } catch (error) { console.error(`No seed file "${o.seedFile}": ${error instanceof Error ? error.message : error}`); process.exitCode = 1; return; }
+  }
+  const list = o.topic === "all" ? seeds : seeds.filter((t) => t.id === o.topic);
   if (!list.length) { console.error(`No topic "${o.topic}".\n${HELP}`); process.exitCode = 1; return; }
   await mkdir(o.out, { recursive: true });
   /** @type {any[]} */

@@ -523,6 +523,22 @@ test("throttling archives get one download at a time; other hosts run together; 
   assert.equal(retryAfterSeconds("soon"), null);
 });
 
+test("M4: a download is streamed with a size cap, and an error page is not a picture", async () => {
+  const { notMediaType, streamToFile } = await import("./render-film.mjs");
+  assert.equal(notMediaType("text/html; charset=utf-8"), "text/html");
+  assert.equal(notMediaType("application/json"), "application/json");
+  assert.equal(notMediaType("image/jpeg"), "");
+  assert.equal(notMediaType("video/mp4"), "");
+  assert.equal(notMediaType(null), "");
+  const dir = mkdtempSync(join(tmpdir(), "m4-"));
+  const body = (n) => new Response(new ReadableStream({ start(c) { for (let i = 0; i < n; i += 1) c.enqueue(new Uint8Array(1000)); c.close(); } }));
+  assert.equal(await streamToFile(body(5), join(dir, "ok.bin"), 10_000), 5000);
+  assert.ok(existsSync(join(dir, "ok.bin")));
+  await assert.rejects(streamToFile(body(50), join(dir, "big.bin"), 10_000), /over the/);
+  assert.equal(existsSync(join(dir, "big.bin")), false, "an over-size file is removed");
+  rmSync(dir, { recursive: true, force: true });
+});
+
 test("parts are runs of whole shots, about equal in frames, covering the film once", () => {
   const video = [30, 30, 60, 15, 45, 90, 30, 30].map((frames) => ({ frames }));
   for (const count of [1, 2, 3, 5, 8, 12]) {
@@ -623,4 +639,65 @@ test("a master off -14 LUFS gets one exact gain step; within 0.5 LU it is left a
     assert.ok(Math.abs(/** @type {number} */ (after.integratedLufs) + 14) <= 0.5, `corrected to -14 within 0.5 LU (${after.integratedLufs})`);
     assert.ok(/** @type {number} */ (after.truePeakDbtp) <= -1, `true peak at most -1 dBTP (${after.truePeakDbtp})`);
   } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test("the plan job writes the one plan (the repaired timeline) and draws no frame", { skip: !hasFfmpeg && "ffmpeg is not installed" }, async () => {
+  const dir = mkdtempSync(join(tmpdir(), "zupona-plan-"));
+  try {
+    const still = join(dir, "mill.jpg");
+    await run("ffmpeg", ["-v", "error", "-f", "lavfi", "-i", "testsrc=s=320x180", "-frames:v", "1", still]);
+    // One picture that is there, one whose file is gone: the plan job must repair the second one exactly once and write it.
+    /** @returns {any} */
+    const plan = () => ({
+      width: 160, height: 90, fps: 10, durationSeconds: 4, frames: 40,
+      video: [
+        { id: "S1-1", scene: "S1", shot: 1, start: 0, end: 2, frames: 20, type: "clip", url: still, sourcePageUrl: null, licence: "Public domain", motion: "push", text: "", title: "", chip: "", brief: "the mill", still: true },
+        { id: "S1-2", scene: "S1", shot: 2, start: 2, end: 4, frames: 20, type: "clip", url: join(dir, "gone.jpg"), sourcePageUrl: null, licence: "Public domain", motion: "push", text: "the wheel has stopped", title: "", chip: "", brief: "the mill", still: true },
+      ],
+      narration: [{ scene: "S1", text: "The mill at dawn, the wheel has stopped." }], captions: [{ start: 0, end: 4, text: "The mill at dawn, the wheel has stopped." }], music: [], sfx: [],
+      look: "documentary", notes: [], stats: { clips: 2, cards: 0, black: 0, scenes: 1 },
+    });
+    const planFile = join(dir, "plan", "film.timeline.json");
+    const out = join(dir, "film.mp4");
+    const report = await renderFilm({ timeline: plan(), planFile, guard: true, workDir: join(dir, "work"), outFile: out, fetchClip: async (url) => { if (String(url).includes("gone")) throw new Error("HTTP 404"); return still; }, concurrency: 1 });
+    assert.equal(existsSync(planFile), true, "the plan job writes the plan");
+    assert.equal(existsSync(out), false, "the plan job draws nothing");
+    const saved = JSON.parse(readFileSync(planFile, "utf8"));
+    assert.deepEqual(saved.video.map((/** @type {any} */ v) => v.id), ["S1-1", "S1-2"], "the plan keeps every shot");
+    assert.equal(saved.video[0].type, "clip");
+    assert.notEqual(saved.video[1].url, join(dir, "gone.jpg"), `the picture that is gone was repaired once, in the plan: ${JSON.stringify(saved.video[1])}`);
+    assert.equal(report.shots, 2);
+    assert.ok(report.blankShots, "the plan records the repair it made");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("a canonical plan is not repaired a second time: a part and the join render the timeline the plan wrote", { skip: !hasFfmpeg && "ffmpeg is not installed" }, async () => {
+  const dir = mkdtempSync(join(tmpdir(), "zupona-canonical-"));
+  try {
+    const clip = join(dir, "clip.mp4");
+    await run("ffmpeg", ["-v", "error", "-f", "lavfi", "-i", "testsrc=s=320x180:r=10:d=2", "-pix_fmt", "yuv420p", clip]);
+    /** @returns {any} one 2 s picture, one empty card that the guard would fill from the picture's own bank */
+    const plan = () => ({
+      width: 160, height: 90, fps: 10, durationSeconds: 4, frames: 40,
+      video: [
+        { id: "S1-1", scene: "S1", shot: 1, start: 0, end: 2, frames: 20, type: "clip", url: "https://pictures.example/mill.jpg", sourcePageUrl: "https://archive.example/mill", licence: "Public domain", motion: "push", text: "", title: "", chip: "", brief: "the mill", still: true, sourceTitle: "The mill at dawn" },
+        { id: "S1-2", scene: "S1", shot: 2, start: 2, end: 4, frames: 20, type: "card", url: null, sourcePageUrl: null, licence: null, motion: "none", text: "the wheel has stopped", title: "", chip: "", brief: "the mill" },
+      ],
+      narration: [], captions: [{ start: 0, end: 4, text: "The mill at dawn, the wheel has stopped." }], music: [], sfx: [],
+      look: "documentary", notes: [], stats: { clips: 1, cards: 1, black: 0, scenes: 1 },
+    });
+    const empty = async (canonical) => {
+      const timeline = plan();
+      await renderFilm({ timeline, canonical, workDir: join(dir, "work-" + (canonical ? "plan" : "part")), outFile: join(dir, (canonical ? "plan" : "part") + ".mp4"), fetchClip: async () => clip, concurrency: 1 });
+      return timeline.video.map((/** @type {any} */ v) => v.type);
+    };
+    // A part that builds its own plan repairs the empty card into the picture it already holds.
+    assert.deepEqual(await empty(false), ["clip", "clip"], "without a canonical plan the guard fills the card, as before");
+    // The part and the join that read the plan's own file must draw exactly what the plan says: no second repair, no filler.
+    assert.deepEqual(await empty(true), ["clip", "card"], "with the canonical plan the card stays the plan's card");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

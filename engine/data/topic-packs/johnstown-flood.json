@@ -1920,9 +1920,9 @@
     }
   ],
   "mapPoint": {
-    "label": "johnstown-flood",
-    "lat": 0,
-    "lon": 0
+    "label": "Johnstown, Pennsylvania",
+    "lat": 40.3267,
+    "lon": -78.922
   },
   "mechPreset": "overtopping",
   "threeDPreset": "overtopping",

@@ -54,7 +54,7 @@ export const VISION_MODELS_PER_PROVIDER = 3;
 const LIST_TTL_MS = 6 * 60 * 60 * 1000;
 
 /** Model ids that read pictures, by name. Used only to filter a provider's own list. */
-const VISION_NAME = /vision|llama-?4|llava|qwen.*(vl|-vl)|scout|maverick|pixtral|gemma-?3|gpt-4o|gpt-4\.1|phi-4.*(multimodal|vision)|internvl|molmo|idefics|granite.*vision|gemini/i;
+const VISION_NAME = /vision|llama-?4|llava|qwen.*(vl|-vl)|qwen3\.8|scout|maverick|pixtral|gemma-?3|gpt-4o|gpt-4\.1|phi-4.*(multimodal|vision)|internvl|molmo|idefics|granite.*vision|gemini/i;
 
 /** Model ids that are not chat-with-a-picture even though their family matches. */
 const NOT_VISION = /embed|tts|whisper|audio|rerank|moderation|image-generation|dall-e|stable-diffusion|flux|guard|aqa|live|veo|imagen|nano-banana|computer-use|search|-image(-|$)|image-generation|image-preview|robotics|deep-research|learnlm|gemma/i;

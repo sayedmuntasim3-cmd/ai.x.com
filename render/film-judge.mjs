@@ -18,6 +18,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSyn
 import { basename, dirname, join } from "node:path";
 import { parseArgs } from "node:util";
 import { CRAFT_TARGETS } from "../engine/src/craft-targets.mjs";
+import { runFrameJudge } from "./frame-judge.mjs";
 import { JUDGE_MODELS, JUDGE_PROMPT, JUDGE_SCHEMA, judgeFilm } from "../engine/src/film-judge.mjs";
 import { validateWatch } from "../engine/src/youtube-watch.mjs";
 import { run } from "./render-film.mjs";
@@ -200,11 +201,14 @@ async function main() {
     args: process.argv.slice(2),
     options: {
       film: { type: "string" }, report: { type: "string" }, out: { type: "string" }, sheet: { type: "string" },
-      site: { type: "string" }, id: { type: "string" }, ticket: { type: "string" }, ffmpeg: { type: "string" }, "no-upload": { type: "boolean" },
+      site: { type: "string" }, id: { type: "string" }, ticket: { type: "string" }, run: { type: "string" }, ffmpeg: { type: "string" }, "no-upload": { type: "boolean" },
     },
   });
   if (!values.film) { console.error("Usage: node render/film-judge.mjs --film out/film.mp4 [--report out/film.report.json] [--out out/film.judge] [--sheet out/film.sheet-C1.jpg] [--site SITE --id ID --ticket T]"); process.exit(2); }
   const outBase = values.out ?? values.film.replace(/\.mp4$/i, ".judge");
+  // W14: the frame judge needs no key and no model, so it runs first and whatever Gemini does after; it never stops the film.
+  try { await runFrameJudge({ film: values.film, run: values.run ?? "run", site: values.site, id: values.id, ticket: values.ticket }); }
+  catch (e) { console.log(`::warning::The frame judge did not run: ${String(/** @type {any} */ (e)?.message ?? e).slice(0, 200)}. The film is unaffected.`); }
   mkdirSync(dirname(outBase), { recursive: true });
   /** A written reason is better than a silent failure: the film is unaffected either way. */
   const skip = async (/** @type {string} */ why) => {

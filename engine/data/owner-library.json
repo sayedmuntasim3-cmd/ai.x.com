@@ -1,0 +1,12 @@
+{
+  "note": "The owner's own picture library in Google Drive: one folder per niche category, each shared as 'Anyone with the link: Viewer'. Add a category = add a block here; no code changes. A topic seed may name its own `libraryCategories`; otherwise `defaultCategories` apply.",
+  "defaultCategories": ["engineering-disasters", "engineering"],
+  "aiNamePattern": "^Meta[_ -]?AI[_ -]",
+  "maxPerFolder": 400,
+  "maxFileBytes": 15000000,
+  "categories": {
+    "engineering-disasters": { "label": "Engineering Disasters", "folders": ["1QyqWAWABNgkocxK4oPDHSKcQB3dS6fRi"] },
+    "engineering": { "label": "Engineering", "folders": ["1nPGsY92uEIV_GmYE4Q6YtSeKIecoQSJ6"] }
+  },
+  "vocabulary": ["bridge collapse", "suspension bridge", "steel truss", "walkway", "atrium", "hotel lobby", "concrete failure", "crack in concrete", "steel beam", "bolt and connection", "construction site", "crane", "scaffolding", "dam", "dam failure", "flood", "oil rig", "offshore platform", "refinery fire", "explosion", "fire and smoke", "rescue workers", "emergency responders", "ambulance", "rubble", "collapsed building", "skyscraper", "tower", "tunnel", "ship", "container ship", "train", "railway", "aircraft", "rocket launch", "space shuttle", "nuclear power plant", "reactor", "pipeline", "gas leak", "mine", "factory", "control room", "engineer at desk", "blueprints", "technical drawing", "cross-section diagram", "stress and load arrows", "investigation team", "courtroom", "memorial", "city street", "night scene", "storm", "earthquake damage", "welding", "machinery", "water", "bridge pier", "highway"]
+}
