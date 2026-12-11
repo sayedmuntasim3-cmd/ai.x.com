@@ -34,3 +34,22 @@ test("hold-out: 40 more labels written before the guard saw them (honest number 
   assert.equal(h.rows.length, 40);
   assert.ok(examQueries(h).accuracy >= 90);
 });
+
+import { examBlank } from "../src/agent-exam.mjs";
+import { edgeEnergy, isNearBlank } from "../src/blank-picture.mjs";
+
+test("eyes' picks: the blank-picture guard finds 8 of the 9 blank crops of the Hyatt film and flags no real picture", () => {
+  const set = JSON.parse(readFileSync(new URL("../data/agent-exam/blank-frames.json", import.meta.url), "utf8"));
+  const r = examBlank(set);
+  assert.equal(r.n, 63);
+  assert.ok(r.accuracy >= 95 && r.accuracy > r.before, JSON.stringify(r));
+  assert.equal(r.errors["wrongly-flagged"] ?? 0, 0);
+});
+
+test("edge energy: a flat grey frame is near blank, a ruled frame is not, a card is exempt", () => {
+  const flat = new Uint8Array(64 * 64).fill(200);
+  const lines = Uint8Array.from({ length: 64 * 64 }, (_, i) => ((i % 64) % 4 < 2 ? 40 : 220));
+  assert.ok(isNearBlank(edgeEnergy(flat, 64, 64)));
+  assert.ok(!isNearBlank(edgeEnergy(lines, 64, 64)));
+  assert.ok(!isNearBlank(0, "card"));
+});
