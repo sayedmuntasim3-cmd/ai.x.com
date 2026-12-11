@@ -501,6 +501,17 @@ export function topicForQuery(index, text) {
 }
 
 /**
+ * The topic's pictures as the renderer's fill list (run/topic-bank.json). `photo` marks a real photograph of the event (not a page or
+ * figure scanned from an investigation report, source "report-archive"): the fill prefers photographs and opens the film on one.
+ * @param {any[]} assets manifest assets, already filtered @param {string} topicId
+ */
+export function bankFillList(assets, topicId) {
+  return (assets ?? []).map((a) => ({ a, r: bankMediaResult(a, { topic: topicId }) }))
+    .filter(({ r }) => r.mediaUrl && r.mediaType === "image")
+    .map(({ a, r }) => ({ url: r.mediaUrl, still: true, title: r.title, caption: r.caption, source: "topic-bank", sourcePageUrl: r.sourcePageUrl, licence: r.license ?? r.licence?.name ?? null, origin: String(a?.source ?? ""), photo: String(a?.source ?? "") !== "report-archive", width: r.width, height: r.height }));
+}
+
+/**
  * The index entry a builder writes for one topic, so a reader knows the size before it downloads
  * anything (and so a film can tell a missing bank from an empty one).
  * @param {any} topic @param {any[]} assets @param {string} [updatedAt]

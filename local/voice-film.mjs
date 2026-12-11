@@ -65,7 +65,7 @@ import { planVoiceVisuals, quranVisualAdabGuard, respellNames, voiceScore, withM
 import { checkShotScript, scriptToShotScript, scriptsForTopic } from "../engine/src/shot-script.mjs";
 import { packFileFor, packProvider, topicPackForQuery } from "../engine/src/topic-packs.mjs";
 import { topicLockFor } from "../engine/src/topic-lock.mjs";
-import { assetOnTopic, bankIndexUrl, bankManifestUrl, bankMediaResult, topicForQuery } from "../engine/src/topic-banks.mjs";
+import { assetOnTopic, bankIndexUrl, bankManifestUrl, bankMediaResult, bankFillList, topicForQuery } from "../engine/src/topic-banks.mjs";
 import { runAutopilot, draftMessage } from "../engine/src/autopilot.mjs";
 import { DESIGNED_TYPES, GENRE_RHYTHM, auditVoiceFilm, directEdit, planBeats, planShots, worldBrief } from "../engine/src/shot-plan.mjs";
 import { calibratedDoctrine, emptyLedger, ledgerGenre, parseLedger, rhythmFrom } from "../engine/src/craft-memory.mjs";
@@ -785,7 +785,7 @@ export async function pictures(o) {
       if (bt) {
         const man = await (await fetch(bankManifestUrl(bt.id))).json();
         const assets = (Array.isArray(man?.assets) ? man.assets : []).filter((/** @type {any} */ a) => assetOnTopic(a, bt.id) && a?.aiGenerated !== true && a?.kind !== "ai-illustration"); // an AI illustration never fills a gap as archive (owner-library.mjs)
-        const list = assets.map((/** @type {any} */ a) => bankMediaResult(a, { topic: bt.id })).filter((/** @type {any} */ r) => r.mediaUrl && r.mediaType === "image").map((/** @type {any} */ r) => ({ url: r.mediaUrl, still: true, title: r.title, caption: r.caption, source: "topic-bank", sourcePageUrl: r.sourcePageUrl, licence: r.license ?? r.licence?.name ?? null }));
+        const list = bankFillList(assets, bt.id);
         await writeFile(join(o.out, "topic-bank.json"), JSON.stringify(list, null, 1));
         console.log(`topic bank: ${list.length} pictures of ${bt.id} kept for the renderer`);
       }

@@ -81,3 +81,26 @@ test("a film whose picture step found nothing still gets the topic's own bank pi
   assert.equal(r.after, 0);
   assert.equal(video.filter((v) => v.type === "clip").length, 4, "no shot is left without a picture");
 });
+
+test("the bank fill: a designed moment is never overwritten, a picture shows at most twice, a real photograph beats a report scan and opens the film", async () => {
+  const { repairEmptyShots } = await import("../src/blank-shots.mjs");
+  const video = [
+    { id: "A", type: "card", shotType: "live-video", url: null, start: 0, end: 4, text: "", brief: "R2 the walkways" },
+    { id: "D", type: "card", shotType: "diagram", url: null, start: 4, end: 8, text: "", brief: "R1 diagram card" },
+    { id: "B", type: "card", shotType: "live-video", url: null, start: 70, end: 74, text: "", brief: "R2 the walkways" },
+    { id: "C", type: "card", shotType: "live-video", url: null, start: 140, end: 144, text: "", brief: "R2 the walkways" },
+    { id: "E", type: "card", shotType: "live-video", url: null, start: 210, end: 214, text: "", brief: "R2 the walkways" },
+  ];
+  const bank = [
+    { url: "https://x.test/scan.jpg", still: true, title: "Figure 3.1", source: "topic-bank", licence: "PD", photo: false },
+    { url: "https://x.test/photo.jpg", still: true, title: "Figure 5.30 a", source: "topic-bank", licence: "PD", photo: true },
+  ];
+  repairEmptyShots(video, { bad: new Set(), noReturns: true, extra: bank, accept: () => true, captions: [{ start: 4, end: 8, text: "two rod sets doubled the load" }] });
+  assert.equal(video[0].url, "https://x.test/photo.jpg", "the film opens on the real photograph");
+  assert.equal(video[1].type, "card", "the diagram moment is still a card");
+  assert.ok(video[1].text, "and it got the words spoken over it");
+  const uses = {};
+  for (const v of video) if (v.url) uses[v.url] = (uses[v.url] ?? 0) + 1;
+  assert.ok(Object.values(uses).every((n) => n <= 2), JSON.stringify(uses));
+  assert.equal(video.filter((v) => v.type === "clip").length, 4, "two pictures x two uses fill the four empty shots");
+});

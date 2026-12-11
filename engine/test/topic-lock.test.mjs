@@ -86,6 +86,7 @@ test("J4: excluded pictures are refused even from the bank; the bank's own pictu
 
 test("J4 measured on the Hyatt timeline: plain cards fall under 15% when the topic's own bank (44 report figures) is offered", async () => {
   const { repairEmptyShots, plainCardShare } = await import("../src/blank-shots.mjs");
+  const { designFill } = await import("../../render/design-fill.mjs");
   const run = (extra) => {
     const video = structuredClone(fx.video);
     const bad = new Set(fx.bad);
@@ -94,6 +95,8 @@ test("J4 measured on the Hyatt timeline: plain cards fall under 15% when the top
     const exLock = topicLockFor(pack, PACK_MECH);
     for (const [url, e] of by) if (!topicLocked({ title: [...e.titles].join(" "), sourcePageUrl: e.page, mediaUrl: url }, exLock).ok) bad.add(url);
     repairEmptyShots(video, { bad, noReturns: true, extra, accept: (c) => topicLocked(c, exLock).ok, captions: fx.captions, mech: { preset: "hanger-rod-double", words: ["rod", "rods", "hanger", "beam", "walkway"] }, title: "Hyatt Regency" });
+    // The plan's next step: what no picture fits is drawn from its own words (render/design-fill.mjs), as guardTimeline does after the fill.
+    designFill(video, { captions: fx.captions });
     return { video, share: plainCardShare(video) };
   };
   // The bank as C1 harvests it: the report's figures, each with the report's own caption (here a stand-in list of 44 captions of that shape).
