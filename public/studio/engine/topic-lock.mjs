@@ -8,6 +8,7 @@
  * Data first: the lock is read from a topic pack (title, aliases, first timeline step, mechPreset), so any niche or topic works.
  * Pure.
  */
+import { wrongPlace } from "./place-guard.mjs";
 const STOP = new Set("the a an and or of to in on at for by with from as is was were be this that its it into over under after before during while which who what when where why how not no but their his her our your you we they he she i".split(" "));
 /** Words that say a picture shows the event itself (wreckage, collapse), not only the building. */
 const EVENT = /\b(collaps\w*|disaster|wreck\w*|debris|rubble|rescue|victims?|investigation|failure|failed|fell|fall|crash\w*|catastroph\w*|accident)\b/i;
@@ -20,7 +21,7 @@ export function stems(s) {
 }
 
 /**
- * @typedef {{ entities: string[], place: string[], years: string[], mechanism: string[], phrases: string[], excluded?: { match: string, why: string }[] }} TopicLock
+ * @typedef {{ entities: string[], place: string[], years: string[], mechanism: string[], phrases: string[], excluded?: { match: string, why: string }[], placeText?: string }} TopicLock
  */
 
 /**
@@ -46,7 +47,7 @@ export function topicLockFor(pack, mechs = {}, topicText = "") {
   if (!entities.length && !mechanism.length) return null;
   // Pictures the owner's boss has seen and refused for this topic (a flag; nothing is deleted from any bank).
   const excluded = (Array.isArray(pack.excluded) ? pack.excluded : []).filter((/** @type {any} */ x) => x?.match).map((/** @type {any} */ x) => ({ match: String(x.match), why: String(x.why ?? "excluded") }));
-  return { entities, place, years, mechanism, phrases, ...(excluded.length ? { excluded } : {}) };
+  return { entities, place, years, mechanism, phrases, placeText: `${placeText} ${typed} ${title}`.replace(/\s+/g, " ").trim(), ...(excluded.length ? { excluded } : {}) };
 }
 
 /**
@@ -62,6 +63,9 @@ export function topicLocked(c, lock) {
   const raw = [c.title, c.caption, c.sourcePageUrl, c.mediaUrl, c.url].filter(Boolean).join(" ");
   const bar = (lock.excluded ?? []).find((x) => raw.includes(x.match));
   if (bar) return { ok: false, why: `excluded: ${bar.why}` };
+  // A picture that names another city, state or country than the topic's is not this event's, even from the topic's own bank.
+  const wp = lock.placeText ? wrongPlace(c, lock.placeText) : null;
+  if (wp?.wrong) return { ok: false, why: `wrong place: ${wp.why}` };
   if (c.source === "topic-pack" || c.source === "topic-bank") return { ok: true, why: "the topic's own bank picture" };
   const page = String(c.sourcePageUrl ?? "");
   let path = "";

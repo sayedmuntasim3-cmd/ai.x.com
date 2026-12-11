@@ -514,3 +514,14 @@ test("box 3: a file whose own category or archive series names the event is bank
   assert.equal(categoriesNameEvent(hyatt, ["Hyatt Regency Casablanca", "Hotels in Morocco"]), false);
   assert.equal(categoriesNameEvent(hyatt, []), false);
 });
+
+// W10d: the NIST landing page links the NBSIR only by DOI; the DOI is followed and accepted only when it is a PDF.
+import { doiPdf } from "./build-bank.mjs";
+test("doiPdf follows a DOI to the PDF, and refuses one that is not a PDF", async () => {
+  const html = '<a href="https://doi.org/10.6028/NBS.IR.82-2465A">DOI</a><a href="http://dx.doi.org/https://doi.org/10.6028/NBS.IR.82-2465A">x</a>';
+  const pdf = async () => ({ ok: true, url: "https://nvlpubs.nist.gov/nistpubs/Legacy/IR/nbsir82-2465A.pdf", headers: new Headers({ "content-type": "application/pdf" }), body: null });
+  const page = async () => ({ ok: true, url: "https://example.org/landing", headers: new Headers({ "content-type": "text/html" }), body: null });
+  assert.equal(await doiPdf(html, "https://www.nist.gov/x", /** @type {any} */ (pdf)), "https://nvlpubs.nist.gov/nistpubs/Legacy/IR/nbsir82-2465A.pdf");
+  assert.equal(await doiPdf(html, "https://www.nist.gov/x", /** @type {any} */ (page)), null);
+  assert.equal(await doiPdf("<p>no links</p>", "https://www.nist.gov/x", /** @type {any} */ (pdf)), null);
+});
