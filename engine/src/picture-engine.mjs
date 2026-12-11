@@ -13,7 +13,7 @@
  *   graphicForLine(line)    the designed graphic (step 4) for a beat whose pictures were all refused
  *   namesLine(title, said)  does the picture name what the line says? (the match measure)
  *   pictureAudit({plan})     the film's own matched share, stock share and archive share, shot by shot
- *   matchGate({...})        the release rule (BIG-6 part 3): 85 % matched, stock within the measured share
+ *   matchGate({...})        the release rule (BIG-6 part 3, floor now the one 90 % picture floor): 90 % matched, stock within the measured share
  *
  * `plan` is the voice pictures plan (`pictures-plan.json`, `plan[]`): { sc, narration, assets: [{ title, source,
  * page, url }] }. The audit never looks at a shot's planned description, only at the picture that was chosen.
@@ -38,10 +38,11 @@ export const PICTURE_ARCHIVE_SOURCES = Object.freeze(["wikimedia", "nasa", "loc"
 /** Sources that are stock libraries. */
 export const PICTURE_STOCK_SOURCES = Object.freeze(["pexels", "pixabay", "mixkit", "coverr", "videvo", "stock"]);
 
-/** The release rule (BIG-6 part 3). Never lowered. */
-export const MATCH_FLOOR = 0.85;
 /** BIG-13 Part 3: the exact-picture gate. A film must show its words on at least 90 % of its shots. A new gate, not a lowered one. */
 export const EXACT_PICTURE_FLOOR = 0.90;
+/** The BIG-6 release rule used 85 %; since BIG-13 the one picture-match floor is EXACT_PICTURE_FLOOR (90 %), so the picture agent
+ * (render/film-agents.mjs) and the release gate (render/release-gate.mjs) never judge one film by two numbers. Never lowered. */
+export const MATCH_FLOOR = EXACT_PICTURE_FLOOR;
 export const EXACT_MATCH_FLOOR = EXACT_PICTURE_FLOOR;
 export const BIG13_FLOOR = EXACT_PICTURE_FLOOR;
 export const STOCK_ALLOWANCE = 0.1;
@@ -280,7 +281,7 @@ export function stockCeiling(targets) {
 }
 
 /**
- * The release rule of BIG-6 part 3: the picture matches at least 85 % of its lines, and stock stays within the
+ * The release rule of BIG-6 part 3: the picture matches at least 90 % of its lines (MATCH_FLOOR = EXACT_PICTURE_FLOOR), and stock stays within the
  * measured share + 10 points. Never loosened here.
  * @param {{ share: number | null, stockShare: number | null, checked?: number, targets?: any }} audit
  * @returns {{ pass: boolean, findings: { code: string, severity: "block", reason: string }[] }}

@@ -1,11 +1,11 @@
 /**
  * The picture engine (BIG-6 parts 2-3): the source order, the refusals by reason, the match measure, the
- * designed graphic of step 4, and the release rule (85 % matched, stock within the measured share).
+ * designed graphic of step 4, and the release rule (90 % matched, stock within the measured share).
  */
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  HOUSE_STOCK_SHARE, MATCH_FLOOR, PICTURE_STEPS, STOCK_ALLOWANCE, classOfPicture, distinctiveWords, graphicForLine, matchGate,
+  EXACT_PICTURE_FLOOR, HOUSE_STOCK_SHARE, MATCH_FLOOR, PICTURE_STEPS, STOCK_ALLOWANCE, classOfPicture, distinctiveWords, graphicForLine, matchGate,
   namesLine, pictureAudit, refusalSummary, stepOfPicture, stockCeiling,
 } from "../src/picture-engine.mjs";
 
@@ -90,15 +90,16 @@ test("the audit: matched share, stock share, and the graphic for a line with no 
   assert.equal(a.stockCeiling, 0.2, "the measured 10 % + 10 points");
 });
 
-test("the gate: 85 % matched, stock within the measured share + 10 points, never looser", () => {
-  assert.equal(MATCH_FLOOR, 0.85);
+test("the gate: 90 % matched (the one picture floor), stock within the measured share + 10 points, never looser", () => {
+  assert.equal(MATCH_FLOOR, 0.9);
+  assert.equal(MATCH_FLOOR, EXACT_PICTURE_FLOOR, "one number for one rule");
   assert.equal(STOCK_ALLOWANCE, 0.1);
-  const good = matchGate({ share: 0.9, stockShare: 0.1, checked: 50, targets: { stockShare: 0.1, visualFilms: 30 } });
+  const good = matchGate({ share: 0.92, stockShare: 0.1, checked: 50, targets: { stockShare: 0.1, visualFilms: 30 } });
   assert.equal(good.pass, true);
-  const badMatch = matchGate({ share: 0.84, stockShare: 0.1, checked: 50, targets: { stockShare: 0.1, visualFilms: 30 } });
+  const badMatch = matchGate({ share: 0.89, stockShare: 0.1, checked: 50, targets: { stockShare: 0.1, visualFilms: 30 } });
   assert.equal(badMatch.pass, false);
   assert.equal(badMatch.findings[0].code, "critic.pictureMismatch");
-  assert.match(badMatch.findings[0].reason, /84 % of the lines/);
+  assert.match(badMatch.findings[0].reason, /89 % of the lines/);
   const badStock = matchGate({ share: 0.95, stockShare: 0.4, checked: 50, targets: { stockShare: 0.1, visualFilms: 30 } });
   assert.equal(badStock.pass, false);
   assert.equal(badStock.findings[0].code, "critic.stockShare");
