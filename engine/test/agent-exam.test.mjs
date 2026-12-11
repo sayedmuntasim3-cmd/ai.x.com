@@ -53,3 +53,16 @@ test("edge energy: a flat grey frame is near blank, a ruled frame is not, a card
   assert.ok(!isNearBlank(edgeEnergy(lines, 64, 64)));
   assert.ok(!isNearBlank(0, "card"));
 });
+
+import { cardCut, graphicForLine } from "../src/picture-engine.mjs";
+
+test("card-text cutter: a figure keeps its comma, a card never ends on a word that needs the next one", () => {
+  assert.equal(graphicForLine("Part of the roof, about 2,700 square feet, collapsed during construction.").text, "2,700 square feet");
+  assert.equal(cardCut("It ran from the ceiling down through the fourth"), "It ran from the ceiling down through");
+  assert.equal(cardCut("And those beams were only strong enough for about"), "And those beams");
+  const cards = JSON.parse(readFileSync(new URL("../data/agent-exam/cards.json", import.meta.url), "utf8"));
+  assert.equal(cards.rows.length, 48);
+  const dang = /\b(?:and|or|the|a|an|of|to|in|on|with|that|about|second|third|fourth|enough)$/i;
+  const cut = cards.rows.filter((r) => dang.test(graphicForLine(r.said).text.trim()));
+  assert.equal(cut.length, 0, cut.map((r) => r.sc).join(","));
+});

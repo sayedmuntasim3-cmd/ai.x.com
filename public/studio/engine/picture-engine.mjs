@@ -124,6 +124,17 @@ export function namesLine(picture, said) {
   return false;
 }
 
+/** Words a card may not end on: they need the word after them. */
+const CARD_DANGLING = new Set("and or but the a an of to in on at for by with from is was were be been are that which who as than into onto about around between not no its their his her our your second third fourth fifth first enough only strong big heavy".split(" "));
+
+/** A clause cut to at most 9 words, without a dangling end. @param {string} clause */
+export function cardCut(clause) {
+  const w = String(clause ?? "").replace(/\s+/g, " ").trim().split(" ").filter(Boolean);
+  let cut = w.slice(0, 9);
+  while (cut.length > 3 && CARD_DANGLING.has(cut[cut.length - 1].toLowerCase().replace(/[^a-z]/g, ""))) cut.pop();
+  return cut.join(" ");
+}
+
 /**
  * The designed graphic of step 4 for a line whose pictures were all refused: a map when the line names a
  * place, a timeline when it names years, a number card when it says a figure, a document card when it quotes
@@ -136,15 +147,20 @@ export function graphicForLine(said, o = {}) {
   const line = String(said ?? "").replace(/\s+/g, " ").trim();
   const years = [...line.matchAll(/\b(1[5-9]\d\d|20[0-4]\d)\b/g)].map((m) => m[1]);
   if (years.length >= 2) return { kind: "timeline", text: years.slice(0, 5).join(" · ") };
-  const figure = /\b\d[\d,.]*\s*(?:people|persons|tonnes?|tons?|feet|ft|metres?|meters?|miles?|km|percent|%|seconds?|minutes?|hours?|years?|storeys?|stories|floors?)\b/i.exec(line);
+  const figure = /\b\d[\d,.]*\s*(?:(?:square|cubic)\s+)?(?:people|persons|tonnes?|tons?|feet|ft|metres?|meters?|miles?|km|percent|%|seconds?|minutes?|hours?|years?|storeys?|stories|floors?)\b/i.exec(line);
   if (figure) return { kind: "number", text: figure[0] };
   const quote = /["“”']([^"“”']{12,90})["“”']/.exec(line);
   if (quote) return { kind: "quote", text: quote[1] };
   if (/\b(report|commission|board of engineers|NTSB|NIST|investigation|hearing|court|testimony|stated|wrote)\b/i.test(line)) return { kind: "document", text: line.split(/[,.;]/)[0].slice(0, 80) };
   if (/\b(city|county|state|river|valley|street|avenue|road|bridge|dam|plant|site|harbou?r|port|coast|mountain|lake|island)\b/i.test(line)) return { kind: "map", text: o.topic || line.split(/[,.;]/)[0].slice(0, 60) };
   // The shortest whole clause: a line the viewer can read in two seconds.
-  const clause = line.split(/[,.;:]/).map((c) => c.trim()).filter((c) => c.split(" ").length >= 3).sort((a, b) => a.length - b.length)[0] ?? line;
-  return { kind: "quote", text: clause.split(" ").slice(0, 9).join(" ") };
+  // Agent exam (card-text cutter, Hyatt run 48670780051: 26 of 48 cards bad): a comma inside a number is not a clause break ("2,700"
+  // became "700"), the clause is the one with the most to say (not the shortest: "Then came the change"), and a cut never ends on a
+  // word that needs the next one ("...through the fourth").
+  const clauses = line.split(/[;:]|\.(?!\d)|,(?!\d{3}\b)/).map((c) => c.trim()).filter((c) => c.split(" ").length >= 3);
+  const weight = (/** @type {string} */ c) => distinctiveWords(c).size;
+  const clause = [...clauses].sort((a, b) => weight(b) - weight(a) || a.length - b.length)[0] ?? line;
+  return { kind: "quote", text: cardCut(clause) };
 }
 
 /** Why a candidate never became a picture, in a reader's words.
