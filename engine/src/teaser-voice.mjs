@@ -13,10 +13,10 @@ import { sentencesOf as coachSentences, voiceCoach } from "./voice-coach.mjs";
 export const TEASER = Object.freeze({
   minSeconds: 5,
   maxSeconds: 10,
-  /** Nothing earlier than this: a line from the very first seconds would be heard twice in a row (the coach's strongest line often sits at 10-15 s and is welcome). */
-  afterSeconds: 8,
-  /** Leaves the last minute alone: a closing line is a takeaway, not a teaser. */
-  beforeEndSeconds: 60,
+  /** A teaser is a flash-FORWARD: the line must come from this deep into the recording, so it is never heard twice within a minute. */
+  afterSeconds: 60,
+  /** Leaves the last 90 s alone: a closing line is a takeaway, not a teaser. */
+  beforeEndSeconds: 90,
   /** Silence between the teaser and the film (a breath, and a clear scene break for the planner). */
   gapSeconds: 0.9,
   /** Room kept around the cut so no word is clipped. */

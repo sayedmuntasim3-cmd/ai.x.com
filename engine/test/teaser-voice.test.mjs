@@ -11,7 +11,9 @@ function narrate(lines) {
   }
   return words;
 }
+const calmLines = (n, k = 3) => Array.from({ length: n }, (_, i) => `The committee met in room ${i + k} to discuss the budget for the next quarter.`);
 const lines = [
+  ...calmLines(12),
   "On the evening of July 17 1981 a crowd gathered in a hotel lobby in Kansas City for a tea dance.",
   "The hotel was new and proud of its glass atrium and its three walkways.",
   "Two of the walkways hung over the lobby from steel rods fixed to the ceiling.",
@@ -26,7 +28,7 @@ const lines = [
   "The building code has been changed and every change now needs a signed calculation.",
   "That is how a hotel lobby taught a profession the cost of a quiet shortcut.",
   "Remember the lesson.",
-  ...Array.from({ length: 10 }, (_, i) => `The committee met in room ${i + 3} to discuss the budget for the next quarter.`),
+  ...calmLines(16),
 ];
 
 test("the teaser is the owner's most dramatic whole sentence(s), 5-10 s, after the opening and before the last minute", () => {
@@ -35,7 +37,7 @@ test("the teaser is the owner's most dramatic whole sentence(s), 5-10 s, after t
   assert.ok(t, "a teaser was found");
   assert.match(t.text, /fell onto the crowded lobby floor/);
   assert.ok(t.seconds >= TEASER.minSeconds - 0.4 && t.seconds <= TEASER.maxSeconds + 0.4, `${t.seconds} s`);
-  assert.ok(t.from >= TEASER.afterSeconds - 0.1);
+  assert.ok(t.from >= 60, `from ${t.from}: a teaser is a flash-forward, never from the first minute`);
   // Only the owner's words: every word of the text is in the recording's words, in order.
   const said = words.map((w) => w.text).join(" ");
   assert.ok(said.includes(t.text));
@@ -72,14 +74,20 @@ test("sentences end at punctuation or a pause; the audio filter lays teaser, pau
 test("stake first: a line with deaths and a number beats a line with only drama words, and agrees with the voice coach's strongest line", async () => {
   const { voiceCoach } = await import("../src/voice-coach.mjs");
   const mix = [
+    ...calmLines(12),
     "On the evening of July 17 1981 a crowd gathered in a hotel lobby in Kansas City for a tea dance.",
     "Smoke and fire and rubble filled the street outside for a long time that night.",
     "Within minutes two suspended walkways fell into the crowd and 114 people were dead.",
     "The hotel was new and proud of its glass atrium and its three walkways.",
-    ...Array.from({ length: 14 }, (_, i) => `The committee met in room ${i + 3} to discuss the budget for the next quarter.`),
+    ...calmLines(24),
   ];
   const words = narrate(mix);
   const t = pickTeaser(words);
   assert.match(t.text, /114 people were dead/);
   assert.ok(Math.abs(voiceCoach({ words }).strongest.at - t.from) < 2.5, "the teaser holds the coach's own strongest line");
+  // A strong line in the first minute is NOT used (it would be heard twice): the coach's line at ~13 s loses to a later one.
+  const early = narrate(["Within minutes two suspended walkways fell into the crowd and 114 people were dead.", ...calmLines(12), "Later that night the rescuers found twenty people trapped under the collapsed floor.", ...calmLines(24)]);
+  const te = pickTeaser(early);
+  assert.match(te.text, /trapped under the collapsed floor/);
+  assert.ok(te.from >= 60);
 });
