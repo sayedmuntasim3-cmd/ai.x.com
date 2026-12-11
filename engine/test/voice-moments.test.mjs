@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { PACE, SAFE, attachMoments, findCandidates, momentSounds, planMoments, subjectOf } from "../src/voice-moments.mjs";
+import { PACE, SAFE, attachMoments, findCandidates, momentSounds, planMoments, spaceMomentSounds, subjectOf } from "../src/voice-moments.mjs";
 
 // The Apollo 11 narration (38 s): the phrases the first run's words had, spoken at a calm pace.
 const SPEECH = "At 9:32 on a July morning in 1969, Apollo 11 lifted off from Cape Kennedy with the whole world watching from below. " +
@@ -83,4 +83,12 @@ test("a capitalised pair after 'at' or 'in' is a place, not a man's name card", 
   const c = findCandidates(ws);
   assert.deepEqual(c.filter((x) => x.kind === "lowerThird").map((x) => x.data.name), ["Leon Moisseiff"]);
   assert.ok(c.some((x) => x.kind === "place" && x.data.text === "Tacoma Narrows"));
+});
+
+test("W12: moment sounds keep the 8 s spacing and never land on a spoken number (the real Hyatt film broke both)", () => {
+  const w = (/** @type {string} */ token, /** @type {number} */ start, /** @type {number} */ len = 0.55) => ({ token, kind: "hit", start, end: start + len });
+  const film = [w("AUTO-IMPACT", 28.7, 1.1)];
+  const words = [{ text: "the", start: 46, end: 46.2 }, { text: "70s", start: 46.3, end: 46.8 }];
+  const kept = spaceMomentSounds([w("AUTO-WHOOSH", 35.1), w("AUTO-WHOOSH", 46.2), w("AUTO-WHOOSH", 53.8), w("AUTO-WHOOSH", 56), w("AUTO-WHOOSH", 61.9)], film, words);
+  assert.deepEqual(kept.map((k) => k.start), [53.8, 61.9], "35.1 is 6.4 s after the boom, 46.2 hits '70s', 56 is 2.2 s after 53.8");
 });

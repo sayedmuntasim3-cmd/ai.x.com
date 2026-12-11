@@ -38,7 +38,7 @@ import { critique, designedMoments, measureFilm, measurePicture } from "./critic
 import { measureAgents } from "./film-agents.mjs";
 import { holdOverCards, measureTaste, prepareStill } from "./picture-taste.mjs";
 import { emptyStretches, parseSamples } from "./visual-audit.mjs";
-import { attachMoments, momentSounds, planMoments } from "../engine/src/voice-moments.mjs";
+import { attachMoments, momentSounds, planMoments, spaceMomentSounds } from "../engine/src/voice-moments.mjs";
 import { spawn, execFile } from "node:child_process";
 import { createHash } from "node:crypto";
 import { createWriteStream, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
@@ -1893,7 +1893,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   /** @type {any} */
   let lock0 = null;
   try { const f = args.run ? join(args.run, "topic-lock.json") : ""; if (f && existsSync(f)) lock0 = JSON.parse(readFileSync(f, "utf8")); } catch { lock0 = null; }
-  let timeline = canonical ?? buildTimeline({ chapters, voice: oneTrack ? {} : spoken, look, fillGraphic: (/** @type {string} */ text) => fillGraphicFor(text, lock0 ? [...(lock0.entities ?? []), ...(lock0.phrases ?? []), ...(lock0.place ?? []), ...(lock0.mechanism ?? [])].join(" ") : ""), ...(lock0?.mapPoint ? { mapPoint: lock0.mapPoint } : {}), width: Number(args.width ?? 1920), height: Number(args.height ?? 1080), fps: Number(args.fps ?? 30), fitVoice: args.timing !== "script", motionProfile: profileFor({ formatId: filmInfo.formatId ?? filmInfo.film?.formatId, contentType: filmInfo.contentType ?? filmInfo.film?.contentType, topic: filmInfo.topic ?? filmInfo.film?.topic, text: chapters.flatMap((c) => parseSceneLines(c.markdown).map((sc) => sc.narration)).join(" ") }), motionLevel: args.motion ?? filmInfo.motionLevel ?? filmInfo.film?.motionLevel });
+  let timeline = canonical ?? buildTimeline({ chapters, voice: oneTrack ? {} : spoken, look, fillGraphic: (/** @type {string} */ text) => fillGraphicFor(text, lock0 ? [...(lock0.entities ?? []), ...(lock0.phrases ?? []), ...(lock0.place ?? []), ...(lock0.mechanism ?? [])].join(" ") : ""), ...(lock0?.mapPoint ? { mapPoint: lock0.mapPoint } : {}), width: Number(args.width ?? 1920), height: Number(args.height ?? 1080), fps: Number(args.fps ?? 30), fitVoice: args.timing !== "script", carryMusic: Boolean(oneTrack), motionProfile: profileFor({ formatId: filmInfo.formatId ?? filmInfo.film?.formatId, contentType: filmInfo.contentType ?? filmInfo.film?.contentType, topic: filmInfo.topic ?? filmInfo.film?.topic, text: chapters.flatMap((c) => parseSceneLines(c.markdown).map((sc) => sc.narration)).join(" ") }), motionLevel: args.motion ?? filmInfo.motionLevel ?? filmInfo.film?.motionLevel });
   if (timeline.timing) console.log(`timing: ${timeline.timing.plannedSeconds} s planned, ${timeline.timing.fittedSeconds} s fitted to the voice (${timeline.timing.stretched} scenes longer, ${timeline.timing.shortened} shorter)`);
   console.log(`look: ${look}`);
   if (!canonical && oneTrack && typeof args.words === "string") {
@@ -1949,7 +1949,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       const brain = designedMoments(timeline.video);
       const plan = planMoments({ words: spoken, duration: timeline.durationSeconds, topic: filmInfo.topic ?? filmInfo.film?.topic, existing: brain.map((v) => ({ start: Number(v.start), end: Number(v.end) })), hasTitle: timeline.video.some((v) => v.chapterTitle || v.shotType === "title") });
       const fitted = attachMoments(timeline.video, plan.moments);
-      timeline.sfx.push(...momentSounds(fitted.placed));
+      timeline.sfx.push(...spaceMomentSounds(momentSounds(fitted.placed), timeline.sfx, spoken));
       timeline.sfx.sort((a, b) => a.start - b.start);
       // timeline.moments is the film report's record of every moment: what the words gave, where it went, what was dropped and why.
       timeline.moments = { brainPlanned: brain.length, placed: fitted.placed, dropped: fitted.dropped, skipped: plan.skipped, stats: plan.stats };
