@@ -243,8 +243,9 @@ test("ensurePlate: shots of one picture share one writer, and nobody sees a half
     assert.equal(writers, 1, "an existing plate is reused");
     // A writer that fails leaves nothing behind and the next caller can try again.
     const bad = join(dir, "bad.png");
-    await assert.rejects(ensurePlate(bad, async () => { throw new Error("ffmpeg died"); }), /ffmpeg died/);
+    await assert.rejects(ensurePlate(bad, async (tmp) => { writeFileSync(tmp, "PARTIAL"); throw new Error("ffmpeg died"); }), /ffmpeg died/);
     assert.equal(existsSync(bad), false);
+    assert.deepEqual(readdirSync(dir), ["key-cover.png"], "a failed writer removes its private partial file");
     await ensurePlate(bad, async (tmp) => writeFileSync(tmp, "OK"));
     assert.equal(readFileSync(bad, "utf8"), "OK");
   } finally { rmSync(dir, { recursive: true, force: true }); }
