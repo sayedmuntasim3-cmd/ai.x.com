@@ -114,3 +114,21 @@ test("the pack's own mechanism drawing is placed at most twice and 60 s apart (H
   assert.ok(m.length >= 1 && m.length <= 2, `drawn ${m.length} times`);
   for (let i = 1; i < m.length; i += 1) assert.ok(m[i].start - m[i - 1].start >= 60);
 });
+
+test("a card that is only the narrator's sentence yields to a bank picture (yieldPlain); a quotation and a number do not", async () => {
+  const { repairEmptyShots, plainCardShare } = await import("../src/blank-shots.mjs");
+  const video = [
+    { id: "K", type: "card", shotType: "kinetic-type", text: "It is still one of the deadliest failures.", start: 0, end: 4 },
+    { id: "Q", type: "card", shotType: "quote", text: "The inspectors never checked the rods.", start: 4, end: 8 },
+    { id: "R", type: "card", shotType: "quote", text: "“We made a mistake.” — the engineer", start: 8, end: 12 },
+    { id: "N", type: "card", shotType: "stat", text: "114 people", start: 12, end: 16 },
+  ];
+  assert.equal(plainCardShare(video).plain, 2, "a quote card of the narrator's own sentence is plain; a real quotation is not");
+  const bank = [0, 1].map((i) => ({ url: `https://x.test/p${i}.jpg`, still: true, title: `Figure ${i}`, source: "topic-bank", licence: "PD", photo: true }));
+  repairEmptyShots(video, { bad: new Set(), noReturns: true, yieldPlain: true, extra: bank, accept: () => true, captions: [] });
+  assert.deepEqual(video.map((v) => v.type), ["clip", "clip", "card", "card"]);
+  assert.equal(video[3].text, "114 people");
+  const keep = [{ id: "K", type: "card", shotType: "kinetic-type", text: "A sentence nobody can picture.", start: 0, end: 4 }];
+  repairEmptyShots(keep, { bad: new Set(), noReturns: true, yieldPlain: true, extra: [], accept: () => true, captions: [{ start: 0, end: 4, text: "ignored fragment" }] });
+  assert.equal(keep[0].text, "A sentence nobody can picture.", "with no picture to give, the card keeps its whole sentence");
+});

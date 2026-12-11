@@ -57,7 +57,8 @@ export const TEMPLATES = {
   kinetic: {
     seconds: 4,
     html(/** @type {{ text: string, accent?: string }} */ d, /** @type {Frame} */ f, alpha = false) {
-      const size = d.text.length > 70 ? 6.2 : d.text.length > 40 ? 7.6 : 9.4;
+      // Whole clauses (up to ~130 characters) must fit the frame, never run off it: the size steps down with the length.
+      const n = d.text.length; const size = n > 125 ? 4.2 : n > 100 ? 4.9 : n > 70 ? 6.2 : n > 40 ? 7.6 : 9.4;
       return page({ frame: f, alpha, data: d, body: `${alpha ? "" : '<div class="glow"></div><div class="vignette"></div>'}<div class="line">${words(d.text, d.accent ?? accentWord(d.text))}</div>${alpha ? "" : GRAIN}`,
         css: `.line{position:absolute;left:10%;right:10%;top:50%;transform:translateY(-50%);font-family:var(--display);font-weight:700;font-size:${size}em;line-height:1.08;letter-spacing:-.015em;text-align:center;${alpha ? "text-shadow:0 .08em .4em rgba(0,0,0,.55);" : ""}}
 .w{display:inline-block;overflow:hidden;vertical-align:bottom;padding:0 .04em .08em}.w>span{display:inline-block}.hot>span{color:var(--accent);font-style:normal}
