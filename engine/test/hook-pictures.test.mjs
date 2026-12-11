@@ -22,6 +22,15 @@ test("the last card shots go in the same order; nothing in the bank means the ca
   assert.ok(r.unfixed.length > 0 && r.changes.length === 0);
 });
 
+test("the hook treats quotes and named people as factual, so an AI picture cannot illustrate them", () => {
+  assert.equal(claimsFactLine('"The bridge failed"'), true);
+  assert.equal(claimsFactLine("Engineer Leon Moisseiff approved the design"), true);
+  assert.equal(claimsFactLine("Leon approved the design", ["Leon"]), true);
+  const film = cardFilm();
+  const r = hookPictureFloor(film, { ai: bank(20, "ai"), narrationAt: () => "Engineer Leon Moisseiff approved the design" });
+  assert.equal(r.changes.length, 0);
+});
+
 test("an AI illustration never stands for a line with a number or a death", () => {
   const f = cardFilm();
   const r = hookPictureFloor(f, { ai: bank(20, "ai"), narrationAt: () => "114 people died in 1981" });
