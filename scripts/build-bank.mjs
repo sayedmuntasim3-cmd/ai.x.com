@@ -378,7 +378,7 @@ export async function harvestLoc(topic, o, stats) {
   /** @type {any[]} */
   const found = [];
   const HABS = "https://www.loc.gov/collections/historic-american-buildings-landscapes-and-engineering-records/";
-  const queries = [...new Set([...(topic.locQueries ?? []), ...topicQueries(topic, 3)])].slice(0, 6);
+  const queries = [...new Set([...(topic.locQueries ?? []), ...topicQueries(topic, 3)])].slice(0, topic.locQueries?.length > 6 ? 10 : 6);
   for (const q of queries) {
     for (const base of [`https://www.loc.gov/photos/?q=${encodeURIComponent(q)}`, `${HABS}?q=${encodeURIComponent(q)}`]) {
       try {
@@ -599,7 +599,7 @@ export async function harvestEuropeana(topic, o, stats) {
 export async function harvestInternetArchive(topic, o, stats) {
   /** @type {any[]} */
   const found = [];
-  for (const q of topicQueries(topic, 3)) {
+  for (const q of [...new Set([...(topic.iaQueries ?? []), ...topicQueries(topic, 3)])].slice(0, 8)) {
     try {
       const query = `(${q.replace(/[()"]/g, " ")}) AND mediatype:(movies OR image) AND (licenseurl:*publicdomain*)`;
       const fl = ["identifier", "title", "description", "creator", "licenseurl", "mediatype", "year"].map((f) => `fl%5B%5D=${f}`).join("&");

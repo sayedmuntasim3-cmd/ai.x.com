@@ -52,29 +52,29 @@ Targets in force: ```{"shotSeconds":[4.1,6.8],"graphicsShare":[0.29,0.56],"hookB
 | zRM2AnwNY20 | 29 min | 143 | 7.3 | 3s | 28s | 45% | 2 |
 
 
-## Hook anatomy: the first 60 seconds [measured in 6 films]
+## Hook anatomy: the first 60 seconds [measured in 17 films]
 
 Gemini watched only the first 75 s of each film, once (cached under research/youtube-hook/). Targets apply from 10 films on; they feed `engine/src/film-recipe.mjs`, the one recipe the planner and the judge share.
 
 | On screen at | Most common [measured] | Share of films |
 |---|---|---|
-| 0-5 s | real-footage | 50% |
-| 5-15 s | climax-cold-open | 33% |
-| 15-30 s | real-footage | 33% |
-| 30-60 s | stock | 50% |
+| 0-5 s | real-footage | 35% |
+| 5-15 s | real-footage | 24% |
+| 15-30 s | real-footage | 41% |
+| 30-60 s | stock | 41% |
 
 | Moment [measured] | Median |
 |---|---|
-| Opens on the film's own climax (cold open) | 50% of films |
-| Picture cuts in the first 30 s (25th / median / 75th) | 3 / 4.5 / 6 |
-| Music first heard | 0.5 s (in 100% of films) |
-| First sound effect | 2 s (in 33% of films) |
-| First map, diagram or animation | 10 s (in 50% of films) |
-| First real footage | 0 s (in 100% of films) |
-| The title's promise first paid | 5.5 s (in 67% of films) |
-| First re-hook | 11 s (in 83% of films) |
+| Opens on the film's own climax (cold open) | 41% of films |
+| Picture cuts in the first 30 s (25th / median / 75th) | 3 / 6 / 6 |
+| Music first heard | 1 s (in 94% of films) |
+| First sound effect | 2 s (in 53% of films) |
+| First map, diagram or animation | 28.5 s (in 35% of films) |
+| First real footage | 0 s (in 88% of films) |
+| The title's promise first paid | 9 s (in 88% of films) |
+| First re-hook | 24.5 s (in 94% of films) |
 
-Hook targets in force: none yet (6 of 10 hooks)
+Hook targets in force: ```{"windows":[{"id":"w0","from":0,"to":5,"visual":"real-footage","share":0.35},{"id":"w1","from":5,"to":15,"visual":"real-footage","share":0.24},{"id":"w2","from":15,"to":30,"visual":"real-footage","share":0.41},{"id":"w3","from":30,"to":60,"visual":"stock","share":0.41}],"cutsFirst30":{"lo":3,"median":6,"hi":6},"musicBySec":1,"sfxBySec":2,"realFootageBySec":0,"promisePaidBySec":9,"rehookBySec":25,"coldOpenClimaxShare":0.41}```
 
 ### The 5 best hooks (my ranking: opens on the climax, cuts fast, pays the title early, re-hooks inside the minute, music early)
 
@@ -82,6 +82,6 @@ Hook targets in force: none yet (6 of 10 hooks)
 |---|---|---|---|---|---|---|---|
 | ZOGf4LTB118 | 3.58 | yes | 3 | 0 s | 9 s | 1 s | The video opens with a shot of a collapsed apartment building. |
 | SUdHzKRiBX8 | 3.23 | yes | 11 | - s | 11 s | 0 s | A close-up shot of a burnt and damaged military truck with smoke rising from it. |
-| EhhOin2p5Qs | 2.52 | no | 6 | 10 s | 10 s | 9 s | The video starts with a title card displaying the Nebula logo and sponsor message. |
-| 1zjcnnx7igc | 2.15 | no | 6 | 1 s | 50 s | 0 s | F-117 approaching target over Baghdad through night vision. |
-| 7OpM_zKGE4o | 1.9 | no | 3 | 15 s | 36 s | 0 s | The camera pans across the globe, revealing North Africa and the Sahara Desert. |
+| XcMy2QIYR34 | 3 | yes | 8 | 6 s | 48 s | 16 s | The date and timestamp appear on a black screen alongside an audio recording of a 999 call reporting a fire in Flat 16. |
+| 1lCOgFPtaZ4 | 2.88 | no | 11 | 16 s | 16 s | 0 s | An F-35 jet on the runway with a pilot talking about the aircraft's incredible maneuverability. |
+| cZINeaDjisY | 2.83 | yes | 6 | 23 s | 30 s | 17 s | The host speaks to the camera about a previous video on concrete. |
