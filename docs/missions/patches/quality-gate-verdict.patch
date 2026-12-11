@@ -1,0 +1,277 @@
+From 053c8776c95d656792e5ebcd39ae6eaf0dc91997 Mon Sep 17 00:00:00 2001
+From: Zupona-Agent <agent@zupona.local>
+Date: Fri, 11 Dec 2026 03:23:24 +0000
+Subject: [PATCH] Make a delivered quality-gate draft fail the Actions run
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+The finish job keeps uploading a blocked film as a marked private draft, but
+the run now ends red with QUALITY_GATE_BLOCKED instead of a green warning, so
+a draft can never be mistaken for a released film. The verdict step reads the
+gate step's own output and runs after the generic failure handler, so a real
+render or upload failure keeps its own cause and the Studio's draft state is
+not overwritten.
+
+🤖 Generated with Codebuff
+Co-Authored-By: Codebuff <noreply@codebuff.com>
+---
+ .github/workflows/voice-film.yml  | 13 +++++
+ engine/src/messages.mjs           |  2 +
+ package.json                      |  2 +-
+ public/studio/engine/messages.mjs |  2 +
+ render/quality-verdict.mjs        | 69 ++++++++++++++++++++++++
+ render/quality-verdict.test.mjs   | 90 +++++++++++++++++++++++++++++++
+ 6 files changed, 177 insertions(+), 1 deletion(-)
+ create mode 100644 render/quality-verdict.mjs
+ create mode 100644 render/quality-verdict.test.mjs
+
+diff --git a/.github/workflows/voice-film.yml b/.github/workflows/voice-film.yml
+index 9117d49..9b06ab7 100644
+--- a/.github/workflows/voice-film.yml
++++ b/.github/workflows/voice-film.yml
+@@ -591,6 +591,7 @@ jobs:
+           fi
+       - name: Send the film to the studio (private)
+         timeout-minutes: 30
++        id: deliver
+         run: |
+           echo deliver > .stage
+           if [ "${{ steps.gate.outputs.passed }}" = yes ]; then
+@@ -707,11 +708,23 @@ jobs:
+         run: node render/voice-runner.mjs ledger --report out/film.report.json || echo "::warning::The film is delivered, but the craft ledger could not record it."
+       - name: Tell the studio what stopped it
+         timeout-minutes: 30
++        # R1: this runs only for an unexpected failure. A quality block is decided by the last step below,
++        # after this one, so the studio's own draft state is never overwritten by a generic stop message.
+         if: failure()
+         run: |
+           stage=$(cat .stage 2>/dev/null || echo render)
+           why=$( (grep -h '^BLOCK:' step.log 2>/dev/null || tail -n 3 step.log 2>/dev/null) | head -n 3 | tr '\n' ' ' | cut -c1-300)
+           node render/voice-runner.mjs progress --stage "$stage" --error "The film machine stopped at stage $stage${why:+: $why}. If no reason is given, a step passed its time limit. Details: $RUN_URL" || true
++      # R1: the draft is already delivered, and the run must say honestly that the film did not pass. The gate
++      # step's own output is the only source. The step needs every earlier step to have succeeded, so a real
++      # render/upload failure keeps the generic handler above and is never relabelled as a quality block.
++      - name: The quality verdict of this run (a delivered draft fails the run)
++        timeout-minutes: 5
++        if: success() && steps.gate.outputs.passed == 'no' && steps.deliver.outcome == 'success'
++        run: |
++          stage=$(cat .stage 2>/dev/null || echo deliver)
++          why=$( (grep -h '^BLOCK:' step.log 2>/dev/null || tail -n 3 step.log 2>/dev/null) | head -n 3 | tr '\n' ' ' | cut -c1-300)
++          node render/quality-verdict.mjs --gate "${{ steps.gate.outputs.passed }}" --delivered "${{ steps.deliver.outcome }}" ${why:+--why "$why"}
+       - uses: actions/upload-artifact@v4
+         timeout-minutes: 30
+         if: always()
+diff --git a/engine/src/messages.mjs b/engine/src/messages.mjs
+index a43fbf5..3bdfc88 100644
+--- a/engine/src/messages.mjs
++++ b/engine/src/messages.mjs
+@@ -131,6 +131,8 @@ export const MESSAGES = Object.freeze({
+   // Bossism: decisions
+   "release.released": { en: (p) => `This film passed every check that applies${p.gate ? ` (${p.gate})` : ""}: it is RELEASED.`, bn: (p) => `প্রযোজ্য সব যাচাই পাস করেছে${p.gate ? ` (${p.gate})` : ""}: ফিল্মটি প্রকাশের অনুমতি পেয়েছে।` },
+   "release.draft": { en: (p) => `This film failed at least one check${p.gate ? ` (${p.gate})` : ""}: it is a DRAFT for inspection, never a released documentary.`, bn: (p) => `অন্তত একটি যাচাইয়ে ফিল্মটি ব্যর্থ${p.gate ? ` (${p.gate})` : ""}: এটি দেখার জন্য খসড়া, প্রকাশিত কোনো ডকুমেন্টারি নয়।` },
++  // R1: the run itself carries the gate's verdict. A delivered draft is not a pass, and the run says so.
++  "release.qualityGateBlocked": { en: (p) => `QUALITY_GATE_BLOCKED: this film did not pass its quality check after the auto-fix rounds. It is kept as a marked private draft in the studio${p.why ? ` (${p.why})` : ""}. The run fails on purpose: an uploaded draft is never a released film.`, bn: (p) => `QUALITY_GATE_BLOCKED: অটো-ফিক্স রাউন্ডের পরও ফিল্মটি গুণমান যাচাইয়ে পাস করেনি। এটি স্টুডিওতে চিহ্নিত প্রাইভেট খসড়া হিসেবে রাখা হয়েছে${p.why ? ` (${p.why})` : ""}। রানটি ইচ্ছাকৃতভাবে ব্যর্থ: আপলোড করা খসড়া কখনো প্রকাশিত ফিল্ম নয়।` },
+   "media.evidencePassed": { en: (p) => `Pictures: ${p.verified} of ${p.placed} placed shots are verified (a recorded verdict, a free licence, a source page, a measured era).`, bn: (p) => `ছবি: বসানো ${p.placed}টি শটের মধ্যে ${p.verified}টি যাচাই করা (লিখিত সিদ্ধান্ত, ফ্রি লাইসেন্স, সোর্স পেজ, মাপা যুগ)।` },
+   "media.evidenceBlocked": { en: (p) => `Pictures: ${p.failed} of ${p.placed} placed shots failed verification (${p.unreviewed} unreviewed, ${p.rejected} refused by their own critic, ${p.licence} with an incomplete licence record, ${p.era} with an era mismatch).`, bn: (p) => `ছবি: বসানো ${p.placed}টি শটের মধ্যে ${p.failed}টি যাচাইয়ে ব্যর্থ (${p.unreviewed}টি যাচাই হয়নি, ${p.rejected}টি নিজের ক্রিটিক প্রত্যাখ্যান করেছে, ${p.licence}টির লাইসেন্স রেকর্ড অসম্পূর্ণ, ${p.era}টিতে যুগের অসঙ্গতি)।` },
+   // M3/M6 multi-chapter evidence: a film is accounted for chapter by chapter, and a picture that cannot be
+diff --git a/package.json b/package.json
+index 4732f65..a7690da 100644
+--- a/package.json
++++ b/package.json
+@@ -4,7 +4,7 @@
+   "type": "module",
+   "description": "Zupona AI Studio: the Cloudflare Worker (site + film API) and its engine.",
+   "scripts": {
+-    "test": "cd engine && npm test && cd .. && LOC_SPACING_MS=0 node --test --test-timeout=300000 worker/anthropic.test.mjs worker/quota-step.test.mjs worker/gemini.test.mjs worker/local-brain.test.mjs worker/brain.test.mjs worker/github.test.mjs worker/films.test.mjs worker/youtube.test.mjs worker/youtube-analytics.test.mjs worker/jobs-api.test.mjs worker/gemini-pool.test.mjs worker/media-api.test.mjs worker/banks-api.test.mjs worker/groq.test.mjs worker/vision-pool.test.mjs worker/vision-alive.test.mjs worker/vision-relay.test.mjs worker/voice-api.test.mjs worker/github-oidc.test.mjs worker/health-api.test.mjs worker/youtube-watch-api.test.mjs worker/site-lock.test.mjs render/first-film.test.mjs render/fallback-card.test.mjs render/clip-probe.test.mjs render/part-stats.test.mjs render/search-budget.test.mjs render/render.test.mjs render/critic.test.mjs render/contact-sheet.test.mjs render/voice.test.mjs render/voice-runner.test.mjs worker/voice-swaps.test.mjs local/shot-swap-ui.test.mjs render/edit-pack.test.mjs render/sound-kit.test.mjs render/music-kit.test.mjs render/ai-scenes.test.mjs render/own-pictures.test.mjs render/pipeline.test.mjs render/release-gate.test.mjs local/run-film.test.mjs local/copy-check.test.mjs local/experiment-context.test.mjs local/gemini-check.test.mjs local/health-report.test.mjs local/health-digest.test.mjs local/coverage-report.test.mjs local/stt-bench.test.mjs local/youtube-watch.test.mjs local/jobs.test.mjs local/voice-film.test.mjs local/brain-reliability.test.mjs local/craft-memory.test.mjs local/voice-master.test.mjs local/quran-locate.test.mjs render/quran-render.test.mjs local/quran-qa.test.mjs local/quran-media.test.mjs render/visual-audit.test.mjs render/audio-audit.test.mjs render/narrate.test.mjs render/daily-script.test.mjs render/score-synth.test.mjs render/music-library.test.mjs render/graphics/graphics.test.mjs render/graphics/motion-kit.test.mjs render/graphics/geomap-fly.test.mjs render/three-d/spec.test.mjs render/motion-reel.test.mjs render/asset-rank/rerank.test.mjs render/picture-taste.test.mjs render/ssim.test.mjs render/autofix.test.mjs render/film-agents.test.mjs src/film-label.test.mjs src/quran-form.test.mjs render/shorts.test.mjs render/voice-thumbnails.test.mjs render/voice-delivery.test.mjs render/film-judge.test.mjs src/upload-pack.test.mjs render/own-place.test.mjs scripts/bank-harvest.test.mjs scripts/dup-guard.test.mjs",
++    "test": "cd engine && npm test && cd .. && LOC_SPACING_MS=0 node --test --test-timeout=300000 worker/anthropic.test.mjs worker/quota-step.test.mjs worker/gemini.test.mjs worker/local-brain.test.mjs worker/brain.test.mjs worker/github.test.mjs worker/films.test.mjs worker/youtube.test.mjs worker/youtube-analytics.test.mjs worker/jobs-api.test.mjs worker/gemini-pool.test.mjs worker/media-api.test.mjs worker/banks-api.test.mjs worker/groq.test.mjs worker/vision-pool.test.mjs worker/vision-alive.test.mjs worker/vision-relay.test.mjs worker/voice-api.test.mjs worker/github-oidc.test.mjs worker/health-api.test.mjs worker/youtube-watch-api.test.mjs worker/site-lock.test.mjs render/first-film.test.mjs render/fallback-card.test.mjs render/clip-probe.test.mjs render/part-stats.test.mjs render/search-budget.test.mjs render/render.test.mjs render/critic.test.mjs render/contact-sheet.test.mjs render/voice.test.mjs render/voice-runner.test.mjs render/quality-verdict.test.mjs worker/voice-swaps.test.mjs local/shot-swap-ui.test.mjs render/edit-pack.test.mjs render/sound-kit.test.mjs render/music-kit.test.mjs render/ai-scenes.test.mjs render/own-pictures.test.mjs render/pipeline.test.mjs render/release-gate.test.mjs local/run-film.test.mjs local/copy-check.test.mjs local/experiment-context.test.mjs local/gemini-check.test.mjs local/health-report.test.mjs local/health-digest.test.mjs local/coverage-report.test.mjs local/stt-bench.test.mjs local/youtube-watch.test.mjs local/jobs.test.mjs local/voice-film.test.mjs local/brain-reliability.test.mjs local/craft-memory.test.mjs local/voice-master.test.mjs local/quran-locate.test.mjs render/quran-render.test.mjs local/quran-qa.test.mjs local/quran-media.test.mjs render/visual-audit.test.mjs render/audio-audit.test.mjs render/narrate.test.mjs render/daily-script.test.mjs render/score-synth.test.mjs render/music-library.test.mjs render/graphics/graphics.test.mjs render/graphics/motion-kit.test.mjs render/graphics/geomap-fly.test.mjs render/three-d/spec.test.mjs render/motion-reel.test.mjs render/asset-rank/rerank.test.mjs render/picture-taste.test.mjs render/ssim.test.mjs render/autofix.test.mjs render/film-agents.test.mjs src/film-label.test.mjs src/quran-form.test.mjs render/shorts.test.mjs render/voice-thumbnails.test.mjs render/voice-delivery.test.mjs render/film-judge.test.mjs src/upload-pack.test.mjs render/own-place.test.mjs scripts/bank-harvest.test.mjs scripts/dup-guard.test.mjs",
+     "check": "wrangler deploy --dry-run --outdir .wrangler/dry-run",
+     "deploy": "wrangler deploy",
+     "render": "node render/render-film.mjs",
+diff --git a/public/studio/engine/messages.mjs b/public/studio/engine/messages.mjs
+index a43fbf5..3bdfc88 100644
+--- a/public/studio/engine/messages.mjs
++++ b/public/studio/engine/messages.mjs
+@@ -131,6 +131,8 @@ export const MESSAGES = Object.freeze({
+   // Bossism: decisions
+   "release.released": { en: (p) => `This film passed every check that applies${p.gate ? ` (${p.gate})` : ""}: it is RELEASED.`, bn: (p) => `প্রযোজ্য সব যাচাই পাস করেছে${p.gate ? ` (${p.gate})` : ""}: ফিল্মটি প্রকাশের অনুমতি পেয়েছে।` },
+   "release.draft": { en: (p) => `This film failed at least one check${p.gate ? ` (${p.gate})` : ""}: it is a DRAFT for inspection, never a released documentary.`, bn: (p) => `অন্তত একটি যাচাইয়ে ফিল্মটি ব্যর্থ${p.gate ? ` (${p.gate})` : ""}: এটি দেখার জন্য খসড়া, প্রকাশিত কোনো ডকুমেন্টারি নয়।` },
++  // R1: the run itself carries the gate's verdict. A delivered draft is not a pass, and the run says so.
++  "release.qualityGateBlocked": { en: (p) => `QUALITY_GATE_BLOCKED: this film did not pass its quality check after the auto-fix rounds. It is kept as a marked private draft in the studio${p.why ? ` (${p.why})` : ""}. The run fails on purpose: an uploaded draft is never a released film.`, bn: (p) => `QUALITY_GATE_BLOCKED: অটো-ফিক্স রাউন্ডের পরও ফিল্মটি গুণমান যাচাইয়ে পাস করেনি। এটি স্টুডিওতে চিহ্নিত প্রাইভেট খসড়া হিসেবে রাখা হয়েছে${p.why ? ` (${p.why})` : ""}। রানটি ইচ্ছাকৃতভাবে ব্যর্থ: আপলোড করা খসড়া কখনো প্রকাশিত ফিল্ম নয়।` },
+   "media.evidencePassed": { en: (p) => `Pictures: ${p.verified} of ${p.placed} placed shots are verified (a recorded verdict, a free licence, a source page, a measured era).`, bn: (p) => `ছবি: বসানো ${p.placed}টি শটের মধ্যে ${p.verified}টি যাচাই করা (লিখিত সিদ্ধান্ত, ফ্রি লাইসেন্স, সোর্স পেজ, মাপা যুগ)।` },
+   "media.evidenceBlocked": { en: (p) => `Pictures: ${p.failed} of ${p.placed} placed shots failed verification (${p.unreviewed} unreviewed, ${p.rejected} refused by their own critic, ${p.licence} with an incomplete licence record, ${p.era} with an era mismatch).`, bn: (p) => `ছবি: বসানো ${p.placed}টি শটের মধ্যে ${p.failed}টি যাচাইয়ে ব্যর্থ (${p.unreviewed}টি যাচাই হয়নি, ${p.rejected}টি নিজের ক্রিটিক প্রত্যাখ্যান করেছে, ${p.licence}টির লাইসেন্স রেকর্ড অসম্পূর্ণ, ${p.era}টিতে যুগের অসঙ্গতি)।` },
+   // M3/M6 multi-chapter evidence: a film is accounted for chapter by chapter, and a picture that cannot be
+diff --git a/render/quality-verdict.mjs b/render/quality-verdict.mjs
+new file mode 100644
+index 0000000..c18413b
+--- /dev/null
++++ b/render/quality-verdict.mjs
+@@ -0,0 +1,69 @@
++#!/usr/bin/env node
++/**
++ * The GitHub run's own verdict after the release gate (R1).
++ *
++ * The finish job always delivers a blocked film to the studio as a marked draft, so the creator keeps the
++ * film. That upload is not a pass: this module says what the run itself must conclude, and the workflow's
++ * last step turns a delivered draft into a failed Actions run with the identifier QUALITY_GATE_BLOCKED.
++ *
++ *   node render/quality-verdict.mjs --gate no --delivered success [--why "critic.relevance"]
++ *
++ * The gate step's own output is the single source of truth (never a second gate). A real render/upload
++ * failure is left to the workflow's generic failure handler: it is never relabelled as a quality block.
++ * Exit code 1 only for a deliberate quality block; 0 lets the step pass (the run keeps its real cause).
++ */
++import { appendFileSync } from "node:fs";
++import { resolve } from "node:path";
++import { fileURLToPath } from "node:url";
++import { parseArgs } from "node:util";
++import { msg } from "../engine/src/messages.mjs";
++
++/** The one searchable identifier of a failed quality verdict. */
++export const QUALITY_GATE_BLOCKED = "QUALITY_GATE_BLOCKED";
++
++/**
++ * What the run must conclude.
++ * @param {{ gatePassed: boolean, delivered: boolean }} o
++ * @returns {"pass" | "quality-gate-blocked" | "technical-failure"}
++ */
++export function runVerdict({ gatePassed, delivered }) {
++  if (gatePassed) return "pass";
++  // The gate said no and the draft reached the studio: the film is safe, the run must still be red.
++  // Otherwise the upload itself failed; that failure is the run's own cause and stays the generic one.
++  return delivered ? "quality-gate-blocked" : "technical-failure";
++}
++
++/**
++ * The GitHub step summary of a deliberate quality block, in English and Bangla. Empty for any other verdict.
++ * @param {{ verdict: string, why?: string }} o
++ */
++export function summaryOf({ verdict, why = "" }) {
++  if (verdict !== "quality-gate-blocked") return "";
++  const m = msg("release.qualityGateBlocked", { why });
++  return `## ${QUALITY_GATE_BLOCKED}\n\n${m.en}\n\n${m.bn}\n`;
++}
++
++/**
++ * @param {string[]} argv
++ * @param {{ summaryPath?: string, print?: (line: string) => void }} [deps]
++ * @returns {number} the exit code
++ */
++export function main(argv, deps = {}) {
++  const print = deps.print ?? ((/** @type {string} */ l) => console.log(l));
++  const { values } = parseArgs({ args: argv, options: { gate: { type: "string" }, delivered: { type: "string" }, why: { type: "string" } } });
++  const verdict = runVerdict({ gatePassed: values.gate === "yes", delivered: values.delivered === "success" });
++  const text = summaryOf({ verdict, why: values.why ?? "" });
++  if (text) {
++    const out = deps.summaryPath ?? process.env.GITHUB_STEP_SUMMARY;
++    if (out) appendFileSync(out, text);
++    print(`::error title=${QUALITY_GATE_BLOCKED}::${msg("release.qualityGateBlocked", { why: values.why ?? "" }).en}`);
++    print(text);
++    return 1;
++  }
++  // A pass, or a technical failure that keeps its own cause: this step must not fail the run for it.
++  return 0;
++}
++
++if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
++  process.exitCode = main(process.argv.slice(2));
++}
+diff --git a/render/quality-verdict.test.mjs b/render/quality-verdict.test.mjs
+new file mode 100644
+index 0000000..92457c9
+--- /dev/null
++++ b/render/quality-verdict.test.mjs
+@@ -0,0 +1,90 @@
++import assert from "node:assert/strict";
++import { mkdtempSync, readFileSync } from "node:fs";
++import { tmpdir } from "node:os";
++import { join } from "node:path";
++import { test } from "node:test";
++import { CRITICAL_GATES, GATES_VERSION, LIMITS } from "../engine/src/bossism.mjs";
++import { main, QUALITY_GATE_BLOCKED, runVerdict, summaryOf } from "./quality-verdict.mjs";
++
++/** The steps of one job in .github/workflows/voice-film.yml, as text blocks. */
++function stepsOf(workflow, job) {
++  const all = readFileSync(`.github/workflows/${workflow}`, "utf8");
++  const start = all.indexOf(`\n  ${job}:\n`);
++  assert.ok(start >= 0, `${workflow} has a ${job} job`);
++  const body = all.slice(start + 1);
++  const rest = body.slice(body.indexOf("    steps:\n") + "    steps:\n".length);
++  return rest.split(/\n(?=      - )/).map((s) => s.trimEnd());
++}
++
++const step = (steps, name) => {
++  const found = steps.find((s) => s.split("\n")[0].includes(`- name: ${name}`));
++  assert.ok(found, `the ${name} step exists`);
++  return found;
++};
++const indexOfStep = (steps, name) => steps.findIndex((s) => s.split("\n")[0].includes(`- name: ${name}`));
++
++test("the run verdict: a pass stays green, a delivered draft is a quality block, a failed upload keeps its own cause", () => {
++  assert.equal(runVerdict({ gatePassed: true, delivered: true }), "pass");
++  assert.equal(runVerdict({ gatePassed: true, delivered: false }), "pass", "a pass is never a failure for this step");
++  assert.equal(runVerdict({ gatePassed: false, delivered: true }), "quality-gate-blocked");
++  assert.equal(runVerdict({ gatePassed: false, delivered: false }), "technical-failure", "an upload failure is never relabelled");
++});
++
++test("a delivered draft writes QUALITY_GATE_BLOCKED to the step summary, in English and Bangla, and fails the step", () => {
++  const dir = mkdtempSync(join(tmpdir(), "quality-verdict-"));
++  const summary = join(dir, "summary.md");
++  const printed = /** @type {string[]} */ ([]);
++  const code = main(["--gate", "no", "--delivered", "success", "--why", "critic.relevance"], { summaryPath: summary, print: (l) => printed.push(l) });
++  assert.equal(code, 1);
++  const text = readFileSync(summary, "utf8");
++  assert.match(text, /QUALITY_GATE_BLOCKED/);
++  assert.match(text, /did not pass its quality check/);
++  assert.match(text, /গুণমান যাচাইয়ে পাস করেনি/);
++  assert.match(text, /critic\.relevance/);
++  assert.ok(printed.some((l) => l.startsWith("::error title=QUALITY_GATE_BLOCKED::")), "the failure is searchable in the run");
++});
++
++test("a technical failure and a pass never fail this step and write no quality block", () => {
++  const dir = mkdtempSync(join(tmpdir(), "quality-verdict-"));
++  const summary = join(dir, "summary.md");
++  assert.equal(main(["--gate", "no", "--delivered", "failure"], { summaryPath: summary, print: () => {} }), 0);
++  assert.equal(main(["--gate", "yes", "--delivered", "success"], { summaryPath: summary, print: () => {} }), 0);
++  assert.equal(summaryOf({ verdict: "technical-failure" }), "");
++});
++
++test("the workflow delivers the draft before it fails, and the verdict step is the last word", () => {
++  const steps = stepsOf("voice-film.yml", "finish");
++
++  const gate = step(steps, "Check the finished film");
++  assert.match(gate, /\n\s+id: gate\n/, "the gate step keeps an output");
++  assert.match(gate, /render\/release-gate\.mjs --report out\/film\.report\.json --file out\/film\.mp4/, "the one real gate decides");
++  assert.match(gate, /passed=yes/);
++  assert.match(gate, /passed=no/);
++  assert.doesNotMatch(gate, /passed=warn|exit 0\s*$/, "a blocked gate is never turned into a pass");
++
++  const deliver = step(steps, "Send the film to the studio (private)");
++  assert.match(deliver, /\n\s+id: deliver\n/);
++  assert.match(deliver, /--draft/, "a blocked film still goes to the studio as a draft");
++
++  const failureHandler = indexOfStep(steps, "Tell the studio what stopped it");
++  const deliverAt = steps.findIndex((s) => s === deliver);
++  const verdictAt = indexOfStep(steps, "The quality verdict of this run (a delivered draft fails the run)");
++  assert.ok(deliverAt < failureHandler && failureHandler < verdictAt, "the draft is delivered, the generic handler runs first, the verdict is last");
++
++  const verdict = steps[verdictAt];
++  assert.match(verdict, /if: success\(\) && steps\.gate\.outputs\.passed == 'no' && steps\.deliver\.outcome == 'success'/, "only a delivered draft after a truly failed gate");
++  assert.match(verdict, /render\/quality-verdict\.mjs --gate "\$\{\{ steps\.gate\.outputs\.passed \}\}"/, "the gate's own output is the only source");
++  assert.match(verdict, /--delivered "\$\{\{ steps\.deliver\.outcome \}\}"/);
++
++  const artifact = steps.slice(verdictAt + 1).find((s) => s.includes("uses: actions/upload-artifact@v4"));
++  assert.ok(artifact, "a diagnostic artifact upload follows the verdict");
++  assert.match(artifact, /if: always\(\)/, "a red run still keeps its artifacts");
++});
++
++test("no quality threshold moved: the limits, the critical gates and the gates version are the measured ones", () => {
++  assert.deepEqual(LIMITS, { minSites: 4, blockSites: 2, unconfirmedShare: 0.3, missingShareRevise: 0.2, missingShareBlock: 0.5, stayScore: 6, maxRevisions: 1, targetLufs: -14, ceilingDbtp: -1 });
++  assert.deepEqual([...CRITICAL_GATES], ["research", "claims", "script", "visual", "rights", "master"]);
++  assert.equal(GATES_VERSION, 6);
++  const workflow = readFileSync(".github/workflows/voice-film.yml", "utf8");
++  assert.doesNotMatch(workflow, /release-gate\.mjs[^\n]*--(?:warn|force|skip)/, "the gate is never run with a bypass flag");
++});
+-- 
+2.43.0
+
