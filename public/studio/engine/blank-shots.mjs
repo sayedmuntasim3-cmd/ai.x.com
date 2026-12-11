@@ -120,7 +120,7 @@ function repairOnce(video, o) {
   const returns = o.noReturns ? returnsInWindow(video, window, bad) : [];
   // yieldPlain: a card that is only the narrator's own sentence typed on screen (a kinetic or quote card) is not a picture: it yields to a bank
   // picture when one fits (Hyatt run 48729529211: 67 of 116 shots were such cards and the fill, which took only empty cards, never touched them).
-  const plainText = o.yieldPlain ? video.filter((/** @type {any} */ v) => v && v.type === "card" && String(v.text ?? "").trim() && !v.graphic && !v.counter && !v.map && !v.chart && !v.split?.length && !v.highlight && !v.chapterTitle && (!EARNED.has(String(v.shotType)) || plainQuote(v))).map((/** @type {any} */ v) => String(v.id)) : [];
+  const plainText = o.yieldPlain ? video.filter((/** @type {any} */ v) => isPlainTextCard(v)).map((/** @type {any} */ v) => String(v.id)) : [];
   /** @type {{ id: string, to: string, url?: string }[]} */
   const changes = [];
   // W13: `force` = shots the visual editor wants another picture for (never turned into a card); `refuse(url)` = pictures not to offer (full text pages).
@@ -205,6 +205,15 @@ function repairOnce(video, o) {
   const to = {};
   for (const c of changes) to[c.to] = (to[c.to] ?? 0) + 1;
   return { before: before.length, after: emptyShots(video, bad).length, returnsBefore: returns.length, returnsAfter: o.noReturns ? returnsInWindow(video, window, bad).length : 0, to, changes };
+}
+
+/**
+ * The one rule for "a card that is only the narrator's own sentence typed on screen" (a kinetic or plain quote card). #406 uses it to let such
+ * a card yield to a picture; the photo-poor strategy (engine/src/photo-poor.mjs) uses the same function to know which cards to re-choose.
+ * @param {any} v
+ */
+export function isPlainTextCard(v) {
+  return Boolean(v && v.type === "card" && String(v.text ?? "").trim() && !v.graphic && !v.counter && !v.map && !v.chart && !v.split?.length && !v.highlight && !v.chapterTitle && (!EARNED.has(String(v.shotType)) || plainQuote(v)));
 }
 
 /** Card types that earn their place: a number, a quote, a date, a title, a diagram, a map, a chart, a document. */

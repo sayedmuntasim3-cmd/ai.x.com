@@ -11,6 +11,8 @@
  * may give way to a picture, never the other way round.
  */
 
+import { isPlainTextCard } from "./blank-shots.mjs";
+
 export const LADDER = Object.freeze(["photo", "figure", "mechanism", "map", "ai", "kinetic"]);
 export const STRATEGY_RULE = Object.freeze({ maxRun: 2, aiShareMax: 0.3, repeatSeconds: 60, aiChip: "Illustration" });
 
@@ -22,8 +24,8 @@ export function strategyKind(v) {
   if (v.graphic?.template === "mechanism" || v.shotType === "diagram" || v.kit || /^(mechanism|3d)/i.test(String(v.graphic?.template ?? ""))) return "mechanism";
   if (v.type === "card") {
     if (v.shotType === "document" || v.graphic?.template === "document") return "figure";
-    if (v.graphic || v.chart || v.counter || v.split?.length || v.highlight) return "graphic";
-    return "kinetic";
+    // One classifier for "a plain narrator card": blank-shots.mjs (#406). Any other card is designed (a number, a date, a title...).
+    return isPlainTextCard(v) || (!v.graphic && !v.chart && !v.counter && !v.split?.length && !v.highlight && !String(v.text ?? "").trim()) ? "kinetic" : "graphic";
   }
   if (/^figure\b|\bfig\.? ?\d|\b(nist|nbs)\b|report/i.test(String(v.sourceTitle ?? ""))) return "figure";
   return "photo";
