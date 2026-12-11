@@ -372,6 +372,10 @@ export async function chapterMedia(o) {
   // W11: the film's event as searchable parts (archive-researcher.mjs): exact event searches, real event photos ranked first.
   const profile = o.topic ? eventProfile({ topic: o.topic }) : null;
   /** One shot's search; shots[at] keeps the film order whatever finishes first. */
+  // J5: a picture that names the film's subject in its OWN words (the topic's bank figure "Figure 5.4" whose caption says "the missing second and fourth floor walkways",
+  // a Commons file "Kansas City Hyatt Regency Walkways Collapse") is not required to repeat the shot's query words in its title: the run of 7 Dec 2026
+  // refused all 269 bank answers that way and picked nothing.
+  const ownTopic = (/** @type {any} */ c) => Boolean(o.lock) && (c.source === "topic-bank" || c.source === "topic-pack" || (topicLocked(c, o.lock ?? null).ok && topicLocked(c, o.lock ?? null).why !== "no lock"));
   const makeOne = (/** @type {{ history: ReturnType<typeof createUseHistory>, shots: ShotMedia[], pools: Map<ShotMedia, any[]>, cache?: ReturnType<typeof createMemoryCache>, maxWaitMs?: number, cacheOnly?: () => boolean, reachable?: (url: string) => Promise<boolean> }} */ ctx) => async (/** @type {StockShot} */ shot, /** @type {number} */ at) => {
     // The shot's own queries first, then one simpler query built from its description: a full sentence
     // sent to an archive is often answered with nothing, while its two or three subject words are not.
@@ -405,7 +409,7 @@ export async function chapterMedia(o) {
       row.trace.push(...found.trace.map((t) => ({ query, ...t })));
       // Every candidate here passed its item-level rights check inside fetchShotMedia.
       // A broadcaster's footage carries the station's logo in a corner (the critic blocks it later): refused here, at selection.
-      const free = found.candidates.filter((c) => c.rights.allowed && FREE_LICENCES.includes(c.rights.licenseId) && !logoSource(/** @type {any} */ (c)) && (!o.wholeWord || (named ? isRelevant(query, c.title) : titleHasWords(c.title, query))));
+      const free = found.candidates.filter((c) => c.rights.allowed && FREE_LICENCES.includes(c.rights.licenseId) && !logoSource(/** @type {any} */ (c)) && (!o.wholeWord || ownTopic(c) || (named ? isRelevant(query, c.title) : titleHasWords(c.title, query))));
       // J2: a picture that does not name the film's subject is never shown (a diagram or card is better than an off-topic picture).
       if (o.lock) {
         const off = free.filter((c) => !topicLocked(/** @type {any} */ (c), o.lock ?? null).ok);
@@ -426,7 +430,7 @@ export async function chapterMedia(o) {
       }
       // Order by length fit, then (when no brain can look at the pictures) by how many of the shot's own
       // words the candidate's title actually names. The top search result is not automatically the best shot.
-      const rel = new Map(usable.map((c) => [c, relevanceScore(c.title, `${shot.description} ${query}`)]));
+      const rel = new Map(usable.map((c) => [c, relevanceScore(`${c.title ?? ""} ${/** @type {any} */ (c).caption ?? ""}`, `${shot.description} ${query}`)]));
       const tier = (/** @type {any} */ c) => (profile ? evidenceOf(c, profile).tier : 0);
       usable.sort((a, b) => durationFit(a, shotSeconds) - durationFit(b, shotSeconds) || tier(b) - tier(a) || (rel.get(b) ?? 0) - (rel.get(a) ?? 0));
       row.query = query;

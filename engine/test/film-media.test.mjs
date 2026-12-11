@@ -476,3 +476,18 @@ test("J2: with a topic lock an off-topic picture is never picked, and a topic qu
   assert.equal(media.shots[0].pick?.id, "px:2");
   assert.ok(asked[0].toLowerCase().includes("hyatt regency"), asked[0]);
 });
+
+test("J5: a bank figure titled 'Figure 5.4' with an on-topic caption is picked; the shot's query words need not be in its title", async () => {
+  const { topicLockFor } = await import("../src/topic-lock.mjs");
+  const { bankProvider } = await import("../src/topic-banks.mjs");
+  const lock = topicLockFor({ title: "The Hyatt Regency walkways", shotScript: { aliases: ["hyatt regency", "skywalk collapse"] }, timeline: [{ text: "a new hotel in Kansas City, Missouri." }] });
+  const md = "**SC0001** | 0:00:00-0:00:08 | C1 | The walkway fell. | E | C1 | SHOTS: (1) 0:00:00-0:00:08 R2 walkway | SRC: walkway | TYPE: live-video";
+  // The bank's own asset shape (a figure of the NBS report, as the live manifest holds it).
+  const manifest = { topic: "hyatt-regency-walkway", assets: [{ id: "nbs143-p43", topic: "hyatt-regency-walkway", kind: "photo", title: "Figure 3.8", caption: "Details of the Hyatt Regency walkway stringers and the missing second and fourth floor walkways.", categories: ["Hyatt Regency walkway collapse"], credit: "National Bureau of Standards (U.S.)", licence: "PUBLIC-DOMAIN", licenceUrl: "https://creativecommons.org/publicdomain/mark/1.0/", source: "report-archive", sourceUrl: "https://archive.org/details/investigationofk143mars/page/n42", width: 1920, height: 1516, year: "1982", place: "Kansas City", bankTrusted: true, file: "a861f9247192ff66.jpg" }] };
+  const mk = () => bankProvider({ topic: "hyatt-regency-walkway", manifest, index: { topics: [{ id: "hyatt-regency-walkway" }] } });
+  const withLock = await chapterMedia({ chapter: "C1", markdown: md, providers: [mk()], lock, wholeWord: true, history: createUseHistory(), sleep: async () => {} });
+  assert.equal(withLock.shots[0].status, "found");
+  assert.match(String(withLock.shots[0].pick?.id), /nbs143-p43/);
+  const without = await chapterMedia({ chapter: "C1", markdown: md, providers: [mk()], wholeWord: true, history: createUseHistory(), sleep: async () => {} });
+  assert.notEqual(without.shots[0].status, "found", "without the lock the old title rule still holds");
+});

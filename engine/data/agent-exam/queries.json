@@ -1,0 +1,326 @@
+{
+ "about": "Hand labels of 64 picture-search queries sampled (seed 7) from the 693 distinct queries of Hyatt runs 48623848529, 48648667489, 48670780051 (search-cache.json). good = a picture editor could type it and expect a real picture of this event; bad = fragment of a sentence, abstract idea, filler/negation, or an invented/metaphor picture the voice never said. Labelled from the text only.",
+ "subject": "hyatt regency walkway collapse",
+ "rows": [
+  {
+   "query": "hyatt regency walkway collapse above",
+   "label": "bad",
+   "error": "fragment"
+  },
+  {
+   "query": "hyatt regency walkway collapse american history",
+   "label": "bad",
+   "error": "abstract"
+  },
+  {
+   "query": "hyatt regency walkway collapse angled hallway",
+   "label": "bad",
+   "error": "invented"
+  },
+  {
+   "query": "hyatt regency walkway collapse around 7",
+   "label": "bad",
+   "error": "fragment"
+  },
+  {
+   "query": "hyatt regency walkway collapse beam stress diagram",
+   "label": "good",
+   "error": ""
+  },
+  {
+   "query": "hyatt regency walkway collapse beams hold both walkways",
+   "label": "good",
+   "error": ""
+  },
+  {
+   "query": "hyatt regency walkway collapse beams holding both walkways",
+   "label": "good",
+   "error": ""
+  },
+  {
+   "query": "hyatt regency walkway collapse beams support two walkways",
+   "label": "good",
+   "error": ""
+  },
+  {
+   "query": "hyatt regency walkway collapse beams supporting two walkways",
+   "label": "good",
+   "error": ""
+  },
+  {
+   "query": "hyatt regency walkway collapse bolt falling beam",
+   "label": "good",
+   "error": ""
+  },
+  {
+   "query": "hyatt regency walkway collapse both crashed lobby",
+   "label": "good",
+   "error": ""
+  },
+  {
+   "query": "hyatt regency walkway collapse building code required",
+   "label": "bad",
+   "error": "abstract"
+  },
+  {
+   "query": "hyatt regency walkway collapse building exterior start",
+   "label": "good",
+   "error": ""
+  },
+  {
+   "query": "hyatt regency walkway collapse building under construction",
+   "label": "good",
+   "error": ""
+  },
+  {
+   "query": "hyatt regency walkway collapse calculations not done",
+   "label": "bad",
+   "error": "abstract"
+  },
+  {
+   "query": "hyatt regency walkway collapse calm ground 1981",
+   "label": "bad",
+   "error": "filler"
+  },
+  {
+   "query": "hyatt regency walkway collapse ceiling rod suspension",
+   "label": "good",
+   "error": ""
+  },
+  {
+   "query": "hyatt regency walkway collapse channels welded together",
+   "label": "good",
+   "error": ""
+  },
+  {
+   "query": "hyatt regency walkway collapse collapse onto floor",
+   "label": "good",
+   "error": ""
+  },
+  {
+   "query": "hyatt regency walkway collapse companies",
+   "label": "bad",
+   "error": "abstract"
+  },
+  {
+   "query": "hyatt regency walkway collapse construction 1978",
+   "label": "good",
+   "error": ""
+  },
+  {
+   "query": "hyatt regency walkway collapse crane boom window",
+   "label": "good",
+   "error": ""
+  },
+  {
+   "query": "hyatt regency walkway collapse crowd on second floor",
+   "label": "good",
+   "error": ""
+  },
+  {
+   "query": "hyatt regency walkway collapse doubled load illustration",
+   "label": "good",
+   "error": ""
+  },
+  {
+   "query": "hyatt regency walkway collapse drilled joint weakness",
+   "label": "good",
+   "error": ""
+  },
+  {
+   "query": "hyatt regency walkway collapse each assumed check",
+   "label": "bad",
+   "error": "abstract"
+  },
+  {
+   "query": "hyatt regency walkway collapse earthquake freak accident",
+   "label": "bad",
+   "error": "filler"
+  },
+  {
+   "query": "hyatt regency walkway collapse engineering detail steel beams",
+   "label": "good",
+   "error": ""
+  },
+  {
+   "query": "hyatt regency walkway collapse freak accident",
+   "label": "bad",
+   "error": "filler"
+  },
+  {
+   "query": "hyatt regency walkway collapse hand stamping document",
+   "label": "bad",
+   "error": "invented"
+  },
+  {
+   "query": "hyatt regency walkway collapse hands holding beam",
+   "label": "bad",
+   "error": "invented"
+  },
+  {
+   "query": "hyatt regency walkway collapse hanger",
+   "label": "good",
+   "error": ""
+  },
+  {
+   "query": "hyatt regency walkway collapse investigators",
+   "label": "good",
+   "error": ""
+  },
+  {
+   "query": "hyatt regency walkway collapse kansas city",
+   "label": "good",
+   "error": ""
+  },
+  {
+   "query": "hyatt regency walkway collapse load\u2011bearing walkway",
+   "label": "good",
+   "error": ""
+  },
+  {
+   "query": "hyatt regency walkway collapse lobby falling debris",
+   "label": "good",
+   "error": ""
+  },
+  {
+   "query": "hyatt regency walkway collapse met",
+   "label": "bad",
+   "error": "fragment"
+  },
+  {
+   "query": "hyatt regency walkway collapse metal fabrication plans",
+   "label": "good",
+   "error": ""
+  },
+  {
+   "query": "hyatt regency walkway collapse minimal load resistance",
+   "label": "bad",
+   "error": "abstract"
+  },
+  {
+   "query": "hyatt regency walkway collapse missed load calculation",
+   "label": "bad",
+   "error": "abstract"
+  },
+  {
+   "query": "hyatt regency walkway collapse must ready improvise",
+   "label": "bad",
+   "error": "fragment"
+  },
+  {
+   "query": "hyatt regency walkway collapse offset side engineering",
+   "label": "bad",
+   "error": "fragment"
+  },
+  {
+   "query": "hyatt regency walkway collapse overload collapse diagram",
+   "label": "good",
+   "error": ""
+  },
+  {
+   "query": "hyatt regency walkway collapse ready improvise",
+   "label": "bad",
+   "error": "fragment"
+  },
+  {
+   "query": "hyatt regency walkway collapse ribbon cutting hotel",
+   "label": "bad",
+   "error": "invented"
+  },
+  {
+   "query": "hyatt regency walkway collapse rushed building site 1970s",
+   "label": "good",
+   "error": ""
+  },
+  {
+   "query": "hyatt regency walkway collapse second floor from fourth",
+   "label": "good",
+   "error": ""
+  },
+  {
+   "query": "hyatt regency walkway collapse second floor walkway crowd",
+   "label": "good",
+   "error": ""
+  },
+  {
+   "query": "hyatt regency walkway collapse side",
+   "label": "bad",
+   "error": "fragment"
+  },
+  {
+   "query": "hyatt regency walkway collapse side\u2011shifted structure diagram",
+   "label": "good",
+   "error": ""
+  },
+  {
+   "query": "hyatt regency walkway collapse sketches",
+   "label": "good",
+   "error": ""
+  },
+  {
+   "query": "hyatt regency walkway collapse south wings",
+   "label": "bad",
+   "error": "fragment"
+  },
+  {
+   "query": "hyatt regency walkway collapse stacked hotel walkways",
+   "label": "good",
+   "error": ""
+  },
+  {
+   "query": "hyatt regency walkway collapse stamp",
+   "label": "bad",
+   "error": "invented"
+  },
+  {
+   "query": "hyatt regency walkway collapse steel",
+   "label": "good",
+   "error": ""
+  },
+  {
+   "query": "hyatt regency walkway collapse steel concrete weight",
+   "label": "good",
+   "error": ""
+  },
+  {
+   "query": "hyatt regency walkway collapse steel rod threading issue",
+   "label": "good",
+   "error": ""
+  },
+  {
+   "query": "hyatt regency walkway collapse steel rod through box beam",
+   "label": "good",
+   "error": ""
+  },
+  {
+   "query": "hyatt regency walkway collapse steel rods arrangement closeup",
+   "label": "good",
+   "error": ""
+  },
+  {
+   "query": "hyatt regency walkway collapse walkway",
+   "label": "good",
+   "error": ""
+  },
+  {
+   "query": "hyatt regency walkway collapse walkway crash lobby",
+   "label": "good",
+   "error": ""
+  },
+  {
+   "query": "hyatt regency walkway collapse walkway fourth",
+   "label": "bad",
+   "error": "fragment"
+  },
+  {
+   "query": "hyatt regency walkway collapse walkways",
+   "label": "good",
+   "error": ""
+  },
+  {
+   "query": "hyatt regency walkway collapse weighed roughly pounds",
+   "label": "bad",
+   "error": "fragment"
+  }
+ ]
+}

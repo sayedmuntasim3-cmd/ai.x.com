@@ -179,7 +179,9 @@ function repairOnce(video, o) {
     const mechHit = o.mech?.words?.some((/** @type {string} */ w) => words.includes(w)) ?? false;
     const text = said || String(o.title ?? "").trim() || "Engineering disasters";
     const clear = { type: "card", url: null, sourcePageUrl: null, licence: null, motion: "none", still: undefined, spares: undefined, held: false, sourceTitle: undefined, text };
-    if (o.mech && mechHit && !mechAt.some((t) => Math.abs(t - Number(v.start)) < 25)) {
+    // The topic's mechanism drawing shows at most twice in a film, 60 s apart (Hyatt: "Load shared twice" came up 14 times, 25 s apart).
+    const mechUses = video.filter((/** @type {any} */ x) => x.graphic?.template === "mechanism" && x.graphic.preset === o.mech?.preset).length;
+    if (o.mech && mechHit && mechUses < (o.maxMech ?? 2) && !mechAt.some((t) => Math.abs(t - Number(v.start)) < (o.mechGap ?? 60))) {
       Object.assign(v, clear, { shotType: "diagram", graphic: { template: "mechanism", preset: o.mech.preset } });
       mechAt.push(Number(v.start));
       changes.push({ id: String(v.id), to: "mechanism" });

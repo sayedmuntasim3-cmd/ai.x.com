@@ -15,8 +15,31 @@
  */
 import { stillMoves } from "./motion.mjs";
 
-/** The one repeat rule. `limit`: uses of one file in a film. `windowSeconds`: it may not return inside this. `windowMax`: returns the critic tolerates. */
-export const REPEAT_RULE = Object.freeze({ limit: 3, windowSeconds: 600, windowMax: 3 });
+/**
+ * The one repeat rule. `limit`: uses of one file in a film. `windowSeconds`: it may not return inside this, unless nothing else is free.
+ * `floorSeconds`: the hard floor — a picture is never shown again this soon, whatever the pressure (film-proof's repeatsWithin60, T6).
+ * `windowMax`: returns the critic tolerates.
+ */
+export const REPEAT_RULE = Object.freeze({ limit: 3, windowSeconds: 600, floorSeconds: 60, windowMax: 3 });
+
+/**
+ * F1: pictures shown again inside the floor (60 s by default), the number film-proof measures (`repeatsWithin60`).
+ * A picture counts once per return: the third showing of one file inside the window is two returns.
+ * @param {{ start?: number, url?: string | null }[]} video @param {number} [seconds]
+ */
+export function repeatsWithin(video, seconds = REPEAT_RULE.floorSeconds ?? 60) {
+  /** @type {Map<string, number>} */
+  const last = new Map();
+  let again = 0;
+  const shown = (video ?? []).filter((v) => v && v.url && Number.isFinite(Number(v.start)));
+  for (const v of [...shown].sort((a, b) => Number(a.start) - Number(b.start))) {
+    const at = Number(v.start);
+    const before = last.get(String(v.url));
+    if (before !== undefined && at - before < seconds) again += 1;
+    last.set(String(v.url), at);
+  }
+  return again;
+}
 
 /** The share of a film's picture shots that a graphic (motion kit) may fill; the rest must be real material. */
 export const GRAPHIC_SHARE = 0.25;
@@ -163,9 +186,11 @@ const designed = (v) => Boolean(v.counter || v.map || v.chart || v.graphic || v.
  *   3. an archive still with a slow camera move, from this shot's list, then the chapter's;
  *   4. a motion-kit graphic, only where the line supports one (`fillGraphic` says so), at most GRAPHIC_SHARE of the picture shots;
  *   5. any other picture of the chapter that is free;
- *   6. the window is relaxed (never the use limit, never back to back);
+ *   6. the long window is relaxed, but never the 60 s floor (`floorSeconds`), the use limit or back to back;
  *   7. only when the film truly holds fewer distinct pictures than its shots need: the uses are spread as evenly as they can be (the
- *      least used picture first, the one farthest from its last use), never back to back; the report counts these as `spread`.
+ *      picture farthest from its last use first — never one still inside the floor while another is outside it), never back to back;
+ *      the report counts these as `spread`, and a picture that must return inside the floor comes back from another window of the
+ *      clip or another framing of the still (`reframe`), never the same frame. `windowRepeats` carries the 60 s number before and after.
  * A shot nothing can help (no picture known at all, or only the one it already shows) is listed in `unresolved`; nothing here lowers a gate.
  * @param {any[]} video the segments (type clip/card/black, url, start, end, frames ...)
  * @param {{ fps?: number, captions?: { start: number, end: number, text: string }[], byShot?: Map<string, Pick[]>, pool?: Pick[], durations?: Map<string, number>, fillGraphic?: ((text: string, seg: any) => { template: string, data: any } | null) | null, motionProfile?: import("./motion.mjs").MotionProfile, motionLevel?: import("./motion.mjs").MotionLevel, rule?: typeof REPEAT_RULE }} [o]
@@ -188,22 +213,30 @@ export function enforceVariety(video, o = {}) {
   const wanted = new Set(pictured.map((v) => String(v.url)));
   /** Every picture the film already shows, as a pick: the last step spreads the uses over these when nothing else is left. @type {Map<string, Pick>} */
   const known = new Map(pictured.map((v) => [String(v.url), { mediaUrl: String(v.url), kind: v.still ? "image" : "video", sourcePageUrl: v.sourcePageUrl ?? null, licence: v.licence ?? null, durationSeconds: o.durations?.get(String(v.url)) ?? null }]));
-  const report = { replaced: { own: 0, part: 0, moving: 0, still: 0, graphic: 0, pool: 0, relaxed: 0, spread: 0 }, stillMotion: 0, unresolved: /** @type {string[]} */ ([]), changes: /** @type {{ id: string, from: string | null, to: string | null, how: string, choice?: string }[]} */ ([]) };
+  const report = { replaced: { own: 0, part: 0, moving: 0, still: 0, graphic: 0, pool: 0, relaxed: 0, spread: 0, reframe: 0 }, stillMotion: 0, unresolved: /** @type {string[]} */ ([]), changes: /** @type {{ id: string, from: string | null, to: string | null, how: string, choice?: string }[]} */ ([]) };
   let partBudget = rule.windowMax;
   let graphics = 0;
   let move = 0;
+  /** The camera move each picture was last shown with: a picture that has to come back is never framed the same way twice. @type {Map<string, string>} */
+  const lastMove = new Map();
   /** @type {any} */
   let last = null;
   const sayAt = (/** @type {number} */ a, /** @type {number} */ b) => captions.filter((c) => c.start < b && c.end > a).map((c) => c.text).join(" ");
 
-  /** Why this url cannot go on this segment now ("" = it can). @param {string} url @param {any} v @param {boolean} relaxed */
+  /**
+   * Why this url cannot go on this segment now ("" = it can). The 60 s floor is checked first and holds even when the
+   * longer window is relaxed: a relaxed pass may only bring back a picture that has been off screen for `floorSeconds`.
+   * @param {string} url @param {any} v @param {boolean} relaxed
+   */
   const refusal = (url, v, relaxed) => {
     const u = uses.get(url);
     if (!u) return "";
     if (u.starts.length >= rule.limit) return "limit";
     const parent = parentOf(v);
     if (last && last.url === url && parentOf(last) !== parent) return "back-to-back";
-    if (!relaxed && u.starts.some((s) => s.parent !== parent && Math.abs(s.at - Number(v.start)) < rule.windowSeconds)) return "window";
+    const seen = (/** @type {number} */ gap) => u.starts.some((s) => s.parent !== parent && Math.abs(s.at - Number(v.start)) < gap);
+    if (seen(rule.floorSeconds ?? 60)) return relaxed ? "floor" : "window";
+    if (!relaxed && seen(rule.windowSeconds)) return "window";
     return "";
   };
   const take = (/** @type {string} */ url, /** @type {any} */ v, /** @type {[number, number] | null} */ range) => {
@@ -216,8 +249,8 @@ export function enforceVariety(video, o = {}) {
   /** A moving clip that is shorter than the shot would loop: never. @param {Pick} p @param {number} seconds */
   const fits = (p, seconds) => isStill(p) || !(Number(p.durationSeconds) > 0) || Number(p.durationSeconds) + 0.5 >= seconds;
 
-  /** @param {any} v @param {Pick} p @param {string} how */
-  const put = (v, p, how) => {
+  /** @param {any} v @param {Pick} p @param {string} how @param {number | null} [at] the window of the clip it starts at (F1 reframe) */
+  const put = (v, p, how, at = null) => {
     const from = v.url ?? null;
     const still = isStill(p);
     v.url = p.mediaUrl;
@@ -227,13 +260,16 @@ export function enforceVariety(video, o = {}) {
     delete v.relevance; delete v.held; delete v.illustration;
     if (still) {
       v.still = true; v.sourceIn = 0; delete v.speed; v.motion = "push";
-      const k = KEN_BURNS[move % KEN_BURNS.length]; move += 1;
+      let k = KEN_BURNS[move % KEN_BURNS.length]; move += 1;
+      // F1: a picture that comes back is shown from a different framing, never the move it had last time.
+      if (lastMove.get(p.mediaUrl) === k.kind) { k = KEN_BURNS[move % KEN_BURNS.length]; move += 1; }
+      lastMove.set(p.mediaUrl, k.kind);
       v.move = { ...k, ease: "inOut", why: `a still stands in for footage that would repeat (${how})` };
     } else {
-      delete v.still; delete v.move; v.sourceIn = 0; v.motion = "none";
+      delete v.still; delete v.move; v.sourceIn = at ?? 0; v.motion = "none";
     }
     v.varied = how;
-    take(p.mediaUrl, v, still ? null : [0, Number(v.frames) / fps]);
+    take(p.mediaUrl, v, still ? null : [Number(v.sourceIn ?? 0), Number(v.sourceIn ?? 0) + Number(v.frames) / fps]);
     report.changes.push({ id: String(v.id), from, to: p.mediaUrl, how, choice: still ? "still" : "next clip" });
   };
 
@@ -289,19 +325,37 @@ export function enforceVariety(video, o = {}) {
     }
     // 5. any other free picture of the chapter
     if (!pick && (pick = free([...own, ...pool])[0])) how = "pool";
-    // 6. last resort: the window relaxed, the use limit and back-to-back kept
+    // 6. last resort: the long window relaxed, the 60 s floor, the use limit and back-to-back kept
     if (!pick && (pick = free([...own, ...pool], true)[0])) how = "relaxed";
-    // 7. fewer distinct pictures than shots: spread the uses evenly instead of letting one picture carry the film
+    // 7. fewer distinct pictures than shots: spread the uses evenly instead of letting one picture carry the film —
+    //    and still prefer a picture last shown 60 s ago over one that was on screen a moment ago.
     if (!pick) {
       const near = (/** @type {string} */ u) => Math.min(...(uses.get(u)?.starts ?? []).map((s) => Math.abs(s.at - Number(v.start))), Infinity);
+      const soon = (/** @type {string} */ u) => (uses.get(u)?.starts.some((s) => Math.abs(s.at - Number(v.start)) < (rule.floorSeconds ?? 60)) ? 1 : 0);
       const all = [...new Map([...own, ...pool, ...known.values()].filter((p) => p?.mediaUrl).map((p) => [p.mediaUrl, p])).values()]
         .filter((p) => fits(p, seconds) && !(last && last.url === p.mediaUrl && parentOf(last) !== parent));
-      all.sort((a, b) => (uses.get(a.mediaUrl)?.starts.length ?? 0) - (uses.get(b.mediaUrl)?.starts.length ?? 0) || near(b.mediaUrl) - near(a.mediaUrl));
-      if (all[0] && all[0].mediaUrl !== url) { pick = all[0]; how = "spread"; }
+      all.sort((a, b) => soon(a.mediaUrl) - soon(b.mediaUrl) || (uses.get(a.mediaUrl)?.starts.length ?? 0) - (uses.get(b.mediaUrl)?.starts.length ?? 0) || near(b.mediaUrl) - near(a.mediaUrl));
+      if (all[0]) { pick = all[0]; how = "spread"; }
+    }
+    // F1: when the film truly has nothing else, the picture comes back — but from another window of the clip or, for a
+    // still, from another framing (put() rotates the camera move), so the viewer never sees the same frame twice.
+    let reframed = false;
+    /** The window of the clip this showing must start at (null: the first frames are free, or a still). @type {number | null} */
+    let reframeAt = null;
+    if (pick && how === "spread" && (uses.get(pick.mediaUrl)?.starts ?? []).some((s) => Math.abs(s.at - Number(v.start)) < (rule.floorSeconds ?? 60))) {
+      const total = Number(o.durations?.get(pick.mediaUrl) ?? 0);
+      if (!isStill(pick) && total >= seconds * 2 + 3) {
+        const u = uses.get(pick.mediaUrl);
+        for (let t = 0; t + seconds <= total - 0.1; t += 1) {
+          if (!u || u.ranges.every(([a, b]) => t >= b + 3 || t + seconds <= a - 3)) { reframeAt = t; reframed = true; report.replaced.reframe += 1; break; }
+        }
+      } else reframed = true;
     }
     if (pick) {
-      put(v, pick, how);
-      report.replaced[/** @type {"own" | "part" | "moving" | "still" | "pool" | "relaxed" | "spread"} */ (how)] += 1;
+      put(v, pick, how, reframeAt);
+      if (reframeAt !== null) v.reframed = true;
+      if (reframed) v.varied = "reframe";
+      report.replaced[/** @type {"own" | "moving" | "still" | "pool" | "relaxed" | "spread"} */ (how)] += 1;
     } else {
       // Nothing is free: the shot keeps its picture, and the report says so (the critic will too).
       report.unresolved.push(String(v.id));
@@ -313,7 +367,8 @@ export function enforceVariety(video, o = {}) {
   // moves (a Ken Burns stand-in, a pool still), so the guarantee is kept here, on the finished list, by motion.mjs.
   report.stillMotion = stillMoves(out, { fps, profile: o.motionProfile, level: o.motionLevel }).added;
   const after = footageUse(out);
-  return { video: out, report: { ...report, before, after } };
+  const windowRepeats = { seconds: rule.floorSeconds ?? 60, before: repeatsWithin(video, rule.floorSeconds ?? 60), after: repeatsWithin(out, rule.floorSeconds ?? 60) };
+  return { video: out, report: { ...report, before, after, windowRepeats } };
 }
 
 /** @typedef {ReturnType<typeof enforceVariety>["report"]} VarietyReport */

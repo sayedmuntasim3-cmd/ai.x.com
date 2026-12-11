@@ -17,12 +17,15 @@ export function wordsOf(captions) {
   return out.filter((w) => w.text && Number.isFinite(w.start) && Number.isFinite(w.end));
 }
 
+/** Words a card may not end on: each needs the word after it (agent exam, Hyatt: "...through the fourth", "...strong enough for about"). */
+export const DANGLING = /\b(the|a|an|of|to|and|or|but|with|in|on|at|for|from|by|that|which|as|than|into|onto|about|around|between|is|was|were|are|its|their|not|first|second|third|fourth|fifth|enough|only)$/i;
+
 /** Whether a card's text is a cut piece of a sentence. @param {string} text */
 export function isFragment(text) {
   const t = String(text ?? "").trim();
   if (!t) return false;
   if (/\d/.test(t) && t.split(/\s+/).length <= 4) return false;
-  return /^[a-z]/.test(t) || !END.test(t) || /\b(the|a|an|of|to|and|with|in|on|at|for|from|by|that|which)$/i.test(t.replace(/[.!?,;:]+$/, ""));
+  return /^[a-z]/.test(t) || !END.test(t) || DANGLING.test(t.replace(/[.!?,;:]+$/, ""));
 }
 
 /**

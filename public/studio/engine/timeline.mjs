@@ -903,7 +903,7 @@ export function buildTimeline(o) {
     video.splice(0, video.length, ...made.video);
     variety = made.report;
     const r = made.report;
-    if (r.changes.length || r.unresolved.length) notes.push(`variety: ${r.before.distinct} distinct pictures (most used ${r.before.maxUses}x) became ${r.after.distinct} (most used ${r.after.maxUses}x); ${r.replaced.own} from the shot's own list, ${r.replaced.part} other part of a long clip, ${r.replaced.moving} chapter clip instead of a still, ${r.replaced.still} still with motion, ${r.replaced.graphic} graphic, ${r.replaced.pool} other chapter picture, ${r.replaced.relaxed} with the window relaxed; ${r.stillMotion} still(s) given their move; ${r.unresolved.length} shot(s) had nothing free.`);
+    if (r.changes.length || r.unresolved.length) notes.push(`variety: ${r.before.distinct} distinct pictures (most used ${r.before.maxUses}x) became ${r.after.distinct} (most used ${r.after.maxUses}x); ${r.replaced.own} from the shot's own list, ${r.replaced.part} other part of a long clip, ${r.replaced.moving} chapter clip instead of a still, ${r.replaced.still} still with motion, ${r.replaced.graphic} graphic, ${r.replaced.pool} other chapter picture, ${r.replaced.relaxed} with the long window relaxed, ${r.replaced.reframe} back from another framing; ${r.stillMotion} still(s) given their move; ${r.windowRepeats.before} picture(s) returned within ${r.windowRepeats.seconds} s before, ${r.windowRepeats.after} after; ${r.unresolved.length} shot(s) had nothing free.`);
   }
   // Spares (film 477c6f27: a picture that could not be downloaded, or a clip that is all slate, became a blank card):
   // each picture shot carries the next few pictures the picture step ranked for the same shot, so the renderer

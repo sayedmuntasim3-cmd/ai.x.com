@@ -1,0 +1,389 @@
+{
+ "about": "Hyatt run 48670780051 pictures-plan.json: the card text the cutter (graphicForLine) made from each line, labelled by reading card against the line: cut = ends mid-phrase, number = a figure damaged (2,700 became 700), filler = a discourse marker no viewer needs on a card, typo = a speech-to-text slip shown on screen, weak = true but says nothing.",
+ "rows": [
+  {
+   "sc": "SC0001",
+   "said": "On the evening of July 17, 1981, about 1,600 people packed the lobby of a brand new hotel in Kansas City, Missouri.",
+   "kind": "number",
+   "text": "1,600 people",
+   "label": "good",
+   "error": ""
+  },
+  {
+   "sc": "SC0002",
+   "said": "They came to dance. Within minutes, two suspended walkways fell into the crowd and 114 people were dead.",
+   "kind": "number",
+   "text": "114 people",
+   "label": "good",
+   "error": ""
+  },
+  {
+   "sc": "SC0003",
+   "said": "It is still one of the deadliest structural failures in American history.",
+   "kind": "quote",
+   "text": "It is still one of the deadliest structural failures",
+   "label": "good",
+   "error": ""
+  },
+  {
+   "sc": "SC0004",
+   "said": "And the cause was not a storm or an earthquake or a freak accident.",
+   "kind": "quote",
+   "text": "And the cause was not a storm or an",
+   "label": "bad",
+   "error": "cut"
+  },
+  {
+   "sc": "SC0005",
+   "said": "It was a small change in how a few steel rods were arranged. Let's start with the building.",
+   "kind": "quote",
+   "text": "Let's start with the building",
+   "label": "good",
+   "error": ""
+  },
+  {
+   "sc": "SC0007",
+   "said": "It was fast-dracked. The late 70s were a time of high inflation and high interest rates, and builders were under pressure to finish quickly.",
+   "kind": "quote",
+   "text": "It was fast-dracked",
+   "label": "bad",
+   "error": "typo"
+  },
+  {
+   "sc": "SC0008",
+   "said": "There were setbacks along the way. Part of the roof, about 2,700 square feet, collapsed during construction.",
+   "kind": "quote",
+   "text": "700 square feet",
+   "label": "bad",
+   "error": "number"
+  },
+  {
+   "sc": "SC0009",
+   "said": "The hotel opened on July 1, 1980. Its signature feature was the lobby, a huge open atrium with walkways hanging from the ceiling.",
+   "kind": "quote",
+   "text": "The hotel opened on July 1",
+   "label": "bad",
+   "error": "cut"
+  },
+  {
+   "sc": "SC0010",
+   "said": "These skywalks connected the second, third, and fourth floors between the north and south wings.",
+   "kind": "quote",
+   "text": "These skywalks connected the second",
+   "label": "bad",
+   "error": "cut"
+  },
+  {
+   "sc": "SC0011",
+   "said": "Each one was about 120 feet long, and weighed roughly 64,000 pounds.",
+   "kind": "number",
+   "text": "120 feet",
+   "label": "good",
+   "error": ""
+  },
+  {
+   "sc": "SC0012",
+   "said": "The fourth floor walkway sat directly above the second floor walkway.",
+   "kind": "quote",
+   "text": "The fourth floor walkway sat directly above the second",
+   "label": "bad",
+   "error": "cut"
+  },
+  {
+   "sc": "SC0013",
+   "said": "The third floor walkway was offset to the side. Now here is the engineering.",
+   "kind": "quote",
+   "text": "Now here is the engineering",
+   "label": "bad",
+   "error": "filler"
+  },
+  {
+   "sc": "SC0014",
+   "said": "Think of hanging a load from a ceiling by a rod. The rod holds the load.",
+   "kind": "quote",
+   "text": "The rod holds the load",
+   "label": "good",
+   "error": ""
+  },
+  {
+   "sc": "SC0015",
+   "said": "A nut under the load keeps it from sliding down. The original design called for one long rod on each hanger.",
+   "kind": "quote",
+   "text": "A nut under the load keeps it from sliding",
+   "label": "good",
+   "error": ""
+  },
+  {
+   "sc": "SC0016",
+   "said": "It ran from the ceiling down through the fourth floor walkway and all the way to the second floor walkway.",
+   "kind": "quote",
+   "text": "It ran from the ceiling down through the fourth",
+   "label": "bad",
+   "error": "cut"
+  },
+  {
+   "sc": "SC0017",
+   "said": "The second floor hung from the rod itself. The fourth floor hung from the same rod with its own nut.",
+   "kind": "quote",
+   "text": "The second floor hung from the rod itself",
+   "label": "good",
+   "error": ""
+  },
+  {
+   "sc": "SC0018",
+   "said": "Each walkway carried its own weight. That design was already weak.",
+   "kind": "quote",
+   "text": "That design was already weak",
+   "label": "bad",
+   "error": "weak"
+  },
+  {
+   "sc": "SC0020",
+   "said": "Then came the change. The steel company that made the rods said that threading the whole rod would be a problem.",
+   "kind": "quote",
+   "text": "Then came the change",
+   "label": "bad",
+   "error": "filler"
+  },
+  {
+   "sc": "SC0021",
+   "said": "The threads could be damaged while the fourth floor walkway was lifted into place.",
+   "kind": "quote",
+   "text": "The threads could be damaged while the fourth floor",
+   "label": "bad",
+   "error": "cut"
+  },
+  {
+   "sc": "SC0022",
+   "said": "So it proposed two separate sets of rods. One set would hold the fourth floor walkway to the ceiling.",
+   "kind": "quote",
+   "text": "So it proposed two separate sets of rods",
+   "label": "good",
+   "error": ""
+  },
+  {
+   "sc": "SC0023",
+   "said": "A second set would hang the second floor walkway from the fourth floor walkway.",
+   "kind": "quote",
+   "text": "A second set would hang the second floor walkway",
+   "label": "good",
+   "error": ""
+  },
+  {
+   "sc": "SC0024",
+   "said": "It sounds like a small tweak. It was not. In the new arrangement, The beams of the fourth floor walkway now had to hold both walkways.",
+   "kind": "quote",
+   "text": "It was not",
+   "label": "bad",
+   "error": "filler"
+  },
+  {
+   "sc": "SC0025",
+   "said": "Their own weight plus the weight of the walkway below. The load on those beams roughly doubled.",
+   "kind": "quote",
+   "text": "The load on those beams roughly doubled",
+   "label": "good",
+   "error": ""
+  },
+  {
+   "sc": "SC0026",
+   "said": "And those beams were only strong enough for about 30% of that new load.",
+   "kind": "quote",
+   "text": "And those beams were only strong enough for about",
+   "label": "bad",
+   "error": "cut"
+  },
+  {
+   "sc": "SC0027",
+   "said": "There was a second problem. The rods passed through box beams, each made of two steel channels welded together.",
+   "kind": "quote",
+   "text": "There was a second problem",
+   "label": "bad",
+   "error": "filler"
+  },
+  {
+   "sc": "SC0028",
+   "said": "The holes were drilled right where the two channels met. That is the weakest spot in the beam.",
+   "kind": "quote",
+   "text": "That is the weakest spot in the beam",
+   "label": "good",
+   "error": ""
+  },
+  {
+   "sc": "SC0029",
+   "said": "So here is the timeline. May 1978, construction begins.",
+   "kind": "quote",
+   "text": "So here is the timeline",
+   "label": "bad",
+   "error": "filler"
+  },
+  {
+   "sc": "SC0031",
+   "said": "Around 7 in the evening, about 40 people stood on the second floor walkway, with more on the third and the fourth.",
+   "kind": "number",
+   "text": "40 people",
+   "label": "good",
+   "error": ""
+  },
+  {
+   "sc": "SC0032",
+   "said": "Guests heard popping noises, and then a loud crack. The fourth floor walkway dropped several inches.",
+   "kind": "quote",
+   "text": "and then a loud crack",
+   "label": "good",
+   "error": ""
+  },
+  {
+   "sc": "SC0033",
+   "said": "It paused. Then it fell onto the second floor walkway and both crashed to the lobby floor.",
+   "kind": "quote",
+   "text": "Then it fell onto the second floor walkway and",
+   "label": "bad",
+   "error": "cut"
+  },
+  {
+   "sc": "SC0034",
+   "said": "Investigators believe that first small drop was the nut pulling through the weld.",
+   "kind": "quote",
+   "text": "Investigators believe that first small drop was the nut",
+   "label": "bad",
+   "error": "cut"
+  },
+  {
+   "sc": "SC0035",
+   "said": "The box beam split along the seam. The nut slipped through the gap, caught on the top of the beam for a moment, and then that failed too.",
+   "kind": "quote",
+   "text": "and then that failed too",
+   "label": "bad",
+   "error": "cut"
+  },
+  {
+   "sc": "SC0036",
+   "said": "The whole thing came down. The rescue lasted about 14 hours.",
+   "kind": "number",
+   "text": "14 hours",
+   "label": "good",
+   "error": ""
+  },
+  {
+   "sc": "SC0037",
+   "said": "The fire department's jacks could not lift the heavy concrete and steel.",
+   "kind": "quote",
+   "text": "The fire department's jacks could not lift the heavy",
+   "label": "bad",
+   "error": "cut"
+  },
+  {
+   "sc": "SC0038",
+   "said": "So volunteers brought jacks, generators, concrete saws, and even cranes from local construction companies.",
+   "kind": "quote",
+   "text": "So volunteers brought jacks",
+   "label": "bad",
+   "error": "cut"
+  },
+  {
+   "sc": "SC0039",
+   "said": "Cranes pushed their booms through the lobby windows. Water from broken sprinkler pipes flooded the floor, which put trapped survivors at risk of drowning.",
+   "kind": "quote",
+   "text": "which put trapped survivors at risk of drowning",
+   "label": "good",
+   "error": ""
+  },
+  {
+   "sc": "SC0040",
+   "said": "In the end, 114 people died and 216 were injured.",
+   "kind": "number",
+   "text": "114 people",
+   "label": "good",
+   "error": ""
+  },
+  {
+   "sc": "SC0042",
+   "said": "They would have failed under about one third of the load they carried that night. But the deeper problem was communication.",
+   "kind": "quote",
+   "text": "But the deeper problem was communication",
+   "label": "good",
+   "error": ""
+  },
+  {
+   "sc": "SC0043",
+   "said": "The engineering firm's drawings were preliminary sketches. The steel company treated them as final.",
+   "kind": "quote",
+   "text": "The steel company treated them as final",
+   "label": "bad",
+   "error": "weak"
+  },
+  {
+   "sc": "SC0044",
+   "said": "A phone call approved the revised rod design. Nobody ran the calculations that would have revealed the doubled load.",
+   "kind": "quote",
+   "text": "A phone call approved the revised rod design",
+   "label": "good",
+   "error": ""
+  },
+  {
+   "sc": "SC0045",
+   "said": "Each person assumed someone else had checked. The engineer of record, Jack G .I .L .M., later said the flaw was one that any first-year engineering student could have figured out if it had been checked.",
+   "kind": "quote",
+   "text": "The engineer of record",
+   "label": "bad",
+   "error": "cut"
+  },
+  {
+   "sc": "SC0046",
+   "said": "What changed afterward? The Missouri Licensing Board found the engineers who approved the final drawings guilty of gross negligence, misconduct, and unprofessional conduct.",
+   "kind": "quote",
+   "text": "and unprofessional conduct",
+   "label": "bad",
+   "error": "cut"
+  },
+  {
+   "sc": "SC0047",
+   "said": "The firm lost its engineering licenses in four states. It was acquitted of criminal charges.",
+   "kind": "quote",
+   "text": "It was acquitted of criminal charges",
+   "label": "good",
+   "error": ""
+  },
+  {
+   "sc": "SC0048",
+   "said": "GILM eventually accepted responsibility and became a lecturer on engineering failures.",
+   "kind": "quote",
+   "text": "GILM eventually accepted responsibility and became a lecturer on",
+   "label": "bad",
+   "error": "cut"
+  },
+  {
+   "sc": "SC0049",
+   "said": "The disaster reshaped engineering ethics. It taught the profession a hard rule.",
+   "kind": "quote",
+   "text": "It taught the profession a hard rule",
+   "label": "bad",
+   "error": "filler"
+  },
+  {
+   "sc": "SC0050",
+   "said": "The engineer of record owns the design, including every change made along the way.",
+   "kind": "quote",
+   "text": "The engineer of record owns the design",
+   "label": "good",
+   "error": ""
+  },
+  {
+   "sc": "SC0051",
+   "said": "A shop drawing is not a rubber stamp. A phone call is not a calculation.",
+   "kind": "quote",
+   "text": "A phone call is not a calculation",
+   "label": "good",
+   "error": ""
+  },
+  {
+   "sc": "SC0053",
+   "said": "The walkways fell in seconds. The mistake behind them took years to build, and it hid in plain sight in a note nobody checked.",
+   "kind": "quote",
+   "text": "The walkways fell in seconds",
+   "label": "bad",
+   "error": "weak"
+  }
+ ]
+}
