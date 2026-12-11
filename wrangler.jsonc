@@ -21,6 +21,8 @@
   // (quota) while the same film's plain calls went through (films 30b47ce8 and 97c6d5a9, 19 Nov
   // 2026). Research then runs through the code desk (worker/index.mjs researchDesk).
   "vars": { "MODEL": "claude-opus-5-5", "BUDGET_USD": "60", "GEMINI_SEARCH": "off", "GITHUB_REPO": "sayedmuntasim3-cmd/ai.x.com", "SITE_URL": "https://ai-x-com.sayedmuntasim3.workers.dev" },
+  // The film doctor (worker/film-doctor.mjs): wakes every 30 minutes and starts failed voice films again, up to 3 times.
+  "triggers": { "crons": ["*/30 * * * *"] },
   "observability": { "enabled": true },
   // Run the Worker (and its film Workflow) in Google Cloud's us-central1, where the Gemini API is
   // offered. At the owner's nearest Cloudflare location Gemini answered "User location is not
