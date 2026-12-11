@@ -74,3 +74,61 @@ export function splitLongShots(video, o = {}) {
   }
   return { video: out, split };
 }
+
+/**
+ * Beats without a new picture: a still that holds longer than `over` seconds is cut into parts of about `target` seconds that show the
+ * SAME picture again, each with its own camera move (never the same move twice running); the visual editor then gives every part
+ * its own framing (a close detail of a photograph, or the line of a document that is being read out). The plan's 1.8-second beats
+ * (run/shots.json, 132 of them for Hyatt) never reached the timeline, which followed only the 53 scenes of pictures.md; this is how
+ * the cut rate follows the voice again without inventing pictures. Footage is not split (its own cuts are real).
+ * @param {any[]} video @param {{ fps?: number, over?: number, target?: number, captions?: any[] }} [o]
+ * @returns {{ video: any[], split: { id: string, parts: number }[] }}
+ */
+export function beatSplit(video, o = {}) {
+  const fps = o.fps ?? 30, over = o.over ?? SPLIT_OVER, target = o.target ?? SPLIT_TARGET;
+  const words = wordsOf(o.captions ?? []);
+  /** @type {any[]} */
+  const out = [];
+  /** @type {{ id: string, parts: number }[]} */
+  const split = [];
+  /** @type {any[]} */
+  const moves = [];
+  for (const v of video ?? []) {
+    const d = Number(v?.end) - Number(v?.start);
+    if (v?.move) moves.push(v.move);
+    if (!v || v.type !== "clip" || !v.url || v.still !== true || !(d > over)) { out.push(v); continue; }
+    const k = Math.ceil(d / target);
+    /** @type {number[]} */
+    const cuts = [Number(v.start)];
+    for (let i = 1; i < k; i += 1) {
+      const ideal = Number(v.start) + (d * i) / k;
+      const edge = words.map((w) => w.start).filter((t) => Math.abs(t - ideal) <= 0.8 && t > cuts[cuts.length - 1] + 1.5 && t < Number(v.end) - 1.5).sort((a, b) => Math.abs(a - ideal) - Math.abs(b - ideal))[0];
+      cuts.push(edge ?? ideal);
+    }
+    cuts.push(Number(v.end));
+    const total = Number(v.frames) || Math.round(d * fps);
+    /** @type {number[]} */
+    const frames = [];
+    let used = 0;
+    for (let i = 0; i < k; i += 1) { const f = i === k - 1 ? total - used : Math.max(1, Math.round((cuts[i + 1] - cuts[i]) * fps)); frames.push(f); used += f; }
+    if (frames.some((f) => f < 1)) { out.push(v); continue; }
+    for (let i = 0; i < k; i += 1) {
+      const part = { ...v, id: i === 0 ? v.id : `${v.id}.${i + 1}`, start: Math.round(cuts[i] * 1000) / 1000, end: Math.round(cuts[i + 1] * 1000) / 1000, frames: frames[i] };
+      if (i > 0) { delete part.transition; delete part.fadeIn; delete part.chapterTitle; delete part.title; part.chip = ""; part.contiguous = true; }
+      if (i < k - 1) delete part.fadeOut;
+      if (Array.isArray(part.punchIns)) part.punchIns = i === 0 ? part.punchIns.filter((/** @type {number} */ t) => t < cuts[1] - cuts[0] - 0.3) : [];
+      if (Array.isArray(part.shakes)) part.shakes = i === 0 ? part.shakes.filter((/** @type {number} */ t) => t < cuts[1] - cuts[0] - 0.3) : [];
+      if (i > 0) {
+        // A different move than the part before it (kind or direction), so a held picture is never the same framing twice.
+        const prev = moves[moves.length - 1];
+        const kinds = ["push", "pull", "pan", "drift"];
+        const kind = kinds.find((x) => x !== prev?.kind) ?? "push";
+        part.move = { kind, amount: Number(prev?.amount) > 0 ? prev.amount : 0.06, dir: prev?.dir === 1 ? -1 : 1, ease: "inOut", why: "a held picture changes its move on every beat" };
+      }
+      if (part.move) moves.push(part.move);
+      out.push(part);
+    }
+    split.push({ id: String(v.id), parts: k });
+  }
+  return { video: out, split };
+}
