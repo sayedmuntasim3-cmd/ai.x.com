@@ -231,11 +231,17 @@ export function runSignature(about = {}) {
  * @param {Record<string, unknown>} [about]
  * @returns {Promise<{ matches: boolean, stages: string[], words: any, understanding: any, beats: any, pictures: any, shots: any, edit: any }>}
  */
-export async function resumeState(out, about = {}) {
-  /** @type {{ matches: boolean, stages: string[], words: any, understanding: any, beats: any, pictures: any, shots: any, edit: any }} */
+export async function resumeState(out, about = {}, opts = {}) {
+  /** @type {{ matches: boolean, stages: string[], words: any, understanding: any, beats: any, pictures: any, shots: any, edit: any, planCodeChanged?: boolean }} */
   const none = { matches: false, stages: [], words: null, understanding: null, beats: null, pictures: null, shots: null, edit: null };
-  const saved = await readJson(join(out, "run.json"));
+  // The run.json of the PREVIOUS run: the caller reads it before this run writes its own (the check below compared a file the run had
+  // just overwritten with itself, so it never refused anything).
+  const saved = opts.prior !== undefined ? opts.prior : await readJson(join(out, "run.json"));
   if (!saved || saved.version !== 1 || saved.signature !== runSignature(about)) return none;
+  // The words and the understanding cost the most (speech-to-text) and do not depend on our planning code; the beats, pictures, shots and
+  // edit are the planning, so they are reused only if the code that made them is the code that is running (a planVersion that differs, or a
+  // run.json from before planVersion existed, re-plans). Hyatt run 48670780051 was a resume: every fix since the last plan had never run.
+  const planCodeChanged = typeof opts.planVersion === "string" && saved.planVersion !== opts.planVersion;
 
   const words = await readJson(join(out, "words.json"));
   const okWords = words && Array.isArray(words.words) && words.words.length > 0 && words.check?.ok !== false ? words : null;
@@ -243,7 +249,7 @@ export async function resumeState(out, about = {}) {
   const okUnderstanding = understanding && understanding.ok === true && Array.isArray(understanding.scenes) && understanding.scenes.length ? understanding : null;
   const scenes = okUnderstanding?.scenes ?? [];
 
-  const beats = await readJson(join(out, "beats.json"));
+  const beats = planCodeChanged ? null : await readJson(join(out, "beats.json"));
   const okBeats = okUnderstanding && beats && Array.isArray(beats.beats) && beats.beats.length > 0
     && Number(beats.beats[0].start) <= 0.01
     && Number(beats.beats[beats.beats.length - 1].end) >= Number(scenes[scenes.length - 1].end) - 0.5
@@ -252,7 +258,7 @@ export async function resumeState(out, about = {}) {
 
   // The picture plan: one complete line per scene, the voice's words and times intact, and the media when it was asked for.
   let okPictures = null;
-  const markdown = await readFile(join(out, "pictures.md"), "utf8").catch(() => null);
+  const markdown = planCodeChanged ? null : await readFile(join(out, "pictures.md"), "utf8").catch(() => null);
   if (okUnderstanding && markdown) {
     const lines = parseSceneLines(markdown);
     const complete = lines.length === scenes.length && lines.every((l) => l.fields.SHOTS && l.fields.SRC && !/TODO/.test(l.raw));
@@ -279,7 +285,20 @@ export async function resumeState(out, about = {}) {
   if (okPictures) stages.push("pictures");
   if (okShots) stages.push("shots");
   if (okEdit) stages.push("edit");
-  return { matches: true, stages, words: okWords, understanding: okUnderstanding, beats: okBeats, pictures: okPictures, shots: okShots, edit: okEdit };
+  return { matches: true, stages, words: okWords, understanding: okUnderstanding, beats: okBeats, pictures: okPictures, shots: okShots, edit: okEdit, planCodeChanged };
+}
+
+/**
+ * A version of the planning code: a hash of every engine module and of this file. A saved plan made by other code is not reused.
+ * @param {URL} [root] the repository root
+ * @returns {Promise<string>}
+ */
+export async function planVersion(root = new URL("../", import.meta.url)) {
+  const h = createHash("sha1");
+  const dir = new URL("engine/src/", root);
+  for (const f of (await readdir(dir)).filter((n) => n.endsWith(".mjs")).sort()) { h.update(f); h.update(await readFile(new URL(f, dir))); }
+  h.update("voice-film.mjs"); h.update(await readFile(new URL("local/voice-film.mjs", root)));
+  return h.digest("hex").slice(0, 16);
 }
 
 /**
@@ -1131,8 +1150,11 @@ async function main() {
     stt: typeof args.stt === "string" ? args.stt : null,
     model: typeof args.model === "string" ? args.model : null,
   };
-  await writeFile(join(out, "run.json"), JSON.stringify({ version: 1, signature: runSignature(fingerprint), about: fingerprint }, null, 1));
-  const resume = await resumeState(out, fingerprint);
+  const priorRun = await readJson(join(out, "run.json"));
+  const codeVersion = await planVersion().catch(() => "unknown");
+  await writeFile(join(out, "run.json"), JSON.stringify({ version: 1, signature: runSignature(fingerprint), about: fingerprint, planVersion: codeVersion }, null, 1));
+  const resume = await resumeState(out, fingerprint, { prior: priorRun, planVersion: codeVersion });
+  if (resume.planCodeChanged) console.log(`- re-planned: code changed since the saved plan (${priorRun?.planVersion ?? "none recorded"} -> ${codeVersion}); the words and the understanding are kept, the beats, pictures, shots and edit are made again.`);
   // Long silences out, so the film never holds on dead air (--tighten off keeps the recording as it is).
   let voicePath = source;
   /** @type {((t: number) => number) | undefined} */
