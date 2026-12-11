@@ -1088,7 +1088,7 @@ export async function pictures(o) {
     rAfter.ok = rAfter.ok && rLong.ok;
     if (crew) crew.shotFindings = [...(crew.shotFindings ?? []), ...rLong.advice.map((note) => ({ code: "retention.longform", severity: "warn", note }))];
     await writeFile(join(o.out, "film.retention.json"), JSON.stringify({ at: new Date().toISOString(), before: { score: rBefore.score, longestStaticGapSeconds: rBefore.longestStaticGapSeconds, changesPerMinute: rBefore.changesPerMinute, first30: rBefore.first30.strength }, added: { beats: rPlan.beats.length, filled: rPlan.filled.length }, ...rAfter, longform: rLong }, null, 1));
-    planMessages.push(msg("voice.retention", { score: rAfter.score, gap: rAfter.longestStaticGapSeconds, first30: rAfter.first30.strength, ok: rAfter.ok }));
+    planMessages.push(msg("voice.retention", { score: rAfter.score, gap: rAfter.longestStaticGapSeconds, first30: rAfter.first30.strength, ok: rAfter.ok, misses: rAfter.misses.map((/** @type {any} */ m) => m.detail).join("; ") }));
   }
   if (crew) {
     await writeFile(join(o.out, "agents.json"), JSON.stringify({ agents: crew.agents, unverifiedPlaces: crew.unverifiedPlaces, panel: crew.panel }, null, 1));

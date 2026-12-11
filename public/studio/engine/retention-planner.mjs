@@ -23,10 +23,14 @@ export const RETENTION = Object.freeze({
   /** The first 30 s are tighter. */
   hookSeconds: 30,
   hookGapMax: SHOT.p25,
+  /** No more than this share of the first 30 s may be cards, titles or kinetic text: the hook is real pictures. */
+  hookCardShare: 0.35,
   /** A beat is covered when a change or hit lands within this many seconds of its word. */
   beatWindow: 0.7,
   /** The house cut limit; punch-ins and moves are used instead of more cuts. */
   maxCutsPerMinute: 16,
+  /** Same numbers as render/critic.mjs STANDARD (freneticCuts 16 warns, freneticBlock 24 blocks): one rule, one number. */
+  blockCutsPerMinute: 24,
   /** Gate: no stretch over this, no minute under this score, a first 30 s at least this strong. */
   gateGapSeconds: 10,
   gateMinuteScore: 50,
@@ -152,15 +156,16 @@ export function hookStrength(o) {
   const dw = (o.words ?? []).find((w) => Number(w.start) < end && DISASTER_WORD.test(norm(w.text)));
   const underWord = dw ? shots.find((s) => Number(s.start) <= Number(dw.start) && Number(s.end) > Number(dw.start)) : null;
   const wordCovered = !dw || Boolean(underWord && !isDocument(underWord) && !CARDLIKE.has(String(underWord.type)));
-  const gapPart = 40 * clamp(1 - (longest - RETENTION.hookGapMax) / 6);
-  const realPart = 25 * clamp(1 - (cardSeconds + slowStillSeconds + documentSeconds / 2) / total);
-  const motionPart = 20 * clamp(moving / total);
+  const gapPart = 30 * clamp(1 - (longest - RETENTION.hookGapMax) / 6);
+  const realPart = 40 * clamp(1 - (cardSeconds + slowStillSeconds + documentSeconds / 2) / total);
+  const motionPart = 15 * clamp(moving / total);
   const coldPart = teased ? (disasterShot && wordCovered ? 15 : disasterShot || wordCovered ? 8 : 0) : 15;
   const strength = Math.round(gapPart + realPart + motionPart + coldPart);
   return {
     strength, events: events.length, longestGapSeconds: longest, cardSeconds: r1(cardSeconds), documentSeconds: r1(documentSeconds), pictureUnderDisasterWord: wordCovered, slowStillSeconds: r1(slowStillSeconds),
     movingShare: r1((moving / total) * 100) / 100, teasesClimax: teased, coldOpenAt: disasterShot ? Number(disasterShot.start) : null,
-    ok: strength >= RETENTION.gateFirst30,
+    cardShare: r1((cardSeconds / total) * 100) / 100,
+    ok: strength >= RETENTION.gateFirst30 && cardSeconds / total <= RETENTION.hookCardShare,
   };
 }
 
@@ -297,16 +302,19 @@ export function minuteRetentionReport(o) {
   const maxCuts = minutes.reduce((m, x) => Math.max(m, x.cutsPerMinute), 0);
   /** @type {{ rule: string, detail: string }[]} */
   const misses = [];
-  if (!hook.ok) misses.push({ rule: "retention.first30", detail: `the first 30 s score ${hook.strength}/100 (floor ${RETENTION.gateFirst30}): longest gap ${hook.longestGapSeconds} s, ${hook.cardSeconds} s of cards, ${hook.slowStillSeconds} s of slow stills${hook.teasesClimax && hook.coldOpenAt === null ? ", the climax is teased but not shown in the first 10 s" : ""}${hook.pictureUnderDisasterWord ? "" : ", a page of plans is on screen when the voice says the disaster"}` });
+  if (!hook.ok) misses.push({ rule: "retention.first30", detail: `the first 30 s score ${hook.strength}/100 (floor ${RETENTION.gateFirst30}): longest gap ${hook.longestGapSeconds} s, ${hook.cardSeconds} s of cards (${Math.round(hook.cardShare * 100)} %, limit ${Math.round(RETENTION.hookCardShare * 100)} %), ${hook.slowStillSeconds} s of slow stills${hook.teasesClimax && hook.coldOpenAt === null ? ", the climax is teased but not shown in the first 10 s" : ""}${hook.pictureUnderDisasterWord ? "" : ", a page of plans is on screen when the voice says the disaster"}` });
   if (whole.longest > RETENTION.gateGapSeconds) misses.push({ rule: "retention.gap", detail: `${whole.longest} s with no visual change (limit ${RETENTION.gateGapSeconds} s): ${whole.gaps.filter((g) => g.seconds > RETENTION.gateGapSeconds).map((g) => `${g.from}-${g.to}`).join(", ")}` });
   for (const m of minutes) if (m.score < RETENTION.gateMinuteScore) misses.push({ rule: "retention.minute", detail: `minute ${m.minute} scores ${m.score}/100 (floor ${RETENTION.gateMinuteScore}); longest gap ${m.longestGapSeconds} s, ${m.changesPerMinute} changes/min` });
-  if (maxCuts > RETENTION.maxCutsPerMinute) misses.push({ rule: "retention.cuts", detail: `${maxCuts} cuts in one minute (limit ${RETENTION.maxCutsPerMinute}); use moves, not more cuts` });
+  /** @type {{ rule: string, detail: string }[]} */
+  const warnings = [];
+  if (maxCuts > RETENTION.blockCutsPerMinute) misses.push({ rule: "retention.cuts", detail: `${maxCuts} cuts in one minute (limit ${RETENTION.blockCutsPerMinute}); use moves, not more cuts` });
+  else if (maxCuts > RETENTION.maxCutsPerMinute) warnings.push({ rule: "retention.cuts", detail: `${maxCuts} cuts in one minute (the house wants at most ${RETENTION.maxCutsPerMinute}); longer shots with moves, not more cuts` });
   return {
     durationSeconds: r1(duration), score,
     longestStaticGapSeconds: whole.longest, gapsOverLimit: whole.gaps,
     changesPerMinute: duration ? r1((events.length / duration) * 60) : 0,
     beats: { total: moments.length, covered: moments.filter((m) => covered(m.at)).length },
-    first30: hook, minutes, misses, ok: misses.length === 0,
+    first30: hook, minutes, misses, warnings, ok: misses.length === 0,
     limits: { gapTarget: RETENTION.gapTarget, gapMax: RETENTION.gapMax, gateGapSeconds: RETENTION.gateGapSeconds, maxCutsPerMinute: RETENTION.maxCutsPerMinute },
   };
 }

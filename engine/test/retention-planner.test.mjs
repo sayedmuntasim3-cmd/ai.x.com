@@ -74,7 +74,9 @@ test("the gate names a minute that sits still and a minute over the cut limit", 
   assert.equal(still.ok, false);
   assert.ok(still.misses.some((m) => m.rule === "retention.gap") && still.misses.some((m) => m.rule === "retention.minute"));
   const cutty = minuteRetentionReport({ shots: Array.from({ length: 20 }, (_, i) => ({ start: i * 3, end: i * 3 + 3, type: "live-video", scene: "SC1" })), words: [], duration: 60 });
-  assert.ok(cutty.misses.some((m) => m.rule === "retention.cuts"));
+  assert.ok(cutty.warnings.some((m) => m.rule === "retention.cuts") && !cutty.misses.some((m) => m.rule === "retention.cuts"), "20 cuts a minute warns like the critic; it blocks only past 24");
+  const frantic = minuteRetentionReport({ shots: Array.from({ length: 26 }, (_, i) => ({ start: i * 2.3, end: i * 2.3 + 2.3, type: "live-video", scene: "SC1" })), words: [], duration: 60 });
+  assert.ok(frantic.misses.some((m) => m.rule === "retention.cuts"));
 });
 
 test("hook echo: the spoken disaster never lands on a page of plans", () => {
@@ -95,4 +97,11 @@ test("hook echo: the spoken disaster never lands on a page of plans", () => {
   assert.ok(after.strength > before.strength && after.pictureUnderDisasterWord);
   // a real picture under the word is left alone
   assert.equal(echoDisasterPicture({ shots: out, words }).echoed, null);
+});
+
+test("a hook made of text cards fails even when it cuts often (the second Hyatt run: 55 s of cards)", () => {
+  const cards = [0, 3, 6, 9, 12, 15, 18, 21, 24, 27].map((s) => ({ start: s, end: s + 3, type: s % 6 ? "kinetic-type" : "stat", subject: "114 people dead" }));
+  const h = hookStrength({ shots: cards, words: [{ text: "fell", start: 12 }], duration: 100 });
+  assert.equal(h.ok, false);
+  assert.ok(h.cardShare > 0.9);
 });
