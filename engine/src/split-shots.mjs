@@ -132,3 +132,40 @@ export function beatSplit(video, o = {}) {
   }
   return { video: out, split };
 }
+
+/** A plain text card: only the narrator's sentence typed on screen. @param {any} v */
+export function isPlainTextCard(v) {
+  return Boolean(v && v.type === "card" && String(v.text ?? "").trim() && !v.graphic && !v.counter && !v.map && !v.chart && !v.split?.length && !v.highlight && !v.chapterTitle && (!EARNED.has(String(v.shotType)) || (String(v.shotType) === "quote" && !/["“”]/.test(String(v.text)))));
+}
+
+/**
+ * A beat with no picture of its own holds the picture that was just on screen, in a new framing (the visual editor sets it) and with a different
+ * move, instead of a plain text card. Only straight after a still picture (the same scene's picture), and a held run never passes `maxRun`
+ * seconds. Nothing is invented: the picture is already in the film (its uses count once, a held picture is one use).
+ * @param {any[]} video @param {{ maxRun?: number }} [o]
+ * @returns {{ held: { id: string, from: string }[] }}
+ */
+export function holdPictureOverCards(video, o = {}) {
+  const maxRun = o.maxRun ?? 12;
+  /** @type {{ id: string, from: string }[]} */
+  const held = [];
+  let tail = /** @type {any} */ (null);
+  let runStart = 0;
+  for (const v of video ?? []) {
+    if (!v) continue;
+    if (v.type === "clip" && v.url && v.still === true) {
+      if (!(tail && String(tail.url) === String(v.url) && Math.abs(Number(tail.end) - Number(v.start)) < 0.05)) runStart = Number(v.start);
+      tail = v; continue;
+    }
+    if (tail && isPlainTextCard(v) && Math.abs(Number(v.start) - Number(tail.end)) < 0.05 && Number(v.end) - runStart <= maxRun) {
+      const prev = tail.move;
+      const kind = ["push", "pull", "pan", "drift"].find((x) => x !== prev?.kind) ?? "push";
+      Object.assign(v, { type: "clip", url: tail.url, sourcePageUrl: tail.sourcePageUrl ?? null, licence: tail.licence ?? null, sourceTitle: tail.sourceTitle, still: true, shotType: tail.shotType ?? "archival-video", sourceIn: 0, contiguous: true, text: "", motion: "push",
+        move: { kind, amount: Number(prev?.amount) > 0 ? prev.amount : 0.06, dir: prev?.dir === 1 ? -1 : 1, ease: "inOut", why: "a beat with no picture of its own holds the picture before it in a new move" } });
+      held.push({ id: String(v.id), from: String(tail.id) });
+      tail = v; continue;
+    }
+    tail = null;
+  }
+  return { held };
+}
