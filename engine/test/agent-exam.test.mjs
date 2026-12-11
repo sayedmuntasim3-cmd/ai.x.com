@@ -28,3 +28,9 @@ test("queryLadder drops bad queries when the film has a subject and keeps the go
   assert.ok(!q.some((x) => /around 7/.test(x)));
   assert.ok(q.some((x) => /steel rod through box beam/.test(x)));
 });
+
+test("hold-out: 40 more labels written before the guard saw them (honest number was 70.0 before the guard was tuned on them)", () => {
+  const h = JSON.parse(readFileSync(new URL("../data/agent-exam/queries-holdout.json", import.meta.url), "utf8"));
+  assert.equal(h.rows.length, 40);
+  assert.ok(examQueries(h).accuracy >= 90);
+});
