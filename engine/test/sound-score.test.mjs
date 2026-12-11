@@ -97,3 +97,11 @@ test("W12: voice clarity is a measured part and a too-loud bed stops the film", 
   assert.equal(clear.parts.find((p) => p.id === "voice-clarity").score, 10);
   assert.equal(soundScore({}).parts.find((p) => p.id === "voice-clarity").measured, false);
 });
+
+test("W12: a soft click is a mark, not a hit: it is not judged for spacing, but still must not land on a spoken number", () => {
+  const sfx = [{ token: "AUTO-IMPACT", kind: "hit", start: 10, end: 11 }, { token: "AUTO-CLICK", kind: "hit", start: 12, end: 12.18 }, { token: "AUTO-CLICK", kind: "hit", start: 14, end: 14.18 }];
+  assert.deepEqual(sfxViolations(sfx, []), []);
+  const bad = sfxViolations(sfx, [{ start: 13.9, end: 14.3, text: "1981" }]);
+  assert.equal(bad.length, 1);
+  assert.match(bad[0].why, /spoken number/);
+});

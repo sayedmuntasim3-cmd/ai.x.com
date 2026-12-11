@@ -316,3 +316,15 @@ test("attachSpares: a picture shot carries its own other ranked pictures, never 
   assert.equal(video[0].spares[0].licence, "PD");
   assert.equal(video[1].spares, undefined);
 });
+
+test("W12: designed moments get a loud cue only for a title, chapter, map, chart or counter; a name or kinetic line gets a soft click", async () => {
+  const { missingCues } = await import("../src/timeline.mjs");
+  const words = [{ text: "First.", start: 0, end: 1 }, ...[3, 8, 13, 18].map((s) => ({ text: "w", start: s, end: s + 0.3 }))];
+  const video = [
+    { start: 5, end: 7, scene: "S1", kinetic: { text: "a name" } },
+    { start: 10, end: 12, scene: "S2", map: { lat: 1, lon: 2 } },
+    { start: 15, end: 17, scene: "S3", chapterTitle: "PART TWO" },
+  ];
+  const cues = missingCues([], words, video);
+  assert.deepEqual(cues.map((c) => c.token), ["AUTO-CLICK", "AUTO-WHOOSH", "AUTO-IMPACT"]);
+});
