@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { splitLongShots, isDesigned } from "../src/split-shots.mjs";
+import { splitLongShots, isDesignedMoment } from "../src/split-shots.mjs";
 
 const clip = (id, s, e) => ({ id, type: "clip", url: "https://x.test/a.jpg", start: s, end: e, frames: Math.round((e - s) * 30), scene: "SC1", shot: 1 });
 test("a long picture shot keeps its picture on the first part; the rest are empty slots for the bank fill; frames and time are conserved", () => {
@@ -16,7 +16,7 @@ test("a long picture shot keeps its picture on the first part; the rest are empt
 });
 test("a designed moment (a map) keeps its graphic on the LAST part, so the film can open on a photograph", () => {
   const map = { id: "SC1-1", type: "card", shotType: "locator", map: { lat: 39, lon: -94, label: "Kansas City" }, start: 0, end: 10.55, frames: 317, scene: "SC1", shot: 1 };
-  assert.equal(isDesigned(map), true);
+  assert.equal(isDesignedMoment(map), true);
   const { video } = splitLongShots([map], { fps: 30 });
   assert.equal(video.length, 3);
   assert.ok(!video[0].map && !video[1].map && video[2].map, "the map is on the last part");

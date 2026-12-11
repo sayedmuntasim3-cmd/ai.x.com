@@ -9,7 +9,7 @@ export const SPLIT_TARGET = 4.5;
 const EARNED = new Set(["title", "quote", "stat", "timeline", "diagram", "document", "datestamp", "map", "chart", "locator"]);
 
 /** @param {any} v @returns {boolean} a designed moment (it must survive the split whole) */
-export function isDesigned(v) {
+export function isDesignedMoment(v) {
   return Boolean(v && v.type === "card" && (v.graphic || v.map || v.chart || v.counter || v.split?.length || v.highlight || v.chapterTitle || EARNED.has(String(v.shotType))));
 }
 
@@ -54,7 +54,7 @@ export function splitLongShots(video, o = {}) {
       frames.push(f); used += f;
     }
     if (frames.some((f) => f < 1)) { out.push(v); continue; }
-    const designed = isDesigned(v);
+    const designed = isDesignedMoment(v);
     const keepAt = designed ? k - 1 : 0;
     for (let i = 0; i < k; i += 1) {
       const part = i === keepAt ? { ...v } : {
