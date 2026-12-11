@@ -56,7 +56,8 @@ export function headingFallback(text, o = {}) {
   if (pick.length < 2) {
     // A heading is ONE phrase the part says, not strong words picked from all over it ("Fourth Walkway Directly Second"):
     // the best run of 2-4 neighbouring content words (a stop word, a number-only word or an -ly adverb ends a run).
-    const score = (/** @type {string} */ w, /** @type {number} */ i) => (/^\d/.test(w) ? 2.5 : 0) + (i > 0 && /^[A-Z]/.test(w) ? 3 : 0) + Math.min(w.length, 9) / 4 - (/ly$/i.test(w) && w.length > 4 ? 4 : 0);
+    const GENERIC = /^(people|many|men|man|time|times|years?|day|days|part|parts|thing|things|way|work|workers?|story|case|cases|failures?|engineering|engineers?|disaster|disasters|event|events|town|city|number|group|moment|point|result|results|later)$/i;
+    const score = (/** @type {string} */ w, /** @type {number} */ i) => (GENERIC.test(w) ? -2.5 : 0) + (/^\d/.test(w) ? 2.5 : 0) + (i > 0 && /^[A-Z]/.test(w) ? 3 : 0) + Math.min(w.length, 9) / 4 - (/ly$/i.test(w) && w.length > 4 ? 4 : 0);
     // a phrase neither starts nor ends on a verb: "Investigators Believe", "40 People Stood" are not headings
     const verbish = (/** @type {string} */ w) => /^[a-z]/.test(w) && (/(ed|ing)$/i.test(w) || /^(sat|stood|said|found|believe|believes|made|took|came|went|had|began|fell|ran|saw|knew|told|got|gave|held|kept|left|put|set|thought|felt|became|show|shows|showed|says|say)$/i.test(w));
     const content = (/** @type {string} */ w) => !STOP.has(w.toLowerCase()) && !/^(later|else|someone|everyone|anyone|nobody|something|everything|really|actually|already|again|soon|then)$/i.test(w) && !(/ly$/i.test(w) && w.length > 4);
@@ -91,7 +92,7 @@ export function headingFallback(text, o = {}) {
 export async function askHeadings(brain, sections, o = {}) {
   if (!brain?.call || !sections?.length) return null;
   const list = sections.slice(0, 15).map((s, i) => `${i + 1}. [${Math.round(s.at)}s] ${String(s.opening || (s.keywords ?? []).join(" ")).slice(0, 220)}`).join("\n");
-  const ask = `Write a YouTube chapter heading for each part of a documentary${o.topic ? ` about "${o.topic}"` : ""}.\nRules: 2 to 5 words, at most 40 characters, a curiosity or a concrete thing (a name, a number, a question), no full sentence, no final full stop. Never "Intro", "Introduction", "Overview", "Conclusion", "Chapter 1". Part 1 is the hook scene: name what it promises, not "Intro". Do not spoil the ending.\n\nParts:\n${list}\n\nOutput ONE fenced json block: an array of strings in the same order, one heading per part.`;
+  const ask = `Write a YouTube chapter heading for each part of a documentary${o.topic ? ` about "${o.topic}"` : ""}.\nRules: 2 to 5 words, at most 40 characters, a curiosity or a concrete thing (a name, a number, a question), no full sentence, no final full stop. Never "Intro", "Introduction", "Overview", "Conclusion", "Chapter 1". Part 1 is the hook scene: name what it promises, not "Intro". Each heading is a hook a viewer would jump to: a question, a number or a name with a stake; no two start with the same word. Do not spoil the ending.\n\nParts:\n${list}\n\nOutput ONE fenced json block: an array of strings in the same order, one heading per part.`;
   try {
     const reply = await brain.call({ stage: "V8", system: [{ text: "You write YouTube chapter headings in the style of the best engineering documentaries. Short, concrete, curious.", cache: true }], messages: [{ role: "user", content: [{ text: ask }] }], maxTokens: 600, effort: "low" });
     const blocks = [...String(reply.text ?? "").matchAll(/```(?:json)?\s*\n([\s\S]*?)\n```/g)];

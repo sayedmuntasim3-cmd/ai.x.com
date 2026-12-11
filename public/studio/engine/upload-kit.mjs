@@ -20,6 +20,7 @@ import { joinSplitNumbers, keyNumbers, rankTitles, smallCause, stamp, thumbnailB
 import { titleFormulas } from "./reference-prior.mjs";
 import { headingFallback, validHeading } from "./chapter-headings.mjs";
 import { endScreen, pairCheck, titleShortlist, PACK } from "./packaging-plus.mjs";
+import { PLAN, planChapterSections } from "./chapter-plan.mjs";
 
 /** Squad 10's numbers, once. */
 export const KIT = Object.freeze({
@@ -152,11 +153,13 @@ export function rankedTitles(o) {
 export function chaptersFor(structure, scenes, durationSeconds, o = {}) {
   const total = Number(durationSeconds) || (scenes.length ? Number(scenes[scenes.length - 1].end) : 0);
   const cadence = Number(o.minutesPerChapter);
-  const gap = cadence > 0 ? Math.max(KIT.chapterGap, Math.round(cadence * 60)) : KIT.chapterGap;
+  // A film of 15 minutes or more: 6-10 chapters spread over the whole film, none under 60 s (engine/src/chapter-plan.mjs).
+  const long = total >= PLAN.longSeconds;
+  const gap = long ? PLAN.minSeconds : cadence > 0 ? Math.max(KIT.chapterGap, Math.round(cadence * 60)) : KIT.chapterGap;
   /** @type {{ at: number, stamp: string, title: string }[]} */
   const chapters = [];
   const used = new Set();
-  const sections = (structure?.sections ?? []).filter((s) => Number.isFinite(s.start));
+  const sections = long ? planChapterSections(structure?.sections ?? [], total) : (structure?.sections ?? []).filter((s) => Number.isFinite(s.start));
   for (const s of sections) {
     if (chapters.length >= KIT.chapterMax) break;
     const at = chapters.length === 0 ? 0 : Math.round(Number(s.start));
