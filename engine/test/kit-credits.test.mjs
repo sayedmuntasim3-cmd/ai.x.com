@@ -36,5 +36,7 @@ test("music played with no credit on record fails the check; a credited track pa
   assert.equal(good.checks.find((c) => c.code === "music-credited").ok, true);
   assert.equal(good.aiIllustrations, 1);
   assert.match(good.aiNote, /Altered or synthetic content/);
+  assert.equal(aiPictures([{ id: "hook-shot", aiGenerated: true }]), 1, "hook-floor AI is counted by its explicit tag");
+  assert.equal(aiPictures([{ id: "flagged", ai: true }, { id: "owner-ai-2" }]), 2, "either AI tag is sufficient and each shot is counted once");
   assert.equal(aiPictures([]), 0);
 });
