@@ -52,7 +52,9 @@ export function isThumbFile(file) {
  */
 export function chooseBest(list) {
   if (!list.length) return null;
-  const score = (/** @type {any} */ t) => (t.source === "hero" ? 1000 : t.source === "film-frame" ? 100 : 0) + (Number(t.subjectPct) || 0) + 2 * (Number(t.capHeightPct) || 0) + Math.min(Number(t.sourcePx) || 0, 2560) / 100;
+  // A concrete stake ("114 DEAD") beats a bare question ("WHY?"): the 11 Dec Hyatt film chose "WHY?" for its big letters.
+  const stake = (/** @type {any} */ t) => (/\d/.test(String(t.words ?? "")) ? 40 : 0) - (/^(WHY|HOW)\?$|^THE CAUSE$/i.test(String(t.words ?? "").trim()) ? 60 : 0);
+  const score = (/** @type {any} */ t) => (t.source === "hero" ? 1000 : t.source === "film-frame" ? 100 : 0) + (Number(t.subjectPct) || 0) + Math.min(Number(t.capHeightPct) || 0, 18) + stake(t) + Math.min(Number(t.sourcePx) || 0, 2560) / 100;
   const best = [...list].sort((a, b) => score(b) - score(a) || a.id.localeCompare(b.id))[0];
   const bits = [best.source === "hero" ? "a real picture of the subject" : best.source === "film-frame" ? "the film's own strongest frame" : "a plain film frame"];
   if (best.subjectPct) bits.push(`subject ${best.subjectPct}% of the frame`);
@@ -127,7 +129,9 @@ export function annotateKit(dir, best, list) {
   if (!best) return;
   const json = join(dir, "upload-kit.json");
   const kit = readJson(json);
-  if (kit) writeFileSync(json, JSON.stringify({ ...kit, thumbnailFiles: list.map((t) => t.file), thumbnailChosen: best }, null, 2));
+  // The kit's own thumbnail words were a brief; what was drawn is what the owner uploads, so the kit says that.
+  const drawn = list.map((t) => ({ id: t.id, file: t.file, words: t.words, chosen: Boolean(t.chosen) }));
+  if (kit) writeFileSync(json, JSON.stringify({ ...kit, thumbnailBriefs: kit.thumbnailBriefs ?? kit.thumbnails, thumbnails: Array.isArray(kit.thumbnails) ? kit.thumbnails.map((/** @type {any} */ b) => ({ ...b, words: list.find((t) => t.id === b.id)?.words || b.words })) : drawn, thumbnailFiles: list.map((t) => t.file), thumbnailChosen: best }, null, 2));
   const md = join(dir, "upload-kit.md");
   if (existsSync(md)) {
     const text = readFileSync(md, "utf8").replace(/\n## Thumbnails \(delivered\)[\s\S]*$/, "");

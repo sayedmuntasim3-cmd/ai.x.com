@@ -32,3 +32,20 @@ test("a move that would leave a shot under a second is refused", () => {
   const r = snapShots([{ id: "A", type: "live-video", start: 0, end: 0.8 }, { id: "B", type: "live-video", start: 0.8, end: 5 }], [{ text: "x", start: 0.4, end: 0.5 }]);
   assert.equal(r.moved, 0);
 });
+
+// W10: a cut in a pause lands on the word even when the shot after it is short, or when only "the end of the word just said" fits.
+test("a cut in a pause moves to the end of the word just said when the next word's start would make a shot too short", () => {
+  const words = [{ text: "dead.", start: 18.54, end: 18.84 }, { text: "it", start: 19.46, end: 19.6 }];
+  const shots = [{ id: "a", start: 15, end: 19.15, type: "live-video" }, { id: "b", start: 19.15, end: 20.35, type: "live-video" }];
+  const r = snapShots(shots, words);
+  assert.equal(r.moved, 1);
+  assert.ok(r.shots[1].start <= 18.87 && r.shots[1].start >= 18.84);
+  assert.equal(r.shots[0].end, r.shots[1].start);
+});
+
+test("a shot already shorter than the minimum is never made shorter, but may grow", () => {
+  const words = [{ text: "weak.", start: 128.4, end: 128.74 }, { text: "later", start: 130.52, end: 130.9 }];
+  const shots = [{ id: "a", start: 126, end: 129.86, type: "live-video" }, { id: "b", start: 129.86, end: 130.2, type: "kinetic-type" }];
+  const r = snapShots(shots, words);
+  assert.ok(Number(r.shots[1].end) - Number(r.shots[1].start) >= 0.34 - 1e-6);
+});

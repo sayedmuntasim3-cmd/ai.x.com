@@ -677,6 +677,25 @@ export async function handleVoice(request, env, url, deps = {}) {
     return json({ ok: true, topic, bytes: text.length });
   }
 
+  // Topic-wide picture search cache (W20c): the candidates every search of a topic found, shared by all films and retries on it.
+  // Searches were 33 of a first run's 43 film minutes. One JSON file per topic: { version, topic, savedAt, entries: { "kind|providers|query": [candidates] } }.
+  if (sub === "search-cache" && (method === "GET" || method === "PUT")) {
+    if (!runner) return json({ error: "Wrong ticket." }, 401);
+    const topic = String(new URL(request.url).searchParams.get("topic") ?? "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 64);
+    if (topic.length < 2) return json({ error: "Give a topic (letters and digits)." }, 400);
+    const key = `search-cache/${topic}.json`;
+    if (method === "GET") {
+      const obj = await bucket.get(key);
+      if (!obj) return json({ version: 1, topic, savedAt: null, entries: {} });
+      return new Response(await obj.text(), { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
+    }
+    const text = await request.text();
+    if (text.length > 40 * 1024 * 1024) return json({ error: "The search cache is too large." }, 413);
+    try { if (typeof JSON.parse(text)?.entries !== "object") throw new Error("no entries"); } catch { return json({ error: "Send the search cache JSON." }, 400); }
+    await bucket.put(key, text, { httpMetadata: { contentType: "application/json" } });
+    return json({ ok: true, topic, bytes: text.length });
+  }
+
   // Free eyes for the runner: one picture and one question go to a Workers AI vision model through the `ai`
   // binding. The runner has the ticket but no Cloudflare key. At most VISION_RELAY_CAP looks per film keeps the
   // account inside the 10,000 neurons a day free allowance; the count lives on the recording.

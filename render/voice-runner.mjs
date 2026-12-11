@@ -80,6 +80,47 @@ export async function send(c, path, body, method = "POST") {
   throw new Error(`${method} ${path} failed: ${last}`);
 }
 
+/** A cached search is trusted this long: preview links of stock sites go stale. */
+export const SEARCH_CACHE_DAYS = 14;
+/** What one topic's cache may hold (bytes of JSON); older keys (first in the object) go first. */
+export const SEARCH_CACHE_MAX_BYTES = 30 * 1024 * 1024;
+
+/**
+ * The topic-wide search cache through the Worker (R2 search-cache/<topic>.json), shared by every film and retry on the topic.
+ * Read: merged UNDER the file's own entries (this run's checkpoint is newer). Save: this run's entries merged over the stored ones.
+ * @param {{ site: string, id: string, ticket: string, fetch?: typeof fetch }} c
+ * @param {{ topic: string, file: string, save?: boolean, now?: number }} o
+ */
+export async function searchCache(c, o) {
+  const topic = topicSlug(o.topic);
+  if (topic.length < 2) return { topic: "", entries: 0, skipped: "no topic" };
+  const get = c.fetch ?? fetch;
+  const path = `/search-cache?topic=${encodeURIComponent(topic)}`;
+  const now = o.now ?? Date.now();
+  const res = await get(endpoint(c, path)).catch(() => null);
+  const stored = res?.ok ? await res.json().catch(() => null) : null;
+  const fresh = stored?.savedAt && now - Date.parse(stored.savedAt) < SEARCH_CACHE_DAYS * 86_400_000;
+  /** @type {Record<string, any[]>} */
+  const theirs = fresh && stored.entries && typeof stored.entries === "object" ? stored.entries : {};
+  /** @type {Record<string, any[]>} */
+  let mine = {};
+  try { if (existsSync(o.file)) mine = JSON.parse(readFileSync(o.file, "utf8")) || {}; } catch { mine = {}; }
+  if (!o.save) {
+    const merged = { ...theirs, ...mine };
+    writeFileSync(o.file, JSON.stringify(merged));
+    return { topic, entries: Object.keys(merged).length, fromR2: Object.keys(theirs).length };
+  }
+  // Only searches that found something are worth keeping (an empty answer may be a provider's bad minute).
+  /** @type {Record<string, any[]>} */
+  const all = {};
+  for (const [k, v] of Object.entries({ ...theirs, ...mine })) if (Array.isArray(v) && v.length) all[k] = v;
+  let text = JSON.stringify({ version: 1, topic, savedAt: new Date(now).toISOString(), entries: all });
+  for (const k of Object.keys(all)) { if (text.length <= SEARCH_CACHE_MAX_BYTES) break; delete all[k]; text = JSON.stringify({ version: 1, topic, savedAt: new Date(now).toISOString(), entries: all }); }
+  const put = await get(endpoint(c, path), { method: "PUT", headers: { "content-type": "application/json" }, body: text });
+  if (!put.ok) throw new Error(`the Worker refused the search cache: ${put.status}`);
+  return { topic, entries: Object.keys(all).length, bytes: text.length };
+}
+
 /**
  * Picture memory through the Worker (R2 picture-memory/<topic>.json): read before the pictures stage, written after the film.
  * Writing merges with what is stored now (counts never go down) and adds the critic's and agents' blocking findings,
@@ -454,6 +495,10 @@ async function main() {
     const timelineFile = typeof a.report === "string" ? a.report.replace(/\.report\.json$/, ".timeline.json") : "";
     const done = await pictureMemory(c, { timeline: timelineFile && existsSync(timelineFile) ? JSON.parse(readFileSync(timelineFile, "utf8")) : null, topic: String(a.topic ?? ""), ...(typeof a.out === "string" ? { out: a.out } : {}), ...(typeof a.save === "string" ? { save: a.save } : {}), run: typeof a.run === "string" ? a.run : undefined, report });
     console.log(done.skipped ? `picture memory: ${done.skipped}` : `picture memory: ${done.pictures} picture(s) for "${done.topic}"${a.save ? `, ${done.findings} critic/agent finding(s) added` : " read"}`);
+  } else if (a._ === "searchcache") {
+    // node render/voice-runner.mjs searchcache --topic "<film topic>" --file run/search-cache.json [--save]   (W20c; never stops the film)
+    const done = await searchCache(c, { topic: String(a.topic ?? ""), file: String(a.file ?? "run/search-cache.json"), save: a.save === true || a.save === "true" });
+    console.log(done.skipped ? `search cache: ${done.skipped}` : `search cache: ${done.entries} search(es) for "${done.topic}"${a.save ? ` saved (${done.bytes} bytes)` : ` ready (${done.fromR2} from earlier films)`}`);
   } else if (a._ === "ledger") {
     // node render/voice-runner.mjs ledger --out run/craft-ledger.json            (read, before the shot plan)
     // node render/voice-runner.mjs ledger --report out/film.report.json --run run   (record, after the gate)

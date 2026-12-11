@@ -22,6 +22,7 @@ import { threeDClipForShot } from "./three-d/spec.mjs";
 import { renderGraphicFile, loadPlaywright } from "./graphics/render-graphic.mjs";
 import { exposureFilter, exposureFixForLuma, exposureJumps, gradeForShot, houseLook } from "./look.mjs";
 import { handheldFilter, handheldMove } from "../engine/src/motion.mjs";
+import { shakeOnImpacts } from "../engine/src/impact-shake.mjs";
 import { archiveGrade, gradeAsArchive } from "../engine/src/picture-craft.mjs";
 import { depthMaps, depthMoveFor, renderDepthShot } from "./depth/depth.mjs";
 
@@ -847,6 +848,8 @@ export async function renderFilm(o) {
   // Kinetic type rises 4% of the frame while it fades in (FX-KINETIC); otherwise it stays put.
   const rise = (/** @type {boolean | undefined} */ kinetic, /** @type {string} */ y) => (kinetic ? `y='${y}+h*0.04*(1-min(1,t/0.45))'` : `y=${y}`);
 
+  // An impact sound carries a camera shake on the hit (engine/src/impact-shake.mjs): put on the shot before it is drawn.
+  { const shaken = shakeOnImpacts(t.video, t.sfx ?? []); t.video.splice(0, t.video.length, ...shaken.video); if (shaken.report.added) warnings.push(`impact shake: ${shaken.report.added} hit(s) given a camera shake on the hit.`); }
   // 1. Picture: one cached segment per shot, rendered in parallel.
   /** @type {string[]} */
   const segments = new Array(t.video.length);

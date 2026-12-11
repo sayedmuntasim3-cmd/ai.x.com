@@ -48,3 +48,19 @@ test("re-hook events and the longest stretch", () => {
   assert.deepEqual(ev.map((e) => e.kind), ["graphic", "question"]);
   assert.deepEqual(longestWithoutRehook(ev, 400), { seconds: 300, from: 100 });
 });
+
+import { teaserOpens } from "../src/retention-planner.mjs";
+
+test("teaserOpens: the film opens on a line the owner says again later; loops and value moments come from the words", () => {
+  const sc = [
+    { sc: "SC1", start: 0, end: 7, narration: "Both walkways fell onto the crowded lobby floor." },
+    { sc: "SC2", start: 8, end: 60, narration: "In 1981 a hotel opened in Kansas City. Why did it fall? Both walkways fell onto the crowded lobby floor. Nobody knew." },
+    { sc: "SC3", start: 60, end: 120, narration: "The answer was a box beam. It failed because the load doubled. That means the design was never checked." },
+  ];
+  assert.equal(teaserOpens(sc), true);
+  assert.equal(teaserOpens(sc.slice(1)), false);
+  const r = longformReport({ shots: plain(), scenes: sc, chapters: [], duration: 120 });
+  assert.equal(r.teaser, true);
+  assert.ok(r.valueMoments.count >= 2, JSON.stringify(r.valueMoments));
+  assert.ok(r.loops.opened >= 1 && r.loops.paid >= 1, JSON.stringify(r.loops));
+});
