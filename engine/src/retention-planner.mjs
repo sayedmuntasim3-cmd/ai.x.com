@@ -299,3 +299,52 @@ export function minuteRetentionReport(o) {
     limits: { gapTarget: RETENTION.gapTarget, gapMax: RETENTION.gapMax, gateGapSeconds: RETENTION.gateGapSeconds, maxCutsPerMinute: RETENTION.maxCutsPerMinute },
   };
 }
+
+// ---------------------------------------------------------------------------------------------------------------
+// W16 long-form: why viewers stay through a 20-40 minute film, measured per minute (docs/research/RETENTION_LONGFORM.md).
+// The numbers come from the same holding rules that apply them (engine/src/holding.mjs); nothing is a second planner.
+// ---------------------------------------------------------------------------------------------------------------
+import { HOUSE_HOLD, rehookEvents, longestWithoutRehook, MECHANISM_TYPES } from "./holding.mjs";
+
+/**
+ * The long-form retention report: re-hook rhythm, chapter rhythm, a "how it failed" picture per chapter, the cold-open
+ * teaser, the takeaway and the end-screen space. `ok` is false only for a stretch longer than TWICE the re-hook limit
+ * (a hole the rules could not fill); everything else is advice. It adds a check, never relaxes one.
+ * @param {{ shots: any[], scenes?: any[], chapters?: { at: number, title?: string }[], duration?: number, endScreenSeconds?: number, rehookEvery?: number }} o
+ */
+export function longformReport(o) {
+  const shots = (o.shots ?? []).filter((s) => s && Number.isFinite(Number(s.start)));
+  const duration = o.duration ?? shots.reduce((m, s) => Math.max(m, Number(s.end) || 0), 0);
+  const limit = o.rehookEvery ?? HOUSE_HOLD.rehookEvery;
+  const endSeconds = o.endScreenSeconds ?? HOUSE_HOLD.endScreenSeconds;
+  const minutes = Math.max(duration / 60, 1 / 60);
+  const body = Math.max(0, duration - endSeconds);
+  const events = rehookEvents(shots, o.scenes ?? []).filter((e) => e.at < body);
+  const longest = longestWithoutRehook(events, body);
+  const chapters = (o.chapters ?? []).filter((c) => Number.isFinite(Number(c.at))).sort((a, b) => Number(a.at) - Number(b.at));
+  const turns = [0, ...chapters.map((c) => Number(c.at)), duration];
+  const longestChapter = Math.max(...turns.slice(1).map((t, i) => t - turns[i]));
+  const mech = chapters.map((c, i) => {
+    const to = i + 1 < chapters.length ? Number(chapters[i + 1].at) : duration;
+    return shots.some((s) => s.start >= Number(c.at) && s.start < to && (MECHANISM_TYPES.includes(s.type) || s.template === "mechanism"));
+  });
+  const disaster = /\b(collaps\w*|fell|fall\w*|burn\w*|fire|smoke|flood\w*|wreck\w*|ruin\w*|crash\w*|explo\w*|sank|sink\w*|debris|rubble)\b/i;
+  const teaser = shots.some((s) => s.start < 8 && (s.boss === "flash-forward" || (disaster.test(String(s.subject ?? "")) && !CARDLIKE.has(s.type))));
+  const takeaway = shots.some((s) => s.boss === "hold-takeaway") || shots.some((s) => s.type === "kinetic-type" && s.start >= body - 14 && s.start < body);
+  const endClear = !shots.some((s) => s.start >= body + 1 && CARDLIKE.has(s.type) && s.type !== "black");
+  const mechShare = mech.length ? mech.filter(Boolean).length / mech.length : 1;
+  const rehookPart = 40 * clamp(1 - (longest.seconds - limit) / limit);
+  const score = Math.round(rehookPart + 20 * mechShare + 15 * Number(teaser) + 15 * Number(takeaway) + 10 * Number(endClear));
+  /** @type {{ rule: string, detail: string }[]} */ const misses = [];
+  if (longest.seconds > 2 * limit) misses.push({ rule: "retention.rehook", detail: `${Math.round(longest.seconds)} s from ${Math.round(longest.from)} s with no re-hook (a chapter card, graphic, loop marker or question); the limit is ${limit} s and a stretch over ${2 * limit} s stops the film` });
+  const advice = [];
+  if (longest.seconds > limit) advice.push(`a ${Math.round(longest.seconds)} s stretch from ${Math.round(longest.from)} s has no re-hook (limit ${limit} s)`);
+  if (!teaser) advice.push("the first 8 s do not show the disaster (no cold-open teaser)");
+  if (!takeaway) advice.push("no takeaway card before the end-screen area");
+  mech.forEach((ok, i) => { if (!ok) advice.push(`chapter "${chapters[i].title ?? i + 1}" at ${Math.round(Number(chapters[i].at))} s has no how-it-failed picture`); });
+  return {
+    score, rehook: { events: events.length, perMinute: r1(events.length / minutes), longestSeconds: r1(longest.seconds), from: r1(longest.from), limit },
+    chapters: { count: chapters.length, perMinute: r1(chapters.length / minutes), longestSeconds: r1(longestChapter) },
+    mechanism: { chapters: chapters.length, covered: mech.filter(Boolean).length }, teaser, takeaway, endClear, advice, misses, ok: misses.length === 0,
+  };
+}

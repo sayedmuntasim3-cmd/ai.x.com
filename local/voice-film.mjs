@@ -87,7 +87,7 @@ import { snapShots } from "../engine/src/sync-snap.mjs";
 import { scoreFilm, filmScoreMarkdown } from "../engine/src/film-score.mjs";
 import { applyHolding, holdMarkdown } from "../engine/src/holding.mjs";
 import { holdingCurve, holdingVerdict } from "../engine/src/retention-proxy.mjs";
-import { planRetentionBeats, minuteRetentionReport } from "../engine/src/retention-planner.mjs";
+import { planRetentionBeats, minuteRetentionReport, longformReport } from "../engine/src/retention-planner.mjs";
 import { checkLoops, formatLedger, identifyLoops } from "../engine/src/open-loops.mjs";
 import { ATTENTION, attentionCurve } from "../engine/src/retention-proxy.mjs";
 import { syncAudit, syncFindings } from "../engine/src/sync-audit.mjs";
@@ -906,7 +906,7 @@ export async function pictures(o) {
     if (hold.changes.length) plan.shots = hold.shots;
     curve = holdingCurve({ shots: plan.shots, durationSeconds: totalSeconds });
     holdVerdict = holdingVerdict(curve);
-    await writeFile(join(o.out, "hold-rules.json"), JSON.stringify({ targets: hold.targets, changes: hold.changes, skipped: hold.skipped, unpaid: hold.unpaid, rules: hold.rules }, null, 1));
+    await writeFile(join(o.out, "hold-rules.json"), JSON.stringify({ targets: hold.targets, changes: hold.changes, skipped: hold.skipped, unpaid: hold.unpaid, rules: hold.rules, mechanism: hold.mechanism, teaser: hold.teaser }, null, 1));
     await writeFile(join(o.out, "hold-rules.md"), holdMarkdown(hold) + "\n");
     if (hold.changes.length || hold.skipped.length) planMessages.push(msg("hold.rules", { changes: hold.changes.length, skipped: hold.skipped.length, rules: hold.rules.join(", ") || "—", unpaid: hold.unpaid.length }));
   }
@@ -1051,7 +1051,13 @@ export async function pictures(o) {
     const rPlan = planRetentionBeats({ shots: plan.shots, words: rWords, edit: cut.edit, duration: rDuration });
     if (!resume?.edit) { cut.edit = rPlan.edit; await writeFile(join(o.out, "edit-C1.json"), JSON.stringify(cut.edit, null, 1)); }
     const rAfter = minuteRetentionReport({ shots: plan.shots, words: rWords, edit: cut.edit, duration: rDuration });
-    await writeFile(join(o.out, "film.retention.json"), JSON.stringify({ at: new Date().toISOString(), before: { score: rBefore.score, longestStaticGapSeconds: rBefore.longestStaticGapSeconds, changesPerMinute: rBefore.changesPerMinute, first30: rBefore.first30.strength }, added: { beats: rPlan.beats.length, filled: rPlan.filled.length }, ...rAfter }, null, 1));
+    // W16 long-form (docs/research/RETENTION_LONGFORM.md): re-hook rhythm, a how-it-failed picture per chapter, teaser, takeaway,
+    // end-screen space. Only a hole over twice the re-hook limit stops the film; the rest is advice for the Boss round.
+    const rLong = longformReport({ shots: plan.shots, scenes: u.scenes, chapters: /** @type {any[]} */ (crew?.packaging?.kit?.chapters ?? []), duration: rDuration });
+    rAfter.misses = [...rAfter.misses, ...rLong.misses];
+    rAfter.ok = rAfter.ok && rLong.ok;
+    if (crew) crew.shotFindings = [...(crew.shotFindings ?? []), ...rLong.advice.map((note) => ({ code: "retention.longform", severity: "warn", note }))];
+    await writeFile(join(o.out, "film.retention.json"), JSON.stringify({ at: new Date().toISOString(), before: { score: rBefore.score, longestStaticGapSeconds: rBefore.longestStaticGapSeconds, changesPerMinute: rBefore.changesPerMinute, first30: rBefore.first30.strength }, added: { beats: rPlan.beats.length, filled: rPlan.filled.length }, ...rAfter, longform: rLong }, null, 1));
     planMessages.push(msg("voice.retention", { score: rAfter.score, gap: rAfter.longestStaticGapSeconds, first30: rAfter.first30.strength, ok: rAfter.ok }));
   }
   if (crew) {
