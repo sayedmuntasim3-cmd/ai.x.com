@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { pickTeaser, withTeaser, sentencesOfWords, teaserFilter, TEASER } from "../src/teaser-voice.mjs";
+import { pickTeaser, withTeaser, teaserSentences, teaserFilter, TEASER } from "../src/teaser-voice.mjs";
 
 /** A narration told at 2.5 words a second: each line is a sentence. */
 function narrate(lines) {
@@ -63,7 +63,7 @@ test("no teaser when nothing in the middle shows a disaster, or the recording is
 });
 
 test("sentences end at punctuation or a pause; the audio filter lays teaser, pause, film with no overlap", () => {
-  const s = sentencesOfWords(narrate(["One two three.", "Four five six"]));
+  const s = teaserSentences(narrate(["One two three.", "Four five six"]));
   assert.equal(s.length, 2);
   const f = teaserFilter({ from: 30.5, to: 38.2, seconds: 7.7 }, 0.9);
   assert.match(f, /atrim=start=30.5:end=38.2/);

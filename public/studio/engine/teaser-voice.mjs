@@ -36,7 +36,7 @@ const num = (w) => Number(w);
  * Sentences of the word list: [{ from, to, text, words:[i..j] }]. A sentence ends at end punctuation, or at a pause of 0.55 s.
  * @param {{ text: string, start: number, end: number }[]} words
  */
-export function sentencesOfWords(words) {
+export function teaserSentences(words) {
   /** @type {{ i: number, j: number, from: number, to: number, text: string }[]} */
   const out = [];
   let i = 0;
@@ -63,7 +63,7 @@ export function pickTeaser(words, o = {}) {
   const ws = (Array.isArray(words) ? words : []).filter((w) => w && Number.isFinite(num(w.start)) && Number.isFinite(num(w.end)));
   if (ws.length < 12) return null;
   const total = o.totalSeconds ?? num(ws[ws.length - 1].end);
-  const sentences = sentencesOfWords(ws);
+  const sentences = teaserSentences(ws);
   // The voice coach's "strongest line" (engine/src/voice-coach.mjs: a number and a stake, short, early, not a question) is the
   // anchor: a window that holds it wins. The coach's own detectors (stake words, numbers) score the rest; nothing is scored twice.
   const strongest = voiceCoach({ words: ws.map((w) => ({ text: String(w.text ?? ""), start: num(w.start), end: num(w.end) })) }).strongest;
