@@ -19,3 +19,13 @@ test("designFill turns plain cards into graphics and leaves the rest", () => {
   assert.deepEqual([r.before, r.after], [2, 1]);
   assert.ok(video[0].graphic && isPlainCard(video[1]) && !isPlainCard(video[0]));
 });
+
+import { capMechanisms } from "./design-fill.mjs";
+test("one mechanism drawing shows at most twice, 60 s apart; the shots over the cap become empty slots", () => {
+  const mk = (i, at) => ({ id: `M${i}`, type: "card", shotType: "diagram", graphic: { template: "mechanism", preset: "hanger-rod-double" }, start: at, end: at + 5, text: "x" });
+  const video = [mk(0, 0), mk(1, 30), mk(2, 70), mk(3, 100), mk(4, 150), mk(5, 200)];
+  const r = capMechanisms(video);
+  assert.equal(r.uses["hanger-rod-double"], 2);
+  assert.deepEqual(r.demoted.map((d) => d.id), ["M1", "M3", "M4", "M5"], "M1 is only 30 s after M0; M2 is the second use; the rest are over the cap");
+  assert.ok(video[1].type === "card" && !video[1].graphic && video[1].text === "");
+});
