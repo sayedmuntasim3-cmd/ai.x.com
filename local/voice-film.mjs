@@ -88,7 +88,7 @@ import { snapShots } from "../engine/src/sync-snap.mjs";
 import { scoreFilm, filmScoreMarkdown } from "../engine/src/film-score.mjs";
 import { applyHolding, holdMarkdown } from "../engine/src/holding.mjs";
 import { holdingCurve, holdingVerdict } from "../engine/src/retention-proxy.mjs";
-import { planRetentionBeats, minuteRetentionReport, longformReport } from "../engine/src/retention-planner.mjs";
+import { echoDisasterPicture, planRetentionBeats, minuteRetentionReport, longformReport } from "../engine/src/retention-planner.mjs";
 import { checkLoops, formatLedger, identifyLoops } from "../engine/src/open-loops.mjs";
 import { ATTENTION, attentionCurve } from "../engine/src/retention-proxy.mjs";
 import { syncAudit, syncFindings } from "../engine/src/sync-audit.mjs";
@@ -907,6 +907,11 @@ export async function pictures(o) {
     const chapters = /** @type {{ at: number, title: string }[]} */ (crew?.packaging?.kit?.chapters ?? []).filter((c) => Number.isFinite(Number(c?.at)));
     hold = applyHolding({ shots: plan.shots, scenes: u.scenes, promise: crew?.packaging?.title ?? o.topic ?? "", chapters, targets: craft, durationSeconds: totalSeconds, topic: o.topic });
     if (hold.changes.length) plan.shots = hold.shots;
+    // W6: the first spoken "fell"/"dead" in the hook never lands on a page of plans (engine/src/retention-planner.mjs).
+    {
+      const echo = echoDisasterPicture({ shots: plan.shots, words: u.scenes.flatMap((/** @type {any} */ s) => s.words ?? []) });
+      if (echo.echoed) { plan.shots = echo.shots; console.log(`- hook echo: the disaster picture under "${echo.echoed.word}" at ${echo.echoed.at} s.`); }
+    }
     curve = holdingCurve({ shots: plan.shots, durationSeconds: totalSeconds });
     holdVerdict = holdingVerdict(curve);
     await writeFile(join(o.out, "hold-rules.json"), JSON.stringify({ targets: hold.targets, changes: hold.changes, skipped: hold.skipped, unpaid: hold.unpaid, rules: hold.rules, mechanism: hold.mechanism, teaser: hold.teaser }, null, 1));

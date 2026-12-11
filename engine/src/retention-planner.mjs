@@ -44,6 +44,12 @@ const DISASTER = /\b(collaps\w*|disaster|explo\w*|fire|flood\w*|sank|sink\w*|sna
 const CARDLIKE = new Set(["black", "title", "card", ...DESIGNED_TYPES]);
 const MOVING = new Set(["live-video", "archival-video", "clip"]);
 const SCALE = /^(hundred|hundreds|thousand|thousands|million|millions|billion|billions)$/;
+const DOCUMENT = /\b(page|figure|fig\.|diagram|plan|blueprint|drawing|schematic|document|record|table|chart|map|locator)\b/i;
+const DISASTER_WORD = /^(fell|collapsed|collapse|dead|killed|died|crashed|exploded|burst|snapped|sank|destroyed)$/;
+/** What a shot shows, in words: the plan's subject, or the timeline's brief. @param {any} s */
+const said = (s) => `${s?.subject ?? ""} ${s?.brief ?? ""}`;
+/** A paper page, plan or map: right for explaining, wrong under the words "fell" and "dead". @param {any} s */
+const isDocument = (s) => DOCUMENT.test(said(s)) || ["map", "diagram", "document"].includes(String(s?.type));
 const REVEAL_WORD = /^(collapsed|collapse|collapses|snapped|exploded|sank|crashed|killed|destroyed|discovered|revealed|vanished)$/;
 
 /**
@@ -140,14 +146,19 @@ export function hookStrength(o) {
   const slowStillSeconds = shots.filter((s) => !CARDLIKE.has(String(s.type)) && !MOVING.has(String(s.type)) && span(s) > 4 && !events.some((e) => e.kind !== "cut" && e.at > Number(s.start) && e.at < Number(s.end))).reduce((n, s) => n + span(s), 0);
   const moving = shots.filter((s) => MOVING.has(String(s.type)) || (s.move && s.move !== "none" && s.move !== "graphic")).reduce((n, s) => n + span(s), 0);
   const teased = (o.words ?? []).some((w) => Number(w.start) < end && DISASTER.test(String(w.text)));
-  const disasterShot = shots.find((s) => !CARDLIKE.has(String(s.type)) && DISASTER.test(String(s.subject ?? "")) && Number(s.start) < 10);
+  const disasterShot = shots.find((s) => !CARDLIKE.has(String(s.type)) && DISASTER.test(said(s)) && !isDocument(s) && Number(s.start) < 10);
+  const documentSeconds = shots.filter((s) => !CARDLIKE.has(String(s.type)) && isDocument(s)).reduce((n, s) => n + span(s), 0);
+  // The picture under the first spoken "fell" / "dead" / "collapsed": a page of plans there is a missed climax.
+  const dw = (o.words ?? []).find((w) => Number(w.start) < end && DISASTER_WORD.test(norm(w.text)));
+  const underWord = dw ? shots.find((s) => Number(s.start) <= Number(dw.start) && Number(s.end) > Number(dw.start)) : null;
+  const wordCovered = !dw || Boolean(underWord && !isDocument(underWord) && !CARDLIKE.has(String(underWord.type)));
   const gapPart = 40 * clamp(1 - (longest - RETENTION.hookGapMax) / 6);
-  const realPart = 25 * clamp(1 - (cardSeconds + slowStillSeconds) / total);
+  const realPart = 25 * clamp(1 - (cardSeconds + slowStillSeconds + documentSeconds / 2) / total);
   const motionPart = 20 * clamp(moving / total);
-  const coldPart = teased ? (disasterShot ? 15 : 0) : 15;
+  const coldPart = teased ? (disasterShot && wordCovered ? 15 : disasterShot || wordCovered ? 8 : 0) : 15;
   const strength = Math.round(gapPart + realPart + motionPart + coldPart);
   return {
-    strength, events: events.length, longestGapSeconds: longest, cardSeconds: r1(cardSeconds), slowStillSeconds: r1(slowStillSeconds),
+    strength, events: events.length, longestGapSeconds: longest, cardSeconds: r1(cardSeconds), documentSeconds: r1(documentSeconds), pictureUnderDisasterWord: wordCovered, slowStillSeconds: r1(slowStillSeconds),
     movingShare: r1((moving / total) * 100) / 100, teasesClimax: teased, coldOpenAt: disasterShot ? Number(disasterShot.start) : null,
     ok: strength >= RETENTION.gateFirst30,
   };
@@ -286,7 +297,7 @@ export function minuteRetentionReport(o) {
   const maxCuts = minutes.reduce((m, x) => Math.max(m, x.cutsPerMinute), 0);
   /** @type {{ rule: string, detail: string }[]} */
   const misses = [];
-  if (!hook.ok) misses.push({ rule: "retention.first30", detail: `the first 30 s score ${hook.strength}/100 (floor ${RETENTION.gateFirst30}): longest gap ${hook.longestGapSeconds} s, ${hook.cardSeconds} s of cards, ${hook.slowStillSeconds} s of slow stills${hook.teasesClimax && hook.coldOpenAt === null ? ", the climax is teased but not shown in the first 10 s" : ""}` });
+  if (!hook.ok) misses.push({ rule: "retention.first30", detail: `the first 30 s score ${hook.strength}/100 (floor ${RETENTION.gateFirst30}): longest gap ${hook.longestGapSeconds} s, ${hook.cardSeconds} s of cards, ${hook.slowStillSeconds} s of slow stills${hook.teasesClimax && hook.coldOpenAt === null ? ", the climax is teased but not shown in the first 10 s" : ""}${hook.pictureUnderDisasterWord ? "" : ", a page of plans is on screen when the voice says the disaster"}` });
   if (whole.longest > RETENTION.gateGapSeconds) misses.push({ rule: "retention.gap", detail: `${whole.longest} s with no visual change (limit ${RETENTION.gateGapSeconds} s): ${whole.gaps.filter((g) => g.seconds > RETENTION.gateGapSeconds).map((g) => `${g.from}-${g.to}`).join(", ")}` });
   for (const m of minutes) if (m.score < RETENTION.gateMinuteScore) misses.push({ rule: "retention.minute", detail: `minute ${m.minute} scores ${m.score}/100 (floor ${RETENTION.gateMinuteScore}); longest gap ${m.longestGapSeconds} s, ${m.changesPerMinute} changes/min` });
   if (maxCuts > RETENTION.maxCutsPerMinute) misses.push({ rule: "retention.cuts", detail: `${maxCuts} cuts in one minute (limit ${RETENTION.maxCutsPerMinute}); use moves, not more cuts` });
@@ -347,4 +358,25 @@ export function longformReport(o) {
     chapters: { count: chapters.length, perMinute: r1(chapters.length / minutes), longestSeconds: r1(longestChapter) },
     mechanism: { chapters: chapters.length, covered: mech.filter(Boolean).length }, teaser, takeaway, endClear, advice, misses, ok: misses.length === 0,
   };
+}
+
+/**
+ * The hook's climax echo: the first spoken "fell" / "dead" / "collapsed" in the first 30 s must not land on a page of plans,
+ * a map or a card. The film's own strongest disaster picture (a re-use, like the cold open's flash-forward) is put under
+ * the word, with the opposite camera move. Pure: returns new shots; nothing is removed.
+ * @param {{ shots: any[], words: any[] }} o
+ */
+export function echoDisasterPicture(o) {
+  const shots = (o.shots ?? []).map((s) => ({ ...s }));
+  const H = RETENTION.hookSeconds;
+  const dw = (o.words ?? []).find((w) => Number(w.start) < H && DISASTER_WORD.test(norm(w.text)));
+  if (!dw) return { shots, echoed: null };
+  const at = Number(dw.start);
+  const k = shots.findIndex((s) => Number(s.start) <= at && Number(s.end) > at);
+  if (k < 0 || Number(shots[k].start) < 1 || !(isDocument(shots[k]) || String(shots[k].type) === "map")) return { shots, echoed: null };
+  const strong = shots.find((s, i) => i !== k && !CARDLIKE.has(String(s.type)) && !isDocument(s) && DISASTER.test(said(s)));
+  if (!strong) return { shots, echoed: null };
+  const was = shots[k];
+  shots[k] = { ...was, type: strong.type, rung: strong.rung ?? was.rung, subject: strong.subject, move: String(strong.move).includes("push-in") ? "pull-out" : "push-in", sound: was.sound || "impact", boss: "hook-echo" };
+  return { shots, echoed: { at: r1(at), word: String(dw.text), shot: was.id ?? null, picture: String(strong.subject ?? "").slice(0, 60) } };
 }
