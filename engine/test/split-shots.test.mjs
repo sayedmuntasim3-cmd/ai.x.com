@@ -36,3 +36,19 @@ test("splitting only makes as many new slots as the budget allows, but the openi
   assert.deepEqual(split.map((s) => s.id), ["A"]);
   assert.equal(video.filter((v) => String(v.id).startsWith("B")).length, 1, "B has no slot to fill, so it stays one shot");
 });
+
+test("beatSplit cuts a held still into parts of the SAME picture, each with its own move, and leaves footage and graphics alone", async () => {
+  const { beatSplit } = await import("../src/split-shots.mjs");
+  const still = { ...clip("S1-1", 0, 13), still: true, move: { kind: "push", amount: 0.06, dir: 1 }, transition: "slide", fadeOut: true };
+  const footage = clip("S2-1", 13, 25);
+  const { video, split } = beatSplit([still, footage], { fps: 30 });
+  assert.deepEqual(split, [{ id: "S1-1", parts: 3 }]);
+  const parts = video.filter((v) => String(v.id).startsWith("S1-1"));
+  assert.equal(parts.length, 3);
+  assert.ok(parts.every((p) => p.url === still.url && p.type === "clip"), "the same picture");
+  assert.deepEqual(parts.map((p) => !!p.contiguous), [false, true, true]);
+  assert.ok(parts[1].move.kind !== parts[0].move.kind && parts[2].move.kind !== parts[1].move.kind, "never the same move twice running");
+  assert.equal(parts.reduce((n, p) => n + p.frames, 0), still.frames, "frames conserved");
+  assert.equal(parts[1].transition, undefined);
+  assert.equal(video.filter((v) => v.id === "S2-1").length, 1, "footage is not split");
+});

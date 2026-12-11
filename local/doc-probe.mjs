@@ -9,7 +9,17 @@ import { promisify } from "node:util";
 const run = promisify(execFile);
 
 /** A page of text reads as many fine edges over most of the frame, low colour. Measured on a 640-wide gray copy. */
-export const TEXT_PAGE = Object.freeze({ edgesMin: 6, coverMin: 0.55 });
+export const TEXT_PAGE = Object.freeze({ edgesMin: 6, coverMin: 0.55, paperMin: 175 });
+
+/**
+ * A page of text is fine edges over most of the frame ON PAPER (a bright frame). A photograph has edges everywhere too, but its mean
+ * brightness is mid-grey: without this every real photograph of the Hyatt bank (mean 98-165) was classed a text page, cropped as a
+ * document and refused as a fill, while the report pages (mean 192+) are the ones that are.
+ * @param {{ edges: number, bandShare: number, lum: number }} m
+ */
+export function isTextPage(m) {
+  return Number.isFinite(m.edges) && m.edges >= TEXT_PAGE.edgesMin && m.bandShare >= TEXT_PAGE.coverMin && !(Number.isFinite(m.lum) && m.lum < TEXT_PAGE.paperMin);
+}
 
 /** @param {string} tsv tesseract `tsv` output @param {number} W @param {number} H @returns {{ text: string, box: { x: number, y: number, w: number, h: number } }[]} */
 export function linesFromTsv(tsv, W, H) {
@@ -39,11 +49,12 @@ export async function probePicture(file, o = {}) {
   // coverage: how many of 4 horizontal bands carry edges of their own
   let bands = 0;
   for (let k = 0; k < 4; k += 1) if ((await avg(`scale=640:-2,format=gray,crop=iw:ih/4:0:ih*${k}/4,edgedetect=low=0.08:high=0.2`)) >= TEXT_PAGE.edgesMin * 0.6) bands += 1;
-  const textHeavy = Number.isFinite(edges) && edges >= TEXT_PAGE.edgesMin && bands / 4 >= TEXT_PAGE.coverMin;
+  const lum = await avg("scale=64:-2,format=gray");
+  const textHeavy = isTextPage({ edges, bandShare: bands / 4, lum });
   /** @type {any[]} */ let lines = [];
   if (textHeavy) {
     const tsv = await run("tesseract", [file, "-", "--psm", "4", "tsv"], { maxBuffer: 16e6 }).then((r) => r.stdout).catch(() => "");
     if (tsv) lines = linesFromTsv(tsv, width, height);
   }
-  return { width, height, edges, textHeavy, lines };
+  return { width, height, edges, lum, textHeavy, lines };
 }

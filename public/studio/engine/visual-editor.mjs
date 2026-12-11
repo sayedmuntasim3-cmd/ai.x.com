@@ -101,12 +101,22 @@ export function editVisuals(video, o = {}) {
   for (const [v, rest] of splits) out.splice(out.indexOf(v) + 1, 0, rest);
   // 2. repeats: a returning picture gets a different framing (big photos), else it must be swapped
   /** @type {Map<string, { at: number, used: Set<string> }>} */ const seen = new Map();
+  let before = /** @type {any} */ (null);
   for (const v of out) {
+    const lastShot = before; before = v;
     if (!v.url || v.type === "card") continue;
     const key = String(v.url);
     const fact = facts[key] ?? {};
     const mine = v.crop ? "crop:" + JSON.stringify(v.crop) : "wide";
     const prev = seen.get(key);
+    // A part of one held picture (render/split: the beats of a long still): it is the same picture on purpose, so it is never swapped;
+    // a big photograph takes the next framing nobody used yet, a document keeps the crop of the line spoken in its own seconds.
+    if (v.contiguous && lastShot && String(lastShot.url) === key) {
+      const big = Number(fact.width) >= VARIETY_RULE.minWidthForCrops && !fact.textHeavy;
+      if (big && prev) { const free = FRAMINGS.find((f) => f.crop && !prev.used.has("crop:" + JSON.stringify(f.crop))); if (free?.crop) { v.crop = { ...free.crop }; v.framing = free.name; prev.used.add("crop:" + JSON.stringify(v.crop)); changes.push({ id: String(v.id), what: `beat framing ${free.name}` }); } }
+      if (prev) prev.at = Number(v.start);
+      continue;
+    }
     if (prev && Number(v.start) - prev.at < VARIETY_RULE.repeatSeconds) {
       const big = Number(fact.width) >= VARIETY_RULE.minWidthForCrops && !fact.textHeavy;
       const free = big ? FRAMINGS.find((f) => !prev.used.has(f.crop ? "crop:" + JSON.stringify(f.crop) : "wide")) : null;
@@ -128,6 +138,8 @@ export function runExcess(video, facts = {}) {
   let run = 0, prev = "";
   for (const v of video ?? []) {
     if (!v || v.type === "black") continue;
+    // The parts of one held picture are one picture to the viewer: they neither count in a run nor are they swapped.
+    if (v.contiguous) continue;
     const k = kindOf(v, facts);
     run = k === prev ? run + 1 : 1; prev = k;
     if (run > GATE.maxRun && (k === "photo" || k === "footage")) ids.push(String(v.id));

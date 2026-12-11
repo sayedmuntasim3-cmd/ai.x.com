@@ -60,7 +60,7 @@ import { repairEmptyShots, emptyShots, spokenOver, plainCardShare } from "../eng
 import { PACK_MECH } from "./graphics/pack-mechanism.mjs";
 import { designFill } from "./design-fill.mjs";
 import { wholeCardText } from "../engine/src/card-text.mjs";
-import { splitLongShots } from "../engine/src/split-shots.mjs";
+import { splitLongShots, beatSplit } from "../engine/src/split-shots.mjs";
 import { bestWindow, probeClipWindow, safeClipWindow } from "./clip-probe.mjs";
 import { clipsLine, footageUse } from "../engine/src/footage-variety.mjs";
 import { slateShare } from "../engine/src/clip-black.mjs";
@@ -585,6 +585,40 @@ export function pageContent(gray) {
 }
 
 /**
+ * W13 visual editor on a timeline: no full page of text on screen (crop to the figure or the narrated line, highlighted), a returning
+ * big photo in a new framing. Run on the one canonical plan (guardTimeline), so the parts, the join and the critic all see the same crops.
+ * @param {Timeline} t @param {any} o render options @param {{ fetchClip: (url: string) => Promise<string>, ffmpeg: string, ffprobe: string, log: (l: string) => void, warnings: string[], stats: any }} ctx
+ */
+export async function applyVisualEdit(t, o, ctx) {
+  const { fetchClip, ffmpeg, ffprobe, log, warnings, stats } = ctx;
+  if (o.visualEdit !== false && !process.env.NO_VISUAL_EDIT) {
+    try {
+      const { probePicture } = await import("../local/doc-probe.mjs");
+      const { editVisuals, runExcess, visualMeasure, visualGate } = await import("../engine/src/visual-editor.mjs");
+      /** @type {Record<string, any>} */ const facts = {};
+      for (const v of t.video) if (v.type === "clip" && v.still && v.url && !facts[v.url]) { try { facts[v.url] = await probePicture(await fetchClip(v.url), { ffmpeg, ffprobe }); } catch { /* unprobed picture stays as it is */ } }
+      const narrationAt = (/** @type {number} */ a, /** @type {number} */ b) => (t.captions ?? []).filter((c) => c.start < b && c.end > a).map((c) => c.text).join(" ");
+      const before = visualMeasure(t.video, facts);
+      const edited = editVisuals(t.video, { facts, narrationAt });
+      t.video.splice(0, t.video.length, ...edited.video);
+      // The shots it could not fix (a 2nd page inside 45 s, the rest of a 4 s page, a picture back inside 60 s, the 3rd+ of one kind in a
+      // row) get another real picture through the film's own picture choice (engine/src/blank-shots.mjs): spare, then the bank; never a card.
+      const force = new Set([...edited.needSwap, ...runExcess(t.video, facts)]);
+      if (force.size) {
+        const urlOf = new Map(t.video.map((/** @type {any} */ v) => [String(v.id), v.url]));
+        const swapped = repairEmptyShots(t.video, { force, noReturns: true, extra: o.bank ?? [], refuse: (/** @type {string} */ u) => Boolean(facts[u]?.textHeavy), ...(o.lock ? { accept: (/** @type {any} */ c) => topicLocked(c, o.lock ?? null).ok } : {}), captions: t.captions, title: String(t.title ?? "") });
+        for (const v of t.video) if (urlOf.has(String(v.id)) && urlOf.get(String(v.id)) !== v.url) { delete v.crop; delete v.docMoment; delete v.framing; delete v.highlight; if (v.frame === "print") delete v.frame; if (v.style === "paper") delete v.style; }
+        /** @type {any} */ (stats).visualSwaps = swapped.changes.filter((c) => force.has(String(c.id))).length;
+      }
+      const after = visualMeasure(t.video, facts);
+      const gate = visualGate(after);
+      log(`visual editor: full text pages ${before.fullTextPages} -> ${after.fullTextPages}, framings/min ${before.framingsPerMinute} -> ${after.framingsPerMinute}, longest same-kind run ${after.longestSameKindRun}, ${(/** @type {any} */ (stats).visualSwaps ?? 0)} of ${force.size} shot(s) got another picture${gate.ok ? "" : " (gate: " + gate.problems.join("; ") + ")"}`);
+      /** @type {any} */ (stats).visualEditor = { before, after, gate, needSwap: edited.needSwap, changes: edited.changes.length };
+    } catch (error) { warnings.push(`visual editor skipped: ${error instanceof Error ? error.message.slice(0, 160) : error}`); }
+  }
+}
+
+/**
  * J1/J2: no empty shot. Every picture is downloaded and decoded BEFORE any shot is drawn; the ones that cannot be
  * used are replaced by another on-topic picture from the film's bank, the mechanism diagram, or a designed text
  * card with the spoken words (engine/src/blank-shots.mjs). A picture that does not name the film's subject
@@ -658,6 +692,11 @@ export async function guardTimeline(t, o) {
   const whole = wholeCardText(t.video, t.captions);
   if (whole.fixed.length) log(`Card text: ${whole.fixed.length} cut fragment(s) now show the whole phrase (${whole.fixed.slice(0, 3).map((f) => `${f.id}: "${f.to.slice(0, 50)}"`).join("; ")}).`);
   /** @type {any} */ (sum).cardTextFixed = whole.fixed.length;
+  // The beats: a still held longer than ~6 s is cut into parts of the same picture (each its own move), then the visual editor gives every part
+  // its own framing or document line. Footage and designed moments are not split.
+  { const bs = beatSplit(t.video, { fps: t.fps, captions: t.captions }); if (bs.split.length) { t.video.splice(0, t.video.length, ...bs.video); log(`Beats: ${bs.split.length} held picture(s) cut into ${bs.split.reduce((n, x) => n + x.parts, 0)} parts (${bs.split.slice(0, 3).map((x) => `${x.id}x${x.parts}`).join(", ")}).`); /** @type {any} */ (sum).beatsSplit = bs.split.length; } }
+  // The visual editor (W13, #362) on the one plan: documents cropped to the figure or the spoken line with a paper frame and a highlight; repeats reframed.
+  await applyVisualEdit(t, o, { fetchClip: dlPre, ffmpeg, ffprobe: o.ffprobe ?? "ffprobe", log, warnings: /** @type {any} */ (t).notes ?? [], stats: sum });
   const cards = plainCardShare(t.video);
   /** @type {any} */ (sum).plainCards = cards;
   if (cards.share > 0.15) t.notes?.push?.(`CARD SHARE ${Math.round(cards.share * 100)}% of shots are plain text cards (limit 15%): ${cards.plain} of ${cards.total}.`);
@@ -720,32 +759,8 @@ export async function renderFilm(o) {
     }
   }
   const fetchClip = o.fetchClip ?? ((url) => downloadClip(url, dirs.clips));
-  // W13 visual editor: no full page of text on screen (crop to the figure or the narrated line), a returning big photo in a new framing.
-  if (o.visualEdit !== false && !process.env.NO_VISUAL_EDIT) {
-    try {
-      const { probePicture } = await import("../local/doc-probe.mjs");
-      const { editVisuals, runExcess, visualMeasure, visualGate } = await import("../engine/src/visual-editor.mjs");
-      /** @type {Record<string, any>} */ const facts = {};
-      for (const v of t.video) if (v.type === "clip" && v.still && v.url && !facts[v.url]) { try { facts[v.url] = await probePicture(await fetchClip(v.url), { ffmpeg, ffprobe }); } catch { /* unprobed picture stays as it is */ } }
-      const narrationAt = (/** @type {number} */ a, /** @type {number} */ b) => (t.captions ?? []).filter((c) => c.start < b && c.end > a).map((c) => c.text).join(" ");
-      const before = visualMeasure(t.video, facts);
-      const edited = editVisuals(t.video, { facts, narrationAt });
-      t.video.splice(0, t.video.length, ...edited.video);
-      // The shots it could not fix (a 2nd page inside 45 s, the rest of a 4 s page, a picture back inside 60 s, the 3rd+ of one kind in a
-      // row) get another real picture through the film's own picture choice (engine/src/blank-shots.mjs): spare, then the bank; never a card.
-      const force = new Set([...edited.needSwap, ...runExcess(t.video, facts)]);
-      if (force.size) {
-        const urlOf = new Map(t.video.map((/** @type {any} */ v) => [String(v.id), v.url]));
-        const swapped = repairEmptyShots(t.video, { force, noReturns: true, extra: o.bank ?? [], refuse: (/** @type {string} */ u) => Boolean(facts[u]?.textHeavy), ...(o.lock ? { accept: (/** @type {any} */ c) => topicLocked(c, o.lock ?? null).ok } : {}), captions: t.captions, title: String(t.title ?? "") });
-        for (const v of t.video) if (urlOf.has(String(v.id)) && urlOf.get(String(v.id)) !== v.url) { delete v.crop; delete v.docMoment; delete v.framing; delete v.highlight; if (v.frame === "print") delete v.frame; if (v.style === "paper") delete v.style; }
-        /** @type {any} */ (stats).visualSwaps = swapped.changes.filter((c) => force.has(String(c.id))).length;
-      }
-      const after = visualMeasure(t.video, facts);
-      const gate = visualGate(after);
-      log(`visual editor: full text pages ${before.fullTextPages} -> ${after.fullTextPages}, framings/min ${before.framingsPerMinute} -> ${after.framingsPerMinute}, longest same-kind run ${after.longestSameKindRun}, ${(/** @type {any} */ (stats).visualSwaps ?? 0)} of ${force.size} shot(s) got another picture${gate.ok ? "" : " (gate: " + gate.problems.join("; ") + ")"}`);
-      /** @type {any} */ (stats).visualEditor = { before, after, gate, needSwap: edited.needSwap, changes: edited.changes.length };
-    } catch (error) { warnings.push(`visual editor skipped: ${error instanceof Error ? error.message.slice(0, 160) : error}`); }
-  }
+  // W13 visual editor (now run once on the plan, applyVisualEdit; a render without a plan or a guard still runs it here).
+  if (!o.canonical && !(o.guard && !o.joinParts)) await applyVisualEdit(t, o, { fetchClip, ffmpeg, ffprobe, log, warnings, stats });
   const limit = o.concurrency ?? Math.max(1, cpus().length - 1);
   // Quality-led encoding with a ceiling: about 6 Mbit/s at 1080p30 (scaled by frame size and rate),
   // so a 45-minute film stays near 2 GB at worst and far below it for calm footage.

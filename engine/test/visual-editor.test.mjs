@@ -57,3 +57,13 @@ test("forced shots get another picture from the bank, or stay; never a card; ref
   repairEmptyShots(none, { force: new Set(["a"]), noReturns: true, extra: [] });
   assert.equal(none[0].type, "clip");
 });
+
+test("the parts of one held picture are never swapped out and take the next framing (beat split)", async () => {
+  const { editVisuals } = await import("../src/visual-editor.mjs");
+  const url = "https://x.test/photo.jpg";
+  const base = { type: "clip", url, still: true, frames: 100 };
+  const video = [{ ...base, id: "A", start: 0, end: 4 }, { ...base, id: "A.2", start: 4, end: 8, contiguous: true }, { ...base, id: "A.3", start: 8, end: 12, contiguous: true }];
+  const r = editVisuals(video, { facts: { [url]: { width: 1920, height: 1080, textHeavy: false } } });
+  assert.deepEqual(r.needSwap, [], "a held picture is not swapped");
+  assert.ok(r.video[1].crop && r.video[2].crop && JSON.stringify(r.video[1].crop) !== JSON.stringify(r.video[2].crop), "each part has its own framing");
+});

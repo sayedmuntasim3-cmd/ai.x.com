@@ -9,3 +9,11 @@ test("tesseract tsv becomes lines with fractional boxes", () => {
   assert.equal(l[0].text, "steel rods");
   assert.equal(l[0].box.y, 0.2);
 });
+
+import { isTextPage } from "./doc-probe.mjs";
+test("a photograph with many edges is not a text page; a bright report page is", () => {
+  assert.equal(isTextPage({ edges: 14, bandShare: 1, lum: 144 }), false, "Hyatt 'Figure 5.30 a' photograph, mean 144");
+  assert.equal(isTextPage({ edges: 13, bandShare: 1, lum: 98 }), false, "street photograph");
+  assert.equal(isTextPage({ edges: 8, bandShare: 1, lum: 238 }), true, "a report page on white paper");
+  assert.equal(isTextPage({ edges: 2, bandShare: 1, lum: 240 }), false, "a nearly empty page is not text-heavy");
+});
