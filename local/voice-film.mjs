@@ -34,6 +34,7 @@ import { tagSentences } from "../engine/src/sentence-tags.mjs";
 import { chooseVisualTypes } from "../engine/src/director-types.mjs";
 import { archiveTally, sourcesLine } from "../engine/src/open-archives.mjs";
 import { timedCachedFetch } from "../render/search-cache.mjs";
+import { picturesPaceLine, slowestSources } from "../render/search-budget.mjs";
 import { REPEAT_RULE, repeatsWithin } from "../engine/src/footage-variety.mjs";
 import { normalizeMemory } from "../render/picture-memory.mjs";
 import { retryOnce } from "../engine/src/stage-budget.mjs";
@@ -815,7 +816,14 @@ export async function pictures(o) {
   if (!resume?.pictures) { try { const ms = r.media?.shots; console.log(sourcesLine(archiveTally(), (Array.isArray(ms) ? ms : []).map((/** @type {any} */ x) => x?.pick))); } catch (e) { console.log("- sources line skipped: " + (e?.message ?? e)); } }
   // W11: the archive researcher's count (engine/src/archive-researcher.mjs): real event photos and entities with no picture.
   try { const ms = r.media?.shots; if (Array.isArray(ms)) { const ar = researchReport(ms, eventProfile({ topic: o.topic })); console.log("- " + reportLine(ar)); await writeFile(join(o.out, "archive-research.json"), JSON.stringify(ar, null, 1)); } } catch (e) { console.log("- archive research report skipped: " + (e?.message ?? e)); }
-  if (!resume?.pictures) { await searchNet.writeTiming(join(o.out, "search-timing.json")); const sn = searchNet.summary(); console.log(`pictures step: ${Math.round((Date.now() - picturesStarted) / 1000)} s, ${sn.calls} search calls (${sn.cached} from the disk cache)`); }
+  if (!resume?.pictures) {
+    await searchNet.writeTiming(join(o.out, "search-timing.json"));
+    const sn = searchNet.summary();
+    // F2: the pace and the slowest sources, so the next run's limits are set from a measured number, not a guess.
+    const shotsPlanned = Array.isArray(r.media?.shots) ? r.media.shots.length : 0;
+    console.log(picturesPaceLine({ shots: shotsPlanned, seconds: (Date.now() - picturesStarted) / 1000 }, slowestSources(sn)));
+    console.log(`pictures step: ${Math.round((Date.now() - picturesStarted) / 1000)} s, ${sn.calls} search calls (${sn.cached} from the disk cache)`);
+  }
   // The shot plan (shots.json): every shot typed, re-cut to the genre's rhythm, designed moments on the voice's own lines.
   // The Craft Ledger: the targets earlier films taught for this genre (never looser than the house), read by the
   // shot plan here and by the renderer's critic through craft-targets.json.
