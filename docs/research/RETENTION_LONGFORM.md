@@ -54,7 +54,7 @@ All in the existing holding rules (`engine/src/holding.mjs`, run by `local/voice
 
 | Lever | Rule | Limit |
 |---|---|---|
-| Cold-open teaser (voice) | `engine/src/teaser-voice.mjs` + `teaserRecording()` in `local/voice-film.mjs` (narration only; `--teaser off` turns it off). The owner's strongest whole sentence(s), 5-10 s, found after 20 s and before the last minute (drama words, numbers, a sentence that stands alone), is cut from the recording the film uses, laid in front of it with a 0.9 s pause, and the word list moves with it by one constant, so captions, chapters, music cues and moments stay true. The planner sees one more first scene (the same sentence), so the picture search finds the strongest climax pictures for it and the title comes after it. Nothing is written or synthesised. Checked with ffmpeg: new length = old length + teaser + pause to the millisecond, and the pause is silent. | 5-10 s |
+| Cold-open teaser (voice) | `engine/src/teaser-voice.mjs` + `teaserRecording()` in `local/voice-film.mjs` (narration only; `--teaser off` turns it off). The owner's strongest whole sentence(s), 5-10 s, found after 8 s and before the last minute (drama words, numbers, a sentence that stands alone), is cut from the recording the film uses, laid in front of it with a 0.9 s pause, and the word list moves with it by one constant, so captions, chapters, music cues and moments stay true. The planner sees one more first scene (the same sentence), so the picture search finds the strongest climax pictures for it and the title comes after it. Nothing is written or synthesised. Checked with ffmpeg: new length = old length + teaser + pause to the millisecond, and the pause is silent. | 5-10 s |
 | Re-hook at least every 90 s | rule 9: a stretch with no chapter card, graphic, loop marker or question gets the owner's own strongest sentence on screen, verbatim | 90 s |
 | Chapter cards at real turns | rule 5 (existing): the upload kit's chapters; chapter headings follow `chapter-headings.mjs` | by chapter |
 | "How it failed" per chapter | rule 11: reported (chapters with no diagram, timeline or mechanism animation) and sent to the Boss round; never drawn from nothing | 1 per chapter |
@@ -78,8 +78,8 @@ re-rendered, so nothing here says the finished film holds viewers longer. No vie
 
 | | Before | After |
 |---|---|---|
-| Film opens on the owner's own line | no (opens on the date line) | yes: "Water from broken sprinkler pipes flooded the floor, which put trapped survivors at risk of drowning." (7.5 s, cut from 272.8 s); the film itself starts at 8.4 s |
+| Film opens on the owner's own line | no (opens on the date line) | yes: "Within minutes, two suspended walkways fell into the crowd and 114 people were dead." (6.8 s, the voice coach's own strongest line, cut from 12.6 s); the film itself starts at 7.7 s |
 | Open loops in the narration | 3 opened, 1 paid by the heuristic (the words do not answer the other two in the same wording) | unchanged: the rule only measures, it does not write |
 
-The line was chosen by the rules above, not by hand; "Then it fell onto the second floor walkway..." scored lower because it starts on a connector.
+Ranking: stake first (deaths, collapse, failure verbs), then a number, then drama words; a window that holds the voice coach's strongest line (engine/src/voice-coach.mjs, its scorer is reused, not copied) wins. The first version, ranked on drama words alone, picked a sprinkler-water line; the stake-first ranking replaced it. Because the Hyatt line sits at 12.6 s, the film says it again at about 20 s (the cold open, then the story); the rule allows lines from 8 s on for that reason.
 The picture side (the strongest climax pictures for that first scene) is the normal picture search on the new first scene and was not run here.

@@ -68,3 +68,18 @@ test("sentences end at punctuation or a pause; the audio filter lays teaser, pau
   assert.match(f, /adelay=8600:all=1/);
   assert.match(f, /amix=inputs=2:normalize=0/);
 });
+
+test("stake first: a line with deaths and a number beats a line with only drama words, and agrees with the voice coach's strongest line", async () => {
+  const { voiceCoach } = await import("../src/voice-coach.mjs");
+  const mix = [
+    "On the evening of July 17 1981 a crowd gathered in a hotel lobby in Kansas City for a tea dance.",
+    "Smoke and fire and rubble filled the street outside for a long time that night.",
+    "Within minutes two suspended walkways fell into the crowd and 114 people were dead.",
+    "The hotel was new and proud of its glass atrium and its three walkways.",
+    ...Array.from({ length: 14 }, (_, i) => `The committee met in room ${i + 3} to discuss the budget for the next quarter.`),
+  ];
+  const words = narrate(mix);
+  const t = pickTeaser(words);
+  assert.match(t.text, /114 people were dead/);
+  assert.ok(Math.abs(voiceCoach({ words }).strongest.at - t.from) < 2.5, "the teaser holds the coach's own strongest line");
+});

@@ -8,11 +8,13 @@
  * times together by one constant keeps every later time (captions, chapters, music cues, moments) true without a second clock.
  */
 
+import { sentencesOf as coachSentences, voiceCoach } from "./voice-coach.mjs";
+
 export const TEASER = Object.freeze({
   minSeconds: 5,
   maxSeconds: 10,
-  /** Nothing earlier than this is "later" material: the opening already is the opening. */
-  afterSeconds: 20,
+  /** Nothing earlier than this: a line from the very first seconds would be heard twice in a row (the coach's strongest line often sits at 10-15 s and is welcome). */
+  afterSeconds: 8,
   /** Leaves the last minute alone: a closing line is a takeaway, not a teaser. */
   beforeEndSeconds: 60,
   /** Silence between the teaser and the film (a breath, and a clear scene break for the planner). */
@@ -62,6 +64,9 @@ export function pickTeaser(words, o = {}) {
   if (ws.length < 12) return null;
   const total = o.totalSeconds ?? num(ws[ws.length - 1].end);
   const sentences = sentencesOfWords(ws);
+  // The voice coach's "strongest line" (engine/src/voice-coach.mjs: a number and a stake, short, early, not a question) is the
+  // anchor: a window that holds it wins. The coach's own detectors (stake words, numbers) score the rest; nothing is scored twice.
+  const strongest = voiceCoach({ words: ws.map((w) => ({ text: String(w.text ?? ""), start: num(w.start), end: num(w.end) })) }).strongest;
   /** @type {any} */
   let best = null;
   for (let a = 0; a < sentences.length; a += 1) {
@@ -74,8 +79,12 @@ export function pickTeaser(words, o = {}) {
       if (b > a && num(ws[sentences[b].i].start) - num(ws[sentences[a].j].end) > 1.2) continue;
       const text = sentences.slice(a, b + 1).map((s) => s.text).join(" ");
       const drama = (text.match(new RegExp(DRAMA.source, "gi")) ?? []).length;
-      const score = Math.min(drama, 4) * 3 + (NUMBER.test(text) ? 2 : 0) + (CONNECTOR.test(sentences[a].text) ? -3 : 1) + (/\?\s*$/.test(text) ? -1 : 0) + (b === a ? 0.5 : 0);
-      if (drama === 0) continue; // a teaser must show the disaster, not a number
+      const flags = coachSentences(ws.slice(sentences[a].i, sentences[b].j + 1).map((w) => ({ text: String(w.text ?? ""), start: num(w.start), end: num(w.end) })));
+      const stake = flags.some((x) => x.stake), number = flags.some((x) => x.number);
+      const agrees = Boolean(strongest) && Number(strongest?.at) >= from - 0.5 && Number(strongest?.at) < to;
+      // Stake first (deaths, collapse, failure), then the number, then drama words; the coach's own pick breaks the tie in favour of agreement.
+      const score = (stake ? 6 : 0) + (number ? 3 : 0) + Math.min(drama, 4) + (agrees ? 8 : 0) + (CONNECTOR.test(sentences[a].text) ? -3 : 1) + (/\?\s*$/.test(text) ? -1 : 0) + (b === a ? 0.5 : 0);
+      if (drama === 0 && !stake) continue; // a teaser must show the disaster or its stake, not a bare number
       if (!best || score > best.score || (score === best.score && from < best.from)) best = { from, to, seconds, text, score, wordFrom: sentences[a].i, wordTo: sentences[b].j };
     }
   }
