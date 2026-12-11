@@ -592,6 +592,22 @@ export function pageContent(gray) {
  */
 export async function applyVisualEdit(t, o, ctx) {
   const { fetchClip, ffmpeg, ffprobe, log, warnings, stats } = ctx;
+  // W13 photo-poor strategy (engine/src/photo-poor.mjs): real photo > report figure > mechanism > map > owner AI illustration (tagged, "Illustration") >
+  // kinetic type; no 3 of one kind in a row, AI at most 30 % and never for a line that claims a person or a fact.
+  if (o.visualEdit !== false && o.strategy !== false && !process.env.NO_PHOTO_POOR) {
+    try {
+      const { applyStrategy } = await import("../engine/src/photo-poor.mjs");
+      const isFigure = (/** @type {any} */ e) => /^figure\b|\bfig\.? ?\d|\b(nist|nbs)\b|report/i.test(String(e?.title ?? ""));
+      const real = (o.bank ?? []).filter((/** @type {any} */ e) => e?.url && e.origin !== "owner-library");
+      const narration = (/** @type {number} */ a, /** @type {number} */ b) => (t.captions ?? []).filter((c) => c.start < b && c.end > a).map((c) => c.text).join(" ");
+      const r = applyStrategy(t.video, { photos: real.filter((/** @type {any} */ e) => !isFigure(e)), figures: real.filter(isFigure), ai: o.bankAi ?? [], people: o.people ?? [], narrationAt: narration });
+      t.video.splice(0, t.video.length, ...r.video);
+      const m = (/** @type {any} */ x) => `${x.plainCards} plain cards, longest run ${x.longestSameKindRun}, AI ${x.aiShare}%`;
+      log(`photo-poor strategy: ${m(r.before)} -> ${m(r.after)} (${r.changes.length} shots re-chosen)`);
+      /** @type {any} */ (stats).photoPoor = { before: r.before, after: r.after, changes: r.changes.length };
+      /** @type {any} */ (t).aiIllustrations = r.video.filter((/** @type {any} */ v) => v.ai).length;
+    } catch (error) { warnings.push(`photo-poor strategy skipped: ${error instanceof Error ? error.message.slice(0, 160) : error}`); }
+  }
   if (o.visualEdit !== false && !process.env.NO_VISUAL_EDIT) {
     try {
       const { probePicture } = await import("../local/doc-probe.mjs");
@@ -1965,6 +1981,8 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const lock = lockFile && existsSync(lockFile) ? JSON.parse(readFileSync(lockFile, "utf8")) : null;
   const bankFile = args.run ? join(args.run, "topic-bank.json") : null;
   const bank = bankFile && existsSync(bankFile) ? JSON.parse(readFileSync(bankFile, "utf8")) : [];
+  const bankAiFile = args.run ? join(args.run, "topic-bank-ai.json") : null;
+  const bankAi = bankAiFile && existsSync(bankAiFile) ? JSON.parse(readFileSync(bankAiFile, "utf8")) : [];
   // W14: the frame judge's revision orders, left in the run folder by the re-make (render/edit-pack.mjs), are executed on the plan
   // before it is repaired and drawn: hook beats, drawn mechanisms, card timing, sound. A canonical plan already carries them.
   if (!canonical && args.run && existsSync(join(args.run, "revision-orders.json"))) {
@@ -1977,7 +1995,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       console.log(`Judge revision round ${rev.round ?? "?"}: ${ex.changes.map((c) => c.action).join(", ") || "nothing changed"}; ${ex.unrun.length} order(s) not runnable.`);
     } catch (e) { console.log(`! The judge's revision orders could not be applied (${String(/** @type {any} */ (e)?.message ?? e).slice(0, 140)}); the plan is rendered as it was.`); }
   }
-  const report = await renderFilm({ ...(bank.length ? { bank } : {}), ...(canonical ? { canonical: true } : {}), guard: !process.argv.includes("--no-guard"), ...(lock ? { lock } : {}), timeline, oneTrack, voice: oneTrack ? {} : voice, music: musicFolder(args.music), sfx: sfxFolder(args.sfx), workDir, outFile: args.out ?? writeTimeline, ...(writeTimeline ? { planFile: writeTimeline } : {}), fontFile: args.font, requireGraphics: process.argv.includes("--require-graphics"), ...(process.argv.includes("--no-graphics") ? { graphics: false } : {}), edits: chapters.map((c) => c.edit).filter(Boolean), ...(craft ? { craft } : {}), ...(agentsPlan.length ? { agentsPlan } : {}), log: (l) => console.log(l), ...(part ? { part } : {}), ...(joinParts ? { joinParts } : {}) });
+  const report = await renderFilm({ ...(bank.length ? { bank } : {}), ...(bankAi.length ? { bankAi } : {}), ...(canonical ? { canonical: true } : {}), guard: !process.argv.includes("--no-guard"), ...(lock ? { lock } : {}), timeline, oneTrack, voice: oneTrack ? {} : voice, music: musicFolder(args.music), sfx: sfxFolder(args.sfx), workDir, outFile: args.out ?? writeTimeline, ...(writeTimeline ? { planFile: writeTimeline } : {}), fontFile: args.font, requireGraphics: process.argv.includes("--require-graphics"), ...(process.argv.includes("--no-graphics") ? { graphics: false } : {}), edits: chapters.map((c) => c.edit).filter(Boolean), ...(craft ? { craft } : {}), ...(agentsPlan.length ? { agentsPlan } : {}), log: (l) => console.log(l), ...(part ? { part } : {}), ...(joinParts ? { joinParts } : {}) });
   if (part) { console.log(JSON.stringify(report, null, 1)); process.exit(0); }
   // --write-timeline stops here: the plan is the deliverable; no MP4 is written and nothing is measured.
   if (writeTimeline) { console.log(`Plan written: ${writeTimeline}`); process.exit(0); }

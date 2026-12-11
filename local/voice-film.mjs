@@ -833,6 +833,10 @@ export async function pictures(o) {
         const assets = (Array.isArray(man?.assets) ? man.assets : []).filter((/** @type {any} */ a) => assetOnTopic(a, bt.id) && a?.aiGenerated !== true && a?.kind !== "ai-illustration"); // an AI illustration never fills a gap as archive (owner-library.mjs)
         const list = bankFillList(assets, bt.id);
         await writeFile(join(o.out, "topic-bank.json"), JSON.stringify(list, null, 1));
+        // W13: the owner's AI illustrations, kept apart (tagged, never archive): the photo-poor strategy may use them as "Illustration" (engine/src/photo-poor.mjs).
+        const aiList = bankFillList((Array.isArray(man?.assets) ? man.assets : []).filter((/** @type {any} */ a) => assetOnTopic(a, bt.id) && (a?.aiGenerated === true || a?.kind === "ai-illustration")), bt.id);
+        await writeFile(join(o.out, "topic-bank-ai.json"), JSON.stringify(aiList.map((/** @type {any} */ e) => ({ ...e, aiGenerated: true })), null, 1));
+        if (aiList.length) console.log(`topic bank: ${aiList.length} AI illustrations kept apart (tagged "Illustration", at most 30% of the film)`);
         console.log(`topic bank: ${list.length} pictures of ${bt.id} kept for the renderer`);
       }
     } catch (e) { console.log("- topic bank list skipped: " + (/** @type {any} */ (e)?.message ?? e)); }
@@ -907,7 +911,9 @@ export async function pictures(o) {
   try {
     // BIG-10 Part 3: a licensed track the owner placed in the run's music folder before the plan is credited in the
     // description from here; a score made later at render joins it when the kit is rebuilt (render/kit-redo.mjs).
-    crew = await runVoiceCrew({ scenes: u.scenes, structure: u.structure, shots: plan.shots, topic: o.topic, brain, storyPlace, pictureMatch, pictures: r.pictures ? { plan: r.plan, graphics: r.pictures.graphics } : null, music: musicCreditsFromRun(join(o.out, "music")), market: await readFile(new URL("../engine/data/niche-market.json", import.meta.url), "utf8").then(JSON.parse, () => undefined) });
+    // W13: the ceiling of tagged AI illustrations the photo-poor strategy may add (30 % of the shots) goes into the upload kit's disclosure.
+    const aiMax = await readFile(join(o.out, "topic-bank-ai.json"), "utf8").then((t) => (JSON.parse(t).length ? Math.floor((plan.shots?.length ?? 0) * 0.3) : 0)).catch(() => 0);
+    crew = await runVoiceCrew({ aiIllustrationsMax: aiMax, scenes: u.scenes, structure: u.structure, shots: plan.shots, topic: o.topic, brain, storyPlace, pictureMatch, pictures: r.pictures ? { plan: r.plan, graphics: r.pictures.graphics } : null, music: musicCreditsFromRun(join(o.out, "music")), market: await readFile(new URL("../engine/data/niche-market.json", import.meta.url), "utf8").then(JSON.parse, () => undefined) });
   } catch (e) {
     if (/** @type {any} */ (e)?.daily) throw e;
     planMessages.push(msg("voice.crewFailed", { reason: String(/** @type {any} */ (e)?.message ?? e).slice(0, 120) }));
