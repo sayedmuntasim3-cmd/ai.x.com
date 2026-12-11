@@ -370,12 +370,21 @@ const PLATES_IN_FLIGHT = new Map();
  * @param {string} base @param {(tmp: string) => Promise<unknown>} make writes the plate to the path it is given
  */
 export async function ensurePlate(base, make) {
-  const { existsSync, renameSync } = await import("node:fs");
+  const { existsSync, renameSync, unlinkSync } = await import("node:fs");
   if (existsSync(base)) return;
   let job = PLATES_IN_FLIGHT.get(base);
   if (!job) {
     const tmp = base.replace(/(\.[a-z0-9]+)$/i, `.${process.pid}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}.part$1`);
-    job = (async () => { await make(tmp); renameSync(tmp, base); })().finally(() => PLATES_IN_FLIGHT.delete(base));
+    job = (async () => {
+      try {
+        await make(tmp);
+        renameSync(tmp, base);
+      } catch (error) {
+        // ffmpeg can leave a partial private plate; never let a failed render poison a retry.
+        try { if (existsSync(tmp)) unlinkSync(tmp); } catch { /* preserve the original render error */ }
+        throw error;
+      }
+    })().finally(() => PLATES_IN_FLIGHT.delete(base));
     PLATES_IN_FLIGHT.set(base, job);
   }
   await job;
