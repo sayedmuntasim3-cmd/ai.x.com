@@ -129,6 +129,17 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          # W20e: every part downloaded all npm packages again (parts run at once, each paying the same minutes).
+          cache: npm
+      - name: Keep the graphics browser and the depth camera's Python packages between runs
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/ms-playwright
+            ~/.cache/pip
+          key: render-part-tools-${{ hashFiles('package-lock.json') }}
+          restore-keys: |
+            render-part-tools-
       - name: Install ffmpeg and fonts
         run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core tesseract-ocr > /dev/null
       # The depth camera (render/depth/depth.py): a still photo becomes a real 2.5D move. It needs numpy and
