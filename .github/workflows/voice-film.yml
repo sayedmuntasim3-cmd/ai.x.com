@@ -613,6 +613,15 @@ jobs:
         timeout-minutes: 30
         with:
           name: prep-${{ inputs.voice_id }}
+      - name: Keep the music credits with the film (never blocks)
+        timeout-minutes: 5
+        continue-on-error: true
+        # The licensed tracks that played (music/music-kit.json, written by render/music-kit.mjs) and the synth score's own
+        # line (music/score-kit.json) travel in the film artifact, so the credits file and the upload kit can name the music.
+        run: |
+          mkdir -p out
+          for f in music-kit.json score-kit.json; do [ -f "music/$f" ] && cp "music/$f" "out/$f"; done
+          ls out/*kit.json 2>/dev/null || echo "No music credits to keep (no score was made)."
       - name: Style, story arc and licence checks of the finished film (never blocks)
         timeout-minutes: 30
         continue-on-error: true
