@@ -1965,9 +1965,9 @@
     }
   ],
   "mapPoint": {
-    "label": "st-francis-dam",
-    "lat": 0,
-    "lon": 0
+    "label": "Santa Clarita, California",
+    "lat": 34.3917,
+    "lon": -118.5426
   },
   "mechPreset": "piping-tunnel",
   "threeDPreset": "piping-tunnel",

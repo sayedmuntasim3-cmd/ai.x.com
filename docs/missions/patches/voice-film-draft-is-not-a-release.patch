@@ -1,0 +1,72 @@
+diff --git a/.github/workflows/voice-film.yml b/.github/workflows/voice-film.yml
+index caddae3..62a18a0 100644
+--- a/.github/workflows/voice-film.yml
++++ b/.github/workflows/voice-film.yml
+@@ -515,6 +515,12 @@ jobs:
+         with:
+           name: film-${{ inputs.voice_id }}
+           path: out
++      # The run's own files come first: the picture evidence written by the picture step is a release
++      # requirement, and the gate below cannot read it before it is here.
++      - uses: actions/download-artifact@v4
++        timeout-minutes: 30
++        with:
++          name: prep-${{ inputs.voice_id }}
+       # The film is never taken away from the creator: a film the gate still blocks after the auto-fix rounds
+       # is delivered as a DRAFT, marked, with the plain reasons — not as a released film, and no threshold moves.
+       - name: Check the finished film
+@@ -522,8 +528,15 @@ jobs:
+         id: gate
+         run: |
+           echo check > .stage
++          # Two checks, one verdict: the master (and the critic, hold, sound, motion, words) and the pictures.
++          set +e
+           node render/release-gate.mjs --report out/film.report.json --file out/film.mp4 2>&1 | tee step.log
+-          if [ "${PIPESTATUS[0]}" = 0 ]; then
++          master=${PIPESTATUS[0]}
++          # M3/M6: every chosen picture must be verified (a recorded verdict, a free licence, a source page,
++          # a measured era). A missing evidence file is BLOCKED, never a pass.
++          node render/release-gate.mjs --evidence run/media-evidence.json 2>&1 | tee -a step.log
++          media=${PIPESTATUS[0]}
++          if [ "$master" = 0 ] && [ "$media" = 0 ]; then
+             echo "passed=yes" >> "$GITHUB_OUTPUT"
+             node render/voice-runner.mjs progress --stage check
+           else
+@@ -539,10 +552,6 @@ jobs:
+           else
+             node render/voice-runner.mjs deliver --file out/film.mp4 --report out/film.report.json --draft
+           fi
+-      - uses: actions/download-artifact@v4
+-        timeout-minutes: 30
+-        with:
+-          name: prep-${{ inputs.voice_id }}
+       - name: Style, story arc and licence checks of the finished film (never blocks)
+         timeout-minutes: 30
+         continue-on-error: true
+@@ -625,7 +634,9 @@ jobs:
+         run: node render/voice-runner.mjs ledger --report out/film.report.json || echo "::warning::The film is delivered, but the craft ledger could not record it."
+       - name: Tell the studio what stopped it
+         timeout-minutes: 30
+-        if: failure()
++        # A film that was delivered as a draft is not a crash: the gate said so itself, and the last step of
++        # this job turns the run red. Only a real stop is reported here.
++        if: failure() && steps.gate.outputs.passed != 'no'
+         run: |
+           stage=$(cat .stage 2>/dev/null || echo render)
+           why=$( (grep -h '^BLOCK:' step.log 2>/dev/null || tail -n 3 step.log 2>/dev/null) | head -n 3 | tr '\n' ' ' | cut -c1-300)
+@@ -647,3 +658,15 @@ jobs:
+             shorts.log
+           retention-days: 14
+           if-no-files-found: warn
++      # A draft is not a release. The film has been delivered above (the creator never loses it), and then the
++      # run says what really happened: a failed release is never a green run. This seed only fails the job.
++      - name: A draft is not a release (the run goes red)
++        timeout-minutes: 5
++        if: steps.gate.outputs.passed != 'yes'
++        run: |
++          echo "::error::This film is a DRAFT: it failed its quality or picture check and is not a released documentary. Everything it comes with is in the artifacts."
++          exit 1
++      - name: Film released (every check passed)
++        timeout-minutes: 5
++        if: steps.gate.outputs.passed == 'yes'
++        run: echo "::notice::The film passed its checks and is released. Evidence: out/film.master-gate.json and run/media-evidence.json."

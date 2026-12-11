@@ -1,0 +1,97 @@
+#!/usr/bin/env node
+/**
+ * D1: the film's own topic bank is full BEFORE its pictures are chosen.
+ *   node scripts/bank-for-film.mjs --run run --topic "Hyatt Regency walkway collapse"
+ * Finds the bank (index), or makes its seed (a topic pack, a built-in seed, or one auto-made from the script's
+ * named entities), harvests with scripts/build-bank.mjs, and checks the gate: >= MIN_PICTURES real pictures
+ * (default 40). Under the gate it harvests once more, wider. It never stops a film: it prints what it found.
+ */
+import { spawn } from "node:child_process";
+import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+import { DEFAULT_BANK_BASE_URL, bankIndexUrl, bankSeedFromPack, topicForQuery, topicSeed } from "../engine/src/topic-banks.mjs";
+import { autoBankSeed } from "../engine/src/bank-seed-auto.mjs";
+import { packFileFor, topicPackForQuery } from "../engine/src/topic-packs.mjs";
+
+export const MIN_PICTURES = 40;
+const FRESH_MS = 24 * 3600 * 1000;
+/** The in-film refresh never holds a film more than this: run 48519607505 spent 63 min here. The nightly bank-build does the full harvest. */
+export const MAX_REFRESH_MS = 5 * 60 * 1000;
+
+/** @param {string} base */
+async function readIndex(base) {
+  try { const r = await fetch(bankIndexUrl(base)); return r.ok ? await r.json() : null; } catch { return null; }
+}
+/** @param {any} entry */
+const count = (entry) => Number(entry?.photos ?? 0) + Number(entry?.footage ?? 0) || Number(entry?.assets ?? 0);
+
+/** GitHub's own identity token for the bank (no stored key); null outside Actions. */
+async function oidcToken() {
+  const url = process.env.ACTIONS_ID_TOKEN_REQUEST_URL, tok = process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN;
+  if (!url || !tok) return null;
+  try { const r = await fetch(`${url}&audience=zupona-bank`, { headers: { authorization: `bearer ${tok}` } }); return (await r.json()).value || null; } catch { return null; }
+}
+
+/** @param {string[]} args @param {Record<string,string>} env */
+const harvest = (args, env, ms = MAX_REFRESH_MS) => new Promise((resolve) => {
+  const p = spawn(process.execPath, ["scripts/build-bank.mjs", ...args], { stdio: ["ignore", "inherit", "inherit"], env: { ...process.env, ...env } });
+  const timer = setTimeout(() => { console.log(`bank: the in-film refresh stops at ${Math.round(ms / 60000)} min; the nightly build finishes the harvest`); p.kill("SIGTERM"); }, ms);
+  p.on("close", (c) => { clearTimeout(timer); resolve(c === 0); }); p.on("error", () => { clearTimeout(timer); resolve(false); });
+});
+
+/**
+ * @param {{ text?: string, topic?: string, base?: string, min?: number, log?: (s: string) => void, out?: string }} o
+ */
+export async function ensureTopicBank(o) {
+  const log = o.log ?? ((s) => console.log(s));
+  const base = o.base || process.env.BANK_BASE_URL || DEFAULT_BANK_BASE_URL;
+  const min = o.min ?? MIN_PICTURES;
+  const text = String(o.text ?? ""), topic = String(o.topic ?? "");
+  const idx = await readIndex(base);
+  const found = topicForQuery(idx, topic || text.slice(0, 600));
+  const before = count(found);
+  if (found && before >= min && Date.now() - Date.parse(found.updatedAt ?? 0) < FRESH_MS) {
+    log(`bank: ${found.id} has ${before} pictures, fresh (gate ${min}): no harvest needed`);
+    return { id: found.id, before, after: before, gate: true, harvested: false };
+  }
+  /** @type {any} */
+  let seed = found ? topicSeed(found.id) : null;
+  if (!seed) {
+    try {
+      const tp = topicPackForQuery(topic || text.slice(0, 600));
+      if (tp) {
+        const dir = new URL("../engine/data/topic-packs/", import.meta.url);
+        const names = (await readdir(dir)).filter((n) => n.endsWith(".json")).map((n) => n.slice(0, -5));
+        const file = packFileFor(names, tp.slug ?? tp.id ?? "");
+        if (file) seed = bankSeedFromPack(JSON.parse(await readFile(new URL(`${file}.json`, dir), "utf8")));
+      }
+    } catch { /* falls to the auto seed */ }
+  }
+  if (!seed) { seed = autoBankSeed(text, topic); if (seed) log(`bank: no pack for this film; seed made from the script: ${seed.title} (${seed.aliases.length} names, ${seed.commonsQueries.length} searches)`); }
+  if (!seed) { log("bank: no topic could be named from the script; nothing to harvest"); return { id: found?.id ?? "", before, after: before, gate: before >= min, harvested: false }; }
+  const dir = join(o.out ?? "run", "bank-seed");
+  await mkdir(dir, { recursive: true });
+  const seedFile = join(dir, `${seed.id}.json`);
+  await writeFile(seedFile, JSON.stringify(seed, null, 1));
+  const token = await oidcToken();
+  const env = token ? { STUDIO_TOKEN: token } : {};
+  const up = token ? [] : ["--no-upload"];
+  if (!token) log("bank: no identity token here; harvesting without upload (the film reads it from this run)");
+  log(`bank: ${seed.id} has ${before} pictures, harvesting (gate ${min})`);
+  await harvest(["--seed-file", seedFile, "--topic", seed.id, "--limit", "400", "--minutes", "4", "--base", base, "--out", join(dir, "banks"), ...up], env);
+  let after = count(topicForQuery(await readIndex(base), seed.id) ?? topicForQuery(await readIndex(base), topic || seed.title));
+  if (after < min) log(`bank: only ${after} pictures, under the gate ${min}: the nightly bank-build harvests wider (the film does not wait)`);
+  log(`bank: ${seed.id} ${before} -> ${after} pictures; gate ${after >= min ? "passed" : "NOT passed"} (${min})`);
+  return { id: seed.id, before, after, gate: after >= min, harvested: true };
+}
+
+async function main() {
+  const a = process.argv.slice(2), get = (k) => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : ""; };
+  const run = get("--run") || "run";
+  let text = get("--text");
+  if (!text) { try { const u = JSON.parse(await readFile(join(run, "understanding.json"), "utf8")); text = (u.scenes ?? []).map((s) => String(s?.narration ?? s?.text ?? "")).join(" "); } catch { /* none */ } }
+  const r = await ensureTopicBank({ text, topic: get("--topic"), out: run, min: Number(get("--min")) || MIN_PICTURES });
+  console.log(JSON.stringify(r));
+}
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main().catch((e) => { console.log("bank: skipped: " + (e?.message ?? e)); });

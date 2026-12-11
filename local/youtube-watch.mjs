@@ -10,7 +10,7 @@
  * Candidates: 1M+ English rows of docs/research/data/*.json, best channels first. A 429 from the Worker ends the day.
  */
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { measuredModuleText, summarizeWatches, targetsFromSummary, MIN_FILMS_FOR_TARGETS } from "../engine/src/youtube-watch.mjs";
+import { measuredModuleText, summarizeWatches, targetsFromSummary, MIN_FILMS_FOR_TARGETS, summarizeHooks, bestHooks, hookTargetsFromSummary, MIN_HOOKS_FOR_TARGETS } from "../engine/src/youtube-watch.mjs";
 
 export const DAILY_MAX = 15;
 export const AUDIENCE = "zupona-youtube-watch";
@@ -43,9 +43,44 @@ export function pickCandidates(rows, watched, max = DAILY_MAX) {
   return [...byId.values()].sort((a, b) => rank(a.channel) - rank(b.channel) || b.views - a.views).slice(0, max);
 }
 
+/**
+ * One day's requests, one request each, never more than `max` in all (the same 15-a-day budget): first the hook anatomy
+ * of films watched already and not yet hooked (a film is never watched twice), then each new film and its hook.
+ * @param {{ watched: Iterable<string>, hooked: Iterable<string>, candidates: { id: string }[], max?: number }} o
+ * @returns {{ kind: "hook" | "watch", id: string }[]}
+ */
+export function planDaily({ watched, hooked, candidates, max = DAILY_MAX }) {
+  const hookedSet = new Set(hooked);
+  /** @type {{ kind: "hook" | "watch", id: string }[]} */
+  const queue = [...watched].filter((id) => !hookedSet.has(id)).sort().map((id) => ({ kind: /** @type {const} */ ("hook"), id }));
+  for (const c of candidates) { queue.push({ kind: "watch", id: c.id }); if (!hookedSet.has(c.id)) queue.push({ kind: "hook", id: c.id }); }
+  return queue.slice(0, max);
+}
+
+/** The hook anatomy section of the markdown (W16). @param {any} hook summarizeHooks result @param {any[]} best */
+export function hookMarkdown(hook, best) {
+  if (!hook?.n) return ["", "## Hook anatomy: the first 60 seconds [measured]", "", "No hook measured yet (the daily run adds up to 15 requests; films already watched are hooked first).", ""].join("\n");
+  const sec = (/** @type {string} */ k) => (hook.at[k].median === null ? "n/a" : `${hook.at[k].median} s (in ${pct(hook.at[k].found)} of films)`);
+  return [
+    "", `## Hook anatomy: the first 60 seconds [measured in ${hook.n} films]`, "",
+    `Gemini watched only the first 75 s of each film, once (cached under research/youtube-hook/). Targets apply from ${MIN_HOOKS_FOR_TARGETS} films on; they feed \`engine/src/film-recipe.mjs\`, the one recipe the planner and the judge share.`, "",
+    "| On screen at | Most common [measured] | Share of films |", "|---|---|---|",
+    ...hook.windows.map((/** @type {any} */ w) => `| ${w.from}-${w.to} s | ${w.visual ?? "n/a"} | ${pct(w.share)} |`), "",
+    "| Moment [measured] | Median |", "|---|---|",
+    `| Opens on the film's own climax (cold open) | ${pct(hook.coldOpenClimaxShare)} of films |`,
+    `| Picture cuts in the first 30 s (25th / median / 75th) | ${hook.cutsFirst30.p25} / ${hook.cutsFirst30.median} / ${hook.cutsFirst30.p75} |`,
+    `| Music first heard | ${sec("musicStartsAtSec")} |`, `| First sound effect | ${sec("firstSfxAtSec")} |`, `| First map, diagram or animation | ${sec("firstMapAtSec")} |`,
+    `| First real footage | ${sec("firstRealFootageAtSec")} |`, `| The title's promise first paid | ${sec("titlePromisePaidAtSec")} |`, `| First re-hook | ${sec("firstRehookAtSec")} |`,
+    "", `Hook targets in force: ${hook.n >= MIN_HOOKS_FOR_TARGETS ? "\`\`\`" + JSON.stringify(hookTargetsFromSummary(hook)) + "\`\`\`" : `none yet (${hook.n} of ${MIN_HOOKS_FOR_TARGETS} hooks)`}`,
+    "", "### The 5 best hooks (my ranking: opens on the climax, cuts fast, pays the title early, re-hooks inside the minute, music early)", "",
+    "| Video id | Score | Cold open on climax | Cuts in 30 s | Title paid at | Re-hook at | Music at | Opens with |", "|---|---|---|---|---|---|---|---|",
+    ...best.map((b) => `| ${b.videoId} | ${b.score} | ${b.coldOpenIsClimax ? "yes" : "no"} | ${b.cutsFirst30} | ${b.titlePromisePaidAtSec ?? "-"} s | ${b.firstRehookAtSec ?? "-"} s | ${b.musicStartsAtSec ?? "-"} s | ${String(b.opens).replace(/\|/g, "/")} |`), "",
+  ].join("\n");
+}
+
 const pct = (/** @type {number | null} */ v) => (v === null ? "n/a" : `${Math.round(v * 100)}%`);
 /** The measured numbers as a markdown table, every line tagged measured. @param {ReturnType<typeof summarizeWatches>} s @param {any[]} records */
-export function measuredMarkdown(s, records) {
+export function measuredMarkdown(s, records, hook = null, best = []) {
   const rows = [...records].sort((a, b) => a.videoId.localeCompare(b.videoId)).map((r) => `| ${r.videoId} | ${Math.round(r.lengthSeconds / 60)} min | ${Math.round(r.wordsPerMinute)} | ${r.avgShotSeconds.toFixed(1)} | ${r.firstNumberAtSec}s | ${r.firstStakeAtSec}s | ${pct(r.shares.mapsDiagramsAnimation)} | ${r.revealsSec.length} |`);
   return [
     "# What Gemini measured by watching winning films [measured]",
@@ -66,6 +101,7 @@ export function measuredMarkdown(s, records) {
     `| First / last reveal at (share of the length) | ${pct(s.firstRevealAtFraction)} / ${pct(s.lastRevealAtFraction)} |`,
     "", `Targets in force: ${s.n >= MIN_FILMS_FOR_TARGETS ? "```" + JSON.stringify(targetsFromSummary(s)) + "```" : `none yet (${s.n} of ${MIN_FILMS_FOR_TARGETS} films)`}`,
     "", "## Per film", "", "| Video id | Length | wpm | s/shot | First number | First stake | Graphics | Reveals |", "|---|---|---|---|---|---|---|---|", ...rows, "",
+    hookMarkdown(hook, best),
   ].join("\n");
 }
 
@@ -83,26 +119,34 @@ async function main() {
   const site = process.env.SITE || "https://ai-x-com.sayedmuntasim3.workers.dev";
   const token = process.env.STUDIO_TOKEN || (await oidc());
   const headers = { authorization: `Bearer ${token}`, "content-type": "application/json" };
-  const listed = process.argv.includes("--print") ? { watched: [] } : await (await fetch(`${site}/api/youtube-watch`, { headers })).json();
+  const printOnly = process.argv.includes("--print");
+  const listed = printOnly ? { watched: [] } : await (await fetch(`${site}/api/youtube-watch`, { headers })).json();
   if (!Array.isArray(listed.watched)) { console.error("The Worker did not list the watched films:", JSON.stringify(listed).slice(0, 200)); process.exit(1); }
+  const hookList = printOnly ? { hooked: [] } : await (await fetch(`${site}/api/youtube-watch?hooks=1`, { headers })).json().catch(() => ({}));
+  const hooked = Array.isArray(hookList.hooked) ? hookList.hooked : [];
   const next = pickCandidates(rows, new Set(listed.watched));
-  if (process.argv.includes("--print")) { console.log(next.map((c) => `${c.id}  ${c.channel}  ${c.title}`).join("\n")); return; }
+  const queue = planDaily({ watched: listed.watched, hooked, candidates: next });
+  if (printOnly) { console.log(queue.map((q) => `${q.kind}  ${q.id}  ${next.find((c) => c.id === q.id)?.title ?? ""}`).join("\n")); return; }
   let done = 0, failed = 0, stopped = listed.stoppedToday === true;
-  for (const c of stopped ? [] : next) {
-    const res = await fetch(`${site}/api/youtube-watch`, { method: "POST", headers, body: JSON.stringify({ videoId: c.id }) });
+  for (const q of stopped ? [] : queue) {
+    const res = await fetch(`${site}/api/youtube-watch`, { method: "POST", headers, body: JSON.stringify({ videoId: q.id, ...(q.kind === "hook" ? { kind: "hook" } : {}) }) });
     const body = await res.json().catch(() => ({}));
-    if (res.status === 429) { console.log(`Quota used up after ${done} films; stopped for the day.`); stopped = true; break; }
-    if (res.ok) { done++; console.log(`watched ${c.id} (${c.channel}) wpm=${body.record?.wordsPerMinute}`); } else { failed++; console.log(`skipped ${c.id}: ${res.status} ${body.error ?? ""}`.slice(0, 240)); if (failed >= 3 && !done) { console.log("Three failures in a row; stopping for today."); break; } }
+    if (res.status === 429) { console.log(`Quota used up after ${done} requests; stopped for the day.`); stopped = true; break; }
+    if (res.ok) { done++; console.log(`${q.kind} ${q.id} ${body.cached ? "(cached)" : "ok"}`); } else { failed++; console.log(`skipped ${q.kind} ${q.id}: ${res.status} ${body.error ?? ""}`.slice(0, 240)); if (failed >= 3 && !done) { console.log("Three failures in a row; stopping for today."); break; } }
   }
   const all = await (await fetch(`${site}/api/youtube-watch?all=1`, { headers })).json();
   const records = Array.isArray(all.records) ? all.records : [];
   const summary = summarizeWatches(records);
   if (!summary.n) { console.log("No measured films yet; data files unchanged."); return; }
-  writeFileSync("engine/src/watch-measured.mjs", measuredModuleText({ n: summary.n, updated: new Date().toISOString().slice(0, 10), summary }));
+  const hooks = await (await fetch(`${site}/api/youtube-watch?hooks=all`, { headers })).json().catch(() => ({}));
+  const hookRecords = Array.isArray(hooks.records) ? hooks.records : [];
+  const hookSummary = summarizeHooks(hookRecords);
+  const best = bestHooks(hookRecords, 5);
+  writeFileSync("engine/src/watch-measured.mjs", measuredModuleText({ n: summary.n, updated: new Date().toISOString().slice(0, 10), summary, hook: hookSummary.n ? { summary: hookSummary, best } : null }));
   mkdirSync("public/studio/engine", { recursive: true });
   copyFileSync("engine/src/watch-measured.mjs", "public/studio/engine/watch-measured.mjs");
-  writeFileSync("docs/research/YOUTUBE_WATCH_MEASURED.md", measuredMarkdown(summary, records));
-  console.log(`Today: ${done} new films. Total measured: ${summary.n}.`);
+  writeFileSync("docs/research/YOUTUBE_WATCH_MEASURED.md", measuredMarkdown(summary, records, hookSummary, best));
+  console.log(`Today: ${done} requests. Films measured: ${summary.n}, hooks measured: ${hookSummary.n}.`);
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) main().catch((e) => { console.error(String(e?.message ?? e)); process.exit(1); });

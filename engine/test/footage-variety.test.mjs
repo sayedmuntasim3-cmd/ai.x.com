@@ -222,3 +222,12 @@ test("T2: a still that stays moves; a frame the script locked still is left alon
   const breath = footageUse(r.video);
   assert.equal(breath.stillShots, 2);
 });
+
+test("heldStrong returns the strong pick itself, not heldFrom's wrapper (rerank crashed on 'reading pick' of the wrapper's .s)", async () => {
+  const { heldStrong } = await import("../src/footage-variety.mjs");
+  const strong = [{ s: { id: "S1", start: 10, pick: { id: "p1" } }, pick: { c: { id: "p1" } } }, { s: { id: "S2", start: 40, pick: { id: "p2" } }, pick: { c: { id: "p2" } } }];
+  const near = heldStrong(strong, 12, { uses: () => 0, blocked: () => false });
+  assert.equal(near?.s.id, "S1");
+  assert.equal(near?.s.pick.id, "p1", "near.s.pick is readable");
+  assert.equal(heldStrong([], 12, { uses: () => 0, blocked: () => false }), undefined);
+});

@@ -11,7 +11,7 @@
  * @typedef {"image" | "video"} MediaKind
  * @typedef {1 | 2 | 3 | 4 | 5} MediaLayer
  * @typedef {{ id: string, source: string, mediaType: MediaKind, title: string, previewUrl: string | null, mediaUrl: string | null, sourcePageUrl: string, creator: string | null, license: string | null, licenseUrl: string | null, durationSeconds: number | null, width: number | null, height: number | null, attributionRequired: boolean, restrictions?: string | null }} MediaResult
- * @typedef {"CC0-1.0" | "PDM-1.0" | "PUBLIC-DOMAIN" | "CC-BY" | "FREE-WITH-CREDIT" | "US-GOV-PD" | "PEXELS" | "PIXABAY" | "MUSEUM-OPEN-ACCESS" | "ZUPONA-PROCEDURAL" | "ZUPONA-GENERATED" | "UNKNOWN"} LicenseId
+ * @typedef {"CC0-1.0" | "PDM-1.0" | "PUBLIC-DOMAIN" | "CC-BY" | "FREE-WITH-CREDIT" | "US-GOV-PD" | "PEXELS" | "PIXABAY" | "OWNER-LIBRARY" | "MUSEUM-OPEN-ACCESS" | "ZUPONA-PROCEDURAL" | "ZUPONA-GENERATED" | "UNKNOWN"} LicenseId
  * @typedef {{ licenseId: LicenseId, allowed: boolean, needsPageCheck: boolean, reason: string }} LicenseDecision
  * @typedef {MediaResult & { layer: MediaLayer, rights: LicenseDecision }} MediaCandidate
  */
@@ -38,6 +38,8 @@ export function classifyLicense(result) {
    */
   const decide = (licenseId, allowed, needsPageCheck, reason) => ({ licenseId, allowed, needsPageCheck, reason });
 
+  // The owner's own library (engine/src/owner-library.mjs): his files, his decision.
+  if (result.source === "topic-bank" && /^owner's own library$/i.test(raw)) return decide("OWNER-LIBRARY", true, false, "The owner's own picture library");
   if (result.source === "pexels") return decide("PEXELS", true, false, "Pexels License");
   if (result.source === "pixabay") return decide("PIXABAY", true, false, "Pixabay Content License");
   if (/-sa\b|by-sa|sharealike|share-alike/.test(text)) return decide("UNKNOWN", false, false, "Share-alike licences would put conditions on the whole film.");
@@ -95,6 +97,10 @@ export class ProviderError extends Error {
   }
 }
 
+/** M2: a source that times out this many times in a row is closed for BREAKER_CLOSED_MS (a closed source answers at once as "skipped"). */
+export const BREAKER_MISSES = 3;
+export const BREAKER_CLOSED_MS = 10 * 60_000;
+
 /**
  * Rate limiter per provider using the generic cell rate algorithm: `capacity`
  * requests per `windowSeconds`, bursting up to `capacity`. A request that
@@ -109,6 +115,9 @@ export function createRateLimiter(options = {}) {
   const now = options.now ?? (() => Date.now());
   /** @type {Map<string, { tat: number, blockedUntil: number }>} */
   const state = new Map();
+  /** M2: consecutive timeouts per source; three in a row close it for a while (run 47730197818: LoC timed out 416 times). */
+  /** @type {Map<string, number>} */
+  const misses = new Map();
   /** @param {string} id */
   const get = (id) => {
     const existing = state.get(id);
@@ -146,6 +155,23 @@ export function createRateLimiter(options = {}) {
       return Math.max(0, (state.get(providerId)?.blockedUntil ?? 0) - now());
     },
     /**
+     * M2 breaker: report one answer; BREAKER_MISSES timeouts in a row close the source.
+     * @param {string} providerId
+     * @param {boolean} ok
+     * @param {number} [capacity]
+     * @param {number} [windowSeconds]
+     * @returns {boolean} true when this call closed the source
+     */
+    note(providerId, ok, capacity = 1, windowSeconds = 60) {
+      if (ok) { misses.set(providerId, 0); return false; }
+      const n = (misses.get(providerId) ?? 0) + 1;
+      misses.set(providerId, n);
+      if (n < BREAKER_MISSES) return false;
+      misses.set(providerId, 0);
+      this.penalize(providerId, BREAKER_CLOSED_MS, capacity, windowSeconds);
+      return true;
+    },
+    /**
      * Close the provider for everyone until Retry-After passes; afterwards it
      * restarts with no burst, one request per interval.
      * @param {string} providerId
@@ -171,7 +197,7 @@ export function createRateLimiter(options = {}) {
  * @typedef {{ shotId: string, query: string, kind: MediaKind, minWidth?: number }} ShotRequest
  * @typedef {{ layer: 3 | 4 | 5, run(shot: ShotRequest): Promise<MediaCandidate[]> }} LayerFallback
  * @typedef {(candidate: MediaCandidate) => Promise<boolean>} ItemVerifier
- * @typedef {{ providers: MediaProvider[], cache?: TextCache | null, limiter: Limiter, used?: { has(candidateId: string): boolean }, fallbacks?: LayerFallback[], verifyItem?: ItemVerifier, minCandidates?: number, maxWaitMs?: number, timeoutMs?: number, deadlineMs?: number, sleep?: (ms: number) => Promise<void> }} FetchShotDeps
+ * @typedef {{ providers: MediaProvider[], cache?: TextCache | null, limiter: Limiter, used?: { has(candidateId: string): boolean }, fallbacks?: LayerFallback[], verifyItem?: ItemVerifier, minCandidates?: number, maxWaitMs?: number, cacheOnly?: boolean, timeoutMs?: number, deadlineMs?: number, sleep?: (ms: number) => Promise<void> }} FetchShotDeps
  * @typedef {"ok" | "cached" | "empty" | "skipped_busy" | "rate_limited" | "auth_error" | "timeout" | "unavailable"} ProviderOutcome
  * @typedef {{ shotId: string, candidates: MediaCandidate[], layerUsed: MediaLayer | null, trace: { provider: string, outcome: ProviderOutcome, returned: number, allowed: number }[] }} FetchShotResult
  */
@@ -225,6 +251,8 @@ async function loadProvider(provider, query, kind, key, deps) {
       // A cache error must not stop the search; the provider is asked instead.
     }
   }
+  // M2: the picture budget is spent: only what is already in memory answers; no live search, never a serial crawl.
+  if (deps.cacheOnly) return { outcome: "skipped_busy", results: [] };
   const maxWaitMs = deps.maxWaitMs ?? 15_000;
   const slot = deps.limiter.acquire(provider.id, provider.rate.capacity, provider.rate.windowSeconds, maxWaitMs);
   if (!slot.granted) return { outcome: "skipped_busy", results: [] };
@@ -250,13 +278,14 @@ async function loadProvider(provider, query, kind, key, deps) {
         // Results are still returned; only the next search pays for the miss.
       }
     }
+    deps.limiter.note?.(provider.id, true, provider.rate.capacity, provider.rate.windowSeconds);
     return { outcome: results.length > 0 ? "ok" : "empty", results };
   } catch (error) {
     if (error instanceof ProviderError) {
       if (error.status === "rate_limited") deps.limiter.penalize(provider.id, error.retryAfterMs || 60_000, provider.rate.capacity, provider.rate.windowSeconds);
       return { outcome: error.status, results: [] };
     }
-    if (error instanceof Error && error.name === "TimeoutError") return { outcome: "timeout", results: [] };
+    if (error instanceof Error && error.name === "TimeoutError") { deps.limiter.note?.(provider.id, false, provider.rate.capacity, provider.rate.windowSeconds); return { outcome: "timeout", results: [] }; }
     return { outcome: "unavailable", results: [] };
   }
 }

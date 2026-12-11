@@ -52,3 +52,14 @@ test("HANG-1: the parallel first pass stops after its budget and the film-order 
   assert.ok(log.some((l) => /parallel first pass stopped/.test(l)));
   assert.ok(m.stats.found > 0);
 });
+
+test("M2: past the picture budget nothing is searched live; the stage ends at the budget, not after a serial crawl", async () => {
+  let t = 0;
+  let live = 0;
+  // Each live search costs one minute on the fake clock (the real run: 2.5 minutes a shot, 19 shots in film order).
+  const slow = { id: "slow", layer: 1, kinds: ["image", "video"], cacheTtlSeconds: 60, rate: { capacity: 6000, windowSeconds: 60 }, search: async () => { live += 1; t += 60_000; return []; } };
+  const m = await guard(chapterMedia({ chapter: "C1", markdown: USA_C1, providers: [slow], sleep: async () => {}, concurrency: 1, pictureBudgetMs: 25 * 60_000, clock: () => t }));
+  assert.ok(m.shots.length > 25, "a whole chapter of shots");
+  assert.ok(live <= 27, `live searches ${live}, at most the budget's 25 minutes (+ those already running)`);
+  assert.ok(t <= 27 * 60_000, `stage took ${t / 60_000} fake minutes`);
+});

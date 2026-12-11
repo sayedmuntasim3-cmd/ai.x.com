@@ -5,6 +5,33 @@ import { REPEAT_RULE } from "../src/footage-variety.mjs";
 
 const clip = (id, start, seconds, subject = "") => ({ id, scene: "SC0001", start, end: start + seconds, seconds, type: "clip", url: `https://example.org/${id}.jpg`, still: true, subject });
 
+// The real plan (engine/src/shot-plan.mjs SHOT_TYPES) never says "clip": a voice film's shots are
+// live-video, archival-video, photo-2.5D or photo-designed. This fixture is the production shape.
+const picture = (id, start, seconds, type = "photo-2.5D") => ({ id, scene: "SC0001", start, end: start + seconds, seconds, type, url: `https://example.org/${id}.jpg`, still: true });
+
+test("shotMix: the real shot types are measured, not only the old \"clip\" name", () => {
+  const plan = [picture("a", 0, 6), picture("b", 6, 2), picture("c", 8, 1), picture("d", 9, 5, "live-video"), picture("e", 14, 2), picture("f", 16, 6)];
+  const mix = shotMix(plan);
+  assert.equal(mix.measured, 6, `measured ${mix.measured} of ${mix.counts.wide + mix.counts.medium + mix.counts.close} sized shots`);
+  assert.deepEqual(mix.counts, { wide: 3, medium: 0, close: 3 });
+  assert.equal(mix.findings.filter((f) => f.code === "shot-size-unmeasured").length, 0);
+});
+
+test("shotMix: a designed card is not a picture, and a plan with no picture type is reported unmeasured", () => {
+  const cards = [{ ...picture("k", 0, 4), type: "kinetic-type" }, { ...picture("q", 4, 4), type: "quote" }];
+  const none = shotMix(cards);
+  assert.equal(none.measured, 0);
+  assert.equal(none.ok, false, "nothing measured must not be a pass");
+  assert.match(none.findings[0].detail, /0 of 2 shots/);
+  assert.match(none.findings[0].detail, /kinetic-type/);
+});
+
+test("shotMix: an empty plan is not a finding (no shots, nothing to measure)", () => {
+  const mix = shotMix([]);
+  assert.equal(mix.measured, 0);
+  assert.equal(mix.ok, true);
+});
+
 test("shotSize: a long shot is wide, a short one is close, and a size already set is kept", () => {
   assert.equal(shotSize({ seconds: 6 }), "wide");
   assert.equal(shotSize({ seconds: 5 }), "wide");

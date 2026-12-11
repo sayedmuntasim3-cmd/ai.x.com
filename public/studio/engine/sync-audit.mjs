@@ -20,7 +20,7 @@ export const SYNC = Object.freeze({
 });
 
 /** The plan's designed types that can carry a number (engine/src/shot-plan.mjs DESIGNED_TYPES). */
-const NUMBER_CARD_TYPES = new Set(["card", "stat", "kinetic-type", "quote", "document", "timeline", "diagram", "counter", "number"]);
+export const NUMBER_CARD_TYPES = new Set(["card", "stat", "kinetic-type", "quote", "document", "timeline", "diagram", "counter", "number"]);
 
 /** Numbers written as words, so a card that says "1,600" matches the narration saying "sixteen hundred". */
 const NUMBER_WORDS = Object.freeze({ one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19, twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90, hundred: 100, thousand: 1000 });

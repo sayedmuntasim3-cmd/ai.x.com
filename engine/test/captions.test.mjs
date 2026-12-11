@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { toSrt, toVtt, toSdh, toTranscript, audioDescriptions } from "../src/captions.mjs";
+import { toSrt, toVtt, toSdh, toTranscript, audioDescriptions, captionVocabulary, formatCaptionText } from "../src/captions.mjs";
 
 const scenes = [
   { sc: "SC1", start: 0, end: 5, narration: "The well was deep." },
@@ -61,4 +61,11 @@ test("toSrt: empty scenes returns empty", () => {
 test("toVtt: empty scenes returns WEBVTT header", () => {
   const vtt = toVtt([]);
   assert.ok(vtt.startsWith("WEBVTT"));
+});
+test("a function word is never a name: one stray capital 'The' must not capitalise every 'the' in the film (Hyatt run 48623848529)", () => {
+  const w = "A hotel opened. He said The rods failed at the Hyatt and the Hyatt walkway fell from the ceiling".split(" ").map((text) => ({ text }));
+  const v = captionVocabulary(w);
+  assert.equal(v.names.has("the"), false);
+  assert.equal(v.names.has("hyatt"), true);
+  assert.equal(formatCaptionText("from the ceiling the hyatt walkway", v), "from the ceiling the Hyatt walkway");
 });
