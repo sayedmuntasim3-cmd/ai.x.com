@@ -36,6 +36,8 @@ import { fetchHeroPictures, findThumbPictures } from "./thumb-pictures.mjs";
 import { fitWords, renderThumbnails, THUMBNAIL_STYLE } from "./thumbnails.mjs";
 
 /** The brief words every kit carried when it had none of its own (packaging.mjs `fallback`): never on a film they do not fit. */
+/** The file a hero thumbnail of this id is drawn to. @param {string} out @param {string} id */
+const file0 = (out, id) => join(out, `film.${id}.jpg`);
 const GENERIC = new Set(["THE TEST LIED", "IT PASSED", "10 HOURS LATER"]);
 const FILLER = /^(THE|A|AN|OF|IN|TO|FOR|AND|OR|BUT|AT|ON|WAS|WERE|IS|IT|THAT|THIS|HOW|WHY|WHAT|WHEN|WITH|FROM|BY|AS|HAS|HAD|NEVER|CAME|HOME)$/;
 /** Honest two-word hooks: they claim nothing about the film beyond "this is the story of what happened". */
@@ -255,6 +257,8 @@ export async function heroThumbnails(o) {
     /** @type {string[]} */
     const tried = [];
     let made = null;
+    /** @type {any} */
+    let dup = null;
     for (const pic of pool) {
       const key = String(pic.page || pic.file);
       if (used.has(key) || tried.length >= 10) continue;
@@ -262,9 +266,13 @@ export async function heroThumbnails(o) {
       if (usedSigs.some((u) => samePicture(u, sig))) { used.add(key); continue; }
       const file = join(o.out, `film.${id}.jpg`);
       const r = await composeHero({ id, picture: pic, hero: pic.hero, words: [words[0], ...words.slice(1)], title, file, work, ffmpeg, font: findFont(o.font) ?? undefined }).catch((/** @type {any} */ e) => ({ problems: [String(e?.message ?? e).split("\n")[0]], file: "" }));
+      // W5: three variants, three ideas. Words another variant wears are kept only as a last resort (the 11 Dec Hyatt film
+      // shipped "114 DEAD" twice): try the next picture first.
+      if (!r.problems.length && takenWords.has(String(r.chosen ?? "")) && !dup) { copyFileSync(file, `${file}.dup.jpg`); dup = { r, key, sig }; continue; }
       if (!r.problems.length) { made = r; used.add(key); usedSigs.push(sig); takenWords.add(String(r.chosen ?? "")); break; }
       tried.push(`${String(pic.title ?? pic.file).slice(0, 60)}: ${r.problems[0]}`);
     }
+    if (!made && dup) { copyFileSync(`${file0(o.out, id)}.dup.jpg`, file0(o.out, id)); made = dup.r; used.add(dup.key); usedSigs.push(dup.sig); takenWords.add(String(dup.r.chosen ?? "")); }
     if (!made) { refused.push({ id, refused: tried.map((why) => ({ id: "measured", why })) }); log(`${id}: no picture passed every rule (${tried.length} tried)`); continue; }
     const pic = pool.find((p) => String(p.title ?? p.file) === made.picture || p.file === made.picture) ?? {};
     thumbnails.push({ ...made, concept: concepts[k], frameFrom: pic.page || pic.title || "", credit: { title: pic.title ?? "", page: pic.page ?? "", license: pic.license ?? "", creator: pic.creator ?? "" } });
