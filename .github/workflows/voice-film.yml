@@ -340,12 +340,15 @@ jobs:
             pip install -q "transformers>=4.49,<5" accelerate num2words || echo "::warning::The local eyes could not be installed; the remote eyes read the pictures."
             # Picture memory: what earlier films on this topic learned (render/picture-memory.mjs). Never stops the film.
             [ -z "$VOICE_SELFTEST" ] && [ -n "$TOPIC" ] && { node render/voice-runner.mjs memory --topic "$TOPIC" --out run/picture-memory.json || echo "::warning::Picture memory could not be read; this film starts without it."; }
+            # W20c: every search earlier films and retries on this topic made (R2, shared). Never stops the film.
+            [ -z "$VOICE_SELFTEST" ] && [ -n "$TOPIC" ] && { node render/voice-runner.mjs searchcache --topic "$TOPIC" --file run/search-cache.json || echo "::warning::The topic's search cache could not be read; every search runs."; }
             export HF_HOME="$HOME/.cache/zupona/hf" ZUPONA_RANK_CACHE="$HOME/.cache/zupona/asset-rank"
             # Speed knobs (mission S1), all with the same defaults in rerank.mjs: 40 candidates a shot before any
             # download, 24 parallel thumbnail fetches with their own 300 s limit, 64 images an embedding batch,
             # and the text-decisive skip (a clip whose tags carry all three searches is not looked at).
             export ZUPONA_CANDIDATE_CAP="${ZUPONA_CANDIDATE_CAP:-40}" ZUPONA_FETCH_WORKERS="${ZUPONA_FETCH_WORKERS:-24}" ZUPONA_EMBED_BATCH="${ZUPONA_EMBED_BATCH:-64}"
             node render/asset-rank/rerank.mjs --run run ${TOPIC:+--topic "$TOPIC"} 2>&1 | tee -a voice-film.log
+            [ -z "$VOICE_SELFTEST" ] && [ -n "$TOPIC" ] && { node render/voice-runner.mjs searchcache --topic "$TOPIC" --file run/search-cache.json --save || echo "::warning::The topic's search cache was not saved."; }
           else
             echo "::warning::OpenCLIP could not be installed; the plan's picks stay."
           fi
