@@ -305,6 +305,19 @@ export function minuteRetentionReport(o) {
 // The numbers come from the same holding rules that apply them (engine/src/holding.mjs); nothing is a second planner.
 // ---------------------------------------------------------------------------------------------------------------
 import { HOUSE_HOLD, rehookEvents, longestWithoutRehook, MECHANISM_TYPES } from "./holding.mjs";
+import { identifyLoops } from "./open-loops.mjs";
+
+/** Sentences that explain: the "value moments" a viewer keeps watching for (derived from the owner's words only). */
+const EXPLAINS = /\b(because|the reason|that is why|that's why|which means|that means|turns out|was caused|caused by|as a result|the answer|in other words|what happened (was|next)|here is how|this is how)\b/i;
+const norm2 = (/** @type {string} */ t) => String(t ?? "").toLowerCase().replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
+
+/** True when the film opens on a line the owner says again later (the cold-open teaser, engine/src/teaser-voice.mjs). @param {any[]} scenes */
+export function teaserOpens(scenes) {
+  const first = scenes?.[0];
+  const head = norm2(first?.narration ?? first?.text ?? "");
+  if (!head || Number(first.end) - Number(first.start) > 12) return false;
+  return scenes.slice(1).some((sc) => norm2(sc.narration ?? sc.text ?? "").includes(head));
+}
 
 /**
  * The long-form retention report: re-hook rhythm, chapter rhythm, a "how it failed" picture per chapter, the cold-open
@@ -329,7 +342,7 @@ export function longformReport(o) {
     return shots.some((s) => s.start >= Number(c.at) && s.start < to && (MECHANISM_TYPES.includes(s.type) || s.template === "mechanism"));
   });
   const disaster = /\b(collaps\w*|fell|fall\w*|burn\w*|fire|smoke|flood\w*|wreck\w*|ruin\w*|crash\w*|explo\w*|sank|sink\w*|debris|rubble)\b/i;
-  const teaser = shots.some((s) => s.start < 8 && (s.boss === "flash-forward" || (disaster.test(String(s.subject ?? "")) && !CARDLIKE.has(s.type))));
+  const teaser = teaserOpens(o.scenes ?? []) || shots.some((s) => s.start < 8 && (s.boss === "flash-forward" || (disaster.test(String(s.subject ?? "")) && !CARDLIKE.has(s.type))));
   const takeaway = shots.some((s) => s.boss === "hold-takeaway") || shots.some((s) => s.type === "kinetic-type" && s.start >= body - 14 && s.start < body);
   const endClear = !shots.some((s) => s.start >= body + 1 && CARDLIKE.has(s.type) && s.type !== "black");
   const mechShare = mech.length ? mech.filter(Boolean).length / mech.length : 1;
@@ -337,7 +350,14 @@ export function longformReport(o) {
   const score = Math.round(rehookPart + 20 * mechShare + 15 * Number(teaser) + 15 * Number(takeaway) + 10 * Number(endClear));
   /** @type {{ rule: string, detail: string }[]} */ const misses = [];
   if (longest.seconds > 2 * limit) misses.push({ rule: "retention.rehook", detail: `${Math.round(longest.seconds)} s from ${Math.round(longest.from)} s with no re-hook (a chapter card, graphic, loop marker or question); the limit is ${limit} s and a stretch over ${2 * limit} s stops the film` });
+  // Open loops (a question or promise and its answer) and value moments (a sentence that explains), from the words alone.
+  const loops = identifyLoops(o.scenes ?? []);
+  const paid = loops.filter((l) => l.paid && l.paidAt !== null);
+  const waits = paid.map((l) => /** @type {number} */ (l.paidAt) - l.openedAt).sort((a, b) => a - b);
+  const sentences = (o.scenes ?? []).flatMap((sc) => String(sc.narration ?? sc.text ?? "").split(/(?<=[.!?])\s+/)).filter(Boolean);
+  const value = sentences.filter((x) => EXPLAINS.test(x)).length;
   const advice = [];
+  if (loops.length - paid.length > 0) advice.push(`${loops.length - paid.length} open loop(s) are never paid off in the narration`);
   if (longest.seconds > limit) advice.push(`a ${Math.round(longest.seconds)} s stretch from ${Math.round(longest.from)} s has no re-hook (limit ${limit} s)`);
   if (!teaser) advice.push("the first 8 s do not show the disaster (no cold-open teaser)");
   if (!takeaway) advice.push("no takeaway card before the end-screen area");
@@ -345,6 +365,8 @@ export function longformReport(o) {
   return {
     score, rehook: { events: events.length, perMinute: r1(events.length / minutes), longestSeconds: r1(longest.seconds), from: r1(longest.from), limit },
     chapters: { count: chapters.length, perMinute: r1(chapters.length / minutes), longestSeconds: r1(longestChapter) },
-    mechanism: { chapters: chapters.length, covered: mech.filter(Boolean).length }, teaser, takeaway, endClear, advice, misses, ok: misses.length === 0,
+    mechanism: { chapters: chapters.length, covered: mech.filter(Boolean).length },
+    loops: { opened: loops.length, paid: paid.length, perMinute: r1(loops.length / minutes), medianPaySeconds: waits.length ? r1(waits[Math.floor(waits.length / 2)]) : null, longestOpenSeconds: waits.length ? r1(waits[waits.length - 1]) : null },
+    valueMoments: { count: value, perMinute: r1(value / minutes) }, teaser, takeaway, endClear, advice, misses, ok: misses.length === 0,
   };
 }

@@ -1,0 +1,111 @@
+/**
+ * W16: the cold-open teaser VOICE line. The film opens on the owner's own most dramatic sentence, cut from his recording
+ * (5 to 10 s, whole sentences, nothing rewritten, nothing synthesised), then a short pause, then the film in its own order.
+ * The planner then sees one more scene at the start (the same sentence), so the existing picture search finds the strongest
+ * climax pictures for it and the title lands after it. Pure (words in, words out); the audio cut is local/voice-film.mjs.
+ *
+ * Why in the words and not in the renderer: the renderer's clock is the recording. Moving the recording and its word
+ * times together by one constant keeps every later time (captions, chapters, music cues, moments) true without a second clock.
+ */
+
+export const TEASER = Object.freeze({
+  minSeconds: 5,
+  maxSeconds: 10,
+  /** Nothing earlier than this is "later" material: the opening already is the opening. */
+  afterSeconds: 20,
+  /** Leaves the last minute alone: a closing line is a takeaway, not a teaser. */
+  beforeEndSeconds: 60,
+  /** Silence between the teaser and the film (a breath, and a clear scene break for the planner). */
+  gapSeconds: 0.9,
+  /** Room kept around the cut so no word is clipped. */
+  padStart: 0.06,
+  padEnd: 0.18,
+});
+
+const DRAMA = /\b(collaps\w*|fell|fall\w*|crash\w*|explo\w*|burn\w*|fire|flood\w*|sank|sink\w*|snapp\w*|broke|broken|tore|trapped|buried|rubble|debris|screams?|panic|rescue\w*|died|dead|killed|deaths?|victims?|failed|failure|disaster|never|nobody|hundred|million)\b/i;
+const NUMBER = /\d/;
+const CONNECTOR = /^(but|and|so|then|or|because|which|that|this|these|those|he|she|they|it)\b/i;
+const END = /[.!?]["'”’)]*$/;
+
+/** @param {any} w */
+const num = (w) => Number(w);
+
+/**
+ * Sentences of the word list: [{ from, to, text, words:[i..j] }]. A sentence ends at end punctuation, or at a pause of 0.55 s.
+ * @param {{ text: string, start: number, end: number }[]} words
+ */
+export function sentencesOfWords(words) {
+  /** @type {{ i: number, j: number, from: number, to: number, text: string }[]} */
+  const out = [];
+  let i = 0;
+  for (let k = 0; k < words.length; k += 1) {
+    const w = words[k];
+    const next = words[k + 1];
+    const stop = END.test(String(w.text ?? "").trim()) || !next || num(next.start) - num(w.end) >= 0.55;
+    if (!stop) continue;
+    const slice = words.slice(i, k + 1);
+    out.push({ i, j: k, from: num(words[i].start), to: num(w.end), text: slice.map((x) => String(x.text ?? "").trim()).join(" ") });
+    i = k + 1;
+  }
+  return out;
+}
+
+/**
+ * The owner's strongest line for a teaser: one or two whole consecutive sentences, 5 to 10 s long, after the opening and
+ * before the last minute, scored on drama words, numbers and a sentence that stands alone. Null when nothing qualifies.
+ * @param {{ text: string, start: number, end: number }[]} words
+ * @param {{ totalSeconds?: number }} [o]
+ * @returns {{ from: number, to: number, seconds: number, text: string, score: number, wordFrom: number, wordTo: number } | null}
+ */
+export function pickTeaser(words, o = {}) {
+  const ws = (Array.isArray(words) ? words : []).filter((w) => w && Number.isFinite(num(w.start)) && Number.isFinite(num(w.end)));
+  if (ws.length < 12) return null;
+  const total = o.totalSeconds ?? num(ws[ws.length - 1].end);
+  const sentences = sentencesOfWords(ws);
+  /** @type {any} */
+  let best = null;
+  for (let a = 0; a < sentences.length; a += 1) {
+    for (let b = a; b <= Math.min(a + 1, sentences.length - 1); b += 1) {
+      const from = sentences[a].from, to = sentences[b].to;
+      const seconds = to - from;
+      if (seconds < TEASER.minSeconds || seconds > TEASER.maxSeconds) continue;
+      if (from < TEASER.afterSeconds || to > total - TEASER.beforeEndSeconds) continue;
+      // The pause inside a two-sentence line must be a breath, not a gap in the story.
+      if (b > a && num(ws[sentences[b].i].start) - num(ws[sentences[a].j].end) > 1.2) continue;
+      const text = sentences.slice(a, b + 1).map((s) => s.text).join(" ");
+      const drama = (text.match(new RegExp(DRAMA.source, "gi")) ?? []).length;
+      const score = Math.min(drama, 4) * 3 + (NUMBER.test(text) ? 2 : 0) + (CONNECTOR.test(sentences[a].text) ? -3 : 1) + (/\?\s*$/.test(text) ? -1 : 0) + (b === a ? 0.5 : 0);
+      if (drama === 0) continue; // a teaser must show the disaster, not a number
+      if (!best || score > best.score || (score === best.score && from < best.from)) best = { from, to, seconds, text, score, wordFrom: sentences[a].i, wordTo: sentences[b].j };
+    }
+  }
+  if (!best) return null;
+  const before = best.wordFrom > 0 ? num(ws[best.wordFrom - 1].end) : 0;
+  const after = best.wordTo + 1 < ws.length ? num(ws[best.wordTo + 1].start) : total;
+  const from = Math.max(before + 0.01, best.from - TEASER.padStart);
+  const to = Math.min(after - 0.01, best.to + TEASER.padEnd);
+  return { ...best, from: Math.round(from * 1000) / 1000, to: Math.round(to * 1000) / 1000, seconds: Math.round((to - from) * 1000) / 1000 };
+}
+
+/**
+ * The words of the film with the teaser in front: the teaser's own words re-timed from 0, every later word moved by
+ * one constant. Nothing is added to what the owner said.
+ * @param {{ text: string, start: number, end: number }[]} words
+ * @param {NonNullable<ReturnType<typeof pickTeaser>>} teaser
+ * @param {{ gapSeconds?: number }} [o]
+ */
+export function withTeaser(words, teaser, o = {}) {
+  const gap = o.gapSeconds ?? TEASER.gapSeconds;
+  const offset = Math.round((teaser.seconds + gap) * 1000) / 1000;
+  const r = (/** @type {number} */ v) => Math.round(v * 1000) / 1000;
+  const head = words.slice(teaser.wordFrom, teaser.wordTo + 1).map((w) => ({ ...w, start: r(Math.max(0, num(w.start) - teaser.from)), end: r(num(w.end) - teaser.from) }));
+  const rest = words.map((w) => ({ ...w, start: r(num(w.start) + offset), end: r(num(w.end) + offset) }));
+  return { words: [...head, ...rest], offset, teaserSeconds: teaser.seconds, gapSeconds: gap };
+}
+
+/** The ffmpeg filter graph that lays the teaser cut, a pause and the whole recording end to end (no overlap, 25 ms fades). @param {NonNullable<ReturnType<typeof pickTeaser>>} t @param {number} gap */
+export function teaserFilter(t, gap = TEASER.gapSeconds) {
+  const d = t.seconds;
+  const ms = Math.round((d + gap) * 1000);
+  return `[0:a]atrim=start=${t.from}:end=${t.to},asetpts=PTS-STARTPTS,afade=t=in:d=0.025,afade=t=out:st=${Math.max(0, d - 0.04).toFixed(3)}:d=0.04[t];[0:a]asetpts=PTS-STARTPTS,adelay=${ms}:all=1[m];[t][m]amix=inputs=2:normalize=0:duration=longest[o]`;
+}

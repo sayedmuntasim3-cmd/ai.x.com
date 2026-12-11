@@ -54,11 +54,12 @@ All in the existing holding rules (`engine/src/holding.mjs`, run by `local/voice
 
 | Lever | Rule | Limit |
 |---|---|---|
-| Cold-open teaser | rule 1: the opening shows the film's strongest true disaster picture when the opening lines are backstory. A date or number alone no longer counts as "already reports the event" (it hid the teaser). `hold-rules.json` also records the owner's strongest later sentence (`teaser`) for a renderer that wants it; the renderer does not use it yet. | 4 s |
+| Cold-open teaser (voice) | `engine/src/teaser-voice.mjs` + `teaserRecording()` in `local/voice-film.mjs` (narration only; `--teaser off` turns it off). The owner's strongest whole sentence(s), 5-10 s, found after 20 s and before the last minute (drama words, numbers, a sentence that stands alone), is cut from the recording the film uses, laid in front of it with a 0.9 s pause, and the word list moves with it by one constant, so captions, chapters, music cues and moments stay true. The planner sees one more first scene (the same sentence), so the picture search finds the strongest climax pictures for it and the title comes after it. Nothing is written or synthesised. Checked with ffmpeg: new length = old length + teaser + pause to the millisecond, and the pause is silent. | 5-10 s |
 | Re-hook at least every 90 s | rule 9: a stretch with no chapter card, graphic, loop marker or question gets the owner's own strongest sentence on screen, verbatim | 90 s |
 | Chapter cards at real turns | rule 5 (existing): the upload kit's chapters; chapter headings follow `chapter-headings.mjs` | by chapter |
 | "How it failed" per chapter | rule 11: reported (chapters with no diagram, timeline or mechanism animation) and sent to the Boss round; never drawn from nothing | 1 per chapter |
 | Takeaway and end-screen space | rule 10: the owner's closing sentence is a word card before the end-screen area; rules 6 and 3 no longer put cards into the last 20 s | 20 s clear |
+| Open loops and value moments | `longformReport` derives them from the narration only: loops (question or promise and the scene that answers it) and sentences that explain ("because", "that means", "the answer"), per minute. Unpaid loops go to the Boss round as advice. | advice |
 | Gate | `film.retention.json` gets a `longform` block (score, re-hooks per minute, longest stretch, chapter rhythm, mechanism coverage). Only a stretch over TWICE the limit (180 s without a re-hook) stops the film; the rest is advice. No existing gate was loosened. | 180 s |
 
 ## Before to after (measured by `longformReport`, engine/test/retention-longform.test.mjs)
@@ -72,3 +73,13 @@ Hyatt already met the 90 s limit; its before and after score is the same because
 version had put a card there and dropped it to 70). Its teaser stays missing (the first scene reports the collapse) and one of
 its four chapters has no how-it-failed picture; both are reported, not invented. These are plan measurements: no Hyatt film was
 re-rendered, so nothing here says the finished film holds viewers longer. No view counts are promised.
+
+## Teaser voice and loops, before to after (Hyatt fixture, words rebuilt from its captions by even spacing; a plan, not a render)
+
+| | Before | After |
+|---|---|---|
+| Film opens on the owner's own line | no (opens on the date line) | yes: "Water from broken sprinkler pipes flooded the floor, which put trapped survivors at risk of drowning." (7.5 s, cut from 272.8 s); the film itself starts at 8.4 s |
+| Open loops in the narration | 3 opened, 1 paid by the heuristic (the words do not answer the other two in the same wording) | unchanged: the rule only measures, it does not write |
+
+The line was chosen by the rules above, not by hand; "Then it fell onto the second floor walkway..." scored lower because it starts on a connector.
+The picture side (the strongest climax pictures for that first scene) is the normal picture search on the new first scene and was not run here.
