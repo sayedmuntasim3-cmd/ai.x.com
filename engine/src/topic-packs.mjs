@@ -120,3 +120,16 @@ export function packProvider(pack, o = {}) {
     },
   };
 }
+
+/**
+ * The pack file (without .json) that holds an index topic. The index slug and the file name can differ
+ * ("hyatt-regency-walkway-collapse" in the index, hyatt-regency-walkway.json on disk): a file whose slug starts the
+ * index slug (or the other way round) is the same topic; the longest such name wins.
+ * @param {string[]} names pack file names without .json @param {string} slug the index slug
+ * @returns {string | null}
+ */
+export function packFileFor(names, slug) {
+  const s = String(slug ?? "");
+  if (names.includes(s)) return s;
+  return names.filter((n) => s.startsWith(n + "-") || n.startsWith(s + "-")).sort((a, b) => b.length - a.length)[0] ?? null;
+}

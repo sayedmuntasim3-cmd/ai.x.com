@@ -1,0 +1,54 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { splitLongShots, isDesignedMoment } from "../src/split-shots.mjs";
+
+const clip = (id, s, e) => ({ id, type: "clip", url: "https://x.test/a.jpg", start: s, end: e, frames: Math.round((e - s) * 30), scene: "SC1", shot: 1 });
+test("a long picture shot keeps its picture on the first part; the rest are empty slots for the bank fill; frames and time are conserved", () => {
+  const { video, split } = splitLongShots([clip("SC1-1", 0, 10.55)], { fps: 30 });
+  assert.equal(split[0].parts, 3);
+  assert.equal(video.length, 3);
+  assert.equal(video[0].type, "clip");
+  assert.deepEqual(video.slice(1).map((v) => v.type), ["card", "card"]);
+  assert.equal(video[0].start, 0); assert.equal(video.at(-1).end, 10.55);
+  assert.equal(video.reduce((n, v) => n + v.frames, 0), Math.round(10.55 * 30));
+  for (let i = 1; i < video.length; i += 1) assert.equal(video[i].start, video[i - 1].end, "no gap, no overlap");
+  assert.deepEqual(video.map((v) => v.id), ["SC1-1", "SC1-1.2", "SC1-1.3"]);
+});
+test("a designed moment (a map) keeps its graphic on the LAST part, so the film can open on a photograph", () => {
+  const map = { id: "SC1-1", type: "card", shotType: "locator", map: { lat: 39, lon: -94, label: "Kansas City" }, start: 0, end: 10.55, frames: 317, scene: "SC1", shot: 1 };
+  assert.equal(isDesignedMoment(map), true);
+  const { video } = splitLongShots([map], { fps: 30 });
+  assert.equal(video.length, 3);
+  assert.ok(!video[0].map && !video[1].map && video[2].map, "the map is on the last part");
+  assert.equal(video[0].text, "");
+});
+test("a shot under the limit is left alone; cuts snap to a spoken word", () => {
+  assert.equal(splitLongShots([clip("A", 0, 5.9)]).video.length, 1);
+  const caps = [{ start: 0, end: 9, text: "x", words: [{ text: "a", start: 0, end: 1 }, { text: "b", start: 3.4, end: 4 }, { text: "c", start: 6.9, end: 7.5 }] }];
+  const { video } = splitLongShots([clip("A", 0, 10)], { captions: caps });
+  assert.ok(video[1].start === 3.4 || video[1].start === 3.333 || Math.abs(video[1].start - 3.4) < 0.01, `cut at ${video[1].start}`);
+});
+
+test("splitting only makes as many new slots as the budget allows, but the opening shot is always split (the hook)", () => {
+  const open = { id: "A", type: "card", shotType: "locator", map: { lat: 1, lon: 1, label: "x" }, start: 0, end: 10, frames: 300, scene: "S", shot: 1 };
+  const later = clip("B", 10, 20);
+  const { video, split } = splitLongShots([open, later], { fps: 30, budget: 0 });
+  assert.deepEqual(split.map((s) => s.id), ["A"]);
+  assert.equal(video.filter((v) => String(v.id).startsWith("B")).length, 1, "B has no slot to fill, so it stays one shot");
+});
+
+test("beatSplit cuts a held still into parts of the SAME picture, each with its own move, and leaves footage and graphics alone", async () => {
+  const { beatSplit } = await import("../src/split-shots.mjs");
+  const still = { ...clip("S1-1", 0, 13), still: true, move: { kind: "push", amount: 0.06, dir: 1 }, transition: "slide", fadeOut: true };
+  const footage = clip("S2-1", 13, 25);
+  const { video, split } = beatSplit([still, footage], { fps: 30 });
+  assert.deepEqual(split, [{ id: "S1-1", parts: 3 }]);
+  const parts = video.filter((v) => String(v.id).startsWith("S1-1"));
+  assert.equal(parts.length, 3);
+  assert.ok(parts.every((p) => p.url === still.url && p.type === "clip"), "the same picture");
+  assert.deepEqual(parts.map((p) => !!p.contiguous), [false, true, true]);
+  assert.ok(parts[1].move.kind !== parts[0].move.kind && parts[2].move.kind !== parts[1].move.kind, "never the same move twice running");
+  assert.equal(parts.reduce((n, p) => n + p.frames, 0), still.frames, "frames conserved");
+  assert.equal(parts[1].transition, undefined);
+  assert.equal(video.filter((v) => v.id === "S2-1").length, 1, "footage is not split");
+});

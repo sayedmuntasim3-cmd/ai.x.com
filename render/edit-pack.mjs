@@ -89,6 +89,8 @@ export function writeRunFromPack(pack, swaps, dir) {
   const words = Array.isArray(next.words) ? next.words : [];
   writeFileSync(join(dir, "words.json"), JSON.stringify({ words, text: words.map((/** @type {any} */ w) => w.text).join(" "), source: "edit-pack" }, null, 1));
   if (typeof next.score === "string" && next.score.trim()) writeFileSync(join(dir, "s4.md"), next.score);
+  // W14: the judge's revision orders; render-film.mjs applies them to the plan it builds (render/judge-execute.mjs).
+  if (Array.isArray(next.revision?.orders) && next.revision.orders.length) writeFileSync(join(dir, "revision-orders.json"), JSON.stringify(next.revision, null, 1));
   return { pack: next, media };
 }
 

@@ -1936,9 +1936,9 @@
     }
   ],
   "mapPoint": {
-    "label": "oroville-dam",
-    "lat": 0,
-    "lon": 0
+    "label": "Oroville, California",
+    "lat": 39.5139,
+    "lon": -121.5578
   },
   "mechPreset": "overtopping",
   "threeDPreset": "overtopping",

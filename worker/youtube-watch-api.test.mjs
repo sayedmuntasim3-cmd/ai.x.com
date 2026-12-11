@@ -10,7 +10,7 @@ const bucket = () => {
 };
 const answer = { lengthSeconds: 900, hookText: "In 1986 a reactor exploded and nobody told the town", firstNumberAtSec: 5, firstStakeAtSec: 12, wordsPerMinute: 150, avgShotSeconds: 4, shares: { archive: 0.3, mapsDiagramsAnimation: 0.2, onScreenText: 0.1, talkingHeads: 0.2, stock: 0.2 }, chapterTurnsSec: [60, 200], revealsSec: [300], musicStyle: "strings", ending: "It closes on who pays." };
 const gem = (obj) => new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify(obj) }] } }] }));
-const call = (env, method, body, fetch, token = "key") => handleYoutubeWatch(new Request("https://x/api/youtube-watch", { method, headers: { authorization: `Bearer ${token}` }, body: body ? JSON.stringify(body) : undefined }), env, new URL("https://x/api/youtube-watch"), { sameToken, json, fetch, now: () => Date.parse("2026-11-28T20:00:00Z") });
+const call = (env, method, body, fetch, token = "key", query = "") => handleYoutubeWatch(new Request("https://x/api/youtube-watch", { method, headers: { authorization: `Bearer ${token}` }, body: body ? JSON.stringify(body) : undefined }), env, new URL(`https://x/api/youtube-watch${query}`), { sameToken, json, fetch, now: () => Date.parse("2026-11-28T20:00:00Z") });
 const mkEnv = () => ({ FILMS: bucket(), STUDIO_TOKEN: "key", GEMINI_API_KEY: "g" });
 
 test("a good answer is stored under research/youtube-watch/<id>.json and not asked twice", async () => {
@@ -68,4 +68,29 @@ test("a retired model (404) falls through to the next; all retired is a clear 50
   const bad = await call(env2, "POST", { videoId: "rj-G_gmFWtE" }, async () => new Response("{}", { status: 404 }));
   assert.equal(bad.status, 502);
   assert.equal(env2.FILMS.m.has(STOP_KEY), false);
+});
+
+const hookAnswer = { w0: { visual: "climax-cold-open", what: "The walkway falls onto the lobby" }, w1: { visual: "real-footage", what: "Archive news footage of the rescue" }, w2: { visual: "map", what: "A map of Kansas City" }, w3: { visual: "diagram-animation", what: "The rods and the box beams" }, coldOpenIsClimax: true, cutsFirst30: 11, musicStartsAtSec: 3, firstSfxAtSec: -1, firstMapAtSec: 18, firstRealFootageAtSec: 4, titlePromisePaidAtSec: 25, firstRehookAtSec: 40 };
+
+test("W16: a hook answer is stored once under research/youtube-hook/, never asked twice, listed apart from the films", async () => {
+  const env = mkEnv(); let calls = 0; let sent = "";
+  const f = async (_u, init) => { calls++; sent = init.body; return gem(hookAnswer); };
+  const r = await call(env, "POST", { videoId: "rj-G_gmFWtE", kind: "hook" }, f);
+  assert.equal(r.status, 200);
+  assert.ok(env.FILMS.m.has("research/youtube-hook/rj-G_gmFWtE.json"));
+  assert.match(sent, /endOffset/);
+  assert.equal(JSON.parse(env.FILMS.m.get("research/youtube-hook/rj-G_gmFWtE.json")).firstSfxAtSec, null);
+  assert.equal((await (await call(env, "POST", { videoId: "rj-G_gmFWtE", kind: "hook" }, f)).json()).cached, true);
+  assert.equal(calls, 1);
+  const list = await (await call(env, "GET", null, f, "key", "?hooks=1")).json();
+  assert.deepEqual(list.hooked, ["rj-G_gmFWtE"]);
+  assert.deepEqual((await (await call(env, "GET", null, f)).json()).watched, [], "the film list is not mixed with hooks");
+  assert.equal((await (await call(env, "GET", null, f, "key", "?hooks=all")).json()).records.length, 1);
+});
+
+test("W16: a broken hook answer is not stored", async () => {
+  const env = mkEnv();
+  const r = await call(env, "POST", { videoId: "rj-G_gmFWtE", kind: "hook" }, async () => gem({ ...hookAnswer, w0: { visual: "nope", what: "x" } }));
+  assert.equal(r.status, 422);
+  assert.equal(env.FILMS.m.size, 0);
 });

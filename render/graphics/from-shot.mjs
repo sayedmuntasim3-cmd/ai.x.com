@@ -45,9 +45,10 @@ export function graphicFor(v, helpers = {}) {
   // B3: a "diagram" card is a mechanism the voice explains; the template and its labels come from those words.
   if (v.type === "card" && st === "diagram" && text) {
     // The animated mechanism drawings first (well, cement, buckling); the older diagrams keep the rest.
-    const preset = mechanismPresetFor(text);
+    const topic = typeof v.filmTopic === "string" ? v.filmTopic : undefined;
+    const preset = mechanismPresetFor(text, { topic });
     if (preset) return { template: "mechanism", data: presetSpec(preset, { source: v.source }), alpha: false };
-    const d = diagramFor(text);
+    const d = diagramFor(text, { topic });
     if (d) return { template: d.template, data: d.data, alpha: false };
     // No drawing knows this mechanism yet: the sentence is set as designed kinetic type, never a held stock photo
     // with nothing on it (Hyatt film 477c6f27, SC0017-1).
@@ -73,7 +74,7 @@ export function graphicFor(v, helpers = {}) {
     // FX-CHART with two or more ledger numbers: bars that grow, or a line that draws left to right for years.
     if (v.chart?.bars?.length >= 2) return { template: "datachart", data: { title: v.chart.title || "", items: v.chart.bars, source: v.chart.source || "the film's source ledger" }, alpha: false };
     // FX-MAP with one place (a route keeps its own two-pin drawing): the zoom from the region to the site.
-    if (v.map && !v.map.to && Number.isFinite(v.map.lat) && Number.isFinite(v.map.lon)) return { template: "geomap", data: { lat: v.map.lat, lon: v.map.lon, label: v.map.label || "", context: v.map.context }, alpha: false };
+    if (v.map && !v.map.to && Number.isFinite(v.map.lat) && Number.isFinite(v.map.lon) && !(v.map.lat === 0 && v.map.lon === 0)) return { template: "geomap", data: { lat: v.map.lat, lon: v.map.lon, label: v.map.label || "", context: v.map.context }, alpha: false };
     if (!text || v.chart || v.map || v.split?.length) return null; // the rest of charts, maps and splits keep their own drawing
     if (v.counter && helpers.counterParts) {
       const c = helpers.counterParts(text);
@@ -112,10 +113,10 @@ export function isKitShot(v, helpers = {}) {
  * @param {string} text the narration over the shot
  * @returns {{ template: "mechanism" | "callout", data: any } | null}
  */
-export function fillGraphicFor(text) {
+export function fillGraphicFor(text, topic) {
   const t = String(text ?? "").replace(/\s+/g, " ").trim();
   if (t.length < 12) return null;
-  const preset = mechanismPresetFor(t);
+  const preset = mechanismPresetFor(t, { topic });
   if (preset) return { template: "mechanism", data: presetSpec(preset) };
   const m = /(?:^|[^\d.,])([$€£]?)(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)\s*(%|percent|million|billion|thousand)?\s+([A-Za-z][A-Za-z'-]*(?:\s+[A-Za-z'-]+){0,5})/.exec(t);
   if (!m) return null;

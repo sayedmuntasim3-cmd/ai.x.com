@@ -443,26 +443,40 @@ export async function researchCrew(o) {
 }
 
 /**
- * The hook for planVoiceVisuals: each shot's SRC group gets the scene's exact queries FIRST, the planner's own
- * queries after (never removed). Returns the new scene line and how many groups changed.
+ * The hook for planVoiceVisuals: each shot's SRC group gets the scene's exact queries FIRST and the planner's own
+ * queries after (never removed). `first: "line"` turns the order around for a scene a hand-written shot script
+ * owns: its own searches stay Q1, the crew's exact named-thing searches follow instead of being dropped (R3: on the
+ * 7 Dec Hyatt film the script matched 88 of 88 shots and the crew's queries reached no shot at all).
+ * A group with no "label · " prefix (the form sceneFields writes) keeps that form; queries are never repeated.
  * @param {string} line a scene line with "| SRC: ..." @param {Seeable[]} seeables
+ * @param {{ first?: "crew" | "line" }} [o]
  * @returns {{ line: string, shots: number }}
  */
-export function prependSeeableQueries(line, seeables) {
+export function prependSeeableQueries(line, seeables, o = {}) {
   const usable = seeables.filter((s) => s.queries.length && s.kind !== "number");
   const m = /(\|\s*SRC:\s?)([^|]*?)(?=\s\|\s|$)/.exec(line);
   if (!usable.length || !m) return { line, shots: 0 };
   const groups = m[2].split(/;\s*/).filter(Boolean);
   if (!groups.length) return { line, shots: 0 };
+  const lineFirst = o.first === "line";
+  const clean = (/** @type {string} */ q) => q.replace(/["“”]/g, "'").replace(/\s+/g, " ").trim();
   let changed = 0;
   const next = groups.map((g, i) => {
     const mine = usable[i % usable.length];
-    const own = [...g.matchAll(/\bQ\d+\s*["“]([^"”]+)["”]/g)].map((x) => x[1].trim());
-    const label = g.split(" · ")[0].trim() || own[0] || "";
-    const merged = [...new Set([...mine.queries, ...own].map((q) => q.replace(/"/g, "'")))].slice(0, MAX_QUERIES + 2);
-    if (merged.length === own.length && merged.every((q, k) => q === own[k])) return g;
+    const own = [...g.matchAll(/\bQ\d+\s*["“]([^"”]+)["”]/g)].map((x) => clean(x[1])).filter(Boolean);
+    const bar = g.indexOf(" · ");
+    const label = bar > 0 ? g.slice(0, bar).trim() : "";
+    const crew = mine.queries.map(clean).filter(Boolean);
+    /** @type {string[]} */
+    const merged = [];
+    for (const q of lineFirst ? [...own, ...crew] : [...crew, ...own]) {
+      if (!merged.some((x) => x.toLowerCase() === q.toLowerCase())) merged.push(q);
+    }
+    const kept = merged.slice(0, MAX_QUERIES + 2);
+    if (kept.length === own.length && kept.every((q, k) => q === own[k])) return g;
     changed += 1;
-    return `${label} · ${merged.map((q, k) => `Q${k + 1} "${q}"`).join(" ")}`;
+    const qs = kept.map((q, k) => `Q${k + 1} "${q}"`).join(" ");
+    return label ? `${label} · ${qs}` : qs;
   });
   return { line: line.replace(m[0], `${m[1]}${next.join("; ")}`), shots: changed };
 }
@@ -535,6 +549,8 @@ export function applyCrewGraphics(plan, crew, designedTypes = ["title", "kinetic
  * @param {{ scenes: SceneSeeables[] }} crew @param {number} shots @param {number} graphics
  */
 export function crewLine(crew, shots, graphics) {
-  const n = crew.scenes.reduce((a, s) => a + s.seeables.length, 0);
+  // A scene the shot script owns keeps its finds as tags; counting only `seeables` reported "0 seeables" on a film
+  // that had 43 of them (7 Dec Hyatt run), which reads as success.
+  const n = crew.scenes.reduce((a, s) => a + Math.max(s.seeables.length, /** @type {any} */ (s).tags?.length ?? 0), 0);
   return `research crew: ${n} seeables, ${shots} shots got exact queries, ${graphics} graphics`;
 }

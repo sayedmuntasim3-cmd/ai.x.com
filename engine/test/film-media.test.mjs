@@ -458,3 +458,21 @@ test("T2: the archive film search asks again with fewer words when a long line f
   assert.equal(asked.length, 3, "full line, then 3 words, then 2 words");
   assert.equal(picks.length, 1);
 });
+
+test("J2: with a topic lock an off-topic picture is never picked, and a topic query goes first", async () => {
+  const { topicLockFor } = await import("../src/topic-lock.mjs");
+  const lock = topicLockFor({ title: "The Hyatt Regency walkways", shotScript: { aliases: ["hyatt regency", "skywalk collapse"] }, timeline: [{ text: "On the evening of July 17, 1981, a crowd packed the lobby of a new hotel in Kansas City, Missouri." }] });
+  const md = "**SC0001** | 0:00:00-0:00:08 | C1 | The walkway fell. | E | C1 | SHOTS: (1) 0:00:00-0:00:08 R2 walkway | SRC: walkway | TYPE: live-video";
+  const asked = [];
+  /** @type {import("../src/film-media.mjs").MediaProvider} */
+  const p = { id: "stock", layer: 2, kinds: ["video"], cacheTtlSeconds: 0, rate: { capacity: 100, windowSeconds: 60 }, async search(q) {
+    asked.push(q);
+    return [
+      { id: "px:1", source: "pexels", mediaType: "video", title: "walkway chairs business concept", previewUrl: null, mediaUrl: "https://x/1.mp4", sourcePageUrl: "https://www.pexels.com/video/1/", creator: null, license: "Pexels License", licenseUrl: null, durationSeconds: 9, width: 1920, height: 1080, attributionRequired: false },
+      { id: "px:2", source: "pexels", mediaType: "video", title: "Kansas City Hyatt Regency walkway collapse", previewUrl: null, mediaUrl: "https://x/2.mp4", sourcePageUrl: "https://www.pexels.com/video/2/", creator: null, license: "Pexels License", licenseUrl: null, durationSeconds: 9, width: 1920, height: 1080, attributionRequired: false },
+    ];
+  } };
+  const media = await chapterMedia({ chapter: "C1", markdown: md, providers: [p], lock, history: createUseHistory(), sleep: async () => {} });
+  assert.equal(media.shots[0].pick?.id, "px:2");
+  assert.ok(asked[0].toLowerCase().includes("hyatt regency"), asked[0]);
+});

@@ -538,9 +538,9 @@
     }
   ],
   "mapPoint": {
-    "label": "hyatt-regency-walkway",
-    "lat": 0,
-    "lon": 0
+    "label": "Kansas City, Missouri",
+    "lat": 39.0997,
+    "lon": -94.5786
   },
   "mechPreset": "hanger-rod-double",
   "threeDPreset": "hanger-rod-double",
@@ -2015,5 +2015,63 @@
   "knownBad": [],
   "knownGood": [],
   "verified": true,
-  "matchThreshold": 0.9
+  "matchThreshold": 0.9,
+  "excluded": [
+    {
+      "match": "Halloween_1981_Kennett",
+      "why": "costume-party crowd, Missouri 1981, not the hotel"
+    },
+    {
+      "match": "Nieuwjaarsspeech",
+      "why": "a Dutch new-year speech"
+    },
+    {
+      "match": "National_Bureau_of_Investigation_headquarters",
+      "why": "Finnish police building"
+    },
+    {
+      "match": "Headquarters_of_the_National_Bureau_of_Standards",
+      "why": "the agency's campus, not the report's figures"
+    },
+    {
+      "match": "Hyatt_Regency_Columbus",
+      "why": "a different hotel (Columbus, Ohio)"
+    },
+    {
+      "match": "Recangular_Library_Table",
+      "why": "a desk-table drawing"
+    },
+    {
+      "match": "People_work_in_the_channel",
+      "why": "a canal work crew"
+    },
+    {
+      "match": "Women and men being fitted",
+      "why": "an old print, salt mines"
+    },
+    {
+      "match": "Russian Empire",
+      "why": "an old house sketch"
+    },
+    {
+      "match": "I35W_Collapse",
+      "why": "the Minneapolis bridge, a different disaster"
+    },
+    {
+      "match": "chairs, empty, concept",
+      "why": "stock footage of wooden chairs"
+    },
+    {
+      "match": "pixabay.com/videos/id-2709",
+      "why": "stock footage of wooden chairs"
+    },
+    {
+      "match": "pixabay.com/videos/id-348144",
+      "why": "a 416 MB clip that cannot be downloaded, off-topic"
+    },
+    {
+      "match": "Elevated_pedestrian_walkway_over_North_High",
+      "why": "a skywalk in Columbus, Ohio, not Kansas City"
+    }
+  ]
 }

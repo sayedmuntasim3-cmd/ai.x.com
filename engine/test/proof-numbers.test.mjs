@@ -27,8 +27,13 @@ test("box 12: the proof numbers of a fixture film, each miss naming the file tha
   assert.equal(by.longestShotSeconds.value, 9, "the shot at 31 s runs 9 s to the next cut");
   assert.equal(by.longestShotSeconds.ok, false);
   assert.equal(by.repeatsWithin60.value, 2, "two of the eight pictures come back inside 60 s");
-  assert.equal(p.measured, 13);
-  assert.equal(p.misses.length, 7);
+  // B1: the motion numbers are part of the proof, measured or "not measured", never an unearned pass.
+  assert.equal(by.patternBreaksPerMinute.value, 3);
+  assert.equal(by.patternBreaksPerMinute.ok, false, "the one 31 s stretch without a break is over the 30 s law");
+  assert.equal(by.coldOpenHook.ok, false, "no dramatic moment and no title in this fixture");
+  assert.equal(by.longestStillSeconds.ok, null, "the fixture has no stills, so the still law is not measured");
+  assert.equal(p.measured, 15);
+  assert.equal(p.misses.length, 9);
   assert.equal(proofNumbers({ video: [{ start: 0, end: 4, type: "card", shotType: "title" }] }).numbers.find((n) => n.id === "openingTitleCard")?.ok, false);
   assert.ok(p.misses.every((m) => /fix in [a-z/.-]+\.m?js/.test(m)));
   assert.match(p.misses[0], new RegExp(OWNERS.distinctPictures.replace(/[./]/g, "\\$&")));

@@ -21,7 +21,8 @@ import { join } from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { msg } from "../engine/src/messages.mjs";
-import { emptyMemory, faultsOfFilm, findingsToPictures, mergeMemory, normalizeMemory, remember, topicSlug } from "./picture-memory.mjs";
+import { emptyMemory, findingsToPictures, learnedFaults, mergeMemory, normalizeMemory, remember, rememberFaults, soundTargetFor, topicSlug } from "./picture-memory.mjs";
+import { filmFaults, rememberFilmFaults } from "../engine/src/film-faults.mjs";
 import { GROQ_MODELS } from "../worker/groq.mjs";
 import { gatherDelivery, sendExtras, writeDelivery } from "./voice-delivery.mjs";
 import { GROQ_RETRIES_PER_MODEL, GROQ_RETRY_WAIT_MS, promptTokensOf, retryAfterMs, tokenBucket, waitText } from "../worker/groq-pacing.mjs";
@@ -98,13 +99,29 @@ export async function pictureMemory(c, o) {
   }
   const mine = existsSync(o.save) ? normalizeMemory(JSON.parse(readFileSync(o.save, "utf8")), topic) : emptyMemory(topic);
   let findings = 0;
-  if (o.report && o.run && existsSync(join(o.run, "media-C1.json"))) {
-    const media = JSON.parse(readFileSync(join(o.run, "media-C1.json"), "utf8"));
+  /** @type {any} */
+  let media = null;
+  if (o.run && existsSync(join(o.run, "media-C1.json"))) media = JSON.parse(readFileSync(join(o.run, "media-C1.json"), "utf8"));
+  if (o.report && media) {
     const results = [...(o.report?.agents?.results ?? []), { findings: o.report?.critic?.findings ?? [] }];
     for (const f of findingsToPictures(media, results)) { remember(mine, { url: f.url, topic, beat: f.beat, finding: f.finding }); findings += 1; }
   }
-  // T7: the film's own measured faults (black stretches, a clip that carried the film) are written too, so the next film on this topic avoids them.
-  if (o.timeline?.video) for (const f of faultsOfFilm(o.timeline.video, o.report)) { remember(mine, { url: f.url, topic, beat: f.beat, finding: f.finding }); findings += 1; }
+  // T7 + F3: every fault the film teaches is written, not only two — black stretches and a clip that carried the film,
+  // a picture the critic called weak or off-topic, a text card where the plan wanted a picture, and a sound score under 6.
+  if (o.timeline?.video) {
+    const learned = learnedFaults({ video: o.timeline.video, report: o.report, media });
+    rememberFaults(mine, learned);
+    findings += learned.pictures.length;
+    if (learned.lessons.cards.length) console.log(`picture memory: ${learned.lessons.cards.length} card(s) where a picture was wanted are learned`);
+    if (learned.lessons.sound) console.log(`picture memory: the sound scored ${learned.lessons.sound.score}/10; the next film is asked for ${soundTargetFor(mine)?.lufs ?? -14} LUFS`);
+  }
+  // B3: the film's own measured faults (black, off-topic, repeated, cards, long stills, sound) go into the memory
+  // the next film reads, so it avoids them; a faulted picture is also refused before its next download.
+  if (o.timeline?.video) {
+    const measured = filmFaults(o.timeline.video, { report: o.report });
+    for (const f of measured.faults) if (f.url) { remember(mine, { url: f.url, topic, beat: f.shot ?? "", finding: `${f.code}: ${f.detail}` }); findings += 1; }
+    mine.filmFaults = rememberFilmFaults(mine.filmFaults, { filmId: String(o.report?.filmId ?? ""), faults: measured.faults });
+  }
   const merged = mergeMemory(stored, mine);
   const done = await send(c, path, merged, "PUT");
   return { topic, pictures: Object.keys(merged.pictures).length, findings, bytes: done.bytes ?? 0 };
@@ -398,13 +415,30 @@ async function main() {
   if (!/^https?:\/\/[\w.-]+(:\d+)?$/.test(c.site) || !/^[0-9a-f-]{36}$/.test(c.id) || !c.ticket) throw new Error("Set SITE, VOICE_ID and VOICE_TICKET.");
   const runUrl = process.env.RUN_URL || undefined;
   if (a._ === "fetch") {
-    const res = await fetch(endpoint(c, "/audio"));
-    if (!res.ok || !res.body) throw new Error(`The recording could not be fetched: ${res.status} ${await res.text()}`);
+    // Four tries with a limit on the wait for the answer, so a dropped connection does not stop the film.
+    let res, why = "";
+    for (let t = 1; t <= 4; t += 1) {
+      try {
+        res = await fetch(endpoint(c, "/audio"), { signal: AbortSignal.timeout(600_000) });
+        if (res.ok && res.body) break;
+        why = `${res.status} ${await res.text()}`;
+        if (res.status < 500) break;
+      } catch (e) { why = e instanceof Error ? e.message : String(e); res = undefined; }
+      await new Promise((r) => setTimeout(r, 3000 * t));
+    }
+    if (!res || !res.ok || !res.body) throw new Error(`The recording could not be fetched: ${why}`);
     await pipeline(Readable.fromWeb(/** @type {any} */ (res.body)), createWriteStream(String(a.out)));
     console.log(`fetched ${statSync(String(a.out)).size} bytes`);
   } else if (a._ === "own") {
     const got = await fetchOwnMedia(c, String(a.out));
     console.log(got.files.length ? `own media: ${got.files.length} file(s), ${got.bytes} bytes (${got.files.map((f) => f.file).join(", ")})` : "own media: the creator added none");
+  } else if (a._ === "beat") {
+    // W15 watchdog: a sign of life every 5 minutes until the step ends (the workflow kills this on exit). Never fails a film.
+    const every = Number(process.env.ZUPONA_BEAT_MS) || 300_000;
+    for (;;) {
+      await send({ ...c, timeoutMs: 20_000 }, "/progress", { stage: "beat", runUrl }).catch(() => {});
+      await new Promise((r) => setTimeout(r, every));
+    }
   } else if (a._ === "progress") {
     await send(c, "/progress", { stage: a.stage, params: typeof a.params === "string" ? JSON.parse(a.params) : {}, ...(typeof a.error === "string" ? { error: a.error } : {}), runUrl });
   } else if (a._ === "summary") {
@@ -463,7 +497,7 @@ async function main() {
     const blocks = a.draft === true ? (report?.critic?.findings ?? []).filter((/** @type {any} */ f) => f.severity === "block").map((/** @type {any} */ f) => ({ code: String(f.code), en: String(f.en ?? f.code), bn: String(f.bn ?? f.code) })).slice(0, 3) : [];
     await deliver(c, String(a.file), { seconds: report?.durationSeconds ?? (Number(a.seconds) || null), review: a.review === true, report: small, ...(a.draft === true ? { draft: true, blocks } : {}) });
     console.log("delivered");
-  } else throw new Error("Use fetch, progress, summary, ledger, editpack, extras or deliver.");
+  } else throw new Error("Use fetch, progress, beat, summary, ledger, editpack, extras or deliver.");
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) main().catch((e) => { console.error(e.message); process.exit(1); });

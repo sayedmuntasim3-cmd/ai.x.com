@@ -8,6 +8,7 @@
  * 45-minute film never drifts by a frame however many cuts it has.
  */
 import { paceVideo } from "./pacing.mjs";
+import { budgetCuts } from "./cut-budget.mjs";
 import { enforceVariety, footageUse, poolFromCandidates } from "./footage-variety.mjs";
 import { logoSource } from "./logo-source.mjs";
 import { formatCaptions } from "./captions.mjs";
@@ -16,10 +17,11 @@ import { isImageUrl, shotParts } from "./film-media.mjs";
 import { parseSceneLines, toSeconds } from "./scene-lines.mjs";
 import { sentencesOfWords, storyMap } from "./story-map.mjs";
 import { MOTION_PROFILES, decideMove, governTransitions, motionLevel, motionReport, sceneIntent, writtenMove } from "./motion.mjs";
+import { planWordMatches } from "./word-lower-thirds.mjs";
 
 /**
  * @typedef {import("./film-media.mjs").ChapterMedia} ChapterMedia
- * @typedef {{ id: string, scene: string, shot: number, start: number, end: number, frames: number, type: "clip" | "card" | "black", url: string | null, sourcePageUrl: string | null, licence: string | null, motion: "push" | "none", text: string, title: string, chip: string, brief: string, sourceIn?: number, relevance?: number, held?: boolean, counter?: boolean, style?: "plain" | "paper", kinetic?: boolean, split?: string[], fadeIn?: number, fadeOut?: number, speed?: number, chapterTitle?: string, still?: boolean, sourceTitle?: string, transition?: Transition, punchIns?: number[], shakes?: number[], fileHash?: string, highlight?: string, chart?: Chart, frame?: "print", focus?: "left" | "right" | "top" | "bottom" | "center", move?: import("./motion.mjs").Move, shotType?: string, graphic?: { template: string, data: any }, kit?: boolean, map?: { lat: number, lon: number, label: string, to?: { lat: number, lon: number, label: string } } }} VideoSegment
+ * @typedef {{ id: string, scene: string, shot: number, start: number, end: number, frames: number, type: "clip" | "card" | "black", url: string | null, sourcePageUrl: string | null, licence: string | null, motion: "push" | "none", text: string, title: string, chip: string, brief: string, sourceIn?: number, relevance?: number, held?: boolean, counter?: boolean, style?: "plain" | "paper", kinetic?: boolean, split?: string[], fadeIn?: number, fadeOut?: number, speed?: number, chapterTitle?: string, still?: boolean, sourceTitle?: string, transition?: Transition, punchIns?: number[], shakes?: number[], fileHash?: string, highlight?: string, chart?: Chart, frame?: "print", focus?: "left" | "right" | "top" | "bottom" | "center", move?: import("./motion.mjs").Move, shotType?: string, graphic?: { template: string, data: any }, kit?: boolean, map?: { lat: number, lon: number, label: string, to?: { lat: number, lon: number, label: string } }, timed?: boolean }} VideoSegment
  * @typedef {"whip" | "slide" | "zoom" | "flash" | "glitch" | "leak" | "iris" | "wipe" | "blur"} Transition
  *   punchIns / shakes (on a segment): seconds from the segment's start where the Edit Director punches in or shakes the camera;
  *   highlight: words on a card swept by a highlighter (paper) or an underline (FX-HIGHLIGHT); chart: an animated bar chart (FX-CHART);
@@ -44,7 +46,7 @@ import { MOTION_PROFILES, decideMove, governTransitions, motionLevel, motionRepo
  * @typedef {{ token: string, kind: "bed" | "hit", scene: string, start: number, end: number, under?: boolean }} SoundEvent
  *   `under: true` is a cue that plays under a spoken line (no gap was near): the mix levels it down, the critic still sees the moment marked.
  *   bed: ambience under the whole scene; hit: a one-shot from start (end is the scene's end)
- * @typedef {{ width: number, height: number, fps: number, durationSeconds: number, frames: number, video: VideoSegment[], narration: NarrationItem[], captions: Caption[], music: MusicSegment[], sfx: SoundEvent[], look: FilmLook, notes: string[], breaths?: { start: number, end: number }[], stats: { clips: number, cards: number, black: number, scenes: number }, timing?: { plannedSeconds: number, fittedSeconds: number, stretched: number, shortened: number, grownChapters: number, skipped: string[] }, sound?: { moved: { token: string, from: number, to: number }[], dropped: { token: string, at: number }[] }, motion?: ReturnType<typeof motionReport>, clips?: ReturnType<typeof import("./footage-variety.mjs").footageUse>, variety?: import("./footage-variety.mjs").VarietyReport }} Timeline
+ * @typedef {{ width: number, height: number, fps: number, durationSeconds: number, frames: number, video: VideoSegment[], narration: NarrationItem[], captions: Caption[], music: MusicSegment[], sfx: SoundEvent[], look: FilmLook, notes: string[], breaths?: { start: number, end: number }[], stats: { clips: number, cards: number, black: number, scenes: number }, timing?: { plannedSeconds: number, fittedSeconds: number, stretched: number, shortened: number, grownChapters: number, skipped: string[] }, sound?: { moved: { token: string, from: number, to: number }[], dropped: { token: string, at: number }[] }, motion?: ReturnType<typeof motionReport>, clips?: ReturnType<typeof import("./footage-variety.mjs").footageUse>, variety?: import("./footage-variety.mjs").VarietyReport, wordMatch?: any }} Timeline
  */
 
 /** The shot plan's closed vocabulary (engine/src/shot-plan.mjs SHOT_TYPES; kept here so the timeline imports nothing from it). */
@@ -643,7 +645,7 @@ export function fitToVoice(chapters, voice) {
 }
 
 /**
- * @param {{ chapters: { id: string, markdown: string, media?: ChapterMedia | null, title?: string, edit?: import("./edit-director.mjs").EditPlan | null, candidates?: any }[], width?: number, height?: number, fps?: number, voice?: Record<string, { durationSeconds: number, alignment?: Parameters<typeof wordsFromAlignment>[0] }>, look?: FilmLook, autoSound?: boolean, pacing?: boolean, fitVoice?: boolean, motionProfile?: import("./motion.mjs").MotionProfile, motionLevel?: string, variety?: boolean, fillGraphic?: (text: string, seg: any) => { template: string, data: any } | null }} o
+ * @param {{ chapters: { id: string, markdown: string, media?: ChapterMedia | null, title?: string, edit?: import("./edit-director.mjs").EditPlan | null, candidates?: any }[], width?: number, height?: number, fps?: number, voice?: Record<string, { durationSeconds: number, alignment?: Parameters<typeof wordsFromAlignment>[0] }>, look?: FilmLook, autoSound?: boolean, pacing?: boolean, fitVoice?: boolean, motionProfile?: import("./motion.mjs").MotionProfile, motionLevel?: string, variety?: boolean, fillGraphic?: (text: string, seg: any) => { template: string, data: any } | null, mapPoint?: { lat: number, lon: number, label?: string } | null, topic?: any }} o
  *   motionProfile / motionLevel: the film's motion language and level (motion.mjs; default: general documentary, balanced)
  *   fitVoice: scene times follow the takes (fitToVoice); false keeps the script's times (a take that runs long is then sped up, at most 15%, and cut)
  * @returns {Timeline}
@@ -696,12 +698,12 @@ export function buildTimeline(o) {
       // Shot times: explicit ranges are kept (clamped to the scene); untimed shots share what is left.
       const parts = shotParts(s.fields.SHOTS ?? "");
       if (!parts.length) parts.push("R1 (no shot written)");
-      /** @type {{ text: string, index: number, start: number | null, end: number | null }[]} */
+      /** @type {{ text: string, index: number, start: number | null, end: number | null, timed?: boolean }[]} */
       const shots = parts.map((text, k) => {
         const m = TIME.exec(text);
         const a = m ? clock(toSeconds(m[1])) : NaN;
         const b = m ? clock(toSeconds(m[2])) : NaN;
-        return { text: m ? text.slice(m[0].length) : text, index: k + 1, start: Number.isFinite(a) ? clamp(a, s.start, s.end) : null, end: Number.isFinite(b) ? clamp(b, s.start, s.end) : null };
+        return { text: m ? text.slice(m[0].length) : text, index: k + 1, start: Number.isFinite(a) ? clamp(a, s.start, s.end) : null, end: Number.isFinite(b) ? clamp(b, s.start, s.end) : null, timed: Boolean(m) };
       });
       for (let k = 0; k < shots.length; k += 1) {
         if (shots[k].start !== null) continue;
@@ -741,7 +743,7 @@ export function buildTimeline(o) {
         const rung = /^(R\d)\b/.exec(shot.text)?.[1] ?? null;
         const row = picks.get(`${s.sc}#${shot.index}`);
         /** @type {Omit<VideoSegment, "type" | "url" | "sourcePageUrl" | "licence" | "motion" | "text"> & Partial<VideoSegment>} */
-        const base = { ...look, id: `${s.sc}-${shot.index}`, scene: s.sc, shot: shot.index, start: frameAt(start) / fps, end: frameAt(end) / fps, frames, brief: shot.text.slice(0, 240), title: "", chip: first ? chip : "" };
+        const base = { ...look, id: `${s.sc}-${shot.index}`, scene: s.sc, shot: shot.index, start: frameAt(start) / fps, end: frameAt(end) / fps, frames, brief: shot.text.slice(0, 240), title: "", chip: first ? chip : "", ...(shot.timed ? { timed: true } : {}) };
         const shotType = types[shot.index - 1];
         if (shotType && SHOT_TYPE_NAMES.has(shotType)) base.shotType = shotType;
         const lead = first;
@@ -874,6 +876,10 @@ export function buildTimeline(o) {
   if (o.pacing !== false) {
     const paced = paceVideo(video, { captions, fps });
     video.splice(0, video.length, ...paced.video);
+    // Cut budget (engine/src/cut-budget.mjs): no minute over the critic's cut limit; joins land off phrase boundaries first.
+    const budget = budgetCuts(video, { captions, fps });
+    video.splice(0, video.length, ...budget.video);
+    if (budget.report.joined) notes.push(`cut budget: ${budget.report.joined} cut(s) joined, busiest minute ${Math.max(...budget.report.before)} -> ${Math.max(...budget.report.after)} cuts.`);
     if (paced.report.split) notes.push(`pacing: ${paced.report.split} long shot(s) cut into ${paced.report.split + paced.report.added} beats (longest now ${paced.report.longest.toFixed(1)} s).`);
   }
   // The repeat rule (engine/src/footage-variety.mjs, the numbers the critic uses): a piece of footage at most 3 times, never back to
@@ -923,6 +929,13 @@ export function buildTimeline(o) {
   // Then the story's rules (engine/src/story-map.mjs): no hit in the first spoken line, at most one per 8 s,
   // and a breath before a reveal.
   const words = spokenWords(captions);
+  // C3: every cut sits on the word it shows, a named person/place/date/number gets its lower-third at that word,
+  // the topic's place gets the map card, and the picture/word match is measured on the result.
+  const wordPlan = planWordMatches(video, words, { mapPoint: o.mapPoint ?? o.topic?.mapPoint ?? null, fps });
+  video.splice(0, video.length, ...wordPlan.video);
+  if (wordPlan.moved) notes.push(`words: ${wordPlan.moved} cut(s) moved onto the word they start on.`);
+  if (wordPlan.thirds.length) notes.push(`words: ${wordPlan.thirds.length} lower-third(s) at their spoken name (${wordPlan.thirds.slice(0, 4).map((x) => x.text).join(", ")}).`);
+  if (wordPlan.maps.length) notes.push(`words: the map drawn for ${wordPlan.maps.map((m) => m.label).join(", ")}.`);
   const settled = settleSound(sfx, words, video);
   const clear = settled.clear;
   const breaths = settled.breaths;
@@ -937,6 +950,7 @@ export function buildTimeline(o) {
     motion: motionReport(moves, governed, profile, level),
     clips: footageUse(video),
     ...(variety ? { variety } : {}),
+    wordMatch: { ...wordPlan.match, moved: wordPlan.moved, lowerThirds: wordPlan.thirds.length, maps: wordPlan.maps.length },
     stats: { clips: video.filter((v) => v.type === "clip").length, cards: video.filter((v) => v.type === "card").length, black: video.filter((v) => v.type === "black").length, scenes },
   };
 }

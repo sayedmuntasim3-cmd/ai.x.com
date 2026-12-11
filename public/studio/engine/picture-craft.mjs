@@ -20,6 +20,15 @@ import { REPEAT_RULE } from "./footage-variety.mjs";
 /** Shot sizes by the shot's own length in the plan (the plan carries no size field): documented here. */
 export const SHOT_SIZES = Object.freeze({ wide: 5, medium: 2.5 });
 
+/**
+ * The shot types that carry a picture (engine/src/shot-plan.mjs `SHOT_TYPES`). "clip", "still" and
+ * "photo" are the older plans' names, kept so a saved plan still measures. A designed card is not a picture.
+ */
+export const PICTURE_SHOT_TYPES = Object.freeze(["clip", "live-video", "archival-video", "photo-2.5D", "photo-designed", "still", "photo"]);
+
+/** @param {any} shot */
+export const isPictureShot = (shot) => Boolean(shot) && PICTURE_SHOT_TYPES.includes(String(shot.type ?? ""));
+
 /** Hosts and names that mean an archive: these are restored, never a modern stock photograph. */
 export const ARCHIVE_HOSTS = Object.freeze(["commons.wikimedia.org", "archive.org", "loc.gov", "nasa.gov", "si.edu", "wikimedia.org", "flickr.com", "openverse"]);
 
@@ -45,7 +54,7 @@ export function shotSize(shot) {
  * @param {any[]} shots
  */
 export function shotMix(shots) {
-  const counted = (shots ?? []).filter((s) => s && s.type === "clip");
+  const counted = (shots ?? []).filter(isPictureShot);
   /** @type {Record<string, number>} */
   const counts = { wide: 0, medium: 0, close: 0 };
   for (const s of counted) counts[shotSize(s)] += 1;
@@ -53,6 +62,12 @@ export function shotMix(shots) {
   const share = Object.fromEntries(Object.entries(counts).map(([k, n]) => [k, total ? n / total : 0]));
   const dominant = Object.entries(share).find(([, v]) => total >= 6 && v > 0.7);
   const findings = dominant ? [{ scene: "film", code: "shot-size-one-voice", severity: "warn", detail: `the ${dominant[0]} shot carries ${Math.round(dominant[1] * 100)} % of the picture`, fix: "hold a wide frame on a long line and cut close on a number; the picture plan must keep both." }] : [];
+  // A film with shots but nothing measured is not a pass: the role says it measured nothing, and why.
+  // (Before this, a plan whose shots carried the real types measured 0 and reported ok: true.)
+  if (!total && (shots ?? []).length) {
+    const types = [...new Set((shots ?? []).map((s) => String(s?.type ?? "(none)")))].slice(0, 8).join(", ");
+    findings.push({ scene: "film", code: "shot-size-unmeasured", severity: "warn", detail: `0 of ${(shots ?? []).length} shots carry a picture type this role can measure (types seen: ${types})`, fix: "the plan's shots must use a picture type from engine/src/shot-plan.mjs SHOT_TYPES; then the mix is measured, never assumed." });
+  }
   return { counts, share, measured: total, findings, ok: findings.length === 0 };
 }
 

@@ -1,0 +1,181 @@
+/**
+ * B1: the film's motion grammar, as numbers.
+ *
+ * The outside review's first law, now a check the film must pass: no shot over 6 s; every still carries a slow
+ * camera move (Ken Burns), and no two stills in a row move the same way; the picture changes its register at
+ * least every 30 s (a card, a designed moment, a still after footage); and the film opens on its strongest
+ * dramatic moment, with a sound hit, before the title.
+ *
+ * Pure: the caller passes the finished timeline (and, when it has them, the captions and the sfx list).
+ */
+
+export const MOTION_TARGETS = Object.freeze({
+  /** No shot, footage or still, stays on screen longer than this. */
+  maxShotSeconds: 6,
+  /** A still is a shot too: this is the same law, named for the still. */
+  maxStillSeconds: 6,
+  /** Every still is moved: this is the share that must carry a camera move. */
+  stillMotionShare: 1,
+  /** The picture changes its register at least this often. */
+  patternBreakGapSeconds: 30,
+  /** The title lands by this second, after the cold open's strongest moment. */
+  titleBy: 40,
+  /** The strongest dramatic moment is on screen by this second. */
+  hookMomentBy: 20,
+});
+
+const MOVING = /^(push|pull|pan|tilt|drift|zoom|orbit)$/;
+const STRONG = /\b(?:died|dead|death|killed|kill\w*|collaps\w*|crash\w*|disaster|deadliest|largest|worst|first|never|nobody|none|no one|explo\w*|struck|trapped|buried|lost)\b/i;
+
+/** A shot that is a card of some kind (a designed moment, a title, kinetic type). @param {any} v */
+export function designed(v) {
+  return Boolean(v && (v.graphic || v.chart || v.map || v.counter || v.kinetic || v.split || v.moment || v.highlight));
+}
+
+/**
+ * The visual register of a shot: a card cuts differently from a picture, and a still cuts differently from footage.
+ * @param {any} v @returns {"card" | "still" | "footage"}
+ */
+export function shotRegister(v) {
+  if (!v) return "footage";
+  if (v.type === "card" || designed(v) || v.shotType === "title" || v.shotType === "kinetic-type") return "card";
+  if (v.still === true || v.shotType === "photo-2.5D" || v.shotType === "archive-photo") return "still";
+  return "footage";
+}
+
+/**
+ * Does this still carry a real camera move? The renderer only moves a still that has a `move` record
+ * (render/render-film.mjs), so the older `motion` label alone is a word, not movement. `hold` is not movement.
+ * @param {any} v
+ */
+export function stillHasMotion(v) {
+  const m = v?.move;
+  return Boolean(m && typeof m.kind === "string" && m.kind !== "hold" && (Number(m.amount) > 0 || MOVING.test(m.kind)));
+}
+
+/** The words spoken inside a shot's window. @param {{ start: number, end: number, text: string }[]} captions @param {number} start @param {number} end */
+function saidOver(captions, start, end) {
+  return (captions ?? [])
+    .filter((/** @type {{ start?: number, end?: number }} */ c) => Number(c.start) < end && Number(c.end) > start)
+    .map((/** @type {{ text?: string }} */ c) => String(c.text ?? ""))
+    .join(" ");
+}
+
+/** The strongest dramatic moment: a hard number or a loss word, spoken or printed, inside the window. @param {string} text */
+function isDramatic(text) {
+  return /\d/.test(text) || STRONG.test(text);
+}
+
+/**
+ * The film's motion numbers and the misses that stop it.
+ * @param {any[]} video the timeline's segments
+ * @param {{ captions?: { start: number, end: number, text: string }[], sfx?: { start?: number, kind?: string }[] }} [o]
+ * @returns {{
+ *   shots: number, durationSeconds: number,
+ *   longestShotSeconds: number | null, longestStillSeconds: number | null,
+ *   stills: number, stillsWithMotion: number, stillsWithMotionShare: number | null,
+ *   patternBreaks: number, patternBreaksPerMinute: number, maxPatternGapSeconds: number,
+ *   titleAt: number | null, titleHit: boolean,
+ *   coldOpen: { ok: boolean, momentAt: number | null, titleAt: number | null, titleHit: boolean },
+ *   ok: boolean, misses: string[],
+ * }}
+ */
+export function filmMotion(video = [], o = {}) {
+  const captions = o.captions ?? [];
+  const sfx = o.sfx ?? [];
+  const timed = [...(video ?? [])]
+    .filter((v) => v && Number.isFinite(Number(v.start)))
+    .sort((a, b) => Number(a.start) - Number(b.start));
+  const lengthOf = (/** @type {any} */ v, /** @type {any} */ next) => {
+    const end = Number.isFinite(Number(v.end)) ? Number(v.end) : Number(next?.start);
+    const d = end - Number(v.start);
+    return Number.isFinite(d) && d > 0 ? Math.round(d * 100) / 100 : 0;
+  };
+  const lengths = timed.map((v, i) => lengthOf(v, timed[i + 1])).filter((d) => d > 0);
+  const durationSeconds = Math.round((timed.reduce((m, v, i) => Math.max(m, Number(v.start) + lengthOf(v, timed[i + 1])), 0)) * 100) / 100;
+  if (!timed.length) {
+    return {
+      shots: 0, durationSeconds: 0, longestShotSeconds: null, longestStillSeconds: null,
+      stills: 0, stillsWithMotion: 0, stillsWithMotionShare: null,
+      patternBreaks: 0, patternBreaksPerMinute: 0, maxPatternGapSeconds: 0,
+      titleAt: null, titleHit: false,
+      coldOpen: { ok: false, momentAt: null, titleAt: null, titleHit: false },
+      ok: true, misses: [],
+    };
+  }
+
+  // A static the script wrote on purpose is not a flat still: the film keeps it (engine/src/pacing.mjs).
+  const stills = timed.filter((v) => v.still === true && !(v.move?.locked === true && v.move?.kind === "hold"));
+  const stillsWithMotion = stills.filter(stillHasMotion);
+  const stillsWithMotionShare = stills.length ? Math.round((stillsWithMotion.length / stills.length) * 1000) / 1000 : null;
+  const stillLengths = stills.map((v) => lengthOf(v, timed[timed.indexOf(v) + 1]));
+  const longestStillSeconds = stillLengths.length ? Math.max(...stillLengths) : null;
+  const longestShotSeconds = lengths.length ? Math.max(...lengths) : null;
+
+  // A pattern break is a cut that changes the register, lands on a designed moment, or carries a named transition.
+  const breaks = [];
+  for (let i = 1; i < timed.length; i += 1) {
+    const prev = timed[i - 1];
+    const v = timed[i];
+    const changed = shotRegister(prev) !== shotRegister(v);
+    const designedHere = designed(v) || v.type === "card";
+    const transition = typeof v.transition === "string" && /^(flash|whip|leak|glitch|zoom)$/i.test(v.transition);
+    if (changed || designedHere || transition) breaks.push(Number(v.start));
+  }
+  const edges = [0, ...breaks, durationSeconds];
+  let maxPatternGapSeconds = 0;
+  for (let i = 1; i < edges.length; i += 1) maxPatternGapSeconds = Math.max(maxPatternGapSeconds, edges[i] - edges[i - 1]);
+  maxPatternGapSeconds = Math.round(maxPatternGapSeconds * 100) / 100;
+  const patternBreaksPerMinute = durationSeconds > 0 ? Math.round((breaks.length / (durationSeconds / 60)) * 100) / 100 : 0;
+
+  // The cold open: the strongest moment, a sound hit, then the title.
+  const titleShot = timed.find((v) => v.shotType === "title" || v.chapterTitle);
+  const titleAt = titleShot ? Math.round(Number(titleShot.start) * 100) / 100 : null;
+  const hits = sfx.filter((s) => String(s?.kind ?? "").toLowerCase() === "hit").map((s) => Number(s.start)).filter((n) => Number.isFinite(n));
+  const titleHit = titleAt !== null && hits.some((t) => t <= titleAt + 0.5 && t >= titleAt - 2.5);
+  const momentShot = timed.find((v, i) => Number(v.start) < MOTION_TARGETS.hookMomentBy && isDramatic(`${v.text ?? ""} ${saidOver(captions, Number(v.start), Number(v.start) + lengthOf(v, timed[i + 1]))}`));
+  const momentAt = momentShot ? Math.round(Number(momentShot.start) * 100) / 100 : null;
+  const coldOpenOk = momentAt !== null && titleAt !== null && titleAt <= MOTION_TARGETS.titleBy && (titleHit || hits.length === 0) && titleAt >= momentAt;
+
+  /** @type {string[]} */
+  const misses = [];
+  const r2 = (/** @type {number} */ n) => Math.round(n * 100) / 100;
+  if (longestShotSeconds !== null && longestShotSeconds > MOTION_TARGETS.maxShotSeconds) misses.push(`longest shot: ${r2(longestShotSeconds)} s (must be at most ${MOTION_TARGETS.maxShotSeconds} s)`);
+  if (longestStillSeconds !== null && longestStillSeconds > MOTION_TARGETS.maxStillSeconds) misses.push(`longest still: ${r2(longestStillSeconds)} s (must be at most ${MOTION_TARGETS.maxStillSeconds} s)`);
+  if (stills.length && stillsWithMotion.length < stills.length) misses.push(`stills without motion: ${stills.length - stillsWithMotion.length} of ${stills.length} (every still gets its own Ken Burns move)`);
+  if (maxPatternGapSeconds > MOTION_TARGETS.patternBreakGapSeconds) misses.push(`no pattern break for ${r2(maxPatternGapSeconds)} s (a break at least every ${MOTION_TARGETS.patternBreakGapSeconds} s)`);
+  if (momentAt === null) misses.push(`cold open: no dramatic moment (a hard number or a loss word) in the first ${MOTION_TARGETS.hookMomentBy} s`);
+  if (titleAt === null) misses.push(`cold open: no title at all`);
+  else if (titleAt > MOTION_TARGETS.titleBy) misses.push(`cold open: the title lands at ${r2(titleAt)} s (by ${MOTION_TARGETS.titleBy} s)`);
+  else if (momentAt !== null && titleAt < momentAt) misses.push(`cold open: the title at ${r2(titleAt)} s comes before the strongest moment at ${r2(momentAt)} s`);
+  if (titleAt !== null && hits.length && !titleHit) misses.push(`cold open: no sound hit on the title at ${r2(titleAt)} s`);
+
+  return {
+    shots: timed.length,
+    durationSeconds,
+    longestShotSeconds,
+    longestStillSeconds,
+    stills: stills.length,
+    stillsWithMotion: stillsWithMotion.length,
+    stillsWithMotionShare,
+    patternBreaks: breaks.length,
+    patternBreaksPerMinute,
+    maxPatternGapSeconds,
+    titleAt,
+    titleHit,
+    coldOpen: { ok: coldOpenOk, momentAt, titleAt, titleHit },
+    ok: misses.length === 0,
+    misses,
+  };
+}
+
+/** The misses as one English and one Bengali line, for the gate. @param {ReturnType<typeof filmMotion>} m */
+export function motionMessage(m) {
+  const en = m.ok
+    ? `Motion: ${m.shots} shots, longest still ${m.longestStillSeconds ?? "-"} s, ${m.stillsWithMotion}/${m.stills} stills move, a pattern break every ${m.maxPatternGapSeconds} s, title at ${m.titleAt ?? "-"} s.`
+    : `Motion: the film is held. ${m.misses.join("; ")}.`;
+  const bn = m.ok
+    ? `মোশন: ${m.shots} শট, দীর্ঘতম স্থির ${m.longestStillSeconds ?? "-"} সেকেন্ড, ${m.stills}-এর ${m.stillsWithMotion} স্থিরে ক্যামেরা নড়ে, প্রতি ${m.maxPatternGapSeconds} সেকেন্ডে প্যাটার্ন বদল, টাইটেল ${m.titleAt ?? "-"} সেকেন্ডে।`
+    : `মোশন: ফিল্মটি আটকে দেওয়া হলো। ${m.misses.map((x) => x.replace(/cold open/g, "কোল্ড ওপেন").replace(/longest shot/g, "দীর্ঘতম শট").replace(/longest still/g, "দীর্ঘতম স্থির")).join("; ")}।`;
+  return `${en}\n${bn}`;
+}
