@@ -125,19 +125,21 @@ async function harvestCommons(topic, o, stats) {
    *   the albums of everyone connected to the event (a marine biologist's fish, a meeting expo), and
    *   only a member whose own record names the event is the event.
    */
+  /** Why a Commons file was refused, kept for the log: which event pictures a rule turns away (D1: Hyatt had 154 candidates and kept 4). */
+  const sample = (/** @type {string} */ kind, /** @type {any} */ page, /** @type {string} */ detail) => { (stats.samples ??= []).push({ kind, title: String(page?.title ?? "").replace(/^File:/, "").slice(0, 90), detail: String(detail ?? "").slice(0, 60) }); };
   const take = (page, requireMatch = false) => {
     const info = page?.imageinfo?.[0];
     if (!info || !info.url) return;
     if (seenTitle.has(page.title)) return;
     const meta = info.extmetadata ?? {};
     const lic = commonsLicence(meta);
-    if (!lic) { stats.refusedLicence += 1; return; }
+    if (!lic) { stats.refusedLicence += 1; sample("licence", page, stripTags(meta.LicenseShortName?.value) || stripTags(meta.UsageTerms?.value)); return; }
     const mime = String(info.mime ?? "");
     const isVideo = mime.startsWith("video/");
     const isImage = mime.startsWith("image/") && !/svg|tiff?$/.test(mime);
     if (!isVideo && !isImage) { stats.refusedKind += 1; return; }
     const ownText = `${String(page.title ?? "")} ${stripTags(meta.ObjectName?.value)} ${stripTags(meta.ImageDescription?.value)} ${stripTags(meta.Categories?.value)}`.toLowerCase();
-    if (requireMatch && !strongNames.some((n) => ownText.includes(n))) { stats.refusedUnrelated += 1; return; }
+    if (requireMatch && !strongNames.some((n) => ownText.includes(n))) { stats.refusedUnrelated += 1; sample("unrelated", page, "category member that does not name the event"); return; }
     // W10d: a file whose own words name another city or state than the topic's (the Hyatt in Columbus) is not this event.
     if (wrongPlace({ title: String(page.title ?? ""), caption: stripTags(meta.ImageDescription?.value), description: stripTags(meta.ObjectName?.value) }, `${topic.title} ${topic.place ?? ""}`).wrong) { stats.refusedUnrelated += 1; return; }
     const title = stripTags(meta.ObjectName?.value) || String(page.title ?? "").replace(/^File:/, "").replace(/\.[a-z0-9]+$/i, "").replace(/_/g, " ");
@@ -151,7 +153,7 @@ async function harvestCommons(topic, o, stats) {
     const height = Number(info.height) || 0;
     const yearGuess = (/\b(1[5-9]\d\d|20[0-2]\d)\b/.exec(stripTags(meta.DateTimeOriginal?.value)) ?? [])[1] ?? "";
     const archiveSmall = !isVideo && width < MIN_PHOTO_WIDTH && archiveSmallFor(yearGuess, width);
-    if (isVideo ? height < MIN_VIDEO_HEIGHT : width < MIN_PHOTO_WIDTH && !archiveSmall) { stats.refusedSmall += 1; return; }
+    if (isVideo ? height < MIN_VIDEO_HEIGHT : width < MIN_PHOTO_WIDTH && !archiveSmall) { stats.refusedSmall += 1; sample("small", page, `${width}x${height}`); return; }
     // The photo is taken at 1920 px wide (a 4K original is not needed for a 1080p film and costs
     // requests and disk); a smaller original stays its own size. The width kept is the width served.
     const thumb = isImage ? (width > MAX_PICTURE_WIDTH && info.thumburl ? String(info.thumburl).split("?")[0] : commonsThumbUrl(String(info.url))) : null;
@@ -1410,6 +1412,7 @@ async function main() {
     console.log(`  resized ${stats.resized} oversized pictures to <= ${MAX_PICTURE_WIDTH} px`);
     console.log(`  kept by source: ${Object.entries(manifest.assets.reduce((m, a) => ({ ...m, [a.source]: (m[a.source] ?? 0) + 1 }), {})).map(([k, v]) => `${k} ${v}`).join(", ") || "none"}`);
     console.log(`  refused: ${stats.refusedLicence} licence, ${stats.refusedSmall} small, ${stats.refusedDuplicate} duplicate, ${stats.refusedLogo} logo, ${stats.refusedSize} oversized, ${stats.refusedNotPicture} not a picture, ${stats.refusedUnrelated} unrelated`);
+    for (const x of (stats.samples ?? []).filter((/** @type {any} */ y) => y.kind !== "unrelated").slice(0, 25)) console.log(`    refused ${x.kind}: ${x.title} (${x.detail})`);
     for (const e of manifest.errors) console.log(`  ! ${e}`);
   }
   if (o.upload) await upload(o, built);
