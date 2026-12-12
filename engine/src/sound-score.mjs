@@ -114,9 +114,47 @@ export function effectsSayWords(sounds, words) {
 }
 
 /**
- * C2's story card: four acts, a music bed that changes with each, a held breath before the collapse and a hit in it,
- * and effects only where the words say them. Pure; the renderer passes what it cut.
- * @param {{ durationSeconds?: number, video?: any[], sfx?: any[], music?: any[], moments?: any[], words?: any[], musicBeds?: number }} t
+ * Select the cue that actually covers the largest share of each act.
+ * The renderer passes only cues whose audio files were found and loaded.
+ * @param {{ id: string, start: number, end: number }[]} acts
+ * @param {{ cue?: string, start: number, end: number }[]} music
+ */
+export function actBedAssignments(acts, music) {
+  return (acts ?? []).map((act) => {
+    /** @type {Map<string, number>} */
+    const covered = new Map();
+    for (const cue of music ?? []) {
+      const id = String(cue?.cue ?? "").trim();
+      const start = Number(cue?.start), end = Number(cue?.end);
+      if (!id || !Number.isFinite(start) || !Number.isFinite(end) || end <= start) continue;
+      const overlap = Math.max(0, Math.min(Number(act.end), end) - Math.max(Number(act.start), start));
+      if (overlap > 0) covered.set(id, (covered.get(id) ?? 0) + overlap);
+    }
+    const best = [...covered.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0];
+    return { act: String(act.id), cue: best?.[0] ?? null, coverageSeconds: best ? round3(best[1]) : 0 };
+  });
+}
+
+/** Count act beds only when the dominant, actually loaded cue changes between acts. */
+export function countActBedChanges(assignments) {
+  let count = 0;
+  let previous = null;
+  for (const assignment of assignments ?? []) {
+    const cue = assignment?.cue ?? null;
+    if (!cue) {
+      previous = null;
+      continue;
+    }
+    if (cue !== previous) count += 1;
+    previous = cue;
+  }
+  return count;
+}
+
+/**
+ * C2's story card: four acts, an actually loaded music cue that changes with each act, a held breath before the collapse
+ * and a hit in it, and effects only where the words say them. Pure; the renderer passes its loaded cue list.
+ * @param {{ durationSeconds?: number, video?: any[], sfx?: any[], music?: any[], moments?: any[], words?: any[] }} t
  */
 export function soundStory(t) {
   const acts = filmActs(t);
@@ -126,7 +164,8 @@ export function soundStory(t) {
   // The music leaves for the held breath: a cue change or a hole the mix plan opens. The renderer reports its beds.
   const silence = at === null ? null : Math.min(SOUND_STORY.silence, Math.max(0, at));
   const impact = at === null ? null : sounds.find((s) => (s.token === "AUTO-IMPACT" || s.token === "AUTO-BOOM") && Number(s.start) >= at - 0.25 && Number(s.start) <= at + 0.75) ?? null;
-  const beds = Number(t.musicBeds) || new Set((t.music ?? []).map((m) => String(m.cue ?? ""))).size;
+  const bedAssignments = actBedAssignments(acts, t.music ?? []);
+  const beds = countActBedChanges(bedAssignments);
   const unjustified = effectsSayWords(t.sfx ?? [], t.words ?? []);
   const problems = [];
   if (acts.length < SOUND_STORY.acts.length) problems.push("the film has no four acts");
@@ -145,6 +184,7 @@ export function soundStory(t) {
     silenceSeconds: silence,
     impact: Boolean(impact),
     beds,
+    bedAssignments,
     unjustified,
     problems,
     ok: problems.length === 0,
