@@ -602,6 +602,7 @@ jobs:
           fi
       - name: Send the film to the studio (private)
         timeout-minutes: 30
+        id: deliver
         run: |
           echo deliver > .stage
           if [ "${{ steps.gate.outputs.passed }}" = yes ]; then
@@ -741,6 +742,12 @@ jobs:
           stage=$(cat .stage 2>/dev/null || echo render)
           why=$( (grep -h '^BLOCK:' step.log 2>/dev/null || tail -n 3 step.log 2>/dev/null) | head -n 3 | tr '\n' ' ' | cut -c1-300)
           node render/voice-runner.mjs progress --stage "$stage" --error "The film machine stopped at stage $stage${why:+: $why}. If no reason is given, a step passed its time limit. Details: $RUN_URL" || true
+      - name: The quality verdict of this run (a delivered draft fails the run)
+        timeout-minutes: 5
+        if: success() && steps.gate.outputs.passed == 'no' && steps.deliver.outcome == 'success'
+        run: |
+          why=$( (grep -h '^BLOCK:' step.log 2>/dev/null || tail -n 3 step.log 2>/dev/null) | head -n 3 | tr '\n' ' ' | cut -c1-300)
+          node render/quality-verdict.mjs --gate "${{ steps.gate.outputs.passed }}" --delivered "${{ steps.deliver.outcome }}" --why "$why"
       - uses: actions/upload-artifact@v4
         timeout-minutes: 30
         if: always()
