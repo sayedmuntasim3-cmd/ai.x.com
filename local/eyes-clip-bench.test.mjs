@@ -43,6 +43,16 @@ test("grouped CV never tests a picture with a threshold trained on the same pict
   }
 });
 
+test("unread pairs are not counted as correct no answers", () => {
+  const rows = [
+    { truth: true, score: null },
+    { truth: false, score: null },
+  ];
+  const result = measure(rows, () => false);
+  assert.equal(result.unread, 2);
+  assert.equal(result.accuracyPct, 0, "unread is not evidence of a correct no");
+});
+
 test("unread images are not accepted as verified yes", () => {
   const rows = [
     { truth: true, score: null },
