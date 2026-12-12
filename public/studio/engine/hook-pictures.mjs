@@ -1,3 +1,5 @@
+import { isDesignedMoment } from "./split-shots.mjs";
+
 /**
  * Hook picture floor (W6, with W13's photo-poor ladder): the first 30 seconds are never a wall of cards, even in a photo-poor film.
  *
@@ -16,7 +18,8 @@ const r3 = (/** @type {number} */ n) => Math.round(n * 1000) / 1000;
 /** A shot the viewer reads rather than looks at. @param {any} v */
 export function isCardShot(v) {
   if (!v || v.type === "black") return false;
-  if (v.type === "card") return true;
+  // A designed moment (mechanism, map, chart, number, document) is already visual; only plain reading cards need replacement.
+  if (v.type === "card") return !isDesignedMoment(v);
   return !v.url && Boolean(v.text || v.kinetic || v.graphic || v.counter || v.chart);
 }
 
