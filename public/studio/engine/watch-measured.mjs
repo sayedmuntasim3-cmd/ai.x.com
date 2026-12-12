@@ -1,7 +1,7 @@
 /** Written by local/youtube-watch.mjs (daily). Gemini watched n films; targets apply from 20 on (hook anatomy: from 10 hook records). Do not edit by hand. */
 export const WATCH_MEASURED = Object.freeze({
   "n": 28,
-  "updated": "2026-12-11",
+  "updated": "2026-12-12",
   "targets": {
     "shotSeconds": [
       4.1,
@@ -50,7 +50,7 @@ export const WATCH_MEASURED = Object.freeze({
     "lastRevealAtFraction": 0.7136042697984832
   },
   "hook": {
-    "n": 17,
+    "n": 29,
     "targets": {
       "windows": [
         {
@@ -58,14 +58,14 @@ export const WATCH_MEASURED = Object.freeze({
           "from": 0,
           "to": 5,
           "visual": "real-footage",
-          "share": 0.35
+          "share": 0.41
         },
         {
           "id": "w1",
           "from": 5,
           "to": 15,
           "visual": "real-footage",
-          "share": 0.24
+          "share": 0.28
         },
         {
           "id": "w2",
@@ -78,40 +78,39 @@ export const WATCH_MEASURED = Object.freeze({
           "id": "w3",
           "from": 30,
           "to": 60,
-          "visual": "stock",
-          "share": 0.41
+          "visual": "real-footage",
+          "share": 0.31
         }
       ],
       "cutsFirst30": {
         "lo": 3,
         "median": 6,
-        "hi": 6
+        "hi": 9
       },
       "musicBySec": 1,
-      "sfxBySec": 2,
-      "realFootageBySec": 0,
-      "promisePaidBySec": 9,
-      "rehookBySec": 25,
-      "coldOpenClimaxShare": 0.41
+      "realFootageBySec": 1,
+      "promisePaidBySec": 12,
+      "rehookBySec": 29,
+      "coldOpenClimaxShare": 0.38
     },
     "summary": {
-      "n": 17,
+      "n": 29,
       "windows": [
         {
           "id": "w0",
           "from": 0,
           "to": 5,
           "visual": "real-footage",
-          "share": 0.35,
+          "share": 0.41,
           "mix": {
-            "real-footage": 0.35,
-            "title-card": 0.18,
-            "climax-cold-open": 0.12,
-            "other": 0.12,
-            "diagram-animation": 0.06,
-            "stock": 0.06,
-            "talking-head": 0.06,
-            "text-card": 0.06
+            "real-footage": 0.41,
+            "title-card": 0.17,
+            "other": 0.14,
+            "climax-cold-open": 0.07,
+            "diagram-animation": 0.07,
+            "stock": 0.07,
+            "talking-head": 0.03,
+            "text-card": 0.03
           }
         },
         {
@@ -119,15 +118,16 @@ export const WATCH_MEASURED = Object.freeze({
           "from": 5,
           "to": 15,
           "visual": "real-footage",
-          "share": 0.24,
+          "share": 0.28,
           "mix": {
-            "real-footage": 0.24,
-            "diagram-animation": 0.18,
-            "stock": 0.18,
-            "climax-cold-open": 0.12,
-            "other": 0.12,
-            "talking-head": 0.12,
-            "text-card": 0.06
+            "real-footage": 0.28,
+            "talking-head": 0.17,
+            "diagram-animation": 0.14,
+            "other": 0.14,
+            "stock": 0.14,
+            "climax-cold-open": 0.07,
+            "text-card": 0.03,
+            "title-card": 0.03
           }
         },
         {
@@ -138,63 +138,87 @@ export const WATCH_MEASURED = Object.freeze({
           "share": 0.41,
           "mix": {
             "real-footage": 0.41,
-            "stock": 0.24,
-            "diagram-animation": 0.12,
-            "other": 0.12,
-            "text-card": 0.12
+            "stock": 0.17,
+            "diagram-animation": 0.14,
+            "other": 0.1,
+            "text-card": 0.07,
+            "title-card": 0.07,
+            "map": 0.03
           }
         },
         {
           "id": "w3",
           "from": 30,
           "to": 60,
-          "visual": "stock",
-          "share": 0.41,
+          "visual": "real-footage",
+          "share": 0.31,
           "mix": {
-            "stock": 0.41,
-            "real-footage": 0.18,
-            "diagram-animation": 0.12,
-            "other": 0.12,
-            "climax-cold-open": 0.06,
-            "map": 0.06,
-            "talking-head": 0.06
+            "real-footage": 0.31,
+            "stock": 0.28,
+            "map": 0.14,
+            "diagram-animation": 0.1,
+            "other": 0.07,
+            "talking-head": 0.07,
+            "climax-cold-open": 0.03
           }
         }
       ],
-      "coldOpenClimaxShare": 0.41,
+      "coldOpenClimaxShare": 0.38,
       "cutsFirst30": {
         "p25": 3,
         "median": 6,
-        "p75": 6
+        "p75": 9
       },
       "at": {
         "musicStartsAtSec": {
           "median": 1,
-          "found": 0.94
+          "found": 0.97
         },
         "firstSfxAtSec": {
-          "median": 2,
-          "found": 0.53
+          "median": 1.5,
+          "found": 0.48
         },
         "firstMapAtSec": {
-          "median": 28.5,
-          "found": 0.35
+          "median": 28,
+          "found": 0.45
         },
         "firstRealFootageAtSec": {
-          "median": 0,
-          "found": 0.88
+          "median": 1,
+          "found": 0.93
         },
         "titlePromisePaidAtSec": {
-          "median": 9,
-          "found": 0.88
+          "median": 12,
+          "found": 0.86
         },
         "firstRehookAtSec": {
-          "median": 24.5,
-          "found": 0.94
+          "median": 28.5,
+          "found": 0.97
         }
       }
     },
     "best": [
+      {
+        "videoId": "_m6SEKNgxno",
+        "score": 3.82,
+        "coldOpenIsClimax": true,
+        "cutsFirst30": 11,
+        "titlePromisePaidAtSec": 21,
+        "firstRehookAtSec": 15,
+        "musicStartsAtSec": 0,
+        "opens": "A cinematic shot of a crashed airplane in a field at sunrise.",
+        "first60": "A large map model demonstrates how RAF command centers tracked incoming raids."
+      },
+      {
+        "videoId": "lkikVAcRjNk",
+        "score": 3.7,
+        "coldOpenIsClimax": true,
+        "cutsFirst30": 11,
+        "titlePromisePaidAtSec": 22,
+        "firstRehookAtSec": 21,
+        "musicStartsAtSec": 0,
+        "opens": "A man in a hospital bed with an oxygen tube is shown with the text 'decomposed' and 'alive'.",
+        "first60": "Satellite views and maps introduce the Tokaimura nuclear fuel reprocessing plant in Japan."
+      },
       {
         "videoId": "ZOGf4LTB118",
         "score": 3.58,
@@ -207,6 +231,17 @@ export const WATCH_MEASURED = Object.freeze({
         "first60": "An aerial map of the city is shown with a highlighted blue line representing the river."
       },
       {
+        "videoId": "wk6Qr6OO5Xo",
+        "score": 3.48,
+        "coldOpenIsClimax": true,
+        "cutsFirst30": 6,
+        "titlePromisePaidAtSec": 1,
+        "firstRehookAtSec": 29,
+        "musicStartsAtSec": 1,
+        "opens": "An A-10 Thunderbolt aircraft flies in the sky.",
+        "first60": "A map illustrates the Fulda Gap strategy in Germany."
+      },
+      {
         "videoId": "SUdHzKRiBX8",
         "score": 3.23,
         "coldOpenIsClimax": true,
@@ -216,39 +251,6 @@ export const WATCH_MEASURED = Object.freeze({
         "musicStartsAtSec": 0,
         "opens": "A close-up shot of a burnt and damaged military truck with smoke rising from it.",
         "first60": "Archive footage of tanks, artillery, and soldiers in combat during historical conflicts."
-      },
-      {
-        "videoId": "XcMy2QIYR34",
-        "score": 3,
-        "coldOpenIsClimax": true,
-        "cutsFirst30": 8,
-        "titlePromisePaidAtSec": 6,
-        "firstRehookAtSec": 48,
-        "musicStartsAtSec": 16,
-        "opens": "The date and timestamp appear on a black screen alongside an audio recording of a 999 call reporting a fire in Flat 16.",
-        "first60": "Archival imagery is shown as the narrator explains how the Field Marshal's name would later become synonymous with high-rise disaster."
-      },
-      {
-        "videoId": "1lCOgFPtaZ4",
-        "score": 2.88,
-        "coldOpenIsClimax": false,
-        "cutsFirst30": 11,
-        "titlePromisePaidAtSec": 16,
-        "firstRehookAtSec": 16,
-        "musicStartsAtSec": 0,
-        "opens": "An F-35 jet on the runway with a pilot talking about the aircraft's incredible maneuverability.",
-        "first60": "A comprehensive overview of the F-35B's advanced stealth features, helmet display technology, and vertical flight capabilities."
-      },
-      {
-        "videoId": "cZINeaDjisY",
-        "score": 2.83,
-        "coldOpenIsClimax": true,
-        "cutsFirst30": 6,
-        "titlePromisePaidAtSec": 23,
-        "firstRehookAtSec": 30,
-        "musicStartsAtSec": 17,
-        "opens": "The host speaks to the camera about a previous video on concrete.",
-        "first60": "The host explains the mechanics of materials and different types of stress."
       }
     ]
   }

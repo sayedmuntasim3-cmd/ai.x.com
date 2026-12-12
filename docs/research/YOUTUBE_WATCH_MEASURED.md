@@ -52,36 +52,36 @@ Targets in force: ```{"shotSeconds":[4.1,6.8],"graphicsShare":[0.29,0.56],"hookB
 | zRM2AnwNY20 | 29 min | 143 | 7.3 | 3s | 28s | 45% | 2 |
 
 
-## Hook anatomy: the first 60 seconds [measured in 17 films]
+## Hook anatomy: the first 60 seconds [measured in 29 films]
 
 Gemini watched only the first 75 s of each film, once (cached under research/youtube-hook/). Targets apply from 10 films on; they feed `engine/src/film-recipe.mjs`, the one recipe the planner and the judge share.
 
 | On screen at | Most common [measured] | Share of films |
 |---|---|---|
-| 0-5 s | real-footage | 35% |
-| 5-15 s | real-footage | 24% |
+| 0-5 s | real-footage | 41% |
+| 5-15 s | real-footage | 28% |
 | 15-30 s | real-footage | 41% |
-| 30-60 s | stock | 41% |
+| 30-60 s | real-footage | 31% |
 
 | Moment [measured] | Median |
 |---|---|
-| Opens on the film's own climax (cold open) | 41% of films |
-| Picture cuts in the first 30 s (25th / median / 75th) | 3 / 6 / 6 |
-| Music first heard | 1 s (in 94% of films) |
-| First sound effect | 2 s (in 53% of films) |
-| First map, diagram or animation | 28.5 s (in 35% of films) |
-| First real footage | 0 s (in 88% of films) |
-| The title's promise first paid | 9 s (in 88% of films) |
-| First re-hook | 24.5 s (in 94% of films) |
+| Opens on the film's own climax (cold open) | 38% of films |
+| Picture cuts in the first 30 s (25th / median / 75th) | 3 / 6 / 9 |
+| Music first heard | 1 s (in 97% of films) |
+| First sound effect | 1.5 s (in 48% of films) |
+| First map, diagram or animation | 28 s (in 45% of films) |
+| First real footage | 1 s (in 93% of films) |
+| The title's promise first paid | 12 s (in 86% of films) |
+| First re-hook | 28.5 s (in 97% of films) |
 
-Hook targets in force: ```{"windows":[{"id":"w0","from":0,"to":5,"visual":"real-footage","share":0.35},{"id":"w1","from":5,"to":15,"visual":"real-footage","share":0.24},{"id":"w2","from":15,"to":30,"visual":"real-footage","share":0.41},{"id":"w3","from":30,"to":60,"visual":"stock","share":0.41}],"cutsFirst30":{"lo":3,"median":6,"hi":6},"musicBySec":1,"sfxBySec":2,"realFootageBySec":0,"promisePaidBySec":9,"rehookBySec":25,"coldOpenClimaxShare":0.41}```
+Hook targets in force: ```{"windows":[{"id":"w0","from":0,"to":5,"visual":"real-footage","share":0.41},{"id":"w1","from":5,"to":15,"visual":"real-footage","share":0.28},{"id":"w2","from":15,"to":30,"visual":"real-footage","share":0.41},{"id":"w3","from":30,"to":60,"visual":"real-footage","share":0.31}],"cutsFirst30":{"lo":3,"median":6,"hi":9},"musicBySec":1,"realFootageBySec":1,"promisePaidBySec":12,"rehookBySec":29,"coldOpenClimaxShare":0.38}```
 
 ### The 5 best hooks (my ranking: opens on the climax, cuts fast, pays the title early, re-hooks inside the minute, music early)
 
 | Video id | Score | Cold open on climax | Cuts in 30 s | Title paid at | Re-hook at | Music at | Opens with |
 |---|---|---|---|---|---|---|---|
+| _m6SEKNgxno | 3.82 | yes | 11 | 21 s | 15 s | 0 s | A cinematic shot of a crashed airplane in a field at sunrise. |
+| lkikVAcRjNk | 3.7 | yes | 11 | 22 s | 21 s | 0 s | A man in a hospital bed with an oxygen tube is shown with the text 'decomposed' and 'alive'. |
 | ZOGf4LTB118 | 3.58 | yes | 3 | 0 s | 9 s | 1 s | The video opens with a shot of a collapsed apartment building. |
+| wk6Qr6OO5Xo | 3.48 | yes | 6 | 1 s | 29 s | 1 s | An A-10 Thunderbolt aircraft flies in the sky. |
 | SUdHzKRiBX8 | 3.23 | yes | 11 | - s | 11 s | 0 s | A close-up shot of a burnt and damaged military truck with smoke rising from it. |
-| XcMy2QIYR34 | 3 | yes | 8 | 6 s | 48 s | 16 s | The date and timestamp appear on a black screen alongside an audio recording of a 999 call reporting a fire in Flat 16. |
-| 1lCOgFPtaZ4 | 2.88 | no | 11 | 16 s | 16 s | 0 s | An F-35 jet on the runway with a pilot talking about the aircraft's incredible maneuverability. |
-| cZINeaDjisY | 2.83 | yes | 6 | 23 s | 30 s | 17 s | The host speaks to the camera about a previous video on concrete. |
