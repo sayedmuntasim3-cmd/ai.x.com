@@ -154,28 +154,28 @@ test("the Arabic is written large for a short ayah and smaller for a long one, w
 
 test("word-by-word Quran highlight uses only confident aligned times; missing or weak times stay whole", () => {
   const surah = 112, ayah = 1;
-  const spoken = ayahOnScreen(uthmani[ayahOffset(surah, ayah)], surah, ayah).split(/\\s+/).filter(Boolean);
+  const spoken = ayahOnScreen(uthmani[ayahOffset(surah, ayah)], surah, ayah).split(/\s+/).filter(Boolean);
   const words = spoken.map((_, i) => ({ start: 3.2 + i * 0.6, end: 3.7 + i * 0.6, score: 0.92 }));
   const scene = { kind: "ayah", surah, ayah, start: 0, end: 6, spokenStart: 3.2, spokenEnd: 5.4, endSure: true, words };
   assert.equal(wordTimesConfident(scene), true);
   const texts = { uthmani, simple: [], pickthall: [] };
   const options = { format: FORMATS["1080p"], total: 15, translation: "none", highlight: "word" };
   const ass = filmText({ scenes: [scene] }, uthmani, surahNames, options, texts);
-  const dialogue = ass.split("\\n").find((line) => line.startsWith("Dialogue:") && line.includes(",Ayah,,"));
+  const dialogue = ass.split("\n").find((line) => line.startsWith("Dialogue:") && line.includes(",Ayah,,"));
   assert.ok(dialogue, "the ayah line is rendered");
-  assert.equal((dialogue.match(/\\\\kf\\d+/g) ?? []).length, spoken.length, "one karaoke timing tag per spoken word");
+  assert.equal((dialogue.match(/\\kf\d+/g) ?? []).length, spoken.length, "one karaoke timing tag per spoken word");
 
   const noWords = { ...scene, words: undefined };
   assert.equal(wordTimesConfident(noWords), false);
   const plain = filmText({ scenes: [noWords] }, uthmani, surahNames, options, texts);
-  const plainDialogue = plain.split("\\n").find((line) => line.startsWith("Dialogue:") && line.includes(",Ayah,,"));
+  const plainDialogue = plain.split("\n").find((line) => line.startsWith("Dialogue:") && line.includes(",Ayah,,"));
   assert.ok(plainDialogue);
   assert.doesNotMatch(plainDialogue, /\\\\kf\\d+/);
 
   const weak = { ...scene, words: words.map((w) => ({ ...w, score: 0.3 })) };
   assert.equal(wordTimesConfident(weak), false);
   const weakAss = filmText({ scenes: [weak] }, uthmani, surahNames, options, texts);
-  const weakDialogue = weakAss.split("\\n").find((line) => line.startsWith("Dialogue:") && line.includes(",Ayah,,"));
+  const weakDialogue = weakAss.split("\n").find((line) => line.startsWith("Dialogue:") && line.includes(",Ayah,,"));
   assert.ok(weakDialogue);
   assert.doesNotMatch(weakDialogue, /\\\\kf\\d+/);
 });
