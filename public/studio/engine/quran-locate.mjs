@@ -886,7 +886,7 @@ export function locateRecitation(o) {
       const share = Math.min(1, a.matchedWords / Math.max(1, a.ayahWords));
       const alignedAyah = alignedByKey.get(key);
       const words = alignedAyah?.words?.filter((w) => Number.isFinite(w.start) && Number.isFinite(w.end));
-      return { surah: a.surah, ayah: a.ayah, start: snapped[k].start, end: snapped[k].end, timing: /** @type {"recognized"} */ ("recognized"), onPause: snapped[k].onPause, joined: !snapped[k].onPause, confidence: r3(share * a.confidence), sure: snapped[k].onPause && share >= GATE.sureHeard, repeat, heardShare: r3(share), ...(words?.length ? { words } : {});
+      return { surah: a.surah, ayah: a.ayah, start: snapped[k].start, end: snapped[k].end, timing: /** @type {"recognized"} */ ("recognized"), onPause: snapped[k].onPause, joined: !snapped[k].onPause, confidence: r3(share * a.confidence), sure: snapped[k].onPause && share >= GATE.sureHeard, repeat, heardShare: r3(share), ...(words?.length ? { words } : {}) };
     });
     out.other = [...out.other, ...otherSpeech(words, match)];
     for (const x of out.other) if (x.type === "takbir" && x.start !== null && x.end !== null) out.markers.push({ type: "takbir", start: r3(x.start), end: r3(x.end), timing: "recognized" });
