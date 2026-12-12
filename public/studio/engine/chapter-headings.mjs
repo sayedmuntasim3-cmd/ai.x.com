@@ -54,14 +54,28 @@ export function headingFallback(text, o = {}) {
   }
   // 2. otherwise the strongest words in order: capitalised (not sentence-first), numbers, long words
   if (pick.length < 2) {
-    const strong = ws.map((w, i) => ({ w, i, s: (/^\d/.test(w) ? 3 : 0) + (i > 0 && /^[A-Z]/.test(w) ? 3 : 0) + (STOP.has(w.toLowerCase()) ? -9 : 0) + Math.min(w.length, 9) / 4 })).filter((x) => x.s > 0);
-    const seen = new Set();
-    pick = strong.filter((x) => !seen.has(x.w.toLowerCase()) && seen.add(x.w.toLowerCase())).sort((a, b) => b.s - a.s).slice(0, 4).sort((a, b) => a.i - b.i).map((x) => x.w);
+    // A heading is ONE phrase the part says, not strong words picked from all over it ("Fourth Walkway Directly Second"):
+    // the best run of 2-4 neighbouring content words (a stop word, a number-only word or an -ly adverb ends a run).
+    const score = (/** @type {string} */ w, /** @type {number} */ i) => (/^\d/.test(w) ? 2.5 : 0) + (i > 0 && /^[A-Z]/.test(w) ? 3 : 0) + Math.min(w.length, 9) / 4 - (/ly$/i.test(w) && w.length > 4 ? 4 : 0);
+    // a phrase neither starts nor ends on a verb: "Investigators Believe", "40 People Stood" are not headings
+    const verbish = (/** @type {string} */ w) => /^[a-z]/.test(w) && (/(ed|ing)$/i.test(w) || /^(sat|stood|said|found|believe|believes|made|took|came|went|had|began|fell|ran|saw|knew|told|got|gave|held|kept|left|put|set|thought|felt|became|show|shows|showed|says|say)$/i.test(w));
+    const content = (/** @type {string} */ w) => !STOP.has(w.toLowerCase()) && !/^(later|else|someone|everyone|anyone|nobody|something|everything|really|actually|already|again|soon|then)$/i.test(w) && !(/ly$/i.test(w) && w.length > 4);
+    /** @type {{ at: number, ws: string[], s: number }[]} */
+    const runs = [];
+    for (let i = 0; i < ws.length; i++) {
+      if (!content(ws[i])) continue;
+      let j = i;
+      while (j < ws.length && content(ws[j])) j++;
+      for (let len = 2; len <= 4; len++) for (let a = i; a + len <= j; a++) runs.push({ at: a, ws: ws.slice(a, a + len), s: ws.slice(a, a + len).reduce((n, w, k) => n + score(w, a + k), 0) / Math.sqrt(len) });
+      i = j;
+    }
+    const best = runs.filter((r) => !/^\d+$/.test(r.ws.join("")) && !verbish(r.ws[0]) && !verbish(r.ws[r.ws.length - 1])).sort((a, b) => b.s - a.s || a.at - b.at)[0];
+    if (best) pick = best.ws;
   }
   if (pick.length < 2) pick = [...pick, ...words(o.topic ?? "").filter((w) => !STOP.has(w.toLowerCase())).slice(0, 2)];
   let out = titleCase(pick.slice(0, HEADING_RULE.maxWords).join(" "));
   // The hook scene promises: a question-shaped or "The ..." heading when it fits
-  if (o.hook && validHeading(out) && !/^(the|how|why|what)\b/i.test(out) && words(out).length <= 4) out = `The ${out}`;
+  if (o.hook && validHeading(out) && !/^(the|how|why|what|\d|january|february|march|april|may|june|july|august|september|october|november|december)\b/i.test(out) && words(out).length <= 4) out = `The ${out}`;
   while (out.length > HEADING_RULE.maxChars && words(out).length > 2) out = words(out).slice(0, -1).join(" ");
   if (!validHeading(out)) out = titleCase(words(o.topic ?? "Engineering Disaster").slice(0, 3).join(" ")) || "The Full Story";
   if (o.used?.has(out.toLowerCase())) { const alt = titleCase(pick.slice(1, 5).join(" ")); if (validHeading(alt) && !o.used.has(alt.toLowerCase())) out = alt; }

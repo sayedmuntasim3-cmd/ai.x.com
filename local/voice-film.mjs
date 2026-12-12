@@ -82,6 +82,7 @@ import { visionPoolFromEnv } from "../worker/vision-pool.mjs";
 import { rerankRun } from "../render/asset-rank/rerank.mjs";
 import { pictureMatch, storyPlace } from "../render/film-agents.mjs";
 import { crewMarkdown, runVoiceCrew, voicePanel } from "../engine/src/voice-crew.mjs";
+import { respellSlips } from "../engine/src/stt-slips.mjs";
 import { kitMarkdown } from "../engine/src/upload-kit.mjs";
 import { repairDecision, repairReport } from "../engine/src/voice-repair.mjs";
 import { bossReviewMarkdown, bossReviewRound } from "../engine/src/voice-boss.mjs";
@@ -1248,6 +1249,16 @@ async function main() {
     if (typeof args.topic === "string" && step2.words?.length) {
       const fixed = respellNames(step2.words, args.topic);
       if (fixed) console.log(`- names respelled from the topic: ${fixed}`);
+      // Slips ("fast-dracked" for "fast-tracked"): the topic pack's own words decide, so the captions, .srt/.vtt and the kit agree.
+      try {
+        const tp = topicPackForQuery(String(args.topic));
+        const dir = new URL("../engine/data/topic-packs/", import.meta.url);
+        const file = tp ? packFileFor((await readdir(dir)).filter((f) => f.endsWith(".json") && f !== "index.json").map((f) => f.slice(0, -5)), String(tp.slug)) : null;
+        if (file) {
+          const slips = respellSlips(step2.words, await readFile(new URL(`${file}.json`, dir), "utf8"));
+          if (slips.changed) console.log(`- speech-to-text slips fixed from the topic pack: ${slips.fixed.map((f) => `${f.from} -> ${f.to}`).join(", ")}`);
+        }
+      } catch { /* no pack, no slip fixing */ }
     }
     // With a given passage the text is aligned to the audio when Python can run it (--python, or ZUPONA_PYTHON).
     const python = typeof args.python === "string" ? args.python : process.env.ZUPONA_PYTHON;

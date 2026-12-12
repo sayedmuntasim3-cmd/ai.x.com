@@ -45,7 +45,7 @@ test("the judge: it ran, it read only the contact sheet (said so), or it names w
 });
 
 test("only the named files can ride with a film", () => {
-  for (const name of ["thumb-A.jpg", "thumb-C.jpg", "short-3.mp4", "upload-kit.json", "film.srt", "delivery.json", "boss-review.md"]) assert.equal(isExtraName(name), true, name);
+  for (const name of ["thumb-A.jpg", "thumb-C.jpg", "short-3.mp4", "upload-kit.json", "credits.txt", "film.srt", "delivery.json", "boss-review.md"]) assert.equal(isExtraName(name), true, name);
   for (const name of ["film.mp4", "../x", "short-4.mp4", "toString", "constructor", "", null, 3]) assert.equal(isExtraName(name), false, String(name));
   assert.ok(EXTRA_FILES["short-1.mp4"].max >= 60_000_000, "a minute-long Short fits");
 });

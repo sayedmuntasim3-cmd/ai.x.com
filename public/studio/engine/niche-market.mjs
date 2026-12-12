@@ -136,6 +136,9 @@ export function buildMarket(o) {
     niche: o.seeds?.niche ?? "engineering-disasters-megaprojects",
     builtFrom: o.builtFrom ?? "docs/research/data/engineering-reference-videos.json",
     honesty: "Measured from public view counts of OTHER channels' films. It ranks topics against each other; it never predicts or promises views for the owner's channel. The candidate list is the Boss's opinion (engine/data/niche-topic-seeds.json).",
+    // the niche's own upload-kit tags (data, from the seed file): the kit adds them to every film's tags and hashtags
+    kitTags: o.seeds?.kitTags ?? [],
+    kitHashtags: o.seeds?.kitHashtags ?? [],
     weights: MARKET_WEIGHTS,
     nicheMedianViewsPerDay: Math.round(ctx.nicheMedianVpd),
     nicheFilms: rows.length,

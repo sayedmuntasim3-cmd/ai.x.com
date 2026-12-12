@@ -18,6 +18,10 @@ import { stamp } from "./packaging.mjs";
 export const GRAPHIC_DEATH = /\b(blood[- ]?soaked|bleeding out|bled to death|burned alive|burnt alive|burned to death|decapitat\w*|dismember\w*|mangled|severed (head|limb|arm|leg)|body parts|guts|gore|charred remains|torn apart)\b/i;
 /** An absolute claim a film cannot prove, and the record that would make it safe. */
 export const ABSOLUTE = /\b(the worst|the best|the biggest|the deadliest|the most deadly|the only|never before|no one has ever|nobody has ever|first ever|always|impossible to)\b/i;
+/** A named official body that itself made the finding ("The Missouri Licensing Board found the engineers guilty"): the sentence names its record. */
+export const FINDING_BODY = /\b(board|committee|council|commission|agency|department|bureau|authority|tribunal|court|panel|inspectors?|investigators?)\b[^.!?]{0,60}\b(found|ruled|concluded|determined|revoked|convicted|fined|ordered)\b/i;
+/** The accusation word is denied or named as a legal idea ("without a showing of negligence", "strict liability"): no accusation. */
+export const NEGATED_OR_LEGAL = /\b(without|no|not|never|nor|absence of|lack of|free of|rather than)\b[^.!?]{0,40}\b(negligen\w*|fraud\w*|corrupt\w*|criminal\w*|cheat\w*|lied|liar|stole|steal|scam\w*)\b|\b(strict liability|legal concept|the law of negligence|tort)\b/i;
 /** A picture of a victim is never drawn; this is the film's picture refusal for it. */
 export const VICTIM_PICTURE = /\b(victim|victims|body bag|coffin|body of|remains of|dead body)\b/i;
 
@@ -45,7 +49,7 @@ export function safetyAdvice(scenes, o = {}) {
       const at = Number(scene.start) + offset;
       offset += sentence.length + 1;
       if (!s) continue;
-      if (ACCUSATION.test(s) && !FOUND_BY.test(s) && hasName(s)) {
+      if (ACCUSATION.test(s) && !FOUND_BY.test(s) && !FINDING_BODY.test(s) && !NEGATED_OR_LEGAL.test(s) && hasName(s)) {
         findings.push({
           role: "quality-defamation", scene: scene.sc, at, stamp: stamp(at), code: "defamation-no-finding", severity: "warn",
           detail: `an accusation with no court, regulator or named record: "${s.slice(0, 140)}"`,

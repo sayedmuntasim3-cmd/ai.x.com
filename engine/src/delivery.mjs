@@ -23,6 +23,7 @@ export const EXTRA_FILES = Object.freeze({
   "short-3.mp4": { type: "video/mp4", max: 95_000_000 },
   "upload-kit.json": { type: "application/json; charset=utf-8", max: 400_000 },
   "upload-kit.md": { type: "text/markdown; charset=utf-8", max: 400_000 },
+  "credits.txt": { type: "text/plain; charset=utf-8", max: 400_000 },
   "packaging.json": { type: "application/json; charset=utf-8", max: 400_000 },
   "film.srt": { type: "application/x-subrip; charset=utf-8", max: 2_000_000 },
   "boss-review.md": { type: "text/markdown; charset=utf-8", max: 400_000 },

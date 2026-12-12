@@ -14,7 +14,7 @@ import { askHeadings } from "./chapter-headings.mjs";
 import { VIEWER_SYSTEM } from "./film-run.mjs";
 import { runScriptAgents, sentencesOf } from "./script-agents.mjs";
 import { thumbnailBriefs, rankTitles } from "./packaging.mjs";
-import { KIT, uploadKit } from "./upload-kit.mjs";
+import { KIT, cleanTopic, uploadKit } from "./upload-kit.mjs";
 import { privacyAdvice, safetyAdvice } from "./film-safety.mjs";
 import { pictureCraft } from "./picture-craft.mjs";
 import { subtitlesFor } from "./subtitles.mjs";
@@ -42,7 +42,7 @@ export function packagingPack(o) {
   const first = o.scenes[0]?.narration ?? "";
   const hookLine = sentencesOf(first)[0] ?? "";
   const entities = (o.structure?.entities ?? []).map((/** @type {any} */ e) => String(e.name));
-  const topic = (o.topic ?? "").trim() || entities[0] || clip(hookLine, 60);
+  const topic = cleanTopic((o.topic ?? "").trim()) || entities[0] || clip(hookLine, 60);
   const titles = [...new Set([topic, `${topic}: The Full Story`, `The Story of ${topic}`])].map((t) => clip(t, 70)).filter((t) => !BANNED_TITLE.test(t));
   /** @type {{ at: number, stamp: string, title: string }[]} */
   const chapters = [];
