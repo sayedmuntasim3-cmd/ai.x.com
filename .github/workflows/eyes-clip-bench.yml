@@ -3,7 +3,7 @@ name: Eyes OpenCLIP benchmark
 on:
   workflow_dispatch:
   push:
-    branches: [fix/eyes-clip-benchmark-ci]
+    branches: [main, fix/eyes-clip-benchmark-ci]
     paths:
       - ".github/workflows/eyes-clip-bench.yml"
       - "local/eyes-clip-bench.mjs"
