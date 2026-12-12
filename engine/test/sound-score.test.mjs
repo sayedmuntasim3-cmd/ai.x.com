@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { SOUND_RULES, SOUND_STORY, actGainExpression, effectsSayWords, filmActs, sfxViolations, soundGate, soundLine, soundScore, soundStory, syncOffsets } from "../src/sound-score.mjs";
+import { SOUND_RULES, SOUND_STORY, actBedAssignments, actGainExpression, countActBedChanges, effectsSayWords, filmActs, sfxViolations, soundGate, soundLine, soundScore, soundStory, syncOffsets } from "../src/sound-score.mjs";
 
 const words = [
   { start: 10, end: 10.4, text: "In" }, { start: 10.4, end: 10.9, text: "1981," }, { start: 20, end: 20.5, text: "114" }, { start: 20.5, end: 21, text: "died" },
@@ -51,6 +51,35 @@ test("C2: the film's four acts are calm, tension, the collapse and the aftermath
   assert.deepEqual(filmActs({}), []);
 });
 
+test("C2: act-bed coverage comes from the dominant cue actually spanning each act", () => {
+  const acts = [
+    { id: "calm", start: 0, end: 22 },
+    { id: "tension", start: 22, end: 60 },
+    { id: "impact", start: 60, end: 66 },
+    { id: "aftermath", start: 66, end: 100 },
+  ];
+  const oneLongCue = [{ cue: "one-bed", start: 0, end: 100 }];
+  const one = actBedAssignments(acts, oneLongCue);
+  assert.deepEqual(one.map((x) => x.cue), ["one-bed", "one-bed", "one-bed", "one-bed"]);
+  assert.equal(countActBedChanges(one), 1, "one file over the whole film is one bed, not four act changes");
+
+  const actual = actBedAssignments(acts, [
+    { cue: "calm", start: 0, end: 22 },
+    { cue: "tension", start: 22, end: 60 },
+    { cue: "impact", start: 60, end: 66 },
+    { cue: "aftermath", start: 66, end: 100 },
+  ]);
+  assert.equal(countActBedChanges(actual), 4);
+  const missing = actBedAssignments(acts, [
+    { cue: "calm", start: 0, end: 22 },
+    { cue: "tension", start: 22, end: 60 },
+    { cue: "aftermath", start: 66, end: 100 },
+  ]);
+  assert.equal(countActBedChanges(missing), 3, "an act whose audio failed to load cannot count as a bed");
+  const absent = actBedAssignments(acts, []);
+  assert.equal(countActBedChanges(absent), 0);
+});
+
 test("C2: the story card asks for four beds, a 1.2-2.2 s held breath with a hit, and effects only on their words", () => {
   const words = [{ start: 58, end: 58.4, text: "The" }, { start: 58.4, end: 58.9, text: "steel" }, { start: 58.9, end: 59.3, text: "hanger" }];
   const t = {
@@ -66,7 +95,17 @@ test("C2: the story card asks for four beds, a 1.2-2.2 s held breath with a hit,
   assert.ok(before.problems.some((p) => /bed changes for 1 of 4 acts/.test(p)));
   // The siren at 80 s has no word asking for it; the creak sits under "steel hanger".
   assert.deepEqual(before.unjustified.map((u) => u.token), ["AUTO-SIREN"]);
-  const after = soundStory({ ...t, musicBeds: 4 });
+  const after = soundStory({
+    ...t,
+    music: [
+      { cue: "calm-bed", start: 0, end: 22 },
+      { cue: "tension-bed", start: 22, end: 60 },
+      { cue: "impact-bed", start: 60, end: 66 },
+      { cue: "aftermath-bed", start: 66, end: 100 },
+    ],
+  });
+  assert.equal(after.beds, 4);
+  assert.deepEqual(after.bedAssignments.map((x) => x.cue), ["calm-bed", "tension-bed", "impact-bed", "aftermath-bed"]);
   assert.equal(after.score, 8);
   assert.ok(!after.problems.some((p) => /bed/.test(p)));
   assert.ok(effectsSayWords([{ token: "AUTO-IMPACT", start: 60, end: 61 }], []).length === 0, "the collapse hit is a beat, not place sound");
