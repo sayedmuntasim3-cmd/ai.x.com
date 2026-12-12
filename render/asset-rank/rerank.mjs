@@ -45,6 +45,7 @@ import { topicGate } from "../../engine/src/topic-gate.mjs";
 import { eyesGate, eyesLine, runLocalEyes } from "./eyes.mjs";
 import { applyLessons, goodBonus, normalizeMemory, refuseKnownBad, remember, soundTargetFor } from "../picture-memory.mjs";
 import { wrongPlace } from "../../engine/src/place-guard.mjs";
+import { providersForNow, searchPhaseMs } from "../search-deadline.mjs";
 import { canonicalQuery, laneSearch } from "./search-lanes.mjs";
 import { ENOUGH_CANDIDATES, SEARCH_TIMEOUT_MS, SEARCH_WORKERS, picturesPaceLine, runSearchBudget } from "../search-budget.mjs";
 import { ILLUSTRATION_CAP, ILLUSTRATION_LABEL, workerIllustrator } from "../../engine/src/illustration.mjs";
@@ -975,8 +976,15 @@ export async function rerankRun(o) {
   /** @type {Map<string, Promise<any[]>>} */
   const aliases = new Map();
   const laneStats = { searches: 0, aliased: 0, fromCache: 0 };
-  /** @param {string} query @param {"video" | "image"} kind @param {any[]} providers */
-  const search = (query, kind, providers) => {
+  // One whole-film deadline: after 25 minutes, new searches may use only the already-checked topic bank.
+  const searchDeadline = Date.now() + searchPhaseMs(env);
+  let lateSearches = 0;
+  /** @param {string} query @param {"video" | "image"} kind @param {any[]} allProviders */
+  const search = (query, kind, /** @type {any[]} */ allProviders) => {
+    const timed = providersForNow(allProviders, { now: Date.now(), deadline: searchDeadline });
+    const providers = timed.providers;
+    if (timed.late && !providers.length) return Promise.resolve([]);
+    if (timed.late && ++lateSearches === 1) log(`Search deadline reached (${Math.round(searchPhaseMs(env) / 60000)} min): from here a search asks only the topic bank; the plan's own picks stay for the rest.`);
     const k = `${kind}|${providers.map((p) => p.id).join(",")}|${query}`;
     const canon = canonicalQuery(query);
     const ck = canon ? `${kind}|${providers.map((p) => p.id).join(",")}|~${canon}` : "";
