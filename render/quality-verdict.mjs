@@ -21,8 +21,8 @@ export const QUALITY_GATE_BLOCKED = "QUALITY_GATE_BLOCKED";
  * @returns {"pass" | "quality-gate-blocked" | "technical-failure"}
  */
 export function runVerdict({ gatePassed, delivered }) {
-  if (gatePassed) return "pass";
-  return delivered ? "quality-gate-blocked" : "technical-failure";
+  if (!delivered) return "technical-failure";
+  return gatePassed ? "pass" : "quality-gate-blocked";
 }
 
 /** @param {{ verdict: string, why?: string }} o */
