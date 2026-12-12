@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { tokenizeArabic } from "../engine/src/arabic.mjs";
 import { AYAH_COUNTS, ayahText, buildQuranIndex } from "../engine/src/quran.mjs";
-import { cutSlice, hasFfmpeg, intake, parseArgs, parseSlice, pictures, resumeState, retakeRecording, runSignature, sliceWords, voiceReport } from "./voice-film.mjs";
+import { cutSlice, hasFfmpeg, intake, parseArgs, parseSlice, pictures, resumeState, retakeRecording, runSignature, sliceWords, speechToTextNameArgs, voiceReport } from "./voice-film.mjs";
 
 const tanzilIndex = buildQuranIndex(JSON.parse(readFileSync(new URL("../engine/data/quran/tanzil-quran-simple-1.0.2.json", import.meta.url), "utf8")));
 
@@ -18,6 +18,19 @@ function recited(surah, ayah) {
 }
 
 const ffmpeg = await hasFfmpeg();
+
+test("event-name hotwords are sent only to known English narration, never Arabic or auto-detected audio", () => {
+  const names = { prompt: "Names in this recording: Conemaugh, Unger.", hotwords: "Conemaugh Unger" };
+  assert.deepEqual(speechToTextNameArgs({ engine: "faster-whisper", language: "en", names }), ["--prompt", names.prompt, "--hotwords", names.hotwords]);
+  assert.deepEqual(speechToTextNameArgs({ engine: "faster-whisper", language: "en-US", names }), ["--prompt", names.prompt, "--hotwords", names.hotwords]);
+  for (const opts of [
+    { engine: "faster-whisper", language: "ar", names },
+    { engine: "faster-whisper", language: undefined, names },
+    { engine: "faster-whisper", language: "en", model: "tarteel-quran", names },
+    { engine: "pocketsphinx", language: "en", names },
+  ]) assert.deepEqual(speechToTextNameArgs(opts), [], JSON.stringify(opts));
+});
+
 
 test("a re-run reads the stages the earlier run finished, and never asks the brain for them again", async () => {
   const dir = mkdtempSync(join(tmpdir(), "voice-resume-"));
