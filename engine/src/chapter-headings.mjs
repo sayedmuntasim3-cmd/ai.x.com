@@ -119,6 +119,7 @@ export function headingFallback(text, o = {}) {
     // A heading is ONE phrase the part says, not strong words picked from all over it ("Fourth Walkway Directly Second"):
     // the best run of 2-4 neighbouring content words (a stop word, a number-only word or an -ly adverb ends a run).
     const GENERIC = /^(people|many|men|man|time|times|years?|day|days|part|parts|thing|things|way|work|workers?|story|case|cases|failures?|engineering|engineers?|disaster|disasters|event|events|town|city|number|group|moment|point|result|results|later)$/i;
+    const score = (/** @type {string} */ w, /** @type {number} */ i) => (GENERIC.test(w) ? -2.5 : 0) + (/^\d/.test(w) ? 2.5 : 0) + (i > 0 && /^[A-Z]/.test(w) ? 3 : 0) + Math.min(w.length, 9) / 4 - (/ly$/i.test(w) && w.length > 4 ? 4 : 0);
     // a phrase neither starts nor ends on a verb: "Investigators Believe", "40 People Stood" are not headings
     const verbish = (/** @type {string} */ w) => /^[a-z]/.test(w) && (/(ed|ing)$/i.test(w) || /^(sat|stood|said|found|believe|believes|made|took|came|went|had|began|fell|ran|saw|knew|told|got|gave|held|kept|left|put|set|thought|felt|became|show|shows|showed|says|say)$/i.test(w));
     const content = (/** @type {string} */ w) => !STOP.has(w.toLowerCase()) && !/^(later|many|least|most|several|else|someone|everyone|anyone|nobody|something|everything|really|actually|already|again|soon|then)$/i.test(w) && !(/ly$/i.test(w) && w.length > 4);
