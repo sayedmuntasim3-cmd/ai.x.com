@@ -5,6 +5,18 @@ import { hookPictureFloor, hookCardShare, claimsFactLine } from "../src/hook-pic
 const cardFilm = () => [0, 3, 6, 9, 12, 15, 18, 21, 24, 27, 30].map((s, i) => ({ id: `S${i}`, start: s, end: s + 3, type: "card", text: i % 3 === 0 ? "114 people dead" : "They came to dance" }));
 const bank = (n, p) => Array.from({ length: n }, (_, i) => ({ url: `${p}${i}.jpg`, title: `${p}${i}` }));
 
+test("designed mechanism, map and chart moments count as visuals and are never replaced as plain cards", () => {
+  const designed = [
+    { id: "M", start: 0, end: 10, type: "card", graphic: { template: "mechanism", preset: "teton-piping" } },
+    { id: "MAP", start: 10, end: 20, type: "card", map: { lat: 1, lon: 2, label: "Site" } },
+    { id: "CHART", start: 20, end: 30, type: "card", chart: { title: "Reported value", bars: [{ label: "A", value: 1 }, { label: "B", value: 2 }] } },
+  ];
+  assert.equal(hookCardShare(designed).share, 0, "designed visuals are not plain text cards");
+  const r = hookPictureFloor(designed, { photos: bank(10, "photo"), figures: bank(10, "fig") });
+  assert.deepEqual(r.changes, [], "the strong designed mechanism/map/chart are left intact");
+  assert.deepEqual(r.video.map(v => v.graphic?.template ?? (v.map ? "map" : "chart")), ["mechanism", "map", "chart"]);
+});
+
 test("a 100% card hook becomes mostly pictures: photo before figure before illustration", () => {
   const f = cardFilm();
   assert.equal(hookCardShare(f).share, 1);
