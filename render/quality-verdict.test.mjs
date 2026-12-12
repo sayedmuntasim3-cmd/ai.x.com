@@ -26,7 +26,7 @@ const indexOfStep = (steps, name) => steps.findIndex((s) => s.split("\n")[0].inc
 
 test("a passed gate stays green; a delivered blocked draft fails; a failed upload keeps its real cause", () => {
   assert.equal(runVerdict({ gatePassed: true, delivered: true }), "pass");
-  assert.equal(runVerdict({ gatePassed: true, delivered: false }), "pass");
+  assert.equal(runVerdict({ gatePassed: true, delivered: false }), "technical-failure", "a release-ready film whose upload failed is still a technical failure");
   assert.equal(runVerdict({ gatePassed: false, delivered: true }), "quality-gate-blocked");
   assert.equal(runVerdict({ gatePassed: false, delivered: false }), "technical-failure");
 });
