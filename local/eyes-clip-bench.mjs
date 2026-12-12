@@ -53,7 +53,9 @@ export function measure(rows, predict) {
   const accepted = rows.filter((r) => predict(r));
   const tp = accepted.filter((r) => r.truth === true).length;
   const fp = accepted.filter((r) => r.truth === false).length;
-  const tn = negatives.length - fp;
+  // A negative pair is a true negative only when its image was actually embedded and scored.
+  // Unread pairs are conservatively incorrect for accuracy, matching the original SmolVLM bench.
+  const tn = negatives.filter((r) => Number.isFinite(r.score) && !predict(r)).length;
   const fn = positives.length - tp;
   return {
     pairs: rows.length,
