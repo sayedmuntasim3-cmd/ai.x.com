@@ -282,7 +282,7 @@ export function soundScore(m) {
   } else parts.push(notMeasured("sync", "no graphics or words"));
   // C2: the story arc — four acts with a bed each, a held breath before the collapse and its hit, effects where the words say.
   if (m.story) {
-    parts.push({ id: "story-arc", measured: true, score: r1(clamp(m.story.score)), value: { acts: m.story.acts.length, beds: m.story.beds, silenceSeconds: m.story.silenceSeconds, impact: m.story.impact }, reason: m.story.ok ? `4 acts, ${m.story.beds} beds, ${m.story.silenceSeconds} s of held breath before the hit at ${m.story.impactAt} s (${m.story.impactWhy}), every soft effect on its word` : m.story.problems.join("; "), problems: m.story.problems });
+    parts.push({ id: "story-arc", measured: true, score: r1(clamp(m.story.score)), value: { acts: m.story.acts.length, beds: m.story.beds, bedAssignments: m.story.bedAssignments ?? [], silenceSeconds: m.story.silenceSeconds, impact: m.story.impact }, reason: m.story.ok ? `4 acts, ${m.story.beds} beds, ${m.story.silenceSeconds} s of held breath before the hit at ${m.story.impactAt} s (${m.story.impactWhy}), every soft effect on its word` : m.story.problems.join("; "), problems: m.story.problems });
   } else parts.push(notMeasured("story-arc", "no story plan"));
   // W12: voice clarity measured on the mixed soundtrack (render/sound-clarity.mjs): the bed under speech, the lift in the pauses.
   const cl = m.clarity;
