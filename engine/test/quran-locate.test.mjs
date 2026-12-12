@@ -481,6 +481,18 @@ test("from the pauses alone no ayah end is sure; with the text aligned, ends tha
   assert.equal(both.ayat[3].sure, false);
   assert.equal(both.ayat[3].timing, "aligned");
   assert.ok(both.messages.some((m) => m.code === "quran.aligned"));
+  // The forced alignment also contains each ayah's individual word times; they must survive the location and film-plan handoffs.
+  assert.deepEqual(both.ayat[0].words, aligned[0].words);
+  const locatedMatch = locationToMatch(both, index);
+  assert.deepEqual(locatedMatch.segments[0].ayat[0].words, aligned[0].words);
+  const locatedPlan = planQuranFilm({ match: locatedMatch, index, totalSeconds: voice.seconds, surahNames });
+  assert.deepEqual(locatedPlan.scenes.find((s) => s.kind === "ayah")?.words, aligned[0].words);
+
+  // When the recognizer also recognises the passage, the same alignment words survive that route too.
+  const recognized = locateRecitation({ ...base, words: heardWords(93, 1, 11, voice.truth), aligned });
+  assert.equal(recognized.ok, true);
+  assert.deepEqual(recognized.ayat[0].words, aligned[0].words);
+  assert.deepEqual(locationToMatch(recognized, index).segments[0].ayat[0].words, aligned[0].words);
   // A poorly fitting alignment moves nothing.
   const weak = locateRecitation({ ...base, aligned: aligned.map((x) => ({ ...x, lastWordScore: 0.2, words: [{ ...x.words[0], score: 0.2 }] })) });
   assert.equal(weak.alignment?.moved, 0);
