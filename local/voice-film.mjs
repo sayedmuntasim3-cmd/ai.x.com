@@ -83,6 +83,7 @@ import { rerankRun } from "../render/asset-rank/rerank.mjs";
 import { pictureMatch, storyPlace } from "../render/film-agents.mjs";
 import { crewMarkdown, runVoiceCrew, voicePanel } from "../engine/src/voice-crew.mjs";
 import { respellSlips } from "../engine/src/stt-slips.mjs";
+import { nameVocabulary, respellNamesFuzzy } from "../engine/src/stt-names.mjs";
 import { kitMarkdown } from "../engine/src/upload-kit.mjs";
 import { repairDecision, repairReport } from "../engine/src/voice-repair.mjs";
 import { bossReviewMarkdown, bossReviewRound } from "../engine/src/voice-boss.mjs";
@@ -592,7 +593,7 @@ export async function retakeRecording(o) {
 /**
  * Run local/stt/transcribe.py on the 16 kHz copy. Python and the engine's
  * package must be installed on this machine (pip install faster-whisper).
- * @param {{ wav: string, out: string, engine: string, model?: string, language?: string, python?: string, clips?: number[] }} o
+ * @param {{ wav: string, out: string, engine: string, model?: string, language?: string, python?: string, clips?: number[], names?: { prompt: string, hotwords: string } | null }} o
  */
 export async function speechToText(o) {
   const script = new URL("./stt/transcribe.py", import.meta.url).pathname;
@@ -605,13 +606,28 @@ export async function speechToText(o) {
   if (process.env.ZUPONA_STT_BATCH && !quranModel) args.push("--batch", String(Number(process.env.ZUPONA_STT_BATCH) || 8));
   if (o.language) args.push("--language", o.language);
   if (o.clips?.length) args.push("--clips", o.clips.join(","));
+  // Event names are English hotwords only; never send an English glossary to Arabic/Quran recognition or auto-detected audio.
+  if (o.names?.prompt && o.engine === "faster-whisper" && /^en(?:-|$)/i.test(String(o.language ?? "")) && !quranModel) args.push("--prompt", o.names.prompt, "--hotwords", o.names.hotwords);
   await run(o.python ?? process.env.ZUPONA_PYTHON ?? "python3", args, { maxBuffer: 1 << 24, timeout: 6 * 3600 * 1000 });
   return normalizeTranscript(await readFile(o.out, "utf8"));
 }
 
 /**
+ * The event's own vocabulary for the recogniser and the later name correction; missing packs are harmless.
+ * @param {unknown} topic
+ */
+export async function topicPackText(topic) {
+  try {
+    const tp = typeof topic === "string" && topic ? topicPackForQuery(topic) : null;
+    if (!tp) return "";
+    const dir = new URL("../engine/data/topic-packs/", import.meta.url);
+    const file = packFileFor((await readdir(dir)).filter((f) => f.endsWith(".json") && f !== "index.json").map((f) => f.slice(0, -5)), String(tp.slug));
+    return file ? await readFile(new URL(`${file}.json`, dir), "utf8") : "";
+  } catch { return ""; }
+}
+/**
  * Step 2: the timed words, checked against the recording.
- * @param {{ out: string, totalSeconds: number, sttWav?: string, transcript?: string, stt?: string, model?: string, language?: string, script?: string, remap?: (t: number) => number, slice?: { start: number, end: number } | null }} o
+ * @param {{ out: string, totalSeconds: number, sttWav?: string, transcript?: string, stt?: string, model?: string, language?: string, script?: string, remap?: (t: number) => number, slice?: { start: number, end: number } | null, topic?: string }} o
  */
 export async function words(o) {
   let t;
@@ -622,7 +638,7 @@ export async function words(o) {
     // A transcript timed on the original recording moves onto the tightened one.
     if (o.remap) t = { ...t, words: remapWords(t.words, o.remap) };
   }
-  else if (o.stt && o.sttWav) t = await speechToText({ wav: o.sttWav, out: join(o.out, "heard.json"), engine: o.stt, model: o.model, language: o.language });
+  else if (o.stt && o.sttWav) t = await speechToText({ wav: o.sttWav, out: join(o.out, "heard.json"), engine: o.stt, model: o.model, language: o.language, names: o.language && /^en(?:-|$)/i.test(o.language) ? await topicPackText(o.topic).then((text) => text ? nameVocabulary(text) : null) : null });
   else throw new Error("Give --transcript <file> or --stt faster-whisper|pocketsphinx.");
   /** @type {any} */
   let final = t;
@@ -1249,16 +1265,14 @@ async function main() {
     if (typeof args.topic === "string" && step2.words?.length) {
       const fixed = respellNames(step2.words, args.topic);
       if (fixed) console.log(`- names respelled from the topic: ${fixed}`);
-      // Slips ("fast-dracked" for "fast-tracked"): the topic pack's own words decide, so the captions, .srt/.vtt and the kit agree.
-      try {
-        const tp = topicPackForQuery(String(args.topic));
-        const dir = new URL("../engine/data/topic-packs/", import.meta.url);
-        const file = tp ? packFileFor((await readdir(dir)).filter((f) => f.endsWith(".json") && f !== "index.json").map((f) => f.slice(0, -5)), String(tp.slug)) : null;
-        if (file) {
-          const slips = respellSlips(step2.words, await readFile(new URL(`${file}.json`, dir), "utf8"));
-          if (slips.changed) console.log(`- speech-to-text slips fixed from the topic pack: ${slips.fixed.map((f) => `${f.from} -> ${f.to}`).join(", ")}`);
-        }
-      } catch { /* no pack, no slip fixing */ }
+      // Slips and proper names use the topic pack's own vocabulary, so captions, subtitles and upload kit agree.
+      const packText = await topicPackText(args.topic);
+      if (packText) {
+        const slips = respellSlips(step2.words, packText);
+        if (slips.changed) console.log("- speech-to-text slips fixed from the topic pack: " + slips.fixed.map((f) => `${f.from} -> ${f.to}`).join(", "));
+        const heard = respellNamesFuzzy(step2.words, nameVocabulary(packText).names);
+        if (heard.changed) console.log("- misheard proper names fixed from the topic pack: " + heard.fixed.map((f) => `${f.from} -> ${f.to}`).join(", "));
+      }
     }
     // With a given passage the text is aligned to the audio when Python can run it (--python, or ZUPONA_PYTHON).
     const python = typeof args.python === "string" ? args.python : process.env.ZUPONA_PYTHON;
