@@ -36,7 +36,7 @@ const TITLE_MAX_SECONDS = 3;
 const TITLE_MIN_SECONDS = 0.3;
 
 /**
- * @typedef {{ id: string, surah: number, ayah: number | null, kind: "title" | "ayah", start: number, end: number, spokenStart: number | null, spokenEnd: number | null, text: string, label: string, complete: boolean, estimated: boolean, needsReview: string[], endSure?: boolean }} QuranScene
+ * @typedef {{ id: string, surah: number, ayah: number | null, kind: "title" | "ayah", start: number, end: number, spokenStart: number | null, spokenEnd: number | null, text: string, label: string, complete: boolean, estimated: boolean, needsReview: string[], endSure?: boolean, words?: { start: number, end: number, score: number }[] }} QuranScene
  * @typedef {{ start: number, end: number, text: string }} QuranCaption
  * @typedef {{ ok: boolean, timed: boolean, totalSeconds: number, scenes: QuranScene[], captions: QuranCaption[], credit: string, audio: typeof RECITATION_AUDIO, visuals: typeof RECITATION_VISUALS, rules: string[], review: string[], summary: { surah: number | null, surahs: number[], fromAyah: number | null, toAyah: number | null, ayat: number, coverage: number }, timing?: "recognized" | "estimated", source?: string }} QuranFilmPlan
  */
@@ -113,6 +113,9 @@ export function planQuranFilm({ match, index, totalSeconds, surahNames = [] }) {
     const n = nameOf(s);
     return n ? [n.arabic, n.transliteration].filter(Boolean).join(" · ") : `Surah ${s}`;
   };
+  /** Per-word forced-alignment timings keyed by surah:ayah; the renderer checks their confidence before highlighting. */
+  const wordsByKey = new Map();
+  for (const seg of match.segments) for (const a of seg.ayat) if (Array.isArray(a.words) && a.words.length) wordsByKey.set(`${a.surah}:${a.ayah}`, a.words);
   let sceneStart = 0;
   let previousSurah = 0;
   const basmalas = match.markers.filter((m) => m.type === "basmala");
@@ -144,7 +147,8 @@ export function planQuranFilm({ match, index, totalSeconds, surahNames = [] }) {
       }
       previousSurah = a.surah;
     }
-    scenes.push({ id: "", surah: a.surah, ayah: a.ayah, kind: "ayah", start: r3(sceneStart), end: r3(end), spokenStart: a.start, spokenEnd: a.end, text, label: `${surahTitle(a.surah)} · ${a.surah}:${a.ayah}`, complete: a.complete, estimated: !timed, needsReview: flags });
+    const words = wordsByKey.get(`${a.surah}:${a.ayah}`);
+    scenes.push({ id: "", surah: a.surah, ayah: a.ayah, kind: "ayah", start: r3(sceneStart), end: r3(end), spokenStart: a.start, spokenEnd: a.end, text, label: `${surahTitle(a.surah)} · ${a.surah}:${a.ayah}`, complete: a.complete, estimated: !timed, needsReview: flags, ...(words ? { words } : {}) });
     sceneStart = end;
   });
   scenes.forEach((s, i) => { s.id = "Q" + String(i + 1).padStart(4, "0"); });
