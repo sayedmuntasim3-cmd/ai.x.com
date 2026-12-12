@@ -120,6 +120,9 @@ test("C2: a story part joins the card and the release; an act problem stops the 
   const story = soundStory({ durationSeconds: 100, video: [{ start: 0, end: 100 }], sfx: [{ token: "AUTO-BOOM", start: 60, end: 62 }], music: [{ cue: "M01", start: 0, end: 100 }], words: [] });
   const card = soundScore({ story, master: { integratedLufs: -14, truePeakDbtp: -1.5 }, duckingDb: 20, sfx: [{ token: "AUTO-BOOM", start: 60, end: 62 }], words: [], graphics: [] });
   assert.equal(card.parts.find((p) => p.id === "story-arc").measured, true);
+  const storyPart = card.parts.find((p) => p.id === "story-arc");
+  assert.equal(storyPart.value.beds, 1, "one loaded music cue spanning all four acts is only one bed change");
+  assert.deepEqual(storyPart.value.bedAssignments.map((x) => x.cue), ["M01", "M01", "M01", "M01"]);
   assert.equal(soundGate(card).ok, false);
   assert.match(soundGate(card).problems[0], /^story:/);
   const good = soundScore({ story: { ...story, ok: true, problems: [], score: 10 }, master: { integratedLufs: -14, truePeakDbtp: -1.5 }, duckingDb: 20, sfx: [], words: [], graphics: [] });
