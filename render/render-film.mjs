@@ -1761,7 +1761,7 @@ export async function renderFilm(o) {
   }
   const soundCard = soundScore({
     ...(clarity ? { clarity } : {}),
-    story: story.impactAt === null ? story : { ...soundStory({ durationSeconds: t.durationSeconds, video: t.video, sfx: t.sfx, music: t.music, moments: t.moments?.strongest ? [t.moments.strongest] : [], words: spoken, musicBeds: musicFile ? story.acts.length : 0 }), acts: story.acts },
+    story: soundStory({ durationSeconds: t.durationSeconds, video: t.video, sfx: t.sfx, music: cues, moments: t.moments?.strongest ? [t.moments.strongest] : [], words: spoken }),
     master: mixed ?? null, duckingDb,
     sfx: t.sfx, words: spoken.length ? spoken : null,
     graphics: t.video.map((v) => ({ at: v.start, id: v.id, number: v.counter ? String(v.text ?? "") : /** @type {any} */ (v.graphic)?.template === "callout" ? String(/** @type {any} */ (v.graphic).data?.value ?? "") : "" })).filter((g) => /\d/.test(g.number)),
