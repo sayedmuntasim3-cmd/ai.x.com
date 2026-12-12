@@ -37,7 +37,7 @@ const MIN_SIMILARITY = 0.75;
  * @typedef {{ surah: number, ayah: number, text: string, firstWord: number, wordCount: number }} AyahEntry
  * @typedef {{ ayat: AyahEntry[], words: string[], wordAyah: Int32Array, trigrams: Map<string, number[]> }} QuranIndex
  * @typedef {{ text: string, start?: number, end?: number }} TimedWord
- * @typedef {{ surah: number, ayah: number, start: number | null, end: number | null, matchedWords: number, ayahWords: number, hasFirstWord: boolean, hasLastWord: boolean, complete: boolean }} AyahTiming
+ * @typedef {{ surah: number, ayah: number, start: number | null, end: number | null, matchedWords: number, ayahWords: number, hasFirstWord: boolean, hasLastWord: boolean, complete: boolean, words?: { start: number, end: number, score: number }[] }} AyahTiming
  * @typedef {{ surah: number, fromAyah: number, toAyah: number }} AyahRange
  * @typedef {{ surah: number, fromAyah: number, toAyah: number, matchedWords: number, confidence: number, from: number, to: number, start: number | null, end: number | null, ayat: AyahTiming[], ambiguous: boolean, alternatives: AyahRange[] }} RecitationSegment
  * @typedef {{ type: "istiadha" | "basmala" | "closing", from: number, to: number, start: number | null, end: number | null }} RecitationMarker
