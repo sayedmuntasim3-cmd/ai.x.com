@@ -591,6 +591,16 @@ export async function retakeRecording(o) {
 }
 
 /**
+ * English event-name prompts are opt-in by a known English language; an auto-detected or Arabic recording gets none.
+ * @param {{ engine: string, model?: string, language?: string, names?: { prompt: string, hotwords: string } | null }} o
+ * @returns {string[]}
+ */
+export function speechToTextNameArgs(o) {
+  if (o.engine !== "faster-whisper" || !o.language || !/^en(?:-|$)/i.test(o.language) || /quran/i.test(String(o.model ?? "")) || !o.names?.prompt || !o.names.hotwords) return [];
+  return ["--prompt", o.names.prompt, "--hotwords", o.names.hotwords];
+}
+
+/**
  * Run local/stt/transcribe.py on the 16 kHz copy. Python and the engine's
  * package must be installed on this machine (pip install faster-whisper).
  * @param {{ wav: string, out: string, engine: string, model?: string, language?: string, python?: string, clips?: number[], names?: { prompt: string, hotwords: string } | null }} o
@@ -606,8 +616,8 @@ export async function speechToText(o) {
   if (process.env.ZUPONA_STT_BATCH && !quranModel) args.push("--batch", String(Number(process.env.ZUPONA_STT_BATCH) || 8));
   if (o.language) args.push("--language", o.language);
   if (o.clips?.length) args.push("--clips", o.clips.join(","));
-  // Event names are English hotwords only; never send an English glossary to Arabic/Quran recognition or auto-detected audio.
-  if (o.names?.prompt && o.engine === "faster-whisper" && /^en(?:-|$)/i.test(String(o.language ?? "")) && !quranModel) args.push("--prompt", o.names.prompt, "--hotwords", o.names.hotwords);
+  // Event names are passed only when the caller knows this is an English narration.
+  args.push(...speechToTextNameArgs(o));
   await run(o.python ?? process.env.ZUPONA_PYTHON ?? "python3", args, { maxBuffer: 1 << 24, timeout: 6 * 3600 * 1000 });
   return normalizeTranscript(await readFile(o.out, "utf8"));
 }
