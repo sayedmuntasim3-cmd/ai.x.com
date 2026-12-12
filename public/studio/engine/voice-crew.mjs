@@ -11,6 +11,7 @@
  */
 import { aiPictureCount } from "./owner-library.mjs";
 import { askHeadings } from "./chapter-headings.mjs";
+import { PLAN, planChapterSections } from "./chapter-plan.mjs";
 import { VIEWER_SYSTEM } from "./film-run.mjs";
 import { runScriptAgents, sentencesOf } from "./script-agents.mjs";
 import { thumbnailBriefs, rankTitles } from "./packaging.mjs";
@@ -141,7 +142,10 @@ export async function runVoiceCrew(o) {
   // The pictures the film really chose, against the words (BIG-6 part 3): its blocks gate the release.
   const picture = o.pictureMatch && o.pictures?.plan?.length ? o.pictureMatch(o.pictures.plan, { topic: o.topic, targets: o.targets }) : null;
   // Written chapter headings (engine/src/chapter-headings.mjs): the free brain's, or the deterministic fallback inside the kit.
-  const headings = await askHeadings(o.brain, (o.structure?.sections ?? []).filter((/** @type {any} */ x) => Number.isFinite(x.start)).map((/** @type {any} */ x) => ({ at: x.start, opening: x.opening, keywords: x.keywords })), { topic: o.topic });
+  // Ask for headings for the sections the long-film kit will really publish, not just the first fifteen pauses.
+  const planTotal = o.durationSeconds ?? (o.scenes.length ? o.scenes[o.scenes.length - 1].end : 0);
+  const headingSections = planTotal >= PLAN.longSeconds ? planChapterSections(o.structure?.sections ?? [], planTotal) : (o.structure?.sections ?? []);
+  const headings = await askHeadings(o.brain, headingSections.filter((/** @type {any} */ x) => Number.isFinite(x.start)).map((/** @type {any} */ x) => ({ at: x.start, opening: x.opening, keywords: x.keywords })), { topic: o.topic });
   const pack = packagingPack({ topic: o.topic, scenes: o.scenes, structure: o.structure, durationSeconds: o.durationSeconds, music: o.music, market: o.market, headings, aiIllustrationsMax: o.aiIllustrationsMax });
   const panel = await voicePanel({ brain: o.brain, scenes: o.scenes, shots: o.shots, topic: o.topic });
   const total = o.durationSeconds ?? (o.scenes.length ? o.scenes[o.scenes.length - 1].end : 0);
