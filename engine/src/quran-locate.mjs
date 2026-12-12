@@ -26,7 +26,7 @@ import { msg } from "./messages.mjs";
  * @typedef {"istiadha" | "basmala" | "closing" | "takbir"} FixedKind
  * @typedef {{ kind: "ayah" | FixedKind, surah: number | null, ayah: number | null, weight: number }} Unit
  * @typedef {{ start: number, end: number, from: number, to: number, speechSeconds: number, expectedSeconds: number, joined: boolean, onPause: boolean, pauseAfter: number | null, confidence: number }} Placed
- * @typedef {{ surah: number, ayah: number, start: number, end: number, timing: "recognized" | "estimated" | "aligned", onPause: boolean, joined: boolean, confidence: number, sure: boolean, repeat: boolean, heardShare: number | null }} LocatedAyah
+ * @typedef {{ surah: number, ayah: number, start: number, end: number, timing: "recognized" | "estimated" | "aligned", onPause: boolean, joined: boolean, confidence: number, sure: boolean, repeat: boolean, heardShare: number | null, words?: { start: number, end: number, score: number }[] }} LocatedAyah
  * @typedef {{ type: FixedKind, start: number, end: number, timing: "recognized" | "estimated" }} LocatedMarker
  * @typedef {import("./messages.mjs").Message} Message
  */
@@ -878,12 +878,15 @@ export function locateRecitation(o) {
     settleMarkers(snapped, out.markers, spans);
     /** @type {Set<string>} */
     const seen = new Set();
+    const alignedByKey = new Map((o.aligned ?? []).map((x) => [x.surah + ":" + x.ayah, x]));
     out.ayat = heard.map((a, k) => {
       const key = a.surah + ":" + a.ayah, repeat = seen.has(key);
       seen.add(key);
       if (repeat) out.repeats.push({ surah: a.surah, ayah: a.ayah, start: snapped[k].start });
       const share = Math.min(1, a.matchedWords / Math.max(1, a.ayahWords));
-      return { surah: a.surah, ayah: a.ayah, start: snapped[k].start, end: snapped[k].end, timing: /** @type {"recognized"} */ ("recognized"), onPause: snapped[k].onPause, joined: !snapped[k].onPause, confidence: r3(share * a.confidence), sure: snapped[k].onPause && share >= GATE.sureHeard, repeat, heardShare: r3(share) };
+      const alignedAyah = alignedByKey.get(key);
+      const words = alignedAyah?.words?.filter((w) => Number.isFinite(w.start) && Number.isFinite(w.end));
+      return { surah: a.surah, ayah: a.ayah, start: snapped[k].start, end: snapped[k].end, timing: /** @type {"recognized"} */ ("recognized"), onPause: snapped[k].onPause, joined: !snapped[k].onPause, confidence: r3(share * a.confidence), sure: snapped[k].onPause && share >= GATE.sureHeard, repeat, heardShare: r3(share), ...(words?.length ? { words } : {});
     });
     out.other = [...out.other, ...otherSpeech(words, match)];
     for (const x of out.other) if (x.type === "takbir" && x.start !== null && x.end !== null) out.markers.push({ type: "takbir", start: r3(x.start), end: r3(x.end), timing: "recognized" });
@@ -910,12 +913,17 @@ export function locateRecitation(o) {
     out.fit = { unitsPerSecond, median: estimate.fit.median, worst: estimate.fit.worst, onPause: estimate.onPause, ends, joined: estimate.joined, openingUnsure: estimate.unsure };
     const why = unitsPerSecond < GATE.slowest ? "slow" : unitsPerSecond > GATE.fastest ? "fast" : estimate.fit.median > GATE.fit ? "lengths" : null;
     if (why) return ask(msg("quran.ask.notFit", { passage: rangesText(given), why }), { recognition, passages: given, fit: out.fit, heard: out.heard });
+    const alignedByKey = new Map((o.aligned ?? []).map((x) => [x.surah + ":" + x.ayah, x]));
     estimate.units.forEach((u, k) => {
       const p = estimate.placed[k];
       // From the pauses alone an end is never sure: on a recitation without pauses between ayat the pauses
       // inside ayat were taken for ayah ends with high confidence (Yusuf 1-40 joined without gaps: 4 wrong "sure"
       // ends). It becomes sure only when an independent method agrees (alignment of the text, below).
-      if (u.kind === "ayah") out.ayat.push({ surah: /** @type {number} */ (u.surah), ayah: /** @type {number} */ (u.ayah), start: p.start, end: p.end, timing: "estimated", onPause: p.onPause, joined: p.joined, confidence: p.confidence, sure: false, repeat: false, heardShare: null });
+      if (u.kind === "ayah") {
+        const alignedAyah = alignedByKey.get(u.surah + ":" + u.ayah);
+        const words = alignedAyah?.words?.filter((w) => Number.isFinite(w.start) && Number.isFinite(w.end));
+        out.ayat.push({ surah: /** @type {number} */ (u.surah), ayah: /** @type {number} */ (u.ayah), start: p.start, end: p.end, timing: "estimated", onPause: p.onPause, joined: p.joined, confidence: p.confidence, sure: false, repeat: false, heardShare: null, ...(words?.length ? { words } : {}) });
+      }
       else out.markers.push({ type: u.kind, start: p.start, end: p.end, timing: "estimated" });
     });
     out.source = "given";
@@ -956,7 +964,7 @@ export function locationToMatch(location, index) {
     const entry = index.ayat.find((e) => e.surah === a.surah && e.ayah === a.ayah);
     const count = entry?.wordCount ?? 1;
     words += count;
-    const timing = { surah: a.surah, ayah: a.ayah, start: a.start, end: a.end, matchedWords: count, ayahWords: count, hasFirstWord: true, hasLastWord: true, complete: true };
+    const timing = { surah: a.surah, ayah: a.ayah, start: a.start, end: a.end, matchedWords: count, ayahWords: count, hasFirstWord: true, hasLastWord: true, complete: true, ...(a.words?.length ? { words: a.words } : {}) };
     const last = segments[segments.length - 1];
     if (last && last.surah === a.surah && a.ayah === last.toAyah + 1) { last.ayat.push(timing); last.toAyah = a.ayah; last.end = a.end; last.matchedWords += count; last.to = k + 1; }
     else segments.push({ surah: a.surah, fromAyah: a.ayah, toAyah: a.ayah, matchedWords: count, confidence: 1, from: k, to: k + 1, start: a.start, end: a.end, ayat: [timing], ambiguous: false, alternatives: [] });
