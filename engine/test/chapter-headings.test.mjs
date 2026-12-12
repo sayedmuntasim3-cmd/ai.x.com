@@ -51,3 +51,24 @@ test("W7 fallback: one phrase the part says, never scattered words or a verb at 
   assert.equal(headingW7("Investigators believe that first small drop was the nut pulling through the weld."), "First Small Drop");
   for (const t of ["Each person assumed someone else had checked.", "Investigators later found it would have supported only sixty percent of the load.", "On the evening of July 17, 1981, about 1,600 people packed the lobby of a brand new hotel in Kansas City, Missouri."]) assert.ok(validW7(headingW7(t, { topic: "Hyatt Regency walkway collapse" })), t);
 });
+
+import { hookHeadings as hooksW7, headingFallback as fallbackW7, validHook as validHookW7 } from "../src/chapter-headings.mjs";
+test("W7 no-brain hooks from the part's own facts, none starting alike", () => {
+  const used = new Set();
+  const out = [
+    fallbackW7("Then the spillway failed and 188,000 people were told to leave.", { used }),
+    fallbackW7("Behind the dam sat 20 million tons of water that nobody had counted.", { used }),
+    fallbackW7("Investigators later found it would have supported only 60% of the load.", { used }),
+    fallbackW7("Jack Smith signed the final drawings without a check.", { entities: ["Jack Smith"], used }),
+    fallbackW7("The walkway collapsed and the dam failed too.", { used }),
+  ];
+  assert.deepEqual(out, ["Why the Spillway Failed", "The 20 Million Tons Behind the Dam", "What 60 Percent Meant", "Who Was Jack Smith?", "When the Walkway Collapsed"]);
+  assert.equal(new Set(out.map((h) => h.split(" ")[0].toLowerCase())).size, out.length, "no two start alike");
+  assert.ok(out.every(validHookW7));
+});
+test("W7 hooks claim only what the part says, and a part with no fact falls back to its plain phrase", () => {
+  assert.deepEqual(hooksW7("The fourth floor walkway sat directly above the second floor walkway."), []);
+  assert.ok(!hooksW7("At least 80 people died at the stone bridge.").some((h) => /Behind/.test(h)), "people are not 'behind' a bridge");
+  assert.equal(fallbackW7("The fourth floor walkway sat directly above the second floor walkway.", { used: new Set() }), "Fourth Floor Walkway");
+  assert.equal(hooksW7("In 1981 the building opened.").length, 0, "a year is not a figure");
+});
