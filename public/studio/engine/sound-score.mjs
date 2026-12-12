@@ -135,7 +135,10 @@ export function actBedAssignments(acts, music) {
   });
 }
 
-/** Count act beds only when the dominant, actually loaded cue changes between acts. */
+/**
+ * Count act beds only when the dominant, actually loaded cue changes between acts.
+ * @param {{ act: string, cue: string | null, coverageSeconds: number }[]} assignments
+ */
 export function countActBedChanges(assignments) {
   let count = 0;
   let previous = null;
