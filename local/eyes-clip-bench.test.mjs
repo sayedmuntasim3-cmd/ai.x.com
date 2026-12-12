@@ -4,12 +4,12 @@ import { assignImageFolds, crossValidate, fitThreshold, measure } from "./eyes-c
 
 test("threshold selection maximizes true-yes while respecting the training false-yes cap", () => {
   const rows = [];
-  for (let i = 0; i < 20; i += 1) rows.push({ truth: true, score: i < 16 ? 0.5 : 0.25 });
-  for (let i = 0; i < 20; i += 1) rows.push({ truth: false, score: i === 0 ? 0.51 : 0.2 });
+  for (let i = 0; i < 20; i += 1) rows.push({ truth: true, score: i < 16 ? 0.5 : 0.3 });
+  for (let i = 0; i < 20; i += 1) rows.push({ truth: false, score: i === 0 ? 0.51 : 0.4 });
   const chosen = fitThreshold(rows, 0.05);
-  assert.ok(chosen.threshold > 0.2 && chosen.threshold <= 0.25);
+  assert.ok(chosen.threshold > 0.4 && chosen.threshold <= 0.5);
   assert.equal(chosen.train.trueYes, 16);
-  assert.equal(chosen.train.falseYes, 0);
+  assert.equal(chosen.train.falseYesPct, 5, "one false-yes out of 20 is the allowed 5% cap");
 });
 
 test("pairs for one image always share one fold; different images are spread", () => {
@@ -47,7 +47,7 @@ test("unread images are not accepted as verified yes", () => {
   const rows = [
     { truth: true, score: null },
     { truth: false, score: 0.2 },
-    { truth: true, score: 0.8 },
+    { truth: true, score: 0.95 },
     { truth: false, score: 0.9 },
   ];
   const chosen = fitThreshold(rows, 0.05);
