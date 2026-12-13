@@ -6,7 +6,7 @@
  * and a number card onto the moment its number is spoken. The shot before gives or takes the time (its end follows),
  * no shot becomes shorter than `minSeconds`, and the voice never moves: only the picture's clock does.
  */
-import { NUMBER_CARD_TYPES, SYNC, auditWords, distanceToWord, numberOf, numberSpokenAt } from "./sync-audit.mjs";
+import { SYNC, auditWords, distanceToWord, isNumberCard, numberOf, numberSpokenAt } from "./sync-audit.mjs";
 
 /**
  * @param {any[]} shots in film order, each { start, end, type, ... }
@@ -39,7 +39,7 @@ export function snapShots(shots, wordsIn, o = {}) {
   };
   for (let i = 1; i < out.length; i += 1) {
     const s = out[i];
-    const value = NUMBER_CARD_TYPES.has(String(s.type)) || s.counter ? numberOf(String(s.text ?? s.counter?.text ?? s.subject ?? "")) : null;
+    const value = isNumberCard(s) ? numberOf(String(s.text ?? s.counter?.text ?? s.subject ?? "")) : null;
     if (value !== null && value !== undefined) {
       const said = numberSpokenAt(value, words, Number(s.start));
       if (said !== null && said !== undefined && Math.abs(said - Number(s.start)) > SYNC.withinSeconds && said > Number(s.start) && said < Number(s.end) - 0.3) {

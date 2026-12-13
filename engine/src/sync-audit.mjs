@@ -22,6 +22,21 @@ export const SYNC = Object.freeze({
 /** The plan's designed types that can carry a number (engine/src/shot-plan.mjs DESIGNED_TYPES). */
 export const NUMBER_CARD_TYPES = new Set(["card", "stat", "kinetic-type", "quote", "document", "timeline", "diagram", "counter", "number"]);
 
+/**
+ * W10h: a number card IS the number ("114", "60%", a counter, a stat). A phrase card that merely contains a number
+ * ("Created after a building collapse in 1974") starts with its phrase, so it is synced to its first word like any
+ * other cut, not dragged to the number in the middle of its own sentence (which would show "...collapse in" late).
+ * @param {any} s
+ */
+export function isNumberCard(s) {
+  if (s?.counter) return true;
+  const type = String(s?.type);
+  if (!NUMBER_CARD_TYPES.has(type)) return false;
+  if (type === "stat" || type === "counter" || type === "number") return true;
+  const words = String(s?.text ?? s?.subject ?? "").trim().split(/\s+/).filter(Boolean);
+  return words.length <= 4;
+}
+
 /** Numbers written as words, so a card that says "1,600" matches the narration saying "sixteen hundred". */
 const NUMBER_WORDS = Object.freeze({ one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19, twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90, hundred: 100, thousand: 1000 });
 
@@ -132,7 +147,7 @@ export function syncAudit(o) {
   const numbers = [];
   for (const s of shots) {
     // A number card is any designed moment that shows a figure: the plan's own types, or a counter.
-    if (!NUMBER_CARD_TYPES.has(String(s?.type)) && !s?.counter) continue;
+    if (!isNumberCard(s)) continue;
     const text = String(s?.text ?? s?.counter?.text ?? s?.subject ?? "");
     const value = numberOf(text);
     if (value === null) continue;
