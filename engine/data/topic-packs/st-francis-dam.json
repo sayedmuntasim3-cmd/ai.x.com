@@ -1969,7 +1969,7 @@
     "lat": 34.3917,
     "lon": -118.5426
   },
-  "mechPreset": "piping-tunnel",
+  "mechPreset": "uplift",
   "threeDPreset": "piping-tunnel",
   "shotScript": {
     "topic": "st-francis-dam",
