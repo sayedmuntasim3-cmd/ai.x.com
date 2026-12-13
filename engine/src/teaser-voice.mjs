@@ -118,3 +118,31 @@ export function teaserFilter(t, gap = TEASER.gapSeconds) {
   const ms = Math.round((d + gap) * 1000);
   return `[0:a]atrim=start=${t.from}:end=${t.to},asetpts=PTS-STARTPTS,afade=t=in:d=0.025,afade=t=out:st=${Math.max(0, d - 0.04).toFixed(3)}:d=0.04[t];[0:a]asetpts=PTS-STARTPTS,adelay=${ms}:all=1[m];[t][m]amix=inputs=2:normalize=0:duration=longest[o]`;
 }
+
+/**
+ * The saved word list of an earlier run that already had the teaser laid in front (local/voice-film.mjs writes it into
+ * run/words.json, marked `teaser: { offset, head }`) goes back to the plain transcript of the recording: the teaser's copy
+ * of the words is dropped and every later time moves back by the offset. Without the marker nothing is guessed (null).
+ * Why: a resumed run read those words as the plain transcript, so the scenes ran ~10 s past the recording
+ * ("The scenes end at 386.69, the recording at 376.87") and Tacoma, Quebec and Hyatt failed at "words" on every retry.
+ * @param {any[]} words @param {{ offset?: number, head?: number } | null | undefined} marker
+ * @returns {any[] | null}
+ */
+export function withoutTeaser(words, marker) {
+  const offset = num(marker?.offset), head = Math.floor(num(marker?.head));
+  if (!Array.isArray(words) || !(offset > 0) || !(head > 0) || head >= words.length) return null;
+  const r = (/** @type {number} */ v) => Math.round(v * 1000) / 1000;
+  return words.slice(head).map((w) => ({ ...w, start: r(num(w.start) - offset), end: r(num(w.end) - offset) }));
+}
+
+/**
+ * A saved transcript belongs to this recording only if it does not run past it. A transcript that ends well after the
+ * recording (a teaser-laid copy of an older run, or another recording's words) is not reused: it is asked again.
+ * @param {any[]} words @param {number} totalSeconds @param {number} [slackSeconds]
+ */
+export function wordsFitRecording(words, totalSeconds, slackSeconds = 1.5) {
+  const ws = Array.isArray(words) ? words : [];
+  if (!ws.length || !(totalSeconds > 0)) return true;
+  const last = Math.max(...ws.map((w) => num(w.end)).filter((v) => Number.isFinite(v)));
+  return !Number.isFinite(last) || last <= totalSeconds + slackSeconds;
+}

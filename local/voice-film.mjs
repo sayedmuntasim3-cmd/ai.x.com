@@ -53,7 +53,7 @@ import { measureWavFile } from "../engine/src/wav.mjs";
 import { msg } from "../engine/src/messages.mjs";
 import { alignScript, checkTranscript, normalizeTranscript } from "../engine/src/transcript.mjs";
 import { understandVoice } from "../engine/src/voice-understand.mjs";
-import { pickTeaser, withTeaser, teaserFilter, TEASER } from "../engine/src/teaser-voice.mjs";
+import { pickTeaser, withTeaser, teaserFilter, TEASER, withoutTeaser, wordsFitRecording } from "../engine/src/teaser-voice.mjs";
 import { buildQuranIndex } from "../engine/src/quran.mjs";
 import { locateRecitation, spansFromWords } from "../engine/src/quran-locate.mjs";
 import { meaningTable, parseTanzilText, passageMeaning, planMeanings } from "../engine/src/quran-meaning.mjs";
@@ -1264,8 +1264,23 @@ async function main() {
   const hasGiven = typeof args.surah === "string" || typeof args.passage === "string";
   if (args.transcript || args.stt || hasGiven) {
     /** @type {any} */
-    let step2 = resume.words ?? { words: [], language: null };
-    if (resume.words) console.log(`- ${msg("voice.resumed", { stages: "words" })[lang]}`);
+    // A saved word list is the plain transcript of THIS recording or it is not reused: one that still carries an earlier run's
+    // cold-open teaser is put back (exact, from its marker), one that runs past the recording is asked again.
+    let savedWords = resume.words ?? null;
+    let reuseUnderstanding = Boolean(resume.understanding);
+    if (savedWords?.teaser) {
+      const plain = withoutTeaser(savedWords.words, savedWords.teaser);
+      const { teaser: _marker, ...rest } = savedWords;
+      savedWords = plain ? { ...rest, words: plain } : null;
+      reuseUnderstanding = false;
+    }
+    if (savedWords && !wordsFitRecording(savedWords.words, step1.report.durationSeconds)) {
+      console.log(`- ${msg("voice.wordsStale", { words: Math.round(Math.max(...savedWords.words.map((/** @type {any} */ w) => Number(w.end) || 0))), recording: Math.round(step1.report.durationSeconds) })[lang]}`);
+      savedWords = null;
+      reuseUnderstanding = false;
+    }
+    let step2 = savedWords ?? { words: [], language: null };
+    if (savedWords) console.log(`- ${msg("voice.resumed", { stages: "words" })[lang]}`);
     else if (args.transcript || args.stt) {
       step2 = await words({ out, totalSeconds: step1.report.durationSeconds, sttWav: step1.sttWav, transcript: str(args.transcript), remap, slice, stt: typeof args.stt === "string" ? args.stt : undefined, model: typeof args.model === "string" ? args.model : undefined, language: typeof args.language === "string" ? args.language : hasGiven || args.kind === "quran" ? "ar" : undefined, script: str(args.script) });
       for (const m of step2.messages) console.log("- " + m[lang]);
@@ -1288,7 +1303,7 @@ async function main() {
     const python = typeof args.python === "string" ? args.python : process.env.ZUPONA_PYTHON;
     const marks = typeof args.marks === "string" ? JSON.parse(await readFile(resolve(args.marks), "utf8")) : null;
     const about = { sttWav: step1.sttWav, given: hasGiven ? given : null, opening: args.opening, closing: args.closing, python, marks };
-    const step3 = resume.understanding ?? await understand({ out, transcript: step2, totalSeconds: step1.report.durationSeconds, kind: /** @type {any} */ (hasGiven ? "quran" : args.kind), ...about });
+    const step3 = (reuseUnderstanding ? resume.understanding : null) ?? await understand({ out, transcript: step2, totalSeconds: step1.report.durationSeconds, kind: /** @type {any} */ (hasGiven ? "quran" : args.kind), ...about });
     for (const m of step3.messages) console.log("- " + m[lang]);
     for (const p of step3.problems) console.log("! " + p);
     if (!step3.ok) process.exit(/** @type {any} */ (step3).question ? 3 : 1);
@@ -1337,7 +1352,7 @@ async function main() {
       const tz = await teaserRecording({ out, audio: current, words: step2.words, totalSeconds: secs });
       if (tz) {
         if (mastered) mastered = tz.file; else voicePath = tz.file;
-        step2 = { ...step2, words: tz.words };
+        step2 = { ...step2, words: tz.words, teaser: { offset: tz.offset, head: tz.teaser.wordTo - tz.teaser.wordFrom + 1 } };
         await writeFile(join(out, "words.json"), JSON.stringify(step2, null, 1));
         understanding = await understand({ out, transcript: step2, totalSeconds: tz.seconds, kind: /** @type {any} */ (hasGiven ? "quran" : args.kind), ...about });
         if (!understanding.ok) process.exit(1);

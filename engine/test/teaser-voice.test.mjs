@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { pickTeaser, withTeaser, teaserSentences, teaserFilter, TEASER } from "../src/teaser-voice.mjs";
+import { pickTeaser, withTeaser, teaserSentences, teaserFilter, TEASER, withoutTeaser, wordsFitRecording } from "../src/teaser-voice.mjs";
 
 /** A narration told at 2.5 words a second: each line is a sentence. */
 function narrate(lines) {
@@ -90,4 +90,26 @@ test("stake first: a line with deaths and a number beats a line with only drama 
   const te = pickTeaser(early);
   assert.match(te.text, /trapped under the collapsed floor/);
   assert.ok(te.from >= 60);
+});
+
+test("a resumed run: the teaser-laid word list goes back to the plain transcript, exactly (Tacoma 0c011f51: scenes ended 10 s past the recording)", () => {
+  const words = narrate(lines);
+  const total = words[words.length - 1].end;
+  const t = pickTeaser(words, { totalSeconds: total });
+  assert.ok(t, "a teaser is picked");
+  const laid = withTeaser(words, t);
+  assert.ok(laid.words[laid.words.length - 1].end > total + 5, "laid words run past the plain recording");
+  assert.equal(wordsFitRecording(laid.words, total), false, "so they are not reused as this recording's transcript");
+  assert.equal(wordsFitRecording(words, total), true);
+  const marker = { offset: laid.offset, head: t.wordTo - t.wordFrom + 1 };
+  const back = withoutTeaser(laid.words, marker);
+  assert.deepEqual(back?.map((w) => [w.text, w.start, w.end]), words.map((w) => [w.text, w.start, w.end]), "the plain transcript is restored word for word");
+  assert.equal(wordsFitRecording(back ?? [], total), true);
+  assert.equal(withoutTeaser(laid.words, undefined), null, "no marker: nothing is guessed");
+  assert.equal(withoutTeaser(laid.words, { offset: 5, head: 0 }), null);
+});
+
+test("the real Tacoma numbers: 893 words ending at 386.69 do not fit the 376.87 s recording", () => {
+  assert.equal(wordsFitRecording([{ text: "America.", start: 386.27, end: 386.69 }], 376.87), false);
+  assert.equal(wordsFitRecording([{ text: "America.", start: 376.4, end: 376.8 }], 376.87), true);
 });
