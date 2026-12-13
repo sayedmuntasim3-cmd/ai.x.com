@@ -1109,6 +1109,7 @@ export function settleSound(sfx, words, video, o = {}) {
   // A cue with no gap near its moment plays under the line (under: true): the moment is marked, the voice
   // still wins the mix. Coverage is measured by the critic on the real edit, never assumed here.
   if (words.length) clear.sounds = [...clear.sounds, ...missingCues(clear.sounds, words, video)];
+  if (words.length) clear.sounds = enforceEffectRules(clear.sounds, words);
   // A riser built for a flash's boom is no use when the boom was left out: it would climb into nothing.
   clear.sounds = clear.sounds.filter((e) => /** @type {any} */ (e).into !== "flash" || clear.sounds.some((b) => b.token === "AUTO-BOOM" && Math.abs(b.start - e.end) < 1));
   const left = sfx.length - clear.sounds.length - clear.dropped.length;
@@ -1116,6 +1117,30 @@ export function settleSound(sfx, words, video, o = {}) {
   const breaths = [];
   if (words.length) for (const w of storyMap(words, video).revealWindows) if (w.end - w.start >= 0.4 && (!breaths.length || w.start - breaths[breaths.length - 1].end >= 20)) breaths.push(w);
   return { clear, breaths, left };
+}
+
+/** Which loud effect wins a clash: the bigger one stays. */
+const EFFECT_RANK = /** @type {Record<string, number>} */ ({ "AUTO-BOOM": 5, "AUTO-IMPACT": 4, "AUTO-RUMBLE": 3, "AUTO-WHOOSH": 2 });
+
+/**
+ * W12: the last word on the film's loud effects, the same rules the sound score judges (sound-score.mjs sfxViolations):
+ * no two hits closer than `gap` seconds (the bigger one stays), and none on a spoken number or date. Soft clicks, beds,
+ * risers (they end on their moment) and sounds the script itself asked for (SND-...) are left alone. Measured on the real
+ * Champlain film (run 49092343416): 10 hits broke the rules after every earlier stage had run, the effects part scored 0/10.
+ * Pure: returns a new list, never mutates.
+ * @param {SoundEvent[]} sounds @param {{ start: number, end: number, text: string }[]} words @param {number} [gap]
+ * @returns {SoundEvent[]}
+ */
+export function enforceEffectRules(sounds, words, gap = 8) {
+  const numbers = (words ?? []).filter((w) => /\d/.test(String(w.text)));
+  const judged = (/** @type {SoundEvent} */ e) => e.kind !== "bed" && String(e.token).startsWith("AUTO-") && e.token !== "AUTO-RISER" && e.token !== "AUTO-CLICK";
+  const onNumber = (/** @type {SoundEvent} */ e) => numbers.some((w) => e.start < w.end && e.end > w.start);
+  const candidates = sounds.filter(judged).filter((e) => !onNumber(e)).sort((a, b) => (EFFECT_RANK[b.token] ?? 1) - (EFFECT_RANK[a.token] ?? 1) || a.start - b.start);
+  /** @type {SoundEvent[]} */
+  const keep = [];
+  for (const e of candidates) if (!keep.some((k) => Math.abs(k.start - e.start) < gap)) keep.push(e);
+  const kept = new Set(keep);
+  return sounds.filter((e) => !judged(e) || kept.has(e));
 }
 
 /**

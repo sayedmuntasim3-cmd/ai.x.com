@@ -341,3 +341,12 @@ test("W12: designed moments get a loud cue only for a title, chapter, map, chart
   const cues = missingCues([], words, video);
   assert.deepEqual(cues.map((c) => c.token), ["AUTO-CLICK", "AUTO-WHOOSH", "AUTO-IMPACT"]);
 });
+
+test("W12: loud effects obey the 8 s rule (the bigger one stays) and never land on a spoken number; clicks, beds, risers and script sounds are left alone", async () => {
+  const { enforceEffectRules } = await import("../src/timeline.mjs");
+  const h = (/** @type {string} */ token, /** @type {number} */ start, /** @type {any} */ extra = {}) => ({ token, kind: "hit", scene: "S", start, end: start + 0.5, ...extra });
+  const sounds = [h("AUTO-WHOOSH", 10), h("AUTO-IMPACT", 14), h("AUTO-WHOOSH", 23), h("AUTO-WHOOSH", 30.5), h("AUTO-CLICK", 15), h("AUTO-RISER", 16), h("SND-FX-01", 17), { token: "AUTO-AMB-ROOM", kind: "bed", scene: "S", start: 0, end: 60 }];
+  const out = enforceEffectRules(/** @type {any} */ (sounds), [{ text: "2021,", start: 23, end: 23.6 }]);
+  assert.deepEqual(out.map((e) => `${e.token}@${e.start}`).sort(), ["AUTO-AMB-ROOM@0", "AUTO-CLICK@15", "AUTO-IMPACT@14", "AUTO-RISER@16", "AUTO-WHOOSH@30.5", "SND-FX-01@17"].sort(), "10 loses to the impact 4 s away; 23 is on '2021,'; 30.5 is 16.5 s from the impact");
+  assert.equal(enforceEffectRules([], []).length, 0);
+});
