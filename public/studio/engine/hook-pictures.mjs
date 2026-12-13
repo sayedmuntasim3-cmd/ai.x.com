@@ -1,5 +1,3 @@
-import { isDesignedMoment } from "./split-shots.mjs";
-
 /**
  * Hook picture floor (W6, with W13's photo-poor ladder): the first 30 seconds are never a wall of cards, even in a photo-poor film.
  *
@@ -18,8 +16,9 @@ const r3 = (/** @type {number} */ n) => Math.round(n * 1000) / 1000;
 /** A shot the viewer reads rather than looks at. @param {any} v */
 export function isCardShot(v) {
   if (!v || v.type === "black") return false;
-  // A designed moment (mechanism, map, chart, number, document) is already visual; only plain reading cards need replacement.
-  if (v.type === "card") return !isDesignedMoment(v);
+  // In the hook a card is anything the viewer READS: kinetic type, a title, a stat, a date, a quote. Only a drawn picture (a map, a chart,
+  // a diagram or document, a mechanism animation) is already visual. (Champlain: nine text cards in a row counted as "designed" and the floor never fired.)
+  if (v.type === "card") return !(v.map || v.chart || ["map", "chart", "diagram", "document", "locator"].includes(String(v.shotType)) || /mechanism|3d/i.test(String(v.graphic?.template ?? "")));
   return !v.url && Boolean(v.text || v.kinetic || v.graphic || v.counter || v.chart);
 }
 
@@ -60,6 +59,11 @@ export function hookPictureFloor(video, o = {}) {
   const unfixed = [];
   const usedHere = new Set(out.filter((v) => v.url && Number(v.start) < hook).map((v) => String(v.url)));
   const fresh = (/** @type {any} */ p, /** @type {number} */ at) => p?.url && !usedHere.has(String(p.url)) && !out.some((x) => x.url === p.url && Math.abs(Number(x.start) - at) < HOOK_FLOOR.repeatSeconds);
+  // The film's own later pictures, real photo before report figure, never an illustration and never one already in the hook.
+  const isFig = (/** @type {any} */ x) => /^figure\b|\bfig\.? ?\d|\b(nist|nbs)\b|report/i.test(String(x?.sourceTitle ?? x?.title ?? "")) || x?.shotType === "document";
+  const own = out.filter((x) => x.type === "clip" && x.url && !x.ai && Number(x.start) >= hook + HOOK_FLOOR.repeatSeconds)
+    .map((x) => ({ url: x.url, sourcePageUrl: x.sourcePageUrl, licence: x.licence, title: x.sourceTitle ?? x.title ?? "", _fig: isFig(x) }));
+  const ownPhotos = own.filter((x) => !x._fig), ownFigures = own.filter((x) => x._fig);
   // Plain text cards first (nothing is lost), number cards last; the longest first inside each group.
   const order = out.map((v, i) => ({ v, i })).filter(({ v }) => isCardShot(v) && Number(v.start) < hook)
     .sort((a, b) => (/\d/.test(String(a.v.text ?? "")) ? 1 : 0) - (/\d/.test(String(b.v.text ?? "")) ? 1 : 0) || (Number(b.v.end) - Number(b.v.start)) - (Number(a.v.end) - Number(a.v.start)));
@@ -68,7 +72,8 @@ export function hookPictureFloor(video, o = {}) {
     const said = o.narrationAt ? o.narrationAt(Number(v.start), Number(v.end)) : String(v.text ?? "");
     /** @type {[string, any[] | undefined, string][]} */
     const rungs = [
-      ["photo", o.photos, "archival-photo"], ["figure", o.figures, "document"], ["mechanism", o.mechanism, "diagram"],
+      ["photo", o.photos, "archival-photo"], ["figure", o.figures, "document"],
+      ["recalled-photo", ownPhotos, "archival-photo"], ["recalled-figure", ownFigures, "document"], ["mechanism", o.mechanism, "diagram"],
       ...(claimsFactLine(said, o.people) ? [] : /** @type {[string, any[] | undefined, string][]} */ ([["ai", o.ai, "reconstruction"]])),
     ];
     let done = false;
@@ -77,7 +82,7 @@ export function hookPictureFloor(video, o = {}) {
       if (!cand) continue;
       for (const f of CARD_FIELDS) delete v[f];
       Object.assign(v, { type: "clip", url: cand.url, sourcePageUrl: cand.sourcePageUrl ?? null, licence: cand.licence ?? null, sourceTitle: cand.title ?? "", still: true, motion: "push", held: false, shotType, hookPicture: name,
-        ...(name === "figure" ? { frame: "print", style: "paper" } : {}), ...(name === "ai" ? { ai: true, aiGenerated: true, chip: "Illustration" } : {}) });
+        ...(name.endsWith("figure") ? { frame: "print", style: "paper" } : {}), ...(name === "ai" ? { ai: true, aiGenerated: true, chip: "Illustration" } : {}) });
       usedHere.add(String(cand.url));
       changes.push({ id: String(v.id ?? ""), at: Number(v.start), to: name, url: String(cand.url) });
       done = true;
