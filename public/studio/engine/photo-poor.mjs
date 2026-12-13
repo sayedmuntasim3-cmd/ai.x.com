@@ -12,9 +12,10 @@
  */
 
 import { isPlainTextCard } from "./split-shots.mjs";
+import { REPEAT_RULE } from "./footage-variety.mjs";
 
 export const LADDER = Object.freeze(["photo", "figure", "mechanism", "map", "ai", "kinetic"]);
-export const STRATEGY_RULE = Object.freeze({ maxRun: 2, aiShareMax: 0.3, repeatSeconds: 60, aiChip: "Illustration" });
+export const STRATEGY_RULE = Object.freeze({ maxRun: 2, aiShareMax: 0.3, repeatSeconds: REPEAT_RULE.windowSeconds, aiChip: "Illustration" });
 
 /** @param {any} v @returns {"photo" | "figure" | "mechanism" | "map" | "ai" | "kinetic" | "graphic" | "black"} */
 export function strategyKind(v) {

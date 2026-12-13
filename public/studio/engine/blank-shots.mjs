@@ -14,6 +14,7 @@
 
 /** A picture may not come back within this many seconds. */
 import { MOTION_PROFILES, decideMove } from "./motion.mjs";
+import { REPEAT_RULE } from "./footage-variety.mjs";
 
 /** D1(B1 follow-up): a still that fills a shot gets a camera move like every other still (the renderer moves only a still with a `move` record). @param {any} v @param {any[]} moves */
 function fillMove(v, moves) {
@@ -23,7 +24,8 @@ function fillMove(v, moves) {
   v.motion = "push";
 }
 
-export const NO_REPEAT_SECONDS = 60;
+// Owner (13 Dec 2026, "every picture looks the same"): no picture repeats inside the repeat window of engine/src/footage-variety.mjs (600 s).
+export const NO_REPEAT_SECONDS = REPEAT_RULE.windowSeconds;
 
 const STOP = new Set("the a an and or of to in on at for by with from as is was were be been it its this that these those his her their our your you we they he she i not no but so if than then into over under about after before during while which who whom what when where why how also just only very more most some any each every other another such own same too can could would should may might will shall do does did done have has had having".split(" "));
 
