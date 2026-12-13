@@ -170,6 +170,21 @@ export const BANK_TOPICS = Object.freeze([
     footageQueries: ["mississippi river bridge", "highway traffic aerial"],
   },
   {
+    id: "quebec-bridge",
+    title: "Quebec Bridge collapse",
+    aliases: ["quebec bridge", "pont de quebec", "pont de qu\u00e9bec", "quebec bridge collapse", "quebec bridge disaster", "saint lawrence bridge"],
+    year: "1907",
+    place: "Quebec, Canada",
+    things: ["cantilever bridge", "steel truss", "Saint Lawrence River", "compression chord", "Sainte-Foy", "Royal Commission"],
+    // Quebec City also has 'Quebec' hotels, streets and a city bridge: a picture is this bridge only when its own record says so.
+    mustSay: ["quebec bridge", "pont de qu\u00e9bec", "pont de quebec"],
+    commonsCategories: ["Category:Quebec Bridge", "Category:Quebec Bridge collapse", "Category:Construction of the Quebec Bridge"],
+    commonsQueries: ["Quebec Bridge collapse 1907", "Quebec Bridge 1907", "Quebec Bridge 1916 collapse", "Quebec Bridge construction", "Pont de Qu\u00e9bec", "Quebec Bridge cantilever", "Quebec Bridge wreckage", "Quebec Bridge Saint Lawrence"],
+    nasaQueries: [],
+    locQueries: ["Quebec Bridge collapse", "Quebec Bridge 1907", "Quebec Bridge construction"],
+    footageQueries: [],
+  },
+  {
     id: "hyatt-regency-walkway",
     title: "Hyatt Regency walkway collapse",
     aliases: ["hyatt regency", "hyatt walkway", "kansas city walkway"],

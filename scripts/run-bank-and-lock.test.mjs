@@ -1,0 +1,29 @@
+import assert from "node:assert/strict";
+import { mkdtempSync, readFileSync, existsSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { test } from "node:test";
+import { writeBankAndLock } from "./run-bank-and-lock.mjs";
+
+const index = { topics: [{ id: "champlain-towers", title: "Champlain Towers South", aliases: ["champlain towers", "surfside"] }] };
+const manifest = { assets: [
+  { id: "a", file: "files/a.jpg", kind: "photo", source: "wikimedia", title: "Surfside collapse aerial", licence: "PD", width: 1920, height: 1280 },
+  { id: "b", file: "files/b.jpg", kind: "ai-illustration", source: "owner-library", aiGenerated: true, title: "illustration", licence: "owner", width: 1920, height: 1280 },
+  { id: "c", file: "files/c.jpg", kind: "photo", source: "report-archive", title: "Figure 3.1", licence: "PD", width: 1337, height: 1858 },
+] };
+const fakeFetch = async (url) => ({ ok: true, json: async () => (String(url).endsWith("index.json") ? index : manifest) });
+
+test("a re-make's run folder gets the topic bank (real pictures only) and the topic lock, from a daily label", async () => {
+  const out = mkdtempSync(join(tmpdir(), "run-bank-"));
+  const r = await writeBankAndLock({ topic: "07-champlain-towers-surfside", out, fetch: fakeFetch, log: () => {} });
+  assert.equal(r.bank, 2, "the AI illustration is never offered as archive");
+  assert.equal(r.pack, "champlain-towers");
+  assert.equal(r.lock, true);
+  const list = JSON.parse(readFileSync(join(out, "topic-bank.json"), "utf8"));
+  assert.deepEqual(list.map((x) => x.photo), [true, false], "a real photograph is marked, a report page is not");
+  assert.ok(existsSync(join(out, "topic-lock.json")));
+});
+test("no topic writes nothing and does not throw", async () => {
+  const out = mkdtempSync(join(tmpdir(), "run-bank-"));
+  assert.deepEqual(await writeBankAndLock({ topic: "", out, fetch: fakeFetch, log: () => {} }), { bank: 0, lock: false, pack: null });
+});
