@@ -96,6 +96,7 @@ import { checkLoops, formatLedger, identifyLoops } from "../engine/src/open-loop
 import { ATTENTION, attentionCurve } from "../engine/src/retention-proxy.mjs";
 import { syncAudit, syncFindings } from "../engine/src/sync-audit.mjs";
 import { seenSyncRun } from "./seen-sync.mjs";
+import { writeShotTimes } from "../engine/src/sync-writeback.mjs";
 import { retimeToWords, visualSync, visualSyncFindings } from "../engine/src/visual-sync.mjs";
 import { attentionWindows, attentionRules } from "../engine/src/attention.mjs";
 import { filmRecipe, recipeDeviations, recipeMeasures, recipeRows } from "../engine/src/film-recipe.mjs";
@@ -1027,6 +1028,8 @@ export async function pictures(o) {
     // W10 (engine/src/visual-sync.mjs): the picture on screen at each spoken thing must show it; cuts move so it lands within 0.5 s.
     const vRetimed = retimeToWords(plan.shots, { words });
     if (vRetimed.moved) plan.shots = vRetimed.shots;
+    // W10h: the renderer reads plan.markdown (s5-C1.md), not plan.shots: write the snapped and retimed starts into its SHOTS ranges.
+    if (snapped.moved || vRetimed.moved) { const wb = writeShotTimes(plan.markdown, plan.shots); plan.markdown = wb.markdown; planMessages.push(`Sync: ${wb.rewritten} shot time range(s) written into the render plan.`); }
     const vSync = visualSync({ words, shots: plan.shots });
     await writeFile(join(o.out, "film.sync.json"), JSON.stringify({ ...vSync, moved: vRetimed.moved, before: vRetimed.before, items: vSync.items.slice(0, 400) }, null, 1));
     planMessages.push(msg("voice.visualSync", { share: vSync.accuracy === null ? "n/a" : Math.round(vSync.accuracy * 1000) / 10, total: vSync.total, limit: vSync.withinSeconds, lag: vSync.meanLag ?? "n/a", moved: vRetimed.moved, missing: vSync.searchRequests.length }));
