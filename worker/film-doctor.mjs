@@ -10,6 +10,16 @@
  */
 import { doctorGiveUp, handleVoice } from "./voice-api.mjs";
 
+/**
+ * The real cause inside a failed line: the film machine's message is a log tail ("- ... ok. ! The scenes end at 386.69, the recording at
+ * 376.87. . If no reason is given..."), and the "! ..." lines are what stopped it. Falls back to the whole text. @param {string} text
+ */
+export function causeOf(text) {
+  const t = String(text ?? "").replace(/\s+/g, " ");
+  const bangs = [...t.matchAll(/(?:^|\s)!\s+(.+?)(?=\s!\s|\s\.\s|\sIf no reason|\sDetails:|$)/g)].map((m) => m[1].trim()).filter(Boolean);
+  return (bangs.length ? bangs.join(" ") : t).slice(0, 280);
+}
+
 export const DOCTOR_MAX_RETRIES = 3;
 /** Minutes to wait after a failure before retry number 1, 2, 3. */
 export const DOCTOR_WAITS_MIN = Object.freeze([5, 20, 60]);
@@ -21,7 +31,7 @@ export const STATE_KEY = "voice-doctor/state.json";
  * @param {any[]} films the list route's films
  * @param {Record<string, { attempts: number, lastAt?: string, gaveUp?: boolean }>} state
  * @param {number} nowMs
- * @returns {{ retry: { id: string, attempt: number }[], giveUp: { id: string, attempts: number, reason: string }[], skipped: { id: string, why: string }[], state: typeof state }}
+ * @returns {{ retry: { id: string, attempt: number }[], giveUp: { id: string, attempts: number, reason: string, stage?: string, same?: boolean }[], skipped: { id: string, why: string }[], state: typeof state }}
  */
 export function planDoctor(films, state, nowMs) {
   /** @type {typeof state} */
@@ -35,7 +45,15 @@ export function planDoctor(films, state, nowMs) {
     const st = state[id] ?? { attempts: 0 };
     const reason = String(last?.message?.en ?? "");
     const failedAt = Date.parse(String(last?.at ?? ""));
-    if (st.attempts >= DOCTOR_MAX_RETRIES) { giveUp.push({ id, attempts: st.attempts, reason }); next[id] = { ...st, gaveUp: true }; continue; }
+    if (st.attempts >= DOCTOR_MAX_RETRIES) { giveUp.push({ id, attempts: st.attempts, reason: causeOf(reason) }); next[id] = { ...st, gaveUp: true }; continue; }
+    // The same failure twice at the same stage (not a quota or a timeout) is deterministic: a third try cannot change it.
+    const fails = (f.progress ?? []).filter((/** @type {any} */ p) => p.ok === false && p.stage !== "doctor");
+    const prev = fails.at(-2);
+    if (st.attempts >= 1 && prev && last && prev.stage === last.stage && !TRANSIENT.test(reason) && causeOf(prev.message?.en) === causeOf(reason)) {
+      giveUp.push({ id, attempts: st.attempts, reason: causeOf(reason), stage: String(last.stage), same: true });
+      next[id] = { ...st, gaveUp: true };
+      continue;
+    }
     const wait = Math.max(DOCTOR_WAITS_MIN[st.attempts] ?? 60, TRANSIENT.test(reason) ? TRANSIENT_MIN : 0) * 60_000;
     next[id] = st;
     if (Number.isFinite(failedAt) && nowMs - failedAt < wait) { skipped.push({ id, why: `waiting ${Math.ceil((wait - (nowMs - failedAt)) / 60000)} more min` }); continue; }
@@ -62,7 +80,7 @@ export async function runFilmDoctor(env, deps = {}) {
   try { state = JSON.parse(old) ?? {}; } catch { state = {}; }
   const plan = planDoctor(films, state, now());
   const out = { retried: /** @type {string[]} */ ([]), gaveUp: /** @type {string[]} */ ([]), failedToStart: /** @type {string[]} */ ([]), skipped: plan.skipped.length };
-  for (const g of plan.giveUp) if (await doctorGiveUp(env.FILMS, g.id, g.attempts, g.reason).catch(() => false)) out.gaveUp.push(g.id);
+  for (const g of plan.giveUp) if (await doctorGiveUp(env.FILMS, g.id, g.attempts, g.reason, g.same ? g.stage : undefined).catch(() => false)) out.gaveUp.push(g.id);
   for (const r of plan.retry) {
     const res = await call(`/api/voice/${r.id}/retry`, "POST").catch(() => null);
     if (res?.ok) out.retried.push(r.id);

@@ -272,12 +272,13 @@ function statusOf(rec) {
 /**
  * The film doctor's last word (worker/film-doctor.mjs): after its 3rd retry failed too, one failed line in en + bn
  * stays on the film, so the studio says why nobody is retrying any more. Never changes a film that is not failed.
- * @param {any} bucket @param {string} id @param {number} attempts @param {string} reason
+ * With `sameStage` the film failed the same way there twice, so the doctor stopped early (a retry cannot change it).
+ * @param {any} bucket @param {string} id @param {number} attempts @param {string} reason @param {string} [sameStage]
  */
-export async function doctorGiveUp(bucket, id, attempts, reason) {
+export async function doctorGiveUp(bucket, id, attempts, reason, sameStage) {
   const rec = await load(bucket, id);
   if (!rec || statusOf(rec) !== "failed") return false;
-  const m = msg("voice.doctor.gaveup", { attempts: String(attempts), reason: reason.slice(0, 300) });
+  const m = sameStage ? msg("voice.doctor.sameFail", { stage: sameStage, reason: reason.slice(0, 300) }) : msg("voice.doctor.gaveup", { attempts: String(attempts), reason: reason.slice(0, 300) });
   rec.progress.push({ at: new Date().toISOString(), stage: "doctor", ok: false, message: { en: m.en, bn: m.bn } });
   await save(bucket, rec);
   return true;
