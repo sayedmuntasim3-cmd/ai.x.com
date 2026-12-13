@@ -152,6 +152,20 @@ export async function voiceThumbnails(o) {
   return heroThumbnails(o);
 }
 
+/** The bank topic a name belongs to (its must-say list says what is on topic), or undefined. @param {string} topic */
+export const topicSeed = (topic) => BANK_TOPICS.find((t) => [t.id.replace(/-/g, " "), t.title, ...(t.aliases ?? [])].some((a) => String(topic).toLowerCase().includes(String(a).toLowerCase())));
+/** Is this shot of the topic's own world (its source page or chip names it)? Without a bank topic every shot passes. @param {any} seed */
+export const shotOnTopic = (seed) => (/** @type {any} */ shot) => {
+  if (!seed) return true;
+  const own = { title: String(shot.chip ?? shot.title ?? ""), caption: String(shot.brief ?? ""), sourceUrl: String(shot.sourcePageUrl ?? ""), categories: [] };
+  if ((seed.mustSay ?? []).length) return assetOnTopic(own, seed);
+  // No must-say list: the shot's own record has to name the event (its title, an alias or its id), or it is some other place's picture.
+  let page = own.sourceUrl;
+  try { page = decodeURIComponent(page); } catch { /* keep the raw text */ }
+  const text = `${own.title} ${own.caption} ${page}`.replace(/[_]+/g, " ").toLowerCase();
+  return [seed.title, ...(seed.aliases ?? []), String(seed.id).replace(/-/g, " ")].some((n) => text.includes(String(n).toLowerCase()));
+};
+
 /** The hero pictures of every bank topic, marked by a person (engine/data/thumb-heroes.json). */
 export const THUMB_HEROES = JSON.parse(readFileSync(new URL("../engine/data/thumb-heroes.json", import.meta.url), "utf8"));
 
@@ -170,7 +184,7 @@ const samePicture = (a, b) => { if (!a || !b || a.length !== b.length) return fa
 
 /**
  * The film's own strongest frames as pictures (full size), for when the topic has too few true pictures.
- * @param {{ film: string, timeline: string | any, out: string, ffmpeg?: string, stats?: typeof frameStats }} o
+ * @param {{ film: string, timeline: string | any, out: string, ffmpeg?: string, stats?: typeof frameStats, onTopic?: (shot: any) => boolean }} o
  */
 async function filmFramePictures(o) {
   const ffmpeg = o.ffmpeg ?? "ffmpeg";
@@ -185,6 +199,7 @@ async function filmFramePictures(o) {
   for (const [i, { shot }] of rankShots(timeline.video, { total: Number(timeline.durationSeconds) || undefined }).slice(0, 24).entries()) {
     if (frames.length >= 6) break;
     if (seen.has(shot.scene)) continue;
+    if (o.onTopic && !o.onTopic(shot)) continue; // 13 Dec: a Helsinki skyscraper frame was a Surfside thumbnail
     const at = (Number(shot.start) + Number(shot.end)) / 2;
     const file = join(work, `hero-frame${i}.jpg`);
     try {
@@ -214,7 +229,7 @@ export async function heroThumbnails(o) {
   // kit's headline ("How A Small Change Killed 114 People", run 47777311874: no hero matched, 0 of 3 thumbnails). The first
   // name that matches a marked hero topic wins; otherwise the first name there is.
   const gate = o.run ? readJson(join(o.run, "bank-gate.json")) : null;
-  const names = [o.topic, understanding?.topic, gate?.id ? String(gate.id).replace(/-/g, " ") : "", kit?.title, understanding?.title].map((x) => String(x ?? "").trim()).filter(Boolean);
+  const names = [o.topic, understanding?.topic, gate?.id ? String(gate.id).replace(/^\d+-/, "").replace(/-/g, " ") : "", gate?.id ? String(gate.id).replace(/-/g, " ") : "", kit?.title, understanding?.title].map((x) => String(x ?? "").trim()).filter(Boolean);
   const topic = names.find((n) => heroesFor(THUMB_HEROES, n)) ?? names[0] ?? "";
   const timeline = typeof o.timeline === "string" ? readJson(o.timeline) : o.timeline;
   if (!topic && !timeline?.video?.length) return { thumbnails: [], refused: [], note: "the film's timeline could not be read and it names no topic, so no picture could be chosen" };
@@ -226,11 +241,11 @@ export async function heroThumbnails(o) {
   const ranked = rankThumbPictures(found.pictures.filter((/** @type {any} */ p) => p.file), topic);
   // A bank topic with a must-say list ("Hyatt Regency" names 200 hotels) keeps only archive pictures whose own record
   // names the event: the 5 Dec run nearly drew a Chicago Hyatt.
-  const seed = BANK_TOPICS.find((t) => [t.id.replace(/-/g, " "), t.title, ...(t.aliases ?? [])].some((a) => topic.toLowerCase().includes(String(a).toLowerCase())));
+  const seed = topicSeed(topic);
   const archive = [...ranked.event, ...ranked.detail, ...ranked.place]
     .filter((p) => !seed || assetOnTopic({ title: p.title, caption: p.description, sourceUrl: p.page, categories: p.tags }, seed))
     .map((p) => ({ ...p, hero: null }));
-  const frames = await filmFramePictures({ ...o, timeline });
+  const frames = await filmFramePictures({ ...o, timeline, onTopic: shotOnTopic(seed) });
   const pool = [...heroPics, ...archive, ...frames];
   log(`hero pool: ${heroPics.length} marked hero picture(s), ${archive.length} archive, ${frames.length} film frame(s)`);
   const narration = (understanding?.scenes ?? []).map((/** @type {any} */ s) => s.narration ?? "").join(" ");
@@ -285,8 +300,17 @@ export async function heroThumbnails(o) {
   return { thumbnails, refused, note, set };
 }
 
+/** The topic's name for a film (same order as heroThumbnails). @param {{ topic?: string, run?: string }} o */
+export function filmTopic(o) {
+  const kit = o.run ? readJson(join(o.run, "upload-kit.json")) : null;
+  const u = o.run ? readJson(join(o.run, "understanding.json")) : null;
+  const gate = o.run ? readJson(join(o.run, "bank-gate.json")) : null;
+  const names = [o.topic, u?.topic, gate?.id ? String(gate.id).replace(/^\d+-/, "").replace(/-/g, " ") : "", kit?.title, u?.title].map((x) => String(x ?? "").trim()).filter(Boolean);
+  return names.find((n) => topicSeed(n)) ?? names[0] ?? "";
+}
+
 /** The first word of the topic's name (a hook's subject). @param {string} topic */
-const words1 = (topic) => words(String(topic).split(",")[0]).filter((w) => !FILLER.test(w))[0] ?? "THE";
+const words1 = (topic) => words(String(topic).split(",")[0]).filter((w) => !FILLER.test(w) && !/^\d+$/.test(w) && w !== "FILM")[0] ?? "THE";
 
 /**
  * The words for the three concepts: the film's own (narration first, so an old kit's cut number never returns),
@@ -349,7 +373,7 @@ export async function trueThumbnails(o) {
 
 /**
  * The fallback: the film's own strongest frames (kept from the first voice thumbnails, 4 Dec 2026).
- * @param {{ film: string, timeline: string | any, run?: string, out: string, ffmpeg?: string, font?: string, log?: (l: string) => void, stats?: typeof frameStats }} o
+ * @param {{ film: string, timeline: string | any, run?: string, out: string, ffmpeg?: string, font?: string, log?: (l: string) => void, stats?: typeof frameStats, onTopic?: (shot: any) => boolean }} o
  */
 export async function frameThumbnails(o) {
   const log = o.log ?? (() => {});
@@ -377,6 +401,7 @@ export async function frameThumbnails(o) {
   for (const [i, { shot, score }] of ranked.slice(0, 24).entries()) {
     if (chosen.length >= 3) break;
     if (seenScenes.has(shot.scene)) continue;
+    if (o.onTopic && !o.onTopic(shot)) continue;
     const at = (Number(shot.start) + Number(shot.end)) / 2;
     if (chosen.some((c) => Math.abs(c.at - at) < 20)) continue;
     const file = join(work, `frame${i}.jpg`);

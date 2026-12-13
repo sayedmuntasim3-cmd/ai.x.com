@@ -67,3 +67,16 @@ test("the kit's thumbnail words are the delivered ones", () => {
   assert.deepEqual(k.thumbnails.map((t) => t.words), ["114 DEAD", "WHY?"]);
   assert.equal(k.thumbnailBriefs[0].words, "OLD");
 });
+
+test("topic words never start with a bank number or the word FILM; frames of another place are not on topic", async () => {
+  const { topicSeed, shotOnTopic, filmTopic } = await import("./voice-thumbnails.mjs");
+  const dir = mkdtempSync(join(tmpdir(), "tht-"));
+  writeFileSync(join(dir, "bank-gate.json"), JSON.stringify({ id: "07-champlain-towers-surfside" }));
+  const topic = filmTopic({ run: dir });
+  assert.doesNotMatch(topic, /^\d/);
+  const seed = topicSeed(topic);
+  if (seed) {
+    assert.equal(shotOnTopic(seed)({ sourcePageUrl: "https://commons.wikimedia.org/wiki/File:Construction_of_The_Node_skyscraper,_Pasila,_Helsinki.jpeg", chip: "" }), false);
+    assert.equal(shotOnTopic(seed)({ sourcePageUrl: "https://commons.wikimedia.org/wiki/File:Champlain_Towers_South_collapse.jpg", chip: "" }), true);
+  }
+});

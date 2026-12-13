@@ -14,7 +14,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from
 import { basename, join } from "node:path";
 import { parseArgs } from "node:util";
 import { promisify } from "node:util";
-import { frameThumbnails, voiceThumbnails } from "./voice-thumbnails.mjs";
+import { filmTopic, frameThumbnails, rankShots, shotOnTopic, topicSeed, voiceThumbnails } from "./voice-thumbnails.mjs";
 
 const exec = promisify(execFile);
 const IDS = ["A", "B", "C"];
@@ -90,13 +90,19 @@ export async function guaranteeThumbnails(o) {
     else missing.push(k);
   }
   const fills = [];
+  const seed = topicSeed(filmTopic({ topic: o.topic, run: o.run }));
+  const onTopic = shotOnTopic(seed);
   if (missing.length) {
     log(`thumbnails: ${missing.length} of 3 missing (${missing.join(",")}); filling from the film's own frames`);
     const tmp = join(o.out, ".thumbs-fallback");
     mkdirSync(tmp, { recursive: true });
-    const r = await frameThumbnails({ film: o.film, timeline: o.timeline, run: o.run, out: tmp, font: o.font, ffmpeg, log }).catch(() => ({ thumbnails: [] }));
+    const r = await frameThumbnails({ film: o.film, timeline: o.timeline, run: o.run, out: tmp, font: o.font, ffmpeg, log, onTopic }).catch(() => ({ thumbnails: [] }));
+    const usedFrames = new Set(kept.map((t) => String(t.frameFrom ?? "")).filter(Boolean));
     for (const k of [...missing]) {
       const t = r.thumbnails.find((/** @type {any} */ x) => x.id === `TH-${k}`);
+      // One picture is never two variants: a frame another thumbnail already wears goes to the plain-frame pass below.
+      if (t && usedFrames.has(String(t.frameFrom))) continue;
+      if (t) usedFrames.add(String(t.frameFrom));
       const from = join(tmp, `thumb-${k}.jpg`);
       if (t && existsSync(from) && isThumbFile(from)) { copyFileSync(from, join(o.out, `thumb-${k}.jpg`)); fills.push({ id: `TH-${k}`, file: `thumb-${k}.jpg`, words: t.words, source: "film-frame", frameFrom: t.frameFrom }); missing.splice(missing.indexOf(k), 1); }
     }
@@ -105,14 +111,18 @@ export async function guaranteeThumbnails(o) {
     // Last resort: a plain frame (no words) so the owner is never left with zero.
     const timeline = typeof o.timeline === "string" ? readJson(o.timeline) : o.timeline;
     const dur = Number(timeline?.durationSeconds) || 60;
+    // The strongest on-topic shots first, one per scene; evenly spaced times only when the film has none.
+    const spots = rankShots(timeline?.video ?? [], { total: dur }).filter(({ shot }) => onTopic(shot)).map(({ shot }) => (Number(shot.start) + Number(shot.end)) / 2);
     for (const k of [...missing]) {
       const file = join(o.out, `thumb-${k}.jpg`);
-      const at = dur * (0.25 + 0.25 * IDS.indexOf(k));
+      const spot = spots.shift();
+      const at = spot ?? dur * (0.25 + 0.25 * IDS.indexOf(k));
       try { await plainFrame(o.film, at, file, ffmpeg); } catch { continue; }
-      if (isThumbFile(file)) { fills.push({ id: `TH-${k}`, file: `thumb-${k}.jpg`, words: "", source: "plain-frame", frameFrom: `${at.toFixed(0)} s` }); missing.splice(missing.indexOf(k), 1); }
+      // Never zero beats never wrong, but a frame whose record does not name the event is said to be unchecked.
+      if (isThumbFile(file)) { fills.push({ id: `TH-${k}`, file: `thumb-${k}.jpg`, words: "", source: "plain-frame", frameFrom: `${at.toFixed(0)} s`, onTopicChecked: spot !== undefined || !seed }); missing.splice(missing.indexOf(k), 1); }
     }
   }
-  const thumbnails = [...kept, ...fills].sort((a, b) => a.id.localeCompare(b.id)).map((t) => ({ id: t.id, file: t.file, words: t.words ?? "", source: t.source, subjectPct: t.subjectPct, capHeightPct: t.capHeightPct, sourcePx: t.sourcePx, frameFrom: t.frameFrom, credit: t.credit }));
+  const thumbnails = [...kept, ...fills].sort((a, b) => a.id.localeCompare(b.id)).map((t) => ({ id: t.id, file: t.file, words: t.words ?? "", source: t.source, onTopicChecked: t.onTopicChecked, subjectPct: t.subjectPct, capHeightPct: t.capHeightPct, sourcePx: t.sourcePx, frameFrom: t.frameFrom, credit: t.credit }));
   const best = chooseBest(thumbnails);
   const marked = thumbnails.map((t) => ({ ...t, chosen: best?.id === t.id }));
   const note = `${marked.length} of 3 thumbnails delivered (1280x720)${fills.length ? `; ${fills.length} filled from the film's own frames` : ""}${best ? `; ${best.reason}` : ""}`;
