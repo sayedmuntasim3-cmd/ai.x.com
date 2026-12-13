@@ -40,3 +40,15 @@ test("the topic lock refuses it, even from the topic's own bank", () => {
   assert.equal(v.ok, false);
   assert.match(v.why, /columbus/);
 });
+
+test("a picture at the topic's typed place is never wrong, whatever else it names (Surfside / Miami-Dade)", () => {
+  const T = "Champlain Towers South collapse, Surfside, Florida, 2021";
+  assert.equal(wrongPlace({ title: "Surfside condominium collapse photo from Miami-Dade County Fire Rescue" }, T).wrong, false);
+  assert.equal(wrongPlace({ title: "Mayor reception, Miami" }, T).wrong, false); // Miami is in Florida: the place is compatible (relevance is another filter)
+  assert.equal(wrongPlace({ title: "Mayor reception, Chicago" }, T).wrong, true);
+});
+
+test("a city of the topic's state is at the topic's place (St. Francis Dam, California / Los Angeles)", () => {
+  assert.equal(wrongPlace({ title: "Man pointing at crack in Saint Francis Dam after its collapse, Los Angeles" }, "St. Francis Dam, San Francisquito Canyon, California, 1928").wrong, false);
+  assert.equal(wrongPlace({ title: "Columbus Ohio skyline" }, TOPIC).wrong, true);
+});

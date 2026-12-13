@@ -20,6 +20,11 @@ export const PLACES = Object.freeze([
   "london", "paris", "berlin", "moscow", "rome", "madrid", "vienna", "toronto", "montreal", "vancouver", "sydney", "melbourne", "tokyo", "osaka", "beijing", "shanghai", "hong kong", "singapore", "dubai", "cairo", "mumbai", "delhi", "casablanca", "okinawa", "lake tahoe", "helsinki", "oslo", "stockholm", "mecca", "medina",
 ]);
 
+/** City -> the state (or country) it lies in: a picture naming the state of the topic's city, or a city of the topic's state, is at the topic's place. */
+export const PARENT = Object.freeze({
+  atlanta: "georgia", austin: "texas", baltimore: "maryland", boston: "massachusetts", buffalo: "new york", chicago: "illinois", cincinnati: "ohio", cleveland: "ohio", columbus: "ohio", dallas: "texas", denver: "colorado", detroit: "michigan", houston: "texas", indianapolis: "indiana", "kansas city": "missouri", "las vegas": "nevada", "los angeles": "california", memphis: "tennessee", miami: "florida", milwaukee: "wisconsin", minneapolis: "minnesota", nashville: "tennessee", "new orleans": "louisiana", oakland: "california", omaha: "nebraska", orlando: "florida", philadelphia: "pennsylvania", phoenix: "arizona", pittsburgh: "pennsylvania", portland: "oregon", sacramento: "california", "st louis": "missouri", "saint louis": "missouri", "salt lake city": "utah", "san antonio": "texas", "san diego": "california", "san francisco": "california", seattle: "washington", tampa: "florida", tulsa: "oklahoma", honolulu: "hawaii", tacoma: "washington", spokane: "washington", louisville: "kentucky", richmond: "virginia", boise: "idaho", hartford: "connecticut", london: "england", toronto: "canada", montreal: "canada", vancouver: "canada", sydney: "australia", melbourne: "australia", tokyo: "japan", osaka: "japan", paris: "france", berlin: "germany", rome: "italy", madrid: "spain", moscow: "russia", mumbai: "india", delhi: "india", beijing: "china", shanghai: "china", cairo: "egypt",
+});
+
 /** @param {string} s */
 const norm = (s) => ` ${String(s ?? "").toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim()} `;
 
@@ -50,13 +55,20 @@ export function namedPlaces(text, extra = []) {
 export function wrongPlace(c, topicText, o = {}) {
   const mine = namedPlaces(`${topicText} ${(o.place ?? []).join(" ")}`, o.extra);
   if (!mine.length) return { wrong: false, other: [], why: "the topic names no known place" };
+  // The places the topic TYPES after its title ("..., Surfside, Florida, 2021"): a picture that names any of them is at the
+  // topic's place whatever else it names ("Surfside collapse photo from Miami-Dade" is Surfside; the gazetteer alone read it
+  // as Miami, not Florida, and refused 95 of the 163 Champlain Towers pictures).
+  const typed = String(topicText ?? "").split(",").slice(1).map((x) => norm(x).trim()).filter((x) => x && !/^\d{4}$/.test(x));
   let path = "";
   try { path = decodeURIComponent(new URL(String(c.sourcePageUrl ?? "")).pathname.replace(/\.(jpe?g|png|webm|ogv|mp4|webp|gif|tiff?)$/i, "")).replace(/[-_/:.]+/g, " "); } catch { path = ""; }
   const text = [c.title, c.caption, c.description, Array.isArray(c.tags) ? c.tags.join(" ") : c.tags, c.place, path].filter(Boolean).join(" ");
+  const hay = norm(text);
+  if (typed.some((seg) => hay.includes(` ${seg} `))) return { wrong: false, other: [], why: "names the topic's own place" };
   const theirs = namedPlaces(text, o.extra);
   if (!theirs.length) return { wrong: false, other: [], why: "names no place" };
   // A place the topic names is also covered by a longer/shorter form of it ("kansas" inside "kansas city").
-  const same = (/** @type {string} */ a, /** @type {string} */ b) => a === b || a.includes(b) || b.includes(a);
+  const same = (/** @type {string} */ a, /** @type {string} */ b) => a === b || a.includes(b) || b.includes(a)
+    || /** @type {Record<string, string>} */ (PARENT)[a] === b || /** @type {Record<string, string>} */ (PARENT)[b] === a;
   if (theirs.some((p) => mine.some((m) => same(p, m)))) return { wrong: false, other: [], why: "names the topic's place" };
   return { wrong: true, other: theirs, why: `names ${theirs.join(", ")}, not ${mine.join(", ")}` };
 }
