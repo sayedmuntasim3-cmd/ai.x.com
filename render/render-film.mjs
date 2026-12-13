@@ -49,7 +49,7 @@ import { measureClarity } from "./sound-clarity.mjs";
 import { SOUND_STORY, actGainExpression, soundGate, soundLine, soundScore, soundStory } from "../engine/src/sound-score.mjs";
 import { fileURLToPath } from "node:url";
 import { lookFor } from "../engine/src/formats.mjs";
-import { breathWindows, buildTimeline, MAX_VOICE_TEMPO, toSrt, toVtt } from "../engine/src/timeline.mjs";
+import { breathWindows, buildTimeline, enforceEffectRules, MAX_VOICE_TEMPO, toSrt, toVtt } from "../engine/src/timeline.mjs";
 import { depthShots, easeExpr, moveFilter, profileFor } from "../engine/src/motion.mjs";
 import { parseSceneLines } from "../engine/src/scene-lines.mjs";
 import { cutBriefs, renderCuts } from "./cuts.mjs";
@@ -1973,6 +1973,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       const plan = planMoments({ words: spoken, duration: timeline.durationSeconds, topic: filmInfo.topic ?? filmInfo.film?.topic, existing: brain.map((v) => ({ start: Number(v.start), end: Number(v.end) })), hasTitle: timeline.video.some((v) => v.chapterTitle || v.shotType === "title") });
       const fitted = attachMoments(timeline.video, plan.moments);
       timeline.sfx.push(...spaceMomentSounds(momentSounds(fitted.placed), timeline.sfx, spoken));
+      timeline.sfx = enforceEffectRules(timeline.sfx, spoken);
       timeline.sfx.sort((a, b) => a.start - b.start);
       // timeline.moments is the film report's record of every moment: what the words gave, where it went, what was dropped and why.
       timeline.moments = { brainPlanned: brain.length, placed: fitted.placed, dropped: fitted.dropped, skipped: plan.skipped, stats: plan.stats };
