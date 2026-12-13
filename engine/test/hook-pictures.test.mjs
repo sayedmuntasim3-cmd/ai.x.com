@@ -58,3 +58,18 @@ test("a hook that is already pictures is left alone; a picture is never used twi
   const r = hookPictureFloor(cardFilm(), { photos: bank(1, "one") });
   assert.equal(r.changes.filter((c) => c.url === "one0.jpg").length, 1);
 });
+
+test("an empty bank: the film's own later pictures are recalled into the hook (the Champlain film)", () => {
+  const film = [
+    { id: "a", start: 0, end: 3, type: "card", text: "Four more were pulled from the rubble" },
+    { id: "b", start: 3, end: 6, type: "card", text: "One of them died shortly after" },
+    { id: "c", start: 6, end: 10, type: "clip", url: "early.jpg" },
+    ...[100, 110, 120].map((s, i) => ({ id: `L${i}`, start: s, end: s + 8, type: "clip", url: `late${i}.jpg`, sourceTitle: i === 2 ? "Figure 3.1" : "Collapse photo" })),
+    { id: "ai", start: 200, end: 208, type: "clip", url: "ai.png", ai: true },
+  ];
+  const r = hookPictureFloor(film, {});
+  assert.ok(r.ok, JSON.stringify(r.after));
+  assert.ok(r.changes.length >= 1 && r.changes.every((c) => /^late/.test(c.url)), "only real pictures from at least 60 s later, never the AI one");
+  assert.equal(r.video.find((v) => v.id === "a").hookPicture, "recalled-photo");
+  assert.ok(r.video.slice(3).every((v, i) => v.url === film[i + 3].url), "the later shots keep their pictures");
+});
