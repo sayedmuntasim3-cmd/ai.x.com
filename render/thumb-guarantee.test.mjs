@@ -80,3 +80,10 @@ test("topic words never start with a bank number or the word FILM; frames of ano
     assert.equal(shotOnTopic(seed)({ sourcePageUrl: "https://commons.wikimedia.org/wiki/File:Champlain_Towers_South_collapse.jpg", chip: "" }), true);
   }
 });
+
+test("no marked heroes: an archive picture that does not name the event is never a hero", async () => {
+  const { topicSeed, shotOnTopic } = await import("./voice-thumbnails.mjs");
+  const on = shotOnTopic(topicSeed("champlain towers surfside"));
+  assert.equal(on({ chip: "Surfside building collapse aerial", brief: "", sourcePageUrl: "" }), true);
+  assert.equal(on({ chip: "Skyscraper in Helsinki", brief: "", sourcePageUrl: "https://commons.wikimedia.org/wiki/File:Pasila.jpeg" }), false);
+});

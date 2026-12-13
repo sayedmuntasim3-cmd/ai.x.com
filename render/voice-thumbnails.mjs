@@ -244,6 +244,9 @@ export async function heroThumbnails(o) {
   const seed = topicSeed(topic);
   const archive = [...ranked.event, ...ranked.detail, ...ranked.place]
     .filter((p) => !seed || assetOnTopic({ title: p.title, caption: p.description, sourceUrl: p.page, categories: p.tags }, seed))
+    // No person marked heroes for this topic (Champlain, 13 Dec): the archive's top pictures stand in, but only those whose OWN record
+    // names the event; a Helsinki skyscraper is never a Surfside hero.
+    .filter((p) => !seed || shotOnTopic(seed)({ chip: p.title, brief: p.description, sourcePageUrl: p.page }))
     .map((p) => ({ ...p, hero: null }));
   const frames = await filmFramePictures({ ...o, timeline, onTopic: shotOnTopic(seed) });
   const pool = [...heroPics, ...archive, ...frames];
@@ -293,6 +296,7 @@ export async function heroThumbnails(o) {
     thumbnails.push({ ...made, concept: concepts[k], frameFrom: pic.page || pic.title || "", credit: { title: pic.title ?? "", page: pic.page ?? "", license: pic.license ?? "", creator: pic.creator ?? "" } });
     log(`thumbnail ${id}: "${made.words}" on ${made.picture} (${made.heroFrom}), subject ${made.subjectPct}% of the frame, cap ${made.capHeightPct}%, ${made.sourcePx} source px, words ${made.side}, ring on ${made.failure || "the failure"}`);
   }
+  if (!marked && archive.length) writeFileSync(join(o.out, "thumb-heroes-auto.json"), JSON.stringify({ topic, note: "no marked heroes: these archive pictures name the event in their own record", pictures: archive.slice(0, 8).map((p) => ({ title: p.title, page: p.page, license: p.license, creator: p.creator })), used: thumbnails.map((t) => t.picture) }, null, 1));
   const set = checkThumbnailSet(thumbnails.map((t) => t.plan), THUMBNAIL_STYLE);
   for (const t of thumbnails) copyFileSync(t.file, join(o.out, `thumb-${t.id.replace("TH-", "")}.jpg`));
   const note = `${thumbnails.length} of 3 hero thumbnails passed every rule${set.ok ? "" : ` (${set.broken.map((b) => b.why).join("; ")})`}`;
