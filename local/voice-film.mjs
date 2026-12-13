@@ -78,6 +78,7 @@ import { eventProfile, researchReport, reportLine } from "../engine/src/archive-
 import { voiceCoach, voiceCoachMarkdown } from "../engine/src/voice-coach.mjs";
 import { brainFromEnv } from "../worker/brain.mjs";
 import { groqLook, groqModel } from "../worker/groq.mjs";
+import { aiCandidates, isAiAsset, vetPool } from "../engine/src/ai-pool.mjs";
 import { visionPoolFromEnv } from "../worker/vision-pool.mjs";
 import { rerankRun } from "../render/asset-rank/rerank.mjs";
 import { pictureMatch, storyPlace } from "../render/film-agents.mjs";
@@ -862,9 +863,27 @@ export async function pictures(o) {
         const list = bankFillList(assets, bt.id);
         await writeFile(join(o.out, "topic-bank.json"), JSON.stringify(list, null, 1));
         // W13: the owner's AI illustrations, kept apart (tagged, never archive): the photo-poor strategy may use them as "Illustration" (engine/src/photo-poor.mjs).
-        const aiList = bankFillList((Array.isArray(man?.assets) ? man.assets : []).filter((/** @type {any} */ a) => assetOnTopic(a, bt.id) && (a?.aiGenerated === true || a?.kind === "ai-illustration")), bt.id);
-        await writeFile(join(o.out, "topic-bank-ai.json"), JSON.stringify(aiList.map((/** @type {any} */ e) => ({ ...e, aiGenerated: true })), null, 1));
-        if (aiList.length) console.log(`topic bank: ${aiList.length} AI illustrations kept apart (tagged "Illustration", at most 30% of the film)`);
+        // The pool is the topic's own AI pictures, else those of another bank of the niche; each is looked at once by the free eyes and kept only if it
+        // shows an engineering-disaster scene (engine/src/ai-pool.mjs). No eyes (no Groq key): no AI picture is used.
+        /** @type {any[]} */ const aiList = [];
+        try {
+          const manifests = [{ topic: bt.id, manifest: man }];
+          if (!(Array.isArray(man?.assets) ? man.assets : []).some(isAiAsset)) {
+            for (const t of idx?.topics ?? []) {
+              if (t.id === bt.id) continue;
+              try { const m = await (await fetch(bankManifestUrl(t.id))).json(); manifests.push({ topic: t.id, manifest: m }); if ((Array.isArray(m?.assets) ? m.assets : []).some(isAiAsset)) break; } catch { /* the next bank */ }
+            }
+          }
+          const cands = aiCandidates(manifests);
+          const key = process.env.GROQ_API_KEY;
+          if (cands.length && key) {
+            const urlOf = (/** @type {any} */ c) => String(bankMediaResult(c.asset, { topic: c.from }).mediaUrl ?? "");
+            const v = await vetPool(cands, groqLook({ apiKey: key }), { url: urlOf });
+            for (const k of v.kept) { const e = bankFillList([k.asset], k.from)[0]; if (e) aiList.push({ ...e, aiGenerated: true, title: k.what || e.title }); }
+            console.log(`topic bank: ${cands.length} AI illustrations in the niche pool (${cands[0].from}); the eyes looked at ${v.looked} and kept ${aiList.length} (${v.failed} looks failed)`);
+          } else console.log(`topic bank: ${cands.length} AI illustrations in the niche pool, ${key ? "none to look at" : "no eyes (no Groq key), so none is used"}`);
+        } catch (e) { console.log("- AI illustration pool skipped: " + (/** @type {any} */ (e)?.message ?? e)); }
+        await writeFile(join(o.out, "topic-bank-ai.json"), JSON.stringify(aiList, null, 1));
         console.log(`topic bank: ${list.length} pictures of ${bt.id} kept for the renderer`);
       }
     } catch (e) { console.log("- topic bank list skipped: " + (/** @type {any} */ (e)?.message ?? e)); }

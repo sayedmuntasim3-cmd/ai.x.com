@@ -12,9 +12,10 @@
  */
 
 import { isPlainTextCard } from "./split-shots.mjs";
+import { REPEAT_RULE } from "./footage-variety.mjs";
 
 export const LADDER = Object.freeze(["photo", "figure", "mechanism", "map", "ai", "kinetic"]);
-export const STRATEGY_RULE = Object.freeze({ maxRun: 2, aiShareMax: 0.3, repeatSeconds: 60, aiChip: "Illustration" });
+export const STRATEGY_RULE = Object.freeze({ maxRun: 2, aiShareMax: 0.3, repeatSeconds: REPEAT_RULE.windowSeconds, aiChip: "Illustration" });
 
 /** @param {any} v @returns {"photo" | "figure" | "mechanism" | "map" | "ai" | "kinetic" | "graphic" | "black"} */
 export function strategyKind(v) {
@@ -34,7 +35,8 @@ export function strategyKind(v) {
 /** A line that makes a claim about a real person or a specific fact: no AI illustration may stand for it. @param {string} text @param {string[]} [people] */
 export function claimsFact(text, people = []) {
   const t = String(text ?? "");
-  if (/\d/.test(t) || /["“”]/.test(t)) return true;
+  // A number or a date alone is not a claim about the picture (nearly every line of a documentary has one; the shot says "Illustration"): a quote is.
+  if (/["“”]/.test(t)) return true;
   if (/\b(killed|died|dead|victims?|injured|survivors?|fatal\w*|blamed|negligen\w*|guilty|convicted|licen[sc]e)\b/i.test(t)) return true;
   if (/\b(mr|mrs|ms|dr|engineer|inspector|captain|president|mayor)\.?\s+[A-Z]/.test(t)) return true;
   const lower = t.toLowerCase();
@@ -88,7 +90,8 @@ export function applyStrategy(video, o = {}) {
   /** @type {{ id: string, from: string, to: string, url?: string }[]} */ const changes = [];
   for (let i = 0; i < out.length; i += 1) {
     const v = out[i], k = kinds[i];
-    const runTooLong = (k === "photo" || k === "figure" || k === "ai") && makesRun(kinds, i, k) && i > 0 && kinds[i - 1] === k && kinds[i - 2] === k;
+    const runTooLong = (k === "figure" || k === "ai") && // a real photo is never taken away
+       makesRun(kinds, i, k) && i > 0 && kinds[i - 1] === k && kinds[i - 2] === k;
     if (!(k === "kinetic" || runTooLong)) continue;
     const said = o.narrationAt ? o.narrationAt(Number(v.start), Number(v.end)) : String(v.text ?? "");
     // The ladder, skipping what the plan cannot offer here: photo (the picture step's job), figure, mechanism / map (made by their own steps), then AI, then keep.
