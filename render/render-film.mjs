@@ -61,7 +61,7 @@ import { topicLocked } from "../engine/src/topic-lock.mjs";
 import { repairEmptyShots, emptyShots, spokenOver, plainCardShare } from "../engine/src/blank-shots.mjs";
 import { PACK_MECH } from "./graphics/pack-mechanism.mjs";
 import { designFill, capMechanisms } from "./design-fill.mjs";
-import { wholeCardText } from "../engine/src/card-text.mjs";
+import { wholeCardText, shortenCards, backdropCards } from "../engine/src/card-text.mjs";
 import { splitLongShots, beatSplit, holdPictureOverCards } from "../engine/src/split-shots.mjs";
 import { bestWindow, probeClipWindow, safeClipWindow } from "./clip-probe.mjs";
 import { clipsLine, footageUse } from "../engine/src/footage-variety.mjs";
@@ -756,12 +756,16 @@ export async function guardTimeline(t, o) {
   /** @type {any} */ (sum).cardTextFixed = whole.fixed.length;
   if (whole.merged.length) log(`Card text: ${whole.merged.length} duplicate card(s) in a row merged into one held card (${whole.merged.slice(0, 4).map((m) => m.id).join(", ")}).`);
   /** @type {any} */ (sum).cardsMerged = whole.merged.length;
+  // Mid-tier niche bar: a card of words is at most 7 words (the strongest run; the full sentence stays in `said`).
+  { const sh = shortenCards(t.video); if (sh.shortened.length) log(`Card text: ${sh.shortened.length} long card(s) cut to their strongest run of at most 7 words.`); /** @type {any} */ (sum).cardsShortened = sh.shortened.length; }
   // The beats: a still held longer than ~6 s is cut into parts of the same picture (each its own move), then the visual editor gives every part
   // its own framing or document line. Footage and designed moments are not split.
   { const bs = beatSplit(t.video, { fps: t.fps, captions: t.captions }); if (bs.split.length) { t.video.splice(0, t.video.length, ...bs.video); log(`Beats: ${bs.split.length} held picture(s) cut into ${bs.split.reduce((n, x) => n + x.parts, 0)} parts (${bs.split.slice(0, 3).map((x) => `${x.id}x${x.parts}`).join(", ")}).`); /** @type {any} */ (sum).beatsSplit = bs.split.length; } }
   // The visual editor (W13, #362) on the one plan: documents cropped to the figure or the spoken line with a paper frame and a highlight; repeats reframed.
   await applyVisualEdit(t, o, { fetchClip: dlPre, ffmpeg, ffprobe: o.ffprobe ?? "ffprobe", log, warnings: /** @type {any} */ (t).notes ?? [], stats: sum });
   await applyHookFloor(t, o, log);
+  // A card of words sits on a blurred picture (the one beside it, else an unused bank picture), never on plain black.
+  { const bk = backdropCards(t.video, { pool: [...(o.bank ?? []).filter((/** @type {any} */ e) => e?.url && e.origin !== "owner-library"), ...(o.bankAi ?? [])] }); log(`Card backdrops: ${bk.backed.length} of ${bk.plain} words-cards now sit on a blurred picture (${bk.bare} still on black).`); /** @type {any} */ (sum).cardBackdrops = { backed: bk.backed.length, plain: bk.plain, bare: bk.bare }; }
   await applyLoopReminders(t, o, log);
   const cards = plainCardShare(t.video);
   /** @type {any} */ (sum).plainCards = cards;
@@ -935,7 +939,7 @@ export async function renderFilm(o) {
     const kitShot = Boolean(designed && v.type === "card" && isKitShot(v, { counterParts }));
     if (kitShot && v.chapterTitle) warnings.push(`${v.id}: the chapter title "${v.chapterTitle}" is not drawn over a finished ${designed?.template} graphic; give the chapter its own card or footage.`);
     const m4 = { ...(designed ? { graphic: [designed.template, designed.data, 1] } : {}), ...(depthOn && v.still && v.frame !== "print" && v.shotType !== "photo-designed" && depthIds.has(String(v.id)) ? { depth: 1 } : {}) };
-    const key = hash({ v: 15, ...moves, ...m4, map: v.map ?? null, transition: v.transition === "flash" || v.transition === "glitch" || v.transition === "leak" ? v.transition : null, still: Boolean(v.still), look: filmLook, fadeIn: v.fadeIn ?? 0, fadeOut: v.fadeOut ?? 0, speed: v.speed ?? 1, chapterTitle: v.chapterTitle ?? "", split: v.split ?? null, style: v.style ?? "plain", kinetic: Boolean(v.kinetic), in: v.sourceIn ?? 0, counter: Boolean(v.counter), type: v.type, url: v.url, text: v.text, title: v.title, chip: v.chip, motion: v.motion, frames: v.frames, w: t.width, h: t.height, fps: t.fps, font });
+    const key = hash({ v: 15, bd: v.backdrop ?? null, ...moves, ...m4, map: v.map ?? null, transition: v.transition === "flash" || v.transition === "glitch" || v.transition === "leak" ? v.transition : null, still: Boolean(v.still), look: filmLook, fadeIn: v.fadeIn ?? 0, fadeOut: v.fadeOut ?? 0, speed: v.speed ?? 1, chapterTitle: v.chapterTitle ?? "", split: v.split ?? null, style: v.style ?? "plain", kinetic: Boolean(v.kinetic), in: v.sourceIn ?? 0, counter: Boolean(v.counter), type: v.type, url: v.url, text: v.text, title: v.title, chip: v.chip, motion: v.motion, frames: v.frames, w: t.width, h: t.height, fps: t.fps, font });
     const file = join(dirs.segments, `${String(i).padStart(5, "0")}-${key}.mp4`);
     segments[i] = file;
     if (existsSync(file)) { stats.segmentsCached += 1; return; }
@@ -1182,8 +1186,18 @@ export async function renderFilm(o) {
     if ((type !== "clip" || !input.length) && !mapped) {
       const paper = type === "card" && v.style === "paper";
       input = color(type === "black" ? "black" : paper ? "0xefe6d2" : "0x0b110e");
+      // A card of words sits on a blurred, darkened picture (card-text.mjs backdropCards), never on plain black; a picture that cannot be fetched leaves the dark card.
+      let backdropOn = false;
+      if (type === "card" && v.backdrop && !paper) {
+        try {
+          const bd = await fetchClip(String(v.backdrop));
+          input = ["-loop", "1", "-framerate", String(t.fps), "-i", bd];
+          chain.push(`scale=${t.width}:${t.height}:force_original_aspect_ratio=increase,crop=${t.width}:${t.height},gblur=sigma=22,eq=brightness=-0.32:saturation=0.75,fps=${t.fps},setsar=1`);
+          backdropOn = true;
+        } catch { /* the plain dark card */ }
+      }
       if (type === "card") {
-        chain.push(CARD_BG(v.frames));
+        chain.push(backdropOn ? `vignette=PI/4,fade=t=in:st=0:d=${Math.min(0.25, v.frames / t.fps / 4).toFixed(3)}` : CARD_BG(v.frames));
         const cardStyle = `fontfile='${escPath((paper ? serif : font) ?? "")}':fontcolor=${paper ? "0x1d1a16" : "0xe4ede7"}:fontsize=${Math.round(H * 0.065)}:line_spacing=${Math.round(H * 0.02)}:x=(w-text_w)/2:${rise(v.kinetic, "(h-text_h)/2")}`;
         const count = v.counter ? counterParts(v.text) : null;
         // A card whose only content is its graphic (a callout, a timeline) still says its facts when the browser cannot
