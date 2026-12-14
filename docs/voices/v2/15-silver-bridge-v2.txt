@@ -1,0 +1,85 @@
+At about five o'clock on the evening of December fifteenth, nineteen sixty-seven, the Silver Bridge over the Ohio River was packed with rush hour traffic and Christmas shoppers. Cars and trucks sat bumper to bumper between Point Pleasant, West Virginia, and Kanauga, Ohio.
+
+Then a sound like a gunshot. The bridge began to shake. And in less than a minute, almost the entire structure fell into the freezing river.
+
+Thirty-one vehicles went down with it. Forty-six people died.
+
+The cause turned out to be a crack smaller than a grain of rice, hidden in a single steel bar, in a place no inspector could see.
+
+How can a crack that small bring down a bridge that size? Why could nobody find it? And why did this one collapse change the way every highway bridge in America is checked to this day?
+
+By the end of this film, you will understand how the Silver Bridge held itself up, why it had no backup, and how a tiny flaw grew in the cold for forty years.
+
+The story begins in the nineteen twenties, when America was falling in love with the car.
+
+The Silver Bridge opened in nineteen twenty-eight. It got its name from its aluminium paint, which made it shine over the river. It was a suspension bridge, the kind where the road hangs from chains strung between tall towers.
+
+But it was not built like most suspension bridges.
+
+Most suspension bridges hang from cables, each made of thousands of steel wires. If a few wires break, the others carry the load. The Silver Bridge did not use wire cables. It used chains made of eyebars.
+
+An eyebar is a long, flat steel bar with a round hole, an eye, at each end. You line up the eyes of neighbouring bars and push a big steel pin through them. Link after link, you build a chain. The Silver Bridge's chains ran from the riverbanks, up over the towers, and across the river.
+
+Each link in those chains was made of just two eyebars side by side.
+
+Remember that number. Two.
+
+The design had some advantages. The steel used was a new high-strength type. The eyebar chains were also part of the structure that stiffened the bridge, which saved material.
+
+But it meant the bridge had very little redundancy. Redundancy means that if one part fails, other parts can take over its load. With only two bars in each link, if one bar broke, the other could not carry the load alone. The whole chain would fail. And if a chain failed, the bridge would fall.
+
+So what changed between nineteen twenty-eight and nineteen sixty-seven?
+
+The traffic changed. When the bridge was designed, a typical car weighed about one and a half thousand pounds, and trucks were small. By the nineteen sixties, a family car could weigh twice that, and heavy trucks were far heavier than anything the designers had imagined. The bridge was carrying loads it had never been designed for, every single day.
+
+And the weather did its slow work. River fog, rain, snow and road salt bathed the steel for decades.
+
+Was there any warning?
+
+Not in any way that anyone could have used. The bridge was inspected. But the crack that would bring it down was inside the joint where an eyebar met its pin, hidden behind other steel plates. There was no way to see it without taking the joint apart. The inspection methods of the time simply could not find it.
+
+On December fifteenth, nineteen sixty-seven, the bridge was jammed with traffic. A traffic light at the West Virginia end kept the line of vehicles stopped on the span, adding weight.
+
+Witnesses later described a loud crack, like a rifle shot. The eyebar known as number three thirty, in the north chain on the Ohio side, had split through at its eye.
+
+With one bar broken, the other bar in that link was suddenly carrying the full load. It twisted off the pin. The chain came apart.
+
+Without the chain, the tower on the Ohio side lost its support and began to topple. As it fell, it pulled the roadway down. The forces shifted to the rest of the structure, which had no way to absorb them. The whole bridge folded into the river, piece after piece, in roughly a minute.
+
+Cars dropped into water just above freezing. Some people managed to escape and swim to shore or were pulled out by boats. Forty-six did not survive. Two of the victims were never found.
+
+So what was the crack, and why did it grow?
+
+The federal government's investigators, led by the National Transportation Safety Board, recovered the wreckage from the river and laid it out piece by piece. They found the broken eyebar, and in its eye, a tiny flaw. It was about one tenth of an inch deep.
+
+That flaw had grown over the years through two processes working together. The first is called stress corrosion. When steel is under constant high stress in a corrosive environment, tiny cracks can form and slowly grow. The second is corrosion fatigue. Every heavy truck that crossed the bridge flexed the eyebar slightly. Over millions of cycles, combined with corrosion, the crack grew a little deeper each time.
+
+The investigators also found that the steel itself had low toughness, especially in cold weather. Tough steel bends and stretches before it breaks. Brittle steel snaps. On a cold December evening, with a crack already present, the eyebar reached the point where it could no longer hold, and it broke suddenly.
+
+And because of the two-bar design, one broken bar meant a broken chain, and a broken chain meant a fallen bridge.
+
+The NTSB concluded that the collapse was caused by the cleavage fracture of that one eyebar, due to a combination of stress corrosion and corrosion fatigue, and that the flaw could not have been detected by inspection methods of the time.
+
+In other words, nobody missed it. Nobody could have seen it. The danger was designed in, and it waited.
+
+So what changed?
+
+The collapse shocked the country. President Lyndon Johnson ordered a review of bridge safety. Americans learned that there was no national standard for inspecting bridges. Many had never been inspected at all.
+
+In nineteen sixty-eight, Congress acted. The result was the National Bridge Inspection Standards, which came into force in nineteen seventy-one. For the first time, bridges on public roads across the country had to be inventoried and inspected on a regular schedule, usually every two years, by qualified inspectors.
+
+Engineers also began to think differently about structures with no backup. The term fracture critical came into wide use. It describes a steel member whose failure would cause a bridge to collapse. Those members now get special, closer inspections.
+
+The Silver Bridge's sister bridge, built to almost the same design upriver at Saint Marys, West Virginia, was closed and demolished soon after.
+
+A new bridge, the Silver Memorial Bridge, opened downstream in nineteen sixty-nine.
+
+So what is the lesson of the Silver Bridge?
+
+It is about redundancy. A structure that depends on every single part being perfect will one day meet a part that is not.
+
+The engineers who designed the Silver Bridge built something strong. But they built something with no way to survive a single hidden flaw.
+
+Today, inspectors across America climb under bridges every year because of what happened on that December evening.
+
+Forty-six people paid for that lesson. And it began with a crack you could barely see.
