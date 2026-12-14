@@ -339,3 +339,13 @@ test("every drawing carries the camera and the freeze beat on its failing step (
   assert.ok(labelWidth("Rising water") > labelWidth("Wind"));
   assert.ok(mechanismLabels(presetSpec("bop-stack")).every((b) => b.box.right > b.box.left));
 });
+
+test("W9: a mechanism drawing is never another subject's: a condo collapse gets no dam uplift, a dam gets no bridge drawing", () => {
+  const foundation = "The foundation sat on soft ground underneath the pool deck.";
+  assert.equal(mechanismPresetFor(foundation, { topic: "Champlain Towers South collapse" }), null);
+  assert.equal(mechanismPresetFor(foundation, { topic: "St. Francis Dam failure" }), "uplift");
+  assert.equal(mechanismPresetFor(foundation), "uplift", "no topic known: the keyword rule as before");
+  assert.equal(mechanismPresetFor("A gusset plate was too thin.", { topic: "Teton Dam failure" }), null);
+  assert.equal(mechanismPresetFor("A gusset plate was too thin.", { topic: "I-35W bridge collapse" }), "gusset-plate");
+  assert.equal(mechanismPresetFor("The slab punches through at the column.", { topic: "Champlain Towers South collapse" }), "punching-shear");
+});
