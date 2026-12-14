@@ -153,7 +153,10 @@ async function harvestCommons(topic, o, stats) {
     const height = Number(info.height) || 0;
     const yearGuess = (/\b(1[5-9]\d\d|20[0-2]\d)\b/.exec(stripTags(meta.DateTimeOriginal?.value)) ?? [])[1] ?? "";
     const archiveSmall = !isVideo && width < MIN_PHOTO_WIDTH && archiveSmallFor(yearGuess, width);
-    if (isVideo ? height < MIN_VIDEO_HEIGHT : width < MIN_PHOTO_WIDTH && !archiveSmall) { stats.refusedSmall += 1; sample("small", page, `${width}x${height}`); return; }
+    // A small free picture whose OWN record names the event (a Commons diagram of the collapse, 333-480 px) is kept as a document figure: the
+    // film shows it framed on a page behind it, never filling the screen (render/picture-taste.mjs). Never a small photograph of something else.
+    const smallDocument = !isVideo && !archiveSmall && width >= 320 && width < MIN_PHOTO_WIDTH && strongNames.some((n) => ownText.includes(n));
+    if (isVideo ? height < MIN_VIDEO_HEIGHT : width < MIN_PHOTO_WIDTH && !archiveSmall && !smallDocument) { stats.refusedSmall += 1; sample("small", page, `${width}x${height}`); return; }
     // The photo is taken at 1920 px wide (a 4K original is not needed for a 1080p film and costs
     // requests and disk); a smaller original stays its own size. The width kept is the width served.
     const thumb = isImage ? (width > MAX_PICTURE_WIDTH && info.thumburl ? String(info.thumburl).split("?")[0] : commonsThumbUrl(String(info.url))) : null;
@@ -192,6 +195,7 @@ async function harvestCommons(topic, o, stats) {
       bankTrusted: categoriesNameEvent(topic, stripTags(meta.Categories?.value).split("|")),
       sha1: sha || null,
       archiveSmall,
+      ...(smallDocument ? { smallDocument: true } : {}),
       bytes: Number(info.size) || null,
     });
   };
@@ -1113,7 +1117,7 @@ export async function fetchAsset(asset, dir, o, stats) {
         else if (buf.length > MAX_UPLOAD_BYTES) { stats.refusedSize += 1; continue; }
       }
       const small = probe ? probe.width < MIN_PHOTO_WIDTH : false;
-      if (probe && small && !(asset.archiveSmall === true && probe.width >= 800)) { stats.refusedSmall += 1; return null; }
+      if (probe && small && !(asset.archiveSmall === true && probe.width >= 800) && !(asset.smallDocument === true && probe.width >= 320)) { stats.refusedSmall += 1; return null; }
       const sha = createHash("sha1").update(buf).digest("hex");
       const ext = probe?.ext ?? (type.includes("webm") ? "webm" : type.includes("mp4") ? "mp4" : "bin");
       const name = `${sha.slice(0, 16)}.${ext}`;
@@ -1125,7 +1129,8 @@ export async function fetchAsset(asset, dir, o, stats) {
         height: probe?.height ?? asset.height ?? null,
         bytes: buf.length,
         sha1: sha,
-        archiveSmall: small,
+        archiveSmall: small && asset.smallDocument !== true,
+        ...(asset.smallDocument === true && small ? { smallDocument: true } : {}),
         fileUrl: undefined,
         fileCandidates: undefined,
       };

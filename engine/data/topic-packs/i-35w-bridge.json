@@ -1948,7 +1948,7 @@
     "lat": 44.98,
     "lon": -93.2638
   },
-  "mechPreset": "rebar-corrosion",
+  "mechPreset": "gusset-plate",
   "threeDPreset": "rebar-corrosion",
   "shotScript": {
     "topic": "i-35w-bridge",

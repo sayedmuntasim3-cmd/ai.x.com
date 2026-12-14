@@ -137,7 +137,7 @@ function repairOnce(video, o) {
   for (const e of o.extra ?? []) {
     const url = String(e?.url ?? e?.mediaUrl ?? "");
     if (!url || bad.has(url) || bank.has(url) || (o.refuse && o.refuse(url)) || (o.accept && !o.accept(e))) continue;
-    bank.set(url, { url, still: e.still !== false, photo: e.photo === true, sourcePageUrl: e.sourcePageUrl ?? null, licence: e.licence ?? null, title: String(e.title ?? ""), relevance: NaN, bank: true, words: new Set(topicWords(`${e.title ?? ""} ${e.caption ?? ""}`)) });
+    bank.set(url, { url, still: e.still !== false, photo: e.photo === true, document: e.document === true, sourcePageUrl: e.sourcePageUrl ?? null, licence: e.licence ?? null, title: String(e.title ?? ""), relevance: NaN, bank: true, words: new Set(topicWords(`${e.title ?? ""} ${e.caption ?? ""}`)) });
   }
   /** @type {Map<string, number>} how many shots this repair already gave each picture (spreads the use) */
   const given = new Map();
@@ -166,17 +166,19 @@ function repairOnce(video, o) {
       let best = null; let bestScore = -Infinity;
       for (const c of bank.values()) {
         if (usedNear(c.url)) continue;
-        if ((held.get(c.url) ?? 0) + (given.get(c.url) ?? 0) >= maxUses) continue;
+        // A small event figure (a diagram under 1280 px) is shown once, framed as a document: a last resort behind every full-size picture.
+        if ((held.get(c.url) ?? 0) + (given.get(c.url) ?? 0) >= (c.document ? 1 : maxUses)) continue;
         let overlap = 0; for (const w of c.words) if (need.has(w)) overlap += 1;
         // No shared word: with a topic lock every picture here is on-topic, so a figure of the topic's own bank still beats a card (least used first).
         if (overlap < minOverlap && !o.accept) continue;
         // A real photograph of the event beats a scanned report page when both fit, and the film opens on one.
-        const score = overlap * 10 + (c.bank ? 3 : 0) + (c.photo ? 8 + (Number(v.start) < 30 ? 20 : 0) : 0) + (Number.isFinite(c.relevance) ? c.relevance : 0) - (given.get(c.url) ?? 0) * 4;
+        const score = overlap * 10 + (c.bank ? 3 : 0) + (c.photo ? 8 + (Number(v.start) < 30 ? 20 : 0) : 0) - (c.document ? 15 : 0) + (Number.isFinite(c.relevance) ? c.relevance : 0) - (given.get(c.url) ?? 0) * 4;
         if (score > bestScore) { best = c; bestScore = score; }
       }
       if (best) {
         Object.assign(v, { type: "clip", shotType: v.shotType === "kinetic-type" || v.shotType === "diagram" ? "archival-video" : v.shotType, url: best.url, sourcePageUrl: best.sourcePageUrl, licence: best.licence, sourceTitle: best.title, sourceIn: 0, still: best.still, held: false });
         if (!best.still) delete v.still; else if (!v.move) fillMove(v, fillMoves);
+        if (best.document) v.smallDocument = true; else delete v.smallDocument;
         given.set(best.url, (given.get(best.url) ?? 0) + 1);
         changes.push({ id: String(v.id), to: "bank", url: best.url });
         done = true;

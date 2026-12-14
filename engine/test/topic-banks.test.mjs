@@ -183,3 +183,14 @@ test("box 1: a record whose own category names the event is trusted; another Hya
   assert.equal(recordTrusted({ source: "wikimedia", title: "Hyatt Regency Lake Tahoe lobby" }, film), false);
   assert.equal(recordTrusted({ source: "pixabay", title: "hyatt regency walkway collapse" }, film), false);
 });
+
+test("a small free figure whose own record names the event passes the quality gate as a document; a small photo of something else does not", async () => {
+  const { qualityOk, bankFillList } = await import("../src/topic-banks.mjs");
+  const base = { kind: "photo", licence: "PD", width: 400, height: 300 };
+  assert.equal(qualityOk({ ...base, smallDocument: true }), true);
+  assert.equal(qualityOk({ ...base }), false);
+  assert.equal(qualityOk({ ...base, smallDocument: true, width: 200 }), false, "under 320 px is never kept");
+  const list = bankFillList([{ id: "a", file: "a.png", kind: "photo", source: "wikimedia", title: "Hyatt Regency collapse support", licence: "CC-BY", smallDocument: true }], "hyatt-regency-walkway");
+  assert.equal(list[0].document, true);
+  assert.equal(list[0].photo, false, "a figure is not a photograph of the event");
+});

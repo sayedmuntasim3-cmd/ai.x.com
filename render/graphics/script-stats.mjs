@@ -9,7 +9,7 @@ const ONES = { zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seve
 const TENS = { twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90 };
 const MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
 /** Units a figure may stand for (what it counts). */
-const UNITS = ["stories", "story", "feet", "foot", "pounds", "tons", "people", "percent", "floors", "walkways", "rods", "years", "minutes", "seconds", "workers", "miles", "inches", "tonnes", "meters", "gallons", "states"];
+const UNITS = ["stories", "story", "feet", "foot", "pounds", "tons", "people", "percent", "floors", "walkways", "rods", "years", "minutes", "seconds", "workers", "miles", "inches", "tonnes", "meters", "gallons", "states", "units", "dollar", "dollars", "residents", "others", "victims", "columns", "connections", "buildings"];
 
 /** @param {string} w */ const norm = (w) => w.toLowerCase().replace(/[^a-z0-9,.-]/g, "").replace(/[,.]+$/, "");
 
@@ -19,6 +19,10 @@ const UNITS = ["stories", "story", "feet", "foot", "pounds", "tons", "people", "
  */
 export function parseNumberAt(tk, i) {
   const t0 = tk[i];
+  if ((t0 === "a" || t0 === "an") && (tk[i + 1] === "hundred" || tk[i + 1] === "thousand" || tk[i + 1] === "million")) {
+    const r = parseNumberAt(["one", ...tk.slice(i + 1)], 0);
+    return r ? { value: r.value, used: r.used } : null;
+  }
   if (/^\d[\d,]*(\.\d+)?$/.test(t0)) return { value: Number(t0.replace(/,/g, "")), used: 1 };
   let total = 0, cur = 0, used = 0, any = false;
   for (let j = i; j < tk.length; j += 1) {
@@ -46,6 +50,8 @@ export function figureIn(text) {
   for (let i = 0; i < tk.length; i += 1) {
     const hy = /^((?:[a-z]+-)?[a-z]+)-(story|foot|floor|mile|ton|year|inch)$/.exec(tk[i]);
     if (hy) { const n1 = parseNumberAt(hy[1].split("-"), 0); if (n1 && n1.used === hy[1].split("-").length && n1.value >= 2) return { kind: "number", value: n1.value, text: hy[2] === "story" ? "stories" : `${hy[2]}s`, sub: "" }; }
+    // "twenty twenty-one" is a year, never 41 of something.
+    if ((tk[i] === "nineteen" || tk[i] === "twenty") && tk[i + 1] && /^(twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen)(-|$)/.test(tk[i + 1]) && !tk[i + 2]?.match(/^(hundred|thousand|million)$/)) { i += 1; continue; }
     const n = parseNumberAt(tk, i);
     if (!n) continue;
     const unit = tk[i + n.used];
@@ -53,16 +59,16 @@ export function figureIn(text) {
       // "sixteen hundred" reads as 1600; "one hundred twenty" as 120, both already handled by the parser.
       const after = tk[i + n.used + 1];
       const phrase = [unit, after && /^(long|high|tall|wide|each|total|killed|injured|dead)$/.test(after) ? after : ""].filter(Boolean).join(" ");
-      return { kind: "number", value: n.value, text: phrase, sub: "" };
+      return { kind: "number", value: n.value, text: phrase === "dollar" ? "dollars" : phrase, sub: "" };
     }
     // A year: "nineteen eighty-one" = two parts, 19 + 81. A bare "nineteen seventy-eight" parses as 19 + 78 in words: handle below.
   }
   for (let i = 0; i < tk.length - 1; i += 1) {
-    const hi = tk[i] in ONES ? /** @type {any} */ (ONES)[tk[i]] : null;
+    const hi = tk[i] === "nineteen" ? 19 : tk[i] === "twenty" ? 20 : null;
     if (hi !== 19 && hi !== 20) continue;
     const lo = tk[i + 1].split("-");
     let v = 0, ok = true;
-    for (const p of lo) { if (p in TENS) v += /** @type {any} */ (TENS)[p]; else if (p in ONES && /** @type {any} */ (ONES)[p] < 10) v += /** @type {any} */ (ONES)[p]; else { ok = false; break; } }
+    for (const p of lo) { if (p in TENS) v += /** @type {any} */ (TENS)[p]; else if (p in ONES && (/** @type {any} */ (ONES)[p] < 10 || (hi === 20 && lo.length === 1))) v += /** @type {any} */ (ONES)[p]; else { ok = false; break; } }
     if (!ok || v < 1 || v > 99) continue;
     const year = hi * 100 + v;
     const mi = tk.slice(Math.max(0, i - 4), i).reverse().findIndex((w) => MONTHS.includes(w));

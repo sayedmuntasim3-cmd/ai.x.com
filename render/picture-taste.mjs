@@ -394,7 +394,7 @@ export async function ensurePlate(base, make) {
  * A still picture made ready to fill a W x H frame: its real content box is measured and cut out (no black, no white
  * border, no jagged mosaic edge), then framed by its shape (framePlan). `cover` and `blur-fill` come back as one plate for the
  * renderer's zoom-and-pan; the two pans come back as a plate and the crop filter that moves across it.
- * @param {{ src: string, dir: string, key: string, width: number, height: number, frames: number, index: number, ffmpeg?: string }} o
+ * @param {{ src: string, dir: string, key: string, width: number, height: number, frames: number, index: number, ffmpeg?: string, smallDocument?: boolean }} o
  * @returns {Promise<{ mode: "cover" | "pan-across" | "pan-down" | "blur-fill", plate: string, filter: string | null, content: { width: number, height: number }, trimmed: boolean }>}
  */
 export async function prepareStill(o) {
@@ -408,10 +408,11 @@ export async function prepareStill(o) {
   const cw = even(box.w * pw), ch = even(box.h * ph), cx = Math.min(pw - cw, even(box.x * pw)), cy = Math.min(ph - ch, even(box.y * ph));
   const crop = box.trimmed ? `crop=${cw}:${ch}:${Math.max(0, cx)}:${Math.max(0, cy)},` : "";
   const content = { width: box.trimmed ? cw : pw, height: box.trimmed ? ch : ph };
-  const plan = framePlan(content, o.width / o.height);
+  // A small figure that is a document (smallDocument): always framed on a page behind it, at about 60 % of the frame, never cropped to fill it.
+  const plan = o.smallDocument ? { mode: /** @type {const} */ ("blur-fill"), ratio: content.width / content.height / (o.width / o.height) } : framePlan(content, o.width / o.height);
   const subject = subjectCentre(img.gray, img.w, img.h, box);
   const W = o.width, H = o.height, N = Math.max(1, o.frames);
-  const base = join(o.dir, `${o.key}-${plan.mode}${box.trimmed ? "-t" : ""}.png`);
+  const base = join(o.dir, `${o.key}-${plan.mode}${o.smallDocument ? "-doc" : ""}${box.trimmed ? "-t" : ""}.png`);
   const p = `min(1\\,n/${N})`;
   // Never zero speed at either end (BIG-5 Part 1): a soft ease blended with a constant glide, the same as engine/src/motion.mjs easeExpr.
   const smooth = `(0.6*${p}+0.4*(3*${p}*${p}-2*${p}*${p}*${p}))`;
@@ -431,7 +432,7 @@ export async function prepareStill(o) {
   }
   // Last resort: the content is too small to fill the frame sharply; it sits over a blurred copy of itself.
   const W2 = W * 2, H2 = H * 2;
-  await ensurePlate(base, (tmp) => runQuiet(ffmpeg, ["-v", "error", "-y", "-i", o.src, "-frames:v", "1", "-filter_complex", `[0]${crop}split=2[bg][fg];[bg]scale=${W2}:${H2}:force_original_aspect_ratio=increase,crop=${W2}:${H2},boxblur=30:2,eq=brightness=-0.07:saturation=0.8[bgb];[fg]scale=${W2}:${H2}:force_original_aspect_ratio=decrease[fgs];[bgb][fgs]overlay=(W-w)/2:(H-h)/2,setsar=1`, tmp]));
+  await ensurePlate(base, (tmp) => runQuiet(ffmpeg, ["-v", "error", "-y", "-i", o.src, "-frames:v", "1", "-filter_complex", `[0]${crop}split=2[bg][fg];[bg]scale=${W2}:${H2}:force_original_aspect_ratio=increase,crop=${W2}:${H2},boxblur=30:2,eq=brightness=-0.07:saturation=0.8[bgb];[fg]scale=${o.smallDocument ? Math.round(W2 * 0.62) : W2}:${o.smallDocument ? Math.round(H2 * 0.62) : H2}:force_original_aspect_ratio=decrease[fgs];[bgb][fgs]overlay=(W-w)/2:(H-h)/2,setsar=1`, tmp]));
   return { mode: "blur-fill", plate: base, filter: null, content, trimmed: box.trimmed };
 }
 
