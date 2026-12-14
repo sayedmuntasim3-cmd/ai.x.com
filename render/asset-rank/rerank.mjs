@@ -975,16 +975,34 @@ export async function rerankRun(o) {
   const lanesOn = String(env.ZUPONA_SEARCH_LANES ?? "on").toLowerCase() !== "off";
   /** @type {Map<string, Promise<any[]>>} */
   const aliases = new Map();
-  const laneStats = { searches: 0, aliased: 0, fromCache: 0 };
-  // One whole-film deadline: after 25 minutes, new searches may use only the already-checked topic bank.
-  const searchDeadline = Date.now() + searchPhaseMs(env);
-  let lateSearches = 0;
-  /** @param {string} query @param {"video" | "image"} kind @param {any[]} allProviders */
-  const search = (query, kind, /** @type {any[]} */ allProviders) => {
-    const timed = providersForNow(allProviders, { now: Date.now(), deadline: searchDeadline });
-    const providers = timed.providers;
-    if (timed.late && !providers.length) return Promise.resolve([]);
-    if (timed.late && ++lateSearches === 1) log(`Search deadline reached (${Math.round(searchPhaseMs(env) / 60000)} min): from here a search asks only the topic bank; the plan's own picks stay for the rest.`);
+  const laneStats = { searches: 0, aliased: 0, fromCache: 0, retried: 0, retryLeft: 0 };
+  // W20f: runs 49080082278, 49056456068 and 48997217797 spent about 2000 s on 420-540 searches (50 s each) with lanes on: nothing a
+  // 9 s search can explain, so queries waited in the limiter behind a blocked or slow provider (a 429 closes it for a minute and
+  // every query queues up to 15 min). A lane now waits at most ZUPONA_LANE_WAIT_MS (30 s) and a closed provider is skipped at once; what
+  // was skipped is searched again after the pass, with the long wait, for at most ZUPONA_RETRY_BUDGET_MS (6 min). Per provider the log says
+  // how many searches were asked, skipped, and how many seconds they took.
+  const laneWaitMs = Math.max(1000, Number(env.ZUPONA_LANE_WAIT_MS) || 30_000);
+  /** @type {Record<string, { asked: number, skipped: number, limited: number, seconds: number }>} */
+  const perProvider = {};
+  const tally = (/** @type {string} */ id) => (perProvider[id] ??= { asked: 0, skipped: 0, limited: 0, seconds: 0 });
+  /** @type {Map<string, { query: string, kind: "video" | "image", providers: any[] }>} */
+  const shortOf = new Map();
+  /** @param {string} k @param {string} query @param {"video" | "image"} kind @param {any[]} providers @param {boolean} patient */
+  const laneAsk = (k, query, kind, providers, patient) => laneSearch(providers, async (ps, wait) => {
+    const id = ps.length === 1 ? ps[0].id : ps.map((x) => x.id).join("+");
+    const t = tally(id);
+    if (!patient && ps.length === 1 && limiter.blockedFor(ps[0].id) > 0) { t.skipped += 1; shortOf.set(k, { query, kind, providers }); return { candidates: [] }; }
+    const began = Date.now();
+    const r = await fetchShotMedia({ shotId: k, query, kind }, { providers: ps, limiter, verifyItem: verifyArchiveItem, minCandidates: 999, maxWaitMs: patient ? wait : Math.min(wait, laneWaitMs) });
+    t.asked += 1; t.seconds += (Date.now() - began) / 1000;
+    for (const x of r.trace ?? []) {
+      if (x.outcome === "skipped_busy") { t.skipped += 1; if (!patient) shortOf.set(k, { query, kind, providers }); }
+      if (x.outcome === "rate_limited") { t.limited += 1; if (!patient) shortOf.set(k, { query, kind, providers }); }
+    }
+    return r;
+  }, { enough: Math.max(2, Number(env.ZUPONA_LANE_ENOUGH) || 4), slowWaitMs: Math.max(1000, Number(env.ZUPONA_SLOW_WAIT_MS) || 20_000), fastWaitMs: patient ? 900_000 : laneWaitMs });
+  /** @param {string} query @param {"video" | "image"} kind @param {any[]} providers */
+  const search = (query, kind, providers) => {
     const k = `${kind}|${providers.map((p) => p.id).join(",")}|${query}`;
     const canon = canonicalQuery(query);
     const ck = canon ? `${kind}|${providers.map((p) => p.id).join(",")}|~${canon}` : "";
@@ -998,14 +1016,33 @@ export async function rerankRun(o) {
       } else {
         laneStats.searches += 1;
         const ask = lanesOn
-          ? laneSearch(providers, (ps, wait) => fetchShotMedia({ shotId: k, query, kind }, { providers: ps, limiter, verifyItem: verifyArchiveItem, minCandidates: 999, maxWaitMs: wait }), { enough: Math.max(2, Number(env.ZUPONA_LANE_ENOUGH) || 4), slowWaitMs: Math.max(1000, Number(env.ZUPONA_SLOW_WAIT_MS) || 20_000) })
+          ? laneAsk(k, query, kind, providers, false)
           : fetchShotMedia({ shotId: k, query, kind }, { providers, limiter, verifyItem: verifyArchiveItem, minCandidates: 999, maxWaitMs: 900_000 }).then((r) => r.candidates);
-        const p = ask.then((c) => { diskCache[k] = c; return c; }).catch(() => []);
+        const p = ask.then((c) => { if (!shortOf.has(k)) diskCache[k] = c; return c; }).catch(() => []);
         searched.set(k, p);
         if (ck) aliases.set(ck, p);
       }
     }
     return /** @type {Promise<any[]>} */ (searched.get(k));
+  };
+  /** The searches a short lane skipped, asked again with the long wait, for a bounded time. */
+  const retryShort = async () => {
+    const todo = [...shortOf.entries()];
+    const until = Date.now() + Math.max(1000, Number(env.ZUPONA_RETRY_BUDGET_MS) || 6 * 60_000);
+    const queue = [...todo];
+    await Promise.all(Array.from({ length: Math.min(4, Math.max(1, queue.length)) }, async () => {
+      for (let e = queue.shift(); e; e = queue.shift()) {
+        if (Date.now() > until) { laneStats.retryLeft += 1; continue; }
+        const [k, v] = e;
+        const had = await /** @type {Promise<any[]>} */ (searched.get(k));
+        const more = await laneAsk(k, v.query, v.kind, v.providers, true).catch(() => []);
+        const seen = new Set((had ?? []).map((c) => c?.id));
+        const merged = [...(had ?? []), ...more.filter((c) => c?.id && !seen.has(c.id))];
+        diskCache[k] = merged;
+        searched.set(k, Promise.resolve(merged));
+        laneStats.retried += 1;
+      }
+    }));
   };
 
   // F3: read what earlier films on this topic taught before any search: a shot whose line once fell to a text card must
@@ -1099,8 +1136,11 @@ export async function rerankRun(o) {
   await Promise.all(Array.from({ length: Math.min(searchConcurrency, Math.max(1, planned.length)) }, async () => {
     for (let p = queue.shift(); p; p = queue.shift()) await search(p.query, p.kind, p.group === "archives" ? archives : stock);
   }));
+  const firstPassSeconds = (Date.now() - t0) / 1000;
+  if (lanesOn && shortOf.size) await retryShort();
   const preSearchSeconds = (Date.now() - t0) / 1000;
-  log(`Search lanes ${lanesOn ? "on" : "off"}: ${planned.length} planned, ${laneStats.searches} asked, ${laneStats.aliased} shared with a same-meaning query, ${laneStats.fromCache} from the cache, ${Math.round(preSearchSeconds)} s.`);
+  log(`Search lanes ${lanesOn ? "on" : "off"}: ${planned.length} planned, ${laneStats.searches} asked, ${laneStats.aliased} shared with a same-meaning query, ${laneStats.fromCache} from the cache, first pass ${Math.round(firstPassSeconds)} s, ${laneStats.retried} skipped ones asked again (${laneStats.retryLeft} left), ${Math.round(preSearchSeconds)} s.`);
+  log(`Search per provider: ${Object.entries(perProvider).map(([id, t]) => `${id} ${t.asked} asked / ${t.skipped} skipped / ${t.limited} limited / ${Math.round(t.seconds)} s`).join("; ") || "none"}`);
   // Shots are gathered several at a time (their searches are already in hand): one after another took an hour on 463 shots.
   const todoShots = [...shots];
   await Promise.all(Array.from({ length: Math.max(1, Number(env.ZUPONA_SEARCH_CONCURRENCY) || 8) }, async () => { for (let s = todoShots.shift(); s; s = todoShots.shift()) await searchShot(s); }));
