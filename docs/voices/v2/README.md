@@ -9,7 +9,7 @@ Teton 400, Oroville 400, Deepwater 400, Silver 318, I-35W 284, St Francis 233, C
 Boston 118, Tacoma 78. Hyatt (46) and Quebec (54) are left out until their banks grow.
 
 ## How to record (owner)
-- Read at your normal pace: about 2.4 words a second, so a 1,900-2,100-word script is about 13-15 minutes.
+- Read at your normal pace: about 2.4 words a second, so these 1,250-1,850-word scripts run about 9-13 minutes with pauses. The times in the table below are for a 15-minute read; at a shorter length each part keeps the same share.
 - One file = one recording. Leave a one-second pause at every blank line (the planner cuts there).
 - Name the recording like the file (for example `11-johnstown-flood-v2.mp3`) so the topic bank is found.
 - Numbers are written as words on purpose: read them as written.
