@@ -97,6 +97,9 @@ jobs:
       # 2af544d gave every provider search a hard deadline and the warm pass a 20-minute budget: the worst case
       # is now 20 minutes of warm searches, then the same film-order pass as at 1, served from their cache.
       ZUPONA_MEDIA_CONCURRENCY: "6"
+      # W20g: the plan's own picture pass searched 50 shots for the full 25 min and finished 10 (run 49080082278: 07:16-07:42), then the
+      # OpenCLIP pass below searched every shot again. The plan pass now stops after 8 min; its picks are kept, the OpenCLIP pass covers the rest.
+      ZUPONA_PLAN_PICTURE_MIN: "8"
       # Task A2: every Node process in this film writes V8 coverage, so this film's own artifact can say which
       # modules really ran (local/coverage-report.mjs). The folder is read into run/coverage.md, then deleted.
       NODE_V8_COVERAGE: ${{ github.workspace }}/.v8cov
