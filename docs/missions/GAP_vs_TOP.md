@@ -25,7 +25,7 @@ Frame judge 1.2-1.3 of 10 (pictures 1.2, variety 4.5, textPages 0). `distinctPic
 | 6 | Mechanism animation | 4 diagrams drawn, but the preset is wrong: a dam "Uplift under the dam" card in a condo collapse; a Helsinki crane photo three times as "title" | winners show the real mechanism (punching shear is the NIST finding) | `render/graphics/pack-mechanism.mjs` (the topic pack's own mechanism preset), `engine/data/topic-packs/` (a Champlain pack with "punching shear" as the mechanism) |
 | 7 | Sound | score 6.1-6.7 of 10, only synthesised effects (no FREESOUND_API_KEY on the runner), 17 impacts, 15 shakes, one generic music bed per 50-90 s | music under the voice in every winner (23 of 23) | `engine/src/sound-score.mjs`, `render/sound-kit.mjs` (needs the Freesound key secret), `render/music-kit.mjs` |
 | 8 | Words under pictures | 50% of picture shots show a word they say (needs 80%), 5 sync offsets over 0.3 s | n/a (our own bar) | `engine/src/word-lower-thirds.mjs`, `engine/src/sync-snap.mjs` |
-| 9 | Hook | opens on the owner's line "Four more were pulled from the rubble." as a text card (first number at 6 s, first stake early: both better than the winners' 14 s and 45 s); a cold open on a real picture is missing because there is none (#1) | cold open on the climax 41% of winners; first re-hook median 24.5 s | `engine/src/teaser-voice.mjs`, `engine/src/holding.mjs` (flash-forward needs a picture from #1) |
+| 9 | Hook | opens on the owner's own teaser (two sentences from 280 s) as text cards (first number at 6 s, first stake early: both better than the winners' 14 s and 45 s); a cold open on a real picture is missing because there is none (#1) | cold open on the climax 41% of winners; first re-hook median 24.5 s | `engine/src/teaser-voice.mjs`, `engine/src/holding.mjs` (flash-forward needs a picture from #1) |
 | 10 | Length and chapters | 5.6 min and no chapter list in the timeline | mid-tier 15.7-36 min, 9-13 chapters of 80-200 s | `engine/src/chapter-plan.mjs`, `engine/src/chapter-headings.mjs` (length is the owner's recording; chapters follow it) |
 
 At par or better: shot length (4.0 s against 4.5 s), pattern breaks per minute (14.8), cold-open sound hit before the title, loudness (-14 LUFS, true peak ok), first number (6 s).
@@ -33,7 +33,7 @@ At par or better: shot length (4.0 s against 4.5 s), pattern breaks per minute (
 ## Teaser and re-hook check on this film
 The film opens on the teaser line as two text cards at 0-6 s, the line repeats at SC0032 (about 280 s). A re-hook (card, graphic or number) comes every 3-6 s,
 so the 90 s rule holds trivially, but with text, not pictures. The teaser rule cannot show a climax picture because the film has none (#1).
-This run predates the teaser cut in `voice-film.mjs` taking effect on the recording (its words.json carries no `teaser.json`): not measured here.
+The teaser cut worked: scenes SC0001 ("Four more were pulled from the rubble. One of them died shortly after arriving at the hospital.") are the owner's own two sentences from SC0032, cut to the front, then the film starts at about 6 s with the date line. Two weaknesses: the line is a stake line without the collapse itself, and it shows as text cards on black because no picture was found.
 
 ## What this PR fixes (gap 5, and part of 4 and 1)
 A slug typed or derived as the topic is turned into the event's name once, at the source. Measured on this film's real words: the code picture plan's second query
