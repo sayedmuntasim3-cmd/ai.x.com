@@ -1,0 +1,93 @@
+On Sunday afternoon, February twelfth, twenty seventeen, the sheriff of Butte County, California, went on the air with an order nobody expected. Leave now. This is not a drill.
+
+Nearly one hundred and ninety thousand people were told to evacuate. The danger was above them, at the tallest dam in the United States.
+
+The Oroville Dam is seven hundred and seventy feet tall. It holds back one of the largest reservoirs in California. And that afternoon, engineers feared that a section of it could fail within an hour, sending a wall of water down the Feather River valley.
+
+The dam itself held. But the structures built to protect it were falling apart. One had a hole in it the size of a city block. The other, used for the very first time in its history, was eating its way backwards toward the lake.
+
+How does the tallest dam in America come so close to disaster without a crack in the dam itself? Why did a spillway built in the nineteen sixties fail in a single week? And what did the investigators find when they looked at fifty years of decisions?
+
+By the end of this film, you will understand how a spillway works, exactly why this one broke, and the uncomfortable lesson the investigators wrote about the people who ran it.
+
+To understand Oroville, you first need to understand the job of a spillway.
+
+A dam is built to hold water back. But a full reservoir in a wet winter will rise higher than anyone wants. If water ever goes over the top of an earth fill dam, the dam can wash away. So every large dam needs a controlled way to release excess water safely. That is the spillway.
+
+Oroville was built by the State of California as the centrepiece of the State Water Project, a huge system that moves water from the wet north of the state to farms and cities in the dry south. The dam was finished in nineteen sixty-eight.
+
+It was built with two spillways.
+
+The main spillway, also called the service spillway, has gates at the top. Behind the gates, a concrete chute about three thousand feet long runs down the hillside toward the river. When the operators open the gates, water races down that chute at enormous speed.
+
+The emergency spillway is very different. It is a concrete wall, a weir, along the edge of the reservoir. If the lake ever rises above the top of the weir, water spills over it and runs down the natural hillside below. There is no concrete channel on that hillside. Just soil and rock.
+
+In the original design, the emergency spillway was meant for very rare events. In nearly fifty years, it had never been used.
+
+So where were the warnings?
+
+They were in the concrete itself. Over the decades, inspectors saw cracks in the main spillway chute. Water was flowing under the concrete slabs in places. Repairs were made, again and again, patching cracks and filling voids.
+
+The concrete slabs of the chute were relatively thin. Beneath them, the rock in places was weathered and weak, not the solid foundation the original designers had assumed everywhere. The drains under the chute were laid in a way that could actually help water collect under the slabs.
+
+And in two thousand five, environmental groups and local agencies asked federal regulators to require that the emergency spillway be lined with concrete. They warned that if it were ever used, the hillside could erode severely. Regulators and the state concluded the emergency spillway was adequate as it was.
+
+Then came the winter of twenty seventeen.
+
+It was one of the wettest winters in northern California's recorded history. Storm after storm hit the Feather River basin. By early February, the reservoir was rising fast.
+
+On February seventh, operators were releasing water down the main spillway when they noticed something wrong. The flow looked disturbed partway down the chute. They shut the gates to look.
+
+A large section of the concrete chute had broken away. Water had torn through the slab and was carving a deep crater into the hillside beneath it.
+
+Now the operators faced a terrible choice.
+
+If they used the damaged main spillway, the water would keep eroding the hole and could destroy the chute, and even threaten the gates at the top. If they did not use it, the reservoir would keep rising, and eventually water would pour over the emergency spillway onto a bare hillside that had never been tested.
+
+They tried to manage both. They released water through the damaged chute, watching the crater grow. Debris washed into the river below, clogging the channel near the dam's power plant.
+
+But the inflow from the storms was too high. On February eleventh, for the first time since the dam was built, water flowed over the emergency spillway weir.
+
+At first, it looked manageable. Then the hillside below began to erode much faster than expected. The water cut channels into the soil. And the erosion began moving uphill, toward the weir itself. Engineers call this a headcut.
+
+Here is why that terrified them. If the erosion reached the base of the weir and undermined it, the concrete wall could collapse. A collapse would release the top thirty feet of the reservoir in an uncontrolled flood.
+
+On the afternoon of February twelfth, officials believed that could happen within an hour. That is why the evacuation order went out.
+
+Operators made a decision. They opened the damaged main spillway wide, sending far more water down it, accepting even more damage to it, in order to drop the lake below the emergency spillway's crest.
+
+It worked. The reservoir began to fall. The water stopped flowing over the emergency spillway. The headcut stopped advancing.
+
+The evacuation order was lifted two days later. Nobody died.
+
+But the main spillway was wrecked, and the emergency spillway hillside was scarred with deep erosion channels.
+
+So what really broke the spillway?
+
+After the crisis, an independent forensic team of dam experts spent months investigating. Their final report, released in January twenty eighteen, was one of the most direct documents ever written about a major American dam.
+
+They found that the physical failure of the main spillway was driven by a combination of factors. The concrete slabs were thin. Cracks and joints let high-speed water get under the slabs. The drains beneath the chute were not designed to relieve that pressure properly. And in places, the slabs sat on weak, weathered rock.
+
+When water racing down the chute at high speed gets into a crack, it can build up enormous pressure beneath the slab. That pressure lifts the slab, like a lid. Once a slab lifts, the flowing water tears it away, and then attacks the weak rock underneath.
+
+That is what happened on February seventh.
+
+The emergency spillway failed to perform as expected because the hillside below it was more erodible than its designers had assumed. The idea that bare soil and rock could handle that flow was never properly tested.
+
+But the investigators went further. They said the root cause was not just concrete and rock. It was a long-term, systemic failure in how the dam was managed. The owner and regulators had become overconfident. They treated the spillway as a structure that had been fine for decades, rather than one that needed fresh, critical engineering review. Warning signs were treated as maintenance, not as evidence of a design problem.
+
+In other words, everyone looked at the cracks. Nobody asked what the cracks meant.
+
+What changed afterward?
+
+The State of California rebuilt the main spillway with thicker, heavily reinforced concrete, anchored deep into rock, with a new drainage system. The emergency spillway was reinforced with a buttress and a concrete cutoff wall to stop erosion from ever reaching the weir again. The repairs cost more than a billion dollars.
+
+Across the country, dam owners began re-examining their own spillways. Many were designed in the same era with the same assumptions about concrete, drains and rock.
+
+So what is the lesson of Oroville?
+
+It is that a structure can be safe for fifty years and still be wrong. Time without failure is not proof of safety. It may just mean the big test has not come yet.
+
+The engineers who wrote that report asked dam owners everywhere to do one hard thing: look at old structures with fresh eyes, as if they were new, and ask what would happen on the worst day.
+
+At Oroville, that question was asked too late. The dam stood. But nearly two hundred thousand people learned how close it had come.
