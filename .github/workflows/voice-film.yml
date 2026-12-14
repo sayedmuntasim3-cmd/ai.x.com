@@ -191,6 +191,9 @@ jobs:
           node render/edit-pack.mjs --pack pack.json --swaps swaps.json --out run --plan plan.json 2>&1 | tee -a step.log
           cp pack.json run/render-pack.json
           cp plan.json run/render-plan.json
+          # A re-make has no picture planning step, so the run folder had no topic bank and no topic lock: the empty shots became text cards
+          # (Champlain run 49092343416: 54 of 84 plain). The same two files the first run wrote, from the bank.
+          node scripts/run-bank-and-lock.mjs --topic "$TOPIC" --out run 2>&1 | tee -a step.log || true
           # The same recording through the film's own intake, pause tightening and mastering, so the
           # words' saved times still sit on the same audio.
           node render/edit-pack.mjs --master-in "in.$EXT" --run run --space dry 2>&1 | tee voice-film.log step.log
