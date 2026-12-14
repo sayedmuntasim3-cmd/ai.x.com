@@ -47,6 +47,7 @@
  * limit. The runner never holds the studio key: it gets a ticket, an HMAC of the
  * studio key over (voice id, purpose, expiry), good for one recording only.
  */
+import { cleanTopic } from "../engine/src/upload-kit.mjs";
 import { isStalled, stalledEntry, cancelRun, lastSign } from "./voice-watchdog.mjs";
 import { msg } from "../engine/src/messages.mjs";
 import { checkMarks } from "../engine/src/quran-marks.mjs";
@@ -207,7 +208,9 @@ export function checkVoiceRequest(body) {
   // No topic typed: the file's own name says what the film is about ("Ramesh Babu - From Barber to Rolls-Royce.mp3").
   const typed = String(body?.topic ?? "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, 300);
   const fromName = fileName.replace(/\.[^.]+$/, "").replace(/[_]+/g, " ").replace(/\s+/g, " ").trim();
-  const topic = typed || (/^(my narration|recording|voice|audio|untitled|new recording)\b/i.test(fromName) || !/\p{L}{3}/u.test(fromName) ? "" : fromName.slice(0, 300));
+  // A slug or file name ("07-champlain-towers-surfside") becomes the event's name ("Champlain Towers Surfside") once, here, so the picture
+  // search, the title card and the thumbnail never see a number and hyphens (the Champlain film searched for the slug and headlined "07").
+  const topic = cleanTopic(typed || (/^(my narration|recording|voice|audio|untitled|new recording)\b/i.test(fromName) || !/\p{L}{3}/u.test(fromName) ? "" : fromName.slice(0, 300)));
   let surah = null;
   let ayat = "";
   let reciter = "";
