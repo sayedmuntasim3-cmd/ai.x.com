@@ -560,7 +560,7 @@
             0,
             2.45
           ],
-          "radius": 0.16,
+          "radius": 0.3,
           "height": 0.14,
           "material": "orange",
           "step": 2
@@ -606,7 +606,8 @@
         "kind": "rigid-break",
         "part": "nut",
         "at": 0.78,
-        "amount": 1.2
+        "amount": 1.2,
+        "host": "lower"
       },
       "labels": [],
       "proportions": "schematic"
@@ -958,8 +959,8 @@
             0,
             2.44
           ],
-          "radius": 0.1,
-          "height": 0.12,
+          "radius": 0.26,
+          "height": 0.2,
           "material": "orange",
           "step": 1
         },
@@ -1004,7 +1005,8 @@
         "kind": "rigid-break",
         "part": "nut",
         "at": 0.76,
-        "amount": 1.4
+        "amount": 1.4,
+        "host": "washer"
       },
       "labels": [],
       "proportions": "schematic"
