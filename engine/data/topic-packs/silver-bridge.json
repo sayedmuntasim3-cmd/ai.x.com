@@ -1936,7 +1936,7 @@
     "lat": 38.8445,
     "lon": -82.1371
   },
-  "mechPreset": "rebar-corrosion",
+  "mechPreset": "eyebar-crack",
   "threeDPreset": "rebar-corrosion",
   "shotScript": {
     "topic": "silver-bridge",

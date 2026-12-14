@@ -42,3 +42,10 @@ test("hanger-rod-double now ends on the nut pulling through", () => {
   assert.equal(spec.steps.at(-1), "Nut pulls through");
   assert.ok(spec.parts.some((p) => p.failAt === 3), "a part fails on the last step");
 });
+
+test("W9: years of the 2000s are years, never a count (twenty twenty-one is 2021, not 41)", () => {
+  assert.equal(figureIn("On April ninth, twenty twenty-one, residents received a letter.")?.value, 2021);
+  assert.equal(figureIn("In twenty eighteen, a firm inspected it.")?.value, 2018);
+  assert.equal(figureIn("It had a hundred and thirty-six units.")?.value, 136);
+  assert.equal(figureIn("It described a fifteen million dollar program.")?.value, 15000000);
+});

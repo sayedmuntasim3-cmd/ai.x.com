@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
-import { joinRemake, packFromRun, writeRunFromPack } from "./edit-pack.mjs";
+import { checkRemakeVoice, joinRemake, packFromRun, writeRunFromPack } from "./edit-pack.mjs";
 import { changedParts } from "../engine/src/edit-pack.mjs";
 
 const ID = "11111111-2222-3333-4444-555555555555";
@@ -95,4 +95,20 @@ test("the re-make join keeps every frame: parts cut off a keyframe, the changed 
   assert.ok(red[0] > 200 && red[1] < 80, "the changed part shows the new picture");
   assert.ok(!(pixel(0.2)[0] > 200 && pixel(0.2)[1] < 80) && !(pixel(1.7)[0] > 200 && pixel(1.7)[1] < 80), "the untouched parts keep the old picture");
   assert.throws(() => joinRemake({ old: join(dir, "old.mp4"), partsDir: join(dir, "nothing"), pack, changed: [2], out: join(dir, "x.mp4") }), /was not rendered/);
+});
+
+test("the pack records the teaser the words were timed with, so a re-make lays the same one", () => {
+  const dir = runFolder();
+  assert.equal(packFromRun(dir, { filmId: ID, parts: 2 }).teaser, undefined, "no teaser, no marker");
+  writeFileSync(join(dir, "teaser.json"), JSON.stringify({ text: "x", from: 61.2, to: 66.4, seconds: 5.2, score: 3, offset: 6.2, gapSeconds: 1, newSeconds: 26.6, source: "in.mp3" }));
+  assert.deepEqual(packFromRun(dir, { filmId: ID, parts: 2 }).teaser, { from: 61.2, to: 66.4, seconds: 5.2, offset: 6.2, gapSeconds: 1 });
+});
+
+test("a re-make refuses a voice the saved words do not fit (Champlain: words to 385.2 s, voice 379.8 s)", () => {
+  const words = [{ text: "a", start: 0, end: 1 }, { text: "see.", start: 384.85, end: 385.21 }];
+  const bad = checkRemakeVoice(words, 379.78);
+  assert.equal(bad.ok, false);
+  assert.match(/** @type {any} */ (bad).error, /385\.2 s.*379\.8 s/);
+  assert.equal(checkRemakeVoice(words, 385.6).ok, true, "the voice with the teaser laid back in fits");
+  assert.equal(checkRemakeVoice(undefined, 379.78).ok, true, "no words, nothing to check");
 });
