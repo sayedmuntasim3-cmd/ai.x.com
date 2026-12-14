@@ -171,15 +171,16 @@ export function FilmProgress({ film }: { film: Film }) {
           : fill(t("film.left", lang), { min: eta.min });
   return (
     <div aria-live="polite">
-      <div className="h-1.5 overflow-hidden rounded-full bg-sunken" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={film.percent} aria-label={t("film.title", lang)}>
+      {/* A stopped film shows no bar and no percent: a frozen "46%" says it is still moving. The reason is under it (ErrorNote). */}
+      {!stopped && <div className="h-1.5 overflow-hidden rounded-full bg-sunken" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={film.percent} aria-label={t("film.title", lang)}>
         <span
           className={`block h-full rounded-full transition-[width] duration-700 motion-reduce:transition-none ${stopped ? "bg-[#c2410c]" : "bg-brand-gradient"}`}
           style={{ width: `${Math.max(3, film.percent)}%` }}
         />
-      </div>
+      </div>}
       <div className="mt-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-[13px]">
         <span className="font-medium text-ink">
-          {film.percent}% · {plainStatus(film, lang)}
+          {stopped ? "" : `${film.percent}% · `}{plainStatus(film, lang)}
         </span>
         {!isFinished(film) && !stopped && <span className="text-muted">{left}</span>}
       </div>
