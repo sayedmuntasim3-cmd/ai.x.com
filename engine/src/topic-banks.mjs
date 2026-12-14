@@ -37,7 +37,7 @@ export function qualityOk(asset) {
   } else {
     if (!Number.isFinite(w) || w < MIN_PHOTO_WIDTH) {
       // unique historical photos may be marked archive-small
-      if (asset.archiveSmall !== true) return false;
+      if (asset.archiveSmall !== true && !(asset.smallDocument === true && w >= 320)) return false;
     }
   }
   if (asset.watermark === true || asset.logo === true) return false;
@@ -525,7 +525,7 @@ export function topicForQuery(index, text) {
 export function bankFillList(assets, topicId) {
   return (assets ?? []).map((a) => ({ a, r: bankMediaResult(a, { topic: topicId }) }))
     .filter(({ r }) => r.mediaUrl && r.mediaType === "image")
-    .map(({ a, r }) => ({ url: r.mediaUrl, still: true, title: r.title, caption: r.caption, source: "topic-bank", sourcePageUrl: r.sourcePageUrl, licence: r.license ?? r.licence?.name ?? null, origin: String(a?.source ?? ""), photo: String(a?.source ?? "") !== "report-archive", width: r.width, height: r.height }));
+    .map(({ a, r }) => ({ url: r.mediaUrl, still: true, title: r.title, caption: r.caption, source: "topic-bank", sourcePageUrl: r.sourcePageUrl, licence: r.license ?? r.licence?.name ?? null, origin: String(a?.source ?? ""), photo: String(a?.source ?? "") !== "report-archive" && a?.smallDocument !== true, document: a?.smallDocument === true, width: r.width, height: r.height }));
 }
 
 /**

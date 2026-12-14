@@ -79,7 +79,7 @@ export function editVisuals(video, o = {}) {
   /** @type {any[][]} */ const splits = [];
   // 1. documents
   for (const v of out) {
-    if (kindOf(v, facts) !== "document") continue;
+    if (v.smallDocument || kindOf(v, facts) !== "document") continue; // a small event figure is already framed on a page behind it
     const f = facts[v.url];
     const c = documentCrop(f, narrationAt(v.start, v.end));
     if (c.how === "band" && c.crop && Number(v.start) - lastDoc < DOC_RULE.gapSeconds) { needSwap.push(String(v.id)); continue; }
@@ -106,7 +106,7 @@ export function editVisuals(video, o = {}) {
   let before = /** @type {any} */ (null);
   for (const v of out) {
     const lastShot = before; before = v;
-    if (!v.url || v.type === "card") continue;
+    if (!v.url || v.type === "card" || v.smallDocument) continue;
     const key = String(v.url);
     const fact = facts[key] ?? {};
     const mine = v.crop ? "crop:" + JSON.stringify(v.crop) : "wide";
