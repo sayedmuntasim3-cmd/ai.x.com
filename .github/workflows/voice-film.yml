@@ -193,7 +193,7 @@ jobs:
           cp plan.json run/render-plan.json
           # The same recording through the film's own intake, pause tightening and mastering, so the
           # words' saved times still sit on the same audio.
-          node render/edit-pack.mjs --master-in "in.$EXT" --run run --space dry 2>&1 | tee voice-film.log step.log
+          node render/edit-pack.mjs --master-in "in.$EXT" --run run --pack pack.json --space dry 2>&1 | tee voice-film.log step.log
           test "${PIPESTATUS[0]}" = 0
           echo "words=$(date +%s)" >> "$RUNNER_TEMP/film-timing.env"
           echo "pictures=$(date +%s)" >> "$RUNNER_TEMP/film-timing.env"
