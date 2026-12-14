@@ -8,82 +8,162 @@ No people died. But that footage became the most famous engineering failure ever
 
 How does a wind of about forty miles an hour destroy a modern steel bridge? Why did this bridge move so much from the day it opened? And what did engineers finally understand when they studied the film?
 
-By the end of this film, you will understand why this bridge was so slender, what force really tore it apart, and why every major bridge since has been tested in the wind before it is built.
+By the end of this film, you will understand why this bridge was so slender, what force really tore it apart, why the explanation in so many textbooks was wrong for fifty years, and why every major bridge since has been tested in the wind before it is built.
 
 The story begins with a bold idea.
 
-In the nineteen thirties, the state of Washington wanted a bridge across the Tacoma Narrows, a deep channel of Puget Sound, to connect the city of Tacoma with the Kitsap Peninsula. It would be a suspension bridge. When it opened, its main span, at two thousand eight hundred feet, was the third longest in the world.
+The Tacoma Narrows is a narrow, deep channel of Puget Sound, between the city of Tacoma and the Kitsap Peninsula. For years, people on both sides had dreamed of a bridge. Crossing by ferry was slow. The Tacoma Chamber of Commerce began pushing for a bridge in nineteen twenty-three.
 
-The original design, by a state engineer, used a deep steel truss under the road, twenty-five feet deep. A truss is a framework of steel triangles, very stiff, and it would have kept the deck rigid.
+Money was always the problem. A bridge there would be long and deep, and the tolls would not easily pay for it. The state also had to buy out a ferry contract, which added to the cost. Year after year, the idea stalled.
 
-But it was expensive. A famous New York bridge engineer, Leon Moisseiff, proposed a cheaper and more elegant alternative. Instead of a deep truss, the deck would be stiffened by solid steel plate girders only eight feet deep.
+When the plans finally moved forward in the nineteen thirties, the bridge would be a suspension bridge. Two tall towers, great cables strung between them, and a roadway hung from the cables. When it opened, its main span, at two thousand eight hundred feet, was the third longest in the world. Only the Golden Gate Bridge and the George Washington Bridge were longer.
 
-Moisseiff was one of the most respected bridge designers in the country. He had helped develop a method of calculation called deflection theory, which showed that long suspension bridges could be made lighter and more slender than before. Across America, bridges were becoming thinner and more graceful.
+The first design came from a Washington State engineer, Clark Eldridge. It used a deep steel truss under the road, twenty-five feet deep. A truss is a framework of steel triangles. It is very stiff, and it would have kept the deck rigid.
 
-His design was accepted. It saved a large amount of money.
+But it was expensive.
 
-The result was one of the most slender suspension bridges ever built. The deck was narrow, with just two lanes, and very shallow for its length. The ratio of its width to its span was about one to seventy-two. Most suspension bridges of the era were much wider and deeper for their length.
+A famous New York bridge engineer, Leon Moisseiff, argued that the bridge could be built for less. Moisseiff was one of the most respected designers in the country. He had worked on the Golden Gate Bridge. He and a colleague had published an influential paper on how long suspension bridges behave, and the theory said that a long bridge hung from heavy cables could be made lighter and more slender than anyone had thought.
 
-Remember those two numbers. Eight feet deep. One to seventy-two.
+So instead of a deep truss, Moisseiff proposed stiffening the deck with solid steel plate girders, only eight feet deep.
 
-So did it move?
+His design was cheaper. It was more elegant. It was accepted.
 
-From the very beginning. Even while it was being built, workers noticed that the deck moved up and down in moderate winds. Some workers chewed lemons to fight seasickness.
+Construction began in November nineteen thirty-eight.
 
-The bridge opened on July first, nineteen forty. Almost immediately, people nicknamed it Galloping Gertie. On windy days, the deck rolled in long waves, rising and falling by several feet. Drivers would watch the car ahead disappear into a dip and reappear on the next rise.
+Now look at what was built. A main span of two thousand eight hundred feet. Planners expected light traffic, so it had only two lanes, and the whole roadway was just thirty-nine feet wide. Eight feet deep.
 
-Some people came just for the ride.
+Let us make that picture smaller. Divide the width into the length, and you find that the bridge was about seventy-two times longer than it was wide. Imagine a ribbon of steel six feet long and only one inch wide. Now make it about a fifth of an inch thick. That is the proportion of this bridge, stretched across a mile of open water, hanging from two towers.
 
-But engineers were worried. The state hired a professor from the University of Washington, Frederick Burt Farquharson, to study the motion. He built a scale model and tested it in a wind tunnel. Engineers tried fixes. They added hold-down cables tied to concrete blocks on shore. They installed hydraulic buffers. Some of these devices failed or broke loose within weeks.
+A long, narrow, shallow ribbon of road, in one of the windiest channels on the coast.
 
-Farquharson's team was working on further solutions, including adding deflectors to change how the wind flowed around the deck. They ran out of time.
+Remember those numbers. Eight feet deep. Seventy-two to one.
 
-On the morning of November seventh, nineteen forty, the wind through the Narrows was blowing at about forty miles an hour. Not a hurricane. Not even unusual for that place.
+Why did anyone think that was safe? Because of the theory. In those years, engineers had learned that the great weight of the main cables, hanging in their curve, helps hold a long bridge steady. The more the cables carry, the less the deck itself has to do. So the deck could be made lighter and thinner than before, and the savings were large. Bridge after bridge in the late nineteen thirties was built slimmer than the one before. Each one stood. Each one seemed to prove the theory right.
 
-The deck was moving up and down, as it often did. Then, around ten in the morning, the motion changed.
+The theory was about weight, and traffic, and the push of the wind as a steady load. It said very little about what moving air could do to a deck that was free to move back.
 
-Witnesses believe a band that clamped one of the suspender cables to the main cable near the middle of the span slipped. After that, the deck no longer moved up and down as a whole. It started twisting around its centre line. One edge rose while the other fell. The centre of the road stayed almost still while the two sides rolled, more and more violently.
+So, did anyone worry? Did the bridge move?
 
-The twist grew until the deck was tilting by as much as forty-five degrees each way. The lamp posts on the side of the road swung wildly. The roadway rose and dropped by more than twenty-five feet at the edges.
+It moved, from the very beginning. Even while the deck was still being built, it moved up and down in the wind. The workers noticed first. They gave the bridge a nickname before it ever opened to traffic. They called it Galloping Gertie.
 
-The bridge was closed. Leonard Coatsworth crawled to safety. Professor Farquharson, who had come to observe, went out onto the deck to try to rescue the dog, but the frightened dog bit him, and he had to retreat.
+The bridge opened on July first, nineteen forty. The nickname stuck. On windy days, the deck rolled in long, slow waves. It rose and fell by several feet. Drivers would watch the car ahead sink out of sight into a dip, and then reappear on the next rise. Some people reportedly came just to feel the ride.
 
-A local camera shop owner, Barney Elliott, and his colleague filmed the motion from the shore.
+For the public, it was a curiosity. For engineers, it was a warning.
 
-At about eleven o'clock, after roughly an hour of twisting, the steel could take no more. Suspender cables snapped. A section of the deck broke away and fell into the water. Then most of the main span followed, crashing into Puget Sound.
+The state hired a professor from the University of Washington, Frederick Farquharson, to find out why it moved and what could stop it. He built a scale model of the bridge and tested it in a wind tunnel. Meanwhile, engineers tried fixes on the bridge itself.
 
-The towers and side spans remained standing, with the broken deck hanging from them.
+They attached heavy tie-down cables, running from the plate girders to concrete blocks on shore. Those cables snapped. They tried other devices, and some of them failed within weeks.
 
-So what force really destroyed the bridge?
+Farquharson's team was studying more solutions, including changing the way the wind flowed around the deck. The work was still going on, in the fall of nineteen forty, when the bridge was about four months old.
 
-For many years, the Tacoma Narrows collapse was described in textbooks as an example of resonance. That idea goes like this: if you push a swing at exactly the right rhythm, it goes higher and higher. People said the wind pushed the bridge at its natural rhythm until it broke.
+Here is something important about those weeks. The motion that everyone saw was up and down. A deck that bounces in the wind is uncomfortable, and for many people it was simply a nuisance, a thing to be calmed with the right fix. The motion nobody had seen, the one that would matter, was twisting.
 
-But engineers who studied the failure, starting with a federal investigation and continuing for decades, found that this simple explanation was wrong. A steady wind does not push in rhythm.
+Think of a long plastic ruler held at both ends. Press the middle and let go, and it bounces. That is the motion the public watched. Now twist the ruler, so one edge goes up while the other goes down, and let go. It twists back and forth. That is a different kind of motion, and a deck can do either one.
 
-The real cause is called aeroelastic flutter.
+The bridge had bounced for four months. On the seventh of November it would show what it could do when it twisted.
 
-Here is how it works. When wind hits a shallow, solid deck like Tacoma's, it does not flow smoothly around it. It breaks away from the edges and forms swirling eddies. As the deck twisted slightly, it changed the way the wind flowed around it. That change in airflow pushed on the deck in a way that made it twist a little more. The more it twisted, the more energy the wind fed into the motion.
+The bridge had shown its weakness many times. The question was only whether the wind would pick the day.
 
-In other words, the bridge and the wind formed a feedback loop. The motion itself created the forces that made the motion bigger.
+There was one more voice. At a conference, years earlier, another famous bridge designer, David Steinman, had publicly predicted that a bridge built this way would fail. The design was cheaper, lighter and more elegant. It was also unproven. But the bridge had its approvals. The people in charge trusted the theory.
 
-A deep, open truss would have let much of the wind pass through and would have resisted twisting far better. Tacoma's solid, shallow plate girders did the opposite. They caught the wind like a wing.
+So the bridge opened, and the bridge moved, and everyone waited for a fix.
 
-The federal investigators concluded that the bridge was well designed for its static loads, its weight and the traffic. What nobody had properly understood was how wind would interact with a structure that slender and that flexible.
+The fix was on its way. But the wind was not going to wait for it. What would a forty-mile-an-hour wind do to a bridge that had never been tested against it?
 
-So what changed?
+Now, the day.
 
-The Tacoma Narrows collapse launched the modern science of bridge aerodynamics. From then on, every major long-span bridge design was tested with models in wind tunnels before it was built.
+Thursday, November seventh, nineteen forty. The wind through the Narrows is blowing at about forty miles an hour. Not a hurricane. Not even unusual for that place. Most of the people on the bridge that morning are going about an ordinary day.
 
-Other slender suspension bridges of that era were stiffened. Even the Golden Gate Bridge later had its deck strengthened.
+Early on, the deck does what it has always done. It moves up and down, in the long waves everyone has seen before.
 
-The new Tacoma Narrows Bridge opened in nineteen fifty. It used a deep, open stiffening truss, it was wider, and it was tested in a wind tunnel first. In two thousand seven, a second parallel bridge opened beside it.
+Around ten in the morning, something changes. Witnesses believe a heavy steel band clamping a cable to the deck near the middle of the span has slipped. After that, the deck stops rising and falling all at once. Instead, it begins to twist around its own centre line. One edge goes up while the other goes down. The middle of the road stays nearly still while the two sides rock back and forth.
 
-The remains of the original span still lie at the bottom of Puget Sound, where they have become an artificial reef. They are protected on the National Register of Historic Places.
+At first the twist is small. Then, with every swing, it grows.
+
+Leonard Coatsworth is driving across with his daughter's dog in the car. He has crossed this bridge before, and it has always bounced. But this is different. The car begins to slide from side to side across the roadway. He cannot steer it. He stops. He gets out. Standing is impossible, as the road tilts and drops beneath him.
+
+So he does what any sensible person would do. He gets down on his hands and knees and crawls along the deck toward the tower. Behind him, in the car, is a dog named Tubby. It belongs to his daughter. He cannot reach it.
+
+The road is closed. Professor Farquharson, who has come to watch the bridge, goes out on the deck and tries to get the dog out. The frightened animal will not come. The bridge is twisting harder.
+
+For the next while, the deck keeps twisting. Both sides of the road swing high and low. The lamp posts sway. Steel groans and cracks. Observers on the shore watch in disbelief. Some of them begin to film. A camera shop owner is among them. The film they take will go around the world.
+
+The film that survives shows what the people on the shore saw. The roadway tilts, one side high in the air and the other low, then swings the other way. It looks less like a bridge than like a flag. And it goes on, swing after swing, for a very long time.
+
+Then, at about eleven o'clock, the steel gives up. Suspender cables snap one after another. A chunk of the deck breaks off and falls into the water. And then the centre of the main span, twenty-eight hundred feet of bridge, twists apart and drops into Puget Sound.
+
+The towers remain standing. The side spans stay up. The wreck hangs from them, bent and broken.
+
+No person died. The only reported casualty was the dog.
+
+It had taken about an hour from the first twist to the last cable. The wind had never risen above what the bridge should have been able to take. So what had destroyed it?
+
+For decades, the answer in textbooks was simple. It was resonance.
+
+Resonance is something you have felt on a playground swing. If you push at just the right rhythm, the swing goes higher and higher. A singer can shatter a wine glass by singing the right note. The story went that the wind had pushed the bridge at exactly its natural rhythm, until it shook itself apart.
+
+It is a good story. It is also wrong.
+
+A steady wind does not push in a rhythm. It just blows. Where would the beat come from? And in nineteen ninety-one, two researchers, Yusuf Billah and Robert Scanlan, published a paper in the American Journal of Physics about resonance, the Tacoma Narrows failure, and undergraduate physics textbooks. Their point was that the textbooks had been teaching the wrong lesson about this bridge.
+
+So what did happen?
+
+The real cause is called aeroelastic flutter. Here is how it works.
+
+Think of a flag on a pole. A steady wind does not blow the flag out flat and still. It makes it flap, and the flapping can go on as long as the wind blows. The flag changes the air, and the air changes the flag.
+
+Now take that idea and apply it to a bridge deck. When wind hits a shallow, solid deck like Tacoma's, it does not slide smoothly around it. It breaks away from the edges and forms swirling eddies. Now suppose the deck twists slightly. That twist changes the way the wind flows. And the new flow pushes on the deck in a way that twists it a little more.
+
+The more it twists, the more energy the wind feeds into the motion. It is a feedback loop, like the squeal of a microphone held too close to a speaker. The sound goes in, comes out louder, goes in again, and grows, until something stops it.
+
+Every structure has some natural way of shedding energy: the weight of the steel, the stiffness of the frame, the friction in the joints. Engineers call this damping. As long as the structure sheds energy faster than the wind adds it, the motion dies away. But on Tacoma's bridge, above a wind speed of about thirty-five miles an hour, the wind added energy faster than the bridge could shed it. The motion grew without limit, until the steel gave way.
+
+And why Tacoma? Why this bridge, in a wind that other bridges would have shrugged off?
+
+Remember the numbers. Eight feet deep. Thirty-nine feet wide. Seventy-two to one.
+
+A deep, open truss would have let most of the wind pass straight through, and it would have resisted twisting far better. Tacoma's deck was a solid wall of plate girders on both sides. The wind could not pass through it. It had to go around, and it caught the deck like a wing, or a sail.
+
+Why is twisting the dangerous motion? Because of what it does to the wind. When the deck tilts, one edge points up into the wind and the other points down. The air hits the raised edge from below and pushes it higher. The air hits the lowered edge from above and pushes it lower. The deck is being twisted by the very wind it is twisting in. When it swings back, the forces reverse, and they add to the motion again.
+
+A bounce wears itself out against the weight of the deck. A twist, on a deck like this one, was fed by the wind on every swing.
+
+A light deck is easy to move. A narrow deck has little to resist twisting. A shallow deck has little stiffness. The bridge was built with all three. In a calm wind, nobody could see the problem. In forty miles an hour, the weakness was everything.
+
+There is a point that is easy to miss. The bridge was not badly built. The federal investigators later found that it was well designed for its weight and for its traffic. The steel did not fail because it was weak. It failed because nobody had understood how wind would interact with a structure that slender and that flexible.
+
+In nineteen forty-one, a federal commission published its report. Its board included two of the most famous engineers of the age, Othmar Ammann and Theodore von Kármán. They studied the film. They studied wind tunnel tests. They considered several possible causes, including self-excited vibration, but did not name a single, final answer. What they did make clear was that bridge designers had been ignoring wind, and the time for that was over.
+
+So, could it happen today?
+
+Almost certainly not like this. Since nineteen forty, no major long-span bridge is designed without wind tunnel tests. Engineers build a detailed section model of the deck and test it in moving air. They look at how it flutters and how it twists. They try changes, such as open trusses, slots in the deck, and curved edges that help air slip past. And they build in margins.
+
+But the story has not ended. In the year two thousand, a new footbridge opened across the Thames in London, and within two days, it was closed, because it swayed when crowds walked on it. It was a different mechanism, not wind but the walkers themselves, falling into step with the motion. It was fixed with dampers. But it showed that a structure can surprise us again, if the designers have not tested for every way it can move.
+
+The lesson of Tacoma is not that suspension bridges are dangerous. It is that when you push a design thinner and lighter, step by step, each step looks safe, and the danger only appears when you have gone one step too far. Nobody noticed which step that was.
+
+So what changed after Tacoma?
+
+First, the science. The collapse launched the modern field of bridge aerodynamics. Before nineteen forty, engineers mostly thought about weight and traffic. After, they thought about wind. Research into bridge aeroelasticity grew quickly, and wind tunnel testing of designs became standard practice. That influence is in every long-span suspension bridge built since.
+
+Second, the other bridges. Other slender suspension bridges of that era were looked at again, and some were stiffened. Even the Golden Gate Bridge later had its deck strengthened.
+
+Third, the place itself. A new Tacoma Narrows Bridge opened in nineteen fifty. It used the old towers' foundations and cable anchorages. It had a deep, open stiffening truss. It was wider. And it was tested in a wind tunnel first. In two thousand seven, a second bridge opened beside it.
+
+And fourth, the wreck. The remains of the original span still lie at the bottom of Puget Sound, where they have become an artificial reef, home to marine life. They are protected on the National Register of Historic Places.
+
+Think about what it means that nobody died. The bridge had carried traffic every day for four months. By the end of that morning it had been closed, and the people who had been on it had got off. A collapse on a crowded day would have been a very different story. That the only life lost was a dog's was a matter of timing. It was not design.
+
+What happened to the people? Leonard Coatsworth survived. Tubby, sadly, did not. And the deep truss that Clark Eldridge had drawn, the design that was set aside to save money, looked a great deal better after November.
 
 So what is the lesson of Galloping Gertie?
 
 It is that elegance has a price you must understand. Moisseiff's theory was not wrong about weight and traffic. But engineers had pushed bridges to be lighter and thinner, step by step, without checking a force they did not fully understand.
 
-The wind that day was ordinary. The bridge was not.
+It is about the warnings. The bridge moved on the first day. The workers named it. The public came to ride it. The engineers tried cables, buffers and models. Every sign said the bridge was alive in the wind. The wind that day was ordinary. The bridge was not.
 
 And the film of its final hour, shown in classrooms around the world, still teaches every engineer the same thing: before you trust a structure, ask what nature can do to it that you have never tested.
+
+One last thing to hold on to. The wind that destroyed this bridge was not a freak. Forty miles an hour is a wind that most places see every year. The bridge was built for a world where nobody had asked what that wind could do. After Tacoma, everybody asked.
+
+The next time you cross a long bridge, notice how stiff it feels under your wheels. That stiffness is a lesson learned at Tacoma, at a cost of one bridge and one dog.
