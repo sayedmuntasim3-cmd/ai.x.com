@@ -94,7 +94,7 @@ test("J4 measured on the Hyatt timeline: plain cards fall under 15% when the top
     for (const v of video) if (v.type === "clip" && v.url) { const e = by.get(v.url) ?? { titles: new Set(), page: v.sourcePageUrl }; if (v.sourceTitle) e.titles.add(v.sourceTitle); by.set(v.url, e); }
     const exLock = topicLockFor(pack, PACK_MECH);
     for (const [url, e] of by) if (!topicLocked({ title: [...e.titles].join(" "), sourcePageUrl: e.page, mediaUrl: url }, exLock).ok) bad.add(url);
-    repairEmptyShots(video, { bad, noReturns: true, extra, accept: (c) => topicLocked(c, exLock).ok, captions: fx.captions, mech: { preset: "hanger-rod-double", words: ["rod", "rods", "hanger", "beam", "walkway"] }, title: "Hyatt Regency" });
+    repairEmptyShots(video, { window: 60, bad, noReturns: true, extra, accept: (c) => topicLocked(c, exLock).ok, captions: fx.captions, mech: { preset: "hanger-rod-double", words: ["rod", "rods", "hanger", "beam", "walkway"] }, title: "Hyatt Regency" });
     // The plan's next step: what no picture fits is drawn from its own words (render/design-fill.mjs), as guardTimeline does after the fill.
     designFill(video, { captions: fx.captions });
     return { video, share: plainCardShare(video) };

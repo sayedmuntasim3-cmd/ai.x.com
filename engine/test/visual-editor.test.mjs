@@ -16,12 +16,14 @@ test("full text page becomes a highlighted line crop; second inside 45 s is swap
   assert.ok(r.video[2].crop.w === 0.6);
   assert.equal(after.fullTextPages, 1); // b still waits for a swap, reported honestly
 });
-test("a repeated big photo gets a new framing; a small one needs a swap", () => {
+test("a picture back inside the window is swapped, never reframed (owner, 13 Dec 2026: no repeat inside 600 s)", () => {
   const r = editVisuals([seg("a", "big", 0), seg("b", "x", 5), seg("c", "big", 10), seg("d", "small", 15), seg("e", "small", 20)], { facts });
-  assert.ok(r.video[2].crop);
-  assert.deepEqual(r.needSwap, ["e"]);
-  assert.equal(visualMeasure(r.video, facts).repeatWithin60, 1);
+  assert.equal(r.video[2].crop, undefined);
+  assert.deepEqual(r.needSwap, ["c", "e"]);
+  assert.equal(visualMeasure(r.video, facts).repeatWithin60, 2);
+  assert.equal(visualMeasure([seg("a", "big", 0), seg("c", "big", 700)], facts).repeatWithin60, 0);
 });
+
 test("run of one kind is gated", () => {
   const m = visualMeasure([seg("a", "x1", 0, { type: "card" }), seg("b", "x2", 5, { type: "card" }), seg("c", "x3", 10, { type: "card" })], {});
   assert.equal(m.longestSameKindRun, 3);

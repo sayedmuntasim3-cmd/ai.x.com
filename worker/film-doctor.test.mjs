@@ -84,3 +84,40 @@ test("round, end to end: failed film retried, stuck film stopped then retried, d
   assert.deepEqual([again.retried, again.gaveUp], [[], []], "and it stays quiet afterwards");
   assert.ok(STATE_KEY.startsWith("voice-doctor/"));
 });
+
+import { causeOf } from "./film-doctor.mjs";
+
+const WORDS = 'Stopped at "words": The film machine stopped at stage words: - 48 scenes cut on the voice\'s own word times. - Every spoken word is in the plan, unchanged and in order. ! The scenes end at 386.69, the recording at 376.87. . If no reason is given, a step passed its time limit. Details: https://github.com/x/y/actions/runs/1';
+
+test("the real cause is pulled out of the film machine's log tail", () => {
+  assert.equal(causeOf(WORDS), "The scenes end at 386.69, the recording at 376.87.");
+  assert.equal(causeOf("plain failure text"), "plain failure text");
+});
+
+test("the same failure twice at the same stage ends the retries early, with the cause in en + bn", async () => {
+  const same = (/** @type {number} */ ago) => ({ stage: "words", ok: false, at: min(ago), message: { en: WORDS, bn: "x" } });
+  const f = { id: "t", status: "failed", progress: [{ stage: "queued", ok: true, at: min(400) }, same(300), { stage: "queued", ok: true, at: min(200) }, same(100)] };
+  const p = planDoctor([f], { t: { attempts: 1 } }, T0);
+  assert.equal(p.retry.length, 0);
+  assert.deepEqual(p.giveUp.map((g) => [g.id, g.same, g.stage, g.reason]), [["t", true, "words", "The scenes end at 386.69, the recording at 376.87."]]);
+  // A different failure, a quota failure, or no retry yet: still retried.
+  const other = { ...f, progress: [...f.progress.slice(0, 1), { ...same(300), message: { en: "Stopped at \"words\": ! another thing", bn: "x" } }, ...f.progress.slice(2)] };
+  assert.equal(planDoctor([other], { t: { attempts: 1 } }, T0).retry.length, 1);
+  assert.equal(planDoctor([f], { t: { attempts: 0 } }, T0).retry.length, 1, "the first retry is always tried");
+  const q = (/** @type {number} */ ago) => ({ stage: "words", ok: false, at: min(ago), message: { en: "Gemini quota 429", bn: "x" } });
+  assert.equal(planDoctor([{ id: "t", status: "failed", progress: [{ stage: "queued", ok: true, at: min(400) }, q(300), q(100)] }], { t: { attempts: 1 } }, T0).retry.length, 1, "quota is transient, not deterministic");
+});
+
+test("end to end: the early give-up leaves the stage and the cause on the film in en + bn", async () => {
+  const b = bucket();
+  const id = "bbbbbbbb-0000-0000-0000-000000000001";
+  const ent = (/** @type {string} */ stage, /** @type {boolean} */ ok, /** @type {number} */ ago) => ({ at: new Date(T0 - ago * 60_000).toISOString(), stage, ok, message: { en: ok ? stage : WORDS, bn: "ব্যর্থ" } });
+  b.f.set(`voice/${id}/voice.json`, rec(id, [ent("queued", true, 400), ent("words", false, 300), ent("queued", true, 200), ent("words", false, 100)]));
+  b.f.set("voice-doctor/state.json", JSON.stringify({ [id]: { attempts: 1, lastAt: new Date(T0 - 200 * 60_000).toISOString() } }));
+  const env = { FILMS: b, STUDIO_TOKEN: "t", GITHUB_TOKEN: "g", GITHUB_REPO: "o/r", SITE_URL: "https://x.test" };
+  const out = await runFilmDoctor(env, { now: () => T0, fetch: async () => new Response(null, { status: 204 }) });
+  assert.deepEqual([out.retried, out.gaveUp], [[], [id]]);
+  const last = JSON.parse(/** @type {string} */ (b.f.get(`voice/${id}/voice.json`))).progress.at(-1);
+  assert.equal(last.stage, "doctor");
+  assert.match(last.message.en, /same way at "words"/); assert.match(last.message.en, /scenes end at 386\.69/); assert.match(last.message.bn, /ফিল্ম ডাক্তার/);
+});

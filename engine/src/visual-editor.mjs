@@ -14,8 +14,10 @@
  * It does not touch cards (Pack D) or camera motion (W8).
  */
 
+import { REPEAT_RULE } from "./footage-variety.mjs";
+
 export const DOC_RULE = Object.freeze({ maxSeconds: 4, gapSeconds: 45 });
-export const VARIETY_RULE = Object.freeze({ repeatSeconds: 60, maxRun: 2, minWidthForCrops: 1400 });
+export const VARIETY_RULE = Object.freeze({ repeatSeconds: REPEAT_RULE.windowSeconds, maxRun: 2, minWidthForCrops: 1400, reframeWithinWindow: false });
 /** The gate numbers (what a film must measure). */
 export const GATE = Object.freeze({ fullTextPages: 0, maxRun: 2, repeatWithin60: 0 });
 
@@ -118,7 +120,8 @@ export function editVisuals(video, o = {}) {
       continue;
     }
     if (prev && Number(v.start) - prev.at < VARIETY_RULE.repeatSeconds) {
-      const big = Number(fact.width) >= VARIETY_RULE.minWidthForCrops && !fact.textHeavy;
+      // Owner (13 Dec 2026): the same picture does not come back inside the window, not even in a new crop; the shot is swapped.
+      const big = VARIETY_RULE.reframeWithinWindow && Number(fact.width) >= VARIETY_RULE.minWidthForCrops && !fact.textHeavy;
       const free = big ? FRAMINGS.find((f) => !prev.used.has(f.crop ? "crop:" + JSON.stringify(f.crop) : "wide")) : null;
       if (free?.crop) { v.crop = { ...free.crop }; v.framing = free.name; prev.used.add("crop:" + JSON.stringify(v.crop)); changes.push({ id: String(v.id), what: `reframed ${free.name}` }); }
       else needSwap.push(String(v.id));

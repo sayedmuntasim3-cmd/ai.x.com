@@ -47,7 +47,7 @@ test("J1: order of fallbacks: spare, bank, mechanism, text card", () => {
     { id: "s5", type: "clip", url: "u-bad", start: 500, end: 503, brief: "R2 unrelated stuff" },
   ];
   const captions = [{ start: 0, end: 3, text: "The walkway fell." }, { start: 200, end: 203, text: "The Hyatt Regency walkway collapse." }, { start: 400, end: 403, text: "The box beam and the rod carried it." }, { start: 500, end: 503, text: "Nobody knew." }];
-  const r = repairEmptyShots(video, { bad: new Set(["u-bad"]), captions, mech: { preset: "hanger-rod-double", words: ["rod", "beam"] }, title: "T" });
+  const r = repairEmptyShots(video, { window: 60, bad: new Set(["u-bad"]), captions, mech: { preset: "hanger-rod-double", words: ["rod", "beam"] }, title: "T" });
   assert.deepEqual(r.changes.map((c) => c.to), ["spare", "bank", "mechanism", "card"]);
   assert.equal(r.after, 0);
   assert.equal(video[3].graphic.preset, "hanger-rod-double");
@@ -95,7 +95,7 @@ test("the bank fill: a designed moment is never overwritten, a picture shows at 
     { url: "https://x.test/scan.jpg", still: true, title: "Figure 3.1", source: "topic-bank", licence: "PD", photo: false },
     { url: "https://x.test/photo.jpg", still: true, title: "Figure 5.30 a", source: "topic-bank", licence: "PD", photo: true },
   ];
-  repairEmptyShots(video, { bad: new Set(), noReturns: true, extra: bank, accept: () => true, captions: [{ start: 4, end: 8, text: "two rod sets doubled the load" }] });
+  repairEmptyShots(video, { window: 60, bad: new Set(), noReturns: true, extra: bank, accept: () => true, captions: [{ start: 4, end: 8, text: "two rod sets doubled the load" }] });
   assert.equal(video[0].url, "https://x.test/photo.jpg", "the film opens on the real photograph");
   assert.equal(video[1].type, "card", "the diagram moment is still a card");
   assert.ok(video[1].text, "and it got the words spoken over it");

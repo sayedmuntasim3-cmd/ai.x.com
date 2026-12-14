@@ -53,7 +53,7 @@ import { measureWavFile } from "../engine/src/wav.mjs";
 import { msg } from "../engine/src/messages.mjs";
 import { alignScript, checkTranscript, normalizeTranscript } from "../engine/src/transcript.mjs";
 import { understandVoice } from "../engine/src/voice-understand.mjs";
-import { pickTeaser, withTeaser, teaserFilter, TEASER } from "../engine/src/teaser-voice.mjs";
+import { pickTeaser, withTeaser, teaserFilter, TEASER, withoutTeaser, wordsFitRecording } from "../engine/src/teaser-voice.mjs";
 import { buildQuranIndex } from "../engine/src/quran.mjs";
 import { locateRecitation, spansFromWords } from "../engine/src/quran-locate.mjs";
 import { meaningTable, parseTanzilText, passageMeaning, planMeanings } from "../engine/src/quran-meaning.mjs";
@@ -78,6 +78,7 @@ import { eventProfile, researchReport, reportLine } from "../engine/src/archive-
 import { voiceCoach, voiceCoachMarkdown } from "../engine/src/voice-coach.mjs";
 import { brainFromEnv } from "../worker/brain.mjs";
 import { groqLook, groqModel } from "../worker/groq.mjs";
+import { aiCandidates, isAiAsset, vetPool } from "../engine/src/ai-pool.mjs";
 import { visionPoolFromEnv } from "../worker/vision-pool.mjs";
 import { rerankRun } from "../render/asset-rank/rerank.mjs";
 import { pictureMatch, storyPlace } from "../render/film-agents.mjs";
@@ -862,9 +863,27 @@ export async function pictures(o) {
         const list = bankFillList(assets, bt.id);
         await writeFile(join(o.out, "topic-bank.json"), JSON.stringify(list, null, 1));
         // W13: the owner's AI illustrations, kept apart (tagged, never archive): the photo-poor strategy may use them as "Illustration" (engine/src/photo-poor.mjs).
-        const aiList = bankFillList((Array.isArray(man?.assets) ? man.assets : []).filter((/** @type {any} */ a) => assetOnTopic(a, bt.id) && (a?.aiGenerated === true || a?.kind === "ai-illustration")), bt.id);
-        await writeFile(join(o.out, "topic-bank-ai.json"), JSON.stringify(aiList.map((/** @type {any} */ e) => ({ ...e, aiGenerated: true })), null, 1));
-        if (aiList.length) console.log(`topic bank: ${aiList.length} AI illustrations kept apart (tagged "Illustration", at most 30% of the film)`);
+        // The pool is the topic's own AI pictures, else those of another bank of the niche; each is looked at once by the free eyes and kept only if it
+        // shows an engineering-disaster scene (engine/src/ai-pool.mjs). No eyes (no Groq key): no AI picture is used.
+        /** @type {any[]} */ const aiList = [];
+        try {
+          const manifests = [{ topic: bt.id, manifest: man }];
+          if (!(Array.isArray(man?.assets) ? man.assets : []).some(isAiAsset)) {
+            for (const t of idx?.topics ?? []) {
+              if (t.id === bt.id) continue;
+              try { const m = await (await fetch(bankManifestUrl(t.id))).json(); manifests.push({ topic: t.id, manifest: m }); if ((Array.isArray(m?.assets) ? m.assets : []).some(isAiAsset)) break; } catch { /* the next bank */ }
+            }
+          }
+          const cands = aiCandidates(manifests);
+          const key = process.env.GROQ_API_KEY;
+          if (cands.length && key) {
+            const urlOf = (/** @type {any} */ c) => String(bankMediaResult(c.asset, { topic: c.from }).mediaUrl ?? "");
+            const v = await vetPool(cands, groqLook({ apiKey: key }), { url: urlOf });
+            for (const k of v.kept) { const e = bankFillList([k.asset], k.from)[0]; if (e) aiList.push({ ...e, aiGenerated: true, title: k.what || e.title }); }
+            console.log(`topic bank: ${cands.length} AI illustrations in the niche pool (${cands[0].from}); the eyes looked at ${v.looked} and kept ${aiList.length} (${v.failed} looks failed)`);
+          } else console.log(`topic bank: ${cands.length} AI illustrations in the niche pool, ${key ? "none to look at" : "no eyes (no Groq key), so none is used"}`);
+        } catch (e) { console.log("- AI illustration pool skipped: " + (/** @type {any} */ (e)?.message ?? e)); }
+        await writeFile(join(o.out, "topic-bank-ai.json"), JSON.stringify(aiList, null, 1));
         console.log(`topic bank: ${list.length} pictures of ${bt.id} kept for the renderer`);
       }
     } catch (e) { console.log("- topic bank list skipped: " + (/** @type {any} */ (e)?.message ?? e)); }
@@ -1267,8 +1286,23 @@ async function main() {
   const hasGiven = typeof args.surah === "string" || typeof args.passage === "string";
   if (args.transcript || args.stt || hasGiven) {
     /** @type {any} */
-    let step2 = resume.words ?? { words: [], language: null };
-    if (resume.words) console.log(`- ${msg("voice.resumed", { stages: "words" })[lang]}`);
+    // A saved word list is the plain transcript of THIS recording or it is not reused: one that still carries an earlier run's
+    // cold-open teaser is put back (exact, from its marker), one that runs past the recording is asked again.
+    let savedWords = resume.words ?? null;
+    let reuseUnderstanding = Boolean(resume.understanding);
+    if (savedWords?.teaser) {
+      const plain = withoutTeaser(savedWords.words, savedWords.teaser);
+      const { teaser: _marker, ...rest } = savedWords;
+      savedWords = plain ? { ...rest, words: plain } : null;
+      reuseUnderstanding = false;
+    }
+    if (savedWords && !wordsFitRecording(savedWords.words, step1.report.durationSeconds)) {
+      console.log(`- ${msg("voice.wordsStale", { words: Math.round(Math.max(...savedWords.words.map((/** @type {any} */ w) => Number(w.end) || 0))), recording: Math.round(step1.report.durationSeconds) })[lang]}`);
+      savedWords = null;
+      reuseUnderstanding = false;
+    }
+    let step2 = savedWords ?? { words: [], language: null };
+    if (savedWords) console.log(`- ${msg("voice.resumed", { stages: "words" })[lang]}`);
     else if (args.transcript || args.stt) {
       step2 = await words({ out, totalSeconds: step1.report.durationSeconds, sttWav: step1.sttWav, transcript: str(args.transcript), remap, slice, stt: typeof args.stt === "string" ? args.stt : undefined, model: typeof args.model === "string" ? args.model : undefined, language: typeof args.language === "string" ? args.language : hasGiven || args.kind === "quran" ? "ar" : undefined, script: str(args.script) });
       for (const m of step2.messages) console.log("- " + m[lang]);
@@ -1291,7 +1325,7 @@ async function main() {
     const python = typeof args.python === "string" ? args.python : process.env.ZUPONA_PYTHON;
     const marks = typeof args.marks === "string" ? JSON.parse(await readFile(resolve(args.marks), "utf8")) : null;
     const about = { sttWav: step1.sttWav, given: hasGiven ? given : null, opening: args.opening, closing: args.closing, python, marks };
-    const step3 = resume.understanding ?? await understand({ out, transcript: step2, totalSeconds: step1.report.durationSeconds, kind: /** @type {any} */ (hasGiven ? "quran" : args.kind), ...about });
+    const step3 = (reuseUnderstanding ? resume.understanding : null) ?? await understand({ out, transcript: step2, totalSeconds: step1.report.durationSeconds, kind: /** @type {any} */ (hasGiven ? "quran" : args.kind), ...about });
     for (const m of step3.messages) console.log("- " + m[lang]);
     for (const p of step3.problems) console.log("! " + p);
     if (!step3.ok) process.exit(/** @type {any} */ (step3).question ? 3 : 1);
@@ -1340,7 +1374,7 @@ async function main() {
       const tz = await teaserRecording({ out, audio: current, words: step2.words, totalSeconds: secs });
       if (tz) {
         if (mastered) mastered = tz.file; else voicePath = tz.file;
-        step2 = { ...step2, words: tz.words };
+        step2 = { ...step2, words: tz.words, teaser: { offset: tz.offset, head: tz.teaser.wordTo - tz.teaser.wordFrom + 1 } };
         await writeFile(join(out, "words.json"), JSON.stringify(step2, null, 1));
         understanding = await understand({ out, transcript: step2, totalSeconds: tz.seconds, kind: /** @type {any} */ (hasGiven ? "quran" : args.kind), ...about });
         if (!understanding.ok) process.exit(1);
