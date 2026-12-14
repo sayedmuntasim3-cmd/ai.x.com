@@ -65,7 +65,7 @@ export function chooseBest(list) {
 
 /** @param {string} film @param {number} at @param {string} file */
 async function plainFrame(film, at, file, ffmpeg = "ffmpeg") {
-  await exec(ffmpeg, ["-v", "error", "-y", "-ss", at.toFixed(2), "-i", film, "-frames:v", "1", "-vf", `scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H}`, "-q:v", "2", file]);
+  await exec(ffmpeg, ["-v", "error", "-y", "-ss", at.toFixed(2), "-i", film, "-frames:v", "1", "-vf", `scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},format=yuvj420p`, "-q:v", "2", file]);
 }
 
 /**
@@ -96,7 +96,14 @@ export async function guaranteeThumbnails(o) {
     log(`thumbnails: ${missing.length} of 3 missing (${missing.join(",")}); filling from the film's own frames`);
     const tmp = join(o.out, ".thumbs-fallback");
     mkdirSync(tmp, { recursive: true });
+    /** @type {any} */
     const r = await frameThumbnails({ film: o.film, timeline: o.timeline, run: o.run, out: tmp, font: o.font, ffmpeg, log, onTopic }).catch(() => ({ thumbnails: [] }));
+    // No frame's own record names the event (the 13 Dec Champlain film): the film's own best-matched shots are the next evidence, flagged unchecked.
+    let unchecked = false;
+    if (!r.thumbnails.length && seed) {
+      unchecked = true;
+      Object.assign(r, await frameThumbnails({ film: o.film, timeline: o.timeline, run: o.run, out: tmp, font: o.font, ffmpeg, log }).catch(() => ({ thumbnails: [] })));
+    }
     const usedFrames = new Set(kept.map((t) => String(t.frameFrom ?? "")).filter(Boolean));
     for (const k of [...missing]) {
       const t = r.thumbnails.find((/** @type {any} */ x) => x.id === `TH-${k}`);
@@ -104,7 +111,7 @@ export async function guaranteeThumbnails(o) {
       if (t && usedFrames.has(String(t.frameFrom))) continue;
       if (t) usedFrames.add(String(t.frameFrom));
       const from = join(tmp, `thumb-${k}.jpg`);
-      if (t && existsSync(from) && isThumbFile(from)) { copyFileSync(from, join(o.out, `thumb-${k}.jpg`)); fills.push({ id: `TH-${k}`, file: `thumb-${k}.jpg`, words: t.words, source: "film-frame", frameFrom: t.frameFrom }); missing.splice(missing.indexOf(k), 1); }
+      if (t && existsSync(from) && isThumbFile(from)) { copyFileSync(from, join(o.out, `thumb-${k}.jpg`)); fills.push({ id: `TH-${k}`, file: `thumb-${k}.jpg`, words: t.words, source: "film-frame", frameFrom: t.frameFrom, onTopicChecked: !unchecked }); missing.splice(missing.indexOf(k), 1); }
     }
   }
   if (missing.length) {
@@ -117,7 +124,7 @@ export async function guaranteeThumbnails(o) {
       const file = join(o.out, `thumb-${k}.jpg`);
       const spot = spots.shift();
       const at = spot ?? dur * (0.25 + 0.25 * IDS.indexOf(k));
-      try { await plainFrame(o.film, at, file, ffmpeg); } catch { continue; }
+      try { await plainFrame(o.film, at, file, ffmpeg); } catch (e) { log(`plain frame at ${at.toFixed(0)} s failed: ${String(/** @type {any} */ (e)?.stderr ?? /** @type {any} */ (e)?.message ?? e).split("\n").slice(-2).join(" ").slice(0, 200)}`); continue; }
       // Never zero beats never wrong, but a frame whose record does not name the event is said to be unchecked.
       if (isThumbFile(file)) { fills.push({ id: `TH-${k}`, file: `thumb-${k}.jpg`, words: "", source: "plain-frame", frameFrom: `${at.toFixed(0)} s`, onTopicChecked: spot !== undefined || !seed }); missing.splice(missing.indexOf(k), 1); }
     }

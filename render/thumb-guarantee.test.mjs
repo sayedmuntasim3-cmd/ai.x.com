@@ -87,3 +87,10 @@ test("no marked heroes: an archive picture that does not name the event is never
   assert.equal(on({ chip: "Surfside building collapse aerial", brief: "", sourcePageUrl: "" }), true);
   assert.equal(on({ chip: "Skyscraper in Helsinki", brief: "", sourcePageUrl: "https://commons.wikimedia.org/wiki/File:Pasila.jpeg" }), false);
 });
+
+test("a slug topic is plain words; the plain-frame cut is full-range JPEG", async () => {
+  const { plainTopic } = await import("./voice-thumbnails.mjs");
+  assert.equal(plainTopic("07-champlain-towers-surfside"), "champlain towers surfside");
+  assert.equal(plainTopic("Hyatt Regency walkway collapse"), "Hyatt Regency walkway collapse");
+  assert.match(readFileSync(new URL("./thumb-guarantee.mjs", import.meta.url), "utf8"), /format=yuvj420p/);
+});

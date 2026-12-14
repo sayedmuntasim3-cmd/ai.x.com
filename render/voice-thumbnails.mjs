@@ -152,6 +152,8 @@ export async function voiceThumbnails(o) {
   return heroThumbnails(o);
 }
 
+/** A topic given as a bank slug ("07-champlain-towers-surfside") is searched and worded as plain words. @param {string} x */
+export const plainTopic = (x) => { const t = String(x ?? "").trim(); return /^[a-z0-9]+(-[a-z0-9]+)+$/i.test(t) ? t.replace(/^\d+-/, "").replace(/-/g, " ") : t; };
 /** The bank topic a name belongs to (its must-say list says what is on topic), or undefined. @param {string} topic */
 export const topicSeed = (topic) => BANK_TOPICS.find((t) => [t.id.replace(/-/g, " "), t.title, ...(t.aliases ?? [])].some((a) => String(topic).toLowerCase().includes(String(a).toLowerCase())));
 /** Is this shot of the topic's own world (its source page or chip names it)? Without a bank topic every shot passes. @param {any} seed */
@@ -229,7 +231,7 @@ export async function heroThumbnails(o) {
   // kit's headline ("How A Small Change Killed 114 People", run 47777311874: no hero matched, 0 of 3 thumbnails). The first
   // name that matches a marked hero topic wins; otherwise the first name there is.
   const gate = o.run ? readJson(join(o.run, "bank-gate.json")) : null;
-  const names = [o.topic, understanding?.topic, gate?.id ? String(gate.id).replace(/^\d+-/, "").replace(/-/g, " ") : "", gate?.id ? String(gate.id).replace(/-/g, " ") : "", kit?.title, understanding?.title].map((x) => String(x ?? "").trim()).filter(Boolean);
+  const names = [plainTopic(o.topic ?? ""), understanding?.topic, gate?.id ? String(gate.id).replace(/^\d+-/, "").replace(/-/g, " ") : "", gate?.id ? String(gate.id).replace(/-/g, " ") : "", kit?.title, understanding?.title].map((x) => String(x ?? "").trim()).filter(Boolean);
   const topic = names.find((n) => heroesFor(THUMB_HEROES, n)) ?? names[0] ?? "";
   const timeline = typeof o.timeline === "string" ? readJson(o.timeline) : o.timeline;
   if (!topic && !timeline?.video?.length) return { thumbnails: [], refused: [], note: "the film's timeline could not be read and it names no topic, so no picture could be chosen" };
@@ -309,7 +311,7 @@ export function filmTopic(o) {
   const kit = o.run ? readJson(join(o.run, "upload-kit.json")) : null;
   const u = o.run ? readJson(join(o.run, "understanding.json")) : null;
   const gate = o.run ? readJson(join(o.run, "bank-gate.json")) : null;
-  const names = [o.topic, u?.topic, gate?.id ? String(gate.id).replace(/^\d+-/, "").replace(/-/g, " ") : "", kit?.title, u?.title].map((x) => String(x ?? "").trim()).filter(Boolean);
+  const names = [plainTopic(o.topic ?? ""), u?.topic, gate?.id ? String(gate.id).replace(/^\d+-/, "").replace(/-/g, " ") : "", kit?.title, u?.title].map((x) => String(x ?? "").trim()).filter(Boolean);
   return names.find((n) => topicSeed(n)) ?? names[0] ?? "";
 }
 
