@@ -146,3 +146,34 @@ export function wordsFitRecording(words, totalSeconds, slackSeconds = 1.5) {
   const last = Math.max(...ws.map((w) => num(w.end)).filter((v) => Number.isFinite(v)));
   return !Number.isFinite(last) || last <= totalSeconds + slackSeconds;
 }
+
+/**
+ * A pack saved before the teaser was recorded (render/edit-pack.mjs `pack.teaser`): the teaser is read back out of the
+ * saved word list. Its words appear twice, first as the cold open, again in the recording, and the shift between the two
+ * copies is exact; the offset is how much longer the saved film is than the recording's voice.
+ * @param {any[]} words the pack's words (teaser laid in) @param {number} filmSeconds the saved film's length (its last shot's end)
+ * @param {number} voiceSeconds the re-mastered voice without a teaser
+ * @returns {{ from: number, to: number, seconds: number, offset: number, gapSeconds: number } | null}
+ */
+export function inferTeaser(words, filmSeconds, voiceSeconds) {
+  const w = Array.isArray(words) ? words : [];
+  const offset = Math.round((filmSeconds - voiceSeconds) * 1000) / 1000;
+  const seconds = Math.round((offset - TEASER.gapSeconds) * 1000) / 1000;
+  if (!(offset > TEASER.gapSeconds) || !(seconds >= 3 && seconds <= 14) || w.length < 40) return null;
+  const same = (/** @type {number} */ a, /** @type {number} */ b) => String(w[a]?.text) === String(w[b]?.text);
+  for (let m = 6; m <= 80; m += 1) {
+    for (let j = 0; j + m + m <= w.length && num(w[m + j].start) < 400 + offset; j += 1) {
+      if (!same(0, m + j)) continue;
+      let ok = true;
+      const shift = num(w[m + j].start) - num(w[0].start);
+      for (let i = 1; i < m && ok; i += 1) ok = same(i, m + j + i) && Math.abs(num(w[m + j + i].start) - num(w[i].start) - shift) < 0.03;
+      if (!ok) continue;
+      const from = Math.round((num(w[m + j].start) - offset - num(w[0].start)) * 1000) / 1000;
+      const to = Math.round((from + seconds) * 1000) / 1000;
+      // The head must be the teaser: it ends where the teaser ends, and the copy it came from lies inside the recording.
+      if (from < 0 || Math.abs(num(w[m - 1].end) - seconds) > 1.5 || to > voiceSeconds + 0.5) continue;
+      return { from, to, seconds, offset, gapSeconds: TEASER.gapSeconds };
+    }
+  }
+  return null;
+}

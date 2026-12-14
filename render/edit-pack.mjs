@@ -22,6 +22,7 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { inferTeaser } from "../engine/src/teaser-voice.mjs";
 import { applySwaps, buildEditPack, changedParts, mediaFromPack } from "../engine/src/edit-pack.mjs";
 
 /** @param {string[]} argv */
@@ -175,6 +176,15 @@ async function main() {
     if (!done.ok) throw new Error(done.blocked ?? "Mastering failed its own checks; see the report.");
     let finalFile = done.file;
     const pack = typeof a.pack === "string" ? readJson(a.pack) : null;
+    if (pack && !pack.teaser && Array.isArray(pack.words) && Array.isArray(pack.shots) && pack.shots.length) {
+      // An older pack did not record its teaser: read it back out of the words (the cold open is heard twice) instead of stopping.
+      const mastered = Number(spawnSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", done.file], { encoding: "utf8" }).stdout);
+      const last = Math.max(...pack.words.map((/** @type {any} */ w) => Number(w?.end)).filter(Number.isFinite));
+      if (last > mastered + 1.5) {
+        const inferred = inferTeaser(pack.words, Number(pack.shots.at(-1)?.end), mastered);
+        if (inferred) { pack.teaser = inferred; console.log(`- The pack did not record its teaser; it was read back from the words (${inferred.seconds} s from ${inferred.from} s).`); }
+      }
+    }
     if (pack?.teaser) {
       // The pack's words were timed WITH the teaser in front (local/voice-film.mjs W16): lay the same teaser, cut from the same
       // recording clock, so every word and shot sits where it did (Champlain re-make ended mid-story: 5.4 s of teaser missing).
