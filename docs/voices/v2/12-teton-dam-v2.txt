@@ -1,0 +1,101 @@
+On the morning of Saturday, June fifth, nineteen seventy-six, a survey crew on a brand new dam in eastern Idaho noticed muddy water seeping out of the canyon wall below it. By lunchtime, a hole had opened in the face of the dam. A few minutes before noon, the whole dam gave way.
+
+The Teton Dam was three hundred and five feet tall. It was being filled for the very first time. It had been designed by the agency that built Hoover Dam and Grand Coulee, the most experienced dam builders in the world.
+
+Eleven people died. Thousands of homes were damaged or destroyed. The flood caused damage that the government later estimated at up to two billion dollars.
+
+So how did the best dam engineers in America build a dam that failed the first time it held water? What did the ground beneath it hide? And why did nobody stop to ask the question that would have saved it?
+
+By the end of this film, you will understand the hidden flaw in the rock, why water found it, and what changed in American dam safety because of it.
+
+The story starts with a river and a promise.
+
+The Teton River flows out of the mountains near the border of Wyoming, across farmland in southeastern Idaho. For decades, farmers and local leaders wanted a dam there. It would store spring snowmelt for irrigation in dry summers. It would control floods. It would produce some electricity.
+
+The job went to the Bureau of Reclamation, the federal agency that had built the great dams of the American West. Construction began in the early nineteen seventies.
+
+The design was an earth fill dam. Most of the dam would be made of soil and rock, with a core of fine material to stop water passing through.
+
+But there was a problem with the site, and the engineers knew about it.
+
+The canyon walls were made of a volcanic rock called rhyolite. Rhyolite forms from hot ash and lava. As it cools, it cracks. The rock at Teton was full of fissures, some of them wide enough for a person to crawl into.
+
+Water moves through cracked rock very easily. So the Bureau planned to seal it. Workers drilled deep holes along the line of the dam and pumped in grout, a cement mixture, to fill the cracks and form an underground wall. This is called a grout curtain.
+
+On the canyon walls above the river, they also dug deep trenches into the rock, called key trenches, and filled them with the same fine soil used in the dam's core. These trenches were supposed to block water from going around the ends of the dam.
+
+The soil chosen for the core and the key trenches was a fine, wind-blown silt called loess. It was easy to find nearby, and it was very good at stopping water when packed tight.
+
+It also had a weakness. Loess erodes easily. If water ever starts flowing through it, it washes away quickly.
+
+Keep that in mind. A dam made of a material that stops water well, but cannot survive water flowing through it.
+
+So what warnings were there?
+
+During construction, the grouting used far more cement than expected. In some places, huge amounts of grout disappeared into the rock. That told the engineers the cracks were larger and more connected than they had thought.
+
+Some geologists outside the Bureau had raised concerns about the site. The United States Geological Survey had noted the area's seismic activity and the fractured rock. But the project moved forward. There was strong political support. There was a schedule.
+
+Then came the filling.
+
+Normally, a new dam is filled slowly, so engineers can watch for leaks and settling. At Teton, the outlet works, the gates and tunnels that let water out of the reservoir, were not finished. And in the spring of nineteen seventy-six, there was heavy snowmelt.
+
+The reservoir rose quickly, sometimes several feet a day. The Bureau approved a faster filling rate than its original plan.
+
+On June third, two days before the failure, small springs were seen downstream of the dam. They were clear water, which engineers often take as a sign that no soil is being carried away. They were noted and watched.
+
+On the morning of June fifth, everything changed.
+
+Around seven thirty in the morning, workers saw muddy water flowing from the right side of the canyon wall, near the base of the dam. Muddy water means soil is moving. Something inside was eroding.
+
+By about ten thirty, a wet spot appeared on the downstream face of the dam itself, high up near the right abutment. It grew. Soon water was pouring out, carrying soil with it.
+
+Bulldozers were sent to push rock into the hole. The hole kept growing. Two bulldozer operators were nearly swallowed by it and had to be pulled out on ropes as their machines slid into the opening.
+
+Warnings went out to the towns downstream by radio and by sheriff's deputies. People in the closest communities had about an hour, some less.
+
+At eleven fifty-seven in the morning, the crest of the dam collapsed into the growing hole. The breach widened in minutes. Most of the reservoir, around eighty billion gallons of water, poured out over the next few hours.
+
+The flood swept through the towns of Wilford and Sugar City, then into Rexburg. Houses were lifted off their foundations. Farms were stripped of soil. Thousands of cattle died.
+
+Eleven people lost their lives. The death toll would have been far higher if the failure had come at night, and if not for the warnings that went out that morning.
+
+So what actually happened inside the dam?
+
+The government appointed an independent panel of experts to find out. Their conclusion was clear.
+
+Water had found a path through the cracked rhyolite, under and around the grout curtain, into the key trench on the right side of the canyon. In the key trench, it met the loess.
+
+Here is the critical part. The key trench was narrow, with steep rock walls. When the loess was packed into it, the rock walls held some of the weight. That left zones in the soil that were less tightly squeezed than the rest. Engineers call this arching.
+
+When reservoir water pushed on those looser zones, the pressure could open a crack in the soil itself. This is called hydraulic fracturing. Once a crack opened, water began to flow through it.
+
+And because loess erodes easily, the flowing water started carrying it away. The path got wider. More water came through. It carried away more soil. This process is called piping. It feeds on itself, and once it starts, it is very hard to stop.
+
+The panel found something else that made it fatal. There were no proper filters.
+
+In a well-designed earth dam, the core is protected by layers of sand and gravel called filters. If water does start moving through the core, the filters catch the soil particles and stop erosion before it can grow. Teton did not have adequate filter protection where it was needed most.
+
+So the dam had a material that erodes easily, placed in a trench that left it vulnerable, on rock that delivered water straight to it, with nothing to catch the soil once it began to move.
+
+The panel said the design did not adequately account for the geology of the site. Each choice might have been defended alone. Together, they left the dam with no second line of defence.
+
+What happened after the flood?
+
+The federal government accepted responsibility. Congress passed a law to pay claims, and the government paid out hundreds of millions of dollars to people and businesses that lost homes, crops and livelihoods.
+
+The Bureau of Reclamation was shaken. In nineteen seventy-eight, Congress passed the Reclamation Safety of Dams Act, which created a formal programme to review and repair the Bureau's existing dams. Across the country, dam safety programmes were strengthened, and independent review of major dam designs became far more common.
+
+Engineers began to insist on something that sounds simple: assume water will get through, and design the dam to survive it anyway. Filters, drains and multiple lines of defence became standard thinking.
+
+The Teton Dam was never rebuilt. Its remains still stand in the canyon, with a huge gap where the right side used to be.
+
+So what is the lesson of Teton?
+
+It is not that the engineers were careless. They knew the rock was cracked. They grouted it. They designed for it.
+
+The lesson is that a dam must not depend on one thing going right. The grout curtain was supposed to stop the water. When it did not, there was nothing behind it.
+
+A safe structure assumes its first defence will fail, and asks what happens next.
+
+At Teton, nobody had an answer to that question. And the water found it in a single morning.
