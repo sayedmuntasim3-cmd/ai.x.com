@@ -169,7 +169,7 @@ export function chaptersFor(structure, scenes, durationSeconds, o = {}) {
     if (!raw) continue;
     // Written headings (engine/src/chapter-headings.mjs): the brain's when it follows the rule, else built from the part's own words; never a first-sentence clip.
     const given = o.headings?.[String(Math.round(Number(s.start)))];
-    const title = validHeading(given) ? String(given).trim() : headingFallback(raw, { entities: o.entities, topic: o.topic, hook: chapters.length === 0, used });
+    const title = validHeading(given) ? String(given).trim() : headingFallback(raw, { entities: o.entities, topic: o.topic, hook: chapters.length === 0, used, keywords: s.keywords });
     chapters.push({ at, stamp: stamp(at), title });
   }
   const usable = chapters.length >= KIT.chapterMin;
@@ -277,14 +277,23 @@ export function descriptionFor(o) {
  */
 export function factTitles(o) {
   const text = joinSplitNumbers(o.narration);
-  const [head, ...rest] = String(o.topic ?? "").split(",").map((x) => x.trim());
+  const [head0, ...rest] = String(o.topic ?? "").split(",").map((x) => x.trim());
+  // "The Johnstown Flood and the South Fork Dam": the title names the event, the part before "and"
+  const head = String(head0 ?? "").split(/\s+and\s+/i)[0].trim();
   if (!head) return [];
   // The short name the niche's titles use: the subject's own words and its event word ("Hyatt Regency Collapse").
   const tc = (/** @type {string} */ x) => x.replace(/\b\w/g, (c) => c.toUpperCase());
   const eventWord = /\b(collapse|disaster|explosion|failure|fire|spill|meltdown|sinking|flood|crash|blowout)\b/i.exec(head)?.[1] ?? "";
   const own = head.split(/\s+/).filter((w) => !/^(the|walkway|walkways|bridge|dam|tower|building|hotel|plant|rig|collapse|disaster|explosion|failure|fire|spill|meltdown|sinking|flood|crash|blowout|of|in)$/i.test(w));
   const short = tc([...own.slice(0, 3), eventWord].filter(Boolean).join(" ")) || tc(head);
-  const year = /\b(1[89]\d\d|20\d\d)\b/.exec(rest.join(" "))?.[1] ?? /\b(1[89]\d\d|20\d\d)\b/.exec(text)?.[1] ?? "";
+  // the year the topic names, else the year of the event: one the film dates with a month ("May 31, 1889") or says twice; never a decade ("the early 1800s")
+  const yearsSaid = new Map();
+  for (const m of text.matchAll(/(\b(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2},?\s+)?\b(1[89]\d\d|20\d\d)\b(s?)/g)) {
+    if (m[3]) continue;
+    yearsSaid.set(m[2], (yearsSaid.get(m[2]) ?? 0) + (m[1] ? 3 : 1));
+  }
+  const commonYear = [...yearsSaid.entries()].filter(([, n]) => n >= 2 || yearsSaid.size === 1).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0] ?? "";
+  const year = /\b(1[89]\d\d|20\d\d)\b/.exec(String(o.topic ?? ""))?.[1] ?? commonYear;
   const place = rest.find((x) => x && !/^\d+$/.test(x)) ?? "";
   const toll = keyNumbers(text).find((n) => n.kind === "toll");
   const share = keyNumbers(text).find((n) => n.kind === "share");

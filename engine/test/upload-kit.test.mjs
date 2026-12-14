@@ -178,3 +178,12 @@ test("W7 any event gets five distinct titles when it has a year and a toll, none
   const kit = kitW7({ topic: "10-johnstown-flood", scenes: [{ sc: "S1", start: 0, end: 20, narration }, { sc: "S2", start: 20, end: 40, narration: "The dam broke." }], durationSeconds: 40 });
   assert.ok(kit.titles.every((x) => !/10-/.test(x) && !/Flood Flood/.test(x)), kit.titles.join(" | "));
 });
+
+import { factTitles as factTitlesW7b } from "../src/upload-kit.mjs";
+test("W7 titles: 'The Johnstown Flood and the South Fork Dam' is named by its event; the year is the dated one, never a decade (run 49056456068)", () => {
+  const narration = "Across the early 1800s the valley filled. By the 1800s canals were old. The night of May 31, 1889, began like any other. The dam failed.";
+  const t = factTitlesW7b({ topic: "The Johnstown Flood and the South Fork Dam", narration });
+  assert.ok(t.length >= 3);
+  assert.ok(t.every((x) => !/ And |South Flood|1800/.test(x)), t.join(" | "));
+  assert.ok(t.some((x) => /Johnstown Flood/.test(x) && /1889/.test(x)), t.join(" | "));
+});
