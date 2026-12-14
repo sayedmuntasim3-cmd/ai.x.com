@@ -7,6 +7,7 @@ Merge and deploy: the owner gave written permission on 20 Nov 2026 ("মার�
 production. Never force-push, reset or delete branches; on a real conflict with the other session's work, ask him.
 
 ## Owner's decisions (newest first; never undo without him)
+- 14 Dec 2026: the owner asked the Boss to rethink the thumbnails ("I don't like them; do what the market clicks on in this niche"). This is his yes to change docs/research/THUMBNAIL-STYLE.md and engine/data/thumbnail-style.json, based on evidence from the niche's top thumbnails, truthful, never copying a channel. Films: 23-minute target (longer than the main competitor's 20).
 - 5 Dec 2026: the thumbnail style (docs/research/THUMBNAIL-STYLE.md, engine/data/thumbnail-style.json) is permanent for every film; change it only with the owner's yes.
 - 4 Dec 2026: **delete nothing.** No file, module, archive source, tool or branch is removed, even if unused
   or duplicated. He will widen the niche later (more niches, Quran, Bangla), and that work cost him a lot.
