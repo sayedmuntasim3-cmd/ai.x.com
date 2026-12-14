@@ -968,7 +968,7 @@ export async function renderFilm(o) {
         // content box is cut out (no black, no white border, no jagged mosaic edge), then framed by its shape: a camera's crop
         // toward the subject, a slow pan across a panorama or down a portrait; a blurred copy only for a picture too small to
         // fill the frame. No print frame: an archive picture is never a polaroid.
-        const shot = await prepareStill({ src, dir: dirs.cards, key: plateKey, width: W, height: H, frames: n, index: i, ffmpeg });
+        const shot = await prepareStill({ src, dir: dirs.cards, key: plateKey, width: W, height: H, frames: n, index: i, ffmpeg, ...(v.smallDocument ? { smallDocument: true } : {}) });
         const counts = /** @type {any} */ (stats);
         counts.stillFrames = { ...(counts.stillFrames ?? {}), [shot.mode]: (counts.stillFrames?.[shot.mode] ?? 0) + 1 };
         // A photograph as a real camera move through its depth (dolly, orbit or rack focus). "photo-designed"

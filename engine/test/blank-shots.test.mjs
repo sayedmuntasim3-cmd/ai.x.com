@@ -132,3 +132,18 @@ test("a card that is only the narrator's sentence yields to a bank picture (yiel
   repairEmptyShots(keep, { bad: new Set(), noReturns: true, yieldPlain: true, extra: [], accept: () => true, captions: [{ start: 0, end: 4, text: "ignored fragment" }] });
   assert.equal(keep[0].text, "A sentence nobody can picture.", "with no picture to give, the card keeps its whole sentence");
 });
+
+test("a small event figure is a document: last resort behind full-size pictures, shown once, flagged for the framed page", async () => {
+  const { repairEmptyShots } = await import("../src/blank-shots.mjs");
+  const video = [0, 1, 2].map((i) => ({ id: `S${i}`, type: "card", shotType: "live-video", url: null, start: i * 70, end: i * 70 + 4, text: "", brief: "R2 the collapse" }));
+  const bank = [
+    { url: "https://x.test/big.jpg", still: true, title: "Collapse photograph", source: "topic-bank", licence: "PD", photo: true },
+    { url: "https://x.test/diagram.png", still: true, title: "Hyatt Regency collapse support", source: "topic-bank", licence: "CC-BY", document: true },
+  ];
+  repairEmptyShots(video, { bad: new Set(), noReturns: true, extra: bank, accept: () => true, maxUses: 1, captions: [] });
+  assert.equal(video[0].url, "https://x.test/big.jpg", "the full-size picture goes first");
+  assert.ok(!video[0].smallDocument);
+  const doc = video.find((v) => v.url === "https://x.test/diagram.png");
+  assert.ok(doc && doc.smallDocument === true, "the figure is used, flagged as a document");
+  assert.equal(video.filter((v) => v.url === "https://x.test/diagram.png").length, 1, "once");
+});
