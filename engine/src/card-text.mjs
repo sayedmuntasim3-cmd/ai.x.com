@@ -88,3 +88,105 @@ export function wholeCardText(video, captions) {
   }
   return { fixed, merged };
 }
+
+// ---- Mid-tier niche bar: short cards on a picture, never long text on black ----
+
+export const MAX_CARD_WORDS_SHORT = 7;
+const LEAD = /^(and|but|so|then|also|well|now|because|which|that|while|when|although|though|however|yet|or)$/i;
+const WEAK = /^(a|an|the|of|to|in|on|at|for|from|by|with|it|its|is|was|were|are|be|been|had|has|have|this|that|there|their|they|he|she|his|her|as|than|into|onto|about)$/i;
+
+/**
+ * The strongest run of at most `max` words of a card's sentence: it holds the numbers and names, starts and ends on a word that can
+ * (not "and", not "of"), and keeps the words in the order spoken. Nothing is added or reworded.
+ * @param {string} text @param {number} [max]
+ * @returns {string}
+ */
+export function shortCardText(text, max = MAX_CARD_WORDS_SHORT) {
+  const t = String(text ?? "").replace(/\s+/g, " ").trim();
+  const ws = t.split(" ").filter(Boolean);
+  if (ws.length <= max) return t;
+  const clean = (/** @type {string} */ w) => w.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "");
+  const bare = (/** @type {string} */ w) => WEAK.test(clean(w)) || LEAD.test(clean(w));
+  // Clauses: cut after a word that ends with , ; : — or a sentence end. A run is built from whole clauses; a clause longer than `max`
+  // keeps its tail (the English clause carries its object at the end), trimmed forward to a word that can start a card.
+  /** @type {{ from: number, to: number }[]} */ const clauses = [];
+  let from = 0;
+  ws.forEach((w, i) => { if (/[,;:—–]$|[.!?]["”')\]]*$/.test(w) || i === ws.length - 1) { clauses.push({ from, to: i }); from = i + 1; } });
+  /** @type {{ from: number, to: number }[]} */ const cands = [];
+  for (let a = 0; a < clauses.length; a += 1) {
+    let from2 = clauses[a].from;
+    for (let b = a; b < clauses.length; b += 1) {
+      let to = clauses[b].to;
+      if (to - from2 + 1 > max) {
+        if (b === a) { from2 = to - max + 1; while (from2 < to - 1 && bare(ws[from2])) from2 += 1; if (to - from2 + 1 >= 3) cands.push({ from: from2, to }); }
+        break;
+      }
+      cands.push({ from: from2, to });
+    }
+  }
+  const score = (/** @type {{ from: number, to: number }} */ c) => {
+    const run = ws.slice(c.from, c.to + 1);
+    let sc = 0;
+    run.forEach((w, k) => { const x = clean(w); if (/\d/.test(x)) sc += 4; else if (k > 0 && /^[A-Z]/.test(x)) sc += 3; else if (!bare(w)) sc += x.length >= 5 ? 1.5 : 1; });
+    if (bare(run[0])) sc -= 4;
+    if (bare(run[run.length - 1])) sc -= 5;
+    if (/[.!?]["”')\]]*$/.test(run[run.length - 1])) sc += 3.5;
+    if (run.length < 4) sc -= 3; // a card is a line, not a word or two
+    return sc - c.from * 0.01;
+  };
+  const best = cands.sort((x, y) => score(y) - score(x))[0] ?? { from: ws.length - max, to: ws.length - 1 };
+  let out = ws.slice(best.from, best.to + 1).join(" ").replace(/[,;:—–]+$/, "");
+  out = out.charAt(0).toUpperCase() + out.slice(1);
+  return out;
+}
+
+/** A card that is only the narrator's words (the same test as isPlainTextCard in split-shots.mjs, without the quote exception). @param {any} v */
+const wordsCard = (v) => Boolean(v && v.type === "card" && String(v.text ?? "").trim() && !v.graphic && !v.counter && !v.map && !v.chart && !v.split?.length && !v.highlight && !v.chapterTitle && v.style !== "paper" && !v.kit);
+
+/**
+ * Cards of at most `max` words: a longer card keeps its strongest run (the full sentence stays in `said`).
+ * @param {any[]} video @param {number} [max]
+ * @returns {{ shortened: { id: string, from: string, to: string }[] }}
+ */
+export function shortenCards(video, max = MAX_CARD_WORDS_SHORT) {
+  /** @type {{ id: string, from: string, to: string }[]} */ const shortened = [];
+  for (const v of video ?? []) {
+    if (!wordsCard(v)) continue;
+    const text = String(v.text).trim();
+    if (text.split(/\s+/).length <= max) continue;
+    const to = shortCardText(text, max);
+    if (to && to !== text) { v.said = text; v.text = to; shortened.push({ id: String(v.id), from: text, to }); }
+  }
+  return { shortened };
+}
+
+/**
+ * A card of words is never text on black: it sits on a blurred, darkened picture. The picture is the one on screen just before or just after
+ * (continuity, and a real picture of the film); else the next unused one of `pool` (real bank photographs first). `v.backdrop` is its url.
+ * @param {any[]} video @param {{ pool?: { url: string }[], window?: number }} [o]
+ * @returns {{ backed: { id: string, url: string, from: "neighbour" | "pool" }[], bare: number, plain: number }}
+ */
+export function backdropCards(video, o = {}) {
+  const list = video ?? [];
+  /** @type {{ id: string, url: string, from: "neighbour" | "pool" }[]} */ const backed = [];
+  const usedAt = new Map();
+  const pic = (/** @type {any} */ v) => (v && v.type === "clip" && v.url ? String(v.url) : "");
+  const window = o.window ?? 600;
+  let plain = 0;
+  list.forEach((v, i) => {
+    if (!wordsCard(v)) return;
+    plain += 1;
+    let url = pic(list[i - 1]) || pic(list[i + 1]);
+    let from = /** @type {"neighbour" | "pool"} */ ("neighbour");
+    if (!url) {
+      from = "pool";
+      const c = (o.pool ?? []).find((p) => p?.url && !(usedAt.has(p.url) && Number(v.start) - usedAt.get(p.url) < window));
+      url = c ? String(c.url) : "";
+    }
+    if (!url) return;
+    v.backdrop = url;
+    if (from === "pool") usedAt.set(url, Number(v.start));
+    backed.push({ id: String(v.id), url, from });
+  });
+  return { backed, bare: plain - backed.length, plain };
+}
