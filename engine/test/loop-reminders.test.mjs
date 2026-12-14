@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { loopReminders, questionLine, longestWithoutQuestion } from "../src/loop-reminders.mjs";
+import { loopReminders, questionLine, longestWithoutQuestion, reminderOverlays } from "../src/loop-reminders.mjs";
 
 test("a question line is the narration's own words, a real question only", () => {
-  assert.equal(questionLine("The question remains, how did a neglected dam owned by a club of wealthy men unleash such destruction"), "How did a neglected dam owned by a club of wealthy men unleash such destruction?");
+  assert.equal(questionLine("The question remains, how did a neglected dam owned by a club of wealthy men unleash such destruction"), "How did a neglected dam owned by a club of wealthy men unleash…?");
   assert.equal(questionLine("Why did this happen?"), "Why did this happen?");
   assert.equal(questionLine("The surge entered the Conamore River"), null);
   assert.equal(questionLine("The flood was not just weather."), null);
@@ -29,4 +29,21 @@ test("no real question asked yet means no reminder, and nothing in the end-scree
   assert.deepEqual(loopReminders({ loops: [{ id: "L1", openedAt: 30, question: "The dam was old" }], duration: 1200 }), []);
   const r = loopReminders({ loops: [{ id: "L1", openedAt: 10, question: "Why did it fail?", paid: false }], duration: 400 });
   assert.ok(r.every((x) => x.at < 380));
+});
+
+test("reminders are lower-thirds over a picture: no shot added, no card made, an existing title kept", () => {
+  const video = [
+    { id: "a", start: 0, end: 10, type: "clip", url: "a.jpg" },
+    { id: "b", start: 10, end: 20, type: "clip", url: "b.jpg", title: "Johnstown" },
+    { id: "c", start: 20, end: 30, type: "card", text: "x" },
+    { id: "d", start: 30, end: 40, type: "clip", url: "d.jpg" },
+  ];
+  const r = reminderOverlays(video, [{ at: 12, loop: "L1", text: "Why did it fail?" }, { at: 25, loop: "L1", text: "Why did it fail?" }, { at: 300, loop: "L2", text: "Who?" }]);
+  assert.equal(r.video.length, 4);
+  assert.equal(r.video.filter((v) => v.type === "card").length, 1, "card count unchanged");
+  assert.equal(r.video[1].title, "Johnstown");
+  assert.equal(r.video.find((v) => v.id === "a").title, "Why did it fail?");
+  assert.equal(r.video.find((v) => v.id === "d").title, "Why did it fail?");
+  assert.equal(r.skipped.length, 1);
+  assert.equal(video[0].title, undefined, "input untouched");
 });

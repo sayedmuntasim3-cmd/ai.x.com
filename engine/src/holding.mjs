@@ -26,7 +26,6 @@
  * Pure: no disk, no network, no brain. A rule whose material is missing does nothing and says so; nothing is
  * invented, and no face is ever made up (pictures come only from the subjects the plan already found).
  */
-import { loopReminders } from "./loop-reminders.mjs";
 import { identifyLoops } from "./open-loops.mjs";
 import { DESIGNED_TYPES } from "./shot-plan.mjs";
 
@@ -245,15 +244,6 @@ export function applyHolding(o) {
     const put = place(shots, loop.openedAt + 0.2, 3, card("kinetic-type", loop.question, "whoosh", "hold-loop"));
     if (put) changes.push({ rule: "loop", at: put.at, detail: `${loop.id} marked on screen: "${loop.question}"` });
     else skipped.push({ rule: "loop", at: loop.openedAt, detail: `${loop.id} has no picture time for its marker` });
-  }
-  // 3b. W6 long films: a real question again wherever 3 minutes pass with no question on screen (engine/src/loop-reminders.mjs).
-  {
-    const marks = shots.filter((s) => s.boss === "hold-loop" || (CARD_TYPES.includes(s.type) && s.boss)).map((s) => Number(s.start));
-    for (const r of loopReminders({ loops, duration, endScreenSeconds: t.endScreenSeconds, marks })) {
-      const put = place(shots, r.at, 2.5, card("kinetic-type", r.text, "whoosh", "hold-loop"));
-      if (put) changes.push({ rule: "loop", at: put.at, detail: `${r.loop} asked again on screen: "${r.text}"` });
-      else skipped.push({ rule: "loop", at: r.at, detail: `${r.loop} has no picture time for its reminder` });
-    }
   }
   const unpaid = loops.filter((l) => !l.paid);
 

@@ -587,6 +587,26 @@ export function pageContent(gray) {
 }
 
 /**
+ * W6 long-film loop reminders (engine/src/loop-reminders.mjs): wherever 3 minutes pass with no question on screen, the narration's own real
+ * question is shown again as a lower-third over the picture already there (the shot's `title`). Never a new card, so the card share is untouched.
+ * Needs the run's open-loops ledger (o.loops); NO_LOOP_REMINDERS=1 turns it off.
+ * @param {any} t the timeline @param {any} o the render options @param {(line: string) => void} log
+ */
+export async function applyLoopReminders(t, o, log) {
+  if (o.loopReminders === false || process.env.NO_LOOP_REMINDERS || !Array.isArray(o.loops) || !o.loops.length) return;
+  try {
+    const { loopReminders, reminderOverlays } = await import("../engine/src/loop-reminders.mjs");
+    const duration = Number(t.durationSeconds) || t.video.reduce((m, /** @type {any} */ v) => Math.max(m, Number(v.end) || 0), 0);
+    const marks = t.video.filter((/** @type {any} */ v) => v.type === "card" && v.boss === "hold-loop").map((/** @type {any} */ v) => Number(v.start));
+    const reminders = loopReminders({ loops: o.loops, duration, marks });
+    if (!reminders.length) return;
+    const r = reminderOverlays(t.video, reminders);
+    t.video.splice(0, t.video.length, ...r.video);
+    log(`loop reminders: ${r.placed.length} question(s) shown again as lower-thirds (${r.skipped.length} without a plain picture near them)`);
+  } catch (error) { log(`loop reminders skipped: ${error instanceof Error ? error.message.slice(0, 160) : error}`); }
+}
+
+/**
  * W6 hook picture floor (engine/src/hook-pictures.mjs): the first 30 s are never a wall of cards. Cards become the strongest picture the
  * bank has (photo > figure > mechanism > fact-free tagged illustration). Runs after the visual editor and W13's strategy; NO_HOOK_FLOOR=1 turns it off.
  * @param {any} t the timeline @param {any} o the render options @param {(line: string) => void} log
@@ -742,6 +762,7 @@ export async function guardTimeline(t, o) {
   // The visual editor (W13, #362) on the one plan: documents cropped to the figure or the spoken line with a paper frame and a highlight; repeats reframed.
   await applyVisualEdit(t, o, { fetchClip: dlPre, ffmpeg, ffprobe: o.ffprobe ?? "ffprobe", log, warnings: /** @type {any} */ (t).notes ?? [], stats: sum });
   await applyHookFloor(t, o, log);
+  await applyLoopReminders(t, o, log);
   const cards = plainCardShare(t.video);
   /** @type {any} */ (sum).plainCards = cards;
   if (cards.share > 0.15) t.notes?.push?.(`CARD SHARE ${Math.round(cards.share * 100)}% of shots are plain text cards (limit 15%): ${cards.plain} of ${cards.total}.`);
@@ -805,7 +826,7 @@ export async function renderFilm(o) {
   }
   const fetchClip = o.fetchClip ?? ((url) => downloadClip(url, dirs.clips));
   // W13 visual editor (now run once on the plan, applyVisualEdit; a render without a plan or a guard still runs it here).
-  if (!o.canonical && !(o.guard && !o.joinParts)) { await applyVisualEdit(t, o, { fetchClip, ffmpeg, ffprobe, log, warnings, stats }); await applyHookFloor(t, o, log); }
+  if (!o.canonical && !(o.guard && !o.joinParts)) { await applyVisualEdit(t, o, { fetchClip, ffmpeg, ffprobe, log, warnings, stats }); await applyHookFloor(t, o, log); await applyLoopReminders(t, o, log); }
   const limit = o.concurrency ?? Math.max(1, cpus().length - 1);
   // Quality-led encoding with a ceiling: about 6 Mbit/s at 1080p30 (scaled by frame size and rate),
   // so a 45-minute film stays near 2 GB at worst and far below it for calm footage.
@@ -2005,6 +2026,9 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const lock = lockFile && existsSync(lockFile) ? JSON.parse(readFileSync(lockFile, "utf8")) : null;
   const bankFile = args.run ? join(args.run, "topic-bank.json") : null;
   const bank = bankFile && existsSync(bankFile) ? JSON.parse(readFileSync(bankFile, "utf8")) : [];
+  // W6: the run's open-loops ledger (the questions the narration asks), for the long-film loop reminders.
+  const loopsFile = args.run ? join(args.run, "open-loops.json") : null;
+  const loops = loopsFile && existsSync(loopsFile) ? (JSON.parse(readFileSync(loopsFile, "utf8")).loops ?? []) : [];
   const bankAiFile = args.run ? join(args.run, "topic-bank-ai.json") : null;
   const bankAi = bankAiFile && existsSync(bankAiFile) ? JSON.parse(readFileSync(bankAiFile, "utf8")) : [];
   // W14: the frame judge's revision orders, left in the run folder by the re-make (render/edit-pack.mjs), are executed on the plan
@@ -2019,7 +2043,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       console.log(`Judge revision round ${rev.round ?? "?"}: ${ex.changes.map((c) => c.action).join(", ") || "nothing changed"}; ${ex.unrun.length} order(s) not runnable.`);
     } catch (e) { console.log(`! The judge's revision orders could not be applied (${String(/** @type {any} */ (e)?.message ?? e).slice(0, 140)}); the plan is rendered as it was.`); }
   }
-  const report = await renderFilm({ ...(bank.length ? { bank } : {}), ...(bankAi.length ? { bankAi } : {}), ...(canonical ? { canonical: true } : {}), guard: !process.argv.includes("--no-guard"), ...(lock ? { lock } : {}), timeline, oneTrack, voice: oneTrack ? {} : voice, music: musicFolder(args.music), sfx: sfxFolder(args.sfx), workDir, outFile: args.out ?? writeTimeline, ...(writeTimeline ? { planFile: writeTimeline } : {}), fontFile: args.font, requireGraphics: process.argv.includes("--require-graphics"), ...(process.argv.includes("--no-graphics") ? { graphics: false } : {}), edits: chapters.map((c) => c.edit).filter(Boolean), ...(craft ? { craft } : {}), ...(agentsPlan.length ? { agentsPlan } : {}), log: (l) => console.log(l), ...(part ? { part } : {}), ...(joinParts ? { joinParts } : {}) });
+  const report = await renderFilm({ ...(bank.length ? { bank } : {}), ...(loops.length ? { loops } : {}), ...(bankAi.length ? { bankAi } : {}), ...(canonical ? { canonical: true } : {}), guard: !process.argv.includes("--no-guard"), ...(lock ? { lock } : {}), timeline, oneTrack, voice: oneTrack ? {} : voice, music: musicFolder(args.music), sfx: sfxFolder(args.sfx), workDir, outFile: args.out ?? writeTimeline, ...(writeTimeline ? { planFile: writeTimeline } : {}), fontFile: args.font, requireGraphics: process.argv.includes("--require-graphics"), ...(process.argv.includes("--no-graphics") ? { graphics: false } : {}), edits: chapters.map((c) => c.edit).filter(Boolean), ...(craft ? { craft } : {}), ...(agentsPlan.length ? { agentsPlan } : {}), log: (l) => console.log(l), ...(part ? { part } : {}), ...(joinParts ? { joinParts } : {}) });
   if (part) { console.log(JSON.stringify(report, null, 1)); process.exit(0); }
   // --write-timeline stops here: the plan is the deliverable; no MP4 is written and nothing is measured.
   if (writeTimeline) { console.log(`Plan written: ${writeTimeline}`); process.exit(0); }

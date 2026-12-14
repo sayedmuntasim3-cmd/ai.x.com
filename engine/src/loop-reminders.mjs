@@ -1,12 +1,13 @@
 /**
  * Loop reminders (W6, long films): a 20-40 minute documentary re-hooks with a question every 2-3 minutes. The narration is the owner's
- * and fixed, so the question cards the holding rules already put at each loop opening are extended: where more than `every` seconds pass
- * with no loop opening (and no reminder), the film asks a real question again, as a card. The question is the narration's own words
+ * and fixed: where more than `every` seconds pass with no loop opening (and no reminder), the film asks a real question again, as a
+ * LOWER-THIRD over the picture already on screen (the shot's `title`, which the renderer draws bottom-left), never as a new card shot,
+ * so it does not touch the card share. The question is the narration's own words
  * (never invented); a stretch with no real question asked earlier gets no reminder.
  *
  * Pure. Takes `identifyLoops` output ({ id, openedAt, question, paidAt, paid }) and the shots; returns where to put the reminders.
  */
-export const REMINDER = Object.freeze({ every: 180, firstAfter: 150, maxChars: 84, endScreenSeconds: 20 });
+export const REMINDER = Object.freeze({ every: 180, firstAfter: 150, maxChars: 66, endScreenSeconds: 20 });
 
 /** The loop's question as a card line: "The question remains, how did X happen" -> "How did X happen?". Null when it is not a real question. @param {string} text */
 export function questionLine(text) {
@@ -70,4 +71,27 @@ export function longestWithoutQuestion(times, duration) {
   let best = 0;
   for (let i = 1; i < t.length; i += 1) best = Math.max(best, t[i] - t[i - 1]);
   return Math.round(best * 10) / 10;
+}
+
+/**
+ * Put the reminders on the timeline as lower-thirds: the clip shot under the reminder (or the nearest plain clip within `window` s) gets the
+ * question as its `title`. A shot that already carries a title, a card, a counter or a chart is never overwritten; no shot is added or removed.
+ * @param {any[]} video @param {{ at: number, loop: string, text: string }[]} reminders @param {{ window?: number }} [o]
+ */
+export function reminderOverlays(video, reminders, o = {}) {
+  const window = o.window ?? 12;
+  const out = (video ?? []).map((v) => ({ ...v }));
+  /** @type {{ at: number, shot: string, text: string }[]} */ const placed = [];
+  /** @type {{ at: number, reason: string }[]} */ const skipped = [];
+  const plain = (/** @type {any} */ v) => v.type === "clip" && v.url && !v.title && !v.counter && !v.chart && !v.graphic && !v.map;
+  for (const r of reminders ?? []) {
+    const under = out.findIndex((v) => r.at >= Number(v.start) && r.at < Number(v.end));
+    const cand = out.map((v, i) => ({ v, i })).filter(({ v }) => plain(v) && Math.abs(Number(v.start) - r.at) <= window)
+      .sort((a, b) => (a.i === under ? -1 : b.i === under ? 1 : Math.abs(Number(a.v.start) - r.at) - Math.abs(Number(b.v.start) - r.at)))[0];
+    if (!cand) { skipped.push({ at: r.at, reason: "no plain picture near that second to carry the question" }); continue; }
+    cand.v.title = r.text;
+    cand.v.loopReminder = r.loop;
+    placed.push({ at: Number(cand.v.start), shot: String(cand.v.id ?? ""), text: r.text });
+  }
+  return { video: out, placed, skipped };
 }
