@@ -20,6 +20,9 @@ export const PACK_MECH = Object.freeze({
   "piping-tunnel": { cue: "seepage piping through the core of the dam", words: ["seepage", "seep", "leak", "leaking", "piping", "core", "clay", "tunnel", "eroded", "erosion", "dam"] },
   "rebar-corrosion": { cue: "rust: rebar corrosion", words: ["rust", "rusted", "corrosion", "corroded", "rebar", "steel", "salt", "concrete", "decay", "cracks"] },
   "punching-shear": { cue: "the slab punches through at the column", words: ["slab", "punching", "punched", "shear", "column", "columns", "floor", "floors", "pancake", "collapsed"] },
+  "eyebar-crack": { cue: "eyebar crack at the pin hole", words: ["eyebar", "eyebars", "link", "links", "chain", "pin", "pins", "crack", "cracked", "brittle", "fracture", "fractured", "suspension"] },
+  "gusset-plate": { cue: "undersized gusset plate at the joint", words: ["gusset", "gussets", "plate", "plates", "joint", "joints", "truss", "thick", "undersized", "bowed", "connection", "connections"] },
+  "uplift": { cue: "water uplift under the dam foundation", words: ["uplift", "foundation", "underneath", "beneath", "pressure", "saturated", "rock", "abutment", "schist", "reservoir", "dam"] },
   "tank-fatigue": { cue: "metal fatigue at the manhole", words: ["fatigue", "crack", "cracks", "cracked", "tank", "steel", "manhole", "seam", "rivets", "wall", "molasses"] },
 });
 

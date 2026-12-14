@@ -138,8 +138,9 @@ test("W9: the shipped clips are used by default; a failed or missing clip keeps 
   try {
     assert.ok(threeDClipFor("hanger-rod-double"), "Hyatt's doubled-load hanger has a checked clip");
     assert.ok(threeDClipFor("box-beam-weld"));
-    assert.equal(threeDClipFor("rod-nut-pull"), null, "no clip passed for this one: the 2D drawing stays");
-    assert.equal(threeDClipFor("hanger-rod-single"), null);
+    assert.ok(threeDClipFor("rod-nut-pull") && threeDClipFor("hanger-rod-single"), "the red failing part now passes the animation check");
+    for (const topic of ["punching-shear", "gusset-plate", "uplift"]) assert.ok(threeDClipFor(topic), `${topic} has a checked clip`);
+    assert.equal(threeDClipFor("eyebar-crack"), null, "a preset with no checked clip keeps the 2D drawing");
     assert.ok(threeDClipForShot({ type: "card", graphic: { template: "mechanism", preset: "hanger-rod-double" } }));
     assert.equal(threeDClipForShot({ type: "card", graphic: { template: "callout" } }), null);
     assert.ok(DEFAULT_CLIPS_DIR.endsWith("engine/data/clips-3d/"));

@@ -866,6 +866,36 @@ export const MECH_PRESETS = {
  * @param {string} text @returns {keyof typeof MECH_PRESETS | null}
  */
 export function mechanismPresetFor(text, o = {}) {
+  const preset = rawMechanismPresetFor(text, o);
+  // W9: a drawing belongs to its own subject. A condo collapse never gets the dam "uplift" drawing, a dam film never gets a
+  // bridge drawing: with the film's topic known, a family's preset is drawn only when the topic names that family.
+  if (preset && typeof o.topic === "string" && o.topic.trim()) {
+    const family = PRESET_FAMILY[preset];
+    if (family && !family.test(o.topic)) return null;
+  }
+  return preset;
+}
+
+/** Presets that only make sense for one kind of subject, and the words in a topic that name that subject. */
+const PRESET_FAMILY = /** @type {Record<string, RegExp>} */ ({
+  "piping-tunnel": /\b(dam|reservoir|spillway|levee|dike|embankment)\b/i,
+  "overtopping": /\b(dam|reservoir|spillway|levee|dike|embankment)\b/i,
+  "spillway-headcut": /\b(dam|reservoir|spillway|levee|dike|embankment)\b/i,
+  "spillway-clog": /\b(dam|reservoir|spillway|levee|dike|embankment)\b/i,
+  "uplift": /\b(dam|reservoir|spillway|levee|dike|embankment)\b/i,
+  "abutment-slide": /\b(dam|reservoir|spillway|levee|dike|embankment)\b/i,
+  "tank-fatigue": /\b(tank|molasses|boiler|vessel|storage)\b/i,
+  "hoop-stress": /\b(tank|molasses|boiler|vessel|storage|pressure)\b/i,
+  "eyebar-crack": /\b(bridge|suspension|span|eyebar)\b/i,
+  "eyebar-pin": /\b(bridge|suspension|span|eyebar)\b/i,
+  "gusset-plate": /\b(bridge|truss|span|girder|i-35w)\b/i,
+  "truss-load-path": /\b(bridge|truss|span|girder|i-35w)\b/i,
+  "deck-stiffness": /\b(bridge|suspension|span|girder|tacoma)\b/i,
+  "torsional-flutter": /\b(bridge|suspension|span|girder|tacoma|tower)\b/i,
+});
+
+/** @param {string} text @param {{ topic?: string }} o @returns {keyof typeof MECH_PRESETS | null} */
+function rawMechanismPresetFor(text, o = {}) {
   const t = String(text ?? "");
   // The oil-well drawings (cement, well, drilling window) belong to a film about a well. With the film's topic known (o.topic a string,
   // "" = unknown) they are never drawn for another subject.

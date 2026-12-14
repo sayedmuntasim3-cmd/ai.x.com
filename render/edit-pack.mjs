@@ -58,7 +58,8 @@ export function packFromRun(dir, o = {}) {
   const words = readJson(join(dir, "words.json"))?.words ?? [];
   const shots = readJson(join(dir, "shots.json"))?.shots ?? [];
   const seconds = readJson(join(dir, "voice-report.json"))?.durationSeconds ?? null;
-  return buildEditPack({
+  const teaser = readJson(join(dir, "teaser.json"));
+  const pack = buildEditPack({
     filmId: o.filmId,
     seconds,
     parts: o.parts ?? 8,
@@ -69,6 +70,9 @@ export function packFromRun(dir, o = {}) {
     score: existsSync(join(dir, "s4.md")) ? readFileSync(join(dir, "s4.md"), "utf8") : null,
     shots: Array.isArray(shots) ? shots : [],
   });
+  // The cold-open teaser (W16) the film's words were timed with: a re-make lays the same teaser in front of its re-mastered voice.
+  if (teaser && Number.isFinite(Number(teaser.offset))) pack.teaser = { from: Number(teaser.from), to: Number(teaser.to), seconds: Number(teaser.seconds), offset: Number(teaser.offset), gapSeconds: Number(teaser.gapSeconds) };
+  return pack;
 }
 
 /**
@@ -142,6 +146,19 @@ export function joinRemake(o) {
   return { out: o.out, parts: all.length, reused: all.length - o.changed.length, rendered: o.changed.length };
 }
 
+/**
+ * A re-make must not render the saved words on a voice they were not timed on: a film whose words run past its voice ends mid-story
+ * (Champlain 80764ef1: words to 385.2 s, voice 379.8 s, the last scenes never drawn). It stops with the reason instead.
+ * @param {any[] | undefined} words @param {number} seconds
+ * @returns {{ ok: true } | { ok: false, error: string }}
+ */
+export function checkRemakeVoice(words, seconds) {
+  if (!Array.isArray(words) || !words.length || !(seconds > 0)) return { ok: true };
+  const last = Math.max(...words.map((w) => Number(w?.end)).filter(Number.isFinite));
+  if (last <= seconds + 1.5) return { ok: true };
+  return { ok: false, error: `The saved words run to ${last.toFixed(1)} s but the re-mastered voice is ${seconds.toFixed(1)} s: they were timed on a different cut (a cold-open teaser this pack does not record). A re-make would end the film mid-story, so it stops. Press "Make again" to start the film from the recording.` };
+}
+
 async function main() {
   const a = parseArgs(process.argv);
   if (typeof a["master-in"] === "string") {
@@ -156,7 +173,20 @@ async function main() {
     if (tightened) voice = tightened.file;
     const done = await master({ audio: voice, out, kind: "narration", space: typeof a.space === "string" ? a.space : "dry", log: (line) => console.log(line) });
     if (!done.ok) throw new Error(done.blocked ?? "Mastering failed its own checks; see the report.");
-    console.log(`Mastered voice: ${done.file} (use it as --one-track for the film)`);
+    let finalFile = done.file;
+    const pack = typeof a.pack === "string" ? readJson(a.pack) : null;
+    if (pack?.teaser) {
+      // The pack's words were timed WITH the teaser in front (local/voice-film.mjs W16): lay the same teaser, cut from the same
+      // recording clock, so every word and shot sits where it did (Champlain re-make ended mid-story: 5.4 s of teaser missing).
+      const { teaserFilter } = await import("../engine/src/teaser-voice.mjs");
+      const file = join(out, "teaser-voice.wav");
+      run("ffmpeg", ["-hide_banner", "-loglevel", "error", "-y", "-i", done.file, "-filter_complex", teaserFilter(pack.teaser, Number.isFinite(pack.teaser.gapSeconds) ? pack.teaser.gapSeconds : undefined), "-map", "[o]", "-c:a", "pcm_f32le", file]);
+      finalFile = file;
+    }
+    const seconds = Number(spawnSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", finalFile], { encoding: "utf8" }).stdout);
+    const fit = checkRemakeVoice(pack?.words, seconds);
+    if (!fit.ok) throw new Error(fit.error);
+    console.log(`Mastered voice: ${finalFile} (use it as --one-track for the film)`);
     return;
   }
   if (a.join) {
