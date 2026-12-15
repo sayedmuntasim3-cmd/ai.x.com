@@ -58,9 +58,13 @@ Measured in this session, on the module's own tests (not a real film): 8 tests, 
 
 ## Part 3: the curve and the gate
 `retention-proxy.mjs` now carries the predicted holding curve, one point every 5 s, from the pictures the render
-will really use: the holding rules' changes, designed moments, maps, sound hits and cuts. A window with nothing new
-on screen loses about 6 points; a window with a fact or a cut roughly holds. The verdict compares 0:30 and the
-midpoint with the floor: **70 of 100 at 0:30, 50 at the middle** — a house standard, written down because the top
+will really use: the holding rules' changes, designed moments, maps, sound hits and cuts. Since W6 (15 Dec 2026) the
+curve is a proportional decay calibrated per minute (`HOLD_DECAY`): the opening loses fastest, then a plain window loses
+about 2.8% of those still watching per minute; changes, designed moments, sound hits and chapter cards slow that, and an
+empty window runs 3x (more in a row). The first model subtracted a fixed amount every 5 s (about -28 points a minute),
+so every 23-45 min film hit its floor of 5 by the middle and was blocked however well it was cut. The rates are a
+house assumption, not a measurement (no retention number exists in the repo). The verdict compares 0:30 and the
+midpoint with the floor: **70 of 100 at 0:30, 50 at the middle** (for a longer film the middle floor is 90% of what a plain cut in every window keeps there, `midpointFloor`: 42 at 23 min, 31 at 45 min) — a house standard, written down because the top
 films' real curves are private, and replaced by the channel's own numbers after upload (BIG-4 part 3).
 
 - The worst windows go to `voice-boss.mjs` as findings of the one review round that already re-cuts leave scenes, so

@@ -96,11 +96,52 @@ export function retentionRisks(scenes) {
 /**
  * The hold test a film must pass before release, as a share still watching. The top films' real curves are
  * private (YouTube Analytics), so these are the HOUSE standard, written down rather than guessed: the first
- * 30 s must keep seven in ten, the middle half. Real retention later replaces them per channel (BIG-4 part 3).
+ * 30 s must keep seven in ten, the middle of a short film half. A longer film's midpoint floor follows its length
+ * (midpointFloor: never above this one). Real retention later replaces them per channel (BIG-4 part 3).
  */
 export const HOLD_STANDARD = Object.freeze({ first30: 70, midpoint: 50, windowSeconds: 5 });
 
-/** The weight one picture event adds to the predicted hold in its 5 s window. */
+/**
+ * How fast viewers leave, as a proportional (multiplicative) decay calibrated per minute. Each window keeps
+ * exp(-pace x the base rate over that window) of the people still watching, where the base rate per minute is
+ * bodyPerMinute + openPerMinute x e^(-minutes / openMinutes) and pace is the window's own: below 1 when it carries
+ * changes, designed moments, sound hits, chapter cards or loop markers, 3 or more when nothing new is on screen.
+ *
+ * HOUSE ASSUMPTION, NOT A MEASUREMENT. The repo holds no measured retention number: docs/YOUTUBE_BENCHMARKS.md and
+ * engine/data/craft-ledger.json carry lengths, views and chapters only (the craft ledger's 30 top films: median
+ * 23 min, a chapter every 2.2 min), and YouTube's own guidance (docs/research/REFERENCE_STANDARD.md) says only that
+ * curves "generally taper off" after the 30 s intro. The numbers below are chosen, not fitted, so that:
+ * - a plain film (one new picture in every 5 s window and nothing else) keeps about 74 of 100 at 0:30; the opening
+ *   loses fastest, as every real curve does, and that early loss is nearly over by the second minute;
+ * - after that a plain window loses about 2.8% of those still watching per minute;
+ * - the reference edit (a cut every 3-4 s, a designed moment every ~30 s, a sound hit every ~40 s, a chapter card
+ *   every ~2.5 min) keeps about 78 at 0:30, about half at the middle of a 23-minute film and about two in five at
+ *   the middle of a 45-minute film: the house's expectation of a well-made long documentary;
+ * - a slow zone compounds: each further empty window in a row loses one more multiple, so a film with long dead
+ *   stretches falls well below a plain one.
+ * The old model added a fixed -2.6 per window (about -28 points a minute), so every film longer than a few minutes
+ * hit its floor of 5 by the middle, however well it was cut. The channel's own curves replace these (BIG-4 part 3).
+ */
+export const HOLD_DECAY = Object.freeze({
+  /** The share of those still watching who leave per minute in a plain window, once the opening is over. */
+  bodyPerMinute: 0.028,
+  /** The extra leaving rate at second zero (the people the title brought who are not the audience), fading over openMinutes. */
+  openPerMinute: 0.9,
+  openMinutes: 0.5,
+  /** A window with nothing new on screen runs at this pace, one more for each further empty window in a row, up to emptyMax. */
+  empty: 3,
+  emptyMax: 6,
+  /** A window with something new: pace = maxPace - perWeight x its events' weight, never below minPace (one plain cut is 1.0). */
+  maxPace: 1.1,
+  minPace: 0.35,
+  perWeight: 0.5,
+  /** A window at or above this pace is a slow window: named in the verdict and sent to the Boss's round. */
+  slowPace: 2,
+  /** The midpoint floor of a longer film: this share of what a plain film of the same length keeps at its middle. */
+  floorShareOfPlain: 0.9,
+});
+
+/** The weight one picture event adds to the predicted hold in its 5 s window (it slows the leaving: HOLD_DECAY.perWeight). */
 const EVENT_WEIGHT = Object.freeze({
   "new-picture": 0.2, designed: 1.4, map: 1.0, sound: 0.8, "flash-forward": 1.5, "hold-loop": 1.5,
   "hold-clock": 1.2, "hold-chapter": 1.5, "hold-fact": 1.2, "hold-promise": 1.0, ending: 0.6,
@@ -135,9 +176,57 @@ export function holdEvents(shots) {
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
 /**
+ * The base leaving between two moments of the film (seconds), at pace 1: the integral of the per-minute rate.
+ * @param {number} from @param {number} to
+ */
+function baseLoss(from, to) {
+  const d = HOLD_DECAY, a = Math.max(0, from) / 60, b = Math.max(0, to) / 60;
+  return d.bodyPerMinute * (b - a) + d.openPerMinute * d.openMinutes * (Math.exp(-a / d.openMinutes) - Math.exp(-b / d.openMinutes));
+}
+
+/**
+ * What a plain film (one new picture in every window, nothing else) keeps at this second, out of 100.
+ * @param {number} seconds
+ */
+export function plainHold(seconds) {
+  return 100 * Math.exp(-baseLoss(0, Math.max(0, Number(seconds) || 0)));
+}
+
+/**
+ * The midpoint floor for a film of this length: the house's 50 for a short film, and for a longer one 90% of what
+ * a plain film of the same length keeps at its middle (never above 50). The bar is the same edit at every length:
+ * a film must hold at least nine tenths of what one plain cut in every window would hold, so a long film is not
+ * failed for being long, and a slow film is failed at any length.
+ * @param {number} durationSeconds
+ * @returns {number}
+ */
+export function midpointFloor(durationSeconds) {
+  const d = Number(durationSeconds) || 0;
+  if (!(d > 0)) return HOLD_STANDARD.midpoint;
+  return Math.min(HOLD_STANDARD.midpoint, Math.round(HOLD_DECAY.floorShareOfPlain * plainHold(d / 2)));
+}
+
+/**
+ * The pace of each point of a curve (1 = a plain window, 3 or more = nothing new on screen), read back from its
+ * own numbers so the verdict and the findings judge the same windows the curve drew.
+ * @param {{ at: number, hold: number, delta: number }[]} points
+ * @returns {number[]}
+ */
+function paces(points) {
+  return points.map((p, i) => {
+    const from = i ? points[i - 1].at : 0;
+    const base = baseLoss(from, p.at);
+    const before = p.hold - p.delta;
+    if (!(base > 0) || !(before > 0) || !(p.hold > 0)) return p.delta < 0 ? HOLD_DECAY.emptyMax : 0;
+    return -Math.log(p.hold / before) / base;
+  });
+}
+
+/**
  * The predicted holding curve for the whole film, one point every 5 s: the share still watching, and what moved
- * it. A film that opens on a promise, keeps a fact and a cut in every window, marks its loops and lands a
- * chapter card holds near 100; a long quiet stretch bleeds viewers, as the real curves do.
+ * it. Viewers leave in proportion to those still watching: fastest in the opening, then slowly; a window with a
+ * cut, a designed moment, a sound hit, a chapter card or a loop marker slows the leaving, and a window with nothing
+ * new on screen speeds it (more the longer the slow zone lasts), as the real curves do. HOLD_DECAY sets the rates.
  * @param {{ shots: any[], durationSeconds: number, firstHold?: number, windowSeconds?: number }} o
  * @returns {{ windowSeconds: number, points: { at: number, hold: number, delta: number, events: string[] }[], first30: number, midpoint: number, end: number, min: number, minimum: { at: number, hold: number } }}
  */
@@ -145,20 +234,29 @@ export function holdingCurve(o) {
   const win = Number(o.windowSeconds) || HOLD_STANDARD.windowSeconds;
   const duration = Number(o.durationSeconds) || 0;
   const events = holdEvents(o.shots);
+  const d = HOLD_DECAY;
   /** @type {{ at: number, hold: number, delta: number, events: string[] }[]} */
   const points = [];
-  let hold = Number.isFinite(Number(o.firstHold)) ? Number(o.firstHold) : 100;
+  let hold = Number.isFinite(Number(o.firstHold)) ? clamp(Number(o.firstHold), 0, 100) : 100;
+  let emptyRun = 0;
   const steps = Math.max(0, Math.ceil(duration / win));
   for (let i = 0; i < steps; i += 1) {
     const from = i * win, to = Math.min(duration, from + win);
     const here = events.filter((e) => e.at >= from && e.at < to);
-    // A window always bleeds a little (the viewer's own drift); a window with nothing new on screen bleeds
-    // much faster, which is the "slow zone" the real curves punish.
-    let delta = -2.6;
-    for (const e of here) delta += e.weight;
-    if (!here.length) delta -= 3.4;
-    hold = clamp(hold + delta, 5, 100);
-    points.push({ at: to, hold: Math.round(hold * 10) / 10, delta: Math.round(delta * 100) / 100, events: here.map((e) => e.kind) });
+    // The window's pace: something new on screen slows the leaving (more for a designed moment, a sound hit or a
+    // chapter card than for a plain cut); a window with nothing new runs at 3x, and a slow zone compounds.
+    let pace;
+    if (here.length) {
+      emptyRun = 0;
+      pace = clamp(d.maxPace - d.perWeight * here.reduce((n, e) => n + e.weight, 0), d.minPace, d.maxPace);
+    } else {
+      emptyRun += 1;
+      pace = Math.min(d.emptyMax, d.empty + emptyRun - 1);
+    }
+    const next = clamp(hold * Math.exp(-pace * baseLoss(from, to)), 0, 100);
+    const delta = next - hold;
+    hold = next;
+    points.push({ at: to, hold: Math.round(hold * 10) / 10, delta: Math.round(delta * 1000) / 1000, events: here.map((e) => e.kind) });
   }
   const at = (/** @type {number} */ t) => {
     const p = points.find((x) => x.at >= t) ?? points[points.length - 1] ?? { hold: 0 };
@@ -178,15 +276,18 @@ export function holdingCurve(o) {
 
 /**
  * The curve against the standard. A film below the first-30 s or the midpoint hold fails, with the numbers in
- * the reason (the release gate prints it in English and Bengali).
+ * the reason (the release gate prints it in English and Bengali). The midpoint floor follows the film's length
+ * (midpointFloor) unless the caller gives one; `below` names the slow windows (nothing new on screen).
  * @param {ReturnType<typeof holdingCurve>} curve
  * @param {{ first30?: number, midpoint?: number }} [standard]
  * @returns {{ ok: boolean, first30: number, midpoint: number, target: { first30: number, midpoint: number }, below: number[], reason: { code: string, params: Record<string, any> } }}
  */
 export function holdingVerdict(curve, standard = {}) {
-  const target = { first30: Number(standard.first30 ?? HOLD_STANDARD.first30), midpoint: Number(standard.midpoint ?? HOLD_STANDARD.midpoint) };
+  const duration = curve.points.length ? curve.points[curve.points.length - 1].at : 0;
+  const target = { first30: Number(standard.first30 ?? HOLD_STANDARD.first30), midpoint: Number(standard.midpoint ?? midpointFloor(duration)) };
   const ok = curve.first30 >= target.first30 && curve.midpoint >= target.midpoint;
-  const below = curve.points.filter((p) => p.delta < -1).map((p) => p.at);
+  const pace = paces(curve.points);
+  const below = curve.points.filter((_p, i) => pace[i] >= HOLD_DECAY.slowPace).map((p) => p.at);
   return {
     ok, first30: curve.first30, midpoint: curve.midpoint, target, below,
     reason: { code: ok ? "hold.pass" : "hold.below", params: { first30: curve.first30, first30Target: target.first30, midpoint: curve.midpoint, midpointTarget: target.midpoint } },
@@ -194,12 +295,13 @@ export function holdingVerdict(curve, standard = {}) {
 }
 
 /**
- * The windows that lose the most, as findings the Boss's round can act on (one curve, one decision): the 12 s
- * around the worst drop, mapped to the scene it falls in.
+ * The windows that lose the most, as findings the Boss's round can act on (one curve, one decision): the slow
+ * windows at the deepest point of each slow zone (the fastest pace first), mapped to the scene they fall in.
  * @param {ReturnType<typeof holdingCurve>} curve @param {{ sc: string, start: number, end: number }[]} scenes @param {number} [limit]
  */
 export function holdFindings(curve, scenes, limit = 3) {
-  const worst = [...curve.points].filter((p) => p.delta < -1).sort((a, b) => a.delta - b.delta).slice(0, limit);
+  const pace = paces(curve.points);
+  const worst = curve.points.map((p, i) => ({ p, pace: pace[i] })).filter((x) => x.pace >= HOLD_DECAY.slowPace).sort((a, b) => b.pace - a.pace || a.p.delta - b.p.delta).slice(0, limit).map((x) => x.p);
   return worst.map((p) => {
     const scene = (scenes ?? []).find((s) => Number(s.start) <= p.at && Number(s.end) > p.at) ?? (scenes ?? [])[0];
     return { scene: scene?.sc ?? "", code: "holding-gap", detail: `predicted hold falls to ${p.hold} at ${Math.floor(p.at / 60)}:${String(Math.round(p.at % 60)).padStart(2, "0")} (${p.delta}); a stronger picture, a shorter cut or a sound hit here` };
