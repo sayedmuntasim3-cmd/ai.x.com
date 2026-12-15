@@ -59,6 +59,13 @@ test("a concrete stake beats a bare question as the chosen thumbnail", () => {
   assert.equal(r?.id, "TH-A");
 });
 
+test("the 15 Dec last-resort words are bare questions too: a concrete stake still wins", () => {
+  for (const w of ["BUT WHY?", "WHAT FAILED?", "THE CAUSE"]) {
+    const r = chooseBest([{ id: "TH-A", source: "hero", subjectPct: 55, capHeightPct: 16, words: "114 DEAD" }, { id: "TH-B", source: "hero", subjectPct: 60, capHeightPct: 20, words: w }]);
+    assert.equal(r?.id, "TH-A", w);
+  }
+});
+
 test("the kit's thumbnail words are the delivered ones", () => {
   const dir = mkdtempSync(join(tmpdir(), "thk-"));
   writeFileSync(join(dir, "upload-kit.json"), JSON.stringify({ thumbnails: [{ id: "TH-A", words: "OLD" }, { id: "TH-B", words: "OLD2" }] }));

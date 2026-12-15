@@ -279,14 +279,20 @@ export async function lineInk(ffmpeg, font, text, work) {
 
 /**
  * Draw one hero thumbnail and measure it against every rule.
- * @param {{ id: string, picture: { file: string, title?: string, description?: string, tags?: string[], width?: number, height?: number, mapIsStory?: boolean }, hero?: { subject: import("../engine/src/thumb-hero.mjs").Box, use?: import("../engine/src/thumb-hero.mjs").Box, failure: { x: number, y: number, box: import("../engine/src/thumb-hero.mjs").Box, what?: string } } | null,
+ * @param {{ id: string, picture: { file: string, title?: string, description?: string, tags?: string[], width?: number, height?: number, mapIsStory?: boolean, source?: string, ai?: boolean, aiGenerated?: boolean, license?: string }, topic?: string, hero?: { subject: import("../engine/src/thumb-hero.mjs").Box, use?: import("../engine/src/thumb-hero.mjs").Box, failure: { x: number, y: number, box: import("../engine/src/thumb-hero.mjs").Box, what?: string } } | null,
  *   words: string[], title: string, file: string, work: string, ffmpeg?: string, font?: string, ring?: boolean }} o
  *   words: candidates, best first; the first that fits the subject's empty side at the full size is drawn
  */
 export async function composeHero(o) {
   const { heroCrop, heroWordsFit, saliencyBox, paperBorder } = await import("../engine/src/thumb-hero.mjs");
-  const { checkThumbnailPlan } = await import("../engine/src/thumbnail-style.mjs");
+  const { checkThumbnailPlan, checkThumbnailWords } = await import("../engine/src/thumbnail-style.mjs");
+  const { pictureKind } = await import("../engine/src/thumb-variants.mjs");
   const ffmpeg = o.ffmpeg ?? "ffmpeg";
+  // Words that break a words-only rule (2-4 words, not the title, a click device rather than a bare label: 15 Dec
+  // market study) are dropped before any is fitted, so a label never costs the picture; if every candidate breaks one,
+  // all are kept and the gate below says why.
+  const passing = o.words.filter(Boolean).filter((w) => checkThumbnailWords(String(w).toUpperCase(), THUMBNAIL_STYLE, { title: o.title, topic: o.topic }).ok);
+  const candidates = passing.length ? passing : o.words.filter(Boolean);
   const font = existsSync(BLACK_FONT) ? BLACK_FONT : o.font ?? "";
   /** @type {string[]} */
   const problems = [];
@@ -310,7 +316,7 @@ export async function composeHero(o) {
   // The narrowest the words can be (each candidate's best line split, at the smallest allowed size): the strip the
   // crop must leave beside the subject.
   let narrowest = Infinity;
-  for (const cand of o.words.filter(Boolean)) {
+  for (const cand of candidates) {
     const list = String(cand).toUpperCase().split(/\s+/).filter(Boolean);
     if (list.length < 1 || list.length > 4) continue;
     let best = Infinity;
@@ -334,7 +340,7 @@ export async function composeHero(o) {
   /** @type {{ lines: string[], size: number, w: number, h: number } | null} */
   let fit = null;
   let chosen = "";
-  for (const cand of o.words.filter(Boolean)) {
+  for (const cand of candidates) {
     const lines = String(cand).toUpperCase().split(/\s+/).filter(Boolean);
     if (lines.length < 1 || lines.length > 4) continue;
     /** @type {Map<string, number>} */
@@ -406,6 +412,8 @@ export async function composeHero(o) {
     // "oil spill - May 24, 2010" and only its record said satellite).
     mapFrame: /\b(maps?|satellite|aster|modis|misr|landsat|from space|radar image|terra|aqua|earth observatory|iss\d{3}|astronaut photograph|sentinel-\d|orbit)\b/i.test(`${o.picture.title ?? ""} ${o.picture.description ?? ""} ${(o.picture.tags ?? []).join(" ")}`), mapIsStory: o.picture.mapIsStory === true,
     sourcePx: crop.sourcePx, upscaled: false, picture: String(o.picture.title ?? o.picture.file),
+    // 15 Dec 2026: the click device is judged against the film's subject, and the picture must be a true photo or frame.
+    ...(o.topic ? { topic: o.topic } : {}), pictureKind: pictureKind(o.picture),
   };
   const gate = checkThumbnailPlan(plan, THUMBNAIL_STYLE);
   for (const b of gate.broken) problems.push(`style ${b.id}: ${b.why}`);
