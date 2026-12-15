@@ -8,17 +8,45 @@ This was not an old country road. It was one of the busiest bridges in Minnesota
 
 How does a bridge like that collapse with no warning? Was it rust? Was it age? Or was it something that had been there since the day it opened?
 
+The answer turned out to be the last one. And it was not hidden inside the steel, the way a crack is hidden. It was written down, on the original drawings, for anyone to check. For forty years, nobody did.
+
 By the end of this film, you will understand the steel plate at the centre of this disaster, the hidden mistake in its design, and why the weight on the bridge that afternoon mattered so much.
+
+You will also see the warnings that were written down in reports for seventeen years, the repair that was planned and then cancelled, and the photograph that showed the problem four years before the collapse.
 
 The bridge opened in nineteen sixty-seven. It was a steel deck truss bridge. That means the road sat on top of a deep framework of steel beams connected in triangles, called a truss.
 
-Trusses are efficient. Each beam is pushed or pulled along its length, and the triangles share the load. But all those beams have to be joined together somewhere.
+In the nineteen sixties, America was building the Interstate Highway System, the biggest road building programme in its history. Minneapolis needed a fast route north out of downtown, across the Mississippi River, just above Saint Anthony Falls.
+
+The river there runs through a deep gorge, with a lock and dam for river traffic. A bridge with piers in the middle of the channel would get in the way of the barges. So the designers chose a long main span that crossed the river without touching the water.
+
+The bridge they built was officially called Bridge ninety-three forty. It stretched nineteen hundred and seven feet across fourteen spans, and it carried eight lanes of traffic. It became the third busiest bridge in Minnesota.
+
+Thousands of people crossed it every day without a second thought.
+
+Trusses are efficient. Each beam is pushed or pulled along its length, and the triangles share the load.
+
+Why triangles? Take four sticks joined at the corners into a square, and push on one corner. The square folds flat. Now take three sticks joined into a triangle, and push. It cannot change shape unless one of the sticks breaks or one of the corners comes apart. That is the whole secret of a truss. It is strong because its shape cannot change.
+
+But notice the condition. The triangle holds only as long as its corners hold. But all those beams have to be joined together somewhere.
 
 At each joint, the beams were bolted or riveted to large steel plates called gusset plates. Think of a gusset plate as the knot that ties several ropes together. If the beams are the ropes, the gusset plate is the knot. And if the knot fails, every rope tied to it fails at once.
 
 The I-35W bridge had many of these joints. Each one had its own gusset plates, designed to carry the forces at that point.
 
+How do you size a gusset plate? An engineer works out the forces in every beam that meets at the joint, then chooses a plate thick enough to carry those forces with a margin of safety. It is careful but routine work. Gusset plates were usually treated as the simple part of a truss design.
+
+And because they were treated as simple, they were also assumed to be strong. The general belief was that the plates would always be stronger than the beams they connected. If anything failed, the thinking went, it would be a beam, not a plate.
+
+That belief is going to matter.
+
 There was something else about the design. It was what engineers call fracture critical. That meant certain steel members had no backup. If one of them failed, there was no alternative path for the load, and the bridge could collapse.
+
+This was known. In two thousand one, a study by engineers at the University of Minnesota looked at fatigue cracking in the bridge and noted a concern about the lack of redundancy in the main truss. If one important part failed, there might be no other way for the load to travel.
+
+So the bridge's owners knew two things. Certain parts had no backup. And everything depended on those parts staying sound.
+
+What they did not know was which part was the weakest.
 
 So what changed over the years?
 
@@ -28,54 +56,124 @@ Inspectors also found problems. From nineteen ninety, the bridge was rated struc
 
 There were even photographs, taken during inspections, that showed some gusset plates had a slight bow, a bend in the steel. It was noticed. Its meaning was not understood.
 
+Those photographs were taken in June two thousand three. They sat in the inspection files. Later, investigators would look at them again and see something very different from what the inspectors had seen.
+
+In two thousand five, the bridge was given a sufficiency rating of fifty out of a hundred. That was low, but it was judged to meet the minimum tolerable limits for a bridge to stay in service. Many bridges in America had ratings like that.
+
+It also helps to know how common the label structurally deficient was. In two thousand seven, about seventy-five thousand bridges across the country carried it. It was a reason to watch and repair, not a reason to close a bridge.
+
+Then came a plan to fix the bridge properly.
+
+In December two thousand six, engineers planned a project to add steel plates to reinforce parts of the truss. In January two thousand seven, the project was cancelled. The engineers had realised that drilling the bolt holes needed for the new steel could itself weaken the bridge.
+
+Instead, the state chose to keep inspecting the bridge regularly and to plan for its replacement in the years ahead.
+
+The bridge had about seven months left.
+
 In the summer of two thousand seven, the bridge deck was being resurfaced. A construction company was grinding off the old concrete and preparing to lay new material.
 
 On the afternoon of August first, the crew had parked construction equipment and stockpiled sand and gravel on the bridge, ready for the work. Investigators later estimated this added roughly five hundred and seventy-five thousand pounds of weight. And much of it was concentrated in one area, directly above some of the bridge's critical joints.
 
+Why there? The closed lanes were the natural place to put the equipment and the materials the crew would need that night. Nobody working on the deck had any reason to think that one spot on the bridge was weaker than any other. The plans said the bridge could carry it. Nobody had ever asked the plates.
+
 Add to that the rush hour traffic, slowed and bunched because of the lane closures.
+
+Eighteen construction workers were on the bridge, doing their jobs. Drivers were going home from work. Families were heading out for a summer evening. Under the deck, the plates at one joint were carrying more than they ever had.
+
+Nobody on the bridge could see any of it.
 
 At five minutes past six, the bridge failed.
 
 Security cameras near the bridge captured the moment. The central span dropped first. Then the sections on either side followed, folding down onto the riverbanks and into the water.
 
+One of those cameras belonged to the lock and dam just upstream. Its footage, watched again and again by investigators, shows the centre of the bridge falling first, almost straight down, and the rest following in a few seconds.
+
+People on the bridge fell as far as one hundred and fifteen feet. Some cars landed in the river. Some landed on the banks, and on railway cars standing on the tracks below. Concrete slabs tilted at steep angles, with cars still on them.
+
+On the school bus, a young staff member helped the children climb out through the back door and off the broken deck. Every child on that bus survived.
+
 The response that followed was remarkable. Bystanders, off-duty workers and emergency crews rushed to help. The children on the school bus were helped out through the back door. Divers searched the murky river for days. Still, thirteen people lost their lives.
 
-So what failed first?
+Rescue crews and volunteers came from across the Twin Cities. Hospitals across the city took in the injured. Navy divers joined local teams to recover victims from the river. It took weeks before the last of the thirteen was found.
+
+President George W. Bush visited the site on August fourth. The country watched the pictures over and over. If a bridge like this could fall, in a city like this, what about the bridge you drive over every day?
+
+So what failed first? Was it the old rust the inspectors had been tracking for seventeen years? Or something nobody had been looking at?
 
 The National Transportation Safety Board spent more than a year investigating. They recovered the wreckage and examined every joint. They used computer models to work out how the forces moved through the bridge.
 
 They found that the collapse started at a single joint, known as U ten, near the middle of the main span. The gusset plates at that joint failed, and once they did, the truss could not hold together.
 
-Then they asked why those plates failed. And the answer was shocking.
+The first clue to the gusset plates did not come from the wreckage. It came from an outside engineering firm working in parallel with the investigators, which went back to the bridge's design and noticed that some plates looked too thin for the forces they carried.
+
+When the wreckage was recovered, investigators found that gusset plates had fractured at eight different joints in the main span. Most of those fractures were the result of the collapse. The question was which one had come first.
+
+The evidence pointed to U ten. The video from the lock and dam showed where the fall began. The broken pieces fitted the same story. And the calculations showed that U ten was where the plates had the least margin.
+
+Then they asked why those plates failed. Had they rusted? Had they cracked from years of traffic? Had the steel been poor?
+
+None of those. The answer was more uncomfortable.
 
 The gusset plates at U ten were half an inch thick. According to the investigators' calculations, they needed to be about twice that thickness to carry the forces they were designed to carry.
 
 This was not rust. It was not fatigue. It was a design error, made in the nineteen sixties, when the bridge was being designed. The original calculations for those plates were not adequate, and that mistake was never caught.
 
+How could a mistake like that survive for forty years? The plates were not hidden. They were in plain sight, on the drawings and on the bridge itself. But nobody had a reason to recalculate them. The design had been approved. The bridge had been standing for decades. Standing, it seemed, was proof enough.
+
 For forty years, the bridge carried traffic with critical plates that were too thin. As long as the loads stayed within a certain range, they held. But they had very little margin.
 
 That bow in the plates seen in inspection photographs was likely a sign that the steel was already under severe stress.
 
+Picture the joint at U ten. Several beams meet there. One of them is a diagonal that is being squeezed, pushing hard into the joint. The gusset plates on either side have to take that push and pass it into the other beams.
+
+A plate that is too thin for that push does not snap like glass. It starts to bend sideways, a little at first. That is the bow in the photographs. As the load grows, the bend grows. And at some point, the plate can no longer keep its shape. It buckles, the way a plastic ruler suddenly bends when you push its ends together too hard.
+
+Once the plates at U ten buckled, the diagonal they held lost its support. The truss lost its shape at that point. And because the main truss had no other path for the load, the whole centre span came down.
+
 Then, over the years, the added concrete increased the loads. And on August first, the construction materials piled right above that joint, together with the traffic, pushed the undersized plates past what they could carry.
 
+In November two thousand eight, the board issued its finding.
+
 The NTSB concluded that the probable cause was the inadequate load capacity of the gusset plates at U ten, due to a design error, together with the added weight of earlier modifications and the concentrated construction loads on the day of the collapse.
+
+The board found that corrosion was not a significant factor in the collapse. That surprised many people, because the bridge's poor ratings had been mostly about rust and cracks. The thing that brought the bridge down had never been on the list of problems at all.
+
+The two inches of concrete added to the road surface over the years had increased the permanent load on the bridge by about twenty percent. The plates had been undersized from the start, and the bridge had then been made heavier.
 
 It also pointed out a gap in the system. Bridge inspections at that time were focused on corrosion and cracks. Gusset plates were generally assumed to be stronger than the beams they connected, so their design was rarely checked again after construction. Nobody was looking for a forty-year-old calculation mistake.
 
 So what changed?
 
-The Federal Highway Administration asked states to check the design of gusset plates on similar bridges. New guidance was issued on how to calculate their strength and on considering construction loads before placing heavy materials on a bridge.
+The collapse started a national argument about the state of America's roads and bridges. For a time, every news programme showed pictures of rusting steel and crumbling concrete. Politicians promised money for repairs.
 
-Minnesota built a replacement bridge at remarkable speed. The new I-35W Saint Anthony Falls Bridge, a concrete structure with built-in sensors to monitor its condition, opened in September two thousand eight, about thirteen months after the collapse.
+But the real lesson was narrower, and harder. The I-35W bridge did not fall because it was old and rusty. It fell because of an error that had been there since it was new. More money for paint and patching would not have found it. Only a fresh look at the design would.
+
+The response was immediate. Within days of the collapse, the Federal Highway Administration asked states to inspect about seven hundred bridges of similar steel construction across the country.
+
+The NTSB recommended that the designs of similar bridges be reviewed for gusset plate problems, and that gusset plates be included in load calculations whenever a bridge is changed or re-rated. The Federal Highway Administration asked states to check the design of gusset plates on similar bridges. New guidance was issued on how to calculate their strength and on considering construction loads before placing heavy materials on a bridge.
+
+Minnesota built a replacement bridge at remarkable speed. Within days of the collapse, the state announced it would replace the bridge, and construction began on an accelerated schedule, with crews working around the clock. The new I-35W Saint Anthony Falls Bridge, a concrete structure with built-in sensors to monitor its condition, opened on September eighteenth, two thousand eight, about thirteen months after the collapse and about three months ahead of schedule. It cost two hundred and thirty-four million dollars.
+
+The new bridge was designed with the lessons of the old one in mind. Sensors built into its concrete measure how it moves, how it stretches and how it responds to temperature. It is watched, every day, in a way the old bridge never was.
 
 The state set up a compensation fund for the victims and survivors, and later reached settlements with companies involved in the bridge's design and construction work.
 
 A memorial now stands near the site, with the names of the thirteen people who died.
 
+There is one more part to this story. The I-35W bridge and the Silver Bridge in West Virginia fell forty years apart. The Silver Bridge collapse in nineteen sixty-seven is the reason America created regular bridge inspections in the first place. The I-35W bridge opened that same year, and its whole life was spent under that inspection system.
+
+And the inspections did their job, in the way they were designed to. They found rust. They found cracks. They tracked the ratings. What they were not designed to do was check whether the original design had been right.
+
 So what is the lesson of the I-35W bridge?
 
 It is that the most dangerous mistakes can hide in the parts everyone assumes are fine. Inspectors looked for rust. They looked for cracks. They did not look again at a plate that had been drawn on paper forty years earlier.
 
+It is also about the difference between a sign and its meaning. The bowed plates were photographed. The photographs were filed. The information was there. What was missing was someone asking what a bent plate on a fracture critical bridge was trying to say.
+
 And it is about load. Every structure has a limit. Every layer of concrete, every pile of gravel, every extra truck moves it a little closer.
 
+A safety margin is a kind of savings account. A good design starts with plenty in it. Every change made over the years, every extra inch of concrete, every heavy load, draws a little out. Nobody notices while the balance is high. The I-35W bridge started with too little in the account, at one joint, and then for forty years people kept drawing on it without knowing.
+
 On August first, two thousand seven, a mistake from nineteen sixty-seven finally ran out of margin. And it happened with thousands of people driving across it, trusting that someone had checked.
+
+Thirteen people set out across a bridge that evening and did not reach the other side. Their names are on the memorial by the river. The best thing engineers can do for them is keep asking the question nobody asked for forty years: are we sure?
