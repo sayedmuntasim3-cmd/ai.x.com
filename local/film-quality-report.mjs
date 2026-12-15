@@ -4,9 +4,13 @@
  * finished voice film. Each is reported with its own measured numbers; a check with no data is "not measured". The
  * aggregate in film-quality.mjs is NOT used: it counts a missing dimension as 0, which would be a guess.
  *   node local/film-quality-report.mjs --film out/film [--run run]
+ * With --scorecard it instead reads every judge's file in out/ and run/ together and writes the 13-dimension scorecard
+ * (engine/src/film-score.mjs scorecard) as <film>.scorecard.json and .md. It never blocks the film.
+ *   node local/film-quality-report.mjs --film out/film --run run --scorecard
  */
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { scorecard, scorecardMarkdown } from "../engine/src/film-score.mjs";
 import { analyzeStyle } from "../engine/src/doc-style.mjs";
 import { checkSources } from "../engine/src/license-check.mjs";
 import { checkArc } from "../engine/src/story-arch.mjs";
@@ -34,6 +38,21 @@ function main() {
   const film = arg("--film", ""); const run = arg("--run", "run");
   if (!film) { console.error("usage: node local/film-quality-report.mjs --film out/film [--run run]"); process.exit(2); }
   const read = (/** @type {string} */ f) => (existsSync(f) ? JSON.parse(readFileSync(f, "utf8")) : null);
+  if (process.argv.includes("--scorecard")) {
+    /** @type {Record<string, any>} */
+    const files = {};
+    // run/ first, then the finished film's own folder: where both hold a file, the finished film's copy is the one read.
+    for (const dir of [run, dirname(film)]) {
+      if (!existsSync(dir)) continue;
+      for (const n of readdirSync(dir)) if (n.endsWith(".json")) { try { files[n] = JSON.parse(readFileSync(join(dir, n), "utf8")); } catch { /* a half-written file is not evidence */ } }
+    }
+    const card = scorecard(files);
+    writeFileSync(`${film}.scorecard.json`, JSON.stringify(card, null, 1));
+    writeFileSync(`${film}.scorecard.md`, scorecardMarkdown(card));
+    console.log(card.verdict.en);
+    for (const d of card.dimensions) console.log(`- ${d.id}: ${d.score === null ? "not measured" : `${d.score}/10`}${d.weakest ? ` (${d.weakest})` : ""}`);
+    return;
+  }
   const u = read(join(run, "understanding.json"));
   const scenes = (u?.scenes ?? []).map((/** @type {any} */ s) => ({ sc: s.sc, start: Number(s.start), end: Number(s.end), narration: s.narration ?? s.text ?? "" }));
   const q = filmQuality({ timeline: read(`${film}.timeline.json`), scenes });

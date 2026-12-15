@@ -6,6 +6,8 @@
  * Pure: the caller passes the parsed files by name (the same shape as agents-report.mjs).
  */
 
+import { msg } from "./messages.mjs";
+
 export const READY_SCORE = 8;
 
 /** @param {number} v */
@@ -65,5 +67,157 @@ export function filmScoreMarkdown(r) {
   const L = [`# Film score: ${r.score === null ? "not measurable" : `${r.score}/10`} (${r.ready ? "Ready, 8 or more" : "not Ready: 8 is the floor"})`, ""];
   for (const p of r.parts) L.push(`- ${p.label}: ${p.score}/10 (${p.of})`);
   if (r.weakest.length) { L.push("", "## The 5 weakest moments"); for (const w of r.weakest) L.push(`- ${clock(w.at)} ${w.kind}: ${w.why}`); }
+  return L.join("\n") + "\n";
+}
+
+/**
+ * The 13-dimension scorecard: every judge the film already ran, read together in one place (no new measurement).
+ * Readers: frame-judge (render/frame-judge.mjs), the reference judge (render/film-judge.mjs), proof numbers
+ * (local/film-proof.mjs), hold, attention, sync, the finish card, the sound score, thumbnails, the upload kit with its
+ * safety findings, the style/arc/licence report and the agents' findings. Each dimension takes its WEAKEST reading, so one
+ * good number cannot hide a bad one. A dimension with no reading is "not measured" (score null), never 0 and never a pass.
+ * Ready: all 13 measured, an average of 8 or more, and none below 7.
+ * Readings that turn a count into a score are house rules and say so in `of`.
+ */
+export const SCORECARD = Object.freeze({ mean: 8, min: 7, failedProofCap: 6 });
+
+/** The 13 dimensions, each with the file that owns its fix. */
+export const SCORECARD_DIMENSIONS = Object.freeze([
+  { id: "thumbnail", owner: "render/thumb-guarantee.mjs" },
+  { id: "title", owner: "engine/src/packaging.mjs" },
+  { id: "hook", owner: "engine/src/script-agents.mjs (audience-first-minute)" },
+  { id: "retention", owner: "engine/src/attention.mjs" },
+  { id: "script", owner: "engine/src/story-arch.mjs" },
+  { id: "pictures", owner: "engine/src/picture-engine.mjs" },
+  { id: "animation", owner: "render/render-film.mjs (cards)" },
+  { id: "motion", owner: "render/render-film.mjs (motion)" },
+  { id: "grade", owner: "engine/src/finish-report.mjs" },
+  { id: "sound", owner: "engine/src/sound-score.mjs" },
+  { id: "sync", owner: "engine/src/sync-audit.mjs" },
+  { id: "safety", owner: "engine/src/film-safety.mjs" },
+  { id: "packaging", owner: "render/kit-finish.mjs" },
+]);
+
+/** Proof numbers (engine/src/proof-numbers.mjs) by the dimension they bound: a failed one caps that dimension. */
+const PROOF_DIM = /** @type {Record<string, string>} */ ({
+  distinctPictures: "pictures", softPictures: "pictures", repeatsWithin60: "pictures", wordsUnderPictures: "pictures",
+  stillsWithMotionShare: "motion", longestStillSeconds: "motion", freezes: "motion",
+  avgShotSeconds: "retention", longestShotSeconds: "retention", patternBreaksPerMinute: "retention",
+  coldOpenHook: "hook", firstThirtyCuts: "hook", openingTitleCard: "hook",
+  blackFrames: "grade", masterGate: "grade", cardsDrawn: "animation", syncOffsets: "sync", soundScore: "sound", masterLoudness: "sound",
+});
+
+/** Frame-judge dimensions (engine/src/frame-judge.mjs DIMENSIONS) by scorecard dimension. */
+const FRAME_DIM = /** @type {Record<string, string>} */ ({
+  hook: "hook", pictureWord: "pictures", archive: "pictures", variety: "pictures", motion: "motion",
+  mechanism: "animation", textPages: "animation", sound: "sound", thumbnail: "thumbnail", title: "title",
+});
+
+/** Reference-judge checks (engine/src/film-judge.mjs) by scorecard dimension. */
+const REF_DIM = /** @type {Record<string, string>} */ ({ hook: "hook", pacing: "script", shape: "script", ending: "script", cuts: "retention", graphics: "animation", sound: "sound", lra: "sound" });
+
+/** Script agents whose findings are fact problems (engine/src/script-agents.mjs). */
+const FACT_ROLES = ["quality-hallucination", "research-peer-review", "research-freshness", "quality-defamation"];
+
+/**
+ * @param {Record<string, any>} files parsed JSON by file name, from the film's out/ and run/ folders together
+ * (film.frame-judge.json, film.judge.json, film.proof.json, hold.json, attention.json, sync-audit.json, film.finish.json,
+ * film.sound-score.json, thumbnails.json, upload-kit.json, film.quality.json, agents.json, shots.json)
+ */
+export function scorecard(files) {
+  const f = (/** @type {string} */ n) => files[n] ?? files["film." + n] ?? null;
+  /** @type {Record<string, { from: string, score: number, of: string }[]>} */
+  const readings = {};
+  /** @type {Record<string, { from: string, cap: number, why: string }[]>} */
+  const caps = {};
+  const read = (/** @type {string} */ dim, /** @type {string} */ from, /** @type {number} */ score, /** @type {string} */ of) => { if (Number.isFinite(score)) (readings[dim] ??= []).push({ from, score: r1(clamp(score)), of }); };
+  const cap = (/** @type {string} */ dim, /** @type {string} */ from, /** @type {number} */ at, /** @type {string} */ why) => (caps[dim] ??= []).push({ from, cap: at, why });
+
+  const fj = f("frame-judge.json");
+  for (const d of fj?.dimensions ?? []) if (FRAME_DIM[d?.id] && typeof d.score === "number") read(FRAME_DIM[d.id], `frame judge: ${d.id}`, d.score, `${d.measure ?? ""}; target ${d.target ?? "?"}`);
+
+  const ref = f("judge.json");
+  for (const c of ref?.checks ?? []) if (REF_DIM[c?.id] && typeof c.earned === "number" && c.max > 0) read(REF_DIM[c.id], `reference judge: ${c.id}`, (10 * c.earned) / c.max, `${c.value ?? "?"} ${c.unit ?? ""} against the winners' ${c.target ?? "?"}`);
+
+  // Hold and sync on the same scale as scoreFilm above: the house floor (70 at 0:30, 50 in the middle, 95 % sync) is 10.
+  const hold = f("hold.json");
+  if (hold && hold.target && typeof hold.first30 === "number") read("hook", "predicted hold at 0:30", (10 * hold.first30) / Number(hold.target.first30 || 70), `${hold.first30} of 100 against the floor ${hold.target.first30 || 70}`);
+  if (hold && hold.target && typeof hold.midpoint === "number") read("retention", "predicted hold in the middle", (10 * hold.midpoint) / Number(hold.target.midpoint || 50), `${hold.midpoint} of 100 against the floor ${hold.target.midpoint || 50}`);
+  const att = f("attention.json");
+  if (typeof att?.score === "number") read("retention", "attention every 5 s", att.score / 10, `${att.score} of 100`);
+  const sync = f("sync-audit.json");
+  if (typeof sync?.share === "number") read("sync", "sync audit", (10 * sync.share) / 0.95, `${Math.round(sync.share * 100)} % within 0.3 s against 95 %`);
+  const snd = f("sound-score.json");
+  if (typeof snd?.score === "number") read("sound", "sound score", snd.score, `${snd.score} of 10 over ${snd.measuredParts ?? "?"} measured part(s)`);
+
+  const fin = f("finish.json");
+  if (fin && Array.isArray(fin.findings)) {
+    const block = fin.findings.filter((/** @type {any} */ x) => x.severity === "block").length;
+    const warn = fin.findings.length - block;
+    read("grade", "finish card", 10 - 3 * block - warn, `house rule: 10, minus 3 a blocking finding (${block}), minus 1 a warning (${warn})`);
+    if (typeof fin.cards?.share === "number" && fin.cards.cards > 0) read("animation", "cards that move", 10 * fin.cards.share, `${fin.cards.animated ?? "?"} of ${fin.cards.cards} cards animated (house rule: all of them is 10)`);
+  }
+
+  const thumbs = f("thumbnails.json");
+  if (thumbs && Array.isArray(thumbs.thumbnails) && thumbs.thumbnails.length < 3) cap("thumbnail", "thumbnails.json", 5, `${thumbs.thumbnails.length} of 3 thumbnails made`);
+
+  const kit = f("upload-kit.json");
+  if (kit) {
+    const chapters = Array.isArray(kit.chapters) ? kit.chapters.length : 0;
+    const tags = Array.isArray(kit.tags) ? kit.tags.length : 0;
+    const titles = Array.isArray(kit.titles) ? kit.titles.length : kit.title ? 1 : 0;
+    const desc = typeof kit.description === "string" ? kit.description.trim().length : 0;
+    const kthumbs = Array.isArray(kit.thumbnails) ? kit.thumbnails.length : 0;
+    const have = [desc >= 200, chapters >= 3, tags >= 5, titles >= 2, kthumbs >= 3];
+    read("packaging", "upload kit", (10 * have.filter(Boolean).length) / have.length, `house rule: description 200+ characters, 3+ chapters, 5+ tags, 2+ titles, 3+ thumbnails; has ${desc} characters, ${chapters} chapters, ${tags} tags, ${titles} titles, ${kthumbs} thumbnails`);
+    if (Array.isArray(kit.safety)) {
+      const warn = kit.safety.filter((/** @type {any} */ x) => x?.severity === "warn").length;
+      read("safety", "film safety", 10 - 2 * warn, `house rule: 10, minus 2 a warning (${warn})`);
+    }
+  }
+  const q = f("quality.json");
+  if (q?.licence?.measured && q.licence.total > 0) read("safety", "picture licences", (10 * q.licence.safe) / q.licence.total, `${q.licence.safe} of ${q.licence.total} pictures under a safe licence`);
+  if (q?.arc?.measured) read("script", "story arc", 10 - 2 * (q.arc.problems?.length ?? 0), `house rule: 10, minus 2 a problem (${q.arc.problems?.length ?? 0})`);
+  const agents = f("agents.json")?.agents;
+  if (Array.isArray(agents)) {
+    const facts = agents.filter((/** @type {any} */ a) => FACT_ROLES.includes(a?.role));
+    if (facts.length) {
+      const n = facts.reduce((s, /** @type {any} */ a) => s + (Array.isArray(a.findings) ? a.findings.length : 0), 0);
+      read("safety", "fact checks", 10 - n, `house rule: 10, minus 1 a finding (${n} from ${facts.map((/** @type {any} */ a) => a.role).join(", ")})`);
+    }
+    const match = agents.find((/** @type {any} */ a) => a?.role === "quality-picture-match");
+    const pct = /\((\d+) ?%\)/.exec(String(match?.note ?? ""));
+    if (pct) read("pictures", "pictures that name their line", (10 * Number(pct[1])) / 85, `${pct[1]} % against the 85 % floor`);
+  }
+  for (const p of f("proof.json")?.numbers ?? []) if (PROOF_DIM[p?.id] && p.ok === false) cap(PROOF_DIM[p.id], `proof: ${p.id}`, SCORECARD.failedProofCap, `${p.value} against ${p.target}`);
+
+  const dimensions = SCORECARD_DIMENSIONS.map(({ id, owner }) => {
+    const rs = readings[id] ?? [];
+    const cs = caps[id] ?? [];
+    if (!rs.length) return { id, owner, score: null, measured: false, readings: rs, caps: cs, weakest: null };
+    const low = rs.reduce((a, b) => (b.score < a.score ? b : a));
+    const lowCap = cs.length ? cs.reduce((a, b) => (b.cap < a.cap ? b : a)) : null;
+    const score = lowCap && lowCap.cap < low.score ? lowCap.cap : low.score;
+    return { id, owner, score, measured: true, readings: rs, caps: cs, weakest: lowCap && lowCap.cap < low.score ? `${lowCap.from} (${lowCap.why})` : `${low.from} (${low.of})` };
+  });
+  const scored = dimensions.filter((d) => d.score !== null);
+  const score = scored.length ? r1(scored.reduce((s, d) => s + Number(d.score), 0) / scored.length) : null;
+  const lowest = scored.length ? Math.min(...scored.map((d) => Number(d.score))) : null;
+  const ready = scored.length === dimensions.length && score !== null && score >= SCORECARD.mean && lowest !== null && lowest >= SCORECARD.min;
+  const below = scored.filter((d) => Number(d.score) < SCORECARD.mean).sort((a, b) => Number(a.score) - Number(b.score));
+  const notes = [
+    ...below.map((d) => msg("scorecard.weak", { dimension: d.id, score: Number(d.score), from: String(d.weakest), owner: d.owner })),
+    ...dimensions.filter((d) => !d.measured).map((d) => msg("scorecard.unmeasured", { dimension: d.id, owner: d.owner })),
+  ];
+  const verdict = msg("scorecard.verdict", { ready: ready ? 1 : 0, score: score ?? "", measured: scored.length, mean: SCORECARD.mean, min: SCORECARD.min });
+  return { score, outOf: 10, ready, measured: scored.length, of: dimensions.length, lowest, floor: { mean: SCORECARD.mean, min: SCORECARD.min }, dimensions, verdict, notes };
+}
+
+/** @param {ReturnType<typeof scorecard>} r */
+export function scorecardMarkdown(r) {
+  const L = [`# ${r.verdict.en}`, "", r.verdict.bn, "", "| Dimension | Score | Weakest reading |", "|---|---|---|"];
+  for (const d of r.dimensions) L.push(`| ${d.id} | ${d.score === null ? "not measured" : `${d.score}/10`} | ${d.weakest ?? "no reading in this film"} |`);
+  if (r.notes.length) { L.push("", "## What keeps it below 8"); for (const n of r.notes) L.push(`- ${n.en}`, `  - ${n.bn}`); }
+  L.push("", "Each dimension takes its weakest reading; a count turned into a score is marked as a house rule. Nothing here is guessed: an absent reading is \"not measured\".");
   return L.join("\n") + "\n";
 }
