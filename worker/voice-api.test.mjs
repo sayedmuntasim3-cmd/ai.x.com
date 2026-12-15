@@ -258,6 +258,12 @@ test("other paths are not handled here", async () => {
   assert.equal(await handleVoice(new Request(url), { FILMS: fakeBucket(), STUDIO_TOKEN: "t" }, url), null);
 });
 
+test("a slug or file-name topic becomes the event's name (the Champlain film headlined \"07\")", () => {
+  assert.equal(/** @type {any} */ (checkVoiceRequest({ fileName: "07-champlain-towers-surfside.mp3", bytes: 5e6 })).value.topic, "Champlain Towers Surfside");
+  assert.equal(/** @type {any} */ (checkVoiceRequest({ fileName: "a.mp3", bytes: 5e6, topic: "07-champlain-towers-surfside" })).value.topic, "Champlain Towers Surfside");
+  assert.equal(/** @type {any} */ (checkVoiceRequest({ fileName: "a.mp3", bytes: 5e6, topic: "Hyatt Regency walkway collapse, Kansas City, 1981" })).value.topic, "Hyatt Regency walkway collapse, Kansas City, 1981");
+});
+
 test("no topic typed: the file name is the topic, unless it is a generic name", () => {
   assert.equal(/** @type {any} */ (checkVoiceRequest({ fileName: "Ramesh Babu - From Barber to Rolls-Royce.mp3", bytes: 5e6 })).value.topic, "Ramesh Babu - From Barber to Rolls-Royce");
   assert.equal(/** @type {any} */ (checkVoiceRequest({ fileName: "My narration.webm", bytes: 5e6 })).value.topic, "");
