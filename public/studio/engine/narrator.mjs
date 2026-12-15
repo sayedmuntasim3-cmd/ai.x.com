@@ -40,6 +40,53 @@ export const ZUPONA_NARRATOR = Object.freeze({
 });
 
 /**
+ * The studio's own female narrator (owner, 15 Dec 2026: "the platform's own voice, built by us").
+ * Not a stock voice and not an imitation of any real person or company voice: a designed point in
+ * Kokoro's licensed style space. A Kokoro style is 256 numbers; the first 128 drive the decoder
+ * (timbre: the colour of the voice), the last 128 drive the prosody predictor (rhythm, pitch movement,
+ * length of sounds). The two halves are blended separately, so the voice can carry one blend's colour
+ * and another's calm, measured documentary rhythm. render/kokoro_tts.py joins the halves.
+ * Same engine, files and licence as ZUPONA_NARRATOR: no new system, no new dependency.
+ */
+export const ZUPONA_NARRATOR_F1 = Object.freeze({
+  id: "zupona-narrator-f1",
+  name: "Zupona Narrator (female)",
+  engine: ZUPONA_NARRATOR.engine,
+  license: ZUPONA_NARRATOR.license,
+  versions: ZUPONA_NARRATOR.versions,
+  phonemes: ZUPONA_NARRATOR.phonemes,
+  /** Timbre blend (style dims 0-127): a warm, clear American female colour. */
+  voice: Object.freeze([["af_heart", 0.55], ["af_bella", 0.3], ["af_sarah", 0.15]]),
+  /** Prosody blend (style dims 128-255): the calmer, measured read of a documentary narrator. */
+  prosody: Object.freeze([["af_heart", 0.6], ["bf_emma", 0.4]]),
+  /** Kokoro's rate factor is multiplied by this: measured 15 Dec 2026, 161.6 wpm at 1.0 on the 145-word bench paragraph, so 0.92 brings the read near 150 (the 140-160 band). */
+  speedScale: 0.92,
+  files: ZUPONA_NARRATOR.files,
+});
+
+/** Every narrator the studio can voice a film with; the first is the default. */
+export const NARRATORS = Object.freeze({ [ZUPONA_NARRATOR.id]: ZUPONA_NARRATOR, [ZUPONA_NARRATOR_F1.id]: ZUPONA_NARRATOR_F1 });
+
+/**
+ * A narrator by id; no id is the default (ZUPONA_NARRATOR); an unknown id is null, never a guess.
+ * @param {string | undefined | null} id
+ */
+export function getNarrator(id) {
+  if (id === undefined || id === null || id === "") return ZUPONA_NARRATOR;
+  return Object.hasOwn(NARRATORS, id) ? NARRATORS[/** @type {keyof typeof NARRATORS} */ (id)] : null;
+}
+
+/**
+ * What the voice worker needs to make this narrator: timbre blend, optional prosody blend, rate.
+ * @param {{ voice: readonly (readonly [string, number])[], prosody?: readonly (readonly [string, number])[], speedScale?: number }} narrator
+ * @param {number} speed the preset's (or the clause's) rate
+ */
+export function voiceFor(narrator, speed) {
+  const scale = narrator.speedScale ?? 1;
+  return { voice: narrator.voice.map(([v, w]) => [v, w]), ...(narrator.prosody ? { prosody: narrator.prosody.map(([v, w]) => [v, w]) } : {}), speed: Math.round(speed * scale * 1000) / 1000, scale };
+}
+
+/**
  * Delivery presets: one narrator, controlled variations. Speed is Kokoro's rate factor; pauses
  * are seconds of silence after a sentence. Calibrated so "cinematic" lands inside the en-US
  * band of 140-160 spoken words a minute (engine/src/versions.mjs) with its pauses included.

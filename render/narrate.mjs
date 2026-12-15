@@ -4,7 +4,8 @@
  * writes, so render-film.mjs uses them unchanged; scenes that already have a take are kept.
  *
  *   node render/narrate.mjs (--run <folder> | --api <site> --id <film id> | --text "...") --out narration/
- *        [--preset cinematic|historical|science|nature|investigative|islamic-calm] [--models <dir>] [--python python3]
+ *        [--preset cinematic|historical|science|nature|investigative|islamic-calm] [--narrator zupona-narrator-1|zupona-narrator-f1]
+ *        [--models <dir>] [--python python3]
  *        [--workers 4] [--no-master] [--ffmpeg ffmpeg]
  *
  * The read is the documentary read (engine/src/narrator.mjs): a breath at every comma, a longer one
@@ -24,7 +25,7 @@ import { cpus, homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
-import { DELIVERY_PRESETS, ZUPONA_NARRATOR, getPreset, narrationCheck, planNarration, presetFor, sentenceAlignment } from "../engine/src/narrator.mjs";
+import { DELIVERY_PRESETS, NARRATORS, ZUPONA_NARRATOR, getNarrator, getPreset, narrationCheck, planNarration, presetFor, sentenceAlignment, voiceFor } from "../engine/src/narrator.mjs";
 import { getVersion } from "../engine/src/versions.mjs";
 import { msg } from "../engine/src/messages.mjs";
 import { VOICE_MASTER, masterVoice } from "./narration-master.mjs";
@@ -133,21 +134,27 @@ export function defaultWorkers() {
  * Narrate every scene that has no take yet, master each take, and write the report.
  * A worker that holds several voice workers (`size > 1`, from kokoroPool) voices scenes side by side;
  * a single worker is fed one job at a time, in order, because its stdin/stdout is one conversation.
- * @param {{ lines: { scene: string, text: string }[], outDir: string, versionId?: string, contentType?: string, preset?: string, lexicon?: { term: string, say: string }[], chapterStarts?: string[], worker: { speak: (job: object) => Promise<any>, close: () => void, size?: number }, master?: boolean, ffmpeg?: string, log?: (l: string) => void }} o
+ * `narrator` is a NARRATORS id (engine/src/narrator.mjs); none is the default narrator, an unknown one blocks with the reason.
+ * @param {{ lines: { scene: string, text: string }[], outDir: string, versionId?: string, contentType?: string, preset?: string, narrator?: string, lexicon?: { term: string, say: string }[], chapterStarts?: string[], worker: { speak: (job: object) => Promise<any>, close: () => void, size?: number }, master?: boolean, ffmpeg?: string, log?: (l: string) => void }} o
  */
 export async function narrate(o) {
   const log = o.log ?? (() => {});
   const preset = getPreset(o.preset) ?? presetFor({ contentType: o.contentType });
-  const plan = planNarration({ lines: o.lines, versionId: o.versionId, contentType: o.contentType, preset, lexicon: o.lexicon, chapterStarts: o.chapterStarts });
+  const voice = getNarrator(o.narrator);
+  const plan = voice
+    ? planNarration({ lines: o.lines, versionId: o.versionId, contentType: o.contentType, preset, lexicon: o.lexicon, chapterStarts: o.chapterStarts })
+    : { ok: false, blocked: msg("narrator.unknown", { id: String(o.narrator), known: Object.keys(NARRATORS).join(", ") }), preset, jobs: [], refused: [] };
+  const who = voice ?? ZUPONA_NARRATOR;
   mkdirSync(o.outDir, { recursive: true });
-  const report = { narrator: { id: ZUPONA_NARRATOR.id, engine: ZUPONA_NARRATOR.engine, license: ZUPONA_NARRATOR.license, voice: ZUPONA_NARRATOR.voice }, preset: plan.preset, master: o.master === false ? null : { chain: "documentary-read-v1", targetLufs: VOICE_MASTER.targetLufs, ceilingDbtp: VOICE_MASTER.ceilingDbtp }, blocked: plan.blocked, refused: plan.refused, recorded: 0, mastered: 0, unmastered: /** @type {string[]} */ ([]), kept: 0, failed: /** @type {{ scene: string, error: string }[]} */ ([]), takes: /** @type {{ scene: string, seconds: number, words: number, peak: number, lufs: number | null, cpu?: number }[]} */ ([]), check: /** @type {ReturnType<typeof narrationCheck> | null} */ (null), captions: "sentence edges measured, words spread inside a sentence" };
+  const report = { narrator: { id: voice ? who.id : String(o.narrator), engine: who.engine, license: who.license, voice: who.voice, ...("prosody" in who ? { prosody: who.prosody } : {}) }, preset: plan.preset, master: o.master === false ? null : { chain: "documentary-read-v1", targetLufs: VOICE_MASTER.targetLufs, ceilingDbtp: VOICE_MASTER.ceilingDbtp }, blocked: plan.blocked, refused: plan.refused, recorded: 0, mastered: 0, unmastered: /** @type {string[]} */ ([]), kept: 0, failed: /** @type {{ scene: string, error: string }[]} */ ([]), takes: /** @type {{ scene: string, seconds: number, words: number, peak: number, lufs: number | null, cpu?: number }[]} */ ([]), check: /** @type {ReturnType<typeof narrationCheck> | null} */ (null), captions: "sentence edges measured, words spread inside a sentence" };
   if (!plan.ok) { o.worker.close(); writeFileSync(join(o.outDir, "narration-report.json"), JSON.stringify(report, null, 1)); return report; }
   try {
     /** @param {import("../engine/src/narrator.mjs").NarrationJob} job */
     const takeOne = async (job) => {
       if (["mp3", "wav", "m4a", "aac", "ogg", "flac"].some((ext) => existsSync(join(o.outDir, `${job.scene}.${ext}`)))) { report.kept += 1; return; }
       const out = join(o.outDir, `${job.scene}.wav`);
-      const r = await o.worker.speak({ out, voice: ZUPONA_NARRATOR.voice, speed: plan.preset.speed, lang: ZUPONA_NARRATOR.phonemes, sentences: job.sentences.map((s) => ({ text: s.said, pauseAfter: s.pauseAfter, clauses: s.clauses.map((c) => ({ text: c.said, speed: c.speed, pauseAfter: c.pauseAfter })) })) });
+      const v = voiceFor(who, plan.preset.speed);
+      const r = await o.worker.speak({ out, voice: v.voice, ...(v.prosody ? { prosody: v.prosody } : {}), speed: v.speed, lang: who.phonemes, sentences: job.sentences.map((s) => ({ text: s.said, pauseAfter: s.pauseAfter, clauses: s.clauses.map((c) => ({ text: c.said, speed: Math.round(c.speed * v.scale * 1000) / 1000, pauseAfter: c.pauseAfter })) })) });
       if (r.error) { report.failed.push({ scene: job.scene, error: r.error }); return; }
       // The take as the voice made it is mastered in place; a take that cannot be measured is kept
       // untouched and named in the report, never gain-guessed.
@@ -181,8 +188,8 @@ export async function narrate(o) {
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const args = /** @type {Record<string, string>} */ ({});
   for (let i = 2; i < process.argv.length; i += 2) args[process.argv[i].replace(/^--/, "")] = process.argv[i + 1];
-  if (!args.out || !(args.run || (args.api && args.id) || args.text) || (args.preset && !getPreset(args.preset))) {
-    console.error(`Usage: node render/narrate.mjs (--run <folder> | --api <site> --id <film id> | --text "...") --out narration/ [--preset ${Object.keys(DELIVERY_PRESETS).join("|")}] [--models <dir>] [--python python3] [--workers 4] [--no-master]`);
+  if (!args.out || !(args.run || (args.api && args.id) || args.text) || (args.preset && !getPreset(args.preset)) || (args.narrator && !getNarrator(args.narrator))) {
+    console.error(`Usage: node render/narrate.mjs (--run <folder> | --api <site> --id <film id> | --text "...") --out narration/ [--preset ${Object.keys(DELIVERY_PRESETS).join("|")}] [--narrator ${Object.keys(NARRATORS).join("|")}] [--models <dir>] [--python python3] [--workers 4] [--no-master]`);
     process.exit(2);
   }
   const files = await modelFiles(args.models ?? process.env.KOKORO_DIR ?? join(homedir(), ".cache", "zupona", "kokoro"));
@@ -220,7 +227,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const workers = args.workers ? Math.max(1, Math.min(8, Number(args.workers) || 1)) : defaultWorkers();
   const pool = kokoroPool({ python: args.python ?? "python3", model: /** @type {string} */ (files.model), voices: /** @type {string} */ (files.voices), workers });
   if (workers > 1) console.log(`narrator: ${workers} voice workers in parallel`);
-  const r = await narrate({ lines, outDir: args.out, versionId: film.versionId ?? "en-US", contentType: film.contentType ?? "documentary", preset: args.preset ?? film.voicePreset, lexicon, chapterStarts, worker: pool, master: !process.argv.includes("--no-master"), ffmpeg: args.ffmpeg, log: (l) => console.log(l) });
+  const r = await narrate({ lines, outDir: args.out, versionId: film.versionId ?? "en-US", contentType: film.contentType ?? "documentary", preset: args.preset ?? film.voicePreset, narrator: args.narrator || film.narrator || process.env.ZUPONA_NARRATOR || undefined, lexicon, chapterStarts, worker: pool, master: !process.argv.includes("--no-master"), ffmpeg: args.ffmpeg, log: (l) => console.log(l) });
   if (r.blocked) { console.error(r.blocked.en); process.exit(1); }
   for (const x of r.refused) console.warn(`${x.scene}: ${x.reason.en}`);
   console.log(JSON.stringify({ preset: r.preset.id, recorded: r.recorded, mastered: r.mastered, unmastered: r.unmastered.length, kept: r.kept, failed: r.failed, refused: r.refused.length, check: r.check, unresolved }, null, 1));

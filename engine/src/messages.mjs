@@ -72,6 +72,7 @@ export const MESSAGES = Object.freeze({
   "narrator.arabicLine": { en: () => "This line has Arabic text: the narrator does not read it (a Quran verse or Arabic quote needs a human recording).", bn: () => "এই লাইনে আরবি লেখা আছে: ন্যারেটর এটা পড়বে না (কুরআনের আয়াত বা আরবি উদ্ধৃতির জন্য মানুষের রেকর্ডিং লাগবে)।" },
   "narrator.pace": { en: (p) => `Narration pace ${p.wpm} words a minute is outside ${p.min}-${p.max}: choose another delivery preset.`, bn: (p) => `ন্যারেশনের গতি মিনিটে ${p.wpm} শব্দ, ${p.min}-${p.max} এর বাইরে: অন্য ডেলিভারি প্রিসেট বেছে নিন।` },
   "narrator.clipped": { en: (p) => `The narration clips (peak ${p.peak}): it must be made again.`, bn: (p) => `ন্যারেশন ক্লিপ করছে (পিক ${p.peak}): আবার বানাতে হবে।` },
+  "narrator.unknown": { en: (p) => `There is no narrator called ${p.id}: choose one of ${p.known}.`, bn: (p) => `${p.id} নামে কোনো ন্যারেটর নেই: এগুলোর একটা বেছে নিন: ${p.known}।` },
   "narrator.missingFile": { en: (p) => `The narrator's model file ${p.file} is missing or damaged (checksum): download it again.`, bn: (p) => `ন্যারেটরের মডেল ফাইল ${p.file} নেই বা নষ্ট (চেকসাম মেলেনি): আবার ডাউনলোড করুন।` },
   "plan.noAutoRender": { en: () => "GitHub is not connected: the film is not rendered automatically.", bn: () => "GitHub সংযুক্ত নেই: ফিল্ম নিজে থেকে রেন্ডার হবে না।" },
 
