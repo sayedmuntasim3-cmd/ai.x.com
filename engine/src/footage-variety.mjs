@@ -14,6 +14,7 @@
  * (`fillGraphic`), because the motion kit lives in render/.
  */
 import { stillMoves } from "./motion.mjs";
+import { eraOfYear, yearOfShot } from "./era.mjs";
 
 /**
  * The one repeat rule. `limit`: uses of one file in a film. `windowSeconds`: it may not return inside this, unless nothing else is free.
@@ -381,4 +382,48 @@ export function clipsLine(u) {
   const f = (/** @type {number | null} */ n, /** @type {string} */ unit = "") => (n === null ? "n/a" : `${n}${unit}`);
   const shots = u.movingShotShare === null || u.movingShotShare === undefined ? "" : ` (${u.movingShotShare}% of ${u.movingShots + u.stillShots} picture shots are moving footage)`;
   return `clips: moving ${f(u.movingPct, "%")} still ${f(u.stillPct, "%")} graphic ${f(u.graphicPct, "%")} of picture seconds${shots}, median clip ${f(u.medianClipSeconds, " s")}, ${f(u.cutsPerMinute)} picture changes/min`;
+}
+
+/**
+ * W8, no same-look runs: the look a viewer actually sees on one shot. A designed graphic is its template; a picture is
+ * still or moving under its grade (the era look of its own date, or the house grade). The plan's TYPE is not the
+ * picture: in a voice film a still often keeps the plan's "live-video" (docs/missions/proof/pr144: 15 of 19 shots
+ * typed live-video, 9 of them stills), so a run measured on the TYPE counts the plan, not the screen. The plan's TYPE
+ * is used only for a shot that carries nothing else. Null for black and for a shot that says nothing about its look.
+ * `gradeOf` lets the renderer pass its own grade decision (render/look.mjs lookForShot); the default reads the date.
+ * @param {any} v @param {{ gradeOf?: (v: any) => string | null | undefined }} [o]
+ * @returns {string | null}
+ */
+export function shotLook(v, o = {}) {
+  if (!v || v.type === "black") return null;
+  const drawn = v.type === "card" || (v.type === "clip" && (v.graphic || v.chart || v.map)) || (v.type !== "clip" && (v.graphic || v.chart || v.map || v.counter || v.kinetic || v.chapterTitle));
+  if (drawn) return `graphic · ${String(v.graphic?.template ?? (v.map ? "map" : v.chart ? "chart" : v.counter ? "counter" : v.chapterTitle ? "chapter" : v.shotType ?? "card"))}`;
+  if (v.url) {
+    const era = o.gradeOf ? o.gradeOf(v) : (() => { const year = yearOfShot(v); const e = year === null ? null : eraOfYear(year); return !e || e === "clean" ? "house" : e; })();
+    return `${v.still ? "still" : "moving"} · ${era || "house"}`;
+  }
+  return v.shotType ? String(v.shotType) : null;
+}
+
+/**
+ * Runs of one look in a row (W8): the longest, and the shots past `limit` in every run (the ones a different picture
+ * can break). The parts of one held picture (`contiguous`) are one picture to the viewer: they neither count nor break
+ * a run (as engine/src/visual-editor.mjs runExcess). A shot with no known look breaks the run.
+ * @param {any[]} video @param {{ limit?: number, gradeOf?: (v: any) => string | null | undefined }} [o]
+ */
+export function sameLookRuns(video, o = {}) {
+  const limit = o.limit ?? Infinity;
+  /** @type {string[]} */
+  const over = [];
+  let longest = 0, look = "", run = 0, previous = /** @type {string | null} */ (null), known = 0;
+  for (const v of video ?? []) {
+    if (v?.contiguous) continue;
+    const k = shotLook(v, o);
+    if (k) known += 1;
+    run = k && k === previous ? run + 1 : k ? 1 : 0;
+    previous = k;
+    if (k && run > longest) { longest = run; look = k; }
+    if (k && run > limit) over.push(String(v.id ?? ""));
+  }
+  return { longest, look, over, known };
 }

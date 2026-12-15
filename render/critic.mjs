@@ -23,7 +23,8 @@ import { msg } from "../engine/src/messages.mjs";
 import { MIN_FILLED } from "./picture-taste.mjs";
 import { filmLaws } from "./film-laws.mjs";
 import { placeholderTokens } from "../engine/src/claim-values.mjs";
-import { REPEAT_RULE } from "../engine/src/footage-variety.mjs";
+import { REPEAT_RULE, sameLookRuns } from "../engine/src/footage-variety.mjs";
+import { lookForShot } from "./look.mjs";
 import { METRICS, craftReport } from "../engine/src/craft-memory.mjs";
 import { practiceCheck, practiceMeasures } from "../engine/src/reference-bar.mjs";
 
@@ -319,17 +320,12 @@ export function critique(timeline, report = {}, evidence = {}) {
   }
 
   // --- variety: one look is not a film ----------------------------------
-  const typed = video.filter((/** @type {any} */ v) => v.shotType);
-  let typeRun = 0;
-  let typeRunOf = "";
-  let run = 0;
-  let previousType = "";
-  for (const v of typed) {
-    run = v.shotType === previousType ? run + 1 : 1;
-    previousType = String(v.shotType);
-    if (run > typeRun) { typeRun = run; typeRunOf = previousType; }
-  }
-  if (typed.length >= video.length * 0.6 && typeRun > STANDARD.shotTypeRun) {
+  // W8: measured on the look on screen (still or moving under its grade, or the graphic's template), not on the plan's
+  // TYPE: a voice film's stills keep the plan's "live-video", so the TYPE run counted the plan (engine/src/footage-variety.mjs shotLook).
+  const looks = sameLookRuns(video, { gradeOf: (v) => lookForShot(v, null).era });
+  const typeRun = looks.longest;
+  const typeRunOf = looks.look;
+  if (looks.known >= video.length * 0.6 && typeRun > STANDARD.shotTypeRun) {
     add({ ...msg("critic.variety", { count: typeRun, type: typeRunOf, max: STANDARD.shotTypeRun }), severity: typeRun > STANDARD.shotTypeRunBlock ? "block" : "warn", value: typeRun });
   }
 

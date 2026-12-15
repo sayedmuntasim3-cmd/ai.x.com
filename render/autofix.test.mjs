@@ -180,3 +180,10 @@ test("a black stretch names the picture shots over it, and a film with one non-s
   assert.deepEqual([...failingShots(report).entries()], [["S2", ["critic.black"]]]);
   assert.equal(shotLevelOnly([{ severity: "block", code: "critic.cues" }, { severity: "block", code: "critic.black" }]), false, "mixed blocks are not shot-level only");
 });
+
+test("W8: a same-look run is broken on the look the report measured, not on the plan's type", () => {
+  const shots = Array.from({ length: 8 }, (_, i) => ({ ...shot(i + 1, 0.9), shotType: i % 2 ? "photo-2.5D" : "live-video", look: "still · house" }));
+  const failing = failingShots({ shots, picture: { flicker: [], blurred: [], dark: [] } });
+  assert.deepEqual([...failing.keys()], ["C1-6", "C1-7", "C1-8"], "the shots past the run limit of 5");
+  assert.deepEqual(failing.get("C1-6"), ["critic.variety"]);
+});

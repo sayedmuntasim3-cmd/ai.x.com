@@ -12,6 +12,7 @@
  * dimensions means no score at all. Pure: no network, no disk.
  */
 import { filmRecipe } from "./film-recipe.mjs";
+import { sameLookRuns } from "./footage-variety.mjs";
 import { msg } from "./messages.mjs";
 import { scoreTitle } from "./packaging.mjs";
 
@@ -202,11 +203,12 @@ export function judgeFrames(o) {
       for (const s of pics) { const k = srcKey(s); if (k) uses.set(k, [...(uses.get(k) ?? []), s]); }
       const repeats = [...uses.values()].filter((l) => l.length > HOUSE.maxSourceUses).flatMap((l) => l.slice(HOUSE.maxSourceUses));
       const distinct = uses.size ? uses.size / pics.length : 1;
-      let run = 1, longest = 1;
-      for (let i = 1; i < shots.length; i += 1) { run = shots[i].shotType === shots[i - 1].shotType ? run + 1 : 1; longest = Math.max(longest, run); }
+      // W8: the run is of the look on screen (footage-variety.mjs shotLook), not of the plan's TYPE: two shots with no TYPE
+      // at all were one run before, and a voice film's stills keep the plan's "live-video".
+      const longest = Math.max(1, sameLookRuns(shots).longest);
       const avg = total / Math.max(1, shots.length);
       const score = (atLeast(distinct, 0.9) * 2 + (longest <= 8 ? 10 : clamp(10 - (longest - 8))) + rangeScore(avg, recipe.shot)) / 4;
-      add("variety", score, `${Math.round(distinct * 100)}% distinct pictures, longest same-kind run ${longest}, ${r1(avg)} s a shot`, `90% distinct, a shot of ${recipe.shot.lo}-${recipe.shot.hi} s`, recipe.shot.source,
+      add("variety", score, `${Math.round(distinct * 100)}% distinct pictures, longest same-look run ${longest}, ${r1(avg)} s a shot`, `90% distinct, a shot of ${recipe.shot.lo}-${recipe.shot.hi} s`, recipe.shot.source,
         repeats.length ? [order("variety", "repick", repeats.slice(0, 12), true, `A picture appears more than ${HOUSE.maxSourceUses} times; replace the repeats: ${repeats.slice(0, 12).map((s) => `${s.id} (${clock(s.start)})`).join(", ")}.`, `একই ছবি ${HOUSE.maxSourceUses} বারের বেশি এসেছে; পুনরাবৃত্তিগুলো বদলান: ${repeats.slice(0, 12).map((s) => `${s.id} (${clock(s.start)})`).join(", ")}।`)] : []);
     }
   }

@@ -276,3 +276,36 @@ test("heldStrong returns the strong pick itself, not heldFrom's wrapper (rerank 
   assert.equal(near?.s.pick.id, "p1", "near.s.pick is readable");
   assert.equal(heldStrong([], 12, { uses: () => 0, blocked: () => false }), undefined);
 });
+
+test("W8: a same-look run is measured on the picture on screen, not on the plan's TYPE", async () => {
+  const { sameLookRuns, shotLook } = await import("../src/footage-variety.mjs");
+  // The pr144 shape: the plan typed every shot live-video, but four of them are stills and two moving footage.
+  const planned = [
+    seg("S1-1", "a.jpg", 0, 3, { still: true, shotType: "live-video" }),
+    seg("S1-2", "b.webm", 3, 3, { shotType: "live-video" }),
+    seg("S2-1", "c.jpg", 6, 3, { still: true, shotType: "live-video" }),
+    seg("S2-2", "d.webm", 9, 3, { shotType: "live-video" }),
+    seg("S3-1", "e.jpg", 12, 3, { still: true, shotType: "live-video" }),
+    seg("S3-2", "f.jpg", 15, 3, { still: true, shotType: "live-video" }),
+  ];
+  const r = sameLookRuns(planned, { limit: 1 });
+  assert.equal(r.longest, 2, "still, moving, still, moving, still, still: the longest look on screen is the last two stills");
+  assert.equal(r.look, "still · house");
+  assert.deepEqual(r.over, ["S3-2"]);
+  // Three stills in a row, the same grade: one look. A sepia picture between them is another look.
+  const flat = [seg("A", "a.jpg", 0, 3, { still: true }), seg("B", "b.jpg", 3, 3, { still: true }), seg("C", "c.jpg", 6, 3, { still: true })];
+  assert.equal(sameLookRuns(flat).longest, 3);
+  assert.equal(sameLookRuns([flat[0], seg("Old", "o.jpg", 3, 3, { still: true, year: 1929 }), flat[2]]).longest, 1);
+  // The renderer's own grade decision can be passed in.
+  assert.equal(shotLook(flat[0], { gradeOf: () => "faded" }), "still · faded");
+  // A designed card is its template; a picture with kinetic words over it is still a picture; black breaks a run.
+  assert.equal(shotLook({ type: "card", text: "1929", shotType: "kinetic-type" }), "graphic · kinetic-type");
+  assert.equal(shotLook(seg("K", "k.jpg", 0, 3, { still: true, kinetic: true })), "still · house");
+  assert.equal(shotLook({ type: "black" }), null);
+  assert.equal(sameLookRuns([flat[0], { id: "dip", type: "black" }, flat[1]]).longest, 1);
+  // The parts of one held picture neither count nor break a run; a shot that says nothing breaks it.
+  assert.equal(sameLookRuns([flat[0], { ...flat[0], id: "A.2", contiguous: true }, flat[1]]).longest, 2);
+  assert.equal(sameLookRuns([flat[0], { id: "?", start: 3, end: 6 }, flat[1]]).longest, 1);
+  // A shot that carries only the plan's TYPE (no picture yet) is measured on that TYPE.
+  assert.equal(sameLookRuns([{ shotType: "document" }, { shotType: "document" }]).longest, 2);
+});

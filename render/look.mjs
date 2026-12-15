@@ -193,15 +193,22 @@ export function exposureFilter(fix) {
 
 /**
  * The jumps left between neighbouring pictures after their corrections, in shot order. `fixes` are the renderer's own
- * records (`{ id, at, luma, brightness }`, luma 0-255); a fix with no reading is skipped, never guessed.
+ * records (`{ id, at, luma, brightness }`, luma 0-255, `at` the shot's place in the film); a fix with no reading is
+ * skipped, never guessed. Only a real cut is measured: when both records carry `at`, they must be next to each other in
+ * the film, so a card, a black dip or an unmeasured shot between two pictures is not read as a jump between them (W8).
+ * A shot read twice (a part drawn again, a spare that took its place) counts once, with its last reading.
  * @param {{ id: string, at?: number, luma?: number | null, brightness?: number }[]} fixes
  */
 export function exposureJumps(fixes) {
-  const list = (fixes ?? []).filter((f) => Number.isFinite(f.luma)).sort((a, b) => Number(a.at ?? 0) - Number(b.at ?? 0));
+  /** @type {Map<string, any>} */
+  const last = new Map();
+  for (const f of fixes ?? []) if (f && Number.isFinite(f.luma)) last.set(Number.isFinite(f.at) ? `@${f.at}` : `#${f.id}`, f);
+  const list = [...last.values()].sort((a, b) => Number(a.at ?? 0) - Number(b.at ?? 0));
   /** @type {{ before: string, after: string, jump: number }[]} */
   const jumps = [];
   for (let i = 1; i < list.length; i += 1) {
     const a = list[i - 1], b = list[i];
+    if (Number.isFinite(a.at) && Number.isFinite(b.at) && Number(b.at) - Number(a.at) !== 1) continue;
     const jump = Math.abs(Math.round((Number(b.luma) + (Number(b.brightness) || 0) * 255) - (Number(a.luma) + (Number(a.brightness) || 0) * 255)));
     if (jump >= EXPOSURE.jump) jumps.push({ before: String(a.id), after: String(b.id), jump });
   }
