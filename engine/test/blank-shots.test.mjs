@@ -112,6 +112,7 @@ test("the pack's own mechanism drawing is placed at most twice and 60 s apart (H
   repairEmptyShots(video, { bad: new Set(), noReturns: true, extra: [], captions, mech: { preset: "hanger-rod-double", words: ["rods", "walkway"] } });
   const m = video.filter((v) => v.graphic?.template === "mechanism");
   assert.ok(m.length >= 1 && m.length <= 2, `drawn ${m.length} times`);
+  assert.ok(m.every((v) => v.mechFill === true), "a repair's drawing is marked as a stand-in, so the repeat cap holds it (a planned one is not)");
   for (let i = 1; i < m.length; i += 1) assert.ok(m[i].start - m[i - 1].start >= 60);
 });
 

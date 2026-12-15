@@ -20,12 +20,33 @@ test("designFill turns plain cards into graphics and leaves the rest", () => {
   assert.ok(video[0].graphic && isPlainCard(video[1]) && !isPlainCard(video[0]));
 });
 
-import { capMechanisms } from "./design-fill.mjs";
-test("one mechanism drawing shows at most twice, 60 s apart; the shots over the cap become empty slots", () => {
-  const mk = (i, at) => ({ id: `M${i}`, type: "card", shotType: "diagram", graphic: { template: "mechanism", preset: "hanger-rod-double" }, start: at, end: at + 5, text: "x" });
+import { capMechanisms, isFillMechanism } from "./design-fill.mjs";
+test("a FILL's mechanism drawing shows at most twice, 60 s apart; the shots over the cap become empty slots", () => {
+  const mk = (i, at) => ({ id: `M${i}`, type: "card", shotType: "diagram", mechFill: true, graphic: { template: "mechanism", preset: "hanger-rod-double" }, start: at, end: at + 5, text: "x" });
   const video = [mk(0, 0), mk(1, 30), mk(2, 70), mk(3, 100), mk(4, 150), mk(5, 200)];
   const r = capMechanisms(video);
   assert.equal(r.uses["hanger-rod-double"], 2);
   assert.deepEqual(r.demoted.map((d) => d.id), ["M1", "M3", "M4", "M5"], "M1 is only 30 s after M0; M2 is the second use; the rest are over the cap");
   assert.ok(video[1].type === "card" && !video[1].graphic && video[1].text === "");
+});
+
+test("W9: the plan's designed mechanism cards are the explanation: the repeat cap keeps them and still holds the fills", () => {
+  const card = (id, at, extra = {}) => ({ id, type: "card", shotType: "diagram", graphic: { template: "mechanism", preset: "tank-fatigue" }, start: at, end: at + 5, text: "x", ...extra });
+  // Boston's plan: six designed tank-fatigue cards (one per run of mechanism talk), the last two only 12 s apart.
+  const designed = [card("D0", 20), card("D1", 75), card("D2", 110), card("D3", 160), card("D4", 230), card("D5", 242)];
+  const fills = [card("F0", 300, { designFill: true }), card("F1", 400, { mechFill: true }), card("F2", 500, { varied: "graphic" })];
+  const video = [...designed, ...fills];
+  const r = capMechanisms(video);
+  assert.deepEqual(r.demoted.map((d) => d.id), ["D5", "F0", "F1", "F2"], "D5 plays 12 s after D4 (back to back); every fill finds the drawing already shown twice");
+  assert.deepEqual(r.kept, { designed: 5, fill: 0 });
+  assert.equal(r.uses["tank-fatigue"], 5);
+  for (const v of video.filter((x) => ["D0", "D1", "D2", "D3", "D4"].includes(x.id))) assert.equal(v.graphic?.template, "mechanism", `${v.id} keeps its drawing`);
+  const f = video.find((x) => x.id === "F1");
+  assert.ok(!f.graphic && !f.mechFill && f.shotType === "live-video" && f.url === null, "a dropped fill is an empty slot again");
+  // A film whose plan has one drawing: a fill may add a second, 60 s away from it, and no third.
+  const thin = [card("D0", 30), card("F0", 60, { mechFill: true }), card("F1", 120, { designFill: true }), card("F2", 300, { varied: "graphic" })];
+  const t = capMechanisms(thin);
+  assert.deepEqual(t.demoted.map((d) => d.id), ["F0", "F2"], "F0 is 30 s from the designed card; F1 is the second use; F2 is over the cap");
+  assert.deepEqual(t.kept, { designed: 1, fill: 1 });
+  assert.ok(isFillMechanism({ designFill: true }) && isFillMechanism({ mechFill: true }) && isFillMechanism({ varied: "graphic" }) && !isFillMechanism({ graphic: {} }));
 });

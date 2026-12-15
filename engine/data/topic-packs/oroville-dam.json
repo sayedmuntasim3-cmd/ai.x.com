@@ -1940,8 +1940,8 @@
     "lat": 39.5139,
     "lon": -121.5578
   },
-  "mechPreset": "overtopping",
-  "threeDPreset": "overtopping",
+  "mechPreset": "spillway-headcut",
+  "threeDPreset": "spillway-headcut",
   "shotScript": {
     "topic": "oroville-dam",
     "title": "The Oroville Dam spillways",

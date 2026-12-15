@@ -193,7 +193,7 @@ const designed = (v) => Boolean(v.counter || v.map || v.chart || v.graphic || v.
  *      clip or another framing of the still (`reframe`), never the same frame. `windowRepeats` carries the 60 s number before and after.
  * A shot nothing can help (no picture known at all, or only the one it already shows) is listed in `unresolved`; nothing here lowers a gate.
  * @param {any[]} video the segments (type clip/card/black, url, start, end, frames ...)
- * @param {{ fps?: number, captions?: { start: number, end: number, text: string }[], byShot?: Map<string, Pick[]>, pool?: Pick[], durations?: Map<string, number>, fillGraphic?: ((text: string, seg: any) => { template: string, data: any } | null) | null, motionProfile?: import("./motion.mjs").MotionProfile, motionLevel?: import("./motion.mjs").MotionLevel, rule?: typeof REPEAT_RULE }} [o]
+ * @param {{ fps?: number, captions?: { start: number, end: number, text: string }[], byShot?: Map<string, Pick[]>, pool?: Pick[], durations?: Map<string, number>, fillGraphic?: ((text: string, seg: any) => { template: string, data: any, preset?: string } | null) | null, motionProfile?: import("./motion.mjs").MotionProfile, motionLevel?: import("./motion.mjs").MotionLevel, rule?: typeof REPEAT_RULE }} [o]
  */
 export function enforceVariety(video, o = {}) {
   const fps = o.fps ?? 30;
@@ -316,7 +316,7 @@ export function enforceVariety(video, o = {}) {
     if (!pick && o.fillGraphic && graphics < graphicCap && seconds <= 6 && !designed(v) && !(last && last.type === "card")) {
       const g = o.fillGraphic(sayAt(Number(v.start), Number(v.end)), v);
       if (g) {
-        v.type = "card"; v.url = null; v.sourcePageUrl = null; v.licence = null; v.motion = "none"; v.text = ""; v.graphic = { template: g.template, data: g.data };
+        v.type = "card"; v.url = null; v.sourcePageUrl = null; v.licence = null; v.motion = "none"; v.text = ""; v.graphic = { template: g.template, data: g.data, ...(g.preset ? { preset: g.preset } : {}) };
         delete v.still; delete v.move; delete v.relevance; delete v.held; delete v.sourceIn; delete v.speed; v.varied = "graphic";
         graphics += 1; report.replaced.graphic += 1; report.changes.push({ id: String(v.id), from: url, to: null, how: "graphic" });
         last = v;

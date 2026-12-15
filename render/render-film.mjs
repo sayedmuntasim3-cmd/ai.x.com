@@ -744,8 +744,9 @@ export async function guardTimeline(t, o) {
   // Cards are for a number or a quote: more than 15% plain text cards is a defect that blocks release (bossism masterGate: CARD SHARE).
   // D3: a shot no picture fits is drawn from its own words (timeline, date stamp, mechanism, number, report page) before it is counted as a text card.
   const drawn = designFill(t.video, { captions: t.captions });
-  // A mechanism drawing shows at most twice, 60 s apart; the shots over the cap become empty slots and get another picture or a card of their words.
-  { const cap = capMechanisms(t.video); if (cap.demoted.length) { repairEmptyShots(t.video, repairOpts); log(`Mechanisms: ${cap.demoted.length} repeat(s) of a drawing given another picture (${[...new Set(cap.demoted.map((d) => d.preset))].join(", ")}); uses now ${JSON.stringify(cap.uses)}.`); /** @type {any} */ (sum).mechanismRepeatsReplaced = cap.demoted.length; } }
+  // The repeat cap holds the stand-ins (a fill's drawing at most twice, 60 s apart); the plan's designed mechanism cards are the explanation and
+  // stay, unless the same drawing ran under 20 s before. A dropped shot becomes an empty slot and gets another picture or a card of its words.
+  { const cap = capMechanisms(t.video); /** @type {any} */ (sum).mechanismCards = cap.kept; if (cap.demoted.length) { repairEmptyShots(t.video, repairOpts); log(`Mechanisms: ${cap.demoted.length} repeat(s) of a drawing given another picture (${[...new Set(cap.demoted.map((d) => d.preset))].join(", ")}); ${cap.kept.designed} designed + ${cap.kept.fill} fill card(s) kept, uses now ${JSON.stringify(cap.uses)}.`); /** @type {any} */ (sum).mechanismRepeatsReplaced = cap.demoted.length; } }
   if (drawn.designed.length) log(`Design fill: ${drawn.designed.length} text card(s) became designed graphics (${[...new Set(drawn.designed.map((d) => d.template))].join(", ")}).`);
   /** @type {any} */ (sum).designFilled = drawn.designed.length;
   // A beat with no picture of its own holds the picture just before it in a new framing and move, before it becomes a typed sentence.
