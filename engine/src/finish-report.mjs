@@ -61,7 +61,8 @@ export function finishReport(timeline) {
   let graded = 0;
   for (const v of video) {
     if (!v) continue;
-    if (v.type === "card" || hasGraphic(v)) { eras.graphics += 1; continue; }
+    // A picture with kinetic words laid over it is still a picture and still graded; only a clip the graphic itself draws counts as graphics (W8).
+    if (v.type === "card" || (v.type !== "clip" && hasGraphic(v)) || (v.type === "clip" && (v.graphic || v.chart || v.map))) { eras.graphics += 1; continue; }
     const year = yearOfShot(v);
     const era = year === null ? null : eraOfYear(year);
     if (era && era !== "clean" && year !== null) { eras[/** @type {keyof typeof eras} */ (era)] += 1; dated.push({ id: String(v.id ?? ""), year, era }); }

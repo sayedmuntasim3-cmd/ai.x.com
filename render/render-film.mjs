@@ -809,6 +809,8 @@ export async function renderFilm(o) {
   // down; nothing is drawn. The parts and the join then read this file as their canonical timeline, so the saved
   // out/*.timeline.json, the critic and the frames cannot describe different films (PR #335, Hyatt run 47777311874:
   // 116 cards in the saved timeline for pictures the parts had already fixed).
+  // The saved plan carries the same still moves and impact shakes the drawing step gives, so the judge and the critic read the film that is drawn (W8).
+  if (o.planFile) { const m = ensureStillMoves(t.video, { fps: t.fps }); t.video.splice(0, t.video.length, ...m.video); const k = shakeOnImpacts(t.video, t.sfx ?? []); t.video.splice(0, t.video.length, ...k.video); }
   if (o.planFile) {
     mkdirSync(dirname(resolve(o.planFile)), { recursive: true });
     writeFileSync(o.planFile, JSON.stringify(t));

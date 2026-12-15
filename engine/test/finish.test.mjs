@@ -207,6 +207,21 @@ test("a graced film with nothing wrong passes the card", () => {
   assert.ok(card.cards.animated >= 1);
 });
 
+test("a picture with a kinetic line laid over it still counts as graded; a clip the graphic draws does not", () => {
+  const card = finishReport({
+    durationSeconds: 60,
+    video: [
+      { id: "a", type: "clip", start: 0, end: 6, still: true, move: { kind: "push", amount: 0.05 } },
+      { id: "b", type: "clip", start: 6, end: 12, still: true, move: { kind: "pan", amount: 0.05 }, kinetic: { text: "1889" } },
+      { id: "c", type: "clip", start: 12, end: 18, graphic: { kind: "mechanism" } },
+    ],
+  });
+  assert.equal(card.grade.pictures, 3);
+  assert.equal(card.grade.graded, 2);
+  assert.equal(card.grade.eras.graphics, 1);
+  assert.ok(card.findings.some((f) => f.code === "finish.ungraded"));
+});
+
 test("a Short's crop follows its shots, and its captions are covered", () => {
   const track = subjectTrack([
     { start: 10, end: 14, focus: "left" },
