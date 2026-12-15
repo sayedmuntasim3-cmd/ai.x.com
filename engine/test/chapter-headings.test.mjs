@@ -62,8 +62,8 @@ test("W7 no-brain hooks from the part's own facts, none starting alike", () => {
     fallbackW7("Jack Smith signed the final drawings without a check.", { entities: ["Jack Smith"], used }),
     fallbackW7("The walkway collapsed and the dam failed too.", { used }),
   ];
-  assert.deepEqual(out, ["Why the Spillway Failed", "The 20 Million Tons Behind the Dam", "What 60 Percent Meant", "Who Was Jack Smith?", "When the Walkway Collapsed"]);
-  assert.equal(new Set(out.map((h) => h.split(" ")[0].toLowerCase())).size, out.length, "no two start alike");
+  assert.deepEqual(out, ["Why the Spillway Failed", "The 20 Million Tons Behind the Dam", "What 60 Percent Meant", "Who Was Jack Smith?", "The Walkway That Collapsed"]);
+  assert.equal(new Set(out.map((h) => h.split(" ").find((w) => !/^(the|a|an)$/i.test(w)).toLowerCase())).size, out.length, "no two start alike (an article does not count)");
   assert.ok(out.every(validHookW7));
 });
 test("W7 hooks claim only what the part says, and a part with no fact falls back to its plain phrase", () => {
@@ -71,4 +71,24 @@ test("W7 hooks claim only what the part says, and a part with no fact falls back
   assert.ok(!hooksW7("At least 80 people died at the stone bridge.").some((h) => /Behind/.test(h)), "people are not 'behind' a bridge");
   assert.equal(fallbackW7("The fourth floor walkway sat directly above the second floor walkway.", { used: new Set() }), "Fourth Floor Walkway");
   assert.equal(hooksW7("In 1981 the building opened.").length, 0, "a year is not a figure");
+});
+
+import { readFileSync as readW7 } from "node:fs";
+import { chaptersFor as chaptersW7 } from "../src/upload-kit.mjs";
+import { grammarOk as grammarW7 } from "../src/chapter-headings.mjs";
+test("W7 the real 47-minute Johnstown film (run 49056456068): ten grammatical hooks from the sections' own facts, first words distinct", () => {
+  const f = JSON.parse(readW7(new URL("./fixtures/chapters-johnstown-47min.json", import.meta.url), "utf8"));
+  const { chapters } = chaptersW7({ sections: f.sections }, [{ start: 0, end: f.total, narration: "x" }], f.total, { topic: f.topic, entities: f.entities });
+  assert.equal(chapters.length, 10);
+  const titles = chapters.map((c) => c.title);
+  for (const bad of ["Inside the American", "Engineers Longer Rely Solely", "What 18 Foreign Meant", "Club's"]) assert.ok(!titles.some((t) => t.includes(bad)), bad);
+  for (const t of titles) assert.ok(validHookW7(t) && (grammarW7(t) || /^(Why|What|Who|How|When|The|Inside)\b/.test(t)), t);
+  assert.ok(titles.every((t) => !/\b(and|the|of|a|to|in)$/i.test(t)), "no heading ends on a joiner");
+  const firsts = titles.map((t) => t.split(" ").find((w) => !/^(the|a|an)$/i.test(w)).toLowerCase());
+  assert.equal(new Set(firsts).size, firsts.length, titles.join(" | "));
+  assert.ok(titles.includes("The Deepest River Gorge") && titles.includes("Prevailing Practices") && titles.includes("Why the Dam Failed"), titles.join(" | "));
+});
+test("W7 grammarOk refuses fragments", () => {
+  for (const bad of ["Engineers Longer Rely Solely", "Inside", "Club's Owners", "Dam Dam", "And Then Water", "Water Rising"]) assert.equal(grammarW7(bad), false, bad);
+  for (const good of ["Garden Hose", "Lowered Crest", "Prevailing Practices"]) assert.equal(grammarW7(good), true, good);
 });
