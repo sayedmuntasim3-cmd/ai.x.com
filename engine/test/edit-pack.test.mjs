@@ -240,3 +240,13 @@ test("a picture with no kind written is a still, never footage (a looped photogr
   const t = buildTimeline({ chapters: [{ id: "C1", markdown: md, media: { chapter: "C1", providers: [], repeatWindowSeconds: 600, stats: {}, shots: [{ scene: "SC0001", shot: 1, start: 0, end: 4, status: "found", pick: { id: "w:1", source: "w", mediaUrl: "https://x.test/a.jpg", previewUrl: "https://x.test/t.jpg", sourcePageUrl: null, licence: { licenseId: "CC0-1.0" } } }] } }] });
   assert.equal(t.video.find((v) => v.type === "clip")?.still, true, "no kind, a .jpg address: a still");
 });
+
+test("a long script is kept whole: a 60-scene chapter (about 47,000 characters in a 6-minute film) loses no scene", async () => {
+  const { buildEditPack } = await import("../src/edit-pack.mjs");
+  const md = Array.from({ length: 60 }, (_, i) => `**SC${String(i + 1).padStart(4, "0")}** | 0:00:00-0:00:06 | C1 | b | E | C01 | NARR: ${"words ".repeat(120)}| SHOTS: (1) R2 photo`).join("\n");
+  assert.ok(md.length > 40000);
+  const pack = buildEditPack({ filmId: "f", seconds: 10, chapters: [{ id: "C1", title: "", markdown: md }], words: [], shots: [{ id: "SC0001-1", scene: "SC0001", shot: 1, start: 0, end: 5 }], media: { shots: [] }, rank: { shots: [] }, score: "cue ".repeat(15000) });
+  assert.equal(pack.script[0].markdown.length, md.length);
+  assert.equal((pack.script[0].markdown.match(/^\*\*SC\d+/gm) ?? []).length, 60);
+  assert.equal(pack.score?.length, 60000);
+});

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { pickTeaser, withTeaser, teaserSentences, teaserFilter, TEASER, withoutTeaser, wordsFitRecording } from "../src/teaser-voice.mjs";
+import { pickTeaser, withTeaser, teaserSentences, teaserFilter, TEASER, withoutTeaser, wordsFitRecording, inferTeaser } from "../src/teaser-voice.mjs";
 
 /** A narration told at 2.5 words a second: each line is a sentence. */
 function narrate(lines) {
@@ -112,4 +112,17 @@ test("a resumed run: the teaser-laid word list goes back to the plain transcript
 test("the real Tacoma numbers: 893 words ending at 386.69 do not fit the 376.87 s recording", () => {
   assert.equal(wordsFitRecording([{ text: "America.", start: 386.27, end: 386.69 }], 376.87), false);
   assert.equal(wordsFitRecording([{ text: "America.", start: 376.4, end: 376.8 }], 376.87), true);
+});
+
+test("an older pack that never recorded its teaser: the teaser is read back out of the words, exactly", () => {
+  const words = narrate(lines);
+  const total = words[words.length - 1].end + 0.2;
+  const t = pickTeaser(words, { totalSeconds: total });
+  assert.ok(t);
+  const laid = withTeaser(words, t);
+  const filmSeconds = total + laid.offset;
+  const got = inferTeaser(laid.words, filmSeconds, total);
+  assert.ok(got, "found");
+  assert.ok(Math.abs(got.from - t.from) < 0.01 && Math.abs(got.seconds - t.seconds) < 0.01 && Math.abs(got.offset - laid.offset) < 0.01, `${JSON.stringify(got)} vs ${t.from}/${t.seconds}/${laid.offset}`);
+  assert.equal(inferTeaser(words, total, total), null, "a film with no teaser: nothing is inferred");
 });

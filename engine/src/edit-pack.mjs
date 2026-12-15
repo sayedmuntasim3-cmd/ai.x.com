@@ -23,7 +23,9 @@ export const MAX_CANDIDATES = 6;
 /** Swaps accepted in one re-make (a film is 40-120 shots; 40 is a whole chapter's worth of fixes). */
 export const MAX_SWAPS = 40;
 /** Largest pack the studio stores (a 40-minute film's 400 shots take about 300 KB). */
-export const MAX_PACK_BYTES = 900 * 1024;
+export const MAX_PACK_BYTES = 3 * 1024 * 1024;
+/** A sanity ceiling per chapter, far above any film. It was 40,000: a 6-minute film's script (46,888 characters) lost its last 7 scenes and a re-make ended at 336 s of 380 s (Champlain 80764ef1). A pack too big is refused whole (MAX_PACK_BYTES), never cut. */
+export const MAX_SCRIPT_CHARS = 600000;
 /** Parts a picture is rendered in (render-chunked.yml's default). */
 export const DEFAULT_PARTS = 8;
 
@@ -224,7 +226,7 @@ export function buildEditPack(o) {
   const chapters = (Array.isArray(o.chapters) ? o.chapters : [])
     .filter((c) => c && typeof c.markdown === "string" && c.markdown.trim())
     .slice(0, 40)
-    .map((c) => ({ id: text(c.id, 20), title: text(c.title ?? "", 160), markdown: c.markdown.slice(0, 40000) }));
+    .map((c) => ({ id: text(c.id, 20), title: text(c.title ?? "", 160), markdown: c.markdown.slice(0, MAX_SCRIPT_CHARS) }));
   // The timed words travel with the pack: the re-make needs them for the captions, and the page asks
   // for the lean copy (leanPack) so a phone never downloads them.
   const timed = (Array.isArray(o.words) ? o.words : [])
@@ -238,7 +240,7 @@ export function buildEditPack(o) {
     seconds: Number.isFinite(Number(o.seconds)) ? Math.round(Number(o.seconds) * 10) / 10 : shots.at(-1)?.end ?? null,
     fps,
     script: chapters,
-    score: typeof o.score === "string" && o.score.trim() ? o.score.slice(0, 40000) : null,
+    score: typeof o.score === "string" && o.score.trim() ? o.score.slice(0, MAX_SCRIPT_CHARS) : null,
     words: timed,
     shots,
     parts: packParts(shots, o.parts ?? DEFAULT_PARTS, fps),
