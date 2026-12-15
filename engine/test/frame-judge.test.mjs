@@ -82,3 +82,14 @@ test("rangeScore: inside the range 8-10, under it proportional, over it falls sl
   assert.ok(rangeScore(0.05, r) < 8);
   assert.ok(rangeScore(0.5, r) < 8 && rangeScore(0.5, r) >= 3);
 });
+
+test("W12: soft clicks are marks, not hits: 65 clicks beside 17 real hits in 5.6 minutes do not push the rate over the house limit", () => {
+  const mk = (/** @type {number} */ clicks) => {
+    const f = referenceFilm();
+    const dur = 336;
+    f.timeline.durationSeconds = dur;
+    f.timeline.sfx = [...Array.from({ length: 17 }, (_, i) => ({ token: "AUTO-IMPACT", kind: "hit", start: 10 + i * 19, end: 11 })), ...Array.from({ length: clicks }, (_, i) => ({ token: "AUTO-CLICK", kind: "hit", start: 5 + i * 5, end: 5.2 }))];
+    return judgeFrames(f).dimensions.find((d) => d.id === "sound");
+  };
+  assert.equal(mk(65).score, mk(0).score);
+});

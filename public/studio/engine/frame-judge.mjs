@@ -227,7 +227,8 @@ export function judgeFrames(o) {
   {
     const mus = (tl.music ?? []).reduce((/** @type {number} */ a, /** @type {any} */ m) => a + Math.max(0, Number(m.end) - Number(m.start)), 0);
     const cover = duration ? Math.min(1, mus / duration) : 0;
-    const hits = (tl.sfx ?? []).filter((/** @type {any} */ x) => x.kind !== "bed").length;
+    // A soft click (a typed name, a date) is a mark, not a hit (sound-score.mjs sfxViolations judges it the same way), so it is not counted against the rate.
+    const hits = (tl.sfx ?? []).filter((/** @type {any} */ x) => x.kind !== "bed" && x.token !== "AUTO-CLICK").length;
     const perMin = duration ? hits / (duration / 60) : 0;
     const [lo, hi] = HOUSE.sfxPerMinute;
     const sHits = perMin >= lo && perMin <= hi ? 10 : perMin < lo ? clamp(7.9 * (perMin / lo)) : clamp(8 - (perMin - hi));
