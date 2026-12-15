@@ -10,17 +10,47 @@ How did experienced people read a warning and talk themselves out of it? Why did
 
 By the end of this film, you will understand how a deepwater well is sealed, every barrier that failed that night, and why the official verdict was that this was not an accident of bad luck.
 
+You will also see the strange coincidence of that day: on the afternoon of the disaster, senior managers had come aboard the rig to celebrate its safety record.
+
+Why was anyone drilling in water a mile deep in the first place?
+
+By the two thousands, most of the easy oil on land and in shallow water had been found. The big new discoveries were far offshore, under deep water and miles of rock. Getting to them took the most advanced machines in the industry, and wells that cost hundreds of thousands of dollars every day they were being drilled.
+
+Every day mattered. And that fact runs through this whole story.
+
 To understand the disaster, you need to picture the well.
 
 Deepwater Horizon was a floating drilling rig, owned by Transocean and working for the oil company BP. It was drilling a well called Macondo, in about five thousand feet of water, about forty miles off the coast of Louisiana. The well went down another thirteen thousand feet below the sea floor, into rock holding oil and gas under enormous pressure.
 
+The rig itself was a marvel. It was built in South Korea and went to work in two thousand one. It did not stand on the sea floor. It floated on huge pontoons, and computer controlled thrusters held it in place over the well, even in wind and waves. It was as long as a football field, with a drilling tower rising high above the deck.
+
+It had a proud record. In two thousand nine, Deepwater Horizon drilled one of the deepest oil wells ever drilled, more than thirty-five thousand feet down, in the same part of the Gulf.
+
+On the night of April twentieth, there were one hundred and twenty-six people on board. Drillers, engineers, cooks, cleaners, crane operators, and the company men who represented BP.
+
 Drilling a well like this is a constant battle with pressure. The oil and gas want to rush up. The crew holds them down with heavy drilling mud filling the well. The weight of that column of mud pushes back against the pressure in the rock.
+
+Think of a bottle of fizzy drink. While the cap is on, the gas stays dissolved and calm. Loosen the cap even a little, and bubbles rise. Loosen it fast, and the drink sprays out of the bottle.
+
+A deep oil reservoir is like that bottle, but at a scale that is hard to imagine. The heavy mud is the cap. As long as the mud is heavy enough, the oil and gas stay put. If the pressure in the well drops below the pressure in the rock, oil and gas start to slip in. Drillers call that a kick.
+
+A kick is not a disaster if it is caught early. The crew can close valves, pump heavier mud, and push the gas back. But a kick that goes unnoticed grows. Gas expands enormously as it rises, because the pressure around it falls. Gas that occupies a small space two miles down can fill a huge volume at the surface.
+
+That is a blowout. And once it reaches the rig, it is a cloud of flammable gas surrounded by engines, lights and electrical equipment.
 
 When the drilling is finished, the well is sealed so it can be left safely and later turned into a production well. Steel pipe called casing lines the hole. Cement is pumped down to seal the bottom and the gap around the casing. Then the heavy mud is replaced with lighter seawater.
 
 That last step is the dangerous one. Once the heavy mud is gone, only the cement and mechanical seals are holding the oil and gas down.
 
 So the crew must be sure the cement worked.
+
+Engineers talk about barriers. A barrier is anything that stands between the oil and gas in the rock and the people on the rig. Cement at the bottom of the well is a barrier. A mechanical seal at the top of the casing is a barrier. The heavy mud is a barrier. The crew watching the well is a barrier. And the blowout preventer on the sea floor is the last barrier of all.
+
+The idea is that no single barrier has to be perfect, because there are several in a row. For a blowout to happen, all of them have to fail.
+
+On the night of April twentieth, every one of them did.
+
+Macondo had already shown it was a difficult well. In the weeks before, drilling mud had leaked away into the surrounding rock, and on at least one occasion gas had pushed into the well and the crew had had to bring it under control. Each problem cost time.
 
 By April twentieth, the Macondo well was weeks behind schedule and tens of millions of dollars over budget. That pressure matters, because in the final days, a series of decisions were made that saved time or money, and each one added risk.
 
@@ -29,6 +59,12 @@ The cement job was designed by Halliburton. It used a special nitrogen foam ceme
 BP chose a design for the final casing that left fewer barriers against gas flowing up the outside of the pipe. It used fewer centralisers, devices that keep the casing centred in the hole so cement fills evenly around it, than its own modelling had recommended.
 
 And a test called a cement bond log, which could have checked the quality of the cement, was not run. The contractor crew sent to do it was sent home that morning.
+
+That same afternoon, a group of senior managers from BP and Transocean had flown out to the rig. They had come to tour it and to recognise its safety record. The rig had gone seven years without a serious injury that cost a worker time off the job.
+
+It was a measure of a certain kind of safety: slips, falls, cuts, crushed fingers. It said almost nothing about the kind of danger that was building up under the sea floor.
+
+Think about the timing. Up in the rig's offices, visitors were talking about a strong safety record. A few decks away, the crew was about to run the one test that would decide whether the well was safe to leave.
 
 Then came the most important test of the day. The negative pressure test.
 
@@ -40,6 +76,10 @@ But on a different line, called the kill line, the pressure stayed at zero. The 
 
 The test was declared a success. The crew began replacing the heavy mud with seawater.
 
+Why would experienced people accept a result that did not make sense? The investigations pointed to several things at once. The well was late. The crew wanted to finish. The cement contractor had reported a successful job. The people in the room had done many negative pressure tests before, and almost all of them had passed. A failed test would have meant hours or days of extra work, and nobody had a procedure that said exactly what a result like this one required.
+
+So the explanation that let the work continue was accepted. Nobody in the room meant to take a risk with their own lives. They believed the well was sealed.
+
 From that moment, oil and gas were flowing into the well.
 
 As the lighter seawater went in, the hydrocarbons rose. For more than forty minutes, the monitoring data showed signs that fluid was coming out of the well faster than it was being pumped in. Those signs were missed. At the time, the crew was also doing other operations that made the readings harder to see.
@@ -48,31 +88,73 @@ When the crew finally realised what was happening, the gas was already rising fa
 
 Then it ignited. The explosions destroyed the drill floor and set the rig ablaze. Eleven men working near the drill floor were killed. More than a hundred survivors escaped by lifeboat, and some jumped from the burning rig into the sea.
 
+On the bridge, a young officer named Andrea Fleytas sent out a mayday call. The rig's general alarm had been set so that it had to be sounded by hand, and in the confusion it sounded late. The power failed. Workers below decks felt their way through smoke and darkness toward the lifeboats.
+
+The chief electronics technician, Mike Williams, was in his workshop when the first explosion tore through the rig. He later described crawling through wreckage and finally jumping from the deck, many storeys down, into the dark sea.
+
+A supply ship called the Damon Bankston was tied up alongside the rig. Its crew pulled survivors from the water and took the lifeboats aboard. The Coast Guard arrived within hours.
+
+One hundred and fifteen people survived. The Coast Guard searched for the missing eleven for three days before calling off the search. Their bodies were never recovered.
+
 But there was still one hope. On the sea floor sat the blowout preventer, a stack of valves and rams the size of a building, designed for exactly this moment. Its most powerful tool was the blind shear ram, a pair of blades designed to cut through the drill pipe and seal the well shut.
 
 It was activated. The well did not close.
 
-Investigators later found why. The surge of flowing oil and gas had forced the drill pipe to bend and push to one side inside the blowout preventer. The blind shear ram could only cut the pipe cleanly if it was in the centre. Off centre, the blades could not fully cut it and could not seal.
+On the bridge, the crew pressed the button for the emergency disconnect, which was supposed to seal the well and release the rig from it. Nothing happened. The explosions had cut the control lines.
+
+The blowout preventer also had automatic backup systems, meant to close the well if the rig lost contact. Investigators later found problems with those too, including a wiring fault and a battery that was low.
+
+Investigators later found why. When the blowout preventer was finally raised from the sea floor months later, it was taken to a laboratory and examined piece by piece.
+
+The surge of flowing oil and gas had forced the drill pipe to bend and push to one side inside the blowout preventer. The blind shear ram could only cut the pipe cleanly if it was in the centre. Off centre, the blades could not fully cut it and could not seal.
 
 The last line of defence had a weakness that matched the disaster perfectly.
 
-Two days later, the rig sank. Oil began gushing from the broken pipe on the sea floor.
+Think of trying to cut a straw with scissors while someone is pushing it sideways against one blade. The cut goes wrong. A piece of straw is pinched in the gap, and the blades cannot close. That is roughly what happened a mile under the sea, with steel pipe instead of a straw.
+
+The blowout preventer was designed and tested for a well that was under control. In a real blowout, with the pipe forced off centre, its most important tool could not do its job.
+
+For two days, fireboats poured water on the burning rig. Columns of black smoke rose hundreds of feet into the sky, and the fire was fed from below by the well itself.
+
+On April twenty-second, the rig tilted, rolled over and sank. As it went down, the long pipe that connected it to the well, called the riser, bent and broke on the sea floor. Oil began gushing from the broken pipe.
 
 For nearly three months, engineers tried one method after another. Robots tried to activate the blowout preventer. A giant containment dome clogged with ice-like crystals. An attempt to plug the well with heavy mud and debris failed.
+
+Day after day, a live underwater camera showed the oil billowing out of the broken pipe, a mile down, in the light of the robots' lamps. News channels showed the picture in the corner of the screen for weeks. It became one of the most watched pieces of video of that year.
+
+At the surface, crews sprayed nearly two million gallons of chemical dispersant on the oil and onto the leak itself, trying to break the oil into droplets. Ships towed floating barriers. Workers burned oil on the water. Thousands of people cleaned beaches and marshes.
 
 On July fifteenth, a new capping stack finally sealed the flow. In September, a relief well permanently killed the well with cement.
 
 By then, millions of barrels of oil had entered the Gulf. Government scientists estimated about four point nine million barrels. A federal court later found that about three point two million barrels were discharged for penalty purposes. Oil reached the coasts of Louisiana, Mississippi, Alabama and Florida. Fishing was closed across large areas. Wildlife suffered on a huge scale.
 
+At the peak, more than a third of the federal waters of the Gulf were closed to fishing. Oil coated marshes in Louisiana that had taken thousands of years to form. Seabirds, sea turtles and dolphins were found dead along the coast. Fishing families, oyster growers and beach towns lost a whole season or more of work.
+
+Scientists are still studying the long term damage to the deep sea floor, where much of the oil never rose to the surface at all.
+
 So who was responsible?
+
+Several investigations ran at the same time: the Coast Guard and the government's offshore safety agency, the Chemical Safety Board, BP's own internal team, and a national commission appointed by President Obama. They did not agree on every detail. But on the main points, the story was the same.
+
+The presidential commission's report was published in January two thousand eleven.
 
 A presidential commission investigated. Its report said the disaster was not caused by a single mistake. It was caused by a series of decisions by BP, Halliburton and Transocean that increased risk, often in ways that saved time. And it said those failures were rooted in systemic problems in how the industry and its regulators managed safety.
 
 The commission's words were blunt. The disaster was avoidable.
 
+It listed the failures one by one. A cement mixture that was likely unstable. A casing design with fewer barriers. Fewer centralisers than the modelling recommended. A cement test that was never run. A pressure test that failed and was called a success. Forty minutes of warning signs in the data. A gas alarm that sounded late. And a blowout preventer that could not cut the pipe.
+
+Any one of those barriers, working as intended, might have stopped the blowout or reduced it. Every one of them failed on the same night.
+
+The commission also looked at the regulator. The agency that oversaw offshore drilling was the same agency that collected money from oil companies for the right to drill. It had too few engineers, too little training, and rules that had not kept up with the move into deep water.
+
+While the oil was still flowing, the government ordered a pause on new deepwater drilling in the Gulf for about six months, while the rules were reviewed. Thousands of rig workers were idle.
+
 The government agency that oversaw offshore drilling was broken up and reorganised, separating the job of collecting revenue from the job of enforcing safety. New rules required tougher standards for well design, cementing and blowout preventers.
 
-BP pleaded guilty to criminal charges, including manslaughter charges for the eleven deaths, and agreed to pay billions in penalties. In total, the company's costs from the disaster have been estimated at more than sixty billion dollars.
+BP pleaded guilty to criminal charges, including manslaughter charges for the eleven deaths, and agreed to pay billions in penalties.
+
+Transocean pleaded guilty to a violation of the Clean Water Act and paid a large fine. Halliburton pleaded guilty to destroying evidence related to the cement job. In two thousand fifteen, BP agreed to a settlement with the federal government and the Gulf states worth more than twenty billion dollars, the largest environmental settlement in American history. In total, the company's costs from the disaster have been estimated at more than sixty billion dollars.
 
 So what is the lesson of Deepwater Horizon?
 
@@ -80,6 +162,10 @@ It is that the test worked. The negative pressure test told the truth. The data 
 
 What failed was the willingness to believe bad news when good news was easier.
 
+Sociologists have a name for this. They call it the normalisation of deviance. It was first used to describe the space shuttle Challenger disaster. It means that when a warning sign appears again and again without anything terrible happening, people slowly start to treat it as normal. The odd reading becomes expected. The shortcut becomes the procedure.
+
+On Macondo, a late well, a cement job that seemed to go well, a test result with a ready explanation, each step made the next one easier. No single decision looked reckless at the time it was made. Together, they removed every barrier between the reservoir and the rig.
+
 Every engineering system has a moment like that. A reading that does not fit. A result that means stopping, losing time, losing money.
 
-On the Deepwater Horizon, the people in the room chose the explanation that let them keep going. And eleven of them never came home.
+On the Deepwater Horizon, the people in the room chose the explanation that let them keep going. And eleven men never came home.
