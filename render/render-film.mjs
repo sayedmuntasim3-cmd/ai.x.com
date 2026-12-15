@@ -64,7 +64,7 @@ import { designFill, capMechanisms } from "./design-fill.mjs";
 import { wholeCardText, shortenCards, backdropCards } from "../engine/src/card-text.mjs";
 import { splitLongShots, beatSplit, holdPictureOverCards } from "../engine/src/split-shots.mjs";
 import { bestWindow, probeClipWindow, safeClipWindow } from "./clip-probe.mjs";
-import { clipsLine, footageUse } from "../engine/src/footage-variety.mjs";
+import { clipsLine, footageUse, shotLook } from "../engine/src/footage-variety.mjs";
 import { slateShare } from "../engine/src/clip-black.mjs";
 
 const SAMPLE_RATE = 48000;
@@ -790,7 +790,7 @@ export async function renderFilm(o) {
   const ffmpeg = o.ffmpeg ?? "ffmpeg";
   const ffprobe = o.ffprobe ?? "ffprobe";
   const log = o.log ?? (() => {});
-  const dirs = { clips: join(o.workDir, "clips"), segments: join(o.workDir, "segments"), audio: join(o.workDir, "audio"), cards: join(o.workDir, "cards") };
+  const dirs = { clips: join(o.workDir, "clips"), segments: join(o.workDir, "segments"), audio: join(o.workDir, "audio"), cards: join(o.workDir, "cards"), exposure: join(o.workDir, "exposure") };
   for (const d of Object.values(dirs)) mkdirSync(d, { recursive: true });
   // No empty black card as filler: a plain text card holds the nearest picture instead, moving (the words stay in the captions).
   // A card the browser will draw as a designed graphic (kinetic type, a diagram, a quote) is kept: it IS the picture.
@@ -944,7 +944,21 @@ export async function renderFilm(o) {
     const key = hash({ v: 15, bd: v.backdrop ?? null, ...moves, ...m4, map: v.map ?? null, transition: v.transition === "flash" || v.transition === "glitch" || v.transition === "leak" ? v.transition : null, still: Boolean(v.still), look: filmLook, fadeIn: v.fadeIn ?? 0, fadeOut: v.fadeOut ?? 0, speed: v.speed ?? 1, chapterTitle: v.chapterTitle ?? "", split: v.split ?? null, style: v.style ?? "plain", kinetic: Boolean(v.kinetic), in: v.sourceIn ?? 0, counter: Boolean(v.counter), type: v.type, url: v.url, text: v.text, title: v.title, chip: v.chip, motion: v.motion, frames: v.frames, w: t.width, h: t.height, fps: t.fps, font });
     const file = join(dirs.segments, `${String(i).padStart(5, "0")}-${key}.mp4`);
     segments[i] = file;
-    if (existsSync(file)) { stats.segmentsCached += 1; return; }
+    // The picture's measured mid-tone travels beside its segment (W8): a shot reused from the cache still reports its
+    // exposure, so the finish card measures every cut of a re-render (autofix, a part drawn again), not only the redrawn ones.
+    const exposureNote = join(dirs.exposure, basename(file).replace(/\.mp4$/i, ".json"));
+    /** @param {any} rec */
+    const keepReading = (rec) => { const c = /** @type {any} */ (stats); c.exposure = [...(c.exposure ?? []).filter((/** @type {any} */ e) => e.at !== i), ...(rec ? [{ ...rec, at: i }] : [])]; };
+    if (existsSync(file)) {
+      stats.segmentsCached += 1;
+      if (existsSync(exposureNote)) { try { keepReading(JSON.parse(readFileSync(exposureNote, "utf8"))); } catch { /* an unreadable note is no reading */ } }
+      return;
+    }
+    keepReading(null);
+    /** @type {{ id: string, luma: number, brightness: number, cast: any } | null} the picture's reading, kept once its segment is drawn */
+    let reading = null;
+    /** @param {unknown} luma @param {{ brightness: number, cast: any } | null} fix */
+    const measured = (luma, fix) => { reading = luma === null || luma === undefined || !Number.isFinite(Number(luma)) ? null : { id: String(v.id ?? ""), luma: Number(luma), brightness: fix?.brightness ?? 0, cast: fix?.cast ?? null }; };
     /** @type {string[]} */
     let input = [];
     /** @type {string[]} */
@@ -986,7 +1000,8 @@ export async function renderFilm(o) {
         // measure is the probe's own, so a cut between two sources never jumps in brightness.
         const stillFix = exposureFixForLuma(look?.frames?.[0]?.luma);
         const stillLook = lookOf(v, stillFix);
-        if (stillFix) { const c = /** @type {any} */ (stats); c.exposure = [...(c.exposure ?? []), { id: String(v.id ?? ""), at: i, luma: look?.frames?.[0]?.luma ?? null, ...stillFix }]; }
+        // Every measured picture is read, not only the ones that needed a fix: a cut is between two neighbours (W8).
+        measured(look?.frames?.[0]?.luma, stillFix);
         const n = v.frames;
         const W = t.width;
         const H = t.height;
@@ -1052,7 +1067,7 @@ export async function renderFilm(o) {
         // BIG-11 Part 1: the same measured mid-tone match as a still, and the era grade for old footage.
         const clipFix = exposureFixForLuma(win.luma);
         const clipLook = lookOf(v, clipFix);
-        if (clipFix) { const c = /** @type {any} */ (stats); c.exposure = [...(c.exposure ?? []), { id: String(v.id ?? ""), at: i, luma: win.luma ?? null, ...clipFix }]; }
+        measured(win.luma, clipFix);
         // A probe that could not run leaves the clip unverified (the critic still measures the master);
         // a probe that ran and found black is a hard stop for this clip.
         if (!win.probed) warnings.push(`${v.id}: the clip was not checked for black (${win.problem}); it is used unverified.`);
@@ -1382,6 +1397,8 @@ export async function renderFilm(o) {
     }
     renameSync(file + ".part.mp4", segments[i]);
     stats.segmentsRendered += 1;
+    // A picture that became a stand-in card has no picture reading.
+    if (reading && type === "clip") { keepReading(reading); try { writeFileSync(join(dirs.exposure, basename(segments[i]).replace(/\.mp4$/i, ".json")), JSON.stringify(reading)); } catch { /* the reading stays in this report */ } }
     if ((stats.segmentsRendered + stats.segmentsCached) % 50 === 0) log(`picture: ${stats.segmentsRendered + stats.segmentsCached}/${t.video.length}`);
   });
   if (o.joinParts || !o.guard) break;
@@ -1821,11 +1838,15 @@ export async function renderFilm(o) {
   const edit = { punchIns: t.video.reduce((n, v) => n + (v.type === "black" ? 0 : editMotionCount(v, t.fps).punchIns), 0), shakes: t.video.reduce((n, v) => n + (v.type === "black" ? 0 : editMotionCount(v, t.fps).shakes), 0), glitches: t.video.filter((v) => v.transition === "glitch" && !v.fadeIn).length };
   // The film's own shots: id, where it sits, how many frames, and the eyes' relevance. A film that is blocked can
   // then name the shots that failed and the parts that hold them (render/autofix.mjs), instead of being sent back whole.
-  const shots = t.video.map((v) => ({
+  const shots = t.video.map((v) => {
+    // The look on screen, as the critic measured its runs (W8): autofix breaks a same-look run on the same key.
+    const look = shotLook(v, { gradeOf: (x) => lookOf(x, null).era });
+    return {
     id: String(v.id), scene: v.scene, shot: v.shot, start: v.start, end: v.end, frames: v.frames, type: v.type, url: v.url ?? null,
     ...(Number.isFinite(v.relevance) ? { relevance: v.relevance } : {}), ...(v.shotType ? { shotType: v.shotType } : {}),
-    ...(v.still ? { still: true } : {}), ...(v.chapterTitle ? { chapterTitle: v.chapterTitle } : {}),
-  }));
+    ...(v.still ? { still: true } : {}), ...(v.chapterTitle ? { chapterTitle: v.chapterTitle } : {}), ...(look ? { look } : {}),
+    };
+  });
   const report = { file: basename(o.outFile), durationSeconds: t.durationSeconds, width: t.width, height: t.height, fps: t.fps, stats: { ...t.stats, ...stats, edit }, shots, // One recording (the voice system) voices every scene: it is laid from 0:00 under the whole film.
     score,
     voicedScenes: o.oneTrack ? t.narration.length : pieces.filter((p) => p.file).length, narratedScenes: t.narration.length, ...(o.oneTrack ? { oneTrack: basename(o.oneTrack.file) } : {}), musicCues: { scripted: new Set((t.music ?? []).map((m) => m.cue)).size, played: new Set(cues.map((m) => m.cue)).size }, soundEffects: { scripted: new Set((t.sfx ?? []).map((e) => e.token)).size, played: new Set(sounds.map((e) => e.token)).size }, mix: { stereo: true, channels, duckDb, curtains: duckPlan.filter((w) => w.gain === 0).length, music: musicFile !== null, effects: sfxFile !== null }, master: mixed, critic, licences, ...(t.timing ? { timing: t.timing } : {}), ...(t.motion ? { motion: t.motion } : {}), warnings };

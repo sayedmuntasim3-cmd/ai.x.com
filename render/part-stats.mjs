@@ -21,7 +21,14 @@ import { readFileSync } from "node:fs";
 const NOT_MERGED = new Set(["segmentsRendered", "segmentsCached"]);
 
 /**
- * @param {Record<string, number>} stats the joined render's own counters (mutated)
+ * Per-shot readings the parts measured, gathered whole (W8): `exposure` is each picture's measured mid-tone
+ * (render/render-film.mjs), which the finish card reads for the brightness jump at every cut. The join draws no shot,
+ * so before this its card measured nothing and said "0 jumps" on every film rendered in parts.
+ */
+const READINGS = Object.freeze(["exposure"]);
+
+/**
+ * @param {Record<string, any>} stats the joined render's own counters (mutated)
  * @param {string[]} warnings the joined render's own warnings (mutated)
  * @param {string[]} parts the picture files given to `--join`
  * @param {(file: string, encoding: "utf8") => string} [read] reads a part report (injectable for a test)
@@ -41,9 +48,13 @@ export function mergePartStats(stats, warnings, parts, read = readFileSync) {
       continue;
     }
     for (const key of Object.keys(stats)) {
-      if (NOT_MERGED.has(key)) continue;
+      if (NOT_MERGED.has(key) || READINGS.includes(key)) continue;
       const counted = Number(report?.stats?.[key]);
       if (Number.isFinite(counted)) stats[key] += counted;
+    }
+    for (const key of READINGS) {
+      const list = report?.stats?.[key];
+      if (Array.isArray(list) && list.length) stats[key] = [...(Array.isArray(stats[key]) ? stats[key] : []), ...list];
     }
     for (const line of Array.isArray(report?.warnings) ? report.warnings : []) {
       const text = String(line);

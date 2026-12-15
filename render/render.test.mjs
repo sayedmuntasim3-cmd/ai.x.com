@@ -65,7 +65,11 @@ test("a film renders to MP4 with picture, voice in its slots, captions and a rep
     assert.equal(report.master.black.length, 1, "the scripted black is measured");
     assert.ok(!report.warnings.some((w) => w.startsWith("Black picture")), "scripted black is not a defect");
 
+    // W8: every picture is read for the cut's brightness, and a render from the cache reports the same readings.
+    const read = (/** @type {any} */ r) => (r.stats.exposure ?? []).map((/** @type {any} */ e) => `${e.id}@${e.at}:${e.luma}`).sort();
+    assert.ok(read(report).length >= 1, `the pictures' mid-tones are read (${JSON.stringify(report.stats.exposure)})`);
     const again = await renderFilm(options);
+    assert.deepEqual(read(again), read(report), "a shot reused from the cache keeps its exposure reading");
     assert.equal(again.stats.segmentsRendered, 0, "a second render reuses every segment");
     assert.equal(again.stats.audioRendered, 0);
     assert.equal(readdirSync(join(dir, "work", "segments")).length, 5);

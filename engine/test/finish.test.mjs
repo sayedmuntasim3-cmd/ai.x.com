@@ -254,3 +254,20 @@ test("gradeForShot puts the exposure fix under the look, never instead of it", (
   assert.match(g.filter, /^eq=brightness=0\.03,eq=contrast=0\.98/);
   assert.equal(g.era, "faded");
 });
+
+test("W8: an exposure jump is measured only across a real cut, once per shot", () => {
+  // A card (at 1) sits between two pictures: no cut joins them, so no jump.
+  assert.deepEqual(exposureJumps([{ id: "S1", at: 0, luma: 200, brightness: -0.05 }, { id: "S3", at: 2, luma: 30, brightness: 0.05 }]), []);
+  // A picture already on the grade is read too (brightness 0), so its cut to a dark neighbour is measured.
+  const jumps = exposureJumps([{ id: "S1", at: 0, luma: 118, brightness: 0 }, { id: "S2", at: 1, luma: 30, brightness: 0.05 }]);
+  assert.equal(jumps.length, 1);
+  // A shot read twice (a part drawn again) counts once, with its last reading.
+  assert.deepEqual(exposureJumps([{ id: "S1", at: 0, luma: 118, brightness: 0 }, { id: "S2", at: 1, luma: 30, brightness: 0.05 }, { id: "S2", at: 1, luma: 112, brightness: 0.02 }]), []);
+});
+
+test("W8: a finish card that read no picture says the cuts were not measured, never 0", () => {
+  const video = [{ id: "S1", type: "clip", url: "a.jpg", start: 0, end: 4, still: true, move: { kind: "push" } }];
+  assert.match(finishMarkdown(finishReport({ video, durationSeconds: 4 })), /\| Exposure jumps left \| not measured/);
+  const read = finishReport({ video, durationSeconds: 4, finish: { exposure: { fixes: [{ id: "S1", brightness: 0 }], jumps: [], measured: 1 } } });
+  assert.match(finishMarkdown(read), /\| Exposure jumps left \| 0 \(1 pictures read\)/);
+});

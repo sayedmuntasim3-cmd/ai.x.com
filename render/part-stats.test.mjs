@@ -56,3 +56,15 @@ test("a part report that is not JSON is skipped like a missing one", () => {
   mergePartStats(joined, [], ["parts/part-1.mp4"], () => "<html>not a report</html>");
   assert.equal(joined.transitions, 0);
 });
+
+test("W8: the parts' exposure readings reach the joined report whole, so the finish card can measure every cut", () => {
+  const dir = mkdtempSync(join(tmpdir(), "part-stats-"));
+  writeFileSync(join(dir, "part-1.part.json"), JSON.stringify({ stats: { ...stats(), exposure: [{ id: "S1", at: 0, luma: 118, brightness: 0 }] }, warnings: [] }));
+  writeFileSync(join(dir, "part-2.part.json"), JSON.stringify({ stats: { ...stats(), exposure: [] }, warnings: [] }));
+  writeFileSync(join(dir, "part-3.part.json"), JSON.stringify({ stats: { ...stats(), exposure: [{ id: "S2", at: 1, luma: 30, brightness: 0.05 }] }, warnings: [] }));
+  /** @type {Record<string, any>} */
+  const joined = stats();
+  mergePartStats(joined, [], [1, 2, 3].map((n) => join(dir, `part-${n}.mp4`)));
+  assert.deepEqual(joined.exposure.map((/** @type {any} */ e) => e.id), ["S1", "S2"]);
+  assert.equal(joined.transitions, 0, "a list is never added as a number");
+});

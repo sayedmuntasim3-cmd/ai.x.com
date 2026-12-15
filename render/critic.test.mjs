@@ -393,3 +393,17 @@ test("the reference bar's practice targets are advisory: listed in the report, n
   assert.ok(!r.findings.some((f) => f.code === "critic.practiceBelow"));
   assert.match(reportCritic(r), /Reference bar \(advisory\)/);
 });
+
+test("W8: the look run is the picture on screen, not the plan's TYPE", () => {
+  // Every shot typed live-video by the plan, but stills and footage alternate: no run of one look.
+  const mixed = Array.from({ length: 8 }, (_, i) => ({ id: `S${i}`, start: i * 4, end: (i + 1) * 4, type: "clip", url: `p${i}.${i % 2 ? "mp4" : "jpg"}`, ...(i % 2 ? {} : { still: true }), shotType: "live-video" }));
+  const r = critique(timeline(mixed), {}, {});
+  assert.ok(!r.findings.some((f) => f.code === "critic.variety"), "still and moving footage alternate: no one look");
+  assert.equal(r.measures.longestTypeRun, 1);
+  // Seven stills under one grade, typed alternately by the plan: one look on screen.
+  const flat = Array.from({ length: 7 }, (_, i) => ({ id: `F${i}`, start: i * 4, end: (i + 1) * 4, type: "clip", url: `f${i}.jpg`, still: true, shotType: i % 2 ? "photo-2.5D" : "live-video" }));
+  const rf = critique(timeline(flat), {}, {});
+  const found = rf.findings.find((f) => f.code === "critic.variety");
+  assert.ok(found, "seven stills in one grade are one look whatever the plan typed");
+  assert.match(String(found?.en), /still · house/);
+});

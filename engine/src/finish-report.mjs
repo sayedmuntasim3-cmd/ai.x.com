@@ -138,7 +138,8 @@ export function finishMarkdown(card, o = {}) {
     "|---|---|---|",
     `| Pictures with a grade | ${card.grade.graded} of ${card.grade.pictures} (${pct(card.grade.share)}) | every one |`,
     `| Era-graded pictures (sepia / faded / video) | ${card.grade.eras.sepia} / ${card.grade.eras.faded} / ${card.grade.eras.video} | the picture's own date decides |`,
-    `| Exposure jumps left | ${card.exposure.jumps.length} | 0 |`,
+    // A card with no picture reading has not measured the cuts: it says so, never "0" (W8: a film rendered in parts read nothing).
+    `| Exposure jumps left | ${card.exposure.measured ? `${card.exposure.jumps.length} (${card.exposure.measured} pictures read)` : card.grade.pictures ? "not measured: no picture reading reached the card" : "0"} | 0 |`,
     `| Stills over 1 s that do not move | ${card.motion.frozen.length} | 0 |`,
     `| Modern clips without a handheld breath | ${card.motion.noBreath.length} | 0 |`,
     `| Impact sounds without a shake (${FINISH_STANDARD.impactWindow} s) | ${card.impacts.missing.length} of ${card.impacts.hits} | 0 |`,

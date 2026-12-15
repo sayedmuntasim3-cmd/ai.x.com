@@ -19,6 +19,7 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { STANDARD } from "./critic.mjs";
+import { sameLookRuns } from "../engine/src/footage-variety.mjs";
 import { partRange } from "./render-film.mjs";
 
 /** Rounds of re-picking before a film is handed over as a draft. */
@@ -118,15 +119,10 @@ export function failingShots(report) {
     for (const s of sorted.slice(STANDARD.repeatLimit)) add(s.id, "critic.repeats");
     for (let i = 1; i < sorted.length; i += 1) if (Number(sorted[i].start) - Number(sorted[i - 1].start) < STANDARD.repeatWindow) add(sorted[i].id, "critic.repeatWindow");
   }
-  // One look in a row: the shots past the run limit are the ones a different shot type can break.
-  let run = 0;
-  let previous = "";
-  for (const s of shots) {
-    const type = String(s.shotType ?? "");
-    run = type && type === previous ? run + 1 : 1;
-    previous = type;
-    if (run > STANDARD.shotTypeRun) add(s.id, "critic.variety");
-  }
+  // One look in a row: the shots past the run limit are the ones a different picture can break. The look is the one the
+  // critic measured on screen (the report's own `look`, render/render-film.mjs, W8); an older report without it keeps the
+  // plan's shot type, and a shot with neither breaks the run.
+  for (const id of sameLookRuns(shots.map((s) => ({ id: s.id, shotType: s.look ?? s.shotType ?? null })), { limit: STANDARD.shotTypeRun }).over) add(id, "critic.variety");
   return out;
 }
 
