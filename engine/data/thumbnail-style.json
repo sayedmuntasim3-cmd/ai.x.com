@@ -1,7 +1,7 @@
 {
   "name": "The Seam",
-  "version": 1,
-  "source": "docs/research/THUMBNAIL-STYLE.md (72 thumbnails coded by hand on 3 Dec 2026; small sample, one coder; no view counts promised)",
+  "version": 2,
+  "source": "docs/research/THUMBNAIL-STYLE.md (72 thumbnails coded by hand on 3 Dec 2026; small sample, one coder; no view counts promised). Section 8: market study of 15 Dec 2026 (the owner's reference channel Lifeder and 15 high-view engineering-disaster films, re-counted from the eye-coded data; the images could not be viewed that day).",
   "canvas": { "width": 1280, "height": 720, "maxBytes": 2000000 },
   "palette": { "navy": "#0B1220", "paper": "#F7F3EA", "cyan": "#35E0D2", "orange": "#FF6A1A", "grid": "#142236" },
   "grid": { "seamTopX": [640, 720], "seamBottomX": [470, 560], "seamWidthPx": 5, "textLeftPx": 46, "plateBarPx": 16, "gridStepPx": 64 },
@@ -20,21 +20,23 @@
     "ringWidthPx": 10,
     "ringRadiusPx": [58, 130],
     "lastLineColor": "cyan",
-    "lastResortWords": ["WHY?", "HOW?", "THE CAUSE"],
+    "lastResortWords": ["BUT WHY?", "WHAT FAILED?", "THE CAUSE"],
     "seam": "only where a clean BIG-3 MECH_PRESETS drawing exists for the topic; never an edge-detect drawing"
   },
   "topBaseline": { "at": "2026-12-05", "films": 30, "subjectPct": 44.4, "contrast": 59.4, "saturation": 38.7, "tolerance": { "subjectPct": 10, "contrast": 8, "saturation": 8 }, "method": "tools/research/thumb-drift.mjs: the craft ledger's 30 films, hqdefault cropped to 16:9, saliency subject box (engine/src/thumb-hero.mjs), luma sd, mean saturation; medians. The Monday ledger job re-measures and only REPORTS drift." },
   "rules": [
     { "id": "words-max", "limit": 4, "reason": "Strong niche thumbnails: median 3.5 words; 1-4 words on 64% of strong uploads." },
+    { "id": "words-min", "limit": 2, "reason": "Market study 15 Dec: 2-4 huge words. Disaster channels' strong uploads had 1-4 words in 8 of 14 vs 4 of 14 weak, and none had no words (2 of 14 weak did); 11 of 15 studied disaster films carry words. One bare word (WHY?) says too little at 168x94." },
     { "id": "words-large", "limitPctOfHeight": 15, "reason": "Large words on 44% of strong vs 17% of weak uploads (largest gap measured)." },
     { "id": "subject-min", "limitPct": 40, "reason": "Subject >= 40% of frame in 36 of 36 strong uploads vs 31 of 36 weak; >= 50% in 86% vs 67%." },
     { "id": "contrast-min", "limit": 4.5, "reason": "Our palette measures 16.9 (paper), 11.4 (cyan), 6.5 (orange) on navy; 4.5 keeps text readable on a phone." },
-    { "id": "one-focal-point", "limit": 1, "reason": "Two or more focal points: 28% of strong vs 33% of weak uploads." },
+    { "id": "one-focal-point", "limit": 1, "reason": "Two or more focal points: 28% of strong vs 33% of weak uploads. 15 Dec: 6 of the 7 eye-coded disaster films studied have one focal point." },
     { "id": "one-ring", "limit": 1, "reason": "The failure ring is the recurring device; one ring keeps one focal point." },
     { "id": "title-differs", "reason": "Strong uploads put the claim in the title and the object in the picture; repeating words adds nothing." },
+    { "id": "curiosity-gap", "reason": "Market study 15 Dec: the words open a gap the click closes: a number (114 DEAD), a question, a turn (A SMALL CHANGE, ONLY 60%) or a short claim. A bare label of the subject's name, place or year (HYATT 1981, KANSAS CITY 1981) opens nothing; the weak uploads of 3 Dec 'showed a generic object with no tension'. Measured on the words and the film's topic (engine/src/thumbnail-style.mjs curiosityDevice)." },
     { "id": "no-datum-without-source", "reason": "Honesty: the read-out number must appear, with its source, in the film." },
     { "id": "phone-test", "reason": "Words, seam and ring must survive at 168x94; the read-out tag is allowed to vanish (a hero thumbnail has no seam)." },
-    { "id": "subject-box", "limitPct": 50, "reason": "BIG-7 PART 2 (5 Dec, after the owner rejected the 5 Dec set at ~20 %): one dramatic, sharp, true subject fills >= 50 % of the frame, measured by its box; 86 % of strong uploads reach 50 %." },
+    { "id": "subject-box", "limitPct": 50, "reason": "BIG-7 PART 2 (5 Dec, after the owner rejected the 5 Dec set at ~20 %): one dramatic, sharp, true subject fills >= 50 % of the frame, measured by its box; 86 % of strong uploads reach 50 %. 15 Dec: the failure or event itself is the picture in 14 of 15 studied disaster films; 6 of 7 eye-coded fill >= 50 %." },
     { "id": "words-off-subject", "reason": "BIG-7 PART 2: the words sit on the subject's empty side and never cover it (the 5 Dec plate covered the subject)." },
     { "id": "cap-height", "limitPctOfHeight": 15, "reason": "BIG-7 PART 2: the words' measured cap height is >= 15 % of the frame." },
     { "id": "ring-on-failure", "reason": "BIG-7 PART 2: the ring sits on a failure the picture shows (the 5 Dec ring circled nothing)." },
@@ -44,11 +46,18 @@
   "banned": [
     { "id": "red-yellow-text", "reason": "Red and yellow headline text is the commonest disaster look (Disaster Breakdown, Mentour, blancolirio, Thunderf00t)." },
     { "id": "curved-arrow", "reason": "Curved arrows are overused in the niche and gave no measured gain (14% strong vs 11% weak)." },
-    { "id": "shock-face", "reason": "Faces did not separate winners (17% strong vs 25% weak) and are the ColdFusion/Engineering Explained template." },
+    { "id": "shock-face", "reason": "Faces did not separate winners (17% strong vs 25% weak; in disaster channels 1 of 14 strong vs 3 of 14 weak) and none of the 15 disaster films studied on 15 Dec shows a face. People who are in the true photograph may stay (they are a scale cue); never a staged, reaction, stock or AI face." },
     { "id": "corner-logo", "reason": "Corner logos and watermarks are common (Practical Engineering, Wendover, ColdFusion); the seam is our mark." },
     { "id": "added-fx", "reason": "Honesty: never add fire, smoke, damage or people to a real frame." },
     { "id": "fake-counter", "reason": "Honesty: no invented counters, views or claims." },
     { "id": "edge-drawing", "reason": "BIG-7 PART 2: no edge-detect drawing ever (the 5 Dec drawing half was noise or empty); a drawing only from a clean MECH_PRESETS diagram." },
-    { "id": "map-frame", "reason": "BIG-7 PART 2: no satellite or map frame unless the map IS the story (Deepwater C was a satellite map)." }
+    { "id": "map-frame", "reason": "BIG-7 PART 2: no satellite or map frame unless the map IS the story (Deepwater C was a satellite map)." },
+    { "id": "ai-or-render-picture", "reason": "Honesty (15 Dec): the thumbnail picture is a true photograph or a frame of real footage, never an AI scene, render or illustration standing in for the event. Not a market finding: aviation channels win with renders (2 of 7 eye-coded disaster films); it is our truth rule and our moat (real archive pictures). Measured for every hero (render/thumb-compose.mjs pictureKind)." }
+  ],
+  "prefer": [
+    { "id": "event-picture", "reason": "15 Dec: the failure or its aftermath is the picture in 14 of 15 studied disaster films; TH-A takes the event picture first (engine/src/thumb-variants.mjs thumbConcepts)." },
+    { "id": "scale-cue", "reason": "15 Dec: where the true picture has them, people or road vehicles beside the failure tell its size at a glance (Practical Engineering's beach-hole thumbnail, Stewart Hicks' figures); a picture whose record names them ranks a little higher among equal true pictures (rankThumbPictures). Never added, never staged." },
+    { "id": "mechanism-mark", "reason": "15 Dec: 3 of 15 studied films mark the failed part with an annotated diagram, one also with an arrow (Practical Engineering, Stewart Hicks); ours is the one orange ring on the visible failure." },
+    { "id": "dark-ground", "reason": "15 Dec: 5 of 7 eye-coded disaster films sit on a dark ground; the navy plate and the graded photo keep the words at >= 4.5:1. Not a gate: the 3 Dec top-vs-weak gap was nil (44 % vs 39 %)." }
   ]
 }

@@ -5,6 +5,10 @@
  * never over the subject, their cap height, the ring on a visible failure, no edge-detect drawing, no map frame
  * unless the map is the story, sharp sources; `checkThumbnailSet` adds "three different pictures". A hero rule the
  * plan carries no measurement for FAILS ("not measured"): a number nobody took is never a pass.
+ * Since 15 Dec 2026 (market study, THUMBNAIL-STYLE.md section 8) it also checks the words' click device: 2-4 words
+ * (`words-min`), and words that open a gap (a number, a question, a turn or a short claim) instead of a bare label
+ * of the subject's name, place or year (`curiosity-gap`); and that the picture is a true photograph or film frame,
+ * never an AI scene, render or illustration (`ai-or-render-picture`, measured for every hero).
  */
 
 /**
@@ -14,9 +18,10 @@
  *   phone?: { words: boolean, seam: boolean, ring: boolean },
  *   layout?: "hero" | "seam", frame?: { w: number, h: number }, subjectBox?: Box, wordsBox?: Box, capHeightPct?: number,
  *   ring?: { x: number, y: number } | null, failureBox?: Box | null, edgeDrawing?: boolean, mapFrame?: boolean, mapIsStory?: boolean,
- *   sourcePx?: number, upscaled?: boolean, picture?: string }} ThumbnailPlan
+ *   sourcePx?: number, upscaled?: boolean, picture?: string, topic?: string,
+ *   pictureKind?: "photo" | "film-frame" | "render" | "ai" | "illustration" }} ThumbnailPlan
  * @typedef {{ x0: number, y0: number, x1: number, y1: number }} Box
- * @typedef {{ rules: { id: string, limit?: number, limitPct?: number, limitPctOfHeight?: number, reason: string }[], banned: { id: string, reason: string }[] }} ThumbnailStyle
+ * @typedef {{ rules: { id: string, limit?: number, limitPct?: number, limitPctOfHeight?: number, reason: string }[], banned: { id: string, reason: string }[], prefer?: { id: string, reason: string }[] }} ThumbnailStyle
  */
 
 /** @param {string} hex @returns {number} relative luminance */
@@ -89,6 +94,62 @@ export function checkThumbnailSet(plans, style) {
 /** @param {string} s */
 const norm = (s) => s.toLowerCase().replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter(Boolean);
 
+/** A word that opens the words as a question ("WHY IT FAILED", "DID THIS KILL EVERYONE"). */
+const ASK = /^(why|how|what|who|when|where|which|did|was|were|is|are|can|could|will|would)$/;
+/** A turn: the words say something went otherwise than expected ("A SMALL CHANGE", "NEVER CHECKED", "ONLY 60%"). */
+const TURN = /^(not|no|never|nobody|nothing|only|one|just|still|already|almost|missed|ignored|warned|lied|wrong|small|tiny|hidden|last|final|before|after|later|too|every|everyone|all)$/;
+/** Words every disaster shares, and filler: on their own they name nothing and open nothing. */
+const BARE = /^(the|a|an|of|in|on|at|and|to|for|disaster|collapse|collapsed|failure|explosion|fire|crash|accident|tragedy|incident|sinking|flood|spill|story|history|documentary|film|full)$/;
+const YEAR = /^(1[89]\d\d|20\d\d)$/;
+
+/**
+ * The words' click device (15 Dec 2026 market study): "number" (a figure that is not only a year: "114 DEAD",
+ * "1,400 vs 0"), "question", "turn" or "claim"; null for a bare label, i.e. words that only repeat the subject's
+ * name, place or year ("HYATT 1981", "KANSAS CITY 1981", "WALKWAY COLLAPSE") or only generic words. Pure.
+ * @param {string} words @param {string} [topic] the film's subject ("Hyatt Regency walkway collapse, Kansas City, 1981")
+ * @returns {"number" | "question" | "turn" | "claim" | null}
+ */
+export function curiosityDevice(words, topic = "") {
+  const raw = String(words ?? "");
+  const toks = raw.toLowerCase().replace(/[^\p{L}\p{N}$%,.: ]+/gu, " ").split(/\s+/).map((t) => t.replace(/^[,.:]+|[,.:]+$/g, "")).filter(Boolean);
+  if (!toks.length) return null;
+  if (raw.includes("?") || ASK.test(toks[0])) return "question";
+  if (toks.some((t) => /\d/.test(t) && !YEAR.test(t))) return "number";
+  if (toks.some((t) => TURN.test(t))) return "turn";
+  const content = toks.filter((t) => !BARE.test(t) && !YEAR.test(t));
+  if (!content.length) return null;
+  const known = new Set(String(topic ?? "").toLowerCase().replace(/[^\p{L}\p{N} ]+/gu, " ").split(/\s+/).filter(Boolean));
+  if (known.size && content.every((t) => known.has(t))) return null;
+  return "claim";
+}
+
+/**
+ * The rules about the words alone (count, title, click device), so a renderer can drop a candidate before it draws
+ * it. Pure.
+ * @param {string} text @param {ThumbnailStyle} style @param {{ title?: string, topic?: string }} [o]
+ * @returns {{ ok: boolean, broken: { id: string, why: string, reason: string }[] }}
+ */
+export function checkThumbnailWords(text, style, o = {}) {
+  /** @param {string} id */
+  const rule = (id) => style.rules.find((r) => r.id === id);
+  /** @type {{ id: string, why: string, reason: string }[]} */
+  const broken = [];
+  /** @param {string} id @param {string} why */
+  const fail = (id, why) => broken.push({ id, why, reason: rule(id)?.reason ?? "" });
+  const words = String(text ?? "").trim().split(/\s+/).filter(Boolean);
+  const wm = rule("words-max");
+  if (wm?.limit !== undefined && words.length > wm.limit) fail("words-max", `${words.length} words, at most ${wm.limit}`);
+  const wn = rule("words-min");
+  if (wn?.limit !== undefined && words.length < wn.limit) fail("words-min", `${words.length} word${words.length === 1 ? "" : "s"}, at least ${wn.limit}`);
+  const t = new Set(norm(String(o.title ?? "")));
+  if (words.length > 0 && norm(words.join(" ")).every((w) => t.has(w))) fail("title-differs", "the title already contains every thumbnail word");
+  if (rule("curiosity-gap") && words.length > 0 && curiosityDevice(words.join(" "), o.topic) === null) fail("curiosity-gap", `"${words.join(" ")}" only names the subject: no number, question, turn or claim`);
+  return { ok: broken.length === 0, broken };
+}
+
+/** The picture kinds that are not a true photograph or a frame of real footage. */
+const MADE_KINDS = new Set(["render", "ai", "illustration"]);
+
 /**
  * @param {ThumbnailPlan} plan
  * @param {ThumbnailStyle} style
@@ -104,8 +165,8 @@ export function checkThumbnailPlan(plan, style) {
   /** @param {string} id @param {string} why @param {string} [reason] */
   const fail = (id, why, reason) => broken.push({ id, why, reason: reason ?? rule(id)?.reason ?? ban(id)?.reason ?? "" });
   const words = plan.words.trim().split(/\s+/).filter(Boolean);
-  const wm = rule("words-max");
-  if (wm?.limit !== undefined && words.length > wm.limit) fail("words-max", `${words.length} words, at most ${wm.limit}`);
+  // Count, title and click device (words-max, words-min, title-differs, curiosity-gap).
+  for (const b of checkThumbnailWords(plan.words, style, { title: plan.title, topic: plan.topic }).broken) broken.push(b);
   const wl = rule("words-large");
   if (wl?.limitPctOfHeight !== undefined && words.length > 0 && plan.wordHeightPct < wl.limitPctOfHeight) fail("words-large", `words are ${plan.wordHeightPct}% of frame height, need ${wl.limitPctOfHeight}%`);
   const sm = rule("subject-min");
@@ -116,8 +177,6 @@ export function checkThumbnailPlan(plan, style) {
   if (ff?.limit !== undefined && plan.focalPoints > ff.limit) fail("one-focal-point", `${plan.focalPoints} focal points`);
   const ring = rule("one-ring");
   if (ring?.limit !== undefined && plan.ringCount !== ring.limit) fail("one-ring", `${plan.ringCount} rings, exactly ${ring.limit} needed`);
-  const t = new Set(norm(plan.title));
-  if (words.length > 0 && norm(plan.words).every((w) => t.has(w))) fail("title-differs", "the title already contains every thumbnail word");
   if (plan.datum && !plan.datum.source) fail("no-datum-without-source", `read-out "${plan.datum.text}" has no source`);
   // The seam is only checked where there is one (a hero thumbnail has none since 5 Dec, BIG-7 PART 2).
   const mustSurvive = plan.layout === "hero" ? ["words", "ring"] : ["words", "seam", "ring"];
@@ -128,6 +187,10 @@ export function checkThumbnailPlan(plan, style) {
   for (const [id, on] of flags) if (on) fail(id, "banned look present");
   if (ban("edge-drawing") && plan.edgeDrawing !== false) fail("edge-drawing", plan.edgeDrawing ? "an edge-detect drawing is in the frame" : "not measured: the plan does not say whether an edge-detect drawing is used");
   if (ban("map-frame") && plan.mapFrame && !plan.mapIsStory) fail("map-frame", "the picture is a map or satellite frame and the map is not the story");
+  if (ban("ai-or-render-picture")) {
+    if (plan.pictureKind && MADE_KINDS.has(plan.pictureKind)) fail("ai-or-render-picture", `the picture is ${plan.pictureKind === "ai" ? "an AI scene" : `a ${plan.pictureKind}`}, not a true photograph or film frame`);
+    else if (!plan.pictureKind && plan.layout === "hero") fail("ai-or-render-picture", "not measured: the plan does not say what kind of picture this is");
+  }
   const total = style.rules.length + style.banned.length;
   return { ok: broken.length === 0, score: Math.round(100 * (1 - new Set(broken.map((b) => b.id)).size / total)), broken };
 }

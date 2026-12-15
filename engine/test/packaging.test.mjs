@@ -154,6 +154,10 @@ test("every thumbnail is scored against the channel's signature style before it 
   const unmeasured = thumbnailStyleCheck({ words: "THE WELL PASSED" }, { style, title: "Deepwater" });
   assert.deepEqual(unmeasured.unmeasured, ["subject-min", "subject-box", "words-off-subject", "cap-height", "ring-on-failure", "source-sharp", "edge-drawing"]);
   assert.equal(unmeasured.ok, true);
+  // 15 Dec market study: with the film's topic, words that only name the subject (a label) open no gap.
+  const label = thumbnailStyleCheck({ words: "KANSAS CITY 1981" }, { style, title: "How a small change killed 114 people", topic: "Hyatt Regency walkway collapse, Kansas City, 1981", wordHeightPct: 20, subjectPct: 55 });
+  assert.deepEqual(label.broken.map((b) => b.id), ["curiosity-gap"]);
+  assert.equal(thumbnailStyleCheck({ words: "114 DEAD" }, { style, title: "How a small change killed 114 people", topic: "Hyatt Regency walkway collapse, Kansas City, 1981", wordHeightPct: 20, subjectPct: 55 }).ok, true);
   // A small subject is a real failure when it was measured.
   assert.ok(thumbnailStyleCheck({ words: "THE WELL PASSED" }, { style, title: "Deepwater", wordHeightPct: 20, subjectPct: 12 }).broken.some((b) => b.id === "subject-min"));
 });

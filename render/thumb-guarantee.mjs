@@ -53,7 +53,8 @@ export function isThumbFile(file) {
 export function chooseBest(list) {
   if (!list.length) return null;
   // A concrete stake ("114 DEAD") beats a bare question ("WHY?"): the 11 Dec Hyatt film chose "WHY?" for its big letters.
-  const stake = (/** @type {any} */ t) => (/\d/.test(String(t.words ?? "")) ? 40 : 0) - (/^(WHY|HOW)\?$|^THE CAUSE$/i.test(String(t.words ?? "").trim()) ? 60 : 0);
+  // The last-resort words since 15 Dec (thumbnail-style.json hero.lastResortWords) count as bare questions too.
+  const stake = (/** @type {any} */ t) => (/\d/.test(String(t.words ?? "")) ? 40 : 0) - (/^(WHY|HOW)\?$|^THE CAUSE$|^BUT WHY\?$|^WHAT FAILED\?$|^WHY IT FAILED\?$/i.test(String(t.words ?? "").trim()) ? 60 : 0);
   const score = (/** @type {any} */ t) => (t.source === "hero" ? 1000 : t.source === "film-frame" ? 100 : 0) + (Number(t.subjectPct) || 0) + Math.min(Number(t.capHeightPct) || 0, 18) + stake(t) + Math.min(Number(t.sourcePx) || 0, 2560) / 100;
   const best = [...list].sort((a, b) => score(b) - score(a) || a.id.localeCompare(b.id))[0];
   const bits = [best.source === "hero" ? "a real picture of the subject" : best.source === "film-frame" ? "the film's own strongest frame" : "a plain film frame"];

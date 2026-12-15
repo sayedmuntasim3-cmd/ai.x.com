@@ -168,3 +168,121 @@ The hero thumbnail (`engine/src/thumb-hero.mjs`, `render/thumb-compose.mjs compo
 3. One orange ring on the failure the picture shows (marked, or a saliency peak >= 2.5 sd); no ring, no thumbnail.
 4. No edge-detect drawing; no map or satellite frame unless the map is the story; >= 1280 source px across the frame.
 5. Three variants from three different pictures (two files of one photograph count as one).
+
+## 8. Market study, 15 Dec 2026 ("the market decides, not taste")
+
+Why: on 14 Dec the owner said our thumbnails are not good and that the market decides. This section asks what makes
+viewers click in Engineering Disasters thumbnails, from the owner's reference channel and the niche's high-view films,
+and turns it into rules. Study only: no design, words or picture of anyone else is copied or committed.
+
+### 8.1 Method and limits (read first)
+
+- **The images could not be looked at on 15 Dec.** From this session `i.ytimg.com` and `www.youtube.com` were refused
+  by the network policy, the fetch service could not read the image files, and the reference video's page hit the fetch
+  service's rate limit twice. So **no thumbnail was viewed for this section.**
+- What was used instead: (a) the reference channel's public numbers from vidIQ's stats page (titles, views, dates,
+  lengths); (b) the **eye-coded** records of earlier sessions for the same niche, re-counted here for the patterns the
+  owner asked about: `docs/research/data/thumbnail-coding-2026-12.json` (72 thumbnails, 3 Dec, picture type, subject
+  share, word count and size, face, arrow, focal points, dark/light) and `docs/research/data/top200-thumbnail-tags.json`
+  (tags read by eye from contact sheets, 27 Nov - 5 Dec). Views are as recorded on 3-5 Dec.
+- Not recorded anywhere, so not claimed: the exact words on each thumbnail, their colours, and the reference channel's
+  thumbnails. "n.r." below means not recorded.
+- 15 films, one coder per record, by eye: read the counts as which devices go with high-view disaster films, not as
+  proof of cause.
+
+### 8.2 The owner's reference channel: Lifeder (@lifederhello)
+
+758,000 subscribers, 58 videos, 237.5 M total views (vidIQ, 15 Dec 2026). Its biggest uploads:
+
+| Title (packaging) | Views | Uploaded | Length |
+|---|---|---|---|
+| UNREAL PLANET \| Places That Don't Seem Real | 30.5 M | Dec 2023 | n.r. |
+| CHINESE MEGASTRUCTURES \| Wonders of Engineering (the reference video, 7wLhJ7q7By4) | 23.6 M | 25 Oct 2026 | 2:16:55 |
+| LOST CITIES \| Discovered places of lost civilizations | 19.5 M | Aug 2024 | n.r. |
+| BEAUTIFUL PLANET \| The most beautiful places on Earth | 17.4 M | Mar 2024 | n.r. |
+| THE NEW CHINA: A World Ahead of Its Time | 11.3 M | Oct 2025 | n.r. |
+| CHINA'S INCREDIBLE INVENTIONS \| Futuristic places in China (newest, once titled "CHINESE TECHNOLOGIES \| Wonders of the Future") | 2.8 M | Nov 2026 | 2:00:43 |
+
+What it shows (from the packaging, not the pictures): a **two-word ALL-CAPS promise** before the bar
+("CHINESE MEGASTRUCTURES", "LOST CITIES", "UNREAL PLANET"), a wonder or scale promise rather than a question, very long
+compilations (2-3.7 h), and views far above the subscriber count (the films travel beyond the channel). It is a
+megastructures / wonders channel, not a disaster channel, so its lesson for us is the size of the promise in two words,
+not its look. Its thumbnails are **still to be looked at** (see 8.6).
+
+### 8.3 The 15 high-view engineering-disaster films studied
+
+Disaster films from niche channels below the Veritasium tier (subscriber counts not checked), picked from the
+niche's top-200 tag set, each with at least 1.2 M views. Picture, focal points, words and ground are from the 3 Dec coding where a film has one (7 films),
+otherwise from the tags.
+
+| # | Title | Channel | Views | Picture | Focal pts | Words (size) | Ground | Face / scale | Curiosity device (tags) |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | The Wild Story of the Taum Sauk Dam Failure | Practical Engineering | 11.5M | aerial or render of the failure | n.r. | 0 | n.r. | no face | n.r. |
+| 2 | DEADLY Attitude! The Truly Shocking story of Pakistan Airlines 8303 | Mentour Pilot | 5.2M | 3D render, disaster 70% | 1 | 3 (M) | dark | no face | emotion/accusing word |
+| 3 | Dead on Arrival: The Soyuz 11 Disaster | Fascinating Horror | 3.4M | photo, disaster 50% | 1 | 4 (S) | dark | no face | n.r. |
+| 4 | The V-22 Osprey and why it keeps crashing | Real Engineering | 3.2M | aerial or render of the event | n.r. | short | n.r. | no face | question |
+| 5 | Joints Stuffed With Newspaper: The Ronan Point Disaster | Fascinating Horror | 2.8M | photo, building 40% | 1 | 6 (M) | dark | no face | n.r. |
+| 6 | The Kramatorsk Radiation Accident - Nuclear Apartment | Kyle Hill | 2.1M | photo, disaster 70% | 2 | 3 (L) | dark | no face | n.r. |
+| 7 | The Mind-Blowing Flaw That Flooded New Orleans | Practical Engineering | 2.1M | annotated diagram | n.r. | 0 | n.r. | no face | annotated failure |
+| 8 | This Accident Changed Aviation Forever (Delta 191) | Mentour Pilot | 1.9M | event image | n.r. | short | n.r. | no face | emotion/accusing word |
+| 9 | The Worst Crash in US History: American Airlines 191 | Fascinating Horror | 1.9M | B&W archive photo | n.r. | n.r. | dark, B&W | no face | n.r. |
+| 10 | Inside the Station Nightclub Tragedy | Stewart Hicks | 1.7M | annotated diagram of the event | n.r. | n.r. | n.r. | no face | annotated failure |
+| 11 | Abandoned Concrete and Steel Tower Full of Squatters Collapses In City Centre | Plainly Difficult | 1.6M | photo, disaster 55% | 1 | 4 (M) | light | no face | n.r. |
+| 12 | Blaming The Victims: The USS Iowa Turret Disaster 1989 | Plainly Difficult | 1.5M | photo, disaster 55% | 1 | 5 (L) | dark | no face | n.r. |
+| 13 | Did This Small Mistake Kill Everyone? (Air Canada 621) | Disaster Breakdown | 1.5M | 3D render, disaster 50% | 1 | 5 (M) | light | no face | n.r. |
+| 14 | $99 Million in Damages: The "Big Blue" Crane Collapse | Fascinating Horror | 1.5M | B&W archive photo | n.r. | short | dark, B&W | no face | n.r. |
+| 15 | Inside the Hyatt Regency Skywalk Collapse | Stewart Hicks | 1.2M | annotated diagram of the event | n.r. | short | n.r. | no face; a figure for scale | arrow/circle, annotated failure |
+
+### 8.4 The patterns, with their counts
+
+1. **The failure itself is the picture: 14 of 15.** The wreck, the collapse, the burning or broken thing; the one
+   exception (7) is a diagram of the flaw. Nobody shows a generic building or a portrait. (Also the 3 Dec finding:
+   every strong thumbnail had a big subject.)
+2. **One big subject, one focal point: 6 of 7 coded** have one focal point and 6 of 7 fill >= 50 % of the frame
+   (Kramatorsk has two focal points; Ronan Point's building is 40 %).
+3. **A few big words: 11 of 15 carry words; 2 of 15 have none** (both Practical Engineering, whose channel look is its
+   own brand; the biggest film here, 11.5 M, has no words). In the 3 Dec data for the disaster channels, strong uploads
+   had 1-4 words in 8 of 14 against 4 of 14 weak, none of the strong had no words (2 of 14 weak did), and large words
+   were on 8 of 14 strong against 3 of 14 weak. Of the 7 coded here, 4 have 3-4 words and 3 have 5-6.
+4. **No face: 0 of 15.** In the disaster channels faces went with weak uploads (1 of 14 strong, 3 of 14 weak). Where
+   people appear they are part of the true scene or a small figure for scale (15). A scale cue shows up rarely (1 of
+   15 tagged; Practical Engineering's 7.2 M "Why Are Beach Holes So Deadly?" was tagged for scale contrast on 27 Nov).
+5. **The failed part is marked: 3 of 15** (an annotated diagram, one with an arrow: Practical Engineering, Stewart
+   Hicks). This is the "mechanism" idea; ours is the one orange ring on the visible failure.
+6. **Dark ground: 5 of 7 coded; 5 of 15 use the black-and-white archive look** (Fascinating Horror, Kyle Hill). Not a
+   separator (3 Dec: dark 44 % strong vs 39 % weak), but the words always sit on high contrast.
+7. **A curiosity device: recorded on 3 of 15 by the tags** (a question, two emotion or accusing words). The titles of
+   all 15 carry a gap ("Did This Small Mistake Kill Everyone?", "Joints Stuffed With Newspaper", "why it keeps
+   crashing"), and the 3 Dec / 5 Dec readings found the question and the number to be the commonest devices on the
+   picture ("WILL THE LINE FAIL?", "$35BN", "80 MINUTES"). The weak uploads "repeat the title or show a generic object
+   with no tension". The exact words were not recorded, so this count is a floor.
+8. **Real photo vs render: no market signal.** Of 7 coded, 5 are photos and 2 are 3D renders (the aviation channels,
+   which win with renders). We use only true photographs and real footage because it is true and because our engine
+   can find them (the moat), not because the market proved photos win.
+
+### 8.5 What changed on 15 Dec (engine/data/thumbnail-style.json version 2)
+
+- New rule **`words-min` (2)**: 2-4 huge words; one bare word ("WHY?") says too little. The hero's last-resort words
+  are now **"BUT WHY?", "WHAT FAILED?", "THE CAUSE"** (two words or more; "BUT WHY?" is as narrow on its two lines as
+  "WHY?" was, so a tight crop still fits).
+- New rule **`curiosity-gap`**: the words must carry a number (not only a year), a question, a turn (NOT, NEVER, ONLY,
+  ONE, SMALL, MISSED, ...) or a short claim. A bare label that only repeats the subject's name, place or year
+  ("HYATT 1981", "KANSAS CITY 1981", "WALKWAY COLLAPSE") breaks it. Measured by `curiosityDevice` in
+  `engine/src/thumbnail-style.mjs` against the film's topic.
+- New ban **`ai-or-render-picture`** (truth rule): an AI scene, a render or an illustration is never the thumbnail's
+  picture. Measured for every hero (`pictureKind` in `engine/src/thumb-variants.mjs`); a hero plan that does not say
+  its picture kind fails as not measured. The film-frame fallback now skips AI scenes.
+- Sharper reasons on `one-focal-point`, `subject-box` and `shock-face` with the 15 Dec counts. A person who is in the
+  true photograph may stay (a scale cue); never a staged, reaction, stock or AI face.
+- New `prefer` list (guidance, not gates): `event-picture`, `scale-cue` (a true picture whose record names people or
+  road vehicles beside the failure ranks a little higher among equal pictures), `mechanism-mark`, `dark-ground`.
+- Unchanged: the hero layout of section 7 (subject box >= 50 %, words off the subject, cap height >= 15 %, one orange
+  ring on the visible failure, sharp source, three different pictures), the palette, and every ban. Nothing was loosened.
+
+### 8.6 Still to do
+
+- Look at the reference video's thumbnail and Lifeder's top five, and the 15 films above, once `i.ytimg.com` is
+  reachable (`tools/research/thumb-drift.mjs` already fetches and measures them), and record the actual words, their
+  colours and the scale cues in `docs/research/data/`. Recount 8.4 then.
+- The style is permanent unless the owner says yes (CLAUDE.md, 5 Dec): this section and version 2 of the JSON wait for
+  the owner's review before merge.

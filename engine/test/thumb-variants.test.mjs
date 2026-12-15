@@ -24,6 +24,11 @@ test("thumbnailCheck: passes valid thumbnail", () => {
   assert.equal(r.ok, true);
 });
 
+test("thumbnailCheck: one word is too few (2-4 huge words, 15 Dec market study)", () => {
+  assert.ok(thumbnailCheck({ text: "WHY?", hasContrast: true }).problems.some((p) => /at least 2/.test(p)));
+  assert.ok(!thumbnailVariants({ title: "x" }).variants.some((v) => /red/i.test(v.style)), "no red-accent variant: red headline text is banned");
+});
+
 test("thumbnailCheck: fails too many words", () => {
   const r = thumbnailCheck({ text: "THE BRIDGE THAT FELL IN TACOMA WASHINGTON", wordCount: 6, hasContrast: true });
   assert.equal(r.ok, false);
@@ -76,4 +81,24 @@ test("Deepwater redo, 4 Dec: the event's own date (ordinal 'April 20th'), and a 
     { title: "Deepwater Horizon offshore drilling unit on fire 2010", url: "fire", width: 1600, height: 1200 },
   ], "Deepwater Horizon, 2010");
   assert.deepEqual(r.event.map((p) => p.url), ["fire", "fig"], "the map is out; a photo ranks above a report scan");
+});
+
+test("15 Dec: a render, an AI image or an artwork is never a thumbnail picture; a true scale cue ranks first among equals", async () => {
+  const { pictureKind, pictureRole, rankThumbPictures } = await import("../src/thumb-variants.mjs");
+  assert.equal(pictureKind({ title: "Hyatt Regency collapse 1981" }), "photo");
+  assert.equal(pictureKind({ title: "frame", source: "film" }), "film-frame");
+  assert.equal(pictureKind({ title: "frame", source: "film", licence: "AI-generated scene (disclosed in YouTube Studio)" }), "ai");
+  assert.equal(pictureKind({ title: "x", aiGenerated: true }), "ai");
+  assert.equal(pictureKind({ title: "Artist's impression of the Hyatt walkway" }), "illustration");
+  assert.equal(pictureKind({ title: "3D render of the Hyatt Regency atrium" }), "render");
+  const topic = "Hyatt Regency walkway collapse, Kansas City, 1981";
+  assert.equal(pictureRole({ title: "Hyatt Regency collapse, rescuers in the lobby" }, topic).scale, true);
+  assert.equal(pictureRole({ title: "Hyatt Regency collapse" }, topic).scale, false);
+  const r = rankThumbPictures([
+    { title: "Hyatt Regency collapse 1981", url: "plain", width: 1600, height: 1200 },
+    { title: "Hyatt Regency collapse 1981, firefighters and rescuers", url: "scale", width: 1600, height: 1200 },
+    { title: "Hyatt Regency collapse 1981 3D render", url: "render", width: 1920, height: 1080 },
+    { title: "Hyatt Regency collapse 1981", url: "ai", width: 1920, height: 1080, ai: true },
+  ], topic);
+  assert.deepEqual(r.event.map((p) => p.url), ["scale", "plain"], "the render and the AI picture are out; the scale cue leads");
 });

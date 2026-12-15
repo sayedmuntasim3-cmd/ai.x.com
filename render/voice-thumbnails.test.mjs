@@ -30,6 +30,9 @@ test("only real, on-topic footage can be a thumbnail: no card, graphic, chart, m
     shot("SC9", 85, 85.5),
     shot("SC10", 0.5, 3),
     shot("SC11", 91, 100),
+    // 15 Dec: an AI scene is never a thumbnail (photo-poor's flags and applyAiScenes' licence).
+    shot("SC12", 86, 89, { ai: true, aiGenerated: true, relevance: 0.95 }),
+    shot("SC13", 45, 48, { licence: "AI-generated scene (disclosed in YouTube Studio)", relevance: 0.95 }),
   ];
   const ranked = rankShots(video, { total: 100 });
   assert.deepEqual(ranked.map((r) => r.shot.scene), ["SC2", "SC1"], "the strongest first; nothing else qualifies");

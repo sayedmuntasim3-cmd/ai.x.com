@@ -476,7 +476,7 @@ export function chapterRhythm(chapters) {
  * so this stays pure). A measure the caller did not supply (the subject's share of the frame comes from the
  * picture's own measurement, not from the brief) is reported as unmeasured instead of guessed.
  * @param {{ words: string, id?: string, datum?: { text: string, source?: string } }} brief
- * @param {{ style: any, title?: string, wordHeightPct?: number, subjectPct?: number, textPairs?: { fg: string, bg: string }[] }} o
+ * @param {{ style: any, title?: string, topic?: string, wordHeightPct?: number, subjectPct?: number, textPairs?: { fg: string, bg: string }[] }} o
  * @returns {{ plan: any, unmeasured: string[], wordCount: number }}
  */
 export function thumbnailPlan(brief, o) {
@@ -502,6 +502,8 @@ export function thumbnailPlan(brief, o) {
     ringCount: Number(style.device?.ringCount ?? 1),
     textPairs: o.textPairs ?? [{ fg: String(palette.paper ?? "#F7F3EA"), bg: String(palette.navy ?? "#0B1220") }],
     title: String(o.title ?? ""),
+    // The film's subject: words that only repeat its name, place or year break `curiosity-gap` (15 Dec 2026).
+    ...(o.topic ? { topic: String(o.topic) } : {}),
     ...(brief?.datum ? { datum: brief.datum } : {}),
     redYellowText: false,
     curvedArrow: false,
@@ -518,7 +520,7 @@ export function thumbnailPlan(brief, o) {
  * Score a brief against the channel's signature style. A brief that breaks a rule is not shipped: the
  * caller redraws it (fewer words, larger words) and checks again.
  * @param {{ words: string, datum?: { text: string, source?: string } }} brief
- * @param {{ style: any, title?: string, wordHeightPct?: number, subjectPct?: number }} o
+ * @param {{ style: any, title?: string, topic?: string, wordHeightPct?: number, subjectPct?: number }} o
  * @returns {{ ok: boolean, broken: { id: string, why: string, reason: string }[], unmeasured: string[], score: number }}
  */
 export function thumbnailStyleCheck(brief, o) {

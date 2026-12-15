@@ -64,6 +64,9 @@ export function rankShots(video, o = {}) {
     if (v.type !== "clip" || !v.url) continue;
     // Not a drawn graphic, a chart, a map, a kit card, a held frame, an AI illustration or a shot wearing a lower-third title.
     if (v.kit || v.graphic || v.chart || v.map || v.illustration || v.held || v.title || v.counter || v.split) continue;
+    // Never an AI scene (photo-poor's `ai`/`aiGenerated`, applyAiScenes' "AI-generated" licence): a thumbnail shows the
+    // real event (15 Dec 2026, thumbnail-style.json `ai-or-render-picture`).
+    if (v.ai || v.aiGenerated || /\bAI[- ]generated\b/i.test(String(v.licence ?? v.license ?? ""))) continue;
     if (LOGO_OR_CARD.test(`${v.chip ?? ""} ${v.sourcePageUrl ?? ""} ${v.brief ?? ""}`)) continue;
     const seconds = Number(v.end) - Number(v.start);
     if (!(seconds >= 1.2)) continue;
@@ -285,7 +288,7 @@ export async function heroThumbnails(o) {
       const sig = await signature(pic.file, ffmpeg);
       if (usedSigs.some((u) => samePicture(u, sig))) { used.add(key); continue; }
       const file = join(o.out, `film.${id}.jpg`);
-      const r = await composeHero({ id, picture: pic, hero: pic.hero, words: [words[0], ...words.slice(1)], title, file, work, ffmpeg, font: findFont(o.font) ?? undefined }).catch((/** @type {any} */ e) => ({ problems: [String(e?.message ?? e).split("\n")[0]], file: "" }));
+      const r = await composeHero({ id, picture: pic, hero: pic.hero, words: [words[0], ...words.slice(1)], title, topic, file, work, ffmpeg, font: findFont(o.font) ?? undefined }).catch((/** @type {any} */ e) => ({ problems: [String(e?.message ?? e).split("\n")[0]], file: "" }));
       // W5: three variants, three ideas. Words another variant wears are kept only as a last resort (the 11 Dec Hyatt film
       // shipped "114 DEAD" twice): try the next picture first.
       if (!r.problems.length && takenWords.has(String(r.chosen ?? "")) && !dup) { copyFileSync(file, `${file}.dup.jpg`); dup = { r, key, sig }; continue; }
@@ -330,7 +333,7 @@ export function conceptWords(o) {
   /** @type {string[]} */
   const out = [];
   for (let k = 0; k < 3; k += 1) {
-    const pick = [own[k], kit[k], ...own, ...kit].find((w) => w && !out.includes(w) && words(w).length >= 1 && words(w).length <= 4 && thumbnailStyleCheck({ words: w }, { style: THUMBNAIL_STYLE, title, wordHeightPct: 20 }).ok);
+    const pick = [own[k], kit[k], ...own, ...kit].find((w) => w && !out.includes(w) && words(w).length >= 1 && words(w).length <= 4 && thumbnailStyleCheck({ words: w }, { style: THUMBNAIL_STYLE, title, topic: o.topic, wordHeightPct: 20 }).ok);
     out.push(pick ?? `${words(o.topic)[0] ?? "THE"} ${HOOKS[k]}`);
   }
   return out;
