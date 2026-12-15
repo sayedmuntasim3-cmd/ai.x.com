@@ -196,7 +196,8 @@ function repairOnce(video, o) {
     // The topic's mechanism drawing shows at most twice in a film, 60 s apart (Hyatt: "Load shared twice" came up 14 times, 25 s apart).
     const mechUses = video.filter((/** @type {any} */ x) => x.graphic?.template === "mechanism" && x.graphic.preset === o.mech?.preset).length;
     if (o.mech && mechHit && mechUses < (o.maxMech ?? 2) && !mechAt.some((t) => Math.abs(t - Number(v.start)) < (o.mechGap ?? 60))) {
-      Object.assign(v, clear, { shotType: "diagram", graphic: { template: "mechanism", preset: o.mech.preset } });
+      // mechFill: a stand-in the repair made (render/design-fill.mjs capMechanisms holds it to the repeat cap; a planned card is not).
+      Object.assign(v, clear, { shotType: "diagram", mechFill: true, graphic: { template: "mechanism", preset: o.mech.preset } });
       mechAt.push(Number(v.start));
       changes.push({ id: String(v.id), to: "mechanism" });
       continue;

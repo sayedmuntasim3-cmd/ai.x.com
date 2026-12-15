@@ -32,7 +32,8 @@ test("W9: on Hyatt the stats join the mechanism diagrams and graphics reach the 
   const share = r.script.beats.filter((b) => b.graphic).length / beats.length;
   console.log(`W9 Hyatt graphics share: ${(beats.filter((b) => b.graphic).length / beats.length * 100).toFixed(0)}% -> ${(share * 100).toFixed(0)}% (${r.numbers} number cards, ${r.years} date cards)`);
   assert.ok(r.added >= 6);
-  assert.ok(share >= 0.28 && share <= 0.6, `share ${share}`);
+  // 24 of 88 (27%): the two hand-drawn Hyatt cards are no longer overwritten by the added ones (their runs are already explained).
+  assert.ok(share >= 0.27 && share <= 0.6, `share ${share}`);
   for (const b of r.script.beats.filter((x, i) => x.graphic && !beats[i].graphic && x.graphic.template === "callout")) assert.ok(b.graphic.data.source, "every card names its source");
   assert.equal(beats.filter((b) => b.graphic).length, 9, "the pack itself is not changed");
 });

@@ -2,7 +2,7 @@
 
 Reads one normalized 3D spec (render/three-d/spec.mjs writes it) and renders the clip: parametric primitives
 (beams, rods, plates, nuts, decks, towers, dam body, pipe, stacked boxes for a BOP), the kit's materials, a
-camera move (orbit / push / fly-in / cutaway), the failure step (rigid break, crack, buckle, flow) and the
+camera move (orbit / push / fly-in / cutaway), the failure step (rigid break, crack, buckle, twist, flow) and the
 labels, in the house look (navy ground, steel parts, ONE orange accent, red failure, thin outlines).
 
 Run by render/three-d/render-3d.mjs, either as
@@ -561,6 +561,15 @@ def animate_failure(spec, seconds, fps, objects, palette):
             obj.keyframe_insert('modifiers["buckle"].angle', frame=max(1, at - 1))
             mod.angle = math.radians(38.0 * amount)
             obj.keyframe_insert('modifiers["buckle"].angle', frame=min(frames, at + max(5, fps // 2)))
+        elif kind == "twist":
+            # A deck twisting about its own long axis (torsion), not bending: the part's ends turn opposite ways.
+            mod = obj.modifiers.new("twist", "SIMPLE_DEFORM")
+            mod.deform_method = "TWIST"
+            mod.deform_axis = fail.get("axis", "X")
+            mod.angle = 0.0
+            obj.keyframe_insert('modifiers["twist"].angle', frame=max(1, at - 1))
+            mod.angle = math.radians(40.0 * amount)
+            obj.keyframe_insert('modifiers["twist"].angle', frame=min(frames, at + max(5, fps // 2)))
     if kind == "crack":
         # A crack object named "<part>-crack" grows along its own path over the failure half-second.
         for pid, obj in objects.items():

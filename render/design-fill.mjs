@@ -60,31 +60,53 @@ export function designFill(video, o = {}) {
 }
 
 /**
- * One mechanism drawing shows at most `max` times in a film, `gap` seconds apart (the pack's own drawing, a sentence's diagram card or a
- * design fill all count). A shot over the cap is demoted to an empty slot (its words stay in the captions) for the picture fill to take, or,
- * with no picture left, a designed card of its own words; the drawing is never repeated 14 times.
- * @param {any[]} video @param {{ max?: number, gap?: number }} [o]
- * @returns {{ demoted: { id: string, preset: string }[], uses: Record<string, number> }}
+ * A mechanism card that a fill pass made to stand in for a missing or repeating picture: the design fill (`designFill`),
+ * the blank-shot repair (`mechFill`, engine/src/blank-shots.mjs) or the footage-variety fill (`varied: "graphic"`). Every
+ * other mechanism card was designed by the plan (the shot script's beat, the pack's explaining scene): it is the film's
+ * explanation, not a repeat. @param {any} v
+ */
+export const isFillMechanism = (v) => Boolean(v?.designFill || v?.mechFill || v?.varied === "graphic");
+
+/**
+ * The repeat cap (PR #381) is for stand-ins, not for the explanation. A mechanism card a fill pass made shows only while the
+ * film has fewer than `max` cards of that drawing, `gap` seconds from any of them (Hyatt: a fill put "Load shared twice" on
+ * 14 empty shots, 25 s apart). A card the plan designed is kept wherever it explains (W9: the cap cut 4 of Boston's 6
+ * tank-fatigue cards and 5 of Silver Bridge's 7 eyebar cards); only one that comes back less than `designedGap` seconds after
+ * the same drawing is dropped, so the drawing never plays back to back. A dropped shot becomes an empty slot (its words stay
+ * in the captions) for the picture fill to take, or, with no picture left, a designed card of its own words.
+ * @param {any[]} video @param {{ max?: number, gap?: number, designedGap?: number }} [o]
+ * @returns {{ demoted: { id: string, preset: string }[], uses: Record<string, number>, kept: { designed: number, fill: number } }}
  */
 export function capMechanisms(video, o = {}) {
-  const max = o.max ?? 2, gap = o.gap ?? 60;
+  const max = o.max ?? 2, gap = o.gap ?? 60, designedGap = o.designedGap ?? 20;
   /** @type {Record<string, number>} */
   const uses = {};
-  /** @type {Record<string, number>} */
-  const last = {};
+  /** @type {Record<string, number[]>} */
+  const shown = {};
   /** @type {{ id: string, preset: string }[]} */
   const demoted = [];
-  for (const v of video ?? []) {
-    if (!v || v.type !== "card") continue;
-    const preset = v.graphic?.template === "mechanism" ? String(v.graphic.preset ?? "") : String(v.shotType) === "diagram" && !v.graphic ? String(mechanismPresetFor(String(v.text ?? ""), { topic: typeof v.filmTopic === "string" ? v.filmTopic : undefined }) ?? "") : "";
-    if (!preset) continue;
-    if ((uses[preset] ?? 0) >= max || (last[preset] !== undefined && Number(v.start) - last[preset] < gap)) {
-      for (const k of ["graphic", "counter", "map", "chart", "highlight"]) delete v[k];
-      Object.assign(v, { shotType: "live-video", text: "", url: null });
-      demoted.push({ id: String(v.id), preset });
-      continue;
-    }
-    uses[preset] = (uses[preset] ?? 0) + 1; last[preset] = Number(v.start);
+  const kept = { designed: 0, fill: 0 };
+  const presetOf = (/** @type {any} */ v) => (v?.graphic?.template === "mechanism" ? String(v.graphic.preset ?? "") : String(v?.shotType) === "diagram" && !v?.graphic ? String(mechanismPresetFor(String(v.text ?? ""), { topic: typeof v.filmTopic === "string" ? v.filmTopic : undefined }) ?? "") : "");
+  const cards = (video ?? []).filter((v) => v && v.type === "card" && presetOf(v));
+  // The designed cards first, in film order: a fill card is judged against every designed card of its drawing, wherever it sits.
+  for (const v of cards.filter((x) => !isFillMechanism(x))) {
+    const preset = presetOf(v), at = Number(v.start);
+    if ((shown[preset] ?? []).some((t) => Math.abs(at - t) < designedGap)) { demote(v, preset); continue; }
+    (shown[preset] ??= []).push(at); uses[preset] = (uses[preset] ?? 0) + 1; kept.designed += 1;
   }
-  return { demoted, uses };
+  for (const v of cards.filter(isFillMechanism)) {
+    const preset = presetOf(v), at = Number(v.start);
+    if ((uses[preset] ?? 0) >= max || (shown[preset] ?? []).some((t) => Math.abs(at - t) < gap)) { demote(v, preset); continue; }
+    (shown[preset] ??= []).push(at); uses[preset] = (uses[preset] ?? 0) + 1; kept.fill += 1;
+  }
+  demoted.sort((a, b) => (video ?? []).findIndex((v) => String(v?.id) === a.id) - (video ?? []).findIndex((v) => String(v?.id) === b.id));
+  return { demoted, uses, kept };
+
+  /** @param {any} v @param {string} preset */
+  function demote(v, preset) {
+    for (const k of ["graphic", "counter", "map", "chart", "highlight"]) delete v[k];
+    delete v.designFill; delete v.mechFill; if (v.varied === "graphic") delete v.varied;
+    Object.assign(v, { shotType: "live-video", text: "", url: null });
+    demoted.push({ id: String(v.id), preset });
+  }
 }

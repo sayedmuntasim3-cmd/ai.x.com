@@ -11,6 +11,8 @@
  */
 import { MECH_PRESETS } from "./motion-kit.mjs";
 import { WATCH_MEASURED } from "../../engine/src/watch-measured.mjs";
+import { checkShotScript, scriptsForTopic } from "../../engine/src/shot-script.mjs";
+import { scriptWithStats } from "./script-stats.mjs";
 
 /** preset -> { cue: the card text (maps back to the preset), words: spoken words that mark the explaining line } */
 export const PACK_MECH = Object.freeze({
@@ -23,6 +25,9 @@ export const PACK_MECH = Object.freeze({
   "eyebar-crack": { cue: "eyebar crack at the pin hole", words: ["eyebar", "eyebars", "link", "links", "chain", "pin", "pins", "crack", "cracked", "brittle", "fracture", "fractured", "suspension"] },
   "gusset-plate": { cue: "undersized gusset plate at the joint", words: ["gusset", "gussets", "plate", "plates", "joint", "joints", "truss", "thick", "undersized", "bowed", "connection", "connections"] },
   "uplift": { cue: "water uplift under the dam foundation", words: ["uplift", "foundation", "underneath", "beneath", "pressure", "saturated", "rock", "abutment", "schist", "reservoir", "dam"] },
+  // W9: Oroville's own mechanism (DWR forensic team, 2018): the spillway's base erodes and the cut runs back toward the weir's lip. The dam
+  // itself was never overtopped, so the "overtopping" drawing (no relief pipes, water over the crest) told it wrong.
+  "spillway-headcut": { cue: "spillway erosion cutting back toward the weir", words: ["spillway", "spillways", "erosion", "eroded", "erode", "eroding", "weir", "hillside", "crater", "chute", "lip", "headcut", "uphill", "cutting"] },
   "tank-fatigue": { cue: "metal fatigue at the manhole", words: ["fatigue", "crack", "cracks", "cracked", "tank", "steel", "manhole", "seam", "rivets", "wall", "molasses"] },
 });
 
@@ -139,7 +144,7 @@ export function mechanismRuns(beats, preset) {
  * graphics are kept; a beat that already animates this preset is not duplicated.
  * W9: `opts.maxGraphics` is the film's card budget: the diagrams added never take the film's graphic beats (those it
  * already has plus these) past it; the runs with most mechanism words get the room first.
- * @param {{ text?: string, graphic?: any }[]} beats @param {string} preset @param {{ maxGraphics?: number }} [opts]
+ * @param {{ text?: string, graphic?: any }[]} beats @param {string} preset @param {{ maxGraphics?: number, source?: string }} [opts]
  * @returns {{ beats: any[], runs: number, added: number, skippedForBudget: number }}
  */
 export function withMechanismCards(beats, preset, opts = {}) {
@@ -147,14 +152,30 @@ export function withMechanismCards(beats, preset, opts = {}) {
   if (!cue || !Array.isArray(beats)) return { beats, runs: 0, added: 0, skippedForBudget: 0 };
   const out = beats.map((b) => ({ ...b }));
   const runs = mechanismRuns(beats, preset);
-  let room = Number.isFinite(opts.maxGraphics) ? Math.max(0, /** @type {number} */ (opts.maxGraphics) - beats.filter((b) => b?.graphic).length) : Infinity;
-  const chosen = new Set(runs.filter((r) => !(out[r.best] && isAnimatedMechanism(out[r.best].graphic) && out[r.best].graphic.preset === preset)).sort((a, b) => b.hits - a.hits || a.from - b.from).slice(0, room));
-  const skippedForBudget = runs.length - chosen.size - runs.filter((r) => out[r.best] && isAnimatedMechanism(out[r.best].graphic) && out[r.best].graphic.preset === preset).length;
+  const want = new Set(/** @type {Record<string, { words: string[] }>} */ (PACK_MECH)[preset].words);
+  // A run that already animates a mechanism (a hand-written card, of this preset or a closer one) is explained: nothing is added.
+  // W9: an existing graphic is never overwritten (St. Francis lost its hand-drawn abutment card and a map to the added uplift cards):
+  // the card goes on the run's best beat when that beat is free, else on the run's free beat that names the mechanism most.
+  const explained = (/** @type {{ from: number, to: number }} */ r) => out.slice(r.from, r.to + 1).some((b) => isAnimatedMechanism(b?.graphic));
+  const slot = (/** @type {{ from: number, to: number, best: number }} */ r) => {
+    if (!out[r.best]?.graphic) return r.best;
+    const free = [];
+    for (let i = r.from; i <= r.to; i += 1) if (!out[i]?.graphic) free.push(i);
+    return free.sort((x, y) => mechanismHits(String(out[y]?.text ?? ""), want) - mechanismHits(String(out[x]?.text ?? ""), want) || x - y)[0] ?? -1;
+  };
+  const open = runs.filter((r) => !explained(r) && slot(r) >= 0);
+  const room = Number.isFinite(opts.maxGraphics) ? Math.max(0, /** @type {number} */ (opts.maxGraphics) - beats.filter((b) => b?.graphic).length) : Infinity;
+  const chosen = new Set([...open].sort((a, b) => b.hits - a.hits || a.from - b.from).slice(0, room));
+  const skippedForBudget = open.length - chosen.size;
   let added = 0;
   for (const run of runs) {
     if (!chosen.has(run)) continue;
-    if (out[run.best] && isAnimatedMechanism(out[run.best].graphic) && out[run.best].graphic.preset === preset) continue;
-    out[run.best] = { ...out[run.best], graphic: { template: "mechanism", type: "mechanism", preset, title: cue, text: cue, data: { title: cue, steps: /** @type {any} */ (MECH_PRESETS)[preset].steps ?? [] } } };
+    const at = slot(run);
+    // The beat becomes a mechanism beat: engine/src/shot-script.mjs shotForBeat draws only kind "mechanism" as an R1 diagram,
+    // so a graphic on an archive-photo beat was planned as a photograph and the diagram never reached the film.
+    // The card's words are the cue alone: the plan line is read back to a preset by its words (mechanismPresetFor), and the cue is the
+    // text that maps back to THIS preset; the preset's step captions added to it read as another drawing (uplift's "Water seeps under" -> piping).
+    out[at] = { ...out[at], kind: "mechanism", graphic: { template: "mechanism", type: "mechanism", preset, title: cue, text: cue, ...(opts.source ? { source: opts.source } : {}), data: { title: cue, ...(opts.source ? { source: opts.source } : {}) } } };
     added += 1;
   }
   return { beats: out, runs: runs.length, added, skippedForBudget };
@@ -192,6 +213,51 @@ export const CARD_SHARE = /** @type {number} */ (WATCH_MEASURED.targets.graphics
  */
 export function scriptWithMechanism(script, preset) {
   if (!preset || !Array.isArray(script?.beats)) return { script, added: 0, skippedForBudget: 0 };
-  const r = withMechanismCards(script.beats, preset, { maxGraphics: Math.floor(script.beats.length * CARD_SHARE) });
+  // The card names the script's own first source, as a stat card does (checkShotScript: a graphic never prints a fact with no source).
+  const source = String(script?.sources?.[0] ?? "").trim();
+  const r = withMechanismCards(script.beats, preset, { maxGraphics: Math.floor(script.beats.length * CARD_SHARE), ...(source ? { source } : {}) });
   return { script: { ...script, beats: r.beats }, added: r.added, skippedForBudget: r.skippedForBudget };
+}
+
+/**
+ * W9: a hand-written script with the pack's mechanism cards and stated figures, kept inside the shot script's own rules
+ * (engine/src/shot-script.mjs checkShotScript: no four beats of one kind in a row, four kinds of picture in every minute).
+ * Each added card is kept only while the script still passes, mechanism cards first, then the figures in film order; a
+ * card that would break a rule leaves its beat as it was. Pure.
+ * @param {any} script @param {string | null | undefined} preset
+ * @returns {{ script: any, added: number, refused: number }}
+ */
+export function packScript(script, preset) {
+  if (!Array.isArray(script?.beats)) return { script, added: 0, refused: 0 };
+  const full = scriptWithStats(scriptWithMechanism(script, preset).script, { maxGraphics: Math.floor(script.beats.length * CARD_SHARE) }).script;
+  const beats = script.beats.map((/** @type {any} */ b) => ({ ...b }));
+  const changed = full.beats.map((/** @type {any} */ b, /** @type {number} */ i) => i).filter((/** @type {number} */ i) => full.beats[i].graphic && full.beats[i].graphic !== script.beats[i].graphic);
+  const order = [...changed.filter((/** @type {number} */ i) => full.beats[i].graphic.template === "mechanism"), ...changed.filter((/** @type {number} */ i) => full.beats[i].graphic.template !== "mechanism")];
+  // The raw script is held to the same rules only when it passes them itself (a script that already breaks one cannot be "kept" passing).
+  const strict = checkShotScript(script).ok;
+  let added = 0, refused = 0;
+  for (const i of order) {
+    const was = beats[i];
+    beats[i] = full.beats[i];
+    if (strict && !checkShotScript({ ...script, beats }).ok) { beats[i] = was; refused += 1; } else added += 1;
+  }
+  return { script: { ...script, beats }, added, refused };
+}
+
+/**
+ * W9: the shot scripts a voice film reads, with the topic pack's mechanism cards and stated figures on the topic's OWN script.
+ * The hand-written scripts in engine/data/shot-scripts/ are the same as the packs', and the film used to add the pack's
+ * cards only when no such file existed, so the ten topics with a file never got them (Boston, Johnstown and Silver Bridge
+ * stayed at their raw 9-10% graphic beats). The topic's script is enriched where it is (packScript); with no script of its
+ * own, the pack's script is added, enriched, when it passes the check. Pure: the scripts passed in are not changed.
+ * @param {any[]} scripts the checked scripts on disk @param {any} pack the topic pack (shotScript, mechPreset) @param {string} topic
+ * @returns {any[]}
+ */
+export function scriptsWithPack(scripts, pack, topic) {
+  const list = Array.isArray(scripts) ? [...scripts] : [];
+  if (!pack) return list;
+  const own = scriptsForTopic(list, String(topic ?? ""));
+  if (own.length) return list.map((s) => (own.includes(s) ? packScript(s, pack.mechPreset).script : s));
+  if (pack.shotScript && checkShotScript(pack.shotScript).ok) list.push(packScript(pack.shotScript, pack.mechPreset).script);
+  return list;
 }

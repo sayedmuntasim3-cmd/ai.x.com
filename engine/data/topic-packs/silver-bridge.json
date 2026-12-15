@@ -1937,7 +1937,7 @@
     "lon": -82.1371
   },
   "mechPreset": "eyebar-crack",
-  "threeDPreset": "rebar-corrosion",
+  "threeDPreset": "eyebar-crack",
   "shotScript": {
     "topic": "silver-bridge",
     "title": "The Silver Bridge",

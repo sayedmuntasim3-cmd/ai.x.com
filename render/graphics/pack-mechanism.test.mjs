@@ -76,3 +76,41 @@ test("W9: the Hyatt script gets animated mechanism diagrams inside the measured 
   assert.equal(pack.shotScript.beats.length, r.script.beats.length);
   assert.equal(beats.filter((b) => isAnimatedMechanism(b.graphic)).length, 2, "the pack itself is not changed");
 });
+
+test("W9: the topic's OWN shot script gets the pack's mechanism cards and figures, inside the script's rules, never over a hand-made graphic", async () => {
+  const { scriptsWithPack, packScript } = await import("./pack-mechanism.mjs");
+  const { checkShotScript, scriptsForTopic, shotForBeat } = await import("../../engine/src/shot-script.mjs");
+  const { topicLockFor } = await import("../../engine/src/topic-lock.mjs");
+  const onDisk = readdirSync("engine/data/shot-scripts").filter((f) => f.endsWith(".json")).map((f) => JSON.parse(readFileSync(`engine/data/shot-scripts/${f}`, "utf8")));
+  for (const pack of packs) {
+    const raw = scriptsForTopic(onDisk, pack.title)[0];
+    assert.ok(raw, `${pack.slug}: a hand-written script on disk (the film used to skip the pack's cards for it)`);
+    const out = scriptsWithPack(onDisk, pack, pack.title);
+    assert.equal(out.length, onDisk.length, `${pack.slug}: no second script is added beside the topic's own`);
+    const mine = scriptsForTopic(out, pack.title)[0];
+    assert.ok(checkShotScript(mine).ok, `${pack.slug}: still passes the shot-script rules`);
+    raw.beats.forEach((b, i) => { if (b.graphic) assert.deepEqual(mine.beats[i].graphic, b.graphic, `${pack.slug} beat ${i + 1}: a hand-made graphic is kept`); });
+    assert.ok(mine.beats.filter((b) => b.graphic).length >= raw.beats.filter((b) => b.graphic).length);
+    // Every added diagram is planned as a diagram, and its words read back to the pack's own drawing for this film's topic.
+    const lock = topicLockFor(pack, PACK_MECH, pack.title);
+    const topic = [...lock.entities, ...lock.phrases, ...lock.place, ...lock.mechanism].join(" ");
+    mine.beats.forEach((b, i) => {
+      if (raw.beats[i].graphic || b.graphic?.template !== "mechanism") return;
+      assert.equal(b.kind, "mechanism");
+      const shot = shotForBeat(b, { title: mine.title });
+      assert.equal(shot.type, "diagram", `${pack.slug} beat ${i + 1}: an R1 diagram, not a photograph`);
+      assert.equal(mechanismPresetFor(shot.text.replace(/^R1 diagram /, "").replace(/"/g, ""), { topic }), pack.mechPreset, `${pack.slug} beat ${i + 1}: reads back to ${pack.mechPreset}`);
+      assert.ok(b.graphic.source, "the card names its source");
+    });
+    assert.deepEqual(scriptsForTopic(onDisk, pack.title)[0], raw, "the scripts passed in are not changed");
+  }
+  const share = (slug) => { const p = packs.find((x) => x.slug === slug); const s = packScript(p.shotScript, p.mechPreset).script; return s.beats.filter((b) => b.graphic).length / s.beats.length; };
+  // The three thinnest films: 7 graphic beats of 71-75 (9-10%) in the hand script; 17-19 (23-26%) with the pack's cards (none refused by the rules).
+  const rawShare = (slug) => { const p = packs.find((x) => x.slug === slug); return p.shotScript.beats.filter((b) => b.graphic).length / p.shotScript.beats.length; };
+  for (const slug of ["boston-molasses-flood", "johnstown-flood", "silver-bridge"]) assert.ok(share(slug) >= 0.22 && share(slug) >= 2 * rawShare(slug), `${slug}: ${rawShare(slug)} -> ${share(slug)}`);
+  // With no script of its own on disk, the pack's script is added, enriched.
+  const boston = packs.find((p) => p.slug === "boston-molasses-flood");
+  const added = scriptsWithPack([], boston, boston.title);
+  assert.equal(added.length, 1);
+  assert.ok(added[0].beats.filter((b) => b.graphic).length > boston.shotScript.beats.filter((b) => b.graphic).length);
+});

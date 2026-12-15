@@ -28,8 +28,11 @@ export const SHAPES = Object.freeze(["box", "beam", "rod", "pipe", "nut", "bolt"
 /** The camera moves the task asks for. `fly-in` is the map move; `cutaway` pushes through the shell of the failing part. */
 export const CAMERA_MOVES = Object.freeze(["orbit", "push", "fly-in", "cutaway"]);
 
-/** How the failure step may read: a part breaks off and falls, a crack runs, a member buckles, or fluid flows. */
-export const FAILURES = Object.freeze(["rigid-break", "crack", "buckle", "flow"]);
+/** How the failure step may read: a part breaks off and falls, a crack runs, a member buckles, a deck twists about its long axis (torsion), or fluid flows. */
+export const FAILURES = Object.freeze(["rigid-break", "crack", "buckle", "twist", "flow"]);
+
+/** The axis a twist turns about (the part's own long axis). */
+export const TWIST_AXES = Object.freeze(["X", "Y", "Z"]);
 
 /** The house look of every 3D clip: thin outlines, low samples + denoise, a schematic's honest note. */
 export const LOOK_3D = Object.freeze({ engine: "CYCLES", device: "CPU", samples: 16, denoise: true, outlines: true, resolution: [1920, 1080], fps: 30 });
@@ -125,7 +128,9 @@ export function norm3d(id, d) {
     // so the failing part the narrator names is the part the eye sees fail.
     const host = String(d.failure.host ?? "");
     if (host && !ids.has(host)) throw new Error(`3d ${name}: failure host "${host}" is not in parts[]`);
-    failure = { kind, part, host, at: range(d.failure.at ?? 0.7, `${name}.failure.at`, 0, 1), amount: range(d.failure.amount ?? 1, `${name}.failure.amount`, 0, 4) };
+    const axis = String(d.failure.axis ?? "X").toUpperCase();
+    if (kind === "twist" && !TWIST_AXES.includes(axis)) throw new Error(`3d ${name}: twist axis "${axis}" is not one of ${TWIST_AXES.join(", ")}`);
+    failure = { kind, part, host, at: range(d.failure.at ?? 0.7, `${name}.failure.at`, 0, 1), amount: range(d.failure.amount ?? 1, `${name}.failure.amount`, 0, 4), ...(kind === "twist" ? { axis } : {}) };
   }
   const labels = (d.labels ?? []).slice(0, 10).map((/** @type {any} */ l) => ({
     text: cap4(String(l?.text ?? "")),

@@ -148,3 +148,32 @@ test("W9: the shipped clips are used by default; a failed or missing clip keeps 
     assert.equal(threeDClipFor("hanger-rod-double", { dir: "/nonexistent" }), null);
   } finally { if (old === undefined) delete process.env.ZUPONA_3D_CLIPS; else process.env.ZUPONA_3D_CLIPS = old; }
 });
+
+test("W9: every topic pack's 3D preset is its own mechanism, and the voice-script topics' drawings carry their story", async () => {
+  const { readdirSync, readFileSync } = await import("node:fs");
+  const dir = new URL("../../engine/data/topic-packs/", import.meta.url);
+  const packs = readdirSync(dir).filter((f) => f.endsWith(".json") && f !== "index.json").map((f) => JSON.parse(readFileSync(new URL(f, dir), "utf8")));
+  const specs = threeDSpecs();
+  for (const p of packs) {
+    assert.equal(p.threeDPreset, p.mechPreset, `${p.slug}: the 3D clip is the film's own mechanism (Silver Bridge and I-35W said rebar-corrosion)`);
+    assert.ok(specs.has(p.threeDPreset), `${p.slug}: ${p.threeDPreset} has a 3D spec CI can render`);
+  }
+  // The presets of the voice-script topics with no checked clip yet: each names its parts on screen, turns a part red when it fails,
+  // and its failing part or host is large enough to pass the red check (rod-nut-pull failed at 0.1 wide).
+  for (const id of ["eyebar-crack", "tank-fatigue", "overtopping", "piping-tunnel", "torsional-flutter", "spillway-headcut"]) {
+    const s = specs.get(id);
+    assert.ok(s.labels.length >= 3, `${id}: labels tell the story`);
+    assert.ok(s.labels.every((l) => l.step <= s.steps.length - 1));
+    assert.ok(s.failure && (s.failure.host || s.failure.kind !== "crack"), `${id}: a crack has a host that turns red with it`);
+    const red = s.parts.find((p) => p.id === (s.failure.host || s.failure.part));
+    assert.ok(red && ((red.size && Math.max(...red.size) >= 2) || (red.radius ?? 0) >= 1 || red.shape === "dam"), `${id}: the red part is big enough to read`);
+  }
+  // Tacoma's deck twists about its long axis (torsion); it does not bend.
+  assert.deepEqual([specs.get("torsional-flutter").failure.kind, specs.get("torsional-flutter").failure.axis], ["twist", "X"]);
+  assert.throws(() => norm3d("torsional-flutter", { parts: [{ id: "d", shape: "box", center: [0, 0, 0], size: [1, 1, 1] }], failure: { kind: "twist", part: "d", axis: "W" } }), /twist axis/);
+  // Silver Bridge: two eyebars per link, a pin through the eyes, the crack on the side the camera sees.
+  const eb = specs.get("eyebar-crack");
+  assert.ok(eb.parts.filter((p) => p.shape === "box" && /^bar/.test(p.id)).length === 4 && eb.parts.some((p) => p.id === "pin"));
+  const crack = eb.parts.find((p) => p.id === "crack");
+  assert.ok(crack.from[1] < -0.55 - 0.08, "the crack sits on the face toward the camera (it used to sit on the back face)");
+});

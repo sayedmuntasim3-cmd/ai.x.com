@@ -314,7 +314,7 @@
      "source": "Coroner's inquest, 1928",
      "steps": [
       "Dam and abutments",
-      "Water seeps under",
+      "Water gets under",
       "Uplift",
       "East abutment fails"
      ],
@@ -405,7 +405,7 @@
      ],
      "flows": []
     },
-    "preset": "abutment-slide"
+    "preset": "uplift"
    },
    "sourceNote": "Coroner's inquest, 1928: the foundation and the choice of dam type; the east abutment may have been an ancient landslide."
   },
