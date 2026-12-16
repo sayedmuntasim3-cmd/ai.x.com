@@ -63,3 +63,53 @@ export function snapShots(shots, wordsIn, o = {}) {
   }
   return { shots: out, moved, numbersMoved };
 }
+
+/**
+ * Phase 4 (16 Dec 2026): the number a viewer sees lands on the word that says it, in the renderer's own timeline.
+ * snapShots runs on the plan, but the renderer adds number graphics afterwards (design fill, callouts, counters), and
+ * a card that came in late was never pulled earlier. Run 49814109695 (16 Dec): 12 graphic numbers, 11 more than 0.3 s
+ * from their word (worst 3 s). Here every shot that shows a number (a counter, a number card, a callout's value) moves
+ * its cut, both ways, onto the moment the number is spoken; the shot before gives or takes the time, frames stay exact.
+ * @param {any[]} video the renderer's shots (start, end, frames), changed in place
+ * @param {{ start: number, end: number, text: string }[]} wordsIn
+ * @param {{ fps?: number, minSeconds?: number, lead?: number }} [o] lead: how early the graphic arrives (it is drawn as the word starts)
+ * @returns {{ moved: { id: string, from: number, to: number }[], kept: number }}
+ */
+export function landNumbers(video, wordsIn, o = {}) {
+  const words = auditWords(wordsIn);
+  const fps = o.fps ?? 30, minLen = o.minSeconds ?? 1.0, lead = o.lead ?? 0.08;
+  /** @type {{ id: string, from: number, to: number }[]} */
+  const moved = [];
+  let kept = 0;
+  if (!words.length || !Array.isArray(video)) return { moved, kept };
+  const r3 = (/** @type {number} */ x) => Math.round(x * 1000) / 1000;
+  const shown = (/** @type {any} */ v) => {
+    const g = v?.graphic;
+    if (g && !Array.isArray(g) && (g.template === "callout" || g.template === "counter")) return numberOf(String(g.data?.value ?? g.data?.text ?? ""));
+    return isNumberCard(v) ? numberOf(String(v.text ?? v.counter?.text ?? v.subject ?? "")) : null;
+  };
+  for (let i = 1; i < video.length; i += 1) {
+    const cur = video[i], prev = video[i - 1];
+    const value = shown(cur);
+    if (value === null || value === undefined) continue;
+    const start = Number(cur.start), end = Number(cur.end);
+    const said = numberSpokenAt(value, words, start);
+    if (said === null || said === undefined || !Number.isFinite(said) || Math.abs(said - start) > 6) continue;
+    if (Math.abs(said - start) <= SYNC.withinSeconds) { kept += 1; continue; }
+    if (Math.abs(Number(prev.end) - start) > 0.05) continue; // not adjacent: leave it
+    const to = Math.round(Math.max(0, said - lead) * fps) / fps;
+    const k = Math.round((to - start) * fps); // frames the cut moves (+ later, - earlier)
+    const pf = Number(prev.frames) || Math.round((Number(prev.end) - Number(prev.start)) * fps);
+    const cf = Number(cur.frames) || Math.round((end - start) * fps);
+    // Neither shot falls under minSeconds (a shot already shorter may only grow), and the number keeps 0.6 s on screen after its word.
+    const floor = (/** @type {number} */ f) => Math.min(Math.round(minLen * fps), f);
+    if (pf + k < floor(pf) || cf - k < floor(cf) || cf - k < Math.round(0.6 * fps)) continue;
+    prev.frames = pf + k; cur.frames = cf - k;
+    prev.end = r3(Number(prev.start) + prev.frames / fps);
+    cur.start = prev.end; cur.end = r3(cur.start + cur.frames / fps);
+    if (Number.isFinite(Number(cur.seconds))) cur.seconds = r3(cur.frames / fps);
+    if (Number.isFinite(Number(prev.seconds))) prev.seconds = r3(prev.frames / fps);
+    moved.push({ id: String(cur.id ?? i), from: r3(start), to: cur.start });
+  }
+  return { moved, kept };
+}

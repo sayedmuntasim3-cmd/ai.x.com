@@ -61,6 +61,7 @@ import { topicLocked } from "../engine/src/topic-lock.mjs";
 import { repairEmptyShots, emptyShots, spokenOver, plainCardShare } from "../engine/src/blank-shots.mjs";
 import { PACK_MECH } from "./graphics/pack-mechanism.mjs";
 import { designFill, capMechanisms } from "./design-fill.mjs";
+import { landNumbers } from "../engine/src/sync-snap.mjs";
 import { wholeCardText, shortenCards, backdropCards } from "../engine/src/card-text.mjs";
 import { splitLongShots, beatSplit, holdPictureOverCards } from "../engine/src/split-shots.mjs";
 import { bestWindow, probeClipWindow, safeClipWindow } from "./clip-probe.mjs";
@@ -767,6 +768,11 @@ export async function guardTimeline(t, o) {
   // A card of words sits on a blurred picture (the one beside it, else an unused bank picture), never on plain black.
   { const bk = backdropCards(t.video, { pool: [...(o.bank ?? []).filter((/** @type {any} */ e) => e?.url && e.origin !== "owner-library"), ...(o.bankAi ?? [])] }); log(`Card backdrops: ${bk.backed.length} of ${bk.plain} words-cards now sit on a blurred picture (${bk.bare} still on black).`); /** @type {any} */ (sum).cardBackdrops = { backed: bk.backed.length, plain: bk.plain, bare: bk.bare }; }
   await applyLoopReminders(t, o, log);
+  // Phase 4: every number on screen lands on the word that says it, after every pass above has added or moved its graphics.
+  { const said = (t.captions ?? []).flatMap((/** @type {any} */ c) => (c.words ?? []).map((/** @type {any} */ w) => ({ start: Number(w.start), end: Number(w.end), text: String(w.text ?? "") })));
+    const ln = landNumbers(t.video, said, { fps: t.fps });
+    for (const m of ln.moved) for (const e of /** @type {any[]} */ (t.sfx ?? [])) if (Math.abs(Number(e.start) - m.from) <= 0.1) { const d = m.to - m.from; e.start = Math.round((Number(e.start) + d) * 1000) / 1000; if (Number.isFinite(Number(e.end))) e.end = Math.round((Number(e.end) + d) * 1000) / 1000; } // the hit on the cut moves with it
+    if (ln.moved.length) log(`Numbers on the word: ${ln.moved.length} number graphic(s) moved onto the second they are said (${ln.moved.slice(0, 4).map((m) => `${m.id} ${m.from}->${m.to} s`).join(", ")}); ${ln.kept} already on it.`); /** @type {any} */ (sum).numbersLanded = ln.moved.length; }
   const cards = plainCardShare(t.video);
   /** @type {any} */ (sum).plainCards = cards;
   if (cards.share > 0.15) t.notes?.push?.(`CARD SHARE ${Math.round(cards.share * 100)}% of shots are plain text cards (limit 15%): ${cards.plain} of ${cards.total}.`);
