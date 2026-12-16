@@ -240,7 +240,14 @@ def score(req_path, out_path):
             json.dump(info[u], open(meta, "w"))
 
     embed_seconds = round(time.time() - t_embed, 1)
-    out = {"model": MODEL, "texts": len(req["texts"]), "images": {}, "sim": {}, "computed": len(todo), "cached": len(vec) - len(todo), "unseen": len(urls) - len(vec),
+    # Which hosts the unseen thumbnails came from: run 49851853365 lost 15 of 29 and nothing said where.
+    from urllib.parse import urlparse
+    unseen_hosts = {}
+    for u in urls:
+        if u not in vec:
+            h = urlparse(u).netloc or "?"
+            unseen_hosts[h] = unseen_hosts.get(h, 0) + 1
+    out = {"model": MODEL, "texts": len(req["texts"]), "images": {}, "sim": {}, "computed": len(todo), "cached": len(vec) - len(todo), "unseen": len(urls) - len(vec), "unseen_hosts": unseen_hosts,
            "timings": {"fetch": fetch_seconds, "embed": embed_seconds, "downloaded": len(missing), "fromCache": len(urls) - len(missing)}}
     # The vectors themselves, when the caller places media by its own similarity (render/own-place.mjs):
     # the same embeddings this answer was ranked from, never a second run of the model.

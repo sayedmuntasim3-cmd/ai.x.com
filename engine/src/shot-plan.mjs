@@ -199,7 +199,7 @@ export function wordsBeat(group, world, genre, structure, topic = "", prevEra = 
     emotion,
     reveal: reveal || "none",
     rung: names.length || years.length ? "R2" : "R3",
-    visual: `${place.includes(anchor) ? `${anchor} at street level` : `${anchor} in ${place || "the place the voice names"}`}${era ? `, ${era}` : ""}`,
+    visual: `${place.includes(anchor) ? `${anchor} at street level` : (place ? `${anchor} in ${place}` : anchor)}${era ? `, ${era}` : ""}`,
     place,
     era,
     people: PERSON.test(text) || names.length ? peopleOf(names, world) : "",
