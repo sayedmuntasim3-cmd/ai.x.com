@@ -51,6 +51,23 @@ export function subjectOf(topic, transcript = "") {
   return tail.split(/\s+/).filter((w) => !FILLER.test(w)).slice(0, 4).join(" ").replace(/[^\p{L}\p{N}'\s-]/gu, "").trim();
 }
 
+/**
+ * A file name made by a voice tool or recorder, not a title ("ElevenLabs audio elevenlabs-v4 Imagine arrivin
+ * 2026-12-16T13 59 41", "New Recording 12", "audio_1734351581"). Used as a topic it searched pictures for "ElevenLabs"
+ * and a timestamp, so 109 of 165 shots of film 2dfa4afb (run 49814109695) found no picture. Such a name means
+ * "no topic": the subject then comes from what is said (subjectFromTranscript).
+ * @param {string} name
+ */
+export function machineFileName(name) {
+  const t = String(name ?? "").replace(/[_]+/g, " ").trim();
+  if (!t) return false;
+  if (/\b(?:elevenlabs|eleven labs|murf|speechify|play\.?ht|wellsaid|naturalreader|ttsmaker|voicemaker|text to speech|tts)\b/i.test(t)) return true;
+  if (/^(?:my narration|recording|voice|audio|untitled|new recording|voice memo|record)\b/i.test(t)) return true;
+  if (/\b\d{4}-\d{2}-\d{2}[t ]\d{2}[ :.-]?\d{2}/i.test(t)) return true; // an export timestamp
+  if (/\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/i.test(t) || /\b\d{9,}\b/.test(t)) return true; // an id or a clock number
+  return !/\p{L}{3}/u.test(t);
+}
+
 /** Events and things a transcript names by their people, places or craft rather than by their own name. At least `need` of `words` must be said. */
 const KNOWN_SUBJECTS = [
   { subject: "Apollo 11", words: /\b(?:apollo|armstrong|aldrin|collins|cape kennedy|saturn v|tranquility|columbia|eagle)\b/gi, need: 2, also: /\b(?:apollo|armstrong|aldrin|moon|lunar|saturn|cape (?:kennedy|canaveral))\b/i },
