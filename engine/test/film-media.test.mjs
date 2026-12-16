@@ -198,7 +198,7 @@ const MET_OBJECTS = {
   11417: { objectID: 11417, isPublicDomain: false, primaryImage: "", title: "A later painting" },
 };
 const ARTIC = { config: { iiif_url: "https://www.artic.edu/iiif/2" }, data: [
-  { id: 27992, title: "A Sunday on La Grande Jatte — 1884", image_id: "2d484387-2509-5e8e-2c43-22f9981972eb", artist_title: "Georges Seurat", date_display: "1884–86", is_public_domain: true },
+  { id: 27992, title: "A Sunday on La Grande Jatte — 1884", image_id: "2d484387-2509-5e8e-2c43-22f9981972eb", artist_title: "Georges Seurat", date_display: "1884–86", is_public_domain: true, thumbnail: { width: 3000, height: 2010 } },
   { id: 100, title: "Modern work", image_id: "abc", is_public_domain: false },
 ] };
 const OPENVERSE = { results: [
@@ -249,6 +249,7 @@ test("more legal sources: the Library of Congress, the Met, the Art Institute, O
   assert.deepEqual(artic.map((c) => c.id), ["artic:27992"]);
   assert.equal(artic[0].mediaUrl, "https://www.artic.edu/iiif/2/2d484387-2509-5e8e-2c43-22f9981972eb/full/1686,/0/default.jpg");
   assert.equal(await verdict(artic[0]), "CC0-1.0");
+  assert.deepEqual([artic[0].width, artic[0].height], [1686, 1130], "the stated full size, scaled to the 1686-wide file asked for, so the size gate can judge it");
 
   const ov = await openverseProvider({ fetch: f }).search("harbour", "image", sig);
   assert.deepEqual(ov.map((c) => c.id), ["openverse:f1", "openverse:f4"], "share-alike, a Commons copy and a GIF are left out");
