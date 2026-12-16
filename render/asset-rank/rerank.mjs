@@ -497,7 +497,7 @@ function descending(a, b) {
  * are kept. A cap of 0 or less turns capping off (the old behaviour: look at everything).
  * @param {any[]} list @param {any} shot @param {World} world @param {number} [cap]
  */
-export function capCandidates(list, shot, world = {}, cap = CANDIDATE_CAP) {
+export function capCandidates(list, shot, world = {}, cap = CANDIDATE_CAP, why = null) {
   const queries = shot?.queries ?? (shot?.query ? [shot.query] : []);
   const heard = `${shot?.heard ?? ""} ${shot?.sentence ?? ""}`;
   const named = Boolean(shot?.named);
@@ -506,10 +506,14 @@ export function capCandidates(list, shot, world = {}, cap = CANDIDATE_CAP) {
   const seen = new Set();
   for (const c of Array.isArray(list) ? list : []) {
     if (!c?.id || !c.previewUrl || seen.has(c.id)) continue;
+    // Why each one left is counted (why: reason -> count), so a film's log shows which gate empties the shots.
+    const out = (/** @type {string} */ r) => { if (why) why[r] = (why[r] ?? 0) + 1; };
     // Nothing a thumbnail could fix: the same gates the pick passes later, before the download.
-    if (refusal(c, null, world) !== "thumbnail not seen") continue;
-    if (notFootage(c.title, queries) || strangerAsSubject(heard, c.title)) continue;
-    if (named && STOCK_SOURCES.includes(String(c.source)) && !aboutNames(c, shot?.names ?? [])) continue;
+    const r = refusal(c, null, world);
+    if (r !== "thumbnail not seen") { out(r); continue; }
+    if (notFootage(c.title, queries)) { out("not footage"); continue; }
+    if (strangerAsSubject(heard, c.title)) { out("a stranger as subject"); continue; }
+    if (named && STOCK_SOURCES.includes(String(c.source)) && !aboutNames(c, shot?.names ?? [])) { out("stock, not about the name"); continue; }
     seen.add(c.id);
     kept.push({ c, key: textRank(c, queries) });
   }
@@ -1170,14 +1174,18 @@ export async function rerankRun(o) {
   }
   const cap = Number(env.ZUPONA_CANDIDATE_CAP ?? CANDIDATE_CAP);
   let offered = 0, cappedAway = 0;
+  /** @type {Record<string, number>} */
+  const why = {};
   for (const s of shots) {
     const all = candidatesOf.get(s) ?? [];
-    const kept = capCandidates(all, s, world, cap);
+    const kept = capCandidates(all, s, world, cap, why);
     offered += all.length;
     cappedAway += all.length - kept.length;
     candidatesOf.set(s, kept);
   }
   if (cappedAway) log(`Candidates: ${offered} found, ${offered - cappedAway} kept for the eyes (${cappedAway} refused before a download: licence, size, frame, another country, green screen; the rest beyond the cap of ${cap > 0 ? Math.max(CANDIDATE_FLOOR, cap) : "off"}).`);
+  const whyLine = Object.entries(why).sort((a, b) => b[1] - a[1]).map(([r, n]) => `${r} ${n}`).join(", ");
+  if (whyLine) log(`Refused before a download, by reason: ${whyLine}.`);
 
   // One text list for the whole film; each shot's own prompts are appended.
   const texts = [];

@@ -211,7 +211,7 @@ export async function eyesGate(plan, o) {
 
 /** The one line a film logs and who-worked shows. @param {ReturnType<typeof newStats> | any} st @param {{ refused?: number, reused?: number }} [mem] */
 export function eyesLine(st, mem = {}) {
-  return `eyes: ${st.checked} checked locally, ${st.rejected} rejected (flags ${st.flags}, filler ${st.filler}, people ${st.people}, text ${st.text}), ${st.remote} remote second opinions; memory: ${mem.refused ?? 0} known-bad refused, ${(mem.reused ?? 0) + (st.goodReused ?? 0)} known-good reused${st.trusted ? `; ${st.trusted} bank picture(s) trusted by their own record` : ""}`;
+  return `eyes: ${st.checked} checked locally, ${st.rejected} rejected (flags ${st.flags}, filler ${st.filler}, people ${st.people}, text ${st.text}${st.mismatch ? `, not the line ${st.mismatch}` : ""}${st.unread ? `, unread ${st.unread}` : ""}), ${st.remote} remote second opinions; memory: ${mem.refused ?? 0} known-bad refused, ${(mem.reused ?? 0) + (st.goodReused ?? 0)} known-good reused${st.trusted ? `; ${st.trusted} bank picture(s) trusted by their own record` : ""}`;
 }
 
 /** @returns {{ checked: number, rejected: number, flags: number, filler: number, people: number, text: number, remote: number, goodReused: number }} */
