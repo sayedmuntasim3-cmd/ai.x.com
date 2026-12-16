@@ -13,7 +13,7 @@ import { join, resolve } from "node:path";
 import { scorePlan } from "../engine/src/score-plan.mjs";
 import { synthCue } from "../render/score-synth.mjs";
 import { synthSounds } from "../render/sfx-synth.mjs";
-import { MASTER, gainPlan, linearLoudnorm, mergeWindows, musicGainExpression, parseLoudnorm } from "../render/mix.mjs";
+import { MASTER, gainPlan, linearLoudnorm, mergeWindows, musicGainExpression, parseLoudnorm, speechFromSilences } from "../render/mix.mjs";
 import { dynamicGainExpression, swellWindows } from "../render/dynamics.mjs";
 import { actGainExpression, soundScore, soundGate } from "../engine/src/sound-score.mjs";
 import { measureClarity, speechWindows } from "../render/sound-clarity.mjs";
@@ -34,7 +34,8 @@ const sil = [...sd.matchAll(/silence_start: ([\d.]+)[\s\S]*?silence_end: ([\d.]+
 /** @type {{ start: number, end: number }[]} */ const words = []; let at = 0;
 for (const s of sil) { if (s.start > at) words.push({ start: at, end: s.start }); at = s.end; }
 if (duration > at) words.push({ start: at, end: duration });
-const voiceWins = mergeWindows(words, 0.3);
+// --one-piece: the duck a one-track film had before 16 Dec (the whole recording as one piece), for a before/after.
+const voiceWins = process.argv.includes("--one-piece") ? [{ start: 0, end: duration }] : speechFromSilences(sd, duration);
 
 const before = ebu(narration);
 // Acts by story position: calm, tension, impact (the collapse), aftermath.

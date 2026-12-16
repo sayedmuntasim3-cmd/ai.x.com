@@ -34,7 +34,7 @@ const UNDER_SPEECH_GAIN = 0.55;
 /** Where each designed sound sits between the speakers (left, right gains): placed, never all in the centre. */
 const SFX_PAN = { "AUTO-WHOOSH": [0.9, 0.66], "AUTO-CLICK": [0.62, 0.9], "AUTO-GLITCH": [0.5, 0.92], "AUTO-IMPACT": [0.8, 0.8], "AUTO-BOOM": [1, 1], "AUTO-RISER": [0.78, 0.78], "AUTO-RUMBLE": [1, 1], "AUTO-CREAK": [0.7, 0.9] };
 import { DYNAMICS, biggestReveal, dropWindows, dynamicGainExpression, swellWindows, withDrops } from "./dynamics.mjs";
-import { MASTER, curtainWindows, deepestDuckDb, gainPlan, linearLoudnorm, mergeWindows, musicGainExpression, parseLoudnorm, quietExpression, scoreReport, voiceWindows } from "./mix.mjs";
+import { MASTER, PAUSES, curtainWindows, deepestDuckDb, gainPlan, linearLoudnorm, mergeWindows, musicGainExpression, parseLoudnorm, quietExpression, scoreReport, speechFromSilences, voiceWindows } from "./mix.mjs";
 import { critique, designedMoments, measureFilm, measurePicture } from "./critic.mjs";
 import { measureAgents } from "./film-agents.mjs";
 import { holdOverCards, measureTaste, prepareStill } from "./picture-taste.mjs";
@@ -1680,7 +1680,13 @@ export async function renderFilm(o) {
   const extra = [musicFile, sfxFile].filter((f) => f !== null);
   const musicIn = musicFile ? 1 : -1;
   const sfxIn = sfxFile ? (musicFile ? 2 : 1) : -1;
-  const voiceWins = voiceWindows(pieces);
+  // One recording is one piece from 0:00 to the end: its own pauses, measured on the audio, are where the music breathes.
+  let voiceWins = voiceWindows(pieces);
+  if (o.oneTrack && existsSync(narrationFile)) {
+    const report = await new Promise((res) => execFile(ffmpeg, ["-hide_banner", "-nostats", "-i", narrationFile, "-af", `silencedetect=n=${PAUSES.noiseDb}dB:d=${PAUSES.minSeconds}`, "-f", "null", "-"], { maxBuffer: 1 << 26 }, (_e, _out, err) => res(String(err ?? ""))));
+    const spoken = speechFromSilences(/** @type {string} */ (report), t.durationSeconds);
+    if (spoken.length > 1) { log(`narration: the music breathes in ${spoken.length - 1} pause(s) of the voice`); voiceWins = spoken; }
+  }
   const duckPlan = gainPlan({ voice: voiceWins, curtains: mergeWindows([...curtainWindows(sounds), ...(t.breaths ?? [])], 0.2) });
   // The duck is what the voice does to the music; the curtains are separate holes in the plan.
   const duckDb = deepestDuckDb(duckPlan.filter((w) => w.gain > 0));
