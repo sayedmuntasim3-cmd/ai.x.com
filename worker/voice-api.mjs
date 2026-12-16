@@ -58,6 +58,7 @@ import { freeBrainPool } from "./brain-pool.mjs";
 import { nextDailyTopic } from "./daily-film.mjs";
 import { checkGithubOidc } from "./github-oidc.mjs";
 import { checkJudgeRecord } from "../engine/src/film-judge.mjs";
+import { machineFileName } from "../engine/src/picture-ladder.mjs";
 import { checkFrameJudgeRecord } from "../engine/src/frame-judge.mjs";
 import { MAX_REVISION_ROUNDS, REVISION_BUDGET_MS } from "../engine/src/judge-revise.mjs";
 import { EXTRA_FILES, isExtraName } from "../engine/src/delivery.mjs";
@@ -209,8 +210,9 @@ export function checkVoiceRequest(body) {
   const typed = String(body?.topic ?? "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, 300);
   const fromName = fileName.replace(/\.[^.]+$/, "").replace(/[_]+/g, " ").replace(/\s+/g, " ").trim();
   // A slug or file name ("07-champlain-towers-surfside") becomes the event's name ("Champlain Towers Surfside") once, here, so the picture
-  // search, the title card and the thumbnail never see a number and hyphens (the Champlain film searched for the slug and headlined "07").
-  const topic = cleanTopic(typed || (/^(my narration|recording|voice|audio|untitled|new recording)\b/i.test(fromName) || !/\p{L}{3}/u.test(fromName) ? "" : fromName.slice(0, 300)));
+  // search, the title card and the thumbnail never see a number and hyphens. A voice tool's or recorder's own name ("ElevenLabs audio ...
+  // 2026-12-16T13 59 41") is not a title: no topic, so the film finds its subject in its own words (engine/src/picture-ladder.mjs machineFileName).
+  const topic = cleanTopic(typed || (machineFileName(fromName) || /^(my narration|recording|voice|audio|untitled|new recording)\b/i.test(fromName) || !/\p{L}{3}/u.test(fromName) ? "" : fromName.slice(0, 300)));
   let surah = null;
   let ayat = "";
   let reciter = "";
@@ -326,7 +328,7 @@ function publicView(rec) {
 export async function dispatchVoiceFilm(o) {
   const inputs = o.workflow === "daily-film.yml"
     ? { voice_id: o.rec.id, site: o.site, ticket: o.ticket, topic_id: o.rec.daily?.topicId ?? "" }
-    : { voice_id: o.rec.id, site: o.site, ticket: o.ticket, kind: o.rec.kind, ext: o.rec.ext, topic: o.rec.topic || "", quran: o.rec.kind === "quran" ? JSON.stringify({ surah: o.rec.surah, ayat: o.rec.ayat || "", reciter: o.rec.reciter || "", ...(o.rec.marks ? { marks: o.rec.marks } : {}) }) : "", swaps: Array.isArray(o.rec.swaps) && o.rec.swaps.length ? JSON.stringify({ swaps: o.rec.swaps }) : "" };
+    : { voice_id: o.rec.id, site: o.site, ticket: o.ticket, kind: o.rec.kind, ext: o.rec.ext, topic: o.rec.topic && !machineFileName(o.rec.topic) ? o.rec.topic : "", quran: o.rec.kind === "quran" ? JSON.stringify({ surah: o.rec.surah, ayat: o.rec.ayat || "", reciter: o.rec.reciter || "", ...(o.rec.marks ? { marks: o.rec.marks } : {}) }) : "", swaps: Array.isArray(o.rec.swaps) && o.rec.swaps.length ? JSON.stringify({ swaps: o.rec.swaps }) : "" };
   return dispatchWorkflow(o, o.workflow ?? "voice-film.yml", inputs);
 }
 

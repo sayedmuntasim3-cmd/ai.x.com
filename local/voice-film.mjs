@@ -88,6 +88,7 @@ import { kitMarkdown, cleanTopic } from "../engine/src/upload-kit.mjs";
 import { repairDecision, repairReport } from "../engine/src/voice-repair.mjs";
 import { bossReviewMarkdown, bossReviewRound } from "../engine/src/voice-boss.mjs";
 import { snapShots } from "../engine/src/sync-snap.mjs";
+import { machineFileName } from "../engine/src/picture-ladder.mjs";
 import { scoreFilm, filmScoreMarkdown } from "../engine/src/film-score.mjs";
 import { applyHolding, holdMarkdown } from "../engine/src/holding.mjs";
 import { holdingCurve, holdingVerdict } from "../engine/src/retention-proxy.mjs";
@@ -1212,6 +1213,9 @@ export async function master(o) {
 
 async function main() {
   const args = parseArgs(process.argv.slice(2));
+  // A topic that is only the recording's file name (a voice tool's export, stored before the Worker checked it) is no
+  // topic: the subject then comes from the words, never from "ElevenLabs" and a timestamp.
+  if (typeof args.topic === "string" && machineFileName(args.topic)) { console.log(`- The topic "${args.topic.slice(0, 80)}" is the recording's file name, not a title; the subject is found in the words instead.`); delete args.topic; }
   // The same rule as the studio upload (worker/voice-api.mjs): a slug typed as the topic is the event's name, not "07-champlain-towers-surfside".
   if (typeof args.topic === "string") args.topic = cleanTopic(args.topic);
   const audio = typeof args.audio === "string" ? args.audio : null;

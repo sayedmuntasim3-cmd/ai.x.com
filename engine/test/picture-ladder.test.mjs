@@ -88,3 +88,10 @@ test("the subject is asked of a small free-brain call only after the names; a fa
   assert.deepEqual(await filmSubject({ text: APOLLO }), { subject: "Apollo 11", by: "names" });
   assert.equal(cleanSubject("Subject: \"Apollo 11.\""), "Apollo 11");
 });
+
+import { machineFileName } from "../src/picture-ladder.mjs";
+
+test("a voice tool's export name is not a title: film 2dfa4afb searched pictures for 'ElevenLabs' and a timestamp", () => {
+  for (const n of ["ElevenLabs audio elevenlabs-v4 Imagine arrivin 2026-12-16T13 59 41", "ElevenLabs_2026-12-16T13_59_41_Adam", "New Recording 12", "audio_1734351581", "5d9f382b-a678-4552-b5ed-79291bb71390", "tts output", "123"]) assert.equal(machineFileName(n), true, n);
+  for (const n of ["The Silver Bridge: a single crack at rush hour", "Ramesh Babu - From Barber to Rolls-Royce", "Johnstown Flood 1889", "Tacoma Narrows Bridge"]) assert.equal(machineFileName(n), false, n);
+});
