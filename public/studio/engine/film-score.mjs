@@ -28,7 +28,7 @@ export function scoreFilm(files) {
   if (typeof sync?.share === "number") parts.push({ id: "sync", label: "cuts and cards on his words", score: r1(clamp((sync.share / 0.95) * 10)), of: `${Math.round(sync.share * 100)} % within 0.3 s against 95 %` });
   const att = f("attention.json");
   if (typeof att?.score === "number") parts.push({ id: "attention", label: "attention every 5 s", score: r1(clamp(att.score / 10)), of: `${att.score} of 100` });
-  const hold = f("hold.json");
+  const hold = f("hold-seen.json") ?? f("hold.json"); // the film as rendered first (phase 3), else the plan's prediction
   if (hold && hold.points?.length && hold.target) {
     const ratio = Math.min(1, Number(hold.first30) / Number(hold.target.first30 || 70), Number(hold.midpoint) / Number(hold.target.midpoint || 50));
     parts.push({ id: "hold", label: "predicted holding", score: r1(clamp(ratio * 10)), of: `first 30 s ${hold.first30}/${hold.target.first30}, middle ${hold.midpoint}/${hold.target.midpoint}` });

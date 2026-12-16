@@ -62,6 +62,7 @@ import { repairEmptyShots, emptyShots, spokenOver, plainCardShare } from "../eng
 import { PACK_MECH } from "./graphics/pack-mechanism.mjs";
 import { designFill, capMechanisms } from "./design-fill.mjs";
 import { landNumbers } from "../engine/src/sync-snap.mjs";
+import { holdingCurve, holdingVerdict, timelineHoldEvents } from "../engine/src/retention-proxy.mjs";
 import { wholeCardText, shortenCards, backdropCards } from "../engine/src/card-text.mjs";
 import { splitLongShots, beatSplit, holdPictureOverCards } from "../engine/src/split-shots.mjs";
 import { bestWindow, probeClipWindow, safeClipWindow } from "./clip-probe.mjs";
@@ -1814,6 +1815,13 @@ export async function renderFilm(o) {
   log(soundLine(soundCard));
   for (const p of soundBlocked.problems) warnings.push(`Sound: ${p}`);
   writeFileSync(o.outFile.replace(/\.mp4$/i, "") + ".sound-score.json", JSON.stringify({ ...soundCard, gate: soundBlocked }, null, 1));
+  // Phase 3: the holding curve of the film as rendered (what is really on screen), beside the plan's hold.json; the scorecard reads this one first.
+  try {
+    const seen = holdingCurve({ events: timelineHoldEvents(t.video), durationSeconds: t.durationSeconds });
+    const verdict = holdingVerdict(seen);
+    writeFileSync(o.outFile.replace(/\.mp4$/i, "") + ".hold-seen.json", JSON.stringify({ at: new Date().toISOString(), seen: true, windowSeconds: seen.windowSeconds, durationSeconds: t.durationSeconds, first30: seen.first30, midpoint: seen.midpoint, end: seen.end, minimum: seen.minimum, target: verdict.target, ok: verdict.ok, below: verdict.below, points: seen.points }, null, 1));
+    log(`Hold as rendered: ${seen.first30} of 100 at 0:30 (floor ${verdict.target.first30}), ${seen.midpoint} in the middle (floor ${verdict.target.midpoint}); lowest ${seen.minimum.hold} at ${Math.round(seen.minimum.at)} s.`);
+  } catch (error) { warnings.push(`The rendered hold could not be measured (${error instanceof Error ? error.message.slice(0, 120) : error}).`); }
   const critic = critique(t, { master: mixed, durationSeconds: t.durationSeconds, fps: t.fps, width: t.width, height: t.height }, { channels, ...(duckingDb !== null ? { duckingDb } : {}), freezes: mixed?.freezes ?? [], relevance: t.video.map((v) => (Number.isFinite(v.relevance) ? /** @type {number} */ (v.relevance) : NaN)), ...(o.oneTrack ? {} : { voiced: pieces.filter((p) => p.file && p.scene).map((p) => /** @type {string} */ (p.scene)) }), edits: o.edits ?? [], ...(o.craft ? { craft: o.craft } : {}), ...(o.oneTrack ? { voiceFilm: true } : {}), ...(taste ? { taste } : {}), ...(agents ? { agents } : {}), ...(picture ? { blurred: picture.blurred, blurredDesigned: picture.blurredDesigned ?? [], flicker: picture.flicker, dark: picture.dark ?? [] } : {}) });
   if (critic.verdict === "block") for (const f of critic.findings.filter((x) => x.severity === "block")) warnings.push(`Critic: ${f.en}`);
   const base = o.outFile.replace(/\.mp4$/i, "");
