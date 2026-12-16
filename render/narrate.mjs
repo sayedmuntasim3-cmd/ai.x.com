@@ -25,7 +25,7 @@ import { cpus, homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
-import { DELIVERY_PRESETS, NARRATORS, ZUPONA_NARRATOR, getNarrator, getPreset, narrationCheck, planNarration, presetFor, sentenceAlignment, voiceFor } from "../engine/src/narrator.mjs";
+import { DELIVERY_PRESETS, NARRATORS, ZUPONA_NARRATOR, expressiveRead, getNarrator, getPreset, narrationCheck, planNarration, presetFor, sentenceAlignment, voiceFor } from "../engine/src/narrator.mjs";
 import { getVersion } from "../engine/src/versions.mjs";
 import { msg } from "../engine/src/messages.mjs";
 import { VOICE_MASTER, masterVoice } from "./narration-master.mjs";
@@ -154,7 +154,8 @@ export async function narrate(o) {
       if (["mp3", "wav", "m4a", "aac", "ogg", "flac"].some((ext) => existsSync(join(o.outDir, `${job.scene}.${ext}`)))) { report.kept += 1; return; }
       const out = join(o.outDir, `${job.scene}.wav`);
       const v = voiceFor(who, plan.preset.speed);
-      const r = await o.worker.speak({ out, voice: v.voice, ...(v.prosody ? { prosody: v.prosody } : {}), speed: v.speed, lang: who.phonemes, sentences: job.sentences.map((s) => ({ text: s.said, pauseAfter: s.pauseAfter, clauses: s.clauses.map((c) => ({ text: c.said, speed: Math.round(c.speed * v.scale * 1000) / 1000, pauseAfter: c.pauseAfter })) })) });
+      const read = expressiveRead(who, job);
+      const r = await o.worker.speak({ out, voice: v.voice, ...(v.prosody ? { prosody: v.prosody } : {}), speed: v.speed, lang: who.phonemes, sentences: job.sentences.map((s, i) => ({ text: s.said, pauseAfter: s.pauseAfter, clauses: s.clauses.map((c, k) => ({ text: c.said, speed: Math.round(c.speed * v.scale * read[i][k].factor * 1000) / 1000, ...(read[i][k].lift && who.expression ? { prosody: who.expression.lift.map(([n, w]) => [n, w]) } : {}), pauseAfter: c.pauseAfter })) })) });
       if (r.error) { report.failed.push({ scene: job.scene, error: r.error }); return; }
       // The take as the voice made it is mastered in place; a take that cannot be measured is kept
       // untouched and named in the report, never gain-guessed.

@@ -12,7 +12,8 @@ in a click, and the pause the read asks for is put after it. That is the documen
 is the plan's, not chance. A job without `clauses` is spoken one sentence at a time (an older caller).
 A job with `prosody` gets a split style: the timbre half (style dims 0-127, the decoder: the colour of
 the voice) from the `voice` blend, the prosody half (128-255: rhythm, pitch movement, durations) from
-the `prosody` blend. That is how the studio's own narrators are designed (engine/src/narrator.mjs).
+the `prosody` blend. A clause may carry its own `prosody` (the expressive read's lift), which
+replaces the job's prosody half for that clause only. That is how the studio's own narrators are designed (engine/src/narrator.mjs).
 Writes a 24 kHz mono 16-bit WAV and prints one JSON line per job:
   {"out", "seconds", "peak", "cpu", "sentences": [{"start", "end"}]}   or   {"out", "error"}
 
@@ -60,7 +61,7 @@ def pieces(sentence, job_speed):
     """The clauses of one sentence, each with its own speed and pause; one piece if the job has none."""
     got = sentence.get("clauses")
     if got:
-        return [{"text": c["text"], "speed": float(c.get("speed", job_speed)), "pauseAfter": float(c.get("pauseAfter", 0))} for c in got]
+        return [{"text": c["text"], "speed": float(c.get("speed", job_speed)), "pauseAfter": float(c.get("pauseAfter", 0)), "prosody": c.get("prosody")} for c in got]
     return [{"text": sentence["text"], "speed": float(job_speed), "pauseAfter": float(sentence.get("pauseAfter", 0))}]
 
 
@@ -93,7 +94,8 @@ def main():
             for sentence in job["sentences"]:
                 first = at
                 for piece in pieces(sentence, job["speed"]):
-                    audio, rate = kokoro.create(piece["text"], voice=style, speed=piece["speed"], lang=job.get("lang", "en-us"))
+                    said = voice(job["voice"], piece["prosody"]) if piece.get("prosody") else style
+                    audio, rate = kokoro.create(piece["text"], voice=said, speed=piece["speed"], lang=job.get("lang", "en-us"))
                     if rate != RATE:
                         raise ValueError(f"unexpected sample rate {rate}")
                     audio = faded(trim(np.asarray(audio, dtype=np.float32)))

@@ -363,3 +363,19 @@ Measured 15 Dec 2026 on this cloud box (4 CPUs, kokoro-onnx 0.6.1, the 145-word 
 centroid 3.3 kHz. Not measured here: words heard back by Whisper (its model host is blocked from this box), and
 nobody has listened to it for a whole film yet. A truly trained voice
 (fine-tuning on a recording the studio owns, with a signed voice release) needs a GPU and that recording: not built.
+
+### The expressive read (16 Dec 2026)
+
+The owner heard the first version as usable but asked for more emotion, emphasis and natural rise
+and fall. Kokoro has no emotion control, so the female narrator gets contrast instead
+(`expression` on `ZUPONA_NARRATOR_F1`, `expressiveRead()` in engine/src/narrator.mjs):
+
+- A question or exclamation (where it lands), a clause with a figure or a name, and a punch line of
+  six words or fewer take a livelier prosody blend (`lift`: af_heart 0.45, af_kore 0.25, af_bella 0.3).
+  The timbre half stays the same, so it is the same voice.
+- Pace moves with the sentence: a punch line at 0.94, a sentence of 22 words or more at 1.04, the
+  first of several sentences in a scene at 0.97.
+- Measured on the 100-word bench paragraph (cinematic, mastered): pitch movement 6.7 to 7.1
+  semitones (10th to 90th percentile), median pitch 190 to 188 Hz, pace 145.9 to 149.5 wpm,
+  -16.1 LUFS. The male narrator has no `expression` and reads exactly as before.
+- Tried and dropped: pushing the prosody half further from the voice average (no added movement).

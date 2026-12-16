@@ -61,8 +61,48 @@ export const ZUPONA_NARRATOR_F1 = Object.freeze({
   prosody: Object.freeze([["af_heart", 0.6], ["bf_emma", 0.4]]),
   /** Kokoro's rate factor is multiplied by this: measured 15 Dec 2026, 161.6 wpm at 1.0 on the 145-word bench paragraph, so 0.92 brings the read near 150 (the 140-160 band). */
   speedScale: 0.92,
+  /**
+   * The expressive read (16 Dec 2026, after the owner's note "usable; for 9.5/10 it needs more
+   * emotion, emphasis and natural rise and fall"). Kokoro has no emotion control, so contrast does it:
+   * a livelier prosody blend on the lines that should lift, and the pace moving with the sentence.
+   * Measured on the bench paragraph: the `lift` blend keeps the median pitch (192 Hz) and widens the
+   * pitch movement from 7.0 to 8.0 semitones (10th to 90th percentile). See expressiveRead().
+   */
+  expression: Object.freeze({
+    /** Prosody blend for a question, an exclamation, a figure or a name, and a short punch line. */
+    lift: Object.freeze([["af_heart", 0.45], ["af_kore", 0.25], ["af_bella", 0.3]]),
+    /** A sentence of at most `punchWords` words is a punch line: read slower, so it lands. */
+    punchWords: 6,
+    punchSpeed: 0.94,
+    /** A sentence of at least `longWords` words moves a little faster, as a speaker does. */
+    longWords: 22,
+    longSpeed: 1.04,
+    /** The first sentence of a scene with more than one sentence opens a touch slower. */
+    openerSpeed: 0.97,
+  }),
   files: ZUPONA_NARRATOR.files,
 });
+
+/**
+ * Where a narrator with an `expression` lifts and how its pace moves, sentence by sentence.
+ * Returns, for every clause of the job, its speed factor and whether it takes the `lift` prosody.
+ * A narrator without `expression` gets factor 1 and no lift everywhere (the read is unchanged).
+ * @param {{ expression?: { punchWords: number, punchSpeed: number, longWords: number, longSpeed: number, openerSpeed: number } }} narrator
+ * @param {NarrationJob} job
+ * @returns {{ factor: number, lift: boolean }[][]}
+ */
+export function expressiveRead(narrator, job) {
+  const e = narrator.expression;
+  return job.sentences.map((s, i) => {
+    if (!e) return s.clauses.map(() => ({ factor: 1, lift: false }));
+    const words = wordCount(s.text.trim());
+    const punch = words <= e.punchWords;
+    const turn = /[?!]["”’)\]]*\s*$/.test(s.text);
+    let factor = punch ? e.punchSpeed : words >= e.longWords ? e.longSpeed : 1;
+    if (i === 0 && job.sentences.length > 1 && !punch) factor *= e.openerSpeed;
+    return s.clauses.map((c, k) => ({ factor: Math.round(factor * 1000) / 1000, lift: punch || c.emphasis || (turn && k === s.clauses.length - 1) }));
+  });
+}
 
 /** Every narrator the studio can voice a film with; the first is the default. */
 export const NARRATORS = Object.freeze({ [ZUPONA_NARRATOR.id]: ZUPONA_NARRATOR, [ZUPONA_NARRATOR_F1.id]: ZUPONA_NARRATOR_F1 });

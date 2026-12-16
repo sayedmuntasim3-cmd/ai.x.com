@@ -86,3 +86,19 @@ test("the studio's own female narrator: a designed split blend (timbre and proso
   assert.equal(v.speed, Math.round(0.92 * ZUPONA_NARRATOR_F1.speedScale * 1000) / 1000);
   assert.equal("prosody" in voiceFor(ZUPONA_NARRATOR, 0.92), false, "the male narrator's job is unchanged");
 });
+
+test("the female narrator's expressive read: punch lines, questions and figures lift; long sentences move faster; the male read is unchanged", async () => {
+  const { ZUPONA_NARRATOR_F1, ZUPONA_NARRATOR, expressiveRead, planNarration } = await import("../src/narrator.mjs");
+  const text = "In 1912, the largest ship ever built left Southampton on its first voyage, carrying more than two thousand people across the cold sea. Nobody believed it. How did the safest ship in the world fail so quickly?";
+  const { jobs } = planNarration({ lines: [{ scene: "SC1", text }] });
+  const read = expressiveRead(ZUPONA_NARRATOR_F1, jobs[0]);
+  assert.equal(read.length, 3);
+  assert.equal(read[0][0].lift, true, "a clause with a figure lifts");
+  assert.ok(read[0].every((c) => c.factor === Math.round(ZUPONA_NARRATOR_F1.expression.longSpeed * ZUPONA_NARRATOR_F1.expression.openerSpeed * 1000) / 1000), "a long opening sentence");
+  assert.ok(read[1].every((c) => c.lift && c.factor === ZUPONA_NARRATOR_F1.expression.punchSpeed), "a punch line is slower and lifts");
+  assert.equal(read[2].at(-1).lift, true, "a question lifts where it lands");
+  assert.equal(read[2][0].factor, 1);
+  assert.ok(expressiveRead(ZUPONA_NARRATOR, jobs[0]).flat().every((c) => c.factor === 1 && !c.lift));
+  const total = ZUPONA_NARRATOR_F1.expression.lift.reduce((a, [, w]) => a + w, 0);
+  assert.ok(Math.abs(total - 1) < 1e-9);
+});
