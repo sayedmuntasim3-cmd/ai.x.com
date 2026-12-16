@@ -30,7 +30,7 @@ export function scoreFilm(files) {
   if (typeof sync?.share === "number") parts.push({ id: "sync", label: "cuts and cards on his words", score: r1(clamp((sync.share / 0.95) * 10)), of: `${Math.round(sync.share * 100)} % within 0.3 s against 95 %` });
   const att = f("attention.json");
   if (typeof att?.score === "number") parts.push({ id: "attention", label: "attention every 5 s", score: r1(clamp(att.score / 10)), of: `${att.score} of 100` });
-  const hold = f("hold.json");
+  const hold = f("hold-seen.json") ?? f("hold.json"); // the film as rendered first (phase 3), else the plan's prediction
   if (hold && hold.points?.length && hold.target) {
     const ratio = Math.min(1, Number(hold.first30) / Number(hold.target.first30 || 70), Number(hold.midpoint) / Number(hold.target.midpoint || 50));
     parts.push({ id: "hold", label: "predicted holding", score: r1(clamp(ratio * 10)), of: `first 30 s ${hold.first30}/${hold.target.first30}, middle ${hold.midpoint}/${hold.target.midpoint}` });
@@ -140,7 +140,7 @@ export function scorecard(files) {
   for (const c of ref?.checks ?? []) if (REF_DIM[c?.id] && typeof c.earned === "number" && c.max > 0) read(REF_DIM[c.id], `reference judge: ${c.id}`, (10 * c.earned) / c.max, `${c.value ?? "?"} ${c.unit ?? ""} against the winners' ${c.target ?? "?"}`);
 
   // Hold and sync on the same scale as scoreFilm above: the house floor (70 at 0:30, 50 in the middle, 95 % sync) is 10.
-  const hold = f("hold.json");
+  const hold = f("hold-seen.json") ?? f("hold.json"); // the film as rendered first (phase 3), else the plan's prediction
   if (hold && hold.target && typeof hold.first30 === "number") read("hook", "predicted hold at 0:30", (10 * hold.first30) / Number(hold.target.first30 || 70), `${hold.first30} of 100 against the floor ${hold.target.first30 || 70}`);
   if (hold && hold.target && typeof hold.midpoint === "number") read("retention", "predicted hold in the middle", (10 * hold.midpoint) / Number(hold.target.midpoint || 50), `${hold.midpoint} of 100 against the floor ${hold.target.midpoint || 50}`);
   const att = f("attention.json");
