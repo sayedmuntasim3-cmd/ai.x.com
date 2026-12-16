@@ -97,13 +97,15 @@ export async function guaranteeThumbnails(o) {
     log(`thumbnails: ${missing.length} of 3 missing (${missing.join(",")}); filling from the film's own frames`);
     const tmp = join(o.out, ".thumbs-fallback");
     mkdirSync(tmp, { recursive: true });
+    // The hero step's true pictures of the subject come before a weak frame (a frame of a text card is no thumbnail).
+    const pictures = Array.isArray(prior.pictures) ? prior.pictures : [];
     /** @type {any} */
-    const r = await frameThumbnails({ film: o.film, timeline: o.timeline, run: o.run, out: tmp, font: o.font, ffmpeg, log, onTopic }).catch(() => ({ thumbnails: [] }));
+    const r = await frameThumbnails({ film: o.film, timeline: o.timeline, run: o.run, out: tmp, font: o.font, ffmpeg, log, onTopic, pictures }).catch(() => ({ thumbnails: [] }));
     // No frame's own record names the event (the 13 Dec Champlain film): the film's own best-matched shots are the next evidence, flagged unchecked.
     let unchecked = false;
     if (!r.thumbnails.length && seed) {
       unchecked = true;
-      Object.assign(r, await frameThumbnails({ film: o.film, timeline: o.timeline, run: o.run, out: tmp, font: o.font, ffmpeg, log }).catch(() => ({ thumbnails: [] })));
+      Object.assign(r, await frameThumbnails({ film: o.film, timeline: o.timeline, run: o.run, out: tmp, font: o.font, ffmpeg, log, pictures }).catch(() => ({ thumbnails: [] })));
     }
     const usedFrames = new Set(kept.map((t) => String(t.frameFrom ?? "")).filter(Boolean));
     for (const k of [...missing]) {
@@ -112,7 +114,8 @@ export async function guaranteeThumbnails(o) {
       if (t && usedFrames.has(String(t.frameFrom))) continue;
       if (t) usedFrames.add(String(t.frameFrom));
       const from = join(tmp, `thumb-${k}.jpg`);
-      if (t && existsSync(from) && isThumbFile(from)) { copyFileSync(from, join(o.out, `thumb-${k}.jpg`)); fills.push({ id: `TH-${k}`, file: `thumb-${k}.jpg`, words: t.words, source: "film-frame", frameFrom: t.frameFrom, onTopicChecked: !unchecked }); missing.splice(missing.indexOf(k), 1); }
+      if (t && existsSync(from) && isThumbFile(from)) { copyFileSync(from, join(o.out, `thumb-${k}.jpg`)); const pic = String(t.frameFrom ?? "").startsWith("picture:") ? pictures.find((/** @type {any} */ p) => String(t.frameFrom).slice(8) === String(p.title || basename(p.file)).slice(0, 80)) : null;
+        fills.push({ id: `TH-${k}`, file: `thumb-${k}.jpg`, words: t.words, source: pic ? "archive-picture" : "film-frame", frameFrom: t.frameFrom, onTopicChecked: pic ? true : !unchecked, credit: pic ? { title: pic.title, page: pic.page, license: pic.license, creator: pic.creator } : undefined }); missing.splice(missing.indexOf(k), 1); }
     }
   }
   if (missing.length) {

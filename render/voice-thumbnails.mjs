@@ -21,7 +21,7 @@
  * no kit. Writes out/thumbnails.json (what was made, and why any was not), out/film.TH-A.jpg ... TH-C.jpg
  * and out/thumb-A.jpg ... thumb-C.jpg (the names the studio serves).
  */
-import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { parseArgs } from "node:util";
 import { filmThumbWords, thumbnailStyleCheck } from "../engine/src/packaging.mjs";
@@ -305,7 +305,10 @@ export async function heroThumbnails(o) {
   const set = checkThumbnailSet(thumbnails.map((t) => t.plan), THUMBNAIL_STYLE);
   for (const t of thumbnails) copyFileSync(t.file, join(o.out, `thumb-${t.id.replace("TH-", "")}.jpg`));
   const note = `${thumbnails.length} of 3 hero thumbnails passed every rule${set.ok ? "" : ` (${set.broken.map((b) => b.why).join("; ")})`}`;
-  writeFileSync(join(o.out, "thumbnails.json"), JSON.stringify({ at: new Date().toISOString(), note, source: "hero", topic, set, thumbnails: thumbnails.map((t) => ({ ...t, file: basename(t.file) })), refused }, null, 1));
+  // The true pictures the hero rules measured (not the film's frames): when no hero passes, the fallback draws its words
+  // on these instead of on a frame of a text card (16 Dec self-test: 4 archive pictures found, 3 plain frames shipped).
+  const pictures = [...heroPics, ...archive].filter((p) => p.file && existsSync(p.file)).slice(0, 8).map((p) => ({ file: p.file, title: String(p.title ?? ""), page: String(p.page ?? ""), license: String(p.license ?? ""), creator: String(p.creator ?? "") }));
+  writeFileSync(join(o.out, "thumbnails.json"), JSON.stringify({ at: new Date().toISOString(), note, source: "hero", topic, set, thumbnails: thumbnails.map((t) => ({ ...t, file: basename(t.file) })), refused, pictures }, null, 1));
   return { thumbnails, refused, note, set };
 }
 
@@ -382,13 +385,14 @@ export async function trueThumbnails(o) {
 
 /**
  * The fallback: the film's own strongest frames (kept from the first voice thumbnails, 4 Dec 2026).
- * @param {{ film: string, timeline: string | any, run?: string, out: string, ffmpeg?: string, font?: string, log?: (l: string) => void, stats?: typeof frameStats, onTopic?: (shot: any) => boolean }} o
+ * `pictures` (true pictures of the subject, measured by the hero rules) fill what the film's frames cannot.
+ * @param {{ film: string, timeline: string | any, run?: string, out: string, ffmpeg?: string, font?: string, log?: (l: string) => void, stats?: typeof frameStats, onTopic?: (shot: any) => boolean, pictures?: { file: string, title?: string }[] }} o
  */
 export async function frameThumbnails(o) {
   const log = o.log ?? (() => {});
   const ffmpeg = o.ffmpeg ?? "ffmpeg";
   const timeline = typeof o.timeline === "string" ? readJson(o.timeline) : o.timeline;
-  if (!timeline?.video?.length) return { thumbnails: [], refused: [], note: "the film's timeline could not be read, so no frame could be chosen" };
+  if (!timeline?.video?.length && !(o.pictures ?? []).length) return { thumbnails: [], refused: [], note: "the film's timeline could not be read, so no frame could be chosen" };
   const kit = o.run ? readJson(join(o.run, "upload-kit.json")) : null;
   const understanding = o.run ? readJson(join(o.run, "understanding.json")) : null;
   const topic = String(kit?.title ?? understanding?.topic ?? understanding?.title ?? basename(o.film).replace(/\.mp4$/i, ""));
@@ -403,7 +407,7 @@ export async function frameThumbnails(o) {
   const stats = o.stats ?? ((/** @type {string} */ f) => frameStats(f, ffmpeg));
 
   // The strongest frames: the best-ranked shots, each frame measured, one per scene, spread over the film.
-  const ranked = rankShots(timeline.video, { crewScenes, total: Number(timeline.durationSeconds) || undefined });
+  const ranked = rankShots(timeline?.video ?? [], { crewScenes, total: Number(timeline?.durationSeconds) || undefined });
   /** @type {{ file: string, scene: string, at: number, score: number }[]} */
   const chosen = [];
   const seenScenes = new Set();
@@ -421,10 +425,16 @@ export async function frameThumbnails(o) {
     seenScenes.add(shot.scene);
     chosen.push({ file, scene: String(shot.scene), at, score });
   }
+  for (const [n, pic] of (o.pictures ?? []).entries()) {
+    if (chosen.length >= 3) break;
+    if (!pic?.file || !existsSync(pic.file)) continue;
+    try { if (!frameUsable(await stats(pic.file))) continue; } catch { continue; }
+    chosen.push({ file: pic.file, scene: `picture:${String(pic.title || basename(pic.file)).slice(0, 80)}`, at: -1000 * (n + 1), score: 0 });
+  }
   if (chosen.length === 0) return { thumbnails: [], refused: [], note: "no shot of this film was sharp, on-topic and free of text, so no thumbnail could be drawn" };
   // Fewer good frames than briefs: a frame is reused with its own words rather than shipping a weak one.
   const briefs = thumbnailWordsFor({ titles: kit?.titles, title: kit?.title, topic, thumbnails: kit?.thumbnails }).map((b, k) => ({ id: b.id, words: b.words, image: "", scenes: [`pick${k % chosen.length}`] }));
-  const synth = { ...timeline, video: chosen.map((c, k) => ({ type: "clip", url: c.file, scene: `pick${k}`, start: 0, end: 1, still: true })) };
+  const synth = { ...(timeline ?? {}), video: chosen.map((c, k) => ({ type: "clip", url: c.file, scene: `pick${k}`, start: 0, end: 1, still: true })) };
   const outBase = join(o.out, "film");
   const made = await renderThumbnails({ briefs, timeline: synth, fetchClip: async (u) => u, outBase, workDir: work, font, title: topic, ffmpeg });
   const thumbnails = made.filter((t) => t.file).map((t) => ({ id: t.id, file: t.file, words: briefs.find((b) => b.id === t.id)?.words ?? "", frameFrom: chosen[Number(/pick(\d+)/.exec(t.frameFrom)?.[1] ?? 0)]?.scene ?? t.frameFrom, bytes: t.bytes }));

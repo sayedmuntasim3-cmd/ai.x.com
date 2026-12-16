@@ -50,6 +50,26 @@ test("never zero: with no hero thumbnails, 3 real 1280x720 files are made from t
   assert.match(deliveryChecklist(d.facts).items.find((i) => i.code === "thumbChosen").message.en, /chosen/);
 });
 
+test("16 Dec: with no hero and no usable frame, the hero step's true pictures get the words, not a plain frame", { skip: !hasFfmpeg() }, async () => {
+  const dir = mkdtempSync(join(tmpdir(), "thp-"));
+  const film = join(dir, "film.mp4");
+  // The film is a black text-card film: no frame is usable.
+  execFileSync("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", "color=c=black:size=1280x720:rate=10:duration=10", "-pix_fmt", "yuv420p", film]);
+  const out = join(dir, "out");
+  const run = join(dir, "run");
+  execFileSync("mkdir", ["-p", out, run]);
+  const pic = join(dir, "dam.jpg");
+  execFileSync("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", "testsrc2=size=1600x900", "-frames:v", "1", pic]);
+  writeFileSync(join(out, "thumbnails.json"), JSON.stringify({ source: "hero", thumbnails: [], pictures: [{ file: pic, title: "Teton Dam failure 1976", page: "https://commons.wikimedia.org/wiki/File:Teton.jpg", license: "Public domain", creator: "USBR" }] }));
+  writeFileSync(join(run, "upload-kit.json"), JSON.stringify({ title: "Why The Teton Dam Failed", titles: ["Why The Teton Dam Failed"] }));
+  const rec = await guaranteeThumbnails({ film, timeline: { durationSeconds: 10, video: [] }, out, run });
+  assert.equal(rec.thumbnails.length, 3);
+  const fromPicture = rec.thumbnails.filter((t) => t.source === "archive-picture");
+  assert.ok(fromPicture.length >= 1, JSON.stringify(rec.thumbnails));
+  assert.ok(fromPicture[0].words, "the picture thumbnail carries words");
+  assert.equal(fromPicture[0].credit?.license, "Public domain");
+});
+
 test("a concrete stake beats a bare question as the chosen thumbnail", () => {
   const r = chooseBest([
     { id: "TH-A", source: "hero", subjectPct: 57.9, capHeightPct: 16.5, words: "114 DEAD" },
