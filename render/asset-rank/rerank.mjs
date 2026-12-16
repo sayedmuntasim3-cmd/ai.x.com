@@ -1310,6 +1310,16 @@ export async function rerankRun(o) {
     ranked.sort((a, b) => b.total - a.total);
     return { s, beat, start: s.start, historic, ranked, refused, seen: (candidatesOf.get(s) ?? []).length };
   });
+  // After the download, what each candidate was refused for, summed over the film: run 49848015321 kept 269
+  // candidates for 20 shots and chose none, and no line said why.
+  {
+    /** @type {Record<string, number>} */
+    const after = {};
+    for (const p of plan) for (const [r, n] of Object.entries(p.refused)) { const k = r.startsWith("frame:") ? "frame" : r; after[k] = (after[k] ?? 0) + n; }
+    const line = Object.entries(after).sort((a, b) => b[1] - a[1]).map(([r, n]) => `${r} ${n}`).join(", ");
+    const empty = plan.filter((p) => !p.ranked.length).length;
+    if (line) log(`Refused after the download, by reason: ${line}; ${empty} of ${plan.length} shot(s) left with no candidate.`);
+  }
   // D2 (phone 2, after B1): every candidate picture is scored by free eyes before it is chosen, and a
   // candidate under 7 is never placed. The eyes read the shot's top candidates against the sentence heard
   // over it; the verdicts are cached per (picture, sentence) so a retry and a re-pick cost nothing. When
