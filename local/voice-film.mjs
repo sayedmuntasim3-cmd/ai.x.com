@@ -85,6 +85,7 @@ import { crewMarkdown, runVoiceCrew, voicePanel } from "../engine/src/voice-crew
 import { respellSlips } from "../engine/src/stt-slips.mjs";
 import { nameVocabulary, respellNamesFuzzy } from "../engine/src/stt-names.mjs";
 import { kitMarkdown, cleanTopic } from "../engine/src/upload-kit.mjs";
+import { sceneIllustrator } from "../engine/src/illustration.mjs";
 import { repairDecision, repairReport } from "../engine/src/voice-repair.mjs";
 import { bossReviewMarkdown, bossReviewRound } from "../engine/src/voice-boss.mjs";
 import { snapShots } from "../engine/src/sync-snap.mjs";
@@ -754,6 +755,17 @@ export async function understand(o) {
  * free brain's quota continues where it stopped instead of planning (and transcribing) everything again.
  * @param {{ out: string, understanding: any, media?: boolean, topic?: string, quranIndex?: any, adab?: "strict" | "nature" | "people-distant", brain?: import("../engine/src/film-run.mjs").Model | null, ledger?: import("../engine/src/craft-memory.mjs").Ledger | null, ledgerFile?: string, filmId?: string, resume?: Awaited<ReturnType<typeof resumeState>> | null }} o
  */
+/**
+ * Phase 2: the free drawing route for shots no archive could fill (the runner's own ticket route, set by voice-film.yml).
+ * ZUPONA_ILLUSTRATE=off turns it off; no endpoint (a self-test) means no drawings.
+ * @param {Record<string, string | undefined>} env
+ */
+export function drawFromEnv(env) {
+  const endpoint = String(env.ZUPONA_ILLUSTRATE_ENDPOINT ?? "").trim();
+  if (!endpoint || String(env.ZUPONA_ILLUSTRATE ?? "on").toLowerCase() === "off") return null;
+  return sceneIllustrator({ endpoint });
+}
+
 export async function pictures(o) {
   const u = o.understanding;
   if (u.kind === "quran") {
@@ -1457,7 +1469,7 @@ async function main() {
       const t = Date.now();
       if (eyes) console.log(`- Eyes: ${eyes.order.join(" -> ")}`);
       try {
-        await rerankRun({ run: out, brain: vb.model, look: eyes ? eyes.look : null, eyes, topic: typeof args.topic === "string" ? args.topic : undefined, log: (line) => console.log("- " + line) });
+        await rerankRun({ run: out, brain: vb.model, look: eyes ? eyes.look : null, eyes, draw: drawFromEnv(process.env), topic: typeof args.topic === "string" ? args.topic : undefined, log: (line) => console.log("- " + line) });
         console.log(`- Eyes done in ${Math.round((Date.now() - t) / 1000)} s${eyes ? ` (${eyes.describe()})` : ""}.`);
         await seenSyncRun({ run: out, look: eyes ? eyes.look : null, log: (line) => console.log("- " + line) }).catch((e) => console.log(`! Picture sync on what is seen failed (${String(e?.message ?? e).slice(0, 120)}).`));
       } catch (e) {

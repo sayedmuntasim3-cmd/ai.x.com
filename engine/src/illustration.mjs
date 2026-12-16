@@ -496,3 +496,54 @@ export default {
   PARALLAX_SUPPORTED,
   DEPTH_COMPATIBLE,
 };
+
+// ---------------------------------------------------------------------------------------------------------
+// Phase 2 (Dec 16): a picture drawn for a shot no free archive could fill, built from what the shot is meant to
+// SHOW (its search subject, place and era), never from the raw sentence: the Dec 4 Hyatt film drew "whales in fog"
+// and a stranger's face from narration words. One wide 16:9 frame, no people in focus, no writing; a real but
+// unusable archive picture of the same subject (too small, not landscape) can be sent as a reference so the
+// drawing keeps the real thing's shape. Every drawing is still labelled, capped at 15 % and looked at by the
+// free eyes before use (render/asset-rank/rerank.mjs).
+
+/** People words: a drawing never shows a person as its subject. */
+const PEOPLE = /\b(?:he|she|him|her|man|men|woman|women|boy|girl|child|children|kid|people|person|crowd|worker|workers|engineer|engineers|victim|victims|family|families|face|faces|portrait|president|mayor|governor|senator|inspector|driver|captain|crew)\b/gi;
+
+/** The scene to draw, in the shape a text-to-image model follows best. Pure.
+ * @param {{ subject?: string, place?: string, era?: string, historic?: boolean }} o */
+export function scenePrompt(o = {}) {
+  const subject = String(o.subject ?? "").replace(/^R\d\s*/, "").replace(PEOPLE, "").replace(/[^\p{L}\p{N}\s,.'-]/gu, " ").replace(/\s+/g, " ").trim().slice(0, 160);
+  if (!subject) return "";
+  const era = String(o.era ?? "").trim();
+  const when = o.historic && era ? `, as it looked in ${era}` : "";
+  const where = o.place ? `, ${String(o.place).slice(0, 80)}` : "";
+  const look = o.historic
+    ? "a faithful historical reconstruction in the style of a large-format archival photograph, natural light, fine film grain, realistic period detail"
+    : "a realistic wide documentary photograph, natural light, true-to-life colour, sharp detail";
+  return `${subject}${where}${when}. Wide establishing shot, 16:9, ${look}. No people in focus, no faces, no writing, no letters, no signs, no logos, no watermark, no frame or border.`;
+}
+
+/** The question the eyes answer before a drawing is used. @param {string} line @param {string} subject */
+export function drawingQuestion(line, subject) {
+  return `This picture was drawn for a documentary over the narration: "${String(line).slice(0, 300)}". It should show: ${String(subject).slice(0, 120)}. Does it show that, realistically, with no garbled writing, no distorted faces or bodies and no obvious drawing errors? Answer Yes or No first, then at most six words saying what it shows.`;
+}
+
+/**
+ * Draws one scene through the studio Worker (POST { prompt, width, height, reference } to its illustrate route).
+ * @param {{ endpoint?: string, url?: string, token?: string, fetch?: typeof fetch }} o
+ * @returns {(req: { prompt: string, reference?: string | null, width?: number, height?: number }) => Promise<{ image: string, model: string, prompt: string }>}
+ */
+export function sceneIllustrator(o) {
+  const endpoint = String(o?.endpoint ?? "").trim() || `${String(o?.url ?? "").replace(/\/+$/, "")}/api/illustrate`;
+  const doFetch = o?.fetch ?? globalThis.fetch;
+  return async (req) => {
+    const res = await doFetch(endpoint, {
+      method: "POST",
+      headers: { "content-type": "application/json", ...(o?.token ? { authorization: `Bearer ${o.token}` } : {}) },
+      body: JSON.stringify({ prompt: req.prompt, width: req.width ?? 1920, height: req.height ?? 1080, ...(req.reference ? { reference: req.reference } : {}) }),
+    });
+    const body = /** @type {any} */ (await res.json().catch(() => ({})));
+    if (!res.ok) throw new Error(`illustration worker ${res.status}: ${String(body?.error ?? "").slice(0, 160)}`);
+    if (!body?.image) throw new Error("illustration worker returned no image");
+    return { image: String(body.image), model: String(body.model ?? ""), prompt: req.prompt };
+  };
+}

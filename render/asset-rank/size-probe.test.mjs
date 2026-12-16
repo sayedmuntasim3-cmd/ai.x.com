@@ -64,3 +64,22 @@ test("fillSizes asks only the shot's best few, in the caller's order", async () 
   await fillSizes([list], { fetch: /** @type {any} */ (fake), perShot: 3, concurrency: 1, rank: (l) => [...l].sort((a, b) => b.score - a.score) });
   assert.deepEqual(seen, ["https://a/11.jpg", "https://a/10.jpg", "https://a/9.jpg"]);
 });
+
+test("referenceFor: the best real still refused only for its shape, about the shot's subject", async () => {
+  const { referenceFor } = await import("./rerank.mjs");
+  const ok = { allowed: true, licenseId: "CC0-1.0" };
+  const shot = { query: "South Fork Dam", queries: ["South Fork Dam"] };
+  const small = { id: "a", mediaType: "image", title: "South Fork Dam, 1889", previewUrl: "https://x/a.jpg", width: 900, height: 700, rights: ok };
+  const tall = { id: "b", mediaType: "image", title: "Dam spillway", previewUrl: "https://x/b.jpg", width: 1200, height: 1800, rights: ok };
+  const unlicensed = { id: "c", mediaType: "image", title: "South Fork Dam ruins", previewUrl: "https://x/c.jpg", width: 900, height: 700, rights: { allowed: false } };
+  assert.equal(referenceFor([tall, unlicensed, small], shot), "https://x/a.jpg");
+  assert.equal(referenceFor([unlicensed], shot), null);
+});
+
+test("eyeKind: the kind of thing a search names, for the small eyes", async () => {
+  const { eyeKind } = await import("./rerank.mjs");
+  assert.equal(eyeKind("Fresnel lens"), "lens");
+  assert.equal(eyeKind("R2 South Fork Dam"), "dam");
+  assert.equal(eyeKind("lighthouse keeper logbook 1890"), "lighthouse keeper logbook");
+  assert.equal(eyeKind(""), "");
+});

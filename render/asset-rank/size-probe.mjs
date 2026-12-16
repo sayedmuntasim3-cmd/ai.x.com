@@ -8,7 +8,23 @@
  * header, a WebP's VP8 header) and writes the real width and height on the candidate, so the size gate
  * judges the true picture: a big archive scan passes, a small one is still refused. Nothing is guessed.
  */
-import { jpegSize } from "../thumb-guarantee.mjs";
+// jpegSize lives here, in a leaf with no imports; render/thumb-guarantee.mjs imports it from here. The other way round
+// made a cycle (own-place -> rerank -> size-probe -> thumb-guarantee -> voice-thumbnails -> render-film) that left
+// render-film's top-level await unsettled (exit 13) in run 49843537917.
+/** The pixel size of a JPEG (its SOFn marker), or null. Pure. @param {Buffer} buf */
+export function jpegSize(buf) {
+  if (!buf || buf.length < 4 || buf[0] !== 0xff || buf[1] !== 0xd8) return null;
+  let i = 2;
+  while (i + 9 < buf.length) {
+    if (buf[i] !== 0xff) { i += 1; continue; }
+    const m = buf[i + 1];
+    if (m === 0xd8 || (m >= 0xd0 && m <= 0xd7) || m === 0x01 || m === 0xff) { i += m === 0xff ? 1 : 2; continue; }
+    const len = buf.readUInt16BE(i + 2);
+    if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) return { height: buf.readUInt16BE(i + 5), width: buf.readUInt16BE(i + 7) };
+    i += 2 + len;
+  }
+  return null;
+}
 
 const UA = "ZuponaStudio/1.0 (documentary media search; https://github.com/sayedmuntasim3-cmd/ai.x.com)";
 export const PROBE_BYTES = 65_535;
