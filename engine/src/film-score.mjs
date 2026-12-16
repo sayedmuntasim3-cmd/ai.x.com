@@ -160,6 +160,14 @@ export function scorecard(files) {
 
   const thumbs = f("thumbnails.json");
   if (thumbs && Array.isArray(thumbs.thumbnails) && thumbs.thumbnails.length < 3) cap("thumbnail", "thumbnails.json", 5, `${thumbs.thumbnails.length} of 3 thumbnails made`);
+  // 16 Dec self-test: three plain frames of text cards read 8.7 from the style gate. What each thumbnail is made from
+  // caps it: a plain frame with no words is no thumbnail (3), words on a frame or an archive picture that failed the
+  // hero rules is a fallback (7); only hero thumbnails (every rule measured) go higher.
+  const list = Array.isArray(thumbs?.thumbnails) ? thumbs.thumbnails : [];
+  const plain = list.filter((/** @type {any} */ t) => t.source === "plain-frame").length;
+  const fallback = list.filter((/** @type {any} */ t) => t.source === "film-frame" || t.source === "archive-picture").length;
+  if (plain) cap("thumbnail", "thumbnails.json", 3, `${plain} of ${list.length} thumbnails are plain frames with no words`);
+  else if (fallback) cap("thumbnail", "thumbnails.json", 7, `${fallback} of ${list.length} thumbnails are fallbacks (words on a frame or an archive picture), not hero thumbnails`);
 
   const kit = f("upload-kit.json");
   if (kit) {

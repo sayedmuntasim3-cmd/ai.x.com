@@ -71,3 +71,11 @@ test("all 13 measured at 8 or more with none below 7 is Ready; no files gives no
   assert.equal(none.measured, 0);
   assert.equal(none.ready, false);
 });
+
+test("16 Dec: what a thumbnail is made from caps it (plain frames 3, fallbacks 7, heroes free)", () => {
+  const judge = { "film.frame-judge.json": { dimensions: [{ id: "thumbnail", score: 8.7 }] } };
+  const score = (/** @type {string[]} */ sources) => Object.fromEntries(scorecard({ ...judge, "thumbnails.json": { thumbnails: sources.map((source) => ({ source })) } }).dimensions.map((d) => [d.id, d.score])).thumbnail;
+  assert.equal(score(["plain-frame", "plain-frame", "plain-frame"]), 3);
+  assert.equal(score(["archive-picture", "film-frame", "hero"]), 7);
+  assert.equal(score(["hero", "hero", "hero"]), 8.7);
+});

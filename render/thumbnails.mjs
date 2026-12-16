@@ -120,6 +120,29 @@ export async function renderThumbnails(o) {
       out.push({ id: b.id, file: "", frameFrom: "refused", bytes: 0, refused: gate?.broken.map((x) => ({ id: x.id, why: x.why })) ?? [] });
       continue;
     }
+    // 16 Dec: the size was guessed from a letter count (0.62 em a letter); a black font runs wider, so "TETON DAM WHAT"
+    // ran off the frame. Each line's ink is measured: a line too wide is set smaller, never under the floor; at the
+    // floor the longest line is split in two (three lines at most).
+    if (o.font) {
+      const { lineInk } = await import("./thumb-compose.mjs");
+      const work = o.workDir ?? dirname(o.outBase);
+      const room = 1280 - 128;
+      for (let tries = 0; tries < 3; tries += 1) {
+        // One at a time: lineInk names its scratch file by its cache size, so two at once overwrite each other.
+        /** @type {number[]} */
+        const inks = [];
+        for (const l of chosen.lines) inks.push(await lineInk(ffmpeg, /** @type {string} */ (o.font), l, work).then((i) => i.w).catch(() => 0));
+        const widest = Math.max(...inks);
+        if (!(widest > 0) || widest * chosen.size <= room) break;
+        const fits = Math.floor(room / widest);
+        if (fits >= floorPx) { chosen.size = fits; break; }
+        const k = inks.indexOf(widest);
+        const parts = chosen.lines[k].split(" ");
+        if (parts.length < 2 || chosen.lines.length >= 3) { chosen.size = Math.max(Math.floor(room / widest), Math.round(floorPx * 0.9)); break; }
+        const cut = Math.ceil(parts.length / 2);
+        chosen.lines = [...chosen.lines.slice(0, k), parts.slice(0, cut).join(" "), parts.slice(cut).join(" "), ...chosen.lines.slice(k + 1)];
+      }
+    }
     const lines = chosen.lines;
     const size = chosen.size;
     const lineH = Math.round(size * 1.08);
