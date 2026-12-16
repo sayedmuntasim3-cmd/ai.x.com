@@ -43,6 +43,7 @@ import { fillFromPool } from "../../engine/src/shot-fill.mjs";
 import { anchorQueries } from "../../engine/src/research-queries.mjs";
 import { topicGate } from "../../engine/src/topic-gate.mjs";
 import { eyesGate, eyesLine, runLocalEyes } from "./eyes.mjs";
+import { fillSizes } from "./size-probe.mjs";
 import { applyLessons, goodBonus, normalizeMemory, refuseKnownBad, remember, soundTargetFor } from "../picture-memory.mjs";
 import { wrongPlace } from "../../engine/src/place-guard.mjs";
 import { providersForNow, searchPhaseMs } from "../search-deadline.mjs";
@@ -1152,6 +1153,21 @@ export async function rerankRun(o) {
   if (empty) log(`Searches: ${empty} shot(s) found no candidate at all (a provider refused or timed out); their plan pick stays.`);
   // Cap before any download: the eyes look at the shot's best candidates, not at every result a search
   // returned (measured: 199-253 per shot, 2193 in a 38 s film). ZUPONA_CANDIDATE_CAP=0 looks at all of them.
+  // Phase 2: the archives that state no pixel size (NASA, Smithsonian, The Met, most open archives) were all refused as
+  // "size unknown" before a look (Fresnel film, Dec 16: 1660 found, 0 chosen). The first bytes of each shot's best ones
+  // are read for their real size, so the size gate judges the true picture. ZUPONA_SIZE_PROBE=0 turns it off.
+  if (env.ZUPONA_SIZE_PROBE !== "0" && shots.length) {
+    const sizePath = join(o.run, "size-probe.json");
+    let sizeCache = {};
+    try { if (existsSync(sizePath)) sizeCache = JSON.parse(await readFile(sizePath, "utf8")) || {}; } catch { sizeCache = {}; }
+    const t1 = Date.now();
+    const sp = await fillSizes(shots.map((s) => candidatesOf.get(s) ?? []), {
+      cache: sizeCache, perShot: Number(env.ZUPONA_SIZE_PROBE_PER_SHOT) || 8, concurrency: Number(env.ZUPONA_SIZE_PROBE_CONCURRENCY) || 12, budgetMs: Number(env.ZUPONA_SIZE_PROBE_MS) || 120_000,
+      rank: (list, i) => { const s = shots[i]; const q = s?.queries ?? (s?.query ? [s.query] : []); return list.map((c) => ({ c, key: textRank(c, q) })).sort((a, b) => descending(a.key, b.key)).map((x) => x.c); },
+    });
+    try { await writeFile(sizePath, JSON.stringify(sizeCache)); } catch { /* best effort */ }
+    if (sp.asked) log(`Size probe: ${sp.asked} picture(s) with no stated size, ${sp.read} read (${sp.big} at 1600 px or more), ${sp.fromCache} from memory, ${sp.unreadable} unreadable, ${Math.round((Date.now() - t1) / 1000)} s.`);
+  }
   const cap = Number(env.ZUPONA_CANDIDATE_CAP ?? CANDIDATE_CAP);
   let offered = 0, cappedAway = 0;
   for (const s of shots) {

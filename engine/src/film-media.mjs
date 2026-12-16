@@ -1057,11 +1057,14 @@ export function articProvider(o = {}) {
       const iiif = typeof data?.config?.iiif_url === "string" ? data.config.iiif_url : "https://www.artic.edu/iiif/2";
       return (Array.isArray(data?.data) ? data.data : []).flatMap((/** @type {any} */ a) => {
         if (a?.is_public_domain !== true || !a.image_id) return [];
+        // The search states the full image's size in thumbnail.width/height; the file asked for is at most 1686 wide.
+        const fw = Number(a.thumbnail?.width) || 0, fh = Number(a.thumbnail?.height) || 0;
+        const w = fw && fh ? Math.min(1686, fw) : null;
         return [{
           id: `artic:${a.id}`, source: "artic", mediaType: "image", title: [plain(a.title), plain(a.date_display)].filter(Boolean).join(", ") || query,
           previewUrl: `${iiif}/${a.image_id}/full/400,/0/default.jpg`, mediaUrl: `${iiif}/${a.image_id}/full/1686,/0/default.jpg`, sourcePageUrl: `https://www.artic.edu/artworks/${a.id}`,
           creator: plain(a.artist_title) || null, license: "CC0 (Art Institute of Chicago, public-domain artwork)", licenseUrl: "https://creativecommons.org/publicdomain/zero/1.0/",
-          attributionRequired: false, durationSeconds: null, width: null, height: null,
+          attributionRequired: false, durationSeconds: null, width: w, height: w ? Math.round((w * fh) / fw) : null,
         }];
       });
     },
