@@ -437,3 +437,14 @@ test("box 12: a soft picture loses to a sharp one of the same subject; an unmeas
   // 0.31 vs 0.30 relevance is 0.1 of total: the soft picture would have won; with the penalty it loses.
   assert.ok(10 * 0.31 - pen.get("soft") < 10 * 0.30);
 });
+
+test("off-world: a shot about a lens and its light does not count a light picture as off-world; others still do", async () => {
+  const { offForShot } = await import("./rerank.mjs");
+  const off = offPrompts({}).map((x) => ({ ...x, row: 0 }));
+  const kept = offForShot(off, "The Fresnel lens bent the lighthouse beam into one ray").map((x) => x.text);
+  assert.ok(!kept.includes("a computer animation of particles and light"));
+  assert.ok(kept.includes("planets and stars in outer space"));
+  assert.ok(kept.includes("an abstract background"));
+  assert.ok(!offForShot(off, "Fresnel's own drawings of the lens").some((x) => x.text === "a cartoon illustration"));
+  assert.equal(offForShot(off, "The ship sailed on").length, off.length);
+});

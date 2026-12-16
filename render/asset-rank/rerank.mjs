@@ -156,6 +156,22 @@ export function shotPrompts(shot, beat, world) {
   return out;
 }
 
+/** A generic off-world prompt is no refusal for a shot whose own words are about that very thing. */
+const OFF_ALLOWED_BY = Object.freeze({
+  "planets and stars in outer space": /\b(stars?|planets?|space|galax\w*|orbit\w*|night sky|moon|astronom\w*|telescope)\b/i,
+  "a computer animation of particles and light": /\b(light|beams?|glow\w*|lamp|lens\w*|laser|rays?|flash\w*|particles?|spark\w*|electric\w*)\b/i,
+  "a waterfall in a tropical jungle": /\b(waterfalls?|jungle|rain ?forest|cascade|falls)\b/i,
+  "a cartoon illustration": /\b(drawings?|diagrams?|illustrat\w*|engravings?|sketch\w*|blueprints?|plans?|designs?|patents?|cross.?sections?|cutaway)\b/i,
+});
+
+/**
+ * The film's off-world prompts minus those the shot's own words are about: a lighthouse beam is not
+ * "particles and light", and a line about the inventor's drawings may show one. @param {{ text: string }[]} off @param {string} words
+ */
+export function offForShot(off, words) {
+  return off.filter((x) => !(OFF_ALLOWED_BY[x.text]?.test(words)));
+}
+
 /**
  * Pictures that are off this film's world, with the reason a person reads. Nothing country-specific is
  * added when the world names no country. @param {World} world
@@ -1234,7 +1250,7 @@ export async function rerankRun(o) {
   const row = (/** @type {string} */ t) => { const i = texts.indexOf(t); if (i >= 0) return i; texts.push(t); return texts.length - 1; };
   const off = offPrompts(world).map((x) => ({ ...x, row: row(x.text) }));
   const shared = { off, place: placePrompts(world).map(row), city: cityPrompts(world).map(row), quality: QUALITY.map(row), watermark: WATERMARK.map(row), era: ERA.map(row), scale: SCALE_PROMPTS.map(row) };
-  const atOf = new Map(shots.map((/** @type {any} */ s) => [s, { ...shared, pos: shotPrompts(s, beatAt(beats, s.start, s.end), world).map(row) }]));
+  const atOf = new Map(shots.map((/** @type {any} */ s) => [s, { ...shared, off: offForShot(off, [s.heard, s.sentence, s.query, ...(s.queries ?? [])].filter(Boolean).join(" ")), pos: shotPrompts(s, beatAt(beats, s.start, s.end), world).map(row) }]));
   // When the shot's own words already name one clip, that shot is not sent to the eyes at all: nothing of
   // it is downloaded or embedded, and its best three are scored by their tags alone.
   /** @type {Map<any, { pick: any, tags: number, shortlist: any[] }>} */
@@ -1276,6 +1292,8 @@ export async function rerankRun(o) {
   const fitOf = planFit(shots);
   /** Box 12: how many candidates had a measured sharpness, how many were set back as softer than a same-subject picture, and how many shots changed their best pick because of it. */
   const sharpStats = { measured: 0, penalised: 0, replaced: 0 };
+  /** Which off-world prompt beat the shot's own, counted for the log. @type {Record<string, number>} */
+  const offWinners = {};
   const plan = shots.map((/** @type {any} */ s) => {
     const beat = beatAt(beats, s.start, s.end);
     const historic = historicEra(beat?.era || world.era);
@@ -1297,6 +1315,7 @@ export async function rerankRun(o) {
       const tags = tagHits(c.title, s.queries ?? [s.query ?? ""]);
       const fit = fitAdjust(/** @type {any} */ (fitOf.get(s)), `${c.title ?? ""} ${(c.tags ?? []).join?.(" ") ?? ""}`);
       const row = { c, total: (/** @type {any} */ (score)?.total ?? 0) + TAG_BONUS * tags + fit + goodBonus(memory, c, String(s.sentence ?? s.heard ?? "")) + (s.named ? (stock ? -STOCK_NAMED_COST : aboutIt ? ARCHIVE_NAMED_EDGE : 0) : 0), score: { .../** @type {any} */ (score), tags, fit, stage: fitOf.get(s)?.stage ?? null }, phash: ans.images[c.id]?.phash, col: ans.images[c.id]?.col ?? null, scale: scaleOf(sim, atOf.get(s).scale), era: /** @type {any} */ (score)?.era };
+      if (why === "off-world") { const k = /** @type {any} */ (score)?.offWhy || "?"; offWinners[k] = (offWinners[k] ?? 0) + 1; }
       if (why) { refused[why] = (refused[why] ?? 0) + 1; if ((why === "off-world" || why.startsWith("frame:")) && score) lastResort.push(row); continue; }
       ranked.push(row);
     }
@@ -1319,6 +1338,8 @@ export async function rerankRun(o) {
     const line = Object.entries(after).sort((a, b) => b[1] - a[1]).map(([r, n]) => `${r} ${n}`).join(", ");
     const empty = plan.filter((p) => !p.ranked.length).length;
     if (line) log(`Refused after the download, by reason: ${line}; ${empty} of ${plan.length} shot(s) left with no candidate.`);
+    const offLine = Object.entries(offWinners).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([r, n]) => `${r} ${n}`).join(", ");
+    if (offLine) log(`Off-world, by the prompt that beat the shot: ${offLine}.`);
   }
   // D2 (phone 2, after B1): every candidate picture is scored by free eyes before it is chosen, and a
   // candidate under 7 is never placed. The eyes read the shot's top candidates against the sentence heard
