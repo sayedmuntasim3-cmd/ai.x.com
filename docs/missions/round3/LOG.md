@@ -768,3 +768,11 @@ role 2 em, counter label 2.2 em, diagram caption 2.4 em, chart labels 2.6 units)
 - Kit: `from-shot.mjs` resolves a mechanism preset by name (`{template:"mechanism", preset:"cement"}`) and draws a `stat` card as the kit's callout; `stat` joined SHOT_TYPES/DESIGNED_TYPES. Six missing topic banks added (st-francis-dam, teton-dam, silver-bridge, boston-molasses-flood, oroville-dam, johnstown-flood).
 - Checks: `cd engine && npm run typecheck` clean; `cd engine && npm test` 707 pass; `npm test` at the root 426 pass with 2 environment failures (no Playwright browser, no ffmpeg); `npm run check` (wrangler dry-run) passes.
 - NOT verified: no film has been rendered with these scripts yet, so no contact sheet was read against them; no graphic was looked at on a rendered frame.
+
+## King's 39: Gemini watches winning films (28 Nov 2026)
+- PRs #130, #132, #133, #136 merged, CI green; production `/`, `/studio/`, `/api/health` = 200. Route `POST/GET /api/youtube-watch` is live (models `gemini-3.8-flash`, `gemini-3.5-flash-lite`; `gemini-2.5-flash` is retired).
+- Gemini watched **12 films** today (4 answers failed the code check and were not stored; one 524, one 503; no 429). Ids and table: `docs/research/YOUTUBE_WATCH_MEASURED.md`.
+- Medians [measured, model estimates]: length 28.7 min; 6.7 s per shot (4.4-7.9); first number 13 s; first stake 33 s; maps/diagrams/animation 49% (34-58%); chapter-turn gap 284 s; reveal gap 411 s; first/last reveal at 29%/72% of length.
+- wpm NOT trustworthy: 11 of 12 films said 140-147 (model default). It stays an estimate; ranges narrower than 10% are skipped in code.
+- Daily job `.github/workflows/youtube-watch.yml` (09:17 UTC, OIDC, no secret) is merged but has NOT run yet. Today's Gemini stop marker is set, so the first real run is tomorrow.
+- Not verified: the job's direct push to `main` (fails if `main` is protected); the 20-film switch of PRACTICE_TARGETS (now 12 of 20) end to end; the off-niche filter is title keywords only.
