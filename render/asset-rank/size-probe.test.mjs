@@ -75,3 +75,11 @@ test("referenceFor: the best real still refused only for its shape, about the sh
   assert.equal(referenceFor([tall, unlicensed, small], shot), "https://x/a.jpg");
   assert.equal(referenceFor([unlicensed], shot), null);
 });
+
+test("eyeKind: the kind of thing a search names, for the small eyes", async () => {
+  const { eyeKind } = await import("./rerank.mjs");
+  assert.equal(eyeKind("Fresnel lens"), "lens");
+  assert.equal(eyeKind("R2 South Fork Dam"), "dam");
+  assert.equal(eyeKind("lighthouse keeper logbook 1890"), "lighthouse keeper logbook");
+  assert.equal(eyeKind(""), "");
+});

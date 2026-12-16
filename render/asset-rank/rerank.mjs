@@ -522,6 +522,20 @@ export function capCandidates(list, shot, world = {}, cap = CANDIDATE_CAP, why =
   return kept.slice(0, keep).map((x) => x.c);
 }
 
+/**
+ * What kind of thing a search subject names, for a small model that judges kinds, not identities: the plain words of
+ * the search ("Fresnel lens" -> "lens"), else its head noun ("South Fork Dam" -> "dam"). Pure.
+ * @param {string} query
+ */
+export function eyeKind(query) {
+  const words = String(query ?? "").replace(/^R\d\s+/, "").replace(/["“”]/g, "").split(/\s+/).filter(Boolean);
+  if (!words.length) return "";
+  const plain = words.filter((w) => !/^\p{Lu}/u.test(w) && !/^\d+$/.test(w));
+  if (plain.length && plain.some((w) => w.length > 2)) return plain.join(" ").slice(0, 80);
+  const head = words.filter((w) => !/^\d+$/.test(w)).pop() ?? "";
+  return head.length > 2 ? head.toLowerCase() : "";
+}
+
 /** Refusals that say nothing against what a picture shows, only against its shape on screen. */
 const SHAPE_ONLY = new Set(["too small", "not landscape", "size unknown"]);
 
@@ -1319,7 +1333,10 @@ export async function rerankRun(o) {
       // The small model judges only the KIND: send the beat's visual noun phrase ("steel box beam", "hotel atrium",
       // "collapsed walkway", "rescue workers"), never the event name. Identity stays with provenance (bankTrusted),
       // and the event name still travels through the searches above.
-      return visual || line;
+      // Phase 2 (Dec 16): with no beat (every voice film without a shot script) the subject was the whole sentence, and the
+      // 500M model answered No to 16 of 19 real pictures ("Does this image show: Sailors far out at sea could see its glow
+      // at night...?"). The shot's own search subject, as a kind (eyeKind), is what the picture was searched for.
+      return visual || eyeKind(String(s.query || s.queries?.[0] || "")) || line;
     };
     try {
       localEyes = await eyesGate(plan, {
@@ -1329,6 +1346,8 @@ export async function rerankRun(o) {
       });
       if (!localEyes.stats.checked) { log(`Local eyes gave no verdict; the remote pool reads the pictures instead.`); localEyes = null; }
       else log(`${eyesLine(localEyes.stats, { refused: memoryStats.refused })} (${Math.round((Date.now() - tEyes) / 1000)} s)`);
+      const no = (localEyes?.verdicts ?? []).filter((/** @type {any} */ v) => v.ok === false).slice(0, 6);
+      if (no.length) log(`Eyes said no, for example: ${no.map((/** @type {any} */ v) => `${v.shot} asked "${String(v.subject ?? "").slice(0, 50)}", saw "${String(v.kind ?? "").slice(0, 40)}"`).join("; ")}.`);
     } catch (e) {
       log(`::warning::Local eyes could not run (${String(/** @type {any} */ (e)?.message ?? e).slice(0, 300)}); the remote pool reads the pictures instead.`);
     }
