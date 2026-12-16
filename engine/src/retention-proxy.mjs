@@ -145,7 +145,56 @@ export const HOLD_DECAY = Object.freeze({
 const EVENT_WEIGHT = Object.freeze({
   "new-picture": 0.2, designed: 1.4, map: 1.0, sound: 0.8, "flash-forward": 1.5, "hold-loop": 1.5,
   "hold-clock": 1.2, "hold-chapter": 1.5, "hold-fact": 1.2, "hold-promise": 1.0, ending: 0.6,
+  // Seen on the rendered film (timelineHoldEvents), house rule: footage that moves holds more than a still with a move;
+  // words over a picture hold a little; a plain word card holds almost nothing, and the same dark card again loses viewers.
+  motion: 0.6, "still-move": 0.3, "word-over-picture": 0.5, "word-card": 0.2, "repeat-card": -3.0, // another plain card is nearly a window with nothing new to see (the slow zone, -3.4); only its words change
 });
+
+/** Footage that moves on its own (render types). */
+const FOOTAGE = new Set(["clip", "live-video", "archival-video"]);
+
+/**
+ * Phase 3 (16 Dec 2026): the hold events of the film as RENDERED, not as planned. The plan's curve counts every planned
+ * card as a designed moment (+1.4) and every shot as a new picture, so the 16 Dec film (run 49814109695: 110 of 130 shots
+ * plain text cards, 0 pictures) was predicted to keep 91 of 100 at 0:30 and its hook was scored 10/10 while the critic
+ * blocked its first second. Here a shot earns what is really on screen: footage, a still with a move, a drawn graphic,
+ * words over a picture, or a plain word card; a run of plain cards in a row costs viewers.
+ * @param {any[]} video the renderer's timeline
+ * @returns {{ at: number, kind: string, weight: number }[]}
+ */
+export function timelineHoldEvents(video) {
+  /** @type {{ at: number, kind: string, weight: number }[]} */
+  const out = [];
+  const push = (/** @type {number} */ at, /** @type {string} */ kind) => {
+    const weight = /** @type {Record<string, number>} */ (EVENT_WEIGHT)[kind];
+    if (Number.isFinite(at) && weight) out.push({ at, kind, weight });
+  };
+  let run = 0;
+  for (const v of video ?? []) {
+    const at = Number(v?.start);
+    if (!Number.isFinite(at)) continue;
+    const type = String(v.type ?? "");
+    const drawn = Boolean((v.graphic && !v.graphic.alpha) || v.chart || v.counter || v.map || v.chapterTitle || v.moment);
+    const picture = type !== "card" && type !== "title" && Boolean(v.url);
+    if (drawn) {
+      run = 0;
+      push(at, v.chapterTitle ? "hold-chapter" : v.map ? "map" : "designed");
+    } else if (picture) {
+      run = 0;
+      push(at, "new-picture");
+      push(at, FOOTAGE.has(type) ? "motion" : "still-move");
+    } else if (type === "card" && v.backdrop) {
+      run = 0;
+      push(at, "word-over-picture");
+    } else {
+      run += 1;
+      push(at, run === 1 ? "word-card" : "repeat-card");
+    }
+    if (v.sound) push(at, "sound");
+    for (const kind of ["flash-forward", "hold-loop", "hold-clock", "hold-fact", "hold-promise"]) if (v.boss === kind) push(at, kind);
+  }
+  return out.sort((a, b) => a.at - b.at);
+}
 
 /**
  * The picture events the curve reads, from the plan the render will use (the same shots hold-rules.json
@@ -227,13 +276,13 @@ function paces(points) {
  * it. Viewers leave in proportion to those still watching: fastest in the opening, then slowly; a window with a
  * cut, a designed moment, a sound hit, a chapter card or a loop marker slows the leaving, and a window with nothing
  * new on screen speeds it (more the longer the slow zone lasts), as the real curves do. HOLD_DECAY sets the rates.
- * @param {{ shots: any[], durationSeconds: number, firstHold?: number, windowSeconds?: number }} o
+ * @param {{ shots?: any[], events?: { at: number, kind: string, weight: number }[], durationSeconds: number, firstHold?: number, windowSeconds?: number }} o events: already measured (timelineHoldEvents) in place of the plan's shots
  * @returns {{ windowSeconds: number, points: { at: number, hold: number, delta: number, events: string[] }[], first30: number, midpoint: number, end: number, min: number, minimum: { at: number, hold: number } }}
  */
 export function holdingCurve(o) {
   const win = Number(o.windowSeconds) || HOLD_STANDARD.windowSeconds;
   const duration = Number(o.durationSeconds) || 0;
-  const events = holdEvents(o.shots);
+  const events = Array.isArray(o.events) ? o.events : holdEvents(o.shots ?? []);
   const d = HOLD_DECAY;
   /** @type {{ at: number, hold: number, delta: number, events: string[] }[]} */
   const points = [];

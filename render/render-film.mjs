@@ -61,6 +61,8 @@ import { topicLocked } from "../engine/src/topic-lock.mjs";
 import { repairEmptyShots, emptyShots, spokenOver, plainCardShare } from "../engine/src/blank-shots.mjs";
 import { PACK_MECH } from "./graphics/pack-mechanism.mjs";
 import { designFill, capMechanisms } from "./design-fill.mjs";
+import { landNumbers } from "../engine/src/sync-snap.mjs";
+import { holdingCurve, holdingVerdict, timelineHoldEvents } from "../engine/src/retention-proxy.mjs";
 import { wholeCardText, shortenCards, backdropCards } from "../engine/src/card-text.mjs";
 import { splitLongShots, beatSplit, holdPictureOverCards } from "../engine/src/split-shots.mjs";
 import { bestWindow, probeClipWindow, safeClipWindow } from "./clip-probe.mjs";
@@ -768,6 +770,11 @@ export async function guardTimeline(t, o) {
   // A card of words sits on a blurred picture (the one beside it, else an unused bank picture), never on plain black.
   { const bk = backdropCards(t.video, { pool: [...(o.bank ?? []).filter((/** @type {any} */ e) => e?.url && e.origin !== "owner-library"), ...(o.bankAi ?? [])] }); log(`Card backdrops: ${bk.backed.length} of ${bk.plain} words-cards now sit on a blurred picture (${bk.bare} still on black).`); /** @type {any} */ (sum).cardBackdrops = { backed: bk.backed.length, plain: bk.plain, bare: bk.bare }; }
   await applyLoopReminders(t, o, log);
+  // Phase 4: every number on screen lands on the word that says it, after every pass above has added or moved its graphics.
+  { const said = (t.captions ?? []).flatMap((/** @type {any} */ c) => (c.words ?? []).map((/** @type {any} */ w) => ({ start: Number(w.start), end: Number(w.end), text: String(w.text ?? "") })));
+    const ln = landNumbers(t.video, said, { fps: t.fps });
+    for (const m of ln.moved) for (const e of /** @type {any[]} */ (t.sfx ?? [])) if (Math.abs(Number(e.start) - m.from) <= 0.1) { const d = m.to - m.from; e.start = Math.round((Number(e.start) + d) * 1000) / 1000; if (Number.isFinite(Number(e.end))) e.end = Math.round((Number(e.end) + d) * 1000) / 1000; } // the hit on the cut moves with it
+    if (ln.moved.length) log(`Numbers on the word: ${ln.moved.length} number graphic(s) moved onto the second they are said (${ln.moved.slice(0, 4).map((m) => `${m.id} ${m.from}->${m.to} s`).join(", ")}); ${ln.kept} already on it.`); /** @type {any} */ (sum).numbersLanded = ln.moved.length; }
   const cards = plainCardShare(t.video);
   /** @type {any} */ (sum).plainCards = cards;
   if (cards.share > 0.15) t.notes?.push?.(`CARD SHARE ${Math.round(cards.share * 100)}% of shots are plain text cards (limit 15%): ${cards.plain} of ${cards.total}.`);
@@ -1828,6 +1835,13 @@ export async function renderFilm(o) {
   log(soundLine(soundCard));
   for (const p of soundBlocked.problems) warnings.push(`Sound: ${p}`);
   writeFileSync(o.outFile.replace(/\.mp4$/i, "") + ".sound-score.json", JSON.stringify({ ...soundCard, gate: soundBlocked }, null, 1));
+  // Phase 3: the holding curve of the film as rendered (what is really on screen), beside the plan's hold.json; the scorecard reads this one first.
+  try {
+    const seen = holdingCurve({ events: timelineHoldEvents(t.video), durationSeconds: t.durationSeconds });
+    const verdict = holdingVerdict(seen);
+    writeFileSync(o.outFile.replace(/\.mp4$/i, "") + ".hold-seen.json", JSON.stringify({ at: new Date().toISOString(), seen: true, windowSeconds: seen.windowSeconds, durationSeconds: t.durationSeconds, first30: seen.first30, midpoint: seen.midpoint, end: seen.end, minimum: seen.minimum, target: verdict.target, ok: verdict.ok, below: verdict.below, points: seen.points }, null, 1));
+    log(`Hold as rendered: ${seen.first30} of 100 at 0:30 (floor ${verdict.target.first30}), ${seen.midpoint} in the middle (floor ${verdict.target.midpoint}); lowest ${seen.minimum.hold} at ${Math.round(seen.minimum.at)} s.`);
+  } catch (error) { warnings.push(`The rendered hold could not be measured (${error instanceof Error ? error.message.slice(0, 120) : error}).`); }
   const critic = critique(t, { master: mixed, durationSeconds: t.durationSeconds, fps: t.fps, width: t.width, height: t.height }, { channels, ...(duckingDb !== null ? { duckingDb } : {}), freezes: mixed?.freezes ?? [], relevance: t.video.map((v) => (Number.isFinite(v.relevance) ? /** @type {number} */ (v.relevance) : NaN)), ...(o.oneTrack ? {} : { voiced: pieces.filter((p) => p.file && p.scene).map((p) => /** @type {string} */ (p.scene)) }), edits: o.edits ?? [], ...(o.craft ? { craft: o.craft } : {}), ...(o.oneTrack ? { voiceFilm: true } : {}), ...(taste ? { taste } : {}), ...(agents ? { agents } : {}), ...(picture ? { blurred: picture.blurred, blurredDesigned: picture.blurredDesigned ?? [], flicker: picture.flicker, dark: picture.dark ?? [] } : {}) });
   if (critic.verdict === "block") for (const f of critic.findings.filter((x) => x.severity === "block")) warnings.push(`Critic: ${f.en}`);
   const base = o.outFile.replace(/\.mp4$/i, "");
