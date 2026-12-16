@@ -6,17 +6,24 @@ on:
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Live-check sources
+      - name: Probe declared source URLs (HTTP reachability only)
         run: node scripts/sources-check.mjs
-      - name: Commit health report
+      - name: Commit the HTTP-only report
         run: |
           git config user.name "source-scout"
           git config user.email "source-scout@users.noreply.github.com"
-          git add docs/missions/round3/SOURCES-HEALTH.md || true
-          git commit -m "sources: weekly health check" || true
-          git push || true
+          git add docs/missions/round3/SOURCES-HEALTH.md
+          if git diff --cached --quiet; then
+            echo "No change in the HTTP-only endpoint report."
+            exit 0
+          fi
+          git commit -m "sources: weekly HTTP endpoint report"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
