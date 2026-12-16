@@ -22,6 +22,24 @@ import { titleFormulas } from "./reference-prior.mjs";
 
 /** @typedef {{ id: string, rule: string, value: number | string | boolean | number[] | null, source: string }} Pattern */
 
+/**
+ * The platform the owner named to beat (kutly.io, read from its public page on 16 Dec 2026; no account, its sample
+ * clips could not be fetched from the cloud session, so this is what it says it does, not what was watched). Each line is
+ * where its own page leaves a gap our films must fill; the loop shows it beside the winners for that dimension.
+ */
+export const RIVAL = Object.freeze({
+  name: "kutly.io",
+  read: "2026-12-16",
+  beat: Object.freeze({
+    pictures: "its page names only \"curated footage and generated visuals\": ours must show real archive of the event itself, each picture naming its line",
+    animation: "three template motion styles (maps, timelines, typography): ours must animate the failure's mechanism, not decorate",
+    sound: "no sound effects named at all: ours must land hits on cuts and reveals",
+    script: "generic formats (narrative, explainer, top 10, countdown) for any niche: ours must build the engineering cause to a late reveal",
+    thumbnail: "12 template styles: ours must be a true picture of the subject with one stake",
+    retention: "8 to 30 minutes: ours must hold 23 to 45 minutes with a re-hook every chapter",
+  }),
+});
+
 const LEDGER = `craft ledger, ${CRAFT_TARGETS.films} top films (${CRAFT_LEDGER_AT})`;
 
 /**
@@ -35,7 +53,8 @@ export function viralPatterns(recipe = filmRecipe()) {
   const top = Object.entries(t.formulas ?? {}).filter(([k]) => k !== "plain-statement").sort((a, b) => b[1] - a[1]).slice(0, 4);
   /** @type {(id: string, rule: string, value: Pattern["value"], source: string) => Pattern} */
   const p = (id, rule, value, source) => ({ id, rule, value, source });
-  return {
+  /** @type {Record<string, Pattern[]>} */
+  const out = {
     thumbnail: [
       p("thumb.words", "2 to 4 words on the picture, readable on a phone", [THUMB_WORDS.min, THUMB_WORDS.max], "house rule (packaging.mjs, thumbnail market study 15 Dec)"),
       p("thumb.truePicture", "a true photograph or film frame of the subject, one stake, no fake image", true, "house rule (thumbnail-style.json)"),
@@ -92,6 +111,8 @@ export function viralPatterns(recipe = filmRecipe()) {
       p("pack.description", "description characters, at least", 200, "house rule (upload kit)"),
     ],
   };
+  for (const [dim, gap] of Object.entries(RIVAL.beat)) out[dim]?.push(p(`rival.${dim}`, `beat ${RIVAL.name}: ${gap}`, true, `${RIVAL.name} public page (${RIVAL.read})`));
+  return out;
 }
 
 /**

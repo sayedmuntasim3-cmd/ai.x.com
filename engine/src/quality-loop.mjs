@@ -212,7 +212,7 @@ export function loopRecord(r) {
 export function loopMarkdown(r) {
   const L = [`Quality loop: ${r.before.score ?? "?"} -> ${r.after.score ?? "?"} /10 (${r.stop}).`];
   for (const f of r.fixes) L.push(`- fixed ${f.dimension} (${f.action}): ${f.before} -> ${f.after}. ${f.detail}`);
-  for (const g of r.plan.gaps) L.push(`- weak ${g.dimension} ${g.score}/10, ${g.stage} fix by ${g.agent}${g.note ? ` (${g.note})` : ""}; winners: ${g.winners.slice(0, 2).map((w) => `${w.rule} = ${Array.isArray(w.value) ? w.value.join("-") : w.value} [${w.source}]`).join("; ") || "no pattern"}`);
+  for (const g of r.plan.gaps) L.push(`- weak ${g.dimension} ${g.score}/10, ${g.stage} fix by ${g.agent}${g.note ? ` (${g.note})` : ""}; winners: ${g.winners.slice(0, 2).map((w) => `${w.rule} = ${Array.isArray(w.value) ? w.value.join("-") : w.value} [${w.source}]`).join("; ") || "no pattern"}${(() => { const v = g.winners.find((w) => w.id.startsWith("rival.")); return v ? `; ${v.rule}` : ""; })()}`);
   if (r.plan.unmeasured.length) L.push(`- not measured: ${r.plan.unmeasured.join(", ")}`);
   const stuck = Object.entries(r.learned.dims).filter(([, v]) => v.stuck).map(([k, v]) => `${k} (mean ${v.mean})`);
   if (stuck.length) L.push(`- stuck in the last films, pressed for the next film: ${stuck.join(", ")}`);
