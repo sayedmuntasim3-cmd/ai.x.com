@@ -49,7 +49,7 @@ import { wrongPlace } from "../../engine/src/place-guard.mjs";
 import { providersForNow, searchPhaseMs } from "../search-deadline.mjs";
 import { canonicalQuery, laneSearch } from "./search-lanes.mjs";
 import { ENOUGH_CANDIDATES, SEARCH_TIMEOUT_MS, SEARCH_WORKERS, picturesPaceLine, runSearchBudget } from "../search-budget.mjs";
-import { ILLUSTRATION_CAP, ILLUSTRATION_LABEL, workerIllustrator } from "../../engine/src/illustration.mjs";
+import { ILLUSTRATION_CAP, ILLUSTRATION_LABEL, drawingQuestion, scenePrompt, workerIllustrator } from "../../engine/src/illustration.mjs";
 
 const run = promisify(execFile);
 
@@ -522,6 +522,30 @@ export function capCandidates(list, shot, world = {}, cap = CANDIDATE_CAP, why =
   return kept.slice(0, keep).map((x) => x.c);
 }
 
+/** Refusals that say nothing against what a picture shows, only against its shape on screen. */
+const SHAPE_ONLY = new Set(["too small", "not landscape", "size unknown"]);
+
+/**
+ * The best real still of the shot's subject that cannot be shown itself (too small or not wide enough): a drawing may
+ * follow it so it keeps the real thing's shape. Same text gates as the cap; a named shot's reference must be about the name.
+ * @param {any[]} list @param {any} shot @param {World} [world] @returns {string | null} its preview URL
+ */
+export function referenceFor(list, shot, world = {}) {
+  const queries = shot?.queries ?? (shot?.query ? [shot.query] : []);
+  const heard = `${shot?.heard ?? ""} ${shot?.sentence ?? ""}`;
+  let best = null, bestKey = null;
+  for (const c of Array.isArray(list) ? list : []) {
+    if (!c?.previewUrl || c.mediaType !== "image" || !/^https:\/\//.test(String(c.previewUrl))) continue;
+    if (!c.rights?.allowed || !SHAPE_ONLY.has(refusal(c, null, world))) continue;
+    if (notFootage(c.title, queries) || strangerAsSubject(heard, c.title)) continue;
+    if (shot?.named && !aboutNames(c, shot?.names ?? [])) continue;
+    const key = textRank(c, queries);
+    if (!key[0]) continue;
+    if (!bestKey || descending(key, bestKey) < 0) { best = c; bestKey = key; }
+  }
+  return best ? String(best.previewUrl) : null;
+}
+
 /** Three of the shot's own search words in a clip's tags is a clear statement of what it shows. */
 export const TEXT_DECISIVE_TAGS = 3;
 
@@ -887,7 +911,7 @@ function relayFetch(relay) {
  * every picture shot is searched from its own sentence (the free brain writes the searches, else code),
  * video first; archives only in a historical scene. After OpenCLIP chooses, the critic's eyes (`look`)
  * check every pick against its sentence; a miss is re-picked from the next candidates, at most twice.
- * @param {{ run: string, chapter?: string, python?: string, ffmpeg?: string, env?: Record<string, string | undefined>, log?: (s: string) => void, sheet?: boolean, brain?: { call: (req: any) => Promise<{ text?: string }> } | null, look?: ((question: string, imageUrl: string) => Promise<string>) | null, eyes?: { describe?: () => string, status?: () => any } | null, illustrate?: ((sentence: string, options?: Record<string, any>) => Promise<any>) | null, topic?: string }} o
+ * @param {{ run: string, chapter?: string, python?: string, ffmpeg?: string, env?: Record<string, string | undefined>, log?: (s: string) => void, sheet?: boolean, brain?: { call: (req: any) => Promise<{ text?: string }> } | null, look?: ((question: string, imageUrl: string) => Promise<string>) | null, eyes?: { describe?: () => string, status?: () => any } | null, illustrate?: ((sentence: string, options?: Record<string, any>) => Promise<any>) | null, draw?: ((req: { prompt: string, reference?: string | null }) => Promise<{ image: string, model: string, referenced?: boolean }>) | null, topic?: string }} o
  */
 export async function rerankRun(o) {
   // P2: shard support — run only a subset of shots so the picture step can be split across N runners.
@@ -1176,9 +1200,13 @@ export async function rerankRun(o) {
   let offered = 0, cappedAway = 0;
   /** @type {Record<string, number>} */
   const why = {};
+  /** A real picture of the shot's subject that cannot be shown (too small, not wide): a drawing may follow it. @type {Map<any, string>} */
+  const refOf = new Map();
   for (const s of shots) {
     const all = candidatesOf.get(s) ?? [];
     const kept = capCandidates(all, s, world, cap, why);
+    const ref = referenceFor(all, s, world);
+    if (ref) refOf.set(s, ref);
     offered += all.length;
     cappedAway += all.length - kept.length;
     candidatesOf.set(s, kept);
@@ -1266,7 +1294,7 @@ export async function rerankRun(o) {
     // Never an empty shot: when everything was refused as off-world, the least off-world come back, pushed down.
     if (!ranked.length) for (const x of lastResort) ranked.push({ ...x, total: x.total - FIT_BONUS });
     ranked.sort((a, b) => b.total - a.total);
-    return { s, start: s.start, historic, ranked, refused, seen: (candidatesOf.get(s) ?? []).length };
+    return { s, beat, start: s.start, historic, ranked, refused, seen: (candidatesOf.get(s) ?? []).length };
   });
   // D2 (phone 2, after B1): every candidate picture is scored by free eyes before it is chosen, and a
   // candidate under 7 is never placed. The eyes read the shot's top candidates against the sentence heard
@@ -1468,7 +1496,48 @@ export async function rerankRun(o) {
     const rel = relative(process.cwd(), file);
     return rel.startsWith("..") ? `file://${file}` : rel;
   };
-  if (o.illustrate) {
+  if (o.draw) {
+    // Phase 2 (Dec 16): a shot no free archive could fill gets a drawn picture of what it is meant to SHOW (its subject,
+    // place and era), following a real but unusable archive picture of it when there is one. It is used only when the
+    // free eyes say it shows that with no drawing errors; with no eyes, none is used (the Dec 4 Hyatt film showed
+    // unlooked-at drawings). Labelled, at most 15 % of the film, every prompt in illustrations.json.
+    illustrationStats.cap = Math.floor(plan.length * ILLUSTRATION_CAP);
+    const dir = join(o.run, "illustrations");
+    const vetted = { refused: 0, unread: 0, referenced: 0 };
+    if (illustrationStats.cap > 0 && o.look) await mkdir(dir, { recursive: true });
+    for (let i = 0; o.look && i < plan.length && illustrationStats.made < illustrationStats.cap; i += 1) {
+      const p = plan[i];
+      if (chosen[i] || p.ranked.length) continue;
+      const subject = String(p.s.query || p.s.queries?.[0] || "").trim();
+      const prompt = scenePrompt({ subject, place: placeOf(p.beat ?? null, world), era: p.beat?.era || world.era || "", historic: p.historic });
+      if (!prompt) continue;
+      const line = String(p.s.sentence || p.s.heard || "");
+      let ill = null;
+      try { ill = await o.draw({ prompt, reference: refOf.get(p.s) ?? null }); } catch (e) { illustrationStats.failed += 1; log(`Drawing: ${p.s.id} not drawn (${String(/** @type {any} */ (e)?.message ?? e).slice(0, 160)}).`); if (illustrationStats.failed >= 3 && !illustrationStats.made) break; continue; }
+      const bytes = dataUrlBytes(ill?.image ?? "");
+      if (!bytes) { illustrationStats.failed += 1; continue; }
+      let answer = "";
+      try { answer = String(await o.look(drawingQuestion(line, subject), String(ill.image)) ?? ""); } catch { answer = ""; }
+      if (!/^\W*yes\b/i.test(answer)) {
+        if (answer) vetted.refused += 1; else vetted.unread += 1;
+        log(`Drawing: ${p.s.id} not used, the eyes ${answer ? `said: ${answer.slice(0, 80)}` : "could not look at it"}.`);
+        continue;
+      }
+      const file = join(dir, `${p.s.id}.jpg`);
+      const labelled = await labelIllustration(bytes, file, ILLUSTRATION_LABEL, o.ffmpeg ?? env.ZUPONA_FFMPEG ?? "ffmpeg");
+      if (!labelled) { illustrationStats.failed += 1; continue; }
+      if (ill.referenced) vetted.referenced += 1;
+      chosen[i] = /** @type {any} */ ({
+        c: { id: `illustration:${p.s.id}`, title: `${ILLUSTRATION_LABEL} — ${subject.slice(0, 80)}`, mediaType: "image", source: "illustration", mediaUrl: illustrationUrl(labelled), previewUrl: illustrationUrl(labelled), licence: { licenseId: "AI-generated", name: `Illustration (Workers AI ${ill.model || "FLUX"})` }, illustration: true, prompt, label: ILLUSTRATION_LABEL },
+        total: 0, score: {}, phash: null, col: null, scale: null, sequence: null,
+      });
+      illustrationStats.made += 1;
+      illustrations.push({ shot: String(p.s.id), sentence: line, subject, prompt, model: ill.model, reference: refOf.get(p.s) ?? null, eyes: answer.slice(0, 80), file: labelled, label: ILLUSTRATION_LABEL });
+    }
+    if (!o.look) log("Drawings: none, because no eyes are connected to check them first.");
+    else log(`Drawings: ${illustrationStats.made} labelled drawing(s) for shots no free archive could fill (${vetted.referenced} following a real archive picture); the eyes refused ${vetted.refused}, could not look at ${vetted.unread}; ${illustrationStats.failed} not drawn; cap ${illustrationStats.cap} of ${plan.length} shots.`);
+    await writeFile(join(o.run, "illustrations.json"), JSON.stringify({ style: ILLUSTRATION_LABEL, cap: illustrationStats.cap, shots: plan.length, made: illustrationStats.made, failed: illustrationStats.failed, ...vetted, illustrations }, null, 1));
+  } else if (o.illustrate) {
     illustrationStats.cap = Math.floor(plan.length * ILLUSTRATION_CAP);
     const dir = join(o.run, "illustrations");
     if (illustrationStats.cap > 0) await mkdir(dir, { recursive: true });

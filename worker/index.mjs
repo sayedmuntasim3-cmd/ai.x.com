@@ -45,6 +45,7 @@
  *   Optional SMITHSONIAN_API_KEY secret (api.data.gov): Smithsonian Open Access (CC0) in the media step.
  */
 import { WorkflowEntrypoint } from "cloudflare:workers";
+import { drawPicture } from "./illustrate.mjs";
 import { NonRetryableError } from "cloudflare:workflows";
 import { quotaAwareStep, watchFetch } from "./quota-step.mjs";
 import { siteLock } from "./site-lock.mjs";
@@ -517,11 +518,10 @@ export default {
         const body = /** @type {any} */ (await request.json().catch(() => ({})));
         const prompt = String(body?.prompt ?? "").trim().slice(0, 1000);
         if (!prompt) return json({ error: "Give a prompt." }, 400);
-        const model = "@cf/black-forest-labs/flux-1-schnell";
-        const out = /** @type {any} */ (await env.AI.run(model, { prompt, steps: 4 }));
-        const b64 = out?.image;
-        if (!b64) return json({ error: "The model returned no image.", model }, 502);
-        return json({ prompt, model, image: `data:image/jpeg;base64,${b64}` });
+        try {
+          const drawn = await drawPicture(env, { prompt, width: body?.width, height: body?.height, reference: typeof body?.reference === "string" ? body.reference : null });
+          return json({ prompt, ...drawn });
+        } catch (e) { return json({ error: `No model drew the picture: ${String(/** @type {any} */ (e)?.message ?? e).slice(0, 400)}` }, 502); }
       }
       const page = /^\/api\/films\/([0-9a-f-]{36})\/(page|script)$/.exec(url.pathname);
       if (page && request.method === "GET") {

@@ -48,6 +48,7 @@
  * studio key over (voice id, purpose, expiry), good for one recording only.
  */
 import { isStalled, stalledEntry, cancelRun, lastSign } from "./voice-watchdog.mjs";
+import { drawPicture } from "./illustrate.mjs";
 import { msg } from "../engine/src/messages.mjs";
 import { checkMarks } from "../engine/src/quran-marks.mjs";
 import { applySwaps, autoSwapsFor, changedParts, checkEditPack, checkSwaps, EDIT_PACK_VERSION, leanPack, MAX_PACK_BYTES } from "../engine/src/edit-pack.mjs";
@@ -664,11 +665,10 @@ export async function handleVoice(request, env, url, deps = {}) {
     const body = /** @type {any} */ (await request.json().catch(() => ({})));
     const prompt = String(body?.prompt ?? "").trim().slice(0, 1000);
     if (!prompt) return json({ error: "Give a prompt." }, 400);
-    const model = "@cf/black-forest-labs/flux-1-schnell";
-    const out = /** @type {any} */ (await env.AI.run(model, { prompt, steps: 4 }));
-    const b64 = out?.image;
-    if (!b64) return json({ error: "The model returned no image.", model }, 502);
-    return json({ prompt, model, image: `data:image/jpeg;base64,${b64}` });
+    try {
+      const drawn = await drawPicture(env, { prompt, width: body?.width, height: body?.height, reference: typeof body?.reference === "string" ? body.reference : null });
+      return json({ prompt, ...drawn });
+    } catch (e) { return json({ error: `No model drew the picture: ${String(/** @type {any} */ (e)?.message ?? e).slice(0, 400)}` }, 502); }
 
   }
 

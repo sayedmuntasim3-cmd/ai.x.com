@@ -1,0 +1,60 @@
+/**
+ * The free drawing route shared by /api/illustrate and /api/voice/:id/illustrate (phase 2, Dec 16).
+ * Before: FLUX.1 schnell, 4 steps, a square 1024 picture. Now: FLUX.2 [klein] first (a 16:9 frame up to
+ * 1920 wide, and it can follow a real reference picture), schnell only when it fails. The models are a
+ * comma list in ILLUSTRATE_MODELS, so a better one is a setting, not code. Each call runs inside the
+ * Workers AI daily allocation; the caller caps a film at 15 % drawings.
+ */
+export const DEFAULT_MODELS = ["@cf/black-forest-labs/flux-2-klein-4b", "@cf/black-forest-labs/flux-1-schnell"];
+const REF_MAX_BYTES = 1_500_000;
+
+/** @param {any} env */
+export function illustrateModels(env) {
+  const list = String(env?.ILLUSTRATE_MODELS ?? "").split(",").map((s) => s.trim()).filter((s) => s.startsWith("@cf/"));
+  return list.length ? list : DEFAULT_MODELS;
+}
+
+/** A reference picture the model may follow: https only, a picture, under 1.5 MB. @param {string} url @param {typeof fetch} get */
+async function referenceBlob(url, get) {
+  if (!/^https:\/\//.test(String(url ?? ""))) return null;
+  try {
+    const res = await get(url, { headers: { "user-agent": "ZuponaStudio/1.0 (documentary renderer)" }, signal: AbortSignal.timeout(8000) });
+    const type = res.headers.get("content-type") ?? "";
+    if (!res.ok || !/^image\/(jpeg|png|webp)/.test(type)) return null;
+    const buf = await res.arrayBuffer();
+    return buf.byteLength <= REF_MAX_BYTES ? new Blob([buf], { type }) : null;
+  } catch { return null; }
+}
+
+/**
+ * Draws one picture. Returns { model, image } (a JPEG data URL) or throws with every model's error.
+ * @param {any} env @param {{ prompt: string, width?: number, height?: number, reference?: string | null }} req @param {typeof fetch} [get]
+ */
+export async function drawPicture(env, req, get = fetch) {
+  const width = Math.max(256, Math.min(1920, Math.round(Number(req.width) || 1920)));
+  const height = Math.max(256, Math.min(1920, Math.round(Number(req.height) || 1080)));
+  const errors = [];
+  let ref;
+  for (const model of illustrateModels(env)) {
+    try {
+      /** @type {any} */
+      let out;
+      if (/flux-2/.test(model)) {
+        if (ref === undefined) ref = req.reference ? await referenceBlob(req.reference, get) : null;
+        const form = new FormData();
+        form.append("prompt", req.prompt);
+        form.append("width", String(width));
+        form.append("height", String(height));
+        if (ref) form.append("input_image_0", ref, "reference.jpg");
+        const body = new Response(form);
+        out = await env.AI.run(model, { multipart: { body: body.body, contentType: body.headers.get("content-type") } });
+      } else {
+        out = await env.AI.run(model, { prompt: req.prompt, steps: 8 });
+      }
+      const b64 = out?.image;
+      if (b64) return { model, referenced: Boolean(ref) && /flux-2/.test(model), image: `data:image/jpeg;base64,${b64}` };
+      errors.push(`${model}: no image`);
+    } catch (e) { errors.push(`${model}: ${String(/** @type {any} */ (e)?.message ?? e).slice(0, 120)}`); }
+  }
+  throw new Error(errors.join("; "));
+}
