@@ -118,3 +118,11 @@ test("T4: the duck puts the music 18-22 dB under the voice, so the sound score's
   assert.equal(card.parts.find((p) => p.id === "voice-over-music").score, 10);
   assert.equal(card.score, 10);
 });
+
+test("16 Dec: one recording ducks only where it speaks; the music breathes in its pauses", async () => {
+  const { speechFromSilences } = await import("./mix.mjs");
+  const report = "[silencedetect] silence_start: 4.2\n[silencedetect] silence_end: 5.6 | silence_duration: 1.4\n[silencedetect] silence_start: 9.95\n[silencedetect] silence_end: 10.1 | silence_duration: 0.15\n[silencedetect] silence_start: 19.5\n[silencedetect] silence_end: 20 | silence_duration: 0.5";
+  const w = speechFromSilences(report, 20);
+  assert.deepEqual(w.map((x) => [x.start, x.end]), [[0, 4.2], [5.6, 19.5]], "a 0.15 s gap merges; the trailing silence is no speech");
+  assert.equal(speechFromSilences("", 12).length, 1, "no pause found: one window, as before");
+});

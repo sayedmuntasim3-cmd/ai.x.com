@@ -99,6 +99,26 @@ export function voiceWindows(pieces) {
   }), 0.3);
 }
 
+/** How a pause in one recording is found: quieter than this for at least this long (local/sound-proof.mjs uses the same). */
+export const PAUSES = Object.freeze({ noiseDb: -38, minSeconds: 0.35, merge: 0.3 });
+
+/**
+ * The stretches where one recording speaks, from ffmpeg's silencedetect report on it: the music ducks under these and
+ * breathes in the pauses between. A one-track film had a single piece from 0:00 to the end, so the music sat 20 dB
+ * down for the whole film and never came up between sentences (16 Dec: loudness range 1.5 LU, "a wall of sound").
+ * Pure. @param {string} report silencedetect's stderr @param {number} duration
+ * @returns {Window[]}
+ */
+export function speechFromSilences(report, duration) {
+  const sil = [...String(report).matchAll(/silence_start: (-?[\d.]+)[\s\S]*?silence_end: ([\d.]+)/g)].map((m) => ({ start: Math.max(0, +m[1]), end: +m[2] }));
+  /** @type {Window[]} */
+  const spoken = [];
+  let at = 0;
+  for (const g of sil) { if (g.start > at) spoken.push({ start: at, end: g.start }); at = Math.max(at, g.end); }
+  if (duration > at) spoken.push({ start: at, end: duration });
+  return mergeWindows(spoken.filter((w) => w.end - w.start > 0.05), PAUSES.merge);
+}
+
 /**
  * Where the music leaves completely before a designed moment: a riser into a
  * chapter's first shot (the cut is at the end of the riser) and a flash's boom.
