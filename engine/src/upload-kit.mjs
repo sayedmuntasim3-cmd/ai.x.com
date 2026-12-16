@@ -16,7 +16,7 @@
  * Pure (browser + Node): no disk, no network, no brain. A free brain may only offer extra title
  * candidates; this code has the last word, so a model's words never overrule a rule.
  */
-import { joinSplitNumbers, keyNumbers, rankTitles, smallCause, stamp, thumbnailBriefs } from "./packaging.mjs";
+import { digitYears, joinSplitNumbers, keyNumbers, rankTitles, smallCause, stamp, thumbnailBriefs } from "./packaging.mjs";
 import { titleFormulas } from "./reference-prior.mjs";
 import { headingFallback, validHeading } from "./chapter-headings.mjs";
 import { endScreen, pairCheck, titleShortlist, PACK } from "./packaging-plus.mjs";
@@ -132,7 +132,8 @@ export function rankedTitles(o) {
   // them ranks higher; a title with none keeps the rank the rules gave it (this changes the order, never a rule).
   const shares = o.formulas && typeof o.formulas === "object" ? o.formulas : null;
   const lift = (/** @type {string} */ title) => (shares ? titleFormulas(title).reduce((n, /** @type {string} */ name) => n + (Number(shares[name]) || 0), 0) : 0);
-  const ordered = shares ? [...ranked].sort((a, b) => lift(b.title) - lift(a.title)) : ranked;
+  // The rules first (a title with no curiosity gap never outranks one that has it), the ledger's lift between equals.
+  const ordered = shares ? [...ranked].sort((a, b) => b.score - a.score || lift(b.title) - lift(a.title)) : ranked;
   const passing = ordered.filter((r) => titleCheck(r.title, { stake: o.stake, opening: o.opening, invented: o.invented, named: o.named }).ok);
   const list = passing.length ? passing : ordered;
   return {
@@ -268,6 +269,30 @@ export function descriptionFor(o) {
   return lines.join("\n").replace(/\n{3,}/g, "\n\n").trim();
 }
 
+const NOT_A_NAME = /^(the|a|an|on|at|in|by|and|but|so|then|that|this|it|he|she|they|we|you|i|for|of|to|when|while|after|before|because|some|one|no|yes|monday|tuesday|wednesday|thursday|friday|saturday|sunday|january|february|march|april|may|june|july|august|september|october|november|december|american|america|americans|us|u\.s\.)$/i;
+
+/**
+ * What a voice film is about when no topic was typed: the name it says most, two or three capitalised words
+ * ("Teton Dam", "Deepwater Horizon"), said at least twice. "" when the words name nothing twice. Pure.
+ * @param {string} narration
+ */
+export function namedSubject(narration) {
+  /** @type {Map<string, number>} */
+  const count = new Map();
+  for (const m of String(narration ?? "").matchAll(/\b[A-Z][a-z]+(?:\s+[A-Z][a-z]+){1,2}\b/g)) {
+    const words = m[0].split(/\s+/);
+    while (words.length && NOT_A_NAME.test(words[0])) words.shift();
+    while (words.length && NOT_A_NAME.test(words[words.length - 1])) words.pop();
+    if (words.length < 2) continue;
+    const name = words.join(" ");
+    count.set(name, (count.get(name) ?? 0) + 1);
+  }
+  return [...count.entries()].filter(([, c]) => c >= 2).sort((a, b) => b[1] - a[1] || b[0].length - a[0].length)[0]?.[0] ?? "";
+}
+
+/** The plain verb a disaster film says of its subject, for "Why the Teton Dam Failed". */
+const EVENT_VERBS = /** @type {const} */ ([["exploded", "Exploded"], ["collapsed", "Collapsed"], ["sank", "Sank"], ["burst", "Burst"], ["caught fire", "Caught Fire"], ["melted down", "Melted Down"], ["gave way", "Gave Way"], ["failed", "Failed"]]);
+
 /**
  * Title candidates built from the film's own facts (its death toll or key number, its year, its place, a small
  * cause it names), in the niche's winning shapes: the claim goes in the title, the object in the thumbnail.
@@ -276,7 +301,7 @@ export function descriptionFor(o) {
  * @returns {string[]}
  */
 export function factTitles(o) {
-  const text = joinSplitNumbers(o.narration);
+  const text = digitYears(joinSplitNumbers(o.narration));
   const [head0, ...rest] = String(o.topic ?? "").split(",").map((x) => x.trim());
   // "The Johnstown Flood and the South Fork Dam": the title names the event, the part before "and"
   const head = String(head0 ?? "").split(/\s+and\s+/i)[0].trim();
@@ -285,7 +310,8 @@ export function factTitles(o) {
   const tc = (/** @type {string} */ x) => x.replace(/\b\w/g, (c) => c.toUpperCase());
   const eventWord = /\b(collapse|disaster|explosion|failure|fire|spill|meltdown|sinking|flood|crash|blowout)\b/i.exec(head)?.[1] ?? "";
   const own = head.split(/\s+/).filter((w) => !/^(the|walkway|walkways|bridge|dam|tower|building|hotel|plant|rig|collapse|disaster|explosion|failure|fire|spill|meltdown|sinking|flood|crash|blowout|of|in)$/i.test(w));
-  const short = tc([...own.slice(0, 3), eventWord].filter(Boolean).join(" ")) || tc(head);
+  // No event word ("Teton Dam"): the whole name, never "The Teton" with the dam dropped.
+  const short = eventWord ? tc([...own.slice(0, 3), eventWord].filter(Boolean).join(" ")) || tc(head) : tc(head.replace(/^the\s+/i, "").split(/\s+/).slice(0, 4).join(" "));
   // the year the topic names, else the year of the event: one the film dates with a month ("May 31, 1889") or says twice; never a decade ("the early 1800s")
   const yearsSaid = new Map();
   for (const m of text.matchAll(/(\b(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2},?\s+)?\b(1[89]\d\d|20\d\d)\b(s?)/g)) {
@@ -314,7 +340,16 @@ export function factTitles(o) {
   if (year) out.push(`Inside the ${short}, ${year}`);
   if (toll) out.push(`The ${short}: Why ${toll.value} People Died`);
   if (place && year && !toll) out.push(`${place}, ${year}: The ${short}`);
-  return out;
+  // The curiosity gap every winning title in the niche carries (how, why, what, or a question), built only from
+  // what the film says: the verb it uses for what happened, else a plain question about the event. The full name
+  // ("Teton Dam"), since the short name drops the structure word when the topic has no event word.
+  const name = tc(head.replace(/^the\s+/i, "").split(/\s+/).slice(0, 4).join(" "));
+  // the most vivid verb the film says (EVENT_VERBS is in that order): "Exploded" over "Failed"
+  const verbSaid = EVENT_VERBS.map(([w, t]) => ({ t, n: (text.match(new RegExp(`\\b${w}\\b`, "gi")) ?? []).length })).find((v) => v.n > 0);
+  if (verbSaid) out.push(`Why the ${name} ${verbSaid.t}`);
+  if (verbSaid && year) out.push(`Why the ${name} ${verbSaid.t} in ${year}`);
+  out.push(`What Really Happened to the ${name}?`);
+  return [...new Set(out)];
 }
 
 /**

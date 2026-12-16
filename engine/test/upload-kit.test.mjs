@@ -187,3 +187,25 @@ test("W7 titles: 'The Johnstown Flood and the South Fork Dam' is named by its ev
   assert.ok(t.every((x) => !/ And |South Flood|1800/.test(x)), t.join(" | "));
   assert.ok(t.some((x) => /Johnstown Flood/.test(x) && /1889/.test(x)), t.join(" | "));
 });
+
+test("16 Dec: a voice film's titles carry a curiosity gap from its own words, spoken years included, even with no topic", async () => {
+  const { namedSubject, factTitles: facts } = await import("../src/upload-kit.mjs");
+  const { digitYears, scoreTitle: score } = await import("../src/packaging.mjs");
+  assert.equal(digitYears("June fifth, nineteen seventy-six, and again in two thousand ten, nineteen oh five"), "June fifth, 1976, and again in 2010, 1905");
+  const said = "On the morning of June fifth, nineteen seventy-six, the Teton Dam stood full. By noon the Teton Dam had collapsed. Nineteen seventy-six was the year the Bureau learned. Eleven people died below the Teton Dam.";
+  assert.equal(namedSubject(said), "Teton Dam");
+  const titles = facts({ topic: namedSubject(said), narration: said });
+  assert.ok(titles.includes("Why the Teton Dam Collapsed in 1976"), titles.join(" | "));
+  assert.ok(!titles.some((t) => /\bThe Teton\b(?! Dam)/.test(t)), "the short name keeps the dam");
+  const best = titles.map((t) => score(t, { narration: said })).sort((a, b) => b.score - a.score)[0];
+  assert.deepEqual(best.problems, [], best.title);
+  // nothing named twice: no subject, so the old fallback stays
+  assert.equal(namedSubject("It was a quiet morning in the valley."), "");
+});
+
+test("16 Dec: the ledger's formula lift never puts a title with no curiosity gap above one that has it", async () => {
+  const { rankedTitles: rank } = await import("../src/upload-kit.mjs");
+  const said = "The Teton Dam collapsed in 1976. The Teton Dam was new.";
+  const r = rank({ candidates: ["The Teton Dam: The Full Story", "Why the Teton Dam Collapsed"], narration: said, formulas: { "colon-subtitle": 0.9 } });
+  assert.equal(r.titles[0], "Why the Teton Dam Collapsed");
+});
