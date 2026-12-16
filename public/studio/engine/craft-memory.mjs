@@ -166,8 +166,32 @@ export const AUDIENCE = Object.freeze({ at30: 55, end: 25 });
  * @property {Verdict} verdict
  * @property {Measures} measures
  * @property {Audience} [audience] the published film's retention, once it has one
+ * @property {Record<string, number>} [scores] the 13-dimension scorecard after the quality loop (engine/src/quality-loop.mjs)
+ * @property {LoopFix[]} [fixes] what the quality loop changed, and the dimension's score before and after
  */
+/** @typedef {{ dimension: string, action: string, before: number, after: number }} LoopFix */
 /** @typedef {{ version: number, films: FilmRecord[] }} Ledger */
+
+/**
+ * The quality loop's scores, kept small and numeric whatever a caller sends: at most 16 dimensions, 0 to 10.
+ * @param {any} raw @returns {Record<string, number> | null}
+ */
+export function cleanScores(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  /** @type {Record<string, number>} */
+  const out = {};
+  for (const [k, v] of Object.entries(raw).slice(0, 16)) if (/^[a-z]{2,16}$/.test(k) && typeof v === "number" && Number.isFinite(v)) out[k] = Math.round(Math.min(10, Math.max(0, v)) * 10) / 10;
+  return Object.keys(out).length ? out : null;
+}
+
+/** The quality loop's fixes, at most 20, names and numbers only. @param {any} raw @returns {LoopFix[] | null} */
+export function cleanFixes(raw) {
+  if (!Array.isArray(raw)) return null;
+  const name = (/** @type {any} */ v) => typeof v === "string" && /^[a-z][a-zA-Z0-9.]{1,31}$/.test(v);
+  const n = (/** @type {any} */ v) => typeof v === "number" && Number.isFinite(v);
+  const out = raw.filter((x) => name(x?.dimension) && name(x?.action) && n(x?.before) && n(x?.after)).slice(0, 20).map((x) => ({ dimension: x.dimension, action: x.action, before: x.before, after: x.after }));
+  return out.length ? out : null;
+}
 /** @typedef {{ code: string, params?: Record<string, string | number> }} Note */
 
 const round = (/** @type {number} */ v, /** @type {number} */ d) => {
@@ -247,8 +271,16 @@ export function recordFromReport({ filmId, report, genre, at }) {
       seconds: seconds ?? 0,
       verdict,
       measures,
+      ...loopFields(report),
     },
   };
+}
+
+/** The quality loop's part of a record, only when it is there. @param {any} src */
+function loopFields(src) {
+  const scores = cleanScores(src?.scores);
+  const fixes = cleanFixes(src?.fixes);
+  return { ...(scores ? { scores } : {}), ...(fixes ? { fixes } : {}) };
 }
 
 /** @returns {Ledger} */
@@ -537,6 +569,7 @@ export function parseLedger(text) {
       verdict: ["pass", "review", "block", "unknown"].includes(String(f?.verdict)) ? /** @type {Verdict} */ (String(f.verdict)) : "unknown",
       measures,
       ...(f?.audience && typeof f.audience === "object" ? { audience: /** @type {Audience} */ (f.audience) } : {}),
+      ...loopFields(f),
     });
   }
   films.sort((a, b) => Date.parse(a.at) - Date.parse(b.at) || a.filmId.localeCompare(b.filmId));

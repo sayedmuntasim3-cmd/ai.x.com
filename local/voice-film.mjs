@@ -71,6 +71,7 @@ import { assetOnTopic, bankIndexUrl, bankManifestUrl, bankMediaResult, bankFillL
 import { runAutopilot, draftMessage } from "../engine/src/autopilot.mjs";
 import { DESIGNED_TYPES, GENRE_RHYTHM, auditVoiceFilm, directEdit, planBeats, planShots, worldBrief } from "../engine/src/shot-plan.mjs";
 import { calibratedDoctrine, emptyLedger, ledgerGenre, parseLedger, rhythmFrom } from "../engine/src/craft-memory.mjs";
+import { lessons, pressDoctrine } from "../engine/src/quality-loop.mjs";
 import { mediaProviders } from "../engine/src/film-media.mjs";
 import { archiveKeys } from "../engine/src/open-archives.mjs";
 import { eventProfile, researchReport, reportLine } from "../engine/src/archive-researcher.mjs";
@@ -903,7 +904,10 @@ export async function pictures(o) {
   // The shot plan (shots.json): every shot typed, re-cut to the genre's rhythm, designed moments on the voice's own lines.
   // The Craft Ledger: the targets earlier films taught for this genre (never looser than the house), read by the
   // shot plan here and by the renderer's critic through craft-targets.json.
-  const doctrine = calibratedDoctrine(o.ledger ?? emptyLedger(), ledgerGenre(director.genre));
+  // The quality loop's memory (engine/src/quality-loop.mjs): a dimension that stayed under the floor in the last films
+  // tightens the craft targets that feed it, so this film starts where the last ones fell short.
+  const { doctrine, pressed } = pressDoctrine(calibratedDoctrine(o.ledger ?? emptyLedger(), ledgerGenre(director.genre)), lessons(o.ledger));
+  for (const x of pressed) console.log(`quality loop: ${x.dimension} stayed weak, ${x.metric} ${JSON.stringify(x.from)} -> ${JSON.stringify(x.to)}`);
   const rhythm = rhythmFrom(doctrine, GENRE_RHYTHM[/** @type {keyof typeof GENRE_RHYTHM} */ (director.genre)] ?? GENRE_RHYTHM.documentary);
   await writeFile(join(o.out, "craft-targets.json"), JSON.stringify({ ...doctrine, rhythm, filmId: o.filmId ?? basename(o.out), ...(o.ledgerFile ? { ledgerFile: o.ledgerFile } : {}) }, null, 1));
   const plan = resume?.shots

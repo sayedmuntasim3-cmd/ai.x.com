@@ -174,12 +174,15 @@ export async function pictureMemory(c, o) {
  * the next shot plan. With a report: record the finished film's critic measures under this recording's id.
  * Only the critic's verdict and measures travel, never the timeline or licences.
  * @param {{ site: string, id: string, ticket: string, fetch?: typeof fetch }} c
- * @param {{ out?: string, report?: any, genre?: string }} o
+ * With `loop` (out/film.quality-loop.json, engine/src/quality-loop.mjs loopRecord): its scores and fixes travel too,
+ * so the next film learns what fixed what.
+ * @param {{ out?: string, report?: any, genre?: string, loop?: { scores?: any, fixes?: any } | null }} o
  */
 export async function ledger(c, o) {
   if (o.report) {
     const critic = o.report?.critic ?? null;
-    return send(c, "/ledger", { report: { critic: critic ? { verdict: critic.verdict, measures: critic.measures } : null, durationSeconds: o.report?.durationSeconds ?? null }, ...(o.genre ? { genre: o.genre } : {}) });
+    const loop = o.loop ? { ...(o.loop.scores ? { scores: o.loop.scores } : {}), ...(Array.isArray(o.loop.fixes) ? { fixes: o.loop.fixes } : {}) } : {};
+    return send(c, "/ledger", { report: { critic: critic ? { verdict: critic.verdict, measures: critic.measures } : null, durationSeconds: o.report?.durationSeconds ?? null, ...loop }, ...(o.genre ? { genre: o.genre } : {}) });
   }
   const get = c.fetch ?? fetch;
   const res = await get(endpoint(c, "/ledger"));
@@ -501,11 +504,12 @@ async function main() {
     console.log(done.skipped ? `search cache: ${done.skipped}` : `search cache: ${done.entries} search(es) for "${done.topic}"${a.save ? ` saved (${done.bytes} bytes)` : ` ready (${done.fromR2} from earlier films)`}`);
   } else if (a._ === "ledger") {
     // node render/voice-runner.mjs ledger --out run/craft-ledger.json            (read, before the shot plan)
-    // node render/voice-runner.mjs ledger --report out/film.report.json --run run   (record, after the gate)
+    // node render/voice-runner.mjs ledger --report out/film.report.json --run run [--loop out/film.quality-loop.json]   (record, after the gate)
     if (typeof a.report === "string") {
       const report = JSON.parse(readFileSync(a.report, "utf8"));
       const targets = typeof a.run === "string" && existsSync(join(a.run, "craft-targets.json")) ? JSON.parse(readFileSync(join(a.run, "craft-targets.json"), "utf8")) : null;
-      const done = await ledger(c, { report, genre: targets?.genre ?? report?.critic?.craft?.genre });
+      const loopFile = typeof a.loop === "string" && existsSync(a.loop) ? JSON.parse(readFileSync(a.loop, "utf8")) : null;
+      const done = await ledger(c, { report, genre: targets?.genre ?? report?.critic?.craft?.genre, loop: loopFile?.record ?? null });
       if (done.note) { const m = msg(done.note.code, done.note.params ?? {}); console.log(`${m.en}\n${m.bn}`); }
     } else {
       const done = await ledger(c, { out: String(a.out) });

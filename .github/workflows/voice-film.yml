@@ -740,6 +740,16 @@ jobs:
         run: |
           for i in $(seq 1 1500); do pgrep -f render/film-judge.mjs > /dev/null || break; sleep 1; done
           { echo "### Scorecard"; node local/film-quality-report.mjs --film out/film --run run --scorecard; } | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: The quality loop (fix what this job can, score again, keep what fixed what for the next film; never blocks)
+        timeout-minutes: 30
+        # engine/src/quality-loop.mjs: the weak dimensions of the scorecard above next to the niche's top films
+        # (engine/src/viral-patterns.mjs), the `now` fixes applied and scored again with the same scorecard, the rest routed
+        # to the agent that owns them. Its record goes to the Craft Ledger in the next step; the next film's plan tightens
+        # the craft targets of any dimension that stayed weak (pressDoctrine in local/voice-film.mjs).
+        continue-on-error: true
+        run: |
+          { echo "### Quality loop"; node local/quality-loop.mjs --film out/film --run run; } 2>&1 | tee loop.log | tee -a "$GITHUB_STEP_SUMMARY"
+          if grep -q '^kit: changed' loop.log; then node render/voice-runner.mjs extras --out out --run run --shorts shorts 2>&1 | tail -n 3 || true; fi
       - name: Teach the picture memory (the eyes' verdicts and every critic/agent finding, per topic)
         timeout-minutes: 30
         continue-on-error: true
@@ -750,7 +760,7 @@ jobs:
           [ -f run/eyes-verdicts.json ] && node -e 'const j=JSON.parse(require("fs").readFileSync("run/eyes-verdicts.json","utf8"));const s=j.stats||{},m=j.memory||{};console.log(`eyes: ${s.checked} checked locally, ${s.rejected} rejected (flags ${s.flags}, filler ${s.filler}, people ${s.people}, text ${s.text}), ${s.remote} remote second opinions; memory: ${m.refused} known-bad refused, ${s.goodReused} known-good reused`)' || true
       - name: Teach the craft ledger (this film's critic measures, for the next film)
         timeout-minutes: 30
-        run: node render/voice-runner.mjs ledger --report out/film.report.json || echo "::warning::The film is delivered, but the craft ledger could not record it."
+        run: node render/voice-runner.mjs ledger --report out/film.report.json --loop out/film.quality-loop.json || echo "::warning::The film is delivered, but the craft ledger could not record it."
       - name: Tell the studio what stopped it
         timeout-minutes: 30
         if: failure()
