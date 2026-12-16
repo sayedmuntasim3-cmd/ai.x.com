@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { holdingCurve, holdEvents, timelineHoldEvents } from "../src/retention-proxy.mjs";
+import { holdingCurve, holdEvents, timelineHoldEvents, plainHold, midpointFloor } from "../src/retention-proxy.mjs";
 
 const shots = (n, make) => Array.from({ length: n }, (_, i) => ({ id: `S${i}`, start: i * 4, end: i * 4 + 4, ...make(i) }));
 
@@ -9,8 +9,8 @@ test("the rendered film's hold: a film of plain word cards is not predicted to h
   const planView = holdingCurve({ shots: cards.map((c) => ({ ...c, type: "kinetic-type" })), durationSeconds: 240 });
   const seen = holdingCurve({ events: timelineHoldEvents(cards), durationSeconds: 240 });
   assert.ok(planView.first30 >= 90, `plan view ${planView.first30}`);
-  assert.ok(seen.first30 < 70, `seen ${seen.first30}`);
-  assert.ok(seen.midpoint < 20, `seen middle ${seen.midpoint}`);
+  assert.ok(seen.first30 < plainHold(30) * 0.8, `seen ${seen.first30}`);
+  assert.ok(seen.midpoint < midpointFloor(240) / 2, `seen middle ${seen.midpoint}`);
 });
 
 test("footage, drawn graphics and words over pictures hold; the curve rewards what is really on screen", () => {
@@ -18,7 +18,8 @@ test("footage, drawn graphics and words over pictures hold; the curve rewards wh
     : i % 5 === 2 ? { type: "card", text: "the line", backdrop: "https://x/p.jpg" }
     : { type: i % 2 ? "live-video" : "photo-2.5D", url: `https://x/${i}.mp4` }));
   const seen = holdingCurve({ events: timelineHoldEvents(film), durationSeconds: 240 });
-  assert.ok(seen.first30 >= 90 && seen.midpoint >= 50, JSON.stringify({ a: seen.first30, m: seen.midpoint }));
+  // Proportional model (HOLD_DECAY): a film with something new in every window holds above a plain film and its floor.
+  assert.ok(seen.first30 > plainHold(30) && seen.midpoint >= midpointFloor(240), JSON.stringify({ a: seen.first30, m: seen.midpoint }));
   // The plan-time events are untouched.
   assert.equal(holdEvents([{ start: 0, type: "kinetic-type" }]).length, 2);
 });

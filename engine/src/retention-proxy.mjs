@@ -295,7 +295,8 @@ export function holdingCurve(o) {
     // The window's pace: something new on screen slows the leaving (more for a designed moment, a sound hit or a
     // chapter card than for a plain cut); a window with nothing new runs at 3x, and a slow zone compounds.
     let pace;
-    if (here.length) {
+    // A window whose only events take viewers away (the same word card again) has nothing new on screen either.
+    if (here.length && here.reduce((n, e) => n + e.weight, 0) > 0) {
       emptyRun = 0;
       pace = clamp(d.maxPace - d.perWeight * here.reduce((n, e) => n + e.weight, 0), d.minPace, d.maxPace);
     } else {
