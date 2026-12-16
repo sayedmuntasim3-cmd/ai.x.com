@@ -344,7 +344,11 @@ export function openLoops(/** @type {any[]} */ narration) {
       else if (/\b(because|the reason (?:was|is)|the answer (?:was|is)|turned out to be|it turned out)\b/i.test(s)) paidAt.push(n.at);
     }
   }
-  const unpaid = asked.filter((q) => !paidAt.some((p) => p > q.at + 1));
+  // A closing question put to the viewer ("What do you think?", "Would you have crossed it?") is a call to
+  // comment, not a mystery the film owes an answer to: it is not counted as unpaid in the last 30 s.
+  const lastAt = said.length ? said[said.length - 1].at : 0;
+  const toViewer = (/** @type {{ at: number, text: string }} */ q) => q.at >= lastAt - 30 && /\b(you|your|comments?)\b/i.test(q.text);
+  const unpaid = asked.filter((q) => !paidAt.some((p) => p > q.at + 1) && !toViewer(q));
   return { asked, unpaid };
 }
 

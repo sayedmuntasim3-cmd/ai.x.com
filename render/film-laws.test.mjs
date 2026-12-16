@@ -203,6 +203,18 @@ test("a question the film asks must be paid, and the voice never goes quiet for 
     { text: "The answer was in the pressure test they ran that afternoon.", start: 300, end: 306 },
   ]);
   assert.deepEqual(paid.unpaid, [], "answered later in the film");
+  // The closing call to comment is not a mystery left open; the same words in the middle of the film still are.
+  const closing = openLoops([
+    { text: "Why did the dam fail?", start: 10, end: 12 },
+    { text: "Because the spillway was too small.", start: 200, end: 204 },
+    { text: "Would you have stayed in the valley? What do you think?", start: 590, end: 596 },
+  ]);
+  assert.deepEqual(closing.unpaid, [], "a question to the viewer at the end is not unpaid");
+  const middle = openLoops([
+    { text: "What would you have done with ten minutes of warning?", start: 60, end: 64 },
+    { text: "The town had forty thousand people.", start: 590, end: 596 },
+  ]);
+  assert.equal(middle.unpaid.length, 1, "a question to the viewer mid-film is still a loop to pay");
   // A hole with pictures and no words is dead air (60 s here), a short breath between blocks is not.
   const video = [{ id: "a", type: "clip", start: 0, end: 10 }, { id: "b", type: "clip", start: 10, end: 200 }];
   const holes = narrationGaps(video, [{ text: "One.", start: 0, end: 6 }, { text: "Two.", start: 120, end: 130 }]);
