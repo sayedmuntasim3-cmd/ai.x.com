@@ -14,30 +14,17 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from
 import { basename, join } from "node:path";
 import { parseArgs } from "node:util";
 import { promisify } from "node:util";
+import { jpegSize } from "./asset-rank/size-probe.mjs";
 import { filmTopic, frameThumbnails, rankShots, shotOnTopic, topicSeed, voiceThumbnails } from "./voice-thumbnails.mjs";
 
 const exec = promisify(execFile);
+export { jpegSize };
 const IDS = ["A", "B", "C"];
 const W = 1280;
 const H = 720;
 
 /** @param {string} p */
 const readJson = (p) => { try { return JSON.parse(readFileSync(p, "utf8")); } catch { return null; } };
-
-/** The pixel size of a JPEG (its SOFn marker), or null. Pure. @param {Buffer} buf */
-export function jpegSize(buf) {
-  if (!buf || buf.length < 4 || buf[0] !== 0xff || buf[1] !== 0xd8) return null;
-  let i = 2;
-  while (i + 9 < buf.length) {
-    if (buf[i] !== 0xff) { i += 1; continue; }
-    const m = buf[i + 1];
-    if (m === 0xd8 || (m >= 0xd0 && m <= 0xd7) || m === 0x01 || m === 0xff) { i += m === 0xff ? 1 : 2; continue; }
-    const len = buf.readUInt16BE(i + 2);
-    if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) return { height: buf.readUInt16BE(i + 5), width: buf.readUInt16BE(i + 7) };
-    i += 2 + len;
-  }
-  return null;
-}
 
 /** Is this file a real 1280x720 JPEG? @param {string} file */
 export function isThumbFile(file) {
