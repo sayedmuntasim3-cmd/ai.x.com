@@ -730,6 +730,16 @@ jobs:
         run: |
           node render/voice-runner.mjs extras --out out --run run --shorts shorts 2>&1 | tee extras.log
           { echo "### Delivery"; grep -E '^(missing|warning|delivery|extras):' extras.log || echo "complete"; } >> "$GITHUB_STEP_SUMMARY" || true
+      - name: The 13-dimension scorecard (every judge read together; never blocks the film)
+        timeout-minutes: 27
+        # engine/src/film-score.mjs scorecard: the frame judge, the reference judge, proof, hold, attention, sync, finish,
+        # sound, thumbnails, the upload kit and its safety findings, the licence report and the agents, one score per
+        # dimension, the weakest reading wins, an absent one is "not measured". Waits for the judge that runs in the
+        # background (started above), so its files are there; out/film.scorecard.json and .md go with the artifact.
+        continue-on-error: true
+        run: |
+          for i in $(seq 1 1500); do pgrep -f render/film-judge.mjs > /dev/null || break; sleep 1; done
+          { echo "### Scorecard"; node local/film-quality-report.mjs --film out/film --run run --scorecard; } | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Teach the picture memory (the eyes' verdicts and every critic/agent finding, per topic)
         timeout-minutes: 30
         continue-on-error: true

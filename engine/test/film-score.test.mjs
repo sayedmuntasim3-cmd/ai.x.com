@@ -27,3 +27,47 @@ test("a film that clears every floor is Ready; no files means no score, not a ma
   assert.equal(none.score, null);
   assert.equal(none.ready, false);
 });
+
+import { scorecard, scorecardMarkdown, SCORECARD_DIMENSIONS } from "../src/film-score.mjs";
+
+test("the scorecard reads every judge together: 13 dimensions, the weakest reading wins, missing is not measured", () => {
+  const r = scorecard({
+    "film.frame-judge.json": { dimensions: [{ id: "thumbnail", score: 9, measure: "ok", target: "x" }, { id: "title", score: 8 }, { id: "motion", score: 2, measure: "7 % moving" }, { id: "sound", score: 9 }] },
+    "film.sound-score.json": { score: 6.1, measuredParts: 3 },
+    "sync-audit.json": { share: 0.66 },
+    "film.proof.json": { numbers: [{ id: "distinctPictures", value: 20, target: ">= 60", ok: false }] },
+    "agents.json": { agents: [{ role: "quality-picture-match", note: "50 of 53 (94 %)" }, { role: "quality-hallucination", findings: [{}, {}] }] },
+    "thumbnails.json": { thumbnails: [{}] },
+  });
+  assert.equal(r.dimensions.length, 13);
+  assert.equal(SCORECARD_DIMENSIONS.length, 13);
+  const d = Object.fromEntries(r.dimensions.map((x) => [x.id, x]));
+  assert.equal(d.sound.score, 6.1, "the sound score is lower than the frame judge's sound, so it wins");
+  assert.equal(d.thumbnail.score, 5, "fewer than 3 thumbnails caps the thumbnail");
+  assert.equal(d.pictures.score, 6, "a failed proof number caps its dimension");
+  assert.equal(d.safety.score, 8);
+  assert.equal(d.script.score, null);
+  assert.equal(d.script.measured, false);
+  assert.equal(r.ready, false);
+  assert.ok(r.notes.some((n) => /not measured/.test(n.en) && n.bn.length > 0));
+  assert.match(scorecardMarkdown(r), /not measured/);
+});
+
+test("all 13 measured at 8 or more with none below 7 is Ready; no files gives no score", () => {
+  const dims = ["hook", "pictureWord", "archive", "variety", "motion", "mechanism", "textPages", "sound", "thumbnail", "title"].map((id) => ({ id, score: 9 }));
+  const r = scorecard({
+    "film.frame-judge.json": { dimensions: dims },
+    "film.judge.json": { checks: [{ id: "shape", earned: 14, max: 15 }, { id: "cuts", earned: 9, max: 10 }] },
+    "hold.json": { first30: 75, midpoint: 55, target: { first30: 70, midpoint: 50 } },
+    "attention.json": { score: 88 },
+    "sync-audit.json": { share: 0.95 },
+    "film.finish.json": { findings: [{ severity: "warn" }], cards: { cards: 10, animated: 9, share: 0.9 } },
+    "upload-kit.json": { description: "d".repeat(300), chapters: [1, 2, 3, 4], tags: [1, 2, 3, 4, 5], titles: ["a", "b"], thumbnails: [1, 2, 3], safety: [] },
+  });
+  assert.equal(r.measured, 13);
+  assert.ok(r.ready, JSON.stringify(r.dimensions.map((d) => [d.id, d.score])));
+  const none = scorecard({});
+  assert.equal(none.score, null);
+  assert.equal(none.measured, 0);
+  assert.equal(none.ready, false);
+});

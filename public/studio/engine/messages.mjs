@@ -18,6 +18,14 @@ const JUDGE_DIM = /** @type {Record<string, string[]>} */ ({
   motion: ["Motion", "গতি"], mechanism: ["Mechanism graphics", "কীভাবে কাজ করে তার গ্রাফিক"], variety: ["Variety", "বৈচিত্র্য"],
   textPages: ["Text pages", "লেখার পাতা"], sound: ["Sound", "শব্দ"], thumbnail: ["Thumbnail", "থাম্বনেইল"], title: ["Title", "শিরোনাম"],
 });
+/** The 13 dimensions of the film's scorecard (engine/src/film-score.mjs scorecard), in English and Bangla. */
+const SCORE_DIM = /** @type {Record<string, string[]>} */ ({
+  thumbnail: ["Thumbnail", "থাম্বনেইল"], title: ["Title", "শিরোনাম"], hook: ["First 30 seconds", "প্রথম ৩০ সেকেন্ড"],
+  retention: ["Retention", "দর্শক ধরে রাখা"], script: ["Script and story", "স্ক্রিপ্ট ও গল্প"], pictures: ["Pictures", "ছবি"],
+  animation: ["Animation and graphics", "অ্যানিমেশন ও গ্রাফিক"], motion: ["Motion", "গতি"], grade: ["Grade and finish", "রং ও ফিনিশ"],
+  sound: ["Sound", "শব্দ"], sync: ["Sync with the words", "কথার সাথে মিল"], safety: ["Facts, licences and safety", "তথ্য, লাইসেন্স ও নিরাপত্তা"],
+  packaging: ["Packaging", "প্যাকেজিং"],
+});
 const WHY = {
   coverage: ["much of the speech is not Quran", "কথার অনেকটা কুরআন নয়"],
   quality: ["too few words of the ayat were heard", "আয়াতের খুব কম শব্দ শোনা গেছে"],
@@ -497,6 +505,9 @@ export const MESSAGES = Object.freeze({
   "voice.attention": { en: (p) => `Attention curve: ${p.score}/100 over five-second windows; ${p.changes}% carry a change; ${p.weak} weak window(s) sent to the Boss round.`, bn: (p) => `অ্যাটেনশন কার্ভ: পাঁচ সেকেন্ডের উইন্ডোতে ${p.score}/১০০; ${p.changes}% উইন্ডোতে পরিবর্তন আছে; ${p.weak}টি দুর্বল উইন্ডো বসের রাউন্ডে পাঠানো হয়েছে।` },
   "judge.weak": { en: (p) => `${JUDGE_DIM[String(p.dimension)]?.[0] ?? p.dimension}: ${p.score}/10. Now: ${p.measure}. Needed: ${p.target}.`, bn: (p) => `${JUDGE_DIM[String(p.dimension)]?.[1] ?? p.dimension}: ${p.score}/১০। এখন: ${p.measure}। দরকার: ${p.target}।` },
   "judge.cap": { en: (p) => `${p.why}: the score cannot be over ${p.cap}/10 (measured in the finished film).`, bn: (p) => `${p.why}: তাই স্কোর ${p.cap}/১০-এর বেশি হতে পারে না (তৈরি ফিল্ম মেপে)।` },
+  "scorecard.weak": { en: (p) => `${SCORE_DIM[String(p.dimension)]?.[0] ?? p.dimension}: ${p.score}/10 (${p.from}). Owner: ${p.owner}.`, bn: (p) => `${SCORE_DIM[String(p.dimension)]?.[1] ?? p.dimension}: ${p.score}/১০ (${p.from})। দায়িত্বে: ${p.owner}।` },
+  "scorecard.unmeasured": { en: (p) => `${SCORE_DIM[String(p.dimension)]?.[0] ?? p.dimension}: not measured in this film, so the film cannot be called 8/10. Owner: ${p.owner}.`, bn: (p) => `${SCORE_DIM[String(p.dimension)]?.[1] ?? p.dimension}: এই ফিল্মে মাপা হয়নি, তাই ফিল্মটিকে ১০-এ ৮ বলা যায় না। দায়িত্বে: ${p.owner}।` },
+  "scorecard.verdict": { en: (p) => p.ready ? `Scorecard: ${p.score}/10 over all 13 dimensions, none below ${p.min}. Ready.` : `Scorecard: ${p.score === "" ? "no score" : `${p.score}/10`} over ${p.measured} of 13 dimensions; not Ready (needs all 13 measured, an average of ${p.mean} and none below ${p.min}).`, bn: (p) => p.ready ? `স্কোরকার্ড: ১৩টি দিকেই গড় ${p.score}/১০, কোনোটি ${p.min}-এর নিচে নয়। তৈরি।` : `স্কোরকার্ড: ১৩টির মধ্যে ${p.measured}টি দিক মাপা গেছে${p.score === "" ? "" : `, গড় ${p.score}/১০`}; এখনো তৈরি নয় (১৩টিই মাপা, গড় ${p.mean} আর কোনোটি ${p.min}-এর নিচে নয়, এটা লাগবে)।` },
   "judge.revise": { en: (p) => `Auto-fix round ${p.round}: ${p.count} picture(s) swapped to lift the score from ${p.before}/10.`, bn: (p) => `স্বয়ংক্রিয় সংশোধন, রাউন্ড ${p.round}: স্কোর ${p.before}/১০ থেকে বাড়াতে ${p.count}টি ছবি বদলানো হয়েছে।` },
   "autopilot.draft": { en: (p) => `Draft: the film could not reach 8/10. ${p.reasons}`, bn: (p) => `খসড়া: ফিল্মটি ৮/১০-এ পৌঁছাতে পারেনি। ${p.reasons}` },
   "attention.rule": { en: (p) => `Attention rule: ${p.note ?? p.detail ?? "a craft-ledger rule failed"}.`, bn: (p) => `অ্যাটেনশন নিয়ম: ${p.note ?? p.detail ?? "একটি ক্র্যাফট-লেজার নিয়ম ব্যর্থ হয়েছে"}।` },
