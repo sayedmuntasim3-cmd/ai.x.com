@@ -761,10 +761,22 @@ export async function understand(o) {
  * ZUPONA_ILLUSTRATE=off turns it off; no endpoint (a self-test) means no drawings.
  * @param {Record<string, string | undefined>} env
  */
-export function drawFromEnv(env) {
+export function drawFromEnv(env, doFetch = globalThis.fetch) {
+  if (String(env.ZUPONA_ILLUSTRATE ?? "on").toLowerCase() === "off") return null;
   const endpoint = String(env.ZUPONA_ILLUSTRATE_ENDPOINT ?? "").trim();
-  if (!endpoint || String(env.ZUPONA_ILLUSTRATE ?? "on").toLowerCase() === "off") return null;
-  return sceneIllustrator({ endpoint });
+  if (endpoint) return sceneIllustrator({ endpoint, checks: true });
+  // The self-test has no voice ticket: it asks the Worker's /api/illustrate with GitHub's own identity token of this
+  // job (audience zupona-illustrate, a fresh one per drawing, since one lasts minutes), and the Worker looks at each drawing.
+  const site = String(env.ZUPONA_ILLUSTRATE_SITE ?? "").trim().replace(/\/+$/, "");
+  const idUrl = String(env.ACTIONS_ID_TOKEN_REQUEST_URL ?? ""), idToken = String(env.ACTIONS_ID_TOKEN_REQUEST_TOKEN ?? "");
+  if (!/^https:\/\//.test(site) || !idUrl || !idToken) return null;
+  const token = async () => {
+    const res = await doFetch(`${idUrl}&audience=zupona-illustrate`, { headers: { authorization: `bearer ${idToken}` } });
+    const body = /** @type {any} */ (await res.json().catch(() => ({})));
+    if (!res.ok || !body?.value) throw new Error(`GitHub gave no identity token (${res.status})`);
+    return String(body.value);
+  };
+  return sceneIllustrator({ endpoint: `${site}/api/illustrate`, token, checks: true, fetch: doFetch });
 }
 
 export async function pictures(o) {

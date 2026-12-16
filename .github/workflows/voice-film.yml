@@ -340,6 +340,8 @@ jobs:
           # Labelled "Illustration", at most 15 % of the film. ZUPONA_ILLUSTRATE=off turns it off.
           export ZUPONA_ILLUSTRATE="${ZUPONA_ILLUSTRATE:-on}"
           [ -n "$VOICE_SELFTEST" ] || export ZUPONA_ILLUSTRATE_ENDPOINT="$SITE/api/voice/$VOICE_ID/illustrate?ticket=$VOICE_TICKET"
+          # The self-test has no ticket: it draws through /api/illustrate with this job's own GitHub identity token (main only).
+          [ -z "$VOICE_SELFTEST" ] || export ZUPONA_ILLUSTRATE_SITE="$SITE"
           # Free Workers AI eyes through the Worker (the runner has no Cloudflare key): worker/vision-relay.mjs.
           [ -n "$VOICE_SELFTEST" ] || export ZUPONA_VISION_ENDPOINT="$SITE/api/voice/$VOICE_ID/vision?ticket=$VOICE_TICKET"
           # The eyes never stop the film: if they cannot run, the plan's own picks stay (rerank.mjs prints why).

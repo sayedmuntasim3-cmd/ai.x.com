@@ -1533,8 +1533,10 @@ export async function rerankRun(o) {
     illustrationStats.cap = Math.floor(plan.length * ILLUSTRATION_CAP);
     const dir = join(o.run, "illustrations");
     const vetted = { refused: 0, unread: 0, referenced: 0 };
-    if (illustrationStats.cap > 0 && o.look) await mkdir(dir, { recursive: true });
-    for (let i = 0; o.look && i < plan.length && illustrationStats.made < illustrationStats.cap; i += 1) {
+    // Eyes for the drawings: the film's own, or the drawing Worker's own look (o.draw.checks, the self-test's route).
+    const canCheck = Boolean(o.look) || Boolean(/** @type {any} */ (o.draw).checks);
+    if (illustrationStats.cap > 0 && canCheck) await mkdir(dir, { recursive: true });
+    for (let i = 0; canCheck && i < plan.length && illustrationStats.made < illustrationStats.cap; i += 1) {
       const p = plan[i];
       if (chosen[i] || p.ranked.length) continue;
       const subject = String(p.s.query || p.s.queries?.[0] || "").trim();
@@ -1542,11 +1544,14 @@ export async function rerankRun(o) {
       if (!prompt) continue;
       const line = String(p.s.sentence || p.s.heard || "");
       let ill = null;
-      try { ill = await o.draw({ prompt, reference: refOf.get(p.s) ?? null }); } catch (e) { illustrationStats.failed += 1; log(`Drawing: ${p.s.id} not drawn (${String(/** @type {any} */ (e)?.message ?? e).slice(0, 160)}).`); if (illustrationStats.failed >= 3 && !illustrationStats.made) break; continue; }
+      const question = drawingQuestion(line, subject);
+      try { ill = await o.draw({ prompt, reference: refOf.get(p.s) ?? null, check: /** @type {any} */ (o.draw).checks ? question : undefined }); } catch (e) { illustrationStats.failed += 1; log(`Drawing: ${p.s.id} not drawn (${String(/** @type {any} */ (e)?.message ?? e).slice(0, 160)}).`); if (illustrationStats.failed >= 3 && !illustrationStats.made) break; continue; }
       const bytes = dataUrlBytes(ill?.image ?? "");
       if (!bytes) { illustrationStats.failed += 1; continue; }
       let answer = "";
-      try { answer = String(await o.look(drawingQuestion(line, subject), String(ill.image)) ?? ""); } catch { answer = ""; }
+      if (o.look) { try { answer = String(await o.look(question, String(ill.image)) ?? ""); } catch { answer = ""; } }
+      // The film's eyes could not look (a used-up free quota): the drawing Worker's own look answers instead.
+      if (!answer) answer = String(/** @type {any} */ (ill)?.answer ?? "");
       if (!/^\W*yes\b/i.test(answer)) {
         if (answer) vetted.refused += 1; else vetted.unread += 1;
         log(`Drawing: ${p.s.id} not used, the eyes ${answer ? `said: ${answer.slice(0, 80)}` : "could not look at it"}.`);
@@ -1563,7 +1568,7 @@ export async function rerankRun(o) {
       illustrationStats.made += 1;
       illustrations.push({ shot: String(p.s.id), sentence: line, subject, prompt, model: ill.model, reference: refOf.get(p.s) ?? null, eyes: answer.slice(0, 80), file: labelled, label: ILLUSTRATION_LABEL });
     }
-    if (!o.look) log("Drawings: none, because no eyes are connected to check them first.");
+    if (!canCheck) log("Drawings: none, because no eyes are connected to check them first.");
     else log(`Drawings: ${illustrationStats.made} labelled drawing(s) for shots no free archive could fill (${vetted.referenced} following a real archive picture); the eyes refused ${vetted.refused}, could not look at ${vetted.unread}; ${illustrationStats.failed} not drawn; cap ${illustrationStats.cap} of ${plan.length} shots.`);
     await writeFile(join(o.run, "illustrations.json"), JSON.stringify({ style: ILLUSTRATION_LABEL, cap: illustrationStats.cap, shots: plan.length, made: illustrationStats.made, failed: illustrationStats.failed, ...vetted, illustrations }, null, 1));
   } else if (o.illustrate) {
