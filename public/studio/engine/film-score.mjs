@@ -140,7 +140,7 @@ export function scorecard(files) {
   for (const c of ref?.checks ?? []) if (REF_DIM[c?.id] && typeof c.earned === "number" && c.max > 0) read(REF_DIM[c.id], `reference judge: ${c.id}`, (10 * c.earned) / c.max, `${c.value ?? "?"} ${c.unit ?? ""} against the winners' ${c.target ?? "?"}`);
 
   // Hold and sync on the same scale as scoreFilm above: the house floor (70 at 0:30, 50 in the middle, 95 % sync) is 10.
-  const hold = f("hold.json");
+  const hold = f("hold-seen.json") ?? f("hold.json"); // the film as rendered first (phase 3), else the plan's prediction
   if (hold && hold.target && typeof hold.first30 === "number") read("hook", "predicted hold at 0:30", (10 * hold.first30) / Number(hold.target.first30 || 70), `${hold.first30} of 100 against the floor ${hold.target.first30 || 70}`);
   if (hold && hold.target && typeof hold.midpoint === "number") read("retention", "predicted hold in the middle", (10 * hold.midpoint) / Number(hold.target.midpoint || 50), `${hold.midpoint} of 100 against the floor ${hold.target.midpoint || 50}`);
   const att = f("attention.json");
