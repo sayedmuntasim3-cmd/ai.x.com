@@ -193,7 +193,7 @@ const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 export function holdingCurve(o) {
   const win = Number(o.windowSeconds) || HOLD_STANDARD.windowSeconds;
   const duration = Number(o.durationSeconds) || 0;
-  const events = Array.isArray(o.events) ? o.events : holdEvents(o.shots);
+  const events = Array.isArray(o.events) ? o.events : holdEvents(o.shots ?? []);
   /** @type {{ at: number, hold: number, delta: number, events: string[] }[]} */
   const points = [];
   let hold = Number.isFinite(Number(o.firstHold)) ? Number(o.firstHold) : 100;
