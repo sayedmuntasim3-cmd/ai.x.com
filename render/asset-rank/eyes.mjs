@@ -26,6 +26,8 @@ export const LOCAL_MODEL = "HuggingFaceTB/SmolVLM-500M-Instruct";
 export const LOCAL_POOL = 3;
 /** The hook: shots starting before this second get the remote second opinion. */
 export const HOOK_SECONDS = 60;
+/** How far the small model's "No" lowers a picture: under any unchecked candidate of a near score, never out of the shot. */
+export const MISMATCH_COST = 1.5;
 
 const OBJECTS = "rig|platform|ship|vessel|boat|fire|flame|oil|spill|bridge|dam|building|tower|plant|refinery|crane|helicopter|aircraft|plane|rocket|train|rescue|smoke|wreck|debris|ruins|tunnel|pipeline|reactor|engine|machine|worker";
 const REJECT = /** @type {{ category: "flag" | "filler" | "people" | "text" | "logo", test: RegExp, unless: RegExp }[]} */ ([
@@ -85,11 +87,18 @@ export async function runLocalEyes(items, o = {}) {
   if (!items.length) return out;
   const dir = await mkdtemp(join(tmpdir(), "local-eyes-"));
   try {
-    await writeFile(join(dir, "req.json"), JSON.stringify({ model: o.model ?? LOCAL_MODEL, batch: o.batch ?? 4, size: o.size ?? 384, items }));
+    const seconds = o.timeoutSeconds ?? 1500;
+    // The model stops itself 30 s before the kill and keeps what it saw; a kill still leaves the verdicts written so far.
+    await writeFile(join(dir, "req.json"), JSON.stringify({ model: o.model ?? LOCAL_MODEL, batch: o.batch ?? 4, size: o.size ?? 384, deadline: Date.now() / 1000 + Math.max(30, seconds - 30), items }));
     const script = new URL("./local-eyes.py", import.meta.url).pathname;
     const python = o.python ?? o.env?.ZUPONA_RANK_PYTHON ?? "python3";
-    await (o.runner ?? run)(python, [script, "--req", join(dir, "req.json"), "--out", join(dir, "out.json")], { maxBuffer: 1 << 26, timeout: (o.timeoutSeconds ?? 1500) * 1000, env: { ...process.env, ...(o.env ?? {}) } });
-    const ans = JSON.parse(await readFile(join(dir, "out.json"), "utf8"));
+    /** @type {any} */
+    let failed = null;
+    try { await (o.runner ?? run)(python, [script, "--req", join(dir, "req.json"), "--out", join(dir, "out.json")], { maxBuffer: 1 << 26, timeout: seconds * 1000, env: { ...process.env, ...(o.env ?? {}) } }); }
+    catch (e) { failed = e; }
+    /** @type {any} */
+    let ans = null;
+    try { ans = JSON.parse(await readFile(join(dir, "out.json"), "utf8")); } catch { if (failed) throw failed; throw new Error("local eyes wrote no answer"); }
     for (const it of ans.items ?? []) out.set(String(it.id), { yn: String(it.yn ?? ""), kind: String(it.kind ?? ""), ok: it.ok === true });
   } finally {
     await rm(dir, { recursive: true, force: true });
@@ -161,6 +170,10 @@ export async function eyesGate(plan, o) {
       // 0 of 104 shots got a picture). Only its yes and its hard findings (flag, filler, people, text, logo) are remembered.
       if (memory && v.category !== "mismatch" && v.category !== "record") remember(memory, { url, topic: o.topic, beat: String(st.p.s.sentence ?? ""), yes: v.ok, reason: v.reason });
       if (v.ok) { st.verified = x; continue; }
+      // T4 (Dec 17): the small model's bare "does not show it" is a doubt (it answered "Photograph." or a copied word to
+      // most pictures, and its No emptied 12 of 16 Fresnel shots). It lowers the picture under any unchecked one and
+      // never empties a shot: OpenCLIP's on-topic ranking and the hard findings (flag, filler, people, text, logo) decide.
+      if (v.category === "mismatch") { x.total -= MISMATCH_COST; x.doubted = true; stats.mismatch += 1; stats.doubted = (stats.doubted ?? 0) + 1; st.doubts = (st.doubts ?? 0) + 1; continue; }
       stats.rejected += 1;
       st.rejects += 1;
       if (v.category === "flag") stats.flags += 1; else if (v.category === "filler") stats.filler += 1; else if (v.category === "people") stats.people += 1; else if (v.category === "text") stats.text += 1; else if (v.category === "logo") stats.logo += 1; else stats.mismatch += 1;
@@ -211,7 +224,7 @@ export async function eyesGate(plan, o) {
 
 /** The one line a film logs and who-worked shows. @param {ReturnType<typeof newStats> | any} st @param {{ refused?: number, reused?: number }} [mem] */
 export function eyesLine(st, mem = {}) {
-  return `eyes: ${st.checked} checked locally, ${st.rejected} rejected (flags ${st.flags}, filler ${st.filler}, people ${st.people}, text ${st.text}${st.mismatch ? `, not the line ${st.mismatch}` : ""}${st.unread ? `, unread ${st.unread}` : ""}), ${st.remote} remote second opinions; memory: ${mem.refused ?? 0} known-bad refused, ${(mem.reused ?? 0) + (st.goodReused ?? 0)} known-good reused${st.trusted ? `; ${st.trusted} bank picture(s) trusted by their own record` : ""}`;
+  return `eyes: ${st.checked} checked locally, ${st.rejected} rejected (flags ${st.flags}, filler ${st.filler}, people ${st.people}, text ${st.text}${st.unread ? `, unread ${st.unread}` : ""})${st.doubted ? `, ${st.doubted} doubted by the small model and only lowered` : st.mismatch ? `, not the line ${st.mismatch}` : ""}, ${st.remote} remote second opinions; memory: ${mem.refused ?? 0} known-bad refused, ${(mem.reused ?? 0) + (st.goodReused ?? 0)} known-good reused${st.trusted ? `; ${st.trusted} bank picture(s) trusted by their own record` : ""}`;
 }
 
 /** @returns {{ checked: number, rejected: number, flags: number, filler: number, people: number, text: number, remote: number, goodReused: number }} */

@@ -1292,6 +1292,8 @@ export async function rerankRun(o) {
   const fitOf = planFit(shots);
   /** Box 12: how many candidates had a measured sharpness, how many were set back as softer than a same-subject picture, and how many shots changed their best pick because of it. */
   const sharpStats = { measured: 0, penalised: 0, replaced: 0 };
+  /** The whole narration, for the place check: a place the film names anywhere is its own place. */
+  const filmText = shots.map((/** @type {any} */ s) => `${s.sentence || s.heard || ""}`).join(" ");
   /** Which off-world prompt beat the shot's own, counted for the log. @type {Record<string, number>} */
   const offWinners = {};
   const plan = shots.map((/** @type {any} */ s) => {
@@ -1311,7 +1313,7 @@ export async function rerankRun(o) {
       const score = sim ? scoreOf(sim, atOf.get(s), { kind: c.mediaType, historic }) : byText ? { total: 0, place: 0.5, city: null, quality: 0.5, era: 0.5, watermark: 0, offBy: -1, offWhy: "", by: "text" } : null;
       const stock = STOCK_SOURCES.includes(String(c.source));
       const aboutIt = !s.named || aboutNames(c, s.names ?? []);
-      const why = (s.named && !aboutIt && stock ? "off-subject" : "") || refusal(c, score, world) || frameFault(ans.images?.[c.id]) || notFootage(c.title, s.queries ?? [s.query ?? ""]) || strangerAsSubject(`${s.heard ?? ""} ${s.sentence ?? ""}`, c.title) || (otherEventOf(c.title, filmTopic) ? "another event" : "") || (bankTrusted(c, filmTopic) || recordTrusted(c, filmTopic) ? "" : topicGate(c, { topic: filmTopic, sentence: `${s.heard ?? ""} ${s.sentence ?? ""}`, queries: s.queries ?? [s.query ?? ""], names: s.names ?? [] }));
+      const why = (s.named && !aboutIt && stock ? "off-subject" : "") || refusal(c, score, world) || frameFault(ans.images?.[c.id]) || notFootage(c.title, s.queries ?? [s.query ?? ""]) || strangerAsSubject(`${s.heard ?? ""} ${s.sentence ?? ""}`, c.title) || (otherEventOf(c.title, filmTopic) ? "another event" : "") || (bankTrusted(c, filmTopic) || recordTrusted(c, filmTopic) ? "" : topicGate(c, { topic: filmTopic, sentence: `${s.heard ?? ""} ${s.sentence ?? ""}`, queries: s.queries ?? [s.query ?? ""], names: s.names ?? [], film: filmText }));
       const tags = tagHits(c.title, s.queries ?? [s.query ?? ""]);
       const fit = fitAdjust(/** @type {any} */ (fitOf.get(s)), `${c.title ?? ""} ${(c.tags ?? []).join?.(" ") ?? ""}`);
       const row = { c, total: (/** @type {any} */ (score)?.total ?? 0) + TAG_BONUS * tags + fit + goodBonus(memory, c, String(s.sentence ?? s.heard ?? "")) + (s.named ? (stock ? -STOCK_NAMED_COST : aboutIt ? ARCHIVE_NAMED_EDGE : 0) : 0), score: { .../** @type {any} */ (score), tags, fit, stage: fitOf.get(s)?.stage ?? null }, phash: ans.images[c.id]?.phash, col: ans.images[c.id]?.col ?? null, scale: scaleOf(sim, atOf.get(s).scale), era: /** @type {any} */ (score)?.era };
@@ -1355,7 +1357,12 @@ export async function rerankRun(o) {
   // dependency. When the local model cannot run, the remote pool below does the whole job as before.
   /** @type {{ stats: any, verdicts: any[] } | null} */
   let localEyes = null;
-  if (String(env.ZUPONA_LOCAL_EYES ?? "on").toLowerCase() !== "off") {
+  // The step's own end (W20: 50 of its 60 minutes): every look below stops before it, so a long film never times the step
+  // out (a 740-shot film spent 29 minutes searching, the local eyes ran into their 25-minute kill, and the step died, Dec 17).
+  const stepEnd = t0 + (Number(env.ZUPONA_STEP_BUDGET_MS) || 50 * 60_000);
+  const eyesSeconds = Math.min(Math.max(300, Number(env.ZUPONA_LOCAL_EYES_BUDGET) || 1500), Math.floor((stepEnd - 10 * 60_000 - Date.now()) / 1000));
+  if (String(env.ZUPONA_LOCAL_EYES ?? "on").toLowerCase() !== "off" && eyesSeconds < 90) log(`Local eyes skipped: ${Math.max(0, eyesSeconds)} s left before the step's end; OpenCLIP's on-topic order stands.`);
+  else if (String(env.ZUPONA_LOCAL_EYES ?? "on").toLowerCase() !== "off") {
     const tEyes = Date.now();
     const subjectOf = (/** @type {any} */ s) => {
       const beat = beatAt(beats, s.start, s.end);
@@ -1372,7 +1379,7 @@ export async function rerankRun(o) {
     try {
       localEyes = await eyesGate(plan, {
         subjectOf, memory, topic: String(o.topic ?? beatsFile.topic ?? ""), trusted: (c) => bankTrusted(c, String(o.topic ?? beatsFile.topic ?? "")) || recordTrusted(c, String(o.topic ?? beatsFile.topic ?? "")), pool: Math.max(1, Number(env.ZUPONA_LOCAL_EYES_POOL) || 3), log,
-        look: (items) => runLocalEyes(items, { python, env: { HF_HOME: env.HF_HOME }, model: env.ZUPONA_LOCAL_EYES_MODEL || undefined, batch: Number(env.ZUPONA_LOCAL_EYES_BATCH) || 4, timeoutSeconds: Math.max(300, Number(env.ZUPONA_LOCAL_EYES_BUDGET) || 1500) }),
+        look: (items) => runLocalEyes(items, { python, env: { HF_HOME: env.HF_HOME }, model: env.ZUPONA_LOCAL_EYES_MODEL || undefined, batch: Number(env.ZUPONA_LOCAL_EYES_BATCH) || 4, timeoutSeconds: eyesSeconds }),
         second: o.look ? /** @type {any} */ (o.look) : null, secondMax: Number(env.ZUPONA_REMOTE_SECOND_MAX) || 40,
       });
       if (!localEyes.stats.checked) { log(`Local eyes gave no verdict; the remote pool reads the pictures instead.`); localEyes = null; }
@@ -1402,7 +1409,7 @@ export async function rerankRun(o) {
     if (batchModel && batchShots > 1) {
       const eligible = plan.filter((p) => p.s.sentence && p.ranked.length);
       let quiet = 0;
-      for (let i = 0; i < eligible.length && quiet < 2; i += batchShots) {
+      for (let i = 0; i < eligible.length && quiet < 2 && Date.now() < stepEnd - 12 * 60_000; i += batchShots) {
         const group = eligible.slice(i, i + batchShots);
         let rs;
         try { rs = await scorePictures(batchModel, group.map((p) => ({ key: String(p.s.id ?? "shot"), sentence: String(p.s.sentence || p.s.heard || ""), candidates: p.ranked.slice(0, pool).map((x) => x.c) })), { cache: visionCache, pool, batch: batchShots, minScore: VISION_MIN_SCORE }); }
@@ -1414,6 +1421,7 @@ export async function rerankRun(o) {
     }
     for (const p of plan) {
       if (!p.s.sentence || !p.ranked.length) continue;
+      if (!batched.has(p) && Date.now() > stepEnd - 12 * 60_000) { visionStats.stopped = "time budget for the eyes used up; the rest keep OpenCLIP's order"; break; }
       let r;
       const hit = batched.get(p);
       if (hit) {
@@ -1456,7 +1464,7 @@ export async function rerankRun(o) {
   const t2 = Date.now();
   // W20: the step has a 60-minute limit and search can use 33 of it. The critics' eyes get at most 12 minutes, and never run past
   // minute 50 of the step: past that what is chosen stays chosen and the film goes on (a slow free brain must never kill a film).
-  const lookDeadline = Math.min(t2 + (Number(env.ZUPONA_LOOK_BUDGET_MS) || 12 * 60_000), t0 + (Number(env.ZUPONA_STEP_BUDGET_MS) || 50 * 60_000));
+  const lookDeadline = Math.min(t2 + (Number(env.ZUPONA_LOOK_BUDGET_MS) || 12 * 60_000), stepEnd);
   const overLook = () => Date.now() > lookDeadline;
   if (o.brain) {
     for (let round = 0; round < 3 && !overLook(); round += 1) {
