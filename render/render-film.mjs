@@ -49,6 +49,7 @@ import { measureClarity } from "./sound-clarity.mjs";
 import { SOUND_STORY, actGainExpression, soundGate, soundLine, soundScore, soundStory } from "../engine/src/sound-score.mjs";
 import { fileURLToPath } from "node:url";
 import { lookFor } from "../engine/src/formats.mjs";
+import { coverVoice } from "../engine/src/voice-cover.mjs";
 import { breathWindows, buildTimeline, enforceEffectRules, MAX_VOICE_TEMPO, toSrt, toVtt } from "../engine/src/timeline.mjs";
 import { depthShots, easeExpr, moveFilter, profileFor } from "../engine/src/motion.mjs";
 import { parseSceneLines } from "../engine/src/scene-lines.mjs";
@@ -1988,6 +1989,18 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const look = /** @type {"documentary" | "cinematic" | "archive"} */ (["documentary", "cinematic", "archive"].includes(args.look) ? args.look : lookFor(filmInfo.formatId ?? filmInfo.film?.formatId));
   // The voice system: one recording is the whole narration; captions come from its own word times.
   const oneTrack = typeof args["one-track"] === "string" ? { file: args["one-track"] } : undefined;
+  // The picture runs as long as the voice: scenes the script lacks are written back (engine/src/voice-cover.mjs), never cut off.
+  if (oneTrack && chapters.length) {
+    const voiceSeconds = await mediaDuration(oneTrack.file).catch(() => NaN);
+    let coverWords = [];
+    try { coverWords = JSON.parse((typeof args.words === "string" && existsSync(args.words) ? readFileSync(args.words, "utf8") : await loadRunText(from, "words.json")) ?? "{}").words ?? []; } catch { coverWords = []; }
+    const last = chapters[chapters.length - 1];
+    const covered = coverVoice({ markdown: last.markdown, rows: chapters.flatMap((c) => c.media?.shots ?? []), words: coverWords, voiceSeconds });
+    if (covered.added) {
+      last.markdown = covered.markdown;
+      console.log(`cover: the script ended at ${covered.scriptEnd.toFixed(1)} s but the voice runs to ${covered.voiceSeconds.toFixed(1)} s: ${covered.added} scene(s) added (${covered.fromRows} from the film's own shots), so no part of the voice is cut off`);
+    }
+  }
   // Scenes follow the takes (no take sped up or cut); --timing script keeps the script's times.
   // A canonical plan (--timeline) was built and repaired once by --write-timeline; every part and the join read the
   // same file, so the saved out/*.timeline.json, the critic and the joined frames cannot disagree.
