@@ -25,3 +25,19 @@ test("Dec 17 self-test: no bare common noun and no glued topic in a shot's searc
   assert.ok(queries.every((q) => !/and the/.test(q)), p.SRC);
   assert.ok(queries.some((q) => /^(clockwork|keepers|logbooks|islands|rocks|glass) lighthouse$/.test(q)), p.SRC);
 });
+
+test("live shot searches (Dec 17 self-test): no sentence-opening word as a name, no topic glued twice, moods keep the subject", async () => {
+  const { writeQueries } = await import("../../render/asset-rank/rerank.mjs");
+  const { subjectOf, namedQueries } = await import("../src/picture-ladder.mjs");
+  const topic = "Fresnel lens and the lighthouse";
+  const lines = ["Sailors far out at sea could see its glow at night.", "Later, a French physicist named Augustin Fresnel found a better way."];
+  const shots = lines.map((l, i) => ({ id: `SC000${i + 3}-1`, heard: l, sentence: l }));
+  const brain = { call: async () => ({ text: "SC0003-1 | night sea ; ship lights\nSC0004-1 | glass lens ; old lab" }) };
+  const w = await writeQueries({ brain, shots, world: {}, topic });
+  const subject = subjectOf(topic, lines.join(" "));
+  const all = shots.flatMap((s) => namedQueries({ sentence: s.sentence, subject, queries: w.queries.get(s.id).queries, transcript: lines.join(" ") }).queries);
+  assert.equal(all.some((q) => /sailors|later/i.test(q)), false, all.join(" | "));
+  assert.equal(all.some((q) => /and the/i.test(q)), false, all.join(" | "));
+  assert.ok(all.includes("night sea lighthouse"), all.join(" | "));
+  assert.ok(all.some((q) => /augustin fresnel/i.test(q)), all.join(" | "));
+});

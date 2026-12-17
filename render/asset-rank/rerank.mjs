@@ -983,7 +983,7 @@ export async function rerankRun(o) {
     // Named things first, in code, after the brain: the film's subject plus the names of the shot's own sentence; the brain's moods follow.
     const subject = subjectOf(o.topic ?? beatsFile.topic ?? "", words.map((x) => x.text).join(" "));
     for (const m of media.shots) {
-      const n = namedQueries({ sentence: m.sentence || m.heard, subject, queries: m.queries });
+      const n = namedQueries({ sentence: m.sentence || m.heard, subject, queries: m.queries, transcript: words.map((x) => x.text).join(" ") });
       if (n.queries.length) { m.queries = n.queries; m.query = n.queries[0]; }
       m.named = n.named; m.names = n.names; m.nameCount = n.nameCount;
     }

@@ -1,3 +1,4 @@
+import { searchAnchor, anchored } from "./search-anchor.mjs";
 /**
  * The query ladder for one shot (pure, browser + Node).
  *
@@ -195,7 +196,7 @@ const FILMABLE = /** @type {[RegExp, string][]} */ ([
   [/\b(?:command module|capsule|cabin|cockpit|interior|inside)\b/i, "interior"],
   [/\b(?:lunar module|lander)\b/i, "lunar module"],
   [/\b(?:rocket|engines?|boosters?)\b/i, "rocket"],
-  [/\b(?:collaps(?:e|ed|ing)|fell|fall|twist(?:ed|ing)?|torn|crash(?:ed)?|explo(?:de|ded|sion))\b/i, "collapse"],
+  [/\b(?:collaps(?:e|ed|ing)|fell|fall|twist(?:ed|ing)?|torn|explo(?:de|ded|sion))\b/i, "collapse"],
   [/\b(?:factory|assembly line|workshop|plant)\b/i, "factory"],
   [/\b(?:build|built|construct(?:ed|ion)?|workers?)\b/i, "construction"],
   [/\b(?:design(?:ed|er)?|sketch(?:es|ed)?|blueprints?|drawings?)\b/i, "design"],
@@ -235,20 +236,34 @@ export function namesIn(sentence) {
   const things = FILMABLE.filter(([re]) => re.test(s)).map(([, w]) => w).filter((w, i, a) => a.indexOf(w) === i);
   return { names, years, things };
 }
+/** True when `name` is written capitalised somewhere other than at the start of a sentence. @param {string} name @param {string} text */
+function nameMidSentence(name, text) {
+  const t = String(text);
+  const esc = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  for (const m of t.matchAll(new RegExp(`\\b${esc}\\b`, "g"))) {
+    const before = t.slice(0, m.index).trimEnd();
+    if (before && !/[.!?:;"“”'(\[]$/.test(before)) return true;
+  }
+  return false;
+}
 const CALENDAR_NAME = /^(?:january|february|march|april|may|june|july|august|september|october|november|december|monday|tuesday|wednesday|thursday|friday|saturday|sunday)(?:\s+\d+)?$/i;
 
 /**
  * The searches of one shot, NAMES FIRST: the film's subject plus the named things of its own sentence, then the
  * brain's queries (moods) anchored to the subject, never instead of it. Without a brain only the first part exists.
  * `named` is true when the shot has something real to look up in an archive (a subject or a name), false for a pure mood shot.
- * @param {{ sentence?: string, subject?: string, queries?: string[], limit?: number }} o
+ * @param {{ sentence?: string, subject?: string, queries?: string[], limit?: number, transcript?: string }} o
  * @returns {{ queries: string[], nameCount: number, named: boolean, names: string[] }}
  */
 export function namedQueries(o) {
   const subject = String(o.subject ?? "").replace(/\s+/g, " ").trim();
   const { names, years, things } = namesIn(o.sentence ?? "");
   const sub = subject.toLowerCase();
-  const own = names.filter((n) => !sub.includes(n.toLowerCase()) && !n.toLowerCase().includes(sub || "\u0000"));
+  // A word capitalised only because it opens a sentence ("Sailors far out at sea", "Later, a French physicist",
+  // "Keepers wound the clockwork") is no name: it searched "Fresnel lens lighthouse Sailors" (Dec 17 self-test).
+  // With the film's words at hand, a lone word counts as a name only if it is also capitalised mid-sentence.
+  const said = String(o.transcript ?? "");
+  const own = names.filter((n) => !sub.includes(n.toLowerCase()) && !n.toLowerCase().includes(sub || "\u0000") && (!said || /\s/.test(n) || nameMidSentence(n, `${said} ${o.sentence ?? ""}`)));
   /** @type {string[]} */
   const out = [];
   /** @param {string} q */
@@ -273,10 +288,17 @@ export function namedQueries(o) {
   const anchor = out[0] ?? "";
   if (out.length > 10) out.length = 10;
   const nameCount = out.length;
+  // A mood already carrying a word of the subject stays as it is; any other gets the subject's seeable noun
+  // ("night sea lighthouse"), never the whole subject glued on twice ("Fresnel lens lighthouse fresnel lens ... glow").
+  const subWords = sub.split(/\s+/).filter((w) => w.length > 3);
+  // A proper name ("Apollo 11", "Hyatt Regency") stays whole and leads; a phrase ("Fresnel lens lighthouse") gives its noun.
+  const properName = subject.split(/\s+/).every((w) => /^[\p{Lu}\d]/u.test(w));
+  const short = subject && !properName ? searchAnchor(subject) : "";
   for (const q of o.queries ?? []) {
     const s = String(q ?? "").trim();
     if (!s || isBareCommon(s)) continue;
-    add(subject && !s.toLowerCase().includes(sub) ? `${subject} ${s}` : s);
+    const has = subWords.some((w) => s.toLowerCase().split(/\s+/).includes(w));
+    add(subject && !has ? (short ? anchored(s, short) : `${subject} ${s}`) : s);
   }
   return { queries: out.slice(0, o.limit ?? 14), nameCount: Math.min(nameCount, o.limit ?? 14), named: Boolean(anchor), names: [...(subject ? [subject] : []), ...own] };
 }
