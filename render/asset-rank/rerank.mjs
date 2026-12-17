@@ -566,8 +566,13 @@ export function kindWords(q) {
 export function eyeSubject(s) {
   const queries = [s?.query, ...(s?.queries ?? [])].map((q) => String(q ?? "").trim()).filter(Boolean);
   const plain = kindWords;
-  if (queries.length && plain(queries[0])) return eyeKind(queries[0]);
   const stock = (s?.names ?? []).find((n) => /^[a-z]/.test(String(n)));
+  // A one-word mood ("night", "keepers", "clockwork") alone made the eyes refuse the right lighthouse (test film 8, 17 Dec):
+  // the film's own stock subject travels with it ("lighthouse night"), so a picture of the subject answers yes.
+  if (queries.length && plain(queries[0])) {
+    const kind = eyeKind(queries[0]);
+    return stock && !kind.toLowerCase().includes(String(stock).toLowerCase()) ? `${stock} ${kind}` : kind;
+  }
   if (stock) return String(stock);
   const other = queries.find(plain);
   return other ? eyeKind(other) : eyeKind(queries[0] ?? "");
