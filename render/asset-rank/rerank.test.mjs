@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CANDIDATE_CAP, MIN_VIDEO_WIDTH, SCALE_PROMPTS, VIDEO_EDGE, beatAt, capCandidates, chooseSequence, cityPrompts, colourDistance, decisiveByText, hamming, historicEra, namesOtherCountry, offPrompts, placePrompts, planChapterSearches, refusal, scaleOf, scoreOf, sequenceBonus, shotPrompts, shotQueries, shotSearches, tagHits, textRank, worldQueries } from "./rerank.mjs";
+import { CANDIDATE_CAP, MIN_VIDEO_WIDTH, SCALE_PROMPTS, VIDEO_EDGE, beatAt, capCandidates, chooseSequence, cityPrompts, colourDistance, decisiveByText, drawFromEnv, hamming, historicEra, namesOtherCountry, offPrompts, placePrompts, planChapterSearches, refusal, scaleOf, scoreOf, sequenceBonus, shotPrompts, shotQueries, shotSearches, tagHits, textRank, worldQueries } from "./rerank.mjs";
 
 const INDIA = { country: "India", city: "Bengaluru", demonym: "Indian", currency: "rupees", era: "2010s–2020s" };
 
@@ -447,4 +447,24 @@ test("off-world: a shot about a lens and its light does not count a light pictur
   assert.ok(kept.includes("an abstract background"));
   assert.ok(!offForShot(off, "Fresnel's own drawings of the lens").some((x) => x.text === "a cartoon illustration"));
   assert.equal(offForShot(off, "The ship sailed on").length, off.length);
+});
+
+test("drawings: the self-test draws through /api/illustrate with a fresh GitHub identity token, and the Worker checks each", async () => {
+  const calls = [];
+  const fake = /** @type {any} */ (async (url, init) => {
+    calls.push({ url: String(url), auth: init?.headers?.authorization });
+    if (String(url).startsWith("https://gh/token")) return Response.json({ value: `jwt${calls.length}` });
+    return Response.json({ image: "data:image/jpeg;base64,QQ==", model: "m", answer: "Yes." });
+  });
+  const env = { ZUPONA_ILLUSTRATE_SITE: "https://zupona.example/", ACTIONS_ID_TOKEN_REQUEST_URL: "https://gh/token?x=1", ACTIONS_ID_TOKEN_REQUEST_TOKEN: "rt" };
+  const draw = drawFromEnv(env, fake);
+  assert.ok(draw && draw.checks);
+  const out = await draw({ prompt: "p", check: "q" });
+  assert.equal(out.answer, "Yes.");
+  assert.equal(calls[0].url, "https://gh/token?x=1&audience=zupona-illustrate");
+  assert.equal(calls[0].auth, "bearer rt");
+  assert.equal(calls[1].url, "https://zupona.example/api/illustrate");
+  assert.equal(calls[1].auth, "Bearer jwt1");
+  assert.equal(drawFromEnv({ ...env, ZUPONA_ILLUSTRATE: "off" }, fake), null);
+  assert.equal(drawFromEnv({ ZUPONA_ILLUSTRATE_SITE: "https://z" }, fake), null);
 });

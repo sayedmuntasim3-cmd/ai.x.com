@@ -49,7 +49,7 @@ import { wrongPlace } from "../../engine/src/place-guard.mjs";
 import { providersForNow, searchPhaseMs } from "../search-deadline.mjs";
 import { canonicalQuery, laneSearch } from "./search-lanes.mjs";
 import { ENOUGH_CANDIDATES, SEARCH_TIMEOUT_MS, SEARCH_WORKERS, picturesPaceLine, runSearchBudget } from "../search-budget.mjs";
-import { ILLUSTRATION_CAP, ILLUSTRATION_LABEL, drawingQuestion, scenePrompt, workerIllustrator } from "../../engine/src/illustration.mjs";
+import { ILLUSTRATION_CAP, ILLUSTRATION_LABEL, drawingQuestion, scenePrompt, sceneIllustrator, workerIllustrator } from "../../engine/src/illustration.mjs";
 
 const run = promisify(execFile);
 
@@ -1567,7 +1567,8 @@ export async function rerankRun(o) {
     if (illustrationStats.cap > 0 && canCheck) await mkdir(dir, { recursive: true });
     for (let i = 0; canCheck && i < plan.length && illustrationStats.made < illustrationStats.cap; i += 1) {
       const p = plan[i];
-      if (chosen[i] || p.ranked.length) continue;
+      // A shot whose candidates the eyes all refused is as empty as one with none (run 50096589092: 16 of 18 shots became cards).
+      if (chosen[i]) continue;
       const subject = String(p.s.query || p.s.queries?.[0] || "").trim();
       const prompt = scenePrompt({ subject, place: placeOf(p.beat ?? null, world), era: p.beat?.era || world.era || "", historic: p.historic });
       if (!prompt) continue;
@@ -1927,6 +1928,29 @@ function args(argv) {
   return a;
 }
 
+/**
+ * Phase 2: the free drawing route for shots no archive could fill (the runner's own ticket route, set by voice-film.yml).
+ * ZUPONA_ILLUSTRATE=off turns it off; no endpoint (a self-test) means no drawings.
+ * @param {Record<string, string | undefined>} env
+ */
+export function drawFromEnv(env, doFetch = globalThis.fetch) {
+  if (String(env.ZUPONA_ILLUSTRATE ?? "on").toLowerCase() === "off") return null;
+  const endpoint = String(env.ZUPONA_ILLUSTRATE_ENDPOINT ?? "").trim();
+  if (endpoint) return sceneIllustrator({ endpoint, checks: true });
+  // The self-test has no voice ticket: it asks the Worker's /api/illustrate with GitHub's own identity token of this
+  // job (audience zupona-illustrate, a fresh one per drawing, since one lasts minutes), and the Worker looks at each drawing.
+  const site = String(env.ZUPONA_ILLUSTRATE_SITE ?? "").trim().replace(/\/+$/, "");
+  const idUrl = String(env.ACTIONS_ID_TOKEN_REQUEST_URL ?? ""), idToken = String(env.ACTIONS_ID_TOKEN_REQUEST_TOKEN ?? "");
+  if (!/^https:\/\//.test(site) || !idUrl || !idToken) return null;
+  const token = async () => {
+    const res = await doFetch(`${idUrl}&audience=zupona-illustrate`, { headers: { authorization: `bearer ${idToken}` } });
+    const body = /** @type {any} */ (await res.json().catch(() => ({})));
+    if (!res.ok || !body?.value) throw new Error(`GitHub gave no identity token (${res.status})`);
+    return String(body.value);
+  };
+  return sceneIllustrator({ endpoint: `${site}/api/illustrate`, token, checks: true, fetch: doFetch });
+}
+
 if (import.meta.url === `file://${process.argv[1]}`) {
   const a = args(process.argv.slice(2));
   if (typeof a.run !== "string") { console.error("Usage: node render/asset-rank/rerank.mjs --run <run folder> [--python <python>] [--sheet]"); process.exit(2); }
@@ -1946,7 +1970,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   // Mistral), not one model on one key: see worker/vision-pool.mjs. Vision is on unless ZUPONA_VISION=off.
   const eyes = String(process.env.ZUPONA_VISION ?? "on").toLowerCase() !== "off" ? visionPoolFromEnv(process.env, { log: (line) => console.log(`- ${line}`) }) : null;
   if (eyes) console.log(`- Eyes: ${eyes.order.join(" -> ")}`);
-  rerankRun({ run: a.run, chapter: typeof a.chapter === "string" ? a.chapter : undefined, python: typeof a.python === "string" ? a.python : undefined, sheet: a.sheet === true, shard: typeof a.shard === "string" ? a.shard : undefined, brain: groq ? groqModel({ apiKey: groq }) : null, look: eyes ? eyes.look : groq ? groqLook({ apiKey: groq }) : null, eyes, topic: typeof a.topic === "string" ? a.topic : undefined, illustrate }).catch((e) => {
+  rerankRun({ run: a.run, chapter: typeof a.chapter === "string" ? a.chapter : undefined, python: typeof a.python === "string" ? a.python : undefined, sheet: a.sheet === true, shard: typeof a.shard === "string" ? a.shard : undefined, brain: groq ? groqModel({ apiKey: groq }) : null, look: eyes ? eyes.look : groq ? groqLook({ apiKey: groq }) : null, eyes, topic: typeof a.topic === "string" ? a.topic : undefined, illustrate, draw: drawFromEnv(process.env) }).catch((e) => {
     // The plan's own picks stay: the film is never stopped by the eyes.
     console.log(`::warning::The eyes could not rank the pictures (${String(e?.message ?? e).slice(0, 700)}); the plan's picks stay.`);
   });
