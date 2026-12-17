@@ -54,7 +54,7 @@ def run(req_path, out_path):
     import torch
     from transformers import AutoModelForVision2Seq, AutoProcessor
     spec = json.load(open(req_path))
-    name = spec.get("model") or "HuggingFaceTB/SmolVLM-500M-Instruct"
+    name = spec.get("model") or "HuggingFaceTB/SmolVLM-Instruct"
     size = int(spec.get("size") or 384)
     batch = max(1, int(spec.get("batch") or 4))
     items = spec.get("items") or []

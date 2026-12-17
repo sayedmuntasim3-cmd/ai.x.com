@@ -1392,7 +1392,7 @@ export async function rerankRun(o) {
     if (localEyes) {
       memory.updatedAt = new Date().toISOString();
       await writeFile(join(o.run, "picture-memory.json"), JSON.stringify(memory));
-      await writeFile(join(o.run, "eyes-verdicts.json"), JSON.stringify({ model: env.ZUPONA_LOCAL_EYES_MODEL || "HuggingFaceTB/SmolVLM-500M-Instruct", stats: localEyes.stats, memory: memoryStats, verdicts: localEyes.verdicts }, null, 1));
+      await writeFile(join(o.run, "eyes-verdicts.json"), JSON.stringify({ model: env.ZUPONA_LOCAL_EYES_MODEL || "HuggingFaceTB/SmolVLM-Instruct", stats: localEyes.stats, memory: memoryStats, verdicts: localEyes.verdicts }, null, 1));
     }
   }
   if (o.look && !localEyes) {

@@ -21,7 +21,10 @@ import { namesLine } from "../../engine/src/picture-engine.mjs";
 
 const run = promisify(execFile);
 
-export const LOCAL_MODEL = "HuggingFaceTB/SmolVLM-500M-Instruct";
+// Dec 17 eyes bench (50 labelled pairs, CPU): SmolVLM-500M 66% right, says yes to 36% of right pictures (run 50137004746);
+// SmolVLM-Instruct (2.2B) 78% right, yes to 60%, the same 4% false yes (run 50137008775), at about 7x the time.
+// The 500M answered "Building." to every Fresnel picture, so the larger one looks; ZUPONA_LOCAL_EYES_MODEL can choose.
+export const LOCAL_MODEL = "HuggingFaceTB/SmolVLM-Instruct";
 /** Candidates checked a shot, in rank order, before the shot gives up on real pictures. */
 export const LOCAL_POOL = 3;
 /** The hook: shots starting before this second get the remote second opinion. */
