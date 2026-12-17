@@ -454,6 +454,8 @@ test("the eyes are asked a kind, never a bare name (test film 6: asked \"alexand
   assert.equal(eyeSubject({ query: "Alexandria", queries: ["Alexandria", "night sea lighthouse"], names: ["lighthouse", "Alexandria"] }), "lighthouse");
   assert.equal(eyeSubject({ query: "Alexandria", queries: ["Alexandria", "stone tower fire"] }), "stone tower fire");
   assert.equal(eyeSubject({ query: "night", queries: ["night"], names: ["lighthouse"] }), "lighthouse night", "a one-word mood travels with the film's subject");
+  assert.equal(eyeSubject({ query: "night", queries: ["night"], names: [] }, "lighthouse"), "lighthouse night", "a shot with no name of its own takes the film's thing (test film 9)");
+  assert.equal(eyeSubject({ query: "night", queries: ["night"], names: ["dam"] }, "lighthouse"), "dam night", "the shot's own name wins over the film's");
   assert.equal(eyeSubject({ query: "lighthouse keepers", names: ["lighthouse"] }), "lighthouse keepers");
   assert.equal(eyeSubject({ query: "Fresnel lens", queries: ["Fresnel lens"] }), "lens");
   assert.equal(eyeSubject({ query: "Hoover Dam" }), "dam");

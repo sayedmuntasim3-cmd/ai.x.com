@@ -561,12 +561,15 @@ export function kindWords(q) {
  * What the small eyes are asked to see in a shot with no beat visual: the KIND of its first search. A search that is only a
  * name ("Alexandria") is no kind: the 2.2B model saw "Tower." and was asked "alexandria" (test film 6, 17 Dec), so the
  * shot's stock name (namedQueries: "lighthouse") or its first search with plain words stands in. Pure.
+ * A shot with no stock name of its own takes the film's own thing (`film`, the head noun of the topic's subject: "lighthouse"
+ * for "Fresnel lens and the lighthouse"): test film 9 (17 Dec) still asked a bare "night" where the shot had no name.
  * @param {{ query?: string | null, queries?: string[], names?: string[] }} s
+ * @param {string} [film]
  */
-export function eyeSubject(s) {
+export function eyeSubject(s, film = "") {
   const queries = [s?.query, ...(s?.queries ?? [])].map((q) => String(q ?? "").trim()).filter(Boolean);
   const plain = kindWords;
-  const stock = (s?.names ?? []).find((n) => /^[a-z]/.test(String(n)));
+  const stock = (s?.names ?? []).find((n) => /^[a-z]/.test(String(n))) || String(film ?? "").trim();
   // A one-word mood ("night", "keepers", "clockwork") alone made the eyes refuse the right lighthouse (test film 8, 17 Dec):
   // the film's own stock subject travels with it ("lighthouse night"), so a picture of the subject answers yes.
   if (queries.length && plain(queries[0])) {
@@ -1393,7 +1396,8 @@ export async function rerankRun(o) {
   if (String(env.ZUPONA_LOCAL_EYES ?? "on").toLowerCase() !== "off" && eyesSeconds < 90) log(`Local eyes skipped: ${Math.max(0, eyesSeconds)} s left before the step's end; OpenCLIP's on-topic order stands.`);
   else if (String(env.ZUPONA_LOCAL_EYES ?? "on").toLowerCase() !== "off") {
     const tEyes = Date.now();
-    const subjectOf = (/** @type {any} */ s) => {
+    const filmThing = eyeKind(subjectOf(String(o.topic ?? beatsFile.topic ?? ""), words.map((x) => x.text).join(" "))).split(" ").pop() ?? "";
+    const subjectOfShot = (/** @type {any} */ s) => {
       const beat = beatAt(beats, s.start, s.end);
       const visual = String(beat?.visual ?? "").trim() || "";
       const line = String(s.sentence || s.heard || "").trim().slice(0, 140);
@@ -1404,11 +1408,11 @@ export async function rerankRun(o) {
       // 500M model answered No to 16 of 19 real pictures ("Does this image show: Sailors far out at sea could see its glow
       // at night...?"). The shot's own search subject, as a kind (eyeKind), is what the picture was searched for.
       // A beat visual that is only a name ("Alexandria") is no kind either (test film 7, 17 Dec: still asked "Alexandria").
-      return (visual && kindWords(visual) ? visual : "") || eyeSubject(s) || visual || line;
+      return (visual && kindWords(visual) ? visual : "") || eyeSubject(s, filmThing) || visual || line;
     };
     try {
       localEyes = await eyesGate(plan, {
-        subjectOf, memory, topic: String(o.topic ?? beatsFile.topic ?? ""), trusted: (c) => bankTrusted(c, String(o.topic ?? beatsFile.topic ?? "")) || recordTrusted(c, String(o.topic ?? beatsFile.topic ?? "")), pool: Math.max(1, Number(env.ZUPONA_LOCAL_EYES_POOL) || 3), log,
+        subjectOf: subjectOfShot, memory, topic: String(o.topic ?? beatsFile.topic ?? ""), trusted: (c) => bankTrusted(c, String(o.topic ?? beatsFile.topic ?? "")) || recordTrusted(c, String(o.topic ?? beatsFile.topic ?? "")), pool: Math.max(1, Number(env.ZUPONA_LOCAL_EYES_POOL) || 3), log,
         look: (items) => runLocalEyes(items, { python, env: { HF_HOME: env.HF_HOME }, model: env.ZUPONA_LOCAL_EYES_MODEL || undefined, batch: Number(env.ZUPONA_LOCAL_EYES_BATCH) || 4, timeoutSeconds: eyesSeconds }),
         second: o.look ? /** @type {any} */ (o.look) : null, secondMax: Number(env.ZUPONA_REMOTE_SECOND_MAX) || 40,
       });
