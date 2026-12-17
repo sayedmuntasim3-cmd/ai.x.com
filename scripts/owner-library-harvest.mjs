@@ -84,6 +84,27 @@ export async function clipFrame(buf, frameFile) {
   }
 }
 
+/**
+ * A clip over the Worker's file limit, made smaller (H.264, at most 1920 wide, no sound, faststart) so it can go up.
+ * Meta AI clips run 4-18 MB for 10 s; 12 of the first 100 in "Engineering clip" were over 12 MB (Dec 17).
+ * @param {Buffer} buf @param {string} work a scratch path @returns {Promise<Buffer | null>}
+ */
+export async function shrinkClip(buf, work) {
+  const run = promisify(execFile);
+  const input = `${work}.in.mp4`, output = `${work}.small.mp4`;
+  try {
+    await writeFile(input, buf);
+    for (const crf of ["26", "30"]) {
+      await run(process.env.FFMPEG_PATH || "ffmpeg", ["-hide_banner", "-loglevel", "error", "-y", "-i", input, "-vf", "scale='min(1920,iw)':-2", "-c:v", "libx264", "-preset", "veryfast", "-crf", crf, "-pix_fmt", "yuv420p", "-an", "-movflags", "+faststart", output], { timeout: 180_000 });
+      const small = await readFile(output);
+      if (small.length <= MAX_UPLOAD_BYTES) return small;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 export async function harvestOwnerLibrary(topic, o, stats, x = {}) {
   const lib = x.lib ?? (await loadLibraryConfig());
   const folders = foldersForTopic(topic, lib);
@@ -105,9 +126,14 @@ export async function harvestOwnerLibrary(topic, o, stats, x = {}) {
       if (existsSync(file)) buf = await readFile(file).catch(() => null);
       if (!buf) {
         // A clip goes up as it is, so it must fit the Worker's file limit; a picture over it is shrunk below.
-        try { const got1 = await downloadFile(f.id, { fetch: x.fetch, maxBytes: f.video ? MAX_UPLOAD_BYTES : lib.maxFileBytes }); buf = got1 ? Buffer.from(got1) : null; }
+        try { const got1 = await downloadFile(f.id, { fetch: x.fetch, maxBytes: f.video ? 40 * 1024 * 1024 : lib.maxFileBytes }); buf = got1 ? Buffer.from(got1) : null; }
         catch (e) { stats.errors.push(`owner library ${f.id}: ${/** @type {any} */ (e)?.message ?? e}`); continue; }
         if (!buf) { stats.refusedSize += 1; continue; }
+        if (f.video && buf.length > MAX_UPLOAD_BYTES) {
+          const small = await (x.shrinkClip ?? shrinkClip)(buf, join(cache, "files", f.id));
+          if (!small) { stats.refusedSize += 1; continue; }
+          buf = small;
+        }
         await writeFile(file, buf);
       }
       if (f.video) {
