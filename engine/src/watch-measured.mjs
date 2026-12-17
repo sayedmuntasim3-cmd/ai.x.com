@@ -1,56 +1,56 @@
 /** Written by local/youtube-watch.mjs (daily). Gemini watched n films; targets apply from 20 on (hook anatomy: from 10 hook records). Do not edit by hand. */
 export const WATCH_MEASURED = Object.freeze({
-  "n": 38,
-  "updated": "2026-12-15",
+  "n": 41,
+  "updated": "2026-12-16",
   "targets": {
     "shotSeconds": [
       4.1,
-      6.2
+      6.5
     ],
     "graphicsShare": [
       0.35,
       0.55
     ],
-    "hookBySeconds": 13,
+    "hookBySeconds": 12,
     "revealAt": [
       0.23,
       0.7
     ]
   },
   "summary": {
-    "n": 38,
-    "lengthMinutes": 30.6,
+    "n": 41,
+    "lengthMinutes": 30.9,
     "wpm": {
       "p25": 140,
       "median": 142,
-      "p75": 144.4
+      "p75": 142.5
     },
     "shotSeconds": {
       "p25": 4.1,
       "median": 4.5,
-      "p75": 6.2
+      "p75": 6.5
     },
-    "firstNumberAtSec": 12.5,
-    "firstStakeAtSec": 43.5,
+    "firstNumberAtSec": 12,
+    "firstStakeAtSec": 42,
     "graphicsShare": {
       "p25": 0.35,
       "median": 0.45,
       "p75": 0.55
     },
     "shares": {
-      "archive": 0.065,
+      "archive": 0.08,
       "mapsDiagramsAnimation": 0.45,
       "onScreenText": 0.05,
       "talkingHeads": 0,
       "stock": 0.25
     },
-    "chapterGapSeconds": 279,
+    "chapterGapSeconds": 279.5,
     "revealGapSeconds": 382,
-    "firstRevealAtFraction": 0.23283521162835372,
-    "lastRevealAtFraction": 0.7026815394188974
+    "firstRevealAtFraction": 0.23214285714285715,
+    "lastRevealAtFraction": 0.7006760909649662
   },
   "hook": {
-    "n": 37,
+    "n": 41,
     "targets": {
       "windows": [
         {
@@ -58,14 +58,14 @@ export const WATCH_MEASURED = Object.freeze({
           "from": 0,
           "to": 5,
           "visual": "real-footage",
-          "share": 0.43
+          "share": 0.39
         },
         {
           "id": "w1",
           "from": 5,
           "to": 15,
           "visual": "real-footage",
-          "share": 0.3
+          "share": 0.27
         },
         {
           "id": "w2",
@@ -79,39 +79,40 @@ export const WATCH_MEASURED = Object.freeze({
           "from": 30,
           "to": 60,
           "visual": "real-footage",
-          "share": 0.38
+          "share": 0.39
         }
       ],
       "cutsFirst30": {
         "lo": 3,
         "median": 6,
-        "hi": 9
+        "hi": 8
       },
       "musicBySec": 1,
-      "realFootageBySec": 1,
-      "promisePaidBySec": 12,
+      "sfxBySec": 2,
+      "realFootageBySec": 3,
+      "promisePaidBySec": 11,
       "rehookBySec": 30,
-      "coldOpenClimaxShare": 0.32
+      "coldOpenClimaxShare": 0.34
     },
     "summary": {
-      "n": 37,
+      "n": 41,
       "windows": [
         {
           "id": "w0",
           "from": 0,
           "to": 5,
           "visual": "real-footage",
-          "share": 0.43,
+          "share": 0.39,
           "mix": {
-            "real-footage": 0.43,
-            "title-card": 0.16,
-            "other": 0.11,
-            "diagram-animation": 0.08,
-            "stock": 0.08,
+            "real-footage": 0.39,
+            "title-card": 0.2,
+            "diagram-animation": 0.1,
+            "other": 0.1,
+            "stock": 0.07,
             "climax-cold-open": 0.05,
-            "number-on-screen": 0.03,
-            "talking-head": 0.03,
-            "text-card": 0.03
+            "talking-head": 0.05,
+            "number-on-screen": 0.02,
+            "text-card": 0.02
           }
         },
         {
@@ -119,17 +120,17 @@ export const WATCH_MEASURED = Object.freeze({
           "from": 5,
           "to": 15,
           "visual": "real-footage",
-          "share": 0.3,
+          "share": 0.27,
           "mix": {
-            "real-footage": 0.3,
-            "diagram-animation": 0.14,
-            "other": 0.14,
-            "stock": 0.14,
-            "talking-head": 0.14,
+            "real-footage": 0.27,
+            "other": 0.2,
+            "stock": 0.15,
+            "diagram-animation": 0.12,
+            "talking-head": 0.12,
             "climax-cold-open": 0.05,
             "map": 0.05,
-            "text-card": 0.03,
-            "title-card": 0.03
+            "text-card": 0.02,
+            "title-card": 0.02
           }
         },
         {
@@ -141,11 +142,11 @@ export const WATCH_MEASURED = Object.freeze({
           "mix": {
             "real-footage": 0.41,
             "diagram-animation": 0.22,
-            "stock": 0.14,
-            "other": 0.11,
+            "stock": 0.15,
+            "other": 0.1,
             "text-card": 0.05,
             "title-card": 0.05,
-            "map": 0.03
+            "map": 0.02
           }
         },
         {
@@ -153,48 +154,49 @@ export const WATCH_MEASURED = Object.freeze({
           "from": 30,
           "to": 60,
           "visual": "real-footage",
-          "share": 0.38,
+          "share": 0.39,
           "mix": {
-            "real-footage": 0.38,
+            "real-footage": 0.39,
             "stock": 0.22,
-            "diagram-animation": 0.14,
-            "map": 0.11,
-            "other": 0.08,
+            "diagram-animation": 0.12,
+            "map": 0.1,
+            "other": 0.07,
             "talking-head": 0.05,
-            "climax-cold-open": 0.03
+            "climax-cold-open": 0.02,
+            "number-on-screen": 0.02
           }
         }
       ],
-      "coldOpenClimaxShare": 0.32,
+      "coldOpenClimaxShare": 0.34,
       "cutsFirst30": {
         "p25": 3,
         "median": 6,
-        "p75": 9
+        "p75": 8
       },
       "at": {
         "musicStartsAtSec": {
           "median": 1,
-          "found": 0.97
-        },
-        "firstSfxAtSec": {
-          "median": 1.5,
-          "found": 0.49
-        },
-        "firstMapAtSec": {
-          "median": 25.5,
-          "found": 0.43
-        },
-        "firstRealFootageAtSec": {
-          "median": 1,
           "found": 0.95
         },
+        "firstSfxAtSec": {
+          "median": 2,
+          "found": 0.51
+        },
+        "firstMapAtSec": {
+          "median": 26,
+          "found": 0.41
+        },
+        "firstRealFootageAtSec": {
+          "median": 3,
+          "found": 0.9
+        },
         "titlePromisePaidAtSec": {
-          "median": 12,
-          "found": 0.89
+          "median": 11,
+          "found": 0.9
         },
         "firstRehookAtSec": {
           "median": 29.5,
-          "found": 0.97
+          "found": 0.98
         }
       }
     },
@@ -244,15 +246,15 @@ export const WATCH_MEASURED = Object.freeze({
         "first60": "An aerial map of the city is shown with a highlighted blue line representing the river."
       },
       {
-        "videoId": "wk6Qr6OO5Xo",
-        "score": 3.48,
+        "videoId": "ivLX9o6Ayl8",
+        "score": 3.5,
         "coldOpenIsClimax": true,
         "cutsFirst30": 6,
-        "titlePromisePaidAtSec": 1,
-        "firstRehookAtSec": 29,
-        "musicStartsAtSec": 1,
-        "opens": "An A-10 Thunderbolt aircraft flies in the sky.",
-        "first60": "A map illustrates the Fulda Gap strategy in Germany."
+        "titlePromisePaidAtSec": 8,
+        "firstRehookAtSec": 15,
+        "musicStartsAtSec": 7,
+        "opens": "An advertisement for Onshape is shown and narrated.",
+        "first60": "The space shuttle begins its re-entry burn through the upper atmosphere of Earth."
       }
     ]
   }
