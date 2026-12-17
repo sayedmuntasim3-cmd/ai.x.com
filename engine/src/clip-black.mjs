@@ -20,6 +20,18 @@
 /** A frame this dark (mean luma, 0-255) is black picture, not a night scene (the critic's own number). */
 export const DARK_LUMA = 12;
 
+/**
+ * A clip window whose median brightness (signalstats YAVG, 16 is black) is under this is mostly night: a dark sky around one
+ * light. The finished film reads it as a picture that fills half the frame, black stretches and a "glitch" at each flash of
+ * the beam (test film 7, 17 Dec: three Pixabay night lighthouse clips). A ranked spare takes its place when there is one.
+ */
+export const NIGHT_LUMA = 40;
+
+/** Whether a measured window is too dark to read as a picture. Unmeasured is never too dark. @param {number | null | undefined} luma */
+export function tooDark(luma) {
+  return luma !== null && luma !== undefined && Number.isFinite(Number(luma)) && Number(luma) < NIGHT_LUMA;
+}
+
 /** A black stretch shorter than this is a blink in the source, not a used black frame. */
 export const BLACK_MIN_SECONDS = 0.08;
 

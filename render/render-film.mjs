@@ -67,7 +67,7 @@ import { wholeCardText, shortenCards, backdropCards } from "../engine/src/card-t
 import { splitLongShots, beatSplit, holdPictureOverCards } from "../engine/src/split-shots.mjs";
 import { bestWindow, probeClipWindow, safeClipWindow } from "./clip-probe.mjs";
 import { clipsLine, footageUse, shotLook } from "../engine/src/footage-variety.mjs";
-import { isToned, slateShare } from "../engine/src/clip-black.mjs";
+import { isToned, slateShare, tooDark } from "../engine/src/clip-black.mjs";
 
 const SAMPLE_RATE = 48000;
 const MAX_TEMPO = MAX_VOICE_TEMPO;
@@ -1081,6 +1081,8 @@ export async function renderFilm(o) {
         // a probe that ran and found black is a hard stop for this clip.
         if (!win.probed) warnings.push(`${v.id}: the clip was not checked for black (${win.problem}); it is used unverified.`);
         else if (!win.clean) throw Object.assign(new Error(win.problem), { black: true });
+        // A night window (mostly black around one light) gives way to the next ranked picture; with no spare it stays.
+        if (spares.length && tooDark(win.luma)) throw Object.assign(new Error(`the clip is mostly dark (median brightness ${win.luma})`), { black: true });
         input = [...(win.start ? ["-ss", String(win.start)] : []), "-stream_loop", "-1", "-i", src];
         // Slow motion written in the script stretches the clip before it is framed.
         if (v.speed && v.speed < 1) chain.push(`setpts=PTS/${v.speed}`);

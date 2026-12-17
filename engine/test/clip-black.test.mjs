@@ -4,7 +4,7 @@
 // candidate. Never a black frame. The ffmpeg half is render/clip-probe.mjs (this engine folder is pure).
 import test from "node:test";
 import assert from "node:assert/strict";
-import { DARK_LUMA, blackInWindow, darkShare, isToned, parseBlackdetect, parseLuma, planStart, windowProblem } from "../src/clip-black.mjs";
+import { DARK_LUMA, blackInWindow, darkShare, isToned, tooDark, parseBlackdetect, parseLuma, planStart, windowProblem } from "../src/clip-black.mjs";
 
 const STDERR = [
   "  Duration: 00:01:12.40, start: 0.000000, bitrate: 812 kb/s",
@@ -92,4 +92,10 @@ test("a toned black-and-white print is told from a colour photo (measured with f
   assert.equal(isToned({ sat: 39.4, satHigh: 42 }), false, "a muted colour photo keeps its colour");
   assert.equal(isToned({ sat: 112.6, satHigh: 119 }), false, "a colour photo");
   assert.equal(isToned({}), false, "unmeasured is never toned");
+});
+
+test("a night window (mostly black around one light) is too dark; a dusk or day picture is not", () => {
+  assert.equal(tooDark(28), true);
+  assert.equal(tooDark(62), false);
+  assert.equal(tooDark(null), false, "unmeasured is never too dark");
 });
