@@ -24,6 +24,7 @@ import { barBrief } from "../engine/src/reference-bar.mjs";
 import { dailyTopic } from "../worker/daily-film.mjs";
 import { GROQ_MODELS } from "../worker/groq.mjs";
 import { parseArgs, send } from "./voice-runner.mjs";
+import { openingCheck, scriptBrief } from "../engine/src/viral-patterns.mjs";
 
 /** The film's length in words (about 40 minutes at the narrator's ~145 words a minute). */
 export const TARGET_WORDS = 5800;
@@ -186,6 +187,7 @@ export function systemPrompt(topic) {
     "- No headings, lists, markdown, scene directions, music cues or the word chapter. Only the words the narrator says, in paragraphs.",
     "- Keep the central question alive: each part raises the stakes; give the viewer a reason to keep watching, without hype and without promising anything the film does not deliver.",
     barBrief(),
+    scriptBrief(),
   ].join("\n");
 }
 
@@ -278,11 +280,76 @@ export function shrinkBody(body) {
 }
 
 /**
+ * The pre-voice pattern check (engine/src/viral-patterns.mjs openingCheck): when the opening misses the hook
+ * patterns (a hard number early, a question or turn soon after), the brain rewrites the opening paragraphs
+ * once from the same source. The rewrite is kept only when it passes and stays about as long; the story
+ * critic still reads it afterwards for invented numbers. Returns what was found and done.
+ * @param {{ c: any, chapters: { text: string, words: number }[], source: string, system: string, state: any, log: (l: string) => void }} o
+ */
+export async function fixOpening(o) {
+  const first = o.chapters[0];
+  if (!first?.text) return null;
+  const before = openingCheck(first.text);
+  if (!before.length) { o.log("patterns: the opening holds the hook patterns"); return { opening: "held", findings: [] }; }
+  const paras = first.text.split(/\n\s*\n/);
+  let head = 0, n = 0;
+  while (head < paras.length && n < 160) { n += wordCount(paras[head]); head += 1; }
+  const opening = paras.slice(0, head).join("\n\n");
+  const rules = before.map((f) => `- ${f.rule}`).join("\n");
+  try {
+    const r = await brainCall(o.c, { system: o.system, maxTokens: 900, prompt: `SOURCE:\n${o.source}\n\nTHE FILM'S OPENING:\n${opening}\n\nRewrite only this opening so it also meets:\n${rules}\nKeep its facts, its order and about its length (${wordCount(opening)} words). Use only numbers and dates the SOURCE gives. Answer with the opening's narration only.` }, o.state);
+    const fresh = cleanNarration(trimToSentence(r.text, r.stopReason));
+    const text = [fresh, ...paras.slice(head)].join("\n\n");
+    const after = openingCheck(text);
+    const sameSize = Math.abs(wordCount(fresh) - wordCount(opening)) <= Math.max(40, wordCount(opening) * 0.3);
+    if (after.length < before.length && sameSize) {
+      o.chapters[0] = { ...first, text, words: wordCount(text) };
+      o.log(`patterns: opening rewritten for ${before.map((f) => f.id).join(", ")}; ${after.length ? `still missing ${after.map((f) => f.id).join(", ")}` : "now holds"}`);
+      return { opening: after.length ? "improved" : "fixed", findings: before, left: after };
+    }
+    o.log(`patterns: the rewrite did not help (${after.map((f) => f.id).join(", ") || "size changed"}); the opening is kept`);
+    return { opening: "kept", findings: before, left: before };
+  } catch (e) {
+    if (!brainSpent(e)) throw e;
+    o.log("patterns: the brains are spent; the opening is kept as written");
+    return { opening: "kept", findings: before, left: before };
+  }
+}
+
+/**
+ * The platform's own brain first (open models on the studio's own Cloudflare account, inside the free Neuron
+ * share: worker/neuron-meter.mjs). Returns the reply, or null when the own brain cannot take this call; once it
+ * says its day is spent (or it is off), the rest of the run goes straight to the free keys.
+ * @param {{ site: string, id: string, ticket: string, fetch?: typeof fetch }} c @param {{ system: string, prompt: string, maxTokens: number }} body
+ * @param {{ calls: { model: string, words: number, seconds: number }[], own?: boolean }} state
+ */
+async function ownCall(c, body, state) {
+  if (state.own === false || process.env.BRAIN_OWN === "off") return null;
+  const t0 = Date.now();
+  try {
+    const r = await send(c, "/brain", { ...body, own: true });
+    const text = String(r.text ?? "");
+    if (!text.trim()) return null;
+    state.calls.push({ model: String(r.model ?? "own"), words: wordCount(text), seconds: Math.round((Date.now() - t0) / 1000) });
+    return { text, model: String(r.model ?? "own"), stopReason: r.stopReason };
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    if (/own brain is off|"own":"(off|spent)"|free share is used|no Neuron meter/i.test(msg) || / 404 /.test(msg)) {
+      if (state.own !== false) console.log(`brain: the own brain is done for today, the free keys take over (${msg.replace(/\s+/g, " ").slice(0, 160)})`);
+      state.own = false;
+    }
+    return null;
+  }
+}
+
+/**
  * One brain call on the lane that has room: the model is named to the Worker, which asks only that model.
  * @param {{ site: string, id: string, ticket: string, fetch?: typeof fetch }} c @param {{ system: string, prompt: string, maxTokens: number }} body
  * @param {{ calls: { model: string, words: number, seconds: number }[], lanes: ReturnType<typeof makeLanes>, dayHits?: Record<string, number> }} state
  */
 async function laneCall(c, body, state) {
+  const mine = await ownCall(c, body, state);
+  if (mine) return mine;
   const lanes = state.lanes;
   let tokens = Math.ceil((body.system.length + body.prompt.length) / 3.8) + Math.ceil(body.maxTokens * 0.8);
   let last = "", shrinks = 0;
@@ -341,6 +408,8 @@ async function laneCall(c, body, state) {
  */
 export async function brainCall(c, body, state) {
   if (state.lanes) return laneCall(c, body, state);
+  const mine = await ownCall(c, body, state);
+  if (mine) return mine;
   const sleep = state.sleep ?? ((ms) => new Promise((r) => setTimeout(r, ms)));
   const gap = state.gapMs ?? CALL_GAP_MS;
   let last = "", shrinks = 0;
@@ -467,10 +536,11 @@ export async function writeScript(o) {
     await Promise.all(Array.from({ length: Math.min(state.lanes.models.length, CHAPTERS) }, async () => { for (let i = queue.shift(); i !== undefined; i = queue.shift()) await writePart(i); }));
   } else for (let i = 0; i < CHAPTERS; i += 1) await writePart(i);
   mkdirSync(o.out, { recursive: true });
+  const patterns = state.spent ? null : await fixOpening({ c: o.c, chapters, source: sources[0], system, state, log });
   if (state.spent) log(`story critic skipped: the free brains are spent, ${state.codeParts?.length ?? 0} part(s) were written in code`);
   const critic = o.critic === false || state.spent ? null : await storyCritic({ ...o, log, chapters, sources, whole: sections.map((s) => s.text).join("\n\n"), system, state });
   const words = chapters.reduce((n, ch) => n + ch.words, 0);
-  const script = { topic: o.topic.id, title: o.topic.title, question: o.topic.question, sources: articles.map((a) => ({ title: a.title, url: a.url, license: "CC BY-SA 4.0 (facts paraphrased)" })), words, chapters, calls: state.calls, models: [...new Set(state.calls.map((x) => x.model))], factCheck: { sentencesCut: factChanges, cut: unsupported, how: "each part checked against its own source by the same free brain; flagged sentences are cut (not a human fact-check)" }, ...(critic ? { critic: critic.summary } : {}), minutes: Math.round((Date.now() - t0) / 6000) / 10, notes: [...(state.spent ? [`The free brains were spent (${state.spent}); part(s) ${(state.codeParts ?? []).join(", ") || "none"} were written in code from their own source, and the story critic was skipped.`] : []), ...(words < 5500 ? [`The script is ${words} words, under the 5,500-word target; it is kept (a film every day, good or bad).`] : [])] };
+  const script = { topic: o.topic.id, title: o.topic.title, question: o.topic.question, sources: articles.map((a) => ({ title: a.title, url: a.url, license: "CC BY-SA 4.0 (facts paraphrased)" })), words, chapters, calls: state.calls, models: [...new Set(state.calls.map((x) => x.model))], factCheck: { sentencesCut: factChanges, cut: unsupported, how: "each part checked against its own source by the same free brain; flagged sentences are cut (not a human fact-check)" }, ...(critic ? { critic: critic.summary } : {}), ...(patterns ? { patterns } : {}), minutes: Math.round((Date.now() - t0) / 6000) / 10, notes: [...(state.spent ? [`The free brains were spent (${state.spent}); part(s) ${(state.codeParts ?? []).join(", ") || "none"} were written in code from their own source, and the story critic was skipped.`] : []), ...(words < 5500 ? [`The script is ${words} words, under the 5,500-word target; it is kept (a film every day, good or bad).`] : [])] };
   writeFileSync(join(o.out, "script.json"), JSON.stringify(script, null, 1));
   writeFileSync(join(o.out, "script.md"), `# ${script.title}\n\n${chapters.map((ch) => ch.text).join("\n\n")}\n`);
   return script;

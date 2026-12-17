@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { byteRange, checkTicket, checkVoiceRequest, handleVoice, makeTicket, PART_SIZE, partsFor } from "./voice-api.mjs";
+import { memoryBucket } from "./neuron-meter.mjs";
 
 /** An R2 bucket with get/put/list and multipart uploads, enough for the voice routes. */
 function fakeBucket() {
@@ -824,4 +825,35 @@ test("W14: judge orders with no picture swap still re-make the whole film, once 
   assert.equal(stored.revision.round, 1);
   const { changedParts } = await import("../engine/src/edit-pack.mjs");
   assert.deepEqual(changedParts(stored, [{ shotId: "SC0000-1" }]).changed, [1, 2], "every part is rendered again");
+});
+
+test("own: true asks only the account's own brain (Workers AI) inside the free share; off or spent answers 429 at once", async () => {
+  const base = fakeBucket();
+  const meta = memoryBucket();
+  const FILMS = { ...base, put: async (/** @type {string} */ k, /** @type {any} */ v, /** @type {any} */ o) => (k.startsWith("neurons/") ? meta.put(k, v, o) : base.put(k, v)), list: async (/** @type {any} */ o) => (String(o?.prefix ?? "").startsWith("neurons/") ? meta.list(o) : base.list(o)) };
+  let runs = 0;
+  const env = { FILMS, STUDIO_TOKEN: "owner-token", GROQ_API_KEY: "groq", AI: { run: async () => { runs += 1; return { response: "own words", usage: { prompt_tokens: 100, completion_tokens: 50 } }; } } };
+  const created = await call(env, "POST", "/api/voice", { headers: OWNER, body: { fileName: "a.mp3", bytes: 2000 } });
+  const ticket = await makeTicket("owner-token", created.data.id, "runner", 3600);
+  /** @type {string[]} */
+  const sent = [];
+  const net = async (/** @type {string} */ u) => { sent.push(u); return new Response("{}", { status: 500 }); };
+  const r = await call(env, "POST", `/api/voice/${ID}/brain?ticket=${ticket}`, { body: { system: "s", prompt: "Write part one.", maxTokens: 900, own: true }, fetch: net });
+  assert.equal(r.status, 200);
+  assert.equal(r.data.text, "own words");
+  assert.equal(r.data.model, "@cf/openai/gpt-oss-120b");
+  assert.equal(sent.length, 0, "no free key was used");
+  assert.equal(runs, 1);
+  // The brain's share is full: 429 with own "spent", and no model ran and no key was tried.
+  const day = new Date().toISOString().slice(0, 10);
+  await meta.put(`neurons/${day}/brain-full`, "", { customMetadata: { n: "4000" } });
+  const full = await call(env, "POST", `/api/voice/${ID}/brain?ticket=${ticket}`, { body: { system: "s", prompt: "Write part two.", maxTokens: 900, own: true }, fetch: net });
+  assert.equal(full.status, 429);
+  assert.equal(full.data.own, "spent");
+  assert.equal(runs, 1);
+  assert.equal(sent.length, 0);
+  // Turned off by the owner's setting.
+  const off = await call({ ...env, BRAIN_OWN: "off" }, "POST", `/api/voice/${ID}/brain?ticket=${ticket}`, { body: { system: "s", prompt: "p", own: true }, fetch: net });
+  assert.equal(off.status, 429);
+  assert.equal(off.data.own, "off");
 });

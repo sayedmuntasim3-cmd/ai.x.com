@@ -140,3 +140,55 @@ export function bestTitle(titles, ctx = {}) {
     .sort((a, b) => b.house - a.house || b.fit - a.fit || a.i - b.i);
   return { best: ranked[0] ?? null, ranked };
 }
+
+/** Narration speed used to turn the patterns' seconds into words (the bar's 140-160 words a minute). */
+export const SCRIPT_WPM = 150;
+
+/** @param {Record<string, Pattern[]>} p @param {string} dim @param {string} id */
+const patternValue = (p, dim, id) => p[dim]?.find((x) => x.id === id)?.value;
+
+/**
+ * The script writer's share of the library, as prompt lines: only what the reference bar (barBrief) does
+ * not already say, turned from seconds into words. Advisory: never a reason to invent a fact.
+ * @param {ReturnType<typeof filmRecipe>} [recipe]
+ */
+export function scriptBrief(recipe = filmRecipe()) {
+  const p = viralPatterns(recipe);
+  const w = (/** @type {number} */ s) => Math.round((s * SCRIPT_WPM) / 60);
+  const first = Number(patternValue(p, "hook", "hook.firstNumber")) || 12.5;
+  const rehook = Number(patternValue(p, "hook", "hook.rehook")) || 30;
+  const stake = Number(patternValue(p, "script", "script.stake")) || 43.5;
+  const reveal1 = Number(patternValue(p, "script", "script.firstReveal")) || 0.23;
+  const reveal2 = Number(patternValue(p, "script", "script.lastReveal")) || 0.7;
+  return [
+    "PATTERNS FROM THE FILMS THAT WIN THIS NICHE (measured; follow them with facts from the SOURCE only):",
+    `- The first hard number or date from the SOURCE is spoken within the first ${w(first)} words.`,
+    `- A second hook (a new question or a sharp turn) comes by word ${w(rehook)}; the human stake (who could die, lose or pay) is plain by word ${w(stake)}.`,
+    `- Hold the cause back: a first reveal near ${Math.round(reveal1 * 100)}% of the film, the engineering cause near ${Math.round(reveal2 * 100)}%, built step by step so the late reveal pays off.`,
+    "- Each part opens on a turn or a question that pulls the viewer into it; no part opens on background.",
+  ].join("\n");
+}
+
+/** Spoken or written numbers a listener hears as a hard figure. */
+const NUMBER_WORD = /\b(\d[\d,.]*|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million|billion|dozens?)\b/i;
+
+/**
+ * The pre-voice check of the opening against the hook patterns. Returns findings (empty: the opening holds).
+ * @param {string} text the first part's narration
+ * @param {ReturnType<typeof filmRecipe>} [recipe]
+ * @returns {{ id: string, rule: string, at: number | null, by: number }[]}
+ */
+export function openingCheck(text, recipe = filmRecipe()) {
+  const p = viralPatterns(recipe);
+  const words = String(text ?? "").split(/\s+/).filter(Boolean);
+  const by = (/** @type {number} */ s) => Math.round((s * SCRIPT_WPM) / 60);
+  const firstBy = by(Number(patternValue(p, "hook", "hook.firstNumber")) || 12.5);
+  const hookBy = by(Number(patternValue(p, "hook", "hook.rehook")) || 30);
+  const numberAt = words.findIndex((w) => NUMBER_WORD.test(w));
+  const turnAt = words.findIndex((w, i) => i > 0 && (/\?$/.test(w) || /^(but|until|then|yet)\b/i.test(w)));
+  /** @type {{ id: string, rule: string, at: number | null, by: number }[]} */
+  const out = [];
+  if (numberAt < 0 || numberAt >= firstBy) out.push({ id: "hook.firstNumber", rule: `a hard number or date within the first ${firstBy} words`, at: numberAt < 0 ? null : numberAt + 1, by: firstBy });
+  if (turnAt < 0 || turnAt >= hookBy) out.push({ id: "hook.rehook", rule: `a question or a turn within the first ${hookBy} words`, at: turnAt < 0 ? null : turnAt + 1, by: hookBy });
+  return out;
+}

@@ -56,6 +56,7 @@ import { applySwaps, autoSwapsFor, changedParts, checkEditPack, checkSwaps, EDIT
 import { addAudience, addRecord, emptyLedger, ledgerJson, parseLedger, recordFromReport } from "../engine/src/craft-memory.mjs";
 import { GROQ_MODELS, GROQ_PROMPT_LIMIT, groqMessages, groqModel, promptTokens } from "./groq.mjs";
 import { freeBrainPool } from "./brain-pool.mjs";
+import { neuronMeter } from "./neuron-meter.mjs";
 import { nextDailyTopic } from "./daily-film.mjs";
 import { checkGithubOidc } from "./github-oidc.mjs";
 import { checkJudgeRecord } from "../engine/src/film-judge.mjs";
@@ -512,6 +513,20 @@ export async function handleVoice(request, env, url, deps = {}) {
       return json({ error: `The prompt is about ${tokenEstimate} tokens; Groq takes ${GROQ_PROMPT_LIMIT}. Split it.`, tooLarge: true, tokens: tokenEstimate, limit: GROQ_PROMPT_LIMIT }, 413);
     }
     const named = String(/** @type {any} */ (body)?.model ?? "").trim();
+    // own: the platform's own brain (open models on this Cloudflare account, Workers AI). Only that brain is
+    // asked, and only inside the free Neuron share (worker/neuron-meter.mjs); when it cannot, the runner moves
+    // on to the free keys itself. BRAIN_OWN=off turns it off.
+    if (/** @type {any} */ (body)?.own === true) {
+      if (String(env.BRAIN_OWN ?? "").toLowerCase() === "off" || !env.AI || !bucket) return json({ error: "The own brain is off here (BRAIN_OWN=off, or no AI binding or storage).", own: "off", daily: true }, 429);
+      const own = freeBrainPool({ env: {}, ai: env.AI, meter: neuronMeter(bucket, { cap: env.NEURON_CAP, brainShare: env.BRAIN_NEURONS }), preferProvider: "workers-ai", strict: true, log: (l) => console.log(`[voice/${id}/brain own] ${l}`) });
+      try {
+        const r = await own.call({ ...req, webSearch: false });
+        return json({ text: r.text, model: r.model, stopReason: r.stopReason, usage: r.usage ?? null, tokens: tokenEstimate, own: true });
+      } catch (error) {
+        const e = /** @type {any} */ (error);
+        return json({ error: `own brain: ${e instanceof Error ? e.message.slice(0, 500) : String(e)}`, own: e?.ownSpent ? "spent" : "failed", daily: Boolean(e?.ownSpent) }, Number(e?.status) === 502 ? 502 : 429);
+      }
+    }
     const pool = freeBrainPool({ env, fetch: deps.fetch, log: (l) => console.log(`[voice/${id}/brain] ${l}`), preferModel: named || undefined, preferProvider: named && GROQ_MODELS.includes(named) ? "groq" : undefined, retries: 1, pace: false, maxRetries: 1 });
     try {
       const r = await pool.call({ ...req, webSearch: false });

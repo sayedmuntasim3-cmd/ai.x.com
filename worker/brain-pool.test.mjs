@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { freeBrainPool, healthDigest, PROVIDERS } from "./brain-pool.mjs";
+import { memoryBucket, neuronMeter, NEURON_CAP, BRAIN_SHARE, textNeurons, imageNeurons } from "./neuron-meter.mjs";
 
 /** Build an SSE body that Gemini's SSE parser will turn into the given text content. */
 function geminiSse(textContent) {
@@ -96,6 +97,7 @@ test("only the providers whose key/env is present are built", async () => {
   {
     const pool = freeBrainPool({
       env: {},
+      meter: neuronMeter(memoryBucket()),
       ai: {
         run: async (_model, _params) => ({
           success: true,
@@ -455,4 +457,44 @@ test("a prompt too big for Groq with every other provider busy answers busy (429
     only.call({ stage: "s", system: [{ text: "s" }], messages: [{ role: "user", content: [{ text: "x".repeat(27400) }] }], maxTokens: 2000, webSearch: false }),
     (/** @type {any} */ e) => e.status === 413 && e.tooLarge === true,
   );
+});
+
+test("the own brain on Workers AI books Neurons, keeps to the free share and never runs without a meter", async () => {
+  const req = { stage: "s", system: [{ text: "write" }], messages: [{ role: "user", content: [{ text: "x".repeat(7000) }] }], maxTokens: 2000 };
+  let runs = 0;
+  const ai = { run: async (model, body) => { runs += 1; return { choices: [{ message: { content: `ok ${model} ${body.max_tokens}` } }], usage: { prompt_tokens: 2000, completion_tokens: 500 } }; } };
+  // No meter: refused before any run.
+  const bare = freeBrainPool({ env: {}, ai, preferProvider: "workers-ai", strict: true });
+  await assert.rejects(bare.call(req), /no Neuron meter/);
+  assert.equal(runs, 0);
+  // With a meter: the best model answers, its text is read from the OpenAI-style reply, the booking is settled to the measured size.
+  const bucket = memoryBucket();
+  const meter = neuronMeter(bucket);
+  const pool = freeBrainPool({ env: {}, ai, meter, preferProvider: "workers-ai", strict: true });
+  const r = await pool.call(req);
+  assert.equal(r.text, "ok @cf/openai/gpt-oss-120b 2000");
+  assert.equal((await meter.used()).brain, textNeurons("@cf/openai/gpt-oss-120b", 2000, 500));
+  // The brain's share is full: refused, nothing runs, and strict means no other provider is tried.
+  const day = new Date().toISOString().slice(0, 10);
+  await bucket.put(`neurons/${day}/brain-old`, "", { customMetadata: { n: String(BRAIN_SHARE) } });
+  const before = runs;
+  await assert.rejects(pool.call(req), (e) => /free share is used/.test(e.message) && e.daily === true && e.ownSpent === true);
+  assert.equal(runs, before);
+});
+
+test("the meter: caps can only go down, unknown models are refused, the day total includes drawings", async () => {
+  assert.equal(neuronMeter(memoryBucket(), { cap: 50000 }).cap, NEURON_CAP);
+  assert.equal(neuronMeter(memoryBucket(), { cap: 3000 }).cap, 3000);
+  assert.ok(NEURON_CAP < 10000, "the cap stays under the free 10,000 a day");
+  assert.equal(textNeurons("@cf/some/new-model", 10, 10), Infinity);
+  assert.equal(imageNeurons("@cf/some/new-model", 1920, 1080), Infinity);
+  assert.equal(imageNeurons("@cf/black-forest-labs/flux-2-klein-4b", 1920, 1080), Math.ceil(12 * 26.05));
+  const bucket = memoryBucket();
+  const meter = neuronMeter(bucket);
+  const day = new Date().toISOString().slice(0, 10);
+  await bucket.put(`neurons/${day}/draw-a`, "", { customMetadata: { n: "8000" } });
+  const b = await meter.reserve(600, "brain");
+  assert.equal(b.ok, false, "drawings and the brain share one day under the cap");
+  await bucket.put(`neurons/1999-01-01/draw-z`, "", { customMetadata: { n: "9999" } });
+  assert.equal((await meter.used()).total, 8000, "an older day does not count");
 });
