@@ -41,3 +41,9 @@ test("live shot searches (Dec 17 self-test): no sentence-opening word as a name,
   assert.ok(all.includes("night sea lighthouse"), all.join(" | "));
   assert.ok(all.some((q) => /augustin fresnel/i.test(q)), all.join(" | "));
 });
+
+test("a phrase subject asks stock pictures for its noun only; a proper name stays whole", async () => {
+  const { namedQueries } = await import("../src/picture-ladder.mjs");
+  assert.deepEqual(namedQueries({ sentence: "Sailors could see its glow at night.", subject: "Fresnel lens lighthouse", queries: ["night sea"], transcript: "Sailors could see its glow at night." }).names, ["lighthouse"]);
+  assert.deepEqual(namedQueries({ sentence: "The rocket lifted off.", subject: "Apollo 11", queries: [] }).names[0], "Apollo 11");
+});

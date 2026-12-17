@@ -300,5 +300,7 @@ export function namedQueries(o) {
     const has = subWords.some((w) => s.toLowerCase().split(/\s+/).includes(w));
     add(subject && !has ? (short ? anchored(s, short) : `${subject} ${s}`) : s);
   }
-  return { queries: out.slice(0, o.limit ?? 14), nameCount: Math.min(nameCount, o.limit ?? 14), named: Boolean(anchor), names: [...(subject ? [subject] : []), ...own] };
+  // The name a stock picture must carry: a proper name whole ("Apollo 11"), but a phrase subject only by its seeable
+  // noun. "Fresnel lens lighthouse" as a name refused every stock "lighthouse at night" (1141 refusals, Dec 17 self-test).
+  return { queries: out.slice(0, o.limit ?? 14), nameCount: Math.min(nameCount, o.limit ?? 14), named: Boolean(anchor), names: [...(subject ? [short || subject] : []), ...own] };
 }
