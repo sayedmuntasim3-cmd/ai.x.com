@@ -456,6 +456,26 @@ export function retryAfterSeconds(v, now = Date.now()) {
  * so the frame's edge never shows. "" when the shot has neither.
  * @param {{ frames: number, punchIns?: number[], shakes?: number[] }} v @param {number} width @param {number} height @param {number} fps
  */
+/**
+ * A card of words without a picture behind it no longer sits on one flat colour: a soft light drifts slowly across
+ * the house's dark green (phase 4, 17 Dec). Drawn small and blown up with a blur, so it costs about as much as the
+ * flat card; the pattern comes from the shot's id, so no two cards in a row look the same; a light moving grain
+ * keeps the dark from banding. It stays dark: the words keep their contrast, and the critic still counts it as a
+ * card on a dark field (it is no picture).
+ * @param {string} id @param {number} width @param {number} height @param {number} fps
+ * @returns {{ input: string[], filters: string[] }}
+ */
+export function livingCard(id, width, height, fps) {
+  let seed = 7;
+  for (const ch of String(id ?? "")) seed = (seed * 31 + ch.charCodeAt(0)) % 100000;
+  const w = Math.max(16, Math.round(width / 10));
+  const h = Math.max(9, Math.round(height / 10));
+  return {
+    input: ["-f", "lavfi", "-i", `gradients=s=${w}x${h}:r=${fps}:c0=0x0a100d:c1=0x26392e:c2=0x0a100d:c3=0x3b301b:n=4:speed=0.006:type=linear:seed=${seed}`],
+    filters: [`gblur=sigma=6`, `scale=${width}:${height}:flags=bicubic`, `noise=alls=3:allf=t`, "setsar=1"],
+  };
+}
+
 export function editMotion(v, width, height, fps) {
   const { punches, shakes } = editFrames(v, fps);
   if (!punches.length && !shakes.length) return "";
@@ -1221,6 +1241,8 @@ export async function renderFilm(o) {
           backdropOn = true;
         } catch { /* the plain dark card */ }
       }
+      // A plain card (no picture behind it) gets the slow drifting light instead of one flat colour (livingCard).
+      if (type === "card" && !paper && !backdropOn) { const lc = livingCard(String(v.id ?? i), t.width, t.height, t.fps); input = lc.input; chain.push(...lc.filters); }
       if (type === "card") {
         chain.push(backdropOn ? `vignette=PI/4,fade=t=in:st=0:d=${Math.min(0.25, v.frames / t.fps / 4).toFixed(3)}` : CARD_BG(v.frames));
         const cardStyle = `fontfile='${escPath((paper ? serif : font) ?? "")}':fontcolor=${paper ? "0x1d1a16" : "0xe4ede7"}:fontsize=${Math.round(H * 0.065)}:line_spacing=${Math.round(H * 0.02)}:x=(w-text_w)/2:${rise(v.kinetic, "(h-text_h)/2")}`;
