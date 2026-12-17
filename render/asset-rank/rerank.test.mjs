@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CANDIDATE_CAP, MIN_VIDEO_WIDTH, eyeSubject, SCALE_PROMPTS, VIDEO_EDGE, beatAt, capCandidates, chooseSequence, cityPrompts, colourDistance, decisiveByText, hamming, historicEra, namesOtherCountry, offPrompts, placePrompts, planChapterSearches, refusal, scaleOf, scoreOf, sequenceBonus, shotPrompts, shotQueries, shotSearches, tagHits, textRank, worldQueries } from "./rerank.mjs";
+import { CANDIDATE_CAP, MIN_VIDEO_WIDTH, eyeSubject, kindWords, SCALE_PROMPTS, VIDEO_EDGE, beatAt, capCandidates, chooseSequence, cityPrompts, colourDistance, decisiveByText, hamming, historicEra, namesOtherCountry, offPrompts, placePrompts, planChapterSearches, refusal, scaleOf, scoreOf, sequenceBonus, shotPrompts, shotQueries, shotSearches, tagHits, textRank, worldQueries } from "./rerank.mjs";
 
 const INDIA = { country: "India", city: "Bengaluru", demonym: "Indian", currency: "rupees", era: "2010s–2020s" };
 
@@ -455,4 +455,10 @@ test("the eyes are asked a kind, never a bare name (test film 6: asked \"alexand
   assert.equal(eyeSubject({ query: "Alexandria", queries: ["Alexandria", "stone tower fire"] }), "stone tower fire");
   assert.equal(eyeSubject({ query: "Fresnel lens", queries: ["Fresnel lens"] }), "lens");
   assert.equal(eyeSubject({ query: "Hoover Dam" }), "dam");
+});
+
+test("a beat visual that is only a name is no kind", () => {
+  assert.equal(kindWords("Alexandria"), false);
+  assert.equal(kindWords("stone tower at Alexandria"), true);
+  assert.equal(kindWords("Fresnel lens"), true);
 });

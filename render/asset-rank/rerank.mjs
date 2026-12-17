@@ -552,6 +552,11 @@ export function eyeKind(query) {
   return head.length > 2 ? head.toLowerCase() : "";
 }
 
+/** Whether a phrase names a kind of thing (a plain word: "tower", "stone lighthouse"), not only a name ("Alexandria"). Pure. @param {string} q */
+export function kindWords(q) {
+  return String(q ?? "").replace(/^R\d\s+/, "").replace(/["“”]/g, "").split(/\s+/).some((w) => w.length > 2 && !/^\p{Lu}/u.test(w) && !/^\d+$/.test(w));
+}
+
 /**
  * What the small eyes are asked to see in a shot with no beat visual: the KIND of its first search. A search that is only a
  * name ("Alexandria") is no kind: the 2.2B model saw "Tower." and was asked "alexandria" (test film 6, 17 Dec), so the
@@ -560,7 +565,7 @@ export function eyeKind(query) {
  */
 export function eyeSubject(s) {
   const queries = [s?.query, ...(s?.queries ?? [])].map((q) => String(q ?? "").trim()).filter(Boolean);
-  const plain = (/** @type {string} */ q) => q.replace(/^R\d\s+/, "").replace(/["“”]/g, "").split(/\s+/).some((w) => w.length > 2 && !/^\p{Lu}/u.test(w) && !/^\d+$/.test(w));
+  const plain = kindWords;
   if (queries.length && plain(queries[0])) return eyeKind(queries[0]);
   const stock = (s?.names ?? []).find((n) => /^[a-z]/.test(String(n)));
   if (stock) return String(stock);
@@ -1393,7 +1398,8 @@ export async function rerankRun(o) {
       // Phase 2 (Dec 16): with no beat (every voice film without a shot script) the subject was the whole sentence, and the
       // 500M model answered No to 16 of 19 real pictures ("Does this image show: Sailors far out at sea could see its glow
       // at night...?"). The shot's own search subject, as a kind (eyeKind), is what the picture was searched for.
-      return visual || eyeSubject(s) || line;
+      // A beat visual that is only a name ("Alexandria") is no kind either (test film 7, 17 Dec: still asked "Alexandria").
+      return (visual && kindWords(visual) ? visual : "") || eyeSubject(s) || visual || line;
     };
     try {
       localEyes = await eyesGate(plan, {
