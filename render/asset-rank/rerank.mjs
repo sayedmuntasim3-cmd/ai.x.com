@@ -725,7 +725,10 @@ export function refusal(c, score, world = {}) {
   if (logoSource(/** @type {any} */ (c))) return "broadcast logo";
   if (!c.width || !c.height) return "size unknown";
   if (c.width < (c.mediaType === "video" ? MIN_VIDEO_WIDTH : MIN_STILL_WIDTH)) return "too small";
-  if (c.width / c.height < MIN_ASPECT) return "not landscape";
+  // A tall still (a lighthouse, a tower, a dam face: most archive photos of tall things) is shown by a slow pan down its
+  // full width (render/picture-taste.mjs framePlan "pan-down"), so only a clip must be landscape (test film 5, 17 Dec:
+  // 356 candidates refused as "not landscape", the film then had 0% real archive).
+  if (c.width / c.height < MIN_ASPECT && c.mediaType === "video") return "not landscape";
   if (namesOtherCountry(c.title, world)) return "another country";
   if (!score) return "thumbnail not seen";
   if (score.watermark > WATERMARK_LIMIT) return "watermark";

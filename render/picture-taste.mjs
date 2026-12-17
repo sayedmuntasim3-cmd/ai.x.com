@@ -212,7 +212,7 @@ export function repeatedPictures(items, bits = SAME_PICTURE_BITS) {
  * A burned-in corner logo across the frames of one clip: a corner patch whose strong edges stay put in every frame while
  * the rest of the picture moves. A still picture (nothing moves) never counts: a logo is only told from the picture by the picture moving.
  * @param {{ gray: Uint8Array, w: number, h: number }[]} frames at least 3, spread over the clip
- * @param {{ corner?: number, edge?: number, share?: number, motion?: number }} [o]
+ * @param {{ corner?: number, edge?: number, share?: number, motion?: number, still?: number }} [o]
  * @returns {{ found: boolean, corner: string, share: number, motion: number }}
  */
 export function cornerLogo(frames, o = {}) {
@@ -229,6 +229,16 @@ export function cornerLogo(frames, o = {}) {
   if (motion < (o.motion ?? 6)) return { ...none, motion: Math.round(motion * 10) / 10 };
   let best = { corner: "", share: 0 };
   for (const [name, cx, cy] of corners) {
+    // A tripod shot (rocks, a shore, a building that stand still while the sea or sky moves) leaves most of a corner still:
+    // that is the scene, not a logo. A logo is a small still mark with the picture moving around it (test film 5, 17 Dec:
+    // six Pixabay lighthouse clips were called "TV logos" by the still shore in their lower corners).
+    let still = 0;
+    for (let y = cy; y < cy + ph; y += 1) for (let x = cx; x < cx + pw; x += 1) {
+      let lo = 255, hi = 0;
+      for (const f of frames) { const v = f.gray[y * w + x]; lo = Math.min(lo, v); hi = Math.max(hi, v); }
+      if (hi - lo < 12) still += 1;
+    }
+    if (still / (pw * ph) > (o.still ?? 0.45)) continue;
     let strong = 0;
     for (let y = cy + 1; y < cy + ph - 1; y += 1) for (let x = cx + 1; x < cx + pw - 1; x += 1) {
       let every = true, lo = 255, hi = 0;

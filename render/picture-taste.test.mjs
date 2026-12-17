@@ -112,6 +112,16 @@ test("a static corner logo in a moving clip is found; a clip without one is not"
   assert.equal(cornerLogo(clip(null)).found, false);
 });
 
+test("a tripod shot (a still shore under a moving sea) is not a logo", () => {
+  const ground = texture(99);
+  const frames = [1, 2, 3, 4].map((seed) => {
+    const g = texture(seed * 11);
+    for (let y = Math.round(H * 0.6); y < H; y += 1) for (let x = 0; x < W; x += 1) g[y * W + x] = ground[y * W + x];
+    return { gray: g, w: W, h: H };
+  });
+  assert.equal(cornerLogo(frames).found, false);
+});
+
 test("a still picture (nothing moves) never counts as a logo", () => {
   const one = clip("top-right")[0];
   assert.equal(cornerLogo([one, one, one]).found, false);

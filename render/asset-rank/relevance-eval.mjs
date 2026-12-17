@@ -92,7 +92,9 @@ export const CASES = [
   // --- The hard filters: licence, size, frame ---
   { gate: "rights", shot: {}, candidate: archive("Hoover Dam, 1936.jpg", { rights: { allowed: false, licenseId: "cc-by-nc" } }), expect: "licence" },
   { gate: "rights", shot: {}, candidate: archive("Hoover Dam, 1936.jpg", { width: 800, height: 450 }), expect: "too small" },
-  { gate: "rights", shot: {}, candidate: archive("Hoover Dam, 1936.jpg", { width: 2000, height: 2400 }), expect: "not landscape" },
+  { gate: "rights", shot: {}, candidate: stock("Hoover Dam drone", { width: 1080, height: 1920 }), expect: "too small" },
+  { gate: "rights", shot: {}, candidate: stock("Hoover Dam drone", { width: 2160, height: 3840 }), expect: "not landscape" },
+  { gate: "rights", shot: {}, candidate: archive("Hoover Dam, 1936.jpg", { width: 2000, height: 2400 }), expect: "accept" },
   { gate: "rights", shot: {}, candidate: archive("Hoover Dam, 1936.jpg"), expect: "accept" },
 ];
 

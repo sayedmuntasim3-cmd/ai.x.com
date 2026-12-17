@@ -65,6 +65,7 @@ test("eyes: hard filters (licence, size, frame, watermark, another country's tag
   assert.equal(refusal({ ...ok, mediaType: "image", width: 1600, height: 1067 }, seen), "");
   assert.equal(refusal({ ...ok, width: null }, seen), "size unknown");
   assert.equal(refusal({ ...ok, width: 2160, height: 3840 }, seen), "not landscape");
+  assert.equal(refusal({ ...ok, mediaType: "image", width: 2000, height: 3000 }, seen), "", "a tall archive photo is panned down, never refused");
   assert.equal(refusal(ok, { watermark: 0.95 }), "watermark");
   assert.equal(refusal(ok, null), "thumbnail not seen");
   assert.equal(refusal({ ...ok, title: "haircut, barber shop, vietnam, hair salon" }, seen, INDIA), "another country");
