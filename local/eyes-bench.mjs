@@ -27,7 +27,7 @@ async function main() {
   const pairs = JSON.parse(await readFile(arg("--pairs", "docs/research/data/eyes-pairs.json"), "utf8"));
   const items = pairs.map((/** @type {any} */ p, /** @type {number} */ i) => ({ id: `p${i}`, url: p.imageUrl, subject: p.kindPhrase }));
   const t0 = Date.now();
-  const got = await runLocalEyes(items, { python: arg("--python", "python3"), env: { HF_HOME: process.env.HF_HOME } });
+  const got = await runLocalEyes(items, { python: arg("--python", "python3"), env: { HF_HOME: process.env.HF_HOME }, model: process.env.ZUPONA_LOCAL_EYES_MODEL || undefined });
   const rows = pairs.map((/** @type {any} */ p, /** @type {number} */ i) => {
     const look = got.get(`p${i}`);
     const v = decide(look ?? { ok: false }, p.kindPhrase);
