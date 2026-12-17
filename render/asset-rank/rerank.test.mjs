@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CANDIDATE_CAP, MIN_VIDEO_WIDTH, SCALE_PROMPTS, VIDEO_EDGE, beatAt, capCandidates, chooseSequence, cityPrompts, colourDistance, decisiveByText, hamming, historicEra, namesOtherCountry, offPrompts, placePrompts, planChapterSearches, refusal, scaleOf, scoreOf, sequenceBonus, shotPrompts, shotQueries, shotSearches, tagHits, textRank, worldQueries } from "./rerank.mjs";
+import { CANDIDATE_CAP, MIN_VIDEO_WIDTH, eyeSubject, SCALE_PROMPTS, VIDEO_EDGE, beatAt, capCandidates, chooseSequence, cityPrompts, colourDistance, decisiveByText, hamming, historicEra, namesOtherCountry, offPrompts, placePrompts, planChapterSearches, refusal, scaleOf, scoreOf, sequenceBonus, shotPrompts, shotQueries, shotSearches, tagHits, textRank, worldQueries } from "./rerank.mjs";
 
 const INDIA = { country: "India", city: "Bengaluru", demonym: "Indian", currency: "rupees", era: "2010s–2020s" };
 
@@ -448,4 +448,11 @@ test("off-world: a shot about a lens and its light does not count a light pictur
   assert.ok(kept.includes("an abstract background"));
   assert.ok(!offForShot(off, "Fresnel's own drawings of the lens").some((x) => x.text === "a cartoon illustration"));
   assert.equal(offForShot(off, "The ship sailed on").length, off.length);
+});
+
+test("the eyes are asked a kind, never a bare name (test film 6: asked \"alexandria\", saw a tower)", () => {
+  assert.equal(eyeSubject({ query: "Alexandria", queries: ["Alexandria", "night sea lighthouse"], names: ["lighthouse", "Alexandria"] }), "lighthouse");
+  assert.equal(eyeSubject({ query: "Alexandria", queries: ["Alexandria", "stone tower fire"] }), "stone tower fire");
+  assert.equal(eyeSubject({ query: "Fresnel lens", queries: ["Fresnel lens"] }), "lens");
+  assert.equal(eyeSubject({ query: "Hoover Dam" }), "dam");
 });

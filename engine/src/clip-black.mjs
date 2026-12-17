@@ -52,23 +52,35 @@ export function parseBlackdetect(text) {
  * @param {string} text @returns {{ t: number, luma: number }[]}
  */
 export function parseLuma(text) {
-  /** @type {{ t: number, luma: number, low?: number, high?: number, min?: number, max?: number, dif?: number }[]} */
+  /** @type {{ t: number, luma: number, low?: number, high?: number, min?: number, max?: number, dif?: number, sat?: number, satHigh?: number }[]} */
   const out = [];
   /** @type {any} */
   let cur = null;
   // The spread of the frame's luma (signalstats YLOW/YHIGH = 10th/90th percentile, YMIN/YMAX, YDIF = change
   // from the frame before): what tells a text slate from a picture (see isSlateFrame).
-  const extra = { YLOW: "low", YHIGH: "high", YMIN: "min", YMAX: "max", YDIF: "dif" };
+  // SATAVG/SATHIGH: how coloured the frame is, which tells a toned (sepia) black-and-white print from a colour photo (isToned).
+  const extra = { YLOW: "low", YHIGH: "high", YMIN: "min", YMAX: "max", YDIF: "dif", SATAVG: "sat", SATHIGH: "satHigh" };
   for (const line of String(text ?? "").split("\n")) {
     const t = /pts_time:([\d.]+)/.exec(line);
     if (t) { if (cur) out.push(cur); cur = { t: Number(t[1]), luma: NaN }; continue; }
     const y = /signalstats\.YAVG=([\d.]+)/.exec(line);
     if (y && cur) { cur.luma = Number(y[1]); continue; }
-    const m = /signalstats\.(YLOW|YHIGH|YMIN|YMAX|YDIF)=([\d.]+)/.exec(line);
+    const m = /signalstats\.(YLOW|YHIGH|YMIN|YMAX|YDIF|SATAVG|SATHIGH)=([\d.]+)/.exec(line);
     if (m && cur) cur[extra[m[1]]] = Number(m[2]);
   }
   if (cur) out.push(cur);
   return out.filter((f) => Number.isFinite(f.luma));
+}
+
+/**
+ * A black-and-white print, plain or toned (sepia, cyanotype): every pixel carries little colour. Shown as neutral black and
+ * white, so its tint never sits as a colour cast against the film's grade (test film 6, 17 Dec: four archive photos blocked
+ * as "warmer/redder than the rest"). A colour photograph keeps its colour. Unmeasured is never toned.
+ * @param {{ sat?: number, satHigh?: number } | null | undefined} f one frame from parseLuma
+ */
+export function isToned(f) {
+  const sat = Number(f?.sat), high = Number(f?.satHigh);
+  return Number.isFinite(sat) && Number.isFinite(high) && sat < 25 && high < 36;
 }
 
 /**

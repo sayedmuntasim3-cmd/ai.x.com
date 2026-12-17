@@ -4,7 +4,7 @@
 // candidate. Never a black frame. The ffmpeg half is render/clip-probe.mjs (this engine folder is pure).
 import test from "node:test";
 import assert from "node:assert/strict";
-import { DARK_LUMA, blackInWindow, darkShare, parseBlackdetect, parseLuma, planStart, windowProblem } from "../src/clip-black.mjs";
+import { DARK_LUMA, blackInWindow, darkShare, isToned, parseBlackdetect, parseLuma, planStart, windowProblem } from "../src/clip-black.mjs";
 
 const STDERR = [
   "  Duration: 00:01:12.40, start: 0.000000, bitrate: 812 kb/s",
@@ -82,4 +82,14 @@ test("a text slate (white words on a flat black ground) is not a picture; footag
   assert.equal(plan.clean, true);
   assert.ok(plan.start >= 4, `moved past the slate, got ${plan.start}`);
   assert.match(windowProblem({ regions: [], frames }, 0, 3), /text slate/);
+});
+
+test("a toned black-and-white print is told from a colour photo (measured with ffmpeg signalstats)", () => {
+  const text = "frame:0 pts:0 pts_time:0\nlavfi.signalstats.YAVG=120\nlavfi.signalstats.SATAVG=17.34\nlavfi.signalstats.SATHIGH=29\n";
+  const [f] = parseLuma(text);
+  assert.equal(f.sat, 17.34);
+  assert.equal(isToned(f), true, "a sepia print (17/29)");
+  assert.equal(isToned({ sat: 39.4, satHigh: 42 }), false, "a muted colour photo keeps its colour");
+  assert.equal(isToned({ sat: 112.6, satHigh: 119 }), false, "a colour photo");
+  assert.equal(isToned({}), false, "unmeasured is never toned");
 });

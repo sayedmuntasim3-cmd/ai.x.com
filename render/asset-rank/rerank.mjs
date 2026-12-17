@@ -552,6 +552,22 @@ export function eyeKind(query) {
   return head.length > 2 ? head.toLowerCase() : "";
 }
 
+/**
+ * What the small eyes are asked to see in a shot with no beat visual: the KIND of its first search. A search that is only a
+ * name ("Alexandria") is no kind: the 2.2B model saw "Tower." and was asked "alexandria" (test film 6, 17 Dec), so the
+ * shot's stock name (namedQueries: "lighthouse") or its first search with plain words stands in. Pure.
+ * @param {{ query?: string | null, queries?: string[], names?: string[] }} s
+ */
+export function eyeSubject(s) {
+  const queries = [s?.query, ...(s?.queries ?? [])].map((q) => String(q ?? "").trim()).filter(Boolean);
+  const plain = (/** @type {string} */ q) => q.replace(/^R\d\s+/, "").replace(/["“”]/g, "").split(/\s+/).some((w) => w.length > 2 && !/^\p{Lu}/u.test(w) && !/^\d+$/.test(w));
+  if (queries.length && plain(queries[0])) return eyeKind(queries[0]);
+  const stock = (s?.names ?? []).find((n) => /^[a-z]/.test(String(n)));
+  if (stock) return String(stock);
+  const other = queries.find(plain);
+  return other ? eyeKind(other) : eyeKind(queries[0] ?? "");
+}
+
 /** Refusals that say nothing against what a picture shows, only against its shape on screen. */
 const SHAPE_ONLY = new Set(["too small", "not landscape", "size unknown"]);
 
@@ -1377,7 +1393,7 @@ export async function rerankRun(o) {
       // Phase 2 (Dec 16): with no beat (every voice film without a shot script) the subject was the whole sentence, and the
       // 500M model answered No to 16 of 19 real pictures ("Does this image show: Sailors far out at sea could see its glow
       // at night...?"). The shot's own search subject, as a kind (eyeKind), is what the picture was searched for.
-      return visual || eyeKind(String(s.query || s.queries?.[0] || "")) || line;
+      return visual || eyeSubject(s) || line;
     };
     try {
       localEyes = await eyesGate(plan, {
