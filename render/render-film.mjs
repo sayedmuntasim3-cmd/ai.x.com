@@ -46,7 +46,7 @@ import { createWriteStream, existsSync, mkdirSync, readdirSync, readFileSync, re
 import { cpus } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { measureClarity } from "./sound-clarity.mjs";
-import { SOUND_STORY, actGainExpression, soundGate, soundLine, soundScore, soundStory } from "../engine/src/sound-score.mjs";
+import { SOUND_STORY, actGainExpression, compensateActs, fillActBeds, filmActs, soundGate, soundLine, soundScore, soundStory } from "../engine/src/sound-score.mjs";
 import { fileURLToPath } from "node:url";
 import { lookFor } from "../engine/src/formats.mjs";
 import { coverVoice } from "../engine/src/voice-cover.mjs";
@@ -1575,6 +1575,12 @@ export async function renderFilm(o) {
   // 3. Music: each cue looped to its segment, faded in and out, silence between cues.
   /** @type {string | null} */
   let musicFile = null;
+  // W2 (B11): music in every act. A cue the script names but no file backs, or one cue for the whole film, left acts bare
+  // (3 of 4 once); each thin act now gets a loaded cue, a different one from the act before when the folder has more than one.
+  const loadedCues = Object.keys(o.music ?? {}).filter((id) => o.music?.[id]);
+  const beforeFill = (t.music ?? []).filter((m) => o.music?.[m.cue]);
+  const filled = fillActBeds(t.music ?? [], filmActs(t), loadedCues);
+  if (loadedCues.length && JSON.stringify(filled) !== JSON.stringify(beforeFill)) { warnings.push(`Music bed filled into the acts that had none (${filled.length} segment(s), ${new Set(filled.map((m) => m.cue)).size} cue(s)).`); t.music = [...filled, ...(t.music ?? []).filter((m) => !o.music?.[m.cue])]; }
   const cues = (t.music ?? []).filter((m) => o.music?.[m.cue]);
   for (const m of t.music ?? []) if (!o.music?.[m.cue]) warnings.push(`${m.cue}: no music file, ${(m.end - m.start).toFixed(0)} s from ${m.start.toFixed(1)} s play without music.`);
   if (cues.length) {
@@ -1732,7 +1738,7 @@ export async function renderFilm(o) {
   // Music dynamics (render/dynamics.mjs): a swell at each chapter card, and near-silence before the biggest reveal.
   const reveal = biggestReveal(sounds, t.video);
   const swells = swellWindows(t.video, voiceWins);
-  const moodPlan = withDrops(duckPlan, dropWindows(reveal));
+  const moodPlan = withDrops(compensateActs(duckPlan, story.acts), dropWindows(reveal));
   if (reveal) warnings.push(`Music drops to near-silence for ${DYNAMICS.dropSeconds} s before the biggest reveal (${reveal.why}) at ${reveal.at.toFixed(1)} s; ${swells.length} chapter swell(s).`);
   // Does the score follow the cut? A chapter's turn is marked by a new cue or a riser; where neither is,
   // the music is not following the story there, and the report says so.

@@ -15,7 +15,7 @@ import { synthCue } from "../render/score-synth.mjs";
 import { synthSounds } from "../render/sfx-synth.mjs";
 import { MASTER, gainPlan, linearLoudnorm, mergeWindows, musicGainExpression, parseLoudnorm, speechFromSilences } from "../render/mix.mjs";
 import { dynamicGainExpression, swellWindows } from "../render/dynamics.mjs";
-import { actGainExpression, soundScore, soundGate } from "../engine/src/sound-score.mjs";
+import { actBedAssignments, compensateActs, actGainExpression, soundScore, soundGate } from "../engine/src/sound-score.mjs";
 import { measureClarity, speechWindows } from "../render/sound-clarity.mjs";
 
 const arg = (/** @type {string} */ k) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ? process.argv[i + 1] : undefined; };
@@ -71,13 +71,18 @@ const raw = [
   { token: "AUTO-RUMBLE", at: acts[3].start + 1, gain: 0.3 },
 ];
 const events = raw.map((e) => (e.bed ? e : { ...e, at: e.token === "AUTO-BOOM" || e.token === "AUTO-IMPACT" || e.token === "AUTO-RUMBLE" && e.at < collapse + 1 || e.token === "AUTO-RISER" ? e.at : snap(e.at) }));
-const curtain = [{ start: collapse - 1.7, end: collapse + 0.12 }];
+// W2 (B11): held silences 0.6-1.2 s in the voice's own pauses, at most one per 12 s, each with a riser climbing into it
+// (the film's rule, engine/src/timeline.mjs HELD + revealRisers); the music is out for the hold (render/mix.mjs curtains).
+const holds = [];
+for (const g of gaps) { const len = Math.min(1.2, g.end - g.start); if (len >= 0.6 && g.start > 8 && Math.abs(g.start - collapse) > 10 && (!holds.length || g.start - holds[holds.length - 1].end >= 12)) holds.push({ start: g.start, end: g.start + len }); }
+for (const h of holds) events.push({ token: "AUTO-RISER", at: Math.max(0, h.end - 1.6), gain: 0.45 });
+const curtain = [{ start: collapse - 1.7, end: collapse + 0.12 }, ...holds.map((h) => ({ start: h.start - 0.08, end: h.end }))];
 const inputs = events.flatMap((e) => (e.bed ? ["-stream_loop", "-1", "-i", fx[e.token]] : ["-i", fx[e.token]]));
 const chains = events.map((e, i) => e.bed ? `[${i}:a]aresample=48000,aformat=channel_layouts=stereo,atrim=0:${(e.until - e.at).toFixed(2)},volume=${e.gain},adelay=${Math.round(e.at * 1000)}:all=1[f${i}]` : `[${i}:a]aresample=48000,aformat=channel_layouts=stereo,volume=${e.gain},adelay=${Math.round(e.at * 1000)}:all=1[f${i}]`);
 const sfxFile = join(out, "sfx.wav");
 sh(["-y", ...inputs, "-filter_complex", `${chains.join(";")};${events.map((_, i) => `[f${i}]`).join("")}amix=inputs=${events.length}:normalize=0:duration=longest,apad,atrim=0:${duration.toFixed(3)}[o]`, "-map", "[o]", "-ar", "48000", "-ac", "2", sfxFile]);
 // The mix: the same graph as render/render-film.mjs section 5.
-const plan = gainPlan({ voice: voiceWins, curtains: mergeWindows(curtain, 0.2) });
+const plan = compensateActs(gainPlan({ voice: voiceWins, curtains: mergeWindows(curtain, 0.2) }), acts);
 const swells = swellWindows([], voiceWins);
 const graph = [`[0:a]aformat=channel_layouts=stereo,asplit=3[voice][key][key2]`, `[1:a]aformat=channel_layouts=stereo,atrim=0:${duration.toFixed(3)},volume='${dynamicGainExpression(plan, swells)}*${actGainExpression(acts)}':eval=frame[bed]`, `[bed][key]sidechaincompress=threshold=0.03:ratio=12:attack=8:release=320:makeup=1[ducked]`, `[2:a]aformat=channel_layouts=stereo[fx0]`, `[fx0][key2]sidechaincompress=threshold=0.03:ratio=6:attack=5:release=250:makeup=1[fx]`, `[voice][ducked][fx]amix=inputs=3:normalize=0[a0]`].join(";");
 const soundtrack = join(out, "soundtrack.wav");
@@ -89,6 +94,9 @@ const after = ebu(master);
 const clarity = await measureClarity({ voice: narration, soundtrack, words, duration, sfxCount: events.filter((e) => !e.bed).length, musicPlayed: true });
 const card = soundScore({ master: { integratedLufs: after.lufs, truePeakDbtp: after.truePeak, loudnessRangeLu: after.lra }, clarity });
 const gate = soundGate(card);
-const report = { note: "audio-only reconstruction of the film's mix path on this voice; effects placed from the act plan", voice: voiceIn, seconds: Math.round(duration), speechWindows: speechWindows(words, duration).speech.length, before: { what: "narration alone (no music, no effects)", ...before }, after: { what: "final master: voice + act music (sidechain duck) + effects, 2-pass linear master", ...after }, clarity, effects: events.filter((e) => !e.bed).length, beds: events.filter((e) => e.bed).length, acts: acts.map((a) => ({ id: a.id, start: Math.round(a.start), end: Math.round(a.end) })), card, gate };
+// Music coverage per act: the scripted cues' seconds in each act, and the music actually heard in it (mean level of the mastered bed slice, dB; -91 = nothing).
+const heard = (/** @type {{ start: number, end: number }} */ a) => { const e = sh(["-ss", a.start.toFixed(2), "-t", Math.max(0.5, a.end - a.start).toFixed(2), "-i", bed, "-af", "volumedetect", "-f", "null", "-"]); return Number(/mean_volume: (-?[\d.]+) dB/.exec(e)?.[1] ?? -91); };
+const musicPerAct = actBedAssignments(acts, cues.map((c) => ({ cue: c.id, start: c.start, end: c.end }))).map((a, i) => ({ act: a.act, cue: a.cue, seconds: a.coverageSeconds, actSeconds: Math.round(acts[i].end - acts[i].start), bedMeanDb: heard(acts[i]) }));
+const report = { musicPerAct, holds: holds.map((h) => ({ at: Math.round(h.start * 10) / 10, seconds: Math.round((h.end - h.start) * 100) / 100 })), note: "audio-only reconstruction of the film's mix path on this voice; effects placed from the act plan", voice: voiceIn, seconds: Math.round(duration), speechWindows: speechWindows(words, duration).speech.length, before: { what: "narration alone (no music, no effects)", ...before }, after: { what: "final master: voice + act music (sidechain duck) + effects, 2-pass linear master", ...after }, clarity, effects: events.filter((e) => !e.bed).length, beds: events.filter((e) => e.bed).length, acts: acts.map((a) => ({ id: a.id, start: Math.round(a.start), end: Math.round(a.end) })), card, gate };
 writeFileSync(join(out, "film.sound-score.json"), JSON.stringify(report, null, 1));
-console.log(JSON.stringify({ before: report.before, after: report.after, clarity, gate }, null, 1));
+console.log(JSON.stringify({ musicPerAct, holds: report.holds.length, before: report.before, after: report.after, clarity, gate }, null, 1));

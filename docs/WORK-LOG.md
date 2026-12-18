@@ -25,3 +25,4 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
   the step), and **Groq vision's 3-picture limit** (batches of 4+ skip Groq without a wasted 400 call).
 - Proof: tests pass (eyes, vision-pool, full `npm test`); real long-film proof pending.
 - Not taken (other team): #477 re-make teaser bug (606.9 s vs 596.6 s), #478 motion/sound.
+- 2026-12-18 W2 (b11-sound): music bed filled into every act (fillActBeds), act levels widened + compensated, held breaths 0.6-1.2 s, risers into numbered reveals; proof LRA 2.2->3.5 LU. No whoosh-per-cut (PR #489 owns it). Open: voice clarity margin 6 LU (gate 12).

@@ -15,7 +15,7 @@ import { formatCaptions } from "./captions.mjs";
 import { EDIT_SOUNDS } from "./edit-director.mjs";
 import { isImageUrl, shotParts } from "./film-media.mjs";
 import { parseSceneLines, toSeconds } from "./scene-lines.mjs";
-import { sentencesOfWords, storyMap } from "./story-map.mjs";
+import { hasNumber, sentencesOfWords, storyMap } from "./story-map.mjs";
 import { MOTION_PROFILES, decideMove, governTransitions, motionLevel, motionReport, sceneIntent, writtenMove } from "./motion.mjs";
 import { planWordMatches } from "./word-lower-thirds.mjs";
 
@@ -1115,8 +1115,38 @@ export function settleSound(sfx, words, video, o = {}) {
   const left = sfx.length - clear.sounds.length - clear.dropped.length;
   /** @type {{ start: number, end: number }[]} */
   const breaths = [];
-  if (words.length) for (const w of storyMap(words, video).revealWindows) if (w.end - w.start >= 0.4 && (!breaths.length || w.start - breaths[breaths.length - 1].end >= 20)) breaths.push(w);
+  if (words.length) for (const w of storyMap(words, video).revealWindows) if (w.end - w.start >= HELD.min && (!breaths.length || w.start - breaths[breaths.length - 1].end >= HELD.every)) breaths.push({ start: w.start, end: Math.min(w.end, w.start + HELD.max) });
+  // W2 (B11): a riser climbs into each held breath before a key number (the reveals that carry a digit or a number word).
+  if (words.length) clear.sounds = [...clear.sounds, ...revealRisers(clear.sounds, words, video)];
   return { clear, breaths, left };
+}
+
+/** W2 (B11): the held breath before a reveal or a key number: 0.6-1.2 s of music out, at most one per 12 s (it was 0.4 s+ and one per 20 s). */
+export const HELD = Object.freeze({ min: 0.6, max: 1.2, every: 12 });
+
+/**
+ * W2 (B11): a riser into each reveal that carries a number (the line the film turns on), so the held breath before it is
+ * not just empty: the riser climbs and the music is out (render/mix.mjs curtains), then the number lands. Never in the first
+ * spoken line, never closer than `apart` s to another riser, never on a spoken number itself (it ends where the line starts).
+ * This is not a whoosh per cut (that is the retention branch's rule); it is one rise per key number. Pure.
+ * @param {SoundEvent[]} sounds @param {TimedWord[]} words @param {{ start: number, end: number, scene?: string }[]} video @param {{ apart?: number }} [o]
+ * @returns {SoundEvent[]}
+ */
+export function revealRisers(sounds, words, video, o = {}) {
+  const apart = o.apart ?? 30, len = SOUND_SECONDS["AUTO-RISER"];
+  const map = storyMap(words, video);
+  const firstEnd = words.length ? Number((words.find((x) => /[.!?]["')\]]*$/.test(String(x.text))) ?? words[Math.min(words.length - 1, 11)]).end) : 0;
+  /** @type {SoundEvent[]} */
+  const added = [];
+  const risers = () => [...sounds, ...added].filter((e) => e.token === "AUTO-RISER");
+  for (const line of map.revealLines) {
+    if (!hasNumber(line.text) || line.start - len < firstEnd) continue;
+    const start = Math.round((line.start - len) * 1000) / 1000;
+    if (risers().some((r) => Math.abs(Number(r.end) - line.start) < apart && Math.abs(Number(r.start) - start) < apart)) continue;
+    const shot = [...video].reverse().find((v) => Number(v.start) <= start) ?? video[0];
+    added.push({ token: "AUTO-RISER", kind: "hit", scene: shot?.scene ?? "", start, end: Math.round(line.start * 1000) / 1000 });
+  }
+  return added;
 }
 
 /** Which loud effect wins a clash: the bigger one stays. */

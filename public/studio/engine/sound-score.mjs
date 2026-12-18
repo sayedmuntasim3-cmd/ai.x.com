@@ -78,13 +78,71 @@ export function impactMoment(t) {
 }
 
 /**
+ * W2 (B11): the bed's level by act, as a factor. It was 0.82 / 1 / 1.18 / 0.76 (a 3.8 dB spread) and the master measured a
+ * loudness range of 1.6 LU against the 3.5 the sound score wants. The calm and the aftermath now sit well under the narration
+ * and the collapse lifts the bed hard, so the acts differ in loudness where the music is heard (the breaths between sentences).
+ */
+export const ACT_LEVELS = Object.freeze({ calm: 0.55, tension: 1, impact: 2.2, aftermath: 0.4 });
+
+/**
+ * W2 (B11): the act level is for the music where it is HEARD (the breaths between sentences), not under the narrator: a louder
+ * act must not push the score up against the voice (the clarity gate wants it 12+ LU under). Each duck window's gain is divided by
+ * the act's level at its middle, so level x duck stays the duck the plan asked for. Curtains (gain 0) are untouched. Pure.
+ * @param {{ start: number, end: number, gain: number }[]} plan @param {{ id: string, start: number, end: number }[]} acts
+ */
+export function compensateActs(plan, acts) {
+  const level = (/** @type {number} */ t) => { const a = (acts ?? []).find((x) => t >= x.start && t < x.end); return /** @type {Record<string, number>} */ (ACT_LEVELS)[a?.id ?? ""] ?? 1; };
+  return plan.map((w) => (w.gain > 0 ? { ...w, gain: w.gain / level((w.start + w.end) / 2) } : w));
+}
+
+/**
+ * W2 (B11): music in EVERY act. A voice film carries one cue from the first scene to the last, or a script names a cue whose
+ * file is missing, and an act is left with no bed (once 3 of 4 acts were bare). Each act whose music covers less than `need`
+ * of it gets a loaded cue for the whole act: the cue already there if it is loaded, else the next loaded cue, never the
+ * previous act's cue when another is loaded (so the bed changes with the story). Cues that already cover an act are kept.
+ * Pure: returns a new, sorted, non-overlapping list.
+ * @param {{ cue: string, start: number, end: number }[]} music @param {{ id: string, start: number, end: number }[]} acts
+ * @param {string[]} loaded cue ids whose audio file exists @param {number} [need]
+ * @returns {{ cue: string, start: number, end: number }[]}
+ */
+export function fillActBeds(music, acts, loaded, need = 0.9) {
+  const ids = [...new Set((loaded ?? []).filter(Boolean))];
+  /** @type {{ cue: string, start: number, end: number }[]} */
+  let out = (music ?? []).filter((m) => ids.includes(m.cue)).map((m) => ({ cue: m.cue, start: Number(m.start), end: Number(m.end) }));
+  if (!ids.length || !(acts ?? []).length) return out.sort((a, b) => a.start - b.start);
+  let previous = "";
+  for (const act of acts) {
+    const len = act.end - act.start;
+    if (!(len > 0.5)) continue;
+    const inAct = out.map((m) => ({ ...m, overlap: Math.max(0, Math.min(act.end, m.end) - Math.max(act.start, m.start)) })).filter((m) => m.overlap > 0);
+    const covered = inAct.reduce((n, m) => n + m.overlap, 0);
+    const dominant = [...inAct].sort((a, b) => b.overlap - a.overlap)[0]?.cue ?? "";
+    if (covered / len >= need && (dominant !== previous || ids.length < 2)) { previous = dominant; continue; }
+    const pick = (covered / len >= need ? "" : dominant) || ids[0];
+    const cue = pick !== previous || ids.length < 2 ? pick : ids[(ids.indexOf(pick) + 1) % ids.length];
+    // The act's stretch is the new cue's: pieces of other cues inside it are cut away, their outside parts stay.
+    /** @type {{ cue: string, start: number, end: number }[]} */
+    const next = [];
+    for (const m of out) {
+      if (m.end <= act.start || m.start >= act.end) { next.push(m); continue; }
+      if (m.start < act.start) next.push({ ...m, end: act.start });
+      if (m.end > act.end) next.push({ ...m, start: act.end });
+    }
+    next.push({ cue, start: act.start, end: act.end });
+    out = next;
+    previous = cue;
+  }
+  return out.filter((m) => m.end - m.start > 1e-6).sort((a, b) => a.start - b.start);
+}
+
+/**
  * C2: the bed's level through the four acts, as an ffmpeg `volume` factor with a short ramp at each turn:
  * calm sits under the narration, tension comes forward, the collapse lifts it, the aftermath falls away.
  * @param {{ id: string, start: number, end: number }[]} acts
  * @returns {string} a factor of 1 when there are no acts
  */
 export function actGainExpression(acts) {
-  const gain = /** @type {Record<string, number>} */ ({ calm: 0.82, tension: 1, impact: 1.18, aftermath: 0.76 });
+  const gain = /** @type {Record<string, number>} */ (ACT_LEVELS);
   const r = (/** @type {number} */ n) => String(Math.round(n * 10000) / 10000);
   let expr = "1";
   for (const a of acts) {
