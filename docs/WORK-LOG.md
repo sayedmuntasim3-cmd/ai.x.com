@@ -3,6 +3,12 @@
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
 ## 2026-12-18 · BOSS 10 · claude/keen-cori-yq7syc
+- **Owner's order (via BOSS 9, confirmed by the owner):** one area at a time, finished and measured on a real film,
+  merged, then the next. Order: 1 mechanism/animation, 2 motion, 3 thumbnails, 4 a full 23-min film, then sound, banks, speed.
+- **Step 1 animation, PR #485 merged.** Before: Jeddah Tower film 25646314 animation 0/10 (87% plain cards; run
+  49984214689). 7 megaproject drawings + 3D specs; maps for every named place (GeoNames, exact name, big places only).
+  Offline on the same words: drawn shots 21 -> 50 of 187, mechanisms 2 -> 33. Real proof: Jeddah re-run 50200009549 (running).
+- Merged #482 (eyes budget, Groq 3 pictures) and #481 (BOSS 9: film covers the whole voice) after CI + preview + prod health.
 - **10-min voice → 7-min film (2dfa4afb), root cause:** the edit pack saved on Dec 16 cut the script at exactly 40,000
   characters (it ends at 0:07:00, 420.7 s). The cut was fixed on Dec 14 (00468d0) but reached main only later, so this
   pack stays cut, and every re-make renders only that script: 91 shots / 420.7 s instead of 130 / 598.4 s (frames of the
