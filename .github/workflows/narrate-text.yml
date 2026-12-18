@@ -20,7 +20,7 @@ on:
         description: "The Worker's ticket for this one voice (set by the Worker)"
         required: true
       narrator:
-        description: "zupona-narrator-f1 (female) or zupona-narrator-1 (male)"
+        description: "zupona-narrator-f1 (female), zupona-narrator-3 (cinematic male), zupona-narrator-2 or zupona-narrator-1"
         required: true
         default: "zupona-narrator-f1"
 
@@ -49,7 +49,7 @@ jobs:
           echo "::add-mask::$TTS_TICKET"
           [[ "$TTS_ID" =~ ^[0-9a-f-]{36}$ ]] || { echo "::error::Bad voice ID."; exit 1; }
           [[ "$SITE" =~ ^https://[A-Za-z0-9.-]+$ ]] || { echo "::error::Bad site."; exit 1; }
-          [[ "$NARRATOR" =~ ^zupona-narrator-(1|f1)$ ]] || { echo "::error::Bad narrator."; exit 1; }
+          [[ "$NARRATOR" =~ ^zupona-narrator-(1|2|3|f1)$ ]] || { echo "::error::Bad narrator."; exit 1; }
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:

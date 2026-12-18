@@ -75,7 +75,7 @@ test("the studio's own female narrator: a designed split blend (timbre and proso
   // A designed voice: more than one style in each half, so it is no stock voice.
   assert.ok(ZUPONA_NARRATOR_F1.voice.length > 1 && ZUPONA_NARRATOR_F1.prosody.length > 1);
   assert.deepEqual(ZUPONA_NARRATOR_F1.files, ZUPONA_NARRATOR.files, "same model files: no second system");
-  assert.deepEqual(Object.keys(NARRATORS), ["zupona-narrator-1", "zupona-narrator-f1", "zupona-narrator-2"]);
+  assert.deepEqual(Object.keys(NARRATORS), ["zupona-narrator-1", "zupona-narrator-f1", "zupona-narrator-2", "zupona-narrator-3"]);
   assert.equal(getNarrator(undefined), NARRATORS["zupona-narrator-2"], "the young male is the default male");
   assert.equal(getNarrator(""), NARRATORS["zupona-narrator-2"]);
   assert.equal(getNarrator("zupona-narrator-1"), ZUPONA_NARRATOR, "the old male stays available");
@@ -90,7 +90,7 @@ test("the studio's own female narrator: a designed split blend (timbre and proso
 
 test("the female narrator's expressive read: punch lines, questions and figures lift; long sentences move faster; the male read is unchanged", async () => {
   const { ZUPONA_NARRATOR_F1, ZUPONA_NARRATOR, expressiveRead, planNarration } = await import("../src/narrator.mjs");
-  const text = "In 1912, the largest ship ever built left Southampton on its first voyage, carrying more than two thousand people across the cold sea. Nobody believed it. How did the safest ship in the world fail so quickly?";
+  const text = "In 1912, the largest ship ever built left Southampton on its first voyage, carrying more than two thousand people across the cold sea. The sea was calm. How did the safest ship in the world sink so quickly?";
   const { jobs } = planNarration({ lines: [{ scene: "SC1", text }] });
   const read = expressiveRead(ZUPONA_NARRATOR_F1, jobs[0]);
   assert.equal(read.length, 3);
@@ -102,4 +102,21 @@ test("the female narrator's expressive read: punch lines, questions and figures 
   assert.ok(expressiveRead(ZUPONA_NARRATOR, jobs[0]).flat().every((c) => c.factor === 1 && !c.lift));
   const total = ZUPONA_NARRATOR_F1.expression.lift.reduce((a, [, w]) => a + w, 0);
   assert.ok(Math.abs(total - 1) < 1e-9);
+});
+
+test("the cinematic male narrator and the tension read: a turn in the story is slower and leaves a longer silence", async () => {
+  const { ZUPONA_NARRATOR_3, ZUPONA_NARRATOR_F1, NARRATORS, getNarrator, expressiveRead, planNarration } = await import("../src/narrator.mjs");
+  assert.equal(getNarrator("zupona-narrator-3"), ZUPONA_NARRATOR_3);
+  assert.ok(Object.hasOwn(NARRATORS, "zupona-narrator-3"));
+  for (const blend of [ZUPONA_NARRATOR_3.voice, ZUPONA_NARRATOR_3.prosody, ZUPONA_NARRATOR_3.expression.lift, ZUPONA_NARRATOR_F1.voice]) {
+    assert.ok(Math.abs(blend.reduce((a, [, w]) => a + w, 0) - 1) < 1e-9);
+    assert.ok(blend.length > 1, "a designed blend, not a stock voice");
+  }
+  const { jobs } = planNarration({ lines: [{ scene: "SC1", text: "The engineers checked the gallery every spring and wrote the same report. But nobody read the last page." }] });
+  for (const who of [ZUPONA_NARRATOR_3, ZUPONA_NARRATOR_F1]) {
+    const read = expressiveRead(who, jobs[0]);
+    assert.equal(read[0].at(-1).pause, 0);
+    assert.ok(read[1].at(-1).pause > 0, "a tense sentence leaves a longer silence after it");
+    assert.ok(read[1][0].factor < read[0][0].factor / who.expression.openerSpeed, "and is read slower");
+  }
 });

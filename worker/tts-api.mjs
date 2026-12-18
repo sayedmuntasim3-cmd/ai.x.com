@@ -5,7 +5,7 @@
  * and sends the MP3 back. Free only: the narrator is Kokoro-82M on a GitHub runner.
  *
  * Routes (all under /api/tts; the owner calls them with the same studio key as /api/voice):
- *   POST /api/tts            { text, narrator } -> { id, status }   (Bearer STUDIO_TOKEN)   narrator: zupona-narrator-f1 | zupona-narrator-1
+ *   POST /api/tts            { text, narrator } -> { id, status }   (Bearer STUDIO_TOKEN)   narrator: zupona-narrator-f1 | zupona-narrator-3 | zupona-narrator-2 | zupona-narrator-1
  *   GET  /api/tts/:id        state: { status: queued|running|done|failed, message, seconds, words }   (Bearer STUDIO_TOKEN)
  *   GET  /api/tts/:id/audio  the finished MP3   (Bearer STUDIO_TOKEN)
  *   GET  /api/tts/:id/text   the text, for the runner   (ticket)

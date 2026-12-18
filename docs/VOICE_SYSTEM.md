@@ -427,3 +427,27 @@ and a read near 150 wpm after speedScale 0.92. Its timbre is a little less brigh
 (centroid 2073 vs 2321); I (brighter, 2349, 10.0 st, F0 111) is the alternative if listeners want brighter. Not measured: Whisper
 word accuracy, loudness after the master, a whole film; nobody has yet listened to it for a full film. My listening
 judgement from the numbers only (no ears on this box): L should read as an adult male, lighter and more animated than narrator-1.
+
+
+## Premium cinematic narrators (18 Dec 2026)
+
+Owner's brief (18 Dec): a mature, elegant, warm female narrator and a deep, rich, resonant male narrator,
+premium documentary style: calm authority for explanation, subtle suspense when the story turns, meaningful
+pauses, key-word emphasis, no robotic or theatrical delivery, no artificial sweetness, brightness or bass.
+Same engine (Kokoro-82M, Apache-2.0), split styles, no copy of any real narrator.
+
+| Voice | Change | Dam paragraph (mastered) |
+|---|---|---|
+| `zupona-narrator-f1` (female) | timbre af_heart .45, af_aoede .3, af_bella .25 (af_sarah out): less bright, warmer | 148.7 wpm, -16.1 LUFS, median 189 Hz, pitch movement 7.4 st, centroid 3001 Hz (was 3432) |
+| `zupona-narrator-3` (male, cinematic, new) | timbre am_michael .45, am_onyx .3, am_fenrir .25; prosody am_michael .5, am_liam .3, bm_george .2 | 144.8 wpm, -16.1 LUFS, median 121 Hz, pitch movement 10.0 st, centroid 2507 Hz (narrator-2: 2673) |
+
+- Tension read (both, `TENSION` in engine/src/narrator.mjs): a sentence that turns the story (but, nobody,
+  never, failed, crack, warning, gone, truth...) is read at 0.97 and leaves 0.12 s more silence after it.
+  Small on purpose ("without overacting").
+- Titanic bench: f1 154.9 wpm, narrator-3 153.7 wpm, both in the 140-160 band.
+- Text → Voice page: Male now plays `zupona-narrator-3`; previews in public/voices/.
+- Default for films is unchanged (`zupona-narrator-2`); choose with `--narrator` or the `ZUPONA_NARRATOR` variable.
+- Not possible in this engine: real breathing sounds and true emotion control. A breath would have to be a
+  recorded, owned sample; synthetic noise breaths sound fake, so none are added.
+- Honest score (my judgement from measurements, I cannot listen): clearer pacing, pauses and contrast than
+  before, still a small 82M model; below a top human studio narrator.

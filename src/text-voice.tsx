@@ -17,7 +17,7 @@ const MAX_WORDS = 6000;
 const WORDS_PER_SECOND = 2.4;
 const NARRATORS = [
   { id: "zupona-narrator-f1", label: "tts.female", hint: "tts.femaleHint", preview: "/voices/narrator-f1.mp3" },
-  { id: "zupona-narrator-1", label: "tts.male", hint: "tts.maleHint", preview: "/voices/narrator-1.mp3" },
+  { id: "zupona-narrator-3", label: "tts.male", hint: "tts.maleHint", preview: "/voices/narrator-3.mp3" },
 ] as const;
 
 type Job = { id: string; status: "queued" | "running" | "done" | "failed"; seconds: number | null; message: { en: string; bn: string }; estimateSeconds: number; createdAt: string };
