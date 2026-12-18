@@ -26,13 +26,14 @@ export function kitFinish(o) {
   const description = withCredits(String(kit.description ?? ""), fin.block);
   const advice = [...(kit.advice ?? [])];
   if (fin.aiNote && !advice.includes(fin.aiNote)) advice.push(fin.aiNote);
-  const done = { ...kit, description, advice, aiIllustrations: fin.aiIllustrations || kit.aiIllustrations || 0, aiNote: fin.aiNote || kit.aiNote || "", credits: { pictures: fin.pictures.sources.length, unlicensed: fin.pictures.unlicensed.length, music: fin.musicLines.length }, finalChecks: fin.checks };
+  const done = { ...kit, description, advice, aiIllustrations: fin.aiIllustrations || kit.aiIllustrations || 0, aiNote: fin.aiNote || kit.aiNote || "", safety: [...(kit.safety ?? []).filter((x) => x?.code !== "licence-unsafe"), ...fin.safety], credits: { unsafe: fin.licence.unsafe.length, safePictures: fin.licence.safe, pictures: fin.pictures.sources.length, unlicensed: fin.pictures.unlicensed.length, music: fin.musicLines.length }, finalChecks: fin.checks };
   writeFileSync(join(o.out, "upload-kit.json"), JSON.stringify(done, null, 1));
   writeFileSync(join(o.out, "credits.txt"), fin.creditsText);
   const md = existsSync(join(o.run, "upload-kit.md")) ? readFileSync(join(o.run, "upload-kit.md"), "utf8") : "# Upload kit\n";
   const old = String(kit.description ?? "");
   const mdOut = old && md.includes(old) ? md.replace(old, description) : md;
-  writeFileSync(join(o.out, "upload-kit.md"), `${mdOut}\n## After the render: credits\n${fin.checks.map((c) => `- ${c.code}: ${c.ok ? "pass" : "FAIL"} (${c.detail})`).join("\n")}\n`);
+  const flags = fin.licence.unsafe.length ? `## LICENCE FLAGS (fix before upload)\n${fin.licence.unsafe.map((u) => `- ${u.licence}: ${u.page}`).join("\n")}\n\n` : "";
+  writeFileSync(join(o.out, "upload-kit.md"), `${flags}${mdOut}\n## After the render: credits\n${fin.checks.map((c) => `- ${c.code}: ${c.ok ? "pass" : "FAIL"} (${c.detail})`).join("\n")}\n`);
   return { ...fin, description };
 }
 

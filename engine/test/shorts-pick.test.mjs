@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
-  SHORT_LIMITS, captionChunks, endsSentence, hookScore, hookText, pickQuranShorts, pickVoiceShorts,
+  SHORT_LIMITS, VOICE_SHORT_LIMITS, captionChunks, endsSentence, hookScore, hookText, pickQuranShorts, pickVoiceShorts,
   reframeMode, sentences, wordsOf,
 } from "../src/shorts-pick.mjs";
 
@@ -25,8 +25,8 @@ const LINES = [
   "The valley is still empty today.",
   "A new dam stands four kilometres downstream.",
 ];
-// Four passes over the same beats: a film of about four minutes, long enough for three Shorts that never overlap.
-const FILM_LINES = [...LINES, ...LINES, ...LINES, ...LINES];
+// Eight passes over the same beats: a film of about eight minutes, long enough for three Shorts that never overlap.
+const FILM_LINES = [...LINES, ...LINES, ...LINES, ...LINES, ...LINES, ...LINES, ...LINES, ...LINES];
 const WORDS = (() => {
   let at = 0;
   return FILM_LINES.flatMap((line) => { const words = say(line, at); at += line.split(" ").length * 0.45 + 1; return words; });
@@ -45,14 +45,14 @@ test("the transcript is read as sentences: punctuation, or a long pause when it 
   assert.equal(sentences([{ text: "one", start: 0, end: 0.4 }, { text: "two", start: 0.6, end: 1 }, { text: "three.", start: 1.1, end: 1.5 }]).length, 1);
 });
 
-test("three Shorts, each 30 to 55 s, opening on a sentence and closing on its full stop", () => {
+test("three Shorts, each 45 to 58 s, opening on a sentence and closing on its full stop", () => {
   const picks = pickVoiceShorts(WORDS, { duration: TOTAL });
-  assert.equal(picks.length, SHORT_LIMITS.count);
+  assert.equal(picks.length, VOICE_SHORT_LIMITS.count);
   const sents = sentences(WORDS);
   const starts = new Set(sents.map((s) => s.start));
   const ends = new Set(sents.map((s) => s.end));
   for (const p of picks) {
-    assert.ok(p.seconds >= SHORT_LIMITS.min && p.seconds <= SHORT_LIMITS.max, `${p.id} is ${p.seconds} s`);
+    assert.ok(p.seconds >= VOICE_SHORT_LIMITS.min && p.seconds <= VOICE_SHORT_LIMITS.max, `${p.id} is ${p.seconds} s`);
     assert.ok(starts.has(p.start), `${p.id} starts mid-sentence at ${p.start}`);
     assert.ok(ends.has(p.end), `${p.id} ends mid-sentence at ${p.end}`);
     assert.ok(endsSentence(p.closesWith), `${p.id} does not close on a full stop: ${p.closesWith}`);

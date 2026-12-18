@@ -28,7 +28,7 @@ import { toAss } from "./cuts.mjs";
 import { loudnessFix, measureMaster, mediaDuration, run } from "./render-film.mjs";
 import { msg } from "../engine/src/messages.mjs";
 import { ayahOffset, parseTanzilText } from "../engine/src/quran-meaning.mjs";
-import { captionChunks, pickQuranShorts, pickVoiceShorts, reframeMode, wordsOf, SHORT_LIMITS } from "../engine/src/shorts-pick.mjs";
+import { captionChunks, pickQuranShorts, pickVoiceShorts, reframeMode, wordsOf, SHORT_LIMITS, VOICE_SHORT_LIMITS } from "../engine/src/shorts-pick.mjs";
 
 /** The shape of a Short, and the two lines every one of them carries. */
 export const SHORTS = Object.freeze({
@@ -397,7 +397,7 @@ export async function shortsFromRun(o) {
     picks = pickVoiceShorts(filmWords, { count: o.count, duration: total });
   }
   if (!picks.length) {
-    log(msg("shorts.none", { min: SHORTS.min, max: SHORTS.max }).en);
+    log(msg("shorts.none", kind === "quran" ? { min: SHORTS.min, max: SHORTS.max } : { min: VOICE_SHORT_LIMITS.min, max: VOICE_SHORT_LIMITS.max }).en);
     return { film, kind, shorts: [], out: outDir };
   }
   log(msg("shorts.picked", { count: picks.length, list: picks.map((p) => `${p.id} ${p.start.toFixed(1)}–${p.end.toFixed(1)} s`).join(", ") }).en);
