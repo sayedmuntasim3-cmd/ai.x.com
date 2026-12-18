@@ -418,3 +418,15 @@ test("a crew finding with no code is named by its role, never printed as 'undefi
   assert.match(f.en, /edit-rhythm check flagged 1 shot\(s\) \(SC0003-1\): held too long/);
   assert.ok(!r.findings.some((x) => x.code === undefined || /undefined/.test(String(x.en))));
 });
+
+test("W3: a lighthouse beam sweeping a night shot is not flicker; the same jump in a day shot is", () => {
+  const text = (/** @type {number} */ a, /** @type {number} */ b) => [
+    "frame:0 pts_time:0", "lavfi.blur=5", `lavfi.signalstats.YAVG=${a}`,
+    "frame:2 pts_time:1.5", "lavfi.blur=5", `lavfi.signalstats.YAVG=${b}`,
+    "frame:4 pts_time:3", "lavfi.blur=5", `lavfi.signalstats.YAVG=${a}`,
+  ].join("\n");
+  const video = [{ id: "N1", start: 0, end: 4, type: "clip" }];
+  assert.equal(blurAndFlicker(parsePicture(text(25, 70)), video).flicker.length, 0, "night: beam 25 -> 70 is the picture's own light");
+  assert.ok(blurAndFlicker(parsePicture(text(90, 135)), video).flicker.length >= 1, "day: a 45 jump is flicker");
+  assert.ok(blurAndFlicker(parsePicture(text(20, 120)), video).flicker.length >= 1, "night: a violent 100 swing still counts");
+});
