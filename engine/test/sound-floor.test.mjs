@@ -18,3 +18,18 @@ test("a film already full of sound gets nothing new", () => {
   const sfx = Array.from({ length: 8 }, (_, i) => ({ token: "AUTO-IMPACT", kind: "hit", scene: "SC1", start: 3 + i * 8, end: 4 + i * 8 }));
   assert.equal(fillSoundGaps(sfx, words, video, { duration: 60 }).length, sfx.length);
 });
+
+test("the soft floor puts a shutter click on archive stills in a stretch still longer than 7 s", () => {
+  const stills = video.map((v) => ({ ...v, still: true }));
+  const out = fillSoundGaps([], words, stills, { duration: 60 });
+  const clicks = out.filter((e) => e.token === "AUTO-CLICK");
+  assert.ok(clicks.length >= 1, "a click lands");
+  const t = out.filter((e) => e.kind !== "bed").map((e) => e.start).sort((a, b) => a - b);
+  for (let i = 1; i < t.length; i += 1) assert.ok(t[i] - t[i - 1] <= 9.5, `a ${Math.round(t[i] - t[i - 1])} s silence is left at ${t[i - 1]}`);
+  for (const e of clicks) assert.ok(!(e.start < 24.3 && e.end > 24), "never on a spoken number");
+  // Clicks are soft: the loud-hit spacing still holds among whooshes, impacts and booms.
+  const loud = out.filter((e) => e.token !== "AUTO-CLICK").map((e) => e.start);
+  for (let i = 1; i < loud.length; i += 1) assert.ok(loud[i] - loud[i - 1] >= 8);
+  // Moving shots get no click: with no stills the floor adds whooshes only.
+  assert.ok(!fillSoundGaps([], words, video, { duration: 60 }).some((e) => e.token === "AUTO-CLICK"));
+});

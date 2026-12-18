@@ -22,10 +22,27 @@ test("every planted question is asked before the sentence that answers it and pa
   assert.ok(q.some((l) => l.kind === "cause" && /traced to the rock/.test(l.answer)), "the cause is set up as a question");
 });
 
-test("one question is open at a time and none in the end-screen area", () => {
+test("one question is open at a time and no question card opens in the end-screen area", () => {
   const q = plantQuestions(scenes, { duration: 420 });
   for (let i = 1; i < q.length; i += 1) assert.ok(q[i].openedAt >= q[i - 1].paidAt, `${q[i].id} opens before ${q[i - 1].id} is paid`);
-  assert.ok(q.every((l) => l.paidAt <= 420 - CURIOSITY.endScreenSeconds));
+  assert.ok(q.every((l) => l.openedAt <= 420 - CURIOSITY.endScreenSeconds));
+});
+
+test("fewer questions held longer beat a new card every few seconds (each hand-over costs a whole window)", () => {
+  // Answers at 20, 27, 34, 41, 48 s in a 70 s film: asking all five would hand over five times; the chosen chain
+  // must keep a question open over more whole 5-second windows than the greedy one-per-answer chain did (4 of 14).
+  const short = [
+    { sc: "S1", start: 0, end: 20, narration: "A dam stood above the valley for years and years and years." },
+    { sc: "S2", start: 20, end: 27, narration: "Workers warned about cracks." },
+    { sc: "S3", start: 27, end: 34, narration: "Then it gave way at night." },
+    { sc: "S4", start: 34, end: 41, narration: "At least 400 people died." },
+    { sc: "S5", start: 41, end: 48, narration: "It failed because the rock was soft." },
+    { sc: "S6", start: 48, end: 70, narration: "Investigators found the city responsible. The ruins remain." },
+  ];
+  const q = plantQuestions(short, { duration: 70 });
+  const whole = q.reduce((n, l) => n + Math.max(0, Math.floor(l.paidAt / 5) - Math.ceil(l.openedAt / 5)), 0);
+  assert.ok(q.length >= 1 && q.length < 5, `asked ${q.length}`);
+  assert.ok(whole >= 7, `held ${whole} whole windows`);
 });
 
 test("a question the voice already asks is never covered by a planted one", () => {
