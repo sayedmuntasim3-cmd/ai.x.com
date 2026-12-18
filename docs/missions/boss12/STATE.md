@@ -9,8 +9,10 @@ Branch: claude/sharp-galileo-2uyz77. Log: docs/WORK-LOG.md (section "BOSS 12").
 - => BOSS 12 owns ONLY: sync 6 -> 9.
 
 ## Steps (tick as done; the next unticked one is where to resume)
-- [ ] 1. Find cause: compare sync-audit of run 49866534126 (16 Dec, sync 10) vs latest self-test (sync 6).
-- [ ] 2. Fix on this branch (no retention undo, no picture/thumb/animation code).
-- [ ] 3. Unit test + npm test/typecheck/check.
+- [x] 1. Find cause: compare sync-audit of run 49866534126 (16 Dec, sync 10) vs latest self-test (sync 6).
+- [x] 2. Fix on this branch (no retention undo, no picture/thumb/animation code).
+- [x] 3. Unit test + npm test/typecheck/check.
 - [ ] 4. Real render (topic typed, e.g. Teton Dam): before/after sync numbers.
 - [ ] 5. PR, CI green, merge after BOSS 11 #507 lands (or coordinate).
+
+Cause: auto-fix rounds re-drew parts + join without the canonical plan -> Phase 4 (landNumbers) lost. Fixed in render-chunked.yml + render-film.mjs applyLandNumbers. See WORK-LOG BOSS 12.

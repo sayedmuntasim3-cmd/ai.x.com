@@ -46,3 +46,16 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
   (`bankLicenceSafe`) gates `bankFillList` and the bank provider, and SA / ND / NC are refused. The `cc-by` / `us-gov-pd` ids that scored
   "unrecognized" in the Jeddah scorecard were already fixed by 1ababf18 (same day).
 - Not touched: eyes, matcher, query wording, providers (other teams).
+
+## 18 Dec 2026, BOSS 12 (branch claude/sharp-galileo-2uyz77): sync 6 -> back to 10
+- Split: motion (W4), sound LRA (W2) and the "BLOCK undefined" gate bug are BOSS 11's (#507); BOSS 12 owns sync only. Resume file: docs/missions/boss12/STATE.md.
+- Cause (measured, not guessed): sync-audit was 100 % in both films; the 6 is the proof cap `syncOffsets` (1 graphic number off).
+  Run 50322966865 (film 487): card SC0002-1 "12 billion gallons" at 8.833 s, "12" said at 10.44 s (-1.607 s). The plan job HAD moved
+  it ("Numbers on the word: SC0002-1 8.833->10.367 s", plan.log), but the auto-fix round (render-chunked.yml) re-drew its parts and the
+  join WITHOUT `--timeline plan/timeline.json`; the join then rebuilt the timeline with no repair pass, so Phase 4 (landNumbers) never ran.
+  16 Dec (run 49866534126, sync 10): its auto-fix round changed nothing (`changed: []`), so nothing was re-drawn. Not retention, not the hook shot plan.
+- Fix 1 render-chunked.yml: each auto-fix round makes the one plan again from the fixed picks (`--write-timeline`), and the re-drawn
+  parts and the join read it (fallback to the old way only if the plan cannot be made).
+- Fix 2 render/render-film.mjs: Phase 4 is `applyLandNumbers()`, run by guardTimeline AND by the no-plan join path, so a join can never drop it again.
+- Proof: render/land-numbers-join.test.mjs replays the real card and words (card moves onto 10.37 s, hit moves with it). npm test, typecheck, check pass.
+  Real-render proof: next (a typed-topic film on this branch).
