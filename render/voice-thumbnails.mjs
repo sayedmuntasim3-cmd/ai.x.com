@@ -236,7 +236,7 @@ async function filmFramePictures(o) {
 /**
  * The three hero thumbnails (BIG-7 PART 2): the topic's marked hero pictures first, then the true pictures the
  * archives give (measured), then the film's own frames (measured). Each concept takes the first picture that
- * passes EVERY rule (subject box >= 50 %, words off the subject, cap height >= 15 %, ring on the visible failure,
+ * passes EVERY rule (subject box >= 40 %, words off the subject, cap height >= 15 %, ring on the visible failure,
  * >= 1280 source px, contrast, phone size); the set needs 3 different pictures. What could not be made is said,
  * never shipped weak.
  * @param {{ film: string, timeline: string | any, run?: string, out: string, ffmpeg?: string, font?: string, log?: (l: string) => void, fetch?: typeof fetch, pictures?: any[], heroPictures?: any[], topic?: string, stats?: typeof frameStats }} o
