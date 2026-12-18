@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CANDIDATE_CAP, MIN_VIDEO_WIDTH, SCALE_PROMPTS, VIDEO_EDGE, beatAt, capCandidates, chooseSequence, cityPrompts, colourDistance, decisiveByText, drawFromEnv, hamming, historicEra, namesOtherCountry, offPrompts, placePrompts, planChapterSearches, refusal, scaleOf, scoreOf, sequenceBonus, shotPrompts, shotQueries, shotSearches, tagHits, textRank, worldQueries } from "./rerank.mjs";
+import { ARCHIVE_EDGE, notFootage, realArchive, CANDIDATE_CAP, MIN_VIDEO_WIDTH, eyeSubject, kindWords, withThing, SCALE_PROMPTS, VIDEO_EDGE, beatAt, capCandidates, chooseSequence, cityPrompts, colourDistance, decisiveByText, drawFromEnv, hamming, historicEra, namesOtherCountry, offPrompts, placePrompts, planChapterSearches, refusal, scaleOf, scoreOf, sequenceBonus, shotPrompts, shotQueries, shotSearches, tagHits, textRank, worldQueries } from "./rerank.mjs";
 
 const INDIA = { country: "India", city: "Bengaluru", demonym: "Indian", currency: "rupees", era: "2010s–2020s" };
 
@@ -65,6 +65,7 @@ test("eyes: hard filters (licence, size, frame, watermark, another country's tag
   assert.equal(refusal({ ...ok, mediaType: "image", width: 1600, height: 1067 }, seen), "");
   assert.equal(refusal({ ...ok, width: null }, seen), "size unknown");
   assert.equal(refusal({ ...ok, width: 2160, height: 3840 }, seen), "not landscape");
+  assert.equal(refusal({ ...ok, mediaType: "image", width: 2000, height: 3000 }, seen), "", "a tall archive photo is panned down, never refused");
   assert.equal(refusal(ok, { watermark: 0.95 }), "watermark");
   assert.equal(refusal(ok, null), "thumbnail not seen");
   assert.equal(refusal({ ...ok, title: "haircut, barber shop, vietnam, hair salon" }, seen, INDIA), "another country");
@@ -449,6 +450,26 @@ test("off-world: a shot about a lens and its light does not count a light pictur
   assert.equal(offForShot(off, "The ship sailed on").length, off.length);
 });
 
+test("the eyes are asked a kind, never a bare name (test film 6: asked \"alexandria\", saw a tower)", () => {
+  assert.equal(eyeSubject({ query: "Alexandria", queries: ["Alexandria", "night sea lighthouse"], names: ["lighthouse", "Alexandria"] }), "lighthouse");
+  assert.equal(eyeSubject({ query: "Alexandria", queries: ["Alexandria", "stone tower fire"] }), "stone tower fire");
+  assert.equal(eyeSubject({ query: "night", queries: ["night"], names: ["lighthouse"] }), "lighthouse night", "a one-word mood travels with the film's subject");
+  assert.equal(eyeSubject({ query: "night", queries: ["night"], names: [] }, "lighthouse"), "lighthouse night", "a shot with no name of its own takes the film's thing (test film 9)");
+  assert.equal(eyeSubject({ query: "night", queries: ["night"], names: ["dam"] }, "lighthouse"), "dam night", "the shot's own name wins over the film's");
+  assert.equal(withThing("night", "lighthouse"), "lighthouse night");
+  assert.equal(withThing("lighthouse keepers", "lighthouse"), "lighthouse keepers");
+  assert.equal(withThing("collapsed steel walkway", "bridge"), "collapsed steel walkway");
+  assert.equal(eyeSubject({ query: "lighthouse keepers", names: ["lighthouse"] }), "lighthouse keepers");
+  assert.equal(eyeSubject({ query: "Fresnel lens", queries: ["Fresnel lens"] }), "lens");
+  assert.equal(eyeSubject({ query: "Hoover Dam" }), "dam");
+});
+
+test("a beat visual that is only a name is no kind", () => {
+  assert.equal(kindWords("Alexandria"), false);
+  assert.equal(kindWords("stone tower at Alexandria"), true);
+  assert.equal(kindWords("Fresnel lens"), true);
+});
+
 test("drawings: the self-test draws through /api/illustrate with a fresh GitHub identity token, and the Worker checks each", async () => {
   const calls = [];
   const fake = /** @type {any} */ (async (url, init) => {
@@ -467,4 +488,13 @@ test("drawings: the self-test draws through /api/illustrate with a fresh GitHub 
   assert.equal(calls[1].auth, "Bearer jwt1");
   assert.equal(drawFromEnv({ ...env, ZUPONA_ILLUSTRATE: "off" }, fake), null);
   assert.equal(drawFromEnv({ ZUPONA_ILLUSTRATE_SITE: "https://z" }, fake), null);
+});
+
+test("a real archive record is known by the frame judge's hosts (test film 13: archive 14% of picture time)", () => {
+  assert.equal(realArchive({ sourcePageUrl: "https://www.loc.gov/item/2017700123/" }), true);
+  assert.equal(realArchive({ previewUrl: "https://upload.wikimedia.org/x.jpg" }), true);
+  assert.equal(realArchive({ previewUrl: "https://cdn.pixabay.com/video/1.mp4" }), false);
+  assert.ok(ARCHIVE_EDGE > 0);
+  assert.equal(notFootage("Pharos of Alexandria, illustration", ["lighthouse"], true), "");
+  assert.equal(notFootage("Pharos of Alexandria, illustration", ["lighthouse"]), "not footage");
 });

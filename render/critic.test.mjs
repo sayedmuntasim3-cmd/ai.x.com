@@ -407,3 +407,14 @@ test("W8: the look run is the picture on screen, not the plan's TYPE", () => {
   assert.ok(found, "seven stills in one grade are one look whatever the plan typed");
   assert.match(String(found?.en), /still · house/);
 });
+
+test("a crew finding with no code is named by its role, never printed as 'undefined' (test film 13)", () => {
+  const shots = [];
+  for (let i = 0; i < 30; i += 1) shots.push({ start: i * 6, end: (i + 1) * 6, type: "clip" });
+  const master = { integratedLufs: -14.2, truePeakDbtp: -1.4, loudnessRangeLu: 8, black: [] };
+  const r = critique(timeline(shots), { master }, { channels: 2, agents: { results: [{ role: "edit-rhythm", findings: [{ shot: "SC0003-1", severity: "block", reason: "held too long" }] }] } });
+  const f = r.findings.find((x) => x.code === "critic.crewFinding");
+  assert.ok(f, "the finding keeps a code");
+  assert.match(f.en, /edit-rhythm check flagged 1 shot\(s\) \(SC0003-1\): held too long/);
+  assert.ok(!r.findings.some((x) => x.code === undefined || /undefined/.test(String(x.en))));
+});

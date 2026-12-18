@@ -524,11 +524,12 @@ export function critique(timeline, report = {}, evidence = {}) {
   const crew = [...(evidence.agents?.results ?? []).flatMap((r) => (r.findings ?? []).map((f) => ({ ...f, role: r.role }))), ...(evidence.agents?.plan ?? [])];
   /** @type {Map<string, any[]>} */
   const byCode = new Map();
-  for (const f of crew) byCode.set(f.code, [...(byCode.get(f.code) ?? []), f]);
+  // A crew finding with no code of its own (test film 13 printed "BLOCK undefined: undefined") is named by its role.
+  for (const f of crew) byCode.set(f.code ?? "critic.crewFinding", [...(byCode.get(f.code ?? "critic.crewFinding") ?? []), f]);
   for (const [code, list] of byCode) {
-    const ids = [...new Set(list.map((f) => f.shot))];
+    const ids = [...new Set(list.map((f) => f.shot).filter(Boolean))];
     const blocks = list.some((f) => f.severity === "block");
-    add({ ...msg(code, { count: ids.length, ids: ids.slice(0, 6).join(", "), reason: String(list[0].reason).slice(0, 200) }), severity: blocks ? "block" : "warn", value: ids.length });
+    add({ ...msg(code, { count: ids.length, ids: ids.slice(0, 6).join(", "), role: list[0].role ?? "", reason: String(list[0].reason ?? list[0].message ?? "no reason given").slice(0, 200) }), severity: blocks ? "block" : "warn", value: ids.length });
   }
 
   const measures = {

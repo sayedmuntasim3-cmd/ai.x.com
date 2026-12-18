@@ -61,6 +61,17 @@ jobs:
           key: owner-library-v1-${{ github.run_id }}
           restore-keys: owner-library-v1-
 
+      # The free local eyes for the owner's Drive library (scripts/owner-library-harvest.mjs runs rank.py on each
+      # picture). Without them the tags are only file-name words (bank run 50194527838: 3297 imported, 0 tagged).
+      # If the install fails the bank is still built, tagged by file names as before.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install the local picture eyes (OpenCLIP on this CPU, no key)
+        run: |
+          pip install -q --index-url https://download.pytorch.org/whl/cpu torch==2.7.1 torchvision==0.22.1 && pip install -q open_clip_torch==2.29.0 pillow numpy \
+            || echo "::warning::The local eyes could not be installed; the owner library is tagged by file names."
+
       - name: Sign in with GitHub's own identity (no stored studio key)
         id: oidc
         run: |

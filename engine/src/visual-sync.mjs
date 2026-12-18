@@ -13,6 +13,7 @@
  *     match within 0.5 s; never shortens a shot below minSeconds; the voice never moves.
  *  5. searchRequests: entities with no shot within the window; the existing search stage takes them as extra queries.
  */
+import { searchAnchor, anchored } from "./search-anchor.mjs";
 import { OBJECT_WORDS, PERSON_WORDS } from "./sentence-tags.mjs";
 
 export const VISUAL_SYNC = Object.freeze({
@@ -214,7 +215,12 @@ export function entityGaps(words, seeables, subject, lex = {}, max = 3) {
     if (v.kind === "number" || v.kind === "year") continue;
     if (have.some((h) => h.split(/[^\p{L}\p{N}-]+/u).map(stem).includes(v.key))) continue;
     const subj = String(subject ?? "").trim();
-    out.push({ kind: /** @type {"person"|"place"|"object"} */ (v.kind === "name" ? "place" : v.kind === "person" ? "person" : "object"), name: v.word, queries: [subj ? `${v.word} ${subj}` : v.word, v.word] });
+    // Dec 17: the topic's anchor keeps the search on the film ("towers lighthouse"); the whole topic glued on found
+    // nothing and the bare word ("towers") found any tower on Earth (engine/src/search-anchor.mjs).
+    const anchor = searchAnchor(subj);
+    const kind = v.kind === "name" ? "place" : v.kind === "person" ? "person" : "object";
+    const queries = !anchor ? [v.word] : kind === "person" ? [anchored(v.word, anchor), v.word] : kind === "place" ? [anchored(v.word, anchor), v.word, anchor] : [anchored(v.word, anchor), anchor];
+    out.push({ kind: /** @type {"person"|"place"|"object"} */ (kind), name: v.word, queries: [...new Set(queries)] });
     if (out.length >= max) break;
   }
   return out;

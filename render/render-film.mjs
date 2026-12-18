@@ -70,7 +70,7 @@ import { wholeCardText, shortenCards, backdropCards } from "../engine/src/card-t
 import { splitLongShots, beatSplit, holdPictureOverCards } from "../engine/src/split-shots.mjs";
 import { bestWindow, probeClipWindow, safeClipWindow } from "./clip-probe.mjs";
 import { clipsLine, footageUse, shotLook } from "../engine/src/footage-variety.mjs";
-import { slateShare } from "../engine/src/clip-black.mjs";
+import { isToned, slateShare, tooDark } from "../engine/src/clip-black.mjs";
 
 const SAMPLE_RATE = 48000;
 const MAX_TEMPO = MAX_VOICE_TEMPO;
@@ -459,6 +459,26 @@ export function retryAfterSeconds(v, now = Date.now()) {
  * so the frame's edge never shows. "" when the shot has neither.
  * @param {{ frames: number, punchIns?: number[], shakes?: number[] }} v @param {number} width @param {number} height @param {number} fps
  */
+/**
+ * A card of words without a picture behind it no longer sits on one flat colour: a soft light drifts slowly across
+ * the house's dark green (phase 4, 17 Dec). Drawn small and blown up with a blur, so it costs about as much as the
+ * flat card; the pattern comes from the shot's id, so no two cards in a row look the same; a light moving grain
+ * keeps the dark from banding. It stays dark: the words keep their contrast, and the critic still counts it as a
+ * card on a dark field (it is no picture).
+ * @param {string} id @param {number} width @param {number} height @param {number} fps
+ * @returns {{ input: string[], filters: string[] }}
+ */
+export function livingCard(id, width, height, fps) {
+  let seed = 7;
+  for (const ch of String(id ?? "")) seed = (seed * 31 + ch.charCodeAt(0)) % 100000;
+  const w = Math.max(16, Math.round(width / 10));
+  const h = Math.max(9, Math.round(height / 10));
+  return {
+    input: ["-f", "lavfi", "-i", `gradients=s=${w}x${h}:r=${fps}:c0=0x0a100d:c1=0x26392e:c2=0x0a100d:c3=0x3b301b:n=4:speed=0.006:type=linear:seed=${seed}`],
+    filters: [`gblur=sigma=6`, `scale=${width}:${height}:flags=bicubic`, `noise=alls=3:allf=t`, "setsar=1"],
+  };
+}
+
 export function editMotion(v, width, height, fps) {
   const { punches, shakes } = editFrames(v, fps);
   if (!punches.length && !shakes.length) return "";
@@ -1055,7 +1075,8 @@ export async function renderFilm(o) {
           // An archive photograph is restored before it moves (gentle denoise, deband, sharpen, a clean upscale
           // of a small still); a modern stock picture or a video clip is never graded as archive
           // (engine/src/picture-craft.mjs). The grade sits first in the chain, under the film's own look.
-          const grade = gradeAsArchive(v) ? archiveGrade({ width: shot.content?.width, height: shot.content?.height }) : "";
+          // A toned black-and-white archive print (sepia) is shown as plain black and white, never as a colour cast (isToned).
+          const grade = gradeAsArchive(v) ? [archiveGrade({ width: shot.content?.width, height: shot.content?.height }), ...(isToned(look?.frames?.[0]) ? ["hue=s=0"] : [])].join(",") : "";
           const exposure = exposureFilter(stillFix);
           if (shot.filter) chain.push([grade, exposure, shot.filter].filter(Boolean).join(","), "setsar=1", ...(stillLook.filter ? [stillLook.filter] : []));
           else chain.push(`${[grade, exposure].filter(Boolean).map((f) => f + ",").join("")}${stillMove(v.focus, false, i, n, v.move)}:d=1:s=${W}x${H}:fps=${t.fps}`, "setsar=1", ...(stillLook.filter ? [stillLook.filter] : []));
@@ -1087,6 +1108,8 @@ export async function renderFilm(o) {
         // a probe that ran and found black is a hard stop for this clip.
         if (!win.probed) warnings.push(`${v.id}: the clip was not checked for black (${win.problem}); it is used unverified.`);
         else if (!win.clean) throw Object.assign(new Error(win.problem), { black: true });
+        // A night window (mostly black around one light) gives way to the next ranked picture; with no spare it stays.
+        if (spares.length && tooDark(win.luma)) throw Object.assign(new Error(`the clip is mostly dark (median brightness ${win.luma})`), { black: true });
         input = [...(win.start ? ["-ss", String(win.start)] : []), "-stream_loop", "-1", "-i", src];
         // Slow motion written in the script stretches the clip before it is framed.
         if (v.speed && v.speed < 1) chain.push(`setpts=PTS/${v.speed}`);
@@ -1228,6 +1251,8 @@ export async function renderFilm(o) {
           backdropOn = true;
         } catch { /* the plain dark card */ }
       }
+      // A plain card (no picture behind it) gets the slow drifting light instead of one flat colour (livingCard).
+      if (type === "card" && !paper && !backdropOn) { const lc = livingCard(String(v.id ?? i), t.width, t.height, t.fps); input = lc.input; chain.push(...lc.filters); }
       if (type === "card") {
         chain.push(backdropOn ? `vignette=PI/4,fade=t=in:st=0:d=${Math.min(0.25, v.frames / t.fps / 4).toFixed(3)}` : CARD_BG(v.frames));
         const cardStyle = `fontfile='${escPath((paper ? serif : font) ?? "")}':fontcolor=${paper ? "0x1d1a16" : "0xe4ede7"}:fontsize=${Math.round(H * 0.065)}:line_spacing=${Math.round(H * 0.02)}:x=(w-text_w)/2:${rise(v.kinetic, "(h-text_h)/2")}`;

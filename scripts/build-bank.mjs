@@ -1077,11 +1077,14 @@ export async function fetchExcerpt(asset, dir, stats) {
 export async function fetchAsset(asset, dir, o, stats) {
   if (asset.buffer) {
     const buf = asset.buffer;
-    const probe = probeImage(buf);
-    const ext = probe?.ext ?? "jpg";
+    const probe = asset.thumbBuffer ? null : probeImage(buf);
+    const ext = probe?.ext ?? asset.ext ?? "jpg";
     const name = `${asset.id}.${ext}`;
     await writeFile(join(dir, name), buf);
-    return { ...asset, file: name, width: probe?.width ?? asset.width, height: probe?.height ?? asset.height, bytes: buf.length, buffer: undefined };
+    // A clip (the owner's library) carries its own frame: written beside it and served as its thumbnail.
+    let thumb = asset.thumb ?? undefined;
+    if (asset.thumbBuffer) { thumb = `${asset.id}.thumb.jpg`; await writeFile(join(dir, thumb), asset.thumbBuffer); }
+    return { ...asset, file: name, ...(thumb ? { thumb } : {}), width: probe?.width ?? asset.width, height: probe?.height ?? asset.height, bytes: buf.length, buffer: undefined, thumbBuffer: undefined };
   }
   if (!asset.fileUrl) return null;
   // Real motion from a federal archive (§7): kept as a short cut, not as a 65 MB download.
@@ -1344,6 +1347,7 @@ async function upload(o, built) {
       const buf = await readFile(join(o.out, topic, "files", asset.file));
       await putFile(bankFileUrl(topic, asset.file, o.base), token, buf);
       files += 1;
+      if (asset.thumb && asset.thumb !== asset.file) { await putFile(bankFileUrl(topic, asset.thumb, o.base), token, await readFile(join(o.out, topic, "files", asset.thumb))); files += 1; }
     }
     await putFile(bankManifestUrl(topic, o.base), token, JSON.stringify(manifest));
     console.log(`  uploaded ${topic}: ${files} files + manifest`);

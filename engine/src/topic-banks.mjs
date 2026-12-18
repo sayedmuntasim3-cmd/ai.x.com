@@ -426,7 +426,7 @@ export function bankRelevance(asset, query) {
 /** The kind of media a bank asset is, in the engine's words. @param {any} asset */
 export function mediaKindOf(asset) {
   const kind = String(asset?.kind ?? "").toLowerCase();
-  if (kind === "footage" || kind === "video") return "video";
+  if (kind === "footage" || kind === "video" || kind === "ai-clip") return "video";
   return "image";
 }
 
@@ -596,7 +596,7 @@ export function bankMediaResult(asset, o) {
     bankTrusted: asset?.bankTrusted === true,
     assetKind: String(asset?.kind ?? ""),
     // An AI illustration of the owner's library: never shown as real archive (owner-library.mjs AI_KIND).
-    aiGenerated: asset?.aiGenerated === true || asset?.kind === "ai-illustration",
+    aiGenerated: asset?.aiGenerated === true || asset?.kind === "ai-illustration" || asset?.kind === "ai-clip",
   };
 }
 
@@ -684,8 +684,11 @@ export function bankProvider(o = {}) {
       const bank = await manifest(topic);
       // Built before a seed said `mustSay`, a bank can still hold other places' pictures: they never leave it.
       // An AI illustration serves only a reconstruction / diagram shot, and never a Quran film (owner-library.mjs).
-      const illustrate = wantsIllustration(query) && !isQuranText(`${o.filmText ?? ""} ${query}`);
-      const assets = (Array.isArray(bank?.assets) ? bank.assets : Array.isArray(bank) ? bank : []).filter((a) => assetOnTopic(a, topic) && (illustrate || !(a?.aiGenerated === true || a?.kind === "ai-illustration")));
+      const quran = isQuranText(`${o.filmText ?? ""} ${query}`);
+      const illustrate = wantsIllustration(query) && !quran;
+      // Dec 17: the owner's Meta AI clips (ai-clip) were made to fill the film's shots, so they may serve any shot their
+      // name matches, not only a reconstruction; each stays marked aiGenerated, never real archive, and is disclosed.
+      const assets = (Array.isArray(bank?.assets) ? bank.assets : Array.isArray(bank) ? bank : []).filter((a) => assetOnTopic(a, topic) && (illustrate || (a?.kind === "ai-clip" && !quran) || !(a?.aiGenerated === true || a?.kind === "ai-illustration" || a?.kind === "ai-clip")));
       if (!assets.length) return [];
       return rankBankAssets(assets, query, { kind, limit: o.limit ?? 24 })
         .filter((x) => x.relevance > 0)

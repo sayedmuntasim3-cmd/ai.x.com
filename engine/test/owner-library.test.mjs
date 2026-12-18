@@ -20,13 +20,14 @@ test("a private folder is detected and listFolder says so", async () => {
   assert.equal(out.files.length, 0);
 });
 
-test("listFolder recurses into subfolders and keeps pictures only", async () => {
+test("listFolder recurses into subfolders and keeps pictures and clips only", async () => {
   const pages = {
     ROOTROOTROOT: page([{ id: "SUBSUBSUB01", name: "Sub", folder: true }, { id: "FILEFILE001", name: "a.jpg" }, { id: "DOCDOCDOC01", name: "notes.txt" }]),
-    SUBSUBSUB01: page([{ id: "FILEFILE002", name: "Meta_AI_b.png" }]),
+    SUBSUBSUB01: page([{ id: "FILEFILE002", name: "Meta_AI_b.png" }, { id: "CLIPCLIP001", name: "Meta_AI_crack_01.mp4" }]),
   };
   const out = await listFolder("ROOTROOTROOT", { fetch: async (u) => res(pages[new URL(u).searchParams.get("id")] ?? "", 200) });
-  assert.deepEqual(out.files.map((f) => f.id).sort(), ["FILEFILE001", "FILEFILE002"]);
+  assert.deepEqual(out.files.map((f) => f.id).sort(), ["CLIPCLIP001", "FILEFILE001", "FILEFILE002"]);
+  assert.equal(out.files.find((f) => f.id === "CLIPCLIP001").video, true);
   assert.equal(out.private, false);
 });
 
@@ -85,4 +86,17 @@ test("the upload kit adds the altered/synthetic disclosure when AI pictures appe
   assert.match(kit.description, /Altered or synthetic content: 2 illustration/);
   assert.match(kit.aiNote, /Altered or synthetic content/);
   assert.doesNotMatch(uploadKit({ topic: "Hyatt walkway", scenes, durationSeconds: 120 }).description, /AI-generated reconstructions/);
+});
+
+test("owner Meta AI clips are footage-kind, disclosed, serve any matching shot but never Quran", async () => {
+  const clip = libraryAsset({ id: "C1", name: "Meta_AI_steel_beam_crack_01.mp4", video: true }, { category: "c", folderId: "x" }, { width: 1280, height: 720, durationSeconds: 10 }, ["steel beam crack"]);
+  assert.equal(clip.kind, "ai-clip");
+  assert.equal(clip.aiGenerated, true);
+  assert.equal(needsAiDisclosure([clip]), true);
+  const p = bankProvider({ topic: "hyatt", manifest: { topic: "hyatt", assets: [clip] }, index: [{ id: "hyatt" }] });
+  const hits = await p.search("steel beam crack", "video");
+  assert.equal(hits.length > 0, true);
+  assert.equal(hits[0].aiGenerated, true);
+  const q = bankProvider({ topic: "hyatt", filmText: "Quran recitation surah", manifest: { topic: "hyatt", assets: [clip] }, index: [{ id: "hyatt" }] });
+  assert.equal((await q.search("steel beam crack", "video")).length, 0);
 });

@@ -65,3 +65,13 @@ test("attributionBlock: lists CC BY sources", () => {
   assert.ok(block.includes("John"));
   assert.ok(block.includes("CC BY 4.0"));
 });
+test("the film's own licence ids and names count as safe (test film 9: 0 of 18 read safe)", () => {
+  for (const l of ["Pixabay Content License", "PIXABAY", "Pexels License", "PUBLIC-DOMAIN", "Library of Congress: no known restrictions on publication", "Open archive: No known restrictions", "Commons public-domain file: the file page must show no restrictions.", "Public Domain Mark", "CC0-1.0"]) {
+    assert.equal(checkLicense({ license: l }).safe, true, l);
+  }
+  const by = checkLicense({ license: "Attribution licence: credit required." });
+  assert.equal(by.safe, true);
+  assert.equal(by.needsAttribution, true);
+  assert.equal(checkLicense({ license: "Non-commercial licences do not allow a monetised film." }).safe, false);
+  assert.equal(checkLicense({ license: "All rights reserved" }).safe, false);
+});
