@@ -1954,6 +1954,10 @@ export async function rerankRun(o) {
   const { matched, held: heldCount, share: matchShare, worst5 } = sum;
   await writeFile(join(o.run, "match-score.json"), JSON.stringify({ shots: sum.shots, matched, held: heldCount, share: matchShare, floor: sum.floor, ok: sum.ok, worst5, rows: matchRows }, null, 1));
   log(`match: ${matched} of ${matchRows.length} shots show their words (${matchShare}%), ${heldCount} held, worst 5: ${worst5.join(", ")}`);
+  // The misses themselves, so the next fix starts from the log and not from a downloaded artifact.
+  for (const r of matchRows.filter((/** @type {any} */ x) => !x.shows).slice(0, 10)) {
+    log(`  miss ${r.id}: said "${String(r.sentence).slice(0, 70)}" / shown "${String(r.picture).slice(0, 50)}" (${r.source ?? "?"})${r.seen ? `, eyes saw "${r.seen}"` : ""}, similarity ${typeof r.similarity === "number" ? r.similarity.toFixed(2) : "?"}${r.kindFit ? "" : ", wrong kind"}`);
+  }
   // M3/M6 evidence, film-wide: every chapter's media file is read back and the whole film is judged
   // against its own plan (engine/src/media-evidence.mjs, filmEvidence). Rows are grouped into the
   // chapter their scene belongs to, so a film-wide shot plan cannot hide one chapter's pictures in
