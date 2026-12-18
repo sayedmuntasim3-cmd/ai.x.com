@@ -84,6 +84,32 @@ export function voidShare(gray, w, h) {
 }
 
 /**
+ * Whether any trimmed side of a content box is a straight border edge: along that side, at least half of the lines
+ * reach the same depth of border (within a pixel). A letterbox bar does; a night sky's horizon does not. Pure.
+ * @param {Uint8Array} mask @param {number} w @param {number} h @param {{ x0: number, y0: number, x1: number, y1: number }} b
+ */
+export function straightSide(mask, w, h, b) {
+  /** @param {number} lines @param {number} reach @param {(line: number, k: number) => number} at */
+  const straight = (lines, reach, at) => {
+    /** @type {Map<number, number>} */
+    const seen = new Map();
+    for (let l = 0; l < lines; l += 1) {
+      let d = 0;
+      while (d < reach && mask[at(l, d)]) d += 1;
+      seen.set(d, (seen.get(d) ?? 0) + 1);
+    }
+    let best = 0;
+    for (const [d] of seen) if (d > 0) best = Math.max(best, (seen.get(d - 1) ?? 0) + (seen.get(d) ?? 0) + (seen.get(d + 1) ?? 0));
+    return best / lines >= 0.5;
+  };
+  if (b.y0 > 0 && straight(w, h, (x, d) => d * w + x)) return true;
+  if (b.y1 < h && straight(w, h, (x, d) => (h - 1 - d) * w + x)) return true;
+  if (b.x0 > 0 && straight(h, w, (y, d) => y * w + d)) return true;
+  if (b.x1 < w && straight(h, w, (y, d) => y * w + (w - 1 - d))) return true;
+  return false;
+}
+
+/**
  * The real picture inside its borders, as the largest box with (almost) no border in it, in fractions of the whole
  * picture: starts at the bounding box of the non-border pixels and sheds the edge strip with the most border until
  * the box is clean. A picture with no border keeps the whole frame. When the box would shrink under a third of the
@@ -120,6 +146,9 @@ export function contentBox(gray, w, h, o = {}) {
     if (worst === 0) x0 += 1; else if (worst === 1) x1 -= 1; else if (worst === 2) y0 += 1; else y1 -= 1;
   }
   if (area() / (w * h) <= floor) return whole;
+  // A bar or a paper border ends on a straight line; a flat night sky or a dark sea ends on a horizon that wanders. Test
+  // film 9 (17 Dec): three night lighthouse clips read as "fills 61-74% of the frame" and were swapped and marked down.
+  if (!straightSide(mask, w, h, { x0, y0, x1, y1 })) return whole;
   const box = { x: x0 / w, y: y0 / h, w: (x1 - x0) / w, h: (y1 - y0) / h, trimmed: x0 > 0 || y0 > 0 || x1 < w || y1 < h, void: total / (w * h) };
   return box;
 }

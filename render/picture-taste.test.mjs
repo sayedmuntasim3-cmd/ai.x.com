@@ -260,3 +260,17 @@ test("ensurePlate: shots of one picture share one writer, and nobody sees a half
     assert.equal(readFileSync(bad, "utf8"), "OK");
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+test("a flat night sky over a wandering horizon is the scene, not a border; a letterbox bar still is", () => {
+  const w = 160, h = 90;
+  const sky = new Uint8Array(w * h), bars = new Uint8Array(w * h);
+  for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) {
+    const i = y * w + x, horizon = 50 + 8 * Math.sin(x / 9) + ((x * 7) % 5), ground = 40 + ((x * 31 + y * 17) % 60);
+    sky[i] = y < horizon ? 14 + ((x + y) % 2) : ground;
+    bars[i] = y < 12 || y >= 78 ? 16 : ground;
+  }
+  assert.equal(contentBox(sky, w, h).trimmed, false, "test film 9: night lighthouse clips read as 61% filled");
+  const b = contentBox(bars, w, h);
+  assert.equal(b.trimmed, true);
+  assert.ok(Math.abs(b.h - 66 / 90) < 0.02);
+});
