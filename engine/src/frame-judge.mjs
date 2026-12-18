@@ -215,7 +215,8 @@ export function judgeFrames(o) {
 
   // 7. Text pages: how much of the film is text cards, and whether each can be read.
   {
-    const cards = shots.filter((s) => TEXT_TYPES.has(s.shotType));
+    // A card that carries a drawing or a map (the design fill keeps its kinetic-type label) is an explanation, not a text page (Jeddah run 50233509756).
+    const cards = shots.filter((s) => TEXT_TYPES.has(s.shotType) && !isMech(s));
     const share = cards.reduce((a, s) => a + secs(s), 0) / total;
     const unreadable = cards.filter((s) => { const w = String(s.title || s.text || s.chip || "").split(/\s+/).filter(Boolean).length; return w > 0 && secs(s) < 0.8 + w * 0.25; });
     const walls = cards.filter((s) => secs(s) > 8);
