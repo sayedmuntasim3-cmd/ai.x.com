@@ -19,7 +19,7 @@ import { barBrief } from "./reference-bar.mjs";
 import { parseSceneLines } from "./scene-lines.mjs";
 import { checkQuranFilm, RECITATION_AUDIO } from "./quran-film.mjs";
 import { checkVoiceChapter, restoreVoiceFields, voiceSkeleton } from "./voice-scenes.mjs";
-import { cleanSubject, filmThing, subjectFromTranscript } from "./picture-ladder.mjs";
+import { cleanSubject, focusSubject, subjectFromTranscript } from "./picture-ladder.mjs";
 import { prependSeeableQueries, researchCrew } from "./research-crew.mjs";
 import { entityGaps } from "./visual-sync.mjs";
 import { matchBeats, pictureFewShots, sceneFields, scriptsForTopic } from "./shot-script.mjs";
@@ -357,9 +357,8 @@ export async function filmSubject(o) {
   }
   // With no brain, the names alone ("Alexandria Egypt Augustin Fresnel") never say what kind of thing the film is about:
   // the thing its words come back to ("lighthouse") leads, so every search and the eyes carry it.
-  const thing = filmThing(names, text);
-  const withThing = thing && !names.toLowerCase().includes(thing) ? `${thing} ${names}`.trim().split(/\s+/).slice(0, 6).join(" ") : names;
-  return withThing ? { subject: withThing, by: "names" } : { subject: "", by: "none" };
+  const focus = focusSubject(text);
+  return focus ? { subject: focus, by: "names" } : names ? { subject: names, by: "names" } : { subject: "", by: "none" };
 }
 
 /**

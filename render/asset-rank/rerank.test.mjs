@@ -297,7 +297,7 @@ test("speed: a chapter's searches are planned once, and a query two shots share 
     "video|stock|rupee notes India", "video|stock|rupee notes", "video|stock|cash counter India", "video|stock|cash counter", "image|stock|rupee notes India", "image|archives|rupee notes India",
     "video|stock|indian money",
     // a named shot asks the archives first, then stock for its mood
-    "video|archives|apollo 11", "image|archives|apollo 11", "video|stock|moon", "video|stock|rocket", "image|stock|apollo 11",
+    "video|archives|apollo 11", "image|archives|apollo 11", "video|stock|moon", "video|stock|rocket", "image|stock|apollo 11", "image|archives|moon",
   ].filter((k, i, all) => all.indexOf(k) === i));
   // A historical scene asks the archives on its own words too.
   const old = planChapterSearches([a], INDIA, () => true).map((p) => `${p.kind}|${p.group}|${p.query}`);

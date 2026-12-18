@@ -703,6 +703,9 @@ export function shotSearches(s, world, historic) {
     }
     for (const q of qs.slice(Math.min(8, s.nameCount || 8))) out.push({ query: q, kind: "video", group: "stock" });
     if (qs[0]) out.push({ query: qs[0], kind: "image", group: "stock" });
+    // The shot's own first mood ("keeper cleaning lens lighthouse") asks the archives too: they hold the keepers, not only the names.
+    const mood = qs[Math.min(8, s.nameCount || 8)];
+    if (mood) out.push({ query: mood, kind: "image", group: "archives" });
   } else {
     for (const q of qs) {
       out.push({ query: q, kind: "video", group: "stock" });
@@ -1210,7 +1213,8 @@ export async function rerankRun(o) {
       // A named shot: the real archives first (video, then stills) on the names; stock only for the brain's mood queries,
       // and for the names too when the archives hold fewer than three relevant records.
       const names = qs.slice(0, Math.min(8, s.nameCount || 8));
-      const arch = (await runSearchBudget(names.flatMap((q) => [() => search(q, "video", archives), () => search(q, "image", archives)]), searchBudget)).results.flat();
+      const firstMood = qs[Math.min(8, s.nameCount || 8)];
+      const arch = (await runSearchBudget([...names.flatMap((q) => [() => search(q, "video", archives), () => search(q, "image", archives)]), ...(firstMood ? [() => search(firstMood, "image", archives)] : [])], searchBudget)).results.flat();
       const relevant = arch.filter((c) => c && aboutNames(c, s.names ?? []));
       // A broadcaster's footage carries the station's logo and is refused later (logoSource): count only
       // logo-free records when deciding whether the archives already hold enough to skip stock name searches,

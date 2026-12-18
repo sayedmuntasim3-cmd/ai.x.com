@@ -38,7 +38,7 @@ const FILLER = /^(the|a|an|how|why|what|when|story|of|and|in|on|at|to|from|with|
  */
 export function subjectOf(topic, transcript = "") {
   const t = String(topic ?? "").trim();
-  if (!t) return subjectFromTranscript(transcript);
+  if (!t) return focusSubject(transcript);
   const words = t.split(/\s+/);
   for (let i = 0; i < words.length; i += 1) {
     if (!THING.test(words[i] ?? "")) continue;
@@ -81,19 +81,20 @@ const SMALL = new Set(("the a an and but or so then it its he she they we you i 
 /** @param {string} w */
 const small = (w) => SMALL.has(w.toLowerCase());
 
-/**
- * The subject of a film from what is said in it, with no model: a known event when its people and places are named,
- * else the names and places that come back (capitalised runs that are not small words) and the year, in six words or fewer.
- * "" when nothing in the text is a name (the caller may then ask a model).
- * @param {string} text
- */
-export function subjectFromTranscript(text) {
-  const t = String(text ?? "").replace(/\s+/g, " ").trim();
-  if (!t) return "";
+/** A known event when its people and places are named, else "". @param {string} t */
+function knownSubject(t) {
   for (const k of KNOWN_SUBJECTS) {
     const hits = new Set((t.match(k.words) ?? []).map((w) => w.toLowerCase()));
     if (hits.size >= k.need && k.also.test(t)) return k.subject;
   }
+  return "";
+}
+
+/**
+ * The names in what is said (capitalised runs that are not small words or grammar's sentence capitals), most said first.
+ * @param {string} t @returns {[string, { n: number, at: number, mid: boolean }][]}
+ */
+function nameRuns(t) {
   // Words the text also writes in lower case are common words ("lighthouses", "later", "keepers"): capitalised only
   // because a sentence starts with them. The self-test film's subject was "Lighthouses Alexandria Egypt Sailors Later"
   // (run 50323220046, 18 Dec): every search carried it and the eyes were asked to see "later".
@@ -114,7 +115,39 @@ export function subjectFromTranscript(text) {
   }
   // One word seen once, only ever at a sentence's start ("Later", "Yet"), names nothing the text shows again.
   for (const [name, r] of runs) if (!r.mid && r.n < 2) runs.delete(name);
-  const ranked = [...runs.entries()].sort((a, b) => b[1].n - a[1].n || a[1].at - b[1].at);
+  return [...runs.entries()].sort((a, b) => b[1].n - a[1].n || a[1].at - b[1].at);
+}
+
+/**
+ * What a film with no topic is about, as one search subject: a known event; else its most-said name when it comes back
+ * ("Jeddah Tower"), with the film's thing when the name lacks it ("Hoover" -> "Hoover dam"); else the thing alone
+ * ("lighthouse"). A pile of every name ("Alexandria Egypt French Augustin Fresnel") was glued to every search and made
+ * every shot "named", so stock was refused 788 times and the archives were asked 6 times (self-test run 50339176685). Pure.
+ * @param {string} text
+ */
+export function focusSubject(text) {
+  const t = String(text ?? "").replace(/\s+/g, " ").trim();
+  if (!t) return "";
+  const known = knownSubject(t);
+  if (known) return known;
+  const top = nameRuns(t).find(([, r]) => r.n >= 2)?.[0] ?? "";
+  const thing = filmThing(top, t);
+  if (top && thing && !top.toLowerCase().split(/\s+/).map(singular).includes(thing)) return `${top} ${thing}`;
+  return top || thing;
+}
+
+/**
+ * The subject of a film from what is said in it, with no model: a known event when its people and places are named,
+ * else the names and places that come back (capitalised runs that are not small words) and the year, in six words or fewer.
+ * "" when nothing in the text is a name (the caller may then ask a model).
+ * @param {string} text
+ */
+export function subjectFromTranscript(text) {
+  const t = String(text ?? "").replace(/\s+/g, " ").trim();
+  if (!t) return "";
+  const known = knownSubject(t);
+  if (known) return known;
+  const ranked = nameRuns(t);
   /** @type {string[]} */
   const out = [];
   let count = 0;
@@ -155,7 +188,10 @@ export function filmThing(subject, transcript = "") {
   const firstWords = new Set((first.match(/\p{L}[\p{L}'’-]*/gu) ?? []).map(singular));
   const score = (/** @type {string} */ k) => (count.get(k) ?? 0) + (firstWords.has(k) ? 2 : 0);
   const own = String(subject ?? "").split(/\s+/).map((w) => singular(w.replace(/[^\p{L}'’-]/gu, ""))).filter((w) => w.length > 2 && !small(w));
-  const ownKinds = own.filter((w) => KINDS.test(w) || (count.get(w) ?? 0) >= 2);
+  // A word the narration writes in lower case is a kind ("dam"); one it only capitalises is a name ("Hoover").
+  const lowerCount = new Map();
+  for (const w of t.match(/(?<![\p{L}'’-])\p{Ll}[\p{L}'’-]*/gu) ?? []) { const k = singular(w); lowerCount.set(k, (lowerCount.get(k) ?? 0) + 1); }
+  const ownKinds = own.filter((w) => KINDS.test(w) || (lowerCount.get(w) ?? 0) >= 2);
   if (ownKinds.length) return ownKinds.sort((a, b) => Number(KINDS.test(b)) - Number(KINDS.test(a)) || score(b) - score(a))[0];
   const named = [...count.keys()].filter((k) => KINDS.test(k) && (count.get(k) ?? 0) >= 2).sort((a, b) => score(b) - score(a));
   return named[0] ?? "";

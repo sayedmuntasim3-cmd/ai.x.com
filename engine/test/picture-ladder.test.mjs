@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { categoriesOf, cleanSubject, eraOf, filmThing, isBareCommon, queryLadder, subjectFromTranscript, subjectOf } from "../src/picture-ladder.mjs";
+import { categoriesOf, cleanSubject, eraOf, filmThing, focusSubject, isBareCommon, queryLadder, subjectFromTranscript, subjectOf } from "../src/picture-ladder.mjs";
 import { filmSubject } from "../src/voice-visuals.mjs";
 import { chapterMedia, createUseHistory } from "../src/film-media.mjs";
 
@@ -106,4 +106,8 @@ test("a film with no topic: sentence-start words are no names, and the eyes get 
   assert.equal(filmThing("Fresnel lens and the lighthouse", t), "lighthouse");
   assert.equal(filmThing("Jeddah Tower", "The tower rises a kilometre."), "tower");
   assert.equal(filmThing("Ramesh Babu", "He cut hair."), "");
+  assert.equal(focusSubject(t), "lighthouse", "a film about a kind of thing: the thing, never a pile of names");
+  assert.equal(subjectOf("", t), "lighthouse");
+  assert.equal(focusSubject("The Jeddah Tower will rise a kilometre. Work on Jeddah Tower stopped in 2018."), "Jeddah Tower");
+  assert.equal(focusSubject("Engineers at Hoover built it fast. Hoover still holds the river: the dam is concrete, and the dam never moved."), "Hoover dam");
 });
