@@ -1952,7 +1952,9 @@ export async function rerankRun(o) {
     // passed on titles alone. A verdict of no is never used.
     const saw = pick ? (localEyes?.verdicts ?? []).find((/** @type {any} */ v) => v.id === pick.id && v.ok !== false && v.kind) : null;
     const names = namesLine(saw ? { ...pick, seen: String(saw.kind) } : pick, said);
-    const sim = r.why?.score?.relevance ?? null;
+    // s.why spreads the pick's score (s.why = { by, ...pick.score, ... }), so its relevance sits at why.relevance. Read at
+    // why.score.relevance it was always null (test film 23 log: "similarity ?" on every miss), so the 0.22 rule never applied.
+    const sim = Number.isFinite(Number(r.why?.relevance)) ? Number(r.why.relevance) : (r.why?.score?.relevance ?? null);
     const held = Boolean((media.shots ?? []).find((/** @type {any} */ m) => m.scene === r.scene && m.shot === r.shot)?.held);
     const kindMatch = pick ? (r.kind === "video" ? "footage" : "still") : "none";
     const trusted = Boolean(pick) && (bankTrusted(pick, filmTopic) || recordTrusted(pick, filmTopic));
