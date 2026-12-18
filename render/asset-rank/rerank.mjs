@@ -1757,7 +1757,11 @@ export async function rerankRun(o) {
     const before = s.pick?.id ?? null;
     if (pick) {
       const c = pick.c;
-      if (/** @type {any} */ (pick).soft) sharpStats.keptSoft += 1;
+      if (/** @type {any} */ (pick).soft) {
+        sharpStats.keptSoft += 1;
+        // Which picture stayed soft, and where it came from: an archive print can be soft by nature, a stock clip should not be.
+        log(`  soft pick ${s.id}: "${String(c.title ?? "").slice(0, 50)}" (${c.source}), set back ${/** @type {any} */ (pick).soft}`);
+      }
       s.pick = c.licence ? { ...c, kind: c.mediaType } : toPick(c);
       // The identity of the very bytes that were looked at (rank.py hashes each downloaded thumbnail), so
       // the evidence record can name the picture, not only its URL. Null when it came from an older cache.
