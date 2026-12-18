@@ -1379,7 +1379,8 @@ export async function rerankRun(o) {
     try {
       localEyes = await eyesGate(plan, {
         subjectOf, memory, topic: String(o.topic ?? beatsFile.topic ?? ""), trusted: (c) => bankTrusted(c, String(o.topic ?? beatsFile.topic ?? "")) || recordTrusted(c, String(o.topic ?? beatsFile.topic ?? "")), pool: Math.max(1, Number(env.ZUPONA_LOCAL_EYES_POOL) || 3), log,
-        look: (items) => runLocalEyes(items, { python, env: { HF_HOME: env.HF_HOME }, model: env.ZUPONA_LOCAL_EYES_MODEL || undefined, batch: Number(env.ZUPONA_LOCAL_EYES_BATCH) || 4, timeoutSeconds: eyesSeconds }),
+        budgetSeconds: eyesSeconds,
+        look: (items, seconds) => runLocalEyes(items, { python, env: { HF_HOME: env.HF_HOME }, model: env.ZUPONA_LOCAL_EYES_MODEL || undefined, batch: Number(env.ZUPONA_LOCAL_EYES_BATCH) || 4, timeoutSeconds: Math.min(eyesSeconds, seconds ?? eyesSeconds) }),
         second: o.look ? /** @type {any} */ (o.look) : null, secondMax: Number(env.ZUPONA_REMOTE_SECOND_MAX) || 40,
       });
       if (!localEyes.stats.checked) { log(`Local eyes gave no verdict; the remote pool reads the pictures instead.`); localEyes = null; }

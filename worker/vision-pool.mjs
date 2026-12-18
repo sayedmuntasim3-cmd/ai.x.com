@@ -175,6 +175,8 @@ function providerSpecs() {
       id: "groq",
       label: "Groq",
       keyEnv: "GROQ_API_KEY",
+      // Groq's vision models take 3 pictures a request (400 "supports up to 3 images", run 49996811846).
+      maxImages: 3,
       style: "openai",
       chatUrl: "https://api.groq.com/openai/v1/chat/completions",
       async list(key, fetcher) {
@@ -282,6 +284,8 @@ function providerSpecs() {
 
 /** Ask one provider one picture question. */
 async function askOnce(spec, { key, model, question, images, fetcher, env, sleep }) {
+  // A batch over the provider's own limit goes to the next provider without a wasted call; one-picture looks still come here.
+  if (spec.maxImages && images.length > spec.maxImages) throw Object.assign(new Error(`${spec.label} looks at ${spec.maxImages} pictures a request at most`), { status: 501, single: true });
   if (spec.style === "gemini") {
     const parts = [{ text: question }, ...(await Promise.all(images.map(async (url) => ({ inline_data: (await imageBase64(fetcher, url)) }))))];
     const body = { contents: [{ role: "user", parts: parts.map((p) => ("inline_data" in p ? { inline_data: { mime_type: p.inline_data.mimeType, data: p.inline_data.data } } : p)) }], generationConfig: { temperature: 0, maxOutputTokens: 400 } };
@@ -465,7 +469,7 @@ export function visionPoolFromEnv(env = {}, o = {}) {
           // A retired or unknown id (404 "no longer available") is skipped for the rest of the run; the next id is tried.
           if (isBadModel(error)) { dead.add(`${spec.id}|${model}`); tried.push(`${spec.label} ${model}: ${entry.status ?? "bad model"}`); continue; }
           // The Worker route looks at one picture; a batch is not its job: leave it for a one-picture look.
-          if (error?.single) { tried.push(`${spec.label}: one picture at a time`); errors.pop(); break; }
+          if (error?.single) { tried.push(`${spec.label}: ${spec.maxImages ? `${spec.maxImages} pictures at most` : "one picture at a time"}`); errors.pop(); break; }
           tried.push(`${spec.label} ${model}: ${entry.status ?? "failed"}`);
           // A picture the provider cannot fetch is not a reason to burn every other provider's day.
           if (/picture \d\d\d/.test(entry.message)) break;
