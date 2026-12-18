@@ -60,3 +60,8 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 - Proof: render/land-numbers-join.test.mjs replays the real card and words (card moves onto 10.37 s, hit moves with it). npm test, typecheck, check pass.
   Real-render proof: next (a typed-topic film on this branch).
 - 18 Dec 16:5x UTC BOSS 12: sync cause found (auto-fix re-draw without plan); fix 04a26099 on claude/sharp-galileo-2uyz77; proof run 50340242999
+- BOSS 12 real-render proof, run 50340760210 (self-test "dam", topic "St. Francis Dam", same sample as the baseline):
+  sync **6 -> 10** (sound-score sync: 1 number card, 0 off, worst 0.073 s; before: -1.607 s). Two auto-fix rounds DID re-draw part 1
+  (round 1 changed 2 shots, round 2 1), the exact case that lost the timing before. Other dims on this run (not BOSS 12's): title 10,
+  hook 8.6, retention 7.5, script 8, pictures 3.9, animation 2.1, motion 8.9, grade 8, sound 9.3, safety 9, packaging 8, thumbnail not
+  measured; average 7.8. Gate: draft; its blocks are pictures (relevance 31 %, samePicture, unfilled), card laws, and LRA 1.5 (BOSS 11 W2 fix not on main yet).
