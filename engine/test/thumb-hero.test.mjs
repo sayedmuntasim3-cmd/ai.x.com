@@ -56,3 +56,13 @@ test("the empty sides of a frame are listed largest first; the marked heroes are
     assert.ok(hh.failure.x >= hh.subject.x0 && hh.failure.x <= hh.subject.x1, "the failure is on the subject");
   }
 });
+
+test("a larger trim gives the subject's core: a box inside the full subject box (wide photographs, 18 Dec)", () => {
+  const w = 64, h = 36, rgb = new Uint8Array(w * h * 3).fill(90);
+  // A wide bright band (the scene) with a brighter block in it (the ruin).
+  for (let y = 10; y < 28; y += 1) for (let x = 4; x < 60; x += 1) { const i = 3 * (y * w + x); rgb[i] = 170; rgb[i + 1] = 160; rgb[i + 2] = 150; }
+  for (let y = 14; y < 26; y += 1) for (let x = 24; x < 40; x += 1) { const i = 3 * (y * w + x); rgb[i] = 250; rgb[i + 1] = 60; rgb[i + 2] = 20; }
+  const full = saliencyBox(rgb, w, h).box, core = saliencyBox(rgb, w, h, undefined, 0.2).box;
+  assert.ok(core.x0 >= full.x0 && core.x1 <= full.x1 && core.y0 >= full.y0 && core.y1 <= full.y1);
+  assert.ok((core.x1 - core.x0) * (core.y1 - core.y0) < (full.x1 - full.x0) * (full.y1 - full.y0));
+});

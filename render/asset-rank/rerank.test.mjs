@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ARCHIVE_EDGE, pastWords, notFootage, realArchive, CANDIDATE_CAP, MIN_VIDEO_WIDTH, eyeSubject, kindWords, withThing, SCALE_PROMPTS, VIDEO_EDGE, beatAt, capCandidates, chooseSequence, cityPrompts, colourDistance, decisiveByText, drawFromEnv, hamming, historicEra, namesOtherCountry, offPrompts, placePrompts, planChapterSearches, refusal, scaleOf, scoreOf, sequenceBonus, shotPrompts, shotQueries, shotSearches, tagHits, textRank, worldQueries } from "./rerank.mjs";
+import { ARCHIVE_EDGE, offForArchive, pastWords, notFootage, realArchive, CANDIDATE_CAP, MIN_VIDEO_WIDTH, eyeSubject, kindWords, withThing, SCALE_PROMPTS, VIDEO_EDGE, beatAt, capCandidates, chooseSequence, cityPrompts, colourDistance, decisiveByText, drawFromEnv, hamming, historicEra, namesOtherCountry, offPrompts, placePrompts, planChapterSearches, refusal, scaleOf, scoreOf, sequenceBonus, shotPrompts, shotQueries, shotSearches, tagHits, textRank, worldQueries } from "./rerank.mjs";
 
 const INDIA = { country: "India", city: "Bengaluru", demonym: "Indian", currency: "rupees", era: "2010s–2020s" };
 
@@ -500,4 +500,19 @@ test("a real archive record is known by the frame judge's hosts (test film 13: a
   assert.ok(ARCHIVE_EDGE > 0);
   assert.equal(notFootage("Pharos of Alexandria, illustration", ["lighthouse"], true), "");
   assert.equal(notFootage("Pharos of Alexandria, illustration", ["lighthouse"]), "not footage");
+});
+
+test("a real archive's engraving or scanned film is not off-world as a cartoon or a film strip; stock still is", () => {
+  const off = offPrompts({}).map((x, i) => ({ ...x, row: 10 + i }));
+  const left = offForArchive(off).map((x) => x.text);
+  assert.ok(!left.includes("a cartoon illustration") && !left.includes("an old film strip"));
+  assert.ok(left.includes("an abstract background"));
+  // The same similarities: as stock the cartoon prompt beats the line (off-world); as archive it does not.
+  const sim = Array(40).fill(0.1);
+  sim[0] = 0.25; // the shot's own prompt
+  const cartoonRow = off.find((x) => x.text === "a cartoon illustration")?.row ?? 0;
+  sim[cartoonRow] = 0.3;
+  const at = { pos: [0], off, place: [], quality: [1, 2], watermark: [3, 4], era: [5, 6] };
+  assert.ok(scoreOf(sim, at, { kind: "image", historic: true }).offBy > 0);
+  assert.ok(scoreOf(sim, { ...at, off: offForArchive(off) }, { kind: "image", historic: true }).offBy < 0);
 });

@@ -183,6 +183,15 @@ export function offForShot(off, words) {
   return off.filter((x) => !(OFF_ALLOWED_BY[x.text]?.test(words)));
 }
 
+/** Off-world prompts a real archive answers by being what it is: a period engraving looks like "a cartoon illustration" to
+ * OpenCLIP, and scanned archive film like "an old film strip". Self-test 19 (lighthouse, 18 Dec) refused 55 candidates as
+ * a cartoon and 32 as a film strip, with archive at 18% of picture time. Stock keeps both refusals. */
+export const ARCHIVE_LOOKS = Object.freeze(["a cartoon illustration", "an old film strip"]);
+/** @param {{ text: string }[]} off */
+export function offForArchive(off) {
+  return off.filter((x) => !ARCHIVE_LOOKS.includes(x.text));
+}
+
 /**
  * Pictures that are off this film's world, with the reason a person reads. Nothing country-specific is
  * added when the world names no country. @param {World} world
@@ -1394,7 +1403,8 @@ export async function rerankRun(o) {
       // A text-decided shot's shortlist is scored by its tags: no thumbnail was looked at, so watermark and
       // off-world are unknown (never failed), and the critic's eyes still see the pick itself. No relevance
       // number is written: 0 would read as a weak picture to the critic and the contact sheet; absent is unknown.
-      const score = sim ? scoreOf(sim, atOf.get(s), { kind: c.mediaType, historic }) : byText ? { total: 0, place: 0.5, city: null, quality: 0.5, era: 0.5, watermark: 0, offBy: -1, offWhy: "", by: "text" } : null;
+      const atS = atOf.get(s);
+      const score = sim ? scoreOf(sim, atS && realArchive(c) ? { ...atS, off: offForArchive(atS.off) } : atS, { kind: c.mediaType, historic }) : byText ? { total: 0, place: 0.5, city: null, quality: 0.5, era: 0.5, watermark: 0, offBy: -1, offWhy: "", by: "text" } : null;
       const stock = STOCK_SOURCES.includes(String(c.source));
       const aboutIt = !s.named || aboutNames(c, s.names ?? []);
       const why = (s.named && !aboutIt && stock ? "off-subject" : "") || refusal(c, score, world) || frameFault(ans.images?.[c.id]) || notFootage(c.title, s.queries ?? [s.query ?? ""], realArchive(c)) || strangerAsSubject(`${s.heard ?? ""} ${s.sentence ?? ""}`, c.title) || (otherEventOf(c.title, filmTopic) ? "another event" : "") || (bankTrusted(c, filmTopic) || recordTrusted(c, filmTopic) ? "" : topicGate(c, { topic: filmTopic, sentence: `${s.heard ?? ""} ${s.sentence ?? ""}`, queries: s.queries ?? [s.query ?? ""], names: s.names ?? [], film: filmText }));

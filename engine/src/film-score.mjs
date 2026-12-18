@@ -197,7 +197,12 @@ export function scorecard(files) {
   const list = Array.isArray(thumbs?.thumbnails) ? thumbs.thumbnails : [];
   const plain = list.filter((/** @type {any} */ t) => t.source === "plain-frame").length;
   const fallback = list.filter((/** @type {any} */ t) => t.source === "film-frame" || t.source === "archive-picture").length;
-  if (plain) cap("thumbnail", "thumbnails.json", 3, `${plain} of ${list.length} thumbnails are plain frames with no words`);
+  // 18 Dec dam self-test: the chosen (uploaded) thumbnail was a hero on the broken dam itself, yet one wordless test
+  // variant capped the whole dimension at 3. A wordless variant still loses a third of a thumbnail test, so it caps at 7,
+  // and at 3 only when no hero was chosen.
+  const chosenHero = list.some((/** @type {any} */ t) => t.chosen && t.source === "hero");
+  if (plain && chosenHero) cap("thumbnail", "thumbnails.json", 7, `${plain} of ${list.length} test variants are plain frames with no words; the chosen one is a hero thumbnail`);
+  else if (plain) cap("thumbnail", "thumbnails.json", 3, `${plain} of ${list.length} thumbnails are plain frames with no words`);
   else if (fallback) {
     // The chosen thumbnail is the one uploaded; a fallback among the test variants costs half a point each, not the cap.
     const chosenFallback = list.some((/** @type {any} */ t) => t.chosen && (t.source === "film-frame" || t.source === "archive-picture"));

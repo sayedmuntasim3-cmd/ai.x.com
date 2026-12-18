@@ -26,7 +26,10 @@ export const DIMENSIONS = Object.freeze(["hook", "pictureWord", "archive", "moti
 const WEIGHT = Object.freeze({ hook: 1.5, pictureWord: 1.5, archive: 1.2, motion: 1, mechanism: 1, variety: 1, textPages: 0.8, sound: 1, thumbnail: 0.8, title: 0.8 });
 /** My opinion of the genre until enough winners are measured (said in every dimension's `source`). */
 export const HOUSE = Object.freeze({ archiveShare: 0.35, movingShare: 0.9, textShare: 0.12, sfxPerMinute: [3, 10], relevance: 0.3, maxSourceUses: 2 });
-export const ARCHIVE_HOSTS = /(commons\.wikimedia|wikimedia\.org|loc\.gov|archives\.gov|nara\.gov|dvidshub|nasa\.gov|europeana|archive\.org|usgs\.gov|nypl\.org|si\.edu|fema\.gov|noaa\.gov)/i;
+/** Real archives by host. Public-domain museum and national-library collections (period photographs, engravings, plans) are
+ * real archive too: the platform searches them (engine/src/open-archives-lib.mjs: met, artic, cleveland, rijksmuseum, smk,
+ * mia, wellcome, digitalcommonwealth, digitalnz), but until 18 Dec the judge and the ranker counted their pictures as stock. */
+export const ARCHIVE_HOSTS = /(commons\.wikimedia|wikimedia\.org|loc\.gov|archives\.gov|nara\.gov|dvidshub|nasa\.gov|europeana|archive\.org|usgs\.gov|nypl\.org|si\.edu|fema\.gov|noaa\.gov|metmuseum\.org|artic\.edu|clevelandart\.org|rijksmuseum\.nl|smk\.dk|artsmia\.org|wellcomecollection\.org|digitalcommonwealth\.org|digitalnz\.org|hathitrust\.org|\bbl\.uk|trove\.nla\.gov\.au)/i;
 const TEXT_TYPES = new Set(["title", "quote", "document", "kinetic-type"]);
 const MECHANISM_TYPES = new Set(["diagram", "timeline", "map"]);
 const MECHANISM_WORDS = /\b(load|force|stress|beam|rod|bolt|connection|bridge|weight|pressure|crack|fail(?:ed|ure)?|collapse[sd]?|support|steel|hanger|box beam|fatigue|resonance|flow|valve|engine)\b/i;
