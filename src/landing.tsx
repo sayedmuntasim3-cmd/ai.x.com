@@ -63,6 +63,7 @@ import { FoxMark, HeroMountains, PosterArt } from "./art";
 import { Select } from "./select";
 import { Library } from "./library";
 import { VoiceFilm } from "./voice-film";
+import { TextVoicePanel } from "./text-voice";
 import { href, useRoute, type Route } from "./routes";
 import { readLang, t, useLang } from "./i18n";
 import { AccountScreen, FilmScreen, GuideScreen, HowItWorks, LibraryScreen, MyFilmsScreen, NotFoundScreen, RunningStrip } from "./screens";
@@ -325,7 +326,17 @@ export default function Landing() {
         {route.screen === "films" && <MyFilmsScreen />}
         {route.screen === "film" && route.id && <FilmScreen id={route.id} />}
         {route.screen === "library" && (
-          <LibraryScreen>
+          <LibraryScreen
+            panel={
+              <TextVoicePanel
+                onUseVoice={(v) => {
+                  setVoice(v);
+                  update("mode", "voice");
+                  window.location.hash = href.home;
+                }}
+              />
+            }
+          >
             <Library idea={userText} topic={draft.category} request={null} />
           </LibraryScreen>
         )}
@@ -356,7 +367,7 @@ const HEADER_NAV: { screen: Route["screen"]; key: string; to: string }[] = [
   { screen: "home", key: "nav.home", to: href.home },
   { screen: "create", key: "nav.create", to: href.create },
   { screen: "films", key: "nav.films", to: href.films },
-  { screen: "library", key: "nav.library", to: href.library },
+  { screen: "library", key: "nav.voice", to: href.library },
   { screen: "account", key: "nav.account", to: href.account },
 ];
 
@@ -1366,7 +1377,7 @@ function Footer() {
         <nav aria-label={t("nav.footer", lang)} className="-my-3 flex flex-wrap gap-x-6">
           <a href={href.create} className={link}>{t("nav.create", lang)}</a>
           <a href={href.films} className={link}>{t("nav.films", lang)}</a>
-          <a href={href.library} className={link}>{t("nav.library", lang)}</a>
+          <a href={href.library} className={link}>{t("nav.voice", lang)}</a>
           <a href={href.guide} className={link}>{t("nav.guide", lang)}</a>
           <a href={href.account} className={link}>{t("nav.account", lang)}</a>
         </nav>
@@ -1387,7 +1398,7 @@ const NAV_ITEMS = [
   { screen: "home", key: "nav.home", to: href.home, Icon: HomeIcon },
   { screen: "create", key: "nav.create", to: href.create, Icon: SparkleIcon },
   { screen: "films", key: "nav.films", to: href.films, Icon: FilmIcon },
-  { screen: "library", key: "nav.library", to: href.library, Icon: ImageIcon },
+  { screen: "library", key: "nav.voice", to: href.library, Icon: WaveformIcon },
   { screen: "account", key: "nav.account", to: href.account, Icon: UserIcon },
 ] as const;
 

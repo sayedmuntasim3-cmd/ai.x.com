@@ -1068,16 +1068,27 @@ export function NotFoundScreen() {
 /* Library                                                              */
 /* ==================================================================== */
 
-export function LibraryScreen({ children }: { children: ReactNode }) {
+export function LibraryScreen({ children, panel }: { children: ReactNode; panel?: ReactNode }) {
   const t = useT();
   return (
     <>
-      <section className={`${container} relative z-10 pt-4 sm:pt-8`} aria-labelledby="library-screen-title">
-        <p className={eyebrow}>{t("nav.library")}</p>
-        <h1 id="library-screen-title" className="mt-2 font-serif text-[34px] font-normal leading-[1.05] tracking-[-0.02em] text-ink sm:text-[46px]">
-          {t("library.title")}
-        </h1>
-        <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-ink-2">{t("library.sub")}</p>
+      {/* Voice: the script-to-voice panel comes first; the Library keeps its content below it, under its own heading. */}
+      <section className={`${container} relative z-10 pt-4 sm:pt-8`} aria-labelledby="voice-screen-title">
+        <div className="mx-auto w-full max-w-[44rem]">
+          <p className={eyebrow}>{t("nav.voice")}</p>
+          <h1 id="voice-screen-title" className="mt-2 font-serif text-[34px] font-normal leading-[1.05] tracking-[-0.02em] text-ink sm:text-[46px]">
+            {t("voice.title")}
+          </h1>
+          <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-ink-2 sm:text-[16px]">{t("voice.sub")}</p>
+          <div className="mt-6 rounded-[28px] border border-line bg-surface p-5 shadow-card sm:mt-8 sm:p-8">{panel}</div>
+        </div>
+      </section>
+      <section className={`${container} relative z-10 -mb-12 mt-14 sm:-mb-16 sm:mt-20`} aria-labelledby="library-screen-title">
+        <div className="border-t border-line pt-10 sm:pt-12">
+          <h2 id="library-screen-title" className="font-serif text-[30px] font-normal leading-[1.05] tracking-[-0.02em] text-ink sm:text-[38px]">
+            {t("library.title")}
+          </h2>
+        </div>
       </section>
       {children}
     </>
