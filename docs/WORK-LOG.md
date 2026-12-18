@@ -55,6 +55,11 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
   (`bankLicenceSafe`) gates `bankFillList` and the bank provider, and SA / ND / NC are refused. The `cc-by` / `us-gov-pd` ids that scored
   "unrecognized" in the Jeddah scorecard were already fixed by 1ababf18 (same day).
 - Not touched: eyes, matcher, query wording, providers (other teams).
+- Real run after PR #502 (Golden Gate, run 50336211212, job 155276579450): archive searches **0 skipped** on every archive (before: IA 394, LoC 396,
+  open-archives 363 skipped); search phase **751 s** (before 1735 s); Candidates **110,551 found / 29,440 kept for the eyes** (before 96,374 / 19,191).
+  Harvest was thin on the CI runner: IA 26 asked (8 failed, breaker closed), LoC 12 asked (10 failed: LoC throttles), open-archives only 15 asked in 146 s
+  (~10 s a call), engineering-archives 40 asked / 8 found. Left: wikimedia (2009 s lane time, 60/min) and pixabay (1059 skipped, stock) now set the pace;
+  IA/LoC failures from the runner need a gentler pace or a retry; open-archives fans out ~35 sources per question (slow) — trim to the fast ones.
 
 ## 18 Dec 2026, BOSS 12 (branch claude/sharp-galileo-2uyz77): sync 6 -> back to 10
 - Split: motion (W4), sound LRA (W2) and the "BLOCK undefined" gate bug are BOSS 11's (#507); BOSS 12 owns sync only. Resume file: docs/missions/boss12/STATE.md.
@@ -74,3 +79,7 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
   (round 1 changed 2 shots, round 2 1), the exact case that lost the timing before. Other dims on this run (not BOSS 12's): title 10,
   hook 8.6, retention 7.5, script 8, pictures 3.9, animation 2.1, motion 8.9, grade 8, sound 9.3, safety 9, packaging 8, thumbnail not
   measured; average 7.8. Gate: draft; its blocks are pictures (relevance 31 %, samePicture, unfilled), card laws, and LRA 1.5 (BOSS 11 W2 fix not on main yet).
+
+## 18 Dec 2026 — Archive A, round 2 (PR to follow)
+- Harvest: one retry after 3 s, 40 s per call, 150 s budget, Internet Archive 2 at a time 1.5 s apart; open archives no longer fan out to the 15
+  Commons categories (Wikimedia and the engineering archives cover Commons) — recipes only LoC + Internet Archive; Pixabay 100 → 80 a minute so a 429 stops closing it.
