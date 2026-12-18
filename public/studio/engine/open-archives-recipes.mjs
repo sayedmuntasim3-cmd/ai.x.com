@@ -8,7 +8,7 @@
  * Only public-domain / CC0 / CC BY files are returned. Pure except for the fetch the caller passes.
  */
 
-/** @typedef {{ id: string, name: string, family: string, url: string, itemsPath: string, topics: string[], licence: any, map: (item: any, q: string) => any }} Recipe */
+/** @typedef {{ id: string, name: string, family: string, group?: string, when?: RegExp, url: string, itemsPath: string, topics: string[], licence: any, map: (item: any, q: string) => any }} Recipe */
 
 const enc = encodeURIComponent;
 const get = (/** @type {any} */ o, /** @type {string} */ path) => path.split(".").reduce((a, k) => (a == null ? a : a[/^\d+$/.test(k) ? Number(k) : k]), o);
@@ -19,9 +19,9 @@ const LOC_LICENCE = { code: "no-known-restrictions", label: "No known restrictio
 const PD = { code: "public-domain", label: "Public domain" };
 
 /** @param {string} slug @param {string} name */
-function locRecipe(slug, name) {
+function locRecipe(slug, name, group = "") {
   return /** @type {Recipe} */ ({
-    id: `loc-${slug}`, name: `Library of Congress: ${name}`, family: "loc",
+    id: `loc-${slug}`, name: `Library of Congress: ${name}`, family: "loc", ...(group ? { group } : {}),
     url: `https://www.loc.gov/collections/${slug}/?q={q}&fo=json&c=12&at=results`, itemsPath: "results", topics: ["history", "engineering"],
     licence: LOC_LICENCE,
     map(r) {
@@ -51,10 +51,10 @@ function iaRecipe(id, name, filter) {
   });
 }
 
-/** @param {string} id @param {string} category Commons category name (no "Category:") */
-function commonsRecipe(id, category) {
+/** @param {string} id @param {string} category Commons category name (no "Category:") @param {string} [group] @param {RegExp} [when] asked only when the query matches */
+function commonsRecipe(id, category, group = "", when) {
   return /** @type {Recipe} */ ({
-    id: `commons-${id}`, name: `Wikimedia Commons: ${category}`, family: "commons",
+    id: `commons-${id}`, name: `Wikimedia Commons: ${category}`, family: "commons", ...(group ? { group } : {}), ...(when ? { when } : {}),
     url: `https://commons.wikimedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*&generator=search&gsrnamespace=6&gsrlimit=12&gsrsearch=${enc(`QQQQ deepcat:"${category}" filetype:bitmap`).replace("QQQQ", "{q}")}&prop=imageinfo&iiprop=url|size|extmetadata&iiurlwidth=1920&iiextmetadatafilter=LicenseShortName|Artist`,
     itemsPath: "query.pages", topics: ["history", "engineering"], licence: PD,
     map(p) {
@@ -66,9 +66,30 @@ function commonsRecipe(id, category) {
   });
 }
 
-/** The 30 recipes. */
+/**
+ * The US federal engineering archives (all public domain, no key), verified live on 18 Dec 2026: the Historic American
+ * Engineering Record / Buildings Survey / Landscapes Survey photographs and measured drawings (Library of Congress, and the same
+ * records on Commons: 11,653 files match "bridge"), the Bureau of Reclamation, the Army Corps of Engineers, the Tennessee Valley
+ * Authority, USGS, the NOAA Photo Library, FEMA and the NTSB's own photographs. They run as their own provider
+ * (open-archives.mjs engineeringArchivesProvider), not in the general fan-out, so a shot about a dam reaches them first.
+ */
+const ENGINEERING_COMMONS = [
+  // Always asked: the engineering records themselves, the dams and the Corps' works.
+  ["haer", "Historic American Engineering Record"], ["habs", "Historic American Buildings Survey"],
+  ["usbr", "United States Bureau of Reclamation", /dam|reservoir|canal|irrigat|hoover|spillway|water|power|powerhouse|tunnel|penstock|turbine|aqueduct/i],
+  ["usace", "United States Army Corps of Engineers", /dam|levee|flood|lock|canal|river|harbou?r|dredg|bridge|port|waterway|hurricane|katrina|spillway/i],
+  // Asked only when the shot's own words point there (each is one more request to a shared host).
+  ["hals", "Historic American Landscapes Survey", /landscape|garden|park|parkway|canal|plaza/i],
+  ["tva", "Tennessee Valley Authority", /tennessee|valley|tva|dam|power|powerhouse|turbine|norris|reservoir/i],
+  ["usgs", "Photographs by the United States Geological Survey", /earthquake|landslide|volcano|geolog|fault|quake|seism|erosion|subsidence/i],
+  ["noaa", "Files from the NOAA Photo Library Flickr stream", /storm|hurricane|ocean|coast|tsunami|surge|sea|ship|tide|weather/i],
+  ["fema", "Images from FEMA", /flood|hurricane|earthquake|disaster|damage|collapse|tornado|rescue|rubble|fire|katrina/i],
+  ["ntsb", "Files from National Transportation Safety Board Photo Flickr stream", /crash|accident|derail|aircraft|plane|collapse|investigat|train|wreck|pipeline|explosion/i],
+];
+
+/** The 30 recipes (plus the engineering ones above). */
 export const RECIPES = Object.freeze([
-  locRecipe("historic-american-buildings-landscapes-and-engineering-records", "HABS/HAER engineering records"),
+  locRecipe("historic-american-buildings-landscapes-and-engineering-records", "HABS/HAER engineering records", "engineering"),
   locRecipe("fsa-owi-black-and-white-negatives", "FSA/OWI photographs"),
   locRecipe("detroit-publishing-company", "Detroit Publishing Co."),
   locRecipe("carol-m-highsmith", "Carol M. Highsmith"),
@@ -88,7 +109,13 @@ export const RECIPES = Object.freeze([
     ["mining-accidents", "Mining accidents"], ["building-fires", "Building fires"], ["floods", "Floods"],
     ["bridges-construction", "Bridges under construction"], ["tunnels", "Tunnels"], ["dams", "Dams"],
   ].map(([id, c]) => commonsRecipe(id, c)),
+  ...ENGINEERING_COMMONS.map((e) => commonsRecipe(/** @type {string} */ (e[0]), /** @type {string} */ (e[1]), "engineering", /** @type {RegExp | undefined} */ (e[2]))),
 ]);
+
+/** The recipes of the general fan-out (every group but the engineering archives). */
+export const GENERAL_RECIPES = Object.freeze(RECIPES.filter((r) => r.group !== "engineering"));
+/** The federal engineering archives' own recipes. */
+export const ENGINEERING_RECIPES = Object.freeze(RECIPES.filter((r) => r.group === "engineering"));
 
 const STOP = new Set(["the", "and", "for", "with", "from", "that", "this", "into", "over", "after", "before", "of", "in", "on", "at", "to", "a", "an"]);
 /** The words of a query worth matching: no numbers, no filler. @param {string} q */
@@ -127,8 +154,15 @@ export async function runRecipe(r, query, fetchJson) {
 }
 
 /** Search every recipe at once; a source that fails counts as empty. @param {string} query @param {(url: string) => Promise<any>} fetchJson @param {Recipe[]} [recipes] @returns {Promise<{ id: string, count: number, results: any[] }[]>} */
-export async function searchRecipes(query, fetchJson, recipes = /** @type {Recipe[]} */ (/** @type {unknown} */ (RECIPES))) {
-  return Promise.all(recipes.map(async (r) => {
-    try { const results = await runRecipe(r, query, fetchJson); return { id: r.id, count: results.length, results }; } catch { return { id: r.id, count: 0, results: [] }; }
+export async function searchRecipes(query, fetchJson, recipes = /** @type {Recipe[]} */ (/** @type {unknown} */ (GENERAL_RECIPES)), parallel = Infinity) {
+  /** @type {{ id: string, count: number, results: any[] }[]} */
+  const out = new Array(recipes.length);
+  let next = 0;
+  await Promise.all(Array.from({ length: Math.min(parallel, recipes.length) }, async () => {
+    for (let i = next++; i < recipes.length; i = next++) {
+      const r = recipes[i];
+      try { const results = await runRecipe(r, query, fetchJson); out[i] = { id: r.id, count: results.length, results }; } catch { out[i] = { id: r.id, count: 0, results: [] }; }
+    }
   }));
+  return out;
 }

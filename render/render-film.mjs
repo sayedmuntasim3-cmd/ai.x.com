@@ -52,7 +52,8 @@ import { lookFor } from "../engine/src/formats.mjs";
 import { coverVoice } from "../engine/src/voice-cover.mjs";
 import { mapPointsFor, placeCandidates } from "../engine/src/gazetteer.mjs";
 import { pickFilmStyle } from "../engine/src/film-style.mjs";
-import { breathWindows, buildTimeline, enforceEffectRules, MAX_VOICE_TEMPO, toSrt, toVtt } from "../engine/src/timeline.mjs";
+import { breakLongPatterns } from "../engine/src/film-motion.mjs";
+import { breathWindows, buildTimeline, enforceEffectRules, fillSoundGaps, MAX_VOICE_TEMPO, toSrt, toVtt } from "../engine/src/timeline.mjs";
 import { depthShots, easeExpr, moveFilter, profileFor } from "../engine/src/motion.mjs";
 import { parseSceneLines } from "../engine/src/scene-lines.mjs";
 import { cutBriefs, renderCuts } from "./cuts.mjs";
@@ -65,7 +66,7 @@ import { repairEmptyShots, emptyShots, spokenOver, plainCardShare } from "../eng
 import { PACK_MECH } from "./graphics/pack-mechanism.mjs";
 import { designFill, capMechanisms, drawingSubject } from "./design-fill.mjs";
 import { landNumbers } from "../engine/src/sync-snap.mjs";
-import { holdingCurve, holdingVerdict, timelineHoldEvents } from "../engine/src/retention-proxy.mjs";
+import { holdingCurve, holdingVerdict, renderedAttention, timelineHoldEvents } from "../engine/src/retention-proxy.mjs";
 import { wholeCardText, shortenCards, backdropCards } from "../engine/src/card-text.mjs";
 import { capCardWords, breakCardRuns } from "./card-laws.mjs";
 import { splitLongShots, beatSplit, holdPictureOverCards } from "../engine/src/split-shots.mjs";
@@ -943,6 +944,8 @@ export async function renderFilm(o) {
   // Every still moves (engine/src/still-moves.mjs): stills made after the pacing get their camera move here, before they are drawn.
   { const moved = ensureStillMoves(t.video, { fps: t.fps }); t.video.splice(0, t.video.length, ...moved.video); if (moved.report.given) warnings.push(`still moves: ${moved.report.given} frozen still(s) given a camera move.`); }
   // An impact sound carries a camera shake on the hit (engine/src/impact-shake.mjs): put on the shot before it is drawn.
+  // Retention: no stretch over 20 s without a pattern break (engine/src/film-motion.mjs breakLongPatterns).
+  { const broken = breakLongPatterns(t.video, { sfx: t.sfx ?? [], duration: t.durationSeconds }); t.video.splice(0, t.video.length, ...broken.video); if (broken.added.length) warnings.push(`pattern breaks: ${broken.added.length} long stretch(es) given a ${broken.added.map((b) => b.transition).join("/")} at ${broken.added.map((b) => b.at + " s").join(", ")}.`); }
   { const shaken = shakeOnImpacts(t.video, t.sfx ?? []); t.video.splice(0, t.video.length, ...shaken.video); if (shaken.report.added) warnings.push(`impact shake: ${shaken.report.added} hit(s) given a camera shake on the hit.`); }
   // 1. Picture: one cached segment per shot, rendered in parallel.
   /** @type {string[]} */
@@ -1898,6 +1901,13 @@ export async function renderFilm(o) {
     writeFileSync(o.outFile.replace(/\.mp4$/i, "") + ".hold-seen.json", JSON.stringify({ at: new Date().toISOString(), seen: true, windowSeconds: seen.windowSeconds, durationSeconds: t.durationSeconds, first30: seen.first30, midpoint: seen.midpoint, end: seen.end, minimum: seen.minimum, target: verdict.target, ok: verdict.ok, below: verdict.below, points: seen.points }, null, 1));
     log(`Hold as rendered: ${seen.first30} of 100 at 0:30 (floor ${verdict.target.first30}), ${seen.midpoint} in the middle (floor ${verdict.target.midpoint}); lowest ${seen.minimum.hold} at ${Math.round(seen.minimum.at)} s.`);
   } catch (error) { warnings.push(`The rendered hold could not be measured (${error instanceof Error ? error.message.slice(0, 120) : error}).`); }
+  // 18 Dec: attention every 5 s on the film as rendered (its sound hits, its moving shots, the open questions of the loop
+  // ledger), against the winners' own numbers (10 = their level); the scorecard reads this before the plan's attention.json.
+  try {
+    const seenAtt = renderedAttention({ video: t.video, sfx: t.sfx, loops: Array.isArray(o.loops) ? o.loops : [], durationSeconds: t.durationSeconds });
+    writeFileSync(o.outFile.replace(/\.mp4$/i, "") + ".attention-seen.json", JSON.stringify({ at: new Date().toISOString(), ...seenAtt }, null, 1));
+    log(`Attention as rendered: ${seenAtt.score} of 100 against the winners' ${seenAtt.winner} (${seenAtt.outOf10}/10); open question ${Math.round(seenAtt.signals.question * 100)} % (winners ${Math.round(seenAtt.winnerSignals.question * 100)} %), sound ${Math.round(seenAtt.signals.sound * 100)} % (${Math.round(seenAtt.winnerSignals.sound * 100)} %), moving ${Math.round(seenAtt.signals.movement * 100)} %; ${seenAtt.boringSeconds} s in weak stretches${seenAtt.boring.length ? `, longest ${seenAtt.boring[0].seconds} s at ${Math.round(seenAtt.boring[0].from)} s` : ""}.`);
+  } catch (error) { warnings.push(`The rendered attention could not be measured (${error instanceof Error ? error.message.slice(0, 120) : error}).`); }
   const critic = critique(t, { master: mixed, durationSeconds: t.durationSeconds, fps: t.fps, width: t.width, height: t.height }, { channels, ...(duckingDb !== null ? { duckingDb } : {}), freezes: mixed?.freezes ?? [], relevance: t.video.map((v) => (Number.isFinite(v.relevance) ? /** @type {number} */ (v.relevance) : NaN)), ...(o.oneTrack ? {} : { voiced: pieces.filter((p) => p.file && p.scene).map((p) => /** @type {string} */ (p.scene)) }), edits: o.edits ?? [], ...(o.craft ? { craft: o.craft } : {}), ...(o.oneTrack ? { voiceFilm: true } : {}), ...(taste ? { taste } : {}), ...(agents ? { agents } : {}), ...(picture ? { blurred: picture.blurred, blurredDesigned: picture.blurredDesigned ?? [], flicker: picture.flicker, dark: picture.dark ?? [] } : {}) });
   if (critic.verdict === "block") for (const f of critic.findings.filter((x) => x.severity === "block")) warnings.push(`Critic: ${f.en}`);
   const base = o.outFile.replace(/\.mp4$/i, "");
@@ -2136,6 +2146,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       const fitted = attachMoments(timeline.video, plan.moments);
       timeline.sfx.push(...spaceMomentSounds(momentSounds(fitted.placed), timeline.sfx, spoken));
       timeline.sfx = enforceEffectRules(timeline.sfx, spoken);
+      timeline.sfx = fillSoundGaps(timeline.sfx, spoken, timeline.video, { duration: timeline.durationSeconds });
       timeline.sfx.sort((a, b) => a.start - b.start);
       // timeline.moments is the film report's record of every moment: what the words gave, where it went, what was dropped and why.
       timeline.moments = { brainPlanned: brain.length, placed: fitted.placed, dropped: fitted.dropped, skipped: plan.skipped, stats: plan.stats };

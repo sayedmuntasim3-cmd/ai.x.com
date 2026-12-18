@@ -36,6 +36,7 @@ test("the request is checked: text, a length limit, one of the two narrators (me
   assert.equal(empty.ok, false);
   assert.ok(empty.error.en && empty.error.bn);
   assert.equal(checkTtsRequest({ text: "Hi", narrator: "am_michael" }).ok, false);
+  for (const n of ["f1", "f2", "f3", "f4", "1", "2", "3", "4"]) assert.equal(checkTtsRequest({ text: "Hi there", narrator: `zupona-narrator-${n}` }).ok, true, n);
   assert.equal(checkTtsRequest({ text: "word ".repeat(TTS_MAX_WORDS + 1), narrator: "zupona-narrator-1" }).ok, false);
   assert.equal(checkTtsRequest({ text: "word ".repeat(3500), narrator: "zupona-narrator-f1" }).ok, true);
 });

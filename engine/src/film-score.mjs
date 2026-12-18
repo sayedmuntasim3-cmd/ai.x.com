@@ -28,8 +28,10 @@ export function scoreFilm(files) {
   if (pct) parts.push({ id: "picture-match", label: "pictures that name their line", score: r1(clamp((Number(pct[1]) / 85) * 10)), of: `${pct[1]} % against the 85 % floor` });
   const sync = f("sync-audit.json");
   if (typeof sync?.share === "number") parts.push({ id: "sync", label: "cuts and cards on his words", score: r1(clamp((sync.share / 0.95) * 10)), of: `${Math.round(sync.share * 100)} % within 0.3 s against 95 %` });
+  const attSeen = f("attention-seen.json");
   const att = f("attention.json");
-  if (typeof att?.score === "number") parts.push({ id: "attention", label: "attention every 5 s", score: r1(clamp(att.score / 10)), of: `${att.score} of 100` });
+  if (typeof attSeen?.outOf10 === "number") parts.push({ id: "attention", label: "attention every 5 s, as rendered, against the winners", score: r1(clamp(attSeen.outOf10)), of: `${attSeen.score} of 100 against the winners' ${attSeen.winner}` });
+  else if (typeof att?.score === "number") parts.push({ id: "attention", label: "attention every 5 s", score: r1(clamp(att.score / 10)), of: `${att.score} of 100` });
   const hold = f("hold-seen.json") ?? f("hold.json"); // the film as rendered first (phase 3), else the plan's prediction
   if (hold && hold.points?.length && hold.target) {
     const ratio = Math.min(1, Number(hold.first30) / Number(hold.target.first30 || 70), Number(hold.midpoint) / Number(hold.target.midpoint || 50));
@@ -143,8 +145,11 @@ export function scorecard(files) {
   const hold = f("hold-seen.json") ?? f("hold.json"); // the film as rendered first (phase 3), else the plan's prediction
   if (hold && hold.target && typeof hold.first30 === "number") read("hook", "predicted hold at 0:30", (10 * hold.first30) / Number(hold.target.first30 || 70), `${hold.first30} of 100 against the floor ${hold.target.first30 || 70}`);
   if (hold && hold.target && typeof hold.midpoint === "number") read("retention", "predicted hold in the middle", (10 * hold.midpoint) / Number(hold.target.midpoint || 50), `${hold.midpoint} of 100 against the floor ${hold.target.midpoint || 50}`);
+  // The film as rendered against the winners first (retention-proxy.mjs renderedAttention); the plan's curve only when it is missing.
+  const attSeen = f("attention-seen.json");
   const att = f("attention.json");
-  if (typeof att?.score === "number") read("retention", "attention every 5 s", att.score / 10, `${att.score} of 100`);
+  if (typeof attSeen?.outOf10 === "number") read("retention", "attention every 5 s, as rendered, against the winners", attSeen.outOf10, `${attSeen.score} of 100 against the winners' ${attSeen.winner}${attSeen.lacking?.length ? `; short on ${attSeen.lacking.join(", ")}` : ""}`);
+  else if (typeof att?.score === "number") read("retention", "attention every 5 s", att.score / 10, `${att.score} of 100`);
   const sync = f("sync-audit.json");
   if (typeof sync?.share === "number") read("sync", "sync audit", (10 * sync.share) / 0.95, `${Math.round(sync.share * 100)} % within 0.3 s against 95 %`);
   const snd = f("sound-score.json");

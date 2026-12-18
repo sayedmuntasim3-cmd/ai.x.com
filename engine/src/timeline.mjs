@@ -1110,6 +1110,7 @@ export function settleSound(sfx, words, video, o = {}) {
   // still wins the mix. Coverage is measured by the critic on the real edit, never assumed here.
   if (words.length) clear.sounds = [...clear.sounds, ...missingCues(clear.sounds, words, video)];
   if (words.length) clear.sounds = enforceEffectRules(clear.sounds, words);
+  if (words.length) clear.sounds = fillSoundGaps(clear.sounds, words, video);
   // A riser built for a flash's boom is no use when the boom was left out: it would climb into nothing.
   clear.sounds = clear.sounds.filter((e) => /** @type {any} */ (e).into !== "flash" || clear.sounds.some((b) => b.token === "AUTO-BOOM" && Math.abs(b.start - e.end) < 1));
   const left = sfx.length - clear.sounds.length - clear.dropped.length;
@@ -1171,6 +1172,48 @@ export function enforceEffectRules(sounds, words, gap = 8) {
   for (const e of candidates) if (!keep.some((k) => Math.abs(k.start - e.start) < gap)) keep.push(e);
   const kept = new Set(keep);
   return sounds.filter((e) => !judged(e) || kept.has(e));
+}
+
+/**
+ * The sound floor (retention): winners land a sound about every 9 s (WATCH_MEASURED: 6.5 hits a minute; the house rule
+ * is 3-10), but after the rules above a film can go 20-30 s with nothing but the voice. Each stretch longer than
+ * `every` * 1.6 gets a whoosh into the cut nearest its middle, so the ear hears the picture change, never closer than
+ * `gap` s to another loud hit, never on a spoken number, never in the first spoken line, and under the voice
+ * (under: true) when it lands on a word. Pure: returns a new list.
+ * @param {SoundEvent[]} sounds @param {TimedWord[]} words @param {{ start: number, end: number, scene?: string }[]} video
+ * @param {{ every?: number, gap?: number, duration?: number }} [o]
+ * @returns {SoundEvent[]}
+ */
+export function fillSoundGaps(sounds, words, video, o = {}) {
+  const every = o.every ?? 9, gap = o.gap ?? 8, lead = 0.25, len = 0.55;
+  const ws = (words ?? []).filter((w) => Number.isFinite(Number(w.start)));
+  if (!ws.length || !(video ?? []).length) return [...sounds];
+  const duration = o.duration ?? Math.max(...video.map((v) => Number(v.end) || 0));
+  const firstEnd = Number((ws.find((w) => /[.!?]["')\]]*$/.test(String(w.text))) ?? ws[Math.min(ws.length - 1, 11)]).end);
+  const numbers = ws.filter((w) => /\d/.test(String(w.text)));
+  const loud = (/** @type {SoundEvent} */ e) => e.kind !== "bed" && String(e.token).startsWith("AUTO-") && e.token !== "AUTO-RISER" && e.token !== "AUTO-CLICK";
+  const out = [...sounds];
+  const cuts = video.map((v) => ({ at: Number(v.start), scene: v.scene ?? "" })).filter((c) => c.at - lead > firstEnd && c.at < duration - 1);
+  for (let pass = 0; pass < 40; pass += 1) {
+    const marks = [firstEnd, ...out.filter((e) => e.kind !== "bed").map((e) => Number(e.start)).filter((t) => t > firstEnd).sort((a, b) => a - b), duration];
+    let added = false;
+    for (let i = 1; i < marks.length && !added; i += 1) {
+      const a = marks[i - 1], b = marks[i];
+      if (b - a <= every * 1.6) continue;
+      const mid = (a + b) / 2;
+      const ok = cuts.map((c) => ({ ...c, start: c.at - lead })).filter((c) => c.start > a + 2 && c.start < b - 2
+        && !out.some((e) => loud(e) && Math.abs(Number(e.start) - c.start) < gap)
+        && !numbers.some((w) => c.start < Number(w.end) && c.start + len > Number(w.start)))
+        .sort((x, y) => Math.abs(x.start - mid) - Math.abs(y.start - mid));
+      const c = ok[0];
+      if (!c) continue;
+      const onWord = ws.some((w) => c.start < Number(w.end) && c.start + len > Number(w.start));
+      out.push({ token: "AUTO-WHOOSH", kind: "hit", scene: c.scene, start: Math.round(c.start * 1000) / 1000, end: Math.round((c.start + len) * 1000) / 1000, ...(onWord ? { under: true } : {}) });
+      added = true;
+    }
+    if (!added) break;
+  }
+  return out.sort((x, y) => x.start - y.start);
 }
 
 /**

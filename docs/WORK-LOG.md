@@ -31,3 +31,27 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 - 2026-12-18 W3 (claude/b11-gate): night beam flash is not glitch/flicker, archive stills judged against archive grade, cards capped at 7 words, card runs/template repeats broken by held picture; picture relevance 25% + samePicture bank repeats belong to the pictures owner; open: unfilled/2 s black/logo need W1 report.
 - W4 (b11-motion-grade): stills re-framed in beats (no framing over 4 s), narration energy drives move speed, one shared vignette+grain across all eras/sources (render/look.mjs unifiedFinish). Colour untouched: W3 keeps the cast detector.
 - 2026-12-18 W2 r2 (b11-sound): clarity margin 6.0->15.7 LU (shared SIDECHAIN, voice ride by act), LRA 4.1; merged integration; fixed render.test (silent-black cue kept).
+
+## 18 Dec 2026 — Archive A (branch claude/archive-reach): archive reach
+- Cause (run 49996811846, Golden Gate): each slow archive was asked ~450 searches, one per shot query, through its own rate limit
+  (Internet Archive 30/min, LoC gate 5 s per call and 1+3 calls per search, open archives 30/min) → 394 of 447 skipped, 29 of 60 min.
+- Fix 1 `engine/src/archive-harvest.mjs`: each slow archive (Internet Archive, LoC, open archives, NASA, engineering archives) is asked
+  ≤80 questions about the film's subject ONCE (≤100 s, in parallel), then every shot's search is answered from the pool (no limiter,
+  never "skipped"); capped live fallback for names the pool lacks. `ZUPONA_HARVEST=off` restores the old way. Wired in rerank.mjs via `startHarvest`.
+- Fix 2 LoC provider: the search answer already holds the rights text, so the 3 per-record requests are gone (4 requests → 1).
+- New provider `engineering-archives` (open-archives.mjs, recipes in open-archives-recipes.mjs): LoC HABS/HAER/HALS, and on Commons
+  HAER, HABS, Bureau of Reclamation, Army Corps, TVA, USGS, NOAA Photo Library, FEMA, NTSB (public domain; small ones only when the query points there).
+- Benchmark `scripts/archive-benchmark.mjs` (60 representative Golden Gate + Jeddah archive-style lines, real archives, 12 workers):
+  before: 912 candidates, 545 on-topic, 49/60 queries with one, 53 LoC skips, open-archives 1322 s of search time.
+  after: 2135 candidates, 2053 on-topic, 55/60 queries, 0 skipped anywhere (engineering archives alone: 587).
+  Not shown by 60 queries: at film scale (450) the old way is rate-limited; real-run numbers follow after merge.
+## 18 Dec 2026, Archive B (branch claude/archive-bank-every-film): a bank for every film, safe licences only
+- Evidence: Jeddah 25646314 (run 50233509756): the re-make step printed `run bank: no topic, nothing written`; the first run read the bank
+  only when a topic was typed (`o.topic`), so a no-topic film harvested nothing the plan or the renderer could use. Safety 5 of 13.
+- Fixed: (1) `local/voice-film.mjs` names the subject with `filmSubject` when no topic is typed, harvests that bank (`ensureTopicBank` takes
+  `subject`), passes the bank to the picture providers (`bank.topic`) and writes `run/topic-bank.json` for it. (2) `scripts/run-bank-and-lock.mjs`
+  (the re-make) names the subject from `run/words.json` and finds the same bank. (3) Licences: `bankLicence()` read every unknown or missing
+  licence as "Public domain" and "CC BY-SA 4.0" / "CC BY-ND" passed `checkLicense` (they contain "cc by"); now a closed list of known ids
+  (`bankLicenceSafe`) gates `bankFillList` and the bank provider, and SA / ND / NC are refused. The `cc-by` / `us-gov-pd` ids that scored
+  "unrecognized" in the Jeddah scorecard were already fixed by 1ababf18 (same day).
+- Not touched: eyes, matcher, query wording, providers (other teams).
