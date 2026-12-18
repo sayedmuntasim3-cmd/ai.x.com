@@ -4,7 +4,7 @@
  * writes, so render-film.mjs uses them unchanged; scenes that already have a take are kept.
  *
  *   node render/narrate.mjs (--run <folder> | --api <site> --id <film id> | --text "...") --out narration/
- *        [--preset cinematic|historical|science|nature|investigative|islamic-calm] [--narrator zupona-narrator-1|zupona-narrator-f1|zupona-narrator-2]
+ *        [--preset cinematic|historical|science|nature|investigative|islamic-calm] [--narrator zupona-narrator-1|2|3|4|f1|f2|f3|f4]
  *        [--models <dir>] [--python python3]
  *        [--workers 4] [--no-master] [--ffmpeg ffmpeg]
  *
@@ -140,7 +140,8 @@ export function defaultWorkers() {
 export async function narrate(o) {
   const log = o.log ?? (() => {});
   const preset = getPreset(o.preset) ?? presetFor({ contentType: o.contentType });
-  const voice = getNarrator(o.narrator);
+  // A narrator object (the voice-library bench's candidates) is used as given; an id must be a NARRATORS one.
+  const voice = o.narrator && typeof o.narrator === "object" ? /** @type {any} */ (o.narrator) : getNarrator(/** @type {any} */ (o.narrator));
   const plan = voice
     ? planNarration({ lines: o.lines, versionId: o.versionId, contentType: o.contentType, preset, lexicon: o.lexicon, chapterStarts: o.chapterStarts })
     : { ok: false, blocked: msg("narrator.unknown", { id: String(o.narrator), known: Object.keys(NARRATORS).join(", ") }), preset, jobs: [], refused: [] };
