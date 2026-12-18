@@ -703,6 +703,20 @@ export async function applyVisualEdit(t, o, ctx) {
 }
 
 /**
+ * Phase 4 on a timeline: every number on screen lands on the word that says it; the hit on the cut moves with it.
+ * Shared by the repair pass (guardTimeline) and the join that has no canonical plan (BOSS 12, run 50322966865: an
+ * auto-fix round joined without the plan and "12 billion gallons" came back 1.6 s before its word, sync 10 -> 6).
+ * @param {any} t @param {(line: string) => void} log @returns {number} the graphics moved
+ */
+export function applyLandNumbers(t, log) {
+  const said = (t.captions ?? []).flatMap((/** @type {any} */ c) => (c.words ?? []).map((/** @type {any} */ w) => ({ start: Number(w.start), end: Number(w.end), text: String(w.text ?? "") })));
+  const ln = landNumbers(t.video, said, { fps: t.fps });
+  for (const m of ln.moved) for (const e of /** @type {any[]} */ (t.sfx ?? [])) if (Math.abs(Number(e.start) - m.from) <= 0.1) { const d = m.to - m.from; e.start = Math.round((Number(e.start) + d) * 1000) / 1000; if (Number.isFinite(Number(e.end))) e.end = Math.round((Number(e.end) + d) * 1000) / 1000; } // the hit on the cut moves with it
+  if (ln.moved.length) log(`Numbers on the word: ${ln.moved.length} number graphic(s) moved onto the second they are said (${ln.moved.slice(0, 4).map((m) => `${m.id} ${m.from}->${m.to} s`).join(", ")}); ${ln.kept} already on it.`);
+  return ln.moved.length;
+}
+
+/**
  * J1/J2: no empty shot. Every picture is downloaded and decoded BEFORE any shot is drawn; the ones that cannot be
  * used are replaced by another on-topic picture from the film's bank, the mechanism diagram, or a designed text
  * card with the spoken words (engine/src/blank-shots.mjs). A picture that does not name the film's subject
@@ -800,10 +814,7 @@ export async function guardTimeline(t, o) {
   { const bk = backdropCards(t.video, { pool: [...(o.bank ?? []).filter((/** @type {any} */ e) => e?.url && e.origin !== "owner-library"), ...(o.bankAi ?? [])] }); log(`Card backdrops: ${bk.backed.length} of ${bk.plain} words-cards now sit on a blurred picture (${bk.bare} still on black).`); /** @type {any} */ (sum).cardBackdrops = { backed: bk.backed.length, plain: bk.plain, bare: bk.bare }; }
   await applyLoopReminders(t, o, log);
   // Phase 4: every number on screen lands on the word that says it, after every pass above has added or moved its graphics.
-  { const said = (t.captions ?? []).flatMap((/** @type {any} */ c) => (c.words ?? []).map((/** @type {any} */ w) => ({ start: Number(w.start), end: Number(w.end), text: String(w.text ?? "") })));
-    const ln = landNumbers(t.video, said, { fps: t.fps });
-    for (const m of ln.moved) for (const e of /** @type {any[]} */ (t.sfx ?? [])) if (Math.abs(Number(e.start) - m.from) <= 0.1) { const d = m.to - m.from; e.start = Math.round((Number(e.start) + d) * 1000) / 1000; if (Number.isFinite(Number(e.end))) e.end = Math.round((Number(e.end) + d) * 1000) / 1000; } // the hit on the cut moves with it
-    if (ln.moved.length) log(`Numbers on the word: ${ln.moved.length} number graphic(s) moved onto the second they are said (${ln.moved.slice(0, 4).map((m) => `${m.id} ${m.from}->${m.to} s`).join(", ")}); ${ln.kept} already on it.`); /** @type {any} */ (sum).numbersLanded = ln.moved.length; }
+  /** @type {any} */ (sum).numbersLanded = applyLandNumbers(t, log);
   // W3 (BOSS 11): after every pass that adds a card (hook floor, loop reminders, the holding plan), the film laws for cards are applied to the plan
   // itself: a card of at most 7 words, never the same template twice in a row, never more than 2 designed cards back to back.
   { const cw = capCardWords(t.video); if (cw.shortened.length) log(`Card laws: ${cw.shortened.length} card(s) over 7 words cut to their strongest run (${cw.shortened.slice(0, 3).map((x) => x.id).join(", ")}).`); /** @type {any} */ (sum).cardsCapped = cw.shortened.length;
@@ -873,7 +884,7 @@ export async function renderFilm(o) {
   }
   const fetchClip = o.fetchClip ?? ((url) => downloadClip(url, dirs.clips));
   // W13 visual editor (now run once on the plan, applyVisualEdit; a render without a plan or a guard still runs it here).
-  if (!o.canonical && !(o.guard && !o.joinParts)) { await applyVisualEdit(t, o, { fetchClip, ffmpeg, ffprobe, log, warnings, stats }); await applyHookFloor(t, o, log); await applyLoopReminders(t, o, log); }
+  if (!o.canonical && !(o.guard && !o.joinParts)) { await applyVisualEdit(t, o, { fetchClip, ffmpeg, ffprobe, log, warnings, stats }); await applyHookFloor(t, o, log); await applyLoopReminders(t, o, log); applyLandNumbers(t, log); }
   const limit = o.concurrency ?? Math.max(1, cpus().length - 1);
   // Quality-led encoding with a ceiling: about 6 Mbit/s at 1080p30 (scaled by frame size and rate),
   // so a 45-minute film stays near 2 GB at worst and far below it for calm footage.
