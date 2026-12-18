@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { CheckIcon, DownloadIcon, FilmIcon, PauseIcon, PlayIcon, UserIcon, WaveformIcon } from "./icons";
+import { CheckIcon, DownloadIcon, FilmIcon, PauseIcon, PlayIcon, WaveformIcon } from "./icons";
 import { KEY_STORE, KEY_WRONG, KeyDialog, readStore, writeStore } from "./voice-film";
 import { fill, t, useLang } from "./i18n";
+import { VOICE_LIBRARY } from "../engine/src/voice-library.mjs";
 
 /**
  * Text → Voice (the landing page's third mode, 18 Dec 2026): paste a script, pick the studio's Female or Male
@@ -15,10 +16,11 @@ const NARRATOR_STORE = "zupona:tts-narrator";
 const JOB_STORE = "zupona:tts-job";
 const MAX_WORDS = 6000;
 const WORDS_PER_SECOND = 2.4;
-const NARRATORS = [
-  { id: "zupona-narrator-f1", label: "tts.female", hint: "tts.femaleHint", preview: "/voices/narrator-f1.mp3" },
-  { id: "zupona-narrator-1", label: "tts.male", hint: "tts.maleHint", preview: "/voices/narrator-1.mp3" },
-] as const;
+type Gender = "female" | "male";
+const GENDERS: Gender[] = ["female", "male"];
+const ALL_VOICES = [...VOICE_LIBRARY.female, ...VOICE_LIBRARY.male];
+const topOf = (g: Gender) => VOICE_LIBRARY[g][0].id;
+const genderOf = (id: string): Gender => (VOICE_LIBRARY.male.some((v) => v.id === id) ? "male" : "female");
 
 type Job = { id: string; status: "queued" | "running" | "done" | "failed"; seconds: number | null; message: { en: string; bn: string }; estimateSeconds: number; createdAt: string };
 export type TtsVoice = { name: string; size: number; seconds: number; url: string; source: "upload" };
@@ -60,7 +62,8 @@ const clock = (ms: number) => {
 export function TextVoicePanel({ onUseVoice }: { onUseVoice: (v: TtsVoice) => void }) {
   const lang = useLang();
   const [text, setText] = useState("");
-  const [narrator, setNarrator] = useState<string>(NARRATORS[0].id);
+  const [narrator, setNarrator] = useState<string>(topOf("female"));
+  const [gender, setGender] = useState<Gender>("female");
   const [job, setJob] = useState<Job | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -76,7 +79,10 @@ export function TextVoicePanel({ onUseVoice }: { onUseVoice: (v: TtsVoice) => vo
   useEffect(() => {
     setText(store(TEXT_STORE).slice(0, 60000));
     const n = store(NARRATOR_STORE);
-    if (NARRATORS.some((x) => x.id === n)) setNarrator(n);
+    if (ALL_VOICES.some((x) => x.id === n)) {
+      setNarrator(n);
+      setGender(genderOf(n));
+    }
   }, []);
   useEffect(() => {
     store(TEXT_STORE, text);
@@ -272,49 +278,83 @@ export function TextVoicePanel({ onUseVoice }: { onUseVoice: (v: TtsVoice) => vo
         />
       </div>
 
-      {/* 2. The voice */}
-      <p id="tts-voice-label" className="mt-5 flex items-center gap-2 text-[17px] font-medium text-ink sm:mt-6">
-        <span aria-hidden="true" className={eyebrowStep}>2</span>
-        {t("tts.voice", lang)}
-      </p>
-      <div role="radiogroup" aria-labelledby="tts-voice-label" className="mt-3 grid grid-cols-2 gap-3">
-        {NARRATORS.map((n) => {
-          const on = narrator === n.id;
-          const playing = previewing === n.id;
+      {/* 2. The voice: a small library, ranked by what was measured */}
+      <div className="mt-7 flex flex-wrap items-center justify-between gap-x-4 gap-y-3 sm:mt-8">
+        <p id="tts-voice-label" className="flex items-center gap-2 text-[17px] font-medium text-ink">
+          <span aria-hidden="true" className={eyebrowStep}>2</span>
+          {t("tts.voice", lang)}
+        </p>
+        <div role="tablist" aria-label={t("tts.voice", lang)} className="grid grid-cols-2 rounded-full bg-sunken p-1">
+          {GENDERS.map((g) => (
+            <button
+              key={g}
+              type="button"
+              role="tab"
+              id={`tts-tab-${g}`}
+              aria-selected={gender === g}
+              aria-controls="tts-voices"
+              disabled={!!active}
+              onClick={() => {
+                setGender(g);
+                if (genderOf(narrator) !== g) setNarrator(topOf(g));
+              }}
+              className={`h-10 min-w-[104px] rounded-full px-5 text-[15px] font-medium transition ${gender === g ? "bg-surface text-ink shadow-card" : "text-muted hover:text-ink"}`}
+            >
+              {t(g === "female" ? "tts.female" : "tts.male", lang)}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div id="tts-voices" role="radiogroup" aria-labelledby="tts-voice-label" className="mt-4 grid gap-3">
+        {VOICE_LIBRARY[gender].map((v) => {
+          const on = narrator === v.id;
+          const playing = previewing === v.id;
           return (
             <div
-              key={n.id}
-              className={`relative flex flex-col rounded-2xl border p-3 transition sm:p-4 ${on ? "border-brand bg-brand/5 ring-4 ring-brand/15" : "border-line-strong bg-canvas/50 hover:border-ink/40"}`}
+              key={v.id}
+              className={`flex items-center gap-3 rounded-2xl border p-3 transition sm:gap-4 sm:p-4 ${on ? "border-brand bg-brand/5 ring-4 ring-brand/15" : "border-line-strong bg-canvas/50 hover:border-ink/40"}`}
             >
               <button
                 type="button"
                 role="radio"
                 aria-checked={on}
                 disabled={!!active}
-                onClick={() => setNarrator(n.id)}
-                className="flex flex-1 items-start gap-2.5 rounded-xl text-left outline-none focus-visible:ring-4 focus-visible:ring-brand/25 disabled:cursor-default"
+                onClick={() => setNarrator(v.id)}
+                className="flex min-w-0 flex-1 items-center gap-3 rounded-xl text-left outline-none focus-visible:ring-4 focus-visible:ring-brand/25 disabled:cursor-default sm:gap-4"
               >
-                <span className={`mt-0.5 grid size-9 shrink-0 place-items-center rounded-full ${on ? "bg-brand-gradient text-white shadow-cta" : "bg-sunken text-muted"}`}>
-                  {on ? <CheckIcon size={18} /> : <UserIcon size={18} />}
+                <span className={`grid size-11 shrink-0 place-items-center rounded-full text-[15px] font-semibold ${on ? "bg-brand-gradient text-white shadow-cta" : "bg-sunken text-ink-2"}`}>
+                  {on ? <CheckIcon size={19} /> : v.name[0]}
                 </span>
                 <span className="min-w-0">
-                  <span className="block text-[16px] font-semibold text-ink">{t(n.label, lang)}</span>
-                  <span className="mt-0.5 block text-[13px] leading-snug text-muted">{t(n.hint, lang)}</span>
+                  <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                    <span className="text-[16px] font-semibold text-ink">{v.name}</span>
+                    <span
+                      title={fill(t("tts.rankTip", lang), { n: v.rank })}
+                      className={`rounded-full px-2.5 py-0.5 text-[12px] font-semibold tracking-wide ${v.rank === 1 ? "bg-brand/10 text-brand-ink" : "bg-sunken text-muted"}`}
+                    >
+                      {fill(t("tts.top", lang), { n: v.rank })}
+                    </span>
+                  </span>
+                  <span className="mt-1 block text-[14px] leading-snug text-muted">{v.character[lang]}</span>
                 </span>
               </button>
               <button
                 type="button"
-                onClick={() => togglePreview(n.id, n.preview)}
-                aria-label={`${playing ? t("tts.previewStop", lang) : t("tts.preview", lang)}: ${t(n.label, lang)}`}
-                className="mt-3 inline-flex h-11 items-center justify-center gap-2 rounded-full border border-line-strong text-[14px] font-medium text-ink-2 transition hover:border-ink/40 hover:text-ink"
+                onClick={() => togglePreview(v.id, `/voices/${v.id}.mp3`)}
+                aria-label={`${playing ? t("tts.previewStop", lang) : t("tts.preview", lang)}: ${v.name}`}
+                aria-pressed={playing}
+                className="grid size-11 shrink-0 place-items-center rounded-full border border-line-strong text-ink-2 transition hover:border-ink/40 hover:text-ink sm:size-auto sm:h-11 sm:w-auto sm:gap-2 sm:px-4"
               >
-                {playing ? <PauseIcon size={16} /> : <PlayIcon size={16} />}
-                {playing ? t("tts.previewStop", lang) : t("tts.preview", lang)}
+                <span className="inline-flex items-center gap-2 text-[14px] font-medium">
+                  {playing ? <PauseIcon size={16} /> : <PlayIcon size={16} />}
+                  <span className="hidden sm:inline">{playing ? t("tts.previewStop", lang) : t("tts.preview", lang)}</span>
+                </span>
               </button>
             </div>
           );
         })}
       </div>
+      <p className="mt-3 px-1 text-[13px] leading-relaxed text-muted">{t("tts.rankNote", lang)}</p>
 
       {/* The one button */}
       {error && (

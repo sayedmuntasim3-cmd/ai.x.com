@@ -127,8 +127,41 @@ export function expressiveRead(narrator, job) {
   });
 }
 
+/**
+ * The voice library's other six voices (18 Dec 2026, docs/VOICE_SYSTEM.md "The voice library"): designed split
+ * Kokoro styles like f1 and narrator-2, each measured on the same 60 seconds (Whisper word error rate, pitch
+ * movement, pace, peak, loudness) and chosen so the four voices of a gender differ clearly in character
+ * (timbre distance between any two at least 3.0 where a near-copy measured 1.6). Not stock voices; no imitation of
+ * any real person or company voice. The candidates that did not make it stay in voice-candidates.mjs.
+ * @param {string} id @param {string} name @param {readonly (readonly [string, number])[]} voice @param {readonly (readonly [string, number])[]} prosody @param {number} speedScale
+ */
+const designed = (id, name, voice, prosody, speedScale = 0.92) =>
+  Object.freeze({ id, name, engine: ZUPONA_NARRATOR.engine, license: ZUPONA_NARRATOR.license, versions: ZUPONA_NARRATOR.versions, phonemes: ZUPONA_NARRATOR.phonemes, voice: Object.freeze(voice), prosody: Object.freeze(prosody), speedScale, files: ZUPONA_NARRATOR.files });
+
+/** Female, low and rich: the dramatic read (candidate female-C). */
+export const ZUPONA_NARRATOR_F2 = designed("zupona-narrator-f2", "Zupona Narrator (female, dramatic)", [["af_river", 0.3], ["af_kore", 0.4], ["af_aoede", 0.3]], [["af_kore", 0.5], ["af_heart", 0.5]]);
+/** Female, light and young: the storyteller (candidate female-A). */
+export const ZUPONA_NARRATOR_F3 = designed("zupona-narrator-f3", "Zupona Narrator (female, storyteller)", [["af_sky", 0.4], ["af_nova", 0.3], ["af_heart", 0.3]], [["af_nova", 0.5], ["af_heart", 0.5]]);
+/** Female, even and calm: the explainer (candidate female-B). */
+export const ZUPONA_NARRATOR_F4 = designed("zupona-narrator-f4", "Zupona Narrator (female, explainer)", [["af_alloy", 0.4], ["af_sarah", 0.3], ["af_jessica", 0.3]], [["af_sarah", 0.5], ["bf_emma", 0.5]]);
+/** Male, bright and friendly: the explainer (candidate male-N). */
+export const ZUPONA_NARRATOR_3 = designed("zupona-narrator-3", "Zupona Narrator (male, explainer)", [["am_eric", 0.5], ["am_liam", 0.3], ["am_puck", 0.2]], [["am_eric", 0.5], ["am_liam", 0.5]]);
+/** Male, deep but not heavy: the dramatic read (candidate male-D, rate 1.04 so the pace sits at 150 wpm). */
+export const ZUPONA_NARRATOR_4 = designed("zupona-narrator-4", "Zupona Narrator (male, dramatic)", [["am_puck", 0.35], ["am_adam", 0.35], ["am_michael", 0.3]], [["am_michael", 0.5], ["bm_lewis", 0.5]], 1.04);
+
 /** Every narrator the studio can voice a film with; the default male is zupona-narrator-2 (zupona-narrator-1 stays available). */
-export const NARRATORS = Object.freeze({ [ZUPONA_NARRATOR.id]: ZUPONA_NARRATOR, [ZUPONA_NARRATOR_F1.id]: ZUPONA_NARRATOR_F1, [ZUPONA_NARRATOR_2.id]: ZUPONA_NARRATOR_2 });
+export const NARRATORS = Object.freeze({
+  [ZUPONA_NARRATOR.id]: ZUPONA_NARRATOR,
+  [ZUPONA_NARRATOR_F1.id]: ZUPONA_NARRATOR_F1,
+  [ZUPONA_NARRATOR_2.id]: ZUPONA_NARRATOR_2,
+  [ZUPONA_NARRATOR_F2.id]: ZUPONA_NARRATOR_F2,
+  [ZUPONA_NARRATOR_F3.id]: ZUPONA_NARRATOR_F3,
+  [ZUPONA_NARRATOR_F4.id]: ZUPONA_NARRATOR_F4,
+  [ZUPONA_NARRATOR_3.id]: ZUPONA_NARRATOR_3,
+  [ZUPONA_NARRATOR_4.id]: ZUPONA_NARRATOR_4,
+});
+
+export { VOICE_LIBRARY } from "./voice-library.mjs";
 
 /**
  * A narrator by id; no id is the default (ZUPONA_NARRATOR_2); an unknown id is null, never a guess.

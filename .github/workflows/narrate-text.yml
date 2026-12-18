@@ -3,7 +3,7 @@ name: Narrate text
 # Text → Voice (the landing page's third mode): the Worker (POST /api/tts, worker/tts-api.mjs) keeps the pasted text
 # in R2 and starts this workflow with the id, the narrator and a ticket for that one id. The runner reads the text,
 # narrates it with the studio's own free narrator (Kokoro-82M through render/daily-voice.mjs: the same voice the
-# films use; female = zupona-narrator-f1 with its split timbre/prosody style), masters it to -16 LUFS as an MP3 and
+# films use; the 8 voices of the Voice page library, each a split timbre/prosody Kokoro style), masters it to -16 LUFS as an MP3 and
 # sends it back (PUT /api/tts/<id>/audio). The runner never holds a key, only the ticket. Free: no paid API.
 
 on:
@@ -20,9 +20,9 @@ on:
         description: "The Worker's ticket for this one voice (set by the Worker)"
         required: true
       narrator:
-        description: "zupona-narrator-f1 (female) or zupona-narrator-1 (male)"
+        description: "Any voice of the Voice page library: zupona-narrator-f1..f4 (female), zupona-narrator-1..4 (male); see engine/src/voice-library.mjs"
         required: true
-        default: "zupona-narrator-f1"
+        default: "zupona-narrator-f2"
 
 run-name: "Narrate text ${{ inputs.tts_id }}"
 
@@ -49,7 +49,7 @@ jobs:
           echo "::add-mask::$TTS_TICKET"
           [[ "$TTS_ID" =~ ^[0-9a-f-]{36}$ ]] || { echo "::error::Bad voice ID."; exit 1; }
           [[ "$SITE" =~ ^https://[A-Za-z0-9.-]+$ ]] || { echo "::error::Bad site."; exit 1; }
-          [[ "$NARRATOR" =~ ^zupona-narrator-(1|f1)$ ]] || { echo "::error::Bad narrator."; exit 1; }
+          [[ "$NARRATOR" =~ ^zupona-narrator-(f?[1-4])$ ]] || { echo "::error::Bad narrator."; exit 1; }
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:

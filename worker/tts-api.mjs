@@ -5,7 +5,7 @@
  * and sends the MP3 back. Free only: the narrator is Kokoro-82M on a GitHub runner.
  *
  * Routes (all under /api/tts; the owner calls them with the same studio key as /api/voice):
- *   POST /api/tts            { text, narrator } -> { id, status }   (Bearer STUDIO_TOKEN)   narrator: zupona-narrator-f1 | zupona-narrator-1
+ *   POST /api/tts            { text, narrator } -> { id, status }   (Bearer STUDIO_TOKEN)   narrator: any id of the voice library (engine/src/voice-library.mjs: zupona-narrator-f1..f4, 1..4)
  *   GET  /api/tts/:id        state: { status: queued|running|done|failed, message, seconds, words }   (Bearer STUDIO_TOKEN)
  *   GET  /api/tts/:id/audio  the finished MP3   (Bearer STUDIO_TOKEN)
  *   GET  /api/tts/:id/text   the text, for the runner   (ticket)
@@ -17,10 +17,13 @@
  */
 import { msg } from "../engine/src/messages.mjs";
 import { NARRATORS } from "../engine/src/narrator.mjs";
+import { VOICE_LIBRARY } from "../engine/src/voice-library.mjs";
 import { checkTicket, dispatchWorkflow, makeTicket } from "./voice-api.mjs";
 
 /** Most words one voice takes (a 40-minute read; 3,500 words is the longest the owner asked for). */
 export const TTS_MAX_WORDS = 6000;
+/** The voices the Voice page offers (the library); any other narrator id is refused. */
+const VOICE_LIBRARY_IDS = new Set([...VOICE_LIBRARY.female, ...VOICE_LIBRARY.male].map((v) => v.id));
 /** A text is read at 2.4 words a second (the page's estimate). */
 export const WORDS_PER_SECOND = 2.4;
 /** A voice machine that has not answered in this long has failed. */
@@ -56,7 +59,7 @@ export function checkTtsRequest(body) {
   if (!words) return { ok: false, error: msg("tts.noText") };
   if (words > TTS_MAX_WORDS) return { ok: false, error: msg("tts.tooLong", { words: String(words), max: String(TTS_MAX_WORDS) }) };
   const narrator = String(body?.narrator ?? "");
-  if (!Object.hasOwn(NARRATORS, narrator)) return { ok: false, error: msg("tts.badNarrator") };
+  if (!VOICE_LIBRARY_IDS.has(narrator) || !Object.hasOwn(NARRATORS, narrator)) return { ok: false, error: msg("tts.badNarrator") };
   return { ok: true, text, narrator, words };
 }
 
