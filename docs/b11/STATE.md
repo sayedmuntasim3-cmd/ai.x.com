@@ -26,10 +26,11 @@ last checkpoint. Nothing is redone, nothing is forgotten. Target: 10/10 on every
 | W1 | Launch film (Teton Dam) | claude/b11-launch-film | STARTED | - |
 | W2 | Sound to 9 | claude/b11-sound | PR #500 open; round 2: voice-clarity margin 6.0 LU -> 12 | docs/b11/W2.md |
 | W3 | Finish / quality-gate blockers | claude/b11-gate | PR #498 open; unfilled/2s black/logo OPEN until W1 film | docs/b11/W3.md |
-| W4 | Motion and grade to 9 | claude/b11-motion-grade | STARTED | - |
+| W4 | Motion and grade to 9 | claude/b11-motion-grade | PR #501 open; real-film measure pending | docs/b11/W4.md |
 | W5 | Packaging, safety, Shorts | claude/b11-launch-kit | PR #497 open, CI running; real-film check pending | docs/b11/W5.md |
 
 ## Boss log (newest first)
+- 18 Dec: W4 reported: PR #501. Stills >4.2 s split into beats with new moves (longest 6.0 -> 3.8 s, synthetic list), narration energy drives move speed, one vignette+grain finish on all graded pictures (colour untouched). OPEN: parallax share (CI cost), subjectBox not fed, gate maxStillSeconds still 6 s.
 - 18 Dec: W2 reported: PR #500. LRA 2.2 -> 3.5 LU (325 s proof voice), -14 LUFS kept, music bed every act (fillActBeds), held silences 0.6-1.2 s, risers into number reveals. OPEN: voice-clarity margin 6.0 LU vs gate 12 (fails before too). Sent W2 back for round 2 on it. Reconcile with #489 fillSoundGaps at merge.
 - 18 Dec: W3 reported: PR #498. Fixed: beam-flash glitch, night flicker, archive colour cast (detector), card word cap, card template repeat/run. OPEN: unfilled shots, 2 s black, logo (need W1 film's gate log). samePicture + relevance -> pictures owner. NEXT: re-check those 3 on W1's render.
 - 18 Dec: W5 reported: PR #497 (licence flags, 60-90 s chapters, how/why/gap titles, 45-58 s Shorts). Not measured on a film yet; local/ tests fail locally (missing SDK), CI must confirm. NEXT: when W1's film is done, read its upload-kit.md LICENCE FLAGS.
