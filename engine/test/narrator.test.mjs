@@ -75,9 +75,10 @@ test("the studio's own female narrator: a designed split blend (timbre and proso
   // A designed voice: more than one style in each half, so it is no stock voice.
   assert.ok(ZUPONA_NARRATOR_F1.voice.length > 1 && ZUPONA_NARRATOR_F1.prosody.length > 1);
   assert.deepEqual(ZUPONA_NARRATOR_F1.files, ZUPONA_NARRATOR.files, "same model files: no second system");
-  assert.deepEqual(Object.keys(NARRATORS), ["zupona-narrator-1", "zupona-narrator-f1"]);
-  assert.equal(getNarrator(undefined), ZUPONA_NARRATOR);
-  assert.equal(getNarrator(""), ZUPONA_NARRATOR);
+  assert.deepEqual(Object.keys(NARRATORS), ["zupona-narrator-1", "zupona-narrator-f1", "zupona-narrator-2"]);
+  assert.equal(getNarrator(undefined), NARRATORS["zupona-narrator-2"], "the young male is the default male");
+  assert.equal(getNarrator(""), NARRATORS["zupona-narrator-2"]);
+  assert.equal(getNarrator("zupona-narrator-1"), ZUPONA_NARRATOR, "the old male stays available");
   assert.equal(getNarrator("zupona-narrator-f1"), ZUPONA_NARRATOR_F1);
   assert.equal(getNarrator("af_heart"), null);
   assert.equal(getNarrator("__proto__"), null);
