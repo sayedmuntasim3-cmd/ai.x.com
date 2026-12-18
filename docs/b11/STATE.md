@@ -30,6 +30,7 @@ last checkpoint. Nothing is redone, nothing is forgotten. Target: 10/10 on every
 | W5 | Packaging, safety, Shorts | claude/b11-launch-kit | PR #497 open, CI running; real-film check pending | docs/b11/W5.md |
 
 ## Boss log (newest first)
+- 18 Dec: W1: Teton voice TTS 4a9b128f done, 1338.3 s (22.3 min), film record e4e0e0d4. Worker dispatches only on main (worker/voice-api.mjs:483), so the AFTER run needs integration merged to main. Merged main into integration (incl. #489 retention: fillSoundGaps + W2 revealRisers coexist), tests: engine all pass, same 15 local/worker SDK-missing fails. NEXT: PR integration->main, CI green, merge, then POST /api/voice/e4e0e0d4-6ea4-4842-ab36-4dc7059d8b33/retry = AFTER run.
 - 18 Dec: #500 merged into integration (CI green). All 4 fix PRs now in integration. W1 told: start AFTER run on claude/b11-integration now, same voice, parallel to baseline.
 - 18 Dec: W2 round 2: clarity 6.0 -> 15.7 LU (gate 12), LRA 4.1, -14.1 LUFS, -1.5 dBTP (325 s proof). Clarity now read against the ridden voice (accepted: the ride is voice). W1 baseline film run 50332059096 on main = the BEFORE reading; AFTER = re-render on integration once #500 is in.
 - 18 Dec (after 15:00 UTC limit reset): merged into integration: #497 (W5), W3 gate (#498) and W4 motion (#501) by local merge (only WORK-LOG conflicts, both kept). #500 (W2) CI platform failure -> W2 to fix in round 2. W1 and W2 resumed from checkpoints (W1: TTS 4a9b128f..., W2: round 2 clarity).
