@@ -60,6 +60,7 @@ function args(argv) {
     else if (a === "--minutes") o.minutes = Number(argv[++i]);
     else if (a === "--no-download") o.download = false;
     else if (a === "--no-upload") o.upload = false;
+    else if (a === "--no-owner-library") o.ownerLibrary = false;
     else if (a === "--no-report") o.reports = false;
     else if (a === "--help" || a === "-h") o.help = true;
   }
@@ -1218,7 +1219,10 @@ async function buildOne(o, topic) {
   }
   await step("stock", harvestStock(topic, o, stats));
   // The owner's own Drive library (engine/data/owner-library.json): a folder that is not shared logs one line and is skipped.
-  await step("owner-library", harvestOwnerLibrary(topic, o, stats).catch((e) => { stats.errors.push(`owner library: ${e?.message ?? e}`); return []; }));
+  // The in-film refresh skips it (--no-owner-library): downloading and scoring the Drive folder took the whole 12 min of the Jeddah refresh
+  // (run 50341661189), so no picture was ever downloaded or uploaded. The nightly build keeps it.
+  if (o.ownerLibrary !== false) await step("owner-library", harvestOwnerLibrary(topic, o, stats).catch((e) => { stats.errors.push(`owner library: ${e?.message ?? e}`); return []; }));
+  else console.log("  owner-library: skipped for this build");
   // The topic's own official report (BIG-10 Part 1), resolved from the agency's landing page, plus any --report.pdf.
   const catalog = o.reports ? REPORT_CATALOG[topic.id] ?? [] : [];
   for (const entry of [...o.report.map((url) => ({ title: "", page: url })), ...catalog]) {
