@@ -96,7 +96,8 @@ import { scoreFilm, filmScoreMarkdown } from "../engine/src/film-score.mjs";
 import { applyHolding, holdMarkdown } from "../engine/src/holding.mjs";
 import { holdingCurve, holdingVerdict } from "../engine/src/retention-proxy.mjs";
 import { echoDisasterPicture, planRetentionBeats, minuteRetentionReport, longformReport } from "../engine/src/retention-planner.mjs";
-import { checkLoops, formatLedger, identifyLoops } from "../engine/src/open-loops.mjs";
+import { checkLoops, formatLedger } from "../engine/src/open-loops.mjs";
+import { filmLoops } from "../engine/src/curiosity.mjs";
 import { ATTENTION, attentionCurve } from "../engine/src/retention-proxy.mjs";
 import { syncAudit, syncFindings } from "../engine/src/sync-audit.mjs";
 import { seenSyncRun } from "./seen-sync.mjs";
@@ -987,7 +988,7 @@ export async function pictures(o) {
   if (!resume?.shots) {
     const craft = Object.fromEntries(Object.entries(doctrine.targets ?? {}).map(([k, v]) => [k, /** @type {any} */ (v)?.value ?? v]));
     const chapters = /** @type {{ at: number, title: string }[]} */ (crew?.packaging?.kit?.chapters ?? []).filter((c) => Number.isFinite(Number(c?.at)));
-    hold = applyHolding({ shots: plan.shots, scenes: u.scenes, promise: crew?.packaging?.title ?? o.topic ?? "", chapters, targets: craft, durationSeconds: totalSeconds, topic: o.topic });
+    hold = applyHolding({ shots: plan.shots, scenes: u.scenes, promise: crew?.packaging?.title ?? o.topic ?? "", chapters, targets: craft, durationSeconds: totalSeconds, topic: o.topic, planted: !process.env.ZUPONA_NO_PLANTED_QUESTIONS });
     if (hold.changes.length) plan.shots = hold.shots;
     // W6: the first spoken "fell"/"dead" in the hook never lands on a page of plans (engine/src/retention-planner.mjs).
     {
@@ -1040,7 +1041,7 @@ export async function pictures(o) {
   // The loop ledger (engine/src/open-loops.mjs): every question or stake the voice opens and where it is paid; the shot
   // plan already put the open ones on screen as question cards. open-loops.md is the human record of it.
   {
-    const loops = identifyLoops(u.scenes);
+    const loops = filmLoops(u.scenes, { duration: totalSeconds, planted: !process.env.ZUPONA_NO_PLANTED_QUESTIONS });
     await writeFile(join(o.out, "open-loops.json"), JSON.stringify({ ...checkLoops(loops), loops }, null, 1));
     await writeFile(join(o.out, "open-loops.md"), formatLedger(loops) + "\n");
     // The sync auditor (BIG-5 part 3, engine/src/sync-audit.mjs): every cut, number card and sound cue measured
@@ -1094,14 +1095,14 @@ export async function pictures(o) {
       shots: plan.shots,
       words: u.scenes.flatMap((/** @type {any} */ s) => s.words ?? []),
       sfx: [],
-      openLoops: loops.map((/** @type {any} */ l) => ({ time: Number(l?.time ?? l?.at ?? 0) })),
+      openLoops: loops.map((/** @type {any} */ l) => ({ time: Number(l?.openedAt ?? l?.time ?? l?.at ?? 0) })),
     });
     const _ar = attentionRules({
       duration: plan.shots.reduce((m, /** @type {any} */ x) => Math.max(m, Number(x.end) || 0), 0),
       shots: plan.shots,
       words: u.scenes.flatMap((/** @type {any} */ s) => s.words ?? []),
       sfx: [],
-      openLoops: loops.map((/** @type {any} */ l) => ({ time: Number(l?.time ?? l?.at ?? 0) })),
+      openLoops: loops.map((/** @type {any} */ l) => ({ time: Number(l?.openedAt ?? l?.time ?? l?.at ?? 0) })),
     });
     await writeFile(join(o.out, "attention-rules.json"), JSON.stringify({ windows: _aw.windows, totalScore: _aw.totalScore, avgScore: _aw.avgScore, rules: _ar, failures: _ar.failures }, null, 1));
     if (crew && _ar.failures.length) {
@@ -1112,7 +1113,7 @@ export async function pictures(o) {
     {
       const _dur = plan.shots.reduce((m, /** @type {any} */ x) => Math.max(m, Number(x.end) || 0), 0);
       const _rec = filmRecipe();
-      const _dev = recipeDeviations(recipeMeasures({ shots: plan.shots, narration: u.scenes.flatMap((/** @type {any} */ s) => s.words ?? []), durationSeconds: _dur, reveals: (u.structure?.reveals ?? []).map(Number).filter(Number.isFinite), openLoops: loops.map((/** @type {any} */ l) => Number(l?.time ?? l?.at ?? 0)) }), _rec);
+      const _dev = recipeDeviations(recipeMeasures({ shots: plan.shots, narration: u.scenes.flatMap((/** @type {any} */ s) => s.words ?? []), durationSeconds: _dur, reveals: (u.structure?.reveals ?? []).map(Number).filter(Number.isFinite), openLoops: loops.map((/** @type {any} */ l) => Number(l?.openedAt ?? l?.time ?? l?.at ?? 0)) }), _rec);
       await writeFile(join(o.out, "recipe-deviations.json"), JSON.stringify({ recipe: recipeRows(_rec), ..._dev }, null, 1));
       planMessages.push(msg("voice.recipe", { known: _dev.known, off: _dev.off, films: _rec.films, hookFilms: _rec.hookFilms }));
       if (crew) crew.shotFindings = [...(crew.shotFindings ?? []), ..._dev.rows.filter((r) => r.route).map((r) => ({ code: "recipe.deviation", severity: "warn", note: `${r.id} is ${r.value} ${r.unit}, the winners' recipe wants ${r.lo ?? "up"}${r.hi !== null ? ` to ${r.hi}` : "+"} (${r.source})` }))];

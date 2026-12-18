@@ -26,7 +26,7 @@
  * Pure: no disk, no network, no brain. A rule whose material is missing does nothing and says so; nothing is
  * invented, and no face is ever made up (pictures come only from the subjects the plan already found).
  */
-import { identifyLoops } from "./open-loops.mjs";
+import { filmLoops } from "./curiosity.mjs";
 import { DESIGNED_TYPES } from "./shot-plan.mjs";
 
 /** The house floor for each holding rule. A measured target never loosens one: the stricter of the two runs. */
@@ -186,7 +186,7 @@ export function longestWithoutRehook(events, duration) {
 /**
  * Apply the holding rules to a plan. Returns the new shot list (the same scenes and words, pictures added or
  * retyped inside their own time), what each rule did, and the loops, for the curve and the film page.
- * @param {{ shots: any[], scenes: any[], markdown?: string, promise?: string, chapters?: { at: number, title: string }[], durationSeconds?: number, targets?: Record<string, any>, topic?: string }} o
+ * @param {{ shots: any[], scenes: any[], markdown?: string, promise?: string, chapters?: { at: number, title: string }[], durationSeconds?: number, targets?: Record<string, any>, topic?: string, planted?: boolean }} o
  */
 export function applyHolding(o) {
   const t = holdTargets(o.targets ?? {});
@@ -235,8 +235,9 @@ export function applyHolding(o) {
     }
   }
 
-  // 3. A visible marker for every open loop the narration opens (the shot plan's own cards count).
-  const loops = identifyLoops(scenes);
+  // 3. A visible marker for every open loop: the ones the narration opens, and the questions the curiosity engine
+  // plants before the film's own answers (engine/src/curiosity.mjs). The shot plan's own cards count.
+  const loops = filmLoops(scenes, { duration, planted: o.planted !== false });
   for (const loop of loops) {
     if (duration > 0 && loop.openedAt > duration - t.endScreenSeconds) continue; // the end-screen area stays clear
     const marked = shots.some((s) => Math.abs(s.start - loop.openedAt) <= t.loopMarkerWindow && CARD_TYPES.includes(s.type));

@@ -46,7 +46,7 @@ on:
         description: "Picture size"
         default: "1920x1080"
       selftest:
-        description: 'Self-test: "yes" makes a short spoken sample here and sends nothing to the studio'
+        description: 'Self-test: "yes" makes a short spoken sample here and sends nothing to the studio ("dam": a dam-disaster sample; "dam-noq": the same with no planted questions, for an A/B)'
         default: ""
       swaps:
         description: 'My films: {"swaps":[{"shotId":"SC0003-2","pick":{...}}]} — only the parts holding those shots are rendered again'
@@ -103,7 +103,8 @@ jobs:
       # Task A2: every Node process in this film writes V8 coverage, so this film's own artifact can say which
       # modules really ran (local/coverage-report.mjs). The folder is read into run/coverage.md, then deleted.
       NODE_V8_COVERAGE: ${{ github.workspace }}/.v8cov
-      VOICE_SELFTEST: ${{ inputs.selftest == 'yes' && '1' || '' }}
+      VOICE_SELFTEST: ${{ inputs.selftest != '' && '1' || '' }}
+      SELFTEST_SCRIPT: ${{ inputs.selftest }}
     steps:
       - name: Check the inputs
         timeout-minutes: 30
@@ -178,6 +179,13 @@ jobs:
           echo intake > .stage
           if [ -n "$VOICE_SELFTEST" ]; then
             # A short spoken sample made here (espeak-ng), so the whole film path runs without a studio recording.
+            if [[ "$SELFTEST_SCRIPT" = dam* ]]; then
+              # A disaster sample with a warning, a failure, a toll, a cause and an aftermath, so the curiosity engine
+              # (engine/src/curiosity.mjs) has the film's own answers to ask about; "dam-noq" turns planting off (A/B).
+              [ "$SELFTEST_SCRIPT" = dam-noq ] && echo "ZUPONA_NO_PLANTED_QUESTIONS=1" >> "$GITHUB_ENV"
+              espeak-ng -v en-us -s 140 -w "in.$EXT" "In 1926 the city of Los Angeles finished a tall concrete dam in San Francisquito Canyon, north of the city. Its reservoir held twelve billion gallons of water above a valley of ranches and small towns. William Mulholland, the city's famous chief engineer, had chosen the site himself. As the reservoir filled, new cracks and leaks appeared in the dam and the rock beside it. On the morning of March twelfth, 1928, the dam keeper reported muddy water running from the west side. Mulholland came to look, and he declared the dam safe. Just before midnight, the dam gave way. A wall of water more than a hundred feet high raced fifty miles to the sea. At least four hundred and thirty one people died. Investigators found the cause in the ground itself: the rock under the east side was an ancient landslide, and the rock on the west softened when it got wet. Mulholland told the inquest that he alone was to blame. Since then, California has required state engineers and geologists to approve every dam site, and the broken pieces of the dam still lie in the canyon."
+              exit 0
+            fi
             espeak-ng -v en-us -s 140 -w "in.$EXT" "Lighthouses have guarded dangerous coasts for more than two thousand years. The first great one stood at Alexandria in Egypt, a tower of stone with a fire burning at its top. Sailors far out at sea could see its glow at night and smoke by day. Later towers were built of brick and iron, and their keepers climbed hundreds of steps each evening to light the lamps. In the nineteenth century, a French engineer named Augustin Fresnel designed a lens of glass rings that bent the light into a single strong beam. A lamp that once reached a few miles could now be seen from twenty miles away. Keepers lived lonely lives on rocks and islands, cleaning the glass, winding the clockwork that turned the light, and writing every storm into their logbooks. Today most lighthouses run on their own, with electric lamps and sensors, and satellites guide the ships. Yet the old towers still stand on cliffs and harbours around the world, white and red against the sea, reminding us how people once kept each other safe in the dark."
             exit 0
           fi
@@ -574,7 +582,8 @@ jobs:
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
       TOPIC: ${{ inputs.topic }}
       RENDER_RESULT: ${{ needs.render.result }}
-      VOICE_SELFTEST: ${{ inputs.selftest == 'yes' && '1' || '' }}
+      VOICE_SELFTEST: ${{ inputs.selftest != '' && '1' || '' }}
+      SELFTEST_SCRIPT: ${{ inputs.selftest }}
     steps:
       - run: echo "::add-mask::$VOICE_TICKET"
       - uses: actions/checkout@v4
