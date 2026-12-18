@@ -18,6 +18,8 @@ export const MIN_PICTURES = 40;
 const FRESH_MS = 24 * 3600 * 1000;
 /** The in-film refresh never holds a film more than this: run 48519607505 spent 63 min here. The nightly bank-build does the full harvest. */
 export const MAX_REFRESH_MS = 5 * 60 * 1000;
+/** A film with NO bank at all (a subject nobody curated) may wait longer: Jeddah Tower run 50332736850 spent the whole 5 min searching (22 Commons candidates, slow LOC) and was stopped before any picture was downloaded or uploaded, so the bank stayed empty. The film runs for hours; 12 min once is cheap. */
+export const MAX_FIRST_BANK_MS = 12 * 60 * 1000;
 
 /** @param {string} base */
 async function readIndex(base) {
@@ -81,7 +83,7 @@ export async function ensureTopicBank(o) {
   const up = token ? [] : ["--no-upload"];
   if (!token) log("bank: no identity token here; harvesting without upload (the film reads it from this run)");
   log(`bank: ${seed.id} has ${before} pictures, harvesting (gate ${min})`);
-  await harvest(["--seed-file", seedFile, "--topic", seed.id, "--limit", "400", "--minutes", "4", "--base", base, "--out", join(dir, "banks"), ...up], env);
+  await harvest(["--seed-file", seedFile, "--topic", seed.id, "--limit", "400", "--minutes", before === 0 ? "9" : "4", "--base", base, "--out", join(dir, "banks"), ...up], env, before === 0 ? MAX_FIRST_BANK_MS : MAX_REFRESH_MS);
   let after = count(topicForQuery(await readIndex(base), seed.id) ?? topicForQuery(await readIndex(base), named || seed.title));
   if (after < min) log(`bank: only ${after} pictures, under the gate ${min}: the nightly bank-build harvests wider (the film does not wait)`);
   log(`bank: ${seed.id} ${before} -> ${after} pictures; gate ${after >= min ? "passed" : "NOT passed"} (${min})`);
