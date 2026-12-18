@@ -1,0 +1,38 @@
+# BOSS 11 state (the one file to read after any stop)
+
+Owner's order (18 Dec 2026): work must survive a usage-limit stop. When the owner says "continue" to the Boss,
+the Boss reads THIS file, then each worker's checkpoint file, and restarts every unfinished worker from its
+last checkpoint. Nothing is redone, nothing is forgotten. Target: 10/10 on every scorecard dimension
+(launch floor: avg 8+, none below 7). Brief: the BOSS 11 start file (copied in `docs/b11/BRIEF.md`).
+
+## Resume protocol (Boss)
+1. `git fetch origin -q`; read `origin/claude/b11-integration:docs/b11/STATE.md` (this file).
+2. For each worker row below that is not DONE: read `origin/<branch>:docs/b11/W<n>.md` (its checkpoint).
+3. Re-spawn the worker (background, own worktree) with: the brief section, its branch, and
+   "read your checkpoint, continue from NEXT; do not redo DONE steps".
+4. A GitHub Actions run keeps running even while we are stopped: check it by run ID from the checkpoint, never start a duplicate.
+
+## Rules every worker follows (the checkpoint rule)
+- Own branch `claude/b11-<name>`, from `origin/claude/b11-integration`. Never touch another owner's branch.
+- Checkpoint file `docs/b11/W<n>.md` on its own branch, sections: DONE (with proof), DOING, NEXT, RUN IDs, NOTES.
+- After EVERY finished step (and before any long run): update the checkpoint, commit, `git push -u origin <branch>`.
+  Unpushed work is lost work.
+- Any started Actions run: write its run ID in the checkpoint BEFORE waiting on it.
+- Findings for other owners: one line in `docs/WORK-LOG.md` on your branch.
+
+## Workers
+| W | Name | Branch | Status | Last checkpoint |
+|---|------|--------|--------|-----------------|
+| W1 | Launch film (Teton Dam) | claude/b11-launch-film | STARTED | - |
+| W2 | Sound to 9 | claude/b11-sound | STARTED | - |
+| W3 | Finish / quality-gate blockers | claude/b11-gate | STARTED | - |
+| W4 | Motion and grade to 9 | claude/b11-motion-grade | STARTED | - |
+| W5 | Packaging, safety, Shorts | claude/b11-launch-kit | STARTED | - |
+
+## Boss log (newest first)
+- 18 Dec: integration branch made from main 53c65df8; state file written; 5 workers started.
+
+## Scorecard history (launch film)
+| Run | thumb | title | hook | retention | script | pictures | anim | motion | grade | sound | sync | safety | pack | avg |
+|-----|-------|-------|------|-----------|--------|----------|------|--------|-------|-------|------|--------|------|-----|
+| main 49866534126 (earlier) | 3 | 10 | 5 | 2 | 8 | 0 | 0 | 7.6 | 9 | 8.4 | 10 | 9 | 8 | - |

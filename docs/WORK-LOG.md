@@ -2,6 +2,9 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+## 2026-12-18 · BOSS 11 · claude/b11-integration
+- BOSS 11 started: 5 workstreams (launch film, sound, gate, motion/grade, launch kit). Resume state: docs/b11/STATE.md.
+
 ## 2026-12-18 · BOSS 10 · claude/keen-cori-yq7syc
 - **Owner's order (via BOSS 9, confirmed by the owner):** one area at a time, finished and measured on a real film,
   merged, then the next. Order: 1 mechanism/animation, 2 motion, 3 thumbnails, 4 a full 23-min film, then sound, banks, speed.
