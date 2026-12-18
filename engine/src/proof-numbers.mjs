@@ -45,9 +45,11 @@ export function proofNumbers(f) {
   const add = (/** @type {keyof typeof OWNERS} */ id, /** @type {number | null} */ value, /** @type {string} */ target, /** @type {boolean | null} */ ok, /** @type {string} */ reason) =>
     numbers.push({ id, value, target, ok: value === null ? null : ok, owner: OWNERS[id], reason: value === null ? `not measured: ${reason}` : reason });
   if (pics.length) {
-    const distinct = new Set(pics.map((v) => v.url)).size;
-    const share = Math.round((distinct / pics.length) * 1000) / 1000;
-    add("distinctPictures", share, `>= ${t.distinctShare}`, share >= t.distinctShare, `${distinct} distinct pictures over ${pics.length} picture shots`);
+    // The beats of one shot ("SC0002-1.2" of "SC0002-1": camera moves on the same take) count as that one shot.
+    const shots = [...new Map(pics.map((v, i) => [v.id == null ? i : `${String(v.id).replace(/\.\d+$/, "")}|${v.url}`, v])).values()];
+    const distinct = new Set(shots.map((v) => v.url)).size;
+    const share = Math.round((distinct / shots.length) * 1000) / 1000;
+    add("distinctPictures", share, `>= ${t.distinctShare}`, share >= t.distinctShare, `${distinct} distinct pictures over ${shots.length} picture shots`);
   } else add("distinctPictures", null, `>= ${t.distinctShare}`, null, "the timeline has no picture shots");
   if (typeof f.match?.share === "number") add("namesSubject", f.match.share, `>= ${t.namesShare}%`, f.match.share >= t.namesShare, `${f.match.matched} of ${f.match.shots} shots show their words`);
   else add("namesSubject", null, `>= ${t.namesShare}%`, null, "no run/match-score.json");

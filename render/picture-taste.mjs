@@ -230,6 +230,9 @@ export function repeatedPictures(items, bits = SAME_PICTURE_BITS) {
     for (let j = i + 1; j < items.length; j += 1) {
       const b = items[j];
       if (!b.hash || b.held) continue;
+      // The beats of one shot ("SC0002-1", "SC0002-1.2", "SC0002-1.3": pacing.mjs and film-faults.mjs split a long shot
+      // into camera moves on the same take) are one picture on screen, not a repeat (test film 10, 18 Dec).
+      if (String(a.id).replace(/\.\d+$/, "") === String(b.id).replace(/\.\d+$/, "")) continue;
       const d = hamming(a.hash, b.hash);
       if (d <= bits) out.push({ a: a.id, b: b.id, bits: d, consecutive: j === i + 1 });
     }

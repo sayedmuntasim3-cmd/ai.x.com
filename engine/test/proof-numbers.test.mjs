@@ -46,3 +46,10 @@ test("box 12: a number the run did not write is not measured and never a pass", 
   assert.equal(p.misses.length, 0);
   assert.ok(p.numbers.every((n) => n.ok === null && /^not measured/.test(n.reason)));
 });
+
+test("the beats of one shot (SC0002-1, SC0002-1.2) are one picture shot, not a repeat", () => {
+  const video = [{ id: "SC0002-1", url: "https://p/a.jpg" }, { id: "SC0002-1.2", url: "https://p/a.jpg" }, { id: "SC0003-1", url: "https://p/b.jpg" }, { id: "SC0004-1", url: "https://p/a.jpg" }]
+    .map((v, i) => ({ ...v, start: i * 3 }));
+  const by = Object.fromEntries(proofNumbers({ video }).numbers.map((n) => [n.id, n]));
+  assert.equal(by.distinctPictures.value, 0.667, "3 shots, 2 distinct pictures");
+});

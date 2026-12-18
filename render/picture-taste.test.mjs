@@ -92,6 +92,12 @@ test("a picture used twice in a film is a repeat; a held shot is not", () => {
   assert.equal(repeatedPictures([{ id: "a", hash: h1 }, { id: "b", hash: h1 }])[0].consecutive, true);
 });
 
+test("the beats of one shot share its picture and are not a repeat", () => {
+  const h1 = dHash(texture(7), W, H);
+  assert.deepEqual(repeatedPictures([{ id: "SC0002-1", hash: h1 }, { id: "SC0002-1.2", hash: h1 }, { id: "SC0002-1.3", hash: h1 }]), []);
+  assert.equal(repeatedPictures([{ id: "SC0002-1", hash: h1 }, { id: "SC0003-1", hash: h1 }]).length, 1);
+});
+
 /** Frames of a moving picture with a static high-contrast logo in one corner. */
 function clip(logoAt) {
   return [1, 2, 3, 4].map((seed) => {
