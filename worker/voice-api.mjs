@@ -893,6 +893,10 @@ export async function handleVoice(request, env, url, deps = {}) {
     const st = statusOf(rec);
     if (st !== "failed" && st !== "draft") return json({ error: "Only a stopped film or a draft can be started again." }, 409);
     rec.retries = (rec.retries ?? 0) + 1;
+    // A retry is a whole new film. A re-make (stored swaps) joins its new parts onto the old film, and the retry has just
+    // dropped that film: the join could only fetch a 404 (Jeddah run 50351545562, render / join: curl 22). The edit pack
+    // keeps every swap already applied, so nothing the owner chose is lost.
+    delete rec.swaps;
     delete rec.film;
     delete rec.report;
     delete rec.delivery;
