@@ -243,7 +243,7 @@ export function TextVoicePanel({ onUseVoice }: { onUseVoice: (v: TtsVoice) => vo
   const showFailed = job && job.status === "failed";
 
   return (
-    <div id="panel-tts" role="tabpanel" aria-labelledby="tab-tts" className="mt-4 sm:mt-6">
+    <div id="panel-tts">
       <KeyDialog open={dialog.open} error={dialog.error} onSubmit={answer} onCancel={() => answer("")} />
 
       {/* 1. The script */}

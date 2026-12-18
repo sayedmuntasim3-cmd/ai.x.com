@@ -113,7 +113,7 @@ function readDraft(): Partial<Draft> {
     const pick = <T extends string>(value: unknown, allowed: { id: T }[]) =>
       allowed.some((o) => o.id === value) ? (value as T) : undefined;
     const out: Partial<Draft> = {};
-    if (saved.mode === "idea" || saved.mode === "voice" || saved.mode === "tts") out.mode = saved.mode;
+    if (saved.mode === "idea" || saved.mode === "voice") out.mode = saved.mode;
     if (typeof saved.idea === "string") out.idea = saved.idea.slice(0, IDEA_MAX);
     if (typeof saved.topic === "string") out.topic = saved.topic.slice(0, 140);
     if (typeof saved.minutes === "number" && Number.isFinite(saved.minutes))
@@ -326,7 +326,17 @@ export default function Landing() {
         {route.screen === "films" && <MyFilmsScreen />}
         {route.screen === "film" && route.id && <FilmScreen id={route.id} />}
         {route.screen === "library" && (
-          <LibraryScreen>
+          <LibraryScreen
+            panel={
+              <TextVoicePanel
+                onUseVoice={(v) => {
+                  setVoice(v);
+                  update("mode", "voice");
+                  window.location.hash = href.home;
+                }}
+              />
+            }
+          >
             <Library idea={userText} topic={draft.category} request={null} />
           </LibraryScreen>
         )}
@@ -357,7 +367,7 @@ const HEADER_NAV: { screen: Route["screen"]; key: string; to: string }[] = [
   { screen: "home", key: "nav.home", to: href.home },
   { screen: "create", key: "nav.create", to: href.create },
   { screen: "films", key: "nav.films", to: href.films },
-  { screen: "library", key: "nav.library", to: href.library },
+  { screen: "library", key: "nav.voice", to: href.library },
   { screen: "account", key: "nav.account", to: href.account },
 ];
 
@@ -457,9 +467,7 @@ function Composer(props: ComposerProps) {
   const tabs: { id: Mode; label: string; icon: ReactNode }[] = [
     { id: "idea", label: "Idea", icon: <BulbIcon size={21} /> },
     { id: "voice", label: "Voiceover", icon: <MicIcon size={21} /> },
-    { id: "tts", label: t("tts.tab", lang), icon: <WaveformIcon size={21} /> },
   ];
-  const modeIndex = Math.max(0, tabs.findIndex((x) => x.id === draft.mode));
 
   const selectMode = (mode: Mode) => {
     update("mode", mode);
@@ -483,11 +491,12 @@ function Composer(props: ComposerProps) {
       }`}
     >
       {/* Mode tabs */}
-      <div role="tablist" aria-label="How do you want to start?" className="relative grid grid-cols-3 rounded-full bg-sunken p-1">
+      <div role="tablist" aria-label="How do you want to start?" className="relative grid grid-cols-2 rounded-full bg-sunken p-1">
         <span
           aria-hidden="true"
-          style={{ transform: `translateX(${modeIndex * 100}%)` }}
-          className="absolute inset-y-1 left-1 w-[calc(33.333%-2.667px)] rounded-full bg-brand-gradient shadow-cta transition-transform duration-300 ease-[cubic-bezier(.3,.7,.2,1)]"
+          className={`absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-full bg-brand-gradient shadow-cta transition-transform duration-300 ease-[cubic-bezier(.3,.7,.2,1)] ${
+            draft.mode === "voice" ? "translate-x-full" : ""
+          }`}
         />
         {tabs.map((tab) => {
           const selected = draft.mode === tab.id;
@@ -504,34 +513,23 @@ function Composer(props: ComposerProps) {
               onKeyDown={(e) => {
                 if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
                   e.preventDefault();
-                  const step = e.key === "ArrowRight" ? 1 : -1;
-                  const next = tabs[(tabs.findIndex((x) => x.id === tab.id) + step + tabs.length) % tabs.length].id;
+                  const next = tab.id === "idea" ? "voice" : "idea";
                   selectMode(next);
                   document.getElementById(`tab-${next}`)?.focus();
                 }
               }}
-              className={`relative z-10 flex h-12 items-center justify-center gap-2.5 whitespace-nowrap rounded-full text-[15px] font-medium transition-colors duration-300 sm:text-[16px] ${
+              className={`relative z-10 flex h-12 items-center justify-center gap-2.5 rounded-full text-[16px] font-medium transition-colors duration-300 ${
                 selected ? "text-white" : "text-muted hover:text-ink"
               }`}
             >
-              <span className={`hidden sm:inline ${selected ? "text-white" : ""}`}>{tab.icon}</span>
+              <span className={selected ? "text-white" : ""}>{tab.icon}</span>
               {tab.label}
             </button>
           );
         })}
       </div>
 
-      {draft.mode === "idea" && <IdeaPanel {...props} />}
-      {draft.mode === "voice" && <VoicePanel {...props} />}
-      {draft.mode === "tts" && (
-        <TextVoicePanel
-          onUseVoice={(v) => {
-            props.setVoice(v);
-            update("mode", "voice");
-            setError("");
-          }}
-        />
-      )}
+      {draft.mode === "idea" ? <IdeaPanel {...props} /> : <VoicePanel {...props} />}
 
       {draft.mode === "voice" && (
         <>
@@ -1379,7 +1377,7 @@ function Footer() {
         <nav aria-label={t("nav.footer", lang)} className="-my-3 flex flex-wrap gap-x-6">
           <a href={href.create} className={link}>{t("nav.create", lang)}</a>
           <a href={href.films} className={link}>{t("nav.films", lang)}</a>
-          <a href={href.library} className={link}>{t("nav.library", lang)}</a>
+          <a href={href.library} className={link}>{t("nav.voice", lang)}</a>
           <a href={href.guide} className={link}>{t("nav.guide", lang)}</a>
           <a href={href.account} className={link}>{t("nav.account", lang)}</a>
         </nav>
@@ -1400,7 +1398,7 @@ const NAV_ITEMS = [
   { screen: "home", key: "nav.home", to: href.home, Icon: HomeIcon },
   { screen: "create", key: "nav.create", to: href.create, Icon: SparkleIcon },
   { screen: "films", key: "nav.films", to: href.films, Icon: FilmIcon },
-  { screen: "library", key: "nav.library", to: href.library, Icon: ImageIcon },
+  { screen: "library", key: "nav.voice", to: href.library, Icon: WaveformIcon },
   { screen: "account", key: "nav.account", to: href.account, Icon: UserIcon },
 ] as const;
 
