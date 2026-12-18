@@ -80,7 +80,7 @@ export async function ensureTopicBank(o) {
   await writeFile(seedFile, JSON.stringify(seed, null, 1));
   const token = await oidcToken();
   const env = token ? { STUDIO_TOKEN: token } : {};
-  const up = token ? [] : ["--no-upload"];
+  const up = [...(token ? [] : ["--no-upload"]), "--no-owner-library"];
   if (!token) log("bank: no identity token here; harvesting without upload (the film reads it from this run)");
   log(`bank: ${seed.id} has ${before} pictures, harvesting (gate ${min})`);
   await harvest(["--seed-file", seedFile, "--topic", seed.id, "--limit", "400", "--minutes", before === 0 ? "9" : "4", "--base", base, "--out", join(dir, "banks"), ...up], env, before === 0 ? MAX_FIRST_BANK_MS : MAX_REFRESH_MS);
