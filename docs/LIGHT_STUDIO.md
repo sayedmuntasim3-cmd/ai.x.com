@@ -36,6 +36,9 @@ for; the pictures are search phrases for Wikimedia Commons, not file names.
   for a shot, the viewer sees a card with those words, never a blank frame.
 - **`voicePreset`** is one of the narrator's presets (`historical`,
   `cinematic`, `science`, `nature`, `investigative`).
+- **`narrator`** (optional) picks the voice: `zupona-narrator-1` (the default,
+  male) or `zupona-narrator-f1` (the studio's own female narrator,
+  `engine/src/narrator.mjs`).
 - **`beats`** are the designed moments — the difference between an edit and a
   slideshow. Each one is a wordless card with its own sound: `counter` (a number
   that runs up to the value written, e.g. `"30 bronze gears"`), `kinetic` (a line

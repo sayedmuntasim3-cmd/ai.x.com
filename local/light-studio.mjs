@@ -38,6 +38,7 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { shotParts, wikimediaProvider } from "../engine/src/film-media.mjs";
 import { say } from "../engine/src/messages.mjs";
+import { NARRATORS, getNarrator } from "../engine/src/narrator.mjs";
 import { checkChapter, parseSceneLines } from "../engine/src/scene-lines.mjs";
 import { getVersion } from "../engine/src/versions.mjs";
 
@@ -146,6 +147,7 @@ export function checkCard(card) {
     if (typeof s?.narration !== "string" || !s.narration.trim()) errors.push(`Scene ${i + 1} has no narration.`);
     if (s?.shots !== undefined && !Array.isArray(s.shots)) errors.push(`Scene ${i + 1}: shots must be a list of search phrases.`);
   });
+  if (card.narrator !== undefined && !getNarrator(card.narrator)) errors.push(`narrator must be one of ${Object.keys(NARRATORS).join(", ")}.`);
   const beats = Array.isArray(card.beats) ? card.beats : [];
   if (beats.length > LIGHT_LIMITS.maxBeats) errors.push(`A card holds at most ${LIGHT_LIMITS.maxBeats} designed beats.`);
   beats.forEach((/** @type {any} */ b, /** @type {number} */ i) => {
@@ -302,6 +304,7 @@ export function writeRun(card, o) {
     contentType: card.contentType ?? "documentary",
     versionId: "en-US",
     voicePreset: card.voicePreset ?? "historical",
+    ...(card.narrator ? { narrator: card.narrator } : {}),
     look: card.look,
     light: true,
     createdAt: new Date().toISOString(),
@@ -550,7 +553,7 @@ export async function makeFilm(card, o = {}) {
   if (o.render === false) return { dir, media, credits, rendered: false, seconds: run.seconds };
 
   const voiceDir = join(dir, "voice");
-  await exec(process.execPath, [join(ROOT, "render/narrate.mjs"), "--run", dir, "--out", voiceDir, "--preset", card.voicePreset ?? "historical", "--python", o.python ?? "python3", ...(o.models ? ["--models", o.models] : [])]);
+  await exec(process.execPath, [join(ROOT, "render/narrate.mjs"), "--run", dir, "--out", voiceDir, "--preset", card.voicePreset ?? "historical", ...(card.narrator ? ["--narrator", card.narrator] : []), "--python", o.python ?? "python3", ...(o.models ? ["--models", o.models] : [])]);
   const out = join(dir, "film.mp4");
   await exec(process.execPath, [join(ROOT, "render/render-film.mjs"), "--run", dir, "--voice", voiceDir, "--out", out, "--width", String(o.width ?? 1280), "--height", String(o.height ?? 720), "--fps", String(o.fps ?? 30), ...(o.font ? ["--font", o.font] : []), ...(o.graphics === false ? ["--no-graphics"] : [])]);
   return { dir, out, media, credits, rendered: true, seconds: run.seconds };

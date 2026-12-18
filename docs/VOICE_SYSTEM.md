@@ -340,3 +340,42 @@ Measured before: speech-to-text 13 min, pictures 31 min, render 1 h 55 min (2 h 
   still paces its host. Same 17 shots of the 1:42 run, live archives: 123.6 s one at a time, **41.1 s** six at a time,
   17 of 17 found both ways. Pictures cannot start before the words (the searches come from them).
 - Render: the chunked parallel render (matrix jobs) is being built by another session; wired in when it lands.
+
+## The studio's own female narrator: `zupona-narrator-f1` (15 Dec 2026)
+
+Owner, 15 Dec 2026 (voice call): script-to-video needs a high-quality female narrator of the platform's
+own, American English first, warm and natural like a modern assistant voice, but never a copy of any
+real or company voice. Built inside the existing narrator (no second voice system, no new dependency):
+
+| Item | Value |
+|---|---|
+| Identity | `ZUPONA_NARRATOR_F1` in `engine/src/narrator.mjs`, listed in `NARRATORS` beside `zupona-narrator-1` (still the default) |
+| Design | a split style. Kokoro's 256-number style: dims 0-127 drive the decoder (timbre), 128-255 the prosody predictor (rhythm, pitch movement, durations). Timbre = af_heart 0.55 + af_bella 0.30 + af_sarah 0.15; prosody = af_heart 0.6 + bf_emma 0.4 (a calmer, measured read). `render/kokoro_tts.py` joins the halves |
+| Distinct | mean-style distance to the nearest stock voice (af_heart) 0.73; stock female voices sit 1.0-2.4 from af_heart, so it is its own point, kept close to the best-graded stock colour |
+| Licence | the same files and licence as the default narrator (Apache-2.0 weights and styles, kokoro-onnx MIT) |
+| Choose it | `render/narrate.mjs --narrator zupona-narrator-f1`; `render/daily-voice.mjs --narrator ...`; `daily-film.yml` input `narrator`; repository variable `ZUPONA_NARRATOR` (house voice for daily and idea films); film.json `narrator`; light-studio card `narrator`. An unknown id is refused before any sound (`narrator.unknown`, en + bn) |
+| Languages | en-US only, like the default narrator (Kokoro has no Bengali voice) |
+
+Measured 15 Dec 2026 on this cloud box (4 CPUs, kokoro-onnx 0.6.1, the 145-word bench paragraph of
+`docs/missions/proof/narrator/`, cinematic preset, documentary read and master): at rate 1.0 it read 161.6 wpm
+(outside the band), so `speedScale` is 0.92 and it now reads **145 wpm** (default narrator 147.4), **-16.1 LUFS,
+-1.5 dBTP** after the master, pitch median **191 Hz** (a low, warm female register; default narrator 126 Hz), spectral
+centroid 3.3 kHz. Not measured here: words heard back by Whisper (its model host is blocked from this box), and
+nobody has listened to it for a whole film yet. A truly trained voice
+(fine-tuning on a recording the studio owns, with a signed voice release) needs a GPU and that recording: not built.
+
+### The expressive read (16 Dec 2026)
+
+The owner heard the first version as usable but asked for more emotion, emphasis and natural rise
+and fall. Kokoro has no emotion control, so the female narrator gets contrast instead
+(`expression` on `ZUPONA_NARRATOR_F1`, `expressiveRead()` in engine/src/narrator.mjs):
+
+- A question or exclamation (where it lands), a clause with a figure or a name, and a punch line of
+  six words or fewer take a livelier prosody blend (`lift`: af_heart 0.45, af_kore 0.25, af_bella 0.3).
+  The timbre half stays the same, so it is the same voice.
+- Pace moves with the sentence: a punch line at 0.94, a sentence of 22 words or more at 1.04, the
+  first of several sentences in a scene at 0.97.
+- Measured on the 100-word bench paragraph (cinematic, mastered): pitch movement 6.7 to 7.1
+  semitones (10th to 90th percentile), median pitch 190 to 188 Hz, pace 145.9 to 149.5 wpm,
+  -16.1 LUFS. The male narrator has no `expression` and reads exactly as before.
+- Tried and dropped: pushing the prosody half further from the voice average (no added movement).
