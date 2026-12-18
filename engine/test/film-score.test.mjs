@@ -112,3 +112,15 @@ test("pictures: the shown picks (match-score.json, after the eyes) replace the p
   assert.equal(pic(shown).readings.length, 1, "the planner's reading is not read once the shown picks were measured");
   assert.match(pic(shown).weakest, /as shown/);
 });
+
+test("scorecard: a wordless test variant beside a chosen hero caps the thumbnail at 7, not 3", () => {
+  const base = { subjectPct: 44.4, contrast: 59.4, saturation: 38.7 };
+  const m = { subjectPct: 52, contrast: 61, saturation: 40 };
+  const thumbs = { baseline: base, thumbnails: [
+    { id: "TH-A", words: "431 DEAD", source: "hero", capHeightPct: 16, onTopicChecked: true, chosen: true, measured: m },
+    { id: "TH-B", words: "BUT WHY?", source: "hero", capHeightPct: 19, onTopicChecked: true, measured: m },
+    { id: "TH-C", words: "", source: "plain-frame", onTopicChecked: true, measured: m },
+  ] };
+  const d = scorecard({ "thumbnails.json": thumbs }).dimensions.find((x) => x.id === "thumbnail");
+  assert.ok(d.score <= 7 && d.score > 3, String(d.score));
+});
