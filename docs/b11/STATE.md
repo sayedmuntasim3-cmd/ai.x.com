@@ -27,9 +27,10 @@ last checkpoint. Nothing is redone, nothing is forgotten. Target: 10/10 on every
 | W2 | Sound to 9 | claude/b11-sound | STARTED | - |
 | W3 | Finish / quality-gate blockers | claude/b11-gate | STARTED | - |
 | W4 | Motion and grade to 9 | claude/b11-motion-grade | STARTED | - |
-| W5 | Packaging, safety, Shorts | claude/b11-launch-kit | STARTED | - |
+| W5 | Packaging, safety, Shorts | claude/b11-launch-kit | PR #497 open, CI running; real-film check pending | docs/b11/W5.md |
 
 ## Boss log (newest first)
+- 18 Dec: W5 reported: PR #497 (licence flags, 60-90 s chapters, how/why/gap titles, 45-58 s Shorts). Not measured on a film yet; local/ tests fail locally (missing SDK), CI must confirm. NEXT: when W1's film is done, read its upload-kit.md LICENCE FLAGS.
 - 18 Dec: integration branch made from main 53c65df8; state file written; 5 workers started.
 
 ## Scorecard history (launch film)
