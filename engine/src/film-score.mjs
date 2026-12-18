@@ -233,7 +233,7 @@ export function scorecard(files) {
     }
     // The planner's guess, read only when the eyes' final picks were not measured: agents.json is written before
     // render/asset-rank/rerank.mjs looks at the pictures, so in test film 20 (18 Dec) it judged pictures the film never
-    // showed (44 %) while the shown picks named their line in 10 of 13 shots (match-score.json).
+    // showed (4 of 9 lines, 44 %) while the shown picks named their line in 6 of 19 shots (31.6 %, match-score.json).
     const match = agents.find((/** @type {any} */ a) => a?.role === "quality-picture-match");
     const pct = /\((\d+) ?%\)/.exec(String(match?.note ?? ""));
     if (pct && typeof f("match-score.json")?.share !== "number") read("pictures", "pictures that name their line (planned)", (10 * Number(pct[1])) / 85, `${pct[1]} % against the 85 % floor`);

@@ -105,10 +105,10 @@ test("scorecard: the chosen hero thumbnail is read; a fallback test variant cost
 test("pictures: the shown picks (match-score.json, after the eyes) replace the planner's guess in agents.json", () => {
   const agents = { agents: [{ role: "quality-picture-match", note: "8 of 18 lines named by their picture (44 %), stock 20 %" }] };
   const planned = scorecard({ "agents.json": agents });
-  const shown = scorecard({ "agents.json": agents, "match-score.json": { shots: 13, matched: 10, share: 76.9 } });
+  const shown = scorecard({ "agents.json": agents, "match-score.json": { shots: 19, matched: 6, share: 31.6 } });
   const pic = (/** @type {any} */ r) => r.dimensions.find((/** @type {any} */ d) => d.id === "pictures");
   assert.equal(pic(planned).score, 5.2);
-  assert.equal(pic(shown).score, 9);
+  assert.equal(pic(shown).score, 3.7, "test film 20: the shown picks are worse than the plan, and the score says so");
   assert.equal(pic(shown).readings.length, 1, "the planner's reading is not read once the shown picks were measured");
   assert.match(pic(shown).weakest, /as shown/);
 });
