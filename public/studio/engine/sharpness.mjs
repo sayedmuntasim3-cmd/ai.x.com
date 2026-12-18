@@ -75,7 +75,7 @@ export const SAME_SUBJECT = 0.04;
  * A soft picture loses to a sharp one of the same subject: each candidate is set back by SOFT_PENALTY times how far its
  * sharpness is behind the sharpest candidate of about the same relevance. An unmeasured picture is never penalised and
  * never rewarded. Pure.
- * @param {{ id: string, relevance: number | null, sharp: number | null }[]} cands
+ * @param {{ id: string, relevance: number | null, sharp: number | null, kind?: string | null }[]} cands
  * @returns {Map<string, number>} id -> points to subtract (only entries above 0)
  */
 export function softPenalties(cands) {
@@ -83,7 +83,9 @@ export function softPenalties(cands) {
   const out = new Map();
   for (const c of cands) {
     if (c.sharp === null || c.relevance === null) continue;
-    const best = cands.filter((d) => d.sharp !== null && d.relevance !== null && Math.abs(/** @type {number} */ (d.relevance) - /** @type {number} */ (c.relevance)) <= SAME_SUBJECT).reduce((m, d) => Math.max(m, /** @type {number} */ (d.sharp)), 0);
+    // A video is measured on its poster frame and a still on the picture itself: the two are not the same measure (test film
+    // 28: drone videos were "soft" next to photographs of other lighthouses), so a candidate is compared only with its own kind.
+    const best = cands.filter((d) => d.sharp !== null && d.relevance !== null && (d.kind ?? null) === (c.kind ?? null) && Math.abs(/** @type {number} */ (d.relevance) - /** @type {number} */ (c.relevance)) <= SAME_SUBJECT).reduce((m, d) => Math.max(m, /** @type {number} */ (d.sharp)), 0);
     const behind = best - c.sharp;
     if (behind > 0.05) out.set(c.id, Math.round(SOFT_PENALTY * behind * 1000) / 1000);
   }

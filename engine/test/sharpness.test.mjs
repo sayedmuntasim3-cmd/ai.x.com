@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { toGrayscale, laplacianVariance, sharpnessDelta } from "../src/sharpness.mjs";
+import { toGrayscale, laplacianVariance, sharpnessDelta, softPenalties } from "../src/sharpness.mjs";
 
 describe("sharpness", () => {
   it("laplacianVariance is 0 for a flat image", () => {
@@ -31,4 +31,14 @@ describe("sharpness", () => {
     assert.equal(d.improved, true);
     assert.ok(d.after > d.before);
   });
+});
+
+it("softPenalties: a video's poster frame is compared only with other videos (test film 28)", () => {
+  const p = softPenalties([
+    { id: "drone", relevance: 0.25, sharp: 0.4, kind: "video" },
+    { id: "photo", relevance: 0.25, sharp: 0.9, kind: "image" },
+    { id: "soft-photo", relevance: 0.26, sharp: 0.5, kind: "image" },
+  ]);
+  assert.equal(p.has("drone"), false, "no sharper video of the same subject was offered");
+  assert.ok(p.get("soft-photo") > 0, "a softer photo still loses to a sharper photo");
 });
