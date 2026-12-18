@@ -52,6 +52,7 @@ import { lookFor } from "../engine/src/formats.mjs";
 import { coverVoice } from "../engine/src/voice-cover.mjs";
 import { mapPointsFor, placeCandidates } from "../engine/src/gazetteer.mjs";
 import { pickFilmStyle } from "../engine/src/film-style.mjs";
+import { breakLongPatterns } from "../engine/src/film-motion.mjs";
 import { breathWindows, buildTimeline, enforceEffectRules, fillSoundGaps, MAX_VOICE_TEMPO, toSrt, toVtt } from "../engine/src/timeline.mjs";
 import { depthShots, easeExpr, moveFilter, profileFor } from "../engine/src/motion.mjs";
 import { parseSceneLines } from "../engine/src/scene-lines.mjs";
@@ -918,6 +919,8 @@ export async function renderFilm(o) {
   // Every still moves (engine/src/still-moves.mjs): stills made after the pacing get their camera move here, before they are drawn.
   { const moved = ensureStillMoves(t.video, { fps: t.fps }); t.video.splice(0, t.video.length, ...moved.video); if (moved.report.given) warnings.push(`still moves: ${moved.report.given} frozen still(s) given a camera move.`); }
   // An impact sound carries a camera shake on the hit (engine/src/impact-shake.mjs): put on the shot before it is drawn.
+  // Retention: no stretch over 20 s without a pattern break (engine/src/film-motion.mjs breakLongPatterns).
+  { const broken = breakLongPatterns(t.video, { sfx: t.sfx ?? [], duration: t.durationSeconds }); t.video.splice(0, t.video.length, ...broken.video); if (broken.added.length) warnings.push(`pattern breaks: ${broken.added.length} long stretch(es) given a ${broken.added.map((b) => b.transition).join("/")} at ${broken.added.map((b) => b.at + " s").join(", ")}.`); }
   { const shaken = shakeOnImpacts(t.video, t.sfx ?? []); t.video.splice(0, t.video.length, ...shaken.video); if (shaken.report.added) warnings.push(`impact shake: ${shaken.report.added} hit(s) given a camera shake on the hit.`); }
   // 1. Picture: one cached segment per shot, rendered in parallel.
   /** @type {string[]} */

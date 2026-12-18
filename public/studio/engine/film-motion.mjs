@@ -179,3 +179,45 @@ export function motionMessage(m) {
     : `মোশন: ফিল্মটি আটকে দেওয়া হলো। ${m.misses.map((x) => x.replace(/cold open/g, "কোল্ড ওপেন").replace(/longest shot/g, "দীর্ঘতম শট").replace(/longest still/g, "দীর্ঘতম স্থির")).join("; ")}।`;
   return `${en}\n${bn}`;
 }
+
+/**
+ * Retention: no stretch of the film may run longer than `maxGap` s without a pattern break (a register change, a
+ * designed moment or a named transition), the same breaks motionReport counts. Where one does, the cut nearest the
+ * stretch's middle gets a transition: a whip where a whoosh already leads into that cut (sound and picture move
+ * together), otherwise a zoom. Never on a black slate, a card or a cut that already has one. Pure: new segments.
+ * @param {any[]} video @param {{ maxGap?: number, sfx?: { token?: string, start: number }[], duration?: number }} [o]
+ * @returns {{ video: any[], added: { at: number, transition: string }[] }}
+ */
+export function breakLongPatterns(video, o = {}) {
+  const maxGap = o.maxGap ?? 20;
+  const out = (video ?? []).map((v) => ({ ...v }));
+  const duration = o.duration ?? out.reduce((m, v) => Math.max(m, Number(v.end) || 0), 0);
+  const whooshAt = (o.sfx ?? []).filter((s) => s.token === "AUTO-WHOOSH").map((s) => Number(s.start));
+  /** @type {{ at: number, transition: string }[]} */
+  const added = [];
+  const isBreak = (/** @type {number} */ i) => {
+    const prev = out[i - 1], v = out[i];
+    return shotRegister(prev) !== shotRegister(v) || designed(v) || v.type === "card"
+      || (typeof v.transition === "string" && /^(flash|whip|leak|glitch|zoom)$/i.test(v.transition));
+  };
+  for (let pass = 0; pass < 20; pass += 1) {
+    const edges = [0, ...out.map((_, i) => i).filter((i) => i > 0 && isBreak(i)).map((i) => Number(out[i].start)), duration];
+    let changed = false;
+    for (let k = 1; k < edges.length && !changed; k += 1) {
+      const a = edges[k - 1], b = edges[k];
+      if (b - a <= maxGap) continue;
+      const mid = (a + b) / 2;
+      const pick = out.map((v, i) => ({ v, i })).filter(({ v, i }) => i > 0 && Number(v.start) > a + 3 && Number(v.start) < b - 3
+        && !v.transition && v.type !== "black" && out[i - 1].type !== "black" && v.type !== "card")
+        .sort((x, y) => Math.abs(Number(x.v.start) - mid) - Math.abs(Number(y.v.start) - mid))[0];
+      if (!pick) continue;
+      const at = Number(pick.v.start);
+      const transition = whooshAt.some((t) => Math.abs(t + 0.25 - at) < 0.5) ? "whip" : "zoom";
+      out[pick.i].transition = transition;
+      added.push({ at: Math.round(at * 100) / 100, transition });
+      changed = true;
+    }
+    if (!changed) break;
+  }
+  return { video: out, added };
+}
