@@ -51,7 +51,7 @@ import { fileURLToPath } from "node:url";
 import { lookFor } from "../engine/src/formats.mjs";
 import { coverVoice } from "../engine/src/voice-cover.mjs";
 import { pickFilmStyle } from "../engine/src/film-style.mjs";
-import { breathWindows, buildTimeline, enforceEffectRules, MAX_VOICE_TEMPO, toSrt, toVtt } from "../engine/src/timeline.mjs";
+import { breathWindows, buildTimeline, enforceEffectRules, fillSoundGaps, MAX_VOICE_TEMPO, toSrt, toVtt } from "../engine/src/timeline.mjs";
 import { depthShots, easeExpr, moveFilter, profileFor } from "../engine/src/motion.mjs";
 import { parseSceneLines } from "../engine/src/scene-lines.mjs";
 import { cutBriefs, renderCuts } from "./cuts.mjs";
@@ -2084,6 +2084,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       const fitted = attachMoments(timeline.video, plan.moments);
       timeline.sfx.push(...spaceMomentSounds(momentSounds(fitted.placed), timeline.sfx, spoken));
       timeline.sfx = enforceEffectRules(timeline.sfx, spoken);
+      timeline.sfx = fillSoundGaps(timeline.sfx, spoken, timeline.video, { duration: timeline.durationSeconds });
       timeline.sfx.sort((a, b) => a.start - b.start);
       // timeline.moments is the film report's record of every moment: what the words gave, where it went, what was dropped and why.
       timeline.moments = { brainPlanned: brain.length, placed: fitted.placed, dropped: fitted.dropped, skipped: plan.skipped, stats: plan.stats };
