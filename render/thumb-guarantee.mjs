@@ -44,7 +44,9 @@ export function chooseBest(list) {
   // A concrete stake ("114 DEAD") beats a bare question ("WHY?"): the 11 Dec Hyatt film chose "WHY?" for its big letters.
   // The last-resort words since 15 Dec (thumbnail-style.json hero.lastResortWords) count as bare questions too.
   const stake = (/** @type {any} */ t) => (/\d/.test(String(t.words ?? "")) ? 40 : 0) - (/^(WHY|HOW)\?$|^THE CAUSE$|^BUT WHY\?$|^WHAT FAILED\?$|^WHY IT FAILED\?$/i.test(String(t.words ?? "").trim()) ? 60 : 0);
-  const score = (/** @type {any} */ t) => (t.source === "hero" ? 1000 : t.source === "film-frame" ? 100 : 0) + (Number(t.subjectPct) || 0) + Math.min(Number(t.capHeightPct) || 0, 18) + stake(t) + Math.min(Number(t.sourcePx) || 0, 2560) / 100;
+  // A true archive picture of the subject counts like a film frame (it was 0: a frame of a text card beat a real photo);
+  // the measured subject box (thumb-drift measureThumb) stands in where the hero step measured none.
+  const score = (/** @type {any} */ t) => (t.source === "hero" ? 1000 : t.source === "film-frame" || t.source === "archive-picture" ? 100 : 0) + (Number(t.subjectPct) || Number(t.measured?.subjectPct) || 0) + Math.min(Number(t.capHeightPct) || 0, 18) + stake(t) + Math.min(Number(t.sourcePx) || 0, 2560) / 100;
   const best = [...list].sort((a, b) => score(b) - score(a) || a.id.localeCompare(b.id))[0];
   const bits = [best.source === "hero" ? "a real picture of the subject" : best.source === "film-frame" ? "the film's own strongest frame" : "a plain film frame"];
   if (best.subjectPct) bits.push(`subject ${best.subjectPct}% of the frame`);
@@ -109,7 +111,7 @@ export async function guaranteeThumbnails(o) {
       if (t) usedFrames.add(String(t.frameFrom));
       const from = join(tmp, `thumb-${k}.jpg`);
       if (t && existsSync(from) && isThumbFile(from)) { copyFileSync(from, join(o.out, `thumb-${k}.jpg`)); const pic = String(t.frameFrom ?? "").startsWith("picture:") ? pictures.find((/** @type {any} */ p) => String(t.frameFrom).slice(8) === String(p.title || basename(p.file)).slice(0, 80)) : null;
-        fills.push({ id: `TH-${k}`, file: `thumb-${k}.jpg`, words: t.words, source: pic ? "archive-picture" : "film-frame", frameFrom: t.frameFrom, onTopicChecked: pic ? true : !unchecked, credit: pic ? { title: pic.title, page: pic.page, license: pic.license, creator: pic.creator } : undefined }); missing.splice(missing.indexOf(k), 1); }
+        fills.push({ id: `TH-${k}`, file: `thumb-${k}.jpg`, words: t.words, capHeightPct: t.capHeightPct, source: pic ? "archive-picture" : "film-frame", frameFrom: t.frameFrom, onTopicChecked: pic ? true : !unchecked, credit: pic ? { title: pic.title, page: pic.page, license: pic.license, creator: pic.creator } : undefined }); missing.splice(missing.indexOf(k), 1); }
     }
   }
   if (missing.length) {

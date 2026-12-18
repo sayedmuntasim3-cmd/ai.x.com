@@ -312,7 +312,7 @@ export async function heroThumbnails(o) {
       tried.push(`${String(pic.title ?? pic.file).slice(0, 60)}: ${r.problems[0]}`);
     }
     if (!made && dup) { copyFileSync(`${file0(o.out, id)}.dup.jpg`, file0(o.out, id)); made = dup.r; used.add(dup.key); usedSigs.push(dup.sig); takenWords.add(String(dup.r.chosen ?? "")); }
-    if (!made) { refused.push({ id, refused: tried.map((why) => ({ id: "measured", why })) }); log(`${id}: no picture passed every rule (${tried.length} tried)`); continue; }
+    if (!made) { refused.push({ id, refused: tried.map((why) => ({ id: "measured", why })) }); log(`${id}: no picture passed every rule (${tried.length} tried)${tried.length ? `; first: ${tried.slice(0, 3).join(" | ")}` : ""}`); continue; }
     const pic = pool.find((p) => String(p.title ?? p.file) === made.picture || p.file === made.picture) ?? {};
     thumbnails.push({ ...made, concept: concepts[k], frameFrom: pic.page || pic.title || "", credit: { title: pic.title ?? "", page: pic.page ?? "", license: pic.license ?? "", creator: pic.creator ?? "" } });
     log(`thumbnail ${id}: "${made.words}" on ${made.picture} (${made.heroFrom}), subject ${made.subjectPct}% of the frame, cap ${made.capHeightPct}%, ${made.sourcePx} source px, words ${made.side}, ring on ${made.failure || "the failure"}`);
@@ -453,7 +453,7 @@ export async function frameThumbnails(o) {
   const synth = { ...(timeline ?? {}), video: chosen.map((c, k) => ({ type: "clip", url: c.file, scene: `pick${k}`, start: 0, end: 1, still: true })) };
   const outBase = join(o.out, "film");
   const made = await renderThumbnails({ briefs, timeline: synth, fetchClip: async (u) => u, outBase, workDir: work, font, title: topic, ffmpeg });
-  const thumbnails = made.filter((t) => t.file).map((t) => ({ id: t.id, file: t.file, words: briefs.find((b) => b.id === t.id)?.words ?? "", frameFrom: chosen[Number(/pick(\d+)/.exec(t.frameFrom)?.[1] ?? 0)]?.scene ?? t.frameFrom, bytes: t.bytes }));
+  const thumbnails = made.filter((t) => t.file).map((t) => ({ id: t.id, file: t.file, words: briefs.find((b) => b.id === t.id)?.words ?? "", capHeightPct: /** @type {any} */ (t).capHeightPct, frameFrom: chosen[Number(/pick(\d+)/.exec(t.frameFrom)?.[1] ?? 0)]?.scene ?? t.frameFrom, bytes: t.bytes }));
   for (const t of thumbnails) log(`thumbnail ${t.id}: "${t.words}" from scene ${t.frameFrom}`);
   const refused = made.filter((t) => t.refused).map((t) => ({ id: t.id, refused: t.refused }));
   // The names the studio serves: out/thumb-A.jpg ..., beside out/film.TH-A.jpg.
