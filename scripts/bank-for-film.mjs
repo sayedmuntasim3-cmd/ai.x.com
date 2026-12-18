@@ -41,25 +41,27 @@ const harvest = (args, env, ms = MAX_REFRESH_MS) => new Promise((resolve) => {
 });
 
 /**
- * @param {{ text?: string, topic?: string, base?: string, min?: number, log?: (s: string) => void, out?: string }} o
+ * @param {{ text?: string, topic?: string, subject?: string, base?: string, min?: number, log?: (s: string) => void, out?: string }} o
  */
 export async function ensureTopicBank(o) {
   const log = o.log ?? ((s) => console.log(s));
   const base = o.base || process.env.BANK_BASE_URL || DEFAULT_BANK_BASE_URL;
   const min = o.min ?? MIN_PICTURES;
   const text = String(o.text ?? ""), topic = String(o.topic ?? "");
+  // No topic typed: the film's own subject (voice-visuals.mjs filmSubject) names the bank and its seed.
+  const named = topic || String(o.subject ?? "").trim();
   const idx = await readIndex(base);
-  const found = topicForQuery(idx, topic || text.slice(0, 600));
+  const found = topicForQuery(idx, topic) ?? topicForQuery(idx, named) ?? topicForQuery(idx, text.slice(0, 600));
   const before = count(found);
   if (found && before >= min && Date.now() - Date.parse(found.updatedAt ?? 0) < FRESH_MS) {
     log(`bank: ${found.id} has ${before} pictures, fresh (gate ${min}): no harvest needed`);
-    return { id: found.id, before, after: before, gate: true, harvested: false };
+    return { id: found.id, title: found.title ?? found.id, before, after: before, gate: true, harvested: false };
   }
   /** @type {any} */
   let seed = found ? topicSeed(found.id) : null;
   if (!seed) {
     try {
-      const tp = topicPackForQuery(topic || text.slice(0, 600));
+      const tp = topicPackForQuery(named || text.slice(0, 600));
       if (tp) {
         const dir = new URL("../engine/data/topic-packs/", import.meta.url);
         const names = (await readdir(dir)).filter((n) => n.endsWith(".json")).map((n) => n.slice(0, -5));
@@ -68,7 +70,7 @@ export async function ensureTopicBank(o) {
       }
     } catch { /* falls to the auto seed */ }
   }
-  if (!seed) { seed = autoBankSeed(text, topic); if (seed) log(`bank: no pack for this film; seed made from the script: ${seed.title} (${seed.aliases.length} names, ${seed.commonsQueries.length} searches)`); }
+  if (!seed) { seed = autoBankSeed(text, named); if (seed) log(`bank: no pack for this film; seed made from the script: ${seed.title} (${seed.aliases.length} names, ${seed.commonsQueries.length} searches)`); }
   if (!seed) { log("bank: no topic could be named from the script; nothing to harvest"); return { id: found?.id ?? "", before, after: before, gate: before >= min, harvested: false }; }
   const dir = join(o.out ?? "run", "bank-seed");
   await mkdir(dir, { recursive: true });
@@ -80,10 +82,10 @@ export async function ensureTopicBank(o) {
   if (!token) log("bank: no identity token here; harvesting without upload (the film reads it from this run)");
   log(`bank: ${seed.id} has ${before} pictures, harvesting (gate ${min})`);
   await harvest(["--seed-file", seedFile, "--topic", seed.id, "--limit", "400", "--minutes", "4", "--base", base, "--out", join(dir, "banks"), ...up], env);
-  let after = count(topicForQuery(await readIndex(base), seed.id) ?? topicForQuery(await readIndex(base), topic || seed.title));
+  let after = count(topicForQuery(await readIndex(base), seed.id) ?? topicForQuery(await readIndex(base), named || seed.title));
   if (after < min) log(`bank: only ${after} pictures, under the gate ${min}: the nightly bank-build harvests wider (the film does not wait)`);
   log(`bank: ${seed.id} ${before} -> ${after} pictures; gate ${after >= min ? "passed" : "NOT passed"} (${min})`);
-  return { id: seed.id, before, after, gate: after >= min, harvested: true };
+  return { id: seed.id, title: seed.title, before, after, gate: after >= min, harvested: true };
 }
 
 async function main() {

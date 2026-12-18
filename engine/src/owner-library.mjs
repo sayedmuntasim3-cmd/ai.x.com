@@ -14,10 +14,14 @@
 export const OWNER_LIBRARY = Object.freeze({ defaultCategories: /** @type {string[]} */ ([]), aiNamePattern: "^Meta[_ -]?AI[_ -]", maxPerFolder: 400, maxFileBytes: 15_000_000, categories: /** @type {Record<string, { folders?: string[] }>} */ ({}), vocabulary: /** @type {string[]} */ ([]) });
 export const OWNER_LICENCE = "OWNER-LIBRARY";
 export const AI_KIND = "ai-illustration";
+/** A clip the owner made with an AI video tool (Meta_AI_*.mp4): moving, never shown as real archive, always disclosed. */
+export const AI_CLIP_KIND = "ai-clip";
 export const SHARE_LINE = "owner library: the Drive folder is not public yet. Share the Drive folder by link (Anyone with the link: Viewer); the film continues without it.";
 
 const UA = "ZuponaStudio/1.0 (owner picture library; https://github.com/sayedmuntasim3-cmd/ai.x.com)";
 const PICTURE = /\.(jpe?g|png|webp|gif|bmp)$/i;
+/** Clips (Dec 17): the owner makes 10-second clips with Meta AI and drops them in the same folders. */
+export const VIDEO = /\.(mp4|mov|webm|m4v)$/i;
 
 /** The folder ids for a topic's categories. @param {any} topic a seed (may name `libraryCategories`) @param {any} [lib] */
 export function foldersForTopic(topic, lib = OWNER_LIBRARY) {
@@ -65,12 +69,12 @@ export function isAiName(name, lib = OWNER_LIBRARY) {
  * Walk a public folder and its subfolders. Returns the pictures found, and `private: true` when the folder is not shared.
  * @param {string} folderId
  * @param {{ fetch?: typeof fetch, depth?: number, max?: number, log?: (s: string) => void }} [o]
- * @returns {Promise<{ files: { id: string, name: string, path: string }[], private: boolean, error?: string }>}
+ * @returns {Promise<{ files: { id: string, name: string, path: string, video?: boolean }[], private: boolean, error?: string }>}
  */
 export async function listFolder(folderId, o = {}) {
   const get = o.fetch ?? fetch;
   const max = o.max ?? OWNER_LIBRARY.maxPerFolder ?? 400;
-  /** @type {{ id: string, name: string, path: string }[]} */
+  /** @type {{ id: string, name: string, path: string, video?: boolean }[]} */
   const files = [];
   const seen = new Set();
   let isPrivate = false;
@@ -87,6 +91,7 @@ export async function listFolder(folderId, o = {}) {
       if (files.length >= max) break;
       if (e.folder) { if (depth < (o.depth ?? 3)) await walk(e.id, `${path}${e.name}/`, depth + 1); }
       else if (PICTURE.test(e.name)) files.push({ id: e.id, name: e.name, path });
+      else if (VIDEO.test(e.name)) files.push({ id: e.id, name: e.name, path, video: true });
     }
   };
   await walk(folderId, "", 0);
@@ -150,11 +155,12 @@ export function libraryNameWords(name) {
 /**
  * One bank asset (the manifest's shape) from a downloaded library file. `labels` are the local eyes' tags.
  * AI files become kind "ai-illustration" (no archive claim); real files stay "photo".
- * @param {{ id: string, name: string, path?: string }} f @param {{ category: string, folderId: string }} where
- * @param {{ width?: number, height?: number }} probe @param {string[]} [labels]
+ * @param {{ id: string, name: string, path?: string, video?: boolean }} f @param {{ category: string, folderId: string }} where
+ * @param {{ width?: number, height?: number, durationSeconds?: number | null }} probe @param {string[]} [labels]
  */
 export function libraryAsset(f, where, probe, labels = []) {
   const ai = isAiName(f.name);
+  const video = f.video === true || VIDEO.test(String(f.name));
   const words = libraryNameWords(f.name);
   const keywords = [...new Set([...labels, ...words.split(" ").filter((w) => w.length > 2)])];
   return {
@@ -162,13 +168,14 @@ export function libraryAsset(f, where, probe, labels = []) {
     source: "owner-library",
     library: "owner",
     libraryCategory: where.category,
-    kind: ai ? AI_KIND : "photo",
+    kind: video ? (ai ? AI_CLIP_KIND : "footage") : ai ? AI_KIND : "photo",
     aiGenerated: ai,
-    title: words || (ai ? "AI illustration" : "Library picture"),
+    ...(video ? { durationSeconds: probe?.durationSeconds ?? null } : {}),
+    title: words || (ai ? (video ? "AI clip" : "AI illustration") : video ? "Library clip" : "Library picture"),
     caption: labels.length ? labels.join(", ") : words,
     keywords,
     licence: OWNER_LICENCE,
-    credit: ai ? "AI-generated illustration (owner's library)" : "Owner's own library",
+    credit: ai ? (video ? "AI-generated clip (owner's library)" : "AI-generated illustration (owner's library)") : "Owner's own library",
     sourceUrl: `https://drive.google.com/file/d/${f.id}/view`,
     width: probe?.width ?? null,
     height: probe?.height ?? null,
@@ -178,7 +185,7 @@ export function libraryAsset(f, where, probe, labels = []) {
 
 /** Does any picture of a list need YouTube's altered/synthetic disclosure? @param {any[]} pictures */
 export function needsAiDisclosure(pictures) {
-  return (pictures ?? []).some((p) => p && (p.aiGenerated === true || p.kind === AI_KIND || p.assetKind === AI_KIND));
+  return (pictures ?? []).some((p) => p && (p.aiGenerated === true || p.kind === AI_KIND || p.assetKind === AI_KIND || p.kind === AI_CLIP_KIND || p.assetKind === AI_CLIP_KIND));
 }
 
 /** How many shots of a plan show an AI illustration of the library (their ids carry "owner-ai-"). @param {any} shots */

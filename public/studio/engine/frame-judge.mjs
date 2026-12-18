@@ -26,7 +26,7 @@ export const DIMENSIONS = Object.freeze(["hook", "pictureWord", "archive", "moti
 const WEIGHT = Object.freeze({ hook: 1.5, pictureWord: 1.5, archive: 1.2, motion: 1, mechanism: 1, variety: 1, textPages: 0.8, sound: 1, thumbnail: 0.8, title: 0.8 });
 /** My opinion of the genre until enough winners are measured (said in every dimension's `source`). */
 export const HOUSE = Object.freeze({ archiveShare: 0.35, movingShare: 0.9, textShare: 0.12, sfxPerMinute: [3, 10], relevance: 0.3, maxSourceUses: 2 });
-const ARCHIVE_HOSTS = /(commons\.wikimedia|wikimedia\.org|loc\.gov|archives\.gov|nara\.gov|dvidshub|nasa\.gov|europeana|archive\.org|usgs\.gov|nypl\.org|si\.edu|fema\.gov|noaa\.gov)/i;
+export const ARCHIVE_HOSTS = /(commons\.wikimedia|wikimedia\.org|loc\.gov|archives\.gov|nara\.gov|dvidshub|nasa\.gov|europeana|archive\.org|usgs\.gov|nypl\.org|si\.edu|fema\.gov|noaa\.gov)/i;
 const TEXT_TYPES = new Set(["title", "quote", "document", "kinetic-type"]);
 const MECHANISM_TYPES = new Set(["diagram", "timeline", "map"]);
 const MECHANISM_WORDS = /\b(load|force|stress|beam|rod|bolt|connection|bridge|weight|pressure|crack|fail(?:ed|ure)?|collapse[sd]?|support|steel|hanger|box beam|fatigue|resonance|flow|valve|engine)\b/i;
@@ -215,7 +215,8 @@ export function judgeFrames(o) {
 
   // 7. Text pages: how much of the film is text cards, and whether each can be read.
   {
-    const cards = shots.filter((s) => TEXT_TYPES.has(s.shotType));
+    // A card that carries a drawing or a map (the design fill keeps its kinetic-type label) is an explanation, not a text page (Jeddah run 50233509756).
+    const cards = shots.filter((s) => TEXT_TYPES.has(s.shotType) && !isMech(s));
     const share = cards.reduce((a, s) => a + secs(s), 0) / total;
     const unreadable = cards.filter((s) => { const w = String(s.title || s.text || s.chip || "").split(/\s+/).filter(Boolean).length; return w > 0 && secs(s) < 0.8 + w * 0.25; });
     const walls = cards.filter((s) => secs(s) > 8);

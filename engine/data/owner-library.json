@@ -5,8 +5,8 @@
   "maxPerFolder": 400,
   "maxFileBytes": 15000000,
   "categories": {
-    "engineering-disasters": { "label": "Engineering Disasters", "folders": ["1QyqWAWABNgkocxK4oPDHSKcQB3dS6fRi"] },
-    "engineering": { "label": "Engineering", "folders": ["1nPGsY92uEIV_GmYE4Q6YtSeKIecoQSJ6"] }
+    "engineering-disasters": { "label": "Engineering Disasters", "folders": ["1QyqWAWABNgkocxK4oPDHSKcQB3dS6fRi", "1a8cG-ZjBVRo67AO_hmMogqtbC0Zy-_aQ", "1xx0TgDgOIR9Z8LxAAV5GVB41_0RgcX8E"] },
+    "engineering": { "label": "Engineering", "folders": ["1nPGsY92uEIV_GmYE4Q6YtSeKIecoQSJ6", "1rdvTzgJUXQTJWa-0FA1wtGGW6ypou118", "1GIWNMN7oQrdpcMZFJS6t1L9R_nbwew6X", "110f1aEsHAnlPeteIMQKAmp2sgCuwC19_", "1HBmgtYROmvQMFj3QHakYtDxvffgPsuQ5", "1OJlWzZY7LGAJ9ikzlMb3qrxuvE321Izi", "1E7rhS50uHBb6xVIU8hJg91LcOhvuARju"] }
   },
   "vocabulary": ["bridge collapse", "suspension bridge", "steel truss", "walkway", "atrium", "hotel lobby", "concrete failure", "crack in concrete", "steel beam", "bolt and connection", "construction site", "crane", "scaffolding", "dam", "dam failure", "flood", "oil rig", "offshore platform", "refinery fire", "explosion", "fire and smoke", "rescue workers", "emergency responders", "ambulance", "rubble", "collapsed building", "skyscraper", "tower", "tunnel", "ship", "container ship", "train", "railway", "aircraft", "rocket launch", "space shuttle", "nuclear power plant", "reactor", "pipeline", "gas leak", "mine", "factory", "control room", "engineer at desk", "blueprints", "technical drawing", "cross-section diagram", "stress and load arrows", "investigation team", "courtroom", "memorial", "city street", "night scene", "storm", "earthquake damage", "welding", "machinery", "water", "bridge pier", "highway"]
 }

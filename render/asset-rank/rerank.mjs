@@ -46,6 +46,7 @@ import { eyesGate, eyesLine, runLocalEyes } from "./eyes.mjs";
 import { fillSizes } from "./size-probe.mjs";
 import { applyLessons, goodBonus, normalizeMemory, refuseKnownBad, remember, soundTargetFor } from "../picture-memory.mjs";
 import { wrongPlace } from "../../engine/src/place-guard.mjs";
+import { ARCHIVE_HOSTS } from "../../engine/src/frame-judge.mjs";
 import { providersForNow, searchPhaseMs } from "../search-deadline.mjs";
 import { canonicalQuery, laneSearch } from "./search-lanes.mjs";
 import { ENOUGH_CANDIDATES, SEARCH_TIMEOUT_MS, SEARCH_WORKERS, picturesPaceLine, runSearchBudget } from "../search-budget.mjs";
@@ -372,6 +373,16 @@ export const TAG_BONUS = 0.4;
 /** A shot about a named thing: a relevant archive picture gains, generic stock loses (CLIP similarities sit near 0.15-0.35, so 10·relevance moves about 1.5). */
 export const ARCHIVE_NAMED_EDGE = 2;
 export const STOCK_NAMED_COST = 3;
+/**
+ * A shot that names nothing, in a historic film: an on-topic real archive picture (it passed the topic gate) gains this much
+ * over stock. Test film 13 (Fresnel, 18 Dec): 9 of 14 shots were stock video, archive was 14% of picture time against a 35%
+ * floor; the frame judge counts archive by these same hosts (engine/src/frame-judge.mjs ARCHIVE_HOSTS).
+ */
+export const ARCHIVE_EDGE = 2;
+/** Is this candidate a real archive record (by the frame judge's hosts)? @param {{ sourcePageUrl?: string, pageUrl?: string, previewUrl?: string, url?: string }} c */
+export function realArchive(c) {
+  return ARCHIVE_HOSTS.test(String(c?.sourcePageUrl ?? c?.pageUrl ?? "")) || ARCHIVE_HOSTS.test(String(c?.previewUrl ?? c?.url ?? ""));
+}
 /** The sources that are real archives, not stock. */
 export const STOCK_SOURCES = Object.freeze(["pixabay", "pexels"]);
 
@@ -466,9 +477,11 @@ export function strangerAsSubject(heard, title) {
 const NOT_FOOTAGE = /\b(green ?screen|greenscreen|chroma ?key|alpha channel|cartoon|clip ?art|vector|illustration|wedding|bride|groom|flags?|bald eagle|sunset|sunrise|patriotic|fireworks|oval office|white house|president|trump|biden|obama|election|campaign rally)\b/i;
 
 /** "not footage" when the tags say green screen, cartoon or a wedding the shot's own searches did not ask for. @param {string | null | undefined} title @param {string[]} queries */
-export function notFootage(title, queries) {
+export function notFootage(title, queries, archive = false) {
   const m = NOT_FOOTAGE.exec(String(title ?? ""));
   if (!m) return "";
+  // An archive's engraving or drawing ("illustration in Harper's Weekly", the Pharos of Alexandria) IS the period's picture.
+  if (archive && /^(illustration|vector)$/i.test(m[1])) return "";
   return queries.some((q) => q.toLowerCase().includes(m[1].toLowerCase().split(" ")[0])) ? "" : "not footage";
 }
 /** What the critic's "this candidate shows the line" is worth: more than any CLIP difference between two candidates. */
@@ -527,7 +540,7 @@ export function capCandidates(list, shot, world = {}, cap = CANDIDATE_CAP, why =
     // Nothing a thumbnail could fix: the same gates the pick passes later, before the download.
     const r = refusal(c, null, world);
     if (r !== "thumbnail not seen") { out(r); continue; }
-    if (notFootage(c.title, queries)) { out("not footage"); continue; }
+    if (notFootage(c.title, queries, realArchive(c))) { out("not footage"); continue; }
     if (strangerAsSubject(heard, c.title)) { out("a stranger as subject"); continue; }
     if (named && STOCK_SOURCES.includes(String(c.source)) && !aboutNames(c, shot?.names ?? [])) { out("stock, not about the name"); continue; }
     seen.add(c.id);
@@ -550,6 +563,46 @@ export function eyeKind(query) {
   if (plain.length && plain.some((w) => w.length > 2)) return plain.join(" ").slice(0, 80);
   const head = words.filter((w) => !/^\d+$/.test(w)).pop() ?? "";
   return head.length > 2 ? head.toLowerCase() : "";
+}
+
+/** Whether a phrase names a kind of thing (a plain word: "tower", "stone lighthouse"), not only a name ("Alexandria"). Pure. @param {string} q */
+export function kindWords(q) {
+  return String(q ?? "").replace(/^R\d\s+/, "").replace(/["“”]/g, "").split(/\s+/).some((w) => w.length > 2 && !/^\p{Lu}/u.test(w) && !/^\d+$/.test(w));
+}
+
+/**
+ * What the small eyes are asked to see in a shot with no beat visual: the KIND of its first search. A search that is only a
+ * name ("Alexandria") is no kind: the 2.2B model saw "Tower." and was asked "alexandria" (test film 6, 17 Dec), so the
+ * shot's stock name (namedQueries: "lighthouse") or its first search with plain words stands in. Pure.
+ * A shot with no stock name of its own takes the film's own thing (`film`, the head noun of the topic's subject: "lighthouse"
+ * for "Fresnel lens and the lighthouse"): test film 9 (17 Dec) still asked a bare "night" where the shot had no name.
+ * @param {{ query?: string | null, queries?: string[], names?: string[] }} s
+ * @param {string} [film]
+ */
+export function eyeSubject(s, film = "") {
+  const queries = [s?.query, ...(s?.queries ?? [])].map((q) => String(q ?? "").trim()).filter(Boolean);
+  const plain = kindWords;
+  const stock = (s?.names ?? []).find((n) => /^[a-z]/.test(String(n))) || String(film ?? "").trim();
+  // A one-word mood ("night", "keepers", "clockwork") alone made the eyes refuse the right lighthouse (test film 8, 17 Dec):
+  // the film's own stock subject travels with it ("lighthouse night"), so a picture of the subject answers yes.
+  if (queries.length && plain(queries[0])) {
+    const kind = eyeKind(queries[0]);
+    return stock && !kind.toLowerCase().includes(String(stock).toLowerCase()) ? `${stock} ${kind}` : kind;
+  }
+  if (stock) return String(stock);
+  const other = queries.find(plain);
+  return other ? eyeKind(other) : eyeKind(queries[0] ?? "");
+}
+
+/**
+ * A short subject (one or two words: "night", "ships") with the film's own thing in front ("lighthouse night"), unless it
+ * already names it; a longer phrase ("collapsed steel walkway") stands as it is. Pure.
+ * @param {string} subject @param {string} [thing]
+ */
+export function withThing(subject, thing = "") {
+  const t = String(thing ?? "").trim().toLowerCase(), s = String(subject ?? "").trim();
+  if (!t || !s || s.toLowerCase().includes(t) || s.split(/\s+/).length > 2) return s;
+  return `${t} ${s}`;
 }
 
 /** Refusals that say nothing against what a picture shows, only against its shape on screen. */
@@ -725,7 +778,10 @@ export function refusal(c, score, world = {}) {
   if (logoSource(/** @type {any} */ (c))) return "broadcast logo";
   if (!c.width || !c.height) return "size unknown";
   if (c.width < (c.mediaType === "video" ? MIN_VIDEO_WIDTH : MIN_STILL_WIDTH)) return "too small";
-  if (c.width / c.height < MIN_ASPECT) return "not landscape";
+  // A tall still (a lighthouse, a tower, a dam face: most archive photos of tall things) is shown by a slow pan down its
+  // full width (render/picture-taste.mjs framePlan "pan-down"), so only a clip must be landscape (test film 5, 17 Dec:
+  // 356 candidates refused as "not landscape", the film then had 0% real archive).
+  if (c.width / c.height < MIN_ASPECT && c.mediaType === "video") return "not landscape";
   if (namesOtherCountry(c.title, world)) return "another country";
   if (!score) return "thumbnail not seen";
   if (score.watermark > WATERMARK_LIMIT) return "watermark";
@@ -983,7 +1039,7 @@ export async function rerankRun(o) {
     // Named things first, in code, after the brain: the film's subject plus the names of the shot's own sentence; the brain's moods follow.
     const subject = subjectOf(o.topic ?? beatsFile.topic ?? "", words.map((x) => x.text).join(" "));
     for (const m of media.shots) {
-      const n = namedQueries({ sentence: m.sentence || m.heard, subject, queries: m.queries });
+      const n = namedQueries({ sentence: m.sentence || m.heard, subject, queries: m.queries, transcript: words.map((x) => x.text).join(" ") });
       if (n.queries.length) { m.queries = n.queries; m.query = n.queries[0]; }
       m.named = n.named; m.names = n.names; m.nameCount = n.nameCount;
     }
@@ -1313,10 +1369,10 @@ export async function rerankRun(o) {
       const score = sim ? scoreOf(sim, atOf.get(s), { kind: c.mediaType, historic }) : byText ? { total: 0, place: 0.5, city: null, quality: 0.5, era: 0.5, watermark: 0, offBy: -1, offWhy: "", by: "text" } : null;
       const stock = STOCK_SOURCES.includes(String(c.source));
       const aboutIt = !s.named || aboutNames(c, s.names ?? []);
-      const why = (s.named && !aboutIt && stock ? "off-subject" : "") || refusal(c, score, world) || frameFault(ans.images?.[c.id]) || notFootage(c.title, s.queries ?? [s.query ?? ""]) || strangerAsSubject(`${s.heard ?? ""} ${s.sentence ?? ""}`, c.title) || (otherEventOf(c.title, filmTopic) ? "another event" : "") || (bankTrusted(c, filmTopic) || recordTrusted(c, filmTopic) ? "" : topicGate(c, { topic: filmTopic, sentence: `${s.heard ?? ""} ${s.sentence ?? ""}`, queries: s.queries ?? [s.query ?? ""], names: s.names ?? [], film: filmText }));
+      const why = (s.named && !aboutIt && stock ? "off-subject" : "") || refusal(c, score, world) || frameFault(ans.images?.[c.id]) || notFootage(c.title, s.queries ?? [s.query ?? ""], realArchive(c)) || strangerAsSubject(`${s.heard ?? ""} ${s.sentence ?? ""}`, c.title) || (otherEventOf(c.title, filmTopic) ? "another event" : "") || (bankTrusted(c, filmTopic) || recordTrusted(c, filmTopic) ? "" : topicGate(c, { topic: filmTopic, sentence: `${s.heard ?? ""} ${s.sentence ?? ""}`, queries: s.queries ?? [s.query ?? ""], names: s.names ?? [], film: filmText }));
       const tags = tagHits(c.title, s.queries ?? [s.query ?? ""]);
       const fit = fitAdjust(/** @type {any} */ (fitOf.get(s)), `${c.title ?? ""} ${(c.tags ?? []).join?.(" ") ?? ""}`);
-      const row = { c, total: (/** @type {any} */ (score)?.total ?? 0) + TAG_BONUS * tags + fit + goodBonus(memory, c, String(s.sentence ?? s.heard ?? "")) + (s.named ? (stock ? -STOCK_NAMED_COST : aboutIt ? ARCHIVE_NAMED_EDGE : 0) : 0), score: { .../** @type {any} */ (score), tags, fit, stage: fitOf.get(s)?.stage ?? null }, phash: ans.images[c.id]?.phash, col: ans.images[c.id]?.col ?? null, scale: scaleOf(sim, atOf.get(s).scale), era: /** @type {any} */ (score)?.era };
+      const row = { c, total: (/** @type {any} */ (score)?.total ?? 0) + TAG_BONUS * tags + fit + goodBonus(memory, c, String(s.sentence ?? s.heard ?? "")) + (s.named ? (stock ? -STOCK_NAMED_COST : aboutIt ? ARCHIVE_NAMED_EDGE : 0) : historic && !stock && realArchive(c) ? ARCHIVE_EDGE : 0), score: { .../** @type {any} */ (score), tags, fit, stage: fitOf.get(s)?.stage ?? null }, phash: ans.images[c.id]?.phash, col: ans.images[c.id]?.col ?? null, scale: scaleOf(sim, atOf.get(s).scale), era: /** @type {any} */ (score)?.era };
       if (why === "off-world") { const k = /** @type {any} */ (score)?.offWhy || "?"; offWinners[k] = (offWinners[k] ?? 0) + 1; }
       if (why) { refused[why] = (refused[why] ?? 0) + 1; if ((why === "off-world" || why.startsWith("frame:")) && score) lastResort.push(row); continue; }
       ranked.push(row);
@@ -1364,7 +1420,8 @@ export async function rerankRun(o) {
   if (String(env.ZUPONA_LOCAL_EYES ?? "on").toLowerCase() !== "off" && eyesSeconds < 90) log(`Local eyes skipped: ${Math.max(0, eyesSeconds)} s left before the step's end; OpenCLIP's on-topic order stands.`);
   else if (String(env.ZUPONA_LOCAL_EYES ?? "on").toLowerCase() !== "off") {
     const tEyes = Date.now();
-    const subjectOf = (/** @type {any} */ s) => {
+    const filmThing = eyeKind(subjectOf(String(o.topic ?? beatsFile.topic ?? ""), words.map((x) => x.text).join(" "))).split(" ").pop() ?? "";
+    const subjectOfShot = (/** @type {any} */ s) => {
       const beat = beatAt(beats, s.start, s.end);
       const visual = String(beat?.visual ?? "").trim() || "";
       const line = String(s.sentence || s.heard || "").trim().slice(0, 140);
@@ -1374,11 +1431,15 @@ export async function rerankRun(o) {
       // Phase 2 (Dec 16): with no beat (every voice film without a shot script) the subject was the whole sentence, and the
       // 500M model answered No to 16 of 19 real pictures ("Does this image show: Sailors far out at sea could see its glow
       // at night...?"). The shot's own search subject, as a kind (eyeKind), is what the picture was searched for.
-      return visual || eyeKind(String(s.query || s.queries?.[0] || "")) || line;
+      // A beat visual that is only a name ("Alexandria") is no kind either (test film 7, 17 Dec: still asked "Alexandria").
+      // A one- or two-word beat visual ("night", "ships") is a mood, not a thing: the film's thing travels with it, as in
+      // eyeSubject (test film 10, 18 Dec: still asked "night" and refused real lighthouses, because the beat said "night").
+      if (visual && kindWords(visual)) return withThing(visual, filmThing);
+      return eyeSubject(s, filmThing) || visual || line;
     };
     try {
       localEyes = await eyesGate(plan, {
-        subjectOf, memory, topic: String(o.topic ?? beatsFile.topic ?? ""), trusted: (c) => bankTrusted(c, String(o.topic ?? beatsFile.topic ?? "")) || recordTrusted(c, String(o.topic ?? beatsFile.topic ?? "")), pool: Math.max(1, Number(env.ZUPONA_LOCAL_EYES_POOL) || 3), log,
+        subjectOf: subjectOfShot, memory, topic: String(o.topic ?? beatsFile.topic ?? ""), trusted: (c) => bankTrusted(c, String(o.topic ?? beatsFile.topic ?? "")) || recordTrusted(c, String(o.topic ?? beatsFile.topic ?? "")), pool: Math.max(1, Number(env.ZUPONA_LOCAL_EYES_POOL) || 3), log,
         budgetSeconds: eyesSeconds,
         look: (items, seconds) => runLocalEyes(items, { python, env: { HF_HOME: env.HF_HOME }, model: env.ZUPONA_LOCAL_EYES_MODEL || undefined, batch: Number(env.ZUPONA_LOCAL_EYES_BATCH) || 4, timeoutSeconds: Math.min(eyesSeconds, seconds ?? eyesSeconds) }),
         second: o.look ? /** @type {any} */ (o.look) : null, secondMax: Number(env.ZUPONA_REMOTE_SECOND_MAX) || 40,
@@ -1393,7 +1454,7 @@ export async function rerankRun(o) {
     if (localEyes) {
       memory.updatedAt = new Date().toISOString();
       await writeFile(join(o.run, "picture-memory.json"), JSON.stringify(memory));
-      await writeFile(join(o.run, "eyes-verdicts.json"), JSON.stringify({ model: env.ZUPONA_LOCAL_EYES_MODEL || "HuggingFaceTB/SmolVLM-500M-Instruct", stats: localEyes.stats, memory: memoryStats, verdicts: localEyes.verdicts }, null, 1));
+      await writeFile(join(o.run, "eyes-verdicts.json"), JSON.stringify({ model: env.ZUPONA_LOCAL_EYES_MODEL || "HuggingFaceTB/SmolVLM-Instruct", stats: localEyes.stats, memory: memoryStats, verdicts: localEyes.verdicts }, null, 1));
     }
   }
   if (o.look && !localEyes) {

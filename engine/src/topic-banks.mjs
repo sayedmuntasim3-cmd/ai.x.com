@@ -426,7 +426,7 @@ export function bankRelevance(asset, query) {
 /** The kind of media a bank asset is, in the engine's words. @param {any} asset */
 export function mediaKindOf(asset) {
   const kind = String(asset?.kind ?? "").toLowerCase();
-  if (kind === "footage" || kind === "video") return "video";
+  if (kind === "footage" || kind === "video" || kind === "ai-clip") return "video";
   return "image";
 }
 
@@ -523,7 +523,7 @@ export function topicForQuery(index, text) {
  * @param {any[]} assets manifest assets, already filtered @param {string} topicId
  */
 export function bankFillList(assets, topicId) {
-  return (assets ?? []).map((a) => ({ a, r: bankMediaResult(a, { topic: topicId }) }))
+  return (assets ?? []).filter(bankLicenceSafe).map((a) => ({ a, r: bankMediaResult(a, { topic: topicId }) }))
     .filter(({ r }) => r.mediaUrl && r.mediaType === "image")
     .map(({ a, r }) => ({ url: r.mediaUrl, still: true, title: r.title, caption: r.caption, source: "topic-bank", sourcePageUrl: r.sourcePageUrl, licence: r.license ?? r.licence?.name ?? null, origin: String(a?.source ?? ""), photo: String(a?.source ?? "") !== "report-archive" && a?.smallDocument !== true, document: a?.smallDocument === true, width: r.width, height: r.height }));
 }
@@ -547,6 +547,13 @@ export function bankIndexEntry(topic, assets, updatedAt = new Date().toISOString
     manifest: `banks/${topic.id}/manifest.json`,
     updatedAt,
   };
+}
+
+/** The licence ids the bank builders write (scripts/build-bank.mjs, bank-sources.mjs): every one is free for a YouTube film. Anything else (empty, "CC-BY-SA", "unknown") is not. */
+const BANK_SAFE_LICENCES = new Set(["CC0-1.0", "CC-BY", "PEXELS", "PIXABAY", "OWNER-LIBRARY", "PD", "PDM-1.0", "US-GOV-PD", "PUBLIC-DOMAIN"]);
+/** Whether a bank asset carries a licence that is known and safe. A missing or odd licence used to be read as "Public domain". @param {any} asset */
+export function bankLicenceSafe(asset) {
+  return BANK_SAFE_LICENCES.has(String(asset?.licence ?? asset?.license ?? "").trim().toUpperCase());
 }
 
 /** Licence fields in the engine's shape (documentary-media-fetch.mjs classifyLicense reads these). @param {any} asset */
@@ -596,7 +603,7 @@ export function bankMediaResult(asset, o) {
     bankTrusted: asset?.bankTrusted === true,
     assetKind: String(asset?.kind ?? ""),
     // An AI illustration of the owner's library: never shown as real archive (owner-library.mjs AI_KIND).
-    aiGenerated: asset?.aiGenerated === true || asset?.kind === "ai-illustration",
+    aiGenerated: asset?.aiGenerated === true || asset?.kind === "ai-illustration" || asset?.kind === "ai-clip",
   };
 }
 
@@ -684,10 +691,13 @@ export function bankProvider(o = {}) {
       const bank = await manifest(topic);
       // Built before a seed said `mustSay`, a bank can still hold other places' pictures: they never leave it.
       // An AI illustration serves only a reconstruction / diagram shot, and never a Quran film (owner-library.mjs).
-      const illustrate = wantsIllustration(query) && !isQuranText(`${o.filmText ?? ""} ${query}`);
-      const assets = (Array.isArray(bank?.assets) ? bank.assets : Array.isArray(bank) ? bank : []).filter((a) => assetOnTopic(a, topic) && (illustrate || !(a?.aiGenerated === true || a?.kind === "ai-illustration")));
+      const quran = isQuranText(`${o.filmText ?? ""} ${query}`);
+      const illustrate = wantsIllustration(query) && !quran;
+      // Dec 17: the owner's Meta AI clips (ai-clip) were made to fill the film's shots, so they may serve any shot their
+      // name matches, not only a reconstruction; each stays marked aiGenerated, never real archive, and is disclosed.
+      const assets = (Array.isArray(bank?.assets) ? bank.assets : Array.isArray(bank) ? bank : []).filter((a) => assetOnTopic(a, topic) && (illustrate || (a?.kind === "ai-clip" && !quran) || !(a?.aiGenerated === true || a?.kind === "ai-illustration" || a?.kind === "ai-clip")));
       if (!assets.length) return [];
-      return rankBankAssets(assets, query, { kind, limit: o.limit ?? 24 })
+      return rankBankAssets(assets.filter(bankLicenceSafe), query, { kind, limit: o.limit ?? 24 })
         .filter((x) => x.relevance > 0)
         .map((x) => bankMediaResult(x.asset, { topic, baseUrl }));
     },

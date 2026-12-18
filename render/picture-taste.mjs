@@ -84,6 +84,32 @@ export function voidShare(gray, w, h) {
 }
 
 /**
+ * Whether any trimmed side of a content box is a straight border edge: along that side, at least half of the lines
+ * reach the same depth of border (within a pixel). A letterbox bar does; a night sky's horizon does not. Pure.
+ * @param {Uint8Array} mask @param {number} w @param {number} h @param {{ x0: number, y0: number, x1: number, y1: number }} b
+ */
+export function straightSide(mask, w, h, b) {
+  /** @param {number} lines @param {number} reach @param {(line: number, k: number) => number} at */
+  const straight = (lines, reach, at) => {
+    /** @type {Map<number, number>} */
+    const seen = new Map();
+    for (let l = 0; l < lines; l += 1) {
+      let d = 0;
+      while (d < reach && mask[at(l, d)]) d += 1;
+      seen.set(d, (seen.get(d) ?? 0) + 1);
+    }
+    let best = 0;
+    for (const [d] of seen) if (d > 0) best = Math.max(best, (seen.get(d - 1) ?? 0) + (seen.get(d) ?? 0) + (seen.get(d + 1) ?? 0));
+    return best / lines >= 0.5;
+  };
+  if (b.y0 > 0 && straight(w, h, (x, d) => d * w + x)) return true;
+  if (b.y1 < h && straight(w, h, (x, d) => (h - 1 - d) * w + x)) return true;
+  if (b.x0 > 0 && straight(h, w, (y, d) => y * w + d)) return true;
+  if (b.x1 < w && straight(h, w, (y, d) => y * w + (w - 1 - d))) return true;
+  return false;
+}
+
+/**
  * The real picture inside its borders, as the largest box with (almost) no border in it, in fractions of the whole
  * picture: starts at the bounding box of the non-border pixels and sheds the edge strip with the most border until
  * the box is clean. A picture with no border keeps the whole frame. When the box would shrink under a third of the
@@ -120,6 +146,9 @@ export function contentBox(gray, w, h, o = {}) {
     if (worst === 0) x0 += 1; else if (worst === 1) x1 -= 1; else if (worst === 2) y0 += 1; else y1 -= 1;
   }
   if (area() / (w * h) <= floor) return whole;
+  // A bar or a paper border ends on a straight line; a flat night sky or a dark sea ends on a horizon that wanders. Test
+  // film 9 (17 Dec): three night lighthouse clips read as "fills 61-74% of the frame" and were swapped and marked down.
+  if (!straightSide(mask, w, h, { x0, y0, x1, y1 })) return whole;
   const box = { x: x0 / w, y: y0 / h, w: (x1 - x0) / w, h: (y1 - y0) / h, trimmed: x0 > 0 || y0 > 0 || x1 < w || y1 < h, void: total / (w * h) };
   return box;
 }
@@ -201,6 +230,9 @@ export function repeatedPictures(items, bits = SAME_PICTURE_BITS) {
     for (let j = i + 1; j < items.length; j += 1) {
       const b = items[j];
       if (!b.hash || b.held) continue;
+      // The beats of one shot ("SC0002-1", "SC0002-1.2", "SC0002-1.3": pacing.mjs and film-faults.mjs split a long shot
+      // into camera moves on the same take) are one picture on screen, not a repeat (test film 10, 18 Dec).
+      if (String(a.id).replace(/\.\d+$/, "") === String(b.id).replace(/\.\d+$/, "")) continue;
       const d = hamming(a.hash, b.hash);
       if (d <= bits) out.push({ a: a.id, b: b.id, bits: d, consecutive: j === i + 1 });
     }
@@ -212,7 +244,7 @@ export function repeatedPictures(items, bits = SAME_PICTURE_BITS) {
  * A burned-in corner logo across the frames of one clip: a corner patch whose strong edges stay put in every frame while
  * the rest of the picture moves. A still picture (nothing moves) never counts: a logo is only told from the picture by the picture moving.
  * @param {{ gray: Uint8Array, w: number, h: number }[]} frames at least 3, spread over the clip
- * @param {{ corner?: number, edge?: number, share?: number, motion?: number }} [o]
+ * @param {{ corner?: number, edge?: number, share?: number, motion?: number, still?: number }} [o]
  * @returns {{ found: boolean, corner: string, share: number, motion: number }}
  */
 export function cornerLogo(frames, o = {}) {
@@ -229,6 +261,16 @@ export function cornerLogo(frames, o = {}) {
   if (motion < (o.motion ?? 6)) return { ...none, motion: Math.round(motion * 10) / 10 };
   let best = { corner: "", share: 0 };
   for (const [name, cx, cy] of corners) {
+    // A tripod shot (rocks, a shore, a building that stand still while the sea or sky moves) leaves most of a corner still:
+    // that is the scene, not a logo. A logo is a small still mark with the picture moving around it (test film 5, 17 Dec:
+    // six Pixabay lighthouse clips were called "TV logos" by the still shore in their lower corners).
+    let still = 0;
+    for (let y = cy; y < cy + ph; y += 1) for (let x = cx; x < cx + pw; x += 1) {
+      let lo = 255, hi = 0;
+      for (const f of frames) { const v = f.gray[y * w + x]; lo = Math.min(lo, v); hi = Math.max(hi, v); }
+      if (hi - lo < 12) still += 1;
+    }
+    if (still / (pw * ph) > (o.still ?? 0.45)) continue;
     let strong = 0;
     for (let y = cy + 1; y < cy + ph - 1; y += 1) for (let x = cx + 1; x < cx + pw - 1; x += 1) {
       let every = true, lo = 255, hi = 0;
