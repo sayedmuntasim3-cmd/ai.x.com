@@ -23,9 +23,15 @@ export const LOOKS = Object.freeze({
   // Engineering-disaster films: navy shadows, warm highlights, a firm vignette and fixed grain (the same pattern every frame, so it compresses).
   forensic: "eq=contrast=1.1:saturation=0.9:gamma=0.97,colorbalance=rs=-0.04:gs=0.0:bs=0.07:rh=0.06:gh=0.02:bh=-0.05,vignette=PI/4.2,noise=alls=3:allf=u",
   archive: "eq=contrast=1.08:saturation=0.7:gamma=0.97,colorbalance=rh=0.06:gh=0.03:bh=-0.05,vignette=PI/4.5",
+  // Per-film styles (engine/src/film-style.mjs): cold engineering steel, and warm amber drama. Blacks lifted, never crushed.
+  steel: "eq=contrast=1.14:saturation=0.78:gamma=0.98,colorbalance=rs=-0.06:gs=0.0:bs=0.08:rm=-0.03:bm=0.04:rh=-0.02:bh=0.03,curves=all='0/0.015 1/0.99',vignette=PI/4.6,noise=alls=3:allf=u",
+  ember: "eq=contrast=1.07:saturation=1.0:gamma=0.97,colorbalance=rs=0.03:gs=0.0:bs=-0.04:rh=0.08:gh=0.03:bh=-0.07,curves=all='0/0.03 1/0.985',vignette=PI/4.8,noise=alls=3:allf=u",
 });
 
 /** @typedef {keyof typeof LOOKS} LookName */
+
+/** The looks that wear 2.39:1 bars (a feature-film frame). @type {readonly string[]} */
+export const LETTERBOX_LOOKS = Object.freeze(["cinematic", "ember"]);
 
 /**
  * The ffmpeg filter of one look. An unknown name falls back to the documentary grade, so a film
