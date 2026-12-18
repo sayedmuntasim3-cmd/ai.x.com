@@ -1,7 +1,7 @@
 /**
  * Scores a thumbnail plan against engine/data/thumbnail-style.json ("The Seam").
  * Pure: the caller passes the style object, so this runs in a browser and in Node.
- * Since 5 Dec 2026 (BIG-7 PART 2) it also measures the hero rules: the subject box >= 50 % of the frame, the words
+ * Since 5 Dec 2026 (BIG-7 PART 2) it also measures the hero rules: the subject box >= 40 % of the frame, the words
  * never over the subject, their cap height, the ring on a visible failure, no edge-detect drawing, no map frame
  * unless the map is the story, sharp sources; `checkThumbnailSet` adds "three different pictures". A hero rule the
  * plan carries no measurement for FAILS ("not measured"): a number nobody took is never a pass.

@@ -92,7 +92,9 @@ test("the timeline gives every still a reasoned move and reports the film's moti
   const pick = (/** @type {string} */ sc) => ({ scene: sc, shot: 1, start: 0, end: 6, rung: "R2", description: "", queries: [], status: "found", query: "", alternates: [], trace: [], pick: { id: sc, source: "wikimedia", kind: "image", mediaUrl: `https://x/${sc}.jpg`, previewUrl: null, sourcePageUrl: "https://x", creator: null, durationSeconds: 0, width: 1600, height: 1000, licence: { licenseId: "CC0", name: "CC0", licenseUrl: null, attributionRequired: false, creator: null, sourcePageUrl: "https://x" } } });
   const media = /** @type {any} */ ({ chapter: "C1", providers: [], repeatWindowSeconds: 600, stats: {}, shots: [pick("SC0001"), pick("SC0002")] });
   const t = buildTimeline({ chapters: [{ id: "C1", markdown: md, media }], motionProfile: MOTION_PROFILES.war });
-  const [a, b] = t.video.filter((v) => v.still);
+  const stills = t.video.filter((v) => v.still);
+  const a = stills.find((v) => String(v.url).includes("SC0001"));
+  const b = stills.find((v) => String(v.url).includes("SC0002")); // W4: a 6 s still is re-framed in beats; its first beat keeps the locked move
   assert.equal(a.move?.kind, "push", "the hook pushes in");
   assert.equal(b.move?.kind, "hold", "the script's static is kept");
   assert.equal(t.motion?.profile, "war");
@@ -121,4 +123,16 @@ test("box 9: the depth camera goes to at most every third still and never to a r
   const video = [still("a"), still("b"), still("c"), still("d", { sourceTitle: "Figure 5.30 a" }), still("e"), still("f"), still("g", { shotType: "document" }), still("h"), { id: "clip", still: false }, still("i", { sourceTitle: "Front page of the Kansas City Times" }), still("j"), still("k")];
   const got = [...depthShots(video)];
   assert.deepEqual(got, ["a", "e", "j"], "every third eligible still; a figure, a document and a front page are skipped and do not count");
+});
+
+test("W4: the narration's energy sets the speed of a still's move, and the subject box steers a plain line", async () => {
+  const { decideMove, MOTION_PROFILES, energyOf } = await import("../src/motion.mjs");
+  const base = { intent: /** @type {any} */ ("plain"), seconds: 4, profile: MOTION_PROFILES.documentary, level: /** @type {any} */ ("balanced"), previous: [], index: 0 };
+  const calm = decideMove({ ...base, energy: "calm" });
+  const urgent = decideMove({ ...base, energy: "urgent" });
+  assert.ok(urgent.amount > calm.amount, `an urgent line moves faster than a calm one (${urgent.amount} > ${calm.amount})`);
+  assert.ok(calm.amount > 0.02, "a calm line still visibly moves");
+  assert.equal(energyOf({ text: "The dam collapsed, killing 11 people!" }), "urgent");
+  const sub = decideMove({ ...base, box: { x: 0.1, y: 0.3, w: 0.2, h: 0.4 } });
+  assert.equal(sub.kind, "pan", "a subject on the left pulls the camera to it");
 });

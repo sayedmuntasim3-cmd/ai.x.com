@@ -7,6 +7,7 @@
  * Pure: takes scene metadata, returns retention estimates.
  */
 import { DESIGNED_TYPES } from "./shot-plan.mjs";
+import { WATCH_MEASURED } from "./watch-measured.mjs";
 
 
 /**
@@ -385,6 +386,26 @@ export const ATTENTION = Object.freeze({
 /** @param {string} text */
 const hasFigure = (text) => /\d/.test(String(text ?? ""));
 
+/** An unpaid open question holds a viewer this long; after that it is a broken promise, not suspense. */
+export const LOOP_HOLD_SECONDS = 120;
+/** When a loop opened: the ledger's openedAt, or an older caller's openAt/start/time. @param {any} l */
+const loopOpenAt = (l) => Number(l?.openedAt ?? l?.openAt ?? l?.start ?? l?.time ?? NaN);
+/** Drawn kit graphics animate on their own. */
+const ANIMATED = new Set(["mechanism", "geomap", "datachart", "callout", "counter", "chapter", "kinetic"]);
+/**
+ * True when the shot moves on screen: footage, a camera move other than a hold, or a drawn animation. The plan
+ * marks footage as type "clip"; the rendered timeline marks every shot "clip" and names footage in shotType.
+ * @param {any} v
+ */
+function moves(v) {
+  if (v.move && v.move.kind && v.move.kind !== "hold") return true;
+  if (v.still === false) return true;
+  if (FOOTAGE.has(String(v.shotType ?? ""))) return true;
+  if (v.graphic && ANIMATED.has(String(v.graphic.template ?? ""))) return true;
+  if (v.counter || v.chart || v.map) return true;
+  return v.type === "clip" && !v.shotType && v.still !== true;
+}
+
 /**
  * The attention curve of one film, in 5-second windows.
  * Each window scores 0-5: a picture change in it, a new figure on screen, movement in the frame, a sound
@@ -412,9 +433,13 @@ export function attentionCurve(o = {}) {
     const changed = changes.some((c) => c >= start && c < end);
     if (changed) reasons.push("picture change");
     if (figures.some((f) => f >= start && f < end)) reasons.push("a figure");
-    if (video.some((v) => Number(v.start) < end && Number(v.end ?? v.start) > start && (v.move || v.still === false || v.type === "clip")) && !changed) reasons.push("movement");
-    if (sfx.some((s) => Number(s.start) >= start && Number(s.start) < end)) reasons.push("a sound event");
-    if (loops.some((l) => Number(l.openAt ?? l.start) <= start && (l.paidAt === null || l.paidAt === undefined || Number(l.paidAt) >= end))) reasons.push("an open question");
+    // Movement is what the eye sees move in the window, with or without a cut in it: footage, a camera move, a drawn
+    // animation (a cut onto a frozen still is a change, not movement).
+    if (video.some((v) => Number(v.start) < end && Number(v.end ?? v.start) > start && moves(v))) reasons.push("movement");
+    // A sound EVENT is a hit; an ambience bed under the scene is not one.
+    if (sfx.some((s) => s?.kind !== "bed" && Number(s.start) >= start && Number(s.start) < end)) reasons.push("a sound event");
+    // The ledger writes openedAt (engine/src/open-loops.mjs); an unpaid question holds a viewer for LOOP_HOLD_SECONDS at most.
+    if (loops.some((l) => { const at = loopOpenAt(l); const until = Number.isFinite(Number(l.paidAt)) && l.paidAt !== null ? Number(l.paidAt) : at + LOOP_HOLD_SECONDS; return at <= start && until >= end; })) reasons.push("an open question");
     windows.push({ start: Math.round(start * 10) / 10, end: Math.round(end * 10) / 10, points: reasons.length, reasons, changed });
   }
   // Gaps between changes: the film must not sit on one picture for 15 s.
@@ -457,4 +482,69 @@ export function attentionCurve(o = {}) {
     findings,
     pass: !gaps.length && first30.ok && changedShare >= ATTENTION.changeShare,
   };
+}
+
+// --------------------------------------------------------------------------------- attention against the winners
+// 18 Dec 2026: the scorecard read the plan's attention (before the retention beats, the sound hits and the loop
+// ledger were applied) on a 0-100 scale no real film reaches (a window cannot hold every signal at once). Here the
+// same curve is read on the film AS RENDERED, and 10/10 is what the winners' own measured numbers give on it.
+
+/**
+ * The winners' film on the attention scale, built from their measured numbers (engine/src/watch-measured.mjs:
+ * shot length, first number, first stake, chapter and reveal spacing) and the house sound rule (3-10 hits a minute,
+ * the middle). Two parts are house assumptions, named so they can be replaced by measurement: every winner shot
+ * moves (footage, a camera move or an animation; top engineering channels hold no frozen frame), and a figure is on
+ * screen once a minute after the first one.
+ * @param {typeof WATCH_MEASURED} [measured]
+ */
+export function winnerAttention(measured = WATCH_MEASURED) {
+  const s = measured?.summary ?? {};
+  const duration = 600;
+  const shot = Number(s.shotSeconds?.median) || 4.5;
+  const hitEvery = 60 / 6.5;
+  const video = [];
+  for (let t = 0; t < duration; t += shot) video.push({ start: t, end: Math.min(duration, t + shot), type: "clip", shotType: "live-video", text: "" });
+  const firstNumber = Number(s.firstNumberAtSec) || 12;
+  for (let t = firstNumber; t < duration; t += 60) {
+    const v = video.find((x) => x.start <= t && x.end > t);
+    if (v) v.text = "1";
+  }
+  const sfx = [];
+  for (let t = 2; t < duration; t += hitEvery) sfx.push({ start: t, kind: "hit" });
+  const stake = Number(s.firstStakeAtSec) || 42;
+  const chapter = Number(s.chapterGapSeconds) || 280;
+  const reveal = Number(s.revealGapSeconds) || 380;
+  const loops = [];
+  for (let t = stake; t < duration; t += chapter) loops.push({ openedAt: t, paidAt: t + reveal });
+  return attentionCurve({ video, sfx, loops, durationSeconds: duration });
+}
+
+/** The share of windows carrying each signal. @param {ReturnType<typeof attentionCurve>} curve */
+export function signalShares(curve) {
+  const n = curve.windows.length || 1;
+  const of = (/** @type {string} */ r) => Math.round((curve.windows.filter((w) => w.reasons.includes(r)).length / n) * 100) / 100;
+  return { change: of("picture change"), figure: of("a figure"), movement: of("movement"), sound: of("a sound event"), question: of("an open question") };
+}
+
+/**
+ * The attention of the film as rendered, against the winners: score 0-10 (the winners' level is 10), each signal's
+ * share beside theirs, and the boring stretches (two or more weak windows in a row) with their times, so the editor
+ * knows exactly where a viewer would leave.
+ * @param {{ video?: any[], sfx?: any[], loops?: any[], durationSeconds?: number }} t the rendered timeline (and the loop ledger)
+ */
+export function renderedAttention(t) {
+  const curve = attentionCurve({ video: t.video ?? [], sfx: t.sfx ?? [], loops: t.loops ?? [], durationSeconds: t.durationSeconds });
+  const win = winnerAttention();
+  const ours = signalShares(curve);
+  const theirs = signalShares(win);
+  const outOf10 = win.score > 0 ? Math.min(10, Math.round((100 * curve.score) / win.score) / 10) : 0;
+  const lacking = /** @type {(keyof typeof ours)[]} */ (Object.keys(ours)).filter((k) => ours[k] + 0.1 < theirs[k]).sort((a, b) => (ours[a] - theirs[a]) - (ours[b] - theirs[b]));
+  /** @type {{ from: number, to: number, seconds: number }[]} */
+  const boring = [];
+  let run = /** @type {any[]} */ ([]);
+  const flush = () => { if (run.length >= 2) boring.push({ from: run[0].start, to: run[run.length - 1].end, seconds: Math.round((run[run.length - 1].end - run[0].start) * 10) / 10 }); run = []; };
+  for (const w of curve.windows) { if (w.points < ATTENTION.weakBelow) run.push(w); else flush(); }
+  flush();
+  boring.sort((a, b) => b.seconds - a.seconds);
+  return { seen: true, score: curve.score, winner: win.score, outOf10, signals: ours, winnerSignals: theirs, lacking, boring: boring.slice(0, 12), boringSeconds: Math.round(boring.reduce((n, b) => n + b.seconds, 0)), changedShare: curve.changedShare, gaps: curve.gaps, curve: curve.curve };
 }
