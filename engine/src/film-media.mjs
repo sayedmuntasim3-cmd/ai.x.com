@@ -675,7 +675,7 @@ export function pixabayProvider(o) {
   const get = o.fetch ?? ((url, init) => fetch(url, init));
   const perPage = o.perPage ?? 20;
   return {
-    id: "pixabay", layer: 2, kinds: ["video", "image"], cacheTtlSeconds: 86_400, rate: { capacity: 100, windowSeconds: 60 },
+    id: "pixabay", layer: 2, kinds: ["video", "image"], cacheTtlSeconds: 86_400, rate: { capacity: 80, windowSeconds: 60 },
     async search(query, kind, signal) {
       const base = kind === "video" ? "https://pixabay.com/api/videos/" : "https://pixabay.com/api/";
       const extra = kind === "video" ? "" : "&image_type=photo&orientation=horizontal";

@@ -33,7 +33,7 @@ export const CURIOSITY = Object.freeze({
   /** The end-screen area stays clear. */
   endScreenSeconds: 20,
   /** A pause between one answer and the next question. */
-  breath: 4,
+  breath: 2,
 });
 
 /**
@@ -82,15 +82,17 @@ export function timedSentences(scenes) {
  * The questions to plant: one per kind of answer (in a long film a kind may come back, minutes apart), each asked `lead` seconds before
  * its answer, one open at a time, never over a question the voice has open.
  * @param {Parameters<typeof timedSentences>[0]} scenes
- * @param {{ duration?: number, voiceLoops?: { openedAt: number, paidAt: number | null }[], lead?: number }} [o]
+ * @param {{ duration?: number, voiceLoops?: { openedAt: number, paidAt: number | null }[], lead?: number, window?: number }} [o]
  * @returns {{ id: string, openedAt: number, openedIn: string, question: string, paidAt: number, paidIn: string, paid: true, planted: true, kind: string, answer: string }[]}
  */
 export function plantQuestions(scenes, o = {}) {
   const sentences = timedSentences(scenes);
   const duration = Number(o.duration) || (sentences.length ? Math.max(...(scenes ?? []).map((s) => Number(s.end) || 0)) : 0);
-  // A short film asks sooner: an eighth of its length, from 15 s up to the house lead.
-  const lead = Number(o.lead) || Math.min(CURIOSITY.lead, Math.max(15, duration / 8));
-  const minLead = Math.min(CURIOSITY.minLead, lead * 0.6);
+  // The next question opens as soon as the last one is paid (up to `lead` before its answer), so one is always open,
+  // as with the winners (93 % of windows). No question is held over more than 40 % of the film (the winners pay a reveal
+  // every ~6 min of a ~15 min film), 30 s at least; a short film keeps a shorter minimum wait: a tenth of it, 8 s at least.
+  const lead = Number(o.lead) || Math.min(CURIOSITY.lead, Math.max(30, duration * 0.4));
+  const minLead = Math.min(CURIOSITY.minLead, Math.max(8, duration / 10));
   const last = duration - CURIOSITY.endScreenSeconds;
   const voice = (o.voiceLoops ?? []).map((l) => [Number(l.openedAt), l.paidAt === null || l.paidAt === undefined ? Number(l.openedAt) + 120 : Number(l.paidAt)]);
   const sceneAt = (/** @type {number} */ t) => { const s = (scenes ?? []).find((x) => Number(x.start) <= t && Number(x.end) > t); return String(s?.sc ?? ""); };
@@ -100,24 +102,61 @@ export function plantQuestions(scenes, o = {}) {
   const used = new Map();
   const perKind = Math.max(1, Math.floor(duration / CURIOSITY.repeatPer));
   for (const s of sentences) {
-    if (s.at > last || opensLoop(s.text)) continue;
+    // The answer may come in the end-screen area; only the question card must open before it.
+    if (s.at > duration - 1 || opensLoop(s.text)) continue;
     const free = (/** @type {string} */ k) => { const at = used.get(k) ?? []; return at.length < perKind && at.every((t) => s.at - t >= CURIOSITY.repeatGap); };
     const a = ANSWERS.find((x) => free(x.kind) && x.test.test(s.text));
     if (!a) continue;
     used.set(a.kind, [...(used.get(a.kind) ?? []), s.at]);
     answers.push({ at: s.at, text: s.text, sc: s.sc, kind: a.kind, question: a.question });
   }
-  /** @type {ReturnType<typeof plantQuestions>} */
-  const out = [];
-  let free = CURIOSITY.firstAt;
-  for (const a of answers.sort((x, y) => x.at - y.at)) {
-    let open = Math.max(free, a.at - lead);
+  // Which answers to ask about: the set that keeps a question open over the most whole 5-second windows (the unit the
+  // attention curve reads). Every hand-over from one question to the next costs a window, so the winners' way wins:
+  // fewer questions, each held longer (they hold a stake for minutes), rather than a new card every few seconds.
+  const win = Number(o.window) || 5;
+  const sorted = answers.sort((x, y) => x.at - y.at);
+  /** Where a question answered by `a` opens, when the one before it was paid at `prev`. @param {typeof sorted[0]} a @param {number} prev */
+  const openFor = (a, prev) => {
+    let open = Math.max(prev, a.at - lead);
     // Never over a question the voice has open: start after it is paid.
     for (const [from, to] of voice) if (open < to && a.at > from) open = Math.max(open, to + CURIOSITY.breath);
-    if (a.at - open < minLead) continue;
-    out.push({ id: `Q${out.length + 1}`, openedAt: Math.round(open * 100) / 100, openedIn: sceneAt(open), question: a.question, paidAt: a.at, paidIn: a.sc, paid: true, planted: true, kind: a.kind, answer: a.text.slice(0, 140) });
-    free = a.at + CURIOSITY.breath;
-  }
+    return a.at - open < minLead || open > last ? null : open;
+  };
+  const whole = (/** @type {number} */ from, /** @type {number} */ to) => Math.max(0, Math.floor(to / win) - Math.ceil(from / win));
+  // best[i]: the most windows held by a chain of questions whose last is answered by sorted[i]; ties go to more
+  // questions, then to the more telling answers (ANSWERS is ordered most telling first).
+  const telling = (/** @type {string} */ kind) => ANSWERS.length - ANSWERS.findIndex((x) => x.kind === kind);
+  /** @typedef {{ held: number, count: number, weight: number, prev: number, open: number }} Link */
+  const better = (/** @type {Link} */ x, /** @type {Link | null} */ y) => !y || x.held > y.held || (x.held === y.held && (x.count > y.count || (x.count === y.count && x.weight > y.weight)));
+  /** @type {Link[]} */
+  const best = [];
+  sorted.forEach((a, i) => {
+    /** @type {Link | null} */
+    let pick = null;
+    const first = openFor(a, CURIOSITY.firstAt);
+    if (first !== null) pick = { held: whole(first, a.at), count: 1, weight: telling(a.kind), prev: -1, open: first };
+    for (let j = 0; j < i; j++) {
+      const b = best[j];
+      if (!b || b.held < 0) continue;
+      const open = openFor(a, sorted[j].at + CURIOSITY.breath);
+      if (open === null) continue;
+      /** @type {Link} */
+      const link = { held: b.held + whole(open, a.at), count: b.count + 1, weight: b.weight + telling(a.kind), prev: j, open };
+      if (better(link, pick)) pick = link;
+    }
+    best.push(pick ?? { held: -1, count: 0, weight: 0, prev: -1, open: 0 });
+  });
+  let end = -1;
+  best.forEach((b, i) => { if (b.held >= 0 && (end < 0 || better(b, best[end]))) end = i; });
+  /** @type {number[]} */
+  const chain = [];
+  for (let i = end; i >= 0; i = best[i].prev) chain.unshift(i);
+  /** @type {ReturnType<typeof plantQuestions>} */
+  const out = chain.map((i, n) => {
+    const a = sorted[i];
+    const open = best[i].open;
+    return { id: `Q${n + 1}`, openedAt: Math.round(open * 100) / 100, openedIn: sceneAt(open), question: a.question, paidAt: a.at, paidIn: a.sc, paid: true, planted: true, kind: a.kind, answer: a.text.slice(0, 140) };
+  });
   return out;
 }
 
