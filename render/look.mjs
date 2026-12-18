@@ -78,6 +78,26 @@ export const ERA_LOOKS = Object.freeze({
  * @returns {{ filter: string, era: EraName | "graphics" | "house", look: string, year: number | null, why: string }}
  */
 export function lookForShot(v, filmLook) {
+  const r = lookForShotRaw(v, filmLook);
+  return r.filter ? { ...r, filter: unifiedFinish(r.filter) } : r;
+}
+
+/**
+ * W4 (BOSS 11): one finish on every graded picture, whatever its era or source (archive photo, AI clip, stock): the SAME
+ * vignette and the SAME fixed grain, so a cut between a sepia print and a modern clip never jumps in edge darkness or
+ * texture. Each grade keeps its own colour; its own vignette/grain words are replaced by the one finish at the end.
+ * @param {string} filter
+ */
+export function unifiedFinish(filter) {
+  const colour = String(filter).split(",").filter((p) => p && !/^(vignette|noise)=/.test(p.trim().replace(/^\s+/, ""))).join(",");
+  return [colour, FINISH].filter(Boolean).join(",");
+}
+
+/** The one vignette and grain of every graded picture (a fixed grain pattern compresses; see LOOKS). */
+export const FINISH = "vignette=PI/5.5,noise=alls=3:allf=u";
+
+/** @param {any} v @param {string | null | undefined} filmLook */
+function lookForShotRaw(v, filmLook) {
   const house = houseLook(filmLook);
   if (!v) return { filter: house, era: "house", look: String(filmLook ?? "documentary"), year: null, why: "no shot: the film's house grade" };
   const graphic = v.type === "card" || v.graphic || v.chart || v.map || v.counter || v.kinetic || v.split?.length || v.chapterTitle;

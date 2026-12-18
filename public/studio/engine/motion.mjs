@@ -158,17 +158,26 @@ const EASE_FOR = /** @type {Record<Intent, Ease>} */ ({ hook: "out", reveal: "ou
 
 /**
  * The move for one still, with its reason. `previous` is the moves already decided in this film.
- * @param {{ intent: Intent, seconds: number, written?: Move | null, profile: MotionProfile, level: MotionLevel, previous: Move[], index: number }} o
+ * W4: `energy` (energyOf of the narration over the shot) scales the speed: a hushed line drifts slowly, an urgent one pushes harder
+ * (never below the level's own floor, so a quiet line is still seen to move). `box`/`focus` (the eyes' subject box) steer a pan
+ * or tilt toward the subject (subjectMove) when the scene asks for no particular move.
+ * @param {{ intent: Intent, seconds: number, written?: Move | null, profile: MotionProfile, level: MotionLevel, previous: Move[], index: number, energy?: keyof typeof MOTION_ENERGY, box?: { x: number, y: number, w: number, h: number } | null, focus?: string | null }} o
  * @returns {Move}
  */
 export function decideMove(o) {
   const lv = MOTION_LEVELS[o.level];
-  const cap = Math.max(lv.min, Math.min(lv.amount, lv.perSecond * o.seconds));
+  const energy = o.energy ? MOTION_ENERGY[o.energy] : 1;
+  const cap = Math.max(lv.min * 1.2, Math.min(lv.amount * energy, lv.perSecond * energy * o.seconds));
   if (o.written) return { ...o.written, amount: o.written.kind === "hold" ? 0 : Math.max(cap, lv.min || 0.02) };
   if (o.level === "reduced") return { kind: "hold", amount: 0, dir: 1, ease: "linear", why: "reduced motion is on" };
   if (o.seconds < 1.2) return { kind: "hold", amount: 0, dir: 1, ease: "linear", why: "a shot this short reads better still" };
   const last = o.previous.slice(-2);
   const asked = o.profile.intents[o.intent] ?? DEFAULT_INTENTS[o.intent];
+  // The picture's own subject decides the move when the scene asks for none (a plain line): the camera travels to it.
+  if (!asked && (o.box || o.focus)) {
+    const sm = subjectMove({ box: o.box, focus: o.focus, seconds: o.seconds, level: o.level, energy: o.energy });
+    if (sm) return sm;
+  }
   let kind = asked ?? o.profile.rotation[o.index % o.profile.rotation.length];
   let why = asked ? `${o.intent} scene in a ${o.profile.name.toLowerCase()} film` : `${o.profile.name.toLowerCase()} rotation`;
   // Never the same move three times running: the eye stops seeing it.
