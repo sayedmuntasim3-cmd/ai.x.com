@@ -21,7 +21,9 @@ test("a film already full of sound gets nothing new", () => {
 
 test("the soft floor puts a shutter click on archive stills in a stretch still longer than 7 s", () => {
   const stills = video.map((v) => ({ ...v, still: true }));
-  const out = fillSoundGaps([], words, stills, { duration: 60 });
+  // Words with a breath between them (0.2 s), as a real narrator speaks.
+  const airy = words.map((w) => ({ ...w, end: w.start + 0.2 }));
+  const out = fillSoundGaps([], airy, stills, { duration: 60 });
   const clicks = out.filter((e) => e.token === "AUTO-CLICK");
   assert.ok(clicks.length >= 1, "a click lands");
   const t = out.filter((e) => e.kind !== "bed").map((e) => e.start).sort((a, b) => a - b);
@@ -30,6 +32,13 @@ test("the soft floor puts a shutter click on archive stills in a stretch still l
   // Clicks are soft: the loud-hit spacing still holds among whooshes, impacts and booms.
   const loud = out.filter((e) => e.token !== "AUTO-CLICK").map((e) => e.start);
   for (let i = 1; i < loud.length; i += 1) assert.ok(loud[i] - loud[i - 1] >= 8);
+  // A click never lands over a spoken word; with words packed edge to edge it has no breath to sit in.
+  const packed = Array.from({ length: 150 }, (_, i) => ({ text: i === 4 ? "began." : "word", start: i * 0.4, end: i * 0.4 + 0.4 }));
+  assert.ok(!fillSoundGaps([], packed, stills, { duration: 60 }).some((e) => e.token === "AUTO-CLICK"));
+  for (const e of clicks) assert.ok(!airy.some((w) => e.start < w.end && e.end > w.start), `click at ${e.start} is over a word`);
+  // Clicks are no hits: the loud floor still puts whooshes where only clicks sound.
+  const onlyClicks = Array.from({ length: 12 }, (_, i) => ({ token: "AUTO-CLICK", kind: "hit", scene: "SC1", start: 3.1 + i * 4.6, end: 3.28 + i * 4.6 }));
+  assert.ok(fillSoundGaps(onlyClicks, words, video, { duration: 60 }).some((e) => e.token === "AUTO-WHOOSH"));
   // Moving shots get no click: with no stills the floor adds whooshes only.
   assert.ok(!fillSoundGaps([], words, video, { duration: 60 }).some((e) => e.token === "AUTO-CLICK"));
 });

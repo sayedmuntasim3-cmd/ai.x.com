@@ -1165,7 +1165,8 @@ export function fillSoundGaps(sounds, words, video, o = {}) {
   const out = [...sounds];
   const cuts = video.map((v) => ({ at: Number(v.start), scene: v.scene ?? "" })).filter((c) => c.at - lead > firstEnd && c.at < duration - 1);
   for (let pass = 0; pass < 40; pass += 1) {
-    const marks = [firstEnd, ...out.filter((e) => e.kind !== "bed").map((e) => Number(e.start)).filter((t) => t > firstEnd).sort((a, b) => a - b), duration];
+    // The loud floor counts hits only: a soft click (the soft floor below, or one an earlier pass left) is no hit.
+    const marks = [firstEnd, ...out.filter((e) => e.kind !== "bed" && e.token !== "AUTO-CLICK").map((e) => Number(e.start)).filter((t) => t > firstEnd).sort((a, b) => a - b), duration];
     let added = false;
     for (let i = 1; i < marks.length && !added; i += 1) {
       const a = marks[i - 1], b = marks[i];
@@ -1184,10 +1185,16 @@ export function fillSoundGaps(sounds, words, video, o = {}) {
     if (!added) break;
   }
   // The soft floor: a stretch still longer than `soft` s with no sound at all gets a shutter click on the cut onto an
-  // archive still nearest its middle (the click archive documentaries put on a photograph; a soft sound, outside the
+  // archive still nearest its middle, in the breath at the cut (the click archive documentaries put on a photograph; soft, outside the
   // loud-hit rules), never on a spoken number. The winners have a sound in 54 % of 5-second windows.
   const soft = o.soft ?? 7, clickLen = SOUND_SECONDS["AUTO-CLICK"];
-  const stills = video.filter((v, i) => v.still && i > 0).map((v) => ({ at: Number(v.start) + 0.02, scene: v.scene ?? "" })).filter((c) => c.at > firstEnd && c.at < duration - 1);
+  // The click sits in the breath at the cut (just after it, or just before it), never over a word, so the voice stays clear.
+  const clear = (/** @type {number} */ t) => !ws.some((w) => t < Number(w.end) && t + clickLen > Number(w.start));
+  const stills = video.filter((v, i) => v.still && i > 0).map((v) => {
+    const cut = Number(v.start);
+    const at = [cut + 0.02, cut - clickLen - 0.02, cut - 0.35, cut + 0.12].find(clear);
+    return { at: at ?? NaN, scene: v.scene ?? "" };
+  }).filter((c) => Number.isFinite(c.at) && c.at > firstEnd && c.at < duration - 1);
   for (let pass = 0; pass < 80; pass += 1) {
     const marks = [firstEnd, ...out.filter((e) => e.kind !== "bed").map((e) => Number(e.start)).filter((t) => t > firstEnd).sort((a, b) => a - b), duration];
     let added = false;
@@ -1198,7 +1205,7 @@ export function fillSoundGaps(sounds, words, video, o = {}) {
       const c = stills.filter((x) => x.at > a + 2.5 && x.at < b - 2.5 && !numbers.some((w) => x.at < Number(w.end) && x.at + clickLen > Number(w.start)))
         .sort((x, y) => Math.abs(x.at - mid) - Math.abs(y.at - mid))[0];
       if (!c) continue;
-      out.push({ token: "AUTO-CLICK", kind: "hit", scene: c.scene, start: Math.round(c.at * 1000) / 1000, end: Math.round((c.at + clickLen) * 1000) / 1000, under: true });
+      out.push({ token: "AUTO-CLICK", kind: "hit", scene: c.scene, start: Math.round(c.at * 1000) / 1000, end: Math.round((c.at + clickLen) * 1000) / 1000 });
       added = true;
     }
     if (!added) break;
