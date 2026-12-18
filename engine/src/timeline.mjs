@@ -16,7 +16,7 @@ import { EDIT_SOUNDS } from "./edit-director.mjs";
 import { isImageUrl, shotParts } from "./film-media.mjs";
 import { parseSceneLines, toSeconds } from "./scene-lines.mjs";
 import { hasNumber, sentencesOfWords, storyMap } from "./story-map.mjs";
-import { MOTION_PROFILES, decideMove, governTransitions, motionLevel, motionReport, sceneIntent, writtenMove } from "./motion.mjs";
+import { MOTION_PROFILES, decideMove, energyOf, governTransitions, motionLevel, motionReport, sceneIntent, writtenMove } from "./motion.mjs";
 import { planWordMatches } from "./word-lower-thirds.mjs";
 
 /**
@@ -797,7 +797,7 @@ export function buildTimeline(o) {
           // A still photograph (an archive picture) always moves: the renderer gives it a slow push, pull or pan.
           const still = row.pick.kind === "image" || (!row.pick.kind && isImageUrl(row.pick.mediaUrl));
           // A still's move is decided from the scene (motion.mjs); footage keeps its own movement.
-          const move = still ? decideMove({ intent: sceneIntent(s, { shotText: shot.text, chapterOpen: lead && opening, chapterClose: closing }), seconds: frames / fps, written: writtenMove(s.fields.MOTION ?? ""), profile, level, previous: moves, index: moves.length }) : null;
+          const move = still ? decideMove({ intent: sceneIntent(s, { shotText: shot.text, chapterOpen: lead && opening, chapterClose: closing }), seconds: frames / fps, written: writtenMove(s.fields.MOTION ?? ""), profile, level, previous: moves, index: moves.length, energy: energyOf({ text: s.narration, delivery: s.fields.DELIVERY, seconds: frames / fps }), box: /** @type {any} */ (row.pick).subjectBox ?? null }) : null;
           if (move) moves.push(move);
           // The eyes' relevance travels with the shot: the critic gates on it and the contact sheet prints it.
           const relevance = Number(row.why?.relevance ?? row.pick?.relevance);

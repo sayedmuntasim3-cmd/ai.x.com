@@ -67,6 +67,7 @@ import { designFill, capMechanisms, drawingSubject } from "./design-fill.mjs";
 import { landNumbers } from "../engine/src/sync-snap.mjs";
 import { holdingCurve, holdingVerdict, timelineHoldEvents } from "../engine/src/retention-proxy.mjs";
 import { wholeCardText, shortenCards, backdropCards } from "../engine/src/card-text.mjs";
+import { capCardWords, breakCardRuns } from "./card-laws.mjs";
 import { splitLongShots, beatSplit, holdPictureOverCards } from "../engine/src/split-shots.mjs";
 import { bestWindow, probeClipWindow, safeClipWindow } from "./clip-probe.mjs";
 import { clipsLine, footageUse, shotLook } from "../engine/src/footage-variety.mjs";
@@ -802,6 +803,10 @@ export async function guardTimeline(t, o) {
     const ln = landNumbers(t.video, said, { fps: t.fps });
     for (const m of ln.moved) for (const e of /** @type {any[]} */ (t.sfx ?? [])) if (Math.abs(Number(e.start) - m.from) <= 0.1) { const d = m.to - m.from; e.start = Math.round((Number(e.start) + d) * 1000) / 1000; if (Number.isFinite(Number(e.end))) e.end = Math.round((Number(e.end) + d) * 1000) / 1000; } // the hit on the cut moves with it
     if (ln.moved.length) log(`Numbers on the word: ${ln.moved.length} number graphic(s) moved onto the second they are said (${ln.moved.slice(0, 4).map((m) => `${m.id} ${m.from}->${m.to} s`).join(", ")}); ${ln.kept} already on it.`); /** @type {any} */ (sum).numbersLanded = ln.moved.length; }
+  // W3 (BOSS 11): after every pass that adds a card (hook floor, loop reminders, the holding plan), the film laws for cards are applied to the plan
+  // itself: a card of at most 7 words, never the same template twice in a row, never more than 2 designed cards back to back.
+  { const cw = capCardWords(t.video); if (cw.shortened.length) log(`Card laws: ${cw.shortened.length} card(s) over 7 words cut to their strongest run (${cw.shortened.slice(0, 3).map((x) => x.id).join(", ")}).`); /** @type {any} */ (sum).cardsCapped = cw.shortened.length;
+    const br = breakCardRuns(t.video); if (br.held.length) log(`Card laws: ${br.held.length} card(s) in a run now hold the picture beside them (${br.held.slice(0, 4).map((h) => `${h.id}<-${h.from}`).join(", ")}).`); /** @type {any} */ (sum).cardRunsBroken = br.held.length; }
   const cards = plainCardShare(t.video);
   /** @type {any} */ (sum).plainCards = cards;
   if (cards.share > 0.15) t.notes?.push?.(`CARD SHARE ${Math.round(cards.share * 100)}% of shots are plain text cards (limit 15%): ${cards.plain} of ${cards.total}.`);

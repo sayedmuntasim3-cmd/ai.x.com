@@ -20,6 +20,9 @@ import { shortPassages } from "./quran-short.mjs";
 /** Length limits and how many, from the task: a Short is 30 to 55 s. */
 export const SHORT_LIMITS = Object.freeze({ min: 30, max: 55, target: 42, count: 3 });
 
+/** Voiceover films (Boss 11, W5): a Short is 45 to 58 s, closer to the YouTube Shorts sweet spot; the Quran keeps SHORT_LIMITS. */
+export const VOICE_SHORT_LIMITS = Object.freeze({ min: 45, max: 58, target: 52, count: 3 });
+
 /** A pause this long between words ends a sentence when the transcript has no punctuation. */
 export const SENTENCE_PAUSE = 0.7;
 
@@ -205,9 +208,9 @@ export function pickVoiceShorts(words, o = {}) {
   if (!list.length) return [];
   const sents = sentences(list, { pause: o.pause });
   const total = o.duration && o.duration > 0 ? o.duration : (sents[sents.length - 1]?.end ?? 0);
-  const all = candidates(sents, o);
+  const all = candidates(sents, { min: VOICE_SHORT_LIMITS.min, max: VOICE_SHORT_LIMITS.max, target: VOICE_SHORT_LIMITS.target, ...o });
   if (!all.length) return [];
-  const chosen = spread(all, { count: o.count ?? SHORT_LIMITS.count, total });
+  const chosen = spread(all, { count: o.count ?? VOICE_SHORT_LIMITS.count, total });
   return chosen.map((c, k) => ({
     id: `short-${k + 1}`,
     start: c.start,
