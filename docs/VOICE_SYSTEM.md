@@ -429,12 +429,35 @@ word accuracy, loudness after the master, a whole film; nobody has yet listened 
 judgement from the numbers only (no ears on this box): L should read as an adult male, lighter and more animated than narrator-1.
 
 
+## Premium cinematic narrators (18 Dec 2026)
+
+Owner's brief (18 Dec): a mature, elegant, warm female narrator and a deep, rich, resonant male narrator,
+premium documentary style: calm authority for explanation, subtle suspense when the story turns, meaningful
+pauses, key-word emphasis, no robotic or theatrical delivery, no artificial sweetness, brightness or bass.
+Same engine (Kokoro-82M, Apache-2.0), split styles, no copy of any real narrator.
+
+| Voice | Change | Dam paragraph (mastered) |
+|---|---|---|
+| `zupona-narrator-f1` (female) | timbre af_heart .45, af_aoede .3, af_bella .25 (af_sarah out): less bright, warmer | 148.7 wpm, -16.1 LUFS, median 189 Hz, pitch movement 7.4 st, centroid 3001 Hz (was 3432) |
+| `zupona-narrator-3` (male, cinematic, new) | timbre am_michael .45, am_onyx .3, am_fenrir .25; prosody am_michael .5, am_liam .3, bm_george .2 | 144.8 wpm, -16.1 LUFS, median 121 Hz, pitch movement 10.0 st, centroid 2507 Hz (narrator-2: 2673) |
+
+- Tension read (both, `TENSION` in engine/src/narrator.mjs): a sentence that turns the story (but, nobody,
+  never, failed, crack, warning, gone, truth...) is read at 0.97 and leaves 0.12 s more silence after it.
+  Small on purpose ("without overacting").
+- Titanic bench: f1 154.9 wpm, narrator-3 153.7 wpm, both in the 140-160 band.
+- Text → Voice page: Male now plays `zupona-narrator-3`; previews in public/voices/.
+- Default for films is unchanged (`zupona-narrator-2`); choose with `--narrator` or the `ZUPONA_NARRATOR` variable.
+- Not possible in this engine: real breathing sounds and true emotion control. A breath would have to be a
+  recorded, owned sample; synthetic noise breaths sound fake, so none are added.
+- Honest score (my judgement from measurements, I cannot listen): clearer pacing, pauses and contrast than
+  before, still a small 82M model; below a top human studio narrator.
+
 ## The voice library (Voice page, 18 Dec 2026)
 
 Owner: the Voice page is a library like ElevenLabs: Female and Male tabs, four voices each, every one genuinely good (no
 robotic, flat or odd voice), clearly different in character, ranked by measurement, the top one pre-selected.
 Data: `engine/src/voice-library.mjs` (names, character lines in en + bn, rank, measured values); the voices are in
-`narrator.mjs` NARRATORS (`zupona-narrator-f1..f4`, `zupona-narrator-1..4`); the candidate pool is
+`narrator.mjs` NARRATORS (`zupona-narrator-f1..f4`, `zupona-narrator-1..4`; 3 is #491's cinematic male); the candidate pool is
 `engine/src/voice-candidates.mjs` (nothing deleted). Previews: `public/voices/<id>.mp3` (11.5 s). The 60-second samples
 and `results.json` are in `docs/voices/library/`.
 
@@ -483,23 +506,27 @@ documentary read and the film master. Gates, then a score:
 (`male-D2` is male-D with speedScale 1.04. Rows dropped only for pace read slow at rate 0.92; they were not retuned
 because the same character was already in the set.)
 
-### The library, ranked
+### The library, ranked (re-measured after PR #491 changed f1 and added narrator-3)
 | Tab | Rank | Name | Id | Character | Score | WER % | Pitch mov. st | Median Hz | wpm |
 |---|---|---|---|---|---|---|---|---|---|
 | Female | Top 1 | Ember | zupona-narrator-f2 | Dramatic · rich and low | 84.8 | 4.1 | 8.8 | 170 | 150 |
 | Female | Top 2 | Sage | zupona-narrator-f4 | Explainer · calm | 73.4 | 4.1 | 7.7 | 185 | 152 |
-| Female | Top 3 | Ivy | zupona-narrator-f1 | Documentary · warm (the liked narrator) | 72.8 | 4.1 | 7.5 | 186 | 152 |
-| Female | Top 4 | Wren | zupona-narrator-f3 | Storyteller · young | 72.2 | 5.3 | 7.7 | 177 | 149 |
+| Female | Top 3 | Wren | zupona-narrator-f3 | Storyteller · young | 72.2 | 5.3 | 7.7 | 177 | 149 |
+| Female | Top 4 | Ivy | zupona-narrator-f1 | Documentary · warm (the liked narrator, as warmed by #491) | 58.1 | 4.1 | 7.6 | 186 | 158 |
 | Male | Top 1 | Finn | zupona-narrator-2 | Storyteller · young | 85.0 | 4.1 | 9.5 | 117 | 148 |
 | Male | Top 2 | Cedar | zupona-narrator-1 | Documentary · steady | 80.2 | 4.1 | 9.4 | 123 | 154 |
-| Male | Top 3 | Jasper | zupona-narrator-3 | Explainer · bright | 73.3 | 5.3 | 10.5 | 137 | 157 |
-| Male | Top 4 | Atlas | zupona-narrator-4 | Dramatic · deep, not heavy | 73.2 | 4.1 | 8.2 | 106 | 154 |
+| Male | Top 3 | Atlas | zupona-narrator-3 | Cinematic · deep and rich (from #491) | 74.1 | 4.1 | 9.8 | 118 | 157 |
+| Male | Top 4 | Jasper | zupona-narrator-4 | Explainer · bright (candidate male-N) | 73.3 | 5.3 | 10.5 | 137 | 157 |
+
+Character distance (mean MFCC, std-normalised): female pairs 4.6-6.9; male pairs 3.1-7.6 (narrator-2 vs narrator-3 is the
+nearest at 3.1; a near-copy measured 1.6). The earlier "Atlas" candidate (male-D, deep, rate 1.04) was replaced by #491's
+narrator-3, which fills the same deep/cinematic slot and is the owner's own request; male-D stays in the candidate pool.
 
 ### Honest limits
 - Measured by machine only; nobody has listened to the new voices for a whole film. The ranking says "clear, lively, on
   pace", not "the most beautiful": the owner's ear is the last judge, and the ranks can be re-made with
-  `node render/voice-library-bench.mjs`. Ivy (f1, the voice the owner likes) ranks 3rd on pitch movement because its
-  read is the calmest of the female set; it stays in the set, and the page pre-selects the Top 1 as asked.
+  `node render/voice-library-bench.mjs`. Ivy (f1, the voice the owner likes) ranks 4th: with the tension read and speedScale 0.95 of #491 it now reads
+  158 wpm (top of the band) and moves the least of the female set; it stays in the set, and the page pre-selects the Top 1 as asked.
 - All Kokoro female styles sit within 170-186 Hz, so female character differences are in timbre and rhythm more than in pitch.
 - The Wren and Jasper reads carry 5.3 % word error (the voice swallows one more name than the others).
 - No voice imitates a real person or a company voice; each is a designed blend of Kokoro's licensed styles.

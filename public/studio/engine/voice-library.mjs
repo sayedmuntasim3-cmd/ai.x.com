@@ -9,15 +9,14 @@
 export const VOICE_LIBRARY = Object.freeze({
   female: Object.freeze([
     { id: "zupona-narrator-f2", name: "Ember", gender: /** @type {const} */ ("female"), rank: 1, score: 84.8, character: { en: "Dramatic · rich and low", bn: "নাটকীয় · গভীর ও সমৃদ্ধ" }, measured: { wer: 0.041, pitchMovement: 8.8, medianHz: 170, wpm: 149.7 } },
-    { id: "zupona-narrator-f4", name: "Sage", gender: /** @type {const} */ ("female"), rank: 2, score: 73.4, character: { en: "Explainer · calm", bn: "ব্যাখ্যাকার · শান্ত" }, measured: { wer: 0.041, pitchMovement: 7.7, medianHz: 185, wpm: 152.3 } },
-    { id: "zupona-narrator-f1", name: "Ivy", gender: /** @type {const} */ ("female"), rank: 3, score: 72.8, character: { en: "Documentary · warm", bn: "ডকুমেন্টারি · উষ্ণ" }, measured: { wer: 0.041, pitchMovement: 7.5, medianHz: 186, wpm: 152 } },
-    { id: "zupona-narrator-f3", name: "Wren", gender: /** @type {const} */ ("female"), rank: 4, score: 72.2, character: { en: "Storyteller · young", bn: "গল্পকার · তরুণ" }, measured: { wer: 0.053, pitchMovement: 7.7, medianHz: 177, wpm: 149.2 } },
+    { id: "zupona-narrator-f4", name: "Sage", gender: /** @type {const} */ ("female"), rank: 2, score: 73.4, character: { en: "Explainer · calm", bn: "ব্যাখ্যাকার · শান্ত" }, measured: { wer: 0.041, pitchMovement: 7.73, medianHz: 185, wpm: 152.3 } },
+    { id: "zupona-narrator-f3", name: "Wren", gender: /** @type {const} */ ("female"), rank: 3, score: 72.2, character: { en: "Storyteller · young", bn: "গল্পকার · তরুণ" }, measured: { wer: 0.053, pitchMovement: 7.73, medianHz: 177, wpm: 149.2 } },
+    { id: "zupona-narrator-f1", name: "Ivy", gender: /** @type {const} */ ("female"), rank: 4, score: 58.1, character: { en: "Documentary · warm", bn: "ডকুমেন্টারি · উষ্ণ" }, measured: { wer: 0.041, pitchMovement: 7.56, medianHz: 186, wpm: 158 } },
   ]),
   male: Object.freeze([
     { id: "zupona-narrator-2", name: "Finn", gender: /** @type {const} */ ("male"), rank: 1, score: 85, character: { en: "Storyteller · young", bn: "গল্পকার · তরুণ" }, measured: { wer: 0.041, pitchMovement: 9.5, medianHz: 117, wpm: 148.1 } },
     { id: "zupona-narrator-1", name: "Cedar", gender: /** @type {const} */ ("male"), rank: 2, score: 80.2, character: { en: "Documentary · steady", bn: "ডকুমেন্টারি · স্থির" }, measured: { wer: 0.041, pitchMovement: 9.4, medianHz: 123, wpm: 153.6 } },
-    { id: "zupona-narrator-3", name: "Jasper", gender: /** @type {const} */ ("male"), rank: 3, score: 73.3, character: { en: "Explainer · bright", bn: "ব্যাখ্যাকার · উজ্জ্বল" }, measured: { wer: 0.053, pitchMovement: 10.5, medianHz: 137, wpm: 156.9 } },
-    { id: "zupona-narrator-4", name: "Atlas", gender: /** @type {const} */ ("male"), rank: 4, score: 73.2, character: { en: "Dramatic · deep, not heavy", bn: "নাটকীয় · গভীর, ভারী নয়" }, measured: { wer: 0.041, pitchMovement: 8.2, medianHz: 106, wpm: 153.5 } },
+    { id: "zupona-narrator-3", name: "Atlas", gender: /** @type {const} */ ("male"), rank: 3, score: 74.1, character: { en: "Cinematic · deep and rich", bn: "সিনেমাটিক · গভীর ও সমৃদ্ধ" }, measured: { wer: 0.041, pitchMovement: 9.77, medianHz: 118, wpm: 156.9 } },
+    { id: "zupona-narrator-4", name: "Jasper", gender: /** @type {const} */ ("male"), rank: 4, score: 73.3, character: { en: "Explainer · bright", bn: "ব্যাখ্যাকার · উজ্জ্বল" }, measured: { wer: 0.053, pitchMovement: 10.46, medianHz: 137, wpm: 156.9 } },
   ]),
 });
-

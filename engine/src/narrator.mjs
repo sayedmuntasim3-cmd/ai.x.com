@@ -40,6 +40,18 @@ export const ZUPONA_NARRATOR = Object.freeze({
 });
 
 /**
+ * The tension read shared by the cinematic narrators (18 Dec 2026, owner: "introduce subtle mystery and
+ * suspense when the story becomes intense ... meaningful pauses ... without overacting"). A sentence that
+ * turns the story (a failure, a warning, a death, a "but", "nobody", "never") is read a little slower and is
+ * followed by a slightly longer silence, so the next line lands as a reveal. Small numbers on purpose.
+ */
+const TENSION = Object.freeze({
+  tenseWords: /\b(but|yet|until|suddenly|nobody|no one|never|nothing|collapsed?|failed|failure|fail|crack(?:ed|s)?|warning|warned|disaster|catastroph\w*|dead|died|killed|gone|too late|mystery|secret|truth|silence)\b/i,
+  tenseSpeed: 0.97,
+  tensePause: 0.12,
+});
+
+/**
  * The studio's own female narrator (owner, 15 Dec 2026: "the platform's own voice, built by us").
  * Not a stock voice and not an imitation of any real person or company voice: a designed point in
  * Kokoro's licensed style space. A Kokoro style is 256 numbers; the first 128 drive the decoder
@@ -55,12 +67,16 @@ export const ZUPONA_NARRATOR_F1 = Object.freeze({
   license: ZUPONA_NARRATOR.license,
   versions: ZUPONA_NARRATOR.versions,
   phonemes: ZUPONA_NARRATOR.phonemes,
-  /** Timbre blend (style dims 0-127): a warm, clear American female colour. */
-  voice: Object.freeze([["af_heart", 0.55], ["af_bella", 0.3], ["af_sarah", 0.15]]),
+  /**
+   * Timbre blend (style dims 0-127): a warm, mature American female colour. 18 Dec 2026 (owner: mature,
+   * elegant, warm, no excessive brightness): af_aoede replaced af_sarah; measured on the dam paragraph the
+   * spectral centroid fell from 3432 to 3111 Hz (darker, warmer) at the same 186 Hz median pitch.
+   */
+  voice: Object.freeze([["af_heart", 0.45], ["af_aoede", 0.3], ["af_bella", 0.25]]),
   /** Prosody blend (style dims 128-255): the calmer, measured read of a documentary narrator. */
   prosody: Object.freeze([["af_heart", 0.6], ["bf_emma", 0.4]]),
-  /** Kokoro's rate factor is multiplied by this: measured 15 Dec 2026, 161.6 wpm at 1.0 on the 145-word bench paragraph, so 0.92 brings the read near 150 (the 140-160 band). */
-  speedScale: 0.92,
+  /** Kokoro's rate factor is multiplied by this. 18 Dec 2026, with the tension read on: 148.7 wpm on the dam paragraph, 154.9 on the Titanic bench (band 140-160). */
+  speedScale: 0.95,
   /**
    * The expressive read (16 Dec 2026, after the owner's note "usable; for 9.5/10 it needs more
    * emotion, emphasis and natural rise and fall"). Kokoro has no emotion control, so contrast does it:
@@ -79,6 +95,7 @@ export const ZUPONA_NARRATOR_F1 = Object.freeze({
     longSpeed: 1.04,
     /** The first sentence of a scene with more than one sentence opens a touch slower. */
     openerSpeed: 0.97,
+    ...TENSION,
   }),
   files: ZUPONA_NARRATOR.files,
 });
@@ -107,28 +124,63 @@ export const ZUPONA_NARRATOR_2 = Object.freeze({
 });
 
 /**
+ * The studio's cinematic male narrator (18 Dec 2026, owner: "a deep, rich, mature, naturally resonant male
+ * voice ... calm, deep cinematic tone ... avoid artificial bass"). A split Kokoro style like the others, not a
+ * stock voice and no copy of any real narrator. Timbre adds am_onyx for depth and am_fenrir for body around
+ * am_michael; measured on the dam paragraph the spectral centroid is 2419 Hz (narrator-2: 2659, narrator-1:
+ * 2578), so darker and fuller with no low-frequency boost; median pitch 121 Hz. Prosody keeps am_liam's
+ * movement (8.4 semitones, 10th to 90th percentile), and the expressive and tension reads are on.
+ */
+export const ZUPONA_NARRATOR_3 = Object.freeze({
+  id: "zupona-narrator-3",
+  name: "Zupona Narrator (male, cinematic)",
+  engine: ZUPONA_NARRATOR.engine,
+  license: ZUPONA_NARRATOR.license,
+  versions: ZUPONA_NARRATOR.versions,
+  phonemes: ZUPONA_NARRATOR.phonemes,
+  voice: Object.freeze([["am_michael", 0.45], ["am_onyx", 0.3], ["am_fenrir", 0.25]]),
+  prosody: Object.freeze([["am_michael", 0.5], ["am_liam", 0.3], ["bm_george", 0.2]]),
+  /** Measured 18 Dec 2026 with the tension read: 144.8 wpm on the dam paragraph, 153.7 on the Titanic bench. */
+  speedScale: 0.97,
+  expression: Object.freeze({
+    lift: Object.freeze([["am_michael", 0.4], ["am_liam", 0.35], ["am_puck", 0.25]]),
+    punchWords: 6,
+    punchSpeed: 0.94,
+    longWords: 22,
+    longSpeed: 1.04,
+    openerSpeed: 0.97,
+    ...TENSION,
+  }),
+  files: ZUPONA_NARRATOR.files,
+});
+
+/**
  * Where a narrator with an `expression` lifts and how its pace moves, sentence by sentence.
  * Returns, for every clause of the job, its speed factor and whether it takes the `lift` prosody.
  * A narrator without `expression` gets factor 1 and no lift everywhere (the read is unchanged).
- * @param {{ expression?: { punchWords: number, punchSpeed: number, longWords: number, longSpeed: number, openerSpeed: number } }} narrator
+ * A sentence that turns the story (TENSION) is read slower and leaves `pause` extra seconds after it.
+ * @param {{ expression?: { punchWords: number, punchSpeed: number, longWords: number, longSpeed: number, openerSpeed: number, tenseWords?: RegExp, tenseSpeed?: number, tensePause?: number } }} narrator
  * @param {NarrationJob} job
- * @returns {{ factor: number, lift: boolean }[][]}
+ * @returns {{ factor: number, lift: boolean, pause: number }[][]}
  */
 export function expressiveRead(narrator, job) {
   const e = narrator.expression;
   return job.sentences.map((s, i) => {
-    if (!e) return s.clauses.map(() => ({ factor: 1, lift: false }));
+    if (!e) return s.clauses.map(() => ({ factor: 1, lift: false, pause: 0 }));
     const words = wordCount(s.text.trim());
     const punch = words <= e.punchWords;
     const turn = /[?!]["”’)\]]*\s*$/.test(s.text);
     let factor = punch ? e.punchSpeed : words >= e.longWords ? e.longSpeed : 1;
     if (i === 0 && job.sentences.length > 1 && !punch) factor *= e.openerSpeed;
-    return s.clauses.map((c, k) => ({ factor: Math.round(factor * 1000) / 1000, lift: punch || c.emphasis || (turn && k === s.clauses.length - 1) }));
+    const tense = !!e.tenseWords && e.tenseWords.test(s.text);
+    if (tense) factor *= e.tenseSpeed ?? 1;
+    const last = s.clauses.length - 1;
+    return s.clauses.map((c, k) => ({ factor: Math.round(factor * 1000) / 1000, lift: punch || c.emphasis || (turn && k === last), pause: tense && k === last ? e.tensePause ?? 0 : 0 }));
   });
 }
 
 /**
- * The voice library's other six voices (18 Dec 2026, docs/VOICE_SYSTEM.md "The voice library"): designed split
+ * The voice library's other five voices (18 Dec 2026, docs/VOICE_SYSTEM.md "The voice library"): designed split
  * Kokoro styles like f1 and narrator-2, each measured on the same 60 seconds (Whisper word error rate, pitch
  * movement, pace, peak, loudness) and chosen so the four voices of a gender differ clearly in character
  * (timbre distance between any two at least 3.0 where a near-copy measured 1.6). Not stock voices; no imitation of
@@ -145,19 +197,17 @@ export const ZUPONA_NARRATOR_F3 = designed("zupona-narrator-f3", "Zupona Narrato
 /** Female, even and calm: the explainer (candidate female-B). */
 export const ZUPONA_NARRATOR_F4 = designed("zupona-narrator-f4", "Zupona Narrator (female, explainer)", [["af_alloy", 0.4], ["af_sarah", 0.3], ["af_jessica", 0.3]], [["af_sarah", 0.5], ["bf_emma", 0.5]]);
 /** Male, bright and friendly: the explainer (candidate male-N). */
-export const ZUPONA_NARRATOR_3 = designed("zupona-narrator-3", "Zupona Narrator (male, explainer)", [["am_eric", 0.5], ["am_liam", 0.3], ["am_puck", 0.2]], [["am_eric", 0.5], ["am_liam", 0.5]]);
-/** Male, deep but not heavy: the dramatic read (candidate male-D, rate 1.04 so the pace sits at 150 wpm). */
-export const ZUPONA_NARRATOR_4 = designed("zupona-narrator-4", "Zupona Narrator (male, dramatic)", [["am_puck", 0.35], ["am_adam", 0.35], ["am_michael", 0.3]], [["am_michael", 0.5], ["bm_lewis", 0.5]], 1.04);
+export const ZUPONA_NARRATOR_4 = designed("zupona-narrator-4", "Zupona Narrator (male, explainer)", [["am_eric", 0.5], ["am_liam", 0.3], ["am_puck", 0.2]], [["am_eric", 0.5], ["am_liam", 0.5]]);
 
 /** Every narrator the studio can voice a film with; the default male is zupona-narrator-2 (zupona-narrator-1 stays available). */
 export const NARRATORS = Object.freeze({
   [ZUPONA_NARRATOR.id]: ZUPONA_NARRATOR,
   [ZUPONA_NARRATOR_F1.id]: ZUPONA_NARRATOR_F1,
   [ZUPONA_NARRATOR_2.id]: ZUPONA_NARRATOR_2,
+  [ZUPONA_NARRATOR_3.id]: ZUPONA_NARRATOR_3,
   [ZUPONA_NARRATOR_F2.id]: ZUPONA_NARRATOR_F2,
   [ZUPONA_NARRATOR_F3.id]: ZUPONA_NARRATOR_F3,
   [ZUPONA_NARRATOR_F4.id]: ZUPONA_NARRATOR_F4,
-  [ZUPONA_NARRATOR_3.id]: ZUPONA_NARRATOR_3,
   [ZUPONA_NARRATOR_4.id]: ZUPONA_NARRATOR_4,
 });
 

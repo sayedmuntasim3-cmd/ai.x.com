@@ -33,16 +33,16 @@
   "id": "zupona-narrator-f1",
   "wer": 0.0414,
   "words": 169,
-  "seconds": 66.7,
-  "wpm": 152,
-  "pitchMovement": 7.5,
+  "seconds": 64.2,
+  "wpm": 158,
+  "pitchMovement": 7.56,
   "medianHz": 186,
-  "peakDb": -1.8,
-  "lufs": -16.6,
+  "peakDb": -1.9,
+  "lufs": -16.5,
   "clipped": 0,
   "pass": true,
   "fails": [],
-  "score": 72.8
+  "score": 58.1
  },
  {
   "id": "zupona-narrator-f3",
@@ -91,6 +91,21 @@
  },
  {
   "id": "zupona-narrator-3",
+  "wer": 0.0414,
+  "words": 169,
+  "seconds": 64.6,
+  "wpm": 156.9,
+  "pitchMovement": 9.77,
+  "medianHz": 118,
+  "peakDb": -1.6,
+  "lufs": -16.5,
+  "clipped": 0,
+  "pass": true,
+  "fails": [],
+  "score": 74.1
+ },
+ {
+  "id": "zupona-narrator-4",
   "wer": 0.0533,
   "words": 169,
   "seconds": 64.6,
@@ -103,20 +118,5 @@
   "pass": true,
   "fails": [],
   "score": 73.3
- },
- {
-  "id": "zupona-narrator-4",
-  "wer": 0.0414,
-  "words": 169,
-  "seconds": 66.1,
-  "wpm": 153.5,
-  "pitchMovement": 8.2,
-  "medianHz": 106,
-  "peakDb": -1.5,
-  "lufs": -16.6,
-  "clipped": 0,
-  "pass": true,
-  "fails": [],
-  "score": 73.2
  }
 ]

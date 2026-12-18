@@ -156,7 +156,7 @@ export async function narrate(o) {
       const out = join(o.outDir, `${job.scene}.wav`);
       const v = voiceFor(who, plan.preset.speed);
       const read = expressiveRead(who, job);
-      const r = await o.worker.speak({ out, voice: v.voice, ...(v.prosody ? { prosody: v.prosody } : {}), speed: v.speed, lang: who.phonemes, sentences: job.sentences.map((s, i) => ({ text: s.said, pauseAfter: s.pauseAfter, clauses: s.clauses.map((c, k) => ({ text: c.said, speed: Math.round(c.speed * v.scale * read[i][k].factor * 1000) / 1000, ...(read[i][k].lift && who.expression ? { prosody: who.expression.lift.map(([n, w]) => [n, w]) } : {}), pauseAfter: c.pauseAfter })) })) });
+      const r = await o.worker.speak({ out, voice: v.voice, ...(v.prosody ? { prosody: v.prosody } : {}), speed: v.speed, lang: who.phonemes, sentences: job.sentences.map((s, i) => ({ text: s.said, pauseAfter: s.pauseAfter, clauses: s.clauses.map((c, k) => ({ text: c.said, speed: Math.round(c.speed * v.scale * read[i][k].factor * 1000) / 1000, ...(read[i][k].lift && who.expression ? { prosody: who.expression.lift.map(([n, w]) => [n, w]) } : {}), pauseAfter: Math.round((c.pauseAfter + read[i][k].pause) * 1000) / 1000 })) })) });
       if (r.error) { report.failed.push({ scene: job.scene, error: r.error }); return; }
       // The take as the voice made it is mastered in place; a take that cannot be measured is kept
       // untouched and named in the report, never gain-guessed.
