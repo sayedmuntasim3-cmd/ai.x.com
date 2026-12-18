@@ -1141,9 +1141,10 @@ export async function pictures(o) {
     const rWords = u.scenes.flatMap((/** @type {any} */ s) => s.words ?? []);
     const rDuration = plan.shots.reduce((m, /** @type {any} */ x) => Math.max(m, Number(x.end) || 0), 0);
     const rBefore = minuteRetentionReport({ shots: plan.shots, words: rWords, edit: cut.edit, duration: rDuration });
-    const rPlan = planRetentionBeats({ shots: plan.shots, words: rWords, edit: cut.edit, duration: rDuration });
+    const rLoops = filmLoops(u.scenes, { duration: rDuration, planted: !process.env.ZUPONA_NO_PLANTED_QUESTIONS });
+    const rPlan = planRetentionBeats({ shots: plan.shots, words: rWords, edit: cut.edit, duration: rDuration, loops: rLoops });
     if (!resume?.edit) { cut.edit = rPlan.edit; await writeFile(join(o.out, "edit-C1.json"), JSON.stringify(cut.edit, null, 1)); }
-    const rAfter = minuteRetentionReport({ shots: plan.shots, words: rWords, edit: cut.edit, duration: rDuration });
+    const rAfter = minuteRetentionReport({ shots: plan.shots, words: rWords, edit: cut.edit, duration: rDuration, loops: rLoops });
     // W16 long-form (docs/research/RETENTION_LONGFORM.md): re-hook rhythm, a how-it-failed picture per chapter, teaser, takeaway,
     // end-screen space. Only a hole over twice the re-hook limit stops the film; the rest is advice for the Boss round.
     const rLong = longformReport({ shots: plan.shots, scenes: u.scenes, chapters: /** @type {any[]} */ (crew?.packaging?.kit?.chapters ?? []), duration: rDuration });

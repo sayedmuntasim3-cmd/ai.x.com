@@ -50,3 +50,15 @@ test("sentence times come from the timed words when the scene has them", () => {
   const s = timedSentences([{ sc: "A", start: 10, end: 20, narration: "One two. Three four.", words: [{ text: "One", start: 10 }, { text: "two.", start: 11 }, { text: "Three", start: 15.5 }, { text: "four.", start: 16 }] }]);
   assert.deepEqual(s.map((x) => x.at), [10, 15.5]);
 });
+
+test("planted questions get a whoosh as they open and an impact where the film answers them", async () => {
+  const { planRetentionBeats } = await import("../src/retention-planner.mjs");
+  const shots = [{ scene: "SC1", start: 0, end: 60, shotType: "live-video" }];
+  const loops = [{ planted: true, openedAt: 10, paidAt: 30, question: "WHAT CAUSED IT?", answer: "The rock gave way." }];
+  const r = planRetentionBeats({ shots, words: [], duration: 60, loops });
+  const hits = r.edit.scenes.flatMap((e) => e.hits ?? []);
+  assert.ok(hits.some((h) => h.at === 10 && h.sound === "whoosh"));
+  assert.ok(hits.some((h) => h.at === 30 && h.sound === "impact"));
+  const none = planRetentionBeats({ shots, words: [], duration: 60, loops: [{ ...loops[0], planted: false }] });
+  assert.equal(none.edit.scenes.flatMap((e) => e.hits ?? []).length, 0);
+});
