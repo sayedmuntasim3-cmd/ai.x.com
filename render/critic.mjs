@@ -76,6 +76,8 @@ export const STANDARD = Object.freeze({
   blurShare: 0.15,
   /** A jump of this much average luma between two samples inside one shot is a flicker. */
   flickerJump: 28,
+  /** A shot whose darker sample is under this average luma (0-255) is a night shot: a beam or lamp swings its light (W3). */
+  nightLuma: 60,
   /** A whole minute with no cut at all is a held picture, not an edit (warn; two in a film is a pattern). */
   deadMinuteCuts: 1,
   /** More cuts than this inside one minute is a montage burst; past the hard limit it is blocked. */
@@ -741,7 +743,10 @@ export function blurAndFlicker(samples, video, o = {}) {
       const edge = 0.5;
       if (acc.luma[k].t - acc.start < edge || acc.end - acc.luma[k].t < edge) continue;
       const jump = Math.abs(acc.luma[k].y - acc.luma[k - 1].y);
-      if (jump > flickerJump) flicker.push({ id: acc.id, at: round(acc.luma[k].t, 2), from: round(acc.luma[k - 1].y, 1), to: round(acc.luma[k].y, 1) });
+      // W3: a night shot (a lighthouse beam sweeping a dark sea) swings its average luma by the picture's own light: the bar is doubled there,
+      // so only a violent swing counts. A day shot keeps the plain bar.
+      const night = Math.min(acc.luma[k].y, acc.luma[k - 1].y) < STANDARD.nightLuma;
+      if (jump > (night ? flickerJump * 2 : flickerJump)) flicker.push({ id: acc.id, at: round(acc.luma[k].t, 2), from: round(acc.luma[k - 1].y, 1), to: round(acc.luma[k].y, 1) });
     }
   }
   return { blurred, blurredDesigned, flicker, dark, samples: samples.length, shots: shots.length };

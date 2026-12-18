@@ -209,3 +209,31 @@ test("16 Dec: the ledger's formula lift never puts a title with no curiosity gap
   const r = rank({ candidates: ["The Teton Dam: The Full Story", "Why the Teton Dam Collapsed"], narration: said, formulas: { "colon-subtitle": 0.9 } });
   assert.equal(r.titles[0], "Why the Teton Dam Collapsed");
 });
+
+import { timelineChapters, titleStyles } from "../src/upload-kit.mjs";
+test("W5 timelineChapters: a 23-minute film gets a chapter every 60 to 90 s, each on a scene start, the first at 0:00", () => {
+  const scenes = Array.from({ length: 138 }, (_, k) => ({ start: k * 10, end: k * 10 + 10, narration: `The engineers at the Teton Dam checked the seepage at gauge ${k}.` }));
+  const ch = timelineChapters(scenes, 1380, { topic: "Teton Dam, 1976" });
+  assert.equal(ch[0].at, 0);
+  assert.ok(ch.length >= 15 && ch.length <= 23, `${ch.length} chapters`);
+  for (let k = 1; k < ch.length; k += 1) {
+    const gap = ch[k].at - ch[k - 1].at;
+    assert.ok(gap >= 60 && gap <= 90, `gap ${gap} at ${ch[k].stamp}`);
+    assert.equal(ch[k].at % 10, 0, "on a scene start");
+  }
+  assert.ok(1380 - ch[ch.length - 1].at >= 60, "no stub chapter at the end");
+});
+test("W5 titleStyles: picks one how, one why and one what-gap title, or says which is missing", () => {
+  const s = titleStyles(["Teton Dam: How 11 People Died", "Why the Teton Dam Failed", "What Really Happened to the Teton Dam?"]);
+  assert.equal(s.complete, true);
+  assert.match(s.how, /How/); assert.match(s.why, /Why/); assert.match(s.whatGap, /What/);
+  const t = titleStyles(["Why the Teton Dam Failed"]);
+  assert.equal(t.complete, false); assert.equal(t.how, null);
+});
+test("W5 uploadKit: a long film's kit uses the dense timeline chapters and prints the three title styles", () => {
+  const scenes = Array.from({ length: 120 }, (_, k) => ({ start: k * 10, end: k * 10 + 10, narration: k === 0 ? "In 1976 the Teton Dam collapsed and eleven people died." : `The Teton Dam inspectors measured seepage at point ${k}.` }));
+  const kit = uploadKit({ topic: "Teton Dam, 1976", scenes, durationSeconds: 1200 });
+  assert.ok(kit.chapters.length >= 12, `${kit.chapters.length}`);
+  assert.ok(kit.titleStyles && typeof kit.titleStyles.complete === "boolean");
+  assert.match(kitMarkdown(kit), /Three title styles/);
+});

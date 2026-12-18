@@ -1,0 +1,46 @@
+# BOSS 11 state (the one file to read after any stop)
+
+Owner's order (18 Dec 2026): work must survive a usage-limit stop. When the owner says "continue" to the Boss,
+the Boss reads THIS file, then each worker's checkpoint file, and restarts every unfinished worker from its
+last checkpoint. Nothing is redone, nothing is forgotten. Target: 10/10 on every scorecard dimension
+(launch floor: avg 8+, none below 7). Brief: the BOSS 11 start file (copied in `docs/b11/BRIEF.md`).
+
+## Resume protocol (Boss)
+1. `git fetch origin -q`; read `origin/claude/b11-integration:docs/b11/STATE.md` (this file).
+2. For each worker row below that is not DONE: read `origin/<branch>:docs/b11/W<n>.md` (its checkpoint).
+3. Re-spawn the worker (background, own worktree) with: the brief section, its branch, and
+   "read your checkpoint, continue from NEXT; do not redo DONE steps".
+4. A GitHub Actions run keeps running even while we are stopped: check it by run ID from the checkpoint, never start a duplicate.
+
+## Rules every worker follows (the checkpoint rule)
+- Own branch `claude/b11-<name>`, from `origin/claude/b11-integration`. Never touch another owner's branch.
+- Checkpoint file `docs/b11/W<n>.md` on its own branch, sections: DONE (with proof), DOING, NEXT, RUN IDs, NOTES.
+- After EVERY finished step (and before any long run): update the checkpoint, commit, `git push -u origin <branch>`.
+  Unpushed work is lost work.
+- Any started Actions run: write its run ID in the checkpoint BEFORE waiting on it.
+- Findings for other owners: one line in `docs/WORK-LOG.md` on your branch.
+
+## Workers
+| W | Name | Branch | Status | Last checkpoint |
+|---|------|--------|--------|-----------------|
+| W1 | Launch film (Teton Dam) | claude/b11-launch-film | BASELINE run 50332059096 on main (film e4e0e0d4); next: AFTER run on integration | docs/b11/W1.md |
+| W2 | Sound to 9 | claude/b11-sound | DONE: PR #500 merged into integration (CI green) | docs/b11/W2.md |
+| W3 | Finish / quality-gate blockers | claude/b11-gate | PR #498 open; unfilled/2s black/logo OPEN until W1 film | docs/b11/W3.md |
+| W4 | Motion and grade to 9 | claude/b11-motion-grade | PR #501 open; real-film measure pending | docs/b11/W4.md |
+| W5 | Packaging, safety, Shorts | claude/b11-launch-kit | PR #497 open, CI running; real-film check pending | docs/b11/W5.md |
+
+## Boss log (newest first)
+- 18 Dec: W1: Teton voice TTS 4a9b128f done, 1338.3 s (22.3 min), film record e4e0e0d4. Worker dispatches only on main (worker/voice-api.mjs:483), so the AFTER run needs integration merged to main. Merged main into integration (incl. #489 retention: fillSoundGaps + W2 revealRisers coexist), tests: engine all pass, same 15 local/worker SDK-missing fails. NEXT: PR integration->main, CI green, merge, then POST /api/voice/e4e0e0d4-6ea4-4842-ab36-4dc7059d8b33/retry = AFTER run.
+- 18 Dec: #500 merged into integration (CI green). All 4 fix PRs now in integration. W1 told: start AFTER run on claude/b11-integration now, same voice, parallel to baseline.
+- 18 Dec: W2 round 2: clarity 6.0 -> 15.7 LU (gate 12), LRA 4.1, -14.1 LUFS, -1.5 dBTP (325 s proof). Clarity now read against the ridden voice (accepted: the ride is voice). W1 baseline film run 50332059096 on main = the BEFORE reading; AFTER = re-render on integration once #500 is in.
+- 18 Dec (after 15:00 UTC limit reset): merged into integration: #497 (W5), W3 gate (#498) and W4 motion (#501) by local merge (only WORK-LOG conflicts, both kept). #500 (W2) CI platform failure -> W2 to fix in round 2. W1 and W2 resumed from checkpoints (W1: TTS 4a9b128f..., W2: round 2 clarity).
+- 18 Dec: W4 reported: PR #501. Stills >4.2 s split into beats with new moves (longest 6.0 -> 3.8 s, synthetic list), narration energy drives move speed, one vignette+grain finish on all graded pictures (colour untouched). OPEN: parallax share (CI cost), subjectBox not fed, gate maxStillSeconds still 6 s.
+- 18 Dec: W2 reported: PR #500. LRA 2.2 -> 3.5 LU (325 s proof voice), -14 LUFS kept, music bed every act (fillActBeds), held silences 0.6-1.2 s, risers into number reveals. OPEN: voice-clarity margin 6.0 LU vs gate 12 (fails before too). Sent W2 back for round 2 on it. Reconcile with #489 fillSoundGaps at merge.
+- 18 Dec: W3 reported: PR #498. Fixed: beam-flash glitch, night flicker, archive colour cast (detector), card word cap, card template repeat/run. OPEN: unfilled shots, 2 s black, logo (need W1 film's gate log). samePicture + relevance -> pictures owner. NEXT: re-check those 3 on W1's render.
+- 18 Dec: W5 reported: PR #497 (licence flags, 60-90 s chapters, how/why/gap titles, 45-58 s Shorts). Not measured on a film yet; local/ tests fail locally (missing SDK), CI must confirm. NEXT: when W1's film is done, read its upload-kit.md LICENCE FLAGS.
+- 18 Dec: integration branch made from main 53c65df8; state file written; 5 workers started.
+
+## Scorecard history (launch film)
+| Run | thumb | title | hook | retention | script | pictures | anim | motion | grade | sound | sync | safety | pack | avg |
+|-----|-------|-------|------|-----------|--------|----------|------|--------|-------|-------|------|--------|------|-----|
+| main 49866534126 (earlier) | 3 | 10 | 5 | 2 | 8 | 0 | 0 | 7.6 | 9 | 8.4 | 10 | 9 | 8 | - |

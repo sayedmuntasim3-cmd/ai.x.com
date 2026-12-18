@@ -41,12 +41,20 @@ test("a long footage shot becomes beats that tile it exactly, the 2nd with a pun
   assert.ok(video.every((v) => v.frames / FPS <= PACE.hook + 0.01), "the first 30 s is cut at the hook ceiling");
 });
 
-test("a still is never split, every still is given its own slow move, designed moments are left alone", () => {
+test("W4: a still over 4 s is re-framed in beats (never one framing past 4 s), every still has its own slow move, designed moments are left alone", () => {
   const still = clip("S", 40, 8, { still: true, sourceIn: 0, move: { kind: "push", amount: 0.1, dir: 1, ease: "linear", why: "x" } });
   const a = paceVideo([still], { fps: FPS });
-  assert.equal(a.video.length, 1);
+  assert.equal(a.video.length, 2, "8 s is two 4 s framings of the same picture");
   assert.equal(a.video[0].move.kind, "push");
-  const hold = paceVideo([clip("H", 40, 7.9, { still: true, move: { kind: "hold", amount: 0, dir: 1, ease: "linear", why: "x" } })], { fps: FPS });
+  assert.notDeepEqual([a.video[0].move.kind, a.video[0].move.dir], [a.video[1].move.kind, a.video[1].move.dir], "the second beat moves another way");
+  assert.deepEqual(a.video[1].punchIns, [0], "and is punched in");
+  assert.ok(a.video.every((v) => v.frames / FPS <= 4.01));
+  assert.equal(a.video.reduce((n, v) => n + v.frames, 0), 8 * FPS, "no frame lost");
+  const locked = paceVideo([clip("L", 40, 8, { still: true, move: { kind: "hold", amount: 0, dir: 1, ease: "linear", why: "x", locked: true } })], { fps: FPS });
+  assert.equal(locked.video.length, 1, "a written static is kept whole");
+  const doc = paceVideo([clip("D", 40, 8, { still: true, frame: "print" })], { fps: FPS });
+  assert.equal(doc.video.length, 1, "a printed page is read, not re-framed");
+  const hold = paceVideo([clip("H", 40, 3.9, { still: true, move: { kind: "hold", amount: 0, dir: 1, ease: "linear", why: "x" } })], { fps: FPS });
   assert.equal(hold.video.length, 1);
   assert.equal(hold.video[0].move.kind, "push");
   assert.equal(hold.report.stillsPushed, 1);
