@@ -31,7 +31,7 @@ import { FREE_LICENCES, REPEAT_WINDOW_SECONDS, internetArchiveProvider, mediaPro
 import { createRateLimiter, fetchShotMedia } from "../../engine/src/documentary-media-fetch.mjs";
 import { bankTrusted, otherEventOf, recordTrusted } from "../../engine/src/topic-banks.mjs";
 import { chooseByWords, judgePicture } from "../critic.mjs";
-import { namedQueries, subjectOf } from "../../engine/src/picture-ladder.mjs";
+import { filmThing as thingOfFilm, namedQueries, subjectOf } from "../../engine/src/picture-ladder.mjs";
 import { archiveKeys } from "../../engine/src/open-archives.mjs";
 import { REPEAT_RULE, heldFrom, heldStrong } from "../../engine/src/footage-variety.mjs";
 import { mainTerms } from "../../engine/src/archive-guard.mjs";
@@ -1420,7 +1420,10 @@ export async function rerankRun(o) {
   if (String(env.ZUPONA_LOCAL_EYES ?? "on").toLowerCase() !== "off" && eyesSeconds < 90) log(`Local eyes skipped: ${Math.max(0, eyesSeconds)} s left before the step's end; OpenCLIP's on-topic order stands.`);
   else if (String(env.ZUPONA_LOCAL_EYES ?? "on").toLowerCase() !== "off") {
     const tEyes = Date.now();
-    const filmThing = eyeKind(subjectOf(String(o.topic ?? beatsFile.topic ?? ""), words.map((x) => x.text).join(" "))).split(" ").pop() ?? "";
+    const said = words.map((x) => x.text).join(" ");
+    const topicSubject = subjectOf(String(o.topic ?? beatsFile.topic ?? ""), said);
+    // The kind the film's words come back to ("lighthouse"), not the subject's last word ("later", "alexandria").
+    const filmThing = thingOfFilm(topicSubject, said) || (eyeKind(topicSubject).split(" ").pop() ?? "");
     const subjectOfShot = (/** @type {any} */ s) => {
       const beat = beatAt(beats, s.start, s.end);
       const visual = String(beat?.visual ?? "").trim() || "";

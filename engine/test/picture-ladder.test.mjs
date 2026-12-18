@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { categoriesOf, cleanSubject, eraOf, isBareCommon, queryLadder, subjectFromTranscript, subjectOf } from "../src/picture-ladder.mjs";
+import { categoriesOf, cleanSubject, eraOf, filmThing, isBareCommon, queryLadder, subjectFromTranscript, subjectOf } from "../src/picture-ladder.mjs";
 import { filmSubject } from "../src/voice-visuals.mjs";
 import { chapterMedia, createUseHistory } from "../src/film-media.mjs";
 
@@ -94,4 +94,16 @@ import { machineFileName } from "../src/picture-ladder.mjs";
 test("a voice tool's export name is not a title: film 2dfa4afb searched pictures for 'ElevenLabs' and a timestamp", () => {
   for (const n of ["ElevenLabs audio elevenlabs-v4 Imagine arrivin 2026-12-16T13 59 41", "ElevenLabs_2026-12-16T13_59_41_Adam", "New Recording 12", "audio_1734351581", "5d9f382b-a678-4552-b5ed-79291bb71390", "tts output", "123"]) assert.equal(machineFileName(n), true, n);
   for (const n of ["The Silver Bridge: a single crack at rush hour", "Ramesh Babu - From Barber to Rolls-Royce", "Johnstown Flood 1889", "Tacoma Narrows Bridge"]) assert.equal(machineFileName(n), false, n);
+});
+
+test("a film with no topic: sentence-start words are no names, and the eyes get the film's thing (self-test 18 Dec)", () => {
+  const t = "Lighthouses have guarded dangerous coasts for two thousand years. The first great one stood at Alexandria in Egypt, a tower of stone. Sailors far out at sea could see its glow. Later towers were built of iron, and their keepers climbed the steps. In the nineteenth century, a French engineer named Augustin Fresnel designed a lens. Keepers lived lonely lives. Today most lighthouses run on their own. Yet the old towers still stand.";
+  const s = subjectFromTranscript(t);
+  for (const w of ["Lighthouses", "Sailors", "Later", "Keepers", "Yet"]) assert.ok(!s.split(" ").includes(w), `"${w}" is no name (${s})`);
+  assert.ok(s.includes("Alexandria") && s.includes("Augustin Fresnel"), s);
+  assert.equal(filmThing(s, t), "lighthouse", "the thing the words come back to, first sentence counted double");
+  assert.equal(filmThing("The Lighthouse of Alexandria", t), "lighthouse");
+  assert.equal(filmThing("Fresnel lens and the lighthouse", t), "lighthouse");
+  assert.equal(filmThing("Jeddah Tower", "The tower rises a kilometre."), "tower");
+  assert.equal(filmThing("Ramesh Babu", "He cut hair."), "");
 });
