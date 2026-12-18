@@ -4000,7 +4000,7 @@
       "proportions": "schematic"
     },
     "tower-wind-sway": {
-      "title": "Wind on a tall tower",
+      "title": "Wind on a tower",
       "steps": [
         "Tall tower stands",
         "Wind pushes sideways",
