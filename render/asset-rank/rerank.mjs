@@ -1384,7 +1384,9 @@ export async function rerankRun(o) {
   // The shot's own sentence first, in story order (engine/src/shot-fit.mjs): launch lines get launch pictures, the Moon only when the words reach it.
   const fitOf = planFit(shots);
   /** Box 12: how many candidates had a measured sharpness, how many were set back as softer than a same-subject picture, and how many shots changed their best pick because of it. */
-  const sharpStats = { measured: 0, penalised: 0, replaced: 0 };
+  // keptSoft: chosen pictures that still carry a softness penalty (a sharper one of the same subject was offered and lost).
+  // That is the proof's "soft pictures kept"; penalised counts every demoted candidate, most of which were never shown.
+  const sharpStats = { measured: 0, penalised: 0, replaced: 0, keptSoft: 0 };
   /** The whole narration, for the place check: a place the film names anywhere is its own place. */
   const filmText = shots.map((/** @type {any} */ s) => `${s.sentence || s.heard || ""}`).join(" ");
   /** Which off-world prompt beat the shot's own, counted for the log. @type {Record<string, number>} */
@@ -1755,6 +1757,7 @@ export async function rerankRun(o) {
     const before = s.pick?.id ?? null;
     if (pick) {
       const c = pick.c;
+      if (/** @type {any} */ (pick).soft) sharpStats.keptSoft += 1;
       s.pick = c.licence ? { ...c, kind: c.mediaType } : toPick(c);
       // The identity of the very bytes that were looked at (rank.py hashes each downloaded thumbnail), so
       // the evidence record can name the picture, not only its URL. Null when it came from an older cache.
@@ -1938,7 +1941,7 @@ export async function rerankRun(o) {
     return { shot: p.s.id, refused: r };
   });
   await writeFile(join(o.run, "sharpness.json"), JSON.stringify(sharpStats, null, 1));
-  log(`sharpness: ${sharpStats.measured} candidates measured, ${sharpStats.penalised} softer than a same-subject picture, ${sharpStats.replaced} shot(s) changed their best pick for a sharper one`);
+  log(`sharpness: ${sharpStats.measured} candidates measured, ${sharpStats.penalised} softer than a same-subject picture, ${sharpStats.replaced} shot(s) changed their best pick for a sharper one, ${sharpStats.keptSoft} chosen picture(s) still soft`);
   await writeFile(join(o.run, "eyes-refusals.json"), JSON.stringify({ byReason: refusalByReason, byShot: refusalByShot }, null, 1));
   summary.gapCards = gaps.length;
   // BIG-13 Part 3: picture-to-voice match score, measured on every shot. OpenCLIP similarity (rank.py) plus
