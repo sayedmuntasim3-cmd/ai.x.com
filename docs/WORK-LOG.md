@@ -23,6 +23,19 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 - Proof: tests pass (eyes, vision-pool, full `npm test`); real long-film proof pending.
 - Not taken (other team): #477 re-make teaser bug (606.9 s vs 596.6 s), #478 motion/sound.
 
+## 18 Dec 2026 — Archive A (branch claude/archive-reach): archive reach
+- Cause (run 49996811846, Golden Gate): each slow archive was asked ~450 searches, one per shot query, through its own rate limit
+  (Internet Archive 30/min, LoC gate 5 s per call and 1+3 calls per search, open archives 30/min) → 394 of 447 skipped, 29 of 60 min.
+- Fix 1 `engine/src/archive-harvest.mjs`: each slow archive (Internet Archive, LoC, open archives, NASA, engineering archives) is asked
+  ≤80 questions about the film's subject ONCE (≤100 s, in parallel), then every shot's search is answered from the pool (no limiter,
+  never "skipped"); capped live fallback for names the pool lacks. `ZUPONA_HARVEST=off` restores the old way. Wired in rerank.mjs via `startHarvest`.
+- Fix 2 LoC provider: the search answer already holds the rights text, so the 3 per-record requests are gone (4 requests → 1).
+- New provider `engineering-archives` (open-archives.mjs, recipes in open-archives-recipes.mjs): LoC HABS/HAER/HALS, and on Commons
+  HAER, HABS, Bureau of Reclamation, Army Corps, TVA, USGS, NOAA Photo Library, FEMA, NTSB (public domain; small ones only when the query points there).
+- Benchmark `scripts/archive-benchmark.mjs` (60 representative Golden Gate + Jeddah archive-style lines, real archives, 12 workers):
+  before: 912 candidates, 545 on-topic, 49/60 queries with one, 53 LoC skips, open-archives 1322 s of search time.
+  after: 2135 candidates, 2053 on-topic, 55/60 queries, 0 skipped anywhere (engineering archives alone: 587).
+  Not shown by 60 queries: at film scale (450) the old way is rate-limited; real-run numbers follow after merge.
 ## 18 Dec 2026, Archive B (branch claude/archive-bank-every-film): a bank for every film, safe licences only
 - Evidence: Jeddah 25646314 (run 50233509756): the re-make step printed `run bank: no topic, nothing written`; the first run read the bank
   only when a topic was typed (`o.topic`), so a no-topic film harvested nothing the plan or the renderer could use. Safety 5 of 13.
