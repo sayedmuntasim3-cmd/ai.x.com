@@ -201,3 +201,12 @@ test("a picture that is black on screen is skipped for the next free one", async
   assert.ok(media.shots.every((s) => s.pick.id.startsWith("lit:")), media.shots.map((s) => s.pick.id).join(","));
   assert.ok(MIN_PICTURE_LUMA > 8);
 });
+
+test("a card may pick the studio's own female narrator; an unknown narrator is refused before anything is made", () => {
+  const card = { title: "The dam", minutes: 1, scenes: [{ narration: "The dam held for forty years." }] };
+  assert.equal(checkCard({ ...card, narrator: "zupona-narrator-f1" }).ok, true);
+  assert.equal(checkCard(card).ok, true);
+  const bad = checkCard({ ...card, narrator: "someone-else" });
+  assert.equal(bad.ok, false);
+  assert.match(bad.errors.join(" "), /narrator must be one of zupona-narrator-1, zupona-narrator-f1, zupona-narrator-2/);
+});

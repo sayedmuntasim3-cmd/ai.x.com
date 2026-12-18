@@ -340,3 +340,90 @@ Measured before: speech-to-text 13 min, pictures 31 min, render 1 h 55 min (2 h 
   still paces its host. Same 17 shots of the 1:42 run, live archives: 123.6 s one at a time, **41.1 s** six at a time,
   17 of 17 found both ways. Pictures cannot start before the words (the searches come from them).
 - Render: the chunked parallel render (matrix jobs) is being built by another session; wired in when it lands.
+
+## The studio's own female narrator: `zupona-narrator-f1` (15 Dec 2026)
+
+Owner, 15 Dec 2026 (voice call): script-to-video needs a high-quality female narrator of the platform's
+own, American English first, warm and natural like a modern assistant voice, but never a copy of any
+real or company voice. Built inside the existing narrator (no second voice system, no new dependency):
+
+| Item | Value |
+|---|---|
+| Identity | `ZUPONA_NARRATOR_F1` in `engine/src/narrator.mjs`, listed in `NARRATORS` beside `zupona-narrator-1` (still the default) |
+| Design | a split style. Kokoro's 256-number style: dims 0-127 drive the decoder (timbre), 128-255 the prosody predictor (rhythm, pitch movement, durations). Timbre = af_heart 0.55 + af_bella 0.30 + af_sarah 0.15; prosody = af_heart 0.6 + bf_emma 0.4 (a calmer, measured read). `render/kokoro_tts.py` joins the halves |
+| Distinct | mean-style distance to the nearest stock voice (af_heart) 0.73; stock female voices sit 1.0-2.4 from af_heart, so it is its own point, kept close to the best-graded stock colour |
+| Licence | the same files and licence as the default narrator (Apache-2.0 weights and styles, kokoro-onnx MIT) |
+| Choose it | `render/narrate.mjs --narrator zupona-narrator-f1`; `render/daily-voice.mjs --narrator ...`; `daily-film.yml` input `narrator`; repository variable `ZUPONA_NARRATOR` (house voice for daily and idea films); film.json `narrator`; light-studio card `narrator`. An unknown id is refused before any sound (`narrator.unknown`, en + bn) |
+| Languages | en-US only, like the default narrator (Kokoro has no Bengali voice) |
+
+Measured 15 Dec 2026 on this cloud box (4 CPUs, kokoro-onnx 0.6.1, the 145-word bench paragraph of
+`docs/missions/proof/narrator/`, cinematic preset, documentary read and master): at rate 1.0 it read 161.6 wpm
+(outside the band), so `speedScale` is 0.92 and it now reads **145 wpm** (default narrator 147.4), **-16.1 LUFS,
+-1.5 dBTP** after the master, pitch median **191 Hz** (a low, warm female register; default narrator 126 Hz), spectral
+centroid 3.3 kHz. Not measured here: words heard back by Whisper (its model host is blocked from this box), and
+nobody has listened to it for a whole film yet. A truly trained voice
+(fine-tuning on a recording the studio owns, with a signed voice release) needs a GPU and that recording: not built.
+
+### The expressive read (16 Dec 2026)
+
+The owner heard the first version as usable but asked for more emotion, emphasis and natural rise
+and fall. Kokoro has no emotion control, so the female narrator gets contrast instead
+(`expression` on `ZUPONA_NARRATOR_F1`, `expressiveRead()` in engine/src/narrator.mjs):
+
+- A question or exclamation (where it lands), a clause with a figure or a name, and a punch line of
+  six words or fewer take a livelier prosody blend (`lift`: af_heart 0.45, af_kore 0.25, af_bella 0.3).
+  The timbre half stays the same, so it is the same voice.
+- Pace moves with the sentence: a punch line at 0.94, a sentence of 22 words or more at 1.04, the
+  first of several sentences in a scene at 0.97.
+- Measured on the 100-word bench paragraph (cinematic, mastered): pitch movement 6.7 to 7.1
+  semitones (10th to 90th percentile), median pitch 190 to 188 Hz, pace 145.9 to 149.5 wpm,
+  -16.1 LUFS. The male narrator has no `expression` and reads exactly as before.
+- Tried and dropped: pushing the prosody half further from the voice average (no added movement).
+
+## The younger male narrator: `zupona-narrator-2` (18 Dec 2026)
+
+Owner, 18 Dec 2026: the female voice is liked; the male one sounds too old and viewers would leave. He must stay an
+adult male documentary voice (a confident, warm, clear narrator in his 30s), not boyish, not very deep ("very deep voices
+are not what people listen to"), and not a copy of the female sound. Built the same way as `zupona-narrator-f1`
+(split style, timbre dims 0-127 and prosody dims 128-255 joined in `render/kokoro_tts.py`). It is now the **default
+male**; `zupona-narrator-1` stays selectable (delete nothing).
+
+### Research (short, 18 Dec 2026; web pages are vendor marketing, no audience study found)
+- ElevenLabs' documentary/YouTube library lists as most-used: warm, engaging male voices (Dan, "warm & engaging"),
+  "soothing, engaging" documentary voices, a "warm and low voice with light roughness" for story work. The adjectives
+  that repeat: warm, engaging, smooth, clear, conversational. Deep or "thick" is one niche among many, not the norm.
+  (elevenlabs.io/voice-library/documentary-narrator; json2video.com/ai-voices/elevenlabs/male-voices)
+- Pace guides: documentary 135-150 wpm, casual storytelling 150-165; below 120 viewers feel it drag, above 180 it tires
+  (typecast.ai/learn/documentary-narration, words-per-minute guide; vendor claims). Calm, unhurried, leaves silence.
+- No reliable source gave pitch numbers; the pitch target below is my judgement (an average adult male speaks near
+  110-130 Hz; a narrator in his 30s sits mid-range, not at the bottom).
+- Trait targets: median pitch 115-135 Hz (not below 110), pitch movement 9+ semitones (10th-90th percentile, the
+  "storytelling" lift), 145-155 wpm with the documentary pauses, bright-warm timbre (spectral centroid not duller than
+  the old voice), clear consonants, no imitation of a person or a company voice.
+
+### Candidates (same 167-word, 64 s passage of docs/voices/v2/11-johnstown-flood-v2.txt, rate 0.92, 0.4 s gaps)
+Pitch by librosa pyin on 16 kHz audio (a proxy: octave slips are possible). Mp3s in `docs/voices/samples/`.
+
+| Id | Timbre / prosody | F0 median Hz | Pitch movement st | Centroid Hz | wpm |
+|---|---|---|---|---|---|
+| cur (narrator-1) | michael .6 fenrir .25 george .15 / none | 126 | 8.8 | 2321 | 157 |
+| A | adam .4 puck .3 liam .3 / michael .6 lewis .4 | 106 | 8.5 | 2107 | 156 |
+| B | liam .4 echo .3 adam .3 / michael .6 george .4 | 126 | 8.1 | 2015 | 152 |
+| C | eric .4 liam .3 michael .3 / michael .7 lewis .3 | 109 | 8.4 | 1981 | 154 |
+| D | puck .35 adam .35 michael .3 / michael .5 lewis .5 | 104 | 8.7 | 2229 | 157 |
+| E | liam .5 michael .5 / michael .6 george .2 lewis .2 | 116 | 8.2 | 2168 | 154 |
+| F | liam .5 echo .3 michael .2 / michael .6 george .4 | 126 | 8.2 | 2025 | 152 |
+| G | puck .4 liam .3 michael .3 / michael .6 lewis .4 | 106 | 8.8 | 2140 | 155 |
+| H | echo .4 liam .4 adam .2 / michael .5 george .3 lewis .2 | 120 | 9.0 | 1997 | 154 |
+| I | michael .5 fenrir .2 puck .3 / puck .4 michael .6 | 111 | 10.0 | 2349 | 155 |
+| J | echo .3 michael .4 liam .3 / liam .5 michael .5 | 121 | 9.7 | 2013 | 169 |
+| K | michael .4 eric .3 puck .3 / michael .5 eric .25 lewis .25 | 119 | 9.6 | 2024 | 163 |
+| **L (chosen)** | michael .4 echo .25 puck .2 liam .15 / liam .4 puck .2 michael .4, rate 0.85 | **117** | **10.3** | 2073 | 158 |
+
+Chosen: L. Honest reading: every Kokoro stock male voice sits at 104-126 Hz, so no blend has a *higher* median pitch than the
+old narrator (117 vs 126 Hz; it is not deeper than 110, so not "thick"). What it gains is the "younger" part that is
+measurable: the most pitch movement of all candidates (10.3 vs 8.8 st, lively storytelling rather than a flat, tired read),
+and a read near 150 wpm after speedScale 0.92. Its timbre is a little less bright than the old voice
+(centroid 2073 vs 2321); I (brighter, 2349, 10.0 st, F0 111) is the alternative if listeners want brighter. Not measured: Whisper
+word accuracy, loudness after the master, a whole film; nobody has yet listened to it for a full film. My listening
+judgement from the numbers only (no ears on this box): L should read as an adult male, lighter and more animated than narrator-1.

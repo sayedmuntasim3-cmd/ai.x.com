@@ -29,7 +29,7 @@ test("every scene without a take is narrated with the narrator's voice and the p
   const dir = mkdtempSync(join(tmpdir(), "narrate-"));
   writeFileSync(join(dir, "SC0002.mp3"), "kept");
   const worker = fakeWorker();
-  const r = await narrate({ lines: [{ scene: "SC0001", text: "He left Seville. Why?" }, { scene: "SC0002", text: "Already recorded." }], outDir: dir, preset: "science", lexicon: [{ term: "Seville", say: "Seh-vil" }], worker });
+  const r = await narrate({ lines: [{ scene: "SC0001", text: "He left Seville. Why?" }, { scene: "SC0002", text: "Already recorded." }], outDir: dir, narrator: "zupona-narrator-1", preset: "science", lexicon: [{ term: "Seville", say: "Seh-vil" }], worker });
   assert.equal(r.recorded, 1);
   assert.equal(r.kept, 1);
   assert.equal(worker.closed, true);
@@ -64,4 +64,29 @@ test("model files that are missing or wrong are refused by checksum", async () =
   const r = await modelFiles(dir);
   assert.equal(r.ok, false);
   assert.match(r.error?.en ?? "", /kokoro-v1\.0\.onnx/);
+});
+
+test("the female narrator sends its timbre and prosody blends to the worker; an unknown narrator is refused before any sound", async () => {
+  const { ZUPONA_NARRATOR_F1 } = await import("../engine/src/narrator.mjs");
+  const dir = mkdtempSync(join(tmpdir(), "narrate-"));
+  const worker = fakeWorker();
+  const r = await narrate({ lines: [{ scene: "SC0001", text: "The dam held for 40 years, and then, in one night, it did not." }], outDir: dir, narrator: "zupona-narrator-f1", worker });
+  assert.equal(r.recorded, 1);
+  assert.deepEqual(worker.jobs[0].voice, ZUPONA_NARRATOR_F1.voice.map(([n, w]) => [n, w]));
+  assert.deepEqual(worker.jobs[0].prosody, ZUPONA_NARRATOR_F1.prosody.map(([n, w]) => [n, w]));
+  const lifted = worker.jobs[0].sentences.flatMap((s) => s.clauses).filter((c) => c.prosody);
+  assert.ok(lifted.length > 0, "the clause with a figure takes the lift prosody");
+  assert.deepEqual(lifted[0].prosody, ZUPONA_NARRATOR_F1.expression.lift.map(([n, w]) => [n, w]));
+  const report = JSON.parse(readFileSync(join(dir, "narration-report.json"), "utf8"));
+  assert.equal(report.narrator.id, "zupona-narrator-f1");
+  assert.ok(report.narrator.prosody);
+  const male = fakeWorker();
+  await narrate({ lines: [{ scene: "SC0002", text: "Same line." }], outDir: dir, narrator: "zupona-narrator-1", worker: male });
+  assert.equal("prosody" in male.jobs[0], false);
+  assert.ok(male.jobs[0].sentences.flatMap((s) => s.clauses).every((c) => !("prosody" in c)));
+  const none = fakeWorker();
+  const bad = await narrate({ lines: [{ scene: "SC0003", text: "Nobody reads this." }], outDir: dir, narrator: "claude-voice", worker: none });
+  assert.equal(bad.blocked?.code, "narrator.unknown");
+  assert.equal(none.jobs.length, 0);
+  assert.equal(none.closed, true);
 });

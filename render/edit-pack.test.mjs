@@ -112,3 +112,19 @@ test("a re-make refuses a voice the saved words do not fit (Champlain: words to 
   assert.equal(checkRemakeVoice(words, 385.6).ok, true, "the voice with the teaser laid back in fits");
   assert.equal(checkRemakeVoice(undefined, 379.78).ok, true, "no words, nothing to check");
 });
+
+test("a re-make keeps the film's teaser, so the pack it saves can be re-made again (Jeddah Tower, Dec 17)", () => {
+  const dir = runFolder();
+  const teaser = { from: 80.2, to: 89.9, seconds: 9.7, offset: 10.6, gapSeconds: 0.9 };
+  writeFileSync(join(dir, "teaser.json"), JSON.stringify({ text: "x", score: 9, newSeconds: 31, ...teaser }));
+  const pack = packFromRun(dir, { filmId: ID, parts: 2 });
+  assert.deepEqual(pack.teaser, teaser);
+  const next = mkdtempSync(join(tmpdir(), "edit-pack-remake-"));
+  writeRunFromPack(pack, [], next);
+  // The re-make's own run folder becomes the next pack: the teaser must still be in it.
+  writeFileSync(join(next, "voice-report.json"), JSON.stringify({ durationSeconds: 31 }));
+  assert.deepEqual(packFromRun(next, { filmId: ID, parts: 2 }).teaser, teaser);
+  const none = mkdtempSync(join(tmpdir(), "edit-pack-plain-"));
+  writeRunFromPack({ ...pack, teaser: undefined }, [], none);
+  assert.equal(packFromRun(none, { filmId: ID, parts: 2 }).teaser, undefined, "no teaser: none is made up");
+});

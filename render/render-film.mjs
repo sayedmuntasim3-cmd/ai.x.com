@@ -20,7 +20,7 @@ import { synthSounds } from "./sfx-synth.mjs";
 import { fillGraphicFor, graphicFor, graphicWords, isKitShot } from "./graphics/from-shot.mjs";
 import { threeDClipForShot } from "./three-d/spec.mjs";
 import { renderGraphicFile, loadPlaywright } from "./graphics/render-graphic.mjs";
-import { exposureFilter, exposureFixForLuma, exposureJumps, gradeForShot, houseLook } from "./look.mjs";
+import { exposureFilter, exposureFixForLuma, exposureJumps, gradeForShot, houseLook, LETTERBOX_LOOKS, LOOKS } from "./look.mjs";
 import { handheldFilter, handheldMove } from "../engine/src/motion.mjs";
 import { shakeOnImpacts } from "../engine/src/impact-shake.mjs";
 import { ensureStillMoves } from "../engine/src/still-moves.mjs";
@@ -49,6 +49,8 @@ import { measureClarity } from "./sound-clarity.mjs";
 import { SOUND_STORY, actGainExpression, soundGate, soundLine, soundScore, soundStory } from "../engine/src/sound-score.mjs";
 import { fileURLToPath } from "node:url";
 import { lookFor } from "../engine/src/formats.mjs";
+import { coverVoice } from "../engine/src/voice-cover.mjs";
+import { pickFilmStyle } from "../engine/src/film-style.mjs";
 import { breathWindows, buildTimeline, enforceEffectRules, MAX_VOICE_TEMPO, toSrt, toVtt } from "../engine/src/timeline.mjs";
 import { depthShots, easeExpr, moveFilter, profileFor } from "../engine/src/motion.mjs";
 import { parseSceneLines } from "../engine/src/scene-lines.mjs";
@@ -862,7 +864,7 @@ export async function renderFilm(o) {
   // lookForShot does not know (a card drawn by the fallback).
   const lookOf = (/** @type {any} */ v, /** @type {any} */ fix) => gradeForShot(v, filmLook, fix);
   // Cinematic films are framed 2.39:1 with black bars, on every shot, so the frame never jumps.
-  const bar = filmLook === "cinematic" ? Math.max(0, Math.round((t.height - t.width / 2.39) / 2)) : 0;
+  const bar = LETTERBOX_LOOKS.includes(filmLook) ? Math.max(0, Math.round((t.height - t.width / 2.39) / 2)) : 0;
   const BARS = bar ? `drawbox=x=0:y=0:w=iw:h=${bar}:color=black:t=fill,drawbox=x=0:y=ih-${bar}:w=iw:h=${bar}:color=black:t=fill` : "";
   const CARD_BG = (/** @type {number} */ frames) => `vignette=PI/4,fade=t=in:st=0:d=${Math.min(0.25, frames / t.fps / 4).toFixed(3)}`;
   const mono = MONO_CANDIDATES.find((f) => existsSync(f)) ?? font;
@@ -1987,10 +1989,32 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     spoken[scene] = { durationSeconds: await mediaDuration(file), ...(existsSync(timings) ? { alignment: JSON.parse(readFileSync(timings, "utf8")) } : {}) };
   }
   // The film's format decides its look (cinematic for stories and motivation, archive for history); --look overrides.
+  // A narration film has no format: its own words pick one of the house styles (engine/src/film-style.mjs), so films differ.
   const filmInfo = JSON.parse((await loadRunText(from, "film.json")) ?? (await loadRunText(from, "run.json")) ?? "{}");
-  const look = /** @type {"documentary" | "cinematic" | "archive"} */ (["documentary", "cinematic", "archive"].includes(args.look) ? args.look : lookFor(filmInfo.formatId ?? filmInfo.film?.formatId));
+  const formatId = filmInfo.formatId ?? filmInfo.film?.formatId;
+  /** @type {any} */
+  let filmStyle = null;
+  if (!(typeof args.look === "string" && args.look in LOOKS) && !formatId) {
+    let seed = "";
+    try { seed = (JSON.parse((await loadRunText(from, "words.json")) ?? "{}").words ?? []).slice(0, 400).map((/** @type {any} */ w) => String(w?.text ?? "")).join(" "); } catch { seed = ""; }
+    filmStyle = pickFilmStyle({ seed, style: typeof args.style === "string" ? args.style : null });
+  }
+  const look = /** @type {import("./look.mjs").LookName} */ (typeof args.look === "string" && args.look in LOOKS ? args.look : filmStyle ? filmStyle.look : lookFor(formatId));
+  if (filmStyle) console.log(`film style: ${filmStyle.id} (${filmStyle.label}; ${filmStyle.why})`);
   // The voice system: one recording is the whole narration; captions come from its own word times.
   const oneTrack = typeof args["one-track"] === "string" ? { file: args["one-track"] } : undefined;
+  // The picture runs as long as the voice: scenes the script lacks are written back (engine/src/voice-cover.mjs), never cut off.
+  if (oneTrack && chapters.length) {
+    const voiceSeconds = await mediaDuration(oneTrack.file).catch(() => NaN);
+    let coverWords = [];
+    try { coverWords = JSON.parse((typeof args.words === "string" && existsSync(args.words) ? readFileSync(args.words, "utf8") : await loadRunText(from, "words.json")) ?? "{}").words ?? []; } catch { coverWords = []; }
+    const last = chapters[chapters.length - 1];
+    const covered = coverVoice({ markdown: last.markdown, rows: chapters.flatMap((c) => c.media?.shots ?? []), words: coverWords, voiceSeconds });
+    if (covered.added) {
+      last.markdown = covered.markdown;
+      console.log(`cover: the script ended at ${covered.scriptEnd.toFixed(1)} s but the voice runs to ${covered.voiceSeconds.toFixed(1)} s: ${covered.added} scene(s) added (${covered.fromRows} from the film's own shots), so no part of the voice is cut off`);
+    }
+  }
   // Scenes follow the takes (no take sped up or cut); --timing script keeps the script's times.
   // A canonical plan (--timeline) was built and repaired once by --write-timeline; every part and the join read the
   // same file, so the saved out/*.timeline.json, the critic and the joined frames cannot disagree.
@@ -1998,7 +2022,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   /** @type {any} */
   let lock0 = null;
   try { const f = args.run ? join(args.run, "topic-lock.json") : ""; if (f && existsSync(f)) lock0 = JSON.parse(readFileSync(f, "utf8")); } catch { lock0 = null; }
-  let timeline = canonical ?? buildTimeline({ chapters, voice: oneTrack ? {} : spoken, look, fillGraphic: (/** @type {string} */ text) => fillGraphicFor(text, lock0 ? [...(lock0.entities ?? []), ...(lock0.phrases ?? []), ...(lock0.place ?? []), ...(lock0.mechanism ?? [])].join(" ") : ""), ...(lock0?.mapPoint ? { mapPoint: lock0.mapPoint } : {}), width: Number(args.width ?? 1920), height: Number(args.height ?? 1080), fps: Number(args.fps ?? 30), fitVoice: args.timing !== "script", carryMusic: Boolean(oneTrack), motionProfile: profileFor({ formatId: filmInfo.formatId ?? filmInfo.film?.formatId, contentType: filmInfo.contentType ?? filmInfo.film?.contentType, topic: filmInfo.topic ?? filmInfo.film?.topic, text: chapters.flatMap((c) => parseSceneLines(c.markdown).map((sc) => sc.narration)).join(" ") }), motionLevel: args.motion ?? filmInfo.motionLevel ?? filmInfo.film?.motionLevel });
+  let timeline = canonical ?? buildTimeline({ chapters, voice: oneTrack ? {} : spoken, look, fillGraphic: (/** @type {string} */ text) => fillGraphicFor(text, lock0 ? [...(lock0.entities ?? []), ...(lock0.phrases ?? []), ...(lock0.place ?? []), ...(lock0.mechanism ?? [])].join(" ") : ""), ...(lock0?.mapPoint ? { mapPoint: lock0.mapPoint } : {}), ...(Array.isArray(lock0?.mapPoints) ? { mapPoints: lock0.mapPoints } : {}), width: Number(args.width ?? 1920), height: Number(args.height ?? 1080), fps: Number(args.fps ?? 30), fitVoice: args.timing !== "script", carryMusic: Boolean(oneTrack), motionProfile: profileFor({ formatId: filmInfo.formatId ?? filmInfo.film?.formatId, contentType: filmInfo.contentType ?? filmInfo.film?.contentType, topic: filmInfo.topic ?? filmInfo.film?.topic, text: chapters.flatMap((c) => parseSceneLines(c.markdown).map((sc) => sc.narration)).join(" ") }), motionLevel: args.motion ?? filmInfo.motionLevel ?? filmInfo.film?.motionLevel });
   if (timeline.timing) console.log(`timing: ${timeline.timing.plannedSeconds} s planned, ${timeline.timing.fittedSeconds} s fitted to the voice (${timeline.timing.stretched} scenes longer, ${timeline.timing.shortened} shorter)`);
   console.log(`look: ${look}`);
   if (!canonical && oneTrack && typeof args.words === "string") {

@@ -122,7 +122,8 @@ export async function runLocalEyes(items, o = {}) {
  * @param {PlanShot[]} plan
  * @param {{
  *   subjectOf: (s: any) => string,
- *   look: (items: { id: string, url: string, subject: string }[]) => Promise<Map<string, { yn: string, kind: string, ok: boolean }>>,
+ *   look: (items: { id: string, url: string, subject: string }[], seconds?: number) => Promise<Map<string, { yn: string, kind: string, ok: boolean }>>,
+ *   budgetSeconds?: number, now?: () => number,
  *   memory?: any, topic?: string, pool?: number, trusted?: ((c: any) => boolean) | null,
  *   second?: ((question: string, url: string) => Promise<string>) | null, secondMax?: number,
  *   log?: (line: string) => void,
@@ -137,7 +138,13 @@ export async function eyesGate(plan, o) {
   const state = plan.map((p) => ({ p, verified: /** @type {any} */ (null), tried: 0, done: !p.ranked.length || !o.subjectOf(p.s), rejects: 0, unreads: 0 }));
   const memory = o.memory ?? null;
 
+  // One budget for all rounds together: given per round, 3 rounds of 25 minutes can still outrun the 60-minute step.
+  const now = o.now ?? Date.now;
+  const ends = o.budgetSeconds ? now() + o.budgetSeconds * 1000 : Infinity;
+
   for (let round = 0; round < pool; round += 1) {
+    const left = Math.floor((ends - now()) / 1000);
+    if (left < 60) { log(`Local eyes stop after round ${round}: their time is used; the rest keep their ranked order.`); break; }
     /** @type {{ id: string, url: string, subject: string }[]} */
     const items = [];
     /** @type {Map<string, { st: any, x: any }>} */
@@ -158,7 +165,7 @@ export async function eyesGate(plan, o) {
     }
     if (!items.length) break;
     let got = new Map();
-    try { got = await o.look(items); } catch (e) { log(`Local eyes stopped (${String(/** @type {any} */ (e)?.message ?? e).slice(0, 200)}).`); break; }
+    try { got = await o.look(items, Number.isFinite(left) ? left : undefined); } catch (e) { log(`Local eyes stopped (${String(/** @type {any} */ (e)?.message ?? e).slice(0, 200)}).`); break; }
     for (const [id, { st, x }] of owner) {
       const look = got.get(id);
       const subject = o.subjectOf(st.p.s);

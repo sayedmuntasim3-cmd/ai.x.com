@@ -205,7 +205,7 @@ test("beatTime: a freeze beat holds the failing frame, labels it, then resumes",
 });
 
 test("the 25 mechanism presets: one for every mechanism of the eleven films, all drawable", () => {
-  assert.equal(Object.keys(MECH_PRESETS).length, 25, "the owner's eleven films get 25 curated drawings");
+  assert.equal(Object.keys(MECH_PRESETS).length, 32, "the eleven films' 25 curated drawings and 7 for megaprojects");
   const routes = {
     "hanger rod": "hanger-rod-single",
     "two rod sets": "hanger-rod-double",
@@ -247,11 +247,11 @@ test("every shot script's mechanism beat names a curated preset", () => {
   }
 });
 
-test("proof reel: all 25 drawings, about 70 s of them, sourced by the film's own preset", () => {
+test("proof reel: all 32 drawings, about 90 s of them, sourced by the film's own preset", () => {
   const scenes = presetScenes();
-  assert.equal(scenes.length, 25);
-  assert.equal(Math.round(reelSeconds(scenes)), 70, "25 x 3 s minus the 24 xfade overlaps");
-  assert.deepEqual(new Set(scenes.map((s) => s.id)).size, 25);
+  assert.equal(scenes.length, 32);
+  assert.equal(Math.round(reelSeconds(scenes)), 90, "32 x 3 s minus the 31 xfade overlaps");
+  assert.deepEqual(new Set(scenes.map((s) => s.id)).size, 32);
   for (const s of scenes) assert.ok(s.template === "mechanism" && typeof s.data === "function");
 });
 
@@ -348,4 +348,19 @@ test("W9: a mechanism drawing is never another subject's: a condo collapse gets 
   assert.equal(mechanismPresetFor("A gusset plate was too thin.", { topic: "Teton Dam failure" }), null);
   assert.equal(mechanismPresetFor("A gusset plate was too thin.", { topic: "I-35W bridge collapse" }), "gusset-plate");
   assert.equal(mechanismPresetFor("The slab punches through at the column.", { topic: "Champlain Towers South collapse" }), "punching-shear");
+});
+
+test("megaproject drawings: a tower film's own line picks how it is built; never for a collapse film or an unknown topic", () => {
+  const T = { topic: "Jeddah Tower" };
+  assert.equal(mechanismPresetFor("Wind The higher a building rises, the harder it becomes to control the forces trying to push it sideways.", T), "tower-wind-sway");
+  assert.equal(mechanismPresetFor("Each pile is about 1.8 meters in diameter and", T), "pile-foundation");
+  assert.equal(mechanismPresetFor("At ground level, pumping concrete is routine.", T), "concrete-pump");
+  assert.equal(mechanismPresetFor("Concrete is only one part of the operation. Cranes, climbing formwork,", T), "climbing-formwork");
+  assert.equal(mechanismPresetFor("The building gradually tapers as it rises. This three-legged geometry helps", T), "tapered-tower");
+  assert.equal(mechanismPresetFor("Then comes the outer skin. Thousands of facade panels must", T), "facade-panels");
+  assert.equal(mechanismPresetFor("The elevators climb in stages through a sky lobby.", T), "elevator-zones");
+  assert.equal(mechanismPresetFor("Wind pushed the tower sideways.", { topic: "Champlain Towers South collapse" }), null, "a collapse film keeps its own drawings");
+  assert.equal(mechanismPresetFor("Wind pushed the tower sideways."), null, "an unknown topic draws no megaproject");
+  assert.equal(mechanismPresetFor("Water pressure built up under the dam foundation.", { topic: "St. Francis Dam" }), "uplift", "a dam film's foundation stays the dam's");
+  assert.equal(mechanismPresetFor("Imagine looking down at Jeddah and the Red Sea.", T), null, "a line that explains nothing gets no drawing");
 });

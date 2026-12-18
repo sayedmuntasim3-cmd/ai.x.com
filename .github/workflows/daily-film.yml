@@ -35,6 +35,9 @@ on:
       topic_id:
         description: "Topic id from worker/daily-film.mjs (set by the Worker)"
         default: ""
+      narrator:
+        description: "The voice: zupona-narrator-2 (default, young male), zupona-narrator-1 (older male) or zupona-narrator-f1 (the studio's own female narrator). Empty uses the repository variable ZUPONA_NARRATOR, then the default."
+        default: ""
 
 run-name: "Daily film ${{ inputs.topic_id || 'start' }}"
 
@@ -74,6 +77,7 @@ jobs:
       VOICE_ID: ${{ inputs.voice_id }}
       VOICE_TICKET: ${{ inputs.ticket }}
       TOPIC_ID: ${{ inputs.topic_id }}
+      ZUPONA_NARRATOR: ${{ inputs.narrator || vars.ZUPONA_NARRATOR }}
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
     steps:
       - name: Check the inputs

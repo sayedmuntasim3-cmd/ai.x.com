@@ -338,7 +338,7 @@ export async function dispatchVoiceFilm(o) {
  * @param {{ token: string, repo: string, site: string, ref?: string, fetch?: typeof fetch }} o @param {string} workflow @param {Record<string, string>} inputs
  * @returns {Promise<{ ok: true, actionsUrl: string } | { ok: false, error: string }>}
  */
-async function dispatchWorkflow(o, workflow, inputs) {
+export async function dispatchWorkflow(o, workflow, inputs) {
   if (!/^[\w.-]+\/[\w.-]+$/.test(o.repo)) return { ok: false, error: "GITHUB_REPO must look like owner/name." };
   if (!/^https:\/\/[A-Za-z0-9.-]+(:\d+)?$/.test(o.site)) return { ok: false, error: "Bad site address." };
   const get = o.fetch ?? fetch;

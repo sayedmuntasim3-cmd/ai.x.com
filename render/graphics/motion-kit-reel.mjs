@@ -29,7 +29,7 @@ export const SCENES = /** @type {const} */ ([
 ]);
 
 /**
- * The proof reel for the 25 curated mechanism drawings: every one of the eleven films' mechanisms, three
+ * The proof reel for the 32 curated mechanism drawings (the eleven films and 7 for megaprojects), three
  * seconds each, so the whole set runs in 75 s. The film's own presets are the only source.
  */
 export function presetScenes() {

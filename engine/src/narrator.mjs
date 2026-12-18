@@ -40,6 +40,116 @@ export const ZUPONA_NARRATOR = Object.freeze({
 });
 
 /**
+ * The studio's own female narrator (owner, 15 Dec 2026: "the platform's own voice, built by us").
+ * Not a stock voice and not an imitation of any real person or company voice: a designed point in
+ * Kokoro's licensed style space. A Kokoro style is 256 numbers; the first 128 drive the decoder
+ * (timbre: the colour of the voice), the last 128 drive the prosody predictor (rhythm, pitch movement,
+ * length of sounds). The two halves are blended separately, so the voice can carry one blend's colour
+ * and another's calm, measured documentary rhythm. render/kokoro_tts.py joins the halves.
+ * Same engine, files and licence as ZUPONA_NARRATOR: no new system, no new dependency.
+ */
+export const ZUPONA_NARRATOR_F1 = Object.freeze({
+  id: "zupona-narrator-f1",
+  name: "Zupona Narrator (female)",
+  engine: ZUPONA_NARRATOR.engine,
+  license: ZUPONA_NARRATOR.license,
+  versions: ZUPONA_NARRATOR.versions,
+  phonemes: ZUPONA_NARRATOR.phonemes,
+  /** Timbre blend (style dims 0-127): a warm, clear American female colour. */
+  voice: Object.freeze([["af_heart", 0.55], ["af_bella", 0.3], ["af_sarah", 0.15]]),
+  /** Prosody blend (style dims 128-255): the calmer, measured read of a documentary narrator. */
+  prosody: Object.freeze([["af_heart", 0.6], ["bf_emma", 0.4]]),
+  /** Kokoro's rate factor is multiplied by this: measured 15 Dec 2026, 161.6 wpm at 1.0 on the 145-word bench paragraph, so 0.92 brings the read near 150 (the 140-160 band). */
+  speedScale: 0.92,
+  /**
+   * The expressive read (16 Dec 2026, after the owner's note "usable; for 9.5/10 it needs more
+   * emotion, emphasis and natural rise and fall"). Kokoro has no emotion control, so contrast does it:
+   * a livelier prosody blend on the lines that should lift, and the pace moving with the sentence.
+   * Measured on the bench paragraph: the `lift` blend keeps the median pitch (192 Hz) and widens the
+   * pitch movement from 7.0 to 8.0 semitones (10th to 90th percentile). See expressiveRead().
+   */
+  expression: Object.freeze({
+    /** Prosody blend for a question, an exclamation, a figure or a name, and a short punch line. */
+    lift: Object.freeze([["af_heart", 0.45], ["af_kore", 0.25], ["af_bella", 0.3]]),
+    /** A sentence of at most `punchWords` words is a punch line: read slower, so it lands. */
+    punchWords: 6,
+    punchSpeed: 0.94,
+    /** A sentence of at least `longWords` words moves a little faster, as a speaker does. */
+    longWords: 22,
+    longSpeed: 1.04,
+    /** The first sentence of a scene with more than one sentence opens a touch slower. */
+    openerSpeed: 0.97,
+  }),
+  files: ZUPONA_NARRATOR.files,
+});
+
+/**
+ * The studio's younger male narrator (18 Dec 2026, owner: the old male voice sounds too old and viewers
+ * would leave; he must stay an adult male documentary voice, not boyish, not too deep). Built like the
+ * female narrator: a split Kokoro style, not a stock voice and no copy of any real person or company voice.
+ * Research traits (docs/VOICE_SYSTEM.md): median pitch mid-male not very deep, 140-155 wpm, warm and bright
+ * rather than thick, clear, conversational storytelling movement. Timbre (dims 0-127) is a lighter, brighter
+ * blend of younger stock male styles around am_michael; prosody (128-255) is livelier (am_liam, am_puck), so
+ * the pitch moves more than the old narrator's.
+ */
+export const ZUPONA_NARRATOR_2 = Object.freeze({
+  id: "zupona-narrator-2",
+  name: "Zupona Narrator (male, young)",
+  engine: ZUPONA_NARRATOR.engine,
+  license: ZUPONA_NARRATOR.license,
+  versions: ZUPONA_NARRATOR.versions,
+  phonemes: ZUPONA_NARRATOR.phonemes,
+  voice: Object.freeze([["am_michael", 0.4], ["am_echo", 0.25], ["am_puck", 0.2], ["am_liam", 0.15]]),
+  prosody: Object.freeze([["am_liam", 0.4], ["am_puck", 0.2], ["am_michael", 0.4]]),
+  /** Measured 18 Dec 2026: rate factor 0.85 (0.92 x 0.92) reads about 150 wpm with the documentary pauses. */
+  speedScale: 0.92,
+  files: ZUPONA_NARRATOR.files,
+});
+
+/**
+ * Where a narrator with an `expression` lifts and how its pace moves, sentence by sentence.
+ * Returns, for every clause of the job, its speed factor and whether it takes the `lift` prosody.
+ * A narrator without `expression` gets factor 1 and no lift everywhere (the read is unchanged).
+ * @param {{ expression?: { punchWords: number, punchSpeed: number, longWords: number, longSpeed: number, openerSpeed: number } }} narrator
+ * @param {NarrationJob} job
+ * @returns {{ factor: number, lift: boolean }[][]}
+ */
+export function expressiveRead(narrator, job) {
+  const e = narrator.expression;
+  return job.sentences.map((s, i) => {
+    if (!e) return s.clauses.map(() => ({ factor: 1, lift: false }));
+    const words = wordCount(s.text.trim());
+    const punch = words <= e.punchWords;
+    const turn = /[?!]["”’)\]]*\s*$/.test(s.text);
+    let factor = punch ? e.punchSpeed : words >= e.longWords ? e.longSpeed : 1;
+    if (i === 0 && job.sentences.length > 1 && !punch) factor *= e.openerSpeed;
+    return s.clauses.map((c, k) => ({ factor: Math.round(factor * 1000) / 1000, lift: punch || c.emphasis || (turn && k === s.clauses.length - 1) }));
+  });
+}
+
+/** Every narrator the studio can voice a film with; the default male is zupona-narrator-2 (zupona-narrator-1 stays available). */
+export const NARRATORS = Object.freeze({ [ZUPONA_NARRATOR.id]: ZUPONA_NARRATOR, [ZUPONA_NARRATOR_F1.id]: ZUPONA_NARRATOR_F1, [ZUPONA_NARRATOR_2.id]: ZUPONA_NARRATOR_2 });
+
+/**
+ * A narrator by id; no id is the default (ZUPONA_NARRATOR_2); an unknown id is null, never a guess.
+ * @param {string | undefined | null} id
+ */
+export function getNarrator(id) {
+  if (id === undefined || id === null || id === "") return ZUPONA_NARRATOR_2;
+  return Object.hasOwn(NARRATORS, id) ? NARRATORS[/** @type {keyof typeof NARRATORS} */ (id)] : null;
+}
+
+/**
+ * What the voice worker needs to make this narrator: timbre blend, optional prosody blend, rate.
+ * @param {{ voice: readonly (readonly [string, number])[], prosody?: readonly (readonly [string, number])[], speedScale?: number }} narrator
+ * @param {number} speed the preset's (or the clause's) rate
+ */
+export function voiceFor(narrator, speed) {
+  const scale = narrator.speedScale ?? 1;
+  return { voice: narrator.voice.map(([v, w]) => [v, w]), ...(narrator.prosody ? { prosody: narrator.prosody.map(([v, w]) => [v, w]) } : {}), speed: Math.round(speed * scale * 1000) / 1000, scale };
+}
+
+/**
  * Delivery presets: one narrator, controlled variations. Speed is Kokoro's rate factor; pauses
  * are seconds of silence after a sentence. Calibrated so "cinematic" lands inside the en-US
  * band of 140-160 spoken words a minute (engine/src/versions.mjs) with its pauses included.

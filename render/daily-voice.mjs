@@ -3,7 +3,9 @@
  * (render/daily-script.mjs) paragraph by paragraph, with the topic's pronunciation list, and the takes
  * are joined into one MP3, the recording the voiceover pipeline makes the film from.
  *
- *   node render/daily-voice.mjs --run run/ --topic <id> --out narration.mp3 [--python python3] [--models <dir>]
+ *   node render/daily-voice.mjs --run run/ --topic <id> --out narration.mp3 [--narrator <id>] [--python python3] [--models <dir>]
+ * --narrator (or the ZUPONA_NARRATOR environment variable) picks the voice: zupona-narrator-2 (default, young male), zupona-narrator-1 (older male) or
+ * zupona-narrator-f1, the studio's own female narrator (engine/src/narrator.mjs NARRATORS).
  */
 import { spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -67,7 +69,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const lines = scriptLines(script);
   const dir = join(a.run, "narration");
   const worker = kokoroPool({ python: typeof a.python === "string" ? a.python : "python3", model: /** @type {string} */ (files.model), voices: /** @type {string} */ (files.voices), workers: typeof a.workers === "string" ? Number(a.workers) : defaultWorkers() });
-  const r = await narrate({ lines, outDir: dir, versionId: "en-US", contentType: "documentary", lexicon, worker, chapterStarts: (script.parts ?? []).map((/** @type {any} */ p) => p?.lastScene ?? p?.scenes?.[p.scenes.length - 1]).filter((/** @type {any} */ s) => typeof s === "string"), log: (l) => console.log(l) });
+  const r = await narrate({ lines, outDir: dir, versionId: "en-US", contentType: "documentary", narrator: (typeof a.narrator === "string" && a.narrator) || process.env.ZUPONA_NARRATOR || undefined, lexicon, worker, chapterStarts: (script.parts ?? []).map((/** @type {any} */ p) => p?.lastScene ?? p?.scenes?.[p.scenes.length - 1]).filter((/** @type {any} */ s) => typeof s === "string"), log: (l) => console.log(l) });
   if (r.blocked) { console.error(`BLOCK: ${r.blocked.en}`); process.exit(1); }
   const have = new Set(r.takes.map((t) => t.scene));
   if (r.failed.length > lines.length * 0.05 || !have.size) { console.error(`BLOCK: the narrator failed on ${r.failed.length} of ${lines.length} paragraphs: ${r.failed.slice(0, 2).map((f) => f.error).join("; ")}`); process.exit(1); }

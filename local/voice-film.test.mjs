@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { tokenizeArabic } from "../engine/src/arabic.mjs";
 import { AYAH_COUNTS, ayahText, buildQuranIndex } from "../engine/src/quran.mjs";
-import { cutSlice, drawFromEnv, hasFfmpeg, intake, parseArgs, parseSlice, pictures, resumeState, retakeRecording, runSignature, sliceWords, speechToTextNameArgs, voiceReport } from "./voice-film.mjs";
+import { cutSlice, hasFfmpeg, intake, parseArgs, parseSlice, pictures, resumeState, retakeRecording, runSignature, sliceWords, speechToTextNameArgs, voiceReport } from "./voice-film.mjs";
 
 const tanzilIndex = buildQuranIndex(JSON.parse(readFileSync(new URL("../engine/data/quran/tanzil-quran-simple-1.0.2.json", import.meta.url), "utf8")));
 
@@ -380,22 +380,3 @@ test("unlimited voiceover: a used-up free day turns every later brain stage into
   assert.equal(neverStopBrain(null), null);
 });
 
-test("drawings: the self-test draws through /api/illustrate with a fresh GitHub identity token, and the Worker checks each", async () => {
-  const calls = [];
-  const fake = /** @type {any} */ (async (url, init) => {
-    calls.push({ url: String(url), auth: init?.headers?.authorization });
-    if (String(url).startsWith("https://gh/token")) return Response.json({ value: `jwt${calls.length}` });
-    return Response.json({ image: "data:image/jpeg;base64,QQ==", model: "m", answer: "Yes." });
-  });
-  const env = { ZUPONA_ILLUSTRATE_SITE: "https://zupona.example/", ACTIONS_ID_TOKEN_REQUEST_URL: "https://gh/token?x=1", ACTIONS_ID_TOKEN_REQUEST_TOKEN: "rt" };
-  const draw = drawFromEnv(env, fake);
-  assert.ok(draw && draw.checks);
-  const out = await draw({ prompt: "p", check: "q" });
-  assert.equal(out.answer, "Yes.");
-  assert.equal(calls[0].url, "https://gh/token?x=1&audience=zupona-illustrate");
-  assert.equal(calls[0].auth, "bearer rt");
-  assert.equal(calls[1].url, "https://zupona.example/api/illustrate");
-  assert.equal(calls[1].auth, "Bearer jwt1");
-  assert.equal(drawFromEnv({ ...env, ZUPONA_ILLUSTRATE: "off" }, fake), null);
-  assert.equal(drawFromEnv({ ZUPONA_ILLUSTRATE_SITE: "https://z" }, fake), null);
-});

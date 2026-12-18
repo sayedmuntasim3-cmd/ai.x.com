@@ -67,6 +67,7 @@ import { planVoiceVisuals, quranVisualAdabGuard, respellNames, voiceScore, withM
 import { checkShotScript, scriptToShotScript, scriptsForTopic } from "../engine/src/shot-script.mjs";
 import { packFileFor, packProvider, topicPackForQuery } from "../engine/src/topic-packs.mjs";
 import { topicLockFor } from "../engine/src/topic-lock.mjs";
+import { mapPointsFor, placeCandidates } from "../engine/src/gazetteer.mjs";
 import { assetOnTopic, bankIndexUrl, bankManifestUrl, bankMediaResult, bankFillList, topicForQuery } from "../engine/src/topic-banks.mjs";
 import { runAutopilot, draftMessage } from "../engine/src/autopilot.mjs";
 import { DESIGNED_TYPES, GENRE_RHYTHM, auditVoiceFilm, directEdit, planBeats, planShots, worldBrief } from "../engine/src/shot-plan.mjs";
@@ -80,13 +81,14 @@ import { brainFromEnv } from "../worker/brain.mjs";
 import { groqLook, groqModel } from "../worker/groq.mjs";
 import { aiCandidates, isAiAsset, vetPool } from "../engine/src/ai-pool.mjs";
 import { visionPoolFromEnv } from "../worker/vision-pool.mjs";
-import { rerankRun } from "../render/asset-rank/rerank.mjs";
+import { drawFromEnv, rerankRun } from "../render/asset-rank/rerank.mjs";
+// drawFromEnv lives with the picture ranker, so the workflow's own rerank step draws too; re-exported for its tests.
+export { drawFromEnv };
 import { pictureMatch, storyPlace } from "../render/film-agents.mjs";
 import { crewMarkdown, runVoiceCrew, voicePanel } from "../engine/src/voice-crew.mjs";
 import { respellSlips } from "../engine/src/stt-slips.mjs";
 import { nameVocabulary, respellNamesFuzzy } from "../engine/src/stt-names.mjs";
 import { kitMarkdown, cleanTopic } from "../engine/src/upload-kit.mjs";
-import { sceneIllustrator } from "../engine/src/illustration.mjs";
 import { repairDecision, repairReport } from "../engine/src/voice-repair.mjs";
 import { bossReviewMarkdown, bossReviewRound } from "../engine/src/voice-boss.mjs";
 import { snapShots } from "../engine/src/sync-snap.mjs";
@@ -756,29 +758,6 @@ export async function understand(o) {
  * free brain's quota continues where it stopped instead of planning (and transcribing) everything again.
  * @param {{ out: string, understanding: any, media?: boolean, topic?: string, quranIndex?: any, adab?: "strict" | "nature" | "people-distant", brain?: import("../engine/src/film-run.mjs").Model | null, ledger?: import("../engine/src/craft-memory.mjs").Ledger | null, ledgerFile?: string, filmId?: string, resume?: Awaited<ReturnType<typeof resumeState>> | null }} o
  */
-/**
- * Phase 2: the free drawing route for shots no archive could fill (the runner's own ticket route, set by voice-film.yml).
- * ZUPONA_ILLUSTRATE=off turns it off; no endpoint (a self-test) means no drawings.
- * @param {Record<string, string | undefined>} env
- */
-export function drawFromEnv(env, doFetch = globalThis.fetch) {
-  if (String(env.ZUPONA_ILLUSTRATE ?? "on").toLowerCase() === "off") return null;
-  const endpoint = String(env.ZUPONA_ILLUSTRATE_ENDPOINT ?? "").trim();
-  if (endpoint) return sceneIllustrator({ endpoint, checks: true });
-  // The self-test has no voice ticket: it asks the Worker's /api/illustrate with GitHub's own identity token of this
-  // job (audience zupona-illustrate, a fresh one per drawing, since one lasts minutes), and the Worker looks at each drawing.
-  const site = String(env.ZUPONA_ILLUSTRATE_SITE ?? "").trim().replace(/\/+$/, "");
-  const idUrl = String(env.ACTIONS_ID_TOKEN_REQUEST_URL ?? ""), idToken = String(env.ACTIONS_ID_TOKEN_REQUEST_TOKEN ?? "");
-  if (!/^https:\/\//.test(site) || !idUrl || !idToken) return null;
-  const token = async () => {
-    const res = await doFetch(`${idUrl}&audience=zupona-illustrate`, { headers: { authorization: `bearer ${idToken}` } });
-    const body = /** @type {any} */ (await res.json().catch(() => ({})));
-    if (!res.ok || !body?.value) throw new Error(`GitHub gave no identity token (${res.status})`);
-    return String(body.value);
-  };
-  return sceneIllustrator({ endpoint: `${site}/api/illustrate`, token, checks: true, fetch: doFetch });
-}
-
 export async function pictures(o) {
   const u = o.understanding;
   if (u.kind === "quran") {
@@ -876,7 +855,17 @@ export async function pictures(o) {
     // The pack's place (engine/src/gazetteer.mjs, scripts/fill-map-points.mjs) rides with the lock, so the renderer can zoom a map onto it.
     const mp = topicPack?.mapPoint;
     const mapPoint = mp && Number.isFinite(Number(mp.lat)) && Number.isFinite(Number(mp.lon)) && (Number(mp.lat) !== 0 || Number(mp.lon) !== 0) ? { label: String(mp.label ?? ""), lat: Number(mp.lat), lon: Number(mp.lon) } : null;
-    if (lock) await writeFile(join(o.out, "topic-lock.json"), JSON.stringify(mapPoint ? { ...lock, mapPoint } : lock, null, 1));
+    // Every place the narration names gets its own map point (engine/src/gazetteer.mjs, free, no key); a lookup never stops the film.
+    /** @type {any[]} */
+    let mapPoints = [];
+    if (lock && o.media) {
+      try {
+        const said = (u.scenes ?? []).map((/** @type {any} */ s) => String(s?.narration ?? s?.text ?? "")).join(" ");
+        mapPoints = await mapPointsFor(placeCandidates(said, lock.place ?? []).slice(0, 16), { max: 8 });
+        if (mapPoints.length) console.log(`- maps: ${mapPoints.length} named place(s) on the map (${mapPoints.map((p) => p.label).join(", ")}).`);
+      } catch (e) { console.log(`- maps: the place lookup failed (${String(/** @type {any} */ (e)?.message ?? e).slice(0, 120)}); no named-place maps.`); }
+    }
+    if (lock) await writeFile(join(o.out, "topic-lock.json"), JSON.stringify({ ...lock, ...(mapPoint ? { mapPoint } : {}), ...(mapPoints.length ? { mapPoints } : {}) }, null, 1));
   }
   // The topic's own bank (the report's figures, real photographs), whole: the renderer fills a shot that has no picture from it before any card is drawn.
   if (o.media && o.topic) {
