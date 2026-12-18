@@ -383,8 +383,12 @@ export async function composeHero(o) {
   const fb = hero.failure.box;
   const failureBox = hasFailure ? { ...(({ x, y }) => ({ x0: x, y0: y }))(toFrame(fb.x0, fb.y0)), ...(({ x, y }) => ({ x1: x, y1: y }))(toFrame(fb.x1, fb.y1)) } : null;
   const ringR0 = failureBox ? Math.max(58, Math.min(130, Math.round(Math.min(failureBox.x1 - failureBox.x0, failureBox.y1 - failureBox.y0) / 2) + 16)) : 0;
-  // The whole ring stays in the frame (a ring cut by the edge reads as a mistake).
-  const ringR = ringAt ? Math.max(40, Math.min(ringR0, ringAt.x - 10, W - ringAt.x - 10, ringAt.y - 10, H - ringAt.y - 10)) : 0;
+  // The whole ring stays in the frame (a ring cut by the edge reads as a mistake). 18 Dec dam self-test: two true pictures
+  // of the broken dam were refused because their strongest spot sat near an edge, the ring shrank to 40 px and vanished
+  // at phone size (it needs >= 6 px of 94). The ring keeps the phone-size radius and its centre moves in instead.
+  const RING_MIN = Math.ceil((6.5 * H) / 94);
+  const ringR = ringAt ? Math.max(RING_MIN, Math.min(ringR0, ringAt.x - 10, W - ringAt.x - 10, ringAt.y - 10, H - ringAt.y - 10)) : 0;
+  if (ringAt) { ringAt.x = Math.min(W - ringR - 10, Math.max(ringR + 10, ringAt.x)); ringAt.y = Math.min(H - ringR - 10, Math.max(ringR + 10, ringAt.y)); }
   const drawRing = o.ring !== false && ringAt !== null;
   const graph = [
     `[0:v]crop=${crop.crop.w}:${crop.crop.h}:${crop.crop.x}:${crop.crop.y},scale=${W}:${H}:flags=lanczos,setsar=1,eq=contrast=1.12:saturation=1.14,unsharp=5:5:0.6[base]`,
