@@ -63,7 +63,7 @@ import { decodeWav } from "../engine/src/wav.mjs";
 import { applyCrewGraphics, crewLine } from "../engine/src/research-crew.mjs";
 import { claimLedger, claimLedgerMarkdown } from "../engine/src/claim-ledger.mjs";
 import { withPackMechanism, scriptsWithPack, PACK_MECH } from "../render/graphics/pack-mechanism.mjs";
-import { planVoiceVisuals, quranVisualAdabGuard, respellNames, voiceScore, withMusic } from "../engine/src/voice-visuals.mjs";
+import { filmSubject, planVoiceVisuals, quranVisualAdabGuard, respellNames, voiceScore, withMusic } from "../engine/src/voice-visuals.mjs";
 import { checkShotScript, scriptToShotScript, scriptsForTopic } from "../engine/src/shot-script.mjs";
 import { packFileFor, packProvider, topicPackForQuery } from "../engine/src/topic-packs.mjs";
 import { topicLockFor } from "../engine/src/topic-lock.mjs";
@@ -800,13 +800,20 @@ export async function pictures(o) {
   let topicPack = null;
   /** @type {any} */
   let topicLockSource = null;
+  /** @type {{ id: string, title: string } | null} */
+  let bankSubject = null;
   // D1: the film's own topic bank is full (>= 40 real pictures) before any picture is chosen; a script with no pack gets a seed from its own names.
   if (o.media && process.env.ZUPONA_BANK_REFRESH !== "off") {
     try {
       const { ensureTopicBank } = await import("../scripts/bank-for-film.mjs");
       const text = (u.scenes ?? []).map((/** @type {any} */ s) => String(s?.narration ?? s?.text ?? "")).filter(Boolean).join(" ");
-      const bank = await ensureTopicBank({ text, topic: String(o.topic ?? ""), out: o.out, log: (line) => console.log("- " + line) });
-      await writeFile(join(o.out, "bank-gate.json"), JSON.stringify(bank, null, 1));
+      // No topic typed (most films): the subject is named from the film's own words (names first, then one small free-brain call),
+      // so the bank is harvested for that subject, and the film's picture plan reads it first (bankSubject below).
+      let subject = "";
+      if (!o.topic) { try { subject = (await filmSubject({ text, brain })).subject; } catch { subject = ""; } if (subject) console.log(`- bank: no topic typed; the film's own subject is "${subject}"`); }
+      const bank = await ensureTopicBank({ text, topic: String(o.topic ?? ""), subject, out: o.out, log: (line) => console.log("- " + line) });
+      await writeFile(join(o.out, "bank-gate.json"), JSON.stringify({ ...bank, subject }, null, 1));
+      if (!o.topic && bank?.id && bank.after > 0) bankSubject = { id: String(bank.id), title: String(bank.title ?? subject ?? bank.id) };
     } catch (e) { console.log("- bank refresh skipped: " + (/** @type {any} */ (e)?.message ?? e)); }
   }
   if (o.topic) {
@@ -847,7 +854,7 @@ export async function pictures(o) {
   const picturesStarted = Date.now();
   const r = resume?.pictures
     ? { markdown: resume.pictures.markdown, plan: resume.pictures.saved?.plan ?? [], findings: resume.pictures.saved?.findings ?? [], messages: [], brainUsed: true, changedByBrain: resume.pictures.saved?.changedByBrain ?? [], media: resume.pictures.saved?.media ?? null, chapterMedia: resume.pictures.chapterMedia ?? null, pictures: resume.pictures.saved?.pictures ?? null, refusals: resume.pictures.saved?.refusals ?? null }
-    : await retryOnce("pictures", () => planVoiceVisuals({ lock: topicLockFor(topicPack ?? topicLockSource, PACK_MECH, o.topic), brain, scenes: u.scenes, structure: u.structure, topic: o.topic, worldNote: worldBrief(director.world), shotScripts: scripts, providers: o.media ? [...(topicPack ? [packProvider(topicPack)] : []), ...mediaProviders({ pexelsKey: process.env.PEXELS_API_KEY || undefined, pixabayKey: process.env.PIXABAY_API_KEY || (process.env.ZUPONA_STOCK_RELAY ? "relay" : undefined), smithsonianKey: process.env.SMITHSONIAN_API_KEY || undefined, archiveEnv: archiveKeys(process.env), bank: { filmText: o.topic }, fetch: searchNet.fetch })] : [], reachable: o.media ? fileReachable : undefined, concurrency: Number(process.env.ZUPONA_MEDIA_CONCURRENCY) || 1, pictureBudgetMs: Math.min(filmClock.stageBudgetMs("pictures"), Number(process.env.ZUPONA_PLAN_PICTURE_MIN) > 0 ? Number(process.env.ZUPONA_PLAN_PICTURE_MIN) * 60_000 : Infinity), log: (line) => console.log("- " + line) }), { log: (line) => console.log("- " + line) });
+    : await retryOnce("pictures", () => planVoiceVisuals({ lock: topicLockFor(topicPack ?? topicLockSource, PACK_MECH, o.topic), brain, scenes: u.scenes, structure: u.structure, topic: o.topic, worldNote: worldBrief(director.world), shotScripts: scripts, providers: o.media ? [...(topicPack ? [packProvider(topicPack)] : []), ...mediaProviders({ pexelsKey: process.env.PEXELS_API_KEY || undefined, pixabayKey: process.env.PIXABAY_API_KEY || (process.env.ZUPONA_STOCK_RELAY ? "relay" : undefined), smithsonianKey: process.env.SMITHSONIAN_API_KEY || undefined, archiveEnv: archiveKeys(process.env), bank: bankSubject ? { filmText: o.topic || bankSubject.title, topic: bankSubject.id } : { filmText: o.topic }, fetch: searchNet.fetch })] : [], reachable: o.media ? fileReachable : undefined, concurrency: Number(process.env.ZUPONA_MEDIA_CONCURRENCY) || 1, pictureBudgetMs: Math.min(filmClock.stageBudgetMs("pictures"), Number(process.env.ZUPONA_PLAN_PICTURE_MIN) > 0 ? Number(process.env.ZUPONA_PLAN_PICTURE_MIN) * 60_000 : Infinity), log: (line) => console.log("- " + line) }), { log: (line) => console.log("- " + line) });
   if (!resume?.pictures) await writeFile(join(o.out, "pictures.md"), r.markdown + "\n");
   // J2: the topic lock travels with the run, so the renderer refuses an off-topic picture that reached the timeline by any other road (spares, held repeats, own media search).
   {
@@ -868,10 +875,10 @@ export async function pictures(o) {
     if (lock) await writeFile(join(o.out, "topic-lock.json"), JSON.stringify({ ...lock, ...(mapPoint ? { mapPoint } : {}), ...(mapPoints.length ? { mapPoints } : {}) }, null, 1));
   }
   // The topic's own bank (the report's figures, real photographs), whole: the renderer fills a shot that has no picture from it before any card is drawn.
-  if (o.media && o.topic) {
+  if (o.media && (o.topic || bankSubject)) {
     try {
       const idx = await (await fetch(bankIndexUrl())).json();
-      const bt = topicForQuery(idx, String(o.topic));
+      const bt = o.topic ? topicForQuery(idx, String(o.topic)) : (idx?.topics ?? []).find((/** @type {any} */ t) => t.id === bankSubject?.id) ?? null;
       if (bt) {
         const man = await (await fetch(bankManifestUrl(bt.id))).json();
         const assets = (Array.isArray(man?.assets) ? man.assets : []).filter((/** @type {any} */ a) => assetOnTopic(a, bt.id) && a?.aiGenerated !== true && a?.kind !== "ai-illustration"); // an AI illustration never fills a gap as archive (owner-library.mjs)

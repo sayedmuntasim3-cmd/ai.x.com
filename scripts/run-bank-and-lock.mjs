@@ -11,6 +11,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { assetOnTopic, bankFillList, bankIndexUrl, bankManifestUrl, topicForQuery } from "../engine/src/topic-banks.mjs";
 import { packFileFor, topicPackForQuery } from "../engine/src/topic-packs.mjs";
+import { autoBankSeed } from "../engine/src/bank-seed-auto.mjs";
 import { topicLockFor } from "../engine/src/topic-lock.mjs";
 import { PACK_MECH } from "../render/graphics/pack-mechanism.mjs";
 
@@ -21,8 +22,18 @@ import { PACK_MECH } from "../render/graphics/pack-mechanism.mjs";
 export async function writeBankAndLock(o) {
   const log = o.log ?? ((l) => console.log(l));
   const f = o.fetch ?? fetch;
-  const topic = String(o.topic ?? "").trim();
+  let topic = String(o.topic ?? "").trim();
   await mkdir(o.out, { recursive: true });
+  // No topic typed: the subject the first run named (run/bank-gate.json is not here in a re-make), else the film's own words
+  // (run/words.json, written from the edit pack) give the same subject, so the re-make reads the same bank as the first run.
+  /** @type {string} */
+  let words = "";
+  if (!topic) {
+    try { words = String(JSON.parse(await readFile(join(o.out, "words.json"), "utf8"))?.text ?? ""); } catch { words = ""; }
+    const seed = autoBankSeed(words);
+    topic = seed?.title ?? "";
+    if (topic) log(`run bank: no topic typed; the film's own words name it "${topic}"`);
+  }
   if (!topic) { log("run bank: no topic, nothing written"); return { bank: 0, lock: false, pack: null }; }
   let pack = null, lockSource = null;
   // A pack file that the pack index does not list (champlain-towers.json) is still the topic's pack when its name is in the topic's words;
@@ -51,7 +62,7 @@ export async function writeBankAndLock(o) {
   let bank = 0;
   try {
     const idx = await (await f(bankIndexUrl())).json();
-    const bt = topicForQuery(idx, topic);
+    const bt = topicForQuery(idx, topic) ?? (words ? topicForQuery(idx, words.slice(0, 30000)) : null);
     if (bt) {
       const man = await (await f(bankManifestUrl(bt.id))).json();
       const assets = (Array.isArray(man?.assets) ? man.assets : []).filter((/** @type {any} */ a) => assetOnTopic(a, bt.id) && a?.aiGenerated !== true && a?.kind !== "ai-illustration");
