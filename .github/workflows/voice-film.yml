@@ -470,7 +470,9 @@ jobs:
           reuse_film=""
           if [ -n "$SWAPS" ]; then
             parts_only=$(node -e 'const p=JSON.parse(require("fs").readFileSync("run/render-plan.json","utf8"));console.log((p.changed??[]).join(","))')
-            reuse_film="$SITE/api/voice/$VOICE_ID/film?ticket=$VOICE_TICKET"
+            # No ticket in a job output: GitHub drops an output that holds a masked value ("Skip output 'reuse_film' since it
+            # may contain secret", 18 Dec re-make), and the join then made the film of the changed part alone. The ticket goes as its own input.
+            reuse_film="$SITE/api/voice/$VOICE_ID/film"
           fi
           echo "parts_only=$parts_only" >> "$GITHUB_OUTPUT"
           echo "reuse_film=$reuse_film" >> "$GITHUB_OUTPUT"
@@ -573,10 +575,11 @@ jobs:
       parts: ${{ fromJSON(needs.film.outputs.parts || '8') }}
       # Before the film is blocked: fix the failing shots twice, then hand over a draft with reasons.
       # A re-make has only its changed parts at hand: the auto-fix rounds (which draw and join every part) are for a first cut.
-      autofix: ${{ needs.film.outputs.reuse_film != '' && 0 || 2 }}
+      autofix: ${{ fromJSON(needs.film.outputs.reuse_film != '' && '0' || '2') }}
       out_artifact: film-${{ inputs.voice_id }}
       parts_only: ${{ needs.film.outputs.parts_only }}
       reuse_url: ${{ needs.film.outputs.reuse_film }}
+      reuse_ticket: ${{ inputs.ticket }}
       reuse_changed: ${{ needs.film.outputs.parts_only }}
 
   finish:

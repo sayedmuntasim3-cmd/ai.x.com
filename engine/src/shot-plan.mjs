@@ -353,8 +353,13 @@ export const GENRE_RHYTHM = Object.freeze({
   history: { target: 5, median: [3, 6], max: 8 },
   documentary: { target: 4.5, median: [2.5, 6], max: 8 },
 });
-/** The hook (docs/research/VIRAL_STUDY.md, TRANSFORMATION.md §4): ≥6 visual beats in the first 30 s, the title by 0:40, a designed moment at least every 45 s. */
-export const HOOK = Object.freeze({ seconds: 30, beats: 6, titleBy: 40, titleFrom: 20, numberBy: 20, stakeBy: 60, shotMax: 4, designEvery: 45 });
+/**
+ * The hook (docs/research/VIRAL_STUDY.md, TRANSFORMATION.md §4): the title by 0:40, a designed moment at least every 45 s.
+ * 18 Dec: shots in the first 30 s were held to 4 s, which plans about 8 shots, 7 cuts, while the finished film's proof
+ * (proof-numbers.mjs firstThirtyCuts) asks >= 8 cuts and the house hook (film-recipe.mjs) 10-15: two self-tests read
+ * hook 6 on exactly 7 cuts. Now 3 s shots (about 10 shots, 9 cuts) and >= 8 beats, the same bar the proof holds.
+ */
+export const HOOK = Object.freeze({ seconds: 30, beats: 8, titleBy: 40, titleFrom: 20, numberBy: 20, stakeBy: 60, shotMax: 3, designEvery: 45 });
 /**
  * The outside review's first law (docs/missions/proof/p1/ROUND-3.md): no single still on screen longer
  * than this, even with a zoom. A cut is planned before a shot reaches it, so the planner never leaves the
