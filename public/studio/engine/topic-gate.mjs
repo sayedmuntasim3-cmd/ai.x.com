@@ -33,7 +33,8 @@ const stem = (/** @type {string} */ w) => w.replace(/(ing|ed|es|s)$/, "");
 
 /**
  * @param {{ title?: string | null, caption?: string | null, description?: string | null, tags?: string[] | string | null, categories?: string[] | null }} c
- * @param {{ topic?: string, sentence?: string, queries?: string[], names?: string[] }} ctx
+ * `film` is the whole narration: a place the film names anywhere is the film's own place, not another one.
+ * @param {{ topic?: string, sentence?: string, queries?: string[], names?: string[], film?: string }} ctx
  * @returns {string}
  */
 export function topicGate(c, ctx = {}) {
@@ -42,11 +43,15 @@ export function topicGate(c, ctx = {}) {
   const asked = norm([ctx.topic, ctx.sentence, ...(ctx.queries ?? []), ...(ctx.names ?? [])].join(" "));
   const g = GENERIC.exec(own);
   if (g && !new RegExp(`\\b${g[1].replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`, "i").test(asked)) return "generic stock";
+  const topicWords = gateWords(ctx.topic).map(stem);
+  // Phase 2 (Dec 17): "Golden Gate Bridge, San Francisco" was refused as another place in the Golden Gate film (6618
+  // refusals in run 49996811846): only the line and its searches were asked. A place the narration names anywhere is the
+  // film's own place. (The subject's name alone does not clear a city: "Hyatt Regency Columbus" is another Hyatt.)
+  const film = ctx.film ? norm(ctx.film) : "";
   for (const p of PLACES) {
     const key = ` ${p} `;
-    if (own.includes(key) && !asked.includes(key)) return "another place";
+    if (own.includes(key) && !asked.includes(key) && !film.includes(key)) return "another place";
   }
-  const topicWords = gateWords(ctx.topic).map(stem);
   const lineWords = gateWords([ctx.sentence, ...(ctx.queries ?? []), ...(ctx.names ?? [])].join(" ")).map(stem).filter((w) => !topicWords.includes(w));
   const hasStem = (/** @type {string} */ w) => own.includes(` ${w}`) ;
   const topicHits = topicWords.filter(hasStem).length;

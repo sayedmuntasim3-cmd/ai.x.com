@@ -49,7 +49,7 @@
  */
 import { cleanTopic } from "../engine/src/upload-kit.mjs";
 import { isStalled, stalledEntry, cancelRun, lastSign } from "./voice-watchdog.mjs";
-import { drawPicture } from "./illustrate.mjs";
+import { checkDrawing, drawPicture } from "./illustrate.mjs";
 import { msg } from "../engine/src/messages.mjs";
 import { checkMarks } from "../engine/src/quran-marks.mjs";
 import { applySwaps, autoSwapsFor, changedParts, checkEditPack, checkSwaps, EDIT_PACK_VERSION, leanPack, MAX_PACK_BYTES } from "../engine/src/edit-pack.mjs";
@@ -687,7 +687,8 @@ export async function handleVoice(request, env, url, deps = {}) {
     if (!prompt) return json({ error: "Give a prompt." }, 400);
     try {
       const drawn = await drawPicture(env, { prompt, width: body?.width, height: body?.height, reference: typeof body?.reference === "string" ? body.reference : null });
-      return json({ prompt, ...drawn });
+      const answer = typeof body?.check === "string" && body.check.trim() ? await checkDrawing(env, drawn.image, body.check) : undefined;
+      return json({ prompt, ...drawn, ...(answer === undefined ? {} : { answer }) });
     } catch (e) { return json({ error: `No model drew the picture: ${String(/** @type {any} */ (e)?.message ?? e).slice(0, 400)}` }, 502); }
 
   }

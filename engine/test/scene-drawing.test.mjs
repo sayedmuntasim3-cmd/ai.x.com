@@ -28,3 +28,16 @@ test("sceneIllustrator posts the prompt, a 1920x1080 frame and the reference", a
   const bad = sceneIllustrator({ endpoint: "https://s/i", fetch: /** @type {any} */ (async () => Response.json({ error: "quota" }, { status: 502 })) });
   await assert.rejects(bad({ prompt: "p" }), /502: quota/);
 });
+
+test("sceneIllustrator asks for a fresh token per drawing, sends the check and returns the Worker's answer", async () => {
+  let n = 0; const seen = [];
+  const draw = sceneIllustrator({ endpoint: "https://s/api/illustrate", checks: true, token: async () => `t${++n}`, fetch: /** @type {any} */ (async (_u, init) => { seen.push({ auth: init.headers.authorization, body: JSON.parse(init.body) }); return Response.json({ image: "data:image/jpeg;base64,QQ==", model: "m", answer: "Yes. A lighthouse lens." }); }) });
+  assert.equal(draw.checks, true);
+  const a = await draw({ prompt: "p", check: "Does it show a lens?" });
+  await draw({ prompt: "q" });
+  assert.deepEqual(seen.map((s) => s.auth), ["Bearer t1", "Bearer t2"]);
+  assert.equal(seen[0].body.check, "Does it show a lens?");
+  assert.equal("check" in seen[1].body, false);
+  assert.equal(a.answer, "Yes. A lighthouse lens.");
+  assert.equal(sceneIllustrator({ endpoint: "https://s/i" }).checks, false);
+});

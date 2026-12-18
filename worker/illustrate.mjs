@@ -1,3 +1,4 @@
+import { askWorkersVision, pictureBytes } from "./vision-relay.mjs";
 /**
  * The free drawing route shared by /api/illustrate and /api/voice/:id/illustrate (phase 2, Dec 16).
  * Before: FLUX.1 schnell, 4 steps, a square 1024 picture. Now: FLUX.2 [klein] first (a 16:9 frame up to
@@ -66,4 +67,19 @@ export async function drawPicture(env, req, get = fetch) {
     } catch (e) { errors.push(`${model}: ${String(/** @type {any} */ (e)?.message ?? e).slice(0, 120)}`); }
   }
   throw new Error(errors.join("; "));
+}
+
+/**
+ * The free Workers AI eyes on a drawing just made, asked the caller's question ("Yes or No first ..."): the runner of a
+ * self-test has no eyes of its own, so the Worker that drew the picture looks at it once. One look per drawing.
+ * @param {any} env @param {string} image a data: URL @param {string} question
+ * @returns {Promise<string>} the eyes' answer, or "" when they could not look
+ */
+export async function checkDrawing(env, image, question) {
+  if (!env?.AI?.run || !question || !image) return "";
+  try {
+    const picture = await pictureBytes(image);
+    const out = await askWorkersVision(env.AI, { question: String(question).slice(0, 2000), picture });
+    return String(out?.text ?? "");
+  } catch { return ""; }
 }

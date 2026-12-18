@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { DEFAULT_MODELS, drawPicture, illustrateModels } from "./illustrate.mjs";
+import { checkDrawing, DEFAULT_MODELS, drawPicture, illustrateModels } from "./illustrate.mjs";
 import { memoryBucket } from "./neuron-meter.mjs";
 
 test("FLUX.2 first, as a 16:9 multipart call; schnell only when it fails", async () => {
@@ -47,4 +47,14 @@ test("the Neuron meter: no storage, no drawing; a full day refuses the drawing a
   await FILMS.put(`neurons/${day}/draw-old`, "", { customMetadata: { n: "8450" } });
   await assert.rejects(drawPicture({ AI, FILMS }, { prompt: "p" }), /free share is used/);
   assert.equal(runs, 0, "no model ran once the day was full");
+});
+
+test("checkDrawing asks the Worker's vision models about the drawing; no AI or no question is an empty answer", async () => {
+  const asked = [];
+  const env = { AI: { run: async (model, input) => { asked.push(model); return { response: "Yes. It shows a lighthouse lens." }; } } };
+  const answer = await checkDrawing(env, "data:image/jpeg;base64,QUJD", "Does it show a lens?");
+  assert.match(answer, /^Yes/);
+  assert.ok(asked.length >= 1);
+  assert.equal(await checkDrawing({}, "data:image/jpeg;base64,QUJD", "q"), "");
+  assert.equal(await checkDrawing(env, "data:image/jpeg;base64,QUJD", ""), "");
 });

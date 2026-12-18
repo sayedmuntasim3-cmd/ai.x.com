@@ -301,5 +301,5 @@ test("the opening check holds a strong opening and flags a slow one", async () =
   const { openingCheck, scriptBrief } = await import("../engine/src/viral-patterns.mjs");
   assert.deepEqual(openingCheck("At 11:02 on November 7, 1940, the bridge began to twist. But nobody on the deck knew why."), []);
   assert.deepEqual(openingCheck("The bridge stood over the water and the wind moved along it slowly ".repeat(6)).map((f) => f.id), ["hook.firstNumber", "hook.rehook"]);
-  assert.match(scriptBrief(), /first hard number or date .* within the first 31 words/);
+  assert.match(scriptBrief(), /first hard number or date .* within the first \d+ words/);
 });

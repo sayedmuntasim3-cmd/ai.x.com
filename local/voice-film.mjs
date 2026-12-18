@@ -80,13 +80,14 @@ import { brainFromEnv } from "../worker/brain.mjs";
 import { groqLook, groqModel } from "../worker/groq.mjs";
 import { aiCandidates, isAiAsset, vetPool } from "../engine/src/ai-pool.mjs";
 import { visionPoolFromEnv } from "../worker/vision-pool.mjs";
-import { rerankRun } from "../render/asset-rank/rerank.mjs";
+import { drawFromEnv, rerankRun } from "../render/asset-rank/rerank.mjs";
+// drawFromEnv lives with the picture ranker, so the workflow's own rerank step draws too; re-exported for its tests.
+export { drawFromEnv };
 import { pictureMatch, storyPlace } from "../render/film-agents.mjs";
 import { crewMarkdown, runVoiceCrew, voicePanel } from "../engine/src/voice-crew.mjs";
 import { respellSlips } from "../engine/src/stt-slips.mjs";
 import { nameVocabulary, respellNamesFuzzy } from "../engine/src/stt-names.mjs";
 import { kitMarkdown, cleanTopic } from "../engine/src/upload-kit.mjs";
-import { sceneIllustrator } from "../engine/src/illustration.mjs";
 import { repairDecision, repairReport } from "../engine/src/voice-repair.mjs";
 import { bossReviewMarkdown, bossReviewRound } from "../engine/src/voice-boss.mjs";
 import { snapShots } from "../engine/src/sync-snap.mjs";
@@ -756,17 +757,6 @@ export async function understand(o) {
  * free brain's quota continues where it stopped instead of planning (and transcribing) everything again.
  * @param {{ out: string, understanding: any, media?: boolean, topic?: string, quranIndex?: any, adab?: "strict" | "nature" | "people-distant", brain?: import("../engine/src/film-run.mjs").Model | null, ledger?: import("../engine/src/craft-memory.mjs").Ledger | null, ledgerFile?: string, filmId?: string, resume?: Awaited<ReturnType<typeof resumeState>> | null }} o
  */
-/**
- * Phase 2: the free drawing route for shots no archive could fill (the runner's own ticket route, set by voice-film.yml).
- * ZUPONA_ILLUSTRATE=off turns it off; no endpoint (a self-test) means no drawings.
- * @param {Record<string, string | undefined>} env
- */
-export function drawFromEnv(env) {
-  const endpoint = String(env.ZUPONA_ILLUSTRATE_ENDPOINT ?? "").trim();
-  if (!endpoint || String(env.ZUPONA_ILLUSTRATE ?? "on").toLowerCase() === "off") return null;
-  return sceneIllustrator({ endpoint });
-}
-
 export async function pictures(o) {
   const u = o.understanding;
   if (u.kind === "quran") {
