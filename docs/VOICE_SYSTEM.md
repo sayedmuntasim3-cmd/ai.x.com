@@ -379,3 +379,51 @@ and fall. Kokoro has no emotion control, so the female narrator gets contrast in
   semitones (10th to 90th percentile), median pitch 190 to 188 Hz, pace 145.9 to 149.5 wpm,
   -16.1 LUFS. The male narrator has no `expression` and reads exactly as before.
 - Tried and dropped: pushing the prosody half further from the voice average (no added movement).
+
+## The younger male narrator: `zupona-narrator-2` (18 Dec 2026)
+
+Owner, 18 Dec 2026: the female voice is liked; the male one sounds too old and viewers would leave. He must stay an
+adult male documentary voice (a confident, warm, clear narrator in his 30s), not boyish, not very deep ("very deep voices
+are not what people listen to"), and not a copy of the female sound. Built the same way as `zupona-narrator-f1`
+(split style, timbre dims 0-127 and prosody dims 128-255 joined in `render/kokoro_tts.py`). It is now the **default
+male**; `zupona-narrator-1` stays selectable (delete nothing).
+
+### Research (short, 18 Dec 2026; web pages are vendor marketing, no audience study found)
+- ElevenLabs' documentary/YouTube library lists as most-used: warm, engaging male voices (Dan, "warm & engaging"),
+  "soothing, engaging" documentary voices, a "warm and low voice with light roughness" for story work. The adjectives
+  that repeat: warm, engaging, smooth, clear, conversational. Deep or "thick" is one niche among many, not the norm.
+  (elevenlabs.io/voice-library/documentary-narrator; json2video.com/ai-voices/elevenlabs/male-voices)
+- Pace guides: documentary 135-150 wpm, casual storytelling 150-165; below 120 viewers feel it drag, above 180 it tires
+  (typecast.ai/learn/documentary-narration, words-per-minute guide; vendor claims). Calm, unhurried, leaves silence.
+- No reliable source gave pitch numbers; the pitch target below is my judgement (an average adult male speaks near
+  110-130 Hz; a narrator in his 30s sits mid-range, not at the bottom).
+- Trait targets: median pitch 115-135 Hz (not below 110), pitch movement 9+ semitones (10th-90th percentile, the
+  "storytelling" lift), 145-155 wpm with the documentary pauses, bright-warm timbre (spectral centroid not duller than
+  the old voice), clear consonants, no imitation of a person or a company voice.
+
+### Candidates (same 167-word, 64 s passage of docs/voices/v2/11-johnstown-flood-v2.txt, rate 0.92, 0.4 s gaps)
+Pitch by librosa pyin on 16 kHz audio (a proxy: octave slips are possible). Mp3s in `docs/voices/samples/`.
+
+| Id | Timbre / prosody | F0 median Hz | Pitch movement st | Centroid Hz | wpm |
+|---|---|---|---|---|---|
+| cur (narrator-1) | michael .6 fenrir .25 george .15 / none | 126 | 8.8 | 2321 | 157 |
+| A | adam .4 puck .3 liam .3 / michael .6 lewis .4 | 106 | 8.5 | 2107 | 156 |
+| B | liam .4 echo .3 adam .3 / michael .6 george .4 | 126 | 8.1 | 2015 | 152 |
+| C | eric .4 liam .3 michael .3 / michael .7 lewis .3 | 109 | 8.4 | 1981 | 154 |
+| D | puck .35 adam .35 michael .3 / michael .5 lewis .5 | 104 | 8.7 | 2229 | 157 |
+| E | liam .5 michael .5 / michael .6 george .2 lewis .2 | 116 | 8.2 | 2168 | 154 |
+| F | liam .5 echo .3 michael .2 / michael .6 george .4 | 126 | 8.2 | 2025 | 152 |
+| G | puck .4 liam .3 michael .3 / michael .6 lewis .4 | 106 | 8.8 | 2140 | 155 |
+| H | echo .4 liam .4 adam .2 / michael .5 george .3 lewis .2 | 120 | 9.0 | 1997 | 154 |
+| I | michael .5 fenrir .2 puck .3 / puck .4 michael .6 | 111 | 10.0 | 2349 | 155 |
+| J | echo .3 michael .4 liam .3 / liam .5 michael .5 | 121 | 9.7 | 2013 | 169 |
+| K | michael .4 eric .3 puck .3 / michael .5 eric .25 lewis .25 | 119 | 9.6 | 2024 | 163 |
+| **L (chosen)** | michael .4 echo .25 puck .2 liam .15 / liam .4 puck .2 michael .4, rate 0.85 | **117** | **10.3** | 2073 | 158 |
+
+Chosen: L. Honest reading: every Kokoro stock male voice sits at 104-126 Hz, so no blend has a *higher* median pitch than the
+old narrator (117 vs 126 Hz; it is not deeper than 110, so not "thick"). What it gains is the "younger" part that is
+measurable: the most pitch movement of all candidates (10.3 vs 8.8 st, lively storytelling rather than a flat, tired read),
+and a read near 150 wpm after speedScale 0.92. Its timbre is a little less bright than the old voice
+(centroid 2073 vs 2321); I (brighter, 2349, 10.0 st, F0 111) is the alternative if listeners want brighter. Not measured: Whisper
+word accuracy, loudness after the master, a whole film; nobody has yet listened to it for a full film. My listening
+judgement from the numbers only (no ears on this box): L should read as an adult male, lighter and more animated than narrator-1.

@@ -4,7 +4,7 @@
  * writes, so render-film.mjs uses them unchanged; scenes that already have a take are kept.
  *
  *   node render/narrate.mjs (--run <folder> | --api <site> --id <film id> | --text "...") --out narration/
- *        [--preset cinematic|historical|science|nature|investigative|islamic-calm] [--narrator zupona-narrator-1|zupona-narrator-f1]
+ *        [--preset cinematic|historical|science|nature|investigative|islamic-calm] [--narrator zupona-narrator-1|zupona-narrator-f1|zupona-narrator-2]
  *        [--models <dir>] [--python python3]
  *        [--workers 4] [--no-master] [--ffmpeg ffmpeg]
  *

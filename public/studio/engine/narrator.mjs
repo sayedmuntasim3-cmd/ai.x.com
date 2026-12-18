@@ -84,6 +84,29 @@ export const ZUPONA_NARRATOR_F1 = Object.freeze({
 });
 
 /**
+ * The studio's younger male narrator (18 Dec 2026, owner: the old male voice sounds too old and viewers
+ * would leave; he must stay an adult male documentary voice, not boyish, not too deep). Built like the
+ * female narrator: a split Kokoro style, not a stock voice and no copy of any real person or company voice.
+ * Research traits (docs/VOICE_SYSTEM.md): median pitch mid-male not very deep, 140-155 wpm, warm and bright
+ * rather than thick, clear, conversational storytelling movement. Timbre (dims 0-127) is a lighter, brighter
+ * blend of younger stock male styles around am_michael; prosody (128-255) is livelier (am_liam, am_puck), so
+ * the pitch moves more than the old narrator's.
+ */
+export const ZUPONA_NARRATOR_2 = Object.freeze({
+  id: "zupona-narrator-2",
+  name: "Zupona Narrator (male, young)",
+  engine: ZUPONA_NARRATOR.engine,
+  license: ZUPONA_NARRATOR.license,
+  versions: ZUPONA_NARRATOR.versions,
+  phonemes: ZUPONA_NARRATOR.phonemes,
+  voice: Object.freeze([["am_michael", 0.4], ["am_echo", 0.25], ["am_puck", 0.2], ["am_liam", 0.15]]),
+  prosody: Object.freeze([["am_liam", 0.4], ["am_puck", 0.2], ["am_michael", 0.4]]),
+  /** Measured 18 Dec 2026: rate factor 0.85 (0.92 x 0.92) reads about 150 wpm with the documentary pauses. */
+  speedScale: 0.92,
+  files: ZUPONA_NARRATOR.files,
+});
+
+/**
  * Where a narrator with an `expression` lifts and how its pace moves, sentence by sentence.
  * Returns, for every clause of the job, its speed factor and whether it takes the `lift` prosody.
  * A narrator without `expression` gets factor 1 and no lift everywhere (the read is unchanged).
@@ -104,15 +127,15 @@ export function expressiveRead(narrator, job) {
   });
 }
 
-/** Every narrator the studio can voice a film with; the first is the default. */
-export const NARRATORS = Object.freeze({ [ZUPONA_NARRATOR.id]: ZUPONA_NARRATOR, [ZUPONA_NARRATOR_F1.id]: ZUPONA_NARRATOR_F1 });
+/** Every narrator the studio can voice a film with; the default male is zupona-narrator-2 (zupona-narrator-1 stays available). */
+export const NARRATORS = Object.freeze({ [ZUPONA_NARRATOR.id]: ZUPONA_NARRATOR, [ZUPONA_NARRATOR_F1.id]: ZUPONA_NARRATOR_F1, [ZUPONA_NARRATOR_2.id]: ZUPONA_NARRATOR_2 });
 
 /**
- * A narrator by id; no id is the default (ZUPONA_NARRATOR); an unknown id is null, never a guess.
+ * A narrator by id; no id is the default (ZUPONA_NARRATOR_2); an unknown id is null, never a guess.
  * @param {string | undefined | null} id
  */
 export function getNarrator(id) {
-  if (id === undefined || id === null || id === "") return ZUPONA_NARRATOR;
+  if (id === undefined || id === null || id === "") return ZUPONA_NARRATOR_2;
   return Object.hasOwn(NARRATORS, id) ? NARRATORS[/** @type {keyof typeof NARRATORS} */ (id)] : null;
 }
 
