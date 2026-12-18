@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ARCHIVE_EDGE, notFootage, realArchive, CANDIDATE_CAP, MIN_VIDEO_WIDTH, eyeSubject, kindWords, withThing, SCALE_PROMPTS, VIDEO_EDGE, beatAt, capCandidates, chooseSequence, cityPrompts, colourDistance, decisiveByText, drawFromEnv, hamming, historicEra, namesOtherCountry, offPrompts, placePrompts, planChapterSearches, refusal, scaleOf, scoreOf, sequenceBonus, shotPrompts, shotQueries, shotSearches, tagHits, textRank, worldQueries } from "./rerank.mjs";
+import { ARCHIVE_EDGE, pastWords, notFootage, realArchive, CANDIDATE_CAP, MIN_VIDEO_WIDTH, eyeSubject, kindWords, withThing, SCALE_PROMPTS, VIDEO_EDGE, beatAt, capCandidates, chooseSequence, cityPrompts, colourDistance, decisiveByText, drawFromEnv, hamming, historicEra, namesOtherCountry, offPrompts, placePrompts, planChapterSearches, refusal, scaleOf, scoreOf, sequenceBonus, shotPrompts, shotQueries, shotSearches, tagHits, textRank, worldQueries } from "./rerank.mjs";
 
 const INDIA = { country: "India", city: "Bengaluru", demonym: "Indian", currency: "rupees", era: "2010s–2020s" };
 
@@ -26,6 +26,8 @@ test("eyes: historic eras and the beat of a shot", () => {
   assert.equal(historicEra("1880s–1890s"), true);
   assert.equal(historicEra("2010s–2020s"), false);
   assert.equal(historicEra(""), false);
+  assert.ok(pastWords("In the nineteenth century, a French engineer designed a lens") && pastWords("guarded coasts for more than two thousand years") && pastWords("built in 1889") && pastWords("the 1930s"));
+  assert.ok(!pastWords("Today most lighthouses run on their own") && !pastWords("the tower will rise a kilometre"));
   const beats = [{ start: 0, end: 5 }, { start: 5, end: 12 }];
   assert.equal(beatAt(beats, 4, 11), beats[1]);
   assert.equal(beatAt([], 0, 1), null);
@@ -291,7 +293,8 @@ test("speed: a chapter's searches are planned once, and a query two shots share 
   assert.deepEqual(keys, [
     // a shot's own words: the country first, then bare, video before stills (the best search alone for stills)
     // ("indian money" already names India, so it is not asked twice with the country)
-    "video|stock|rupee notes India", "video|stock|rupee notes", "video|stock|cash counter India", "video|stock|cash counter", "image|stock|rupee notes India",
+    // and every shot asks the archives once with its best search (today's things are archived too)
+    "video|stock|rupee notes India", "video|stock|rupee notes", "video|stock|cash counter India", "video|stock|cash counter", "image|stock|rupee notes India", "image|archives|rupee notes India",
     "video|stock|indian money",
     // a named shot asks the archives first, then stock for its mood
     "video|archives|apollo 11", "image|archives|apollo 11", "video|stock|moon", "video|stock|rocket", "image|stock|apollo 11",

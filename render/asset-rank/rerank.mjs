@@ -126,6 +126,15 @@ export function historicEra(era) {
   return years.length > 0 && Math.max(...years) < 2000;
 }
 
+/**
+ * Whether words tell of the past without a year ("in the nineteenth century", "two thousand years", "ancient", "the 1800s"):
+ * the self-test film (18 Dec, run 50334643934) had no year, so 16 of 18 shots never asked an archive and found only stock. Pure.
+ * @param {string} text
+ */
+export function pastWords(text) {
+  return /\b(?:ancient|medieval|antiquity|centur(?:y|ies) ago|(?:\d{1,2}(?:st|nd|rd|th)|first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|eleventh|twelfth|\w+teenth|twentieth) century|(?:hundreds|thousands) of years|\w+ (?:hundred|thousand) years|1[5-9]\d0s|(?:in|by|from) 1[5-9]\d\d)\b/i.test(String(text ?? ""));
+}
+
 /** The beat a shot sits in (largest time overlap), or null. @param {Beat[]} beats @param {number} start @param {number} end */
 export function beatAt(beats, start, end) {
   let best = null, most = 0;
@@ -703,6 +712,8 @@ export function shotSearches(s, world, historic) {
       }
     }
     if (qs[0]) out.push({ query: qs[0], kind: "image", group: "stock" });
+    // Archives hold today's towers and dams too (Wikimedia, Library of Congress): every shot asks them once.
+    if (qs[0] && !historic) out.push({ query: qs[0], kind: "image", group: "archives" });
   }
   return out;
 }
@@ -1184,7 +1195,9 @@ export async function rerankRun(o) {
   }
   const pool = worldQueries(world, topicWords);
   /** @type {Map<any, boolean>} */
-  const historicOf = new Map(shots.map((/** @type {any} */ s) => [s, historicEra(beatAt(beats, s.start, s.end)?.era || world.era)]));
+  // A film whose words tell of the past is a history film in every shot: its archives are asked, not only stock.
+  const filmPast = pastWords(shots.map((/** @type {any} */ s) => `${s.sentence || s.heard || ""}`).join(" "));
+  const historicOf = new Map(shots.map((/** @type {any} */ s) => [s, historicEra(beatAt(beats, s.start, s.end)?.era || world.era) || filmPast]));
   /** @type {Map<any, any[]>} */
   const candidatesOf = new Map();
   /** @param {any} s */
@@ -1354,7 +1367,7 @@ export async function rerankRun(o) {
   const offWinners = {};
   const plan = shots.map((/** @type {any} */ s) => {
     const beat = beatAt(beats, s.start, s.end);
-    const historic = historicEra(beat?.era || world.era);
+    const historic = historicOf.get(s) ?? historicEra(beat?.era || world.era);
     const refused = /** @type {Record<string, number>} */ ({});
     /** @type {any[]} */
     const lastResort = [];
