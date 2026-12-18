@@ -46,6 +46,7 @@ import { eyesGate, eyesLine, runLocalEyes } from "./eyes.mjs";
 import { fillSizes } from "./size-probe.mjs";
 import { applyLessons, goodBonus, normalizeMemory, refuseKnownBad, remember, soundTargetFor } from "../picture-memory.mjs";
 import { wrongPlace } from "../../engine/src/place-guard.mjs";
+import { ARCHIVE_HOSTS } from "../../engine/src/frame-judge.mjs";
 import { providersForNow, searchPhaseMs } from "../search-deadline.mjs";
 import { canonicalQuery, laneSearch } from "./search-lanes.mjs";
 import { ENOUGH_CANDIDATES, SEARCH_TIMEOUT_MS, SEARCH_WORKERS, picturesPaceLine, runSearchBudget } from "../search-budget.mjs";
@@ -372,6 +373,16 @@ export const TAG_BONUS = 0.4;
 /** A shot about a named thing: a relevant archive picture gains, generic stock loses (CLIP similarities sit near 0.15-0.35, so 10·relevance moves about 1.5). */
 export const ARCHIVE_NAMED_EDGE = 2;
 export const STOCK_NAMED_COST = 3;
+/**
+ * A shot that names nothing, in a historic film: an on-topic real archive picture (it passed the topic gate) gains this much
+ * over stock. Test film 13 (Fresnel, 18 Dec): 9 of 14 shots were stock video, archive was 14% of picture time against a 35%
+ * floor; the frame judge counts archive by these same hosts (engine/src/frame-judge.mjs ARCHIVE_HOSTS).
+ */
+export const ARCHIVE_EDGE = 2;
+/** Is this candidate a real archive record (by the frame judge's hosts)? @param {{ sourcePageUrl?: string, pageUrl?: string, previewUrl?: string, url?: string }} c */
+export function realArchive(c) {
+  return ARCHIVE_HOSTS.test(String(c?.sourcePageUrl ?? c?.pageUrl ?? "")) || ARCHIVE_HOSTS.test(String(c?.previewUrl ?? c?.url ?? ""));
+}
 /** The sources that are real archives, not stock. */
 export const STOCK_SOURCES = Object.freeze(["pixabay", "pexels"]);
 
@@ -466,9 +477,11 @@ export function strangerAsSubject(heard, title) {
 const NOT_FOOTAGE = /\b(green ?screen|greenscreen|chroma ?key|alpha channel|cartoon|clip ?art|vector|illustration|wedding|bride|groom|flags?|bald eagle|sunset|sunrise|patriotic|fireworks|oval office|white house|president|trump|biden|obama|election|campaign rally)\b/i;
 
 /** "not footage" when the tags say green screen, cartoon or a wedding the shot's own searches did not ask for. @param {string | null | undefined} title @param {string[]} queries */
-export function notFootage(title, queries) {
+export function notFootage(title, queries, archive = false) {
   const m = NOT_FOOTAGE.exec(String(title ?? ""));
   if (!m) return "";
+  // An archive's engraving or drawing ("illustration in Harper's Weekly", the Pharos of Alexandria) IS the period's picture.
+  if (archive && /^(illustration|vector)$/i.test(m[1])) return "";
   return queries.some((q) => q.toLowerCase().includes(m[1].toLowerCase().split(" ")[0])) ? "" : "not footage";
 }
 /** What the critic's "this candidate shows the line" is worth: more than any CLIP difference between two candidates. */
@@ -527,7 +540,7 @@ export function capCandidates(list, shot, world = {}, cap = CANDIDATE_CAP, why =
     // Nothing a thumbnail could fix: the same gates the pick passes later, before the download.
     const r = refusal(c, null, world);
     if (r !== "thumbnail not seen") { out(r); continue; }
-    if (notFootage(c.title, queries)) { out("not footage"); continue; }
+    if (notFootage(c.title, queries, realArchive(c))) { out("not footage"); continue; }
     if (strangerAsSubject(heard, c.title)) { out("a stranger as subject"); continue; }
     if (named && STOCK_SOURCES.includes(String(c.source)) && !aboutNames(c, shot?.names ?? [])) { out("stock, not about the name"); continue; }
     seen.add(c.id);
@@ -1356,10 +1369,10 @@ export async function rerankRun(o) {
       const score = sim ? scoreOf(sim, atOf.get(s), { kind: c.mediaType, historic }) : byText ? { total: 0, place: 0.5, city: null, quality: 0.5, era: 0.5, watermark: 0, offBy: -1, offWhy: "", by: "text" } : null;
       const stock = STOCK_SOURCES.includes(String(c.source));
       const aboutIt = !s.named || aboutNames(c, s.names ?? []);
-      const why = (s.named && !aboutIt && stock ? "off-subject" : "") || refusal(c, score, world) || frameFault(ans.images?.[c.id]) || notFootage(c.title, s.queries ?? [s.query ?? ""]) || strangerAsSubject(`${s.heard ?? ""} ${s.sentence ?? ""}`, c.title) || (otherEventOf(c.title, filmTopic) ? "another event" : "") || (bankTrusted(c, filmTopic) || recordTrusted(c, filmTopic) ? "" : topicGate(c, { topic: filmTopic, sentence: `${s.heard ?? ""} ${s.sentence ?? ""}`, queries: s.queries ?? [s.query ?? ""], names: s.names ?? [], film: filmText }));
+      const why = (s.named && !aboutIt && stock ? "off-subject" : "") || refusal(c, score, world) || frameFault(ans.images?.[c.id]) || notFootage(c.title, s.queries ?? [s.query ?? ""], realArchive(c)) || strangerAsSubject(`${s.heard ?? ""} ${s.sentence ?? ""}`, c.title) || (otherEventOf(c.title, filmTopic) ? "another event" : "") || (bankTrusted(c, filmTopic) || recordTrusted(c, filmTopic) ? "" : topicGate(c, { topic: filmTopic, sentence: `${s.heard ?? ""} ${s.sentence ?? ""}`, queries: s.queries ?? [s.query ?? ""], names: s.names ?? [], film: filmText }));
       const tags = tagHits(c.title, s.queries ?? [s.query ?? ""]);
       const fit = fitAdjust(/** @type {any} */ (fitOf.get(s)), `${c.title ?? ""} ${(c.tags ?? []).join?.(" ") ?? ""}`);
-      const row = { c, total: (/** @type {any} */ (score)?.total ?? 0) + TAG_BONUS * tags + fit + goodBonus(memory, c, String(s.sentence ?? s.heard ?? "")) + (s.named ? (stock ? -STOCK_NAMED_COST : aboutIt ? ARCHIVE_NAMED_EDGE : 0) : 0), score: { .../** @type {any} */ (score), tags, fit, stage: fitOf.get(s)?.stage ?? null }, phash: ans.images[c.id]?.phash, col: ans.images[c.id]?.col ?? null, scale: scaleOf(sim, atOf.get(s).scale), era: /** @type {any} */ (score)?.era };
+      const row = { c, total: (/** @type {any} */ (score)?.total ?? 0) + TAG_BONUS * tags + fit + goodBonus(memory, c, String(s.sentence ?? s.heard ?? "")) + (s.named ? (stock ? -STOCK_NAMED_COST : aboutIt ? ARCHIVE_NAMED_EDGE : 0) : historic && !stock && realArchive(c) ? ARCHIVE_EDGE : 0), score: { .../** @type {any} */ (score), tags, fit, stage: fitOf.get(s)?.stage ?? null }, phash: ans.images[c.id]?.phash, col: ans.images[c.id]?.col ?? null, scale: scaleOf(sim, atOf.get(s).scale), era: /** @type {any} */ (score)?.era };
       if (why === "off-world") { const k = /** @type {any} */ (score)?.offWhy || "?"; offWinners[k] = (offWinners[k] ?? 0) + 1; }
       if (why) { refused[why] = (refused[why] ?? 0) + 1; if ((why === "off-world" || why.startsWith("frame:")) && score) lastResort.push(row); continue; }
       ranked.push(row);

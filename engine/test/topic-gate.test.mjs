@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { topicGate } from "../src/topic-gate.mjs";
+import { placeBound, topicGate } from "../src/topic-gate.mjs";
 
 const ctx = { topic: "Hyatt Regency walkway collapse, Kansas City, 1981", sentence: "The rods passed through box beams.", queries: ["hanger rod box beam connection"] };
 test("the Hyatt run's wrong pictures are refused", () => {
@@ -32,4 +32,13 @@ test("Dec 17: a place the film names anywhere is its own place; one it never nam
   assert.equal(topicGate({ title: "Golden Gate Bridge tower under construction, San Francisco, 1935" }, { ...ctx, film: "" }), "another place");
   assert.equal(topicGate({ title: "Fog over the bay, San Francisco" }, ctx), "off-topic");
   assert.equal(topicGate({ title: "Bridge tower in Seattle, construction" }, ctx), "another place");
+});
+
+test("Dec 18: a film about a kind of thing takes its pictures from anywhere; an event or named structure keeps its place", () => {
+  const ctx = { topic: "Fresnel lens and the lighthouse", sentence: "Keepers climbed hundreds of steps to light the lamps", queries: ["lighthouse keeper"], film: "The first great one stood at Alexandria in Egypt" };
+  assert.equal(placeBound(ctx.topic), false);
+  assert.equal(topicGate({ title: "Portland Head Light, lighthouse keeper's house, Cape Elizabeth, Maine" }, ctx), "");
+  for (const t of ["Hyatt Regency walkway collapse, Kansas City, 1981", "The Golden Gate Bridge: spanning the strait", "Hoover Dam", "Teton Dam failure", "Lighthouses of Maine", "St. Francis Dam disaster"])
+    assert.equal(placeBound(t), true, t);
+  assert.equal(placeBound("How arch dams hold back a river"), false);
 });

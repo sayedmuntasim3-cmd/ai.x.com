@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CANDIDATE_CAP, MIN_VIDEO_WIDTH, eyeSubject, kindWords, withThing, SCALE_PROMPTS, VIDEO_EDGE, beatAt, capCandidates, chooseSequence, cityPrompts, colourDistance, decisiveByText, drawFromEnv, hamming, historicEra, namesOtherCountry, offPrompts, placePrompts, planChapterSearches, refusal, scaleOf, scoreOf, sequenceBonus, shotPrompts, shotQueries, shotSearches, tagHits, textRank, worldQueries } from "./rerank.mjs";
+import { ARCHIVE_EDGE, notFootage, realArchive, CANDIDATE_CAP, MIN_VIDEO_WIDTH, eyeSubject, kindWords, withThing, SCALE_PROMPTS, VIDEO_EDGE, beatAt, capCandidates, chooseSequence, cityPrompts, colourDistance, decisiveByText, drawFromEnv, hamming, historicEra, namesOtherCountry, offPrompts, placePrompts, planChapterSearches, refusal, scaleOf, scoreOf, sequenceBonus, shotPrompts, shotQueries, shotSearches, tagHits, textRank, worldQueries } from "./rerank.mjs";
 
 const INDIA = { country: "India", city: "Bengaluru", demonym: "Indian", currency: "rupees", era: "2010s–2020s" };
 
@@ -488,4 +488,13 @@ test("drawings: the self-test draws through /api/illustrate with a fresh GitHub 
   assert.equal(calls[1].auth, "Bearer jwt1");
   assert.equal(drawFromEnv({ ...env, ZUPONA_ILLUSTRATE: "off" }, fake), null);
   assert.equal(drawFromEnv({ ZUPONA_ILLUSTRATE_SITE: "https://z" }, fake), null);
+});
+
+test("a real archive record is known by the frame judge's hosts (test film 13: archive 14% of picture time)", () => {
+  assert.equal(realArchive({ sourcePageUrl: "https://www.loc.gov/item/2017700123/" }), true);
+  assert.equal(realArchive({ previewUrl: "https://upload.wikimedia.org/x.jpg" }), true);
+  assert.equal(realArchive({ previewUrl: "https://cdn.pixabay.com/video/1.mp4" }), false);
+  assert.ok(ARCHIVE_EDGE > 0);
+  assert.equal(notFootage("Pharos of Alexandria, illustration", ["lighthouse"], true), "");
+  assert.equal(notFootage("Pharos of Alexandria, illustration", ["lighthouse"]), "not footage");
 });
