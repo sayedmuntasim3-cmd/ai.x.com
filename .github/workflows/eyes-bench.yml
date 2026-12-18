@@ -4,6 +4,11 @@ name: Eyes bench
 # Prints accuracy, true-yes rate and false-yes rate (local/eyes-bench.mjs).
 on:
   workflow_dispatch:
+    inputs:
+      model:
+        description: "Local eyes model (Hugging Face id); empty = the default"
+        required: false
+        default: ""
   push:
     branches: [claude/box-02]
     paths:
@@ -40,6 +45,7 @@ jobs:
       - name: Run the 50 pairs
         run: |
           export HF_HOME="$HOME/.cache/zupona/hf"
+          export ZUPONA_LOCAL_EYES_MODEL="${{ inputs.model }}"
           node local/eyes-bench.mjs --python python --out run/eyes-bench.json
       - uses: actions/upload-artifact@v4
         if: always()

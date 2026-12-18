@@ -11,6 +11,7 @@
  */
 import { canSee } from "./film-run.mjs";
 import { roleCraft } from "./role-craft.mjs";
+import { searchAnchor, anchored, NOT_SEEABLE } from "./search-anchor.mjs";
 import { chapterMedia, FREE_LICENCES } from "./film-media.mjs";
 import { pictureAudit, refusalSummary } from "./picture-engine.mjs";
 import { msg } from "./messages.mjs";
@@ -215,6 +216,7 @@ export function wordsPlan(s, structure, topic = "") {
   const names = (structure?.entities ?? []).filter((e) => e.scenes.includes(s.sc)).map((e) => e.name);
   const dated = (structure?.dates ?? []).some((d) => d.scene === s.sc);
   const subjects = topicSubjects(topic);
+  const anchor = searchAnchor(topic);
   const subjectKeys = new Set(subjects.map(key));
   /** @type {Map<string, { text: string, score: number }>} */
   const cand = new Map();
@@ -238,11 +240,11 @@ export function wordsPlan(s, structure, topic = "") {
     if (!person) add(p, words.length > 1 ? 4 : 2.5);
   }
   // Things named in the scene (a noun after a determiner) first; other plain words only as a weak fallback.
-  for (const n of nounsAfterDeterminers(s.words)) add(n, 2 + (subjectKeys.has(key(n)) ? 1.5 : 0));
+  for (const n of nounsAfterDeterminers(s.words)) if (!NOT_SEEABLE.has(key(n.split(/\s+/).pop() ?? ""))) add(n, 2 + (subjectKeys.has(key(n)) ? 1.5 : 0));
   for (const w of s.words) {
     const t = bare(String(w.text));
     const k = key(t);
-    if (k.length < 4 || STOP.has(k) || VAGUE.has(k) || DETERMINERS.has(k) || /^\d+$/.test(k) || /^\p{Lu}/u.test(t) || NOT_A_THING.test(k) || VERB_FORM.test(k)) continue;
+    if (k.length < 4 || STOP.has(k) || VAGUE.has(k) || NOT_SEEABLE.has(k) || DETERMINERS.has(k) || /^\d+$/.test(k) || /^\p{Lu}/u.test(t) || NOT_A_THING.test(k) || VERB_FORM.test(k)) continue;
     add(t.toLowerCase(), subjectKeys.has(k) ? 1.5 : 0.25);
   }
   // A word already inside a chosen phrase adds nothing of its own.
@@ -263,7 +265,13 @@ export function wordsPlan(s, structure, topic = "") {
     const fallback = subjects.length ? subjects[i % subjects.length] : picks[i + 1] ?? subject;
     const q2 = key(fallback) === key(q1) ? (subjects[(i + 1) % Math.max(1, subjects.length)] ?? picks[i + 1] ?? "") : fallback;
     shots.push(count === 1 ? `(1) ${rung} ${q1}` : `(${i + 1}) ${clockText(from)}-${clockText(to)} ${rung} ${q1}`);
-    groups.push(q2 && key(q2) !== key(q1) ? `${q1} · Q1 "${q1}" Q2 "${q2}"` : `${q1} · Q1 "${q1}"`);
+    // Dec 17: every search keeps the film's subject ("storm lighthouse", never "storm" alone, which found any storm on
+    // Earth); the anchor alone is the last, always on-topic search. engine/src/search-anchor.mjs says why.
+    // A capitalised name of two words or more ("Brigade Road") is specific enough to search as it is, first.
+    const named = /\s/.test(q1) && /^\p{Lu}/u.test(q1);
+    const qs = anchor ? [named ? q1 : "", anchored(q1, anchor), q2 ? anchored(q2, anchor) : "", anchor] : [q1, q2];
+    const uniq = qs.filter((q, k) => q && qs.findIndex((x) => key(x) === key(q)) === k);
+    groups.push(`${q1} · ${uniq.map((q, k) => `Q${k + 1} "${q}"`).join(" ")}`);
   }
   return {
     ANCHOR: subject,

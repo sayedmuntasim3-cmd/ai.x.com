@@ -92,6 +92,12 @@ test("a picture used twice in a film is a repeat; a held shot is not", () => {
   assert.equal(repeatedPictures([{ id: "a", hash: h1 }, { id: "b", hash: h1 }])[0].consecutive, true);
 });
 
+test("the beats of one shot share its picture and are not a repeat", () => {
+  const h1 = dHash(texture(7), W, H);
+  assert.deepEqual(repeatedPictures([{ id: "SC0002-1", hash: h1 }, { id: "SC0002-1.2", hash: h1 }, { id: "SC0002-1.3", hash: h1 }]), []);
+  assert.equal(repeatedPictures([{ id: "SC0002-1", hash: h1 }, { id: "SC0003-1", hash: h1 }]).length, 1);
+});
+
 /** Frames of a moving picture with a static high-contrast logo in one corner. */
 function clip(logoAt) {
   return [1, 2, 3, 4].map((seed) => {
@@ -110,6 +116,16 @@ test("a static corner logo in a moving clip is found; a clip without one is not"
   assert.equal(found.found, true);
   assert.equal(found.corner, "top-left");
   assert.equal(cornerLogo(clip(null)).found, false);
+});
+
+test("a tripod shot (a still shore under a moving sea) is not a logo", () => {
+  const ground = texture(99);
+  const frames = [1, 2, 3, 4].map((seed) => {
+    const g = texture(seed * 11);
+    for (let y = Math.round(H * 0.6); y < H; y += 1) for (let x = 0; x < W; x += 1) g[y * W + x] = ground[y * W + x];
+    return { gray: g, w: W, h: H };
+  });
+  assert.equal(cornerLogo(frames).found, false);
 });
 
 test("a still picture (nothing moves) never counts as a logo", () => {
@@ -249,4 +265,18 @@ test("ensurePlate: shots of one picture share one writer, and nobody sees a half
     await ensurePlate(bad, async (tmp) => writeFileSync(tmp, "OK"));
     assert.equal(readFileSync(bad, "utf8"), "OK");
   } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test("a flat night sky over a wandering horizon is the scene, not a border; a letterbox bar still is", () => {
+  const w = 160, h = 90;
+  const sky = new Uint8Array(w * h), bars = new Uint8Array(w * h);
+  for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) {
+    const i = y * w + x, horizon = 50 + 8 * Math.sin(x / 9) + ((x * 7) % 5), ground = 40 + ((x * 31 + y * 17) % 60);
+    sky[i] = y < horizon ? 14 + ((x + y) % 2) : ground;
+    bars[i] = y < 12 || y >= 78 ? 16 : ground;
+  }
+  assert.equal(contentBox(sky, w, h).trimmed, false, "test film 9: night lighthouse clips read as 61% filled");
+  const b = contentBox(bars, w, h);
+  assert.equal(b.trimmed, true);
+  assert.ok(Math.abs(b.h - 66 / 90) < 0.02);
 });

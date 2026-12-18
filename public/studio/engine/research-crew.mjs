@@ -13,6 +13,7 @@
  * Pure: no I/O, runs in the browser and in Node.
  */
 import { roleCraft } from "./role-craft.mjs";
+import { searchAnchor } from "./search-anchor.mjs";
 
 /** @typedef {{ sc: string, start: number, end: number, narration: string, words?: { text: string, start: number, end: number }[] }} CrewScene */
 /** @typedef {{ type: "callout" | "geomap" | "datachart" | "mechanism", text?: string, lat?: number, lon?: number, label?: string, title?: string, bars?: { label: string, value: number }[] }} CrewGraphic */
@@ -236,11 +237,15 @@ function classify(name) {
  */
 function queriesFor(s, subject, year) {
   const n = s.name;
-  const sub = subject && !key(subject).includes(key(n)) && !key(n).includes(key(subject)) ? subject : "";
+  // Dec 17: the topic's anchor ("lighthouse"), not the whole topic ("Fresnel lens and the lighthouse": an AND search
+  // that found nothing); a plain one-word thing is never searched alone ("storm" found any storm). search-anchor.mjs.
+  const anchor = searchAnchor(subject);
+  const sub = anchor && !key(anchor).includes(key(n)) && !key(n).includes(key(anchor)) ? anchor : "";
+  const plainThing = s.kind === "object" && !/\s/.test(n) && /^\p{Ll}/u.test(n);
   /** @type {string[]} */
   let q = [];
   if (s.kind === "mechanism") q = [`${n} ${sub}`, `${n} diagram`, `${n} cutaway`, `${n} NTSB report figure`, `${n} schematic`, n];
-  else if (s.kind === "object") q = [`${n} ${sub}`, `${n} historic photograph`, `${n} ${year ?? ""}`, `${n} Library of Congress HABS`, `${n} aerial`, n];
+  else if (s.kind === "object") q = plainThing && sub ? [`${n} ${sub}`, `${sub} ${n} historic photograph`, sub] : [`${n} ${sub}`, `${n} historic photograph`, `${n} ${year ?? ""}`, `${n} Library of Congress HABS`, `${n} aerial`, n];
   else if (s.kind === "place") q = [`${n} ${year ?? ""}`, `${n} ${sub}`, `${n} aerial`, `${n} historic photograph`, `${n} NOAA`, n];
   else if (s.kind === "org") q = [`${n} ${sub}`, `${n} ${year ?? ""}`, `${n} headquarters`, `${n} logo`, n];
   else if (s.kind === "person") q = [`${n} ${sub}`, `${n} portrait`, n];
@@ -469,10 +474,19 @@ export function prependSeeableQueries(line, seeables, o = {}) {
     const crew = mine.queries.map(clean).filter(Boolean);
     /** @type {string[]} */
     const merged = [];
-    for (const q of lineFirst ? [...own, ...crew] : [...crew, ...own]) {
+    // A plain word the code found ("storm") does not outrank what this shot itself names ("clockwork"): on the Dec 17
+    // self-test every shot of a scene asked first for the one word the code found in it.
+    const plainWord = mine.by !== "brain" && /^\p{Ll}\S*$/u.test(mine.name) && label !== "" && key(label) !== key(mine.name);
+    for (const q of lineFirst || plainWord ? [...own, ...crew] : [...crew, ...own]) {
       if (!merged.some((x) => x.toLowerCase() === q.toLowerCase())) merged.push(q);
     }
-    const kept = merged.slice(0, MAX_QUERIES + 2);
+    // Specific before general (Dec 17): a query whose words all sit inside another query ("lighthouse" inside "keepers
+    // lighthouse", a bare "towers" inside "towers lighthouse") goes after every more specific one, so a shot asks for
+    // what its own line shows first and the film's subject alone only last.
+    const wordsOf = (/** @type {string} */ q) => q.toLowerCase().split(/\s+/).filter(Boolean);
+    const general = (/** @type {string} */ q) => merged.some((o) => o !== q && wordsOf(q).every((w) => wordsOf(o).includes(w)));
+    const ordered = [...merged.filter((q) => !general(q)), ...merged.filter(general)];
+    const kept = ordered.slice(0, MAX_QUERIES + 2);
     if (kept.length === own.length && kept.every((q, k) => q === own[k])) return g;
     changed += 1;
     const qs = kept.map((q, k) => `Q${k + 1} "${q}"`).join(" ");

@@ -1,3 +1,5 @@
+import { searchAnchor } from "./search-anchor.mjs";
+
 /**
  * The search agent that researches (A2, 7 Dec 2026).
  *
@@ -15,7 +17,9 @@
 const THIN = new Set(("the a an and or of in on at to for from with by as is was were be been are it its this that these those their his her they them he she we you i " +
   "not no yes but if then than so such into over under about after before during while when where which who what how why also very just only more most some any all each every " +
   "said says say made make now here there thing things way part one two three first second third next other another same own very really quite more less many much " +
-  "people person man woman men women year years day days time times place places new old small big large").split(" "));
+  "people person man woman men women year years day days time times place places new old small big large " +
+  // Verbs and helpers a camera cannot film ("lighthouse found better", Dec 17 self-test).
+  "few named called could would should might must can will see saw seen look looked found find get got give gave take took went go came come better best good great far near through across around away back still even ever never always often again later soon hours minutes seconds").split(" "));
 
 /** @param {unknown} s */
 const clean = (s) => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^\p{L}\p{N}\s'-]/gu, " ").replace(/\s+/g, " ").trim();
@@ -33,7 +37,11 @@ export function entitiesOf(o = {}) {
   const topic = String(o.topic ?? "");
   // The topic line is usually "<event or structure>, <place>, <year>": the head is the name people search for.
   const parts = topic.split(",").map((p) => clean(p)).filter(Boolean);
-  const head = parts[0] ?? "";
+  // A title written as a phrase ("Fresnel lens and the lighthouse", "Hoover Dam how it was built") is not a name a
+  // library knows: glued whole onto every line it searched "fresnel lens and the lighthouse glow" (Dec 17 self-test,
+  // 1 of 16 shots showed its words). Its seeable subject (searchAnchor: "lighthouse", "Hoover Dam") leads instead.
+  const first = parts[0] ?? "";
+  const head = /\b(?:and|the|of|how|why|what|when|it|was|is)\b/i.test(first) ? clean(searchAnchor(String(topic.split(",")[0] ?? ""))) || first : first;
   const names = [...new Set([...(o.names ?? []).map(clean).filter(Boolean), head].filter((n) => n.split(" ").length >= 2 || n.length >= 6))];
   const years = [...new Set([...yearsOf(topic), ...yearsOf(o.world?.era ?? "")])];
   const place = [o.world?.city, o.world?.country].filter(Boolean).map(clean).join(", ") || parts.slice(1).filter((p) => !/^\d/.test(p)).join(", ");
