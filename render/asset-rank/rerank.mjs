@@ -1946,19 +1946,28 @@ export async function rerankRun(o) {
   const matchRows = report.map((/** @type {any} */ r) => {
     const pick = (media.shots ?? []).find((/** @type {any} */ m) => m.scene === r.scene && m.shot === r.shot)?.pick ?? null;
     const said = String(r.sentence ?? "");
-    const names = namesLine(pick, said);
+    // What the local eyes saw in the chosen picture, asked with no subject ("Name the main thing shown", local-eyes.py
+    // KIND_PROMPT), counts as the picture's own words: an archive engraving titled "Cape Hatteras Light Station" that the
+    // eyes saw as "Lighthouse at night" shows a line about the lighthouse at night. Test film 20 (18 Dec): 6 of 19 shots
+    // passed on titles alone. A verdict of no is never used.
+    const saw = pick ? (localEyes?.verdicts ?? []).find((/** @type {any} */ v) => v.id === pick.id && v.ok !== false && v.kind) : null;
+    const names = namesLine(saw ? { ...pick, seen: String(saw.kind) } : pick, said);
     const sim = r.why?.score?.relevance ?? null;
     const held = Boolean((media.shots ?? []).find((/** @type {any} */ m) => m.scene === r.scene && m.shot === r.shot)?.held);
     const kindMatch = pick ? (r.kind === "video" ? "footage" : "still") : "none";
     const trusted = Boolean(pick) && (bankTrusted(pick, filmTopic) || recordTrusted(pick, filmTopic));
     const m = scoreShot({ pick, held, similarity: sim, namesLine: names, wantKind: r.kind, trusted });
     const score = (typeof sim === "number" ? sim : 0) + (m.namesEvent ? 1 : 0);
-    return { id: `${r.scene}-${r.shot}`, scene: r.scene, shot: r.shot, sentence: said.slice(0, 120), picture: String(pick?.title ?? pick?.id ?? "").slice(0, 120), source: pick?.source ?? null, namesLine: names, namesEvent: m.namesEvent, kindFit: m.kindFit, shows: m.shows, similarity: sim, held, kindMatch, score };
+    return { id: `${r.scene}-${r.shot}`, scene: r.scene, shot: r.shot, sentence: said.slice(0, 120), picture: String(pick?.title ?? pick?.id ?? "").slice(0, 120), source: pick?.source ?? null, seen: saw ? String(saw.kind).slice(0, 60) : null, namesLine: names, namesEvent: m.namesEvent, kindFit: m.kindFit, shows: m.shows, similarity: sim, held, kindMatch, score };
   });
   const sum = summariseMatch(matchRows);
   const { matched, held: heldCount, share: matchShare, worst5 } = sum;
   await writeFile(join(o.run, "match-score.json"), JSON.stringify({ shots: sum.shots, matched, held: heldCount, share: matchShare, floor: sum.floor, ok: sum.ok, worst5, rows: matchRows }, null, 1));
   log(`match: ${matched} of ${matchRows.length} shots show their words (${matchShare}%), ${heldCount} held, worst 5: ${worst5.join(", ")}`);
+  // The misses themselves, so the next fix starts from the log and not from a downloaded artifact.
+  for (const r of matchRows.filter((/** @type {any} */ x) => !x.shows).slice(0, 10)) {
+    log(`  miss ${r.id}: said "${String(r.sentence).slice(0, 70)}" / shown "${String(r.picture).slice(0, 50)}" (${r.source ?? "?"})${r.seen ? `, eyes saw "${r.seen}"` : ""}, similarity ${typeof r.similarity === "number" ? r.similarity.toFixed(2) : "?"}${r.kindFit ? "" : ", wrong kind"}`);
+  }
   // M3/M6 evidence, film-wide: every chapter's media file is read back and the whole film is judged
   // against its own plan (engine/src/media-evidence.mjs, filmEvidence). Rows are grouped into the
   // chapter their scene belongs to, so a film-wide shot plan cannot hide one chapter's pictures in
