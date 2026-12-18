@@ -19,7 +19,7 @@ import { barBrief } from "./reference-bar.mjs";
 import { parseSceneLines } from "./scene-lines.mjs";
 import { checkQuranFilm, RECITATION_AUDIO } from "./quran-film.mjs";
 import { checkVoiceChapter, restoreVoiceFields, voiceSkeleton } from "./voice-scenes.mjs";
-import { cleanSubject, subjectFromTranscript } from "./picture-ladder.mjs";
+import { cleanSubject, focusSubject, subjectFromTranscript } from "./picture-ladder.mjs";
 import { prependSeeableQueries, researchCrew } from "./research-crew.mjs";
 import { entityGaps } from "./visual-sync.mjs";
 import { matchBeats, pictureFewShots, sceneFields, scriptsForTopic } from "./shot-script.mjs";
@@ -355,7 +355,10 @@ export async function filmSubject(o) {
       if (subject) return { subject, by: "brain" };
     } catch { /* the names stand */ }
   }
-  return names ? { subject: names, by: "names" } : { subject: "", by: "none" };
+  // With no brain, the names alone ("Alexandria Egypt Augustin Fresnel") never say what kind of thing the film is about:
+  // the thing its words come back to ("lighthouse") leads, so every search and the eyes carry it.
+  const focus = focusSubject(text);
+  return focus ? { subject: focus, by: "names" } : names ? { subject: names, by: "names" } : { subject: "", by: "none" };
 }
 
 /**
@@ -525,7 +528,7 @@ export async function planVoiceVisuals(o) {
       if (pictures.graphics.length) messages.push(msg("voice.pictureLow", { count: pictures.graphics.length, kinds: [...new Set(pictures.graphics.map((g) => g.kind))].join(", ") }));
     }
   }
-  return { markdown, plan, findings, messages, brainUsed, changedByBrain: [...new Set(changed)], media: media ? media.stats : null, chapterMedia: media, shotScript, crew, crewShots, pictures, refusals };
+  return { markdown, plan, findings, messages, brainUsed, changedByBrain: [...new Set(changed)], media: media ? media.stats : null, chapterMedia: media, shotScript, crew, crewShots, pictures, refusals, subject: o.topic ? "" : found.subject, subjectBy: found.by };
 }
 
 /** Living beings, faces and things the documented Quran rules keep off screen (titles and tags are all a non-seeing check has). */

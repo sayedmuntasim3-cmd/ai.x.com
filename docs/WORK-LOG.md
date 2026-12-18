@@ -2,6 +2,9 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+## 2026-12-18 · BOSS 11 · claude/b11-integration
+- BOSS 11 started: 5 workstreams (launch film, sound, gate, motion/grade, launch kit). Resume state: docs/b11/STATE.md.
+
 ## 2026-12-18 · BOSS 10 · claude/keen-cori-yq7syc
 - **Owner's order (via BOSS 9, confirmed by the owner):** one area at a time, finished and measured on a real film,
   merged, then the next. Order: 1 mechanism/animation, 2 motion, 3 thumbnails, 4 a full 23-min film, then sound, banks, speed.
@@ -22,7 +25,26 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
   the step), and **Groq vision's 3-picture limit** (batches of 4+ skip Groq without a wasted 400 call).
 - Proof: tests pass (eyes, vision-pool, full `npm test`); real long-film proof pending.
 - Not taken (other team): #477 re-make teaser bug (606.9 s vs 596.6 s), #478 motion/sound.
+- 2026-12-18 W2 (b11-sound): music bed filled into every act (fillActBeds), act levels widened + compensated, held breaths 0.6-1.2 s, risers into numbered reveals; proof LRA 2.2->3.5 LU. No whoosh-per-cut (PR #489 owns it). Open: voice clarity margin 6 LU (gate 12).
 
+- 18 Dec, B11 W5 (launch kit): finish job now flags unsafe/unknown picture licences (upload-kit.md top, credits.txt, kit.safety), long films get chapters every 60-90 s from the timeline, three title styles (how/why/what-gap), voice Shorts 45-58 s. Tests pass; real-film proof waits for the Teton film.
+- 2026-12-18 W3 (claude/b11-gate): night beam flash is not glitch/flicker, archive stills judged against archive grade, cards capped at 7 words, card runs/template repeats broken by held picture; picture relevance 25% + samePicture bank repeats belong to the pictures owner; open: unfilled/2 s black/logo need W1 report.
+- W4 (b11-motion-grade): stills re-framed in beats (no framing over 4 s), narration energy drives move speed, one shared vignette+grain across all eras/sources (render/look.mjs unifiedFinish). Colour untouched: W3 keeps the cast detector.
+- 2026-12-18 W2 r2 (b11-sound): clarity margin 6.0->15.7 LU (shared SIDECHAIN, voice ride by act), LRA 4.1; merged integration; fixed render.test (silent-black cue kept).
+
+## 18 Dec 2026 — Archive A (branch claude/archive-reach): archive reach
+- Cause (run 49996811846, Golden Gate): each slow archive was asked ~450 searches, one per shot query, through its own rate limit
+  (Internet Archive 30/min, LoC gate 5 s per call and 1+3 calls per search, open archives 30/min) → 394 of 447 skipped, 29 of 60 min.
+- Fix 1 `engine/src/archive-harvest.mjs`: each slow archive (Internet Archive, LoC, open archives, NASA, engineering archives) is asked
+  ≤80 questions about the film's subject ONCE (≤100 s, in parallel), then every shot's search is answered from the pool (no limiter,
+  never "skipped"); capped live fallback for names the pool lacks. `ZUPONA_HARVEST=off` restores the old way. Wired in rerank.mjs via `startHarvest`.
+- Fix 2 LoC provider: the search answer already holds the rights text, so the 3 per-record requests are gone (4 requests → 1).
+- New provider `engineering-archives` (open-archives.mjs, recipes in open-archives-recipes.mjs): LoC HABS/HAER/HALS, and on Commons
+  HAER, HABS, Bureau of Reclamation, Army Corps, TVA, USGS, NOAA Photo Library, FEMA, NTSB (public domain; small ones only when the query points there).
+- Benchmark `scripts/archive-benchmark.mjs` (60 representative Golden Gate + Jeddah archive-style lines, real archives, 12 workers):
+  before: 912 candidates, 545 on-topic, 49/60 queries with one, 53 LoC skips, open-archives 1322 s of search time.
+  after: 2135 candidates, 2053 on-topic, 55/60 queries, 0 skipped anywhere (engineering archives alone: 587).
+  Not shown by 60 queries: at film scale (450) the old way is rate-limited; real-run numbers follow after merge.
 ## 18 Dec 2026, Archive B (branch claude/archive-bank-every-film): a bank for every film, safe licences only
 - Evidence: Jeddah 25646314 (run 50233509756): the re-make step printed `run bank: no topic, nothing written`; the first run read the bank
   only when a topic was typed (`o.topic`), so a no-topic film harvested nothing the plan or the renderer could use. Safety 5 of 13.
@@ -33,3 +55,31 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
   (`bankLicenceSafe`) gates `bankFillList` and the bank provider, and SA / ND / NC are refused. The `cc-by` / `us-gov-pd` ids that scored
   "unrecognized" in the Jeddah scorecard were already fixed by 1ababf18 (same day).
 - Not touched: eyes, matcher, query wording, providers (other teams).
+- Real run after PR #502 (Golden Gate, run 50336211212, job 155276579450): archive searches **0 skipped** on every archive (before: IA 394, LoC 396,
+  open-archives 363 skipped); search phase **751 s** (before 1735 s); Candidates **110,551 found / 29,440 kept for the eyes** (before 96,374 / 19,191).
+  Harvest was thin on the CI runner: IA 26 asked (8 failed, breaker closed), LoC 12 asked (10 failed: LoC throttles), open-archives only 15 asked in 146 s
+  (~10 s a call), engineering-archives 40 asked / 8 found. Left: wikimedia (2009 s lane time, 60/min) and pixabay (1059 skipped, stock) now set the pace;
+  IA/LoC failures from the runner need a gentler pace or a retry; open-archives fans out ~35 sources per question (slow) — trim to the fast ones.
+
+## 18 Dec 2026, BOSS 12 (branch claude/sharp-galileo-2uyz77): sync 6 -> back to 10
+- Split: motion (W4), sound LRA (W2) and the "BLOCK undefined" gate bug are BOSS 11's (#507); BOSS 12 owns sync only. Resume file: docs/missions/boss12/STATE.md.
+- Cause (measured, not guessed): sync-audit was 100 % in both films; the 6 is the proof cap `syncOffsets` (1 graphic number off).
+  Run 50322966865 (film 487): card SC0002-1 "12 billion gallons" at 8.833 s, "12" said at 10.44 s (-1.607 s). The plan job HAD moved
+  it ("Numbers on the word: SC0002-1 8.833->10.367 s", plan.log), but the auto-fix round (render-chunked.yml) re-drew its parts and the
+  join WITHOUT `--timeline plan/timeline.json`; the join then rebuilt the timeline with no repair pass, so Phase 4 (landNumbers) never ran.
+  16 Dec (run 49866534126, sync 10): its auto-fix round changed nothing (`changed: []`), so nothing was re-drawn. Not retention, not the hook shot plan.
+- Fix 1 render-chunked.yml: each auto-fix round makes the one plan again from the fixed picks (`--write-timeline`), and the re-drawn
+  parts and the join read it (fallback to the old way only if the plan cannot be made).
+- Fix 2 render/render-film.mjs: Phase 4 is `applyLandNumbers()`, run by guardTimeline AND by the no-plan join path, so a join can never drop it again.
+- Proof: render/land-numbers-join.test.mjs replays the real card and words (card moves onto 10.37 s, hit moves with it). npm test, typecheck, check pass.
+  Real-render proof: next (a typed-topic film on this branch).
+- 18 Dec 16:5x UTC BOSS 12: sync cause found (auto-fix re-draw without plan); fix 04a26099 on claude/sharp-galileo-2uyz77; proof run 50340242999
+- BOSS 12 real-render proof, run 50340760210 (self-test "dam", topic "St. Francis Dam", same sample as the baseline):
+  sync **6 -> 10** (sound-score sync: 1 number card, 0 off, worst 0.073 s; before: -1.607 s). Two auto-fix rounds DID re-draw part 1
+  (round 1 changed 2 shots, round 2 1), the exact case that lost the timing before. Other dims on this run (not BOSS 12's): title 10,
+  hook 8.6, retention 7.5, script 8, pictures 3.9, animation 2.1, motion 8.9, grade 8, sound 9.3, safety 9, packaging 8, thumbnail not
+  measured; average 7.8. Gate: draft; its blocks are pictures (relevance 31 %, samePicture, unfilled), card laws, and LRA 1.5 (BOSS 11 W2 fix not on main yet).
+
+## 18 Dec 2026 — Archive A, round 2 (PR to follow)
+- Harvest: one retry after 3 s, 40 s per call, 150 s budget, Internet Archive 2 at a time 1.5 s apart; open archives no longer fan out to the 15
+  Commons categories (Wikimedia and the engineering archives cover Commons) — recipes only LoC + Internet Archive; Pixabay 100 → 80 a minute so a 429 stops closing it.

@@ -11,7 +11,7 @@
  */
 import { SOURCES, searchMedia } from "./open-archives-lib.mjs";
 import { ALL_SOURCES } from "./source-registry.mjs";
-import { RECIPES, searchRecipes } from "./open-archives-recipes.mjs";
+import { ENGINEERING_RECIPES, GENERAL_RECIPES, searchRecipes } from "./open-archives-recipes.mjs";
 
 /** Sources the studio already searches with its own providers (film-media.mjs). */
 const COVERED = new Set(["wikimedia-commons", "nasa", "loc", "smithsonian", "met", "artic", "openverse", "pixabay"]);
@@ -68,29 +68,12 @@ export function archiveKeys(env = {}) {
   return out;
 }
 
-/**
- * @param {{ env?: Record<string, string | undefined>, fetch?: import("./film-media.mjs").FetchLike, perSource?: number, limit?: number, recipes?: boolean }} [o]
- * @returns {import("./documentary-media-fetch.mjs").MediaProvider}
- */
-export function openArchivesProvider(o = {}) {
-  const env = o.env ?? {};
-  return {
-    id: "open-archives", layer: 1, kinds: ["image"], cacheTtlSeconds: 86_400, rate: { capacity: 30, windowSeconds: 60 },
-    async search(query, kind) {
-      if (kind !== "image") return [];
-      const sources = registryFilter(SOURCES.map((s) => s.id).filter((id) => !COVERED.has(id)));
-      const res = await searchMedia({ query, sources, rights: "attribution", minSize: 1280, orientation: "landscape", perSource: o.perSource ?? 6, limit: o.limit ?? 24, timeoutMs: 6000 }, env, { fetch: o.fetch });
-      // T1: the keyless recipe sources (LoC collections, Internet Archive collections, Commons categories) join the same search.
-      const doFetch = o.fetch ?? globalThis.fetch;
-      const recipeHits = o.recipes === false || !doFetch ? [] : await searchRecipes(query, async (/** @type {string} */ u) => { const r = await doFetch(u, { headers: { "User-Agent": "ZuponaStudio/1.0 (documentary research)" } }); if (!r.ok) throw new Error(String(r.status)); return r.json(); }, RECIPES.filter((r) => registryFilter([r.id]).length));
-      for (const h of recipeHits) { tally.searched.add(h.id); if (h.count > 0) tally.returned.add(h.id); }
-      const recipeResults = recipeHits.flatMap((h) => h.results).map((c) => ({ id: c.source + ":" + c.id, title: c.title, thumbnailUrl: c.thumb, fullUrl: c.full, pageUrl: c.page, creator: c.creator, collection: null, sourceName: c.source, width: c.width, height: c.height, source: c.source, license: { code: c.licence.code, label: c.licence.label, url: c.licence.url ?? null, attribution: c.licence.code === "cc-by" } }));
-      for (const r of /** @type {any} */ (res).sources ?? []) { tally.searched.add(String(r.id)); if (r.count > 0) tally.returned.add(String(r.id)); }
-      return [...res.results, ...recipeResults].map((r) => ({
+/** One archive record as the studio's candidate (the licence text, the rights fields, the noStore flag). @param {any} r */
+const toCandidate = (/** @type {any} */ r) => ({
         id: `open-archives:${r.id}`,
         source: "open-archives",
         archiveSource: String(/** @type {any} */ (r).source ?? ""),
-        mediaType: "image",
+        mediaType: /** @type {"image"} */ ("image"),
         title: r.title,
         previewUrl: r.thumbnailUrl,
         mediaUrl: r.fullUrl,
@@ -103,7 +86,53 @@ export function openArchivesProvider(o = {}) {
         attributionRequired: r.license.attribution,
         restrictions: null,
         ...(NO_STORE_SOURCES.has(String(/** @type {any} */ (r).source)) ? { noStore: true } : {}),
-      }));
+  });
+
+/**
+ * @param {{ env?: Record<string, string | undefined>, fetch?: import("./film-media.mjs").FetchLike, perSource?: number, limit?: number, recipes?: boolean, recipeFamilies?: string[] }} [o]
+ * @returns {import("./documentary-media-fetch.mjs").MediaProvider}
+ */
+export function openArchivesProvider(o = {}) {
+  const env = o.env ?? {};
+  // Commons categories are left to the Wikimedia provider (which already searches Commons) and the engineering archives: 15 of the 28 recipe
+  // requests went to the one shared host that answers 429 under a burst, and a question took ~60 s on the runner (run 50336211212: 15 asked in 146 s).
+  const families = new Set(o.recipeFamilies ?? ["loc", "internet-archive"]);
+  return {
+    id: "open-archives", layer: 1, kinds: ["image"], cacheTtlSeconds: 86_400, rate: { capacity: 30, windowSeconds: 60 },
+    async search(query, kind) {
+      if (kind !== "image") return [];
+      const sources = registryFilter(SOURCES.map((s) => s.id).filter((id) => !COVERED.has(id)));
+      const res = await searchMedia({ query, sources, rights: "attribution", minSize: 1280, orientation: "landscape", perSource: o.perSource ?? 6, limit: o.limit ?? 24, timeoutMs: 6000 }, env, { fetch: o.fetch });
+      // T1: the keyless recipe sources (LoC collections, Internet Archive collections, Commons categories) join the same search.
+      const doFetch = o.fetch ?? globalThis.fetch;
+      const recipeHits = o.recipes === false || !doFetch ? [] : await searchRecipes(query, async (/** @type {string} */ u) => { const r = await doFetch(u, { headers: { "User-Agent": "ZuponaStudio/1.0 (documentary research)" } }); if (!r.ok) throw new Error(String(r.status)); return r.json(); }, GENERAL_RECIPES.filter((r) => families.has(r.family) && registryFilter([r.id]).length));
+      for (const h of recipeHits) { tally.searched.add(h.id); if (h.count > 0) tally.returned.add(h.id); }
+      const recipeResults = recipeHits.flatMap((h) => h.results).map((c) => ({ id: c.source + ":" + c.id, title: c.title, thumbnailUrl: c.thumb, fullUrl: c.full, pageUrl: c.page, creator: c.creator, collection: null, sourceName: c.source, width: c.width, height: c.height, source: c.source, license: { code: c.licence.code, label: c.licence.label, url: c.licence.url ?? null, attribution: c.licence.code === "cc-by" } }));
+      for (const r of /** @type {any} */ (res).sources ?? []) { tally.searched.add(String(r.id)); if (r.count > 0) tally.returned.add(String(r.id)); }
+      return [...res.results, ...recipeResults].map(toCandidate);
+    },
+  };
+}
+
+/**
+ * The US federal engineering archives as their own provider (public domain, no key): the Historic American Engineering Record,
+ * Buildings Survey and Landscapes Survey (Library of Congress and Commons), the Bureau of Reclamation, the Army Corps of
+ * Engineers, the Tennessee Valley Authority, USGS, the NOAA Photo Library, FEMA and the NTSB. The records are marked
+ * source "open-archives" (the rights check reads the archive's own statement) with archiveSource naming the recipe.
+ * @param {{ fetch?: import("./film-media.mjs").FetchLike }} [o]
+ * @returns {import("./documentary-media-fetch.mjs").MediaProvider}
+ */
+export function engineeringArchivesProvider(o = {}) {
+  return {
+    id: "engineering-archives", layer: 1, kinds: ["image"], cacheTtlSeconds: 86_400, rate: { capacity: 30, windowSeconds: 60 },
+    async search(query, kind, signal) {
+      if (kind !== "image") return [];
+      const doFetch = o.fetch ?? globalThis.fetch;
+      if (!doFetch) return [];
+      const hits = await searchRecipes(query, async (/** @type {string} */ u) => { const r = await doFetch(u, { headers: { "User-Agent": "ZuponaStudio/1.0 (documentary research)" }, signal }); if (!r.ok) throw new Error(String(r.status)); return r.json(); }, /** @type {any} */ (ENGINEERING_RECIPES.filter((r) => !r.when || r.when.test(query))), 3);
+      for (const h of hits) { tally.searched.add(h.id); if (h.count > 0) tally.returned.add(h.id); }
+      return hits.flatMap((h) => h.results).map((c) => toCandidate({ id: c.source + ":" + c.id, title: c.title, thumbnailUrl: c.thumb, fullUrl: c.full, pageUrl: c.page, creator: c.creator, collection: null, sourceName: c.source, width: c.width, height: c.height, source: c.source, license: { code: c.licence.code, label: c.licence.label, url: c.licence.url ?? null, attribution: c.licence.code === "cc-by" } }))
+        .map((c) => ({ ...c, id: c.id.replace(/^open-archives:/, "engineering-archives:") }));
     },
   };
 }

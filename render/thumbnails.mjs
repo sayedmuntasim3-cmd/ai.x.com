@@ -163,7 +163,7 @@ export async function renderThumbnails(o) {
     const file = `${o.outBase}.${b.id}.jpg`;
     await run(ffmpeg, ["-v", "error", "-y", ...input, "-filter_complex", graph, "-frames:v", "1", "-q:v", "3", file + ".part.jpg"]);
     renameSync(file + ".part.jpg", file);
-    out.push({ id: b.id, file, frameFrom: from, bytes: existsSync(file) ? statSync(file).size : 0 });
+    out.push({ id: b.id, file, frameFrom: from, bytes: existsSync(file) ? statSync(file).size : 0, capHeightPct: Math.round(((size * 0.72) / 720) * 1000) / 10 });
   }
   return out;
 }

@@ -28,7 +28,7 @@ test("a film that clears every floor is Ready; no files means no score, not a ma
   assert.equal(none.ready, false);
 });
 
-import { scorecard, scorecardMarkdown, SCORECARD_DIMENSIONS } from "../src/film-score.mjs";
+import { scorecard, scorecardMarkdown, SCORECARD_DIMENSIONS, thumbReading } from "../src/film-score.mjs";
 
 test("the scorecard reads every judge together: 13 dimensions, the weakest reading wins, missing is not measured", () => {
   const r = scorecard({
@@ -78,4 +78,26 @@ test("16 Dec: what a thumbnail is made from caps it (plain frames 3, fallbacks 7
   assert.equal(score(["plain-frame", "plain-frame", "plain-frame"]), 3);
   assert.equal(score(["archive-picture", "film-frame", "hero"]), 7);
   assert.equal(score(["hero", "hero", "hero"]), 8.7);
+});
+
+test("thumbReading: a hero thumbnail with a stake and the top thumbnails' measures reads 10; a plain frame reads low", () => {
+  const base = { subjectPct: 44.4, contrast: 59.4, saturation: 38.7, tolerance: { subjectPct: 10, contrast: 8, saturation: 8 } };
+  const hero = { id: "TH-A", words: "450 DEAD", source: "hero", capHeightPct: 18, onTopicChecked: true, measured: { subjectPct: 52, contrast: 61, saturation: 40 } };
+  assert.equal(thumbReading(hero, base).score, 10);
+  const plain = { id: "TH-B", words: "", source: "plain-frame", onTopicChecked: false, measured: { subjectPct: 20, contrast: 30, saturation: 10 } };
+  assert.ok(thumbReading(plain, base).score <= 3);
+});
+
+test("scorecard: the chosen hero thumbnail is read; a fallback test variant costs half a point, not the cap of 7", () => {
+  const base = { subjectPct: 44.4, contrast: 59.4, saturation: 38.7 };
+  const m = { subjectPct: 52, contrast: 61, saturation: 40 };
+  const thumbs = { baseline: base, thumbnails: [
+    { id: "TH-A", words: "20 MILES", source: "hero", capHeightPct: 16, onTopicChecked: true, chosen: true, measured: m },
+    { id: "TH-B", words: "BUT WHY?", source: "hero", capHeightPct: 19, onTopicChecked: true, measured: m },
+    { id: "TH-C", words: "FRESNEL DISASTER", source: "archive-picture", onTopicChecked: true, measured: m },
+  ] };
+  const d = scorecard({ "thumbnails.json": thumbs }).dimensions.find((x) => x.id === "thumbnail");
+  assert.equal(d.score, 9.5);
+  const fb = scorecard({ "thumbnails.json": { ...thumbs, thumbnails: thumbs.thumbnails.map((t) => ({ ...t, chosen: t.id === "TH-C" })) } }).dimensions.find((x) => x.id === "thumbnail");
+  assert.ok(fb.score <= 7);
 });
