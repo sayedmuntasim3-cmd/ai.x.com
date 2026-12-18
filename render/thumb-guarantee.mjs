@@ -48,7 +48,7 @@ export function chooseBest(list) {
   // the measured subject box (thumb-drift measureThumb) stands in where the hero step measured none.
   const score = (/** @type {any} */ t) => (t.source === "hero" ? 1000 : t.source === "film-frame" || t.source === "archive-picture" ? 100 : 0) + (Number(t.subjectPct) || Number(t.measured?.subjectPct) || 0) + Math.min(Number(t.capHeightPct) || 0, 18) + stake(t) + Math.min(Number(t.sourcePx) || 0, 2560) / 100;
   const best = [...list].sort((a, b) => score(b) - score(a) || a.id.localeCompare(b.id))[0];
-  const bits = [best.source === "hero" ? "a real picture of the subject" : best.source === "film-frame" ? "the film's own strongest frame" : "a plain film frame"];
+  const bits = [best.source === "hero" ? "a real picture of the subject" : best.source === "film-frame" ? "the film's own strongest frame" : best.source === "archive-picture" ? "words on an archive picture" : "a plain film frame"];
   if (best.subjectPct) bits.push(`subject ${best.subjectPct}% of the frame`);
   if (best.capHeightPct) bits.push(`letters ${best.capHeightPct}% tall`);
   if (best.words) bits.push(`words "${best.words}"`);
@@ -104,14 +104,31 @@ export async function guaranteeThumbnails(o) {
       Object.assign(r, await frameThumbnails({ film: o.film, timeline: o.timeline, run: o.run, out: tmp, font: o.font, ffmpeg, log, pictures }).catch(() => ({ thumbnails: [] })));
     }
     const usedFrames = new Set(kept.map((t) => String(t.frameFrom ?? "")).filter(Boolean));
+    /** @type {{ k: string, t: any }[]} */
+    const dupes = [];
     for (const k of [...missing]) {
       const t = r.thumbnails.find((/** @type {any} */ x) => x.id === `TH-${k}`);
       // One picture is never two variants: a frame another thumbnail already wears goes to the plain-frame pass below.
-      if (t && usedFrames.has(String(t.frameFrom))) continue;
+      if (t && usedFrames.has(String(t.frameFrom))) { if (!dupes.some((d) => d.k === k)) dupes.push({ k, t }); continue; }
       if (t) usedFrames.add(String(t.frameFrom));
       const from = join(tmp, `thumb-${k}.jpg`);
       if (t && existsSync(from) && isThumbFile(from)) { copyFileSync(from, join(o.out, `thumb-${k}.jpg`)); const pic = String(t.frameFrom ?? "").startsWith("picture:") ? pictures.find((/** @type {any} */ p) => String(t.frameFrom).slice(8) === String(p.title || basename(p.file)).slice(0, 80)) : null;
         fills.push({ id: `TH-${k}`, file: `thumb-${k}.jpg`, words: t.words, capHeightPct: t.capHeightPct, source: pic ? "archive-picture" : "film-frame", frameFrom: t.frameFrom, onTopicChecked: pic ? true : !unchecked, credit: pic ? { title: pic.title, page: pic.page, license: pic.license, creator: pic.creator } : undefined }); missing.splice(missing.indexOf(k), 1); }
+    }
+    // 18 Dec self-test: two good pictures for three variants, so the third went to a plain frame with NO words (cap 3).
+    // The same picture with different words is still a real words test (frameThumbnails reuses a frame for exactly this);
+    // it is used only when no other picture is left, and only when its words differ from every variant's.
+    for (const { k, t } of dupes) {
+      if (!missing.includes(k)) continue;
+      const words = String(t.words ?? "").trim();
+      if (!words || [...kept, ...fills].some((x) => String(x.words ?? "").trim().toUpperCase() === words.toUpperCase())) continue;
+      const from = join(tmp, `thumb-${k}.jpg`);
+      if (!existsSync(from) || !isThumbFile(from)) continue;
+      copyFileSync(from, join(o.out, `thumb-${k}.jpg`));
+      const pic = String(t.frameFrom ?? "").startsWith("picture:") ? pictures.find((/** @type {any} */ p) => String(t.frameFrom).slice(8) === String(p.title || basename(p.file)).slice(0, 80)) : null;
+      fills.push({ id: `TH-${k}`, file: `thumb-${k}.jpg`, words, capHeightPct: t.capHeightPct, source: pic ? "archive-picture" : "film-frame", frameFrom: t.frameFrom, sameImageAs: [...kept, ...fills].find((x) => String(x.frameFrom) === String(t.frameFrom))?.id, onTopicChecked: pic ? true : !unchecked, credit: pic ? { title: pic.title, page: pic.page, license: pic.license, creator: pic.creator } : undefined });
+      missing.splice(missing.indexOf(k), 1);
+      log(`thumbnail TH-${k}: same picture as another variant, new words "${words}" (no other picture left)`);
     }
   }
   if (missing.length) {

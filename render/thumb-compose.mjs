@@ -326,9 +326,15 @@ export async function composeHero(o) {
     narrowest = Math.min(narrowest, best);
   }
   const chrome = 2 * Number(THUMBNAIL_STYLE.hero?.marginPx ?? 22) + 2 * Number(THUMBNAIL_STYLE.hero?.plateWordPadPx ?? 18) + Number(THUMBNAIL_STYLE.hero?.plateBarPx ?? 12);
-  const crop = heroCrop({ pw, ph, subject: hero.subject, use: hero.use, minWords: { w: Math.ceil((Number.isFinite(narrowest) ? narrowest : 2.5) * minSize) + chrome + 2, h: Math.ceil(minSize * capRatio) + 2 * 22 + 2 * 18 + 2 } });
+  const minWords = { w: Math.ceil((Number.isFinite(narrowest) ? narrowest : 2.5) * minSize) + chrome + 2, h: Math.ceil(minSize * capRatio) + 2 * 22 + 2 * 18 + 2 };
+  const crop = heroCrop({ pw, ph, subject: hero.subject, use: hero.use, minWords });
   if (!crop) {
-    return { id: o.id, file: "", words: "", picture: String(o.picture.title ?? o.picture.file), problems: [`no 16:9 crop of this picture lets its subject fill >= 50 % and leaves room for the words (${heroFrom})`], plan: null };
+    // How near it came (18 Dec: every archive picture was refused with the same words and no numbers): the biggest subject
+    // share any crop reaches while leaving the words' strip, and the strip the words need.
+    const near = heroCrop({ pw, ph, subject: hero.subject, use: hero.use, minWords, minShare: 0 });
+    const sb = hero.subject;
+    const how = `subject box ${Math.round((sb.x1 - sb.x0) * 100)}x${Math.round((sb.y1 - sb.y0) * 100)} % of a ${pw}x${ph} picture; words need ${minWords.w}x${minWords.h} px; ${near ? `best with room for the words: subject ${near.share} %` : "no crop leaves room for the words at all"}`;
+    return { id: o.id, file: "", words: "", picture: String(o.picture.title ?? o.picture.file), problems: [`no 16:9 crop of this picture lets its subject fill >= 50 % and leaves room for the words (${heroFrom}; ${how})`], plan: null };
   }
   const k = W / crop.crop.w;
   const toFrame = (/** @type {number} */ fx, /** @type {number} */ fy) => ({ x: Math.round((fx * pw - crop.crop.x) * k), y: Math.round((fy * ph - crop.crop.y) * k) });

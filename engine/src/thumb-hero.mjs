@@ -99,7 +99,8 @@ export function emptySides(subject, W, H, pad = 24) {
  * The 16:9 crop of a picture that makes its subject the hero: the subject box fills 52-72 % of the frame, at least
  * 80 % of the subject stays in, and the subject is pushed to one side so a strip for the words is left. Searched
  * over sizes and positions; the crop never leaves the picture (nothing is padded or invented). Pure.
- * @param {{ pw: number, ph: number, subject: Box, use?: Box, W?: number, H?: number, minWords?: { w: number, h: number } }} o
+ * @param {{ pw: number, ph: number, subject: Box, use?: Box, W?: number, H?: number, minWords?: { w: number, h: number }, minShare?: number }} o
+ *   minShare: the least subject share (default 0.52); 0 only to measure how near a refused picture came
  *   subject and use in picture fractions; use is the usable part (a scan's border and label cut away)
  * @returns {{ crop: { x: number, y: number, w: number, h: number }, subject: Box, share: number, kept: number, sourcePx: number, side: (Box & { side: string }) | null } | null}
  */
@@ -124,7 +125,7 @@ export function heroCrop(o) {
       if (!(inBox.x1 > inBox.x0 && inBox.y1 > inBox.y0)) continue;
       const kept = boxArea(inBox) / sArea;
       const share = boxArea(inBox) / (cw * ch);
-      if (kept < 0.8 || share < 0.52 || share > 0.8) continue;
+      if (kept < 0.8 || share < (o.minShare ?? 0.52) || share > 0.8) continue;
       const k2 = W / cw;
       const f = { x0: (inBox.x0 - cx) * k2, y0: (inBox.y0 - cy) * k2, x1: (inBox.x1 - cx) * k2, y1: (inBox.y1 - cy) * k2 };
       const side = emptySides(f, W, H).find((b) => b.x1 - b.x0 >= need.w && b.y1 - b.y0 >= need.h) ?? null;
