@@ -1759,6 +1759,10 @@ export async function rerankRun(o) {
       // The identity of the very bytes that were looked at (rank.py hashes each downloaded thumbnail), so
       // the evidence record can name the picture, not only its URL. Null when it came from an older cache.
       s.pick.checksum = ans.images?.[c.id]?.sha256 ?? null;
+      // What the local eyes saw in this picture, asked with no subject (local-eyes.py KIND_PROMPT): carried to the timeline
+      // so the word match (engine/src/word-lower-thirds.mjs) reads the picture's content, not only its catalogue title.
+      const sawIt = (localEyes?.verdicts ?? []).find((/** @type {any} */ v) => v.id === c.id && v.ok !== false && v.kind);
+      if (sawIt) s.pick.seen = String(sawIt.kind).slice(0, 80);
       delete s.pick.rights; delete s.pick.mediaType; delete s.pick.layer;
       s.status = "found";
       s.review = textPicks.has(p.s) ? "text" : "eyes";

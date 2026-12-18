@@ -206,7 +206,8 @@ export function namedPlaceMaps(video, words, points, o = {}) {
 
 /**
  * C3's number: the share of picture shots whose own record shares a content word with the words under them.
- * The record is the picture's own text (its title, source title, chip), never the lower-third added for the word.
+ * The record is the picture's own text (its title, source title, chip, and what the local eyes saw in it, asked with no
+ * subject: `seen`), never the lower-third added for the word.
  * @param {any[]} video @param {{ start: number, end: number, text: string }[]} words
  * @returns {{ shots: number, matched: number, share: number, floor: number, ok: boolean, misses: { id: string, said: string, record: string }[] }}
  */
@@ -218,7 +219,7 @@ export function wordPictureMatch(video, words) {
   for (const shot of shots) {
     const i = video.indexOf(shot);
     const said = contentWords(under[i].map((w) => w.text).join(" "));
-    const record = contentWords([shot.sourceTitle, shot.chip, shot.brief].filter(Boolean).join(" "));
+    const record = contentWords([shot.sourceTitle, shot.seen, shot.chip, shot.brief].filter(Boolean).join(" "));
     // A plural is the same subject ("walkways" and "walkway"), so the trailing s is not a miss.
     const same = (/** @type {string} */ a, /** @type {string} */ b) => a === b || a.replace(/s$/, "") === b.replace(/s$/, "");
     const hit = record.some((w) => said.some((s) => same(w, s)));

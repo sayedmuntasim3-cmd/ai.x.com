@@ -73,3 +73,10 @@ test("namedPlaceMaps: a plain card that says a place gets its map; at most twice
   assert.equal(r.video[3].map, undefined, "the mechanism card keeps its drawing");
   assert.deepEqual(namedPlaceMaps(video, words, []).maps, []);
 });
+
+test("word match: what the local eyes saw in the picture counts as its record (test film 25)", () => {
+  const words = [{ start: 0, end: 0.5, text: "The" }, { start: 0.5, end: 1, text: "keepers" }, { start: 1, end: 1.6, text: "climbed" }];
+  const shot = { id: "SC0004-1", type: "clip", url: "u", start: 0, end: 2, sourceTitle: "Cape Elizabeth Light Station", chip: "", brief: "" };
+  assert.equal(wordPictureMatch([shot], words).matched, 0);
+  assert.equal(wordPictureMatch([{ ...shot, seen: "Lighthouse keeper climbing stairs" }], words).matched, 1);
+});
