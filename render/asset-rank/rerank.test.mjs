@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ARCHIVE_EDGE, offForArchive, pastWords, notFootage, realArchive, CANDIDATE_CAP, MIN_VIDEO_WIDTH, eyeSubject, kindWords, withThing, SCALE_PROMPTS, VIDEO_EDGE, beatAt, capCandidates, chooseSequence, cityPrompts, colourDistance, decisiveByText, drawFromEnv, hamming, historicEra, namesOtherCountry, offPrompts, placePrompts, planChapterSearches, refusal, scaleOf, scoreOf, sequenceBonus, shotPrompts, shotQueries, shotSearches, tagHits, textRank, worldQueries } from "./rerank.mjs";
+import { ARCHIVE_EDGE, saidWords, commonWords, tagHits as tagHitsSaid, offForArchive, pastWords, notFootage, realArchive, CANDIDATE_CAP, MIN_VIDEO_WIDTH, eyeSubject, kindWords, withThing, SCALE_PROMPTS, VIDEO_EDGE, beatAt, capCandidates, chooseSequence, cityPrompts, colourDistance, decisiveByText, drawFromEnv, hamming, historicEra, namesOtherCountry, offPrompts, placePrompts, planChapterSearches, refusal, scaleOf, scoreOf, sequenceBonus, shotPrompts, shotQueries, shotSearches, tagHits, textRank, worldQueries } from "./rerank.mjs";
 
 const INDIA = { country: "India", city: "Bengaluru", demonym: "Indian", currency: "rupees", era: "2010s–2020s" };
 
@@ -515,4 +515,14 @@ test("a real archive's engraving or scanned film is not off-world as a cartoon o
   const at = { pos: [0], off, place: [], quality: [1, 2], watermark: [3, 4], era: [5, 6] };
   assert.ok(scoreOf(sim, at, { kind: "image", historic: true }).offBy > 0);
   assert.ok(scoreOf(sim, { ...at, off: offForArchive(off) }, { kind: "image", historic: true }).offBy < 0);
+});
+
+test("said words: the line's own things count, the film's common word does not (test films 20-27)", () => {
+  const lines = ["Lighthouses guarded the coast.", "The first lighthouse stood at Alexandria.", "Sailors far out at sea could see its glow at night.", "Later lighthouses were built of brick and iron.", "Keepers lived lonely lives on rocks."];
+  const common = commonWords(lines);
+  assert.ok(common.has("lighthouse"));
+  const said = saidWords(lines[2], common);
+  assert.ok(said.includes("sailors") && !said.includes("lighthouse"));
+  assert.equal(tagHitsSaid("Sailors on deck at sea, 1890", said), 2);
+  assert.equal(tagHitsSaid("Cape Elizabeth Lighthouse", said), 0);
 });

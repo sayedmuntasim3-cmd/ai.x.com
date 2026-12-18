@@ -389,6 +389,28 @@ export function tagHits(title, queries) {
   return Math.min(3, n);
 }
 export const TAG_BONUS = 0.4;
+
+/**
+ * The words a shot says that its picture's own record could name: the content words of the sentence spoken over it, without the
+ * film's common words (those in a quarter or more of its shots, "lighthouse" in a lighthouse film), which every candidate shares.
+ * @param {string} sentence @param {Set<string>} common
+ */
+export function saidWords(sentence, common) {
+  return [...new Set(String(sentence ?? "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").split(" ").filter((w) => w.length > 2 && !UNFILMABLE.test(w) && !common.has(w.replace(/s$/, ""))))];
+}
+/** Words in a quarter or more of the shots' sentences (singular form). @param {string[]} sentences */
+export function commonWords(sentences) {
+  /** @type {Map<string, number>} */
+  const n = new Map();
+  for (const t of sentences) for (const w of new Set(String(t ?? "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").split(" ").filter((x) => x.length > 3).map((x) => x.replace(/s$/, "")))) n.set(w, (n.get(w) ?? 0) + 1);
+  return new Set([...n].filter(([, k]) => sentences.length >= 4 && k / sentences.length >= 0.25).map(([w]) => w));
+}
+/**
+ * A picture whose own record names a word said over it ("sailors", "keepers", "lamp") shows that line; the C3 word match
+ * (engine/src/word-lower-thirds.mjs) and the viewer read it the same way. Test films 20-27: 9-10 of 13 shots, because
+ * lines without the film's subject word got a generic picture of the subject. Per named word, two at most.
+ */
+export const SAID_BONUS = 0.8;
 /** A shot about a named thing: a relevant archive picture gains, generic stock loses (CLIP similarities sit near 0.15-0.35, so 10·relevance moves about 1.5). */
 export const ARCHIVE_NAMED_EDGE = 2;
 export const STOCK_NAMED_COST = 3;
@@ -1214,6 +1236,8 @@ export async function rerankRun(o) {
   // A film whose words tell of the past is a history film in every shot: its archives are asked, not only stock.
   const filmPast = pastWords(shots.map((/** @type {any} */ s) => `${s.sentence || s.heard || ""}`).join(" "));
   const historicOf = new Map(shots.map((/** @type {any} */ s) => [s, historicEra(beatAt(beats, s.start, s.end)?.era || world.era) || filmPast]));
+  const filmCommon = commonWords(shots.map((/** @type {any} */ s) => `${s.sentence || s.heard || ""}`));
+  const saidOf = new Map(shots.map((/** @type {any} */ s) => [s, saidWords(`${s.sentence || s.heard || ""}`, filmCommon)]));
   /** @type {Map<any, any[]>} */
   const candidatesOf = new Map();
   /** @param {any} s */
@@ -1411,8 +1435,9 @@ export async function rerankRun(o) {
       const aboutIt = !s.named || aboutNames(c, s.names ?? []);
       const why = (s.named && !aboutIt && stock ? "off-subject" : "") || refusal(c, score, world) || frameFault(ans.images?.[c.id]) || notFootage(c.title, s.queries ?? [s.query ?? ""], realArchive(c)) || strangerAsSubject(`${s.heard ?? ""} ${s.sentence ?? ""}`, c.title) || (otherEventOf(c.title, filmTopic) ? "another event" : "") || (bankTrusted(c, filmTopic) || recordTrusted(c, filmTopic) ? "" : topicGate(c, { topic: filmTopic, sentence: `${s.heard ?? ""} ${s.sentence ?? ""}`, queries: s.queries ?? [s.query ?? ""], names: s.names ?? [], film: filmText }));
       const tags = tagHits(c.title, s.queries ?? [s.query ?? ""]);
+      const said = Math.min(2, tagHits(`${c.title ?? ""} ${(c.tags ?? []).join?.(" ") ?? ""}`, saidOf.get(s) ?? []));
       const fit = fitAdjust(/** @type {any} */ (fitOf.get(s)), `${c.title ?? ""} ${(c.tags ?? []).join?.(" ") ?? ""}`);
-      const row = { c, total: (/** @type {any} */ (score)?.total ?? 0) + TAG_BONUS * tags + fit + goodBonus(memory, c, String(s.sentence ?? s.heard ?? "")) + (s.named ? (stock ? -STOCK_NAMED_COST : aboutIt ? ARCHIVE_NAMED_EDGE : 0) : historic && !stock && realArchive(c) ? ARCHIVE_EDGE : 0), score: { .../** @type {any} */ (score), tags, fit, stage: fitOf.get(s)?.stage ?? null }, phash: ans.images[c.id]?.phash, col: ans.images[c.id]?.col ?? null, scale: scaleOf(sim, atOf.get(s).scale), era: /** @type {any} */ (score)?.era };
+      const row = { c, total: (/** @type {any} */ (score)?.total ?? 0) + TAG_BONUS * tags + SAID_BONUS * said + fit + goodBonus(memory, c, String(s.sentence ?? s.heard ?? "")) + (s.named ? (stock ? -STOCK_NAMED_COST : aboutIt ? ARCHIVE_NAMED_EDGE : 0) : historic && !stock && realArchive(c) ? ARCHIVE_EDGE : 0), score: { .../** @type {any} */ (score), tags, fit, stage: fitOf.get(s)?.stage ?? null }, phash: ans.images[c.id]?.phash, col: ans.images[c.id]?.col ?? null, scale: scaleOf(sim, atOf.get(s).scale), era: /** @type {any} */ (score)?.era };
       if (why === "off-world") { const k = /** @type {any} */ (score)?.offWhy || "?"; offWinners[k] = (offWinners[k] ?? 0) + 1; }
       if (why) { refused[why] = (refused[why] ?? 0) + 1; if ((why === "off-world" || why.startsWith("frame:")) && score) lastResort.push(row); continue; }
       ranked.push(row);
