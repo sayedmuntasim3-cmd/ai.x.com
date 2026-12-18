@@ -74,3 +74,8 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
   (round 1 changed 2 shots, round 2 1), the exact case that lost the timing before. Other dims on this run (not BOSS 12's): title 10,
   hook 8.6, retention 7.5, script 8, pictures 3.9, animation 2.1, motion 8.9, grade 8, sound 9.3, safety 9, packaging 8, thumbnail not
   measured; average 7.8. Gate: draft; its blocks are pictures (relevance 31 %, samePicture, unfilled), card laws, and LRA 1.5 (BOSS 11 W2 fix not on main yet).
+- BOSS 12: PR #510 merged (8732f105) after #507; the conflict with BOSS 11's card laws was resolved by keeping both (applyLandNumbers, then card laws).
+  CI on the PR: platform, engine, Workers Builds green; the preview landing page opened in a browser (200, switch present, 0 page errors).
+  On main, "Workers Builds" failed for 8732f105, although its tree is identical to ed5b6c4e, whose preview build passed, and no worker/public
+  file changed: a Cloudflare-side build failure (the log is only on the dashboard). Production still answers 200 (/ and /api/health).
+  It will rebuild on the next push to main. Owner: if it stays red, open the Cloudflare build d27d13b6 in the dashboard.
