@@ -133,6 +133,25 @@ export function harvestProvider(inner, o = {}) {
     return ready;
   }
 
+  /** @type {Map<string, Set<string>>} */
+  const common = new Map();
+  /** Stems held by a quarter or more of a pool of at least 20 records, measured once the harvest is in. @param {string} kind */
+  const commonStems = (kind) => {
+    const known = common.get(kind);
+    if (known) return known;
+    const recs = [...(pool.get(kind)?.values() ?? [])];
+    /** @type {Set<string>} */
+    const out = new Set();
+    if (recs.length >= 20) {
+      /** @type {Map<string, number>} */
+      const n = new Map();
+      for (const { hay } of recs) for (const w of new Set(keyTerms(hay).map(stem5))) n.set(w, (n.get(w) ?? 0) + 1);
+      for (const [w, k] of n) if (k / recs.length >= 0.25) out.add(w);
+    }
+    common.set(kind, out);
+    return out;
+  };
+
   return {
     id: inner.id, layer: inner.layer, kinds: inner.kinds, cacheTtlSeconds: inner.cacheTtlSeconds,
     // The shots' lookups are memory reads: no limiter slot, no wait, never "skipped".
@@ -151,10 +170,15 @@ export function harvestProvider(inner, o = {}) {
       if (!ready) return inner.search(query, kind, signal); // never started: behave as the inner provider
       const stems = keyTerms(query).map(stem5);
       const need = stems.length >= 3 ? 2 : 1;
+      // The film's own subject is in nearly every record of its pool ("lighthouse"), so "lighthouse keepers" was answered
+      // by any lighthouse and the keepers were never searched for (test film 23, 18 Dec: keeper lines showed generic
+      // towers). A query's words that most of the pool holds do not count alone: at least one of its rarer words must be
+      // in the record, else the pool has no answer and the capped live search asks the archive itself.
+      const rare = stems.filter((x) => !commonStems(kind).has(x));
       const scored = [];
       for (const { c, hay } of pool.get(kind)?.values() ?? []) {
         const s = fit(hay, stems);
-        if (s >= need) scored.push({ c, s });
+        if (s >= need && (!rare.length || rare.length === stems.length || fit(hay, rare) >= 1)) scored.push({ c, s });
       }
       scored.sort((a, b) => b.s - a.s);
       stats.answered += 1;
@@ -190,10 +214,12 @@ export function startHarvest(archives, o) {
   // LoC's gate (one call every 5 s) and the shared Commons host take fewer questions than the rest.
   const planFor = (/** @type {string} */ id) => (id === "loc" ? plan.slice(0, 24) : id === "engineering-archives" ? plan.slice(0, 40) : plan);
   const budgetMs = Math.max(20_000, Number(env.ZUPONA_HARVEST_MS) || 150_000);
+  // open-archives answers fast (311 records in 136 s, test film 20) and holds the shot's own things (keepers, lamps), so it
+  // takes more live questions now that a pool of the subject alone no longer answers them.
   for (let i = 0; i < archives.length; i += 1) {
     const p = archives[i];
     if (!slowIds.has(p.id)) continue;
-    const h = harvestProvider(p, { budgetMs, liveFallbacks: p.id === "loc" ? 0 : 6, concurrency: p.id === "open-archives" ? 6 : p.id === "engineering-archives" ? 2 : p.id === "internet-archive" ? 2 : 4, gapMs: p.id === "internet-archive" ? 1500 : p.id === "engineering-archives" ? 700 : undefined });
+    const h = harvestProvider(p, { budgetMs, liveFallbacks: p.id === "loc" ? 0 : p.id === "open-archives" ? 12 : 6, concurrency: p.id === "open-archives" ? 6 : p.id === "engineering-archives" ? 2 : p.id === "internet-archive" ? 2 : 4, gapMs: p.id === "internet-archive" ? 1500 : p.id === "engineering-archives" ? 700 : undefined });
     archives[i] = h;
     harvesters.push(h);
   }

@@ -57,3 +57,18 @@ test("engineering recipes: HAER on LoC and Commons, split from the general fan-o
   assert.equal(GENERAL_RECIPES.length + ENGINEERING_RECIPES.length, RECIPES.length);
   assert.ok(GENERAL_RECIPES.every((r) => r.group !== "engineering"));
 });
+
+test("harvest: the film's own subject alone does not answer a query; its rarer word must be in the record (test film 23)", async () => {
+  const pool = Array.from({ length: 24 }, (_, i) => ({ id: `t${i}`, title: `Lighthouse on the coast ${i}`, creator: "A" }));
+  pool.push({ id: "k1", title: "Lighthouse keeper trimming the lamp wick", creator: "B" });
+  const calls = [];
+  const inner = { ...fake(calls), async search(q) { calls.push(q); return q === "harvest" ? pool : [{ id: `live:${q}`, title: `${q} photograph` }]; } };
+  const h = harvestProvider(inner, { gapMs: 0, sleep: async () => {}, liveFallbacks: 2 });
+  await h.start(["harvest"]);
+  const keepers = await h.search("lighthouse keepers", "image", AbortSignal.timeout(1000));
+  assert.deepEqual(keepers.map((c) => c.id), ["k1"], "only the record that names the keepers answers");
+  const towers = await h.search("brick iron towers lighthouse", "image", AbortSignal.timeout(1000));
+  assert.equal(towers[0].id, "live:brick iron towers lighthouse", "no record holds the rarer words: the archive itself is asked");
+  const plain = await h.search("lighthouse", "image", AbortSignal.timeout(1000));
+  assert.ok(plain.length > 20, "a query of the subject alone is still answered by the pool");
+});
