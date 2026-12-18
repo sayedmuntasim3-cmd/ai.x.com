@@ -581,6 +581,17 @@ export function eyeSubject(s, film = "") {
   return other ? eyeKind(other) : eyeKind(queries[0] ?? "");
 }
 
+/**
+ * A short subject (one or two words: "night", "ships") with the film's own thing in front ("lighthouse night"), unless it
+ * already names it; a longer phrase ("collapsed steel walkway") stands as it is. Pure.
+ * @param {string} subject @param {string} [thing]
+ */
+export function withThing(subject, thing = "") {
+  const t = String(thing ?? "").trim().toLowerCase(), s = String(subject ?? "").trim();
+  if (!t || !s || s.toLowerCase().includes(t) || s.split(/\s+/).length > 2) return s;
+  return `${t} ${s}`;
+}
+
 /** Refusals that say nothing against what a picture shows, only against its shape on screen. */
 const SHAPE_ONLY = new Set(["too small", "not landscape", "size unknown"]);
 
@@ -1408,7 +1419,10 @@ export async function rerankRun(o) {
       // 500M model answered No to 16 of 19 real pictures ("Does this image show: Sailors far out at sea could see its glow
       // at night...?"). The shot's own search subject, as a kind (eyeKind), is what the picture was searched for.
       // A beat visual that is only a name ("Alexandria") is no kind either (test film 7, 17 Dec: still asked "Alexandria").
-      return (visual && kindWords(visual) ? visual : "") || eyeSubject(s, filmThing) || visual || line;
+      // A one- or two-word beat visual ("night", "ships") is a mood, not a thing: the film's thing travels with it, as in
+      // eyeSubject (test film 10, 18 Dec: still asked "night" and refused real lighthouses, because the beat said "night").
+      if (visual && kindWords(visual)) return withThing(visual, filmThing);
+      return eyeSubject(s, filmThing) || visual || line;
     };
     try {
       localEyes = await eyesGate(plan, {

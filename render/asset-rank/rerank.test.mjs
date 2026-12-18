@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CANDIDATE_CAP, MIN_VIDEO_WIDTH, eyeSubject, kindWords, SCALE_PROMPTS, VIDEO_EDGE, beatAt, capCandidates, chooseSequence, cityPrompts, colourDistance, decisiveByText, hamming, historicEra, namesOtherCountry, offPrompts, placePrompts, planChapterSearches, refusal, scaleOf, scoreOf, sequenceBonus, shotPrompts, shotQueries, shotSearches, tagHits, textRank, worldQueries } from "./rerank.mjs";
+import { CANDIDATE_CAP, MIN_VIDEO_WIDTH, eyeSubject, kindWords, withThing, SCALE_PROMPTS, VIDEO_EDGE, beatAt, capCandidates, chooseSequence, cityPrompts, colourDistance, decisiveByText, hamming, historicEra, namesOtherCountry, offPrompts, placePrompts, planChapterSearches, refusal, scaleOf, scoreOf, sequenceBonus, shotPrompts, shotQueries, shotSearches, tagHits, textRank, worldQueries } from "./rerank.mjs";
 
 const INDIA = { country: "India", city: "Bengaluru", demonym: "Indian", currency: "rupees", era: "2010s–2020s" };
 
@@ -456,6 +456,9 @@ test("the eyes are asked a kind, never a bare name (test film 6: asked \"alexand
   assert.equal(eyeSubject({ query: "night", queries: ["night"], names: ["lighthouse"] }), "lighthouse night", "a one-word mood travels with the film's subject");
   assert.equal(eyeSubject({ query: "night", queries: ["night"], names: [] }, "lighthouse"), "lighthouse night", "a shot with no name of its own takes the film's thing (test film 9)");
   assert.equal(eyeSubject({ query: "night", queries: ["night"], names: ["dam"] }, "lighthouse"), "dam night", "the shot's own name wins over the film's");
+  assert.equal(withThing("night", "lighthouse"), "lighthouse night");
+  assert.equal(withThing("lighthouse keepers", "lighthouse"), "lighthouse keepers");
+  assert.equal(withThing("collapsed steel walkway", "bridge"), "collapsed steel walkway");
   assert.equal(eyeSubject({ query: "lighthouse keepers", names: ["lighthouse"] }), "lighthouse keepers");
   assert.equal(eyeSubject({ query: "Fresnel lens", queries: ["Fresnel lens"] }), "lens");
   assert.equal(eyeSubject({ query: "Hoover Dam" }), "dam");
