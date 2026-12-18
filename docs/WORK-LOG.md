@@ -25,3 +25,4 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
   the step), and **Groq vision's 3-picture limit** (batches of 4+ skip Groq without a wasted 400 call).
 - Proof: tests pass (eyes, vision-pool, full `npm test`); real long-film proof pending.
 - Not taken (other team): #477 re-make teaser bug (606.9 s vs 596.6 s), #478 motion/sound.
+- 2026-12-18 W3 (claude/b11-gate): night beam flash is not glitch/flicker, archive stills judged against archive grade, cards capped at 7 words, card runs/template repeats broken by held picture; picture relevance 25% + samePicture bank repeats belong to the pictures owner; open: unfilled/2 s black/logo need W1 report.
