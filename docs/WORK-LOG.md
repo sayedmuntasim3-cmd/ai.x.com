@@ -46,3 +46,8 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
   (`bankLicenceSafe`) gates `bankFillList` and the bank provider, and SA / ND / NC are refused. The `cc-by` / `us-gov-pd` ids that scored
   "unrecognized" in the Jeddah scorecard were already fixed by 1ababf18 (same day).
 - Not touched: eyes, matcher, query wording, providers (other teams).
+- Real run after PR #502 (Golden Gate, run 50336211212, job 155276579450): archive searches **0 skipped** on every archive (before: IA 394, LoC 396,
+  open-archives 363 skipped); search phase **751 s** (before 1735 s); Candidates **110,551 found / 29,440 kept for the eyes** (before 96,374 / 19,191).
+  Harvest was thin on the CI runner: IA 26 asked (8 failed, breaker closed), LoC 12 asked (10 failed: LoC throttles), open-archives only 15 asked in 146 s
+  (~10 s a call), engineering-archives 40 asked / 8 found. Left: wikimedia (2009 s lane time, 60/min) and pixabay (1059 skipped, stock) now set the pace;
+  IA/LoC failures from the runner need a gentler pace or a retry; open-archives fans out ~35 sources per question (slow) — trim to the fast ones.
