@@ -68,7 +68,8 @@ concurrency:
 jobs:
   film:
     runs-on: ubuntu-latest
-    timeout-minutes: 340
+    # GitHub's ceiling for one job is 360 minutes; a 1-hour voice needs about 270 of them.
+    timeout-minutes: 355
     outputs:
       args: ${{ steps.prepare.outputs.args }}
       # How many runners render the picture: from the film's own length (a 40-minute film gets 16).
@@ -190,6 +191,14 @@ jobs:
             exit 0
           fi
           node render/voice-runner.mjs fetch --out "in.$EXT" 2>&1 | tee step.log && test "${PIPESTATUS[0]}" = 0
+      - name: How long the recording is (the long steps get time in proportion, 1 minute to 1 hour)
+        id: voicelen
+        timeout-minutes: 5
+        run: |
+          # A 10-minute voice took 23 minutes to listen to and 17 to choose pictures for (run 49814109695), so a fixed
+          # 60-minute picture budget stopped any film past about 30 minutes. Each long step now gets time for its length.
+          seconds=$(ffprobe -v error -show_entries format=duration -of default=nw=1:nk=1 "in.$EXT" 2>/dev/null || echo 0)
+          node -e 'const m=(Number(process.argv[1])||0)/60;const c=(v,a,b)=>Math.min(b,Math.max(a,Math.ceil(v)));console.log(`listen_minutes=${c(30+3*m,200,300)}`);console.log(`pictures_minutes=${c(20+2.5*m,60,200)}`);console.log(`voice_minutes=${m.toFixed(1)}`)' "$seconds" | tee -a "$GITHUB_OUTPUT"
       - name: Re-make from the saved edit pack (only the swapped shots change)
         timeout-minutes: 120
         if: inputs.kind == 'narration' && inputs.swaps != ''
@@ -232,7 +241,7 @@ jobs:
           restore-keys: |
             voice-ckpt-${{ inputs.voice_id }}-
       - name: Listen, write down every word, understand, master, find pictures
-        timeout-minutes: 200
+        timeout-minutes: ${{ fromJSON(steps.voicelen.outputs.listen_minutes || '200') }}
         if: inputs.swaps == ''
         env:
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
@@ -316,7 +325,7 @@ jobs:
             asset-rank-v1
             asset-rank-
       - name: Look at the pictures (OpenCLIP chooses on-topic, in the film's world)
-        timeout-minutes: 60
+        timeout-minutes: ${{ fromJSON(steps.voicelen.outputs.pictures_minutes || '60') }}
         # A re-make keeps every picture the person did not swap: the eyes never re-pick them.
         if: inputs.kind == 'narration' && inputs.swaps == ''
         env:

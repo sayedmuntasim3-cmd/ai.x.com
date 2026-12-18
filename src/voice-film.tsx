@@ -17,21 +17,21 @@ import { DeliveryNote, UploadPack } from "./upload-pack";
  * The words of the recording are the script; nothing in them is changed.
  */
 
-const KEY_STORE = "zupona:studio-key";
+export const KEY_STORE = "zupona:studio-key";
 const VOICE_STORE = "zupona:voice-films";
 const eyebrow = "text-[12px] font-semibold uppercase tracking-[0.16em] text-brand-ink";
 
 type Progress = { at: string; stage: string; ok: boolean; message: { en: string; bn: string } };
 type VoiceView = { id: string; status: string; progress: Progress[]; createdAt?: string; topic?: string; fileName?: string; film?: { bytes: number; seconds: number | null } | null; draft?: boolean; blocks?: { code: string; en: string; bn: string }[]; download?: string; extras?: Record<string, string>; delivery?: unknown; listen?: string; run?: { runUrl?: string } | null; kind?: string; report?: { ayat?: { ref: string }[] } | null };
 
-function readStore(key: string) {
+export function readStore(key: string) {
   try {
     return window.localStorage.getItem(key) ?? "";
   } catch {
     return "";
   }
 }
-function writeStore(key: string, value: string) {
+export function writeStore(key: string, value: string) {
   try {
     if (value) window.localStorage.setItem(key, value);
     else window.localStorage.removeItem(key);
@@ -175,7 +175,7 @@ function whyStopped(film: VoiceView) {
   return (bad ?? film.progress.at(-1))?.message.en ?? "The film machine stopped without saying why.";
 }
 
-const KEY_WRONG = "That studio key is not right. Check it and try again.";
+export const KEY_WRONG = "That studio key is not right. Check it and try again.";
 
 /** What the studio key is, asked once, in plain words. */
 export function KeyDialog({ open, error, onSubmit, onCancel }: { open: boolean; error: string; onSubmit: (key: string) => void; onCancel: () => void }) {

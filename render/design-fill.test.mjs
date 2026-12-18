@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { designFor, designFill, isPlainCard } from "./design-fill.mjs";
+import { designFor, designFill, drawingSubject, isPlainCard } from "./design-fill.mjs";
 
 test("two years become a timeline, one date a date stamp, a stated number a callout, a cited report a document; nothing else is invented", () => {
   assert.equal(designFor("In 1980 the hotel opens, and in 1981 a tea dance fills the atrium.")?.template, "timeline");
@@ -49,4 +49,16 @@ test("W9: the plan's designed mechanism cards are the explanation: the repeat ca
   assert.deepEqual(t.demoted.map((d) => d.id), ["F0", "F2"], "F0 is 30 s from the designed card; F1 is the second use; F2 is over the cap");
   assert.deepEqual(t.kept, { designed: 1, fill: 1 });
   assert.ok(isFillMechanism({ designFill: true }) && isFillMechanism({ mechFill: true }) && isFillMechanism({ varied: "graphic" }) && !isFillMechanism({ graphic: {} }));
+});
+
+test("drawingSubject: with no topic typed, the narration says what the film is about; a tower film gets its tower drawings", () => {
+  const tower = "The tower rises. Engineers knew the tower would sway. No tower this tall had stood in the desert.";
+  assert.equal(drawingSubject(null, tower), "tower");
+  assert.equal(drawingSubject(null, "One tower. A bridge."), "", "one mention is not a subject");
+  assert.match(drawingSubject(null, `${tower} It collapsed. The collapse was a disaster. Collapse again.`), /collapse/);
+  assert.match(drawingSubject({ entities: ["Jeddah Tower"] }, ""), /Jeddah Tower/);
+  const card = { id: "c", type: "card", text: "x", start: 0, end: 4, filmTopic: drawingSubject(null, tower) };
+  const r = designFill([card], { captions: [{ start: 0, end: 4, text: "The higher it rises, the harder the wind pushes it sideways." }] });
+  assert.equal(r.designed.length, 1);
+  assert.equal(/** @type {any} */ (card).graphic.preset, "tower-wind-sway");
 });

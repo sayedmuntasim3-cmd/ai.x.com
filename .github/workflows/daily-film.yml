@@ -36,7 +36,7 @@ on:
         description: "Topic id from worker/daily-film.mjs (set by the Worker)"
         default: ""
       narrator:
-        description: "The voice: zupona-narrator-1 (default) or zupona-narrator-f1 (the studio's own female narrator). Empty uses the repository variable ZUPONA_NARRATOR, then the default."
+        description: "The voice: zupona-narrator-2 (default, young male), zupona-narrator-1 (older male), zupona-narrator-3 (cinematic male) or zupona-narrator-f1 (the studio's own female narrator). Empty uses the repository variable ZUPONA_NARRATOR, then the default."
         default: ""
 
 run-name: "Daily film ${{ inputs.topic_id || 'start' }}"

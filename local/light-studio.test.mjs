@@ -208,5 +208,5 @@ test("a card may pick the studio's own female narrator; an unknown narrator is r
   assert.equal(checkCard(card).ok, true);
   const bad = checkCard({ ...card, narrator: "someone-else" });
   assert.equal(bad.ok, false);
-  assert.match(bad.errors.join(" "), /narrator must be one of zupona-narrator-1, zupona-narrator-f1/);
+  assert.match(bad.errors.join(" "), /narrator must be one of zupona-narrator-1, zupona-narrator-f1, zupona-narrator-2/);
 });

@@ -1,0 +1,405 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { CheckIcon, DownloadIcon, FilmIcon, PauseIcon, PlayIcon, UserIcon, WaveformIcon } from "./icons";
+import { KEY_STORE, KEY_WRONG, KeyDialog, readStore, writeStore } from "./voice-film";
+import { fill, t, useLang } from "./i18n";
+
+/**
+ * Text → Voice (the landing page's third mode, 18 Dec 2026): paste a script, pick the studio's Female or Male
+ * narrator, press one button, get the voice as an MP3. The studio makes it on a free GitHub machine with the
+ * same narrator the films use (worker/tts-api.mjs, .github/workflows/narrate-text.yml). Behind the studio key,
+ * asked once, like the voiceover films. "Make the film from this voice" hands the MP3 to Voiceover mode.
+ */
+
+const TEXT_STORE = "zupona:tts-text";
+const NARRATOR_STORE = "zupona:tts-narrator";
+const JOB_STORE = "zupona:tts-job";
+const MAX_WORDS = 6000;
+const WORDS_PER_SECOND = 2.4;
+const NARRATORS = [
+  { id: "zupona-narrator-f1", label: "tts.female", hint: "tts.femaleHint", preview: "/voices/narrator-f1.mp3" },
+  { id: "zupona-narrator-3", label: "tts.male", hint: "tts.maleHint", preview: "/voices/narrator-3.mp3" },
+] as const;
+
+type Job = { id: string; status: "queued" | "running" | "done" | "failed"; seconds: number | null; message: { en: string; bn: string }; estimateSeconds: number; createdAt: string };
+export type TtsVoice = { name: string; size: number; seconds: number; url: string; source: "upload" };
+
+const eyebrowStep = "grid size-6 shrink-0 place-items-center rounded-full bg-brand/10 text-[12px] font-semibold text-brand-ink";
+
+function store(key: string, value?: string) {
+  try {
+    if (value === undefined) return window.localStorage.getItem(key) ?? "";
+    if (value) window.localStorage.setItem(key, value);
+    else window.localStorage.removeItem(key);
+  } catch {
+    /* private window: nothing is remembered */
+  }
+  return "";
+}
+
+const wordCount = (text: string) => text.split(/\s+/).filter(Boolean).length;
+
+/** "3 min", "1 h 05 min" for a read of this many seconds. */
+function minutesText(seconds: number, lang: "en" | "bn") {
+  if (seconds < 45) return t("tts.lessThanMinute", lang);
+  const m = Math.max(1, Math.round(seconds / 60));
+  return fill(t("tts.about", lang), { m });
+}
+
+/** The machine needs about 3 minutes to start, then reads at roughly 4 to 10 times real time. */
+function waitRange(seconds: number) {
+  const lo = Math.max(2, Math.round(2.5 + seconds / 60 / 10));
+  const hi = Math.max(lo + 2, Math.round(4 + seconds / 60 / 3));
+  return `${lo}–${hi} min`;
+}
+
+const clock = (ms: number) => {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+};
+
+export function TextVoicePanel({ onUseVoice }: { onUseVoice: (v: TtsVoice) => void }) {
+  const lang = useLang();
+  const [text, setText] = useState("");
+  const [narrator, setNarrator] = useState<string>(NARRATORS[0].id);
+  const [job, setJob] = useState<Job | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [audioUrl, setAudioUrl] = useState("");
+  const [previewing, setPreviewing] = useState("");
+  const [now, setNow] = useState(() => Date.now());
+  const [dialog, setDialog] = useState({ open: false, error: "" });
+  const resolver = useRef<((k: string) => void) | null>(null);
+  const previewRef = useRef<HTMLAudioElement | null>(null);
+  const blobRef = useRef<Blob | null>(null);
+
+  // What was typed and chosen is kept on this device (a convenience only; the page works without it).
+  useEffect(() => {
+    setText(store(TEXT_STORE).slice(0, 60000));
+    const n = store(NARRATOR_STORE);
+    if (NARRATORS.some((x) => x.id === n)) setNarrator(n);
+  }, []);
+  useEffect(() => {
+    store(TEXT_STORE, text);
+  }, [text]);
+  useEffect(() => {
+    store(NARRATOR_STORE, narrator);
+  }, [narrator]);
+  useEffect(
+    () => () => {
+      previewRef.current?.pause();
+    },
+    [],
+  );
+
+  const askKey = (err = "") =>
+    new Promise<string>((resolve) => {
+      resolver.current = resolve;
+      setDialog({ open: true, error: err });
+    });
+  const answer = (k: string) => {
+    setDialog({ open: false, error: "" });
+    resolver.current?.(k);
+    resolver.current = null;
+  };
+  /** Runs a request with the saved studio key; asks for it when missing or wrong (401). */
+  const withKey = useCallback(async (run: (key: string) => Promise<Response>) => {
+    let k = readStore(KEY_STORE);
+    let err = "";
+    for (let i = 0; i < 3; i += 1) {
+      if (!k) {
+        k = await askKey(err);
+        if (!k) return null;
+      }
+      const res = await run(k);
+      if (res.status !== 401) {
+        writeStore(KEY_STORE, k);
+        return res;
+      }
+      writeStore(KEY_STORE, "");
+      k = "";
+      err = KEY_WRONG;
+    }
+    return null;
+  }, []);
+
+  const words = wordCount(text);
+  const seconds = words / WORDS_PER_SECOND;
+  const tooLong = words > MAX_WORDS;
+  const active = job && (job.status === "queued" || job.status === "running");
+
+  // Follow a voice that is being made (also after a reload: the id is kept on this device).
+  useEffect(() => {
+    const saved = store(JOB_STORE);
+    if (saved && !job && readStore(KEY_STORE)) setJob({ id: saved, status: "queued", seconds: null, message: { en: "", bn: "" }, estimateSeconds: 0, createdAt: new Date().toISOString() });
+  }, []);
+  useEffect(() => {
+    if (!job || job.status === "failed" || (job.status === "done" && audioUrl)) return;
+    let stop = false;
+    const tick = async () => {
+      try {
+        const key = readStore(KEY_STORE);
+        if (!key) return;
+        const res = await fetch(`/api/tts/${job.id}`, { cache: "no-store", headers: { authorization: `Bearer ${key}` } });
+        if (stop) return;
+        if (res.status === 404) {
+          store(JOB_STORE, "");
+          setJob(null);
+          return;
+        }
+        if (!res.ok) return;
+        const next = (await res.json()) as Job;
+        if (next.status === "done") {
+          const audio = await fetch(`/api/tts/${job.id}/audio`, { headers: { authorization: `Bearer ${key}` } });
+          if (!audio.ok || stop) return;
+          const blob = await audio.blob();
+          if (stop) return;
+          blobRef.current = blob;
+          setAudioUrl(URL.createObjectURL(blob));
+        }
+        setJob(next);
+        if (next.status === "failed") store(JOB_STORE, "");
+      } catch {
+        /* a dropped connection: the next tick tries again */
+      }
+    };
+    void tick();
+    const timer = window.setInterval(() => {
+      setNow(Date.now());
+      void tick();
+    }, 4000);
+    const clockTimer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => {
+      stop = true;
+      window.clearInterval(timer);
+      window.clearInterval(clockTimer);
+    };
+  }, [job?.id, job?.status, audioUrl]);
+  useEffect(() => () => void (audioUrl && URL.revokeObjectURL(audioUrl)), [audioUrl]);
+
+  const reset = () => {
+    store(JOB_STORE, "");
+    setJob(null);
+    setAudioUrl("");
+    blobRef.current = null;
+    setError("");
+  };
+
+  const make = async () => {
+    setError("");
+    if (!words) {
+      setError(t("tts.noText", lang));
+      return;
+    }
+    if (tooLong) return;
+    previewRef.current?.pause();
+    setPreviewing("");
+    setBusy(true);
+    try {
+      const res = await withKey((k) => fetch("/api/tts", { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${k}` }, body: JSON.stringify({ text, narrator }) }));
+      if (!res) return;
+      const data = (await res.json().catch(() => null)) as (Job & { error?: string; message?: { en: string; bn: string } }) | null;
+      if (!data || !res.ok) {
+        setError(data?.message?.[lang] ?? data?.error ?? t("tts.offline", lang));
+        return;
+      }
+      store(JOB_STORE, data.id);
+      setAudioUrl("");
+      setJob(data);
+    } catch {
+      setError(t("tts.offline", lang));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const togglePreview = (id: string, src: string) => {
+    if (previewing === id) {
+      previewRef.current?.pause();
+      setPreviewing("");
+      return;
+    }
+    previewRef.current?.pause();
+    const a = new Audio(src);
+    a.onended = () => setPreviewing("");
+    a.onerror = () => setPreviewing("");
+    previewRef.current = a;
+    setPreviewing(id);
+    a.play().catch(() => setPreviewing(""));
+  };
+
+  const fileName = () => {
+    const slug = text.trim().split(/\s+/).slice(0, 5).join("-").toLowerCase().replace(/[^a-z0-9-]+/g, "").replace(/-+/g, "-").replace(/^-|-$/g, "");
+    return `${slug || "zupona-voice"}.mp3`;
+  };
+
+  const useForFilm = () => {
+    const blob = blobRef.current;
+    if (!blob || !job) return;
+    onUseVoice({ name: fileName(), size: blob.size, seconds: job.seconds ?? Math.round(seconds), url: URL.createObjectURL(blob), source: "upload" });
+  };
+
+  const startedAt = job ? Date.parse(job.createdAt) : NaN;
+  const showResult = job && !active && job.status !== "failed" && audioUrl;
+  const showFailed = job && job.status === "failed";
+
+  return (
+    <div id="panel-tts">
+      <KeyDialog open={dialog.open} error={dialog.error} onSubmit={answer} onCancel={() => answer("")} />
+
+      {/* 1. The script */}
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <label htmlFor="tts-text" className="flex items-center gap-2 text-[17px] font-medium text-ink">
+          <span aria-hidden="true" className={eyebrowStep}>1</span>
+          {t("tts.script", lang)}
+        </label>
+        <span className={`text-[13px] tabular-nums ${tooLong ? "font-medium text-[#c2410c]" : "text-muted"}`} aria-live="polite">
+          {words.toLocaleString()} {t("tts.words", lang)}
+          {words > 0 && <> · {minutesText(seconds, lang)}</>}
+        </span>
+      </div>
+      <div className="mt-3 rounded-2xl border border-line-strong bg-canvas/50 transition focus-within:border-brand focus-within:ring-4 focus-within:ring-brand/15">
+        <textarea
+          id="tts-text"
+          value={text}
+          rows={8}
+          disabled={!!active}
+          onChange={(e) => {
+            setText(e.target.value);
+            if (error) setError("");
+          }}
+          placeholder={t("tts.placeholder", lang)}
+          className="block max-h-[420px] min-h-[200px] w-full resize-y bg-transparent px-4 py-3.5 text-[16px] leading-relaxed text-ink outline-none placeholder:text-muted disabled:opacity-60 sm:min-h-[240px]"
+        />
+      </div>
+
+      {/* 2. The voice */}
+      <p id="tts-voice-label" className="mt-5 flex items-center gap-2 text-[17px] font-medium text-ink sm:mt-6">
+        <span aria-hidden="true" className={eyebrowStep}>2</span>
+        {t("tts.voice", lang)}
+      </p>
+      <div role="radiogroup" aria-labelledby="tts-voice-label" className="mt-3 grid grid-cols-2 gap-3">
+        {NARRATORS.map((n) => {
+          const on = narrator === n.id;
+          const playing = previewing === n.id;
+          return (
+            <div
+              key={n.id}
+              className={`relative flex flex-col rounded-2xl border p-3 transition sm:p-4 ${on ? "border-brand bg-brand/5 ring-4 ring-brand/15" : "border-line-strong bg-canvas/50 hover:border-ink/40"}`}
+            >
+              <button
+                type="button"
+                role="radio"
+                aria-checked={on}
+                disabled={!!active}
+                onClick={() => setNarrator(n.id)}
+                className="flex flex-1 items-start gap-2.5 rounded-xl text-left outline-none focus-visible:ring-4 focus-visible:ring-brand/25 disabled:cursor-default"
+              >
+                <span className={`mt-0.5 grid size-9 shrink-0 place-items-center rounded-full ${on ? "bg-brand-gradient text-white shadow-cta" : "bg-sunken text-muted"}`}>
+                  {on ? <CheckIcon size={18} /> : <UserIcon size={18} />}
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-[16px] font-semibold text-ink">{t(n.label, lang)}</span>
+                  <span className="mt-0.5 block text-[13px] leading-snug text-muted">{t(n.hint, lang)}</span>
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => togglePreview(n.id, n.preview)}
+                aria-label={`${playing ? t("tts.previewStop", lang) : t("tts.preview", lang)}: ${t(n.label, lang)}`}
+                className="mt-3 inline-flex h-11 items-center justify-center gap-2 rounded-full border border-line-strong text-[14px] font-medium text-ink-2 transition hover:border-ink/40 hover:text-ink"
+              >
+                {playing ? <PauseIcon size={16} /> : <PlayIcon size={16} />}
+                {playing ? t("tts.previewStop", lang) : t("tts.preview", lang)}
+              </button>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* The one button */}
+      {error && (
+        <p role="alert" className="mt-4 rounded-2xl bg-brand/10 px-4 py-3 text-[14px] leading-relaxed text-ink">
+          {error}
+        </p>
+      )}
+      {tooLong && (
+        <p role="alert" className="mt-4 text-[14px] text-[#c2410c]">
+          {fill(t("tts.tooLong", lang), { n: words.toLocaleString(), max: MAX_WORDS.toLocaleString() })}
+        </p>
+      )}
+      {!active && !showResult && (
+        <>
+          <button
+            type="button"
+            onClick={make}
+            disabled={busy || tooLong}
+            className="group relative mt-5 flex h-[56px] w-full items-center justify-center overflow-hidden rounded-2xl bg-brand-gradient px-4 text-white shadow-cta transition hover:brightness-110 active:scale-[0.992] disabled:opacity-60"
+          >
+            <span className="flex items-center gap-2.5 text-[16px] font-semibold sm:text-[17px]">
+              <WaveformIcon size={20} />
+              {busy ? "…" : showFailed ? t("tts.tryAgain", lang) : t("tts.make", lang)}
+            </span>
+          </button>
+          <p className="mt-3 text-center text-[13px] text-muted">{t("tts.free", lang)}</p>
+        </>
+      )}
+
+      {/* Progress */}
+      {active && (
+        <div role="status" aria-live="polite" className="mt-5 rounded-2xl bg-sunken p-4 sm:p-5">
+          <p className="flex items-center gap-2.5 text-[16px] font-medium text-ink">
+            <span className="inline-block size-2.5 shrink-0 animate-pulse rounded-full bg-brand" />
+            {job.message[lang] || t("tts.working", lang)}
+          </p>
+          <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-line" aria-hidden="true">
+            <div className="h-full w-1/3 animate-pulse rounded-full bg-brand-gradient" />
+          </div>
+          <p className="mt-3 text-[14px] leading-relaxed text-ink-2">
+            {Number.isFinite(startedAt) && <>{fill(t("tts.workingFor", lang), { t: clock(now - startedAt) })} </>}
+            {fill(t("tts.usually", lang), { range: waitRange(job.estimateSeconds || seconds) })}
+          </p>
+        </div>
+      )}
+
+      {showFailed && (
+        <p role="alert" className="mt-5 rounded-2xl bg-brand/10 px-4 py-3 text-[14px] leading-relaxed text-ink">
+          <span className="block font-medium">{t("tts.stopped", lang)}</span>
+          {job.message[lang]}
+        </p>
+      )}
+
+      {/* The voice */}
+      {showResult && (
+        <div className="mt-5 rounded-2xl border border-line bg-sunken p-4 sm:p-5">
+          <p className="flex items-center gap-2 text-[16px] font-medium text-ink">
+            <CheckIcon size={18} className="shrink-0 text-brand-ink" />
+            {t("tts.ready", lang)}
+            {job.seconds ? <span className="text-[14px] font-normal tabular-nums text-muted">{clock((job.seconds ?? 0) * 1000)}</span> : null}
+          </p>
+          <audio controls src={audioUrl} preload="metadata" aria-label={t("tts.player", lang)} className="mt-3 h-12 w-full" />
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            <a
+              href={audioUrl}
+              download={fileName()}
+              className="inline-flex h-[52px] items-center justify-center gap-2.5 rounded-2xl border border-line-strong bg-surface text-[15px] font-semibold text-ink transition hover:border-ink/40"
+            >
+              <DownloadIcon size={19} />
+              {t("tts.download", lang)}
+            </a>
+            <button
+              type="button"
+              onClick={useForFilm}
+              className="inline-flex h-[52px] items-center justify-center gap-2.5 rounded-2xl bg-brand-gradient px-3 text-[15px] font-semibold text-white shadow-cta transition hover:brightness-110 active:scale-[0.992]"
+            >
+              <FilmIcon size={19} />
+              {t("tts.film", lang)}
+            </button>
+          </div>
+          <button type="button" onClick={reset} className="mt-3 h-11 w-full rounded-full text-[14px] font-medium text-muted transition hover:text-ink">
+            {t("tts.again", lang)}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}

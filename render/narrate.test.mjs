@@ -29,7 +29,7 @@ test("every scene without a take is narrated with the narrator's voice and the p
   const dir = mkdtempSync(join(tmpdir(), "narrate-"));
   writeFileSync(join(dir, "SC0002.mp3"), "kept");
   const worker = fakeWorker();
-  const r = await narrate({ lines: [{ scene: "SC0001", text: "He left Seville. Why?" }, { scene: "SC0002", text: "Already recorded." }], outDir: dir, preset: "science", lexicon: [{ term: "Seville", say: "Seh-vil" }], worker });
+  const r = await narrate({ lines: [{ scene: "SC0001", text: "He left Seville. Why?" }, { scene: "SC0002", text: "Already recorded." }], outDir: dir, narrator: "zupona-narrator-1", preset: "science", lexicon: [{ term: "Seville", say: "Seh-vil" }], worker });
   assert.equal(r.recorded, 1);
   assert.equal(r.kept, 1);
   assert.equal(worker.closed, true);
@@ -81,7 +81,7 @@ test("the female narrator sends its timbre and prosody blends to the worker; an 
   assert.equal(report.narrator.id, "zupona-narrator-f1");
   assert.ok(report.narrator.prosody);
   const male = fakeWorker();
-  await narrate({ lines: [{ scene: "SC0002", text: "Same line." }], outDir: dir, worker: male });
+  await narrate({ lines: [{ scene: "SC0002", text: "Same line." }], outDir: dir, narrator: "zupona-narrator-1", worker: male });
   assert.equal("prosody" in male.jobs[0], false);
   assert.ok(male.jobs[0].sentences.flatMap((s) => s.clauses).every((c) => !("prosody" in c)));
   const none = fakeWorker();

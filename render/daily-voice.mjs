@@ -4,7 +4,7 @@
  * are joined into one MP3, the recording the voiceover pipeline makes the film from.
  *
  *   node render/daily-voice.mjs --run run/ --topic <id> --out narration.mp3 [--narrator <id>] [--python python3] [--models <dir>]
- * --narrator (or the ZUPONA_NARRATOR environment variable) picks the voice: zupona-narrator-1 (default) or
+ * --narrator (or the ZUPONA_NARRATOR environment variable) picks the voice: zupona-narrator-2 (default, young male), zupona-narrator-1 (older male) or
  * zupona-narrator-f1, the studio's own female narrator (engine/src/narrator.mjs NARRATORS).
  */
 import { spawnSync } from "node:child_process";
