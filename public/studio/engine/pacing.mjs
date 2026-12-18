@@ -77,6 +77,22 @@ export function ceilingsFor(targets, recipe = filmRecipe()) {
   return { ...house, opening, source: "ledger" };
 }
 
+/** W4: the longest one framing of a still, seconds. */
+export const STILL_BEAT_SECONDS = 4;
+
+/**
+ * How many beats a still is cut into: one when it is short, locked static by the script, or read rather than looked at
+ * (a document, map or print: a moving plane would only blur its words); otherwise enough that no beat passes
+ * STILL_BEAT_SECONDS, never a beat under the pace's minimum.
+ * @param {any} v @param {number} seconds
+ */
+export function stillBeats(v, seconds) {
+  if (seconds <= STILL_BEAT_SECONDS + 0.2) return 1;
+  if (v.move?.locked === true || v.frame === "print" || designed(v)) return 1;
+  if (v.shotType && /^(photo-designed|document|diagram|timeline|stat|quote|title|kinetic-type)$/.test(v.shotType)) return 1;
+  return Math.max(1, Math.min(Math.ceil(seconds / STILL_BEAT_SECONDS), Math.floor(seconds / PACE.minBeat)));
+}
+
 /**
  * B1: the camera move a still gets, in a cycle that never repeats the previous still's move. A still that came in
  * with a real move keeps it unless it is the same move as the still before, in which case its direction is flipped.
@@ -168,6 +184,38 @@ export function paceVideo(video, o = {}) {
       // move is still allowed to set the direction; only a repeat of the still before it is turned around.
       const move = nextStillMove(v.move, prevStill, seconds);
       prevStill = { kind: move.kind, dir: move.dir };
+      // W4: a still never sits more than STILL_BEAT_SECONDS on one framing: a longer one is re-framed in beats (the same
+      // picture, a new camera move each, the second beat punched in), so the eye gets a new angle without a new file.
+      const nb = stillBeats(v, seconds);
+      if (nb > 1) {
+        const base = Math.floor(v.frames / nb);
+        let used = 0;
+        for (let k = 0; k < nb; k += 1) {
+          const frames = k === nb - 1 ? v.frames - used : base;
+          const offset = used / fps;
+          const start = Math.round((v.start + offset) * 1000) / 1000;
+          const end = Math.round((v.start + (used + frames) / fps) * 1000) / 1000;
+          /** @type {{ kind: string, amount: number, dir: number, ease: string, why: string, locked?: boolean }} */
+          const mv = k === 0 ? move : nextStillMove({ ...move, locked: false, kind: "hold" }, prevStill, frames / fps);
+          if (k > 0) prevStill = { kind: mv.kind, dir: mv.dir };
+          /** @type {any} */
+          const part = { ...v, id: k === 0 ? v.id : `${v.id}.${k + 1}`, start, end, frames, move: mv, beat: k + 1, beats: nb };
+          if (k > 0) { delete part.transition; delete part.fadeIn; delete part.title; delete part.chip; delete part.chapterTitle; }
+          if (k < nb - 1) delete part.fadeOut;
+          for (const key of /** @type {const} */ (["punchIns", "shakes"])) {
+            if (v[key]) part[key] = v[key].filter((/** @type {number} */ t) => t >= offset && t < offset + frames / fps).map((/** @type {number} */ t) => Math.round((t - offset) * 1000) / 1000);
+            if (part[key] && !part[key].length) delete part[key];
+          }
+          if (k % 2 === 1) part.punchIns = [...(part.punchIns ?? []), 0];
+          out.push(part);
+          used += frames;
+        }
+        added += nb - 1;
+        split += 1;
+        byReason["a still re-framed in beats (never one framing over 4 s)"] = (byReason["a still re-framed in beats (never one framing over 4 s)"] ?? 0) + 1;
+        held += 1;
+        continue;
+      }
       out.push({ ...v, move });
       held += 1;
       continue;
