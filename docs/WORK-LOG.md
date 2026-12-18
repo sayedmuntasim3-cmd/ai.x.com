@@ -25,3 +25,5 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
   the step), and **Groq vision's 3-picture limit** (batches of 4+ skip Groq without a wasted 400 call).
 - Proof: tests pass (eyes, vision-pool, full `npm test`); real long-film proof pending.
 - Not taken (other team): #477 re-make teaser bug (606.9 s vs 596.6 s), #478 motion/sound.
+
+- 18 Dec, B11 W5 (launch kit): finish job now flags unsafe/unknown picture licences (upload-kit.md top, credits.txt, kit.safety), long films get chapters every 60-90 s from the timeline, three title styles (how/why/what-gap), voice Shorts 45-58 s. Tests pass; real-film proof waits for the Teton film.

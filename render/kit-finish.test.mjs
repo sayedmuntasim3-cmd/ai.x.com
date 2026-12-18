@@ -31,3 +31,23 @@ test("no report, no kit: nothing to finish", () => {
   const dir = mkdtempSync(join(tmpdir(), "kitfin-"));
   assert.equal(kitFinish({ run: dir, out: dir }), null);
 });
+
+test("an unsafe or unknown picture licence is flagged in the kit, the credits and the safety list (W1 sees it before launch)", () => {
+  const dir = mkdtempSync(join(tmpdir(), "kitfin-"));
+  const run = join(dir, "run"), out = join(dir, "out");
+  for (const d of [run, out]) mkdirSync(d);
+  writeFileSync(join(run, "upload-kit.json"), JSON.stringify({ title: "T", description: "Hook\n\nPictures: free-licence archives, each credited.", advice: [] }));
+  writeFileSync(join(out, "film.report.json"), JSON.stringify({ licences: [
+    { url: "a", sourcePageUrl: "https://commons.wikimedia.org/wiki/File:Dam.jpg", licence: "Public domain" },
+    { url: "b", sourcePageUrl: "https://example.com/p/1", licence: "CC BY-NC 4.0" },
+    { url: "c", sourcePageUrl: "https://example.com/p/2", licence: "" },
+  ] }));
+  const r = kitFinish({ run, out });
+  assert.equal(r.licence.safe, 1);
+  assert.equal(r.licence.unsafe.length, 2);
+  const kit = JSON.parse(readFileSync(join(out, "upload-kit.json"), "utf8"));
+  assert.equal(kit.safety.filter((x) => x.severity === "warn" && x.code === "licence-unsafe").length, 2);
+  assert.match(readFileSync(join(out, "upload-kit.md"), "utf8"), /^## LICENCE FLAGS[\s\S]*CC BY-NC 4\.0/);
+  assert.match(readFileSync(join(out, "credits.txt"), "utf8"), /UNSAFE OR UNKNOWN LICENCE/);
+  assert.match(readFileSync(join(out, "upload-kit.md"), "utf8"), /licences-safe: FAIL/);
+});

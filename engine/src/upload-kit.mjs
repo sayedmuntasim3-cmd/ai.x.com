@@ -178,6 +178,56 @@ export function chaptersFor(structure, scenes, durationSeconds, o = {}) {
 }
 
 /**
+ * Chapters straight from the film's own timeline (Boss 11, W5): one every 60-90 s, each cut at the start of a scene
+ * so the stamp is where the picture changes, and headed by what that stretch says (headingFallback, never a clip).
+ * Used for long films, where six to ten big parts leave a viewer 3 minutes with no way to jump.
+ * @param {{ start: number, end?: number, narration: string }[]} scenes
+ * @param {number} durationSeconds
+ * @param {{ headings?: Record<string, string> | null, topic?: string, entities?: string[], min?: number, max?: number }} [o]
+ */
+export function timelineChapters(scenes, durationSeconds, o = {}) {
+  const min = o.min ?? 60;
+  const max = o.max ?? 90;
+  const total = Number(durationSeconds) || (scenes.length ? Number(scenes[scenes.length - 1].end) : 0);
+  const list = scenes.filter((s) => Number.isFinite(Number(s.start))).sort((a, b) => a.start - b.start);
+  /** @type {{ at: number, stamp: string, title: string }[]} */
+  const chapters = [];
+  const used = new Set();
+  const starts = [...new Set(list.map((s) => Math.round(s.start)))];
+  let at = 0;
+  while (true) {
+    const scene = [...list].reverse().find((x) => Math.round(x.start) <= at) ?? list[0];
+    const raw = String(scene?.narration ?? "").replace(/[.!?…]+$/, "").trim();
+    if (raw) {
+      const given = o.headings?.[String(at)];
+      const title = validHeading(given) ? String(given).trim() : headingFallback(raw, { entities: o.entities, topic: o.topic, hook: chapters.length === 0, used });
+      chapters.push({ at, stamp: stamp(at), title });
+    }
+    // The latest scene start 60-90 s on (so the stamp sits where the picture changes), else the first one past 60 s.
+    const inWindow = starts.filter((t) => t - at >= min && t - at <= max);
+    const next = inWindow.length ? inWindow[inWindow.length - 1] : starts.find((t) => t - at > max) ?? null;
+    if (next === null || total - next < min || chapters.length >= 40) break;
+    at = next;
+  }
+  return chapters;
+}
+
+/**
+ * Three titles in the three styles the niche's winners use (how / why / what-gap), each picked from titles that already
+ * passed the kit's rules and say only what the film says. A style the film cannot honestly fill stays null.
+ * @param {string[]} titles
+ */
+export function titleStyles(titles) {
+  const list = [...new Set(titles.filter(Boolean))];
+  /** @param {RegExp} re @param {string[]} not */
+  const pick = (re, not) => list.find((t) => re.test(t) && !not.includes(t)) ?? null;
+  const how = pick(/\bhow\b/i, []);
+  const why = pick(/\bwhy\b/i, [how ?? ""]);
+  const whatGap = pick(/\bwhat\b|\?$/i, [how ?? "", why ?? ""]);
+  return { how, why, whatGap, complete: Boolean(how && why && whatGap) };
+}
+
+/**
  * The mid-film re-hook: one line said (in the owner's own words) near the middle, so a viewer who
  * came for the title is told what the second half pays. The renderer puts it on the plan's own beat.
  * @param {{ start: number, narration: string, sc?: string }[]} scenes
@@ -379,7 +429,7 @@ export function pairTitles(titles, thumbnails) {
  *   music?: { title?: string, creator?: string, licence?: string, attribution?: string }[],
  *   thumbWords?: string[], titleForThumbs?: string, thumbnailBriefs?: any[], cta?: string,
  *   advice?: string[], aiDisclosure?: boolean, aiIllustrations?: number, aiIllustrationsUpTo?: boolean, educational?: boolean, medical?: boolean, sponsoredBy?: string,
- *   formulas?: Record<string, number> | null, minutesPerChapter?: number | null, headings?: Record<string, string> | null, market?: any,
+ *   formulas?: Record<string, number> | null, minutesPerChapter?: number | null, headings?: Record<string, string> | null, market?: any, denseChapters?: boolean,
  * }} o `formulas` and `minutesPerChapter` are the craft ledger's targets (CRAFT_TARGETS): the winners' title
  * patterns and their chapter cadence, so the upload follows the niche's best films instead of a guess.
  */
@@ -390,7 +440,10 @@ export function uploadKit(o) {
   const opening = o.opening ?? scenes.filter((s) => s.start < KIT.contractSeconds).map((s) => s.narration).join(" ");
   const said = scenes.map((s) => s.narration).join(" ");
   const ranked = rankedTitles({ candidates: [...(o.candidates ?? []), ...factTitles({ topic, narration: said })], topic, opening, stake: o.stake, narration: scenes.map((s) => s.narration).join(" "), invented: o.invented, named: o.named, formulas: o.formulas });
-  const { chapters, usable } = chaptersFor(o.structure, scenes, total, { minutesPerChapter: o.minutesPerChapter, headings: o.headings, topic, entities: (o.structure?.entities ?? []).map((/** @type {any} */ e) => String(e?.name ?? e)) });
+  const dense = o.denseChapters !== false && total >= PLAN.longSeconds ? timelineChapters(scenes, total, { headings: o.headings, topic, entities: (o.structure?.entities ?? []).map((/** @type {any} */ e) => String(e?.name ?? e)) }) : [];
+  const { chapters: planned, usable: plannedUsable } = chaptersFor(o.structure, scenes, total, { minutesPerChapter: o.minutesPerChapter, headings: o.headings, topic, entities: (o.structure?.entities ?? []).map((/** @type {any} */ e) => String(e?.name ?? e)) });
+  const chapters = dense.length >= KIT.chapterMin ? dense : planned;
+  const usable = dense.length >= KIT.chapterMin || plannedUsable;
   const { tags, hashtags } = tagsFor(topic, o.structure?.entities ?? [], scenes.map((s) => s.narration).join(" "), { extra: o.market?.kitTags, hashtags: o.market?.kitHashtags });
   const pinned = pinnedComment(topic, o.structure?.entities ?? []);
   const rehook = midFilmRehook(scenes, total);
@@ -412,6 +465,7 @@ export function uploadKit(o) {
   const description0 = descriptionFor({ hook, chapters, sources: o.sources, music: o.music, aiDisclosure: o.aiDisclosure !== false, aiIllustrations: o.aiIllustrations, aiIllustrationsUpTo: o.aiIllustrationsUpTo, cta: o.cta, advice });
   const description = ending?.descriptionLine ? `${description0}\n\n${ending.descriptionLine}` : description0;
   const contract = titleContract(title, opening);
+  const styles = titleStyles([...(shortlist?.titles.map((t) => t.title) ?? []), ...ranked.titles]);
   const checks = [
     { code: "titles-ranked", ok: ranked.titles.length > 0, detail: `${ranked.titles.length} passing titles` },
     { code: "title-rules", ok: titleCheck(title, { stake: o.stake, opening }).ok, detail: titleCheck(title, { stake: o.stake, opening }).problems.join("; ") },
@@ -431,7 +485,7 @@ export function uploadKit(o) {
     checks.push({ code: "shortlist-five", ok: (shortlist?.titles.length ?? 0) >= PACK.shortlist, detail: `${shortlist?.titles.length ?? 0} titles pass the rules and the 60-character cut` });
     checks.push({ code: "thumbnail-not-title", ok: pairChecks?.ok === true, detail: pairChecks?.ok ? "no thumbnail repeats the title's words" : (pairChecks?.repeats ?? []).join("; ") });
   }
-  return { shortlist: shortlist?.titles ?? [], endScreen: ending, pairChecks, title, titles: ranked.titles, ranked: ranked.titles, refusedTitles: ranked.refused, contract, description, chapters, midFilmRehook: rehook, tags, hashtags, pinnedComment: pinned.text, thumbnails, pairs, advice, aiIllustrations: Number(o.aiIllustrations) || 0, aiNote: Number(o.aiIllustrations) > 0 ? `${o.aiIllustrations} AI illustration shot(s): set "Altered or synthetic content" to Yes in YouTube Studio` : "", checks, ok: checks.every((c) => c.ok) };
+  return { titleStyles: styles, shortlist: shortlist?.titles ?? [], endScreen: ending, pairChecks, title, titles: ranked.titles, ranked: ranked.titles, refusedTitles: ranked.refused, contract, description, chapters, midFilmRehook: rehook, tags, hashtags, pinnedComment: pinned.text, thumbnails, pairs, advice, aiIllustrations: Number(o.aiIllustrations) || 0, aiNote: Number(o.aiIllustrations) > 0 ? `${o.aiIllustrations} AI illustration shot(s): set "Altered or synthetic content" to Yes in YouTube Studio` : "", checks, ok: checks.every((c) => c.ok) };
 }
 
 /**
@@ -444,6 +498,9 @@ export function kitMarkdown(kit) {
     "",
     `**Title** ${kit.title}`,
     `**Title contract** ${kit.contract.ok ? `paid off by ${kit.contract.said.join(", ") || "its number"}` : `FAILED: the first ${KIT.contractSeconds} s never say ${kit.contract.missing.join(", ")}`}`,
+    "",
+    "## Three title styles (how / why / what-gap; only what the film says)",
+    ...(["how", "why", "whatGap"].map((k) => `- ${k}: ${/** @type {any} */ (kit.titleStyles ?? {})[k] ?? "none (the film does not say enough to write it truthfully)"}`)),
     "",
     "## Title candidates (ranked)",
     ...kit.titles.map((t, k) => `${k + 1}. ${t}`),
