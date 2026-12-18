@@ -50,6 +50,7 @@ import { SOUND_STORY, actGainExpression, soundGate, soundLine, soundScore, sound
 import { fileURLToPath } from "node:url";
 import { lookFor } from "../engine/src/formats.mjs";
 import { coverVoice } from "../engine/src/voice-cover.mjs";
+import { mapPointsFor, placeCandidates } from "../engine/src/gazetteer.mjs";
 import { pickFilmStyle } from "../engine/src/film-style.mjs";
 import { breathWindows, buildTimeline, enforceEffectRules, MAX_VOICE_TEMPO, toSrt, toVtt } from "../engine/src/timeline.mjs";
 import { depthShots, easeExpr, moveFilter, profileFor } from "../engine/src/motion.mjs";
@@ -62,7 +63,7 @@ import { isBlankSegment } from "./blank-check.mjs";
 import { topicLocked } from "../engine/src/topic-lock.mjs";
 import { repairEmptyShots, emptyShots, spokenOver, plainCardShare } from "../engine/src/blank-shots.mjs";
 import { PACK_MECH } from "./graphics/pack-mechanism.mjs";
-import { designFill, capMechanisms } from "./design-fill.mjs";
+import { designFill, capMechanisms, filmSubject } from "./design-fill.mjs";
 import { landNumbers } from "../engine/src/sync-snap.mjs";
 import { holdingCurve, holdingVerdict, timelineHoldEvents } from "../engine/src/retention-proxy.mjs";
 import { wholeCardText, shortenCards, backdropCards } from "../engine/src/card-text.mjs";
@@ -747,6 +748,10 @@ export async function guardTimeline(t, o) {
   /** @type {any} */ (t).blankShots = sum;
   // Cards are for a number or a quote: more than 15% plain text cards is a defect that blocks release (bossism masterGate: CARD SHARE).
   // D3: a shot no picture fits is drawn from its own words (timeline, date stamp, mechanism, number, report page) before it is counted as a text card.
+  // The film's subject rides on every shot before anything is drawn from it (it was set only later, in renderFilm, so the fill
+  // never knew the subject: a tower film got no tower drawing).
+  { const topicText = filmSubject(o.lock, (t.captions ?? []).map((/** @type {any} */ c) => String(c.text ?? "")).join(" "));
+    for (const v of t.video) if (typeof v.filmTopic !== "string" || !v.filmTopic) /** @type {any} */ (v).filmTopic = topicText; }
   const drawn = designFill(t.video, { captions: t.captions });
   // The repeat cap holds the stand-ins (a fill's drawing at most twice, 60 s apart); the plan's designed mechanism cards are the explanation and
   // stay, unless the same drawing ran under 20 s before. A dropped shot becomes an empty slot and gets another picture or a card of its words.
@@ -795,8 +800,8 @@ export async function renderFilm(o) {
   const t = o.timeline;
   // The film's own subject, as words, rides on every shot ("" = unknown): a drawing that belongs to one domain (an oil well) is drawn
   // only for a film of that domain (render/graphics/templates.mjs diagramFor, motion-kit.mjs mechanismPresetFor).
-  { const lk = /** @type {any} */ (o.lock); const topicText = lk ? [...(lk.entities ?? []), ...(lk.phrases ?? []), ...(lk.place ?? []), ...(lk.mechanism ?? [])].join(" ") : "";
-    for (const v of t.video) if (typeof v.filmTopic !== "string") /** @type {any} */ (v).filmTopic = topicText; }
+  { const topicText = filmSubject(o.lock, (t.captions ?? []).map((/** @type {any} */ c) => String(c.text ?? "")).join(" "));
+    for (const v of t.video) if (typeof v.filmTopic !== "string" || !v.filmTopic) /** @type {any} */ (v).filmTopic = topicText; }
   const ffmpeg = o.ffmpeg ?? "ffmpeg";
   const ffprobe = o.ffprobe ?? "ffprobe";
   const log = o.log ?? (() => {});
@@ -2019,7 +2024,18 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   /** @type {any} */
   let lock0 = null;
   try { const f = args.run ? join(args.run, "topic-lock.json") : ""; if (f && existsSync(f)) lock0 = JSON.parse(readFileSync(f, "utf8")); } catch { lock0 = null; }
-  let timeline = canonical ?? buildTimeline({ chapters, voice: oneTrack ? {} : spoken, look, fillGraphic: (/** @type {string} */ text) => fillGraphicFor(text, lock0 ? [...(lock0.entities ?? []), ...(lock0.phrases ?? []), ...(lock0.place ?? []), ...(lock0.mechanism ?? [])].join(" ") : ""), ...(lock0?.mapPoint ? { mapPoint: lock0.mapPoint } : {}), ...(Array.isArray(lock0?.mapPoints) ? { mapPoints: lock0.mapPoints } : {}), width: Number(args.width ?? 1920), height: Number(args.height ?? 1080), fps: Number(args.fps ?? 30), fitVoice: args.timing !== "script", carryMusic: Boolean(oneTrack), motionProfile: profileFor({ formatId: filmInfo.formatId ?? filmInfo.film?.formatId, contentType: filmInfo.contentType ?? filmInfo.film?.contentType, topic: filmInfo.topic ?? filmInfo.film?.topic, text: chapters.flatMap((c) => parseSceneLines(c.markdown).map((sc) => sc.narration)).join(" ") }), motionLevel: args.motion ?? filmInfo.motionLevel ?? filmInfo.film?.motionLevel });
+  // Maps of the places the narration names, when the film step did not look them up (a re-make, an older run): same lookup, never stops the film.
+  /** @type {any[]} */
+  let placePoints = Array.isArray(lock0?.mapPoints) ? lock0.mapPoints : [];
+  if (!canonical && oneTrack && !Array.isArray(lock0?.mapPoints) && process.env.ZUPONA_PLACE_MAPS !== "off") {
+    try {
+      const said = chapters.flatMap((c) => parseSceneLines(c.markdown).map((sc) => sc.narration)).join(" ");
+      placePoints = await mapPointsFor(placeCandidates(said, lock0?.place ?? []).slice(0, 16), { max: 8 });
+      if (placePoints.length) console.log(`maps: ${placePoints.length} named place(s) on the map (${placePoints.map((p) => p.label).join(", ")})`);
+    } catch (e) { console.log(`maps: the place lookup failed (${String(/** @type {any} */ (e)?.message ?? e).slice(0, 120)})`); }
+  }
+  const subject0 = filmSubject(lock0, chapters.flatMap((c) => parseSceneLines(c.markdown).map((sc) => sc.narration)).join(" "));
+  let timeline = canonical ?? buildTimeline({ chapters, voice: oneTrack ? {} : spoken, look, fillGraphic: (/** @type {string} */ text) => fillGraphicFor(text, subject0), ...(lock0?.mapPoint ? { mapPoint: lock0.mapPoint } : {}), ...(placePoints.length ? { mapPoints: placePoints } : {}), width: Number(args.width ?? 1920), height: Number(args.height ?? 1080), fps: Number(args.fps ?? 30), fitVoice: args.timing !== "script", carryMusic: Boolean(oneTrack), motionProfile: profileFor({ formatId: filmInfo.formatId ?? filmInfo.film?.formatId, contentType: filmInfo.contentType ?? filmInfo.film?.contentType, topic: filmInfo.topic ?? filmInfo.film?.topic, text: chapters.flatMap((c) => parseSceneLines(c.markdown).map((sc) => sc.narration)).join(" ") }), motionLevel: args.motion ?? filmInfo.motionLevel ?? filmInfo.film?.motionLevel });
   if (timeline.timing) console.log(`timing: ${timeline.timing.plannedSeconds} s planned, ${timeline.timing.fittedSeconds} s fitted to the voice (${timeline.timing.stretched} scenes longer, ${timeline.timing.shortened} shorter)`);
   console.log(`look: ${look}`);
   if (!canonical && oneTrack && typeof args.words === "string") {

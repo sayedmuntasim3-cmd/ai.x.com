@@ -110,3 +110,19 @@ export function capMechanisms(video, o = {}) {
     demoted.push({ id: String(v.id), preset });
   }
 }
+
+/**
+ * The film's subject as words, for the drawings that belong to one kind of subject: the topic lock's own words, plus what
+ * the narration itself keeps saying when nobody typed a topic (Jeddah film 25646314 has none: "tower" said again and again
+ * makes it a tower film; "collapse" said again and again makes it a collapse film). Never a guess from one word.
+ * @param {any} lock @param {string} narration
+ */
+export function filmSubject(lock, narration) {
+  const own = lock ? [...(lock.entities ?? []), ...(lock.phrases ?? []), ...(lock.place ?? []), ...(lock.mechanism ?? [])].join(" ") : "";
+  const t = String(narration ?? "");
+  const count = (/** @type {RegExp} */ re) => (t.match(re) ?? []).length;
+  const said = [];
+  if (count(/\b(tower|towers|skyscrapers?|supertall|megatall|high-rise)\b/gi) >= 3) said.push("tower");
+  if (count(/\b(collapsed?|collapsing|disaster)\b/gi) >= 3) said.push("collapse");
+  return [own, ...said].filter(Boolean).join(" ");
+}
