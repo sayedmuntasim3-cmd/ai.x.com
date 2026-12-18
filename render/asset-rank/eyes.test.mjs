@@ -147,3 +147,13 @@ test("runLocalEyes keeps the verdicts written before the model was stopped", asy
   assert.equal(got.has("y"), false);
   await assert.rejects(runLocalEyes([{ id: "z", url: "u", subject: "s" }], { runner: /** @type {any} */ (async () => { throw new Error("no python"); }) }), /no python/);
 });
+
+test("eyesGate: one budget for all rounds; with no time left the next round does not start and the shot keeps its list", async () => {
+  let t = 0;
+  const plan = [{ s: { id: "s1", sentence: "x" }, ranked: [{ c: { id: "c1", previewUrl: "p1" }, total: 1 }, { c: { id: "c2", previewUrl: "p2" }, total: 0.5 }] }];
+  let looks = 0;
+  await eyesGate(plan, { subjectOf: () => "bridge", pool: 3, budgetSeconds: 100, now: () => t,
+    look: async (_items, seconds) => { looks += 1; assert.ok(Number(seconds) <= 100); t += 90_000; return new Map(); } });
+  assert.equal(looks, 1, "round 2 does not start with 10 s left");
+  assert.equal(plan[0].ranked.length, 2);
+});

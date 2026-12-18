@@ -124,3 +124,20 @@ test("Groq's qwen/qwen3.8-27b counts as a vision model (it read a picture on 10 
   assert.equal(looksLikeVision("whisper-large-v3"), false);
   assert.equal(looksLikeVision("openai/gpt-oss-120b"), false);
 });
+
+test("a batch of more than 3 pictures skips Groq without a call (its 3-picture limit); Gemini reads it", async () => {
+  clearImageCache();
+  const calls = [];
+  const fetcher = fakeFetch({
+    "api.groq.com/openai/v1/models": [200, GROQ_LIST],
+    "api.groq.com/openai/v1/chat/completions": [400, "Too many images provided. This model supports up to 3 images"],
+    "generativelanguage.googleapis.com/v1beta/models": [200, { models: [{ name: "models/gemini-2.5-flash", supportedGenerationMethods: ["generateContent"] }] }],
+    "generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent": [200, { candidates: [{ content: { parts: [{ text: "1: 8" }] } }] }],
+    "pics.test/a.jpg": [200, "jpegbytes"],
+  }, calls);
+  const pool = visionPoolFromEnv({ GROQ_API_KEY: "g", GEMINI_API_KEY: "m" }, { fetch: fetcher });
+  const text = await pool.model("score", ["https://pics.test/a.jpg", "https://pics.test/a.jpg", "https://pics.test/a.jpg", "https://pics.test/a.jpg"]);
+  assert.equal(text, "1: 8");
+  assert.ok(!calls.some((c) => c.url.includes("chat/completions")), "no 400 call to Groq");
+  assert.ok(!pool.errors().some((e) => e.provider === "groq"), "the skip is not an error");
+});
