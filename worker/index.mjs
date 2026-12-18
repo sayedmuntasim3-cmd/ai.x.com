@@ -28,6 +28,7 @@
  *   POST /api/films { ..., runOn: "worker" }   the film is made by one of the owner's machines (its own brain) instead of the Workflow
  *   POST /api/films/:id/render { on: "worker", resolution? }   a cleared film rendered on the owner's machine (nothing published)
  *   /api/voice...                    voiceover films: upload a finished recording, get a film (worker/voice-api.mjs)
+ *   /api/tts...                      Text → Voice: a script and a narrator in, an MP3 out (worker/tts-api.mjs)
  *   /api/jobs..., /api/worker/...    the job queue for the owner's machines (worker/jobs-api.mjs)
  *
  * Needs (set by the owner when Cloudflare is connected):
@@ -80,6 +81,7 @@ import { authUrl, exchangeCode, learnFromVideo, signState, verifyState } from ".
 import { lessonsText } from "../engine/src/retention.mjs";
 import REFERENCE_PRIOR from "../engine/data/reference-prior.json";
 import { handleVoice, ledgerAudience } from "./voice-api.mjs";
+import { handleTts } from "./tts-api.mjs";
 import { runFilmDoctor } from "./film-doctor.mjs";
 import { handleMedia } from "./media-api.mjs";
 import { handleBanks } from "./banks-api.mjs";
@@ -293,6 +295,8 @@ export default {
       if (jobs) return jobs;
       const voice = await handleVoice(request, env, url);
       if (voice) return voice;
+      const tts = await handleTts(request, env, url);
+      if (tts) return tts;
       const healthReport = await handleHealthReport(request, env, url, { sameToken, json });
       if (healthReport) return healthReport;
       const ytWatch = await handleYoutubeWatch(request, env, url, { sameToken, json });

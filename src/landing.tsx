@@ -63,6 +63,7 @@ import { FoxMark, HeroMountains, PosterArt } from "./art";
 import { Select } from "./select";
 import { Library } from "./library";
 import { VoiceFilm } from "./voice-film";
+import { TextVoicePanel } from "./text-voice";
 import { href, useRoute, type Route } from "./routes";
 import { readLang, t, useLang } from "./i18n";
 import { AccountScreen, FilmScreen, GuideScreen, HowItWorks, LibraryScreen, MyFilmsScreen, NotFoundScreen, RunningStrip } from "./screens";
@@ -112,7 +113,7 @@ function readDraft(): Partial<Draft> {
     const pick = <T extends string>(value: unknown, allowed: { id: T }[]) =>
       allowed.some((o) => o.id === value) ? (value as T) : undefined;
     const out: Partial<Draft> = {};
-    if (saved.mode === "idea" || saved.mode === "voice") out.mode = saved.mode;
+    if (saved.mode === "idea" || saved.mode === "voice" || saved.mode === "tts") out.mode = saved.mode;
     if (typeof saved.idea === "string") out.idea = saved.idea.slice(0, IDEA_MAX);
     if (typeof saved.topic === "string") out.topic = saved.topic.slice(0, 140);
     if (typeof saved.minutes === "number" && Number.isFinite(saved.minutes))
@@ -456,7 +457,9 @@ function Composer(props: ComposerProps) {
   const tabs: { id: Mode; label: string; icon: ReactNode }[] = [
     { id: "idea", label: "Idea", icon: <BulbIcon size={21} /> },
     { id: "voice", label: "Voiceover", icon: <MicIcon size={21} /> },
+    { id: "tts", label: t("tts.tab", lang), icon: <WaveformIcon size={21} /> },
   ];
+  const modeIndex = Math.max(0, tabs.findIndex((x) => x.id === draft.mode));
 
   const selectMode = (mode: Mode) => {
     update("mode", mode);
@@ -480,12 +483,11 @@ function Composer(props: ComposerProps) {
       }`}
     >
       {/* Mode tabs */}
-      <div role="tablist" aria-label="How do you want to start?" className="relative grid grid-cols-2 rounded-full bg-sunken p-1">
+      <div role="tablist" aria-label="How do you want to start?" className="relative grid grid-cols-3 rounded-full bg-sunken p-1">
         <span
           aria-hidden="true"
-          className={`absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-full bg-brand-gradient shadow-cta transition-transform duration-300 ease-[cubic-bezier(.3,.7,.2,1)] ${
-            draft.mode === "voice" ? "translate-x-full" : ""
-          }`}
+          style={{ transform: `translateX(${modeIndex * 100}%)` }}
+          className="absolute inset-y-1 left-1 w-[calc(33.333%-2.667px)] rounded-full bg-brand-gradient shadow-cta transition-transform duration-300 ease-[cubic-bezier(.3,.7,.2,1)]"
         />
         {tabs.map((tab) => {
           const selected = draft.mode === tab.id;
@@ -502,23 +504,34 @@ function Composer(props: ComposerProps) {
               onKeyDown={(e) => {
                 if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
                   e.preventDefault();
-                  const next = tab.id === "idea" ? "voice" : "idea";
+                  const step = e.key === "ArrowRight" ? 1 : -1;
+                  const next = tabs[(tabs.findIndex((x) => x.id === tab.id) + step + tabs.length) % tabs.length].id;
                   selectMode(next);
                   document.getElementById(`tab-${next}`)?.focus();
                 }
               }}
-              className={`relative z-10 flex h-12 items-center justify-center gap-2.5 rounded-full text-[16px] font-medium transition-colors duration-300 ${
+              className={`relative z-10 flex h-12 items-center justify-center gap-2.5 whitespace-nowrap rounded-full text-[15px] font-medium transition-colors duration-300 sm:text-[16px] ${
                 selected ? "text-white" : "text-muted hover:text-ink"
               }`}
             >
-              <span className={selected ? "text-white" : ""}>{tab.icon}</span>
+              <span className={`hidden sm:inline ${selected ? "text-white" : ""}`}>{tab.icon}</span>
               {tab.label}
             </button>
           );
         })}
       </div>
 
-      {draft.mode === "idea" ? <IdeaPanel {...props} /> : <VoicePanel {...props} />}
+      {draft.mode === "idea" && <IdeaPanel {...props} />}
+      {draft.mode === "voice" && <VoicePanel {...props} />}
+      {draft.mode === "tts" && (
+        <TextVoicePanel
+          onUseVoice={(v) => {
+            props.setVoice(v);
+            update("mode", "voice");
+            setError("");
+          }}
+        />
+      )}
 
       {draft.mode === "voice" && (
         <>

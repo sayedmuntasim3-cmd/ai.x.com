@@ -1,7 +1,7 @@
 // Content and option lists for the Zupona documentary studio.
 // Everything the page shows as a choice lives here, so copy can change without touching layout code.
 
-export type Mode = "idea" | "voice";
+export type Mode = "idea" | "voice" | "tts";
 export type CategoryId = "engineering" | "ocean" | "space" | "history" | "science" | "culture";
 export type AgeId = "all" | "kids" | "teens" | "adults";
 export type StyleId = "cinematic" | "observational" | "archival" | "investigative" | "minimal" | "storybook";
