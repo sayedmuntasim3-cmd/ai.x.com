@@ -45,7 +45,8 @@
  *   Optional SMITHSONIAN_API_KEY secret (api.data.gov): Smithsonian Open Access (CC0) in the media step.
  */
 import { WorkflowEntrypoint } from "cloudflare:workers";
-import { drawPicture } from "./illustrate.mjs";
+import { checkDrawing, drawPicture } from "./illustrate.mjs";
+import { checkGithubOidc } from "./github-oidc.mjs";
 import { NonRetryableError } from "cloudflare:workflows";
 import { quotaAwareStep, watchFetch } from "./quota-step.mjs";
 import { siteLock } from "./site-lock.mjs";
@@ -512,15 +513,20 @@ export default {
         return json({ report });
       }
       if (url.pathname === "/api/illustrate" && request.method === "POST") {
-        if (!env.STUDIO_TOKEN) return json({ error: "Set the STUDIO_TOKEN secret first." }, 503);
-        if (!sameToken((request.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, ""), env.STUDIO_TOKEN)) return json({ error: "Wrong studio token." }, 401);
+        // The studio key, or (Phase 2, Dec 16) GitHub's own identity token of voice-film.yml on main: the film self-test
+        // has no voice ticket, and without this its drawings could never be made or judged on a rendered film.
+        const bearer = (request.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
+        const studio = Boolean(env.STUDIO_TOKEN) && sameToken(bearer, env.STUDIO_TOKEN);
+        const selftest = !studio && bearer.split(".").length === 3 && Boolean(env.GITHUB_REPO) && Boolean(await checkGithubOidc(bearer, { repo: env.GITHUB_REPO, workflow: "voice-film.yml", audience: "zupona-illustrate" }));
+        if (!studio && !selftest) return json({ error: env.STUDIO_TOKEN ? "Wrong studio token." : "Set the STUDIO_TOKEN secret first." }, env.STUDIO_TOKEN ? 401 : 503);
         if (!env.AI) return json({ error: "The Workers AI binding (AI) is not set on this Worker; add it in wrangler.jsonc." }, 503);
         const body = /** @type {any} */ (await request.json().catch(() => ({})));
         const prompt = String(body?.prompt ?? "").trim().slice(0, 1000);
         if (!prompt) return json({ error: "Give a prompt." }, 400);
         try {
           const drawn = await drawPicture(env, { prompt, width: body?.width, height: body?.height, reference: typeof body?.reference === "string" ? body.reference : null });
-          return json({ prompt, ...drawn });
+          const answer = typeof body?.check === "string" && body.check.trim() ? await checkDrawing(env, drawn.image, body.check) : undefined;
+          return json({ prompt, ...drawn, ...(answer === undefined ? {} : { answer }) });
         } catch (e) { return json({ error: `No model drew the picture: ${String(/** @type {any} */ (e)?.message ?? e).slice(0, 400)}` }, 502); }
       }
       const page = /^\/api\/films\/([0-9a-f-]{36})\/(page|script)$/.exec(url.pathname);

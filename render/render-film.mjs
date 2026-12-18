@@ -20,7 +20,7 @@ import { synthSounds } from "./sfx-synth.mjs";
 import { fillGraphicFor, graphicFor, graphicWords, isKitShot } from "./graphics/from-shot.mjs";
 import { threeDClipForShot } from "./three-d/spec.mjs";
 import { renderGraphicFile, loadPlaywright } from "./graphics/render-graphic.mjs";
-import { exposureFilter, exposureFixForLuma, exposureJumps, gradeForShot, houseLook } from "./look.mjs";
+import { exposureFilter, exposureFixForLuma, exposureJumps, gradeForShot, houseLook, LETTERBOX_LOOKS, LOOKS } from "./look.mjs";
 import { handheldFilter, handheldMove } from "../engine/src/motion.mjs";
 import { shakeOnImpacts } from "../engine/src/impact-shake.mjs";
 import { ensureStillMoves } from "../engine/src/still-moves.mjs";
@@ -50,6 +50,7 @@ import { SOUND_STORY, actGainExpression, soundGate, soundLine, soundScore, sound
 import { fileURLToPath } from "node:url";
 import { lookFor } from "../engine/src/formats.mjs";
 import { coverVoice } from "../engine/src/voice-cover.mjs";
+import { pickFilmStyle } from "../engine/src/film-style.mjs";
 import { breathWindows, buildTimeline, enforceEffectRules, MAX_VOICE_TEMPO, toSrt, toVtt } from "../engine/src/timeline.mjs";
 import { depthShots, easeExpr, moveFilter, profileFor } from "../engine/src/motion.mjs";
 import { parseSceneLines } from "../engine/src/scene-lines.mjs";
@@ -863,7 +864,7 @@ export async function renderFilm(o) {
   // lookForShot does not know (a card drawn by the fallback).
   const lookOf = (/** @type {any} */ v, /** @type {any} */ fix) => gradeForShot(v, filmLook, fix);
   // Cinematic films are framed 2.39:1 with black bars, on every shot, so the frame never jumps.
-  const bar = filmLook === "cinematic" ? Math.max(0, Math.round((t.height - t.width / 2.39) / 2)) : 0;
+  const bar = LETTERBOX_LOOKS.includes(filmLook) ? Math.max(0, Math.round((t.height - t.width / 2.39) / 2)) : 0;
   const BARS = bar ? `drawbox=x=0:y=0:w=iw:h=${bar}:color=black:t=fill,drawbox=x=0:y=ih-${bar}:w=iw:h=${bar}:color=black:t=fill` : "";
   const CARD_BG = (/** @type {number} */ frames) => `vignette=PI/4,fade=t=in:st=0:d=${Math.min(0.25, frames / t.fps / 4).toFixed(3)}`;
   const mono = MONO_CANDIDATES.find((f) => existsSync(f)) ?? font;
@@ -1985,8 +1986,18 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     spoken[scene] = { durationSeconds: await mediaDuration(file), ...(existsSync(timings) ? { alignment: JSON.parse(readFileSync(timings, "utf8")) } : {}) };
   }
   // The film's format decides its look (cinematic for stories and motivation, archive for history); --look overrides.
+  // A narration film has no format: its own words pick one of the house styles (engine/src/film-style.mjs), so films differ.
   const filmInfo = JSON.parse((await loadRunText(from, "film.json")) ?? (await loadRunText(from, "run.json")) ?? "{}");
-  const look = /** @type {"documentary" | "cinematic" | "archive"} */ (["documentary", "cinematic", "archive"].includes(args.look) ? args.look : lookFor(filmInfo.formatId ?? filmInfo.film?.formatId));
+  const formatId = filmInfo.formatId ?? filmInfo.film?.formatId;
+  /** @type {any} */
+  let filmStyle = null;
+  if (!(typeof args.look === "string" && args.look in LOOKS) && !formatId) {
+    let seed = "";
+    try { seed = (JSON.parse((await loadRunText(from, "words.json")) ?? "{}").words ?? []).slice(0, 400).map((/** @type {any} */ w) => String(w?.text ?? "")).join(" "); } catch { seed = ""; }
+    filmStyle = pickFilmStyle({ seed, style: typeof args.style === "string" ? args.style : null });
+  }
+  const look = /** @type {import("./look.mjs").LookName} */ (typeof args.look === "string" && args.look in LOOKS ? args.look : filmStyle ? filmStyle.look : lookFor(formatId));
+  if (filmStyle) console.log(`film style: ${filmStyle.id} (${filmStyle.label}; ${filmStyle.why})`);
   // The voice system: one recording is the whole narration; captions come from its own word times.
   const oneTrack = typeof args["one-track"] === "string" ? { file: args["one-track"] } : undefined;
   // The picture runs as long as the voice: scenes the script lacks are written back (engine/src/voice-cover.mjs), never cut off.

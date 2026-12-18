@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { DEFAULT_MODELS, drawPicture, illustrateModels } from "./illustrate.mjs";
+import { checkDrawing, DEFAULT_MODELS, drawPicture, illustrateModels } from "./illustrate.mjs";
 
 test("FLUX.2 first, as a 16:9 multipart call; schnell only when it fails", async () => {
   const calls = [];
@@ -35,4 +35,14 @@ test("every model failing is one error naming each; the model list is a setting"
   const env = { AI: { run: async () => ({}) }, ILLUSTRATE_MODELS: "@cf/a, nonsense, @cf/b" };
   assert.deepEqual(illustrateModels(env), ["@cf/a", "@cf/b"]);
   await assert.rejects(drawPicture(env, { prompt: "p" }), /@cf\/a: no image; @cf\/b: no image/);
+});
+
+test("checkDrawing asks the Worker's vision models about the drawing; no AI or no question is an empty answer", async () => {
+  const asked = [];
+  const env = { AI: { run: async (model, input) => { asked.push(model); return { response: "Yes. It shows a lighthouse lens." }; } } };
+  const answer = await checkDrawing(env, "data:image/jpeg;base64,QUJD", "Does it show a lens?");
+  assert.match(answer, /^Yes/);
+  assert.ok(asked.length >= 1);
+  assert.equal(await checkDrawing({}, "data:image/jpeg;base64,QUJD", "q"), "");
+  assert.equal(await checkDrawing(env, "data:image/jpeg;base64,QUJD", ""), "");
 });

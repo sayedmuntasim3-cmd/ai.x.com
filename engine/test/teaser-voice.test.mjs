@@ -125,4 +125,9 @@ test("an older pack that never recorded its teaser: the teaser is read back out 
   assert.ok(got, "found");
   assert.ok(Math.abs(got.from - t.from) < 0.01 && Math.abs(got.seconds - t.seconds) < 0.01 && Math.abs(got.offset - laid.offset) < 0.01, `${JSON.stringify(got)} vs ${t.from}/${t.seconds}/${laid.offset}`);
   assert.equal(inferTeaser(words, total, total), null, "a film with no teaser: nothing is inferred");
+  // Jeddah Tower, Dec 17: the last shot ended well past the words. The teaser is read from the words, not the film's length.
+  for (const filmSeconds of [total + laid.offset + 4.5, total + 2, 0]) {
+    const again = inferTeaser(laid.words, filmSeconds, total);
+    assert.ok(again && Math.abs(again.from - t.from) < 0.01 && Math.abs(again.seconds - t.seconds) < 0.01, `film ${filmSeconds}: ${JSON.stringify(again)}`);
+  }
 });

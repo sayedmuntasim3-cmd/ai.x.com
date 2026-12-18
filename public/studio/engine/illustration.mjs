@@ -529,21 +529,26 @@ export function drawingQuestion(line, subject) {
 
 /**
  * Draws one scene through the studio Worker (POST { prompt, width, height, reference } to its illustrate route).
- * @param {{ endpoint?: string, url?: string, token?: string, fetch?: typeof fetch }} o
- * @returns {(req: { prompt: string, reference?: string | null, width?: number, height?: number }) => Promise<{ image: string, model: string, prompt: string }>}
+ * With `check`, the Worker also looks at its drawing and answers that question (`answer`); `checks` marks a route that does.
+ * `token` may be a function, called before each drawing (a short-lived identity token).
+ * @param {{ endpoint?: string, url?: string, token?: string | (() => Promise<string> | string), checks?: boolean, fetch?: typeof fetch }} o
+ * @returns {((req: { prompt: string, reference?: string | null, width?: number, height?: number, check?: string }) => Promise<{ image: string, model: string, prompt: string, referenced: boolean, answer?: string }>) & { checks: boolean }}
  */
 export function sceneIllustrator(o) {
   const endpoint = String(o?.endpoint ?? "").trim() || `${String(o?.url ?? "").replace(/\/+$/, "")}/api/illustrate`;
   const doFetch = o?.fetch ?? globalThis.fetch;
-  return async (req) => {
+  const draw = async (/** @type {any} */ req) => {
+    const token = typeof o?.token === "function" ? await o.token() : o?.token;
     const res = await doFetch(endpoint, {
       method: "POST",
-      headers: { "content-type": "application/json", ...(o?.token ? { authorization: `Bearer ${o.token}` } : {}) },
-      body: JSON.stringify({ prompt: req.prompt, width: req.width ?? 1920, height: req.height ?? 1080, ...(req.reference ? { reference: req.reference } : {}) }),
+      headers: { "content-type": "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}) },
+      body: JSON.stringify({ prompt: req.prompt, width: req.width ?? 1920, height: req.height ?? 1080, ...(req.reference ? { reference: req.reference } : {}), ...(req.check ? { check: req.check } : {}) }),
     });
     const body = /** @type {any} */ (await res.json().catch(() => ({})));
     if (!res.ok) throw new Error(`illustration worker ${res.status}: ${String(body?.error ?? "").slice(0, 160)}`);
     if (!body?.image) throw new Error("illustration worker returned no image");
-    return { image: String(body.image), model: String(body.model ?? ""), prompt: req.prompt };
+    return { image: String(body.image), model: String(body.model ?? ""), prompt: req.prompt, referenced: Boolean(body.referenced), ...(typeof body.answer === "string" ? { answer: body.answer } : {}) };
   };
+  // checks: the Worker looks at each drawing itself when asked (the self-test's route), so the caller needs no eyes of its own.
+  return Object.assign(draw, { checks: Boolean(o?.checks) });
 }

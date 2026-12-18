@@ -120,3 +120,30 @@ test("T3: a model No does not overrule a record that names the subject; a hard f
   assert.equal(decide({ ok: true, yn: "No.", kind: "A hotel lobby." }, "the Hyatt Regency walkway", { title: "Orchid specimen" }).ok, false, "a record that does not name it changes nothing");
   assert.equal(decide({ ok: true, yn: "No.", kind: "Logo." }, "the Hyatt Regency walkway", rec).ok, false, "a logo is still refused");
 });
+
+test("T4: the small model's bare No only lowers a picture; the shot keeps it, and a hard finding still refuses", async () => {
+  const plan = [shot("S1", ["a", "b", "c"])];
+  const look = fake({ a: { ok: true, yn: "No.", kind: "Photograph." }, b: { ok: true, yn: "No.", kind: "Lens" }, c: { ok: true, yn: "No.", kind: "American flag" } });
+  const { stats } = await eyesGate(plan, { subjectOf: () => "lighthouse lens", look, pool: 3 });
+  assert.deepEqual(plan[0].ranked.map((r) => r.c.id).sort(), ["a", "b"]);
+  assert.equal(stats.shotsEmptied, 0);
+  assert.equal(stats.doubted, 2);
+  assert.equal(stats.flags, 1);
+  assert.equal(plan[0].ranked.find((r) => r.c.id === "a").total < 10, true);
+  assert.match(eyesLine(stats), /2 doubted by the small model and only lowered/);
+});
+
+test("runLocalEyes keeps the verdicts written before the model was stopped", async () => {
+  const { runLocalEyes } = await import("./eyes.mjs");
+  const { writeFile } = await import("node:fs/promises");
+  const runner = /** @type {any} */ (async (_py, args) => {
+    const req = JSON.parse(await (await import("node:fs/promises")).readFile(args[args.indexOf("--req") + 1], "utf8"));
+    assert.ok(req.deadline > Date.now() / 1000);
+    await writeFile(args[args.indexOf("--out") + 1], JSON.stringify({ items: [{ id: "x", yn: "Yes.", kind: "Lens", ok: true }] }));
+    throw new Error("Command failed: killed");
+  });
+  const got = await runLocalEyes([{ id: "x", url: "https://x/x.jpg", subject: "lens" }, { id: "y", url: "https://x/y.jpg", subject: "lens" }], { runner, timeoutSeconds: 120 });
+  assert.equal(got.get("x")?.yn, "Yes.");
+  assert.equal(got.has("y"), false);
+  await assert.rejects(runLocalEyes([{ id: "z", url: "u", subject: "s" }], { runner: /** @type {any} */ (async () => { throw new Error("no python"); }) }), /no python/);
+});

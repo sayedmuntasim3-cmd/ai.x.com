@@ -49,7 +49,7 @@ import { wrongPlace } from "../../engine/src/place-guard.mjs";
 import { providersForNow, searchPhaseMs } from "../search-deadline.mjs";
 import { canonicalQuery, laneSearch } from "./search-lanes.mjs";
 import { ENOUGH_CANDIDATES, SEARCH_TIMEOUT_MS, SEARCH_WORKERS, picturesPaceLine, runSearchBudget } from "../search-budget.mjs";
-import { ILLUSTRATION_CAP, ILLUSTRATION_LABEL, drawingQuestion, scenePrompt, workerIllustrator } from "../../engine/src/illustration.mjs";
+import { ILLUSTRATION_CAP, ILLUSTRATION_LABEL, drawingQuestion, scenePrompt, sceneIllustrator, workerIllustrator } from "../../engine/src/illustration.mjs";
 
 const run = promisify(execFile);
 
@@ -154,6 +154,22 @@ export function shotPrompts(shot, beat, world) {
   const heard = /** @type {any} */ (shot).sentence || beat?.words;
   if (heard) out.push(`${place ? place + ": " : ""}${heard}`.slice(0, 300));
   return out;
+}
+
+/** A generic off-world prompt is no refusal for a shot whose own words are about that very thing. */
+const OFF_ALLOWED_BY = Object.freeze({
+  "planets and stars in outer space": /\b(stars?|planets?|space|galax\w*|orbit\w*|night sky|moon|astronom\w*|telescope)\b/i,
+  "a computer animation of particles and light": /\b(light|beams?|glow\w*|lamp|lens\w*|laser|rays?|flash\w*|particles?|spark\w*|electric\w*)\b/i,
+  "a waterfall in a tropical jungle": /\b(waterfalls?|jungle|rain ?forest|cascade|falls)\b/i,
+  "a cartoon illustration": /\b(drawings?|diagrams?|illustrat\w*|engravings?|sketch\w*|blueprints?|plans?|designs?|patents?|cross.?sections?|cutaway)\b/i,
+});
+
+/**
+ * The film's off-world prompts minus those the shot's own words are about: a lighthouse beam is not
+ * "particles and light", and a line about the inventor's drawings may show one. @param {{ text: string }[]} off @param {string} words
+ */
+export function offForShot(off, words) {
+  return off.filter((x) => !(OFF_ALLOWED_BY[x.text]?.test(words)));
 }
 
 /**
@@ -1234,7 +1250,7 @@ export async function rerankRun(o) {
   const row = (/** @type {string} */ t) => { const i = texts.indexOf(t); if (i >= 0) return i; texts.push(t); return texts.length - 1; };
   const off = offPrompts(world).map((x) => ({ ...x, row: row(x.text) }));
   const shared = { off, place: placePrompts(world).map(row), city: cityPrompts(world).map(row), quality: QUALITY.map(row), watermark: WATERMARK.map(row), era: ERA.map(row), scale: SCALE_PROMPTS.map(row) };
-  const atOf = new Map(shots.map((/** @type {any} */ s) => [s, { ...shared, pos: shotPrompts(s, beatAt(beats, s.start, s.end), world).map(row) }]));
+  const atOf = new Map(shots.map((/** @type {any} */ s) => [s, { ...shared, off: offForShot(off, [s.heard, s.sentence, s.query, ...(s.queries ?? [])].filter(Boolean).join(" ")), pos: shotPrompts(s, beatAt(beats, s.start, s.end), world).map(row) }]));
   // When the shot's own words already name one clip, that shot is not sent to the eyes at all: nothing of
   // it is downloaded or embedded, and its best three are scored by their tags alone.
   /** @type {Map<any, { pick: any, tags: number, shortlist: any[] }>} */
@@ -1276,6 +1292,10 @@ export async function rerankRun(o) {
   const fitOf = planFit(shots);
   /** Box 12: how many candidates had a measured sharpness, how many were set back as softer than a same-subject picture, and how many shots changed their best pick because of it. */
   const sharpStats = { measured: 0, penalised: 0, replaced: 0 };
+  /** The whole narration, for the place check: a place the film names anywhere is its own place. */
+  const filmText = shots.map((/** @type {any} */ s) => `${s.sentence || s.heard || ""}`).join(" ");
+  /** Which off-world prompt beat the shot's own, counted for the log. @type {Record<string, number>} */
+  const offWinners = {};
   const plan = shots.map((/** @type {any} */ s) => {
     const beat = beatAt(beats, s.start, s.end);
     const historic = historicEra(beat?.era || world.era);
@@ -1293,10 +1313,11 @@ export async function rerankRun(o) {
       const score = sim ? scoreOf(sim, atOf.get(s), { kind: c.mediaType, historic }) : byText ? { total: 0, place: 0.5, city: null, quality: 0.5, era: 0.5, watermark: 0, offBy: -1, offWhy: "", by: "text" } : null;
       const stock = STOCK_SOURCES.includes(String(c.source));
       const aboutIt = !s.named || aboutNames(c, s.names ?? []);
-      const why = (s.named && !aboutIt && stock ? "off-subject" : "") || refusal(c, score, world) || frameFault(ans.images?.[c.id]) || notFootage(c.title, s.queries ?? [s.query ?? ""]) || strangerAsSubject(`${s.heard ?? ""} ${s.sentence ?? ""}`, c.title) || (otherEventOf(c.title, filmTopic) ? "another event" : "") || (bankTrusted(c, filmTopic) || recordTrusted(c, filmTopic) ? "" : topicGate(c, { topic: filmTopic, sentence: `${s.heard ?? ""} ${s.sentence ?? ""}`, queries: s.queries ?? [s.query ?? ""], names: s.names ?? [] }));
+      const why = (s.named && !aboutIt && stock ? "off-subject" : "") || refusal(c, score, world) || frameFault(ans.images?.[c.id]) || notFootage(c.title, s.queries ?? [s.query ?? ""]) || strangerAsSubject(`${s.heard ?? ""} ${s.sentence ?? ""}`, c.title) || (otherEventOf(c.title, filmTopic) ? "another event" : "") || (bankTrusted(c, filmTopic) || recordTrusted(c, filmTopic) ? "" : topicGate(c, { topic: filmTopic, sentence: `${s.heard ?? ""} ${s.sentence ?? ""}`, queries: s.queries ?? [s.query ?? ""], names: s.names ?? [], film: filmText }));
       const tags = tagHits(c.title, s.queries ?? [s.query ?? ""]);
       const fit = fitAdjust(/** @type {any} */ (fitOf.get(s)), `${c.title ?? ""} ${(c.tags ?? []).join?.(" ") ?? ""}`);
       const row = { c, total: (/** @type {any} */ (score)?.total ?? 0) + TAG_BONUS * tags + fit + goodBonus(memory, c, String(s.sentence ?? s.heard ?? "")) + (s.named ? (stock ? -STOCK_NAMED_COST : aboutIt ? ARCHIVE_NAMED_EDGE : 0) : 0), score: { .../** @type {any} */ (score), tags, fit, stage: fitOf.get(s)?.stage ?? null }, phash: ans.images[c.id]?.phash, col: ans.images[c.id]?.col ?? null, scale: scaleOf(sim, atOf.get(s).scale), era: /** @type {any} */ (score)?.era };
+      if (why === "off-world") { const k = /** @type {any} */ (score)?.offWhy || "?"; offWinners[k] = (offWinners[k] ?? 0) + 1; }
       if (why) { refused[why] = (refused[why] ?? 0) + 1; if ((why === "off-world" || why.startsWith("frame:")) && score) lastResort.push(row); continue; }
       ranked.push(row);
     }
@@ -1319,6 +1340,8 @@ export async function rerankRun(o) {
     const line = Object.entries(after).sort((a, b) => b[1] - a[1]).map(([r, n]) => `${r} ${n}`).join(", ");
     const empty = plan.filter((p) => !p.ranked.length).length;
     if (line) log(`Refused after the download, by reason: ${line}; ${empty} of ${plan.length} shot(s) left with no candidate.`);
+    const offLine = Object.entries(offWinners).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([r, n]) => `${r} ${n}`).join(", ");
+    if (offLine) log(`Off-world, by the prompt that beat the shot: ${offLine}.`);
   }
   // D2 (phone 2, after B1): every candidate picture is scored by free eyes before it is chosen, and a
   // candidate under 7 is never placed. The eyes read the shot's top candidates against the sentence heard
@@ -1334,7 +1357,12 @@ export async function rerankRun(o) {
   // dependency. When the local model cannot run, the remote pool below does the whole job as before.
   /** @type {{ stats: any, verdicts: any[] } | null} */
   let localEyes = null;
-  if (String(env.ZUPONA_LOCAL_EYES ?? "on").toLowerCase() !== "off") {
+  // The step's own end (W20: 50 of its 60 minutes): every look below stops before it, so a long film never times the step
+  // out (a 740-shot film spent 29 minutes searching, the local eyes ran into their 25-minute kill, and the step died, Dec 17).
+  const stepEnd = t0 + (Number(env.ZUPONA_STEP_BUDGET_MS) || 50 * 60_000);
+  const eyesSeconds = Math.min(Math.max(300, Number(env.ZUPONA_LOCAL_EYES_BUDGET) || 1500), Math.floor((stepEnd - 10 * 60_000 - Date.now()) / 1000));
+  if (String(env.ZUPONA_LOCAL_EYES ?? "on").toLowerCase() !== "off" && eyesSeconds < 90) log(`Local eyes skipped: ${Math.max(0, eyesSeconds)} s left before the step's end; OpenCLIP's on-topic order stands.`);
+  else if (String(env.ZUPONA_LOCAL_EYES ?? "on").toLowerCase() !== "off") {
     const tEyes = Date.now();
     const subjectOf = (/** @type {any} */ s) => {
       const beat = beatAt(beats, s.start, s.end);
@@ -1351,7 +1379,7 @@ export async function rerankRun(o) {
     try {
       localEyes = await eyesGate(plan, {
         subjectOf, memory, topic: String(o.topic ?? beatsFile.topic ?? ""), trusted: (c) => bankTrusted(c, String(o.topic ?? beatsFile.topic ?? "")) || recordTrusted(c, String(o.topic ?? beatsFile.topic ?? "")), pool: Math.max(1, Number(env.ZUPONA_LOCAL_EYES_POOL) || 3), log,
-        look: (items) => runLocalEyes(items, { python, env: { HF_HOME: env.HF_HOME }, model: env.ZUPONA_LOCAL_EYES_MODEL || undefined, batch: Number(env.ZUPONA_LOCAL_EYES_BATCH) || 4, timeoutSeconds: Math.max(300, Number(env.ZUPONA_LOCAL_EYES_BUDGET) || 1500) }),
+        look: (items) => runLocalEyes(items, { python, env: { HF_HOME: env.HF_HOME }, model: env.ZUPONA_LOCAL_EYES_MODEL || undefined, batch: Number(env.ZUPONA_LOCAL_EYES_BATCH) || 4, timeoutSeconds: eyesSeconds }),
         second: o.look ? /** @type {any} */ (o.look) : null, secondMax: Number(env.ZUPONA_REMOTE_SECOND_MAX) || 40,
       });
       if (!localEyes.stats.checked) { log(`Local eyes gave no verdict; the remote pool reads the pictures instead.`); localEyes = null; }
@@ -1381,7 +1409,7 @@ export async function rerankRun(o) {
     if (batchModel && batchShots > 1) {
       const eligible = plan.filter((p) => p.s.sentence && p.ranked.length);
       let quiet = 0;
-      for (let i = 0; i < eligible.length && quiet < 2; i += batchShots) {
+      for (let i = 0; i < eligible.length && quiet < 2 && Date.now() < stepEnd - 12 * 60_000; i += batchShots) {
         const group = eligible.slice(i, i + batchShots);
         let rs;
         try { rs = await scorePictures(batchModel, group.map((p) => ({ key: String(p.s.id ?? "shot"), sentence: String(p.s.sentence || p.s.heard || ""), candidates: p.ranked.slice(0, pool).map((x) => x.c) })), { cache: visionCache, pool, batch: batchShots, minScore: VISION_MIN_SCORE }); }
@@ -1393,6 +1421,7 @@ export async function rerankRun(o) {
     }
     for (const p of plan) {
       if (!p.s.sentence || !p.ranked.length) continue;
+      if (!batched.has(p) && Date.now() > stepEnd - 12 * 60_000) { visionStats.stopped = "time budget for the eyes used up; the rest keep OpenCLIP's order"; break; }
       let r;
       const hit = batched.get(p);
       if (hit) {
@@ -1435,7 +1464,7 @@ export async function rerankRun(o) {
   const t2 = Date.now();
   // W20: the step has a 60-minute limit and search can use 33 of it. The critics' eyes get at most 12 minutes, and never run past
   // minute 50 of the step: past that what is chosen stays chosen and the film goes on (a slow free brain must never kill a film).
-  const lookDeadline = Math.min(t2 + (Number(env.ZUPONA_LOOK_BUDGET_MS) || 12 * 60_000), t0 + (Number(env.ZUPONA_STEP_BUDGET_MS) || 50 * 60_000));
+  const lookDeadline = Math.min(t2 + (Number(env.ZUPONA_LOOK_BUDGET_MS) || 12 * 60_000), stepEnd);
   const overLook = () => Date.now() > lookDeadline;
   if (o.brain) {
     for (let round = 0; round < 3 && !overLook(); round += 1) {
@@ -1533,20 +1562,26 @@ export async function rerankRun(o) {
     illustrationStats.cap = Math.floor(plan.length * ILLUSTRATION_CAP);
     const dir = join(o.run, "illustrations");
     const vetted = { refused: 0, unread: 0, referenced: 0 };
-    if (illustrationStats.cap > 0 && o.look) await mkdir(dir, { recursive: true });
-    for (let i = 0; o.look && i < plan.length && illustrationStats.made < illustrationStats.cap; i += 1) {
+    // Eyes for the drawings: the film's own, or the drawing Worker's own look (o.draw.checks, the self-test's route).
+    const canCheck = Boolean(o.look) || Boolean(/** @type {any} */ (o.draw).checks);
+    if (illustrationStats.cap > 0 && canCheck) await mkdir(dir, { recursive: true });
+    for (let i = 0; canCheck && i < plan.length && illustrationStats.made < illustrationStats.cap; i += 1) {
       const p = plan[i];
-      if (chosen[i] || p.ranked.length) continue;
+      // A shot whose candidates the eyes all refused is as empty as one with none (run 50096589092: 16 of 18 shots became cards).
+      if (chosen[i]) continue;
       const subject = String(p.s.query || p.s.queries?.[0] || "").trim();
       const prompt = scenePrompt({ subject, place: placeOf(p.beat ?? null, world), era: p.beat?.era || world.era || "", historic: p.historic });
       if (!prompt) continue;
       const line = String(p.s.sentence || p.s.heard || "");
       let ill = null;
-      try { ill = await o.draw({ prompt, reference: refOf.get(p.s) ?? null }); } catch (e) { illustrationStats.failed += 1; log(`Drawing: ${p.s.id} not drawn (${String(/** @type {any} */ (e)?.message ?? e).slice(0, 160)}).`); if (illustrationStats.failed >= 3 && !illustrationStats.made) break; continue; }
+      const question = drawingQuestion(line, subject);
+      try { ill = await o.draw({ prompt, reference: refOf.get(p.s) ?? null, check: /** @type {any} */ (o.draw).checks ? question : undefined }); } catch (e) { illustrationStats.failed += 1; log(`Drawing: ${p.s.id} not drawn (${String(/** @type {any} */ (e)?.message ?? e).slice(0, 160)}).`); if (illustrationStats.failed >= 3 && !illustrationStats.made) break; continue; }
       const bytes = dataUrlBytes(ill?.image ?? "");
       if (!bytes) { illustrationStats.failed += 1; continue; }
       let answer = "";
-      try { answer = String(await o.look(drawingQuestion(line, subject), String(ill.image)) ?? ""); } catch { answer = ""; }
+      if (o.look) { try { answer = String(await o.look(question, String(ill.image)) ?? ""); } catch { answer = ""; } }
+      // The film's eyes could not look (a used-up free quota): the drawing Worker's own look answers instead.
+      if (!answer) answer = String(/** @type {any} */ (ill)?.answer ?? "");
       if (!/^\W*yes\b/i.test(answer)) {
         if (answer) vetted.refused += 1; else vetted.unread += 1;
         log(`Drawing: ${p.s.id} not used, the eyes ${answer ? `said: ${answer.slice(0, 80)}` : "could not look at it"}.`);
@@ -1563,7 +1598,7 @@ export async function rerankRun(o) {
       illustrationStats.made += 1;
       illustrations.push({ shot: String(p.s.id), sentence: line, subject, prompt, model: ill.model, reference: refOf.get(p.s) ?? null, eyes: answer.slice(0, 80), file: labelled, label: ILLUSTRATION_LABEL });
     }
-    if (!o.look) log("Drawings: none, because no eyes are connected to check them first.");
+    if (!canCheck) log("Drawings: none, because no eyes are connected to check them first.");
     else log(`Drawings: ${illustrationStats.made} labelled drawing(s) for shots no free archive could fill (${vetted.referenced} following a real archive picture); the eyes refused ${vetted.refused}, could not look at ${vetted.unread}; ${illustrationStats.failed} not drawn; cap ${illustrationStats.cap} of ${plan.length} shots.`);
     await writeFile(join(o.run, "illustrations.json"), JSON.stringify({ style: ILLUSTRATION_LABEL, cap: illustrationStats.cap, shots: plan.length, made: illustrationStats.made, failed: illustrationStats.failed, ...vetted, illustrations }, null, 1));
   } else if (o.illustrate) {
@@ -1893,6 +1928,29 @@ function args(argv) {
   return a;
 }
 
+/**
+ * Phase 2: the free drawing route for shots no archive could fill (the runner's own ticket route, set by voice-film.yml).
+ * ZUPONA_ILLUSTRATE=off turns it off; no endpoint (a self-test) means no drawings.
+ * @param {Record<string, string | undefined>} env
+ */
+export function drawFromEnv(env, doFetch = globalThis.fetch) {
+  if (String(env.ZUPONA_ILLUSTRATE ?? "on").toLowerCase() === "off") return null;
+  const endpoint = String(env.ZUPONA_ILLUSTRATE_ENDPOINT ?? "").trim();
+  if (endpoint) return sceneIllustrator({ endpoint, checks: true });
+  // The self-test has no voice ticket: it asks the Worker's /api/illustrate with GitHub's own identity token of this
+  // job (audience zupona-illustrate, a fresh one per drawing, since one lasts minutes), and the Worker looks at each drawing.
+  const site = String(env.ZUPONA_ILLUSTRATE_SITE ?? "").trim().replace(/\/+$/, "");
+  const idUrl = String(env.ACTIONS_ID_TOKEN_REQUEST_URL ?? ""), idToken = String(env.ACTIONS_ID_TOKEN_REQUEST_TOKEN ?? "");
+  if (!/^https:\/\//.test(site) || !idUrl || !idToken) return null;
+  const token = async () => {
+    const res = await doFetch(`${idUrl}&audience=zupona-illustrate`, { headers: { authorization: `bearer ${idToken}` } });
+    const body = /** @type {any} */ (await res.json().catch(() => ({})));
+    if (!res.ok || !body?.value) throw new Error(`GitHub gave no identity token (${res.status})`);
+    return String(body.value);
+  };
+  return sceneIllustrator({ endpoint: `${site}/api/illustrate`, token, checks: true, fetch: doFetch });
+}
+
 if (import.meta.url === `file://${process.argv[1]}`) {
   const a = args(process.argv.slice(2));
   if (typeof a.run !== "string") { console.error("Usage: node render/asset-rank/rerank.mjs --run <run folder> [--python <python>] [--sheet]"); process.exit(2); }
@@ -1912,7 +1970,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   // Mistral), not one model on one key: see worker/vision-pool.mjs. Vision is on unless ZUPONA_VISION=off.
   const eyes = String(process.env.ZUPONA_VISION ?? "on").toLowerCase() !== "off" ? visionPoolFromEnv(process.env, { log: (line) => console.log(`- ${line}`) }) : null;
   if (eyes) console.log(`- Eyes: ${eyes.order.join(" -> ")}`);
-  rerankRun({ run: a.run, chapter: typeof a.chapter === "string" ? a.chapter : undefined, python: typeof a.python === "string" ? a.python : undefined, sheet: a.sheet === true, shard: typeof a.shard === "string" ? a.shard : undefined, brain: groq ? groqModel({ apiKey: groq }) : null, look: eyes ? eyes.look : groq ? groqLook({ apiKey: groq }) : null, eyes, topic: typeof a.topic === "string" ? a.topic : undefined, illustrate }).catch((e) => {
+  rerankRun({ run: a.run, chapter: typeof a.chapter === "string" ? a.chapter : undefined, python: typeof a.python === "string" ? a.python : undefined, sheet: a.sheet === true, shard: typeof a.shard === "string" ? a.shard : undefined, brain: groq ? groqModel({ apiKey: groq }) : null, look: eyes ? eyes.look : groq ? groqLook({ apiKey: groq }) : null, eyes, topic: typeof a.topic === "string" ? a.topic : undefined, illustrate, draw: drawFromEnv(process.env) }).catch((e) => {
     // The plan's own picks stay: the film is never stopped by the eyes.
     console.log(`::warning::The eyes could not rank the pictures (${String(e?.message ?? e).slice(0, 700)}); the plan's picks stay.`);
   });

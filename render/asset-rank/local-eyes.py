@@ -44,7 +44,10 @@ def match_prompt(subject):
     return f"Does this image show: {subject}? Answer with one word, Yes or No."
 
 
-KIND_PROMPT = "What is the main thing in this picture? Answer in at most four words (for example: burning oil rig, american flag, sunset over sea, portrait of a politician, book page, company logo, text slide, city street)."
+# No examples in the prompt: the 500M model copied the first one ("Burning oil rig.") as its answer for every picture
+# of the Fresnel self-test (run 49866864832, Dec 16), and an example such as "american flag" or "text slide" copied the
+# same way refuses a good picture as a flag or a slide.
+KIND_PROMPT = "Name the main thing shown in this picture, in at most four words."
 
 
 def run(req_path, out_path):
@@ -89,7 +92,20 @@ def run(req_path, out_path):
         dec = processor.batch_decode(gen[:, inputs["input_ids"].shape[1]:], skip_special_tokens=True)
         return [d.strip() for d in dec]
 
+    # A deadline (epoch seconds) from the caller: past it, stop looking and keep what was seen. out.json is written after
+    # every batch, so even a kill leaves the verdicts so far (a 740-shot film timed the whole look out, Dec 17).
+    deadline = float(spec.get("deadline") or 0)
+
+    def save():
+        total = time.time() - t0
+        tmp = out_path + ".tmp"
+        json.dump({"model": name, "loadSeconds": round(t_load, 1), "seconds": round(total, 1), "perImage": round((total - t_load) / max(1, len(good)), 2), "items": out}, open(tmp, "w"))
+        os.replace(tmp, out_path)
+
     for start in range(0, len(good), batch):
+        if deadline and time.time() > deadline:
+            print(f"local-eyes: deadline reached after {start}/{len(good)}; the rest stay unread", file=sys.stderr, flush=True)
+            break
         idx = good[start:start + batch]
         try:
             yns = ask(idx, lambda it: match_prompt(it.get("subject")), 2)
@@ -102,10 +118,10 @@ def run(req_path, out_path):
                     out[i].update({"yn": ask([i], lambda it: match_prompt(it.get("subject")), 2)[0], "kind": ask([i], lambda it: KIND_PROMPT, 8)[0], "ok": True})
                 except Exception as e2:
                     out[i]["error"] = str(e2)[:160]
+        save()
         print(f"local-eyes: {min(start + batch, len(good))}/{len(good)} looked at ({time.time() - t0:.0f}s)", file=sys.stderr, flush=True)
 
-    total = time.time() - t0
-    json.dump({"model": name, "loadSeconds": round(t_load, 1), "seconds": round(total, 1), "perImage": round((total - t_load) / max(1, len(good)), 2), "items": out}, open(out_path, "w"))
+    save()
 
 
 if __name__ == "__main__":
