@@ -30,6 +30,7 @@ import { run } from "./render-film.mjs";
 import { findFont } from "./shorts.mjs";
 import { checkThumbnailSet } from "../engine/src/thumbnail-style.mjs";
 import { heroesFor } from "../engine/src/thumb-hero.mjs";
+import { subjectFromTranscript } from "../engine/src/picture-ladder.mjs";
 import { assetOnTopic, BANK_TOPICS } from "../engine/src/topic-banks.mjs";
 import { composeHero, composeThumbnail } from "./thumb-compose.mjs";
 import { fetchHeroPictures, findThumbPictures } from "./thumb-pictures.mjs";
@@ -144,6 +145,21 @@ export function thumbnailWordsFor(o) {
 const readJson = (file) => { try { return JSON.parse(readFileSync(file, "utf8")); } catch { return null; } };
 
 /**
+ * A film with no topic typed (the studio's usual case since #469): the subject the planner found in the words
+ * (run/subject.json, local/voice-film.mjs), else the names the words say most (no model). Without it the hero search had
+ * nothing to look for: the owner's films of 18 Dec got "hero pool: 0 archive" and plain frames. @param {string | undefined} run
+ * @returns {string[]}
+ */
+export function wordsSubject(run) {
+  if (!run) return [];
+  const found = readJson(join(run, "subject.json"));
+  const w = readJson(join(run, "words.json"));
+  const list = Array.isArray(w) ? w : Array.isArray(w?.words) ? w.words : [];
+  const said = subjectFromTranscript(list.map((/** @type {any} */ x) => x?.text ?? x?.word ?? "").join(" "));
+  return [String(found?.subject ?? ""), said].filter(Boolean);
+}
+
+/**
  * Draw the film's three thumbnails. Never throws for a missing kit or a frame that cannot be read: what could
  * not be made is said in the result.
  * @param {{ film: string, timeline: string | any, run?: string, out: string, ffmpeg?: string, font?: string, log?: (l: string) => void, stats?: typeof frameStats }} o
@@ -234,7 +250,7 @@ export async function heroThumbnails(o) {
   // kit's headline ("How A Small Change Killed 114 People", run 47777311874: no hero matched, 0 of 3 thumbnails). The first
   // name that matches a marked hero topic wins; otherwise the first name there is.
   const gate = o.run ? readJson(join(o.run, "bank-gate.json")) : null;
-  const names = [plainTopic(o.topic ?? ""), understanding?.topic, gate?.id ? String(gate.id).replace(/^\d+-/, "").replace(/-/g, " ") : "", gate?.id ? String(gate.id).replace(/-/g, " ") : "", kit?.title, understanding?.title].map((x) => String(x ?? "").trim()).filter(Boolean);
+  const names = [plainTopic(o.topic ?? ""), understanding?.topic, gate?.id ? String(gate.id).replace(/^\d+-/, "").replace(/-/g, " ") : "", gate?.id ? String(gate.id).replace(/-/g, " ") : "", kit?.title, understanding?.title, ...wordsSubject(o.run)].map((x) => String(x ?? "").trim()).filter(Boolean);
   const topic = names.find((n) => heroesFor(THUMB_HEROES, n)) ?? names[0] ?? "";
   const timeline = typeof o.timeline === "string" ? readJson(o.timeline) : o.timeline;
   if (!topic && !timeline?.video?.length) return { thumbnails: [], refused: [], note: "the film's timeline could not be read and it names no topic, so no picture could be chosen" };
@@ -317,7 +333,7 @@ export function filmTopic(o) {
   const kit = o.run ? readJson(join(o.run, "upload-kit.json")) : null;
   const u = o.run ? readJson(join(o.run, "understanding.json")) : null;
   const gate = o.run ? readJson(join(o.run, "bank-gate.json")) : null;
-  const names = [plainTopic(o.topic ?? ""), u?.topic, gate?.id ? String(gate.id).replace(/^\d+-/, "").replace(/-/g, " ") : "", kit?.title, u?.title].map((x) => String(x ?? "").trim()).filter(Boolean);
+  const names = [plainTopic(o.topic ?? ""), u?.topic, gate?.id ? String(gate.id).replace(/^\d+-/, "").replace(/-/g, " ") : "", kit?.title, u?.title, ...wordsSubject(o.run)].map((x) => String(x ?? "").trim()).filter(Boolean);
   return names.find((n) => topicSeed(n)) ?? names[0] ?? "";
 }
 

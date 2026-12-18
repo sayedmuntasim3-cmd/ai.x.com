@@ -15,6 +15,8 @@ import { basename, join } from "node:path";
 import { parseArgs } from "node:util";
 import { promisify } from "node:util";
 import { jpegSize } from "./asset-rank/size-probe.mjs";
+import { measureThumb } from "../tools/research/thumb-drift.mjs";
+import { THUMBNAIL_STYLE } from "./thumbnails.mjs";
 import { filmTopic, frameThumbnails, rankShots, shotOnTopic, topicSeed, voiceThumbnails } from "./voice-thumbnails.mjs";
 
 const exec = promisify(execFile);
@@ -49,6 +51,11 @@ export function chooseBest(list) {
   if (best.capHeightPct) bits.push(`letters ${best.capHeightPct}% tall`);
   if (best.words) bits.push(`words "${best.words}"`);
   return { id: best.id, reason: `${best.id} chosen: ${bits.join(", ")}; ${list.length} compared` };
+}
+
+/** The film's real length (a re-make or a short join can be shorter than its timeline). @param {string} film */
+async function filmSeconds(film, ffprobe = "ffprobe") {
+  try { const { stdout } = await exec(ffprobe, ["-v", "error", "-show_entries", "format=duration", "-of", "default=nw=1:nk=1", film]); const s = Number(String(stdout).trim()); return Number.isFinite(s) && s > 0 ? s : null; } catch { return null; }
 }
 
 /** @param {string} film @param {number} at @param {string} file */
@@ -108,23 +115,29 @@ export async function guaranteeThumbnails(o) {
   if (missing.length) {
     // Last resort: a plain frame (no words) so the owner is never left with zero.
     const timeline = typeof o.timeline === "string" ? readJson(o.timeline) : o.timeline;
-    const dur = Number(timeline?.durationSeconds) || 60;
+    // ffmpeg asked for a frame past the film's end writes nothing and still exits 0 (the owner's 18 Dec re-make: a
+    // 607 s timeline over a shorter file, 0 of 3 thumbnails): every time is kept inside the file as it really is.
+    const real = await filmSeconds(o.film, ffmpeg.replace(/ffmpeg$/, "ffprobe"));
+    const dur = Math.min(Number(timeline?.durationSeconds) || real || 60, real ?? Infinity);
     // The strongest on-topic shots first, one per scene; evenly spaced times only when the film has none.
-    const spots = rankShots(timeline?.video ?? [], { total: dur }).filter(({ shot }) => onTopic(shot)).map(({ shot }) => (Number(shot.start) + Number(shot.end)) / 2);
+    const spots = rankShots(timeline?.video ?? [], { total: dur }).filter(({ shot }) => onTopic(shot)).map(({ shot }) => (Number(shot.start) + Number(shot.end)) / 2).filter((t) => t < dur - 0.5);
     for (const k of [...missing]) {
       const file = join(o.out, `thumb-${k}.jpg`);
       const spot = spots.shift();
       const at = spot ?? dur * (0.25 + 0.25 * IDS.indexOf(k));
       try { await plainFrame(o.film, at, file, ffmpeg); } catch (e) { log(`plain frame at ${at.toFixed(0)} s failed: ${String(/** @type {any} */ (e)?.stderr ?? /** @type {any} */ (e)?.message ?? e).split("\n").slice(-2).join(" ").slice(0, 200)}`); continue; }
       // Never zero beats never wrong, but a frame whose record does not name the event is said to be unchecked.
+      if (!existsSync(file)) log(`plain frame at ${at.toFixed(0)} s: ffmpeg wrote nothing (the film is ${dur.toFixed(0)} s)`);
       if (isThumbFile(file)) { fills.push({ id: `TH-${k}`, file: `thumb-${k}.jpg`, words: "", source: "plain-frame", frameFrom: `${at.toFixed(0)} s`, onTopicChecked: spot !== undefined || !seed }); missing.splice(missing.indexOf(k), 1); }
     }
   }
   const thumbnails = [...kept, ...fills].sort((a, b) => a.id.localeCompare(b.id)).map((t) => ({ id: t.id, file: t.file, words: t.words ?? "", source: t.source, onTopicChecked: t.onTopicChecked, subjectPct: t.subjectPct, capHeightPct: t.capHeightPct, sourcePx: t.sourcePx, frameFrom: t.frameFrom, credit: t.credit }));
+  // Measured the way the niche's top thumbnails were (tools/research/thumb-drift.mjs): the scorecard reads these.
+  for (const t of thumbnails) { const m = await measureThumb(join(o.out, t.file), ffmpeg).catch(() => null); if (m) /** @type {any} */ (t).measured = m; }
   const best = chooseBest(thumbnails);
   const marked = thumbnails.map((t) => ({ ...t, chosen: best?.id === t.id }));
   const note = `${marked.length} of 3 thumbnails delivered (1280x720)${fills.length ? `; ${fills.length} filled from the film's own frames` : ""}${best ? `; ${best.reason}` : ""}`;
-  const record = { ...prior, at: new Date().toISOString(), note, thumbnails: marked, chosen: best, missing: missing.map((k) => `TH-${k}`) };
+  const record = { ...prior, at: new Date().toISOString(), note, thumbnails: marked, chosen: best, missing: missing.map((k) => `TH-${k}`), baseline: /** @type {any} */ (THUMBNAIL_STYLE).topBaseline ?? null };
   writeFileSync(join(o.out, "thumbnails.json"), JSON.stringify(record, null, 1));
   if (best) copyFileSync(join(o.out, `thumb-${best.id.slice(3)}.jpg`), join(o.out, "thumb-chosen.jpg"));
   for (const dir of [o.out, o.run].filter(Boolean)) annotateKit(/** @type {string} */ (dir), best, marked);

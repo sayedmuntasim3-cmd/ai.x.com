@@ -517,7 +517,7 @@ export async function planVoiceVisuals(o) {
       if (pictures.graphics.length) messages.push(msg("voice.pictureLow", { count: pictures.graphics.length, kinds: [...new Set(pictures.graphics.map((g) => g.kind))].join(", ") }));
     }
   }
-  return { markdown, plan, findings, messages, brainUsed, changedByBrain: [...new Set(changed)], media: media ? media.stats : null, chapterMedia: media, shotScript, crew, crewShots, pictures, refusals };
+  return { markdown, plan, findings, messages, brainUsed, changedByBrain: [...new Set(changed)], media: media ? media.stats : null, chapterMedia: media, shotScript, crew, crewShots, pictures, refusals, subject: o.topic ? "" : found.subject, subjectBy: found.by };
 }
 
 /** Living beings, faces and things the documented Quran rules keep off screen (titles and tags are all a non-seeing check has). */

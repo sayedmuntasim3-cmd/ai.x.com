@@ -120,6 +120,32 @@ const REF_DIM = /** @type {Record<string, string>} */ ({ hook: "hook", pacing: "
 const FACT_ROLES = ["quality-hallucination", "research-peer-review", "research-freshness", "quality-defamation"];
 
 /**
+ * One delivered thumbnail against the house rules (engine/data/thumbnail-style.json) and the niche's top thumbnails as
+ * measured (topBaseline: subject box, contrast, saturation, tools/research/thumb-drift.mjs): 10, minus what it misses. Pure.
+ * @param {any} t a thumbnails.json entry (words, source, subjectPct, capHeightPct, onTopicChecked, measured)
+ * @param {any} [base] thumbnails.json `baseline`
+ * @returns {{ score: number, of: string }}
+ */
+export function thumbReading(t, base) {
+  const misses = [];
+  let s = 10;
+  const words = String(t?.words ?? "").trim().split(/\s+/).filter(Boolean);
+  if (words.length < 2 || words.length > 4) { s -= 2; misses.push(`${words.length} words (2-4)`); }
+  if (!(Number(t?.capHeightPct) >= 15)) { s -= 1.5; misses.push(`letters ${t?.capHeightPct ?? "not measured"}% tall (15+)`); }
+  if (!/\d/.test(words.join(" ")) && !/\?$/.test(words.join(" "))) { s -= 1; misses.push("no number and no question (no stake)"); }
+  if (t?.onTopicChecked === false) { s -= 2; misses.push("the picture is not checked to be the subject"); }
+  if (t?.source !== "hero" && t?.source !== "archive-picture") { s -= 1; misses.push("not a true picture of the subject"); }
+  const m = t?.measured;
+  if (base && m) {
+    const tol = { subjectPct: 10, contrast: 8, saturation: 8, ...(base.tolerance ?? {}) };
+    if (Number(m.subjectPct) < Number(base.subjectPct) - tol.subjectPct) { s -= 1; misses.push(`subject ${m.subjectPct}% (top ${base.subjectPct}%)`); }
+    if (Number(m.contrast) < Number(base.contrast) - tol.contrast) { s -= 1; misses.push(`contrast ${m.contrast} (top ${base.contrast})`); }
+    if (Math.abs(Number(m.saturation) - Number(base.saturation)) > tol.saturation) { s -= 0.5; misses.push(`saturation ${m.saturation} (top ${base.saturation})`); }
+  } else { s -= 0.5; misses.push("colour and contrast not measured"); }
+  return { score: Math.max(0, s), of: misses.length ? `${t?.id ?? "chosen"} "${words.join(" ")}": ${misses.join("; ")}` : `${t?.id ?? "chosen"} "${words.join(" ")}" meets every rule and the top thumbnails' measures` };
+}
+
+/**
  * @param {Record<string, any>} files parsed JSON by file name, from the film's out/ and run/ folders together
  * (film.frame-judge.json, film.judge.json, film.proof.json, hold.json, attention.json, sync-audit.json, film.finish.json,
  * film.sound-score.json, thumbnails.json, upload-kit.json, film.quality.json, agents.json, shots.json)
@@ -167,7 +193,14 @@ export function scorecard(files) {
   const plain = list.filter((/** @type {any} */ t) => t.source === "plain-frame").length;
   const fallback = list.filter((/** @type {any} */ t) => t.source === "film-frame" || t.source === "archive-picture").length;
   if (plain) cap("thumbnail", "thumbnails.json", 3, `${plain} of ${list.length} thumbnails are plain frames with no words`);
-  else if (fallback) cap("thumbnail", "thumbnails.json", 7, `${fallback} of ${list.length} thumbnails are fallbacks (words on a frame or an archive picture), not hero thumbnails`);
+  else if (fallback) {
+    // The chosen thumbnail is the one uploaded; a fallback among the test variants costs half a point each, not the cap.
+    const chosenFallback = list.some((/** @type {any} */ t) => t.chosen && (t.source === "film-frame" || t.source === "archive-picture"));
+    if (chosenFallback || !list.some((/** @type {any} */ t) => t.chosen)) cap("thumbnail", "thumbnails.json", 7, `${fallback} of ${list.length} thumbnails are fallbacks (words on a frame or an archive picture), the chosen one among them`);
+    else cap("thumbnail", "thumbnails.json", 10 - 0.5 * fallback, `${fallback} of ${list.length} test variants are fallbacks; the chosen one is a hero thumbnail`);
+  }
+  const chosenThumb = list.find((/** @type {any} */ t) => t.chosen);
+  if (chosenThumb) { const m = thumbReading(chosenThumb, thumbs?.baseline); read("thumbnail", "chosen thumbnail against the niche's top thumbnails", m.score, m.of); }
 
   const kit = f("upload-kit.json");
   if (kit) {
