@@ -10,7 +10,7 @@
  * tests with fakes alike.
  */
 import { eventProfile, archiveQueries, rankByEvidence, evidenceOf, commonsCategorySearchUrl, commonsCategoryFilesUrl, pickCategories } from "./archive-researcher.mjs";
-import { openArchivesProvider } from "./open-archives.mjs";
+import { openArchivesProvider, engineeringArchivesProvider } from "./open-archives.mjs";
 import { isChallenge, isRelevant, locGate } from "./archive-guard.mjs";
 import { namedQueries, queryLadder, subjectOf } from "./picture-ladder.mjs";
 import { createRateLimiter, fetchShotMedia, ProviderError } from "./documentary-media-fetch.mjs";
@@ -946,11 +946,16 @@ export function locProvider(o = {}) {
       const res = await get(`https://www.loc.gov/photos/?${new URLSearchParams({ q: query.slice(0, 200), fo: "json", c: String(o.perPage ?? 20), fa: "online-format:image" })}`, { headers: { "user-agent": COMMONS_UA }, signal });
       if (!res.ok) throw httpError(res);
       const data = /** @type {any} */ (await res.json());
-      const hits = (Array.isArray(data?.results) ? data.results : []).filter((/** @type {any} */ r) => typeof r?.id === "string" && Array.isArray(r.image_url) && r.image_url.length).slice(0, o.details ?? 3);
-      const items = await Promise.all(hits.map((/** @type {any} */ r) => jsonOrNull(get, `${r.id.replace(/^http:/, "https:").replace(/\/?$/, "/")}?fo=json`, { headers: { "user-agent": COMMONS_UA }, signal })));
+      // The search answer already carries the record's own rights statement (item.rights_advisory, checked live 18 Dec 2026), so no
+      // per-record request is needed (it was 1 + 3 requests per search through a 5 s gate: ~20 s a search, run 49996811846 spent 2028 s).
+      // A record whose answer lacks it is read from its own page, for the first few only.
+      const inlineRights = (/** @type {any} */ r) => str(r?.item?.rights_advisory ?? r?.rights_advisory).trim();
+      const hits = (Array.isArray(data?.results) ? data.results : []).filter((/** @type {any} */ r) => typeof r?.id === "string" && Array.isArray(r.image_url) && r.image_url.length).slice(0, o.perPage ?? 20);
+      let reads = o.details ?? 3;
+      const items = await Promise.all(hits.map((/** @type {any} */ r) => (inlineRights(r) || reads-- <= 0) ? null : jsonOrNull(get, `${r.id.replace(/^http:/, "https:").replace(/\/?$/, "/")}?fo=json`, { headers: { "user-agent": COMMONS_UA }, signal })));
       return hits.flatMap((/** @type {any} */ r, /** @type {number} */ i) => {
         const item = items[i]?.item;
-        const advisory = str(item?.rights_advisory).trim();
+        const advisory = (inlineRights(r) || str(item?.rights_advisory)).trim();
         if (!/^no known restrictions on publication/i.test(advisory)) return [];
         // Renditions carry their size in the hash (…_150px.jpg#h=150&w=118); the largest is the picture, one near 320 px the preview.
         const sized = r.image_url.map((/** @type {string} */ u) => ({ url: u.split("#")[0], w: Number(/[#&]w=(\d+)/.exec(u)?.[1] ?? 0), h: Number(/[#&]h=(\d+)/.exec(u)?.[1] ?? 0) })).filter((/** @type {any} */ x) => /^https?:\/\//.test(x.url));
@@ -961,7 +966,7 @@ export function locProvider(o = {}) {
         return [{
           id: `loc:${r.id.replace(/^https?:\/\/www\.loc\.gov\//, "").replace(/\/$/, "")}`, source: "loc", mediaType: "image", title: plain(r.title) || query,
           previewUrl: preview.url.replace(/^http:/, "https:"), mediaUrl: big.url.replace(/^http:/, "https:"), sourcePageUrl: page,
-          creator: str(item?.contributor_names ?? r.contributor).slice(0, 120) || null,
+          creator: str(item?.contributor_names ?? r.item?.contributor_names ?? r.contributor).slice(0, 120) || null,
           license: `Library of Congress: ${advisory.slice(0, 160)}`, licenseUrl: "https://www.loc.gov/legal/understanding-copyright/",
           attributionRequired: false, durationSeconds: null, width: big.w || null, height: big.h || null,
         }];
@@ -1123,7 +1128,7 @@ export function mediaProviders(keys) {
   // `bank: false` turns it off (the archive tests); `bank: { baseUrl, topic }` points elsewhere.
   if (keys.bank !== false) out.push(/** @type {any} */ (bankProvider({ baseUrl: keys.bank?.baseUrl, topic: keys.bank?.topic, filmText: keys.bank?.filmText, fetch: /** @type {any} */ (keys.fetch), manifest: keys.bank?.manifest })));
   if (keys.archives !== false) {
-    out.push(wikimediaProvider({ fetch: keys.fetch, eventCategories: true }), nasaProvider({ fetch: keys.fetch }), internetArchiveProvider({ fetch: keys.fetch }), locProvider({ fetch: keys.fetch }), metProvider({ fetch: keys.fetch }), articProvider({ fetch: keys.fetch }), openverseProvider({ fetch: keys.fetch }), openArchivesProvider({ fetch: keys.fetch, env: keys.archiveEnv }));
+    out.push(wikimediaProvider({ fetch: keys.fetch, eventCategories: true }), nasaProvider({ fetch: keys.fetch }), internetArchiveProvider({ fetch: keys.fetch }), locProvider({ fetch: keys.fetch }), metProvider({ fetch: keys.fetch }), articProvider({ fetch: keys.fetch }), openverseProvider({ fetch: keys.fetch }), openArchivesProvider({ fetch: keys.fetch, env: keys.archiveEnv }), engineeringArchivesProvider({ fetch: keys.fetch }));
     if (keys.smithsonianKey) out.push(smithsonianProvider({ apiKey: keys.smithsonianKey, fetch: keys.fetch }));
   }
   if (keys.pexelsKey) out.push(pexelsProvider({ apiKey: keys.pexelsKey, fetch: keys.fetch }));

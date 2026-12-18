@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { AGENT_LIMITS, agentsOfFrames, castOf, frameDiff, inkOf, lumaStats, neonShare, storyPlace, tiltOf, grayOfRgb } from "./film-agents.mjs";
+import { AGENT_LIMITS, agentsOfFrames, castOf, frameDiff, isBeamFlash, inkOf, lumaStats, neonShare, storyPlace, tiltOf, grayOfRgb } from "./film-agents.mjs";
 
 const W = 96, H = 54;
 /** A busy colour picture (deterministic texture) with a base tint. */
@@ -138,4 +138,24 @@ test("the critic blocks on a crew finding, and the auto-fix loop re-picks exactl
   assert.equal(shotLevelOnly([{ severity: "block", code: "critic.tilted" }, { severity: "block", code: "critic.unfilled" }]), true);
   // taste blocks (#123) are re-picked too now
   assert.deepEqual([...failingShots({ shots: video, taste: { unfilled: [{ id: "S1", filled: 0.4 }], logos: [{ id: "S2" }], repeats: [{ a: "S3", b: "S4" }] } }).keys()].sort(), ["S1", "S2", "S4"]);
+});
+
+test("W3: a lighthouse beam in a night shot is not a glitch; a blown-out frame in the same shot still is", () => {
+  const night = picture(40, [1, 1, 1], 5, 30);
+  const beam = new Uint8Array(night);
+  for (let y = 0; y < H; y += 1) for (let x = 0; x < 30; x += 1) { const i = (y * W + x) * 3; beam[i] = beam[i + 1] = beam[i + 2] = 250; }
+  assert.ok(frameDiff(night, beam) >= AGENT_LIMITS.glitchMin, "the flash is big enough to have been called a glitch before");
+  assert.equal(isBeamFlash(night, beam), true);
+  assert.equal(isBeamFlash(night, solid(255, 255, 255)), false, "a whole-frame blow-out is a glitch");
+  assert.equal(isBeamFlash(picture(41), beam), false, "a day shot is not excused");
+  const r = film(5, (i, k) => (i === 2 && k === 4 ? beam : i === 2 ? night : clean(i)));
+  assert.equal(role(r, "quality-artifact-qc").findings.length, 0, JSON.stringify(role(r, "quality-artifact-qc").findings));
+});
+
+test("W3: archive stills with the period grade are judged against each other, not against the modern shots", () => {
+  const warm = (/** @type {number} */ i) => picture(70 + i, [1.5, 1, 0.55]);
+  const r = film(7, (i) => (i === 3 || i === 4 ? warm(i) : picture(10 + i, [1, 1, 1])), (i) => (i === 3 || i === 4 ? { still: true, sourcePageUrl: "https://archive.org/details/x" } : {}));
+  assert.equal(role(r, "color-white-balance").findings.length, 0, JSON.stringify(role(r, "color-white-balance").findings));
+  const odd = film(7, (i) => (i === 3 || i === 4 ? warm(i) : picture(10 + i, [1, 1, 1])));
+  assert.ok(role(odd, "color-white-balance").findings.length >= 1, "the same warm pictures that are not archive are still a cast");
 });

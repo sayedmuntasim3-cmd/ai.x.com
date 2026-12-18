@@ -15,8 +15,8 @@ import { formatCaptions } from "./captions.mjs";
 import { EDIT_SOUNDS } from "./edit-director.mjs";
 import { isImageUrl, shotParts } from "./film-media.mjs";
 import { parseSceneLines, toSeconds } from "./scene-lines.mjs";
-import { sentencesOfWords, storyMap } from "./story-map.mjs";
-import { MOTION_PROFILES, decideMove, governTransitions, motionLevel, motionReport, sceneIntent, writtenMove } from "./motion.mjs";
+import { hasNumber, sentencesOfWords, storyMap } from "./story-map.mjs";
+import { MOTION_PROFILES, decideMove, energyOf, governTransitions, motionLevel, motionReport, sceneIntent, writtenMove } from "./motion.mjs";
 import { planWordMatches } from "./word-lower-thirds.mjs";
 
 /**
@@ -797,7 +797,7 @@ export function buildTimeline(o) {
           // A still photograph (an archive picture) always moves: the renderer gives it a slow push, pull or pan.
           const still = row.pick.kind === "image" || (!row.pick.kind && isImageUrl(row.pick.mediaUrl));
           // A still's move is decided from the scene (motion.mjs); footage keeps its own movement.
-          const move = still ? decideMove({ intent: sceneIntent(s, { shotText: shot.text, chapterOpen: lead && opening, chapterClose: closing }), seconds: frames / fps, written: writtenMove(s.fields.MOTION ?? ""), profile, level, previous: moves, index: moves.length }) : null;
+          const move = still ? decideMove({ intent: sceneIntent(s, { shotText: shot.text, chapterOpen: lead && opening, chapterClose: closing }), seconds: frames / fps, written: writtenMove(s.fields.MOTION ?? ""), profile, level, previous: moves, index: moves.length, energy: energyOf({ text: s.narration, delivery: s.fields.DELIVERY, seconds: frames / fps }), box: /** @type {any} */ (row.pick).subjectBox ?? null }) : null;
           if (move) moves.push(move);
           // The eyes' relevance travels with the shot: the critic gates on it and the contact sheet prints it.
           const relevance = Number(row.why?.relevance ?? row.pick?.relevance);
@@ -1110,13 +1110,44 @@ export function settleSound(sfx, words, video, o = {}) {
   // still wins the mix. Coverage is measured by the critic on the real edit, never assumed here.
   if (words.length) clear.sounds = [...clear.sounds, ...missingCues(clear.sounds, words, video)];
   if (words.length) clear.sounds = enforceEffectRules(clear.sounds, words);
+  if (words.length) clear.sounds = fillSoundGaps(clear.sounds, words, video);
   // A riser built for a flash's boom is no use when the boom was left out: it would climb into nothing.
   clear.sounds = clear.sounds.filter((e) => /** @type {any} */ (e).into !== "flash" || clear.sounds.some((b) => b.token === "AUTO-BOOM" && Math.abs(b.start - e.end) < 1));
   const left = sfx.length - clear.sounds.length - clear.dropped.length;
   /** @type {{ start: number, end: number }[]} */
   const breaths = [];
-  if (words.length) for (const w of storyMap(words, video).revealWindows) if (w.end - w.start >= 0.4 && (!breaths.length || w.start - breaths[breaths.length - 1].end >= 20)) breaths.push(w);
+  if (words.length) for (const w of storyMap(words, video).revealWindows) if (w.end - w.start >= HELD.min && (!breaths.length || w.start - breaths[breaths.length - 1].end >= HELD.every)) breaths.push({ start: w.start, end: Math.min(w.end, w.start + HELD.max) });
+  // W2 (B11): a riser climbs into each held breath before a key number (the reveals that carry a digit or a number word).
+  if (words.length) clear.sounds = [...clear.sounds, ...revealRisers(clear.sounds, words, video)];
   return { clear, breaths, left };
+}
+
+/** W2 (B11): the held breath before a reveal or a key number: 0.6-1.2 s of music out, at most one per 12 s (it was 0.4 s+ and one per 20 s). */
+export const HELD = Object.freeze({ min: 0.6, max: 1.2, every: 12 });
+
+/**
+ * W2 (B11): a riser into each reveal that carries a number (the line the film turns on), so the held breath before it is
+ * not just empty: the riser climbs and the music is out (render/mix.mjs curtains), then the number lands. Never in the first
+ * spoken line, never closer than `apart` s to another riser, never on a spoken number itself (it ends where the line starts).
+ * This is not a whoosh per cut (that is the retention branch's rule); it is one rise per key number. Pure.
+ * @param {SoundEvent[]} sounds @param {TimedWord[]} words @param {{ start: number, end: number, scene?: string }[]} video @param {{ apart?: number }} [o]
+ * @returns {SoundEvent[]}
+ */
+export function revealRisers(sounds, words, video, o = {}) {
+  const apart = o.apart ?? 30, len = SOUND_SECONDS["AUTO-RISER"];
+  const map = storyMap(words, video);
+  const firstEnd = words.length ? Number((words.find((x) => /[.!?]["')\]]*$/.test(String(x.text))) ?? words[Math.min(words.length - 1, 11)]).end) : 0;
+  /** @type {SoundEvent[]} */
+  const added = [];
+  const risers = () => [...sounds, ...added].filter((e) => e.token === "AUTO-RISER");
+  for (const line of map.revealLines) {
+    if (!hasNumber(line.text) || line.start - len < firstEnd) continue;
+    const start = Math.round((line.start - len) * 1000) / 1000;
+    if (risers().some((r) => Math.abs(Number(r.end) - line.start) < apart && Math.abs(Number(r.start) - start) < apart)) continue;
+    const shot = [...video].reverse().find((v) => Number(v.start) <= start) ?? video[0];
+    added.push({ token: "AUTO-RISER", kind: "hit", scene: shot?.scene ?? "", start, end: Math.round(line.start * 1000) / 1000 });
+  }
+  return added;
 }
 
 /** Which loud effect wins a clash: the bigger one stays. */
@@ -1141,6 +1172,48 @@ export function enforceEffectRules(sounds, words, gap = 8) {
   for (const e of candidates) if (!keep.some((k) => Math.abs(k.start - e.start) < gap)) keep.push(e);
   const kept = new Set(keep);
   return sounds.filter((e) => !judged(e) || kept.has(e));
+}
+
+/**
+ * The sound floor (retention): winners land a sound about every 9 s (WATCH_MEASURED: 6.5 hits a minute; the house rule
+ * is 3-10), but after the rules above a film can go 20-30 s with nothing but the voice. Each stretch longer than
+ * `every` * 1.6 gets a whoosh into the cut nearest its middle, so the ear hears the picture change, never closer than
+ * `gap` s to another loud hit, never on a spoken number, never in the first spoken line, and under the voice
+ * (under: true) when it lands on a word. Pure: returns a new list.
+ * @param {SoundEvent[]} sounds @param {TimedWord[]} words @param {{ start: number, end: number, scene?: string }[]} video
+ * @param {{ every?: number, gap?: number, duration?: number }} [o]
+ * @returns {SoundEvent[]}
+ */
+export function fillSoundGaps(sounds, words, video, o = {}) {
+  const every = o.every ?? 9, gap = o.gap ?? 8, lead = 0.25, len = 0.55;
+  const ws = (words ?? []).filter((w) => Number.isFinite(Number(w.start)));
+  if (!ws.length || !(video ?? []).length) return [...sounds];
+  const duration = o.duration ?? Math.max(...video.map((v) => Number(v.end) || 0));
+  const firstEnd = Number((ws.find((w) => /[.!?]["')\]]*$/.test(String(w.text))) ?? ws[Math.min(ws.length - 1, 11)]).end);
+  const numbers = ws.filter((w) => /\d/.test(String(w.text)));
+  const loud = (/** @type {SoundEvent} */ e) => e.kind !== "bed" && String(e.token).startsWith("AUTO-") && e.token !== "AUTO-RISER" && e.token !== "AUTO-CLICK";
+  const out = [...sounds];
+  const cuts = video.map((v) => ({ at: Number(v.start), scene: v.scene ?? "" })).filter((c) => c.at - lead > firstEnd && c.at < duration - 1);
+  for (let pass = 0; pass < 40; pass += 1) {
+    const marks = [firstEnd, ...out.filter((e) => e.kind !== "bed").map((e) => Number(e.start)).filter((t) => t > firstEnd).sort((a, b) => a - b), duration];
+    let added = false;
+    for (let i = 1; i < marks.length && !added; i += 1) {
+      const a = marks[i - 1], b = marks[i];
+      if (b - a <= every * 1.6) continue;
+      const mid = (a + b) / 2;
+      const ok = cuts.map((c) => ({ ...c, start: c.at - lead })).filter((c) => c.start > a + 2 && c.start < b - 2
+        && !out.some((e) => loud(e) && Math.abs(Number(e.start) - c.start) < gap)
+        && !numbers.some((w) => c.start < Number(w.end) && c.start + len > Number(w.start)))
+        .sort((x, y) => Math.abs(x.start - mid) - Math.abs(y.start - mid));
+      const c = ok[0];
+      if (!c) continue;
+      const onWord = ws.some((w) => c.start < Number(w.end) && c.start + len > Number(w.start));
+      out.push({ token: "AUTO-WHOOSH", kind: "hit", scene: c.scene, start: Math.round(c.start * 1000) / 1000, end: Math.round((c.start + len) * 1000) / 1000, ...(onWord ? { under: true } : {}) });
+      added = true;
+    }
+    if (!added) break;
+  }
+  return out.sort((x, y) => x.start - y.start);
 }
 
 /**

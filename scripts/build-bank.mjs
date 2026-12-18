@@ -60,11 +60,14 @@ function args(argv) {
     else if (a === "--minutes") o.minutes = Number(argv[++i]);
     else if (a === "--no-download") o.download = false;
     else if (a === "--no-upload") o.upload = false;
+    else if (a === "--no-owner-library") o.ownerLibrary = false;
     else if (a === "--no-report") o.reports = false;
     else if (a === "--help" || a === "-h") o.help = true;
   }
   // Downloads stop this many minutes after the start, so the upload still fits in the job's 90 minutes.
   o.deadline = o.minutes > 0 ? Date.now() + o.minutes * 60_000 : Infinity;
+  // A short harvest (the film's own, 4 minutes) asks sources for half its time and downloads in the other half.
+  o.searchDeadline = o.minutes > 0 && o.minutes <= 10 ? Date.now() + o.minutes * 30_000 : Infinity;
   return o;
 }
 
@@ -1198,27 +1201,44 @@ async function buildOne(o, topic) {
   /** @type {any[]} */
   const harvested = [];
   /** @param {string} name @param {Promise<any[]>} p */
+  // The search has its own share of a short harvest (the in-film refresh, --minutes 4): Jeddah run 50332736850 spent its
+  // whole 5 minutes asking 18 sources, found 23 candidates and was stopped before one was downloaded (0 -> 0 pictures).
+  // A source is not asked past the search deadline, and a slow one is left behind at it; what came back is downloaded.
+  const searchEnds = o.searchDeadline ?? Infinity;
+  /** @param {string} name @param {Promise<any[]> | (() => Promise<any[]>)} p */
   const step = async (name, p) => {
-    const list = await p;
+    const left = searchEnds - Date.now();
+    if (left <= 0) { if (typeof p !== "function") p.catch(() => {}); console.log(`  ${name}: not asked (the search time is used; downloading what was found)`); return; }
+    const ask = typeof p === "function" ? p() : p;
+    /** @type {any} */
+    let timer;
+    const late = new Promise((resolve) => { timer = setTimeout(() => resolve(null), Math.min(left, 2 ** 31 - 1)); });
+    const got = await Promise.race([ask, late]);
+    clearTimeout(timer);
+    if (got === null) { ask.catch(() => {}); console.log(`  ${name}: left behind at the search deadline (downloading what was found)`); return; }
+    const list = got;
     harvested.push(...list);
     console.log(`  ${name}: ${list.length} candidates (${harvested.length} so far)`);
   };
   await step("commons", harvestCommons(topic, o, stats));
-  await step("nasa", harvestNasa(topic, o, stats));
-  await step("loc", harvestLoc(topic, o, stats));
-  await step("chronicling-america", harvestNewspapers(topic, o, stats));
-  await step("nara", harvestNara(topic, o, stats));
-  await step("dvids", harvestDvids(topic, o, stats));
-  await step("smithsonian", harvestSmithsonian(topic, o, stats));
-  await step("europeana", harvestEuropeana(topic, o, stats));
-  await step("internet-archive", harvestInternetArchive(topic, o, stats));
+  await step("nasa", () => harvestNasa(topic, o, stats));
+  await step("loc", () => harvestLoc(topic, o, stats));
+  await step("chronicling-america", () => harvestNewspapers(topic, o, stats));
+  await step("nara", () => harvestNara(topic, o, stats));
+  await step("dvids", () => harvestDvids(topic, o, stats));
+  await step("smithsonian", () => harvestSmithsonian(topic, o, stats));
+  await step("europeana", () => harvestEuropeana(topic, o, stats));
+  await step("internet-archive", () => harvestInternetArchive(topic, o, stats));
   // The more-archives set (ZUPONA_MORE_ARCHIVES=off turns it off, as for the live search).
   if (String(process.env.ZUPONA_MORE_ARCHIVES ?? "on").toLowerCase() !== "off") {
-    for (const [name, fn] of MORE_ARCHIVES) await step(name, fn(topic, o, stats));
+    for (const [name, fn] of MORE_ARCHIVES) await step(name, () => fn(topic, o, stats));
   }
-  await step("stock", harvestStock(topic, o, stats));
+  await step("stock", () => harvestStock(topic, o, stats));
   // The owner's own Drive library (engine/data/owner-library.json): a folder that is not shared logs one line and is skipped.
-  await step("owner-library", harvestOwnerLibrary(topic, o, stats).catch((e) => { stats.errors.push(`owner library: ${e?.message ?? e}`); return []; }));
+  // The in-film refresh skips it (--no-owner-library): downloading and scoring the Drive folder took the whole 12 min of the Jeddah refresh
+  // (run 50341661189), so no picture was ever downloaded or uploaded. The nightly build keeps it.
+  if (o.ownerLibrary !== false) await step("owner-library", () => harvestOwnerLibrary(topic, o, stats).catch((e) => { stats.errors.push(`owner library: ${e?.message ?? e}`); return []; }));
+  else console.log("  owner-library: skipped for this build");
   // The topic's own official report (BIG-10 Part 1), resolved from the agency's landing page, plus any --report.pdf.
   const catalog = o.reports ? REPORT_CATALOG[topic.id] ?? [] : [];
   for (const entry of [...o.report.map((url) => ({ title: "", page: url })), ...catalog]) {
@@ -1227,7 +1247,7 @@ async function buildOne(o, topic) {
     await step("report", harvestReport(topic, pdfUrl, o, stats, work, entry.title));
   }
   // C1: the figures inside the topic's own scanned investigation report (public domain, page by page).
-  if (o.reports !== false) await step("report-figures", harvestReportArchive(topic, o, stats));
+  if (o.reports !== false) await step("report-figures", () => harvestReportArchive(topic, o, stats));
 
   // A topic whose name others share (engine/src/topic-banks.mjs mustSay): only its own pictures are kept.
   const before = harvested.length;
@@ -1437,5 +1457,6 @@ async function main() {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  main().catch((error) => { console.error(error); process.exitCode = 1; });
+  // A source left behind at the search deadline may still hold a socket open: the harvest ends when its work is done.
+  main().catch((error) => { console.error(error); process.exitCode = 1; }).finally(() => process.exit());
 }

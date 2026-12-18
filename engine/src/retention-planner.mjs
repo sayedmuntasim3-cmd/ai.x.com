@@ -172,7 +172,7 @@ export function hookStrength(o) {
 /**
  * Plan: add the word-time beats and fill the long stretches, inside the Edit Director's own limits.
  * Returns a NEW edit plan; the input is untouched.
- * @param {{ shots: any[], words: any[], edit?: any, duration?: number }} o
+ * @param {{ shots: any[], words: any[], edit?: any, duration?: number, loops?: any[] }} o
  */
 export function planRetentionBeats(o) {
   const shots = (o.shots ?? []).filter((s) => s && Number.isFinite(Number(s.start)));
@@ -225,7 +225,13 @@ export function planRetentionBeats(o) {
     return true;
   };
 
-  const moments = beatMoments(o.words ?? []);
+  // The curiosity engine's planted questions (engine/src/curiosity.mjs) are beats too: a whoosh as the question
+  // card opens and an impact where the film's own words answer it, so the viewer hears the gap open and close.
+  const loopBeats = (o.loops ?? []).filter((/** @type {any} */ l) => l?.planted).flatMap((/** @type {any} */ l) => [
+    { at: Number(l.openedAt), kind: "question", text: String(l.question ?? "").slice(0, 80), sound: "whoosh" },
+    { at: Number(l.paidAt), kind: "reveal", text: String(l.answer ?? "").slice(0, 80), sound: "impact" },
+  ]).filter((/** @type {any} */ m) => Number.isFinite(m.at) && m.at >= 0 && m.at <= duration);
+  const moments = [...beatMoments(o.words ?? []), ...loopBeats].sort((a, b) => a.at - b.at);
   /** @type {{ at: number, kind: string, text: string, visual: string | null, hit: boolean }[]} */
   const placed = [];
   // 1. The beats at their word time: a push-in (unless a change is already there) and a sound hit.
@@ -262,14 +268,20 @@ export function planRetentionBeats(o) {
 
 /**
  * The per-minute retention report and the gate.
- * @param {{ shots: any[], words?: any[], edit?: any, duration?: number }} o
+ * @param {{ shots: any[], words?: any[], edit?: any, duration?: number, loops?: any[] }} o
  */
 export function minuteRetentionReport(o) {
   const shots = (o.shots ?? []).filter((s) => s && Number.isFinite(Number(s.start)));
   const duration = o.duration ?? shots.reduce((m, s) => Math.max(m, Number(s.end) || 0), 0);
   const events = visualEvents(shots, o.edit);
   const sounds = soundEvents(shots, o.edit);
-  const moments = beatMoments(o.words ?? []);
+  // The curiosity engine's planted questions (engine/src/curiosity.mjs) are beats too: a whoosh as the question
+  // card opens and an impact where the film's own words answer it, so the viewer hears the gap open and close.
+  const loopBeats = (o.loops ?? []).filter((/** @type {any} */ l) => l?.planted).flatMap((/** @type {any} */ l) => [
+    { at: Number(l.openedAt), kind: "question", text: String(l.question ?? "").slice(0, 80), sound: "whoosh" },
+    { at: Number(l.paidAt), kind: "reveal", text: String(l.answer ?? "").slice(0, 80), sound: "impact" },
+  ]).filter((/** @type {any} */ m) => Number.isFinite(m.at) && m.at >= 0 && m.at <= duration);
+  const moments = [...beatMoments(o.words ?? []), ...loopBeats].sort((a, b) => a.at - b.at);
   const covered = (/** @type {number} */ at) => events.some((e) => Math.abs(e.at - at) <= RETENTION.beatWindow) || sounds.some((h) => Math.abs(h - at) <= RETENTION.beatWindow);
   const whole = gapsOf(events.map((e) => e.at), duration, RETENTION.gapMax);
   // Minutes; a tail under 15 s is folded into the minute before it.

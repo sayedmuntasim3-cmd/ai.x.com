@@ -22,6 +22,7 @@ import { spawn } from "node:child_process";
 import { voidMask } from "./picture-taste.mjs";
 import { matchGate, pictureAudit } from "../engine/src/picture-engine.mjs";
 import { finishReport } from "../engine/src/finish-report.mjs";
+import { gradeAsArchive } from "../engine/src/picture-craft.mjs";
 
 export const AGENT_LIMITS = Object.freeze({
   /** A framed picture whose edge runs at least this steep (rise over run) is tilted (3 degrees). */
@@ -42,6 +43,9 @@ export const AGENT_LIMITS = Object.freeze({
   /** A frame-to-frame jump this many times the shot's own median, and at least this large (mean abs luma), is a glitch. */
   glitchTimes: 8,
   glitchMin: 40,
+  /** A shot whose mean luma is under this is a night shot; a brightening over less than this share of it is a beam or a lamp, not a glitch. */
+  nightLuma: 60,
+  beamShare: 0.45,
   /** A cut where the average luma jumps by this much between two plain pictures is a harsh grade jump. */
   gradeLumaJump: 85,
   /** The same picture held this many seconds (one still, or the same url over several shots). */
@@ -170,6 +174,20 @@ export function frameDiff(a, b) {
 }
 
 /**
+ * A lighthouse beam, a flash of lightning or a lamp coming on in a night shot: the frame gets brighter (or back) over a part of the
+ * picture (under 45 % of its pixels) while the shot itself is dark. That is the picture's own content, never a glitch; a
+ * torn or fully blown frame (most of the picture changes, or the shot is not a night shot) still is one. Pure.
+ * @param {Uint8Array} before the frame just before the jump (the shot's own light) @param {Uint8Array} after
+ */
+export function isBeamFlash(before, after) {
+  const gb = grayOfRgb(before), ga = grayOfRgb(after);
+  let sumB = 0, sumA = 0, changed = 0;
+  for (let i = 0; i < gb.length; i += 1) { sumB += gb[i]; sumA += ga[i]; if (Math.abs(ga[i] - gb[i]) > 30) changed += 1; }
+  // The dimmer of the two frames is the shot's own light; the beam coming on and going off are the same event.
+  return Math.min(sumB, sumA) / gb.length < AGENT_LIMITS.nightLuma && changed / gb.length < AGENT_LIMITS.beamShare;
+}
+
+/**
  * How much of a designed card is drawn: the share of pixels that differ from the card's own ground (its most common
  * luma) by 40 or more, and the share of the outer border band they take.
  * @param {Uint8Array} rgb @param {number} w @param {number} h
@@ -227,6 +245,11 @@ export function agentsOfFrames(video, count, frame, fps, o = {}) {
   }
   const known = [...casts.values()].filter((c) => c !== null);
   const film = { rg: median(known.map((c) => c.rg)), bg: median(known.map((c) => c.bg)) };
+  // W3 (BOSS 11): an archive still wears the film's deliberate period grade (picture-craft archiveGrade), so it is judged against the
+  // other archive stills, never against the modern shots: the grade itself is a look, not a cast. Two or more of them make a group.
+  const archiveIds = new Set(shots.filter((s) => !isDesigned(s.v) && gradeAsArchive(s.v)).map((s) => s.id));
+  const archiveCasts = [...archiveIds].map((id) => casts.get(id)).filter((c) => c);
+  const archiveFilm = archiveCasts.length >= 2 ? { rg: median(archiveCasts.map((c) => c.rg)), bg: median(archiveCasts.map((c) => c.bg)) } : null;
 
   for (const s of shots) {
     const v = s.v;
@@ -253,8 +276,9 @@ export function agentsOfFrames(video, count, frame, fps, o = {}) {
     // --- color-white-balance (against the film's own grade)
     const c = casts.get(s.id);
     if (c && known.length >= 4) {
-      const away = Math.hypot(c.rg - film.rg, c.bg - film.bg);
-      if (away > AGENT_LIMITS.castFromFilm) add("color-white-balance", { shot: s.id, code: "critic.cast", severity: away > AGENT_LIMITS.castBlock ? "block" : "warn", reason: `its colour cast sits ${r2(away)} away from the film's own grade (${c.rg > film.rg ? "warmer/redder" : "cooler/greener"} than the rest)`, value: away });
+      const base = archiveFilm && archiveIds.has(s.id) ? archiveFilm : film;
+      const away = Math.hypot(c.rg - base.rg, c.bg - base.bg);
+      if (away > AGENT_LIMITS.castFromFilm) add("color-white-balance", { shot: s.id, code: "critic.cast", severity: away > AGENT_LIMITS.castBlock ? "block" : "warn", reason: `its colour cast sits ${r2(away)} away from the film's own grade (${c.rg > base.rg ? "warmer/redder" : "cooler/greener"} than the rest)`, value: away });
     }
     // --- color-artifact-check
     const neon = neonShare(f.rgb);
@@ -268,7 +292,7 @@ export function agentsOfFrames(video, count, frame, fps, o = {}) {
       for (const x of diffs) {
         // Sample frames next to a cut (the shot's first and last frame) can belong to the neighbour: they are not measured.
         if (x.k <= 1 || x.k >= s.idx.length - 1) continue;
-        if (x.d >= AGENT_LIMITS.glitchMin && x.d >= med * AGENT_LIMITS.glitchTimes) { add("quality-artifact-qc", { shot: s.id, code: "critic.glitch", severity: "block", reason: `a one-frame jump of ${r2(x.d)} levels at ${r2((s.idx[x.k]) / fps)} s inside the shot (its own movement is ${r2(med)})`, value: x.d }); break; }
+        if (x.d >= AGENT_LIMITS.glitchMin && x.d >= med * AGENT_LIMITS.glitchTimes && !isBeamFlash(frame(s.idx[x.k - 1]).rgb, frame(s.idx[x.k]).rgb)) { add("quality-artifact-qc", { shot: s.id, code: "critic.glitch", severity: "block", reason: `a one-frame jump of ${r2(x.d)} levels at ${r2((s.idx[x.k]) / fps)} s inside the shot (its own movement is ${r2(med)})`, value: x.d }); break; }
       }
     }
     // --- editing-continuity-match: one still or one picture held too long

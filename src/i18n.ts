@@ -256,7 +256,7 @@ const S: Record<string, Pair> = {
 
   // 404
   "404.title": ["This page does not exist", "এই পেজটা নেই"],
-  "404.body": ["The link may be old. The five places are Home, Create, My films, Library and Account.", "লিংকটা পুরোনো হতে পারে। পাঁচটি জায়গা: হোম, তৈরি, আমার ফিল্ম, লাইব্রেরি আর অ্যাকাউন্ট।"],
+  "404.body": ["The link may be old. The five places are Home, Create, My films, Voice and Account.", "লিংকটা পুরোনো হতে পারে। পাঁচটি জায়গা: হোম, তৈরি, আমার ফিল্ম, ভয়েস আর অ্যাকাউন্ট।"],
   "404.home": ["Go home", "হোমে যান"],
 
   // Text → Voice (landing page, third mode)

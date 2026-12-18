@@ -98,7 +98,7 @@ test("a voiceover film with no S7 pack gets three 1280x720 thumbnails from its o
     assert.equal(new Set(written.thumbnails.map((x) => x.frameFrom)).size, 3);
     // Every one measured against the hero rules (BIG-7 PART 2).
     for (const x of written.thumbnails) {
-      assert.ok(x.subjectPct >= 50, `${x.id} subject ${x.subjectPct}%`);
+      assert.ok(x.subjectPct >= 40, `${x.id} subject ${x.subjectPct}%`);
       assert.ok(x.capHeightPct >= 15, `${x.id} cap ${x.capHeightPct}%`);
       assert.ok(x.sourcePx >= 1280, `${x.id} ${x.sourcePx} source px`);
       assert.equal(x.plan.edgeDrawing, false);

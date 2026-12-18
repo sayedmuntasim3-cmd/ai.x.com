@@ -49,6 +49,7 @@ import { wrongPlace } from "../../engine/src/place-guard.mjs";
 import { ARCHIVE_HOSTS } from "../../engine/src/frame-judge.mjs";
 import { providersForNow, searchPhaseMs } from "../search-deadline.mjs";
 import { canonicalQuery, laneSearch } from "./search-lanes.mjs";
+import { harvestLine, startHarvest } from "../../engine/src/archive-harvest.mjs";
 import { ENOUGH_CANDIDATES, SEARCH_TIMEOUT_MS, SEARCH_WORKERS, picturesPaceLine, runSearchBudget } from "../search-budget.mjs";
 import { ILLUSTRATION_CAP, ILLUSTRATION_LABEL, drawingQuestion, scenePrompt, sceneIllustrator, workerIllustrator } from "../../engine/src/illustration.mjs";
 
@@ -1266,6 +1267,11 @@ export async function rerankRun(o) {
   // once (the memo below is keyed by query and providers), and the rate limiter stays the only brake.
   const searchConcurrency = Math.max(1, Number(env.ZUPONA_SEARCH_CONCURRENCY) || 12);
   const planned = planChapterSearches(shots, world, historicOf);
+  // Archive harvest (engine/src/archive-harvest.mjs): the slow archives (Internet Archive 30 a minute, LoC's gate, the open archives, NASA)
+  // are asked ~80 questions about the film's subject ONCE, in parallel with each other, and every shot's search is then answered from the
+  // pool at once. Runs 49996811846 and 50233509756 asked each of them ~450 searches and skipped 400 of them. ZUPONA_HARVEST=off keeps the old way.
+  const { plan: harvestQuestions, harvesters } = startHarvest(archives, { topic: String(o.topic ?? beatsFile.topic ?? ""), queries: planned.filter((p) => p.group === "archives").map((p) => p.query), env });
+  if (harvesters.length) log(`Archive harvest: ${harvestQuestions.length} questions about the film's subject, asked once to ${harvesters.map((h) => h.id).join(", ")}; every shot's search is answered from what comes back.`);
   const queue = [...planned];
   await Promise.all(Array.from({ length: Math.min(searchConcurrency, Math.max(1, planned.length)) }, async () => {
     for (let p = queue.shift(); p; p = queue.shift()) await search(p.query, p.kind, p.group === "archives" ? archives : stock);
@@ -1274,6 +1280,7 @@ export async function rerankRun(o) {
   if (lanesOn && shortOf.size) await retryShort();
   const preSearchSeconds = (Date.now() - t0) / 1000;
   log(`Search lanes ${lanesOn ? "on" : "off"}: ${planned.length} planned, ${laneStats.searches} asked, ${laneStats.aliased} shared with a same-meaning query, ${laneStats.fromCache} from the cache, first pass ${Math.round(firstPassSeconds)} s, ${laneStats.retried} skipped ones asked again (${laneStats.retryLeft} left), ${Math.round(preSearchSeconds)} s.`);
+  for (const h of harvesters) log(`Archive harvest: ${harvestLine(h.stats())}`);
   log(`Search per provider: ${Object.entries(perProvider).map(([id, t]) => `${id} ${t.asked} asked / ${t.skipped} skipped / ${t.limited} limited / ${Math.round(t.seconds)} s`).join("; ") || "none"}`);
   // Shots are gathered several at a time (their searches are already in hand): one after another took an hour on 463 shots.
   const todoShots = [...shots];

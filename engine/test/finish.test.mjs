@@ -6,7 +6,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { eraOfYear, yearOfShot } from "../src/era.mjs";
-import { ERA_LOOKS, EXPOSURE, exposureFilter, exposureFixForLuma, exposureJumps, exposureMatch, gradeForShot, lookForShot } from "../../render/look.mjs";
+import { ERA_LOOKS, EXPOSURE, exposureFilter, exposureFixForLuma, exposureJumps, exposureMatch, gradeForShot, lookForShot, unifiedFinish } from "../../render/look.mjs";
 import { energyOf, handheldFilter, handheldMove, impactSync, motionBreath, subjectMove } from "../src/motion.mjs";
 import { chooseTransition, planTransitions, shapeOf, transitionReport, TRANSITION_CRAFT } from "../src/transitions.mjs";
 import { finishMarkdown, finishReport, FINISH_STANDARD } from "../src/finish-report.mjs";
@@ -36,7 +36,7 @@ test("a shot's year comes from its own record, then its own words", () => {
 test("lookForShot grades an old picture by its era, a modern one by the house, and our graphics not at all", () => {
   const old = lookForShot({ type: "clip", date: "1929" }, "documentary");
   assert.equal(old.era, "sepia");
-  assert.equal(old.filter, ERA_LOOKS.sepia.filter);
+  assert.equal(old.filter, unifiedFinish(ERA_LOOKS.sepia.filter), "the era colour, then the one shared vignette and grain");
   const modern = lookForShot({ type: "clip", year: 2024 }, "documentary");
   assert.equal(modern.era, "house");
   assert.match(modern.filter, /contrast=1\.05/);
