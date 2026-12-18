@@ -30,6 +30,7 @@ last checkpoint. Nothing is redone, nothing is forgotten. Target: 10/10 on every
 | W5 | Packaging, safety, Shorts | claude/b11-launch-kit | PR #497 open, CI running; real-film check pending | docs/b11/W5.md |
 
 ## Boss log (newest first)
+- 18 Dec (after 15:00 UTC limit reset): merged into integration: #497 (W5), W3 gate (#498) and W4 motion (#501) by local merge (only WORK-LOG conflicts, both kept). #500 (W2) CI platform failure -> W2 to fix in round 2. W1 and W2 resumed from checkpoints (W1: TTS 4a9b128f..., W2: round 2 clarity).
 - 18 Dec: W4 reported: PR #501. Stills >4.2 s split into beats with new moves (longest 6.0 -> 3.8 s, synthetic list), narration energy drives move speed, one vignette+grain finish on all graded pictures (colour untouched). OPEN: parallax share (CI cost), subjectBox not fed, gate maxStillSeconds still 6 s.
 - 18 Dec: W2 reported: PR #500. LRA 2.2 -> 3.5 LU (325 s proof voice), -14 LUFS kept, music bed every act (fillActBeds), held silences 0.6-1.2 s, risers into number reveals. OPEN: voice-clarity margin 6.0 LU vs gate 12 (fails before too). Sent W2 back for round 2 on it. Reconcile with #489 fillSoundGaps at merge.
 - 18 Dec: W3 reported: PR #498. Fixed: beam-flash glitch, night flicker, archive colour cast (detector), card word cap, card template repeat/run. OPEN: unfilled shots, 2 s black, logo (need W1 film's gate log). samePicture + relevance -> pictures owner. NEXT: re-check those 3 on W1's render.
