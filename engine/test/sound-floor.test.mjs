@@ -37,7 +37,7 @@ test("the soft floor puts a shutter click on archive stills in a stretch still l
   assert.ok(!fillSoundGaps([], packed, stills, { duration: 60 }).some((e) => e.token === "AUTO-CLICK"));
   for (const e of clicks) assert.ok(!airy.some((w) => e.start < w.end && e.end > w.start), `click at ${e.start} is over a word`);
   // Clicks are no hits: the loud floor still puts whooshes where only clicks sound.
-  const onlyClicks = Array.from({ length: 12 }, (_, i) => ({ token: "AUTO-CLICK", kind: "hit", scene: "SC1", start: 3.1 + i * 4.6, end: 3.28 + i * 4.6 }));
+  const onlyClicks = Array.from({ length: 6 }, (_, i) => ({ token: "AUTO-CLICK", kind: "hit", scene: "SC1", start: 4.62 + i * 9.2, end: 4.8 + i * 9.2 }));
   assert.ok(fillSoundGaps(onlyClicks, words, video, { duration: 60 }).some((e) => e.token === "AUTO-WHOOSH"));
   // Moving shots get no click: with no stills the floor adds whooshes only.
   assert.ok(!fillSoundGaps([], words, video, { duration: 60 }).some((e) => e.token === "AUTO-CLICK"));

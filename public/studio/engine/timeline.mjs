@@ -1174,6 +1174,8 @@ export function fillSoundGaps(sounds, words, video, o = {}) {
       const mid = (a + b) / 2;
       const ok = cuts.map((c) => ({ ...c, start: c.at - lead })).filter((c) => c.start > a + 2 && c.start < b - 2
         && !out.some((e) => loud(e) && Math.abs(Number(e.start) - c.start) < gap)
+        // A cut that already has a sound of its own (a click, a cue) keeps it alone.
+        && !out.some((e) => e.kind !== "bed" && Math.abs(Number(e.start) - c.start) < 1.5)
         && !numbers.some((w) => c.start < Number(w.end) && c.start + len > Number(w.start)))
         .sort((x, y) => Math.abs(x.start - mid) - Math.abs(y.start - mid));
       const c = ok[0];
