@@ -1027,7 +1027,7 @@ export async function rerankRun(o) {
   const media = await readJsonOr(mediaPath, { chapter, providers: [], repeatWindowSeconds: REPEAT_WINDOW_SECONDS, shots: [] });
   const beatsFile = await readJsonOr(join(o.run, "beats.json"), { world: {}, beats: [] });
   /** The film's own event: a candidate titled with another event (Key Bridge 2024 in a Hyatt 1981 film) is refused. */
-  const filmTopic = String(o.topic ?? beatsFile.topic ?? "");
+  let filmTopic = String(o.topic ?? beatsFile.topic ?? "");
   /** @type {World} */
   const world = beatsFile.world ?? {};
   /** @type {Beat[]} */
@@ -1042,6 +1042,9 @@ export async function rerankRun(o) {
   const shotPlan = await readJsonOr(join(o.run, "shots.json"), null);
   const wordsFile = await readJsonOr(join(o.run, "words.json"), null);
   const words = wordsFile?.words ?? [];
+  // No topic typed (the owner's films): the film's own subject from its words ("lighthouse"), not "". An empty topic is
+  // place-bound, so test film 18 refused 131 real lighthouse archive pictures as "another place" (Maine, Portland...).
+  if (!filmTopic.trim()) filmTopic = subjectOf("", words.map((/** @type {any} */ x) => x.text).join(" "));
   /** @type {{ calls: number, answered: number, by: Record<string, number> } | null} */
   let written = null;
   if (shotPlan?.shots?.length && wordsFile?.words?.length) {
@@ -1247,7 +1250,6 @@ export async function rerankRun(o) {
     const byId = new Map();
     for (const c of all) if (c?.id && c.previewUrl && !byId.has(c.id)) byId.set(c.id, c);
     // The film's own bank picture named as the event is never refused by an earlier small model's "no" (bankTrusted).
-    const filmTopic = String(o.topic ?? beatsFile.topic ?? "");
     // W10d: a picture whose own words name another city or state than the film's is refused, even from the film's own bank,
     // and kept in picture memory as known-bad for this topic (the Hyatt in Columbus opened the Hyatt film).
     for (const [id, c] of [...byId]) {
@@ -1295,12 +1297,14 @@ export async function rerankRun(o) {
   // "size unknown" before a look (Fresnel film, Dec 16: 1660 found, 0 chosen). The first bytes of each shot's best ones
   // are read for their real size, so the size gate judges the true picture. ZUPONA_SIZE_PROBE=0 turns it off.
   if (env.ZUPONA_SIZE_PROBE !== "0" && shots.length) {
+    // Test film 18 (18 Dec): 8 per shot read 30 pictures in 7 s of the 120 s budget, and 495 archive pictures were still
+    // refused as "size unknown". 30 per shot reads the archives the eyes would look at; the budget still bounds it.
     const sizePath = join(o.run, "size-probe.json");
     let sizeCache = {};
     try { if (existsSync(sizePath)) sizeCache = JSON.parse(await readFile(sizePath, "utf8")) || {}; } catch { sizeCache = {}; }
     const t1 = Date.now();
     const sp = await fillSizes(shots.map((s) => candidatesOf.get(s) ?? []), {
-      cache: sizeCache, perShot: Number(env.ZUPONA_SIZE_PROBE_PER_SHOT) || 8, concurrency: Number(env.ZUPONA_SIZE_PROBE_CONCURRENCY) || 12, budgetMs: Number(env.ZUPONA_SIZE_PROBE_MS) || 120_000,
+      cache: sizeCache, perShot: Number(env.ZUPONA_SIZE_PROBE_PER_SHOT) || 30, concurrency: Number(env.ZUPONA_SIZE_PROBE_CONCURRENCY) || 12, budgetMs: Number(env.ZUPONA_SIZE_PROBE_MS) || 120_000,
       rank: (list, i) => { const s = shots[i]; const q = s?.queries ?? (s?.query ? [s.query] : []); return list.map((c) => ({ c, key: textRank(c, q) })).sort((a, b) => descending(a.key, b.key)).map((x) => x.c); },
     });
     try { await writeFile(sizePath, JSON.stringify(sizeCache)); } catch { /* best effort */ }
