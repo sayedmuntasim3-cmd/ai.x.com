@@ -256,6 +256,23 @@ async function runEnded(rec, env, f = fetch) {
   return run.status === "completed";
 }
 
+/**
+ * Is a render job of this run working right now? The chunked render (render-chunked.yml: parts, join, autofix) runs in
+ * jobs that send no 5-minute beat, and a 20-minute film's join plus its fix rounds can stay silent past 20 minutes.
+ * Those jobs carry their own timeouts (120 and 60 min), so the watchdog leaves them alone while GitHub says one is
+ * in progress (a long film was cut three times at the join on 18 Dec). @param {any} rec @param {any} env @param {typeof fetch} [f]
+ */
+async function renderBusy(rec, env, f = fetch) {
+  const m = /^https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/actions\/runs\/(\d+)$/.exec(rec.run?.runUrl ?? "");
+  if (!m || m[1] !== env.GITHUB_REPO || !env.GITHUB_TOKEN) return false;
+  const res = await f(`https://api.github.com/repos/${m[1]}/actions/runs/${m[2]}/jobs?filter=latest&per_page=100`, {
+    headers: { authorization: `Bearer ${env.GITHUB_TOKEN}`, accept: "application/vnd.github+json", "x-github-api-version": "2022-11-28", "user-agent": "zupona-studio" },
+  }).catch(() => null);
+  if (!res?.ok) return false;
+  const body = await res.json().catch(() => ({}));
+  return (Array.isArray(body?.jobs) ? body.jobs : []).some((/** @type {any} */ j) => j?.status === "in_progress" && /^render\b/i.test(String(j?.name ?? "")));
+}
+
 /** The plain reasons a draft carries: a code and both languages, nothing long, no stack traces. @param {unknown} list */
 function cleanBlocks(list) {
   return (Array.isArray(list) ? list : []).slice(0, 3).map((/** @type {any} */ b) => ({ code: String(b?.code ?? "").slice(0, 60), en: String(b?.en ?? "").slice(0, 300), bn: String(b?.bn ?? "").slice(0, 300) })).filter((b) => b.code && (b.en || b.bn));
@@ -438,6 +455,7 @@ export async function handleVoice(request, env, url, deps = {}) {
         if (statusOf(r) !== "running" || !r.uploaded || now() - lastSign(r) <= 20 * 60_000) continue;
         const ended = r.beatAt ? false : await runEnded(r, env, deps.fetch);
         if (!isStalled(r, now(), ended)) continue;
+        if (!ended && (await renderBusy(r, env, deps.fetch))) continue;
         await cancelRun(r, env, deps.fetch);
         r.progress.push(stalledEntry(r, now(), false));
         await save(bucket, r).catch(() => {});
@@ -898,7 +916,7 @@ export async function handleVoice(request, env, url, deps = {}) {
     // W15 watchdog: 20 minutes with no sign of life -> marked stopped (en + bn); once, it is started again by itself.
     if (statusOf(rec) === "running" && rec.uploaded && now() - lastSign(rec) > 20 * 60_000) {
       const ended = rec.beatAt ? false : await runEnded(rec, env, deps.fetch);
-      if (isStalled(rec, now(), ended)) {
+      if (isStalled(rec, now(), ended) && (ended || !(await renderBusy(rec, env, deps.fetch)))) {
         await cancelRun(rec, env, deps.fetch);
         const again = !rec.watchdogRetried && Boolean(env.GITHUB_TOKEN && env.GITHUB_REPO);
         rec.progress.push(stalledEntry(rec, now(), again));
