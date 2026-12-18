@@ -27,9 +27,11 @@ last checkpoint. Nothing is redone, nothing is forgotten. Target: 10/10 on every
 | W2 | Sound to 9 | claude/b11-sound | DONE: PR #500 merged into integration (CI green) | docs/b11/W2.md |
 | W3 | Finish / quality-gate blockers | claude/b11-gate | PR #498 open; unfilled/2s black/logo OPEN until W1 film | docs/b11/W3.md |
 | W4 | Motion and grade to 9 | claude/b11-motion-grade | PR #501 open; real-film measure pending | docs/b11/W4.md |
+| W6 | Quota-proof film (brains out -> finish on code) | claude/b11-quota | STARTED | docs/b11/W6.md |
 | W5 | Packaging, safety, Shorts | claude/b11-launch-kit | PR #497 open, CI running; real-film check pending | docs/b11/W5.md |
 
 ## Boss log (newest first)
+- 18 Dec ~17:15 UTC: BEFORE film e4e0e0d4 (run 50332059096, pre-#507): 5.5/10 over 12/13, QUALITY_GATE_BLOCKED draft, length 1346.9 s vs voice 1338.3 s (ok). AFTER film a1b322af-605c-4787-8828-d32fa4876051 run 50339296373 FAILED at 'words': Groq free day used up (429); step4.ok=false -> exit 1 although the log says 'finished with code fallbacks' (local/voice-film.mjs:1459) = BUG -> W6. NEXT: after Groq reset (00:00 UTC) POST /api/voice/a1b322af-605c-4787-8828-d32fa4876051/retry (once only), then side-by-side.
 - 18 Dec: PR #507 (integration -> main) MERGED: CI green (platform, engine, master, stt), preview / and /studio/ load with no page errors, prod 200. Baseline 50332059096 still in film job, so NO retry of e4e0e0d4 (would clash). AFTER run = a NEW film record from the same TTS audio 4a9b128f, topic "Teton Dam (1976)", on main (now has the fixes). W1 resumed for that.
 - 18 Dec: W1: Teton voice TTS 4a9b128f done, 1338.3 s (22.3 min), film record e4e0e0d4. Worker dispatches only on main (worker/voice-api.mjs:483), so the AFTER run needs integration merged to main. Merged main into integration (incl. #489 retention: fillSoundGaps + W2 revealRisers coexist), tests: engine all pass, same 15 local/worker SDK-missing fails. NEXT: PR integration->main, CI green, merge, then POST /api/voice/e4e0e0d4-6ea4-4842-ab36-4dc7059d8b33/retry = AFTER run.
 - 18 Dec: #500 merged into integration (CI green). All 4 fix PRs now in integration. W1 told: start AFTER run on claude/b11-integration now, same voice, parallel to baseline.
@@ -44,4 +46,5 @@ last checkpoint. Nothing is redone, nothing is forgotten. Target: 10/10 on every
 ## Scorecard history (launch film)
 | Run | thumb | title | hook | retention | script | pictures | anim | motion | grade | sound | sync | safety | pack | avg |
 |-----|-------|-------|------|-----------|--------|----------|------|--------|-------|-------|------|--------|------|-----|
+| BEFORE e4e0e0d4 run 50332059096 | n/m | 10 | 8.2 | 2 | 10 | 0.6 | 0 | 6 | 7 | 6 | 6 | 0 | 10 | 5.5 |
 | main 49866534126 (earlier) | 3 | 10 | 5 | 2 | 8 | 0 | 0 | 7.6 | 9 | 8.4 | 10 | 9 | 8 | - |
