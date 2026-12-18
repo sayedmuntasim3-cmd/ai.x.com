@@ -23,13 +23,14 @@ last checkpoint. Nothing is redone, nothing is forgotten. Target: 10/10 on every
 ## Workers
 | W | Name | Branch | Status | Last checkpoint |
 |---|------|--------|--------|-----------------|
-| W1 | Launch film (Teton Dam) | claude/b11-launch-film | STARTED | - |
-| W2 | Sound to 9 | claude/b11-sound | PR #500 open; round 2: voice-clarity margin 6.0 LU -> 12 | docs/b11/W2.md |
+| W1 | Launch film (Teton Dam) | claude/b11-launch-film | BASELINE run 50332059096 on main (film e4e0e0d4); next: AFTER run on integration | docs/b11/W1.md |
+| W2 | Sound to 9 | claude/b11-sound | PR #500 round 2 done (clarity 15.7 LU, LRA 4.1); merge when CI green | docs/b11/W2.md |
 | W3 | Finish / quality-gate blockers | claude/b11-gate | PR #498 open; unfilled/2s black/logo OPEN until W1 film | docs/b11/W3.md |
 | W4 | Motion and grade to 9 | claude/b11-motion-grade | PR #501 open; real-film measure pending | docs/b11/W4.md |
 | W5 | Packaging, safety, Shorts | claude/b11-launch-kit | PR #497 open, CI running; real-film check pending | docs/b11/W5.md |
 
 ## Boss log (newest first)
+- 18 Dec: W2 round 2: clarity 6.0 -> 15.7 LU (gate 12), LRA 4.1, -14.1 LUFS, -1.5 dBTP (325 s proof). Clarity now read against the ridden voice (accepted: the ride is voice). W1 baseline film run 50332059096 on main = the BEFORE reading; AFTER = re-render on integration once #500 is in.
 - 18 Dec (after 15:00 UTC limit reset): merged into integration: #497 (W5), W3 gate (#498) and W4 motion (#501) by local merge (only WORK-LOG conflicts, both kept). #500 (W2) CI platform failure -> W2 to fix in round 2. W1 and W2 resumed from checkpoints (W1: TTS 4a9b128f..., W2: round 2 clarity).
 - 18 Dec: W4 reported: PR #501. Stills >4.2 s split into beats with new moves (longest 6.0 -> 3.8 s, synthetic list), narration energy drives move speed, one vignette+grain finish on all graded pictures (colour untouched). OPEN: parallax share (CI cost), subjectBox not fed, gate maxStillSeconds still 6 s.
 - 18 Dec: W2 reported: PR #500. LRA 2.2 -> 3.5 LU (325 s proof voice), -14 LUFS kept, music bed every act (fillActBeds), held silences 0.6-1.2 s, risers into number reveals. OPEN: voice-clarity margin 6.0 LU vs gate 12 (fails before too). Sent W2 back for round 2 on it. Reconcile with #489 fillSoundGaps at merge.
