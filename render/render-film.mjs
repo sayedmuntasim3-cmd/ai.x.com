@@ -34,7 +34,7 @@ const UNDER_SPEECH_GAIN = 0.55;
 /** Where each designed sound sits between the speakers (left, right gains): placed, never all in the centre. */
 const SFX_PAN = { "AUTO-WHOOSH": [0.9, 0.66], "AUTO-CLICK": [0.62, 0.9], "AUTO-GLITCH": [0.5, 0.92], "AUTO-IMPACT": [0.8, 0.8], "AUTO-BOOM": [1, 1], "AUTO-RISER": [0.78, 0.78], "AUTO-RUMBLE": [1, 1], "AUTO-CREAK": [0.7, 0.9] };
 import { DYNAMICS, biggestReveal, dropWindows, dynamicGainExpression, swellWindows, withDrops } from "./dynamics.mjs";
-import { MASTER, PAUSES, curtainWindows, deepestDuckDb, gainPlan, linearLoudnorm, mergeWindows, musicGainExpression, parseLoudnorm, quietExpression, scoreReport, speechFromSilences, voiceWindows } from "./mix.mjs";
+import { MASTER, PAUSES, sidechainOptions, curtainWindows, deepestDuckDb, gainPlan, linearLoudnorm, mergeWindows, musicGainExpression, parseLoudnorm, quietExpression, scoreReport, speechFromSilences, voiceWindows } from "./mix.mjs";
 import { critique, designedMoments, measureFilm, measurePicture } from "./critic.mjs";
 import { measureAgents } from "./film-agents.mjs";
 import { holdOverCards, measureTaste, prepareStill } from "./picture-taste.mjs";
@@ -1750,11 +1750,11 @@ export async function renderFilm(o) {
     parts.push(`[0:a]aformat=channel_layouts=stereo,asplit=${sfxIn > 0 ? 3 : 2}[voice][key]${sfxIn > 0 ? "[key2]" : ""}`);
     // C2: the bed changes with the act — calm under the voice, tension forward, a lift at the collapse, aftermath down.
     parts.push(`[${musicIn}:a]aformat=channel_layouts=stereo,volume='${dynamicGainExpression(moodPlan, swells)}*${actGainExpression(story.acts)}':eval=frame[bed]`);
-    parts.push(`[bed][key]sidechaincompress=threshold=0.03:ratio=12:attack=8:release=320:makeup=1[ducked]`);
+    parts.push(`[bed][key]sidechaincompress=${sidechainOptions("bed")}[ducked]`);
     layers.push("[voice]", "[ducked]");
   } else { parts.push(`[0:a]aformat=channel_layouts=stereo${sfxIn > 0 ? ",asplit=2[voice][key2]" : "[voice]"}`); layers.push("[voice]"); }
   // W12: an effect that starts in a pause and rings on into speech (a rumble's tail) is eased under the voice, the same sidechain the music has, gentler (6:1).
-  if (sfxIn > 0) { parts.push(`[${sfxIn}:a]aformat=channel_layouts=stereo[fx0]`, `[fx0][key2]sidechaincompress=threshold=0.03:ratio=6:attack=5:release=250:makeup=1[fx]`); layers.push("[fx]"); }
+  if (sfxIn > 0) { parts.push(`[${sfxIn}:a]aformat=channel_layouts=stereo[fx0]`, `[fx0][key2]sidechaincompress=${sidechainOptions("fx")}[fx]`); layers.push("[fx]"); }
   parts.push(`${layers.join("")}amix=inputs=${layers.length}:normalize=0[a0]`);
   // Loudness normalisation needs sound and at least 3 s; on pure digital silence it yields NaN and the encoder stops.
   const anySound = pieces.some((p) => p.file) || extra.length > 0;

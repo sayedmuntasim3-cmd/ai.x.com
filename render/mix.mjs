@@ -27,6 +27,22 @@ export const MIX = Object.freeze({
 });
 
 /**
+ * W2 round 2 (B11): the sidechain filters that keep music and effects under the narrator (the plan's own duck is the 18-22 dB
+ * the sound score reads; this is the extra, measured part). The measured clarity margin (bed vs voice while it speaks) was 6 LU
+ * against the gate's 12: the music bed at 12:1 / threshold 0.03 and effects at 6:1 left too much under speech.
+ * Both are built here so the film (render-film.mjs) and the proof (local/sound-proof.mjs) use the same numbers.
+ */
+export const SIDECHAIN = Object.freeze({
+  bed: { threshold: 0.008, ratio: 20, attack: 5, release: 350 },
+  fx: { threshold: 0.012, ratio: 14, attack: 4, release: 300 },
+});
+/** @param {"bed" | "fx"} which @returns {string} the ffmpeg sidechaincompress options */
+export function sidechainOptions(which) {
+  const c = SIDECHAIN[which];
+  return `threshold=${c.threshold}:ratio=${c.ratio}:attack=${c.attack}:release=${c.release}:makeup=1`;
+}
+
+/**
  * The master's loudness target. -14 LUFS integrated, -1.5 dBTP true peak (the platform's own numbers).
  * LRA is a ceiling, not a goal: it is the range the film was cut with, and a master keeps it.
  */
