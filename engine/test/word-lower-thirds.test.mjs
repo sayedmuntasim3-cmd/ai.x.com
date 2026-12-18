@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { planWordMatches, snapShotsToWords, wordPictureMatch, wordsUnderShots } from "../src/word-lower-thirds.mjs";
+import { namedPlaceMaps, planWordMatches, snapShotsToWords, wordPictureMatch, wordsUnderShots } from "../src/word-lower-thirds.mjs";
 
 const words = [
   { start: 0, end: 0.3, text: "The" }, { start: 0.3, end: 0.6, text: "walkways" }, { start: 0.6, end: 0.9, text: "fell." },
@@ -60,4 +60,16 @@ test("C3 plans the cut, the lower-third at a named place and the number, and mea
   ], words, { mapPoint });
   assert.equal(mapped.maps.length, 1);
   assert.deepEqual(mapped.video[0].map, mapPoint);
+});
+
+test("namedPlaceMaps: a plain card that says a place gets its map; at most twice, 45 s apart; a drawing keeps its drawing", () => {
+  const W = (t, at) => ({ start: at, end: at + 0.4, text: t });
+  const words = [W("in", 1), W("Jeddah", 1.5), W("Jeddah", 11), W("Jeddah", 51), W("Jeddah", 101), W("Jeddah", 151), W("Dubai", 201)];
+  const card = (id, s) => ({ id, type: "card", text: "x", start: s, end: s + 4 });
+  const video = [card("a", 0), card("b", 10), card("c", 50), { ...card("d", 100), graphic: { template: "mechanism" } }, card("e", 150), card("f", 200), { id: "g", type: "clip", url: "u", start: 210, end: 214 }];
+  const pts = [{ name: "Jeddah", label: "Jeddah", lat: 21.49, lon: 39.19 }, { name: "Dubai", label: "Dubai", lat: 25.08, lon: 55.31 }];
+  const r = namedPlaceMaps(video, words, pts);
+  assert.deepEqual(r.maps.map((m) => m.id), ["a", "c", "f"], "Jeddah at 0 and 50 (10 s is too close, the third is over the cap), Dubai at 200");
+  assert.equal(r.video[3].map, undefined, "the mechanism card keeps its drawing");
+  assert.deepEqual(namedPlaceMaps(video, words, []).maps, []);
 });

@@ -67,6 +67,7 @@ import { planVoiceVisuals, quranVisualAdabGuard, respellNames, voiceScore, withM
 import { checkShotScript, scriptToShotScript, scriptsForTopic } from "../engine/src/shot-script.mjs";
 import { packFileFor, packProvider, topicPackForQuery } from "../engine/src/topic-packs.mjs";
 import { topicLockFor } from "../engine/src/topic-lock.mjs";
+import { mapPointsFor, placeCandidates } from "../engine/src/gazetteer.mjs";
 import { assetOnTopic, bankIndexUrl, bankManifestUrl, bankMediaResult, bankFillList, topicForQuery } from "../engine/src/topic-banks.mjs";
 import { runAutopilot, draftMessage } from "../engine/src/autopilot.mjs";
 import { DESIGNED_TYPES, GENRE_RHYTHM, auditVoiceFilm, directEdit, planBeats, planShots, worldBrief } from "../engine/src/shot-plan.mjs";
@@ -854,7 +855,17 @@ export async function pictures(o) {
     // The pack's place (engine/src/gazetteer.mjs, scripts/fill-map-points.mjs) rides with the lock, so the renderer can zoom a map onto it.
     const mp = topicPack?.mapPoint;
     const mapPoint = mp && Number.isFinite(Number(mp.lat)) && Number.isFinite(Number(mp.lon)) && (Number(mp.lat) !== 0 || Number(mp.lon) !== 0) ? { label: String(mp.label ?? ""), lat: Number(mp.lat), lon: Number(mp.lon) } : null;
-    if (lock) await writeFile(join(o.out, "topic-lock.json"), JSON.stringify(mapPoint ? { ...lock, mapPoint } : lock, null, 1));
+    // Every place the narration names gets its own map point (engine/src/gazetteer.mjs, free, no key); a lookup never stops the film.
+    /** @type {any[]} */
+    let mapPoints = [];
+    if (lock && o.media) {
+      try {
+        const said = (u.scenes ?? []).map((/** @type {any} */ s) => String(s?.narration ?? s?.text ?? "")).join(" ");
+        mapPoints = await mapPointsFor(placeCandidates(said, lock.place ?? []).slice(0, 16), { max: 8 });
+        if (mapPoints.length) console.log(`- maps: ${mapPoints.length} named place(s) on the map (${mapPoints.map((p) => p.label).join(", ")}).`);
+      } catch (e) { console.log(`- maps: the place lookup failed (${String(/** @type {any} */ (e)?.message ?? e).slice(0, 120)}); no named-place maps.`); }
+    }
+    if (lock) await writeFile(join(o.out, "topic-lock.json"), JSON.stringify({ ...lock, ...(mapPoint ? { mapPoint } : {}), ...(mapPoints.length ? { mapPoints } : {}) }, null, 1));
   }
   // The topic's own bank (the report's figures, real photographs), whole: the renderer fills a shot that has no picture from it before any card is drawn.
   if (o.media && o.topic) {

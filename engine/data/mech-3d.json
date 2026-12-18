@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "note": "BIG-9 Part 2: one 3D reconstruction for every motion-kit preset id, in the same 25 ids as render/graphics/motion-kit.mjs MECH_PRESETS (never a second preset list). Metres, Z up, the camera looks from -Y. `proportions: measured` only where the official report gives the figure; every other scene is a schematic and says so on screen. Facts deliberately left out are listed in docs/missions/round3/3D-LOG.md.",
+  "note": "BIG-9 Part 2: one 3D reconstruction for every motion-kit preset id, in the same ids as render/graphics/motion-kit.mjs MECH_PRESETS (never a second preset list). Metres, Z up, the camera looks from -Y. `proportions: measured` only where the official report gives the figure; every other scene is a schematic and says so on screen. Facts deliberately left out are listed in docs/missions/round3/3D-LOG.md.",
   "presets": {
     "well": {
       "title": "Well pressure",
@@ -3995,6 +3995,906 @@
         "part": "abutment",
         "at": 0.76,
         "amount": 0.8
+      },
+      "labels": [],
+      "proportions": "schematic"
+    },
+    "tower-wind-sway": {
+      "title": "Wind on a tower",
+      "steps": [
+        "Tall tower stands",
+        "Wind pushes sideways",
+        "The top sways",
+        "Shape breaks the vortices"
+      ],
+      "source": "Schematic; the film's own source line",
+      "parts": [
+        {
+          "id": "ground",
+          "shape": "box",
+          "center": [
+            0,
+            0,
+            -0.1
+          ],
+          "size": [
+            10,
+            6,
+            0.2
+          ],
+          "material": "rock",
+          "step": 0
+        },
+        {
+          "id": "tower",
+          "shape": "tower",
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "width": 1.2,
+          "depth": 1.2,
+          "height": 8,
+          "crest": 0.35,
+          "material": "cyan",
+          "step": 0,
+          "label": "Tower"
+        }
+      ],
+      "flows": [
+        {
+          "id": "wind1",
+          "from": [
+            -7,
+            0,
+            6
+          ],
+          "to": [
+            -0.8,
+            0,
+            6
+          ],
+          "count": 24,
+          "radius": 0.05,
+          "material": "cyan",
+          "step": 1
+        },
+        {
+          "id": "wind2",
+          "from": [
+            -7,
+            0,
+            3.5
+          ],
+          "to": [
+            -0.8,
+            0,
+            3.5
+          ],
+          "count": 24,
+          "radius": 0.05,
+          "material": "cyan",
+          "step": 1
+        },
+        {
+          "id": "wake",
+          "from": [
+            0.8,
+            0,
+            5
+          ],
+          "to": [
+            6,
+            0.6,
+            5
+          ],
+          "count": 20,
+          "radius": 0.05,
+          "material": "orange",
+          "step": 3
+        }
+      ],
+      "camera": {
+        "move": "orbit",
+        "from": [
+          9,
+          -11,
+          8
+        ],
+        "to": [
+          6,
+          -7.5,
+          6
+        ],
+        "target": [
+          0,
+          0,
+          4
+        ],
+        "lens": 45,
+        "orbitDeg": 12
+      },
+      "labels": [],
+      "proportions": "schematic"
+    },
+    "pile-foundation": {
+      "title": "Piles under a tower",
+      "steps": [
+        "Tower load",
+        "Concrete raft spreads it",
+        "Piles reach deep",
+        "Ground carries the weight"
+      ],
+      "source": "Schematic; the film's own source line",
+      "parts": [
+        {
+          "id": "rock",
+          "shape": "box",
+          "center": [
+            0,
+            0,
+            -4.5
+          ],
+          "size": [
+            9,
+            6,
+            1.6
+          ],
+          "material": "rock",
+          "step": 0,
+          "label": "Deep rock"
+        },
+        {
+          "id": "raft",
+          "shape": "box",
+          "center": [
+            0,
+            0,
+            -0.3
+          ],
+          "size": [
+            5,
+            3.6,
+            0.6
+          ],
+          "material": "concrete",
+          "step": 1,
+          "label": "Concrete raft"
+        },
+        {
+          "id": "tower",
+          "shape": "box",
+          "center": [
+            0,
+            0,
+            1.6
+          ],
+          "size": [
+            2,
+            2,
+            3.2
+          ],
+          "material": "steel",
+          "step": 0
+        },
+        {
+          "id": "p1",
+          "shape": "rod",
+          "from": [
+            -1.8,
+            -1.2,
+            -0.6
+          ],
+          "to": [
+            -1.8,
+            -1.2,
+            -3.8
+          ],
+          "radius": 0.18,
+          "material": "cyan",
+          "step": 2,
+          "label": "Piles"
+        },
+        {
+          "id": "p2",
+          "shape": "rod",
+          "from": [
+            1.8,
+            -1.2,
+            -0.6
+          ],
+          "to": [
+            1.8,
+            -1.2,
+            -3.8
+          ],
+          "radius": 0.18,
+          "material": "cyan",
+          "step": 2
+        },
+        {
+          "id": "p3",
+          "shape": "rod",
+          "from": [
+            -1.8,
+            1.2,
+            -0.6
+          ],
+          "to": [
+            -1.8,
+            1.2,
+            -3.8
+          ],
+          "radius": 0.18,
+          "material": "cyan",
+          "step": 2
+        },
+        {
+          "id": "p4",
+          "shape": "rod",
+          "from": [
+            1.8,
+            1.2,
+            -0.6
+          ],
+          "to": [
+            1.8,
+            1.2,
+            -3.8
+          ],
+          "radius": 0.18,
+          "material": "cyan",
+          "step": 2
+        }
+      ],
+      "flows": [
+        {
+          "id": "load",
+          "from": [
+            0,
+            0,
+            3.4
+          ],
+          "to": [
+            0,
+            0,
+            -3.6
+          ],
+          "count": 20,
+          "radius": 0.06,
+          "material": "orange",
+          "step": 3
+        }
+      ],
+      "camera": {
+        "move": "orbit",
+        "from": [
+          9,
+          -11,
+          5
+        ],
+        "to": [
+          6,
+          -7.5,
+          3
+        ],
+        "target": [
+          0,
+          0,
+          -1
+        ],
+        "lens": 45,
+        "orbitDeg": 12
+      },
+      "labels": [],
+      "proportions": "schematic"
+    },
+    "concrete-pump": {
+      "title": "Pumping concrete up",
+      "steps": [
+        "Pump at the ground",
+        "A pipe climbs the tower",
+        "Concrete pushed upward",
+        "Poured at the top"
+      ],
+      "source": "Schematic; the film's own source line",
+      "parts": [
+        {
+          "id": "ground",
+          "shape": "box",
+          "center": [
+            0,
+            0,
+            -0.1
+          ],
+          "size": [
+            10,
+            6,
+            0.2
+          ],
+          "material": "rock",
+          "step": 0
+        },
+        {
+          "id": "pump",
+          "shape": "box",
+          "center": [
+            -3.5,
+            0,
+            0.5
+          ],
+          "size": [
+            1.6,
+            1.2,
+            1
+          ],
+          "material": "orange",
+          "step": 0,
+          "label": "Pump"
+        },
+        {
+          "id": "tower",
+          "shape": "tower",
+          "center": [
+            1.5,
+            0,
+            0
+          ],
+          "width": 2,
+          "depth": 2,
+          "height": 7,
+          "crest": 0.8,
+          "material": "steel",
+          "step": 0
+        },
+        {
+          "id": "pipe",
+          "shape": "pipe",
+          "from": [
+            0.3,
+            0,
+            0.3
+          ],
+          "to": [
+            0.3,
+            0,
+            7
+          ],
+          "radius": 0.12,
+          "wall": 0.03,
+          "material": "cyan",
+          "step": 1,
+          "label": "Pipe"
+        }
+      ],
+      "flows": [
+        {
+          "id": "concrete",
+          "from": [
+            -2.7,
+            0,
+            0.3
+          ],
+          "to": [
+            0.3,
+            0,
+            7
+          ],
+          "count": 22,
+          "radius": 0.07,
+          "material": "orange",
+          "step": 2
+        }
+      ],
+      "camera": {
+        "move": "orbit",
+        "from": [
+          9,
+          -11,
+          7
+        ],
+        "to": [
+          6,
+          -7.5,
+          5
+        ],
+        "target": [
+          0,
+          0,
+          3.5
+        ],
+        "lens": 45,
+        "orbitDeg": 12
+      },
+      "labels": [],
+      "proportions": "schematic"
+    },
+    "climbing-formwork": {
+      "title": "Climbing formwork",
+      "steps": [
+        "Concrete core rises",
+        "Formwork grips the wall",
+        "The form climbs a floor",
+        "Next level poured"
+      ],
+      "source": "Schematic; the film's own source line",
+      "parts": [
+        {
+          "id": "core",
+          "shape": "box",
+          "center": [
+            0,
+            0,
+            2
+          ],
+          "size": [
+            2.4,
+            2.4,
+            4
+          ],
+          "material": "concrete",
+          "step": 0,
+          "label": "Concrete core"
+        },
+        {
+          "id": "form",
+          "shape": "box",
+          "center": [
+            0,
+            0,
+            4.6
+          ],
+          "size": [
+            3,
+            3,
+            1.2
+          ],
+          "material": "orange",
+          "step": 1,
+          "label": "Formwork"
+        },
+        {
+          "id": "next",
+          "shape": "box",
+          "center": [
+            0,
+            0,
+            4.5
+          ],
+          "size": [
+            2.4,
+            2.4,
+            1
+          ],
+          "material": "cyan",
+          "step": 3
+        }
+      ],
+      "flows": [
+        {
+          "id": "climb",
+          "from": [
+            1.8,
+            0,
+            3.6
+          ],
+          "to": [
+            1.8,
+            0,
+            5.6
+          ],
+          "count": 10,
+          "radius": 0.05,
+          "material": "cyan",
+          "step": 2
+        }
+      ],
+      "camera": {
+        "move": "orbit",
+        "from": [
+          9,
+          -11,
+          7
+        ],
+        "to": [
+          6,
+          -7.5,
+          5
+        ],
+        "target": [
+          0,
+          0,
+          3
+        ],
+        "lens": 45,
+        "orbitDeg": 12
+      },
+      "labels": [],
+      "proportions": "schematic"
+    },
+    "tapered-tower": {
+      "title": "Three legs, tapering up",
+      "steps": [
+        "Three-legged plan",
+        "Legs brace each other",
+        "The tower tapers",
+        "Wind loses its grip"
+      ],
+      "source": "Schematic; the film's own source line",
+      "parts": [
+        {
+          "id": "legA",
+          "shape": "tower",
+          "center": [
+            0,
+            1.2,
+            0
+          ],
+          "width": 1,
+          "depth": 2.4,
+          "height": 8,
+          "crest": 0.2,
+          "material": "cyan",
+          "step": 0,
+          "label": "Three legs"
+        },
+        {
+          "id": "legB",
+          "shape": "tower",
+          "center": [
+            1.05,
+            -0.6,
+            0
+          ],
+          "width": 2.2,
+          "depth": 1,
+          "height": 7,
+          "crest": 0.2,
+          "material": "cyan",
+          "step": 0
+        },
+        {
+          "id": "legC",
+          "shape": "tower",
+          "center": [
+            -1.05,
+            -0.6,
+            0
+          ],
+          "width": 2.2,
+          "depth": 1,
+          "height": 6,
+          "crest": 0.2,
+          "material": "cyan",
+          "step": 0
+        },
+        {
+          "id": "core",
+          "shape": "rod",
+          "from": [
+            0,
+            0,
+            0
+          ],
+          "to": [
+            0,
+            0,
+            8.6
+          ],
+          "radius": 0.35,
+          "material": "orange",
+          "step": 1
+        }
+      ],
+      "flows": [
+        {
+          "id": "wind",
+          "from": [
+            -7,
+            -1,
+            5
+          ],
+          "to": [
+            -1.5,
+            -1,
+            5
+          ],
+          "count": 20,
+          "radius": 0.05,
+          "material": "cyan",
+          "step": 3
+        }
+      ],
+      "camera": {
+        "move": "orbit",
+        "from": [
+          9,
+          -11,
+          8
+        ],
+        "to": [
+          6,
+          -7.5,
+          6
+        ],
+        "target": [
+          0,
+          0,
+          4
+        ],
+        "lens": 45,
+        "orbitDeg": 12
+      },
+      "labels": [],
+      "proportions": "schematic"
+    },
+    "facade-panels": {
+      "title": "The outer skin",
+      "steps": [
+        "The tower's frame",
+        "Panels lifted up",
+        "Fixed floor by floor",
+        "The skin is sealed"
+      ],
+      "source": "Schematic; the film's own source line",
+      "parts": [
+        {
+          "id": "frame",
+          "shape": "box",
+          "center": [
+            0,
+            0,
+            3
+          ],
+          "size": [
+            3,
+            3,
+            6
+          ],
+          "material": "steel",
+          "step": 0,
+          "label": "Frame"
+        },
+        {
+          "id": "f1",
+          "shape": "plate",
+          "center": [
+            0,
+            -1.55,
+            1
+          ],
+          "size": [
+            2.8,
+            0.08,
+            1.8
+          ],
+          "material": "cyan",
+          "step": 2
+        },
+        {
+          "id": "f2",
+          "shape": "plate",
+          "center": [
+            0,
+            -1.55,
+            3
+          ],
+          "size": [
+            2.8,
+            0.08,
+            1.8
+          ],
+          "material": "cyan",
+          "step": 2
+        },
+        {
+          "id": "f3",
+          "shape": "plate",
+          "center": [
+            0,
+            -1.55,
+            5
+          ],
+          "size": [
+            2.8,
+            0.08,
+            1.8
+          ],
+          "material": "cyan",
+          "step": 3
+        },
+        {
+          "id": "lift",
+          "shape": "plate",
+          "center": [
+            3,
+            -1.6,
+            7
+          ],
+          "size": [
+            1.4,
+            0.08,
+            1
+          ],
+          "material": "cyan",
+          "step": 1,
+          "label": "Panel"
+        },
+        {
+          "id": "hoist",
+          "shape": "rod",
+          "from": [
+            3,
+            -1.6,
+            7.5
+          ],
+          "to": [
+            3,
+            -1.6,
+            9
+          ],
+          "radius": 0.03,
+          "material": "steel",
+          "step": 1
+        }
+      ],
+      "camera": {
+        "move": "orbit",
+        "from": [
+          9,
+          -11,
+          7
+        ],
+        "to": [
+          6,
+          -7.5,
+          5
+        ],
+        "target": [
+          0,
+          0,
+          3.5
+        ],
+        "lens": 45,
+        "orbitDeg": 12
+      },
+      "labels": [],
+      "proportions": "schematic"
+    },
+    "elevator-zones": {
+      "title": "Elevators in zones",
+      "steps": [
+        "Shafts in the core",
+        "Express to sky lobby",
+        "Change to local cars",
+        "Every floor reached"
+      ],
+      "source": "Schematic; the film's own source line",
+      "parts": [
+        {
+          "id": "tower",
+          "shape": "tower",
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "width": 3,
+          "depth": 3,
+          "height": 9,
+          "crest": 0.5,
+          "material": "steel",
+          "step": 0
+        },
+        {
+          "id": "express",
+          "shape": "rod",
+          "from": [
+            0.6,
+            -1.7,
+            0
+          ],
+          "to": [
+            0.6,
+            -1.7,
+            4.6
+          ],
+          "radius": 0.12,
+          "material": "orange",
+          "step": 1,
+          "label": "Express"
+        },
+        {
+          "id": "lobby",
+          "shape": "plate",
+          "center": [
+            0,
+            -1.7,
+            4.7
+          ],
+          "size": [
+            2.4,
+            0.3,
+            0.15
+          ],
+          "material": "orange",
+          "step": 1,
+          "label": "Sky lobby"
+        },
+        {
+          "id": "local",
+          "shape": "rod",
+          "from": [
+            -0.6,
+            -1.7,
+            4.8
+          ],
+          "to": [
+            -0.6,
+            -1.7,
+            8.4
+          ],
+          "radius": 0.12,
+          "material": "cyan",
+          "step": 2
+        }
+      ],
+      "flows": [
+        {
+          "id": "ride",
+          "from": [
+            0.6,
+            -1.8,
+            0.2
+          ],
+          "to": [
+            0.6,
+            -1.8,
+            4.5
+          ],
+          "count": 12,
+          "radius": 0.07,
+          "material": "orange",
+          "step": 1
+        },
+        {
+          "id": "ride2",
+          "from": [
+            -0.6,
+            -1.8,
+            4.9
+          ],
+          "to": [
+            -0.6,
+            -1.8,
+            8.3
+          ],
+          "count": 12,
+          "radius": 0.07,
+          "material": "cyan",
+          "step": 3
+        }
+      ],
+      "camera": {
+        "move": "orbit",
+        "from": [
+          9,
+          -11,
+          8
+        ],
+        "to": [
+          6,
+          -7.5,
+          6
+        ],
+        "target": [
+          0,
+          0,
+          4.5
+        ],
+        "lens": 45,
+        "orbitDeg": 12
       },
       "labels": [],
       "proportions": "schematic"

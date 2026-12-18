@@ -645,7 +645,7 @@ export function fitToVoice(chapters, voice) {
 }
 
 /**
- * @param {{ chapters: { id: string, markdown: string, media?: ChapterMedia | null, title?: string, edit?: import("./edit-director.mjs").EditPlan | null, candidates?: any }[], width?: number, height?: number, fps?: number, voice?: Record<string, { durationSeconds: number, alignment?: Parameters<typeof wordsFromAlignment>[0] }>, look?: FilmLook, autoSound?: boolean, carryMusic?: boolean, pacing?: boolean, fitVoice?: boolean, motionProfile?: import("./motion.mjs").MotionProfile, motionLevel?: string, variety?: boolean, fillGraphic?: (text: string, seg: any) => { template: string, data: any } | null, mapPoint?: { lat: number, lon: number, label?: string } | null, topic?: any }} o
+ * @param {{ chapters: { id: string, markdown: string, media?: ChapterMedia | null, title?: string, edit?: import("./edit-director.mjs").EditPlan | null, candidates?: any }[], width?: number, height?: number, fps?: number, voice?: Record<string, { durationSeconds: number, alignment?: Parameters<typeof wordsFromAlignment>[0] }>, look?: FilmLook, autoSound?: boolean, carryMusic?: boolean, pacing?: boolean, fitVoice?: boolean, motionProfile?: import("./motion.mjs").MotionProfile, motionLevel?: string, variety?: boolean, fillGraphic?: (text: string, seg: any) => { template: string, data: any } | null, mapPoint?: { lat: number, lon: number, label?: string } | null, mapPoints?: { name: string, label?: string, lat: number, lon: number }[], topic?: any }} o
  *   motionProfile / motionLevel: the film's motion language and level (motion.mjs; default: general documentary, balanced)
  *   carryMusic: a scene with no MUS field keeps the previous cue playing (a voiceover film's one bed); "none" still means silence
  *   fitVoice: scene times follow the takes (fitToVoice); false keeps the script's times (a take that runs long is then sped up, at most 15%, and cut)
@@ -949,11 +949,11 @@ export function buildTimeline(o) {
   const words = spokenWords(captions);
   // C3: every cut sits on the word it shows, a named person/place/date/number gets its lower-third at that word,
   // the topic's place gets the map card, and the picture/word match is measured on the result.
-  const wordPlan = planWordMatches(video, words, { mapPoint: o.mapPoint ?? o.topic?.mapPoint ?? null, fps });
+  const wordPlan = planWordMatches(video, words, { mapPoint: o.mapPoint ?? o.topic?.mapPoint ?? null, mapPoints: o.mapPoints ?? [], fps });
   video.splice(0, video.length, ...wordPlan.video);
   if (wordPlan.moved) notes.push(`words: ${wordPlan.moved} cut(s) moved onto the word they start on.`);
   if (wordPlan.thirds.length) notes.push(`words: ${wordPlan.thirds.length} lower-third(s) at their spoken name (${wordPlan.thirds.slice(0, 4).map((x) => x.text).join(", ")}).`);
-  if (wordPlan.maps.length) notes.push(`words: the map drawn for ${wordPlan.maps.map((m) => m.label).join(", ")}.`);
+  if (wordPlan.maps.length) notes.push(`words: ${wordPlan.maps.length} map(s) drawn for ${[...new Set(wordPlan.maps.map((m) => m.label))].join(", ")}.`);
   const settled = settleSound(sfx, words, video);
   const clear = settled.clear;
   const breaths = settled.breaths;

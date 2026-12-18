@@ -858,6 +858,109 @@ export const MECH_PRESETS = {
     ],
     flows: [],
   },
+  // Megaprojects (Dec 18): how a supertall tower is built and why it stands. Drawn only for a film about a tower or building
+  // whose own line names the thing (rawMechanismPresetFor's megaOk); Jeddah Tower film 25646314: 166 of 187 shots had no drawing.
+  "tower-wind-sway": {
+    title: "Wind on a tower",
+    steps: ["Tall tower stands", "Wind pushes sideways", "The top sways", "Shape breaks the vortices"],
+    parts: [
+      { kind: "line", x1: 62, y1: 72, x2: 142, y2: 72, tone: "steel", step: 0, label: { text: "Ground", x: 138, y: 69, anchor: "end" } },
+      { kind: "path", d: "M74,72 L78,12 L82,12 L86,72 Z", tone: "cyan", step: 0, w: 0.9, fill: 0.3, to: { d: "M74,72 L84,12 L88,12 L86,72 Z", step: 2 }, label: { text: "Tower", x: 92, y: 58 } },
+      ...PARTS.pressureArrow({ x1: 30, y1: 22, x2: 66, y2: 22, step: 1, label: { text: "Wind", x: 30, y: 18 } }),
+      ...PARTS.pressureArrow({ x1: 30, y1: 34, x2: 66, y2: 34, step: 1 }),
+      ...PARTS.pressureArrow({ x1: 30, y1: 46, x2: 66, y2: 46, step: 1 }),
+      { kind: "path", d: "M96,28 C104,22 112,34 120,28 C126,24 132,32 138,28", tone: "orange", step: 3, w: 0.8, label: { text: "Vortices", x: 108, y: 42 } },
+    ],
+    flows: [{ d: "M96,28 C104,22 112,34 120,28 C126,24 132,32 138,28", step: 3, tone: "cyan", speed: 0.5, w: 0.7 }],
+  },
+  "pile-foundation": {
+    title: "Piles under a tower",
+    steps: ["Tower load", "Concrete raft spreads it", "Piles reach deep", "Ground carries the weight"],
+    parts: [
+      ...PARTS.plate({ x: 16, y: 36, width: 128, height: 16, fill: 0.16, step: 0, label: { text: "Soft ground", x: 20, y: 45 } }),
+      ...PARTS.plate({ x: 16, y: 52, width: 128, height: 12, fill: 0.32, step: 0, label: { text: "Deep rock", x: 20, y: 60 } }),
+      { kind: "rect", x: 66, y: 8, width: 28, height: 22, tone: "steel", step: 0, fill: 0.24, label: { text: "Tower", x: 98, y: 16 } },
+      { kind: "rect", x: 50, y: 30, width: 60, height: 6, tone: "orange", step: 1, fill: 0.45, label: { text: "Concrete raft", x: 114, y: 34 } },
+      { kind: "rect", x: 56, y: 36, width: 3, height: 24, tone: "cyan", step: 2, fill: 0.5 },
+      { kind: "rect", x: 70, y: 36, width: 3, height: 24, tone: "cyan", step: 2, fill: 0.5 },
+      { kind: "rect", x: 87, y: 36, width: 3, height: 24, tone: "cyan", step: 2, fill: 0.5 },
+      { kind: "rect", x: 101, y: 36, width: 3, height: 24, tone: "cyan", step: 2, fill: 0.5, label: { text: "Piles", x: 108, y: 48 } },
+      ...PARTS.pressureArrow({ x1: 80, y1: 1, x2: 80, y2: 7, tone: "orange", step: 0 }),
+    ],
+    flows: [
+      { d: "M57.5,38 L57.5,60", step: 3, tone: "orange", speed: 0.4, w: 0.7 },
+      { d: "M71.5,38 L71.5,60", step: 3, tone: "orange", speed: 0.4, w: 0.7 },
+      { d: "M88.5,38 L88.5,60", step: 3, tone: "orange", speed: 0.4, w: 0.7 },
+      { d: "M102.5,38 L102.5,60", step: 3, tone: "orange", speed: 0.4, w: 0.7 },
+    ],
+  },
+  "concrete-pump": {
+    title: "Pumping concrete up",
+    steps: ["Pump at the ground", "A pipe climbs the tower", "Concrete pushed upward", "Poured at the top"],
+    parts: [
+      { kind: "line", x1: 62, y1: 72, x2: 146, y2: 72, tone: "steel", step: 0 },
+      { kind: "path", d: "M70,72 L70,10 L92,10 L92,72 Z", tone: "steel", step: 0, w: 0.7, fill: 0.14, label: { text: "Tower", x: 66, y: 40, anchor: "end" } },
+      { kind: "rect", x: 118, y: 62, width: 20, height: 10, tone: "orange", step: 0, fill: 0.45, label: { text: "Pump", x: 120, y: 58 } },
+      { kind: "path", d: "M118,67 L86,67 L86,14", tone: "cyan", step: 1, w: 1.1, label: { text: "Pipe", x: 100, y: 63 } },
+      { kind: "rect", x: 72, y: 10, width: 18, height: 4, tone: "orange", step: 3, fill: 0.5, label: { text: "Top floor", x: 96, y: 13 } },
+    ],
+    flows: [{ d: "M118,67 L86,67 L86,14", step: 2, tone: "orange", speed: 0.6, w: 1.1 }],
+  },
+  "climbing-formwork": {
+    title: "Climbing formwork",
+    steps: ["Concrete core rises", "Formwork grips the wall", "The form climbs a floor", "Next level poured"],
+    parts: [
+      { kind: "line", x1: 62, y1: 80, x2: 142, y2: 80, tone: "steel", step: 0 },
+      { kind: "rect", x: 66, y: 40, width: 28, height: 40, tone: "steel", step: 0, fill: 0.26, label: { text: "Concrete core", x: 98, y: 66 } },
+      { kind: "path", d: "M60,40 L100,40 L100,28 L60,28 Z", tone: "orange", step: 1, w: 0.9, fill: 0.3, to: { d: "M60,30 L100,30 L100,18 L60,18 Z", step: 2 }, label: { text: "Formwork", x: 104, y: 30 } },
+      { kind: "rect", x: 66, y: 30, width: 28, height: 10, tone: "cyan", step: 3, fill: 0.4, label: { text: "New level", x: 56, y: 36, anchor: "end" } },
+    ],
+    flows: [{ d: "M58,44 L58,22", step: 2, tone: "cyan", speed: 0.5, w: 0.7 }],
+  },
+  "tapered-tower": {
+    title: "Three legs, tapering up",
+    steps: ["Three-legged plan", "Legs brace each other", "The tower tapers", "Wind loses its grip"],
+    parts: [
+      { kind: "line", x1: 40, y1: 46, x2: 40, y2: 24, tone: "cyan", step: 0, w: 1.4, label: { text: "Plan view", x: 22, y: 70 } },
+      { kind: "line", x1: 40, y1: 46, x2: 21, y2: 57, tone: "cyan", step: 0, w: 1.4 },
+      { kind: "line", x1: 40, y1: 46, x2: 59, y2: 57, tone: "cyan", step: 0, w: 1.4 },
+      { kind: "circle", cx: 40, cy: 46, r: 3, tone: "orange", step: 1, fill: 0.5, label: { text: "Shared core", x: 46, y: 40 } },
+      { kind: "path", d: "M92,80 L110,12 L114,12 L132,80 Z", tone: "steel", step: 2, w: 0.9, fill: 0.24, label: { text: "Elevation", x: 136, y: 68, anchor: "end" } },
+      ...PARTS.pressureArrow({ x1: 70, y1: 30, x2: 96, y2: 30, step: 3, label: { text: "Wind", x: 74, y: 26 } }),
+    ],
+    flows: [{ d: "M98,34 C104,40 106,48 104,56", step: 3, tone: "cyan", speed: 0.5, w: 0.7 }],
+  },
+  "facade-panels": {
+    title: "The outer skin",
+    steps: ["The tower's frame", "Panels lifted up", "Fixed floor by floor", "The skin is sealed"],
+    parts: [
+      { kind: "rect", x: 60, y: 14, width: 40, height: 66, tone: "steel", step: 0, w: 0.7, fill: 0.1, label: { text: "Frame", x: 56, y: 70, anchor: "end" } },
+      { kind: "line", x1: 120, y1: 4, x2: 120, y2: 34, tone: "steel", step: 1, w: 0.6, label: { text: "Hoist", x: 124, y: 12 } },
+      { kind: "rect", x: 112, y: 34, width: 16, height: 10, tone: "cyan", step: 1, fill: 0.4, label: { text: "Panel", x: 124, y: 52 } },
+      { kind: "rect", x: 62, y: 62, width: 17, height: 16, tone: "cyan", step: 2, fill: 0.4 },
+      { kind: "rect", x: 81, y: 62, width: 17, height: 16, tone: "cyan", step: 2, fill: 0.4 },
+      { kind: "rect", x: 62, y: 44, width: 17, height: 16, tone: "cyan", step: 2, fill: 0.4 },
+      { kind: "rect", x: 81, y: 44, width: 17, height: 16, tone: "cyan", step: 3, fill: 0.4 },
+      { kind: "rect", x: 62, y: 26, width: 17, height: 16, tone: "cyan", step: 3, fill: 0.4 },
+      { kind: "rect", x: 81, y: 26, width: 17, height: 16, tone: "cyan", step: 3, fill: 0.4 },
+    ],
+    flows: [],
+  },
+  "elevator-zones": {
+    title: "Elevators in zones",
+    steps: ["Shafts in the core", "Express to sky lobby", "Change to local cars", "Every floor reached"],
+    parts: [
+      { kind: "path", d: "M60,80 L66,10 L94,10 L100,80 Z", tone: "steel", step: 0, w: 0.8, fill: 0.12, label: { text: "Tower", x: 60, y: 24, anchor: "end" } },
+      { kind: "line", x1: 72, y1: 80, x2: 72, y2: 44, tone: "cyan", step: 0, w: 1.2, label: { text: "Local cars", x: 56, y: 60, anchor: "end" } },
+      { kind: "line", x1: 88, y1: 80, x2: 88, y2: 44, tone: "orange", step: 1, w: 1.2, label: { text: "Express", x: 104, y: 66 } },
+      { kind: "rect", x: 66, y: 42, width: 28, height: 3, tone: "orange", step: 1, fill: 0.5, label: { text: "Sky lobby", x: 104, y: 44 } },
+      { kind: "line", x1: 80, y1: 42, x2: 80, y2: 12, tone: "cyan", step: 2, w: 1.2 },
+    ],
+    flows: [
+      { d: "M88,80 L88,46", step: 1, tone: "orange", speed: 0.7, w: 0.9 },
+      { d: "M80,42 L80,14", step: 3, tone: "cyan", speed: 0.5, w: 0.9 },
+    ],
+  },
 };
 
 /**
@@ -901,6 +1004,18 @@ function rawMechanismPresetFor(text, o = {}) {
   // "" = unknown) they are never drawn for another subject.
   const oilOk = typeof o.topic !== "string" || /\b(oil|offshore|drill\w*|rig|well|wellhead|riser|deepwater|macondo|blowout|petroleum|borehole|gulf of mexico)\b/i.test(o.topic);
   if (/\b(blowout preventer|bop|rams?)\b/i.test(t) || /\bshear(?:ed)? the pipe\b/i.test(t)) return null;
+  // Megaprojects: a tower or building being built (not a collapse film; those keep their failure drawings). Only for a topic
+  // that names one, never with the topic unknown, and only from the line's own words.
+  const megaOk = typeof o.topic === "string" && /\b(tower|towers|skyscraper|supertall|megatall|high-rise|burj|tallest building)\b/i.test(o.topic) && !/\b(collapse\w*|disaster|failure|fire|fell)\b/i.test(o.topic);
+  if (megaOk) {
+    if (/\b(piles|each pile|pile cap|piling|raft foundation|concrete raft)\b/i.test(t)) return "pile-foundation";
+    if (/\b(pump\w*)\b[^.]{0,60}\bconcrete\b|\bconcrete\b[^.]{0,60}\bpump\w*/i.test(t)) return "concrete-pump";
+    if (/\b(climbing formwork|jump form\w*|self-climbing|formwork)\b/i.test(t)) return "climbing-formwork";
+    if (/\b(facade|façade|curtain wall|cladding|outer skin|glass panels?)\b/i.test(t)) return "facade-panels";
+    if (/\b(elevators?|sky lobby|sky lobbies)\b/i.test(t)) return "elevator-zones";
+    if (/\b(tapers?|tapering|three[- ]legged|three wings|y[- ]shaped|three-petal\w*)\b/i.test(t)) return "tapered-tower";
+    if (/\b(wind\w*|sway\w*|vortex\w*|vortices|sideways)\b/i.test(t)) return "tower-wind-sway";
+  }
   // The eleven films' own mechanisms, most specific first, so a sentence never falls into a general drawing.
   if (/\b(punch\w*|slab (?:drops|punches)|column meets a slab)\b/i.test(t)) return "punching-shear";
   if (/\b(rebar|corrosion|rust\w*)\b/i.test(t)) return "rebar-corrosion";

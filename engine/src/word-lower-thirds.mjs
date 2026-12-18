@@ -173,6 +173,38 @@ export function placeMaps(video, words, point) {
 }
 
 /**
+ * The maps for every place a film names (Dec 18; the single topic point above only reaches films with a topic pack): a plain
+ * card whose own words say a place gets that place's map fly-in. Each place at most `max` times and `gap` seconds apart, so a
+ * map is a beat, never wallpaper. A card that already draws something (a mechanism, a number, a chart) keeps it.
+ * @param {any[]} video @param {{ start: number, end: number, text: string }[]} words
+ * @param {{ name: string, label?: string, lat: number, lon: number }[]} points @param {{ max?: number, gap?: number }} [o]
+ * @returns {{ video: any[], maps: { id: string, at: number, label: string }[] }}
+ */
+export function namedPlaceMaps(video, words, points, o = {}) {
+  const usable = (points ?? []).filter((p) => p && String(p.name ?? "").trim() && Number.isFinite(Number(p.lat)) && Number.isFinite(Number(p.lon)));
+  if (!usable.length) return { video: video ?? [], maps: [] };
+  const max = o.max ?? 2, gap = o.gap ?? 45;
+  const under = wordsUnderShots(video, words);
+  /** @type {Record<string, number[]>} */
+  const shown = {};
+  /** @type {{ id: string, at: number, label: string }[]} */
+  const maps = [];
+  const out = (video ?? []).map((v, i) => {
+    if (!v || v.type !== "card" || v.map || v.graphic || v.counter || v.chart || v.chapterTitle || v.split?.length) return v;
+    if (["title", "quote", "stat", "timeline", "diagram", "document", "datestamp", "chart"].includes(String(v.shotType))) return v;
+    const said = ` ${under[i].map((w) => String(w.text)).join(" ").toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ")} `;
+    const at = Number(v.start);
+    const p = usable.find((q) => said.includes(` ${String(q.name).toLowerCase()} `) && (shown[q.name] ?? []).length < max && (shown[q.name] ?? []).every((t) => Math.abs(at - t) >= gap));
+    if (!p) return v;
+    (shown[p.name] ??= []).push(at);
+    const label = String(p.label ?? p.name);
+    maps.push({ id: String(v.id ?? `card-${i}`), at, label });
+    return { ...v, map: { lat: Number(p.lat), lon: Number(p.lon), label } };
+  });
+  return { video: out, maps };
+}
+
+/**
  * C3's number: the share of picture shots whose own record shares a content word with the words under them.
  * The record is the picture's own text (its title, source title, chip), never the lower-third added for the word.
  * @param {any[]} video @param {{ start: number, end: number, text: string }[]} words
@@ -200,11 +232,12 @@ export function wordPictureMatch(video, words) {
 /**
  * Everything C3 plans, in the order the timeline needs it: cuts snapped to their words, lower-thirds at the named
  * words, the place's map, then the match measured on the result.
- * @param {any[]} video @param {{ start: number, end: number, text: string }[]} words @param {{ mapPoint?: { lat: number, lon: number, label?: string } | null, fps?: number }} [o]
+ * @param {any[]} video @param {{ start: number, end: number, text: string }[]} words @param {{ mapPoint?: { lat: number, lon: number, label?: string } | null, mapPoints?: { name: string, label?: string, lat: number, lon: number }[], fps?: number }} [o]
  */
 export function planWordMatches(video, words, o = {}) {
   const snapped = snapShotsToWords(video, words, o.fps ?? 30);
   const thirded = wordLowerThirds(snapped.video, words);
   const mapped = placeMaps(thirded.video, words, o.mapPoint ?? null);
-  return { video: mapped.video, moved: snapped.moved, thirds: thirded.thirds, maps: mapped.maps, match: wordPictureMatch(mapped.video, words) };
+  const named = namedPlaceMaps(mapped.video, words, o.mapPoints ?? []);
+  return { video: named.video, moved: snapped.moved, thirds: thirded.thirds, maps: [...mapped.maps, ...named.maps], match: wordPictureMatch(named.video, words) };
 }
