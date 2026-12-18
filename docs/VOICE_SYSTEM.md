@@ -451,3 +451,82 @@ Same engine (Kokoro-82M, Apache-2.0), split styles, no copy of any real narrator
   recorded, owned sample; synthetic noise breaths sound fake, so none are added.
 - Honest score (my judgement from measurements, I cannot listen): clearer pacing, pauses and contrast than
   before, still a small 82M model; below a top human studio narrator.
+
+## The voice library (Voice page, 18 Dec 2026)
+
+Owner: the Voice page is a library like ElevenLabs: Female and Male tabs, four voices each, every one genuinely good (no
+robotic, flat or odd voice), clearly different in character, ranked by measurement, the top one pre-selected.
+Data: `engine/src/voice-library.mjs` (names, character lines in en + bn, rank, measured values); the voices are in
+`narrator.mjs` NARRATORS (`zupona-narrator-f1..f4`, `zupona-narrator-1..4`; 3 is #491's cinematic male); the candidate pool is
+`engine/src/voice-candidates.mjs` (nothing deleted). Previews: `public/voices/<id>.mp3` (11.5 s). The 60-second samples
+and `results.json` are in `docs/voices/library/`.
+
+### How it was measured (`render/voice-library-bench.mjs`, `render/voice-library-measure.py`)
+Every candidate reads the same 167 words, 60-70 s (the opening of `docs/voices/v2/11-johnstown-flood-v2.txt`), through the
+documentary read and the film master. Gates, then a score:
+- (a) word error rate: faster-whisper small.en hears the sample back (`render/narrator-hear.py` rules). Gate at most 6 %.
+  The passage holds years and names, so every voice carries about 4 % from the text itself (7 words of 169 for the best);
+  a voice above 6 % would be misheard more than the text forces.
+- (b) pitch movement: librosa pyin, 10th to 90th percentile in semitones. Flat is robotic. Gate at least 7 st.
+- (c) pace: 140-160 wpm with the documentary pauses.
+- (d) artifacts: peak at most -1 dBFS, loudness within 1.5 LUFS of -16, no sample at full scale (clipped = 0 for all).
+- Score = pitch movement x 6 + up to 25 for word accuracy + up to 25 for pace nearness to 150. Ranking is within a gender.
+- Character difference: mean MFCC distance between two samples (std-normalised within the four). A near-copy measured 1.6
+  (narrator-2 vs male-J, dropped); the nearest pair kept is 3.5 (male: narrator-2 vs Atlas), the farthest 7.8. Female pairs 4.7-6.9.
+- Pace is a knob, not the voice: male-D read at 133 wpm and was kept as `zupona-narrator-4` with speedScale 1.04 (153 wpm).
+
+### All candidates (first round A-K from the male-voice worker, L = narrator-2, M/N/P and female A-G new)
+| Candidate | WER % | Pitch movement st | Median Hz | wpm | Peak dBFS | LUFS | Score | Result |
+|---|---|---|---|---|---|---|---|---|
+| male-B | 4.1 | 8.1 | 126 | 130 | -1.9 | -16.5 | 56.4 | dropped: pace 130 wpm outside 140-160 |
+| male-C | 4.1 | 8.1 | 107 | 133 | -1.9 | -16.5 | 56.4 | dropped: pace 133 wpm outside 140-160 |
+| male-D | 4.1 | 8.3 | 105 | 133 | -1.9 | -16.6 | 57.6 | dropped: pace 133 wpm outside 140-160 |
+| male-D2 | 4.1 | 8.2 | 106 | 154 | -1.5 | -16.6 | 73.2 | pass |
+| male-E | 4.1 | 8.4 | 116 | 131 | -1.9 | -16.5 | 58.2 | dropped: pace 131 wpm outside 140-160 |
+| male-F | 4.1 | 8.5 | 124 | 130 | -1.9 | -16.5 | 58.9 | dropped: pace 130 wpm outside 140-160 |
+| male-G | 4.1 | 8.3 | 106 | 133 | -1.6 | -16.5 | 57.4 | dropped: pace 133 wpm outside 140-160 |
+| male-H | 4.1 | 8.5 | 119 | 131 | -1.8 | -16.5 | 58.8 | dropped: pace 131 wpm outside 140-160 |
+| male-I | 4.1 | 8.5 | 114 | 144 | -1.8 | -16.6 | 69.2 | pass |
+| male-J | 4.1 | 9.8 | 118 | 146 | -1.9 | -16.5 | 80.5 | pass |
+| male-K | 4.1 | 9.3 | 118 | 139 | -1.9 | -16.5 | 63.6 | dropped: pace 139 wpm outside 140-160 |
+| male-M | 4.1 | 7.3 | 101 | 139 | -1.7 | -16.6 | 51.6 | dropped: pace 139 wpm outside 140-160 |
+| male-N | 5.3 | 10.5 | 137 | 157 | -1.9 | -16.4 | 73.3 | pass |
+| male-P | 4.1 | 8.4 | 128 | 129 | -1.6 | -16.5 | 58.2 | dropped: pace 129 wpm outside 140-160 |
+| zupona-narrator-1 | 4.1 | 9.4 | 123 | 154 | -1.7 | -16.5 | 80.2 | pass |
+| zupona-narrator-2 | 4.1 | 9.5 | 117 | 148 | -1.9 | -16.5 | 85.0 | pass |
+| zupona-narrator-f1 | 4.1 | 7.5 | 186 | 152 | -1.8 | -16.6 | 72.8 | pass |
+| female-A | 5.3 | 7.7 | 177 | 149 | -1.9 | -16.5 | 72.2 | pass |
+| female-B | 4.1 | 7.7 | 185 | 152 | -1.9 | -16.5 | 73.4 | pass |
+| female-C | 4.1 | 8.8 | 170 | 150 | -1.8 | -16.5 | 84.8 | pass |
+| female-D | 4.1 | 5.8 | 188 | 150 | -1.9 | -16.5 | 67.3 | dropped: pitch movement 5.8 st < 7 |
+| female-E | 5.3 | 8.3 | 181 | 154 | -1.9 | -16.5 | 68.6 | pass |
+| female-F | 3.5 | 6.5 | 179 | 132 | -1.8 | -16.6 | 49.2 | dropped: pitch movement 6.5 st < 7; pace 132 wpm outside 140-160 |
+| female-G | 4.1 | 6.7 | 180 | 153 | -1.9 | -16.5 | 65.7 | dropped: pitch movement 6.7 st < 7 |
+
+(`male-D2` is male-D with speedScale 1.04. Rows dropped only for pace read slow at rate 0.92; they were not retuned
+because the same character was already in the set.)
+
+### The library, ranked (re-measured after PR #491 changed f1 and added narrator-3)
+| Tab | Rank | Name | Id | Character | Score | WER % | Pitch mov. st | Median Hz | wpm |
+|---|---|---|---|---|---|---|---|---|---|
+| Female | Top 1 | Ember | zupona-narrator-f2 | Dramatic · rich and low | 84.8 | 4.1 | 8.8 | 170 | 150 |
+| Female | Top 2 | Sage | zupona-narrator-f4 | Explainer · calm | 73.4 | 4.1 | 7.7 | 185 | 152 |
+| Female | Top 3 | Wren | zupona-narrator-f3 | Storyteller · young | 72.2 | 5.3 | 7.7 | 177 | 149 |
+| Female | Top 4 | Ivy | zupona-narrator-f1 | Documentary · warm (the liked narrator, as warmed by #491) | 58.1 | 4.1 | 7.6 | 186 | 158 |
+| Male | Top 1 | Finn | zupona-narrator-2 | Storyteller · young | 85.0 | 4.1 | 9.5 | 117 | 148 |
+| Male | Top 2 | Cedar | zupona-narrator-1 | Documentary · steady | 80.2 | 4.1 | 9.4 | 123 | 154 |
+| Male | Top 3 | Atlas | zupona-narrator-3 | Cinematic · deep and rich (from #491) | 74.1 | 4.1 | 9.8 | 118 | 157 |
+| Male | Top 4 | Jasper | zupona-narrator-4 | Explainer · bright (candidate male-N) | 73.3 | 5.3 | 10.5 | 137 | 157 |
+
+Character distance (mean MFCC, std-normalised): female pairs 4.6-6.9; male pairs 3.1-7.6 (narrator-2 vs narrator-3 is the
+nearest at 3.1; a near-copy measured 1.6). The earlier "Atlas" candidate (male-D, deep, rate 1.04) was replaced by #491's
+narrator-3, which fills the same deep/cinematic slot and is the owner's own request; male-D stays in the candidate pool.
+
+### Honest limits
+- Measured by machine only; nobody has listened to the new voices for a whole film. The ranking says "clear, lively, on
+  pace", not "the most beautiful": the owner's ear is the last judge, and the ranks can be re-made with
+  `node render/voice-library-bench.mjs`. Ivy (f1, the voice the owner likes) ranks 4th: with the tension read and speedScale 0.95 of #491 it now reads
+  158 wpm (top of the band) and moves the least of the female set; it stays in the set, and the page pre-selects the Top 1 as asked.
+- All Kokoro female styles sit within 170-186 Hz, so female character differences are in timbre and rhythm more than in pitch.
+- The Wren and Jasper reads carry 5.3 % word error (the voice swallows one more name than the others).
+- No voice imitates a real person or a company voice; each is a designed blend of Kokoro's licensed styles.

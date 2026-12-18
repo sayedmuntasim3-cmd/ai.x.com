@@ -36,3 +36,13 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
   before: 912 candidates, 545 on-topic, 49/60 queries with one, 53 LoC skips, open-archives 1322 s of search time.
   after: 2135 candidates, 2053 on-topic, 55/60 queries, 0 skipped anywhere (engineering archives alone: 587).
   Not shown by 60 queries: at film scale (450) the old way is rate-limited; real-run numbers follow after merge.
+## 18 Dec 2026, Archive B (branch claude/archive-bank-every-film): a bank for every film, safe licences only
+- Evidence: Jeddah 25646314 (run 50233509756): the re-make step printed `run bank: no topic, nothing written`; the first run read the bank
+  only when a topic was typed (`o.topic`), so a no-topic film harvested nothing the plan or the renderer could use. Safety 5 of 13.
+- Fixed: (1) `local/voice-film.mjs` names the subject with `filmSubject` when no topic is typed, harvests that bank (`ensureTopicBank` takes
+  `subject`), passes the bank to the picture providers (`bank.topic`) and writes `run/topic-bank.json` for it. (2) `scripts/run-bank-and-lock.mjs`
+  (the re-make) names the subject from `run/words.json` and finds the same bank. (3) Licences: `bankLicence()` read every unknown or missing
+  licence as "Public domain" and "CC BY-SA 4.0" / "CC BY-ND" passed `checkLicense` (they contain "cc by"); now a closed list of known ids
+  (`bankLicenceSafe`) gates `bankFillList` and the bank provider, and SA / ND / NC are refused. The `cc-by` / `us-gov-pd` ids that scored
+  "unrecognized" in the Jeddah scorecard were already fixed by 1ababf18 (same day).
+- Not touched: eyes, matcher, query wording, providers (other teams).

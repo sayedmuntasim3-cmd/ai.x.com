@@ -9,6 +9,10 @@ on:
         description: "Packs to build this run"
         default: "10"
 
+# The job commits the built packs back; the default token is read-only (403 on 18 Dec).
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest

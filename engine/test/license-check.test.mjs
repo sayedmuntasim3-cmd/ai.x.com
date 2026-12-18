@@ -75,3 +75,9 @@ test("the film's own licence ids and names count as safe (test film 9: 0 of 18 r
   assert.equal(checkLicense({ license: "Non-commercial licences do not allow a monetised film." }).safe, false);
   assert.equal(checkLicense({ license: "All rights reserved" }).safe, false);
 });
+
+test("share-alike, no-derivatives and non-commercial variants are never safe", async () => {
+  const { checkLicense } = await import("../src/license-check.mjs");
+  for (const l of ["CC BY-SA 4.0", "cc by sa", "CC BY-ND 2.0", "CC BY-NC 4.0", "CC-BY-SA", "Attribution-ShareAlike"]) assert.equal(checkLicense({ license: l }).safe, false, l);
+  for (const l of ["CC BY 4.0", "CC-BY", "CC0-1.0", "US-GOV-PD", "PUBLIC-DOMAIN"]) assert.equal(checkLicense({ license: l }).safe, true, l);
+});
