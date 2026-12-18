@@ -1,3 +1,4 @@
+import { askWorkersVision, pictureBytes } from "./vision-relay.mjs";
 /**
  * The free drawing route shared by /api/illustrate and /api/voice/:id/illustrate (phase 2, Dec 16).
  * Before: FLUX.1 schnell, 4 steps, a square 1024 picture. Now: FLUX.2 [klein] first (a 16:9 frame up to
@@ -5,6 +6,8 @@
  * comma list in ILLUSTRATE_MODELS, so a better one is a setting, not code. Each call runs inside the
  * Workers AI daily allocation; the caller caps a film at 15 % drawings.
  */
+import { imageNeurons, neuronMeter } from "./neuron-meter.mjs";
+
 export const DEFAULT_MODELS = ["@cf/black-forest-labs/flux-2-klein-4b", "@cf/black-forest-labs/flux-1-schnell"];
 const REF_MAX_BYTES = 1_500_000;
 
@@ -33,14 +36,21 @@ async function referenceBlob(url, get) {
 export async function drawPicture(env, req, get = fetch) {
   const width = Math.max(256, Math.min(1920, Math.round(Number(req.width) || 1920)));
   const height = Math.max(256, Math.min(1920, Math.round(Number(req.height) || 1080)));
+  // Every drawing books its Neurons first (worker/neuron-meter.mjs), so the day never passes the free share
+  // and nothing can be billed. Without storage there is no meter, and no drawing.
+  if (!env?.FILMS) throw new Error("drawing is off: no storage for the Neuron meter, so it cannot stay free");
+  const meter = neuronMeter(env.FILMS, { cap: env.NEURON_CAP });
   const errors = [];
   let ref;
   for (const model of illustrateModels(env)) {
+    let booking;
     try {
+      if (/flux-2/.test(model) && ref === undefined) ref = req.reference ? await referenceBlob(req.reference, get) : null;
+      booking = await meter.reserve(imageNeurons(model, width, height, Boolean(ref) && /flux-2/.test(model)), "draw");
+      if (!booking.ok) { errors.push(`${model}: ${booking.reason}; not drawn, nothing billed`); continue; }
       /** @type {any} */
       let out;
       if (/flux-2/.test(model)) {
-        if (ref === undefined) ref = req.reference ? await referenceBlob(req.reference, get) : null;
         const form = new FormData();
         form.append("prompt", req.prompt);
         form.append("width", String(width));
@@ -57,4 +67,19 @@ export async function drawPicture(env, req, get = fetch) {
     } catch (e) { errors.push(`${model}: ${String(/** @type {any} */ (e)?.message ?? e).slice(0, 120)}`); }
   }
   throw new Error(errors.join("; "));
+}
+
+/**
+ * The free Workers AI eyes on a drawing just made, asked the caller's question ("Yes or No first ..."): the runner of a
+ * self-test has no eyes of its own, so the Worker that drew the picture looks at it once. One look per drawing.
+ * @param {any} env @param {string} image a data: URL @param {string} question
+ * @returns {Promise<string>} the eyes' answer, or "" when they could not look
+ */
+export async function checkDrawing(env, image, question) {
+  if (!env?.AI?.run || !question || !image) return "";
+  try {
+    const picture = await pictureBytes(image);
+    const out = await askWorkersVision(env.AI, { question: String(question).slice(0, 2000), picture });
+    return String(out?.text ?? "");
+  } catch { return ""; }
 }

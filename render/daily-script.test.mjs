@@ -1,4 +1,6 @@
 import { test } from "node:test";
+// The own brain (Workers AI through the Worker) is tested on its own below; the older tests talk to Groq lanes only.
+process.env.BRAIN_OWN = "off";
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -107,7 +109,10 @@ test("the whole script: outline, eight parts from the source, a short part conti
   const dir = (await import("node:fs")).mkdtempSync((await import("node:path")).join((await import("node:os")).tmpdir(), "daily-"));
   const s = await writeScript({ c: { site: "https://s", id: "i", ticket: "t", fetch: fetchBrain }, topic, out: dir, get: /** @type {any} */ (async () => new Response(JSON.stringify(article))), sleep: async () => {}, gapMs: 0, log: () => {}, critic: false });
   assert.equal(s.chapters.length, 8);
-  assert.equal(prompts.length, 18);
+  // 18 writing calls and one pre-voice opening rewrite (the fake opening has no number); the fake's rewrite is far too long, so the opening is kept.
+  assert.equal(prompts.length, 19);
+  assert.equal(s.patterns.opening, "kept");
+  assert.deepEqual(s.patterns.findings.map((/** @type {any} */ f) => f.id), ["hook.firstNumber", "hook.rehook"]);
   assert.deepEqual(s.factCheck.cut, ["Some drivers were thrown into the water."]);
   assert.doesNotMatch(s.chapters[0].text, /thrown/);
   assert.ok(prompts.some((p) => /Continue this part seamlessly/.test(p)));
@@ -269,4 +274,32 @@ test("a spent brain never stops the film: parts are written in code from their o
   assert.doesNotMatch(t, /##|\[3\]/);
   assert.ok(brainSpent(new Error("The free brain did not answer within 15 minutes: 429")));
   assert.ok(!brainSpent(new Error("The brain refused the request: 400")));
+});
+
+test("the own brain is asked first; once its free share is spent the run moves to the free keys for good", async () => {
+  const prev = process.env.BRAIN_OWN;
+  delete process.env.BRAIN_OWN;
+  try {
+    /** @type {any[]} */
+    const bodies = [];
+    let ownLeft = 1;
+    const c = { site: "https://s", id: "i", ticket: "t", fetch: /** @type {any} */ (async (/** @type {string} */ _u, /** @type {any} */ init) => {
+      const b = JSON.parse(init.body);
+      bodies.push(b);
+      if (b.own) return ownLeft-- > 0 ? new Response('{"text":"own words","model":"@cf/openai/gpt-oss-120b","own":true}') : new Response('{"error":"own brain: Workers AI: the brain\'s free share is used","own":"spent","daily":true}', { status: 429 });
+      return new Response('{"text":"key words","model":"groq-a"}');
+    }) };
+    const state = { calls: [], last: 0, sleep: async () => {}, gapMs: 0 };
+    assert.equal((await brainCall(c, { system: "", prompt: "p", maxTokens: 10 }, state)).text, "own words");
+    assert.equal((await brainCall(c, { system: "", prompt: "p", maxTokens: 10 }, state)).text, "key words");
+    assert.equal((await brainCall(c, { system: "", prompt: "p", maxTokens: 10 }, state)).text, "key words");
+    assert.deepEqual(bodies.map((b) => Boolean(b.own)), [true, true, false, false], "after the spent answer the own brain is not asked again");
+  } finally { process.env.BRAIN_OWN = prev; }
+});
+
+test("the opening check holds a strong opening and flags a slow one", async () => {
+  const { openingCheck, scriptBrief } = await import("../engine/src/viral-patterns.mjs");
+  assert.deepEqual(openingCheck("At 11:02 on November 7, 1940, the bridge began to twist. But nobody on the deck knew why."), []);
+  assert.deepEqual(openingCheck("The bridge stood over the water and the wind moved along it slowly ".repeat(6)).map((f) => f.id), ["hook.firstNumber", "hook.rehook"]);
+  assert.match(scriptBrief(), /first hard number or date .* within the first \d+ words/);
 });

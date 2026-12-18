@@ -379,3 +379,4 @@ test("unlimited voiceover: a used-up free day turns every later brain stage into
   assert.equal((await ok.call({ stage: "V3" })).text, "hi");
   assert.equal(neverStopBrain(null), null);
 });
+

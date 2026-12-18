@@ -13,6 +13,7 @@ const FREE_POOL_PRICE = Object.freeze({ input: 0, output: 0, cacheRead: 0, cache
 import { groqModel, GROQ_MODELS, GROQ_PROMPT_LIMIT } from "./groq.mjs";
 import { geminiPool } from "./gemini-pool.mjs";
 import { geminiModel, GEMINI_DEFAULT } from "./gemini.mjs";
+import { textNeurons, tokensOf } from "./neuron-meter.mjs";
 
 // ---------------------------------------------------------------------------
 // Provider facts (read from each provider's own docs page; date read appended).
@@ -242,17 +243,19 @@ function openAiProvider(o) {
  */
 function workersAiProvider(o) {
   const get = o.fetch ?? fetch;
-  const sleep = o.sleep ?? ((ms) => new Promise((r) => setTimeout(r, ms)));
   const counter = o.counter ?? dailyCounter();
   const ai = o.ai; // the Workers `ai` binding (env.AI), if present
   const accountToken = o.accountToken; // an account API token for the REST proxy, if the binding is absent
   const accountId = o.accountId;
-  const bindingModels = o.models; // starting model list
+  const bindingModels = o.models; // starting model list, best first
+  const meter = o.meter; // worker/neuron-meter.mjs: without it Workers AI stays off, so it can never be billed
+  /** @param {string} msg @param {boolean} daily */
+  const refuse = (msg, daily) => Object.assign(new Error(`Workers AI: ${msg}`), { status: 429, daily, ownSpent: daily });
   return {
     name: "Cloudflare Workers AI",
     providerId: "workers-ai",
-          free: true,
-      capabilities: { vision: false, webSearch: false },
+    free: true,
+    capabilities: { vision: false, webSearch: false },
     hasClass(cls) {
       return bindingModels.some((m) => modelOfWorkersAi(m, cls));
     },
@@ -260,58 +263,71 @@ function workersAiProvider(o) {
       return bindingModels.filter((m) => modelOfWorkersAi(m, cls));
     },
     async call(req) {
-      const model = req.model;
-      // Native binding path when available.
+      const model = req.model ?? bindingModels[0];
+      const messages = [
+        ...(req.system ?? []).map((b) => ({ role: "system", content: typeof b === "string" ? b : b.text })),
+        ...req.messages.map((m) => ({ role: m.role === "assistant" ? "assistant" : "user", content: typeof m.content === "string" ? m.content : m.content.filter((c) => !c.image).map((c) => c.text).join("\n\n") })),
+      ];
+      const maxTokens = Math.min(req.maxTokens ?? 4096, 8192);
+      if (!meter) throw refuse("off: no Neuron meter, so it is not used (it must never cost money)", true);
+      const inTokens = tokensOf(messages.map((m) => m.content).join("\n"));
+      const booking = await meter.reserve(textNeurons(model, inTokens, maxTokens), "brain");
+      if (!booking.ok) throw refuse(`${model}: ${booking.reason}; nothing is billed, the next free brain takes over`, true);
+      const body = { messages, max_tokens: maxTokens, stream: false };
+      /** @type {any} */
+      let result;
       if (ai) {
         try {
-          // Workers AI chat models are called with AI.run(model, { messages, stream: false }).
-          const input = { messages: [
-            ...(req.system ?? []).map((b) => ({ role: "system", content: typeof b === "string" ? b : b.text })),
-            ...req.messages.map((m) => ({ role: m.role === "assistant" ? "assistant" : "user", content: typeof m.content === "string" ? m.content : m.content.map((c) => (c.image ? { type: "image_url", image_url: { url: c.image } } : { type: "text", text: c.text })).filter((c) => !c.image).map((c) => c.text).join("\n\n") })),
-          ], max_tokens: Math.min(req.maxTokens ?? 4096, 8192), stream: false };
-          const result = await ai.run(model, input);
-          // The binding returns the generated text in different shapes per model; normalize.
-          const text = typeof result === "string" ? result : (result?.response ?? result?.content ?? result?.text ?? JSON.stringify(result));
-          // Tokens: the binding does not always return token counts; measure from the text length as a best-effort estimate when absent.
-          const estimate = Math.ceil(text.length / 3.8);
-          counter.add("workers-ai", estimate);
-          return { text, stopReason: "end_turn", model, usage: { input_tokens: 0, output_tokens: estimate } };
+          result = await ai.run(model, body);
         } catch (error) {
           const msg = error instanceof Error ? error.message : String(error);
-          const daily = /daily free allocation|Neuron|AiError/i.test(msg);
-          if (/429|rate limit/i.test(msg) || daily) {
-            throw Object.assign(new Error(`Workers AI: ${msg.slice(0, 200)}`), { status: 429, daily });
-          }
+          const daily = /daily free allocation|Neuron|4006/i.test(msg);
+          if (/429|rate limit/i.test(msg) || daily) throw refuse(msg.slice(0, 200), daily);
           throw Object.assign(new Error(`Workers AI: ${msg.slice(0, 200)}`), { status: 502 });
         }
+      } else {
+        // REST path: POST https://api.cloudflare.com/client/v4/accounts/{accountId}/ai/run/{model}
+        if (!accountToken || !accountId) throw new Error("Workers AI: no ai binding and no account token; the pool cannot call Workers AI.");
+        const url = `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(accountId)}/ai/run/${encodeURIComponent(model)}`;
+        const res = await get(url, { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${accountToken}` }, body: JSON.stringify(body) });
+        if (!res.ok) {
+          const raw = await res.text().catch(() => "");
+          const daily = /daily free allocation|10,000|Neuron|4006/i.test(raw);
+          if (res.status === 429 || daily) throw refuse(raw.slice(0, 200), daily);
+          throw Object.assign(new Error(`Workers AI: ${res.status} ${raw.slice(0, 200)}`), { status: res.status });
+        }
+        const data = await res.json().catch(() => ({}));
+        result = data?.result ?? data;
       }
-      // REST proxy path: POST https://api.cloudflare.com/v4/accounts/{accountId}/ai/run/{model}
-      if (!accountToken || !accountId) throw new Error("Workers AI: no ai binding and no account token; the pool cannot call Workers AI.");
-      const url = `https://api.cloudflare.com/v4/accounts/${encodeURIComponent(accountId)}/ai/run/${encodeURIComponent(model)}`;
-      const res = await get(url, {
-        method: "POST",
-        headers: { "content-type": "application/json", authorization: `Bearer ${accountToken}` },
-        body: JSON.stringify({ messages: [
-          ...(req.system ?? []).map((b) => ({ role: "system", content: typeof b === "string" ? b : b.text })),
-          ...req.messages.map((m) => ({ role: m.role === "assistant" ? "assistant" : "user", content: typeof m.content === "string" ? m.content : m.content.map((c) => (c.image ? { type: "image_url", image_url: { url: c.image } } : { type: "text", text: c.text })).filter((c) => !c.image).map((c) => c.text).join("\n\n") })),
-        ], max_tokens: Math.min(req.maxTokens ?? 4096, 8192), stream: false }),
-      });
-      if (res.ok) {
-        const data = (await res.json().catch(() => ({})));
-        const text = data?.result?.response ?? data?.response ?? data?.content ?? data?.text ?? JSON.stringify(data);
-        const estimate = Math.ceil(text.length / 3.8);
-        counter.add("workers-ai", estimate);
-        return { text, stopReason: "end_turn", model, usage: { input_tokens: 0, output_tokens: estimate } };
-      }
-      const raw = await res.text().catch(() => "");
-      const daily = /daily free allocation|10,000|Neuron/i.test(raw);
-      if (res.status === 429 || daily) throw Object.assign(new Error(`Workers AI: ${raw.slice(0, 200)}`), { status: 429, daily });
-      throw Object.assign(new Error(`Workers AI: ${res.status} ${raw.slice(0, 200)}`), { status: res.status });
+      const text = workersAiText(result);
+      const usage = result?.usage ?? {};
+      const inUsed = Number(usage.prompt_tokens ?? usage.input_tokens) || inTokens;
+      const outUsed = Number(usage.completion_tokens ?? usage.output_tokens) || tokensOf(text);
+      await meter.settle(booking.key, textNeurons(model, inUsed, outUsed));
+      counter.add("workers-ai", inUsed + outUsed);
+      if (!text.trim()) throw Object.assign(new Error(`Workers AI: ${model} returned no text`), { status: 502 });
+      return { text, stopReason: result?.choices?.[0]?.finish_reason === "length" ? "max_tokens" : "end_turn", model, usage: { input_tokens: inUsed, output_tokens: outUsed } };
     },
     async listModels() {
       return bindingModels;
     },
   };
+}
+
+/** The reply text from a Workers AI result, whatever shape the model answers in (never the raw JSON). @param {any} r */
+export function workersAiText(r) {
+  if (typeof r === "string") return r;
+  if (typeof r?.response === "string") return r.response;
+  const choice = r?.choices?.[0];
+  if (typeof choice?.message?.content === "string") return choice.message.content;
+  if (typeof choice?.text === "string") return choice.text;
+  if (typeof r?.output_text === "string") return r.output_text;
+  if (Array.isArray(r?.output)) {
+    return r.output.flatMap((o) => (Array.isArray(o?.content) ? o.content : [])).filter((c) => typeof c?.text === "string" && (!c.type || c.type === "output_text" || c.type === "text")).map((c) => c.text).join("");
+  }
+  if (typeof r?.content === "string") return r.content;
+  if (typeof r?.text === "string") return r.text;
+  return "";
 }
 
 /** Whether a Workers AI model id fits a class. Most text models fit "long" and "fast". */
@@ -368,6 +384,8 @@ function openrouterModelsOf(cls, listed) {
  *   brainRoute?: { site: string, id: string, ticket: string, fetch?: typeof fetch },            // GitHub job: fallback to the Worker's /brain route
  *   cacheFile?: string,                                                                    // GitHub job: per-job counter cache file
  *   preferProvider?: string,                                                              // when set, only this provider is used (BRAIN=groq|gemini)
+ *   strict?: boolean,                                                                     // with preferProvider: no other provider is tried on a failure
+ *   meter?: ReturnType<typeof import("./neuron-meter.mjs").neuronMeter> | null,           // Workers AI books its Neurons here; without one it stays off
  *   preferModel?: string,                                                                 // when set, that model is used if the provider has it (runner pacing)
  *   preferClass?: string,                                                                 // when set, only this class is used
  *   retries?: number,                                                                     // Groq retries on a busy minute (default 3; the Worker route uses 1 so it returns fast)
@@ -387,6 +405,8 @@ export function freeBrainPool(o = {}) {
   const preferProvider = (o.preferProvider ?? "").toLowerCase().trim();
   const preferModel = (o.preferModel ?? "").trim();
   const preferClass = (o.preferClass ?? "").toLowerCase().trim();
+  // strict: with preferProvider, a failure is returned to the caller instead of trying the other providers.
+  const strict = Boolean(o.strict && preferProvider);
   const retries = Math.max(1, o.retries ?? 3);
   const pace = o.pace !== false;
   const maxRetries = Math.max(0, o.maxRetries ?? 6);
@@ -432,14 +452,10 @@ export function freeBrainPool(o = {}) {
 
   // Cloudflare Workers AI (ai binding). Used when the binding exists, or an account token + id exists.
   if (o.ai || (o.accountId && o.accountToken)) {
-    const models = [
-      "@cf/meta/llama-3.1-8b-instruct",
-      "@cf/meta/llama-3.2-1b-instruct",
-      "@cf/openai/gpt-oss-120b",
-      "@cf/qwen/qwen3-32b",
-      "@cf/meta/gemini-2.0-flash-lite",
-    ];
-    const p = workersAiProvider({ ai: o.ai, accountId: o.accountId, accountToken: o.accountToken, models, fetch: get, sleep, counter, log });
+    // Best first, and only models with a known Neuron price (worker/neuron-meter.mjs TEXT_RATES): a model the
+    // meter cannot price is never called, so it can never be billed.
+    const models = ["@cf/openai/gpt-oss-120b", "@cf/openai/gpt-oss-20b", "@cf/qwen/qwen3-30b-a3b-fp8", "@cf/meta/llama-3.1-8b-instruct"];
+    const p = workersAiProvider({ ai: o.ai, accountId: o.accountId, accountToken: o.accountToken, models, fetch: get, counter, meter: o.meter });
     providers.push({ provider: p, id: "workers-ai", models: [...models], discovered: [...models] });
   }
 
@@ -649,11 +665,6 @@ export function freeBrainPool(o = {}) {
       return g.provider.call(req);
     }
 
-    // Workers AI uses the same call signature (openai-style body built inside workersAiProvider).
-    if (pick.providerId === "workers-ai") {
-      return provider.provider.call(req);
-    }
-
     // OpenAI-compatible providers: pick the model and call.
     const modelReq = { ...req, model: pick.model };
     try {
@@ -724,6 +735,7 @@ export function freeBrainPool(o = {}) {
    */
   async function repair(req, failedProviderId, cls) {
     lastRepairError = null;
+    if (strict) return null;
     const order = PROVIDER_ORDER.filter((id) => id !== failedProviderId);
     for (const id of order) {
       const list = modelsFor(id, cls);

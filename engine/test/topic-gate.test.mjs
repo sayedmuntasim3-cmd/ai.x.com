@@ -25,3 +25,11 @@ test("Hyatt labelled set: precision 0.35 -> 1.00, recall stays 1.00", async () =
   assert.equal(result.after.recall, 1);
   assert.ok(result.after.fp === 0, `${result.after.fp} off-topic pictures still accepted`);
 });
+
+test("Dec 17: a place the film names anywhere is its own place; one it never names is still another place", () => {
+  const ctx = { topic: "The Golden Gate Bridge: spanning the strait they said could not be bridged", sentence: "The towers rose from the water", queries: ["bridge tower construction"], film: "In San Francisco, the towers rose from the water" };
+  assert.equal(topicGate({ title: "Golden Gate Bridge tower under construction, San Francisco, 1935" }, ctx), "");
+  assert.equal(topicGate({ title: "Golden Gate Bridge tower under construction, San Francisco, 1935" }, { ...ctx, film: "" }), "another place");
+  assert.equal(topicGate({ title: "Fog over the bay, San Francisco" }, ctx), "off-topic");
+  assert.equal(topicGate({ title: "Bridge tower in Seattle, construction" }, ctx), "another place");
+});

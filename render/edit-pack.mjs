@@ -93,6 +93,9 @@ export function writeRunFromPack(pack, swaps, dir) {
   for (const c of chapters) writeFileSync(join(dir, `media-${c.id || "C1"}.json`), JSON.stringify(media, null, 1));
   const words = Array.isArray(next.words) ? next.words : [];
   writeFileSync(join(dir, "words.json"), JSON.stringify({ words, text: words.map((/** @type {any} */ w) => w.text).join(" "), source: "edit-pack" }, null, 1));
+  // The teaser travels with the run, so the pack this re-make saves keeps it (Jeddah Tower, Dec 17: a re-make's pack lost it
+  // and every later re-make stopped at the voice-length check).
+  if (pack?.teaser) writeTeaser(dir, pack.teaser);
   if (typeof next.score === "string" && next.score.trim()) writeFileSync(join(dir, "s4.md"), next.score);
   // W14: the judge's revision orders; render-film.mjs applies them to the plan it builds (render/judge-execute.mjs).
   if (Array.isArray(next.revision?.orders) && next.revision.orders.length) writeFileSync(join(dir, "revision-orders.json"), JSON.stringify(next.revision, null, 1));
@@ -160,6 +163,14 @@ export function checkRemakeVoice(words, seconds) {
   return { ok: false, error: `The saved words run to ${last.toFixed(1)} s but the re-mastered voice is ${seconds.toFixed(1)} s: they were timed on a different cut (a cold-open teaser this pack does not record). A re-make would end the film mid-story, so it stops. Press "Make again" to start the film from the recording.` };
 }
 
+/** run/teaser.json in the film's own shape (local/voice-film.mjs teaserRecording), read back by packFromRun. @param {string} dir @param {any} t */
+export function writeTeaser(dir, t) {
+  const n = (/** @type {any} */ v) => Number(v);
+  if (![t?.from, t?.to, t?.seconds, t?.offset].every((v) => Number.isFinite(n(v)))) return;
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, "teaser.json"), JSON.stringify({ from: n(t.from), to: n(t.to), seconds: n(t.seconds), offset: n(t.offset), gapSeconds: Number.isFinite(n(t.gapSeconds)) ? n(t.gapSeconds) : 0.9, source: "edit-pack" }, null, 1));
+}
+
 async function main() {
   const a = parseArgs(process.argv);
   if (typeof a["master-in"] === "string") {
@@ -183,6 +194,7 @@ async function main() {
       if (last > mastered + 1.5) {
         const inferred = inferTeaser(pack.words, Number(pack.shots.at(-1)?.end), mastered);
         if (inferred) { pack.teaser = inferred; console.log(`- The pack did not record its teaser; it was read back from the words (${inferred.seconds} s from ${inferred.from} s).`); }
+        else console.log(`- The pack's words run ${(last - mastered).toFixed(1)} s past the voice and no teaser could be read back from them.`);
       }
     }
     if (pack?.teaser) {
@@ -192,6 +204,7 @@ async function main() {
       const file = join(out, "teaser-voice.wav");
       run("ffmpeg", ["-hide_banner", "-loglevel", "error", "-y", "-i", done.file, "-filter_complex", teaserFilter(pack.teaser, Number.isFinite(pack.teaser.gapSeconds) ? pack.teaser.gapSeconds : undefined), "-map", "[o]", "-c:a", "pcm_f32le", file]);
       finalFile = file;
+      writeTeaser(out, pack.teaser);
     }
     const seconds = Number(spawnSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", finalFile], { encoding: "utf8" }).stdout);
     const fit = checkRemakeVoice(pack?.words, seconds);

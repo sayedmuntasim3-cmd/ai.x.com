@@ -148,31 +148,40 @@ export function wordsFitRecording(words, totalSeconds, slackSeconds = 1.5) {
 }
 
 /**
- * A pack saved before the teaser was recorded (render/edit-pack.mjs `pack.teaser`): the teaser is read back out of the
- * saved word list. Its words appear twice, first as the cold open, again in the recording, and the shift between the two
- * copies is exact; the offset is how much longer the saved film is than the recording's voice.
- * @param {any[]} words the pack's words (teaser laid in) @param {number} filmSeconds the saved film's length (its last shot's end)
+ * A pack saved without its teaser (render/edit-pack.mjs `pack.teaser`): the teaser is read back out of the saved word
+ * list alone. Its words appear twice, first as the cold open (timed from the cut's start), again in the recording; the
+ * shift between the two copies is from + offset, and the cut's length comes from the head's last word and the word after
+ * the copy, exactly as pickTeaser padded it. The film's length is NOT used: its last shot can end anywhere (Jeddah Tower,
+ * Dec 17: the shots ran past the words, the offset read from them was wrong and five re-makes stopped).
+ * @param {any[]} words the pack's words (teaser laid in) @param {number} _filmSeconds unused (kept for callers)
  * @param {number} voiceSeconds the re-mastered voice without a teaser
  * @returns {{ from: number, to: number, seconds: number, offset: number, gapSeconds: number } | null}
  */
-export function inferTeaser(words, filmSeconds, voiceSeconds) {
+export function inferTeaser(words, _filmSeconds, voiceSeconds) {
   const w = Array.isArray(words) ? words : [];
-  const offset = Math.round((filmSeconds - voiceSeconds) * 1000) / 1000;
-  const seconds = Math.round((offset - TEASER.gapSeconds) * 1000) / 1000;
-  if (!(offset > TEASER.gapSeconds) || !(seconds >= 3 && seconds <= 14) || w.length < 40) return null;
+  if (w.length < 40 || !(voiceSeconds > 0)) return null;
+  const r = (/** @type {number} */ v) => Math.round(v * 1000) / 1000;
+  const gap = TEASER.gapSeconds;
   const same = (/** @type {number} */ a, /** @type {number} */ b) => String(w[a]?.text) === String(w[b]?.text);
-  for (let m = 6; m <= 80; m += 1) {
-    for (let j = 0; j + m + m <= w.length && num(w[m + j].start) < 400 + offset; j += 1) {
+  for (let m = 4; m <= 80 && m < w.length; m += 1) {
+    // The head is m words of at most a teaser's length, then a pause before the recording starts again.
+    if (num(w[m - 1].end) > TEASER.maxSeconds + 1 || num(w[m].start) - num(w[m - 1].end) < gap * 0.8) continue;
+    for (let j = 0; m + j + m < w.length; j += 1) {
       if (!same(0, m + j)) continue;
-      let ok = true;
       const shift = num(w[m + j].start) - num(w[0].start);
+      let ok = true;
       for (let i = 1; i < m && ok; i += 1) ok = same(i, m + j + i) && Math.abs(num(w[m + j + i].start) - num(w[i].start) - shift) < 0.03;
       if (!ok) continue;
-      const from = Math.round((num(w[m + j].start) - offset - num(w[0].start)) * 1000) / 1000;
-      const to = Math.round((from + seconds) * 1000) / 1000;
-      // The head must be the teaser: it ends where the teaser ends, and the copy it came from lies inside the recording.
-      if (from < 0 || Math.abs(num(w[m - 1].end) - seconds) > 1.5 || to > voiceSeconds + 0.5) continue;
-      return { from, to, seconds, offset, gapSeconds: TEASER.gapSeconds };
+      const fromHead = r(num(w[m - 1].end) + TEASER.padEnd);
+      const fromNext = r(num(w[m + j + m].start) - shift - 0.01);
+      const seconds = r(Math.min(fromHead, fromNext));
+      const offset = r(seconds + gap);
+      const from = r(shift - offset);
+      const to = r(from + seconds);
+      const last = Math.max(...w.map((x) => num(x.end)).filter(Number.isFinite));
+      // The copy lies inside the recording, the cut is a teaser's length, and the words then fit the re-mastered voice.
+      if (seconds < 2 || seconds > TEASER.maxSeconds + 1 || from < 0 || to > voiceSeconds + 0.5 || last - offset > voiceSeconds + 1.5) continue;
+      return { from, to, seconds, offset, gapSeconds: gap };
     }
   }
   return null;

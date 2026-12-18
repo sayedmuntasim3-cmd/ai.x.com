@@ -29,6 +29,8 @@ from concurrent.futures import ThreadPoolExecutor
 # The same LAION model local/media/detect.py uses (one download in ~/.cache/huggingface serves both).
 MODEL = "hf-hub:laion/CLIP-ViT-B-32-laion2B-s34B-b79K"
 UA = "ZuponaStudio/1.0 (documentary asset ranking; https://github.com/sayedmuntasim3-cmd/ai.x.com)"
+# Why a thumbnail could not be fetched, by URL (the HTTP code or the error's name): the log names it per host.
+FETCH_ERRORS = {}
 
 
 def key(url):
@@ -77,10 +79,11 @@ def fetch(url, folder):
             os.replace(path + ".part", path)
             return path
         except urllib.error.HTTPError as e:
+            FETCH_ERRORS[url] = str(e.code)
             if e.code in (400, 403, 404, 410):
                 return None
-        except Exception:
-            pass
+        except Exception as e:
+            FETCH_ERRORS[url] = type(e).__name__
         time.sleep(1.5 * (attempt + 1))
     return None
 
@@ -246,7 +249,9 @@ def score(req_path, out_path):
     for u in urls:
         if u not in vec:
             h = urlparse(u).netloc or "?"
-            unseen_hosts[h] = unseen_hosts.get(h, 0) + 1
+            why = FETCH_ERRORS.get(u)
+            k = "%s %s" % (h, why) if why else h
+            unseen_hosts[k] = unseen_hosts.get(k, 0) + 1
     out = {"model": MODEL, "texts": len(req["texts"]), "images": {}, "sim": {}, "computed": len(todo), "cached": len(vec) - len(todo), "unseen": len(urls) - len(vec), "unseen_hosts": unseen_hosts,
            "timings": {"fetch": fetch_seconds, "embed": embed_seconds, "downloaded": len(missing), "fromCache": len(urls) - len(missing)}}
     # The vectors themselves, when the caller places media by its own similarity (render/own-place.mjs):
