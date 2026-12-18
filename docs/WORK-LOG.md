@@ -59,3 +59,4 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 - Fix 2 render/render-film.mjs: Phase 4 is `applyLandNumbers()`, run by guardTimeline AND by the no-plan join path, so a join can never drop it again.
 - Proof: render/land-numbers-join.test.mjs replays the real card and words (card moves onto 10.37 s, hit moves with it). npm test, typecheck, check pass.
   Real-render proof: next (a typed-topic film on this branch).
+- 18 Dec 16:5x UTC BOSS 12: sync cause found (auto-fix re-draw without plan); fix 04a26099 on claude/sharp-galileo-2uyz77; proof run 50340242999
