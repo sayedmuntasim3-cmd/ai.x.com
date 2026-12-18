@@ -329,7 +329,17 @@ export async function composeHero(o) {
   const minWords = { w: Math.ceil((Number.isFinite(narrowest) ? narrowest : 2.5) * minSize) + chrome + 2, h: Math.ceil(minSize * capRatio) + 2 * 22 + 2 * 18 + 2 };
   // The floor is the style rule's (thumbnail-style.json subject-box), one point over so rounding never lands under it.
   const minShare = (Number(THUMBNAIL_STYLE.rules?.find((/** @type {any} */ r) => r.id === "subject-box")?.limitPct) || 40) / 100 + 0.01;
-  const crop = heroCrop({ pw, ph, subject: hero.subject, use: hero.use, minWords, minShare });
+  let crop = heroCrop({ pw, ph, subject: hero.subject, use: hero.use, minWords, minShare });
+  if (!crop && !o.hero) {
+    // 18 Dec dam self-test: 14 true pictures of the broken dam, every one refused. In a wide photograph the saliency box
+    // takes in the whole scene (88x72 %: ruin, hills, sky edges), so no strip is ever left for the words. The subject's
+    // core (the strongest 60 % of the salient mass, trimmed 20 % a side) is what the eye lands on: the words may sit on the
+    // scene around it, never on the core.
+    const g = await smallRgb(ffmpeg, o.picture.file, pw, ph);
+    const core = saliencyBox(g.rgb, g.w, g.h, hero.use, 0.2).box;
+    const tried = heroCrop({ pw, ph, subject: core, use: hero.use, minWords, minShare });
+    if (tried) { crop = tried; hero = { ...hero, subject: core }; heroFrom += "; words beside the subject's core"; }
+  }
   if (!crop) {
     // How near it came (18 Dec: every archive picture was refused with the same words and no numbers): the biggest subject
     // share any crop reaches while leaving the words' strip, and the strip the words need.
