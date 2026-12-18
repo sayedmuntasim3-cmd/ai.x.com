@@ -85,6 +85,28 @@ export function impactMoment(t) {
 export const ACT_LEVELS = Object.freeze({ calm: 0.55, tension: 1, impact: 2.2, aftermath: 0.4 });
 
 /**
+ * W2 round 2 (B11): the narrator rides with the story, as a mixer rides a fader: a little softer in the calm and the aftermath, a
+ * little firmer at the collapse. The music is ducked by the voice BEFORE this ride (the sidechain key is the untouched voice), so the
+ * clarity margin does not move; the loudness range of the master does, by about the spread below (~4.5 dB).
+ */
+export const VOICE_RIDE = Object.freeze({ calm: 0.84, tension: 1, impact: 1.26, aftermath: 0.72 });
+
+/**
+ * The voice ride as an ffmpeg `volume` expression (eval=frame), 0.8 s ramps like actGainExpression; "1" without acts.
+ * @param {{ id: string, start: number, end: number }[]} acts
+ */
+export function voiceRideExpression(acts) {
+  const r = (/** @type {number} */ n) => String(Math.round(n * 10000) / 10000);
+  let expr = "1";
+  for (const a of acts ?? []) {
+    const level = /** @type {Record<string, number>} */ (VOICE_RIDE)[a.id];
+    if (!level || level === 1) continue;
+    expr += `*(1+${r(level - 1)}*clip((t-${r(a.start)})/0.8,0,1)*clip((${r(a.end + 0.8)}-t)/0.8,0,1))`;
+  }
+  return expr;
+}
+
+/**
  * W2 (B11): the act level is for the music where it is HEARD (the breaths between sentences), not under the narrator: a louder
  * act must not push the score up against the voice (the clarity gate wants it 12+ LU under). Each duck window's gain is divided by
  * the act's level at its middle, so level x duck stays the duck the plan asked for. Curtains (gain 0) are untouched. Pure.

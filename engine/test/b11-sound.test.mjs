@@ -59,3 +59,18 @@ test("W2: the act level never pushes the music up against the voice (level x duc
   assert.ok(Math.abs(out[1].gain * ACT_LEVELS.impact - 0.03) < 1e-9);
   assert.equal(out[2].gain, 0, "a curtain stays a curtain");
 });
+
+import { VOICE_RIDE, voiceRideExpression } from "../src/sound-score.mjs";
+import { sidechainOptions, SIDECHAIN } from "../../render/mix.mjs";
+test("W2 r2: the voice rides with the act by 4+ dB between the collapse and the aftermath; no acts, no ride", () => {
+  assert.equal(voiceRideExpression([]), "1");
+  assert.ok(20 * Math.log10(VOICE_RIDE.impact / VOICE_RIDE.aftermath) >= 4);
+  assert.match(voiceRideExpression([{ id: "impact", start: 5, end: 9 }]), /0\.26/);
+});
+test("W2 r2: the sidechain is one set of numbers for film and proof, inside ffmpeg's limits", () => {
+  for (const k of /** @type {const} */ (["bed", "fx"])) {
+    const c = SIDECHAIN[k];
+    assert.ok(c.ratio <= 20 && c.threshold >= 0.00098 && c.attack >= 0.01);
+    assert.equal(sidechainOptions(k), `threshold=${c.threshold}:ratio=${c.ratio}:attack=${c.attack}:release=${c.release}:makeup=1`);
+  }
+});

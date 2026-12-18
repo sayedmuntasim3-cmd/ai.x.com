@@ -46,7 +46,7 @@ import { createWriteStream, existsSync, mkdirSync, readdirSync, readFileSync, re
 import { cpus } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { measureClarity } from "./sound-clarity.mjs";
-import { SOUND_STORY, actGainExpression, compensateActs, fillActBeds, filmActs, soundGate, soundLine, soundScore, soundStory } from "../engine/src/sound-score.mjs";
+import { SOUND_STORY, actGainExpression, voiceRideExpression, compensateActs, fillActBeds, filmActs, soundGate, soundLine, soundScore, soundStory } from "../engine/src/sound-score.mjs";
 import { fileURLToPath } from "node:url";
 import { lookFor } from "../engine/src/formats.mjs";
 import { coverVoice } from "../engine/src/voice-cover.mjs";
@@ -1584,9 +1584,12 @@ export async function renderFilm(o) {
   // (3 of 4 once); each thin act now gets a loaded cue, a different one from the act before when the folder has more than one.
   const loadedCues = Object.keys(o.music ?? {}).filter((id) => o.music?.[id]);
   const beforeFill = (t.music ?? []).filter((m) => o.music?.[m.cue]);
-  const filled = fillActBeds(t.music ?? [], filmActs(t), loadedCues);
-  if (loadedCues.length && JSON.stringify(filled) !== JSON.stringify(beforeFill)) { warnings.push(`Music bed filled into the acts that had none (${filled.length} segment(s), ${new Set(filled.map((m) => m.cue)).size} cue(s)).`); t.music = [...filled, ...(t.music ?? []).filter((m) => !o.music?.[m.cue])]; }
-  const cues = (t.music ?? []).filter((m) => o.music?.[m.cue]);
+  // Only real acts (20 s+): a short film's explicit silences (a black, a drop-out) stay silences. The timeline keeps the script's own cues.
+  const longActs = filmActs(t).map((a) => (a.end - a.start >= 20 ? a : { ...a, end: a.start }));
+  const filled = fillActBeds(t.music ?? [], longActs, loadedCues);
+  const filledChanged = loadedCues.length > 0 && JSON.stringify(filled) !== JSON.stringify(beforeFill);
+  if (filledChanged) warnings.push(`Music bed filled into the acts that had none (${filled.length} segment(s), ${new Set(filled.map((m) => m.cue)).size} cue(s)).`);
+  const cues = filledChanged ? filled : beforeFill;
   for (const m of t.music ?? []) if (!o.music?.[m.cue]) warnings.push(`${m.cue}: no music file, ${(m.end - m.start).toFixed(0)} s from ${m.start.toFixed(1)} s play without music.`);
   if (cues.length) {
     const musicFiles = [];
@@ -1630,7 +1633,7 @@ export async function renderFilm(o) {
   // C2: the story's four acts, the held breath before the collapse and the hit inside it. A collapse the edit gave
   // no impact gets one here (the synth library already has it), so the strongest moment is never a silent one.
   const storyWords = t.captions.flatMap((c) => (c.words ?? []).map((w) => ({ start: Number(w.start), end: Number(w.end), text: String(w.text ?? "") })));
-  const story = soundStory({ durationSeconds: t.durationSeconds, video: t.video, sfx: t.sfx, music: t.music, moments: t.moments?.strongest ? [t.moments.strongest] : [], words: storyWords });
+  const story = soundStory({ durationSeconds: t.durationSeconds, video: t.video, sfx: t.sfx, music: filledChanged ? filled : t.music, moments: t.moments?.strongest ? [t.moments.strongest] : [], words: storyWords });
   if (story.impactAt !== null && !story.impact) {
     const shot = t.video.find((v) => story.impactAt >= v.start && story.impactAt < v.end) ?? t.video[t.video.length - 1];
     t.sfx = [...(t.sfx ?? []), { token: "AUTO-IMPACT", kind: "fx", scene: shot?.scene ?? "SC0001", start: story.impactAt, end: Math.min(t.durationSeconds, story.impactAt + 1.1) }];
@@ -1752,7 +1755,7 @@ export async function renderFilm(o) {
   const parts = [];
   const layers = [];
   if (musicIn > 0) {
-    parts.push(`[0:a]aformat=channel_layouts=stereo,asplit=${sfxIn > 0 ? 3 : 2}[voice][key]${sfxIn > 0 ? "[key2]" : ""}`);
+    parts.push(`[0:a]aformat=channel_layouts=stereo,asplit=${sfxIn > 0 ? 3 : 2}[voice0][key]${sfxIn > 0 ? "[key2]" : ""}`, `[voice0]volume='${voiceRideExpression(story.acts)}':eval=frame[voice]`);
     // C2: the bed changes with the act — calm under the voice, tension forward, a lift at the collapse, aftermath down.
     parts.push(`[${musicIn}:a]aformat=channel_layouts=stereo,volume='${dynamicGainExpression(moodPlan, swells)}*${actGainExpression(story.acts)}':eval=frame[bed]`);
     parts.push(`[bed][key]sidechaincompress=${sidechainOptions("bed")}[ducked]`);
@@ -1871,7 +1874,11 @@ export async function renderFilm(o) {
   /** @type {Awaited<ReturnType<typeof measureClarity>> | null} */
   let clarity = null;
   if (soundtrack && spoken.length) {
-    try { clarity = await measureClarity({ voice: narrationFile, soundtrack, words: spoken, duration: t.durationSeconds, ffmpeg, sfxCount: sounds.filter((e) => e.kind !== "bed").length, musicPlayed: musicFile !== null }); } catch (error) { warnings.push(`Voice clarity could not be measured (${error instanceof Error ? error.message.slice(0, 120) : error}).`); }
+    try {
+      // The voice as the listener hears it (with the story's ride), so the ride is not counted as music in the bed.
+      const ridden = join(o.workDir, "narration-ridden.wav");
+      await run(ffmpeg, ["-v", "error", "-y", "-i", narrationFile, "-af", `volume='${voiceRideExpression(story.acts)}':eval=frame`, "-c:a", "pcm_s16le", ridden]);
+      clarity = await measureClarity({ voice: ridden, soundtrack, words: spoken, duration: t.durationSeconds, ffmpeg, sfxCount: sounds.filter((e) => e.kind !== "bed").length, musicPlayed: musicFile !== null }); } catch (error) { warnings.push(`Voice clarity could not be measured (${error instanceof Error ? error.message.slice(0, 120) : error}).`); }
   }
   const soundCard = soundScore({
     ...(clarity ? { clarity } : {}),

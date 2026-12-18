@@ -15,7 +15,7 @@ import { synthCue } from "../render/score-synth.mjs";
 import { synthSounds } from "../render/sfx-synth.mjs";
 import { MASTER, sidechainOptions, gainPlan, linearLoudnorm, mergeWindows, musicGainExpression, parseLoudnorm, speechFromSilences } from "../render/mix.mjs";
 import { dynamicGainExpression, swellWindows } from "../render/dynamics.mjs";
-import { actBedAssignments, compensateActs, actGainExpression, soundScore, soundGate } from "../engine/src/sound-score.mjs";
+import { voiceRideExpression, actBedAssignments, compensateActs, actGainExpression, soundScore, soundGate } from "../engine/src/sound-score.mjs";
 import { measureClarity, speechWindows } from "../render/sound-clarity.mjs";
 
 const arg = (/** @type {string} */ k) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ? process.argv[i + 1] : undefined; };
@@ -84,14 +84,16 @@ sh(["-y", ...inputs, "-filter_complex", `${chains.join(";")};${events.map((_, i)
 // The mix: the same graph as render/render-film.mjs section 5.
 const plan = compensateActs(gainPlan({ voice: voiceWins, curtains: mergeWindows(curtain, 0.2) }), acts);
 const swells = swellWindows([], voiceWins);
-const graph = [`[0:a]aformat=channel_layouts=stereo,asplit=3[voice][key][key2]`, `[1:a]aformat=channel_layouts=stereo,atrim=0:${duration.toFixed(3)},volume='${dynamicGainExpression(plan, swells)}*${actGainExpression(acts)}':eval=frame[bed]`, `[bed][key]sidechaincompress=${sidechainOptions("bed")}[ducked]`, `[2:a]aformat=channel_layouts=stereo[fx0]`, `[fx0][key2]sidechaincompress=${sidechainOptions("fx")}[fx]`, `[voice][ducked][fx]amix=inputs=3:normalize=0[a0]`].join(";");
+const graph = [`[0:a]aformat=channel_layouts=stereo,asplit=3[voice0][key][key2]`, `[voice0]volume='${voiceRideExpression(acts)}':eval=frame[voice]`, `[1:a]aformat=channel_layouts=stereo,atrim=0:${duration.toFixed(3)},volume='${dynamicGainExpression(plan, swells)}*${actGainExpression(acts)}':eval=frame[bed]`, `[bed][key]sidechaincompress=${sidechainOptions("bed")}[ducked]`, `[2:a]aformat=channel_layouts=stereo[fx0]`, `[fx0][key2]sidechaincompress=${sidechainOptions("fx")}[fx]`, `[voice][ducked][fx]amix=inputs=3:normalize=0[a0]`].join(";");
 const soundtrack = join(out, "soundtrack.wav");
 sh(["-y", "-i", narration, "-i", bed, "-i", sfxFile, "-filter_complex", graph, "-map", "[a0]", "-ar", "48000", "-ac", "2", "-c:a", "pcm_s16le", soundtrack]);
 const m1 = parseLoudnorm(sh(["-i", soundtrack, "-af", `loudnorm=I=${MASTER.I}:TP=${MASTER.TP}:LRA=${MASTER.LRA}:print_format=json`, "-f", "null", "-"]));
 const master = join(out, "master.wav");
 sh(["-y", "-i", soundtrack, "-af", linearLoudnorm(m1), "-ar", "48000", "-c:a", "pcm_s16le", master]);
 const after = ebu(master);
-const clarity = await measureClarity({ voice: narration, soundtrack, words, duration, sfxCount: events.filter((e) => !e.bed).length, musicPlayed: true });
+const ridden = join(out, "narration-ridden.wav");
+sh(["-y", "-i", narration, "-af", `volume='${voiceRideExpression(acts)}':eval=frame`, "-c:a", "pcm_s16le", ridden]);
+const clarity = await measureClarity({ voice: ridden, soundtrack, words, duration, sfxCount: events.filter((e) => !e.bed).length, musicPlayed: true });
 const card = soundScore({ master: { integratedLufs: after.lufs, truePeakDbtp: after.truePeak, loudnessRangeLu: after.lra }, clarity });
 const gate = soundGate(card);
 // Music coverage per act: the scripted cues' seconds in each act, and the music actually heard in it (mean level of the mastered bed slice, dB; -91 = nothing).

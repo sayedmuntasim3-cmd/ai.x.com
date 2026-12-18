@@ -33,8 +33,8 @@ export const MIX = Object.freeze({
  * Both are built here so the film (render-film.mjs) and the proof (local/sound-proof.mjs) use the same numbers.
  */
 export const SIDECHAIN = Object.freeze({
-  bed: { threshold: 0.008, ratio: 20, attack: 5, release: 350 },
-  fx: { threshold: 0.012, ratio: 14, attack: 4, release: 300 },
+  bed: { threshold: 0.003, ratio: 20, attack: 4, release: 400 },
+  fx: { threshold: 0.003, ratio: 20, attack: 4, release: 400 },
 });
 /** @param {"bed" | "fx"} which @returns {string} the ffmpeg sidechaincompress options */
 export function sidechainOptions(which) {
