@@ -16,7 +16,7 @@ import { topicLockFor } from "../engine/src/topic-lock.mjs";
 import { PACK_MECH } from "../render/graphics/pack-mechanism.mjs";
 
 /**
- * @param {{ topic: string, out: string, fetch?: typeof fetch, log?: (l: string) => void }} o
+ * @param {{ topic: string, out: string, harvest?: boolean, fetch?: typeof fetch, log?: (l: string) => void }} o
  * @returns {Promise<{ bank: number, lock: boolean, pack: string | null }>}
  */
 export async function writeBankAndLock(o) {
@@ -61,8 +61,18 @@ export async function writeBankAndLock(o) {
   if (lock) await writeFile(join(o.out, "topic-lock.json"), JSON.stringify(mapPoint ? { ...lock, mapPoint } : lock, null, 1));
   let bank = 0;
   try {
-    const idx = await (await f(bankIndexUrl())).json();
-    const bt = topicForQuery(idx, topic) ?? (words ? topicForQuery(idx, words.slice(0, 30000)) : null);
+    let idx = await (await f(bankIndexUrl())).json();
+    let bt = topicForQuery(idx, topic) ?? (words ? topicForQuery(idx, words.slice(0, 30000)) : null);
+    // A film with no topic and no bank yet (the first run's own harvest did not land, or this is the first re-make): harvest it now,
+    // inside bank-for-film's fixed time budget, then read the index again.
+    if (!bt && words && o.harvest) {
+      try {
+        const { ensureTopicBank } = await import("./bank-for-film.mjs");
+        await ensureTopicBank({ text: words, subject: topic, out: o.out, log });
+        idx = await (await f(bankIndexUrl())).json();
+        bt = topicForQuery(idx, topic) ?? topicForQuery(idx, words.slice(0, 30000));
+      } catch (e) { log("run bank: harvest skipped: " + (/** @type {any} */ (e)?.message ?? e)); }
+    }
     if (bt) {
       const man = await (await f(bankManifestUrl(bt.id))).json();
       const assets = (Array.isArray(man?.assets) ? man.assets : []).filter((/** @type {any} */ a) => assetOnTopic(a, bt.id) && a?.aiGenerated !== true && a?.kind !== "ai-illustration");
@@ -77,6 +87,6 @@ export async function writeBankAndLock(o) {
 
 async function main() {
   const a = process.argv.slice(2), get = (/** @type {string} */ k) => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : ""; };
-  await writeBankAndLock({ topic: get("--topic"), out: get("--out") || "run" });
+  await writeBankAndLock({ topic: get("--topic"), out: get("--out") || "run", harvest: true });
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main().catch((e) => console.log("run bank: skipped: " + (e?.message ?? e)));
