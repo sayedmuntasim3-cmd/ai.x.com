@@ -65,29 +65,29 @@ Targets in force: ```{"shotSeconds":[4.1,6.5],"graphicsShare":[0.35,0.55],"hookB
 | zRM2AnwNY20 | 29 min | 143 | 7.3 | 3s | 28s | 45% | 2 |
 
 
-## Hook anatomy: the first 60 seconds [measured in 41 films]
+## Hook anatomy: the first 60 seconds [measured in 42 films]
 
 Gemini watched only the first 75 s of each film, once (cached under research/youtube-hook/). Targets apply from 10 films on; they feed `engine/src/film-recipe.mjs`, the one recipe the planner and the judge share.
 
 | On screen at | Most common [measured] | Share of films |
 |---|---|---|
-| 0-5 s | real-footage | 39% |
-| 5-15 s | real-footage | 27% |
-| 15-30 s | real-footage | 41% |
-| 30-60 s | real-footage | 39% |
+| 0-5 s | real-footage | 38% |
+| 5-15 s | real-footage | 26% |
+| 15-30 s | real-footage | 43% |
+| 30-60 s | real-footage | 40% |
 
 | Moment [measured] | Median |
 |---|---|
-| Opens on the film's own climax (cold open) | 34% of films |
+| Opens on the film's own climax (cold open) | 33% of films |
 | Picture cuts in the first 30 s (25th / median / 75th) | 3 / 6 / 8 |
 | Music first heard | 1 s (in 95% of films) |
-| First sound effect | 2 s (in 51% of films) |
-| First map, diagram or animation | 26 s (in 41% of films) |
-| First real footage | 3 s (in 90% of films) |
-| The title's promise first paid | 11 s (in 90% of films) |
-| First re-hook | 29.5 s (in 98% of films) |
+| First sound effect | 2.5 s (in 52% of films) |
+| First map, diagram or animation | 25.5 s (in 43% of films) |
+| First real footage | 3.5 s (in 90% of films) |
+| The title's promise first paid | 11.5 s (in 90% of films) |
+| First re-hook | 30 s (in 98% of films) |
 
-Hook targets in force: ```{"windows":[{"id":"w0","from":0,"to":5,"visual":"real-footage","share":0.39},{"id":"w1","from":5,"to":15,"visual":"real-footage","share":0.27},{"id":"w2","from":15,"to":30,"visual":"real-footage","share":0.41},{"id":"w3","from":30,"to":60,"visual":"real-footage","share":0.39}],"cutsFirst30":{"lo":3,"median":6,"hi":8},"musicBySec":1,"sfxBySec":2,"realFootageBySec":3,"promisePaidBySec":11,"rehookBySec":30,"coldOpenClimaxShare":0.34}```
+Hook targets in force: ```{"windows":[{"id":"w0","from":0,"to":5,"visual":"real-footage","share":0.38},{"id":"w1","from":5,"to":15,"visual":"real-footage","share":0.26},{"id":"w2","from":15,"to":30,"visual":"real-footage","share":0.43},{"id":"w3","from":30,"to":60,"visual":"real-footage","share":0.4}],"cutsFirst30":{"lo":3,"median":6,"hi":8},"musicBySec":1,"sfxBySec":3,"realFootageBySec":4,"promisePaidBySec":12,"rehookBySec":30,"coldOpenClimaxShare":0.33}```
 
 ### The 5 best hooks (my ranking: opens on the climax, cuts fast, pays the title early, re-hooks inside the minute, music early)
 
