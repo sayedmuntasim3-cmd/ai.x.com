@@ -31,7 +31,7 @@ import { FREE_LICENCES, REPEAT_WINDOW_SECONDS, internetArchiveProvider, mediaPro
 import { createRateLimiter, fetchShotMedia } from "../../engine/src/documentary-media-fetch.mjs";
 import { bankTrusted, otherEventOf, recordTrusted } from "../../engine/src/topic-banks.mjs";
 import { chooseByWords, judgePicture } from "../critic.mjs";
-import { namedQueries, subjectOf } from "../../engine/src/picture-ladder.mjs";
+import { filmThing as thingOfFilm, namedQueries, subjectOf } from "../../engine/src/picture-ladder.mjs";
 import { archiveKeys } from "../../engine/src/open-archives.mjs";
 import { REPEAT_RULE, heldFrom, heldStrong } from "../../engine/src/footage-variety.mjs";
 import { mainTerms } from "../../engine/src/archive-guard.mjs";
@@ -125,6 +125,15 @@ export const OFF_WORLD_LIMIT = 0;
 export function historicEra(era) {
   const years = [...String(era ?? "").matchAll(/\b(1[5-9]\d\d)s?\b/g)].map((m) => Number(m[1]));
   return years.length > 0 && Math.max(...years) < 2000;
+}
+
+/**
+ * Whether words tell of the past without a year ("in the nineteenth century", "two thousand years", "ancient", "the 1800s"):
+ * the self-test film (18 Dec, run 50334643934) had no year, so 16 of 18 shots never asked an archive and found only stock. Pure.
+ * @param {string} text
+ */
+export function pastWords(text) {
+  return /\b(?:ancient|medieval|antiquity|centur(?:y|ies) ago|(?:\d{1,2}(?:st|nd|rd|th)|first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|eleventh|twelfth|\w+teenth|twentieth) century|(?:hundreds|thousands) of years|\w+ (?:hundred|thousand) years|1[5-9]\d0s|(?:in|by|from) 1[5-9]\d\d)\b/i.test(String(text ?? ""));
 }
 
 /** The beat a shot sits in (largest time overlap), or null. @param {Beat[]} beats @param {number} start @param {number} end */
@@ -695,6 +704,9 @@ export function shotSearches(s, world, historic) {
     }
     for (const q of qs.slice(Math.min(8, s.nameCount || 8))) out.push({ query: q, kind: "video", group: "stock" });
     if (qs[0]) out.push({ query: qs[0], kind: "image", group: "stock" });
+    // The shot's own first mood ("keeper cleaning lens lighthouse") asks the archives too: they hold the keepers, not only the names.
+    const mood = qs[Math.min(8, s.nameCount || 8)];
+    if (mood) out.push({ query: mood, kind: "image", group: "archives" });
   } else {
     for (const q of qs) {
       out.push({ query: q, kind: "video", group: "stock" });
@@ -704,6 +716,8 @@ export function shotSearches(s, world, historic) {
       }
     }
     if (qs[0]) out.push({ query: qs[0], kind: "image", group: "stock" });
+    // Archives hold today's towers and dams too (Wikimedia, Library of Congress): every shot asks them once.
+    if (qs[0] && !historic) out.push({ query: qs[0], kind: "image", group: "archives" });
   }
   return out;
 }
@@ -1185,7 +1199,9 @@ export async function rerankRun(o) {
   }
   const pool = worldQueries(world, topicWords);
   /** @type {Map<any, boolean>} */
-  const historicOf = new Map(shots.map((/** @type {any} */ s) => [s, historicEra(beatAt(beats, s.start, s.end)?.era || world.era)]));
+  // A film whose words tell of the past is a history film in every shot: its archives are asked, not only stock.
+  const filmPast = pastWords(shots.map((/** @type {any} */ s) => `${s.sentence || s.heard || ""}`).join(" "));
+  const historicOf = new Map(shots.map((/** @type {any} */ s) => [s, historicEra(beatAt(beats, s.start, s.end)?.era || world.era) || filmPast]));
   /** @type {Map<any, any[]>} */
   const candidatesOf = new Map();
   /** @param {any} s */
@@ -1198,7 +1214,8 @@ export async function rerankRun(o) {
       // A named shot: the real archives first (video, then stills) on the names; stock only for the brain's mood queries,
       // and for the names too when the archives hold fewer than three relevant records.
       const names = qs.slice(0, Math.min(8, s.nameCount || 8));
-      const arch = (await runSearchBudget(names.flatMap((q) => [() => search(q, "video", archives), () => search(q, "image", archives)]), searchBudget)).results.flat();
+      const firstMood = qs[Math.min(8, s.nameCount || 8)];
+      const arch = (await runSearchBudget([...names.flatMap((q) => [() => search(q, "video", archives), () => search(q, "image", archives)]), ...(firstMood ? [() => search(firstMood, "image", archives)] : [])], searchBudget)).results.flat();
       const relevant = arch.filter((c) => c && aboutNames(c, s.names ?? []));
       // A broadcaster's footage carries the station's logo and is refused later (logoSource): count only
       // logo-free records when deciding whether the archives already hold enough to skip stock name searches,
@@ -1361,7 +1378,7 @@ export async function rerankRun(o) {
   const offWinners = {};
   const plan = shots.map((/** @type {any} */ s) => {
     const beat = beatAt(beats, s.start, s.end);
-    const historic = historicEra(beat?.era || world.era);
+    const historic = historicOf.get(s) ?? historicEra(beat?.era || world.era);
     const refused = /** @type {Record<string, number>} */ ({});
     /** @type {any[]} */
     const lastResort = [];
@@ -1427,7 +1444,10 @@ export async function rerankRun(o) {
   if (String(env.ZUPONA_LOCAL_EYES ?? "on").toLowerCase() !== "off" && eyesSeconds < 90) log(`Local eyes skipped: ${Math.max(0, eyesSeconds)} s left before the step's end; OpenCLIP's on-topic order stands.`);
   else if (String(env.ZUPONA_LOCAL_EYES ?? "on").toLowerCase() !== "off") {
     const tEyes = Date.now();
-    const filmThing = eyeKind(subjectOf(String(o.topic ?? beatsFile.topic ?? ""), words.map((x) => x.text).join(" "))).split(" ").pop() ?? "";
+    const said = words.map((x) => x.text).join(" ");
+    const topicSubject = subjectOf(String(o.topic ?? beatsFile.topic ?? ""), said);
+    // The kind the film's words come back to ("lighthouse"), not the subject's last word ("later", "alexandria").
+    const filmThing = thingOfFilm(topicSubject, said) || (eyeKind(topicSubject).split(" ").pop() ?? "");
     const subjectOfShot = (/** @type {any} */ s) => {
       const beat = beatAt(beats, s.start, s.end);
       const visual = String(beat?.visual ?? "").trim() || "";
