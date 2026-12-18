@@ -9,3 +9,22 @@ test("a report figure is not given a film-stock look; a dated photograph still i
   assert.notEqual(photo.era, "graphics");
   assert.ok(photo.year === 1981);
 });
+
+test("W4: every graded picture, whatever its era or source, ends with the same vignette and grain", async () => {
+  const { lookForShot, FINISH } = await import("./look.mjs");
+  const shots = [
+    { type: "clip", still: true, year: 1925, sourceTitle: "Old print" }, // sepia
+    { type: "clip", still: true, year: 1975 }, // faded
+    { type: "clip", year: 2020, sourceTitle: "Stock footage" }, // modern
+    { type: "clip", sourceTitle: "undated" }, // house
+  ];
+  for (const look of ["documentary", "forensic", "steel", "cinematic"]) {
+    for (const v of shots) {
+      const r = lookForShot(v, look);
+      assert.ok(r.filter.endsWith(FINISH), `${look}/${r.era}: ${r.filter}`);
+      assert.equal((r.filter.match(/vignette=/g) ?? []).length, 1, "one vignette, never two");
+      assert.equal((r.filter.match(/noise=/g) ?? []).length, 1, "one grain, never two");
+    }
+  }
+  assert.equal(lookForShot({ type: "card" }, "documentary").filter, "", "our own graphics stay clean");
+});

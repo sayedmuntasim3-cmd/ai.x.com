@@ -47,6 +47,10 @@ on:
         description: "A re-make: the parts that were rendered again (the same list as parts_only)"
         type: string
         default: ""
+      reuse_ticket:
+        description: "A re-make: the ticket of the previous film's URL (kept out of job outputs, which drop masked values)"
+        type: string
+        default: ""
     outputs:
       artifact:
         description: "The artifact holding out/film.mp4, its report and captions"
@@ -184,6 +188,7 @@ jobs:
       PARTS: ${{ inputs.parts }}
       REUSE_URL: ${{ inputs.reuse_url }}
       REUSE_CHANGED: ${{ inputs.reuse_changed }}
+      REUSE_TICKET: ${{ inputs.reuse_ticket }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -222,14 +227,18 @@ jobs:
           # picture is the old film's own frames (parts meet on shot boundaries, so a cut is exact)
           # and the sound is the old mix, whose shot lengths did not change. The release gate then
           # measures this new file exactly as it measures a first cut.
-          echo "::add-mask::$REUSE_URL"
+          [ -n "$REUSE_TICKET" ] && echo "::add-mask::$REUSE_TICKET"
+          url="$REUSE_URL"; [ -n "$REUSE_TICKET" ] && url="$url?ticket=$REUSE_TICKET"
+          echo "::add-mask::$url"
           mkdir -p out
-          curl -fsSL "$REUSE_URL" -o old.mp4
+          curl -fsSL "$url" -o old.mp4
           node render/edit-pack.mjs --join --pack run/render-pack.json --old old.mp4 --parts parts --changed "$REUSE_CHANGED" --out out/film.mp4
           ls -l out/film.mp4
       - name: Join the parts and mix the sound once
         if: inputs.reuse_url == ''
         run: |
+          # A re-make that lost the old film's address would deliver its changed parts alone as the whole film: stop instead.
+          [ -z "$REUSE_CHANGED" ] || { echo "::error::A re-make (parts $REUSE_CHANGED) has no old film to join with; refusing to deliver a partial film."; exit 1; }
           [[ "$ARGS" =~ ^[A-Za-z0-9_./=:,\ -]+$ ]] || { echo "::error::Bad render arguments."; exit 1; }
           list=$(for i in $(seq 1 "$PARTS"); do if [ -f "parts/part-$i.mp4" ]; then printf 'parts/part-%s.mp4,' "$i"; fi; done)
           for f in ${list//,/ }; do [ -s "$f" ] || { echo "::error::$f is missing."; exit 1; }; done

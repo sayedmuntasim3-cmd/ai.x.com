@@ -34,7 +34,7 @@ const UNDER_SPEECH_GAIN = 0.55;
 /** Where each designed sound sits between the speakers (left, right gains): placed, never all in the centre. */
 const SFX_PAN = { "AUTO-WHOOSH": [0.9, 0.66], "AUTO-CLICK": [0.62, 0.9], "AUTO-GLITCH": [0.5, 0.92], "AUTO-IMPACT": [0.8, 0.8], "AUTO-BOOM": [1, 1], "AUTO-RISER": [0.78, 0.78], "AUTO-RUMBLE": [1, 1], "AUTO-CREAK": [0.7, 0.9] };
 import { DYNAMICS, biggestReveal, dropWindows, dynamicGainExpression, swellWindows, withDrops } from "./dynamics.mjs";
-import { MASTER, PAUSES, curtainWindows, deepestDuckDb, gainPlan, linearLoudnorm, mergeWindows, musicGainExpression, parseLoudnorm, quietExpression, scoreReport, speechFromSilences, voiceWindows } from "./mix.mjs";
+import { MASTER, PAUSES, sidechainOptions, curtainWindows, deepestDuckDb, gainPlan, linearLoudnorm, mergeWindows, musicGainExpression, parseLoudnorm, quietExpression, scoreReport, speechFromSilences, voiceWindows } from "./mix.mjs";
 import { critique, designedMoments, measureFilm, measurePicture } from "./critic.mjs";
 import { measureAgents } from "./film-agents.mjs";
 import { holdOverCards, measureTaste, prepareStill } from "./picture-taste.mjs";
@@ -46,7 +46,7 @@ import { createWriteStream, existsSync, mkdirSync, readdirSync, readFileSync, re
 import { cpus } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { measureClarity } from "./sound-clarity.mjs";
-import { SOUND_STORY, actGainExpression, soundGate, soundLine, soundScore, soundStory } from "../engine/src/sound-score.mjs";
+import { SOUND_STORY, actGainExpression, voiceRideExpression, compensateActs, fillActBeds, filmActs, soundGate, soundLine, soundScore, soundStory } from "../engine/src/sound-score.mjs";
 import { fileURLToPath } from "node:url";
 import { lookFor } from "../engine/src/formats.mjs";
 import { coverVoice } from "../engine/src/voice-cover.mjs";
@@ -68,6 +68,7 @@ import { designFill, capMechanisms, drawingSubject } from "./design-fill.mjs";
 import { landNumbers } from "../engine/src/sync-snap.mjs";
 import { holdingCurve, holdingVerdict, renderedAttention, timelineHoldEvents } from "../engine/src/retention-proxy.mjs";
 import { wholeCardText, shortenCards, backdropCards } from "../engine/src/card-text.mjs";
+import { capCardWords, breakCardRuns } from "./card-laws.mjs";
 import { splitLongShots, beatSplit, holdPictureOverCards } from "../engine/src/split-shots.mjs";
 import { bestWindow, probeClipWindow, safeClipWindow } from "./clip-probe.mjs";
 import { clipsLine, footageUse, shotLook } from "../engine/src/footage-variety.mjs";
@@ -814,6 +815,10 @@ export async function guardTimeline(t, o) {
   await applyLoopReminders(t, o, log);
   // Phase 4: every number on screen lands on the word that says it, after every pass above has added or moved its graphics.
   /** @type {any} */ (sum).numbersLanded = applyLandNumbers(t, log);
+  // W3 (BOSS 11): after every pass that adds a card (hook floor, loop reminders, the holding plan), the film laws for cards are applied to the plan
+  // itself: a card of at most 7 words, never the same template twice in a row, never more than 2 designed cards back to back.
+  { const cw = capCardWords(t.video); if (cw.shortened.length) log(`Card laws: ${cw.shortened.length} card(s) over 7 words cut to their strongest run (${cw.shortened.slice(0, 3).map((x) => x.id).join(", ")}).`); /** @type {any} */ (sum).cardsCapped = cw.shortened.length;
+    const br = breakCardRuns(t.video); if (br.held.length) log(`Card laws: ${br.held.length} card(s) in a run now hold the picture beside them (${br.held.slice(0, 4).map((h) => `${h.id}<-${h.from}`).join(", ")}).`); /** @type {any} */ (sum).cardRunsBroken = br.held.length; }
   const cards = plainCardShare(t.video);
   /** @type {any} */ (sum).plainCards = cards;
   if (cards.share > 0.15) t.notes?.push?.(`CARD SHARE ${Math.round(cards.share * 100)}% of shots are plain text cards (limit 15%): ${cards.plain} of ${cards.total}.`);
@@ -1589,7 +1594,16 @@ export async function renderFilm(o) {
   // 3. Music: each cue looped to its segment, faded in and out, silence between cues.
   /** @type {string | null} */
   let musicFile = null;
-  const cues = (t.music ?? []).filter((m) => o.music?.[m.cue]);
+  // W2 (B11): music in every act. A cue the script names but no file backs, or one cue for the whole film, left acts bare
+  // (3 of 4 once); each thin act now gets a loaded cue, a different one from the act before when the folder has more than one.
+  const loadedCues = Object.keys(o.music ?? {}).filter((id) => o.music?.[id]);
+  const beforeFill = (t.music ?? []).filter((m) => o.music?.[m.cue]);
+  // Only real acts (20 s+): a short film's explicit silences (a black, a drop-out) stay silences. The timeline keeps the script's own cues.
+  const longActs = filmActs(t).map((a) => (a.end - a.start >= 20 ? a : { ...a, end: a.start }));
+  const filled = fillActBeds(t.music ?? [], longActs, loadedCues);
+  const filledChanged = loadedCues.length > 0 && JSON.stringify(filled) !== JSON.stringify(beforeFill);
+  if (filledChanged) warnings.push(`Music bed filled into the acts that had none (${filled.length} segment(s), ${new Set(filled.map((m) => m.cue)).size} cue(s)).`);
+  const cues = filledChanged ? filled : beforeFill;
   for (const m of t.music ?? []) if (!o.music?.[m.cue]) warnings.push(`${m.cue}: no music file, ${(m.end - m.start).toFixed(0)} s from ${m.start.toFixed(1)} s play without music.`);
   if (cues.length) {
     const musicFiles = [];
@@ -1633,7 +1647,7 @@ export async function renderFilm(o) {
   // C2: the story's four acts, the held breath before the collapse and the hit inside it. A collapse the edit gave
   // no impact gets one here (the synth library already has it), so the strongest moment is never a silent one.
   const storyWords = t.captions.flatMap((c) => (c.words ?? []).map((w) => ({ start: Number(w.start), end: Number(w.end), text: String(w.text ?? "") })));
-  const story = soundStory({ durationSeconds: t.durationSeconds, video: t.video, sfx: t.sfx, music: t.music, moments: t.moments?.strongest ? [t.moments.strongest] : [], words: storyWords });
+  const story = soundStory({ durationSeconds: t.durationSeconds, video: t.video, sfx: t.sfx, music: filledChanged ? filled : t.music, moments: t.moments?.strongest ? [t.moments.strongest] : [], words: storyWords });
   if (story.impactAt !== null && !story.impact) {
     const shot = t.video.find((v) => story.impactAt >= v.start && story.impactAt < v.end) ?? t.video[t.video.length - 1];
     t.sfx = [...(t.sfx ?? []), { token: "AUTO-IMPACT", kind: "fx", scene: shot?.scene ?? "SC0001", start: story.impactAt, end: Math.min(t.durationSeconds, story.impactAt + 1.1) }];
@@ -1746,7 +1760,7 @@ export async function renderFilm(o) {
   // Music dynamics (render/dynamics.mjs): a swell at each chapter card, and near-silence before the biggest reveal.
   const reveal = biggestReveal(sounds, t.video);
   const swells = swellWindows(t.video, voiceWins);
-  const moodPlan = withDrops(duckPlan, dropWindows(reveal));
+  const moodPlan = withDrops(compensateActs(duckPlan, story.acts), dropWindows(reveal));
   if (reveal) warnings.push(`Music drops to near-silence for ${DYNAMICS.dropSeconds} s before the biggest reveal (${reveal.why}) at ${reveal.at.toFixed(1)} s; ${swells.length} chapter swell(s).`);
   // Does the score follow the cut? A chapter's turn is marked by a new cue or a riser; where neither is,
   // the music is not following the story there, and the report says so.
@@ -1755,14 +1769,14 @@ export async function renderFilm(o) {
   const parts = [];
   const layers = [];
   if (musicIn > 0) {
-    parts.push(`[0:a]aformat=channel_layouts=stereo,asplit=${sfxIn > 0 ? 3 : 2}[voice][key]${sfxIn > 0 ? "[key2]" : ""}`);
+    parts.push(`[0:a]aformat=channel_layouts=stereo,asplit=${sfxIn > 0 ? 3 : 2}[voice0][key]${sfxIn > 0 ? "[key2]" : ""}`, `[voice0]volume='${voiceRideExpression(story.acts)}':eval=frame[voice]`);
     // C2: the bed changes with the act — calm under the voice, tension forward, a lift at the collapse, aftermath down.
     parts.push(`[${musicIn}:a]aformat=channel_layouts=stereo,volume='${dynamicGainExpression(moodPlan, swells)}*${actGainExpression(story.acts)}':eval=frame[bed]`);
-    parts.push(`[bed][key]sidechaincompress=threshold=0.03:ratio=12:attack=8:release=320:makeup=1[ducked]`);
+    parts.push(`[bed][key]sidechaincompress=${sidechainOptions("bed")}[ducked]`);
     layers.push("[voice]", "[ducked]");
   } else { parts.push(`[0:a]aformat=channel_layouts=stereo${sfxIn > 0 ? ",asplit=2[voice][key2]" : "[voice]"}`); layers.push("[voice]"); }
   // W12: an effect that starts in a pause and rings on into speech (a rumble's tail) is eased under the voice, the same sidechain the music has, gentler (6:1).
-  if (sfxIn > 0) { parts.push(`[${sfxIn}:a]aformat=channel_layouts=stereo[fx0]`, `[fx0][key2]sidechaincompress=threshold=0.03:ratio=6:attack=5:release=250:makeup=1[fx]`); layers.push("[fx]"); }
+  if (sfxIn > 0) { parts.push(`[${sfxIn}:a]aformat=channel_layouts=stereo[fx0]`, `[fx0][key2]sidechaincompress=${sidechainOptions("fx")}[fx]`); layers.push("[fx]"); }
   parts.push(`${layers.join("")}amix=inputs=${layers.length}:normalize=0[a0]`);
   // Loudness normalisation needs sound and at least 3 s; on pure digital silence it yields NaN and the encoder stops.
   const anySound = pieces.some((p) => p.file) || extra.length > 0;
@@ -1874,7 +1888,11 @@ export async function renderFilm(o) {
   /** @type {Awaited<ReturnType<typeof measureClarity>> | null} */
   let clarity = null;
   if (soundtrack && spoken.length) {
-    try { clarity = await measureClarity({ voice: narrationFile, soundtrack, words: spoken, duration: t.durationSeconds, ffmpeg, sfxCount: sounds.filter((e) => e.kind !== "bed").length, musicPlayed: musicFile !== null }); } catch (error) { warnings.push(`Voice clarity could not be measured (${error instanceof Error ? error.message.slice(0, 120) : error}).`); }
+    try {
+      // The voice as the listener hears it (with the story's ride), so the ride is not counted as music in the bed.
+      const ridden = join(o.workDir, "narration-ridden.wav");
+      await run(ffmpeg, ["-v", "error", "-y", "-i", narrationFile, "-af", `volume='${voiceRideExpression(story.acts)}':eval=frame`, "-c:a", "pcm_s16le", ridden]);
+      clarity = await measureClarity({ voice: ridden, soundtrack, words: spoken, duration: t.durationSeconds, ffmpeg, sfxCount: sounds.filter((e) => e.kind !== "bed").length, musicPlayed: musicFile !== null }); } catch (error) { warnings.push(`Voice clarity could not be measured (${error instanceof Error ? error.message.slice(0, 120) : error}).`); }
   }
   const soundCard = soundScore({
     ...(clarity ? { clarity } : {}),

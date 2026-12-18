@@ -7,6 +7,8 @@
  * lines YouTube's description carries (CC BY needs them; public domain and CC0 still say where they came from).
  */
 
+import { checkLicense } from "./license-check.mjs";
+
 export const CREDITS = Object.freeze({ descriptionBudget: 2200, maxLine: 200 });
 
 /** @param {string} url */
@@ -44,6 +46,27 @@ export function pictureSources(licences) {
 /** Pictures on screen that an owner's AI illustration made (their ids or urls carry "owner-ai-"). @param {any[]} video timeline.video */
 export function aiPictures(video) {
   return (video ?? []).filter((v) => v && (v.ai === true || v.aiGenerated === true || /owner-ai-/.test(`${v.id ?? ""} ${v.url ?? ""} ${v.sourcePageUrl ?? ""}`))).length;
+}
+
+/**
+ * Every picture's licence judged by the film's own licence check (license-check.mjs): safe, safe with credit, or flagged
+ * (unknown, non-commercial, all rights reserved). One row per distinct source page, so the owner sees what to replace.
+ * @param {{ url?: string, sourcePageUrl?: string | null, licence?: string | null }[]} licences film.report.json `licences`
+ */
+export function licenceSafety(licences) {
+  /** @type {Map<string, { page: string, licence: string, problems: string[] }>} */
+  const flagged = new Map();
+  let safe = 0;
+  let credit = 0;
+  const list = licences ?? [];
+  for (const l of list) {
+    const r = checkLicense({ license: String(l?.licence ?? "") });
+    if (r.safe) { safe++; if (r.needsAttribution) credit++; continue; }
+    const page = String(l?.sourcePageUrl ?? l?.url ?? "?");
+    if (!flagged.has(page)) flagged.set(page, { page, licence: String(l?.licence ?? "").trim() || "none on record", problems: r.problems });
+  }
+  const unsafe = [...flagged.values()];
+  return { total: list.length, safe, needsCredit: credit, unsafe, ok: unsafe.length === 0 };
 }
 
 /**
@@ -91,15 +114,18 @@ export function finishCredits(o) {
   const musicLines = o.musicAttribution(o.music ?? []);
   const ai = aiPictures(o.timeline?.video ?? []);
   const cues = (o.report?.musicCues?.played ?? 0);
+  const lic = licenceSafety(o.report?.licences ?? []);
   const checks = [
     { code: "pictures-licensed", ok: pictures.unlicensed.length === 0, detail: pictures.unlicensed.length ? `${pictures.unlicensed.length} picture(s) with no licence or source page` : `${pictures.sources.length} pictures, each with source page and licence` },
+    { code: "licences-safe", ok: lic.ok, detail: lic.ok ? `${lic.safe} of ${lic.total} pictures under a safe licence (${lic.needsCredit} need a credit, all credited)` : `${lic.unsafe.length} source(s) with an unknown or unsafe licence: ${lic.unsafe.slice(0, 3).map((u) => `${u.licence} ${u.page}`).join("; ")}` },
     { code: "music-credited", ok: cues === 0 || musicLines.length > 0, detail: cues === 0 ? "no music played" : musicLines.length ? `${musicLines.length} track credit(s) for ${cues} cue(s) played` : `${cues} music cue(s) played but no track credit is on record` },
     { code: "ai-disclosure", ok: true, detail: ai ? `${ai} AI illustration shot(s): "Altered or synthetic content" must be Yes` : "no AI illustration on screen" },
   ];
   return {
-    pictures, musicLines, aiIllustrations: ai, checks,
+    pictures, musicLines, aiIllustrations: ai, checks, licence: lic,
+    safety: lic.unsafe.map((u) => ({ severity: "warn", code: "licence-unsafe", detail: `${u.licence}: ${u.page}` })),
     block: creditsBlock(pictures, musicLines),
-    creditsText: ["Pictures", ...pictures.sources.map((s) => `${s.title} | ${s.licence} | ${s.url}`), ...(pictures.unlicensed.length ? ["", "NO LICENCE ON RECORD:", ...pictures.unlicensed] : []), "", "Music", ...(musicLines.length ? musicLines : ["none on record"]), ""].join("\n"),
+    creditsText: ["Pictures", ...pictures.sources.map((s) => `${s.title} | ${s.licence} | ${s.url}`), ...(pictures.unlicensed.length ? ["", "NO LICENCE ON RECORD:", ...pictures.unlicensed] : []), ...(lic.unsafe.length ? ["", "UNSAFE OR UNKNOWN LICENCE (replace before upload):", ...lic.unsafe.map((u) => `${u.licence} | ${u.page}`)] : []), "", "Music", ...(musicLines.length ? musicLines : ["none on record"]), ""].join("\n"),
     aiNote: ai ? `${ai} AI illustration shot(s): set "Altered or synthetic content" to Yes in YouTube Studio` : "",
   };
 }

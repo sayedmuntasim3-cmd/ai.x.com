@@ -15,6 +15,8 @@ import { basename, join } from "node:path";
 import { parseArgs } from "node:util";
 import { promisify } from "node:util";
 import { jpegSize } from "./asset-rank/size-probe.mjs";
+import { measureThumb } from "../tools/research/thumb-drift.mjs";
+import { THUMBNAIL_STYLE } from "./thumbnails.mjs";
 import { filmTopic, frameThumbnails, rankShots, shotOnTopic, topicSeed, voiceThumbnails } from "./voice-thumbnails.mjs";
 
 const exec = promisify(execFile);
@@ -42,13 +44,20 @@ export function chooseBest(list) {
   // A concrete stake ("114 DEAD") beats a bare question ("WHY?"): the 11 Dec Hyatt film chose "WHY?" for its big letters.
   // The last-resort words since 15 Dec (thumbnail-style.json hero.lastResortWords) count as bare questions too.
   const stake = (/** @type {any} */ t) => (/\d/.test(String(t.words ?? "")) ? 40 : 0) - (/^(WHY|HOW)\?$|^THE CAUSE$|^BUT WHY\?$|^WHAT FAILED\?$|^WHY IT FAILED\?$/i.test(String(t.words ?? "").trim()) ? 60 : 0);
-  const score = (/** @type {any} */ t) => (t.source === "hero" ? 1000 : t.source === "film-frame" ? 100 : 0) + (Number(t.subjectPct) || 0) + Math.min(Number(t.capHeightPct) || 0, 18) + stake(t) + Math.min(Number(t.sourcePx) || 0, 2560) / 100;
+  // A true archive picture of the subject counts like a film frame (it was 0: a frame of a text card beat a real photo);
+  // the measured subject box (thumb-drift measureThumb) stands in where the hero step measured none.
+  const score = (/** @type {any} */ t) => (t.source === "hero" ? 1000 : t.source === "film-frame" || t.source === "archive-picture" ? 100 : 0) + (Number(t.subjectPct) || Number(t.measured?.subjectPct) || 0) + Math.min(Number(t.capHeightPct) || 0, 18) + stake(t) + Math.min(Number(t.sourcePx) || 0, 2560) / 100;
   const best = [...list].sort((a, b) => score(b) - score(a) || a.id.localeCompare(b.id))[0];
-  const bits = [best.source === "hero" ? "a real picture of the subject" : best.source === "film-frame" ? "the film's own strongest frame" : "a plain film frame"];
+  const bits = [best.source === "hero" ? "a real picture of the subject" : best.source === "film-frame" ? "the film's own strongest frame" : best.source === "archive-picture" ? "words on an archive picture" : "a plain film frame"];
   if (best.subjectPct) bits.push(`subject ${best.subjectPct}% of the frame`);
   if (best.capHeightPct) bits.push(`letters ${best.capHeightPct}% tall`);
   if (best.words) bits.push(`words "${best.words}"`);
   return { id: best.id, reason: `${best.id} chosen: ${bits.join(", ")}; ${list.length} compared` };
+}
+
+/** The film's real length (a re-make or a short join can be shorter than its timeline). @param {string} film */
+async function filmSeconds(film, ffprobe = "ffprobe") {
+  try { const { stdout } = await exec(ffprobe, ["-v", "error", "-show_entries", "format=duration", "-of", "default=nw=1:nk=1", film]); const s = Number(String(stdout).trim()); return Number.isFinite(s) && s > 0 ? s : null; } catch { return null; }
 }
 
 /** @param {string} film @param {number} at @param {string} file */
@@ -95,36 +104,59 @@ export async function guaranteeThumbnails(o) {
       Object.assign(r, await frameThumbnails({ film: o.film, timeline: o.timeline, run: o.run, out: tmp, font: o.font, ffmpeg, log, pictures }).catch(() => ({ thumbnails: [] })));
     }
     const usedFrames = new Set(kept.map((t) => String(t.frameFrom ?? "")).filter(Boolean));
+    /** @type {{ k: string, t: any }[]} */
+    const dupes = [];
     for (const k of [...missing]) {
       const t = r.thumbnails.find((/** @type {any} */ x) => x.id === `TH-${k}`);
       // One picture is never two variants: a frame another thumbnail already wears goes to the plain-frame pass below.
-      if (t && usedFrames.has(String(t.frameFrom))) continue;
+      if (t && usedFrames.has(String(t.frameFrom))) { if (!dupes.some((d) => d.k === k)) dupes.push({ k, t }); continue; }
       if (t) usedFrames.add(String(t.frameFrom));
       const from = join(tmp, `thumb-${k}.jpg`);
       if (t && existsSync(from) && isThumbFile(from)) { copyFileSync(from, join(o.out, `thumb-${k}.jpg`)); const pic = String(t.frameFrom ?? "").startsWith("picture:") ? pictures.find((/** @type {any} */ p) => String(t.frameFrom).slice(8) === String(p.title || basename(p.file)).slice(0, 80)) : null;
-        fills.push({ id: `TH-${k}`, file: `thumb-${k}.jpg`, words: t.words, source: pic ? "archive-picture" : "film-frame", frameFrom: t.frameFrom, onTopicChecked: pic ? true : !unchecked, credit: pic ? { title: pic.title, page: pic.page, license: pic.license, creator: pic.creator } : undefined }); missing.splice(missing.indexOf(k), 1); }
+        fills.push({ id: `TH-${k}`, file: `thumb-${k}.jpg`, words: t.words, capHeightPct: t.capHeightPct, source: pic ? "archive-picture" : "film-frame", frameFrom: t.frameFrom, onTopicChecked: pic ? true : !unchecked, credit: pic ? { title: pic.title, page: pic.page, license: pic.license, creator: pic.creator } : undefined }); missing.splice(missing.indexOf(k), 1); }
+    }
+    // 18 Dec self-test: two good pictures for three variants, so the third went to a plain frame with NO words (cap 3).
+    // The same picture with different words is still a real words test (frameThumbnails reuses a frame for exactly this);
+    // it is used only when no other picture is left, and only when its words differ from every variant's.
+    for (const { k, t } of dupes) {
+      if (!missing.includes(k)) continue;
+      const words = String(t.words ?? "").trim();
+      if (!words || [...kept, ...fills].some((x) => String(x.words ?? "").trim().toUpperCase() === words.toUpperCase())) continue;
+      const from = join(tmp, `thumb-${k}.jpg`);
+      if (!existsSync(from) || !isThumbFile(from)) continue;
+      copyFileSync(from, join(o.out, `thumb-${k}.jpg`));
+      const pic = String(t.frameFrom ?? "").startsWith("picture:") ? pictures.find((/** @type {any} */ p) => String(t.frameFrom).slice(8) === String(p.title || basename(p.file)).slice(0, 80)) : null;
+      fills.push({ id: `TH-${k}`, file: `thumb-${k}.jpg`, words, capHeightPct: t.capHeightPct, source: pic ? "archive-picture" : "film-frame", frameFrom: t.frameFrom, sameImageAs: [...kept, ...fills].find((x) => String(x.frameFrom) === String(t.frameFrom))?.id, onTopicChecked: pic ? true : !unchecked, credit: pic ? { title: pic.title, page: pic.page, license: pic.license, creator: pic.creator } : undefined });
+      missing.splice(missing.indexOf(k), 1);
+      log(`thumbnail TH-${k}: same picture as another variant, new words "${words}" (no other picture left)`);
     }
   }
   if (missing.length) {
     // Last resort: a plain frame (no words) so the owner is never left with zero.
     const timeline = typeof o.timeline === "string" ? readJson(o.timeline) : o.timeline;
-    const dur = Number(timeline?.durationSeconds) || 60;
+    // ffmpeg asked for a frame past the film's end writes nothing and still exits 0 (the owner's 18 Dec re-make: a
+    // 607 s timeline over a shorter file, 0 of 3 thumbnails): every time is kept inside the file as it really is.
+    const real = await filmSeconds(o.film, ffmpeg.replace(/ffmpeg$/, "ffprobe"));
+    const dur = Math.min(Number(timeline?.durationSeconds) || real || 60, real ?? Infinity);
     // The strongest on-topic shots first, one per scene; evenly spaced times only when the film has none.
-    const spots = rankShots(timeline?.video ?? [], { total: dur }).filter(({ shot }) => onTopic(shot)).map(({ shot }) => (Number(shot.start) + Number(shot.end)) / 2);
+    const spots = rankShots(timeline?.video ?? [], { total: dur }).filter(({ shot }) => onTopic(shot)).map(({ shot }) => (Number(shot.start) + Number(shot.end)) / 2).filter((t) => t < dur - 0.5);
     for (const k of [...missing]) {
       const file = join(o.out, `thumb-${k}.jpg`);
       const spot = spots.shift();
       const at = spot ?? dur * (0.25 + 0.25 * IDS.indexOf(k));
       try { await plainFrame(o.film, at, file, ffmpeg); } catch (e) { log(`plain frame at ${at.toFixed(0)} s failed: ${String(/** @type {any} */ (e)?.stderr ?? /** @type {any} */ (e)?.message ?? e).split("\n").slice(-2).join(" ").slice(0, 200)}`); continue; }
       // Never zero beats never wrong, but a frame whose record does not name the event is said to be unchecked.
+      if (!existsSync(file)) log(`plain frame at ${at.toFixed(0)} s: ffmpeg wrote nothing (the film is ${dur.toFixed(0)} s)`);
       if (isThumbFile(file)) { fills.push({ id: `TH-${k}`, file: `thumb-${k}.jpg`, words: "", source: "plain-frame", frameFrom: `${at.toFixed(0)} s`, onTopicChecked: spot !== undefined || !seed }); missing.splice(missing.indexOf(k), 1); }
     }
   }
   const thumbnails = [...kept, ...fills].sort((a, b) => a.id.localeCompare(b.id)).map((t) => ({ id: t.id, file: t.file, words: t.words ?? "", source: t.source, onTopicChecked: t.onTopicChecked, subjectPct: t.subjectPct, capHeightPct: t.capHeightPct, sourcePx: t.sourcePx, frameFrom: t.frameFrom, credit: t.credit }));
+  // Measured the way the niche's top thumbnails were (tools/research/thumb-drift.mjs): the scorecard reads these.
+  for (const t of thumbnails) { const m = await measureThumb(join(o.out, t.file), ffmpeg).catch(() => null); if (m) /** @type {any} */ (t).measured = m; }
   const best = chooseBest(thumbnails);
   const marked = thumbnails.map((t) => ({ ...t, chosen: best?.id === t.id }));
   const note = `${marked.length} of 3 thumbnails delivered (1280x720)${fills.length ? `; ${fills.length} filled from the film's own frames` : ""}${best ? `; ${best.reason}` : ""}`;
-  const record = { ...prior, at: new Date().toISOString(), note, thumbnails: marked, chosen: best, missing: missing.map((k) => `TH-${k}`) };
+  const record = { ...prior, at: new Date().toISOString(), note, thumbnails: marked, chosen: best, missing: missing.map((k) => `TH-${k}`), baseline: /** @type {any} */ (THUMBNAIL_STYLE).topBaseline ?? null };
   writeFileSync(join(o.out, "thumbnails.json"), JSON.stringify(record, null, 1));
   if (best) copyFileSync(join(o.out, `thumb-${best.id.slice(3)}.jpg`), join(o.out, "thumb-chosen.jpg"));
   for (const dir of [o.out, o.run].filter(Boolean)) annotateKit(/** @type {string} */ (dir), best, marked);

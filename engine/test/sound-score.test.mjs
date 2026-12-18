@@ -113,7 +113,7 @@ test("C2: the story card asks for four beds, a 1.2-2.2 s held breath with a hit,
   assert.equal(quiet.impactAt, null);
   assert.ok(quiet.problems.some((p) => /no collapse moment/.test(p)));
   assert.match(actGainExpression([{ id: "tension", start: 0, end: 10 }]), /^1(\*|$)/);
-  assert.match(actGainExpression([{ id: "impact", start: 0, end: 10 }]), /0\.18/);
+  assert.match(actGainExpression([{ id: "impact", start: 0, end: 10 }]), /1\.2/);
 });
 
 test("C2: a story part joins the card and the release; an act problem stops the film", () => {
