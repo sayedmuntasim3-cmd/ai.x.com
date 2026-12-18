@@ -1,6 +1,6 @@
 /**
  * The hero thumbnail (BIG-7 PART 2, 5 Dec 2026): ONE true, sharp, dramatic picture fills the frame, its subject
- * box >= 50 % of it; 2-4 huge words sit on the subject's EMPTY side on the navy plate, never over the subject;
+ * box >= 40 % of it (50 % until 18 Dec); 2-4 huge words sit on the subject's EMPTY side on the navy plate, never over the subject;
  * one orange ring on the failure the picture itself shows. No edge-detect drawing, ever.
  *
  * What the top thumbnails of the niche share (docs/research/THUMBNAIL-STYLE.md section 7, 30 outliers looked at):
@@ -96,7 +96,7 @@ export function emptySides(subject, W, H, pad = 24) {
 }
 
 /**
- * The 16:9 crop of a picture that makes its subject the hero: the subject box fills 52-72 % of the frame, at least
+ * The 16:9 crop of a picture that makes its subject the hero: the subject box fills 41-80 % of the frame (about half preferred), at least
  * 80 % of the subject stays in, and the subject is pushed to one side so a strip for the words is left. Searched
  * over sizes and positions; the crop never leaves the picture (nothing is padded or invented). Pure.
  * @param {{ pw: number, ph: number, subject: Box, use?: Box, W?: number, H?: number, minWords?: { w: number, h: number }, minShare?: number }} o
@@ -132,7 +132,7 @@ export function heroCrop(o) {
       if (!side) continue;
       // Prefer: real pixels (>= 1280 across, no enlargement), the most subject kept, a share just over half, a wide
       // strip for the words.
-      const score = (cw >= W ? 4 : 0) + kept * 3 - Math.abs(share - 0.56) * 2 + (2 * boxArea(side)) / (W * H);
+      const score = (cw >= W ? 4 : 0) + kept * 3 - Math.abs(share - 0.5) * 2 + (2 * boxArea(side)) / (W * H);
       if (score > bestScore) { bestScore = score; best = { crop: { x: Math.round(cx), y: Math.round(cy), w: Math.round(cw), h: Math.round(ch) }, subject: { x0: Math.round(f.x0), y0: Math.round(f.y0), x1: Math.round(f.x1), y1: Math.round(f.y1) }, share: Math.round(share * 1000) / 10, kept: Math.round(kept * 100) / 100, sourcePx: Math.round(cw), side }; }
     }
   }
