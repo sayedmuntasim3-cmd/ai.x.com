@@ -66,8 +66,12 @@ export function sharpScore(variance) {
   return Math.round(Math.min(1, Math.max(0, (Math.log10(v + 1) - 1) / 2)) * 1000) / 1000;
 }
 
-/** How much total a picture loses per 1.0 of sharpness it is behind a sharper picture of the same subject (CLIP relevance 0.05 = 0.5). */
-export const SOFT_PENALTY = 1.5;
+/**
+ * How much total a picture loses per 1.0 of sharpness it is behind a sharper picture of the same subject (CLIP relevance 0.05 = 0.5).
+ * 3 since 18 Dec: at 1.5 a gap of 0.3 cost 0.45, less than the archive and sequence points, so 4-5 soft pictures a film were still
+ * chosen over a sharper one of the same subject (test films 26-27) and the proof capped pictures at 6.
+ */
+export const SOFT_PENALTY = 3;
 /** Two pictures are "the same subject" when their CLIP relevance to the shot is this close. */
 export const SAME_SUBJECT = 0.04;
 
