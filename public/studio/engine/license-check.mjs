@@ -36,6 +36,9 @@ const OWN_TERMS = [
   { test: /^(pexels|pixabay|cc0-1\.0|pdm-1\.0|public-domain|us-gov-pd|owner-library|museum-open-access)$|^(pixabay content license|pexels license|public domain mark)$|^the owner's own picture library$|^commons public-domain file|^creative commons public domain dedication|^open archive: (public domain|no known (copyright )?restrictions)|^library of congress: no known restrictions|^internet archive public-domain|^met open access|^art institute public-domain|^nasa media|^ai-generated/, credit: false },
 ];
 
+/** CC BY-SA, BY-ND, BY-NC (and their long names): refused for a film. */
+const SA_ND_NC = /(^|[^a-z])(sa|nd|nc)([^a-z]|$)|share.?alike|no.?deriv|non.?commercial/;
+
 /** Licenses that are NOT safe for commercial use. */
 const UNSAFE_PATTERNS = /all rights reserved|copyright|©|shutterstock|getty|licensed|restricted|editorial only|non.commercial|nc\b/i;
 
@@ -52,6 +55,12 @@ export function checkLicense(source = {}) {
   if (!license) {
     problems.push("no license information");
     return { safe: false, needsAttribution: false, license: "unknown", problems };
+  }
+
+  // Share-alike and no-derivatives variants are refused whatever else the name says ("CC BY-SA 4.0" holds "cc by"): CLAUDE.md, 19 Nov.
+  if (SA_ND_NC.test(license)) {
+    problems.push(`not usable on YouTube (share-alike, no-derivatives or non-commercial): ${license}`);
+    return { safe: false, needsAttribution: false, license, problems };
   }
 
   // The film's own licence decisions (documentary-media-fetch.mjs classifyLicense: id and name), which the timeline carries

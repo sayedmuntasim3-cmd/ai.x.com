@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, existsSync } from "node:fs";
+import { mkdtempSync, readFileSync, existsSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -26,4 +26,18 @@ test("a re-make's run folder gets the topic bank (real pictures only) and the to
 test("no topic writes nothing and does not throw", async () => {
   const out = mkdtempSync(join(tmpdir(), "run-bank-"));
   assert.deepEqual(await writeBankAndLock({ topic: "", out, fetch: fakeFetch, log: () => {} }), { bank: 0, lock: false, pack: null });
+});
+test("a re-make with no topic names the subject from the saved words and finds the same bank", async () => {
+  const out = mkdtempSync(join(tmpdir(), "run-bank-"));
+  writeFileSync(join(out, "words.json"), JSON.stringify({ text: "In 2004 the Champlain Towers South condominium stood in Surfside, Florida. The Champlain Towers South was a tower of forty units, and its pool deck failed. ".repeat(2) }));
+  const r = await writeBankAndLock({ topic: "", out, fetch: fakeFetch, log: () => {} });
+  assert.equal(r.bank, 2);
+  assert.ok(existsSync(join(out, "topic-bank.json")));
+});
+test("a bank picture with no known licence never reaches the film", async () => {
+  const out = mkdtempSync(join(tmpdir(), "run-bank-"));
+  const man = { assets: [...manifest.assets, { id: "d", file: "files/d.jpg", kind: "photo", source: "wikimedia", title: "Surfside collapse", licence: "CC-BY-SA", width: 1920, height: 1280 }, { id: "e", file: "files/e.jpg", kind: "photo", source: "wikimedia", title: "Surfside collapse 2", width: 1920, height: 1280 }] };
+  const f = async (url) => ({ ok: true, json: async () => (String(url).endsWith("index.json") ? index : man) });
+  const r = await writeBankAndLock({ topic: "07-champlain-towers-surfside", out, fetch: f, log: () => {} });
+  assert.equal(r.bank, 2, "a share-alike picture and one with no licence are left out");
 });

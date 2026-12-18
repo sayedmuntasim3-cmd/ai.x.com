@@ -96,3 +96,27 @@ test("search-cache endpoint: runner ticket only; round trip per topic", async ()
   const bad = await call(env, "PUT", `/api/voice/${ID}/search-cache?topic=hyatt&ticket=${ticket}`, { now: () => t, body: { nothing: 1 } });
   assert.equal(bad.status, 400);
 });
+
+test("a long film rendering its parts (no beat there) is never cut while GitHub says a render job is working", async () => {
+  let t = Date.now();
+  const env = { FILMS: bucket(), STUDIO_TOKEN: "owner-token", GITHUB_TOKEN: "g", GITHUB_REPO: "o/r" };
+  /** @type {string[]} */ const asked = [];
+  let rendering = true;
+  const gh = async (/** @type {string} */ u, /** @type {any} */ init) => {
+    asked.push(`${init?.method ?? "GET"} ${u}`);
+    if (u.includes("/jobs")) return new Response(JSON.stringify({ jobs: [{ name: "film", status: "completed" }, { name: "render / join", status: rendering ? "in_progress" : "completed" }] }), { status: 200 });
+    return new Response(null, { status: u.endsWith("/cancel") ? 202 : 204 });
+  };
+  const o = { now: () => t, fetch: gh, headers: OWNER };
+  env.FILMS.f.set(`voice/${ID}/voice.json`, JSON.stringify({ id: ID, kind: "narration", ext: "mp3", fileName: "story.mp3", bytes: 5000, topic: "", surah: null, ayat: "", reciter: "", audioKey: `voice/${ID}/audio.mp3`, uploaded: true, createdAt: new Date(t).toISOString(), progress: [] }));
+  const ticket = await makeTicket("owner-token", ID, "runner", 3600 * 6, t);
+  await call(env, "POST", `/api/voice/${ID}/progress?ticket=${ticket}`, { now: () => t, body: { stage: "pictures", runUrl: RUN } });
+  await call(env, "POST", `/api/voice/${ID}/progress?ticket=${ticket}`, { now: () => t, body: { stage: "beat" } });
+  t += 40 * 60_000;
+  assert.equal((await call(env, "GET", `/api/voice/${ID}`, o)).data.status, "running", "40 silent minutes inside the join is fine");
+  assert.ok(!asked.some((u) => u.endsWith("/cancel")), "the rendering run is not cancelled");
+  rendering = false;
+  const view = (await call(env, "GET", `/api/voice/${ID}`, o)).data;
+  assert.ok(asked.some((u) => u.endsWith("/cancel")), "once no render job works and the beat is silent, it is stopped as before");
+  assert.notEqual(view.status, "running");
+});

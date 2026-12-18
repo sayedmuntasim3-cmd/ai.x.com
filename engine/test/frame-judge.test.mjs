@@ -93,3 +93,16 @@ test("W12: soft clicks are marks, not hits: 65 clicks beside 17 real hits in 5.6
   };
   assert.equal(mk(65).score, mk(0).score);
 });
+
+test("a kinetic-type card that carries a drawing or a map is not a text page (Jeddah run 50233509756)", () => {
+  const f = referenceFilm();
+  const tl = /** @type {any} */ (f.timeline);
+  const before = judgeFrames(f).dimensions.find((d) => d.id === "textPages")?.score;
+  const half = tl.video.slice(0, Math.ceil(tl.video.length / 2));
+  for (const s of half) Object.assign(s, { type: "card", shotType: "kinetic-type", text: "Wind pushes it sideways", graphic: { template: "mechanism", preset: "tower-wind-sway" } });
+  const drawn = judgeFrames(f).dimensions.find((d) => d.id === "textPages")?.score;
+  for (const s of half) delete s.graphic;
+  const plain = judgeFrames(f).dimensions.find((d) => d.id === "textPages")?.score;
+  assert.equal(drawn, before, "drawn cards do not count as text");
+  assert.ok(Number(plain) < Number(drawn), "the same cards without their drawing do");
+});
