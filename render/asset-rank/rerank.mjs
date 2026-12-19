@@ -938,6 +938,36 @@ export function chooseSequence(shots, windowSeconds = Infinity) {
 }
 
 /**
+ * A second choice for the shots the first pass left empty because every one of their candidates was already on screen
+ * somewhere (chooseSequence never reuses a picture): each takes its OWN best-scored candidate again, when that picture is
+ * not on screen within `floorSeconds` and has been used fewer than `limit` times. Without it those shots went to the held
+ * ladder, which filled them by word overlap from the whole film's pool or with any unused bank photograph
+ * (selftest=teton, 19 Dec: 206 of 319 shots). Pure; returns a new array.
+ * @template {{ c: { id: string }, total: number }} R
+ * @param {{ s: { start: number }, ranked: R[] }[]} plan @param {(R | null | undefined)[]} chosen
+ * @param {{ floorSeconds?: number, limit?: number }} [o]
+ * @returns {(R | null | undefined)[]}
+ */
+export function secondChoice(plan, chosen, o = {}) {
+  const floor = o.floorSeconds ?? 60, limit = o.limit ?? 3;
+  /** @type {Map<string, number[]>} */
+  const at = new Map();
+  plan.forEach((p, i) => { const id = chosen[i]?.c?.id; if (id) at.set(String(id), [...(at.get(String(id)) ?? []), p.s.start]); });
+  const out = chosen.slice();
+  plan.forEach((p, i) => {
+    if (out[i]) return;
+    const best = [...p.ranked].sort((a, b) => b.total - a.total).find((x) => {
+      const uses = at.get(String(x.c.id)) ?? [];
+      return uses.length < limit && !uses.some((t) => Math.abs(t - p.s.start) < floor);
+    });
+    if (!best) return;
+    out[i] = best;
+    at.set(String(best.c.id), [...(at.get(String(best.c.id)) ?? []), p.s.start]);
+  });
+  return out;
+}
+
+/**
  * D2: the free eyes score a shot's top candidates before the cut is chosen. The batched question lives in
  * engine/src/vision-picker.mjs; this adapter hands it the free per-picture look the film already uses
  * (the critic's own eyes), keeps a verdict cache per (picture, sentence), and never scores a picture
@@ -1748,6 +1778,8 @@ export async function rerankRun(o) {
 
   // The other candidates, kept (render/autofix.mjs): a film blocked on a shot's own picture is re-picked from
   // these in the same rank order, without searching again and without a lower relevance floor.
+  // Shots the first pass left empty take their own best picture again, inside the repeat rule, before the held ladder.
+  { const before = chosen.filter(Boolean).length; chosen = secondChoice(plan, chosen, { floorSeconds: REPEAT_RULE.floorSeconds, limit: REPEAT_RULE.limit }); const added = chosen.filter(Boolean).length - before; if (added) log(`Second choice: ${added} shot(s) whose candidates were all on screen elsewhere take their own best picture again (not within ${REPEAT_RULE.floorSeconds} s, at most ${REPEAT_RULE.limit} uses).`); }
   const candidateShots = plan.map((p) => ({
     id: p.s.id,
     ranked: p.ranked.slice(0, 8).map((x) => {

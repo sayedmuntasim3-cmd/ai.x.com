@@ -526,3 +526,14 @@ test("an own-word line keeps stock that does not name the film's subject; a name
   assert.equal(capCandidates([c], { ...base, ownLine: true, stockQueries: ["irrigation canal"] }, {}, 60).length, 1);
   assert.equal(eyeSubject({ ...base, ownLine: true, stockQueries: ["irrigation canal"] }, "dam"), "irrigation canal");
 });
+
+test("second choice: a shot whose candidates are all on screen elsewhere takes its own best again, outside 60 s and under 3 uses", async () => {
+  const { secondChoice } = await import("./rerank.mjs");
+  const a = { c: { id: "a" }, total: 2 }, b = { c: { id: "b" }, total: 1 };
+  const plan = [{ s: { start: 0 }, ranked: [a, b] }, { s: { start: 10 }, ranked: [b] }, { s: { start: 30 }, ranked: [a] }, { s: { start: 100 }, ranked: [b, a] }];
+  const out = secondChoice(plan, [a, b, null, null]);
+  assert.equal(out[2], null, "a is on screen 30 s earlier");
+  assert.equal(out[3]?.c.id, "a", "the best of its own, outside 60 s");
+  const many = Array.from({ length: 5 }, (_, i) => ({ s: { start: i * 100 }, ranked: [a] }));
+  assert.equal(secondChoice(many, [a, null, null, null, null]).filter(Boolean).length, 3, "at most 3 uses");
+});
