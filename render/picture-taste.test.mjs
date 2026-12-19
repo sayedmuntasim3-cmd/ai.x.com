@@ -142,6 +142,7 @@ test("a broadcaster in the record's own metadata is a logo risk", () => {
 test("text on an empty black card is told from a designed card", () => {
   assert.equal(textOnBlack({ type: "card", text: "Now it came down to a single question." }, 0.97), true);
   assert.equal(textOnBlack({ type: "card", style: "paper" }, 0.97), false);
+  assert.equal(textOnBlack({ type: "card", shotType: "title", text: "Teton Dam 1976" }, 0.97), false, "a title card is designed typography");
   assert.equal(textOnBlack({ type: "card", graphic: { template: "x" } }, 0.97), false);
   assert.equal(textOnBlack({ type: "card", text: "x" }, 0.4), false);
 });
@@ -279,4 +280,24 @@ test("a flat night sky over a wandering horizon is the scene, not a border; a le
   const b = contentBox(bars, w, h);
   assert.equal(b.trimmed, true);
   assert.ok(Math.abs(b.h - 66 / 90) < 0.02);
+});
+
+test("W3 r2: dark shadow patches touching a photograph's edge are picture, not border (a full-frame archive photo is not 'unfilled')", () => {
+  const g = texture(5);
+  // A black pool in the lower left and a dark corner top right: flat, joined to the edge, but nowhere a straight bar.
+  for (let y = 0; y < H; y += 1) for (let x = 0; x < W; x += 1) {
+    const pool = ((x - 0) / (W * 0.28)) ** 2 + ((y - H * 0.75) / (H * 0.25)) ** 2 < 1, corner = ((x - W) / (W * 0.15)) ** 2 + (y / (H * 0.3)) ** 2 < 1;
+    if (pool || corner) g[y * W + x] = 0;
+  }
+  const b = contentBox(g, W, H);
+  assert.ok(b.w * b.h >= 0.85, `fills ${Math.round(b.w * b.h * 100)}%`);
+});
+
+test("W3 r2: three real full-frame dark archive photographs of the Teton film (run 50332059096) are not 'unfilled'", async () => {
+  const { readFileSync } = await import("node:fs");
+  for (const t of ["9.5", "12.5", "36.2"]) {
+    const gray = new Uint8Array(readFileSync(new URL(`./test-fixtures/teton-frame-${t}.gray`, import.meta.url)));
+    const b = contentBox(gray, 128, 72, { floor: 0.15 });
+    assert.ok(b.w * b.h >= 0.85, `frame ${t} s fills ${Math.round(b.w * b.h * 100)}%`);
+  }
 });

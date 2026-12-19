@@ -32,6 +32,16 @@ export function tooDark(luma) {
   return luma !== null && luma !== undefined && Number.isFinite(Number(luma)) && Number(luma) < NIGHT_LUMA;
 }
 
+/**
+ * A still that is almost all black: mean luma under NIGHT_LUMA and even its brighter tenth (YHIGH, the 90th percentile) dark, so no lit
+ * part carries it (an unexposed film-negative frame with only dust and the edge print). A night photograph with lamps or a bright sky
+ * has a high 90th percentile and is not this. Unmeasured is never dark. @param {{ luma?: number, high?: number } | null | undefined} f
+ */
+export function darkStill(f) {
+  const high = Number(f?.high);
+  return tooDark(f?.luma) && Number.isFinite(high) && high < 70;
+}
+
 /** A black stretch shorter than this is a blink in the source, not a used black frame. */
 export const BLACK_MIN_SECONDS = 0.08;
 

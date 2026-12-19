@@ -4,7 +4,7 @@
 // candidate. Never a black frame. The ffmpeg half is render/clip-probe.mjs (this engine folder is pure).
 import test from "node:test";
 import assert from "node:assert/strict";
-import { DARK_LUMA, blackInWindow, darkShare, isToned, tooDark, parseBlackdetect, parseLuma, planStart, windowProblem } from "../src/clip-black.mjs";
+import { DARK_LUMA, blackInWindow, darkShare, darkStill, isToned, tooDark, parseBlackdetect, parseLuma, planStart, windowProblem } from "../src/clip-black.mjs";
 
 const STDERR = [
   "  Duration: 00:01:12.40, start: 0.000000, bitrate: 812 kb/s",
@@ -98,4 +98,12 @@ test("a night window (mostly black around one light) is too dark; a dusk or day 
   assert.equal(tooDark(28), true);
   assert.equal(tooDark(62), false);
   assert.equal(tooDark(null), false, "unmeasured is never too dark");
+});
+
+test("W3 r2: an unexposed film-negative frame is a dark still; a night photograph with lamps or a bright sky is not", () => {
+  assert.equal(darkStill({ luma: 22, high: 30 }), true);
+  assert.equal(darkStill({ luma: 30, high: 140 }), false, "a lit part carries the picture");
+  assert.equal(darkStill({ luma: 90, high: 120 }), false, "not dark");
+  assert.equal(darkStill({ luma: 20 }), false, "unmeasured spread is never called dark");
+  assert.equal(darkStill(null), false);
 });
