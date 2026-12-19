@@ -3,7 +3,7 @@
   "slug": "st-francis-dam",
   "topic": "st-francis-dam",
   "title": "The St. Francis Dam",
-  "builtAt": "2026-12-05T14:21:33.060Z",
+  "builtAt": "2026-12-19T09:24:14.496Z",
   "pictures": [
     {
       "id": "loc-locgovitem2008675494",
@@ -1965,12 +1965,12 @@
     }
   ],
   "mapPoint": {
-    "label": "Santa Clarita, California",
-    "lat": 34.3917,
-    "lon": -118.5426
+    "label": "st-francis-dam",
+    "lat": 0,
+    "lon": 0
   },
-  "mechPreset": "uplift",
-  "threeDPreset": "uplift",
+  "mechPreset": "piping-tunnel",
+  "threeDPreset": "piping-tunnel",
   "shotScript": {
     "topic": "st-francis-dam",
     "title": "The St. Francis Dam",

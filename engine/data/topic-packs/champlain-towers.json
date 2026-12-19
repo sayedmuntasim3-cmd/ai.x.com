@@ -3,7 +3,7 @@
   "slug": "champlain-towers",
   "topic": "champlain-towers",
   "title": "Champlain Towers South",
-  "builtAt": "2026-12-05T14:21:31.536Z",
+  "builtAt": "2026-12-19T09:24:19.269Z",
   "pictures": [
     {
       "id": "loc-wwlocgovitem02002931",
@@ -1933,9 +1933,9 @@
     }
   ],
   "mapPoint": {
-    "label": "Surfside, Florida",
-    "lat": 25.8784,
-    "lon": -80.1256
+    "label": "champlain-towers",
+    "lat": 0,
+    "lon": 0
   },
   "mechPreset": "punching-shear",
   "threeDPreset": "punching-shear",

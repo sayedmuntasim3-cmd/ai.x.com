@@ -3,7 +3,7 @@
   "slug": "oroville-dam",
   "topic": "oroville-dam",
   "title": "The Oroville Dam spillways",
-  "builtAt": "2026-12-05T14:21:32.530Z",
+  "builtAt": "2026-12-19T09:24:20.993Z",
   "pictures": [
     {
       "id": "PIA24555",
@@ -1936,12 +1936,12 @@
     }
   ],
   "mapPoint": {
-    "label": "Oroville, California",
-    "lat": 39.5139,
-    "lon": -121.5578
+    "label": "oroville-dam",
+    "lat": 0,
+    "lon": 0
   },
-  "mechPreset": "spillway-headcut",
-  "threeDPreset": "spillway-headcut",
+  "mechPreset": "overtopping",
+  "threeDPreset": "overtopping",
   "shotScript": {
     "topic": "oroville-dam",
     "title": "The Oroville Dam spillways",

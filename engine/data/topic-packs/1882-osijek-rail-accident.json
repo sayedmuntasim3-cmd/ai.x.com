@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "slug": "1882-osijek-rail-accident",
+  "topic": "1882-osijek-rail-accident",
+  "title": "1882-osijek-rail-accident",
+  "builtAt": "2026-12-19T09:24:14.781Z",
+  "pictures": [],
+  "keyNumbers": [],
+  "timeline": [],
+  "mapPoint": {
+    "label": "1882-osijek-rail-accident",
+    "lat": 0,
+    "lon": 0
+  },
+  "mechPreset": null,
+  "threeDPreset": null,
+  "shotScript": null,
+  "knownBad": [],
+  "knownGood": [],
+  "verified": true,
+  "matchThreshold": 0.9
+}

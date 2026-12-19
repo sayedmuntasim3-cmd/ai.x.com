@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "slug": "1965-searcy-missile-silo-fire",
+  "topic": "1965-searcy-missile-silo-fire",
+  "title": "1965-searcy-missile-silo-fire",
+  "builtAt": "2026-12-19T09:24:15.328Z",
+  "pictures": [],
+  "keyNumbers": [],
+  "timeline": [],
+  "mapPoint": {
+    "label": "1965-searcy-missile-silo-fire",
+    "lat": 0,
+    "lon": 0
+  },
+  "mechPreset": null,
+  "threeDPreset": null,
+  "shotScript": null,
+  "knownBad": [],
+  "knownGood": [],
+  "verified": true,
+  "matchThreshold": 0.9
+}
