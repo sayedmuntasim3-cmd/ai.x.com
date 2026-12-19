@@ -912,12 +912,21 @@ export async function pictures(o) {
           }
           const cands = aiCandidates(manifests);
           const key = process.env.GROQ_API_KEY;
+          let looked = 0;
           if (cands.length && key) {
             const urlOf = (/** @type {any} */ c) => String(bankMediaResult(c.asset, { topic: c.from }).mediaUrl ?? "");
             const v = await vetPool(cands, groqLook({ apiKey: key }), { url: urlOf });
+            looked = v.looked;
             for (const k of v.kept) { const e = bankFillList([k.asset], k.from)[0]; if (e) aiList.push({ ...e, aiGenerated: true, title: k.what || e.title }); }
             console.log(`topic bank: ${cands.length} AI illustrations in the niche pool (${cands[0].from}); the eyes looked at ${v.looked} and kept ${aiList.length} (${v.failed} looks failed)`);
-          } else console.log(`topic bank: ${cands.length} AI illustrations in the niche pool, ${key ? "none to look at" : "no eyes (no Groq key), so none is used"}`);
+          }
+          // No eyes to look (no key, or the free day is used up): the owner's own AI pictures made for THIS topic are kept as they are
+          // (he made them for this film); another topic's pool still needs a look. Teton Dam (19 Dec) used none of its 347.
+          if (!looked) {
+            const own = cands.filter((/** @type {any} */ c) => c.from === bt.id).slice(0, 36);
+            for (const c of own) { const e = bankFillList([c.asset], c.from)[0]; if (e) aiList.push({ ...e, aiGenerated: true }); }
+            console.log(`topic bank: ${cands.length} AI illustrations in the niche pool; no eyes could look (${key ? "the free day is used up" : "no Groq key"}), so the ${aiList.length} made for ${bt.id} itself are used unseen`);
+          }
         } catch (e) { console.log("- AI illustration pool skipped: " + (/** @type {any} */ (e)?.message ?? e)); }
         await writeFile(join(o.out, "topic-bank-ai.json"), JSON.stringify(aiList, null, 1));
         console.log(`topic bank: ${list.length} pictures of ${bt.id} kept for the renderer`);
