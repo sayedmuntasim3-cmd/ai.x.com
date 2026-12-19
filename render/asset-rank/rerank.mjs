@@ -554,7 +554,9 @@ function descending(a, b) {
  * are kept. A cap of 0 or less turns capping off (the old behaviour: look at everything).
  * @param {any[]} list @param {any} shot @param {World} world @param {number} [cap]
  */
-export function capCandidates(list, shot, world = {}, cap = CANDIDATE_CAP, why = null) {
+/** A candidate already kept by this many earlier shots goes behind the shot's fresh ones (spread the film over more pictures). */
+export const CROWD = 3;
+export function capCandidates(list, shot, world = {}, cap = CANDIDATE_CAP, why = null, crowd = null) {
   const queries = shot?.queries ?? (shot?.query ? [shot.query] : []);
   const heard = `${shot?.heard ?? ""} ${shot?.sentence ?? ""}`;
   const named = Boolean(shot?.named);
@@ -575,7 +577,10 @@ export function capCandidates(list, shot, world = {}, cap = CANDIDATE_CAP, why =
     seen.add(c.id);
     // An own-word line ranks by its own words only: with "Teton Dam" in the ranking, every shot's 40 places went to the same
     // bank photographs (selftest=teton, 19 Dec: 214 of 319 shots ran out of unused candidates and were filled from the film pool).
-    kept.push({ c, key: textRank(c, shot?.ownLine && shot.stockQueries?.length ? shot.stockQueries : queries) });
+    // 19 Dec (selftest=teton): 318 shots x 40 places held only ~920 different pictures, so the film repeated (distinct 0.44).
+    // A picture three earlier shots already hold goes behind this shot's fresh ones.
+    const fresh = crowd && (crowd.get(String(c.id)) ?? 0) >= CROWD ? 0 : 1;
+    kept.push({ c, key: [fresh, ...textRank(c, shot?.ownLine && shot.stockQueries?.length ? shot.stockQueries : queries)] });
   }
   kept.sort((a, b) => descending(a.key, b.key));
   const keep = Number.isFinite(cap) && cap > 0 ? Math.max(CANDIDATE_FLOOR, cap) : kept.length;
@@ -1399,9 +1404,12 @@ export async function rerankRun(o) {
   const why = {};
   /** A real picture of the shot's subject that cannot be shown (too small, not wide): a drawing may follow it. @type {Map<any, string>} */
   const refOf = new Map();
+  /** How many shots already hold each candidate, so the cap spreads the film over more pictures. @type {Map<string, number>} */
+  const crowd = new Map();
   for (const s of shots) {
     const all = candidatesOf.get(s) ?? [];
-    const kept = capCandidates(all, s, world, cap, why);
+    const kept = capCandidates(all, s, world, cap, why, crowd);
+    for (const c of kept) crowd.set(String(c.id), (crowd.get(String(c.id)) ?? 0) + 1);
     const ref = referenceFor(all, s, world);
     if (ref) refOf.set(s, ref);
     offered += all.length;

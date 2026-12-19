@@ -546,3 +546,11 @@ test("story place: a flood photograph on the planning lines pays, the same photo
   assert.deepEqual(storyAway("2091 Teton Flood", { start: 305, end: 310 }, spoken), []);
   assert.deepEqual(storyAway("irrigation canal", { start: 0, end: 5 }, spoken), []);
 });
+
+test("the cap spreads the film: a picture three earlier shots hold goes behind a shot's fresh candidates", () => {
+  const mk = (id, title) => ({ id, source: "wikimedia", previewUrl: `https://x/${id}.jpg`, mediaType: "image", title, width: 2000, height: 1200, rights: { allowed: true, licenseId: "CC0-1.0" } });
+  const list = [mk("a", "dam canyon river"), mk("b", "canyon")];
+  const shot = { heard: "the dam in the canyon", queries: ["dam canyon river"] };
+  assert.equal(capCandidates(list, shot, {}, 1)[0].id, "a");
+  assert.equal(capCandidates(list, shot, {}, 1, null, new Map([["a", 3]]))[0].id, "b");
+});
