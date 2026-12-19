@@ -68,6 +68,12 @@ export function sharpScore(variance) {
 
 /** How much total a picture loses per 1.0 of sharpness it is behind a sharper picture of the same subject (CLIP relevance 0.05 = 0.5). */
 export const SOFT_PENALTY = 1.5;
+/**
+ * The sharpness gap a viewer sees as soft: the repo's fixture photo is 0.73 sharp and the same photo blurred by 2 px is 0.15
+ * (a gap of 0.58), while gaps of 0.06-0.15 are two sharp pictures of different texture. A chosen picture counts as "kept
+ * soft" in the proof only at this gap or more; the ranking still sets back every gap over 0.05.
+ */
+export const VISIBLE_SOFT_GAP = 0.2;
 /** Two pictures are "the same subject" when their CLIP relevance to the shot is this close. */
 export const SAME_SUBJECT = 0.04;
 

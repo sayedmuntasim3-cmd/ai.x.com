@@ -25,7 +25,7 @@ import { promisify } from "node:util";
 import { fitAdjust, planFit } from "../../engine/src/shot-fit.mjs";
 import { namesLine } from "../../engine/src/picture-engine.mjs";
 import { scoreShot, summariseMatch } from "../../engine/src/match-score.mjs";
-import { sharpScore, softPenalties } from "../../engine/src/sharpness.mjs";
+import { SOFT_PENALTY, VISIBLE_SOFT_GAP, sharpScore, softPenalties } from "../../engine/src/sharpness.mjs";
 import { MIN_FILLED, NEAR_COPY_BITS, contentBox, logoSource } from "../picture-taste.mjs";
 import { FREE_LICENCES, REPEAT_WINDOW_SECONDS, internetArchiveProvider, mediaProviders, nasaProvider, pixabayProvider, pexelsProvider, toPick, verifyArchiveItem, wikimediaProvider } from "../../engine/src/film-media.mjs";
 import { createRateLimiter, fetchShotMedia } from "../../engine/src/documentary-media-fetch.mjs";
@@ -1384,7 +1384,7 @@ export async function rerankRun(o) {
   // The shot's own sentence first, in story order (engine/src/shot-fit.mjs): launch lines get launch pictures, the Moon only when the words reach it.
   const fitOf = planFit(shots);
   /** Box 12: how many candidates had a measured sharpness, how many were set back as softer than a same-subject picture, and how many shots changed their best pick because of it. */
-  // keptSoft: chosen pictures that still carry a softness penalty (a sharper one of the same subject was offered and lost).
+  // keptSoft: chosen pictures visibly softer (VISIBLE_SOFT_GAP) than a same-subject picture that was offered and lost.
   // That is the proof's "soft pictures kept"; penalised counts every demoted candidate, most of which were never shown.
   const sharpStats = { measured: 0, penalised: 0, replaced: 0, keptSoft: 0 };
   /** The whole narration, for the place check: a place the film names anywhere is its own place. */
@@ -1757,7 +1757,7 @@ export async function rerankRun(o) {
     const before = s.pick?.id ?? null;
     if (pick) {
       const c = pick.c;
-      if (/** @type {any} */ (pick).soft) {
+      if (/** @type {any} */ (pick).soft >= SOFT_PENALTY * VISIBLE_SOFT_GAP) {
         sharpStats.keptSoft += 1;
         // Which picture stayed soft, and where it came from: an archive print can be soft by nature, a stock clip should not be.
         log(`  soft pick ${s.id}: "${String(c.title ?? "").slice(0, 50)}" (${c.source}), set back ${/** @type {any} */ (pick).soft}`);
