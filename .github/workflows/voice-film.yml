@@ -475,6 +475,16 @@ jobs:
             # No ticket in a job output: GitHub drops an output that holds a masked value ("Skip output 'reuse_film' since it
             # may contain secret", 18 Dec re-make), and the join then made the film of the changed part alone. The ticket goes as its own input.
             reuse_film="$SITE/api/voice/$VOICE_ID/film"
+            # The old film must exist: when an earlier make never finished, the Worker answers 404, the join failed on it
+            # (exit 22) and the Worker re-sent the same recording every 30-60 min (film 25646314: 10 runs on 18 Dec, no film).
+            # No old film: render every part, as a first make does.
+            # Only the answer's status is read (a slow body past 15 s still shows its 200).
+            old_status=$(curl -s -r 0-0 -o /dev/null -w '%{http_code}' --max-time 15 "$reuse_film?ticket=$VOICE_TICKET" 2>/dev/null || true)
+            if [[ "$old_status" != 200 && "$old_status" != 206 ]]; then
+              echo "::warning::The old film could not be read for this re-make; every part is rendered again."
+              parts_only=""
+              reuse_film=""
+            fi
           fi
           echo "parts_only=$parts_only" >> "$GITHUB_OUTPUT"
           echo "reuse_film=$reuse_film" >> "$GITHUB_OUTPUT"
