@@ -291,3 +291,12 @@ test("W3 r2: dark shadow patches touching a photograph's edge are picture, not b
   const b = contentBox(g, W, H);
   assert.ok(b.w * b.h >= 0.85, `fills ${Math.round(b.w * b.h * 100)}%`);
 });
+
+test("W3 r2: three real full-frame dark archive photographs of the Teton film (run 50332059096) are not 'unfilled'", async () => {
+  const { readFileSync } = await import("node:fs");
+  for (const t of ["9.5", "12.5", "36.2"]) {
+    const gray = new Uint8Array(readFileSync(new URL(`./test-fixtures/teton-frame-${t}.gray`, import.meta.url)));
+    const b = contentBox(gray, 128, 72, { floor: 0.15 });
+    assert.ok(b.w * b.h >= 0.85, `frame ${t} s fills ${Math.round(b.w * b.h * 100)}%`);
+  }
+});
