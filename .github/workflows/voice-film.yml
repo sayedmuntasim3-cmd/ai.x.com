@@ -245,6 +245,9 @@ jobs:
         timeout-minutes: ${{ fromJSON(steps.voicelen.outputs.listen_minutes || '200') }}
         if: inputs.swaps == ''
         env:
+          # The free eyes that vet the owner's realistic AI pictures (local/voice-film.mjs, engine/src/ai-pool.mjs): without the key
+          # here, the Teton Dam film (run 50419699617) skipped all 347 of them ("no eyes (no Groq key)").
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
           SMITHSONIAN_API_KEY: ${{ secrets.SMITHSONIAN_API_KEY }}
