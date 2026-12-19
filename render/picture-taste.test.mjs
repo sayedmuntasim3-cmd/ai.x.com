@@ -280,3 +280,14 @@ test("a flat night sky over a wandering horizon is the scene, not a border; a le
   assert.equal(b.trimmed, true);
   assert.ok(Math.abs(b.h - 66 / 90) < 0.02);
 });
+
+test("W3 r2: dark shadow patches touching a photograph's edge are picture, not border (a full-frame archive photo is not 'unfilled')", () => {
+  const g = texture(5);
+  // A black pool in the lower left and a dark corner top right: flat, joined to the edge, but nowhere a straight bar.
+  for (let y = 0; y < H; y += 1) for (let x = 0; x < W; x += 1) {
+    const pool = ((x - 0) / (W * 0.28)) ** 2 + ((y - H * 0.75) / (H * 0.25)) ** 2 < 1, corner = ((x - W) / (W * 0.15)) ** 2 + (y / (H * 0.3)) ** 2 < 1;
+    if (pool || corner) g[y * W + x] = 0;
+  }
+  const b = contentBox(g, W, H);
+  assert.ok(b.w * b.h >= 0.85, `fills ${Math.round(b.w * b.h * 100)}%`);
+});

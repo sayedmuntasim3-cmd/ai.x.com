@@ -109,6 +109,38 @@ export function straightSide(mask, w, h, b) {
   return false;
 }
 
+/** A side's trim may exceed its straight band by this many pixels (of a 128-256 px measuring frame). */
+const BAND_SLACK = 2;
+
+/**
+ * How deep a straight border band runs on each side: the commonest depth of the border mask along that side (within a pixel),
+ * or 0 when fewer than half of the lines agree and few touch the border at all (a patch of shadow, a wandering horizon), or Infinity
+ * for a ragged edge that borders almost every line (a stitched mosaic). Pure.
+ * @param {Uint8Array} mask @param {number} w @param {number} h
+ * @returns {{ top: number, bottom: number, left: number, right: number }}
+ */
+export function bandDepths(mask, w, h) {
+  /** @param {number} lines @param {number} reach @param {(line: number, k: number) => number} at */
+  const depth = (lines, reach, at) => {
+    /** @type {Map<number, number>} */
+    const seen = new Map();
+    for (let l = 0; l < lines; l += 1) {
+      let d = 0;
+      while (d < reach && mask[at(l, d)]) d += 1;
+      seen.set(d, (seen.get(d) ?? 0) + 1);
+    }
+    let best = 0, bestN = 0, touching = 0;
+    for (const [d, n0] of seen) { if (d > 0) touching += n0; const n = (seen.get(d - 1) ?? 0) + (seen.get(d) ?? 0) + (seen.get(d + 1) ?? 0); if (d > 0 && n > bestN) { best = d; bestN = n; } }
+    // A straight band: its depth. A jagged edge that borders nearly every line (a stitched mosaic): no limit. Patches touching a few lines: 0.
+    if (bestN / lines >= 0.5) return best + 1;
+    return touching / lines >= 0.8 ? Infinity : 0;
+  };
+  return {
+    top: depth(w, h, (x, d) => d * w + x), bottom: depth(w, h, (x, d) => (h - 1 - d) * w + x),
+    left: depth(h, w, (y, d) => y * w + d), right: depth(h, w, (y, d) => y * w + (w - 1 - d)),
+  };
+}
+
 /**
  * The real picture inside its borders, as the largest box with (almost) no border in it, in fractions of the whole
  * picture: starts at the bounding box of the non-border pixels and sheds the edge strip with the most border until
@@ -149,6 +181,12 @@ export function contentBox(gray, w, h, o = {}) {
   // A bar or a paper border ends on a straight line; a flat night sky or a dark sea ends on a horizon that wanders. Test
   // film 9 (17 Dec): three night lighthouse clips read as "fills 61-74% of the frame" and were swapped and marked down.
   if (!straightSide(mask, w, h, { x0, y0, x1, y1 })) return whole;
+  // W3 round 2: a side is trimmed only as deep as its own straight band. Dark shadow, black water or a vignette that merely touches
+  // the picture's edge made the shedding loop above cut a quarter of a full-frame archive photograph away (run 50332059096: SC0002-2,
+  // SC0005-1 and 20 more were "unfilled" at 27-74 % though the frames fill the picture). Only a bar or a paper border is a band.
+  const band = bandDepths(mask, w, h);
+  x0 = Math.min(x0, band.left + BAND_SLACK); y0 = Math.min(y0, band.top + BAND_SLACK);
+  x1 = Math.max(x1, w - band.right - BAND_SLACK); y1 = Math.max(y1, h - band.bottom - BAND_SLACK);
   const box = { x: x0 / w, y: y0 / h, w: (x1 - x0) / w, h: (y1 - y0) / h, trimmed: x0 > 0 || y0 > 0 || x1 < w || y1 < h, void: total / (w * h) };
   return box;
 }
