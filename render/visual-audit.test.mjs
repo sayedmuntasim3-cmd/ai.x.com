@@ -42,3 +42,11 @@ test("a rendered film with a dark card in the middle is caught at the right time
   assert.equal(r.empty.length, 1);
   assert.ok(Math.abs(r.empty[0].start - 4) <= 0.5 && Math.abs(r.empty[0].end - 8) <= 0.5, JSON.stringify(r.empty));
 });
+
+test("W3 r3: a dark archive photograph is not an empty picture; a dark blank card and a raw gradient still are", () => {
+  const frame = (/** @type {number} */ t, /** @type {number} */ e, /** @type {number} */ y) => `frame:${t} pts_time:${t}\nlavfi.entropy.normalized_entropy.normal.Y=${e}\nlavfi.signalstats.YAVG=${y}`;
+  const run = (/** @type {number} */ e, /** @type {number} */ y) => emptyStretches(parseSamples([3, 4, 5, 6].map((t) => frame(t, e, y)).join("\n")), { step: 1, total: 20, fadeIn: 0, fadeOut: 0 });
+  assert.equal(run(0.66, 42).length, 0, "run 50419699617, 886 s: a graded-down photograph (entropy 0.66, brightness 42)");
+  assert.equal(run(0.55, 33).length, 1, "a blank dark card (the title card before its words arrive)");
+  assert.equal(run(0.23, 41).length, 1, "a raw gradient");
+});

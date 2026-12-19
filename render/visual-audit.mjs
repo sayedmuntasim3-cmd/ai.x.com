@@ -15,7 +15,10 @@ import { writeFile } from "node:fs/promises";
  * brightness 13-25; a raw gradient 0.21-0.24 at 37-45; real pictures 0.85-0.97), or flat at any
  * brightness (a white or grey frame).
  */
-export const EMPTY = Object.freeze({ maxEntropy: 0.7, maxBrightness: 60, flatEntropy: 0.35, minSeconds: 0.5 });
+export const EMPTY = Object.freeze({ maxEntropy: 0.7, maxBrightness: 36, gradientEntropy: 0.45, gradientBrightness: 60, flatEntropy: 0.35, minSeconds: 0.5 });
+// W3 round 3: a dark archive photograph graded down measures entropy 0.64-0.69 at brightness 40-47 (run 50419699617, 886 s: a mud and machinery
+// photograph called empty). The dark cards measured 30-35 at 0.48-0.63, the raw gradient 0.21-0.24 at 37-45: so the 0.7 entropy bar holds only up to
+// brightness 36, and from there to 60 only a gradient-plain frame (entropy under 0.45) is empty.
 
 /** @param {string} bin @param {string[]} args @returns {Promise<string>} stderr and stdout together */
 function capture(bin, args) {
@@ -66,7 +69,7 @@ export function emptyStretches(samples, o) {
   };
   samples.forEach((s, k) => {
     const inFade = s.t < (o.fadeIn ?? 2) || s.t > o.total - (o.fadeOut ?? 3);
-    const empty = !inFade && ((s.entropy < EMPTY.maxEntropy && s.brightness < EMPTY.maxBrightness) || s.entropy < EMPTY.flatEntropy);
+    const empty = !inFade && ((s.entropy < EMPTY.maxEntropy && s.brightness < EMPTY.maxBrightness) || (s.entropy < EMPTY.gradientEntropy && s.brightness < EMPTY.gradientBrightness) || s.entropy < EMPTY.flatEntropy);
     if (empty) { if (from < 0) from = k; sumB += s.brightness; sumE += s.entropy; n += 1; }
     else if (from >= 0) close(s.t);
   });
