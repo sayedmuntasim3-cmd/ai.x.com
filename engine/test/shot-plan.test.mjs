@@ -382,3 +382,16 @@ test("box 9: a 14 s spoken line becomes 3 beats of 4-5 s, each a different cut, 
   const perMinute = Math.round((own.length / ((end - start) / 60)) * 10) / 10;
   assert.equal(perMinute, 12.9, "cuts per minute on the fixture line");
 });
+
+test("BOSS 12: a comma or point inside a number never cuts a card line (film 530: \"...more than 2\" froze on black)", async () => {
+  const { numberLine, phraseLine } = await import("../src/shot-plan.mjs");
+  assert.equal(numberLine("Lighthouses have guarded dangerous coasts for more than 2,000 years."), "more than 2,000 years");
+  assert.equal(numberLine("In 1976, the dam failed, and 80,000 acre-feet of water ran 3.5 miles in an hour."), "80,000 acre-feet");
+  assert.equal(numberLine("Its reservoir held 12 billion gallons of water above a valley of farms and towns."), "12 billion gallons");
+  assert.equal(numberLine("The flood began on June 5, 1976 near the town of Rexburg in Idaho."), "", "a date is not a hard number");
+  assert.equal(numberLine("Eleven people died, and 13,000 cattle were lost."), "Eleven people died, and 13,000 cattle were lost.");
+  for (const s of ["Lighthouses have guarded dangerous coasts for more than 2,000 years.", "Crews poured 3.5 million cubic yards of fill into the canyon, day and night."]) {
+    const line = phraseLine(s) || numberLine(s);
+    assert.doesNotMatch(line, /\b\d+$|^\d{3}\b/, `no number cut in half: ${line}`);
+  }
+});
