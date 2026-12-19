@@ -155,6 +155,9 @@ test("W9: every topic pack's 3D preset is its own mechanism, and the voice-scrip
   const packs = readdirSync(dir).filter((f) => f.endsWith(".json") && f !== "index.json").map((f) => JSON.parse(readFileSync(new URL(f, dir), "utf8")));
   const specs = threeDSpecs();
   for (const p of packs) {
+    // A pack the nightly build drafted from a niche seed (19 Dec: 1864 Washington Arsenal and nine more) has no mechanism yet:
+    // no 3D clip is promised for it, so there is nothing to check until its mechanism is chosen.
+    if (p.mechPreset == null && p.threeDPreset == null) continue;
     assert.equal(p.threeDPreset, p.mechPreset, `${p.slug}: the 3D clip is the film's own mechanism (Silver Bridge and I-35W said rebar-corrosion)`);
     assert.ok(specs.has(p.threeDPreset), `${p.slug}: ${p.threeDPreset} has a 3D spec CI can render`);
   }
