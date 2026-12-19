@@ -3,6 +3,31 @@
 //   node scripts/build-topic-pack.mjs --all-voices  # the 10 docs/voices topics
 //   node scripts/build-topic-pack.mjs --check       # validate existing packs
 import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync } from "node:fs";
+
+/**
+ * A rebuild never drops what people or earlier runs curated in a pack (owner's rule, 4 Dec: delete nothing): the nightly build of
+ * 19 Dec (99869950) rewrote hyatt-regency-walkway.json without its `excluded` list, and the topic lock let the off-topic pictures
+ * of run 47730197818 back in. Curated lists are merged (old entries kept), a real map point is kept over an empty one.
+ * @param {string} file @param {any} pack
+ */
+function writePack(file, pack) {
+  if (existsSync(file)) {
+    try {
+      const old = JSON.parse(readFileSync(file, "utf8"));
+      for (const k of ["excluded", "knownBad", "knownGood"]) {
+        if (!Array.isArray(old[k]) || !old[k].length) continue;
+        const now = Array.isArray(pack[k]) ? pack[k] : [];
+        const key = (/** @type {any} */ x) => JSON.stringify(x);
+        const seen = new Set(now.map(key));
+        pack[k] = [...now, ...old[k].filter((x) => !seen.has(key(x)))];
+      }
+      for (const k of ["matchThreshold"]) if (pack[k] === undefined && old[k] !== undefined) pack[k] = old[k];
+      const real = (/** @type {any} */ m) => m && (Number(m.lat) || Number(m.lon) || Number(m.lng));
+      if (real(old.mapPoint) && !real(pack.mapPoint)) pack.mapPoint = old.mapPoint;
+    } catch { /* an unreadable old file is replaced */ }
+  }
+  writeFileSync(file, JSON.stringify(pack, null, 2));
+}
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { checkShotScript } from "../engine/src/shot-script.mjs";
@@ -127,7 +152,7 @@ function buildOne(slug) {
     matchThreshold: 0.9,
   };
   mkdirSync(OUT, { recursive: true });
-  writeFileSync(join(OUT, slug + ".json"), JSON.stringify(pack, null, 2));
+  writePack(join(OUT, slug + ".json"), pack);
   return pack;
 }
 
@@ -190,7 +215,7 @@ async function main() {
         matchThreshold: 0.9,
       };
       mkdirSync(OUT, { recursive: true });
-      writeFileSync(join(OUT, slug + ".json"), JSON.stringify(pack, null, 2));
+      writePack(join(OUT, slug + ".json"), pack);
       console.log("built", slug, "pictures", pics.length);
     }
     return;
@@ -219,7 +244,7 @@ async function main() {
         bankTrusted: a.bankTrusted === true, provenanceChecked: a.bankTrusted === true, matchScore: a.bankTrusted === true ? 0.95 : 0.6,
       }));
       pack.builtAt = new Date().toISOString();
-      writeFileSync(join(OUT, f), JSON.stringify(pack, null, 2));
+      writePack(join(OUT, f), pack);
       console.log("pack", slug, "real pictures", pack.pictures.length, "trusted", pack.pictures.filter((x) => x.bankTrusted).length);
     }
     return;
@@ -275,7 +300,7 @@ async function main() {
     matchThreshold: 0.9,
   };
   mkdirSync(OUT, { recursive: true });
-  writeFileSync(join(OUT, slug + ".json"), JSON.stringify(pack, null, 2));
+  writePack(join(OUT, slug + ".json"), pack);
   console.log("built", slug, "pictures", pics.length);
 }
 

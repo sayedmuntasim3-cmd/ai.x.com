@@ -88,3 +88,11 @@ test("aboutNames: a shared head noun alone is not the name — one dam, bridge o
   assert.equal(aboutNames({ source: "wikimedia", title: "Titanic leaving Southampton.jpg" }, ["Titanic"]), true);
   assert.equal(aboutNames({ source: "wikimedia", title: "A ferry at Dover.jpg" }, ["Titanic"]), false);
 });
+
+test("an own-word line (no name, no year, no subject word) lets stock answer with its bare moods (Teton Dam film, 89 of 334 shots)", () => {
+  const r = namedQueries({ sentence: "It would store spring snowmelt for irrigation in dry summers.", subject: "Teton Dam", queries: ["spring snowmelt", "irrigation canal farm"] });
+  assert.equal(r.ownLine, true);
+  assert.deepEqual(r.stockQueries, ["spring snowmelt", "irrigation canal farm"]);
+  assert.ok(r.queries.every((q) => q.includes("Teton Dam")), r.queries.join(" | "));
+  for (const s of ["The Teton Dam failed.", "In 1976 water poured through.", "The dam held."]) assert.equal(namedQueries({ sentence: s, subject: "Teton Dam", queries: ["water"] }).ownLine, false, s);
+});

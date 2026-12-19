@@ -41,6 +41,12 @@ const REJECT = /** @type {{ category: "flag" | "filler" | "people" | "text" | "l
   { category: "logo", test: /\b(logos?|brand|emblem|icon|trademark|watermark)\b/i, unless: /\b(logos?|brand|company|corporate|emblem)\b/i },
 ]);
 
+const FILLER_WORDS = /\b(?:sunsets?|sunrises?|dusk|dawn|sky|skies|clouds?|cloudy|horizon|sunbeams?|sunlight|sun|silhouettes?|blue|orange|golden|gold|pink|purple|red|white|grey|gray|dark|bright|beautiful|dramatic|colorful|colourful|view|scene|image|picture|photo|photograph|of|the|a|an|and|with|over|in|at|on|under|above|behind|against|through|light|rays?|glow|evening|morning|night|daytime|day|clear|partly)\b/gi;
+/** Whether the model's description names something besides sky, sun and light ("River, trees, mountains, sky"). @param {string} kind */
+export function fillerHasThing(kind) {
+  return String(kind ?? "").replace(FILLER_WORDS, " ").split(/[^a-z]+/i).some((w) => w.length >= 3);
+}
+
 /**
  * Sea/ocean/water is filler only when nothing in the answer says what happens on it.
  * @param {string} kind
@@ -71,6 +77,10 @@ export function decide(look, subject, record = null) {
   const yes = parseYesNo(look.yn ?? "");
   const about = String(subject ?? "");
   for (const r of REJECT) {
+    // A landscape the model lists with its sky ("River, trees, mountains, sky.") is no filler: only a picture that is MOSTLY
+    // sky, sun or clouds is. selftest=teton (19 Dec): 142 of 182 checked pictures were refused as filler, mostly river and
+    // canyon views, and their shots fell back to repeated pictures.
+    if (r.category === "filler" && fillerHasThing(kind)) continue;
     if (r.test.test(kind) && !r.unless.test(about)) return { ok: false, category: r.category, reason: `shows ${kind.toLowerCase()} (${r.category})`, yes: false };
   }
   if (bareWater(kind) && !/\b(sea|ocean|wave|beach|coast|water|shore|offshore|flood|tsunami)\b/i.test(about)) return { ok: false, category: "filler", reason: `shows ${kind.toLowerCase()} (filler)`, yes: false };

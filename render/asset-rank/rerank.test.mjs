@@ -126,7 +126,7 @@ test("sentence: a shot is searched from the words heard over it, widened to thei
   const words = [["Its", 0, 0.3], ["buyer", 0.3, 0.6], ["cuts", 0.6, 0.9], ["hair,", 0.9, 1.2], ["in", 1.3, 1.4], ["2025", 1.4, 1.9], ["he", 1.9, 2], ["still", 2, 2.2], ["does.", 2.2, 2.5], ["Next.", 2.6, 3]].map(([text, start, end]) => ({ text: String(text), start: Number(start), end: Number(end) }));
   assert.deepEqual(shotSentence(words, 0, 1.25), { heard: "Its buyer cuts hair,", sentence: "Its buyer cuts hair, in 2025 he still does." });
   assert.deepEqual(shotSentence(words, 5, 6), { heard: "", sentence: "" });
-  assert.deepEqual(sentenceQueries("Its buyer cuts hair,", INDIA), ["cuts hair", "hair", "cuts", "buyer"].slice(0, 3));
+  assert.deepEqual(sentenceQueries("Its buyer cuts hair,", INDIA), ["buyer cuts hair", "cuts hair", "buyer"]);
   assert.deepEqual(sentenceQueries("So this film gives neither.", INDIA), ["Bengaluru street"]);
   const lines = parseQueryLines("SC0002-1 | Clipper Cutting Hair ; barber hands close ; \"hair salon\"\nnoise\nSC0003-2: rupee notes");
   assert.deepEqual(lines.get("SC0002-1"), ["clipper cutting hair", "barber hands close", "hair salon"]);
@@ -515,4 +515,42 @@ test("a real archive's engraving or scanned film is not off-world as a cartoon o
   const at = { pos: [0], off, place: [], quality: [1, 2], watermark: [3, 4], era: [5, 6] };
   assert.ok(scoreOf(sim, at, { kind: "image", historic: true }).offBy > 0);
   assert.ok(scoreOf(sim, { ...at, off: offForArchive(off) }, { kind: "image", historic: true }).offBy < 0);
+});
+
+test("an own-word line keeps stock that does not name the film's subject; a named line still refuses it", () => {
+  const c = { id: "px1", source: "pixabay", previewUrl: "https://cdn.pixabay.com/x.jpg", mediaType: "video", title: "irrigation canal water farm field", width: 1920, height: 1080, rights: { allowed: true, licenseId: "PIXABAY" } };
+  const base = { heard: "It would store spring snowmelt for irrigation.", named: true, names: ["Teton Dam"], queries: ["Teton Dam", "Teton Dam irrigation canal"] };
+  const why = {};
+  assert.equal(capCandidates([c], base, {}, 60, why).length, 0);
+  assert.equal(why["stock, not about the name"], 1);
+  assert.equal(capCandidates([c], { ...base, ownLine: true, stockQueries: ["irrigation canal"] }, {}, 60).length, 1);
+  assert.equal(eyeSubject({ ...base, ownLine: true, stockQueries: ["irrigation canal"] }, "dam"), "irrigation canal");
+});
+
+test("second choice: a shot whose candidates are all on screen elsewhere takes its own best again, outside 60 s and under 3 uses", async () => {
+  const { secondChoice } = await import("./rerank.mjs");
+  const a = { c: { id: "a" }, total: 2 }, b = { c: { id: "b" }, total: 1 };
+  const plan = [{ s: { start: 0 }, ranked: [a, b] }, { s: { start: 10 }, ranked: [b] }, { s: { start: 30 }, ranked: [a] }, { s: { start: 100 }, ranked: [b, a] }];
+  const out = secondChoice(plan, [a, b, null, null]);
+  assert.equal(out[2], null, "a is on screen 30 s earlier");
+  assert.equal(out[3]?.c.id, "a", "the best of its own, outside 60 s");
+  const many = Array.from({ length: 5 }, (_, i) => ({ s: { start: i * 100 }, ranked: [a] }));
+  assert.equal(secondChoice(many, [a, null, null, null, null]).filter(Boolean).length, 3, "at most 3 uses");
+});
+
+test("story place: a flood photograph on the planning lines pays, the same photograph on the flood lines does not", async () => {
+  const { storyAway } = await import("./rerank.mjs");
+  const line = (start, text) => ({ start, end: start + 5, words: new Set(text.toLowerCase().split(/\W+/).filter((w) => w.length >= 4).map((w) => w.replace(/(?:ing|ed|es|s)$/, ""))) });
+  const spoken = [line(0, "Engineers planned the dam for irrigation"), line(40, "Farmers waited for water"), line(300, "The flood raced down the valley"), line(310, "The flood destroyed towns")];
+  assert.deepEqual(storyAway("2091 Teton Flood", { start: 0, end: 5 }, spoken), ["flood"]);
+  assert.deepEqual(storyAway("2091 Teton Flood", { start: 305, end: 310 }, spoken), []);
+  assert.deepEqual(storyAway("irrigation canal", { start: 0, end: 5 }, spoken), []);
+});
+
+test("the cap spreads the film: a picture three earlier shots hold goes behind a shot's fresh candidates", () => {
+  const mk = (id, title) => ({ id, source: "wikimedia", previewUrl: `https://x/${id}.jpg`, mediaType: "image", title, width: 2000, height: 1200, rights: { allowed: true, licenseId: "CC0-1.0" } });
+  const list = [mk("a", "dam canyon river"), mk("b", "canyon")];
+  const shot = { heard: "the dam in the canyon", queries: ["dam canyon river"] };
+  assert.equal(capCandidates(list, shot, {}, 1)[0].id, "a");
+  assert.equal(capCandidates(list, shot, {}, 1, null, new Map([["a", 3]]))[0].id, "b");
 });

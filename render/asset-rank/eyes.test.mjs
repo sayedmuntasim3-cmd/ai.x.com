@@ -157,3 +157,11 @@ test("eyesGate: one budget for all rounds; with no time left the next round does
   assert.equal(looks, 1, "round 2 does not start with 10 s left");
   assert.equal(plan[0].ranked.length, 2);
 });
+
+test("filler is a picture that is mostly sky: a landscape listed with its sky is not (selftest=teton: 142 of 182 refused)", async () => {
+  const { decide } = await import("./eyes.mjs");
+  assert.equal(decide({ yn: "Yes", kind: "River, trees, mountains, sky." }, "Teton Dam").ok, true);
+  assert.equal(decide({ yn: "Yes", kind: "Dam and reservoir under a cloudy sky" }, "Teton Dam").ok, true);
+  assert.equal(decide({ yn: "Yes", kind: "Sunset over clouds" }, "Teton Dam").category, "filler");
+  assert.equal(decide({ yn: "Yes", kind: "A blue sky with white clouds" }, "Teton Dam").category, "filler");
+});

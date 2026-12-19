@@ -269,6 +269,8 @@ export function shotSentence(words, start, end) {
   return { heard: text(inside[0], inside[inside.length - 1]), sentence: text(a, b) };
 }
 
+/** Verbs, adverbs and abstract words a line is full of that a stock library cannot show on their own (with UNFILMABLE). */
+const NOT_SEEN = /^(?:store|stores|stretch|stretched|want|wanted|wants|went|go|goes|going|stop|stopped|remember|remembered|word|words|last|everyone|everybody|someone|nobody|something|nothing|anything|behind|up|down|out|off|into|onto|upon|through|across|around|toward|towards|miles?|feet|foot|percent|million|billion|thousand|hundred|dozen|questioned|asked|told|tell|knew|know|known|think|thought|believed|seemed|became|become|began|begin|made|make|makes|took|take|taken|came|come|comes|called|call|look|looked|looks|found|find|felt|left|let|got|get|gets|put|set|use|used|need|needed|even|ever|never|always|already|yet|very|too|much|many|more|less|few|other|another|same|such|because|while|though|although|until|since|whole|part|end|start|story|answer|question|reason|problem|truth|fact|idea|moment|point|place|people|person|january|february|march|april|june|july|august|september|october|november|december|monday|tuesday|wednesday|thursday|friday|saturday|sunday|first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|twelfth|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|nineteen|eleven|twelve|three|four|five|seven|eight|nine)$/i;
 /** Words that name nothing a camera can film. */
 const UNFILMABLE = /^(?:the|a|an|and|or|but|so|of|to|in|on|at|by|for|with|from|as|is|was|were|be|been|are|has|have|had|he|she|it|its|his|her|they|them|their|we|our|this|that|these|those|what|who|how|when|where|which|one|most|some|any|no|not|still|only|then|now|also|just|said|says|say|accounts?|reports?|latest|first|after|before|again|about|over|under|there|here|nearly|almost|every|each|all|being|does|did|do|done|would|could|should|may|might|can|will|years?|old|new|own|way|thing|things|record|time|film|neither|none|none|hold|kept|keeps?|gives?|gave|agree|depends?|understood|happened|next)$/i;
 
@@ -277,10 +279,17 @@ const UNFILMABLE = /^(?:the|a|an|and|or|but|so|of|to|in|on|at|by|for|with|from|a
  * the line heard over it, two and one at a time. @param {string} heard @param {{ country?: string }} world
  */
 export function sentenceQueries(heard, world = {}) {
-  const words = String(heard).replace(/[^\p{L}\p{N}\s'-]/gu, " ").split(/\s+/).filter((w) => w.length > 2 && !UNFILMABLE.test(w) && !/^\d+$/.test(w));
+  const words = String(heard).replace(/[^\p{L}\p{N}\s'-]/gu, " ").split(/\s+/).filter((w) => w.length > 2 && !UNFILMABLE.test(w) && !NOT_SEEN.test(w) && !/^\d+$/.test(w));
   const out = [];
-  if (words.length >= 2) out.push(`${words[words.length - 2]} ${words[words.length - 1]}`.toLowerCase());
-  for (const w of words.slice(-3).reverse()) out.push(w.toLowerCase());
+  // 19 Dec (selftest=teton, 202 of 319 shots searched their own words when the free brain's day was used up): the old rule took the
+  // LAST two words ("dry summers", "down valley", "court stop"). The line's things come first, in its own order, verbs and
+  // adverbs left out: "spring snowmelt irrigation", "environmental groups court", "brown water valley".
+  const things = words.filter((w) => !/(?:ly|ing|ed)$/i.test(w) || /^(?:building|buildings|ceiling|spring|string|ring|wing|king|morning|evening|lightning|clothing|piping|tubing|bedding|bed|shed|sled|seed|reed|weed|feed|steed|red|supply|family|assembly)$/i.test(w));
+  const pick = things.length ? things : words;
+  if (pick.length >= 2) out.push(pick.slice(0, 3).join(" ").toLowerCase());
+  if (pick.length >= 3) out.push(`${pick[pick.length - 2]} ${pick[pick.length - 1]}`.toLowerCase());
+  const longest = [...pick].sort((a, b) => b.length - a.length)[0];
+  if (longest) out.push(longest.toLowerCase());
   if (!out.length && world.country) out.push(`${world.city || world.country} street`);
   return [...new Set(out)].slice(0, 3);
 }
@@ -545,7 +554,11 @@ function descending(a, b) {
  * are kept. A cap of 0 or less turns capping off (the old behaviour: look at everything).
  * @param {any[]} list @param {any} shot @param {World} world @param {number} [cap]
  */
-export function capCandidates(list, shot, world = {}, cap = CANDIDATE_CAP, why = null) {
+/** A candidate already kept by this many earlier shots goes behind the shot's fresh ones (spread the film over more pictures). */
+export const CROWD = 3;
+/** Thumbnail hosts that refuse the runners (403 from www.artic.edu on every film since 18 Dec). */
+export const UNFETCHED_THUMBS = /^https?:\/\/(?:www\.)?artic\.edu\//i;
+export function capCandidates(list, shot, world = {}, cap = CANDIDATE_CAP, why = null, crowd = null) {
   const queries = shot?.queries ?? (shot?.query ? [shot.query] : []);
   const heard = `${shot?.heard ?? ""} ${shot?.sentence ?? ""}`;
   const named = Boolean(shot?.named);
@@ -561,9 +574,18 @@ export function capCandidates(list, shot, world = {}, cap = CANDIDATE_CAP, why =
     if (r !== "thumbnail not seen") { out(r); continue; }
     if (notFootage(c.title, queries, realArchive(c))) { out("not footage"); continue; }
     if (strangerAsSubject(heard, c.title)) { out("a stranger as subject"); continue; }
-    if (named && STOCK_SOURCES.includes(String(c.source)) && !aboutNames(c, shot?.names ?? [])) { out("stock, not about the name"); continue; }
+    // An own-word line (namedQueries ownLine) takes stock of its own words: no name to be about.
+    if (named && !shot?.ownLine && STOCK_SOURCES.includes(String(c.source)) && !aboutNames(c, shot?.names ?? [])) { out("stock, not about the name"); continue; }
     seen.add(c.id);
-    kept.push({ c, key: textRank(c, queries) });
+    // An own-word line ranks by its own words only: with "Teton Dam" in the ranking, every shot's 40 places went to the same
+    // bank photographs (selftest=teton, 19 Dec: 214 of 319 shots ran out of unused candidates and were filled from the film pool).
+    // 19 Dec (selftest=teton): 318 shots x 40 places held only ~920 different pictures, so the film repeated (distinct 0.44).
+    // A picture three earlier shots already hold goes behind this shot's fresh ones.
+    const fresh = crowd && (crowd.get(String(c.id)) ?? 0) >= CROWD ? 0 : 1;
+    // A host whose thumbnails the runners cannot fetch takes no place the eyes could use (selftest=teton test 6:
+    // www.artic.edu answered 403 to 1651 thumbnails, so those shots were judged on fewer pictures).
+    const fetchable = UNFETCHED_THUMBS.test(String(c.previewUrl ?? "")) ? 0 : 1;
+    kept.push({ c, key: [fetchable, fresh, ...textRank(c, shot?.ownLine && shot.stockQueries?.length ? shot.stockQueries : queries)] });
   }
   kept.sort((a, b) => descending(a.key, b.key));
   const keep = Number.isFinite(cap) && cap > 0 ? Math.max(CANDIDATE_FLOOR, cap) : kept.length;
@@ -599,6 +621,9 @@ export function kindWords(q) {
  * @param {string} [film]
  */
 export function eyeSubject(s, film = "") {
+  // An own-word line is judged by its own words: the eyes asked "dam" for "spring snowmelt for irrigation".
+  const own = /** @type {any} */ (s)?.ownLine ? String(/** @type {any} */ (s).stockQueries?.[0] ?? "").trim() : "";
+  if (own && kindWords(own)) return eyeKind(own);
   const queries = [s?.query, ...(s?.queries ?? [])].map((q) => String(q ?? "").trim()).filter(Boolean);
   const plain = kindWords;
   const stock = (s?.names ?? []).find((n) => /^[a-z]/.test(String(n))) || String(film ?? "").trim();
@@ -931,6 +956,63 @@ export function chooseSequence(shots, windowSeconds = Infinity) {
   });
 }
 
+const STORY_STOP = new Set("about after again also before being between both could during each every first from have into just more most much only other over same some such than that their them then there these they this those through under very were what when where which while will with would your".split(" "));
+/** @param {string} t */
+const storyWords = (t) => String(t ?? "").toLowerCase().replace(/[^a-z ]+/g, " ").split(/\s+/).filter((w) => w.length >= 4 && !STORY_STOP.has(w)).map((w) => w.replace(/(?:ing|ed|es|s)$/, ""));
+/** A word a picture's title says that the film says more often than this is everywhere in it (the dam, the river): never out of place. */
+const STORY_EVERYWHERE = 0.2;
+export const STORY_COST = 1.5;
+/**
+ * The words of a picture's title that the film says only far from this shot (more than `far` s) and not near it (`near` s):
+ * a flood photograph on the lines about the dam's planning (selftest=teton: 47 shots "belong to another part of the story",
+ * render/film-agents.mjs storyPlace, found only after the render). The same test at the pick, so such a picture pays
+ * STORY_COST. Pure.
+ * @param {string} title @param {{ start: number, end: number }} shot @param {{ start: number, end: number, words: Set<string> }[]} spoken
+ * @param {{ far?: number, near?: number }} [o]
+ * @returns {string[]}
+ */
+export function storyAway(title, shot, spoken, o = {}) {
+  const far = o.far ?? 60, near = o.near ?? 20;
+  const mine = [...new Set(storyWords(title))];
+  if (!mine.length || !spoken.length) return [];
+  const here = new Set(spoken.filter((l) => l.end > shot.start - near && l.start < shot.end + near).flatMap((l) => [...l.words]));
+  if (mine.some((w) => here.has(w))) return [];
+  return mine.filter((w) => {
+    const said = spoken.filter((l) => l.words.has(w));
+    return said.length > 0 && said.length <= Math.max(6, spoken.length * STORY_EVERYWHERE) && said.every((l) => l.end < shot.start - far || l.start > shot.end + far);
+  });
+}
+
+/**
+ * A second choice for the shots the first pass left empty because every one of their candidates was already on screen
+ * somewhere (chooseSequence never reuses a picture): each takes its OWN best-scored candidate again, when that picture is
+ * not on screen within `floorSeconds` and has been used fewer than `limit` times. Without it those shots went to the held
+ * ladder, which filled them by word overlap from the whole film's pool or with any unused bank photograph
+ * (selftest=teton, 19 Dec: 206 of 319 shots). Pure; returns a new array.
+ * @template {{ c: { id: string }, total: number }} R
+ * @param {{ s: { start: number }, ranked: R[] }[]} plan @param {(R | null | undefined)[]} chosen
+ * @param {{ floorSeconds?: number, limit?: number }} [o]
+ * @returns {(R | null | undefined)[]}
+ */
+export function secondChoice(plan, chosen, o = {}) {
+  const floor = o.floorSeconds ?? 60, limit = o.limit ?? 3;
+  /** @type {Map<string, number[]>} */
+  const at = new Map();
+  plan.forEach((p, i) => { const id = chosen[i]?.c?.id; if (id) at.set(String(id), [...(at.get(String(id)) ?? []), p.s.start]); });
+  const out = chosen.slice();
+  plan.forEach((p, i) => {
+    if (out[i]) return;
+    const best = [...p.ranked].sort((a, b) => b.total - a.total).find((x) => {
+      const uses = at.get(String(x.c.id)) ?? [];
+      return uses.length < limit && !uses.some((t) => Math.abs(t - p.s.start) < floor);
+    });
+    if (!best) return;
+    out[i] = best;
+    at.set(String(best.c.id), [...(at.get(String(best.c.id)) ?? []), p.s.start]);
+  });
+  return out;
+}
+
 /**
  * D2: the free eyes score a shot's top candidates before the cut is chosen. The batched question lives in
  * engine/src/vision-picker.mjs; this adapter hands it the free per-picture look the film already uses
@@ -1068,7 +1150,7 @@ export async function rerankRun(o) {
     for (const m of media.shots) {
       const n = namedQueries({ sentence: m.sentence || m.heard, subject, queries: m.queries, transcript: words.map((x) => x.text).join(" ") });
       if (n.queries.length) { m.queries = n.queries; m.query = n.queries[0]; }
-      m.named = n.named; m.names = n.names; m.nameCount = n.nameCount;
+      m.named = n.named; m.names = n.names; m.nameCount = n.nameCount; m.ownLine = n.ownLine; m.stockQueries = n.stockQueries;
     }
     log(`Searches: ${media.shots.length} picture shots, each from its own sentence; ${written.by.brain} written by the free brain, ${written.by.words} from the words.`);
   }
@@ -1235,6 +1317,8 @@ export async function rerankRun(o) {
       const logoFree = relevant.filter((c) => !logoSource(/** @type {any} */ (c)));
       lists.push(() => Promise.resolve(arch));
       const mood = qs.slice(Math.min(8, s.nameCount || 8));
+      // An own-word line searches stock video with its bare moods first ("snowmelt irrigation"), not "Teton Dam snowmelt".
+      for (const q of s.ownLine ? s.stockQueries ?? [] : []) lists.push(() => search(q, "video", stock));
       for (const q of logoFree.length >= 3 ? mood : qs) lists.push(() => search(q, "video", stock));
       if (logoFree.length < 3 && qs[0]) lists.push(() => search(qs[0], "image", stock));
     } else {
@@ -1325,9 +1409,12 @@ export async function rerankRun(o) {
   const why = {};
   /** A real picture of the shot's subject that cannot be shown (too small, not wide): a drawing may follow it. @type {Map<any, string>} */
   const refOf = new Map();
+  /** How many shots already hold each candidate, so the cap spreads the film over more pictures. @type {Map<string, number>} */
+  const crowd = new Map();
   for (const s of shots) {
     const all = candidatesOf.get(s) ?? [];
-    const kept = capCandidates(all, s, world, cap, why);
+    const kept = capCandidates(all, s, world, cap, why, crowd);
+    for (const c of kept) crowd.set(String(c.id), (crowd.get(String(c.id)) ?? 0) + 1);
     const ref = referenceFor(all, s, world);
     if (ref) refOf.set(s, ref);
     offered += all.length;
@@ -1389,6 +1476,8 @@ export async function rerankRun(o) {
   const sharpStats = { measured: 0, penalised: 0, replaced: 0, keptSoft: 0 };
   /** The whole narration, for the place check: a place the film names anywhere is its own place. */
   const filmText = shots.map((/** @type {any} */ s) => `${s.sentence || s.heard || ""}`).join(" ");
+  /** The film's lines with their times, for the story-place cost of each candidate. */
+  const spokenLines = shots.map((/** @type {any} */ s) => ({ start: Number(s.start) || 0, end: Number(s.end) || 0, words: new Set(storyWords(`${s.sentence || s.heard || ""}`)) }));
   /** Which off-world prompt beat the shot's own, counted for the log. @type {Record<string, number>} */
   const offWinners = {};
   const plan = shots.map((/** @type {any} */ s) => {
@@ -1408,11 +1497,13 @@ export async function rerankRun(o) {
       const atS = atOf.get(s);
       const score = sim ? scoreOf(sim, atS && realArchive(c) ? { ...atS, off: offForArchive(atS.off) } : atS, { kind: c.mediaType, historic }) : byText ? { total: 0, place: 0.5, city: null, quality: 0.5, era: 0.5, watermark: 0, offBy: -1, offWhy: "", by: "text" } : null;
       const stock = STOCK_SOURCES.includes(String(c.source));
+      // An own-word line (namedQueries ownLine): its stock need not name the subject, and pays no named-stock cost.
       const aboutIt = !s.named || aboutNames(c, s.names ?? []);
-      const why = (s.named && !aboutIt && stock ? "off-subject" : "") || refusal(c, score, world) || frameFault(ans.images?.[c.id]) || notFootage(c.title, s.queries ?? [s.query ?? ""], realArchive(c)) || strangerAsSubject(`${s.heard ?? ""} ${s.sentence ?? ""}`, c.title) || (otherEventOf(c.title, filmTopic) ? "another event" : "") || (bankTrusted(c, filmTopic) || recordTrusted(c, filmTopic) ? "" : topicGate(c, { topic: filmTopic, sentence: `${s.heard ?? ""} ${s.sentence ?? ""}`, queries: s.queries ?? [s.query ?? ""], names: s.names ?? [], film: filmText }));
+      const why = (s.named && !s.ownLine && !aboutIt && stock ? "off-subject" : "") || refusal(c, score, world) || frameFault(ans.images?.[c.id]) || notFootage(c.title, s.queries ?? [s.query ?? ""], realArchive(c)) || strangerAsSubject(`${s.heard ?? ""} ${s.sentence ?? ""}`, c.title) || (otherEventOf(c.title, filmTopic) ? "another event" : "") || (bankTrusted(c, filmTopic) || recordTrusted(c, filmTopic) ? "" : topicGate(c, { topic: filmTopic, sentence: `${s.heard ?? ""} ${s.sentence ?? ""}`, queries: s.queries ?? [s.query ?? ""], names: s.names ?? [], film: filmText }));
       const tags = tagHits(c.title, s.queries ?? [s.query ?? ""]);
+      const away = storyAway(String(c.title ?? ""), { start: Number(s.start) || 0, end: Number(s.end) || 0 }, spokenLines);
       const fit = fitAdjust(/** @type {any} */ (fitOf.get(s)), `${c.title ?? ""} ${(c.tags ?? []).join?.(" ") ?? ""}`);
-      const row = { c, total: (/** @type {any} */ (score)?.total ?? 0) + TAG_BONUS * tags + fit + goodBonus(memory, c, String(s.sentence ?? s.heard ?? "")) + (s.named ? (stock ? -STOCK_NAMED_COST : aboutIt ? ARCHIVE_NAMED_EDGE : 0) : historic && !stock && realArchive(c) ? ARCHIVE_EDGE : 0), score: { .../** @type {any} */ (score), tags, fit, stage: fitOf.get(s)?.stage ?? null }, phash: ans.images[c.id]?.phash, col: ans.images[c.id]?.col ?? null, scale: scaleOf(sim, atOf.get(s).scale), era: /** @type {any} */ (score)?.era };
+      const row = { c, total: (/** @type {any} */ (score)?.total ?? 0) - (away.length ? STORY_COST : 0) + TAG_BONUS * tags + fit + goodBonus(memory, c, String(s.sentence ?? s.heard ?? "")) + (s.named ? (stock ? (s.ownLine ? 0 : -STOCK_NAMED_COST) : aboutIt && !s.ownLine ? ARCHIVE_NAMED_EDGE : 0) : historic && !stock && realArchive(c) ? ARCHIVE_EDGE : 0), score: { .../** @type {any} */ (score), tags, fit, stage: fitOf.get(s)?.stage ?? null }, phash: ans.images[c.id]?.phash, col: ans.images[c.id]?.col ?? null, scale: scaleOf(sim, atOf.get(s).scale), era: /** @type {any} */ (score)?.era };
       if (why === "off-world") { const k = /** @type {any} */ (score)?.offWhy || "?"; offWinners[k] = (offWinners[k] ?? 0) + 1; }
       if (why) { refused[why] = (refused[why] ?? 0) + 1; if ((why === "off-world" || why.startsWith("frame:")) && score) lastResort.push(row); continue; }
       ranked.push(row);
@@ -1739,6 +1830,8 @@ export async function rerankRun(o) {
 
   // The other candidates, kept (render/autofix.mjs): a film blocked on a shot's own picture is re-picked from
   // these in the same rank order, without searching again and without a lower relevance floor.
+  // Shots the first pass left empty take their own best picture again, inside the repeat rule, before the held ladder.
+  { const before = chosen.filter(Boolean).length; chosen = secondChoice(plan, chosen, { floorSeconds: REPEAT_RULE.floorSeconds, limit: REPEAT_RULE.limit }); const added = chosen.filter(Boolean).length - before; if (added) log(`Second choice: ${added} shot(s) whose candidates were all on screen elsewhere take their own best picture again (not within ${REPEAT_RULE.floorSeconds} s, at most ${REPEAT_RULE.limit} uses).`); }
   const candidateShots = plan.map((p) => ({
     id: p.s.id,
     ranked: p.ranked.slice(0, 8).map((x) => {
