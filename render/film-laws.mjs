@@ -185,6 +185,16 @@ export function stillHolds(/** @type {any[]} */ video) {
 }
 
 /**
+ * Words or a graphic laid over a real picture (a photograph or footage the shot carries by url): a picture with a caption on it,
+ * not a dark card. The renderer's stills are `type: "clip"` with `still: true` and a url, so isStill (which keeps footage and stills apart
+ * for §1 and §6) does not see them; the card-run rules do (W3 round 2, run 50332059096).
+ * @param {any} v
+ */
+export function overPicture(/** @type {any} */ v) {
+  return Boolean(v && v.type !== "card" && v.type !== "black" && v.url);
+}
+
+/**
  * §2: the same designed template never twice in a row, and at most three times in any five minutes.
  * @param {any[]} video
  */
@@ -196,7 +206,9 @@ export function templateVariety(/** @type {any[]} */ video) {
   const runs = [];
   let previousDesigned = false;
   for (const v of shots) {
-    const t = templateOf(v);
+    // W3 round 2: a title or kinetic line laid over a photograph is a picture with words on it (the same reading as the dark-run
+    // rule below): it ends a run. Run 50332059096 counted 26 "kinetic" runs that were all photographs with a caption.
+    const t = overPicture(v) ? "" : templateOf(v);
     const last = runs.at(-1);
     if (t && previousDesigned && last?.template === t) last.count += 1;
     else if (t) runs.push({ template: t, count: 1, at: Number(v.start ?? 0) });
@@ -217,7 +229,7 @@ export function templateVariety(/** @type {any[]} */ video) {
   let runAt = 0;
   for (const v of shots) {
     // A card over a photograph is a picture with a title on it, not part of a stretch of dark cards.
-    if (!templateOf(v) || isStill(v)) { run = 0; continue; }
+    if (!templateOf(v) || isStill(v) || overPicture(v)) { run = 0; continue; }
     if (run === 0) runAt = Number(v.start ?? 0);
     run += 1;
     if (run > LAW.cardRun) { darkRun.push({ template: templateOf(v), count: run, at: runAt }); run = 0; }

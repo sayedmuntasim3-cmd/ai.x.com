@@ -1,6 +1,6 @@
 /**
  * The hero thumbnail (BIG-7 PART 2, 5 Dec 2026): ONE true, sharp, dramatic picture fills the frame, its subject
- * box >= 50 % of it; 2-4 huge words sit on the subject's EMPTY side on the navy plate, never over the subject;
+ * box >= 40 % of it (50 % until 18 Dec); 2-4 huge words sit on the subject's EMPTY side on the navy plate, never over the subject;
  * one orange ring on the failure the picture itself shows. No edge-detect drawing, ever.
  *
  * What the top thumbnails of the niche share (docs/research/THUMBNAIL-STYLE.md section 7, 30 outliers looked at):
@@ -28,9 +28,10 @@ export const boxOverlap = (a, b) => { const c = boxCut(a, b); return c.x1 > c.x0
  * the strongest window inside it. Pure.
  * @param {Uint8Array | number[]} rgb w*h*3 bytes @param {number} w @param {number} h
  * @param {Box} [use] only this part counts (a scan's paper border is not the subject)
+ * @param {number} [trimShare] salient mass trimmed from each side (0.08; a larger share gives the subject's core)
  * @returns {{ box: Box, peak: { x: number, y: number }, strength: number }} fractions of the picture
  */
-export function saliencyBox(rgb, w, h, use) {
+export function saliencyBox(rgb, w, h, use, trimShare = 0.08) {
   const n = w * h;
   const inUse = (/** @type {number} */ x, /** @type {number} */ y) => !use || ((x + 0.5) / w >= use.x0 && (x + 0.5) / w <= use.x1 && (y + 0.5) / h >= use.y0 && (y + 0.5) / h <= use.y1);
   let nIn = 0;
@@ -67,9 +68,9 @@ export function saliencyBox(rgb, w, h, use) {
   for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) { const v = Math.max(0, sm[y * w + x] - cut); col[x] += v; row[y] += v; total += v; }
   const trim = (/** @type {Float64Array} */ a) => {
     let lo = 0, hi = a.length - 1, acc = 0;
-    while (lo < hi && acc + a[lo] < total * 0.08) { acc += a[lo]; lo += 1; }
+    while (lo < hi && acc + a[lo] < total * trimShare) { acc += a[lo]; lo += 1; }
     acc = 0;
-    while (hi > lo && acc + a[hi] < total * 0.08) { acc += a[hi]; hi -= 1; }
+    while (hi > lo && acc + a[hi] < total * trimShare) { acc += a[hi]; hi -= 1; }
     return [lo, hi + 1];
   };
   const [x0, x1] = total > 0 ? trim(col) : [0, w];
@@ -96,7 +97,7 @@ export function emptySides(subject, W, H, pad = 24) {
 }
 
 /**
- * The 16:9 crop of a picture that makes its subject the hero: the subject box fills 52-72 % of the frame, at least
+ * The 16:9 crop of a picture that makes its subject the hero: the subject box fills 41-80 % of the frame (about half preferred), at least
  * 80 % of the subject stays in, and the subject is pushed to one side so a strip for the words is left. Searched
  * over sizes and positions; the crop never leaves the picture (nothing is padded or invented). Pure.
  * @param {{ pw: number, ph: number, subject: Box, use?: Box, W?: number, H?: number, minWords?: { w: number, h: number }, minShare?: number }} o
@@ -132,7 +133,7 @@ export function heroCrop(o) {
       if (!side) continue;
       // Prefer: real pixels (>= 1280 across, no enlargement), the most subject kept, a share just over half, a wide
       // strip for the words.
-      const score = (cw >= W ? 4 : 0) + kept * 3 - Math.abs(share - 0.56) * 2 + (2 * boxArea(side)) / (W * H);
+      const score = (cw >= W ? 4 : 0) + kept * 3 - Math.abs(share - 0.5) * 2 + (2 * boxArea(side)) / (W * H);
       if (score > bestScore) { bestScore = score; best = { crop: { x: Math.round(cx), y: Math.round(cy), w: Math.round(cw), h: Math.round(ch) }, subject: { x0: Math.round(f.x0), y0: Math.round(f.y0), x1: Math.round(f.x1), y1: Math.round(f.y1) }, share: Math.round(share * 1000) / 10, kept: Math.round(kept * 100) / 100, sourcePx: Math.round(cw), side }; }
     }
   }

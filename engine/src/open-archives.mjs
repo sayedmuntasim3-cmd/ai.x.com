@@ -89,11 +89,14 @@ const toCandidate = (/** @type {any} */ r) => ({
   });
 
 /**
- * @param {{ env?: Record<string, string | undefined>, fetch?: import("./film-media.mjs").FetchLike, perSource?: number, limit?: number, recipes?: boolean }} [o]
+ * @param {{ env?: Record<string, string | undefined>, fetch?: import("./film-media.mjs").FetchLike, perSource?: number, limit?: number, recipes?: boolean, recipeFamilies?: string[] }} [o]
  * @returns {import("./documentary-media-fetch.mjs").MediaProvider}
  */
 export function openArchivesProvider(o = {}) {
   const env = o.env ?? {};
+  // Commons categories are left to the Wikimedia provider (which already searches Commons) and the engineering archives: 15 of the 28 recipe
+  // requests went to the one shared host that answers 429 under a burst, and a question took ~60 s on the runner (run 50336211212: 15 asked in 146 s).
+  const families = new Set(o.recipeFamilies ?? ["loc", "internet-archive"]);
   return {
     id: "open-archives", layer: 1, kinds: ["image"], cacheTtlSeconds: 86_400, rate: { capacity: 30, windowSeconds: 60 },
     async search(query, kind) {
@@ -102,7 +105,7 @@ export function openArchivesProvider(o = {}) {
       const res = await searchMedia({ query, sources, rights: "attribution", minSize: 1280, orientation: "landscape", perSource: o.perSource ?? 6, limit: o.limit ?? 24, timeoutMs: 6000 }, env, { fetch: o.fetch });
       // T1: the keyless recipe sources (LoC collections, Internet Archive collections, Commons categories) join the same search.
       const doFetch = o.fetch ?? globalThis.fetch;
-      const recipeHits = o.recipes === false || !doFetch ? [] : await searchRecipes(query, async (/** @type {string} */ u) => { const r = await doFetch(u, { headers: { "User-Agent": "ZuponaStudio/1.0 (documentary research)" } }); if (!r.ok) throw new Error(String(r.status)); return r.json(); }, GENERAL_RECIPES.filter((r) => registryFilter([r.id]).length));
+      const recipeHits = o.recipes === false || !doFetch ? [] : await searchRecipes(query, async (/** @type {string} */ u) => { const r = await doFetch(u, { headers: { "User-Agent": "ZuponaStudio/1.0 (documentary research)" } }); if (!r.ok) throw new Error(String(r.status)); return r.json(); }, GENERAL_RECIPES.filter((r) => families.has(r.family) && registryFilter([r.id]).length));
       for (const h of recipeHits) { tally.searched.add(h.id); if (h.count > 0) tally.returned.add(h.id); }
       const recipeResults = recipeHits.flatMap((h) => h.results).map((c) => ({ id: c.source + ":" + c.id, title: c.title, thumbnailUrl: c.thumb, fullUrl: c.full, pageUrl: c.page, creator: c.creator, collection: null, sourceName: c.source, width: c.width, height: c.height, source: c.source, license: { code: c.licence.code, label: c.licence.label, url: c.licence.url ?? null, attribution: c.licence.code === "cc-by" } }));
       for (const r of /** @type {any} */ (res).sources ?? []) { tally.searched.add(String(r.id)); if (r.count > 0) tally.returned.add(String(r.id)); }

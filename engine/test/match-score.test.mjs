@@ -35,3 +35,10 @@ test("box 5: the fixture film scores 17 of 20 = 85%, below the 90% floor, and th
   assert.match(say(msg("match.below", params), "bn"), /২|20|17/);
   assert.equal(summariseMatch(fixtureRows().slice(0, 17)).ok, true);
 });
+
+test("a placed video pick keeps its kind in `kind` (mediaType is deleted): it fits a video shot (test film 23)", () => {
+  const m = scoreShot({ pick: { id: "pixabay:1", kind: "video", title: "lighthouse, sea" }, similarity: 0.25, namesLine: false, wantKind: "video" });
+  assert.equal(m.kindFit, true);
+  assert.equal(m.shows, true);
+  assert.equal(scoreShot({ pick: { id: "x", kind: "image" }, similarity: 0.3, namesLine: false, wantKind: "video" }).kindFit, false);
+});

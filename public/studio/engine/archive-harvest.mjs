@@ -74,18 +74,19 @@ const hayOf = (/** @type {any} */ c) => `${c.title ?? ""} ${c.creator ?? ""} ${(
 /**
  * Wrap a provider: harvest once, answer from the pool.
  * @param {Provider} inner
- * @param {{ concurrency?: number, budgetMs?: number, readyWaitMs?: number, callMs?: number, gapMs?: number, liveFallbacks?: number, limit?: number, now?: () => number, sleep?: (ms: number) => Promise<void> }} [o]
+ * @param {{ concurrency?: number, retryMs?: number, budgetMs?: number, readyWaitMs?: number, callMs?: number, gapMs?: number, liveFallbacks?: number, limit?: number, now?: () => number, sleep?: (ms: number) => Promise<void> }} [o]
  */
 export function harvestProvider(inner, o = {}) {
   const now = o.now ?? (() => Date.now());
   const sleep = o.sleep ?? ((/** @type {number} */ ms) => new Promise((r) => setTimeout(r, ms)));
   const concurrency = Math.max(1, o.concurrency ?? 4);
-  const budgetMs = o.budgetMs ?? 100_000;
-  const callMs = o.callMs ?? 25_000;
+  const budgetMs = o.budgetMs ?? 150_000;
+  const callMs = o.callMs ?? 40_000;
   // A shot's search waits for the harvest at most this long (the media fetch's own deadline is 120 s; three timeouts in a row would close the
   // archive for ten minutes), then answers from what the pool holds so far.
-  const readyWaitMs = o.readyWaitMs ?? 100_000;
+  const readyWaitMs = o.readyWaitMs ?? 110_000;
   const limit = o.limit ?? 24;
+  const retryMs = o.retryMs ?? 3000;
   // The inner provider's own pace between two harvest calls (30 a minute = one every 2 s), shared by its lanes.
   const pace = inner.rate?.capacity > 0 && inner.rate?.windowSeconds > 0 ? (inner.rate.windowSeconds * 1000) / inner.rate.capacity : 0;
   const gapMs = o.gapMs ?? Math.min(pace, 1200);
@@ -114,7 +115,11 @@ export function harvestProvider(inner, o = {}) {
         if (wait) await sleep(wait);
         stats.asked += 1;
         try {
-          const found = await inner.search(t.q, t.kind, AbortSignal.timeout(callMs));
+          // One retry after a pause: a runner's first call to a throttled archive often fails and the second answers.
+          const found = await inner.search(t.q, t.kind, AbortSignal.timeout(callMs)).catch(async (/** @type {unknown} */ e) => {
+            await sleep(retryMs);
+            return inner.search(t.q, t.kind, AbortSignal.timeout(callMs));
+          });
           misses = 0;
           if (!found?.length) stats.empty += 1; else stats.ok += 1;
           const bucket = pool.get(t.kind) ?? new Map();
@@ -184,11 +189,11 @@ export function startHarvest(archives, o) {
   const plan = harvestPlan({ topic: o.topic, queries: o.queries, max: Math.max(10, Number(env.ZUPONA_HARVEST_QUERIES) || 80) });
   // LoC's gate (one call every 5 s) and the shared Commons host take fewer questions than the rest.
   const planFor = (/** @type {string} */ id) => (id === "loc" ? plan.slice(0, 24) : id === "engineering-archives" ? plan.slice(0, 40) : plan);
-  const budgetMs = Math.max(20_000, Number(env.ZUPONA_HARVEST_MS) || 100_000);
+  const budgetMs = Math.max(20_000, Number(env.ZUPONA_HARVEST_MS) || 150_000);
   for (let i = 0; i < archives.length; i += 1) {
     const p = archives[i];
     if (!slowIds.has(p.id)) continue;
-    const h = harvestProvider(p, { budgetMs, liveFallbacks: p.id === "loc" ? 0 : 6, gapMs: p.id === "engineering-archives" ? 700 : undefined, concurrency: p.id === "open-archives" ? 6 : p.id === "engineering-archives" ? 2 : 4 });
+    const h = harvestProvider(p, { budgetMs, liveFallbacks: p.id === "loc" ? 0 : 6, concurrency: p.id === "open-archives" ? 6 : p.id === "engineering-archives" ? 2 : p.id === "internet-archive" ? 2 : 4, gapMs: p.id === "internet-archive" ? 1500 : p.id === "engineering-archives" ? 700 : undefined });
     archives[i] = h;
     harvesters.push(h);
   }

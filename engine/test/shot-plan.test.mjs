@@ -395,3 +395,10 @@ test("BOSS 12: a comma or point inside a number never cuts a card line (film 530
     assert.doesNotMatch(line, /\b\d+$|^\d{3}\b/, `no number cut in half: ${line}`);
   }
 });
+
+test("a generic word the voice itself says is not a generic-visual finding (soil particles)", () => {
+  const w = filmWorld({ scenes, topic });
+  const b = { goal: "understand", emotion: "curiosity", rung: "R3", visual: "soil particles washing out of the dam core", place: "", era: "", people: "", words: "The soil particles were carried out by the water." };
+  assert.equal(beatFindings(b, { ...w, country: "", cities: [], currency: "" }).some((f) => f.code === "generic-visual"), false);
+  assert.equal(beatFindings({ ...b, words: "The water rose." }, { ...w, country: "", cities: [], currency: "" }).some((f) => f.code === "generic-visual"), true);
+});

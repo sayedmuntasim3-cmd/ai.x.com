@@ -430,3 +430,11 @@ test("W3: a lighthouse beam sweeping a night shot is not flicker; the same jump 
   assert.ok(blurAndFlicker(parsePicture(text(90, 135)), video).flicker.length >= 1, "day: a 45 jump is flicker");
   assert.ok(blurAndFlicker(parsePicture(text(20, 120)), video).flicker.length >= 1, "night: a violent 100 swing still counts");
 });
+
+test("W3 r2: a crew finding with no shot, role, code or reason is not a block", () => {
+  const shots = [];
+  for (let i = 0; i < 30; i += 1) shots.push({ start: i * 6, end: (i + 1) * 6, type: "clip" });
+  const master = { integratedLufs: -14.2, truePeakDbtp: -1.4, loudnessRangeLu: 8, black: [] };
+  const r = critique(timeline(shots), { master }, { channels: 2, agents: { results: [{ findings: [{ severity: "block" }] }] } });
+  assert.ok(!r.findings.some((x) => x.code === "critic.crewFinding"));
+});

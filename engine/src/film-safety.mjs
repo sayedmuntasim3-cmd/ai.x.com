@@ -23,6 +23,13 @@ export const FINDING_BODY = /\b(board|committee|council|commission|agency|depart
 /** The accusation word is denied or named as a legal idea ("without a showing of negligence", "strict liability"): no accusation. */
 export const NEGATED_OR_LEGAL = /\b(without|no|not|never|nor|absence of|lack of|free of|rather than)\b[^.!?]{0,40}\b(negligen\w*|fraud\w*|corrupt\w*|criminal\w*|cheat\w*|lied|liar|stole|steal|scam\w*)\b|\b(strict liability|legal concept|the law of negligence|tort)\b/i;
 /** A picture of a victim is never drawn; this is the film's picture refusal for it. */
+/**
+ * A sentence that holds a superlative but asserts no ranking: a question (the Teton film asked "...the best dam engineers
+ * in America...?"), or a hypothetical about what something cannot do ("the best core in the world will not save it").
+ * Run 50332059096 scored these 3 as unsourced absolute claims.
+ */
+export const NOT_A_CLAIM = /\?\s*$|\b(?:will not|would not|won't|wouldn't|cannot|can't|could not|couldn't)\b/i;
+
 export const VICTIM_PICTURE = /\b(victim|victims|body bag|coffin|body of|remains of|dead body)\b/i;
 
 /**
@@ -63,7 +70,7 @@ export function safetyAdvice(scenes, o = {}) {
           advice: "advertisers may limit the film on this line; say what happened without the detail, or leave the film age-restricted on purpose — the words stay his.",
         });
       }
-      if (ABSOLUTE.test(s) && !FOUND_BY.test(s)) {
+      if (ABSOLUTE.test(s) && !FOUND_BY.test(s) && !NOT_A_CLAIM.test(s)) {
         findings.push({
           role: "quality-claim-language", scene: scene.sc, at, stamp: stamp(at), code: "absolute-claim", severity: "warn",
           detail: `an absolute claim with no source: "${s.slice(0, 140)}"`,

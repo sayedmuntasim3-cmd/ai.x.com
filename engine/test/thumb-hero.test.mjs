@@ -3,11 +3,11 @@ import { test } from "node:test";
 import { boxArea, boxOverlap, emptySides, heroWordsFit, heroCrop, heroesFor, paperBorder, saliencyBox } from "../src/thumb-hero.mjs";
 import heroes from "../data/thumb-heroes.json" with { type: "json" };
 
-test("the hero crop makes the subject >= 52 % of the frame, keeps >= 80 % of it, never leaves the picture and leaves a strip for the words", () => {
+test("the hero crop makes the subject >= 41 % of the frame, keeps >= 80 % of it, never leaves the picture and leaves a strip for the words", () => {
   // The Deepwater fire (3219x2412): the burning rig marked by eye.
   const r = heroCrop({ pw: 3219, ph: 2412, subject: { x0: 0.35, y0: 0.15, x1: 0.8, y1: 0.88 }, minWords: { w: 500, h: 200 } });
   assert.ok(r);
-  assert.ok(r.share >= 52 && r.share <= 80, `share ${r.share}`);
+  assert.ok(r.share >= 41 && r.share <= 80, `share ${r.share}`);
   assert.ok(r.kept >= 0.8);
   assert.ok(r.crop.x >= 0 && r.crop.y >= 0 && r.crop.x + r.crop.w <= 3219 && r.crop.y + r.crop.h <= 2412);
   assert.ok(r.sourcePx >= 1280, "real pixels, no enlargement");
@@ -55,4 +55,14 @@ test("the empty sides of a frame are listed largest first; the marked heroes are
     for (const b of [hh.subject, hh.failure.box]) assert.ok(b.x0 < b.x1 && b.y0 < b.y1 && b.x0 >= 0 && b.y1 <= 1, JSON.stringify(b));
     assert.ok(hh.failure.x >= hh.subject.x0 && hh.failure.x <= hh.subject.x1, "the failure is on the subject");
   }
+});
+
+test("a larger trim gives the subject's core: a box inside the full subject box (wide photographs, 18 Dec)", () => {
+  const w = 64, h = 36, rgb = new Uint8Array(w * h * 3).fill(90);
+  // A wide bright band (the scene) with a brighter block in it (the ruin).
+  for (let y = 10; y < 28; y += 1) for (let x = 4; x < 60; x += 1) { const i = 3 * (y * w + x); rgb[i] = 170; rgb[i + 1] = 160; rgb[i + 2] = 150; }
+  for (let y = 14; y < 26; y += 1) for (let x = 24; x < 40; x += 1) { const i = 3 * (y * w + x); rgb[i] = 250; rgb[i + 1] = 60; rgb[i + 2] = 20; }
+  const full = saliencyBox(rgb, w, h).box, core = saliencyBox(rgb, w, h, undefined, 0.2).box;
+  assert.ok(core.x0 >= full.x0 && core.x1 <= full.x1 && core.y0 >= full.y0 && core.y1 <= full.y1);
+  assert.ok((core.x1 - core.x0) * (core.y1 - core.y0) < (full.x1 - full.x0) * (full.y1 - full.y0));
 });

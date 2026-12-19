@@ -80,3 +80,24 @@ test("quality-hallucination: a date and a counted thing are not bare numbers; a 
   assert.deepEqual(qualityHallucination(line("Within minutes, 114 people were dead.")), []);
   assert.equal(qualityHallucination(line("The final count was 114.")).length, 1);
 });
+
+import { runScriptAgents as runW5 } from "../src/script-agents.mjs";
+import { safetyAdvice as safetyW5 } from "../src/film-safety.mjs";
+test("W5 round 2: clock times, past-tense 'still' and attributed figures are not findings; a present-tense 'Today' still is", () => {
+  const L = (sc, narration) => ({ sc, narration });
+  const lines = [
+    L("a", "By about 8 o 'clock that night, the reservoir was empty."), L("b", "At 11.55 in the morning, the crest sagged."),
+    L("c", "Between 930 and 10, a wet spot appeared."), L("d", "At about 10.30, the bulldozer began to slide."),
+    L("e", "Other accounts say 16,000."), L("f", "More than two-thirds of the dam was still standing."),
+    L("g", "Today, a new reservoir is raised in careful steps."), L("h", "The pump moved 5 and then stopped."),
+  ];
+  const r = runW5(lines, { now: new Date("2026-12-18") });
+  const found = r.results.flatMap((x) => x.findings.map((f) => `${f.role}:${f.scene}`));
+  assert.deepEqual(found.filter((f) => /hallucination|freshness/.test(f)).sort(), ["quality-hallucination:h", "research-freshness:g"]);
+});
+test("W5 round 2: a question or a 'will not' hypothetical with a superlative is not an absolute claim; a plain one is", () => {
+  const f = (t) => safetyW5([{ sc: "s", start: 0, narration: t }], {}).findings.filter((x) => x.code === "absolute-claim").length;
+  assert.equal(f("So how did the best dam engineers in America build a dam that failed?"), 0);
+  assert.equal(f("The best core in the world will not save it."), 0);
+  assert.equal(f("It was the biggest dam in the world."), 1);
+});

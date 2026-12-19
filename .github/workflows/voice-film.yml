@@ -237,6 +237,7 @@ jobs:
             run/shots.json
             run/edit-C1.json
             run/search-cache.json
+            run/brain-cache.json
           key: voice-ckpt-${{ inputs.voice_id }}-none
           restore-keys: |
             voice-ckpt-${{ inputs.voice_id }}-
@@ -310,6 +311,7 @@ jobs:
             run/shots.json
             run/edit-C1.json
             run/search-cache.json
+            run/brain-cache.json
           key: voice-ckpt-${{ inputs.voice_id }}-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Keep the picture-ranking model and every thumbnail's embedding between runs (OpenCLIP, CPU)
         timeout-minutes: 30

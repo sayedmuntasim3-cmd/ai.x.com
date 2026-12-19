@@ -55,6 +55,11 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
   (`bankLicenceSafe`) gates `bankFillList` and the bank provider, and SA / ND / NC are refused. The `cc-by` / `us-gov-pd` ids that scored
   "unrecognized" in the Jeddah scorecard were already fixed by 1ababf18 (same day).
 - Not touched: eyes, matcher, query wording, providers (other teams).
+- Real run after PR #502 (Golden Gate, run 50336211212, job 155276579450): archive searches **0 skipped** on every archive (before: IA 394, LoC 396,
+  open-archives 363 skipped); search phase **751 s** (before 1735 s); Candidates **110,551 found / 29,440 kept for the eyes** (before 96,374 / 19,191).
+  Harvest was thin on the CI runner: IA 26 asked (8 failed, breaker closed), LoC 12 asked (10 failed: LoC throttles), open-archives only 15 asked in 146 s
+  (~10 s a call), engineering-archives 40 asked / 8 found. Left: wikimedia (2009 s lane time, 60/min) and pixabay (1059 skipped, stock) now set the pace;
+  IA/LoC failures from the runner need a gentler pace or a retry; open-archives fans out ~35 sources per question (slow) — trim to the fast ones.
 
 ## 18 Dec 2026, BOSS 12 (branch claude/sharp-galileo-2uyz77): sync 6 -> back to 10
 - Split: motion (W4), sound LRA (W2) and the "BLOCK undefined" gate bug are BOSS 11's (#507); BOSS 12 owns sync only. Resume file: docs/missions/boss12/STATE.md.
@@ -79,3 +84,20 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
   On main, "Workers Builds" failed for 8732f105, although its tree is identical to ed5b6c4e, whose preview build passed, and no worker/public
   file changed: a Cloudflare-side build failure (the log is only on the dashboard). Production still answers 200 (/ and /api/health).
   It will rebuild on the next push to main. Owner: if it stays red, open the Cloudflare build d27d13b6 in the dashboard.
+
+## 18 Dec 2026 — Archive A, round 2 (PR to follow)
+- Harvest: one retry after 3 s, 40 s per call, 150 s budget, Internet Archive 2 at a time 1.5 s apart; open archives no longer fan out to the 15
+  Commons categories (Wikimedia and the engineering archives cover Commons) — recipes only LoC + Internet Archive; Pixabay 100 → 80 a minute so a 429 stops closing it.
+- 2026-12-19 W3 round 2 (claude/b11-gate-2): run 50332059096 gate blocks re-checked on its timeline and real frames: caption-over-photo no longer a dark card, shadows at a photo edge no longer 'unfilled', drawn flashes/shakes/beat cuts no longer glitch/flicker, sentence-alone-on-black held over picture, black film-negative stills swapped, empty crew finding dropped, final beat split. Open: SC0163-1 download, relevance/word match (pictures), loudness (W2).
+
+## 19 Dec 2026, BOSS 12 job 2: motion freeze cap (a number cut in half)
+- Sync still 10 on the newest film (530, run 50414059205, worst 0.0067 s): #510 holds.
+- Evidence: film 530 motion 6 = proof cap "freezes 1 against 0"; the freeze 0.73-3.1 s is SC0001-1, the cold-open stat card
+  "Guarded dangerous coasts for more than 2" (counter) on black. Narration: "...for more than 2,000 years." `cardLine` split
+  clauses at EVERY comma (engine/src/shot-plan.mjs), so "2,000" became "...more than 2" + "000 years"; the card counted to 2 and held still.
+  W3 r2 `holdPlainCards` leaves it (a card with a digit stays), so it was not fixed on main.
+- Fix (engine/src/shot-plan.mjs): CLAUSE_COMMA / CLAUSE_MARK: a comma or point between two digits is part of the number (card lines and the
+  timeline labels, which had the same [,.;] split: "80,000" -> "80", "3.5" -> "3"). `numberLine` falls back to the voice's own
+  qualifier+number+unit ("more than 2,000 years", "80,000 acre-feet"). Dates still give no hard number. Test in engine/test/shot-plan.test.mjs.
+- Not BOSS 12's: grade 6 on film 530 (4 finish warnings, W3/W4), pictures, animation.
+- Brains: 4 of the last 7 film runs died on the free brains' daily 429 (e.g. 50417298041); no extra film started by BOSS 12 while the quota is out.

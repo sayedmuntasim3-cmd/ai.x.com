@@ -327,14 +327,26 @@ export async function composeHero(o) {
   }
   const chrome = 2 * Number(THUMBNAIL_STYLE.hero?.marginPx ?? 22) + 2 * Number(THUMBNAIL_STYLE.hero?.plateWordPadPx ?? 18) + Number(THUMBNAIL_STYLE.hero?.plateBarPx ?? 12);
   const minWords = { w: Math.ceil((Number.isFinite(narrowest) ? narrowest : 2.5) * minSize) + chrome + 2, h: Math.ceil(minSize * capRatio) + 2 * 22 + 2 * 18 + 2 };
-  const crop = heroCrop({ pw, ph, subject: hero.subject, use: hero.use, minWords });
+  // The floor is the style rule's (thumbnail-style.json subject-box), one point over so rounding never lands under it.
+  const minShare = (Number(THUMBNAIL_STYLE.rules?.find((/** @type {any} */ r) => r.id === "subject-box")?.limitPct) || 40) / 100 + 0.01;
+  let crop = heroCrop({ pw, ph, subject: hero.subject, use: hero.use, minWords, minShare });
+  if (!crop && !o.hero) {
+    // 18 Dec dam self-test: 14 true pictures of the broken dam, every one refused. In a wide photograph the saliency box
+    // takes in the whole scene (88x72 %: ruin, hills, sky edges), so no strip is ever left for the words. The subject's
+    // core (the strongest 60 % of the salient mass, trimmed 20 % a side) is what the eye lands on: the words may sit on the
+    // scene around it, never on the core.
+    const g = await smallRgb(ffmpeg, o.picture.file, pw, ph);
+    const core = saliencyBox(g.rgb, g.w, g.h, hero.use, 0.2).box;
+    const tried = heroCrop({ pw, ph, subject: core, use: hero.use, minWords, minShare });
+    if (tried) { crop = tried; hero = { ...hero, subject: core }; heroFrom += "; words beside the subject's core"; }
+  }
   if (!crop) {
     // How near it came (18 Dec: every archive picture was refused with the same words and no numbers): the biggest subject
     // share any crop reaches while leaving the words' strip, and the strip the words need.
     const near = heroCrop({ pw, ph, subject: hero.subject, use: hero.use, minWords, minShare: 0 });
     const sb = hero.subject;
     const how = `subject box ${Math.round((sb.x1 - sb.x0) * 100)}x${Math.round((sb.y1 - sb.y0) * 100)} % of a ${pw}x${ph} picture; words need ${minWords.w}x${minWords.h} px; ${near ? `best with room for the words: subject ${near.share} %` : "no crop leaves room for the words at all"}`;
-    return { id: o.id, file: "", words: "", picture: String(o.picture.title ?? o.picture.file), problems: [`no 16:9 crop of this picture lets its subject fill >= 50 % and leaves room for the words (${heroFrom}; ${how})`], plan: null };
+    return { id: o.id, file: "", words: "", picture: String(o.picture.title ?? o.picture.file), problems: [`no 16:9 crop of this picture lets its subject fill >= ${Math.round((minShare - 0.01) * 100)} % and leaves room for the words (${heroFrom}; ${how})`], plan: null };
   }
   const k = W / crop.crop.w;
   const toFrame = (/** @type {number} */ fx, /** @type {number} */ fy) => ({ x: Math.round((fx * pw - crop.crop.x) * k), y: Math.round((fy * ph - crop.crop.y) * k) });
@@ -371,8 +383,12 @@ export async function composeHero(o) {
   const fb = hero.failure.box;
   const failureBox = hasFailure ? { ...(({ x, y }) => ({ x0: x, y0: y }))(toFrame(fb.x0, fb.y0)), ...(({ x, y }) => ({ x1: x, y1: y }))(toFrame(fb.x1, fb.y1)) } : null;
   const ringR0 = failureBox ? Math.max(58, Math.min(130, Math.round(Math.min(failureBox.x1 - failureBox.x0, failureBox.y1 - failureBox.y0) / 2) + 16)) : 0;
-  // The whole ring stays in the frame (a ring cut by the edge reads as a mistake).
-  const ringR = ringAt ? Math.max(40, Math.min(ringR0, ringAt.x - 10, W - ringAt.x - 10, ringAt.y - 10, H - ringAt.y - 10)) : 0;
+  // The whole ring stays in the frame (a ring cut by the edge reads as a mistake). 18 Dec dam self-test: two true pictures
+  // of the broken dam were refused because their strongest spot sat near an edge, the ring shrank to 40 px and vanished
+  // at phone size (it needs >= 6 px of 94). The ring keeps the phone-size radius and its centre moves in instead.
+  const RING_MIN = Math.ceil((6.5 * H) / 94);
+  const ringR = ringAt ? Math.max(RING_MIN, Math.min(ringR0, ringAt.x - 10, W - ringAt.x - 10, ringAt.y - 10, H - ringAt.y - 10)) : 0;
+  if (ringAt) { ringAt.x = Math.min(W - ringR - 10, Math.max(ringR + 10, ringAt.x)); ringAt.y = Math.min(H - ringR - 10, Math.max(ringR + 10, ringAt.y)); }
   const drawRing = o.ring !== false && ringAt !== null;
   const graph = [
     `[0:v]crop=${crop.crop.w}:${crop.crop.h}:${crop.crop.x}:${crop.crop.y},scale=${W}:${H}:flags=lanczos,setsar=1,eq=contrast=1.12:saturation=1.14,unsharp=5:5:0.6[base]`,

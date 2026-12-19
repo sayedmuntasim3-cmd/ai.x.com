@@ -380,3 +380,11 @@ test("unlimited voiceover: a used-up free day turns every later brain stage into
   assert.equal(neverStopBrain(null), null);
 });
 
+
+test("brains out: a not-ok picture step finishes on the code fallbacks instead of stopping", async () => {
+  const { codeFallbackFinishes } = await import("./voice-film.mjs");
+  assert.equal(codeFallbackFinishes({ ok: false }, [{ stage: "V3", reason: "429" }]), true);
+  assert.equal(codeFallbackFinishes({ ok: false }, []), false);
+  assert.equal(codeFallbackFinishes({ ok: false }, undefined), false);
+  assert.equal(codeFallbackFinishes({ ok: false, blocked: "x" }, [{ stage: "V3" }]), false);
+});

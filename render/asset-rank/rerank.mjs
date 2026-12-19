@@ -31,7 +31,7 @@ import { FREE_LICENCES, REPEAT_WINDOW_SECONDS, internetArchiveProvider, mediaPro
 import { createRateLimiter, fetchShotMedia } from "../../engine/src/documentary-media-fetch.mjs";
 import { bankTrusted, otherEventOf, recordTrusted } from "../../engine/src/topic-banks.mjs";
 import { chooseByWords, judgePicture } from "../critic.mjs";
-import { namedQueries, subjectOf } from "../../engine/src/picture-ladder.mjs";
+import { filmThing as thingOfFilm, namedQueries, subjectOf } from "../../engine/src/picture-ladder.mjs";
 import { archiveKeys } from "../../engine/src/open-archives.mjs";
 import { REPEAT_RULE, heldFrom, heldStrong } from "../../engine/src/footage-variety.mjs";
 import { mainTerms } from "../../engine/src/archive-guard.mjs";
@@ -127,6 +127,15 @@ export function historicEra(era) {
   return years.length > 0 && Math.max(...years) < 2000;
 }
 
+/**
+ * Whether words tell of the past without a year ("in the nineteenth century", "two thousand years", "ancient", "the 1800s"):
+ * the self-test film (18 Dec, run 50334643934) had no year, so 16 of 18 shots never asked an archive and found only stock. Pure.
+ * @param {string} text
+ */
+export function pastWords(text) {
+  return /\b(?:ancient|medieval|antiquity|centur(?:y|ies) ago|(?:\d{1,2}(?:st|nd|rd|th)|first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|eleventh|twelfth|\w+teenth|twentieth) century|(?:hundreds|thousands) of years|\w+ (?:hundred|thousand) years|1[5-9]\d0s|(?:in|by|from) 1[5-9]\d\d)\b/i.test(String(text ?? ""));
+}
+
 /** The beat a shot sits in (largest time overlap), or null. @param {Beat[]} beats @param {number} start @param {number} end */
 export function beatAt(beats, start, end) {
   let best = null, most = 0;
@@ -172,6 +181,15 @@ const OFF_ALLOWED_BY = Object.freeze({
  */
 export function offForShot(off, words) {
   return off.filter((x) => !(OFF_ALLOWED_BY[x.text]?.test(words)));
+}
+
+/** Off-world prompts a real archive answers by being what it is: a period engraving looks like "a cartoon illustration" to
+ * OpenCLIP, and scanned archive film like "an old film strip". Self-test 19 (lighthouse, 18 Dec) refused 55 candidates as
+ * a cartoon and 32 as a film strip, with archive at 18% of picture time. Stock keeps both refusals. */
+export const ARCHIVE_LOOKS = Object.freeze(["a cartoon illustration", "an old film strip"]);
+/** @param {{ text: string }[]} off */
+export function offForArchive(off) {
+  return off.filter((x) => !ARCHIVE_LOOKS.includes(x.text));
 }
 
 /**
@@ -695,6 +713,9 @@ export function shotSearches(s, world, historic) {
     }
     for (const q of qs.slice(Math.min(8, s.nameCount || 8))) out.push({ query: q, kind: "video", group: "stock" });
     if (qs[0]) out.push({ query: qs[0], kind: "image", group: "stock" });
+    // The shot's own first mood ("keeper cleaning lens lighthouse") asks the archives too: they hold the keepers, not only the names.
+    const mood = qs[Math.min(8, s.nameCount || 8)];
+    if (mood) out.push({ query: mood, kind: "image", group: "archives" });
   } else {
     for (const q of qs) {
       out.push({ query: q, kind: "video", group: "stock" });
@@ -704,6 +725,8 @@ export function shotSearches(s, world, historic) {
       }
     }
     if (qs[0]) out.push({ query: qs[0], kind: "image", group: "stock" });
+    // Archives hold today's towers and dams too (Wikimedia, Library of Congress): every shot asks them once.
+    if (qs[0] && !historic) out.push({ query: qs[0], kind: "image", group: "archives" });
   }
   return out;
 }
@@ -1013,7 +1036,7 @@ export async function rerankRun(o) {
   const media = await readJsonOr(mediaPath, { chapter, providers: [], repeatWindowSeconds: REPEAT_WINDOW_SECONDS, shots: [] });
   const beatsFile = await readJsonOr(join(o.run, "beats.json"), { world: {}, beats: [] });
   /** The film's own event: a candidate titled with another event (Key Bridge 2024 in a Hyatt 1981 film) is refused. */
-  const filmTopic = String(o.topic ?? beatsFile.topic ?? "");
+  let filmTopic = String(o.topic ?? beatsFile.topic ?? "");
   /** @type {World} */
   const world = beatsFile.world ?? {};
   /** @type {Beat[]} */
@@ -1028,6 +1051,9 @@ export async function rerankRun(o) {
   const shotPlan = await readJsonOr(join(o.run, "shots.json"), null);
   const wordsFile = await readJsonOr(join(o.run, "words.json"), null);
   const words = wordsFile?.words ?? [];
+  // No topic typed (the owner's films): the film's own subject from its words ("lighthouse"), not "". An empty topic is
+  // place-bound, so test film 18 refused 131 real lighthouse archive pictures as "another place" (Maine, Portland...).
+  if (!filmTopic.trim()) filmTopic = subjectOf("", words.map((/** @type {any} */ x) => x.text).join(" "));
   /** @type {{ calls: number, answered: number, by: Record<string, number> } | null} */
   let written = null;
   if (shotPlan?.shots?.length && wordsFile?.words?.length) {
@@ -1185,7 +1211,9 @@ export async function rerankRun(o) {
   }
   const pool = worldQueries(world, topicWords);
   /** @type {Map<any, boolean>} */
-  const historicOf = new Map(shots.map((/** @type {any} */ s) => [s, historicEra(beatAt(beats, s.start, s.end)?.era || world.era)]));
+  // A film whose words tell of the past is a history film in every shot: its archives are asked, not only stock.
+  const filmPast = pastWords(shots.map((/** @type {any} */ s) => `${s.sentence || s.heard || ""}`).join(" "));
+  const historicOf = new Map(shots.map((/** @type {any} */ s) => [s, historicEra(beatAt(beats, s.start, s.end)?.era || world.era) || filmPast]));
   /** @type {Map<any, any[]>} */
   const candidatesOf = new Map();
   /** @param {any} s */
@@ -1198,7 +1226,8 @@ export async function rerankRun(o) {
       // A named shot: the real archives first (video, then stills) on the names; stock only for the brain's mood queries,
       // and for the names too when the archives hold fewer than three relevant records.
       const names = qs.slice(0, Math.min(8, s.nameCount || 8));
-      const arch = (await runSearchBudget(names.flatMap((q) => [() => search(q, "video", archives), () => search(q, "image", archives)]), searchBudget)).results.flat();
+      const firstMood = qs[Math.min(8, s.nameCount || 8)];
+      const arch = (await runSearchBudget([...names.flatMap((q) => [() => search(q, "video", archives), () => search(q, "image", archives)]), ...(firstMood ? [() => search(firstMood, "image", archives)] : [])], searchBudget)).results.flat();
       const relevant = arch.filter((c) => c && aboutNames(c, s.names ?? []));
       // A broadcaster's footage carries the station's logo and is refused later (logoSource): count only
       // logo-free records when deciding whether the archives already hold enough to skip stock name searches,
@@ -1230,7 +1259,6 @@ export async function rerankRun(o) {
     const byId = new Map();
     for (const c of all) if (c?.id && c.previewUrl && !byId.has(c.id)) byId.set(c.id, c);
     // The film's own bank picture named as the event is never refused by an earlier small model's "no" (bankTrusted).
-    const filmTopic = String(o.topic ?? beatsFile.topic ?? "");
     // W10d: a picture whose own words name another city or state than the film's is refused, even from the film's own bank,
     // and kept in picture memory as known-bad for this topic (the Hyatt in Columbus opened the Hyatt film).
     for (const [id, c] of [...byId]) {
@@ -1278,12 +1306,14 @@ export async function rerankRun(o) {
   // "size unknown" before a look (Fresnel film, Dec 16: 1660 found, 0 chosen). The first bytes of each shot's best ones
   // are read for their real size, so the size gate judges the true picture. ZUPONA_SIZE_PROBE=0 turns it off.
   if (env.ZUPONA_SIZE_PROBE !== "0" && shots.length) {
+    // Test film 18 (18 Dec): 8 per shot read 30 pictures in 7 s of the 120 s budget, and 495 archive pictures were still
+    // refused as "size unknown". 30 per shot reads the archives the eyes would look at; the budget still bounds it.
     const sizePath = join(o.run, "size-probe.json");
     let sizeCache = {};
     try { if (existsSync(sizePath)) sizeCache = JSON.parse(await readFile(sizePath, "utf8")) || {}; } catch { sizeCache = {}; }
     const t1 = Date.now();
     const sp = await fillSizes(shots.map((s) => candidatesOf.get(s) ?? []), {
-      cache: sizeCache, perShot: Number(env.ZUPONA_SIZE_PROBE_PER_SHOT) || 8, concurrency: Number(env.ZUPONA_SIZE_PROBE_CONCURRENCY) || 12, budgetMs: Number(env.ZUPONA_SIZE_PROBE_MS) || 120_000,
+      cache: sizeCache, perShot: Number(env.ZUPONA_SIZE_PROBE_PER_SHOT) || 30, concurrency: Number(env.ZUPONA_SIZE_PROBE_CONCURRENCY) || 12, budgetMs: Number(env.ZUPONA_SIZE_PROBE_MS) || 120_000,
       rank: (list, i) => { const s = shots[i]; const q = s?.queries ?? (s?.query ? [s.query] : []); return list.map((c) => ({ c, key: textRank(c, q) })).sort((a, b) => descending(a.key, b.key)).map((x) => x.c); },
     });
     try { await writeFile(sizePath, JSON.stringify(sizeCache)); } catch { /* best effort */ }
@@ -1354,14 +1384,16 @@ export async function rerankRun(o) {
   // The shot's own sentence first, in story order (engine/src/shot-fit.mjs): launch lines get launch pictures, the Moon only when the words reach it.
   const fitOf = planFit(shots);
   /** Box 12: how many candidates had a measured sharpness, how many were set back as softer than a same-subject picture, and how many shots changed their best pick because of it. */
-  const sharpStats = { measured: 0, penalised: 0, replaced: 0 };
+  // keptSoft: chosen pictures that still carry a softness penalty (a sharper one of the same subject was offered and lost).
+  // That is the proof's "soft pictures kept"; penalised counts every demoted candidate, most of which were never shown.
+  const sharpStats = { measured: 0, penalised: 0, replaced: 0, keptSoft: 0 };
   /** The whole narration, for the place check: a place the film names anywhere is its own place. */
   const filmText = shots.map((/** @type {any} */ s) => `${s.sentence || s.heard || ""}`).join(" ");
   /** Which off-world prompt beat the shot's own, counted for the log. @type {Record<string, number>} */
   const offWinners = {};
   const plan = shots.map((/** @type {any} */ s) => {
     const beat = beatAt(beats, s.start, s.end);
-    const historic = historicEra(beat?.era || world.era);
+    const historic = historicOf.get(s) ?? historicEra(beat?.era || world.era);
     const refused = /** @type {Record<string, number>} */ ({});
     /** @type {any[]} */
     const lastResort = [];
@@ -1373,7 +1405,8 @@ export async function rerankRun(o) {
       // A text-decided shot's shortlist is scored by its tags: no thumbnail was looked at, so watermark and
       // off-world are unknown (never failed), and the critic's eyes still see the pick itself. No relevance
       // number is written: 0 would read as a weak picture to the critic and the contact sheet; absent is unknown.
-      const score = sim ? scoreOf(sim, atOf.get(s), { kind: c.mediaType, historic }) : byText ? { total: 0, place: 0.5, city: null, quality: 0.5, era: 0.5, watermark: 0, offBy: -1, offWhy: "", by: "text" } : null;
+      const atS = atOf.get(s);
+      const score = sim ? scoreOf(sim, atS && realArchive(c) ? { ...atS, off: offForArchive(atS.off) } : atS, { kind: c.mediaType, historic }) : byText ? { total: 0, place: 0.5, city: null, quality: 0.5, era: 0.5, watermark: 0, offBy: -1, offWhy: "", by: "text" } : null;
       const stock = STOCK_SOURCES.includes(String(c.source));
       const aboutIt = !s.named || aboutNames(c, s.names ?? []);
       const why = (s.named && !aboutIt && stock ? "off-subject" : "") || refusal(c, score, world) || frameFault(ans.images?.[c.id]) || notFootage(c.title, s.queries ?? [s.query ?? ""], realArchive(c)) || strangerAsSubject(`${s.heard ?? ""} ${s.sentence ?? ""}`, c.title) || (otherEventOf(c.title, filmTopic) ? "another event" : "") || (bankTrusted(c, filmTopic) || recordTrusted(c, filmTopic) ? "" : topicGate(c, { topic: filmTopic, sentence: `${s.heard ?? ""} ${s.sentence ?? ""}`, queries: s.queries ?? [s.query ?? ""], names: s.names ?? [], film: filmText }));
@@ -1427,7 +1460,10 @@ export async function rerankRun(o) {
   if (String(env.ZUPONA_LOCAL_EYES ?? "on").toLowerCase() !== "off" && eyesSeconds < 90) log(`Local eyes skipped: ${Math.max(0, eyesSeconds)} s left before the step's end; OpenCLIP's on-topic order stands.`);
   else if (String(env.ZUPONA_LOCAL_EYES ?? "on").toLowerCase() !== "off") {
     const tEyes = Date.now();
-    const filmThing = eyeKind(subjectOf(String(o.topic ?? beatsFile.topic ?? ""), words.map((x) => x.text).join(" "))).split(" ").pop() ?? "";
+    const said = words.map((x) => x.text).join(" ");
+    const topicSubject = subjectOf(String(o.topic ?? beatsFile.topic ?? ""), said);
+    // The kind the film's words come back to ("lighthouse"), not the subject's last word ("later", "alexandria").
+    const filmThing = thingOfFilm(topicSubject, said) || (eyeKind(topicSubject).split(" ").pop() ?? "");
     const subjectOfShot = (/** @type {any} */ s) => {
       const beat = beatAt(beats, s.start, s.end);
       const visual = String(beat?.visual ?? "").trim() || "";
@@ -1721,6 +1757,11 @@ export async function rerankRun(o) {
     const before = s.pick?.id ?? null;
     if (pick) {
       const c = pick.c;
+      if (/** @type {any} */ (pick).soft) {
+        sharpStats.keptSoft += 1;
+        // Which picture stayed soft, and where it came from: an archive print can be soft by nature, a stock clip should not be.
+        log(`  soft pick ${s.id}: "${String(c.title ?? "").slice(0, 50)}" (${c.source}), set back ${/** @type {any} */ (pick).soft}`);
+      }
       s.pick = c.licence ? { ...c, kind: c.mediaType } : toPick(c);
       // The identity of the very bytes that were looked at (rank.py hashes each downloaded thumbnail), so
       // the evidence record can name the picture, not only its URL. Null when it came from an older cache.
@@ -1904,7 +1945,7 @@ export async function rerankRun(o) {
     return { shot: p.s.id, refused: r };
   });
   await writeFile(join(o.run, "sharpness.json"), JSON.stringify(sharpStats, null, 1));
-  log(`sharpness: ${sharpStats.measured} candidates measured, ${sharpStats.penalised} softer than a same-subject picture, ${sharpStats.replaced} shot(s) changed their best pick for a sharper one`);
+  log(`sharpness: ${sharpStats.measured} candidates measured, ${sharpStats.penalised} softer than a same-subject picture, ${sharpStats.replaced} shot(s) changed their best pick for a sharper one, ${sharpStats.keptSoft} chosen picture(s) still soft`);
   await writeFile(join(o.run, "eyes-refusals.json"), JSON.stringify({ byReason: refusalByReason, byShot: refusalByShot }, null, 1));
   summary.gapCards = gaps.length;
   // BIG-13 Part 3: picture-to-voice match score, measured on every shot. OpenCLIP similarity (rank.py) plus
@@ -1912,19 +1953,30 @@ export async function rerankRun(o) {
   const matchRows = report.map((/** @type {any} */ r) => {
     const pick = (media.shots ?? []).find((/** @type {any} */ m) => m.scene === r.scene && m.shot === r.shot)?.pick ?? null;
     const said = String(r.sentence ?? "");
-    const names = namesLine(pick, said);
-    const sim = r.why?.score?.relevance ?? null;
+    // What the local eyes saw in the chosen picture, asked with no subject ("Name the main thing shown", local-eyes.py
+    // KIND_PROMPT), counts as the picture's own words: an archive engraving titled "Cape Hatteras Light Station" that the
+    // eyes saw as "Lighthouse at night" shows a line about the lighthouse at night. Test film 20 (18 Dec): 6 of 19 shots
+    // passed on titles alone. A verdict of no is never used.
+    const saw = pick ? (localEyes?.verdicts ?? []).find((/** @type {any} */ v) => v.id === pick.id && v.ok !== false && v.kind) : null;
+    const names = namesLine(saw ? { ...pick, seen: String(saw.kind) } : pick, said);
+    // s.why spreads the pick's score (s.why = { by, ...pick.score, ... }), so its relevance sits at why.relevance. Read at
+    // why.score.relevance it was always null (test film 23 log: "similarity ?" on every miss), so the 0.22 rule never applied.
+    const sim = Number.isFinite(Number(r.why?.relevance)) ? Number(r.why.relevance) : (r.why?.score?.relevance ?? null);
     const held = Boolean((media.shots ?? []).find((/** @type {any} */ m) => m.scene === r.scene && m.shot === r.shot)?.held);
     const kindMatch = pick ? (r.kind === "video" ? "footage" : "still") : "none";
     const trusted = Boolean(pick) && (bankTrusted(pick, filmTopic) || recordTrusted(pick, filmTopic));
     const m = scoreShot({ pick, held, similarity: sim, namesLine: names, wantKind: r.kind, trusted });
     const score = (typeof sim === "number" ? sim : 0) + (m.namesEvent ? 1 : 0);
-    return { id: `${r.scene}-${r.shot}`, scene: r.scene, shot: r.shot, sentence: said.slice(0, 120), picture: String(pick?.title ?? pick?.id ?? "").slice(0, 120), source: pick?.source ?? null, namesLine: names, namesEvent: m.namesEvent, kindFit: m.kindFit, shows: m.shows, similarity: sim, held, kindMatch, score };
+    return { id: `${r.scene}-${r.shot}`, scene: r.scene, shot: r.shot, sentence: said.slice(0, 120), picture: String(pick?.title ?? pick?.id ?? "").slice(0, 120), source: pick?.source ?? null, seen: saw ? String(saw.kind).slice(0, 60) : null, namesLine: names, namesEvent: m.namesEvent, kindFit: m.kindFit, shows: m.shows, similarity: sim, held, kindMatch, score };
   });
   const sum = summariseMatch(matchRows);
   const { matched, held: heldCount, share: matchShare, worst5 } = sum;
   await writeFile(join(o.run, "match-score.json"), JSON.stringify({ shots: sum.shots, matched, held: heldCount, share: matchShare, floor: sum.floor, ok: sum.ok, worst5, rows: matchRows }, null, 1));
   log(`match: ${matched} of ${matchRows.length} shots show their words (${matchShare}%), ${heldCount} held, worst 5: ${worst5.join(", ")}`);
+  // The misses themselves, so the next fix starts from the log and not from a downloaded artifact.
+  for (const r of matchRows.filter((/** @type {any} */ x) => !x.shows).slice(0, 10)) {
+    log(`  miss ${r.id}: said "${String(r.sentence).slice(0, 70)}" / shown "${String(r.picture).slice(0, 50)}" (${r.source ?? "?"})${r.seen ? `, eyes saw "${r.seen}"` : ""}, similarity ${typeof r.similarity === "number" ? r.similarity.toFixed(2) : "?"}${r.kindFit ? "" : ", wrong kind"}`);
+  }
   // M3/M6 evidence, film-wide: every chapter's media file is read back and the whole film is judged
   // against its own plan (engine/src/media-evidence.mjs, filmEvidence). Rows are grouped into the
   // chapter their scene belongs to, so a film-wide shot plan cannot hide one chapter's pictures in

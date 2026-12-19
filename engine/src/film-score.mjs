@@ -197,7 +197,12 @@ export function scorecard(files) {
   const list = Array.isArray(thumbs?.thumbnails) ? thumbs.thumbnails : [];
   const plain = list.filter((/** @type {any} */ t) => t.source === "plain-frame").length;
   const fallback = list.filter((/** @type {any} */ t) => t.source === "film-frame" || t.source === "archive-picture").length;
-  if (plain) cap("thumbnail", "thumbnails.json", 3, `${plain} of ${list.length} thumbnails are plain frames with no words`);
+  // 18 Dec dam self-test: the chosen (uploaded) thumbnail was a hero on the broken dam itself, yet one wordless test
+  // variant capped the whole dimension at 3. A wordless variant still loses a third of a thumbnail test, so it caps at 7,
+  // and at 3 only when no hero was chosen.
+  const chosenHero = list.some((/** @type {any} */ t) => t.chosen && t.source === "hero");
+  if (plain && chosenHero) cap("thumbnail", "thumbnails.json", 7, `${plain} of ${list.length} test variants are plain frames with no words; the chosen one is a hero thumbnail`);
+  else if (plain) cap("thumbnail", "thumbnails.json", 3, `${plain} of ${list.length} thumbnails are plain frames with no words`);
   else if (fallback) {
     // The chosen thumbnail is the one uploaded; a fallback among the test variants costs half a point each, not the cap.
     const chosenFallback = list.some((/** @type {any} */ t) => t.chosen && (t.source === "film-frame" || t.source === "archive-picture"));
@@ -231,10 +236,15 @@ export function scorecard(files) {
       const n = facts.reduce((s, /** @type {any} */ a) => s + (Array.isArray(a.findings) ? a.findings.length : 0), 0);
       read("safety", "fact checks", 10 - n, `house rule: 10, minus 1 a finding (${n} from ${facts.map((/** @type {any} */ a) => a.role).join(", ")})`);
     }
+    // The planner's guess, read only when the eyes' final picks were not measured: agents.json is written before
+    // render/asset-rank/rerank.mjs looks at the pictures, so in test film 20 (18 Dec) it judged pictures the film never
+    // showed (4 of 9 lines, 44 %) while the shown picks named their line in 6 of 19 shots (31.6 %, match-score.json).
     const match = agents.find((/** @type {any} */ a) => a?.role === "quality-picture-match");
     const pct = /\((\d+) ?%\)/.exec(String(match?.note ?? ""));
-    if (pct) read("pictures", "pictures that name their line", (10 * Number(pct[1])) / 85, `${pct[1]} % against the 85 % floor`);
+    if (pct && typeof f("match-score.json")?.share !== "number") read("pictures", "pictures that name their line (planned)", (10 * Number(pct[1])) / 85, `${pct[1]} % against the 85 % floor`);
   }
+  const shown = f("match-score.json");
+  if (typeof shown?.share === "number" && Number(shown.shots) > 0) read("pictures", "pictures that name their line (as shown)", (10 * Number(shown.share)) / 85, `${shown.matched} of ${shown.shots} shown pictures name their line (${Math.round(shown.share)} %) against the 85 % floor`);
   for (const p of f("proof.json")?.numbers ?? []) if (PROOF_DIM[p?.id] && p.ok === false) cap(PROOF_DIM[p.id], `proof: ${p.id}`, SCORECARD.failedProofCap, `${p.value} against ${p.target}`);
 
   const dimensions = SCORECARD_DIMENSIONS.map(({ id, owner }) => {

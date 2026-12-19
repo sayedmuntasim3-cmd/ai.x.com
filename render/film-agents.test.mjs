@@ -159,3 +159,10 @@ test("W3: archive stills with the period grade are judged against each other, no
   const odd = film(7, (i) => (i === 3 || i === 4 ? warm(i) : picture(10 + i, [1, 1, 1])));
   assert.ok(role(odd, "color-white-balance").findings.length >= 1, "the same warm pictures that are not archive are still a cast");
 });
+
+test("W3 r2: a jump the edit drew on purpose (a shake, a flash into the next shot) is not a glitch", () => {
+  const base = picture(30);
+  const mk = (/** @type {any} */ extra) => film(5, (i, k) => (i === 2 && k === 4 ? solid(255, 255, 255) : i === 2 ? base : clean(i)), (i) => (i === 2 ? extra : {}));
+  assert.equal(role(mk({}), "quality-artifact-qc").pass, false, "the same frame with no event is a glitch");
+  assert.equal(role(mk({ shakes: [2] }), "quality-artifact-qc").pass, true, "a shake at 10 s");
+});

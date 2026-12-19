@@ -11,8 +11,8 @@ Branch: claude/sharp-galileo-2uyz77. Log: docs/WORK-LOG.md (section "BOSS 12").
 ## Job 2 (19 Dec, owner said "continue"): motion freeze cap
 - Newest film 530 (run 50414059205): motion 6 = cap "proof: freezes 1 against 0"; grade 6 = 4 finish warnings. W4 (BOSS 11) idle since 18 Dec 11:41, merged via #507.
 - BOSS 11 W1 Teton AFTER run 50419699617 running: do NOT start a duplicate; read its scorecard when done.
-- [ ] a. find the freeze in 530 (film.report.json freezes) and its cause
-- [ ] b. fix on this branch + test
+- [x] a. freeze = cold-open stat card "...more than 2" (cardLine split "2,000" at its comma)
+- [x] b. fixed (CLAUSE_COMMA/CLAUSE_MARK + numberLine fallback), test, merged main
 - [ ] c. measure on W1 film / a self-test
 
 ## Steps (tick as done; the next unticked one is where to resume)
