@@ -408,12 +408,20 @@ export function sentencesOf(s) {
   return out;
 }
 
+/**
+ * BOSS 12 (19 Dec 2026): a comma or point between two digits is part of the number, not a clause break. Film 530 (run 50414059205)
+ * cut "for more than 2,000 years" into a cold-open stat card "...more than 2" that counted to 2 and then sat still on black
+ * (motion capped at 6 by that freeze); a timeline label "80,000 acre-feet" would read "80", "3.5 miles" would read "3".
+ */
+const CLAUSE_COMMA = /(?<!\d),\s*|,(?!\d)\s*/;
+const CLAUSE_MARK = /(?<!\d)[,.;]|[,.;](?!\d)/;
+
 /** A short line for a card from a sentence the voice says (never new words): the sentence or one whole clause of it, at most 9 words; "" when none fits. @param {string} sentence @param {RegExp} [around] */
 function cardLine(sentence, around) {
   const words = sentence.replace(/\s+/g, " ").trim().split(" ");
   if (words.length <= 9) return words.join(" ");
   // A clause (split at commas) that holds the key, if it is short enough.
-  const clauses = sentence.split(/,\s*/).map((c) => c.trim()).filter((c) => c.split(" ").length >= 3);
+  const clauses = sentence.split(CLAUSE_COMMA).map((c) => c.trim()).filter((c) => c.split(" ").length >= 3);
   const hit = clauses.find((c) => (around ? around.test(c) : true) && c.split(" ").length <= 9);
   if (hit) return hit;
   // No whole clause fits a card: a cut mid-sentence reads badly, so this sentence gets no card.
@@ -474,7 +482,14 @@ export function numberLine(sentence) {
     return w.some((x, i) => { const n = x.replace(/[^\d,.]/g, ""); if (!/\d/.test(n) || / ,/.test(t)) return false; if (/^(1[89]\d\d|20[0-4]\d)$/.test(n)) return false; return !MONTH.test((w[i - 1] ?? "").replace(/[^A-Za-z]/g, "")); });
   };
   const cand = [cardLine(sentence), ...phrasesOf(sentence)].filter((t) => t && real(t));
-  return cand.sort((a, b) => Number(HUMAN_COST.test(b)) - Number(HUMAN_COST.test(a)) || a.split(" ").length - b.split(" ").length)[0] ?? "";
+  const best = cand.sort((a, b) => Number(HUMAN_COST.test(b)) - Number(HUMAN_COST.test(a)) || a.split(" ").length - b.split(" ").length)[0];
+  if (best) return best;
+  // BOSS 12: a long sentence with no short clause still has its number: the voice's own "more than 2,000 years" (qualifier, number, unit).
+  for (const m of sentence.matchAll(/\b(?:(?:more than|less than|fewer than|over|nearly|almost|about|around|at least|some|only)\s+)?\d(?:[\d,.]*\d)?%?(?:\s+(?:million|billion|thousand|hundred))?(?:\s+[A-Za-z][A-Za-z-]*){1,2}/gi)) {
+    const t = m[0].replace(LOOSE_END, "").replace(/[,.;:]+$/, "");
+    if (t.split(" ").length >= 2 && real(t)) return t;
+  }
+  return "";
 }
 
 const BREAK_STAKE = /^(?:and|but|or|when|because|while|which|until|after|before|where|who|so|yet|as|then)$/i;
@@ -507,8 +522,8 @@ export function designedMoment(s, beat, person = "") {
     // Each year with the few words the voice says after it (the label), in the order spoken.
     const items = years.map((y) => {
       const sent = sentences.find((x) => x.text.includes(y)) ?? sentences[0];
-      const after = sent.text.slice(sent.text.indexOf(y) + 4).replace(/^[\s,.;:]+/, "").split(/[,.;]/)[0].trim().split(" ").slice(0, 7).join(" ").replace(LOOSE_END, "");
-      const before = sent.text.slice(0, sent.text.indexOf(y)).replace(/[\s,.;:]+$/, "").split(/[,.;]/).pop()?.trim().split(" ").slice(-5).join(" ").replace(LOOSE_END, "") ?? "";
+      const after = sent.text.slice(sent.text.indexOf(y) + 4).replace(/^[\s,.;:]+/, "").split(CLAUSE_MARK)[0].trim().split(" ").slice(0, 7).join(" ").replace(LOOSE_END, "");
+      const before = sent.text.slice(0, sent.text.indexOf(y)).replace(/[\s,.;:]+$/, "").split(CLAUSE_MARK).pop()?.trim().split(" ").slice(-5).join(" ").replace(LOOSE_END, "") ?? "";
       return { year: y, label: after.length >= 3 ? after : before };
     });
     const first = sentences.find((x) => x.text.includes(years[0])) ?? sentences[0];
@@ -628,8 +643,8 @@ export function planShots(o) {
     const years = [...new Map(dated.map((d) => [d.year, d])).values()].slice(0, 5);
     if (years.length >= 2) {
       const items = years.map(({ x, year }) => {
-        const after = x.text.slice(x.text.indexOf(year) + 4).replace(/^[\s,.;:]+/, "").split(/[,.;]/)[0].trim().split(" ").slice(0, 7).join(" ").replace(LOOSE_END, "");
-        const before = x.text.slice(0, x.text.indexOf(year)).replace(/[\s,.;:]+$/, "").split(/[,.;]/).pop()?.trim().split(" ").slice(-5).join(" ").replace(LOOSE_END, "") ?? "";
+        const after = x.text.slice(x.text.indexOf(year) + 4).replace(/^[\s,.;:]+/, "").split(CLAUSE_MARK)[0].trim().split(" ").slice(0, 7).join(" ").replace(LOOSE_END, "");
+        const before = x.text.slice(0, x.text.indexOf(year)).replace(/[\s,.;:]+$/, "").split(CLAUSE_MARK).pop()?.trim().split(" ").slice(-5).join(" ").replace(LOOSE_END, "") ?? "";
         return { year, label: after.length >= 3 ? after : before };
       });
       const first = years[0];
