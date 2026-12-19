@@ -953,6 +953,8 @@ export function buildTimeline(o) {
   video.splice(0, video.length, ...wordPlan.video);
   if (wordPlan.moved) notes.push(`words: ${wordPlan.moved} cut(s) moved onto the word they start on.`);
   if (wordPlan.thirds.length) notes.push(`words: ${wordPlan.thirds.length} lower-third(s) at their spoken name (${wordPlan.thirds.slice(0, 4).map((x) => x.text).join(", ")}).`);
+  // The shots whose picture record names none of the words under them, so the next fix starts from the log.
+  if (wordPlan.match.misses?.length) notes.push(`words: ${wordPlan.match.misses.length} picture(s) name no word said over them: ${wordPlan.match.misses.slice(0, 6).map((m) => `${m.id} said "${m.said}" / record "${m.record}"`).join("; ")}.`);
   if (wordPlan.maps.length) notes.push(`words: ${wordPlan.maps.length} map(s) drawn for ${[...new Set(wordPlan.maps.map((m) => m.label))].join(", ")}.`);
   const settled = settleSound(sfx, words, video);
   const clear = settled.clear;
