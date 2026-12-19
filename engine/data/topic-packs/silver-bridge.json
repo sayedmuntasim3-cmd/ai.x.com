@@ -3,7 +3,7 @@
   "slug": "silver-bridge",
   "topic": "silver-bridge",
   "title": "The Silver Bridge",
-  "builtAt": "2026-12-05T14:21:32.774Z",
+  "builtAt": "2026-12-19T09:24:22.087Z",
   "pictures": [
     {
       "id": "loc-locgovitem2017855828",
@@ -1932,12 +1932,12 @@
     }
   ],
   "mapPoint": {
-    "label": "Point Pleasant, West Virginia",
-    "lat": 38.8445,
-    "lon": -82.1371
+    "label": "silver-bridge",
+    "lat": 0,
+    "lon": 0
   },
-  "mechPreset": "eyebar-crack",
-  "threeDPreset": "eyebar-crack",
+  "mechPreset": "rebar-corrosion",
+  "threeDPreset": "rebar-corrosion",
   "shotScript": {
     "topic": "silver-bridge",
     "title": "The Silver Bridge",

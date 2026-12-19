@@ -3,7 +3,7 @@
   "slug": "boston-molasses-flood",
   "topic": "boston-molasses-flood",
   "title": "The Boston molasses flood",
-  "builtAt": "2026-12-05T14:21:31.266Z",
+  "builtAt": "2026-12-19T09:24:18.898Z",
   "pictures": [
     {
       "id": "309f2d182114d0f9",
@@ -1936,9 +1936,9 @@
     }
   ],
   "mapPoint": {
-    "label": "Boston, Massachusetts",
-    "lat": 42.3584,
-    "lon": -71.0598
+    "label": "boston-molasses-flood",
+    "lat": 0,
+    "lon": 0
   },
   "mechPreset": "tank-fatigue",
   "threeDPreset": "tank-fatigue",

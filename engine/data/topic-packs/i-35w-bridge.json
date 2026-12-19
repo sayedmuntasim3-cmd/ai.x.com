@@ -3,7 +3,7 @@
   "slug": "i-35w-bridge",
   "topic": "i-35w-bridge",
   "title": "The I-35W bridge",
-  "builtAt": "2026-12-05T14:21:32.027Z",
+  "builtAt": "2026-12-19T09:24:20.016Z",
   "pictures": [
     {
       "id": "loc-locgovitem2015647248",
@@ -1944,12 +1944,12 @@
     }
   ],
   "mapPoint": {
-    "label": "Minneapolis, Minnesota",
-    "lat": 44.98,
-    "lon": -93.2638
+    "label": "i-35w-bridge",
+    "lat": 0,
+    "lon": 0
   },
-  "mechPreset": "gusset-plate",
-  "threeDPreset": "gusset-plate",
+  "mechPreset": "rebar-corrosion",
+  "threeDPreset": "rebar-corrosion",
   "shotScript": {
     "topic": "i-35w-bridge",
     "title": "The I-35W bridge",
