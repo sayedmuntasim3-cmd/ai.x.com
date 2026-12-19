@@ -564,7 +564,9 @@ export function capCandidates(list, shot, world = {}, cap = CANDIDATE_CAP, why =
     // An own-word line (namedQueries ownLine) takes stock of its own words: no name to be about.
     if (named && !shot?.ownLine && STOCK_SOURCES.includes(String(c.source)) && !aboutNames(c, shot?.names ?? [])) { out("stock, not about the name"); continue; }
     seen.add(c.id);
-    kept.push({ c, key: textRank(c, shot?.ownLine ? [...(shot.stockQueries ?? []), ...queries] : queries) });
+    // An own-word line ranks by its own words only: with "Teton Dam" in the ranking, every shot's 40 places went to the same
+    // bank photographs (selftest=teton, 19 Dec: 214 of 319 shots ran out of unused candidates and were filled from the film pool).
+    kept.push({ c, key: textRank(c, shot?.ownLine && shot.stockQueries?.length ? shot.stockQueries : queries) });
   }
   kept.sort((a, b) => descending(a.key, b.key));
   const keep = Number.isFinite(cap) && cap > 0 ? Math.max(CANDIDATE_FLOOR, cap) : kept.length;
