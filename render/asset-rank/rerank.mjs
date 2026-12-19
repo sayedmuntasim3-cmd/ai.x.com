@@ -556,6 +556,8 @@ function descending(a, b) {
  */
 /** A candidate already kept by this many earlier shots goes behind the shot's fresh ones (spread the film over more pictures). */
 export const CROWD = 3;
+/** Thumbnail hosts that refuse the runners (403 from www.artic.edu on every film since 18 Dec). */
+export const UNFETCHED_THUMBS = /^https?:\/\/(?:www\.)?artic\.edu\//i;
 export function capCandidates(list, shot, world = {}, cap = CANDIDATE_CAP, why = null, crowd = null) {
   const queries = shot?.queries ?? (shot?.query ? [shot.query] : []);
   const heard = `${shot?.heard ?? ""} ${shot?.sentence ?? ""}`;
@@ -580,7 +582,10 @@ export function capCandidates(list, shot, world = {}, cap = CANDIDATE_CAP, why =
     // 19 Dec (selftest=teton): 318 shots x 40 places held only ~920 different pictures, so the film repeated (distinct 0.44).
     // A picture three earlier shots already hold goes behind this shot's fresh ones.
     const fresh = crowd && (crowd.get(String(c.id)) ?? 0) >= CROWD ? 0 : 1;
-    kept.push({ c, key: [fresh, ...textRank(c, shot?.ownLine && shot.stockQueries?.length ? shot.stockQueries : queries)] });
+    // A host whose thumbnails the runners cannot fetch takes no place the eyes could use (selftest=teton test 6:
+    // www.artic.edu answered 403 to 1651 thumbnails, so those shots were judged on fewer pictures).
+    const fetchable = UNFETCHED_THUMBS.test(String(c.previewUrl ?? "")) ? 0 : 1;
+    kept.push({ c, key: [fetchable, fresh, ...textRank(c, shot?.ownLine && shot.stockQueries?.length ? shot.stockQueries : queries)] });
   }
   kept.sort((a, b) => descending(a.key, b.key));
   const keep = Number.isFinite(cap) && cap > 0 ? Math.max(CANDIDATE_FLOOR, cap) : kept.length;
