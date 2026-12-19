@@ -528,7 +528,9 @@ export function critique(timeline, report = {}, evidence = {}) {
   /** @type {Map<string, any[]>} */
   const byCode = new Map();
   // A crew finding with no code of its own (test film 13 printed "BLOCK undefined: undefined") is named by its role.
-  for (const f of crew) byCode.set(f.code ?? "critic.crewFinding", [...(byCode.get(f.code ?? "critic.crewFinding") ?? []), f]);
+  // W3 round 2: a finding that names no shot, no role, no code and gives no reason cannot be acted on or fixed (run 50332059096 blocked on
+  // "The crew check flagged 0 shot(s): no reason given"). It is not a verdict; it is left out of the findings.
+  for (const f of crew.filter((x) => x.shot || x.role || x.code || x.reason || x.message)) byCode.set(f.code ?? "critic.crewFinding", [...(byCode.get(f.code ?? "critic.crewFinding") ?? []), f]);
   for (const [code, list] of byCode) {
     const ids = [...new Set(list.map((f) => f.shot).filter(Boolean))];
     const blocks = list.some((f) => f.severity === "block");
