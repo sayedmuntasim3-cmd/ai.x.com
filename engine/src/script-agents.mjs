@@ -31,6 +31,8 @@ export function researchFreshness(lines, o = {}) {
   for (const l of lines) for (const s of sentencesOf(l.narration)) {
     const m = live.exec(s);
     if (!m) continue;
+    // "was still standing", "had still not": a past-tense sentence says what was true then, which never goes stale.
+    if (/^still\b/i.test(m[0]) && /\b(?:was|were|had|did|would)\b[^.]{0,40}\bstill\b/i.test(s)) continue;
     const years = [...s.matchAll(new RegExp(YEAR, "g"))].map((x) => Number(x[1]));
     // "As of 2024", or any recent year in the same sentence, dates the claim.
     if (years.some((y) => y >= now - 1)) continue;
@@ -188,6 +190,11 @@ export function audienceFirstMinute(lines) {
   return out;
 }
 
+/** A sentence that places a number on the clock. */
+const CLOCK_CONTEXT = /\bo\s*['’]?\s*clock\b|\b(?:in the (?:morning|afternoon|evening)|at night|a\.?m\.?|p\.?m\.?|noon|midnight|dawn|dusk)\b/i;
+/** An attribution before the number: whose figure it is. */
+const ATTRIBUTED = /\b(?:accounts?|sources?|reports?|officials?|estimates?|records?|survivors?|historians?|some|others?)\b[^.]{0,30}\b(?:say|says|said|put|puts|estimate[sd]?|claim(?:s|ed)?|count(?:ed|s)?|give|gives)\b|\baccording to\b/i;
+
 /**
  * quality-hallucination: a number stated as fact must carry a unit or a context, otherwise it is a bare
  * figure no one can check. A sentence with a bare number and no unit word is a finding.
@@ -208,6 +215,13 @@ export function qualityHallucination(lines) {
       // A date ("July 17, 1981") or a counted thing ("114 people", "11 men", "3 wells") is its own context:
       // the Hyatt film flagged both as bare numbers.
       if (/\b(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?\s*$/i.test(s.slice(Math.max(0, idx - 12), idx))) continue;
+      // A time of day ("by 9 o'clock", "at 11.55 in the morning", "between 730 and 8 in the morning") is its own context:
+      // the Teton film (run 50332059096) flagged six clock times, which transcription splits ("o 'clock", "730").
+      if (CLOCK_CONTEXT.test(s) && /^\d{1,4}(?:[.:]\d{2})?$/.test(m[0])) continue;
+      // A figure the sentence attributes ("Other accounts say 16,000") carries its source in the verb.
+      if (ATTRIBUTED.test(s.slice(0, idx))) continue;
+      // "At about 10.30", "between 930 and 10": a clock time written without its hour sign, after a time word.
+      if (/^(?:[01]?\d|2[0-3])(?:[.:]?[0-5]\d)?$/.test(m[0]) && (/\b(?:at|by|before|after|until|around|about|between|from)\s+(?:about\s+|around\s+)?$/i.test(s.slice(Math.max(0, idx - 16), idx)) || (/\band\s+$/i.test(s.slice(Math.max(0, idx - 6), idx)) && /\bbetween\s+(?:about\s+)?[\d.:]+\s+$/i.test(s.slice(0, idx).replace(/\band\s+$/i, ""))))) continue;
       const next = /^\d[\d,.]*\s+([A-Za-z][A-Za-z-]+)/.exec(tail)?.[1]?.toLowerCase();
       if (next && !/^(?:and|or|but|the|a|an|to|of|in|on|at|is|was|were|are|by|for|with|that|which|then|so|as|it)$/.test(next)) continue;
       out.push({ role: "quality-hallucination", scene: l.sc, code: "bare-number", severity: "warn", detail: `"${m[0]}" is stated without a unit or context ("${s.slice(0, 90)}")`, fix: "Add the unit or the context the number refers to, or move it to a claim with evidence." });
