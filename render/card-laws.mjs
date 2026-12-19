@@ -8,7 +8,7 @@
  * Pure: changes the shots in place, returns what it did.
  */
 import { shortCardText } from "../engine/src/card-text.mjs";
-import { LAW, cardText, isStill, templateOf, wordCount } from "./film-laws.mjs";
+import { LAW, cardText, isStill, overPicture, templateOf, wordCount } from "./film-laws.mjs";
 
 /** @param {any} v */
 const idOf = (v) => String(v?.id ?? v?.scene ?? "");
@@ -44,7 +44,7 @@ function wordsOnly(v) {
 }
 
 /** @param {any} v */
-const pictured = (v) => Boolean(v && v.type === "clip" && v.url && !templateOf(v));
+const pictured = (v) => Boolean(v && v.type === "clip" && v.url && overPicture(v));
 
 /**
  * @param {any[]} video shots in time order @param {{ maxRun?: number }} [o]
@@ -61,7 +61,7 @@ export function breakCardRuns(video, o = {}) {
     if (!v || v.type === "black") return;
     const t = templateOf(v);
     // A card over a photograph is a picture with a title on it (film-laws darkRun): it ends a run.
-    if (!t || isStill(v)) { run = 0; prevTemplate = ""; return; }
+    if (!t || isStill(v) || overPicture(v)) { run = 0; prevTemplate = ""; return; }
     const repeat = prevTemplate === t;
     const tooMany = run + 1 > maxRun;
     if ((repeat || tooMany) && wordsOnly(v)) {

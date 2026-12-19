@@ -33,3 +33,11 @@ test("W3: three kinetic cards in a row become two cards and a held picture; numb
   const keep = [clip("P1", 0), { id: "N1", type: "card", counter: { to: 5 }, start: 4, end: 7 }, { id: "N2", type: "card", counter: { to: 6 }, start: 7, end: 10 }, { id: "N3", type: "card", counter: { to: 7 }, start: 10, end: 13 }, clip("P2", 13)];
   assert.equal(breakCardRuns(keep).held.length, 0, "a number is information, not filler");
 });
+
+test("W3 r2: kinetic words laid over photographs (type clip, still, url) are pictures, not a run of dark cards", () => {
+  const over = (id, start) => ({ id, type: "clip", url: `u-${id}`, still: true, kinetic: true, text: "a caption", start, end: start + 4 });
+  const video = [over("K1", 0), over("K2", 4), over("K3", 8), over("K4", 12)];
+  const v = templateVariety(video);
+  assert.equal(v.back.length, 0);
+  assert.equal(v.darkRun.length, 0);
+});
