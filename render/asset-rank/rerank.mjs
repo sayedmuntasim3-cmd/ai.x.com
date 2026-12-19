@@ -269,6 +269,8 @@ export function shotSentence(words, start, end) {
   return { heard: text(inside[0], inside[inside.length - 1]), sentence: text(a, b) };
 }
 
+/** Verbs, adverbs and abstract words a line is full of that a stock library cannot show on their own (with UNFILMABLE). */
+const NOT_SEEN = /^(?:store|stores|stretch|stretched|want|wanted|wants|went|go|goes|going|stop|stopped|remember|remembered|word|words|last|everyone|everybody|someone|nobody|something|nothing|anything|behind|up|down|out|off|into|onto|upon|through|across|around|toward|towards|miles?|feet|foot|percent|million|billion|thousand|hundred|dozen|questioned|asked|told|tell|knew|know|known|think|thought|believed|seemed|became|become|began|begin|made|make|makes|took|take|taken|came|come|comes|called|call|look|looked|looks|found|find|felt|left|let|got|get|gets|put|set|use|used|need|needed|even|ever|never|always|already|yet|very|too|much|many|more|less|few|other|another|same|such|because|while|though|although|until|since|whole|part|end|start|story|answer|question|reason|problem|truth|fact|idea|moment|point|place|people|person|january|february|march|april|june|july|august|september|october|november|december|monday|tuesday|wednesday|thursday|friday|saturday|sunday|first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|twelfth|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|nineteen|eleven|twelve|three|four|five|seven|eight|nine)$/i;
 /** Words that name nothing a camera can film. */
 const UNFILMABLE = /^(?:the|a|an|and|or|but|so|of|to|in|on|at|by|for|with|from|as|is|was|were|be|been|are|has|have|had|he|she|it|its|his|her|they|them|their|we|our|this|that|these|those|what|who|how|when|where|which|one|most|some|any|no|not|still|only|then|now|also|just|said|says|say|accounts?|reports?|latest|first|after|before|again|about|over|under|there|here|nearly|almost|every|each|all|being|does|did|do|done|would|could|should|may|might|can|will|years?|old|new|own|way|thing|things|record|time|film|neither|none|none|hold|kept|keeps?|gives?|gave|agree|depends?|understood|happened|next)$/i;
 
@@ -277,10 +279,17 @@ const UNFILMABLE = /^(?:the|a|an|and|or|but|so|of|to|in|on|at|by|for|with|from|a
  * the line heard over it, two and one at a time. @param {string} heard @param {{ country?: string }} world
  */
 export function sentenceQueries(heard, world = {}) {
-  const words = String(heard).replace(/[^\p{L}\p{N}\s'-]/gu, " ").split(/\s+/).filter((w) => w.length > 2 && !UNFILMABLE.test(w) && !/^\d+$/.test(w));
+  const words = String(heard).replace(/[^\p{L}\p{N}\s'-]/gu, " ").split(/\s+/).filter((w) => w.length > 2 && !UNFILMABLE.test(w) && !NOT_SEEN.test(w) && !/^\d+$/.test(w));
   const out = [];
-  if (words.length >= 2) out.push(`${words[words.length - 2]} ${words[words.length - 1]}`.toLowerCase());
-  for (const w of words.slice(-3).reverse()) out.push(w.toLowerCase());
+  // 19 Dec (selftest=teton, 202 of 319 shots searched their own words when the free brain's day was used up): the old rule took the
+  // LAST two words ("dry summers", "down valley", "court stop"). The line's things come first, in its own order, verbs and
+  // adverbs left out: "spring snowmelt irrigation", "environmental groups court", "brown water valley".
+  const things = words.filter((w) => !/(?:ly|ing|ed)$/i.test(w) || /^(?:building|buildings|ceiling|spring|string|ring|wing|king|morning|evening|lightning|clothing|piping|tubing|bedding|bed|shed|sled|seed|reed|weed|feed|steed|red|supply|family|assembly)$/i.test(w));
+  const pick = things.length ? things : words;
+  if (pick.length >= 2) out.push(pick.slice(0, 3).join(" ").toLowerCase());
+  if (pick.length >= 3) out.push(`${pick[pick.length - 2]} ${pick[pick.length - 1]}`.toLowerCase());
+  const longest = [...pick].sort((a, b) => b.length - a.length)[0];
+  if (longest) out.push(longest.toLowerCase());
   if (!out.length && world.country) out.push(`${world.city || world.country} street`);
   return [...new Set(out)].slice(0, 3);
 }

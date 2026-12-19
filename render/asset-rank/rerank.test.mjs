@@ -126,7 +126,7 @@ test("sentence: a shot is searched from the words heard over it, widened to thei
   const words = [["Its", 0, 0.3], ["buyer", 0.3, 0.6], ["cuts", 0.6, 0.9], ["hair,", 0.9, 1.2], ["in", 1.3, 1.4], ["2025", 1.4, 1.9], ["he", 1.9, 2], ["still", 2, 2.2], ["does.", 2.2, 2.5], ["Next.", 2.6, 3]].map(([text, start, end]) => ({ text: String(text), start: Number(start), end: Number(end) }));
   assert.deepEqual(shotSentence(words, 0, 1.25), { heard: "Its buyer cuts hair,", sentence: "Its buyer cuts hair, in 2025 he still does." });
   assert.deepEqual(shotSentence(words, 5, 6), { heard: "", sentence: "" });
-  assert.deepEqual(sentenceQueries("Its buyer cuts hair,", INDIA), ["cuts hair", "hair", "cuts", "buyer"].slice(0, 3));
+  assert.deepEqual(sentenceQueries("Its buyer cuts hair,", INDIA), ["buyer cuts hair", "cuts hair", "buyer"]);
   assert.deepEqual(sentenceQueries("So this film gives neither.", INDIA), ["Bengaluru street"]);
   const lines = parseQueryLines("SC0002-1 | Clipper Cutting Hair ; barber hands close ; \"hair salon\"\nnoise\nSC0003-2: rupee notes");
   assert.deepEqual(lines.get("SC0002-1"), ["clipper cutting hair", "barber hands close", "hair salon"]);
