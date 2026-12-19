@@ -342,3 +342,63 @@ export function hookTargetsFromSummary(s) {
   if (s.coldOpenClimaxShare !== null) t.coldOpenClimaxShare = s.coldOpenClimaxShare;
   return t;
 }
+
+// ---------------------------------------------------------------------------------------------------------------
+// The visual mix (19 Dec, the owner: "old black-and-white archive does not feel world-class; the Japan disaster video
+// looked real and present-day"). The same watch route, one more question: what KIND of picture fills the film's time.
+
+/** Where a visual-mix answer is kept in R2 (one per film). */
+export const MIX_PREFIX = "research/youtube-mix/";
+/** The kinds of picture, as fractions of running time. */
+export const MIX_KINDS = Object.freeze([
+  ["archiveBlackWhite", "Real historical photographs or film in black and white or sepia, as found."],
+  ["archiveColorized", "Real historical photographs or film that were colorized, restored or upscaled to look modern."],
+  ["realFootage", "Real colour footage or photos of the actual event or place: news, phone, drone, on-site."],
+  ["realisticRecreation", "Photorealistic scenes made for the film (AI images or video, CGI, film-like re-enactment) that look like real present-day footage of the event."],
+  ["illustratedRecreation", "Drawn, painted or clearly stylised recreations (not photorealistic)."],
+  ["stock", "Generic stock footage not of the event itself."],
+  ["mapsGlobe", "Maps, globe or satellite zooms onto places."],
+  ["diagrams3d", "Diagrams, 3D models, cutaways and explainer animation."],
+  ["textCards", "Full-screen text, documents, numbers."],
+  ["people", "Presenter or interviews on camera."],
+]);
+/** Gemini's responseSchema for the visual mix. */
+export const MIX_SCHEMA = Object.freeze({
+  type: "OBJECT",
+  required: [...MIX_KINDS.map(([k]) => k), "lookInOneLine", "placeShots"],
+  properties: {
+    ...Object.fromEntries(MIX_KINDS.map(([k, d]) => [k, SHARE(d)])),
+    lookInOneLine: { type: "STRING", description: "The film's overall picture look in one sentence (colour, era feel, realism)." },
+    placeShots: { type: "STRING", description: "How the film shows a place when the narrator names it (e.g. a globe zoom from space, a map, a drone shot), in one sentence." },
+  },
+});
+/** The fixed visual-mix prompt. */
+export const MIX_PROMPT = [
+  "Watch this documentary from start to end and measure what kind of pictures fill its running time. Answer ONLY with the JSON that the schema asks for.",
+  "The shares are fractions of running time and should add up to about 1; use 0 for what is absent. Judge each shot by how it looks to a viewer.",
+  "If you cannot tell whether a realistic scene is real footage or a recreation, count it as realFootage.",
+].join("\n");
+/** @param {string} videoId */
+export function buildMixRequest(videoId) {
+  return {
+    contents: [{ role: "user", parts: [{ fileData: { fileUri: watchUrl(videoId) } }, { text: MIX_PROMPT }] }],
+    generationConfig: { temperature: 0, responseMimeType: "application/json", responseSchema: MIX_SCHEMA },
+  };
+}
+/** @param {any} raw @returns {{ ok: true, value: any } | { ok: false, errors: string[] }} */
+export function validateMix(raw) {
+  /** @type {string[]} */ const errors = [];
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return { ok: false, errors: ["not an object"] };
+  for (const [k] of MIX_KINDS) if (!isNum(raw[k]) || raw[k] < 0 || raw[k] > 1) errors.push(`${k} must be a share from 0 to 1`);
+  const sum = MIX_KINDS.reduce((s, [k]) => s + (isNum(raw[k]) ? raw[k] : 0), 0);
+  if (!errors.length && (sum < 0.7 || sum > 1.3)) errors.push(`the shares add up to ${sum.toFixed(2)}, not about 1`);
+  if (typeof raw.lookInOneLine !== "string" || raw.lookInOneLine.trim().length < 5) errors.push("lookInOneLine needs a sentence");
+  if (typeof raw.placeShots !== "string") errors.push("placeShots needs a sentence");
+  if (errors.length) return { ok: false, errors };
+  return { ok: true, value: { ...Object.fromEntries(MIX_KINDS.map(([k]) => [k, Math.round((raw[k] / sum) * 1000) / 1000])), lookInOneLine: raw.lookInOneLine.trim().slice(0, 300), placeShots: String(raw.placeShots).trim().slice(0, 300) } };
+}
+/** Medians of the mix over the films watched. @param {any[]} mixes */
+export function summarizeMix(mixes) {
+  const med = (/** @type {number[]} */ a) => { const s = [...a].sort((x, y) => x - y); return s.length ? (s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2) : null; };
+  return { films: mixes.length, ...Object.fromEntries(MIX_KINDS.map(([k]) => [k, med(mixes.map((m) => Number(m[k])).filter(Number.isFinite))])) };
+}

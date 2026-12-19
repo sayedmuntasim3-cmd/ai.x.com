@@ -10,7 +10,7 @@
  * Quota: the first 429 or quota answer from every model writes a stop-for-the-day marker (Pacific date, the day
  * Gemini resets on) and the route refuses until tomorrow. There is no retry loop: one request per model, at most two.
  */
-import { WATCH_MODELS, HOOK_PREFIX, buildHookRequest, buildWatchRequest, isVideoId, validateHook, validateWatch } from "../engine/src/youtube-watch.mjs";
+import { WATCH_MODELS, HOOK_PREFIX, MIX_PREFIX, buildHookRequest, buildMixRequest, buildWatchRequest, isVideoId, validateHook, validateMix, validateWatch } from "../engine/src/youtube-watch.mjs";
 import { checkGithubOidc } from "./github-oidc.mjs";
 
 export const WATCH_PREFIX = "research/youtube-watch/";
@@ -53,7 +53,7 @@ export async function handleYoutubeWatch(request, env, url, deps) {
       return json({ models: list.filter((/** @type {any} */ m) => (m.supportedGenerationMethods ?? []).includes("generateContent")).map((/** @type {any} */ m) => String(m.name).replace(/^models\//, "")) });
     }
     const hookMode = url.searchParams.get("hooks");
-    const prefix = hookMode ? HOOK_PREFIX : WATCH_PREFIX;
+    const prefix = hookMode ? HOOK_PREFIX : url.searchParams.get("mix") ? MIX_PREFIX : WATCH_PREFIX;
     const ids = [];
     let cursor;
     do {
@@ -74,14 +74,15 @@ export async function handleYoutubeWatch(request, env, url, deps) {
   const videoId = body?.videoId;
   if (!isVideoId(videoId)) return json({ error: "videoId must be an 11-character YouTube id." }, 400);
   const hook = body?.kind === "hook";
-  const key = `${hook ? HOOK_PREFIX : WATCH_PREFIX}${videoId}.json`;
+  const mix = body?.kind === "mix";
+  const key = `${hook ? HOOK_PREFIX : mix ? MIX_PREFIX : WATCH_PREFIX}${videoId}.json`;
   const have = await env.FILMS.get(key);
   if (have) return json({ ok: true, cached: true, record: JSON.parse(await have.text()) });
   const ignoreStop = owner && url.searchParams.get("retry") === "1"; // owner re-checks after a stop, one film
   if (stoppedToday && !ignoreStop) return json({ error: "Gemini's daily quota ran out; no more watching today.", stoppedToday: true }, 429);
   if (!env.GEMINI_API_KEY) return json({ error: "Gemini needs the GEMINI_API_KEY secret." }, 503);
 
-  const sent = JSON.stringify(hook ? buildHookRequest(videoId) : buildWatchRequest(videoId));
+  const sent = JSON.stringify(hook ? buildHookRequest(videoId) : mix ? buildMixRequest(videoId) : buildWatchRequest(videoId));
   let lastError = "";
   let notFound = 0;
   /** @type {string[]} */ const attempts = [];
@@ -99,9 +100,9 @@ export async function handleYoutubeWatch(request, env, url, deps) {
     if (!res.ok) return json({ error: `Gemini ${model} answered ${res.status}: ${text.slice(0, 300)}` }, 502);
     let raw;
     try { raw = JSON.parse(JSON.parse(text).candidates?.[0]?.content?.parts?.map((/** @type {any} */ p) => p.text ?? "").join("") ?? ""); } catch { return json({ error: `${model} did not return the JSON.` }, 422); }
-    const checked = hook ? validateHook(raw) : validateWatch(raw);
+    const checked = hook ? validateHook(raw) : mix ? validateMix(raw) : validateWatch(raw);
     if (!checked.ok) return json({ error: "The answer failed the check; not stored.", problems: checked.errors, model }, 422);
-    const record = { videoId, watchedAt: new Date(now).toISOString(), model, source: hook ? "gemini-video-hook" : "gemini-video", ...checked.value };
+    const record = { videoId, watchedAt: new Date(now).toISOString(), model, source: hook ? "gemini-video-hook" : mix ? "gemini-video-mix" : "gemini-video", ...checked.value };
     await env.FILMS.put(key, JSON.stringify(record));
     return json({ ok: true, record });
   }

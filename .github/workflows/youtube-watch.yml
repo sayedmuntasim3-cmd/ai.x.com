@@ -11,6 +11,11 @@ on:
     # Mondays: the craft ledger (the niche's 30 best films, measured from free metadata).
     - cron: "47 9 * * 1"
   workflow_dispatch:
+    inputs:
+      mix:
+        description: "yes = measure the visual mix of the top disaster films (local/youtube-watch.mjs MIX_FILMS) instead of the daily watch"
+        required: false
+        default: "no"
 
 permissions:
   contents: write
@@ -32,10 +37,11 @@ jobs:
           node-version: 22
       - name: The pure parts (no network)
         run: node --test engine/test/youtube-watch.test.mjs engine/test/film-recipe.test.mjs local/youtube-watch.test.mjs worker/youtube-watch-api.test.mjs
-      - name: Watch up to 15 films, recompute the medians
+      - name: Watch up to 15 films, recompute the medians (or the visual mix)
         env:
           SITE: https://ai-x-com.sayedmuntasim3.workers.dev
-        run: node local/youtube-watch.mjs
+          MIX: ${{ github.event.inputs.mix }}
+        run: if [ "$MIX" = "yes" ]; then node local/youtube-watch.mjs --mix; else node local/youtube-watch.mjs; fi
       - name: Check the engine still loads, then commit the numbers
         run: |
           node --test engine/test/reference-bar.test.mjs
@@ -43,6 +49,7 @@ jobs:
           git config user.name "zupona-youtube-watch"
           git config user.email "actions@users.noreply.github.com"
           git add engine/src/watch-measured.mjs public/studio/engine/watch-measured.mjs docs/research/YOUTUBE_WATCH_MEASURED.md
+          [ -f docs/research/YOUTUBE_VISUAL_MIX.md ] && git add docs/research/YOUTUBE_VISUAL_MIX.md
           git commit -m "YouTube watch: measured numbers from Gemini's daily films"
           git pull --rebase origin main && git push origin HEAD:main
 
