@@ -177,7 +177,7 @@ export function placeMaps(video, words, point) {
  * card whose own words say a place gets that place's map fly-in. Each place at most `max` times and `gap` seconds apart, so a
  * map is a beat, never wallpaper. A card that already draws something (a mechanism, a number, a chart) keeps it.
  * @param {any[]} video @param {{ start: number, end: number, text: string }[]} words
- * @param {{ name: string, label?: string, lat: number, lon: number }[]} points @param {{ max?: number, gap?: number }} [o]
+ * @param {{ name: string, label?: string, lat: number, lon: number }[]} points @param {{ max?: number, gap?: number, clips?: boolean }} [o]
  * @returns {{ video: any[], maps: { id: string, at: number, label: string }[] }}
  */
 export function namedPlaceMaps(video, words, points, o = {}) {
@@ -190,6 +190,17 @@ export function namedPlaceMaps(video, words, points, o = {}) {
   /** @type {{ id: string, at: number, label: string }[]} */
   const maps = [];
   const out = (video ?? []).map((v, i) => {
+    // A place said over a picture (Dec 19, the owner: "zoom from outside the Earth down to Johnstown"): its first mention, on a
+    // clip of 3 s or more, becomes the map card, which the renderer draws as the kit's globe-to-site fly-in (from-shot.mjs geomap).
+    if (v && v.type === "clip" && o.clips !== false && Number(v.end) - Number(v.start) >= 3) {
+      const said = ` ${under[i].map((w) => String(w.text)).join(" ").toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ")} `;
+      const p = usable.find((q) => said.includes(` ${String(q.name).toLowerCase()} `) && !(shown[q.name] ?? []).length);
+      if (!p) return v;
+      (shown[p.name] ??= []).push(Number(v.start));
+      const label = String(p.label ?? p.name);
+      maps.push({ id: String(v.id ?? `clip-${i}`), at: Number(v.start), label });
+      return { ...v, type: "card", url: null, sourcePageUrl: null, licence: null, sourceTitle: undefined, seen: undefined, still: undefined, text: label, map: { lat: Number(p.lat), lon: Number(p.lon), label }, fromClip: true };
+    }
     if (!v || v.type !== "card" || v.map || v.graphic || v.counter || v.chart || v.chapterTitle || v.split?.length) return v;
     if (["title", "quote", "stat", "timeline", "diagram", "document", "datestamp", "chart"].includes(String(v.shotType))) return v;
     const said = ` ${under[i].map((w) => String(w.text)).join(" ").toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ")} `;

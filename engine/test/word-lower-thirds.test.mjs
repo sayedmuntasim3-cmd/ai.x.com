@@ -73,3 +73,16 @@ test("namedPlaceMaps: a plain card that says a place gets its map; at most twice
   assert.equal(r.video[3].map, undefined, "the mechanism card keeps its drawing");
   assert.deepEqual(namedPlaceMaps(video, words, []).maps, []);
 });
+
+test("namedPlaceMaps: the first time a place is said over a picture of 3 s or more, that shot becomes its globe fly-in (Dec 19)", () => {
+  const W = (t, at) => ({ start: at, end: at + 0.4, text: t });
+  const words = [W("the", 0.5), W("Johnstown", 1), W("valley", 2), W("Johnstown", 30)];
+  const clip = (id, s, e) => ({ id, type: "clip", url: `u-${id}`, sourceTitle: "dam", licence: "PD", start: s, end: e });
+  const r = namedPlaceMaps([clip("a", 0, 4), clip("b", 29, 31)], words, [{ name: "Johnstown", label: "Johnstown, Pennsylvania", lat: 40.33, lon: -78.92 }]);
+  assert.deepEqual(r.maps.map((m) => m.id), ["a"]);
+  assert.equal(r.video[0].type, "card");
+  assert.equal(r.video[0].url, null);
+  assert.deepEqual(r.video[0].map, { lat: 40.33, lon: -78.92, label: "Johnstown, Pennsylvania" });
+  assert.equal(r.video[1].type, "clip", "the second mention keeps its picture");
+  assert.equal(namedPlaceMaps([clip("a", 0, 2)], words, [{ name: "Johnstown", lat: 40.33, lon: -78.92 }]).maps.length, 0, "a 2 s shot is too short for the fly-in");
+});
