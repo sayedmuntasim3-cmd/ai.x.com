@@ -85,6 +85,7 @@ export function softPenalties(cands) {
     if (c.sharp === null || c.relevance === null) continue;
     // A video is measured on its poster frame and a still on the picture itself: the two are not the same measure (test film
     // 28: drone videos were "soft" next to photographs of other lighthouses), so a candidate is compared only with its own kind.
+    // rerank.mjs passes three kinds: video, archive (an old scan or print is soft by nature) and other stills (test film 29).
     const best = cands.filter((d) => d.sharp !== null && d.relevance !== null && (d.kind ?? null) === (c.kind ?? null) && Math.abs(/** @type {number} */ (d.relevance) - /** @type {number} */ (c.relevance)) <= SAME_SUBJECT).reduce((m, d) => Math.max(m, /** @type {number} */ (d.sharp)), 0);
     const behind = best - c.sharp;
     if (behind > 0.05) out.set(c.id, Math.round(SOFT_PENALTY * behind * 1000) / 1000);

@@ -1418,7 +1418,7 @@ export async function rerankRun(o) {
       ranked.push(row);
     }
     // Box 12 (BIG-7 Part 1): a soft picture loses to a sharp one of the same subject (sharpness measured in rank.py).
-    const softened = softPenalties(ranked.map((x) => ({ id: String(x.c.id), relevance: Number.isFinite(Number(/** @type {any} */ (x.score)?.relevance)) ? Number(/** @type {any} */ (x.score).relevance) : null, sharp: sharpScore(ans.images?.[x.c.id]?.sharp), kind: x.c.mediaType === "video" ? "video" : "image" })));
+    const softened = softPenalties(ranked.map((x) => ({ id: String(x.c.id), relevance: Number.isFinite(Number(/** @type {any} */ (x.score)?.relevance)) ? Number(/** @type {any} */ (x.score).relevance) : null, sharp: sharpScore(ans.images?.[x.c.id]?.sharp), kind: x.c.mediaType === "video" ? "video" : realArchive(x.c) ? "archive" : "image" })));
     const topBefore = ranked.length ? ranked.reduce((a, b) => (b.total > a.total ? b : a)) : null;
     for (const x of ranked) { if (sharpScore(ans.images?.[x.c.id]?.sharp) !== null) sharpStats.measured += 1; const pen = softened.get(String(x.c.id)); if (pen) { x.total -= pen; /** @type {any} */ (x).soft = pen; sharpStats.penalised += 1; } }
     if (topBefore && softened.size && ranked.reduce((a, b) => (b.total > a.total ? b : a)) !== topBefore) sharpStats.replaced += 1;
