@@ -13,7 +13,7 @@ Branch: claude/sharp-galileo-2uyz77. Log: docs/WORK-LOG.md (section "BOSS 12").
 - BOSS 11 W1 Teton AFTER run 50419699617 running: do NOT start a duplicate; read its scorecard when done.
 - [x] a. freeze = cold-open stat card "...more than 2" (cardLine split "2,000" at its comma)
 - [x] b. fixed (CLAUSE_COMMA/CLAUSE_MARK + numberLine fallback), test, merged main
-- [~] c. PR #527 open (CI). Render proof waits for the brain quota reset (~08:00 UTC 19 Dec): then a self-test "dam" with topic typed, or BOSS 11 W1 film if it ran on main after #527.
+- [~] c. PR #527 MERGED (f9d11198, CI + preview + prod build green). Render proof waits for the brain quota reset (~08:00 UTC 19 Dec): then a self-test "dam" with topic typed, or BOSS 11 W1 film if it ran on main after #527.
 
 ## Steps (tick as done; the next unticked one is where to resume)
 - [x] 1. Find cause: compare sync-audit of run 49866534126 (16 Dec, sync 10) vs latest self-test (sync 6).
@@ -23,3 +23,4 @@ Branch: claude/sharp-galileo-2uyz77. Log: docs/WORK-LOG.md (section "BOSS 12").
 - [x] 5. PR #510 merged (8732f105). Main build on Cloudflare failed once with an identical tree (see WORK-LOG); production still 200. BOSS 12 sync job DONE.
 
 Cause: auto-fix rounds re-drew parts + join without the canonical plan -> Phase 4 (landNumbers) lost. Fixed in render-chunked.yml + render-film.mjs applyLandNumbers. See WORK-LOG BOSS 12.
+- Waiting: BOSS 11 W1 Teton run 50419699617 (main c2154c9a, has #510, not #527): read its scorecard sync/motion when done. Then render proof of #527 after the brain quota reset.
