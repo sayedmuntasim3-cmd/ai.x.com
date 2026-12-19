@@ -516,3 +516,13 @@ test("a real archive's engraving or scanned film is not off-world as a cartoon o
   assert.ok(scoreOf(sim, at, { kind: "image", historic: true }).offBy > 0);
   assert.ok(scoreOf(sim, { ...at, off: offForArchive(off) }, { kind: "image", historic: true }).offBy < 0);
 });
+
+test("an own-word line keeps stock that does not name the film's subject; a named line still refuses it", () => {
+  const c = { id: "px1", source: "pixabay", previewUrl: "https://cdn.pixabay.com/x.jpg", mediaType: "video", title: "irrigation canal water farm field", width: 1920, height: 1080, rights: { allowed: true, licenseId: "PIXABAY" } };
+  const base = { heard: "It would store spring snowmelt for irrigation.", named: true, names: ["Teton Dam"], queries: ["Teton Dam", "Teton Dam irrigation canal"] };
+  const why = {};
+  assert.equal(capCandidates([c], base, {}, 60, why).length, 0);
+  assert.equal(why["stock, not about the name"], 1);
+  assert.equal(capCandidates([c], { ...base, ownLine: true, stockQueries: ["irrigation canal"] }, {}, 60).length, 1);
+  assert.equal(eyeSubject({ ...base, ownLine: true, stockQueries: ["irrigation canal"] }, "dam"), "irrigation canal");
+});

@@ -329,8 +329,8 @@ const CALENDAR_NAME = /^(?:january|february|march|april|may|june|july|august|sep
  * The searches of one shot, NAMES FIRST: the film's subject plus the named things of its own sentence, then the
  * brain's queries (moods) anchored to the subject, never instead of it. Without a brain only the first part exists.
  * `named` is true when the shot has something real to look up in an archive (a subject or a name), false for a pure mood shot.
- * @param {{ sentence?: string, subject?: string, queries?: string[], limit?: number, transcript?: string }} o
- * @returns {{ queries: string[], nameCount: number, named: boolean, names: string[] }}
+ * @param {{ sentence?: string, subject?: string, queries?: string[], limit?: number, transcript?: string, ownLines?: boolean }} o
+ * @returns {{ queries: string[], nameCount: number, named: boolean, names: string[], ownLine: boolean, stockQueries: string[] }}
  */
 export function namedQueries(o) {
   const subject = String(o.subject ?? "").replace(/\s+/g, " ").trim();
@@ -377,7 +377,19 @@ export function namedQueries(o) {
     const has = subWords.some((w) => s.toLowerCase().split(/\s+/).includes(w));
     add(subject && !has ? (short ? anchored(s, short) : `${subject} ${s}`) : s);
   }
+  // A line that names nothing of its own, gives no year and does not say the subject ("It would store spring snowmelt for
+  // irrigation in dry summers") is an own-word line: the archives still search the subject, but stock may answer with the line's
+  // own moods, bare ("snowmelt irrigation"), and is not refused for missing the name. The Teton Dam film (run 50419699617,
+  // 334 shots) glued "Teton Dam" to every mood, refused 11470 stock pictures as "not about the name" and showed the same
+  // flood photographs again: 89 of 334 shots showed their words.
+  const sentenceLow = String(o.sentence ?? "").toLowerCase();
+  const saysSubject = sub.split(/\s+/).map((w) => w.replace(/[^a-z0-9]/g, "")).filter((w) => w.length >= 3 && !/^(the|and|of)$/.test(w)).some((w) => new RegExp(`\\b${w}`).test(sentenceLow));
+  /** @type {string[]} */
+  const stockQueries = [];
+  if (subject && properName && !own.length && !year && !saysSubject && o.ownLines !== false) {
+    for (const q of o.queries ?? []) { const s = String(q ?? "").replace(/\s+/g, " ").trim(); if (s && !isBareCommon(s) && !stockQueries.some((x) => x.toLowerCase() === s.toLowerCase())) stockQueries.push(s); }
+  }
   // The name a stock picture must carry: a proper name whole ("Apollo 11"), but a phrase subject only by its seeable
   // noun. "Fresnel lens lighthouse" as a name refused every stock "lighthouse at night" (1141 refusals, Dec 17 self-test).
-  return { queries: out.slice(0, o.limit ?? 14), nameCount: Math.min(nameCount, o.limit ?? 14), named: Boolean(anchor), names: [...(subject ? [short || subject] : []), ...own] };
+  return { queries: out.slice(0, o.limit ?? 14), nameCount: Math.min(nameCount, o.limit ?? 14), named: Boolean(anchor), names: [...(subject ? [short || subject] : []), ...own], ownLine: stockQueries.length > 0, stockQueries: stockQueries.slice(0, 4) };
 }

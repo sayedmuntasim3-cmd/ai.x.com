@@ -561,9 +561,10 @@ export function capCandidates(list, shot, world = {}, cap = CANDIDATE_CAP, why =
     if (r !== "thumbnail not seen") { out(r); continue; }
     if (notFootage(c.title, queries, realArchive(c))) { out("not footage"); continue; }
     if (strangerAsSubject(heard, c.title)) { out("a stranger as subject"); continue; }
-    if (named && STOCK_SOURCES.includes(String(c.source)) && !aboutNames(c, shot?.names ?? [])) { out("stock, not about the name"); continue; }
+    // An own-word line (namedQueries ownLine) takes stock of its own words: no name to be about.
+    if (named && !shot?.ownLine && STOCK_SOURCES.includes(String(c.source)) && !aboutNames(c, shot?.names ?? [])) { out("stock, not about the name"); continue; }
     seen.add(c.id);
-    kept.push({ c, key: textRank(c, queries) });
+    kept.push({ c, key: textRank(c, shot?.ownLine ? [...(shot.stockQueries ?? []), ...queries] : queries) });
   }
   kept.sort((a, b) => descending(a.key, b.key));
   const keep = Number.isFinite(cap) && cap > 0 ? Math.max(CANDIDATE_FLOOR, cap) : kept.length;
@@ -599,6 +600,9 @@ export function kindWords(q) {
  * @param {string} [film]
  */
 export function eyeSubject(s, film = "") {
+  // An own-word line is judged by its own words: the eyes asked "dam" for "spring snowmelt for irrigation".
+  const own = /** @type {any} */ (s)?.ownLine ? String(/** @type {any} */ (s).stockQueries?.[0] ?? "").trim() : "";
+  if (own && kindWords(own)) return eyeKind(own);
   const queries = [s?.query, ...(s?.queries ?? [])].map((q) => String(q ?? "").trim()).filter(Boolean);
   const plain = kindWords;
   const stock = (s?.names ?? []).find((n) => /^[a-z]/.test(String(n))) || String(film ?? "").trim();
@@ -1068,7 +1072,7 @@ export async function rerankRun(o) {
     for (const m of media.shots) {
       const n = namedQueries({ sentence: m.sentence || m.heard, subject, queries: m.queries, transcript: words.map((x) => x.text).join(" ") });
       if (n.queries.length) { m.queries = n.queries; m.query = n.queries[0]; }
-      m.named = n.named; m.names = n.names; m.nameCount = n.nameCount;
+      m.named = n.named; m.names = n.names; m.nameCount = n.nameCount; m.ownLine = n.ownLine; m.stockQueries = n.stockQueries;
     }
     log(`Searches: ${media.shots.length} picture shots, each from its own sentence; ${written.by.brain} written by the free brain, ${written.by.words} from the words.`);
   }
@@ -1235,6 +1239,8 @@ export async function rerankRun(o) {
       const logoFree = relevant.filter((c) => !logoSource(/** @type {any} */ (c)));
       lists.push(() => Promise.resolve(arch));
       const mood = qs.slice(Math.min(8, s.nameCount || 8));
+      // An own-word line searches stock video with its bare moods first ("snowmelt irrigation"), not "Teton Dam snowmelt".
+      for (const q of s.ownLine ? s.stockQueries ?? [] : []) lists.push(() => search(q, "video", stock));
       for (const q of logoFree.length >= 3 ? mood : qs) lists.push(() => search(q, "video", stock));
       if (logoFree.length < 3 && qs[0]) lists.push(() => search(qs[0], "image", stock));
     } else {
