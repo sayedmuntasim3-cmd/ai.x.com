@@ -393,6 +393,15 @@ export function neverStopBrain(model, o = {}) {
 }
 
 /**
+ * True when a not-ok picture step must not stop the film: the brains' day is used up (stages ran on code), so the
+ * findings come from code-made beats and shots; they are listed as lower quality instead.
+ * @param {{ ok: boolean, blocked?: any }} step @param {any} onCode the wrapped brain's codeStages (empty or missing when every stage had a brain)
+ */
+export function codeFallbackFinishes(step, onCode) {
+  return !step.ok && !step.blocked && Array.isArray(onCode) && onCode.length > 0;
+}
+
+/**
  * The free brain for the picture plan: Groq first, then the Gemini pool (worker/brain.mjs), or Groq alone.
  * Never the paid brain: BRAIN=claude is refused here. Null when no free brain is set up.
  * @param {Record<string, string | undefined>} env @param {{ fetch?: typeof fetch }} [o]
@@ -1456,7 +1465,10 @@ async function main() {
       if (stages.length) console.log(`- Ran on code, not on a brain (the free brains' day was used up): ${stages.join(", ")}. The film is finished with the code fallbacks; quality is lower on these stages.`);
       else console.log("- Every brain stage ran on a free brain.");
     }
-    if (!step4.ok) process.exit(1);
+    // A film whose brains are out finishes on the code fallbacks (owner's rule, 3 Dec): findings on a code-made
+    // plan are quality notes, not a stop. Without fallbacks the old stop stays.
+    if (!step4.ok && !codeFallbackFinishes(step4, onCode)) process.exit(1);
+    if (!step4.ok) console.log("! " + msg("voice.finishedOnCode", { n: step4.problems.length })[lang]);
     // BIG-2 Part 3: the score card and self-fix loop run on every voice film before "ready". The fixes
     // (autofix re-pick, the Boss round, search harder) already ran inside pictures(); here the autopilot
     // scores the result and, if it is still below 8/10, delivers the film as a Draft with the 3 biggest

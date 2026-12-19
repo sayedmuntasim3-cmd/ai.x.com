@@ -222,8 +222,9 @@ export function beatFindings(b, world) {
   if (!BEAT_EMOTIONS.includes(b.emotion)) out.push({ code: "emotion-unknown", detail: `emotion "${b.emotion}"` });
   if (!["R2", "R3"].includes(b.rung)) out.push({ code: "rung-unknown", detail: `rung "${b.rung}"` });
   const seen = `${b.visual} ${b.place} ${b.people} ${b.reveal ?? ""}`;
-  const generic = seen.match(GENERIC);
-  if (generic) out.push({ code: "generic-visual", detail: generic.join(", ") });
+  // A word the voice itself says ("soil particles") is the voice's own noun, never a generic filler picture.
+  const generic = seen.match(GENERIC)?.filter((g) => !new RegExp(`\\b${g}\\b`, "i").test(b.words ?? ""));
+  if (generic?.length) out.push({ code: "generic-visual", detail: generic.join(", ") });
   if (world.currency && world.currency !== "dollars" && DOLLAR.test(seen) && !DOLLAR.test(b.words)) out.push({ code: "wrong-currency", detail: `dollars in a ${world.currency} film` });
   if (world.country) {
     const foreign = WORLDS.filter((w) => w.country !== world.country).flatMap((w) => [w.country, w.demonym, ...w.cities, ...(w.words.source.match(/[a-z][a-z ]+[a-z]/g) ?? [])])
