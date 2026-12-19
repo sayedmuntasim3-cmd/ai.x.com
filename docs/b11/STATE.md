@@ -31,6 +31,10 @@ last checkpoint. Nothing is redone, nothing is forgotten. Target: 10/10 on every
 | W5 | Packaging, safety, Shorts | claude/b11-launch-kit | PR #497 open, CI running; real-film check pending | docs/b11/W5.md |
 
 ## Boss log (newest first)
+- 19 Dec 05:50 UTC: AFTER run 50419699617 finished: 7.6/10 over 13/13 (BEFORE 5.5 over 12). Still QUALITY_GATE_BLOCKED draft. 3 Shorts made (50/49/53 s, -14 LUFS). Licences 345/345 safe.
+  Below 7 and owners: pictures 3 + animation 2.2 (DO-NOT-TOUCH owners); motion 6 = 2 frozen stretches >=2 s (W4); sound 6 = soundScore 6.4, real-film LRA 2.2 LU (proof said 4.1), bed in 3 of 4 acts (W2: fillActBeds did not work on the real film); sync 6 = 1 graphic number off 2.27 s (W4 takes it, engine/src/sync-snap.mjs).
+  Gate blocks left: empty 2 (174 s, 886 s), flicker 5, cast 11, diagram 6 empty/cut cards, templateRepeat kinetic x3 at 1107 s (W3); word match 51%, samePicture 171, repeatWindow 124, variety 17-in-a-row, pictureOutOfPlace 50 (pictures owner); stakeLate 43.6 s (hook owner).
+  Round 3 started: W2 sound on the real film, W3 remaining blocks, W4 freezes + sync. Finish log saved by run ID (gh api .../actions/jobs/155599360095/logs).
 - 19 Dec ~00:45 UTC: AFTER run 50417298041 died at 'words' again (Groq 429 not reset at 00:20; it started before #524). Merged #525 (W3 round 2, CI green, prod 200). Retried a1b322af once more -> run 50419699617 on main c2154c9a (has #507 #523 #524 #525). With #524 it should finish on code fallbacks even if Groq is out (lower brain quality, noted). W1 watching.
 - 19 Dec ~01:00 UTC: MERGED to main (CI green, prod 200): #524 W6 (B142 'particles' false finding killed films; films with brains out now finish on code; brain-cache.json kept between retries) and #523 W5 safety (clock times/attributed figures/past tense/rhetorical questions no longer unsafe; replay 0 -> 9). W3 round 2 = PR #525 (card detector overPicture, contentBox dark-edge false unfilled, designed flashes not glitch, plain cards get pictures, black negative frames swapped) - merge when CI green. AFTER run 50417298041 started before these merges, so it lacks them.
 - 19 Dec 00:20 UTC: scheduled step fired. AFTER film a1b322af retried ONCE -> run 50417298041 (main). Note: the film doctor had auto-retried it 3x on 18 Dec, all 429 at 'words'. W3/W5/W6 stopped at the 20:00 limit with no pushes on claude/b11-gate-2, -safety, -quota (W3 only wrote its NEXT). Resume them next.
@@ -50,5 +54,6 @@ last checkpoint. Nothing is redone, nothing is forgotten. Target: 10/10 on every
 ## Scorecard history (launch film)
 | Run | thumb | title | hook | retention | script | pictures | anim | motion | grade | sound | sync | safety | pack | avg |
 |-----|-------|-------|------|-----------|--------|----------|------|--------|-------|-------|------|--------|------|-----|
+| AFTER a1b322af run 50419699617 (main c2154c9a) | 10 | 10 | 8.2 | 10 | 10 | 3 | 2.2 | 6 | 9 | 6 | 6 | 9 | 10 | 7.6 |
 | BEFORE e4e0e0d4 run 50332059096 | n/m | 10 | 8.2 | 2 | 10 | 0.6 | 0 | 6 | 7 | 6 | 6 | 0 | 10 | 5.5 |
 | main 49866534126 (earlier) | 3 | 10 | 5 | 2 | 8 | 0 | 0 | 7.6 | 9 | 8.4 | 10 | 9 | 8 | - |
