@@ -6,7 +6,14 @@ Branch: claude/sharp-galileo-2uyz77. Log: docs/WORK-LOG.md (section "BOSS 12").
 - Motion (W4, b11-motion-grade): taken by BOSS 11 — do not redo.
 - Sound LRA (W2, b11-sound, LRA 4.1): taken by BOSS 11 — do not redo.
 - "BLOCK undefined: undefined": fixed by BOSS 11 in render/critic.mjs:529 on b11-integration — do not redo.
-- => BOSS 12 owns ONLY: sync 6 -> 9.
+- => BOSS 12 owned: sync 6 -> 9 (DONE #510).
+
+## Job 2 (19 Dec, owner said "continue"): motion freeze cap
+- Newest film 530 (run 50414059205): motion 6 = cap "proof: freezes 1 against 0"; grade 6 = 4 finish warnings. W4 (BOSS 11) idle since 18 Dec 11:41, merged via #507.
+- BOSS 11 W1 Teton AFTER run 50419699617 running: do NOT start a duplicate; read its scorecard when done.
+- [ ] a. find the freeze in 530 (film.report.json freezes) and its cause
+- [ ] b. fix on this branch + test
+- [ ] c. measure on W1 film / a self-test
 
 ## Steps (tick as done; the next unticked one is where to resume)
 - [x] 1. Find cause: compare sync-audit of run 49866534126 (16 Dec, sync 10) vs latest self-test (sync 6).
