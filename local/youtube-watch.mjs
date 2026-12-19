@@ -10,7 +10,7 @@
  * Candidates: 1M+ English rows of docs/research/data/*.json, best channels first. A 429 from the Worker ends the day.
  */
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { measuredModuleText, summarizeWatches, targetsFromSummary, MIN_FILMS_FOR_TARGETS, summarizeHooks, bestHooks, hookTargetsFromSummary, MIN_HOOKS_FOR_TARGETS } from "../engine/src/youtube-watch.mjs";
+import { MIX_KINDS, summarizeMix, measuredModuleText, summarizeWatches, targetsFromSummary, MIN_FILMS_FOR_TARGETS, summarizeHooks, bestHooks, hookTargetsFromSummary, MIN_HOOKS_FOR_TARGETS } from "../engine/src/youtube-watch.mjs";
 
 export const DAILY_MAX = 15;
 export const AUDIENCE = "zupona-youtube-watch";
@@ -112,6 +112,42 @@ async function oidc() {
   return res.ok ? String((await res.json())?.value ?? "") : "";
 }
 
+/**
+ * The visual mix of top disaster films (19 Dec): what kind of picture fills their time (B&W archive, colorized archive, real
+ * footage, realistic recreation, stock, maps and globe zooms, 3D). Kept apart from the daily watch so its quota is not spent.
+ */
+export const MIX_FILMS = Object.freeze(["zRM2AnwNY20", "GbB3vFfiaVU", "fH2MtMByP10", "sYFbyZBvnlU", "lkikVAcRjNk", "ZVgiR9yIcGo", "AFXLZ7FEJc4", "Cb9uqlr7b4Q"]);
+
+/** @param {any[]} records */
+export function mixMarkdown(records) {
+  const s = summarizeMix(records);
+  const pct = (/** @type {number | null} */ x) => (x === null || x === undefined ? "-" : `${Math.round(x * 100)}%`);
+  const head = MIX_KINDS.map(([k]) => k);
+  return [
+    "# What kind of picture fills top disaster films [measured by Gemini watching them]", "",
+    `Written by \`node local/youtube-watch.mjs --mix\`. Films: ${s.films}. Shares of running time, the model's estimate per film; medians first.`, "",
+    "| Kind | Median share |", "|---|---|", ...head.map((k) => `| ${k} | ${pct(/** @type {any} */ (s)[k])} |`), "",
+    "## Per film", "", `| Video | ${head.join(" | ")} | Look | Places |`, `|---|${head.map(() => "---").join("|")}|---|---|`,
+    ...records.map((r) => `| ${r.videoId} | ${head.map((k) => pct(r[k])).join(" | ")} | ${String(r.lookInOneLine ?? "").replace(/\|/g, "/")} | ${String(r.placeShots ?? "").replace(/\|/g, "/")} |`), "",
+  ].join("\n");
+}
+
+async function mixMain(/** @type {string} */ site, /** @type {Record<string, string>} */ headers) {
+  const arg = process.argv[process.argv.indexOf("--mix") + 1];
+  const ids = arg && !arg.startsWith("--") ? arg.split(",").map((x) => x.trim()).filter(Boolean) : [...MIX_FILMS];
+  for (const id of ids) {
+    const res = await fetch(`${site}/api/youtube-watch`, { method: "POST", headers, body: JSON.stringify({ videoId: id, kind: "mix" }) });
+    const body = await res.json().catch(() => ({}));
+    if (res.status === 429) { console.log(`Quota used up; stopped (${body.error ?? ""}).`); break; }
+    console.log(res.ok ? `mix ${id} ${body.cached ? "(cached)" : "ok"}` : `skipped mix ${id}: ${res.status} ${String(body.error ?? "").slice(0, 200)} ${JSON.stringify(body.problems ?? "").slice(0, 200)}`);
+  }
+  const all = await (await fetch(`${site}/api/youtube-watch?mix=1&all=1`, { headers })).json().catch(() => ({}));
+  const records = Array.isArray(all.records) ? all.records : [];
+  mkdirSync("docs/research", { recursive: true });
+  writeFileSync("docs/research/YOUTUBE_VISUAL_MIX.md", mixMarkdown(records));
+  console.log(mixMarkdown(records));
+}
+
 async function main() {
   const rows = ["docs/research/data/first-video-search-2026-11-28.json", "docs/research/data/engineering-reference-videos.json", "docs/research/data/watcher-deepwater.json"]
     .filter((f) => existsSync(f))
@@ -119,6 +155,7 @@ async function main() {
   const site = process.env.SITE || "https://ai-x-com.sayedmuntasim3.workers.dev";
   const token = process.env.STUDIO_TOKEN || (await oidc());
   const headers = { authorization: `Bearer ${token}`, "content-type": "application/json" };
+  if (process.argv.includes("--mix")) { await mixMain(site, headers); return; }
   const printOnly = process.argv.includes("--print");
   const listed = printOnly ? { watched: [] } : await (await fetch(`${site}/api/youtube-watch`, { headers })).json();
   if (!Array.isArray(listed.watched)) { console.error("The Worker did not list the watched films:", JSON.stringify(listed).slice(0, 200)); process.exit(1); }

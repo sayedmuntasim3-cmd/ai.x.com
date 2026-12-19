@@ -57,3 +57,14 @@ test("a degenerate spread (every film says the same wpm) is not turned into a ta
   const same = summarizeWatches(Array.from({ length: MIN_FILMS_FOR_TARGETS }, () => good(0)));
   assert.equal(targetsFromSummary(same).wpm, undefined);
 });
+
+test("visual mix: shares are checked, normalised, and summarised by median", async () => {
+  const { validateMix, summarizeMix, buildMixRequest, MIX_KINDS } = await import("../src/youtube-watch.mjs");
+  const ok = Object.fromEntries(MIX_KINDS.map(([k]) => [k, 0.1]));
+  const v = validateMix({ ...ok, lookInOneLine: "Bright modern colour, drone footage.", placeShots: "Globe zoom from space." });
+  assert.equal(v.ok, true);
+  assert.equal(validateMix({ ...ok, archiveColorized: 3, lookInOneLine: "x x x x x", placeShots: "" }).ok, false);
+  assert.equal(validateMix({ ...Object.fromEntries(MIX_KINDS.map(([k]) => [k, 0.01])), lookInOneLine: "tiny shares", placeShots: "" }).ok, false, "shares far from 1 fail");
+  assert.equal(summarizeMix([/** @type {any} */ (v).value, /** @type {any} */ (v).value]).films, 2);
+  assert.match(JSON.stringify(buildMixRequest("zRM2AnwNY20")), /realisticRecreation/);
+});
