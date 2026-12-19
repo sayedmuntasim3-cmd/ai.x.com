@@ -28,9 +28,10 @@ export const boxOverlap = (a, b) => { const c = boxCut(a, b); return c.x1 > c.x0
  * the strongest window inside it. Pure.
  * @param {Uint8Array | number[]} rgb w*h*3 bytes @param {number} w @param {number} h
  * @param {Box} [use] only this part counts (a scan's paper border is not the subject)
+ * @param {number} [trimShare] salient mass trimmed from each side (0.08; a larger share gives the subject's core)
  * @returns {{ box: Box, peak: { x: number, y: number }, strength: number }} fractions of the picture
  */
-export function saliencyBox(rgb, w, h, use) {
+export function saliencyBox(rgb, w, h, use, trimShare = 0.08) {
   const n = w * h;
   const inUse = (/** @type {number} */ x, /** @type {number} */ y) => !use || ((x + 0.5) / w >= use.x0 && (x + 0.5) / w <= use.x1 && (y + 0.5) / h >= use.y0 && (y + 0.5) / h <= use.y1);
   let nIn = 0;
@@ -67,9 +68,9 @@ export function saliencyBox(rgb, w, h, use) {
   for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) { const v = Math.max(0, sm[y * w + x] - cut); col[x] += v; row[y] += v; total += v; }
   const trim = (/** @type {Float64Array} */ a) => {
     let lo = 0, hi = a.length - 1, acc = 0;
-    while (lo < hi && acc + a[lo] < total * 0.08) { acc += a[lo]; lo += 1; }
+    while (lo < hi && acc + a[lo] < total * trimShare) { acc += a[lo]; lo += 1; }
     acc = 0;
-    while (hi > lo && acc + a[hi] < total * 0.08) { acc += a[hi]; hi -= 1; }
+    while (hi > lo && acc + a[hi] < total * trimShare) { acc += a[hi]; hi -= 1; }
     return [lo, hi + 1];
   };
   const [x0, x1] = total > 0 ? trim(col) : [0, w];

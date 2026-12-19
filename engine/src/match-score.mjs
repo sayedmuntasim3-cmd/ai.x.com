@@ -4,6 +4,7 @@
  *   - namesEvent: the picture's own record names the event or the line (bankTrusted, recordTrusted, or its title shares a
  *     distinctive word of the line);
  *   - kindFit: the picture is a real picture of the kind the shot asked for (a held loop or a missing pick never fits).
+ * A placed pick keeps its kind in `kind` (rerank.mjs deletes mediaType), so a video pick is read as video from either.
  * A shot "shows its words" when kindFit and (namesEvent or similarity >= SIM_SHOWS). The film passes the release gate
  * only at MATCH_FLOOR percent or more of its shots. Pure.
  */
@@ -19,7 +20,7 @@ export const MATCH_FLOOR = 90;
  */
 export function scoreShot(x) {
   const pick = x.pick ?? null;
-  const kindFit = Boolean(pick) && !x.held && (!x.wantKind || (x.wantKind === "video") === (String(pick?.mediaType ?? "image") === "video"));
+  const kindFit = Boolean(pick) && !x.held && (!x.wantKind || (x.wantKind === "video") === (String(pick?.mediaType ?? pick?.kind ?? "image") === "video"));
   const namesEvent = Boolean(pick) && (x.trusted === true || pick?.bankTrusted === true || x.namesLine === true);
   const sim = typeof x.similarity === "number" ? x.similarity : null;
   return { similarity: sim, namesEvent, kindFit, shows: kindFit && (namesEvent || (sim ?? 0) >= SIM_SHOWS) };

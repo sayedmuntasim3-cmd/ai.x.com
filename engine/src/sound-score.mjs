@@ -36,7 +36,7 @@ const EFFECT_WORDS = /** @type {Record<string, RegExp>} */ ({
  * The film's four acts: calm until the story turns, tension up to the collapse, the collapse itself, aftermath to the end.
  * The collapse is the film's biggest reveal (a boom, else an impact on the largest number, else the strongest moment);
  * a film with no designed moment has no impact act and says so. Pure.
- * @param {{ durationSeconds?: number, video?: any[], sfx?: any[], music?: any[], moments?: any[] }} t
+ * @param {{ durationSeconds?: number, video?: any[], sfx?: any[], music?: any[], moments?: any }} t
  * @returns {{ id: string, start: number, end: number }[]}
  */
 export function filmActs(t) {
@@ -58,7 +58,7 @@ export function filmActs(t) {
 
 /**
  * The collapse: a boom first, then an impact under the largest counter, then the film's own strongest moment.
- * @param {{ sfx?: any[], video?: any[], moments?: any[] }} t
+ * @param {{ sfx?: any[], video?: any[], moments?: any }} t
  * @returns {{ at: number, why: string } | null}
  */
 export function impactMoment(t) {
@@ -73,7 +73,11 @@ export function impactMoment(t) {
     if (!best || n > best.n) best = { at: Number(s.start), n, why: v ? "the largest number's impact" : "the impact" };
   }
   if (best) return { at: best.at, why: best.why };
-  const moment = (t.moments ?? []).map((m) => Number(m?.at)).filter((x) => Number.isFinite(x) && x > 0).sort((a, b) => a - b)[0];
+  // The timeline keeps its moments as an object ({ strongest, ... }); a list is accepted too. Self-test 19 (18 Dec) crashed the
+  // join here ("(t.moments ?? []).map is not a function") and the film was never finished.
+  const m0 = /** @type {any} */ (t.moments);
+  const list = Array.isArray(m0) ? m0 : m0?.strongest ? [m0.strongest] : [];
+  const moment = list.map((m) => Number(m?.at)).filter((x) => Number.isFinite(x) && x > 0).sort((a, b) => a - b)[0];
   return Number.isFinite(moment) ? { at: moment, why: "the film's strongest moment" } : null;
 }
 

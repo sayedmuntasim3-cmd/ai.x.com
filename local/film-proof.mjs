@@ -19,7 +19,8 @@ const proof = proofNumbers({
   video: timeline?.video ?? [], captions: timeline?.captions ?? [], sfx: timeline?.sfx ?? [], report: read(`${film}.report.json`), match: read(join(run, "match-score.json")), sound: read(`${film}.sound-score.json`),
   planned: timeline?.video ? { designed: timeline.video.filter((/** @type {any} */ v) => v.shotType && /^(title|kinetic-type|quote|document|timeline|diagram|stat)$/.test(v.shotType)).length } : undefined,
   wordMatch: timeline?.wordMatch ?? null,
-  soft: sharp ? Math.max(0, sharp.penalised - sharp.replaced) : null,
+  // The chosen pictures that stayed soft (rerank.mjs keptSoft); older runs only had the demoted-candidate count.
+  soft: sharp ? (typeof sharp.keptSoft === "number" ? sharp.keptSoft : Math.max(0, sharp.penalised - sharp.replaced)) : null,
 });
 writeFileSync(`${film}.proof.json`, JSON.stringify(proof, null, 1));
 writeFileSync(`${film}.proof.md`, proofMarkdown(proof));

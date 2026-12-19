@@ -147,3 +147,11 @@ test("W12: a soft click is a mark, not a hit: it is not judged for spacing, but 
   assert.equal(bad.length, 1);
   assert.match(bad[0].why, /spoken number/);
 });
+
+test("impactMoment reads the timeline's moments object as well as a list (self-test 19 crash)", async () => {
+  const { impactMoment, filmActs } = await import("../src/sound-score.mjs");
+  assert.equal(impactMoment({ moments: { strongest: { at: 12 } } })?.at, 12);
+  assert.equal(impactMoment({ moments: [{ at: 7 }] })?.at, 7);
+  assert.equal(impactMoment({ moments: {} }), null);
+  assert.equal(filmActs({ durationSeconds: 60, moments: { strongest: { at: 30 } }, video: [{ start: 0, end: 60 }] }).length, 4);
+});
