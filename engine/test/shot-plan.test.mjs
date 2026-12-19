@@ -382,3 +382,10 @@ test("box 9: a 14 s spoken line becomes 3 beats of 4-5 s, each a different cut, 
   const perMinute = Math.round((own.length / ((end - start) / 60)) * 10) / 10;
   assert.equal(perMinute, 12.9, "cuts per minute on the fixture line");
 });
+
+test("a generic word the voice itself says is not a generic-visual finding (soil particles)", () => {
+  const w = filmWorld({ scenes, topic });
+  const b = { goal: "understand", emotion: "curiosity", rung: "R3", visual: "soil particles washing out of the dam core", place: "", era: "", people: "", words: "The soil particles were carried out by the water." };
+  assert.equal(beatFindings(b, { ...w, country: "", cities: [], currency: "" }).some((f) => f.code === "generic-visual"), false);
+  assert.equal(beatFindings({ ...b, words: "The water rose." }, { ...w, country: "", cities: [], currency: "" }).some((f) => f.code === "generic-visual"), true);
+});
