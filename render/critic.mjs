@@ -27,6 +27,7 @@ import { REPEAT_RULE, sameLookRuns } from "../engine/src/footage-variety.mjs";
 import { lookForShot } from "./look.mjs";
 import { METRICS, craftReport } from "../engine/src/craft-memory.mjs";
 import { practiceCheck, practiceMeasures } from "../engine/src/reference-bar.mjs";
+import { designedEventNear } from "./designed-events.mjs";
 
 /**
  * The house standard. Numbers, not taste: each one is a failure the owner's
@@ -746,7 +747,7 @@ export function blurAndFlicker(samples, video, o = {}) {
       // W3: a night shot (a lighthouse beam sweeping a dark sea) swings its average luma by the picture's own light: the bar is doubled there,
       // so only a violent swing counts. A day shot keeps the plain bar.
       const night = Math.min(acc.luma[k].y, acc.luma[k - 1].y) < STANDARD.nightLuma;
-      if (jump > (night ? flickerJump * 2 : flickerJump)) flicker.push({ id: acc.id, at: round(acc.luma[k].t, 2), from: round(acc.luma[k - 1].y, 1), to: round(acc.luma[k].y, 1) });
+      if (jump > (night ? flickerJump * 2 : flickerJump) && !designedEventNear(video, video.findIndex((/** @type {any} */ x) => String(x.id) === acc.id), acc.luma[k].t)) flicker.push({ id: acc.id, at: round(acc.luma[k].t, 2), from: round(acc.luma[k - 1].y, 1), to: round(acc.luma[k].y, 1) });
     }
   }
   return { blurred, blurredDesigned, flicker, dark, samples: samples.length, shots: shots.length };

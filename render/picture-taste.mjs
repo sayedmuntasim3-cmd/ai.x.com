@@ -332,7 +332,8 @@ export function cornerLogo(frames, o = {}) {
  * @param {any} v the shot @param {number} darkShare share of pixels at or under luma 30
  */
 export function textOnBlack(v, darkShare) {
-  return plainCard(v) && darkShare >= 0.9;
+  // A title card is designed typography (a heading with its accent rule), not the narrator's sentence on black.
+  return plainCard(v) && String(v.shotType) !== "title" && darkShare >= 0.9;
 }
 
 /** A card with no designed graphic, paper look, map, chart or counter: plain text on the card's own ground. @param {any} v */

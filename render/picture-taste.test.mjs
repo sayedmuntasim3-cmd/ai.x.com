@@ -142,6 +142,7 @@ test("a broadcaster in the record's own metadata is a logo risk", () => {
 test("text on an empty black card is told from a designed card", () => {
   assert.equal(textOnBlack({ type: "card", text: "Now it came down to a single question." }, 0.97), true);
   assert.equal(textOnBlack({ type: "card", style: "paper" }, 0.97), false);
+  assert.equal(textOnBlack({ type: "card", shotType: "title", text: "Teton Dam 1976" }, 0.97), false, "a title card is designed typography");
   assert.equal(textOnBlack({ type: "card", graphic: { template: "x" } }, 0.97), false);
   assert.equal(textOnBlack({ type: "card", text: "x" }, 0.4), false);
 });

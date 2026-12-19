@@ -22,6 +22,7 @@ import { spawn } from "node:child_process";
 import { voidMask } from "./picture-taste.mjs";
 import { matchGate, pictureAudit } from "../engine/src/picture-engine.mjs";
 import { finishReport } from "../engine/src/finish-report.mjs";
+import { designedEventNear } from "./designed-events.mjs";
 import { gradeAsArchive } from "../engine/src/picture-craft.mjs";
 
 export const AGENT_LIMITS = Object.freeze({
@@ -292,7 +293,7 @@ export function agentsOfFrames(video, count, frame, fps, o = {}) {
       for (const x of diffs) {
         // Sample frames next to a cut (the shot's first and last frame) can belong to the neighbour: they are not measured.
         if (x.k <= 1 || x.k >= s.idx.length - 1) continue;
-        if (x.d >= AGENT_LIMITS.glitchMin && x.d >= med * AGENT_LIMITS.glitchTimes && !isBeamFlash(frame(s.idx[x.k - 1]).rgb, frame(s.idx[x.k]).rgb)) { add("quality-artifact-qc", { shot: s.id, code: "critic.glitch", severity: "block", reason: `a one-frame jump of ${r2(x.d)} levels at ${r2((s.idx[x.k]) / fps)} s inside the shot (its own movement is ${r2(med)})`, value: x.d }); break; }
+        if (x.d >= AGENT_LIMITS.glitchMin && x.d >= med * AGENT_LIMITS.glitchTimes && !isBeamFlash(frame(s.idx[x.k - 1]).rgb, frame(s.idx[x.k]).rgb) && !designedEventNear(video, video.indexOf(v), s.idx[x.k] / fps)) { add("quality-artifact-qc", { shot: s.id, code: "critic.glitch", severity: "block", reason: `a one-frame jump of ${r2(x.d)} levels at ${r2((s.idx[x.k]) / fps)} s inside the shot (its own movement is ${r2(med)})`, value: x.d }); break; }
       }
     }
     // --- editing-continuity-match: one still or one picture held too long
