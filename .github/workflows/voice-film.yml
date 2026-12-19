@@ -46,7 +46,7 @@ on:
         description: "Picture size"
         default: "1920x1080"
       selftest:
-        description: 'Self-test: "yes" makes a short spoken sample here and sends nothing to the studio ("dam": a dam-disaster sample; "dam-noq": the same with no planted questions, for an A/B)'
+        description: 'Self-test: "yes" makes a short spoken sample here and sends nothing to the studio ("dam": a dam-disaster sample; "dam-noq": the same with no planted questions, for an A/B; "teton": the full 23-minute Teton Dam script)'
         default: ""
       swaps:
         description: 'My films: {"swaps":[{"shotId":"SC0003-2","pick":{...}}]} — only the parts holding those shots are rendered again'
@@ -180,6 +180,12 @@ jobs:
           echo intake > .stage
           if [ -n "$VOICE_SELFTEST" ]; then
             # A short spoken sample made here (espeak-ng), so the whole film path runs without a studio recording.
+            if [ "$SELFTEST_SCRIPT" = teton ]; then
+              # A real-length sample (19 Dec): the owner's own 23-minute Teton Dam script, read by espeak-ng, so picture
+              # matching is measured on a full film (the 19-line samples showed 17/19 while his real film showed 89/334).
+              espeak-ng -v en-us -s 150 -w "in.$EXT" -f docs/voices/v2/12-teton-dam-v2.txt
+              exit 0
+            fi
             if [[ "$SELFTEST_SCRIPT" = dam* ]]; then
               # A disaster sample with a warning, a failure, a toll, a cause and an aftermath, so the curiosity engine
               # (engine/src/curiosity.mjs) has the film's own answers to ask about; "dam-noq" turns planting off (A/B).
