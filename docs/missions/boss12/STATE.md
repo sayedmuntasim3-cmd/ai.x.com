@@ -13,7 +13,7 @@ Branch: claude/sharp-galileo-2uyz77. Log: docs/WORK-LOG.md (section "BOSS 12").
 - BOSS 11 W1 Teton AFTER run 50419699617 running: do NOT start a duplicate; read its scorecard when done.
 - [x] a. freeze = cold-open stat card "...more than 2" (cardLine split "2,000" at its comma)
 - [x] b. fixed (CLAUSE_COMMA/CLAUSE_MARK + numberLine fallback), test, merged main
-- [ ] c. measure on W1 film / a self-test
+- [~] c. PR #527 open (CI). Render proof waits for the brain quota reset (~08:00 UTC 19 Dec): then a self-test "dam" with topic typed, or BOSS 11 W1 film if it ran on main after #527.
 
 ## Steps (tick as done; the next unticked one is where to resume)
 - [x] 1. Find cause: compare sync-audit of run 49866534126 (16 Dec, sync 10) vs latest self-test (sync 6).
