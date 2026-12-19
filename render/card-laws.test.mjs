@@ -54,3 +54,12 @@ test("W3 r2: a sentence alone on black holds the picture beside it; titles, quot
   assert.equal(video[3].type, "card", "a card with a number stays");
   assert.equal(video[4].type, "card", "a drawn mechanism stays");
 });
+
+test("W3 r3: a mechanism card, a document card and another drawn card are not 'kinetic x3'", () => {
+  const card = (id, start, graphic) => ({ id, type: "card", kinetic: true, text: "x", start, end: start + 3, graphic });
+  const video = [clip("P0", 0), card("A", 4, { template: "mechanism" }), card("B", 7, { template: "document" }), card("C", 10, { template: "timeline" }), clip("P1", 13)];
+  const v = templateVariety(video);
+  assert.equal(v.back.length, 0, JSON.stringify(v.back));
+  const same = [clip("P0", 0), card("A", 4, { template: "mechanism" }), card("B", 7, { template: "mechanism" }), clip("P1", 10)];
+  assert.equal(templateVariety(same).back.length, 1, "the same drawing twice is still a repeat");
+});

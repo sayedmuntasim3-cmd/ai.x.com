@@ -127,6 +127,10 @@ export function templateOf(/** @type {any} */ v) {
   if (!v) return "";
   if (v.moment?.template) return String(v.moment.template);
   if (Array.isArray(v.graphic) && v.graphic[0]) return String(v.graphic[0]);
+  // W3 round 3: a drawn card is named by what it draws ({ template: "mechanism" }, "document"), not by the kinetic flag every card carries
+  // (run 50419699617 called a mechanism card, a document card and a third card "kinetic x3").
+  // Only where the flag would otherwise name it: cards the law never named before (a callout, a number) keep that.
+  if (v.kinetic && !v.map && !v.chart && !v.counter && v.graphic && typeof v.graphic === "object" && typeof v.graphic.template === "string" && v.graphic.template) return v.graphic.template;
   // A fly-in to a pin and a track drawn between two places are different templates (motion-reel.test).
   if (v.map) return v.map.to ? "route" : "map";
   if (v.chart) return "chart";
