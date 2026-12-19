@@ -1,22 +1,22 @@
 # What Gemini measured by watching winning films [measured]
 
-Written by `local/youtube-watch.mjs` (daily). Gemini watched **41** films (video input, public YouTube URLs). The platform uses these numbers as targets only from 20 films on (`engine/src/watch-measured.mjs`). These are the model's counts, not exact frame counts: use them as medians, not as law.
+Written by `local/youtube-watch.mjs` (daily). Gemini watched **46** films (video input, public YouTube URLs). The platform uses these numbers as targets only from 20 films on (`engine/src/watch-measured.mjs`). These are the model's counts, not exact frame counts: use them as medians, not as law.
 
 | Measure [measured] | Number |
 |---|---|
-| Films watched | 41 |
-| Length, median | 30.9 min |
-| Words per minute (25th / median / 75th) | 140 / 142 / 142.5 |
-| Seconds per shot (25th / median / 75th) | 4.1 / 4.5 / 6.5 |
-| First number spoken at, median | 12 s |
-| First stake clear at, median | 42 s |
+| Films watched | 46 |
+| Length, median | 30.6 min |
+| Words per minute (25th / median / 75th) | 140 / 142 / 143.3 |
+| Seconds per shot (25th / median / 75th) | 4.1 / 4.5 / 6.2 |
+| First number spoken at, median | 12.5 s |
+| First stake clear at, median | 43.5 s |
 | Maps, diagrams, animation share (25th / median / 75th) | 35% / 45% / 55% |
-| Share of footage: archive / on-screen text / talking heads / stock | 8% / 5% / 0% / 25% |
-| Gap between chapter turns, median | 279.5 s |
+| Share of footage: archive / on-screen text / talking heads / stock | 8% / 5% / 0% / 26% |
+| Gap between chapter turns, median | 291 s |
 | Gap between reveals, median | 382 s |
-| First / last reveal at (share of the length) | 23% / 70% |
+| First / last reveal at (share of the length) | 23% / 71% |
 
-Targets in force: ```{"shotSeconds":[4.1,6.5],"graphicsShare":[0.35,0.55],"hookBySeconds":12,"revealAt":[0.23,0.7]}```
+Targets in force: ```{"shotSeconds":[4.1,6.2],"graphicsShare":[0.35,0.55],"hookBySeconds":13,"revealAt":[0.23,0.71]}```
 
 ## Per film
 
@@ -30,6 +30,7 @@ Targets in force: ```{"shotSeconds":[4.1,6.5],"graphicsShare":[0.35,0.55],"hookB
 | 3hYSnyVLmGE | 31 min | 140 | 4.5 | 8s | 18s | 85% | 2 |
 | 4Tq6jSwGzHk | 41 min | 139 | 6.8 | 15s | 42s | 45% | 2 |
 | 59A8-rKRs-0 | 46 min | 142 | 6.8 | 7s | 25s | 42% | 3 |
+| 6LcGrLnzYuU | 25 min | 149 | 4.1 | 1s | 42s | 35% | 3 |
 | 7OpM_zKGE4o | 30 min | 139 | 10.0 | 17s | 146s | 65% | 2 |
 | 7zR26e504uI | 52 min | 147 | 6.8 | 102s | 106s | 30% | 3 |
 | aICaAEXDJQQ | 52 min | 142 | 4.1 | 111s | 137s | 55% | 3 |
@@ -43,15 +44,19 @@ Targets in force: ```{"shotSeconds":[4.1,6.5],"graphicsShare":[0.35,0.55],"hookB
 | eXXwN_TDdLU | 45 min | 173 | 4.2 | 3s | 51s | 25% | 3 |
 | FPIGu0anfAE | 18 min | 148 | 4.1 | 1s | 28s | 35% | 4 |
 | fvVeslmt1-E | 35 min | 110 | 4.5 | 32s | 35s | 5% | 3 |
+| g-gGeAe-PJA | 24 min | 144 | 4.1 | 51s | 12s | 44% | 3 |
 | GIGlQBx4tys | 32 min | 138 | 4.5 | 9s | 10s | 55% | 4 |
+| hnrpXxbVhME | 44 min | 139 | 3.7 | 14s | 121s | 45% | 3 |
 | HRx_dZawN44 | 28 min | 143 | 9.4 | 7s | 11s | 35% | 3 |
 | ivLX9o6Ayl8 | 46 min | 145 | 3.8 | 8s | 8s | 82% | 3 |
+| IwqTN5fhMR8 | 30 min | 142 | 6.8 | 5s | 1475s | 50% | 1 |
 | lapFQl6RezA | 32 min | 138 | 5.4 | 7s | 69s | 49% | 4 |
 | lkikVAcRjNk | 27 min | 140 | 4.5 | 18s | 16s | 45% | 2 |
 | LklUVkMPl8g | 27 min | 142 | 4.1 | 22s | 49s | 35% | 4 |
 | MMLgJlJX0Rk | 36 min | 150 | 4.5 | 1s | 102s | 55% | 3 |
 | NlYXqRG7lus | 30 min | 143 | 4.5 | 113s | 5s | 55% | 4 |
 | NR5pWBy-6Fk | 43 min | 145 | 3.7 | 3s | 45s | 45% | 4 |
+| pOZhPz92Dic | 33 min | 142 | 4.1 | 13s | 232s | 53% | 3 |
 | R2tgByRCLzM | 49 min | 138 | 3.7 | 1s | 10s | 8% | 2 |
 | S4L_0CDsd1I | 29 min | 140 | 4.5 | 7s | 45s | 35% | 4 |
 | Sf6H8kSunRA | 30 min | 147 | 4.1 | 12s | 51s | 45% | 2 |
@@ -65,29 +70,29 @@ Targets in force: ```{"shotSeconds":[4.1,6.5],"graphicsShare":[0.35,0.55],"hookB
 | zRM2AnwNY20 | 29 min | 143 | 7.3 | 3s | 28s | 45% | 2 |
 
 
-## Hook anatomy: the first 60 seconds [measured in 42 films]
+## Hook anatomy: the first 60 seconds [measured in 48 films]
 
 Gemini watched only the first 75 s of each film, once (cached under research/youtube-hook/). Targets apply from 10 films on; they feed `engine/src/film-recipe.mjs`, the one recipe the planner and the judge share.
 
 | On screen at | Most common [measured] | Share of films |
 |---|---|---|
-| 0-5 s | real-footage | 38% |
-| 5-15 s | real-footage | 26% |
-| 15-30 s | real-footage | 43% |
-| 30-60 s | real-footage | 40% |
+| 0-5 s | real-footage | 33% |
+| 5-15 s | real-footage | 29% |
+| 15-30 s | real-footage | 44% |
+| 30-60 s | real-footage | 42% |
 
 | Moment [measured] | Median |
 |---|---|
-| Opens on the film's own climax (cold open) | 33% of films |
+| Opens on the film's own climax (cold open) | 31% of films |
 | Picture cuts in the first 30 s (25th / median / 75th) | 3 / 6 / 8 |
-| Music first heard | 1 s (in 95% of films) |
-| First sound effect | 2.5 s (in 52% of films) |
-| First map, diagram or animation | 25.5 s (in 43% of films) |
-| First real footage | 3.5 s (in 90% of films) |
-| The title's promise first paid | 11.5 s (in 90% of films) |
-| First re-hook | 30 s (in 98% of films) |
+| Music first heard | 1 s (in 96% of films) |
+| First sound effect | 2 s (in 52% of films) |
+| First map, diagram or animation | 25.5 s (in 42% of films) |
+| First real footage | 7 s (in 88% of films) |
+| The title's promise first paid | 12 s (in 92% of films) |
+| First re-hook | 31 s (in 98% of films) |
 
-Hook targets in force: ```{"windows":[{"id":"w0","from":0,"to":5,"visual":"real-footage","share":0.38},{"id":"w1","from":5,"to":15,"visual":"real-footage","share":0.26},{"id":"w2","from":15,"to":30,"visual":"real-footage","share":0.43},{"id":"w3","from":30,"to":60,"visual":"real-footage","share":0.4}],"cutsFirst30":{"lo":3,"median":6,"hi":8},"musicBySec":1,"sfxBySec":3,"realFootageBySec":4,"promisePaidBySec":12,"rehookBySec":30,"coldOpenClimaxShare":0.33}```
+Hook targets in force: ```{"windows":[{"id":"w0","from":0,"to":5,"visual":"real-footage","share":0.33},{"id":"w1","from":5,"to":15,"visual":"real-footage","share":0.29},{"id":"w2","from":15,"to":30,"visual":"real-footage","share":0.44},{"id":"w3","from":30,"to":60,"visual":"real-footage","share":0.42}],"cutsFirst30":{"lo":3,"median":6,"hi":8},"musicBySec":1,"sfxBySec":2,"realFootageBySec":7,"promisePaidBySec":12,"rehookBySec":31,"coldOpenClimaxShare":0.31}```
 
 ### The 5 best hooks (my ranking: opens on the climax, cuts fast, pays the title early, re-hooks inside the minute, music early)
 
