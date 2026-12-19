@@ -350,10 +350,15 @@ test("a stopped film starts again from the saved recording; a film can be delete
   const t = sent[0].inputs.ticket;
   await call(env, "POST", `/api/voice/${ID}/progress?ticket=${t}`, { body: { stage: "check", error: "200 pictures could not be downloaded" } });
   assert.equal((await call(env, "POST", `/api/voice/${ID}/retry`, { fetch: gh })).status, 401);
+  // A film with stored swaps (a re-make) starts again as a whole film: the old film it would join onto is gone.
+  const key = `voice/${ID}/voice.json`;
+  const stored = JSON.parse(new TextDecoder().decode(env.FILMS.files.get(key)));
+  env.FILMS.files.set(key, new TextEncoder().encode(JSON.stringify({ ...stored, swaps: [{ shotId: "s1", candidateId: "c1" }] })));
   const again = await call(env, "POST", `/api/voice/${ID}/retry`, { headers: OWNER, fetch: gh });
   assert.equal(again.status, 202);
   assert.equal(again.data.status, "queued");
   assert.equal(sent.length, 2, "dispatched again with a fresh ticket");
+  assert.equal(sent[1].inputs.swaps, "", "a retry is a whole film, not a re-make of a film that is gone");
   // Delete removes the recording and the record.
   assert.equal((await call(env, "DELETE", `/api/voice/${ID}`)).status, 401);
   assert.equal((await call(env, "DELETE", `/api/voice/${ID}`, { headers: OWNER })).status, 200);
