@@ -438,3 +438,14 @@ test("W3 r2: a crew finding with no shot, role, code or reason is not a block", 
   const r = critique(timeline(shots), { master }, { channels: 2, agents: { results: [{ findings: [{ severity: "block" }] }] } });
   assert.ok(!r.findings.some((x) => x.code === "critic.crewFinding"));
 });
+
+test("W3 r3: a brightness ramp in the first second of a shot (a dissolve or leak) and a document card's own animation are not flicker", () => {
+  const sample = (/** @type {number} */ t, /** @type {number} */ y) => `frame:0 pts_time:${t}\nlavfi.blur=5\nlavfi.signalstats.YAVG=${y}`;
+  const text = (/** @type {number[][]} */ pts) => pts.map(([t, y]) => sample(t, y)).join("\n");
+  const photo = [{ id: "P", start: 24.3, end: 26.47, type: "clip", still: true }];
+  assert.equal(blurAndFlicker(parsePicture(text([[24.5, 122], [25, 93]])), photo).flicker.length, 0, "SC0003-2 in run 50419699617: 0.7 s into the shot");
+  const long = [{ id: "P", start: 20, end: 26, type: "clip", still: true }];
+  assert.ok(blurAndFlicker(parsePicture(text([[22.5, 122], [23, 85]])), long).flicker.length >= 1, "a jump 3 s into a shot is still flicker");
+  const doc = [{ id: "D", start: 1111.8, end: 1115.43, type: "card" }];
+  assert.equal(blurAndFlicker(parsePicture(text([[1112.9, 106], [1113.4, 149]])), doc).flicker.length, 0, "a document page animating in");
+});

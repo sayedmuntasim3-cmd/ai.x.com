@@ -708,9 +708,9 @@ export function blurAndFlicker(samples, video, o = {}) {
   const shots = (video ?? []).filter((v) => v.type !== "black");
   const blurMaxDesigned = o.blurMaxDesigned ?? STANDARD.blurMaxDesigned;
   const darkLuma = o.darkLuma ?? STANDARD.darkLuma;
-  /** @type {Map<string, { id: string, start: number, end: number, designed: boolean, blur: number[], luma: { t: number, y: number }[] }>} */
+  /** @type {Map<string, { id: string, start: number, end: number, designed: boolean, card: boolean, blur: number[], luma: { t: number, y: number }[] }>} */
   const byShot = new Map();
-  for (const s of shots) byShot.set(String(s.id), { id: String(s.id), start: Number(s.start), end: Number(s.end), designed: designedStill(s), blur: [], luma: [] });
+  for (const s of shots) byShot.set(String(s.id), { id: String(s.id), start: Number(s.start), end: Number(s.end), designed: designedStill(s), card: String(s.type) === "card", blur: [], luma: [] });
   for (const sample of samples) {
     const shot = shots.find((/** @type {any} */ v) => sample.t >= Number(v.start) && sample.t < Number(v.end));
     if (!shot) continue;
@@ -743,8 +743,12 @@ export function blurAndFlicker(samples, video, o = {}) {
       // A sample taken inside a shot's last half second (or first) can be the next picture: shots are
       // cut to whole frames, and a cut is not a flicker. Only a jump with both samples well inside the
       // shot is measured, so an honest cut is never reported as flicker on playback.
-      const edge = 0.5;
+      // W3 round 3: the transitions the renderer draws (dissolve, leak, flash) ramp the brightness over about a second, so a jump whose later sample sits
+      // within a second of the shot's edge is the transition, not flicker (run 50419699617: SC0003-2 at 0.7 s, SC0085-1 at 0.6 s, SC0120-2 at 0.83 s).
+      const edge = 1.0;
       if (acc.luma[k].t - acc.start < edge || acc.end - acc.luma[k].t < edge) continue;
+      // A designed card (a document page, a chart, a counter) animates its own paper and ink: brightness moves with its design.
+      if (acc.card) continue;
       const jump = Math.abs(acc.luma[k].y - acc.luma[k - 1].y);
       // W3: a night shot (a lighthouse beam sweeping a dark sea) swings its average luma by the picture's own light: the bar is doubled there,
       // so only a violent swing counts. A day shot keeps the plain bar.
