@@ -18,3 +18,12 @@ test("the creator's own topic words win the title", () => {
   assert.equal(autoBankSeed(TEXT, "Hyatt Regency walkway collapse").id, "hyatt-regency-walkway-collapse");
 });
 test("too little text and no topic gives nothing", () => { assert.equal(autoBankSeed("Hello.", ""), null); });
+
+import { kindSearches } from "../src/bank-seed-auto.mjs";
+test("a subject with few photos also asks for its kind of thing (supertall construction, tower crane, pile foundation)", () => {
+  const text = "Jeddah Tower was meant to be the first kilometre-high skyscraper. The tower rose on pile foundations. Every tower needs a core, and a skyscraper at that height fights the wind. Engineers in Jeddah poured the core.";
+  const k = kindSearches(text);
+  assert.ok(k.queries.includes("tower crane skyscraper") && k.queries.includes("pile foundation construction"));
+  assert.ok(k.must.includes("skyscraper"));
+  assert.deepEqual(kindSearches("A short line about nothing.").queries, []);
+});

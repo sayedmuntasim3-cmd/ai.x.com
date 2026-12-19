@@ -101,3 +101,6 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
   qualifier+number+unit ("more than 2,000 years", "80,000 acre-feet"). Dates still give no hard number. Test in engine/test/shot-plan.test.mjs.
 - Not BOSS 12's: grade 6 on film 530 (4 finish warnings, W3/W4), pictures, animation.
 - Brains: 4 of the last 7 film runs died on the free brains' daily 429 (e.g. 50417298041); no extra film started by BOSS 12 while the quota is out.
+- Jeddah bank (asked by Boss 10, from Archive B): `engine/src/bank-seed-auto.mjs` KINDS — a script that says "tower/skyscraper" (or bridge, dam, tunnel, rail,
+  offshore, nuclear, ship) twice or more also searches its KIND (supertall skyscraper construction, tower crane, pile foundation, concrete core ...); the kind's
+  own words join `mustSay` so these pictures pass the topic wall. Tested (bank-seed-auto.test.mjs); not yet measured on a real bank build.
