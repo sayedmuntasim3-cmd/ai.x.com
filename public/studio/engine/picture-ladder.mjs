@@ -371,6 +371,19 @@ export function namedQueries(o) {
   // A proper name ("Apollo 11", "Hyatt Regency") stays whole and leads; a phrase ("Fresnel lens lighthouse") gives its noun.
   const properName = subject.split(/\s+/).every((w) => /^[\p{Lu}\d]/u.test(w));
   const short = subject && !properName ? searchAnchor(subject) : "";
+  // A line that names nothing of its own and does not say the subject ("It would store spring snowmelt for irrigation in dry
+  // summers") is not a named shot: its own seeable words lead, without the subject glued on, so stock and archives can answer with
+  // snowmelt and irrigation. The Teton Dam film (run 50419699617, 180 lines) named every line by the subject, refused 11470 stock
+  // pictures as "not about the name" and showed generic flood photographs: 89 of 334 shots showed their words.
+  const sentenceLow = String(o.sentence ?? "").toLowerCase();
+  const saysSubject = sub.split(/\s+/).filter((w) => w.length >= 3 && !/^(the|and|of)$/.test(w)).some((w) => new RegExp(`\\b${w.replace(/[^a-z0-9]/g, "")}`).test(sentenceLow));
+  const ownLine = Boolean(subject) && !own.length && !year && !saysSubject && o.unnamedLines !== false;
+  if (ownLine) {
+    /** @type {string[]} */
+    const moods = [];
+    for (const q of o.queries ?? []) { const s = String(q ?? "").trim(); if (s && !isBareCommon(s) && !moods.some((x) => x.toLowerCase() === s.toLowerCase())) moods.push(s); }
+    if (moods.length) return { queries: [...moods, ...out].slice(0, o.limit ?? 14), nameCount: 0, named: false, names: [] };
+  }
   for (const q of o.queries ?? []) {
     const s = String(q ?? "").trim();
     if (!s || isBareCommon(s)) continue;
