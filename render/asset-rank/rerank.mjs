@@ -937,6 +937,33 @@ export function chooseSequence(shots, windowSeconds = Infinity) {
   });
 }
 
+const STORY_STOP = new Set("about after again also before being between both could during each every first from have into just more most much only other over same some such than that their them then there these they this those through under very were what when where which while will with would your".split(" "));
+/** @param {string} t */
+const storyWords = (t) => String(t ?? "").toLowerCase().replace(/[^a-z ]+/g, " ").split(/\s+/).filter((w) => w.length >= 4 && !STORY_STOP.has(w)).map((w) => w.replace(/(?:ing|ed|es|s)$/, ""));
+/** A word a picture's title says that the film says more often than this is everywhere in it (the dam, the river): never out of place. */
+const STORY_EVERYWHERE = 0.2;
+export const STORY_COST = 1.5;
+/**
+ * The words of a picture's title that the film says only far from this shot (more than `far` s) and not near it (`near` s):
+ * a flood photograph on the lines about the dam's planning (selftest=teton: 47 shots "belong to another part of the story",
+ * render/film-agents.mjs storyPlace, found only after the render). The same test at the pick, so such a picture pays
+ * STORY_COST. Pure.
+ * @param {string} title @param {{ start: number, end: number }} shot @param {{ start: number, end: number, words: Set<string> }[]} spoken
+ * @param {{ far?: number, near?: number }} [o]
+ * @returns {string[]}
+ */
+export function storyAway(title, shot, spoken, o = {}) {
+  const far = o.far ?? 60, near = o.near ?? 20;
+  const mine = [...new Set(storyWords(title))];
+  if (!mine.length || !spoken.length) return [];
+  const here = new Set(spoken.filter((l) => l.end > shot.start - near && l.start < shot.end + near).flatMap((l) => [...l.words]));
+  if (mine.some((w) => here.has(w))) return [];
+  return mine.filter((w) => {
+    const said = spoken.filter((l) => l.words.has(w));
+    return said.length > 0 && said.length <= Math.max(6, spoken.length * STORY_EVERYWHERE) && said.every((l) => l.end < shot.start - far || l.start > shot.end + far);
+  });
+}
+
 /**
  * A second choice for the shots the first pass left empty because every one of their candidates was already on screen
  * somewhere (chooseSequence never reuses a picture): each takes its OWN best-scored candidate again, when that picture is
@@ -1427,6 +1454,8 @@ export async function rerankRun(o) {
   const sharpStats = { measured: 0, penalised: 0, replaced: 0, keptSoft: 0 };
   /** The whole narration, for the place check: a place the film names anywhere is its own place. */
   const filmText = shots.map((/** @type {any} */ s) => `${s.sentence || s.heard || ""}`).join(" ");
+  /** The film's lines with their times, for the story-place cost of each candidate. */
+  const spokenLines = shots.map((/** @type {any} */ s) => ({ start: Number(s.start) || 0, end: Number(s.end) || 0, words: new Set(storyWords(`${s.sentence || s.heard || ""}`)) }));
   /** Which off-world prompt beat the shot's own, counted for the log. @type {Record<string, number>} */
   const offWinners = {};
   const plan = shots.map((/** @type {any} */ s) => {
@@ -1450,8 +1479,9 @@ export async function rerankRun(o) {
       const aboutIt = !s.named || aboutNames(c, s.names ?? []);
       const why = (s.named && !s.ownLine && !aboutIt && stock ? "off-subject" : "") || refusal(c, score, world) || frameFault(ans.images?.[c.id]) || notFootage(c.title, s.queries ?? [s.query ?? ""], realArchive(c)) || strangerAsSubject(`${s.heard ?? ""} ${s.sentence ?? ""}`, c.title) || (otherEventOf(c.title, filmTopic) ? "another event" : "") || (bankTrusted(c, filmTopic) || recordTrusted(c, filmTopic) ? "" : topicGate(c, { topic: filmTopic, sentence: `${s.heard ?? ""} ${s.sentence ?? ""}`, queries: s.queries ?? [s.query ?? ""], names: s.names ?? [], film: filmText }));
       const tags = tagHits(c.title, s.queries ?? [s.query ?? ""]);
+      const away = storyAway(String(c.title ?? ""), { start: Number(s.start) || 0, end: Number(s.end) || 0 }, spokenLines);
       const fit = fitAdjust(/** @type {any} */ (fitOf.get(s)), `${c.title ?? ""} ${(c.tags ?? []).join?.(" ") ?? ""}`);
-      const row = { c, total: (/** @type {any} */ (score)?.total ?? 0) + TAG_BONUS * tags + fit + goodBonus(memory, c, String(s.sentence ?? s.heard ?? "")) + (s.named ? (stock ? (s.ownLine ? 0 : -STOCK_NAMED_COST) : aboutIt && !s.ownLine ? ARCHIVE_NAMED_EDGE : 0) : historic && !stock && realArchive(c) ? ARCHIVE_EDGE : 0), score: { .../** @type {any} */ (score), tags, fit, stage: fitOf.get(s)?.stage ?? null }, phash: ans.images[c.id]?.phash, col: ans.images[c.id]?.col ?? null, scale: scaleOf(sim, atOf.get(s).scale), era: /** @type {any} */ (score)?.era };
+      const row = { c, total: (/** @type {any} */ (score)?.total ?? 0) - (away.length ? STORY_COST : 0) + TAG_BONUS * tags + fit + goodBonus(memory, c, String(s.sentence ?? s.heard ?? "")) + (s.named ? (stock ? (s.ownLine ? 0 : -STOCK_NAMED_COST) : aboutIt && !s.ownLine ? ARCHIVE_NAMED_EDGE : 0) : historic && !stock && realArchive(c) ? ARCHIVE_EDGE : 0), score: { .../** @type {any} */ (score), tags, fit, stage: fitOf.get(s)?.stage ?? null }, phash: ans.images[c.id]?.phash, col: ans.images[c.id]?.col ?? null, scale: scaleOf(sim, atOf.get(s).scale), era: /** @type {any} */ (score)?.era };
       if (why === "off-world") { const k = /** @type {any} */ (score)?.offWhy || "?"; offWinners[k] = (offWinners[k] ?? 0) + 1; }
       if (why) { refused[why] = (refused[why] ?? 0) + 1; if ((why === "off-world" || why.startsWith("frame:")) && score) lastResort.push(row); continue; }
       ranked.push(row);

@@ -537,3 +537,12 @@ test("second choice: a shot whose candidates are all on screen elsewhere takes i
   const many = Array.from({ length: 5 }, (_, i) => ({ s: { start: i * 100 }, ranked: [a] }));
   assert.equal(secondChoice(many, [a, null, null, null, null]).filter(Boolean).length, 3, "at most 3 uses");
 });
+
+test("story place: a flood photograph on the planning lines pays, the same photograph on the flood lines does not", async () => {
+  const { storyAway } = await import("./rerank.mjs");
+  const line = (start, text) => ({ start, end: start + 5, words: new Set(text.toLowerCase().split(/\W+/).filter((w) => w.length >= 4).map((w) => w.replace(/(?:ing|ed|es|s)$/, ""))) });
+  const spoken = [line(0, "Engineers planned the dam for irrigation"), line(40, "Farmers waited for water"), line(300, "The flood raced down the valley"), line(310, "The flood destroyed towns")];
+  assert.deepEqual(storyAway("2091 Teton Flood", { start: 0, end: 5 }, spoken), ["flood"]);
+  assert.deepEqual(storyAway("2091 Teton Flood", { start: 305, end: 310 }, spoken), []);
+  assert.deepEqual(storyAway("irrigation canal", { start: 0, end: 5 }, spoken), []);
+});
