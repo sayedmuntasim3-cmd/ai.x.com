@@ -84,3 +84,6 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 - Harvest: one retry after 3 s, 40 s per call, 150 s budget, Internet Archive 2 at a time 1.5 s apart; open archives no longer fan out to the 15
   Commons categories (Wikimedia and the engineering archives cover Commons) — recipes only LoC + Internet Archive; Pixabay 100 → 80 a minute so a 429 stops closing it.
 - 2026-12-19 W3 round 2 (claude/b11-gate-2): run 50332059096 gate blocks re-checked on its timeline and real frames: caption-over-photo no longer a dark card, shadows at a photo edge no longer 'unfilled', drawn flashes/shakes/beat cuts no longer glitch/flicker, sentence-alone-on-black held over picture, black film-negative stills swapped, empty crew finding dropped, final beat split. Open: SC0163-1 download, relevance/word match (pictures), loudness (W2).
+- Jeddah bank (asked by Boss 10, from Archive B): `engine/src/bank-seed-auto.mjs` KINDS — a script that says "tower/skyscraper" (or bridge, dam, tunnel, rail,
+  offshore, nuclear, ship) twice or more also searches its KIND (supertall skyscraper construction, tower crane, pile foundation, concrete core ...); the kind's
+  own words join `mustSay` so these pictures pass the topic wall. Tested (bank-seed-auto.test.mjs); not yet measured on a real bank build.
