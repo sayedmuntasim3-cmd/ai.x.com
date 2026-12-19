@@ -38,9 +38,9 @@ export function capCardWords(video, max = LAW.cardWords) {
 }
 
 /** A card that is only words: safe to give its beat to the picture beside it. @param {any} v */
-function wordsOnly(v) {
+function wordsOnly(v, plainDiagram = false) {
   return Boolean(v && v.type === "card" && !v.counter && !v.map && !v.chart && !v.chapterTitle && !v.moment && !v.highlight && !v.split?.length && !v.kit && v.style !== "paper"
-    && !(v.graphic && v.graphic.template) && !/^(mechanism|diagram|timeline)$/.test(String(v.shotType ?? "")));
+    && !(v.graphic && v.graphic.template) && (plainDiagram ? !/^(mechanism|timeline)$/.test(String(v.shotType ?? "")) && !v.mechFill : !/^(mechanism|diagram|timeline)$/.test(String(v.shotType ?? ""))));
 }
 
 /** @param {any} v */
@@ -79,6 +79,35 @@ export function breakCardRuns(video, o = {}) {
     }
     run = tooMany ? 1 : run + 1;
     prevTemplate = t;
+  });
+  return { held };
+}
+
+/** Card kinds that earn a place on their own: a title, a quote, a document page, a date. @param {any} v */
+const EARNED_KIND = (v) => /^(title|quote|document|datestamp|map|chart|stat|timeline)$/.test(String(v.shotType ?? ""));
+
+/**
+ * W3 round 2: a card that is only the narrator's sentence typed on a dark ground (a "diagram" or "kinetic-type" card the design fill
+ * drew nothing for) is text on black, which the gate blocks and the owner called filler: run 50332059096 had 14 such cards (SC0014-1
+ * "Spring snowmelt for irrigation in dry summers." alone on black). It holds the picture beside it, moving; its words stay in `said`
+ * and in the captions. A title, a quote, a document, a date or a card with a number in it stays.
+ * @param {any[]} video @param {{ keep?: (v: any) => boolean }} [o]
+ * @returns {{ held: { id: string, from: string }[] }}
+ */
+export function holdPlainCards(video, o = {}) {
+  /** @type {{ id: string, from: string }[]} */
+  const held = [];
+  const list = video ?? [];
+  list.forEach((v, i) => {
+    if (!v || !wordsOnly(v, true) || EARNED_KIND(v) || !String(v.text ?? "").trim() || /\d/.test(String(v.text)) || o.keep?.(v)) return;
+    const donor = [list[i - 1], list[i + 1], list[i - 2], list[i + 2]].find((d) => pictured(d));
+    if (!donor) return;
+    const prev = donor.move;
+    const kind = ["push", "pull", "pan", "drift"].find((x) => x !== prev?.kind) ?? "push";
+    Object.assign(v, { type: "clip", url: donor.url, sourcePageUrl: donor.sourcePageUrl ?? null, licence: donor.licence ?? null, sourceTitle: donor.sourceTitle, still: true, held: true, shotType: donor.shotType ?? "archival-video", sourceIn: 0, contiguous: true, motion: "push", said: v.said ?? v.text, text: "", title: "", kinetic: false,
+      move: { kind, amount: Number(prev?.amount) > 0 ? prev.amount : 0.06, dir: prev?.dir === 1 ? -1 : 1, ease: "inOut", why: "a sentence alone on black is filler: the picture beside it holds the beat" } });
+    delete v.graphic; delete v.relevance; delete v.backdrop;
+    held.push({ id: idOf(v), from: idOf(donor) });
   });
   return { held };
 }
