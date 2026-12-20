@@ -34,6 +34,7 @@ test("swap rules: a tiny still or a blurred clip must go; spares must be sharp",
   assert.match(mustGo({ still: true, m: { enlarge: 8.2, eff: 384 } }), /too small/);
   assert.equal(mustGo({ still: true, m: { enlarge: 1.17, eff: 672 } }), "", "a soft scan stays: the upscaler sharpens it");
   assert.match(mustGo({ still: false, m: { enlarge: 1, eff: 672 } }), /blurred clip/);
+  assert.equal(mustGo({ still: false, m: { enlarge: 1, eff: 1056 } }), "", "a slightly soft clip keeps its motion");
   assert.equal(mustGo({ still: false, m: { enlarge: 1, eff: 1344 } }), "");
   assert.equal(spareGood({ still: true, m: { enlarge: 1.5, eff: 900 } }), true);
   assert.equal(spareGood({ still: true, m: { enlarge: 2.6, eff: 700 } }), false);
@@ -44,15 +45,16 @@ test("swap rules: a tiny still or a blurred clip must go; spares must be sharp",
 test("sharpSwap: a blurred clip takes its sharp spare, a tiny still with no spare is refused, a sharp shot stays", async () => {
   const sizes = { "https://x/blur.mp4": { w: 1920, h: 1080, enlarge: 1, eff: 600 }, "https://x/sharp.mp4": { w: 1920, h: 1080, enlarge: 1, eff: 1920 },
     "https://x/soft-spare.mp4": { w: 1920, h: 1080, enlarge: 1, eff: 900 }, "https://x/tiny.jpg": { w: 234, h: 233, enlarge: 8.2, eff: 384 }, "https://x/ok.jpg": { w: 2400, h: 1600, enlarge: 1, eff: 1700 } };
+  sizes["https://x/sharp.jpg"] = { w: 2400, h: 1600, enlarge: 1, eff: 1900 };
   const video = [
-    { id: "A", type: "clip", url: "https://x/blur.mp4", frames: 90, spares: [{ url: "https://x/soft-spare.mp4" }, { url: "https://x/sharp.mp4" }] },
+    { id: "A", type: "clip", url: "https://x/blur.mp4", frames: 90, spares: [{ url: "https://x/sharp.jpg", still: true }, { url: "https://x/soft-spare.mp4" }, { url: "https://x/sharp.mp4" }] },
     { id: "B", type: "clip", url: "https://x/tiny.jpg", still: true, frames: 90 },
     { id: "C", type: "clip", url: "https://x/ok.jpg", still: true, frames: 90 },
     { id: "D", type: "card" },
   ];
   const bad = new Set(), why = new Map();
   const r = await sharpSwap(video, { fps: 30, fetch: async (u) => u, measure: async (f) => /** @type {any} */ (sizes)[f], bad, why });
-  assert.equal(video[0].url, "https://x/sharp.mp4", "the sharp spare, not the soft one");
+  assert.equal(video[0].url, "https://x/sharp.mp4", "the sharp moving spare, before a sharp still and never the soft one");
   assert.equal(r.swapped.length, 1);
   assert.ok(bad.has("https://x/tiny.jpg"));
   assert.match(String(why.get("https://x/tiny.jpg")), /too small/);
