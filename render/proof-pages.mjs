@@ -13,7 +13,7 @@
  *   node render/proof-pages.mjs --run run --pictures run/own [--topic "Teton Dam"] [--words run/words.json]
  */
 import { spawn } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { subjectOf } from "../engine/src/picture-ladder.mjs";
 import { PLACEMENT_FILE, planShots } from "./own-place.mjs";
@@ -31,7 +31,10 @@ export function proofWords(text) {
 
 /** A line worth proving: it states a number, a finding or a cause. @param {string} text */
 export function isClaim(text) {
-  const t = String(text ?? "");
+  const t = String(text ?? "").trim();
+  // A question is a hook, not a statement: "Why build a dam that failed the first time it held water?" (selftest=teton run
+  // 50652310380 put an eyewitness page on it because the words dam, water, first and time were on that page).
+  if (/\?\s*$/.test(t)) return false;
   return /\d/.test(t) || /\b(found|finding|concluded|conclusion|report(?:ed)?|investigat\w*|panel|inquiry|commission|cause[ds]?|because|failed|failure|design(?:ed)?|warn(?:ed|ing)?)\b/i.test(t);
 }
 
@@ -60,6 +63,15 @@ export function parseDjvuXml(xml) {
   return pages;
 }
 
+/** Words on more than a fifth of a report's pages (and on at least 3): the report's own vocabulary. @param {ReturnType<typeof parseDjvuXml>} pages */
+export function commonWords(pages) {
+  /** @type {Map<string, number>} */
+  const df = new Map();
+  for (const p of pages) for (const w of new Set(proofWords(p.lines.map((l) => l.text).join(" ")))) df.set(w, (df.get(w) ?? 0) + 1);
+  const limit = Math.max(3, pages.length * 0.2);
+  return new Set([...df].filter(([w, n]) => n > limit && !/^\d+$/.test(w)).map(([w]) => w));
+}
+
 /**
  * The page lines that say what the narrator says: two neighbouring lines read as one passage, scored by the content words
  * they share with the spoken line; a number the narrator says must be on the page. Best first.
@@ -67,8 +79,13 @@ export function parseDjvuXml(xml) {
  * @returns {{ page: number, shared: number, numbers: number, box: { x1: number, y1: number, x2: number, y2: number }, text: string } | null}
  */
 export function matchClaim(said, pages, o = {}) {
-  const want = new Set(proofWords(said));
+  // Words on many pages of the report (dam, water, reservoir, the subject's name) prove nothing: only the rarer words the
+  // narrator says count, and they must be at least half of what the narrator says (run 50652310380: "70 miles downstream ...
+  // American Falls reservoir" was matched to a page about the reservoir's elevation on June 5).
+  const common = commonWords(pages);
+  const want = new Set(proofWords(said).filter((w) => /^\d+$/.test(w) || !common.has(w)));
   const nums = [...want].filter((w) => /^\d+$/.test(w) && w.length >= 2);
+  const half = Math.ceil(want.size * 0.5);
   let best = null;
   for (const p of pages) {
     for (let i = 0; i < p.lines.length; i += 1) {
@@ -77,7 +94,8 @@ export function matchClaim(said, pages, o = {}) {
       const shared = [...want].filter((w) => have.has(w)).length;
       const numbers = nums.filter((n) => have.has(n)).length;
       if (nums.length && !numbers) continue;
-      if (shared < (o.minShared ?? PROOF.minShared)) continue;
+      // A number said and found on the page is strong evidence: three shared words then suffice.
+      if (shared < Math.max(numbers ? 3 : o.minShared ?? PROOF.minShared, half)) continue;
       const score = shared + numbers * 2;
       if (!best || score > best.shared + best.numbers * 2) {
         best = { page: p.index, shared, numbers, text: pair.map((l) => l.text).join(" ").slice(0, 300), box: { x1: Math.min(...pair.map((l) => l.box.x1)), y1: Math.min(...pair.map((l) => l.box.y1)), x2: Math.max(...pair.map((l) => l.box.x2)), y2: Math.max(...pair.map((l) => l.box.y2)) } };
@@ -240,6 +258,7 @@ export async function proofPages(o) {
       if (!got) { log(`proof pages: page ${page.index + 1} of ${r.id} could not be downloaded`); continue; }
       const source = `Source: ${r.title}${r.year ? ` (${r.year})` : ""}, p. ${page.index + 1}`;
       try { await drawProof({ image: raw, out, page, box: c.match.box, source }); } catch (e) { log(`proof pages: ${c.shot.id} not drawn (${String(/** @type {any} */ (e)?.message ?? e).slice(0, 120)})`); continue; }
+      try { rmSync(raw, { force: true }); } catch { /* only tidiness */ }
       placed.push({ shotId: c.shot.id, file: `proof-${c.shot.id}.jpg`, kind: "image", score: c.match.shared, start: c.shot.start, licence: `Public domain (U.S. Government document): ${r.title}, archive.org/details/${r.id}, page ${page.index + 1}`, said: c.shot.text.slice(0, 120), page: c.match.text.slice(0, 160) });
       taken.add(c.shot.id);
     }

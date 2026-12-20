@@ -34,6 +34,7 @@ test("a spoken claim is matched to the page lines that say it; a number said mus
   assert.equal(matchClaim("The weather was fine.", pages), null);
   assert.equal(isClaim("It killed 11 people."), true);
   assert.equal(isClaim("The valley was quiet."), false);
+  assert.equal(isClaim("Why build a dam that failed the first time it held water?"), false, "a question is a hook, not a claim");
 });
 
 test("at most a few proof pages, never two close together", () => {
@@ -88,4 +89,11 @@ test("a proof picture is drawn at film size with the passage lit and the source 
   const f = proofFrame({ width: 2550, height: 3300 }, { x1: 200, y1: 1500, x2: 1300, y2: 1600 });
   const px = spawnSync("ffmpeg", ["-v", "error", "-i", out, "-vf", `format=rgb24,crop=2:2:${Math.round((f.mark.x + f.mark.w / 2) * 1920)}:${Math.round((f.mark.y + f.mark.h / 2) * 1080)}`, "-f", "rawvideo", "-"], { encoding: "buffer" }).stdout;
   assert.ok(px[0] > 200 && px[2] < 200, `rgb ${[...px].join(",")}`);
+});
+
+test("the report's own common words prove nothing: a line matched only by them is not proof", () => {
+  const filler = (/** @type {number} */ i) => `<OBJECT height="3300" width="2550"><HIDDENTEXT><LINE>${word(100, 100, 400, 140, "dam")}${word(420, 100, 700, 140, "water")}${word(720, 100, 900, 140, "reservoir")}${word(920, 100, 1100, 140, `p${i}`)}</LINE></HIDDENTEXT></OBJECT>`;
+  const xml = `<DjVuXML>${Array.from({ length: 10 }, (_, i) => filler(i)).join("")}<OBJECT height="3300" width="2550"><HIDDENTEXT><LINE>${word(100, 100, 300, 140, "first")}${word(320, 100, 500, 140, "time")}${word(520, 100, 700, 140, "dam")}${word(720, 100, 900, 140, "water")}${word(920, 100, 1100, 140, "reservoir")}${word(1120, 100, 1300, 140, "stood")}</LINE></HIDDENTEXT></OBJECT></DjVuXML>`;
+  const pages = parseDjvuXml(xml);
+  assert.equal(matchClaim("The dam held water in its reservoir for the first time", pages), null);
 });
