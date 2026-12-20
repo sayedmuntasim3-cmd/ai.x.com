@@ -51,15 +51,21 @@ test("sharpSwap: a blurred clip takes its sharp spare, a tiny still with no spar
     { id: "B", type: "clip", url: "https://x/tiny.jpg", still: true, frames: 90 },
     { id: "C", type: "clip", url: "https://x/ok.jpg", still: true, frames: 90 },
     { id: "D", type: "card" },
+    { id: "E", type: "clip", url: "https://x/soft.mp4", frames: 90, spares: [{ url: "https://x/ok.jpg", still: true }, { url: "https://x/sharp2.mp4" }] },
   ];
+  sizes["https://x/soft.mp4"] = { w: 1920, h: 1080, enlarge: 1, eff: 1152 };
+  sizes["https://x/sharp2.mp4"] = { w: 1920, h: 1080, enlarge: 1, eff: 1700 };
+  sizes["https://x/bank-tiny.jpg"] = { w: 350, h: 263, enlarge: 5.5, eff: 384 };
   const bad = new Set(), why = new Map();
-  const r = await sharpSwap(video, { fps: 30, fetch: async (u) => u, measure: async (f) => /** @type {any} */ (sizes)[f], bad, why });
+  const r = await sharpSwap(video, { fps: 30, bank: [{ url: "https://x/bank-tiny.jpg" }, { url: "https://x/ok.jpg" }], fetch: async (u) => u, measure: async (f) => /** @type {any} */ (sizes)[f], bad, why });
   assert.equal(video[0].url, "https://x/sharp.mp4", "the sharp moving spare, before a sharp still and never the soft one");
-  assert.equal(r.swapped.length, 1);
+  assert.equal(r.swapped.length, 2);
   assert.ok(bad.has("https://x/tiny.jpg"));
   assert.match(String(why.get("https://x/tiny.jpg")), /too small/);
   assert.equal(video[2].url, "https://x/ok.jpg");
   assert.equal(r.before.blurry, 2);
+  assert.equal(video[4].url, "https://x/sharp2.mp4", "a soft clip is upgraded to a sharp moving spare, never to a still");
+  assert.ok(bad.has("https://x/bank-tiny.jpg") && !bad.has("https://x/ok.jpg"), "a tiny bank picture is refused before the fill");
 });
 
 test("detailOf: a picture blown up 2x reads about 1056 px; the original reads 1920 (needs ffmpeg)", { skip: (() => { try { execFileSync("ffmpeg", ["-version"]); return false; } catch { return "no ffmpeg"; } })() }, async () => {

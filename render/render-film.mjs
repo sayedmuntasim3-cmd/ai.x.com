@@ -763,7 +763,7 @@ export async function guardTimeline(t, o) {
   // spare of its own shot (a tiny still with none is refused like a broken one). Soft stills are sharpened later by the upscaler.
   if (String(process.env.ZUPONA_SHARP_SWAP ?? "on").toLowerCase() !== "off") {
     try {
-      /** @type {any} */ (t).sharpness = await sharpSwap(t.video, { fps: Number(t.fps) || 30, fetch: dlPre, measure: (f, at) => detailOf(f, { ffmpeg, at }), bad, why, log });
+      /** @type {any} */ (t).sharpness = await sharpSwap(t.video, { fps: Number(t.fps) || 30, bank: o.bank ?? [], fetch: dlPre, measure: (f, at) => detailOf(f, { ffmpeg, at }), bad, why, log });
     } catch (error) { log(`Sharpness: not measured (${error instanceof Error ? error.message.slice(0, 160) : error}).`); }
   }
   // J2: a picture that does not name the film's subject (topic-lock.json, written by local/voice-film.mjs) is refused the same way.

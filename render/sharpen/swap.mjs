@@ -9,7 +9,7 @@
  * Measured before this (run 50536700611, the 23-min Teton film): 55 shots blurry, 5 of them stills of 232-350 px
  * shown 5-8x enlarged, 26 Pixabay clips blurry.
  */
-import { BLURRY, SHARP, TINY_ENLARGE, detailClass } from "./detail.mjs";
+import { SHARP, TINY_ENLARGE, detailClass } from "./detail.mjs";
 
 /** A spare still must reach the frame at no more than this enlargement (the upscaler makes 2x sharp). */
 export const SPARE_STILL_ENLARGE = 2;
@@ -20,6 +20,9 @@ export const SPARE_CLIP_EFF = 1280;
  * film is often 720p), so only a clearly blurred clip (a 2015 stock clip at ~670 px) gives way, and to a moving spare first.
  */
 export const CLIP_GO_EFF = 960;
+/** A soft clip (under this) is upgraded too, but only to a moving spare of its own shot that is truly sharp (UPGRADE_EFF). */
+export const CLIP_SOFT_EFF = 1200;
+export const UPGRADE_EFF = 1440;
 
 /** @param {any} v */
 const isStill = (v) => Boolean(v.still) || /\.(jpe?g|png|webp|tiff?)(?:$|[?#])/i.test(String(v.url ?? ""));
@@ -47,7 +50,7 @@ export function spareGood(x) {
 
 /**
  * @param {any[]} video the timeline's shots (changed in place)
- * @param {{ fps: number, fetch: (url: string) => Promise<string>, measure: (file: string, at: number) => Promise<{ w: number, h: number, enlarge: number, eff: number | null }>, bad: Set<string>, why: Map<string, string>, log?: (s: string) => void, parallel?: number }} o
+ * @param {{ fps: number, bank?: any[], fetch: (url: string) => Promise<string>, measure: (file: string, at: number) => Promise<{ w: number, h: number, enlarge: number, eff: number | null }>, bad: Set<string>, why: Map<string, string>, log?: (s: string) => void, parallel?: number }} o
  */
 export async function sharpSwap(video, o) {
   const log = o.log ?? (() => {});
@@ -62,7 +65,7 @@ export async function sharpSwap(video, o) {
   const used = new Map();
   for (const v of shots) used.set(String(v.url), (used.get(String(v.url)) ?? 0) + 1);
   const before = { sharp: 0, soft: 0, blurry: 0, flat: 0, unread: 0 };
-  const report = { measured: 0, before, swapped: /** @type {any[]} */ ([]), refused: /** @type {any[]} */ ([]), kept: 0 };
+  const report = { measured: 0, before, swapped: /** @type {any[]} */ ([]), refused: /** @type {any[]} */ ([]), kept: 0, bankRefused: 0 };
   const lanes = Math.max(1, o.parallel ?? 4);
   let next = 0;
   const work = async () => {
@@ -74,16 +77,23 @@ export async function sharpSwap(video, o) {
       report.measured += 1;
       /** @type {any} */ (before)[detailClass(m.eff)] += 1;
       v.detail = { eff: m.eff, enlarge: m.enlarge };
-      const why = mustGo({ still, m });
+      const soft = !still && m.eff !== null && m.eff < CLIP_SOFT_EFF;
+      const why = mustGo({ still, m }) || (soft ? `soft clip (detail ${m.eff} px across 1920)` : "");
       if (!why) continue;
+      const upgradeOnly = !mustGo({ still, m });
       // The first spare of the shot that is sharp and least used elsewhere takes its place.
       let took = null;
       // Least used first; for a clip, moving spares before stills (stage 4: keep the film moving).
       const spares = [...(v.spares ?? [])].sort((a, b) => (still ? 0 : Number(Boolean(a.still)) - Number(Boolean(b.still))) || (used.get(String(a.url)) ?? 0) - (used.get(String(b.url)) ?? 0));
+      let tried = 0;
       for (const s of spares) {
         if (!s?.url || o.bad.has(String(s.url))) continue;
+        // A soft clip is only upgraded to a truly sharp moving spare, and only two are tried (each is a download).
+        if (upgradeOnly && (s.still || tried >= 2)) continue;
+        tried += 1;
         const sm = await measureUrl(String(s.url), s.still ? 0 : 3, Boolean(s.still));
-        if (sm && spareGood({ still: Boolean(s.still), m: sm })) { took = { s, sm }; break; }
+        const good = upgradeOnly ? Boolean(sm) && sm.eff !== null && sm.eff >= UPGRADE_EFF : Boolean(sm) && spareGood({ still: Boolean(s.still), m: sm });
+        if (good) { took = { s, sm }; break; }
       }
       if (took) {
         const { s, sm } = took;
@@ -97,6 +107,8 @@ export async function sharpSwap(video, o) {
         v.sourceIn = 0;
         v.detail = { eff: sm.eff, enlarge: sm.enlarge };
         if (s.still) { v.still = true; delete v.speed; } else { delete v.still; delete v.move; delete v.frame; delete v.focus; }
+      } else if (upgradeOnly) {
+        // a soft clip with no sharp moving spare keeps its place
       } else if (still) {
         // A tiny still with no spare is refused like a broken picture; a blurred clip with no sharp spare stays (moving
         // footage of the right thing beats a card) and is counted.
@@ -107,8 +119,20 @@ export async function sharpSwap(video, o) {
     }
   };
   await Promise.all(Array.from({ length: lanes }, work));
+  // The bank's pictures fill shots after this (repairEmptyShots): a still too small to show sharp is refused there too
+  // (run 50648141946: a 350x263 bank picture filled two shots, 5.5x enlarged).
+  const bankUrls = [...new Set((o.bank ?? []).map((/** @type {any} */ e) => String(e?.url ?? e?.mediaUrl ?? "")).filter((/** @type {string} */ u) => /\.(jpe?g|png|webp|tiff?)(?:$|[?#])/i.test(u) && !o.bad.has(u)))];
+  let bankNext = 0;
+  const bankWork = async () => {
+    while (bankNext < bankUrls.length) {
+      const u = bankUrls[bankNext++];
+      const m = await measureUrl(u, 0, true);
+      if (m && m.enlarge > TINY_ENLARGE) { o.bad.add(u); o.why.set(u, `too small to show sharp (enlarged ${m.enlarge.toFixed(1)}x)`); report.bankRefused += 1; }
+    }
+  };
+  await Promise.all(Array.from({ length: lanes }, bankWork));
   const n = report.measured || 1;
-  log(`Sharpness: ${report.measured} picture shot(s) measured: sharp ${before.sharp} (${Math.round((100 * before.sharp) / n)}%), soft ${before.soft}, blurry ${before.blurry}, unread ${before.unread}; ${report.swapped.length} swapped for a sharp spare (${["clip->clip", "clip->still", "still->clip", "still->still"].map((k) => `${k} ${report.swapped.filter((x) => x.kind === k).length}`).join(", ")}), ${report.refused.length} tiny still(s) refused, ${report.kept} blurred clip(s) kept (no sharp spare). Soft stills go to the upscaler (SHARP >= ${SHARP} px).`);
+  log(`Sharpness: ${report.measured} picture shot(s) measured: sharp ${before.sharp} (${Math.round((100 * before.sharp) / n)}%), soft ${before.soft}, blurry ${before.blurry}, unread ${before.unread}; ${report.swapped.length} swapped for a sharp spare (${["clip->clip", "clip->still", "still->clip", "still->still"].map((k) => `${k} ${report.swapped.filter((x) => x.kind === k).length}`).join(", ")}), ${report.refused.length} tiny still(s) refused (and ${report.bankRefused} tiny bank picture(s)), ${report.kept} blurred clip(s) kept (no sharp spare). Soft stills go to the upscaler (SHARP >= ${SHARP} px).`);
   for (const x of report.swapped.slice(0, 8)) log(`Sharpness: ${x.id} ${x.why} -> spare with detail ${x.detail ?? "?"} px (${String(x.to).slice(0, 90)}).`);
   for (const x of report.refused.slice(0, 8)) log(`Sharpness: ${x.id} refused, ${x.why} (${String(x.url).slice(0, 90)}).`);
   return report;
