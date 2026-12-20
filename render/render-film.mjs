@@ -70,7 +70,7 @@ import { holdingCurve, holdingVerdict, renderedAttention, timelineHoldEvents } f
 import { wholeCardText, shortenCards, backdropCards } from "../engine/src/card-text.mjs";
 import { capCardWords, breakCardRuns, holdPlainCards } from "./card-laws.mjs";
 import { splitLongShots, beatSplit, holdPictureOverCards, SPLIT_OVER } from "../engine/src/split-shots.mjs";
-import { bestWindow, probeClipWindow, safeClipWindow } from "./clip-probe.mjs";
+import { bestWindow, matteCrop, probeClipWindow, safeClipWindow } from "./clip-probe.mjs";
 import { clipsLine, footageUse, shotLook } from "../engine/src/footage-variety.mjs";
 import { darkStill, isToned, slateShare, tooDark } from "../engine/src/clip-black.mjs";
 
@@ -279,6 +279,8 @@ function runStderr(bin, args) {
  * @param {{ src: string, at: number, need: number, ffmpeg: string, cacheDir: string, sentence?: string, noBest?: boolean }} o
  * @returns {Promise<{ start: number, moved: boolean, clean: boolean, problem: string, probed: boolean }>}
  */
+/** Real archive film hosts, whose old transfers carry their own black matte. */
+const ARCHIVE_FILM = /^https:\/\/(?:[a-z0-9-]+\.)?(?:archive\.org|nasa\.gov|wikimedia\.org|dvidshub\.net)\//i;
 /** An in-point at least this far in comes from a part of a long archive film (the timeline's own rule never starts past 3 s). */
 const FILM_PART_FROM = 20;
 async function blackGuardedWindow(o) {
@@ -1162,6 +1164,8 @@ export async function renderFilm(o) {
         input = [...(win.start ? ["-ss", String(win.start)] : []), "-stream_loop", "-1", "-i", src];
         // Slow motion written in the script stretches the clip before it is framed.
         if (v.speed && v.speed < 1) chain.push(`setpts=PTS/${v.speed}`);
+        // Pictures stage 4: a real archive film's own black matte is cut away before the frame is filled (render/clip-probe.mjs matteCrop).
+        if (ARCHIVE_FILM.test(String(v.url))) { const cut = await matteCrop({ file: src, at: win.start ?? 0, ffmpeg }); if (cut) { chain.push(cut); warnings.push(`${v.id}: the archive film's own black border was cut away (${cut}).`); } }
         chain.push(frame);
         if (v.motion === "push") chain.push(`zoompan=z='1+0.06*on/${v.frames}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=${t.width}x${t.height}:fps=${t.fps}`);
         // A calm modern shot keeps the breath of a handheld camera (BIG-11 Part 2); a written move keeps its own.

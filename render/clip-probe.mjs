@@ -222,3 +222,36 @@ function defaultScore(/** @type {string} */ python, /** @type {string} */ dir, /
     return files.map((_, i) => Number(out?.sim?.[String(i)]?.[0]));
   };
 }
+
+/**
+ * Pictures stage 4: an archive film often carries its own black matte or pillarbox inside the frame (the 1976 Teton film filled
+ * 47% of the frame on two shots of test run 50648002900). cropdetect's answers over a short stretch, the most common box kept. Pure.
+ * @param {string} stderr ffmpeg's cropdetect log @returns {{ w: number, h: number, x: number, y: number } | null}
+ */
+export function parseCropdetect(stderr) {
+  /** @type {Map<string, number>} */
+  const seen = new Map();
+  for (const m of String(stderr ?? "").matchAll(/crop=(\d+):(\d+):(\d+):(\d+)/g)) seen.set(m.slice(1, 5).join(":"), (seen.get(m.slice(1, 5).join(":")) ?? 0) + 1);
+  const top = [...seen.entries()].sort((a, b) => b[1] - a[1])[0];
+  if (!top) return null;
+  const [w, h, x, y] = top[0].split(":").map(Number);
+  return w > 0 && h > 0 ? { w, h, x, y } : null;
+}
+/** A matte worth cutting: the picture inside is under this share of the frame, but still a real picture (not a black frame). */
+export const MATTE = Object.freeze({ under: 0.9, over: 0.3, seconds: 3 });
+/**
+ * The crop filter that removes a clip's own black border at this window, or "" (none found, or the probe failed).
+ * @param {{ file: string, at: number, ffmpeg?: string, exec?: Exec }} o
+ */
+export async function matteCrop(o) {
+  try {
+    const { stderr } = await (o.exec ?? capture)(o.ffmpeg ?? "ffmpeg", ["-hide_banner", "-nostats", ...(o.at > 0 ? ["-ss", String(o.at)] : []), "-t", String(MATTE.seconds), "-i", o.file, "-an", "-vf", "cropdetect=limit=24:round=2:reset=0", "-f", "null", "-"]);
+    const box = parseCropdetect(stderr);
+    const size = /Stream #.*Video:.*?\b(\d{2,5})x(\d{2,5})\b/.exec(String(stderr));
+    if (!box || !size) return "";
+    const share = (box.w * box.h) / (Number(size[1]) * Number(size[2]));
+    return share < MATTE.under && share > MATTE.over && box.w / box.h > 1 ? `crop=${box.w}:${box.h}:${box.x}:${box.y}` : "";
+  } catch {
+    return "";
+  }
+}

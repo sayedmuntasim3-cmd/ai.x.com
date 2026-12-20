@@ -99,3 +99,12 @@ test("box 8: a synthetic clip (colour A 4 s, colour B 4 s) with a sentence that 
     if (!bad.ok) assert.ok(bad.reason.length > 0);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+test("stage 4: an archive film's own black matte is cut away; a full frame or a black frame is left alone", async () => {
+  const { matteCrop, parseCropdetect } = await import("./clip-probe.mjs");
+  assert.deepEqual(parseCropdetect("crop=640:368:0:56\ncrop=640:368:0:56\ncrop=640:480:0:0"), { w: 640, h: 368, x: 0, y: 56 });
+  const said = (/** @type {string} */ crop) => async () => ({ stdout: "", stderr: `Stream #0:0(und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 640x480 [SAR 1:1 DAR 4:3]\n${crop}` });
+  assert.equal(await matteCrop({ file: "x.mp4", at: 120, exec: said("crop=576:352:32:64\ncrop=576:352:32:64") }), "crop=576:352:32:64");
+  assert.equal(await matteCrop({ file: "x.mp4", at: 0, exec: said("crop=640:480:0:0") }), "");
+  assert.equal(await matteCrop({ file: "x.mp4", at: 0, exec: said("crop=96:64:270:200") }), "", "a nearly black frame is not a matte");
+});
