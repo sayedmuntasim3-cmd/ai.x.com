@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { MIN_FILLED, contentBox, ensurePlate, cornerLogo, dHash, framePlan, hamming, logoSource, repeatedPictures, subjectCentre, tasteOfFrames, textOnBlack, voidShare } from "./picture-taste.mjs";
+import { MIN_FILLED, SAME_PICTURE_BITS, contentBox, fileOf, ownOverlayCorners, ensurePlate, cornerLogo, dHash, framePlan, hamming, logoSource, repeatedPictures, subjectCentre, tasteOfFrames, textOnBlack, voidShare } from "./picture-taste.mjs";
 
 const W = 128, H = 72;
 /** A busy picture (a deterministic texture) the size of the frame. */
@@ -131,6 +131,40 @@ test("a tripod shot (a still shore under a moving sea) is not a logo", () => {
 test("a still picture (nothing moves) never counts as a logo", () => {
   const one = clip("top-right")[0];
   assert.equal(cornerLogo([one, one, one]).found, false);
+});
+
+test("the same file twice is a repeat whatever its hash; two different files are one only when the hashes are near", () => {
+  const h1 = dHash(texture(7), W, H), h2 = dHash(texture(8), W, H);
+  const url = "https://cdn.pixabay.com/video/2024/04/04/206874_large.mp4";
+  assert.deepEqual(repeatedPictures([{ id: "SC0001-1", hash: h1, url }, { id: "SC0040-1", hash: h2, url: `${url}?utm_source=x` }]).map((r) => r.sameFile), [true]);
+  assert.equal(repeatedPictures([{ id: "SC0001-1", hash: null, url }, { id: "SC0040-1", hash: null, url }]).length, 1, "a flat frame of the same file still counts");
+  // Two different water clips whose 9x8 hashes differ by 8 bits (run 50536700611: 333 such pairs) are not one picture.
+  const flip = (/** @type {string} */ h, /** @type {number} */ n) => (BigInt(`0x${h}`) ^ ((1n << BigInt(n)) - 1n)).toString(16).padStart(16, "0");
+  assert.equal(repeatedPictures([{ id: "a", hash: h1, url: "https://x/1.mp4" }, { id: "b", hash: flip(h1, 8), url: "https://x/2.mp4" }]).length, 0);
+  assert.equal(repeatedPictures([{ id: "a", hash: h1, url: "https://x/1.jpg" }, { id: "b", hash: flip(h1, SAME_PICTURE_BITS), url: "https://y/1.jpg" }]).length, 1, "a regraded copy from another source still counts");
+  assert.equal(fileOf("https://A.org/x.JPG?utm=1#f"), "https://a.org/x.jpg");
+  assert.equal(fileOf(null), "");
+});
+
+test("our own lower-third, chip, chapter title and year are not a TV logo", () => {
+  assert.deepEqual([...ownOverlayCorners({ title: "Teton Dam, June 5 1976" })], ["bottom-left"]);
+  assert.deepEqual([...ownOverlayCorners({ chip: "USBR archive" })], ["bottom-left"]);
+  assert.deepEqual([...ownOverlayCorners({ chapterTitle: "1 · The dam" })], ["top-left"]);
+  assert.deepEqual([...ownOverlayCorners({ dateStamp: 1976 })], ["top-right"]);
+  assert.deepEqual([...ownOverlayCorners({ moment: { template: "lowerThird", kind: "lowerThird" } })], ["bottom-left"]);
+  assert.deepEqual([...ownOverlayCorners({ moment: { template: "lowerThird", failed: true } })], []);
+  assert.deepEqual([...ownOverlayCorners({})], []);
+  // A still box of text in the corner the shot's own title covers is skipped; the same mark in another corner is still a logo.
+  assert.equal(cornerLogo(clip("top-left"), { skip: new Set(["top-left"]) }).found, false);
+  assert.equal(cornerLogo(clip("top-right"), { skip: new Set(["top-left"]) }).found, true);
+});
+
+test("the measure of a master skips the corner of a shot's own lower-third", () => {
+  const frames = [...clip("top-left"), ...clip("top-left")].map((f) => f.gray);
+  const video = [{ id: "s1", type: "clip", start: 0, end: 2, chapterTitle: "1 · The dam", url: "https://x/1.mp4" }];
+  assert.equal(tasteOfFrames(video, frames.length, (i) => ({ gray: frames[i], w: W, h: H }), 4).logos.length, 0);
+  const plain = [{ id: "s1", type: "clip", start: 0, end: 2, url: "https://x/1.mp4" }];
+  assert.equal(tasteOfFrames(plain, frames.length, (i) => ({ gray: frames[i], w: W, h: H }), 4).logos.length, 1);
 });
 
 test("a broadcaster in the record's own metadata is a logo risk", () => {
