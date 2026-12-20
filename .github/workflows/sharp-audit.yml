@@ -46,7 +46,7 @@ jobs:
             [ -n "$run" ] || continue
             job=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/$run/jobs?per_page=60" --jq '.jobs[] | select(.name=="render / join") | .id' | head -1)
             if [ -z "$job" ]; then echo "run $run: no join job"; continue; fi
-            gh api "repos/${GITHUB_REPOSITORY}/actions/jobs/$job/logs" > "audit/$run.log"
+            gh api --allow-escape-sequences "repos/${GITHUB_REPOSITORY}/actions/jobs/$job/logs" > "audit/$run.log"
             echo "=== run $run (join job $job)"
             python -I render/asset-rank/sharp_audit.py --log "audit/$run.log" --cache audit/cache --out "audit/$run.json" --workers 12
             echo "--- every shot (id class eff enlarge size)"
