@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { scorecard } from "../src/film-score.mjs";
 import { addRecord, calibratedDoctrine, emptyLedger, ledgerJson, parseLedger, recordFromReport } from "../src/craft-memory.mjs";
 import { FIXERS, LOOP, fixTitle, lessons, loopRecord, planRound, pressDoctrine, runLoop } from "../src/quality-loop.mjs";
-import { bestTitle, titleFit, viralPatterns } from "../src/viral-patterns.mjs";
+import { EDGES, bestTitle, titleFit, viralPatterns } from "../src/viral-patterns.mjs";
 import { SCORECARD_DIMENSIONS } from "../src/film-score.mjs";
 
 /** A finished film's files with a weak title: the kit's second title has the curiosity gap the first one lacks. */
@@ -93,4 +93,16 @@ test("an action tried twice without a gain is routed to its owner, not repeated"
   const g = planRound(card, learned).gaps.find((x) => x.dimension === "title");
   assert.match(String(g?.note), /without a gain/);
   assert.equal(LOOP.maxRounds, 3);
+});
+
+test("every winning edge lands on real scorecard dimensions with its evidence", () => {
+  const p = viralPatterns();
+  const dims = new Set(SCORECARD_DIMENSIONS.map((d) => d.id));
+  for (const e of EDGES.list) {
+    assert.ok(e.evidence && e.rule, `${e.id} has rule and evidence`);
+    for (const d of e.dims) {
+      assert.ok(dims.has(d), `${e.id} names dimension ${d}`);
+      assert.ok(p[d].some((x) => x.id === `edge.${e.id}`), `${d} carries edge.${e.id}`);
+    }
+  }
 });

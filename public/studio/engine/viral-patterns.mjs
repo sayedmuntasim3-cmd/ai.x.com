@@ -40,6 +40,32 @@ export const RIVAL = Object.freeze({
   }),
 });
 
+/**
+ * Where the niche's winners leave room (docs/research/WINNING_EDGES.md, 20 Dec 2026): the other half of the library.
+ * Each line is something the measured winners rarely do, ranked by how likely it moves views; `evidence` says whether it
+ * rests on our measurement, a public source, or judgement. The loop shows the first edge of a weak dimension beside the
+ * winners, so a fixer aims past the winners, not just at them.
+ */
+export const EDGES = Object.freeze({
+  read: "2026-12-20",
+  doc: "docs/research/WINNING_EDGES.md",
+  /** @type {ReadonlyArray<{ id: string, dims: string[], rule: string, evidence: string }>} */
+  list: Object.freeze([
+    { id: "proof", dims: ["safety", "pictures", "script"], rule: "show the source of every key claim on screen (report page zoomed, line highlighted) and credit borrowed footage", evidence: "YouTube inauthentic-content rule (16 Jul 2026) and specialist backlash on AI docs [fact]; archive only 8% of winners' footage [measured]" },
+    { id: "different", dims: ["packaging", "thumbnail", "title"], rule: "no two films share opening shot kind, music bed, title formula and thumbnail layout; 3 of 5 repeats blocks", evidence: "repetitive or template-based uploads are not monetised [fact]" },
+    { id: "mechanism", dims: ["animation", "script"], rule: "one animated failure replay of the exact mechanism at the cause reveal, the failing part lit red, teased earlier", evidence: "3D diagrams 4% of winners' running time [measured, 8 films]" },
+    { id: "thenNow", dims: ["pictures", "grade"], rule: "restore and colour the archive (labelled colourised), match-cut to the same place today", evidence: "colourised archive 0%, black-and-white 1% in winners [measured, 8 films]" },
+    { id: "climaxOpen", dims: ["hook", "sound"], rule: "open on the failure itself with its real sound, a held silence, then the title", evidence: "only 31% of winners open on the climax; first sound effect in only 52% [measured, 48 hooks]" },
+    { id: "clock", dims: ["retention", "animation"], rule: "an on-screen countdown to the failure that returns at every chapter turn", evidence: "accident investigation is the largest rise pattern, 45 of 200 [measured]; clock as open loop [estimate]" },
+    { id: "people", dims: ["script", "hook"], rule: "a named person and the human cost by 15 s; close on where they are now", evidence: "first stake at 43.5 s median [measured]; named cost recurs in top rows [measured]" },
+    { id: "today", dims: ["script", "title"], rule: "tie the cause to a structure the viewer lives with now, sourced", evidence: "hidden-system, it-is-broken and mystery angles rise 3x channel median [measured, top 200]" },
+    { id: "bursts", dims: ["motion", "sound", "retention"], rule: "three trailer-style bursts (cold open, midpoint, the failure): speed ramp, match cut, J-cut, sub-bass hit, 0.6-1 s drop-out before the reveal; 4-6 s rhythm elsewhere", evidence: "winners cut every 4.5 s [measured]; sound floor and hits lifted our retention 7 to 7.5 [measured, one film]" },
+    { id: "globe", dims: ["pictures", "animation"], rule: "globe fly-in to the exact place on its first mention (existing geomap fly)", evidence: "maps and globe 4% of winners' running time [measured]" },
+    { id: "splitThumb", dims: ["thumbnail"], rule: "a then/now or intact/failed split of the same place with one number", evidence: "DAY 1 vs DAY 4,745 thumbnail 2.18x its channel median [measured, market study]" },
+    { id: "terms", dims: ["script", "sync"], rule: "niche terms checked and pronounced right before the voice (marine, aviation, civil)", evidence: "specialists mock wrong terminology [fact, forum]" },
+  ]),
+});
+
 const LEDGER = `craft ledger, ${CRAFT_TARGETS.films} top films (${CRAFT_LEDGER_AT})`;
 
 /**
@@ -112,6 +138,7 @@ export function viralPatterns(recipe = filmRecipe()) {
     ],
   };
   for (const [dim, gap] of Object.entries(RIVAL.beat)) out[dim]?.push(p(`rival.${dim}`, `beat ${RIVAL.name}: ${gap}`, true, `${RIVAL.name} public page (${RIVAL.read})`));
+  for (const e of EDGES.list) for (const dim of e.dims) out[dim]?.push(p(`edge.${e.id}`, `beyond the winners: ${e.rule}`, true, `${EDGES.doc} (${EDGES.read}): ${e.evidence}`));
   return out;
 }
 
