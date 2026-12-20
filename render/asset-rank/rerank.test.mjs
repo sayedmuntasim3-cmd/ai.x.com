@@ -554,3 +554,10 @@ test("the cap spreads the film: a picture three earlier shots hold goes behind a
   assert.equal(capCandidates(list, shot, {}, 1)[0].id, "a");
   assert.equal(capCandidates(list, shot, {}, 1, null, new Map([["a", 3]]))[0].id, "b");
 });
+
+test("a black-and-white picture reads as grey by its chroma, a colour one does not", async () => {
+  const { isGrey } = await import("./rerank.mjs");
+  assert.equal(isGrey([0, 0.01, 0.5]), true);
+  assert.equal(isGrey([200, 0.18, 0.5]), false);
+  assert.equal(isGrey(null), false);
+});
