@@ -135,6 +135,12 @@ export async function sharpSwap(video, o) {
     }
   };
   await Promise.all(Array.from({ length: lanes }, bankWork));
+  // Later passes (the hook floor and the visual editor's picture strategy) also draw from the bank: a tiny picture leaves
+  // the bank list itself, so no pass can bring it back (run 50664149817: the 350x263 bank picture returned after the guard).
+  if (Array.isArray(o.bank) && report.bankRefused) {
+    const keep = o.bank.filter((/** @type {any} */ e) => !o.bad.has(String(e?.url ?? e?.mediaUrl ?? "")) || !/too small/.test(String(o.why.get(String(e?.url ?? e?.mediaUrl ?? "")) ?? "")));
+    o.bank.splice(0, o.bank.length, ...keep);
+  }
   const n = report.measured || 1;
   log(`Sharpness: ${report.measured} picture shot(s) measured: sharp ${before.sharp} (${Math.round((100 * before.sharp) / n)}%), soft ${before.soft}, blurry ${before.blurry}, unread ${before.unread}; ${report.swapped.length} swapped for a sharp spare (${["clip->clip", "clip->still", "still->clip", "still->still"].map((k) => `${k} ${report.swapped.filter((x) => x.kind === k).length}`).join(", ")}), ${report.refused.length} tiny still(s) refused (and ${report.bankRefused} tiny bank picture(s)), ${report.kept} blurred clip(s) kept (no sharp spare). Soft stills go to the upscaler (SHARP >= ${SHARP} px).`);
   for (const x of report.swapped.slice(0, 8)) log(`Sharpness: ${x.id} ${x.why} -> spare with detail ${x.detail ?? "?"} px (${String(x.to).slice(0, 90)}).`);
