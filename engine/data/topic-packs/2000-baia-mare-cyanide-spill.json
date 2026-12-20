@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "slug": "2000-baia-mare-cyanide-spill",
+  "topic": "2000-baia-mare-cyanide-spill",
+  "title": "2000-baia-mare-cyanide-spill",
+  "builtAt": "2026-12-20T09:30:40.103Z",
+  "pictures": [],
+  "keyNumbers": [],
+  "timeline": [],
+  "mapPoint": {
+    "label": "2000-baia-mare-cyanide-spill",
+    "lat": 0,
+    "lon": 0
+  },
+  "mechPreset": null,
+  "threeDPreset": null,
+  "shotScript": null,
+  "knownBad": [],
+  "knownGood": [],
+  "verified": true,
+  "matchThreshold": 0.9
+}

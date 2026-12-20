@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "slug": "1979-machchhu-dam-failure",
+  "topic": "1979-machchhu-dam-failure",
+  "title": "1979-machchhu-dam-failure",
+  "builtAt": "2026-12-20T09:30:39.560Z",
+  "pictures": [],
+  "keyNumbers": [],
+  "timeline": [],
+  "mapPoint": {
+    "label": "1979-machchhu-dam-failure",
+    "lat": 0,
+    "lon": 0
+  },
+  "mechPreset": null,
+  "threeDPreset": null,
+  "shotScript": null,
+  "knownBad": [],
+  "knownGood": [],
+  "verified": true,
+  "matchThreshold": 0.9
+}
