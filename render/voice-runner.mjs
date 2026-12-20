@@ -462,6 +462,10 @@ export function workerBrain(c, o = {}) {
 async function main() {
   const a = parseArgs(process.argv.slice(2));
   // The workflow's self-test (voice-film.yml, selftest: yes) has no studio recording: nothing is sent.
+  // The self-test still prints this film's signature (nothing sent, nothing compared), so a test run shows it.
+  if (process.env.VOICE_SELFTEST === "1" && a._ === "ledger" && typeof a.report === "string") {
+    try { console.log(`sameness (self-test, not compared): ${JSON.stringify(signatureOf(a))}`); } catch (e) { console.log(`sameness: not measured (${e instanceof Error ? e.message.slice(0, 120) : e})`); }
+  }
   if (process.env.VOICE_SELFTEST === "1") { console.log(`self-test, not sent to the studio: ${a._}${a.stage ? ` ${a.stage}` : ""}${a.error ? `: ${a.error}` : ""}`); return; }
   const c = { site: String(process.env.SITE ?? ""), id: String(process.env.VOICE_ID ?? ""), ticket: String(process.env.VOICE_TICKET ?? "") };
   if (!/^https?:\/\/[\w.-]+(:\d+)?$/.test(c.site) || !/^[0-9a-f-]{36}$/.test(c.id) || !c.ticket) throw new Error("Set SITE, VOICE_ID and VOICE_TICKET.");
@@ -517,10 +521,7 @@ async function main() {
       // Different every time: this film's signature against the last ten films in the ledger (never stops the film).
       let signature = null;
       try {
-        const dir = dirname(String(a.report));
-        const tl = readdirSync(dir).find((f) => f.endsWith(".timeline.json"));
-        const kitFile = typeof a.run === "string" && existsSync(join(a.run, "upload-kit.json")) ? join(a.run, "upload-kit.json") : null;
-        signature = filmSignature({ timeline: tl ? JSON.parse(readFileSync(join(dir, tl), "utf8")) : null, report, kit: kitFile ? JSON.parse(readFileSync(kitFile, "utf8")) : null });
+        signature = signatureOf(a);
         const before = /** @type {any} */ (await (await (c.fetch ?? fetch)(endpoint(c, "/ledger"))).json().catch(() => ({})));
         const same = samenessCheck(signature, before?.films ?? []);
         console.log(`sameness: ${JSON.stringify(signature)}; against ${same.compared} recent film(s): ${same.closest ? `closest ${same.closest.filmId} shares ${same.closest.shared.length} of 5 (${same.closest.shared.join(", ") || "none"})` : "none to compare"}${same.repeat ? " -- a TEMPLATE REPEAT (YouTube pays nothing for mass-produced sameness)" : ""}`);
@@ -570,3 +571,16 @@ async function main() {
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) main().catch((e) => { console.error(e.message); process.exit(1); });
+
+/**
+ * This film's signature (engine/src/sameness.mjs) from out/film.report.json, the timeline beside it and the upload kit
+ * (the finished kit in the report's folder, else run/upload-kit.json).
+ * @param {any} a parsed arguments: report, run
+ */
+function signatureOf(a) {
+  const dir = dirname(String(a.report));
+  const report = JSON.parse(readFileSync(String(a.report), "utf8"));
+  const tl = readdirSync(dir).find((f) => f.endsWith(".timeline.json"));
+  const kitFile = [join(dir, "upload-kit.json"), typeof a.run === "string" ? join(a.run, "upload-kit.json") : ""].find((f) => f && existsSync(f));
+  return filmSignature({ timeline: tl ? JSON.parse(readFileSync(join(dir, tl), "utf8")) : null, report, kit: kitFile ? JSON.parse(readFileSync(kitFile, "utf8")) : null });
+}
