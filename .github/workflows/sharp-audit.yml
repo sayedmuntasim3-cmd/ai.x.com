@@ -1,0 +1,59 @@
+name: Sharpness audit
+
+# Stage 3 (pictures sharp and clear): measures the real detail of every picture a finished film put on screen
+# (render/asset-rank/sharp_audit.py), read from the film run's join log. Prints the share of sharp, soft and
+# blurry shots and the worst ones. Changes nothing.
+on:
+  workflow_dispatch:
+    inputs:
+      runs:
+        description: "voice-film run ids, comma separated"
+        required: true
+  push:
+    branches: [claude/sharp-clear]
+    paths:
+      - "render/asset-rank/sharp_audit.py"
+      - "render/asset-rank/sharp-audit-runs.txt"
+      - ".github/workflows/sharp-audit.yml"
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install
+        run: |
+          pip install -q pillow numpy
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+      - name: Calibrate on the repo's own fixture
+        run: python -I render/asset-rank/sharp_audit.py --calibrate render/asset-rank/fixtures/eyes/oil-rig-fire.jpg
+      - name: Audit each film
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUNS: ${{ inputs.runs }}
+        run: |
+          runs="${RUNS:-$(grep -v '^#' render/asset-rank/sharp-audit-runs.txt | tr '\n' ',')}"
+          mkdir -p audit
+          for run in ${runs//,/ }; do
+            [ -n "$run" ] || continue
+            job=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/$run/jobs?per_page=60" --jq '.jobs[] | select(.name=="render / join") | .id' | head -1)
+            if [ -z "$job" ]; then echo "run $run: no join job"; continue; fi
+            gh api "repos/${GITHUB_REPOSITORY}/actions/jobs/$job/logs" > "audit/$run.log"
+            echo "=== run $run (join job $job)"
+            python -I render/asset-rank/sharp_audit.py --log "audit/$run.log" --cache audit/cache --out "audit/$run.json" --workers 12
+            echo "--- every shot (id class eff enlarge size)"
+            python -I -c "import json,sys; [print(r['id'], r['class'], r.get('eff'), r.get('enlarge'), str(r.get('w'))+'x'+str(r.get('h')), r['url'][:90], r.get('error','')) for r in json.load(open(sys.argv[1]))]" "audit/$run.json"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sharp-audit
+          path: audit/*.json
