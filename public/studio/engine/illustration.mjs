@@ -17,7 +17,9 @@
 export const ILLUSTRATION_LABEL = "Illustration";
 
 /** Maximum share of a film's shots that may be illustrations. */
-export const ILLUSTRATION_CAP = 0.15;
+// 0.4 (20 Dec): 15 % left about 160 of 319 shots of the full Teton film with no fitting picture; the top disaster films
+// measured on 19 Dec show realistic recreations for up to 50-85 % of their running time (docs/research/YOUTUBE_VISUAL_MIX.md).
+export const ILLUSTRATION_CAP = 0.4;
 
 /** Maximum share as a percent. */
 export const ILLUSTRATION_CAP_PERCENT = 15;
@@ -517,7 +519,8 @@ export function scenePrompt(o = {}) {
   const when = o.historic && era ? `, as it looked in ${era}` : "";
   const where = o.place ? `, ${String(o.place).slice(0, 80)}` : "";
   const look = o.historic
-    ? "a faithful historical reconstruction in the style of a large-format archival photograph, natural light, fine film grain, realistic period detail"
+    // The owner's direction (19 Dec): vivid, present-day-looking pictures, not grey archive; top films recreate the past in colour.
+    ? "a photorealistic colour reconstruction as a cinematic documentary still, natural light, true-to-life colour, sharp detail, realistic period detail"
     : "a realistic wide documentary photograph, natural light, true-to-life colour, sharp detail";
   return `${subject}${where}${when}. Wide establishing shot, 16:9, ${look}. No people in focus, no faces, no writing, no letters, no signs, no logos, no watermark, no frame or border.`;
 }
