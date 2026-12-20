@@ -28,6 +28,7 @@ import { lookForShot } from "./look.mjs";
 import { METRICS, craftReport } from "../engine/src/craft-memory.mjs";
 import { practiceCheck, practiceMeasures } from "../engine/src/reference-bar.mjs";
 import { designedEventNear } from "./designed-events.mjs";
+import { footageKey } from "../engine/src/footage-key.mjs";
 
 /**
  * The house standard. Numbers, not taste: each one is a failure the owner's
@@ -388,7 +389,7 @@ export function critique(timeline, report = {}, evidence = {}) {
 
   /** @type {Map<string, number>} */
   const uses = new Map();
-  for (const v of video) if (v.url) uses.set(String(v.url), (uses.get(String(v.url)) ?? 0) + 1);
+  for (const v of video) if (v.url) uses.set(footageKey(v), (uses.get(footageKey(v)) ?? 0) + 1);
   const repeated = [...uses].filter(([, n]) => n > STANDARD.repeatLimit);
   if (repeated.length) {
     add({ ...msg("critic.repeats", { count: repeated.length, limit: STANDARD.repeatLimit }), severity: "warn", value: repeated.length });

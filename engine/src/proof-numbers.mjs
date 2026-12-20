@@ -7,6 +7,7 @@
 import { filmMotion } from "./film-motion.mjs";
 
 import { repeatsWithin } from "./footage-variety.mjs";
+import { footageKey } from "./footage-key.mjs";
 
 /** Which file owns which miss (docs/missions/round3/WORK-BOARD.md). */
 export const OWNERS = Object.freeze({
@@ -48,7 +49,7 @@ export function proofNumbers(f) {
     // The beats of one shot ("SC0002-1.2" of "SC0002-1": camera moves on the same take) count as that one shot.
     const shots = [...new Map(pics.map((v, i) => [v.id == null ? i : `${String(v.id).replace(/\.\d+$/, "")}|${v.url}`, v])).values()];
     // A part of a long archive film (its in-point a minute or more apart) is different footage of the same file.
-    const distinct = new Set(shots.map((v) => (Number(v.sourceIn) >= 20 ? `${v.url}#${Math.floor(Number(v.sourceIn) / 45)}` : v.url))).size;
+    const distinct = new Set(shots.map((v) => footageKey(v))).size;
     const share = Math.round((distinct / shots.length) * 1000) / 1000;
     add("distinctPictures", share, `>= ${t.distinctShare}`, share >= t.distinctShare, `${distinct} distinct pictures over ${shots.length} picture shots`);
   } else add("distinctPictures", null, `>= ${t.distinctShare}`, null, "the timeline has no picture shots");

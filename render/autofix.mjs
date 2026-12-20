@@ -21,6 +21,7 @@ import { parseArgs } from "node:util";
 import { STANDARD } from "./critic.mjs";
 import { sameLookRuns } from "../engine/src/footage-variety.mjs";
 import { partRange } from "./render-film.mjs";
+import { footageKey } from "../engine/src/footage-key.mjs";
 
 /** Rounds of re-picking before a film is handed over as a draft. */
 export const MAX_ROUNDS = 2;
@@ -113,7 +114,8 @@ export function failingShots(report) {
   // The same picture used more than the limit, and the same picture back inside the window.
   /** @type {Map<string, any[]>} */
   const uses = new Map();
-  for (const s of shots) if (s.url) uses.set(String(s.url), [...(uses.get(String(s.url)) ?? []), s]);
+  // A part of a long archive film is its own footage (footageKey), not one more use of the file.
+  for (const s of shots) if (s.url) uses.set(footageKey(s), [...(uses.get(footageKey(s)) ?? []), s]);
   for (const list of uses.values()) {
     const sorted = [...list].sort((a, b) => Number(a.start) - Number(b.start));
     for (const s of sorted.slice(STANDARD.repeatLimit)) add(s.id, "critic.repeats");
