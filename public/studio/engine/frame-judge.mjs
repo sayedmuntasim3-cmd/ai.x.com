@@ -71,7 +71,8 @@ function isArchive(s) {
 /** A designed explanation: a diagram, timeline or map, or any shot carrying a drawn graphic (design-fill, mechanism, chart, counter). */
 const isMech = (/** @type {any} */ s) => MECHANISM_TYPES.has(s.shotType) || s.type === "map" || s.type === "diagram" || Boolean(s.graphic || s.map || s.chart || s.counter);
 const isPicture = (/** @type {any} */ s) => !TEXT_TYPES.has(s.shotType) && !isMech(s);
-const srcKey = (/** @type {any} */ s) => String(s.sourcePageUrl || s.url || "").replace(/[?#].*$/, "");
+// A part of a long archive film (its in-point 20 s or more in, engine/src/film-media.mjs filmParts) is other footage of the same page.
+const srcKey = (/** @type {any} */ s) => String(s.sourcePageUrl || s.url || "").replace(/[?#].*$/, "") + (Number(s.sourceIn) >= 20 && !s.still ? `#${Math.floor(Number(s.sourceIn) / 45)}` : "");
 
 /**
  * @typedef {{ t: number, diff?: number, black?: boolean, match?: number }} Frame  one sampled frame: pixel change since the
