@@ -15,9 +15,10 @@
  * Environment: SITE (https://...), VOICE_ID, VOICE_TICKET; RUN_URL (optional, the Actions run page);
  * VOICE_SELFTEST=1 sends nothing (the workflow's self-test).
  */
-import { createWriteStream, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { createWriteStream, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { open } from "node:fs/promises";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+import { filmSignature, samenessCheck } from "../engine/src/sameness.mjs";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { msg } from "../engine/src/messages.mjs";
@@ -179,13 +180,14 @@ export async function pictureMemory(c, o) {
  * @param {{ site: string, id: string, ticket: string, fetch?: typeof fetch }} c
  * With `loop` (out/film.quality-loop.json, engine/src/quality-loop.mjs loopRecord): its scores and fixes travel too,
  * so the next film learns what fixed what.
- * @param {{ out?: string, report?: any, genre?: string, loop?: { scores?: any, fixes?: any } | null }} o
+ * With `signature` (engine/src/sameness.mjs filmSignature): the film's opening, music, title formula, thumbnail and look.
+ * @param {{ out?: string, report?: any, genre?: string, loop?: { scores?: any, fixes?: any } | null, signature?: any }} o
  */
 export async function ledger(c, o) {
   if (o.report) {
     const critic = o.report?.critic ?? null;
     const loop = o.loop ? { ...(o.loop.scores ? { scores: o.loop.scores } : {}), ...(Array.isArray(o.loop.fixes) ? { fixes: o.loop.fixes } : {}) } : {};
-    return send(c, "/ledger", { report: { critic: critic ? { verdict: critic.verdict, measures: critic.measures } : null, durationSeconds: o.report?.durationSeconds ?? null, ...loop }, ...(o.genre ? { genre: o.genre } : {}) });
+    return send(c, "/ledger", { report: { critic: critic ? { verdict: critic.verdict, measures: critic.measures } : null, durationSeconds: o.report?.durationSeconds ?? null, ...loop, ...(o.signature ? { signature: o.signature } : {}) }, ...(o.genre ? { genre: o.genre } : {}) });
   }
   const get = c.fetch ?? fetch;
   const res = await get(endpoint(c, "/ledger"));
@@ -512,7 +514,19 @@ async function main() {
       const report = JSON.parse(readFileSync(a.report, "utf8"));
       const targets = typeof a.run === "string" && existsSync(join(a.run, "craft-targets.json")) ? JSON.parse(readFileSync(join(a.run, "craft-targets.json"), "utf8")) : null;
       const loopFile = typeof a.loop === "string" && existsSync(a.loop) ? JSON.parse(readFileSync(a.loop, "utf8")) : null;
-      const done = await ledger(c, { report, genre: targets?.genre ?? report?.critic?.craft?.genre, loop: loopFile?.record ?? null });
+      // Different every time: this film's signature against the last ten films in the ledger (never stops the film).
+      let signature = null;
+      try {
+        const dir = dirname(String(a.report));
+        const tl = readdirSync(dir).find((f) => f.endsWith(".timeline.json"));
+        const kitFile = typeof a.run === "string" && existsSync(join(a.run, "upload-kit.json")) ? join(a.run, "upload-kit.json") : null;
+        signature = filmSignature({ timeline: tl ? JSON.parse(readFileSync(join(dir, tl), "utf8")) : null, report, kit: kitFile ? JSON.parse(readFileSync(kitFile, "utf8")) : null });
+        const before = /** @type {any} */ (await (await (c.fetch ?? fetch)(endpoint(c, "/ledger"))).json().catch(() => ({})));
+        const same = samenessCheck(signature, before?.films ?? []);
+        console.log(`sameness: ${JSON.stringify(signature)}; against ${same.compared} recent film(s): ${same.closest ? `closest ${same.closest.filmId} shares ${same.closest.shared.length} of 5 (${same.closest.shared.join(", ") || "none"})` : "none to compare"}${same.repeat ? " -- a TEMPLATE REPEAT (YouTube pays nothing for mass-produced sameness)" : ""}`);
+        if (same.repeat) console.log(`::warning::This film repeats ${same.closest?.shared.join(", ")} of film ${same.closest?.filmId}: vary them in the next film.`);
+      } catch (e) { console.log(`sameness: not measured (${e instanceof Error ? e.message.slice(0, 120) : e})`); }
+      const done = await ledger(c, { report, genre: targets?.genre ?? report?.critic?.craft?.genre, loop: loopFile?.record ?? null, signature });
       if (done.note) { const m = msg(done.note.code, done.note.params ?? {}); console.log(`${m.en}\n${m.bn}`); }
     } else {
       const done = await ledger(c, { out: String(a.out) });
