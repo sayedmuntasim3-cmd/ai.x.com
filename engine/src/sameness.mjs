@@ -26,8 +26,8 @@ const clean = (s) => { const t = String(s ?? "").replace(/\s+/g, " ").trim().toL
  */
 export function filmSignature(o) {
   const video = Array.isArray(o?.timeline?.video) ? o.timeline.video : [];
-  const looks = video.filter((v) => v && (v.type === "clip" || v.type === "card")).slice(0, 3).map((v) => String(v.look ?? v.shotType ?? v.type).split(" · ")[0]);
-  const music = (o?.timeline?.music ?? []).find((m) => m && (m.track || m.id || m.file || m.url));
+  const looks = video.filter((/** @type {any} */ v) => v && (v.type === "clip" || v.type === "card")).slice(0, 3).map((/** @type {any} */ v) => String(v.look ?? v.shotType ?? v.type).split(" · ")[0]);
+  const music = (o?.timeline?.music ?? []).find((/** @type {any} */ m) => m && (m.track || m.id || m.file || m.url));
   const title = o?.kit?.titles?.[0]?.title ?? o?.kit?.titles?.[0] ?? o?.kit?.title ?? null;
   const thumb = o?.kit?.thumbnails?.[0] ?? null;
   const grade = o?.report?.grade ?? o?.report?.picture?.grade ?? null;

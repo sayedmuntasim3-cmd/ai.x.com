@@ -11,7 +11,7 @@
 /** Hosts whose pictures are stock or ours: never credited on screen. */
 const NO_CHIP = /(^|\.)(pixabay\.com|pexels\.com|workers\.dev|unsplash\.com)$/i;
 
-/** The bodies a documentary names, by the host of the picture's own page. */
+/** The bodies a documentary names, by the host of the picture's own page. @type {[RegExp, string][]} */
 const BODIES = [
   [/(^|\.)nasa\.gov$/i, "NASA"],
   [/(^|\.)usbr\.gov$/i, "U.S. Bureau of Reclamation"],
