@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "slug": "1983-newark-explosion",
+  "topic": "1983-newark-explosion",
+  "title": "1983-newark-explosion",
+  "builtAt": "2026-12-20T09:30:39.635Z",
+  "pictures": [],
+  "keyNumbers": [],
+  "timeline": [],
+  "mapPoint": {
+    "label": "1983-newark-explosion",
+    "lat": 0,
+    "lon": 0
+  },
+  "mechPreset": null,
+  "threeDPreset": null,
+  "shotScript": null,
+  "knownBad": [],
+  "knownGood": [],
+  "verified": true,
+  "matchThreshold": 0.9
+}
