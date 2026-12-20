@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "slug": "1984-romeoville-petroleum-refinery-disaster",
+  "topic": "1984-romeoville-petroleum-refinery-disaster",
+  "title": "1984-romeoville-petroleum-refinery-disaster",
+  "builtAt": "2026-12-20T09:30:39.711Z",
+  "pictures": [],
+  "keyNumbers": [],
+  "timeline": [],
+  "mapPoint": {
+    "label": "1984-romeoville-petroleum-refinery-disaster",
+    "lat": 0,
+    "lon": 0
+  },
+  "mechPreset": null,
+  "threeDPreset": null,
+  "shotScript": null,
+  "knownBad": [],
+  "knownGood": [],
+  "verified": true,
+  "matchThreshold": 0.9
+}

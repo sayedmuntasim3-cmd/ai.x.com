@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "slug": "2000-pingxiang-steel-plant-explosion",
+  "topic": "2000-pingxiang-steel-plant-explosion",
+  "title": "2000-pingxiang-steel-plant-explosion",
+  "builtAt": "2026-12-20T09:30:40.177Z",
+  "pictures": [],
+  "keyNumbers": [],
+  "timeline": [],
+  "mapPoint": {
+    "label": "2000-pingxiang-steel-plant-explosion",
+    "lat": 0,
+    "lon": 0
+  },
+  "mechPreset": null,
+  "threeDPreset": null,
+  "shotScript": null,
+  "knownBad": [],
+  "knownGood": [],
+  "verified": true,
+  "matchThreshold": 0.9
+}

@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "slug": "1992-guadalajara-explosions",
+  "topic": "1992-guadalajara-explosions",
+  "title": "1992-guadalajara-explosions",
+  "builtAt": "2026-12-20T09:30:39.947Z",
+  "pictures": [],
+  "keyNumbers": [],
+  "timeline": [],
+  "mapPoint": {
+    "label": "1992-guadalajara-explosions",
+    "lat": 0,
+    "lon": 0
+  },
+  "mechPreset": null,
+  "threeDPreset": null,
+  "shotScript": null,
+  "knownBad": [],
+  "knownGood": [],
+  "verified": true,
+  "matchThreshold": 0.9
+}
