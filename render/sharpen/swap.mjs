@@ -90,6 +90,10 @@ export async function sharpSwap(video, o) {
         if (!s?.url || o.bad.has(String(s.url))) continue;
         // A soft clip is only upgraded to a truly sharp moving spare, and only two are tried (each is a download).
         if (upgradeOnly && (s.still || tried >= 2)) continue;
+        // Distinct pictures matter as much as sharp ones (pictures score = distinct share): a soft clip is upgraded only to
+        // a picture not yet on screen; a blurred or tiny one may take a picture already shown once, never more.
+        const shown = used.get(String(s.url)) ?? 0;
+        if (shown >= (upgradeOnly ? 1 : 2)) continue;
         tried += 1;
         const sm = await measureUrl(String(s.url), s.still ? 0 : 3, Boolean(s.still));
         const good = upgradeOnly ? Boolean(sm) && sm.eff !== null && sm.eff >= UPGRADE_EFF : Boolean(sm) && spareGood({ still: Boolean(s.still), m: sm });
