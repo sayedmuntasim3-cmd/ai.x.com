@@ -100,8 +100,10 @@ export function firstSceneAfter(cuts, o = {}) {
 export async function detectSceneCuts(o) {
   const threshold = Number(o.threshold ?? 0.3);
   const span = Number(o.span ?? 0);
+  const from = Math.max(0, Number(o.from) || 0);
   const args = [
     "-hide_banner", "-nostats",
+    ...(from > 0 ? ["-ss", String(from)] : []),
     ...(span > 0 ? ["-t", String(span)] : []),
     "-i", o.file,
     "-an",
@@ -110,7 +112,7 @@ export async function detectSceneCuts(o) {
   ];
   try {
     const { stderr } = await (o.exec ?? capture)(o.ffmpeg ?? "ffmpeg", args);
-    return parseSceneCuts(stderr);
+    return from > 0 ? parseSceneCuts(stderr).map((t) => t + from) : parseSceneCuts(stderr);
   } catch {
     return [];
   }
@@ -175,7 +177,7 @@ export function pickBestWindow(o) {
  * second is taken (120 at most), every frame is scored against the sentence with the same OpenCLIP rank.py uses, black
  * windows are dropped, and the best `seconds` window is returned. A clip that cannot be read returns
  * `{ ok: false, reason }` and the caller keeps its old rule (and says so).
- * @param {{ file: string, seconds: number, sentence: string, ffmpeg?: string, python?: string, exec?: Exec, maxFrames?: number,
+ * @param {{ file: string, seconds: number, sentence: string, ffmpeg?: string, python?: string, exec?: Exec, maxFrames?: number, from?: number,
  *   score?: (files: string[], sentence: string) => Promise<number[] | null>, tmp?: string }} o
  * @returns {Promise<{ ok: true, sourceIn: number, score: number, cutAt: number | null, framesRead: number } | { ok: false, reason: string }>}
  */
@@ -186,18 +188,22 @@ export async function bestWindow(o) {
   const exec = o.exec ?? capture;
   const ffmpeg = o.ffmpeg ?? "ffmpeg";
   const maxFrames = Math.min(120, o.maxFrames ?? 120);
+  // Pictures stage 4: a part of a long archive film (engine/src/film-media.mjs filmParts) is looked for near its own frame,
+  // not in the film's first two minutes (`from`, seconds); the answer is in the film's own seconds.
+  const from = Math.max(0, Number(o.from) || 0);
   const dir = await mkdtemp(join(o.tmp ?? tmpdir(), "bestwin-"));
   try {
-    const cuts = await detectSceneCuts({ file: o.file, ffmpeg, exec, span: maxFrames });
-    await exec(ffmpeg, ["-hide_banner", "-nostats", "-i", o.file, "-an", "-vf", "fps=1,scale=384:-2", "-frames:v", String(maxFrames), "-q:v", "4", join(dir, "f%03d.jpg")]);
+    const cuts = (await detectSceneCuts({ file: o.file, ffmpeg, exec, span: maxFrames, from })).map((t) => t - from);
+    await exec(ffmpeg, ["-hide_banner", "-nostats", ...(from > 0 ? ["-ss", String(from)] : []), "-i", o.file, "-an", "-vf", "fps=1,scale=384:-2", "-frames:v", String(maxFrames), "-q:v", "4", join(dir, "f%03d.jpg")]);
     const files = (await readdir(dir)).filter((f) => f.endsWith(".jpg")).sort().map((f) => join(dir, f));
     if (!files.length) return { ok: false, reason: "no frame could be read from the clip" };
     const sims = await (o.score ?? defaultScore(o.python ?? "python3", dir, { writeFile, readFile, join, dirname, exec }))(files, o.sentence);
     if (!sims || sims.length !== files.length) return { ok: false, reason: "the frames could not be scored against the sentence" };
-    const probe = await probeClipWindow({ file: o.file, at: 0, span: Math.min(maxFrames, files.length), ffmpeg, exec }).catch(() => null);
-    const win = pickBestWindow({ sims, seconds: o.seconds, cuts, regions: probe?.regions ?? [], duration: probe?.duration ?? files.length });
+    const probe = await probeClipWindow({ file: o.file, at: from, span: Math.min(maxFrames, files.length), ffmpeg, exec }).catch(() => null);
+    const regions = (probe?.regions ?? []).map((/** @type {any} */ r) => ({ ...r, start: r.start - from, end: r.end - from }));
+    const win = pickBestWindow({ sims, seconds: o.seconds, cuts, regions, duration: probe?.duration ? probe.duration - from : files.length });
     if (!win) return { ok: false, reason: "every window of the clip holds black" };
-    return { ok: true, ...win, framesRead: files.length };
+    return { ok: true, ...win, sourceIn: Math.round((win.sourceIn + from) * 100) / 100, cutAt: win.cutAt === null ? null : win.cutAt + from, framesRead: files.length };
   } catch (error) {
     return { ok: false, reason: String(/** @type {any} */ (error)?.message ?? error).slice(0, 160) };
   } finally {

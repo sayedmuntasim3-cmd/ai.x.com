@@ -279,6 +279,8 @@ function runStderr(bin, args) {
  * @param {{ src: string, at: number, need: number, ffmpeg: string, cacheDir: string, sentence?: string, noBest?: boolean }} o
  * @returns {Promise<{ start: number, moved: boolean, clean: boolean, problem: string, probed: boolean }>}
  */
+/** An in-point at least this far in comes from a part of a long archive film (the timeline's own rule never starts past 3 s). */
+const FILM_PART_FROM = 20;
 async function blackGuardedWindow(o) {
   const key = hash({ clip: o.src, at: Math.round(o.at * 100) / 100, need: Math.round(o.need * 100) / 100, rule: 3, said: String(o.sentence ?? "").slice(0, 200) });
   const file = join(o.cacheDir, `black-${key}.json`);
@@ -289,7 +291,10 @@ async function blackGuardedWindow(o) {
   // second); the in-point the timeline wrote stays when the clip cannot be read, and the log says so.
   let at = o.at;
   if (o.sentence && !o.noBest) {
-    const best = await bestWindow({ file: o.src, seconds: o.need, sentence: o.sentence, ffmpeg: o.ffmpeg, python: process.env.ZUPONA_RANK_PYTHON || "python3" });
+    // An in-point far into a clip is a part of a long archive film the picture step chose by that part's own frame
+    // (engine/src/film-media.mjs filmParts): the best window is looked for around it, a minute at most.
+    const part = o.at >= FILM_PART_FROM;
+    const best = await bestWindow({ file: o.src, seconds: o.need, sentence: o.sentence, ffmpeg: o.ffmpeg, python: process.env.ZUPONA_RANK_PYTHON || "python3", ...(part ? { from: Math.max(0, o.at - 10), maxFrames: 60 } : {}) });
     if (best.ok) at = best.sourceIn;
     else console.log(`clip window: ${basename(o.src)} not read (${best.reason}); the old in-point stays.`);
   }

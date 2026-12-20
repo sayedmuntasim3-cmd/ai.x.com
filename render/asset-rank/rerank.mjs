@@ -28,7 +28,7 @@ import { scoreShot, summariseMatch } from "../../engine/src/match-score.mjs";
 import { SOFT_PENALTY, VISIBLE_SOFT_GAP, sharpScore, softPenalties } from "../../engine/src/sharpness.mjs";
 import { MIN_FILLED, NEAR_COPY_BITS, contentBox, logoSource } from "../picture-taste.mjs";
 import { FREE_LICENCES, REPEAT_WINDOW_SECONDS, internetArchiveProvider, mediaProviders, nasaProvider, pixabayProvider, pexelsProvider, toPick, verifyArchiveItem, wikimediaProvider } from "../../engine/src/film-media.mjs";
-import { createRateLimiter, fetchShotMedia } from "../../engine/src/documentary-media-fetch.mjs";
+import { createRateLimiter, fetchShotMedia, minWidthFor } from "../../engine/src/documentary-media-fetch.mjs";
 import { bankTrusted, otherEventOf, recordTrusted } from "../../engine/src/topic-banks.mjs";
 import { chooseByWords, judgePicture } from "../critic.mjs";
 import { filmThing as thingOfFilm, namedQueries, subjectOf } from "../../engine/src/picture-ladder.mjs";
@@ -826,7 +826,7 @@ export function refusal(c, score, world = {}) {
   // A broadcaster's footage carries the station's logo in a corner (the first two shots of film e0b87efb): never shown.
   if (logoSource(/** @type {any} */ (c))) return "broadcast logo";
   if (!c.width || !c.height) return "size unknown";
-  if (c.width < (c.mediaType === "video" ? MIN_VIDEO_WIDTH : MIN_STILL_WIDTH)) return "too small";
+  if (c.width < (c.mediaType === "video" ? minWidthFor(c, "video") : MIN_STILL_WIDTH)) return "too small";
   // A tall still (a lighthouse, a tower, a dam face: most archive photos of tall things) is shown by a slow pan down its
   // full width (render/picture-taste.mjs framePlan "pan-down"), so only a clip must be landscape (test film 5, 17 Dec:
   // 356 candidates refused as "not landscape", the film then had 0% real archive).
