@@ -21,6 +21,9 @@ const STOP = new Set(("the a an and or of in on at to for from with by as is was
 /** Stock subjects that are never the film's subject unless the sentence, a query or the topic names them. */
 const GENERIC = /\b(chairs?|furniture|tables?|sofa|couch|desks?|party|parties|costumes?|halloween|carnival|masquerade|crowds?|audience|conference|meeting|meetings|zoom|video ?call|webinar|speech|lecture|podium|office workers?|businessmen|businesswomen|handshake|laptop|smartphone|selfie|portrait|wedding|christmas|birthday|flowers?|sunsets?|sunrises?|beach|forest|waterfall|flood(?:s|ed|ing)?|sinkholes?|earthquakes?|tornado(?:es)?|hurricane|volcano|wildfire|snow|drawings? of (?:a )?(?:table|chair|house)|library table|sketch)\b/i;
 
+/** Sheets of paper that look like pictures of a place: obstruction and nautical charts, blueprints, survey plats. */
+const CHART = /\b(obstruction charts?|aeronautical charts?|nautical charts?|sectional charts?|blueprints?|schematics?|survey plats?|plats? map)\b/i;
+
 /** Places a picture's own record may name. A place the film never mentions makes the picture another place's picture. */
 const PLACES = ("columbus,cleveland,cincinnati,toledo,dayton,akron,chicago,detroit,boston,new york,brooklyn,manhattan,philadelphia,pittsburgh,baltimore,washington,atlanta,miami,orlando,tampa,houston,dallas,austin,san antonio,denver,phoenix,las vegas,los angeles,san francisco,san diego,seattle,portland,minneapolis,milwaukee,st louis,saint louis,new orleans,nashville,memphis,louisville,charlotte,raleigh,omaha,tulsa,oklahoma city,salt lake city,honolulu,anchorage,toronto,montreal,vancouver,london,paris,berlin,madrid,rome,vienna,amsterdam,brussels,helsinki,vantaa,stockholm,oslo,copenhagen,moscow,istanbul,athens,lisbon,dublin,zurich,geneva,tokyo,osaka,beijing,shanghai,hong kong,singapore,seoul,bangkok,manila,jakarta,delhi,mumbai,dhaka,karachi,dubai,cairo,lagos,nairobi,johannesburg,sydney,melbourne,auckland,mexico city,sao paulo,rio de janeiro,buenos aires,bogota,lima,santiago,havana,finland,sweden,norway,denmark,germany,france,italy,spain,portugal,england,scotland,ireland,netherlands,belgium,switzerland,austria,poland,russia,ukraine,turkey,greece,china,japan,korea,india,pakistan,bangladesh,indonesia,philippines,vietnam,thailand,australia,canada,mexico,brazil,argentina,chile,peru,egypt,nigeria,kenya,south africa,okinawa,lake tahoe,casablanca,ohio,texas,florida,california,michigan,illinois,georgia,virginia,maryland,pennsylvania,massachusetts,new jersey,new hampshire").split(",");
 
@@ -92,6 +95,9 @@ export function topicGate(c, ctx = {}) {
   const asked = norm([ctx.topic, ctx.sentence, ...(ctx.queries ?? []), ...(ctx.names ?? [])].join(" "));
   const g = GENERIC.exec(own);
   if (g && !new RegExp(`\\b${g[1].replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`, "i").test(asked)) return "generic stock";
+  // A chart or plan sheet is a picture of paper: it shows a line only when the line speaks of a chart, map, plan or drawing
+  // (the JFK film showed "Airport obstruction chart, OC 610" under construction lines).
+  if (CHART.test(own) && !/\b(charts?|maps?|plans?|drawings?|blueprints?|diagrams?|survey(?:ed|s)?|designs?|schematics?)\b/i.test(asked)) return "generic stock";
   const topicWords = gateWords(ctx.topic).map(stem);
   // Phase 2 (Dec 17): "Golden Gate Bridge, San Francisco" was refused as another place in the Golden Gate film (6618
   // refusals in run 49996811846): only the line and its searches were asked. A place the narration names anywhere is the

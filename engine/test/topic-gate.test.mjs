@@ -57,3 +57,9 @@ test("a dam, bridge or airport with a name the film never says is another place;
   assert.equal(otherStructure("Golden Gate Bridge at dusk", teton), "", "a kind the film never speaks of is not judged here");
   assert.equal(topicGate({ title: "Ishigaki airport gates area" }, { topic: "", sentence: "the airport gates", film }), "another place");
 });
+
+test("an obstruction chart or a blueprint shows a line only when the line speaks of a chart, map, plan or drawing", () => {
+  const c = { title: "Airport obstruction chart, OC 610, John F. Kennedy International Airport" };
+  assert.equal(topicGate(c, { topic: "JFK airport terminal", sentence: "Every movement of equipment must be carefully planned around flights.", queries: ["JFK airport construction"] }), "generic stock");
+  assert.equal(topicGate(c, { topic: "JFK airport terminal", sentence: "The airport's old charts show the runways.", queries: ["JFK airport chart"] }), "");
+});
