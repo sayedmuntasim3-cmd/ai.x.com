@@ -6,7 +6,7 @@ test("scenePrompt draws what the shot should show, never people or writing, and 
   const p = scenePrompt({ subject: "R2 workers on the South Fork Dam", place: "Johnstown, Pennsylvania", era: "1889", historic: true });
   assert.match(p, /^on the South Fork Dam, Johnstown, Pennsylvania, as it looked in 1889\./);
   assert.doesNotMatch(p.split(".")[0], /workers/);
-  assert.match(p, /archival photograph/);
+  assert.match(p, /photorealistic colour reconstruction/, "the owner asked for vivid present-day-looking pictures (19 Dec), not grey archive");
   assert.match(p, /No people in focus, no faces, no writing/);
   assert.match(scenePrompt({ subject: "offshore drilling rig at night" }), /realistic wide documentary photograph/);
   assert.equal(scenePrompt({ subject: "  " }), "");

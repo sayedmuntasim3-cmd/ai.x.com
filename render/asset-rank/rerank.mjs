@@ -962,6 +962,16 @@ const storyWords = (t) => String(t ?? "").toLowerCase().replace(/[^a-z ]+/g, " "
 /** A word a picture's title says that the film says more often than this is everywhere in it (the dam, the river): never out of place. */
 const STORY_EVERYWHERE = 0.2;
 export const STORY_COST = 1.5;
+/** Average chroma (rank.py colour(), 0-1) under which a picture reads as black and white. */
+export const GREY_CHROMA = 0.04;
+/**
+ * What a black-and-white picture pays at the pick (20 Dec): the owner asked for vivid, present-day-looking pictures, and the
+ * top disaster films measured on 19 Dec are 1% black-and-white archive (docs/research/YOUTUBE_VISUAL_MIX.md). A grey picture
+ * still wins when it is clearly the better match; a colour one of about the same fit goes first.
+ */
+export const GREY_COST = 0.8;
+/** @param {number[] | null | undefined} col rank.py colour(): [hue, chroma, lightness] */
+export function isGrey(col) { return Array.isArray(col) && col.length >= 2 && Number.isFinite(Number(col[1])) && Number(col[1]) < GREY_CHROMA; }
 /**
  * The words of a picture's title that the film says only far from this shot (more than `far` s) and not near it (`near` s):
  * a flood photograph on the lines about the dam's planning (selftest=teton: 47 shots "belong to another part of the story",
@@ -1503,7 +1513,7 @@ export async function rerankRun(o) {
       const tags = tagHits(c.title, s.queries ?? [s.query ?? ""]);
       const away = storyAway(String(c.title ?? ""), { start: Number(s.start) || 0, end: Number(s.end) || 0 }, spokenLines);
       const fit = fitAdjust(/** @type {any} */ (fitOf.get(s)), `${c.title ?? ""} ${(c.tags ?? []).join?.(" ") ?? ""}`);
-      const row = { c, total: (/** @type {any} */ (score)?.total ?? 0) - (away.length ? STORY_COST : 0) + TAG_BONUS * tags + fit + goodBonus(memory, c, String(s.sentence ?? s.heard ?? "")) + (s.named ? (stock ? (s.ownLine ? 0 : -STOCK_NAMED_COST) : aboutIt && !s.ownLine ? ARCHIVE_NAMED_EDGE : 0) : historic && !stock && realArchive(c) ? ARCHIVE_EDGE : 0), score: { .../** @type {any} */ (score), tags, fit, stage: fitOf.get(s)?.stage ?? null }, phash: ans.images[c.id]?.phash, col: ans.images[c.id]?.col ?? null, scale: scaleOf(sim, atOf.get(s).scale), era: /** @type {any} */ (score)?.era };
+      const row = { c, total: (/** @type {any} */ (score)?.total ?? 0) - (away.length ? STORY_COST : 0) - (isGrey(ans.images?.[c.id]?.col) ? GREY_COST : 0) + TAG_BONUS * tags + fit + goodBonus(memory, c, String(s.sentence ?? s.heard ?? "")) + (s.named ? (stock ? (s.ownLine ? 0 : -STOCK_NAMED_COST) : aboutIt && !s.ownLine ? ARCHIVE_NAMED_EDGE : 0) : historic && !stock && realArchive(c) ? ARCHIVE_EDGE : 0), score: { .../** @type {any} */ (score), tags, fit, stage: fitOf.get(s)?.stage ?? null }, phash: ans.images[c.id]?.phash, col: ans.images[c.id]?.col ?? null, scale: scaleOf(sim, atOf.get(s).scale), era: /** @type {any} */ (score)?.era };
       if (why === "off-world") { const k = /** @type {any} */ (score)?.offWhy || "?"; offWinners[k] = (offWinners[k] ?? 0) + 1; }
       if (why) { refused[why] = (refused[why] ?? 0) + 1; if ((why === "off-world" || why.startsWith("frame:")) && score) lastResort.push(row); continue; }
       ranked.push(row);
