@@ -21,6 +21,9 @@ const STOP = new Set(("the a an and or of in on at to for from with by as is was
 /** Stock subjects that are never the film's subject unless the sentence, a query or the topic names them. */
 const GENERIC = /\b(chairs?|furniture|tables?|sofa|couch|desks?|party|parties|costumes?|halloween|carnival|masquerade|crowds?|audience|conference|meeting|meetings|zoom|video ?call|webinar|speech|lecture|podium|office workers?|businessmen|businesswomen|handshake|laptop|smartphone|selfie|portrait|wedding|christmas|birthday|flowers?|sunsets?|sunrises?|beach|forest|waterfall|flood(?:s|ed|ing)?|sinkholes?|earthquakes?|tornado(?:es)?|hurricane|volcano|wildfire|snow|drawings? of (?:a )?(?:table|chair|house)|library table|sketch)\b/i;
 
+/** Sheets of paper that look like pictures of a place: obstruction and nautical charts, blueprints, survey plats. */
+const CHART = /\b(obstruction charts?|aeronautical charts?|nautical charts?|sectional charts?|blueprints?|schematics?|survey plats?|plats? map)\b/i;
+
 /** Places a picture's own record may name. A place the film never mentions makes the picture another place's picture. */
 const PLACES = ("columbus,cleveland,cincinnati,toledo,dayton,akron,chicago,detroit,boston,new york,brooklyn,manhattan,philadelphia,pittsburgh,baltimore,washington,atlanta,miami,orlando,tampa,houston,dallas,austin,san antonio,denver,phoenix,las vegas,los angeles,san francisco,san diego,seattle,portland,minneapolis,milwaukee,st louis,saint louis,new orleans,nashville,memphis,louisville,charlotte,raleigh,omaha,tulsa,oklahoma city,salt lake city,honolulu,anchorage,toronto,montreal,vancouver,london,paris,berlin,madrid,rome,vienna,amsterdam,brussels,helsinki,vantaa,stockholm,oslo,copenhagen,moscow,istanbul,athens,lisbon,dublin,zurich,geneva,tokyo,osaka,beijing,shanghai,hong kong,singapore,seoul,bangkok,manila,jakarta,delhi,mumbai,dhaka,karachi,dubai,cairo,lagos,nairobi,johannesburg,sydney,melbourne,auckland,mexico city,sao paulo,rio de janeiro,buenos aires,bogota,lima,santiago,havana,finland,sweden,norway,denmark,germany,france,italy,spain,portugal,england,scotland,ireland,netherlands,belgium,switzerland,austria,poland,russia,ukraine,turkey,greece,china,japan,korea,india,pakistan,bangladesh,indonesia,philippines,vietnam,thailand,australia,canada,mexico,brazil,argentina,chile,peru,egypt,nigeria,kenya,south africa,okinawa,lake tahoe,casablanca,ohio,texas,florida,california,michigan,illinois,georgia,virginia,maryland,pennsylvania,massachusetts,new jersey,new hampshire").split(",");
 
@@ -40,6 +43,35 @@ export function placeBound(topic) {
   if (EVENT.test(t) || NAMED_STRUCTURE.test(t) || /\b(1[6-9]|20)\d\d\b/.test(t)) return true;
   const n = ` ${t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim()} `;
   return PLACES.some((p) => n.includes(` ${p} `)) || namedPlaces(t).length > 0;
+}
+
+/** Kinds of one real built thing: a record that puts a name the film never says on one of these shows another one. */
+const KINDS = /^(airports?|terminals?|dams?|bridges?|towers?|tunnels?|canals?|stations?|stadiums?|reactors?|plants?|levees?|harbou?rs?|ports?|skyways?|walkways?|aqueducts?|pipelines?|railways?|railroads?|highways?|freeways?)$/i;
+/** Capitalised words that are part of a structure's label, not its own name ("Gate", "International", "North"). */
+const LABEL = new Set("the a an of at in on and to for from by with gate gates terminal terminals airport airports international national regional municipal county city state new old north south east west upper lower main central grand great blvd av ave avenue street st road rd area building station dam bridge tower tunnel canal plant power nuclear hydroelectric us usa u.s. american federal".split(" "));
+
+/**
+ * The film speaks of airports, dams or bridges, and this record shows one with a name the film never says: "Ishigaki airport
+ * gates area", "Terminal 3 - O'Hare International", "Hayward Air Terminal" on the owner's JFK Terminal One film (run
+ * 50541376449: relevance 45-47 %, those were its misses). Only a capitalised name next to the kind word counts (three words
+ * either side), only kinds the film itself says, and a name the film or topic says anywhere clears it ("JFK Airport").
+ * Returns the stranger's name, or "".
+ * @param {unknown} recordText the candidate's own title / caption @param {unknown} film the narration (and topic)
+ */
+export function otherStructure(recordText, film) {
+  const filmText = norm(film);
+  if (filmText.trim().length < 3) return "";
+  const tokens = String(recordText ?? "").replace(/[_]+/g, " ").split(/[\s,;:()\[\]/|-]+/).filter(Boolean);
+  for (let i = 0; i < tokens.length; i += 1) {
+    const kind = tokens[i].replace(/[^\p{L}]/gu, "");
+    if (!KINDS.test(kind) || !filmText.includes(` ${kind.toLowerCase().replace(/s$/, "")}`)) continue;
+    const near = tokens.slice(Math.max(0, i - 3), i + 4).filter((_, k, all) => all[k] !== tokens[i]);
+    const names = near.map((w) => w.replace(/[^\p{L}\p{N}'’.]/gu, "").replace(/['’]s$/i, "")).filter((w) => /^\p{Lu}/u.test(w) && w.length >= 3 && !LABEL.has(w.toLowerCase().replace(/[.']/g, "")) && !/^\d/.test(w));
+    if (!names.length) continue;
+    if (names.some((w) => filmText.includes(norm(w)))) continue;
+    return names[0];
+  }
+  return "";
 }
 
 /** @param {unknown} s */
@@ -63,6 +95,9 @@ export function topicGate(c, ctx = {}) {
   const asked = norm([ctx.topic, ctx.sentence, ...(ctx.queries ?? []), ...(ctx.names ?? [])].join(" "));
   const g = GENERIC.exec(own);
   if (g && !new RegExp(`\\b${g[1].replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`, "i").test(asked)) return "generic stock";
+  // A chart or plan sheet is a picture of paper: it shows a line only when the line speaks of a chart, map, plan or drawing
+  // (the JFK film showed "Airport obstruction chart, OC 610" under construction lines).
+  if (CHART.test(own) && !/\b(charts?|maps?|plans?|drawings?|blueprints?|diagrams?|survey(?:ed|s)?|designs?|schematics?)\b/i.test(asked)) return "generic stock";
   const topicWords = gateWords(ctx.topic).map(stem);
   // Phase 2 (Dec 17): "Golden Gate Bridge, San Francisco" was refused as another place in the Golden Gate film (6618
   // refusals in run 49996811846): only the line and its searches were asked. A place the narration names anywhere is the
@@ -72,6 +107,8 @@ export function topicGate(c, ctx = {}) {
     const key = ` ${p} `;
     if (own.includes(key) && !asked.includes(key) && !film.includes(key)) return "another place";
   }
+  // A dam, bridge or airport with a name the film never says is another one, in any film (not only place-bound topics).
+  if (ctx.film && otherStructure([c.title, c.caption].filter(Boolean).join(" "), `${ctx.film} ${ctx.topic ?? ""} ${(ctx.names ?? []).join(" ")}`)) return "another place";
   const lineWords = gateWords([ctx.sentence, ...(ctx.queries ?? []), ...(ctx.names ?? [])].join(" ")).map(stem).filter((w) => !topicWords.includes(w));
   const hasStem = (/** @type {string} */ w) => own.includes(` ${w}`) ;
   const topicHits = topicWords.filter(hasStem).length;

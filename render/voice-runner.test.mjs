@@ -6,7 +6,8 @@ import { estimateBrainBudget } from "../engine/src/brain-budget.mjs";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { deliver, send } from "./voice-runner.mjs";
+import { deliver, pictureMemory, send } from "./voice-runner.mjs";
+import { isKnownBad } from "./picture-memory.mjs";
 
 const REQ = { stage: "V4", system: [{ text: "system" }], messages: [{ role: "user", content: [{ text: "pictures for these scenes" }] }], maxTokens: 4000 };
 
@@ -226,4 +227,19 @@ test("topic search cache: read merges under this run's own entries; save keeps o
   const stale = await searchCache(c, { topic: "Hyatt", file, now });
   assert.equal(stale.fromR2, 0);
   assert.ok(existsSync(file));
+});
+
+test("a burned-in logo the master check found is remembered against its file, so the next film refuses it", async () => {
+  /** @type {any} */
+  let saved = null;
+  const f = /** @type {any} */ (async (/** @type {string} */ url, /** @type {any} */ init) => {
+    if (init?.method === "PUT") { saved = JSON.parse(init.body); return new Response("{}", { status: 200 }); }
+    return new Response("{}", { status: 404 });
+  });
+  const dir = mkdtempSync(join(tmpdir(), "memory-"));
+  const url = "https://cdn.pixabay.com/video/2023/11/21/190035-887039339_large.mp4";
+  const report = { taste: { logos: [{ id: "SC0152-2", corner: "top-right", share: 0.04, url }] } };
+  const done = await pictureMemory({ site: "https://ai.example.com", id: "x", ticket: "t", fetch: f }, { topic: "Teton Dam", save: join(dir, "none.json"), report });
+  assert.equal(done.findings, 1);
+  assert.ok(isKnownBad(saved, url));
 });

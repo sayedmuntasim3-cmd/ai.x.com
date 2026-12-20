@@ -121,3 +121,11 @@ test("end to end: the early give-up leaves the stage and the cause on the film i
   assert.equal(last.stage, "doctor");
   assert.match(last.message.en, /same way at "words"/); assert.match(last.message.en, /scenes end at 386\.69/); assert.match(last.message.bn, /ফিল্ম ডাক্তার/);
 });
+
+test("a failed re-make of a film already delivered (a draft or a released film) is not made again as a whole new film", () => {
+  // 19-20 Dec: a566fb73 and aa3a82ed each ran 3 times: draft -> the frame judge's re-make failed at the join -> a whole new run.
+  const remake = { ...failed("remade", 120), film: { bytes: 1, seconds: 1380 } };
+  const p = planDoctor([remake, failed("first", 120)], {}, T0);
+  assert.deepEqual(p.retry.map((r) => r.id), ["first"]);
+  assert.ok(p.skipped.some((s) => s.id === "remade" && /delivered film stays/.test(s.why)));
+});

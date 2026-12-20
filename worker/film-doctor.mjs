@@ -42,6 +42,11 @@ export function planDoctor(films, state, nowMs) {
     if (f.status !== "failed") { skipped.push({ id, why: f.status }); if (state[id] && ["running", "queued", "uploaded"].includes(f.status)) next[id] = state[id]; continue; } // done, draft, review, uploading: not ours; a run in flight keeps its count
     const last = f.progress?.at(-1);
     if (last?.stage === "doctor") { next[id] = { ...(state[id] ?? { attempts: DOCTOR_MAX_RETRIES }), gaveUp: true }; skipped.push({ id, why: "the doctor gave up (3 retries)" }); continue; }
+    // A film that was already delivered (a released film or a marked draft) and then failed is a failed RE-MAKE (the frame
+    // judge's revision or a swap): the delivered film is still there. Starting the whole film again only spends the free brain
+    // day and makes the same draft (a566fb73 ran 3 times and aa3a82ed 3 times on 19-20 Dec this way). The creator can still
+    // start it again by hand (POST /retry).
+    if (f.film) { skipped.push({ id, why: "a re-make failed; the delivered film stays and is not made again" }); continue; }
     const st = state[id] ?? { attempts: 0 };
     const reason = String(last?.message?.en ?? "");
     const failedAt = Date.parse(String(last?.at ?? ""));

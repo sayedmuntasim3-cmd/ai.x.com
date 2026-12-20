@@ -13,6 +13,7 @@
  */
 import { spawn } from "node:child_process";
 import { logoSource } from "../engine/src/logo-source.mjs";
+import { WINDOW_GAP, sourceWindow } from "../engine/src/footage-variety.mjs";
 
 export { logoSource };
 
@@ -21,8 +22,14 @@ export const VOID_BLACK = 18;
 export const VOID_WHITE = 245;
 /** A shot must fill at least this share of the frame with picture (the gate blocks below it). */
 export const MIN_FILLED = 0.85;
-/** Two shots whose perceptual hashes are this close (of 64 bits) show the same picture. */
-export const SAME_PICTURE_BITS = 10;
+/**
+ * Two shots of DIFFERENT files whose perceptual hashes (of the master's middle frame) are this close show the same picture.
+ * Measured on selftest=teton (run 50536700611, 441 pairs at the old 10 bits): pairs of one and the same file sat at 0-5 bits
+ * in 53 of 70 cases, while pairs of different files piled up at 6-10 bits (333 of 371: water, mud and sky clips with the
+ * same layout). Those were "repeats" only to a 9x8 hash, and the auto-fix re-picked the later shot of each. The same file
+ * twice is a repeat whatever the bits (its address says so).
+ */
+export const SAME_PICTURE_BITS = 6;
 /** The cut chooser refuses a picture this close to one it already used (looser than the gate: it must also catch crops). */
 export const NEAR_COPY_BITS = 14;
 
@@ -255,26 +262,52 @@ export function hamming(a, b) {
 /**
  * Pictures that appear twice: every pair of items whose hashes are within `bits`. An item with a `held` flag (a shot that
  * deliberately holds the nearest strong pick) and one with no hash are not compared.
- * @template {{ id: string, hash?: string | null, held?: boolean }} T
+ * @template {{ id: string, hash?: string | null, held?: boolean, url?: string | null, window?: number[] | null }} T
  * @param {T[]} items in film order @param {number} [bits]
  * @returns {{ a: string, b: string, bits: number, consecutive: boolean }[]}
  */
 export function repeatedPictures(items, bits = SAME_PICTURE_BITS) {
-  /** @type {{ a: string, b: string, bits: number, consecutive: boolean }[]} */
+  /** @type {{ a: string, b: string, bits: number, consecutive: boolean, sameFile?: boolean }[]} */
   const out = [];
   for (let i = 0; i < items.length; i += 1) {
     const a = items[i];
-    if (!a.hash || a.held) continue;
+    if (a.held || (!a.hash && !fileOf(a.url))) continue;
     for (let j = i + 1; j < items.length; j += 1) {
       const b = items[j];
-      if (!b.hash || b.held) continue;
+      if (b.held || (!b.hash && !fileOf(b.url))) continue;
       // The beats of one shot ("SC0002-1", "SC0002-1.2", "SC0002-1.3": pacing.mjs and film-faults.mjs split a long shot
       // into camera moves on the same take) are one picture on screen, not a repeat (test film 10, 18 Dec).
       if (String(a.id).replace(/\.\d+$/, "") === String(b.id).replace(/\.\d+$/, "")) continue;
-      const d = hamming(a.hash, b.hash);
-      if (d <= bits) out.push({ a: a.id, b: b.id, bits: d, consecutive: j === i + 1 });
+      const d = a.hash && b.hash ? hamming(a.hash, b.hash) : 64;
+      // The same file is the same picture, unless both are separate windows of one long clip (other footage to a viewer).
+      const sameFile = Boolean(fileOf(a.url)) && fileOf(a.url) === fileOf(b.url) && (!a.window || !b.window || !(a.window[1] + WINDOW_GAP <= b.window[0] || b.window[1] + WINDOW_GAP <= a.window[0]));
+      if (!sameFile && fileOf(a.url) && fileOf(a.url) === fileOf(b.url)) continue;
+      if (sameFile || d <= bits) out.push({ a: a.id, b: b.id, bits: d, consecutive: j === i + 1, ...(sameFile ? { sameFile } : {}) });
     }
   }
+  return out;
+}
+
+/** A picture's file, without the query a source adds (utm tags, tickets), lower case; "" when there is none. @param {unknown} url */
+export function fileOf(url) {
+  const u = String(url ?? "").trim();
+  if (!/^https?:\/\//i.test(u)) return "";
+  return u.replace(/[?#].*$/, "").toLowerCase();
+}
+
+/**
+ * The corners where the film draws its OWN text over a clip (render/render-film.mjs): the lower-third `title` and the source
+ * `chip` sit bottom-left (x = 6 % of the width, 85-90 % down), a chapter's number and title top-left, a time jump's year
+ * top-right, and a designed lower-third moment bottom-left. A still box of white text there is our own overlay, not a TV logo:
+ * selftest=teton (run 50536700611) called 20 of its 27 "logos" bottom-left, on a film with 140 lower-thirds.
+ * @param {any} v the shot @returns {Set<string>}
+ */
+export function ownOverlayCorners(v) {
+  const out = new Set();
+  if (String(v?.title ?? "").trim() || String(v?.chip ?? "").trim()) out.add("bottom-left");
+  if (v?.moment && !v.moment.failed && /lower|place|date|name/i.test(`${v.moment.template ?? ""} ${v.moment.kind ?? ""}`)) out.add("bottom-left");
+  if (v?.chapterTitle || (v?.moment && !v.moment.failed && /chapter/i.test(String(v.moment.template ?? "")))) out.add("top-left");
+  if (v?.dateStamp) out.add("top-right");
   return out;
 }
 
@@ -282,12 +315,13 @@ export function repeatedPictures(items, bits = SAME_PICTURE_BITS) {
  * A burned-in corner logo across the frames of one clip: a corner patch whose strong edges stay put in every frame while
  * the rest of the picture moves. A still picture (nothing moves) never counts: a logo is only told from the picture by the picture moving.
  * @param {{ gray: Uint8Array, w: number, h: number }[]} frames at least 3, spread over the clip
- * @param {{ corner?: number, edge?: number, share?: number, motion?: number, still?: number }} [o]
+ * @param {{ corner?: number, edge?: number, share?: number, motion?: number, still?: number, skip?: Set<string> }} [o] skip: corners the film covers with its own text
  * @returns {{ found: boolean, corner: string, share: number, motion: number }}
  */
 export function cornerLogo(frames, o = {}) {
   const none = { found: false, corner: "", share: 0, motion: 0 };
   if (frames.length < 3) return none;
+  const skip = o.skip ?? new Set();
   const { w, h } = frames[0];
   const pw = Math.max(4, Math.round(w * (o.corner ?? 0.24))), ph = Math.max(4, Math.round(h * (o.corner ?? 0.24)));
   const edge = o.edge ?? 36;
@@ -299,6 +333,8 @@ export function cornerLogo(frames, o = {}) {
   if (motion < (o.motion ?? 6)) return { ...none, motion: Math.round(motion * 10) / 10 };
   let best = { corner: "", share: 0 };
   for (const [name, cx, cy] of corners) {
+    // The film's own lower-third, chip, chapter title or year sits in this corner of this shot: not a logo of the picture.
+    if (skip.has(name)) continue;
     // A tripod shot (rocks, a shore, a building that stand still while the sea or sky moves) leaves most of a corner still:
     // that is the scene, not a logo. A logo is a small still mark with the picture moving around it (test film 5, 17 Dec:
     // six Pixabay lighthouse clips were called "TV logos" by the still shore in their lower corners).
@@ -394,7 +430,7 @@ export function tasteOfFrames(video, count, frame, fps) {
   const logos = [];
   /** @type {{ id: string, at: number, text?: string }[]} */
   const cards = [];
-  /** @type {{ id: string, hash: string | null, held: boolean }[]} */
+  /** @type {{ id: string, hash: string | null, held: boolean, url: string | null, window: number[] | null }[]} */
   const hashes = [];
   let measured = 0;
   for (const v of video) {
@@ -419,10 +455,10 @@ export function tasteOfFrames(video, count, frame, fps) {
     let sum = 0, sq = 0;
     for (let i = 0; i < f.gray.length; i += 1) { sum += f.gray[i]; sq += f.gray[i] * f.gray[i]; }
     const mean = sum / f.gray.length, sd = Math.sqrt(Math.max(0, sq / f.gray.length - mean * mean));
-    hashes.push({ id, hash: sd >= 14 ? dHash(f.gray, f.w, f.h) : null, held: Boolean(v.held || v.reused) });
+    hashes.push({ id, hash: sd >= 14 ? dHash(f.gray, f.w, f.h) : null, held: Boolean(v.held || v.reused), url: v.url ?? null, window: sourceWindow(v) });
     if (!v.still && idx.length >= 3) {
       const picks = [idx[0], idx[Math.floor(idx.length / 2)], idx[idx.length - 1]].map(frame);
-      const logo = cornerLogo(picks);
+      const logo = cornerLogo(picks, { skip: ownOverlayCorners(v) });
       if (logo.found) logos.push({ id, corner: logo.corner, share: logo.share, url: v.url ?? null });
     }
   }
