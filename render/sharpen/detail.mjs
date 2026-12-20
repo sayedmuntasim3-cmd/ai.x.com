@@ -21,7 +21,7 @@ export const BLURRY = 1080;
 export const TINY_ENLARGE = 3;
 
 /** Mean squared gradient of one gray plane (w x h) inside a buffer, borders excluded. Pure. @param {Uint8Array} buf @param {number} off @param {number} w @param {number} h */
-export function edgeEnergy(buf, off, w, h) {
+export function gradientPower(buf, off, w, h) {
   let sum = 0;
   for (let y = 1; y < h - 1; y += 1) {
     const r = off + y * w;
@@ -40,11 +40,11 @@ export function edgeEnergy(buf, off, w, h) {
  */
 export function effFromStack(buf, w = FRAME.width, h = FRAME.height) {
   const plane = w * h;
-  const e0 = edgeEnergy(buf, 0, w, h);
+  const e0 = gradientPower(buf, 0, w, h);
   if (e0 < 1) return { eff: null, energy: e0 };
   let best = 1;
   for (let i = 1; i < STEPS.length && (i + 1) * plane <= buf.length; i += 1) {
-    if (edgeEnergy(buf, i * plane, w, h) / e0 >= TAU) best = STEPS[i];
+    if (gradientPower(buf, i * plane, w, h) / e0 >= TAU) best = STEPS[i];
     else break;
   }
   return { eff: Math.round(w * best), energy: Math.round(e0 * 10) / 10 };
