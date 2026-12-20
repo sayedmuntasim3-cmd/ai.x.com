@@ -527,7 +527,13 @@ export function scenePrompt(o = {}) {
 
 /** The question the eyes answer before a drawing is used. @param {string} line @param {string} subject */
 export function drawingQuestion(line, subject) {
-  return `This picture was drawn for a documentary over the narration: "${String(line).slice(0, 300)}". It should show: ${String(subject).slice(0, 120)}. Does it show that, realistically, with no garbled writing, no distorted faces or bodies and no obvious drawing errors? Answer Yes or No first, then at most six words saying what it shows.`;
+  // A labelled reconstruction cannot be the one real place, so the eyes judge its KIND, not its identity (20 Dec, full Teton film
+  // on main: the eyes refused 61 of 85 drawings with "it does not show the Teton Dam design", "a generic dam").
+  const words = String(subject ?? "").replace(/^R\d\s*/, "").split(/\s+/).filter(Boolean);
+  const KINDS = /^(?:dam|dams|bridge|tunnel|tower|river|canyon|reservoir|building|hotel|mine|platform|rig|ship|plant|walkway|levee|spillway|lake|valley|town|city|flood|canal|pipeline|station|stadium|skyscraper|highway|railway|train)$/i;
+  const kind = words.filter((w) => !/^[\p{Lu}\d]/u.test(w) || KINDS.test(w)).join(" ").toLowerCase().trim().slice(0, 120);
+  const name = String(subject ?? "").replace(/^R\d\s*/, "").trim().slice(0, 120);
+  return `This picture is a labelled reconstruction drawn for a documentary over the narration: "${String(line).slice(0, 300)}". It need not be the exact real place or object. It should show ${kind ? `a ${kind}` : "the scene the narration describes"}${name && name.toLowerCase() !== kind ? ` (standing for ${name})` : ""}. Does it show that kind of scene, realistically, fitting the narration, with no garbled writing, no distorted faces or bodies and no obvious drawing errors? Answer Yes or No first, then at most six words saying what it shows.`;
 }
 
 /**
