@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "slug": "1975-banqiao-dam-failure",
+  "topic": "1975-banqiao-dam-failure",
+  "title": "1975-banqiao-dam-failure",
+  "builtAt": "2026-12-20T09:30:39.482Z",
+  "pictures": [],
+  "keyNumbers": [],
+  "timeline": [],
+  "mapPoint": {
+    "label": "1975-banqiao-dam-failure",
+    "lat": 0,
+    "lon": 0
+  },
+  "mechPreset": null,
+  "threeDPreset": null,
+  "shotScript": null,
+  "knownBad": [],
+  "knownGood": [],
+  "verified": true,
+  "matchThreshold": 0.9
+}
