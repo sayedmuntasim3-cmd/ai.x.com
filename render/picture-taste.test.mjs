@@ -142,6 +142,8 @@ test("the same file twice is a repeat whatever its hash; two different files are
   const flip = (/** @type {string} */ h, /** @type {number} */ n) => (BigInt(`0x${h}`) ^ ((1n << BigInt(n)) - 1n)).toString(16).padStart(16, "0");
   assert.equal(repeatedPictures([{ id: "a", hash: h1, url: "https://x/1.mp4" }, { id: "b", hash: flip(h1, 8), url: "https://x/2.mp4" }]).length, 0);
   assert.equal(repeatedPictures([{ id: "a", hash: h1, url: "https://x/1.jpg" }, { id: "b", hash: flip(h1, SAME_PICTURE_BITS), url: "https://y/1.jpg" }]).length, 1, "a regraded copy from another source still counts");
+  assert.equal(repeatedPictures([{ id: "SC0001-1", hash: h1, url, window: [0, 4] }, { id: "SC0040-1", hash: h1, url, window: [12, 16] }]).length, 0, "two separate windows of one long clip are other footage");
+  assert.equal(repeatedPictures([{ id: "SC0001-1", hash: h1, url, window: [0, 4] }, { id: "SC0040-1", hash: h2, url, window: [5, 9] }]).length, 1, "a window 1 s on is the same take");
   assert.equal(fileOf("https://A.org/x.JPG?utm=1#f"), "https://a.org/x.jpg");
   assert.equal(fileOf(null), "");
 });

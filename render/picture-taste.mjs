@@ -13,6 +13,7 @@
  */
 import { spawn } from "node:child_process";
 import { logoSource } from "../engine/src/logo-source.mjs";
+import { WINDOW_GAP, sourceWindow } from "../engine/src/footage-variety.mjs";
 
 export { logoSource };
 
@@ -261,7 +262,7 @@ export function hamming(a, b) {
 /**
  * Pictures that appear twice: every pair of items whose hashes are within `bits`. An item with a `held` flag (a shot that
  * deliberately holds the nearest strong pick) and one with no hash are not compared.
- * @template {{ id: string, hash?: string | null, held?: boolean, url?: string | null }} T
+ * @template {{ id: string, hash?: string | null, held?: boolean, url?: string | null, window?: number[] | null }} T
  * @param {T[]} items in film order @param {number} [bits]
  * @returns {{ a: string, b: string, bits: number, consecutive: boolean }[]}
  */
@@ -278,7 +279,9 @@ export function repeatedPictures(items, bits = SAME_PICTURE_BITS) {
       // into camera moves on the same take) are one picture on screen, not a repeat (test film 10, 18 Dec).
       if (String(a.id).replace(/\.\d+$/, "") === String(b.id).replace(/\.\d+$/, "")) continue;
       const d = a.hash && b.hash ? hamming(a.hash, b.hash) : 64;
-      const sameFile = Boolean(fileOf(a.url)) && fileOf(a.url) === fileOf(b.url);
+      // The same file is the same picture, unless both are separate windows of one long clip (other footage to a viewer).
+      const sameFile = Boolean(fileOf(a.url)) && fileOf(a.url) === fileOf(b.url) && (!a.window || !b.window || !(a.window[1] + WINDOW_GAP <= b.window[0] || b.window[1] + WINDOW_GAP <= a.window[0]));
+      if (!sameFile && fileOf(a.url) && fileOf(a.url) === fileOf(b.url)) continue;
       if (sameFile || d <= bits) out.push({ a: a.id, b: b.id, bits: d, consecutive: j === i + 1, ...(sameFile ? { sameFile } : {}) });
     }
   }
@@ -427,7 +430,7 @@ export function tasteOfFrames(video, count, frame, fps) {
   const logos = [];
   /** @type {{ id: string, at: number, text?: string }[]} */
   const cards = [];
-  /** @type {{ id: string, hash: string | null, held: boolean, url: string | null }[]} */
+  /** @type {{ id: string, hash: string | null, held: boolean, url: string | null, window: number[] | null }[]} */
   const hashes = [];
   let measured = 0;
   for (const v of video) {
@@ -452,7 +455,7 @@ export function tasteOfFrames(video, count, frame, fps) {
     let sum = 0, sq = 0;
     for (let i = 0; i < f.gray.length; i += 1) { sum += f.gray[i]; sq += f.gray[i] * f.gray[i]; }
     const mean = sum / f.gray.length, sd = Math.sqrt(Math.max(0, sq / f.gray.length - mean * mean));
-    hashes.push({ id, hash: sd >= 14 ? dHash(f.gray, f.w, f.h) : null, held: Boolean(v.held || v.reused), url: v.url ?? null });
+    hashes.push({ id, hash: sd >= 14 ? dHash(f.gray, f.w, f.h) : null, held: Boolean(v.held || v.reused), url: v.url ?? null, window: sourceWindow(v) });
     if (!v.still && idx.length >= 3) {
       const picks = [idx[0], idx[Math.floor(idx.length / 2)], idx[idx.length - 1]].map(frame);
       const logo = cornerLogo(picks, { skip: ownOverlayCorners(v) });
