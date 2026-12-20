@@ -98,6 +98,25 @@ def is_video(s):
     return not s.get("still") and url.endswith(VIDEO_EXT)
 
 
+SR_MODEL = None
+SR_SOFT = 1200
+
+
+def after_sr(p, m):
+    """What the render shows for a still it upscales (render/sharpen: detail under SR_SOFT px)."""
+    if not SR_MODEL or m["eff"] is None or m["eff"] >= SR_SOFT:
+        return m
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "sharpen"))
+    import upscale  # noqa: E402
+    out = p + ".sr.png"
+    if not os.path.exists(out):
+        rep = upscale.sharpen_to(SR_MODEL, p, out, 2400, 1350)
+        if not rep.get("done"):
+            return m
+    m2 = measure_image(Image.open(out))
+    return {**m, "eff_raw": m["eff"], "eff": m2["eff"], "upscaled": True}
+
+
 def one(args):
     s, cache = args
     url = str(s.get("url"))
@@ -105,7 +124,10 @@ def one(args):
     at = float(s.get("in", s.get("seek", 3)) or 3) + max(0.0, (float(s["end"]) - float(s["start"])) / 2)
     base = {"id": s["id"], "url": url, "video": video, "secs": round(float(s["end"]) - float(s["start"]), 2)}
     try:
-        m = measure_image(Image.open(fetch(url, cache, video, round(at, 2))))
+        p = fetch(url, cache, video, round(at, 2))
+        m = measure_image(Image.open(p))
+        if not video:
+            m = after_sr(p, m)
         return {**base, **m, "class": klass(m["eff"])}
     except Exception as e:  # unreadable source: reported, never guessed
         return {**base, "error": str(e)[:160], "class": "unread"}
@@ -123,7 +145,7 @@ def summary(res):
     t = defaultdict(float)
     for r in pics:
         t[r["class"]] += r["secs"]
-    lines = [f"Sharpness audit: {len(res)} picture shots, {by.get('unread', 0)} unread."]
+    lines = [f"Sharpness audit: {len(res)} picture shots, {by.get('unread', 0)} unread, {sum(1 for r in res if r.get('upscaled'))} measured after the upscaler."]
     for k in ("sharp", "soft", "blurry", "flat"):
         lines.append(f"  {k:7s} {by.get(k, 0):4d} shots  {100 * t[k] / secs:5.1f}% of picture time")
     enl = [r for r in pics if r.get("enlarge", 1) > 1.34]
@@ -188,6 +210,7 @@ def main():
     ap.add_argument("--calibrate")
     ap.add_argument("--file")
     ap.add_argument("--log", help="a join job's log: read the shots from it")
+    ap.add_argument("--sr", help="the upscaler's ONNX model: measure soft stills as the render shows them after it")
     a = ap.parse_args()
     if a.calibrate:
         return calibrate(a.calibrate)
@@ -196,6 +219,8 @@ def main():
         print(json.dumps({**m, "class": klass(m["eff"])}))
         return
     os.makedirs(a.cache, exist_ok=True)
+    global SR_MODEL
+    SR_MODEL = a.sr
     shots = shots_from_log(a.log) if a.log else json.load(open(a.shots))
     shots = [s for s in shots if s.get("type") != "card" and str(s.get("url", "")).startswith("http")]
     with ThreadPoolExecutor(a.workers) as ex:
