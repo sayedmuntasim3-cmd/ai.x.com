@@ -658,6 +658,23 @@ export async function applyHookFloor(t, o, log) {
 }
 
 /**
+ * Cold open on the disaster itself (engine/src/cold-open.mjs, winning edge 5): the first picture shot shows the film's own real
+ * footage of the failure, just before the later shot's window. Runs after the hook floor; NO_COLD_OPEN=1 turns it off.
+ * @param {any} t the timeline @param {any} o the render options @param {(line: string) => void} log
+ */
+export async function applyColdOpen(t, o, log) {
+  if (o.coldOpen === false || process.env.NO_COLD_OPEN) return;
+  try {
+    const { coldOpen } = await import("../engine/src/cold-open.mjs");
+    const narration = (/** @type {number} */ a, /** @type {number} */ b) => (t.captions ?? []).filter((/** @type {any} */ c) => c.start < b && c.end > a).map((/** @type {any} */ c) => c.text).join(" ");
+    const r = coldOpen(t.video, { narrationAt: narration });
+    if (!r.change) { log(`cold open: not used (${r.why})`); return; }
+    t.video.splice(0, t.video.length, ...r.video);
+    log(`cold open: ${r.change.id} now shows the real footage of the disaster from ${r.change.climax} (at ${Math.round(r.change.at)} s), from ${r.change.sourceIn} s into the clip`);
+  } catch (error) { log(`cold open skipped: ${error instanceof Error ? error.message.slice(0, 160) : error}`); }
+}
+
+/**
  * W13 visual editor on a timeline: no full page of text on screen (crop to the figure or the narrated line, highlighted), a returning
  * big photo in a new framing. Run on the one canonical plan (guardTimeline), so the parts, the join and the critic all see the same crops.
  * @param {Timeline} t @param {any} o render options @param {{ fetchClip: (url: string) => Promise<string>, ffmpeg: string, ffprobe: string, log: (l: string) => void, warnings: string[], stats: any }} ctx
@@ -815,6 +832,7 @@ export async function guardTimeline(t, o) {
   // The visual editor (W13, #362) on the one plan: documents cropped to the figure or the spoken line with a paper frame and a highlight; repeats reframed.
   await applyVisualEdit(t, o, { fetchClip: dlPre, ffmpeg, ffprobe: o.ffprobe ?? "ffprobe", log, warnings: /** @type {any} */ (t).notes ?? [], stats: sum });
   await applyHookFloor(t, o, log);
+  await applyColdOpen(t, o, log);
   // A card of words sits on a blurred picture (the one beside it, else an unused bank picture), never on plain black.
   { const bk = backdropCards(t.video, { pool: [...(o.bank ?? []).filter((/** @type {any} */ e) => e?.url && e.origin !== "owner-library"), ...(o.bankAi ?? [])] }); log(`Card backdrops: ${bk.backed.length} of ${bk.plain} words-cards now sit on a blurred picture (${bk.bare} still on black).`); /** @type {any} */ (sum).cardBackdrops = { backed: bk.backed.length, plain: bk.plain, bare: bk.bare }; }
   await applyLoopReminders(t, o, log);
@@ -893,7 +911,7 @@ export async function renderFilm(o) {
   }
   const fetchClip = o.fetchClip ?? ((url) => downloadClip(url, dirs.clips));
   // W13 visual editor (now run once on the plan, applyVisualEdit; a render without a plan or a guard still runs it here).
-  if (!o.canonical && !(o.guard && !o.joinParts)) { await applyVisualEdit(t, o, { fetchClip, ffmpeg, ffprobe, log, warnings, stats }); await applyHookFloor(t, o, log); await applyLoopReminders(t, o, log); applyLandNumbers(t, log); }
+  if (!o.canonical && !(o.guard && !o.joinParts)) { await applyVisualEdit(t, o, { fetchClip, ffmpeg, ffprobe, log, warnings, stats }); await applyHookFloor(t, o, log); await applyColdOpen(t, o, log); await applyLoopReminders(t, o, log); applyLandNumbers(t, log); }
   const limit = o.concurrency ?? Math.max(1, cpus().length - 1);
   // Quality-led encoding with a ceiling: about 6 Mbit/s at 1080p30 (scaled by frame size and rate),
   // so a 45-minute film stays near 2 GB at worst and far below it for calm footage.
