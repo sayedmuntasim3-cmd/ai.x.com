@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -95,6 +95,25 @@ test("the re-make join keeps every frame: parts cut off a keyframe, the changed 
   assert.ok(red[0] > 200 && red[1] < 80, "the changed part shows the new picture");
   assert.ok(!(pixel(0.2)[0] > 200 && pixel(0.2)[1] < 80) && !(pixel(1.7)[0] > 200 && pixel(1.7)[1] < 80), "the untouched parts keep the old picture");
   assert.throws(() => joinRemake({ old: join(dir, "old.mp4"), partsDir: join(dir, "nothing"), pack, changed: [2], out: join(dir, "x.mp4") }), /was not rendered/);
+});
+
+test("the re-make join works with the relative paths the workflow passes (--parts parts --out out/film.mp4)", { skip: !HAS_FFMPEG }, () => {
+  const dir = mkdtempSync(join(tmpdir(), "join-rel-"));
+  const ff = (/** @type {string[]} */ args) => { const r = spawnSync("ffmpeg", ["-v", "error", "-y", ...args], { encoding: "utf8", cwd: dir }); assert.equal(r.status, 0, r.stderr); };
+  ff(["-f", "lavfi", "-i", "testsrc=s=160x90:r=30:d=2", "-f", "lavfi", "-i", "sine=d=2", "-c:v", "libx264", "-g", "25", "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest", "old.mp4"]);
+  mkdirSync(join(dir, "parts")); mkdirSync(join(dir, "out"));
+  ff(["-f", "lavfi", "-i", "color=c=red:s=160x90:r=30:d=0.6667", "-frames:v", "20", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-r", "30", "-video_track_timescale", "90000", join("parts", "part-2.mp4")]);
+  const pack = { fps: 30, parts: [{ index: 1, start: 0, end: 20 / 30 }, { index: 2, start: 20 / 30, end: 40 / 30 }, { index: 3, start: 40 / 30, end: 2 }] };
+  const here = process.cwd();
+  process.chdir(dir);
+  try {
+    // Runs 50516415983 and 50550968379: "Impossible to open 'out/film.mp4.segments/parts/part-1.mp4'".
+    const done = joinRemake({ old: "old.mp4", partsDir: "parts", pack, changed: [2], out: join("out", "film.mp4") });
+    assert.deepEqual([done.rendered, done.reused], [1, 2]);
+    assert.ok(existsSync(join(dir, "out", "film.mp4")));
+  } finally {
+    process.chdir(here);
+  }
 });
 
 test("the pack records the teaser the words were timed with, so a re-make lays the same one", () => {

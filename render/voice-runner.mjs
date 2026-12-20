@@ -148,6 +148,9 @@ export async function pictureMemory(c, o) {
     const results = [...(o.report?.agents?.results ?? []), { findings: o.report?.critic?.findings ?? [] }];
     for (const f of findingsToPictures(media, results)) { remember(mine, { url: f.url, topic, beat: f.beat, finding: f.finding }); findings += 1; }
   }
+  // A burned-in logo the master check found (render/picture-taste.mjs; our own lower-thirds and chapter titles are no longer
+  // read as one) is remembered against its file, so the next film on this topic refuses it before a download.
+  for (const l of o.report?.taste?.logos ?? []) if (l?.url) { remember(mine, { url: String(l.url), topic, beat: String(l.id ?? ""), finding: `logo: a burned-in mark in the ${l.corner ?? "corner"}` }); findings += 1; }
   // T7 + F3: every fault the film teaches is written, not only two — black stretches and a clip that carried the film,
   // a picture the critic called weak or off-topic, a text card where the plan wanted a picture, and a sound score under 6.
   if (o.timeline?.video) {

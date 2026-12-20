@@ -19,7 +19,7 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { STANDARD } from "./critic.mjs";
-import { sameLookRuns } from "../engine/src/footage-variety.mjs";
+import { footageReturns, sameLookRuns } from "../engine/src/footage-variety.mjs";
 import { partRange } from "./render-film.mjs";
 
 /** Rounds of re-picking before a film is handed over as a draft. */
@@ -117,8 +117,9 @@ export function failingShots(report) {
   for (const list of uses.values()) {
     const sorted = [...list].sort((a, b) => Number(a.start) - Number(b.start));
     for (const s of sorted.slice(STANDARD.repeatLimit)) add(s.id, "critic.repeats");
-    for (let i = 1; i < sorted.length; i += 1) if (Number(sorted[i].start) - Number(sorted[i - 1].start) < STANDARD.repeatWindow) add(sorted[i].id, "critic.repeatWindow");
   }
+  // The same footage back inside the window (another window of a long clip is other footage; beats are one take).
+  for (const id of footageReturns(shots, STANDARD.repeatWindow).shots) add(id, "critic.repeatWindow");
   // One look in a row: the shots past the run limit are the ones a different picture can break. The look is the one the
   // critic measured on screen (the report's own `look`, render/render-film.mjs, W8); an older report without it keeps the
   // plan's shot type, and a shot with neither breaks the run.
