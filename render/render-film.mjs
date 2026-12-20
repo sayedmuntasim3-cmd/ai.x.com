@@ -70,7 +70,7 @@ import { holdingCurve, holdingVerdict, renderedAttention, timelineHoldEvents } f
 import { wholeCardText, shortenCards, backdropCards } from "../engine/src/card-text.mjs";
 import { capCardWords, breakCardRuns, holdPlainCards } from "./card-laws.mjs";
 import { splitLongShots, beatSplit, holdPictureOverCards, SPLIT_OVER } from "../engine/src/split-shots.mjs";
-import { bestWindow, matteCrop, probeClipWindow, safeClipWindow } from "./clip-probe.mjs";
+import { archiveFilmFix, bestWindow, probeClipWindow, safeClipWindow } from "./clip-probe.mjs";
 import { clipsLine, footageUse, shotLook } from "../engine/src/footage-variety.mjs";
 import { darkStill, isToned, slateShare, tooDark } from "../engine/src/clip-black.mjs";
 
@@ -1164,8 +1164,8 @@ export async function renderFilm(o) {
         input = [...(win.start ? ["-ss", String(win.start)] : []), "-stream_loop", "-1", "-i", src];
         // Slow motion written in the script stretches the clip before it is framed.
         if (v.speed && v.speed < 1) chain.push(`setpts=PTS/${v.speed}`);
-        // Pictures stage 4: a real archive film's own black matte is cut away before the frame is filled (render/clip-probe.mjs matteCrop).
-        if (ARCHIVE_FILM.test(String(v.url))) { const cut = await matteCrop({ file: src, at: win.start ?? 0, ffmpeg }); if (cut) { chain.push(cut); warnings.push(`${v.id}: the archive film's own black border was cut away (${cut}).`); } }
+        // A real archive film's own black matte is cut away and a faded colour stock's cast taken back (render/clip-probe.mjs archiveFilmFix).
+        if (ARCHIVE_FILM.test(String(v.url))) { const fix = await archiveFilmFix({ file: src, at: win.start ?? 0, ffmpeg }); if (fix.length) { chain.push(...fix); warnings.push(`${v.id}: the archive film was cleaned (${fix.map((f) => f.split("=")[0]).join(", ")}).`); } }
         chain.push(frame);
         if (v.motion === "push") chain.push(`zoompan=z='1+0.06*on/${v.frames}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=${t.width}x${t.height}:fps=${t.fps}`);
         // A calm modern shot keeps the breath of a handheld camera (BIG-11 Part 2); a written move keeps its own.

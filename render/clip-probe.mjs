@@ -255,3 +255,40 @@ export async function matteCrop(o) {
     return "";
   }
 }
+
+/** An old colour film's fade: the window's mean chroma (Cb, Cr) this far from neutral 128 is a cast, not the scene. */
+export const FADE = Object.freeze({ cast: 8, keep: 0.8 });
+/** Median of signalstats UAVG / VAVG lines. Pure. @param {string} stdout */
+export function chromaMeans(stdout) {
+  const med = (/** @type {number[]} */ xs) => { const s = [...xs].sort((a, b) => a - b); return s.length ? s[Math.floor(s.length / 2)] : null; };
+  const u = [...String(stdout ?? "").matchAll(/lavfi\.signalstats\.UAVG=([\d.]+)/g)].map((m) => Number(m[1]));
+  const v = [...String(stdout ?? "").matchAll(/lavfi\.signalstats\.VAVG=([\d.]+)/g)].map((m) => Number(m[1]));
+  const mu = med(u), mv = med(v);
+  return mu === null || mv === null ? null : { u: mu, v: mv };
+}
+/**
+ * Pictures stage 4: what a real archive film needs before it is framed, from ONE short read of the shot's window: its own black matte
+ * cut away (cropdetect) and a faded colour film's cast taken back toward neutral (test run 50656075581: 9 shots "warmer/redder than the
+ * rest"). The cast fix shifts the window's mean chroma by FADE.keep of its distance from 128 (lutyuv: every ffmpeg has it). A probe
+ * that fails returns no filter. @param {{ file: string, at: number, ffmpeg?: string, exec?: Exec }} o @returns {Promise<string[]>}
+ */
+export async function archiveFilmFix(o) {
+  try {
+    const { stdout, stderr } = await (o.exec ?? capture)(o.ffmpeg ?? "ffmpeg", ["-hide_banner", "-nostats", ...(o.at > 0 ? ["-ss", String(o.at)] : []), "-t", String(MATTE.seconds), "-i", o.file, "-an", "-vf", "cropdetect=limit=24:round=2:reset=0,signalstats,metadata=print:file=-", "-f", "null", "-"]);
+    const out = [];
+    const box = parseCropdetect(stderr);
+    const size = /Stream #.*Video:.*?\b(\d{2,5})x(\d{2,5})\b/.exec(String(stderr));
+    if (box && size) {
+      const share = (box.w * box.h) / (Number(size[1]) * Number(size[2]));
+      if (share < MATTE.under && share > MATTE.over && box.w / box.h > 1) out.push(`crop=${box.w}:${box.h}:${box.x}:${box.y}`);
+    }
+    const c = chromaMeans(stdout);
+    if (c && Math.abs(c.u - 128) + Math.abs(c.v - 128) > FADE.cast) {
+      const du = Math.round((c.u - 128) * FADE.keep * 10) / 10, dv = Math.round((c.v - 128) * FADE.keep * 10) / 10;
+      out.push(`lutyuv=u='clip(val-(${du}),16,240)':v='clip(val-(${dv}),16,240)'`);
+    }
+    return out;
+  } catch {
+    return [];
+  }
+}
