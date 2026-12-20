@@ -74,7 +74,8 @@ export function creditText(pick) {
 
 /**
  * Put each borrowed picture's credit on screen once: on the first showing of it whose shot has no lower-third title and no
- * chip of its own. Beats of one shot ("SC0004-1.2") never repeat their first beat's chip. Returns a new video list.
+ * chip of its own: a later beat of the same shot ("SC0004-1.2", no lower-third) takes the chip when the first beat carried a
+ * title (selftest=teton run 50648837399: 41 of 116 pictures were never credited that way). Returns a new video list.
  * @param {any[]} video timeline shots, each a clip may carry `credit` (creditText of its pick)
  * @returns {{ video: any[], credited: number, waiting: number }}
  */
@@ -87,7 +88,6 @@ export function placeCredits(video) {
     if (v?.type !== "clip" || !credit) continue;
     const key = String(v.sourcePageUrl || v.url || "").replace(/[?#].*$/, "");
     if (!key || done.has(key)) continue;
-    if (/\.\d+$/.test(String(v.id ?? ""))) continue; // a later beat of one shot: its first beat had the chance
     if (String(v.title ?? "").trim() || String(v.chip ?? "").trim()) continue; // a lower-third owns that corner; credit on the next showing
     v.chip = credit;
     done.add(key);

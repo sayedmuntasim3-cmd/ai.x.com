@@ -25,7 +25,7 @@ test("each picture is credited once, on its first showing with a free corner", (
     { id: "SC0010-1", type: "card", text: "x" },
   ];
   const r = placeCredits(video);
-  assert.deepEqual(r.video.map((v) => v.chip ?? ""), ["", "", "NASA", "", ""]);
+  assert.deepEqual(r.video.map((v) => v.chip ?? ""), ["", "NASA", "", "", ""], "the next beat, free of the title, carries it");
   assert.equal(r.credited, 1);
   assert.equal(r.waiting, 0);
   assert.equal(video[2].chip, undefined, "the input is not changed");
