@@ -121,7 +121,19 @@ if (process.argv.includes("--shapes")) {
       console.log(`NASA collection.json ${id}: ${Array.isArray(col) ? col.map((u) => String(u).split("/").pop()).join(", ") : "unreadable"}`);
     }
   } catch (e) { console.log(`NASA shapes: ${e.message}`); }
-  const key = process.env.DVIDS_API_KEY;
+  // An Internet Archive film's own frames: the derivative thumbnails the archive cuts along the film (names and sizes).
+  try {
+    const a = await fetch(`https://archive.org/advancedsearch.php?${new URLSearchParams({ q: "Teton Dam AND mediatype:(movies)", "fl[]": "identifier", rows: "3", output: "json" })}`).then((x) => x.json());
+    for (const d of (a?.response?.docs ?? []).slice(0, 2)) {
+      const m = await fetch(`https://archive.org/metadata/${encodeURIComponent(d.identifier)}`).then((x) => x.json());
+      const files = m?.files ?? [];
+      const thumbs = files.filter((f) => /thumbnail/i.test(String(f.format)));
+      const mp4 = files.filter((f) => /\.mp4$/i.test(String(f.name)));
+      console.log(`IA ${d.identifier}: ${thumbs.length} thumbnails, e.g. ${thumbs.slice(0, 4).map((f) => `${f.name} ${f.width ?? "?"}x${f.height ?? "?"}`).join(" | ")} ... ${thumbs.slice(-2).map((f) => f.name).join(" | ")}; mp4: ${mp4.map((f) => `${f.name} ${f.width}x${f.height} ${Math.round(Number(f.size) / 1e6)} MB ${f.length}s fmt=${f.format}`).join(" | ")}`);
+    }
+  } catch (e) { console.log(`IA thumbs: ${e.message}`); }
+  const key = String(process.env.DVIDS_API_KEY ?? "").trim();
+  console.log(`DVIDS key shape: length ${key.length}, ${/^key-[a-z0-9]+$/i.test(key) ? "key-xxxx form" : /^[A-Za-z0-9]+$/.test(key) ? "letters and digits only" : "other characters inside"}`);
   if (key) {
     try {
       const raw = await fetch(`https://api.dvidshub.net/search?${new URLSearchParams({ q: "dam", "type[]": "video", max_results: "5", api_key: key })}`).then((x) => x.text());
