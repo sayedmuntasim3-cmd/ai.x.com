@@ -72,7 +72,9 @@ export const sharpenStats = { checked: 0, upscaled: 0, sharpEnough: 0, failed: 0
  * @returns {Promise<string>}
  */
 export async function sharpenStill(src, o) {
-  if (String(process.env.ZUPONA_SHARPEN ?? "on").toLowerCase() === "off") return src;
+  // Off when asked, and inside the test runner unless a test turns it on (tests never download the weights).
+  const flag = String(process.env.ZUPONA_SHARPEN ?? (process.env.NODE_TEST_CONTEXT ? "off" : "on")).toLowerCase();
+  if (flag === "off") return src;
   if (sharpenStats.upscaled + sharpenStats.failed >= MAX_PER_RENDER) return src;
   const model = await sharpenModel(o);
   if (!model) return src;
