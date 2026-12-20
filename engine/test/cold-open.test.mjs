@@ -31,4 +31,15 @@ test("cold open: a card opening is left to the hook; the first picture shot with
   assert.equal(r.video[0].type, "card");
   assert.equal(r.change?.id, "P");
   assert.equal(r.video[1].sourceIn, 23);
+  const early = coldOpen([shot("Q", 0, 4, { brief: "a crew" }), shot("C", 400, 405, { brief: "the dam failed", url: "https://archive.org/download/x/x.mp4", sourcePageUrl: "https://archive.org/details/x", sourceIn: 10 })]);
+  assert.equal(early.video[0].sourceIn, 10, "3 s in would sit in the film's opening titles: the climax window itself");
+});
+
+test("teaser line: the voice cold open picks the collapse, not the contract's number (Teton run 50656075581)", async () => {
+  const { pickTeaser } = await import("../src/teaser-voice.mjs");
+  const lines = ["The story starts with a river and a promise.", "In December of nineteen seventy-one, a construction contract worth about thirty-nine million dollars was awarded.", "Engineers worked on the canyon walls for years.", "At eleven fifty-five in the morning, the crest of the dam sagged and collapsed into the hole.", "The water moved down the valley.", "Months later the inquiry began its work.", "Its report was long.", "The end came slowly."];
+  let t = 0; const words = [];
+  for (let k = 0; k < 40; k += 1) for (const w of "Filler words fill the first minute of the film here.".split(" ")) { words.push({ text: w, start: t, end: t + 0.36 }); t += 0.4; }
+  for (const line of [...lines, ...Array(40).fill("Closing words fill the last part of the film now.")]) for (const w of line.split(" ")) { words.push({ text: w, start: t, end: t + 0.36 }); t += 0.4 + (/[.]$/.test(w) ? 0.3 : 0); }
+  assert.match(pickTeaser(words)?.text ?? "", /collapsed/);
 });

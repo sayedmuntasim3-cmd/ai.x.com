@@ -7,7 +7,7 @@
  */
 import { ARCHIVE_HOSTS } from "./frame-judge.mjs";
 
-export const COLD_OPEN = Object.freeze({ withinSeconds: 8, minClimaxAt: 60, leadSeconds: 3 });
+export const COLD_OPEN = Object.freeze({ withinSeconds: 8, minClimaxAt: 60, leadSeconds: 3, minLeadIn: 20 });
 
 /** Words that say the disaster happens now (not its causes or the inquiry). */
 export const CLIMAX = /\b(collaps\w*|burst\w*|breach\w*|broke|gave way|failed|failure|explo\w*|crash\w*|flood\w*|wall of water|torrent\w*|swept|sank|sinking|engulf\w*|destroy\w*|tore|fell|crumbl\w*|wash\w* away)\b/gi;
@@ -37,7 +37,10 @@ export function coldOpen(video, o = {}) {
   CLIMAX.lastIndex = 0;
   const c = climaxes[0].v;
   const need = Number(opener.end) - Number(opener.start);
-  const sourceIn = Math.max(0, Math.round((Number(c.sourceIn ?? 0) - need - COLD_OPEN.leadSeconds) * 100) / 100);
+  // Just before the climax shot's own window; when that would fall into the clip's opening (an archive film's title cards, run
+  // 50656075581: "from 0 s into the clip"), the climax window itself: the same footage, ten minutes apart, as a flash-forward.
+  const before = Math.round((Number(c.sourceIn ?? 0) - need - COLD_OPEN.leadSeconds) * 100) / 100;
+  const sourceIn = before >= COLD_OPEN.minLeadIn ? before : Math.max(0, Number(c.sourceIn ?? 0));
   const from = opener.url ?? null;
   for (const k of ["still", "move", "focus", "frame", "highlight", "shotType", "relevance", "held"]) delete opener[k];
   Object.assign(opener, { url: c.url, sourcePageUrl: c.sourcePageUrl, licence: c.licence, sourceTitle: c.sourceTitle ?? "", sourceIn, motion: "none", coldOpen: true });
