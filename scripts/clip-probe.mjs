@@ -90,6 +90,24 @@ for (const [id, s] of Object.entries(per)) {
 const out = arg("--json", "");
 if (out) await writeFile(out, JSON.stringify({ lines: lines.length, lineHas, per }, null, 2));
 
+// The film's own named subjects (the shots that name the event search the archives first): what each source holds, widest
+// first, and what today's width floor drops. Titles only, so a person can judge whether the event's own footage exists.
+const NAMED = String(arg("--named", "Teton Dam;Teton Dam failure;Teton Dam collapse 1976;Teton River flood;Rexburg flood;Bureau of Reclamation dam;earth fill dam construction;dam spillway;reservoir filling;dam failure flood;Grand Coulee Dam;Hoover Dam construction")).split(";").filter(Boolean);
+if (process.argv.includes("--named-report")) {
+  console.log(`\nNamed subjects (video):`);
+  for (const q of NAMED) {
+    for (const p of providers) {
+      let items = [];
+      try { items = await withTimeout(p.search(q, "video", AbortSignal.timeout(25_000)), 30_000); } catch (e) { console.log(`  ${q} | ${p.id}: failed ${e.message}`); continue; }
+      items = items.filter((it) => it.mediaType === "video");
+      const ok = items.filter((it) => classifyLicense(it).allowed);
+      const w = (it) => Number(it.width) || 0;
+      const keepNow = ok.filter((it) => w(it) >= MIN_VIDEO_WIDTH).length, keep640 = ok.filter((it) => w(it) >= 640).length, noW = ok.filter((it) => !w(it)).length;
+      console.log(`  ${q} | ${p.id}: ${items.length} clips, free ${ok.length}, kept today ${keepNow}, at 640 px ${keep640}, no width ${noW}${p.id === "pixabay" || p.id === "pexels" ? "" : `: ${ok.slice(0, 4).map((it) => `"${String(it.title).slice(0, 55)}" ${w(it)}x${it.height ?? "?"}${it.durationSeconds ? ` ${Math.round(it.durationSeconds)}s` : ""}`).join("; ")}`}`);
+    }
+  }
+}
+
 // Shapes the code has not read yet (printed once, never a key): NASA's per-video metadata.json and a DVIDS video asset.
 if (process.argv.includes("--shapes")) {
   try {
@@ -106,7 +124,9 @@ if (process.argv.includes("--shapes")) {
   const key = process.env.DVIDS_API_KEY;
   if (key) {
     try {
-      const s = await fetch(`https://api.dvidshub.net/search?${new URLSearchParams({ q: "dam flood", "type[]": "video", max_results: "5", api_key: key })}`).then((x) => x.json());
+      const raw = await fetch(`https://api.dvidshub.net/search?${new URLSearchParams({ q: "dam", "type[]": "video", max_results: "5", api_key: key })}`).then((x) => x.text());
+      let s = {}; try { s = JSON.parse(raw); } catch { /* printed below */ }
+      if (!(s.results ?? []).length) console.log(`DVIDS raw answer (no results): ${raw.replace(new RegExp(key, "g"), "KEY").slice(0, 400)}`);
       const hit = (s.results ?? [])[0];
       console.log(`DVIDS search: ${(s.results ?? []).length} results; first keys: ${hit ? Object.keys(hit).join(",") : "-"}; first: ${hit ? JSON.stringify({ id: hit.id, type: hit.type, width: hit.width, height: hit.height, duration: hit.duration, thumbnail: typeof hit.thumbnail }) : "-"}`);
       if (hit) {

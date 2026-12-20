@@ -30,4 +30,4 @@ jobs:
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
           DVIDS_API_KEY: ${{ secrets.DVIDS_API_KEY }}
-        run: node scripts/clip-probe.mjs --script docs/voices/v2/12-teton-dam-v2.txt --every "${{ inputs.every || '4' }}" --shapes --extra "${{ inputs.extra || '' }}"
+        run: node scripts/clip-probe.mjs --script docs/voices/v2/12-teton-dam-v2.txt --every "${{ inputs.every || '40' }}" --named-report --shapes --extra "${{ inputs.extra || '' }}"
