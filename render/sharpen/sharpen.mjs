@@ -21,6 +21,8 @@ export const WEIGHTS_URL = "https://github.com/xinntao/Real-ESRGAN/releases/down
 export const WEIGHTS_SHA256 = "8dc7edb9ac80ccdc30c3a5dca6616509367f05fbc184ad95b731f05bece96292";
 /** How many stills one render process may upscale (each takes ~5-20 s on a 4-core runner). */
 export const MAX_PER_RENDER = Number(process.env.ZUPONA_SHARPEN_MAX ?? 60);
+/** Seconds one render process may spend upscaling (a part has ~25 shots; Teton part 1 spent 715 s on 18 stills before the SOFT_EFF rule). */
+export const MAX_SECONDS = Number(process.env.ZUPONA_SHARPEN_SECONDS ?? 420);
 const TIMEOUT_MS = 150_000;
 
 /** @param {string} cmd @param {string[]} args @param {number} timeout @returns {Promise<string>} */
@@ -75,7 +77,7 @@ export async function sharpenStill(src, o) {
   // Off when asked, and inside the test runner unless a test turns it on (tests never download the weights).
   const flag = String(process.env.ZUPONA_SHARPEN ?? (process.env.NODE_TEST_CONTEXT ? "off" : "on")).toLowerCase();
   if (flag === "off") return src;
-  if (sharpenStats.upscaled + sharpenStats.failed >= MAX_PER_RENDER) return src;
+  if (sharpenStats.upscaled + sharpenStats.failed >= MAX_PER_RENDER || sharpenStats.seconds >= MAX_SECONDS) return src;
   const model = await sharpenModel(o);
   if (!model) return src;
   let key;

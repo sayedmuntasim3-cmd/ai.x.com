@@ -25,6 +25,7 @@ FEAT = 64
 CONVS = 32
 TILE = 192          # input tile (px); the network's receptive field is ~35 px, so PAD of 16 hides the seams
 PAD = 16
+SOFT_EFF = 1200      # px of real detail across 1920 under which a still is upscaled
 MAX_INPUT = 900_000  # px fed to the network at most (~10-20 s on a 4-core runner)
 W, H = 1920, 1080
 STEPS = (1.0, 0.9, 0.8, 0.75, 0.7, 0.65, 0.6, 0.55, 0.5, 0.45, 0.4, 0.35, 0.3, 0.25, 0.2)
@@ -199,9 +200,10 @@ def sharpen_to(model, src, dst, need_w, need_h):
     # 1920 frame is a 900 px picture. (eff is read on the 1920 frame, where the picture is enlarged by s0.)
     s0 = max(W / w, H / h)
     held_w = w if eff is None else min(w, round(w * eff * s0 / W))
-    shows = need_w * (held_w / w) / max(enlarge, 1e-6)  # px of real detail across the plate
     rep = {"w": w, "h": h, "enlarge": round(enlarge, 3), "eff": eff, "held": held_w, "done": False}
-    if shows >= need_w / 1.2:
+    # Only a picture a viewer sees as soft on a 1080p screen is worth the time: under SOFT_EFF px of real detail across
+    # the 1920 frame. A 1344 px picture gains ~100 px for ~40 s (Teton run 50648141946, part 1); a 864 px one gains ~400.
+    if eff is None or eff >= SOFT_EFF:
         rep["why"] = "sharp enough"
         return rep
     base = img.convert("RGB")
