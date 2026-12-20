@@ -42,6 +42,35 @@ export function placeBound(topic) {
   return PLACES.some((p) => n.includes(` ${p} `)) || namedPlaces(t).length > 0;
 }
 
+/** Kinds of one real built thing: a record that puts a name the film never says on one of these shows another one. */
+const KINDS = /^(airports?|terminals?|dams?|bridges?|towers?|tunnels?|canals?|stations?|stadiums?|reactors?|plants?|levees?|harbou?rs?|ports?|skyways?|walkways?|aqueducts?|pipelines?|railways?|railroads?|highways?|freeways?)$/i;
+/** Capitalised words that are part of a structure's label, not its own name ("Gate", "International", "North"). */
+const LABEL = new Set("the a an of at in on and to for from by with gate gates terminal terminals airport airports international national regional municipal county city state new old north south east west upper lower main central grand great blvd av ave avenue street st road rd area building station dam bridge tower tunnel canal plant power nuclear hydroelectric us usa u.s. american federal".split(" "));
+
+/**
+ * The film speaks of airports, dams or bridges, and this record shows one with a name the film never says: "Ishigaki airport
+ * gates area", "Terminal 3 - O'Hare International", "Hayward Air Terminal" on the owner's JFK Terminal One film (run
+ * 50541376449: relevance 45-47 %, those were its misses). Only a capitalised name next to the kind word counts (three words
+ * either side), only kinds the film itself says, and a name the film or topic says anywhere clears it ("JFK Airport").
+ * Returns the stranger's name, or "".
+ * @param {unknown} recordText the candidate's own title / caption @param {unknown} film the narration (and topic)
+ */
+export function otherStructure(recordText, film) {
+  const filmText = norm(film);
+  if (filmText.trim().length < 3) return "";
+  const tokens = String(recordText ?? "").replace(/[_]+/g, " ").split(/[\s,;:()\[\]/|-]+/).filter(Boolean);
+  for (let i = 0; i < tokens.length; i += 1) {
+    const kind = tokens[i].replace(/[^\p{L}]/gu, "");
+    if (!KINDS.test(kind) || !filmText.includes(` ${kind.toLowerCase().replace(/s$/, "")}`)) continue;
+    const near = tokens.slice(Math.max(0, i - 3), i + 4).filter((_, k, all) => all[k] !== tokens[i]);
+    const names = near.map((w) => w.replace(/[^\p{L}\p{N}'’.]/gu, "").replace(/['’]s$/i, "")).filter((w) => /^\p{Lu}/u.test(w) && w.length >= 3 && !LABEL.has(w.toLowerCase().replace(/[.']/g, "")) && !/^\d/.test(w));
+    if (!names.length) continue;
+    if (names.some((w) => filmText.includes(norm(w)))) continue;
+    return names[0];
+  }
+  return "";
+}
+
 /** @param {unknown} s */
 const norm = (s) => ` ${String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").replace(/\s+/g, " ").trim()} `;
 
@@ -72,6 +101,8 @@ export function topicGate(c, ctx = {}) {
     const key = ` ${p} `;
     if (own.includes(key) && !asked.includes(key) && !film.includes(key)) return "another place";
   }
+  // A dam, bridge or airport with a name the film never says is another one, in any film (not only place-bound topics).
+  if (ctx.film && otherStructure([c.title, c.caption].filter(Boolean).join(" "), `${ctx.film} ${ctx.topic ?? ""} ${(ctx.names ?? []).join(" ")}`)) return "another place";
   const lineWords = gateWords([ctx.sentence, ...(ctx.queries ?? []), ...(ctx.names ?? [])].join(" ")).map(stem).filter((w) => !topicWords.includes(w));
   const hasStem = (/** @type {string} */ w) => own.includes(` ${w}`) ;
   const topicHits = topicWords.filter(hasStem).length;
