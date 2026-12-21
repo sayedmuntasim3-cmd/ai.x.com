@@ -427,6 +427,16 @@ jobs:
             export HF_HOME="$HOME/.cache/zupona/hf" ZUPONA_RANK_CACHE="$HOME/.cache/zupona/asset-rank"
             node render/own-place.mjs --pictures run/own --run run --python python 2>&1 | tee -a voice-film.log || echo "::warning::The creator's own files could not be placed; the searched pictures are used."
           fi
+      - name: Proof on screen (the official report's page, the stated line lit)
+        timeout-minutes: 15
+        if: inputs.kind == 'narration'
+        continue-on-error: true
+        run: |
+          # Winning edge 1: a hard fact the narrator states is shown on the page of the public-domain report that says it
+          # (U.S. Government documents on the Internet Archive, matched by the archive's own OCR; render/proof-pages.mjs).
+          # The pages join the own-media placement, so every render part draws them. Never stops the film.
+          mkdir -p run/own
+          node render/proof-pages.mjs --run run --pictures run/own ${TOPIC:+--topic "$TOPIC"} 2>&1 | tee -a voice-film.log || true
       - name: Quran pictures (adab guard; no living beings, no AI pictures)
         timeout-minutes: 30
         if: inputs.kind == 'quran'
