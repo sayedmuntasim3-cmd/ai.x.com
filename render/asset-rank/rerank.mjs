@@ -1922,17 +1922,20 @@ export async function rerankRun(o) {
       log(`Held-ladder (b): ${s.id} uses an unused topic-bank picture ${bankUnused.id}.`);
       continue;
     }
-    // (b2) A3: any on-topic picture the WHOLE film found (every candidate that passed the gates in any shot), unused first,
-    // never on screen within 60 s; a text card is the last resort, not the first.
+    // (b2) A3: any on-topic picture the WHOLE film found (every candidate that passed the gates in any shot, not only each
+    // shot's top six: selftest=teton run 50648837399 filled 190 shots from 101 pictures, 89 of them a second or third use),
+    // unused first, never back inside the repeat window, and never a copy of a picture on screen under another id (its
+    // perceptual hash); a text card is the last resort, not the first.
     const filmPool = [];
     const seenPool = new Set();
-    for (const q of plan) for (const x of q.ranked.slice(0, 6)) {
+    for (const q of plan) for (const x of q.ranked) {
       const id = String(x.c.id);
       if (seenPool.has(id)) continue;
       seenPool.add(id);
-      filmPool.push({ id, c: x.c, title: x.c.title, caption: x.c.caption, mediaType: x.c.mediaType, trusted: bankTrusted(x.c, filmTopic) || recordTrusted(x.c, filmTopic), total: x.total });
+      filmPool.push({ id, c: x.c, title: x.c.title, caption: x.c.caption, mediaType: x.c.mediaType, trusted: bankTrusted(x.c, filmTopic) || recordTrusted(x.c, filmTopic), total: x.total, phash: x.phash ?? null });
     }
-    const poolHit = fillFromPool({ sentence: `${s.sentence ?? ""} ${s.heard ?? ""}`, queries: s.queries ?? [], start: s.start }, filmPool, { usedAt: heldAt, windowSeconds: 60, limit: REPEAT_RULE.limit });
+    const usedHashes = plan.flatMap((q, j) => { const x = /** @type {any} */ (chosen[j]); return x?.c?.id && x.phash ? [{ id: String(x.c.id), phash: String(x.phash), at: Number(q.s.start) }] : []; });
+    const poolHit = fillFromPool({ sentence: `${s.sentence ?? ""} ${s.heard ?? ""}`, queries: s.queries ?? [], start: s.start }, filmPool, { usedAt: heldAt, windowSeconds: REPEAT_RULE.windowSeconds, limit: REPEAT_RULE.limit, usedHashes, sameBits: DUPLICATE_BITS });
     if (poolHit) {
       const hit = filmPool.find((f) => f.id === poolHit.id);
       const pc = /** @type {any} */ (hit?.c);
@@ -1940,7 +1943,7 @@ export async function rerankRun(o) {
       delete pPick.rights; delete pPick.mediaType; delete pPick.layer;
       s.pick = pPick;
       s.status = "found"; s.review = "film-pool"; s.held = false;
-      chosen[i] = { c: pc, total: 0, score: {}, phash: null, col: null, scale: null, sequence: null };
+      chosen[i] = { c: pc, total: 0, score: {}, phash: hit?.phash ?? null, col: null, scale: null, sequence: null };
       usedIds.add(poolHit.id);
       noteUse(poolHit.id, s.start);
       log(`Held-ladder (b2): ${s.id} takes the on-topic picture ${poolHit.id} the film found elsewhere.`);

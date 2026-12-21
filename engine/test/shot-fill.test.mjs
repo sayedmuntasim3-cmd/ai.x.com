@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { fillFromPool } from "../src/shot-fill.mjs";
+import { fillFromPool, hammingHex } from "../src/shot-fill.mjs";
 
 const pool = [
   { id: "a", title: "Hyatt Regency walkway collapse aftermath, Kansas City, 1981" },
@@ -17,4 +17,13 @@ test("a picture shown within 60 s is skipped; an unused one beats a reused one",
 test("no picture left means null (the card is then the last resort)", () => {
   const usedAt = new Map(pool.map((p) => [p.id, [25]]));
   assert.equal(fillFromPool({ sentence: "x", start: 30 }, pool, { usedAt }), null);
+});
+
+test("fillFromPool: the same photo under another id counts as used (its perceptual hash)", () => {
+  const pool = [{ id: "copy", title: "Teton dam breach", phash: "ffff0000ffff0000" }, { id: "other", title: "Teton dam breach crowd", phash: "0f0f0f0f0f0f0f0f" }];
+  const usedHashes = [{ id: "first", phash: "ffff0000ffff0001", at: 100 }];
+  assert.equal(hammingHex("ffff0000ffff0000", "ffff0000ffff0001"), 1);
+  assert.equal(fillFromPool({ sentence: "The dam breached.", start: 400 }, pool, { usedAt: new Map(), usedHashes, windowSeconds: 600 })?.id, "other", "the copy is on screen 300 s before: inside the window");
+  assert.equal(fillFromPool({ sentence: "The dam breached.", start: 400 }, [pool[0]], { usedAt: new Map(), usedHashes, windowSeconds: 600 }), null);
+  assert.equal(hammingHex("ab", "abc"), Infinity);
 });
