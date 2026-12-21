@@ -1855,7 +1855,9 @@ export async function rerankRun(o) {
   // The other candidates, kept (render/autofix.mjs): a film blocked on a shot's own picture is re-picked from
   // these in the same rank order, without searching again and without a lower relevance floor.
   // Shots the first pass left empty take their own best picture again, inside the repeat rule, before the held ladder.
-  { const before = chosen.filter(Boolean).length; chosen = secondChoice(plan, chosen, { floorSeconds: REPEAT_RULE.floorSeconds, limit: REPEAT_RULE.limit }); const added = chosen.filter(Boolean).length - before; if (added) log(`Second choice: ${added} shot(s) whose candidates were all on screen elsewhere take their own best picture again (not within ${REPEAT_RULE.floorSeconds} s, at most ${REPEAT_RULE.limit} uses).`); }
+  // Shots the first pass left empty no longer take their own best picture again here: the held ladder below offers an
+  // unused picture from the whole film first (b2), and only then their own best again, outside the repeat window (b3).
+  // selftest=teton runs 50668438381-50670119660: 59-87 second choices a film, each one a repeat the critic blocks.
   const candidateShots = plan.map((p) => ({
     id: p.s.id,
     ranked: p.ranked.slice(0, 8).map((x) => {
@@ -1961,6 +1963,23 @@ export async function rerankRun(o) {
       usedIds.add(poolHit.id);
       noteUse(poolHit.id, s.start);
       log(`Held-ladder (b2): ${s.id} takes the on-topic picture ${poolHit.id} the film found elsewhere.`);
+      continue;
+    }
+    // (b3) its own best picture again (an earlier "second choice"), never back inside the repeat window, at most
+    // REPEAT_RULE.limit uses: a repeat, but of a picture that fits this line, before any older or held pick.
+    const again = [...plan[i].ranked].sort((a, b) => b.total - a.total).find((x) => {
+      const uses = heldAt.get(String(x.c.id)) ?? [];
+      return uses.length < REPEAT_RULE.limit && !uses.some((t) => Math.abs(t - s.start) < REPEAT_RULE.windowSeconds);
+    });
+    if (again) {
+      const ac = /** @type {any} */ (again.c);
+      const aPick = ac.licence ? { ...ac, kind: ac.mediaType } : toPick(ac);
+      delete aPick.rights; delete aPick.mediaType; delete aPick.layer;
+      s.pick = aPick;
+      s.status = "found"; s.review = "second-choice"; s.held = false;
+      chosen[i] = again;
+      noteUse(String(ac.id), s.start);
+      log(`Held-ladder (b3): ${s.id} takes its own best picture ${ac.id} again (outside the repeat window).`);
       continue;
     }
     // (c): the pre-eyes pick, if it names the event or place.
