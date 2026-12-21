@@ -77,7 +77,7 @@ export function creditText(pick) {
  * chip of its own: a later beat of the same shot ("SC0004-1.2", no lower-third) takes the chip when the first beat carried a
  * title (selftest=teton run 50648837399: 41 of 116 pictures were never credited that way). Returns a new video list.
  * @param {any[]} video timeline shots, each a clip may carry `credit` (creditText of its pick)
- * @returns {{ video: any[], credited: number, waiting: number }}
+ * @returns {{ video: any[], credited: number, top: number, waiting: number }}
  */
 export function placeCredits(video) {
   const done = new Set();
@@ -93,6 +93,18 @@ export function placeCredits(video) {
     done.add(key);
     credited += 1;
   }
+  // Every showing carried a lower-third title (selftest=teton run 50668438381: 82 of 164 pictures): the credit goes top
+  // left on the first showing instead (`creditTop`), unless a chapter opener holds that corner.
+  let top = 0;
+  for (const v of out) {
+    const credit = String(v?.credit ?? "");
+    if (v?.type !== "clip" || !credit || v.chapterTitle) continue;
+    const key = String(v.sourcePageUrl || v.url || "").replace(/[?#].*$/, "");
+    if (!key || done.has(key)) continue;
+    v.creditTop = credit;
+    done.add(key);
+    top += 1;
+  }
   const wanted = new Set(out.filter((v) => v?.type === "clip" && v.credit).map((v) => String(v.sourcePageUrl || v.url || "").replace(/[?#].*$/, "")));
-  return { video: out, credited, waiting: [...wanted].filter((k) => !done.has(k)).length };
+  return { video: out, credited: credited + top, top, waiting: [...wanted].filter((k) => !done.has(k)).length };
 }
