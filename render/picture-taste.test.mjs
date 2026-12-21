@@ -337,3 +337,20 @@ test("W3 r2: three real full-frame dark archive photographs of the Teton film (r
     assert.ok(b.w * b.h >= 0.85, `frame ${t} s fills ${Math.round(b.w * b.h * 100)}%`);
   }
 });
+
+test("repeatedPictures: records decide between different files (run 50668837745)", async () => {
+  const { OTHER_RECORD_BITS } = await import("./picture-taste.mjs");
+  const h = "0f0f0f0f0f0f0f0f";
+  const five = (BigInt("0x" + h) ^ 0b11111n).toString(16).padStart(16, "0");
+  assert.equal(hamming(h, five), 5);
+  const jackson = { id: "SC0022-2", hash: h, url: "https://u/Jackson_Lake_Dam.jpg", keys: ["page:commons.wikimedia.org/wiki/file:jackson_lake_dam_(32178840236).jpg", "num:32178840236"] };
+  const gateways = { id: "SC0060-1", hash: five, url: "https://u/Snake_River_Gateways.jpg", keys: ["page:commons.wikimedia.org/wiki/file:snake_river_gateways,_jackson_lake_dam_-_1_(53503523204).jpg", "num:53503523204"] };
+  assert.equal(repeatedPictures([jackson, gateways]).length, 0, `two named photos ${OTHER_RECORD_BITS}+ bits apart are two pictures`);
+  const commons = { id: "SC0015-1", hash: h, url: "https://u/2176.jpg", keys: ["num:7006616533"] };
+  const bank = { id: "SC0047-3", hash: (BigInt("0x" + h) ^ 0xffffn).toString(16).padStart(16, "0"), url: "https://w/banks/teton-dam/files/d087.jpg", keys: ["num:7006616533"] };
+  const r = repeatedPictures([commons, bank]);
+  assert.equal(r.length, 1, "one record, two files: a repeat however far its frames are");
+  assert.equal(r[0].sameRecord, true);
+  const unknown = { id: "SC0099-1", hash: five, url: "https://p/clip.mp4" };
+  assert.equal(repeatedPictures([jackson, unknown]).length, 1, "a picture with no record keeps the 6-bit rule");
+});
