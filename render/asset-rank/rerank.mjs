@@ -928,7 +928,7 @@ export function sameMosaic(a, b) {
  * @returns {({ c: C, total: number, phash?: string, sequence?: { colour: number, scale: number, era: number, total: number, colourDistance: number | null, at: string } } | null)[]}
  */
 export function chooseSequence(shots, windowSeconds = Infinity) {
-  /** @type {{ id: string, at: number, phash?: string, title?: string }[]} */
+  /** @type {{ id: string, at: number, phash?: string, title?: string, c?: any }[]} */
   const used = [];
   /** @type {{ col?: number[] | null, scale?: string } | null} */
   let prev = null;
@@ -939,7 +939,9 @@ export function chooseSequence(shots, windowSeconds = Infinity) {
     let pick = null;
     let best = -Infinity;
     let note = { colour: 0, scale: 0, era: 0 };
+    const borrowedFull = used.filter((u) => isBorrowed(u.c)).length >= BORROWED.max;
     for (const x of s.ranked) {
+      if (borrowedFull && isBorrowed(x.c)) continue;
       if (near.some((u) => u.id === x.c.id || (u.phash && x.phash && hamming(u.phash, x.phash) <= Math.max(DUPLICATE_BITS, NEAR_COPY_BITS)) || sameMosaic(u.title, /** @type {any} */ (x.c).title))) continue;
       const extra = sequenceBonus(prev, x, Boolean(s.historic));
       const total = x.total + extra.colour + extra.scale + extra.era;
@@ -947,7 +949,7 @@ export function chooseSequence(shots, windowSeconds = Infinity) {
     }
     if (pick) {
       const previous = prev;
-      used.push({ id: pick.c.id, at: s.start, phash: pick.phash, title: /** @type {any} */ (pick.c).title });
+      used.push({ id: pick.c.id, at: s.start, phash: pick.phash, title: /** @type {any} */ (pick.c).title, c: pick.c });
       const chosen = pick;
       prev = chosen;
       return { ...chosen, sequence: { ...note, total: r3(best), colourDistance: previous ? r3(colourDistance(previous.col, chosen.col)) : null, at: chosen.scale ?? "" } };
@@ -962,6 +964,14 @@ const storyWords = (t) => String(t ?? "").toLowerCase().replace(/[^a-z ]+/g, " "
 /** A word a picture's title says that the film says more often than this is everywhere in it (the dam, the river): never out of place. */
 const STORY_EVERYWHERE = 0.2;
 export const STORY_COST = 1.5;
+/**
+ * Borrowed pictures (a news photo with no licence, source "news-photo", licence QUOTED): the owner's rule of 21 Dec is a
+ * last resort, for a moment no free picture of good quality fits, and only a few a film. So a borrowed picture pays
+ * `cost` at the pick (a free one of about the same fit goes first), and no film takes more than `max`.
+ */
+export const BORROWED = Object.freeze({ max: 4, cost: 1 });
+/** @param {any} c */
+export const isBorrowed = (c) => c?.source === "news-photo" || c?.rights?.licenseId === "QUOTED" || c?.licence?.licenseId === "QUOTED";
 /** Average chroma (rank.py colour(), 0-1) under which a picture reads as black and white. */
 export const GREY_CHROMA = 0.04;
 /**
@@ -1513,7 +1523,7 @@ export async function rerankRun(o) {
       const tags = tagHits(c.title, s.queries ?? [s.query ?? ""]);
       const away = storyAway(String(c.title ?? ""), { start: Number(s.start) || 0, end: Number(s.end) || 0 }, spokenLines);
       const fit = fitAdjust(/** @type {any} */ (fitOf.get(s)), `${c.title ?? ""} ${(c.tags ?? []).join?.(" ") ?? ""}`);
-      const row = { c, total: (/** @type {any} */ (score)?.total ?? 0) - (away.length ? STORY_COST : 0) - (isGrey(ans.images?.[c.id]?.col) ? GREY_COST : 0) + TAG_BONUS * tags + fit + goodBonus(memory, c, String(s.sentence ?? s.heard ?? "")) + (s.named ? (stock ? (s.ownLine ? 0 : -STOCK_NAMED_COST) : aboutIt && !s.ownLine ? ARCHIVE_NAMED_EDGE : 0) : historic && !stock && realArchive(c) ? ARCHIVE_EDGE : 0), score: { .../** @type {any} */ (score), tags, fit, stage: fitOf.get(s)?.stage ?? null }, phash: ans.images[c.id]?.phash, col: ans.images[c.id]?.col ?? null, scale: scaleOf(sim, atOf.get(s).scale), era: /** @type {any} */ (score)?.era };
+      const row = { c, total: (/** @type {any} */ (score)?.total ?? 0) - (away.length ? STORY_COST : 0) - (isGrey(ans.images?.[c.id]?.col) ? GREY_COST : 0) - (isBorrowed(c) ? BORROWED.cost : 0) + TAG_BONUS * tags + fit + goodBonus(memory, c, String(s.sentence ?? s.heard ?? "")) + (s.named ? (stock ? (s.ownLine ? 0 : -STOCK_NAMED_COST) : aboutIt && !s.ownLine ? ARCHIVE_NAMED_EDGE : 0) : historic && !stock && realArchive(c) ? ARCHIVE_EDGE : 0), score: { .../** @type {any} */ (score), tags, fit, stage: fitOf.get(s)?.stage ?? null }, phash: ans.images[c.id]?.phash, col: ans.images[c.id]?.col ?? null, scale: scaleOf(sim, atOf.get(s).scale), era: /** @type {any} */ (score)?.era };
       if (why === "off-world") { const k = /** @type {any} */ (score)?.offWhy || "?"; offWinners[k] = (offWinners[k] ?? 0) + 1; }
       if (why) { refused[why] = (refused[why] ?? 0) + 1; if ((why === "off-world" || why.startsWith("frame:")) && score) lastResort.push(row); continue; }
       ranked.push(row);
@@ -1932,6 +1942,7 @@ export async function rerankRun(o) {
       seenPool.add(id);
       filmPool.push({ id, c: x.c, title: x.c.title, caption: x.c.caption, mediaType: x.c.mediaType, trusted: bankTrusted(x.c, filmTopic) || recordTrusted(x.c, filmTopic), total: x.total });
     }
+    if (chosen.filter((x) => isBorrowed(/** @type {any} */ (x)?.c)).length >= BORROWED.max) for (let k = filmPool.length - 1; k >= 0; k -= 1) if (isBorrowed(filmPool[k].c)) filmPool.splice(k, 1);
     const poolHit = fillFromPool({ sentence: `${s.sentence ?? ""} ${s.heard ?? ""}`, queries: s.queries ?? [], start: s.start }, filmPool, { usedAt: heldAt, windowSeconds: 60, limit: REPEAT_RULE.limit });
     if (poolHit) {
       const hit = filmPool.find((f) => f.id === poolHit.id);
