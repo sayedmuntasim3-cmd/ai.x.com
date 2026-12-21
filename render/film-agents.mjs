@@ -381,13 +381,21 @@ const stem = (t) => t.toLowerCase().replace(/[^a-z ]+/g, " ").split(/\s+/).filte
  * said somewhere far away in the film (more than `far` seconds). That picture belongs to another part of the story.
  * @param {{ id: string, start: number, end: number, subject?: string, type?: string, rung?: string }[]} shots
  * @param {{ start: number, end: number, narration: string }[]} lines
- * @param {{ far?: number, near?: number }} [o]
+ * The film's own subject is never "another part of the story": the words of its topic, and a word said across the
+ * film (in three of its four quarters), fit every shot (selftest=teton: 35 Teton Dam pictures were blocked as out of place).
+ * @param {{ far?: number, near?: number, topic?: string }} [o]
  */
 export function storyPlace(shots, lines, o = {}) {
   const far = o.far ?? 60, near = o.near ?? 20;
   /** @type {{ shot: string, code: string, severity: "warn" | "block", reason: string }[]} */
   const findings = [];
   const spoken = lines.map((l) => ({ start: Number(l.start), end: Number(l.end), words: new Set(stem(l.narration)) }));
+  const first = Math.min(...spoken.map((l) => l.start)), last = Math.max(...spoken.map((l) => l.end));
+  const quarter = (/** @type {number} */ t) => Math.min(3, Math.floor(((t - first) / Math.max(1, last - first)) * 4));
+  /** @type {Map<string, Set<number>>} */
+  const quarters = new Map();
+  for (const l of spoken) for (const w of l.words) quarters.set(w, (quarters.get(w) ?? new Set()).add(quarter(l.start)));
+  const subject = new Set([...stem(String(o.topic ?? "")), ...[...quarters].filter(([, q]) => q.size >= 3).map(([w]) => w)]);
   let checked = 0;
   for (const s of shots) {
     if (!s.subject || ["title", "card", "black", "kinetic-type", "quote", "timeline", "document"].includes(String(s.type)) || s.rung === "R1") continue;
@@ -399,7 +407,7 @@ export function storyPlace(shots, lines, o = {}) {
     if ([...mine].some((w) => hereWords.has(w))) continue;
     // The subject's distinctive words, said only far from this shot.
     const away = [...mine].filter((w) => !hereWords.has(w) && spoken.some((l) => l.words.has(w) && (l.end < s.start - far || l.start > s.end + far)));
-    const everywhere = [...mine].filter((w) => spoken.filter((l) => l.words.has(w)).length > Math.max(6, spoken.length * 0.2));
+    const everywhere = [...mine].filter((w) => subject.has(w) || spoken.filter((l) => l.words.has(w)).length > Math.max(6, spoken.length * 0.2));
     if (away.length && !away.some((w) => everywhere.includes(w))) findings.push({ shot: String(s.id), code: "critic.pictureOutOfPlace", severity: "block", reason: `shows "${String(s.subject).slice(0, 60)}" but the lines around it say nothing of ${away.slice(0, 2).join(" or ")}; that is said much later or earlier in the film` });
   }
   return { role: "cinematography-visual-metaphor", file: "render/film-agents.mjs", pass: !findings.some((f) => f.severity === "block"), checked, findings };
