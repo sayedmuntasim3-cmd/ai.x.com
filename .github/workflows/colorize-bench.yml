@@ -22,11 +22,21 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: The official DDColor code (Apache-2.0) and how it loads from Hugging Face
+      - name: The official DDColor code (Apache-2.0), pinned
         run: |
-          git clone --depth 1 https://github.com/piddnad/DDColor ddc
-          cd ddc && git log -1 --format='%H %ci' && cat LICENSE | head -3
-          find . -maxdepth 3 -name "*.py" | head -40
-          sed -n 1,200p README.md | grep -n -i -A12 "hugging\|infer_hf\|from_pretrained\|pip install" | head -80
-          ls; cat requirements.txt 2>/dev/null
-          sed -n 1,80p infer_hf.py 2>/dev/null || true
+          git clone https://github.com/piddnad/DDColor ddc
+          git -C ddc checkout -q 2adb63f2656ac41cbdf7b894cddd94121a3faf13
+          head -3 ddc/LICENSE
+      - name: CPU torch and the few libraries DDColor's inference needs
+        run: |
+          pip install -q torch==2.5.1 torchvision==0.20.1 --index-url https://download.pytorch.org/whl/cpu
+          pip install -q opencv-python-headless "numpy<2" huggingface-hub onnx onnxruntime
+          python -c "import torch, onnxruntime; print('torch', torch.__version__, 'ort', onnxruntime.__version__, 'cpus', __import__('os').cpu_count())"
+      - name: Colorize the black-and-white Teton pack pictures with each model
+        run: python render/colorize/bench.py ddc engine/data/topic-packs/teton-dam.json out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: colorize-bench
+          path: out
+          retention-days: 7
