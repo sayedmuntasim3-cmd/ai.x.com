@@ -238,7 +238,7 @@ export function parseCropdetect(stderr) {
   return w > 0 && h > 0 ? { w, h, x, y } : null;
 }
 /** A matte worth cutting: the picture inside is under this share of the frame, but still a real picture (not a black frame). */
-export const MATTE = Object.freeze({ under: 0.9, over: 0.3, seconds: 3 });
+export const MATTE = Object.freeze({ under: 0.9, over: 0.3, seconds: 3, limit: 40, edge: 0.995 });
 /**
  * The crop filter that removes a clip's own black border at this window, or "" (none found, or the probe failed).
  * @param {{ file: string, at: number, ffmpeg?: string, exec?: Exec }} o
@@ -274,13 +274,16 @@ export function chromaMeans(stdout) {
  */
 export async function archiveFilmFix(o) {
   try {
-    const { stdout, stderr } = await (o.exec ?? capture)(o.ffmpeg ?? "ffmpeg", ["-hide_banner", "-nostats", ...(o.at > 0 ? ["-ss", String(o.at)] : []), "-t", String(MATTE.seconds), "-i", o.file, "-an", "-vf", "cropdetect=limit=24:round=2:reset=0,signalstats,metadata=print:file=-", "-f", "null", "-"]);
+    // limit 40: an old film transfer's edge is dark grey, not black (clip probe on the 1976 Teton film, run 50841997358: cropdetect
+    // at 24 found 636-638 of 640 columns, at 48 a 6-10 px dark edge left and right that the cover scale kept as two dark lines).
+    const { stdout, stderr } = await (o.exec ?? capture)(o.ffmpeg ?? "ffmpeg", ["-hide_banner", "-nostats", ...(o.at > 0 ? ["-ss", String(o.at)] : []), "-t", String(MATTE.seconds), "-i", o.file, "-an", "-vf", `cropdetect=limit=${MATTE.limit}:round=2:reset=0,signalstats,metadata=print:file=-`, "-f", "null", "-"]);
     const out = [];
     const box = parseCropdetect(stderr);
     const size = /Stream #.*Video:.*?\b(\d{2,5})x(\d{2,5})\b/.exec(String(stderr));
     if (box && size) {
       const share = (box.w * box.h) / (Number(size[1]) * Number(size[2]));
-      if (share < MATTE.under && share > MATTE.over && box.w / box.h > 1) out.push(`crop=${box.w}:${box.h}:${box.x}:${box.y}`);
+      // An archive film's thin film edge is trimmed too (share up to MATTE.edge), not only a wide matte.
+      if (share < MATTE.edge && share > MATTE.over && box.w / box.h > 1) out.push(`crop=${box.w}:${box.h}:${box.x}:${box.y}`);
     }
     const c = chromaMeans(stdout);
     if (c && Math.abs(c.u - 128) + Math.abs(c.v - 128) > FADE.cast) {

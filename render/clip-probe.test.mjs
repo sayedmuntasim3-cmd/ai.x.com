@@ -120,3 +120,9 @@ test("stage 4: a faded archive film's cast is taken back toward neutral, its mat
   assert.deepEqual(neutral, []);
   assert.deepEqual(await archiveFilmFix({ file: "x", at: 0, exec: async () => { throw new Error("no ffmpeg"); } }), []);
 });
+
+test("stage 4: an archive film's thin dark film edge (6 px left and right, 1976 Teton film) is trimmed", async () => {
+  const { archiveFilmFix } = await import("./clip-probe.mjs");
+  const fix = await archiveFilmFix({ file: "x.mp4", at: 700, exec: async () => ({ stdout: "", stderr: "Stream #0:0: Video: h264, yuv420p, 640x480\ncrop=624:478:4:2\ncrop=624:478:4:2" }) });
+  assert.deepEqual(fix, ["crop=624:478:4:2"]);
+});
