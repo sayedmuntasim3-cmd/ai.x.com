@@ -999,7 +999,7 @@ export async function renderFilm(o) {
     const kitShot = Boolean(designed && v.type === "card" && isKitShot(v, { counterParts }));
     if (kitShot && v.chapterTitle) warnings.push(`${v.id}: the chapter title "${v.chapterTitle}" is not drawn over a finished ${designed?.template} graphic; give the chapter its own card or footage.`);
     const m4 = { ...(designed ? { graphic: [designed.template, designed.data, 1] } : {}), ...(depthOn && v.still && v.frame !== "print" && v.shotType !== "photo-designed" && depthIds.has(String(v.id)) ? { depth: 1 } : {}) };
-    const key = hash({ v: 15, bd: v.backdrop ?? null, ...moves, ...m4, map: v.map ?? null, transition: v.transition === "flash" || v.transition === "glitch" || v.transition === "leak" ? v.transition : null, still: Boolean(v.still), look: filmLook, fadeIn: v.fadeIn ?? 0, fadeOut: v.fadeOut ?? 0, speed: v.speed ?? 1, chapterTitle: v.chapterTitle ?? "", split: v.split ?? null, style: v.style ?? "plain", kinetic: Boolean(v.kinetic), in: v.sourceIn ?? 0, counter: Boolean(v.counter), type: v.type, url: v.url, text: v.text, title: v.title, chip: v.chip, motion: v.motion, frames: v.frames, w: t.width, h: t.height, fps: t.fps, font });
+    const key = hash({ v: 15, bd: v.backdrop ?? null, ...moves, ...m4, map: v.map ?? null, transition: v.transition === "flash" || v.transition === "glitch" || v.transition === "leak" ? v.transition : null, still: Boolean(v.still), look: filmLook, fadeIn: v.fadeIn ?? 0, fadeOut: v.fadeOut ?? 0, speed: v.speed ?? 1, chapterTitle: v.chapterTitle ?? "", split: v.split ?? null, style: v.style ?? "plain", kinetic: Boolean(v.kinetic), in: v.sourceIn ?? 0, counter: Boolean(v.counter), type: v.type, url: v.url, text: v.text, title: v.title, chip: v.chip, creditTop: v.creditTop ?? "", motion: v.motion, frames: v.frames, w: t.width, h: t.height, fps: t.fps, font });
     const file = join(dirs.segments, `${String(i).padStart(5, "0")}-${key}.mp4`);
     segments[i] = file;
     // The picture's measured mid-tone travels beside its segment (W8): a shot reused from the cache still reports its
@@ -1409,6 +1409,9 @@ export async function renderFilm(o) {
     if (type === "clip" && v.title && font) chain.push(text(wrap(v.title, 34), "title", `fontfile='${escPath(font)}':fontcolor=white:fontsize=${Math.round(H * 0.058)}:line_spacing=${Math.round(H * 0.012)}:box=1:boxcolor=black@0.45:boxborderw=${Math.round(H * 0.018)}:x=w*0.06:${rise(v.kinetic, "h*0.85-text_h")}`));
     if (BARS) chain.push(BARS);
     if (v.chip && type !== "black" && mono && !kitShot) chain.push(text(v.chip, "chip", `fontfile='${escPath(mono)}':fontcolor=0xdbe7df:fontsize=${Math.max(10, Math.round(H * 0.034))}:box=1:boxcolor=black@0.55:boxborderw=${Math.round(H * 0.01)}:x=w*0.06:y=h*0.9`));
+    // A borrowed picture whose every showing carries a lower-third title names its source top left instead
+    // (engine/src/credit-chips.mjs placeCredits, creditTop): never on the title, never on a chapter opener.
+    if (v.creditTop && type === "clip" && mono && !kitShot && !v.chapterTitle) chain.push(text(v.creditTop, "credittop", `fontfile='${escPath(mono)}':fontcolor=0xdbe7df:fontsize=${Math.max(10, Math.round(H * 0.03))}:box=1:boxcolor=black@0.55:boxborderw=${Math.round(H * 0.01)}:x=w*0.06:y=h*0.07`));
     // A time jump carries its date (BIG-11 Part 3): the year on a small plate, top right, fading in with the wipe.
     if (v.dateStamp && font && mono && type !== "black") {
       const show = Math.min(3, (v.frames / t.fps) * 0.75);

@@ -30,3 +30,17 @@ test("each picture is credited once, on its first showing with a free corner", (
   assert.equal(r.waiting, 0);
   assert.equal(video[2].chip, undefined, "the input is not changed");
 });
+
+test("placeCredits: a picture whose every showing has a title is credited top left, never on a chapter opener", () => {
+  const video = [
+    { id: "SC0002-1", type: "clip", url: "https://u/a.jpg", sourcePageUrl: "https://p/a", credit: "U.S. Bureau of Reclamation", title: "Teton Dam", chapterTitle: "Chapter 1" },
+    { id: "SC0003-1", type: "clip", url: "https://u/a.jpg", sourcePageUrl: "https://p/a", credit: "U.S. Bureau of Reclamation", title: "The breach" },
+    { id: "SC0004-1", type: "clip", url: "https://u/b.jpg", sourcePageUrl: "https://p/b", credit: "NASA", title: "Rexburg", chapterTitle: "Chapter 2" },
+  ];
+  const r = placeCredits(video);
+  assert.deepEqual(r.video.map((v) => v.creditTop ?? ""), ["", "U.S. Bureau of Reclamation", ""]);
+  assert.deepEqual(r.video.map((v) => v.chip ?? ""), ["", "", ""], "the title's corner stays the title's");
+  assert.equal(r.top, 1);
+  assert.equal(r.credited, 1);
+  assert.equal(r.waiting, 1, "only a chapter opener held it");
+});

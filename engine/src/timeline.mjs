@@ -955,7 +955,7 @@ export function buildTimeline(o) {
   // Proof on screen (winning edge 1): a borrowed picture names its source, small, the first time it appears.
   const credits = placeCredits(video);
   video.splice(0, video.length, ...credits.video);
-  if (credits.credited) notes.push(`credits: ${credits.credited} borrowed picture(s) name their source on screen${credits.waiting ? `, ${credits.waiting} never had a free corner` : ""}.`);
+  if (credits.credited) notes.push(`credits: ${credits.credited} borrowed picture(s) name their source on screen${credits.top ? ` (${credits.top} top left, under a title)` : ""}${credits.waiting ? `, ${credits.waiting} never had a free corner` : ""}.`);
   if (wordPlan.moved) notes.push(`words: ${wordPlan.moved} cut(s) moved onto the word they start on.`);
   if (wordPlan.thirds.length) notes.push(`words: ${wordPlan.thirds.length} lower-third(s) at their spoken name (${wordPlan.thirds.slice(0, 4).map((x) => x.text).join(", ")}).`);
   // The shots whose picture record names none of the words under them, so the next fix starts from the log.
