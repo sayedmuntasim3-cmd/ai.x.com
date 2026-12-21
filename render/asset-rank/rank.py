@@ -64,7 +64,7 @@ def pending_urls(urls, cache, tag=None):
 
 
 # A host that refuses a crowd (selftest=teton run 50648837399: thumb.wikimedia.org answered 429 to 148 thumbnails, and
-# www.artic.edu 403 to 47) is asked a few at a time, and each refusal has a second way to the same picture.
+# www.artic.edu 403 to 47) is asked a few at a time; a Commons 429 has a second way to the same picture.
 HOST_SLOTS = {"thumb.wikimedia.org": 3, "upload.wikimedia.org": 3, "www.artic.edu": 4}
 _SLOTS = {}
 _SLOTS_LOCK = threading.Lock()
@@ -88,16 +88,12 @@ def slot(url):
 def other_way(url, code):
     """The same picture by another address after a refusal, or None.
     Commons thumbnails: thumb.wikimedia.org answers 429 to a crowd; the same path on upload.wikimedia.org is the classic
-    thumbnail address, at a width Commons lists (330 px). The Art Institute's IIIF server: 843 px is the width its API
-    documentation asks for and its cache serves; other widths can be refused with 403."""
+    thumbnail address, at a width Commons lists (330 px). (A second width at the Art Institute's IIIF server was tried and
+    measured: selftest=teton run 50670119660 got 403 twice on all 54, so a 403 there is final.)"""
     parts = urllib.parse.urlsplit(url)
     if code == 429 and parts.netloc.lower() == "thumb.wikimedia.org":
         path = re.sub(r"/(\d+)px-", "/330px-", parts.path)
         return urllib.parse.urlunsplit(("https", "upload.wikimedia.org", path, "", ""))
-    if code == 403 and parts.netloc.lower() == "www.artic.edu" and "/iiif/" in parts.path:
-        path = re.sub(r"/full/[^/]+/", "/full/843,/", parts.path)
-        if path != parts.path:
-            return urllib.parse.urlunsplit((parts.scheme, parts.netloc, path, "", ""))
     return None
 
 

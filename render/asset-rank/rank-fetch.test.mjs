@@ -35,11 +35,11 @@ print(rank.other_way("https://example.org/a.jpg", 429))
   assert.match(asked, /thumb\.wikimedia\.org.*upload\.wikimedia\.org\/wikipedia\/commons\/thumb\/4\/4d\/Dam\.jpg\/330px-Dam\.jpg'/);
   assert.equal(body, "jpegbytes");
   assert.equal(err, "None", "a fetch that got through leaves no error");
-  assert.equal(artic, "https://www.artic.edu/iiif/2/abc/full/843,/0/default.jpg");
+  assert.equal(artic, "None", "a 403 at the Art Institute is final (measured)");
   assert.equal(none, "None");
 });
 
-test("rank.py: a 404 is not asked again, and a second refusal names both codes", { skip: !has }, () => {
+test("rank.py: a 404 or a 403 is not asked again", { skip: !has }, () => {
   const r = py(`
 import tempfile, urllib.error
 n = [0]
@@ -54,5 +54,5 @@ print(rank.fetch(u, tempfile.mkdtemp(), opener=opener), n[0], rank.FETCH_ERRORS[
   assert.equal(r.status, 0, r.stderr);
   const [gone, artic] = r.stdout.trim().split("\n");
   assert.equal(gone, "None 1");
-  assert.equal(artic, "None 2 403 (then 403)");
+  assert.equal(artic, "None 1 403");
 });
