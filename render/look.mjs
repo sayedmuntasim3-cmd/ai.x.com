@@ -107,6 +107,8 @@ function lookForShotRaw(v, filmLook) {
   if (v.type === "clip" && /\b(figures?|fig\.?|NBSIR|NBS|report|drawings?|diagrams?|plans?|charts?|tables?|pages?|sketch)\b/i.test(String(v.sourceTitle ?? ""))) {
     return { filter: house, era: "house", look: String(filmLook ?? "documentary"), year: null, why: "a report figure or drawing is not a photograph: the film's house grade, no film-stock look" };
   }
+  // A colourised archive photograph (render/colorize/colourise.mjs) keeps its new colour: no faded or sepia era grade.
+  if (v.colourised) return { filter: house, era: "house", look: String(filmLook ?? "documentary"), year: yearOfShot(v), why: "a colourised archive photograph: the film's house grade, so the colour stays" };
   const year = yearOfShot(v);
   const era = year === null ? null : eraOfYear(year);
   if (!era || era === "clean") {
