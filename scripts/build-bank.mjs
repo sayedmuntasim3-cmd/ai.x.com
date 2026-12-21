@@ -61,6 +61,8 @@ function args(argv) {
     else if (a === "--no-download") o.download = false;
     else if (a === "--no-upload") o.upload = false;
     else if (a === "--no-owner-library") o.ownerLibrary = false;
+    else if (a === "--only") o.only = argv[++i] ?? "";
+    else if (a === "--library-folder") (o.libraryFolders ??= []).push(argv[++i] ?? "");
     else if (a === "--no-report") o.reports = false;
     else if (a === "--help" || a === "-h") o.help = true;
   }
@@ -1207,6 +1209,8 @@ async function buildOne(o, topic) {
   const searchEnds = o.searchDeadline ?? Infinity;
   /** @param {string} name @param {Promise<any[]> | (() => Promise<any[]>)} p */
   const step = async (name, p) => {
+    // --only <step>: ask one source alone (a check of the owner's new reels: --only owner-library --no-upload).
+    if (o.only && name !== o.only) { if (typeof p !== "function") p.catch(() => {}); return; }
     const left = searchEnds - Date.now();
     if (left <= 0) { if (typeof p !== "function") p.catch(() => {}); console.log(`  ${name}: not asked (the search time is used; downloading what was found)`); return; }
     const ask = typeof p === "function" ? p() : p;

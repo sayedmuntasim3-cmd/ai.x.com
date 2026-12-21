@@ -1,0 +1,1407 @@
+{
+ "name": "st-francis-dam",
+ "topic": "st-francis-dam",
+ "note": "200 Meta AI reel prompts (reel-prompts thread, 20 Dec 2026). Reels made from them keep Meta AI's random names; the harvest matches each reel to its prompt by look (OpenCLIP frame vs scene text).",
+ "reels": [
+  {
+   "n": 1,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_dam_night_wide_full_reservoir_p1_001.mp4",
+   "words": "st francis dam night wide full reservoir",
+   "scene": "Wide shot at night of a tall curved concrete dam with a stepped downstream face, wedged in a narrow dry canyon, reservoir filled to the brim behind it, faint starlight on the water, no lights anywhere, slow push-in"
+  },
+  {
+   "n": 2,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_dam_night_crest_water_brim_p1_002.mp4",
+   "words": "st francis dam night crest water brim",
+   "scene": "Low angle along the crest of a 1920s concrete dam at night, black reservoir water lapping a few inches below the top, cold wind rippling the surface, slow tracking shot"
+  },
+  {
+   "n": 3,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_dam_night_east_hillside_rocks_rolling_p1_003.mp4",
+   "words": "st francis dam night east hillside rocks rolling",
+   "scene": "Night, dark reddish conglomerate hillside beside a concrete dam, small rocks and dust start rolling down the slope, slow tilt down"
+  },
+  {
+   "n": 4,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_dam_night_first_crack_base_p1_004.mp4",
+   "words": "st francis dam night first crack base",
+   "scene": "Night close-up at the base of a huge concrete dam, a dark crack suddenly widens and muddy water jets out under pressure, debris flying, handheld feel"
+  },
+  {
+   "n": 5,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_dam_night_wall_breaking_apart_p1_005.mp4",
+   "words": "st francis dam night wall breaking apart",
+   "scene": "Night, a giant concrete dam wall breaks into enormous blocks that tilt and topple as a wall of water bursts through, spray and mist, wide shot from downstream, dramatic but realistic"
+  },
+  {
+   "n": 6,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_dam_night_water_wall_canyon_p1_006.mp4",
+   "words": "st francis dam night water wall canyon",
+   "scene": "Night, a towering wall of brown floodwater roaring down a narrow dry canyon, carrying boulders and broken trees, camera low on the canyon floor as it approaches"
+  },
+  {
+   "n": 7,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_dam_night_power_lines_sparking_p1_007.mp4",
+   "words": "st francis dam night power lines sparking",
+   "scene": "Night, wooden power poles along a canyon road snap as floodwater hits them, wires spark blue-white and go dark, wide shot"
+  },
+  {
+   "n": 8,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_city_night_lights_flicker_1928_p1_008.mp4",
+   "words": "st francis dam city night lights flicker 1928",
+   "scene": "Night aerial view of 1920s Los Angeles, streetlights and house lights flicker and dim for a moment, then come back, slow drift"
+  },
+  {
+   "n": 9,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_motorcycle_rider_night_canyon_road_p1_009.mp4",
+   "words": "st francis dam motorcycle rider night canyon road",
+   "scene": "Night, a 1920s motorcycle with one weak headlamp rides along a dirt canyon road below a dam, the rider in a leather cap stops and turns toward a rumbling sound, seen from behind"
+  },
+  {
+   "n": 10,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_keeper_cottage_night_below_dam_p1_010.mp4",
+   "words": "st francis dam keeper cottage night below dam",
+   "scene": "Night, a small wooden dam keeper's cottage with one lit window sits on the canyon floor below a huge dark concrete dam, quiet, slow push-in"
+  },
+  {
+   "n": 11,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_tombstone_dawn_lone_block_p1_011.mp4",
+   "words": "st francis dam tombstone dawn lone block",
+   "scene": "Dawn, a single tall central section of a destroyed concrete dam stands alone in an empty muddy canyon, huge broken blocks scattered around it, slow aerial orbit"
+  },
+  {
+   "n": 12,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_la_1920s_aerial_growing_city_p1_012.mp4",
+   "words": "st francis dam la 1920s aerial growing city",
+   "scene": "Aerial view of 1920s Los Angeles spreading across a dry basin, low buildings, new streets, orange groves on the edges, hazy sun, slow drift"
+  },
+  {
+   "n": 13,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_la_1920s_street_traffic_p1_013.mp4",
+   "words": "st francis dam la 1920s street traffic",
+   "scene": "Street level, 1920s Los Angeles downtown, Ford Model T cars and streetcars, people in hats and long coats, warm afternoon light, steady tracking shot"
+  },
+  {
+   "n": 14,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_orange_groves_irrigation_1920s_p1_014.mp4",
+   "words": "st francis dam orange groves irrigation 1920s",
+   "scene": "Rows of orange trees in 1920s Southern California, water flowing through irrigation ditches, mountains behind, golden light, slow dolly"
+  },
+  {
+   "n": 15,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_dry_cracked_riverbed_drought_p1_015.mp4",
+   "words": "st francis dam dry cracked riverbed drought",
+   "scene": "Dry cracked riverbed under hot sun in Southern California hills, dead brush, heat shimmer, slow pan"
+  },
+  {
+   "n": 16,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_aqueduct_concrete_channel_desert_p1_016.mp4",
+   "words": "st francis dam aqueduct concrete channel desert",
+   "scene": "A long open concrete aqueduct channel carrying water across a dry desert valley toward distant mountains, 1920s, aerial tracking along the channel"
+  },
+  {
+   "n": 17,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_aqueduct_steel_pipe_siphon_hills_p1_017.mp4",
+   "words": "st francis dam aqueduct steel pipe siphon hills",
+   "scene": "Huge riveted steel water pipe running up and over dry hills, 1920s, sunlight glinting on the rivets, slow aerial move"
+  },
+  {
+   "n": 18,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_water_department_office_1920s_p1_018.mp4",
+   "words": "st francis dam water department office 1920s",
+   "scene": "1920s city water department office, wooden desks, rolled maps, a large wall map of aqueduct routes, dusty sunlight through tall windows, slow push-in"
+  },
+  {
+   "n": 19,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_engineer_drafting_table_blueprints_p1_019.mp4",
+   "words": "st francis dam engineer drafting table blueprints",
+   "scene": "An older engineer in a 1920s suit and white mustache leans over large dam blueprints on a drafting table, seen from behind and over the shoulder, face not visible, lamp light"
+  },
+  {
+   "n": 20,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_canyon_empty_before_dam_p1_020.mp4",
+   "words": "st francis dam canyon empty before dam",
+   "scene": "San Francisquito Canyon in the 1920s before the dam, a narrow V-shaped dry canyon with chaparral slopes and a dirt road, bright day, slow aerial descent"
+  },
+  {
+   "n": 21,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_canyon_survey_crew_tripod_p1_021.mp4",
+   "words": "st francis dam canyon survey crew tripod",
+   "scene": "1920s survey crew with a brass transit on a wooden tripod measuring a narrow dry canyon, men in work shirts and hats, seen from a distance, sunny"
+  },
+  {
+   "n": 22,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_dam_construction_wide_1925_p1_022.mp4",
+   "words": "st francis dam construction wide 1925",
+   "scene": "Wide view of a 1920s concrete dam under construction in a narrow dry canyon, wooden forms, cranes, cableways, workers small in the frame, dust in the air, slow aerial move"
+  },
+  {
+   "n": 23,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_dam_construction_concrete_pour_p1_023.mp4",
+   "words": "st francis dam construction concrete pour",
+   "scene": "1920s workers pouring wet concrete from a bucket into wooden forms on a rising dam, steam and dust, close-medium shot"
+  },
+  {
+   "n": 24,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_dam_construction_cableway_bucket_p1_024.mp4",
+   "words": "st francis dam construction cableway bucket",
+   "scene": "A huge concrete bucket rides on a steel cableway across a canyon above a dam under construction, 1920s, camera follows it"
+  },
+  {
+   "n": 25,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_dam_construction_mule_teams_p1_025.mp4",
+   "words": "st francis dam construction mule teams",
+   "scene": "Mule teams and early trucks hauling sand and cement along a dirt road into a dam construction site, 1920s, dust clouds, wide shot"
+  },
+  {
+   "n": 26,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_dam_construction_workers_lunch_p1_026.mp4",
+   "words": "st francis dam construction workers lunch",
+   "scene": "1920s construction workers in overalls and caps eat lunch on a concrete ledge high on a dam under construction, canyon below, warm light, seen from a distance"
+  },
+  {
+   "n": 27,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_dam_construction_night_lights_p1_027.mp4",
+   "words": "st francis dam construction night lights",
+   "scene": "Night work on a 1920s dam under construction, electric work lights on poles, sparks, figures moving on wooden forms, wide shot"
+  },
+  {
+   "n": 28,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_dam_finished_1926_daylight_p1_028.mp4",
+   "words": "st francis dam finished 1926 daylight",
+   "scene": "A newly finished curved concrete gravity dam with a stepped downstream face, 185 feet high, across a narrow dry California canyon, empty reservoir basin behind it, bright day, slow aerial orbit"
+  },
+  {
+   "n": 29,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_dam_stepped_face_closeup_p1_029.mp4",
+   "words": "st francis dam stepped face closeup",
+   "scene": "Close shot climbing up the stair-stepped downstream face of a new concrete dam, fresh grey concrete, blue sky above, slow tilt up"
+  },
+  {
+   "n": 30,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_dam_spillway_small_openings_p1_030.mp4",
+   "words": "st francis dam spillway small openings",
+   "scene": "The top of a 1920s concrete dam with a row of small rectangular spillway openings along the crest, bright day, slow tracking shot along the crest"
+  },
+  {
+   "n": 31,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_dam_height_raised_forms_p1_031.mp4",
+   "words": "st francis dam height raised forms",
+   "scene": "Workers adding extra rows of wooden forms on top of an already tall concrete dam, making it higher, 1920s, wide shot from the canyon floor"
+  },
+  {
+   "n": 32,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_gravity_dam_cutaway_water_push_p1_032.mp4",
+   "words": "st francis dam gravity dam cutaway water push",
+   "scene": "Clean 3D cutaway of a concrete gravity dam with a reservoir behind it, the water pushing on the dam shown by the water's weight, realistic materials, slow rotating camera, no labels"
+  },
+  {
+   "n": 33,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_gravity_dam_weight_resists_p1_033.mp4",
+   "words": "st francis dam gravity dam weight resists",
+   "scene": "3D model of a massive concrete dam section sitting on rock, the dam's weight pressing down into the ground, subtle realistic lighting, slow orbit, no labels"
+  },
+  {
+   "n": 34,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_abutment_rock_canyon_walls_p1_034.mp4",
+   "words": "st francis dam abutment rock canyon walls",
+   "scene": "Close view of where a concrete dam meets the rock wall of a canyon, the joint between concrete and rock, daylight, slow pan along the joint"
+  },
+  {
+   "n": 35,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_uplift_water_under_dam_cutaway_p1_035.mp4",
+   "words": "st francis dam uplift water under dam cutaway",
+   "scene": "3D cutaway showing water seeping into the rock under a concrete dam and pressing upward on its base, translucent water, realistic, slow push-in, no labels"
+  },
+  {
+   "n": 36,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_seepage_through_rock_layers_p1_036.mp4",
+   "words": "st francis dam seepage through rock layers",
+   "scene": "Macro view of water slowly seeping through cracks between layers of rock, droplets forming, dark and wet, slow push-in"
+  },
+  {
+   "n": 37,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_mica_schist_layers_closeup_p1_037.mp4",
+   "words": "st francis dam mica schist layers closeup",
+   "scene": "Extreme close-up of grey mica schist rock, thin shiny flaky layers, cracks between them, glittering in sunlight, slow macro dolly"
+  },
+  {
+   "n": 38,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_mica_schist_flaking_hand_p1_038.mp4",
+   "words": "st francis dam mica schist flaking hand",
+   "scene": "A gloved hand pries at grey layered mica schist rock and thin flakes peel away easily, close-up, daylight"
+  },
+  {
+   "n": 39,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_red_conglomerate_rock_wall_p1_039.mp4",
+   "words": "st francis dam red conglomerate rock wall",
+   "scene": "Reddish conglomerate rock face, pebbles set in red cemented sand, dry California hillside, slow pan"
+  },
+  {
+   "n": 40,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_red_conglomerate_wet_crumbling_p1_040.mp4",
+   "words": "st francis dam red conglomerate wet crumbling",
+   "scene": "A chunk of reddish conglomerate rock soaking in water slowly softens and crumbles apart into mud and pebbles, close-up"
+  },
+  {
+   "n": 41,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_east_hillside_ancient_landslide_p1_041.mp4",
+   "words": "st francis dam east hillside ancient landslide",
+   "scene": "Aerial view of a canyon hillside with the subtle bowl shape of an ancient landslide beside a concrete dam, dry brush, late afternoon light, slow orbit"
+  },
+  {
+   "n": 42,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_geologist_1920s_hammer_rock_p1_042.mp4",
+   "words": "st francis dam geologist 1920s hammer rock",
+   "scene": "A 1920s geologist in a wide hat taps a rock face with a hammer and inspects it, seen from the side, face shaded, sunny canyon"
+  },
+  {
+   "n": 43,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_old_notebook_handwriting_rock_p1_043.mp4",
+   "words": "st francis dam old notebook handwriting rock",
+   "scene": "An old 1911 field notebook with faded handwritten notes and a pencil sketch of a hillside, close-up, page turning, warm light, no readable text"
+  },
+  {
+   "n": 44,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_engineer_alone_office_night_p1_044.mp4",
+   "words": "st francis dam engineer alone office night",
+   "scene": "An older engineer in a 1920s suit sits alone at a desk late at night under a single lamp, papers and dam drawings everywhere, seen from behind, face not visible"
+  },
+  {
+   "n": 45,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_empty_chairs_review_table_p1_045.mp4",
+   "words": "st francis dam empty chairs review table",
+   "scene": "An empty 1920s meeting table with empty chairs and a stack of dam plans in the middle, dust in a beam of light, slow push-in"
+  },
+  {
+   "n": 46,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_rubber_stamp_approval_plans_p1_046.mp4",
+   "words": "st francis dam rubber stamp approval plans",
+   "scene": "Close-up of a 1920s rubber stamp pressing an approval mark onto dam blueprints, ink, warm light, no readable text"
+  },
+  {
+   "n": 47,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_reservoir_filling_timelapse_p1_047.mp4",
+   "words": "st francis dam reservoir filling timelapse",
+   "scene": "Time-lapse of a reservoir slowly filling behind a concrete dam in a dry canyon, water rising up the brown slopes, clouds racing, wide shot"
+  },
+  {
+   "n": 48,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_reservoir_full_daylight_calm_p1_048.mp4",
+   "words": "st francis dam reservoir full daylight calm",
+   "scene": "A calm full blue reservoir behind a curved concrete dam in dry California mountains, bright day, slow aerial drift"
+  },
+  {
+   "n": 49,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_dam_hairline_crack_face_p1_049.mp4",
+   "words": "st francis dam hairline crack face",
+   "scene": "Close-up of a thin hairline crack running across a concrete dam face, a dark line of moisture along it, daylight, slow push-in"
+  },
+  {
+   "n": 50,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_dam_crack_water_trickle_p1_050.mp4",
+   "words": "st francis dam crack water trickle",
+   "scene": "Close-up of clear water trickling out of a crack in a concrete dam wall and running down the stepped face, daylight"
+  },
+  {
+   "n": 51,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_dam_base_wet_patch_seepage_p1_051.mp4",
+   "words": "st francis dam base wet patch seepage",
+   "scene": "The base of a concrete dam where wet dark patches spread across the concrete and puddles form on the rock, daylight, slow pan"
+  },
+  {
+   "n": 52,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_workers_sealing_crack_1927_p1_052.mp4",
+   "words": "st francis dam workers sealing crack 1927",
+   "scene": "1920s workers on ropes trowel grout into a crack on the face of a concrete dam, buckets hanging, wide-medium shot"
+  },
+  {
+   "n": 53,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_engineer_inspects_leak_daylight_p1_053.mp4",
+   "words": "st francis dam engineer inspects leak daylight",
+   "scene": "An older engineer in a suit and hat and a younger assistant stand at the base of a dam looking at a leak, seen from behind, daylight"
+  },
+  {
+   "n": 54,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_aqueduct_dynamite_blast_night_p1_054.mp4",
+   "words": "st francis dam aqueduct dynamite blast night",
+   "scene": "Night, an explosion bursts a section of a concrete aqueduct channel in the desert, water gushing out, debris flying, wide shot"
+  },
+  {
+   "n": 55,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_aqueduct_broken_water_spilling_p1_055.mp4",
+   "words": "st francis dam aqueduct broken water spilling",
+   "scene": "Morning after, a broken section of a desert aqueduct with water spilling out across the sand, wreckage of concrete, slow aerial drift"
+  },
+  {
+   "n": 56,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_owens_valley_ranchers_1920s_p1_056.mp4",
+   "words": "st francis dam owens valley ranchers 1920s",
+   "scene": "1920s ranchers in hats stand in a group on a dry valley road, mountains behind, tense mood, wide shot, faces small and not detailed"
+  },
+  {
+   "n": 57,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_armed_guards_aqueduct_1927_p1_057.mp4",
+   "words": "st francis dam armed guards aqueduct 1927",
+   "scene": "1920s guards with rifles walk along a desert aqueduct channel at dusk, wide shot, faces not detailed"
+  },
+  {
+   "n": 58,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_reservoir_drawdown_bathtub_ring_p1_058.mp4",
+   "words": "st francis dam reservoir drawdown bathtub ring",
+   "scene": "A half-empty reservoir behind a concrete dam with a pale bathtub ring on the slopes showing the old water level, dry mud flats, aerial"
+  },
+  {
+   "n": 59,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_spillway_water_inches_below_p1_059.mp4",
+   "words": "st francis dam spillway water inches below",
+   "scene": "Close shot at the crest of a concrete dam, reservoir water just three inches below the spillway lip, small waves, daylight"
+  },
+  {
+   "n": 60,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_new_leak_base_dam_morning_p1_060.mp4",
+   "words": "st francis dam new leak base dam morning",
+   "scene": "Early morning at the base of a concrete dam, a new leak spurting from the rock beside the dam, water spreading, cool light"
+  },
+  {
+   "n": 61,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_muddy_water_runoff_closeup_p1_061.mp4",
+   "words": "st francis dam muddy water runoff closeup",
+   "scene": "Close-up of a small stream of brown muddy water running out from under a dam over rocks, the mud swirling, daylight"
+  },
+  {
+   "n": 62,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_dam_keeper_finds_leak_p1_062.mp4",
+   "words": "st francis dam keeper finds leak",
+   "scene": "A 1920s dam keeper in overalls and a cap kneels by a muddy leak at the foot of a dam and looks up at the wall, seen from behind"
+  },
+  {
+   "n": 63,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_wall_telephone_1920s_call_p1_063.mp4",
+   "words": "st francis dam wall telephone 1920s call",
+   "scene": "A 1920s wooden wall telephone in a small cottage, a hand lifts the earpiece and turns the crank, close-up"
+  },
+  {
+   "n": 64,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_car_arrives_dam_road_1928_p1_064.mp4",
+   "words": "st francis dam car arrives dam road 1928",
+   "scene": "A 1920s black touring car drives along a dirt road below a huge concrete dam and stops, dust trailing, wide shot"
+  },
+  {
+   "n": 65,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_two_men_walk_dam_base_p1_065.mp4",
+   "words": "st francis dam two men walk dam base",
+   "scene": "Two men in 1920s suits and hats walk slowly along the base of a tall concrete dam, looking at the wall, seen from a distance behind them"
+  },
+  {
+   "n": 66,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_car_drives_away_canyon_afternoon_p1_066.mp4",
+   "words": "st francis dam car drives away canyon afternoon",
+   "scene": "A 1920s black car drives away down a canyon dirt road in late afternoon, the tall concrete dam behind it getting smaller, wide shot"
+  },
+  {
+   "n": 67,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_flood_hits_powerhouse_night_p1_067.mp4",
+   "words": "st francis dam flood hits powerhouse night",
+   "scene": "Night, a wall of floodwater smashes into a 1920s concrete powerhouse building in a canyon, walls collapse, sparks, wide shot"
+  },
+  {
+   "n": 68,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_edison_tent_camp_night_p1_068.mp4",
+   "words": "st francis dam edison tent camp night",
+   "scene": "Night, a 1920s construction camp of canvas tents and wooden huts in a river valley, a few lanterns glowing, people asleep, quiet wide shot"
+  },
+  {
+   "n": 69,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_flood_reaches_tent_camp_p1_069.mp4",
+   "words": "st francis dam flood reaches tent camp",
+   "scene": "Night, floodwater and debris sweep through a 1920s tent camp in a river valley, tents ripped away, lanterns going out, wide shot"
+  },
+  {
+   "n": 70,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_santa_clara_valley_night_flood_p1_070.mp4",
+   "words": "st francis dam santa clara valley night flood",
+   "scene": "Night aerial, a wide brown flood spreading across a river valley of orchards and farms, moonlit water, debris lines, slow drift"
+  },
+  {
+   "n": 71,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_orchards_underwater_dawn_p1_071.mp4",
+   "words": "st francis dam orchards underwater dawn",
+   "scene": "Dawn, rows of citrus trees half underwater in a brown flood, broken fences, mist, slow aerial drift"
+  },
+  {
+   "n": 72,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_fillmore_town_1928_night_p1_072.mp4",
+   "words": "st francis dam fillmore town 1928 night",
+   "scene": "A small 1928 California farm town at night, wooden houses, a water tower, a church steeple, dark streets, calm before the flood, wide shot"
+  },
+  {
+   "n": 73,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_telephone_operator_switchboard_p1_073.mp4",
+   "words": "st francis dam telephone operator switchboard",
+   "scene": "1920s telephone operator at a switchboard at night pulling and plugging cords quickly, lamps lighting up, seen from behind"
+  },
+  {
+   "n": 74,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_motorcycle_officer_warning_night_p1_074.mp4",
+   "words": "st francis dam motorcycle officer warning night",
+   "scene": "Night, a 1920s motorcycle police officer rides fast down a small-town street, siren on, house lights turning on behind him, wide shot"
+  },
+  {
+   "n": 75,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_families_flee_uphill_night_p1_075.mp4",
+   "words": "st francis dam families flee uphill night",
+   "scene": "Night, families in nightclothes and coats hurry up a hillside road carrying lanterns and children, looking back toward a valley, wide shot, faces not detailed"
+  },
+  {
+   "n": 76,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_bridge_washed_away_flood_p1_076.mp4",
+   "words": "st francis dam bridge washed away flood",
+   "scene": "A 1920s steel truss bridge over a river being torn off its piers by a brown flood, twisting and falling, wide shot"
+  },
+  {
+   "n": 77,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_house_floating_debris_river_p1_077.mp4",
+   "words": "st francis dam house floating debris river",
+   "scene": "A wooden farmhouse floating and turning in a brown flood among broken trees and fence posts, overcast dawn, wide shot"
+  },
+  {
+   "n": 78,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_flood_reaches_ocean_dawn_p1_078.mp4",
+   "words": "st francis dam flood reaches ocean dawn",
+   "scene": "Dawn, a brown flood river pours out into the Pacific Ocean, a wide brown stain spreading into the blue sea, debris on the beach, aerial"
+  },
+  {
+   "n": 79,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_aftermath_canyon_mud_aerial_p1_079.mp4",
+   "words": "st francis dam aftermath canyon mud aerial",
+   "scene": "Aerial view of a canyon scoured to bare rock and mud after a dam failure, broken concrete blocks scattered downstream, overcast, slow drift"
+  },
+  {
+   "n": 80,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_aftermath_broken_dam_blocks_p1_080.mp4",
+   "words": "st francis dam aftermath broken dam blocks",
+   "scene": "Huge broken blocks of concrete the size of houses lying tilted in mud in a canyon after a dam failure, wide shot, overcast"
+  },
+  {
+   "n": 81,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_aftermath_tombstone_closeup_p1_081.mp4",
+   "words": "st francis dam aftermath tombstone closeup",
+   "scene": "Close shot of the lone standing middle section of a destroyed concrete dam, stepped face, jagged broken edges on both sides, overcast"
+  },
+  {
+   "n": 82,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_aftermath_valley_mud_houses_p1_082.mp4",
+   "words": "st francis dam aftermath valley mud houses",
+   "scene": "A farm valley covered in mud after a flood, wrecked wooden houses, overturned cars, uprooted trees, overcast, slow aerial pan"
+  },
+  {
+   "n": 83,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_rescue_workers_1928_mud_p1_083.mp4",
+   "words": "st francis dam rescue workers 1928 mud",
+   "scene": "1928 rescue workers in boots and hats dig through mud and debris in a river valley, a horse and wagon nearby, overcast, wide shot, faces not detailed"
+  },
+  {
+   "n": 84,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_red_cross_tents_relief_p1_084.mp4",
+   "words": "st francis dam red cross tents relief",
+   "scene": "1928 Red Cross relief camp of white tents in a field, volunteers handing out blankets and coffee, overcast, wide shot"
+  },
+  {
+   "n": 85,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_wrecked_model_t_in_mud_p1_085.mp4",
+   "words": "st francis dam wrecked model t in mud",
+   "scene": "A 1920s Ford Model T half buried in drying mud with debris around it, close-medium shot, overcast"
+  },
+  {
+   "n": 86,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_mud_cracked_drying_aftermath_p1_086.mp4",
+   "words": "st francis dam mud cracked drying aftermath",
+   "scene": "Close-up of drying cracked mud with a broken teacup and a child's shoe half buried in it, soft light, slow push-in"
+  },
+  {
+   "n": 87,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_searchers_riverbank_1928_p1_087.mp4",
+   "words": "st francis dam searchers riverbank 1928",
+   "scene": "1928 searchers walk slowly along a muddy riverbank looking through driftwood piles, overcast, wide shot from behind"
+  },
+  {
+   "n": 88,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_beach_debris_driftwood_1928_p1_088.mp4",
+   "words": "st francis dam beach debris driftwood 1928",
+   "scene": "A long beach covered in driftwood and wreckage carried by a flood, grey sky, waves, slow tracking shot"
+  },
+  {
+   "n": 89,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_failure_east_abutment_slides_p1_089.mp4",
+   "words": "st francis dam failure east abutment slides",
+   "scene": "3D realistic recreation, night: the hillside on the east end of a curved concrete dam slowly slides away as the soaked rock gives way, water begins to pour around the end of the dam, wide shot, no labels"
+  },
+  {
+   "n": 90,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_failure_east_section_collapses_p1_090.mp4",
+   "words": "st francis dam failure east section collapses",
+   "scene": "3D realistic recreation, night: the east section of a concrete dam breaks off and tumbles downstream in huge blocks as water surges through the gap, wide shot from above"
+  },
+  {
+   "n": 91,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_failure_west_section_breaks_p1_091.mp4",
+   "words": "st francis dam failure west section breaks",
+   "scene": "3D realistic recreation, night: the west section of a concrete dam cracks apart and is swept away by the rushing reservoir, leaving only the middle section standing, wide aerial"
+  },
+  {
+   "n": 92,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_failure_middle_section_stands_p1_092.mp4",
+   "words": "st francis dam failure middle section stands",
+   "scene": "3D realistic recreation, night: water roaring past both sides of a single tall middle section of a dam that stays standing, spray everywhere, slow orbit"
+  },
+  {
+   "n": 93,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_failure_reservoir_draining_fast_p1_093.mp4",
+   "words": "st francis dam failure reservoir draining fast",
+   "scene": "3D realistic recreation: a reservoir draining in minutes through a broken dam, the water level dropping fast along the canyon walls, aerial time compression"
+  },
+  {
+   "n": 94,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_failure_uplift_lifts_base_p1_094.mp4",
+   "words": "st francis dam failure uplift lifts base",
+   "scene": "3D cutaway recreation: water pressure under the base of a concrete dam pushes upward and the dam slightly lifts and tilts, cracks spreading, realistic, no labels"
+  },
+  {
+   "n": 95,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_failure_saturated_rock_softens_p1_095.mp4",
+   "words": "st francis dam failure saturated rock softens",
+   "scene": "Close macro: reddish conglomerate rock under a dam turning dark with water, grains loosening and washing out, slow push-in"
+  },
+  {
+   "n": 96,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_failure_blocks_carried_half_mile_p1_096.mp4",
+   "words": "st francis dam failure blocks carried half mile",
+   "scene": "3D realistic recreation: enormous concrete blocks of a broken dam being rolled and carried far down a canyon by floodwater, wide shot"
+  },
+  {
+   "n": 97,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_failure_sequence_wide_aerial_p1_097.mp4",
+   "words": "st francis dam failure sequence wide aerial",
+   "scene": "3D realistic aerial recreation of a curved concrete dam in a canyon breaking apart end by end in a few seconds as the reservoir bursts out, night, dramatic but physically real"
+  },
+  {
+   "n": 98,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_failure_ground_shakes_cottage_p1_098.mp4",
+   "words": "st francis dam failure ground shakes cottage",
+   "scene": "Night, inside a small 1920s wooden cottage, lamp and dishes on a shelf start rattling and shaking, a deep rumble, close-medium shot"
+  },
+  {
+   "n": 99,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_failure_wave_height_scale_p1_099.mp4",
+   "words": "st francis dam failure wave height scale",
+   "scene": "Night, a floodwave as tall as a ten-story building moving down a canyon, a small 1920s car on the road ahead for scale, wide shot"
+  },
+  {
+   "n": 100,
+   "part": 1,
+   "file": "Meta_AI_st_francis_dam_failure_dust_spray_cloud_p1_100.mp4",
+   "words": "st francis dam failure dust spray cloud",
+   "scene": "Night, a huge cloud of spray and concrete dust rising above a canyon where a dam just failed, lit faintly from below, wide shot"
+  },
+  {
+   "n": 101,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_inquest_courtroom_1928_wide_p2_001.mp4",
+   "words": "st francis dam inquest courtroom 1928 wide",
+   "scene": "1928 Los Angeles courtroom crowded with people in hats and suits, wooden benches, tall windows, a jury box, wide shot, faces small and not detailed"
+  },
+  {
+   "n": 102,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_inquest_witness_stand_engineer_p2_002.mp4",
+   "words": "st francis dam inquest witness stand engineer",
+   "scene": "An older man in a 1920s suit with a white mustache sits at a witness stand in a crowded courtroom, seen from behind and the side, face not visible"
+  },
+  {
+   "n": 103,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_inquest_jury_listening_p2_003.mp4",
+   "words": "st francis dam inquest jury listening",
+   "scene": "1928 jury of twelve men in suits sitting in a wooden jury box listening, soft window light, wide shot, faces not detailed"
+  },
+  {
+   "n": 104,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_inquest_evidence_rock_samples_p2_004.mp4",
+   "words": "st francis dam inquest evidence rock samples",
+   "scene": "Rock samples, a broken concrete chunk and rolled dam plans laid out on a wooden evidence table in a 1928 courtroom, close-up, warm light"
+  },
+  {
+   "n": 105,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_inquest_newspaper_presses_p2_005.mp4",
+   "words": "st francis dam inquest newspaper presses",
+   "scene": "1928 newspaper printing presses running fast, big rolls of paper, ink, workers in aprons, close-medium shot, no readable headlines"
+  },
+  {
+   "n": 106,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_inquest_reporters_flashbulbs_p2_006.mp4",
+   "words": "st francis dam inquest reporters flashbulbs",
+   "scene": "1928 press photographers with large flash cameras outside a courthouse, flashbulbs going off, crowd, wide shot, faces not detailed"
+  },
+  {
+   "n": 107,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_inquest_engineers_examine_ruins_p2_007.mp4",
+   "words": "st francis dam inquest engineers examine ruins",
+   "scene": "1928 engineers and geologists in suits and hats climbing over broken dam blocks with notebooks and measuring tapes, wide shot"
+  },
+  {
+   "n": 108,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_inquest_geologist_points_hillside_p2_008.mp4",
+   "words": "st francis dam inquest geologist points hillside",
+   "scene": "1928 geologist points up at a scarred canyon hillside beside the ruins of a dam while others look, seen from behind"
+  },
+  {
+   "n": 109,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_engineer_walks_away_empty_office_p2_009.mp4",
+   "words": "st francis dam engineer walks away empty office",
+   "scene": "An older man in a 1920s suit and hat walks slowly out of an empty office, leaving a desk with rolled maps behind, seen from behind, dim light"
+  },
+  {
+   "n": 110,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_engineer_window_looking_out_p2_010.mp4",
+   "words": "st francis dam engineer window looking out",
+   "scene": "An older man in a 1920s suit stands at a window looking out over a city, seen from behind, his reflection blurred, quiet mood"
+  },
+  {
+   "n": 111,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_engineer_hat_on_desk_p2_011.mp4",
+   "words": "st francis dam engineer hat on desk",
+   "scene": "Close-up of a 1920s felt hat and round glasses resting on a stack of dam drawings on a desk, dust in a light beam, slow push-in"
+  },
+  {
+   "n": 112,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_state_capitol_1929_p2_012.mp4",
+   "words": "st francis dam state capitol 1929",
+   "scene": "The California State Capitol building in Sacramento in 1929, white dome, palm trees, early cars in front, sunny, slow push-in"
+  },
+  {
+   "n": 113,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_legislators_vote_1929_p2_013.mp4",
+   "words": "st francis dam legislators vote 1929",
+   "scene": "1929 lawmakers in suits in a wood-paneled legislative chamber raise hands to vote, wide shot, faces small and not detailed"
+  },
+  {
+   "n": 114,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_engineer_license_stamp_p2_014.mp4",
+   "words": "st francis dam engineer license stamp",
+   "scene": "Close-up of an official seal being pressed into a document, embossed paper, 1929 style, warm light, no readable text"
+  },
+  {
+   "n": 115,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_dam_inspector_clipboard_p2_015.mp4",
+   "words": "st francis dam inspector clipboard",
+   "scene": "A state dam inspector in a 1930s suit walks along the crest of a concrete dam with a clipboard, checking cracks, seen from behind"
+  },
+  {
+   "n": 116,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_modern_dam_inspection_drone_p2_016.mp4",
+   "words": "st francis dam modern dam inspection drone",
+   "scene": "Present day, an engineer in a hard hat and orange vest flies a drone along the face of a big concrete dam, sunny, wide shot"
+  },
+  {
+   "n": 117,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_modern_engineers_review_plans_p2_017.mp4",
+   "words": "st francis dam modern engineers review plans",
+   "scene": "Present day, a group of engineers in hard hats review dam drawings on a tablet together at a dam site, wide shot, faces not detailed"
+  },
+  {
+   "n": 118,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_modern_dam_sensors_closeup_p2_018.mp4",
+   "words": "st francis dam modern dam sensors closeup",
+   "scene": "Present day close-up of monitoring instruments bolted to the face of a concrete dam, cables and a small sensor box, daylight"
+  },
+  {
+   "n": 119,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_tombstone_1928_sightseers_p2_019.mp4",
+   "words": "st francis dam tombstone 1928 sightseers",
+   "scene": "1928 sightseers in hats and long coats stand small at the foot of the lone standing middle section of a destroyed dam, overcast, wide shot"
+  },
+  {
+   "n": 120,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_tombstone_dynamite_blast_1929_p2_020.mp4",
+   "words": "st francis dam tombstone dynamite blast 1929",
+   "scene": "1929, a controlled dynamite blast topples the tall lone standing section of a destroyed concrete dam, dust cloud, wide shot from a safe distance"
+  },
+  {
+   "n": 121,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_present_day_ruins_canyon_p2_021.mp4",
+   "words": "st francis dam present day ruins canyon",
+   "scene": "Present day, broken grey concrete ruins of an old dam overgrown with dry grass and brush in a quiet California canyon, golden afternoon, slow aerial"
+  },
+  {
+   "n": 122,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_present_day_ruins_closeup_rebar_p2_022.mp4",
+   "words": "st francis dam present day ruins closeup rebar",
+   "scene": "Present day close-up of an old weathered concrete dam fragment with moss and lichen, cracks, dry weeds around it, warm light"
+  },
+  {
+   "n": 123,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_present_day_canyon_road_car_p2_023.mp4",
+   "words": "st francis dam present day canyon road car",
+   "scene": "Present day, a modern car drives along a winding canyon road past old concrete ruins in a dry valley, aerial tracking shot"
+  },
+  {
+   "n": 124,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_then_now_dam_site_morph_p2_024.mp4",
+   "words": "st francis dam then now dam site morph",
+   "scene": "A slow aerial shot over a quiet dry canyon today, the empty site where a huge concrete dam once stood, only scattered ruins left, golden light"
+  },
+  {
+   "n": 125,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_water_pressure_gauge_rising_p2_025.mp4",
+   "words": "st francis dam water pressure gauge rising",
+   "scene": "Close-up of an old brass pressure gauge needle slowly climbing, 1920s, water drops on the glass, warm light"
+  },
+  {
+   "n": 126,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_crack_spreads_concrete_macro_p2_026.mp4",
+   "words": "st francis dam crack spreads concrete macro",
+   "scene": "Macro shot of a crack spreading through grey concrete, fine dust drifting out, slow push-in"
+  },
+  {
+   "n": 127,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_seep_muddy_water_through_crack_p2_027.mp4",
+   "words": "st francis dam seep muddy water through crack",
+   "scene": "Close-up of muddy brown water pushing out through a crack in concrete and rock, swirling sediment, daylight"
+  },
+  {
+   "n": 128,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_water_level_mark_dam_face_p2_028.mp4",
+   "words": "st francis dam water level mark dam face",
+   "scene": "Close-up of water lapping against a concrete dam face with painted depth marks, small waves, daylight, no readable numbers"
+  },
+  {
+   "n": 129,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_concrete_core_sample_drill_p2_029.mp4",
+   "words": "st francis dam concrete core sample drill",
+   "scene": "Present day, a drill pulling a long cylindrical core sample of old grey concrete out of a dam, close-medium shot, daylight"
+  },
+  {
+   "n": 130,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_rock_sample_lab_microscope_p2_030.mp4",
+   "words": "st francis dam rock sample lab microscope",
+   "scene": "A rock sample under a microscope, the view zooms into cracked layered minerals, realistic lab light"
+  },
+  {
+   "n": 131,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_soil_erosion_under_base_macro_p2_031.mp4",
+   "words": "st francis dam soil erosion under base macro",
+   "scene": "Macro view of water washing fine soil and pebbles out from under a concrete base, small channels forming, slow push-in"
+  },
+  {
+   "n": 132,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_dam_shadow_canyon_timelapse_p2_032.mp4",
+   "words": "st francis dam shadow canyon timelapse",
+   "scene": "Time-lapse of the shadow of a big concrete dam sweeping across a dry canyon as the sun moves, clouds racing, wide shot"
+  },
+  {
+   "n": 133,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_canyon_road_dust_1920s_truck_p2_033.mp4",
+   "words": "st francis dam canyon road dust 1920s truck",
+   "scene": "A 1920s truck kicks up dust on a winding dirt canyon road in dry chaparral hills, wide shot, golden light"
+  },
+  {
+   "n": 134,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_canyon_chaparral_wind_p2_034.mp4",
+   "words": "st francis dam canyon chaparral wind",
+   "scene": "Dry chaparral brush on a steep canyon slope moving in the wind, late afternoon light, slow pan"
+  },
+  {
+   "n": 135,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_reservoir_surface_reflection_p2_035.mp4",
+   "words": "st francis dam reservoir surface reflection",
+   "scene": "Close shot of a calm reservoir surface reflecting dry mountains and a clear sky, slow drift"
+  },
+  {
+   "n": 136,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_reservoir_night_black_water_p2_036.mp4",
+   "words": "st francis dam reservoir night black water",
+   "scene": "Night, black still reservoir water with faint starlight reflections and gentle ripples, slow push-in, eerie mood"
+  },
+  {
+   "n": 137,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_dam_crest_walkway_wind_p2_037.mp4",
+   "words": "st francis dam crest walkway wind",
+   "scene": "1920s walkway along the top of a concrete dam with a low iron railing, wind blowing, reservoir on one side and a deep drop on the other, slow tracking"
+  },
+  {
+   "n": 138,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_dam_downstream_view_drop_p2_038.mp4",
+   "words": "st francis dam downstream view drop",
+   "scene": "View straight down the stepped downstream face of a tall concrete dam to the canyon floor far below, slight vertigo, slow tilt down"
+  },
+  {
+   "n": 139,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_storm_clouds_over_canyon_p2_039.mp4",
+   "words": "st francis dam storm clouds over canyon",
+   "scene": "Dark clouds gathering over a dry California canyon with a concrete dam, light shafts through clouds, slow time-lapse"
+  },
+  {
+   "n": 140,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_sunrise_over_valley_orchards_p2_040.mp4",
+   "words": "st francis dam sunrise over valley orchards",
+   "scene": "Sunrise over a 1920s California river valley of orchards and small farms, mist low in the fields, slow aerial drift"
+  },
+  {
+   "n": 141,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_clock_ticking_midnight_1928_p2_041.mp4",
+   "words": "st francis dam clock ticking midnight 1928",
+   "scene": "Close-up of a 1920s wall clock with hands moving toward midnight, pendulum swinging, dark room, no readable numbers"
+  },
+  {
+   "n": 142,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_pocket_watch_hand_closeup_p2_042.mp4",
+   "words": "st francis dam pocket watch hand closeup",
+   "scene": "Close-up of an old pocket watch in a hand, the second hand ticking, warm lamp light"
+  },
+  {
+   "n": 143,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_kerosene_lamp_flicker_p2_043.mp4",
+   "words": "st francis dam kerosene lamp flicker",
+   "scene": "A kerosene lamp on a wooden table flickers and goes out in a dark 1920s room, close-up"
+  },
+  {
+   "n": 144,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_rain_on_window_night_p2_044.mp4",
+   "words": "st francis dam rain on window night",
+   "scene": "Rain running down a 1920s window pane at night, blurred lights outside, close-up"
+  },
+  {
+   "n": 145,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_la_present_day_aerial_p2_045.mp4",
+   "words": "st francis dam la present day aerial",
+   "scene": "Present day aerial view of Los Angeles stretching to the mountains, sunny haze, freeways and towers, slow drift"
+  },
+  {
+   "n": 146,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_la_aqueduct_present_day_p2_046.mp4",
+   "words": "st francis dam la aqueduct present day",
+   "scene": "Present day aerial tracking shot along a concrete aqueduct channel crossing a desert valley toward distant snowy mountains"
+  },
+  {
+   "n": 147,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_modern_concrete_dam_california_p2_047.mp4",
+   "words": "st francis dam modern concrete dam california",
+   "scene": "Present day aerial view of a large modern concrete dam in California mountains with a blue reservoir behind it, sunny, slow orbit"
+  },
+  {
+   "n": 148,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_modern_dam_spillway_releasing_p2_048.mp4",
+   "words": "st francis dam modern dam spillway releasing",
+   "scene": "Present day, a big concrete dam spillway releasing white water in a controlled flow, mist rising, wide shot"
+  },
+  {
+   "n": 149,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_family_neighborhood_below_dam_p2_049.mp4",
+   "words": "st francis dam family neighborhood below dam",
+   "scene": "Present day, a quiet suburban neighborhood in a valley with a large dam visible in the hills behind it, sunny, aerial push-in"
+  },
+  {
+   "n": 150,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_hook_dam_cracking_full_reservoir_p2_050.mp4",
+   "words": "st francis dam hook dam cracking full reservoir",
+   "scene": "Dramatic low-angle shot of a huge curved concrete dam with a jagged crack running down its face, reservoir full behind it, dark stormy sky, slow push-in, photoreal"
+  },
+  {
+   "n": 151,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_hook_lone_figure_tombstone_p2_051.mp4",
+   "words": "st francis dam hook lone figure tombstone",
+   "scene": "A lone man in a 1920s hat stands small in front of a single giant standing slab of a destroyed dam in an empty muddy canyon, overcast, wide shot, seen from behind"
+  },
+  {
+   "n": 152,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_hook_water_bursting_through_p2_052.mp4",
+   "words": "st francis dam hook water bursting through",
+   "scene": "Water bursting through a broken gap in a concrete dam in a white explosion of spray, huge blocks flying, daylight-bright recreation, wide shot"
+  },
+  {
+   "n": 153,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_hook_split_before_after_canyon_p2_053.mp4",
+   "words": "st francis dam hook split before after canyon",
+   "scene": "Slow aerial move over a canyon: on the left a tall concrete dam with a full reservoir, on the right the same canyon empty and scoured, natural colour"
+  },
+  {
+   "n": 154,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_hook_floodwave_toward_town_p2_054.mp4",
+   "words": "st francis dam hook floodwave toward town",
+   "scene": "A towering brown floodwave rolling toward a small 1920s town at night, lights in windows, wide shot from high above"
+  },
+  {
+   "n": 155,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_hook_engineer_silhouette_dam_p2_055.mp4",
+   "words": "st francis dam hook engineer silhouette dam",
+   "scene": "Silhouette of an older engineer in a long coat and hat standing on the crest of a tall dam at dusk, reservoir glowing orange behind, seen from behind"
+  },
+  {
+   "n": 156,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_powerhouse_two_daylight_1928_p2_056.mp4",
+   "words": "st francis dam powerhouse two daylight 1928",
+   "scene": "A 1920s concrete hydroelectric powerhouse building in a narrow canyon with big pipes running down the hill into it, workers' cottages nearby, bright day, wide shot"
+  },
+  {
+   "n": 157,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_powerhouse_interior_generators_p2_057.mp4",
+   "words": "st francis dam powerhouse interior generators",
+   "scene": "Inside a 1920s hydroelectric powerhouse, big round generators humming, brass gauges, a worker in overalls checking a panel, warm light"
+  },
+  {
+   "n": 158,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_workers_cottages_canyon_day_p2_058.mp4",
+   "words": "st francis dam workers cottages canyon day",
+   "scene": "A row of small 1920s wooden worker cottages beside a creek in a canyon, laundry on lines, children's bicycles, sunny, wide shot"
+  },
+  {
+   "n": 159,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_keeper_cottage_daylight_family_p2_059.mp4",
+   "words": "st francis dam keeper cottage daylight family",
+   "scene": "Daytime, a small wooden dam keeper's cottage on a canyon floor with a vegetable garden, a huge concrete dam rising behind it, a woman hanging laundry seen from far away"
+  },
+  {
+   "n": 160,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_valley_ranch_family_1928_p2_060.mp4",
+   "words": "st francis dam valley ranch family 1928",
+   "scene": "1928 farm family loading crates of oranges onto a wagon in a sunny river valley orchard, wide shot, faces small"
+  },
+  {
+   "n": 161,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_bardsdale_farmhouses_day_p2_061.mp4",
+   "words": "st francis dam bardsdale farmhouses day",
+   "scene": "Small 1920s farmhouses among walnut and citrus orchards in a quiet river valley, sunny, slow aerial drift"
+  },
+  {
+   "n": 162,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_santa_paula_main_street_1928_p2_062.mp4",
+   "words": "st francis dam santa paula main street 1928",
+   "scene": "Main street of a small 1928 California town, brick storefronts, Model T cars parked, people walking, sunny, wide shot, no readable signs"
+  },
+  {
+   "n": 163,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_camp_workers_evening_fire_p2_063.mp4",
+   "words": "st francis dam camp workers evening fire",
+   "scene": "Evening at a 1920s construction tent camp, workers sitting around a small fire, tents behind, river valley, warm light, wide shot"
+  },
+  {
+   "n": 164,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_night_canyon_road_headlights_p2_064.mp4",
+   "words": "st francis dam night canyon road headlights",
+   "scene": "Night, the dim headlights of a 1920s car moving along a dark canyon road, the huge dark shape of a dam far ahead, wide shot"
+  },
+  {
+   "n": 165,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_night_reservoir_wind_ripples_p2_065.mp4",
+   "words": "st francis dam night reservoir wind ripples",
+   "scene": "Night, wind ripples moving across a full reservoir right up against the top of a concrete dam, low angle at the waterline"
+  },
+  {
+   "n": 166,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_night_flood_debris_trees_p2_066.mp4",
+   "words": "st francis dam night flood debris trees",
+   "scene": "Night, uprooted trees and timber churning in a fast brown flood lit by faint moonlight, close-medium shot"
+  },
+  {
+   "n": 167,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_night_flood_lights_going_out_p2_067.mp4",
+   "words": "st francis dam night flood lights going out",
+   "scene": "Night aerial, a line of house lights in a valley going dark one by one as a flood moves through, slow drift"
+  },
+  {
+   "n": 168,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_night_church_bell_warning_p2_068.mp4",
+   "words": "st francis dam night church bell warning",
+   "scene": "Night, a 1920s small-town church bell swinging and ringing in its tower, people coming out of houses below, wide shot"
+  },
+  {
+   "n": 169,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_night_car_racing_warning_p2_069.mp4",
+   "words": "st francis dam night car racing warning",
+   "scene": "Night, a 1920s car racing down a valley road honking, headlights bouncing, the driver waving out the window, wide shot"
+  },
+  {
+   "n": 170,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_night_people_on_roof_flood_p2_070.mp4",
+   "words": "st francis dam night people on roof flood",
+   "scene": "Night, two people on the roof of a farmhouse surrounded by brown floodwater, holding a lantern, wide shot, faces not detailed"
+  },
+  {
+   "n": 171,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_night_floodwater_street_town_p2_071.mp4",
+   "words": "st francis dam night floodwater street town",
+   "scene": "Night, brown floodwater flowing down a small-town street between wooden houses, a streetlamp flickering, wide shot"
+  },
+  {
+   "n": 172,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_dawn_survivors_hilltop_p2_072.mp4",
+   "words": "st francis dam dawn survivors hilltop",
+   "scene": "Dawn, a small group of survivors wrapped in blankets on a hilltop looking down at a flooded valley, seen from behind"
+  },
+  {
+   "n": 173,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_aftermath_railroad_tracks_twisted_p2_073.mp4",
+   "words": "st francis dam aftermath railroad tracks twisted",
+   "scene": "Railroad tracks twisted and bent by a flood, ties scattered, mud everywhere, overcast, close-medium shot"
+  },
+  {
+   "n": 174,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_aftermath_bridge_piers_only_p2_074.mp4",
+   "words": "st francis dam aftermath bridge piers only",
+   "scene": "Only the concrete piers of a washed-out bridge left standing in a muddy river, overcast, wide shot"
+  },
+  {
+   "n": 175,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_aftermath_orchard_trees_uprooted_p2_075.mp4",
+   "words": "st francis dam aftermath orchard trees uprooted",
+   "scene": "Rows of citrus trees uprooted and lying in mud after a flood, overcast, slow aerial pan"
+  },
+  {
+   "n": 176,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_aftermath_powerhouse_ruins_p2_076.mp4",
+   "words": "st francis dam aftermath powerhouse ruins",
+   "scene": "The concrete ruins of a 1920s powerhouse building torn apart by a flood, twisted pipes and machinery in mud, overcast, wide shot"
+  },
+  {
+   "n": 177,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_aftermath_volunteers_cleanup_p2_077.mp4",
+   "words": "st francis dam aftermath volunteers cleanup",
+   "scene": "1928 volunteers with shovels and wheelbarrows clearing mud from a town street, overcast, wide shot, faces not detailed"
+  },
+  {
+   "n": 178,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_aftermath_soldiers_trucks_1928_p2_078.mp4",
+   "words": "st francis dam aftermath soldiers trucks 1928",
+   "scene": "1928 National Guard trucks and soldiers in a muddy valley helping with rescue work, overcast, wide shot"
+  },
+  {
+   "n": 179,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_aftermath_mule_wagon_supplies_p2_079.mp4",
+   "words": "st francis dam aftermath mule wagon supplies",
+   "scene": "A mule-drawn wagon carrying supply crates along a muddy road after a flood, 1928, overcast, wide shot"
+  },
+  {
+   "n": 180,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_aftermath_canyon_scoured_rock_p2_080.mp4",
+   "words": "st francis dam aftermath canyon scoured rock",
+   "scene": "Bare scoured canyon walls with the high water line marked by stripped vegetation far above the canyon floor, overcast, slow tilt up"
+  },
+  {
+   "n": 181,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_aftermath_mud_line_house_wall_p2_081.mp4",
+   "words": "st francis dam aftermath mud line house wall",
+   "scene": "Close-up of a high brown mud line on the wall of a wooden house after a flood, a window frame broken, overcast"
+  },
+  {
+   "n": 182,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_aftermath_quiet_dusk_valley_p2_082.mp4",
+   "words": "st francis dam aftermath quiet dusk valley",
+   "scene": "Dusk over a mud-covered valley after a flood, a few lanterns of searchers moving in the distance, quiet and sad, wide shot"
+  },
+  {
+   "n": 183,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_memorial_flowers_canyon_p2_083.mp4",
+   "words": "st francis dam memorial flowers canyon",
+   "scene": "Present day, a small bunch of wildflowers laid on a weathered concrete dam fragment in a quiet canyon, soft light, close-up"
+  },
+  {
+   "n": 184,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_memorial_candle_dusk_p2_084.mp4",
+   "words": "st francis dam memorial candle dusk",
+   "scene": "Present day, a single candle burning on a rock at dusk in a dry canyon, soft wind, close-up"
+  },
+  {
+   "n": 185,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_memorial_valley_present_day_p2_085.mp4",
+   "words": "st francis dam memorial valley present day",
+   "scene": "Present day aerial over a green river valley of farms and small towns where a flood once passed, peaceful, golden hour"
+  },
+  {
+   "n": 186,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_old_photo_frame_on_table_p2_086.mp4",
+   "words": "st francis dam old photo frame on table",
+   "scene": "An old 1920s family photograph in a frame on a wooden table, blurred faces, soft window light, slow push-in"
+  },
+  {
+   "n": 187,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_second_opinion_two_engineers_p2_087.mp4",
+   "words": "st francis dam second opinion two engineers",
+   "scene": "Present day, two engineers in hard hats at a dam site disagree and point at different parts of a drawing, wide shot, faces not detailed"
+  },
+  {
+   "n": 188,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_peer_review_stack_documents_p2_088.mp4",
+   "words": "st francis dam peer review stack documents",
+   "scene": "A thick stack of engineering review documents with colored tabs on a desk at a dam site office, close-up, daylight, no readable text"
+  },
+  {
+   "n": 189,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_dam_failure_modes_3d_model_p2_089.mp4",
+   "words": "st francis dam failure modes 3d model",
+   "scene": "Clean realistic 3D model of a concrete dam on a rock foundation that rotates slowly, water behind it, cracks glowing faintly at the abutments, no labels"
+  },
+  {
+   "n": 190,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_geology_cross_section_3d_p2_090.mp4",
+   "words": "st francis dam geology cross section 3d",
+   "scene": "Realistic 3D cross-section of a canyon showing rock layers under a concrete dam, one side layered grey rock, the other side reddish rock with an old slip surface, slow rotation, no labels"
+  },
+  {
+   "n": 191,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_hook_full_reservoir_storm_lightning_p2_091.mp4",
+   "words": "st francis dam hook full reservoir storm lightning",
+   "scene": "A tall curved concrete dam in a canyon at night with a full reservoir, lightning flashing behind the mountains, slow push-in"
+  },
+  {
+   "n": 192,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_hook_crack_water_spray_closeup_p2_092.mp4",
+   "words": "st francis dam hook crack water spray closeup",
+   "scene": "Close-up of a crack in a dam wall suddenly spraying a thin jet of water under high pressure, concrete chips flying"
+  },
+  {
+   "n": 193,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_hook_town_sleeping_below_dam_p2_093.mp4",
+   "words": "st francis dam hook town sleeping below dam",
+   "scene": "Night, a quiet valley town asleep with a few lights, a huge dark dam high in the canyon above it, wide shot from the hills"
+  },
+  {
+   "n": 194,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_hook_canyon_after_empty_mud_p2_094.mp4",
+   "words": "st francis dam hook canyon after empty mud",
+   "scene": "Morning after, an empty mud-filled canyon where a reservoir was, a single standing dam section in the middle, aerial pull-back reveal"
+  },
+  {
+   "n": 195,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_hook_engineer_hands_trembling_p2_095.mp4",
+   "words": "st francis dam hook engineer hands trembling",
+   "scene": "Close-up of an older man's hands in a 1920s suit sleeve holding a rolled dam drawing, hands slightly trembling, dark background"
+  },
+  {
+   "n": 196,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_hook_flood_aerial_valley_scale_p2_096.mp4",
+   "words": "st francis dam hook flood aerial valley scale",
+   "scene": "Aerial night view of a long brown flood snaking through a whole river valley toward the sea, towns tiny along it"
+  },
+  {
+   "n": 197,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_hook_tombstone_moon_silhouette_p2_097.mp4",
+   "words": "st francis dam hook tombstone moon silhouette",
+   "scene": "Night, the lone tall standing slab of a destroyed dam silhouetted against a pale cloudy sky, mud and broken blocks around it, slow orbit"
+  },
+  {
+   "n": 198,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_hook_wave_hits_camera_p2_098.mp4",
+   "words": "st francis dam hook wave hits camera",
+   "scene": "A brown floodwave filled with debris rushing straight toward the camera down a narrow canyon, camera stays low, intense but realistic"
+  },
+  {
+   "n": 199,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_closing_sunset_ruins_canyon_p2_099.mp4",
+   "words": "st francis dam closing sunset ruins canyon",
+   "scene": "Present day sunset over the quiet canyon with broken concrete dam ruins in the dry grass, long shadows, slow aerial pull-back"
+  },
+  {
+   "n": 200,
+   "part": 2,
+   "file": "Meta_AI_st_francis_dam_closing_modern_dam_engineers_walk_p2_100.mp4",
+   "words": "st francis dam closing modern dam engineers walk",
+   "scene": "Present day, two engineers in hard hats walk away along the crest of a large concrete dam at golden hour, seen from behind, wide shot"
+  }
+ ]
+}
