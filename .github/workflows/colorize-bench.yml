@@ -32,7 +32,17 @@ jobs:
           pip install -q torch==2.5.1 torchvision==0.20.1 --index-url https://download.pytorch.org/whl/cpu
           pip install -q opencv-python-headless "numpy<2" huggingface-hub onnx onnxruntime
           python -c "import torch, onnxruntime; print('torch', torch.__version__, 'ort', onnxruntime.__version__, 'cpus', __import__('os').cpu_count())"
+      - name: Pin the weights (Hugging Face commit, files, sizes)
+        run: |
+          python - <<'PY'
+          from huggingface_hub import HfApi
+          api = HfApi()
+          for n in ("ddcolor_paper_tiny", "ddcolor_modelscope", "ddcolor_artistic"):
+              i = api.model_info(f"piddnad/{n}", files_metadata=True)
+              print(n, i.sha, [(f.rfilename, f.size, getattr(getattr(f, "lfs", None), "sha256", None) or (f.lfs or {}).get("sha256") if isinstance(f.lfs, dict) else getattr(f.lfs, "sha256", None)) for f in i.siblings])
+          PY
       - name: Colorize the black-and-white Teton pack pictures with each model
+        if: false
         run: python render/colorize/bench.py ddc engine/data/topic-packs/teton-dam.json out
       - uses: actions/upload-artifact@v4
         if: always()
