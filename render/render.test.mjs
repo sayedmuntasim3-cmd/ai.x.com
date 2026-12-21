@@ -424,7 +424,10 @@ test("maps: Natural Earth shapes decode, a place finds its country, and a map sh
     const md = "**SC0001** | 0:00:00-0:00:03 | C1 | b | E | C01 | NARR: (wordless) | W 0/0 | ANCHOR: x | SHOTS: (1) R1 FX-MAP Bengaluru (12.97, 77.59) | LOOK: L";
     const timeline = buildTimeline({ chapters: [{ id: "C1", markdown: md }], width: 320, height: 180, fps: 10 });
     const out = join(dir, "map.mp4");
-    const report = await renderFilm({ timeline, workDir: join(dir, "w"), outFile: out });
+    // This test is about the drawn map; the satellite zoom (render/space-zoom.mjs) has its own tests.
+    const before = process.env.ZUPONA_SPACE_ZOOM;
+    process.env.ZUPONA_SPACE_ZOOM = "off";
+    const report = await renderFilm({ timeline, workDir: join(dir, "w"), outFile: out }).finally(() => { if (before === undefined) delete process.env.ZUPONA_SPACE_ZOOM; else process.env.ZUPONA_SPACE_ZOOM = before; });
     assert.ok(!report.warnings.some((w) => /map could not/.test(w)), report.warnings.join("\n"));
     assert.ok(Math.abs((await mediaDuration(out)) - 3) < 0.15);
     const rgb = spawnSync("ffmpeg", ["-v", "error", "-ss", "1.5", "-i", out, "-frames:v", "1", "-vf", "crop=4:4:158:88", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"]).stdout;

@@ -39,3 +39,47 @@ test("mapPointsFor: only a big, exactly named place; one spot once; a failed loo
   const pts = await mapPointsFor(["Jeddah", "Saudi Arabia", "American", "Spire", "Jiddah", "Boom"], { fetch, cache: new Map() });
   assert.deepEqual(pts.map((p) => p.name), ["Jeddah", "Saudi Arabia"]);
 });
+
+// Pictures, Dec 21: the exact spot. The Teton film named Rexburg 4 times, Wilford, Sugar City and the dam itself, and got no map.
+const TETON_TEXT = "The Teton Dam was three hundred feet tall. The site was northeast of the town of Rexburg. The flood swept through the town of Wilford first. Then Sugar City, then Salem and Hibbard, then into Rexburg. In Rexburg, logs caught fire. It had been designed by the agency that built Hoover Dam. Water came from Wyoming into Idaho.";
+
+test("placeCandidates: towns after 'the town of', a sentence-opening 'In', a list of stops, and a structure named in full", () => {
+  const c = placeCandidates(TETON_TEXT, ["Teton Dam"]);
+  for (const n of ["Teton Dam", "Rexburg", "Wilford", "Sugar City", "Salem", "Hibbard", "Hoover Dam", "Idaho", "Wyoming"]) assert.ok(c.includes(n), `${n} in ${c.join(" | ")}`);
+  assert.equal(c[0], "Teton Dam", "the subject first");
+  assert.ok(!placeCandidates("Teton Dam held. Teton River ran. The Teton crew left.").includes("Teton"), "a bare 'Teton' is the structure, not a second place");
+  assert.ok(placeCandidates("Idaho Falls is in Idaho.").includes("Idaho"), "a town named after the state never swallows the state");
+});
+
+test("mapPointsFor: inside the story's region a small town counts and beats a bigger namesake; a structure gets its own spot", async () => {
+  const H = (name, admin1, lat, lon, population, feature_code = "PPL") => ({ name, admin1, latitude: lat, longitude: lon, population, feature_code });
+  /** @type {Record<string, any[]>} */
+  const db = {
+    Idaho: [H("Idaho", "Idaho", 44.5, -114.25, 1_800_000, "ADM1")],
+    Rexburg: [H("Rexburg", "Idaho", 43.826, -111.79, 29_000)],
+    Wilford: [H("Wilford", "Idaho", 43.92, -111.68, 500), H("Wilford", "Somerset", 51.2, -2.9, 300)],
+    Salem: [H("Salem", "Oregon", 44.94, -123.04, 175_000), H("Salem", "Idaho", 43.89, -111.75, 300)],
+    Nowhere: [H("Nowhere", "Texas", 30, -97, 50)],
+  };
+  /** @type {Record<string, { lat: number, lon: number }>} */
+  const wiki = { "Teton Dam": { lat: 43.9067, lon: -111.5389 }, "Hoover Dam": { lat: 36.0156, lon: -114.7378 } };
+  const fetch = /** @type {any} */ (async (/** @type {string} */ url) => {
+    const u = new URL(url);
+    if (u.hostname === "en.wikipedia.org") {
+      const t = u.searchParams.get("titles") ?? "";
+      const c = wiki[t];
+      return { ok: true, json: async () => ({ query: { pages: [c ? { title: t, coordinates: [c] } : { title: t, missing: true }] } }) };
+    }
+    return { ok: true, json: async () => ({ results: db[u.searchParams.get("name") ?? ""] ?? [] }) };
+  });
+  const pts = await mapPointsFor(["Rexburg", "Idaho", "Wilford", "Salem", "Hoover Dam", "Nowhere"], { fetch, cache: new Map(), topic: ["Teton Dam"] });
+  const by = Object.fromEntries(pts.map((p) => [p.name, p]));
+  assert.deepEqual(by["Teton Dam"] && [by["Teton Dam"].lat, by["Teton Dam"].source], [43.9067, "Wikipedia coordinates"], "the dam itself, from Wikipedia");
+  assert.ok(by.Rexburg && by.Wilford && by.Idaho, pts.map((p) => p.name).join(" | "));
+  assert.equal(by.Wilford.context, "Idaho", "a small town says its region");
+  assert.equal(by.Salem.lat, 43.89, "Salem, Idaho, not Salem, Oregon");
+  assert.ok(!by["Hoover Dam"], "a dam named in passing, far from the story, gets no map");
+  assert.ok(!by.Nowhere, "a small place outside the story's region gets no map");
+  const none = await mapPointsFor(["Wilford"], { fetch, cache: new Map() });
+  assert.deepEqual(none, [], "with no region, a small town is not mapped (it could be any Wilford)");
+});

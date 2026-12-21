@@ -86,3 +86,17 @@ test("namedPlaceMaps: the first time a place is said over a picture of 3 s or mo
   assert.equal(r.video[1].type, "clip", "the second mention keeps its picture");
   assert.equal(namedPlaceMaps([clip("a", 0, 2)], words, [{ name: "Johnstown", lat: 40.33, lon: -78.92 }]).maps.length, 0, "a 2 s shot is too short for the fly-in");
 });
+
+test("namedPlaceMaps: real archive film of the event keeps its place; one map at a time; a town's map names its region (Dec 21)", () => {
+  const W = (t, at) => ({ start: at, end: at + 0.4, text: t });
+  const words = [W("Wilford", 1), W("Sugar", 6), W("City", 6.5), W("Rexburg", 11), W("Rexburg", 40)];
+  const clip = (id, s, e, extra = {}) => ({ id, type: "clip", url: `https://pixabay.com/${id}.mp4`, start: s, end: e, ...extra });
+  const film = clip("a", 0, 5, { url: "https://archive.org/download/teton/teton.mp4" });
+  const pts = [{ name: "Wilford", lat: 43.92, lon: -111.68, context: "Idaho" }, { name: "Sugar City", lat: 43.87, lon: -111.75 }, { name: "Rexburg", lat: 43.83, lon: -111.79 }];
+  const r = namedPlaceMaps([film, clip("b", 5, 9), clip("c", 10, 14), clip("d", 39, 43)], words, pts);
+  assert.equal(r.video[0].type, "clip", "the 1976 film stays");
+  assert.deepEqual(r.maps.map((m) => m.id), ["b", "d"], "Sugar City at 5 s; Rexburg waits until 39 s, 20 s after the last map");
+  assert.equal(r.video[1].map.context, undefined);
+  const w = namedPlaceMaps([clip("x", 0, 5)], words, pts);
+  assert.deepEqual(w.video[0].map, { lat: 43.92, lon: -111.68, label: "Wilford", context: "Idaho" });
+});
