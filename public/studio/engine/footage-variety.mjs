@@ -77,8 +77,53 @@ export function heldStrong(strong, at, o) {
   return /** @type {any} */ (hit)?.x;
 }
 
+/** The stretch of its source a moving shot plays, in the source's own seconds; null for a still. @param {any} v */
+export function sourceWindow(v) {
+  if (!v || v.still || v.type === "card") return null;
+  const a = Number(v.sourceIn ?? 0), len = (Number(v.end) - Number(v.start)) * (Number(v.speed) > 0 ? Number(v.speed) : 1);
+  return Number.isFinite(a) && Number.isFinite(len) && len > 0 ? [a, a + len] : null;
+}
+
+/** Seconds of a long clip that must lie between two of its windows for them to read as different footage. */
+export const WINDOW_GAP = 3;
+
+/**
+ * Do two shots show the same footage? The same file, and (for a moving clip) stretches of it that overlap or sit within
+ * WINDOW_GAP s of each other. Two separate windows of one long clip are different footage to a viewer, the way B-roll is
+ * cut from one long take; a still, or a clip with no known window, is the same picture every time.
+ * @param {any} a @param {any} b
+ */
+export function sameFootage(a, b) {
+  const key = (/** @type {any} */ v) => String(v?.url ?? "").replace(/[?#].*$/, "");
+  if (!key(a) || key(a) !== key(b)) return false;
+  const wa = sourceWindow(a), wb = sourceWindow(b);
+  if (!wa || !wb) return true;
+  return !(wa[1] + WINDOW_GAP <= wb[0] || wb[1] + WINDOW_GAP <= wa[0]);
+}
+
 /** The shot a beat belongs to: "SC0008-1.2" is the second beat of "SC0008-1". @param {any} v */
 export function parentOf(v) { return String(v?.id ?? "").replace(/\.\d+$/, ""); }
+
+/**
+ * The returns the viewer sees: a shot showing the same footage (sameFootage) as an earlier shot of another parent that
+ * started less than `seconds` before it. One count per returning shot. The beats of one shot are one take, never a return.
+ * @param {any[]} video @param {number} [seconds]
+ * @returns {{ count: number, shots: string[] }}
+ */
+export function footageReturns(video, seconds = REPEAT_RULE.windowSeconds) {
+  const clips = (video ?? []).filter((v) => v && v.url && Number.isFinite(Number(v.start))).sort((a, b) => Number(a.start) - Number(b.start));
+  /** @type {Map<string, any[]>} */
+  const byFile = new Map();
+  const shots = [];
+  for (const v of clips) {
+    const key = String(v.url).replace(/[?#].*$/, "");
+    const earlier = byFile.get(key) ?? [];
+    const own = (/** @type {any} */ x) => String(x?.id ?? x?.scene ?? "").replace(/\.\d+$/, "");
+    if (earlier.some((e) => (!own(e) || own(e) !== own(v)) && Number(v.start) - Number(e.start) < seconds && sameFootage(e, v))) shots.push(String(v.id ?? v.scene ?? ""));
+    byFile.set(key, [...earlier, v]);
+  }
+  return { count: shots.length, shots };
+}
 
 /**
  * What the critic would count in these segments, with the critic's own numbers.
@@ -89,8 +134,7 @@ export function footageUse(video) {
   const starts = new Map();
   const clips = (video ?? []).filter((v) => v && v.url);
   for (const v of clips) starts.set(String(v.url), [...(starts.get(String(v.url)) ?? []), Number(v.start)]);
-  let within = 0;
-  for (const s of starts.values()) { const t = [...s].sort((a, b) => a - b); for (let k = 1; k < t.length; k += 1) if (t[k] - t[k - 1] < REPEAT_RULE.windowSeconds) within += 1; }
+  const within = footageReturns(clips).count;
   let adjacent = 0;
   for (let k = 1; k < clips.length; k += 1) if (clips[k].url === clips[k - 1].url && parentOf(clips[k]) !== parentOf(clips[k - 1])) adjacent += 1;
   const counts = [...starts.values()].map((s) => s.length);
@@ -215,7 +259,8 @@ export function enforceVariety(video, o = {}) {
   /** Every picture the film already shows, as a pick: the last step spreads the uses over these when nothing else is left. @type {Map<string, Pick>} */
   const known = new Map(pictured.map((v) => [String(v.url), { mediaUrl: String(v.url), kind: v.still ? "image" : "video", sourcePageUrl: v.sourcePageUrl ?? null, licence: v.licence ?? null, durationSeconds: o.durations?.get(String(v.url)) ?? null }]));
   const report = { replaced: { own: 0, part: 0, moving: 0, still: 0, graphic: 0, pool: 0, relaxed: 0, spread: 0, reframe: 0 }, stillMotion: 0, unresolved: /** @type {string[]} */ ([]), changes: /** @type {{ id: string, from: string | null, to: string | null, how: string, choice?: string }[]} */ ([]) };
-  let partBudget = rule.windowMax;
+  // Another window of a long clip is different footage (sameFootage), so the critic no longer counts it: no small budget.
+  let partBudget = Infinity;
   let graphics = 0;
   let move = 0;
   /** The camera move each picture was last shown with: a picture that has to come back is never framed the same way twice. @type {Map<string, string>} */

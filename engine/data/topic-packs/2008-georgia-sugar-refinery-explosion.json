@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "slug": "2008-georgia-sugar-refinery-explosion",
+  "topic": "2008-georgia-sugar-refinery-explosion",
+  "title": "2008-georgia-sugar-refinery-explosion",
+  "builtAt": "2026-12-21T10:48:23.857Z",
+  "pictures": [],
+  "keyNumbers": [],
+  "timeline": [],
+  "mapPoint": {
+    "label": "2008-georgia-sugar-refinery-explosion",
+    "lat": 0,
+    "lon": 0
+  },
+  "mechPreset": null,
+  "threeDPreset": null,
+  "shotScript": null,
+  "knownBad": [],
+  "knownGood": [],
+  "verified": true,
+  "matchThreshold": 0.9
+}

@@ -23,7 +23,7 @@ import { msg } from "../engine/src/messages.mjs";
 import { MIN_FILLED } from "./picture-taste.mjs";
 import { filmLaws } from "./film-laws.mjs";
 import { placeholderTokens } from "../engine/src/claim-values.mjs";
-import { REPEAT_RULE, sameLookRuns } from "../engine/src/footage-variety.mjs";
+import { REPEAT_RULE, footageReturns, sameLookRuns } from "../engine/src/footage-variety.mjs";
 import { lookForShot } from "./look.mjs";
 import { METRICS, craftReport } from "../engine/src/craft-memory.mjs";
 import { practiceCheck, practiceMeasures } from "../engine/src/reference-bar.mjs";
@@ -479,20 +479,9 @@ export function critique(timeline, report = {}, evidence = {}) {
   if (subs.overlap + subs.beyond > 0) {
     add({ ...msg("critic.subtitleTime", { count: subs.overlap + subs.beyond }), severity: "block", value: subs.overlap + subs.beyond });
   }
-  // The same footage returning inside the window is a loop the viewer notices.
-  /** @type {Map<string, number[]>} */
-  const at = new Map();
-  /** @type {Map<string, string[]>} */
-  const urlToShots = new Map();
-  for (const v of video) if (v.url) { const k = String(v.url); at.set(k, [...(at.get(k) ?? []), Number(v.start)]); urlToShots.set(k, [...(urlToShots.get(k) ?? []), String(v.id ?? v.scene ?? "")]); }
-  let within = 0;
-  /** @type {string[]} */
-  const repeatShots = [];
-  for (const [url, starts] of at.entries()) {
-    const s = [...starts].sort((/** @type {number} */ a, /** @type {number} */ b) => a - b);
-    const shots = urlToShots.get(url) ?? [];
-    for (let k = 1; k < s.length; k += 1) if (s[k] - s[k - 1] < STANDARD.repeatWindow) { within += 1; if (shots[k]) repeatShots.push(shots[k]); }
-  }
+  // The same footage returning inside the window is a loop the viewer notices. Another, separate window of one long clip is
+  // different footage (engine/src/footage-variety.mjs sameFootage), and the beats of one shot are one take.
+  const { count: within, shots: repeatShots } = footageReturns(video, STANDARD.repeatWindow);
   if (within) {
     add({ ...msg("critic.repeatWindow", { count: within, window: STANDARD.repeatWindow, shots: repeatShots.join(", ") }), severity: within > STANDARD.repeatWindowMax ? "block" : "warn", value: within, shots: repeatShots });
   }

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { REPEAT_RULE, enforceVariety, footageUse, heldFrom, poolFromCandidates, repeatsWithin } from "../src/footage-variety.mjs";
+import { REPEAT_RULE, enforceVariety, footageUse, heldFrom, poolFromCandidates, repeatsWithin, sameFootage, footageReturns } from "../src/footage-variety.mjs";
 import { buildTimeline } from "../src/timeline.mjs";
 import { logoSource } from "../src/logo-source.mjs";
 
@@ -308,4 +308,16 @@ test("W8: a same-look run is measured on the picture on screen, not on the plan'
   assert.equal(sameLookRuns([flat[0], { id: "?", start: 3, end: 6 }, flat[1]]).longest, 1);
   // A shot that carries only the plan's TYPE (no picture yet) is measured on that TYPE.
   assert.equal(sameLookRuns([{ shotType: "document" }, { shotType: "document" }]).longest, 2);
+});
+
+test("two separate windows of one long clip are different footage; a still, an overlap or a near window is the same", () => {
+  const clip = (/** @type {string} */ id, /** @type {number} */ start, /** @type {number} */ sourceIn, extra = {}) => ({ id, type: "clip", url: "https://cdn.pixabay.com/video/x.mp4?utm=1", start, end: start + 4, sourceIn, ...extra });
+  assert.equal(sameFootage(clip("SC1-1", 0, 0), clip("SC9-1", 200, 10)), false, "0-4 s and 10-14 s of a 30 s clip");
+  assert.equal(sameFootage(clip("SC1-1", 0, 0), clip("SC9-1", 200, 5)), true, "1 s apart: the same take to a viewer");
+  assert.equal(sameFootage(clip("SC1-1", 0, 0), clip("SC9-1", 200, 2)), true, "overlapping");
+  assert.equal(sameFootage(clip("SC1-1", 0, 0, { still: true }), clip("SC9-1", 200, 10, { still: true })), true, "a still is one picture");
+  assert.equal(sameFootage(clip("SC1-1", 0, 0), { ...clip("SC9-1", 200, 10), url: "https://cdn.pixabay.com/video/y.mp4" }), false);
+  const video = [clip("SC1-1", 0, 0), clip("SC5-1", 100, 10), clip("SC9-1", 200, 1), clip("SC9-1.2", 204, 20)];
+  assert.deepEqual(footageReturns(video).shots, ["SC9-1"], "only the overlap returns (1-5 s against 0-4 s); 20-24 s is fresh");
+  assert.deepEqual(footageReturns([clip("SC2-1", 0, 0, { still: true }), clip("SC2-1.2", 4, 0, { still: true })]).shots, [], "a beat of one shot is one take");
 });

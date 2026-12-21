@@ -21,7 +21,7 @@
  */
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { inferTeaser } from "../engine/src/teaser-voice.mjs";
 import { applySwaps, buildEditPack, changedParts, mediaFromPack } from "../engine/src/edit-pack.mjs";
 
@@ -141,7 +141,11 @@ export function joinRemake(o) {
     files.push(seg);
   }
   const list = join(dir, "parts.txt");
-  writeFileSync(list, files.map((f) => `file '${f}'`).join("\n") + "\n");
+  // ffmpeg's concat list reads a relative name from the list's own folder (out/film.mp4.segments/), not from the working
+  // folder: the workflow passes relative paths (--parts parts --out out/film.mp4), so every re-make the frame judge started
+  // died at "Impossible to open 'out/film.mp4.segments/parts/part-1.mp4'" (runs 50516415983, 50550968379) and the film doctor
+  // then started the whole film again. Absolute names, with a quote escaped the way the concat demuxer reads it.
+  writeFileSync(list, files.map((f) => `file '${resolve(f).replaceAll("'", "'\\''")}'`).join("\n") + "\n");
   const picture = join(dir, "picture.mp4");
   run("ffmpeg", ["-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", list, "-an", "-c", "copy", picture]);
   // The sound is the old film's own mix: no shot's length changed, so it still fits the new picture.
