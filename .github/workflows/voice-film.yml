@@ -406,6 +406,14 @@ jobs:
             export HF_HOME="$HOME/.cache/zupona/hf" ZUPONA_RANK_CACHE="$HOME/.cache/zupona/asset-rank"
             node render/own-place.mjs --pictures run/own --run run --python python 2>&1 | tee -a voice-film.log || echo "::warning::The creator's own files could not be placed; the searched pictures are used."
           fi
+      - name: Viewers on screen (a real YouTube comment over the lines about how people saw it; name and picture hidden)
+        timeout-minutes: 10
+        if: inputs.kind == 'narration'
+        continue-on-error: true
+        env:
+          TOPIC: ${{ inputs.topic }}
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+        run: node render/comment-cards.mjs --run run --pictures run/own ${TOPIC:+--topic "$TOPIC"} 2>&1 | tee -a voice-film.log
       - name: Quran pictures (adab guard; no living beings, no AI pictures)
         timeout-minutes: 30
         if: inputs.kind == 'quran'
