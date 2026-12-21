@@ -74,6 +74,7 @@ import { wholeCardText, shortenCards, backdropCards } from "../engine/src/card-t
 import { capCardWords, breakCardRuns, holdPlainCards } from "./card-laws.mjs";
 import { splitLongShots, beatSplit, holdPictureOverCards, SPLIT_OVER } from "../engine/src/split-shots.mjs";
 import { bestWindow, probeClipWindow, safeClipWindow } from "./clip-probe.mjs";
+import { clipBars } from "./clip-bars.mjs";
 import { clipsLine, footageUse, shotLook } from "../engine/src/footage-variety.mjs";
 import { darkStill, isToned, slateShare, tooDark } from "../engine/src/clip-black.mjs";
 
@@ -1149,9 +1150,15 @@ export async function renderFilm(o) {
         else if (!win.clean) throw Object.assign(new Error(win.problem), { black: true });
         // A night window (mostly black around one light) gives way to the next ranked picture; with no spare it stays.
         if (spares.length && tooDark(win.luma)) throw Object.assign(new Error(`the clip is mostly dark (median brightness ${win.luma})`), { black: true });
+        // Bars burned into the clip (a pillarboxed phone video, a letterboxed news clip): the picture is cut out of them
+        // before it is framed, or the shot goes to a spare when the picture inside is too small (render/clip-bars.mjs).
+        const bars = await clipBars({ file: src, at: win.start ?? 0, need, ffmpeg });
+        if (bars.action === "refuse") throw Object.assign(new Error(`the picture fills only ${Math.round(bars.share * 100)}% of the clip, inside burned-in bars`), { black: true });
+        if (bars.action === "crop") warnings.push(`${v.id}: burned-in bars cut away (the picture was ${Math.round(bars.share * 100)}% of the clip).`);
         input = [...(win.start ? ["-ss", String(win.start)] : []), "-stream_loop", "-1", "-i", src];
         // Slow motion written in the script stretches the clip before it is framed.
         if (v.speed && v.speed < 1) chain.push(`setpts=PTS/${v.speed}`);
+        if (bars.filter) chain.push(bars.filter);
         chain.push(frame);
         if (v.motion === "push") chain.push(`zoompan=z='1+0.06*on/${v.frames}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=${t.width}x${t.height}:fps=${t.fps}`);
         // A calm modern shot keeps the breath of a handheld camera (BIG-11 Part 2); a written move keeps its own.
