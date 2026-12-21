@@ -8,6 +8,7 @@
  * @module clip-probe
  */
 import { spawn } from "node:child_process";
+import { parseCropdetect } from "./clip-bars.mjs";
 import { BLACK_MIN_SECONDS, SEARCH_AHEAD_SECONDS, blackInWindow, parseBlackdetect, parseLuma, planStart } from "../engine/src/clip-black.mjs";
 
 /** @typedef {{ start: number, end: number, duration: number }} BlackRegion */
@@ -228,15 +229,8 @@ function defaultScore(/** @type {string} */ python, /** @type {string} */ dir, /
  * 47% of the frame on two shots of test run 50648002900). cropdetect's answers over a short stretch, the most common box kept. Pure.
  * @param {string} stderr ffmpeg's cropdetect log @returns {{ w: number, h: number, x: number, y: number } | null}
  */
-export function parseCropdetect(stderr) {
-  /** @type {Map<string, number>} */
-  const seen = new Map();
-  for (const m of String(stderr ?? "").matchAll(/crop=(\d+):(\d+):(\d+):(\d+)/g)) seen.set(m.slice(1, 5).join(":"), (seen.get(m.slice(1, 5).join(":")) ?? 0) + 1);
-  const top = [...seen.entries()].sort((a, b) => b[1] - a[1])[0];
-  if (!top) return null;
-  const [w, h, x, y] = top[0].split(":").map(Number);
-  return w > 0 && h > 0 ? { w, h, x, y } : null;
-}
+// One reader of ffmpeg cropdetect lines for both bar fixes: render/clip-bars.mjs owns it.
+export { parseCropdetect };
 /** A matte worth cutting: the picture inside is under this share of the frame, but still a real picture (not a black frame). */
 export const MATTE = Object.freeze({ under: 0.9, over: 0.3, seconds: 3 });
 /**
