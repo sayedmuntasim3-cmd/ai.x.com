@@ -807,7 +807,7 @@ jobs:
           [ -f run/eyes-verdicts.json ] && node -e 'const j=JSON.parse(require("fs").readFileSync("run/eyes-verdicts.json","utf8"));const s=j.stats||{},m=j.memory||{};console.log(`eyes: ${s.checked} checked locally, ${s.rejected} rejected (flags ${s.flags}, filler ${s.filler}, people ${s.people}, text ${s.text}), ${s.remote} remote second opinions; memory: ${m.refused} known-bad refused, ${s.goodReused} known-good reused`)' || true
       - name: Teach the craft ledger (this film's critic measures, for the next film)
         timeout-minutes: 30
-        run: node render/voice-runner.mjs ledger --report out/film.report.json --loop out/film.quality-loop.json || echo "::warning::The film is delivered, but the craft ledger could not record it."
+        run: node render/voice-runner.mjs ledger --report out/film.report.json --run run --loop out/film.quality-loop.json || echo "::warning::The film is delivered, but the craft ledger could not record it."
       - name: Tell the studio what stopped it
         timeout-minutes: 30
         if: failure()
