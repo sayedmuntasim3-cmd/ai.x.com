@@ -31,7 +31,10 @@ export const REPEAT_WINDOW_SECONDS = REPEAT_RULE.windowSeconds;
  * rights metadata, checked item by item (verifyArchiveItem); CC BY needs the
  * credit that the run writes into the description.
  */
-export const FREE_LICENCES = Object.freeze(["PEXELS", "PIXABAY", "CC0-1.0", "PDM-1.0", "PUBLIC-DOMAIN", "US-GOV-PD", "CC-BY", "OWNER-LIBRARY"]);
+// QUOTED: a news photo borrowed for commentary with no licence (owner's decision, 21 Dec 2026: the platform may use
+// borrowed material where it makes the film world-class, and changes course if a channel warning arrives). Every such
+// picture is named in out/sources-by-time.tsv so a claim can be traced to its shot.
+export const FREE_LICENCES = Object.freeze(["PEXELS", "PIXABAY", "CC0-1.0", "PDM-1.0", "PUBLIC-DOMAIN", "US-GOV-PD", "CC-BY", "OWNER-LIBRARY", "QUOTED"]);
 
 /**
  * Archives: real, historical, scientific and museum pictures, free for
@@ -1076,6 +1079,45 @@ export function articProvider(o = {}) {
   };
 }
 
+/**
+ * News photos (GDELT DOC 2.0, no key): the lead picture of news articles about the subject, from 2015 on. An anniversary
+ * article about a 1976 disaster often leads with the archive photo itself. These are borrowed, not licensed ("QUOTED"):
+ * see FREE_LICENCES. A picture several papers ran is one candidate (its id is the picture's own address). Pixel sizes come
+ * from the size probe (render/asset-rank/size-probe.mjs); a logo or a placeholder is left out by its address.
+ * @param {{ fetch?: FetchLike, perPage?: number }} [o]
+ * @returns {MediaProvider}
+ */
+export function newsPhotoProvider(o = {}) {
+  const get = o.fetch ?? ((url, init) => fetch(url, init));
+  return {
+    id: "news-photo", layer: 1, kinds: ["image"], cacheTtlSeconds: 86_400, rate: { capacity: 10, windowSeconds: 60 },
+    async search(query, kind, signal) {
+      if (kind !== "image") return [];
+      const q = String(query).replace(/["()]/g, " ").replace(/\s+/g, " ").trim().slice(0, 120);
+      if (q.split(" ").filter((w) => w.length > 2).length < 2) return [];
+      const params = new URLSearchParams({ query: `${q} sourcelang:english`, mode: "artlist", format: "json", maxrecords: String(o.perPage ?? 40), sort: "hybridrel" });
+      const res = await archiveGet(get, `https://api.gdeltproject.org/api/v2/doc/doc?${params}`, { headers: { "user-agent": COMMONS_UA }, signal }, signal);
+      if (!res.ok) throw httpError(res);
+      const text = await res.text();
+      let data = null;
+      try { data = JSON.parse(text); } catch { return []; } // GDELT answers a malformed query with plain text
+      const seen = new Set();
+      return (Array.isArray(data?.articles) ? data.articles : []).flatMap((/** @type {any} */ a) => {
+        const img = String(a?.socialimage ?? "").trim();
+        if (!/^https:\/\//.test(img) || /logo|placeholder|default[-_.]|favicon|sprite|avatar|\.svg(\?|$)|\.gif(\?|$)/i.test(img) || seen.has(img)) return [];
+        seen.add(img);
+        const title = plain(String(a?.title ?? "")).slice(0, 200);
+        return [{
+          id: `news:${img}`, source: "news-photo", mediaType: "image", title: title || q,
+          previewUrl: img, mediaUrl: img, sourcePageUrl: String(a?.url ?? img),
+          creator: String(a?.domain ?? "") || null, license: "Borrowed news photo (no licence), used for commentary", licenseUrl: null,
+          attributionRequired: true, durationSeconds: null, width: null, height: null,
+        }];
+      });
+    },
+  };
+}
+
 /** Openverse also indexes these; they are searched directly, with their own rights metadata. */
 const OPENVERSE_SKIP = new Set(["wikimedia", "nasa", "smithsonian", "met", "artic"]);
 
@@ -1118,7 +1160,7 @@ export function openverseProvider(o = {}) {
  * The providers a run can use: the free archives (no key; the Smithsonian
  * with its free key) and whichever stock keys are set.
  * archiveEnv: the open archives' own keys (EUROPEANA_API_KEY, NARA_API_KEY, ...), see archiveKeys().
- * @param {{ pexelsKey?: string, pixabayKey?: string, smithsonianKey?: string, fetch?: FetchLike, archives?: boolean, archiveEnv?: Record<string, string>, bank?: false | { baseUrl?: string, topic?: string, filmText?: string, manifest?: any } }} keys
+ * @param {{ pexelsKey?: string, pixabayKey?: string, smithsonianKey?: string, fetch?: FetchLike, archives?: boolean, newsPhotos?: boolean, archiveEnv?: Record<string, string>, bank?: false | { baseUrl?: string, topic?: string, filmText?: string, manifest?: any } }} keys
  * @returns {MediaProvider[]}
  */
 export function mediaProviders(keys) {
@@ -1128,7 +1170,7 @@ export function mediaProviders(keys) {
   // `bank: false` turns it off (the archive tests); `bank: { baseUrl, topic }` points elsewhere.
   if (keys.bank !== false) out.push(/** @type {any} */ (bankProvider({ baseUrl: keys.bank?.baseUrl, topic: keys.bank?.topic, filmText: keys.bank?.filmText, fetch: /** @type {any} */ (keys.fetch), manifest: keys.bank?.manifest })));
   if (keys.archives !== false) {
-    out.push(wikimediaProvider({ fetch: keys.fetch, eventCategories: true }), nasaProvider({ fetch: keys.fetch }), internetArchiveProvider({ fetch: keys.fetch }), locProvider({ fetch: keys.fetch }), metProvider({ fetch: keys.fetch }), articProvider({ fetch: keys.fetch }), openverseProvider({ fetch: keys.fetch }), openArchivesProvider({ fetch: keys.fetch, env: keys.archiveEnv }), engineeringArchivesProvider({ fetch: keys.fetch }));
+    out.push(wikimediaProvider({ fetch: keys.fetch, eventCategories: true }), nasaProvider({ fetch: keys.fetch }), internetArchiveProvider({ fetch: keys.fetch }), locProvider({ fetch: keys.fetch }), metProvider({ fetch: keys.fetch }), articProvider({ fetch: keys.fetch }), ...(keys.newsPhotos === false ? [] : [newsPhotoProvider({ fetch: keys.fetch })]), openverseProvider({ fetch: keys.fetch }), openArchivesProvider({ fetch: keys.fetch, env: keys.archiveEnv }), engineeringArchivesProvider({ fetch: keys.fetch }));
     if (keys.smithsonianKey) out.push(smithsonianProvider({ apiKey: keys.smithsonianKey, fetch: keys.fetch }));
   }
   if (keys.pexelsKey) out.push(pexelsProvider({ apiKey: keys.pexelsKey, fetch: keys.fetch }));
