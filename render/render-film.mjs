@@ -16,6 +16,7 @@
  */
 import { cropStill } from "./crop-still.mjs";
 import { MAP_FLY, mapSvg, routeSvgs } from "./maps.mjs";
+import { SPACE_ZOOM, spaceZoom } from "./space-zoom.mjs";
 import { synthSounds } from "./sfx-synth.mjs";
 import { fillGraphicFor, graphicFor, graphicWords, isKitShot } from "./graphics/from-shot.mjs";
 import { threeDClipForShot } from "./three-d/spec.mjs";
@@ -1163,6 +1164,8 @@ export async function renderFilm(o) {
     const H = t.height;
     const W = t.width; // the date plate (dateStamp) uses it; only some inner blocks declared their own
     let mapped = false;
+    /** @type {string} */
+    let spaceClip = "";
     if (type === "card" && v.map?.to) {
       try {
         // A route: the line draws itself from the first place to the second, then the second name appears.
@@ -1193,6 +1196,13 @@ export async function renderFilm(o) {
       } catch (error) {
         warnings.push(`${v.id}: the route map could not be drawn (${error instanceof Error ? error.message : error}); a text card stands in.`);
       }
+    } else if (type === "card" && v.map && process.env.ZUPONA_SPACE_ZOOM !== "off" && (await spaceZoom({ lat: Number(v.map.lat), lon: Number(v.map.lon), frames: v.frames, fps: t.fps, width: t.width, height: t.height, dir: join(dirs.cards, "space"), ffmpeg }).then((f) => { spaceClip = f; return true; }, (error) => { warnings.push(`${v.id}: the zoom from space could not be made (${error instanceof Error ? error.message.slice(0, 120) : error}); the drawn map stands in.`); return false; }))) {
+      // From space to the place (render/space-zoom.mjs): real satellite pictures, level by level, then its name.
+      input = ["-i", spaceClip];
+      chain.push("setsar=1");
+      if (v.map.label && font) chain.push(`drawtext=expansion=none:textfile='${escPath(writeText(v.map.label.toUpperCase(), "map-label"))}':fontfile='${escPath(font)}':fontcolor=white:fontsize=${Math.round(H * 0.052)}:borderw=3:bordercolor=black@0.6:x=(w-text_w)/2:y=h*0.78:alpha='min(1,max(0,(t-${((v.frames / t.fps) * 0.6).toFixed(2)})/0.4))'`);
+      if (mono) chain.push(`drawtext=expansion=none:textfile='${escPath(writeText(SPACE_ZOOM.credit, "map-credit"))}':fontfile='${escPath(mono)}':fontcolor=white@0.75:fontsize=${Math.max(10, Math.round(H * 0.018))}:x=w-text_w-${Math.round(t.width * 0.02)}:y=h-text_h-${Math.round(H * 0.02)}`);
+      mapped = true;
     } else if (type === "card" && v.map) {
       try {
         // An animated map (B2 §3): the country lit, a pin at the centre, then an eased fly from the region
