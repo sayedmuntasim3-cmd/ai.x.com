@@ -1052,7 +1052,7 @@ export async function pictures(o) {
       if (boss.changes.length) {
         plan.shots = boss.shots; plan.markdown = boss.markdown; plan.hook = boss.hook;
         crew.panel = boss.panel ?? crew.panel;
-        crew.shotFindings = storyPlace(plan.shots, u.scenes)?.findings ?? crew.shotFindings;
+        crew.shotFindings = storyPlace(plan.shots, u.scenes, { topic: o.topic })?.findings ?? crew.shotFindings;
         const pa = crew.agents.find((/** @type {any} */ a) => a.role === "audience-panel-review");
         if (pa && crew.panel?.ran) { pa.pass = (crew.panel.stayScore ?? 10) >= 6; pa.found = crew.panel.leaves?.length ?? 0; pa.note = `stay score ${crew.panel.stayScore}/10 after the Boss's round (was ${boss.before}): ${crew.panel.why}`; }
       }
