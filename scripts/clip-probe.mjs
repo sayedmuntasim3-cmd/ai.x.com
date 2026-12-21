@@ -108,6 +108,27 @@ if (process.argv.includes("--named-report")) {
   }
 }
 
+// One archive film's frames, measured (pictures stage 4: the 1976 Teton film filled ~54% of the frame on 11 shots of run
+// 50669752386 while cropdetect at limit 24 found no border): the mean of each column and row of a 64x48 grey frame, and what
+// cropdetect finds at several limits. --frame <url> --at <s,s,...>
+if (arg("--frame", "")) {
+  const { spawnSync } = await import("node:child_process");
+  for (const at of String(arg("--at", "600")).split(",").map(Number)) {
+    const raw = spawnSync("ffmpeg", ["-v", "error", "-ss", String(at), "-i", arg("--frame", ""), "-frames:v", "1", "-vf", "scale=64:48,format=gray", "-f", "rawvideo", "-"], { maxBuffer: 1 << 20 }).stdout;
+    if (!raw || raw.length < 64 * 48) { console.log(`frame at ${at}: unreadable`); continue; }
+    const col = Array.from({ length: 64 }, (_, x) => Math.round(Array.from({ length: 48 }, (_, y) => raw[y * 64 + x]).reduce((a, b) => a + b, 0) / 48));
+    const row = Array.from({ length: 48 }, (_, y) => Math.round(Array.from({ length: 64 }, (_, x) => raw[y * 64 + x]).reduce((a, b) => a + b, 0) / 64));
+    console.log(`frame at ${at}: columns ${col.join(" ")}`);
+    console.log(`frame at ${at}: rows ${row.join(" ")}`);
+    for (const limit of [24, 48, 80, 120]) {
+      const err = spawnSync("ffmpeg", ["-hide_banner", "-ss", String(at), "-t", "3", "-i", arg("--frame", ""), "-an", "-vf", `cropdetect=limit=${limit}:round=2:reset=0`, "-f", "null", "-"], { maxBuffer: 1 << 24 }).stderr.toString();
+      const all = [...err.matchAll(/crop=\d+:\d+:\d+:\d+/g)].map((m) => m[0]);
+      const size = /Video:.*?\b(\d{2,5})x(\d{2,5})\b/.exec(err);
+      console.log(`frame at ${at}: cropdetect limit ${limit}: ${all.at(-1) ?? "none"} of ${size ? size[1] + "x" + size[2] : "?"}`);
+    }
+  }
+}
+
 // Shapes the code has not read yet (printed once, never a key): NASA's per-video metadata.json and a DVIDS video asset.
 if (process.argv.includes("--shapes")) {
   try {
