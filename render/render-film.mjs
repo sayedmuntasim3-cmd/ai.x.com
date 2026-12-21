@@ -25,6 +25,9 @@ import { handheldFilter, handheldMove } from "../engine/src/motion.mjs";
 import { shakeOnImpacts } from "../engine/src/impact-shake.mjs";
 import { ensureStillMoves } from "../engine/src/still-moves.mjs";
 import { archiveGrade, gradeAsArchive } from "../engine/src/picture-craft.mjs";
+import { sharpenStill, sharpenStats, sharpenSummary } from "./sharpen/sharpen.mjs";
+import { detailOf } from "./sharpen/detail.mjs";
+import { sharpSwap } from "./sharpen/swap.mjs";
 import { depthMaps, depthMoveFor, renderDepthShot } from "./depth/depth.mjs";
 
 /** Levels of the synthesised edit sounds in the effects mix. */
@@ -756,6 +759,13 @@ export async function guardTimeline(t, o) {
       why.set(url, String(error instanceof Error ? error.message : error).slice(0, 120));
     }
   });
+  // Stage 3: every picture on screen is measured for real detail; a blurred clip or a still too small to save gives way to a sharp
+  // spare of its own shot (a tiny still with none is refused like a broken one). Soft stills are sharpened later by the upscaler.
+  if (String(process.env.ZUPONA_SHARP_SWAP ?? "on").toLowerCase() !== "off") {
+    try {
+      /** @type {any} */ (t).sharpness = await sharpSwap(t.video, { fps: Number(t.fps) || 30, bank: o.bank ?? [], fetch: dlPre, measure: (f, at) => detailOf(f, { ffmpeg, at }), bad, why, log });
+    } catch (error) { log(`Sharpness: not measured (${error instanceof Error ? error.message.slice(0, 160) : error}).`); }
+  }
   // J2: a picture that does not name the film's subject (topic-lock.json, written by local/voice-film.mjs) is refused the same way.
   const lockOff = [];
   if (o.lock) {
@@ -1050,7 +1060,10 @@ export async function renderFilm(o) {
       try {
         // A photograph: framed once over a blurred copy of itself (so a portrait or odd shape fills the frame),
         // then moved slowly (push in, pull out or pan, in turn) so it lives on screen like footage.
-        const src = v.crop ? await cropStill(await fetchClip(v.url), v.crop, dirs.cards, ffmpeg) : await fetchClip(v.url); // W13: a figure / line / detail framing
+        const raw = v.crop ? await cropStill(await fetchClip(v.url), v.crop, dirs.cards, ffmpeg) : await fetchClip(v.url); // W13: a figure / line / detail framing
+        // Stage 3: a still that would be shown soft (enlarged to fill, a cut-out detail, a soft scan) is first enlarged by the
+        // platform's own upscaler (render/sharpen); a sharp picture, or any failure, keeps its own pixels.
+        const src = await sharpenStill(raw, { dir: dirs.cards, width: Math.round(t.width * 1.25), height: Math.round(t.height * 1.25), log });
         // A still that is a text slate (a video's title card saved as its thumbnail) is not a picture either.
         const look = await probeClipWindow({ file: src, at: 0, span: 1, ffmpeg }).catch(() => null);
         if (look && !v.crop && (slateShare(look.frames) ?? 0) > 0) throw new Error("the picture is a text slate, not a photograph");
@@ -1513,6 +1526,7 @@ export async function renderFilm(o) {
     }
     segments[i] = out;
   }
+  if (sharpenStats.checked || sharpenStats.failed) { /** @type {any} */ (stats).sharpen = { upscaled: sharpenStats.upscaled, sharpEnough: sharpenStats.sharpEnough, failed: sharpenStats.failed, seconds: Math.round(sharpenStats.seconds) }; log(sharpenSummary()); }
   // A part with no shot (a film with fewer, longer shots than parts) writes only its report: the join skips it.
   if (o.part && range.start >= range.end) {
     const report = { part: o.part.index + 1, of: o.part.count, shots: [range.start, range.end], frames: 0, empty: true, stats, warnings };
