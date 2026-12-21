@@ -25,9 +25,10 @@ jobs:
         with:
           node-version: 22
       - run: npm ci --ignore-scripts --no-audit --no-fund || true
+      - run: which ffmpeg || (sudo apt-get update -q && sudo apt-get install -y -q ffmpeg)
       - name: Probe the clip sources on the Teton script
         env:
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
           DVIDS_API_KEY: ${{ secrets.DVIDS_API_KEY }}
-        run: node scripts/clip-probe.mjs --script docs/voices/v2/12-teton-dam-v2.txt --every "${{ inputs.every || '400' }}" --shapes --extra "${{ inputs.extra || '' }}"
+        run: node scripts/clip-probe.mjs --script docs/voices/v2/12-teton-dam-v2.txt --every "${{ inputs.every || '400' }}" --frame "https://archive.org/download/one-saturday-morning-1976-teton-dam-disaster/One%20Saturday%20Morning%20(1976%20Teton%20Dam%20disaster).mp4" --at 300,500,700,900 --extra "${{ inputs.extra || '' }}"
