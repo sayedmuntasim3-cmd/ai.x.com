@@ -100,8 +100,10 @@ export function firstSceneAfter(cuts, o = {}) {
 export async function detectSceneCuts(o) {
   const threshold = Number(o.threshold ?? 0.3);
   const span = Number(o.span ?? 0);
+  const from = Math.max(0, Number(o.from) || 0);
   const args = [
     "-hide_banner", "-nostats",
+    ...(from > 0 ? ["-ss", String(from)] : []),
     ...(span > 0 ? ["-t", String(span)] : []),
     "-i", o.file,
     "-an",
@@ -110,7 +112,7 @@ export async function detectSceneCuts(o) {
   ];
   try {
     const { stderr } = await (o.exec ?? capture)(o.ffmpeg ?? "ffmpeg", args);
-    return parseSceneCuts(stderr);
+    return from > 0 ? parseSceneCuts(stderr).map((t) => t + from) : parseSceneCuts(stderr);
   } catch {
     return [];
   }
@@ -175,7 +177,7 @@ export function pickBestWindow(o) {
  * second is taken (120 at most), every frame is scored against the sentence with the same OpenCLIP rank.py uses, black
  * windows are dropped, and the best `seconds` window is returned. A clip that cannot be read returns
  * `{ ok: false, reason }` and the caller keeps its old rule (and says so).
- * @param {{ file: string, seconds: number, sentence: string, ffmpeg?: string, python?: string, exec?: Exec, maxFrames?: number,
+ * @param {{ file: string, seconds: number, sentence: string, ffmpeg?: string, python?: string, exec?: Exec, maxFrames?: number, from?: number,
  *   score?: (files: string[], sentence: string) => Promise<number[] | null>, tmp?: string }} o
  * @returns {Promise<{ ok: true, sourceIn: number, score: number, cutAt: number | null, framesRead: number } | { ok: false, reason: string }>}
  */
@@ -186,18 +188,22 @@ export async function bestWindow(o) {
   const exec = o.exec ?? capture;
   const ffmpeg = o.ffmpeg ?? "ffmpeg";
   const maxFrames = Math.min(120, o.maxFrames ?? 120);
+  // Pictures stage 4: a part of a long archive film (engine/src/film-media.mjs filmParts) is looked for near its own frame,
+  // not in the film's first two minutes (`from`, seconds); the answer is in the film's own seconds.
+  const from = Math.max(0, Number(o.from) || 0);
   const dir = await mkdtemp(join(o.tmp ?? tmpdir(), "bestwin-"));
   try {
-    const cuts = await detectSceneCuts({ file: o.file, ffmpeg, exec, span: maxFrames });
-    await exec(ffmpeg, ["-hide_banner", "-nostats", "-i", o.file, "-an", "-vf", "fps=1,scale=384:-2", "-frames:v", String(maxFrames), "-q:v", "4", join(dir, "f%03d.jpg")]);
+    const cuts = (await detectSceneCuts({ file: o.file, ffmpeg, exec, span: maxFrames, from })).map((t) => t - from);
+    await exec(ffmpeg, ["-hide_banner", "-nostats", ...(from > 0 ? ["-ss", String(from)] : []), "-i", o.file, "-an", "-vf", "fps=1,scale=384:-2", "-frames:v", String(maxFrames), "-q:v", "4", join(dir, "f%03d.jpg")]);
     const files = (await readdir(dir)).filter((f) => f.endsWith(".jpg")).sort().map((f) => join(dir, f));
     if (!files.length) return { ok: false, reason: "no frame could be read from the clip" };
     const sims = await (o.score ?? defaultScore(o.python ?? "python3", dir, { writeFile, readFile, join, dirname, exec }))(files, o.sentence);
     if (!sims || sims.length !== files.length) return { ok: false, reason: "the frames could not be scored against the sentence" };
-    const probe = await probeClipWindow({ file: o.file, at: 0, span: Math.min(maxFrames, files.length), ffmpeg, exec }).catch(() => null);
-    const win = pickBestWindow({ sims, seconds: o.seconds, cuts, regions: probe?.regions ?? [], duration: probe?.duration ?? files.length });
+    const probe = await probeClipWindow({ file: o.file, at: from, span: Math.min(maxFrames, files.length), ffmpeg, exec }).catch(() => null);
+    const regions = (probe?.regions ?? []).map((/** @type {any} */ r) => ({ ...r, start: r.start - from, end: r.end - from }));
+    const win = pickBestWindow({ sims, seconds: o.seconds, cuts, regions, duration: probe?.duration ? probe.duration - from : files.length });
     if (!win) return { ok: false, reason: "every window of the clip holds black" };
-    return { ok: true, ...win, framesRead: files.length };
+    return { ok: true, ...win, sourceIn: Math.round((win.sourceIn + from) * 100) / 100, cutAt: win.cutAt === null ? null : win.cutAt + from, framesRead: files.length };
   } catch (error) {
     return { ok: false, reason: String(/** @type {any} */ (error)?.message ?? error).slice(0, 160) };
   } finally {
@@ -215,4 +221,74 @@ function defaultScore(/** @type {string} */ python, /** @type {string} */ dir, /
     const out = JSON.parse(await io.readFile(ans, "utf8"));
     return files.map((_, i) => Number(out?.sim?.[String(i)]?.[0]));
   };
+}
+
+/**
+ * Pictures stage 4: an archive film often carries its own black matte or pillarbox inside the frame (the 1976 Teton film filled
+ * 47% of the frame on two shots of test run 50648002900). cropdetect's answers over a short stretch, the most common box kept. Pure.
+ * @param {string} stderr ffmpeg's cropdetect log @returns {{ w: number, h: number, x: number, y: number } | null}
+ */
+export function parseCropdetect(stderr) {
+  /** @type {Map<string, number>} */
+  const seen = new Map();
+  for (const m of String(stderr ?? "").matchAll(/crop=(\d+):(\d+):(\d+):(\d+)/g)) seen.set(m.slice(1, 5).join(":"), (seen.get(m.slice(1, 5).join(":")) ?? 0) + 1);
+  const top = [...seen.entries()].sort((a, b) => b[1] - a[1])[0];
+  if (!top) return null;
+  const [w, h, x, y] = top[0].split(":").map(Number);
+  return w > 0 && h > 0 ? { w, h, x, y } : null;
+}
+/** A matte worth cutting: the picture inside is under this share of the frame, but still a real picture (not a black frame). */
+export const MATTE = Object.freeze({ under: 0.9, over: 0.3, seconds: 3 });
+/**
+ * The crop filter that removes a clip's own black border at this window, or "" (none found, or the probe failed).
+ * @param {{ file: string, at: number, ffmpeg?: string, exec?: Exec }} o
+ */
+export async function matteCrop(o) {
+  try {
+    const { stderr } = await (o.exec ?? capture)(o.ffmpeg ?? "ffmpeg", ["-hide_banner", "-nostats", ...(o.at > 0 ? ["-ss", String(o.at)] : []), "-t", String(MATTE.seconds), "-i", o.file, "-an", "-vf", "cropdetect=limit=24:round=2:reset=0", "-f", "null", "-"]);
+    const box = parseCropdetect(stderr);
+    const size = /Stream #.*Video:.*?\b(\d{2,5})x(\d{2,5})\b/.exec(String(stderr));
+    if (!box || !size) return "";
+    const share = (box.w * box.h) / (Number(size[1]) * Number(size[2]));
+    return share < MATTE.under && share > MATTE.over && box.w / box.h > 1 ? `crop=${box.w}:${box.h}:${box.x}:${box.y}` : "";
+  } catch {
+    return "";
+  }
+}
+
+/** An old colour film's fade: the window's mean chroma (Cb, Cr) this far from neutral 128 is a cast, not the scene. */
+export const FADE = Object.freeze({ cast: 8, keep: 0.8 });
+/** Median of signalstats UAVG / VAVG lines. Pure. @param {string} stdout */
+export function chromaMeans(stdout) {
+  const med = (/** @type {number[]} */ xs) => { const s = [...xs].sort((a, b) => a - b); return s.length ? s[Math.floor(s.length / 2)] : null; };
+  const u = [...String(stdout ?? "").matchAll(/lavfi\.signalstats\.UAVG=([\d.]+)/g)].map((m) => Number(m[1]));
+  const v = [...String(stdout ?? "").matchAll(/lavfi\.signalstats\.VAVG=([\d.]+)/g)].map((m) => Number(m[1]));
+  const mu = med(u), mv = med(v);
+  return mu === null || mv === null ? null : { u: mu, v: mv };
+}
+/**
+ * Pictures stage 4: what a real archive film needs before it is framed, from ONE short read of the shot's window: its own black matte
+ * cut away (cropdetect) and a faded colour film's cast taken back toward neutral (test run 50656075581: 9 shots "warmer/redder than the
+ * rest"). The cast fix shifts the window's mean chroma by FADE.keep of its distance from 128 (lutyuv: every ffmpeg has it). A probe
+ * that fails returns no filter. @param {{ file: string, at: number, ffmpeg?: string, exec?: Exec }} o @returns {Promise<string[]>}
+ */
+export async function archiveFilmFix(o) {
+  try {
+    const { stdout, stderr } = await (o.exec ?? capture)(o.ffmpeg ?? "ffmpeg", ["-hide_banner", "-nostats", ...(o.at > 0 ? ["-ss", String(o.at)] : []), "-t", String(MATTE.seconds), "-i", o.file, "-an", "-vf", "cropdetect=limit=24:round=2:reset=0,signalstats,metadata=print:file=-", "-f", "null", "-"]);
+    const out = [];
+    const box = parseCropdetect(stderr);
+    const size = /Stream #.*Video:.*?\b(\d{2,5})x(\d{2,5})\b/.exec(String(stderr));
+    if (box && size) {
+      const share = (box.w * box.h) / (Number(size[1]) * Number(size[2]));
+      if (share < MATTE.under && share > MATTE.over && box.w / box.h > 1) out.push(`crop=${box.w}:${box.h}:${box.x}:${box.y}`);
+    }
+    const c = chromaMeans(stdout);
+    if (c && Math.abs(c.u - 128) + Math.abs(c.v - 128) > FADE.cast) {
+      const du = Math.round((c.u - 128) * FADE.keep * 10) / 10, dv = Math.round((c.v - 128) * FADE.keep * 10) / 10;
+      out.push(`lutyuv=u='clip(val-(${du}),16,240)':v='clip(val-(${dv}),16,240)'`);
+    }
+    return out;
+  } catch {
+    return [];
+  }
 }

@@ -28,7 +28,7 @@ import { scoreShot, summariseMatch } from "../../engine/src/match-score.mjs";
 import { SOFT_PENALTY, VISIBLE_SOFT_GAP, sharpScore, softPenalties } from "../../engine/src/sharpness.mjs";
 import { MIN_FILLED, NEAR_COPY_BITS, contentBox, logoSource } from "../picture-taste.mjs";
 import { FREE_LICENCES, REPEAT_WINDOW_SECONDS, internetArchiveProvider, mediaProviders, nasaProvider, pixabayProvider, pexelsProvider, toPick, verifyArchiveItem, wikimediaProvider } from "../../engine/src/film-media.mjs";
-import { createRateLimiter, fetchShotMedia } from "../../engine/src/documentary-media-fetch.mjs";
+import { createRateLimiter, fetchShotMedia, minWidthFor } from "../../engine/src/documentary-media-fetch.mjs";
 import { bankTrusted, otherEventOf, recordTrusted } from "../../engine/src/topic-banks.mjs";
 import { chooseByWords, judgePicture } from "../critic.mjs";
 import { filmThing as thingOfFilm, namedQueries, subjectOf } from "../../engine/src/picture-ladder.mjs";
@@ -826,7 +826,7 @@ export function refusal(c, score, world = {}) {
   // A broadcaster's footage carries the station's logo in a corner (the first two shots of film e0b87efb): never shown.
   if (logoSource(/** @type {any} */ (c))) return "broadcast logo";
   if (!c.width || !c.height) return "size unknown";
-  if (c.width < (c.mediaType === "video" ? MIN_VIDEO_WIDTH : MIN_STILL_WIDTH)) return "too small";
+  if (c.width < (c.mediaType === "video" ? minWidthFor(c, "video") : MIN_STILL_WIDTH)) return "too small";
   // A tall still (a lighthouse, a tower, a dam face: most archive photos of tall things) is shown by a slow pan down its
   // full width (render/picture-taste.mjs framePlan "pan-down"), so only a clip must be landscape (test film 5, 17 Dec:
   // 356 candidates refused as "not landscape", the film then had 0% real archive).
@@ -957,6 +957,20 @@ export function chooseSequence(shots, windowSeconds = Infinity) {
 }
 
 const STORY_STOP = new Set("about after again also before being between both could during each every first from have into just more most much only other over same some such than that their them then there these they this those through under very were what when where which while will with would your".split(" "));
+/**
+ * One log line: the moving clips among the final picks, by source, and the parts of long real archive films (ids "...@SEC",
+ * engine/src/film-media.mjs filmParts). Pure. @param {{ after?: string | null, kind?: string | null }[]} report
+ */
+export function clipLine(report) {
+  const clips = report.filter((r) => r.after && r.kind === "video");
+  /** @type {Record<string, number>} */
+  const by = {};
+  for (const r of clips) { const src = String(r.after).split(":")[0]; by[src] = (by[src] ?? 0) + 1; }
+  const parts = clips.filter((r) => /@\d+$/.test(String(r.after))).length;
+  const picked = report.filter((r) => r.after).length;
+  return `Clips: ${clips.length} of ${picked} picks move (${Object.entries(by).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${n}`).join(", ") || "none"}); ${parts} part(s) of long archive films.`;
+}
+
 /** @param {string} t */
 const storyWords = (t) => String(t ?? "").toLowerCase().replace(/[^a-z ]+/g, " ").split(/\s+/).filter((w) => w.length >= 4 && !STORY_STOP.has(w)).map((w) => w.replace(/(?:ing|ed|es|s)$/, ""));
 /** A word a picture's title says that the film says more often than this is everywhere in it (the dam, the river): never out of place. */
@@ -2127,6 +2141,8 @@ export async function rerankRun(o) {
   await writeFile(mediaPath, JSON.stringify(media, null, 1));
   await writeFile(join(o.run, `rank-${chapter}.json`), JSON.stringify({ summary, shots: report }, null, 1));
   log(`Eyes: ${summary.picked}/${summary.shots} shots chosen from ${summary.candidates.total} looked-at candidates (${summary.candidates.perShotMin}-${summary.candidates.perShotMax} per shot; ${summary.candidates.found} found, ${summary.candidates.dropped} refused before a download); ${summary.textDecided} decided by their own words without a look; video ${summary.video}/${summary.picked}; ${summary.flaggedOff} still look off-world; ${summary.images.unseen} thumbnails could not be fetched${Object.keys(summary.images.unseenHosts ?? {}).length ? ` (${Object.entries(summary.images.unseenHosts).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([h, n]) => `${h} ${n}`).join(", ")})` : ""}; ${summary.seconds.total} s (search ${summary.seconds.search} s, download ${summary.seconds.fetch ?? "-"} s, embed ${summary.seconds.embed ?? "-"} s, seeing ${summary.seconds.see} s).`);
+  // Pictures stage 4: which sources the moving clips come from, and how many are parts of a long real archive film.
+  log(clipLine(report));
   if (summary.critic) log(`Critic: ${summary.critic.shotsAsked} shot questions by words, ${summary.critic.looked} looks by eye; ${summary.critic.firstRoundMisses} shots sent back (${summary.critic.repicked} re-picks); now ${summary.critic.fits} fit, ${summary.critic.misses} still miss, ${summary.critic.unknown} not judged (${summary.seconds.look} s).`);
   log(`Cut: colour change between neighbours ${summary.sequence.colourDistanceMean ?? "-"} (0 = one colour, 1 = a new world); scale changes on ${summary.sequence.scaleVariety ?? "-"} of neighbouring pairs; ${summary.sequence.eraMismatch} pick(s) broke a historical scene.`);
   if (o.sheet) {

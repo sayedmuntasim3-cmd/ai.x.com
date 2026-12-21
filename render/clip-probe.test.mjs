@@ -99,3 +99,24 @@ test("box 8: a synthetic clip (colour A 4 s, colour B 4 s) with a sentence that 
     if (!bad.ok) assert.ok(bad.reason.length > 0);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+test("stage 4: an archive film's own black matte is cut away; a full frame or a black frame is left alone", async () => {
+  const { matteCrop, parseCropdetect } = await import("./clip-probe.mjs");
+  assert.deepEqual(parseCropdetect("crop=640:368:0:56\ncrop=640:368:0:56\ncrop=640:480:0:0"), { w: 640, h: 368, x: 0, y: 56 });
+  const said = (/** @type {string} */ crop) => async () => ({ stdout: "", stderr: `Stream #0:0(und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 640x480 [SAR 1:1 DAR 4:3]\n${crop}` });
+  assert.equal(await matteCrop({ file: "x.mp4", at: 120, exec: said("crop=576:352:32:64\ncrop=576:352:32:64") }), "crop=576:352:32:64");
+  assert.equal(await matteCrop({ file: "x.mp4", at: 0, exec: said("crop=640:480:0:0") }), "");
+  assert.equal(await matteCrop({ file: "x.mp4", at: 0, exec: said("crop=96:64:270:200") }), "", "a nearly black frame is not a matte");
+});
+
+test("stage 4: a faded archive film's cast is taken back toward neutral, its matte cut, one read of the window", async () => {
+  const { archiveFilmFix, chromaMeans } = await import("./clip-probe.mjs");
+  assert.deepEqual(chromaMeans("lavfi.signalstats.UAVG=118\nlavfi.signalstats.VAVG=141\nlavfi.signalstats.UAVG=120\nlavfi.signalstats.VAVG=139\nlavfi.signalstats.UAVG=119\nlavfi.signalstats.VAVG=140\n"), { u: 119, v: 140 });
+  const exec = async () => ({ stdout: "lavfi.signalstats.UAVG=118\nlavfi.signalstats.VAVG=140\n", stderr: "Stream #0:0: Video: h264, yuv420p, 640x480\ncrop=576:352:32:64" });
+  const fix = await archiveFilmFix({ file: "x.mp4", at: 100, exec });
+  assert.equal(fix[0], "crop=576:352:32:64");
+  assert.equal(fix[1], "lutyuv=u='clip(val-(-8),16,240)':v='clip(val-(9.6),16,240)'");
+  const neutral = await archiveFilmFix({ file: "x.mp4", at: 0, exec: async () => ({ stdout: "lavfi.signalstats.UAVG=127\nlavfi.signalstats.VAVG=130\n", stderr: "Stream #0:0: Video: h264, 640x480\ncrop=640:480:0:0" }) });
+  assert.deepEqual(neutral, []);
+  assert.deepEqual(await archiveFilmFix({ file: "x", at: 0, exec: async () => { throw new Error("no ffmpeg"); } }), []);
+});
