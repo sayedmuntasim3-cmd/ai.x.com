@@ -61,6 +61,8 @@ export function capacityRow(filmLog, finishLog = "") {
     searchCache: /Cache not found for input keys: picture-search-/.test(f) ? "none" : /Cache (?:hit for|restored from)[^\n]*picture-search-/.test(f) ? "restored" : null,
     filmPoolPicks: (f.match(/^(?:- )?Held-ladder \(b2\)/gm) ?? []).length,
     finalLooks: num(e, /shot-check: (\d+) read/),
+    ownEyes: /[Oo]ur own eyes: running|Qwen3-VL-2B/.test(f),
+    ownBrain: num(f, /Our own brain planned [^:]*: (\d+) questions/),
     finalUnread: num(e, /shot-check: \d+ read.*?(\d+) unread/),
   };
 }

@@ -177,6 +177,7 @@ export function withOwnBrain(outside, own) {
   /** The stages our own brain answered, for the film's report. @type {{ stage: string, reason: string }[]} */
   wrapped.ownStages = [];
   wrapped.ownStats = own.stats;
+  if (!outside) wrapped.codeStages = [];
   let spent = false;
   wrapped.call = async (/** @type {any} */ req) => {
     /** @type {any} */ let first = null;
@@ -191,6 +192,7 @@ export function withOwnBrain(outside, own) {
     } catch (e) {
       if (first) throw first;
       if (outside) throw Object.assign(new Error(`The free brains' day is used up; this stage finishes in code.`), { status: 429 });
+      wrapped.codeStages.push({ stage: String(req?.stage ?? ""), reason: String(/** @type {any} */ (e)?.message ?? e).slice(0, 160) });
       throw e;
     }
   };

@@ -77,6 +77,7 @@ test("voiceBrain: with no key at all our own brain plans; without its address no
   const own = voiceBrain({ ZUPONA_OWN_BRAIN_URL: "http://127.0.0.1:1/v1" });
   assert.equal(own.kind, "own");
   assert.equal(typeof own.model?.call, "function");
+  assert.deepEqual(own.model.codeStages, [], "with our own brain alone the coverage is still recorded");
   assert.equal(voiceBrain({}).model, null);
   assert.equal(voiceBrain({ BRAIN: "claude", ZUPONA_OWN_BRAIN_URL: "http://127.0.0.1:1/v1" }).refused, true);
 });
