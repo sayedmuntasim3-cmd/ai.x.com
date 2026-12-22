@@ -72,3 +72,17 @@ test("settleEffects never touches a cue the script wrote by name; the edit's own
   assert.deepEqual(out.filter((e) => e.token === "SND-FX-05"), [snd]);
   assert.ok(!out.some((e) => e.token === "AUTO-BOOM"));
 });
+
+test("settleEffects: the opening's title keeps a hit of its own, softer when a number is being said", () => {
+  const words = film(60, {});
+  const video = [{ id: "a", type: "clip", start: 0, end: 21 }, { id: "t", type: "card", shotType: "title", start: 21, end: 24 }, { id: "b", type: "clip", start: 24, end: 60 }];
+  const at = (/** @type {any[]} */ list) => list.filter((e) => e.start >= 18.5 && e.start <= 21.5 && e.kind === "hit");
+  const out = settleEffects([{ token: "AUTO-WHOOSH", kind: "hit", start: 17, end: 17.5 }], words, video, { duration: 60 });
+  assert.deepEqual(at(out).map((e) => [e.token, e.start]), [["AUTO-IMPACT", 21]]);
+  assert.deepEqual(sfxViolations(out, words), []);
+  assert.deepEqual(settleEffects(out, words, video, { duration: 60 }), out);
+  const said = words.map((w) => (w.start > 21.2 && w.start < 21.9 ? { ...w, text: "305" } : w));
+  const soft = at(settleEffects([], said, video, { duration: 60 }));
+  assert.equal(soft.length, 1);
+  assert.notEqual(soft[0].token, "AUTO-IMPACT");
+});

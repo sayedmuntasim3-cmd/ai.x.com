@@ -136,9 +136,29 @@ export function run(bin, args) {
  * @param {string} file @param {string} [ffmpeg]
  * @returns {Promise<{ integratedLufs: number | null, truePeakDbtp: number | null, loudnessRangeLu: number | null, black: { start: number, end: number, duration: number }[], freezes: { start: number, end: number }[], empty: { start: number, end: number, seconds: number, brightness: number, entropy: number }[] }>}
  */
-export function measureMaster(file, ffmpeg = "ffmpeg") {
+export async function measureMaster(file, ffmpeg = "ffmpeg") {
+  const [sound, picture] = await Promise.all([measureLoudness(file, ffmpeg), measureMasterPicture(file, ffmpeg)]);
+  return { ...sound, ...picture };
+}
+
+/**
+ * The whole film's loudness, true peak and range, read on the sound alone. It used to share one filter graph with the picture: the
+ * parts of a joined film carry different colour tags, ffmpeg 8 rebuilds the graph at every such change, and ebur128 started again
+ * with it, so its last summary was only the film's last stretch. Real film, 22 Dec 2026: read -14.1 LUFS, peak -2.9, range 1.7;
+ * the file was -12.4, +0.4 (clipping) and 4.1, because the "correction" lifted a master that was already right.
+ * @param {string} file @param {string} [ffmpeg]
+ * @returns {Promise<{ integratedLufs: number | null, truePeakDbtp: number | null, loudnessRangeLu: number | null }>}
+ */
+export async function measureLoudness(file, ffmpeg = "ffmpeg") {
+  const err = await runStderr(ffmpeg, ["-nostats", "-hide_banner", "-i", file, "-vn", "-sn", "-af", "ebur128=peak=true:framelog=quiet", "-f", "null", "-"]);
+  const last = (/** @type {RegExp} */ re) => { const v = Number([...err.matchAll(re)].pop()?.[1]); return Number.isFinite(v) ? v : null; };
+  return { integratedLufs: last(/^\s+I:\s+(-?[\d.]+) LUFS/gm), truePeakDbtp: last(/^\s+Peak:\s+(-?[\d.]+) dBFS/gm), loudnessRangeLu: last(/^\s+LRA:\s+(-?[\d.]+) LU/gm) };
+}
+
+/** The picture half of measureMaster: black, frozen and empty stretches. @param {string} file @param {string} ffmpeg @returns {Promise<{ black: any[], freezes: any[], empty: any[] }>} */
+function measureMasterPicture(file, ffmpeg) {
   return new Promise((ok, fail) => {
-    const p = spawn(ffmpeg, ["-nostats", "-hide_banner", "-i", file, "-filter_complex", "[0:a]ebur128=peak=true:framelog=quiet[a];[0:v]scale=320:-2,blackdetect=d=1.5:pix_th=0.05:pic_th=0.999,freezedetect=n=-60dB:d=2,fps=2,entropy,signalstats,metadata=print:file=-[v]", "-map", "[v]", "-map", "[a]", "-f", "null", "-"], { stdio: ["ignore", "pipe", "pipe"] });
+    const p = spawn(ffmpeg, ["-nostats", "-hide_banner", "-i", file, "-filter_complex", "[0:v]scale=320:-2,blackdetect=d=1.5:pix_th=0.05:pic_th=0.999,freezedetect=n=-60dB:d=2,fps=2,entropy,signalstats,metadata=print:file=-[v]", "-map", "[v]", "-f", "null", "-"], { stdio: ["ignore", "pipe", "pipe"] });
     /** @type {string[]} */
     const kept = [];
     let rest = "";
@@ -148,13 +168,12 @@ export function measureMaster(file, ffmpeg = "ffmpeg") {
     p.stderr.on("data", (d) => {
       const lines = (rest + d).split("\n");
       rest = lines.pop() ?? "";
-      for (const l of lines) if (/black_start|freeze_start|freeze_end|^\s+(I|Peak|LRA):/.test(l)) kept.push(l);
+      for (const l of lines) if (/black_start|freeze_start|freeze_end/.test(l)) kept.push(l);
     });
     p.on("error", fail);
     p.on("close", (code) => {
-      if (rest && /black_start|freeze_start|freeze_end|^\s+(I|Peak|LRA):/.test(rest)) kept.push(rest);
+      if (rest && /black_start|freeze_start|freeze_end/.test(rest)) kept.push(rest);
       if (code !== 0) { fail(new Error(`${ffmpeg} exited ${code} while measuring the master`)); return; }
-      const last = (/** @type {RegExp} */ re) => { const hits = kept.map((l) => re.exec(l)).filter(Boolean); const v = hits.length ? Number(/** @type {RegExpExecArray} */ (hits[hits.length - 1])[1]) : NaN; return Number.isFinite(v) ? v : null; };
       const black = kept.map((l) => /black_start:([\d.]+) black_end:([\d.]+) black_duration:([\d.]+)/.exec(l)).filter(Boolean).map((m) => ({ start: Number(/** @type {RegExpExecArray} */ (m)[1]), end: Number(/** @type {RegExpExecArray} */ (m)[2]), duration: Number(/** @type {RegExpExecArray} */ (m)[3]) }));
       const freezeStarts = kept.map((l) => /freeze_start:\s*([\d.]+)/.exec(l)).filter(Boolean).map((m) => Number(/** @type {RegExpExecArray} */ (m)[1]));
       const freezeEnds = kept.map((l) => /freeze_end:\s*([\d.]+)/.exec(l)).filter(Boolean).map((m) => Number(/** @type {RegExpExecArray} */ (m)[1]));
@@ -164,7 +183,7 @@ export function measureMaster(file, ffmpeg = "ffmpeg") {
       const samples = parseSamples(printed);
       const total = samples.length ? samples[samples.length - 1].t : 0;
       const empty = emptyStretches(samples, { step: 0.5, total });
-      ok({ integratedLufs: last(/^\s+I:\s+(-?[\d.]+) LUFS/), truePeakDbtp: last(/^\s+Peak:\s+(-?[\d.]+) dBFS/), loudnessRangeLu: last(/^\s+LRA:\s+(-?[\d.]+) LU/), black, freezes, empty });
+      ok({ black, freezes, empty });
     });
   });
 }
