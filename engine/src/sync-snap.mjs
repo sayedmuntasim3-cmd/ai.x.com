@@ -73,15 +73,18 @@ export function snapShots(shots, wordsIn, o = {}) {
  * @param {any[]} video the renderer's shots (start, end, frames), changed in place
  * @param {{ start: number, end: number, text: string }[]} wordsIn
  * @param {{ fps?: number, minSeconds?: number, lead?: number }} [o] lead: how early the graphic arrives (it is drawn as the word starts)
- * @returns {{ moved: { id: string, from: number, to: number }[], kept: number }}
+ * @returns {{ moved: { id: string, from: number, to: number }[], kept: number, rippled: { id: string, from: number, to: number }[], folded: { id: string, from: number, to: number }[] }}
  */
 export function landNumbers(video, wordsIn, o = {}) {
   const words = auditWords(wordsIn);
   const fps = o.fps ?? 30, minLen = o.minSeconds ?? 1.0, lead = o.lead ?? 0.08;
   /** @type {{ id: string, from: number, to: number }[]} */
   const moved = [];
+  /** Shots beside it that slid to make room, and doubled number graphics that were folded away. @type {{ id: string, from: number, to: number }[]} */
+  const rippled = [], folded = /** @type {{ id: string, from: number, to: number }[]} */ ([]);
+  const REACH = 4;
   let kept = 0;
-  if (!words.length || !Array.isArray(video)) return { moved, kept };
+  if (!words.length || !Array.isArray(video)) return { moved, kept, rippled, folded };
   const r3 = (/** @type {number} */ x) => Math.round(x * 1000) / 1000;
   const shown = (/** @type {any} */ v) => {
     const g = v?.graphic;
@@ -97,19 +100,83 @@ export function landNumbers(video, wordsIn, o = {}) {
     if (said === null || said === undefined || !Number.isFinite(said) || Math.abs(said - start) > 6) continue;
     if (Math.abs(said - start) <= SYNC.withinSeconds) { kept += 1; continue; }
     if (Math.abs(Number(prev.end) - start) > 0.05) continue; // not adjacent: leave it
+    // The shot before already says this number on its word: two graphics for one figure, the late one goes and the first holds
+    // (Teton film 592, 22 Dec: "10 years" on its word, then a second "10 years" 0.9 s late).
+    if (said < start && shown(prev) === value && Math.abs(Number(prev.start) - said) <= SYNC.withinSeconds && framesOf(prev) + framesOf(cur) <= 6 * fps) {
+      resize(prev, framesOf(prev) + framesOf(cur)); prev.end = cur.end;
+      folded.push({ id: String(cur.id ?? i), from: r3(start), to: Number(prev.start) });
+      video.splice(i, 1); i -= 1;
+      continue;
+    }
     const to = Math.round(Math.max(0, said - lead) * fps) / fps;
     const k = Math.round((to - start) * fps); // frames the cut moves (+ later, - earlier)
-    const pf = Number(prev.frames) || Math.round((Number(prev.end) - Number(prev.start)) * fps);
-    const cf = Number(cur.frames) || Math.round((end - start) * fps);
-    // Neither shot falls under minSeconds (a shot already shorter may only grow), and the number keeps 0.6 s on screen after its word.
-    const floor = (/** @type {number} */ f) => Math.min(Math.round(minLen * fps), f);
-    if (pf + k < floor(pf) || cf - k < floor(cf) || cf - k < Math.round(0.6 * fps)) continue;
-    prev.frames = pf + k; cur.frames = cf - k;
-    prev.end = r3(Number(prev.start) + prev.frames / fps);
-    cur.start = prev.end; cur.end = r3(cur.start + cur.frames / fps);
-    if (Number.isFinite(Number(cur.seconds))) cur.seconds = r3(cur.frames / fps);
-    if (Number.isFinite(Number(prev.seconds))) prev.seconds = r3(prev.frames / fps);
-    moved.push({ id: String(cur.id ?? i), from: r3(start), to: cur.start });
+    const pf = framesOf(prev);
+    const cf = framesOf(cur);
+    // The number keeps 0.6 s on screen after its word, and no shot falls under minSeconds (a shot already shorter may only grow).
+    // When the neighbour alone cannot give the time, up to REACH shots pass it along: each gives what it can and slides the rest,
+    // so the number still lands (Teton films 545 and 572, 20 Dec: a "240" 1.6 s after its word because the shot before was short).
+    if (cf - k < Math.round(0.6 * fps) || cf - k < floorOf(cf)) {
+      if (k <= 0) continue;
+      const next = video[i + 1];
+      // The next shot already says this number on its word: two graphics for one figure, the early one goes and the shot before holds.
+      if (next && shown(next) === value && Math.abs(Number(next.start) - said) <= SYNC.withinSeconds && Math.abs(Number(next.start) - end) <= 0.05) {
+        resize(prev, pf + cf); prev.end = next.start;
+        folded.push({ id: String(cur.id ?? i), from: r3(start), to: Number(next.start) });
+        video.splice(i, 1); i -= 1;
+        continue;
+      }
+      const plan = reach(i + 1, 1, Math.max(Math.round(0.6 * fps), floorOf(cf)) - (cf - k));
+      if (!plan) continue;
+      apply(i, k, [{ at: i - 1, give: -k }, { at: i, give: k - plan.reduce((n, x) => n + x.give, 0) }, ...plan]);
+      continue;
+    }
+    const plan = k >= 0 ? [{ at: i - 1, give: -k }] : reach(i - 1, -1, -k);
+    if (!plan) continue;
+    apply(i, k, [{ at: i, give: k }, ...plan]);
   }
-  return { moved, kept };
+  return { moved, kept, rippled, folded };
+
+  /** Frames a shot of f frames must keep. @param {number} f */
+  function floorOf(f) { return Math.min(Math.round(minLen * fps), f); }
+  /** @param {any} v */
+  function framesOf(v) { return Number(v.frames) || Math.round((Number(v.end) - Number(v.start)) * fps); }
+  /** @param {any} v @param {number} f */
+  function resize(v, f) { v.frames = f; if (Number.isFinite(Number(v.seconds))) v.seconds = r3(f / fps); }
+  /**
+   * Who gives `need` frames, walking from shot `from` in direction `dir`; null when they cannot, or when a shot on the way
+   * shows a number that sliding would take off its own word.
+   * @param {number} from @param {1 | -1} dir @param {number} need
+   */
+  function reach(from, dir, need) {
+    /** @type {{ at: number, give: number }[]} */
+    const out = [];
+    for (let j = from, left = need, n = 0; n < REACH && j >= 0 && j < video.length; j += dir, n += 1) {
+      const v = video[j], beside = video[j - dir];
+      if (beside && Math.abs(dir > 0 ? Number(v.start) - Number(beside.end) : Number(v.end) - Number(beside.start)) > 0.05) return null;
+      const f = framesOf(v), give = Math.min(left, Math.max(0, f - floorOf(f)));
+      out.push({ at: j, give });
+      left -= give;
+      // The start of this shot slides by what was still owed when it moved: before giving (later), or after giving (earlier).
+      const slide = dir > 0 ? left + give : -left;
+      const value = shown(v);
+      if (slide && value !== null && value !== undefined) {
+        const at = Number(v.start), word = numberSpokenAt(value, words, at);
+        if (word !== null && word !== undefined && Math.abs(at + slide / fps - word) > SYNC.withinSeconds && Math.abs(at + slide / fps - word) > Math.abs(at - word)) return null;
+      }
+      if (left <= 0) return out;
+    }
+    return null;
+  }
+  /** Frames change hands, then every cut between the first and the last giver is laid again. @param {number} i @param {number} k @param {{ at: number, give: number }[]} gives */
+  function apply(i, k, gives) {
+    const first = Math.min(...gives.map((g) => g.at)), last = Math.max(...gives.map((g) => g.at));
+    const was = video.slice(first, last + 1).map((v) => Number(v.start));
+    for (const g of gives) resize(video[g.at], framesOf(video[g.at]) - g.give);
+    for (let j = first; j <= last; j += 1) {
+      if (j > first) video[j].start = video[j - 1].end;
+      if (j < last || last === i) video[j].end = r3(Number(video[j].start) + video[j].frames / fps);
+      const from = was[j - first], to = Number(video[j].start);
+      if (Math.abs(to - from) > 0.001) (j === i ? moved : rippled).push({ id: String(video[j].id ?? j), from: r3(from), to });
+    }
+  }
 }

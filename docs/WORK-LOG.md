@@ -2,6 +2,16 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+## 2026-12-22 · BOSS 12 · claude/sync-ripple (job: sync)
+- Measured on four real 23-minute Teton films (runs 50648004699, 50845485678, 50848271300, 50856029460): sync 6, 6, 10, 10. Off their word: "240" 1.63 s
+  late (films 572 and 545) and a doubled "4 million" 1.65 s early (572). Cause: `landNumbers` gave up when the ONE shot beside the number was too short.
+- Fix (engine/src/sync-snap.mjs): up to 4 neighbours pass the time along; none falls under 1 s, none may take another number off its word, frames stay exact;
+  when the next shot already says the same number on its word, the early double is folded away. The hits on the cuts move with them (render-film.mjs applyLandNumbers).
+- Proof (replay on the four real timelines, not yet a new render): off by more than 0.3 s 1 / 0 / 2 / 0 -> 0 / 0 / 0 / 0; frame totals unchanged. 4 new tests.
+  One older test changed: its first shot was 3 s long and can now give time, so it is 1 s in the test to keep checking the "nobody can give" case.
+- Two whole renders with all three branches: run 51117744681 sync 0 of 15 off; run 51156623535 1 of 14 off ("10 years" on its word, then a second "10 years"
+  card 0.9 s late). The late double is now folded into the first as well: the six real timelines replay to 0 off, frames unchanged. Not yet seen in a new render.
+
 ## 2026-12-22 · BOSS 12 · claude/sound-arc-master (job: sound)
 - Measured on four real 23-minute Teton films (runs 50648004699, 50845485678, 50848271300, 50856029460): sound 6.1, 6.8, 7.2, 8.3; loudness range 1.9-2.8 LU;
   effects 0 of 10 in all four. Two of them (545, 578) were mixed again whole, with their own voice, music and timeline, before and after:
