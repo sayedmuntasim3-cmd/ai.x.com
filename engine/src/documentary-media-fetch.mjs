@@ -310,6 +310,18 @@ async function passesItemCheck(candidate, deps) {
 export const MIN_STILL_WIDTH = 1600;
 /** Footage is native 1080p or better (mission M3: every shot native ≥1080p). */
 export const MIN_VIDEO_WIDTH = 1920;
+/**
+ * Pictures stage 4 (20 Dec 2026): the real archives' own film (public-domain newsreels, the government's films, NASA's
+ * 720p library) is almost never 1080p: the clip probe on the Teton script (scripts/clip-probe.mjs, run 50581) found 309 of
+ * 347 Internet Archive clips and every film of the event itself ("One Saturday Morning", the 1976 Teton Dam film,
+ * 640x480) dropped here without a log line. Top disaster films show exactly that footage (VISUAL-MIX.md: real footage
+ * 26% of screen time). A real archive's clip needs 640 px; stock keeps 1080p.
+ */
+export const MIN_ARCHIVE_VIDEO_WIDTH = 640;
+/** The sources whose clips are the real record, not stock. @param {{ source?: string }} item */
+export const archiveFootage = (item) => ["internet-archive", "nasa", "wikimedia", "dvids", "topic-bank"].includes(String(item?.source ?? ""));
+/** The narrowest clip or still a source may give. @param {{ source?: string, mediaType?: string }} item @param {"video" | "image"} kind */
+export const minWidthFor = (item, kind) => (kind === "image" ? MIN_STILL_WIDTH : archiveFootage(item) ? MIN_ARCHIVE_VIDEO_WIDTH : MIN_VIDEO_WIDTH);
 
 /**
  * Find media for one shot. Layer 1 archives, then Layer 2 stock, stopping at
@@ -328,7 +340,7 @@ export async function fetchShotMedia(shot, deps) {
   /** @type {FetchShotResult} */
   const result = { shotId: shot.shotId, candidates: [], layerUsed: null, trace: [] };
   const minCandidates = deps.minCandidates ?? 3;
-  const minWidth = shot.minWidth ?? (shot.kind === "image" ? MIN_STILL_WIDTH : MIN_VIDEO_WIDTH);
+  const minWidthOf = (/** @type {any} */ item) => shot.minWidth ?? minWidthFor(item, shot.kind);
   const seen = new Set();
 
   if (query.length >= 2) {
@@ -344,7 +356,7 @@ export async function fetchShotMedia(shot, deps) {
             rights.allowed &&
             item.mediaType === shot.kind &&
             Boolean(item.mediaUrl) &&
-            (item.width === null || item.width >= minWidth) &&
+            (item.width === null || item.width >= minWidthOf(item)) &&
             !seen.has(item.id) &&
             !(deps.used?.has(item.id) ?? false);
           if (!usable) continue;

@@ -11,7 +11,7 @@
  * Pure parsing here (no file reads, so the studio copy runs in a browser too); the network is injected (`fetch`), so tests run offline.
  */
 /** Built-in defaults; the real config is engine/data/owner-library.json, read by the caller (scripts/build-bank.mjs) and passed in as `lib`. */
-export const OWNER_LIBRARY = Object.freeze({ defaultCategories: /** @type {string[]} */ ([]), aiNamePattern: "^Meta[_ -]?AI[_ -]", maxPerFolder: 400, maxFileBytes: 15_000_000, categories: /** @type {Record<string, { folders?: string[] }>} */ ({}), vocabulary: /** @type {string[]} */ ([]) });
+export const OWNER_LIBRARY = Object.freeze({ defaultCategories: /** @type {string[]} */ ([]), aiNamePattern: "^Meta[_ -]?AI[_ -]", maxPerFolder: 400, maxFileBytes: 15_000_000, categories: /** @type {Record<string, { folders?: string[] }>} */ ({}), reelManifests: /** @type {Record<string, string>} */ ({}), vocabulary: /** @type {string[]} */ ([]) });
 export const OWNER_LICENCE = "OWNER-LIBRARY";
 export const AI_KIND = "ai-illustration";
 /** A clip the owner made with an AI video tool (Meta_AI_*.mp4): moving, never shown as real archive, always disclosed. */
@@ -157,11 +157,12 @@ export function libraryNameWords(name) {
  * AI files become kind "ai-illustration" (no archive claim); real files stay "photo".
  * @param {{ id: string, name: string, path?: string, video?: boolean }} f @param {{ category: string, folderId: string }} where
  * @param {{ width?: number, height?: number, durationSeconds?: number | null }} probe @param {string[]} [labels]
+ * @param {{ words: string, scene?: string } | null} [reel] the prompt this reel was matched to (matchReels): its words name it
  */
-export function libraryAsset(f, where, probe, labels = []) {
+export function libraryAsset(f, where, probe, labels = [], reel = null) {
   const ai = isAiName(f.name);
   const video = f.video === true || VIDEO.test(String(f.name));
-  const words = libraryNameWords(f.name);
+  const words = reel?.words ? String(reel.words).toLowerCase() : libraryNameWords(f.name);
   const keywords = [...new Set([...labels, ...words.split(" ").filter((w) => w.length > 2)])];
   return {
     id: ai ? `owner-ai-${f.id}` : `owner-${f.id}`,
@@ -172,7 +173,7 @@ export function libraryAsset(f, where, probe, labels = []) {
     aiGenerated: ai,
     ...(video ? { durationSeconds: probe?.durationSeconds ?? null } : {}),
     title: words || (ai ? (video ? "AI clip" : "AI illustration") : video ? "Library clip" : "Library picture"),
-    caption: labels.length ? labels.join(", ") : words,
+    caption: reel?.scene ? String(reel.scene) : labels.length ? labels.join(", ") : words,
     keywords,
     licence: OWNER_LICENCE,
     credit: ai ? (video ? "AI-generated clip (owner's library)" : "AI-generated illustration (owner's library)") : "Owner's own library",
@@ -202,3 +203,46 @@ export function wantsIllustration(query) {
 
 /** One-line honest answer to Quran: AI pictures are never used for it. @param {string} text */
 export function isQuranText(text) { return /\b(quran|qur'an|koran|surah|ayah|tilawat|recitation)\b/i.test(String(text ?? "")); }
+
+/**
+ * Which prompt of a reel manifest each reel was made from, by look. The owner's reels keep Meta AI's random names
+ * (Dec 17-20: 514 clips, none renamed), so the name says nothing; OpenCLIP's frame-vs-scene similarity does.
+ * Pass 1 pairs reels and prompts one to one, best pair first (a prompt is someone's top-`top` pick, at or over `floor`).
+ * Pass 2: a reel left over (a second take, a re-upload) takes its own best prompt, if over the floor, as a variant.
+ * @param {Record<string, number[]>} sims reel id -> similarity to each prompt (rank.py `sim`)
+ * @param {{ n: number, words: string, scene?: string }[]} reels the manifest's prompts, in order
+ * @param {{ floor?: number, top?: number }} [o]
+ * @returns {{ byReel: Record<string, { n: number, words: string, scene?: string, sim: number, variant: boolean }>, matched: number[], missing: number[], unmatched: string[] }}
+ */
+export function matchReels(sims, reels, o = {}) {
+  const floor = o.floor ?? 0.2;
+  const top = o.top ?? 5;
+  /** @type {{ id: string, i: number, s: number }[]} */
+  const pairs = [];
+  /** @type {Record<string, number[]>} */
+  const rankOf = {};
+  for (const [id, row] of Object.entries(sims ?? {})) {
+    const order = row.map((s, i) => ({ s: Number(s), i })).filter((x) => Number.isFinite(x.s) && x.i < reels.length).sort((a, b) => b.s - a.s);
+    rankOf[id] = order.map((x) => x.i);
+    for (const x of order.slice(0, top)) if (x.s >= floor) pairs.push({ id, i: x.i, s: x.s });
+  }
+  pairs.sort((a, b) => b.s - a.s || a.id.localeCompare(b.id) || a.i - b.i);
+  /** @type {Record<string, { n: number, words: string, scene?: string, sim: number, variant: boolean }>} */
+  const byReel = {};
+  const taken = new Set();
+  for (const p of pairs) {
+    if (byReel[p.id] || taken.has(p.i)) continue;
+    taken.add(p.i);
+    byReel[p.id] = { n: reels[p.i].n, words: reels[p.i].words, scene: reels[p.i].scene, sim: Math.round(p.s * 1000) / 1000, variant: false };
+  }
+  const unmatched = [];
+  for (const [id, row] of Object.entries(sims ?? {})) {
+    if (byReel[id]) continue;
+    const i = rankOf[id]?.[0];
+    if (i !== undefined && Number(row[i]) >= floor) byReel[id] = { n: reels[i].n, words: reels[i].words, scene: reels[i].scene, sim: Math.round(Number(row[i]) * 1000) / 1000, variant: true };
+    else unmatched.push(id);
+  }
+  const matched = [...taken].map((i) => reels[i].n).sort((a, b) => a - b);
+  const missing = reels.map((r, i) => (taken.has(i) ? null : r.n)).filter((n) => n !== null).map(Number);
+  return { byReel, matched, missing, unmatched: unmatched.sort() };
+}

@@ -28,7 +28,7 @@ import { scoreShot, summariseMatch } from "../../engine/src/match-score.mjs";
 import { SOFT_PENALTY, VISIBLE_SOFT_GAP, sharpScore, softPenalties } from "../../engine/src/sharpness.mjs";
 import { MIN_FILLED, NEAR_COPY_BITS, contentBox, logoSource } from "../picture-taste.mjs";
 import { FREE_LICENCES, REPEAT_WINDOW_SECONDS, internetArchiveProvider, mediaProviders, nasaProvider, pixabayProvider, pexelsProvider, toPick, verifyArchiveItem, wikimediaProvider } from "../../engine/src/film-media.mjs";
-import { createRateLimiter, fetchShotMedia } from "../../engine/src/documentary-media-fetch.mjs";
+import { createRateLimiter, fetchShotMedia, minWidthFor } from "../../engine/src/documentary-media-fetch.mjs";
 import { bankTrusted, otherEventOf, recordTrusted } from "../../engine/src/topic-banks.mjs";
 import { chooseByWords, judgePicture } from "../critic.mjs";
 import { filmThing as thingOfFilm, namedQueries, subjectOf } from "../../engine/src/picture-ladder.mjs";
@@ -826,7 +826,7 @@ export function refusal(c, score, world = {}) {
   // A broadcaster's footage carries the station's logo in a corner (the first two shots of film e0b87efb): never shown.
   if (logoSource(/** @type {any} */ (c))) return "broadcast logo";
   if (!c.width || !c.height) return "size unknown";
-  if (c.width < (c.mediaType === "video" ? MIN_VIDEO_WIDTH : MIN_STILL_WIDTH)) return "too small";
+  if (c.width < (c.mediaType === "video" ? minWidthFor(c, "video") : MIN_STILL_WIDTH)) return "too small";
   // A tall still (a lighthouse, a tower, a dam face: most archive photos of tall things) is shown by a slow pan down its
   // full width (render/picture-taste.mjs framePlan "pan-down"), so only a clip must be landscape (test film 5, 17 Dec:
   // 356 candidates refused as "not landscape", the film then had 0% real archive).
@@ -959,6 +959,20 @@ export function chooseSequence(shots, windowSeconds = Infinity) {
 }
 
 const STORY_STOP = new Set("about after again also before being between both could during each every first from have into just more most much only other over same some such than that their them then there these they this those through under very were what when where which while will with would your".split(" "));
+/**
+ * One log line: the moving clips among the final picks, by source, and the parts of long real archive films (ids "...@SEC",
+ * engine/src/film-media.mjs filmParts). Pure. @param {{ after?: string | null, kind?: string | null }[]} report
+ */
+export function clipLine(report) {
+  const clips = report.filter((r) => r.after && r.kind === "video");
+  /** @type {Record<string, number>} */
+  const by = {};
+  for (const r of clips) { const src = String(r.after).split(":")[0]; by[src] = (by[src] ?? 0) + 1; }
+  const parts = clips.filter((r) => /@\d+$/.test(String(r.after))).length;
+  const picked = report.filter((r) => r.after).length;
+  return `Clips: ${clips.length} of ${picked} picks move (${Object.entries(by).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${n}`).join(", ") || "none"}); ${parts} part(s) of long archive films.`;
+}
+
 /** @param {string} t */
 const storyWords = (t) => String(t ?? "").toLowerCase().replace(/[^a-z ]+/g, " ").split(/\s+/).filter((w) => w.length >= 4 && !STORY_STOP.has(w)).map((w) => w.replace(/(?:ing|ed|es|s)$/, ""));
 /** A word a picture's title says that the film says more often than this is everywhere in it (the dam, the river): never out of place. */
@@ -1851,7 +1865,9 @@ export async function rerankRun(o) {
   // The other candidates, kept (render/autofix.mjs): a film blocked on a shot's own picture is re-picked from
   // these in the same rank order, without searching again and without a lower relevance floor.
   // Shots the first pass left empty take their own best picture again, inside the repeat rule, before the held ladder.
-  { const before = chosen.filter(Boolean).length; chosen = secondChoice(plan, chosen, { floorSeconds: REPEAT_RULE.floorSeconds, limit: REPEAT_RULE.limit }); const added = chosen.filter(Boolean).length - before; if (added) log(`Second choice: ${added} shot(s) whose candidates were all on screen elsewhere take their own best picture again (not within ${REPEAT_RULE.floorSeconds} s, at most ${REPEAT_RULE.limit} uses).`); }
+  // Shots the first pass left empty no longer take their own best picture again here: the held ladder below offers an
+  // unused picture from the whole film first (b2), and only then their own best again, outside the repeat window (b3).
+  // selftest=teton runs 50668438381-50670119660: 59-87 second choices a film, each one a repeat the critic blocks.
   const candidateShots = plan.map((p) => ({
     id: p.s.id,
     ranked: p.ranked.slice(0, 8).map((x) => {
@@ -1932,18 +1948,21 @@ export async function rerankRun(o) {
       log(`Held-ladder (b): ${s.id} uses an unused topic-bank picture ${bankUnused.id}.`);
       continue;
     }
-    // (b2) A3: any on-topic picture the WHOLE film found (every candidate that passed the gates in any shot), unused first,
-    // never on screen within 60 s; a text card is the last resort, not the first.
+    // (b2) A3: any on-topic picture the WHOLE film found (every candidate that passed the gates in any shot, not only each
+    // shot's top six: selftest=teton run 50648837399 filled 190 shots from 101 pictures, 89 of them a second or third use),
+    // unused first, never back inside the repeat window, and never a copy of a picture on screen under another id (its
+    // perceptual hash); a text card is the last resort, not the first.
     const filmPool = [];
     const seenPool = new Set();
-    for (const q of plan) for (const x of q.ranked.slice(0, 6)) {
+    for (const q of plan) for (const x of q.ranked) {
       const id = String(x.c.id);
       if (seenPool.has(id)) continue;
       seenPool.add(id);
-      filmPool.push({ id, c: x.c, title: x.c.title, caption: x.c.caption, mediaType: x.c.mediaType, trusted: bankTrusted(x.c, filmTopic) || recordTrusted(x.c, filmTopic), total: x.total });
+      filmPool.push({ id, c: x.c, title: x.c.title, caption: x.c.caption, mediaType: x.c.mediaType, trusted: bankTrusted(x.c, filmTopic) || recordTrusted(x.c, filmTopic), total: x.total, phash: x.phash ?? null });
     }
     if (chosen.filter((x) => isBorrowed(/** @type {any} */ (x)?.c)).length >= BORROWED.max) for (let k = filmPool.length - 1; k >= 0; k -= 1) if (isBorrowed(filmPool[k].c)) filmPool.splice(k, 1);
-    const poolHit = fillFromPool({ sentence: `${s.sentence ?? ""} ${s.heard ?? ""}`, queries: s.queries ?? [], start: s.start }, filmPool, { usedAt: heldAt, windowSeconds: 60, limit: REPEAT_RULE.limit });
+    const usedHashes = plan.flatMap((q, j) => { const x = /** @type {any} */ (chosen[j]); return x?.c?.id && x.phash ? [{ id: String(x.c.id), phash: String(x.phash), at: Number(q.s.start) }] : []; });
+    const poolHit = fillFromPool({ sentence: `${s.sentence ?? ""} ${s.heard ?? ""}`, queries: s.queries ?? [], start: s.start }, filmPool, { usedAt: heldAt, windowSeconds: REPEAT_RULE.windowSeconds, limit: REPEAT_RULE.limit, usedHashes, sameBits: DUPLICATE_BITS });
     if (poolHit) {
       const hit = filmPool.find((f) => f.id === poolHit.id);
       const pc = /** @type {any} */ (hit?.c);
@@ -1951,10 +1970,27 @@ export async function rerankRun(o) {
       delete pPick.rights; delete pPick.mediaType; delete pPick.layer;
       s.pick = pPick;
       s.status = "found"; s.review = "film-pool"; s.held = false;
-      chosen[i] = { c: pc, total: 0, score: {}, phash: null, col: null, scale: null, sequence: null };
+      chosen[i] = { c: pc, total: 0, score: {}, phash: hit?.phash ?? null, col: null, scale: null, sequence: null };
       usedIds.add(poolHit.id);
       noteUse(poolHit.id, s.start);
       log(`Held-ladder (b2): ${s.id} takes the on-topic picture ${poolHit.id} the film found elsewhere.`);
+      continue;
+    }
+    // (b3) its own best picture again (an earlier "second choice"), never back inside the repeat window, at most
+    // REPEAT_RULE.limit uses: a repeat, but of a picture that fits this line, before any older or held pick.
+    const again = [...plan[i].ranked].sort((a, b) => b.total - a.total).find((x) => {
+      const uses = heldAt.get(String(x.c.id)) ?? [];
+      return uses.length < REPEAT_RULE.limit && !uses.some((t) => Math.abs(t - s.start) < REPEAT_RULE.windowSeconds);
+    });
+    if (again) {
+      const ac = /** @type {any} */ (again.c);
+      const aPick = ac.licence ? { ...ac, kind: ac.mediaType } : toPick(ac);
+      delete aPick.rights; delete aPick.mediaType; delete aPick.layer;
+      s.pick = aPick;
+      s.status = "found"; s.review = "second-choice"; s.held = false;
+      chosen[i] = again;
+      noteUse(String(ac.id), s.start);
+      log(`Held-ladder (b3): ${s.id} takes its own best picture ${ac.id} again (outside the repeat window).`);
       continue;
     }
     // (c): the pre-eyes pick, if it names the event or place.
@@ -2138,6 +2174,8 @@ export async function rerankRun(o) {
   await writeFile(mediaPath, JSON.stringify(media, null, 1));
   await writeFile(join(o.run, `rank-${chapter}.json`), JSON.stringify({ summary, shots: report }, null, 1));
   log(`Eyes: ${summary.picked}/${summary.shots} shots chosen from ${summary.candidates.total} looked-at candidates (${summary.candidates.perShotMin}-${summary.candidates.perShotMax} per shot; ${summary.candidates.found} found, ${summary.candidates.dropped} refused before a download); ${summary.textDecided} decided by their own words without a look; video ${summary.video}/${summary.picked}; ${summary.flaggedOff} still look off-world; ${summary.images.unseen} thumbnails could not be fetched${Object.keys(summary.images.unseenHosts ?? {}).length ? ` (${Object.entries(summary.images.unseenHosts).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([h, n]) => `${h} ${n}`).join(", ")})` : ""}; ${summary.seconds.total} s (search ${summary.seconds.search} s, download ${summary.seconds.fetch ?? "-"} s, embed ${summary.seconds.embed ?? "-"} s, seeing ${summary.seconds.see} s).`);
+  // Pictures stage 4: which sources the moving clips come from, and how many are parts of a long real archive film.
+  log(clipLine(report));
   if (summary.critic) log(`Critic: ${summary.critic.shotsAsked} shot questions by words, ${summary.critic.looked} looks by eye; ${summary.critic.firstRoundMisses} shots sent back (${summary.critic.repicked} re-picks); now ${summary.critic.fits} fit, ${summary.critic.misses} still miss, ${summary.critic.unknown} not judged (${summary.seconds.look} s).`);
   log(`Cut: colour change between neighbours ${summary.sequence.colourDistanceMean ?? "-"} (0 = one colour, 1 = a new world); scale changes on ${summary.sequence.scaleVariety ?? "-"} of neighbouring pairs; ${summary.sequence.eraMismatch} pick(s) broke a historical scene.`);
   if (o.sheet) {

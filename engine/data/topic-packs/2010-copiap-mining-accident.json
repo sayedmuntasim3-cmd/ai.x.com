@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "slug": "2010-copiap-mining-accident",
+  "topic": "2010-copiap-mining-accident",
+  "title": "2010-copiap-mining-accident",
+  "builtAt": "2026-12-22T10:25:29.929Z",
+  "pictures": [],
+  "keyNumbers": [],
+  "timeline": [],
+  "mapPoint": {
+    "label": "2010-copiap-mining-accident",
+    "lat": 0,
+    "lon": 0
+  },
+  "mechPreset": null,
+  "threeDPreset": null,
+  "shotScript": null,
+  "knownBad": [],
+  "knownGood": [],
+  "verified": true,
+  "matchThreshold": 0.9
+}

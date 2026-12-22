@@ -100,3 +100,41 @@ test("owner Meta AI clips are footage-kind, disclosed, serve any matching shot b
   const q = bankProvider({ topic: "hyatt", filmText: "Quran recitation surah", manifest: { topic: "hyatt", assets: [clip] }, index: [{ id: "hyatt" }] });
   assert.equal((await q.search("steel beam crack", "video")).length, 0);
 });
+
+test("matchReels: one reel per prompt first, second takes after, missing prompts listed", async () => {
+  const { matchReels } = await import("../src/owner-library.mjs");
+  const reels = [{ n: 1, words: "dam night wide", scene: "a" }, { n: 2, words: "flood canyon", scene: "b" }, { n: 3, words: "tombstone dawn", scene: "c" }];
+  const sims = { R1: [0.31, 0.22, 0.1], R2: [0.30, 0.29, 0.1], R3: [0.29, 0.1, 0.05], R4: [0.1, 0.12, 0.11] };
+  const m = matchReels(sims, reels);
+  assert.equal(m.byReel.R1.n, 1);
+  assert.equal(m.byReel.R2.n, 2); // prompt 1 was taken by the closer reel, so R2 gets its next best
+  assert.equal(m.byReel.R3.n, 1);
+  assert.equal(m.byReel.R3.variant, true);
+  assert.deepEqual(m.matched, [1, 2]);
+  assert.deepEqual(m.missing, [3]);
+  assert.deepEqual(m.unmatched, ["R4"]);
+});
+
+test("a matched reel is named by its prompt's words, not its random Meta AI name", () => {
+  const a = libraryAsset({ id: "X1", name: "Meta_AI_AQPzKNwbxjm_20261219_101010.mp4", video: true }, { category: "engineering", folderId: "F" }, { durationSeconds: 10 }, ["dam"], { words: "st francis dam night wide", scene: "Wide shot at night of a dam" });
+  assert.equal(a.title, "st francis dam night wide");
+  assert.equal(a.caption, "Wide shot at night of a dam");
+  assert.ok(a.keywords.includes("francis"));
+  assert.equal(a.kind, "ai-clip");
+  assert.equal(a.aiGenerated, true);
+});
+
+test("harvest: reels in a manifest folder get their prompt by look; a report is written", async () => {
+  const { matchOwnerReels } = await import("../../scripts/owner-library-harvest.mjs");
+  const { mkdtemp, writeFile: wf, readFile: rf } = await import("node:fs/promises");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const dir = await mkdtemp(join(tmpdir(), "reels-"));
+  await wf(join(dir, "m.json"), JSON.stringify({ name: "m", reels: [{ n: 1, words: "dam night", scene: "dam at night" }, { n: 2, words: "flood", scene: "a flood" }] }));
+  const got = [{ f: { id: "A", name: "Meta_AI_x.mp4", video: true }, where: { folderId: "F1" }, file: "a.jpg" }, { f: { id: "B", name: "Meta_AI_y.mp4", video: true }, where: { folderId: "OTHER" }, file: "b.jpg" }];
+  const out = await matchOwnerReels(got, { reelManifests: { note: "x", F1: "m.json" } }, { cache: dir, dir, sims: async (items) => Object.fromEntries(items.map((i) => [i.id, [0.3, 0.1]])) });
+  assert.equal(out.A.words, "dam night");
+  assert.equal(out.B, undefined);
+  const rep = JSON.parse(await rf(join(dir, "reel-report-m.json"), "utf8"));
+  assert.deepEqual(rep.missing, [2]);
+});
