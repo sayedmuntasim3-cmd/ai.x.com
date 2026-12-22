@@ -45,7 +45,7 @@ const TETON_TEXT = "The Teton Dam was three hundred feet tall. The site was nort
 
 test("placeCandidates: towns after 'the town of', a sentence-opening 'In', a list of stops, and a structure named in full", () => {
   const c = placeCandidates(TETON_TEXT, ["Teton Dam"]);
-  for (const n of ["Teton Dam", "Rexburg", "Wilford", "Sugar City", "Salem", "Hibbard", "Hoover Dam", "Idaho", "Wyoming"]) assert.ok(c.includes(n), `${n} in ${c.join(" | ")}`);
+  for (const n of ["Teton Dam", "Rexburg", "Wilford", "Sugar City", "Salem", "Hoover Dam", "Idaho", "Wyoming"]) assert.ok(c.includes(n), `${n} in ${c.join(" | ")}`);
   assert.equal(c[0], "Teton Dam", "the subject first");
   assert.ok(!placeCandidates("Teton Dam held. Teton River ran. The Teton crew left.").includes("Teton"), "a bare 'Teton' is the structure, not a second place");
   assert.ok(placeCandidates("Idaho Falls is in Idaho.").includes("Idaho"), "a town named after the state never swallows the state");
@@ -82,4 +82,23 @@ test("mapPointsFor: inside the story's region a small town counts and beats a bi
   assert.ok(!by.Nowhere, "a small place outside the story's region gets no map");
   const none = await mapPointsFor(["Wilford"], { fetch, cache: new Map() });
   assert.deepEqual(none, [], "with no region, a small town is not mapped (it could be any Wilford)");
+});
+
+test("mapPointsFor: with only the topic's own spot as anchor (no states in the geocoder), nearby towns count and far namesakes never do", async () => {
+  const H = (name, admin1, lat, lon, population, feature_code = "PPL") => ({ name, admin1, latitude: lat, longitude: lon, population, feature_code });
+  /** @type {Record<string, any[]>} */
+  const db = {
+    Rexburg: [H("Rexburg", "Idaho", 43.826, -111.79, 27_663, "PPLA2"), H("Rexburg", "Mississippi", 33, -90, 0)],
+    Salem: [H("Salem", "Tamil Nadu", 11.65, 78.16, 917_414), H("Salem", "Oregon", 44.94, -123.04, 175_535, "PPLA")],
+    "Jackson Lake Dam": [H("Jackson Lake Dam", "Arkansas", 35, -92, 0, "DAM")],
+  };
+  const wiki = { "Teton Dam": { lat: 43.9097, lon: -111.5392 }, "Jackson Lake Dam": { lat: 43.8576, lon: -110.5896 } };
+  const fetch = /** @type {any} */ (async (/** @type {string} */ url) => {
+    const u = new URL(url);
+    if (u.hostname === "en.wikipedia.org") { const t = u.searchParams.get("titles") ?? ""; const c = /** @type {any} */ (wiki)[t]; return { ok: true, json: async () => ({ query: { pages: [c ? { title: t, coordinates: [c] } : { title: t, missing: true }] } }) }; }
+    return { ok: true, json: async () => ({ results: db[u.searchParams.get("name") ?? ""] ?? [] }) };
+  });
+  const pts = await mapPointsFor(["Rexburg", "Salem", "Jackson Lake Dam"], { fetch, cache: new Map(), topic: ["Teton Dam"] });
+  assert.deepEqual(pts.map((p) => p.name), ["Teton Dam", "Rexburg", "Jackson Lake Dam"], "Salem, Tamil Nadu and Salem, Oregon are both far from the story");
+  assert.equal(pts[2].lat, 43.8576, "the dam's own spot, not an Arkansas namesake");
 });

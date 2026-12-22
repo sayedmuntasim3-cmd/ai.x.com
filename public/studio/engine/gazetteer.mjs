@@ -22,10 +22,10 @@ export async function geocode(name, o = {}) {
   return best ? toPoint(best, city) : null;
 }
 
-/** Every hit the free geocoder has for one name (up to 10), with a coordinate. @param {string} name @param {{ fetch?: typeof fetch }} [o] @returns {Promise<any[]>} */
+/** Every hit the free geocoder has for one name (up to 30: a common name like Salem has its small namesakes past the first 10), with a coordinate. @param {string} name @param {{ fetch?: typeof fetch, count?: number }} [o] @returns {Promise<any[]>} */
 export async function geocodeHits(name, o = {}) {
   const f = o.fetch ?? fetch;
-  const res = await f(`${GEOCODER}?name=${encodeURIComponent(String(name ?? "").trim())}&count=10&language=en&format=json`, { headers: { "user-agent": "ZuponaStudio/1.0 (documentary research; public-domain geodata)" } });
+  const res = await f(`${GEOCODER}?name=${encodeURIComponent(String(name ?? "").trim())}&count=${o.count ?? 30}&language=en&format=json`, { headers: { "user-agent": "ZuponaStudio/1.0 (documentary research; public-domain geodata)" } });
   if (!res.ok) return [];
   /** @type {any[]} */
   const hits = (await res.json())?.results ?? [];
@@ -81,7 +81,7 @@ export function placeCandidates(text, extra = []) {
   const trim = (/** @type {string} */ run) => { const words = run.split(/\s+/); while (words.length && NOT_PLACE.has(words[0])) words.shift(); return words.join(" "); };
   for (const p of namedPlaces(t)) add(p.replace(/\b\w/g, (c) => c.toUpperCase()), 2);
   // After a place word, also at the start of a sentence ("In Rexburg, logs ..."), and a list of stops ("then Sugar City, then Salem").
-  for (const m of t.matchAll(/\b(?:[Ii]n|[Aa]t|[Ff]rom|[Nn]ear|[Aa]cross|[Oo]ver|to|into|through|[Tt]hen|[Bb]elow|[Aa]bove|[Bb]eyond|and)\s+((?:[A-Z][a-z]+)(?:\s+[A-Z][a-z]+){0,2})/g)) {
+  for (const m of t.matchAll(/\b(?:[Ii]n|[Aa]t|[Ff]rom|[Nn]ear|[Aa]cross|[Oo]ver|to|into|through|[Tt]hen|[Bb]elow|[Aa]bove|[Bb]eyond)\s+((?:[A-Z][a-z]+)(?:\s+[A-Z][a-z]+){0,2})/g)) {
     const k = trim(m[1]);
     if (k) add(k);
   }
@@ -169,11 +169,16 @@ export async function mapPointsFor(names, o = {}) {
   for (const name of list) {
     if (out.length >= max) break;
     const hits = await hitsOf(name);
-    const local = hits.filter((h) => regions.has(String(h.admin1 ?? "").toLowerCase()) || /^ADM1/.test(String(h.feature_code ?? "")) && regions.has(String(h.name).toLowerCase()));
-    const big = [...hits].sort((a, b) => Number(b.population ?? 0) - Number(a.population ?? 0)).find((h) => mappable(toPoint(h, name)));
+    // Local: in a region the story names, or within STORY_KM of its anchors (Open-Meteo has no US states, so the topic's
+    // own spot is often the only anchor: Rexburg and Wilford are 25 km from the Teton Dam).
+    const local = hits.filter((h) => regions.has(String(h.admin1 ?? "").toLowerCase()) || (/^ADM1/.test(String(h.feature_code ?? "")) && regions.has(String(h.name).toLowerCase())) || (anchors.length > 0 && near({ lat: h.latitude, lon: h.longitude })));
+    // Far from a story that has a region, only a country or a first-level region still counts: "Salem" in an Idaho film is
+    // never Salem, Tamil Nadu (Teton run 0578 drew that).
+    const big = [...hits].sort((a, b) => Number(b.population ?? 0) - Number(a.population ?? 0)).find((h) => mappable(toPoint(h, name)) && (!anchors.length || /^(PCL|ADM1)/.test(String(h.feature_code ?? ""))));
     // A same-named place inside the story's region wins; then a big place anywhere; then the structure's own spot near the story.
     let point = local.length ? toPoint([...local].sort((a, b) => Number(b.population ?? 0) - Number(a.population ?? 0))[0], name) : big ? toPoint(big, name) : null;
-    if (!local.length) {
+    // A structure's own page has its exact spot; the geocoder's namesakes ("Jackson Lake Dam", 10 of them in Arkansas) do not.
+    if (SPOT_WORDS.test(name) || !local.length) {
       const spot = await spotOf(name);
       if (spot && (anchors.length ? near(spot) : (o.topic ?? []).includes(name))) point = spot;
     }
