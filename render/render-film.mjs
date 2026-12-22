@@ -739,8 +739,9 @@ export async function applyVisualEdit(t, o, ctx) {
 export function applyLandNumbers(t, log) {
   const said = (t.captions ?? []).flatMap((/** @type {any} */ c) => (c.words ?? []).map((/** @type {any} */ w) => ({ start: Number(w.start), end: Number(w.end), text: String(w.text ?? "") })));
   const ln = landNumbers(t.video, said, { fps: t.fps });
-  for (const m of ln.moved) for (const e of /** @type {any[]} */ (t.sfx ?? [])) if (Math.abs(Number(e.start) - m.from) <= 0.1) { const d = m.to - m.from; e.start = Math.round((Number(e.start) + d) * 1000) / 1000; if (Number.isFinite(Number(e.end))) e.end = Math.round((Number(e.end) + d) * 1000) / 1000; } // the hit on the cut moves with it
-  if (ln.moved.length) log(`Numbers on the word: ${ln.moved.length} number graphic(s) moved onto the second they are said (${ln.moved.slice(0, 4).map((m) => `${m.id} ${m.from}->${m.to} s`).join(", ")}); ${ln.kept} already on it.`);
+  for (const m of [...ln.moved, ...ln.rippled, ...ln.folded]) for (const e of /** @type {any[]} */ (t.sfx ?? [])) if (Math.abs(Number(e.start) - m.from) <= 0.1) { const d = m.to - m.from; e.start = Math.round((Number(e.start) + d) * 1000) / 1000; if (Number.isFinite(Number(e.end))) e.end = Math.round((Number(e.end) + d) * 1000) / 1000; } // the hit on the cut moves with it
+  if (ln.moved.length) log(`Numbers on the word: ${ln.moved.length} number graphic(s) moved onto the second they are said (${ln.moved.slice(0, 4).map((m) => `${m.id} ${m.from}->${m.to} s`).join(", ")}); ${ln.kept} already on it; ${ln.rippled.length} shot(s) beside them slid to make room.`);
+  if (ln.folded.length) log(`Numbers on the word: ${ln.folded.length} doubled number graphic(s) folded into the shot that says it (${ln.folded.map((m) => m.id).join(", ")}).`);
   return ln.moved.length;
 }
 
