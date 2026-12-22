@@ -14,6 +14,7 @@
 import { spawn } from "node:child_process";
 import { logoSource } from "../engine/src/logo-source.mjs";
 import { WINDOW_GAP, sourceWindow } from "../engine/src/footage-variety.mjs";
+import { pictureKeys } from "../engine/src/picture-identity.mjs";
 
 export { logoSource };
 
@@ -30,6 +31,13 @@ export const MIN_FILLED = 0.85;
  * twice is a repeat whatever the bits (its address says so).
  */
 export const SAME_PICTURE_BITS = 6;
+/**
+ * Two DIFFERENT files whose records (source page, archive number, title: engine/src/picture-identity.mjs) name two different
+ * pictures need a closer hash to count: selftest=teton run 50668837745 called nine different photos one picture at 5-6 bits
+ * (Jackson Lake Dam, Snake River Gateways, a Pit 4 diversion dam, two river videos), while each different-file pair at 0-1
+ * bits was a Commons photo and the bank's copy of it, which the records now name as one.
+ */
+export const OTHER_RECORD_BITS = 3;
 /** The cut chooser refuses a picture this close to one it already used (looser than the gate: it must also catch crops). */
 export const NEAR_COPY_BITS = 14;
 
@@ -262,12 +270,12 @@ export function hamming(a, b) {
 /**
  * Pictures that appear twice: every pair of items whose hashes are within `bits`. An item with a `held` flag (a shot that
  * deliberately holds the nearest strong pick) and one with no hash are not compared.
- * @template {{ id: string, hash?: string | null, held?: boolean, url?: string | null, window?: number[] | null }} T
+ * @template {{ id: string, hash?: string | null, held?: boolean, url?: string | null, window?: number[] | null, keys?: string[] }} T
  * @param {T[]} items in film order @param {number} [bits]
- * @returns {{ a: string, b: string, bits: number, consecutive: boolean }[]}
+ * @returns {{ a: string, b: string, bits: number, consecutive: boolean, sameFile?: boolean, sameRecord?: boolean }[]}
  */
 export function repeatedPictures(items, bits = SAME_PICTURE_BITS) {
-  /** @type {{ a: string, b: string, bits: number, consecutive: boolean, sameFile?: boolean }[]} */
+  /** @type {{ a: string, b: string, bits: number, consecutive: boolean, sameFile?: boolean, sameRecord?: boolean }[]} */
   const out = [];
   for (let i = 0; i < items.length; i += 1) {
     const a = items[i];
@@ -282,7 +290,11 @@ export function repeatedPictures(items, bits = SAME_PICTURE_BITS) {
       // The same file is the same picture, unless both are separate windows of one long clip (other footage to a viewer).
       const sameFile = Boolean(fileOf(a.url)) && fileOf(a.url) === fileOf(b.url) && (!a.window || !b.window || !(a.window[1] + WINDOW_GAP <= b.window[0] || b.window[1] + WINDOW_GAP <= a.window[0]));
       if (!sameFile && fileOf(a.url) && fileOf(a.url) === fileOf(b.url)) continue;
-      if (sameFile || d <= bits) out.push({ a: a.id, b: b.id, bits: d, consecutive: j === i + 1, ...(sameFile ? { sameFile } : {}) });
+      // Records that name one picture make it a repeat at any distance; records that name two need OTHER_RECORD_BITS.
+      const ka = a.keys ?? [], kb = b.keys ?? [];
+      const sameRecord = ka.length > 0 && kb.some((k) => ka.includes(k));
+      const otherRecord = !sameRecord && ka.length > 0 && kb.length > 0;
+      if (sameFile || sameRecord || d <= (otherRecord ? Math.min(bits, OTHER_RECORD_BITS) : bits)) out.push({ a: a.id, b: b.id, bits: d, consecutive: j === i + 1, ...(sameFile ? { sameFile } : {}), ...(sameRecord && !sameFile ? { sameRecord } : {}) });
     }
   }
   return out;
@@ -431,7 +443,7 @@ export function tasteOfFrames(video, count, frame, fps) {
   const logos = [];
   /** @type {{ id: string, at: number, text?: string }[]} */
   const cards = [];
-  /** @type {{ id: string, hash: string | null, held: boolean, url: string | null, window: number[] | null }[]} */
+  /** @type {{ id: string, hash: string | null, held: boolean, url: string | null, window: number[] | null, keys: string[] }[]} */
   const hashes = [];
   let measured = 0;
   for (const v of video) {
@@ -456,7 +468,7 @@ export function tasteOfFrames(video, count, frame, fps) {
     let sum = 0, sq = 0;
     for (let i = 0; i < f.gray.length; i += 1) { sum += f.gray[i]; sq += f.gray[i] * f.gray[i]; }
     const mean = sum / f.gray.length, sd = Math.sqrt(Math.max(0, sq / f.gray.length - mean * mean));
-    hashes.push({ id, hash: sd >= 14 ? dHash(f.gray, f.w, f.h) : null, held: Boolean(v.held || v.reused), url: v.url ?? null, window: sourceWindow(v) });
+    hashes.push({ id, hash: sd >= 14 ? dHash(f.gray, f.w, f.h) : null, held: Boolean(v.held || v.reused), url: v.url ?? null, window: sourceWindow(v), keys: pictureKeys({ sourcePageUrl: v.sourcePageUrl, title: v.sourceTitle, mediaUrl: v.url }) });
     if (!v.still && idx.length >= 3) {
       const picks = [idx[0], idx[Math.floor(idx.length / 2)], idx[idx.length - 1]].map(frame);
       const logo = cornerLogo(picks, { skip: ownOverlayCorners(v) });
