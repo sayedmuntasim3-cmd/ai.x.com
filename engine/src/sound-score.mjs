@@ -56,13 +56,74 @@ export function filmActs(t) {
   ];
 }
 
+/** Words that say the thing is happening (weight), for collapseFromWords. */
+const EVENT_WORDS = /** @type {[RegExp, number][]} */ ([
+  [/^(collapsed|burst|ruptured|exploded|explosion|toppled|crumbled|snapped|sheared|sagged|breach(ed)?|swallowed)$/, 3],
+  [/^(broke|tore|fell|dropped|failed|crashed|gave|buckled|sank|blew)$/, 2],
+  [/^(roar(ed|ing)?|swept|suddenly|screamed|wave|wall|shook)$/, 0.5],
+  // The night itself is told by the clock ("at eleven fifty-five", "two minutes later"); the inquiry and the lessons are not.
+  [/^(seconds?|minutes?|midnight|noon|oclock|am|pm)$/, 1],
+]);
+/** A sentence that only supposes, or a word that is weather or a waveform, is not the event. */
+const SUPPOSED = /\b(if|could|would|might|may|have|has|why|what|never|not|nothing|rain|snow|rose and|sandbags|test|rivers?|banks)\b/i;
+
 /**
- * The collapse: a boom first, then an impact under the largest counter, then the film's own strongest moment.
- * @param {{ sfx?: any[], video?: any[], moments?: any }} t
+ * Where the narration tells the failure itself: the 24 s of the film's middle (35-73 %) that say it hardest ("the crest of the
+ * dam sagged, and collapsed into the hole. Two minutes later, the right third of the dam broke apart."). The hook tells it too,
+ * and the lessons at the end repeat it, so neither counts. The moment is the END of the sentence with the heaviest word: the
+ * words are heard, then the hit lands in the pause. Null when nothing in the middle says it (a megaproject film).
+ * Measured on four real 23-minute Teton films (20-21 Dec 2026): the collapse was taken from the first flash's boom (134, 161 and
+ * 185 s) or the largest number (528 s), and it is said at 687 s; three films had no "tension" act and 80 % of "aftermath".
+ * Pure. @param {{ start: number, end: number, text: string }[]} words @param {number} duration
+ * @returns {{ at: number, why: string, said: string } | null}
+ */
+export function collapseFromWords(words, duration) {
+  const list = (words ?? []).filter((w) => Number.isFinite(Number(w?.start)));
+  if (list.length < 200 || !(duration >= 120)) return null;
+  /** @type {{ from: number, to: number, start: number, end: number, score: number, text: string }[]} */
+  const lines = [];
+  for (let i = 0, from = 0; i < list.length; i += 1) {
+    if (!/[.!?]["')\]]*$/.test(String(list[i].text)) && i < list.length - 1) continue;
+    const said = list.slice(from, i + 1);
+    const text = said.map((w) => String(w.text)).join(" ");
+    let score = 0;
+    said.forEach((w, k) => {
+      const plain = String(w.text).toLowerCase().replace(/[^a-z]/g, "");
+      const hit = EVENT_WORDS.find(([re]) => re.test(plain));
+      if (!hit) return;
+      if (hit[1] >= 2 && SUPPOSED.test(said.slice(Math.max(0, k - 5), k).map((x) => x.text).join(" "))) return;
+      if (plain === "gave" && !/^way/i.test(String(said[k + 1]?.text ?? ""))) return;
+      score += hit[1];
+    });
+    // A question asks about the failure; it is not the failure.
+    lines.push({ from, to: i, start: Number(said[0].start), end: Number(list[i].end ?? list[i].start), score: /\?["')\]]*$/.test(text) ? 0 : score, text });
+    from = i + 1;
+  }
+  let best = null;
+  for (const l of lines) {
+    if (l.score < 2 || l.start < duration * 0.35 || l.end > duration * 0.73) continue;
+    const around = lines.filter((x) => Math.abs(x.start - l.start) <= 12).reduce((n, x) => n + x.score, 0) + l.score;
+    if (!best || around > best.around) best = { l, around };
+  }
+  return best && best.around >= 6 ? { at: round3(best.l.end + 0.04), why: "the line that tells the failure", said: best.l.text } : null;
+}
+
+/** The words of a timeline: the ones passed in, else its captions' own. @param {any} t */
+const wordsOf = (t) => t?.words ?? (t?.captions ?? []).flatMap((/** @type {any} */ c) => c.words ?? []);
+
+/**
+ * The collapse: the line of the narration that tells it (collapseFromWords); without one, a boom, then an impact under the
+ * largest counter, then the film's own strongest moment. In a film of 4 minutes or more a sound in the first quarter is a
+ * chapter's flash or the hook, never the collapse.
+ * @param {{ sfx?: any[], video?: any[], moments?: any, words?: any[], captions?: any[], durationSeconds?: number }} t
  * @returns {{ at: number, why: string } | null}
  */
 export function impactMoment(t) {
-  const sounds = (t.sfx ?? []).filter((s) => s?.kind !== "bed");
+  const duration = Number(t.durationSeconds) || Math.max(0, ...(t.video ?? []).map((v) => Number(v?.end) || 0));
+  const told = collapseFromWords(wordsOf(t), duration);
+  if (told) return { at: told.at, why: told.why };
+  const early = duration >= 240 ? duration * 0.25 : 0;
+  const sounds = (t.sfx ?? []).filter((s) => s?.kind !== "bed" && Number(s?.start) >= early);
   const boom = sounds.find((s) => s.token === "AUTO-BOOM");
   if (boom) return { at: Number(boom.start), why: "the flash's boom" };
   const counters = (t.video ?? []).filter((v) => v?.counter);
@@ -284,8 +345,14 @@ const round3 = (/** @type {number} */ n) => Math.round(n * 1000) / 1000;
 const clamp = (/** @type {number} */ n) => Math.max(0, Math.min(10, n));
 const notMeasured = (/** @type {string} */ id, /** @type {string} */ why) => ({ id, measured: false, score: null, value: null, reason: `not measured: ${why}` });
 
+/** A riser and the hit it climbs into are one gesture: the hit starts within this many seconds of the riser's end. */
+export const GESTURE = Object.freeze({ before: 0.35, after: 1.0 });
+/** Whether `hit` is what `riser` climbs into. @param {any} riser @param {any} hit */
+export const landsRiser = (riser, hit) => riser?.token === "AUTO-RISER" && hit?.token !== "AUTO-RISER" && Number(hit?.start) >= Number(riser.end) - GESTURE.before && Number(hit?.start) <= Number(riser.end) + GESTURE.after;
+
 /**
- * Sound effects that break the rules: two closer than 8 s, or one starting inside a spoken number.
+ * Sound effects that break the rules: two closer than 8 s, or one starting inside a spoken number. A riser and the hit it
+ * climbs into (landsRiser) are one gesture, not two effects: the 8 s is counted from gesture to gesture (22 Dec 2026).
  * @param {{ start: number, end: number, token?: string, kind?: string }[]} sfx hits only (a bed is not an effect)
  * @param {{ start: number, end: number, text: string }[]} words the spoken words with times
  */
@@ -297,7 +364,7 @@ export function sfxViolations(sfx, words) {
   /** @type {{ at: number, token: string, why: string }[]} */
   const out = [];
   hits.forEach((h, i) => {
-    if (i > 0 && h.start - hits[i - 1].start < SOUND_RULES.sfxEverySeconds) out.push({ at: h.start, token: String(h.token ?? ""), why: `${r1(h.start - hits[i - 1].start)} s after the last effect (rule: ${SOUND_RULES.sfxEverySeconds} s)` });
+    if (i > 0 && h.start - hits[i - 1].start < SOUND_RULES.sfxEverySeconds && !landsRiser(hits[i - 1], h)) out.push({ at: h.start, token: String(h.token ?? ""), why: `${r1(h.start - hits[i - 1].start)} s after the last effect (rule: ${SOUND_RULES.sfxEverySeconds} s)` });
     const n = spokenNumbers.find((w) => h.start < w.end && h.end > w.start);
     if (n) out.push({ at: h.start, token: String(h.token ?? ""), why: `lands on the spoken number "${n.text}"` });
   });

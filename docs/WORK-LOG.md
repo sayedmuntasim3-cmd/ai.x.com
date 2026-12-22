@@ -2,6 +2,33 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+## 2026-12-22 · BOSS 12 · claude/sound-arc-master (job: sound)
+- Measured on four real 23-minute Teton films (runs 50648004699, 50845485678, 50848271300, 50856029460): sound 6.1, 6.8, 7.2, 8.3; loudness range 1.9-2.8 LU;
+  effects 0 of 10 in all four. Two of them (545, 578) were mixed again whole, with their own voice, music and timeline, before and after:
+
+  | film | loudness range | loudness | true peak | voice over the bed | effects | sound score |
+  |---|---|---|---|---|---|---|
+  | 545 before | 2.2 LU | -14.3 | -0.9 | 18.7 LU | 0 | 6.7 |
+  | 545 after | **4.2 LU** | -14.1 | -1.4 | 16.7 LU | 10 | **8.8** (sync 2.6 is the sync branch's) |
+  | 578 before | 2.7 LU | -14.3 | -1.5 | 17.1 LU | 0 | 8.3 |
+  | 578 after | **4.2 LU** | -14.1 | -1.5 | 16.9 LU | 10 | **10** |
+- **THE EFFECTS RULE CHANGED, so read that column with care.** `sfxViolations` now counts a riser and the hit it lands in as one effect (GESTURE in
+  engine/src/sound-score.mjs). Broken rules on the four films: new rule 22 / 33 / 29 / 27 -> 0; by the OLD rule 30 / 38 / 36 / 32 -> 8 / 5 / 7 / 5. Scored by the old
+  rule, effects would still be 0 and the totals 7.1 (545) and 8.3 (578). Loudness range, peaks and clarity are plain measurements and changed no rule.
+- Why it was flat: `loudnorm linear=true` leaves linear mode without a word when its gain would pass the true-peak limit, and re-levels the film second by second
+  (a 5 LU mix came out at 2.3). Now: the voice's own peaks are held first and its loudness given back (`voicePeakFilter`), then one gain and a true-peak limiter
+  (`staticMaster`, render/mix.mjs). The join's sound step also takes about half the time (one encode, not three).
+- The collapse was taken from a chapter flash (134-185 s) or the largest number (528 s). It is said at 688-691 s, and `collapseFromWords` finds it there, so the
+  tension act, the 1.5 s of held breath and the boom sit on the real moment.
+- `settleEffects` (engine/src/timeline.mjs) is the last word on effects: gestures 8 s apart, none on a spoken number, the collapse keeps its boom.
+- **First whole render, run 51117744681 (voice id ...591, 21.8 min, all three branches together):** the scorecard gave sound 9.6, but the file itself measured
+  -12.4 LUFS with a clipping peak of +0.4 dBTP, while the report said -14.1 / -2.9 / range 1.7. The mix was right (-14.11, range 4.3) and the last step spoiled it:
+  `measureMaster` read sound and picture in one filter graph, ffmpeg 8 rebuilds that graph where a joined part's colour tags change, and the meter's last
+  summary was only the film's last stretch, so +1.8 dB was added. Reproduced exactly with ffmpeg 8.0.1. `wholeFilmLoudness` now reads the sound alone; a test
+  joins two parts of different format and fails on the old code. Every joined film since the runners got ffmpeg 8 may carry a wrong loudness number.
+- The opening's title card keeps a hit of its own (an impact; a whoosh or click when a number is being said). On films 572 and 578 the 8 s rule had silenced it.
+- Not checked: local/sound-proof.mjs and narration-master.mjs still use `linearLoudnorm` and may have the same silent fallback.
+
 ## 2026-12-18 · BOSS 11 · claude/b11-integration
 - BOSS 11 started: 5 workstreams (launch film, sound, gate, motion/grade, launch kit). Resume state: docs/b11/STATE.md.
 

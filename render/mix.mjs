@@ -79,6 +79,45 @@ export function linearLoudnorm(m, target = MASTER) {
   return `loudnorm=I=${target.I}:TP=${target.TP}:LRA=${target.LRA}:measured_I=${m.input_i}:measured_TP=${m.input_tp}:measured_LRA=${m.input_lra}:measured_thresh=${m.input_thresh}:offset=${m.target_offset}:linear=true:print_format=summary`;
 }
 
+/** How far the narrator's peaks may stand over the narrator's own loudness (dB) before the mix. */
+export const VOICE_CREST = 10;
+
+/**
+ * The voice's peak control, before anything is mixed: a fast limiter at the voice's own loudness + VOICE_CREST. The self-test
+ * voice measured -20.8 LUFS with peaks at -0.1 dBFS; carrying a 20 dB crest to a -14 LUFS master needs 9 dB of limiting on the
+ * finished film, and that is what flattened it. Controlled here, the act's ride and the breaths come after the limiter and
+ * survive. "" when the voice is already controlled or could not be measured.
+ * @param {{ input_i: number, input_tp: number } | null} m the voice's own loudnorm measurement
+ * @param {number} [lost] dB of loudness the limiter took with the peaks (measured), given back so the voice stands as far over the
+ *   music as it did and keys the duck as hard (without it films 545 and 578 lost 5-7 LU of clarity: 18.7 -> 11.9)
+ */
+export function voicePeakFilter(m, lost = 0) {
+  if (!m || m.input_tp - m.input_i <= VOICE_CREST) return "";
+  const limit = Math.max(0.0625, Math.min(1, 10 ** ((m.input_i + VOICE_CREST) / 20)));
+  return `alimiter=limit=${limit.toFixed(4)}:attack=5:release=80:level=disabled:latency=1${lost > 0 ? `,volume=${Math.min(lost, 6).toFixed(2)}dB` : ""}`;
+}
+
+/**
+ * The master (22 Dec 2026): ONE gain over the whole film, then a true-peak limiter for the few peaks that gain lifts over the
+ * ceiling. `loudnorm linear=true` was meant to be that, but ffmpeg leaves linear mode without a word when the gain would push the
+ * true peak over TP: it prints "Normalization Type: Dynamic" and re-levels the film second by second. That is what every real
+ * film got: a mix of 5.1 LU went in and 2.4 LU came out (films 545 and 578, 20-21 Dec), and the critic read "a wall of sound".
+ * loudnorm is still used when its one gain fits under the ceiling, because then it IS linear.
+ * @param {{ input_i: number, input_tp: number, input_lra: number, input_thresh: number, target_offset: number } | null} m
+ * @param {{ I?: number, TP?: number, LRA?: number }} [target] @param {{ extraDb?: number, rate?: number }} [o] extraDb: what a measured pass fell short by
+ * @returns {string} the filter, or "" when the measurement is unusable
+ */
+export function staticMaster(m, target = MASTER, o = {}) {
+  if (!m) return "";
+  const I = target.I ?? MASTER.I, TP = target.TP ?? MASTER.TP, extra = o.extraDb ?? 0;
+  const gain = I - m.input_i + extra;
+  if (!extra && m.input_tp + gain <= TP && m.input_lra <= (target.LRA ?? MASTER.LRA)) return linearLoudnorm(m, target);
+  // 0.5 dB under the ceiling: the AAC encoder adds a little of its own. Limited at 4x the rate, so the peaks between samples count.
+  const limit = 10 ** ((TP - 0.5) / 20);
+  const rate = o.rate ?? 44100;
+  return `volume=${gain.toFixed(2)}dB,aresample=${rate * 4},alimiter=limit=${limit.toFixed(4)}:attack=4:release=60:level=disabled:latency=1,aresample=${rate}`;
+}
+
 /** A curtain is the music out: the riser climbs into the cut, the hit lands in the hole. */
 export const CURTAINS = Object.freeze({ riser: { lead: 0.08, tail: 0.3 }, boom: { lead: 0.35, tail: 0.12 } });
 

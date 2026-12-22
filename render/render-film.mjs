@@ -37,7 +37,7 @@ const UNDER_SPEECH_GAIN = 0.55;
 /** Where each designed sound sits between the speakers (left, right gains): placed, never all in the centre. */
 const SFX_PAN = { "AUTO-WHOOSH": [0.9, 0.66], "AUTO-CLICK": [0.62, 0.9], "AUTO-GLITCH": [0.5, 0.92], "AUTO-IMPACT": [0.8, 0.8], "AUTO-BOOM": [1, 1], "AUTO-RISER": [0.78, 0.78], "AUTO-RUMBLE": [1, 1], "AUTO-CREAK": [0.7, 0.9] };
 import { DYNAMICS, biggestReveal, dropWindows, dynamicGainExpression, swellWindows, withDrops } from "./dynamics.mjs";
-import { MASTER, PAUSES, sidechainOptions, curtainWindows, deepestDuckDb, gainPlan, linearLoudnorm, mergeWindows, musicGainExpression, parseLoudnorm, quietExpression, scoreReport, speechFromSilences, voiceWindows } from "./mix.mjs";
+import { MASTER, PAUSES, sidechainOptions, curtainWindows, deepestDuckDb, gainPlan, staticMaster, VOICE_CREST, voicePeakFilter, mergeWindows, musicGainExpression, parseLoudnorm, quietExpression, scoreReport, speechFromSilences, voiceWindows } from "./mix.mjs";
 import { critique, designedMoments, measureFilm, measurePicture } from "./critic.mjs";
 import { measureAgents } from "./film-agents.mjs";
 import { holdOverCards, measureTaste, prepareStill } from "./picture-taste.mjs";
@@ -49,14 +49,14 @@ import { createWriteStream, existsSync, mkdirSync, readdirSync, readFileSync, re
 import { cpus } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { measureClarity } from "./sound-clarity.mjs";
-import { SOUND_STORY, actGainExpression, voiceRideExpression, compensateActs, fillActBeds, filmActs, soundGate, soundLine, soundScore, soundStory } from "../engine/src/sound-score.mjs";
+import { SOUND_STORY, actGainExpression, voiceRideExpression, compensateActs, fillActBeds, filmActs, impactMoment, soundGate, soundLine, soundScore, soundStory, sfxViolations } from "../engine/src/sound-score.mjs";
 import { fileURLToPath } from "node:url";
 import { lookFor } from "../engine/src/formats.mjs";
 import { coverVoice } from "../engine/src/voice-cover.mjs";
 import { mapPointsFor, placeCandidates } from "../engine/src/gazetteer.mjs";
 import { pickFilmStyle } from "../engine/src/film-style.mjs";
 import { breakLongPatterns } from "../engine/src/film-motion.mjs";
-import { breathWindows, buildTimeline, enforceEffectRules, fillSoundGaps, MAX_VOICE_TEMPO, toSrt, toVtt } from "../engine/src/timeline.mjs";
+import { breathWindows, buildTimeline, enforceEffectRules, fillSoundGaps, MAX_VOICE_TEMPO, settleEffects, toSrt, toVtt } from "../engine/src/timeline.mjs";
 import { depthShots, easeExpr, moveFilter, profileFor } from "../engine/src/motion.mjs";
 import { parseSceneLines } from "../engine/src/scene-lines.mjs";
 import { cutBriefs, renderCuts } from "./cuts.mjs";
@@ -135,9 +135,29 @@ export function run(bin, args) {
  * @param {string} file @param {string} [ffmpeg]
  * @returns {Promise<{ integratedLufs: number | null, truePeakDbtp: number | null, loudnessRangeLu: number | null, black: { start: number, end: number, duration: number }[], freezes: { start: number, end: number }[], empty: { start: number, end: number, seconds: number, brightness: number, entropy: number }[] }>}
  */
-export function measureMaster(file, ffmpeg = "ffmpeg") {
+export async function measureMaster(file, ffmpeg = "ffmpeg") {
+  const [sound, picture] = await Promise.all([wholeFilmLoudness(file, ffmpeg), measureMasterPicture(file, ffmpeg)]);
+  return { ...sound, ...picture };
+}
+
+/**
+ * The whole film's loudness, true peak and range, read on the sound alone. It used to share one filter graph with the picture: the
+ * parts of a joined film carry different colour tags, ffmpeg 8 rebuilds the graph at every such change, and ebur128 started again
+ * with it, so its last summary was only the film's last stretch. Real film, 22 Dec 2026: read -14.1 LUFS, peak -2.9, range 1.7;
+ * the file was -12.4, +0.4 (clipping) and 4.1, because the "correction" lifted a master that was already right.
+ * @param {string} file @param {string} [ffmpeg]
+ * @returns {Promise<{ integratedLufs: number | null, truePeakDbtp: number | null, loudnessRangeLu: number | null }>}
+ */
+export async function wholeFilmLoudness(file, ffmpeg = "ffmpeg") {
+  const err = await runStderr(ffmpeg, ["-nostats", "-hide_banner", "-i", file, "-vn", "-sn", "-af", "ebur128=peak=true:framelog=quiet", "-f", "null", "-"]);
+  const last = (/** @type {RegExp} */ re) => { const v = Number([...err.matchAll(re)].pop()?.[1]); return Number.isFinite(v) ? v : null; };
+  return { integratedLufs: last(/^\s+I:\s+(-?[\d.]+) LUFS/gm), truePeakDbtp: last(/^\s+Peak:\s+(-?[\d.]+) dBFS/gm), loudnessRangeLu: last(/^\s+LRA:\s+(-?[\d.]+) LU/gm) };
+}
+
+/** The picture half of measureMaster: black, frozen and empty stretches. @param {string} file @param {string} ffmpeg @returns {Promise<{ black: any[], freezes: any[], empty: any[] }>} */
+function measureMasterPicture(file, ffmpeg) {
   return new Promise((ok, fail) => {
-    const p = spawn(ffmpeg, ["-nostats", "-hide_banner", "-i", file, "-filter_complex", "[0:a]ebur128=peak=true:framelog=quiet[a];[0:v]scale=320:-2,blackdetect=d=1.5:pix_th=0.05:pic_th=0.999,freezedetect=n=-60dB:d=2,fps=2,entropy,signalstats,metadata=print:file=-[v]", "-map", "[v]", "-map", "[a]", "-f", "null", "-"], { stdio: ["ignore", "pipe", "pipe"] });
+    const p = spawn(ffmpeg, ["-nostats", "-hide_banner", "-i", file, "-filter_complex", "[0:v]scale=320:-2,blackdetect=d=1.5:pix_th=0.05:pic_th=0.999,freezedetect=n=-60dB:d=2,fps=2,entropy,signalstats,metadata=print:file=-[v]", "-map", "[v]", "-f", "null", "-"], { stdio: ["ignore", "pipe", "pipe"] });
     /** @type {string[]} */
     const kept = [];
     let rest = "";
@@ -147,13 +167,12 @@ export function measureMaster(file, ffmpeg = "ffmpeg") {
     p.stderr.on("data", (d) => {
       const lines = (rest + d).split("\n");
       rest = lines.pop() ?? "";
-      for (const l of lines) if (/black_start|freeze_start|freeze_end|^\s+(I|Peak|LRA):/.test(l)) kept.push(l);
+      for (const l of lines) if (/black_start|freeze_start|freeze_end/.test(l)) kept.push(l);
     });
     p.on("error", fail);
     p.on("close", (code) => {
-      if (rest && /black_start|freeze_start|freeze_end|^\s+(I|Peak|LRA):/.test(rest)) kept.push(rest);
+      if (rest && /black_start|freeze_start|freeze_end/.test(rest)) kept.push(rest);
       if (code !== 0) { fail(new Error(`${ffmpeg} exited ${code} while measuring the master`)); return; }
-      const last = (/** @type {RegExp} */ re) => { const hits = kept.map((l) => re.exec(l)).filter(Boolean); const v = hits.length ? Number(/** @type {RegExpExecArray} */ (hits[hits.length - 1])[1]) : NaN; return Number.isFinite(v) ? v : null; };
       const black = kept.map((l) => /black_start:([\d.]+) black_end:([\d.]+) black_duration:([\d.]+)/.exec(l)).filter(Boolean).map((m) => ({ start: Number(/** @type {RegExpExecArray} */ (m)[1]), end: Number(/** @type {RegExpExecArray} */ (m)[2]), duration: Number(/** @type {RegExpExecArray} */ (m)[3]) }));
       const freezeStarts = kept.map((l) => /freeze_start:\s*([\d.]+)/.exec(l)).filter(Boolean).map((m) => Number(/** @type {RegExpExecArray} */ (m)[1]));
       const freezeEnds = kept.map((l) => /freeze_end:\s*([\d.]+)/.exec(l)).filter(Boolean).map((m) => Number(/** @type {RegExpExecArray} */ (m)[1]));
@@ -163,7 +182,7 @@ export function measureMaster(file, ffmpeg = "ffmpeg") {
       const samples = parseSamples(printed);
       const total = samples.length ? samples[samples.length - 1].t : 0;
       const empty = emptyStretches(samples, { step: 0.5, total });
-      ok({ integratedLufs: last(/^\s+I:\s+(-?[\d.]+) LUFS/), truePeakDbtp: last(/^\s+Peak:\s+(-?[\d.]+) dBFS/), loudnessRangeLu: last(/^\s+LRA:\s+(-?[\d.]+) LU/), black, freezes, empty });
+      ok({ black, freezes, empty });
     });
   });
 }
@@ -745,6 +764,22 @@ export function applyLandNumbers(t, log) {
 }
 
 /**
+ * The film's effects settled once on the finished plan (engine/src/timeline.mjs settleEffects): the collapse has its boom, hits
+ * sit 8 s apart, none on a spoken number. Runs at the end of the repair pass, so the shakes on impacts follow it, and again
+ * in the join, where a settled list comes back unchanged. A Quran film has no effects and is left alone.
+ * @param {any} t @param {(line: string) => void} log
+ */
+export function applySettledEffects(t, log) {
+  const words = (t.captions ?? []).flatMap((/** @type {any} */ c) => (c.words ?? []).map((/** @type {any} */ w) => ({ start: Number(w.start), end: Number(w.end), text: String(w.text ?? "") })));
+  if (!words.length || !(t.sfx ?? []).some((/** @type {any} */ e) => e.kind !== "bed")) return;
+  const hit = impactMoment(t);
+  const before = sfxViolations(t.sfx, words).length;
+  t.sfx = settleEffects(t.sfx, words, t.video, { collapseAt: hit?.at ?? null, duration: t.durationSeconds });
+  const after = sfxViolations(t.sfx, words).length;
+  if (before !== after) log(`Effects settled: ${before} -> ${after} against the rules${hit ? `; the collapse is at ${hit.at.toFixed(1)} s (${hit.why})` : ""}.`);
+}
+
+/**
  * J1/J2: no empty shot. Every picture is downloaded and decoded BEFORE any shot is drawn; the ones that cannot be
  * used are replaced by another on-topic picture from the film's bank, the mechanism diagram, or a designed text
  * card with the spoken words (engine/src/blank-shots.mjs). A picture that does not name the film's subject
@@ -859,6 +894,7 @@ export async function guardTimeline(t, o) {
   // W3 round 2: the last word on pacing. Every pass above may have joined or re-timed a still (run 50332059096: a still held 7.47 s against the 6 s law);
   // a still over the split limit is cut into beats of the same picture once more. Idempotent: nothing at or under 6 s is touched.
   { const last = beatSplit(t.video, { fps: t.fps, captions: t.captions }); if (last.split.length) { t.video.splice(0, t.video.length, ...last.video); log(`Beats (final pass): ${last.split.length} still(s) over ${SPLIT_OVER} s cut into parts (${last.split.slice(0, 3).map((x) => `${x.id}x${x.parts}`).join(", ")}).`); /** @type {any} */ (sum).beatsFinal = last.split.length; } }
+  applySettledEffects(t, log);
   const cards = plainCardShare(t.video);
   /** @type {any} */ (sum).plainCards = cards;
   if (cards.share > 0.15) t.notes?.push?.(`CARD SHARE ${Math.round(cards.share * 100)}% of shots are plain text cards (limit 15%): ${cards.plain} of ${cards.total}.`);
@@ -1705,6 +1741,7 @@ export async function renderFilm(o) {
   let sfxFile = null;
   // C2: the story's four acts, the held breath before the collapse and the hit inside it. A collapse the edit gave
   // no impact gets one here (the synth library already has it), so the strongest moment is never a silent one.
+  applySettledEffects(t, log);
   const storyWords = t.captions.flatMap((c) => (c.words ?? []).map((w) => ({ start: Number(w.start), end: Number(w.end), text: String(w.text ?? "") })));
   const story = soundStory({ durationSeconds: t.durationSeconds, video: t.video, sfx: t.sfx, music: filledChanged ? filled : t.music, moments: t.moments?.strongest ? [t.moments.strongest] : [], words: storyWords });
   if (story.impactAt !== null && !story.impact) {
@@ -1817,7 +1854,8 @@ export async function renderFilm(o) {
   // The duck is what the voice does to the music; the curtains are separate holes in the plan.
   const duckDb = deepestDuckDb(duckPlan.filter((w) => w.gain > 0));
   // Music dynamics (render/dynamics.mjs): a swell at each chapter card, and near-silence before the biggest reveal.
-  const reveal = biggestReveal(sounds, t.video);
+  // The film's biggest reveal is its collapse (one moment for the acts, the hit and the drop), else the loudest sound's moment.
+  const reveal = story.impactAt !== null ? { at: story.impactAt, why: String(story.impactWhy) } : biggestReveal(sounds, t.video);
   const swells = swellWindows(t.video, voiceWins);
   const moodPlan = withDrops(compensateActs(duckPlan, story.acts), dropWindows(reveal));
   if (reveal) warnings.push(`Music drops to near-silence for ${DYNAMICS.dropSeconds} s before the biggest reveal (${reveal.why}) at ${reveal.at.toFixed(1)} s; ${swells.length} chapter swell(s).`);
@@ -1825,6 +1863,22 @@ export async function renderFilm(o) {
   // the music is not following the story there, and the report says so.
   const score = scoreReport({ music: t.music, video: t.video, sfx: t.sfx });
   if (score.unmarked.length) warnings.push(`Music does not mark ${score.unmarked.length} chapter turn(s) at ${score.unmarked.map((x) => `${x.toFixed(1)} s`).join(", ")}: no new cue and no riser.`);
+  // The voice's own peaks are controlled before the mix (mix.mjs voicePeakFilter), so the master needs almost no limiting and
+  // the story's loud and quiet stay as they were mixed.
+  let voiceFile = narrationFile;
+  if (pieces.some((p) => p.file)) {
+    try {
+      const vm = parseLoudnorm(await runStderr(ffmpeg, ["-hide_banner", "-nostats", "-i", narrationFile, "-af", "loudnorm=print_format=json", "-f", "null", "-"]));
+      if (vm && voicePeakFilter(vm)) {
+        const after = parseLoudnorm(await runStderr(ffmpeg, ["-hide_banner", "-nostats", "-i", narrationFile, "-af", `${voicePeakFilter(vm)},loudnorm=print_format=json`, "-f", "null", "-"]));
+        const af = voicePeakFilter(vm, after ? vm.input_i - after.input_i : 0);
+        const leveled = join(o.workDir, "narration-leveled.wav");
+        await run(ffmpeg, ["-v", "error", "-y", "-i", narrationFile, "-af", af, "-c:a", "pcm_s16le", leveled]);
+        voiceFile = leveled;
+        log(`voice: peaks brought from ${vm.input_tp} dBTP to ${VOICE_CREST} dB over its own loudness, ${vm.input_i} LUFS kept`);
+      }
+    } catch (error) { warnings.push(`The voice's peaks could not be measured (${error instanceof Error ? error.message.slice(0, 120) : error}); it is mixed as recorded.`); }
+  }
   const parts = [];
   const layers = [];
   if (musicIn > 0) {
@@ -1843,19 +1897,19 @@ export async function renderFilm(o) {
   /** @type {string | null} */
   let soundtrack = null;
   if (anySound) {
-    soundtrack = join(dirs.audio, `master-${hash({ graph: parts.join(";"), extras: extra.map((f) => basename(/** @type {string} */ (f))) })}.wav`);
+    soundtrack = join(dirs.audio, `master-${hash({ graph: parts.join(";"), voice: basename(voiceFile), extras: extra.map((f) => basename(/** @type {string} */ (f))) })}.wav`);
     if (!existsSync(soundtrack)) {
       const args = extra.length
         ? ["-filter_complex", parts.join(";"), "-map", "[a0]"]
         : ["-filter_complex", "[0:a]aformat=channel_layouts=stereo[a0]", "-map", "[a0]"];
-      await run(ffmpeg, ["-v", "error", "-y", "-i", narrationFile, ...extra.flatMap((f) => ["-i", /** @type {string} */ (f)]), ...args, "-ar", String(SAMPLE_RATE), "-ac", "2", "-c:a", "pcm_s16le", soundtrack + ".part.wav"]);
+      await run(ffmpeg, ["-v", "error", "-y", "-i", voiceFile, ...extra.flatMap((f) => ["-i", /** @type {string} */ (f)]), ...args, "-ar", String(SAMPLE_RATE), "-ac", "2", "-c:a", "pcm_s16le", soundtrack + ".part.wav"]);
       renameSync(soundtrack + ".part.wav", soundtrack);
       // Counted only when it was actually rendered: a re-render reuses the soundtrack (and its measured master).
       stats.audioRendered += 1;
     }
   }
   // 5b. Master it in two measured passes: pass 1 reads the mix's own loudness, pass 2 applies ONE static
-  //     gain (linear). One-pass loudnorm works in dynamic mode, a gain that moves with time; on a real film
+  //     gain and a peak limiter (mix.mjs staticMaster). loudnorm works in dynamic mode, a gain that moves with time; on a real film
   //     it re-levelled the soundtrack and the master measured LRA 0.6 LU — a wall of sound. Linear keeps
   //     the dynamics the edit was cut with, so a breath is a breath and a hit is a hit.
   let masterFilter = "";
@@ -1863,7 +1917,14 @@ export async function renderFilm(o) {
   if (soundtrack) {
     try {
       masterMeasurement = parseLoudnorm(await runStderr(ffmpeg, ["-hide_banner", "-nostats", "-i", soundtrack, "-af", `loudnorm=I=${MASTER.I}:TP=${MASTER.TP}:LRA=${MASTER.LRA}:print_format=json`, "-f", "null", "-"]));
-      masterFilter = linearLoudnorm(masterMeasurement);
+      masterFilter = staticMaster(masterMeasurement, MASTER, { rate: SAMPLE_RATE });
+      // The limiter takes a little loudness with the peaks: measured, and given back before the picture is muxed (one encode, not three).
+      for (let pass = 0, extraDb = 0; pass < 2 && masterMeasurement && masterFilter.startsWith("volume="); pass += 1) {
+        const got = parseLoudnorm(await runStderr(ffmpeg, ["-hide_banner", "-nostats", "-i", soundtrack, "-af", `${masterFilter},loudnorm=print_format=json`, "-f", "null", "-"]));
+        if (!got || Math.abs(MASTER.I - got.input_i) <= 0.2) { if (got) log(`master: one gain, loudness range ${masterMeasurement.input_lra} LU in the mix, ${got.input_lra} LU after the peak limiter, ${got.input_i} LUFS`); break; }
+        extraDb += MASTER.I - got.input_i;
+        masterFilter = staticMaster(masterMeasurement, MASTER, { extraDb, rate: SAMPLE_RATE });
+      }
     } catch (error) {
       warnings.push(`The mix could not be measured for its master (${error instanceof Error ? error.message.slice(0, 200) : error}).`);
     }
@@ -1950,7 +2011,7 @@ export async function renderFilm(o) {
     try {
       // The voice as the listener hears it (with the story's ride), so the ride is not counted as music in the bed.
       const ridden = join(o.workDir, "narration-ridden.wav");
-      await run(ffmpeg, ["-v", "error", "-y", "-i", narrationFile, "-af", `volume='${voiceRideExpression(story.acts)}':eval=frame`, "-c:a", "pcm_s16le", ridden]);
+      await run(ffmpeg, ["-v", "error", "-y", "-i", voiceFile, "-af", `volume='${voiceRideExpression(story.acts)}':eval=frame`, "-c:a", "pcm_s16le", ridden]);
       clarity = await measureClarity({ voice: ridden, soundtrack, words: spoken, duration: t.durationSeconds, ffmpeg, sfxCount: sounds.filter((e) => e.kind !== "bed").length, musicPlayed: musicFile !== null }); } catch (error) { warnings.push(`Voice clarity could not be measured (${error instanceof Error ? error.message.slice(0, 120) : error}).`); }
   }
   const soundCard = soundScore({
