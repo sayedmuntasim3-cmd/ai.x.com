@@ -297,3 +297,182 @@ test("an oil-well drawing is never drawn for another subject (Hyatt SC0007-2: 'b
   assert.equal(mechanismPresetFor("The pressure built below the cement barrier.", { topic: "deepwater horizon" }), "cement");
   assert.equal(mechanismPresetFor("Two rod sets hung the second floor walkway.", { topic: "hyatt regency walkway" }) !== null, true, "the walkway's own drawings stay");
 });
+
+import { composeMechanism } from "./compose-mechanism.mjs";
+import { planAnimations, animationAudit } from "./animation-plan.mjs";
+import { layoutReport } from "./animation-fx-qc.mjs";
+import { MECHANISM } from "./motion-kit.mjs";
+
+const voiceShot = (i, said, props={}) => ({
+  id:"cut-"+i, scene:"s", shot:i+1, start:i*4, end:i*4+4, frames:48,
+  type:"clip", still:true, url:"local-still", text:"", title:"", chip:"", said, ...props
+});
+
+test("new topics compose from the spoken relation, with safe labels in both orientations of change", () => {
+  for (const line of [
+    "The crane lifted a segment.", "The workers lowered the beam.", "The beam sagged.",
+    "The shaft buckled.", "The rail expanded.", "The rod contracted.", "The cable snapped.",
+    "The slab cracked.", "The foundation settled.", "The pier shifted sideways.",
+    "Water flowed over the spillway.", "Coolant flowed through the pipe.",
+    "The walls resisted the liquid pressing outward.", "Water under the dam pushes upward.",
+    "Loads shifted from the deck onto the pier.",
+    "Steam flowed from the reactor through the turbine to the condenser."
+  ]) {
+    const g=composeMechanism(line);
+    assert.equal(g?.template,"mechanism",line);
+    assert.equal(layoutReport(g.data).ok,true,line);
+    assert.match(MECHANISM.html(g.data,{width:1280,height:720,fps:24,seconds:5}),/Schematic, not to scale/);
+  }
+  const g=composeMechanism("Water flowed from the reservoir through the valve to the tunnel.");
+  assert.deepEqual(g.data.steps,["From reservoir","Through valve","To tunnel"]);
+  assert.equal(g.data.flows.length,2);
+  assert.notEqual(composeMechanism("The rail expanded.").signature,composeMechanism("The rail contracted.").signature);
+});
+
+test("unknown or contested causes and unrelated pictures do not get invented reconstructions", () => {
+  for (const text of ["They denied the report.", "If the girder sagged, it could fail.",
+    "The cable never snapped.", "The rail expanded and the cable snapped.",
+    "It was rumored that the foundation settled.", "Water flowed from the tank to the tank.",
+    "Engineers were under pressure to finish.", "The tower might have moved."])
+    assert.equal(composeMechanism(text),null,text);
+  const video=[voiceShot(0,"The NTSB recommended reviewing designs for gusset plate problems.")];
+  planAnimations({video});
+  assert.equal(video[0].type,"clip");
+});
+
+test("the animation plan respects edits, shot duration, repeated actions, footage and the seconds budget", () => {
+  const said="The girder sagged.";
+  for(const props of [{timed:true},{chapterTitle:"Chapter"},{still:false},{moment:{}},{map:{}},{locked:true},{graphic:{template:"callout"}}]){
+    const v=voiceShot(0,said,props),video=[v];
+    planAnimations({video});
+    assert.equal(video[0],v);
+  }
+  const video=[voiceShot(0,said),voiceShot(1,"Interlude."),voiceShot(2,said),voiceShot(3,"The rail expanded.",{end:13})];
+  const t={video};
+  const decisions=planAnimations(t);
+  assert.deepEqual(decisions.map(x=>x.reason),["added","repeat","short"]);
+  assert.equal(video[0].frames,48);
+  const before=JSON.stringify(t);
+  planAnimations(t);
+  assert.equal(JSON.stringify(t),before);
+  const budget=planAnimations({video:[voiceShot(0,said),voiceShot(1,"", {graphic:{template:"callout"}})]});
+  assert.equal(budget[0].reason,"budget");
+});
+
+test("unresolved explanations remain visible after repair, with zero planned animation seconds", () => {
+  const t={video:[voiceShot(0,"Cavitation damaged the impeller."),voiceShot(1,"",{type:"card",shotType:"diagram",text:"The unknown process."})]};
+  const audit=animationAudit(t,planAnimations(t),graphicFor);
+  assert.equal(audit.plannedSeconds,0);
+  assert.deepEqual(audit.gaps.map(x=>x.id).sort(),["cut-0","cut-1"]);
+});
+
+test("timed captions survive real plan, JSON reload and chunk render without a source picture", {skip:!haveFfmpeg||!loadPlaywright(),timeout:60000}, async()=>{
+  const {renderFilm}=await import("../render-film.mjs");
+  const {readFileSync}=await import("node:fs");
+  const dir=mkdtempSync(join(tmpdir(),"voice-plan-"));
+  try {
+    const timeline={width:480,height:270,fps:12,durationSeconds:4,frames:48,video:[voiceShot(0,"")],
+      narration:[],music:[],sfx:[],notes:[],stats:{clips:1,cards:0,black:0,scenes:1},
+      captions:[{start:0,end:1.6,text:"The girder",words:[{text:"The",start:0,end:.2},{text:"girder",start:.2,end:1}]},
+        {start:1.6,end:4,text:"sagged.",words:[{text:"sagged.",start:1.6,end:3}]}]};
+    const planFile=join(dir,"plan.json"),outFile=join(dir,"cut.mp4");
+    const options={workDir:dir,guard:true,outFile,requireGraphics:true,fetchClip:async()=>{throw Error("unexpected request");}};
+    await renderFilm({...options,timeline,planFile});
+    const saved=JSON.parse(readFileSync(planFile,"utf8"));
+    assert.equal(saved.video[0].graphic.data.actionAt,1.6);
+    assert.equal(saved.animationPlan.plannedSeconds,4);
+    const render={...options,timeline:saved,canonical:true,part:{index:0,count:1}};
+    const report=await renderFilm(render);
+    assert.equal(report.stats.designedShots,1);
+    assert.equal(report.stats.animationFallbacks,0);
+    assert.equal(report.stats.blankShots.found,0);
+    const frames=spawnSync("ffprobe",["-v","error","-select_streams","v:0","-count_packets","-show_entries","stream=nb_read_packets","-of","csv=p=0",outFile],{encoding:"utf8"});
+    assert.equal(Number(frames.stdout.trim()),48);
+    await assert.rejects(renderFilm({...render,graphics:false}),/required animation unavailable/);
+  } finally {rmSync(dir,{recursive:true,force:true});}
+});
+
+test("word alignment changes the geometry on the spoken verb, also after a backwards seek", {skip:!loadPlaywright()}, async()=>{
+  const browser=await loadPlaywright().chromium.launch();
+  try {
+    const p=await browser.newPage();
+    const {data}=composeMechanism("The girder sagged.");
+    await p.setContent(MECHANISM.html({...data,actionAt:2.8},{width:640,height:360,fps:24,seconds:5}));
+    const pathAt=t=>p.evaluate(time=>{
+      window.__seek(time);
+      return document.querySelector("[data-d1]").getAttribute("d");
+    },t);
+    assert.equal(await pathAt(2.7),await pathAt(0));
+    assert.notEqual(await pathAt(3.4),await pathAt(2.7));
+    assert.equal(await pathAt(0),await pathAt(2.8));
+  } finally {await browser.close();}
+});
+
+test("a playable graphic missing its final step cannot enter the cache", {skip:!haveFfmpeg}, async()=>{
+  const dir=mkdtempSync(join(tmpdir(),"short-graphic-"));
+  try {
+    const file=join(dir,"shot.mp4");
+    const render=async o=>{
+      assert.equal(spawnSync("ffmpeg",["-v","error","-y","-f","lavfi","-i","color=blue:s=128x72:r=10","-frames:v","3",o.out]).status,0);
+    };
+    await assert.rejects(renderGraphicFile({template:"mechanism",file,frames:12},{render}),/not a playable video/);
+    assert.equal(existsSync(file),false);
+  } finally {rmSync(dir,{recursive:true,force:true});}
+});
+
+test("the planner distinguishes a reported fracture from its initiation",()=>{
+  const found=composeMechanism("New fractures were noticed in the dam.");
+  assert.equal(found.data.steps[1],"Fracture detected");
+  assert.equal(composeMechanism("It cracks the concrete around it.").data.title,"Fracture");
+  assert.equal(composeMechanism("The pipe might have cracked the concrete."),null);
+});
+
+test("the 3D route fits a complete cycle into a longer shot and avoids extreme slowdowns", {skip:!haveFfmpeg||!loadPlaywright(),timeout:60000}, async()=>{
+  const {renderFilm}=await import("../render-film.mjs");
+  const dir=mkdtempSync(join(tmpdir(),"voice-3d-"));
+  try {
+    const clip=join(dir,"girder.mp4");
+    const made=spawnSync("ffmpeg",["-v","error","-f","lavfi","-i","color=red:s=320x180:r=12:d=1","-f","lavfi","-i","color=blue:s=320x180:r=12:d=1","-filter_complex","[0:v][1:v]concat=n=2:v=1:a=0","-c:v","libx264",clip]);
+    assert.equal(made.status,0);
+    writeFileSync(join(dir,"manifest.json"),JSON.stringify({clips:{"gusset-plate":{ok:true,file:"girder.mp4",seconds:2,qc:{passed:true}}}}));
+    const v=voiceShot(0,"",{type:"card",url:null,still:false,shotType:"diagram",graphic:{template:"mechanism",preset:"gusset-plate"}});
+    const timeline={width:320,height:180,fps:12,durationSeconds:4,frames:48,video:[v],narration:[],music:[],sfx:[],notes:[],captions:[],stats:{clips:0,cards:1}};
+    const outFile=join(dir,"part.mp4");
+    const opts={workDir:dir,timeline,canonical:true,outFile,threeDClips:dir,part:{index:0,count:1},requireGraphics:true};
+    const report=await renderFilm(opts);
+    assert.equal(report.stats.threeDShots,1);
+    const color=t=>spawnSync("ffmpeg",["-v","error","-ss",String(t),"-i",outFile,"-frames:v","1","-vf","scale=1:1,format=rgb24","-f","rawvideo","-"]).stdout;
+    const a=color(.4),b=color(2.6);
+    assert.ok(a[0]>a[2] && b[2]>b[0],"the second half cannot replay the first");
+    timeline.video[0].frames=60;timeline.video[0].end=5;timeline.frames=60;timeline.durationSeconds=5;
+    const long=await renderFilm(opts);
+    assert.equal(long.stats.threeDShots,0);
+    assert.equal(long.stats.designedShots,1);
+  } finally {rmSync(dir,{recursive:true,force:true});}
+});
+
+test("cross-topic rehearsal covers every authored script without changing authored graphics or slot lengths",async()=>{
+  const {readFileSync}=await import("node:fs");
+  const dir=new URL("../../engine/data/shot-scripts/",import.meta.url);
+  let beats=0,added=0,unresolved=0;
+  // Synthetic six-second stills isolate language matching from image search.
+  // These are opportunities, not a measurement of finished film quality.
+  for (const file of readdirSync(dir).filter(f=>f.endsWith(".json"))) {
+    const s=JSON.parse(readFileSync(new URL(file,dir),"utf8"));
+    if(!s.beats) continue;
+    const video=s.beats.map((b,i)=>voiceShot(i,b.text,{start:i*6,end:i*6+6,frames:72,
+      type:b.graphic?"card":"clip",still:!b.graphic,graphic:b.graphic,filmTopic:s.title}));
+    const original=structuredClone(video);
+    const decisions=planAnimations({video});
+    for (const [i,v] of video.entries()) {
+      if(original[i].graphic) assert.deepEqual(v,original[i],file);
+      assert.equal(v.frames,72);
+      if(v.animationPlanned) assert.equal(layoutReport(v.graphic.data).ok,true,file);
+    }
+    beats+=video.length;
+    added+=decisions.filter(d=>d.reason==="added").length;
+    unresolved+=decisions.filter(d=>d.reason==="unresolved").length;
+  }
+  assert.ok(beats>0 && added>0);
+  console.log("Synthetic script rehearsal",{beats,added,unresolved});
+});

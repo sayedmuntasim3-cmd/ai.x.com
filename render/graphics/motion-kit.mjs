@@ -76,7 +76,7 @@ const KICK_JS = `${GRAIN_JS}const kk=$('.kick i');if(kk)kk.style.width=(9*ease('
  *   fill?: number, d?: string, x?: number, y?: number, width?: number, height?: number, x1?: number, y1?: number, x2?: number, y2?: number,
  *   cx?: number, cy?: number, r?: number, points?: string, label?: { text: string, x: number, y: number, anchor?: "start" | "middle" | "end" },
  *   to?: { d: string, step: number }, failAt?: number, reveal?: "shell" | "core" }} MechPart
- * @typedef {{ section?: string, title?: string, source?: string, dy?: number, steps: (string | { note: string })[], parts: MechPart[],
+ * @typedef {{ actionAt?: number, section?: string, title?: string, source?: string, dy?: number, steps: (string | { note: string })[], parts: MechPart[],
  *   flows?: { d: string, step?: number, tone?: keyof typeof TONE, speed?: number, w?: number, failAt?: number }[],
  *   cam?: { orbit?: number, push?: number }, reveal?: "cutaway" | "xray" | "exploded",
  *   beat?: { at?: number, hold?: number, label?: string }, split?: { before: MechSpec, after: MechSpec } }} MechSpec
@@ -118,7 +118,7 @@ export function normMechanism(d) {
   if (reveal !== null && !MECH_REVEALS.includes(reveal)) throw new Error(`mechanism: reveal must be one of ${MECH_REVEALS.join(", ")}`);
   const failStep = parts.find((p) => p.failAt !== undefined)?.failAt;
   const beat = d.beat ? { at: at(d.beat.at ?? failStep ?? n - 1), hold: lim(ne(d.beat.hold), 0, 4), label: cap4(d.beat.label ?? "") } : null;
-  return { section: d.section, dy: ne(d.dy), title: cap4(d.title ?? ""), source: String(d.source ?? "").slice(0, 90), steps, n, parts, flows, cam, reveal, beat };
+  return { actionAt: d.actionAt, section: d.section, dy: ne(d.dy), title: cap4(d.title ?? ""), source: String(d.source ?? "").slice(0, 90), steps, n, parts, flows, cam, reveal, beat };
 }
 
 /** @param {ReturnType<typeof normMechanism>["parts"][number]} p */
@@ -481,7 +481,15 @@ export const MECHANISM = {
 .cap{position:absolute;left:6%;bottom:9.5%;font:800 5.4em var(--display);color:#EEF0EA;opacity:0;letter-spacing:-.01em;text-shadow:0 .08em .5em rgba(0,0,0,.6)}
 .pips{position:absolute;left:6%;bottom:5.8%;display:flex;gap:.7em}.pips b{width:3.2em;height:.4em;background:rgba(238,240,234,.2);border-radius:.2em}
 .fz{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;max-width:88%;top:12%;text-align:center;font:800 4.6em var(--display);letter-spacing:.02em;color:${TONE.red};text-shadow:0 .08em .6em rgba(0,0,0,.85);opacity:0}`,
-      seek: `${FREEZE_JS}${KICK_JS}
+      // Align the first change with the verb. Keep a readable lead and tail
+      // even when speech begins or ends right on a cut. Only composed specs
+      // carry actionAt. No timers: reverse seeks reproduce the same state.
+      seek: `${KICK_JS}
+if(Number.isFinite(D.actionAt) && T>2){
+ const cue=Math.max(.65,Math.min(T-.85,D.actionAt)), step=.5+(T-1.3)/D.n;
+ t=t<cue?t*step/cue:step+(t-cue)*(T-step)/(T-cue);
+}
+${FREEZE_JS}
 ${DRAW_JS}
 const N=D.n,intro=D.section?Math.min(.35,T*.06):.5,tail=D.section?Math.min(.55,T*.09):.8,w=(T-intro-tail)/N;
 ${m.section ? `$('.section').innerHTML=(${sectionFrame.toString()})(D.section,(t-intro)/w,t);` : ""}
