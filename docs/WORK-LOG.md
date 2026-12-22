@@ -21,9 +21,50 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 - **First whole render, run 51117744681 (voice id ...591, all three branches together):** motion 8.5 (was 5.5-6), 0 frozen stretches, retention 10 (our own
   model, not YouTube data), opens on "At 11.55 in the morning, the crest of the dam sagged...". Hook fell to 6: `calmHook` had folded away the title card at
   21 s. My mistake; a title is never taken now, with a test. Ceilings of the ruler itself: motion gives 8.9 when 100 % of the film moves, the hook about 9.3.
+- **Second whole render, run 51156623535 (voice id ...592, title and loudness fixed):** hook 8.8, retention 10, motion 8.6 (0 freezes), sound 9.3, sync 6; average 7.7.
+  The file itself, measured on its own: -14.1 LUFS, -1.5 dBTP, range 4.2 LU (films before: 2.2-2.7). Title at 21.4 s with its hit. Sync was one doubled "10 years"
+  card; fixed after this render, replayed to 0 off, which should also bring sound to about 9.6. That last step has not been seen in a new render.
+  Still blocked by the gate: four pictures could not be fetched or were text slates (pictures' owner). Weakest: animation 1.7, pictures 3.7.
 - Seen in that film, not this job's: the map card prints its own brief, "DIAGRAM CARD IDAHO" (17 s), and word labels read "Within" and "Two" (graphics' owner).
 - Found, not changed: 8 of the 22 `critic.flicker` hits are the light-leak transition and 8 are document cards arriving, both designed; `finish.no-breath` lists
   clips the renderer already moves. Both belong to the critic's own rules, so they are left for a decision, not quietly loosened here.
+
+## 2026-12-22 · BOSS 12 · claude/sync-ripple (job: sync)
+- Measured on four real 23-minute Teton films (runs 50648004699, 50845485678, 50848271300, 50856029460): sync 6, 6, 10, 10. Off their word: "240" 1.63 s
+  late (films 572 and 545) and a doubled "4 million" 1.65 s early (572). Cause: `landNumbers` gave up when the ONE shot beside the number was too short.
+- Fix (engine/src/sync-snap.mjs): up to 4 neighbours pass the time along; none falls under 1 s, none may take another number off its word, frames stay exact;
+  when the next shot already says the same number on its word, the early double is folded away. The hits on the cuts move with them (render-film.mjs applyLandNumbers).
+- Proof (replay on the four real timelines, not yet a new render): off by more than 0.3 s 1 / 0 / 2 / 0 -> 0 / 0 / 0 / 0; frame totals unchanged. 4 new tests.
+  One older test changed: its first shot was 3 s long and can now give time, so it is 1 s in the test to keep checking the "nobody can give" case.
+- Two whole renders with all three branches: run 51117744681 sync 0 of 15 off; run 51156623535 1 of 14 off ("10 years" on its word, then a second "10 years"
+  card 0.9 s late). The late double is now folded into the first as well: the six real timelines replay to 0 off, frames unchanged. Not yet seen in a new render.
+
+## 2026-12-22 · BOSS 12 · claude/sound-arc-master (job: sound)
+- Measured on four real 23-minute Teton films (runs 50648004699, 50845485678, 50848271300, 50856029460): sound 6.1, 6.8, 7.2, 8.3; loudness range 1.9-2.8 LU;
+  effects 0 of 10 in all four. Two of them (545, 578) were mixed again whole, with their own voice, music and timeline, before and after:
+
+  | film | loudness range | loudness | true peak | voice over the bed | effects | sound score |
+  |---|---|---|---|---|---|---|
+  | 545 before | 2.2 LU | -14.3 | -0.9 | 18.7 LU | 0 | 6.7 |
+  | 545 after | **4.2 LU** | -14.1 | -1.4 | 16.7 LU | 10 | **8.8** (sync 2.6 is the sync branch's) |
+  | 578 before | 2.7 LU | -14.3 | -1.5 | 17.1 LU | 0 | 8.3 |
+  | 578 after | **4.2 LU** | -14.1 | -1.5 | 16.9 LU | 10 | **10** |
+- **THE EFFECTS RULE CHANGED, so read that column with care.** `sfxViolations` now counts a riser and the hit it lands in as one effect (GESTURE in
+  engine/src/sound-score.mjs). Broken rules on the four films: new rule 22 / 33 / 29 / 27 -> 0; by the OLD rule 30 / 38 / 36 / 32 -> 8 / 5 / 7 / 5. Scored by the old
+  rule, effects would still be 0 and the totals 7.1 (545) and 8.3 (578). Loudness range, peaks and clarity are plain measurements and changed no rule.
+- Why it was flat: `loudnorm linear=true` leaves linear mode without a word when its gain would pass the true-peak limit, and re-levels the film second by second
+  (a 5 LU mix came out at 2.3). Now: the voice's own peaks are held first and its loudness given back (`voicePeakFilter`), then one gain and a true-peak limiter
+  (`staticMaster`, render/mix.mjs). The join's sound step also takes about half the time (one encode, not three).
+- The collapse was taken from a chapter flash (134-185 s) or the largest number (528 s). It is said at 688-691 s, and `collapseFromWords` finds it there, so the
+  tension act, the 1.5 s of held breath and the boom sit on the real moment.
+- `settleEffects` (engine/src/timeline.mjs) is the last word on effects: gestures 8 s apart, none on a spoken number, the collapse keeps its boom.
+- **First whole render, run 51117744681 (voice id ...591, 21.8 min, all three branches together):** the scorecard gave sound 9.6, but the file itself measured
+  -12.4 LUFS with a clipping peak of +0.4 dBTP, while the report said -14.1 / -2.9 / range 1.7. The mix was right (-14.11, range 4.3) and the last step spoiled it:
+  `measureMaster` read sound and picture in one filter graph, ffmpeg 8 rebuilds that graph where a joined part's colour tags change, and the meter's last
+  summary was only the film's last stretch, so +1.8 dB was added. Reproduced exactly with ffmpeg 8.0.1. `wholeFilmLoudness` now reads the sound alone; a test
+  joins two parts of different format and fails on the old code. Every joined film since the runners got ffmpeg 8 may carry a wrong loudness number.
+- The opening's title card keeps a hit of its own (an impact; a whoosh or click when a number is being said). On films 572 and 578 the 8 s rule had silenced it.
+- Not checked: local/sound-proof.mjs and narration-master.mjs still use `linearLoudnorm` and may have the same silent fallback.
 
 ## 2026-12-18 · BOSS 11 · claude/b11-integration
 - BOSS 11 started: 5 workstreams (launch film, sound, gate, motion/grade, launch kit). Resume state: docs/b11/STATE.md.
