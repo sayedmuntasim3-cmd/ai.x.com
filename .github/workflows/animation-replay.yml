@@ -27,3 +27,13 @@ jobs:
           test -s original/film.mp4
           test -s original/film.timeline.json
           sha256sum original/film.mp4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - name: Render, verify and measure the full animation-only cut
+        run: |
+          sha256sum -c <<< '3f495c7937765ebb89e22a887815bc192e7b2b327f743d60e6ade2eb024cf145  original/film.mp4'
+          node render/animation-replay.mjs original
+          cat proof/result.json >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,66 @@
+// Match complete spoken sentences across caption boundaries, then bind the
+// action to its own word. No match on a title, a topic keyword or a question.
+export const stage = 1;
+const events = [
+  ["dam", /\b(?:dam|embankment|crest of the dam)\b.{0,35}?\b(gave way|breached|broke apart|sagged|collapsed|failed)\b/, "Dam breach", "Breach opens"],
+  ["surge", /\b(flow) through the breach\b/, "Breach outflow", "Water surges"],
+  ["surge", /\b(?:flood|wave|surge|torrent|wall of water)\b.{0,24}?\b(struck|swept|carried off|hit|rushed|surged|slammed)\b/, "Flood front", "Water surges"],
+  ["bridge", /\b(?:bridge|viaduct|bridge deck|bridge span)\b.{0,24}?\b(collapsed|fell|gave way|broke apart)\b/, "Span collapse", "Deck falls"],
+  ["building", /\b(?:tower|building|floors|apartment block|parking garage)\b.{0,24}?\b(collapsed|fell|pancaked|gave way)\b/, "Structural collapse", "Floors fall"],
+];
+function sentences(captions) {
+  const all=[], words=[];
+  const flush=()=>{if(words.length)all.push(words.splice(0));};
+  for(const c of captions) {
+    const tokens=String(c.text??"").trim().split(/\s+/);
+    const list=c.words?.length?c.words:tokens.map((text,i)=>({text,start:c.start+(c.end-c.start)*i/tokens.length,estimated:true}));
+    for(const w of list){
+      if(words.length && w.start-words.at(-1).start>2) flush();
+      words.push(w);
+      if(/[.!?]["’”]?$/.test(w.text)) flush();
+    }
+  }
+  flush();
+  return all;
+}
+export function voiceScenes(captions,level=stage) {
+  const out=[];
+  for(const words of sentences(captions)){
+    const text=words.map(w=>w.text.toLowerCase()).join(" ");
+    if(/\b(no|never|not|without|might|could|may|would|if|whether|rumou?r\w*|alleg\w*|reportedly|planned|prevent\w*|simulation|risk of|ruled out|believed|almost)\b|n['’]t\b|\?/.test(text))continue;
+    const matches=events.filter(e=>(e[4]??1)<=level).map(e=>[e,e[1].exec(text)]).filter(x=>x[1]);
+    if(!matches.length)continue;
+    const [[kind,,title,outcome,phase=1],m]=matches[0];
+    const index=text.slice(0,m.index+m[0].lastIndexOf(m[1])).split(" ").length-1;
+    const w=words[index];
+    if(!Number.isFinite(w?.start))continue;
+    out.push({kind,title,outcome,phase,at:w.start,estimated:!!w.estimated,evidence:m[0]});
+  }
+  return out;
+}
+
+// Preserve original assets, cue IDs, durations, real video, quotes and
+// authored graphics. Only the display layer of an eligible slot changes.
+export function directScenes(t,level=stage){
+  const cuts=[],last=new Map(),video=t.video??[];
+  for(const e of voiceScenes(t.captions??[],level)){
+    const i=video.findIndex(v=>v.start<=e.at && v.end>e.at);
+    const v=video[i];
+    if(!v || v.animationPlanned || v.graphic || v.chapterTitle || v.title || v.chip || v.highlight || v.split?.length ||
+       v.map || v.moment || v.chart || v.counter || v.locked || v.owner || v.illustration || v.frame==="print" ||
+       (v.type!=="clip" && v.type!=="card") || (v.type==="clip"&&!v.still) ||
+       /^(title|quote|map|diagram|document|timeline|stat|photo-designed)$/.test(v.shotType)) continue;
+    if(v.end-v.start<2.3 || v.end-e.at<.45 || e.at-(last.get(e.kind)??-Infinity)<40 ||
+       [video[i-1],video[i+1]].some(b=>b?.graphic?.template==="mechanism"))continue;
+    const data={title:e.title,steps:["Reconstruction",e.outcome],simulation:e.kind,
+      eventAt:e.at-v.start,parts:[{kind:"line",x1:0,y1:0,x2:1,y2:1}]};
+    const graphic={template:"mechanism",data,evidence:e.evidence,signature:e.kind};
+    const next={...v,graphic,animationPlanned:true,animationPhase:e.phase,type:"card",shotType:"diagram",text:e.title,
+      still:false,motion:"none",kinetic:false,held:false,url:null,sourcePageUrl:null,licence:null};
+    for(const key of ["move","frame","focus","backdrop","speed","spares","sourceTitle","fileHash","relevance"])delete next[key];
+    video[i]=next;
+    cuts.push({...e,id:v.id,start:v.start,end:v.end,reason:"added",actionAt:data.eventAt,signature:e.kind});
+    last.set(e.kind,e.at);
+  }
+  return cuts;
+}

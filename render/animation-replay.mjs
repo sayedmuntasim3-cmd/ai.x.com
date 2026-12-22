@@ -1,0 +1,64 @@
+// Animation-only regression. One immutable master, original timing and audio.
+// No image sourcing, speech synthesis, model calls, deployment or media upload.
+import { readFileSync,mkdirSync,writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { judgeFrames } from "../engine/src/frame-judge.mjs";
+import { planAnimations } from "./graphics/animation-plan.mjs";
+import { stage } from "./graphics/voice-scenes.mjs";
+import { graphicFor } from "./graphics/from-shot.mjs";
+import { loadPlaywright,renderGraphicFile } from "./graphics/render-graphic.mjs";
+import assert from "node:assert/strict";
+
+const dir=process.argv[2]||"original", src=dir+"/film.mp4", out="proof/teton.mp4";
+const original=JSON.parse(readFileSync(dir+"/film.timeline.json","utf8"));
+const score=timeline=>judgeFrames({timeline}).dimensions.find(x=>x.id==="mechanism").score;
+const timeline=structuredClone(original);
+const decisions=planAnimations(timeline);
+const shots=timeline.video.filter(v=>v.animationPlanned);
+const report={stage,seconds:timeline.durationSeconds,baseline:score(original),
+  cuts:shots.map(v=>[v.id,v.graphic.signature,v.start,v.graphic.data.eventAt]),planned:score(timeline)};
+console.log("REPLAY PLAN",JSON.stringify(report));
+if(process.argv.includes("--plan"))process.exit(0);
+assert(timeline.durationSeconds>=1200 && shots.length);
+const run=(cmd,args)=>execFileSync(cmd,args,{encoding:"utf8",stdio:["ignore","pipe","inherit"]}).trim();
+const probe=file=>JSON.parse(run("ffprobe",["-v","error","-show_entries","stream=codec_type,width,height,nb_frames,r_frame_rate:format=duration","-of","json",file]));
+const audio=file=>run("ffmpeg",["-v","error","-i",file,"-map","0:a:0","-c","copy","-f","hash","-"]);
+const start=probe(src), video=start.streams.find(s=>s.codec_type==="video");
+assert.equal(video.r_frame_rate,timeline.fps+"/1");
+assert(Math.abs(+video.nb_frames-timeline.frames)<=2);
+mkdirSync("proof",{recursive:true});
+const browser=await loadPlaywright().chromium.launch();
+const inputs=["-i",src],filters=[];
+try{
+  for(const [i,v] of shots.entries()){
+    const g=graphicFor(v);
+    const file="proof/"+i+".mp4",first=Math.round(v.start*timeline.fps);
+    await renderGraphicFile({template:g.template,data:g.data,out:"",file,browser,
+      width:video.width,height:video.height,frames:v.frames,fps:timeline.fps});
+    assert.equal(+probe(file).streams[0].nb_frames,v.frames);
+    inputs.push("-i",file);
+    filters.push("["+(i+1)+":v]setpts=PTS-STARTPTS+"+first+"/("+timeline.fps+"*TB)[g"+i+"]",
+      (i?"[v"+(i-1)+"]":"[0:v]")+"[g"+i+"]overlay=0:0:eof_action=pass:repeatlast=0:enable='between(n,"+first+","+(first+v.frames-1)+")'[v"+i+"]");
+    console.log("REPLAY shot",v.id,v.frames);
+  }
+}finally{await browser.close();}
+run("ffmpeg",["-v","error","-y","-filter_complex_threads","2",...inputs,"-filter_complex",filters.join(";"),
+  "-map","[v"+(shots.length-1)+"]","-map","0:a:0","-c:a","copy","-c:v","libx264","-preset","ultrafast","-crf","17","-pix_fmt","yuv420p",out]);
+const done=probe(out);
+assert.equal(+done.streams[0].nb_frames,+video.nb_frames);
+assert(Math.abs(+done.format.duration-start.format.duration)<.08);
+assert.equal(audio(src),audio(out));
+// Decode a middle frame of each insert from the finished master and compare
+// to the same animation frame to catch offset errors or a dropped overlay.
+const frame=(file,at)=>execFileSync("ffmpeg",["-v","error","-ss",String(at),"-i",file,"-frames:v","1","-vf","scale=160:90,format=gray","-f","rawvideo","-"]);
+for (const [i,v] of shots.entries()){
+  const at=Math.floor(v.frames*.65)/timeline.fps;
+  const a=frame(out,v.start+at),b=frame("proof/"+i+".mp4",at);
+  assert(a.length===14400 && b.length===a.length);
+  const error=a.reduce((n,x,k)=>n+Math.abs(x-b[k]),0)/a.length;
+  assert(error<6,v.id+" overlay mismatch "+error);
+}
+const result={...report,frames:+video.nb_frames,duration:done.format.duration,verified:shots.length,
+  audioIdentical:true,animation:score(timeline)};
+writeFileSync("proof/result.json",JSON.stringify(result));
+console.log("REPLAY VERIFIED",JSON.stringify(result));

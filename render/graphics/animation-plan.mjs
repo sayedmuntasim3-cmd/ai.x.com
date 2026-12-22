@@ -1,5 +1,6 @@
 // Run once on the complete voice timeline, before it is split for rendering.
 // All times are seconds on the original track. No external calls or project IDs.
+import { directScenes } from "./voice-scenes.mjs";
 import { composeMechanism } from "./compose-mechanism.mjs";
 import { graphicFor } from "./from-shot.mjs";
 import { mechanismPresetFor, presetSpec } from "./motion-kit.mjs";
@@ -50,11 +51,12 @@ function candidate(v,captions) {
   return engineering.test(text) || v.shotType==="diagram" ? {evidence:text.slice(0,160)} : null;
 }
 
-export function planAnimations(t) {
+export function planAnimations(t,level) {
+  const decisions=directScenes(t,level);
   const video=t.video??[], captions=t.captions??[];
   const total=video.reduce((n,v)=>n+duration(v),0);
   let occupied=video.filter(graphic).reduce((n,v)=>n+duration(v),0);
-  const decisions=[];
+
   const uses = new Map();
   for(const v of video) {
     const key=v.graphic?.signature || v.graphic?.preset;

@@ -12,6 +12,7 @@
 //   datachart  bars that grow with counting numbers, or a line that draws left to right with its points
 //   callout    one key number counting up with its words rising in, never more than 4 words a line
 // Palette: navy ground, paper ink, cyan (fluid, data), orange (the one accent), red (failure only).
+import { reconstruction, breach } from "./reconstruction.mjs";
 import { sectionFrame } from "./sections.mjs";
 import { deflateSync } from "node:zlib";
 import { page, esc } from "./templates.mjs";
@@ -469,6 +470,16 @@ export const MECHANISM = {
   /** @param {MechSpec} d @param {Frame} f @param {boolean} [alpha] */
   html(d, f, alpha = false) {
     if (d && d.split) return splitHtml(d, f, alpha);
+    if (d.simulation) {
+      const body=chrome({kicker:d.title,foot:["Illustrative reconstruction","Not to scale"]},
+        `<canvas width="${f.width}" height="${f.height}" style="position:absolute;width:100%;height:100%"></canvas>
+        <div class="phase">${esc(cap4(d.steps[1]))}</div>`);
+      return kitPage({frame:f,alpha,data:d,body,ground:"night",css:`${CHROME_CSS}
+        .phase{position:absolute;bottom:8%;left:7%;font:800 3.5em var(--display);color:#f4ecdb;text-shadow:0 2px 6px #07121f}`,
+        seek:`${KICK_JS}
+          (${reconstruction.toString()})($('canvas'),D.simulation,t,T,D.eventAt,${breach.toString()});
+          $('.phase').style.opacity=String(seg(t,D.eventAt,D.eventAt+.16));`});
+    }
     const m = normMechanism(d);
     const caps = m.steps.map((s, i) => `<div class="cap" data-i="${i}">${esc(s)}</div>`).join("");
     const pips = m.steps.map((_, i) => `<b data-i="${i}"></b>`).join("");
