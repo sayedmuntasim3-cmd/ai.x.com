@@ -66,7 +66,7 @@ import { renderThumbnails, thumbnailBriefs } from "./thumbnails.mjs";
 import { mergePartStats } from "./part-stats.mjs";
 import { applyStandInCard } from "./fallback-card.mjs";
 import { isBlankSegment } from "./blank-check.mjs";
-import { topicLocked } from "../engine/src/topic-lock.mjs";
+import { foreignEvent, topicLocked } from "../engine/src/topic-lock.mjs";
 import { repairEmptyShots, emptyShots, spokenOver, plainCardShare } from "../engine/src/blank-shots.mjs";
 import { planAnimations, animationAudit } from "./graphics/animation-plan.mjs";
 import { PACK_MECH } from "./graphics/pack-mechanism.mjs";
@@ -843,6 +843,16 @@ export async function guardTimeline(t, o) {
       by.set(String(v.url), e);
     }
     for (const [url, e] of by) if (!topicLocked({ title: [...e.titles].join(" "), sourcePageUrl: e.page }, o.lock).ok) { bad.add(url); lockOff.push(url); why.set(url, "off-topic picture"); }
+  }
+  // Footage of another kind of event (police shootout, combat, a game trailer) that the words around the shot never talk about is refused
+  // even when no topic was typed and there is no lock (Teton run 50664149817: 9 of 26 moving shots were shootout/bodycam videos).
+  {
+    const near = (/** @type {number} */ a, /** @type {number} */ b) => (t.captions ?? []).filter((/** @type {any} */ c) => c.start < b + 15 && c.end > a - 15).map((/** @type {any} */ c) => c.text).join(" ");
+    for (const v of t.video) {
+      if (v.type !== "clip" || !v.url || !/^https?:/i.test(String(v.url)) || bad.has(String(v.url))) continue;
+      const f = foreignEvent({ title: v.sourceTitle, sourcePageUrl: v.sourcePageUrl, url: v.url }, `${near(Number(v.start) || 0, Number(v.end) || 0)} ${t.title ?? ""}`);
+      if (f.foreign) { bad.add(String(v.url)); lockOff.push(String(v.url)); why.set(String(v.url), `off-topic: ${f.why}`); }
+    }
   }
   // A long shot is split first (a picture on a 10-second line becomes three cuts); the new parts are empty slots the bank fill takes.
   // Only as many new slots as the film's usable pictures can fill (each picture shows at most twice): the rest would be text cards.

@@ -65,7 +65,7 @@ import { claimLedger, claimLedgerMarkdown } from "../engine/src/claim-ledger.mjs
 import { withPackMechanism, scriptsWithPack, PACK_MECH } from "../render/graphics/pack-mechanism.mjs";
 import { filmSubject, planVoiceVisuals, quranVisualAdabGuard, respellNames, voiceScore, withMusic } from "../engine/src/voice-visuals.mjs";
 import { checkShotScript, scriptToShotScript, scriptsForTopic } from "../engine/src/shot-script.mjs";
-import { packFileFor, packProvider, topicPackForQuery } from "../engine/src/topic-packs.mjs";
+import { packFileFor, packProvider, packSlugForNarration, topicPackForQuery } from "../engine/src/topic-packs.mjs";
 import { topicLockFor } from "../engine/src/topic-lock.mjs";
 import { mapPointsFor, placeCandidates } from "../engine/src/gazetteer.mjs";
 import { assetOnTopic, bankIndexUrl, bankManifestUrl, bankMediaResult, bankFillList, topicForQuery } from "../engine/src/topic-banks.mjs";
@@ -842,6 +842,22 @@ export async function pictures(o) {
       if (!topicPack) topicLockSource = { title: tp.name, shotScript: { aliases: tp.aliases ?? [] } };
     }
   }
+  if (!o.topic && !topicLockSource) {
+    // No topic typed (most films): the Teton self-test run 50664149817 had no lock, so police shootout videos reached a dam film.
+    // The pack is found from what the narration says most often ("Teton Dam" in a Teton film), never from a guessed subject:
+    // a wrong lock would refuse a film's good pictures, so only a clear winner locks (engine/src/topic-packs.mjs packSlugForNarration).
+    try {
+      const said = (u.scenes ?? []).map((/** @type {any} */ s) => String(s?.narration ?? s?.text ?? "")).join(" ");
+      const dir = new URL("../engine/data/topic-packs/", import.meta.url);
+      const names = (await readdir(dir)).filter((f) => f.endsWith(".json") && f !== "index.json").map((f) => f.slice(0, -5));
+      const slug = packSlugForNarration(said, names);
+      if (slug) {
+        topicLockSource = JSON.parse(await readFile(new URL(`${slug}.json`, dir), "utf8"));
+        console.log(`- topic lock: no topic typed; the narration is about the known topic "${topicLockSource?.title ?? slug}", so its pictures are locked to it.`);
+      }
+    } catch (e) { console.log(`- topic lock: none (${String(/** @type {any} */ (e)?.message ?? e).slice(0, 120)}).`); }
+  }
+
   if (topicPack) {
     console.log(`topic pack: ${topicPack.slug}, ${Array.isArray(topicPack.pictures) ? topicPack.pictures.length : 0} pictures, ${Array.isArray(topicPack.shotScript?.beats) ? topicPack.shotScript.beats.length : 0} shots from the pack`);
     // W9: the pack's mechanism cards and figures go on the topic's own script too (it was skipped whenever engine/data/shot-scripts/ had one).
@@ -864,7 +880,7 @@ export async function pictures(o) {
   const picturesStarted = Date.now();
   const r = resume?.pictures
     ? { markdown: resume.pictures.markdown, plan: resume.pictures.saved?.plan ?? [], findings: resume.pictures.saved?.findings ?? [], messages: [], brainUsed: true, changedByBrain: resume.pictures.saved?.changedByBrain ?? [], media: resume.pictures.saved?.media ?? null, chapterMedia: resume.pictures.chapterMedia ?? null, pictures: resume.pictures.saved?.pictures ?? null, refusals: resume.pictures.saved?.refusals ?? null }
-    : await retryOnce("pictures", () => planVoiceVisuals({ lock: topicLockFor(topicPack ?? topicLockSource, PACK_MECH, o.topic), brain, scenes: u.scenes, structure: u.structure, topic: o.topic, worldNote: worldBrief(director.world), shotScripts: scripts, providers: o.media ? [...(topicPack ? [packProvider(topicPack)] : []), ...mediaProviders({ pexelsKey: process.env.PEXELS_API_KEY || undefined, pixabayKey: process.env.PIXABAY_API_KEY || (process.env.ZUPONA_STOCK_RELAY ? "relay" : undefined), smithsonianKey: process.env.SMITHSONIAN_API_KEY || undefined, archiveEnv: archiveKeys(process.env), bank: bankSubject ? { filmText: o.topic || bankSubject.title, topic: bankSubject.id } : { filmText: o.topic }, fetch: searchNet.fetch })] : [], reachable: o.media ? fileReachable : undefined, concurrency: Number(process.env.ZUPONA_MEDIA_CONCURRENCY) || 1, pictureBudgetMs: Math.min(filmClock.stageBudgetMs("pictures"), Number(process.env.ZUPONA_PLAN_PICTURE_MIN) > 0 ? Number(process.env.ZUPONA_PLAN_PICTURE_MIN) * 60_000 : Infinity), log: (line) => console.log("- " + line) }), { log: (line) => console.log("- " + line) });
+    : await retryOnce("pictures", () => planVoiceVisuals({ lock: topicLockFor(topicPack ?? topicLockSource, PACK_MECH, o.topic ?? (topicLockSource?.title ? String(topicLockSource.title) : undefined)), brain, scenes: u.scenes, structure: u.structure, topic: o.topic, worldNote: worldBrief(director.world), shotScripts: scripts, providers: o.media ? [...(topicPack ? [packProvider(topicPack)] : []), ...mediaProviders({ pexelsKey: process.env.PEXELS_API_KEY || undefined, pixabayKey: process.env.PIXABAY_API_KEY || (process.env.ZUPONA_STOCK_RELAY ? "relay" : undefined), smithsonianKey: process.env.SMITHSONIAN_API_KEY || undefined, archiveEnv: archiveKeys(process.env), bank: bankSubject ? { filmText: o.topic || bankSubject.title, topic: bankSubject.id } : { filmText: o.topic }, fetch: searchNet.fetch })] : [], reachable: o.media ? fileReachable : undefined, concurrency: Number(process.env.ZUPONA_MEDIA_CONCURRENCY) || 1, pictureBudgetMs: Math.min(filmClock.stageBudgetMs("pictures"), Number(process.env.ZUPONA_PLAN_PICTURE_MIN) > 0 ? Number(process.env.ZUPONA_PLAN_PICTURE_MIN) * 60_000 : Infinity), log: (line) => console.log("- " + line) }), { log: (line) => console.log("- " + line) });
   if (!resume?.pictures) await writeFile(join(o.out, "pictures.md"), r.markdown + "\n");
   // No topic typed: the subject found in the words names the film everywhere a topic would (the title sting that closes the
   // cold open, the thumbnails' hero search). The owner's 18 Dec films had none: title at 346 s, hook 6/10, plain-frame thumbnails.
@@ -872,7 +888,7 @@ export async function pictures(o) {
   if (!o.topic && filmTitle) await writeFile(join(o.out, "subject.json"), JSON.stringify({ subject: filmTitle, by: /** @type {any} */ (r).subjectBy ?? "names" }, null, 1));
   // J2: the topic lock travels with the run, so the renderer refuses an off-topic picture that reached the timeline by any other road (spares, held repeats, own media search).
   {
-    const lock = topicLockFor(topicPack ?? topicLockSource, PACK_MECH, o.topic);
+    const lock = topicLockFor(topicPack ?? topicLockSource, PACK_MECH, o.topic ?? (topicLockSource?.title ? String(topicLockSource.title) : undefined));
     // The pack's place (engine/src/gazetteer.mjs, scripts/fill-map-points.mjs) rides with the lock, so the renderer can zoom a map onto it.
     const mp = topicPack?.mapPoint;
     const mapPoint = mp && Number.isFinite(Number(mp.lat)) && Number.isFinite(Number(mp.lon)) && (Number(mp.lat) !== 0 || Number(mp.lon) !== 0) ? { label: String(mp.label ?? ""), lat: Number(mp.lat), lon: Number(mp.lon) } : null;

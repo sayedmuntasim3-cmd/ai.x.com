@@ -20,7 +20,7 @@ import { bankProvider } from "./topic-banks.mjs";
 import { REPEAT_RULE, heldFrom } from "./footage-variety.mjs";
 import { recipeQueryLadder } from "./open-archives-recipes.mjs";
 import { logoSource } from "./logo-source.mjs";
-import { lockQueries, topicLocked } from "./topic-lock.mjs";
+import { foreignEvent, lockQueries, topicLocked } from "./topic-lock.mjs";
 
 /** No clip may appear twice within this many seconds of film time. */
 export const REPEAT_WINDOW_SECONDS = REPEAT_RULE.windowSeconds;
@@ -419,6 +419,13 @@ export async function chapterMedia(o) {
       if (o.lock) {
         const off = free.filter((c) => !topicLocked(/** @type {any} */ (c), o.lock ?? null).ok);
         if (off.length) { row.trace.push({ query, provider: "topic-lock", outcome: "off-topic", returned: off.length, allowed: 0 }); for (const c of off) free.splice(free.indexOf(c), 1); }
+      }
+      // Footage of another kind of event (a police shootout, combat, a game trailer) is refused even without a lock, unless the line
+      // or the topic talks about that kind of thing (engine/src/topic-lock.mjs foreignEvent; Teton run 50664149817).
+      {
+        const said = `${o.heard?.[shot.scene] ?? shot.description ?? ""} ${o.topic ?? ""} ${subject ?? ""} ${o.chapter ?? ""}`;
+        const alien = free.filter((c) => foreignEvent(/** @type {any} */ (c), said).foreign);
+        if (alien.length) { row.trace.push({ query, provider: "other-event", outcome: "off-topic", returned: alien.length, allowed: 0 }); for (const c of alien) free.splice(free.indexOf(c), 1); }
       }
       // A clip too short to show is not footage: try the next query/provider. Among the rest, a clip at
       // least as long as the shot comes first, so a long shot is not filled by a 2-second clip that repeats.

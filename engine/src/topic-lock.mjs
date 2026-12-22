@@ -88,6 +88,48 @@ export function topicLocked(c, lock) {
 }
 
 /**
+ * Footage of another KIND of event than the film's (Teton self-test run 50664149817: 9 of its 26 moving shots were Wikimedia
+ * police shootout and bodycam videos in a dam-failure film; no topic was typed, so the J2 lock was off and nothing refused them).
+ * A candidate whose own words (title, file name, page) say it shows a crime, combat or entertainment clip is refused unless the
+ * film's own words (the line, the topic, the narration) talk about that kind of thing. Works with or without a topic lock.
+ */
+const FOREIGN = Object.freeze([
+  {
+    kind: "a crime or police shooting",
+    shows: /\b(shoot[- ]?outs?|shootings?|gunfire|gunm[ae]n|gunshots?|body[- ]?cams?|body[- ]camera|police (?:pursuit|chase|shooting)|car chase|armed (?:suspects?|robbery|robber)|robbery|robbers?|murders?|homicides?|stabbings?|hostages?|carjack\w*|drive[- ]by)\b/i,
+    said: /\b(police|cops?|crime|criminals?|shoot\w*|guns?|gunfire|murder\w*|robber\w*|suspects?|chase|pursuit|bodycam\w*|homicide|hostage\w*|stabb\w*)\b/i,
+  },
+  {
+    kind: "combat or a war",
+    shows: /\b(air ?strikes?|combat footage|firefights?|battlefield|insurgents?|militants?|sniper|machine ?guns?|beheading|terrorist attack)\b/i,
+    said: /\b(wars?|warfare|combat|military|army|troops|soldiers?|battles?|bomb\w*|missiles?|terror\w*|attack\w*|insurg\w*|milit\w*)\b/i,
+  },
+  {
+    kind: "entertainment, not footage",
+    shows: /\b(gameplay|let'?s play|walkthrough|music video|official trailer|movie trailer|unboxing|vlog|prank|asmr|tiktok|reaction video|minecraft|fortnite|gta ?v?)\b/i,
+    said: /\b(game\w*|music|songs?|trailer|movie|film premiere|vlog\w*|tiktok|minecraft|fortnite)\b/i,
+  },
+]);
+
+/**
+ * @param {{ title?: string, caption?: string, description?: string, tags?: string[] | string, sourcePageUrl?: string | null, mediaUrl?: string, url?: string }} c
+ * @param {string} said the film's own words for this picture: its line, the topic, the narration around it
+ * @returns {{ foreign: boolean, why: string }}
+ */
+export function foreignEvent(c, said) {
+  const names = [c?.sourcePageUrl, c?.mediaUrl, c?.url].filter(Boolean).map((u) => {
+    try { return decodeURIComponent(new URL(String(u)).pathname); } catch { return String(u); }
+  }).join(" ");
+  const text = [c?.title, c?.caption, c?.description, Array.isArray(c?.tags) ? c.tags.join(" ") : c?.tags, names].filter(Boolean).join(" ").replace(/[_/.:-]+/g, " ");
+  const words = String(said ?? "");
+  for (const f of FOREIGN) {
+    const m = f.shows.exec(text);
+    if (m && !f.said.test(words)) return { foreign: true, why: `shows ${f.kind} ("${m[0]}"), which the film never talks about` };
+  }
+  return { foreign: false, why: "" };
+}
+
+/**
  * The measured share of a timeline's pictures that pass the lock (distinct pictures by url).
  * @param {any[]} video @param {TopicLock | null} lock
  * @returns {{ distinct: number, onTopic: number, offTopic: number, share: number, off: { url: string, title: string, why: string }[] }}
