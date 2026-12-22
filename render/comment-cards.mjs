@@ -90,7 +90,7 @@ export function ago(iso, now = new Date()) {
 }
 
 /** Lines of at most `width` characters, at most `max` lines (the last one ends in "..." when cut). @param {string} t @param {number} width @param {number} max */
-export function wrap(t, width = 46, max = 5) {
+export function commentLines(t, width = 46, max = 5) {
   const out = [];
   let line = "";
   for (const w of String(t).split(/\s+/).filter(Boolean)) {
@@ -122,7 +122,7 @@ const BOLD = ["/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", "/usr/shar
  */
 export async function drawCard(o) {
   const W = 1920, H = 1080, x0 = 330, y0 = 300;
-  const lines = wrap(o.comment.text);
+  const lines = commentLines(o.comment.text);
   const txt = (/** @type {string} */ name, /** @type {string} */ body) => { const f = join(o.dir, `${o.id}.${name}.txt`); writeFileSync(f, body); return f.replace(/\\/g, "/").replace(/:/g, "\\:").replace(/'/g, "\\'"); };
   const font = (/** @type {string} */ f) => (f ? `:fontfile='${f}'` : "");
   const meta = `${ago(o.comment.published)}`;
