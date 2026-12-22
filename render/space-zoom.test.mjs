@@ -25,7 +25,9 @@ test("levelGrid and centreCrop: the point at the centre of one fixed-size crop a
 });
 
 test("spaceZoom builds an mp4 of the asked length from tiles", { skip: spawnSync("ffmpeg", ["-version"]).status !== 0 }, async () => {
-  const dir = mkdtempSync(join(tmpdir(), "sz-"));
+  // A relative folder, as on the render runners (".render/cards/space"): all five zooms of run 51111684763 failed on it.
+  process.chdir(mkdtempSync(join(tmpdir(), "sz-")));
+  const dir = join(".render", "space");
   const fetchTile = async (/** @type {string} */ url, /** @type {string} */ file) => {
     const z = Number(/\/g\/(\d+)\//.exec(url)?.[1] ?? 0);
     const r = spawnSync("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", `color=c=0x${(z * 20).toString(16).padStart(2, "0")}6040:s=256x256`, "-frames:v", "1", file]);
