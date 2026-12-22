@@ -1,5 +1,6 @@
 // Which Zupona template (if any) draws a timeline shot, read from the FX fields the film already carries
 // (engine/src/timeline.mjs VideoSegment). Null means "keep the ffmpeg drawing", so every shot has a fallback.
+import { dateLabel } from "./date-label.mjs";
 import { TEMPLATES, diagramFor } from "./templates.mjs";
 import { THUMB_PALETTE } from "./brand/brand.mjs";
 import { MECH_PRESETS, MOTION_TEMPLATES, mechanismPresetFor, presetSpec } from "./motion-kit.mjs";
@@ -38,7 +39,7 @@ export function graphicFor(v, helpers = {}) {
     // The longest date the card names (a full day wins over its year), and the words around it as the label.
     const date = /\b\d{1,2}\s+[A-Z][a-z]+\s+\d{4}\b|\b[A-Z][a-z]+\s+\d{1,2},\s*\d{4}\b|\b(1[5-9]\d\d|20[0-2]\d)\b/.exec(text)?.[0];
     if (date) {
-      const label = text.replace(date, " ").replace(/[·—–-]+/g, " ").replace(/\s+/g, " ").trim();
+      const label = dateLabel(text, date, 12);
       return { template: "datestamp", data: { date, label, accent: THUMB_PALETTE.orange }, alpha: false };
     }
   }

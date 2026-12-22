@@ -481,14 +481,23 @@ export function livingCard(id, width, height, fps) {
   };
 }
 
-export function editMotion(v, width, height, fps) {
+/** How far a card that is one still drawing pushes in over its whole shot (a slow camera, never a jump). */
+export const CARD_DRIFT = 0.045;
+
+/**
+ * The Edit Director's punch-ins and shakes as one zoompan, with `drift` (0 = none) as a slow push under them.
+ * @param {{ frames: number, punchIns?: number[], shakes?: number[] }} v @param {number} width @param {number} height @param {number} fps @param {number} [drift]
+ */
+export function editMotion(v, width, height, fps, drift = 0) {
   const { punches, shakes } = editFrames(v, fps);
-  if (!punches.length && !shakes.length) return "";
+  if (!punches.length && !shakes.length && !drift) return "";
   const ramp = Math.max(1, Math.round(fps * 0.1));
   const decay = Math.max(2, Math.round(fps * 0.4));
   const punch = punches.map((p) => `clip((on-${p})/${ramp},0,1)`).join("+") || "0";
   const shake = shakes.map((s) => `clip(1-(on-${s})/${decay},0,1)*gte(on,${s})`).join("+") || "0";
-  return `zoompan=z='1+0.12*(${punch})+0.05*(${shake})':x='iw/2-(iw/zoom/2)+iw*0.012*(${shake})*sin(on*1.9)':y='ih/2-(ih/zoom/2)+ih*0.012*(${shake})*cos(on*2.3)':d=1:s=${width}x${height}:fps=${fps}`;
+  // A push this slow needs a plate twice the frame, or the picture steps from pixel to pixel.
+  const push = drift > 0 ? `+${drift}*on/${Math.max(1, v.frames)}` : "";
+  return `${drift > 0 ? `scale=${2 * width}:${2 * height}:flags=bicubic,` : ""}zoompan=z='1${push}+0.12*(${punch})+0.05*(${shake})':x='iw/2-(iw/zoom/2)+iw*0.012*(${shake})*sin(on*1.9)':y='ih/2-(ih/zoom/2)+ih*0.012*(${shake})*cos(on*2.3)':d=1:s=${width}x${height}:fps=${fps}`;
 }
 
 /** The frames of a shot's punch-ins and shakes that fall inside it. @param {{ frames: number, punchIns?: number[], shakes?: number[] }} v @param {number} fps */
@@ -717,6 +726,17 @@ export function applyLandNumbers(t, log) {
 }
 
 /**
+ * The film's last picture leaves over about a second (three of four real films of 20-21 Dec 2026 stopped dead on a bright picture).
+ * A shot that already fades, or that is black, is left alone. @param {any[]} video @param {number} fps @returns {boolean}
+ */
+export function closeSoftly(video, fps) {
+  const last = video?.at?.(-1);
+  if (!last || last.type === "black" || Number(last.fadeOut) > 0) return false;
+  last.fadeOut = Math.round(Math.min(1.2, Number(last.frames) / fps / 3) * 1000) / 1000;
+  return true;
+}
+
+/**
  * J1/J2: no empty shot. Every picture is downloaded and decoded BEFORE any shot is drawn; the ones that cannot be
  * used are replaced by another on-topic picture from the film's bank, the mechanism diagram, or a designed text
  * card with the spoken words (engine/src/blank-shots.mjs). A picture that does not name the film's subject
@@ -823,6 +843,7 @@ export async function guardTimeline(t, o) {
   // W3 round 2: the last word on pacing. Every pass above may have joined or re-timed a still (run 50332059096: a still held 7.47 s against the 6 s law);
   // a still over the split limit is cut into beats of the same picture once more. Idempotent: nothing at or under 6 s is touched.
   { const last = beatSplit(t.video, { fps: t.fps, captions: t.captions }); if (last.split.length) { t.video.splice(0, t.video.length, ...last.video); log(`Beats (final pass): ${last.split.length} still(s) over ${SPLIT_OVER} s cut into parts (${last.split.slice(0, 3).map((x) => `${x.id}x${x.parts}`).join(", ")}).`); /** @type {any} */ (sum).beatsFinal = last.split.length; } }
+  if (closeSoftly(t.video, t.fps)) log("The film's last picture fades out instead of stopping dead.");
   const cards = plainCardShare(t.video);
   /** @type {any} */ (sum).plainCards = cards;
   if (cards.share > 0.15) t.notes?.push?.(`CARD SHARE ${Math.round(cards.share * 100)}% of shots are plain text cards (limit 15%): ${cards.plain} of ${cards.total}.`);
@@ -998,7 +1019,7 @@ export async function renderFilm(o) {
     // The look of an M4 shot joins the key only for shots it draws, so every other cached shot stays valid.
     const kitShot = Boolean(designed && v.type === "card" && isKitShot(v, { counterParts }));
     if (kitShot && v.chapterTitle) warnings.push(`${v.id}: the chapter title "${v.chapterTitle}" is not drawn over a finished ${designed?.template} graphic; give the chapter its own card or footage.`);
-    const m4 = { ...(designed ? { graphic: [designed.template, designed.data, 1] } : {}), ...(depthOn && v.still && v.frame !== "print" && v.shotType !== "photo-designed" && depthIds.has(String(v.id)) ? { depth: 1 } : {}) };
+    const m4 = { ...(v.type === "card" && !kitShot && !v.map && (designed || v.style === "paper" || v.backdrop) ? { drift: CARD_DRIFT } : {}), ...(designed ? { graphic: [designed.template, designed.data, 1] } : {}), ...(depthOn && v.still && v.frame !== "print" && v.shotType !== "photo-designed" && depthIds.has(String(v.id)) ? { depth: 1 } : {}) };
     const key = hash({ v: 15, bd: v.backdrop ?? null, ...moves, ...m4, map: v.map ?? null, transition: v.transition === "flash" || v.transition === "glitch" || v.transition === "leak" ? v.transition : null, still: Boolean(v.still), look: filmLook, fadeIn: v.fadeIn ?? 0, fadeOut: v.fadeOut ?? 0, speed: v.speed ?? 1, chapterTitle: v.chapterTitle ?? "", split: v.split ?? null, style: v.style ?? "plain", kinetic: Boolean(v.kinetic), in: v.sourceIn ?? 0, counter: Boolean(v.counter), type: v.type, url: v.url, text: v.text, title: v.title, chip: v.chip, motion: v.motion, frames: v.frames, w: t.width, h: t.height, fps: t.fps, font });
     const file = join(dirs.segments, `${String(i).padStart(5, "0")}-${key}.mp4`);
     segments[i] = file;
@@ -1403,7 +1424,9 @@ export async function renderFilm(o) {
     }
     // The Edit Director's punch-ins and camera shakes move the picture (titles, chips and bars stay put).
     // A finished kit graphic (isKitShot) is never zoomed: its kicker, caption and source line sit at the frame's edges.
-    const motion = type === "black" || kitShot ? "" : editMotion(v, t.width, t.height, t.fps);
+    // A card whose drawing has landed (a date plate, a quote, words on paper or over a still) used to stand frozen for seconds: a slow push keeps it alive.
+    const stillCard = type === "card" && !kitShot && !v.map && (Boolean(designed) || v.style === "paper" || Boolean(v.backdrop));
+    const motion = type === "black" || kitShot ? "" : editMotion(v, t.width, t.height, t.fps, stillCard ? CARD_DRIFT : 0);
     if (motion) chain.push(motion);
     // A title over the scene's first clip, as a lower third; the source chip with the scene's first shot.
     if (type === "clip" && v.title && font) chain.push(text(wrap(v.title, 34), "title", `fontfile='${escPath(font)}':fontcolor=white:fontsize=${Math.round(H * 0.058)}:line_spacing=${Math.round(H * 0.012)}:box=1:boxcolor=black@0.45:boxborderw=${Math.round(H * 0.018)}:x=w*0.06:${rise(v.kinetic, "h*0.85-text_h")}`));

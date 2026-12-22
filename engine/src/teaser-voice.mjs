@@ -19,12 +19,25 @@ export const TEASER = Object.freeze({
   beforeEndSeconds: 90,
   /** Silence between the teaser and the film (a breath, and a clear scene break for the planner). */
   gapSeconds: 0.9,
+  /** The failure's own line comes from the first 78 % of the film. */
+  eventBefore: 0.78,
   /** Room kept around the cut so no word is clipped. */
   padStart: 0.06,
   padEnd: 0.18,
 });
 
 const DRAMA = /\b(collaps\w*|fell|fall\w*|crash\w*|explo\w*|burn\w*|fire|flood\w*|sank|sink\w*|snapp\w*|broke|broken|tore|trapped|buried|rubble|debris|screams?|panic|rescue\w*|died|dead|killed|deaths?|victims?|failed|failure|disaster|never|nobody|hundred|million)\b/i;
+/** The failure happening, told as it happens (past, or the storyteller's present), never the noun ("within days of the collapse") and never a supposing. */
+const EVENT = /\b(collapsed|sagged|gave way|broke (?:apart|away|open|loose|in (?:two|half))|(?:was|were) (?:torn|ripped|swept|blown)|tore|ripped|snapped|burst|ruptured|exploded|blew (?:out|up|apart)|buckled|toppled|crashed|capsized|sank|plunged|dropped (?:into|onto|toward)|fell(?! (?:to|by|behind|under|short|within))|came down|washed away|swept (?:away|through|over|down)|slammed|roared|split (?:open|apart|in)|let go|poured (?:through|out|over|down)|gives way|breaks (?:apart|away|open|loose)|bursts|snaps|explodes|sweeps (?:away|through|over|down)|crashes|(?:falls|drops|plunges) (?:into|onto|toward)|tears (?:apart|open|loose|through)|slams|rips)\b/gi;
+/** What fails or strikes. */
+const THING = /\b(dam|crest|wall|embankment|bridge|span|deck|towers?|walkways?|roof|floors?|building|columns?|slab|garage|tank|chain|eyebar|link|cable|hanger|rig|platform|drill|ship|hull|vessel|tunnel|crane|levee|gate|spillway|pipe|plant|reactor|train|track|station|steel|concrete|mast|section|side|water|wave|flood|mud|oil|gas|molasses|fire|cars?|trucks?|houses?|town)\b/i;
+/** The clock running: "at 11:55 in the morning", "two minutes later", "within seconds". */
+const CLOCK = /\b(\d{1,2}[:.]\d{2}|\d{1,2} ?[ap]\.?m\.?|o'clock|noon|midnight|seconds?|minutes?|suddenly|all at once|moments? later)\b/i;
+/** Paperwork, money, aftermath and study: true, but nobody stays for it. */
+const PAPER = /\b(contracts?|awarded|costs?|worth|dollars|\$|budget|lawsuit|suit|settle\w*|estimated|official|toll|reports?|reported\w*|stud(?:y|ied|ies)|researchers?|investigat\w*|conclu\w*|inspect\w*|agency|administration|commission|board|law|codes?|years? (?:later|before|after)|until the|traced)\b|\$/i;
+/** Somebody else's disaster, brought in to compare. */
+const ELSEWHERE = /\b(another|this time|elsewhere|years (?:later|before|earlier)|in history|ever since)\b/i;
+const SUPPOSED = /\b(if|could|would|might|may|should|had (?:never|not)|imagine|think about|suppose)\b/i;
 const NUMBER = /\d/;
 const CONNECTOR = /^(but|and|so|then|or|because|which|that|this|these|those|he|she|they|it)\b/i;
 const END = /[.!?]["'”’)]*$/;
@@ -54,7 +67,9 @@ export function teaserSentences(words) {
 
 /**
  * The owner's strongest line for a teaser: one or two whole consecutive sentences, 5 to 10 s long, after the opening and
- * before the last minute, scored on drama words, numbers and a sentence that stands alone. Null when nothing qualifies.
+ * before the last minute. The failure itself, told as it happens, wins (22 Dec 2026: 3 of 4 real Teton films opened on "a
+ * construction contract worth about $39 million was awarded", because a number and a "million" outscored the collapse); without
+ * such a line: drama words, numbers and a sentence that stands alone. Null when nothing qualifies.
  * @param {{ text: string, start: number, end: number }[]} words
  * @param {{ totalSeconds?: number }} [o]
  * @returns {{ from: number, to: number, seconds: number, text: string, score: number, wordFrom: number, wordTo: number } | null}
@@ -82,9 +97,14 @@ export function pickTeaser(words, o = {}) {
       const flags = coachSentences(ws.slice(sentences[a].i, sentences[b].j + 1).map((w) => ({ text: String(w.text ?? ""), start: num(w.start), end: num(w.end) })));
       const stake = flags.some((x) => x.stake), number = flags.some((x) => x.number);
       const agrees = Boolean(strongest) && Number(strongest?.at) >= from - 0.5 && Number(strongest?.at) < to;
-      // Stake first (deaths, collapse, failure), then the number, then drama words; the coach's own pick breaks the tie in favour of agreement.
-      const score = (stake ? 6 : 0) + (number ? 3 : 0) + Math.min(drama, 4) + (agrees ? 8 : 0) + (CONNECTOR.test(sentences[a].text) ? -3 : 1) + (/\?\s*$/.test(text) ? -1 : 0) + (b === a ? 0.5 : 0);
-      if (drama === 0 && !stake) continue; // a teaser must show the disaster or its stake, not a bare number
+      const paper = PAPER.test(text) || SUPPOSED.test(text);
+      const events = sentences.slice(a, b + 1).filter((x) => (x.text.match(EVENT) ?? []).length > 0 && THING.test(x.text) && !SUPPOSED.test(x.text) && !ELSEWHERE.test(x.text)).length;
+      const verbs = (text.match(EVENT) ?? []).length;
+      // The film's own failure is told before its last quarter; after that, a collapse is a comparison or a lesson.
+      const happens = events && from <= total * TEASER.eventBefore ? 14 + Math.min(verbs, 3) + (events > 1 ? 2 : 0) + (CLOCK.test(text) ? 3 : 0) : 0;
+      // The failure as it happens, then the stake (deaths, collapse, failure), then the number, then drama words; the coach's own pick breaks the tie in favour of agreement.
+      const score = (stake ? 6 : 0) + (number ? 3 : 0) + Math.min(drama, 4) + (agrees ? (paper ? 2 : 8) : 0) + happens + (paper ? -5 : 0) + (CONNECTOR.test(sentences[a].text) ? -3 : 1) + (/\?\s*$/.test(text) ? -1 : 0) + (b === a ? 0.5 : 0);
+      if (drama === 0 && !stake && !happens) continue; // a teaser must show the disaster or its stake, not a bare number
       if (!best || score > best.score || (score === best.score && from < best.from)) best = { from, to, seconds, text, score, wordFrom: sentences[a].i, wordTo: sentences[b].j };
     }
   }
