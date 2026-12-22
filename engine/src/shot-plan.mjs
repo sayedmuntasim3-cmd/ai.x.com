@@ -481,6 +481,8 @@ export function numberLine(sentence) {
     const w = t.split(" ");
     return w.some((x, i) => { const n = x.replace(/[^\d,.]/g, ""); if (!/\d/.test(n) || / ,/.test(t)) return false; if (/^(1[89]\d\d|20[0-4]\d)$/.test(n)) return false; return !MONTH.test((w[i - 1] ?? "").replace(/[^A-Za-z]/g, "")); });
   };
+  // 21 Dec Teton film: its first card counted up "At 11.55 in the morning". A time of day is not a hard number.
+  sentence = String(sentence ?? "").replace(/\b(?:at|by|around|about|before|after|until|just after|just before)?\s*\d{1,2}(?:[.:]\d\d)?\s*(?:a\.?m\.?|p\.?m\.?|o ?'?clock|in the (?:morning|afternoon|evening)|at night)\b,?|\b(?:at|by)\s+\d{1,2}[.:]\d\d\b,?/gi, " ").replace(/\s+/g, " ").trim();
   const cand = [cardLine(sentence), ...phrasesOf(sentence)].filter((t) => t && real(t));
   const best = cand.sort((a, b) => Number(HUMAN_COST.test(b)) - Number(HUMAN_COST.test(a)) || a.split(" ").length - b.split(" ").length)[0];
   if (best) return best;

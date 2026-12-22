@@ -2,6 +2,16 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+## 2026-12-22 · hook, grade, thumbnail, finish · claude/serene-goldberg-szniyh
+- **Before (real Teton film, run 50845485678):** average 7.3; hook 8.4, thumbnail 9.5 but false (a Hoover Dam photograph).
+- **Root cause:** `shotOnTopic` counted `brief`, our own narration text, as the picture's record. 196 of 346 shots passed; 38 without it.
+- **Moments (new step):** `render/moments.mjs` looks at the event's own pictures and films once (OpenCLIP, free) and keeps the seconds
+  where the thing fails. The cold open and the thumbnails both use them. Local check on Teton: 654 pictures looked at, 14 kept, real breach first.
+- **Thumbnails:** new layout from a study of 680 niche thumbnails (THUMBNAIL-STYLE.md section 9); claims carry their proof sentence.
+- **Fixed:** a swapped shot kept the old picture's title and credit (40 of 302 shots); a clock time shown as the first hard number;
+  "DIAGRAM CARD" printed on map labels; the scorecard gave full marks to an off-event or black and white thumbnail.
+- **Not proven yet:** a full film with these changes has not run; scores after are unknown.
+
 ## 2026-12-18 · BOSS 11 · claude/b11-integration
 - BOSS 11 started: 5 workstreams (launch film, sound, gate, motion/grade, launch kit). Resume state: docs/b11/STATE.md.
 

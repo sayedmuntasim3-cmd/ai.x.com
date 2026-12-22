@@ -13,6 +13,7 @@
  * Pure (browser + Node): no disk, no network. The renderer's graphics are asked through a callback
  * (`fillGraphic`), because the motion kit lives in render/.
  */
+import { wearRecord } from "./credit-chips.mjs";
 import { stillMoves } from "./motion.mjs";
 import { eraOfYear, yearOfShot } from "./era.mjs";
 
@@ -300,8 +301,7 @@ export function enforceVariety(video, o = {}) {
     const from = v.url ?? null;
     const still = isStill(p);
     v.url = p.mediaUrl;
-    v.sourcePageUrl = p.sourcePageUrl ?? null;
-    v.licence = p.licence?.name ?? p.licence?.licenseId ?? (typeof p.licence === "string" ? p.licence : null);
+    wearRecord(v, p);
     v.type = "clip";
     delete v.relevance; delete v.held; delete v.illustration;
     if (still) {
