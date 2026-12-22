@@ -24,3 +24,6 @@ jobs:
           sudo apt-get install -y ffmpeg
           find original -name '*.mp4' -exec ffprobe -v error -show_entries format=duration {} \;
           find original -name '*.timeline.json'
+          test -s original/film.mp4
+          test -s original/film.timeline.json
+          sha256sum original/film.mp4
