@@ -73,6 +73,25 @@ export function creditText(pick) {
 }
 
 /**
+ * A shot that takes another picture takes that picture's whole record. Five places swapped only the file, so on 21 Dec
+ * 40 of 302 Teton shots still carried the OLD picture's title and credit: the credits file named a photograph nobody saw,
+ * and every check that reads the record judged the wrong picture. The shot's own lower-third is left alone.
+ * @param {any} v the shot, changed in place @param {any} p the new picture (a candidate, a spare or another shot)
+ */
+export function wearRecord(v, p) {
+  const page = p?.sourcePageUrl ?? null, url = p?.mediaUrl ?? p?.url ?? null;
+  const licence = p?.licence?.name ?? p?.licence?.licenseId ?? (typeof p?.licence === "string" ? p.licence : null);
+  const before = String(v.credit ?? "");
+  const credit = String(p?.credit ?? "") || creditText({ sourcePageUrl: page, url, creator: p?.creator, licence: p?.licence, illustration: p?.illustration, ai: p?.ai });
+  v.sourcePageUrl = page;
+  v.licence = licence;
+  v.sourceTitle = String(p?.sourceTitle ?? p?.title ?? "").slice(0, 160);
+  if (before && String(v.chip ?? "") === before) v.chip = credit;
+  if (credit) v.credit = credit; else delete v.credit;
+  return v;
+}
+
+/**
  * Put each borrowed picture's credit on screen once: on the first showing of it whose shot has no lower-third title and no
  * chip of its own: a later beat of the same shot ("SC0004-1.2", no lower-third) takes the chip when the first beat carried a
  * title (selftest=teton run 50648837399: 41 of 116 pictures were never credited that way). Returns a new video list.

@@ -433,6 +433,9 @@ jobs:
             # and the text-decisive skip (a clip whose tags carry all three searches is not looked at).
             export ZUPONA_CANDIDATE_CAP="${ZUPONA_CANDIDATE_CAP:-40}" ZUPONA_FETCH_WORKERS="${ZUPONA_FETCH_WORKERS:-24}" ZUPONA_EMBED_BATCH="${ZUPONA_EMBED_BATCH:-64}"
             node render/asset-rank/rerank.mjs --run run ${TOPIC:+--topic "$TOPIC"} 2>&1 | tee -a voice-film.log
+            # The event's own moments (22 Dec): the pictures and film seconds where the thing fails, for the cold open and the
+            # thumbnails (run/moments.json, run/moments/). Reads what the search already found; never stops the film.
+            timeout 900 node render/moments.mjs --run run ${TOPIC:+--topic "$TOPIC"} 2>&1 | tee -a voice-film.log || echo "::warning::The film's moments were not looked for; the older cold open and thumbnails run."
             [ -z "$VOICE_SELFTEST" ] && [ -n "$TOPIC" ] && { node render/voice-runner.mjs searchcache --topic "$TOPIC" --file run/search-cache.json --save || echo "::warning::The topic's search cache was not saved."; }
           else
             echo "::warning::OpenCLIP could not be installed; the plan's picks stay."
@@ -831,6 +834,8 @@ jobs:
         # through the channel's style gate; what it cannot make is said in out/thumbnails.json.
         continue-on-error: true
         run: |
+          # render/thumb-pop.py draws them (Pillow, numpy); onnx and onnxruntime run the platform's own upscaler on small pictures.
+          pip install -q pillow numpy onnx onnxruntime || echo "::warning::The drawing packages could not be installed; the older thumbnails are made."
           node render/thumb-guarantee.mjs --film out/film.mp4 --timeline out/film.timeline.json --run run --out out ${TOPIC:+--topic "$TOPIC"} 2>&1 | tee thumbs.log
       - name: Send everything the film comes with to the owner's film page, and list what is missing
         timeout-minutes: 30

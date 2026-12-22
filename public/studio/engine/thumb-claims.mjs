@@ -1,0 +1,65 @@
+/**
+ * Thumbnail claims (22 Dec 2026): 2-4 huge words that make a human claim, taken from what the film itself says.
+ * The study of 680 real thumbnails (docs/research/THUMBNAIL-STYLE.md section 9) found the niche's winners say what
+ * people did or what the thing did ("IT JUST FELL OVER", "THEY USED NEWSPAPER INSTEAD OF CEMENT"), and the weak ones
+ * carry a label. Every claim here needs its own sentence in the narration, never a denied one, and keeps that sentence
+ * as its proof: nothing is invented. Pure (browser + Node).
+ */
+import { joinSplitNumbers, keyNumbers, smallCause } from "./packaging.mjs";
+
+/** Trouble that somebody could know about. */
+const TROUBLE = /\b(crack\w*|fractur\w*|flaw\w*|fault\w*|defect\w*|weak\w*|danger\w*|risk\w*|problem|leak\w*|corro\w*|rust\w*|unsafe|warn\w*|fail\w*|collapse\w*|overload\w*|unstable|deform\w*|bow\w*)\b/i;
+/** The failure itself, as something that happened. */
+const GONE = /\b(collapsed|gave way|fell|broke apart|broke up|was gone|were gone|sank|burst|came down|exploded|was destroyed)\b/i;
+const NUM = "(?:\\d+(?:\\.\\d+)?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|ninety)";
+/** A warning to flee is not a warning to the builders. */
+const EVACUATION = /\b(sheriffs?|police|radio|residents?|evacuat\w*|sirens?|flee|leave their homes|downstream)\b/i;
+const DENY = /\b(not|never|no one|nobody|n't|hardly|without|if)\b/i;
+
+/**
+ * @typedef {{ words: string, device: "knew" | "warned" | "first" | "anyway" | "nobody" | "never" | "cause" | "gone" | "toll" | "share", proof: string }} Claim
+ */
+
+/** The devices in the order the niche's strongest thumbnails use them (opinion from the by-eye look, not a measurement). */
+export const CLAIM_ORDER = Object.freeze(["knew", "warned", "anyway", "first", "gone", "cause", "nobody", "never", "share", "toll"]);
+
+/**
+ * The claims a narration really makes, strongest device first, one per device. Pure.
+ * @param {string} narration
+ * @returns {Claim[]}
+ */
+export function thumbClaims(narration) {
+  const text = joinSplitNumbers(String(narration ?? "")).replace(/\s+/g, " ");
+  const sentences = text.split(/(?<=[.!?])\s+/).map((s) => s.trim()).filter(Boolean);
+  /** @type {Map<string, Claim>} */
+  const out = new Map();
+  const add = (/** @type {Claim["device"]} */ device, /** @type {string} */ words, /** @type {string} */ proof) => { if (words && !out.has(device)) out.set(device, { device, words: words.toUpperCase().replace(/\s+/g, " ").trim(), proof: proof.slice(0, 240) }); };
+  for (const [i, s] of sentences.entries()) {
+    if (/\?$/.test(s)) {
+      // A question claims nothing, except the fact it is built on: "how did they build a dam that failed the first time it held water?"
+      if (/^(?:so |and |but )*(?:how|why) (?:did|do|could|was|were)\b/i.test(s) && /\b(?:that|which) (?:failed|collapsed|sank|broke\w*) (?:on |in )?(?:its |the )?(?:very )?first (?:time|fill|voyage|day)\b/i.test(s)) add("first", /first voyage/i.test(s) ? "ITS FIRST VOYAGE" : /first day/i.test(s) ? "ON DAY ONE" : "FAILED FIRST TIME", s);
+      continue;
+    }
+    let m = /\b(they|engineers?|officials|managers?|inspectors?|executives|the company|the owners?|the builders?|the designers?|geologists)\s+(?:already |had |all )?(?:knew|had known)\b/i.exec(s);
+    if (m && !DENY.test(s.slice(0, m.index + m[0].length)) && !/\b(that|who|which|ideas?|methods?|what)\s+(?:the\s+)?$/i.test(s.slice(0, m.index)) && (TROUBLE.test(s) || (/\b(it|this)\b/i.test(s.slice(m.index)) && TROUBLE.test(sentences[i - 1] ?? "")))) add("knew", "THEY KNEW", s);
+    m = /\b(?:warnings? (?:was|were) ignored|ignored (?:the |every |all |those |these )?warnings?)\b/i.exec(s);
+    if (m && !DENY.test(s)) add("warned", "THEY IGNORED IT", s);
+    m = /\b(?:had )?warned (?:that|them|the (?:company|owners?|managers?|city|agency|bureau|builders?|engineers?))\b/i.exec(s);
+    if (m && !DENY.test(s.slice(0, m.index)) && !EVACUATION.test(s) && TROUBLE.test(s.slice(m.index + 6))) add("warned", "THEY WERE WARNED", s);
+    m = /\b(opened|launched|built|filled|sailed|carried on|kept going|went ahead|signed|approved)\b[^.!?]{0,24}\banyway\b/i.exec(s);
+    if (m && !DENY.test(s) && /\b(opened|launched|built)\b/i.test(m[1])) add("anyway", `THEY ${m[1]} IT ANYWAY`, s);
+    if (/\bfail(?:ed|s)\b|\bcollapsed\b|\bbroke\b|\bsank\b/i.test(s) && /\b(?:the )?(?:very )?first (?:time|fill|voyage|day|launch)\b/i.test(s) && !DENY.test(s)) add("first", /\bfirst voyage\b/i.test(s) ? "ITS FIRST VOYAGE" : /\bfirst day\b/i.test(s) ? "ON DAY ONE" : "FAILED FIRST TIME", s);
+    m = /\b(?:nobody|no one|no inspector|no engineer)\s+(?:ever |had )?(checked|noticed|asked|stopped (?:it|them)|listened|tested it|told them|looked)\b/i.exec(s);
+    if (m) add("nobody", `NOBODY ${m[1]}`, s);
+    m = /\b(?:was|were|had) never (?:been )?(checked|tested|inspected|finished|approved|calculated|repaired|fixed)\b/i.exec(s);
+    if (m) add("never", `NEVER ${m[1]}`, s);
+    m = new RegExp(`\\b(?:in|within)\\s+(?:just |only |about |under |less than |barely )?(${NUM})\\s+(seconds|minutes|hours|days)\\b`, "i").exec(s);
+    if (m && GONE.test(s) && !DENY.test(s) && !/\b(later|after|before)\b/i.test(s.slice(m.index, m.index + m[0].length + 8))) add("gone", `GONE IN ${m[1]} ${m[2]}`, s);
+    else if (/\bin (?:a single|one) (morning|night|day|hour|minute|second)\b/i.test(s) && GONE.test(s)) add("gone", `GONE IN ONE ${/** @type {RegExpExecArray} */ (/\bin (?:a single|one) (\w+)/i.exec(s))[1]}`, s);
+  }
+  // "If the water finds a tiny gap" explains how dams work; it is not what this film says went wrong.
+  const caused = sentences.find((s) => !/\?$|\b(if|imagine|suppose|even|could|would|any)\b/i.test(s) && smallCause(s));
+  if (caused) add("cause", smallCause(caused), caused);
+  for (const n of keyNumbers(text)) if (n.kind === "toll" || n.kind === "share") add(n.kind, n.words, text.slice(Math.max(0, n.at - 60), n.at + 80).trim());
+  return CLAIM_ORDER.map((d) => out.get(d)).filter((c) => c !== undefined);
+}

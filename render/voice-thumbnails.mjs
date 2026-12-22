@@ -29,10 +29,12 @@ import { rankThumbPictures, seamReadout, thumbConcepts } from "../engine/src/thu
 import { run } from "./render-film.mjs";
 import { findFont } from "./shorts.mjs";
 import { checkThumbnailSet } from "../engine/src/thumbnail-style.mjs";
+import { onRecord } from "../engine/src/moments.mjs";
 import { heroesFor } from "../engine/src/thumb-hero.mjs";
 import { subjectFromTranscript } from "../engine/src/picture-ladder.mjs";
 import { assetOnTopic, BANK_TOPICS } from "../engine/src/topic-banks.mjs";
 import { composeHero, composeThumbnail } from "./thumb-compose.mjs";
+import { popThumbnails } from "./thumb-pop.mjs";
 import { fetchHeroPictures, findThumbPictures } from "./thumb-pictures.mjs";
 import { fitWords, renderThumbnails, THUMBNAIL_STYLE } from "./thumbnails.mjs";
 
@@ -178,13 +180,9 @@ export const topicSeed = (topic) => BANK_TOPICS.find((t) => [t.id.replace(/-/g, 
 /** Is this shot of the topic's own world (its source page or chip names it)? Without a bank topic every shot passes. @param {any} seed */
 export const shotOnTopic = (seed) => (/** @type {any} */ shot) => {
   if (!seed) return true;
-  const own = { title: String(shot.chip ?? shot.title ?? ""), caption: String(shot.brief ?? ""), sourceUrl: String(shot.sourcePageUrl ?? ""), categories: [] };
-  if ((seed.mustSay ?? []).length) return assetOnTopic(own, seed);
-  // No must-say list: the shot's own record has to name the event (its title, an alias or its id), or it is some other place's picture.
-  let page = own.sourceUrl;
-  try { page = decodeURIComponent(page); } catch { /* keep the raw text */ }
-  const text = `${own.title} ${own.caption} ${page}`.replace(/[_]+/g, " ").toLowerCase();
-  return [seed.title, ...(seed.aliases ?? []), String(seed.id).replace(/-/g, " ")].some((n) => text.includes(String(n).toLowerCase()));
+  // 22 Dec 2026: `brief` is OUR words (the narration, the search text). While it counted, a Hoover Dam photograph passed as
+  // the Teton Dam (its brief said Teton) and became the film's chosen thumbnail. Only the picture's own record counts.
+  return onRecord({ title: shot.chip ?? shot.title, sourceTitle: shot.sourceTitle, description: shot.description, sourcePageUrl: shot.sourcePageUrl, tags: shot.tags }, seed.title, seed);
 };
 
 /** The hero pictures of every bank topic, marked by a person (engine/data/thumb-heroes.json). */
@@ -239,7 +237,7 @@ async function filmFramePictures(o) {
  * passes EVERY rule (subject box >= 40 %, words off the subject, cap height >= 15 %, ring on the visible failure,
  * >= 1280 source px, contrast, phone size); the set needs 3 different pictures. What could not be made is said,
  * never shipped weak.
- * @param {{ film: string, timeline: string | any, run?: string, out: string, ffmpeg?: string, font?: string, log?: (l: string) => void, fetch?: typeof fetch, pictures?: any[], heroPictures?: any[], topic?: string, stats?: typeof frameStats }} o
+ * @param {{ film: string, timeline: string | any, run?: string, out: string, ffmpeg?: string, font?: string, log?: (l: string) => void, fetch?: typeof fetch, pictures?: any[], heroPictures?: any[], topic?: string, stats?: typeof frameStats, pop?: boolean, python?: string }} o
  */
 export async function heroThumbnails(o) {
   const log = o.log ?? (() => {});
@@ -256,6 +254,11 @@ export async function heroThumbnails(o) {
   if (!topic && !timeline?.video?.length) return { thumbnails: [], refused: [], note: "the film's timeline could not be read and it names no topic, so no picture could be chosen" };
   const work = join(o.out, ".thumbs");
   mkdirSync(work, { recursive: true });
+  const narration = (understanding?.scenes ?? []).map((/** @type {any} */ s) => s.narration ?? "").join(" ");
+  const title = String(kit?.title ?? topic);
+  // 22 Dec 2026: the event's own moments first (render/thumb-pop.mjs); the older hero path fills only what they cannot.
+  const pop = o.pop === false || !o.run ? [] : await popThumbnails({ run: o.run, out: o.out, topic, narration, title, python: o.python, log }).catch((/** @type {any} */ e) => { log(`pop thumbnails skipped: ${String(e?.message ?? e).split("\n")[0]}`); return []; });
+  if (pop.length === 3) return finishHero({ out: o.out, topic, thumbnails: pop, refused: [], pictures: pop.map((t) => ({ file: t.path, title: t.credit.title, page: t.credit.page, license: t.credit.license, creator: t.credit.creator })) });
   const marked = heroesFor(THUMB_HEROES, topic);
   const heroPics = o.heroPictures ?? (marked ? await fetchHeroPictures({ heroes: marked.heroes.map((h) => ({ ...h })), out: join(work, "heroes"), fetch: o.fetch, log }).catch(() => []) : []);
   const found = o.pictures ? { pictures: o.pictures } : topic ? await findThumbPictures({ topic, out: join(work, "pictures"), fetch: o.fetch, log }).catch(() => ({ pictures: [] })) : { pictures: [] };
@@ -267,27 +270,25 @@ export async function heroThumbnails(o) {
     .filter((p) => !seed || assetOnTopic({ title: p.title, caption: p.description, sourceUrl: p.page, categories: p.tags }, seed))
     // No person marked heroes for this topic (Champlain, 13 Dec): the archive's top pictures stand in, but only those whose OWN record
     // names the event; a Helsinki skyscraper is never a Surfside hero.
-    .filter((p) => !seed || shotOnTopic(seed)({ chip: p.title, brief: p.description, sourcePageUrl: p.page }))
+    .filter((p) => !seed || shotOnTopic(seed)({ chip: p.title, description: p.description, sourcePageUrl: p.page, tags: p.tags }))
     .map((p) => ({ ...p, hero: null }));
   const frames = await filmFramePictures({ ...o, timeline, onTopic: shotOnTopic(seed) });
   const pool = [...heroPics, ...archive, ...frames];
   log(`hero pool: ${heroPics.length} marked hero picture(s), ${archive.length} archive, ${frames.length} film frame(s)`);
-  const narration = (understanding?.scenes ?? []).map((/** @type {any} */ s) => s.narration ?? "").join(" ");
-  const title = String(kit?.title ?? topic);
   const chosenWords = conceptWords({ narration, topic, kitWords: (kit?.thumbnails ?? []).map((/** @type {any} */ t) => t.words), title });
   const own = narration ? filmThumbWords(narration, topic) : [];
   const concepts = ["stake", "mechanism", "story"];
   /** @type {any[]} */
-  const thumbnails = [];
+  const thumbnails = [...pop];
   /** @type {any[]} */
   const refused = [];
   /** @type {Set<string>} */
-  const used = new Set();
+  const used = new Set(pop.map((t) => String(t.credit.page || t.path)));
   /** @type {(Buffer | null)[]} */
-  const usedSigs = [];
+  const usedSigs = await Promise.all(pop.map((t) => signature(t.path, ffmpeg)));
   /** @type {Set<string>} */
-  const takenWords = new Set();
-  for (let k = 0; k < 3; k += 1) {
+  const takenWords = new Set(pop.map((t) => String(t.words)));
+  for (let k = pop.length; k < 3; k += 1) {
     const id = `TH-${String.fromCharCode(65 + k)}`;
     // Short neutral hooks last (a question claims nothing): long words cannot stand beside a subject at 15 % caps.
     const all = [...new Set([chosenWords[k], ...own, ...chosenWords, `${words1(topic)} ${HOOKS[k]}`, ...SHORT_HOOKS].filter(Boolean))];
@@ -318,13 +319,19 @@ export async function heroThumbnails(o) {
     log(`thumbnail ${id}: "${made.words}" on ${made.picture} (${made.heroFrom}), subject ${made.subjectPct}% of the frame, cap ${made.capHeightPct}%, ${made.sourcePx} source px, words ${made.side}, ring on ${made.failure || "the failure"}`);
   }
   if (!marked && archive.length) writeFileSync(join(o.out, "thumb-heroes-auto.json"), JSON.stringify({ topic, note: "no marked heroes: these archive pictures name the event in their own record", pictures: archive.slice(0, 8).map((p) => ({ title: p.title, page: p.page, license: p.license, creator: p.creator })), used: thumbnails.map((t) => t.picture) }, null, 1));
-  const set = checkThumbnailSet(thumbnails.map((t) => t.plan), THUMBNAIL_STYLE);
-  for (const t of thumbnails) copyFileSync(t.file, join(o.out, `thumb-${t.id.replace("TH-", "")}.jpg`));
-  const note = `${thumbnails.length} of 3 hero thumbnails passed every rule${set.ok ? "" : ` (${set.broken.map((b) => b.why).join("; ")})`}`;
   // The true pictures the hero rules measured (not the film's frames): when no hero passes, the fallback draws its words
   // on these instead of on a frame of a text card (16 Dec self-test: 4 archive pictures found, 3 plain frames shipped).
   const pictures = [...heroPics, ...archive].filter((p) => p.file && existsSync(p.file)).slice(0, 8).map((p) => ({ file: p.file, title: String(p.title ?? ""), page: String(p.page ?? ""), license: String(p.license ?? ""), creator: String(p.creator ?? "") }));
-  writeFileSync(join(o.out, "thumbnails.json"), JSON.stringify({ at: new Date().toISOString(), note, source: "hero", topic, set, thumbnails: thumbnails.map((t) => ({ ...t, file: basename(t.file) })), refused, pictures }, null, 1));
+  return finishHero({ out: o.out, topic, thumbnails, refused, pictures });
+}
+
+/** Write the set down: the files the studio serves and out/thumbnails.json. @param {{ out: string, topic: string, thumbnails: any[], refused: any[], pictures: any[] }} o */
+function finishHero(o) {
+  const { thumbnails, refused, pictures, topic } = o;
+  const set = checkThumbnailSet(thumbnails.map((t) => t.plan), THUMBNAIL_STYLE);
+  for (const t of thumbnails) copyFileSync(t.file, join(o.out, `thumb-${t.id.replace("TH-", "")}.jpg`));
+  const note = `${thumbnails.length} of 3 hero thumbnails passed every rule${set.ok ? "" : ` (${set.broken.map((b) => b.why).join("; ")})`}`;
+  writeFileSync(join(o.out, "thumbnails.json"), JSON.stringify({ at: new Date().toISOString(), note, source: "hero", topic, set, thumbnails: thumbnails.map(({ path: _path, ...t }) => ({ ...t, file: basename(t.file) })), refused, pictures }, null, 1));
   return { thumbnails, refused, note, set };
 }
 

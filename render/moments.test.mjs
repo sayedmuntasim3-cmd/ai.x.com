@@ -1,0 +1,88 @@
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import test from "node:test";
+import { fileURLToPath } from "node:url";
+import { findMoments, mediaRecords } from "./moments.mjs";
+import { popThumbnails, popWords, thumbRank } from "./thumb-pop.mjs";
+import { chooseBest } from "./thumb-guarantee.mjs";
+import { shotOnTopic, topicSeed } from "./voice-thumbnails.mjs";
+import { jpegSize } from "./asset-rank/size-probe.mjs";
+import { wearRecord } from "../engine/src/credit-chips.mjs";
+
+const SAID = "There was a problem with the rock, and the engineers knew about it. Geologists warned that the rock was fractured. The dam collapsed. It was a small mistake in the plans. 11 people died.";
+const have = (/** @type {string[]} */ a) => { try { execFileSync(a[0], a.slice(1), { stdio: "ignore" }); return true; } catch { return false; } };
+const FFMPEG = have(["ffmpeg", "-version"]), PIL = have(["python3", "-c", "import PIL, numpy"]);
+const paint = (/** @type {string} */ f, /** @type {string} */ src) => execFileSync("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", src, "-frames:v", "1", f]);
+
+test("our own words never vouch for a picture (the Hoover Dam thumbnail of 21 Dec)", () => {
+  const on = shotOnTopic(topicSeed("Teton Dam"));
+  assert.equal(on({ brief: "the Teton Dam fails", sourceTitle: "Hoover Dam Construction Equipment", sourcePageUrl: "https://commons.wikimedia.org/wiki/File:Hoover_Dam_Construction_Equipment.tif" }), false);
+  assert.equal(on({ brief: "water", sourceTitle: "Breach of Teton Dam", sourcePageUrl: "" }), true);
+});
+
+test("a shot that takes another picture takes its record and its credit", () => {
+  const v = wearRecord({ id: "S", sourceTitle: "Hoover Dam", credit: "Wikimedia Commons, CC BY", chip: "Wikimedia Commons, CC BY" }, { url: "https://archive.org/download/x/x.mp4", sourcePageUrl: "https://archive.org/details/x", title: "One Saturday Morning", licence: "CC0" });
+  assert.equal(v.sourceTitle, "One Saturday Morning");
+  assert.match(v.chip, /Internet Archive/);
+  assert.equal(wearRecord({ chip: "THE SPILLWAY", credit: "Pixabay" }, { url: "a", title: "b" }).chip, "THE SPILLWAY", "a lower-third stays");
+});
+
+test("words: the film's claims first; pictures: colour photographs before black and white and small old film", () => {
+  const w = popWords({ narration: SAID, topic: "Teton Dam", title: "How It Failed" });
+  assert.deepEqual(w.slice(0, 3).map((x) => x.words), ["THEY KNEW", "THEY WERE WARNED", "A SMALL MISTAKE"]);
+  const m = { title: "Breach", score: 1, match: 0.32, width: 1900, colour: 43, contrast: 43 };
+  assert.ok(thumbRank(m) > thumbRank({ ...m, colour: 4, contrast: 77 }));
+  assert.ok(thumbRank({ ...m, width: 350 }) > thumbRank({ ...m, width: 640, kind: "video" }));
+  assert.equal(thumbRank({ ...m, title: "Teton Dam 3D rendering" }), -1);
+});
+
+test("the best thumbnail is the best picture and claim of the event, before a hero nobody looked at", () => {
+  assert.equal(chooseBest([{ id: "TH-A", source: "hero", subjectPct: 90, capHeightPct: 18, words: "11 DEAD" }, { id: "TH-B", source: "hero", layout: "pop", quality: 1.9, words: "A TINY GAP" }, { id: "TH-C", source: "hero", layout: "pop", quality: 2.8, words: "THEY KNEW" }])?.id, "TH-C");
+});
+
+test("the run's own search answers are read whatever their shape", () => {
+  assert.equal(mediaRecords({ shots: [{ ranked: [{ pick: { mediaUrl: "https://a/1.jpg", title: "x" } }] }], bank: [{ url: "https://a/2.jpg", sourcePageUrl: "p" }] }).length, 2);
+});
+
+test("moments are kept, written down and never stop the film", { skip: !FFMPEG }, async () => {
+  const run = mkdtempSync(join(tmpdir(), "moments-"));
+  writeFileSync(join(run, "understanding.json"), JSON.stringify({ scenes: [{ narration: SAID }] }));
+  const pic = join(run, "p.jpg");
+  paint(pic, "testsrc2=s=1600x900");
+  const got = globalThis.fetch;
+  globalThis.fetch = /** @type {any} */ (async () => new Response(readFileSync(pic)));
+  try {
+    writeFileSync(join(run, "candidates-C1.json"), JSON.stringify([{ mediaUrl: "https://a/breach.jpg", kind: "image", title: "Breach of Teton Dam", width: 1600 }, { mediaUrl: "https://a/h.jpg", kind: "image", title: "Hoover Dam" }]));
+    const r = await findMoments({ run, topic: "Teton Dam", commons: false, look: async (q) => ({ seen: q.files.length, top: q.files.map((/** @type {string} */ file) => ({ file, score: 0.9, match: 0.31, rank: 0.76, focus: { x: 0.5, y: 0.5, rx: 0.3, ry: 0.3 }, heat: [[1]], colour: 40, contrast: 50, sharp: 9 })) }) });
+    assert.equal(r.seen, 1);
+    assert.equal(r.noun, "dam");
+    assert.ok(existsSync(join(run, r.moments[0].file)));
+    const bad = await findMoments({ run, topic: "Teton Dam", commons: false, look: async () => { throw new Error("no torch"); } });
+    assert.deepEqual(bad.moments, []);
+    assert.match(JSON.parse(readFileSync(join(run, "moments.json"), "utf8")).note, /no torch/);
+  } finally { globalThis.fetch = got; }
+});
+
+test("a drawn thumbnail is 1280x720, its words big and off the failure", { skip: !FFMPEG || !PIL }, async () => {
+  const run = mkdtempSync(join(tmpdir(), "pop-"));
+  mkdirSync(join(run, "moments"));
+  /** @type {string[]} */ const log = [];
+  const heat = Array.from({ length: 4 }, () => [0, 0, 0, 0, 0.6, 1, 1]);
+  const moments = ["#3a5a80", "#805a3a", "#4a803a"].map((c, i) => {
+    paint(join(run, `moments/m0${i}.jpg`), `color=${c}:s=1600x900,drawbox=x=1000:y=250:w=450:h=420:color=orange:t=fill,noise=alls=12`);
+    return { id: `m${i}`, kind: "image", file: `moments/m0${i}.jpg`, title: `Breach of Teton Dam ${i}`, page: `https://c/${i}`, width: 1600, score: 0.95, match: 0.31, colour: 40, contrast: 50, focus: { x: 0.8, y: 0.5, rx: 0.2, ry: 0.3 }, heat };
+  });
+  writeFileSync(join(run, "moments.json"), JSON.stringify({ moments }));
+  const r = await popThumbnails({ run, out: run, topic: "Teton Dam", narration: SAID, title: "How It Failed", model: null, log: (l) => log.push(l) });
+  assert.equal(r.length, 3, log.join("\n"));
+  assert.equal(new Set(r.map((t) => t.words)).size, 3);
+  for (const t of r) {
+    const s = jpegSize(readFileSync(t.file));
+    assert.deepEqual([s?.width, s?.height], [1280, 720]);
+    assert.ok(t.capHeightPct >= 15 && t.coversPct <= 30 && t.wordsProof);
+  }
+  assert.match(fileURLToPath(new URL("./thumb-pop.py", import.meta.url)), /thumb-pop/);
+});
