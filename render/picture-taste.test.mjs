@@ -337,3 +337,15 @@ test("W3 r2: three real full-frame dark archive photographs of the Teton film (r
     assert.ok(b.w * b.h >= 0.85, `frame ${t} s fills ${Math.round(b.w * b.h * 100)}%`);
   }
 });
+
+test("a held picture (contiguous: a card or beat that keeps the picture beside it) is that shot going on, not a repeat", () => {
+  const full = texture(20), other = texture(21);
+  const frames = [];
+  for (let i = 0; i < 24; i += 1) frames.push(i < 16 ? full : other);
+  const video = [
+    { id: "s1", type: "clip", still: true, start: 0, end: 2 }, { id: "s2", type: "clip", still: true, contiguous: true, start: 2, end: 4 },
+    { id: "s3", type: "clip", still: true, start: 4, end: 6 },
+  ];
+  const r = tasteOfFrames(video, frames.length, (i) => ({ gray: frames[i], w: W, h: H }), 4);
+  assert.deepEqual(r.repeats.map((x) => [x.a, x.b]), []);
+});

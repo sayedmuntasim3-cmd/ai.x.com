@@ -26,15 +26,19 @@ export const REPEAT_RULE = Object.freeze({ limit: 3, windowSeconds: 600, floorSe
 /**
  * F1: pictures shown again inside the floor (60 s by default), the number film-proof measures (`repeatsWithin60`).
  * A picture counts once per return: the third showing of one file inside the window is two returns.
- * @param {{ start?: number, url?: string | null }[]} video @param {number} [seconds]
+ * @param {{ start?: number, url?: string | null, contiguous?: boolean }[]} video @param {number} [seconds]
  */
 export function repeatsWithin(video, seconds = REPEAT_RULE.floorSeconds ?? 60) {
   /** @type {Map<string, number>} */
   const last = new Map();
   let again = 0;
   const shown = (video ?? []).filter((v) => v && v.url && Number.isFinite(Number(v.start)));
-  for (const v of [...shown].sort((a, b) => Number(a.start) - Number(b.start))) {
+  const timed = [...shown].sort((a, b) => Number(a.start) - Number(b.start));
+  for (const [i, v] of timed.entries()) {
     const at = Number(v.start);
+    // A held picture (a card or a beat that keeps the picture of the shot beside it, `contiguous`) is that shot going
+    // on, not a return: run 50845485678 counted 100 "returns" and held ~109 shots this way.
+    if (v.contiguous && [timed[i - 1], timed[i + 1]].some((n) => n && String(n.url) === String(v.url))) continue;
     const before = last.get(String(v.url));
     if (before !== undefined && at - before < seconds) again += 1;
     last.set(String(v.url), at);
