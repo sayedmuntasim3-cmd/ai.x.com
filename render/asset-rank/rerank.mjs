@@ -38,7 +38,8 @@ import { mainTerms } from "../../engine/src/archive-guard.mjs";
 import { groqLook, groqModel } from "../../worker/groq.mjs";
 import { VISION_MIN_SCORE, createVisionCache, scorePictures } from "../../engine/src/vision-picker.mjs";
 import { PICTURE_TYPES as PICTURE_SHOT_TYPES, chapterOfScene, filmEvidence, shotEvidence } from "../../engine/src/media-evidence.mjs";
-import { visionPoolFromEnv } from "../../worker/vision-pool.mjs";
+import { eyesPool } from "../eyes-pool.mjs";
+import { OWN_EYES, ownVisionUrl } from "./own-eyes.mjs";
 import { fillFromPool } from "../../engine/src/shot-fill.mjs";
 import { anchorQueries } from "../../engine/src/research-queries.mjs";
 import { topicGate } from "../../engine/src/topic-gate.mjs";
@@ -1600,7 +1601,7 @@ export async function rerankRun(o) {
         subjectOf: subjectOfShot, memory, topic: String(o.topic ?? beatsFile.topic ?? ""), trusted: (c) => bankTrusted(c, String(o.topic ?? beatsFile.topic ?? "")) || recordTrusted(c, String(o.topic ?? beatsFile.topic ?? "")), pool: Math.max(1, Number(env.ZUPONA_LOCAL_EYES_POOL) || 3), log,
         budgetSeconds: eyesSeconds,
         look: (items, seconds) => runLocalEyes(items, { python, env: { HF_HOME: env.HF_HOME }, model: env.ZUPONA_LOCAL_EYES_MODEL || undefined, batch: Number(env.ZUPONA_LOCAL_EYES_BATCH) || 4, timeoutSeconds: Math.min(eyesSeconds, seconds ?? eyesSeconds) }),
-        second: o.look ? /** @type {any} */ (o.look) : null, secondMax: Number(env.ZUPONA_REMOTE_SECOND_MAX) || 40,
+        second: /** @type {any} */ (o.eyes?.outsideLook ?? o.look) ?? null, secondMax: Number(env.ZUPONA_REMOTE_SECOND_MAX) || 40,
       });
       if (!localEyes.stats.checked) { log(`Local eyes gave no verdict; the remote pool reads the pictures instead.`); localEyes = null; }
       else log(`${eyesLine(localEyes.stats, { refused: memoryStats.refused })} (${Math.round((Date.now() - tEyes) / 1000)} s)`);
@@ -1612,7 +1613,7 @@ export async function rerankRun(o) {
     if (localEyes) {
       memory.updatedAt = new Date().toISOString();
       await writeFile(join(o.run, "picture-memory.json"), JSON.stringify(memory));
-      await writeFile(join(o.run, "eyes-verdicts.json"), JSON.stringify({ model: env.ZUPONA_LOCAL_EYES_MODEL || "HuggingFaceTB/SmolVLM-Instruct", stats: localEyes.stats, memory: memoryStats, verdicts: localEyes.verdicts }, null, 1));
+      await writeFile(join(o.run, "eyes-verdicts.json"), JSON.stringify({ model: env.ZUPONA_LOCAL_EYES_MODEL || (ownVisionUrl(env) ? OWN_EYES : "HuggingFaceTB/SmolVLM-Instruct"), stats: localEyes.stats, memory: memoryStats, verdicts: localEyes.verdicts }, null, 1));
     }
   }
   if (o.look && !localEyes) {
@@ -2230,7 +2231,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     : null;
   // The eyes are the whole free pool (Groq -> Gemini -> GitHub Models -> Workers AI -> OpenRouter ->
   // Mistral), not one model on one key: see worker/vision-pool.mjs. Vision is on unless ZUPONA_VISION=off.
-  const eyes = String(process.env.ZUPONA_VISION ?? "on").toLowerCase() !== "off" ? visionPoolFromEnv(process.env, { log: (line) => console.log(`- ${line}`) }) : null;
+  const eyes = String(process.env.ZUPONA_VISION ?? "on").toLowerCase() !== "off" ? eyesPool(process.env, { log: (line) => console.log(`- ${line}`) }) : null;
   if (eyes) console.log(`- Eyes: ${eyes.order.join(" -> ")}`);
   rerankRun({ run: a.run, chapter: typeof a.chapter === "string" ? a.chapter : undefined, python: typeof a.python === "string" ? a.python : undefined, sheet: a.sheet === true, shard: typeof a.shard === "string" ? a.shard : undefined, brain: groq ? groqModel({ apiKey: groq }) : null, look: eyes ? eyes.look : groq ? groqLook({ apiKey: groq }) : null, eyes, topic: typeof a.topic === "string" ? a.topic : undefined, illustrate, draw: drawFromEnv(process.env) }).catch((e) => {
     // The plan's own picks stay: the film is never stopped by the eyes.

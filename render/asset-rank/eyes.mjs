@@ -18,6 +18,7 @@ import { join } from "node:path";
 import { promisify } from "node:util";
 import { goodBonus, isKnownGood, remember } from "../picture-memory.mjs";
 import { namesLine } from "../../engine/src/picture-engine.mjs";
+import { ownVisionUrl, runOwnEyes } from "./own-eyes.mjs";
 
 const run = promisify(execFile);
 
@@ -90,14 +91,24 @@ export function decide(look, subject, record = null) {
 }
 
 /**
- * Run the local model on a list of pictures in one process (the model loads once).
+ * Run the local model on a list of pictures. When this job serves our own eyes (own-eyes.mjs, scripts/own-models.sh) they
+ * look: more often right than SmolVLM on the labelled pairs, and faster. Without them, or if they fail, SmolVLM looks in
+ * one process (the model loads once). A model named by hand (`o.model`) is always the one that runs.
  * @param {{ id: string, url: string, subject: string }[]} items
- * @param {{ python?: string, model?: string, batch?: number, size?: number, env?: Record<string, string | undefined>, timeoutSeconds?: number, runner?: typeof run }} [o]
+ * @param {{ python?: string, model?: string, batch?: number, size?: number, env?: Record<string, string | undefined>, timeoutSeconds?: number, runner?: typeof run, own?: typeof runOwnEyes, stats?: any, log?: (line: string) => void }} [o]
  * @returns {Promise<Map<string, { yn: string, kind: string, ok: boolean }>>}
  */
 export async function runLocalEyes(items, o = {}) {
   const out = new Map();
   if (!items.length) return out;
+  if (!o.model && ownVisionUrl({ ...process.env, ...(o.env ?? {}) })) {
+    const t = Date.now();
+    try { return await (o.own ?? runOwnEyes)(items, { env: { ...process.env, ...(o.env ?? {}) }, timeoutSeconds: o.timeoutSeconds, stats: o.stats }); }
+    catch (e) {
+      o.log?.(`Our own eyes stopped (${String(/** @type {any} */ (e)?.message ?? e).slice(0, 160)}); SmolVLM looks instead.`);
+      if (o.timeoutSeconds) o = { ...o, timeoutSeconds: Math.max(60, o.timeoutSeconds - Math.round((Date.now() - t) / 1000)) };
+    }
+  }
   const dir = await mkdtemp(join(tmpdir(), "local-eyes-"));
   try {
     const seconds = o.timeoutSeconds ?? 1500;

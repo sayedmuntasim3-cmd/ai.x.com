@@ -16,13 +16,31 @@ permissions:
   contents: read
 
 jobs:
-  probe:
+  bench:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 30
     steps:
-      - env:
-          GH_TOKEN: ${{ github.token }}
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+      - uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/zupona-own
+          key: own-models-${{ hashFiles('scripts/own-models.sh') }}
+      - name: Start our own eyes
+        run: time bash scripts/own-models.sh start
+      - name: The 50 labelled pairs, in the three questions the film asks
         run: |
-          gh api repos/ggml-org/llama.cpp/releases/latest --jq '.body[0:600], (.assets[] | "\(.name) \(.size) \(.digest)")'
-          gh api 'repos/ggml-org/llama.cpp/releases?per_page=8' --jq '.[] | "\(.tag_name) \(.created_at) \(.assets | length)", (.assets[] | select(.name | test("cpu|x64|x86_64")) | select(.name | test("win|cuda|mac"; "i") | not) | "   \(.name) \(.size) \(.digest)")'
-          grep -m1 'model name' /proc/cpuinfo; nproc; free -g | sed -n 2p
+          test -n "$ZUPONA_OWN_VISION_URL"
+          node local/own-eyes-bench.mjs
+          free -m | sed -n 2p
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: own-eyes-bench
+          path: |
+            run/own-eyes-bench.json
+            ~/.cache/zupona-own/server.log

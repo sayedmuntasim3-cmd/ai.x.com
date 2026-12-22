@@ -8,8 +8,12 @@
  * swallowed by a generic "the free vision model stopped answering (quota or an
  * error)". One free day, one retired id, and the film had no eyes at all.
  *
+ * The first eyes are our own (22 Dec 2026, docs/CAPACITY.md): a small open vision model served on the runner's CPU by
+ * scripts/own-models.sh, on when ZUPONA_OWN_VISION_URL names it. No key, no day, and every film has its own, so what a
+ * film sees no longer depends on how many films run. The free tiers below answer only when it does not.
+ *
  * The order (the mission's list, part 1):
- *   Groq vision -> Gemini -> GitHub Models vision -> Workers AI vision ->
+ *   own model -> Groq vision -> Gemini -> GitHub Models vision -> Workers AI vision ->
  *   OpenRouter free vision -> Mistral (pixtral)
  *
  * Every model id is read from the provider's own model list at run time
@@ -45,10 +49,13 @@ export function geminiRank(id) {
 const WORKERS_AI_KNOWN_VISION = Object.freeze(["@cf/meta/llama-3.2-11b-vision-instruct", "@cf/llava-hf/llava-1.5-7b-hf"]);
 
 /** The chain, in the mission's order. */
-export const VISION_ORDER = Object.freeze(["groq", "gemini", "github", "workers-ai", "openrouter", "mistral"]);
+export const VISION_ORDER = Object.freeze(["own", "groq", "gemini", "github", "workers-ai", "openrouter", "mistral"]);
 
 /** Most model ids one provider may be asked to prove, so a bad list never becomes a long run. */
 export const VISION_MODELS_PER_PROVIDER = 3;
+
+/** The longest one look may take on our own CPU model (measured 1-4 s a picture; a stuck server must not hold a film). */
+const OWN_LOOK_MS = 120_000;
 
 /** How long a discovered model list is reused (the list changes far slower than a film runs). */
 const LIST_TTL_MS = 6 * 60 * 60 * 1000;
@@ -172,6 +179,15 @@ function openAiText(data) {
 function providerSpecs() {
   return [
     {
+      id: "own",
+      label: "Our own eyes",
+      keyEnv: "ZUPONA_OWN_VISION_URL",
+      noFilter: true,
+      style: "openai",
+      chatUrl: "",
+      async list() { return ["own"]; },
+    },
+    {
       id: "groq",
       label: "Groq",
       keyEnv: "GROQ_API_KEY",
@@ -253,6 +269,9 @@ function providerSpecs() {
     {
       id: "openrouter",
       label: "OpenRouter",
+      // Its list says which models take a picture, so the name filter is not asked: it refused every free one
+      // ("nvidia/nemotron-3.5-super-vl:free", run 50848013391) and OpenRouter never looked at a picture.
+      noFilter: true,
       keyEnv: "OPENROUTER_API_KEY",
       style: "openai",
       chatUrl: "https://openrouter.ai/api/v1/chat/completions",
@@ -283,7 +302,7 @@ function providerSpecs() {
 }
 
 /** Ask one provider one picture question. */
-async function askOnce(spec, { key, model, question, images, fetcher, env, sleep }) {
+async function askOnce(spec, { key, model, question, images, fetcher, env, sleep, ownPicture }) {
   // A batch over the provider's own limit goes to the next provider without a wasted call; one-picture looks still come here.
   if (spec.maxImages && images.length > spec.maxImages) throw Object.assign(new Error(`${spec.label} looks at ${spec.maxImages} pictures a request at most`), { status: 501, single: true });
   if (spec.style === "gemini") {
@@ -330,6 +349,18 @@ async function askOnce(spec, { key, model, question, images, fetcher, env, sleep
     return String(data?.response ?? data?.result?.response ?? (data && !Array.isArray(data) && data.text) ?? (typeof reply === "string" ? reply : JSON.stringify(reply)));
   }
 
+  // Our own server has no key: what this provider keeps in its key variable is the server's address. It reads small JPEGs
+  // (the caller makes them: render/eyes-pool.mjs), and the picture goes first so a second question on it is nearly free.
+  if (spec.id === "own") {
+    const pictures = await Promise.all(images.map((url) => (ownPicture ? ownPicture(url) : url)));
+    const body = openAiBody(model, question, pictures);
+    body.messages[0].content.push(/** @type {any} */ (body.messages[0].content.shift()));
+    const res = await fetcher(`${key.replace(/\/+$/, "")}/chat/completions`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(OWN_LOOK_MS) });
+    const text = await res.text().catch(() => "");
+    if (!res.ok) throw Object.assign(new Error(`${res.status} ${text.slice(0, 180)}`), { status: res.status });
+    return parseChatReply(text, spec.label);
+  }
+
   // Send the bytes as data: URLs (a stock site may refuse a provider's fetch); fall back to the URL itself.
   const inline = await Promise.all(images.map(async (url) => {
     const b = await imageBase64(fetcher, url).catch(() => null);
@@ -371,7 +402,7 @@ export function parseChatReply(text, label = "the provider") {
  * Build the free vision chain from the environment.
  *
  * @param {Record<string, any>} [env] the Worker's env or `process.env`
- * @param {{ fetch?: typeof fetch, sleep?: (ms: number) => Promise<void>, order?: string[], maxModels?: number, log?: (line: string) => void, now?: () => number }} [o]
+ * @param {{ fetch?: typeof fetch, sleep?: (ms: number) => Promise<void>, order?: string[], maxModels?: number, log?: (line: string) => void, now?: () => number, ownPicture?: (url: string) => Promise<string> }} [o]
  */
 export function visionPoolFromEnv(env = {}, o = {}) {
   const fetcher = /** @type {typeof fetch} */ (o.fetch ?? fetch);
@@ -429,14 +460,15 @@ export function visionPoolFromEnv(env = {}, o = {}) {
 
   /**
    * Ask the chain one question about one or more pictures, in order, until one answers.
-   * @param {string} question @param {string[]} images
+   * @param {string} question @param {string[]} images @param {string} [without] a provider not to ask this time
    */
-  async function ask(question, images) {
+  async function ask(question, images, without = "") {
     const usable = images.filter(Boolean);
     if (!usable.length) throw Object.assign(new Error("no picture to look at"), { status: 400 });
     const tried = [];
     const candidates = [...specs].sort((a, b) => (a.id === lastGood ? -1 : b.id === lastGood ? 1 : order.indexOf(a.id) - order.indexOf(b.id)));
     for (const spec of candidates) {
+      if (spec.id === without) continue;
       if (spent.has(spec.id)) { tried.push(`${spec.label}: out for this run`); continue; }
       const key = keyOf(spec);
       if (!key) { tried.push(`${spec.label}: no ${spec.keyEnv || "binding"}`); continue; }
@@ -446,7 +478,7 @@ export function visionPoolFromEnv(env = {}, o = {}) {
         const st = state.find((s) => s.id === spec.id);
         if (st) { st.attempts += 1; st.model = model; }
         try {
-          const text = await askOnce(spec, { key, model, question, images: usable, fetcher, env, sleep });
+          const text = await askOnce(spec, { key, model, question, images: usable, fetcher, env, sleep, ownPicture: o.ownPicture });
           lastGood = spec.id;
           return text;
         } catch (error) {
@@ -485,6 +517,8 @@ export function visionPoolFromEnv(env = {}, o = {}) {
     order: specs.map((s) => s.id),
     /** One picture, one question: fits scorePictures' per-picture look path. @param {string} question @param {string} imageUrl */
     async look(question, imageUrl) { return ask(question, [imageUrl]); },
+    /** A second opinion on what our own eyes already said: everybody but them. @param {string} question @param {string} imageUrl */
+    async outsideLook(question, imageUrl) { return ask(question, [imageUrl], "own"); },
     /** Several pictures in one request: fits scorePictures' batched model path. @param {string} prompt @param {string[]} images */
     async model(prompt, images) { return ask(prompt, Array.isArray(images) ? images : [images]); },
     /** Every real error this run, in order, with the provider's own words. */
