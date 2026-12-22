@@ -4,7 +4,7 @@ name: Colorize plan check
 # much of the film's picture time changes, how long it takes, and before/after pictures. Changes no film.
 on:
   push:
-    branches: [claude/colorize]
+    branches: [claude/colorize-video]
     paths:
       - "render/colorize/plan-check-run.txt"
 
@@ -44,7 +44,11 @@ jobs:
         run: |
           python3 -m pip install -q --break-system-packages torch==2.9.1 torchvision==0.24.1 --index-url https://download.pytorch.org/whl/cpu
           python3 -m pip install -q --break-system-packages opencv-python-headless numpy huggingface-hub
+      - name: How much of the moving footage is black and white
+        continue-on-error: true
+        run: python3 render/colorize/clip-grey.py "$TIMELINE"
       - name: Colour the plan
+        if: false
         run: node render/colorize/plan-check.mjs "$TIMELINE" out
       - name: Before and after, side by side
         run: |
