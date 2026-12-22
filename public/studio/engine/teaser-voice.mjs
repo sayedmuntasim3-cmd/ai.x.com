@@ -27,8 +27,11 @@ export const TEASER = Object.freeze({
 });
 
 const DRAMA = /\b(collaps\w*|fell|fall\w*|crash\w*|explo\w*|burn\w*|fire|flood\w*|sank|sink\w*|snapp\w*|broke|broken|tore|trapped|buried|rubble|debris|screams?|panic|rescue\w*|died|dead|killed|deaths?|victims?|failed|failure|disaster|never|nobody|hundred|million)\b/i;
-/** The failure happening, told as it happens (past, or the storyteller's present), never the noun ("within days of the collapse") and never a supposing. */
-const EVENT = /\b(collapsed|sagged|gave way|broke (?:apart|away|open|loose|in (?:two|half))|(?:was|were) (?:torn|ripped|swept|blown)|tore|ripped|snapped|burst|ruptured|exploded|blew (?:out|up|apart)|buckled|toppled|crashed|capsized|sank|plunged|dropped (?:into|onto|toward)|fell(?! (?:to|by|behind|under|short|within))|came down|washed away|swept (?:away|through|over|down)|slammed|roared|split (?:open|apart|in)|let go|poured (?:through|out|over|down)|gives way|breaks (?:apart|away|open|loose)|bursts|snaps|explodes|sweeps (?:away|through|over|down)|crashes|(?:falls|drops|plunges) (?:into|onto|toward)|tears (?:apart|open|loose|through)|slams|rips)\b/gi;
+/**
+ * The failure happening (winning edge 5, WINNING-EDGES.md: the niche's five best hooks open on the climax), told as it happens (past, or the
+ * storyteller's present), never the noun ("within days of the collapse") and never a supposing.
+ */
+const EVENT = /\b(collapsed|sagged|gave way|crumbled|breached|wall of water|broke (?:through|apart|away|open|loose|in (?:two|half))|(?:was|were) (?:torn|ripped|swept|blown)|tore|ripped|snapped|burst|ruptured|exploded|blew (?:out|up|apart)|buckled|toppled|crashed|capsized|sank|plunged|dropped (?:into|onto|toward)|fell(?! (?:to|by|behind|under|short|within))|came down|washed away|swept (?:away|through|over|down)|slammed|roared|split (?:open|apart|in)|let go|poured (?:through|out|over|down)|gives way|breaks (?:apart|away|open|loose)|bursts|snaps|explodes|sweeps (?:away|through|over|down)|crashes|(?:falls|drops|plunges) (?:into|onto|toward)|tears (?:apart|open|loose|through)|slams|rips)\b/gi;
 /** What fails or strikes. */
 const THING = /\b(dam|crest|wall|embankment|bridge|span|deck|towers?|walkways?|roof|floors?|building|columns?|slab|garage|tank|chain|eyebar|link|cable|hanger|rig|platform|drill|ship|hull|vessel|tunnel|crane|levee|gate|spillway|pipe|plant|reactor|train|track|station|steel|concrete|mast|section|side|water|wave|flood|mud|oil|gas|molasses|fire|cars?|trucks?|houses?|town)\b/i;
 /** The clock running: "at 11:55 in the morning", "two minutes later", "within seconds". */

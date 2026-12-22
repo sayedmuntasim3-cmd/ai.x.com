@@ -7,7 +7,8 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 - **The opening line.** Three of the four films opened on "In December of 1971, a construction contract worth about $39 million was awarded." and only one on
   "At 11:55 the crest of the dam sagged, and collapsed into the hole." The cold-open picker counted a number and the word "million" higher than the collapse.
   Fix (engine/src/teaser-voice.mjs `pickTeaser`): the failure told as it happens wins; paperwork, money, supposing and other people's disasters lose. On the
-  20 voice scripts in docs/voices, 16 now open on the failure or its first seconds (before: 1 or 2). The two Orovilles (nothing collapsed), Johnstown v2 and one
+  20 voice scripts in docs/voices, 16 now open on the failure or its first seconds (before: 1 or 2; with main's
+  648b77ce, which fixed Teton the same day: 2. Its words are merged into the one rule here). The two Orovilles (nothing collapsed), Johnstown v2 and one
   St. Francis do not.
   Note: `hook` in film-score gave the contract opening 8.8 and the collapse opening 8.4, so that number does not see this. Judge the opening by reading it.
 - **Frozen cards.** The "1973" date plate stood still 3.6 s in every film, and paper stand-in cards did in film 545. Cards that are one still drawing now push in
