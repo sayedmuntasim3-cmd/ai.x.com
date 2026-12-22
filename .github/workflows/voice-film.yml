@@ -437,6 +437,14 @@ jobs:
           # The pages join the own-media placement, so every render part draws them. Never stops the film.
           mkdir -p run/own
           node render/proof-pages.mjs --run run --pictures run/own ${TOPIC:+--topic "$TOPIC"} 2>&1 | tee -a voice-film.log || true
+      - name: Viewers on screen (a real YouTube comment over the lines about how people saw it; name and picture hidden)
+        timeout-minutes: 10
+        if: inputs.kind == 'narration'
+        continue-on-error: true
+        env:
+          TOPIC: ${{ inputs.topic }}
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+        run: node render/comment-cards.mjs --run run --pictures run/own ${TOPIC:+--topic "$TOPIC"} 2>&1 | tee -a voice-film.log
       - name: Quran pictures (adab guard; no living beings, no AI pictures)
         timeout-minutes: 30
         if: inputs.kind == 'quran'
