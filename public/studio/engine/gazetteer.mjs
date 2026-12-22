@@ -43,15 +43,19 @@ export const SPOT_WORDS = /\b(Dam|Reservoir|Lake|Falls|Bridge|Tunnel|Tower|Build
 /**
  * The coordinate Wikipedia gives a page whose title is exactly the name said (a redirect counts when it lands on a page that
  * keeps the said name, e.g. "Teton Dam" -> "Teton Dam"). No coordinate, no point. Coordinates are facts; the source is named.
- * @param {string} name @param {{ fetch?: typeof fetch }} [o]
+ * @param {string} name @param {{ fetch?: typeof fetch, retryMs?: number, onMiss?: (why: string) => void }} [o]
  * @returns {Promise<{ label: string, lat: number, lon: number, source: string, name: string, population: number, feature: string, admin1: string } | null>}
  */
 export async function wikiSpot(name, o = {}) {
   const f = o.fetch ?? fetch;
   const said = String(name ?? "").trim();
   if (!said) return null;
-  const res = await f(`${WIKI_COORDS}?${new URLSearchParams({ action: "query", prop: "coordinates", titles: said, redirects: "1", format: "json", formatversion: "2" })}`, { headers: { "user-agent": "ZuponaStudio/1.0 (documentary research)" } });
-  if (!res.ok) return null;
+  const url = `${WIKI_COORDS}?${new URLSearchParams({ action: "query", prop: "coordinates", titles: said, redirects: "1", format: "json", formatversion: "2" })}`;
+  const ask = () => f(url, { headers: { "user-agent": "ZuponaStudio/1.0 (documentary research; https://github.com/sayedmuntasim3-cmd/ai.x.com)" } });
+  let res = await ask();
+  // Wikipedia slows a burst of asks (429): one wait and one more ask, then no point.
+  if (res.status === 429 || res.status >= 500) { await new Promise((r) => setTimeout(r, o.retryMs ?? 1500)); res = await ask(); }
+  if (!res.ok) { o.onMiss?.(`HTTP ${res.status}`); return null; }
   /** @type {any} */
   const j = await res.json();
   const page = (j?.query?.pages ?? []).find((/** @type {any} */ pg) => Array.isArray(pg?.coordinates) && pg.coordinates.length);
@@ -124,7 +128,7 @@ export const STORY_KM = 400;
  * "Sugar City", both under 1,000 people) and a same-named town there beats a bigger one elsewhere (Salem, Idaho, not Salem,
  * Oregon). A structure ("Teton Dam", "Jackson Lake") gets Wikipedia's coordinate when it lies within STORY_KM of the region.
  * With no region, only a big place counts, as before.
- * @param {string[]} names @param {{ fetch?: typeof fetch, cache?: Map<string, any>, max?: number, topic?: string[] }} [o]
+ * @param {string[]} names @param {{ fetch?: typeof fetch, cache?: Map<string, any>, max?: number, topic?: string[], log?: (line: string) => void }} [o]
  * @returns {Promise<{ name: string, label: string, lat: number, lon: number, source: string, context?: string }[]>}
  */
 export async function mapPointsFor(names, o = {}) {
@@ -146,7 +150,7 @@ export async function mapPointsFor(names, o = {}) {
     const k = `wiki:${name}`;
     let spot = cache.get(k);
     if (spot === undefined) {
-      try { spot = SPOT_WORDS.test(name) ? await wikiSpot(name, { fetch: o.fetch }) : null; } catch { spot = null; }
+      try { spot = SPOT_WORDS.test(name) ? await wikiSpot(name, { fetch: o.fetch, onMiss: (why) => o.log?.(`maps: no Wikipedia spot for ${name} (${why})`) }) : null; } catch (e) { o.log?.(`maps: no Wikipedia spot for ${name} (${String(/** @type {any} */ (e)?.message ?? e).slice(0, 80)})`); spot = null; }
       cache.set(k, spot);
     }
     return spot;

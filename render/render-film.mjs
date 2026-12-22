@@ -2120,7 +2120,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       // A voice film's typed topic reaches the plan through the topic lock (its entities and placeText), not film.json.
       const topicText = [filmInfo.topic, filmInfo.film?.topic, ...(Array.isArray(lock0?.entities) ? lock0.entities : []), lock0?.placeText, process.env.TOPIC].filter(Boolean).map(String).join(". ");
       const topicPlaces = [...(lock0?.place ?? []), ...placeCandidates(topicText).filter((n) => SPOT_WORDS.test(n))];
-      placePoints = await mapPointsFor(placeCandidates(said, lock0?.place ?? []).slice(0, 24), { max: 10, topic: topicPlaces });
+      placePoints = await mapPointsFor(placeCandidates(said, lock0?.place ?? []).slice(0, 24), { max: 10, topic: topicPlaces, log: (l) => console.log(l) });
       if (placePoints.length) console.log(`maps: ${placePoints.length} named place(s) on the map (${placePoints.map((p) => p.label).join(", ")})`);
     } catch (e) { console.log(`maps: the place lookup failed (${String(/** @type {any} */ (e)?.message ?? e).slice(0, 120)})`); }
   }

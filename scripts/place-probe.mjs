@@ -17,5 +17,5 @@ for (const n of [...topicPlaces, ...names]) {
   console.log(`  ${n}: ${hits.length} hit(s), ${same.length} same-named: ${same.slice(0, 4).map((h) => `${h.name}/${h.admin1 ?? "-"}/${h.country_code ?? h.country ?? "-"}/${h.feature_code ?? "-"}/pop ${h.population ?? 0}`).join("; ") || hits.slice(0, 3).map((h) => `[${h.name}/${h.admin1}/${h.feature_code}]`).join("; ")}`);
   if (SPOT_WORDS.test(n)) { try { console.log(`    wiki: ${JSON.stringify(await wikiSpot(n))}`); } catch (e) { console.log(`    wiki failed ${e?.message}`); } }
 }
-const pts = await mapPointsFor(names, { max: 10, topic: topicPlaces });
+const pts = await mapPointsFor(names, { max: 10, topic: topicPlaces, log: (l) => console.log(l) });
 console.log(`mapPointsFor -> ${pts.length}: ${pts.map((p) => `${p.name} (${p.lat}, ${p.lon}${p.context ? `, ${p.context}` : ""}; ${p.source})`).join(" | ")}`);
