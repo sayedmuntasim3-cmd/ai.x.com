@@ -1,3 +1,4 @@
+import { relation } from "./relations.mjs";
 // Run once on the complete voice timeline, before it is split for rendering.
 // All times are seconds on the original track. No external calls or project IDs.
 import { directScenes } from "./voice-scenes.mjs";
@@ -37,8 +38,8 @@ function candidate(v,captions) {
   // Do not lose a preceding denial when a word-level caption straddles a cut.
   const context=captions.filter(c=>c.start<v.start && c.end>v.start-.8).map(c=>c.text).join(" ").split(/[.!?]/).pop();
   if (negative.test(context+" "+text)) return null;
-  if (/\b(court|lawsuit|settlement agreement|heard|testimony|allegations?)\b/i.test(text)) return null;
-  const composed=composeMechanism(text);
+  if (/\b(courts\b.*settlement|court|lawsuit|settlement agreement|heard|testimony|allegations?)\b/i.test(text)) return null;
+  const composed=relation(text) || composeMechanism(text);
   if (composed) {
     const word=words.find(w=>String(w.text).toLowerCase().replace(/[^a-z]/g,"")===composed.verb);
     if (word) composed.data.actionAt=word.start-v.start;

@@ -1,7 +1,7 @@
 // Match complete spoken sentences across caption boundaries, then bind the
 // action to its own word. No match on a title, a topic keyword or a question.
 import { layerEvents,layers } from "./layers.mjs";
-export const stage = 2;
+export const stage = 3;
 const events = [
   ...layerEvents,
   ["dam", /\b(?:dam|embankment|crest of the dam)\b.{0,35}?\b(gave way|breached|broke apart|sagged|collapsed|failed)\b/, "Dam breach", "Breach opens"],
