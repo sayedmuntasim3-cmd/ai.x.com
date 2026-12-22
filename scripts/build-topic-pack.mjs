@@ -187,8 +187,7 @@ async function main() {
       let mechPreset = null;
       try {
         const mk = await import("../render/graphics/motion-kit.mjs");
-        const text = (shot?.beats || []).map((b) => b.text + " " + b.show).join(" ");
-        mechPreset = mk.mechanismPresetFor ? mk.mechanismPresetFor(text) : null;
+        mechPreset = mk.scriptPreset(shot);
       } catch (e) { console.warn("motion-kit import failed", e.message); }
       // 3d preset
       let threeDPreset = null;
@@ -273,8 +272,7 @@ async function main() {
   let mechPreset = null;
   try {
     const mk = await import("../render/graphics/motion-kit.mjs");
-    const text = (shot?.beats || []).map((b) => b.text + " " + b.show).join(" ");
-    mechPreset = mk.mechanismPresetFor ? mk.mechanismPresetFor(text) : null;
+    mechPreset = mk.scriptPreset(shot);
   } catch (e) {}
   let threeDPreset = null;
   try {

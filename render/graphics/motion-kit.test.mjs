@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { MOTION_TEMPLATES, MECH_PRESETS, normMechanism, mechanismPresetFor, presetSpec, cap4, lines4, PARTS, isoProject, isoSlab, beatTime, labelWidth, mechanismLabels } from "./motion-kit.mjs";
-import { graphicFor } from "./from-shot.mjs";
+import { graphicFor, fillGraphicFor } from "./from-shot.mjs";
 import { loadPlaywright } from "./render-graphic.mjs";
 import { transitionFor } from "../../engine/src/timeline.mjs";
 import { houseLook } from "../look.mjs";
@@ -205,7 +205,7 @@ test("beatTime: a freeze beat holds the failing frame, labels it, then resumes",
 });
 
 test("the 25 mechanism presets: one for every mechanism of the eleven films, all drawable", () => {
-  assert.equal(Object.keys(MECH_PRESETS).length, 32, "the eleven films' 25 curated drawings and 7 for megaprojects");
+  assert.equal(Object.keys(MECH_PRESETS).length, 34, "includes pier scour and shield tunnelling");
   const routes = {
     "hanger rod": "hanger-rod-single",
     "two rod sets": "hanger-rod-double",
@@ -247,11 +247,11 @@ test("every shot script's mechanism beat names a curated preset", () => {
   }
 });
 
-test("proof reel: all 32 drawings, about 90 s of them, sourced by the film's own preset", () => {
+test("proof reel: all 34 drawings, about 95 s of them, sourced by the film's own preset", () => {
   const scenes = presetScenes();
-  assert.equal(scenes.length, 32);
-  assert.equal(Math.round(reelSeconds(scenes)), 90, "32 x 3 s minus the 31 xfade overlaps");
-  assert.deepEqual(new Set(scenes.map((s) => s.id)).size, 32);
+  assert.equal(scenes.length, 34);
+  assert.equal(Math.round(reelSeconds(scenes)), 95, "34 x 3 s minus the 33 xfade overlaps");
+  assert.deepEqual(new Set(scenes.map((s) => s.id)).size, 34);
   for (const s of scenes) assert.ok(s.template === "mechanism" && typeof s.data === "function");
 });
 
@@ -363,4 +363,36 @@ test("megaproject drawings: a tower film's own line picks how it is built; never
   assert.equal(mechanismPresetFor("Wind pushed the tower sideways."), null, "an unknown topic draws no megaproject");
   assert.equal(mechanismPresetFor("Water pressure built up under the dam foundation.", { topic: "St. Francis Dam" }), "uplift", "a dam film's foundation stays the dam's");
   assert.equal(mechanismPresetFor("Imagine looking down at Jeddah and the Red Sea.", T), null, "a line that explains nothing gets no drawing");
+});
+
+test("voice fill selects supported cutaways only in their own subject", () => {
+  const bridge = "The river scoured the bed around the bridge pier.";
+  const tunnel = "A conveyor carried spoil back from the TBM cutterhead.";
+  assert.equal(fillGraphicFor(bridge, "Rail bridge").preset, "pier-scour");
+  assert.equal(fillGraphicFor(tunnel, "Crossrail tunnel").preset, "shield-tbm");
+  assert.equal(fillGraphicFor(bridge, "Concrete dam"), null);
+  assert.equal(fillGraphicFor(tunnel, "Rail bridge"), null);
+  assert.equal(fillGraphicFor("The water never overtopped the dam.", "Oroville Dam"), null);
+  assert.equal(fillGraphicFor("No internal erosion was observed.", "Teton Dam"), null);
+  assert.doesNotMatch(JSON.stringify(presetSpec("overtopping")), /South Fork|relief pipes/i);
+});
+
+test("cutaways seek identically after rewind and animate independently of captions", {skip: !loadPlaywright()}, async () => {
+  const browser = await loadPlaywright().chromium.launch();
+  try {
+    for (const key of ["overtopping", "piping-tunnel", "shield-tbm", "pier-scour"]) {
+      const page = await browser.newPage();
+      await page.setContent(MOTION_TEMPLATES.mechanism.html(presetSpec(key), F));
+      const frame = time => page.evaluate(t => {
+        window.__seek(t);
+        return document.querySelector(".section").innerHTML;
+      }, time);
+      const start = await frame(.5), end = await frame(5.8);
+      assert.ok(start.length > 500);
+      assert.notEqual(start, end);
+      assert.doesNotMatch(end, /NaN|Infinity|undefined/);
+      assert.equal(await frame(.5), start);
+      await page.close();
+    }
+  } finally { await browser.close(); }
 });
