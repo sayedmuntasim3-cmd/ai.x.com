@@ -52,6 +52,7 @@ import { measureClarity } from "./sound-clarity.mjs";
 import { SOUND_STORY, actGainExpression, voiceRideExpression, compensateActs, fillActBeds, filmActs, impactMoment, soundGate, soundLine, soundScore, soundStory, sfxViolations } from "../engine/src/sound-score.mjs";
 import { fileURLToPath } from "node:url";
 import { lookFor } from "../engine/src/formats.mjs";
+import { calmHook } from "../engine/src/hook-pace.mjs";
 import { coverVoice } from "../engine/src/voice-cover.mjs";
 import { mapPointsFor, placeCandidates } from "../engine/src/gazetteer.mjs";
 import { pickFilmStyle } from "../engine/src/film-style.mjs";
@@ -893,6 +894,14 @@ export async function guardTimeline(t, o) {
   { const cw = capCardWords(t.video); if (cw.shortened.length) log(`Card laws: ${cw.shortened.length} card(s) over 7 words cut to their strongest run (${cw.shortened.slice(0, 3).map((x) => x.id).join(", ")}).`); /** @type {any} */ (sum).cardsCapped = cw.shortened.length;
     const br = breakCardRuns(t.video); if (br.held.length) log(`Card laws: ${br.held.length} card(s) in a run now hold the picture beside them (${br.held.slice(0, 4).map((h) => `${h.id}<-${h.from}`).join(", ")}).`); /** @type {any} */ (sum).cardRunsBroken = br.held.length;
     const hp2 = holdPlainCards(t.video); if (hp2.held.length) log(`Card laws: ${hp2.held.length} sentence(s) alone on black now hold the picture beside them (${hp2.held.slice(0, 4).map((h) => `${h.id}<-${h.from}`).join(", ")}).`); /** @type {any} */ (sum).plainHeld = hp2.held.length; }
+  // The opening keeps the winners' pace: at most 8 cuts in the first 30 s, after every pass that may have added one (engine/src/hook-pace.mjs).
+  { const hook = calmHook(t.video, { fps: t.fps });
+    if (hook.given.length) {
+      t.video.splice(0, t.video.length, ...hook.video);
+      t.sfx = (t.sfx ?? []).filter((/** @type {any} */ e) => !(String(e.token).startsWith("AUTO-") && e.kind !== "bed" && hook.given.some((g) => Math.abs(Number(e.start) - g.at) <= 0.1)));
+      log(`Opening pace: ${hook.before} -> ${hook.after} cuts in the first 30 s (${hook.given.map((g) => `${g.id} held by ${g.to}`).join(", ")}).`);
+    }
+    /** @type {any} */ (sum).hookCuts = hook.after; }
   // W3 round 2: the last word on pacing. Every pass above may have joined or re-timed a still (run 50332059096: a still held 7.47 s against the 6 s law);
   // a still over the split limit is cut into beats of the same picture once more. Idempotent: nothing at or under 6 s is touched.
   { const last = beatSplit(t.video, { fps: t.fps, captions: t.captions }); if (last.split.length) { t.video.splice(0, t.video.length, ...last.video); log(`Beats (final pass): ${last.split.length} still(s) over ${SPLIT_OVER} s cut into parts (${last.split.slice(0, 3).map((x) => `${x.id}x${x.parts}`).join(", ")}).`); /** @type {any} */ (sum).beatsFinal = last.split.length; } }

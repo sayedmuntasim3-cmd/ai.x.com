@@ -44,6 +44,9 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
   slowly (`CARD_DRIFT` in render/render-film.mjs; motion-kit graphics are not touched). The real card of film 572 drawn before and after: 3.6 s frozen -> none.
 - **The plate's words.** It read "THOUGHT. THEN IN THE ROCK SHOWED / 1973"; now "THE ROCK SHOWED ITS HAND / 1973" (render/graphics/date-label.mjs).
 - **The end.** The last picture fades out over about a second (`closeSoftly`); three of the four films stopped dead on a bright picture.
+- **The opening's pace.** 9 to 11 cuts in the first 30 s against the winners' 3-8. `calmHook` (engine/src/hook-pace.mjs) gives a surplus plain shot to the
+  picture before it, never a number, a graphic or a chapter, never past 6 s: 11 / 9 / 10 / 9 -> 9 / 8 / 9 / 9 on the four real plans. Where it stays at 9, only
+  a picture held past 6 s or a lost fact would bring it down.
 - Found, not changed: 8 of the 22 `critic.flicker` hits are the light-leak transition and 8 are document cards arriving, both designed; `finish.no-breath` lists
   clips the renderer already moves. Both belong to the critic's own rules, so they are left for a decision, not quietly loosened here.
 
