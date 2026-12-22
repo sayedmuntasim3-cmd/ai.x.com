@@ -27,3 +27,9 @@ test("fillFromPool: the same photo under another id counts as used (its perceptu
   assert.equal(fillFromPool({ sentence: "The dam breached.", start: 400 }, [pool[0]], { usedAt: new Map(), usedHashes, windowSeconds: 600 }), null);
   assert.equal(hammingHex("ab", "abc"), Infinity);
 });
+
+test("fillFromPool: usesOf counts a picture's uses under another id", () => {
+  const pool = [{ id: "bank-copy", title: "Teton dam breach" }, { id: "other", title: "Teton dam breach crowd" }];
+  const usesOf = (/** @type {any} */ c) => (c.id === "bank-copy" ? [100] : []);
+  assert.equal(fillFromPool({ sentence: "The dam breached.", start: 300 }, pool, { usedAt: new Map(), usesOf, windowSeconds: 600 })?.id, "other");
+});

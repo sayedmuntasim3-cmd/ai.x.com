@@ -52,6 +52,7 @@ import { canonicalQuery, laneSearch } from "./search-lanes.mjs";
 import { harvestLine, startHarvest } from "../../engine/src/archive-harvest.mjs";
 import { ENOUGH_CANDIDATES, SEARCH_TIMEOUT_MS, SEARCH_WORKERS, picturesPaceLine, runSearchBudget } from "../search-budget.mjs";
 import { ILLUSTRATION_CAP, ILLUSTRATION_LABEL, drawingQuestion, scenePrompt, sceneIllustrator, workerIllustrator } from "../../engine/src/illustration.mjs";
+import { samePictureRecord } from "../../engine/src/picture-identity.mjs";
 
 const run = promisify(execFile);
 
@@ -928,7 +929,7 @@ export function sameMosaic(a, b) {
  * @returns {({ c: C, total: number, phash?: string, sequence?: { colour: number, scale: number, era: number, total: number, colourDistance: number | null, at: string } } | null)[]}
  */
 export function chooseSequence(shots, windowSeconds = Infinity) {
-  /** @type {{ id: string, at: number, phash?: string, title?: string }[]} */
+  /** @type {{ id: string, at: number, phash?: string, title?: string, c?: any }[]} */
   const used = [];
   /** @type {{ col?: number[] | null, scale?: string } | null} */
   let prev = null;
@@ -940,14 +941,14 @@ export function chooseSequence(shots, windowSeconds = Infinity) {
     let best = -Infinity;
     let note = { colour: 0, scale: 0, era: 0 };
     for (const x of s.ranked) {
-      if (near.some((u) => u.id === x.c.id || (u.phash && x.phash && hamming(u.phash, x.phash) <= Math.max(DUPLICATE_BITS, NEAR_COPY_BITS)) || sameMosaic(u.title, /** @type {any} */ (x.c).title))) continue;
+      if (near.some((u) => u.id === x.c.id || (u.phash && x.phash && hamming(u.phash, x.phash) <= Math.max(DUPLICATE_BITS, NEAR_COPY_BITS)) || sameMosaic(u.title, /** @type {any} */ (x.c).title) || samePictureRecord(u.c, x.c))) continue;
       const extra = sequenceBonus(prev, x, Boolean(s.historic));
       const total = x.total + extra.colour + extra.scale + extra.era;
       if (total > best) { best = total; pick = x; note = extra; }
     }
     if (pick) {
       const previous = prev;
-      used.push({ id: pick.c.id, at: s.start, phash: pick.phash, title: /** @type {any} */ (pick.c).title });
+      used.push({ id: pick.c.id, at: s.start, phash: pick.phash, title: /** @type {any} */ (pick.c).title, c: pick.c });
       const chosen = pick;
       prev = chosen;
       return { ...chosen, sequence: { ...note, total: r3(best), colourDistance: previous ? r3(colourDistance(previous.col, chosen.col)) : null, at: chosen.scale ?? "" } };
@@ -1911,6 +1912,16 @@ export async function rerankRun(o) {
   const heldAt = new Map();
   const noteUse = (/** @type {string} */ id, /** @type {number} */ at) => heldAt.set(id, [...(heldAt.get(id) ?? []), at]);
   for (const x of strong) noteUse(String(x.s.pick?.id), x.s.start);
+  // One picture under two ids (a bank copy of a Commons photo, engine/src/picture-identity.mjs): its uses count for both.
+  /** @type {Map<string, any>} */
+  const recordOf = new Map(strong.map((x) => [String(x.s.pick?.id), x.s.pick]));
+  const usesOf = (/** @type {any} */ c) => {
+    const id = String(c?.id ?? "");
+    const out = [...(heldAt.get(id) ?? [])];
+    for (const [other, rec] of recordOf) if (other !== id && samePictureRecord(rec, c)) out.push(...(heldAt.get(other) ?? []));
+    return out;
+  };
+  const twinUsed = (/** @type {any} */ c) => [...recordOf].some(([other, rec]) => other !== String(c?.id ?? "") && samePictureRecord(rec, c));
   const beforeMedia = await readJsonOr(join(o.run, "media-C1.before.json"), null);
   const beforePickOf = new Map((beforeMedia?.shots ?? []).map((/** @type {any} */ s) => [`${s.scene}-${s.shot}`, s.pick]));
   const usedIds = new Set(strong.map((x) => String(x.s.pick?.id)));
@@ -1926,7 +1937,7 @@ export async function rerankRun(o) {
     }
     // (b): best unused topic-bank or report picture of that scene.
     const candList = candidatesOf.get(s) ?? [];
-    const bankUnused = candList.find((/** @type {any} */ c) => (c.source === "topic-bank" || bankTrusted(c, filmTopic)) && !usedIds.has(String(c.id)));
+    const bankUnused = candList.find((/** @type {any} */ c) => (c.source === "topic-bank" || bankTrusted(c, filmTopic)) && !usedIds.has(String(c.id)) && !twinUsed(c));
     if (bankUnused) {
       const bPick = bankUnused.licence ? { ...bankUnused, kind: bankUnused.mediaType } : toPick(bankUnused);
       delete bPick.rights; delete bPick.mediaType; delete bPick.layer;
@@ -1935,6 +1946,7 @@ export async function rerankRun(o) {
       chosen[i] = { c: bankUnused, total: 0, score: {}, phash: null, col: null, scale: null, sequence: null };
       usedIds.add(String(bankUnused.id));
       noteUse(String(bankUnused.id), s.start);
+      recordOf.set(String(bankUnused.id), bankUnused);
       log(`Held-ladder (b): ${s.id} uses an unused topic-bank picture ${bankUnused.id}.`);
       continue;
     }
@@ -1951,7 +1963,7 @@ export async function rerankRun(o) {
       filmPool.push({ id, c: x.c, title: x.c.title, caption: x.c.caption, mediaType: x.c.mediaType, trusted: bankTrusted(x.c, filmTopic) || recordTrusted(x.c, filmTopic), total: x.total, phash: x.phash ?? null });
     }
     const usedHashes = plan.flatMap((q, j) => { const x = /** @type {any} */ (chosen[j]); return x?.c?.id && x.phash ? [{ id: String(x.c.id), phash: String(x.phash), at: Number(q.s.start) }] : []; });
-    const poolHit = fillFromPool({ sentence: `${s.sentence ?? ""} ${s.heard ?? ""}`, queries: s.queries ?? [], start: s.start }, filmPool, { usedAt: heldAt, windowSeconds: REPEAT_RULE.windowSeconds, limit: REPEAT_RULE.limit, usedHashes, sameBits: DUPLICATE_BITS });
+    const poolHit = fillFromPool({ sentence: `${s.sentence ?? ""} ${s.heard ?? ""}`, queries: s.queries ?? [], start: s.start }, filmPool, { usedAt: heldAt, windowSeconds: REPEAT_RULE.windowSeconds, limit: REPEAT_RULE.limit, usedHashes, sameBits: DUPLICATE_BITS, usesOf: (/** @type {any} */ p) => usesOf(p.c) });
     if (poolHit) {
       const hit = filmPool.find((f) => f.id === poolHit.id);
       const pc = /** @type {any} */ (hit?.c);
@@ -1962,13 +1974,14 @@ export async function rerankRun(o) {
       chosen[i] = { c: pc, total: 0, score: {}, phash: hit?.phash ?? null, col: null, scale: null, sequence: null };
       usedIds.add(poolHit.id);
       noteUse(poolHit.id, s.start);
+      recordOf.set(poolHit.id, pc);
       log(`Held-ladder (b2): ${s.id} takes the on-topic picture ${poolHit.id} the film found elsewhere.`);
       continue;
     }
     // (b3) its own best picture again (an earlier "second choice"), never back inside the repeat window, at most
     // REPEAT_RULE.limit uses: a repeat, but of a picture that fits this line, before any older or held pick.
     const again = [...plan[i].ranked].sort((a, b) => b.total - a.total).find((x) => {
-      const uses = heldAt.get(String(x.c.id)) ?? [];
+      const uses = usesOf(x.c);
       return uses.length < REPEAT_RULE.limit && !uses.some((t) => Math.abs(t - s.start) < REPEAT_RULE.windowSeconds);
     });
     if (again) {
@@ -1979,6 +1992,7 @@ export async function rerankRun(o) {
       s.status = "found"; s.review = "second-choice"; s.held = false;
       chosen[i] = again;
       noteUse(String(ac.id), s.start);
+      recordOf.set(String(ac.id), ac);
       log(`Held-ladder (b3): ${s.id} takes its own best picture ${ac.id} again (outside the repeat window).`);
       continue;
     }
