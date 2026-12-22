@@ -1,9 +1,11 @@
+import { machineEvents } from "./machines.mjs";
 // Match complete spoken sentences across caption boundaries, then bind the
 // action to its own word. No match on a title, a topic keyword or a question.
 import { layerEvents,layers } from "./layers.mjs";
-export const stage = 3;
+export const stage = 4;
 const events = [
   ...layerEvents,
+  ...machineEvents,
   ["dam", /\b(?:dam|embankment|crest of the dam)\b.{0,35}?\b(gave way|breached|broke apart|sagged|collapsed|failed)\b/, "Dam breach", "Breach opens"],
   ["surge", /\b(flow) through the breach\b/, "Breach outflow", "Water surges"],
   ["surge", /\b(?:flood|wave|surge|torrent|wall of water)\b.{0,24}?\b(struck|swept|carried off|hit|rushed|surged|slammed)\b/, "Flood front", "Water surges"],

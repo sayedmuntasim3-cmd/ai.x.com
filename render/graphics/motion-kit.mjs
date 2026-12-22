@@ -12,6 +12,7 @@
 //   datachart  bars that grow with counting numbers, or a line that draws left to right with its points
 //   callout    one key number counting up with its words rising in, never more than 4 words a line
 // Palette: navy ground, paper ink, cyan (fluid, data), orange (the one accent), red (failure only).
+import { machine, machineKinds } from "./machines.mjs";
 import { reconstruction, breach } from "./reconstruction.mjs";
 import { sectionFrame } from "./sections.mjs";
 import { deflateSync } from "node:zlib";
@@ -477,7 +478,7 @@ export const MECHANISM = {
       return kitPage({frame:f,alpha,data:d,body,ground:"night",css:`${CHROME_CSS}
         .phase{position:absolute;bottom:8%;left:7%;font:800 3.5em var(--display);color:#f4ecdb;text-shadow:0 2px 6px #07121f}`,
         seek:`${KICK_JS}
-          (${reconstruction.toString()})($('canvas'),D.simulation,t,T,D.eventAt,${breach.toString()});
+          (${machineKinds.includes(d.simulation)?machine.toString():reconstruction.toString()})($('canvas'),D.simulation,t,T,D.eventAt,${breach.toString()});
           $('.phase').style.opacity=String(seg(t,D.eventAt,D.eventAt+.16));`});
     }
     const m = normMechanism(d);
