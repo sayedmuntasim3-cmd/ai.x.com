@@ -25,7 +25,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          RUN=$(tr -dc 0-9 < render/colorize/plan-check-run.txt)
+          RUN=$(head -1 render/colorize/plan-check-run.txt | tr -dc 0-9)
           [[ "$RUN" =~ ^[0-9]+$ ]] || exit 1
           for name in $(gh api "repos/${{ github.repository }}/actions/runs/$RUN/artifacts?per_page=100" -q '.artifacts[]|select(.name|test("-plan$|^film-"))|.name'); do
             gh run download "$RUN" -R "${{ github.repository }}" -n "$name" -D "art/$name" || true
@@ -42,7 +42,7 @@ jobs:
           key: colourise-ddcolor-modelscope-060f674-v1
       - name: The colour model (CPU torch)
         run: |
-          python3 -m pip install -q --break-system-packages torch==2.9.1 --index-url https://download.pytorch.org/whl/cpu
+          python3 -m pip install -q --break-system-packages torch==2.9.1 torchvision==0.24.1 --index-url https://download.pytorch.org/whl/cpu
           python3 -m pip install -q --break-system-packages opencv-python-headless numpy huggingface-hub
       - name: Colour the plan
         run: node render/colorize/plan-check.mjs "$TIMELINE" out
