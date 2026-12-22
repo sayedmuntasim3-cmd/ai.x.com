@@ -136,7 +136,7 @@ export function run(bin, args) {
  * @returns {Promise<{ integratedLufs: number | null, truePeakDbtp: number | null, loudnessRangeLu: number | null, black: { start: number, end: number, duration: number }[], freezes: { start: number, end: number }[], empty: { start: number, end: number, seconds: number, brightness: number, entropy: number }[] }>}
  */
 export async function measureMaster(file, ffmpeg = "ffmpeg") {
-  const [sound, picture] = await Promise.all([measureLoudness(file, ffmpeg), measureMasterPicture(file, ffmpeg)]);
+  const [sound, picture] = await Promise.all([wholeFilmLoudness(file, ffmpeg), measureMasterPicture(file, ffmpeg)]);
   return { ...sound, ...picture };
 }
 
@@ -148,7 +148,7 @@ export async function measureMaster(file, ffmpeg = "ffmpeg") {
  * @param {string} file @param {string} [ffmpeg]
  * @returns {Promise<{ integratedLufs: number | null, truePeakDbtp: number | null, loudnessRangeLu: number | null }>}
  */
-export async function measureLoudness(file, ffmpeg = "ffmpeg") {
+export async function wholeFilmLoudness(file, ffmpeg = "ffmpeg") {
   const err = await runStderr(ffmpeg, ["-nostats", "-hide_banner", "-i", file, "-vn", "-sn", "-af", "ebur128=peak=true:framelog=quiet", "-f", "null", "-"]);
   const last = (/** @type {RegExp} */ re) => { const v = Number([...err.matchAll(re)].pop()?.[1]); return Number.isFinite(v) ? v : null; };
   return { integratedLufs: last(/^\s+I:\s+(-?[\d.]+) LUFS/gm), truePeakDbtp: last(/^\s+Peak:\s+(-?[\d.]+) dBFS/gm), loudnessRangeLu: last(/^\s+LRA:\s+(-?[\d.]+) LU/gm) };
