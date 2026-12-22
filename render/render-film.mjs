@@ -16,6 +16,7 @@
  */
 import { cropStill } from "./crop-still.mjs";
 import { MAP_FLY, mapSvg, routeSvgs } from "./maps.mjs";
+import { SPACE_ZOOM, spaceZoom } from "./space-zoom.mjs";
 import { synthSounds } from "./sfx-synth.mjs";
 import { fillGraphicFor, graphicFor, graphicWords, isKitShot } from "./graphics/from-shot.mjs";
 import { threeDClipForShot } from "./three-d/spec.mjs";
@@ -53,7 +54,7 @@ import { SOUND_STORY, actGainExpression, voiceRideExpression, compensateActs, fi
 import { fileURLToPath } from "node:url";
 import { lookFor } from "../engine/src/formats.mjs";
 import { coverVoice } from "../engine/src/voice-cover.mjs";
-import { mapPointsFor, placeCandidates } from "../engine/src/gazetteer.mjs";
+import { SPOT_WORDS, mapPointsFor, placeCandidates } from "../engine/src/gazetteer.mjs";
 import { pickFilmStyle } from "../engine/src/film-style.mjs";
 import { breakLongPatterns } from "../engine/src/film-motion.mjs";
 import { breathWindows, buildTimeline, enforceEffectRules, fillSoundGaps, MAX_VOICE_TEMPO, toSrt, toVtt } from "../engine/src/timeline.mjs";
@@ -1228,6 +1229,8 @@ export async function renderFilm(o) {
     const H = t.height;
     const W = t.width; // the date plate (dateStamp) uses it; only some inner blocks declared their own
     let mapped = false;
+    /** @type {string} */
+    let spaceClip = "";
     if (type === "card" && v.map?.to) {
       try {
         // A route: the line draws itself from the first place to the second, then the second name appears.
@@ -1258,6 +1261,18 @@ export async function renderFilm(o) {
       } catch (error) {
         warnings.push(`${v.id}: the route map could not be drawn (${error instanceof Error ? error.message : error}); a text card stands in.`);
       }
+    } else if (type === "card" && v.map && process.env.ZUPONA_SPACE_ZOOM !== "off" && (await spaceZoom({ lat: Number(v.map.lat), lon: Number(v.map.lon), frames: v.frames, fps: t.fps, width: t.width, height: t.height, dir: join(dirs.cards, "space"), ffmpeg }).then((f) => { spaceClip = f; return true; }, (error) => { warnings.push(`${v.id}: the zoom from space could not be made (${error instanceof Error ? error.message.slice(0, 120) : error}); the drawn map stands in.`); return false; }))) {
+      // From space to the place (render/space-zoom.mjs): real satellite pictures, level by level, then its name.
+      input = ["-i", spaceClip];
+      chain.push("setsar=1");
+      // The exact spot: a target square lands on the point as the zoom reaches it, then the name (and its region) under it.
+      const land = ((v.frames / t.fps) * (1 - SPACE_ZOOM.hold)).toFixed(2);
+      const box = Math.round(H * 0.07), thick = Math.max(2, Math.round(H * 0.004));
+      chain.push(`drawbox=x=(iw-${box})/2:y=(ih-${box})/2:w=${box}:h=${box}:color=0xF2A93B@0.95:t=${thick}:enable='gte(t,${land})'`);
+      const name = [v.map.label, v.map.context].filter(Boolean).join(" · ").toUpperCase();
+      if (name && font) chain.push(`drawtext=expansion=none:textfile='${escPath(writeText(name, "map-label"))}':fontfile='${escPath(font)}':fontcolor=white:fontsize=${Math.round(H * 0.052)}:borderw=3:bordercolor=black@0.6:x=(w-text_w)/2:y=h*0.78:alpha='min(1,max(0,(t-${land})/0.4))'`);
+      if (mono) chain.push(`drawtext=expansion=none:textfile='${escPath(writeText(SPACE_ZOOM.credit, "map-credit"))}':fontfile='${escPath(mono)}':fontcolor=white@0.75:fontsize=${Math.max(10, Math.round(H * 0.018))}:x=w-text_w-${Math.round(t.width * 0.02)}:y=h-text_h-${Math.round(H * 0.02)}`);
+      mapped = true;
     } else if (type === "card" && v.map) {
       try {
         // An animated map (B2 §3): the country lit, a pin at the centre, then an eased fly from the region
@@ -2188,7 +2203,11 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   if (!canonical && oneTrack && !Array.isArray(lock0?.mapPoints) && process.env.ZUPONA_PLACE_MAPS !== "off") {
     try {
       const said = chapters.flatMap((c) => parseSceneLines(c.markdown).map((sc) => sc.narration)).join(" ");
-      placePoints = await mapPointsFor(placeCandidates(said, lock0?.place ?? []).slice(0, 16), { max: 8 });
+      // The film's own subject ("Teton Dam") anchors the story's region, so its small towns and the structure itself get maps.
+      // A voice film's typed topic reaches the plan through the topic lock (its entities and placeText), not film.json.
+      const topicText = [filmInfo.topic, filmInfo.film?.topic, ...(Array.isArray(lock0?.entities) ? lock0.entities : []), lock0?.placeText, process.env.TOPIC].filter(Boolean).map(String).join(". ");
+      const topicPlaces = [...(lock0?.place ?? []), ...placeCandidates(topicText).filter((n) => SPOT_WORDS.test(n))];
+      placePoints = await mapPointsFor(placeCandidates(said, lock0?.place ?? []).slice(0, 24), { max: 10, topic: topicPlaces, log: (l) => console.log(l) });
       if (placePoints.length) console.log(`maps: ${placePoints.length} named place(s) on the map (${placePoints.map((p) => p.label).join(", ")})`);
     } catch (e) { console.log(`maps: the place lookup failed (${String(/** @type {any} */ (e)?.message ?? e).slice(0, 120)})`); }
   }
