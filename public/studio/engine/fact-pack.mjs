@@ -28,7 +28,7 @@ const STOP = new Set("a an the and or but of to in on at by for from with as tha
 
 /** Words that mean the same thing to a fact ("tall", "height", "high"): the attribute a measure belongs to. */
 export const CONCEPTS = Object.freeze(/** @type {[string, RegExp][]} */ ([
-  ["dead", /\b(?:dead|deaths?|died|die|killed|kill|lives|fatalit\w+|perish\w+|drown\w*|victims?|death toll|bodies|lost their lives|claimed)\b/i],
+  ["dead", /\b(?:dead|deaths?|died|die|kill|kills|killed|killing|lives|fatalit\w+|perish\w+|drown\w*|victims?|death toll|bodies|lost their lives|claimed)\b/i],
   ["injured", /\b(?:injur\w+|hurt|wounded|hospitali[sz]ed)\b/i],
   ["missing", /\bmissing|unaccounted\b/i],
   ["evacuated", /\b(?:evacuat\w+|homeless|displaced)\b/i],
@@ -85,6 +85,8 @@ export function conceptOf(text, m) {
   if (m.noun) { const own = CONCEPTS.find(([id, rx]) => want.includes(id) && rx.test(m.noun)); if (own) return own[0]; }
   // A bare number ("(Paper #6)", a footnote) counts nothing.
   if (m.dim === "count" && !m.noun) return "";
+  // "Of the 86 workers on the bridge that day, 75 were killed": 86 is who was there, not who died.
+  if (m.dim === "count" && /\b(?:of|among) (?:the |its |all |some |about )*$/i.test(text.slice(0, m.index)) && /^[^.;]{0,60},\s*(?:\w+[ -]){0,6}(?:were|was|died|people|had)\b/i.test(text.slice(m.end))) return "";
   let best = "", far = Infinity;
   for (const [id, rx] of CONCEPTS) {
     if (!want.includes(id)) continue;
@@ -129,6 +131,8 @@ export function cleanSentence(s) {
   return /^["“(]?[A-Z]/.test(s) && /[.!?]["”)]*(?:\d{1,3})?$/.test(s) && bad / toks.length < 0.04 && caps / toks.length < 0.2 && toks.length >= 8;
 }
 
+const CONTACT = /[\w.-]+@[\w-]+\.\w{2,}|\[(?:at|dot)\]|(?:\(\d{3}\)\s?|\b\d{3}[-.])\d{3}[-. ]\d{4}\b/i;
+
 /** @typedef {{ url: string, title?: string, text: string, tier?: number }} Page */
 /** @typedef {{ id: string, text: string, src: string, tier: number, words: string[], measures: (import("./fact-measures.mjs").Measure & { concept: string })[], relevance: number }} Evidence */
 
@@ -154,7 +158,8 @@ export function packEvidence(pages, subject) {
     const pageOwn = key.length ? (text.toLowerCase().split(key[0]).length - 1) / Math.max(1, text.length / 4000) : 1;
     let prev = "";
     for (const s of factSentences(text)) {
-      if (!readableSentence(s)) { prev = ""; continue; }
+      // A press officer's number or address is on the page for reporters, not for a pack kept in a public repository.
+      if (!readableSentence(s) || CONTACT.test(s)) { prev = ""; continue; }
       const k = s.toLowerCase().replace(/[^a-z0-9]+/g, "");
       if (seen.has(k)) continue;
       seen.add(k);

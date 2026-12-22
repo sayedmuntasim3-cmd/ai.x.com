@@ -9,6 +9,7 @@
  * One slow or refusing source never stops the desk: what could not be opened is written in `trace`.
  * --save keeps the pack in engine/data/fact-packs/, so the next film on this topic needs no network for its facts.
  */
+import { seedTopicFor } from "../engine/src/fact-lookup.mjs";
 import { spawn } from "node:child_process";
 import { mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -79,13 +80,7 @@ export async function factSeed(topic) {
   return seedTopicFor(topic, list);
 }
 
-/** The entry whose subject or alias the topic names. @template {{ subject: string, aliases?: string[] }} T @param {string} topic @param {T[]} list @returns {T | null} */
-export function seedTopicFor(topic, list) {
-  const t = ` ${String(topic ?? "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim()} `;
-  if (t.trim().length < 4) return null;
-  const hits = list.map((x) => ({ x, name: [x.subject, ...(x.aliases ?? [])].map((n) => n.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim()).filter((n) => t.includes(` ${n} `)).sort((a, b) => b.length - a.length)[0] ?? "" })).filter((h) => h.name);
-  return hits.sort((a, b) => b.name.length - a.name.length)[0]?.x ?? null;
-}
+export { seedTopicFor };
 
 /** A pack kept with the code, for a topic already researched. @param {string} topic */
 export async function savedFactPack(topic) {

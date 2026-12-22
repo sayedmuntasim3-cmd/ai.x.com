@@ -67,6 +67,7 @@ import { superviseFilm } from "../engine/src/supervise.mjs";
 import { windowNeeds } from "../engine/src/bossism.mjs";
 import { renderNeed } from "../engine/src/device-profile.mjs";
 import { msg } from "../engine/src/messages.mjs";
+import { DOCTOR_SYSTEM } from "../engine/src/script-doctor.mjs";
 import { coachWithBrain } from "../engine/src/script-coach.mjs";
 import { handleJobs, studioQueue, summary } from "./jobs-api.mjs";
 import { anthropicBatchModel, permanentError, savingModel } from "./anthropic.mjs";
@@ -509,6 +510,16 @@ export default {
         if (!env.STUDIO_TOKEN) return json({ error: "Set the STUDIO_TOKEN secret first." }, 503);
         if (!sameToken((request.headers.get("authorization") ?? "").replace(/^Bearer\\s+/i, ""), env.STUDIO_TOKEN)) return json({ error: "Wrong studio token." }, 401);
         const body = /** @type {any} */ (await request.json().catch(() => ({})));
+        // The story doctor (engine/src/script-doctor.mjs) runs in the studio page, guards included; only the brain's key is here.
+        if (typeof body?.doctor === "string") {
+          const brain = brainFromEnv(env);
+          if (!brain.ok) return json({ error: "No free brain is connected.", detail: brain.error }, 503);
+          if (!body.doctor.trim() || body.doctor.length > 24000) return json({ error: "Give one part of the script." }, 400);
+          try {
+            const res = await brain.model.call({ stage: "DOCTOR", system: [{ text: DOCTOR_SYSTEM, cache: true }], messages: [{ role: "user", content: [{ text: body.doctor }] }], maxTokens: 2600, effort: "low" });
+            return json({ text: String(res?.text ?? "") });
+          } catch (e) { return json({ error: String(/** @type {any} */ (e)?.message ?? e).slice(0, 200) }, 502); }
+        }
         const text = String(body?.text ?? "").slice(0, 120000);
         if (!text.trim()) return json({ error: "Give the draft." }, 400);
         const brain = brainFromEnv(env);

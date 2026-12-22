@@ -44,6 +44,9 @@ function readPack(pack) {
   return { rows, idf, topic, eventDate };
 }
 
+/** The whole structure, not a wave, a wall of water or a part of it. */
+const THING = /\b(?:dam|bridge|tower|building|tank|barrier)\b(?! (?:above|below|downstream))/i;
+
 /** The day it happened: the full date most sources give beside the failure. @param {any} pack */
 export function eventDateOf(pack) {
   /** @type {Map<string, number>} */
@@ -146,13 +149,17 @@ export function factCheck(o) {
       let main = null;
       // The same attribute told more closely with another value: the matching number is a coincidence, not a proof.
       const closer = !isEvent && best ? other.find((x) => sameKind(cm, x.em) && x.score > best.score + 0.08) : null;
-      if (best && best.score >= need && !closer) { verdict = "confirmed"; main = best; }
+      // The very month and year, in a sentence about the same thing: a looser date in another sentence takes nothing from it.
+      const dated = m.dim === "date" && !!m.year && !!best && best.score >= CHECK.specific;
+      if (best && best.score >= need && (!closer || dated)) { verdict = "confirmed"; main = best; }
       else if (best && best.score >= CHECK.seen) { verdict = "unsure"; main = best; }
       const rival = other.find((x) => x.score >= CHECK.conflict && sameKind(cm, x.em) && sameThing(claim, x) && !(cm.dim === "count" && partOf(x.row.text)) && (!best || x.score > best.score + 0.12));
-      if (verdict !== "confirmed" && rival) {
+      if (verdict !== "confirmed" && rival && !(m.dim === "date" && best && best.score >= CHECK.seen)) {
         const backing = other.filter((x) => x.score >= CHECK.conflict - 0.1 && sameKind(cm, x.em) && sameValue(rival.em, x.em));
         const sites = new Set(backing.map((x) => x.row.source?.site)).size;
         verdict = rival.score >= CHECK.sure && (sites >= 2 || (rival.row.source?.tier === 1 && backing.length >= 2)) ? "wrong" : "doubtful";
+        // A height is counted from the river bed, the canyon floor or the foundation: two figures are a question, not a mistake.
+        if (cm.concept === "height" && verdict === "wrong") verdict = "doubtful";
         main = rival;
         // A toll one source gives and another does not is the sources' own disagreement, not the script's slip.
         if (best && best.score >= CHECK.seen && ["dead", "injured"].includes(cm.concept)) { verdict = "disputed"; main = best; other.sort((a, b) => Number(b === rival) - Number(a === rival)); }
@@ -160,11 +167,19 @@ export function factCheck(o) {
       else if (verdict === "confirmed" && ["dead", "injured", "height"].includes(cm.concept)) {
         // Two sites must give the other value, each in a sentence that names the subject: another disaster's toll in the
         // same report is not a disagreement.
-        const rivals = other.filter((x) => x.score >= CHECK.seen && x.em.concept === cm.concept && sameKind(cm, x.em) && !partOf(x.row.text) && !partOf(l.sentence) && [...ix.topic].some((w) => x.row.words.includes(w)) && (cm.concept !== "height" || sameThing(claim, x)));
+        const rivals = other.filter((x) => x.score >= CHECK.seen && x.em.concept === cm.concept && sameKind(cm, x.em) && !partOf(x.row.text) && !partOf(l.sentence) && !/[.)\]"”]$/.test(x.row.text.slice(0, x.em.index)) && [...ix.topic].some((w) => x.row.words.includes(w)) && (cm.concept !== "height" || sameThing(claim, x)));
         const alt = rivals.find((x) => new Set(rivals.filter((y) => sameValue(x.em, y.em)).map((y) => y.row.source?.site)).size >= 2);
         // "Over 2,200" and "2,209" are one toll, rounded.
         const rounded = alt && Math.abs(alt.em.base - cm.base) / Math.max(1, cm.base) < 0.01 && /00$/.test(String(Math.round(Math.min(alt.em.base, cm.base) === alt.em.base ? alt.em.value : cm.value)));
         if (alt && !rounded && x3(cm, alt.em)) verdict = "disputed";
+      }
+      // The structure's own height, in a sentence too short to be matched by its words ("The dam was 162 metres high"): two
+      // sites that give one other height, and none that gives this one, are worth his eyes.
+      if (["unsourced", "unsure"].includes(verdict) && cm.concept === "height" && THING.test(l.sentence) && [...ix.topic].some((w) => own.includes(w) || factWords(l.sentence).includes(w)) && !equal.some((x) => x.em.concept === "height")) {
+        const tall = ix.rows.flatMap((/** @type {any} */ row) => row.measures.filter((/** @type {any} */ em) => em.dim === "length" && THING.test(row.text)).map((/** @type {any} */ em) => ({ row, em, score: 0.5 })));
+        const heights = tall.filter((/** @type {any} */ x) => x.em.concept === "height" && sameKind(cm, x.em) && !tall.some((/** @type {any} */ y) => sameValue(cm, y.em)));
+        const agreed = heights.find((/** @type {any} */ x) => new Set(tall.filter((/** @type {any} */ y) => sameValue(x.em, y.em) || sameValue(y.em, x.em)).map((/** @type {any} */ y) => y.row.source?.site)).size >= 2);
+        if (agreed) { verdict = "doubtful"; main = agreed; }
       }
       const show = (/** @type {any} */ x) => ({ found: sayMeasure(x.em), quote: x.row.text, url: x.row.source?.url ?? "" });
       findings.push({

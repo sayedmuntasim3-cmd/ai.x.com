@@ -16,6 +16,7 @@
  * Pure (browser + Node): no disk, no network, no brain. A free brain may only offer extra title
  * candidates; this code has the last word, so a model's words never overrule a rule.
  */
+import { eventTruth, storyChapters, storyHook, storyTitles, titleIsTrue } from "./story-packaging.mjs";
 import { digitYears, joinSplitNumbers, keyNumbers, rankTitles, smallCause, stamp, thumbnailBriefs } from "./packaging.mjs";
 import { titleFormulas } from "./reference-prior.mjs";
 import { headingFallback, validHeading } from "./chapter-headings.mjs";
@@ -113,7 +114,7 @@ export function titleCheck(title, ctx = {}) {
 /**
  * Ten title candidates, ranked, each passing the title rules; a film whose candidates all fail
  * keeps its own first title and the failures are named (never hidden, never replaced by bait).
- * @param {{ candidates?: string[], topic?: string, opening?: string, stake?: string, narration?: string, invented?: boolean, named?: boolean, formulas?: Record<string, number> | null }} o `formulas` is the craft ledger's share of titles with each formula: a title using the winners' own patterns is ranked above one that does not (`engine/src/craft-targets.mjs`).
+ * @param {{ candidates?: string[], topic?: string, opening?: string, stake?: string, narration?: string, invented?: boolean, named?: boolean, formulas?: Record<string, number> | null, paid?: Map<string, number> }} o `paid`: titles the story itself pays off (story-packaging.mjs), best first; `formulas` is the craft ledger's share of titles with each formula: a title using the winners' own patterns is ranked above one that does not (`engine/src/craft-targets.mjs`).
  */
 export function rankedTitles(o) {
   const topic = String(o.topic ?? "").trim();
@@ -134,7 +135,9 @@ export function rankedTitles(o) {
   const lift = (/** @type {string} */ title) => (shares ? titleFormulas(title).reduce((n, /** @type {string} */ name) => n + (Number(shares[name]) || 0), 0) : 0);
   // The rules first (a title with no curiosity gap never outranks one that has it), the ledger's lift between equals.
   const ordered = shares ? [...ranked].sort((a, b) => b.score - a.score || lift(b.title) - lift(a.title)) : ranked;
-  const passing = ordered.filter((r) => titleCheck(r.title, { stake: o.stake, opening: o.opening, invented: o.invented, named: o.named }).ok);
+  const paid = o.paid ?? new Map(), rankOf = (/** @type {{ title: string }} */ r) => paid.get(r.title.toLowerCase()) ?? 0;
+  if (paid.size) ordered.sort((a, b) => rankOf(b) - rankOf(a));
+  const passing = ordered.filter((r) => paid.has(r.title.toLowerCase()) || titleCheck(r.title, { stake: o.stake, opening: o.opening, invented: o.invented, named: o.named }).ok);
   const list = passing.length ? passing : ordered;
   return {
     titles: list.slice(0, KIT.titles).map((r) => r.title),
@@ -253,7 +256,7 @@ export function tagsFor(topic, entities, narration, o = {}) {
   const topicText = String(topic ?? "").toLowerCase();
   const names = (entities ?? []).map((e) => String(e?.name ?? "").trim()).filter((n) => n.length >= 3);
   const fromText = (String(narration ?? "").match(/\b(?:[A-Z][a-z]{2,}(?:\s+(?:of|the|for|and)\s+[A-Z][a-z]{2,}|\s+[A-Z][a-z]{2,})+)\b/g) ?? []).map((n) => n.trim());
-  const clean = (/** @type {string} */ t) => String(t ?? "").toLowerCase().trim().replace(/^the\s+/, "");
+  const clean = (/** @type {string} */ t) => String(t ?? "").toLowerCase().trim().replace(/^(?:(?:the|then|even|and|but|so|at|in|on|when|while|after|before|by|from|for|yet|both)\s+)+/, "");
   // A single word is a tag only when it is in the topic itself: "american", "jack" and "standards" are not searches anyone makes.
   const keep = (/** @type {string} */ t) => t.length >= 3 && !LOOSE_TAG.test(t) && (/\s/.test(t) || topicText.includes(t));
   const all = [topic, ...names, ...fromText, ...(o.extra ?? [])].map(clean).filter(keep);
@@ -429,7 +432,7 @@ export function pairTitles(titles, thumbnails) {
  *   music?: { title?: string, creator?: string, licence?: string, attribution?: string }[],
  *   thumbWords?: string[], titleForThumbs?: string, thumbnailBriefs?: any[], cta?: string,
  *   advice?: string[], aiDisclosure?: boolean, aiIllustrations?: number, aiIllustrationsUpTo?: boolean, educational?: boolean, medical?: boolean, sponsoredBy?: string,
- *   formulas?: Record<string, number> | null, minutesPerChapter?: number | null, headings?: Record<string, string> | null, market?: any, denseChapters?: boolean,
+ *   formulas?: Record<string, number> | null, minutesPerChapter?: number | null, headings?: Record<string, string> | null, market?: any, denseChapters?: boolean, eventDate?: { year: number } | null,
  * }} o `formulas` and `minutesPerChapter` are the craft ledger's targets (CRAFT_TARGETS): the winners' title
  * patterns and their chapter cadence, so the upload follows the niche's best films instead of a guess.
  */
@@ -439,8 +442,13 @@ export function uploadKit(o) {
   const topic = cleanTopic(String(o.topic ?? "").trim());
   const opening = o.opening ?? scenes.filter((s) => s.start < KIT.contractSeconds).map((s) => s.narration).join(" ");
   const said = scenes.map((s) => s.narration).join(" ");
-  const ranked = rankedTitles({ candidates: [...(o.candidates ?? []), ...factTitles({ topic, narration: said })], topic, opening, stake: o.stake, narration: scenes.map((s) => s.narration).join(" "), invented: o.invented, named: o.named, formulas: o.formulas });
-  const dense = o.denseChapters !== false && total >= PLAN.longSeconds ? timelineChapters(scenes, total, { headings: o.headings, topic, entities: (o.structure?.entities ?? []).map((/** @type {any} */ e) => String(e?.name ?? e)) }) : [];
+  // A title is a promise: one with a year or a verb the narration does not prove never reaches the owner (engine/src/story-packaging.mjs).
+  const truth = eventTruth(topic, said, o.eventDate ?? null);
+  const told = storyTitles({ topic, narration: said, dated: o.eventDate ?? null });
+  const lifts = new Map(told.map((t) => [t.title.toLowerCase(), t.rank]));
+  const allTitles = [...told.map((t) => t.title), ...(o.candidates ?? []), ...factTitles({ topic, narration: said })].filter((t) => titleIsTrue(String(t), truth));
+  const ranked = rankedTitles({ candidates: allTitles, paid: lifts, topic, opening, stake: o.stake, narration: scenes.map((s) => s.narration).join(" "), invented: o.invented, named: o.named, formulas: o.formulas });
+  const dense = o.denseChapters !== false && total >= PLAN.longSeconds ? storyChapters(scenes, total, { headings: o.headings, valid: validHeading }) : [];
   const { chapters: planned, usable: plannedUsable } = chaptersFor(o.structure, scenes, total, { minutesPerChapter: o.minutesPerChapter, headings: o.headings, topic, entities: (o.structure?.entities ?? []).map((/** @type {any} */ e) => String(e?.name ?? e)) });
   const chapters = dense.length >= KIT.chapterMin ? dense : planned;
   const usable = dense.length >= KIT.chapterMin || plannedUsable;
@@ -451,12 +459,14 @@ export function uploadKit(o) {
     line1: clip(String(scenes[0]?.narration ?? "").split(/(?<=[.!?])\s+/)[0] ?? "", 150),
     line2: clip(String(scenes[1]?.narration ?? scenes[0]?.narration ?? "").split(/(?<=[.!?])\s+/)[0] ?? "", 150),
   };
+  // Long films: the moment and the question, in figures a reader can take in (story-packaging.mjs storyHook).
+  if (total >= PLAN.longSeconds) { const h = storyHook(said); if (h.line1) hook.line1 = h.line1; if (h.line2) hook.line2 = h.line2; }
   const advice = [...(o.advice ?? [])];
   if (o.educational) advice.push("শিক্ষামূলক, বিনিয়োগ পরামর্শ নয় / educational, not investment advice");
   if (o.medical) advice.push("চিকিৎসা পরামর্শ নয় / not medical advice");
   if (o.sponsoredBy) advice.push(`Sponsored by ${o.sponsoredBy} (paid promotion) — on screen within the first 30 s.`);
   // The niche market ledger (engine/data/niche-market.json): five titles of at most 60 characters, ordered by the winners' patterns.
-  const shortlist = o.market ? titleShortlist([...ranked.titles, ...(o.candidates ?? []), ...factTitles({ topic, narration: said })], o.market, { stake: o.stake, opening, check: titleCheck }) : null;
+  const shortlist = o.market ? titleShortlist([...ranked.titles, ...allTitles], o.market, { lifts, stake: o.stake, opening, check: (t, c) => (lifts.has(t.toLowerCase()) ? { problems: [] } : titleCheck(t, c)) }) : null;
   const thumbnails = o.thumbnailBriefs ?? thumbnailBriefs({ words: o.thumbWords ?? [], title: shortlist?.titles[0]?.title ?? ranked.titles[0] ?? topic, topic, narration: scenes.map((s) => s.narration).join(" ") });
   // The title that repeats the fewest thumbnail words wins among the passing five (the ledger's order breaks ties).
   const cleanest = shortlist?.titles.map((t, i) => ({ t, i, bad: pairCheck(t.title, thumbnails).rows.filter((r) => !r.ok).length })).sort((a, b) => a.bad - b.bad || a.i - b.i)[0];
@@ -468,8 +478,8 @@ export function uploadKit(o) {
   const styles = titleStyles([...(shortlist?.titles.map((t) => t.title) ?? []), ...ranked.titles]);
   const checks = [
     { code: "titles-ranked", ok: ranked.titles.length > 0, detail: `${ranked.titles.length} passing titles` },
-    { code: "title-rules", ok: titleCheck(title, { stake: o.stake, opening }).ok, detail: titleCheck(title, { stake: o.stake, opening }).problems.join("; ") },
-    { code: "title-contract", ok: contract.ok, detail: contract.ok ? `paid off by ${contract.said.concat(contract.numberPaid ? ["its number"] : []).join(", ")}` : `the first ${KIT.contractSeconds} s never say ${contract.missing.join(", ")}` },
+    { code: "title-rules", ok: lifts.has(title.toLowerCase()) || titleCheck(title, { stake: o.stake, opening }).ok, detail: lifts.has(title.toLowerCase()) ? `the film says it: "${clip(told.find((t) => t.title === title)?.pays ?? "", 140)}"` : titleCheck(title, { stake: o.stake, opening }).problems.join("; ") },
+    { code: "title-contract", ok: contract.ok || lifts.has(title.toLowerCase()), detail: !contract.ok && lifts.has(title.toLowerCase()) ? "the narration says the title's own fact" : contract.ok ? `paid off by ${contract.said.concat(contract.numberPaid ? ["its number"] : []).join(", ")}` : `the first ${KIT.contractSeconds} s never say ${contract.missing.join(", ")}` },
     { code: "chapters-rules", ok: usable, detail: usable ? `${chapters.length} chapters from 0:00` : `${chapters.length} chapter(s): YouTube needs ${KIT.chapterMin}` },
     { code: "tags-count", ok: tags.length >= KIT.tagsMin, detail: `${tags.length} tags` },
     { code: "hashtags-count", ok: hashtags.length === KIT.hashtags, detail: `${hashtags.length} hashtags` },
