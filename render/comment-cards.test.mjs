@@ -4,7 +4,7 @@ import { existsSync, mkdtempSync, readFileSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
-import { COMMENT, ago, chooseComments, commentCards, drawCard, findComments, likesLabel, quotable, wrap } from "./comment-cards.mjs";
+import { COMMENT, ago, chooseComments, commentCards, drawCard, findComments, likesLabel, quotable, commentLines } from "./comment-cards.mjs";
 
 const video = { id: "v1", title: "Why the Teton Dam Failed" };
 const c = (text, likes) => ({ text, likes, published: "2022-06-05T00:00:00Z", video });
@@ -46,7 +46,7 @@ test("labels: likes, age and wrapping", () => {
   assert.equal(likesLabel(2_100_000), "2.1M");
   assert.equal(ago("2021-01-01T00:00:00Z", new Date("2026-12-21T00:00:00Z")), "5 years ago");
   assert.equal(ago("2026-10-01T00:00:00Z", new Date("2026-12-21T00:00:00Z")), "2 months ago");
-  const lines = wrap("one two three four five six seven eight nine ten eleven twelve", 15, 2);
+  const lines = commentLines("one two three four five six seven eight nine ten eleven twelve", 15, 2);
   assert.equal(lines.length, 2);
   assert.match(lines[1], /\.\.\.$/);
 });
