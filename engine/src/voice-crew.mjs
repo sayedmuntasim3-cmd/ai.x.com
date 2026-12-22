@@ -135,11 +135,11 @@ export async function voicePanel(o) {
 
 /**
  * Everything the crew does on a voiceover film's words and plan, as one report.
- * @param {{ aiIllustrationsMax?: number, scenes: any[], structure: any, shots: any[], market?: any, picks?: any[], topic?: string, brain?: any, storyPlace?: (shots: any[], lines: any[]) => any, pictureMatch?: (plan: any[], o?: any) => any, pictures?: { plan?: any[], graphics?: any[] }, targets?: any, durationSeconds?: number, music?: any[], now?: Date }} o
+ * @param {{ aiIllustrationsMax?: number, scenes: any[], structure: any, shots: any[], market?: any, picks?: any[], topic?: string, brain?: any, storyPlace?: (shots: any[], lines: any[], o?: { topic?: string }) => any, pictureMatch?: (plan: any[], o?: any) => any, pictures?: { plan?: any[], graphics?: any[] }, targets?: any, durationSeconds?: number, music?: any[], now?: Date }} o
  */
 export async function runVoiceCrew(o) {
   const script = runScriptAgents(o.scenes, { now: o.now });
-  const place = o.storyPlace ? o.storyPlace(o.shots, o.scenes) : null;
+  const place = o.storyPlace ? o.storyPlace(o.shots, o.scenes, { topic: o.topic }) : null;
   // The pictures the film really chose, against the words (BIG-6 part 3): its blocks gate the release.
   const picture = o.pictureMatch && o.pictures?.plan?.length ? o.pictureMatch(o.pictures.plan, { topic: o.topic, targets: o.targets }) : null;
   // Written chapter headings (engine/src/chapter-headings.mjs): the free brain's, or the deterministic fallback inside the kit.
