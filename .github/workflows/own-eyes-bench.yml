@@ -1,0 +1,27 @@
+name: Own eyes bench
+
+# How right and how fast our own eyes are on a real GitHub runner (local/own-eyes-bench.mjs, 50 labelled pairs).
+# No key and no quota is used. Runs by hand, and when the eyes themselves change.
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/own-eyes]
+    paths:
+      - ".github/workflows/own-eyes-bench.yml"
+      - "scripts/own-models.sh"
+      - "local/own-eyes-bench.mjs"
+      - "render/asset-rank/own-eyes.mjs"
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/ggml-org/llama.cpp/releases/latest --jq '.tag_name, .created_at, (.assets[] | select(.name | test("ubuntu")) | "\(.name) \(.size) \(.digest)")'
+          grep -m1 'model name' /proc/cpuinfo; nproc; free -g | sed -n 2p
