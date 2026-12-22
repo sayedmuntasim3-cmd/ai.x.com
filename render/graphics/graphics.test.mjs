@@ -476,3 +476,15 @@ test("cross-topic rehearsal covers every authored script without changing author
   assert.ok(beats>0 && added>0);
   console.log("Synthetic script rehearsal",{beats,added,unresolved});
 });
+
+test("full camera push keeps the step caption safe on short, medium and long shots", {skip:!loadPlaywright()}, async()=>{
+  const {qcAnimation}=await import("./animation-fx-qc.mjs");
+  const browser=await loadPlaywright().chromium.launch();
+  try {
+    const {data}=composeMechanism("Steam flowed from the reactor through the turbine to the condenser.");
+    for(const seconds of [3,5,8]){
+      const result=await qcAnimation({template:"mechanism",data,browser,width:960,height:540,seconds,samples:4});
+      assert.equal(result.ok,true,result.problems.join(", "));
+    }
+  } finally {await browser.close();}
+});
