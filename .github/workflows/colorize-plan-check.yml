@@ -3,11 +3,10 @@ name: Colorize plan check
 # Colours the black-and-white stills of a REAL film's saved timeline, the way the canon job does, and reports how
 # much of the film's picture time changes, how long it takes, and before/after pictures. Changes no film.
 on:
-  workflow_dispatch:
-    inputs:
-      run:
-        description: "Voiceover film run id whose timeline to check"
-        required: true
+  push:
+    branches: [claude/colorize]
+    paths:
+      - "render/colorize/plan-check-run.txt"
 
 permissions:
   contents: read
@@ -25,8 +24,8 @@ jobs:
       - name: The film's saved timeline
         env:
           GH_TOKEN: ${{ github.token }}
-          RUN: ${{ inputs.run }}
         run: |
+          RUN=$(tr -dc 0-9 < render/colorize/plan-check-run.txt)
           [[ "$RUN" =~ ^[0-9]+$ ]] || exit 1
           for name in $(gh api "repos/${{ github.repository }}/actions/runs/$RUN/artifacts?per_page=100" -q '.artifacts[]|select(.name|test("-plan$|^film-"))|.name'); do
             gh run download "$RUN" -R "${{ github.repository }}" -n "$name" -D "art/$name" || true
