@@ -100,3 +100,14 @@ test("namedPlaceMaps: real archive film of the event keeps its place; one map at
   const w = namedPlaceMaps([clip("x", 0, 5)], words, pts);
   assert.deepEqual(w.video[0].map, { lat: 43.92, lon: -111.68, label: "Wilford", context: "Idaho" });
 });
+
+test("namedPlaceMaps: a shot longer than the film's longest-shot limit never becomes a map; the place waits for its next shot", () => {
+  const W = (t, at) => ({ start: at, end: at + 0.4, text: t });
+  const clip = (id, s, e) => ({ id, type: "clip", url: `https://pixabay.com/${id}.mp4`, start: s, end: e });
+  // The Teton film of run 51138636404 was held: its Teton Dam map ran 7.6 s (limit 6 s).
+  const r = namedPlaceMaps([clip("long", 0, 7.6), clip("next", 30, 35)], [W("Teton", 1), W("Dam", 1.4), W("Teton", 31), W("Dam", 31.4)], [{ name: "Teton Dam", lat: 43.91, lon: -111.54 }]);
+  assert.deepEqual(r.maps.map((m) => m.id), ["next"]);
+  // Beside a map the plan already has, no second one: the two would merge into one long card.
+  const planned = { id: "crew", type: "card", start: 35, end: 39, map: { lat: 43.91, lon: -111.54, label: "Teton Dam" } };
+  assert.deepEqual(namedPlaceMaps([clip("next", 30, 35), planned], [W("Teton", 31), W("Dam", 31.4)], [{ name: "Teton Dam", lat: 43.91, lon: -111.54 }]).maps, []);
+});

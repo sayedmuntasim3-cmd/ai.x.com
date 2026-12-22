@@ -174,6 +174,10 @@ export function placeMaps(video, words, point) {
 
 /** Seconds between two maps of different places, so a map stays a beat. */
 export const MAP_SPACING = 20;
+/** A map card is one shot and is never split, so it obeys the film's longest-shot rule (film-motion.mjs MOTION_TARGETS.maxShotSeconds). */
+export const MAP_MAX_SECONDS = 6;
+/** Seconds kept clear around a map the plan already has: two map cards side by side merge into one long hold (8.6 s in the Teton plan). */
+export const MAP_CLEAR = 10;
 /** A moving clip from a public archive (the event's own film): never replaced by a map. @param {any} v */
 const realArchiveFilm = (v) => !v.still && /(archive\.org|nasa\.gov|wikimedia\.org|dvidshub\.net|loc\.gov|archives\.gov|usgs\.gov|usbr\.gov)/i.test(`${v.url ?? ""} ${v.sourcePageUrl ?? ""}`);
 /** The card's map, with the place's region as its small heading when the place is a town inside one ("Idaho"). @param {any} p @param {string} label */
@@ -196,15 +200,18 @@ export function namedPlaceMaps(video, words, points, o = {}) {
   const shown = {};
   /** @type {{ id: string, at: number, label: string }[]} */
   const maps = [];
+  const planned = (video ?? []).filter((v) => v?.map).map((v) => Number(v.start));
+  const tooLong = (/** @type {any} */ v) => Number(v.end) - Number(v.start) > MAP_MAX_SECONDS;
+  const byPlanned = (/** @type {number} */ at) => planned.some((t) => Math.abs(at - t) < MAP_CLEAR);
   const out = (video ?? []).map((v, i) => {
     // A place said over a picture (Dec 19, the owner: "zoom from outside the Earth down to Johnstown"): its first mention, on a
     // clip of 3 s or more, becomes the map card, which the renderer draws as the kit's globe-to-site fly-in (from-shot.mjs geomap).
     // Real archive film of the event keeps its place (Dec 21): the map waits for the place's next card or picture.
-    if (v && v.type === "clip" && o.clips !== false && Number(v.end) - Number(v.start) >= 3 && !realArchiveFilm(v)) {
+    if (v && v.type === "clip" && o.clips !== false && Number(v.end) - Number(v.start) >= 3 && !tooLong(v) && !realArchiveFilm(v)) {
       const said = ` ${under[i].map((w) => String(w.text)).join(" ").toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ")} `;
       const at = Number(v.start);
       // One map at a time: a list of towns said in one breath ("Wilford, then Sugar City, then Salem") is one map, not four.
-      if (maps.some((m) => Math.abs(at - m.at) < spacing)) return v;
+      if (byPlanned(at) || maps.some((m) => Math.abs(at - m.at) < spacing)) return v;
       const p = usable.find((q) => said.includes(` ${String(q.name).toLowerCase()} `) && !(shown[q.name] ?? []).length);
       if (!p) return v;
       (shown[p.name] ??= []).push(at);
@@ -212,11 +219,11 @@ export function namedPlaceMaps(video, words, points, o = {}) {
       maps.push({ id: String(v.id ?? `clip-${i}`), at, label });
       return { ...v, type: "card", url: null, sourcePageUrl: null, licence: null, sourceTitle: undefined, seen: undefined, still: undefined, text: label, map: mapOf(p, label), fromClip: true };
     }
-    if (!v || v.type !== "card" || v.map || v.graphic || v.counter || v.chart || v.chapterTitle || v.split?.length) return v;
+    if (!v || v.type !== "card" || tooLong(v) || v.map || v.graphic || v.counter || v.chart || v.chapterTitle || v.split?.length) return v;
     if (["title", "quote", "stat", "timeline", "diagram", "document", "datestamp", "chart"].includes(String(v.shotType))) return v;
     const said = ` ${under[i].map((w) => String(w.text)).join(" ").toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ")} `;
     const at = Number(v.start);
-    if (maps.some((m) => Math.abs(at - m.at) < spacing)) return v;
+    if (byPlanned(at) || maps.some((m) => Math.abs(at - m.at) < spacing)) return v;
     const p = usable.find((q) => said.includes(` ${String(q.name).toLowerCase()} `) && (shown[q.name] ?? []).length < max && (shown[q.name] ?? []).every((t) => Math.abs(at - t) >= gap));
     if (!p) return v;
     (shown[p.name] ??= []).push(at);
