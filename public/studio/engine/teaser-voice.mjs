@@ -26,6 +26,11 @@ export const TEASER = Object.freeze({
 
 const DRAMA = /\b(collaps\w*|fell|fall\w*|crash\w*|explo\w*|burn\w*|fire|flood\w*|sank|sink\w*|snapp\w*|broke|broken|tore|trapped|buried|rubble|debris|screams?|panic|rescue\w*|died|dead|killed|deaths?|victims?|failed|failure|disaster|never|nobody|hundred|million)\b/i;
 const NUMBER = /\d/;
+/**
+ * The failure itself happening (winning edge 5, WINNING-EDGES.md: the niche's five best hooks open on the climax). The Teton test
+ * (run 50656075581) opened on "a construction contract worth about $39 million was awarded": a number and the coach's pick, no disaster.
+ */
+const MOMENT = /\b(collaps\w*|burst\w*|breach\w*|gave way|broke (?:through|apart|open|loose)|wall of water|explo\w*|sank|crumbl\w*|tore (?:through|apart|open)|washed away|swept away)\b/gi;
 const CONNECTOR = /^(but|and|so|then|or|because|which|that|this|these|those|he|she|they|it)\b/i;
 const END = /[.!?]["'”’)]*$/;
 
@@ -83,7 +88,8 @@ export function pickTeaser(words, o = {}) {
       const stake = flags.some((x) => x.stake), number = flags.some((x) => x.number);
       const agrees = Boolean(strongest) && Number(strongest?.at) >= from - 0.5 && Number(strongest?.at) < to;
       // Stake first (deaths, collapse, failure), then the number, then drama words; the coach's own pick breaks the tie in favour of agreement.
-      const score = (stake ? 6 : 0) + (number ? 3 : 0) + Math.min(drama, 4) + (agrees ? 8 : 0) + (CONNECTOR.test(sentences[a].text) ? -3 : 1) + (/\?\s*$/.test(text) ? -1 : 0) + (b === a ? 0.5 : 0);
+      const moment = (text.match(MOMENT) ?? []).length;
+      const score = (moment ? 10 : 0) + (stake ? 6 : 0) + (number ? 3 : 0) + Math.min(drama, 4) + (agrees ? 8 : 0) + (CONNECTOR.test(sentences[a].text) ? -3 : 1) + (/\?\s*$/.test(text) ? -1 : 0) + (b === a ? 0.5 : 0);
       if (drama === 0 && !stake) continue; // a teaser must show the disaster or its stake, not a bare number
       if (!best || score > best.score || (score === best.score && from < best.from)) best = { from, to, seconds, text, score, wordFrom: sentences[a].i, wordTo: sentences[b].j };
     }

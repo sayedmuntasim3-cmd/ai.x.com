@@ -21,6 +21,7 @@
  * `at` and the ledger text. Nothing here throws on bad input; problems come
  * back as codes the CLI turns into en+bn messages.
  */
+import { cleanSignature } from "./sameness.mjs";
 
 /** Bump only when an old ledger can no longer be read. */
 export const LEDGER_VERSION = 1;
@@ -272,6 +273,7 @@ export function recordFromReport({ filmId, report, genre, at }) {
       verdict,
       measures,
       ...loopFields(report),
+      ...(cleanSignature(report?.signature) ? { signature: /** @type {any} */ (cleanSignature(report?.signature)) } : {}),
     },
   };
 }
@@ -570,6 +572,7 @@ export function parseLedger(text) {
       measures,
       ...(f?.audience && typeof f.audience === "object" ? { audience: /** @type {Audience} */ (f.audience) } : {}),
       ...loopFields(f),
+      ...(cleanSignature(f?.signature) ? { signature: /** @type {any} */ (cleanSignature(f?.signature)) } : {}),
     });
   }
   films.sort((a, b) => Date.parse(a.at) - Date.parse(b.at) || a.filmId.localeCompare(b.filmId));

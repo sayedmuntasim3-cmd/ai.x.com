@@ -20,6 +20,7 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { say } from "../engine/src/messages.mjs";
 import { run } from "./render-film.mjs";
+import { footageKey } from "../engine/src/footage-key.mjs";
 
 /** The house rules of the sheets: the same relevance floor the critic blocks on, and the return cap. */
 export const HOUSE = Object.freeze({
@@ -120,7 +121,7 @@ export function planSheets(timeline, scores = new Map()) {
   const video = timeline?.video ?? [];
   /** @type {Map<string, number>} */
   const uses = new Map();
-  for (const v of video) if (v.url) uses.set(String(v.url), (uses.get(String(v.url)) ?? 0) + 1);
+  for (const v of video) if (v.url) uses.set(footageKey(v), (uses.get(footageKey(v)) ?? 0) + 1);
   const chapters = chaptersOf(video).map((c) => {
     const shots = c.shots.map((v) => {
       const sc = scores.get(String(v.id)) ?? {};
@@ -130,7 +131,7 @@ export function planSheets(timeline, scores = new Map()) {
         reasons.push({ code: "sheet.relevance", to: "M3", params: { shot: v.id, score: round(sc.relevance, 3), floor: HOUSE.relevance } });
       }
       if (sc.offWhy) reasons.push({ code: "sheet.offWorld", to: "M3", params: { shot: v.id, why: String(sc.offWhy).slice(0, 120) } });
-      const times = uses.get(String(v.url)) ?? 0;
+      const times = uses.get(footageKey(v)) ?? 0;
       if (times > HOUSE.repeatLimit) reasons.push({ code: "sheet.repeat", to: "M3", params: { shot: v.id, times, limit: HOUSE.repeatLimit } });
       if (v.type === "card") {
         // A card standing in for footage the eyes could not find, and an empty card, are two different faults.

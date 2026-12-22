@@ -19,6 +19,7 @@ import { parseSceneLines, toSeconds } from "./scene-lines.mjs";
 import { hasNumber, sentencesOfWords, storyMap } from "./story-map.mjs";
 import { MOTION_PROFILES, decideMove, energyOf, governTransitions, motionLevel, motionReport, sceneIntent, writtenMove } from "./motion.mjs";
 import { planWordMatches } from "./word-lower-thirds.mjs";
+import { creditText, placeCredits } from "./credit-chips.mjs";
 
 /**
  * @typedef {import("./film-media.mjs").ChapterMedia} ChapterMedia
@@ -804,7 +805,7 @@ export function buildTimeline(o) {
           const relevance = Number(row.why?.relevance ?? row.pick?.relevance);
           // D3: an illustration is marked on the segment, so the film's own records say which shots were drawn
           // (its "Illustration" label is already written into the picture by the picker).
-          video.push({ ...base, ...(Number.isFinite(relevance) ? { relevance } : {}), sourceTitle: String(row.pick.title ?? "").slice(0, 160), sourceIn: still ? 0 : sourceIn, ...(speed < 1 && !still ? { speed } : {}), ...(still ? { still: true } : {}), ...(row.pick.illustration ? { illustration: true } : {}), ...(row.held ? { held: true } : {}), ...(move ? { move } : {}), type: "clip", url: row.pick.mediaUrl, sourcePageUrl: row.pick.sourcePageUrl, licence: row.pick.licence?.name ?? row.pick.licence?.licenseId ?? null, motion: push || still ? "push" : "none", text: "", title: lead && !isChip(cardText("", ost)) ? cardText("", ost) : "", chip: [base.chip, tag].filter(Boolean).join(" · ") });
+          video.push({ ...base, ...(Number.isFinite(relevance) ? { relevance } : {}), ...(creditText(row.pick) ? { credit: creditText(row.pick) } : {}), sourceTitle: String(row.pick.title ?? "").slice(0, 160), sourceIn: still ? 0 : sourceIn, ...(speed < 1 && !still ? { speed } : {}), ...(still ? { still: true } : {}), ...(row.pick.illustration ? { illustration: true } : {}), ...(row.held ? { held: true } : {}), ...(move ? { move } : {}), type: "clip", url: row.pick.mediaUrl, sourcePageUrl: row.pick.sourcePageUrl, licence: row.pick.licence?.name ?? row.pick.licence?.licenseId ?? null, motion: push || still ? "push" : "none", text: "", title: lead && !isChip(cardText("", ost)) ? cardText("", ost) : "", chip: [base.chip, tag].filter(Boolean).join(" · ") });
         } else {
           notes.push(`${base.id}: no clip picked, a text card stands in.`);
           video.push({ ...base, type: "card", url: null, sourcePageUrl: null, licence: null, motion: "none", text: ((t) => (isChip(t) && tag ? tag : t))(cardText(shot.text, ost)) || tag });
@@ -952,6 +953,10 @@ export function buildTimeline(o) {
   // the topic's place gets the map card, and the picture/word match is measured on the result.
   const wordPlan = planWordMatches(video, words, { mapPoint: o.mapPoint ?? o.topic?.mapPoint ?? null, mapPoints: o.mapPoints ?? [], fps });
   video.splice(0, video.length, ...wordPlan.video);
+  // Proof on screen (winning edge 1): a borrowed picture names its source, small, the first time it appears.
+  const credits = placeCredits(video);
+  video.splice(0, video.length, ...credits.video);
+  if (credits.credited) notes.push(`credits: ${credits.credited} borrowed picture(s) name their source on screen${credits.top ? ` (${credits.top} top left, under a title)` : ""}${credits.waiting ? `, ${credits.waiting} never had a free corner` : ""}.`);
   if (wordPlan.moved) notes.push(`words: ${wordPlan.moved} cut(s) moved onto the word they start on.`);
   if (wordPlan.thirds.length) notes.push(`words: ${wordPlan.thirds.length} lower-third(s) at their spoken name (${wordPlan.thirds.slice(0, 4).map((x) => x.text).join(", ")}).`);
   // The shots whose picture record names none of the words under them, so the next fix starts from the log.
