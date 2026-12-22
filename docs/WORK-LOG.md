@@ -16,8 +16,12 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 - **The plate's words.** It read "THOUGHT. THEN IN THE ROCK SHOWED / 1973"; now "THE ROCK SHOWED ITS HAND / 1973" (render/graphics/date-label.mjs).
 - **The end.** The last picture fades out over about a second (`closeSoftly`); three of the four films stopped dead on a bright picture.
 - **The opening's pace.** 9 to 11 cuts in the first 30 s against the winners' 3-8. `calmHook` (engine/src/hook-pace.mjs) gives a surplus plain shot to the
-  picture before it, never a number, a graphic or a chapter, never past 6 s: 11 / 9 / 10 / 9 -> 9 / 8 / 9 / 9 on the four real plans. Where it stays at 9, only
+  picture before it, never a number, a graphic or a chapter, never past 6 s: 11 / 9 / 10 / 9 -> 10 / 8 / 9 / 9 on the four real plans. Where it stays at 9, only
   a picture held past 6 s or a lost fact would bring it down.
+- **First whole render, run 51117744681 (voice id ...591, all three branches together):** motion 8.5 (was 5.5-6), 0 frozen stretches, retention 10 (our own
+  model, not YouTube data), opens on "At 11.55 in the morning, the crest of the dam sagged...". Hook fell to 6: `calmHook` had folded away the title card at
+  21 s. My mistake; a title is never taken now, with a test. Ceilings of the ruler itself: motion gives 8.9 when 100 % of the film moves, the hook about 9.3.
+- Seen in that film, not this job's: the map card prints its own brief, "DIAGRAM CARD IDAHO" (17 s), and word labels read "Within" and "Two" (graphics' owner).
 - Found, not changed: 8 of the 22 `critic.flicker` hits are the light-leak transition and 8 are document cards arriving, both designed; `finish.no-breath` lists
   clips the renderer already moves. Both belong to the critic's own rules, so they are left for a decision, not quietly loosened here.
 
