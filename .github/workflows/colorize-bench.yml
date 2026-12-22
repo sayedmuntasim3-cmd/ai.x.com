@@ -7,7 +7,6 @@ on:
   push:
     branches: [claude/colorize]
     paths:
-      - "render/colorize/**"
       - ".github/workflows/colorize-bench.yml"
 
 permissions:
