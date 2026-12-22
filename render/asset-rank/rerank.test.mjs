@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ARCHIVE_EDGE, offForArchive, pastWords, notFootage, realArchive, CANDIDATE_CAP, MIN_VIDEO_WIDTH, eyeSubject, kindWords, withThing, SCALE_PROMPTS, VIDEO_EDGE, beatAt, capCandidates, chooseSequence, cityPrompts, colourDistance, decisiveByText, drawFromEnv, hamming, historicEra, namesOtherCountry, offPrompts, placePrompts, planChapterSearches, refusal, scaleOf, scoreOf, sequenceBonus, shotPrompts, shotQueries, shotSearches, tagHits, textRank, worldQueries } from "./rerank.mjs";
+import { BORROWED, isBorrowed, ARCHIVE_EDGE, offForArchive, pastWords, notFootage, realArchive, CANDIDATE_CAP, MIN_VIDEO_WIDTH, eyeSubject, kindWords, withThing, SCALE_PROMPTS, VIDEO_EDGE, beatAt, capCandidates, chooseSequence, cityPrompts, colourDistance, decisiveByText, drawFromEnv, hamming, historicEra, namesOtherCountry, offPrompts, placePrompts, planChapterSearches, refusal, scaleOf, scoreOf, sequenceBonus, shotPrompts, shotQueries, shotSearches, tagHits, textRank, worldQueries } from "./rerank.mjs";
 
 const INDIA = { country: "India", city: "Bengaluru", demonym: "Indian", currency: "rupees", era: "2010s–2020s" };
 
@@ -571,4 +571,14 @@ test("chooseSequence: a bank copy of a picture already on screen is not picked a
     { start: 900, ranked: [{ c: bank, total: 0.95 }, { c: other, total: 0.5 }] },
   ]);
   assert.deepEqual(picks.map((p) => p?.c.id), ["wikimedia:1", "nara:2"]);
+});
+
+test("chooseSequence: borrowed pictures stop at BORROWED.max a film; free ones go on", () => {
+  const shots = Array.from({ length: 7 }, (_, i) => ({ start: i * 700, ranked: [
+    { c: { id: `news:${i}`, source: "news-photo", title: `news ${i}` }, total: 2 },
+    { c: { id: `free:${i}`, source: "wikimedia", title: `free ${i}` }, total: 1 },
+  ] }));
+  const picks = chooseSequence(shots);
+  assert.equal(picks.filter((p) => isBorrowed(p?.c)).length, BORROWED.max);
+  assert.deepEqual(picks.slice(BORROWED.max).map((p) => p?.c.source), ["wikimedia", "wikimedia", "wikimedia"]);
 });
