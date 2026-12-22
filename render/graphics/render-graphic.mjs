@@ -70,7 +70,15 @@ export async function renderGraphic(o) {
       const shot = await bounded(p.screenshot(alpha ? { type: "png", omitBackground: true } : png ? { type: "png" } : { type: "jpeg", quality: 94 }), `frame ${i}`);
       if (exited) break;
       // Wait for the pipe to drain, or for ffmpeg to end: a drain that never comes must not hang.
-      if (!ff.stdin.write(shot)) await bounded(new Promise((r) => { ff.stdin.once("drain", r); ff.once("close", r); }), `frame ${i} to ffmpeg`);
+      if (!ff.stdin.write(shot)) await bounded(new Promise((resolve) => {
+        const resume = () => {
+          ff.stdin.off("drain", resume);
+          ff.off("close", resume);
+          resolve(null);
+        };
+        ff.stdin.once("drain", resume);
+        ff.once("close", resume);
+      }), `frame ${i} to ffmpeg`);
     }
   } catch (error) {
     if (!exited) ff.kill("SIGKILL");

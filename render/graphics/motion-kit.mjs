@@ -12,6 +12,7 @@
 //   datachart  bars that grow with counting numbers, or a line that draws left to right with its points
 //   callout    one key number counting up with its words rising in, never more than 4 words a line
 // Palette: navy ground, paper ink, cyan (fluid, data), orange (the one accent), red (failure only).
+import { sectionFrame } from "./sections.mjs";
 import { deflateSync } from "node:zlib";
 import { page, esc } from "./templates.mjs";
 import { mapSvg, projectPoint } from "../maps.mjs";
@@ -75,7 +76,7 @@ const KICK_JS = `${GRAIN_JS}const kk=$('.kick i');if(kk)kk.style.width=(9*ease('
  *   fill?: number, d?: string, x?: number, y?: number, width?: number, height?: number, x1?: number, y1?: number, x2?: number, y2?: number,
  *   cx?: number, cy?: number, r?: number, points?: string, label?: { text: string, x: number, y: number, anchor?: "start" | "middle" | "end" },
  *   to?: { d: string, step: number }, failAt?: number, reveal?: "shell" | "core" }} MechPart
- * @typedef {{ title?: string, source?: string, dy?: number, steps: (string | { note: string })[], parts: MechPart[],
+ * @typedef {{ section?: string, title?: string, source?: string, dy?: number, steps: (string | { note: string })[], parts: MechPart[],
  *   flows?: { d: string, step?: number, tone?: keyof typeof TONE, speed?: number, w?: number, failAt?: number }[],
  *   cam?: { orbit?: number, push?: number }, reveal?: "cutaway" | "xray" | "exploded",
  *   beat?: { at?: number, hold?: number, label?: string }, split?: { before: MechSpec, after: MechSpec } }} MechSpec
@@ -117,7 +118,7 @@ export function normMechanism(d) {
   if (reveal !== null && !MECH_REVEALS.includes(reveal)) throw new Error(`mechanism: reveal must be one of ${MECH_REVEALS.join(", ")}`);
   const failStep = parts.find((p) => p.failAt !== undefined)?.failAt;
   const beat = d.beat ? { at: at(d.beat.at ?? failStep ?? n - 1), hold: lim(ne(d.beat.hold), 0, 4), label: cap4(d.beat.label ?? "") } : null;
-  return { dy: ne(d.dy), title: cap4(d.title ?? ""), source: String(d.source ?? "").slice(0, 90), steps, n, parts, flows, cam, reveal, beat };
+  return { section: d.section, dy: ne(d.dy), title: cap4(d.title ?? ""), source: String(d.source ?? "").slice(0, 90), steps, n, parts, flows, cam, reveal, beat };
 }
 
 /** @param {ReturnType<typeof normMechanism>["parts"][number]} p */
@@ -383,13 +384,13 @@ function mechSvg(m) {
     return `<mask id="mk${i}" maskUnits="userSpaceOnUse" x="0" y="0" width="160" height="90"><path class="mk" data-step="${fl.step}" pathLength="1" d="${esc(fl.d)}" style="stroke:#fff;stroke-width:${(fl.w ?? 0.7) * 3};fill:none;stroke-dasharray:1 1.02;stroke-dashoffset:1"/></mask>`
       + `<path class="fl" data-step="${fl.step}" data-speed="${fl.speed}" data-col="${col}"${fl.failAt !== undefined ? ` data-fail="${fl.failAt}"` : ""} pathLength="1" mask="url(#mk${i})" d="${esc(fl.d)}" style="stroke:${col};stroke-width:${fl.w ?? 0.7};fill:none;stroke-dasharray:.016 .026;stroke-linecap:round;opacity:0"/>`;
   }).join("");
-  return `<svg class="dg" viewBox="0 ${m.dy} 160 90" preserveAspectRatio="xMidYMid meet">${m.parts.map(partSvg).join("")}${flows}</svg>`;
+  return `<svg class="dg" viewBox="0 ${m.dy} 160 90" preserveAspectRatio="xMidYMid meet">${m.section ? '<g class="section"></g>' : ""}${m.parts.map(partSvg).join("")}${flows}</svg>`;
 }
 
 /** The page JS that draws one pane (a drawing's parts, flows, arrows, labels and captions) at time `t`. */
 const DRAW_JS = `
 const nr=/-?\\d*\\.?\\d+/g;const morph=(a,b,p)=>{let i=0;const nb=b.match(nr);return a.replace(nr,(m)=>String(Number(m)+(Number(nb[i++])-Number(m))*p));};
-const drawPane=(sel,T,N)=>{const intro=.5,tail=.8,w=(T-intro-tail)/N,S=(s)=>intro+s*w,RED='${TONE.red}';
+const drawPane=(sel,T,N,intro=.5,tail=.8)=>{const w=(T-intro-tail)/N,S=(s)=>intro+s*w,RED='${TONE.red}';
 $$(sel+' .p').forEach((e)=>{const s=+e.dataset.step,a=S(s);const p=ease('out',seg(t,a,a+w*.55));e.style.strokeDashoffset=String(1-p);
  const f=+e.dataset.fill;if(f)e.style.fillOpacity=String(f*seg(t,a+w*.3,a+w*.7));
  if(e.dataset.d1){const ms=S(+e.dataset.mstep);e.setAttribute('d',morph(e.dataset.d0,e.dataset.d1,ease('inOut',seg(t,ms,ms+w*.8))));}
@@ -418,13 +419,13 @@ export function beatTime(t, at, hold = 1.2) {
 }
 
 /** The freeze beat before anything else, so every part of the drawing reads the held time. */
-const FREEZE_JS = `let t0=t;const H=D.beat?D.beat.hold:0,A=D.beat?(.5+Math.min(D.n-1,D.beat.at)*((T-1.3)/D.n)):-1;if(H>0){if(t>=A+H)t-=H;else if(t>=A)t=A;}`;
+const FREEZE_JS = `let t0=t;const H=D.beat?Math.min(D.beat.hold,T*.2):0,A=D.beat?(.5+(Math.min(D.n-1,D.beat.at)+.5)*((T-1.3)/D.n)):-1;if(H>0){if(t>=A+H)t-=H;else if(t>=A)t=A;}`;
 
 /**
  * The camera (a slow orbit or push over the whole drawing), the reveal (the shell cut away, seen through,
  * or the parts coming apart) and the freeze label. Runs after the pane is drawn, at the same `t`.
  */
-const AFTER_JS = `const fz=$('.fz');if(fz)fz.style.opacity=String(D.beat&&D.beat.hold>0&&t0>=D.beat.at&&t0<D.beat.at+D.beat.hold?1:0);
+const AFTER_JS = `const fz=$('.fz');if(fz)fz.style.opacity=String(D.beat&&D.beat.hold>0&&t0>=A&&t0<A+H?1:0);
 $$('.dg').forEach((e)=>{e.style.transformOrigin='50% 50%';const C=D.cam;if(C&&(C.orbit||C.push))e.style.transform='rotate('+(C.orbit*t/T)+'deg) scale('+(1+C.push*Math.min(1,t/T))+')';});
 const RV=D.reveal;if(RV){const rv=ease('inOut',seg(t,T*.2,T*.5)),bk=ease('inOut',seg(t,T*.74,T*.96));
 $$('[data-rev]').forEach((e)=>{const sh=e.dataset.rev==='shell';
@@ -444,7 +445,7 @@ function splitHtml(d, f, alpha = false) {
   const source = String(d.source ?? L.source ?? R.source ?? "").slice(0, 90);
   const body = chrome({ kicker: cap4(d.title ?? L.title ?? R.title), foot: [source ? `Source: ${source}` : "", "Schematic, not to scale"] },
     `<div class="pane pL">${mechSvg(L)}</div><div class="pane pR">${mechSvg(R)}</div><div class="bar"></div><div class="tab tL">Before</div><div class="tab tR">After</div>`);
-  return kitPage({ frame: f, alpha, data: { NL: L.n, NR: R.n, cam: { orbit: 0, push: 0 }, reveal: null, beat: null }, body, ground: "night",
+  return kitPage({ frame: f, alpha, data: { NL: L.n, NR: R.n, left: L.section, right: R.section, cam: { orbit: 0, push: 0 }, reveal: null, beat: null }, body, ground: "night",
     css: `${CHROME_CSS}
 .pane{position:absolute;inset:0}.pane .dg{position:absolute;inset:0;width:100%;height:100%}
 .bar{position:absolute;top:0;bottom:0;left:100%;width:.55em;margin-left:-.27em;background:${TONE.cyan};box-shadow:0 0 2.2em rgba(79,209,232,.75)}
@@ -452,6 +453,9 @@ function splitHtml(d, f, alpha = false) {
 .tL{left:6%}.tR{right:6%;color:${TONE.orange}}`,
     seek: `${KICK_JS}
 ${DRAW_JS}
+${L.section || R.section ? `const paint=${sectionFrame.toString()};
+if(D.left) $('.pL .section').innerHTML=paint(D.left,(t-.5)*D.NL/Math.max(.1,T-1.3),t);
+if(D.right) $('.pR .section').innerHTML=paint(D.right,(t-.5)*D.NR/Math.max(.1,T-1.3),t);` : ""}
 drawPane('.pL',T,D.NL);drawPane('.pR',T,D.NR);
 const k=ease('inOut',seg(t,.5,T-1)),X=(1-k)*100,pl=$('.pL'),pr=$('.pR');
 $('.bar').style.left=X+'%';pl.style.clipPath='inset(0 '+(100-X)+'% 0 0)';pr.style.clipPath='inset(0 0 0 '+X+'%)';
@@ -479,9 +483,10 @@ export const MECHANISM = {
 .fz{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;max-width:88%;top:12%;text-align:center;font:800 4.6em var(--display);letter-spacing:.02em;color:${TONE.red};text-shadow:0 .08em .6em rgba(0,0,0,.85);opacity:0}`,
       seek: `${FREEZE_JS}${KICK_JS}
 ${DRAW_JS}
-const N=D.n,intro=.5,tail=.8,w=(T-intro-tail)/N;
-drawPane('.dA',T,N);
-$$('.cap').forEach((e)=>{const i=+e.dataset.i,a=intro+i*w+.1;const inn=ease('out',seg(t,a,a+.45)),out=i<N-1?seg(t,intro+(i+1)*w-.1,intro+(i+1)*w+.1):0;e.style.opacity=String(inn*(1-out));e.style.transform='translateY('+(.5*(1-inn))+'em)';});
+const N=D.n,intro=D.section?Math.min(.35,T*.06):.5,tail=D.section?Math.min(.55,T*.09):.8,w=(T-intro-tail)/N;
+${m.section ? `$('.section').innerHTML=(${sectionFrame.toString()})(D.section,(t-intro)/w,t);` : ""}
+drawPane('.dA',T,N,intro,tail);
+$$('.cap').forEach((e)=>{const i=+e.dataset.i,fade=Math.min(.1,w*.2),a=intro+i*w+fade;const inn=ease('out',seg(t,a,a+Math.min(.45,w*.5))),out=i<N-1?seg(t,intro+(i+1)*w-fade,intro+(i+1)*w+fade):0;e.style.opacity=String(inn*(1-out));e.style.transform='translateY('+(.5*(1-inn))+'em)';});
 $$('.pips b').forEach((e)=>{const i=+e.dataset.i;e.style.background=t>=intro+i*w?'${TONE.orange}':'rgba(238,240,234,.2)';});
 const fo=ease('inOut',seg(t,T-.35,T));$('.dg').style.opacity=String(1-fo*.0);
 ${AFTER_JS}`,
@@ -805,30 +810,37 @@ export const MECH_PRESETS = {
   },
   // Teton, 1976: water finding a path through the dam's core and carrying the soil out.
   "piping-tunnel": {
-    title: "Piping through the core",
-    steps: ["Reservoir against dam", "Water enters core", "A path opens", "Soil washes out"],
+    section: "pipe", cam: { push: .026 }, title: "Internal erosion",
+    steps: ["Water against earth", "Seepage crosses the dam", "Soil washes out", "The channel widens"],
     parts: [
-      ...PARTS.damBody({ x: 14, y: 16, width: 50, height: 58, crest: 0.55, label: { text: "Earth dam", x: 18, y: 22 } }),
-      ...PARTS.plate({ x: 52, y: 20, width: 10, height: 50, fill: 0.4, step: 0, label: { text: "Clay core", x: 64, y: 26 } }),
-      ...PARTS.crack({ x: 56, y: 58, len: 26, angle: 35, jag: 6, amp: 1.2, step: 2, failAt: 3, label: { text: "Piping path", x: 72, y: 70 } }),
-      ...PARTS.loadArrow({ x: 92, y: 26, n: 3, spread: 8, step: 1 }),
-    ],
-    flows: [
-      { d: "M100,30 C86,34 70,42 60,54", step: 1, tone: "cyan", speed: 0.5, w: 0.8 },
-      { d: "M58,64 C64,68 72,72 82,74", step: 3, tone: "red", speed: 0.4, w: 0.8 },
+      { kind: "path", d: "M78 32V23H88", label: { text: "Core", x: 90, y: 24 } },
+      { kind: "path", step: 2, tone: "orange", d: "M117 59L127 43H140", label: { text: "Soil loss", x: 127, y: 41 } },
     ],
   },
-  // Johnstown, 1889: no relief, water over the crest, the downstream face eroding.
   "overtopping": {
-    title: "Over the crest",
-    steps: ["Reservoir rises", "No relief pipes", "Water overtops", "Face erodes"],
+    section: "crest", cam: { push: .026 }, title: "Over the crest",
+    steps: ["Reservoir rises", "Water reaches crest", "Flow crosses crest", "Slope can erode"],
     parts: [
-      ...PARTS.damBody({ x: 44, y: 20, width: 56, height: 56, crest: 0.55, label: { text: "South Fork Dam", x: 46, y: 16 } }),
-      ...PARTS.plate({ x: 44, y: 74, width: 80, height: 6, fill: 0.4, step: 0, label: { text: "Downstream toe", x: 50, y: 78 } }),
-      ...PARTS.crack({ x: 52, y: 72, len: 24, angle: 250, jag: 6, amp: 1.2, step: 3, failAt: 3 }),
-      ...PARTS.loadArrow({ x: 40, y: 30, n: 2, spread: 8, step: 1, label: { text: "Rising water", x: 38, y: 26, anchor: "end" } }),
+      { kind: "path", d: "M78 26V20H87", label: { text: "Crest", x: 89, y: 21 } },
+      { kind: "path", step: 2, tone: "orange", d: "M106 49L119 37H145", label: { text: "Downstream", x: 119, y: 35 } },
     ],
-    flows: [{ d: "M50,22 C52,38 54,54 50,72", step: 2, tone: "cyan", speed: 0.6, w: 0.9 }],
+  },
+  "pier-scour": {
+    section: "pier", cam: { push: .022 }, title: "Local pier scour",
+    steps: ["Current meets pier", "Water curls downward", "Sediment moves away", "Scour hole deepens"],
+    parts: [
+      { kind: "path", d: "M76 27H65", label: { text: "Pier", x: 63, y: 28, anchor: "end" } },
+      { kind: "path", step: 2, tone: "orange", d: "M93 54L105 49H131", label: { text: "Original bed", x: 105, y: 47 } },
+    ],
+  },
+  "shield-tbm": {
+    section: "shield", cam: { push: .018 }, title: "Shield tunnelling",
+    steps: ["Cutterhead rotates", "Shield advances", "Spoil travels back", "Rings line the tunnel"],
+    parts: [
+      { kind: "path", d: "M119 18H120", label: { text: "Cutterhead", x: 121, y: 19 } },
+      { kind: "path", step: 1, d: "M28 48V41H33", label: { text: "Conveyor", x: 35, y: 42 } },
+      { kind: "path", step: 3, tone: "orange", d: "M57 29V20H49", label: { text: "Lining", x: 47, y: 21, anchor: "end" } },
+    ],
   },
   // St. Francis, 1928: water pressure under the dam lifting its base.
   "uplift": {
@@ -963,6 +975,19 @@ export const MECH_PRESETS = {
   },
 };
 
+// The reviewed shot beats outrank incidental words anywhere in a long script.
+// For a script with several distinct details (Hyatt), retain the existing overview.
+export function scriptPreset(shot) {
+  const beats = shot?.beats ?? [];
+  const named = new Set(beats.map(b => b.graphic?.preset).filter(id => Object.hasOwn(MECH_PRESETS, id)));
+  if (named.size === 1) return [...named][0];
+  return mechanismPresetFor(beats.map(b => [b.text, b.show].join(" ")).join(" "));
+}
+
+export function deniesMechanism(text) {
+  return /\b(no|never|not|without|ruled out|didn't|wasn't|wasn’t|didn’t)\b/i.test(text);
+}
+
 /**
  * Which preset (if any) explains this sentence. The BOP keeps its own older drawing (templates.mjs), so
  * a preventer sentence returns null here.
@@ -981,6 +1006,8 @@ export function mechanismPresetFor(text, o = {}) {
 
 /** Presets that only make sense for one kind of subject, and the words in a topic that name that subject. */
 const PRESET_FAMILY = /** @type {Record<string, RegExp>} */ ({
+  "pier-scour": /\b(bridges?|viaduct|pier|crossing)\b/i,
+  "shield-tbm": /\b(tunnels?|tunnell?ing|tbm|subway|metro|crossrail)\b/i,
   "piping-tunnel": /\b(dam|reservoir|spillway|levee|dike|embankment)\b/i,
   "overtopping": /\b(dam|reservoir|spillway|levee|dike|embankment)\b/i,
   "spillway-headcut": /\b(dam|reservoir|spillway|levee|dike|embankment)\b/i,
@@ -1004,6 +1031,9 @@ function rawMechanismPresetFor(text, o = {}) {
   // "" = unknown) they are never drawn for another subject.
   const oilOk = typeof o.topic !== "string" || /\b(oil|offshore|drill\w*|rig|well|wellhead|riser|deepwater|macondo|blowout|petroleum|borehole|gulf of mexico)\b/i.test(o.topic);
   if (/\b(blowout preventer|bop|rams?)\b/i.test(t) || /\bshear(?:ed)? the pipe\b/i.test(t)) return null;
+  const denied = deniesMechanism(t);
+  if (!denied && /\b(piers?|bridge)\b/i.test(t) && /\bscour(?:ed|ing)?\b/i.test(t)) return "pier-scour";
+  if (!denied && /\b(tbm|tunnel[- ]boring machine|cutterhead)\b/i.test(t) && /\b(shield|conveyor|lining rings?|segmental lining)\b/i.test(t)) return "shield-tbm";
   // Megaprojects: a tower or building being built (not a collapse film; those keep their failure drawings). Only for a topic
   // that names one, never with the topic unknown, and only from the line's own words.
   const megaOk = typeof o.topic === "string" && /\b(tower|towers|skyscraper|supertall|megatall|high-rise|burj|tallest building)\b/i.test(o.topic) && !/\b(collapse\w*|disaster|failure|fire|fell)\b/i.test(o.topic);
@@ -1029,8 +1059,9 @@ function rawMechanismPresetFor(text, o = {}) {
   if (/\b(hanger|rod from the ceiling|one long rod|two rod sets)\b/i.test(t)) return /\b(two|own rod|separate|doubled)\b/i.test(t) ? "hanger-rod-double" : "hanger-rod-single";
   if (/\b(nut|washer)\b/i.test(t)) return "rod-nut-pull";
   if (/\b(box beam|weld seam|two channels|welded)\b/i.test(t)) return "box-beam-weld";
-  if (/\b(piping|seep\w*|clay core|core of the dam|finding a path|path through the (?:dam|core))\b/i.test(t)) return "piping-tunnel";
-  if (/\b(overtopp?(?:ed|ing|s)?|over the top|fish screen)\b/i.test(t)) return "overtopping";
+  if (denied && /\b(internal erosion|overtopp?\w*|seep\w*|piping|scour\w*|cutterhead|tbm)\b/i.test(t)) return null;
+  if (!denied && /\b(internal erosion|piping|seep\w*|clay core|core of the dam|finding a path|path through the (?:dam|core))\b/i.test(t)) return "piping-tunnel";
+  if (!denied && /\b(overtopp?(?:ed|ing|s)?|over the top|fish screen)\b/i.test(t)) return "overtopping";
   if (/\b(spillway|erosion|crater|weir|head cut)\b/i.test(t)) return "spillway-headcut";
   if (/\b(uplift|underneath|foundation|up under|under the dam|lifts? the base)\b/i.test(t)) return "uplift";
   if (/\b(abutment|schist|conglomerate|rock on either side)\b/i.test(t)) return "abutment-slide";
