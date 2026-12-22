@@ -251,10 +251,10 @@ jobs:
           key: voice-ckpt-${{ inputs.voice_id }}-none
           restore-keys: |
             voice-ckpt-${{ inputs.voice_id }}-
-      - name: Start our own eyes (no key, no daily quota; a film never waits for a free day; fetched in about 7 s, so not cached)
+      - name: Start our own eyes and planning brain (no key, no daily quota; a film never waits for a free day; fetched in about 7 s, so not cached)
         if: inputs.kind == 'narration'
         timeout-minutes: 15
-        run: bash scripts/own-models.sh start
+        run: bash scripts/own-models.sh start eyes brain
       - name: Listen, write down every word, understand, master, find pictures
         timeout-minutes: ${{ fromJSON(steps.voicelen.outputs.listen_minutes || '200') }}
         if: inputs.swaps == ''
