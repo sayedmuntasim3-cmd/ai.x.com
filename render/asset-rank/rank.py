@@ -20,9 +20,12 @@ import io
 import json
 import math
 import os
+import re
 import sys
+import threading
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
@@ -60,7 +63,50 @@ def pending_urls(urls, cache, tag=None):
     return [u for u in urls if not cached_embed(cache, u, tag)]
 
 
-def fetch(url, folder):
+# A host that refuses a crowd (selftest=teton run 50648837399: thumb.wikimedia.org answered 429 to 148 thumbnails, and
+# www.artic.edu 403 to 47) is asked a few at a time; a Commons 429 has a second way to the same picture.
+HOST_SLOTS = {"thumb.wikimedia.org": 3, "upload.wikimedia.org": 3, "www.artic.edu": 4}
+_SLOTS = {}
+_SLOTS_LOCK = threading.Lock()
+
+
+def host_of(url):
+    return urllib.parse.urlsplit(url).netloc.lower()
+
+
+def slot(url):
+    """The semaphore that caps how many thumbnails one crowded host is asked for at once (None: no cap)."""
+    host = host_of(url)
+    if host not in HOST_SLOTS:
+        return None
+    with _SLOTS_LOCK:
+        if host not in _SLOTS:
+            _SLOTS[host] = threading.BoundedSemaphore(HOST_SLOTS[host])
+        return _SLOTS[host]
+
+
+def other_way(url, code):
+    """The same picture by another address after a refusal, or None.
+    Commons thumbnails: thumb.wikimedia.org answers 429 to a crowd; the same path on upload.wikimedia.org is the classic
+    thumbnail address, at a width Commons lists (330 px). (A second width at the Art Institute's IIIF server was tried and
+    measured: selftest=teton run 50670119660 got 403 twice on all 54, so a 403 there is final.)"""
+    parts = urllib.parse.urlsplit(url)
+    if code == 429 and parts.netloc.lower() == "thumb.wikimedia.org":
+        path = re.sub(r"/(\d+)px-", "/330px-", parts.path)
+        return urllib.parse.urlunsplit(("https", "upload.wikimedia.org", path, "", ""))
+    return None
+
+
+def wait_for(e, attempt):
+    """Seconds to wait before the next try: the server's own Retry-After (at most 20 s), else a growing pause."""
+    try:
+        after = float(e.headers.get("Retry-After", "")) if getattr(e, "headers", None) else 0.0
+    except (TypeError, ValueError):
+        after = 0.0
+    return min(20.0, max(after, 1.5 * (attempt + 1) * (3 if getattr(e, "code", 0) == 429 else 1)))
+
+
+def fetch(url, folder, opener=None):
     path = os.path.join(folder, key(url) + ".img")
     if os.path.exists(path) and os.path.getsize(path) > 0:
         return path
@@ -68,23 +114,40 @@ def fetch(url, folder):
         return None  # the download budget is spent: this picture keeps the plan's pick, and is not embedded
     if DEADLINE[0] and time.time() > DEADLINE[0]:
         return None  # the time budget is spent: a picture not fetched yet keeps the plan's pick
+    get = opener or urllib.request.urlopen
+    ask = url
+    switched = False
     # Three tries: a cold run asks a CDN for ~2000 thumbnails and some answer late (film 993f09ea: 1536 of 2098 at one try).
     for attempt in range(3):
+        pause = 1.5 * (attempt + 1)
+        gate = slot(ask)
         try:
-            req = urllib.request.Request(url, headers={"User-Agent": UA})
-            with urllib.request.urlopen(req, timeout=20) as r:
-                data = r.read(8_000_000)
+            if gate:
+                gate.acquire()
+            try:
+                req = urllib.request.Request(ask, headers={"User-Agent": UA})
+                with get(req, timeout=20) as r:
+                    data = r.read(8_000_000)
+            finally:
+                if gate:
+                    gate.release()
             with open(path + ".part", "wb") as f:
                 f.write(data)
             os.replace(path + ".part", path)
+            FETCH_ERRORS.pop(url, None)
             return path
         except urllib.error.HTTPError as e:
-            FETCH_ERRORS[url] = str(e.code)
+            FETCH_ERRORS[url] = str(e.code) if not switched else "%s (then %s)" % (FETCH_ERRORS.get(url, "?").split(" ")[0], e.code)
+            alt = None if switched else other_way(ask, e.code)
+            if alt:
+                ask, switched = alt, True
+                continue  # the second way is asked at once: it is another address, not the crowd again
             if e.code in (400, 403, 404, 410):
                 return None
+            pause = wait_for(e, attempt)
         except Exception as e:
             FETCH_ERRORS[url] = type(e).__name__
-        time.sleep(1.5 * (attempt + 1))
+        time.sleep(pause)
     return None
 
 

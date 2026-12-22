@@ -306,6 +306,7 @@ export function ownOverlayCorners(v) {
   const out = new Set();
   if (String(v?.title ?? "").trim() || String(v?.chip ?? "").trim()) out.add("bottom-left");
   if (v?.moment && !v.moment.failed && /lower|place|date|name/i.test(`${v.moment.template ?? ""} ${v.moment.kind ?? ""}`)) out.add("bottom-left");
+  if (String(v?.creditTop ?? "").trim()) out.add("top-left");
   if (v?.chapterTitle || (v?.moment && !v.moment.failed && /chapter/i.test(String(v.moment.template ?? "")))) out.add("top-left");
   if (v?.dateStamp) out.add("top-right");
   return out;

@@ -1,37 +1,37 @@
 /** Written by local/youtube-watch.mjs (daily). Gemini watched n films; targets apply from 20 on (hook anatomy: from 10 hook records). Do not edit by hand. */
 export const WATCH_MEASURED = Object.freeze({
-  "n": 46,
-  "updated": "2026-12-20",
+  "n": 49,
+  "updated": "2026-12-22",
   "targets": {
     "shotSeconds": [
       4.1,
-      6.2
+      5.7
     ],
     "graphicsShare": [
       0.35,
       0.55
     ],
-    "hookBySeconds": 13,
+    "hookBySeconds": 11,
     "revealAt": [
       0.23,
-      0.71
+      0.72
     ]
   },
   "summary": {
-    "n": 46,
-    "lengthMinutes": 30.6,
+    "n": 49,
+    "lengthMinutes": 30.3,
     "wpm": {
       "p25": 140,
       "median": 142,
-      "p75": 143.3
+      "p75": 143.6
     },
     "shotSeconds": {
       "p25": 4.1,
       "median": 4.5,
-      "p75": 6.2
+      "p75": 5.7
     },
-    "firstNumberAtSec": 12.5,
-    "firstStakeAtSec": 43.5,
+    "firstNumberAtSec": 11,
+    "firstStakeAtSec": 42,
     "graphicsShare": {
       "p25": 0.35,
       "median": 0.45,
@@ -42,15 +42,15 @@ export const WATCH_MEASURED = Object.freeze({
       "mapsDiagramsAnimation": 0.45,
       "onScreenText": 0.05,
       "talkingHeads": 0,
-      "stock": 0.26
+      "stock": 0.25
     },
-    "chapterGapSeconds": 291,
+    "chapterGapSeconds": 287.5,
     "revealGapSeconds": 382,
-    "firstRevealAtFraction": 0.23283521162835372,
-    "lastRevealAtFraction": 0.7117904985447092
+    "firstRevealAtFraction": 0.23352756611385028,
+    "lastRevealAtFraction": 0.7225215517241379
   },
   "hook": {
-    "n": 48,
+    "n": 50,
     "targets": {
       "windows": [
         {
@@ -58,14 +58,14 @@ export const WATCH_MEASURED = Object.freeze({
           "from": 0,
           "to": 5,
           "visual": "real-footage",
-          "share": 0.33
+          "share": 0.34
         },
         {
           "id": "w1",
           "from": 5,
           "to": 15,
           "visual": "real-footage",
-          "share": 0.29
+          "share": 0.3
         },
         {
           "id": "w2",
@@ -79,11 +79,11 @@ export const WATCH_MEASURED = Object.freeze({
           "from": 30,
           "to": 60,
           "visual": "real-footage",
-          "share": 0.42
+          "share": 0.44
         }
       ],
       "cutsFirst30": {
-        "lo": 3,
+        "lo": 3.3,
         "median": 6,
         "hi": 8
       },
@@ -91,23 +91,23 @@ export const WATCH_MEASURED = Object.freeze({
       "sfxBySec": 2,
       "realFootageBySec": 7,
       "promisePaidBySec": 12,
-      "rehookBySec": 31,
-      "coldOpenClimaxShare": 0.31
+      "rehookBySec": 32,
+      "coldOpenClimaxShare": 0.3
     },
     "summary": {
-      "n": 48,
+      "n": 50,
       "windows": [
         {
           "id": "w0",
           "from": 0,
           "to": 5,
           "visual": "real-footage",
-          "share": 0.33,
+          "share": 0.34,
           "mix": {
-            "real-footage": 0.33,
-            "title-card": 0.25,
+            "real-footage": 0.34,
+            "title-card": 0.24,
+            "other": 0.12,
             "diagram-animation": 0.1,
-            "other": 0.1,
             "stock": 0.06,
             "climax-cold-open": 0.04,
             "talking-head": 0.04,
@@ -121,11 +121,11 @@ export const WATCH_MEASURED = Object.freeze({
           "from": 5,
           "to": 15,
           "visual": "real-footage",
-          "share": 0.29,
+          "share": 0.3,
           "mix": {
-            "real-footage": 0.29,
-            "other": 0.21,
-            "stock": 0.13,
+            "real-footage": 0.3,
+            "other": 0.22,
+            "stock": 0.12,
             "diagram-animation": 0.1,
             "talking-head": 0.1,
             "map": 0.08,
@@ -142,9 +142,9 @@ export const WATCH_MEASURED = Object.freeze({
           "share": 0.44,
           "mix": {
             "real-footage": 0.44,
-            "diagram-animation": 0.19,
-            "other": 0.13,
-            "stock": 0.13,
+            "diagram-animation": 0.18,
+            "other": 0.14,
+            "stock": 0.12,
             "text-card": 0.04,
             "title-card": 0.04,
             "map": 0.02,
@@ -156,10 +156,10 @@ export const WATCH_MEASURED = Object.freeze({
           "from": 30,
           "to": 60,
           "visual": "real-footage",
-          "share": 0.42,
+          "share": 0.44,
           "mix": {
-            "real-footage": 0.42,
-            "stock": 0.19,
+            "real-footage": 0.44,
+            "stock": 0.18,
             "diagram-animation": 0.1,
             "other": 0.1,
             "map": 0.08,
@@ -169,9 +169,9 @@ export const WATCH_MEASURED = Object.freeze({
           }
         }
       ],
-      "coldOpenClimaxShare": 0.31,
+      "coldOpenClimaxShare": 0.3,
       "cutsFirst30": {
-        "p25": 3,
+        "p25": 3.3,
         "median": 6,
         "p75": 8
       },
@@ -181,23 +181,23 @@ export const WATCH_MEASURED = Object.freeze({
           "found": 0.96
         },
         "firstSfxAtSec": {
-          "median": 2,
+          "median": 1.5,
           "found": 0.52
         },
         "firstMapAtSec": {
           "median": 25.5,
-          "found": 0.42
+          "found": 0.4
         },
         "firstRealFootageAtSec": {
           "median": 7,
           "found": 0.88
         },
         "titlePromisePaidAtSec": {
-          "median": 12,
+          "median": 11.5,
           "found": 0.92
         },
         "firstRehookAtSec": {
-          "median": 31,
+          "median": 32,
           "found": 0.98
         }
       }
