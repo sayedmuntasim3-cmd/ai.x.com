@@ -123,3 +123,26 @@ Also in this milestone:
 - Embeddings, looks and archive answers are kept for the next film. Only films on main save them, so branches no longer
   fill the 10 GB store.
 - OpenRouter's picture models are no longer refused by their names.
+
+## Milestone 3: our own planning brain stands behind the free ones (22 Dec)
+
+`local/own-brain.mjs` + `scripts/own-models.sh start eyes brain`: Qwen3-VL-4B (Apache-2.0) on the film's own runner. The
+outside free brains answer first while they last; when one is out of quota, or there is no key, ours answers.
+
+Models of this size lose the stages' long briefs (up to 4,600 tokens in one call), so ours gets one short question a scene
+and the code writes the answer in the format the stage already reads. A line asked once is not asked again.
+
+| The 23-minute Teton script, GitHub runner (run 51143847875) | Before, with no brain | Our own brain | Time |
+|---|---|---|---|
+| Director: what to show in each beat | 0 of 176, from code | 176 of 176 | 4.5 min |
+| Scene pictures | from code | all, reused from the director | 0 |
+| Edit Director: transitions and punch-ins | none | 55 scenes | 2.3 min |
+| Searches | 0 of 352, from the line's words | 352 of 352 | 24.7 min |
+
+Memory with the eyes loaded beside it: 5.6 GB of 16.
+
+Limits:
+- These numbers say it answered, not that the answers are good. Read by hand, most pictures fit their line, but some are
+  invented ("massive, layered ice formation at its base" for a line about how thick the dam is). The picture judge still decides what is used.
+- The plan audit (V6) and the viewer panel (V7) are refused on purpose: a model this small says yes to everything there.
+  With no outside brain they stay in code, and the film's report says so.

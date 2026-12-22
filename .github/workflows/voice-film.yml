@@ -209,6 +209,8 @@ jobs:
           # 60-minute picture budget stopped any film past about 30 minutes. Each long step now gets time for its length.
           seconds=$(ffprobe -v error -show_entries format=duration -of default=nw=1:nk=1 "in.$EXT" 2>/dev/null || echo 0)
           node -e 'const m=(Number(process.argv[1])||0)/60;const c=(v,a,b)=>Math.min(b,Math.max(a,Math.ceil(v)));console.log(`listen_minutes=${c(30+3*m,200,300)}`);console.log(`pictures_minutes=${c(20+2.5*m,60,200)}`);console.log(`voice_minutes=${m.toFixed(1)}`)' "$seconds" | tee -a "$GITHUB_OUTPUT"
+          # Our own planning brain took 25 minutes to write the searches of a 23-minute script on this runner type (run 51143847875).
+          node -e 'const m=(Number(process.argv[1])||0)/60;console.log(`ZUPONA_OWN_BRAIN_MINUTES=${Math.max(40,Math.ceil(2*m))}`)' "$seconds" >> "$GITHUB_ENV"
       - name: Re-make from the saved edit pack (only the swapped shots change)
         timeout-minutes: 120
         if: inputs.kind == 'narration' && inputs.swaps != ''
