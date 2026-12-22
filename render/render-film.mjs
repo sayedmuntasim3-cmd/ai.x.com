@@ -79,6 +79,7 @@ import { archiveFilmFix, bestWindow, probeClipWindow, safeClipWindow } from "./c
 import { clipBars } from "./clip-bars.mjs";
 import { clipsLine, footageUse, shotLook } from "../engine/src/footage-variety.mjs";
 import { darkStill, isToned, slateShare, tooDark } from "../engine/src/clip-black.mjs";
+import { colourisePlan, colourFetch } from "./colorize/colourise.mjs";
 
 const SAMPLE_RATE = 48000;
 const MAX_TEMPO = MAX_VOICE_TEMPO;
@@ -914,6 +915,8 @@ export async function renderFilm(o) {
     log(`Animation plan: ${audit.shots.length} mechanism shots, ${audit.plannedSeconds}s planned, ${audit.gaps.length} cues to review.`);
     if (audit.gaps.length) warnings.push(`Animation review: ${audit.gaps.length} possible gaps. See animationPlan.gaps in the timeline.`);
   };
+  // Colour the black-and-white archive photographs once, on the one plan, beside it (render/colorize/colourise.mjs).
+  if (o.planFile) /** @type {any} */ (t).colour = await colourisePlan(t, { dir: join(dirname(o.planFile), "colour"), work: dirs.cards, fetch: (/** @type {string} */ url) => downloadClip(url, dirs.clips), log });
   if (o.planFile) {
     auditPlan();
     mkdirSync(dirname(resolve(o.planFile)), { recursive: true });
@@ -934,7 +937,8 @@ export async function renderFilm(o) {
       warnings.push(why);
     }
   }
-  const fetchClip = o.fetchClip ?? ((url) => downloadClip(url, dirs.clips));
+  // A still coloured on the plan is drawn from its coloured file (render/colorize/colourise.mjs).
+  const fetchClip = colourFetch(t, o.fetchClip ?? ((url) => downloadClip(url, dirs.clips)));
   // W13 visual editor (now run once on the plan, applyVisualEdit; a render without a plan or a guard still runs it here).
   if (!o.canonical && !(o.guard && !o.joinParts)) { await applyVisualEdit(t, o, { fetchClip, ffmpeg, ffprobe, log, warnings, stats }); await applyHookFloor(t, o, log); await applyColdOpen(t, o, log); await applyLoopReminders(t, o, log); applyLandNumbers(t, log); }
   auditPlan();
@@ -1159,7 +1163,7 @@ export async function renderFilm(o) {
           // of a small still); a modern stock picture or a video clip is never graded as archive
           // (engine/src/picture-craft.mjs). The grade sits first in the chain, under the film's own look.
           // A toned black-and-white archive print (sepia) is shown as plain black and white, never as a colour cast (isToned).
-          const grade = gradeAsArchive(v) ? [archiveGrade({ width: shot.content?.width, height: shot.content?.height }), ...(isToned(look?.frames?.[0]) ? ["hue=s=0"] : [])].join(",") : "";
+          const grade = gradeAsArchive(v) ? [archiveGrade({ width: shot.content?.width, height: shot.content?.height }), ...(isToned(look?.frames?.[0]) && !v.colourised ? ["hue=s=0"] : [])].join(",") : "";
           const exposure = exposureFilter(stillFix);
           if (shot.filter) chain.push([grade, exposure, shot.filter].filter(Boolean).join(","), "setsar=1", ...(stillLook.filter ? [stillLook.filter] : []));
           else chain.push(`${[grade, exposure].filter(Boolean).map((f) => f + ",").join("")}${stillMove(v.focus, false, i, n, v.move)}:d=1:s=${W}x${H}:fps=${t.fps}`, "setsar=1", ...(stillLook.filter ? [stillLook.filter] : []));

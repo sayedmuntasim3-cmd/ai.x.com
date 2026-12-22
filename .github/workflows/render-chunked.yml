@@ -87,7 +87,7 @@ jobs:
   canon:
     needs: plan
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     env:
       ARGS: ${{ inputs.args }}
     steps:
@@ -97,6 +97,22 @@ jobs:
           node-version: 22
       - name: Install ffmpeg and fonts
         run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core tesseract-ocr > /dev/null
+      # The colour model (render/colorize/colourise.py): our own copy of DDColor (Apache-2.0), pinned code and weights, on the CPU.
+      # It colours the black-and-white archive photographs once, here, beside the plan; the parts draw the coloured files.
+      - name: Keep the colour model between runs
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/zupona/colourise
+            ~/.cache/huggingface/hub/models--piddnad--ddcolor_modelscope
+            ~/.cache/pip
+          key: colourise-ddcolor-modelscope-060f674-v1
+      - name: Install the colour model (CPU torch)
+        continue-on-error: true
+        run: |
+          python3 -m pip install -q --break-system-packages torch==2.9.1 --index-url https://download.pytorch.org/whl/cpu \
+            && python3 -m pip install -q --break-system-packages opencv-python-headless numpy huggingface-hub \
+            || echo "::warning::The colour model could not be installed: black-and-white archive photographs stay black and white."
       - uses: actions/download-artifact@v4
         with:
           name: ${{ inputs.artifact }}
