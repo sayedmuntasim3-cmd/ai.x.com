@@ -43,6 +43,21 @@ export function parseVet(text) {
 }
 
 /**
+ * A look that answers from what was already seen (one answer a picture id, kept as data) and asks the eyes only for a new picture.
+ * @param {Record<string, string>} known picture id -> the eyes' answer to VET_QUESTION
+ * @param {(url: string) => string} idOf @param {((question: string, url: string) => Promise<string>) | null} look
+ * @returns {(question: string, url: string) => Promise<string>}
+ */
+export function knownLook(known, idOf, look) {
+  return async (question, url) => {
+    const seen = question === VET_QUESTION ? known?.[idOf(url)] : undefined;
+    if (seen) return seen;
+    if (!look) throw new Error("this picture was never looked at and no eyes are here now");
+    return look(question, url);
+  };
+}
+
+/**
  * Look at the sampled pictures and keep those the eyes call an engineering-disaster scene. Never throws: a picture whose look fails is left out.
  * @param {{ asset: any, from: string }[]} cands @param {(question: string, url: string) => Promise<string>} look
  * @param {{ url: (c: { asset: any, from: string }) => string, n?: number, keep?: number, concurrency?: number }} o

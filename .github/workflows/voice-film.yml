@@ -179,7 +179,9 @@ jobs:
           fi
       - name: Keep the picture-search answers between runs
         timeout-minutes: 30
-        uses: actions/cache@v4
+        # Every run reads them; only main's films save them (the step "Keep what this film looked up", below). Each branch's copy
+        # counted against GitHub's one 10 GB store, and all seven films of 21 Dec found no copy at all (docs/CAPACITY.md).
+        uses: actions/cache/restore@v4
         with:
           path: ~/.cache/zupona/search
           key: picture-search-${{ github.run_id }}
@@ -274,6 +276,10 @@ jobs:
           key: voice-ckpt-${{ inputs.voice_id }}-none
           restore-keys: |
             voice-ckpt-${{ inputs.voice_id }}-
+      - name: Start our own eyes (no key, no daily quota; a film never waits for a free day; fetched in about 7 s, so not cached)
+        if: inputs.kind == 'narration'
+        timeout-minutes: 15
+        run: bash scripts/own-models.sh start
       - name: Listen, write down every word, understand, master, find pictures
         timeout-minutes: ${{ fromJSON(steps.voicelen.outputs.listen_minutes || '200') }}
         if: inputs.swaps == ''
@@ -380,6 +386,18 @@ jobs:
             asset-rank-v2
             asset-rank-v1
             asset-rank-
+      - name: The embeddings and looks of earlier films (a picture seen once is not read again)
+        timeout-minutes: 15
+        if: inputs.kind == 'narration'
+        # asset-rank-v3 above never changes once saved, so it holds the models and the first films' embeddings only.
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/.cache/zupona/asset-rank/emb
+            ~/.cache/zupona/eyes
+          key: picture-looks-${{ github.run_id }}
+          restore-keys: |
+            picture-looks-
       - name: Look at the pictures (OpenCLIP chooses on-topic, in the film's world)
         timeout-minutes: ${{ fromJSON(steps.voicelen.outputs.pictures_minutes || '60') }}
         # A re-make keeps every picture the person did not swap: the eyes never re-pick them.
@@ -397,8 +415,15 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
+          PICTURES_MINUTES: ${{ steps.voicelen.outputs.pictures_minutes || '60' }}
         run: |
           TOPIC="${TOPIC:-${FILM_TOPIC:-}}"
+          # The step's time grows with the film, but its own clock stayed at 50 minutes and the eyes' at 25, so the longer the
+          # film, the more pictures were left unread (134-274 of a 23-minute film's looks, docs/CAPACITY.md).
+          export ZUPONA_STEP_BUDGET_MS="${ZUPONA_STEP_BUDGET_MS:-$(( (PICTURES_MINUTES - 10) * 60000 ))}"
+          export ZUPONA_LOCAL_EYES_BUDGET="${ZUPONA_LOCAL_EYES_BUDGET:-$(( PICTURES_MINUTES * 25 ))}"
+          export ZUPONA_SEARCH_DISK="${ZUPONA_SEARCH_DISK:-on}"
+          export ZUPONA_EYES_CACHE="$HOME/.cache/zupona/eyes/looks.jsonl"
           # W15 watchdog: a sign of life every 5 minutes.
           node render/voice-runner.mjs beat & beat_pid=$!
           trap 'kill $beat_pid 2>/dev/null || true' EXIT
@@ -441,6 +466,24 @@ jobs:
             echo "::warning::OpenCLIP could not be installed; the plan's picks stay."
           fi
           echo "pictures=$(date +%s)" >> "$RUNNER_TEMP/film-timing.env"
+      - name: Keep what this film looked up (searches, main's films only)
+        timeout-minutes: 10
+        if: always() && inputs.kind == 'narration' && github.ref == 'refs/heads/main'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.cache/zupona/search
+          key: picture-search-${{ github.run_id }}
+      - name: Keep what this film looked at (embeddings and verdicts, main's films only)
+        timeout-minutes: 10
+        if: always() && inputs.kind == 'narration' && inputs.swaps == '' && github.ref == 'refs/heads/main'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ~/.cache/zupona/asset-rank/emb
+            ~/.cache/zupona/eyes
+          key: picture-looks-${{ github.run_id }}
       - name: The creator's own photos and clips (placed on the shots their words match)
         timeout-minutes: 30
         if: inputs.kind == 'narration'
@@ -768,6 +811,9 @@ jobs:
           node render/contact-sheet.mjs --film out/film.mp4 --timeline out/film.timeline.json --out out/film --cols 6 2>&1 | tee sheet.log
           # What the step really left, so a missing sheet is visible in the run, not only in an artifact.
           ls -l out/ | tail -n 20
+      - name: Start our own eyes (no key, no daily quota; a film never waits for a free day; fetched in about 7 s, so not cached)
+        timeout-minutes: 15
+        run: bash scripts/own-models.sh start
       - name: Judge the film against the best in the niche (free Gemini; never blocks the film)
         timeout-minutes: 25
         # Task D1: our film is uploaded to Gemini's free Files API and asked the winners' own question

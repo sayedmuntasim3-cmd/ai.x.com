@@ -93,3 +93,33 @@ film-pool step could pick by that similarity and record it, at no extra model ti
 ## How to repeat this
 
     node local/capacity-report.mjs --runs 50848013391,50856527170
+
+## Milestone 2: our own eyes answer first (22 Dec)
+
+`scripts/own-models.sh` starts a small open vision model (Qwen3-VL-2B, Apache-2.0, llama.cpp server) on the film's own
+runner. No key, no quota, one copy a film. Fetching and starting it took 6-7 s on GitHub, so it is not cached. If it
+cannot start, the film uses the eyes it had before.
+
+| Question, on the 50 labelled pairs | Right | Wrong pictures accepted | Time a look |
+|---|---|---|---|
+| Candidate check, SmolVLM before (runs 50137008775, 50137004746) | 78% | 4% | about 7x its 500M version |
+| Candidate check, own eyes, GitHub runner (51139876088) | 86% | 0% | 1.7 s |
+| Critic's question, own eyes asked for JSON (51137402430) | 50% | 84% | 8.2 s |
+| Critic's question, own eyes read by probability (51139876088) | 86% | 16% | 2.4 s |
+| Self-check's question, by probability (51139876088) | 78% | 40% as "yes" or "partly" | 2.0 s |
+
+What this taught: a model this small must not write its reasons. Asked for JSON it says "fits" to almost everything; asked
+the same question for one word, its probability of "Yes" is a good judge. `ownLook` therefore rewrites each stage's question
+and gives the answer back in the stage's own format, so no stage's code or decision changed.
+
+Limits: 50 pairs of 25 pictures is a small test, and the 0.3 threshold of the candidate check was chosen on the same pairs.
+Both runners that ran the bench were Intel Xeon 6975P; GitHub also hands out AMD EPYC 7763, which may be slower.
+
+Also in this milestone:
+- The second opinion on the opening minute never comes from our own eyes (it would only repeat itself).
+- The owner's AI pictures were looked at once and the answers kept (`engine/data/ai-pool-looks.json`: 347 pictures, 263 of
+  them accepted, run 51139876088); no film waits for Groq. The answers were read for sense, not checked one by one.
+- The pictures step's clock and the eyes' budget grow with the film (they were fixed at 50 and 25 minutes).
+- Embeddings, looks and archive answers are kept for the next film. Only films on main save them, so branches no longer
+  fill the 10 GB store.
+- OpenRouter's picture models are no longer refused by their names.
