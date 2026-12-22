@@ -81,11 +81,54 @@ test("landNumbers: renderer number graphics land on their spoken word both ways;
 test("landNumbers: never squeezes a shot under a second, never moves a phrase card that merely contains a number", () => {
   const w = [{ text: "in", start: 0.5, end: 0.6 }, { text: "1974", start: 0.7, end: 1.2 }, { text: "50", start: 3.3, end: 3.6 }];
   const video = [
-    { id: "A", type: "card", start: 0, end: 3, frames: 90 },
+    { id: "A", type: "card", start: 2, end: 3, frames: 30 }, // a second long: nothing left to give
     { id: "B", type: "card", text: "Created after a collapse in 1974", start: 3, end: 6, frames: 90 },
     { id: "C", type: "card", counter: true, text: "50", start: 6, end: 6.8, frames: 24 },
   ];
   const r = landNumbers(video, w, { fps: 30 });
   assert.equal(r.moved.length, 0);
   assert.equal(video[1].start, 3);
+});
+
+/** Film-shaped shots laid end to end: [id, seconds, extra]. */
+const lay = (rows, at = 0) => rows.map(([id, sec, x]) => { const v = { id, type: "clip", start: at, end: Math.round((at + sec) * 1000) / 1000, frames: Math.round(sec * 30), ...x }; at = v.end; return v; });
+const solid = (video, frames, end) => {
+  assert.equal(video.reduce((n, v) => n + v.frames, 0), frames);
+  assert.ok(Math.abs(video.at(-1).end - end) < 0.002);
+  for (let i = 1; i < video.length; i += 1) assert.ok(Math.abs(video[i].start - video[i - 1].end) < 0.02);
+};
+
+test("landNumbers: when the shot before is too short to give the time, the ones before it pass it along (film 572, SC0068-4)", () => {
+  const video = lay([["68-1", 4], ["68-2", 2.5], ["68-3", 2.566], ["68-4", 3, { type: "card", graphic: { template: "callout", data: { value: "240" } } }]]);
+  const from = video[3].start, frames = video.reduce((n, v) => n + v.frames, 0), end = video.at(-1).end;
+  const r = landNumbers(video, [{ text: "240", start: from - 1.63, end: from - 1.1 }], { fps: 30 });
+  assert.equal(r.moved.length, 1);
+  assert.ok(r.rippled.length >= 1);
+  assert.ok(Math.abs(video[3].start - (from - 1.63)) <= 0.12);
+  assert.ok(video.every((v) => v.frames >= 30));
+  solid(video, frames, end);
+});
+
+test("landNumbers: a number that comes in early and is short takes its time from the shot after it", () => {
+  const video = lay([["a", 3], ["n", 1.2, { type: "card", counter: true, text: "240" }], ["b", 4]]);
+  const r = landNumbers(video, [{ text: "240", start: 4, end: 4.4 }], { fps: 30 });
+  assert.equal(r.moved.length, 1);
+  assert.ok(Math.abs(video[1].start - 3.92) < 0.04 && video[1].frames >= 30);
+  solid(video, 246, 8.2);
+});
+
+test("landNumbers: a second graphic for the same number is folded into the one that lands on the word (film 572, SC0096-1)", () => {
+  const video = lay([["95", 3], ["96-1", 1.5, { type: "card", graphic: { template: "callout", data: { value: "4 million" } } }], ["96-2", 3, { type: "card", counter: true, text: "4 million" }]]);
+  const r = landNumbers(video, [{ text: "4", start: 4.6, end: 4.8 }, { text: "million", start: 4.8, end: 5.2 }], { fps: 30 });
+  assert.deepEqual(r.folded.map((x) => x.id), ["96-1"]);
+  assert.deepEqual(video.map((v) => v.id), ["95", "96-2"]);
+  solid(video, 225, 7.5);
+});
+
+test("landNumbers: making room never takes another number off its own word", () => {
+  const video = lay([["a", 4], ["n1", 1.1, { type: "card", counter: true, text: "17" }], ["b", 1.1], ["n2", 3, { type: "card", counter: true, text: "240" }]]);
+  const w = [{ text: "17", start: 4.05, end: 4.4 }, { text: "240", start: 4.7, end: 5.2 }];
+  landNumbers(video, w, { fps: 30 });
+  assert.ok(Math.abs(video[1].start - 4.05) <= 0.3);
+  solid(video, 276, 9.2);
 });
