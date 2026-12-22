@@ -117,7 +117,8 @@ Both runners that ran the bench were Intel Xeon 6975P; GitHub also hands out AMD
 
 Also in this milestone:
 - The second opinion on the opening minute never comes from our own eyes (it would only repeat itself).
-- The owner's AI pictures were looked at once and the answers kept (`engine/data/ai-pool-looks.json`); no film waits for Groq.
+- The owner's AI pictures were looked at once and the answers kept (`engine/data/ai-pool-looks.json`: 347 pictures, 263 of
+  them accepted, run 51139876088); no film waits for Groq. The answers were read for sense, not checked one by one.
 - The pictures step's clock and the eyes' budget grow with the film (they were fixed at 50 and 25 minutes).
 - Embeddings, looks and archive answers are kept for the next film. Only films on main save them, so branches no longer
   fill the 10 GB store.
