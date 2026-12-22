@@ -85,6 +85,15 @@ export function respellFromScript(words, script) {
  * @param {{ text: string }[]} words
  */
 export function captionLines(words) {
+  return wrapLines(words).slice(0, SUB.maxLines);
+}
+
+/**
+ * Every line the words wrap to, not cut at two: the cue grouping must see a third line to end the cue before it,
+ * or the words of that third line were silently dropped from the subtitles.
+ * @param {{ text: string }[]} words
+ */
+function wrapLines(words) {
   /** @type {string[]} */
   const lines = [];
   let line = "";
@@ -94,7 +103,17 @@ export function captionLines(words) {
     const next = line ? `${line} ${w}` : w;
     if (next.length <= SUB.maxChars) line = next;
     else if (!line) { lines.push(w.slice(0, SUB.maxChars)); line = ""; }
-    else { lines.push(line); line = w; }
+    else {
+      // A line never ends on a weak word ("of", "the", "and"): the weak word starts the next line instead, even when
+      // that line is then full. The cue grouping sees the extra line and ends the cue one word earlier (every Teton
+      // film failed this check: 17 of 68 cues ended a full first line on "And", "The", "as").
+      // "out of the": every weak word at the end moves down, not only the last one.
+      const parts = line.split(" ");
+      /** @type {string[]} */ const moved = [];
+      while (parts.length > 1 && WEAK_END.test(parts[parts.length - 1] ?? "")) moved.unshift(/** @type {string} */ (parts.pop()));
+      lines.push(parts.join(" "));
+      line = [...moved, w].join(" ");
+    }
   }
   if (line) lines.push(line);
   // A line never ends on a weak word: the word moves down when the next line has room for it.
@@ -107,7 +126,7 @@ export function captionLines(words) {
       lines[k + 1] = `${lastWord} ${lines[k + 1]}`;
     }
   }
-  return lines.slice(0, SUB.maxLines);
+  return lines;
 }
 
 /**
@@ -142,7 +161,7 @@ export function srtCues(words, o = {}) {
     const text = String(w.text).trim();
     const added = chars + (chars ? 1 : 0) + text.length;
     const span = group.length ? w.end - group[0].start : 0;
-    const linesIfAdded = group.length ? captionLines([...group, w]) : [text];
+    const linesIfAdded = group.length ? wrapLines([...group, w]) : [text];
     const tooLong = linesIfAdded.length > maxLines || linesIfAdded.some((l) => l.length > maxChars);
     if (group.length && (added > maxLines * maxChars || span > SUB.maxSeconds || tooLong)) flush();
     group.push(w);

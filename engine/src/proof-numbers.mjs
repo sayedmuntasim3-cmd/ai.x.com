@@ -47,7 +47,11 @@ export function proofNumbers(f) {
     numbers.push({ id, value, target, ok: value === null ? null : ok, owner: OWNERS[id], reason: value === null ? `not measured: ${reason}` : reason });
   if (pics.length) {
     // The beats of one shot ("SC0002-1.2" of "SC0002-1": camera moves on the same take) count as that one shot.
-    const shots = [...new Map(pics.map((v, i) => [v.id == null ? i : `${String(v.id).replace(/\.\d+$/, "")}|${v.url}`, v])).values()];
+    // So does a held picture: a card or beat that keeps the picture of the shot beside it (`contiguous`) shows no
+    // new picture (run 50845485678: 336 "picture shots", ~109 of them holds of the shot before).
+    const timed = [...pics].sort((a, b) => Number(a.start ?? 0) - Number(b.start ?? 0));
+    const own = timed.filter((v, i) => !(v.contiguous && [timed[i - 1], timed[i + 1]].some((n) => n && String(n.url) === String(v.url))));
+    const shots = [...new Map(own.map((v, i) => [v.id == null ? i : `${String(v.id).replace(/\.\d+$/, "")}|${v.url}`, v])).values()];
     // A part of a long archive film (its in-point a minute or more apart) is different footage of the same file.
     const distinct = new Set(shots.map((v) => footageKey(v))).size;
     const share = Math.round((distinct / shots.length) * 1000) / 1000;

@@ -1,0 +1,139 @@
+/**
+ * The film's MOMENTS (22 Dec 2026): the event's own most dramatic pictures and film seconds, found once while the film
+ * is made (render/moments.mjs) and used by both the cold open and the thumbnails. The 21 Dec Teton film opened on a
+ * text card and wore a Hoover Dam photograph: nothing in the platform ever asked "which picture shows the dam break?".
+ * This file is the part with no pictures in it: what broke, what to ask the eyes for, which pictures may be asked
+ * about (only those whose OWN record names the event) and which of them to keep. Topic is data. Pure (browser + Node).
+ */
+import { KINDS } from "./bank-seed-auto.mjs";
+import { pictureKind, pictureRole, topicKeys } from "./thumb-variants.mjs";
+import { assetOnTopic } from "./topic-banks.mjs";
+
+/** The thing a topic is about, most exact word first (a "walkway" in a hotel is the walkway, not the hotel). */
+const THINGS = Object.freeze([
+  "walkway", "skywalk", "aqueduct", "viaduct", "bridge", "dam", "levee", "canal", "tunnel", "subway", "monorail", "roller coaster", "ferris wheel",
+  "crane", "oil rig", "oil platform", "platform", "reactor", "nuclear plant", "power plant", "refinery", "chemical plant", "factory", "plant", "mine", "pipeline",
+  "silo", "water tower", "gas holder", "tank", "space shuttle", "shuttle", "rocket", "airship", "airliner", "airplane", "aircraft", "submarine", "submersible", "ferry", "ocean liner", "tanker",
+  "ship", "locomotive", "train", "railway", "stadium", "arena", "skyscraper", "tower", "condominium", "apartment building", "condo", "mall", "department store", "store", "hotel", "theater", "theatre",
+  "school", "hospital", "parking garage", "building", "roof", "dome", "bunker", "airport", "port", "elevator", "island", "road", "highway",
+]);
+/** A picture noun CLIP knows better than the topic's own word. */
+const AS = Object.freeze(/** @type {Record<string, string>} */ ({ skywalk: "walkway", condominium: "apartment building", condo: "apartment building", mall: "shopping mall", store: "store building", platform: "oil platform", plant: "factory", reactor: "nuclear reactor", shuttle: "space shuttle", mine: "mine", tank: "storage tank" }));
+
+/** Words that say the subject failed (a disaster), not only that it was built (a megaproject). */
+const DISASTER = /\b(collaps\w*|fail(?:ure|ed|s)?|disaster|explo\w*|blow-?out|burst|breach\w*|sank|sink\w*|wreck\w*|crash\w*|derail\w*|fire|flood\w*|meltdown|fell|gave way|spill\w*|tragedy|destroy\w*)\b/gi;
+
+/** @param {string} w */
+const re = (w) => new RegExp(`\\b${w.replace(/ /g, "[ -]")}(?:e?s)?\\b`, "gi");
+
+/**
+ * What broke (or was built), as a plain picture noun: from the topic's own words, else the thing the narration says most. Pure.
+ * @param {string} topic @param {string} [narration]
+ */
+export function subjectNoun(topic, narration = "") {
+  const head = String(topic ?? "").split(",")[0];
+  const hit = THINGS.find((w) => re(w).test(head));
+  if (hit) return AS[hit] ?? hit;
+  const text = String(narration ?? "");
+  const counted = THINGS.map((w) => ({ w, n: (text.match(re(w)) ?? []).length })).filter((x) => x.n >= 3).sort((a, b) => b.n - a.n);
+  if (counted.length) return AS[counted[0].w] ?? counted[0].w;
+  const kind = KINDS.map((k) => ({ id: k.id, n: (text.match(k.say) ?? []).length })).sort((a, b) => b.n - a.n)[0];
+  return kind && kind.n >= 2 ? /** @type {Record<string, string>} */ ({ tower: "skyscraper", rail: "train", offshore: "oil platform", nuclear: "nuclear reactor" })[kind.id] ?? kind.id : "structure";
+}
+
+/** Did the subject fail? The topic says it, or the narration says it often. @param {string} topic @param {string} [narration] */
+export function isDisaster(topic, narration = "") {
+  if ((String(topic ?? "").match(DISASTER) ?? []).length) return true;
+  const n = (String(narration ?? "").match(DISASTER) ?? []).length;
+  return n >= 3;
+}
+
+/**
+ * What the eyes are asked: pictures of the moment itself against the dull pictures an archive is full of. Pure.
+ * @param {string} noun @param {boolean} disaster
+ * `where` / `ground` then say WHERE in a chosen picture the thing itself is, against sky, water and trees.
+ * @returns {{ yes: string[], no: string[], where: string[], ground: string[] }}
+ */
+export function momentPrompts(noun, disaster) {
+  const a = /^[aeiou]/i.test(noun) ? "an" : "a";
+  const yes = disaster
+    ? [`${a} ${noun} collapsing`, `a dramatic photo of a destroyed ${noun}`, `a catastrophic ${noun} failure at the moment it happens`, `wreckage of a collapsed ${noun}`]
+    : [`a gigantic ${noun} seen from the air`, `a dramatic photo of a huge ${noun}`, `an enormous ${noun} under construction, tiny workers beside it`, `an awe-inspiring engineering megaproject, ${noun}`];
+  const no = ["an ordinary house", "people talking in an office", "a printed page of text", "a title card with words", "an empty landscape", "a portrait of a person", "a street with parked cars", "a map", "a technical drawing", "an animal", "a calm photo with nothing happening", "trees", "a crowd at a ceremony", "a television logo"];
+  if (disaster) no.push("a construction site", `an intact ${noun} on a calm day`);
+  const where = disaster ? [`the broken part of ${a} ${noun}`, `a wrecked ${noun}`, "twisted wreckage and debris", "an explosion or a breach"] : [`${a} ${noun}`, `the top of a huge ${noun}`, "a giant machine or structure"];
+  const ground = ["the sky and clouds", "calm water", "waves", "trees and grass", "bare ground", "a road", "a plain wall", "darkness"];
+  return { yes, no, where, ground };
+}
+
+/** @param {string} x */
+const decoded = (x) => { try { return decodeURIComponent(x); } catch { return x; } };
+/** @param {string} x */
+const flat = (x) => ` ${String(x ?? "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim()} `;
+
+/**
+ * Does a picture's OWN record name the event? Its title, its archive's description, its page and its categories count.
+ * Our words never do (`brief`, the search text, the narration): that is how a Hoover Dam photograph became the Teton
+ * film's thumbnail on 21 Dec. A topic nobody banked must be named by all of its own words, and by the thing itself when
+ * that name is a single word ("Teton" alone is a mountain range). Pure.
+ * @param {{ title?: string, sourceTitle?: string, description?: string, caption?: string, sourcePageUrl?: string, page?: string, url?: string, mediaUrl?: string, tags?: string[], categories?: string[] }} record
+ * @param {string} topic @param {any} [seed] the topic's bank seed (render/voice-thumbnails.mjs topicSeed)
+ */
+export function onRecord(record, topic, seed) {
+  const r = record ?? {};
+  const pages = [r.sourcePageUrl, r.page].map((x) => decoded(String(x ?? "")));
+  const text = flat([r.sourceTitle, r.title, r.description, r.caption, ...pages, ...(r.tags ?? []), ...(r.categories ?? [])].filter(Boolean).join(" "));
+  if (seed) {
+    if ((seed.mustSay ?? []).length) return assetOnTopic({ title: [r.sourceTitle, r.title].filter(Boolean).join(" "), caption: r.caption, description: r.description, sourceUrl: pages.filter(Boolean).join(" "), categories: [...(r.tags ?? []), ...(r.categories ?? [])] }, seed);
+    if ([seed.title, ...(seed.aliases ?? []), String(seed.id ?? "").replace(/-/g, " ")].some((n) => flat(n).trim() && text.includes(flat(n)))) return true;
+    return false;
+  }
+  const { name } = topicKeys(topic);
+  if (!name.length || !name.every((w) => text.includes(` ${w} `))) return false;
+  if (name.length > 1) return true;
+  const noun = String(topic).split(",")[0].toLowerCase().match(/[\p{L}]+/gu)?.filter((w) => THINGS.includes(w)) ?? [];
+  return noun.some((w) => re(w).test(text)) || (text.match(DISASTER) ?? []).length > 0;
+}
+
+/**
+ * Every picture and film of the event the run already found (its search answers and the topic's bank): each file once,
+ * only what its own record names, never something made. Pure.
+ * @param {any[]} found candidates (documentary media: mediaUrl, kind) and bank entries (url, still) in any shape
+ * @param {{ topic: string, seed?: any, stills?: number, films?: number }} o
+ * @returns {{ stills: any[], films: any[] }}
+ */
+export function momentSources(found, o) {
+  /** @type {Map<string, any>} */
+  const byUrl = new Map();
+  for (const c of found ?? []) {
+    const url = String(c?.mediaUrl ?? c?.url ?? "");
+    if (!url || byUrl.has(url.split("?")[0]) || !onRecord({ ...c, url: undefined }, o.topic, o.seed)) continue;
+    if (c.ai || c.origin === "owner-library" || !["photo", "film-frame"].includes(pictureKind({ title: c.title, description: c.description ?? c.caption, tags: c.tags, license: typeof c.licence === "string" ? c.licence : c.licence?.name }))) continue;
+    const video = c.kind === "video" || (c.kind === undefined && c.still === false) || /\.(mp4|webm|ogv|mov)(\?|$)/i.test(url);
+    byUrl.set(url.split("?")[0], {
+      kind: video ? "video" : "image", url, title: String(c.title ?? ""), page: String(c.sourcePageUrl ?? c.page ?? ""), creator: String(c.creator ?? c.licence?.creator ?? ""),
+      license: String(typeof c.licence === "string" ? c.licence : c.licence?.name ?? c.license ?? ""), width: Number(c.width) || 0, height: Number(c.height) || 0, seconds: Number(c.durationSeconds) || 0,
+    });
+  }
+  const all = [...byUrl.values()];
+  const role = (/** @type {any} */ p) => ({ event: 0, detail: 1, place: 2 })[pictureRole({ title: p.title }, o.topic).role];
+  return {
+    stills: all.filter((p) => p.kind === "image").sort((a, b) => role(a) - role(b) || b.width - a.width).slice(0, o.stills ?? 80),
+    films: all.filter((p) => p.kind === "video").sort((a, b) => role(a) - role(b) || b.width - a.width).slice(0, o.films ?? 3),
+  };
+}
+
+/**
+ * The film's opening moment: moving footage of the event, the surest first; null when the event has none. Pure.
+ * @param {any} moments run/moments.json @param {number} [need] seconds of clip the opening shot plays
+ */
+export function openingMoment(moments, need = 3) {
+  const list = (moments?.moments ?? []).filter((/** @type {any} */ m) => m.kind === "video" && Number.isFinite(m.at) && Number(m.score) >= MOMENT.sure);
+  if (!list.length) return null;
+  const m = [...list].sort((a, b) => b.score - a.score)[0];
+  const end = Number(m.seconds) || Infinity;
+  return { ...m, sourceIn: Math.max(0, Math.min(end - need - 0.5, Math.round((Number(m.at) - Math.min(1, need / 3)) * 100) / 100)) };
+}
+
+/** A moment the eyes are sure of: the share of the answer that went to "the failure itself" (0-1). */
+export const MOMENT = Object.freeze({ sure: 0.6, usable: 0.35, keep: 14 });

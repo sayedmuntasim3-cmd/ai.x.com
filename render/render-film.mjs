@@ -14,8 +14,10 @@
  *   chunked: --part 3/8 renders the picture of part 3 of 8; --join p1.mp4,...,p8.mp4 joins them and mixes the sound once
  *   options: --voice <SC0001.mp3 ...> --music <M01.mp3 ...> --sfx <SND-FX-01.mp3 ...> --width 1920 --height 1080 --fps 30 --work .render --font /path/font.ttf
  */
+import { wearRecord } from "../engine/src/credit-chips.mjs";
 import { cropStill } from "./crop-still.mjs";
 import { MAP_FLY, mapSvg, routeSvgs } from "./maps.mjs";
+import { SPACE_ZOOM, spaceZoom } from "./space-zoom.mjs";
 import { synthSounds } from "./sfx-synth.mjs";
 import { fillGraphicFor, graphicFor, graphicWords, isKitShot } from "./graphics/from-shot.mjs";
 import { threeDClipForShot } from "./three-d/spec.mjs";
@@ -54,7 +56,7 @@ import { fileURLToPath } from "node:url";
 import { lookFor } from "../engine/src/formats.mjs";
 import { calmHook } from "../engine/src/hook-pace.mjs";
 import { coverVoice } from "../engine/src/voice-cover.mjs";
-import { mapPointsFor, placeCandidates } from "../engine/src/gazetteer.mjs";
+import { SPOT_WORDS, mapPointsFor, placeCandidates } from "../engine/src/gazetteer.mjs";
 import { pickFilmStyle } from "../engine/src/film-style.mjs";
 import { breakLongPatterns } from "../engine/src/film-motion.mjs";
 import { breathWindows, buildTimeline, enforceEffectRules, fillSoundGaps, MAX_VOICE_TEMPO, settleEffects, toSrt, toVtt } from "../engine/src/timeline.mjs";
@@ -65,8 +67,9 @@ import { renderThumbnails, thumbnailBriefs } from "./thumbnails.mjs";
 import { mergePartStats } from "./part-stats.mjs";
 import { applyStandInCard } from "./fallback-card.mjs";
 import { isBlankSegment } from "./blank-check.mjs";
-import { topicLocked } from "../engine/src/topic-lock.mjs";
+import { foreignEvent, topicLocked } from "../engine/src/topic-lock.mjs";
 import { repairEmptyShots, emptyShots, spokenOver, plainCardShare } from "../engine/src/blank-shots.mjs";
+import { planAnimations, animationAudit } from "./graphics/animation-plan.mjs";
 import { PACK_MECH } from "./graphics/pack-mechanism.mjs";
 import { designFill, capMechanisms, drawingSubject } from "./design-fill.mjs";
 import { landNumbers } from "../engine/src/sync-snap.mjs";
@@ -78,6 +81,7 @@ import { archiveFilmFix, bestWindow, probeClipWindow, safeClipWindow } from "./c
 import { clipBars } from "./clip-bars.mjs";
 import { clipsLine, footageUse, shotLook } from "../engine/src/footage-variety.mjs";
 import { darkStill, isToned, slateShare, tooDark } from "../engine/src/clip-black.mjs";
+import { colourisePlan, colourFetch } from "./colorize/colourise.mjs";
 
 const SAMPLE_RATE = 48000;
 const MAX_TEMPO = MAX_VOICE_TEMPO;
@@ -702,9 +706,10 @@ export async function applyColdOpen(t, o, log) {
   try {
     const { coldOpen } = await import("../engine/src/cold-open.mjs");
     const narration = (/** @type {number} */ a, /** @type {number} */ b) => (t.captions ?? []).filter((/** @type {any} */ c) => c.start < b && c.end > a).map((/** @type {any} */ c) => c.text).join(" ");
-    const r = coldOpen(t.video, { narrationAt: narration });
+    const r = coldOpen(t.video, { narrationAt: narration, moments: o.moments });
     if (!r.change) { log(`cold open: not used (${r.why})`); return; }
     t.video.splice(0, t.video.length, ...r.video);
+    if (r.change.moments) { log(`cold open: the film opens on the event's own moments: ${r.change.moments.map((m) => `${m.id} at ${m.start.toFixed(1)} s <- ${m.moment}${m.at !== undefined ? ` (${m.at} s into its film)` : ""}`).join("; ")}`); return; }
     log(`cold open: ${r.change.id} now shows the real footage of the disaster from ${r.change.climax} (at ${Math.round(r.change.at)} s), from ${r.change.sourceIn} s into the clip`);
   } catch (error) { log(`cold open skipped: ${error instanceof Error ? error.message.slice(0, 160) : error}`); }
 }
@@ -860,6 +865,16 @@ export async function guardTimeline(t, o) {
     }
     for (const [url, e] of by) if (!topicLocked({ title: [...e.titles].join(" "), sourcePageUrl: e.page }, o.lock).ok) { bad.add(url); lockOff.push(url); why.set(url, "off-topic picture"); }
   }
+  // Footage of another kind of event (police shootout, combat, a game trailer) that the words around the shot never talk about is refused
+  // even when no topic was typed and there is no lock (Teton run 50664149817: 9 of 26 moving shots were shootout/bodycam videos).
+  {
+    const near = (/** @type {number} */ a, /** @type {number} */ b) => (t.captions ?? []).filter((/** @type {any} */ c) => c.start < b + 15 && c.end > a - 15).map((/** @type {any} */ c) => c.text).join(" ");
+    for (const v of t.video) {
+      if (v.type !== "clip" || !v.url || !/^https?:/i.test(String(v.url)) || bad.has(String(v.url))) continue;
+      const f = foreignEvent({ title: v.sourceTitle, sourcePageUrl: v.sourcePageUrl, url: v.url }, `${near(Number(v.start) || 0, Number(v.end) || 0)} ${t.title ?? ""}`);
+      if (f.foreign) { bad.add(String(v.url)); lockOff.push(String(v.url)); why.set(String(v.url), `off-topic: ${f.why}`); }
+    }
+  }
   // A long shot is split first (a picture on a 10-second line becomes three cuts); the new parts are empty slots the bank fill takes.
   // Only as many new slots as the film's usable pictures can fill (each picture shows at most twice): the rest would be text cards.
   const usable = new Set((o.bank ?? []).map((/** @type {any} */ e) => String(e?.url ?? e?.mediaUrl ?? "")).filter((/** @type {string} */ u) => u && !bad.has(u)));
@@ -925,7 +940,6 @@ export async function guardTimeline(t, o) {
   // a still over the split limit is cut into beats of the same picture once more. Idempotent: nothing at or under 6 s is touched.
   { const last = beatSplit(t.video, { fps: t.fps, captions: t.captions }); if (last.split.length) { t.video.splice(0, t.video.length, ...last.video); log(`Beats (final pass): ${last.split.length} still(s) over ${SPLIT_OVER} s cut into parts (${last.split.slice(0, 3).map((x) => `${x.id}x${x.parts}`).join(", ")}).`); /** @type {any} */ (sum).beatsFinal = last.split.length; } }
   applySettledEffects(t, log);
-
   if (closeSoftly(t.video, t.fps)) log("The film's last picture fades out instead of stopping dead.");
   const cards = plainCardShare(t.video);
   /** @type {any} */ (sum).plainCards = cards;
@@ -955,6 +969,8 @@ export async function renderFilm(o) {
   // No empty black card as filler: a plain text card holds the nearest picture instead, moving (the words stay in the captions).
   // A card the browser will draw as a designed graphic (kinetic type, a diagram, a quote) is kept: it IS the picture.
   const willDraw = o.graphics !== false && (Boolean(loadPlaywright()) || Boolean(o.planFile)); // the plan job has no browser; the parts that draw do
+  // Direct a new timeline exactly once. Never re-plan inside render chunks.
+  const decisions = willDraw && !o.canonical && !o.joinParts ? planAnimations(t) : null;
   // A canonical timeline was repaired once, before the parts: never repair it a second time here.
   if (o.guard && !o.joinParts && !o.canonical) await guardTimeline(t, { clipDir: dirs.clips, ...(o.fetchClip ? { fetchClip: o.fetchClip } : {}), ...(o.lock ? { lock: o.lock } : {}), ...(o.bank ? { bank: o.bank } : {}), ...(o.ffmpeg ? { ffmpeg: o.ffmpeg } : {}), log });
   // The same rule: a canonical timeline already had its cards held over a picture when the plan was repaired.
@@ -971,14 +987,24 @@ export async function renderFilm(o) {
   // 116 cards in the saved timeline for pictures the parts had already fixed).
   // The saved plan carries the same still moves and impact shakes the drawing step gives, so the judge and the critic read the film that is drawn (W8).
   if (o.planFile) { const m = ensureStillMoves(t.video, { fps: t.fps }); t.video.splice(0, t.video.length, ...m.video); const k = shakeOnImpacts(t.video, t.sfx ?? []); t.video.splice(0, t.video.length, ...k.video); }
+  const auditPlan = () => {
+    if (!decisions) return;
+    const audit = animationAudit(t, decisions, v => graphicFor(v, {counterParts}));
+    t.animationPlan = audit;
+    log(`Animation plan: ${audit.shots.length} mechanism shots, ${audit.plannedSeconds}s planned, ${audit.gaps.length} cues to review.`);
+    if (audit.gaps.length) warnings.push(`Animation review: ${audit.gaps.length} possible gaps. See animationPlan.gaps in the timeline.`);
+  };
+  // Colour the black-and-white archive photographs once, on the one plan, beside it (render/colorize/colourise.mjs).
+  if (o.planFile) /** @type {any} */ (t).colour = await colourisePlan(t, { dir: join(dirname(o.planFile), "colour"), work: dirs.cards, fetch: (/** @type {string} */ url) => downloadClip(url, dirs.clips), log });
   if (o.planFile) {
+    auditPlan();
     mkdirSync(dirname(resolve(o.planFile)), { recursive: true });
     writeFileSync(o.planFile, JSON.stringify(t));
     const blank = /** @type {any} */ (t).blankShots;
     log(`The one plan: ${o.planFile} — ${t.video.length} shots, ${Number(t.durationSeconds).toFixed(1)} s${blank ? `, empty shots ${blank.emptyBefore} -> ${blank.emptyAfter}, plain cards ${blank.plainCards?.plain ?? 0}/${blank.plainCards?.total ?? t.video.length}` : ""}`);
     return { plan: o.planFile, shots: t.video.length, durationSeconds: t.durationSeconds, blankShots: blank ?? null, warnings };
   }
-  const stats = { segmentsRendered: 0, segmentsCached: 0, audioRendered: 0, clipsFailed: 0, transitions: 0, designedShots: 0, designedPlanned: 0, depthShots: 0, threeDShots: 0 };
+  const stats = { segmentsRendered: 0, segmentsCached: 0, audioRendered: 0, clipsFailed: 0, transitions: 0, designedShots: 0, designedPlanned: 0, depthShots: 0, threeDShots: 0, animationFallbacks: 0 };
   // A card is a designed graphic (M4), drawn by a real browser. When that browser is missing the render
   // used to fall back to the plain ffmpeg card without saying so, which is how a whole film came out as
   // text on a dark screen with no motion design at all. Say it in the report, and stop when asked.
@@ -990,9 +1016,11 @@ export async function renderFilm(o) {
       warnings.push(why);
     }
   }
-  const fetchClip = o.fetchClip ?? ((url) => downloadClip(url, dirs.clips));
+  // A still coloured on the plan is drawn from its coloured file (render/colorize/colourise.mjs).
+  const fetchClip = colourFetch(t, o.fetchClip ?? ((url) => downloadClip(url, dirs.clips)));
   // W13 visual editor (now run once on the plan, applyVisualEdit; a render without a plan or a guard still runs it here).
   if (!o.canonical && !(o.guard && !o.joinParts)) { await applyVisualEdit(t, o, { fetchClip, ffmpeg, ffprobe, log, warnings, stats }); await applyHookFloor(t, o, log); await applyColdOpen(t, o, log); await applyLoopReminders(t, o, log); applyLandNumbers(t, log); }
+  auditPlan();
   const limit = o.concurrency ?? Math.max(1, cpus().length - 1);
   // Quality-led encoding with a ceiling: about 6 Mbit/s at 1080p30 (scaled by frame size and rate),
   // so a 45-minute film stays near 2 GB at worst and far below it for calm footage.
@@ -1097,13 +1125,18 @@ export async function renderFilm(o) {
     // v: bump whenever the way a shot is drawn changes, so cached shots from an older look are redone.
     // The Edit Director's moves join the key only when a shot has them, so every other cached shot stays valid.
     const moves = { ...(v.punchIns?.length || v.shakes?.length ? { punchIns: v.punchIns ?? [], shakes: v.shakes ?? [] } : {}), ...(v.fileHash ? { file: v.fileHash } : {}), ...(v.chart ? { chart: v.chart } : {}), ...(v.highlight ? { highlight: v.highlight } : {}), ...(v.still && v.frame ? { frame: v.frame } : {}), ...(v.still && v.focus ? { focus: v.focus } : {}), ...(v.moment ? { moment: [v.moment.template, v.moment.data, Math.round((v.moment.at - v.start) * 100), Math.round(v.moment.seconds * 100), 2] } : {}), ...(v.still && v.move ? { move: [v.move.kind, v.move.amount, v.move.dir, v.move.ease, v.move.why.startsWith("reduced")] } : {}) };
-    const graphic = graphicsOn && v.type === "card" ? graphicFor(v, { counterParts }) : null;
+    const requested = v.type === "card" ? graphicFor(v, { counterParts }) : null;
+    const graphic = graphicsOn ? requested : null;
+    if (requested?.template === "mechanism" && !graphicsOn && o.requireGraphics)
+      throw new Error(`${v.id}: required animation unavailable`);
     const designed = graphic && !graphic.alpha ? graphic : null;
     // The look of an M4 shot joins the key only for shots it draws, so every other cached shot stays valid.
     const kitShot = Boolean(designed && v.type === "card" && isKitShot(v, { counterParts }));
     if (kitShot && v.chapterTitle) warnings.push(`${v.id}: the chapter title "${v.chapterTitle}" is not drawn over a finished ${designed?.template} graphic; give the chapter its own card or footage.`);
-    const m4 = { ...(v.type === "card" && !kitShot && !v.map && (designed || v.style === "paper" || v.backdrop) ? { drift: CARD_DRIFT } : {}), ...(designed ? { graphic: [designed.template, designed.data, 1] } : {}), ...(depthOn && v.still && v.frame !== "print" && v.shotType !== "photo-designed" && depthIds.has(String(v.id)) ? { depth: 1 } : {}) };
-    const key = hash({ v: 15, bd: v.backdrop ?? null, ...moves, ...m4, map: v.map ?? null, transition: v.transition === "flash" || v.transition === "glitch" || v.transition === "leak" ? v.transition : null, still: Boolean(v.still), look: filmLook, fadeIn: v.fadeIn ?? 0, fadeOut: v.fadeOut ?? 0, speed: v.speed ?? 1, chapterTitle: v.chapterTitle ?? "", split: v.split ?? null, style: v.style ?? "plain", kinetic: Boolean(v.kinetic), in: v.sourceIn ?? 0, counter: Boolean(v.counter), type: v.type, url: v.url, text: v.text, title: v.title, chip: v.chip, creditTop: v.creditTop ?? "", motion: v.motion, frames: v.frames, w: t.width, h: t.height, fps: t.fps, font });
+    const clip3d = designed?.template === "mechanism" ? threeDClipForShot(v, { dir: o.threeDClips ?? process.env.ZUPONA_3D_CLIPS }) : null;
+    const version = designed?.template === "mechanism" ? 2 : 1;
+    const m4 = { ...(v.type === "card" && !kitShot && !v.map && (designed || v.style === "paper" || v.backdrop) ? { drift: CARD_DRIFT } : {}), ...(clip3d ? { clip3d: [clip3d.file, clip3d.seconds] } : {}), ...(designed ? { graphic: [designed.template, designed.data, version] } : {}), ...(depthOn && v.still && v.frame !== "print" && v.shotType !== "photo-designed" && depthIds.has(String(v.id)) ? { depth: 1 } : {}) };
+    const key = hash({ v: 15, bd: v.backdrop ?? null, ...(v.backdropIn || v.coldOpen ? { bi: [v.backdropIn ?? 0, Boolean(v.coldOpen)] } : {}), ...moves, ...m4, map: v.map ?? null, transition: v.transition === "flash" || v.transition === "glitch" || v.transition === "leak" ? v.transition : null, still: Boolean(v.still), look: filmLook, fadeIn: v.fadeIn ?? 0, fadeOut: v.fadeOut ?? 0, speed: v.speed ?? 1, chapterTitle: v.chapterTitle ?? "", split: v.split ?? null, style: v.style ?? "plain", kinetic: Boolean(v.kinetic), in: v.sourceIn ?? 0, counter: Boolean(v.counter), type: v.type, url: v.url, text: v.text, title: v.title, chip: v.chip, creditTop: v.creditTop ?? "", motion: v.motion, frames: v.frames, w: t.width, h: t.height, fps: t.fps, font });
     const file = join(dirs.segments, `${String(i).padStart(5, "0")}-${key}.mp4`);
     segments[i] = file;
     // The picture's measured mid-tone travels beside its segment (W8): a shot reused from the cache still reports its
@@ -1139,8 +1172,7 @@ export async function renderFilm(o) {
       counts.sparesUsed = (counts.sparesUsed ?? 0) + 1;
       counts.spareSwaps = [...(counts.spareSwaps ?? []), { id: v.id, from: v.url, to: s.url, why: String(error instanceof Error ? error.message : error).slice(0, 160) }];
       v.url = s.url;
-      v.sourcePageUrl = s.sourcePageUrl ?? null;
-      v.licence = s.licence ?? null;
+      wearRecord(v, s);
       v.sourceIn = 0;
       if (s.still) { v.still = true; delete v.speed; } else { delete v.still; delete v.move; delete v.frame; delete v.focus; }
       input = [];
@@ -1209,7 +1241,7 @@ export async function renderFilm(o) {
           // of a small still); a modern stock picture or a video clip is never graded as archive
           // (engine/src/picture-craft.mjs). The grade sits first in the chain, under the film's own look.
           // A toned black-and-white archive print (sepia) is shown as plain black and white, never as a colour cast (isToned).
-          const grade = gradeAsArchive(v) ? [archiveGrade({ width: shot.content?.width, height: shot.content?.height }), ...(isToned(look?.frames?.[0]) ? ["hue=s=0"] : [])].join(",") : "";
+          const grade = gradeAsArchive(v) ? [archiveGrade({ width: shot.content?.width, height: shot.content?.height }), ...(isToned(look?.frames?.[0]) && !v.colourised ? ["hue=s=0"] : [])].join(",") : "";
           const exposure = exposureFilter(stillFix);
           if (shot.filter) chain.push([grade, exposure, shot.filter].filter(Boolean).join(","), "setsar=1", ...(stillLook.filter ? [stillLook.filter] : []));
           else chain.push(`${[grade, exposure].filter(Boolean).map((f) => f + ",").join("")}${stillMove(v.focus, false, i, n, v.move)}:d=1:s=${W}x${H}:fps=${t.fps}`, "setsar=1", ...(stillLook.filter ? [stillLook.filter] : []));
@@ -1231,7 +1263,7 @@ export async function renderFilm(o) {
         // first. A dirty window moves its in-point; a clip with no clean window is never drawn black —
         // the shot takes the designed stand-in card below and the report names the clip.
         const need = Math.max(0.2, (Number(v.end) - Number(v.start)) * (v.speed && v.speed < 1 ? v.speed : 1));
-        const win = await blackGuardedWindow({ src, at: Math.max(0, Number(v.sourceIn) || 0), need, ffmpeg, cacheDir: dirs.cards, sentence: String(v.brief ?? ""), noBest: process.env.ZUPONA_BEST_WINDOW === "off" || Number(v.speed) > 0 && Number(v.speed) < 1 });
+        const win = await blackGuardedWindow({ src, at: Math.max(0, Number(v.sourceIn) || 0), need, ffmpeg, cacheDir: dirs.cards, sentence: String(v.brief ?? ""), noBest: Boolean(v.coldOpen) || process.env.ZUPONA_BEST_WINDOW === "off" || Number(v.speed) > 0 && Number(v.speed) < 1 });
         if (win.moved && win.clean) warnings.push(`${v.id}: the clip's in-point moved from ${Number(v.sourceIn ?? 0).toFixed(1)} s to ${win.start} s (black inside the original window).`);
         // BIG-11 Part 1: the same measured mid-tone match as a still, and the era grade for old footage.
         const clipFix = exposureFixForLuma(win.luma);
@@ -1279,6 +1311,8 @@ export async function renderFilm(o) {
     const H = t.height;
     const W = t.width; // the date plate (dateStamp) uses it; only some inner blocks declared their own
     let mapped = false;
+    /** @type {string} */
+    let spaceClip = "";
     if (type === "card" && v.map?.to) {
       try {
         // A route: the line draws itself from the first place to the second, then the second name appears.
@@ -1309,6 +1343,18 @@ export async function renderFilm(o) {
       } catch (error) {
         warnings.push(`${v.id}: the route map could not be drawn (${error instanceof Error ? error.message : error}); a text card stands in.`);
       }
+    } else if (type === "card" && v.map && process.env.ZUPONA_SPACE_ZOOM !== "off" && (await spaceZoom({ lat: Number(v.map.lat), lon: Number(v.map.lon), frames: v.frames, fps: t.fps, width: t.width, height: t.height, dir: join(dirs.cards, "space"), ffmpeg }).then((f) => { spaceClip = f; return true; }, (error) => { warnings.push(`${v.id}: the zoom from space could not be made (${error instanceof Error ? error.message.slice(0, 120) : error}); the drawn map stands in.`); return false; }))) {
+      // From space to the place (render/space-zoom.mjs): real satellite pictures, level by level, then its name.
+      input = ["-i", spaceClip];
+      chain.push("setsar=1");
+      // The exact spot: a target square lands on the point as the zoom reaches it, then the name (and its region) under it.
+      const land = ((v.frames / t.fps) * (1 - SPACE_ZOOM.hold)).toFixed(2);
+      const box = Math.round(H * 0.07), thick = Math.max(2, Math.round(H * 0.004));
+      chain.push(`drawbox=x=(iw-${box})/2:y=(ih-${box})/2:w=${box}:h=${box}:color=0xF2A93B@0.95:t=${thick}:enable='gte(t,${land})'`);
+      const name = [v.map.label, v.map.context].filter(Boolean).join(" · ").toUpperCase();
+      if (name && font) chain.push(`drawtext=expansion=none:textfile='${escPath(writeText(name, "map-label"))}':fontfile='${escPath(font)}':fontcolor=white:fontsize=${Math.round(H * 0.052)}:borderw=3:bordercolor=black@0.6:x=(w-text_w)/2:y=h*0.78:alpha='min(1,max(0,(t-${land})/0.4))'`);
+      if (mono) chain.push(`drawtext=expansion=none:textfile='${escPath(writeText(SPACE_ZOOM.credit, "map-credit"))}':fontfile='${escPath(mono)}':fontcolor=white@0.75:fontsize=${Math.max(10, Math.round(H * 0.018))}:x=w-text_w-${Math.round(t.width * 0.02)}:y=h-text_h-${Math.round(H * 0.02)}`);
+      mapped = true;
     } else if (type === "card" && v.map) {
       try {
         // An animated map (B2 §3): the country lit, a pin at the centre, then an eased fly from the region
@@ -1334,14 +1380,17 @@ export async function renderFilm(o) {
     // check (render/three-d/qc.mjs). When none exists, or it failed, the flat drawing below is drawn exactly as
     // before: the film never loses a shot to a missing clip, and never shows a blank.
     if (designed && type === "card" && !mapped && designed.template === "mechanism") {
-      const clip = threeDClipForShot(v, { dir: o.threeDClips ?? process.env.ZUPONA_3D_CLIPS });
+      const clip = clip3d;
       if (clip) {
         try {
-          const shot = join(dirs.cards, `${hash({ clip: clip.file, n: v.frames, w: t.width, h: t.height, fps: t.fps, v: 1 })}-3d.mp4`);
+          const shot = join(dirs.cards, `${hash({ clip: clip.file, seconds: clip.seconds, n: v.frames, w: t.width, h: t.height, fps: t.fps, v: version })}-3d.mp4`);
           if (!existsSync(shot)) {
-            // The clip's own slot may be shorter or longer than the shot: it is looped or cut to exactly the
-            // shot's frames and scaled to the frame, so the film's cut stays frame-exact.
-            await run(ffmpeg, ["-v", "error", "-y", "-stream_loop", "-1", "-i", clip.file, "-frames:v", String(v.frames), "-vf", `scale=${t.width}:${t.height},setsar=1,fps=${t.fps}`, "-an", ...enc, shot + ".part.mp4"]);
+            // Show the complete reconstruction once. A loop would replay a
+            // failure and a hard trim could lose the failure altogether.
+            const ratio = v.frames / (t.fps * clip.seconds);
+            if (!(ratio >= .5 && ratio <= 2)) throw new Error("3D timing outside the usable range");
+            const filters = `setpts=(PTS-STARTPTS)*${ratio},scale=${t.width}:${t.height},setsar=1,fps=${t.fps},tpad=stop_mode=clone:stop_duration=1`;
+            await run(ffmpeg, ["-v", "error", "-y", "-i", clip.file, "-frames:v", String(v.frames), "-vf", filters, "-an", ...enc, shot + ".part.mp4"]);
             renameSync(shot + ".part.mp4", shot);
           }
           input = ["-i", shot];
@@ -1355,7 +1404,7 @@ export async function renderFilm(o) {
     }
     if (designed && type === "card" && !mapped) {
       try {
-        const shot = join(dirs.cards, `${hash({ g: designed, n: v.frames, w: t.width, h: t.height, fps: t.fps, v: 1 })}-graphic.mp4`);
+        const shot = join(dirs.cards, `${hash({ g: designed, n: v.frames, w: t.width, h: t.height, fps: t.fps, v: version })}-graphic.mp4`);
         if (!existsSync(shot)) {
           if (!browser) {
             browser = pw.chromium.launch();
@@ -1374,11 +1423,18 @@ export async function renderFilm(o) {
       } catch (error) {
         graphicFails += 1;
         const why = error instanceof Error ? error.message.slice(0, 400) : String(error);
+        if (o.requireGraphics && designed.template === "mechanism") throw new Error(`${v.id}: required animation failed (${why})`);
         if (graphicFails >= 3) {
           graphicsOn = false;
           warnings.push(`designed graphics off for this render after ${graphicFails} failures in a row (${why}); cards keep the ffmpeg drawing with their words.`);
         } else warnings.push(`${v.id}: the ${designed.template} graphic could not be drawn (${why}); the card shows its words instead.`);
       }
+    }
+    if (!mapped && requested?.template === "mechanism") {
+      stats.animationFallbacks += 1;
+      warnings.push(`${v.id}: animation missing from rendered shot, review this cut at ${v.start}s.`);
+      // Never let a fallback satisfy a later request for the designed segment.
+      segments[i] = file.replace(/\.mp4$/, "-fallback.mp4");
     }
     if ((type !== "clip" || !input.length) && !mapped) {
       const paper = type === "card" && v.style === "paper";
@@ -1388,8 +1444,9 @@ export async function renderFilm(o) {
       if (type === "card" && v.backdrop && !paper) {
         try {
           const bd = await fetchClip(String(v.backdrop));
-          input = ["-loop", "1", "-framerate", String(t.fps), "-i", bd];
-          chain.push(`scale=${t.width}:${t.height}:force_original_aspect_ratio=increase,crop=${t.width}:${t.height},gblur=sigma=22,eq=brightness=-0.32:saturation=0.75,fps=${t.fps},setsar=1`);
+          // A neighbour's picture may be a film: it plays behind the words (-loop is a still's option and ffmpeg refuses it on an mp4).
+          input = /\.(mp4|webm|ogv|mov|m4v)$/i.test(bd) ? ["-stream_loop", "-1", "-ss", String(Math.max(0, Number(v.backdropIn) || 0)), "-i", bd] : ["-loop", "1", "-framerate", String(t.fps), "-i", bd];
+          chain.push(`scale=${t.width}:${t.height}:force_original_aspect_ratio=increase,crop=${t.width}:${t.height},${v.coldOpen ? "gblur=sigma=5,eq=brightness=-0.24:saturation=0.9" : "gblur=sigma=22,eq=brightness=-0.32:saturation=0.75"},fps=${t.fps},setsar=1`);
           backdropOn = true;
         } catch { /* the plain dark card */ }
       }
@@ -1603,6 +1660,11 @@ export async function renderFilm(o) {
   only = new Set(blank);
   for (const i of blank) {
     const v = t.video[i];
+    if (graphicFor(v, {counterParts})?.template === "mechanism") {
+      if (o.requireGraphics) throw new Error(`${v.id}: required animation rendered blank`);
+      stats.animationFallbacks += 1;
+      warnings.push(`${v.id}: blank animation replaced at ${v.start}s.`);
+    }
     Object.assign(v, { type: "card", url: null, still: undefined, spares: undefined, motion: "none", shotType: "kinetic-type", graphic: undefined, text: spokenOver(t.captions, Number(v.start), Number(v.end)) || String(t.title ?? "Engineering disasters") });
   }
   }
@@ -1660,6 +1722,8 @@ export async function renderFilm(o) {
   // "0 transitions, 0 designed shots" from the join alone, while its timeline asked for three
   // transitions and one moment — the report the gate reads must be the film's, not the join's.
   if (o.joinParts) mergePartStats(stats, warnings, o.joinParts);
+  if (o.requireGraphics && stats.animationFallbacks > 0)
+    throw new Error(`${stats.animationFallbacks} required animations missing from rendered parts`);
 
   // 2. Narration: each scene's voice in its slot, sped up at most 15%, silence elsewhere.
   //    One-track films (the voice system): the recording itself, untouched in time.
@@ -2095,6 +2159,7 @@ export async function renderFilm(o) {
   });
   const report = { file: basename(o.outFile), durationSeconds: t.durationSeconds, width: t.width, height: t.height, fps: t.fps, stats: { ...t.stats, ...stats, edit }, shots, // One recording (the voice system) voices every scene: it is laid from 0:00 under the whole film.
     score,
+    ...(t.animationPlan ? {animationPlan:t.animationPlan} : {}),
     voicedScenes: o.oneTrack ? t.narration.length : pieces.filter((p) => p.file).length, narratedScenes: t.narration.length, ...(o.oneTrack ? { oneTrack: basename(o.oneTrack.file) } : {}), musicCues: { scripted: new Set((t.music ?? []).map((m) => m.cue)).size, played: new Set(cues.map((m) => m.cue)).size }, soundEffects: { scripted: new Set((t.sfx ?? []).map((e) => e.token)).size, played: new Set(sounds.map((e) => e.token)).size }, mix: { stereo: true, channels, duckDb, curtains: duckPlan.filter((w) => w.gain === 0).length, music: musicFile !== null, effects: sfxFile !== null }, master: mixed, critic, licences, ...(t.timing ? { timing: t.timing } : {}), ...(t.motion ? { motion: t.motion } : {}), warnings };
   // Where the picture flickers or is blurred, by shot: a count alone cannot be fixed (film ccd86532 reported 13 and no place).
   if (picture) {
@@ -2248,7 +2313,11 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   if (!canonical && oneTrack && !Array.isArray(lock0?.mapPoints) && process.env.ZUPONA_PLACE_MAPS !== "off") {
     try {
       const said = chapters.flatMap((c) => parseSceneLines(c.markdown).map((sc) => sc.narration)).join(" ");
-      placePoints = await mapPointsFor(placeCandidates(said, lock0?.place ?? []).slice(0, 16), { max: 8 });
+      // The film's own subject ("Teton Dam") anchors the story's region, so its small towns and the structure itself get maps.
+      // A voice film's typed topic reaches the plan through the topic lock (its entities and placeText), not film.json.
+      const topicText = [filmInfo.topic, filmInfo.film?.topic, ...(Array.isArray(lock0?.entities) ? lock0.entities : []), lock0?.placeText, process.env.TOPIC].filter(Boolean).map(String).join(". ");
+      const topicPlaces = [...(lock0?.place ?? []), ...placeCandidates(topicText).filter((n) => SPOT_WORDS.test(n))];
+      placePoints = await mapPointsFor(placeCandidates(said, lock0?.place ?? []).slice(0, 24), { max: 10, topic: topicPlaces, log: (l) => console.log(l) });
       if (placePoints.length) console.log(`maps: ${placePoints.length} named place(s) on the map (${placePoints.map((p) => p.label).join(", ")})`);
     } catch (e) { console.log(`maps: the place lookup failed (${String(/** @type {any} */ (e)?.message ?? e).slice(0, 120)})`); }
   }
@@ -2360,7 +2429,11 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       console.log(`Judge revision round ${rev.round ?? "?"}: ${ex.changes.map((c) => c.action).join(", ") || "nothing changed"}; ${ex.unrun.length} order(s) not runnable.`);
     } catch (e) { console.log(`! The judge's revision orders could not be applied (${String(/** @type {any} */ (e)?.message ?? e).slice(0, 140)}); the plan is rendered as it was.`); }
   }
-  const report = await renderFilm({ ...(bank.length ? { bank } : {}), ...(loops.length ? { loops } : {}), ...(bankAi.length ? { bankAi } : {}), ...(canonical ? { canonical: true } : {}), guard: !process.argv.includes("--no-guard"), ...(lock ? { lock } : {}), timeline, oneTrack, voice: oneTrack ? {} : voice, music: musicFolder(args.music), sfx: sfxFolder(args.sfx), workDir, outFile: args.out ?? writeTimeline, ...(writeTimeline ? { planFile: writeTimeline } : {}), fontFile: args.font, requireGraphics: process.argv.includes("--require-graphics"), ...(process.argv.includes("--no-graphics") ? { graphics: false } : {}), edits: chapters.map((c) => c.edit).filter(Boolean), ...(craft ? { craft } : {}), ...(agentsPlan.length ? { agentsPlan } : {}), log: (l) => console.log(l), ...(part ? { part } : {}), ...(joinParts ? { joinParts } : {}) });
+  // The event's own moments (render/moments.mjs, found in the picture step): the cold open shows them.
+  const momentsFile = args.run ? join(args.run, "moments.json") : "";
+  let moments = null;
+  try { if (momentsFile && existsSync(momentsFile)) moments = JSON.parse(readFileSync(momentsFile, "utf8")); } catch { moments = null; }
+  const report = await renderFilm({ ...(bank.length ? { bank } : {}), ...(loops.length ? { loops } : {}), ...(bankAi.length ? { bankAi } : {}), ...(moments ? { moments } : {}), ...(canonical ? { canonical: true } : {}), guard: !process.argv.includes("--no-guard"), ...(lock ? { lock } : {}), timeline, oneTrack, voice: oneTrack ? {} : voice, music: musicFolder(args.music), sfx: sfxFolder(args.sfx), workDir, outFile: args.out ?? writeTimeline, ...(writeTimeline ? { planFile: writeTimeline } : {}), fontFile: args.font, requireGraphics: process.argv.includes("--require-graphics"), ...(process.argv.includes("--no-graphics") ? { graphics: false } : {}), edits: chapters.map((c) => c.edit).filter(Boolean), ...(craft ? { craft } : {}), ...(agentsPlan.length ? { agentsPlan } : {}), log: (l) => console.log(l), ...(part ? { part } : {}), ...(joinParts ? { joinParts } : {}) });
   if (part) { console.log(JSON.stringify(report, null, 1)); process.exit(0); }
   // --write-timeline stops here: the plan is the deliverable; no MP4 is written and nothing is measured.
   if (writeTimeline) { console.log(`Plan written: ${writeTimeline}`); process.exit(0); }

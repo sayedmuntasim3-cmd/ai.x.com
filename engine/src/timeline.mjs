@@ -331,7 +331,7 @@ export function mapPlaces(text) {
   for (const m of t.matchAll(re)) {
     const lat = m[1] !== undefined ? Number(m[1]) * (/s/i.test(m[2]) ? -1 : 1) : m[5] !== undefined ? Number(m[5]) : Number(m[7]);
     const lon = m[1] !== undefined ? Number(m[3]) * (/w/i.test(m[4]) ? -1 : 1) : m[5] !== undefined ? Number(m[6]) : Number(m[8]);
-    const before = t.slice(last, m.index).replace(/^R\d\s+/, "").replace(/\bFX-MAP\b|\bmap\b|\bpin\b|\blocator\b|\broute\b|\bjourney\b|\bfrom\b|\bto\b|\bon\b|->|→|[-:–]/gi, " ").replace(/\b(?:LOC|OBJ|CHR)-\d+\b/g, " ").replace(/["“”]/g, " ").replace(/\s+/g, " ").replace(/^[,\s]+|[,\s]+$/g, "");
+    const before = t.slice(last, m.index).replace(/^R\d\s+/, "").replace(/\bFX-MAP\b|\bdiagram card\b|\bmap\b|\bpin\b|\blocator\b|\broute\b|\bjourney\b|\bfrom\b|\bto\b|\bon\b|->|→|[-:–]/gi, " ").replace(/\b(?:LOC|OBJ|CHR)-\d+\b/g, " ").replace(/["“”]/g, " ").replace(/\s+/g, " ").replace(/^[,\s]+|[,\s]+$/g, "");
     last = (m.index ?? 0) + m[0].length;
     if (!(Math.abs(lat) <= 90 && Math.abs(lon) <= 180)) continue;
     const label = (quotes[out.length] && out.length === 0 && !before ? quotes[0] : before.split(/\s+/).slice(-4).join(" ") || quotes[out.length] || "").replace(/^[,\s]+|[,\s]+$/g, "");
@@ -1385,7 +1385,7 @@ export function attachSpares(video, chapters, fps, refuse = () => false) {
       .filter((p) => p.mediaUrl !== v.url && (still(p) || !(Number(p.durationSeconds) > 0) || Number(p.durationSeconds) + 0.5 >= seconds))
       .sort((a, b) => (used.get(a.mediaUrl) ?? 0) - (used.get(b.mediaUrl) ?? 0))
       .slice(0, SPARES_PER_SHOT)
-      .map((p) => ({ url: p.mediaUrl, still: still(p), sourcePageUrl: p.sourcePageUrl ?? null, licence: p.licence?.name ?? p.licence?.licenseId ?? (typeof p.licence === "string" ? p.licence : null) }));
+      .map((p) => ({ url: p.mediaUrl, title: String(/** @type {any} */ (p).title ?? "").slice(0, 160), ...(creditText(p) ? { credit: creditText(p) } : {}), still: still(p), sourcePageUrl: p.sourcePageUrl ?? null, licence: p.licence?.name ?? p.licence?.licenseId ?? (typeof p.licence === "string" ? p.licence : null) }));
     if (spares.length) v.spares = spares;
   }
 }

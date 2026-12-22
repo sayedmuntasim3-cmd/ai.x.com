@@ -96,3 +96,13 @@ test("an own-word line (no name, no year, no subject word) lets stock answer wit
   assert.ok(r.queries.every((q) => q.includes("Teton Dam")), r.queries.join(" | "));
   for (const s of ["The Teton Dam failed.", "In 1976 water poured through.", "The dam held."]) assert.equal(namedQueries({ sentence: s, subject: "Teton Dam", queries: ["water"] }).ownLine, false, s);
 });
+
+test("a line that names nothing still searches the object it speaks of", async () => {
+  const { namedQueries, namesIn } = await import("../src/picture-ladder.mjs");
+  assert.deepEqual(namesIn("Water began seeping through the rock on the right side.").things.slice(0, 1), ["dam seepage water"]);
+  const q = namedQueries({ sentence: "water began seeping through the rock on the right side.", subject: "Teton Dam" }).queries;
+  assert.equal(q[0], "Teton Dam seepage water", "the subject's own word is not said twice");
+  assert.ok(q.includes("dam seepage water"), q.join(" | "));
+  const named = namedQueries({ sentence: "The Bureau of Reclamation saw the seepage in Rexburg.", subject: "Teton Dam" }).queries;
+  assert.ok(!named.includes("dam seepage water"), "a line with names keeps its names first and no bare object search");
+});

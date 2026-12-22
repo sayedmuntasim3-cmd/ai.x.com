@@ -1,7 +1,7 @@
 {
   "name": "The Seam",
-  "version": 2,
-  "source": "docs/research/THUMBNAIL-STYLE.md (72 thumbnails coded by hand on 3 Dec 2026; small sample, one coder; no view counts promised). Section 8: market study of 15 Dec 2026 (the owner's reference channel Lifeder and 15 high-view engineering-disaster films, re-counted from the eye-coded data; the images could not be viewed that day).",
+  "version": 3,
+  "source": "docs/research/THUMBNAIL-STYLE.md (72 thumbnails coded by hand on 3 Dec 2026; small sample, one coder; no view counts promised). Section 8: market study of 15 Dec 2026 (the owner's reference channel Lifeder and 15 high-view engineering-disaster films, re-counted from the eye-coded data; the images could not be viewed that day). Section 9: 680 real thumbnails of 38 niche channels, looked at and measured on 22 Dec 2026 (top half against weak half of each channel).",
   "canvas": { "width": 1280, "height": 720, "maxBytes": 2000000 },
   "palette": { "navy": "#0B1220", "paper": "#F7F3EA", "cyan": "#35E0D2", "orange": "#FF6A1A", "grid": "#142236" },
   "grid": { "seamTopX": [640, 720], "seamBottomX": [470, 560], "seamWidthPx": 5, "textLeftPx": 46, "plateBarPx": 16, "gridStepPx": 64 },
@@ -23,6 +23,21 @@
     "lastResortWords": ["BUT WHY?", "WHAT FAILED?", "THE CAUSE"],
     "seam": "only where a clean BIG-3 MECH_PRESETS drawing exists for the topic; never an edge-detect drawing"
   },
+  "pop": {
+    "about": "The layout of 22 Dec 2026 (owner's yes of 14 and 22 Dec; THUMBNAIL-STYLE.md section 9): \"hot failure on a cold world\". One real picture of the failure itself fills the frame, the failure warm and bright, the rest darker and colder; 2-4 huge words of a claim the film makes, white with the last line orange, no plate and no ring. Only colour, light, crop and sharpness are changed. The hero layout above stays as the fallback.",
+    "words": "Inter Display Black",
+    "lastLineColor": "orange",
+    "study": {
+      "thumbnails": 680,
+      "channels": 38,
+      "mediansOfFilmsOver500kViews": {
+        "saturation": 32.5,
+        "colourfulness": 56.7,
+        "contrast": 64.6,
+        "luma": 114
+      }
+    }
+  },
   "topBaseline": { "at": "2026-12-05", "films": 30, "subjectPct": 44.4, "contrast": 59.4, "saturation": 38.7, "tolerance": { "subjectPct": 10, "contrast": 8, "saturation": 8 }, "method": "tools/research/thumb-drift.mjs: the craft ledger's 30 films, hqdefault cropped to 16:9, saliency subject box (engine/src/thumb-hero.mjs), luma sd, mean saturation; medians. The Monday ledger job re-measures and only REPORTS drift." },
   "rules": [
     { "id": "words-max", "limit": 4, "reason": "Strong niche thumbnails: median 3.5 words; 1-4 words on 64% of strong uploads." },
@@ -31,17 +46,19 @@
     { "id": "subject-min", "limitPct": 40, "reason": "Subject >= 40% of frame in 36 of 36 strong uploads vs 31 of 36 weak; >= 50% in 86% vs 67%." },
     { "id": "contrast-min", "limit": 4.5, "reason": "Our palette measures 16.9 (paper), 11.4 (cyan), 6.5 (orange) on navy; 4.5 keeps text readable on a phone." },
     { "id": "one-focal-point", "limit": 1, "reason": "Two or more focal points: 28% of strong vs 33% of weak uploads. 15 Dec: 6 of the 7 eye-coded disaster films studied have one focal point." },
-    { "id": "one-ring", "limit": 1, "reason": "The failure ring is the recurring device; one ring keeps one focal point." },
+    { "id": "one-ring", "limit": 1, "reason": "The failure ring is the recurring device; one ring keeps one focal point. (The hero layout only; the pop layout of 22 Dec has no ring.)" },
     { "id": "title-differs", "reason": "Strong uploads put the claim in the title and the object in the picture; repeating words adds nothing." },
     { "id": "curiosity-gap", "reason": "Market study 15 Dec: the words open a gap the click closes: a number (114 DEAD), a question, a turn (A SMALL CHANGE, ONLY 60%) or a short claim. A bare label of the subject's name, place or year (HYATT 1981, KANSAS CITY 1981) opens nothing; the weak uploads of 3 Dec 'showed a generic object with no tension'. Measured on the words and the film's topic (engine/src/thumbnail-style.mjs curiosityDevice)." },
     { "id": "no-datum-without-source", "reason": "Honesty: the read-out number must appear, with its source, in the film." },
     { "id": "phone-test", "reason": "Words, seam and ring must survive at 168x94; the read-out tag is allowed to vanish (a hero thumbnail has no seam)." },
     { "id": "subject-box", "limitPct": 40, "reason": "18 Dec, owner's yes (\"whatever world-class needs; look at the viral thumbnails\"): 50 -> 40. Subject >= 40 % in 36 of 36 strong uploads (median 44.4 %, topBaseline); at 50 % with 15 % tall words beside the subject almost no archive photograph fit, so every hero was refused and films shipped words on a frame. Words still never cover the subject. Before: BIG-7 PART 2 (5 Dec, after the owner rejected the 5 Dec set at ~20 %): one dramatic, sharp, true subject fills >= 50 % of the frame, measured by its box; 86 % of strong uploads reach 50 %. 15 Dec: the failure or event itself is the picture in 14 of 15 studied disaster films; 6 of 7 eye-coded fill >= 50 %." },
-    { "id": "words-off-subject", "reason": "BIG-7 PART 2: the words sit on the subject's empty side and never cover it (the 5 Dec plate covered the subject)." },
+    { "id": "words-off-subject", "reason": "BIG-7 PART 2: the words sit on the subject's empty side and never cover it (the 5 Dec plate covered the subject). (The hero layout only; the pop layout of 22 Dec has no ring.)" },
     { "id": "cap-height", "limitPctOfHeight": 15, "reason": "BIG-7 PART 2: the words' measured cap height is >= 15 % of the frame." },
-    { "id": "ring-on-failure", "reason": "BIG-7 PART 2: the ring sits on a failure the picture shows (the 5 Dec ring circled nothing)." },
+    { "id": "ring-on-failure", "reason": "BIG-7 PART 2: the ring sits on a failure the picture shows (the 5 Dec ring circled nothing). (The hero layout only; the pop layout of 22 Dec has no ring.)" },
     { "id": "source-sharp", "limit": 1280, "reason": "BIG-7 PART 2: at least 1280 source pixels across the frame (or a real upscale); the 5 Dec sources were soft 480 px." },
-    { "id": "three-pictures", "limit": 3, "reason": "BIG-7 PART 2: the 3 variants come from 3 different pictures." }
+    { "id": "three-pictures", "limit": 3, "reason": "BIG-7 PART 2: the 3 variants come from 3 different pictures." },
+    { "id": "words-off-failure", "limitPct": 30, "reason": "22 Dec: the niche's winners set huge words on the picture itself, beside the thing that fails; the words never sit on it (measured on the failure's heat, render/thumb-pop.py)." },
+    { "id": "claim-proof", "reason": "Honesty: a claim on a thumbnail (THEY KNEW) needs the film's own sentence that says it (engine/src/thumb-claims.mjs keeps it)." }
   ],
   "banned": [
     { "id": "red-yellow-text", "reason": "Red and yellow headline text is the commonest disaster look (Disaster Breakdown, Mentour, blancolirio, Thunderf00t)." },

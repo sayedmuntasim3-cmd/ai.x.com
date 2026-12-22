@@ -9,6 +9,7 @@
  * Measured before this (run 50536700611, the 23-min Teton film): 55 shots blurry, 5 of them stills of 232-350 px
  * shown 5-8x enlarged, 26 Pixabay clips blurry.
  */
+import { wearRecord } from "../../engine/src/credit-chips.mjs";
 import { SHARP, TINY_ENLARGE, detailClass } from "./detail.mjs";
 
 /** A spare still must reach the frame at no more than this enlargement (the upscaler makes 2x sharp). */
@@ -106,8 +107,7 @@ export async function sharpSwap(video, o) {
         used.set(String(s.url), (used.get(String(s.url)) ?? 0) + 1);
         v.spares = (v.spares ?? []).filter((/** @type {any} */ x) => x !== s);
         v.url = s.url;
-        v.sourcePageUrl = s.sourcePageUrl ?? null;
-        v.licence = s.licence ?? null;
+        wearRecord(v, s);
         v.sourceIn = 0;
         v.detail = { eff: sm.eff, enlarge: sm.enlarge };
         if (s.still) { v.still = true; delete v.speed; } else { delete v.still; delete v.move; delete v.frame; delete v.focus; }

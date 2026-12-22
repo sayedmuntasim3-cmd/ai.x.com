@@ -66,6 +66,59 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 - The opening's title card keeps a hit of its own (an impact; a whoosh or click when a number is being said). On films 572 and 578 the 8 s rule had silenced it.
 - Not checked: local/sound-proof.mjs and narration-master.mjs still use `linearLoudnorm` and may have the same silent fallback.
 
+## 2026-12-22 · BOSS 12 · claude/sync-ripple (job: sync)
+- Measured on four real 23-minute Teton films (runs 50648004699, 50845485678, 50848271300, 50856029460): sync 6, 6, 10, 10. Off their word: "240" 1.63 s
+  late (films 572 and 545) and a doubled "4 million" 1.65 s early (572). Cause: `landNumbers` gave up when the ONE shot beside the number was too short.
+- Fix (engine/src/sync-snap.mjs): up to 4 neighbours pass the time along; none falls under 1 s, none may take another number off its word, frames stay exact;
+  when the next shot already says the same number on its word, the early double is folded away. The hits on the cuts move with them (render-film.mjs applyLandNumbers).
+- Proof (replay on the four real timelines, not yet a new render): off by more than 0.3 s 1 / 0 / 2 / 0 -> 0 / 0 / 0 / 0; frame totals unchanged. 4 new tests.
+  One older test changed: its first shot was 3 s long and can now give time, so it is 1 s in the test to keep checking the "nobody can give" case.
+
+## 2026-12-22 · BOSS 12 · claude/motion-no-freeze (job: retention and motion)
+- Measured on four real 23-minute Teton films (runs 50648004699, 50845485678, 50848271300, 50856029460): motion 6, 5.5, 6, 6, capped by frozen cards.
+- **The opening line.** Three of the four films opened on "In December of 1971, a construction contract worth about $39 million was awarded." and only one on
+  "At 11:55 the crest of the dam sagged, and collapsed into the hole." The cold-open picker counted a number and the word "million" higher than the collapse.
+  Fix (engine/src/teaser-voice.mjs `pickTeaser`): the failure told as it happens wins; paperwork, money, supposing and other people's disasters lose. On the
+  20 voice scripts in docs/voices, 16 now open on the failure or its first seconds (before: 1 or 2; with main's
+  648b77ce, which fixed Teton the same day: 2. Its words are merged into the one rule here). The two Orovilles (nothing collapsed), Johnstown v2 and one
+  St. Francis do not.
+  Note: `hook` in film-score gave the contract opening 8.8 and the collapse opening 8.4, so that number does not see this. Judge the opening by reading it.
+- **Frozen cards.** The "1973" date plate stood still 3.6 s in every film, and paper stand-in cards did in film 545. Cards that are one still drawing now push in
+  slowly (`CARD_DRIFT` in render/render-film.mjs; motion-kit graphics are not touched). The real card of film 572 drawn before and after: 3.6 s frozen -> none.
+- **The plate's words.** It read "THOUGHT. THEN IN THE ROCK SHOWED / 1973"; now "THE ROCK SHOWED ITS HAND / 1973" (render/graphics/date-label.mjs).
+- **The end.** The last picture fades out over about a second (`closeSoftly`); three of the four films stopped dead on a bright picture.
+- **The opening's pace.** 9 to 11 cuts in the first 30 s against the winners' 3-8. `calmHook` (engine/src/hook-pace.mjs) gives a surplus plain shot to the
+  picture before it, never a number, a graphic or a chapter, never past 6 s: 11 / 9 / 10 / 9 -> 9 / 8 / 9 / 9 on the four real plans. Where it stays at 9, only
+  a picture held past 6 s or a lost fact would bring it down.
+- Found, not changed: 8 of the 22 `critic.flicker` hits are the light-leak transition and 8 are document cards arriving, both designed; `finish.no-breath` lists
+  clips the renderer already moves. Both belong to the critic's own rules, so they are left for a decision, not quietly loosened here.
+
+## 2026-12-22 · hook, grade, thumbnail, finish · claude/serene-goldberg-szniyh
+- **Before (real Teton film, run 50845485678):** average 7.3; hook 8.4, thumbnail 9.5 but false (a Hoover Dam photograph).
+- **Root cause:** `shotOnTopic` counted `brief`, our own narration text, as the picture's record. 196 of 346 shots passed; 38 without it.
+- **Moments (new step):** `render/moments.mjs` looks at the event's own pictures and films once (OpenCLIP, free) and keeps the seconds
+  where the thing fails. The cold open and the thumbnails both use them. Local check on Teton: 654 pictures looked at, 14 kept, real breach first.
+- **Thumbnails:** new layout from a study of 680 niche thumbnails (THUMBNAIL-STYLE.md section 9); claims carry their proof sentence.
+- **Fixed:** a swapped shot kept the old picture's title and credit (40 of 302 shots); a clock time shown as the first hard number;
+  "DIAGRAM CARD" printed on map labels; the scorecard gave full marks to an off-event or black and white thumbnail.
+- **Not proven yet:** a full film with these changes has not run; scores after are unknown.
+
+## 22 Dec 2026, Story brain M1 + M2 (branch claude/kind-euler-2o8r0j): checked facts before a film renders
+- Found: all 50 topic packs said `verified: true`, but 0 of 62 `keyNumbers` carried a page address, every map point was 0,0, and
+  the hand-made packs' `timeline` was our own shot script, so the claim ledger let a script prove itself.
+- M1 `local/fact-pack.mjs` + `engine/src/fact-pack.mjs`: opens official reports (`engine/data/fact-sources.json`, a data line per topic),
+  Wikipedia and the pages it cites, Internet Archive full texts. Free, no key, no model. Writes numbers, dated events, places with real
+  coordinates, people, the cause chain in the source's own words, and where sources disagree. 14 packs saved in `engine/data/fact-packs/`
+  (Vajont and Sampoong had no seed line: they came from the topic name alone). `withFacts()` hands them to the planners in the topic
+  pack's own shape: hand-written fields win, only empty places are filled. The run writes `run/fact-pack.json`.
+- M2 `engine/src/fact-check.mjs`: each date, toll, size, sum and cause in the narration is held against the opened sentences before the
+  pictures are planned; `run/fact-check.md` lists them with quote and link, the film page says how many to look at. No word is changed.
+  The claim ledger now takes its verdict from this check, and names only from opened pages.
+- Measured on the 10 v2 scripts + Hyatt (417 claims): 250 confirmed (60 %), 2 flagged (Deepwater 4.9 vs 4.1 million barrels;
+  Hyatt 114 vs NIST's 113 dead), the rest "no clear source", never called wrong. With every number changed by 30 % on purpose, about 13 %
+  still found a coincidental match (Teton worst, 1 in 4: its reports hold thousands of numbers). That is the known limit.
+- Not proven yet: a full film run. Weak: the cause chain is thin where only news pages open (Boston, Tacoma).
+
 ## 2026-12-18 · BOSS 11 · claude/b11-integration
 - BOSS 11 started: 5 workstreams (launch film, sound, gate, motion/grade, launch kit). Resume state: docs/b11/STATE.md.
 
@@ -168,3 +221,19 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 - Jeddah bank (asked by Boss 10, from Archive B): `engine/src/bank-seed-auto.mjs` KINDS — a script that says "tower/skyscraper" (or bridge, dam, tunnel, rail,
   offshore, nuclear, ship) twice or more also searches its KIND (supertall skyscraper construction, tower crane, pile foundation, concrete core ...); the kind's
   own words join `mustSay` so these pictures pass the topic wall. Tested (bank-seed-auto.test.mjs); not yet measured on a real bank build.
+
+## 22 Dec 2026, story brain M3 + M4: story doctor and packaging from the story
+- M3 `engine/src/script-doctor.mjs`: ten measures (cold open, stakes, open questions, answers, slow stretches, people, mechanism, turns, ending, ear), notes
+  line by line, an improved version by rule (his words only), and by the free brain part by part behind a guard (no new number, name, quote or scene detail;
+  whole part back; kept only when the whole script scores higher). In the studio's Script coach tab, with the fact check (kept pack, else Wikipedia live),
+  and `local/script-doctor.mjs`. The brain's key stays in the Worker (`/api/coach` with `doctor`).
+- Measured on the ten v2 scripts, rules only: 7.0>7.7 Johnstown, 6.3>7.7 Teton, 7.2>7.5 Oroville, 7.0>7.4 Deepwater, 7.5>8.0 Silver, 6.6>6.9 I-35W, 6.3>6.6 St. Francis,
+  8.2>8.4 Champlain, 6.4>7.6 Boston, 7.3>7.8 Tacoma; no new flagged fact. The score is our own ruler, not a view forecast. Slow stretches stay the weak dimension (1-5).
+- Three topics no film was made about (Quebec Bridge, Vajont, Sampoong), short drafts with one wrong figure planted in each: 3 of 3 caught with the true
+  figure, no false flag. Fixed on the way: "killing 75 people" was not read as a toll; "Of the 86 workers, 75 died" counted 86 as dead; a wrong dam height
+  in a short sentence was missed; two right Teton dates were flagged by a looser date.
+- M4 `engine/src/story-packaging.mjs`: before, the kit offered "Why the Oroville Dam Collapsed in 1968" (it did not collapse; it was 2017) and chapters like "April of
+  Nineteen". Now a title carries only the year and verb the narration proves, with the line that pays it; shapes weighed on 1,423 core videos (reference data of 28 Nov, YouTube API);
+  chapters about every 2.5 min (the niche's median, was 60-90 s) at the story's turns, named by its own questions; Shorts are the three strongest moments, not one per third.
+- Fact packs: sentences with e-mail addresses or phone numbers are no longer kept (removed from the saved packs too).
+- Not proven: that better scores bring more views. The free brain's rewrite on Teton scored 8.0 against 7.7 by rule, still clumsy in places: read before voicing.

@@ -1936,8 +1936,8 @@
     "lat": 0,
     "lon": 0
   },
-  "mechPreset": "rebar-corrosion",
-  "threeDPreset": "rebar-corrosion",
+  "mechPreset": "eyebar-crack",
+  "threeDPreset": "eyebar-crack",
   "shotScript": {
     "topic": "silver-bridge",
     "title": "The Silver Bridge",
