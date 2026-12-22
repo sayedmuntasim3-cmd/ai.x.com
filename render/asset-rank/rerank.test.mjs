@@ -561,3 +561,14 @@ test("a black-and-white picture reads as grey by its chroma, a colour one does n
   assert.equal(isGrey([200, 0.18, 0.5]), false);
   assert.equal(isGrey(null), false);
 });
+
+test("chooseSequence: a bank copy of a picture already on screen is not picked again (engine/src/picture-identity.mjs)", () => {
+  const commons = { id: "wikimedia:1", title: "2176 Teton Dam Flood 1976 (7006616533)", sourcePageUrl: "https://commons.wikimedia.org/wiki/File:2176_Teton_Dam_Flood_1976_(7006616533).jpg" };
+  const bank = { id: "topic-bank:teton-dam:d087", title: "2176 Teton Dam Flood 1976", sourcePageUrl: "https://www.flickr.com/photos/idahofalls/7006616533/" };
+  const other = { id: "nara:2", title: "Rexburg under water, June 1976", sourcePageUrl: "https://catalog.archives.gov/id/2" };
+  const picks = chooseSequence([
+    { start: 0, ranked: [{ c: commons, total: 0.9 }] },
+    { start: 900, ranked: [{ c: bank, total: 0.95 }, { c: other, total: 0.5 }] },
+  ]);
+  assert.deepEqual(picks.map((p) => p?.c.id), ["wikimedia:1", "nara:2"]);
+});
