@@ -768,7 +768,9 @@ export function applySettledEffects(t, log) {
   t.sfx = settleEffects(t.sfx, words, t.video, { collapseAt: hit?.at ?? null, duration: t.durationSeconds });
   const after = sfxViolations(t.sfx, words).length;
   if (before !== after) log(`Effects settled: ${before} -> ${after} against the rules${hit ? `; the collapse is at ${hit.at.toFixed(1)} s (${hit.why})` : ""}.`);
+}
 
+/**
  * The film's last picture leaves over about a second (three of four real films of 20-21 Dec 2026 stopped dead on a bright picture).
  * A shot that already fades, or that is black, is left alone. @param {any[]} video @param {number} fps @returns {boolean}
  */
