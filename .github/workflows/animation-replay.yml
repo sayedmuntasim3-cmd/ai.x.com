@@ -2,6 +2,7 @@ name: Animation replay
 on:
   push:
     branches: ['codex/animation-0*']
+    paths: ["render/**", "!render/**/*.test.mjs"]
 permissions:
   contents: read
   actions: read
