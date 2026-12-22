@@ -100,6 +100,14 @@ export function landNumbers(video, wordsIn, o = {}) {
     if (said === null || said === undefined || !Number.isFinite(said) || Math.abs(said - start) > 6) continue;
     if (Math.abs(said - start) <= SYNC.withinSeconds) { kept += 1; continue; }
     if (Math.abs(Number(prev.end) - start) > 0.05) continue; // not adjacent: leave it
+    // The shot before already says this number on its word: two graphics for one figure, the late one goes and the first holds
+    // (Teton film 592, 22 Dec: "10 years" on its word, then a second "10 years" 0.9 s late).
+    if (said < start && shown(prev) === value && Math.abs(Number(prev.start) - said) <= SYNC.withinSeconds && framesOf(prev) + framesOf(cur) <= 6 * fps) {
+      resize(prev, framesOf(prev) + framesOf(cur)); prev.end = cur.end;
+      folded.push({ id: String(cur.id ?? i), from: r3(start), to: Number(prev.start) });
+      video.splice(i, 1); i -= 1;
+      continue;
+    }
     const to = Math.round(Math.max(0, said - lead) * fps) / fps;
     const k = Math.round((to - start) * fps); // frames the cut moves (+ later, - earlier)
     const pf = framesOf(prev);
