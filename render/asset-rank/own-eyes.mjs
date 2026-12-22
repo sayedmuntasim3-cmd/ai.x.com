@@ -6,6 +6,7 @@
  * Same two questions and same answer shape as the SmolVLM eyes (local-eyes.py), so eyes.mjs `decide` is unchanged:
  *   yn    does it show the subject? Read from the model's own probability of "Yes" (one token), not from a sentence.
  *   kind  the main thing shown, in a few words. Asked once a picture.
+ * `ownLook` answers the other stages' questions (the critic, the self-check, the drawings) for the eyes pool.
  * Every answer is kept in ZUPONA_EYES_CACHE (one JSON line each), so the next film that meets the same picture reuses it.
  */
 import { createHash } from "node:crypto";
@@ -66,6 +67,48 @@ async function askOwn(base, question, image, extra, fetcher, ms) {
   });
   if (!res.ok) throw Object.assign(new Error(`own eyes ${res.status} ${(await res.text().catch(() => "")).slice(0, 160)}`), { status: res.status });
   return res.json();
+}
+
+/** From this probability on, a stage's own sentence question counts as a yes; under OWN_DOUBT it is a no; between them, a doubt. */
+export const OWN_FITS = 0.5;
+export const OWN_DOUBT = 0.2;
+
+/**
+ * A question a stage wrote for a large model, turned into the one this small model answers well. Asked for JSON with reasons,
+ * it said "fits" to 24 of 25 wrong pictures; asked the same thing for one word and read by its probability, to 4 of 25
+ * (local/own-eyes-bench.mjs). So the format line is taken off here and the answer is written back in the stage's format.
+ * @param {string} question
+ * @returns {{ ask: string, as: "fits" | "partly" | "yes" } | null} null: not a yes/no question about one picture
+ */
+export function plainQuestion(question) {
+  const q = String(question ?? "").trim();
+  const cut = (/** @type {RegExp} */ r) => `${q.replace(r, "").trim()}\nAnswer with one word, Yes or No.`;
+  if (/\{"fits":\s*true or false/.test(q)) return { ask: cut(/Answer only JSON:[\s\S]*$/), as: "fits" };
+  if (/\{"fits":\s*"yes"\|"partly"\|"no"/.test(q)) return { ask: cut(/Reply with JSON only:[\s\S]*$/), as: "partly" };
+  const yes = /(?:Answer|Reply|Start)[^.]*\bYes or No\b[^.]*\.?/i;
+  if (yes.test(q) && !/json/i.test(q)) return { ask: cut(yes), as: "yes" };
+  return null;
+}
+
+/**
+ * One stage's question about one picture, answered in the format the stage reads. A question this model cannot answer
+ * reliably (scores for many pictures, JSON it was never measured on) is refused, so the pool asks the next eyes.
+ * @param {string} question @param {string} url
+ * @param {{ env?: Record<string, string | undefined>, url?: string, fetch?: typeof fetch, picture?: (url: string) => Promise<string> }} [o]
+ */
+export async function ownLook(question, url, o = {}) {
+  const base = o.url ?? ownVisionUrl(o.env), fetcher = o.fetch ?? fetch;
+  const plain = plainQuestion(question);
+  if (!plain && /json/i.test(question)) throw Object.assign(new Error("not a question our own eyes answer reliably"), { status: 501, single: true });
+  const image = await (o.picture ?? smallPicture)(url);
+  const text = async (/** @type {string} */ q, /** @type {number} */ n) => String((await askOwn(base, q, image, { max_tokens: n }, fetcher, 120_000))?.choices?.[0]?.message?.content ?? "").replace(/\s+/g, " ").trim();
+  if (!plain) return text(question, 120);
+  const p = yesShare(await askOwn(base, plain.ask, image, { max_tokens: 1, logprobs: true, top_logprobs: 12 }, fetcher, 120_000));
+  if (p === null) throw Object.assign(new Error("our own eyes gave no yes or no"), { status: 502 });
+  const saw = (await text(KIND_QUESTION, 12)).replace(/["\\]/g, "").replace(/\.$/, "");
+  if (plain.as === "fits") return JSON.stringify({ fits: p >= OWN_FITS, sees: saw, why: `own eyes, ${Math.round(p * 100)}% sure of yes` });
+  if (plain.as === "partly") return JSON.stringify({ fits: p >= OWN_FITS ? "yes" : p >= OWN_DOUBT ? "partly" : "no", saw });
+  return `${p >= OWN_FITS ? "Yes" : "No"}, ${saw}`;
 }
 
 /** @param {string} file @returns {Promise<Map<string, any>>} */

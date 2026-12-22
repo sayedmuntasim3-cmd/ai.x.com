@@ -3,10 +3,13 @@ import assert from "node:assert/strict";
 import { mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { KIND_QUESTION, ownVisionUrl, runOwnEyes, yesShare } from "./own-eyes.mjs";
+import { KIND_QUESTION, ownLook, ownVisionUrl, plainQuestion, runOwnEyes, yesShare } from "./own-eyes.mjs";
 import { decide, runLocalEyes } from "./eyes.mjs";
 import { visionPoolFromEnv } from "../../worker/vision-pool.mjs";
-import { knownLook, VET_QUESTION } from "../../engine/src/ai-pool.mjs";
+import { knownLook, parseVet, VET_QUESTION } from "../../engine/src/ai-pool.mjs";
+import { drawingQuestion } from "../../engine/src/illustration.mjs";
+import { parseFit, pictureQuestion } from "../critic.mjs";
+import { buildQuestion, parseVerdict } from "../shot-check.mjs";
 
 const probs = (yes) => ({ choices: [{ message: { content: "Yes" }, logprobs: { content: [{ top_logprobs: [{ token: "Yes", logprob: Math.log(yes) }, { token: " no", logprob: Math.log(1 - yes) }] }] } }] });
 /** A server that says yes with the given probability for each picture; it keeps what it was asked. */
@@ -71,31 +74,45 @@ test("runLocalEyes: our own eyes look when the job serves them; when they are go
   assert.match(log[0], /server gone/);
 });
 
+test("ownLook: each stage's question becomes one word read by its probability, and the answer comes back in the stage's own format", async () => {
+  /** @type {any[]} */ const asked = [];
+  const o = { url: URL_, picture, fetch: /** @type {any} */ (server({ "pic:good": 0.9, "pic:unsure": 0.3, "pic:bad": 0.05 }, asked)) };
+  const critic = pictureQuestion("The dam gave way.", { demonym: "American" });
+  assert.equal(parseFit(await ownLook(critic, "good", o))?.fits, true);
+  assert.equal(parseFit(await ownLook(critic, "unsure", o))?.fits, false);
+  assert.match(asked[0][1], /The dam gave way[\s\S]*Answer with one word, Yes or No\.$/);
+  assert.doesNotMatch(asked[0][1], /JSON/);
+  const check = buildQuestion("The dam gave way.", "Teton Dam");
+  assert.deepEqual(parseVerdict(await ownLook(check, "good", o)), { fits: "yes", saw: "Concrete dam" });
+  assert.equal(parseVerdict(await ownLook(check, "unsure", o))?.fits, "partly");
+  assert.equal(parseVerdict(await ownLook(check, "bad", o))?.fits, "no");
+  assert.deepEqual(parseVet(await ownLook(VET_QUESTION, "good", o)), { ok: true, what: "Concrete dam" });
+  assert.match(await ownLook(drawingQuestion("The dam gave way.", "Teton Dam"), "bad", o), /^No, /);
+});
+
+test("ownLook: a question it was never measured on is refused, so the next eyes answer", async () => {
+  await assert.rejects(ownLook('Score 0-10 as JSON {"score":N}', "good", { url: URL_, picture }), (/** @type {any} */ e) => e.single === true);
+  assert.equal(plainQuestion("Name the picture's main thing."), null);
+});
+
 test("the pool: our own eyes answer first, the free tiers only when they cannot, and a second opinion never comes from them", async () => {
-  /** @type {string[]} */ const calls = [];
   let up = true;
-  const fetcher = /** @type {any} */ (async (/** @type {string} */ u, /** @type {any} */ init) => {
-    calls.push(u);
-    if (u.startsWith(URL_)) {
-      if (!up) return new Response("down", { status: 503 });
-      const c = JSON.parse(init.body).messages[0].content;
-      assert.equal(c[0].type, "image_url", "the picture goes first");
-      assert.equal(c[0].image_url.url, "small:pic");
-      return Response.json({ choices: [{ message: { content: "own" } }] });
-    }
+  const fetcher = /** @type {any} */ (async (/** @type {string} */ u) => {
     if (u.endsWith("/models")) return Response.json({ data: [{ id: "pixtral-12b" }] });
     if (u.includes("mistral")) return Response.json({ choices: [{ message: { content: "outside" } }] });
     return new Response("x", { headers: { "content-type": "image/jpeg" } });
   });
-  const pool = visionPoolFromEnv({ ZUPONA_OWN_VISION_URL: URL_, MISTRAL_API_KEY: "k" }, { fetch: fetcher, ownPicture: async () => "small:pic" });
+  const own = async () => { if (!up) throw new Error("server gone"); return "own"; };
+  const pic = "https://x/pic.jpg";
+  const pool = visionPoolFromEnv({ ZUPONA_OWN_VISION_URL: URL_, MISTRAL_API_KEY: "k" }, { fetch: fetcher, ownLook: own });
   assert.equal(pool.order[0], "own");
-  assert.equal(await pool.look("q", "pic"), "own");
-  assert.equal(calls.length, 1);
-  assert.equal(await pool.outsideLook("q", "https://x/pic.jpg"), "outside");
+  assert.equal(await pool.look("q", pic), "own");
+  assert.equal(await pool.outsideLook("q", pic), "outside");
+  assert.equal(await pool.look("q", pic), "own", "an outside second opinion does not put the outside eyes first");
+  assert.equal(await pool.model("q", [pic, pic]), "outside", "several pictures in one question go outside");
   up = false;
-  assert.equal(await pool.look("q", "https://x/pic.jpg"), "outside");
-  const none = visionPoolFromEnv({ MISTRAL_API_KEY: "k" }, { fetch: fetcher });
-  assert.equal(await none.look("q", "https://x/pic.jpg"), "outside", "without a server nothing changes");
+  assert.equal(await pool.look("q", pic), "outside");
+  assert.equal(await visionPoolFromEnv({ MISTRAL_API_KEY: "k" }, { fetch: fetcher, ownLook: own }).look("q", pic), "outside", "without a server nothing changes");
 });
 
 test("knownLook: a picture already seen is not looked at again; a new one is; with no eyes it is a failed look", async () => {

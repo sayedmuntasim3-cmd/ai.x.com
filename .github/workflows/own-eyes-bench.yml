@@ -26,10 +26,6 @@ jobs:
           node-version: "22"
       - name: Install ffmpeg
         run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
-      - uses: actions/cache/restore@v4
-        with:
-          path: ~/.cache/zupona-own
-          key: own-models-${{ hashFiles('scripts/own-models.sh') }}
       - name: Start our own eyes
         run: time bash scripts/own-models.sh start
       - name: The 50 labelled pairs, in the three questions the film asks
@@ -44,3 +40,29 @@ jobs:
           path: |
             run/own-eyes-bench.json
             ~/.cache/zupona-own/server.log
+
+  # Looks once at every AI illustration of the banks (local/ai-pool-looks.mjs); the artifacts are merged into
+  # engine/data/ai-pool-looks.json. By hand, or a commit whose message says [library].
+  library:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[library]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      matrix:
+        part: [1, 2]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+      - name: Start our own eyes
+        run: bash scripts/own-models.sh start
+      - name: Look at every AI illustration
+        run: mkdir -p run && node local/ai-pool-looks.mjs --part ${{ matrix.part }}/2 --out run/ai-pool-looks.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ai-pool-looks-${{ matrix.part }}
+          path: run/ai-pool-looks.json

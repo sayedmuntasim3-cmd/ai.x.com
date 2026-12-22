@@ -39,6 +39,7 @@ import { groqLook, groqModel } from "../../worker/groq.mjs";
 import { VISION_MIN_SCORE, createVisionCache, scorePictures } from "../../engine/src/vision-picker.mjs";
 import { PICTURE_TYPES as PICTURE_SHOT_TYPES, chapterOfScene, filmEvidence, shotEvidence } from "../../engine/src/media-evidence.mjs";
 import { eyesPool } from "../eyes-pool.mjs";
+import { timedCachedFetch } from "../search-cache.mjs";
 import { OWN_EYES, ownVisionUrl } from "./own-eyes.mjs";
 import { fillFromPool } from "../../engine/src/shot-fill.mjs";
 import { anchorQueries } from "../../engine/src/research-queries.mjs";
@@ -1180,7 +1181,10 @@ export async function rerankRun(o) {
     log(`Searches: ${media.shots.length} picture shots, each from its own sentence; ${written.by.brain} written by the free brain, ${written.by.words} from the words.`);
   }
 
-  const get = relayFetch(env.ZUPONA_STOCK_RELAY);
+  // Answers kept between runs, as in the first search pass (local/voice-film.mjs): this pass asked every archive again in every
+  // film, and films running at once ran the archives' limits out (docs/CAPACITY.md). On in the workflow (ZUPONA_SEARCH_DISK=on).
+  const kept = String(env.ZUPONA_SEARCH_DISK ?? "").toLowerCase() === "on" ? timedCachedFetch(relayFetch(env.ZUPONA_STOCK_RELAY)) : null;
+  const get = kept ? kept.fetch : relayFetch(env.ZUPONA_STOCK_RELAY);
   const pixKey = env.PIXABAY_API_KEY || (env.ZUPONA_STOCK_RELAY ? "relay" : "");
   const stock = [
     ...(pixKey ? [pixabayProvider({ apiKey: pixKey, fetch: get, perPage: 50 })] : []),
@@ -1397,6 +1401,7 @@ export async function rerankRun(o) {
   const firstPassSeconds = (Date.now() - t0) / 1000;
   if (lanesOn && shortOf.size) await retryShort();
   const preSearchSeconds = (Date.now() - t0) / 1000;
+  if (kept) { const k = kept.summary(); log(`Archive answers: ${k.cached} of ${k.calls} calls came from earlier films' searches.`); }
   log(`Search lanes ${lanesOn ? "on" : "off"}: ${planned.length} planned, ${laneStats.searches} asked, ${laneStats.aliased} shared with a same-meaning query, ${laneStats.fromCache} from the cache, first pass ${Math.round(firstPassSeconds)} s, ${laneStats.retried} skipped ones asked again (${laneStats.retryLeft} left), ${Math.round(preSearchSeconds)} s.`);
   for (const h of harvesters) log(`Archive harvest: ${harvestLine(h.stats())}`);
   log(`Search per provider: ${Object.entries(perProvider).map(([id, t]) => `${id} ${t.asked} asked / ${t.skipped} skipped / ${t.limited} limited / ${Math.round(t.seconds)} s`).join("; ") || "none"}`);

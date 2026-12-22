@@ -9,7 +9,7 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import { score } from "./eyes-bench.mjs";
-import { runOwnEyes, smallPicture, OWN_EYES } from "../render/asset-rank/own-eyes.mjs";
+import { ownLook, runOwnEyes, smallPicture, OWN_EYES } from "../render/asset-rank/own-eyes.mjs";
 import { judgePicture } from "../render/critic.mjs";
 import { buildQuestion, parseVerdict } from "../render/shot-check.mjs";
 import { eyesPool } from "../render/eyes-pool.mjs";
@@ -32,7 +32,7 @@ const got = await runOwnEyes(pairs.map((/** @type {any} */ p, /** @type {number}
 line("gate", pairs.map((/** @type {any} */ _p, /** @type {number} */ i) => { const r = got.get(`p${i}`); return r?.ok ? /** @type {number} */ (r.p) >= 0.3 : null; }), Date.now() - t);
 result.probabilities = pairs.map((/** @type {any} */ _p, /** @type {number} */ i) => got.get(`p${i}`)?.p ?? null);
 result.kinds = pairs.map((/** @type {any} */ _p, /** @type {number} */ i) => got.get(`p${i}`)?.kind ?? null);
-const pool = eyesPool(process.env, { order: ["own"], ownPicture: async (u) => u });
+const pool = eyesPool(process.env, { order: ["own"], ownLook: (q, u) => ownLook(q, u, { picture: async (x) => x }) });
 if (!process.argv.includes("--gate-only")) {
 t = Date.now();
 /** @type {(boolean | null)[]} */ const critic = [];

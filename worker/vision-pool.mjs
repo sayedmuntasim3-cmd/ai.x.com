@@ -54,9 +54,6 @@ export const VISION_ORDER = Object.freeze(["own", "groq", "gemini", "github", "w
 /** Most model ids one provider may be asked to prove, so a bad list never becomes a long run. */
 export const VISION_MODELS_PER_PROVIDER = 3;
 
-/** The longest one look may take on our own CPU model (measured 1-4 s a picture; a stuck server must not hold a film). */
-const OWN_LOOK_MS = 120_000;
-
 /** How long a discovered model list is reused (the list changes far slower than a film runs). */
 const LIST_TTL_MS = 6 * 60 * 60 * 1000;
 
@@ -302,7 +299,7 @@ function providerSpecs() {
 }
 
 /** Ask one provider one picture question. */
-async function askOnce(spec, { key, model, question, images, fetcher, env, sleep, ownPicture }) {
+async function askOnce(spec, { key, model, question, images, fetcher, env, sleep, ownLook }) {
   // A batch over the provider's own limit goes to the next provider without a wasted call; one-picture looks still come here.
   if (spec.maxImages && images.length > spec.maxImages) throw Object.assign(new Error(`${spec.label} looks at ${spec.maxImages} pictures a request at most`), { status: 501, single: true });
   if (spec.style === "gemini") {
@@ -349,16 +346,10 @@ async function askOnce(spec, { key, model, question, images, fetcher, env, sleep
     return String(data?.response ?? data?.result?.response ?? (data && !Array.isArray(data) && data.text) ?? (typeof reply === "string" ? reply : JSON.stringify(reply)));
   }
 
-  // Our own server has no key: what this provider keeps in its key variable is the server's address. It reads small JPEGs
-  // (the caller makes them: render/eyes-pool.mjs), and the picture goes first so a second question on it is nearly free.
+  // Our own eyes run beside the film, not over a provider's API: the caller hands them in (render/eyes-pool.mjs).
   if (spec.id === "own") {
-    const pictures = await Promise.all(images.map((url) => (ownPicture ? ownPicture(url) : url)));
-    const body = openAiBody(model, question, pictures);
-    body.messages[0].content.push(/** @type {any} */ (body.messages[0].content.shift()));
-    const res = await fetcher(`${key.replace(/\/+$/, "")}/chat/completions`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(OWN_LOOK_MS) });
-    const text = await res.text().catch(() => "");
-    if (!res.ok) throw Object.assign(new Error(`${res.status} ${text.slice(0, 180)}`), { status: res.status });
-    return parseChatReply(text, spec.label);
+    if (!ownLook || images.length !== 1) throw Object.assign(new Error("our own eyes look at one picture at a time"), { status: 501, single: true });
+    return ownLook(question, images[0]);
   }
 
   // Send the bytes as data: URLs (a stock site may refuse a provider's fetch); fall back to the URL itself.
@@ -402,7 +393,7 @@ export function parseChatReply(text, label = "the provider") {
  * Build the free vision chain from the environment.
  *
  * @param {Record<string, any>} [env] the Worker's env or `process.env`
- * @param {{ fetch?: typeof fetch, sleep?: (ms: number) => Promise<void>, order?: string[], maxModels?: number, log?: (line: string) => void, now?: () => number, ownPicture?: (url: string) => Promise<string> }} [o]
+ * @param {{ fetch?: typeof fetch, sleep?: (ms: number) => Promise<void>, order?: string[], maxModels?: number, log?: (line: string) => void, now?: () => number, ownLook?: (question: string, url: string) => Promise<string> }} [o]
  */
 export function visionPoolFromEnv(env = {}, o = {}) {
   const fetcher = /** @type {typeof fetch} */ (o.fetch ?? fetch);
@@ -466,7 +457,9 @@ export function visionPoolFromEnv(env = {}, o = {}) {
     const usable = images.filter(Boolean);
     if (!usable.length) throw Object.assign(new Error("no picture to look at"), { status: 400 });
     const tried = [];
-    const candidates = [...specs].sort((a, b) => (a.id === lastGood ? -1 : b.id === lastGood ? 1 : order.indexOf(a.id) - order.indexOf(b.id)));
+    // The provider that answered last goes first, but our own eyes always come before the free tiers' days.
+    const rank = (/** @type {string} */ id) => (id === "own" ? -2 : id === lastGood ? -1 : order.indexOf(id));
+    const candidates = [...specs].sort((a, b) => rank(a.id) - rank(b.id));
     for (const spec of candidates) {
       if (spec.id === without) continue;
       if (spent.has(spec.id)) { tried.push(`${spec.label}: out for this run`); continue; }
@@ -478,7 +471,7 @@ export function visionPoolFromEnv(env = {}, o = {}) {
         const st = state.find((s) => s.id === spec.id);
         if (st) { st.attempts += 1; st.model = model; }
         try {
-          const text = await askOnce(spec, { key, model, question, images: usable, fetcher, env, sleep, ownPicture: o.ownPicture });
+          const text = await askOnce(spec, { key, model, question, images: usable, fetcher, env, sleep, ownLook: o.ownLook });
           lastGood = spec.id;
           return text;
         } catch (error) {
