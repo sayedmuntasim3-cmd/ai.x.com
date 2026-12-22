@@ -1096,7 +1096,7 @@ export async function pictures(o) {
     const vRetimed = retimeToWords(plan.shots, { words });
     if (vRetimed.moved) plan.shots = vRetimed.shots;
     // W10h: the renderer reads plan.markdown (s5-C1.md), not plan.shots: write the snapped and retimed starts into its SHOTS ranges.
-    if (snapped.moved || vRetimed.moved) { const wb = writeShotTimes(plan.markdown, plan.shots); plan.markdown = wb.markdown; planMessages.push(`Sync: ${wb.rewritten} shot time range(s) written into the render plan.`); }
+    if (snapped.moved || vRetimed.moved) { const wb = writeShotTimes(plan.markdown, plan.shots); plan.markdown = wb.markdown; planMessages.push(msg("voice.syncWritten", { n: wb.rewritten })); }
     const vSync = visualSync({ words, shots: plan.shots });
     await writeFile(join(o.out, "film.sync.json"), JSON.stringify({ ...vSync, moved: vRetimed.moved, before: vRetimed.before, items: vSync.items.slice(0, 400) }, null, 1));
     planMessages.push(msg("voice.visualSync", { share: vSync.accuracy === null ? "n/a" : Math.round(vSync.accuracy * 1000) / 10, total: vSync.total, limit: vSync.withinSeconds, lag: vSync.meanLag ?? "n/a", moved: vRetimed.moved, missing: vSync.searchRequests.length }));
@@ -1278,6 +1278,8 @@ async function main() {
   }
   const out = resolve(typeof args.out === "string" ? args.out : join("voice-runs", basename(audio ?? String(args.transcript)).replace(/\.[^.]+$/, "")));
   const lang = args.lang === "bn" ? "bn" : "en";
+  // A step may hand back a plain line (a string) beside its {en, bn} messages: print it as it is, never "undefined".
+  const lineOf = (/** @type {any} */ m, /** @type {"en" | "bn"} */ l) => (typeof m === "string" ? m : String(m?.[l] ?? m?.en ?? ""));
   const slice = parseSlice(args.slice);
   if (slice && args.script) { console.error("--slice cannot be used with --script (the script is the whole film's words)."); process.exit(2); }
   if (slice && transcriptOnly) { console.error("--slice needs --audio (there is no recording to cut)."); process.exit(2); }
@@ -1295,7 +1297,7 @@ async function main() {
   } else {
     step1 = await intake({ audio: source, out });
   }
-  for (const m of step1.messages) console.log("- " + m[lang]);
+  for (const m of step1.messages) console.log("- " + lineOf(m, lang));
   if (!step1.ok || !step1.report) process.exit(1);
   // The run folder's fingerprint and what an earlier run already finished. A re-run of the same recording and
   // brief continues from there (a 40-minute film's speech-to-text alone takes hours); another brief starts fresh.
@@ -1359,7 +1361,7 @@ async function main() {
     if (savedWords) console.log(`- ${msg("voice.resumed", { stages: "words" })[lang]}`);
     else if (args.transcript || args.stt) {
       step2 = await words({ out, totalSeconds: step1.report.durationSeconds, sttWav: step1.sttWav, transcript: str(args.transcript), remap, slice, stt: typeof args.stt === "string" ? args.stt : undefined, model: typeof args.model === "string" ? args.model : undefined, language: typeof args.language === "string" ? args.language : hasGiven || args.kind === "quran" ? "ar" : undefined, script: str(args.script) });
-      for (const m of step2.messages) console.log("- " + m[lang]);
+      for (const m of step2.messages) console.log("- " + lineOf(m, lang));
       if (!step2.check.ok) process.exit(1);
     }
     // Names misheard by speech-to-text take the topic's spelling, so cards and subtitles agree ("Ramish" -> "Ramesh").
@@ -1380,7 +1382,7 @@ async function main() {
     const marks = typeof args.marks === "string" ? JSON.parse(await readFile(resolve(args.marks), "utf8")) : null;
     const about = { sttWav: step1.sttWav, given: hasGiven ? given : null, opening: args.opening, closing: args.closing, python, marks };
     const step3 = (reuseUnderstanding ? resume.understanding : null) ?? await understand({ out, transcript: step2, totalSeconds: step1.report.durationSeconds, kind: /** @type {any} */ (hasGiven ? "quran" : args.kind), ...about });
-    for (const m of step3.messages) console.log("- " + m[lang]);
+    for (const m of step3.messages) console.log("- " + lineOf(m, lang));
     for (const p of step3.problems) console.log("! " + p);
     if (!step3.ok) process.exit(/** @type {any} */ (step3).question ? 3 : 1);
     if (transcriptOnly) {
@@ -1455,7 +1457,7 @@ async function main() {
       console.error(`- ${spent.en}`);
       process.exit(4);
     }
-    for (const m of step4.messages) console.log("- " + m[lang]);
+    for (const m of step4.messages) console.log("- " + lineOf(m, lang));
     for (const p of [...step4.problems, ...step4.gaps]) console.log("! " + p);
     // What the free brain cost this film (measured, so a 40-minute film's need is known against the daily limits).
     const calls = /** @type {any} */ (vb.model)?.calls;
