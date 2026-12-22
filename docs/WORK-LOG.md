@@ -2,6 +2,22 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+## 22 Dec 2026, Story brain M1 + M2 (branch claude/kind-euler-2o8r0j): checked facts before a film renders
+- Found: all 50 topic packs said `verified: true`, but 0 of 62 `keyNumbers` carried a page address, every map point was 0,0, and
+  the hand-made packs' `timeline` was our own shot script, so the claim ledger let a script prove itself.
+- M1 `local/fact-pack.mjs` + `engine/src/fact-pack.mjs`: opens official reports (`engine/data/fact-sources.json`, a data line per topic),
+  Wikipedia and the pages it cites, Internet Archive full texts. Free, no key, no model. Writes numbers, dated events, places with real
+  coordinates, people, the cause chain in the source's own words, and where sources disagree. 14 packs saved in `engine/data/fact-packs/`
+  (Vajont and Sampoong had no seed line: they came from the topic name alone). `withFacts()` hands them to the planners in the topic
+  pack's own shape: hand-written fields win, only empty places are filled. The run writes `run/fact-pack.json`.
+- M2 `engine/src/fact-check.mjs`: each date, toll, size, sum and cause in the narration is held against the opened sentences before the
+  pictures are planned; `run/fact-check.md` lists them with quote and link, the film page says how many to look at. No word is changed.
+  The claim ledger now takes its verdict from this check, and names only from opened pages.
+- Measured on the 10 v2 scripts + Hyatt (417 claims): 250 confirmed (60 %), 2 flagged (Deepwater 4.9 vs 4.1 million barrels;
+  Hyatt 114 vs NIST's 113 dead), the rest "no clear source", never called wrong. With every number changed by 30 % on purpose, about 13 %
+  still found a coincidental match (Teton worst, 1 in 4: its reports hold thousands of numbers). That is the known limit.
+- Not proven yet: a full film run. Weak: the cause chain is thin where only news pages open (Boston, Tacoma).
+
 ## 2026-12-18 · BOSS 11 · claude/b11-integration
 - BOSS 11 started: 5 workstreams (launch film, sound, gate, motion/grade, launch kit). Resume state: docs/b11/STATE.md.
 
