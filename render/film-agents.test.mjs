@@ -122,6 +122,17 @@ test("storyPlace: a Moon picture on the launch lines belongs to the landing", ()
   assert.equal(r.pass, false);
 });
 
+test("storyPlace: the film's own subject fits every shot (its topic, or a word said across the film)", () => {
+  const lines = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => ({ start: i * 100, end: i * 100 + 30, narration: i % 2 ? "The water kept rising behind the wall." : "Teton Dam was the pride of the valley." }));
+  const shots = [{ id: "T1", start: 140, end: 150, subject: "Teton dam crest", type: "clip", rung: "R3" }, { id: "M1", start: 140, end: 150, subject: "Moon crater", type: "clip", rung: "R3" }];
+  const moon = lines.concat([{ start: 900, end: 930, narration: "Far away, the Moon rose over the crater." }]);
+  assert.deepEqual(storyPlace(shots, moon, { far: 60, near: 5 }).findings.map((f) => f.shot), ["M1"], "Teton is said in every quarter: never out of place; the Moon still is");
+  const once = [{ start: 0, end: 30, narration: "The valley slept." }, { start: 30, end: 60, narration: "Water rose." }, { start: 700, end: 730, narration: "Teton was gone." }];
+  const t1 = [{ id: "T1", start: 5, end: 15, subject: "Teton dam crest", type: "clip", rung: "R3" }];
+  assert.equal(storyPlace(t1, once, { far: 60, near: 5 }).findings.length, 1, "said once, far away: out of place");
+  assert.equal(storyPlace(t1, once, { far: 60, near: 5, topic: "Teton Dam collapse" }).findings.length, 0, "the topic's own words fit every shot");
+});
+
 test("the critic blocks on a crew finding, and the auto-fix loop re-picks exactly that shot", async () => {
   const { critique } = await import("./critic.mjs");
   const { failingShots, shotLevelOnly } = await import("./autofix.mjs");
