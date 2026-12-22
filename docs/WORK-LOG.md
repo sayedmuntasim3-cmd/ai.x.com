@@ -2,6 +2,14 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+## 2026-12-22 · BOSS 12 · claude/sync-ripple (job: sync)
+- Measured on four real 23-minute Teton films (runs 50648004699, 50845485678, 50848271300, 50856029460): sync 6, 6, 10, 10. Off their word: "240" 1.63 s
+  late (films 572 and 545) and a doubled "4 million" 1.65 s early (572). Cause: `landNumbers` gave up when the ONE shot beside the number was too short.
+- Fix (engine/src/sync-snap.mjs): up to 4 neighbours pass the time along; none falls under 1 s, none may take another number off its word, frames stay exact;
+  when the next shot already says the same number on its word, the early double is folded away. The hits on the cuts move with them (render-film.mjs applyLandNumbers).
+- Proof (replay on the four real timelines, not yet a new render): off by more than 0.3 s 1 / 0 / 2 / 0 -> 0 / 0 / 0 / 0; frame totals unchanged. 4 new tests.
+  One older test changed: its first shot was 3 s long and can now give time, so it is 1 s in the test to keep checking the "nobody can give" case.
+
 ## 2026-12-18 · BOSS 11 · claude/b11-integration
 - BOSS 11 started: 5 workstreams (launch film, sound, gate, motion/grade, launch kit). Resume state: docs/b11/STATE.md.
 
