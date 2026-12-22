@@ -21,6 +21,12 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 - The collapse was taken from a chapter flash (134-185 s) or the largest number (528 s). It is said at 688-691 s, and `collapseFromWords` finds it there, so the
   tension act, the 1.5 s of held breath and the boom sit on the real moment.
 - `settleEffects` (engine/src/timeline.mjs) is the last word on effects: gestures 8 s apart, none on a spoken number, the collapse keeps its boom.
+- **First whole render, run 51117744681 (voice id ...591, 21.8 min, all three branches together):** the scorecard gave sound 9.6, but the file itself measured
+  -12.4 LUFS with a clipping peak of +0.4 dBTP, while the report said -14.1 / -2.9 / range 1.7. The mix was right (-14.11, range 4.3) and the last step spoiled it:
+  `measureMaster` read sound and picture in one filter graph, ffmpeg 8 rebuilds that graph where a joined part's colour tags change, and the meter's last
+  summary was only the film's last stretch, so +1.8 dB was added. Reproduced exactly with ffmpeg 8.0.1. `wholeFilmLoudness` now reads the sound alone; a test
+  joins two parts of different format and fails on the old code. Every joined film since the runners got ffmpeg 8 may carry a wrong loudness number.
+- The opening's title card keeps a hit of its own (an impact; a whoosh or click when a number is being said). On films 572 and 578 the 8 s rule had silenced it.
 - Not checked: local/sound-proof.mjs and narration-master.mjs still use `linearLoudnorm` and may have the same silent fallback.
 
 ## 2026-12-18 · BOSS 11 · claude/b11-integration
