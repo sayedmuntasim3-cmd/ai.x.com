@@ -1189,6 +1189,7 @@ export function enforceEffectRules(sounds, words, gap = 8) {
  *  - the collapse gets its boom, and it wins over everything near it;
  *  - a riser and the hit it climbs into are one gesture (sound-score.mjs landsRiser); gestures sit `gap` seconds apart, the bigger
  *    one stays (collapse, chapter riser, boom, impact, rumble, whoosh, a riser into nothing);
+ *  - the film's title, when it comes in the first 40 s, keeps a hit of its own (film-motion.mjs coldOpen), second only to the collapse;
  *  - nothing starts on a spoken number: a sound waits for the number to be said when that is close, else it is left out;
  *  - a place sound no word asks for is left out; a cue the script wrote by name (SND-) is never touched;
  *  - a designed moment that loses its loud hit keeps a soft click, so the moment is still marked;
@@ -1214,6 +1215,15 @@ export function settleEffects(sounds, words, video, o = {}) {
     const shot = (video ?? []).find((v) => collapse >= Number(v.start) && collapse < Number(v.end));
     hits.push(/** @type {any} */ ({ token: "AUTO-BOOM", kind: "hit", scene: shot?.scene ?? "", start: collapse, end: round3(collapse + SOUND_SECONDS["AUTO-BOOM"]) }));
   }
+  // The title card of the opening: the moment, a sound hit, then the title. A whoosh a few seconds before it used to take its place.
+  const titleShot = (video ?? []).find((v) => v.shotType === "title" && Number(v.start) <= 40);
+  const title = titleShot && Number(titleShot.start) > 0.5 ? Number(titleShot.start) : null;
+  const onTitle = (/** @type {any} */ e) => title !== null && e.token !== "AUTO-RISER" && Number(e.start) >= title - 0.3 && Number(e.start) <= title + 0.5;
+  if (title !== null && !hits.some((e) => onTitle(e) && !isClick(e))) {
+    // On the title when no number is being said, else a softer sound, or a click, that fits before the number.
+    const token = ["AUTO-IMPACT", "AUTO-WHOOSH", "AUTO-CLICK"].find((k) => !onNumber(title, title + SOUND_SECONDS[k]));
+    if (token) hits = [...hits.filter((e) => !(onTitle(e) && isClick(e))), /** @type {any} */ ({ token, kind: "hit", scene: titleShot?.scene ?? "", start: title, end: round3(title + SOUND_SECONDS[token]) })];
+  }
   // Off the spoken numbers first: a sound waits until the number is said. It rings on, so only the wait is limited.
   /** @type {any[]} */
   const clear = [];
@@ -1233,7 +1243,7 @@ export function settleEffects(sounds, words, video, o = {}) {
   const taken = new Set();
   const rankOf = (/** @type {any} */ e) => collapse !== null && Math.abs(Number(e.start) - collapse) <= 0.25 && e.token !== "AUTO-RISER" ? 100
     : e.token === "AUTO-RISER" ? (chapters.some((c) => Math.abs(Number(e.end) - c) <= 1.5) ? 6 : 1)
-      : EFFECT_RANK[e.token] ?? 1;
+      : onTitle(e) ? 50 : EFFECT_RANK[e.token] ?? 1;
   for (const r of loud.filter((e) => e.token === "AUTO-RISER")) {
     const hit = loud.filter((e) => !taken.has(e) && landsRiser(r, e)).sort((a, b) => rankOf(b) - rankOf(a))[0];
     const members = hit ? [r, hit] : [r];

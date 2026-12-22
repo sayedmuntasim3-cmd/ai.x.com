@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -620,6 +620,20 @@ test("B1: the master's own frames are sampled, so a one-second black flash betwe
     const clean = join(dir, "clean.mp4");
     await run("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", "testsrc2=s=320x180:d=9", "-f", "lavfi", "-i", "sine=f=440:d=9", "-c:v", "libx264", "-c:a", "aac", "-shortest", clean]);
     assert.deepEqual((await measureMaster(clean)).empty, []);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test("the loudness is the whole film's, even when the picture's format changes at a join", { skip: !hasFfmpeg && "ffmpeg is not installed" }, async () => {
+  const dir = mkdtempSync(join(tmpdir(), "zupona-lufs-"));
+  try {
+    // A loud 8 s part, then a quiet one whose picture differs: ffmpeg rebuilds a shared filter graph there, and the reading used to be the last part's.
+    for (const [i, size, vol] of [[0, "160x90", 0.5], [1, "192x108", 0.05]]) await run("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", `testsrc2=s=${size}:r=25:d=8`, "-f", "lavfi", "-i", `sine=f=440:d=8,volume=${vol}`, "-c:v", "libx264", "-c:a", "aac", "-shortest", "-f", "mpegts", join(dir, `${i}.ts`)]);
+    const film = join(dir, "film.ts");
+    writeFileSync(film, Buffer.concat([readFileSync(join(dir, "0.ts")), readFileSync(join(dir, "1.ts"))]));
+    const whole = await measureMaster(film);
+    const loud = await measureMaster(join(dir, "0.ts")), quiet = await measureMaster(join(dir, "1.ts"));
+    assert.ok(Number(whole.integratedLufs) > Number(quiet.integratedLufs) + 10, `${whole.integratedLufs} is not the quiet part's ${quiet.integratedLufs}`);
+    assert.ok(Math.abs(Number(whole.truePeakDbtp) - Number(loud.truePeakDbtp)) < 1, "the peak is the loud part's");
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
