@@ -465,11 +465,11 @@ jobs:
             # and the text-decisive skip (a clip whose tags carry all three searches is not looked at).
             export ZUPONA_CANDIDATE_CAP="${ZUPONA_CANDIDATE_CAP:-40}" ZUPONA_FETCH_WORKERS="${ZUPONA_FETCH_WORKERS:-24}" ZUPONA_EMBED_BATCH="${ZUPONA_EMBED_BATCH:-64}"
             node render/asset-rank/rerank.mjs --run run ${TOPIC:+--topic "$TOPIC"} 2>&1 | tee -a voice-film.log
-            cp voice-film.log run/pictures.log # read by the finish job: did every stage get its model?
             [ -z "$VOICE_SELFTEST" ] && [ -n "$TOPIC" ] && { node render/voice-runner.mjs searchcache --topic "$TOPIC" --file run/search-cache.json --save || echo "::warning::The topic's search cache was not saved."; }
           else
             echo "::warning::OpenCLIP could not be installed; the plan's picks stay."
           fi
+          cp voice-film.log run/pictures.log || true # read by the finish job: did every stage get its model?
           echo "pictures=$(date +%s)" >> "$RUNNER_TEMP/film-timing.env"
       - name: Keep what this film looked up (searches, main's films only)
         timeout-minutes: 10
