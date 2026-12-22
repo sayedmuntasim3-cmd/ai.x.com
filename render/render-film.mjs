@@ -25,6 +25,9 @@ import { handheldFilter, handheldMove } from "../engine/src/motion.mjs";
 import { shakeOnImpacts } from "../engine/src/impact-shake.mjs";
 import { ensureStillMoves } from "../engine/src/still-moves.mjs";
 import { archiveGrade, gradeAsArchive } from "../engine/src/picture-craft.mjs";
+import { sharpenStill, sharpenStats, sharpenSummary } from "./sharpen/sharpen.mjs";
+import { detailOf } from "./sharpen/detail.mjs";
+import { sharpSwap } from "./sharpen/swap.mjs";
 import { depthMaps, depthMoveFor, renderDepthShot } from "./depth/depth.mjs";
 
 /** Levels of the synthesised edit sounds in the effects mix. */
@@ -70,7 +73,8 @@ import { holdingCurve, holdingVerdict, renderedAttention, timelineHoldEvents } f
 import { wholeCardText, shortenCards, backdropCards } from "../engine/src/card-text.mjs";
 import { capCardWords, breakCardRuns, holdPlainCards } from "./card-laws.mjs";
 import { splitLongShots, beatSplit, holdPictureOverCards, SPLIT_OVER } from "../engine/src/split-shots.mjs";
-import { bestWindow, probeClipWindow, safeClipWindow } from "./clip-probe.mjs";
+import { archiveFilmFix, bestWindow, probeClipWindow, safeClipWindow } from "./clip-probe.mjs";
+import { clipBars } from "./clip-bars.mjs";
 import { clipsLine, footageUse, shotLook } from "../engine/src/footage-variety.mjs";
 import { darkStill, isToned, slateShare, tooDark } from "../engine/src/clip-black.mjs";
 
@@ -279,6 +283,10 @@ function runStderr(bin, args) {
  * @param {{ src: string, at: number, need: number, ffmpeg: string, cacheDir: string, sentence?: string, noBest?: boolean }} o
  * @returns {Promise<{ start: number, moved: boolean, clean: boolean, problem: string, probed: boolean }>}
  */
+/** Real archive film hosts, whose old transfers carry their own black matte. */
+const ARCHIVE_FILM = /^https:\/\/(?:[a-z0-9-]+\.)?(?:archive\.org|nasa\.gov|wikimedia\.org|dvidshub\.net)\//i;
+/** An in-point at least this far in comes from a part of a long archive film (the timeline's own rule never starts past 3 s). */
+const FILM_PART_FROM = 20;
 async function blackGuardedWindow(o) {
   const key = hash({ clip: o.src, at: Math.round(o.at * 100) / 100, need: Math.round(o.need * 100) / 100, rule: 3, said: String(o.sentence ?? "").slice(0, 200) });
   const file = join(o.cacheDir, `black-${key}.json`);
@@ -289,7 +297,10 @@ async function blackGuardedWindow(o) {
   // second); the in-point the timeline wrote stays when the clip cannot be read, and the log says so.
   let at = o.at;
   if (o.sentence && !o.noBest) {
-    const best = await bestWindow({ file: o.src, seconds: o.need, sentence: o.sentence, ffmpeg: o.ffmpeg, python: process.env.ZUPONA_RANK_PYTHON || "python3" });
+    // An in-point far into a clip is a part of a long archive film the picture step chose by that part's own frame
+    // (engine/src/film-media.mjs filmParts): the best window is looked for around it, a minute at most.
+    const part = o.at >= FILM_PART_FROM;
+    const best = await bestWindow({ file: o.src, seconds: o.need, sentence: o.sentence, ffmpeg: o.ffmpeg, python: process.env.ZUPONA_RANK_PYTHON || "python3", ...(part ? { from: Math.max(0, o.at - 10), maxFrames: 60 } : {}) });
     if (best.ok) at = best.sourceIn;
     else console.log(`clip window: ${basename(o.src)} not read (${best.reason}); the old in-point stays.`);
   }
@@ -653,6 +664,23 @@ export async function applyHookFloor(t, o, log) {
 }
 
 /**
+ * Cold open on the disaster itself (engine/src/cold-open.mjs, winning edge 5): the first picture shot shows the film's own real
+ * footage of the failure, just before the later shot's window. Runs after the hook floor; NO_COLD_OPEN=1 turns it off.
+ * @param {any} t the timeline @param {any} o the render options @param {(line: string) => void} log
+ */
+export async function applyColdOpen(t, o, log) {
+  if (o.coldOpen === false || process.env.NO_COLD_OPEN) return;
+  try {
+    const { coldOpen } = await import("../engine/src/cold-open.mjs");
+    const narration = (/** @type {number} */ a, /** @type {number} */ b) => (t.captions ?? []).filter((/** @type {any} */ c) => c.start < b && c.end > a).map((/** @type {any} */ c) => c.text).join(" ");
+    const r = coldOpen(t.video, { narrationAt: narration });
+    if (!r.change) { log(`cold open: not used (${r.why})`); return; }
+    t.video.splice(0, t.video.length, ...r.video);
+    log(`cold open: ${r.change.id} now shows the real footage of the disaster from ${r.change.climax} (at ${Math.round(r.change.at)} s), from ${r.change.sourceIn} s into the clip`);
+  } catch (error) { log(`cold open skipped: ${error instanceof Error ? error.message.slice(0, 160) : error}`); }
+}
+
+/**
  * W13 visual editor on a timeline: no full page of text on screen (crop to the figure or the narrated line, highlighted), a returning
  * big photo in a new framing. Run on the one canonical plan (guardTimeline), so the parts, the join and the critic all see the same crops.
  * @param {Timeline} t @param {any} o render options @param {{ fetchClip: (url: string) => Promise<string>, ffmpeg: string, ffprobe: string, log: (l: string) => void, warnings: string[], stats: any }} ctx
@@ -756,6 +784,13 @@ export async function guardTimeline(t, o) {
       why.set(url, String(error instanceof Error ? error.message : error).slice(0, 120));
     }
   });
+  // Stage 3: every picture on screen is measured for real detail; a blurred clip or a still too small to save gives way to a sharp
+  // spare of its own shot (a tiny still with none is refused like a broken one). Soft stills are sharpened later by the upscaler.
+  if (String(process.env.ZUPONA_SHARP_SWAP ?? "on").toLowerCase() !== "off") {
+    try {
+      /** @type {any} */ (t).sharpness = await sharpSwap(t.video, { fps: Number(t.fps) || 30, bank: o.bank ?? [], fetch: dlPre, measure: (f, at) => detailOf(f, { ffmpeg, at }), bad, why, log });
+    } catch (error) { log(`Sharpness: not measured (${error instanceof Error ? error.message.slice(0, 160) : error}).`); }
+  }
   // J2: a picture that does not name the film's subject (topic-lock.json, written by local/voice-film.mjs) is refused the same way.
   const lockOff = [];
   if (o.lock) {
@@ -810,6 +845,7 @@ export async function guardTimeline(t, o) {
   // The visual editor (W13, #362) on the one plan: documents cropped to the figure or the spoken line with a paper frame and a highlight; repeats reframed.
   await applyVisualEdit(t, o, { fetchClip: dlPre, ffmpeg, ffprobe: o.ffprobe ?? "ffprobe", log, warnings: /** @type {any} */ (t).notes ?? [], stats: sum });
   await applyHookFloor(t, o, log);
+  await applyColdOpen(t, o, log);
   // A card of words sits on a blurred picture (the one beside it, else an unused bank picture), never on plain black.
   { const bk = backdropCards(t.video, { pool: [...(o.bank ?? []).filter((/** @type {any} */ e) => e?.url && e.origin !== "owner-library"), ...(o.bankAi ?? [])] }); log(`Card backdrops: ${bk.backed.length} of ${bk.plain} words-cards now sit on a blurred picture (${bk.bare} still on black).`); /** @type {any} */ (sum).cardBackdrops = { backed: bk.backed.length, plain: bk.plain, bare: bk.bare }; }
   await applyLoopReminders(t, o, log);
@@ -888,7 +924,7 @@ export async function renderFilm(o) {
   }
   const fetchClip = o.fetchClip ?? ((url) => downloadClip(url, dirs.clips));
   // W13 visual editor (now run once on the plan, applyVisualEdit; a render without a plan or a guard still runs it here).
-  if (!o.canonical && !(o.guard && !o.joinParts)) { await applyVisualEdit(t, o, { fetchClip, ffmpeg, ffprobe, log, warnings, stats }); await applyHookFloor(t, o, log); await applyLoopReminders(t, o, log); applyLandNumbers(t, log); }
+  if (!o.canonical && !(o.guard && !o.joinParts)) { await applyVisualEdit(t, o, { fetchClip, ffmpeg, ffprobe, log, warnings, stats }); await applyHookFloor(t, o, log); await applyColdOpen(t, o, log); await applyLoopReminders(t, o, log); applyLandNumbers(t, log); }
   const limit = o.concurrency ?? Math.max(1, cpus().length - 1);
   // Quality-led encoding with a ceiling: about 6 Mbit/s at 1080p30 (scaled by frame size and rate),
   // so a 45-minute film stays near 2 GB at worst and far below it for calm footage.
@@ -999,7 +1035,7 @@ export async function renderFilm(o) {
     const kitShot = Boolean(designed && v.type === "card" && isKitShot(v, { counterParts }));
     if (kitShot && v.chapterTitle) warnings.push(`${v.id}: the chapter title "${v.chapterTitle}" is not drawn over a finished ${designed?.template} graphic; give the chapter its own card or footage.`);
     const m4 = { ...(designed ? { graphic: [designed.template, designed.data, 1] } : {}), ...(depthOn && v.still && v.frame !== "print" && v.shotType !== "photo-designed" && depthIds.has(String(v.id)) ? { depth: 1 } : {}) };
-    const key = hash({ v: 15, bd: v.backdrop ?? null, ...moves, ...m4, map: v.map ?? null, transition: v.transition === "flash" || v.transition === "glitch" || v.transition === "leak" ? v.transition : null, still: Boolean(v.still), look: filmLook, fadeIn: v.fadeIn ?? 0, fadeOut: v.fadeOut ?? 0, speed: v.speed ?? 1, chapterTitle: v.chapterTitle ?? "", split: v.split ?? null, style: v.style ?? "plain", kinetic: Boolean(v.kinetic), in: v.sourceIn ?? 0, counter: Boolean(v.counter), type: v.type, url: v.url, text: v.text, title: v.title, chip: v.chip, motion: v.motion, frames: v.frames, w: t.width, h: t.height, fps: t.fps, font });
+    const key = hash({ v: 15, bd: v.backdrop ?? null, ...moves, ...m4, map: v.map ?? null, transition: v.transition === "flash" || v.transition === "glitch" || v.transition === "leak" ? v.transition : null, still: Boolean(v.still), look: filmLook, fadeIn: v.fadeIn ?? 0, fadeOut: v.fadeOut ?? 0, speed: v.speed ?? 1, chapterTitle: v.chapterTitle ?? "", split: v.split ?? null, style: v.style ?? "plain", kinetic: Boolean(v.kinetic), in: v.sourceIn ?? 0, counter: Boolean(v.counter), type: v.type, url: v.url, text: v.text, title: v.title, chip: v.chip, creditTop: v.creditTop ?? "", motion: v.motion, frames: v.frames, w: t.width, h: t.height, fps: t.fps, font });
     const file = join(dirs.segments, `${String(i).padStart(5, "0")}-${key}.mp4`);
     segments[i] = file;
     // The picture's measured mid-tone travels beside its segment (W8): a shot reused from the cache still reports its
@@ -1050,7 +1086,10 @@ export async function renderFilm(o) {
       try {
         // A photograph: framed once over a blurred copy of itself (so a portrait or odd shape fills the frame),
         // then moved slowly (push in, pull out or pan, in turn) so it lives on screen like footage.
-        const src = v.crop ? await cropStill(await fetchClip(v.url), v.crop, dirs.cards, ffmpeg) : await fetchClip(v.url); // W13: a figure / line / detail framing
+        const raw = v.crop ? await cropStill(await fetchClip(v.url), v.crop, dirs.cards, ffmpeg) : await fetchClip(v.url); // W13: a figure / line / detail framing
+        // Stage 3: a still that would be shown soft (enlarged to fill, a cut-out detail, a soft scan) is first enlarged by the
+        // platform's own upscaler (render/sharpen); a sharp picture, or any failure, keeps its own pixels.
+        const src = await sharpenStill(raw, { dir: dirs.cards, width: Math.round(t.width * 1.25), height: Math.round(t.height * 1.25), log });
         // A still that is a text slate (a video's title card saved as its thumbnail) is not a picture either.
         const look = await probeClipWindow({ file: src, at: 0, span: 1, ffmpeg }).catch(() => null);
         if (look && !v.crop && (slateShare(look.frames) ?? 0) > 0) throw new Error("the picture is a text slate, not a photograph");
@@ -1136,9 +1175,18 @@ export async function renderFilm(o) {
         else if (!win.clean) throw Object.assign(new Error(win.problem), { black: true });
         // A night window (mostly black around one light) gives way to the next ranked picture; with no spare it stays.
         if (spares.length && tooDark(win.luma)) throw Object.assign(new Error(`the clip is mostly dark (median brightness ${win.luma})`), { black: true });
+        // Bars burned into the clip (a pillarboxed phone video, a letterboxed news clip): the picture is cut out of them
+        // before it is framed, or the shot goes to a spare when the picture inside is too small (render/clip-bars.mjs).
+        const bars = await clipBars({ file: src, at: win.start ?? 0, need, ffmpeg });
+        if (bars.action === "refuse") throw Object.assign(new Error(`the picture fills only ${Math.round(bars.share * 100)}% of the clip, inside burned-in bars`), { black: true });
+        if (bars.action === "crop") warnings.push(`${v.id}: burned-in bars cut away (the picture was ${Math.round(bars.share * 100)}% of the clip).`);
         input = [...(win.start ? ["-ss", String(win.start)] : []), "-stream_loop", "-1", "-i", src];
         // Slow motion written in the script stretches the clip before it is framed.
         if (v.speed && v.speed < 1) chain.push(`setpts=PTS/${v.speed}`);
+        if (bars.filter) chain.push(bars.filter);
+        // A real archive film's own black matte is cut away and a faded colour stock's cast taken back (render/clip-probe.mjs archiveFilmFix).
+        // When clip-bars already cut the bars, only the colour fix is kept: its crop box was measured on the uncut frame.
+        if (ARCHIVE_FILM.test(String(v.url))) { const fix = (await archiveFilmFix({ file: src, at: win.start ?? 0, ffmpeg })).filter((f) => !(bars.filter && f.startsWith("crop="))); if (fix.length) { chain.push(...fix); warnings.push(`${v.id}: the archive film was cleaned (${fix.map((f) => f.split("=")[0]).join(", ")}).`); } }
         chain.push(frame);
         if (v.motion === "push") chain.push(`zoompan=z='1+0.06*on/${v.frames}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=${t.width}x${t.height}:fps=${t.fps}`);
         // A calm modern shot keeps the breath of a handheld camera (BIG-11 Part 2); a written move keeps its own.
@@ -1409,6 +1457,9 @@ export async function renderFilm(o) {
     if (type === "clip" && v.title && font) chain.push(text(wrap(v.title, 34), "title", `fontfile='${escPath(font)}':fontcolor=white:fontsize=${Math.round(H * 0.058)}:line_spacing=${Math.round(H * 0.012)}:box=1:boxcolor=black@0.45:boxborderw=${Math.round(H * 0.018)}:x=w*0.06:${rise(v.kinetic, "h*0.85-text_h")}`));
     if (BARS) chain.push(BARS);
     if (v.chip && type !== "black" && mono && !kitShot) chain.push(text(v.chip, "chip", `fontfile='${escPath(mono)}':fontcolor=0xdbe7df:fontsize=${Math.max(10, Math.round(H * 0.034))}:box=1:boxcolor=black@0.55:boxborderw=${Math.round(H * 0.01)}:x=w*0.06:y=h*0.9`));
+    // A borrowed picture whose every showing carries a lower-third title names its source top left instead
+    // (engine/src/credit-chips.mjs placeCredits, creditTop): never on the title, never on a chapter opener.
+    if (v.creditTop && type === "clip" && mono && !kitShot && !v.chapterTitle) chain.push(text(v.creditTop, "credittop", `fontfile='${escPath(mono)}':fontcolor=0xdbe7df:fontsize=${Math.max(10, Math.round(H * 0.03))}:box=1:boxcolor=black@0.55:boxborderw=${Math.round(H * 0.01)}:x=w*0.06:y=h*0.07`));
     // A time jump carries its date (BIG-11 Part 3): the year on a small plate, top right, fading in with the wipe.
     if (v.dateStamp && font && mono && type !== "black") {
       const show = Math.min(3, (v.frames / t.fps) * 0.75);
@@ -1513,6 +1564,7 @@ export async function renderFilm(o) {
     }
     segments[i] = out;
   }
+  if (sharpenStats.checked || sharpenStats.failed) { /** @type {any} */ (stats).sharpen = { upscaled: sharpenStats.upscaled, sharpEnough: sharpenStats.sharpEnough, failed: sharpenStats.failed, seconds: Math.round(sharpenStats.seconds) }; log(sharpenSummary()); }
   // A part with no shot (a film with fewer, longer shots than parts) writes only its report: the join skips it.
   if (o.part && range.start >= range.end) {
     const report = { part: o.part.index + 1, of: o.part.count, shots: [range.start, range.end], frames: 0, empty: true, stats, warnings };

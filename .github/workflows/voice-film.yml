@@ -77,6 +77,8 @@ jobs:
       # A re-make renders only these parts (empty: every part, a first cut).
       parts_only: ${{ steps.prepare.outputs.parts_only }}
       reuse_film: ${{ steps.prepare.outputs.reuse_film }}
+      # The film's own subject when no topic was typed (the finish job's memory and checks use it).
+      topic: ${{ steps.subject.outputs.topic }}
     env:
       SITE: ${{ inputs.site }}
       VOICE_ID: ${{ inputs.voice_id }}
@@ -322,6 +324,24 @@ jobs:
             run/search-cache.json
             run/brain-cache.json
           key: voice-ckpt-${{ inputs.voice_id }}-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Name the topic when none was typed (the film's own subject, so picture memory, search cache and the topic gate run)
+        id: subject
+        timeout-minutes: 5
+        if: inputs.kind == 'narration' && inputs.topic == ''
+        # The owner's Jeddah Tower and JFK Terminal 1 films (runs 50556828702, 50541376449, 19-20 Dec) had no topic typed, so
+        # every "[ -n "$TOPIC" ]" step below was skipped: no picture memory, no search cache, no topic gate in the eyes (which
+        # refuses other airports and dams), and the finish job could not teach the memory. The bank step already names the
+        # subject from the film's own words (run/bank-gate.json); this passes it on as FILM_TOPIC (the job-level TOPIC stays the
+        # typed input, so the steps below read TOPIC="${TOPIC:-$FILM_TOPIC}"). Plain characters only.
+        run: |
+          subject=$(node -e 'try{const s=String(JSON.parse(require("fs").readFileSync("run/bank-gate.json","utf8")).subject||"");console.log(s.replace(/[^A-Za-z0-9 .,&()\x27-]/g," ").replace(/\s+/g," ").trim().slice(0,80))}catch{}')
+          if [ -n "$subject" ]; then
+            echo "FILM_TOPIC=$subject" >> "$GITHUB_ENV"
+            echo "topic=$subject" >> "$GITHUB_OUTPUT"
+            echo "No topic typed: this film's topic is its own subject, \"$subject\"."
+          else
+            echo "No topic typed and no subject named; the steps that need a topic are skipped."
+          fi
       - name: Keep the picture-ranking model and every thumbnail's embedding between runs (OpenCLIP, CPU)
         timeout-minutes: 30
         if: inputs.kind == 'narration'
@@ -353,6 +373,7 @@ jobs:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
         run: |
+          TOPIC="${TOPIC:-${FILM_TOPIC:-}}"
           # W15 watchdog: a sign of life every 5 minutes.
           node render/voice-runner.mjs beat & beat_pid=$!
           trap 'kill $beat_pid 2>/dev/null || true' EXIT
@@ -406,6 +427,16 @@ jobs:
             export HF_HOME="$HOME/.cache/zupona/hf" ZUPONA_RANK_CACHE="$HOME/.cache/zupona/asset-rank"
             node render/own-place.mjs --pictures run/own --run run --python python 2>&1 | tee -a voice-film.log || echo "::warning::The creator's own files could not be placed; the searched pictures are used."
           fi
+      - name: Proof on screen (the official report's page, the stated line lit)
+        timeout-minutes: 15
+        if: inputs.kind == 'narration'
+        continue-on-error: true
+        run: |
+          # Winning edge 1: a hard fact the narrator states is shown on the page of the public-domain report that says it
+          # (U.S. Government documents on the Internet Archive, matched by the archive's own OCR; render/proof-pages.mjs).
+          # The pages join the own-media placement, so every render part draws them. Never stops the film.
+          mkdir -p run/own
+          node render/proof-pages.mjs --run run --pictures run/own ${TOPIC:+--topic "$TOPIC"} 2>&1 | tee -a voice-film.log || true
       - name: Viewers on screen (a real YouTube comment over the lines about how people saw it; name and picture hidden)
         timeout-minutes: 10
         if: inputs.kind == 'narration'
@@ -621,7 +652,7 @@ jobs:
       VOICE_ID: ${{ inputs.voice_id }}
       VOICE_TICKET: ${{ inputs.ticket }}
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-      TOPIC: ${{ inputs.topic }}
+      TOPIC: ${{ inputs.topic || needs.film.outputs.topic }}
       RENDER_RESULT: ${{ needs.render.result }}
       VOICE_SELFTEST: ${{ inputs.selftest != '' && '1' || '' }}
       SELFTEST_SCRIPT: ${{ inputs.selftest }}
@@ -759,7 +790,7 @@ jobs:
         # out/shot-check.json lists the shots whose picture does not show what is said, with what the frame shows.
         continue-on-error: true
         env:
-          TOPIC: ${{ inputs.topic }}
+          TOPIC: ${{ inputs.topic || needs.film.outputs.topic }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -809,13 +840,13 @@ jobs:
         timeout-minutes: 30
         continue-on-error: true
         env:
-          TOPIC: ${{ inputs.topic }}
+          TOPIC: ${{ inputs.topic || needs.film.outputs.topic }}
         run: |
           [ -n "$TOPIC" ] && node render/voice-runner.mjs memory --topic "$TOPIC" --save run/picture-memory.json --run run --report out/film.report.json || echo "::warning::Picture memory was not saved (no topic, or the Worker refused)."
           [ -f run/eyes-verdicts.json ] && node -e 'const j=JSON.parse(require("fs").readFileSync("run/eyes-verdicts.json","utf8"));const s=j.stats||{},m=j.memory||{};console.log(`eyes: ${s.checked} checked locally, ${s.rejected} rejected (flags ${s.flags}, filler ${s.filler}, people ${s.people}, text ${s.text}), ${s.remote} remote second opinions; memory: ${m.refused} known-bad refused, ${s.goodReused} known-good reused`)' || true
       - name: Teach the craft ledger (this film's critic measures, for the next film)
         timeout-minutes: 30
-        run: node render/voice-runner.mjs ledger --report out/film.report.json --loop out/film.quality-loop.json || echo "::warning::The film is delivered, but the craft ledger could not record it."
+        run: node render/voice-runner.mjs ledger --report out/film.report.json --run run --loop out/film.quality-loop.json || echo "::warning::The film is delivered, but the craft ledger could not record it."
       - name: Tell the studio what stopped it
         timeout-minutes: 30
         if: failure()

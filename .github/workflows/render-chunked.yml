@@ -141,6 +141,7 @@ jobs:
           path: |
             ~/.cache/ms-playwright
             ~/.cache/pip
+            ~/.cache/zupona/sharpen
           key: render-part-tools-${{ hashFiles('package-lock.json') }}
           restore-keys: |
             render-part-tools-
@@ -153,6 +154,8 @@ jobs:
           python3 -m pip install -q --break-system-packages numpy pillow onnxruntime \
             || python3 -m pip install -q --user numpy pillow onnxruntime \
             || echo "::warning::The depth camera is off on this part (numpy or onnxruntime could not be installed); photos keep the still move."
+          # Stage 3: the platform's own upscaler (render/sharpen) writes its network with the onnx package; without it stills keep their pixels.
+          python3 -m pip install -q --break-system-packages onnx || python3 -m pip install -q --user onnx || echo "::warning::The upscaler is off (onnx could not be installed); stills keep their own pixels."
       # The designed graphics (M4) are drawn by a real browser; without it every card falls back to plain
       # ffmpeg text and the film loses its motion design, so the browser is part of the render machine.
       - name: Install the graphics engine (Playwright Chromium)
@@ -209,6 +212,8 @@ jobs:
           python3 -m pip install -q --break-system-packages numpy pillow onnxruntime \
             || python3 -m pip install -q --user numpy pillow onnxruntime \
             || echo "::warning::The depth camera is off on this re-draw (numpy or onnxruntime could not be installed); photos keep the still move."
+          # Stage 3: the platform's own upscaler (render/sharpen) writes its network with the onnx package; without it stills keep their pixels.
+          python3 -m pip install -q --break-system-packages onnx || python3 -m pip install -q --user onnx || echo "::warning::The upscaler is off (onnx could not be installed); stills keep their own pixels."
       - uses: actions/download-artifact@v4
         with:
           name: ${{ inputs.artifact }}

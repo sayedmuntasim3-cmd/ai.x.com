@@ -1,0 +1,787 @@
+{
+ "name": "engineering-plan-130",
+ "topic": null,
+ "note": "The 130-clip Meta AI plan of 17 Dec 2026 (Claude Doc YGs12LMvePQXtEVpVpgucq). Matched by look like any reel manifest.",
+ "reels": [
+  {
+   "n": 1,
+   "file": "Meta_AI_steel_beam_crack_01.mp4",
+   "words": "steel beam crack",
+   "scene": "Extreme close-up of a hairline crack slowly spreading across a painted steel beam, flakes of paint falling"
+  },
+  {
+   "n": 2,
+   "file": "Meta_AI_concrete_crack_spreading_01.mp4",
+   "words": "concrete crack spreading",
+   "scene": "Macro shot of a crack racing through grey concrete, fine dust drifting out"
+  },
+  {
+   "n": 3,
+   "file": "Meta_AI_rusted_bolt_shearing_01.mp4",
+   "words": "rusted bolt shearing",
+   "scene": "Close-up of a rusted steel bolt under strain, slowly bending and then snapping in two"
+  },
+  {
+   "n": 4,
+   "file": "Meta_AI_suspension_cable_strands_snapping_01.mp4",
+   "words": "suspension cable strands snapping",
+   "scene": "Close-up of a thick steel suspension cable, single wire strands snapping one by one"
+  },
+  {
+   "n": 5,
+   "file": "Meta_AI_steel_column_buckling_01.mp4",
+   "words": "steel column buckling",
+   "scene": "Steel column slowly buckling sideways under a heavy load, metal groaning, dust falling"
+  },
+  {
+   "n": 6,
+   "file": "Meta_AI_hanger_rod_nut_pulling_through_01.mp4",
+   "words": "hanger rod nut pulling through",
+   "scene": "Close-up of a steel rod and nut slowly pulling through a box beam, metal tearing"
+  },
+  {
+   "n": 7,
+   "file": "Meta_AI_concrete_spalling_rebar_01.mp4",
+   "words": "concrete spalling rebar",
+   "scene": "Chunks of concrete breaking off a pillar to reveal rusted steel rebar"
+  },
+  {
+   "n": 8,
+   "file": "Meta_AI_weld_seam_cracking_01.mp4",
+   "words": "weld seam cracking",
+   "scene": "Close-up of a welded steel joint cracking open along the seam, sparks of rust"
+  },
+  {
+   "n": 9,
+   "file": "Meta_AI_corroded_bridge_underside_01.mp4",
+   "words": "corroded bridge underside",
+   "scene": "Slow pan along the corroded underside of an old steel bridge, rust and dripping water"
+  },
+  {
+   "n": 10,
+   "file": "Meta_AI_water_seeping_dam_wall_01.mp4",
+   "words": "water seeping dam wall",
+   "scene": "Water seeping through a crack in a concrete dam wall, darkening the stone"
+  },
+  {
+   "n": 11,
+   "file": "Meta_AI_soil_eroding_under_foundation_01.mp4",
+   "words": "soil eroding under foundation",
+   "scene": "Soil and gravel washing away from under a concrete foundation, water trickling"
+  },
+  {
+   "n": 12,
+   "file": "Meta_AI_riveted_plate_popping_01.mp4",
+   "words": "riveted plate popping",
+   "scene": "Close-up of rivets popping out of a steel plate one after another"
+  },
+  {
+   "n": 13,
+   "file": "Meta_AI_bridge_deck_twisting_01.mp4",
+   "words": "bridge deck twisting",
+   "scene": "Long bridge deck twisting and rolling in strong wind, seen from the side"
+  },
+  {
+   "n": 14,
+   "file": "Meta_AI_road_sinkhole_opening_01.mp4",
+   "words": "road sinkhole opening",
+   "scene": "Asphalt road surface cracking and slowly sinking into a hole"
+  },
+  {
+   "n": 15,
+   "file": "Meta_AI_glass_panel_cracking_01.mp4",
+   "words": "glass panel cracking",
+   "scene": "Large glass curtain wall panel cracking from one corner"
+  },
+  {
+   "n": 16,
+   "file": "Meta_AI_pipe_burst_pressure_01.mp4",
+   "words": "pipe burst pressure",
+   "scene": "Industrial pipe bulging and bursting, water spraying out"
+  },
+  {
+   "n": 17,
+   "file": "Meta_AI_valve_gauge_needle_red_01.mp4",
+   "words": "valve gauge needle red",
+   "scene": "Close-up of a pressure gauge needle climbing into the red zone"
+  },
+  {
+   "n": 18,
+   "file": "Meta_AI_metal_fatigue_microscope_01.mp4",
+   "words": "metal fatigue microscope",
+   "scene": "Microscope view of metal grain with a fatigue crack growing"
+  },
+  {
+   "n": 19,
+   "file": "Meta_AI_tower_crane_bolt_failure_01.mp4",
+   "words": "tower crane bolt failure",
+   "scene": "Close-up of the bolted joint of a tower crane mast loosening"
+  },
+  {
+   "n": 20,
+   "file": "Meta_AI_cable_anchor_rust_01.mp4",
+   "words": "cable anchor rust",
+   "scene": "Close-up of a rusted cable anchorage on a bridge, water running down"
+  },
+  {
+   "n": 21,
+   "file": "Meta_AI_ice_on_power_lines_01.mp4",
+   "words": "ice on power lines",
+   "scene": "Thick ice building up on power lines, lines sagging"
+  },
+  {
+   "n": 22,
+   "file": "Meta_AI_ground_liquefaction_01.mp4",
+   "words": "ground liquefaction",
+   "scene": "Wet sandy ground turning to liquid and swallowing a fence post"
+  },
+  {
+   "n": 23,
+   "file": "Meta_AI_dam_spillway_cavitation_01.mp4",
+   "words": "dam spillway cavitation",
+   "scene": "Concrete spillway surface eroded into deep holes by rushing water"
+  },
+  {
+   "n": 24,
+   "file": "Meta_AI_truss_gusset_plate_bending_01.mp4",
+   "words": "truss gusset plate bending",
+   "scene": "Close-up of a steel gusset plate on a truss bending out of shape"
+  },
+  {
+   "n": 25,
+   "file": "Meta_AI_expansion_joint_gap_01.mp4",
+   "words": "expansion joint gap",
+   "scene": "Bridge expansion joint opening wider, cars passing over it"
+  },
+  {
+   "n": 26,
+   "file": "Meta_AI_wooden_scaffold_creaking_01.mp4",
+   "words": "wooden scaffold creaking",
+   "scene": "Old wooden scaffolding creaking and bending under weight"
+  },
+  {
+   "n": 27,
+   "file": "Meta_AI_tunnel_wall_crack_water_01.mp4",
+   "words": "tunnel wall crack water",
+   "scene": "Water spraying from a crack in a concrete tunnel wall"
+  },
+  {
+   "n": 28,
+   "file": "Meta_AI_rust_spreading_timelapse_01.mp4",
+   "words": "rust spreading timelapse",
+   "scene": "Time-lapse of rust spreading across a steel surface"
+  },
+  {
+   "n": 29,
+   "file": "Meta_AI_load_test_sandbags_01.mp4",
+   "words": "load test sandbags",
+   "scene": "Sandbags piled on a walkway floor, floor slowly sagging"
+  },
+  {
+   "n": 30,
+   "file": "Meta_AI_bolt_threads_stripping_01.mp4",
+   "words": "bolt threads stripping",
+   "scene": "Macro of bolt threads stripping as a nut spins loose"
+  },
+  {
+   "n": 31,
+   "file": "Meta_AI_bridge_span_falling_river_01.mp4",
+   "words": "bridge span falling river",
+   "scene": "A steel bridge span breaking and falling into a river in slow motion, huge splash"
+  },
+  {
+   "n": 32,
+   "file": "Meta_AI_suspension_bridge_collapse_01.mp4",
+   "words": "suspension bridge collapse",
+   "scene": "A suspension bridge deck tearing apart and dropping into the water, cables whipping"
+  },
+  {
+   "n": 33,
+   "file": "Meta_AI_hotel_atrium_walkway_falling_01.mp4",
+   "words": "hotel atrium walkway falling",
+   "scene": "Two suspended walkways inside a hotel atrium breaking and falling, dust filling the hall"
+  },
+  {
+   "n": 34,
+   "file": "Meta_AI_building_floors_pancaking_01.mp4",
+   "words": "building floors pancaking",
+   "scene": "Concrete building floors collapsing one onto another, huge dust cloud"
+  },
+  {
+   "n": 35,
+   "file": "Meta_AI_dam_breach_water_rushing_01.mp4",
+   "words": "dam breach water rushing",
+   "scene": "A concrete dam breaking open, a wall of water rushing through the gap"
+  },
+  {
+   "n": 36,
+   "file": "Meta_AI_earth_dam_washing_out_01.mp4",
+   "words": "earth dam washing out",
+   "scene": "An earth dam eroding and washing away, brown floodwater pouring through"
+  },
+  {
+   "n": 37,
+   "file": "Meta_AI_tower_crane_toppling_01.mp4",
+   "words": "tower crane toppling",
+   "scene": "A tall tower crane toppling over a construction site in slow motion"
+  },
+  {
+   "n": 38,
+   "file": "Meta_AI_stadium_roof_collapse_01.mp4",
+   "words": "stadium roof collapse",
+   "scene": "A large stadium roof sagging under snow and caving in"
+  },
+  {
+   "n": 39,
+   "file": "Meta_AI_highway_overpass_falling_01.mp4",
+   "words": "highway overpass falling",
+   "scene": "A concrete highway overpass collapsing onto the road below"
+  },
+  {
+   "n": 40,
+   "file": "Meta_AI_mine_tunnel_cave_in_01.mp4",
+   "words": "mine tunnel cave in",
+   "scene": "Wooden supports in a mine tunnel breaking, rocks falling"
+  },
+  {
+   "n": 41,
+   "file": "Meta_AI_skyscraper_scaffold_falling_01.mp4",
+   "words": "skyscraper scaffold falling",
+   "scene": "Scaffolding peeling off a tall building and falling"
+  },
+  {
+   "n": 42,
+   "file": "Meta_AI_pier_collapsing_waves_01.mp4",
+   "words": "pier collapsing waves",
+   "scene": "A wooden pier breaking apart under storm waves"
+  },
+  {
+   "n": 43,
+   "file": "Meta_AI_railway_bridge_train_fall_01.mp4",
+   "words": "railway bridge train fall",
+   "scene": "An old railway bridge giving way under a steam train at night, sparks"
+  },
+  {
+   "n": 44,
+   "file": "Meta_AI_chimney_demolition_fall_01.mp4",
+   "words": "chimney demolition fall",
+   "scene": "A tall brick chimney cracking at the base and falling"
+  },
+  {
+   "n": 45,
+   "file": "Meta_AI_parking_garage_collapse_01.mp4",
+   "words": "parking garage collapse",
+   "scene": "A parking garage floor slab cracking and dropping onto cars below"
+  },
+  {
+   "n": 46,
+   "file": "Meta_AI_water_tower_collapse_01.mp4",
+   "words": "water tower collapse",
+   "scene": "A steel water tower leg buckling, the tank falling and bursting"
+  },
+  {
+   "n": 47,
+   "file": "Meta_AI_glass_skywalk_shattering_01.mp4",
+   "words": "glass skywalk shattering",
+   "scene": "A glass skywalk floor shattering, shards falling"
+  },
+  {
+   "n": 48,
+   "file": "Meta_AI_ice_bridge_breaking_01.mp4",
+   "words": "ice bridge breaking",
+   "scene": "An icy bridge cracking and breaking in a winter storm"
+  },
+  {
+   "n": 49,
+   "file": "Meta_AI_dust_cloud_after_collapse_01.mp4",
+   "words": "dust cloud after collapse",
+   "scene": "Thick grey dust cloud rolling down a city street after a collapse"
+  },
+  {
+   "n": 50,
+   "file": "Meta_AI_debris_falling_slowmo_01.mp4",
+   "words": "debris falling slowmo",
+   "scene": "Slow-motion concrete and steel debris falling through the air"
+  },
+  {
+   "n": 51,
+   "file": "Meta_AI_cooling_tower_collapse_01.mp4",
+   "words": "cooling tower collapse",
+   "scene": "A concrete cooling tower collapsing into dust"
+  },
+  {
+   "n": 52,
+   "file": "Meta_AI_tunnel_portal_collapse_01.mp4",
+   "words": "tunnel portal collapse",
+   "scene": "Rock and soil collapsing over a tunnel entrance"
+  },
+  {
+   "n": 53,
+   "file": "Meta_AI_levee_breaking_flood_01.mp4",
+   "words": "levee breaking flood",
+   "scene": "A river levee breaking, water flooding into fields"
+  },
+  {
+   "n": 54,
+   "file": "Meta_AI_balcony_collapse_apartment_01.mp4",
+   "words": "balcony collapse apartment",
+   "scene": "An apartment balcony breaking away from a wall"
+  },
+  {
+   "n": 55,
+   "file": "Meta_AI_crane_load_dropping_01.mp4",
+   "words": "crane load dropping",
+   "scene": "A crane cable snapping and a steel beam dropping"
+  },
+  {
+   "n": 56,
+   "file": "Meta_AI_offshore_oil_rig_fire_01.mp4",
+   "words": "offshore oil rig fire",
+   "scene": "An offshore oil rig burning at night, huge flames over dark sea"
+  },
+  {
+   "n": 57,
+   "file": "Meta_AI_refinery_fire_smoke_01.mp4",
+   "words": "refinery fire smoke",
+   "scene": "A refinery fire with tall black smoke columns, seen from far away"
+  },
+  {
+   "n": 58,
+   "file": "Meta_AI_gas_explosion_fireball_01.mp4",
+   "words": "gas explosion fireball",
+   "scene": "A slow-motion fireball rising from an industrial plant at dusk"
+  },
+  {
+   "n": 59,
+   "file": "Meta_AI_factory_fire_night_01.mp4",
+   "words": "factory fire night",
+   "scene": "A factory burning at night, fire trucks\u2019 lights flashing in the distance"
+  },
+  {
+   "n": 60,
+   "file": "Meta_AI_chemical_plant_smoke_01.mp4",
+   "words": "chemical plant smoke",
+   "scene": "Thick coloured smoke drifting from a chemical plant"
+  },
+  {
+   "n": 61,
+   "file": "Meta_AI_burning_ship_sea_01.mp4",
+   "words": "burning ship sea",
+   "scene": "A cargo ship burning at sea, smoke trailing"
+  },
+  {
+   "n": 62,
+   "file": "Meta_AI_sparks_welding_steel_01.mp4",
+   "words": "sparks welding steel",
+   "scene": "Welding sparks flying from a steel beam in slow motion"
+  },
+  {
+   "n": 63,
+   "file": "Meta_AI_pipeline_gas_flare_01.mp4",
+   "words": "pipeline gas flare",
+   "scene": "A gas flare roaring from a pipeline in the desert"
+  },
+  {
+   "n": 64,
+   "file": "Meta_AI_control_room_alarms_01.mp4",
+   "words": "control room alarms",
+   "scene": "An old industrial control room with red alarm lights flashing, nobody inside"
+  },
+  {
+   "n": 65,
+   "file": "Meta_AI_steam_explosion_valve_01.mp4",
+   "words": "steam explosion valve",
+   "scene": "Steam blasting out of a broken valve in a boiler room"
+  },
+  {
+   "n": 66,
+   "file": "Meta_AI_forest_fire_power_lines_01.mp4",
+   "words": "forest fire power lines",
+   "scene": "Wildfire burning under high-voltage power lines"
+  },
+  {
+   "n": 67,
+   "file": "Meta_AI_tunnel_fire_smoke_01.mp4",
+   "words": "tunnel fire smoke",
+   "scene": "Smoke filling a road tunnel, lights glowing orange"
+  },
+  {
+   "n": 68,
+   "file": "Meta_AI_nuclear_reactor_hall_01.mp4",
+   "words": "nuclear reactor hall",
+   "scene": "A quiet nuclear reactor hall with blue light glowing from a pool"
+  },
+  {
+   "n": 69,
+   "file": "Meta_AI_smoke_over_city_aftermath_01.mp4",
+   "words": "smoke over city aftermath",
+   "scene": "Smoke hanging over a city skyline the morning after a disaster"
+  },
+  {
+   "n": 70,
+   "file": "Meta_AI_firefighters_hoses_ruins_01.mp4",
+   "words": "firefighters hoses ruins",
+   "scene": "Silhouettes of firefighters spraying water onto smoking ruins, faces not visible"
+  },
+  {
+   "n": 71,
+   "file": "Meta_AI_flood_water_through_town_01.mp4",
+   "words": "flood water through town",
+   "scene": "Muddy floodwater rushing down a small town street"
+  },
+  {
+   "n": 72,
+   "file": "Meta_AI_ship_listing_sinking_01.mp4",
+   "words": "ship listing sinking",
+   "scene": "A large ship tilting and slowly sinking in a grey sea"
+  },
+  {
+   "n": 73,
+   "file": "Meta_AI_storm_waves_oil_platform_01.mp4",
+   "words": "storm waves oil platform",
+   "scene": "Huge storm waves crashing against an offshore platform"
+  },
+  {
+   "n": 74,
+   "file": "Meta_AI_reservoir_water_level_01.mp4",
+   "words": "reservoir water level",
+   "scene": "Aerial shot of a full reservoir behind a concrete dam"
+  },
+  {
+   "n": 75,
+   "file": "Meta_AI_spillway_rushing_water_01.mp4",
+   "words": "spillway rushing water",
+   "scene": "Water rushing down a giant dam spillway, spray in the air"
+  },
+  {
+   "n": 76,
+   "file": "Meta_AI_tsunami_wave_harbour_01.mp4",
+   "words": "tsunami wave harbour",
+   "scene": "A tsunami wave surging into a harbour, boats lifted"
+  },
+  {
+   "n": 77,
+   "file": "Meta_AI_ship_hull_breach_01.mp4",
+   "words": "ship hull breach",
+   "scene": "Close-up of water pouring through a breach in a steel ship hull"
+  },
+  {
+   "n": 78,
+   "file": "Meta_AI_canal_lock_filling_01.mp4",
+   "words": "canal lock filling",
+   "scene": "A giant canal lock filling with water, ship rising"
+  },
+  {
+   "n": 79,
+   "file": "Meta_AI_underwater_bridge_pier_01.mp4",
+   "words": "underwater bridge pier",
+   "scene": "Underwater view of a bridge pier with scour around its base"
+  },
+  {
+   "n": 80,
+   "file": "Meta_AI_container_ship_storm_01.mp4",
+   "words": "container ship storm",
+   "scene": "A container ship rolling in a storm, containers falling"
+  },
+  {
+   "n": 81,
+   "file": "Meta_AI_river_flood_bridge_01.mp4",
+   "words": "river flood bridge",
+   "scene": "A swollen river pushing against a bridge, debris piling up"
+  },
+  {
+   "n": 82,
+   "file": "Meta_AI_dam_gates_opening_01.mp4",
+   "words": "dam gates opening",
+   "scene": "Huge dam gates opening and water bursting out"
+  },
+  {
+   "n": 83,
+   "file": "Meta_AI_lighthouse_storm_waves_01.mp4",
+   "words": "lighthouse storm waves",
+   "scene": "An old lighthouse hit by storm waves at night, beam turning"
+  },
+  {
+   "n": 84,
+   "file": "Meta_AI_submerged_cars_street_01.mp4",
+   "words": "submerged cars street",
+   "scene": "Cars half under water on a flooded street"
+  },
+  {
+   "n": 85,
+   "file": "Meta_AI_calm_lake_after_flood_01.mp4",
+   "words": "calm lake after flood",
+   "scene": "Calm brown lake over drowned fields after a flood, morning fog"
+  },
+  {
+   "n": 86,
+   "file": "Meta_AI_steel_workers_beam_1930s_01.mp4",
+   "words": "steel workers beam 1930s",
+   "scene": "1930s style black and white shot of workers walking on a steel beam high above a city, seen from behind"
+  },
+  {
+   "n": 87,
+   "file": "Meta_AI_rivet_hot_thrown_01.mp4",
+   "words": "rivet hot thrown",
+   "scene": "Black and white close-up of a red hot rivet being caught and hammered"
+  },
+  {
+   "n": 88,
+   "file": "Meta_AI_concrete_pour_dam_01.mp4",
+   "words": "concrete pour dam",
+   "scene": "Wet concrete pouring into huge dam formwork"
+  },
+  {
+   "n": 89,
+   "file": "Meta_AI_tunnel_boring_machine_01.mp4",
+   "words": "tunnel boring machine",
+   "scene": "A giant tunnel boring machine cutter head turning through rock"
+  },
+  {
+   "n": 90,
+   "file": "Meta_AI_crane_timelapse_skyscraper_01.mp4",
+   "words": "crane timelapse skyscraper",
+   "scene": "Time-lapse of cranes building a skyscraper from day to night"
+  },
+  {
+   "n": 91,
+   "file": "Meta_AI_bridge_cable_spinning_01.mp4",
+   "words": "bridge cable spinning",
+   "scene": "Workers spinning a suspension bridge cable from thin wires, seen from far"
+  },
+  {
+   "n": 92,
+   "file": "Meta_AI_bridge_tower_rising_01.mp4",
+   "words": "bridge tower rising",
+   "scene": "A bridge tower rising out of the water, scaffolding around it"
+  },
+  {
+   "n": 93,
+   "file": "Meta_AI_canal_excavation_steam_shovels_01.mp4",
+   "words": "canal excavation steam shovels",
+   "scene": "Vintage style steam shovels digging a giant canal"
+  },
+  {
+   "n": 94,
+   "file": "Meta_AI_rebar_mesh_welding_01.mp4",
+   "words": "rebar mesh welding",
+   "scene": "Close-up of steel rebar mesh being tied and welded"
+  },
+  {
+   "n": 95,
+   "file": "Meta_AI_caisson_sinking_01.mp4",
+   "words": "caisson sinking",
+   "scene": "A huge caisson being lowered into a river"
+  },
+  {
+   "n": 96,
+   "file": "Meta_AI_blueprints_on_table_01.mp4",
+   "words": "blueprints on table",
+   "scene": "Old blueprints rolled out on a wooden table, a hand pointing at a beam"
+  },
+  {
+   "n": 97,
+   "file": "Meta_AI_drafting_table_1920s_01.mp4",
+   "words": "drafting table 1920s",
+   "scene": "A 1920s drafting table with pencils, rulers and a bridge drawing"
+  },
+  {
+   "n": 98,
+   "file": "Meta_AI_survey_team_theodolite_01.mp4",
+   "words": "survey team theodolite",
+   "scene": "A surveyor\u2019s theodolite on a tripod overlooking a valley, no face visible"
+  },
+  {
+   "n": 99,
+   "file": "Meta_AI_dam_construction_aerial_01.mp4",
+   "words": "dam construction aerial",
+   "scene": "Aerial view of a dam under construction in a canyon"
+  },
+  {
+   "n": 100,
+   "file": "Meta_AI_railway_track_laying_01.mp4",
+   "words": "railway track laying",
+   "scene": "Workers laying railway track across a plain, seen from far"
+  },
+  {
+   "n": 101,
+   "file": "Meta_AI_skyscraper_steel_frame_01.mp4",
+   "words": "skyscraper steel frame",
+   "scene": "Steel frame of a skyscraper against the sky, camera tilting up"
+  },
+  {
+   "n": 102,
+   "file": "Meta_AI_tunnel_workers_lamps_01.mp4",
+   "words": "tunnel workers lamps",
+   "scene": "Miners with headlamps in a tunnel under construction, backs to camera"
+  },
+  {
+   "n": 103,
+   "file": "Meta_AI_bridge_deck_lift_01.mp4",
+   "words": "bridge deck lift",
+   "scene": "A bridge deck section being lifted into place by cables"
+  },
+  {
+   "n": 104,
+   "file": "Meta_AI_concrete_mixer_trucks_01.mp4",
+   "words": "concrete mixer trucks",
+   "scene": "A line of concrete mixer trucks at a huge site at dawn"
+  },
+  {
+   "n": 105,
+   "file": "Meta_AI_model_wind_tunnel_01.mp4",
+   "words": "model wind tunnel",
+   "scene": "A scale model bridge shaking in a wind tunnel test"
+  },
+  {
+   "n": 106,
+   "file": "Meta_AI_suspension_bridge_dawn_aerial_01.mp4",
+   "words": "suspension bridge dawn aerial",
+   "scene": "Aerial shot of a long suspension bridge at dawn with fog below"
+  },
+  {
+   "n": 107,
+   "file": "Meta_AI_dam_wall_aerial_01.mp4",
+   "words": "dam wall aerial",
+   "scene": "Aerial shot rising up the face of a giant concrete dam"
+  },
+  {
+   "n": 108,
+   "file": "Meta_AI_skyscraper_skyline_dusk_01.mp4",
+   "words": "skyscraper skyline dusk",
+   "scene": "A city skyline of tall towers at dusk, lights turning on"
+  },
+  {
+   "n": 109,
+   "file": "Meta_AI_offshore_platform_aerial_01.mp4",
+   "words": "offshore platform aerial",
+   "scene": "Aerial view of an offshore oil platform in open sea"
+  },
+  {
+   "n": 110,
+   "file": "Meta_AI_canal_ships_aerial_01.mp4",
+   "words": "canal ships aerial",
+   "scene": "Aerial view of ships passing through a giant canal"
+  },
+  {
+   "n": 111,
+   "file": "Meta_AI_power_plant_cooling_towers_01.mp4",
+   "words": "power plant cooling towers",
+   "scene": "Cooling towers of a power plant with steam rising, wide shot"
+  },
+  {
+   "n": 112,
+   "file": "Meta_AI_highway_interchange_night_01.mp4",
+   "words": "highway interchange night",
+   "scene": "A huge highway interchange at night, light trails"
+  },
+  {
+   "n": 113,
+   "file": "Meta_AI_mountain_tunnel_entrance_01.mp4",
+   "words": "mountain tunnel entrance",
+   "scene": "A railway tunnel entrance in a mountain, train coming out"
+  },
+  {
+   "n": 114,
+   "file": "Meta_AI_empty_hotel_atrium_01.mp4",
+   "words": "empty hotel atrium",
+   "scene": "A grand empty hotel atrium with suspended walkways, quiet"
+  },
+  {
+   "n": 115,
+   "file": "Meta_AI_steel_truss_bridge_river_01.mp4",
+   "words": "steel truss bridge river",
+   "scene": "An old steel truss bridge over a wide river, camera gliding"
+  },
+  {
+   "n": 116,
+   "file": "Meta_AI_investigators_flashlight_rubble_01.mp4",
+   "words": "investigators flashlight rubble",
+   "scene": "Investigators with flashlights searching through rubble at night, faces not visible"
+  },
+  {
+   "n": 117,
+   "file": "Meta_AI_engineer_examining_beam_01.mp4",
+   "words": "engineer examining beam",
+   "scene": "Gloved hands measuring a broken steel beam with a tape measure"
+  },
+  {
+   "n": 118,
+   "file": "Meta_AI_evidence_tags_debris_01.mp4",
+   "words": "evidence tags debris",
+   "scene": "Numbered yellow evidence tags on pieces of twisted metal"
+  },
+  {
+   "n": 119,
+   "file": "Meta_AI_lab_metal_test_01.mp4",
+   "words": "lab metal test",
+   "scene": "A lab machine slowly pulling a steel bar until it snaps"
+  },
+  {
+   "n": 120,
+   "file": "Meta_AI_report_pages_turning_01.mp4",
+   "words": "report pages turning",
+   "scene": "Pages of an old engineering report being turned on a desk"
+  },
+  {
+   "n": 121,
+   "file": "Meta_AI_memorial_candles_flowers_01.mp4",
+   "words": "memorial candles flowers",
+   "scene": "Candles and flowers at a memorial by a river at night"
+  },
+  {
+   "n": 122,
+   "file": "Meta_AI_rescue_crane_lifting_slab_01.mp4",
+   "words": "rescue crane lifting slab",
+   "scene": "A crane lifting a concrete slab from rubble, rescuers below"
+  },
+  {
+   "n": 123,
+   "file": "Meta_AI_hearing_room_empty_01.mp4",
+   "words": "hearing room empty",
+   "scene": "An empty hearing room with wooden chairs and microphones"
+  },
+  {
+   "n": 124,
+   "file": "Meta_AI_newspaper_printing_press_01.mp4",
+   "words": "newspaper printing press",
+   "scene": "A vintage printing press rolling out newspapers"
+  },
+  {
+   "n": 125,
+   "file": "Meta_AI_rebuilt_bridge_sunrise_01.mp4",
+   "words": "rebuilt bridge sunrise",
+   "scene": "A new bridge standing at sunrise where an old one fell"
+  },
+  {
+   "n": 126,
+   "file": "Meta_AI_fog_over_river_bridge_01.mp4",
+   "words": "fog over river bridge",
+   "scene": "Thick fog rolling over a river under a bridge"
+  },
+  {
+   "n": 127,
+   "file": "Meta_AI_storm_clouds_timelapse_01.mp4",
+   "words": "storm clouds timelapse",
+   "scene": "Dark storm clouds racing over an industrial plain, time-lapse"
+  },
+  {
+   "n": 128,
+   "file": "Meta_AI_clock_ticking_macro_01.mp4",
+   "words": "clock ticking macro",
+   "scene": "Macro of an old clock\u2019s gears ticking"
+  },
+  {
+   "n": 129,
+   "file": "Meta_AI_rain_on_steel_01.mp4",
+   "words": "rain on steel",
+   "scene": "Rain drops running down a rusty steel beam"
+  },
+  {
+   "n": 130,
+   "file": "Meta_AI_night_city_empty_street_01.mp4",
+   "words": "night city empty street",
+   "scene": "Empty city street at night, wet road reflecting lights"
+  }
+ ]
+}

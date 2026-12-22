@@ -342,6 +342,8 @@ export function toPick(c) {
     id: c.id, source: c.source, kind: c.mediaType, title: c.title, mediaUrl: c.mediaUrl, previewUrl: c.previewUrl, sourcePageUrl: c.sourcePageUrl,
     creator: c.creator, durationSeconds: c.durationSeconds, width: c.width, height: c.height,
     ...(/** @type {any} */ (c).archiveSource ? { archiveSource: /** @type {any} */ (c).archiveSource } : {}),
+    // A part of a longer archive film (filmParts): the shot starts where that part's frame was cut.
+    ...(/** @type {any} */ (c).window ? { window: /** @type {any} */ (c).window } : {}),
     licence: { licenseId: c.rights.licenseId, name: c.rights.reason, licenseUrl: c.licenseUrl, attributionRequired: c.attributionRequired, creator: c.creator, sourcePageUrl: c.sourcePageUrl },
   };
 }
@@ -800,7 +802,7 @@ export function nasaProvider(o = {}) {
       const res = await get(`https://images-api.nasa.gov/search?${new URLSearchParams({ q, media_type: kind, page_size: String(perPage), ...(year ? { year_start: year, year_end: year } : {}) })}`, { signal });
       if (!res.ok) throw httpError(res);
       const data = /** @type {any} */ (await res.json());
-      return (data?.collection?.items ?? []).flatMap((/** @type {any} */ item) => {
+      const found = (data?.collection?.items ?? []).flatMap((/** @type {any} */ item) => {
         const d = item.data?.[0];
         if (!d?.nasa_id || d.media_type !== kind) return [];
         // NASA titles are often a frame number (AS11-40-5903): the description and the keywords say what the picture is.
@@ -819,8 +821,33 @@ export function nasaProvider(o = {}) {
           attributionRequired: false, durationSeconds: null, width: null, height: null,
         }];
       });
+      if (kind !== "video") return found;
+      // Pictures stage 4: the search carries no frame size, so every NASA clip was refused "size unknown" (clip probe on the
+      // Teton script: 112 of 112). Each clip's own metadata.json says it (QuickTime:ImageWidth, Duration); one small read each.
+      await Promise.all(found.slice(0, NASA_VIDEO_SIZES).map(async (/** @type {any} */ c) => {
+        const meta = await jsonOrNull(get, c.mediaUrl.replace(/~orig\.mp4$/, "").replace(/\/[^/]+$/, "/metadata.json"), { signal });
+        const size = nasaVideoSize(meta);
+        if (size) Object.assign(c, size);
+      }));
+      return found;
     },
   };
+}
+
+/** How many of a NASA video search's clips get their size read (one metadata.json each). */
+export const NASA_VIDEO_SIZES = 10;
+/**
+ * A NASA clip's frame size and length from its metadata.json ("QuickTime:ImageWidth": 1920, "QuickTime:Duration": "0:03:21"). Pure.
+ * @param {any} meta @returns {{ width: number, height: number, durationSeconds: number | null } | null}
+ */
+export function nasaVideoSize(meta) {
+  const width = Number(meta?.["QuickTime:ImageWidth"] ?? meta?.["QuickTime:SourceImageWidth"]);
+  const height = Number(meta?.["QuickTime:ImageHeight"] ?? meta?.["QuickTime:SourceImageHeight"]);
+  if (!(width > 0 && height > 0)) return null;
+  const d = String(meta?.["QuickTime:Duration"] ?? "");
+  const hms = /^(\d+):(\d{2}):(\d{2}(?:\.\d+)?)$/.exec(d);
+  const secs = hms ? Number(hms[1]) * 3600 + Number(hms[2]) * 60 + Number(hms[3]) : /^([\d.]+)\s*s$/.exec(d) ? Number(/^([\d.]+)/.exec(d)?.[1]) : NaN;
+  return { width, height, durationSeconds: Number.isFinite(secs) && secs > 0 ? secs : null };
 }
 
 /**
@@ -876,12 +903,11 @@ export function internetArchiveProvider(o = {}) {
       }));
       return items.flatMap(([d, meta]) => {
         const files = (Array.isArray(meta?.files) ? meta.files : []).filter((/** @type {any} */ f) => typeof f?.name === "string" && /\.mp4$/i.test(f.name) && /mpeg4|h\.264/i.test(String(f.format ?? "mp4")));
-        const file = files.filter((/** @type {any} */ f) => Number(f.width) >= 1280 && Number(f.width) / Number(f.height || 1) >= 1.3).sort((/** @type {any} */ a, /** @type {any} */ b) => Number(b.width) - Number(a.width))[0]
-          ?? files.sort((/** @type {any} */ a, /** @type {any} */ b) => Number(b.width ?? 0) - Number(a.width ?? 0))[0];
+        const file = archiveFilmFile(files);
         if (!file) return [];
         const length = Number(file.length ?? meta?.metadata?.runtime ?? 0);
-        return [{
-          id: `internet-archive:${d.identifier}`, source: "internet-archive", mediaType: "video",
+        const base = {
+          id: `internet-archive:${d.identifier}`, source: "internet-archive", mediaType: /** @type {"video"} */ ("video"),
           title: plain(d.title) || String(d.identifier),
           previewUrl: `https://archive.org/services/img/${encodeURIComponent(d.identifier)}`,
           mediaUrl: `https://archive.org/download/${encodeURIComponent(d.identifier)}/${encodeURIComponent(file.name)}`,
@@ -892,10 +918,49 @@ export function internetArchiveProvider(o = {}) {
           attributionRequired: false, durationSeconds: Number.isFinite(length) && length > 0 ? length : null,
           width: Number(file.width) || null, height: Number(file.height) || null,
           tags: [d.year ? String(d.year) : "", plain(d.description).slice(0, 200)].filter(Boolean),
-        }];
+        };
+        // Pictures stage 4: a film of minutes is many shots, not one. The archive cuts a frame along the film every
+        // minute or so (its ".thumbs" files, named by the second); each becomes its own candidate with that frame as its
+        // picture, so the eyes judge what the film shows there (not its title card) and the shot starts there.
+        const parts = filmParts(meta?.files, base.durationSeconds);
+        if (!parts.length) return [base];
+        return parts.map((p) => ({ ...base, id: `${base.id}@${p.at}`, previewUrl: `https://archive.org/download/${encodeURIComponent(d.identifier)}/${p.name.split("/").map(encodeURIComponent).join("/")}`, window: { sourceIn: p.at }, filmPart: p.at }));
       });
     },
   };
+}
+
+/** The biggest frame the renderer can fetch (render-film.mjs MAX_CLIP_BYTES is 400 MB; a 1385 MB HD master failed every shot). */
+export const ARCHIVE_FILM_MAX_BYTES = 300e6;
+/**
+ * Which mp4 of an archive item a film uses: a landscape file under the size limit, widest first; else the widest under
+ * the limit. Sizes the record does not state count as fitting. Pure. @param {any[]} files
+ */
+export function archiveFilmFile(files) {
+  const fits = (/** @type {any} */ f) => !(Number(f.size) > ARCHIVE_FILM_MAX_BYTES);
+  const wide = (/** @type {any} */ a, /** @type {any} */ b) => Number(b.width ?? 0) - Number(a.width ?? 0);
+  const ok = (files ?? []).filter(fits);
+  return ok.filter((f) => Number(f.width) >= 640 && Number(f.width) / Number(f.height || 1) >= 1.3).sort(wide)[0] ?? ok.sort(wide)[0] ?? null;
+}
+/** Most parts one archive film offers a shot's search. */
+export const FILM_PARTS = 8;
+/** A film shorter than this is one shot's clip, not a film to cut from. */
+export const FILM_PARTS_MIN_SECONDS = 90;
+/**
+ * The frames an archive cut along a film (".thumbs/<name>_000114.jpg" = second 114) as parts to show: the opening titles
+ * (first 20 s and 4 %) and the closing credits (last 5 %) left out, at most FILM_PARTS spread evenly. Pure.
+ * @param {any[] | undefined} files @param {number | null} seconds @returns {{ name: string, at: number }[]}
+ */
+export function filmParts(files, seconds) {
+  const length = Number(seconds) || 0;
+  if (length < FILM_PARTS_MIN_SECONDS) return [];
+  const frames = (Array.isArray(files) ? files : []).flatMap((/** @type {any} */ f) => {
+    const m = /\.thumbs\/.*_(\d{6})\.jpe?g$/i.exec(String(f?.name ?? ""));
+    return m && /thumbnail/i.test(String(f.format ?? "Thumbnail")) ? [{ name: String(f.name), at: Number(m[1]) }] : [];
+  }).filter((f) => f.at >= Math.max(20, length * 0.04) && f.at <= length * 0.95 && f.at + 8 <= length);
+  const byAt = [...new Map(frames.map((f) => [f.at, f])).values()].sort((a, b) => a.at - b.at);
+  if (byAt.length <= FILM_PARTS) return byAt;
+  return Array.from({ length: FILM_PARTS }, (_, i) => byAt[Math.round((i * (byAt.length - 1)) / (FILM_PARTS - 1))]);
 }
 
 /** Fetch JSON, or null on any failure (a detail request that fails drops one item, never the search). @param {FetchLike} get @param {string} url @param {RequestInit} init */
