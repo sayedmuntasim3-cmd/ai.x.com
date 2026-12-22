@@ -131,3 +131,30 @@ test("an older pack that never recorded its teaser: the teaser is read back out 
     assert.ok(again && Math.abs(again.from - t.from) < 0.01 && Math.abs(again.seconds - t.seconds) < 0.01, `film ${filmSeconds}: ${JSON.stringify(again)}`);
   }
 });
+
+test("the film opens on the failure as it happens, not on a contract with a big number (films 570, 572 and 578, 20-21 Dec 2026)", () => {
+  const words = narrate([
+    ...calmLines(14),
+    "In December of 1971, a construction contract worth about $39 million was awarded.",
+    ...calmLines(12, 30),
+    "If the wall collapsed, the towns below the dam would have minutes to run.",
+    ...calmLines(3, 60),
+    "At 11.55 in the morning, the crest of the dam sagged, and collapsed into the hole.",
+    "Two minutes later, the right third of the dam broke apart.",
+    ...calmLines(20, 70),
+  ]);
+  assert.match(String(pickTeaser(words)?.text), /^At 11\.55 in the morning, the crest of the dam sagged/);
+});
+
+test("another disaster told as a comparison, or a lesson at the end, never opens the film", () => {
+  const words = narrate([
+    ...calmLines(14),
+    "At noon the first chain snapped, and the bridge fell into the river below.",
+    ...calmLines(10, 30),
+    "Years later another bridge collapsed at rush hour and dropped into the water in seconds.",
+    ...calmLines(40, 50),
+    "Two minutes after midnight, a dam collapsed and the water tore through the town.",
+    ...calmLines(14, 95),
+  ]);
+  assert.match(String(pickTeaser(words)?.text), /the first chain snapped/);
+});

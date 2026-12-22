@@ -3,6 +3,7 @@
 // the line names two or more years, a date stamp for one date, a report page close-up when the line cites a report.
 // Never invents a fact: every word and number comes from what is said over the shot. A line that supports nothing stays a card.
 import { fillGraphicFor } from "./graphics/from-shot.mjs";
+import { dateLabel } from "./graphics/date-label.mjs";
 import { mechanismPresetFor } from "./graphics/motion-kit.mjs";
 import { spokenOver } from "../engine/src/blank-shots.mjs";
 
@@ -33,7 +34,7 @@ export function designFor(said, topic) {
   const mech = fillGraphicFor(t, topic);
   if (mech) return mech;
   const full = DATE.exec(t)?.[0] ?? (years.length === 1 ? years[0] : null);
-  if (full) return { template: "datestamp", data: { date: full, label: t.replace(full, " ").replace(/[·—–,-]+/g, " ").replace(/\s+/g, " ").trim().split(" ").slice(0, 8).join(" ") } };
+  if (full) return { template: "datestamp", data: { date: full, label: dateLabel(t, full) } };
   if (REPORT.test(t)) return { template: "document", data: { kind: "document", text: t.split(/[.;]/)[0].slice(0, 140), highlight: REPORT.exec(t)?.[0] ?? "", masthead: "" } };
   return null;
 }
@@ -51,6 +52,8 @@ export function designFill(video, o = {}) {
     const said = spokenOver(o.captions ?? [], Number(v.start), Number(v.end)) || String(v.text ?? "");
     const g = designFor(said, typeof v.filmTopic === "string" ? v.filmTopic : undefined);
     if (!g) continue;
+    // A caption line can start in one sentence and end in the next: the shot's own sentence names what the date is about.
+    if (g.template === "datestamp") for (const own of [v.said, v.text]) { const label = dateLabel(String(own ?? ""), String(g.data.date)); if (label) { g.data = { ...g.data, label }; break; } }
     v.graphic = { template: g.template, data: g.data, ...(g.preset ? { preset: g.preset } : {}) };
     v.shotType = g.template === "timeline" ? "timeline" : g.template === "datestamp" ? "datestamp" : g.template === "document" ? "document" : v.shotType;
     v.designFill = true;
