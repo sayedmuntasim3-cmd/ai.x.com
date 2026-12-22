@@ -62,6 +62,9 @@ import { voiceSpans } from "../engine/src/voice-analyze.mjs";
 import { decodeWav } from "../engine/src/wav.mjs";
 import { applyCrewGraphics, crewLine } from "../engine/src/research-crew.mjs";
 import { claimLedger, claimLedgerMarkdown } from "../engine/src/claim-ledger.mjs";
+import { withFacts } from "../engine/src/fact-pack.mjs";
+import { factLines } from "../engine/src/fact-report.mjs";
+import { filmFacts } from "./fact-pack.mjs";
 import { withPackMechanism, scriptsWithPack, PACK_MECH } from "../render/graphics/pack-mechanism.mjs";
 import { filmSubject, planVoiceVisuals, quranVisualAdabGuard, respellNames, voiceScore, withMusic } from "../engine/src/voice-visuals.mjs";
 import { checkShotScript, scriptToShotScript, scriptsForTopic } from "../engine/src/shot-script.mjs";
@@ -858,6 +861,18 @@ export async function pictures(o) {
     } catch (e) { console.log(`- topic lock: none (${String(/** @type {any} */ (e)?.message ?? e).slice(0, 120)}).`); }
   }
 
+  // The fact desk (local/fact-pack.mjs): real pages about this topic are opened, and every date, toll, size and cause the
+  // voice says is held against them before anything renders. The words are never changed; the list is for the owner.
+  /** @type {Awaited<ReturnType<typeof filmFacts>>} */
+  let facts = { pack: null, check: null, evidence: [], error: "" };
+  if (o.media && process.env.ZUPONA_FACTS !== "off") {
+    const about = String(o.topic ?? "").trim() || String(bankSubject?.title ?? "") || subjectFromTranscript(u.scenes.map((/** @type {any} */ s) => s.narration).join(" "));
+    if (about) facts = await filmFacts({ topic: about, scenes: u.scenes, out: o.out, log: (line) => console.log("- " + line) });
+    if (facts.check) {
+      const c = facts.check.counts;
+      messages.push(msg(c.wrong + c.doubtful + c.disputed ? "facts.flagged" : "facts.clear", { checked: facts.check.checked, confirmed: c.confirmed, flagged: c.wrong + c.doubtful + c.disputed, open: c.unsure + c.unsourced, sources: facts.pack.sources.length, lines: factLines(facts.check) }));
+    } else messages.push(msg("facts.none", { topic: about || "?", reason: facts.error || (about ? "no words to check" : "no subject found") }));
+  }
   if (topicPack) {
     console.log(`topic pack: ${topicPack.slug}, ${Array.isArray(topicPack.pictures) ? topicPack.pictures.length : 0} pictures, ${Array.isArray(topicPack.shotScript?.beats) ? topicPack.shotScript.beats.length : 0} shots from the pack`);
     // W9: the pack's mechanism cards and figures go on the topic's own script too (it was skipped whenever engine/data/shot-scripts/ had one).
@@ -890,7 +905,7 @@ export async function pictures(o) {
   {
     const lock = topicLockFor(topicPack ?? topicLockSource, PACK_MECH, o.topic ?? (topicLockSource?.title ? String(topicLockSource.title) : undefined));
     // The pack's place (engine/src/gazetteer.mjs, scripts/fill-map-points.mjs) rides with the lock, so the renderer can zoom a map onto it.
-    const mp = topicPack?.mapPoint;
+    const mp = withFacts(topicPack, facts.pack)?.mapPoint;
     const mapPoint = mp && Number.isFinite(Number(mp.lat)) && Number.isFinite(Number(mp.lon)) && (Number(mp.lat) !== 0 || Number(mp.lon) !== 0) ? { label: String(mp.label ?? ""), lat: Number(mp.lat), lon: Number(mp.lon) } : null;
     // Every place the narration names gets its own map point (engine/src/gazetteer.mjs, free, no key); a lookup never stops the film.
     /** @type {any[]} */
@@ -901,6 +916,11 @@ export async function pictures(o) {
         mapPoints = await mapPointsFor(placeCandidates(said, lock.place ?? []).slice(0, 16), { max: 8 });
         if (mapPoints.length) console.log(`- maps: ${mapPoints.length} named place(s) on the map (${mapPoints.map((p) => p.label).join(", ")}).`);
       } catch (e) { console.log(`- maps: the place lookup failed (${String(/** @type {any} */ (e)?.message ?? e).slice(0, 120)}); no named-place maps.`); }
+    }
+    // A place the voice names and the opened sources put on the map, when the lookup above missed it.
+    for (const p of facts.pack?.places ?? []) {
+      const short = String(p.name).split(",")[0];
+      if (lock && mapPoints.length < 10 && p.role !== "site" && !mapPoints.some((x) => String(x.label).startsWith(short)) && u.scenes.some((/** @type {any} */ s) => String(s.narration ?? "").includes(short))) mapPoints.push({ label: short, lat: p.lat, lon: p.lon });
     }
     if (lock) await writeFile(join(o.out, "topic-lock.json"), JSON.stringify({ ...lock, ...(mapPoint ? { mapPoint } : {}), ...(mapPoints.length ? { mapPoints } : {}) }, null, 1));
   }
@@ -978,7 +998,7 @@ export async function pictures(o) {
   if (r.crew && !resume?.shots) {
     // E1: every sentence tagged (people, places, dates, numbers, objects, mechanism, emotion) and its numbers checked
     // against the topic pack; stored here for the search, the graphics and the lower-thirds.
-    const sentenceTags = tagSentences(u.scenes, r.crew.scenes.map((c) => ({ sc: c.sc, seeables: /** @type {any} */ (c).tags ?? c.seeables })), topicPack ?? null);
+    const sentenceTags = tagSentences(u.scenes, r.crew.scenes.map((c) => ({ sc: c.sc, seeables: /** @type {any} */ (c).tags ?? c.seeables })), withFacts(topicPack, facts.pack));
     messages.push(msg("voice.sentenceTags", { tagged: sentenceTags.tagged, sentences: sentenceTags.sentences, pct: Math.round(sentenceTags.share * 100) }));
     // T5: the topic pack's own failure mechanism is drawn on the line that explains it (render/graphics/pack-mechanism.mjs).
     // E2: a scene the shot script owns keeps its searches, but the places, figures and mechanisms its voice names
@@ -994,7 +1014,7 @@ export async function pictures(o) {
     // R4 (mission §3.2): the claim ledger. Every number, date and named thing the voice says, where it is said, and
     // what this run can back it with; a claim with no source is marked for review, never dropped and never rewritten.
     try {
-      const ledger = claimLedger({ scenes: u.scenes, crew: forGraphics, pack: topicPack ?? null });
+      const ledger = claimLedger({ scenes: u.scenes, crew: forGraphics, pack: topicPack ?? null, check: facts.check, evidence: facts.evidence });
       await writeFile(join(o.out, "claim-ledger.json"), JSON.stringify(ledger, null, 1));
       await writeFile(join(o.out, "claim-ledger.md"), claimLedgerMarkdown(ledger) + "\n");
       messages.push(msg("voice.claimLedger", { claims: ledger.checked, supported: ledger.supported + ledger.sourced, review: ledger.needsReview, pct: ledger.share === null ? 0 : Math.round(ledger.share * 100) }));

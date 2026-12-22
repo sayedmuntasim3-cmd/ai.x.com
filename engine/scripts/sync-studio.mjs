@@ -10,3 +10,11 @@ mkdirSync(out, { recursive: true });
 const files = readdirSync(src).filter((f) => f.endsWith(".mjs"));
 for (const file of files) copyFileSync(new URL(file, src), new URL(file, out));
 console.log("Copied " + files.length + " engine modules to public/studio/engine/");
+
+// The checked fact files (local/fact-pack.mjs --save), so the script page can hold a draft against its sources in the browser.
+const facts = new URL("../data/fact-packs/", import.meta.url), factsOut = new URL("../../public/studio/facts/", import.meta.url);
+mkdirSync(factsOut, { recursive: true });
+const packs = readdirSync(facts).filter((f) => f.endsWith(".json")).sort();
+for (const file of packs) copyFileSync(new URL(file, facts), new URL(file, factsOut));
+copyFileSync(new URL("../data/fact-sources.json", import.meta.url), new URL("fact-sources.json", factsOut));
+console.log("Copied " + packs.length + " fact files to public/studio/facts/");

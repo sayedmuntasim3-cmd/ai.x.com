@@ -22,7 +22,7 @@ const STOP = new Set(["the", "and", "for", "that", "this", "with", "from", "what
  * that squad 10 asks for. Score 0-100 (ranks only; never a view promise).
  * @param {string} title
  * @param {{ patterns?: { titleFormulas?: { name: string, lift: number }[], titleChars?: { winnersMedian?: number } } } | null} market
- * @param {{ stake?: string, opening?: string, check?: (title: string, ctx: any) => { problems: string[] } }} [ctx]
+ * @param {{ stake?: string, opening?: string, check?: (title: string, ctx: any) => { problems: string[] }, lifts?: Map<string, number> }} [ctx]
  */
 export function scoreTitleAgainstLedger(title, market, ctx = {}) {
   const text = String(title ?? "").replace(/\s+/g, " ").trim();
@@ -38,6 +38,9 @@ export function scoreTitleAgainstLedger(title, market, ctx = {}) {
   }
   if (/\d/.test(text)) { score += 8; reasons.push("a concrete number"); }
   if (/[?]/.test(text) || /\b(why|how|what really)\b/i.test(text)) { score += 8; reasons.push("a curiosity gap"); }
+  // A title made from this film's own story (story-packaging.mjs) carries the measured lift of its shape.
+  const own = ctx.lifts?.get(text.toLowerCase());
+  if (own && chars <= PACK.titleMaxChars) return { title: text, chars, formulas, score: 100, raw: 100 + Math.round(own * 100), reasons: ["the narration says its fact, and the best channels of the niche use its shape", ...reasons], problems: [], ok: true };
   const median = market?.patterns?.titleChars?.winnersMedian;
   if (chars <= PACK.titleMaxChars && chars >= 25) { score += 6; reasons.push(`${chars} characters, fits the ${PACK.titleMaxChars} cut`); }
   const check = ctx.check ? ctx.check(text, { stake: ctx.stake ?? "stake", opening: ctx.opening }) : { problems: [] };
@@ -45,12 +48,12 @@ export function scoreTitleAgainstLedger(title, market, ctx = {}) {
   if (chars > PACK.titleMaxChars) problems.push(`${chars} characters; YouTube cuts titles over ${PACK.titleMaxChars}`);
   if (median && chars > median + 20) problems.push(`far longer than the niche winners' median (${median})`);
   score -= problems.length * 20;
-  return { title: text, chars, formulas, score: Math.max(0, Math.min(100, score)), reasons, problems, ok: problems.length === 0 };
+  return { title: text, chars, formulas, score: Math.max(0, Math.min(100, score)), raw: score, reasons, problems, ok: problems.length === 0 };
 }
 
 /**
  * The five titles: every candidate scored, failures named, the best five that pass (ledger order).
- * @param {string[]} candidates @param {any} market @param {{ stake?: string, opening?: string, check?: (title: string, ctx: any) => { problems: string[] } }} [ctx]
+ * @param {string[]} candidates @param {any} market @param {{ stake?: string, opening?: string, check?: (title: string, ctx: any) => { problems: string[] }, lifts?: Map<string, number> }} [ctx]
  */
 export function titleShortlist(candidates, market, ctx = {}) {
   const seen = new Set();
@@ -61,7 +64,7 @@ export function titleShortlist(candidates, market, ctx = {}) {
     seen.add(key);
     scored.push(scoreTitleAgainstLedger(c, market, ctx));
   }
-  scored.sort((a, b) => b.score - a.score || a.title.localeCompare(b.title));
+  scored.sort((a, b) => b.raw - a.raw || a.title.localeCompare(b.title));
   const passing = scored.filter((s) => s.ok);
   return { titles: passing.slice(0, PACK.shortlist), refused: scored.filter((s) => !s.ok).map((s) => ({ title: s.title, problems: s.problems })), short: passing.length < PACK.shortlist };
 }

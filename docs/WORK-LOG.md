@@ -60,6 +60,22 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
   "DIAGRAM CARD" printed on map labels; the scorecard gave full marks to an off-event or black and white thumbnail.
 - **Not proven yet:** a full film with these changes has not run; scores after are unknown.
 
+## 22 Dec 2026, Story brain M1 + M2 (branch claude/kind-euler-2o8r0j): checked facts before a film renders
+- Found: all 50 topic packs said `verified: true`, but 0 of 62 `keyNumbers` carried a page address, every map point was 0,0, and
+  the hand-made packs' `timeline` was our own shot script, so the claim ledger let a script prove itself.
+- M1 `local/fact-pack.mjs` + `engine/src/fact-pack.mjs`: opens official reports (`engine/data/fact-sources.json`, a data line per topic),
+  Wikipedia and the pages it cites, Internet Archive full texts. Free, no key, no model. Writes numbers, dated events, places with real
+  coordinates, people, the cause chain in the source's own words, and where sources disagree. 14 packs saved in `engine/data/fact-packs/`
+  (Vajont and Sampoong had no seed line: they came from the topic name alone). `withFacts()` hands them to the planners in the topic
+  pack's own shape: hand-written fields win, only empty places are filled. The run writes `run/fact-pack.json`.
+- M2 `engine/src/fact-check.mjs`: each date, toll, size, sum and cause in the narration is held against the opened sentences before the
+  pictures are planned; `run/fact-check.md` lists them with quote and link, the film page says how many to look at. No word is changed.
+  The claim ledger now takes its verdict from this check, and names only from opened pages.
+- Measured on the 10 v2 scripts + Hyatt (417 claims): 250 confirmed (60 %), 2 flagged (Deepwater 4.9 vs 4.1 million barrels;
+  Hyatt 114 vs NIST's 113 dead), the rest "no clear source", never called wrong. With every number changed by 30 % on purpose, about 13 %
+  still found a coincidental match (Teton worst, 1 in 4: its reports hold thousands of numbers). That is the known limit.
+- Not proven yet: a full film run. Weak: the cause chain is thin where only news pages open (Boston, Tacoma).
+
 ## 2026-12-18 · BOSS 11 · claude/b11-integration
 - BOSS 11 started: 5 workstreams (launch film, sound, gate, motion/grade, launch kit). Resume state: docs/b11/STATE.md.
 
@@ -162,3 +178,19 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 - Jeddah bank (asked by Boss 10, from Archive B): `engine/src/bank-seed-auto.mjs` KINDS — a script that says "tower/skyscraper" (or bridge, dam, tunnel, rail,
   offshore, nuclear, ship) twice or more also searches its KIND (supertall skyscraper construction, tower crane, pile foundation, concrete core ...); the kind's
   own words join `mustSay` so these pictures pass the topic wall. Tested (bank-seed-auto.test.mjs); not yet measured on a real bank build.
+
+## 22 Dec 2026, story brain M3 + M4: story doctor and packaging from the story
+- M3 `engine/src/script-doctor.mjs`: ten measures (cold open, stakes, open questions, answers, slow stretches, people, mechanism, turns, ending, ear), notes
+  line by line, an improved version by rule (his words only), and by the free brain part by part behind a guard (no new number, name, quote or scene detail;
+  whole part back; kept only when the whole script scores higher). In the studio's Script coach tab, with the fact check (kept pack, else Wikipedia live),
+  and `local/script-doctor.mjs`. The brain's key stays in the Worker (`/api/coach` with `doctor`).
+- Measured on the ten v2 scripts, rules only: 7.0>7.7 Johnstown, 6.3>7.7 Teton, 7.2>7.5 Oroville, 7.0>7.4 Deepwater, 7.5>8.0 Silver, 6.6>6.9 I-35W, 6.3>6.6 St. Francis,
+  8.2>8.4 Champlain, 6.4>7.6 Boston, 7.3>7.8 Tacoma; no new flagged fact. The score is our own ruler, not a view forecast. Slow stretches stay the weak dimension (1-5).
+- Three topics no film was made about (Quebec Bridge, Vajont, Sampoong), short drafts with one wrong figure planted in each: 3 of 3 caught with the true
+  figure, no false flag. Fixed on the way: "killing 75 people" was not read as a toll; "Of the 86 workers, 75 died" counted 86 as dead; a wrong dam height
+  in a short sentence was missed; two right Teton dates were flagged by a looser date.
+- M4 `engine/src/story-packaging.mjs`: before, the kit offered "Why the Oroville Dam Collapsed in 1968" (it did not collapse; it was 2017) and chapters like "April of
+  Nineteen". Now a title carries only the year and verb the narration proves, with the line that pays it; shapes weighed on 1,423 core videos (reference data of 28 Nov, YouTube API);
+  chapters about every 2.5 min (the niche's median, was 60-90 s) at the story's turns, named by its own questions; Shorts are the three strongest moments, not one per third.
+- Fact packs: sentences with e-mail addresses or phone numbers are no longer kept (removed from the saved packs too).
+- Not proven: that better scores bring more views. The free brain's rewrite on Teton scored 8.0 against 7.7 by rule, still clumsy in places: read before voicing.
