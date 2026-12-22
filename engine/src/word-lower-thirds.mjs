@@ -172,18 +172,25 @@ export function placeMaps(video, words, point) {
   return { video: out, maps };
 }
 
+/** Seconds between two maps of different places, so a map stays a beat. */
+export const MAP_SPACING = 20;
+/** A moving clip from a public archive (the event's own film): never replaced by a map. @param {any} v */
+const realArchiveFilm = (v) => !v.still && /(archive\.org|nasa\.gov|wikimedia\.org|dvidshub\.net|loc\.gov|archives\.gov|usgs\.gov|usbr\.gov)/i.test(`${v.url ?? ""} ${v.sourcePageUrl ?? ""}`);
+/** The card's map, with the place's region as its small heading when the place is a town inside one ("Idaho"). @param {any} p @param {string} label */
+const mapOf = (p, label) => ({ lat: Number(p.lat), lon: Number(p.lon), label, ...(p.context ? { context: String(p.context) } : {}) });
+
 /**
  * The maps for every place a film names (Dec 18; the single topic point above only reaches films with a topic pack): a plain
  * card whose own words say a place gets that place's map fly-in. Each place at most `max` times and `gap` seconds apart, so a
  * map is a beat, never wallpaper. A card that already draws something (a mechanism, a number, a chart) keeps it.
  * @param {any[]} video @param {{ start: number, end: number, text: string }[]} words
- * @param {{ name: string, label?: string, lat: number, lon: number }[]} points @param {{ max?: number, gap?: number, clips?: boolean }} [o]
+ * @param {{ name: string, label?: string, lat: number, lon: number }[]} points @param {{ max?: number, gap?: number, clips?: boolean, spacing?: number }} [o]
  * @returns {{ video: any[], maps: { id: string, at: number, label: string }[] }}
  */
 export function namedPlaceMaps(video, words, points, o = {}) {
   const usable = (points ?? []).filter((p) => p && String(p.name ?? "").trim() && Number.isFinite(Number(p.lat)) && Number.isFinite(Number(p.lon)));
   if (!usable.length) return { video: video ?? [], maps: [] };
-  const max = o.max ?? 2, gap = o.gap ?? 45;
+  const max = o.max ?? 2, gap = o.gap ?? 45, spacing = o.spacing ?? MAP_SPACING;
   const under = wordsUnderShots(video, words);
   /** @type {Record<string, number[]>} */
   const shown = {};
@@ -192,25 +199,30 @@ export function namedPlaceMaps(video, words, points, o = {}) {
   const out = (video ?? []).map((v, i) => {
     // A place said over a picture (Dec 19, the owner: "zoom from outside the Earth down to Johnstown"): its first mention, on a
     // clip of 3 s or more, becomes the map card, which the renderer draws as the kit's globe-to-site fly-in (from-shot.mjs geomap).
-    if (v && v.type === "clip" && o.clips !== false && Number(v.end) - Number(v.start) >= 3) {
+    // Real archive film of the event keeps its place (Dec 21): the map waits for the place's next card or picture.
+    if (v && v.type === "clip" && o.clips !== false && Number(v.end) - Number(v.start) >= 3 && !realArchiveFilm(v)) {
       const said = ` ${under[i].map((w) => String(w.text)).join(" ").toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ")} `;
+      const at = Number(v.start);
+      // One map at a time: a list of towns said in one breath ("Wilford, then Sugar City, then Salem") is one map, not four.
+      if (maps.some((m) => Math.abs(at - m.at) < spacing)) return v;
       const p = usable.find((q) => said.includes(` ${String(q.name).toLowerCase()} `) && !(shown[q.name] ?? []).length);
       if (!p) return v;
-      (shown[p.name] ??= []).push(Number(v.start));
+      (shown[p.name] ??= []).push(at);
       const label = String(p.label ?? p.name);
-      maps.push({ id: String(v.id ?? `clip-${i}`), at: Number(v.start), label });
-      return { ...v, type: "card", url: null, sourcePageUrl: null, licence: null, sourceTitle: undefined, seen: undefined, still: undefined, text: label, map: { lat: Number(p.lat), lon: Number(p.lon), label }, fromClip: true };
+      maps.push({ id: String(v.id ?? `clip-${i}`), at, label });
+      return { ...v, type: "card", url: null, sourcePageUrl: null, licence: null, sourceTitle: undefined, seen: undefined, still: undefined, text: label, map: mapOf(p, label), fromClip: true };
     }
     if (!v || v.type !== "card" || v.map || v.graphic || v.counter || v.chart || v.chapterTitle || v.split?.length) return v;
     if (["title", "quote", "stat", "timeline", "diagram", "document", "datestamp", "chart"].includes(String(v.shotType))) return v;
     const said = ` ${under[i].map((w) => String(w.text)).join(" ").toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ")} `;
     const at = Number(v.start);
+    if (maps.some((m) => Math.abs(at - m.at) < spacing)) return v;
     const p = usable.find((q) => said.includes(` ${String(q.name).toLowerCase()} `) && (shown[q.name] ?? []).length < max && (shown[q.name] ?? []).every((t) => Math.abs(at - t) >= gap));
     if (!p) return v;
     (shown[p.name] ??= []).push(at);
     const label = String(p.label ?? p.name);
     maps.push({ id: String(v.id ?? `card-${i}`), at, label });
-    return { ...v, map: { lat: Number(p.lat), lon: Number(p.lon), label } };
+    return { ...v, map: mapOf(p, label) };
   });
   return { video: out, maps };
 }
