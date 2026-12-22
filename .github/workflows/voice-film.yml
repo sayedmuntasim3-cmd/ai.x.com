@@ -60,6 +60,8 @@ permissions:
   models: read
   # D1: GitHub's own identity token lets the film refresh its topic's picture bank before it chooses pictures (no stored key).
   id-token: write
+  # The self-test's quota share counts today's film runs (actions/runs, read only).
+  actions: read
 
 concurrency:
   group: voice-${{ inputs.voice_id }}
@@ -132,6 +134,29 @@ jobs:
         timeout-minutes: 30
         with:
           python-version: "3.12"
+      - name: Keep the free AI day for the owner's films (a self-test past its share uses the local eyes only)
+        # The owner's Jeddah Tower and JFK films (runs 50556828702, 50541376449, 19-20 Dec) found every remote eye out of quota
+        # (Groq and Gemini 429, Workers AI's 10,000 neurons): 43 self-tests and the re-run loop had spent the day, so their
+        # pictures were chosen half-blind and no drawing was made. A self-test now gets the remote eyes and the Workers AI
+        # drawings only while it is one of the first SELFTEST_FULL_PER_DAY self-tests of the UTC day (repo variable, default 2)
+        # and no owner film is running or waiting. Otherwise it runs on the local eyes (SmolVLM + OpenCLIP), which have no quota.
+        if: inputs.selftest != ''
+        timeout-minutes: 5
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FULL_PER_DAY: ${{ vars.SELFTEST_FULL_PER_DAY || '2' }}
+        run: |
+          day=$(date -u +%Y-%m-%d)
+          runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/voice-film.yml/runs?per_page=100&created=>=${day}T00:00:00Z" --jq '.workflow_runs[] | [.id, (.display_title | test("00000000-0000-4000-8000-")), .status] | @tsv' 2>/dev/null) || runs=""
+          earlier=$(printf '%s\n' "$runs" | awk -F'\t' -v me="$GITHUB_RUN_ID" '$1 != "" && $1 < me && $2 == "true"' | wc -l)
+          owner=$(printf '%s\n' "$runs" | awk -F'\t' '$2 == "false" && ($3 == "in_progress" || $3 == "queued")' | wc -l)
+          if [ "$owner" -gt 0 ] || [ "$earlier" -ge "$FULL_PER_DAY" ]; then
+            echo "ZUPONA_VISION=off" >> "$GITHUB_ENV"
+            echo "ZUPONA_ILLUSTRATE=off" >> "$GITHUB_ENV"
+            echo "::notice::Saver self-test: $earlier self-test(s) already today (share $FULL_PER_DAY), $owner owner film(s) running or waiting. Remote eyes and drawings are off; the local eyes choose the pictures."
+          else
+            echo "Full self-test: $earlier earlier self-test(s) today (share $FULL_PER_DAY), no owner film running."
+          fi
       - name: Tell the studio a machine took it
         timeout-minutes: 30
         run: echo started > .stage && node render/voice-runner.mjs progress --stage started
