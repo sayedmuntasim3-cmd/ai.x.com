@@ -2,6 +2,43 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+## 2026-12-22 · BOSS 12 · claude/motion-no-freeze (job: retention and motion)
+- Measured on four real 23-minute Teton films (runs 50648004699, 50845485678, 50848271300, 50856029460): motion 6, 5.5, 6, 6, capped by frozen cards.
+- **The opening line.** Three of the four films opened on "In December of 1971, a construction contract worth about $39 million was awarded." and only one on
+  "At 11:55 the crest of the dam sagged, and collapsed into the hole." The cold-open picker counted a number and the word "million" higher than the collapse.
+  Fix (engine/src/teaser-voice.mjs `pickTeaser`): the failure told as it happens wins; paperwork, money, supposing and other people's disasters lose. On the
+  20 voice scripts in docs/voices, 16 now open on the failure or its first seconds (before: 1 or 2; with main's
+  648b77ce, which fixed Teton the same day: 2. Its words are merged into the one rule here). The two Orovilles (nothing collapsed), Johnstown v2 and one
+  St. Francis do not.
+  Note: `hook` in film-score gave the contract opening 8.8 and the collapse opening 8.4, so that number does not see this. Judge the opening by reading it.
+- **Frozen cards.** The "1973" date plate stood still 3.6 s in every film, and paper stand-in cards did in film 545. Cards that are one still drawing now push in
+  slowly (`CARD_DRIFT` in render/render-film.mjs; motion-kit graphics are not touched). The real card of film 572 drawn before and after: 3.6 s frozen -> none.
+- **The plate's words.** It read "THOUGHT. THEN IN THE ROCK SHOWED / 1973"; now "THE ROCK SHOWED ITS HAND / 1973" (render/graphics/date-label.mjs).
+- **The end.** The last picture fades out over about a second (`closeSoftly`); three of the four films stopped dead on a bright picture.
+- **The opening's pace.** 9 to 11 cuts in the first 30 s against the winners' 3-8. `calmHook` (engine/src/hook-pace.mjs) gives a surplus plain shot to the
+  picture before it, never a number, a graphic or a chapter, never past 6 s: 11 / 9 / 10 / 9 -> 10 / 8 / 9 / 9 on the four real plans. Where it stays at 9, only
+  a picture held past 6 s or a lost fact would bring it down.
+- **First whole render, run 51117744681 (voice id ...591, all three branches together):** motion 8.5 (was 5.5-6), 0 frozen stretches, retention 10 (our own
+  model, not YouTube data), opens on "At 11.55 in the morning, the crest of the dam sagged...". Hook fell to 6: `calmHook` had folded away the title card at
+  21 s. My mistake; a title is never taken now, with a test. Ceilings of the ruler itself: motion gives 8.9 when 100 % of the film moves, the hook about 9.3.
+- **Second whole render, run 51156623535 (voice id ...592, title and loudness fixed):** hook 8.8, retention 10, motion 8.6 (0 freezes), sound 9.3, sync 6; average 7.7.
+  The file itself, measured on its own: -14.1 LUFS, -1.5 dBTP, range 4.2 LU (films before: 2.2-2.7). Title at 21.4 s with its hit. Sync was one doubled "10 years"
+  card; fixed after this render, replayed to 0 off, which should also bring sound to about 9.6. That last step has not been seen in a new render.
+  Still blocked by the gate: four pictures could not be fetched or were text slates (pictures' owner). Weakest: animation 1.7, pictures 3.7.
+- Seen in that film, not this job's: the map card prints its own brief, "DIAGRAM CARD IDAHO" (17 s), and word labels read "Within" and "Two" (graphics' owner).
+- Found, not changed: 8 of the 22 `critic.flicker` hits are the light-leak transition and 8 are document cards arriving, both designed; `finish.no-breath` lists
+  clips the renderer already moves. Both belong to the critic's own rules, so they are left for a decision, not quietly loosened here.
+
+## 2026-12-22 · BOSS 12 · claude/sync-ripple (job: sync)
+- Measured on four real 23-minute Teton films (runs 50648004699, 50845485678, 50848271300, 50856029460): sync 6, 6, 10, 10. Off their word: "240" 1.63 s
+  late (films 572 and 545) and a doubled "4 million" 1.65 s early (572). Cause: `landNumbers` gave up when the ONE shot beside the number was too short.
+- Fix (engine/src/sync-snap.mjs): up to 4 neighbours pass the time along; none falls under 1 s, none may take another number off its word, frames stay exact;
+  when the next shot already says the same number on its word, the early double is folded away. The hits on the cuts move with them (render-film.mjs applyLandNumbers).
+- Proof (replay on the four real timelines, not yet a new render): off by more than 0.3 s 1 / 0 / 2 / 0 -> 0 / 0 / 0 / 0; frame totals unchanged. 4 new tests.
+  One older test changed: its first shot was 3 s long and can now give time, so it is 1 s in the test to keep checking the "nobody can give" case.
+- Two whole renders with all three branches: run 51117744681 sync 0 of 15 off; run 51156623535 1 of 14 off ("10 years" on its word, then a second "10 years"
+  card 0.9 s late). The late double is now folded into the first as well: the six real timelines replay to 0 off, frames unchanged. Not yet seen in a new render.
+
 ## 2026-12-22 · BOSS 12 · claude/sound-arc-master (job: sound)
 - Measured on four real 23-minute Teton films (runs 50648004699, 50845485678, 50848271300, 50856029460): sound 6.1, 6.8, 7.2, 8.3; loudness range 1.9-2.8 LU;
   effects 0 of 10 in all four. Two of them (545, 578) were mixed again whole, with their own voice, music and timeline, before and after:
@@ -21,6 +58,12 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 - The collapse was taken from a chapter flash (134-185 s) or the largest number (528 s). It is said at 688-691 s, and `collapseFromWords` finds it there, so the
   tension act, the 1.5 s of held breath and the boom sit on the real moment.
 - `settleEffects` (engine/src/timeline.mjs) is the last word on effects: gestures 8 s apart, none on a spoken number, the collapse keeps its boom.
+- **First whole render, run 51117744681 (voice id ...591, 21.8 min, all three branches together):** the scorecard gave sound 9.6, but the file itself measured
+  -12.4 LUFS with a clipping peak of +0.4 dBTP, while the report said -14.1 / -2.9 / range 1.7. The mix was right (-14.11, range 4.3) and the last step spoiled it:
+  `measureMaster` read sound and picture in one filter graph, ffmpeg 8 rebuilds that graph where a joined part's colour tags change, and the meter's last
+  summary was only the film's last stretch, so +1.8 dB was added. Reproduced exactly with ffmpeg 8.0.1. `wholeFilmLoudness` now reads the sound alone; a test
+  joins two parts of different format and fails on the old code. Every joined film since the runners got ffmpeg 8 may carry a wrong loudness number.
+- The opening's title card keeps a hit of its own (an impact; a whoosh or click when a number is being said). On films 572 and 578 the 8 s rule had silenced it.
 - Not checked: local/sound-proof.mjs and narration-master.mjs still use `linearLoudnorm` and may have the same silent fallback.
 
 ## 2026-12-22 · BOSS 12 · claude/sync-ripple (job: sync)

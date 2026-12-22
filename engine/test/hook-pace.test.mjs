@@ -22,3 +22,8 @@ test("a number, a graphic or a chapter is never taken, and nothing is held past 
   assert.deepEqual(calmHook(video).given, []);
   assert.deepEqual(calmHook(lay(Array.from({ length: 9 }, () => [3.2]))).given, [], "two of 3.2 s would hold 6.4 s");
 });
+
+test("the film's title card is never folded away (it was, on the first real render: the hook fell to 6)", () => {
+  const video = lay([[3], [2.8], [2.8], [2.8], [2.3, { type: "card", shotType: "title", text: "Teton Dam" }], [2.3], [2.8], [2.9], [2.9], [2.9], [5]]);
+  assert.ok(calmHook(video).video.some((v) => v.shotType === "title" && v.start === video[4].start && v.frames === video[4].frames));
+});

@@ -132,3 +132,12 @@ test("landNumbers: making room never takes another number off its own word", () 
   assert.ok(Math.abs(video[1].start - 4.05) <= 0.3);
   solid(video, 276, 9.2);
 });
+
+test("landNumbers: a second graphic for a number that was just shown on its word is folded into it (film 592, SC0150-1)", () => {
+  const video = lay([["a", 4], ["n1", 1, { type: "card", graphic: { template: "callout", data: { value: 10, text: "years" } } }], ["n2", 2.6, { type: "card", counter: true, text: "10 years" }], ["b", 4]]);
+  const frames = video.reduce((n, v) => n + v.frames, 0), end = video.at(-1).end;
+  const r = landNumbers(video, [{ start: 4.1, end: 4.4, text: "10" }, { start: 4.4, end: 4.9, text: "years" }]);
+  assert.deepEqual(r.folded.map((x) => x.id), ["n2"]);
+  assert.deepEqual(video.map((v) => v.id), ["a", "n1", "b"]);
+  solid(video, frames, end);
+});
