@@ -146,3 +146,17 @@ Limits:
   invented ("massive, layered ice formation at its base" for a line about how thick the dam is). The picture judge still decides what is used.
 - The plan audit (V6) and the viewer panel (V7) are refused on purpose: a model this small says yes to everything there.
   With no outside brain they stay in code, and the film's report says so.
+
+## Milestone 4: fair scheduling and the saver-mode flag (22 Dec)
+
+Built on #555 (which this includes).
+- **A self-test takes nothing from the free day.** It runs on our own eyes and brain only: no outside eyes, no outside
+  brain, no Workers AI drawings. The owner's films keep every outside model as a bonus. #555 let the first two self-tests
+  of a day use them; that share is now 0, because nobody knows in the morning what the owner needs by evening. The repo
+  variable `SELFTEST_FULL_PER_DAY` turns it back on.
+- **The cost of that:** a self-test no longer shows what the outside models or the drawings add, so it can score a little
+  below the owner's film. Self-tests can be compared with each other, not directly with his films.
+- **Two films at once** each have their own runner, models and clock. What they still share: the archives' own rate limits
+  (Wikimedia's most of all) and, for the owner's films, the outside free day.
+- **Every film says how it ran.** `local/saver-mode.mjs` writes "Full strength" or "Saver mode" with the reasons into the
+  run's summary, `film.saver.json`, `film.scorecard.json` and `.md`. A missing record counts as saver mode, never as full.
