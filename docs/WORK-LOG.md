@@ -31,6 +31,25 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 - Proof (replay on the four real timelines, not yet a new render): off by more than 0.3 s 1 / 0 / 2 / 0 -> 0 / 0 / 0 / 0; frame totals unchanged. 4 new tests.
   One older test changed: its first shot was 3 s long and can now give time, so it is 1 s in the test to keep checking the "nobody can give" case.
 
+## 2026-12-22 · BOSS 12 · claude/motion-no-freeze (job: retention and motion)
+- Measured on four real 23-minute Teton films (runs 50648004699, 50845485678, 50848271300, 50856029460): motion 6, 5.5, 6, 6, capped by frozen cards.
+- **The opening line.** Three of the four films opened on "In December of 1971, a construction contract worth about $39 million was awarded." and only one on
+  "At 11:55 the crest of the dam sagged, and collapsed into the hole." The cold-open picker counted a number and the word "million" higher than the collapse.
+  Fix (engine/src/teaser-voice.mjs `pickTeaser`): the failure told as it happens wins; paperwork, money, supposing and other people's disasters lose. On the
+  20 voice scripts in docs/voices, 16 now open on the failure or its first seconds (before: 1 or 2; with main's
+  648b77ce, which fixed Teton the same day: 2. Its words are merged into the one rule here). The two Orovilles (nothing collapsed), Johnstown v2 and one
+  St. Francis do not.
+  Note: `hook` in film-score gave the contract opening 8.8 and the collapse opening 8.4, so that number does not see this. Judge the opening by reading it.
+- **Frozen cards.** The "1973" date plate stood still 3.6 s in every film, and paper stand-in cards did in film 545. Cards that are one still drawing now push in
+  slowly (`CARD_DRIFT` in render/render-film.mjs; motion-kit graphics are not touched). The real card of film 572 drawn before and after: 3.6 s frozen -> none.
+- **The plate's words.** It read "THOUGHT. THEN IN THE ROCK SHOWED / 1973"; now "THE ROCK SHOWED ITS HAND / 1973" (render/graphics/date-label.mjs).
+- **The end.** The last picture fades out over about a second (`closeSoftly`); three of the four films stopped dead on a bright picture.
+- **The opening's pace.** 9 to 11 cuts in the first 30 s against the winners' 3-8. `calmHook` (engine/src/hook-pace.mjs) gives a surplus plain shot to the
+  picture before it, never a number, a graphic or a chapter, never past 6 s: 11 / 9 / 10 / 9 -> 9 / 8 / 9 / 9 on the four real plans. Where it stays at 9, only
+  a picture held past 6 s or a lost fact would bring it down.
+- Found, not changed: 8 of the 22 `critic.flicker` hits are the light-leak transition and 8 are document cards arriving, both designed; `finish.no-breath` lists
+  clips the renderer already moves. Both belong to the critic's own rules, so they are left for a decision, not quietly loosened here.
+
 ## 2026-12-18 · BOSS 11 · claude/b11-integration
 - BOSS 11 started: 5 workstreams (launch film, sound, gate, motion/grade, launch kit). Resume state: docs/b11/STATE.md.
 
