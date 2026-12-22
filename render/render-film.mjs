@@ -54,7 +54,7 @@ import { SOUND_STORY, actGainExpression, voiceRideExpression, compensateActs, fi
 import { fileURLToPath } from "node:url";
 import { lookFor } from "../engine/src/formats.mjs";
 import { coverVoice } from "../engine/src/voice-cover.mjs";
-import { SPOT_WORDS, mapPointsFor, placeCandidates } from "../engine/src/gazetteer.mjs";
+import { mapPointsFor, placeCandidates, topicPlacesFor } from "../engine/src/gazetteer.mjs";
 import { pickFilmStyle } from "../engine/src/film-style.mjs";
 import { breakLongPatterns } from "../engine/src/film-motion.mjs";
 import { breathWindows, buildTimeline, enforceEffectRules, fillSoundGaps, MAX_VOICE_TEMPO, toSrt, toVtt } from "../engine/src/timeline.mjs";
@@ -2169,9 +2169,8 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     try {
       const said = chapters.flatMap((c) => parseSceneLines(c.markdown).map((sc) => sc.narration)).join(" ");
       // The film's own subject ("Teton Dam") anchors the story's region, so its small towns and the structure itself get maps.
-      // A voice film's typed topic reaches the plan through the topic lock (its entities and placeText), not film.json.
-      const topicText = [filmInfo.topic, filmInfo.film?.topic, ...(Array.isArray(lock0?.entities) ? lock0.entities : []), lock0?.placeText, process.env.TOPIC].filter(Boolean).map(String).join(". ");
-      const topicPlaces = [...(lock0?.place ?? []), ...placeCandidates(topicText).filter((n) => SPOT_WORDS.test(n))];
+      // A voice film's typed topic is in run.json (about.topic); a topic with no pack has no topic-lock.json, so the lock alone is not enough (run 51111684763).
+      const topicPlaces = topicPlacesFor([filmInfo.topic, filmInfo.film?.topic, filmInfo.about?.topic, process.env.TOPIC], lock0);
       placePoints = await mapPointsFor(placeCandidates(said, lock0?.place ?? []).slice(0, 24), { max: 10, topic: topicPlaces, log: (l) => console.log(l) });
       if (placePoints.length) console.log(`maps: ${placePoints.length} named place(s) on the map (${placePoints.map((p) => p.label).join(", ")})`);
     } catch (e) { console.log(`maps: the place lookup failed (${String(/** @type {any} */ (e)?.message ?? e).slice(0, 120)})`); }

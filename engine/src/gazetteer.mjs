@@ -120,6 +120,17 @@ export function km(a, b) {
 export const STORY_KM = 400;
 
 /**
+ * The film's own subject as place names ("Teton Dam"): the anchor that keeps far namesakes off the map. Read from the topic as
+ * typed and from the topic lock; a topic with no pack has no lock (run 51111684763: no anchor, so "Salem" was Tamil Nadu).
+ * @param {(string | null | undefined)[]} typed @param {{ place?: string[], entities?: string[], placeText?: string } | null} [lock]
+ * @returns {string[]}
+ */
+export function topicPlacesFor(typed, lock = null) {
+  const text = [...typed, ...(lock?.entities ?? []), lock?.placeText].filter(Boolean).map(String).join(". ");
+  return [...(lock?.place ?? []), ...placeCandidates(text).filter((n) => SPOT_WORDS.test(n))];
+}
+
+/**
  * Map points for the places a film names: each name asked once (o.cache), two names for one spot kept once, at most `max`.
  * A lookup that fails is skipped; the film never waits on it.
  *
