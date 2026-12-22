@@ -168,3 +168,15 @@ test("spoken dates and counts read as figures, and a Short needs its moment", ()
   const after = ["Forty years later the settlement was paid to the families.", "Congress passed an act.", "The program closed in January."];
   assert.ok(shortStoryScore(moment) > shortStoryScore(after) + 4);
 });
+
+test("a chapter is never named by a flat plan line, a loose pronoun or a bare digit (Teton run 51111500013, as heard)", () => {
+  const part = (/** @type {number} */ start, /** @type {string} */ narration) => ({ start, end: start + 100, narration });
+  const names = storyChapters([
+    part(0, "The project moved forward. The design was an earth filled dam. Water was leaking from the canyon wall and the engineers reported the warning."),
+    part(150, "6 of them drowned. Men tried to clear them. Rescue crews searched for the survivors and the victims all night in the mud."),
+    part(300, "11 people died. The flood swept the town away and the homes went with it, down to the bare ground of the valley."),
+  ], 450).map((c) => c.title);
+  assert.equal(names.length, 3);
+  for (const n of names) assert.doesNotMatch(n, /moved forward|was an? earth|\bthem\b|^\d/i);
+  assert.ok(names.includes("Eleven People Died"), names.join(" | "));
+});

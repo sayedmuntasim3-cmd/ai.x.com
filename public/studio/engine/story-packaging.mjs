@@ -147,7 +147,7 @@ export function storyTitles(o) {
   const asked = readLines(o.narration).find((l) => l.question && l.at < 100 && l.words >= 5 && !/\b(?:it|its|this|that|these|they|them|their|he|she|his|her|we|you|there|here)\b/i.test(l.text));
   if (asked) { const q = tc(readable(asked.text).replace(/^(?:so|and|but),?\s+/i, "")); add(q.toLowerCase().includes(t.thing.toLowerCase()) ? q : `${t.name}: ${q}`, TITLE_LIFT.question + 0.02, asked.text); }
   // A record, or a maker of records, that failed.
-  const best = sents.find((s) => /\b(?:best|most experienced|greatest) (?:dam|bridge|ship)? ?(?:builders|engineers|designers|designer)\b/i.test(s));
+  const best = sents.find((s) => /\bworld\b/i.test(s) && /\b(?:best|most experienced|greatest) (?:dam|bridge|ship)? ?(?:builders|engineers|designers|designer)\b/i.test(s));
   if (best && known && t.did) add(`The World's Best Engineers Built This ${Kind}. It Failed.`, TITLE_LIFT.theThat + 0.05, /\bworld\b/i.test(best) ? best : null);
   // The tested shapes, with what is proven.
   if (t.did && !t.isEvent) add(`Why the ${t.thing} Really ${t.did.verb}`, TITLE_LIFT.why, t.did.line);
@@ -174,8 +174,10 @@ const STAGE = /** @type {[string, RegExp, string[]][]} */ ([
 ]);
 
 /** Not a name for a part: the lesson announced, the narrator's own stage directions, a number of nobody. */
-const NO_HEADING = /\b(?:lesson|takeaway|let's|let us|look at|take the|think of|picture|imagine|remember|no (?:people|person) died|the numbers are)\b/i;
-const heading = (/** @type {string} */ s) => tc(s.replace(/^(?:so|but|and|then|now|yet),?\s+/i, "").replace(/[.!]+$/, "").replace(/\s+/g, " ").trim());
+const NO_HEADING = /\b(?:lesson|takeaway|let's|let us|look at|take the|think of|picture|imagine|remember|no (?:people|person) died|the numbers are|them|the other)\b/i;
+/** A line that only states the plan ("The project moved forward"): true, but nobody clicks to it. */
+const FLAT = /\b(?:moved forward|went ahead|(?:was|were|is|are) (?:an?|awarded|approved|signed)|there (?:was|were|is|are)|began|continued)\b/i;
+const heading = (/** @type {string} */ s) => tc(s.replace(/^(?:so|but|and|then|now|yet),?\s+/i, "").replace(/[.!]+$/, "").replace(/\s+/g, " ").trim().replace(/^\d+(?= [a-z])/i, (d) => say(Number(d))));
 
 /**
  * Chapters where the story turns, about every two and a half minutes, named by the script: its own question, its own short
@@ -223,7 +225,7 @@ export function storyChapters(scenes, total, o = {}) {
     lines.forEach((l, i) => {
       const w = l.words, late = i === lines.length - 1;
       if (l.question) { if (!late && !/\b(?:they|he|she|them|that|this)\b/i.test(l.text)) push(l.text, 3.6); return; }
-      if (w >= 2 && w <= 7 && !DANGLES.test(l.text) && !/,/.test(l.text)) push(l.text, 2.4 + Math.min(2, l.heat * 0.5) + (/\b(?:not|never|no|nobody|stopped|gone|failed)\b/i.test(l.text) ? 0.6 : 0) - (w === 7 ? 0.4 : 0) - (i < 1 ? 0 : 0.1 * Math.min(6, i / 3)));
+      if (w >= 2 && w <= 7 && !DANGLES.test(l.text) && !/,/.test(l.text) && !(FLAT.test(l.text) && l.heat < 1.5)) push(l.text, 2.4 + Math.min(2, l.heat * 0.5) + (/\b(?:not|never|no|nobody|stopped|gone|failed)\b/i.test(l.text) ? 0.6 : 0) - (w === 7 ? 0.4 : 0) - (i < 1 ? 0 : 0.1 * Math.min(6, i / 3)));
     });
     const given = o.headings?.[String(at)];
     let title = given && (!o.valid || o.valid(given)) && !used.has(given.toLowerCase()) ? given : cands.sort((a, b) => b.v - a.v)[0]?.h ?? "";
