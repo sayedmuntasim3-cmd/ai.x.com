@@ -3,7 +3,7 @@ import { machineEvents } from "./machines.mjs";
 // action to its own word. No match on a title, a topic keyword or a question.
 import { layerEvents,layers } from "./layers.mjs";
 import { COLD_OPEN, MOMENT_OPEN } from "../../engine/src/cold-open.mjs";
-// The film opens on pictures: inside the cold open's window no drawing is chosen by rule (a hand-planned one may be).
+// The film opens on pictures: inside the cold open's window no drawing stands, chosen by rule or planned by hand (visual-plan.mjs).
 // A film long enough to have a cold open (as cold-open.mjs has it); a clip of a few seconds has no opening to protect.
 export const inOpening = (v, video) => Number(video.at(-1)?.end) > COLD_OPEN.minClimaxAt && Number(v.start) < MOMENT_OPEN.untilSeconds;
 export const stage = 5;
@@ -52,7 +52,10 @@ export function voiceScenes(captions,level=stage) {
 // authored graphics. Only the display layer of an eligible slot changes.
 export function directScenes(t,level=stage){
   const cuts=[],last=new Map(),video=t.video??[];
+  // The breach drawing is two banks of fill washing away: true for an earth dam only, and there is no concrete view.
+  const built=t.structure??t.visualPlan?.structure;
   for(const e of voiceScenes(t.captions??[],level)){
+    if(e.kind==="dam" && built && built!=="earth-dam") continue;
     const i=video.findIndex(v=>v.start<=e.at && v.end>e.at);
     const v=video[i];
     if(!v || inOpening(v,video) || v.animationPlanned || v.graphic || v.chapterTitle || v.title || v.chip || v.highlight || v.split?.length ||

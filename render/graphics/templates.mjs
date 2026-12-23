@@ -166,7 +166,7 @@ const out=ease('inOut',seg(t,T-.5,T));$('.ch').style.opacity=String(1-out);$('.c
 .track{position:absolute;top:56%;left:50%}.line{position:absolute;left:-200em;top:0;height:.3em;background:var(--rule);width:0}
 .node{position:absolute;top:0;width:0}.dot{position:absolute;left:-1.1em;top:-.95em;width:2.2em;height:2.2em;border-radius:50%;background:var(--night);border:.35em solid var(--muted)}
 .year{position:absolute;font-family:var(--display);font-weight:800;text-align:center;font-size:7em;left:-2.14em;width:4.28em;bottom:.42em;color:var(--muted)}
-.lab{position:absolute;left:-14em;width:28em;top:3.2em;text-align:center;font-size:4.5em;line-height:1.3;color:var(--muted)}
+.lab{position:absolute;left:-3.5em;width:7em;top:3.2em;text-align:center;font-size:4.5em;line-height:1.3;color:var(--muted)}
 .node.on .dot{background:var(--accent);border-color:var(--accent)}.node.on .year{color:var(--ink)}.node.on .lab{color:var(--ink)}`,
         seek: `const n=D.items.length;const act=Math.min(n-1,Math.max(0,D.active??n-1));const draw=ease('inOut',seg(t,0,1.4));$('.line').style.width=(200+(n-1)*D.gap*draw+200*draw)+'em';
 $$('.node').forEach((el,i)=>{const p=ease('out',seg(t,.3+i*.22,.9+i*.22));el.style.opacity=String(p);el.style.transform='translateY('+(1-p)*2+'em)';el.classList.toggle('on',i===act&&t>1.2+act*.22);});

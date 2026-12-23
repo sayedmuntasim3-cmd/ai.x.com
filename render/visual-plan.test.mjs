@@ -1,20 +1,25 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
+import { MOMENT_OPEN } from "../engine/src/cold-open.mjs";
 import { applyVisualPlan, spokenAt } from "./visual-plan.mjs";
 
-const read = (f) => readFileSync(new URL(`../docs/voices/v5/22-old-river-control-v5${f}`, import.meta.url), "utf8");
-const plan = JSON.parse(read(".visuals.json"));
+const dir = new URL("../docs/voices/v5/", import.meta.url);
 const say = (text, from = 0) => text.split(/\s+/).map((t, i) => ({ text: t, start: from + i * 0.4 }));
 
-test("every planned line is in the script, names a listed source, and every number it draws is said or checked", () => {
+for (const file of readdirSync(dir).filter((f) => f.endsWith(".visuals.json"))) test(`${file}: every planned line is in the script, past the opening, names a listed source, and every number it draws is said or checked`, () => {
+  const read = (/** @type {string} */ end) => readFileSync(new URL(file.replace(".visuals.json", end), dir), "utf8");
+  const plan = JSON.parse(read(".visuals.json"));
   const script = read(".txt"), facts = read(".facts.md");
   const words = say(script);
-  const ids = new Set([...facts.matchAll(/^- (S\d+) /gm)].map((m) => m[1]));
+  const ids = new Set([...facts.matchAll(/^- ([A-Z]\d*) /gm)].map((m) => m[1]));
   // the table's checked rows: a removed row is not a fact
   const known = (script + facts.split("\n").filter((l) => /^\|.*\| *(ok|confirmed|fixed|corrected)/i.test(l)).join(" ")).replace(/(\d),(?=\d{3})/g, "$1");
   for (const m of plan.moments) {
-    assert.ok(spokenAt(words, m.quote) !== null, m.quote);
+    const at = spokenAt(words, m.quote);
+    // the fastest narrator says 2.5 words a second here: no drawing in the cold open's window
+    // Old River's plan was written before that rule and is left as it was.
+    assert.ok(at !== null && (file.startsWith("22-") || at >= MOMENT_OPEN.untilSeconds), m.quote);
     assert.ok(ids.has(m.source), `${m.quote}: ${m.source}`);
     const d = m.graphic.data;
     const drawn = [d.title, d.label, d.context, ...(d.items ?? []).map((i) => i.label), ...(d.steps ?? []), ...(d.parts ?? []).map((p) => p.label?.text), ...(d.items ?? []).flatMap((i) => [i.text, i.year, i.label])].filter(Boolean).join(" ").replace(/(\d),(?=\d{3})/g, "$1");
@@ -38,8 +43,16 @@ test("the drawing starts on its word, the picture keeps the rest, and no frame i
 
 test("the film workflow hands over every file that stands beside a script", () => {
   const yml = readFileSync(new URL("../.github/workflows/voice-film.yml", import.meta.url), "utf8");
-  const dir = new URL("../docs/voices/v5/", import.meta.url);
   const beside = new Set(readdirSync(dir).map((f) => /^\d+-.+-v5(\.\w+\.\w+)$/.exec(f)?.[1]).filter(Boolean));
   assert.ok(beside.has(".visuals.json") && beside.has(".facts.md"));
   for (const end of beside) assert.ok(yml.includes(`cp "$src${end}" script${end}`), `the film never gets the script's ${end}`);
+});
+
+test("no planned drawing opens a film", () => {
+  const video = Array.from({ length: 20 }, (_, i) => ({ id: `s${i}`, type: "clip", url: `u${i}`, start: i * 5, end: i * 5 + 5, frames: 150 }));
+  const words = say("a concrete wall fell into the river", 1).concat(say("the sand rolls along the bottom", 32));
+  const draw = (quote) => ({ quote, graphic: { template: "mechanism", data: { title: "T" } } });
+  const r = applyVisualPlan(video, { moments: [draw("a concrete wall fell into the river"), draw("the sand rolls along the bottom")] }, { captions: [{ words }] });
+  assert.deepEqual(r.placed.map((p) => p.at), [32]);
+  assert.equal(r.left[0].why, "the film's opening");
 });
