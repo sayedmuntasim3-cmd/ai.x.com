@@ -284,7 +284,7 @@ export async function fetchOwnMedia(c, dir) {
 
 /**
  * Upload the finished film in pieces, then say it is done.
- * @param {{ site: string, id: string, ticket: string, fetch?: typeof fetch }} c @param {string} file @param {{ seconds: number | null, review: boolean, report?: any, draft?: boolean, blocks?: { code: string, en: string, bn: string }[] }} o
+ * @param {{ site: string, id: string, ticket: string, fetch?: typeof fetch }} c @param {string} file @param {{ seconds: number | null, review: boolean, report?: any, draft?: boolean, codes?: string[], blocks?: { code: string, en: string, bn: string }[] }} o
  */
 export async function deliver(c, file, o) {
   const bytes = statSync(file).size;
@@ -292,7 +292,7 @@ export async function deliver(c, file, o) {
   // A draft is uploaded like a film, but the record says so and carries the reasons: released and draft are
   // two different states, and a draft is never shown as a film that passed (render/autofix.mjs).
   const draft = o.draft === true;
-  const opened = await send(c, "/film", { bytes, ...(draft ? { draft: true, blocks: (o.blocks ?? []).slice(0, 3) } : {}) });
+  const opened = await send(c, "/film", { bytes, ...(draft ? { draft: true, blocks: (o.blocks ?? []).slice(0, 3), ...(o.codes?.length ? { codes: o.codes.slice(0, 40) } : {}) } : {}) });
   const parts = await uploadParts(c, file, opened, "/film/parts");
   await send(c, "/film/complete", { parts, seconds: o.seconds });
   // The caption track the render wrote beside the film (base.srt, base.vtt): the film's page offers both for
@@ -565,7 +565,9 @@ async function main() {
     // --draft: the film did not pass the quality check after the auto-fix rounds; it is delivered anyway, marked,
     // with the plain reasons the critic gave (never relabelled as released, never a lowered threshold).
     const blocks = a.draft === true ? (report?.critic?.findings ?? []).filter((/** @type {any} */ f) => f.severity === "block").map((/** @type {any} */ f) => ({ code: String(f.code), en: String(f.en ?? f.code), bn: String(f.bn ?? f.code) })).slice(0, 3) : [];
-    await deliver(c, String(a.file), { seconds: report?.durationSeconds ?? (Number(a.seconds) || null), review: a.review === true, report: small, fullReport: report, ...(a.draft === true ? { draft: true, blocks } : {}) });
+    // Every blocked code (not only the three shown), so the studio can say in plain words what is weak and what is not.
+    const codes = a.draft === true ? [...new Set((report?.critic?.findings ?? []).filter((/** @type {any} */ f) => f.severity === "block").map((/** @type {any} */ f) => String(f.code)))] : [];
+    await deliver(c, String(a.file), { seconds: report?.durationSeconds ?? (Number(a.seconds) || null), review: a.review === true, report: small, fullReport: report, ...(a.draft === true ? { draft: true, blocks, codes } : {}) });
     console.log("delivered");
   } else throw new Error("Use fetch, progress, beat, summary, ledger, editpack, extras or deliver.");
 }
