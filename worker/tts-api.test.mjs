@@ -108,3 +108,12 @@ test("GitHub not connected: the text is saved and the page is told", async () =>
   assert.equal(r.data.status, "failed");
   assert.ok(r.data.message.bn);
 });
+
+test("a dead GitHub token: Text → Voice says it plainly in both languages, never GitHub's raw answer", async () => {
+  const dead = async () => new Response('{"message":"Bad credentials"}', { status: 401 });
+  const r = await call(env(), "POST", "/api/tts", { headers: OWNER, body: { text: "Hello world.", narrator: "zupona-narrator-f1" }, fetch: dead });
+  assert.equal(r.status, 502);
+  assert.match(r.data.message.en, /text is saved.*GITHUB_TOKEN/);
+  assert.match(r.data.message.bn, /লেখা নিরাপদে/);
+  assert.doesNotMatch(JSON.stringify(r.data), /Bad credentials/);
+});

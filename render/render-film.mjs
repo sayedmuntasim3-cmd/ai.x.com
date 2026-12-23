@@ -14,6 +14,7 @@
  *   chunked: --part 3/8 renders the picture of part 3 of 8; --join p1.mp4,...,p8.mp4 joins them and mixes the sound once
  *   options: --voice <SC0001.mp3 ...> --music <M01.mp3 ...> --sfx <SND-FX-01.mp3 ...> --width 1920 --height 1080 --fps 30 --work .render --font /path/font.ttf
  */
+import { encodeShot } from "./safe-encode.mjs";
 import { wearRecord } from "../engine/src/credit-chips.mjs";
 import { cropStill } from "./crop-still.mjs";
 import { MAP_FLY, mapSvg, routeSvgs } from "./maps.mjs";
@@ -1290,10 +1291,12 @@ export async function renderFilm(o) {
         // Slow motion written in the script stretches the clip before it is framed.
         if (v.speed && v.speed < 1) chain.push(`setpts=PTS/${v.speed}`);
         if (bars.filter) chain.push(bars.filter);
-        if (logo?.found) chain.push(cropAway(logo.corner));
         // A real archive film's own black matte is cut away and a faded colour stock's cast taken back (render/clip-probe.mjs archiveFilmFix).
         // When clip-bars already cut the bars, only the colour fix is kept: its crop box was measured on the uncut frame.
         if (ARCHIVE_FILM.test(String(v.url))) { const fix = (await archiveFilmFix({ file: src, at: win.start ?? 0, ffmpeg })).filter((f) => !(bars.filter && f.startsWith("crop="))); if (fix.length) { chain.push(...fix); warnings.push(`${v.id}: the archive film was cleaned (${fix.map((f) => f.split("=")[0]).join(", ")}).`); } }
+        // The corner is cut last: the archive matte's box was measured on the whole frame, and a box bigger than an
+        // already cut picture stops ffmpeg.
+        if (logo?.found) chain.push(cropAway(logo.corner));
         chain.push(frame);
         if (v.motion === "push") chain.push(`zoompan=z='1+0.06*on/${v.frames}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=${t.width}x${t.height}:fps=${t.fps}`);
         // A calm modern shot keeps the breath of a handheld camera (BIG-11 Part 2); a written move keeps its own.
@@ -1620,9 +1623,15 @@ export async function renderFilm(o) {
     if (v.transition === "leak" && !v.fadeIn) chain.push(...lightLeak(seconds));
     if (v.fadeOut) chain.push(`fade=t=out:st=${Math.max(0, seconds - v.fadeOut).toFixed(3)}:d=${v.fadeOut.toFixed(3)}`);
     const vf = chain.length ? chain.join(",") : "null";
-    const encode = (/** @type {string} */ f) => run(ffmpeg, ["-v", "error", "-y", ...input, "-frames:v", String(v.frames), complex ? "-filter_complex" : "-vf", f, "-threads", "2", ...enc, file + ".part.mp4"]);
+    const encode = (/** @type {string} */ f, /** @type {string[]} */ source = input) => run(ffmpeg, ["-v", "error", "-y", ...source, "-frames:v", String(v.frames), complex && f !== frame && f !== "null" ? "-filter_complex" : "-vf", f, "-threads", "2", ...enc, file + ".part.mp4"]);
     // Centred lines (text_align) need ffmpeg 6.1+; older builds centre the block instead.
-    try { await encode(vf); } catch (error) { if (!vf.includes("text_align")) throw error; await encode(vf.replaceAll(":text_align=C", "")); }
+    await encodeShot(encode, {
+      vf, frame, ground: ["-f", "lavfi", "-i", `color=c=0x0B1220:s=${t.width}x${t.height}:r=${t.fps}`],
+      onPlain: (how, error) => {
+        stats.clipsFailed += 1;
+        warnings.push(`${v.id}: the shot could not be drawn as planned (${error instanceof Error ? error.message.slice(-300) : error}); ${how === "plain" ? "its picture is shown plain" : "the dark ground stands in"}.`);
+      },
+    });
     // A designed moment (engine/src/voice-moments.mjs): its graphic is drawn with alpha by the browser and laid over the finished
     // picture at its own time. When it cannot be drawn the shot is kept plain, the moment leaves the film's record, and it says so.
     if (v.moment && type === "clip") {
