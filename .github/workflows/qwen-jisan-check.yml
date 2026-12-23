@@ -1,0 +1,58 @@
+name: Qwen Jisan real voice check
+on:
+  pull_request:
+    paths:
+      - 'render/qwen-jisan*'
+      - 'render/voices/jisan-qwen-reference.mp3'
+      - 'public/voices/zupona-qwen-jisan.mp3'
+      - '.github/workflows/qwen-jisan-check.yml'
+      - '.github/workflows/narrate-text.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  actual-voice:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/zupona/qwen-jisan/base
+          key: qwen-jisan-5d839924-v1
+      - name: Prepare free CPU engine
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg build-essential libopenblas-dev
+          bash render/qwen-jisan-setup.sh
+          python -m pip install 'faster-whisper==1.2.1' numpy
+      - name: Real Text to Voice render and word check
+        run: |
+          mkdir proof
+          cat > proof/text.txt <<'TEXT'
+          Have you ever wondered why some moments stay with us for years? Picture this: the streets are quiet, the sun is just coming up, and a small shop is opening for the very first time. There's a simple reason that moment matters. Good ideas begin with curiosity, but real progress takes patience. And here's the best part: you don't have to know everything to get started.
+
+          Today, researchers announced a new discovery about the ocean. The first results are encouraging, but there are still important questions to answer. Let's look at the evidence, one step at a time.
+          TEXT
+          node render/qwen-jisan.mjs proof/text.txt proof/raw.mp3
+          ffmpeg -v error -y -i proof/raw.mp3 -af loudnorm=I=-16:TP=-1.5:LRA=11 -ac 1 -ar 44100 -c:a libmp3lame -b:a 128k proof/voice.mp3
+          set -o pipefail
+          python render/qwen-jisan-proof.py proof/text.txt proof/voice.mp3 | tee proof/asr.json
+          # Compare synthetic speaker embeddings, not listener MOS or a viral prediction.
+          for pair in "approved:public/voices/zupona-qwen-jisan.mp3" "rendered:proof/voice.mp3"; do
+            tag="${pair%%:*}"; input="${pair#*:}"
+            ffmpeg -v error -y -i "$input" -ar 24000 -ac 1 -c:a pcm_s16le "proof/$tag.wav"
+            "$QWEN_JISAN_BIN" -d "$QWEN_JISAN_MODEL" -l English --ref-audio "proof/$tag.wav" --xvector-only --save-voice "proof/$tag.bin" --int8 -j 4
+          done
+          python -c 'import numpy as n; a=n.fromfile("proof/approved.bin",dtype="<f4"); b=n.fromfile("proof/rendered.bin",dtype="<f4"); q=float(a@b/(n.linalg.norm(a)*n.linalg.norm(b))); print("speaker embedding cosine",q); assert q >= .95'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: qwen-jisan-voice-proof
+          path: proof/
+          retention-days: 7
