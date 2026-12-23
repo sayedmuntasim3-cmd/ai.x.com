@@ -3,6 +3,15 @@
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
 
+
+## 2026-12-23: the three "black or empty" stretches of the Teton film (run 51247132161), each looked at
+
+- 418.5 s was real: the `zoom` transition (18 in that film) ran into a few dark pixels of the middle, black blocks for about 5 frames.
+  It now pushes in and clears over the next shot, which is already playing (`zoomThrough`, `render/render-film.mjs`).
+- 44 s was a drawn viewer's comment, read as a blank picture; it had also been sent to the colouriser and came out purple. Both fixed.
+- 294 s was a dark aerial photograph: a frame whose lights and shadows are 80 or more apart is no longer "empty". Cards and black frames still are.
+- Not proven: no whole film has run with it.
+
 ## 2026-12-23: what the first whole Teton film with the new opening, white balance and held footage showed (run 51247132161)
 
 - Against run 51131939625: average 7.9 -> 8, hook 6 -> 8.6, colour casts 37 -> 0, small pictures 6 -> 0, flicker 7 -> 0, frozen clips 14 -> 0,
