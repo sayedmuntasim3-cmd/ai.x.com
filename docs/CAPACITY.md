@@ -191,6 +191,28 @@ Built on #555 (which this includes).
   a branch's newer commit replaces the checks of its older one. GitHub has no real priority between runs: with many other
   jobs waiting, the owner's film still queues for a free machine.
 
+## Milestone 5: proof, three films at once (not run yet)
+
+The check is ready: `node local/capacity-report.mjs --runs A,B,C --alone D` compares three films with one that ran alone on
+the same commit and says for each whether pictures and the 13-dimension average are within 0.3. The four films have not
+been made; no claim is made here before they are.
+
+Before it, the second film on our own models only (23 Dec, self-test 51214479875, with the brain's clock corrected):
+
+| Measured | 51145296277 | 51214479875 |
+|---|---|---|
+| Searches written by the brain | 280 of 322 | 320 of 320 |
+| Shots the critic left unjudged | 10 of 322 | 9 of 320 |
+| Final check, read / unread | 30 / 0 | 30 / 0 |
+| Pictures that name their line | 29.5% | 31.3% |
+| Pictures | 3.4 | 3.7 |
+| 13-dimension average | 6.7 | 7.6 |
+
+- Fact: the second film's own report said "Full strength". It was still blocked by the quality gate and is not Ready
+  (animation 1.5, pictures 3.7, safety 4.0).
+- Not shown: that the models caused the rise. The two films ran on different code, with other sessions' work in between.
+- Opinion: with every model answering and pictures still at 3.7, model capacity is no longer what holds the pictures back.
+
 ## Early searches: the picture search starts while the searches are being written (23 Dec)
 
 In run 51214479875 our own brain wrote the searches of 320 shots in 10 minutes; only then did the asking start, and it took 20
