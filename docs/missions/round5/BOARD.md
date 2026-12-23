@@ -16,6 +16,9 @@ here: read your job, then `docs/missions/round5/<JOB>.md` on your branch (state,
 - **Grade #619 (08:35):** reviewed, goes into wave 2 without its judge change (`render/film-agents.mjs`, flash reading), which waits on
   `claude/r5-flash-reading` until the next film is compared on the same ruler. Stills: cuts of 40+ levels 8 -> 4, crushed shadows 30 -> 0.
 - **Bank upload works only from main (401 on a branch):** first a seed-only PR to main, then the bank run from main, then the Old River film.
+- **Explanations (08:36):** rules over single lines do not raise the share (Teton 7.7 -> 7.7 %, Old River v5 1.3 -> 1.6 %, simulated). d619254c (25 bare
+  number and date cards) is refused; wave 2 takes motion-sound at ddfaca42 only. New job: `claude/r5-visual-plan`, drawings planned with the script.
+- #617 and #585 are on main (another session merged them). #620 has main and wave 2 merged in (1f8eb5b8), CI running.
 - All six active workers were given the new lead's session id. Next: wave 2 + bank ready, then the real Old River film on wave 2.
 
 ## Earlier (23 Dec, 04:35 UTC)
