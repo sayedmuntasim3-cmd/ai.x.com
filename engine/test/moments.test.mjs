@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { isDisaster, momentPrompts, momentSources, onRecord, openingMoment, subjectNoun } from "../src/moments.mjs";
+import { elsewhere, isDisaster, momentPrompts, momentSources, onRecord, openingMoment, subjectNoun } from "../src/moments.mjs";
 import { thumbClaims } from "../src/thumb-claims.mjs";
 import { BANK_TOPICS } from "../src/topic-banks.mjs";
 
@@ -79,4 +79,23 @@ test("the story's other structures are never the event's own moments", async () 
   assert.equal(names({ title: "Bonnet Carre 1-13-16 - 079" }, topic, seed), false);
   assert.equal(names({ title: "Morganza Spillway Aerial" }, topic, seed), false);
   assert.equal(names({ title: "Old River Control Structure Complex" }, topic, seed), true);
+});
+
+test("a subject whose name does not say what it is, or that it failed, is still known", () => {
+  // The Deepwater Horizon's crew talks on the ship's bridge: it was judged as a collapsed bridge.
+  assert.equal(subjectNoun("Deepwater Horizon", "They ran from the bridge. The bridge was dark. On the bridge, the alarm rang."), "oil rig");
+  assert.equal(subjectNoun("Montara", "The rig burned. The rig leaned. The rig sank."), "oil rig");
+  assert.deepEqual([subjectNoun("Chernobyl"), isDisaster("Chernobyl")], ["nuclear reactor", true]);
+  assert.deepEqual([isDisaster("Titanic"), isDisaster("Vajont Dam"), isDisaster("Burj Khalifa")], [true, true, false]);
+  // A long film about a dam that stands, which names three old floods, is not a disaster film.
+  assert.equal(isDisaster("Hoover Dam", `${"The concrete was poured in tall blocks. ".repeat(300)} A flood came. Another flood came. A cofferdam failed.`), false);
+  assert.equal(isDisaster("Some Dam", `${"The water kept rising. ".repeat(100)} The wall failed. The dam collapsed. The flood came.`), true);
+});
+
+test("a namesake in another state is not the subject", () => {
+  const said = "Men came to Black Canyon, on the border of Nevada and Arizona.";
+  assert.equal(elsewhere("Hoover Dam Ohio", "Hoover Dam", said), true);
+  assert.equal(elsewhere("Hoover Dam, Arizona side, seen from Utah road", "Hoover Dam", said), false);
+  assert.equal(elsewhere("Hoover Dam Ohio", "Hoover Dam", "It is a dam."), false);
+  assert.equal(elsewhere("Hoover Dam columns", "Hoover Dam", said), false);
 });

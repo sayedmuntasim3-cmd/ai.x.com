@@ -10,6 +10,12 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 - `render/picture-clock.mjs`: every shot is counted before the join (a short one holds its last picture, one of no frames is left out), and every part and the whole
   picture are measured against the plan. A wrong clock is timed again by its frames; a picture that still does not fit is refused. Why that card stopped early is still open.
 
+## 2026-12-23: thumbnails for any subject, by themselves
+
+- Sixteen subjects through the automatic chain, thumbnails looked at while fixing. Silver Bridge found no usable Commons picture and got none. Ten had fewer than three lines to wear; Tacoma got 1 of 3.
+- New true lines (wind, age, warning years before, how few, how big), famous names known, the failure itself asked for, no toys, medals or clean-up.
+- Details, limits and what is not yet seen working: `docs/research/THUMBNAIL-STYLE.md` section 12.
+
 ## 23 Dec 2026, one stumble no longer costs a film
 
 - Checked the last ten film runs: two died in the parts (an ffmpeg refusal, fixed at 04:12 by "one refused shot never stops a film"); since then all six ended as delivered drafts.

@@ -13,16 +13,40 @@ import { assetOnTopic } from "./topic-banks.mjs";
 /** The thing a topic is about, most exact word first (a "walkway" in a hotel is the walkway, not the hotel). */
 const THINGS = Object.freeze([
   "walkway", "skywalk", "aqueduct", "viaduct", "bridge", "dam", "levee", "canal", "tunnel", "subway", "monorail", "roller coaster", "ferris wheel",
-  "crane", "oil rig", "oil platform", "platform", "reactor", "nuclear plant", "power plant", "refinery", "chemical plant", "factory", "plant", "mine", "pipeline",
+  "crane", "oil rig", "drilling rig", "oil platform", "platform", "reactor", "nuclear plant", "power plant", "refinery", "chemical plant", "factory", "plant", "mine", "pipeline",
   "silo", "water tower", "gas holder", "tank", "space shuttle", "shuttle", "rocket", "airship", "airliner", "airplane", "aircraft", "submarine", "submersible", "ferry", "ocean liner", "tanker",
   "ship", "locomotive", "train", "railway", "stadium", "arena", "skyscraper", "tower", "condominium", "apartment building", "condo", "mall", "department store", "store", "hotel", "theater", "theatre",
-  "school", "hospital", "parking garage", "building", "roof", "dome", "bunker", "airport", "port", "elevator", "island", "road", "highway",
+  "school", "hospital", "parking garage", "building", "roof", "dome", "bunker", "airport", "port", "elevator", "island", "road", "highway", "rig",
 ]);
 /** A picture noun CLIP knows better than the topic's own word. */
-const AS = Object.freeze(/** @type {Record<string, string>} */ ({ skywalk: "walkway", condominium: "apartment building", condo: "apartment building", mall: "shopping mall", store: "store building", platform: "oil platform", plant: "factory", reactor: "nuclear reactor", shuttle: "space shuttle", mine: "mine", tank: "storage tank" }));
+const AS = Object.freeze(/** @type {Record<string, string>} */ ({ skywalk: "walkway", condominium: "apartment building", condo: "apartment building", mall: "shopping mall", store: "store building", platform: "oil platform", rig: "oil rig", "drilling rig": "oil rig", plant: "factory", reactor: "nuclear reactor", shuttle: "space shuttle", mine: "mine", tank: "storage tank" }));
 
 /** Words that say the subject failed (a disaster), not only that it was built (a megaproject). */
-const DISASTER = /\b(collaps\w*|fail(?:ure|ed|s)?|disaster|explo\w*|blow-?out|burst|breach\w*|sank|sink\w*|wreck\w*|crash\w*|derail\w*|fire|flood\w*|meltdown|fell|gave way|spill\w*|tragedy|destroy\w*)\b/gi;
+const DISASTER = /\b(collaps\w*|fail(?:ure|ed|s)?|disaster|explo\w*|blow-?out|burst|breach\w*|sank|sink\w*|wreck\w*|crash\w*|derail\w*|fire|flood\w*|meltdown|fell|gave way|spill\w*|tragedy|destroy\w*|capsiz\w*|landslides?|iceberg|wiped (?:away|out)|disintegrat\w*)\b/gi;
+
+/**
+ * Subjects whose NAME says neither what the thing is nor that it failed. The Deepwater Horizon, whose crew talks on the
+ * ship's "bridge", was judged as a collapsed bridge (23 Dec). First match wins; a name not here is read from the narration.
+ */
+const NAMED = Object.freeze(/** @type {[RegExp, string, boolean][]} */ ([
+  [/deepwater horizon|macondo|piper alpha|alexander kielland|ocean ranger|ixtoc/i, "oil rig", true],
+  [/chernobyl|fukushima|three mile island|windscale/i, "nuclear reactor", true],
+  [/\bchallenger\b|\bcolumbia (?:disaster|shuttle)|shuttle columbia/i, "space shuttle", true],
+  [/titanic|costa concordia|lusitania|edmund fitzgerald|andrea doria|el faro|\bvasa\b|\bsewol\b|\bestonia\b/i, "ship", true],
+  [/exxon valdez|torrey canyon|amoco cadiz/i, "oil tanker", true],
+  [/\bkursk\b|uss thresher|\btitan sub/i, "submarine", true],
+  [/hindenburg|\br101\b/i, "airship", true],
+  [/bhopal|flixborough|seveso/i, "chemical plant", true],
+  [/vajont|malpasset|banqiao|\bteton\b|st\.? francis dam|south fork dam|johnstown|brumadinho|mariana dam/i, "dam", true],
+  [/aberfan/i, "coal waste landslide", true],
+  [/sampoong|rana plaza|ronan point|grenfell|champlain towers/i, "building", true],
+  [/katrina|new orleans levee/i, "levee", true],
+  [/big dig/i, "tunnel", false],
+  [/international space station/i, "space station", false],
+  [/burj khalifa|empire state building|chrysler building/i, "skyscraper", false],
+]));
+/** @param {string} topic */
+const named = (topic) => NAMED.find(([name]) => name.test(String(topic ?? "")));
 
 /** @param {string} w */
 const re = (w) => new RegExp(`\\b${w.replace(/ /g, "[ -]")}(?:e?s)?\\b`, "gi");
@@ -35,6 +59,8 @@ export function subjectNoun(topic, narration = "") {
   const head = String(topic ?? "").split(",")[0];
   const hit = THINGS.find((w) => re(w).test(head));
   if (hit) return AS[hit] ?? hit;
+  const known = named(topic);
+  if (known) return known[1];
   const text = String(narration ?? "");
   const counted = THINGS.map((w) => ({ w, n: (text.match(re(w)) ?? []).length })).filter((x) => x.n >= 3).sort((a, b) => b.n - a.n);
   if (counted.length) return AS[counted[0].w] ?? counted[0].w;
@@ -42,11 +68,25 @@ export function subjectNoun(topic, narration = "") {
   return kind && kind.n >= 2 ? /** @type {Record<string, string>} */ ({ tower: "skyscraper", rail: "train", offshore: "oil platform", nuclear: "nuclear reactor" })[kind.id] ?? kind.id : "structure";
 }
 
-/** Did the subject fail? The topic says it, or the narration says it often. @param {string} topic @param {string} [narration] */
+const STATES = /\b(alabama|alaska|arizona|arkansas|california|colorado|connecticut|delaware|florida|georgia|hawaii|idaho|illinois|indiana|iowa|kansas|kentucky|louisiana|maine|maryland|massachusetts|michigan|minnesota|mississippi|missouri|montana|nebraska|nevada|new hampshire|new jersey|new mexico|new york|north carolina|north dakota|ohio|oklahoma|oregon|pennsylvania|rhode island|south carolina|south dakota|tennessee|texas|utah|vermont|virginia|washington|west virginia|wisconsin|wyoming)\b/gi;
+/**
+ * Is a picture of a namesake somewhere else? "Hoover Dam Ohio" is a real dam, and not the one between Nevada and Arizona.
+ * Only when the film says its own state and the picture's title says only others. Pure.
+ * @param {string} title @param {string} topic @param {string} narration
+ */
+export function elsewhere(title, topic, narration) {
+  const names = (/** @type {string} */ x) => new Set((String(x ?? "").match(STATES) ?? []).map((w) => w.toLowerCase()));
+  const ours = names(`${topic} ${narration}`), theirs = [...names(title)];
+  return ours.size > 0 && theirs.length > 0 && !theirs.some((w) => ours.has(w));
+}
+
+/** Did the subject fail? The topic says it, or the narration says it often: the disaster scripts say it 4 to 17 times in a
+ * thousand words, so a long film about a dam that stands is not a disaster for naming three old floods. @param {string} topic @param {string} [narration] */
 export function isDisaster(topic, narration = "") {
   if ((String(topic ?? "").match(DISASTER) ?? []).length) return true;
+  if (named(topic)) return Boolean(named(topic)?.[2]);
   const n = (String(narration ?? "").match(DISASTER) ?? []).length;
-  return n >= 3;
+  return n >= 3 && (1000 * n) / Math.max(1, String(narration).split(/\s+/).length) >= 3;
 }
 
 /** A thing that broke, or people it killed: what a film where nothing failed does not say. */
