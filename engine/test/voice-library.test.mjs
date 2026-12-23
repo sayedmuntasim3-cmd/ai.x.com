@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { NARRATORS } from "../src/narrator.mjs";
-import { VOICE_LIBRARY } from "../src/voice-library.mjs";
+import { PHONON_LIBRARY, VOICE_LIBRARY } from "../src/voice-library.mjs";
 
 const all = [...VOICE_LIBRARY.female, ...VOICE_LIBRARY.male];
 
@@ -11,7 +11,7 @@ test("the library recommends one new all-rounder per gender, then keeps the four
     assert.equal(voices.length, 5);
     assert.deepEqual(voices.map((v) => v.rank), [1, 2, 3, 4, 5]);
     assert.equal(voices[0].id, g === "female" ? "zupona-narrator-rim" : "zupona-narrator-jisan");
-    assert.equal(voices[0].name, g === "female" ? "Rim" : "Jisan");
+    assert.equal(voices[0].name, g === "female" ? "Rim (Kokoro)" : "Jisan (Kokoro)");
     assert.equal(voices[0].score, null);
     assert.equal(voices[0].measured, null);
     for (let i = 2; i < voices.length; i += 1) {
@@ -55,4 +55,24 @@ test("every voice is a designed split blend (more than one style in each half), 
     const sum = n.voice.reduce((a, [, w]) => a + w, 0);
     assert.ok(Math.abs(sum - 1) < 1e-9, `${v.id} timbre weights sum to 1`);
   }
+});
+
+
+test("Phonon Text → Voice has independent unranked IDs and cannot replace film narrators or Kokoro defaults", () => {
+  const ids = new Set(all.map((v) => v.id));
+  for (const g of /** @type {const} */ (["female", "male"])) {
+    assert.equal(PHONON_LIBRARY[g].length, 1);
+    const v = PHONON_LIBRARY[g][0];
+    assert.equal(v.id, g === "female" ? "zupona-phonon-zoey" : "zupona-phonon-easton");
+    assert.equal(v.name, g === "female" ? "Rim (Phonon)" : "Jisan (Phonon)");
+    assert.equal(v.gender, g);
+    assert.equal(v.rank, null);
+    assert.equal(v.measured, null);
+    assert.equal(v.score, null);
+    assert.ok(!ids.has(v.id));
+    assert.ok(!Object.hasOwn(NARRATORS, v.id));
+    assert.equal(VOICE_LIBRARY[g][0].id, g === "female" ? "zupona-narrator-rim" : "zupona-narrator-jisan");
+    ids.add(v.id);
+  }
+  assert.equal(ids.size, 12);
 });
