@@ -710,6 +710,9 @@ jobs:
       # A re-make has only its changed parts at hand: the auto-fix rounds (which draw and join every part) are for a first cut.
       autofix: ${{ fromJSON(needs.film.outputs.reuse_film != '' && '0' || '2') }}
       out_artifact: film-${{ inputs.voice_id }}
+      # The account has 20 runners for everything: a self-test draws 6 parts at a time (same parts, same picture),
+      # so the owner's film finds free runners beside it.
+      max_parallel: ${{ inputs.selftest != '' && 6 || 16 }}
       parts_only: ${{ needs.film.outputs.parts_only }}
       reuse_url: ${{ needs.film.outputs.reuse_film }}
       reuse_ticket: ${{ inputs.ticket }}
