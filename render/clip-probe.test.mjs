@@ -126,3 +126,19 @@ test("stage 4: an archive film's thin dark film edge (6 px left and right, 1976 
   const fix = await archiveFilmFix({ file: "x.mp4", at: 700, exec: async () => ({ stdout: "", stderr: "Stream #0:0: Video: h264, yuv420p, 640x480\ncrop=624:478:4:2\ncrop=624:478:4:2" }) });
   assert.deepEqual(fix, ["crop=624:478:4:2"]);
 });
+
+test("the window picker stops for good without open_clip or past its budget, and says it once", async () => {
+  const { windowPicker } = await import("./clip-probe.mjs");
+  const q = { file: "/x/a.mp4", seconds: 4, sentence: "a dam" };
+  const lines = [];
+  let calls = 0;
+  const none = windowPicker({ log: (l) => lines.push(l), find: async () => { calls += 1; return { ok: false, reason: "No module named open_clip" }; } });
+  assert.equal(await none(q), null);
+  assert.equal(await none(q), null);
+  assert.deepEqual([calls, lines.length], [1, 1]);
+  let t = 0;
+  const said = [];
+  const slow = windowPicker({ budgetSeconds: 30, now: () => t, log: (l) => said.push(l), find: async () => { t += 20_000; return { ok: true, sourceIn: 7, score: 1, cutAt: null, framesRead: 60 }; } });
+  assert.deepEqual([await slow(q), await slow(q), await slow(q), await slow(q)], [7, 7, null, null]);
+  assert.equal(said.length, 1);
+});

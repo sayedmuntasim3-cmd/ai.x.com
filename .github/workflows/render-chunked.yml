@@ -177,6 +177,20 @@ jobs:
             || echo "::warning::The depth camera is off on this part (numpy or onnxruntime could not be installed); photos keep the still move."
           # Stage 3: the platform's own upscaler (render/sharpen) writes its network with the onnx package; without it stills keep their pixels.
           python3 -m pip install -q --break-system-packages onnx || python3 -m pip install -q --user onnx || echo "::warning::The upscaler is off (onnx could not be installed); stills keep their own pixels."
+      # The clip window picker (render/clip-probe.mjs) scores a clip's frames against the shot's own words with OpenCLIP
+      # (free, on this CPU). Without it every clip keeps the timeline's in-point, and the log says so once.
+      - name: Keep the clip picker's model between runs
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface/hub/models--laion--CLIP-ViT-B-32-laion2B-s34B-b79K
+          key: clip-window-vit-b32-v1
+      - name: Install the clip window picker (CPU torch, OpenCLIP)
+        continue-on-error: true
+        timeout-minutes: 8
+        run: |
+          python3 -m pip install -q --break-system-packages torch==2.7.1 torchvision==0.22.1 --index-url https://download.pytorch.org/whl/cpu \
+            && python3 -m pip install -q --break-system-packages open_clip_torch==2.29.0 pillow numpy \
+            || echo "::warning::OpenCLIP could not be installed: clips keep their timeline in-points."
       # The designed graphics (M4) are drawn by a real browser; without it every card falls back to plain
       # ffmpeg text and the film loses its motion design, so the browser is part of the render machine.
       - name: Install the graphics engine (Playwright Chromium)
