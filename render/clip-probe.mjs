@@ -30,6 +30,18 @@ export function capture(bin, args) {
   });
 }
 
+/** A long archive film opens on its leader, titles and dedication (the 1976 Teton film: a full screen of yellow words). */
+export const FILM_HEAD = Object.freeze({ longer: 300, under: 20, start: 90 });
+/** The in-point a long film may really use: its head is skipped when nothing chose a later moment. Pure. @param {number} at @param {number | null | undefined} duration */
+export const pastTitles = (at, duration) => (Number(duration) > FILM_HEAD.longer && !(Number(at) >= FILM_HEAD.under) ? FILM_HEAD.start : Math.max(0, Number(at) || 0));
+
+/** A file's length in seconds, or null. @param {{ file: string, ffmpeg?: string, exec?: Exec }} o */
+export async function clipDuration(o) {
+  const { stderr } = await (o.exec ?? capture)(o.ffmpeg ?? "ffmpeg", ["-hide_banner", "-i", o.file, "-t", "0", "-f", "null", "-"]).catch(() => ({ stderr: "" }));
+  const d = /Duration:\s*(\d+):(\d+):([\d.]+)/.exec(String(stderr));
+  return d ? Number(d[1]) * 3600 + Number(d[2]) * 60 + Number(d[3]) : null;
+}
+
 /**
  * Probe one region of a clip: black stretches, the frames' luma, and the source's length.
  *

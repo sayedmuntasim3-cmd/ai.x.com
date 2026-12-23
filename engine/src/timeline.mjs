@@ -1385,7 +1385,7 @@ export function attachSpares(video, chapters, fps, refuse = () => false) {
       .filter((p) => p.mediaUrl !== v.url && (still(p) || !(Number(p.durationSeconds) > 0) || Number(p.durationSeconds) + 0.5 >= seconds))
       .sort((a, b) => (used.get(a.mediaUrl) ?? 0) - (used.get(b.mediaUrl) ?? 0))
       .slice(0, SPARES_PER_SHOT)
-      .map((p) => ({ url: p.mediaUrl, title: String(/** @type {any} */ (p).title ?? "").slice(0, 160), ...(creditText(p) ? { credit: creditText(p) } : {}), still: still(p), sourcePageUrl: p.sourcePageUrl ?? null, licence: p.licence?.name ?? p.licence?.licenseId ?? (typeof p.licence === "string" ? p.licence : null) }));
+      .map((p) => ({ url: p.mediaUrl, title: String(/** @type {any} */ (p).title ?? "").slice(0, 160), ...(creditText(p) ? { credit: creditText(p) } : {}), still: still(p), ...(!still(p) && Number(p.window?.sourceIn) > 0 ? { sourceIn: Number(p.window.sourceIn) } : {}), sourcePageUrl: p.sourcePageUrl ?? null, licence: p.licence?.name ?? p.licence?.licenseId ?? (typeof p.licence === "string" ? p.licence : null) }));
     if (spares.length) v.spares = spares;
   }
 }

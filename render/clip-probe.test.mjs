@@ -126,3 +126,12 @@ test("stage 4: an archive film's thin dark film edge (6 px left and right, 1976 
   const fix = await archiveFilmFix({ file: "x.mp4", at: 700, exec: async () => ({ stdout: "", stderr: "Stream #0:0: Video: h264, yuv420p, 640x480\ncrop=624:478:4:2\ncrop=624:478:4:2" }) });
   assert.deepEqual(fix, ["crop=624:478:4:2"]);
 });
+
+test("a long archive film is never cut from its opening titles; a chosen later moment and a short clip are kept", async () => {
+  const { pastTitles } = await import("./clip-probe.mjs");
+  assert.equal(pastTitles(0, 1800), 90);
+  assert.equal(pastTitles(3, 1800), 90);
+  assert.equal(pastTitles(714, 1800), 714);
+  assert.equal(pastTitles(0, 30), 0);
+  assert.equal(pastTitles(2, null), 2);
+});
