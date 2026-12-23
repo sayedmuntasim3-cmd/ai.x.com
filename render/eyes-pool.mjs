@@ -7,5 +7,8 @@ import { ownLook } from "./asset-rank/own-eyes.mjs";
 
 /** @param {Record<string, any>} [env] @param {Parameters<typeof visionPoolFromEnv>[1]} [o] */
 export function eyesPool(env = process.env, o = {}) {
-  return visionPoolFromEnv(env, { ownLook: (/** @type {string} */ question, /** @type {string} */ url) => ownLook(question, url, { env }), ...o });
+  // A self-test takes nothing from the free days (voice-film.yml sets ZUPONA_OUTSIDE=off). Emptying the keys was not enough:
+  // GitHub Models answers to the job's own GITHUB_TOKEN, and the owner's film shares that day too.
+  const only = String(env.ZUPONA_OUTSIDE ?? "").toLowerCase() === "off" ? { order: ["own"] } : {};
+  return visionPoolFromEnv(env, { ownLook: (/** @type {string} */ question, /** @type {string} */ url) => ownLook(question, url, { env }), ...o, ...only });
 }
