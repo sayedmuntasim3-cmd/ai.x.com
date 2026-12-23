@@ -2,6 +2,14 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+## 23 Dec 2026, #585 merged (122f98cb)
+
+- Batch 6 is on main: pictures chosen for their own line, the hook, animation 1-5, eight dam cutaways, white balance, held footage, clean on-screen names.
+- 2,732 tests, CI green, preview opened (lock page), the studio opened locally with 0 page errors.
+- Not Ready yet: the last whole film scored 7.8. Teton run 51285631230 on main is the first whole film with all of it; compare it with 51244825434.
+- Workers Builds failed on 122f98cb after 33 s although the same tree built on the branch minutes before; the same happened on dcf79ae4 and 7c272146 this
+  morning and the next merge deployed. The site kept serving the version before. The log is only in the Cloudflare dashboard.
+
 ## 23 Dec 2026, no screen-saver stock (on top of codex/picture-line-fit)
 
 - Teton run 51131939625: 251 of 320 picture shots were filled without any check of the line. About six minutes were neon tunnels, wormholes, tulips, vineyards.
