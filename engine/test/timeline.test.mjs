@@ -319,6 +319,17 @@ test("attachSpares: a picture shot carries its own other ranked pictures, never 
   assert.equal(video[1].spares, undefined);
 });
 
+test("a spare from a long archive film starts at its own part, never on the film's title or dedication page", async () => {
+  const { attachSpares, spareIn } = await import("../src/timeline.mjs");
+  const film = (/** @type {any} */ o) => ({ pick: { mediaUrl: "https://archive.org/film.mp4", kind: "video", durationSeconds: 1268.65, ...o } });
+  const video = [{ id: "SC0086-3", type: "clip", url: "https://a/x.jpg", frames: 120 }];
+  attachSpares(video, [{ candidates: { shots: [{ id: "SC0086-3", ranked: [film({ window: { sourceIn: 414 } })] }] } }], 30);
+  assert.equal(video[0].spares[0].sourceIn, 414);
+  assert.ok(spareIn(film({}).pick, 4) >= 50, "no known part: past the titles");
+  assert.ok(spareIn(film({ window: { sourceIn: 1267 } }).pick, 4) < 1267, "a part that would run past the end is not used");
+  assert.equal(spareIn({ durationSeconds: 12 }, 4), 0, "a short stock clip as before");
+});
+
 test("W12: a voiceover film's scenes with no MUS field keep the score playing (no silent opening); 'none' is still silence", () => {
   const line = (/** @type {number} */ i, /** @type {string} */ mus) => `**SC000${i}** | 0:00:${String((i - 1) * 4).padStart(2, "0")}-0:00:${String(i * 4).padStart(2, "0")} | C1 | b | E | C01 | NARR: One two three four. | W 4/4 | ANCHOR: x | SHOTS: (1) R3 mill | MOTION: 1.05x push | LOOK: L${mus}`;
   const md = [line(1, ""), line(2, ""), line(3, " | MUS: M01"), line(4, ""), line(5, " | MUS: none"), line(6, "")].join("\n");

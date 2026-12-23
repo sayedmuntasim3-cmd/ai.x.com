@@ -56,3 +56,9 @@ print(rank.fetch(u, tempfile.mkdtemp(), opener=opener), n[0], rank.FETCH_ERRORS[
   assert.equal(gone, "None 1");
   assert.equal(artic, "None 1 403");
 });
+
+test("rank.py: the downloads take the hosts in turn, so a short time still hears every host", { skip: !has }, () => {
+  const r = py(`print(",".join(rank.in_turn(["https://a/1", "https://a/2", "https://a/3", "https://b/1"])))`);
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(r.stdout.trim(), "https://a/1,https://b/1,https://a/2,https://a/3");
+});

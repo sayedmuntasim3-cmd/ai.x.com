@@ -1598,7 +1598,8 @@ export async function rerankRun(o) {
     texts, images, cache: env.ZUPONA_RANK_CACHE || undefined, budget_seconds: budget,
     // Parallel thumbnail downloads with their own time limit, and the embedding batch size.
     fetch_workers: Math.max(1, Number(env.ZUPONA_FETCH_WORKERS) || 24),
-    fetch_budget_seconds: Math.max(30, Number(env.ZUPONA_FETCH_BUDGET) || Math.min(300, Math.round(budget * 0.4))),
+    // 300 s was too short once every line's own words are asked: run 51244825434 left 1022 of 3554 pictures unseen, most of them stock clips.
+    fetch_budget_seconds: Math.max(30, Number(env.ZUPONA_FETCH_BUDGET) || Math.min(600, Math.round(budget * 0.4))),
     embed_batch: Math.max(8, Number(env.ZUPONA_EMBED_BATCH) || 64),
   }));
   const script = new URL("./rank.py", import.meta.url).pathname;

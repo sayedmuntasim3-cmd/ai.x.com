@@ -1182,7 +1182,8 @@ export async function renderFilm(o) {
       counts.spareSwaps = [...(counts.spareSwaps ?? []), { id: v.id, from: v.url, to: s.url, why: String(error instanceof Error ? error.message : error).slice(0, 160) }];
       v.url = s.url;
       wearRecord(v, s);
-      v.sourceIn = 0;
+      v.sourceIn = s.still ? 0 : Number(s.sourceIn) || 0;
+      delete v.playsOn; // it carried the first picture on; the spare is another one
       if (s.still) { v.still = true; delete v.speed; } else { delete v.still; delete v.move; delete v.frame; delete v.focus; }
       input = [];
       chain.length = 0;
