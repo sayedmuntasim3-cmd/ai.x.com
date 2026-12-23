@@ -16,6 +16,7 @@ const STOP = new Set(("the a an and or of in on at to for from with by as is was
   "not no yes but if then than so such into over under about after before during while when where which who whom what how why also very just only more most some any all each every " +
   "jpg jpeg png gif webm mp4 mov file image photo picture video clip stock footage large small hd 4k 1080p original default thumb thumbnail " +
   "city state county street road building hotel new old part one two three first second third fourth fifth floor man men woman people person time year years day days " +
+  "united states america american " + // "teton dam united states" let in a United States bank, a hospital and USS Theodore Roosevelt (run 51285631230)
   "moving archive archival record page shot scene card diagram people said say says made make now here there").split(" "));
 
 /** Stock subjects that are never the film's subject unless the sentence, a query or the topic names them. */
@@ -74,6 +75,59 @@ export function otherStructure(recordText, film) {
   return "";
 }
 
+/** Things that stand in one place, as a record names them: "Hoover Dam", "Niagara Falls", "Trail Ridge Road", "Estes Park". */
+const LANDMARK = /^(dam|bridge|tower|tunnel|canal|falls|park|road|highway|parkway|canyon|reservoir|aqueduct|palace|fair|monument|memorial|cathedral|stadium|airport|lighthouse|levee)$/i;
+/** Capitalised words before a landmark that describe it and do not name it ("Aerial Dam", "Broken Bridge", "The Old Road"). */
+const DESCRIBES = new Set("view views aerial above below near inside across along behind under over looking detail broken collapsed failed abandoned ancient old big small large tall long high concrete earthen earthfill earth arch steel iron stone wooden rock timber suspension covered dry empty flooded modern historic hydroelectric mountain river lake water desert snow winter summer sunset night toll dirt gravel country rural national state county city public first second".split(" "));
+/** The film's own names in a topic: its words without the kind, the event and the filler. @param {unknown} home */
+const homeWords = (home) => gateWords(home).filter((w) => !LANDMARK.test(w) && !KINDS.test(w) && !EVENT.test(w) && !LABEL.has(w));
+
+/**
+ * The named landmark a record shows, when it is not the film's own ("" = none, or the film's own): "Hoover Dam" in a Teton Dam
+ * film. Run 51285631230 put Hoover, Owyhee and Parker Dam, Niagara Falls and Trail Ridge Road under about 60 lines on Teton:
+ * one line names Hoover Dam, and that cleared its pictures for the whole film; falls, roads and parks were never read.
+ * Only for a film bound to one named place; a record that also carries the film's own name is its own.
+ * @param {unknown} recordText title and caption @param {unknown} home the film's topic and subject @returns {string}
+ */
+export function elsewhereOf(recordText, home) {
+  const own = homeWords(home);
+  const text = String(recordText ?? "").replace(/_+/g, " ");
+  if (!own.length || !placeBound(home)) return "";
+  const said = norm(text);
+  if (own.some((w) => said.includes(` ${w} `) || said.includes(` ${w}s `))) return "";
+  // The town and dam of American Falls, Idaho, are not the American Falls of Niagara.
+  if (/\bniagara\b/i.test(text) || /\bAmerican Falls\b.*\bAmerican side\b/i.test(text)) return "Niagara Falls";
+  // The Historic American surveys (HABS, HAER) document one structure each, in captions whose name often comes last or is cut off.
+  if (/\bHA(?:BS|ER|LS)\b|Historic American (?:Buildings|Engineering)/.test(text) || /^(?:[^\p{Ll}]*\p{Lu}{2,}[^\p{Ll}]*[ ,.]){5}/u.test(text)) {
+    const named = /\s-\s([\p{Lu}][\p{L}'’.-]*\p{Ll}(?:\s[\p{Lu}][\p{L}'’.-]*)*)/u.exec(text);
+    return named ? named[1] : "surveyed-elsewhere";
+  }
+  for (const part of text.split(/[,;:()|]|\s[-–—]+\s|\.\s/)) {
+    const words = part.trim().split(/\s+/).map((w) => w.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "").replace(/['’]s$/, ""));
+    if (words.length > 2 && !/\p{Ll}/u.test(part)) continue; // an all-capitals caption has no names to tell from words
+    for (let i = 1; i < words.length; i += 1) {
+      if (!LANDMARK.test(words[i]) || !/^\p{Lu}/u.test(words[i])) continue;
+      let from = i;
+      while (from > 0 && /^\p{Lu}/u.test(words[from - 1])) from -= 1;
+      const names = words.slice(from, i).filter((w) => w.length >= 3 && !DESCRIBES.has(w.toLowerCase()) && !STOP.has(w.toLowerCase()));
+      if (names.length) return [...names, words[i]].join(" ");
+    }
+  }
+  return "";
+}
+
+/** Lines about dams in general ("its other dams", "a new dam", "dam safety") may show a named one. */
+const IN_GENERAL = (/** @type {string} */ kind, /** @type {string} */ line) => new RegExp(`\\b${kind}s\\b|\\b(?:a|any|every|each)(?: new)? ${kind}\\b|\\b${kind} safety\\b`, "i").test(line);
+
+/** May a picture of `elsewhere` stand under this line: the line says its name, or speaks of such things in general. @param {string} elsewhere @param {unknown} line */
+export function elsewhereFits(elsewhere, line) {
+  if (!elsewhere) return true;
+  const words = elsewhere.toLowerCase().split(" ");
+  const said = norm(line);
+  if (words.slice(0, -1).some((w) => said.includes(norm(w)))) return true;
+  return IN_GENERAL(words[words.length - 1], String(line ?? ""));
+}
+
 /** @param {unknown} s */
 const norm = (s) => ` ${String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").replace(/\s+/g, " ").trim()} `;
 
@@ -85,8 +139,9 @@ const stem = (/** @type {string} */ w) => w.replace(/(ing|ed|es|s)$/, "");
 
 /**
  * @param {{ title?: string | null, caption?: string | null, description?: string | null, tags?: string[] | string | null, categories?: string[] | null }} c
+ * `home` is the film's own subject by name ("Teton Dam").
  * `film` is the whole narration: a place the film names anywhere is the film's own place, not another one.
- * @param {{ topic?: string, sentence?: string, queries?: string[], names?: string[], film?: string }} ctx
+ * @param {{ topic?: string, sentence?: string, queries?: string[], names?: string[], film?: string, home?: string }} ctx
  * @returns {string}
  */
 export function topicGate(c, ctx = {}) {
@@ -109,6 +164,8 @@ export function topicGate(c, ctx = {}) {
   }
   // A dam, bridge or airport with a name the film never says is another one, in any film (not only place-bound topics).
   if (ctx.film && otherStructure([c.title, c.caption].filter(Boolean).join(" "), `${ctx.film} ${ctx.topic ?? ""} ${(ctx.names ?? []).join(" ")}`)) return "another place";
+  // A named landmark elsewhere stands only under the line that names it (Hoover Dam under "the bureau that built Hoover Dam").
+  if (ctx.home && !elsewhereFits(elsewhereOf([c.title, c.caption].filter(Boolean).join(". "), ctx.home), ctx.sentence)) return "another place";
   const lineWords = gateWords([ctx.sentence, ...(ctx.queries ?? []), ...(ctx.names ?? [])].join(" ")).map(stem).filter((w) => !topicWords.includes(w));
   const hasStem = (/** @type {string} */ w) => own.includes(` ${w}`) ;
   const topicHits = topicWords.filter(hasStem).length;

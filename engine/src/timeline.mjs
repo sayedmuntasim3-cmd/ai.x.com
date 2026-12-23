@@ -809,7 +809,7 @@ export function buildTimeline(o) {
           const relevance = Number(row.why?.relevance ?? row.pick?.relevance);
           // D3: an illustration is marked on the segment, so the film's own records say which shots were drawn
           // (its "Illustration" label is already written into the picture by the picker).
-          video.push({ ...base, ...(Number.isFinite(relevance) ? { relevance } : {}), ...(creditText(row.pick) ? { credit: creditText(row.pick) } : {}), sourceTitle: String(row.pick.title ?? "").slice(0, 160), sourceIn: still ? 0 : sourceIn, ...(speed < 1 && !still ? { speed } : {}), ...(still ? { still: true } : {}), ...(row.pick.illustration ? { illustration: true } : {}), ...(row.held ? { held: true } : {}), ...(move ? { move } : {}), type: "clip", url: row.pick.mediaUrl, sourcePageUrl: row.pick.sourcePageUrl, licence: licenceText(row.pick.licence), motion: push || still ? "push" : "none", text: "", title: lead && !isChip(cardText("", ost)) ? cardText("", ost) : "", chip: [base.chip, tag].filter(Boolean).join(" · ") });
+          video.push({ ...base, ...(Number.isFinite(relevance) ? { relevance } : {}), ...(creditText(row.pick) ? { credit: creditText(row.pick) } : {}), sourceTitle: String(row.pick.title ?? "").slice(0, 160), ...(/** @type {any} */ (row.pick).elsewhere ? { elsewhere: /** @type {any} */ (row.pick).elsewhere } : {}), sourceIn: still ? 0 : sourceIn, ...(speed < 1 && !still ? { speed } : {}), ...(still ? { still: true } : {}), ...(row.pick.illustration ? { illustration: true } : {}), ...(row.held ? { held: true } : {}), ...(move ? { move } : {}), type: "clip", url: row.pick.mediaUrl, sourcePageUrl: row.pick.sourcePageUrl, licence: licenceText(row.pick.licence), motion: push || still ? "push" : "none", text: "", title: lead && !isChip(cardText("", ost)) ? cardText("", ost) : "", chip: [base.chip, tag].filter(Boolean).join(" · ") });
         } else {
           notes.push(`${base.id}: no clip picked, a text card stands in.`);
           video.push({ ...base, type: "card", url: null, sourcePageUrl: null, licence: null, motion: "none", text: ((t) => (isChip(t) && tag ? tag : t))(cardText(shot.text, ost)) || tag });
@@ -1419,7 +1419,7 @@ export function attachSpares(video, chapters, fps, refuse = () => false) {
       .filter((p) => !fit.size || (scoreOf(p) ?? -1) >= RELEVANCE_FLOOR)
       .sort((a, b) => (used.get(a.mediaUrl) ?? 0) - (used.get(b.mediaUrl) ?? 0))
       .slice(0, SPARES_PER_SHOT)
-      .map((p) => ({ url: p.mediaUrl, ...(scoreOf(p) === undefined ? {} : { relevance: scoreOf(p) }), title: String(/** @type {any} */ (p).title ?? "").slice(0, 160), ...(creditText(p) ? { credit: creditText(p) } : {}), ...(still(p) ? {} : { sourceIn: spareIn(p, seconds) }), still: still(p), sourcePageUrl: p.sourcePageUrl ?? null, ...(creditRecord(p)?.creator ? { creator: creditRecord(p)?.creator } : {}), licence: licenceText(p.licence) }));
+      .map((p) => ({ url: p.mediaUrl, ...(/** @type {any} */ (p).elsewhere ? { elsewhere: /** @type {any} */ (p).elsewhere } : {}), ...(scoreOf(p) === undefined ? {} : { relevance: scoreOf(p) }), title: String(/** @type {any} */ (p).title ?? "").slice(0, 160), ...(creditText(p) ? { credit: creditText(p) } : {}), ...(still(p) ? {} : { sourceIn: spareIn(p, seconds) }), still: still(p), sourcePageUrl: p.sourcePageUrl ?? null, ...(creditRecord(p)?.creator ? { creator: creditRecord(p)?.creator } : {}), licence: licenceText(p.licence) }));
     if (spares.length) v.spares = spares;
   }
 }

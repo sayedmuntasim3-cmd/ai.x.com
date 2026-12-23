@@ -2,6 +2,23 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+## 23 Dec 2026, stock thumbnails that never arrived
+
+- Teton run 51285631230 chose its pictures without seeing 960 thumbnails, 943 of them Pixabay's: 240 refused with HTTP 429, 703 never asked before the 600 s ran out.
+- 24 downloads at once met the refusals and each worker slept by itself. Now a 429 rests the whole host once, crowded hosts have their own small pool
+  (Pixabay 8), and every shot's best candidates are downloaded before any shot's last ones.
+- Proven with a fake host only (60 of 60 pictures after a refusal, the other host not held up). The next film's "Eyes:" line shows the real number.
+
+## 23 Dec 2026, a picture of another named place stays under its own line
+
+- First whole film with #585 and #596 on main (Teton run 51285631230): 8.1, was 7.8; still a draft (animation 2.1, pictures 5.6, safety 6). Shots that show their
+  line 38.9% -> 71.5%, different pictures 144 -> 209, nine moving cutaways, no dedication page, no "9.3 and", a clean date card at 8 s, no unread picture.
+  The free critic left 178 of 319 shots unjudged. The gate's own blocks: repeats, 13 logo clips, 1 empty stretch, 3 small pictures, relevance 60%.
+- Watching it: about 60 shots showed Hoover, Owyhee or Parker Dam, Niagara Falls, Trail Ridge Road or a Philadelphia square under lines about Teton. One line names
+  Hoover Dam, and that cleared it for the whole film; falls, roads and parks were never read. Now a record that names another landmark stands only under the
+  line that names it, or one about such things in general ("its other dams"), and never enters the shared pool the repair steps draw from.
+- "united states" in a search counted as two matching words, so a USS carrier, a bank and a hospital passed as on-topic. It counts for nothing now.
+- On that film's saved picks the rule refuses 42 of 271 and keeps the 7 that belong to their line. Not yet seen in a new film.
 
 ## 2026-12-23: picture records through the join (claude/r5-picture-evidence, from #610 and #587)
 
