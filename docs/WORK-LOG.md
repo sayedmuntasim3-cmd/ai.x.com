@@ -459,3 +459,13 @@ Post-render replacement now requires a measured score for the selected ID. It ch
   chapters about every 2.5 min (the niche's median, was 60-90 s) at the story's turns, named by its own questions; Shorts are the three strongest moments, not one per third.
 - Fact packs: sentences with e-mail addresses or phone numbers are no longer kept (removed from the saved packs too).
 - Not proven: that better scores bring more views. The free brain's rewrite on Teton scored 8.0 against 7.7 by rule, still clumsy in places: read before voicing.
+
+## 23 Dec 2026: titles when the topic is typed with its year
+- Why: Old River ("Old River Control Structure 1973 flood") got one title in all. The year stayed inside the name, so the event word was not seen: "What Really Happened at the
+  Teton Dam Collapse 1976 in 1976", and the film's own facts were not used.
+- What: `dropYear` (`engine/src/story-packaging.mjs`), used for story and fact titles. Titles for the five v5 scripts typed with the year, before > after: Old River 0 > 5, Teton 3 > 8,
+  Johnstown 3 > 6, St. Francis 2 > 8, Deepwater 1 > 5 (the kit run on the scripts, no outside candidates).
+- Two false titles stopped: "Why 15 People Died in the Deepwater Horizon Explosion" (15 died in Texas City, 2005; the rig lost 11) and "The Dam That Lasted Only Two Weeks" (the inquest
+  did). A sentence dated in another year gives no toll. "More than 400" keeps its "more than".
+- New shapes for a structure that held: "A Hole the Size of a Football Field Under the Dam", "Why the Old River Control Structure Almost Failed".
+- Not proven: that these bring more views; no full film has been made with them yet.
