@@ -31,7 +31,7 @@ const IT_BURNS = /\b(?:fire|burning|blaze|flames?)\b/i;
 const IT_ITSELF = /\b(?:on fire|burning|explo\w+|sinking|collaps\w+|breach\w*)\b/i;
 
 /** The picture's own title says that it shows the failure: the split spillway goes before the same dam on a calm day (Oroville). */
-const SHOWS_IT = /\b(?:damaged?|split|erosion|collaps\w*|croll\w+|breach\w*|break|leak|fail(?:ed|ure)|wreck\w*|ruins?|on fire|burning|fire|explo\w+|debris|flooded|spillover|sinking|oscillations?|torsional)\b/i;
+const SHOWS_IT = /\b(?:damaged?|split|erosion|collaps\w*|croll\w+|breach\w*|break|leak|fail(?:ed|ure)|wreck\w*|ruins?|on fire|burning|fire(?! (?:rescue|dep\w*|station|truck|engine|boat|chief))|explo\w+|debris|flooded|spillover|sinking|oscillations?|torsional)\b/i;
 /** A photograph OF something that stands for the subject, never the subject: a toy lock from a trade fair, a medal of the dam's builders,
  * a queen's speech at the opening ("10 DEAD" stood on it). */
 const STANDS_FOR_IT = /\b(?:scale model|(?<!3d )model(?! t\b)|miniature|replica|toy|lego|medals?|medallion|medagli\w*|coins?|stamps?|banknote|expo \d{4}|pavilion|souvenir|book cover|poster|mural|plans? (?:for|of)|statue|profile of|handbook|speech|queen|president|(?:prime )?minister|portrait|ceremony|unveiling|inauguration|remembers?|memorial|commemorat\w*|celebrat\w*)\b/i;
