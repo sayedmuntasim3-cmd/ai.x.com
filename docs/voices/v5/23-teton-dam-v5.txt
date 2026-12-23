@@ -126,7 +126,7 @@ It could have been far worse. It was a Saturday, in daylight. Had the dam let go
 
 The next question was harder. Why did a modern dam, built by some of the most experienced dam builders in the world, wash away from the inside?
 
-The trouble was that much of the evidence had washed away with it. Investigators said a definite cause could never be known.
+The trouble was that much of the evidence had washed away with it. According to the Bureau of Reclamation's own history, a definite cause could never be known.
 
 In August, a House subcommittee led by Congressman Leo Ryan held hearings. A geology professor, Robert Curry, testified that the site was poorly chosen and the design inadequate, and that water had probably moved through the rock, around the grout curtain, and back into the dam. The Bureau's design director, Harold Arthur, disputed the geologists on the question of earthquakes, though he admitted the problems with jointed rock. And when Ryan asked whether the Bureau had ever stopped a dam once construction had truly begun, Arthur admitted that it never had.
 
@@ -172,9 +172,9 @@ The damage reached far past the houses. The flood cut the highway toward Yellows
 
 And the Bureau itself? In April of nineteen seventy-seven, President Jimmy Carter ordered federal agencies to review how they keep dams safe. In nineteen seventy-eight, Congress passed the Reclamation Safety of Dams Act, so the Bureau could fix its older dams. In nineteen seventy-nine came the first Federal Guidelines for Dam Safety. Under its new program, the Bureau took another hard look at its dams, and judged two more of them dangerous: Fontenelle, and Jackson Lake, which sat near an earthquake fault.
 
-Today the Bureau reviews each of its dams on a regular cycle, updates emergency action plans every year, and practices them. And the first filling of a new reservoir is treated as the most dangerous moment in a dam's life. It is meant to be planned, controlled and watched.
+Since then, the Bureau has adopted regular reviews of each of its dams, yearly updates to emergency action plans, and exercises to practice them. And the first filling of a new reservoir is treated as the most dangerous moment in a dam's life. It is meant to be planned, controlled and watched.
 
-The Teton Dam was never rebuilt. Part of it still stands in the canyon, with a huge gap where the right side used to be.
+The Teton Dam was never rebuilt. Part of it was left standing in the canyon, with a huge gap where the right side used to be.
 
 It would be easy to say the engineers did not care. They knew the rock was cracked. They grouted it. They dug trenches into it. But they built a dam that depended on those defenses working, and put nothing behind them. They filled it fast, without a way to empty it, and without a plan if it failed.
 

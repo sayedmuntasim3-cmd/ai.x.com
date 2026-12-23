@@ -123,7 +123,7 @@ export const PRACTICE_TARGETS = Object.freeze(applyMeasured(BASE_TARGETS, WATCH_
 
 const NUMBER_WORDS = /\b(\d[\d,.]*|(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million|billion)(?:[- ](?:one|two|three|four|five|six|seven|eight|nine|hundred|thousand|million))*)\b/i;
 /** A sentence that carries something new: a number, a date, or a question. @param {string} text */
-const isBeat = (text) => /\?/.test(text) || NUMBER_WORDS.test(text);
+export const isBeat = (text) => /\?/.test(text) || NUMBER_WORDS.test(text);
 
 /**
  * The scorecard's measures from a finished film's timeline (pure; anything the timeline cannot show stays out, so the

@@ -46,7 +46,7 @@ That last step is the dangerous one. Once the heavy mud is gone, only the cement
 
 So how do you know that the seal you cannot see is really holding?
 
-So the crew must be sure the cement worked.
+The crew must be sure the cement worked.
 
 Engineers talk about barriers. A barrier is anything that stands between the oil and gas in the rock and the people on the rig. Cement at the bottom of the well is a barrier. A mechanical seal at the top of the casing is a barrier. The heavy mud is a barrier. The crew watching the well is a barrier. And the blowout preventer on the sea floor is the last barrier of all.
 
@@ -60,7 +60,7 @@ One of the BP engineers who designed it wrote to colleagues on April fourteenth 
 
 The plan had allowed fifty-one days and about ninety-six million dollars. By April twentieth, the well was almost six weeks behind, and more than fifty-eight million dollars over budget. That pressure matters, because in the final days, a series of decisions were made that saved time or money, and each one added risk.
 
-The cement job was designed by Halliburton. It used a special nitrogen foam cement, a lighter mixture meant to avoid fracturing the fragile rock. Later tests by investigators found that this cement mixture was likely unstable.
+The cement job was designed by Halliburton. It used a special nitrogen foam cement, a lighter mixture meant to avoid fracturing the fragile rock. A presidential commission later found that this cement mixture was likely unstable.
 
 BP chose a design for the final casing that left fewer barriers against gas flowing up the outside of the pipe. Then came the centralizers, devices that keep the casing in the middle of the hole, so that cement fills evenly around it. The contractor's computer model said the well needed more than six of them. When it was run again with twenty-one, the danger of gas channeling looked much smaller. The casing went down with only six.
 
@@ -90,7 +90,7 @@ One man leaving his shift, a toolpusher named Wyman Wheeler, was convinced that 
 
 The evening company man for BP, Don Vidrine, ordered the test to be run again, this time on a different line called the kill line. This time, the kill line read zero. The drill pipe still showed high pressure.
 
-According to BP witnesses, Anderson said he had seen this before and called it the bladder effect, a way of saying the drill pipe reading was not real. Exactly what was said is disputed. Investigators later found no sound basis for that explanation.
+According to BP witnesses, Anderson said he had seen this before and called it the bladder effect, a way of saying the drill pipe reading was not real. Exactly what was said is disputed. The presidential commission later found no sound basis for that explanation.
 
 One gauge said pressure. The other said zero. Which one would you believe?
 
@@ -126,7 +126,7 @@ Four young men had been fishing for tuna near the rig's pontoons. One of them ha
 
 Then, at about nine forty-nine, it ignited. Ezell was pulling on his boots when the first explosion threw him across the hall. A second followed. The lights went out. Eleven men working on or near the drill floor were killed. More than a hundred survivors escaped by lifeboat and raft, and some jumped from the burning rig into the sea.
 
-On the bridge, a young officer, Andrea Fleytas, hit the general alarm. Then she realized that no mayday call had gone out, and she sent it. Three friends fishing for tuna heard it on their radio. Mayday, mayday, mayday. This is the Deepwater Horizon. We are on fire.
+On the bridge, a young officer, Andrea Fleytas, hit the general alarm. That alarm had been set so that it would not sound on its own when the gas detectors tripped. A government panel later found that the bridge waited about twelve minutes after the first gas alarms before sounding it. Then Fleytas realized that no mayday call had gone out, and she sent it. Three friends fishing for tuna heard it on their radio. Mayday, mayday, mayday. This is the Deepwater Horizon. We are on fire.
 
 The rig had no engines, no thrusters and no power. Its chief engineer, Steve Bertone, would call it a dead ship.
 

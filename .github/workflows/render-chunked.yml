@@ -347,7 +347,9 @@ jobs:
             # came back 1.6 s before its word. The plan is made again from the fixed picks, and the parts and the join read it.
             plan=()
             if [ -s plan/timeline.json ]; then
-              if limit node render/render-film.mjs "${argv[@]}" --write-timeline plan/timeline.round.json --work .render > "plan-round-$round.log" 2>&1 && [ -s plan/timeline.round.json ]; then
+              # The re-picked shots keep their own place in the new plan (a weak or repeated one is otherwise given to the shot before).
+              keep=$(node -e 'const j=require("./out/autofix.json");const r=(j.rounds||[]).find((x)=>x.round===Number(process.argv[1]));console.log(((r&&r.changed)||[]).map((c)=>c.id).join(","))' "$round")
+              if ZUPONA_KEEP_SHOTS="$keep" limit node render/render-film.mjs "${argv[@]}" --write-timeline plan/timeline.round.json --work .render > "plan-round-$round.log" 2>&1 && [ -s plan/timeline.round.json ]; then
                 node render/segment-reuse.mjs --before plan/timeline.json --after plan/timeline.round.json --fix out/autofix.json --round "$round" --dir .render/segments || rm -rf .render/segments
                 mv plan/timeline.round.json plan/timeline.json; plan=(--timeline plan/timeline.json)
                 grep -h "Numbers on the word" "plan-round-$round.log" || true
