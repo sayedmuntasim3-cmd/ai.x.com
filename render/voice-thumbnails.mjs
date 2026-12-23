@@ -178,11 +178,12 @@ export const plainTopic = (x) => { const t = String(x ?? "").trim(); return /^[a
 /** The bank topic a name belongs to (its must-say list says what is on topic), or undefined. @param {string} topic */
 export const topicSeed = (topic) => BANK_TOPICS.find((t) => [t.id.replace(/-/g, " "), t.title, ...(t.aliases ?? [])].some((a) => String(topic).toLowerCase().includes(String(a).toLowerCase())));
 /** Is this shot of the topic's own world (its source page or chip names it)? Without a bank topic every shot passes. @param {any} seed */
-export const shotOnTopic = (seed) => (/** @type {any} */ shot) => {
-  if (!seed) return true;
+export const shotOnTopic = (seed, topic = "") => (/** @type {any} */ shot) => {
+  // A topic nobody banked is held to the same rule by its own name: unchecked, any picture passed (a rocket on a dam film).
+  if (!seed && !topic) return true;
   // 22 Dec 2026: `brief` is OUR words (the narration, the search text). While it counted, a Hoover Dam photograph passed as
   // the Teton Dam (its brief said Teton) and became the film's chosen thumbnail. Only the picture's own record counts.
-  return onRecord({ title: shot.chip ?? shot.title, sourceTitle: shot.sourceTitle, description: shot.description, sourcePageUrl: shot.sourcePageUrl, tags: shot.tags }, seed.title, seed);
+  return onRecord({ title: shot.chip ?? shot.title, sourceTitle: shot.sourceTitle, description: shot.description, sourcePageUrl: shot.sourcePageUrl, tags: shot.tags }, seed?.title ?? topic, seed);
 };
 
 /** The hero pictures of every bank topic, marked by a person (engine/data/thumb-heroes.json). */
@@ -266,13 +267,18 @@ export async function heroThumbnails(o) {
   // A bank topic with a must-say list ("Hyatt Regency" names 200 hotels) keeps only archive pictures whose own record
   // names the event: the 5 Dec run nearly drew a Chicago Hyatt.
   const seed = topicSeed(topic);
-  const archive = [...ranked.event, ...ranked.detail, ...ranked.place]
+  const named = [...ranked.event, ...ranked.detail, ...ranked.place]
     .filter((p) => !seed || assetOnTopic({ title: p.title, caption: p.description, sourceUrl: p.page, categories: p.tags }, seed))
     // No person marked heroes for this topic (Champlain, 13 Dec): the archive's top pictures stand in, but only those whose OWN record
     // names the event; a Helsinki skyscraper is never a Surfside hero.
-    .filter((p) => !seed || shotOnTopic(seed)({ chip: p.title, description: p.description, sourcePageUrl: p.page, tags: p.tags }))
     .map((p) => ({ ...p, hero: null }));
-  const frames = await filmFramePictures({ ...o, timeline, onTopic: shotOnTopic(seed) });
+  // Pictures whose own record names the event shut out the rest (a rocket on a dam film). A topic nobody banked whose
+  // name no record carries (a headline for a topic) keeps what it found, or it would ship no thumbnail at all.
+  const onName = (/** @type {any} */ p) => shotOnTopic(seed, topic)({ chip: p.title, description: p.description, sourcePageUrl: p.page, tags: p.tags });
+  const strictArchive = named.filter(onName);
+  const archive = strictArchive.length || seed ? strictArchive : named;
+  let frames = await filmFramePictures({ ...o, timeline, onTopic: shotOnTopic(seed, topic) });
+  if (!frames.length && !seed && !strictArchive.length && !pop.length) frames = await filmFramePictures({ ...o, timeline });
   const pool = [...heroPics, ...archive, ...frames];
   log(`hero pool: ${heroPics.length} marked hero picture(s), ${archive.length} archive, ${frames.length} film frame(s)`);
   const chosenWords = conceptWords({ narration, topic, kitWords: (kit?.thumbnails ?? []).map((/** @type {any} */ t) => t.words), title });
@@ -280,15 +286,34 @@ export async function heroThumbnails(o) {
   const concepts = ["stake", "mechanism", "story"];
   /** @type {any[]} */
   const thumbnails = [...pop];
+  // The true archive pictures of the topic go through the same pop layout before the ring layout is tried: on a picture
+  // nobody marked, the ring rule refused nearly every true photograph (0 to 2 of 3 on four of the first five films).
+  const fillPop = async () => {
+    if (thumbnails.length >= 3 || o.pop === false) return;
+    const sigs = await Promise.all(thumbnails.map((t) => signature(t.path ?? t.file, ffmpeg)));
+    /** @type {any[]} */
+    const fresh = [];
+    for (const p of archive) {
+      if (thumbnails.some((t) => t.credit?.page && t.credit.page === p.page)) continue;
+      const sig = await signature(p.file, ffmpeg);
+      if (sigs.some((u) => samePicture(u, sig))) continue;
+      sigs.push(sig);
+      fresh.push({ id: `archive:${fresh.length}`, path: p.file, kind: "image", title: String(p.title ?? ""), page: String(p.page ?? ""), license: String(p.license ?? ""), creator: String(p.creator ?? ""), width: Number(p.width) || 0, score: 1 - fresh.length / 100, match: 0.28 });
+    }
+    if (!fresh.length) return;
+    const more = await popThumbnails({ out: o.out, topic, narration, title, python: o.python, log, pictures: fresh, start: thumbnails.length, count: 3 - thumbnails.length, taken: thumbnails.map((t) => String(t.words)) }).catch((/** @type {any} */ e) => { log(`pop thumbnails skipped: ${String(e?.message ?? e).split("\n")[0]}`); return []; });
+    thumbnails.push(...more);
+  };
+  if (!marked) await fillPop();
   /** @type {any[]} */
   const refused = [];
   /** @type {Set<string>} */
-  const used = new Set(pop.map((t) => String(t.credit.page || t.path)));
+  const used = new Set(thumbnails.map((t) => String(t.credit.page || t.path)));
   /** @type {(Buffer | null)[]} */
-  const usedSigs = await Promise.all(pop.map((t) => signature(t.path, ffmpeg)));
+  const usedSigs = await Promise.all(thumbnails.map((t) => signature(t.path, ffmpeg)));
   /** @type {Set<string>} */
-  const takenWords = new Set(pop.map((t) => String(t.words)));
-  for (let k = pop.length; k < 3; k += 1) {
+  const takenWords = new Set(thumbnails.map((t) => String(t.words)));
+  for (let k = thumbnails.length; k < 3; k += 1) {
     const id = `TH-${String.fromCharCode(65 + k)}`;
     // Short neutral hooks last (a question claims nothing): long words cannot stand beside a subject at 15 % caps.
     const all = [...new Set([chosenWords[k], ...own, ...chosenWords, `${words1(topic)} ${HOOKS[k]}`, ...SHORT_HOOKS].filter(Boolean))];
@@ -318,6 +343,7 @@ export async function heroThumbnails(o) {
     thumbnails.push({ ...made, concept: concepts[k], frameFrom: pic.page || pic.title || "", credit: { title: pic.title ?? "", page: pic.page ?? "", license: pic.license ?? "", creator: pic.creator ?? "" } });
     log(`thumbnail ${id}: "${made.words}" on ${made.picture} (${made.heroFrom}), subject ${made.subjectPct}% of the frame, cap ${made.capHeightPct}%, ${made.sourcePx} source px, words ${made.side}, ring on ${made.failure || "the failure"}`);
   }
+  if (marked) await fillPop();
   if (!marked && archive.length) writeFileSync(join(o.out, "thumb-heroes-auto.json"), JSON.stringify({ topic, note: "no marked heroes: these archive pictures name the event in their own record", pictures: archive.slice(0, 8).map((p) => ({ title: p.title, page: p.page, license: p.license, creator: p.creator })), used: thumbnails.map((t) => t.picture) }, null, 1));
   // The true pictures the hero rules measured (not the film's frames): when no hero passes, the fallback draws its words
   // on these instead of on a frame of a text card (16 Dec self-test: 4 archive pictures found, 3 plain frames shipped).
@@ -345,7 +371,11 @@ export function filmTopic(o) {
 }
 
 /** The first word of the topic's name (a hook's subject). @param {string} topic */
-const words1 = (topic) => words(String(topic).split(",")[0]).filter((w) => !FILLER.test(w) && !/^\d+$/.test(w) && w !== "FILM")[0] ?? "THE";
+const words1 = (topic) => {
+  const w = words(String(topic).split(",")[0]).filter((x) => !FILLER.test(x) && !/^\d+$/.test(x) && x !== "FILM");
+  // "St. Francis Dam" must not become the thumbnail "ST THE CAUSE" (23 Dec, a real render).
+  return ["ST", "MT", "FORT", "NEW", "OLD", "SAN"].includes(w[0]) && w[1] ? `${w[0]} ${w[1]}` : w[0] ?? "THE";
+};
 
 /**
  * The words for the three concepts: the film's own (narration first, so an old kit's cut number never returns),

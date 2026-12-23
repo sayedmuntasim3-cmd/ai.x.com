@@ -55,26 +55,31 @@ export function popWords(o) {
 }
 
 /**
- * @param {{ run?: string, out: string, topic: string, narration: string, title?: string, python?: string, count?: number, log?: (l: string) => void, model?: string | null }} o
+ * @param {{ run?: string, out: string, topic: string, narration: string, title?: string, python?: string, count?: number, log?: (l: string) => void, model?: string | null, pictures?: any[], start?: number, taken?: string[] }} o
+ *   pictures: true archive pictures to draw from in place of run/moments.json (each with an absolute `path`), when the
+ *   moments gave fewer than three; start and taken: the slots and words already used
  * @returns {Promise<any[]>} up to 3 finished thumbnails (film.TH-A.jpg ...), never throws
  */
 export async function popThumbnails(o) {
   const log = o.log ?? (() => {});
   /** @type {any} */
   let moments = null;
-  try { moments = JSON.parse(readFileSync(join(o.run ?? "", "moments.json"), "utf8")); } catch { return []; }
-  const ranked = (moments.moments ?? []).map((/** @type {any} */ m) => ({ ...m, path: join(o.run ?? "", m.file), thumb: thumbRank(m) })).filter((/** @type {any} */ m) => m.thumb > 0 && existsSync(m.path)).sort((/** @type {any} */ a, /** @type {any} */ b) => b.thumb - a.thumb);
-  const words = popWords(o);
+  try { moments = o.pictures ? { moments: o.pictures } : JSON.parse(readFileSync(join(o.run ?? "", "moments.json"), "utf8")); } catch { return []; }
+  const ranked = (moments.moments ?? []).map((/** @type {any} */ m) => ({ ...m, path: m.path ?? join(o.run ?? "", m.file), thumb: thumbRank(m) })).filter((/** @type {any} */ m) => m.thumb > 0 && existsSync(m.path)).sort((/** @type {any} */ a, /** @type {any} */ b) => b.thumb - a.thumb);
+  // On an archive picture the film's long lines often leave no room, so the style's own short questions close the list:
+  // the same words the ring layout ends on, without a ring on something nobody marked.
+  const own = popWords(o);
+  const words = o.pictures ? [...own, ...(THUMBNAIL_STYLE.hero?.lastResortWords ?? []).filter((/** @type {string} */ w) => checkThumbnailWords(w, THUMBNAIL_STYLE, { title: o.title, topic: o.topic }).ok).map((/** @type {string} */ w) => ({ words: w, device: "question", proof: "a question, claims nothing" }))] : own;
   if (!ranked.length || !words.length) { log(`pop thumbnails: ${ranked.length} moment(s), ${words.length} line(s) of words; none drawn`); return []; }
   const model = o.model !== undefined ? o.model : await sharpenModel({ python: o.python, log }).catch(() => null);
   /** @type {any[]} */
   const made = [];
-  const taken = new Set();
-  for (const m of ranked.slice(0, 7)) {
+  const taken = new Set(o.taken ?? []);
+  for (const m of ranked.slice(0, o.pictures ? 12 : 7)) {
     if (made.length >= (o.count ?? 3)) break;
-    const id = `TH-${String.fromCharCode(65 + made.length)}`;
+    const id = `TH-${String.fromCharCode(65 + (o.start ?? 0) + made.length)}`;
     const file = join(o.out, `film.${id}.jpg`);
-    for (const w of words.filter((x) => !taken.has(x.words) && fairWords(x, m)).slice(0, 3)) {
+    for (const w of words.filter((x) => !taken.has(x.words) && fairWords(x, m)).slice(0, o.pictures ? 6 : 3)) {
       const req = join(o.out, `.pop-${id}.json`);
       writeFileSync(req, JSON.stringify({ image: m.path, out: file, words: w.words, focus: m.focus, heat: m.heat, cutout: m.cutout && m.cutout.sure >= 0.4 && m.cutout.share <= 0.6 ? join(o.run ?? "", m.cutout.file) : null, font: FONT, model }));
       /** @type {any} */
@@ -93,7 +98,7 @@ export async function popThumbnails(o) {
       taken.add(w.words);
       made.push({
         id, file, words: r.words, source: "hero", layout: "pop", device: w.device, wordsProof: w.proof, picture: m.title || m.page, moment: m.id, momentScore: m.score, quality: Math.round((m.thumb - 0.12 * words.indexOf(w)) * 1000) / 1000,
-        heroFrom: m.kind === "video" ? `event film at ${m.at} s` : "event photograph", onTopicChecked: true, subjectPct: r.subjectPct, coversPct: r.coversPct, capHeightPct: r.capHeightPct, contrast: r.contrast, phonePx: r.phonePx, sourcePx: r.sourcePx, upscaled: r.upscaled, side: r.side,
+        heroFrom: m.kind === "video" ? `event film at ${m.at} s` : o.pictures ? "archive photograph of the topic" : "event photograph", onTopicChecked: true, subjectPct: r.subjectPct, coversPct: r.coversPct, capHeightPct: r.capHeightPct, contrast: r.contrast, phonePx: r.phonePx, sourcePx: r.sourcePx, upscaled: r.upscaled, side: r.side,
         colour: r.colour, plan, style: { score: gate.score }, frameFrom: `${m.page || m.title}${m.at !== undefined ? `@${m.at}` : ""}`, credit: { title: m.title, page: m.page, license: m.license, creator: m.creator }, path: m.path,
       });
       log(`thumbnail ${id}: "${r.words}" (${w.device}) on ${m.id} ${m.title.slice(0, 60)}, the failure ${r.subjectPct}% of the frame, words over ${r.coversPct}% of it, letters ${r.capHeightPct}%, contrast ${r.contrast}:1`);
