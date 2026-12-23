@@ -17,10 +17,10 @@ test("every planned line is in the script, names a listed source, and every numb
     assert.ok(spokenAt(words, m.quote) !== null, m.quote);
     assert.ok(ids.has(m.source), `${m.quote}: ${m.source}`);
     const d = m.graphic.data;
-    const drawn = [d.title, d.label, d.context, ...(d.steps ?? []), ...(d.parts ?? []).map((p) => p.label?.text), ...(d.items ?? []).map((i) => i.text)].filter(Boolean).join(" ").replace(/(\d),(?=\d{3})/g, "$1");
+    const drawn = [d.title, d.label, d.context, ...(d.items ?? []).map((i) => i.label), ...(d.steps ?? []), ...(d.parts ?? []).map((p) => p.label?.text), ...(d.items ?? []).flatMap((i) => [i.text, i.year, i.label])].filter(Boolean).join(" ").replace(/(\d),(?=\d{3})/g, "$1");
     // the frame holds four words of a title, a step or a label: more is cut off mid-sentence
-    for (const s of [d.title, d.label, d.context, ...(d.steps ?? []), ...(d.parts ?? []).map((p) => p.label?.text)].filter(Boolean)) assert.ok(s.split(/\s+/).length <= 4, s);
-    for (const n of drawn.match(/\d+/g) ?? []) assert.ok(new RegExp(`\\b${n}\\b`).test(known), `${m.quote}: ${n}`);
+    for (const s of [d.title, d.label, d.context, ...(d.items ?? []).map((i) => i.label), ...(d.steps ?? []), ...(d.parts ?? []).map((p) => p.label?.text)].filter(Boolean)) assert.ok(s.split(/\s+/).length <= 4, s);
+    for (const n of drawn.match(/\d+/g) ?? []) assert.ok(new RegExp(`\\b${n}\\b`).test(known), `${m.quote}: ${n}`) ;
   }
 });
 

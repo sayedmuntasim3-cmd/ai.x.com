@@ -33,7 +33,8 @@ export function applyVisualPlan(video, plan, o = {}) {
   /** @type {Record<string, number[]>} */
   const shown = {};
   for (const v of out) if (v.graphic?.template) (shown[v.graphic.template] ??= []).push(v.start);
-  const moments = (plan?.moments ?? []).map((/** @type {any} */ m) => ({ ...m, at: spokenAt(words, m.quote) })).sort((/** @type {any} */ a, /** @type {any} */ b) => (a.at ?? 0) - (b.at ?? 0));
+  // The file's order is the author's priority: when the law has room for three of a kind, the first listed get it.
+  const moments = (plan?.moments ?? []).map((/** @type {any} */ m) => ({ ...m, at: spokenAt(words, m.quote) }));
   for (const m of moments) {
     const skip = (/** @type {string} */ why) => left.push({ quote: m.quote, why });
     if (m.at === null) { skip("not said"); continue; }
@@ -57,7 +58,7 @@ export function applyVisualPlan(video, plan, o = {}) {
     if (before?.type === "card" || after?.type === "card") { skip("next to a card"); continue; }
     const frame = (/** @type {number} */ t) => Math.round(t * fps);
     const piece = (/** @type {any} */ v, /** @type {number} */ a, /** @type {number} */ b) => ({ ...v, start: a, end: b, frames: frame(b) - frame(a), ...(v.type === "clip" && !v.still ? { sourceIn: (Number(v.sourceIn) || 0) + (a - v.start) * (Number(v.speed) || 1) } : {}), punchIns: [], shakes: [] });
-    const id = `${out[first].id}-V`;
+    const id = `${out[first].id}-V${placed.length}`;
     const text = String(m.graphic.data?.title ?? m.graphic.data?.label ?? "");
     const card = { id, scene: out[first].scene, type: "card", shotType: template === "mechanism" ? "diagram" : template === "geomap" ? "map" : "chart",
       start: from, end: to, frames: frame(to) - frame(from), url: null, sourcePageUrl: null, licence: null, motion: "none", title: "", chip: "", text,
@@ -68,5 +69,5 @@ export function applyVisualPlan(video, plan, o = {}) {
     (shown[template] ??= []).push(from);
     placed.push({ quote: m.quote, at: from, id });
   }
-  return { video: out, placed, left };
+  return { video: out, placed: placed.sort((a, b) => a.at - b.at), left };
 }

@@ -1713,6 +1713,1341 @@
      "flows": []
     }
    }
+  },
+  {
+   "quote": "a 67-foot concrete wall fell into the Mississippi",
+   "source": "S1",
+   "seconds": 6,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "The wall goes",
+     "steps": [
+      "The dam",
+      "A 67-foot wall",
+      "It falls in"
+     ],
+     "parts": [
+      {
+       "kind": "rect",
+       "x": 96,
+       "y": 22,
+       "width": 10,
+       "height": 46,
+       "tone": "steel",
+       "step": 0,
+       "fill": 0.6,
+       "label": {
+        "text": "Low Sill",
+        "x": 110,
+        "y": 46,
+        "anchor": "start"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M96,66 L40,74",
+       "tone": "paper",
+       "step": 1,
+       "w": 3,
+       "failAt": 2,
+       "to": {
+        "d": "M92,74 L44,58",
+        "step": 2
+       },
+       "label": {
+        "text": "67-foot wall",
+        "x": 40,
+        "y": 66,
+        "anchor": "start"
+       }
+      },
+      {
+       "kind": "arrow",
+       "x1": 16,
+       "y1": 40,
+       "x2": 86,
+       "y2": 40,
+       "tone": "cyan",
+       "step": 0,
+       "w": 1.0,
+       "label": {
+        "text": "Mississippi",
+        "x": 16,
+        "y": 34,
+        "anchor": "start"
+       }
+      }
+     ],
+     "flows": []
+    }
+   }
+  },
+  {
+   "quote": "The hole grew to the size of a football field",
+   "source": "S3",
+   "seconds": 6,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "Under the gates",
+     "steps": [
+      "11 gates",
+      "The hole grows",
+      "Under 7 gates"
+     ],
+     "parts": [
+      {
+       "kind": "rect",
+       "x": 12,
+       "y": 22,
+       "width": 135,
+       "height": 6,
+       "tone": "steel",
+       "step": 0,
+       "fill": 0.6,
+       "label": {
+        "text": "Low Sill",
+        "x": 80,
+        "y": 17,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "rect",
+       "x": 14,
+       "y": 30,
+       "width": 9,
+       "height": 22,
+       "tone": "steel",
+       "step": 0,
+       "fill": 0.4
+      },
+      {
+       "kind": "rect",
+       "x": 26,
+       "y": 30,
+       "width": 9,
+       "height": 22,
+       "tone": "steel",
+       "step": 0,
+       "fill": 0.4
+      },
+      {
+       "kind": "rect",
+       "x": 38,
+       "y": 30,
+       "width": 9,
+       "height": 22,
+       "tone": "steel",
+       "step": 0,
+       "fill": 0.4
+      },
+      {
+       "kind": "rect",
+       "x": 50,
+       "y": 30,
+       "width": 9,
+       "height": 22,
+       "tone": "steel",
+       "step": 0,
+       "fill": 0.4
+      },
+      {
+       "kind": "rect",
+       "x": 62,
+       "y": 30,
+       "width": 9,
+       "height": 22,
+       "tone": "steel",
+       "step": 0,
+       "fill": 0.4
+      },
+      {
+       "kind": "rect",
+       "x": 74,
+       "y": 30,
+       "width": 9,
+       "height": 22,
+       "tone": "steel",
+       "step": 0,
+       "fill": 0.4
+      },
+      {
+       "kind": "rect",
+       "x": 86,
+       "y": 30,
+       "width": 9,
+       "height": 22,
+       "tone": "steel",
+       "step": 0,
+       "fill": 0.4
+      },
+      {
+       "kind": "rect",
+       "x": 98,
+       "y": 30,
+       "width": 9,
+       "height": 22,
+       "tone": "steel",
+       "step": 0,
+       "fill": 0.4
+      },
+      {
+       "kind": "rect",
+       "x": 110,
+       "y": 30,
+       "width": 9,
+       "height": 22,
+       "tone": "steel",
+       "step": 0,
+       "fill": 0.4
+      },
+      {
+       "kind": "rect",
+       "x": 122,
+       "y": 30,
+       "width": 9,
+       "height": 22,
+       "tone": "steel",
+       "step": 0,
+       "fill": 0.4
+      },
+      {
+       "kind": "rect",
+       "x": 134,
+       "y": 30,
+       "width": 9,
+       "height": 22,
+       "tone": "steel",
+       "step": 0,
+       "fill": 0.4
+      },
+      {
+       "kind": "path",
+       "d": "M26,56 Q70,58 110,56 Z",
+       "tone": "red",
+       "step": 1,
+       "w": 1,
+       "to": {
+        "d": "M14,56 Q52,96 96,56 Z",
+        "step": 2
+       },
+       "fill": 0.35
+      },
+      {
+       "kind": "rect",
+       "x": 14,
+       "y": 53,
+       "width": 80,
+       "height": 3,
+       "tone": "red",
+       "step": 2,
+       "fill": 0.6,
+       "label": {
+        "text": "Under 7 gates",
+        "x": 54,
+        "y": 82,
+        "anchor": "middle"
+       }
+      }
+     ],
+     "flows": []
+    }
+   }
+  },
+  {
+   "quote": "It would go slack. The sea would come up it",
+   "source": "S2",
+   "seconds": 6,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "If the river left",
+     "steps": [
+      "Today: fresh water",
+      "The flow goes slack",
+      "The sea comes up"
+     ],
+     "parts": [
+      {
+       "kind": "rect",
+       "x": 8,
+       "y": 30,
+       "width": 144,
+       "height": 34,
+       "tone": "cyan",
+       "step": 0,
+       "fill": 0.2,
+       "label": {
+        "text": "Old channel",
+        "x": 12,
+        "y": 24,
+        "anchor": "start"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M152,64 L152,36 L140,64 Z",
+       "tone": "orange",
+       "step": 1,
+       "w": 1,
+       "to": {
+        "d": "M152,64 L152,36 L40,64 Z",
+        "step": 2
+       },
+       "fill": 0.5,
+       "label": {
+        "text": "Sea water",
+        "x": 150,
+        "y": 76,
+        "anchor": "end"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M8,64 L152,64",
+       "tone": "steel",
+       "step": 0,
+       "w": 1
+      },
+      {
+       "kind": "rect",
+       "x": 52,
+       "y": 18,
+       "width": 6,
+       "height": 12,
+       "tone": "paper",
+       "step": 0,
+       "fill": 0.6,
+       "label": {
+        "text": "New Orleans",
+        "x": 62,
+        "y": 22,
+        "anchor": "start"
+       }
+      }
+     ],
+     "flows": []
+    }
+   }
+  },
+  {
+   "quote": "For miles below its head, the river was choked with logs",
+   "source": "S4",
+   "seconds": 6,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "The log raft",
+     "steps": [
+      "The Atchafalaya",
+      "Logs jam it",
+      "Little water passes"
+     ],
+     "parts": [
+      {
+       "kind": "path",
+       "d": "M8,30 L152,30",
+       "tone": "steel",
+       "step": 0,
+       "w": 1
+      },
+      {
+       "kind": "path",
+       "d": "M8,62 L152,62",
+       "tone": "steel",
+       "step": 0,
+       "w": 1
+      },
+      {
+       "kind": "path",
+       "d": "M10,46 L150,46",
+       "tone": "cyan",
+       "step": 0,
+       "w": 0.8
+      },
+      {
+       "kind": "rect",
+       "x": 52,
+       "y": 33,
+       "width": 12,
+       "height": 4,
+       "tone": "orange",
+       "step": 1,
+       "fill": 0.7
+      },
+      {
+       "kind": "rect",
+       "x": 65,
+       "y": 33,
+       "width": 12,
+       "height": 4,
+       "tone": "orange",
+       "step": 1,
+       "fill": 0.7
+      },
+      {
+       "kind": "rect",
+       "x": 78,
+       "y": 33,
+       "width": 12,
+       "height": 4,
+       "tone": "orange",
+       "step": 1,
+       "fill": 0.7
+      },
+      {
+       "kind": "rect",
+       "x": 91,
+       "y": 33,
+       "width": 12,
+       "height": 4,
+       "tone": "orange",
+       "step": 1,
+       "fill": 0.7
+      },
+      {
+       "kind": "rect",
+       "x": 104,
+       "y": 33,
+       "width": 12,
+       "height": 4,
+       "tone": "orange",
+       "step": 1,
+       "fill": 0.7
+      },
+      {
+       "kind": "rect",
+       "x": 52,
+       "y": 42,
+       "width": 12,
+       "height": 4,
+       "tone": "orange",
+       "step": 1,
+       "fill": 0.7
+      },
+      {
+       "kind": "rect",
+       "x": 65,
+       "y": 42,
+       "width": 12,
+       "height": 4,
+       "tone": "orange",
+       "step": 1,
+       "fill": 0.7
+      },
+      {
+       "kind": "rect",
+       "x": 78,
+       "y": 42,
+       "width": 12,
+       "height": 4,
+       "tone": "orange",
+       "step": 1,
+       "fill": 0.7
+      },
+      {
+       "kind": "rect",
+       "x": 91,
+       "y": 42,
+       "width": 12,
+       "height": 4,
+       "tone": "orange",
+       "step": 1,
+       "fill": 0.7
+      },
+      {
+       "kind": "rect",
+       "x": 104,
+       "y": 42,
+       "width": 12,
+       "height": 4,
+       "tone": "orange",
+       "step": 1,
+       "fill": 0.7
+      },
+      {
+       "kind": "rect",
+       "x": 52,
+       "y": 51,
+       "width": 12,
+       "height": 4,
+       "tone": "orange",
+       "step": 1,
+       "fill": 0.7
+      },
+      {
+       "kind": "rect",
+       "x": 65,
+       "y": 51,
+       "width": 12,
+       "height": 4,
+       "tone": "orange",
+       "step": 1,
+       "fill": 0.7
+      },
+      {
+       "kind": "rect",
+       "x": 78,
+       "y": 51,
+       "width": 12,
+       "height": 4,
+       "tone": "orange",
+       "step": 1,
+       "fill": 0.7
+      },
+      {
+       "kind": "rect",
+       "x": 91,
+       "y": 51,
+       "width": 12,
+       "height": 4,
+       "tone": "orange",
+       "step": 1,
+       "fill": 0.7
+      },
+      {
+       "kind": "arrow",
+       "x1": 14,
+       "y1": 46,
+       "x2": 46,
+       "y2": 46,
+       "tone": "cyan",
+       "step": 2,
+       "w": 1.0,
+       "label": {
+        "text": "Atchafalaya",
+        "x": 12,
+        "y": 24,
+        "anchor": "start"
+       }
+      }
+     ],
+     "flows": []
+    }
+   }
+  },
+  {
+   "quote": "He and his team used old maps, aerial photographs",
+   "source": "S4",
+   "seconds": 6,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "Old river paths",
+     "steps": [
+      "Today's channel",
+      "Older paths found",
+      "Each age drawn"
+     ],
+     "parts": [
+      {
+       "kind": "path",
+       "d": "M20,12 C60,30 40,50 70,78",
+       "tone": "cyan",
+       "step": 0,
+       "w": 3,
+       "label": {
+        "text": "Today",
+        "x": 18,
+        "y": 24,
+        "anchor": "end"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M20,12 C90,24 80,60 112,78",
+       "tone": "orange",
+       "step": 1,
+       "w": 2,
+       "label": {
+        "text": "Older",
+        "x": 100,
+        "y": 50,
+        "anchor": "start"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M20,12 C130,14 100,46 148,70",
+       "tone": "paper",
+       "step": 2,
+       "w": 1.6,
+       "label": {
+        "text": "Older still",
+        "x": 116,
+        "y": 28,
+        "anchor": "start"
+       }
+      }
+     ],
+     "flows": []
+    }
+   }
+  },
+  {
+   "quote": "As long as the dirt stayed, the table was solid",
+   "source": "S2",
+   "seconds": 6,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "Dirt between legs",
+     "steps": [
+      "Legs in dirt",
+      "Water takes dirt",
+      "Bare legs"
+     ],
+     "parts": [
+      {
+       "kind": "rect",
+       "x": 44,
+       "y": 20,
+       "width": 72,
+       "height": 14,
+       "tone": "steel",
+       "step": 0,
+       "fill": 0.6,
+       "label": {
+        "text": "Low Sill",
+        "x": 80,
+        "y": 16,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "line",
+       "x1": 52,
+       "y1": 34,
+       "x2": 52,
+       "y2": 72,
+       "tone": "paper",
+       "step": 0,
+       "w": 1.0
+      },
+      {
+       "kind": "line",
+       "x1": 63,
+       "y1": 34,
+       "x2": 63,
+       "y2": 72,
+       "tone": "paper",
+       "step": 0,
+       "w": 1.0
+      },
+      {
+       "kind": "line",
+       "x1": 74,
+       "y1": 34,
+       "x2": 74,
+       "y2": 72,
+       "tone": "paper",
+       "step": 0,
+       "w": 1.0
+      },
+      {
+       "kind": "line",
+       "x1": 85,
+       "y1": 34,
+       "x2": 85,
+       "y2": 72,
+       "tone": "paper",
+       "step": 0,
+       "w": 1.0
+      },
+      {
+       "kind": "line",
+       "x1": 96,
+       "y1": 34,
+       "x2": 96,
+       "y2": 72,
+       "tone": "paper",
+       "step": 0,
+       "w": 1.0
+      },
+      {
+       "kind": "line",
+       "x1": 107,
+       "y1": 34,
+       "x2": 107,
+       "y2": 72,
+       "tone": "paper",
+       "step": 0,
+       "w": 1.0
+      },
+      {
+       "kind": "path",
+       "d": "M40,36 L120,36 L120,72 L40,72 Z",
+       "tone": "orange",
+       "step": 0,
+       "w": 0.6,
+       "to": {
+        "d": "M40,66 L120,44 L120,72 L40,72 Z",
+        "step": 1
+       },
+       "fill": 0.3,
+       "label": {
+        "text": "Sand and clay",
+        "x": 124,
+        "y": 62,
+        "anchor": "start"
+       }
+      },
+      {
+       "kind": "arrow",
+       "x1": 12,
+       "y1": 44,
+       "x2": 44,
+       "y2": 44,
+       "tone": "cyan",
+       "step": 1,
+       "w": 1.0,
+       "label": {
+        "text": "River",
+        "x": 10,
+        "y": 40,
+        "anchor": "start"
+       }
+      }
+     ],
+     "flows": []
+    }
+   }
+  },
+  {
+   "quote": "All that height wanted to become speed",
+   "source": "S1",
+   "seconds": 6,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "Falling water",
+     "steps": [
+      "High side",
+      "Gates open",
+      "It digs below"
+     ],
+     "parts": [
+      {
+       "kind": "rect",
+       "x": 8,
+       "y": 24,
+       "width": 62,
+       "height": 42,
+       "tone": "cyan",
+       "step": 0,
+       "fill": 0.28,
+       "label": {
+        "text": "High water",
+        "x": 10,
+        "y": 20,
+        "anchor": "start"
+       }
+      },
+      {
+       "kind": "rect",
+       "x": 70,
+       "y": 20,
+       "width": 12,
+       "height": 46,
+       "tone": "steel",
+       "step": 0,
+       "fill": 0.6,
+       "label": {
+        "text": "Gates",
+        "x": 86,
+        "y": 24,
+        "anchor": "start"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M82,56 C96,58 100,66 104,70",
+       "tone": "cyan",
+       "step": 1,
+       "w": 4
+      },
+      {
+       "kind": "rect",
+       "x": 82,
+       "y": 66,
+       "width": 70,
+       "height": 8,
+       "tone": "cyan",
+       "step": 1,
+       "fill": 0.3,
+       "label": {
+        "text": "Low water",
+        "x": 150,
+        "y": 60,
+        "anchor": "end"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M92,74 Q112,76 132,74 Z",
+       "tone": "red",
+       "step": 2,
+       "w": 1,
+       "to": {
+        "d": "M92,74 Q112,94 132,74 Z",
+        "step": 2
+       },
+       "fill": 0.4
+      },
+      {
+       "kind": "path",
+       "d": "M8,74 L92,74",
+       "tone": "steel",
+       "step": 0,
+       "w": 0.8
+      }
+     ],
+     "flows": []
+    }
+   }
+  },
+  {
+   "quote": "Around half a million cubic feet every second",
+   "source": "S3",
+   "seconds": 6,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "Through the gates",
+     "steps": [
+      "The Low Sill",
+      "Half a million",
+      "Cubic feet, second"
+     ],
+     "parts": [
+      {
+       "kind": "rect",
+       "x": 68,
+       "y": 18,
+       "width": 14,
+       "height": 58,
+       "tone": "steel",
+       "step": 0,
+       "fill": 0.5,
+       "label": {
+        "text": "Gates",
+        "x": 75,
+        "y": 14,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M8,34 L150,34",
+       "tone": "cyan",
+       "step": 1,
+       "w": 3
+      },
+      {
+       "kind": "path",
+       "d": "M8,48 L150,48",
+       "tone": "cyan",
+       "step": 1,
+       "w": 3
+      },
+      {
+       "kind": "path",
+       "d": "M8,62 L150,62",
+       "tone": "cyan",
+       "step": 2,
+       "w": 3
+      },
+      {
+       "kind": "rect",
+       "x": 100,
+       "y": 20,
+       "width": 1,
+       "height": 1,
+       "tone": "paper",
+       "step": 0,
+       "fill": 0,
+       "label": {
+        "text": "Every second",
+        "x": 108,
+        "y": 22,
+        "anchor": "start"
+       }
+      }
+     ],
+     "flows": [
+      {
+       "d": "M8,34 L150,34",
+       "step": 1,
+       "tone": "cyan",
+       "speed": 0.7,
+       "w": 2
+      },
+      {
+       "d": "M8,48 L150,48",
+       "step": 1,
+       "tone": "cyan",
+       "speed": 0.7,
+       "w": 2
+      },
+      {
+       "d": "M8,62 L150,62",
+       "step": 2,
+       "tone": "cyan",
+       "speed": 0.7,
+       "w": 2
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "So there were two choices, and both were bad",
+   "source": "S3",
+   "seconds": 6,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "Two bad choices",
+     "steps": [
+      "The dam shakes",
+      "Open: it washes",
+      "Shut: levees strain"
+     ],
+     "parts": [
+      {
+       "kind": "rect",
+       "x": 72,
+       "y": 30,
+       "width": 16,
+       "height": 24,
+       "tone": "steel",
+       "step": 0,
+       "fill": 0.6,
+       "label": {
+        "text": "Low Sill",
+        "x": 80,
+        "y": 26,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "arrow",
+       "x1": 68,
+       "y1": 42,
+       "x2": 26,
+       "y2": 42,
+       "tone": "orange",
+       "step": 1,
+       "w": 1.0,
+       "label": {
+        "text": "Keep open",
+        "x": 14,
+        "y": 66,
+        "anchor": "start"
+       }
+      },
+      {
+       "kind": "arrow",
+       "x1": 92,
+       "y1": 42,
+       "x2": 134,
+       "y2": 42,
+       "tone": "red",
+       "step": 2,
+       "w": 1.0,
+       "label": {
+        "text": "Close it",
+        "x": 124,
+        "y": 66,
+        "anchor": "start"
+       }
+      }
+     ],
+     "flows": []
+    }
+   }
+  },
+  {
+   "quote": "Behind the spillway, the Mississippi dropped about 4 feet",
+   "source": "S5",
+   "seconds": 6,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "Morganza's effect",
+     "steps": [
+      "The flood level",
+      "Morganza opens",
+      "About 4 feet"
+     ],
+     "parts": [
+      {
+       "kind": "path",
+       "d": "M8,30 L152,30",
+       "tone": "cyan",
+       "step": 0,
+       "w": 1.6,
+       "to": {
+        "d": "M8,48 L152,48",
+        "step": 2
+       },
+       "label": {
+        "text": "Flood level",
+        "x": 10,
+        "y": 24,
+        "anchor": "start"
+       }
+      },
+      {
+       "kind": "rect",
+       "x": 8,
+       "y": 62,
+       "width": 144,
+       "height": 10,
+       "tone": "orange",
+       "step": 0,
+       "fill": 0.4,
+       "label": {
+        "text": "River bed",
+        "x": 10,
+        "y": 58,
+        "anchor": "start"
+       }
+      },
+      {
+       "kind": "arrow",
+       "x1": 120,
+       "y1": 30,
+       "x2": 120,
+       "y2": 48,
+       "tone": "orange",
+       "step": 2,
+       "w": 1.0,
+       "label": {
+        "text": "About 4 feet",
+        "x": 126,
+        "y": 40,
+        "anchor": "start"
+       }
+      }
+     ],
+     "flows": []
+    }
+   }
+  },
+  {
+   "quote": "That is roughly two tennis courts, end to end",
+   "source": "S3",
+   "seconds": 6,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "Ground left",
+     "steps": [
+      "About 150 feet",
+      "Two tennis courts",
+      "End to end"
+     ],
+     "parts": [
+      {
+       "kind": "rect",
+       "x": 14,
+       "y": 34,
+       "width": 132,
+       "height": 8,
+       "tone": "orange",
+       "step": 0,
+       "fill": 0.6,
+       "label": {
+        "text": "About 150 feet",
+        "x": 80,
+        "y": 28,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "rect",
+       "x": 14,
+       "y": 52,
+       "width": 66,
+       "height": 20,
+       "tone": "cyan",
+       "step": 1,
+       "fill": 0.2,
+       "label": {
+        "text": "Court",
+        "x": 47,
+        "y": 64,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "rect",
+       "x": 80,
+       "y": 52,
+       "width": 66,
+       "height": 20,
+       "tone": "cyan",
+       "step": 2,
+       "fill": 0.2,
+       "label": {
+        "text": "Court",
+        "x": 113,
+        "y": 64,
+        "anchor": "middle"
+       }
+      }
+     ],
+     "flows": []
+    }
+   }
+  },
+  {
+   "quote": "The banks on either side are sand",
+   "source": "S2",
+   "seconds": 6,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "Like a zipper",
+     "steps": [
+      "The structure fails",
+      "Sand banks open",
+      "The gap widens"
+     ],
+     "parts": [
+      {
+       "kind": "rect",
+       "x": 8,
+       "y": 20,
+       "width": 56,
+       "height": 56,
+       "tone": "orange",
+       "step": 0,
+       "fill": 0.35,
+       "label": {
+        "text": "Sand",
+        "x": 20,
+        "y": 50,
+        "anchor": "start"
+       }
+      },
+      {
+       "kind": "rect",
+       "x": 96,
+       "y": 20,
+       "width": 56,
+       "height": 56,
+       "tone": "orange",
+       "step": 0,
+       "fill": 0.35,
+       "label": {
+        "text": "Sand",
+        "x": 132,
+        "y": 50,
+        "anchor": "start"
+       }
+      },
+      {
+       "kind": "rect",
+       "x": 64,
+       "y": 44,
+       "width": 32,
+       "height": 8,
+       "tone": "steel",
+       "step": 0,
+       "fill": 0.7,
+       "failAt": 1,
+       "label": {
+        "text": "Structure",
+        "x": 80,
+        "y": 40,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M64,20 L96,20 L96,76 L64,76 Z",
+       "tone": "cyan",
+       "step": 1,
+       "w": 0.8,
+       "to": {
+        "d": "M44,20 L116,20 L116,76 L44,76 Z",
+        "step": 2
+       },
+       "fill": 0.3
+      }
+     ],
+     "flows": []
+    }
+   }
+  },
+  {
+   "quote": "at least 12,000 people would be thrown out of work",
+   "source": "S2",
+   "seconds": 6,
+   "graphic": {
+    "template": "datachart",
+    "data": {
+     "title": "Jobs lost, estimated",
+     "items": [
+      {
+       "label": "Low",
+       "value": 12000,
+       "text": "12,000"
+      },
+      {
+       "label": "High",
+       "value": 88000,
+       "text": "88,000"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "In 1831, a man cut a short canal to save",
+   "source": "S4",
+   "seconds": 6,
+   "graphic": {
+    "template": "timeline",
+    "data": {
+     "items": [
+      {
+       "year": "1831",
+       "label": "Canal cut"
+      },
+      {
+       "year": "1839",
+       "label": "Logs burned"
+      }
+     ],
+     "active": 1
+    }
+   }
+  },
+  {
+   "quote": "In 1961, after only three months of work, a hole",
+   "source": "S2",
+   "seconds": 6,
+   "graphic": {
+    "template": "timeline",
+    "data": {
+     "items": [
+      {
+       "year": "1961",
+       "label": "Hole found"
+      },
+      {
+       "year": "1964",
+       "label": "Deeper again"
+      }
+     ],
+     "active": 1
+    }
+   }
+  },
+  {
+   "quote": "Left alone, the Mississippi could be gone",
+   "source": "S4",
+   "seconds": 6,
+   "graphic": {
+    "template": "timeline",
+    "data": {
+     "items": [
+      {
+       "year": "1953",
+       "label": "Corps warns"
+      },
+      {
+       "year": "1990",
+       "label": "River could leave"
+      }
+     ],
+     "active": 1
+    }
+   }
+  },
+  {
+   "quote": "The Ohio. The Missouri. The Arkansas",
+   "source": "S3",
+   "seconds": 6,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "The water gathers",
+     "steps": [
+      "Rivers rise",
+      "All move south",
+      "Toward one place"
+     ],
+     "parts": [
+      {
+       "kind": "path",
+       "d": "M96,10 C90,30 84,46 80,78",
+       "tone": "cyan",
+       "step": 0,
+       "w": 4,
+       "label": {
+        "text": "Mississippi",
+        "x": 100,
+        "y": 74,
+        "anchor": "start"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M150,18 C120,24 100,30 90,32",
+       "tone": "cyan",
+       "step": 1,
+       "w": 2,
+       "label": {
+        "text": "Ohio",
+        "x": 148,
+        "y": 14,
+        "anchor": "end"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M14,18 C50,22 70,28 92,24",
+       "tone": "cyan",
+       "step": 1,
+       "w": 2,
+       "label": {
+        "text": "Missouri",
+        "x": 14,
+        "y": 14,
+        "anchor": "start"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M14,56 C44,52 64,54 83,56",
+       "tone": "cyan",
+       "step": 1,
+       "w": 2,
+       "label": {
+        "text": "Arkansas",
+        "x": 14,
+        "y": 50,
+        "anchor": "start"
+       }
+      }
+     ],
+     "flows": [
+      {
+       "d": "M96,10 C90,30 84,46 80,78",
+       "step": 2,
+       "tone": "orange",
+       "speed": 0.5,
+       "w": 1.0
+      }
+     ]
+    }
+   }
   }
  ]
 }
