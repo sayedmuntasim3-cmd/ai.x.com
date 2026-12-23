@@ -1,0 +1,11 @@
+# CPU build of torch: pip install -r requirements.txt --extra-index-url https://download.pytorch.org/whl/cpu
+faster-whisper==1.2.1
+huggingface_hub==0.36.2
+librosa==1.1.0
+onnxruntime==1.32.0
+pyloudnorm==0.2.0
+qwen-tts==0.1.1
+soundfile==0.14.0
+torch==2.16.0
+torchaudio==2.11.1
+whisper_normalizer==1.1.1
