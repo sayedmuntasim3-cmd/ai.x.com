@@ -347,7 +347,7 @@ export function toPick(c) {
     ...(/** @type {any} */ (c).archiveSource ? { archiveSource: /** @type {any} */ (c).archiveSource } : {}),
     // A part of a longer archive film (filmParts): the shot starts where that part's frame was cut.
     ...(/** @type {any} */ (c).window ? { window: /** @type {any} */ (c).window } : {}),
-    licence: { licenseId: c.rights.licenseId, name: c.rights.reason, licenseUrl: c.licenseUrl, attributionRequired: c.attributionRequired, creator: c.creator, sourcePageUrl: c.sourcePageUrl },
+    licence: { licenseId: c.rights.licenseId, name: c.rights.reason, ...(/** @type {any} */ (c).license ? { label: String(/** @type {any} */ (c).license).slice(0, 60) } : {}), licenseUrl: c.licenseUrl, attributionRequired: c.attributionRequired, creator: c.creator, sourcePageUrl: c.sourcePageUrl },
   };
 }
 

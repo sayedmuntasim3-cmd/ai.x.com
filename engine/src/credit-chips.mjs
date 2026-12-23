@@ -44,14 +44,14 @@ function hostOf(url) { try { return new URL(String(url ?? "")).hostname.toLowerC
 /** A licence short enough for a corner: "CC BY 4.0", "CC BY-SA" is never here (refused for films). @param {unknown} licence */
 function shortLicence(licence) {
   const t = String(licence ?? "");
-  const m = /\bCC[- ]?BY(?:[- ](\d\.\d))?\b/i.exec(t);
+  const m = /\bCC[- ]?BY(?:[- ](\d\.\d))?\b/i.exec(t) ?? /^(?:attribution licence)()/i.exec(t);
   return m && !/\b(SA|NC|ND)\b/i.test(t) ? `CC BY${m[1] ? ` ${m[1]}` : ""}` : "";
 }
 
 /** A creator name that reads as a person or body, not a username, path or "Unknown". @param {unknown} name */
 function cleanCreator(name) {
   const n = String(name ?? "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
-  if (!n || n.length > 40 || /^(unknown|anonymous|n\/?a|none|author)$/i.test(n) || /[/\\@]|https?:|\.(jpe?g|png)$/i.test(n)) return "";
+  if (!n || n.length > 50 || /^(unknown|anonymous|n\/?a|none|author)$/i.test(n) || /[/\\@]|https?:|\.(jpe?g|png)$/i.test(n)) return "";
   return n;
 }
 
@@ -68,9 +68,33 @@ export function creditText(pick) {
   const licenceText = typeof pick.licence === "string" ? pick.licence : `${pick.licence?.licenseId ?? ""} ${pick.licence?.name ?? ""}`;
   const by = shortLicence(licenceText);
   const creator = cleanCreator(pick.creator ?? pick.licence?.creator);
-  const line = by && creator && creator.toLowerCase() !== body.toLowerCase() ? `Photo: ${creator} / ${body}, ${by}` : by ? `${body}, ${by}` : body;
+  // CC BY asks for the AUTHOR: when the line is too long the archive's name goes, never the photographer's.
+  const named = by && creator && creator.toLowerCase() !== body.toLowerCase() ? [`Photo: ${creator} / ${body}, ${by}`, `Photo: ${creator}, ${by}`, `${creator}, ${by}`] : [];
+  const line = named.find((l) => l.length <= CHIP_MAX) ?? (by ? `${body}, ${by}` : body);
   return line.length <= CHIP_MAX ? line : by ? `${body}, ${by}`.slice(0, CHIP_MAX) : body.slice(0, CHIP_MAX);
 }
+
+/** The licence in words, the numbered name ("CC BY 2.0") before our own reason for allowing it. @param {any} licence a licence record or its text @returns {string | null} */
+export function licenceText(licence) {
+  if (typeof licence === "string") return licence;
+  return (/^CC BY \d/i.test(String(licence?.label ?? "")) ? String(licence.label) : null) ?? licence?.name ?? licence?.licenseId ?? null;
+}
+
+/** The author on record for the credits file, whole ("" when the archive names none). @param {any} p a pick, a bank picture or a spare */
+export function authorName(p) {
+  const n = String(p?.creator ?? p?.licence?.creator ?? "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+  return !n || /^(unknown( author)?|anonymous|n\/?a|none|author)$/i.test(n) ? "" : n.slice(0, 120);
+}
+
+/** One picture's rights as one record: its file, page, title, author and licence always travel together. @param {any} p @returns {{ url: string, sourcePageUrl: string, title: string, creator: string, licence: string | null } | null} */
+export function creditRecord(p) {
+  const url = String(p?.mediaUrl ?? p?.url ?? ""), page = String(p?.sourcePageUrl ?? "");
+  if (!url || !page) return null;
+  return { url, sourcePageUrl: page, title: String(p?.sourceTitle ?? p?.title ?? "").slice(0, 160), creator: authorName(p), licence: licenceText(p?.licence) };
+}
+
+/** The author of the picture a shot shows NOW: a name written for another file is not this picture's author. @param {any} v */
+export function shotAuthor(v) { return v?.author && String(v.author.of) === String(v.url) ? String(v.author.name) : ""; }
 
 /**
  * A shot that takes another picture takes that picture's whole record. Five places swapped only the file, so on 21 Dec
@@ -80,13 +104,16 @@ export function creditText(pick) {
  */
 export function wearRecord(v, p) {
   const page = p?.sourcePageUrl ?? null, url = p?.mediaUrl ?? p?.url ?? null;
-  const licence = p?.licence?.name ?? p?.licence?.licenseId ?? (typeof p?.licence === "string" ? p.licence : null);
+  const licence = licenceText(p?.licence);
   const before = String(v.credit ?? "");
   const credit = String(p?.credit ?? "") || creditText({ sourcePageUrl: page, url, creator: p?.creator, licence: p?.licence, illustration: p?.illustration, ai: p?.ai });
   v.sourcePageUrl = page;
   v.licence = licence;
   v.sourceTitle = String(p?.sourceTitle ?? p?.title ?? "").slice(0, 160);
   if (before && String(v.chip ?? "") === before) v.chip = credit;
+  if (v.creditTop) { if (credit) v.creditTop = credit; else delete v.creditTop; }
+  const name = authorName(p);
+  if (name && url) v.author = { name, of: url }; else delete v.author;
   if (credit) v.credit = credit; else delete v.credit;
   return v;
 }
@@ -126,4 +153,69 @@ export function placeCredits(video) {
   }
   const wanted = new Set(out.filter((v) => v?.type === "clip" && v.credit).map((v) => String(v.sourcePageUrl || v.url || "").replace(/[?#].*$/, "")));
   return { video: out, credited: credited + top, top, waiting: [...wanted].filter((k) => !done.has(k)).length };
+}
+
+/**
+ * The last word on credits. About fifteen steps can change a shot's picture (spares, holds, repairs, the topic bank, the
+ * cold open), and some changed the file only: on 23 Dec the Teton film (run 51247132161) showed Idaho flood photographs
+ * under "rijksmuseum.nl" and named almost no CC BY photographer. So no step is trusted: each shot's page, title, author
+ * and credit are read again from the record of the file it really shows.
+ * `place` true (the one plan): every chip is placed again. False (a repaired plan, where only re-picked shots are drawn
+ * again): only a shot whose credit was wrong changes.
+ * @param {any[]} video @param {{ records?: any[], place?: boolean }} [o] records: creditRecord of every picture the film could use
+ * @returns {{ video: any[], corrected: string[], unnamed: string[] }} unnamed: pages of CC BY pictures whose author no record names
+ */
+export function settleCredits(video, o = {}) {
+  /** @type {Map<string, any>} */
+  const byUrl = new Map();
+  for (const r of o.records ?? []) if (r?.url && (!byUrl.has(r.url) || (r.creator && !byUrl.get(r.url).creator))) byUrl.set(r.url, r);
+  for (const v of video ?? []) for (const s of v?.spares ?? []) { const r = creditRecord(s); if (r && !byUrl.has(r.url)) byUrl.set(r.url, r); }
+  // The same archive page under another file address (Commons itself, or the bank's copy) is the same photograph.
+  /** @type {Map<string, string>} */
+  const authorOf = new Map();
+  for (const r of byUrl.values()) if (r.creator) authorOf.set(String(r.sourcePageUrl), r.creator);
+  /** @type {string[]} */
+  const corrected = [];
+  const unnamed = new Set();
+  const out = (video ?? []).map((v) => {
+    if (v?.type !== "clip" || !v.url) {
+      if (!v?.credit && !v?.creditTop && !v?.author) return v;
+      const { credit, creditTop, author, ...rest } = v;
+      return credit && rest.chip === credit ? { ...rest, chip: "" } : rest;
+    }
+    const n = { ...v };
+    const r = byUrl.get(String(v.url));
+    if (r) { n.sourcePageUrl = r.sourcePageUrl; n.sourceTitle = r.title || n.sourceTitle; n.licence = r.licence ?? n.licence; }
+    const name = r?.creator || shotAuthor(v) || authorOf.get(String(n.sourcePageUrl ?? "")) || "";
+    if (name) n.author = { name, of: v.url }; else delete n.author;
+    const credit = creditText({ sourcePageUrl: n.sourcePageUrl, url: v.url, creator: name, licence: n.licence, illustration: v.illustration, ai: v.ai });
+    if (shortLicence(n.licence) && !name) unnamed.add(String(n.sourcePageUrl ?? v.url));
+    const was = String(v.credit ?? "");
+    if (was !== credit || String(v.sourcePageUrl ?? "") !== String(n.sourcePageUrl ?? "")) corrected.push(String(v.id));
+    if (credit) n.credit = credit; else delete n.credit;
+    // The colouriser adds its own word to the corner ("NASA · COLOURISED"): only the credit in front of it changes.
+    const chip = String(n.chip ?? "");
+    if (was && (chip === was || chip.startsWith(`${was} · `))) n.chip = [o.place ? "" : credit, chip.slice(was.length + 3)].filter(Boolean).join(" · ");
+    if (n.creditTop) { if (o.place || !credit) delete n.creditTop; else n.creditTop = credit; }
+    return n;
+  });
+  if (o.place) return { video: placeCredits(out).video, corrected, unnamed: [...unnamed] };
+  // A repair brought in a CC BY picture: its own shot says whose it is (decided on the shot alone, so a part and the join agree).
+  const fixed = new Set(corrected);
+  for (const v of out) if (v?.credit && fixed.has(String(v.id)) && shortLicence(v.licence) && !v.chapterTitle && !String(v.chip ?? "").startsWith(v.credit)) v.creditTop = v.credit;
+  return { video: out, corrected, unnamed: [...unnamed] };
+}
+
+/** Shots whose words on screen credit another picture than the one shown, or a CC BY picture with no author named. @param {any[]} video */
+export function creditFaults(video) {
+  /** @type {{ id: string, page: string, why: "wrong-credit" | "no-author" }[]} */
+  const out = [];
+  for (const v of video ?? []) {
+    if (v?.type !== "clip" || !v.url) continue;
+    const page = String(v.sourcePageUrl ?? "");
+    const right = creditText({ sourcePageUrl: page, url: v.url, creator: shotAuthor(v), licence: v.licence, illustration: v.illustration, ai: v.ai });
+    if ((v.credit || v.creditTop) && ((v.credit ?? "") !== right || (v.creditTop && v.creditTop !== right))) out.push({ id: String(v.id), page, why: "wrong-credit" });
+    else if (page && shortLicence(v.licence) && !shotAuthor(v)) out.push({ id: String(v.id), page, why: "no-author" });
+  }
+  return out;
 }
