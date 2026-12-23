@@ -14,7 +14,7 @@
  *   chunked: --part 3/8 renders the picture of part 3 of 8; --join p1.mp4,...,p8.mp4 joins them and mixes the sound once
  *   options: --voice <SC0001.mp3 ...> --music <M01.mp3 ...> --sfx <SND-FX-01.mp3 ...> --width 1920 --height 1080 --fps 30 --work .render --font /path/font.ttf
  */
-import { wearRecord } from "../engine/src/credit-chips.mjs";
+import { creditFaults, creditRecord, settleCredits, shotAuthor, wearRecord } from "../engine/src/credit-chips.mjs";
 import { cropStill } from "./crop-still.mjs";
 import { MAP_FLY, mapSvg, routeSvgs } from "./maps.mjs";
 import { SPACE_ZOOM, spaceZoom, stateLevel } from "./space-zoom.mjs";
@@ -1046,6 +1046,17 @@ export async function renderFilm(o) {
     if (heldCards.length) log(`Picture taste: ${heldCards.length} plain text card(s) now hold the nearest picture (${heldCards.slice(0, 6).join(", ")}).`);
   }
   playHeldFootage(t.video); // the holds made just above, and any an auto-fix round made
+  {
+    // Every step that may swap a picture has run: each shot now wears the credit of the picture it really shows.
+    const own = /** @type {any} */ (t).pictureCredits ?? [];
+    const known = [...own, ...[...(o.bank ?? []), ...(o.bankAi ?? [])].map(creditRecord).filter(Boolean)];
+    const s = settleCredits(t.video, { records: known, place: !o.canonical && !o.joinParts });
+    t.video.splice(0, t.video.length, ...s.video);
+    const shown = new Set(t.video.map((v) => String(v.url ?? ""))), had = new Set(own.map((/** @type {any} */ r) => r.url));
+    /** @type {any} */ (t).pictureCredits = [...own, ...known.filter((r) => shown.has(r.url) && !had.has(r.url) && had.add(r.url))];
+    if (s.corrected.length) log(`Credits: ${s.corrected.length} shot(s) carried another picture's credit or no author; now their own (${s.corrected.slice(0, 6).join(", ")}).`);
+    if (s.unnamed.length) log(`Credits: ${s.unnamed.length} CC BY picture(s) name no author on record: ${s.unnamed.slice(0, 4).join(", ")}.`);
+  }
   const font = o.fontFile ?? FONT_CANDIDATES.find((f) => existsSync(f));
   /** @type {string[]} */
   const warnings = [...t.notes];
@@ -2377,7 +2388,8 @@ export async function renderFilm(o) {
   // The caption track ships beside the film, for the YouTube upload: SubRip and WebVTT of the same cues.
   writeFileSync(base + ".srt", toSrt(t.captions));
   writeFileSync(base + ".vtt", toVtt(t.captions));
-  const licences = [...new Map(t.video.filter((v) => v.type === "clip").map((v) => [v.url, { url: v.url, sourcePageUrl: v.sourcePageUrl, licence: v.licence }])).values()];
+  const licences = [...new Map(t.video.filter((v) => v.type === "clip").map((v) => [v.url, { url: v.url, sourcePageUrl: v.sourcePageUrl, licence: v.licence, title: v.sourceTitle ?? "", creator: shotAuthor(v) }])).values()];
+  const creditsWrong = creditFaults(t.video);
   // What the Edit Director's plan put on screen (punch-ins and shakes drawn, glitches into scenes).
   const edit = { punchIns: t.video.reduce((n, v) => n + (v.type === "black" ? 0 : editMotionCount(v, t.fps).punchIns), 0), shakes: t.video.reduce((n, v) => n + (v.type === "black" ? 0 : editMotionCount(v, t.fps).shakes), 0), glitches: t.video.filter((v) => v.transition === "glitch" && !v.fadeIn).length };
   // The film's own shots: id, where it sits, how many frames, and the eyes' relevance. A film that is blocked can
@@ -2394,6 +2406,7 @@ export async function renderFilm(o) {
   const report = { file: basename(o.outFile), durationSeconds: t.durationSeconds, width: t.width, height: t.height, fps: t.fps, stats: { ...t.stats, ...stats, edit }, shots, // One recording (the voice system) voices every scene: it is laid from 0:00 under the whole film.
     score,
     ...(t.animationPlan ? {animationPlan:t.animationPlan} : {}),
+    creditFaults: creditsWrong,
     voicedScenes: o.oneTrack ? t.narration.length : pieces.filter((p) => p.file).length, narratedScenes: t.narration.length, ...(o.oneTrack ? { oneTrack: basename(o.oneTrack.file) } : {}), musicCues: { scripted: new Set((t.music ?? []).map((m) => m.cue)).size, played: new Set(cues.map((m) => m.cue)).size }, soundEffects: { scripted: new Set((t.sfx ?? []).map((e) => e.token)).size, played: new Set(sounds.map((e) => e.token)).size }, mix: { stereo: true, channels, duckDb, curtains: duckPlan.filter((w) => w.gain === 0).length, music: musicFile !== null, effects: sfxFile !== null }, master: mixed, critic, licences, ...(t.timing ? { timing: t.timing } : {}), ...(t.motion ? { motion: t.motion } : {}), warnings };
   // Where the picture flickers or is blurred, by shot: a count alone cannot be fixed (film ccd86532 reported 13 and no place).
   if (picture) {

@@ -8,6 +8,7 @@
  */
 
 import { checkLicense } from "./license-check.mjs";
+import { creditFaults } from "./credit-chips.mjs";
 
 export const CREDITS = Object.freeze({ descriptionBudget: 2200, maxLine: 200 });
 
@@ -25,12 +26,22 @@ export function pictureTitle(url) {
   } catch { return String(url ?? ""); }
 }
 
+/** A picture whose licence asks for its author by name (CC BY). @param {string} licence */
+const asksAuthor = (licence) => /\bCC[- ]?BY\b|^attribution licence/i.test(licence);
+
+/** "CC BY 2.0" and the address of its text, or the licence as it stands. @param {string} licence */
+function licenceLine(licence) {
+  if (!asksAuthor(licence)) return licence;
+  const v = /\bCC[- ]?BY[- ](\d\.\d)\b/i.exec(licence)?.[1];
+  return v ? `CC BY ${v}, https://creativecommons.org/licenses/by/${v}/` : "CC BY";
+}
+
 /**
  * The distinct pictures of a film with the licence each one carries; a picture with no licence is listed apart.
- * @param {{ url?: string, sourcePageUrl?: string | null, licence?: string | null }[]} licences film.report.json `licences`
+ * @param {{ url?: string, sourcePageUrl?: string | null, licence?: string | null, creator?: string | null }[]} licences film.report.json `licences`
  */
 export function pictureSources(licences) {
-  /** @type {Map<string, { title: string, url: string, domain: string, licence: string }>} */
+  /** @type {Map<string, { title: string, url: string, domain: string, licence: string, creator: string }>} */
   const seen = new Map();
   /** @type {string[]} */
   const unlicensed = [];
@@ -38,7 +49,7 @@ export function pictureSources(licences) {
     const page = String(l?.sourcePageUrl ?? "").trim();
     const licence = String(l?.licence ?? "").trim();
     if (!page || !licence) { unlicensed.push(String(l?.url ?? page ?? "?")); continue; }
-    if (!seen.has(page)) seen.set(page, { title: pictureTitle(page), url: page, domain: domainOf(page), licence });
+    if (!seen.has(page)) seen.set(page, { title: pictureTitle(page), url: page, domain: domainOf(page), licence, creator: String(l?.creator ?? "").trim() });
   }
   return { sources: [...seen.values()], unlicensed };
 }
@@ -71,7 +82,8 @@ export function licenceSafety(licences) {
 
 /**
  * The description's credit block: pictures (as many as the budget holds, the rest named by count and by credits.txt), then music.
- * @param {{ sources: { title: string, url: string, domain: string, licence: string }[] }} pictures
+ * CC BY pictures come first, grouped by author, and no author is ever dropped for room: the licence asks for the name.
+ * @param {{ sources: { title: string, url: string, domain: string, licence: string, creator?: string }[] }} pictures
  * @param {string[]} musicLines one line per track used (musicAttribution)
  */
 export function creditsBlock(pictures, musicLines) {
@@ -81,7 +93,20 @@ export function creditsBlock(pictures, musicLines) {
     out.push("Pictures and sources");
     let used = 0;
     let shown = 0;
+    /** @type {Map<string, string[]>} */
+    const authors = new Map();
+    const named = pictures.sources.filter((s) => s.creator && asksAuthor(s.licence));
+    for (const s of named) { const k = `${s.creator}, ${licenceLine(s.licence)}`; authors.set(k, [...(authors.get(k) ?? []), s.title.replace(/ \(\d{6,}\)$/, "").slice(0, 60)]); }
+    const share = Math.floor(CREDITS.descriptionBudget * 0.7 / Math.max(1, authors.size));
+    for (const [who, titles] of authors) {
+      let line = `- Photos by ${who}, via ${named.find((s) => who.startsWith(`${s.creator},`))?.domain}: `;
+      let k = 0;
+      while (k < titles.length && (k === 0 || line.length + titles[k].length + 2 < share)) { line += `${k ? "; " : ""}${titles[k]}`; k += 1; }
+      if (k < titles.length) line += `; and ${titles.length - k} more`;
+      out.push(line); used += line.length + 1; shown += titles.length;
+    }
     for (const s of pictures.sources) {
+      if (named.includes(s)) continue;
       const line = `- ${s.title.slice(0, 80)} (${s.licence}, ${s.domain}) ${s.url}`.slice(0, CREDITS.maxLine);
       if (used + line.length > CREDITS.descriptionBudget) break;
       out.push(line); used += line.length + 1; shown++;
@@ -115,7 +140,11 @@ export function finishCredits(o) {
   const ai = aiPictures(o.timeline?.video ?? []);
   const cues = (o.report?.musicCues?.played ?? 0);
   const lic = licenceSafety(o.report?.licences ?? []);
+  const faults = creditFaults(o.timeline?.video ?? []);
+  const wrong = faults.filter((f) => f.why === "wrong-credit"), nameless = new Set(faults.filter((f) => f.why === "no-author").map((f) => f.page));
   const checks = [
+    { code: "credits-match", ok: wrong.length === 0, detail: wrong.length ? `${wrong.length} shot(s) credit another picture than the one shown: ${wrong.slice(0, 5).map((f) => f.id).join(", ")}` : "every credit on screen belongs to its picture" },
+    { code: "authors-named", ok: nameless.size === 0, detail: nameless.size ? `${nameless.size} CC BY picture(s) with no author on record, replace before upload: ${[...nameless].slice(0, 3).join("; ")}` : "every CC BY picture names its author" },
     { code: "pictures-licensed", ok: pictures.unlicensed.length === 0, detail: pictures.unlicensed.length ? `${pictures.unlicensed.length} picture(s) with no licence or source page` : `${pictures.sources.length} pictures, each with source page and licence` },
     { code: "licences-safe", ok: lic.ok, detail: lic.ok ? `${lic.safe} of ${lic.total} pictures under a safe licence (${lic.needsCredit} need a credit, all credited)` : `${lic.unsafe.length} source(s) with an unknown or unsafe licence: ${lic.unsafe.slice(0, 3).map((u) => `${u.licence} ${u.page}`).join("; ")}` },
     { code: "music-credited", ok: cues === 0 || musicLines.length > 0, detail: cues === 0 ? "no music played" : musicLines.length ? `${musicLines.length} track credit(s) for ${cues} cue(s) played` : `${cues} music cue(s) played but no track credit is on record` },
@@ -125,7 +154,7 @@ export function finishCredits(o) {
     pictures, musicLines, aiIllustrations: ai, checks, licence: lic,
     safety: lic.unsafe.map((u) => ({ severity: "warn", code: "licence-unsafe", detail: `${u.licence}: ${u.page}` })),
     block: creditsBlock(pictures, musicLines),
-    creditsText: ["Pictures", ...pictures.sources.map((s) => `${s.title} | ${s.licence} | ${s.url}`), ...(pictures.unlicensed.length ? ["", "NO LICENCE ON RECORD:", ...pictures.unlicensed] : []), ...(lic.unsafe.length ? ["", "UNSAFE OR UNKNOWN LICENCE (replace before upload):", ...lic.unsafe.map((u) => `${u.licence} | ${u.page}`)] : []), "", "Music", ...(musicLines.length ? musicLines : ["none on record"]), ""].join("\n"),
+    creditsText: ["Pictures", ...pictures.sources.map((s) => `${s.title}${s.creator ? `, by ${s.creator}` : asksAuthor(s.licence) ? ", AUTHOR NOT ON RECORD" : ""} | ${licenceLine(s.licence)} | ${s.url}`), ...(pictures.unlicensed.length ? ["", "NO LICENCE ON RECORD:", ...pictures.unlicensed] : []), ...(lic.unsafe.length ? ["", "UNSAFE OR UNKNOWN LICENCE (replace before upload):", ...lic.unsafe.map((u) => `${u.licence} | ${u.page}`)] : []), "", "Music", ...(musicLines.length ? musicLines : ["none on record"]), ""].join("\n"),
     aiNote: ai ? `${ai} AI illustration shot(s): set "Altered or synthetic content" to Yes in YouTube Studio` : "",
   };
 }
