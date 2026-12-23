@@ -15,6 +15,20 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
 Run 51203522196 chose 67 of 319 shots before fallback. Score the shared pool on each receiving line, enforce the existing 0.25 floor before selection, protect scarce matches and keep refusal, identity and news limits through fallback. The ranker suite covers these cases. Replay of the metadata guard on run 51131939625 flagged 44 entries (129.7 s), including SC0089-3, and left five cave or metro entries for the line checks. Full film, card count, contact sheet and preview still pending.
 
+
+## 2026-12-23: held footage plays on (milestone 4, finish defects)
+
+- Root cause of the archive film's dedication page coming back, and of 2 of the 3 "text slate" failures on real clips: a card that holds
+  the film clip beside it was drawn as a still, from the file's FIRST frame. 14 shots (61 s) of Teton run 51131939625.
+- `engine/src/held-footage.mjs`: held footage plays on from where the shot before it stopped, and stays inside the file.
+
+## 2026-12-23: one white balance for the whole film (milestone 2, grade)
+
+- Root cause: `render/look.mjs` could match casts, but the renderer only ever passed light to it, so no cast was corrected.
+- `render/white-balance.mjs`: each picture's cast is measured and only what stands out is taken back (natural warmth and green stay).
+- Measured on frames of the real Teton film (run 51131939625): shots far from the film's colour 33 of 123 -> 2. Not yet seen in a whole render.
+- Seen on the way, for the picture sessions: that film shows abstract neon tunnels and kaleidoscopes from stock (SC0051-1, SC0078-2, SC0085-2, SC0088-2, SC0158-2).
+
 ## 23 Dec 2026, Story brain M5: measured on the real 23-minute Teton film
 
 Before: run 51111500013 (main 29a21df0, no story brain). After: run 51131939625 (Batch 4 at 819fb1b6, with story brain M1-M4).
