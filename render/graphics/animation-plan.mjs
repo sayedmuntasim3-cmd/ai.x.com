@@ -1,8 +1,9 @@
+import {planExplanations,sectionKinds} from "./explanation-plan.mjs";
 import {directCamera} from "./direction.mjs";
 import { relation } from "./relations.mjs";
 // Run once on the complete voice timeline, before it is split for rendering.
 // All times are seconds on the original track. No external calls or project IDs.
-import { directScenes, hasSimulation } from "./voice-scenes.mjs";
+import { directScenes, hasSimulation, inOpening } from "./voice-scenes.mjs";
 import { composeMechanism } from "./compose-mechanism.mjs";
 import { graphicFor } from "./from-shot.mjs";
 import { damLine, mechanismPresetFor, presetSpec } from "./motion-kit.mjs";
@@ -77,6 +78,7 @@ export function planAnimations(t,level) {
   }
   for (const [i,v] of video.entries()) {
     if (v.type==="black" || v.graphic?.template==="mechanism") continue;
+    if (inOpening(v,video) && !diagram(v)) continue;
     // Some canonical map cards arrive tagged as diagrams. Use their
     // existing coordinates instead of interpreting place names as mechanisms.
     if(v.type==="card" && v.shotType==="diagram" && v.map && !v.graphic &&
@@ -101,6 +103,11 @@ export function planAnimations(t,level) {
     const row={id:v.id,start:v.start,end:v.end,evidence:g.evidence,...(g.signature?{signature:g.signature}:{})};
     const skip=reason=>decisions.push({...row,reason});
     if (!g.data) { skip("unresolved"); continue; }
+    // Two plain boxes and an arrow explain nothing: a picture of the thing always says more.
+    if (v.url && /^(Vertical|Lateral) movement$/.test(g.data.title)) { skip("bare"); continue; }
+    // Every section preset is an earth dam's. A film that says it is about something else gets none of them.
+    const built=t.structure??t.visualPlan?.structure;
+    if (built && built!=="earth-dam" && g.data.section) { skip("other structure"); continue; }
     if (g.cutaway ? keepsFromCutaway(v) : protectedShot(v) || (v.type==="card" && v.shotType==="diagram" && graphicFor(v)?.template!=="kinetic") || !(v.type==="card" || (v.type==="clip" && v.still && !v.title && !v.chip))) {
       skip("protected"); continue;
     }
@@ -122,6 +129,12 @@ export function planAnimations(t,level) {
     video[i]=next;
     decisions.push({...row,reason:"added",signature:g.signature,actionAt:g.data.actionAt});
   }
+  if(level==null || level>=6){
+    const sections=planExplanations(t);
+    const replaced=new Set(sections.map(c=>c.id));
+    for(let i=decisions.length-1;i>=0;i--)if(replaced.has(decisions[i].id))decisions.splice(i,1);
+    decisions.push(...sections);
+  }
   if (t.stats && decisions.some(d=>d.reason==="added")) {
     t.stats.clips=video.filter(v=>v.type==="clip").length;
     t.stats.cards=video.filter(v=>v.type==="card").length;
@@ -139,7 +152,7 @@ export function animationAudit(t, decisions, resolve) {
     const g=resolve(v);
     if(g?.template==="geomap" && v.animationPlanned){
       shots.push({id:v.id,start:v.start,seconds:duration(v),title:g.data.label,template:"geomap"});
-    } else if (g?.template==="mechanism" && (g.data?.parts?.length || hasSimulation(g.data?.simulation)) && g.data.steps?.length>=2) {
+    } else if (g?.template==="mechanism" && (g.data?.parts?.length || sectionKinds.has(g.data?.sectionView) || hasSimulation(g.data?.simulation)) && g.data.steps?.length>=2) {
       shots.push({id:v.id,start:v.start,seconds:duration(v),title:g.data.title});
     } else if (!g || g.template==="kinetic") gaps.push({id:v.id,start:v.start,reason:"no drawing"});
   }
