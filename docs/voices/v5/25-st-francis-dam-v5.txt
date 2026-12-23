@@ -22,7 +22,7 @@ William Mulholland was an immigrant from Ireland. He took a job as a ditch tende
 
 Mulholland had no university degree. Everything he knew, he had taught himself, and almost everything he had tried had worked.
 
-And the biggest thing he ever tried was the Los Angeles Aqueduct.
+And his great project was the Los Angeles Aqueduct.
 
 The aqueduct carried water about two hundred and thirty-three miles, from the Owens Valley, east of the Sierra Nevada, all the way to the city, pulled along by gravity alone, with no pumps. It opened in November nineteen thirteen. Tens of thousands of people came to watch the first water arrive, and Mulholland told the mayor, there it is, take it.
 
@@ -58,7 +58,7 @@ The design, the construction and the approval were all done inside the city's ow
 
 How was that allowed? California had passed a law in nineteen seventeen to license civil engineers. But city engineers like Mulholland were exempt from that outside oversight. No one had the authority to review his work.
 
-And yet the best practice of the day was not a mystery. A widely used engineering textbook, published in nineteen twenty-three, had a whole section on dam foundations. It said that for a dam over two hundred feet, firm hard rock, without open seams or faults, was the only suitable foundation. It asked for test pits, and for core borings at least twenty feet deep. And it asked for a report from a practical geologist.
+And yet good practice for the time was already written down. A widely used engineering textbook, published in nineteen twenty-three, had a whole section on dam foundations. According to that book, for a dam over two hundred feet, the only suitable foundation was firm, hard rock, without open seams, fissures or faulting. It asked for test pits, and for core borings at least twenty feet deep. And it asked for a report from a practical geologist.
 
 At St. Francis, there were no test pits. There were four or five borings, all on one side, the west, and they stopped fourteen to sixteen feet down.
 
@@ -74,7 +74,7 @@ Think of a sugar cube. Dry, it holds its shape and you can stack things on it. D
 
 Later researchers also found that the east side of the dam leaned against a huge ancient landslide, a mass of rock that had slid down the hillside long ago and settled. From the surface, it looked like part of the hill. Underneath, it was broken ground.
 
-To learn about that east side, workers had blasted a tunnel about thirty feet into the schist, big enough for a man to push a wheelbarrow through. It was left open until construction began. Blasting and air are about the worst things you can do to a rock like that.
+To learn about that east side, workers had blasted a tunnel about thirty feet into the schist, big enough for a man to push a wheelbarrow through. It was left open until construction began. Both blasting and air can do real damage to a rock like that.
 
 Then the concrete was poured. Construction photographs show work going ahead before all the loose rock was cleared from the slopes. There was no program to pump grout into cracks in the rock, although that was standard practice for tall concrete dams. And there was no deep trench cut into the foundation to block seeping water.
 
@@ -142,7 +142,7 @@ The first wave was about a hundred and forty feet high. It reached the dam keepe
 
 Five minutes after the collapse, the water reached Power Plant Number Two, by most accounts about a mile and a half below. It tore away the heavy concrete building and the homes around it. By one count, of sixty-seven workers and family members living there, sixty-four died.
 
-Lillian Curtis woke to the roar. She scrambled up the hillside with her young son while her husband went back for their two daughters. She and the boy were the only ones of the family who lived. A utility man named Ray Rising was swept into the flood, pulled himself onto a floating rooftop, and rode it to safety.
+Lillian Curtis woke to the roar. She scrambled up the hillside with her young son while her husband went back for their two daughters. According to a local history, she and the boy were the only ones of the family who lived. A utility man named Ray Rising was swept into the flood, pulled himself onto a floating rooftop, and rode it to safety.
 
 Farther down, six members of the Ruiz family were killed. Their graves still stand side by side in the canyon.
 
@@ -202,7 +202,7 @@ The St. Francis Dam had those ten small wells in the middle, and nothing under t
 
 The third link was the height. The dam was made taller, and the base was not made wider.
 
-The fourth link was the full reservoir. Never before had the dam been filled to the top. For the first time, every weakness it had was loaded at once.
+The fourth link was the full reservoir. This was the first time the dam had been filled to the top. For the first time, every weakness it had was loaded at once.
 
 And the fifth link was people. No independent expert had studied the rock. Nobody was measuring the pressure under the ends of the dam. And the man who was asked to judge the leaks was the man who had built it.
 
@@ -210,7 +210,7 @@ What happened to the man who had said it was safe?
 
 The coroner's inquest lasted two weeks. The district attorney, Asa Keyes, questioned Mulholland hard about the concrete, the site, the drainage and the leaks. He asked whether Mulholland would build a dam in that spot again. Mulholland said no. Why not? It failed, that's why, he answered. There is a hoodoo on it. He still suspected that someone had attacked it.
 
-But near the end, he did not hide. Don't blame anybody else, he said, you just fasten it on me. If there is an error of human judgment, I was the human. He also said that the only ones he envied about this thing were the ones who were dead.
+But near the end, he did not hide. Don't blame anybody else, he said, you just fasten it on me. If there is an error of human judgment, I was the human. At that inquest he also said, The only ones I envy about this thing are the ones who are dead.
 
 The jury found that the dam was destroyed by the failure of the rock it was built on, and not by any error in the design of the dam itself. Yet it placed the blame on Mulholland and his department. And it wrote the sentence that made headlines across the country. The construction of a municipal dam should never be left to the sole judgment of one man, no matter how eminent.
 
@@ -226,7 +226,7 @@ So the question is, what did the state of California do about it?
 
 Almost immediately, in nineteen twenty-nine, California tightened its laws, so that dams had to be built under the supervision of a licensed engineer, and the state took a far stronger role in checking them.
 
-This is the part that matters most. The disaster did not just change one state's laws. It helped change an idea, that the person who designs a dam should not be the only person who checks it. In the summer of nineteen twenty-eight, engineers from six countries also founded an international commission on large dams, to set shared standards. The failure at St. Francis added urgency to that effort.
+This is the part that matters most. The disaster did not just change one state's laws. It helped change an idea, that someone other than the designer should check a dam. In the summer of nineteen twenty-eight, engineers from six countries also founded an international commission on large dams, to set shared standards. The failure at St. Francis added urgency to that effort.
 
 Is that enough? Could it happen again?
 
