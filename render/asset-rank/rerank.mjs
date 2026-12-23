@@ -94,6 +94,10 @@ const COUNTRY_TAGS = Object.freeze({
   Australia: ["australia", "australian", "sydney", "melbourne"], Colombia: ["colombia", "colombian", "bogot", "bogota", "medellin"], Canada: ["canada", "canadian", "toronto"],
   Spain: ["spain", "spanish", "madrid", "barcelona"], "South Korea": ["korea", "korean", "seoul"], Philippines: ["philippines", "filipino", "manila"], Malaysia: ["malaysia", "kuala lumpur"],
   Singapore: ["singapore"], "Hong Kong": ["hong kong"], Taiwan: ["taiwan", "taipei"], Peru: ["peru", "lima"], Morocco: ["morocco", "marrakech"], Kenya: ["kenya", "nairobi"], Nigeria: ["nigeria", "lagos"], "South Africa": ["south africa", "cape town"],
+  // Measured on the Teton film (23 Dec 2026): Dutch dykes, Tenerife, a Greek harbour and Chernobyl over a dam in Idaho.
+  Netherlands: ["netherlands", "holland", "lelystad", "markermeer", "ijsselmeer", "amsterdam", "rotterdam"], Germany: ["germany", "deutschland", "ostfriesland", "edersee", "berlin", "hamburg", "bavaria"],
+  Greece: ["greece", "cyclades", "tinos", "athens greece", "santorini"], Switzerland: ["switzerland", "graub nden", "ticino", "swiss alps", "zurich"], Austria: ["austria", "tyrol"], Portugal: ["portugal", "lisbon", "madeira"],
+  "Canary Islands": ["canary islands", "tenerife", "gran canaria", "lanzarote"], Norway: ["norway", "oslo"], Iceland: ["iceland", "reykjavik"], Ukraine: ["ukraine", "chernobyl", "kyiv"], Poland: ["poland", "warsaw"], Croatia: ["croatia", "dubrovnik"],
 });
 
 /**
@@ -511,6 +515,15 @@ const NOT_FOOTAGE = /\b(green ?screen|greenscreen|chroma ?key|alpha channel|cart
 /** Screen-saver art and garden close-ups: never the picture of a disaster line that did not ask for them. */
 const LOOP_ART = /\b(abstract|vj|fractals?|nebula|galaxy|cosmic|cosmos|hyperspace|time travel|sci ?fi|science fiction|futuristic|spacecraft|starship|alien|bokeh|techno|spiritual|beautiful wallpaper|digital grid|cyber\w*|neon|kaleidoscop\w*|motion graphics?|tulips?|ranunculus|buttercup|blossoms?|petals?|bouquet|lettuce|hydroponics?|grapevine|vineyard)\b/i;
 
+/** What stock is full of and a narration would have said: the seaside, and pets. */
+const UNSAID = [/\b(ocean|sea|seawater|seaside|beach|surf|lighthouse|sailboat|coastline|coastal|coast)\b/i, /\b(rabbit|bunny|kitten|cat|puppy|pet|pets)\b/i];
+const SAID = [/\b(ocean|sea|seas|seabed|beach|surf|lighthouse|sail\w*|coast\w*|harbou?r|bay|gulf|offshore|ship\w*|port|island|strait)\b/i, /\b(rabbit|cat|kitten|dog|puppy|pet)s?\b/i];
+
+/** "never said" when a stock clip shows the sea or a pet and the whole narration speaks of none. @param {string | null | undefined} title @param {string} film */
+export function neverSaid(title, film) {
+  return UNSAID.some((re, i) => re.test(String(title ?? "").replace(/[-_]+/g, " ")) && !SAID[i].test(film)) ? "never said" : "";
+}
+
 /** "not footage" when the tags say green screen, cartoon or a wedding the shot's own searches did not ask for. @param {string | null | undefined} title @param {string[]} queries */
 export function notFootage(title, queries, archive = false) {
   // A tunnel can be the real failure site. Only refuse synthetic loop metadata.
@@ -802,6 +815,8 @@ const softmax = (xs) => { const m = Math.max(...xs); const e = xs.map((x) => Mat
 
 /** Under RELEVANCE_FLOOR but still near the line: many true lines ("they questioned the economics") name nothing a picture can score. */
 export const NEAR_FLOOR = 0.17;
+/** Stock must come nearer: under this the Teton replay showed a scrapyard for "the filters" and a buffalo for "farm animals". */
+export const NEAR_STOCK_FLOOR = 0.2;
 /** What a real record of this very event is worth, in similarity, against another on-topic picture. */
 export const EVENT_EDGE = 0.04;
 
@@ -1615,10 +1630,10 @@ export async function rerankRun(o) {
       // An own-word line (namedQueries ownLine): its stock need not name the subject, and pays no named-stock cost.
       const aboutIt = !s.named || aboutNames(c, s.names ?? []);
       const low = Boolean(sim) && !(lineSimilarity(sim, atS.pos) >= RELEVANCE_FLOOR);
-      const why = (s.named && !s.ownLine && !aboutIt && stock ? "off-subject" : "") || refusal(c, score, world) || frameFault(ans.images?.[c.id]) || notFootage(c.title, s.queries ?? [s.query ?? ""], realArchive(c)) || strangerAsSubject(`${s.heard ?? ""} ${s.sentence ?? ""}`, c.title) || (otherEventOf(c.title, filmTopic) ? "another event" : "") || (bankTrusted(c, filmTopic) || recordTrusted(c, filmTopic) ? "" : topicGate(c, { topic: filmTopic, sentence: `${s.heard ?? ""} ${s.sentence ?? ""}`, queries: s.queries ?? [s.query ?? ""], names: s.names ?? [], film: filmText })) || (low ? "low relevance" : "");
+      const why = (s.named && !s.ownLine && !aboutIt && stock ? "off-subject" : "") || refusal(c, score, world) || frameFault(ans.images?.[c.id]) || (stock ? neverSaid(c.title, filmText) : "") || notFootage(c.title, s.queries ?? [s.query ?? ""], realArchive(c)) || strangerAsSubject(`${s.heard ?? ""} ${s.sentence ?? ""}`, c.title) || (otherEventOf(c.title, filmTopic) ? "another event" : "") || (bankTrusted(c, filmTopic) || recordTrusted(c, filmTopic) ? "" : topicGate(c, { topic: filmTopic, sentence: `${s.heard ?? ""} ${s.sentence ?? ""}`, queries: s.queries ?? [s.query ?? ""], names: s.names ?? [], film: filmText })) || (low ? "low relevance" : "");
       if (why === "off-world") { const k = /** @type {any} */ (score)?.offWhy || "?"; offWinners[k] = (offWinners[k] ?? 0) + 1; }
       // It passed every gate and only misses the line floor: kept apart, for a shot nothing fits (nearChoice).
-      const close = why === "low relevance" && lineSimilarity(sim, atS.pos) >= NEAR_FLOOR;
+      const close = why === "low relevance" && lineSimilarity(sim, atS.pos) >= (stock ? NEAR_STOCK_FLOOR : NEAR_FLOOR);
       if (why) refused[why] = (refused[why] ?? 0) + 1;
       if (why && !close) continue;
       const tags = tagHits(c.title, s.queries ?? [s.query ?? ""]);

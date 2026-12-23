@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { nearChoice, BORROWED, isBorrowed, ARCHIVE_EDGE, offForArchive, pastWords, notFootage, realArchive, CANDIDATE_CAP, MIN_VIDEO_WIDTH, eyeSubject, kindWords, withThing, SCALE_PROMPTS, VIDEO_EDGE, beatAt, capCandidates, chooseSequence, cityPrompts, colourDistance, decisiveByText, drawFromEnv, hamming, historicEra, namesOtherCountry, offPrompts, placePrompts, planChapterSearches, refusal, scaleOf, scoreOf, sequenceBonus, shotPrompts, shotQueries, shotSearches, tagHits, textRank, worldQueries } from "./rerank.mjs";
+import { nearChoice, neverSaid, BORROWED, isBorrowed, ARCHIVE_EDGE, offForArchive, pastWords, notFootage, realArchive, CANDIDATE_CAP, MIN_VIDEO_WIDTH, eyeSubject, kindWords, withThing, SCALE_PROMPTS, VIDEO_EDGE, beatAt, capCandidates, chooseSequence, cityPrompts, colourDistance, decisiveByText, drawFromEnv, hamming, historicEra, namesOtherCountry, offPrompts, placePrompts, planChapterSearches, refusal, scaleOf, scoreOf, sequenceBonus, shotPrompts, shotQueries, shotSearches, tagHits, textRank, worldQueries } from "./rerank.mjs";
 
 const INDIA = { country: "India", city: "Bengaluru", demonym: "Indian", currency: "rupees", era: "2010s–2020s" };
 
@@ -631,4 +631,16 @@ test("a shot nothing fits takes the nearest on-topic picture of the whole film, 
   assert.deepEqual(got, ["crew", "dam", "fits", null], "the dam goes to the line it fits best, not to the first shot that asks");
   const kept = nearChoice(plan, [row("fits"), null, null, null]).map((x) => x?.c.id ?? null);
   assert.deepEqual(kept, ["fits", "dam", null, null], "a fitting picture stays, and is not shown again under another line");
+});
+
+test("stock from another country, the seaside or a pet stays out unless the film speaks of it", () => {
+  const us = { country: "United States" };
+  assert.equal(namesOtherCountry("netherlands, afsluitdijk, dam, water", us), "Netherlands");
+  assert.equal(namesOtherCountry("Tenerife, Canary Islands, coast", us), "Canary Islands");
+  assert.equal(namesOtherCountry("dam, Glen Canyon Dam, Colorado River", us), "");
+  const dam = "The dam held the reservoir above the canyon.";
+  assert.equal(neverSaid("coastal cliff, ocean, drone", dam), "never said");
+  assert.equal(neverSaid("rabbit, digging, sand", dam), "never said");
+  assert.equal(neverSaid("river, dam, spillway", dam), "");
+  assert.equal(neverSaid("ocean, wave, rocky shore", "The ferry left the harbour at dawn."), "");
 });
