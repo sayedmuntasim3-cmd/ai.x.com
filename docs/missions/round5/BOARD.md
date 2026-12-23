@@ -19,6 +19,8 @@ here: read your job, then `docs/missions/round5/<JOB>.md` on your branch (state,
 - **Explanations (08:36):** rules over single lines do not raise the share (Teton 7.7 -> 7.7 %, Old River v5 1.3 -> 1.6 %, simulated). d619254c (25 bare
   number and date cards) is refused; wave 2 takes motion-sound at ddfaca42 only. New job: `claude/r5-visual-plan`, drawings planned with the script.
 - #617 and #585 are on main (another session merged them). #620 has main and wave 2 merged in (1f8eb5b8), CI running.
+- **Thumbnails #608 (1123308d):** four films clearly better; Old River refused (facts about Old River on photos of Morganza). Truth rule asked for; not in wave 2.
+- **Later:** "Quran film check" is red on several branches (Yusuf 1-12, 9:16: S002 cut at 3 s inside the voice); not checked whether main is red too.
 - All six active workers were given the new lead's session id. Next: wave 2 + bank ready, then the real Old River film on wave 2.
 
 ## Earlier (23 Dec, 04:35 UTC)
