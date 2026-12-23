@@ -629,6 +629,26 @@ export async function harvestInternetArchive(topic, o, stats) {
 }
 
 /**
+ * A seed's hand-picked pictures (`picks`): each one looked at one by one before it was added, its own page as the source, its caption
+ * naming the place, and the crop that cuts the photograph out of the printed page.
+ * @param {any} topic
+ */
+export function pickAssets(topic) {
+  return (topic.picks ?? []).map(([id, fileUrl, sourceUrl, year, crop, title, caption]) => {
+    const loc = sourceUrl.startsWith("https://www.loc.gov/");
+    const agency = loc ? "Library of Congress" : "US Army Corps of Engineers";
+    return {
+      id, topic: topic.id, kind: "photo", title, caption, categories: [topic.title, agency],
+      credit: loc ? "Library of Congress, Prints and Photographs Division" : `${agency} — Internet Archive`,
+      creator: agency, licence: "PUBLIC-DOMAIN", licenceUrl: "https://creativecommons.org/publicdomain/mark/1.0/",
+      source: loc ? "loc" : "report-archive", sourceUrl, fileUrl, crop, year, place: topic.place ?? "",
+      keywords: [...new Set(caption.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 3))].slice(0, 30),
+      names: [], bankTrusted: true, archiveSmall: archiveSmallFor(year),
+    };
+  });
+}
+
+/**
  * C1: the figures inside the topic's own investigation report. The Internet Archive scans a federal report and
  * serves each page as an image; the scan's OCR names the pages that carry a numbered figure, and the report's own
  * caption goes into the bank with the agency's credit. Public domain, no key, no search cost.
@@ -1118,6 +1138,13 @@ export async function fetchAsset(asset, dir, o, stats) {
         if (cropped) { buf = cropped.buf; probe = { width: cropped.width ?? probe.width, height: cropped.height ?? probe.height, ext: "jpg" }; stats.newspaperCrops = (stats.newspaperCrops ?? 0) + 1; }
         else stats.errors.push(`newspaper crop ${asset.id}: kept the whole page (the crop could not be cut)`);
       }
+      // A hand-picked figure is the photograph, not the printed page around it: no crop, no picture.
+      if (asset.crop && probe) {
+        const [x0, y0, x1, y1] = asset.crop;
+        const cropped = (await hasFfmpeg()) ? await cropImage(buf, `crop=iw*${(x1 - x0).toFixed(3)}:ih*${(y1 - y0).toFixed(3)}:iw*${x0}:ih*${y0}`) : null;
+        if (!cropped) { stats.errors.push(`crop ${asset.id}: could not be cut`); return null; }
+        buf = cropped.buf; probe = { width: cropped.width, height: cropped.height, ext: "jpg" };
+      }
       if (probe && (probe.width > MAX_PICTURE_WIDTH || buf.length > MAX_UPLOAD_BYTES)) {
         // Downscale locally to <= 1920 px and under the file cap (ffmpeg is on the runner).
         const fit = await fitImage(buf);
@@ -1252,6 +1279,8 @@ async function buildOne(o, topic) {
   }
   // C1: the figures inside the topic's own scanned investigation report (public domain, page by page).
   if (o.reports !== false) await step("report-figures", () => harvestReportArchive(topic, o, stats));
+
+  await step("picks", () => Promise.resolve(pickAssets(topic)));
 
   // A topic whose name others share (engine/src/topic-banks.mjs mustSay): only its own pictures are kept.
   const before = harvested.length;

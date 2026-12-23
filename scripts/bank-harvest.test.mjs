@@ -525,3 +525,35 @@ test("doiPdf follows a DOI to the PDF, and refuses one that is not a PDF", async
   assert.equal(await doiPdf(html, "https://www.nist.gov/x", /** @type {any} */ (page)), null);
   assert.equal(await doiPdf("<p>no links</p>", "https://www.nist.gov/x", /** @type {any} */ (pdf)), null);
 });
+
+test("a seed's hand-picked pictures: unique, cropped, naming their place, past the topic's own wall", async () => {
+  const { pickAssets } = await import("./build-bank.mjs");
+  const { BANK_TOPICS, assetOnTopic } = await import("../engine/src/topic-banks.mjs");
+  const seed = BANK_TOPICS.find((t) => t.id === "old-river-control");
+  const picks = pickAssets(seed);
+  assert.equal(picks.length, seed.picks.length);
+  for (const key of ["id", "title", "sourceUrl"]) assert.equal(new Set(picks.map((p) => p[key])).size, picks.length, key);
+  for (const p of picks) {
+    assert.ok(assetOnTopic(p, seed), p.id);
+    assert.equal(p.licence, "PUBLIC-DOMAIN");
+    const [x0, y0, x1, y1] = p.crop;
+    assert.ok(x0 >= 0 && y0 >= 0 && x1 <= 1 && y1 <= 1 && x0 < x1 && y0 < y1, p.id);
+  }
+});
+
+test("the held pictures (DTIC report copies) are never a build's picks", async () => {
+  const { readdir, readFile } = await import("node:fs/promises");
+  const { pickAssets } = await import("./build-bank.mjs");
+  const { BANK_TOPICS, HELD_PICKS } = await import("../engine/src/topic-banks.mjs");
+  assert.equal(HELD_PICKS.length, 10);
+  const held = new Set(HELD_PICKS.flatMap(([id, fileUrl, sourceUrl]) => [id, fileUrl, sourceUrl]));
+  for (const a of BANK_TOPICS.flatMap((t) => pickAssets(t))) {
+    assert.ok(![a.id, a.fileUrl, a.sourceUrl].some((v) => held.has(v)), a.id);
+    assert.doesNotMatch(`${a.fileUrl} ${a.sourceUrl}`, /DTIC/i, a.id);
+  }
+  // No script of the build so much as names the list.
+  const dir = new URL("./", import.meta.url);
+  for (const f of (await readdir(dir)).filter((n) => n.endsWith(".mjs") && !n.endsWith(".test.mjs"))) {
+    assert.doesNotMatch(await readFile(new URL(f, dir), "utf8"), /HELD_PICKS/, f);
+  }
+});
