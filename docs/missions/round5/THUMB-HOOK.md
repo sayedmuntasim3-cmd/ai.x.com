@@ -46,3 +46,21 @@ Not proven or weak:
 - Deepwater uses the four person-marked pictures; the Commons search was rate-limited in that run.
 - Commons answers "too busy" at times, so a run can find fewer pictures than another.
 - No film was rendered, no score measured again, no click-through data.
+
+## Third pass: truth rules (lead, 23 Dec). `thumbs-after.jpg` is this pass
+
+1. A fact about a structure (left, gone, fell, safe, first filling, never) goes only on a picture whose own record
+   names that structure. A neighbour (Morganza) or its later helper (the Auxiliary structure) does not count.
+2. No "BUT WHY?" card. Once a claim is drawn, nothing is added to fill the set: a film can have two thumbnails, or one.
+3. "THEY WERE WARNED" needs a sentence that says who was told; hindsight does not count. "They knew" needs the
+   "they" named in the sentence before.
+
+Sentences behind the claims (v5 scripts, Teton and Johnstown from claude/r5-script-gate):
+
+- Teton, THEY KNEW: "It would be easy to say the engineers did not care. They knew the rock was cracked."
+- Johnstown, THEY WERE WARNED: "... a steel company warned the owners of a dam, in writing, that it would be
+  "a perpetual menace to the lives and property" of the people below."
+- Deepwater: none (the only "warned" sentence is written six years after). St. Francis: none.
+
+Old River's two cards are one aerial of the Old River Control Structure Complex shown two ways. The bank branch
+(claude/r5-old-river-bank) holds search seeds, no pictures, and is not merged here.

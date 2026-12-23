@@ -231,7 +231,7 @@ export function rankThumbPictures(pictures, topic, o = {}) {
   for (const k of /** @type {const} */ (["event", "detail", "place"])) out[k] = out[k].filter((p) => !(/ \(?crop(?:ped)?\)?$/i.test(String(p.title ?? "")) && whole.has(String(p.title).replace(/ \(?crop(?:ped)?\)?$/i, ""))));
   // With a picture of its own time in hand, the same place decades later is not used at all: one strong picture shown
   // three ways beats a weak second one.
-  if ([...out.event, ...out.detail, ...out.place].some((p) => !later(p) && WRECK.test(`${p.title ?? ""} ${p.description ?? ""}`))) for (const k of /** @type {const} */ (["event", "detail", "place"])) out[k] = out[k].filter((p) => !later(p));
+  if ([...out.event, ...out.detail, ...out.place].some((p) => !later(p) && p.fit.on >= 0.8 && WRECK.test(`${p.title ?? ""} ${p.description ?? ""}`))) for (const k of /** @type {const} */ (["event", "detail", "place"])) out[k] = out[k].filter((p) => !later(p));
   for (const k of /** @type {const} */ (["event", "detail", "place"])) out[k].sort((a, b) => worth(b) - worth(a));
   for (const k of /** @type {const} */ (["event", "detail", "place"])) for (const p of out[k]) p.fit = { ...p.fit, worth: Math.round(worth(p) * 100) / 100 };
   return out;

@@ -258,7 +258,7 @@ export async function heroThumbnails(o) {
   const narration = (understanding?.scenes ?? []).map((/** @type {any} */ s) => s.narration ?? "").join(" ");
   const title = String(kit?.title ?? topic);
   // 22 Dec 2026: the event's own moments first (render/thumb-pop.mjs); the older hero path fills only what they cannot.
-  const pop = o.pop === false || !o.run ? [] : await popThumbnails({ run: o.run, out: o.out, topic, narration, title, python: o.python, log }).catch((/** @type {any} */ e) => { log(`pop thumbnails skipped: ${String(e?.message ?? e).split("\n")[0]}`); return []; });
+  const pop = o.pop === false || !o.run ? [] : await popThumbnails({ run: o.run, out: o.out, topic, aliases: ((s) => (s ? [s.title, ...(s.aliases ?? [])].map(String) : []))(topicSeed(topic)), narration, title, python: o.python, log }).catch((/** @type {any} */ e) => { log(`pop thumbnails skipped: ${String(e?.message ?? e).split("\n")[0]}`); return []; });
   if (pop.length === 3) return finishHero({ out: o.out, topic, thumbnails: pop, refused: [], pictures: pop.map((t) => ({ file: t.path, title: t.credit.title, page: t.credit.page, license: t.credit.license, creator: t.credit.creator })) });
   const marked = heroesFor(THUMB_HEROES, topic);
   const heroPics = o.heroPictures ?? (marked ? await fetchHeroPictures({ heroes: marked.heroes.map((h) => ({ ...h })), out: join(work, "heroes"), fetch: o.fetch, log }).catch(() => []) : []);
@@ -287,6 +287,7 @@ export async function heroThumbnails(o) {
   const chosenWords = conceptWords({ narration, topic, kitWords: (kit?.thumbnails ?? []).map((/** @type {any} */ t) => t.words), title });
   const own = narration ? filmThumbWords(narration, topic) : [];
   const concepts = ["stake", "mechanism", "story"];
+  const aliases = seed ? [seed.title, ...(seed.aliases ?? [])].map(String) : [];
   /** @type {any[]} */
   const thumbnails = [...pop];
   // The true archive pictures of the topic go through the same pop layout before the ring layout is tried: on a picture
@@ -302,10 +303,10 @@ export async function heroThumbnails(o) {
       const sig = await signature(p.file, ffmpeg);
       if (sigs.some((u) => samePicture(u, sig))) continue;
       sigs.push(sig);
-      fresh.push({ id: `archive:${fresh.length}`, path: p.file, kind: "image", title: String(p.title ?? ""), page: String(p.page ?? ""), license: String(p.license ?? ""), creator: String(p.creator ?? ""), width: Number(p.width) || 0, score: 1 - fresh.length / 100, match: 0.28 });
+      fresh.push({ id: `archive:${fresh.length}`, path: p.file, kind: "image", title: String(p.title ?? ""), page: String(p.page ?? ""), license: String(p.license ?? ""), creator: String(p.creator ?? ""), width: Number(p.width) || 0, description: String(p.description ?? ""), tags: p.tags ?? [], score: 1 - fresh.length / 100, match: 0.28 });
     }
     if (!fresh.length) return;
-    const more = await popThumbnails({ out: o.out, topic, narration, title, python: o.python, log, pictures: fresh, start: thumbnails.length, count: 3 - thumbnails.length, taken: thumbnails.map((t) => String(t.words)) }).catch((/** @type {any} */ e) => { log(`pop thumbnails skipped: ${String(e?.message ?? e).split("\n")[0]}`); return []; });
+    const more = await popThumbnails({ out: o.out, topic, narration, title, python: o.python, log, pictures: fresh, aliases, start: thumbnails.length, count: 3 - thumbnails.length, taken: thumbnails.map((t) => String(t.words)) }).catch((/** @type {any} */ e) => { log(`pop thumbnails skipped: ${String(e?.message ?? e).split("\n")[0]}`); return []; });
     thumbnails.push(...more);
   };
   await fillPop();
@@ -317,10 +318,13 @@ export async function heroThumbnails(o) {
   const usedSigs = await Promise.all(thumbnails.map((t) => signature(t.path, ffmpeg)));
   /** @type {Set<string>} */
   const takenWords = new Set(thumbnails.map((t) => String(t.words)));
-  for (let k = thumbnails.length; k < 3; k += 1) {
+  // Cards that say something beat a third that does not: once a claim is drawn, the ring layout (which also wears bare
+  // labels) adds nothing.
+  const claimed = thumbnails.some((t) => t.layout === "pop");
+  for (let k = thumbnails.length; !claimed && k < 3; k += 1) {
     const id = `TH-${String.fromCharCode(65 + k)}`;
     // Short neutral hooks last (a question claims nothing): long words cannot stand beside a subject at 15 % caps.
-    const all = [...new Set([chosenWords[k], ...own, ...chosenWords, `${words1(topic)} ${HOOKS[k]}`, ...SHORT_HOOKS].filter(Boolean))];
+    const all = [...new Set([chosenWords[k], ...own, ...chosenWords, `${words1(topic)} ${HOOKS[k]}`, ...SHORT_HOOKS].filter((w) => w && w !== "BUT WHY?"))];
     // Words another variant already wears go last: three variants, three different ideas.
     const words = [...all.filter((w) => !takenWords.has(w)), ...all.filter((w) => takenWords.has(w))];
     /** @type {string[]} */

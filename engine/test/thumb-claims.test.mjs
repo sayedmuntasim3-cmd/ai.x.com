@@ -13,3 +13,7 @@ test("stake lines: a distance left, a wrong verdict, a first filling, a counted 
   assert.ok(!said("In twenty-four hours, six inches of rain fell on the mountains.").some((w) => w.startsWith("GONE")));
   assert.equal(inDigits("in eighteen eighty-nine, one man"), "in 1889, one man");
 });
+
+test("a wall of a stated size that fell is a claim about it", () => {
+  assert.deepEqual(thumbClaims("In April of 1973, a 67-foot concrete wall fell into the river.").map((c) => c.words), ["67-FOOT WALL FELL"]);
+});

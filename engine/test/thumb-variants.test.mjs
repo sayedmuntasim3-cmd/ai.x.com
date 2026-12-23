@@ -111,6 +111,6 @@ test("the event of its own time comes first: no meeting room, no later meadow, t
     pic("Old River Control Structure", { date: "2009-04-23" }),
     pic("Morganza Spillway open", { date: "17 April 1973" }),
   ], "Old River Control Structure", { year: 1973, also: ["Morganza Spillway"] });
-  assert.deepEqual([...ranked.event, ...ranked.detail, ...ranked.place].map((p) => p.title), ["Morganza Spillway open"]);
+  assert.deepEqual([...ranked.event, ...ranked.detail, ...ranked.place].map((p) => p.title), ["Morganza Spillway open", "Old River Control Structure"]); // the structure itself is kept, from any year
   assert.deepEqual(alsoNames("Old River Control Structure", "The Morganza Spillway waited. Morganza had gates. Morganza opened."), ["Morganza Spillway"]);
 });

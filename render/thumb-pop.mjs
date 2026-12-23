@@ -13,7 +13,7 @@ import { inDigits } from "../engine/src/spoken-digits.mjs";
 import { thumbClaims } from "../engine/src/thumb-claims.mjs";
 import { checkThumbnailPlan, checkThumbnailWords } from "../engine/src/thumbnail-style.mjs";
 import { filmThumbWords } from "../engine/src/packaging.mjs";
-import { pictureKind } from "../engine/src/thumb-variants.mjs";
+import { pictureKind, topicKeys } from "../engine/src/thumb-variants.mjs";
 import { sharpenModel } from "./sharpen/sharpen.mjs";
 import { THUMBNAIL_STYLE } from "./thumbnails.mjs";
 
@@ -40,11 +40,31 @@ export function thumbRank(m) {
 const BLAMES = new Set(["knew", "warned", "anyway", "nobody", "never"]);
 /** The picture's own title says real people are in it, even when they are small. */
 const PEOPLE = /\b(?:rescuers?|divers?|workers?|crews?|firefighters?|sailors?|soldiers?|survivors?|victims?|engineers?|police|officers?)\b/i;
+/** Claims that state a fact about one structure: what is left of it, that it went, that it was never opened or tested. */
+const ABOUT_IT = new Set(["left", "gone", "never", "first", "fill", "safe"]);
+/**
+ * Does the picture's own record name THIS structure? A neighbour's picture (the Morganza Spillway in the Old River
+ * film) does not. Pure.
+ * @param {{ title?: string, description?: string, tags?: string[] }} m @param {string} topic @param {string[]} [aliases]
+ */
+export function namesIt(m, topic, aliases = []) {
+  const record = `${m.title ?? ""} ${m.description ?? ""} ${(m.tags ?? []).join(" ")}`.toLowerCase();
+  const key = topicKeys(topic).name;
+  const other = /\b([a-z'é-]+) (?:spillway|dam|bridge|levee|tunnel|platform)\b/.exec(String(m.title ?? "").toLowerCase())?.[1];
+  if (other && key.length && !key.includes(other) && !/^(the|a|of|this|concrete|earth|arch|main)$/.test(other)) return false;
+  // The helper or the replacement built beside it later is not the structure that the fact is about.
+  if (/\b(aux\w*|replacement|rebuilt|overbank)\b/i.test(String(m.title ?? "")) && !/\b(aux\w*|replacement|rebuilt|overbank)\b/i.test(topic)) return false;
+  return (key.length > 0 && key.every((w) => new RegExp(`\\b${w}\\b`).test(record))) || aliases.some((a) => record.includes(a.toLowerCase()));
+}
 /** May this claim stand on this picture? Pure. @param {{ device: string }} w @param {{ people?: number, title?: string }} m */
 export const fairWords = (w, m) => !(BLAMES.has(w.device) && (Number(m.people) >= 0.06 || PEOPLE.test(String(m.title ?? ""))));
 
 /** How much is at stake in a claim's words (23 Dec 2026): a distance or a verdict beats a count, a count beats a cause. */
 const STRENGTH = Object.freeze({ left: 10, safe: 10, test: 10, fill: 9.5, first: 9.5, gone: 8, anyway: 8, knew: 7.5, warned: 7.5, toll: 5.5, nobody: 6, never: 6, share: 5 });
+/** "THEY WERE WARNED" needs a sentence that says who was told: a party, or somebody who had been warned. */
+const TOLD = /\b(?:(?:been|was|were) warned (?:that|of|about)|warned (?:them|the (?:company|owners?|managers?|city|agency|bureau|builders?|engineers?|officials|club|government|men|crew)))\b/i;
+/** Warned by hindsight ("writing 6 years after the explosion") is no warning. */
+const HINDSIGHT = /\b(?:years|months) after\b|\bafter the (?:explosion|collapse|failure|disaster|flood|fire)\b/i;
 /** A cause is worn only when its smallness is the contradiction ("A SMALL MISTAKE"); a bare "A LEAK" is not. */
 const SMALL = /^(?:A|ONE) (?:SMALL|TINY|SINGLE|SIMPLE|MINOR|LAST-MINUTE) /;
 /** A line of the film's own is worn only when it carries a number tied to the danger; never a denial or half a sentence. */
@@ -59,14 +79,14 @@ const DENIAL = /\b(?:NOT|NO|NEVER|NOBODY|WITHOUT)\b|N'T\b/;
  */
 export function popWords(o) {
   const strength = (/** @type {{ device: string, words: string }} */ c) => (c.device === "toll" && Number(c.words.replace(/\D/g, "")) >= 100 ? 9.2 : /** @type {Record<string, number>} */ (STRENGTH)[c.device] ?? (SMALL.test(c.words) ? 6.5 : 0));
-  const claims = thumbClaims(o.narration).map((c) => ({ words: c.words, device: String(c.device), proof: c.proof })).filter((c) => strength(c) > 0).sort((a, b) => strength(b) - strength(a));
+  const claims = thumbClaims(o.narration).map((c) => ({ words: c.words, device: String(c.device), proof: c.proof })).filter((c) => strength(c) > 0 && (c.words !== "THEY WERE WARNED" || (TOLD.test(c.proof) && !HINDSIGHT.test(c.proof)))).sort((a, b) => strength(b) - strength(a));
   const lines = o.narration ? filmThumbWords(inDigits(o.narration), o.topic).filter((w) => STAKE_LINE.test(w) && !DENIAL.test(w) && !(/\b(?:DEAD|DIED|KILLED)\b/.test(w) && claims.some((c) => c.device === "toll"))).map((w) => ({ words: w, device: "line", proof: "the film's own line" })) : [];
   const seen = new Set();
   return [...claims, ...lines].filter((c) => !seen.has(c.words) && seen.add(c.words) && checkThumbnailWords(c.words, THUMBNAIL_STYLE, { title: o.title, topic: o.topic }).ok);
 }
 
 /**
- * @param {{ run?: string, out: string, topic: string, narration: string, title?: string, python?: string, count?: number, log?: (l: string) => void, model?: string | null, pictures?: any[], start?: number, taken?: string[] }} o
+ * @param {{ run?: string, out: string, topic: string, narration: string, title?: string, python?: string, count?: number, log?: (l: string) => void, model?: string | null, pictures?: any[], start?: number, taken?: string[], aliases?: string[] }} o
  *   pictures: true archive pictures to draw from in place of run/moments.json (each with an absolute `path`), when the
  *   moments gave fewer than three; start and taken: the slots and words already used
  * @returns {Promise<any[]>} up to 3 finished thumbnails (film.TH-A.jpg ...), never throws
@@ -77,9 +97,8 @@ export async function popThumbnails(o) {
   let moments = null;
   try { moments = o.pictures ? { moments: o.pictures } : JSON.parse(readFileSync(join(o.run ?? "", "moments.json"), "utf8")); } catch { return []; }
   const ranked = (moments.moments ?? []).map((/** @type {any} */ m) => ({ ...m, path: m.path ?? join(o.run ?? "", m.file), thumb: o.pictures ? (thumbRank(m) > 0 ? m.score : -1) : thumbRank(m) })).filter((/** @type {any} */ m) => m.thumb > 0 && existsSync(m.path)).sort((/** @type {any} */ a, /** @type {any} */ b) => b.thumb - a.thumb);
-  // On an archive picture one short question closes the list, for when the film claims too little: worn once at most.
-  const own = popWords(o);
-  const words = o.pictures ? [...own, { words: "BUT WHY?", device: "question", proof: "a question, claims nothing" }] : own;
+  // No question is added for want of a claim: a card with nothing at stake is not made (lead, 23 Dec).
+  const words = popWords(o);
   if (!ranked.length || !words.length) { log(`pop thumbnails: ${ranked.length} moment(s), ${words.length} line(s) of words; none drawn`); return []; }
   const model = o.model !== undefined ? o.model : await sharpenModel({ python: o.python, log }).catch(() => null);
   /** @type {any[]} */
@@ -93,7 +112,7 @@ export async function popThumbnails(o) {
     if (made.length >= (o.count ?? 3)) break;
     const id = `TH-${String.fromCharCode(65 + (o.start ?? 0) + made.length)}`;
     const file = join(o.out, `film.${id}.jpg`);
-    for (const w of words.filter((x) => !taken.has(x.words) && fairWords(x, m)).slice(0, o.pictures ? 6 : 3)) {
+    for (const w of words.filter((x) => !taken.has(x.words) && fairWords(x, m) && (!ABOUT_IT.has(x.device) || namesIt(m, o.topic, o.aliases))).slice(0, o.pictures ? 6 : 3)) {
       const req = join(o.out, `.pop-${id}.json`);
       writeFileSync(req, JSON.stringify({ image: m.path, out: file, words: w.words, focus: m.focus, heat: m.heat, cutout: m.cutout && m.cutout.sure >= 0.4 && m.cutout.share <= 0.6 ? join(o.run ?? "", m.cutout.file) : null, font: FONT, model, vary: m.vary ?? 0 }));
       /** @type {any} */
