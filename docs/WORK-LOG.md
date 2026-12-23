@@ -2,6 +2,12 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+## 23 Dec 2026, faces, newspaper pages and drawing titles (St. Francis, run 51416961984)
+
+- A tall picture of a person was cropped to the frame's width and panned down: three times the eyes were out of frame. Its upper two thirds now stand whole between the bars over a blurred copy (`showsPerson`, `prepareStill`). Looked at on that film's four portraits.
+- Whole newspaper pages (theatre notices, shoe adverts) stood under lines on the leak and the inquest. A page now stays only where the voice speaks of the news (`render/press-pages.mjs`); the repair fills the other shots.
+- The step titles of the drawings lay under the film's lower black bar. Drawings are told how high the bars are and keep drawing and words between them; the drawing is somewhat smaller. Looked at on that film's four drawings. None of this seen in a new render yet.
+
 ## 24 Dec 2026, a name only on its own picture
 The St. Francis film wrote "Hoover Dam" over the St. Francis Dam, "Pacific Ocean" over a street, and "St" and "J" alone (found by the frames session). A name label now needs the picture's own title to say it,
 checked again after the renderer's picture swaps; "St." and initials belong to the name (`engine/src/word-lower-thirds.mjs`). Unit tests only; not seen in a new render (the running Deepwater film started before it).

@@ -226,6 +226,15 @@ export function framePlan(content, frameAspect, o = {}) {
   return { mode: "cover", ratio };
 }
 
+const NOT_A_NAME = /\b(dam|river|valley|canyon|creek|lake|bay|city|town|county|street|road|bridge|tunnel|tower|building|house|station|plant|school|company|railroad|track|tracks|aqueduct|reservoir|structure|section|fountain|memorial|power|san|santa|saint|los|new|fort|mount)\b/i;
+/** Does the picture's own title say it is a picture of a person ("William Mulholland, 1924", "Portrait of ...")? @param {unknown} title */
+export function showsPerson(title) {
+  const t = String(title ?? "").trim();
+  if (/\bportrait\b/i.test(t)) return true;
+  const name = /^(?:(?:Dr|Mr|Mrs|Miss|Gen|Col|Capt|Prof)\.? )?\p{Lu}\p{Ll}+(?: \p{Lu}\.)?(?: \p{Lu}[\p{L}'’-]+){1,2}(?=$|[,;(]| \p{Ll})/u.exec(t);
+  return Boolean(name && !NOT_A_NAME.test(name[0]));
+}
+
 /**
  * Where the subject is, as the centre of the picture's detail (gradient energy) inside the box, in fractions of the
  * box (0..1), so a crop keeps faces and machines rather than sky. Pulled halfway to the middle: a crop should not hug an edge.
@@ -547,8 +556,8 @@ export async function ensurePlate(base, make) {
  * A still picture made ready to fill a W x H frame: its real content box is measured and cut out (no black, no white
  * border, no jagged mosaic edge), then framed by its shape (framePlan). `cover` and `blur-fill` come back as one plate for the
  * renderer's zoom-and-pan; the two pans come back as a plate and the crop filter that moves across it.
- * @param {{ src: string, dir: string, key: string, width: number, height: number, frames: number, index: number, ffmpeg?: string, smallDocument?: boolean }} o
- * @returns {Promise<{ mode: "cover" | "pan-across" | "pan-down" | "blur-fill", plate: string, filter: string | null, content: { width: number, height: number }, trimmed: boolean }>}
+ * @param {{ src: string, dir: string, key: string, width: number, height: number, frames: number, index: number, ffmpeg?: string, smallDocument?: boolean, person?: boolean, band?: number }} o band: the share of the height between the film's own bars
+ * @returns {Promise<{ mode: "cover" | "pan-across" | "pan-down" | "blur-fill" | "portrait", plate: string, filter: string | null, content: { width: number, height: number }, trimmed: boolean }>}
  */
 export async function prepareStill(o) {
   const ffmpeg = o.ffmpeg ?? "ffmpeg";
@@ -572,6 +581,14 @@ export async function prepareStill(o) {
   // Never zero speed at either end (BIG-5 Part 1): a soft ease blended with a constant glide, the same as engine/src/motion.mjs easeExpr.
   const smooth = `(0.6*${p}+0.4*(3*${p}*${p}-2*${p}*${p}*${p}))`;
   const forward = o.index % 2 === 0;
+  // A tall picture of a person is never cropped to the frame's width: the eyes left the picture (St. Francis run 51416961984, three
+  // times). Its upper two thirds, head included, stand whole between the bars, over a blurred copy of itself.
+  if (o.person && !o.smallDocument && content.width < content.height) {
+    const W2 = W * 2, H2 = H * 2, tall = Math.min(1, Math.max(content.width / content.height, 0.68)), high = even(H2 * (o.band ?? 1) * 0.95);
+    const plate = base.replace(/-[a-z]+(-t)?\.png$/, "-portrait$1.png");
+    await ensurePlate(plate, (tmp) => runQuiet(ffmpeg, ["-v", "error", "-y", "-i", o.src, "-frames:v", "1", "-filter_complex", `[0]${crop}split=2[bg][fg];[bg]scale=${W2}:${H2}:force_original_aspect_ratio=increase,crop=${W2}:${H2},boxblur=40:2,eq=brightness=-0.1:saturation=0.8[bgb];[fg]crop=iw:trunc(ih*${tall.toFixed(3)}/2)*2:0:0,scale=-2:${high}:flags=lanczos[fgs];[bgb][fgs]overlay=(W-w)/2:(H-h)/2,setsar=1`, tmp]));
+    return { mode: "portrait", plate, filter: null, content, trimmed: box.trimmed };
+  }
   if (plan.mode === "cover") {
     const W2 = W * 2, H2 = H * 2;
     await ensurePlate(base, (tmp) => runQuiet(ffmpeg, ["-v", "error", "-y", "-i", o.src, "-frames:v", "1", "-vf", `${crop}scale=${W2}:${H2}:force_original_aspect_ratio=increase:flags=lanczos,crop=${W2}:${H2}:x='max(0,min(iw-${W2},${subject.x.toFixed(3)}*iw-${W2 / 2}))':y='max(0,min(ih-${H2},${subject.y.toFixed(3)}*ih-${H2 / 2}))',setsar=1`, tmp]));
