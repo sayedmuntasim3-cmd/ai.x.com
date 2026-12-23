@@ -82,6 +82,17 @@ export function tableSources(markdown) {
   return [...section.matchAll(/^- \S+ (.+?):\s+(https?:\/\/\S+)/gm)].map((m) => ({ title: m[1].trim(), url: m[2].replace(/[.,;)]+$/, "") }));
 }
 
+/**
+ * The checked statements of a fact table (the "## Table" rows: statement | source | verdict). A row that was removed or has
+ * no source is not a fact. @param {string} markdown @returns {string[]}
+ */
+export function tableStatements(markdown) {
+  const section = /^## Table\s*$([\s\S]*?)(?=^## |(?![\s\S]))/m.exec(String(markdown))?.[1] ?? "";
+  return section.split("\n").map((l) => l.split("|").map((c) => c.trim()))
+    .filter((c) => c.length >= 5 && /\bS\d+\b/.test(c[2]) && /^(ok|confirmed|fixed|corrected)\b/i.test(c[3]))
+    .map((c) => c[1].replace(/\s*\((?:new|new in v\d)\)/gi, ""));
+}
+
 /** The topic's own line in engine/data/fact-sources.json. @param {string} topic @returns {Promise<any>} */
 export async function factSeed(topic) {
   let list = [];

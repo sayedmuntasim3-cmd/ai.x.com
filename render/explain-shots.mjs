@@ -4,8 +4,27 @@
 // No new drawing engine: design-fill.mjs `designFor`, the geomap, and film-laws.mjs's own limits.
 import { designFor } from "./design-fill.mjs";
 import { LAW } from "./film-laws.mjs";
+import { candidate } from "./graphics/animation-plan.mjs";
+import { dateLabel } from "./graphics/date-label.mjs";
 
-export const EXPLAIN = Object.freeze({ floor: 0.25, after: 30, seconds: 3.5, mapSeconds: 6, mapsPerPlace: 2, mapGap: 45, mechPerPreset: 2, mechGap: 60 });
+export const EXPLAIN = Object.freeze({ floor: 0.25, after: 30, seconds: 3.5, mapSeconds: 6, mapsPerPlace: 2, mapGap: 45, mechPerPreset: 2, mechGap: 60, mechSeconds: 3.5 });
+
+const DULL = new Set("about after again before being could every first from have into more most only other over same some than that their them then there these they this those under very were what when where which while with would water dam dams river".split(" "));
+const keys = (/** @type {string} */ s) => new Set(String(s).toLowerCase().replace(/(\d),(?=\d{3})/g, "$1").match(/\d+(?:\.\d+)?|[a-z]{4,}/g)?.map((w) => w.replace(/(?<=[a-z]{3})s$/, "")).filter((w) => !DULL.has(w)) ?? []);
+
+/** The checked statement that says what the line says: every number of the line is in it, and two of its words. @param {string} line @param {string[]} facts */
+export function factFor(line, facts) {
+  const said = keys(line);
+  const numbers = [...said].filter((k) => /\d/.test(k));
+  let best = null, score = 1;
+  for (const fact of facts ?? []) {
+    const has = keys(fact);
+    if (!numbers.every((n) => has.has(n))) continue;
+    const words = [...said].filter((k) => !/\d/.test(k) && has.has(k)).length;
+    if (words > score) { best = fact; score = words; }
+  }
+  return best;
+}
 // A report page or a newspaper set from the narration would be a document that does not exist: never.
 const ALLOWED = new Set(["callout", "timeline", "datestamp", "mechanism"]);
 const MONTH = /\b(january|february|march|april|may|june|july|august|september|october|november|december)\s*$/i;
@@ -44,9 +63,22 @@ export function honestNumber(line, data) {
   return label.length >= 3 && !NOT_A_UNIT.test(label);
 }
 
+/** The word the line puts before a number to soften it ("about", "more than"). @param {string} line @param {number} value */
+export function hedgeFor(line, value) {
+  const m = [...line.matchAll(/\b(about|around|nearly|almost|roughly|more than|less than|over|under|at least|up to|as many as)\s+(?:as many as\s+)?[$€£]?(\d[\d,]*(?:\.\d+)?)/gi)].find((x) => Number(x[2].replace(/,/g, "")) === value);
+  return m ? m[1].toLowerCase() : "";
+}
+
+/** The hedge drawn on the number itself, where it can be read. @param {any} data @param {string} hedge */
+export function hedged(data, hedge) {
+  if (/^(more than|over|at least)$/.test(hedge)) return { ...data, suffix: `${data.suffix ?? ""}+` };
+  const sign = /^(about|around|roughly)$/.test(hedge) ? "≈" : `${hedge} `;
+  return { ...data, prefix: `${sign}${data.prefix ?? ""}` };
+}
+
 /**
  * @param {any[]} video the finished picture list (not changed)
- * @param {{ captions?: any[], points?: { name?: string, label?: string, lat: number, lon: number, context?: string }[], topic?: string }} [o]
+ * @param {{ captions?: any[], points?: { name?: string, label?: string, lat: number, lon: number, context?: string }[], facts?: string[], topic?: string }} [o]
  * @returns {{ video: any[], drawn: { id: string, template: string, line: string }[] }}
  */
 export function explainWeakShots(video, o = {}) {
@@ -85,17 +117,30 @@ export function explainWeakShots(video, o = {}) {
       card = { template: "geomap", set: { shotType: "diagram", text: label, map: { lat: Number(place.lat), lon: Number(place.lon), label, ...(place.context ? { context: place.context } : {}) } } };
       mark(`map:${label}`, v.start);
     } else {
-      const g = designFor(line, o.topic ?? v.filmTopic);
+      // A mechanism or cutaway: the same strict matcher as the animation planner, on the words said over this shot.
+      const topic = o.topic ?? v.filmTopic;
+      const drawing = v.end - v.start >= EXPLAIN.mechSeconds ? candidate({ ...v, type: "card", said: line, text: line, filmTopic: topic }, o.captions ?? []) : null;
+      const sign = drawing?.data ? String(drawing.signature ?? drawing.preset) : "";
+      const fresh = sign && !crowded("mechanism", v.start) && (shown[`mech:${sign}`] ?? []).length < EXPLAIN.mechPerPreset && (shown[`mech:${sign}`] ?? []).every((t) => Math.abs(t - v.start) >= EXPLAIN.mechGap);
+      let g = fresh ? { template: "mechanism", data: drawing.data, preset: drawing.preset } : designFor(line, topic);
+      // A date whose sentence runs past the shot gets its words from the checked statement about the same thing.
+      const fact = factFor(line, o.facts ?? []);
+      if (fact && g?.template === "datestamp") {
+        const label = dateLabel(fact, String(g.data.date));
+        if (label && factFor(label, [line])) g = { ...g, data: { ...g.data, label }, fact };
+      }
       const preset = g?.preset;
       const ok = g && ALLOWED.has(g.template)
         && (g.template !== "callout" || honestNumber(line, g.data))
-        && (g.template !== "datestamp" || (WHOLE.test(line) && String(g.data.label ?? "").split(" ").length >= 2 && !/^(in|on)\b/i.test(String(g.data.label))))
-        && (g.template !== "mechanism" || Boolean(preset && MECHANISM_SAID[preset]?.test(line)))
+        && (g.template !== "datestamp" || ((WHOLE.test(line) || g.fact) && String(g.data.label ?? "").split(" ").length >= 2 && !/^(in|on)\b/i.test(String(g.data.label)) && String(g.data.label).split(" ").length <= 7 && !/\b(could|would|might|nobody)\b/i.test(String(g.data.label))))
+        && (g.template !== "mechanism" || fresh || Boolean(preset && MECHANISM_SAID[preset]?.test(line)))
         && !crowded(g.template, v.start)
         && (!preset || ((shown[`mech:${preset}`] ?? []).length < EXPLAIN.mechPerPreset && (shown[`mech:${preset}`] ?? []).every((t) => Math.abs(t - v.start) >= EXPLAIN.mechGap)));
       if (ok) {
-        card = { template: g.template, set: { shotType: g.template === "timeline" || g.template === "datestamp" ? g.template : g.template === "mechanism" ? "diagram" : "stat", text: "", graphic: { template: g.template, data: g.data, ...(preset ? { preset } : {}) }, designFill: true } };
-        if (preset) mark(`mech:${preset}`, v.start);
+        // "about 150 feet" is not "150 feet": the line's own hedge is shown under the number.
+        if (g.template === "callout") { const hedge = hedgeFor(line, Number(g.data.value)); if (hedge) g = { ...g, data: hedged(g.data, hedge) }; }
+        card = { template: g.template, set: { shotType: g.template === "timeline" || g.template === "datestamp" ? g.template : g.template === "mechanism" ? "diagram" : "stat", text: "", graphic: { template: g.template, data: g.data, ...(preset ? { preset } : {}), ...(sign && g.template === "mechanism" ? { signature: sign } : {}) }, designFill: true, ...(g.fact ? { fact: g.fact } : {}) } };
+        if (g.template === "mechanism") mark(`mech:${sign || preset}`, v.start);
       }
     }
     if (!card) continue;

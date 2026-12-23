@@ -42,7 +42,8 @@ function speech(v, captions) {
   return {words,text:chunks.join(" ").trim() || v.said || (v.type==="card"?v.text:"") || ""};
 }
 
-function candidate(v,captions) {
+// Also asked by render/explain-shots.mjs for a weak or repeated picture, so one matcher decides what a line may draw.
+export function candidate(v,captions) {
   const {words,text}=speech(v,captions);
   // Do not lose a preceding denial when a word-level caption straddles a cut.
   const context=captions.filter(c=>c.start<v.start && c.end>v.start-.8).map(c=>c.text).join(" ").split(/[.!?]/).pop();

@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { explainWeakShots, honestNumber } from "./explain-shots.mjs";
+import { explainWeakShots, factFor, hedgeFor, honestNumber } from "./explain-shots.mjs";
+import { tableStatements } from "../local/fact-pack.mjs";
 
 const cap = (start, end, text) => ({ start, end, text, words: text.split(" ").map((w, i, a) => ({ text: w, start: start + (i * (end - start)) / a.length, end: start + ((i + 1) * (end - start)) / a.length })) });
 const weak = (id, start, over = {}) => ({ id, type: "clip", url: `${id}.jpg`, still: true, start, end: start + 4, frames: 120, relevance: 0.2, ...over });
@@ -44,4 +45,14 @@ test("a loose word draws no mechanism, and a half sentence no date stamp", () =>
     const shot = { id: "a", type: "clip", url: "u", relevance: 0.1, start: 40, end: 45, frames: 150 };
     assert.equal(explainWeakShots([shot], { captions: [{ words }] }).drawn.length, 0, line);
   }
+});
+
+test("only a checked row is a fact, a fact must hold the line's numbers, and a hedge stays with its number", () => {
+  const table = "## Table\n| Statement in v5 | Source | Verdict |\n|---|---|---|\n| Low Sill: 1963, 11 gates (new) | S1 | confirmed |\n| 200,000 tons of rock in 1973 | none | removed (no source) |\n";
+  const facts = tableStatements(table);
+  assert.deepEqual(facts, ["Low Sill: 1963, 11 gates"]);
+  assert.equal(factFor("The Low Sill has 11 gates.", facts), facts[0]);
+  assert.equal(factFor("The Low Sill has 12 gates.", facts), null);
+  assert.equal(hedgeFor("It went down more than 50 feet.", 50), "more than");
+  assert.equal(hedgeFor("It went down 50 feet.", 50), "");
 });
