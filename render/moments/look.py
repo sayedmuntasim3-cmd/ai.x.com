@@ -6,7 +6,7 @@ drops near-copies, and says WHERE in the picture the failure is (so the cold ope
 
 usage: python3 look.py REQUEST.json   (prints one JSON line last)
   request: {"yes": [str], "no": [str], "where": [str], "ground": [str], "files": [str], "keep": 14, "threads": 4}
-  answer:  {"seen": n, "top": [{"file", "score": 0-1, "match", "rank", "focus": {x, y, rx, ry}, "heat": 4x7 grid 0-1,
+  answer:  {"seen": n, "top": [{"file", "score": 0-1, "match", "rank", "focus": {x, y, rx, ry}, "heat": 4x7 grid 0-1, "people": share of the picture that is people,
             "luma", "contrast", "colour", "sharp", "w", "h"}]}
 """
 import json
@@ -97,6 +97,8 @@ def main():
         text = text / text.norm(dim=-1, keepdim=True)
         place = model.encode_text(tok((req.get("where") or yes) + (req.get("ground") or no)))
         place = place / place.norm(dim=-1, keepdim=True)
+        folk = model.encode_text(tok(["a person", "people standing", "workers in helmets", "rescuers in uniform", "a man's face"]))
+        folk = folk / folk.norm(dim=-1, keepdim=True)
         things = len(req.get("where") or yes)
         files, vecs = [], []
         with ThreadPoolExecutor(4) as ex:
@@ -129,7 +131,9 @@ def main():
             wv = embed([pre(im.crop(b)) for b in boxes])
             near = wv @ place.T
             focus, heat = heat_of((near[:, :things].max(-1).values - near[:, things:].max(-1).values).numpy(), boxes, *im.size)
-            top.append({"file": files[i], "score": round(float(score[i]), 3), "match": round(float(match[i]), 4), "rank": round(float(rank[i]), 4), "focus": focus, "heat": heat, "w": size[0], "h": size[1], **measure(shot)})
+            # Real people as the subject: a claim beside a rescuer's face would accuse them (thumb-pop.mjs passes such a picture over).
+            people = round(float(((wv @ folk.T).max(-1).values > near.max(-1).values).float().mean()), 3)
+            top.append({"people": people, "file": files[i], "score": round(float(score[i]), 3), "match": round(float(match[i]), 4), "rank": round(float(rank[i]), 4), "focus": focus, "heat": heat, "w": size[0], "h": size[1], **measure(shot)})
     print(json.dumps({"seen": len(files), "top": top}))
 
 
