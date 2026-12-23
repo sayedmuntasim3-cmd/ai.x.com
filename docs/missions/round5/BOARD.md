@@ -1,0 +1,44 @@
+# Round 5 board (23 Dec 2026, the lead session keeps this file)
+
+Owner's order: finish the half-done work, everything to world class for ONE audience: people in the USA who watch English
+engineering-disaster and megaproject documentaries. Pictures and animation belong to other sessions. Any AI can continue from
+here: read your job, then `docs/missions/round5/<JOB>.md` on your branch (state, next step), and go on from the last push.
+
+## Not ours: do not touch
+Picture choice, sources, repeats (#585, #587, #588) · animation and mechanism graphics (#577 to #581) · white balance (#589) ·
+held footage (#590) · thumbnails' look (`docs/research/THUMBNAIL-STYLE.md`) · landing page look.
+
+## Where a film stands (real scorecards, 23-minute Teton film)
+| | 51131939625 best | 51181647116 newest |
+|---|---|---|
+| average | 7.9 | 7.3 |
+| thumbnail / title / hook | 8.5 / 10 / 6 | 7.5 / 10 / 8.3 |
+| retention / script / packaging | 10 / 10 / 10 (they count things, not quality) | same |
+| pictures / animation | 3.9 / 1.7 | 3.4 / 1.8 |
+| motion / sound | 8.5 / 9.6 | **2.5 / 6** |
+| grade / sync / safety | 8 / 10 / 7 | 7 / 10 / 8 |
+
+## Jobs
+| Job | Branch | The problem | Done when |
+|---|---|---|---|
+| JUDGE | `claude/r4-honest-judge` | Title, script, packaging, retention say 10 because they count things | A second reading beside the first separates known winners from weak work |
+| MOTION-SOUND | `claude/r5-motion-sound` | Motion fell 8.5 to 2.5 and sound 9.6 to 6 between two films (join log: sound effects 0, story arc 6; 95 % of the film moves yet motion is 2.5) | The exact cause of each drop is proven from the two runs' logs, fixed with a test; a short local render shows it |
+| AUDIENCE | `claude/r5-audience` | Nothing in the code says who watches this niche, where (TV, phone), why, what makes them stay or leave | An evidence-backed audience profile as data, used by the live voice path (script notes, hook, structure, packaging) with before and after on real scripts |
+| LONG-FILM | `claude/r5-long-film` | Films of 30 to 40 minutes: is the middle held? Also W4's leftovers: disaster films tagged "biography", "NO PEOPLE DIED" twice on Tacoma, a built shot script that always fails its own check | The 35-minute Old River script and five others plan with no slack stretch, right genre, true distinct lines |
+| READY-GATE | `claude/r5-ready-gate` | No film has ever been released: the gate always says draft | Every block of the last finished films listed with its cause and owner; every cause that is not pictures or animation is fixed, no rule loosened |
+| RELIABILITY | `claude/r5-reliability` | 58 of 95 studio recordings failed; `/api/health` says `github: true` with an expired token; the clip window picker never runs on render machines (no `open_clip`) | Failure causes counted and the live ones fixed; health tests the token; the owner sees the one thing to do, in plain Bangla and English |
+
+## Rules
+1. Read `CLAUDE.md` first. Delete nothing, spend nothing, no paid API, no force-push. Never loosen a judge, gate or target.
+2. **Start no full film** and cancel nobody's run: the machines are full. Use finished runs' logs and artifacts, unit tests, short local renders.
+3. Before building, `git grep` for it: much of it exists and only needs joining to the live voice path (`local/voice-film.mjs`).
+4. Small commits, pushed often, to your own branch only. After each, update your `<JOB>.md`: done, proof, next step.
+   Not this board, not `docs/WORK-LOG.md`.
+5. One PR to `main` with before and after numbers. Do not merge: the lead does.
+6. Unproven is written as unproven. No view counts promised. No model names in commits, PRs or files.
+7. Save tokens: do not explore the whole repo, no subagents, one short report to the lead at the end.
+
+## Merge order
+CI green, preview opened, a real film no worse than the baseline, then merge and check production. The film being made now:
+run 51231653336 (branch `claude/r4-joint`, Old River Control 1973, 35.6 min), which holds #591, #593, #595 and #585.
+Merged: #594 (23 Dec 03:17 UTC).
