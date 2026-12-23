@@ -498,3 +498,8 @@ Post-render replacement now requires a measured score for the selected ID. It ch
 ## 23 Dec 2026: 43 test files were never run by CI
 - They were in no list of `package.json`. All run now (about 20 s more on four cores); `scripts/every-test-runs.test.mjs` fails when a new one is left out.
 - One had been failing unseen since the credits changed (`render/kit-finish.test.mjs`): its two expected texts now hold the author, which the product already wrote.
+
+## 23 Dec 2026: hand-picked bank pictures were lost without a word
+- Second Deepwater bank (run 51426428498, 386 files): the wall worked (530 refused), but none of the nine picks was in it and the log did not say so. Here the same
+  originals came down (8 of 9; the diagram was refused as small), so the runner's crowd of downloads is the likely cause; the status was not logged, so it is not proven.
+- Now a Commons pick asks for the 1920 px copy first and the original last, is asked for again alone when missing, and its loss is printed with the reason (`picks kept: n of n`).
