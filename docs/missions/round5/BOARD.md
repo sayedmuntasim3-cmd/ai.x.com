@@ -14,8 +14,11 @@ here: read your job, then `docs/missions/round5/<JOB>.md` on your branch (state,
 - Thumbnail-design session (session_018ZdrYYKJVqGx8NrcF2kDDp) joined: 6 "empty" stretches, the "A CRACK" thumbnail, 141 unjudged shots of run 51286365009 (Teton on main b13106a6, it reports average 8, blocked).
 - 23 Dec 13:00 UTC, owner: standing permission to merge every useful PR, no more asking (CLAUDE.md). #608 merged (06bba98d).
 - Stay out: #612 is OLDER than wave 2's scripts and would bring corrected facts back wrong (wall "67 feet long", "April 14"); #4, #6, #95 share no history with main and would replace the Worker entry.
-- #616 merges when CI is green on 90b38feb; it brings #577-#581, #604, #607, #609, #613-#615, #619, #620. Then #611 (animation), #623, the 12 photos; #610 and #587 conflict and need work.
-- NEXT: bank run green -> start the Old River film on main after #616.
+- 13:02 UTC: #616 merged to main (3f4ebd20) with #577-#581, #604, #607, #609, #613-#615, #619, #620; #624, #595, #598 merged too. No real film on this code yet.
+- Open: #627 (12 photos, lead merges when green), #623 (own-models session), #626 (thumbnail-design session), #625 and #628 (new Boss session_018ZdrYYvaXpvQSfwcXhmAUA; the next Teton film is theirs, after Old River), #629 not read yet.
+- #611 comes back in a safe form from Motion-sound on claude/r5-motion-sound (its earth-dam drawings are false for concrete dams; the lead opens the PR); #610 and #587 from Reliability on claude/r5-picture-evidence.
+- Own-models session builds: searches sent as soon as written, then planning and critic split over 2-3 machines.
+- NEXT: first bank run (51335626144) ends -> merge #627 -> second bank run with the 12 photos -> Old River film on main, voice ...705.
 - Order after his yes: merge #622, check production, bank-build on main (old-river-control), main into wave 2, CI, film (voice ...705), compare with Teton 8.0 / 7.1.
 
 ## Now (23 Dec, 08:25 UTC): new lead session "বস টপ 1"; start here, with HANDOFF.md
