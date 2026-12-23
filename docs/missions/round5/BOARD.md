@@ -35,7 +35,10 @@ grade 7, sync 6, motion 6, animation 2.5, pictures 2.3, safety 0 (26 fact findin
 picture bank, so loose words matched other rivers, a 1630 drawing, a fair: `claude/r5-old-river-bank` (session R4-W4). (2) the film's own 2.39:1 bars
 were read as an unfilled frame on every shot of a cinematic or ember film: fixed in #607 (a30fe261).
 **The real Old River film starts only when** #596 and #607 are live AND the bank is built. Its final voice is job c4f74aaf-173e-409a-b06f-f29717859f2d.
-**Second wave after #596:** built by the Reliability session on `claude/r5-wave2`: #613 (a repair redraws only re-picked shots: 4 re-picks had redrawn 381,
+**#596 MERGED and live, 23 Dec 08:04 UTC (921ff2ab).** Its Teton film 51247132161: **8.0**, or 7.1 without the four counted tens: the best so far (was 7.9 / 7.0).
+Thumbnail 8.7, hook 8.6, motion 8.8, sound 9.6, sync 10, grade 7, safety 6, pictures 3.7, animation 1.9. Still blocks: repeated pictures (87 pairs),
+3 empty stretches, relevance 65 %. Found by looking: CC BY photographers are not named and swapped pictures keep the old credit: `claude/r5-true-credits` (R4-W3).
+**Second wave:** built by the Reliability session on `claude/r5-wave2`: #613 (a repair redraws only re-picked shots: 4 re-picks had redrawn 381,
 36 minutes), #607, #604, #609, `claude/r5-script-gate` (check a script before its voice), new commits of #577-#581 and #585; later #608, `claude/r5-grade` and
 the Old River bank. Its test film is the real Old River film. #610 and #611: their authors ask to keep them open, ask first.
 **Not merged on purpose:** #4 and #6 (each changes the Worker's entry), #95 (tests fail, old Quran work), #587 (its author asks for a film first; conflicts with #585).
