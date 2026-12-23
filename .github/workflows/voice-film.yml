@@ -125,7 +125,8 @@ jobs:
           [[ "$KIND" =~ ^(narration|quran)$ ]] || { echo "::error::kind must be narration or quran."; exit 1; }
           [[ "$EXT" =~ ^(mp3|wav|m4a|aac|flac|ogg|opus|webm)$ ]] || { echo "::error::Bad extension."; exit 1; }
           [[ "$RESOLUTION" =~ ^[0-9]{3,4}x[0-9]{3,4}$ ]] || { echo "::error::Bad resolution."; exit 1; }
-          [ -z "$VOICE_SELFTEST" ] || [[ "$KIND/$EXT" = narration/wav ]] || { echo "::error::The self-test is a narration in wav."; exit 1; }
+          # The self-test's voice is made here, always in wav; a run started with the default mp3 stopped at this line three times on 23 Dec.
+          [ -z "$VOICE_SELFTEST" ] || { [ "$KIND" = narration ] || { echo "::error::The self-test is a narration."; exit 1; }; echo "EXT=wav" >> "$GITHUB_ENV"; }
       - uses: actions/checkout@v4
         timeout-minutes: 30
       - uses: actions/setup-node@v4
