@@ -7,8 +7,19 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 - Batch 6 is on main: pictures chosen for their own line, the hook, animation 1-5, eight dam cutaways, white balance, held footage, clean on-screen names.
 - 2,732 tests, CI green, preview opened (lock page), the studio opened locally with 0 page errors.
 - Not Ready yet: the last whole film scored 7.8. Teton run 51285631230 on main is the first whole film with all of it; compare it with 51244825434.
-- Workers Builds failed on 122f98cb after 33 s although the same tree built on the branch minutes before; the same happened on dcf79ae4 and 7c272146 this
-  morning and the next merge deployed. The site kept serving the version before. The log is only in the Cloudflare dashboard.
+- "Workers Builds: ai-x-com" is two Cloudflare accounts under one check name, and the check shows whichever wrote last. On main today every red one
+  (122f98cb, b13106a6, 7c272146, dcf79ae4) is account 254c7e, whose previews are on sayedmuntasim4; the live site is account b0a8f4 (sayedmuntasim3).
+  So a red check is not proof that the live site missed a deploy, and a green one is not proof that it got it: read the account in the check's link.
+  Why the second account's build of main fails is only in its dashboard. The live site answers 200 on `/` and `/api/health`; its version is behind the lock.
+
+
+## 2026-12-23: what the first whole Teton film with the new opening, white balance and held footage showed (run 51247132161)
+
+- Against run 51131939625: average 7.9 -> 8, hook 6 -> 8.6, colour casts 37 -> 0, small pictures 6 -> 0, flicker 7 -> 0, frozen clips 14 -> 0,
+  black or empty stretches 6 -> 3. Grade 8 -> 7: a new warning, 69 named transitions (3.17 a minute, at most 3). Other sessions' work is in it too.
+- Fixed here: a colourised print is softened before the film look (loud colour 2.2 % -> 0.4 % of the picture on 22 of the film's own files);
+  a photograph under 640 px is no longer a thumbnail while a large one is there; the creator's own media keeps its colour.
+- Not fixed: pictures 3.7 and animation 1.9 (other sessions); aerial scans shown with their film borders (0:42, 4:54).
 
 ## 23 Dec 2026, no screen-saver stock (on top of codex/picture-line-fit)
 
