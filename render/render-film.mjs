@@ -73,6 +73,7 @@ import { cutBriefs, renderCuts } from "./cuts.mjs";
 import { renderThumbnails, thumbnailBriefs } from "./thumbnails.mjs";
 import { applyPictureChanges, mergePartStats, pictureChanges, pictureOf, wearPicture } from "./part-stats.mjs";
 import { applyStandInCard } from "./fallback-card.mjs";
+import { exactShots, keepClock } from "./picture-clock.mjs";
 import { machineFault, readableSounds, soundFault } from "./shot-safety.mjs";
 import { isBlankSegment } from "./blank-check.mjs";
 import { foreignEvent, topicLocked } from "../engine/src/topic-lock.mjs";
@@ -1235,6 +1236,7 @@ export async function renderFilm(o) {
   const drawShot = async (v, i, stats, warnings) => {
     if (i < first || i >= range.end) return;
     if (only && !only.has(i)) return;
+    if (!(Number(v.frames) > 0)) return; // a shot of no frames is never drawn or joined (render/picture-clock.mjs)
     // v: bump whenever the way a shot is drawn changes, so cached shots from an older look are redone.
     // The Edit Director's moves join the key only when a shot has them, so every other cached shot stays valid.
     const moves = { ...(v.punchIns?.length || v.shakes?.length ? { punchIns: v.punchIns ?? [], shakes: v.shakes ?? [] } : {}), ...(v.fileHash ? { file: v.fileHash } : {}), ...(v.chart ? { chart: v.chart } : {}), ...(v.highlight ? { highlight: v.highlight } : {}), ...(v.still && v.frame ? { frame: v.frame } : {}), ...(v.still && v.focus ? { focus: v.focus } : {}), ...(v.moment ? { moment: [v.moment.template, v.moment.data, Math.round((v.moment.at - v.start) * 100), Math.round(v.moment.seconds * 100), 2] } : {}), ...(v.still && v.move ? { move: [v.move.kind, v.move.amount, v.move.dir, v.move.ease, v.move.why.startsWith("reduced")] } : {}) };
@@ -1885,7 +1887,7 @@ export async function renderFilm(o) {
   if (o.joinParts || !o.guard) break;
   /** @type {number[]} */
   const blank = [];
-  await pool(t.video.map((_, i) => i).filter((i) => i >= first && i < range.end && t.video[i].type !== "black" && (!only || only.has(i))), 3, async (i) => {
+  await pool(t.video.map((_, i) => i).filter((i) => i >= first && i < range.end && Number(t.video[i].frames) > 0 && t.video[i].type !== "black" && (!only || only.has(i))), 3, async (i) => {
     const m = await isBlankSegment({ file: segments[i], seconds: Number(t.video[i].frames) / t.fps, ffmpeg }).catch(() => ({ blank: false, detail: -1 }));
     if (m.blank) blank.push(i);
   });
@@ -1931,7 +1933,7 @@ export async function renderFilm(o) {
   for (let i = Math.max(1, first); i < (o.joinParts ? 0 : range.end); i += 1) {
     const v = t.video[i];
     const kind = v.transition && v.transition !== "flash" ? XFADE[/** @type {keyof typeof XFADE} */ (v.transition)] : null;
-    if (!kind || t.video[i - 1].type === "black") continue;
+    if (!kind || t.video[i - 1].type === "black" || !segments[i] || !segments[i - 1]) continue;
     const [name, wanted] = kind;
     const duration = Math.min(Number(wanted), v.frames / t.fps / 3);
     const out = segments[i].replace(/\.mp4$/, `-${v.transition}-${hash({ from: segments[i - 1], d: duration, ...(name === "push" ? { by: name } : {}) })}.mp4`);
@@ -1961,10 +1963,18 @@ export async function renderFilm(o) {
   }
   if (!o.joinParts) { const changes = pictureChanges(t.video, planned, range); if (changes.length) /** @type {any} */ (stats).pictureChanges = changes; }
   const videoList = join(o.workDir, "video.txt");
-  const pictures = o.joinParts ?? segments.slice(range.start, range.end);
+  // Every shot is counted, every joined picture measured: the picture never leaves the voice's clock (render/picture-clock.mjs).
+  const exact = o.joinParts ? null : await exactShots({ files: segments.slice(range.start, range.end), frames: t.video.slice(range.start, range.end).map((/** @type {any} */ v) => Number(v.frames)), ids: t.video.slice(range.start, range.end).map((/** @type {any} */ v) => String(v.id)), enc, ffmpeg, ffprobe });
+  if (exact) warnings.push(...exact.notes);
+  const pictures = exact?.files ?? /** @type {string[]} */ (o.joinParts);
   writeFileSync(videoList, pictures.map((s) => `file '${resolve(s).replace(/'/g, "'\\''")}'`).join("\n") + "\n");
   const videoFile = o.part ? o.outFile : join(o.workDir, "video.mp4");
   await run(ffmpeg, ["-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", videoList, "-c", "copy", videoFile]);
+  {
+    const shots = o.part ? t.video.slice(range.start, range.end) : t.video;
+    const mended = await keepClock({ file: videoFile, frames: shots.reduce((/** @type {number} */ n, /** @type {any} */ v) => n + Math.max(0, Number(v.frames) || 0), 0), fps: t.fps, enc, ffmpeg, ffprobe });
+    if (mended) { warnings.push(`Clock: ${mended}`); log(`Clock: ${mended}`); }
+  }
   if (o.part) {
     // A part is picture only: the join mixes the sound once over the whole film.
     const report = { part: o.part.index + 1, of: o.part.count, shots: [range.start, range.end], frames: range.frames, stats, warnings };

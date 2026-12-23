@@ -2,6 +2,14 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+## 23 Dec 2026, the picture left the voice by 100 seconds
+
+- Old River film (run 51360071052, 36 minutes, 7.0, draft): from 0:40 the picture ran 96 s ahead of the voice, 100 s at the end, and the last 1:40 had no picture. No gate saw it.
+- Two causes, both made again from the run's own files: a shot planned at 0 frames (a 7 ms remainder behind a drawing) was joined as an empty file, and that broke the clock of all
+  that followed; and a map card came out 41 of its 140 frames long.
+- `render/picture-clock.mjs`: every shot is counted before the join (a short one holds its last picture, one of no frames is left out), and every part and the whole
+  picture are measured against the plan. A wrong clock is timed again by its frames; a picture that still does not fit is refused. Why that card stopped early is still open.
+
 ## 23 Dec 2026, one stumble no longer costs a film
 
 - Checked the last ten film runs: two died in the parts (an ffmpeg refusal, fixed at 04:12 by "one refused shot never stops a film"); since then all six ended as delivered drafts.
