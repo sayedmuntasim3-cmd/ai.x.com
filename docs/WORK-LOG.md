@@ -2,6 +2,14 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+
+## 2026-12-23: one white balance for the whole film (milestone 2, grade)
+
+- Root cause: `render/look.mjs` could match casts, but the renderer only ever passed light to it, so no cast was corrected.
+- `render/white-balance.mjs`: each picture's cast is measured and only what stands out is taken back (natural warmth and green stay).
+- Measured on frames of the real Teton film (run 51131939625): shots far from the film's colour 33 of 123 -> 2. Not yet seen in a whole render.
+- Seen on the way, for the picture sessions: that film shows abstract neon tunnels and kaleidoscopes from stock (SC0051-1, SC0078-2, SC0085-2, SC0088-2, SC0158-2).
+
 ## 23 Dec 2026, Story brain M5: measured on the real 23-minute Teton film
 
 Before: run 51111500013 (main 29a21df0, no story brain). After: run 51131939625 (Batch 4 at 819fb1b6, with story brain M1-M4).
