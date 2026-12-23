@@ -21,6 +21,12 @@ here: read your job, then `docs/missions/round5/<JOB>.md` on your branch (state,
 - #617 and #585 are on main (another session merged them). #620 has main and wave 2 merged in (1f8eb5b8), CI running.
 - **Thumbnails #608 (1123308d):** four films clearly better; Old River refused (facts about Old River on photos of Morganza). Truth rule asked for; not in wave 2.
 - **Later:** "Quran film check" is red on several branches (Yusuf 1-12, 9:16: S002 cut at 3 s inside the voice); not checked whether main is red too.
+- **Wave 2 complete (08:58):** #616 at b15335df, CI green; holds #614, fact tables, motion-sound ddfaca42, #617, #619, #620, v5 self-test. Next, in order:
+  merge #622 (seed) when its CI is green -> `bank-build.yml` on main, topic old-river-control -> Reliability merges main (#618, #621, #622) into
+  wave 2 -> `voice-film.yml` on claude/r5-wave2, selftest script-22-old-river-control-v5, voice_id ...705.
+- **Pictures:** 42 true ones for 153 paragraphs (30 exact, 23 same place, 44 need a drawing, 56 none). Second search asked of the any-topic session.
+- **Planned drawings:** 20 placed for Old River (0 -> 5.5 %, simulated); 4 maps weak, more moments asked; comes on claude/r5-motion-sound.
+- The lead pushes only to `claude/modest-johnson-fh6ou8`; merges into other branches are done by the session that owns them.
 - All six active workers were given the new lead's session id. Next: wave 2 + bank ready, then the real Old River film on wave 2.
 
 ## Earlier (23 Dec, 04:35 UTC)
