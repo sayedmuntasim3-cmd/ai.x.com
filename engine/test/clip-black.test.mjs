@@ -4,7 +4,7 @@
 // candidate. Never a black frame. The ffmpeg half is render/clip-probe.mjs (this engine folder is pure).
 import test from "node:test";
 import assert from "node:assert/strict";
-import { DARK_LUMA, blackInWindow, darkShare, darkStill, isToned, tooDark, parseBlackdetect, parseLuma, planStart, windowProblem } from "../src/clip-black.mjs";
+import { DARK_LUMA, blackInWindow, darkShare, darkStill, isToned, ONE_TINT, colourBesidesTint, tooDark, parseBlackdetect, parseLuma, planStart, windowProblem } from "../src/clip-black.mjs";
 
 const STDERR = [
   "  Duration: 00:01:12.40, start: 0.000000, bitrate: 812 kb/s",
@@ -92,6 +92,15 @@ test("a toned black-and-white print is told from a colour photo (measured with f
   assert.equal(isToned({ sat: 39.4, satHigh: 42 }), false, "a muted colour photo keeps its colour");
   assert.equal(isToned({ sat: 112.6, satHigh: 119 }), false, "a colour photo");
   assert.equal(isToned({}), false, "unmeasured is never toned");
+});
+
+test("one tint, however strong, is a print; two faint colours are a photograph", () => {
+  const picture = (/** @type {(y: number, i: number) => number[]} */ of) => Uint8Array.from(Array.from({ length: 64 * 64 }, (_, i) => of(30 + ((i * 37) % 200), i)).flat().map((v) => Math.max(0, Math.min(255, Math.round(v)))));
+  assert.ok(colourBesidesTint(picture((y) => [y, y, y])) < 0.1, "black and white");
+  assert.ok(colourBesidesTint(picture((y) => [y * 1.1, y * 0.95, y * 0.72])) < ONE_TINT, "a strong sepia print");
+  // Brown water below, a pale blue sky above: hardly any colour, but two of them.
+  assert.ok(colourBesidesTint(picture((y, i) => (i < 2048 ? [y - 6, y, y + 10] : [y + 8, y, y - 10]))) > ONE_TINT, "a faint colour photograph");
+  assert.ok(Number.isNaN(colourBesidesTint(new Uint8Array(0))), "nothing read is not a verdict");
 });
 
 test("a night window (mostly black around one light) is too dark; a dusk or day picture is not", () => {

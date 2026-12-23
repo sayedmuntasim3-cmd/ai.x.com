@@ -106,6 +106,45 @@ export function isToned(f) {
 }
 
 /**
+ * The most colour a one-tint print keeps once its tint is taken away (0-128 scale). Measured on the stills of two real films and
+ * the St. Francis and Johnstown banks (23 Dec 2026): black-and-white prints 0-1.2, sepia prints 1.5-2.1, 107 colour photographs 2.3 and up.
+ */
+export const ONE_TINT = 2.2;
+
+/**
+ * How much colour a picture has besides one tint. A sepia print is brown everywhere, only stronger or weaker with its light, so its
+ * colour follows from its brightness; a photograph's does not (a muddy river under a blue sky). Little colour alone cannot tell them
+ * apart: `isToned` called 76 of those 107 colour photographs prints, and pictures of 2016 were drawn black and white.
+ * @param {Uint8Array | Buffer} rgb a small copy of the picture, 3 bytes a pixel @returns {number} NaN when there is nothing to read
+ */
+export function colourBesidesTint(rgb) {
+  /** @type {number[][]} */
+  let px = [];
+  for (let i = 0; i + 2 < (rgb?.length ?? 0); i += 3) {
+    const y = 0.299 * rgb[i] + 0.587 * rgb[i + 1] + 0.114 * rgb[i + 2];
+    px.push([y / 255, (rgb[i + 2] - y) * 0.564, (rgb[i] - y) * 0.713]);
+  }
+  // Pure white and black carry no tint, so they say nothing about it.
+  const mid = px.filter(([y]) => y > 16 / 255 && y < 240 / 255);
+  if (mid.length >= 200) px = mid;
+  if (px.length < 16) return NaN;
+  const off = [1, 2].map((c) => besidesCurve(px.map((p) => p[0]), px.map((p) => p[c])));
+  return px.reduce((n, _, i) => n + Math.hypot(off[0][i], off[1][i]), 0) / px.length;
+}
+
+/** What is left of `c` after the best curve a + by + dy² through it. @param {number[]} y @param {number[]} c @returns {number[]} */
+function besidesCurve(y, c) {
+  const rows = [0, 1, 2].map((i) => [...[0, 1, 2].map((j) => y.reduce((n, v) => n + v ** (i + j), 0) + (i === j ? 1e-9 : 0)), y.reduce((n, v, k) => n + v ** i * c[k], 0)]);
+  for (let i = 0; i < 3; i += 1) {
+    const best = [i, i + 1, i + 2].filter((r) => r < 3).sort((a, b) => Math.abs(rows[b][i]) - Math.abs(rows[a][i]))[0];
+    [rows[i], rows[best]] = [rows[best], rows[i]];
+    for (let r = 0; r < 3; r += 1) if (r !== i) { const f = rows[r][i] / rows[i][i]; for (let k = i; k < 4; k += 1) rows[r][k] -= f * rows[i][k]; }
+  }
+  const [a, b, d] = rows.map((r, i) => r[3] / r[i]);
+  return c.map((v, k) => v - (a + b * y[k] + d * y[k] * y[k]));
+}
+
+/**
  * A text slate, not a picture (film 477c6f27, Hyatt: ~20 shots were the opening slates of DVIDS b-roll videos,
  * white words on black, "Key Bridge Response 2024 b-roll / Salvage crews use hydraulic shears ..."). A slate is
  * one flat ground (90 % of its pixels within a few luma steps of each other) broken only by thin lettering far
