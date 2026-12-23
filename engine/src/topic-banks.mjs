@@ -130,7 +130,10 @@ export const BANK_TOPICS = Object.freeze([
     locQueries: ["Mississippi River flood 1927 Louisiana", "Atchafalaya River", "Old River Louisiana levee", "Henry Shreve"],
     footageQueries: [],
     // "Old River" and "control" are words half the archive says: a picture is this film's only when its own record names one of these.
-    mustSay: ["old river control", "old river lock", "old river low sill", "old river, la", "sidney a. murray", "morganza", "bonnet carr", "atchafalaya", "turnbull's bend", "henry miller shreve", "henry m. shreve", "fisk", "1927 mississippi", "mississippi flood of 1927", "flood of 1927", "great mississippi flood", "1973 mississippi", "2011 mississippi", "mississippi river flood", "morgan city", "simmesport"],
+    mustSay: ["old river control", "old river lock", "old river low sill", "old river, la", "sidney a. murray", "morganza", "bonnet carr", "atchafalaya", "turnbull's bend", "henry miller shreve", "henry m. shreve", "harold fisk", "fisk map", "fisk meander", "1927 mississippi", "mississippi flood of 1927", "flood of 1927", "great mississippi flood", "1973 mississippi", "2011 mississippi", "mississippi river flood", "morgan city", "simmesport"],
+    // Looked at one by one (23 Dec 2026, bank run 51281594826): meeting room and close-ups of officials, a clip that opens on a
+    // rocket, a whole-coast space shot with the spacecraft in it, a repeat of another frame, a map with modern red circles.
+    refuse: ["17 june 2024 - 2", "17 june 2024 - 3", "17 june 2024 - 4", "land changes in atchafalaya bay", "apalachicola seen from gemini", "atchafalaya basin near patterson", "john lyons atchafalaya"],
   },
   {
     id: "francis-scott-key-bridge",
