@@ -722,3 +722,32 @@ test("a canonical plan is not repaired a second time: a part and the join render
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("a slow download that keeps sending is finished; a silent one is cut once and not tried again", async () => {
+  const { downloadClip } = await import("./render-film.mjs");
+  const { createServer } = await import("node:http");
+  const { mkdtemp } = await import("node:fs/promises");
+  const { tmpdir } = await import("node:os");
+  const dir = await mkdtemp(join(tmpdir(), "slow-"));
+  let asked = 0;
+  const server = createServer((req, res) => {
+    res.writeHead(200, { "content-type": "video/mp4" });
+    if (req.url === "/silent.mp4") { asked += 1; res.write("x"); return; }
+    let n = 0;
+    const t = setInterval(() => { res.write("abcd"); if (++n === 8) { clearInterval(t); res.end(); } }, 60);
+  });
+  await new Promise((ok) => server.listen(0, "127.0.0.1", () => ok(undefined)));
+  const base = `http://127.0.0.1:${/** @type {any} */ (server.address()).port}`;
+  const limits = { stallMs: 200, totalMs: 1500 };
+  try {
+    const file = await downloadClip(`${base}/slow.mp4`, dir, limits); // 480 ms in all, never silent for 200 ms
+    assert.equal(readFileSync(file).length, 32);
+    await assert.rejects(downloadClip(`${base}/silent.mp4`, dir, limits), /stalled|too long|abort/i);
+    const tries = asked;
+    await assert.rejects(downloadClip(`${base}/silent.mp4`, dir, limits), /stalled|too long|abort/i);
+    assert.equal(asked, tries);
+  } finally {
+    server.closeAllConnections();
+    server.close();
+  }
+});

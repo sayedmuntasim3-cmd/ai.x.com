@@ -368,7 +368,7 @@ export function localInRun(named, cwd = process.cwd()) {
  * Download a clip once into the cache.
  * @param {string} url @param {string} dir
  */
-async function downloadClip(url, dir) {
+export async function downloadClip(url, dir, limits = DOWNLOAD_LIMITS) {
   // AI scenes and other local clips are used where they are.
   if (!/^https?:\/\//i.test(url)) {
     const local = url.startsWith("file://") ? fileURLToPath(url) : url;
@@ -386,10 +386,22 @@ async function downloadClip(url, dir) {
   if (existsSync(file)) return file;
   return politely(new URL(url).host, async () => {
     if (existsSync(file)) return file;
+    // A download that failed once in this process is not tried again: every later shot that needs it would pay the
+    // whole wait again (run 51131939625: three parts sat 37-49 minutes on one archive.org clip).
+    const known = failedDownloads.get(file);
+    if (known) throw known;
     let lastError;
-    for (let attempt = 0; attempt < DOWNLOAD_ATTEMPTS; attempt += 1) {
+    const deadline = Date.now() + limits.totalMs;
+    for (let attempt = 0; attempt < DOWNLOAD_ATTEMPTS && Date.now() < deadline; attempt += 1) {
+      // Cut on silence, not on length: a slow server that keeps sending is let finish, within one total for all tries.
+      const abort = new AbortController();
+      const stop = (/** @type {string} */ why) => abort.abort(new Error(why));
+      let stall = setTimeout(stop, limits.stallMs, "the download stalled");
+      const total = setTimeout(stop, Math.max(1, deadline - Date.now()), "the download took too long");
+      const alive = () => { clearTimeout(stall); stall = setTimeout(stop, limits.stallMs, "the download stalled"); };
       try {
-        const res = await fetch(url, { redirect: "follow", headers: { "user-agent": DOWNLOAD_UA }, signal: AbortSignal.timeout(180_000) });
+        const res = await fetch(url, { redirect: "follow", headers: { "user-agent": DOWNLOAD_UA }, signal: abort.signal });
+        alive();
         if (!res.ok) {
           const err = /** @type {Error & { wait?: number }} */ (new Error(`HTTP ${res.status} for ${url}`));
           // A busy archive (429, 503) says how long to wait; otherwise wait longer each time.
@@ -404,16 +416,20 @@ async function downloadClip(url, dir) {
         // (a server that sends no length is cut at the cap too), never held whole in memory.
         const type = notMediaType(res.headers.get("content-type"));
         if (type) { await res.body?.cancel(); lastError = new Error(`the server answered ${type}, not a picture or clip`); break; }
-        await streamToFile(res, file + ".part", MAX_CLIP_BYTES);
+        await streamToFile(res, file + ".part", MAX_CLIP_BYTES, alive);
         renameSync(file + ".part", file);
         return file;
       } catch (error) {
         lastError = error;
         if (/** @type {any} */ (error)?.fatal) break;
         const wait = /** @type {any} */ (error)?.wait ?? 2 ** attempt;
-        await new Promise((r) => setTimeout(r, wait * 1000));
+        await new Promise((r) => setTimeout(r, Math.min(wait * 1000, Math.max(0, deadline - Date.now()))));
+      } finally {
+        clearTimeout(stall);
+        clearTimeout(total);
       }
     }
+    failedDownloads.set(file, lastError);
     throw lastError;
   });
 }
@@ -426,9 +442,9 @@ export function notMediaType(v) {
 
 /**
  * M4: write a response body to a file as it arrives; over `cap` bytes the file is removed and it throws.
- * @param {Response} res @param {string} file @param {number} cap
+ * @param {Response} res @param {string} file @param {number} cap @param {() => void} [onData] called as bytes arrive
  */
-export async function streamToFile(res, file, cap) {
+export async function streamToFile(res, file, cap, onData) {
   if (!res.body) throw new Error("the answer has no body");
   const out = createWriteStream(file);
   out.on("error", () => {});
@@ -438,6 +454,7 @@ export async function streamToFile(res, file, cap) {
     for (;;) {
       const { done, value } = await reader.read();
       if (done) break;
+      onData?.();
       n += value.length;
       if (n > cap) { await reader.cancel(); throw Object.assign(new Error(`the file is over the ${cap / 1e6} MB limit`), { fatal: true }); }
       if (!out.write(value)) await new Promise((r) => out.once("drain", r));
@@ -454,6 +471,10 @@ export async function streamToFile(res, file, cap) {
 /** Archives ask for a User-Agent that names the tool (Wikimedia answers 429 to anonymous bulk downloads). */
 const DOWNLOAD_UA = "ZuponaStudio/1.0 (documentary renderer; https://github.com/sayedmuntasim3-cmd/ai.x.com)";
 const DOWNLOAD_ATTEMPTS = 7;
+/** Silence that ends one try, and the most all tries of one file may take together. */
+const DOWNLOAD_LIMITS = { stallMs: 60_000, totalMs: 15 * 60_000 };
+/** @type {Map<string, unknown>} files whose download failed for good in this process */
+const failedDownloads = new Map();
 /** Larger clips are skipped (a text card stands in): one shot never needs more. */
 const MAX_CLIP_BYTES = 400e6;
 /** Hosts that throttle bulk downloads get one download at a time, with a short gap. */
