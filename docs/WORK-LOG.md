@@ -16,6 +16,7 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 - `render/white-balance.mjs`: each picture's cast is measured and only what stands out is taken back (natural warmth and green stay).
 - Measured on frames of the real Teton film (run 51131939625): shots far from the film's colour 33 of 123 -> 2. Not yet seen in a whole render.
 - Seen on the way, for the picture sessions: that film shows abstract neon tunnels and kaleidoscopes from stock (SC0051-1, SC0078-2, SC0085-2, SC0088-2, SC0158-2).
+- A picture the owner or creator gives keeps its own colour (CI caught a red photo turned nearly grey, `own-pictures.test.mjs`).
 
 ## 23 Dec 2026, Story brain M5: measured on the real 23-minute Teton film
 
