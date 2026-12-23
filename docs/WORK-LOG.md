@@ -2,6 +2,13 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+## 23 Dec 2026, stock thumbnails that never arrived
+
+- Teton run 51285631230 chose its pictures without seeing 960 thumbnails, 943 of them Pixabay's: 240 refused with HTTP 429, 703 never asked before the 600 s ran out.
+- 24 downloads at once met the refusals and each worker slept by itself. Now a 429 rests the whole host once, crowded hosts have their own small pool
+  (Pixabay 8), and every shot's best candidates are downloaded before any shot's last ones.
+- Proven with a fake host only (60 of 60 pictures after a refusal, the other host not held up). The next film's "Eyes:" line shows the real number.
+
 ## 23 Dec 2026, #585 merged (122f98cb)
 
 - Batch 6 is on main: pictures chosen for their own line, the hook, animation 1-5, eight dam cutaways, white balance, held footage, clean on-screen names.

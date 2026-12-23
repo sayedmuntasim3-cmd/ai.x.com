@@ -1244,6 +1244,24 @@ function relayFetch(relay) {
 }
 
 /**
+ * The pictures to download: every shot's first candidate, then every shot's second, and so on. When the download time runs out
+ * (run 51285631230 left 943 stock clips unseen) each shot has lost its last choices, instead of the last shots losing all of theirs.
+ * @param {{ id: any, previewUrl?: any }[][]} lists one list of candidates per shot @returns {{ id: any, url: any }[]}
+ */
+export function previewOrder(lists) {
+  const seen = new Set();
+  const out = [];
+  const longest = lists.reduce((n, l) => Math.max(n, l.length), 0);
+  for (let i = 0; i < longest; i += 1) {
+    for (const l of lists) {
+      const c = l[i];
+      if (c && !seen.has(c.id)) { seen.add(c.id); out.push({ id: c.id, url: c.previewUrl }); }
+    }
+  }
+  return out;
+}
+
+/**
  * The whole pass over one run folder. With the final shot plan (shots.json) and the words (words.json),
  * every picture shot is searched from its own sentence (the free brain writes the searches, else code),
  * video first; archives only in a historical scene. After OpenCLIP chooses, the critic's eyes (`look`)
@@ -1585,11 +1603,7 @@ export async function rerankRun(o) {
   if (String(env.ZUPONA_TEXT_DECISIVE ?? "on").toLowerCase() !== "off") {
     for (const s of shots) { const d = decisiveByText(candidatesOf.get(s) ?? [], s, world); if (d) textPicks.set(s, d); }
   }
-  const images = [];
-  const seenImg = new Set();
-  for (const list of candidatesOf.values()) {
-    for (const c of list) if (!seenImg.has(c.id)) { seenImg.add(c.id); images.push({ id: c.id, url: c.previewUrl }); }
-  }
+  const images = previewOrder([...candidatesOf.values()]);
 
   const python = o.python ?? env.ZUPONA_RANK_PYTHON ?? env.ZUPONA_PYTHON ?? "python3";
   const dir = await mkdtemp(join(tmpdir(), "asset-rank-"));
