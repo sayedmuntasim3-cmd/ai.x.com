@@ -19,10 +19,10 @@ test("every point has evidence, a kind and a rule; a public point has a link", (
 });
 
 test("a narration that never says why, and shouts, is flagged with timecodes; its words are untouched", () => {
-  const text = `${filler} It was a shocking sight. The dam broke.`;
+  const text = `It was a shocking sight. ${filler} The dam broke.`;
   const notes = audienceNotes({ text, profile });
   assert.deepEqual(notes.map((n) => n.code).sort(), ["audience-cause-late", "audience-cause-thin", "audience-shout"]);
-  assert.ok(notes.find((n) => n.code === "audience-shout").at > 0);
+  assert.match(notes.find((n) => n.code === "audience-shout").detail, /shocking sight/);
 });
 
 test("a narration that asks why early and explains the cause is not flagged; no profile, no notes", () => {
@@ -45,4 +45,11 @@ test("the upload kit carries the audience's packaging rules", () => {
   const kit = uploadKit({ topic: "Teton Dam", scenes, audience: profile });
   assert.equal(kit.audienceTips.length, profile.packaging.length);
   assert.match(kitMarkdown(kit), /## For this audience/);
+});
+
+test("a shouting word counts only as a promise: in the title or the first 30 seconds, not in mid-film speech", () => {
+  const shout = (text, title) => audienceNotes({ text, title, profile }).filter((n) => n.code === "audience-shout").length;
+  assert.equal(shout(`${filler} ${filler} It needed an unbelievable amount of rock.`), 0);
+  assert.equal(shout(`You will not believe this unbelievable dam. ${filler}`), 1);
+  assert.equal(shout(`${filler} It broke.`, "The Shocking Truth About a Dam"), 1);
 });

@@ -234,7 +234,7 @@ const CAUSE_TOLD = /\b(?:led to|which (?:made|meant|let)|(?:can|could) create|fe
 /**
  * The narration against what this audience stays for (engine/data/audience-profile.json). Advice with timecodes:
  * no word is changed.
- * @param {{ text: string, profile: any }} o
+ * @param {{ text: string, profile: any, title?: string }} o
  * @returns {{ code: string, point: string, at: number, detail: string, fix: string }[]}
  */
 export function audienceNotes(o) {
@@ -246,7 +246,9 @@ export function audienceNotes(o) {
   const asked = lines.find((l) => l.why || CAUSE_TOLD.test(l.text) || (CAUSE_ASKED.test(l.text) && !l.filler));
   if (!asked || asked.at > by) out.push({ code: "audience-cause-late", point: "want-cause", at: 0, detail: asked ? `the why of the failure is first raised at ${clockOf(asked.at)}; this audience should hear it by ${clockOf(by)}` : "no sentence asks or says why it failed (read by wording)", fix: "Show the open question on screen in the first minute; next recording, ask it aloud." });
   if (causes.length < Number(rules.causeLines)) out.push({ code: "audience-cause-thin", point: "want-cause", at: 0, detail: `only ${causes.length} sentence(s) are worded as a cause; these viewers come to learn how it failed (at least ${rules.causeLines})`, fix: "Carry the mechanism with diagrams; next recording, explain the cause in steps." });
-  for (const l of lines.filter((x) => SHOUT.test(x.text)).slice(0, 4)) out.push({ code: "audience-shout", point: "calm-true", at: Math.round(l.at), detail: `"${l.text.slice(0, 90)}" sounds like clickbait to this audience`, fix: "Keep it off cards, title and thumbnail; next recording, say the fact instead." });
+  // Only a promise sells: the title and the first 30 seconds. "An unbelievable amount of rock" mid-film is just speech.
+  if (o.title && SHOUT.test(o.title)) out.push({ code: "audience-shout", point: "calm-true", at: 0, detail: `the title "${o.title.slice(0, 90)}" sounds like clickbait to this audience`, fix: "Name the thing and the true stake instead." });
+  for (const l of lines.filter((x) => x.at < DOCTOR.stakeBy && SHOUT.test(x.text)).slice(0, 4)) out.push({ code: "audience-shout", point: "calm-true", at: Math.round(l.at), detail: `"${l.text.slice(0, 90)}" sounds like clickbait to this audience`, fix: "Keep it off cards, title and thumbnail; next recording, say the fact instead." });
   return out;
 }
 
