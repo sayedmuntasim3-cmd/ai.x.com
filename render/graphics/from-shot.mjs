@@ -86,7 +86,8 @@ export function graphicFor(v, helpers = {}) {
     if (v.style === "paper") return null; // FX-PAPER keeps its tested ffmpeg highlighter; TYPE "document" asks for the reveal
     const q = QUOTE.exec(text);
     if (q) return { template: "quote", data: { quote: q[1].trim(), by: q[2].trim() }, alpha: false };
-    if (v.kinetic) return { template: "kinetic", data: { text }, alpha: false };
+    // A counter card whose number is no count ("Saturday, June 5th") is still a designed line, never plain text on black.
+    if (v.kinetic || (v.counter && helpers.counterParts)) return { template: "kinetic", data: { text }, alpha: false };
     return null;
   }
   if (v.type === "clip") {
@@ -126,6 +127,11 @@ export function fillGraphicFor(text, topic) {
   if (!Number.isFinite(value) || value < 2) return null;
   // A year counts up to nothing: 1981 is a date, not a quantity.
   if (Number.isInteger(value) && !m[2].includes(",") && value >= 1500 && value <= 2100 && !m[3] && !m[1]) return null;
+  // A time of day or a bare number says nothing on a card: "Between 9.30 and 10" was drawn as a big 9.3 over "and", and
+  // "By 9 o 'clock" as a 9 over "o 'clock" (run 51244825434, Teton).
+  if (!m[1] && !m[3] && (/^\d{1,2}\.[0-5]\d$/.test(whole) && /\b(?:between|at|by|around|about|until|till|before|after|from|since)\s+$/i.test(t.slice(0, m.index + m[0].indexOf(m[2])))
+    || /^(?:o\s*'?\s*clock|[ap]\.?\s?m\b|in the (?:morning|afternoon|evening)|at night)/i.test(m[4]))) return null;
+  if (/^(?:and|or|to|but|nor|than|that|which|who|when|while|because|so)\b/i.test(m[4])) return null;
   const suffix = m[3] === "%" || m[3] === "percent" ? "%" : m[3] ? ` ${m[3]}` : "";
   // The label is the words after the number up to the next clause, never cut on a loose word ("114 people died and" -> "114 people died").
   const label = m[4].trim().replace(/\s+(?:and|but|that|which|who|when|while|because|so)\b.*$/i, "").replace(/(?:\s+(?:the|a|an|of|to|and|or|but|with|in|on|at|for|from|by|its|their|his|her|that|which|who|was|were|is|are|as|into|this|these|those))+$/i, "");

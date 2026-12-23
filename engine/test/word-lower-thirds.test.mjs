@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { namedPlaceMaps, planWordMatches, snapShotsToWords, wordPictureMatch, wordsUnderShots } from "../src/word-lower-thirds.mjs";
+import { namedMoments, namedPlaceMaps, wordLowerThirds, planWordMatches, snapShotsToWords, wordPictureMatch, wordsUnderShots } from "../src/word-lower-thirds.mjs";
 
 const words = [
   { start: 0, end: 0.3, text: "The" }, { start: 0.3, end: 0.6, text: "walkways" }, { start: 0.6, end: 0.9, text: "fell." },
@@ -49,7 +49,7 @@ test("the match counts a picture whose own record shares a word with its shot, a
 test("C3 plans the cut, the lower-third at a named place and the number, and measures the result", () => {
   const plan = planWordMatches(video, words, { fps: 30 });
   assert.ok(plan.moved >= 1, `${plan.moved} cuts moved onto their word`);
-  assert.deepEqual(plan.thirds.map((t) => t.text), ["Kansas City", "114"]);
+  assert.deepEqual(plan.thirds.map((t) => t.text), ["Kansas City", "114 died"]);
   assert.ok(["person", "place"].includes(plan.thirds[0].kind), plan.thirds[0].kind);
   assert.equal(plan.thirds[1].kind, "number");
   assert.equal(plan.video[1].title, "Kansas City");
@@ -110,4 +110,22 @@ test("namedPlaceMaps: a shot longer than the film's longest-shot limit never bec
   // Beside a map the plan already has, no second one: the two would merge into one long card.
   const planned = { id: "crew", type: "card", start: 35, end: 39, map: { lat: 43.91, lon: -111.54, label: "Teton Dam" } };
   assert.deepEqual(namedPlaceMaps([clip("next", 30, 35), planned], [W("Teton", 31), W("Dam", 31.4)], [{ name: "Teton Dam", lat: 43.91, lon: -111.54 }]).maps, []);
+});
+
+test("a lower-third is readable on its own: names, dates and counted numbers, never the word that opens a sentence", () => {
+  const say = (text) => text.split(" ").map((t, i) => ({ start: i, end: i + 0.8, text: t }));
+  const read = (text) => namedMoments(say(text)).map((m) => m.text);
+  assert.deepEqual(read("It broke. And by noon the water came. So they ran."), []);
+  assert.deepEqual(read("On Saturday, June 5th, 1976, a crew saw water."), ["June 5, 1976"]);
+  assert.deepEqual(read("It fell on June 5 1976."), ["June 5, 1976"]);
+  assert.deepEqual(read("At 11.55 in the morning, the crest sagged."), ["11:55 a.m."]);
+  assert.deepEqual(read("About 80 billion gallons left. Then 11 of them stayed."), ["80 billion gallons"]);
+  assert.deepEqual(read("They studied the Geology. The Bureau of Reclamation built it near Idaho Falls."), ["Geology", "Bureau of Reclamation", "Idaho Falls"]);
+});
+
+test("a name is shown once in a film, and the sentence's first word is known from the shot before", () => {
+  const say = "the Teton Dam broke. Water ran on. The Teton Dam was new".split(" ").map((t, i) => ({ start: i, end: i + 0.8, text: t }));
+  const clip = (id, start, end) => ({ id, type: "clip", url: "u", start, end });
+  const r = wordLowerThirds([clip("a", 0, 4), clip("b", 4, 7), clip("c", 7, 12)], say);
+  assert.deepEqual(r.thirds.map((t) => [t.id, t.text]), [["a", "Teton Dam"]]);
 });

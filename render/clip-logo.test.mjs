@@ -34,3 +34,14 @@ test("clipLogo finds a still mark in a moving clip, and not in a clean one or in
   const covered = await clipLogo({ file: "x", at: 0, need: 3, skip: new Set(["top-right"]), grab: async () => frame(++k, true) });
   assert.equal(covered.found, false);
 });
+
+test("the archive film's matte is cut before the logo's corner: its box fits only the uncut frame", async () => {
+  const { spawnSync } = await import("node:child_process");
+  if (spawnSync("ffmpeg", ["-version"]).status !== 0) return;
+  const cut = (/** @type {string} */ vf) => spawnSync("ffmpeg", ["-v", "error", "-f", "lavfi", "-i", "color=c=gray:s=640x480", "-frames:v", "1", "-vf", vf, "-f", "null", "-"]).status;
+  const matte = "crop=624:476:4:2", logo = cropAway("top-right");
+  assert.equal(cut(`${matte},${logo}`), 0);
+  assert.notEqual(cut(`${logo},${matte}`), 0, "the old order stopped the render");
+  const src = (await import("node:fs")).readFileSync(new URL("./render-film.mjs", import.meta.url), "utf8");
+  assert.ok(src.indexOf("await archiveFilmFix(") < src.indexOf("chain.push(cropAway("), "the renderer keeps that order");
+});

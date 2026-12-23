@@ -14,7 +14,7 @@ import { logoSource } from "./logo-source.mjs";
 import { formatCaptions } from "./captions.mjs";
 import { EDIT_SOUNDS } from "./edit-director.mjs";
 import { effectsSayWords, landsRiser } from "./sound-score.mjs";
-import { isImageUrl, shotParts } from "./film-media.mjs";
+import { FILM_PARTS_MIN_SECONDS, isImageUrl, shotParts } from "./film-media.mjs";
 import { parseSceneLines, toSeconds } from "./scene-lines.mjs";
 import { hasNumber, sentencesOfWords, storyMap } from "./story-map.mjs";
 import { MOTION_PROFILES, decideMove, energyOf, governTransitions, motionLevel, motionReport, sceneIntent, writtenMove } from "./motion.mjs";
@@ -1363,6 +1363,20 @@ export * from "./story-map.mjs";
 export const SPARES_PER_SHOT = 3;
 
 /**
+ * Where a spare clip starts. A long archive film is several parts, each chosen by its own frame (engine/src/film-media.mjs
+ * filmParts): the spare keeps that part's second. It used to start at 0, so every shot that fell back to the 1976 Teton film
+ * opened on its dedication page (run 51244825434: SC0086-3, SC0090-2 and more). A long film with no known part starts past its titles.
+ * @param {any} p @param {number} seconds the shot's length @returns {number}
+ */
+export function spareIn(p, seconds) {
+  const length = Number(p?.durationSeconds) || 0;
+  const at = Number(p?.window?.sourceIn);
+  if (p?.window && Number.isFinite(at) && at >= 0 && (!length || at + seconds <= length + 0.05)) return Math.round(at * 100) / 100;
+  if (length >= FILM_PARTS_MIN_SECONDS) return Math.round(Math.min(Math.max(20, length * 0.04), Math.max(0, length - seconds)) * 100) / 100;
+  return 0;
+}
+
+/**
  * Give every picture shot `spares`: the shot's own ranked candidates it does not use (stills always; a moving clip
  * only when it is long enough not to loop), least-used first. Never the shot's own picture again.
  * @param {any[]} video @param {{ candidates?: any }[]} chapters @param {number} fps
@@ -1385,7 +1399,7 @@ export function attachSpares(video, chapters, fps, refuse = () => false) {
       .filter((p) => p.mediaUrl !== v.url && (still(p) || !(Number(p.durationSeconds) > 0) || Number(p.durationSeconds) + 0.5 >= seconds))
       .sort((a, b) => (used.get(a.mediaUrl) ?? 0) - (used.get(b.mediaUrl) ?? 0))
       .slice(0, SPARES_PER_SHOT)
-      .map((p) => ({ url: p.mediaUrl, title: String(/** @type {any} */ (p).title ?? "").slice(0, 160), ...(creditText(p) ? { credit: creditText(p) } : {}), still: still(p), ...(!still(p) && Number(/** @type {any} */ (p).window?.sourceIn) > 0 ? { sourceIn: Number(/** @type {any} */ (p).window.sourceIn) } : {}), sourcePageUrl: p.sourcePageUrl ?? null, licence: p.licence?.name ?? p.licence?.licenseId ?? (typeof p.licence === "string" ? p.licence : null) }));
+      .map((p) => ({ url: p.mediaUrl, title: String(/** @type {any} */ (p).title ?? "").slice(0, 160), ...(creditText(p) ? { credit: creditText(p) } : {}), ...(still(p) ? {} : { sourceIn: spareIn(p, seconds) }), still: still(p), sourcePageUrl: p.sourcePageUrl ?? null, licence: p.licence?.name ?? p.licence?.licenseId ?? (typeof p.licence === "string" ? p.licence : null) }));
     if (spares.length) v.spares = spares;
   }
 }

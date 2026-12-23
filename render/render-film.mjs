@@ -232,6 +232,7 @@ export function counterParts(text) {
   const value = Number(m[2].replace(/,/g, ""));
   if (!Number.isSafeInteger(value) || value < 2) return null;
   if (!m[2].includes(",") && value >= 1500 && value <= 2100) return null; // a year, not a quantity
+  if (/^(st|nd|rd|th)\b/i.test(m[3])) return null; // "June 5th" is a day, not a count: it was drawn as a big 5 with "th" under it
   // The counter's text is expanded by drawtext (its number is %{eif:...}), where a backslash makes the next character literal.
   const lit = (/** @type {string} */ s) => s.replace(/[\\%]/g, "\\$&");
   return { before: lit(m[1]), value, after: lit(m[3].split("\n")[0].slice(0, 40)) };
@@ -1238,7 +1239,8 @@ export async function renderFilm(o) {
       counts.spareSwaps = [...(counts.spareSwaps ?? []), { id: v.id, from: v.url, to: s.url, why: String(error instanceof Error ? error.message : error).slice(0, 160) }];
       v.url = s.url;
       wearRecord(v, s);
-      v.sourceIn = Number(s.sourceIn) || 0;
+      v.sourceIn = s.still ? 0 : Number(s.sourceIn) || 0;
+      delete v.playsOn; // it carried the first picture on; the spare is another one
       if (s.still) { v.still = true; delete v.speed; } else { delete v.still; delete v.move; delete v.frame; delete v.focus; }
       input = [];
       chain.length = 0;

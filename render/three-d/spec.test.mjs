@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, writeFileSync, rmSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { MECH_PRESETS } from "../graphics/motion-kit.mjs";
+import { DAM_SECTIONS, MECH_PRESETS } from "../graphics/motion-kit.mjs";
 import {
   CAMERA_MOVES, FAILURES, MATERIALS, PALETTE, SHAPES, chunk, clipSecondsForBudget, fitsBudget, framesFor,
   norm3d, threeDClipFor, threeDSpecFor, threeDSpecs,
@@ -11,9 +11,11 @@ import {
 import { blenderCommand, encodeArgs, manifestOf, parseReport } from "./render-3d.mjs";
 import { FREEZE_TOLERANCE, MIN_RED_SHARE, meanDiff, redShare, threeDVerdict } from "./qc.mjs";
 
-test("every motion-kit preset has a 3D reconstruction, and no other preset exists", () => {
+test("every motion-kit preset has a 3D reconstruction, except the flat dam cutaways, and no other preset exists", () => {
   const specs = threeDSpecs();
-  const ids = Object.keys(MECH_PRESETS);
+  // The eight dam cutaways are cross sections: they are drawn in 2D and never ask for a 3D clip.
+  for (const id of DAM_SECTIONS) { assert.ok(id in MECH_PRESETS, id); assert.equal(threeDSpecFor(id), null, `${id}: keeps its 2D drawing`); }
+  const ids = Object.keys(MECH_PRESETS).filter((id) => !DAM_SECTIONS.includes(id));
   assert.equal(ids.length, 34, "including pier scour and the shield TBM");
   for (const id of ids) assert.ok(specs.has(id), `${id}: has a 3D spec`);
   assert.equal(specs.size, ids.length, "all 3D specs correspond to motion-kit presets");

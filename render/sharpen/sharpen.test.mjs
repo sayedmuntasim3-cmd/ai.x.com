@@ -81,3 +81,25 @@ test("detailOf: a picture blown up 2x reads about 1056 px; the original reads 19
   assert.equal(b.enlarge, 2);
   writeFileSync(join(dir, "done"), "");
 });
+
+test("two shots of one picture at once: it is enlarged once, and both get the whole file", async () => {
+  const { mkdirSync, readFileSync, chmodSync } = await import("node:fs");
+  const dir = mkdtempSync(join(tmpdir(), "sharp-"));
+  const src = join(dir, "a.jpg"); writeFileSync(src, "one picture");
+  const count = join(dir, "runs");
+  // A stand-in for python: it writes the enlarged file slowly, in two halves.
+  const py = join(dir, "py"); writeFileSync(py, `#!/bin/sh\necho x >> ${count}\nprintf half > "$5"\nsleep 0.4\nprintf whole >> "$5"\necho '{"done":true,"seconds":0}'\n`); chmodSync(py, 0o755);
+  writeFileSync(join(dir, "realesr-general-x4v3.onnx"), Buffer.alloc(1_100_000)); mkdirSync(join(dir, "o"));
+  const before = { s: process.env.ZUPONA_SHARPEN, m: process.env.ZUPONA_SHARPEN_DIR };
+  process.env.ZUPONA_SHARPEN = "on"; process.env.ZUPONA_SHARPEN_DIR = dir;
+  try {
+    const { sharpenStill } = await import(`./sharpen.mjs?race=${Date.now()}`);
+    const o = { dir: join(dir, "o"), width: 10, height: 10, python: py };
+    const got = await Promise.all([sharpenStill(src, o), sharpenStill(src, o)]);
+    assert.equal(got[0], got[1]);
+    assert.equal(readFileSync(got[0], "utf8"), "halfwhole");
+    assert.equal(readFileSync(count, "utf8").trim().split("\n").length, 1, "made once");
+  } finally {
+    for (const [k, v] of [["ZUPONA_SHARPEN", before.s], ["ZUPONA_SHARPEN_DIR", before.m]]) if (v === undefined) delete process.env[k]; else process.env[k] = v;
+  }
+});
