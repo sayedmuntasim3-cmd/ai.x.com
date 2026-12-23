@@ -9,10 +9,11 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
+import { inDigits } from "../engine/src/spoken-digits.mjs";
 import { thumbClaims } from "../engine/src/thumb-claims.mjs";
 import { checkThumbnailPlan, checkThumbnailWords } from "../engine/src/thumbnail-style.mjs";
 import { filmThumbWords } from "../engine/src/packaging.mjs";
-import { pictureKind } from "../engine/src/thumb-variants.mjs";
+import { pictureKind, topicKeys } from "../engine/src/thumb-variants.mjs";
 import { sharpenModel } from "./sharpen/sharpen.mjs";
 import { THUMBNAIL_STYLE } from "./thumbnails.mjs";
 
@@ -30,53 +31,91 @@ export function thumbRank(m) {
   const up = (/** @type {number} */ x, /** @type {number} */ top) => Math.min(Math.max(0, Number(x) || 0), top) / top;
   const kind = pictureKind({ title: m.title });
   if (kind !== "photo") return -1;
+  // A photograph under 640 px is a smear at thumbnail size (Teton film 704, "A CRACK" from 350 px): a large one goes first.
   // One clear thing the eye lands on at once (the red car under the fallen bridge): what the niche's best have in common.
   const one = Number(m.cutout?.sure) >= 0.5 && m.cutout.share >= 0.015 && m.cutout.share <= 0.4;
-  return Math.round((Number(m.score) + 8 * Math.max(0, Number(m.match) - 0.28) + 0.8 * up(m.width, 1600) + 0.4 * up(m.colour, 45) + 0.3 * up(m.contrast, 60) + (one ? 0.5 : 0) - 3 * Math.max(0, Number(m.people) || 0) - (Number(m.colour) < 9 ? 0.8 : 0) - (m.kind === "video" && Number(m.width) < 1000 ? 0.6 : 0)) * 1000) / 1000;
+  return Math.round((Number(m.score) + 8 * Math.max(0, Number(m.match) - 0.28) + 0.8 * up(m.width, 1600) + 0.4 * up(m.colour, 45) + 0.3 * up(m.contrast, 60) + (one ? 0.5 : 0) - 3 * Math.max(0, Number(m.people) || 0) - (Number(m.colour) < 9 ? 0.8 : 0) - (m.kind === "video" && Number(m.width) < 1000 ? 0.6 : 0) - (m.kind !== "video" && Number(m.width) < 640 ? 0.4 : 0)) * 1000) / 1000;
 }
 
 /** Claims that blame someone. Beside a real, unnamed person they would point at that person (a rescue diver under "THEY KNEW"). */
 const BLAMES = new Set(["knew", "warned", "anyway", "nobody", "never"]);
 /** The picture's own title says real people are in it, even when they are small. */
 const PEOPLE = /\b(?:rescuers?|divers?|workers?|crews?|firefighters?|sailors?|soldiers?|survivors?|victims?|engineers?|police|officers?)\b/i;
+/** Claims that state a fact about one structure: what is left of it, that it went, that it was never opened or tested. */
+const ABOUT_IT = new Set(["left", "gone", "never", "first", "fill", "safe"]);
+/**
+ * Does the picture's own record name THIS structure? A neighbour's picture (the Morganza Spillway in the Old River
+ * film) does not. Pure.
+ * @param {{ title?: string, description?: string, tags?: string[] }} m @param {string} topic @param {string[]} [aliases]
+ */
+export function namesIt(m, topic, aliases = []) {
+  const record = `${m.title ?? ""} ${m.description ?? ""} ${(m.tags ?? []).join(" ")}`.toLowerCase();
+  const key = topicKeys(topic).name;
+  const other = /\b([a-z'é-]+) (?:spillway|dam|bridge|levee|tunnel|platform)\b/.exec(String(m.title ?? "").toLowerCase())?.[1];
+  if (other && key.length && !key.includes(other) && !/^(the|a|of|this|concrete|earth|arch|main)$/.test(other)) return false;
+  // The helper or the replacement built beside it later is not the structure that the fact is about.
+  if (/\b(aux\w*|replacement|rebuilt|overbank)\b/i.test(String(m.title ?? "")) && !/\b(aux\w*|replacement|rebuilt|overbank)\b/i.test(topic)) return false;
+  return (key.length > 0 && key.every((w) => new RegExp(`\\b${w}\\b`).test(record))) || aliases.some((a) => record.includes(a.toLowerCase()));
+}
 /** May this claim stand on this picture? Pure. @param {{ device: string }} w @param {{ people?: number, title?: string }} m */
 export const fairWords = (w, m) => !(BLAMES.has(w.device) && (Number(m.people) >= 0.06 || PEOPLE.test(String(m.title ?? ""))));
 
+/** How much is at stake in a claim's words (23 Dec 2026): a distance or a verdict beats a count, a count beats a cause. */
+const STRENGTH = Object.freeze({ left: 10, safe: 10, test: 10, fill: 9.5, first: 9.5, gone: 8, anyway: 8, knew: 7.5, warned: 7.5, toll: 5.5, nobody: 6, never: 6, share: 5 });
+/** "THEY WERE WARNED" needs a sentence that says who was told: a party, or somebody who had been warned. */
+const TOLD = /\b(?:(?:been|was|were) warned (?:that|of|about)|warned (?:them|the (?:company|owners?|managers?|city|agency|bureau|builders?|engineers?|officials|club|government|men|crew)))\b/i;
+/** Warned by hindsight ("writing 6 years after the explosion") is no warning. */
+const HINDSIGHT = /\b(?:years|months) after\b|\bafter the (?:explosion|collapse|failure|disaster|flood|fire)\b/i;
+/** A cause is worn only when its smallness is the contradiction ("A SMALL MISTAKE"); a bare "A LEAK" is not. */
+const SMALL = /^(?:A|ONE) (?:SMALL|TINY|SINGLE|SIMPLE|MINOR|LAST-MINUTE) /;
+/** A line of the film's own is worn only when it carries a number tied to the danger; never a denial or half a sentence. */
+const STAKE_LINE = /\d.*\b(?:DEAD|DIED|KILLED|DROWNED|FEET|INCHES|SECONDS|MINUTES|HOURS)\b/;
+const DENIAL = /\b(?:NOT|NO|NEVER|NOBODY|WITHOUT)\b|N'T\b/;
+
 /**
- * The words the three thumbnails may wear, strongest first: the film's claims, then its own short lines. Pure.
+ * The words the three thumbnails may wear, strongest first: the film's claims with a stake or a contradiction, then
+ * its own lines that carry a number of the danger. "A LEAK" or "A DECISION" alone say nothing and are never worn. Pure.
  * @param {{ narration: string, topic: string, title?: string }} o
  * @returns {{ words: string, device: string, proof: string }[]}
  */
 export function popWords(o) {
-  const claims = thumbClaims(o.narration).map((c) => ({ words: c.words, device: String(c.device), proof: c.proof }));
-  const lines = o.narration ? filmThumbWords(o.narration, o.topic).map((w) => ({ words: w, device: "line", proof: "the film's own line" })) : [];
+  const strength = (/** @type {{ device: string, words: string }} */ c) => (c.device === "toll" && Number(c.words.replace(/\D/g, "")) >= 100 ? 9.2 : /** @type {Record<string, number>} */ (STRENGTH)[c.device] ?? (SMALL.test(c.words) ? 6.5 : 0));
+  const claims = thumbClaims(o.narration).map((c) => ({ words: c.words, device: String(c.device), proof: c.proof })).filter((c) => strength(c) > 0 && (c.words !== "THEY WERE WARNED" || (TOLD.test(c.proof) && !HINDSIGHT.test(c.proof)))).sort((a, b) => strength(b) - strength(a));
+  const lines = o.narration ? filmThumbWords(inDigits(o.narration), o.topic).filter((w) => STAKE_LINE.test(w) && !DENIAL.test(w) && !(/\b(?:DEAD|DIED|KILLED)\b/.test(w) && claims.some((c) => c.device === "toll"))).map((w) => ({ words: w, device: "line", proof: "the film's own line" })) : [];
   const seen = new Set();
   return [...claims, ...lines].filter((c) => !seen.has(c.words) && seen.add(c.words) && checkThumbnailWords(c.words, THUMBNAIL_STYLE, { title: o.title, topic: o.topic }).ok);
 }
 
 /**
- * @param {{ run?: string, out: string, topic: string, narration: string, title?: string, python?: string, count?: number, log?: (l: string) => void, model?: string | null }} o
+ * @param {{ run?: string, out: string, topic: string, narration: string, title?: string, python?: string, count?: number, log?: (l: string) => void, model?: string | null, pictures?: any[], start?: number, taken?: string[], aliases?: string[] }} o
+ *   pictures: true archive pictures to draw from in place of run/moments.json (each with an absolute `path`), when the
+ *   moments gave fewer than three; start and taken: the slots and words already used
  * @returns {Promise<any[]>} up to 3 finished thumbnails (film.TH-A.jpg ...), never throws
  */
 export async function popThumbnails(o) {
   const log = o.log ?? (() => {});
   /** @type {any} */
   let moments = null;
-  try { moments = JSON.parse(readFileSync(join(o.run ?? "", "moments.json"), "utf8")); } catch { return []; }
-  const ranked = (moments.moments ?? []).map((/** @type {any} */ m) => ({ ...m, path: join(o.run ?? "", m.file), thumb: thumbRank(m) })).filter((/** @type {any} */ m) => m.thumb > 0 && existsSync(m.path)).sort((/** @type {any} */ a, /** @type {any} */ b) => b.thumb - a.thumb);
+  try { moments = o.pictures ? { moments: o.pictures } : JSON.parse(readFileSync(join(o.run ?? "", "moments.json"), "utf8")); } catch { return []; }
+  const ranked = (moments.moments ?? []).map((/** @type {any} */ m) => ({ ...m, path: m.path ?? join(o.run ?? "", m.file), thumb: o.pictures ? (thumbRank(m) > 0 ? m.score : -1) : thumbRank(m) })).filter((/** @type {any} */ m) => m.thumb > 0 && existsSync(m.path)).sort((/** @type {any} */ a, /** @type {any} */ b) => b.thumb - a.thumb);
+  // No question is added for want of a claim: a card with nothing at stake is not made (lead, 23 Dec).
   const words = popWords(o);
   if (!ranked.length || !words.length) { log(`pop thumbnails: ${ranked.length} moment(s), ${words.length} line(s) of words; none drawn`); return []; }
   const model = o.model !== undefined ? o.model : await sharpenModel({ python: o.python, log }).catch(() => null);
   /** @type {any[]} */
   const made = [];
-  const taken = new Set();
-  for (const m of ranked.slice(0, 7)) {
+  const taken = new Set(o.taken ?? []);
+  // Three thumbnails from one strong picture beat one strong and two weak (lead, 23 Dec): the same archive picture
+  // comes round again, closer and laid out differently.
+  const shown = ranked.slice(0, o.pictures ? 12 : 7);
+  const turns = o.pictures ? [0, 1, 2].flatMap((vary) => shown.map((/** @type {any} */ m) => ({ ...m, vary }))) : shown;
+  for (const m of turns) {
     if (made.length >= (o.count ?? 3)) break;
-    const id = `TH-${String.fromCharCode(65 + made.length)}`;
+    const id = `TH-${String.fromCharCode(65 + (o.start ?? 0) + made.length)}`;
     const file = join(o.out, `film.${id}.jpg`);
-    for (const w of words.filter((x) => !taken.has(x.words) && fairWords(x, m)).slice(0, 3)) {
+    for (const w of words.filter((x) => !taken.has(x.words) && fairWords(x, m) && (!ABOUT_IT.has(x.device) || namesIt(m, o.topic, o.aliases))).slice(0, o.pictures ? 6 : 3)) {
       const req = join(o.out, `.pop-${id}.json`);
-      writeFileSync(req, JSON.stringify({ image: m.path, out: file, words: w.words, focus: m.focus, heat: m.heat, cutout: m.cutout && m.cutout.sure >= 0.4 && m.cutout.share <= 0.6 ? join(o.run ?? "", m.cutout.file) : null, font: FONT, model }));
+      writeFileSync(req, JSON.stringify({ image: m.path, out: file, words: w.words, focus: m.focus, heat: m.heat, cutout: m.cutout && m.cutout.sure >= 0.4 && m.cutout.share <= 0.6 ? join(o.run ?? "", m.cutout.file) : null, font: FONT, model, vary: m.vary ?? 0 }));
       /** @type {any} */
       let r;
       try { r = JSON.parse(String((await exec(o.python ?? "python3", [DRAW, req], { timeout: 150e3 })).stdout).trim().split("\n").pop() ?? "{}"); } catch (e) { r = { ok: false, why: String(/** @type {any} */ (e)?.stderr || /** @type {any} */ (e)?.message).trim().split("\n").pop()?.slice(0, 160) }; }
@@ -93,7 +132,7 @@ export async function popThumbnails(o) {
       taken.add(w.words);
       made.push({
         id, file, words: r.words, source: "hero", layout: "pop", device: w.device, wordsProof: w.proof, picture: m.title || m.page, moment: m.id, momentScore: m.score, quality: Math.round((m.thumb - 0.12 * words.indexOf(w)) * 1000) / 1000,
-        heroFrom: m.kind === "video" ? `event film at ${m.at} s` : "event photograph", onTopicChecked: true, subjectPct: r.subjectPct, coversPct: r.coversPct, capHeightPct: r.capHeightPct, contrast: r.contrast, phonePx: r.phonePx, sourcePx: r.sourcePx, upscaled: r.upscaled, side: r.side,
+        heroFrom: m.kind === "video" ? `event film at ${m.at} s` : o.pictures ? "archive photograph of the topic" : "event photograph", onTopicChecked: true, subjectPct: r.subjectPct, coversPct: r.coversPct, capHeightPct: r.capHeightPct, contrast: r.contrast, phonePx: r.phonePx, sourcePx: r.sourcePx, upscaled: r.upscaled, side: r.side,
         colour: r.colour, plan, style: { score: gate.score }, frameFrom: `${m.page || m.title}${m.at !== undefined ? `@${m.at}` : ""}`, credit: { title: m.title, page: m.page, license: m.license, creator: m.creator }, path: m.path,
       });
       log(`thumbnail ${id}: "${r.words}" (${w.device}) on ${m.id} ${m.title.slice(0, 60)}, the failure ${r.subjectPct}% of the frame, words over ${r.coversPct}% of it, letters ${r.capHeightPct}%, contrast ${r.contrast}:1`);

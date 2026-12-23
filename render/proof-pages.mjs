@@ -259,7 +259,7 @@ export async function proofPages(o) {
       const source = `Source: ${r.title}${r.year ? ` (${r.year})` : ""}, p. ${page.index + 1}`;
       try { await drawProof({ image: raw, out, page, box: c.match.box, source }); } catch (e) { log(`proof pages: ${c.shot.id} not drawn (${String(/** @type {any} */ (e)?.message ?? e).slice(0, 120)})`); continue; }
       try { rmSync(raw, { force: true }); } catch { /* only tidiness */ }
-      placed.push({ shotId: c.shot.id, file: `proof-${c.shot.id}.jpg`, kind: "image", score: c.match.shared, start: c.shot.start, licence: `Public domain (U.S. Government document): ${r.title}, archive.org/details/${r.id}, page ${page.index + 1}`, said: c.shot.text.slice(0, 120), page: c.match.text.slice(0, 160) });
+      placed.push({ shotId: c.shot.id, file: `proof-${c.shot.id}.jpg`, kind: "image", score: c.match.shared, start: c.shot.start, sourcePageUrl: `https://archive.org/details/${encodeURIComponent(r.id)}`, licence: `Public domain (U.S. Government document): ${r.title}, archive.org/details/${r.id}, page ${page.index + 1}`, said: c.shot.text.slice(0, 120), page: c.match.text.slice(0, 160) });
       taken.add(c.shot.id);
     }
   }

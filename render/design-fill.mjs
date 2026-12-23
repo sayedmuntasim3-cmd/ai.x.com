@@ -126,6 +126,11 @@ export function drawingSubject(lock, narration) {
   const count = (/** @type {RegExp} */ re) => (t.match(re) ?? []).length;
   const said = [];
   if (count(/\b(tower|towers|skyscrapers?|supertall|megatall|high-rise)\b/gi) >= 3) said.push("tower");
+  // The structure the narration names most, five times or more. The Teton film said "dam" on every page, yet with no topic typed its subject
+  // was only "collapse", so every drawing of a dam was refused as another film's (run 51227907365).
+  const built = [["dam", /\b(dams?|embankment)\b/gi], ["bridge", /\b(bridges?|viaduct)\b/gi], ["tunnel", /\btunnels?\b/gi], ["levee", /\blevees?\b/gi], ["tank", /\btanks?\b/gi]]
+    .map(([name, re]) => ({ name: String(name), n: count(/** @type {RegExp} */ (re)) })).sort((a, b) => b.n - a.n)[0];
+  if (built.n >= 5 && !said.includes("tower")) said.push(built.name);
   if (count(/\b(collapsed?|collapsing|disaster)\b/gi) >= 3) said.push("collapse");
   return [own, ...said].filter(Boolean).join(" ");
 }
