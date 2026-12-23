@@ -12,7 +12,10 @@ here: read your job, then `docs/missions/round5/<JOB>.md` on your branch (state,
 - #622 merged to main as c5938651 (23 Dec, owner allowed that one command). Production: page 200 at 1366 and 390 px, no errors, only the lock page visible; /api/health ok. Bank run 51335626144 (old-river-control) started. Reliability asked to merge main into wave 2.
 - Own-models session (session_018ZdrYVeseUCmjs8MfZ42xp) now reports to this lead: its four Teton films wait until after the Old River film, on a commit the lead names.
 - Thumbnail-design session (session_018ZdrYYKJVqGx8NrcF2kDDp) joined: 6 "empty" stretches, the "A CRACK" thumbnail, 141 unjudged shots of run 51286365009 (Teton on main b13106a6, it reports average 8, blocked).
-- NEXT: bank run green -> wave 2 CI green -> start the Old River film on claude/r5-wave2.
+- 23 Dec 13:00 UTC, owner: standing permission to merge every useful PR, no more asking (CLAUDE.md). #608 merged (06bba98d).
+- Stay out: #612 is OLDER than wave 2's scripts and would bring corrected facts back wrong (wall "67 feet long", "April 14"); #4, #6, #95 share no history with main and would replace the Worker entry.
+- #616 merges when CI is green on 90b38feb; it brings #577-#581, #604, #607, #609, #613-#615, #619, #620. Then #611 (animation), #623, the 12 photos; #610 and #587 conflict and need work.
+- NEXT: bank run green -> start the Old River film on main after #616.
 - Order after his yes: merge #622, check production, bank-build on main (old-river-control), main into wave 2, CI, film (voice ...705), compare with Teton 8.0 / 7.1.
 
 ## Now (23 Dec, 08:25 UTC): new lead session "বস টপ 1"; start here, with HANDOFF.md

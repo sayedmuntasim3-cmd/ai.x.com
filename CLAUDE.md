@@ -7,6 +7,10 @@ Merge and deploy: the owner gave written permission on 20 Nov 2026 ("মার�
 production. Never force-push, reset or delete branches; on a real conflict with the other session's work, ask him.
 
 ## Owner's decisions (newest first; never undo without him)
+- 23 Dec 2026: the owner gave a standing permission to merge, for all open PRs and not only the Boss's own ("তোমাকে আমি অনুমতি সারা জীবনের জন্য দিয়ে
+  দিছি ... যেগুলো কাজে দিবে এগুলো ভাই অবশ্যই মার্চ হবে ... যেগুলো ক্ষতি করবে এগুলো বাদ"). Do not ask him for each merge and do not delay: what helps the platform
+  is merged (CI green, preview opened, production checked after), what would harm it stays out. The other limits are unchanged: delete nothing, no force-push,
+  no money, no landing page look change without his yes.
 - 18 Dec 2026: the owner asked for a "Text → Voice" mode on the landing page, like ElevenLabs: paste a script, pick the studio's Female or Male narrator, get the voice with no hassle (Download MP3, or make the film from it). This is his yes to add that mode to the landing switch ("Idea | Voiceover | Text → Voice") in the page's own colours; nothing else on the landing page changes. Same day: he likes the female narrator; the male one must be made younger and warmer.
 - 14 Dec 2026: the owner asked the Boss to rethink the thumbnails ("I don't like them; do what the market clicks on in this niche"). This is his yes to change docs/research/THUMBNAIL-STYLE.md and engine/data/thumbnail-style.json, based on evidence from the niche's top thumbnails, truthful, never copying a channel. Films: 23-minute target (longer than the main competitor's 20).
 - 5 Dec 2026: the thumbnail style (docs/research/THUMBNAIL-STYLE.md, engine/data/thumbnail-style.json) is permanent for every film; change it only with the owner's yes.
