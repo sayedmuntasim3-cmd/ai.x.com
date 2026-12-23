@@ -1,29 +1,34 @@
-# Resume point: 23 Dec 2026, 14:40 UTC
+# Resume point: 23 Dec 2026, 19:20 UTC
 
-Saved because the owner's usage limit was nearly spent. When the owner says "continue", read this first, check each line against
-GitHub (a line may have moved on), and finish what is open before starting anything new.
+For the session that takes over from "Boss top 3". Check each line against GitHub first: a line may have moved on. Finish what is open before starting anything new.
 
-## 1. Finish first: open pull requests
+## 1. Who does what
+- Lead: session "বস 1" (session_018ZdrYXrGYLPhzhhVn7qRKk). It starts films, merges most PRs, and hands out work. Agree by one short message before touching the same file:
+  on 23 Dec two sessions fixed one fault twice (#652, #655).
+- This role: watch finished films frame by frame, tell the owner in Bangla what is true, find what keeps a film from world-class, fix it through a PR.
+- Thumbnail-design session (session_018ZdrYYKJVqGx8NrcF2kDDp): `engine/src/thumb-claims.mjs` and thumbnails.
 
-| PR | State when saved | Next step |
+## 2. Open now
+| What | State when saved | Next step |
 |---|---|---|
-| #637 market-look (thumbnails, titles) | MERGED (5f81ee54), all checks green, live site answers 200 | Nothing; see it in the next film |
-| #638 Old River pictures under their own lines | Lead's; checks running | Lead merges when green |
-| #611 animation, #610, #587 | Lead's (বস টপ 1) | Port what is useful; #611 matters most (animation is the largest gap) |
-| #612 audience scripts | Stays out, by agreement with the lead | Ask the lead before touching it |
-| #95, #6, #4 | #4 and #6 stay open on purpose; #95 is Quran, not now | Nothing |
+| #655 picture keeps the voice's length | CI running; the lead's | The lead merges. No film without it |
+| St. Francis film, run 51416344148 (voice ...707, on #655's branch) | Started 19:15 UTC, about 4.5 hours | When it ends: frame review and report to the owner |
+| #652 | Closed unmerged, #655 replaces it. Branch claude/picture-clock stays | `keepClock` there re-times frames whose stamps are wrong, if the lead wants it |
+| #611 animation, #610, #587, #646 | Not this role's | Ask the lead |
+| #612, #95, #6, #4 | Stay as they are | Nothing |
 
-## 2. Running or next
+## 3. How to review a film
+1. Artifacts of the run: `voice-<id>-film` (reports, thumbnails, kit) and `film-<id>` (film.mp4, timeline).
+2. First: `ffprobe` the video stream's duration against the audio's. Then one frame per shot with its spoken line, on contact sheets.
+3. Read the scorecard, the "Eyes:" line, the thumbnails and the title. Report score, Ready or not, best and worst, in short Bangla.
 
-- Old River film: planned start about 14:40 UTC after bank run 51349075703, about 4 hours, started by বস টপ 1. When it ends the Boss watches frames of
-  the whole film (first 30 s, picture against line, repeats, empty stretches, animation, thumbnails), reads the "Eyes:" line (960 thumbnails
-  were not fetched last time), and tells the owner: score, Ready or not, new platform score. The owner asked for this.
-- Only after it: a new Teton film (`voice-film.yml`, voice 00000000-0000-4000-8000-000000000601, selftest teton, ext wav), to see #625, #628 and #637 in a real film.
-- Known false claim: THEY WERE WARNED on Deepwater v5 comes from a report written 6 years after the explosion. The thumbnail-design session fixes it
-  in `engine/src/thumb-claims.mjs` after #637.
-- Workers with work under way when saved: "R5 Motion and sound", "R4-W4 Any topic" (check their branches for unmerged work).
+## 4. Last film: Old River (run 51360071052), 7.0, not Ready
+- Picture ran 96-100 s ahead of the voice from 0:40 (fixed in #655, unproven in a whole film). Its flicker, glitch and empty-stretch marks mostly measure that shift: tune nothing by them.
+- Still true: many Bonnet Carré pictures stand in for Old River, one green satellite map returns again and again, 54.5% of the time is cards, 1.5% of picture shots move.
+- Title was only the topic's name (one candidate). Thumbnails fell to the old layout ("A DECISION"); #650 has since worked on that, unseen in a film.
+- Eyes: 746 thumbnails unfetched (960 before), 726 of them Pixabay.
 
-## 3. Where the platform stands
+## 5. Merged on 23 Dec, not yet proven in a good film
+#625, #628, #637 (thumbnail words and titles from 2,570 films, THUMBNAIL-STYLE.md section 10), #638, #649 (second try for installs, parts and the join), #650.
 
-Last whole film 8.1 of 10, not Ready. Weakest: animation 2.1, pictures 5.6, safety 6. The Boss's own opinion of the platform: about 6.5.
-Not yet proven in a film: #625, #628, #637.
+Boss's own opinion of the platform on 23 Dec: about 6 of 10. Best film so far: Teton, about 8. Largest gaps: animation and pictures.
