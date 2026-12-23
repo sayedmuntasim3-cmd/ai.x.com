@@ -3,7 +3,7 @@ name: Narrate text
 # Text → Voice (the landing page's third mode): the Worker (POST /api/tts, worker/tts-api.mjs) keeps the pasted text
 # in R2 and starts this workflow with the id, the narrator and a ticket for that one id. The runner reads the text,
 # narrates it with the studio's own free narrator (Kokoro-82M through render/daily-voice.mjs: the same voice the
-# films use; the voices of the Voice page library, each a split timbre/prosody Kokoro style), masters it to -16 LUFS as an MP3 and
+# films use) or the explicitly selected Phonon-31M English Text → Voice-only backend, masters it to -16 LUFS as an MP3 and
 # sends it back (PUT /api/tts/<id>/audio). The runner never holds a key, only the ticket. Free: no paid API.
 
 on:
@@ -20,7 +20,7 @@ on:
         description: "The Worker's ticket for this one voice (set by the Worker)"
         required: true
       narrator:
-        description: "Any voice of the Voice page library: zupona-narrator-f1..f4 (female), zupona-narrator-1..4 (male), zupona-narrator-jisan, zupona-narrator-rim; see engine/src/voice-library.mjs"
+        description: "Any voice of the Voice page library: zupona-narrator-f1..f4 (female), zupona-narrator-1..4 (male), zupona-narrator-jisan, zupona-narrator-rim (Kokoro); zupona-phonon-easton, zupona-phonon-zoey (Phonon Text → Voice only); see engine/src/voice-library.mjs"
         required: true
         default: "zupona-narrator-f2"
       style:
@@ -54,7 +54,7 @@ jobs:
           echo "::add-mask::$TTS_TICKET"
           [[ "$TTS_ID" =~ ^[0-9a-f-]{36}$ ]] || { echo "::error::Bad voice ID."; exit 1; }
           [[ "$SITE" =~ ^https://[A-Za-z0-9.-]+$ ]] || { echo "::error::Bad site."; exit 1; }
-          [[ "$NARRATOR" =~ ^zupona-narrator-(f?[1-4]|jisan|rim)$ ]] || { echo "::error::Bad narrator."; exit 1; }
+          [[ "$NARRATOR" =~ ^zupona-(narrator-(f?[1-4]|jisan|rim)|phonon-(easton|zoey))$ ]] || { echo "::error::Bad narrator."; exit 1; }
           if [[ "$NARRATOR" =~ ^zupona-narrator-(jisan|rim)$ ]]; then
             [[ -z "$DELIVERY_STYLE" || "$DELIVERY_STYLE" =~ ^(conversation|explain|news|story|promotion)$ ]] || { echo "::error::Bad delivery style."; exit 1; }
           else
@@ -73,11 +73,13 @@ jobs:
           curl -sSf -o text.txt "$SITE/api/tts/$TTS_ID/text?ticket=$TTS_TICKET"
           wc -w text.txt
       - name: Keep the free narrator's model files between runs
+        if: ${{ startsWith(inputs.narrator, 'zupona-narrator-') }}
         uses: actions/cache@v4
         with:
           path: ~/.cache/zupona/kokoro
           key: kokoro-v1.0-7d5df8ec-bca610b8
       - name: Narrate (the Zupona narrator, Kokoro-82M, Apache-2.0)
+        if: ${{ startsWith(inputs.narrator, 'zupona-narrator-') }}
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
           mkdir -p ~/.cache/zupona/kokoro && (cd ~/.cache/zupona/kokoro && for f in kokoro-v1.0.onnx voices-v1.0.bin; do [ -f "$f" ] || curl -sSfL --retry 3 -o "$f" "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/$f"; done)
@@ -87,9 +89,24 @@ jobs:
           if [[ -n "$DELIVERY_STYLE" ]]; then style_args=(--style "$DELIVERY_STYLE"); fi
           node render/daily-voice.mjs --run run --script run/script.json --out narration.mp3 --narrator "$NARRATOR" "${style_args[@]}" --python ~/.venv-narrator/bin/python 2>&1 | tee step.log
           test "${PIPESTATUS[0]}" = 0
+      - name: Cache only the pinned Phonon backend
+        if: ${{ startsWith(inputs.narrator, 'zupona-phonon-') }}
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/zupona/phonon-31m-en-a924866d-6eb68203
+          key: phonon-31m-en-q8-a924866d-6eb68203-ptts-0.10.1
+      - name: Narrate (Phonon-31M English, Apache-2.0)
+        if: ${{ startsWith(inputs.narrator, 'zupona-phonon-') }}
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+          python3 -m venv ~/.venv-phonon && ~/.venv-phonon/bin/pip install -q ptts==0.10.1
+          ~/.venv-phonon/bin/python render/phonon-text.py --narrator "$NARRATOR" --in text.txt --out narration.wav --models ~/.cache/zupona/phonon-31m-en-a924866d-6eb68203 2>&1 | tee step.log
+          test "${PIPESTATUS[0]}" = 0
       - name: Master to -16 LUFS and send the MP3
         run: |
-          ffmpeg -hide_banner -loglevel error -y -i narration.mp3 -af "loudnorm=I=-16:TP=-1.5:LRA=11" -ac 1 -ar 44100 -c:a libmp3lame -b:a 128k voice.mp3
+          input=narration.mp3
+          if [[ "$NARRATOR" =~ ^zupona-phonon-(easton|zoey)$ ]]; then input=narration.wav; fi
+          ffmpeg -hide_banner -loglevel error -y -i "$input" -af "loudnorm=I=-16:TP=-1.5:LRA=11" -ac 1 -ar 44100 -c:a libmp3lame -b:a 128k voice.mp3
           seconds=$(ffprobe -v error -show_entries format=duration -of default=nw=1:nk=1 voice.mp3)
           echo "voice: $seconds s"
           curl -sSf -X PUT -H "Content-Type: audio/mpeg" -H "x-seconds: $seconds" --data-binary @voice.mp3 "$SITE/api/tts/$TTS_ID/audio?ticket=$TTS_TICKET" > /dev/null

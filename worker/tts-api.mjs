@@ -2,7 +2,7 @@
  * Text → Voice (landing page, 18 Dec 2026): paste a script, pick the studio's Female or Male narrator,
  * get an MP3. The Worker cannot run Kokoro, so it keeps the text in R2 and starts the GitHub workflow
  * narrate-text.yml, which reads the text with render/daily-voice.mjs (the same narrator the films use)
- * and sends the MP3 back. Free only: the narrator is Kokoro-82M on a GitHub runner.
+ * and sends the MP3 back. Free only: Kokoro-82M or the explicitly selected Phonon-31M backend on a GitHub runner.
  *
  * Routes (all under /api/tts; the owner calls them with the same studio key as /api/voice):
  *   POST /api/tts            { text, narrator, style? } -> { id, status }   (Bearer STUDIO_TOKEN)   narrator: any id of the voice library (engine/src/voice-library.mjs: zupona-narrator-f1..f4, 1..4)
@@ -17,6 +17,7 @@
  */
 import { msg } from "../engine/src/messages.mjs";
 import { DEFAULT_ALLROUNDER_STYLE, isAllrounder, isAllrounderStyle } from "../engine/src/allrounder-voice.mjs";
+import { isPhononVoice } from "../engine/src/phonon-voice.mjs";
 import { NARRATORS } from "../engine/src/narrator.mjs";
 import { VOICE_LIBRARY } from "../engine/src/voice-library.mjs";
 import { checkTicket, dispatchWorkflow, makeTicket } from "./voice-api.mjs";
@@ -60,7 +61,7 @@ export function checkTtsRequest(body) {
   if (!words) return { ok: false, error: msg("tts.noText") };
   if (words > TTS_MAX_WORDS) return { ok: false, error: msg("tts.tooLong", { words: String(words), max: String(TTS_MAX_WORDS) }) };
   const narrator = String(body?.narrator ?? "");
-  if (!VOICE_LIBRARY_IDS.has(narrator) || !Object.hasOwn(NARRATORS, narrator)) return { ok: false, error: msg("tts.badNarrator") };
+  if (!isPhononVoice(narrator) && (!VOICE_LIBRARY_IDS.has(narrator) || !Object.hasOwn(NARRATORS, narrator))) return { ok: false, error: msg("tts.badNarrator") };
   const variant = isAllrounder(narrator);
   const style = variant ? (body?.style ?? DEFAULT_ALLROUNDER_STYLE) : undefined;
   if ((variant && !isAllrounderStyle(style)) || (!variant && body?.style !== undefined)) {

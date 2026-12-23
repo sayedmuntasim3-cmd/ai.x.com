@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { CheckIcon, DownloadIcon, FilmIcon, PauseIcon, PlayIcon, WaveformIcon } from "./icons";
 import { KEY_STORE, KEY_WRONG, KeyDialog, readStore, writeStore } from "./voice-film";
 import { fill, t, useLang } from "./i18n";
-import { VOICE_LIBRARY } from "../engine/src/voice-library.mjs";
+import { PHONON_LIBRARY, VOICE_LIBRARY } from "../engine/src/voice-library.mjs";
 
 /**
  * Text → Voice (the landing page's third mode, 18 Dec 2026): paste a script, pick the studio's Female or Male
@@ -23,9 +23,10 @@ const ALLROUNDER_IDS = new Set(["zupona-narrator-jisan", "zupona-narrator-rim"])
 const STYLES = ["conversation", "explain", "news", "story", "promotion"] as const;
 type Style = (typeof STYLES)[number];
 const isStyle = (v: string): v is Style => STYLES.some((s) => s === v);
-const ALL_VOICES = [...VOICE_LIBRARY.female, ...VOICE_LIBRARY.male];
+const voicesOf = (g: Gender) => [...VOICE_LIBRARY[g], ...PHONON_LIBRARY[g]];
+const ALL_VOICES = [...voicesOf("female"), ...voicesOf("male")];
 const topOf = (g: Gender) => VOICE_LIBRARY[g][0].id;
-const genderOf = (id: string): Gender => (VOICE_LIBRARY.male.some((v) => v.id === id) ? "male" : "female");
+const genderOf = (id: string): Gender => (voicesOf("male").some((v) => v.id === id) ? "male" : "female");
 
 type Job = { id: string; status: "queued" | "running" | "done" | "failed"; seconds: number | null; message: { en: string; bn: string }; estimateSeconds: number; createdAt: string };
 export type TtsVoice = { name: string; size: number; seconds: number; url: string; source: "upload"; ttsId?: string };
@@ -317,7 +318,7 @@ export function TextVoicePanel({ onUseVoice }: { onUseVoice: (v: TtsVoice) => vo
         </div>
       </div>
       <div id="tts-voices" role="radiogroup" aria-labelledby="tts-voice-label" className="mt-4 grid gap-3">
-        {VOICE_LIBRARY[gender].map((v) => {
+        {voicesOf(gender).map((v) => {
           const on = narrator === v.id;
           const playing = previewing === v.id;
           return (
@@ -340,10 +341,10 @@ export function TextVoicePanel({ onUseVoice }: { onUseVoice: (v: TtsVoice) => vo
                   <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
                     <span className="text-[16px] font-semibold text-ink">{v.name}</span>
                     <span
-                      title={fill(t(v.rank === 1 ? "tts.recommendedTip" : "tts.rankTip", lang), { n: v.rank })}
-                      className={`rounded-full px-2.5 py-0.5 text-[12px] font-semibold tracking-wide ${v.rank === 1 ? "bg-brand/10 text-brand-ink" : "bg-sunken text-muted"}`}
+                      title={v.rank === null ? t("tts.phononTip", lang) : fill(t(v.rank === 1 ? "tts.recommendedTip" : "tts.rankTip", lang), { n: v.rank })}
+                      className={`rounded-full px-2.5 py-0.5 text-[12px] font-semibold tracking-wide ${v.rank === 1 || v.rank === null ? "bg-brand/10 text-brand-ink" : "bg-sunken text-muted"}`}
                     >
-                      {fill(t("tts.top", lang), { n: v.rank })}
+                      {v.rank === null ? t("tts.phononBadge", lang) : fill(t("tts.top", lang), { n: v.rank })}
                     </span>
                   </span>
                   <span className="mt-1 block text-[14px] leading-snug text-muted">{v.character[lang]}</span>
@@ -367,6 +368,9 @@ export function TextVoicePanel({ onUseVoice }: { onUseVoice: (v: TtsVoice) => vo
       </div>
       <p className="mt-3 px-1 text-[13px] leading-relaxed text-muted">{t("tts.rankNote", lang)}</p>
 
+      {PHONON_LIBRARY[gender].some((v) => v.id === narrator) && (
+        <p className="mt-3 px-1 text-[13px] leading-relaxed text-muted">{t("tts.phononHint", lang)}</p>
+      )}
       {ALLROUNDER_IDS.has(narrator) && (
         <div className="mt-5">
           <label htmlFor="tts-style" className="block text-[15px] font-medium text-ink">
