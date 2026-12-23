@@ -540,3 +540,20 @@ test("a seed's hand-picked pictures: unique, cropped, naming their place, past t
     assert.ok(x0 >= 0 && y0 >= 0 && x1 <= 1 && y1 <= 1 && x0 < x1 && y0 < y1, p.id);
   }
 });
+
+test("the held pictures (DTIC report copies) are never a build's picks", async () => {
+  const { readdir, readFile } = await import("node:fs/promises");
+  const { pickAssets } = await import("./build-bank.mjs");
+  const { BANK_TOPICS, HELD_PICKS } = await import("../engine/src/topic-banks.mjs");
+  assert.equal(HELD_PICKS.length, 10);
+  const held = new Set(HELD_PICKS.flatMap(([id, fileUrl, sourceUrl]) => [id, fileUrl, sourceUrl]));
+  for (const a of BANK_TOPICS.flatMap((t) => pickAssets(t))) {
+    assert.ok(![a.id, a.fileUrl, a.sourceUrl].some((v) => held.has(v)), a.id);
+    assert.doesNotMatch(`${a.fileUrl} ${a.sourceUrl}`, /DTIC/i, a.id);
+  }
+  // No script of the build so much as names the list.
+  const dir = new URL("./", import.meta.url);
+  for (const f of (await readdir(dir)).filter((n) => n.endsWith(".mjs") && !n.endsWith(".test.mjs"))) {
+    assert.doesNotMatch(await readFile(new URL(f, dir), "utf8"), /HELD_PICKS/, f);
+  }
+});
