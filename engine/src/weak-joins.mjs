@@ -1,0 +1,56 @@
+/**
+ * A picture that does not show its line, or one the film has already shown, gives its seconds to the shot before,
+ * which keeps running (and moving). Fewer, longer shots of the right picture instead of more, weaker ones.
+ *
+ * Measured on five real films (23 Dec 2026, docs/missions/round5/PICTURE-CEILING.md): 80 % of the judged pictures
+ * under the relevance floor had no better one left (every good candidate already on screen twice or more), so
+ * picking again cannot help; showing the weak one for no time can.
+ *
+ * Only a plain picture is taken over and only by a plain picture: a shot with its own words, date, map, drawing or
+ * chapter title stays. The cold open (30 s) keeps its cuts. A joined still keeps `split-shots.mjs`'s 6 s limit unless its camera moves (then 7 s), and one picture never runs past the critic's 9 s.
+ */
+import { SPLIT_OVER } from "./split-shots.mjs";
+
+export const WEAK_JOIN = Object.freeze({ floor: 0.25, after: 30, clipSeconds: 7, movingStillSeconds: 7, runSeconds: 9 });
+
+/** A still whose camera really moves (a push, pan or tilt) holds as long as footage does; a held frame does not. */
+const longest = (/** @type {any} */ p) => (!p.still ? WEAK_JOIN.clipSeconds : p.move && p.move.kind !== "hold" && p.move.amount > 0 ? WEAK_JOIN.movingStillSeconds : SPLIT_OVER);
+const picture = (/** @type {any} */ v) => v?.type === "clip" && Boolean(v.url);
+const under = (/** @type {any} */ v) => Number.isFinite(v?.relevance) && v.relevance < WEAK_JOIN.floor;
+const ownWork = (/** @type {any} */ v) => Boolean(v.chapterTitle || v.title || v.text || v.graphic || v.map || v.chart || v.split || v.counter || v.dateStamp || v.coldOpen);
+
+/**
+ * @param {any[]} video the finished picture list (not changed) @param {{ fps?: number }} [o]
+ * @returns {{ video: any[], joined: { id: string, into: string, why: "weak" | "repeat" }[] }}
+ */
+export function joinWeakShots(video, o = {}) {
+  const fps = o.fps ?? 30;
+  /** @type {any[]} */
+  const out = [];
+  /** @type {{ id: string, into: string, why: "weak" | "repeat" }[]} */
+  const joined = [];
+  const seen = new Set();
+  for (const v of video ?? []) {
+    const p = out[out.length - 1];
+    const why = !picture(v) ? null : under(v) ? "weak" : seen.has(v.url) ? "repeat" : null;
+    if (picture(v)) seen.add(v.url);
+    if (why && p && picture(p) && !under(p) && v.start >= WEAK_JOIN.after && !ownWork(v) && !p.dateStamp && !p.coldOpen && !p.counter && Math.abs(v.start - p.end) < 0.05) {
+      const length = v.end - p.start;
+      // The same picture may already run across the shots before this one.
+      let from = p.start;
+      for (let i = out.length - 2; i >= 0 && out[i].url === p.url; i -= 1) from = out[i].start;
+      if (length <= longest(p) + 0.001 && v.end - from <= WEAK_JOIN.runSeconds) {
+        const offset = p.end - p.start;
+        // Punch-ins and shakes are seconds from their own shot's start.
+        for (const key of ["punchIns", "shakes"]) if (v[key]?.length) p[key] = [...(p[key] ?? []), ...v[key].map((/** @type {number} */ s) => Math.round((s + offset) * 1000) / 1000)];
+        if (v.fadeOut) p.fadeOut = v.fadeOut;
+        p.end = v.end;
+        p.frames = Math.round(p.frames + (v.frames ?? (v.end - v.start) * fps));
+        joined.push({ id: String(v.id), into: String(p.id), why });
+        continue;
+      }
+    }
+    out.push({ ...v });
+  }
+  return { video: out, joined };
+}
