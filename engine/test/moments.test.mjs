@@ -71,3 +71,12 @@ test("no claim from a denial, from good knowledge or from a time between events"
   assert.equal(thumbClaims("The bridge collapsed in 13 seconds.")[0].words, "GONE IN 13 SECONDS");
   assert.equal(thumbClaims("The cracks were found. They opened it anyway.").find((c) => c.device === "anyway")?.words, "THEY OPENED IT ANYWAY");
 });
+
+test("the story's other structures are never the event's own moments", async () => {
+  const { BANK_TOPICS } = await import("../src/topic-banks.mjs");
+  const { onRecord: names } = await import("../src/moments.mjs");
+  const seed = BANK_TOPICS.find((t) => t.id === "old-river-control"), topic = "Old River Control Structure 1973 flood";
+  assert.equal(names({ title: "Bonnet Carre 1-13-16 - 079" }, topic, seed), false);
+  assert.equal(names({ title: "Morganza Spillway Aerial" }, topic, seed), false);
+  assert.equal(names({ title: "Old River Control Structure Complex" }, topic, seed), true);
+});
