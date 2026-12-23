@@ -58,7 +58,8 @@ jobs:
   platform:
     # The Worker's API client and the ffmpeg renderer (a real 10-second render).
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # 25 (23 Dec): normally 9-11 minutes; two runs on slow machines were cut at 15 with every test passing.
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
