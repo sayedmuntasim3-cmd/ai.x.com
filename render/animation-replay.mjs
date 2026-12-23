@@ -30,14 +30,17 @@ mkdirSync("proof",{recursive:true});
 const browser=await loadPlaywright().chromium.launch();
 // Alternate independently trimmed master intervals and inserts. Decoder
 // seeks are biased a quarter frame early to avoid microsecond rounding up.
-const inputs=[],filters=[];
+const streams=[];
 let cursor=0;
 function interval(file,first,count){
   if(count===0)return;
   assert(count>0);
-  const i=filters.length;
-  inputs.push("-threads","1","-ss",String(Math.max(0,first-.25)/timeline.fps),"-i",file);
-  filters.push("["+i+":v]trim=end_frame="+count+",settb=AVTB,setpts=N/("+timeline.fps+"*TB),setsar=1[p"+i+"]");
+  const part="part"+streams.length+".ts";
+  run("ffmpeg",["-nostdin","-v","error","-y","-ss",String(Math.max(0,first-.25)/timeline.fps),"-i",file,
+    "-map","0:v:0","-an","-frames:v",String(count),"-c:v","libx264","-preset","ultrafast","-crf","17",
+    "-pix_fmt","yuv420p","-r",String(timeline.fps),"-f","mpegts","proof/"+part]);
+  streams.push("file "+part);
+  console.log("REPLAY interval",first,count);
 }
 try{
   for(const [i,v] of shots.entries()){
@@ -53,10 +56,9 @@ try{
   }
 }finally{await browser.close();}
 interval(src,cursor,+video.nb_frames-cursor);
-const n=filters.length;
-filters.push(Array.from({length:n},(_,i)=>"[p"+i+"]").join("")+"concat=n="+n+":v=1:a=0,setpts=N/("+timeline.fps+"*TB)[film]");
-run("ffmpeg",["-v","error","-y","-filter_complex_threads","2",...inputs,"-i",src,"-filter_complex",filters.join(";"),
-  "-map","[film]","-map",n+":a:0","-c:a","copy","-c:v","libx264","-r",String(timeline.fps),"-preset","ultrafast","-crf","17","-pix_fmt","yuv420p",out]);
+writeFileSync("proof/intervals.txt",streams.join("\n")+"\n");
+run("ffmpeg",["-v","error","-y","-f","concat","-i","proof/intervals.txt","-i",src,
+  "-map","0:v:0","-map","1:a:0","-c","copy",out]);
 const done=probe(out);
 assert.equal(+done.streams[0].nb_frames,+video.nb_frames);
 assert(Math.abs(+done.format.duration-start.format.duration)<.08);
