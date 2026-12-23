@@ -46,7 +46,7 @@ That last step is the dangerous one. Once the heavy mud is gone, only the cement
 
 So how do you know that the seal you cannot see is really holding?
 
-So the crew must be sure the cement worked.
+The crew must be sure the cement worked.
 
 Engineers talk about barriers. A barrier is anything that stands between the oil and gas in the rock and the people on the rig. Cement at the bottom of the well is a barrier. A mechanical seal at the top of the casing is a barrier. The heavy mud is a barrier. The crew watching the well is a barrier. And the blowout preventer on the sea floor is the last barrier of all.
 
@@ -126,7 +126,7 @@ Four young men had been fishing for tuna near the rig's pontoons. One of them ha
 
 Then, at about nine forty-nine, it ignited. Ezell was pulling on his boots when the first explosion threw him across the hall. A second followed. The lights went out. Eleven men working on or near the drill floor were killed. More than a hundred survivors escaped by lifeboat and raft, and some jumped from the burning rig into the sea.
 
-On the bridge, a young officer, Andrea Fleytas, hit the general alarm. Then she realized that no mayday call had gone out, and she sent it. Three friends fishing for tuna heard it on their radio. Mayday, mayday, mayday. This is the Deepwater Horizon. We are on fire.
+On the bridge, a young officer, Andrea Fleytas, hit the general alarm. That alarm had been set so that it would not sound on its own when the gas detectors tripped. A government panel later found that the bridge waited about twelve minutes after the first gas alarms before sounding it. Then Fleytas realized that no mayday call had gone out, and she sent it. Three friends fishing for tuna heard it on their radio. Mayday, mayday, mayday. This is the Deepwater Horizon. We are on fire.
 
 The rig had no engines, no thrusters and no power. Its chief engineer, Steve Bertone, would call it a dead ship.
 
