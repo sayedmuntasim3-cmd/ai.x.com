@@ -86,6 +86,7 @@ export function wearRecord(v, p) {
   v.sourcePageUrl = page;
   v.licence = licence;
   v.sourceTitle = String(p?.sourceTitle ?? p?.title ?? "").slice(0, 160);
+  if (p?.elsewhere) v.elsewhere = p.elsewhere; else delete v.elsewhere;
   if (before && String(v.chip ?? "") === before) v.chip = credit;
   if (credit) v.credit = credit; else delete v.credit;
   return v;

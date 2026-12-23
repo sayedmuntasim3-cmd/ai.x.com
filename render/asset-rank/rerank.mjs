@@ -44,7 +44,7 @@ import { ownBrainFromEnv, withOwnBrain } from "../../local/own-brain.mjs";
 import { OWN_EYES, ownVisionUrl } from "./own-eyes.mjs";
 import { RELEVANCE_FLOOR } from "../../engine/src/frame-judge.mjs";
 import { anchorQueries } from "../../engine/src/research-queries.mjs";
-import { topicGate } from "../../engine/src/topic-gate.mjs";
+import { elsewhereOf, topicGate } from "../../engine/src/topic-gate.mjs";
 import { eyesGate, eyesLine, runLocalEyes } from "./eyes.mjs";
 import { fillSizes } from "./size-probe.mjs";
 import { applyLessons, goodBonus, normalizeMemory, refuseKnownBad, remember, soundTargetFor } from "../picture-memory.mjs";
@@ -1628,6 +1628,10 @@ export async function rerankRun(o) {
   const offWinners = {};
   // rank.py already compared each downloaded picture to every line. Share the
   // candidates before the eyes and critic, never their verdicts or scores.
+  // The film's own subject by name ("Teton Dam"): a picture of another named landmark stands only under the line that names it.
+  const filmHome = `${filmTopic} ${subjectOf(filmTopic, words.map((/** @type {any} */ x) => x.text).join(" "))}`.trim();
+  /** @param {any} c @param {any} pick */
+  const markElsewhere = (c, pick) => { const e = elsewhereOf([c.title, c.caption].filter(Boolean).join(". "), filmHome); if (e) pick.elsewhere = e; return pick; };
   const filmPool = [...new Map([...candidatesOf.values()].flat().map(c => [c.id, c])).values()];
   const plan = shots.map((/** @type {any} */ s) => {
     const beat = beatAt(beats, s.start, s.end);
@@ -1650,7 +1654,7 @@ export async function rerankRun(o) {
       // Stock without the event's name under a line that never says it ("the dam gave way") may stand in when it fits the line
       // fully, behind every real record; under a line that names the event it would pass for the event itself and stays out.
       const strange = Boolean(s.named && !s.ownLine && !aboutIt && stock);
-      const why = (strange && (low || saysName(`${s.heard ?? ""} ${s.sentence ?? ""}`, s.names ?? [])) ? "off-subject" : "") || refusal(c, score, world) || frameFault(ans.images?.[c.id]) || (stock ? neverSaid(c.title, filmText) : "") || notFootage(c.title, s.queries ?? [s.query ?? ""], realArchive(c)) || strangerAsSubject(`${s.heard ?? ""} ${s.sentence ?? ""}`, c.title) || (otherEventOf(c.title, filmTopic) ? "another event" : "") || (bankTrusted(c, filmTopic) || recordTrusted(c, filmTopic) ? "" : topicGate(c, { topic: filmTopic, sentence: `${s.heard ?? ""} ${s.sentence ?? ""}`, queries: s.queries ?? [s.query ?? ""], names: s.names ?? [], film: filmText })) || (low ? "low relevance" : "");
+      const why = (strange && (low || saysName(`${s.heard ?? ""} ${s.sentence ?? ""}`, s.names ?? [])) ? "off-subject" : "") || refusal(c, score, world) || frameFault(ans.images?.[c.id]) || (stock ? neverSaid(c.title, filmText) : "") || notFootage(c.title, s.queries ?? [s.query ?? ""], realArchive(c)) || strangerAsSubject(`${s.heard ?? ""} ${s.sentence ?? ""}`, c.title) || (otherEventOf(c.title, filmTopic) ? "another event" : "") || (bankTrusted(c, filmTopic) || recordTrusted(c, filmTopic) ? "" : topicGate(c, { topic: filmTopic, sentence: `${s.heard ?? ""} ${s.sentence ?? ""}`, queries: s.queries ?? [s.query ?? ""], names: s.names ?? [], film: filmText, home: filmHome })) || (low ? "low relevance" : "");
       if (why === "off-world") { const k = /** @type {any} */ (score)?.offWhy || "?"; offWinners[k] = (offWinners[k] ?? 0) + 1; }
       // It passed every gate and only misses the line floor: kept apart, for a shot nothing fits (nearChoice).
       const close = why === "low relevance" && lineSimilarity(sim, atS.pos) >= (stock ? NEAR_STOCK_FLOOR : NEAR_FLOOR);
@@ -1996,6 +2000,7 @@ export async function rerankRun(o) {
       const c = /** @type {any} */ (x.c);
       const pick = c.licence ? { ...c, kind: c.mediaType } : toPick(c);
       delete pick.rights; delete pick.mediaType; delete pick.layer;
+      markElsewhere(c, pick);
       return { id: String(c.id), title: String(c.title ?? "").slice(0, 120), total: Math.round(x.total * 1000) / 1000, relevance: Number.isFinite(Number(x.score?.relevance)) ? Number(x.score.relevance) : null, pick };
     }),
   }));
@@ -2026,6 +2031,7 @@ export async function rerankRun(o) {
       // the evidence record can name the picture, not only its URL. Null when it came from an older cache.
       s.pick.checksum = ans.images?.[c.id]?.sha256 ?? null;
       delete s.pick.rights; delete s.pick.mediaType; delete s.pick.layer;
+      markElsewhere(c, s.pick);
       s.status = "found";
       s.held = false;
       s.review = firstPass[i] ? "eyes" : nearOnce[i] ? "near" : "second-choice";
