@@ -229,6 +229,8 @@ jobs:
           [ -f "$src.txt" ] || { echo "::error::No such script in docs/voices/v5 or v3."; exit 1; }
           # The film finds the fact table beside the script (script.facts.md).
           if [ -f "$src.facts.md" ]; then cp "$src.facts.md" script.facts.md; fi
+          # Its planned drawings and structure too (script.visuals.json): without this copy the film silently had none of them.
+          if [ -f "$src.visuals.json" ]; then cp "$src.visuals.json" script.visuals.json; fi
           mkdir -p ~/.cache/zupona/kokoro && (cd ~/.cache/zupona/kokoro && for f in kokoro-v1.0.onnx voices-v1.0.bin; do [ -f "$f" ] || curl -sSfL --retry 3 -o "$f" "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/$f"; done)
           python3 -m venv ~/.venv-narrator && ~/.venv-narrator/bin/pip install -q kokoro-onnx==0.6.1 soundfile
           mkdir -p .narrate

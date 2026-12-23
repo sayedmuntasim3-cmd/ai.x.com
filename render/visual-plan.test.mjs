@@ -40,3 +40,10 @@ test("the drawing starts on its word, the picture keeps the rest, and no frame i
   assert.equal(r.video[3].sourceIn, 3);
   assert.equal(applyVisualPlan(video, { moments: [{ ...moment, quote: "words that were never said here" }] }, { captions: [{ words }] }).left[0].why, "not said");
 });
+
+test("the film workflow hands over every file that stands beside a script", () => {
+  const yml = readFileSync(new URL("../.github/workflows/voice-film.yml", import.meta.url), "utf8");
+  const beside = new Set(readdirSync(dir).map((f) => /^\d+-.+-v5(\.\w+\.\w+)$/.exec(f)?.[1]).filter(Boolean));
+  assert.ok(beside.has(".visuals.json") && beside.has(".facts.md"));
+  for (const end of beside) assert.ok(yml.includes(`cp "$src${end}" script${end}`), `the film never gets the script's ${end}`);
+});

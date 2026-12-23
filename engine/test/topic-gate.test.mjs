@@ -63,3 +63,30 @@ test("an obstruction chart or a blueprint shows a line only when the line speaks
   assert.equal(topicGate(c, { topic: "JFK airport terminal", sentence: "Every movement of equipment must be carefully planned around flights.", queries: ["JFK airport construction"] }), "generic stock");
   assert.equal(topicGate(c, { topic: "JFK airport terminal", sentence: "The airport's old charts show the runways.", queries: ["JFK airport chart"] }), "");
 });
+
+test("a named landmark elsewhere stands only under the line that names it, or a line about such things in general", async () => {
+  const { elsewhereOf, elsewhereFits } = await import("../src/topic-gate.mjs");
+  const home = "collapse Teton Dam";
+  assert.equal(elsewhereOf("Aerial view of the canyon - Hoover Dam, Spanning Colorado River", home), "Hoover Dam");
+  assert.equal(elsewhereOf("Niagara Falls: the American Falls; a rowing boat", home), "Niagara Falls");
+  assert.equal(elsewhereOf("DETAIL OF DAM CREST FROM WEST ABUTMENT, SHOWING SERVICE ROAD AND PARAPET WALL. VIEW TO NORTHEAST. - Owyhee Dam, Nyssa", home), "Owyhee Dam");
+  for (const own of ["2104 Teton Flood", "Grand Teton National Park barns", "Boise flood and watershed protection", "river, rock, water, rapid", "Collapsed Dam"]) assert.equal(elsewhereOf(own, home), "", own);
+  assert.equal(elsewhereOf("Portland Head Lighthouse", "the Fresnel lens and the lighthouse"), "", "a film about a kind of thing takes it from anywhere");
+  assert.ok(elsewhereFits("Hoover Dam", "the bureau that built Hoover Dam"));
+  assert.ok(elsewhereFits("Parker Dam", "The bureau began to look hard at its other dams."));
+  assert.ok(!elsewhereFits("Hoover Dam", "By the time you can see it, the dam is already failing."));
+  const film = "The bureau that built Hoover Dam built the Teton Dam. Water moved through the rock.";
+  const c = { title: "View of railroad cut - Hoover Dam, U.S. Highway 93" };
+  assert.equal(topicGate(c, { topic: "Teton Dam collapse", home, film, sentence: "Water moved through the rock beside the dam.", queries: ["Teton dam rock railroad"] }), "another place");
+});
+
+test("'united states' in a search never makes a picture about the film", () => {
+  assert.equal(topicGate({ title: "Piloot op het vliegdekschip USS Theodore Roosevelt van de United States Navy" }, { topic: "Teton Dam collapse", sentence: "The report was clear.", queries: ["teton dam united states"] }), "off-topic");
+});
+
+test("a picture of another place never enters the film's shared pool, but stays with its own line", async () => {
+  const { poolFromCandidates } = await import("../src/footage-variety.mjs");
+  const r = poolFromCandidates({ shots: [{ id: "a", ranked: [{ pick: { mediaUrl: "h", elsewhere: "Hoover Dam" } }, { pick: { mediaUrl: "t" } }] }] });
+  assert.deepEqual(r.pool.map((p) => p.mediaUrl), ["t"]);
+  assert.equal(r.byShot.get("a").length, 2);
+});
