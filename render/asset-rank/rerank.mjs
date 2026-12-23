@@ -1162,6 +1162,38 @@ export function secondChoice(plan, chosen, o = {}) {
 }
 
 /**
+ * The eyes on the pictures the fill put in. The critic looks at the cut before the fill, so these went on screen unseen: 138 of
+ * the 141 "unjudged" shots of Teton run 51286365009, with 8 of the eyes' 12 minutes unspent. A refused picture gives way only to
+ * another of the shot's own that the eyes accept; with none it stays, recorded as a miss, so no shot becomes a card here.
+ * @param {any[]} plan @param {any[]} chosen
+ * @param {{ judge: (p: any, pick: any) => Promise<{ fits: boolean | null } | null>, over: () => boolean, floorSeconds?: number, limit?: number }} o judge: null when already looked at
+ * @returns {Promise<{ chosen: any[], looked: number, refused: number, swapped: number, left: number }>}
+ */
+export async function lookAtFills(plan, chosen, o) {
+  const out = chosen.slice(), r = { looked: 0, refused: 0, swapped: 0, left: 0 };
+  const rule = { floorSeconds: o.floorSeconds, limit: o.limit };
+  for (const [i, p] of plan.entries()) {
+    if (!out[i] || !p.s.sentence) continue;
+    if (o.over()) { r.left += 1; continue; }
+    const v = await o.judge(p, out[i]);
+    if (!v) continue;
+    r.looked += 1;
+    if (v.fits !== false) continue;
+    r.refused += 1;
+    if (o.over()) continue;
+    const no = String(out[i].c.id), others = (/** @type {any[]} */ list) => (list ?? []).filter((x) => String(x.c.id) !== no);
+    const one = plan.map((q, j) => (j === i ? { ...q, ranked: others(q.ranked), near: others(q.near) } : { ...q, near: [] }));
+    const hole = out.map((x, j) => (j === i ? null : x));
+    const other = nearChoice(one, hole)[i] ?? secondChoice(one, hole, rule)[i] ?? secondChoice(one.map((q) => ({ ...q, ranked: q.near })), hole, rule)[i];
+    if (!other) continue;
+    const w = await o.judge(p, other);
+    if (w) r.looked += 1;
+    if (w?.fits === true) { out[i] = other; r.swapped += 1; }
+  }
+  return { chosen: out, ...r };
+}
+
+/**
  * D2: the free eyes score a shot's top candidates before the cut is chosen. The batched question lives in
  * engine/src/vision-picker.mjs; this adapter hands it the free per-picture look the film already uses
  * (the critic's own eyes), keeps a verdict cache per (picture, sentence), and never scores a picture
@@ -2014,6 +2046,23 @@ export async function rerankRun(o) {
   chosen = secondChoice(plan, nearOnce, { floorSeconds: REPEAT_RULE.windowSeconds, limit: REPEAT_RULE.limit });
   chosen = secondChoice(plan.map((p) => ({ ...p, ranked: p.near })), chosen, { floorSeconds: REPEAT_RULE.windowSeconds, limit: REPEAT_RULE.limit });
   log(`Fill: ${firstPass.filter(Boolean).length} shot(s) by fit, ${nearOnce.filter((x, i) => x && !firstPass[i]).length} by the nearest unused on-topic picture, ${chosen.filter((x, i) => x && !nearOnce[i]).length} a second use, ${chosen.filter((x) => !x).length} left for a card.`);
+  if (o.look) {
+    let stopped = "";
+    const seen = await lookAtFills(plan, chosen, {
+      floorSeconds: REPEAT_RULE.windowSeconds, limit: REPEAT_RULE.limit, over: () => Boolean(stopped) || overLook(),
+      judge: async (p, pick) => {
+        const old = verdicts.get(vkey(p, pick));
+        if (old?.by === "eyes" || pick.c.source === "illustration") return null;
+        if (!small.has(pick.c.id)) small.set(pick.c.id, await shrinkImage(pick.c.previewUrl));
+        looks += 1;
+        const v = await judgePicture(/** @type {any} */ (o.look), { heard: p.s.heard, sentence: p.s.sentence, imageUrl: /** @type {string} */ (small.get(pick.c.id)), world });
+        if (v.fits === null) { if (/429|per day|TPD/i.test(v.why)) stopped = v.why; } else verdicts.set(vkey(p, pick), { ...v, by: "eyes" });
+        return v;
+      },
+    });
+    chosen = seen.chosen;
+    log(`Critic: ${seen.looked} look(s) at the filled pictures; ${seen.refused} do not show their line, ${seen.swapped} changed for one that does${seen.left ? `; ${seen.left} shot(s) not reached (${stopped.slice(0, 120) || "time budget for the eyes used up"})` : ""}.`);
+  }
   const candidateShots = plan.map((p) => ({
     id: p.s.id,
     ranked: p.ranked.slice(0, 8).map((x) => {
