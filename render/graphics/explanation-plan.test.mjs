@@ -115,3 +115,11 @@ test("a view the script's plan calls untrue is never drawn",()=>{
   assert.deepEqual(run([]).sort(),["dam","spill"]);
   assert.deepEqual(run(["dam","spill"]),[]);
 });
+test("a script's plan can hold one cutaway to fewer uses",()=>{
+  const run=most=>{const t={...timeline([]),visualPlan:{moments:[],most}};
+    t.captions=[0,1,2].map(i=>({text:"The workers dug a key trench with steep walls.",start:15+i*60,end:19+i*60,words:"The workers dug a key trench with steep walls.".split(" ").map((text,j)=>({text,start:15+i*60+j*.3}))}));
+    t.video=Array.from({length:40},(_,i)=>({id:"s"+i,type:"clip",still:true,start:15+i*5,end:20+i*5,frames:150,filmTopic:"Teton Dam"}));
+    planAnimations(t,5);return t.video.filter(v=>v.graphic?.preset==="key-trench").length;};
+  assert.equal(run(undefined),3);
+  assert.equal(run({"key-trench":2}),2);
+});

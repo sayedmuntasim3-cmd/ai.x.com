@@ -4,8 +4,17 @@
   "grout-curtain",
   "curtain",
   "seal",
-  "quakes"
+  "quakes",
+  "key",
+  "spring",
+  "stage",
+  "notch",
+  "storage"
  ],
+ "most": {
+  "key-trench": 2,
+  "reservoir-filling": 1
+ },
  "script": "23-teton-dam-v5.txt",
  "moments": [
   {

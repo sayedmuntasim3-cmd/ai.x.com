@@ -116,7 +116,8 @@ export function planAnimations(t,level) {
     const seconds=duration(v);
     if (seconds<(g.cutaway ? 3.2 : Math.max(2.6,g.data.steps.length*.95))) { skip("short"); continue; }
     if (diagram(video[i-1]) || diagram(video[i+1]) || (video[i-1]?.type==="card" && video[i+1]?.type==="card")) { skip("adjacent"); continue; }
-    if ((uses.get(g.signature)??[]).some(at=>Math.abs(v.start-at)<45) || (g.cutaway && (uses.get(g.signature)??[]).length>=CUTAWAY_USES)) { skip("repeat"); continue; }
+    if ((uses.get(g.signature)??[]).some(at=>Math.abs(v.start-at)<45) || (g.cutaway && (uses.get(g.signature)??[]).length>=CUTAWAY_USES)
+        || (uses.get(g.signature)??[]).length>=(t.visualPlan?.most?.[g.signature]??Infinity)) { skip("repeat"); continue; }
     // Budget by seconds, not shot count. A single standalone graphic can fill
     // its slot. An already requested diagram is part of the existing budget.
     if (video.length>1 && !graphic(v) && occupied+seconds>total*.55) { skip("budget"); continue; }
