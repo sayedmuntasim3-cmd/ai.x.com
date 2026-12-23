@@ -371,3 +371,15 @@ test("attachSpares: a part of a long archive film keeps its own in-point (never 
   attachSpares(video, [{ candidates }], 30);
   assert.equal(video[0].spares[0].sourceIn, 714);
 });
+
+test("attachSpares: with measured fits, a spare reaches the line floor and carries its own line's score", async () => {
+  const { attachSpares } = await import("../src/timeline.mjs");
+  const pick = (/** @type {string} */ u) => ({ mediaUrl: u, kind: "image" });
+  const video = [{ id: "SC1-1", type: "clip", url: "https://a/x.jpg", frames: 90 }, { id: "SC1-2.2", type: "clip", url: "https://a/x.jpg", frames: 90 }];
+  const shots = [
+    { id: "SC1-1", ranked: [{ relevance: 0.31, pick: pick("https://a/good.jpg") }, { relevance: 0.2, pick: pick("https://a/weak.jpg") }, { pick: pick("https://a/unmeasured.jpg") }] },
+    { id: "SC1-2", ranked: [{ relevance: 0.27, pick: pick("https://a/weak.jpg") }] },
+  ];
+  attachSpares(video, [{ candidates: { shots } }], 30);
+  assert.deepEqual(video.map((v) => v.spares?.map((/** @type {any} */ s) => [s.url, s.relevance])), [[["https://a/good.jpg", 0.31]], [["https://a/weak.jpg", 0.27]]]);
+});

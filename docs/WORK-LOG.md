@@ -20,6 +20,21 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 - "united states" in a search counted as two matching words, so a USS carrier, a bank and a hospital passed as on-topic. It counts for nothing now.
 - On that film's saved picks the rule refuses 42 of 271 and keeps the 7 that belong to their line. Not yet seen in a new film.
 
+## 2026-12-23: picture records through the join (claude/r5-picture-evidence, from #610 and #587)
+
+- A film drawn in parts lost what the parts changed: on run 51247132161 both spare swaps (SC0006-2, SC0084-3) were still recorded as the dropped file in the joined timeline. Parts now report the final picture, the join takes it and settles credits again; a reused segment carries it in its note.
+- A spare carries its line's measured score (0 of 859 before, 859 after on that run's candidates) and must reach 0.25 when the film measured any (that run had none under it, so no spare was dropped). A spare or a held picture no longer keeps the old picture's score; a shot that fell back to a card is recorded as a card.
+- Already on main, not ported: cross-line candidate sharing, single-option reservation, look-alike and borrowed limits in repeats (#587); playable start of a spare (spareIn). Unproven on a full film.
+## 2026-12-23: why 141 of 318 shots of Teton run 51286365009 were "not judged"
+
+- The eyes look at the cut (84 pictures: 79 fit, 2 miss, 3 without a readable answer), and only then does the fill put in 138 more
+  (69 nearest unused, 69 a second use). Nobody looked at those: 138 + 3 = 141. The eyes had used 253 s of their 12 minutes.
+- Also in the log, 99 times: "our own brain does not do this stage (V4)". Choosing by titles is refused on purpose in `local/own-brain.mjs`, so
+  with the outside brains off, judging by words does not happen. Left as it is.
+- Now `lookAtFills` (`render/asset-rank/rerank.mjs`) looks at the filled pictures in the time left. A refused one changes only for another of the
+  shot's own that the eyes accept; with none it stays and is recorded as a miss. Expect more honest misses, so the relevance number may fall.
+- Not proven: no film has run with it. At that run's 2.8 s a look, 138 looks are about 6.5 minutes.
+
 ## 2026-12-23: Teton film 684 (run 51286365009, main b13106a6: has #617, not #621)
 
 - Average 8 again, not Ready. Against run 51247132161: hook 8.6 = 8.6, thumbnail 8.7 = 8.7, pictures 3.7 -> 4.9, grade 7 -> 6 (one more warning:
@@ -27,6 +42,7 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 - The 6 "empty" stretches, each looked at: 326, 613 and 1069 s are the old zoom and 294 and 699 s a dark aerial (both fixed in #621, after this film);
   387 s is real, small words on black for 4.8 s because the graphic hid its clip (fixed on #595, not merged).
 - Third thumbnail still "A CRACK", now on a blurred 480-line film frame: its outline earned the "one clear thing" bonus. Small old film no longer gets it.
+
 
 ## 23 Dec 2026, #585 merged (122f98cb)
 
@@ -39,6 +55,13 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
   Why the second account's build of main fails is only in its dashboard. The live site answers 200 on `/` and `/api/health`; its version is behind the lock.
 
 
+
+## 2026-12-23: small words on black, the rest of them (film run 51286365009, 387 s)
+
+- The rule that lays words over a picture (SC0074-1) covered only cards of words. SC0051-1 was a date stamp ("1973 · the rock showed its hand"),
+  so it stood five seconds on black. Date stamps, and numbers set as type ("12 miles", "3,000 feet"), now sit over the picture beside them too:
+  2 date stamps and 12 number cards of that film were bare. Drawings, documents, maps and callouts keep their own ground.
+- Proof: test in `engine/test/card-text-short.test.mjs`; four of the film's own cards drawn over its own pictures and looked at. No whole film has run with it.
 
 ## 2026-12-23: the three "black or empty" stretches of the Teton film (run 51247132161), each looked at
 
