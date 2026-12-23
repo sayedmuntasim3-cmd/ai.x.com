@@ -2,6 +2,11 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+## 2026-12-23: the thing is asked for by its bare name
+
+- The Old River film fell back to the older thumbnails: no event picture showed the structure itself. "Old River Control Structure 1973 flood"
+  is now also asked for as "Old River Control Structure", and the log says why when no new thumbnail can be drawn.
+
 ## 23 Dec 2026, the picture ran 97 s ahead of the voice (Old River, run 51360071052)
 
 - Measured on the finished file: picture 2061.4 s, sound 2161.2 s. A planned drawing ended 7 ms before its scene, so shot SC0002-3 had 0 frames; its file held
