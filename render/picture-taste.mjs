@@ -330,7 +330,10 @@ export function ownOverlayCorners(v) {
  * A burned-in corner logo across the frames of one clip: a corner patch whose strong edges stay put in every frame while
  * the rest of the picture moves. A still picture (nothing moves) never counts: a logo is only told from the picture by the picture moving.
  * @param {{ gray: Uint8Array, w: number, h: number }[]} frames at least 3, spread over the clip
- * @param {{ corner?: number, edge?: number, share?: number, motion?: number, still?: number, skip?: Set<string> }} [o] skip: corners the film covers with its own text
+ * @param {{ corner?: number, edge?: number, share?: number, motion?: number, still?: number, skip?: Set<string>, also?: { gray: Uint8Array, w: number, h: number }[] }} [o]
+ * skip: corners the film covers with its own text. also: more frames of the same clip; a mark's edge must be there in them
+ * too. Three frames of a flower field or of water agree by chance often enough to read as a mark (16 of 16 flags on film
+ * 51181647116 had no logo); a real mark stays in every frame. Brightness, motion and the tripod test stay on `frames`.
  * @returns {{ found: boolean, corner: string, share: number, motion: number }}
  */
 export function cornerLogo(frames, o = {}) {
@@ -369,7 +372,7 @@ export function cornerLogo(frames, o = {}) {
         if (g < edge) { every = false; break; }
         lo = Math.min(lo, f.gray[i]); hi = Math.max(hi, f.gray[i]);
       }
-      if (every && hi - lo < 28) strong += 1;
+      if (every && hi - lo < 28 && (o.also ?? []).every((f) => Math.abs(f.gray[y * w + x + 1] - f.gray[y * w + x - 1]) + Math.abs(f.gray[(y + 1) * w + x] - f.gray[(y - 1) * w + x]) >= edge)) strong += 1;
     }
     const share = strong / (pw * ph);
     if (share > best.share) best = { corner: name, share };
@@ -419,6 +422,9 @@ export async function grayOf(file, o = {}) {
   const buf = await bytes(o.ffmpeg ?? "ffmpeg", ["-v", "error", "-i", file, "-frames:v", "1", "-vf", `scale=${w}:${h}:flags=area,format=gray`, "-f", "rawvideo", "-"]);
   return { gray: new Uint8Array(buf.buffer, buf.byteOffset, w * h), w, h };
 }
+
+/** Frames spread over a clip in which a corner mark's edge must persist. */
+const LOGO_FRAMES = 8;
 
 /**
  * The finished master, measured shot by shot at 4 frames a second (128x72 gray): how much of each picture shot is
@@ -473,7 +479,8 @@ export function tasteOfFrames(video, count, frame, fps) {
     hashes.push({ id, hash: sd >= 14 ? dHash(f.gray, f.w, f.h) : null, held: Boolean(v.held || v.reused || v.contiguous), url: v.url ?? null, window: sourceWindow(v), keys: pictureKeys({ sourcePageUrl: v.sourcePageUrl, title: v.sourceTitle, mediaUrl: v.url }) });
     if (!v.still && idx.length >= 3) {
       const picks = [idx[0], idx[Math.floor(idx.length / 2)], idx[idx.length - 1]].map(frame);
-      const logo = cornerLogo(picks, { skip: ownOverlayCorners(v) });
+      const also = Array.from({ length: Math.min(LOGO_FRAMES, idx.length) }, (_, k) => frame(idx[Math.round((k * (idx.length - 1)) / (Math.min(LOGO_FRAMES, idx.length) - 1))]));
+      const logo = cornerLogo(picks, { skip: ownOverlayCorners(v), also });
       if (logo.found) logos.push({ id, corner: logo.corner, share: logo.share, url: v.url ?? null });
     }
   }

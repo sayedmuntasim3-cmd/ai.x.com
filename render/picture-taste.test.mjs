@@ -366,3 +366,11 @@ test("a held picture (contiguous: a card or beat that keeps the picture beside i
   const r = tasteOfFrames(video, frames.length, (i) => ({ gray: frames[i], w: W, h: H }), 4);
   assert.deepEqual(r.repeats.map((x) => [x.a, x.b]), []);
 });
+
+test("a corner edge that three frames share by chance is not a logo; a mark in every frame still is", () => {
+  const three = clip("top-left");
+  // More frames of the same clip: the mark stays in all of them, or is missing from one (it was never a mark).
+  assert.equal(cornerLogo(three, { also: clip("top-left") }).found, true);
+  const flat = { gray: new Uint8Array(W * H).fill(120), w: W, h: H };
+  assert.equal(cornerLogo(three, { also: [...clip("top-left"), flat] }).found, false);
+});
