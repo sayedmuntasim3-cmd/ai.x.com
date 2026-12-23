@@ -49,6 +49,9 @@ const r1 = (/** @type {number} */ v) => Math.round(v * 10) / 10;
 const cap10 = (/** @type {number} */ v) => Math.max(0, Math.min(10, r1(v)));
 export const clockOf = (/** @type {number} */ s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
+/** The people a sentence names (two capitalised words that are not a place or a body). @param {string} sentence @returns {string[]} */
+export const personNames = (sentence) => (sentence.match(new RegExp(NAMED, "g")) ?? []).filter((x) => !ORG.test(x));
+
 /** Every sentence with its read time and what it does to a viewer. @param {string} text @returns {Line[]} */
 export function readLines(text) {
   /** @type {Line[]} */
@@ -58,8 +61,7 @@ export function readLines(text) {
     for (const s of factSentences(para)) {
       const n = count(s);
       if (!n) continue;
-      const names = s.match(new RegExp(NAMED, "g")) ?? [];
-      const named = names.some((x) => !ORG.test(x));
+      const named = personNames(s).length > 0;
       const person = named || PERSON.test(s);
       const number = measuresIn(s).some((m) => m.dim !== "year" && m.dim !== "date");
       const heat = (ACTION.test(s) ? 2 : BREAK.test(s) ? 1.6 : 0) + ((s.match(new RegExp(ACTION, "gi")) ?? []).length > 1 ? 1 : 0) + (DEATH.test(s) ? 1.5 : 0) + (LOSS.test(s) ? 0.7 : 0) + (person ? 0.8 : 0) + (CLOCK.test(s) ? 0.8 : 0) + (TURN.test(s) ? 0.5 : 0) - (n > 30 ? 0.7 : 0);
@@ -232,7 +234,7 @@ const CAUSE_ASKED = /\b(?:why|how (?:did|does|could|can)|what (?:actually |reall
 const CAUSE_TOLD = /\b(?:led to|which (?:made|meant|let)|(?:can|could) create|feedback|the failures? (?:was|were)|(?:was|were) (?:actually|really) |too (?:weak|thin|small|brittle|shallow|light) |had (?:corroded|cracked|eroded|rusted|washed))\b/i;
 
 /** British spellings and words a US viewer would see in the captions (they take the script's own words). */
-const BRITISH = /\b(?:neighbour\w*|colour\w*|harbour\w*|behaviour\w*|labour\w*|favour\w*|honour\w*|rumour\w*|(?:kilo)?metres?|(?:kilo)?litres?|centre[sd]?|centralis\w+|defence|offence|fibres?|theatres?|storeys?|sceptic\w*|grey\w*|programmes?|travell(?:ed|ing|er|ers)|cancell(?:ed|ing)|modell(?:ed|ing)|labell(?:ed|ing)|fuelled|organis\w+|recognis\w+|reorganis\w+|normalis\w+|civilis\w+|stabilis\w+|utilis\w+|channell(?:ed|ing)|realis(?:e|ed|es|ing)|analys(?:e|ed|ing)|amongst|whilst|learnt|burnt|tonnes?|lorry|lorries|aluminium|mould\w*|ageing|judgement|plough\w*|per cent|tyres?|kerb)\b/gi;
+export const BRITISH = /\b(?:neighbour\w*|colour\w*|harbour\w*|behaviour\w*|labour\w*|favour\w*|honour\w*|rumour\w*|(?:kilo)?metres?|(?:kilo)?litres?|centre[sd]?|centralis\w+|defence|offence|fibres?|theatres?|storeys?|sceptic\w*|grey\w*|programmes?|travell(?:ed|ing|er|ers)|cancell(?:ed|ing)|modell(?:ed|ing)|labell(?:ed|ing)|fuelled|organis\w+|recognis\w+|reorganis\w+|normalis\w+|civilis\w+|stabilis\w+|utilis\w+|channell(?:ed|ing)|realis(?:e|ed|es|ing)|analys(?:e|ed|ing)|amongst|whilst|learnt|burnt|tonnes?|lorry|lorries|aluminium|mould\w*|ageing|judgement|plough\w*|per cent|tyres?|kerb)\b/gi;
 
 /**
  * The narration against what this audience stays for (engine/data/audience-profile.json). Advice with timecodes:
