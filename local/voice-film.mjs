@@ -398,6 +398,20 @@ export function neverStopBrain(model, o = {}) {
 }
 
 /**
+ * The plan findings that may stop a film. A `design-gap` (45 s with no designed card: the planner found no line there to
+ * put on one) is a quality note: the film is made and says so. Until 23 Dec it stopped the whole film, and every retry
+ * ended the same way (4 recordings). The release gate measures the finished film exactly as before.
+ * @param {{ code: string }[]} findings
+ */
+export const blockingPlanFindings = (findings) => findings.filter((f) => f.code !== "design-gap");
+
+/** The plain note for the gaps the film is made with. @param {{ code: string, detail: string }[]} findings */
+export function designGapNote(findings) {
+  const gaps = findings.filter((f) => f.code === "design-gap");
+  return gaps.length ? [msg("voice.designGap", { count: gaps.length, detail: gaps.slice(0, 3).map((f) => f.detail).join("; ") })] : [];
+}
+
+/**
  * True when a not-ok picture step must not stop the film: the brains' day is used up (stages ran on code), so the
  * findings come from code-made beats and shots; they are listed as lower quality instead.
  * @param {{ ok: boolean, blocked?: any }} step @param {any} onCode the wrapped brain's codeStages (empty or missing when every stage had a brain)
@@ -1276,7 +1290,7 @@ export async function pictures(o) {
   // The plan record, never pictures.json: that file belongs to the owner's links, and a plan written there made the
   // renderer read "kind", "plan", "findings", "media" and "changedByBrain" as five shot ids whose links failed.
   await writeFile(join(o.out, "pictures-plan.json"), JSON.stringify({ kind: "narration", plan: r.plan, findings: r.findings, media: r.media, changedByBrain: r.changedByBrain, shotScript: r.shotScript ?? null, pictures: r.pictures ?? null, refusals: r.refusals ?? null }, null, 1));
-  return { resumed: kept, ok: r.findings.length === 0 && director.findings.length === 0 && plan.findings.length === 0, messages: [...messages, ...(director.messages ?? []), ...r.messages, ...planMessages], problems: [...(director.findings ?? []).map((f) => `${f.beat}: ${f.code} (${f.detail})`), ...r.findings.map((f) => f.detail), ...qa.findings.map((f) => `${f.shot}: ${f.code} (${f.detail})`), ...plan.findings.map((f) => `${f.shot}: ${f.code} (${f.detail})`)], gaps: [] };
+  return { resumed: kept, ok: r.findings.length === 0 && director.findings.length === 0 && blockingPlanFindings(plan.findings).length === 0, messages: [...messages, ...(director.messages ?? []), ...r.messages, ...planMessages, ...designGapNote(plan.findings)], problems: [...(director.findings ?? []).map((f) => `${f.beat}: ${f.code} (${f.detail})`), ...r.findings.map((f) => f.detail), ...qa.findings.map((f) => `${f.shot}: ${f.code} (${f.detail})`), ...blockingPlanFindings(plan.findings).map((f) => `${f.shot}: ${f.code} (${f.detail})`)], gaps: [] };
 }
 
 /**

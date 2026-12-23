@@ -86,6 +86,7 @@ import { handleTts } from "./tts-api.mjs";
 import { runFilmDoctor } from "./film-doctor.mjs";
 import { handleMedia } from "./media-api.mjs";
 import { handleBanks } from "./banks-api.mjs";
+import { githubTokenState } from "./github-token.mjs";
 import { BANK_TOPICS } from "../engine/src/topic-banks.mjs";
 
 const FILE_NAME = /^[a-z0-9][a-z0-9.-]{0,60}$/i;
@@ -314,7 +315,9 @@ export default {
         // The free brain pool's providers, each with its free limit and the date that limit was read
         // (worker/brain-pool.mjs healthDigest): monitoring sees which providers are on, without a secret.
         const pool = healthDigest({ env, ai: env.AI, accountId: env.CLOUDFLARE_ACCOUNT_ID, accountToken: env.CLOUDFLARE_API_TOKEN });
-        return json({ brain, pool, claude: Boolean(env.ANTHROPIC_API_KEY), gemini: Boolean(env.GEMINI_API_KEY), localBrain: Boolean(env.BRAIN_URL), searxng: Boolean(env.SEARXNG_URL), storage: Boolean(env.FILMS), workflow: Boolean(env.FILM_RUN), illustration: Boolean(env.AI), token: Boolean(env.STUDIO_TOKEN), pexels: Boolean(env.PEXELS_API_KEY), pixabay: Boolean(env.PIXABAY_API_KEY), github: Boolean(env.GITHUB_TOKEN && env.GITHUB_REPO), youtube: Boolean(env.YOUTUBE_API_KEY), smithsonian: Boolean(env.SMITHSONIAN_API_KEY), model: brain.connected ? brain.model : null, media: { providers: media.map((p) => p.id), stock: media.filter((p) => p.id === "pexels" || p.id === "pixabay").map((p) => p.id), videoFirst: true, quotaMode: String(env.QUOTA_MODE ?? "pause").toLowerCase() }, banks: { topics: BANK_TOPICS.length, manifest: true } });
+        // Not just "a secret exists": GitHub is asked (cached), so an expired token shows as github: false.
+        const github = await githubTokenState(env);
+        return json({ brain, pool, claude: Boolean(env.ANTHROPIC_API_KEY), gemini: Boolean(env.GEMINI_API_KEY), localBrain: Boolean(env.BRAIN_URL), searxng: Boolean(env.SEARXNG_URL), storage: Boolean(env.FILMS), workflow: Boolean(env.FILM_RUN), illustration: Boolean(env.AI), token: Boolean(env.STUDIO_TOKEN), pexels: Boolean(env.PEXELS_API_KEY), pixabay: Boolean(env.PIXABAY_API_KEY), github: github === "ok" || github === "unknown", githubToken: github, youtube: Boolean(env.YOUTUBE_API_KEY), smithsonian: Boolean(env.SMITHSONIAN_API_KEY), model: brain.connected ? brain.model : null, media: { providers: media.map((p) => p.id), stock: media.filter((p) => p.id === "pexels" || p.id === "pixabay").map((p) => p.id), videoFirst: true, quotaMode: String(env.QUOTA_MODE ?? "pause").toLowerCase() }, banks: { topics: BANK_TOPICS.length, manifest: true } });
       }
       if (url.pathname === "/api/estimate" && request.method === "GET") {
         const minutes = Number(url.searchParams.get("minutes") ?? "45");
