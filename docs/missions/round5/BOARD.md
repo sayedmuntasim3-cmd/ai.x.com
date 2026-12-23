@@ -26,6 +26,7 @@ here: read your job, then `docs/missions/round5/<JOB>.md` on your branch (state,
 - 14:47 UTC: OLD RIVER FILM STARTED, run 51360071052, voice ...705, main 5f81ee54 (#637, #638 merged). About 4 h.
 - 17:50 UTC: #639, #640, #641 merged. Film 51360071052: preparation 2 h 04 min, rendering 13 of 16 parts done. Bank st-francis-dam running: 51398599942.
 - Film log, before watching: 535 shots; 143 word cards for want of a picture; 301 repeat choices; clips almost all stock (191 of 195 Pixabay); 57.8 % show their words; 258 shots not judged (own models only, by the self-test rule; critic has no own model); 8 of 14 "moments" were Bonnet Carre (fixed after the film: onRecord reads `others`).
+- 18:35 UTC: #645 merged. Bank st-francis-dam live (269 files, only 49 its own, all 28 picks): `mustSay` walls for St. Francis and Johnstown (385 -> 224), applied when the bank is read, no rebuild. Deepwater has no bank yet; build it, look at it, then give it a wall.
 - NEXT: (1) film ends: tell the new Boss (session_018ZdrYYvaXpvQSfwcXhmAUA, watches the frames) and thumbnail design (session_018ZdrYYKJVqGx8NrcF2kDDp), rate line by line against Teton 8.0 / 7.1, both averages; (2) merge the moments fix; (3) check the St. Francis bank; (4) St. Francis film. The owner's usage is nearly spent: no new big work.
 - Order after his yes: merge #622, check production, bank-build on main (old-river-control), main into wave 2, CI, film (voice ...705), compare with Teton 8.0 / 7.1.
 

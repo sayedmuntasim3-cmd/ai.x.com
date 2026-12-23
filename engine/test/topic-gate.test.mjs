@@ -103,3 +103,13 @@ test("the other spillways of the Old River story stand only under their own line
   assert.equal(topicGate(c, { ...ctx, sentence: "The river began to dig under the dam." }), "another place");
   assert.equal(topicGate(c, { ...ctx, sentence: "At New Orleans, engineers opened the Bonnet Carré Spillway." }), "");
 });
+
+test("a bank keeps its own event's pictures and drops what only shares a word with it", async () => {
+  const { assetOnTopic } = await import("../src/topic-banks.mjs");
+  const on = (id, title, caption = "") => assetOnTopic({ title, caption }, id);
+  for (const t of ["Wrecked St. Francis Dam, Santa Clara River, Calif.", "William Mulholland, 1924", "Barrage de St Francis Dam en Californie"]) assert.ok(on("st-francis-dam", t), t);
+  for (const t of ["Saint Francis College", "Seoul, street, night, neon", "Lupinus vallicola A. Heller", "St. Francis Street and oldest house, St. Augustine, Florida"]) assert.ok(!on("st-francis-dam", t), t);
+  assert.ok(on("johnstown-flood", "Cambria Iron Works, Johnstown, Pa."));
+  assert.ok(!on("johnstown-flood", "High School, Johnstown, N.Y."));
+  assert.ok(!on("johnstown-flood", "Lumbricus friendi Cognetti, 1904"));
+});

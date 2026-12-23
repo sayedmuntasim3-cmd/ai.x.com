@@ -4,9 +4,16 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
 ## 2026-12-23: thumbnails for any subject, by themselves
 
-- Sixteen subjects through the whole automatic chain, every thumbnail looked at. Ten had fewer than three lines to wear; Tacoma got 1 of 3.
+- Sixteen subjects through the automatic chain, thumbnails looked at while fixing. Silver Bridge found no usable Commons picture and got none. Ten had fewer than three lines to wear; Tacoma got 1 of 3.
 - New true lines (wind, age, warning years before, how few, how big), famous names known, the failure itself asked for, no toys, medals or clean-up.
 - Details, limits and what is not yet seen working: `docs/research/THUMBNAIL-STYLE.md` section 12.
+
+## 23 Dec 2026, one stumble no longer costs a film
+
+- Checked the last ten film runs: two died in the parts (an ffmpeg refusal, fixed at 04:12 by "one refused shot never stops a film"); since then all six ended as delivered drafts.
+  Still open was the machine side: an install, a hung program or a lost part had one try, and one lost part cancelled the other fifteen.
+- Now installs try three times, a part and the join twice with a time limit each, a half-written shot is thrown away before the second try, and a lost part no
+  longer cancels the others. Proven with a stand-in `node` (`render/second-try.test.mjs`), not yet by a real stumble.
 
 ## 2026-12-23: the lasting thumbnail recipe, and no weak third thumbnail
 

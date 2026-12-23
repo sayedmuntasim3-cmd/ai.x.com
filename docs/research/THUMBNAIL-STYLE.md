@@ -408,7 +408,7 @@ it could not tell them apart, and it once put a smeared film frame before a shar
 
 The whole automatic chain (narration and topic in, three thumbnails out) was run on sixteen subjects: ten of our own scripts and six short test
 texts written for this (Hoover, Panama, Vajont, Morandi, Titanic, Channel Tunnel). Pictures came from Wikimedia Commons only, so a real film,
-which also searches other archives and event films, has more to choose from. Every thumbnail was looked at.
+which also searches other archives and event films, has more to choose from. The thumbnails were looked at while fixing.
 
 **What was wrong.** Ten of sixteen had fewer than three lines to wear, and Tacoma got one thumbnail of three. The Deepwater Horizon was judged as a
 collapsed *bridge* (its crew talks on the ship's bridge). A toy lock, a medal, a queen's speech and a clean-up flare stood for the event.
@@ -425,4 +425,4 @@ collapsed *bridge* (its crew talks on the ship's bridge). A toy lock, a medal, a
 5. A picture whose title says it shows the failure goes first (Oroville's split spillway, not the same dam on a calm day). A namesake in
    another state is refused ("Hoover Dam Ohio").
 
-**Still weak.** Subjects with few free photographs. A black and white picture stays less strong than a coloured one.
+**Still weak.** Subjects with few free photographs: Silver Bridge found no usable Commons picture and got no thumbnail here. A black and white picture stays less strong than a coloured one.
