@@ -65,7 +65,12 @@ def pending_urls(urls, cache, tag=None):
 
 # A host that refuses a crowd (selftest=teton run 50648837399: thumb.wikimedia.org answered 429 to 148 thumbnails, and
 # www.artic.edu 403 to 47) is asked a few at a time; a Commons 429 has a second way to the same picture.
-HOST_SLOTS = {"thumb.wikimedia.org": 3, "upload.wikimedia.org": 3, "www.artic.edu": 4}
+# cdn.pixabay.com (run 51285631230): 24 at once brought 429s, every worker slept by itself, and the 600 s ran out with 943 of its
+# thumbnails unseen (240 refused, 703 never asked).
+HOST_SLOTS = {"thumb.wikimedia.org": 3, "upload.wikimedia.org": 3, "www.artic.edu": 4, "cdn.pixabay.com": 8}
+# After a 429 the whole host rests until this time: one refusal is heard by every worker, not met again by each.
+HOST_REST = {}
+REST_TRIES = 6
 _SLOTS = {}
 _SLOTS_LOCK = threading.Lock()
 
@@ -83,6 +88,39 @@ def slot(url):
         if host not in _SLOTS:
             _SLOTS[host] = threading.BoundedSemaphore(HOST_SLOTS[host])
         return _SLOTS[host]
+
+
+def rest(url):
+    """Wait while the host rests; False when the download time ends first."""
+    while True:
+        with _SLOTS_LOCK:
+            until = HOST_REST.get(host_of(url), 0)
+        now = time.time()
+        if until <= now:
+            return True
+        ends = [d for d in (FETCH_DEADLINE[0], DEADLINE[0]) if d]
+        if ends and until >= min(ends):
+            return False
+        time.sleep(until - now)
+
+
+def fetch_all(urls, folder, workers, opener=None):
+    """{url: file or None}. A crowded host has its own small pool, so its waiting never holds up the other hosts."""
+    lanes = {}
+    for u in urls:
+        host = host_of(u)
+        lanes.setdefault(host if host in HOST_SLOTS else "", []).append(u)
+    files = {}
+    pools = []
+    try:
+        for host, row in lanes.items():
+            pool = ThreadPoolExecutor(max_workers=min(workers, HOST_SLOTS.get(host, workers)))
+            pools.append(pool)
+            files.update({u: pool.submit(fetch, u, folder, opener) for u in (row if host else in_turn(row))})
+        return {u: f.result() for u, f in files.items()}
+    finally:
+        for pool in pools:
+            pool.shutdown()
 
 
 def in_turn(urls):
@@ -109,13 +147,13 @@ def other_way(url, code):
     return None
 
 
-def wait_for(e, attempt):
-    """Seconds to wait before the next try: the server's own Retry-After (at most 20 s), else a growing pause."""
+def wait_for(e, attempt, most=20.0):
+    """Seconds to wait before the next try: the server's own Retry-After (at most `most`), else a growing pause."""
     try:
         after = float(e.headers.get("Retry-After", "")) if getattr(e, "headers", None) else 0.0
     except (TypeError, ValueError):
         after = 0.0
-    return min(20.0, max(after, 1.5 * (attempt + 1) * (3 if getattr(e, "code", 0) == 429 else 1)))
+    return min(most, max(after, 1.5 * (attempt + 1) * (3 if getattr(e, "code", 0) == 429 else 1)))
 
 
 def fetch(url, folder, opener=None):
@@ -130,8 +168,12 @@ def fetch(url, folder, opener=None):
     ask = url
     switched = False
     # Three tries: a cold run asks a CDN for ~2000 thumbnails and some answer late (film 993f09ea: 1536 of 2098 at one try).
-    for attempt in range(3):
-        pause = 1.5 * (attempt + 1)
+    # A 429 is not a failed try of this picture but the host asking for a rest, so it may be asked a few times more.
+    tries = refused = 0
+    while tries < 3 and refused < REST_TRIES:
+        pause = 1.5 * (tries + 1)
+        if not rest(ask):
+            return None
         gate = slot(ask)
         try:
             if gate:
@@ -156,9 +198,16 @@ def fetch(url, folder, opener=None):
                 continue  # the second way is asked at once: it is another address, not the crowd again
             if e.code in (400, 403, 404, 410):
                 return None
-            pause = wait_for(e, attempt)
+            if e.code == 429:
+                with _SLOTS_LOCK:
+                    host = host_of(ask)
+                    HOST_REST[host] = max(HOST_REST.get(host, 0), time.time() + wait_for(e, refused, 60.0))
+                refused += 1
+                continue
+            pause = wait_for(e, tries)
         except Exception as e:
             FETCH_ERRORS[url] = type(e).__name__
+        tries += 1
         time.sleep(pause)
     return None
 
@@ -249,7 +298,8 @@ def score(req_path, out_path):
         t = (t / t.norm(dim=-1, keepdim=True)).numpy()
 
     images = req["images"]
-    urls = sorted({im["url"] for im in images if im.get("url")})
+    # In the order asked: every shot's first candidates come before any shot's last ones, so a spent time costs the least.
+    urls = list(dict.fromkeys(im["url"] for im in images if im.get("url")))
     vec = {}
     info = {}
     todo = []
@@ -267,12 +317,7 @@ def score(req_path, out_path):
                 pass
         missing.append(u)
     t_fetch = time.time()
-    missing = in_turn(missing)
-    if missing:
-        with ThreadPoolExecutor(max_workers=workers) as pool:
-            files = dict(zip(missing, pool.map(lambda u: fetch(u, thumbs), missing)))
-    else:
-        files = {}
+    files = fetch_all(missing, thumbs, workers)
     fetch_seconds = round(time.time() - t_fetch, 1)
     for u in missing:
         f = files.get(u)
