@@ -9,7 +9,7 @@
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 
 export const SPACE_ZOOM = Object.freeze({
   tiles: "https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg",
@@ -113,7 +113,8 @@ export async function spaceZoom(o) {
     parts.push(part);
   }
   const list = join(o.dir, `zoom-${key}.txt`);
-  writeFileSync(list, parts.map((p) => `file '${p.replace(/'/g, "'\\''")}'`).join("\n"));
+  // ffmpeg reads these names from the list's own folder: a relative work folder (".render" on every runner) must not be joined twice.
+  writeFileSync(list, parts.map((p) => `file '${basename(p)}'`).join("\n"));
   await run(ffmpeg, ["-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", list, "-c", "copy", out]);
   return out;
 }

@@ -70,7 +70,7 @@ import { filmSubject, planVoiceVisuals, quranVisualAdabGuard, respellNames, voic
 import { checkShotScript, scriptToShotScript, scriptsForTopic } from "../engine/src/shot-script.mjs";
 import { packFileFor, packProvider, packSlugForNarration, topicPackForQuery } from "../engine/src/topic-packs.mjs";
 import { topicLockFor } from "../engine/src/topic-lock.mjs";
-import { mapPointsFor, placeCandidates } from "../engine/src/gazetteer.mjs";
+import { mapPointsFor, placeCandidates, topicPlacesFor } from "../engine/src/gazetteer.mjs";
 import { assetOnTopic, bankIndexUrl, bankManifestUrl, bankMediaResult, bankFillList, topicForQuery } from "../engine/src/topic-banks.mjs";
 import { runAutopilot, draftMessage } from "../engine/src/autopilot.mjs";
 import { DESIGNED_TYPES, GENRE_RHYTHM, auditVoiceFilm, directEdit, planBeats, planShots, worldBrief } from "../engine/src/shot-plan.mjs";
@@ -913,7 +913,8 @@ export async function pictures(o) {
     if (lock && o.media) {
       try {
         const said = (u.scenes ?? []).map((/** @type {any} */ s) => String(s?.narration ?? s?.text ?? "")).join(" ");
-        mapPoints = await mapPointsFor(placeCandidates(said, lock.place ?? []).slice(0, 16), { max: 8 });
+        // The same anchors as the renderer's lookup: without the topic's own spot a far namesake wins (Salem, Tamil Nadu).
+        mapPoints = await mapPointsFor(placeCandidates(said, lock.place ?? []).slice(0, 24), { max: 10, topic: topicPlacesFor([o.topic], lock), log: (l) => console.log("- " + l) });
         if (mapPoints.length) console.log(`- maps: ${mapPoints.length} named place(s) on the map (${mapPoints.map((p) => p.label).join(", ")}).`);
       } catch (e) { console.log(`- maps: the place lookup failed (${String(/** @type {any} */ (e)?.message ?? e).slice(0, 120)}); no named-place maps.`); }
     }

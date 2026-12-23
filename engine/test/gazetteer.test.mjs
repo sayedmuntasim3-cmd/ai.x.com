@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { geocode, mapPointsFor, placeCandidates } from "../src/gazetteer.mjs";
+import { geocode, mapPointsFor, placeCandidates, topicPlacesFor } from "../src/gazetteer.mjs";
 
 const reply = (results) => async () => ({ ok: true, json: async () => ({ results }) });
 const KC = [
@@ -101,4 +101,10 @@ test("mapPointsFor: with only the topic's own spot as anchor (no states in the g
   const pts = await mapPointsFor(["Rexburg", "Salem", "Jackson Lake Dam"], { fetch, cache: new Map(), topic: ["Teton Dam"] });
   assert.deepEqual(pts.map((p) => p.name), ["Teton Dam", "Rexburg", "Jackson Lake Dam"], "Salem, Tamil Nadu and Salem, Oregon are both far from the story");
   assert.equal(pts[2].lat, 43.8576, "the dam's own spot, not an Arkansas namesake");
+});
+
+test("the film's own subject anchors the maps with no topic lock (a topic without a pack)", () => {
+  assert.deepEqual(topicPlacesFor(["Teton Dam"], null), ["Teton Dam"]);
+  assert.deepEqual(topicPlacesFor([undefined, ""], { place: [], entities: ["teton", "dam"], placeText: "The Teton Dam" }), ["Teton Dam"]);
+  assert.deepEqual(topicPlacesFor([undefined], null), []);
 });

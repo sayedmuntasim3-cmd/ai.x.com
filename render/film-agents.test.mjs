@@ -177,3 +177,11 @@ test("W3 r2: a jump the edit drew on purpose (a shake, a flash into the next sho
   assert.equal(role(mk({}), "quality-artifact-qc").pass, false, "the same frame with no event is a glitch");
   assert.equal(role(mk({ shakes: [2] }), "quality-artifact-qc").pass, true, "a shake at 10 s");
 });
+
+test("a satellite map fills its frame and is not an empty card; an empty map card still blocks", () => {
+  const map = { lat: 43.9, lon: -111.5, label: "Teton Dam" };
+  const block = (/** @type {any} */ r) => role(r, "animation-diagram-builder").findings.filter((/** @type {any} */ f) => f.severity === "block").map((/** @type {any} */ f) => f.shot);
+  const on = (/** @type {number} */ i) => (i === 2 ? { type: "card", url: null, map } : {});
+  assert.deepEqual(block(film(5, (i) => clean(i), on)), []);
+  assert.deepEqual(block(film(5, (i) => (i === 2 ? solid(20, 30, 40) : clean(i)), on)), ["S3"]);
+});
