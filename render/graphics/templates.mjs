@@ -79,9 +79,10 @@ const out=ease('inOut',seg(t,T-.45,T));$('.line').style.opacity=String(1-out);$(
 .before,.after{font-family:var(--text);font-weight:700;font-size:4.2em;letter-spacing:.02em;color:var(--ink)}.before{margin-bottom:.6em;color:var(--muted)}
 .bar{height:.7em;background:var(--accent);margin:2.6em auto 2.4em;width:0}.label{margin-top:2em;font-size:4.5em;letter-spacing:.32em;text-transform:uppercase;color:var(--muted)}
 .glow{left:50%;top:50%;margin:-45em 0 0 -45em}${d.compact ? `.box{left:7%;right:auto;width:fit-content;top:24%;text-align:left;padding:1.6em 4em 1.8em 1.8em;background:linear-gradient(90deg,rgba(12,17,19,.84),rgba(12,17,19,.7) 82%,rgba(12,17,19,0));border-left:.5em solid var(--accent)}.num{font-size:13em;transform-origin:left center}.before,.after{font-size:3em}.before{margin-bottom:.35em}.after{margin-top:.3em}.bar,.label{display:none}` : ""}`,
-        seek: `const p=ease('out',seg(t,.25,Math.min(T-.6,2.6)));const v=Math.round(D.value*p);$('.num').textContent=v.toLocaleString('en-US');$('.num').style.transform='scale('+(.94+.06*ease('out',seg(t,0,.6)))+')';$('.num').style.opacity=String(seg(t,0,.25));
-$('.bar').style.width=(36*ease('out',seg(t,1.2,2.4)))+'em';const a=ease('out',seg(t,.05,.6));$('.before').style.opacity=String(a);$('.before').style.transform='translateY('+(1-a)*1.2+'em)';const b=ease('out',seg(t,1.6,2.3));$('.after').style.opacity=String(b);$('.after').style.transform='translateY('+(1-b)*-1+'em)';const l=$('.label');if(l)l.style.opacity=String(b*.9);
-const out=ease('inOut',seg(t,T-.4,T));$('.box').style.opacity=String(1-out);`,
+        // A short shot plays the same build faster: the words after the number came in at 1.6 s and never showed on a 1.4 s card.
+        seek: `const u=t/Math.min(1,T/3.4);const p=ease('out',seg(u,.25,2.6));const v=Math.round(D.value*p);$('.num').textContent=v.toLocaleString('en-US');$('.num').style.transform='scale('+(.94+.06*ease('out',seg(t,0,.6)))+')';$('.num').style.opacity=String(seg(u,0,.25));
+$('.bar').style.width=(36*ease('out',seg(u,1.2,2.4)))+'em';const a=ease('out',seg(u,.05,.6));$('.before').style.opacity=String(a);$('.before').style.transform='translateY('+(1-a)*1.2+'em)';const b=ease('out',seg(u,1.6,2.3));$('.after').style.opacity=String(b);$('.after').style.transform='translateY('+(1-b)*-1+'em)';const l=$('.label');if(l)l.style.opacity=String(b*.9);
+const out=ease('inOut',seg(t,T-Math.min(.4,T*.15),T));$('.box').style.opacity=String(1-out);`,
       });
     },
   },
