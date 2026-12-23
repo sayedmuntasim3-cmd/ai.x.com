@@ -144,12 +144,14 @@ export function run(bin, args) {
  * blackdetect alone misses a short black flash between two shots (its floor is
  * 1.5 s); the entropy pass is the one that holds B1's rule that no frame of a
  * film is ever black or empty.
- * @param {string} file @param {string} [ffmpeg]
+ * `seen` is the picture half already measured on these very frames (a stream copy changes only the sound): it is not read again.
+ * @param {string} file @param {string} [ffmpeg] @param {Promise<any> | any} [seen]
  * @returns {Promise<{ integratedLufs: number | null, truePeakDbtp: number | null, loudnessRangeLu: number | null, black: { start: number, end: number, duration: number }[], freezes: { start: number, end: number }[], empty: { start: number, end: number, seconds: number, brightness: number, entropy: number }[] }>}
  */
-export async function measureMaster(file, ffmpeg = "ffmpeg") {
-  const [sound, picture] = await Promise.all([wholeFilmLoudness(file, ffmpeg), measureMasterPicture(file, ffmpeg)]);
-  return { ...sound, ...picture };
+export async function measureMaster(file, ffmpeg = "ffmpeg", seen = undefined) {
+  const [sound, picture] = await Promise.all([wholeFilmLoudness(file, ffmpeg), seen ?? measureMasterPicture(file, ffmpeg)]);
+  if (picture instanceof Error) throw picture;
+  return { ...sound, black: picture.black, freezes: picture.freezes, empty: picture.empty };
 }
 
 /**
@@ -166,8 +168,8 @@ export async function wholeFilmLoudness(file, ffmpeg = "ffmpeg") {
   return { integratedLufs: last(/^\s+I:\s+(-?[\d.]+) LUFS/gm), truePeakDbtp: last(/^\s+Peak:\s+(-?[\d.]+) dBFS/gm), loudnessRangeLu: last(/^\s+LRA:\s+(-?[\d.]+) LU/gm) };
 }
 
-/** The picture half of measureMaster: black, frozen and empty stretches. @param {string} file @param {string} ffmpeg @returns {Promise<{ black: any[], freezes: any[], empty: any[] }>} */
-function measureMasterPicture(file, ffmpeg) {
+/** The picture half of measureMaster: black, frozen and empty stretches. @param {string} file @param {string} [ffmpeg] @returns {Promise<{ black: any[], freezes: any[], empty: any[] }>} */
+export function measureMasterPicture(file, ffmpeg = "ffmpeg") {
   return new Promise((ok, fail) => {
     const p = spawn(ffmpeg, ["-nostats", "-hide_banner", "-i", file, "-filter_complex", "[0:v]scale=320:-2,blackdetect=d=1.5:pix_th=0.05:pic_th=0.999,freezedetect=n=-60dB:d=2,fps=2,entropy,signalstats,metadata=print:file=-[v]", "-map", "[v]", "-f", "null", "-"], { stdio: ["ignore", "pipe", "pipe"] });
     /** @type {string[]} */
@@ -1914,6 +1916,8 @@ export async function renderFilm(o) {
     return /** @type {any} */ (report);
   }
   log(o.joinParts ? `picture: ${o.joinParts.length} parts joined` : "picture: joined");
+  // The picture is final from here (the mux and every loudness pass copy it), so it is read while the sound is mixed.
+  const pictureHalf = measureMasterPicture(videoFile, ffmpeg).catch((e) => (e instanceof Error ? e : new Error(String(e))));
   // A joined film's counters come from its parts: each part wrote its own report beside its picture
   // (parts/part-N.part.json, uploaded with the part). The Apollo film of 28 Nov 2026 reported
   // "0 transitions, 0 designed shots" from the join alone, while its timeline asked for three
@@ -2256,10 +2260,13 @@ export async function renderFilm(o) {
     await muxAudio(soundtrack ?? narrationFile, "");
   }
   renameSync(o.outFile + ".part.mp4", o.outFile);
+  // The picture's own judges, side by side and beside the loudness passes. They read the joined picture, which has
+  // the master's very frames; the timeline is not changed past this point.
+  const judged = Promise.allSettled([measurePicture(videoFile, t, { ffmpeg }), measureTaste(videoFile, t, { ffmpeg }), measureAgents(videoFile, t, { ffmpeg })]);
   // 6. Check the master itself: the loudness target and black picture are measured, not assumed.
   /** @type {Awaited<ReturnType<typeof measureMaster>> | null} */
   let master = null;
-  try { master = await measureMaster(o.outFile, ffmpeg); } catch (error) { warnings.push(`The master could not be measured: ${error instanceof Error ? error.message : error}`); }
+  try { master = await measureMaster(o.outFile, ffmpeg, pictureHalf); } catch (error) { warnings.push(`The master could not be measured: ${error instanceof Error ? error.message : error}`); }
   // One-pass loudnorm can land off target on short or quiet material (a rough own-voice take came out at -15.3 LUFS):
   // a measured master more than 0.5 LU away gets one exact gain step on the audio only (the picture is copied), with a
   // limiter only when the gain would lift the true peak above -1 dBTP; then it is measured again.
@@ -2275,7 +2282,7 @@ export async function renderFilm(o) {
       try {
         await run(ffmpeg, ["-v", "error", "-y", "-i", o.outFile, "-map", "0", "-c:v", "copy", "-c:s", "copy", "-af", af, "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", o.outFile + ".gain.mp4"]);
         renameSync(o.outFile + ".gain.mp4", o.outFile);
-        master = await measureMaster(o.outFile, ffmpeg);
+        master = await measureMaster(o.outFile, ffmpeg, master);
         log(gain ? `master: loudness pass ${pass} moved ${gain > 0 ? "+" : ""}${gain} dB to ${master.integratedLufs} LUFS (target -14)` : `master: pass ${pass} limited the true peak to ${master.truePeakDbtp} dBTP`);
       } catch (error) { warnings.push(`The loudness correction failed: ${error instanceof Error ? error.message : error}`); break; }
     }
@@ -2295,19 +2302,22 @@ export async function renderFilm(o) {
   let channels = null;
   try { channels = (await measureFilm(o.outFile, { ffmpeg, ffprobe, freezes: false })).channels; } catch { /* the report says null */ }
   const mixed = master ? { ...master, channels } : null;
+  const [pictureSeen, tasteSeen, crewSeen] = await judged;
   // Blurred copies and flicker are measured on the picture itself, one pass at two frames a second.
   /** @type {{ blurred: any[], blurredDesigned?: any[], flicker: any[], dark?: any[] } | null} */
   let picture = null;
-  try { picture = await measurePicture(o.outFile, t, { ffmpeg }); } catch { /* the report says null */ }
+  if (pictureSeen.status === "fulfilled") picture = pictureSeen.value; // else the report says null
   // Picture taste: how much of each shot is picture, the same picture twice, a burned-in logo, text on empty black.
   /** @type {Awaited<ReturnType<typeof measureTaste>> | null} */
   let taste = null;
-  try { taste = await measureTaste(o.outFile, t, { ffmpeg }); } catch (error) { warnings.push(`Picture taste could not be measured (${error instanceof Error ? error.message.slice(0, 120) : error}).`); }
+  if (tasteSeen.status === "fulfilled") taste = tasteSeen.value;
+  else warnings.push(`Picture taste could not be measured (${tasteSeen.reason instanceof Error ? tasteSeen.reason.message.slice(0, 120) : tasteSeen.reason}).`);
   // The crew's picture and edit agents (render/film-agents.mjs): exposure, white balance, artifacts, glitches, tilt, grade jumps,
   // opening and closing, drawn cards; plus the plan-level findings the voice run saved (a picture from another part of the story).
   /** @type {Awaited<ReturnType<typeof measureAgents>> | null} */
   let crew = null;
-  try { crew = await measureAgents(o.outFile, t, { ffmpeg }); } catch (error) { warnings.push(`The crew's picture agents could not run (${error instanceof Error ? error.message.slice(0, 120) : error}).`); }
+  if (crewSeen.status === "fulfilled") crew = crewSeen.value;
+  else warnings.push(`The crew's picture agents could not run (${crewSeen.reason instanceof Error ? crewSeen.reason.message.slice(0, 120) : crewSeen.reason}).`);
   const agents = crew || o.agentsPlan?.length ? { ...(crew ?? { results: [] }), plan: o.agentsPlan ?? [] } : null;
   // The eyes' per-shot relevance (M3) reaches the gate too, not only the `why` field of a media file.
   // The critic also reads which scenes really carry a voice (a single recording voices them all) and the edit plans,
@@ -2617,8 +2627,9 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const plannedFile = args.run ? join(args.run, "agents-plan.json") : null;
   const agentsPlan = plannedFile && existsSync(plannedFile) ? (JSON.parse(readFileSync(plannedFile, "utf8")).shotFindings ?? []) : [];
   const workDir = args.work ?? ".render";
-  if (canonical) {
-    const ready = usePlanDownloads(join(dirname(String(args.timeline)), "clips"), join(workDir, "clips"));
+  // A plan made again (a repair round) reads what the first plan downloaded, as the parts do: a file is named by its address.
+  if (canonical || writeTimeline) {
+    const ready = usePlanDownloads(join(dirname(String(canonical ? args.timeline : writeTimeline)), "clips"), join(workDir, "clips"));
     if (ready) console.log(`${ready} file(s) the plan downloaded are ready here.`);
   }
   // Chunked render: --part i/N renders that part's picture only; --join a.mp4,b.mp4,... joins the parts and mixes the sound.
