@@ -84,7 +84,7 @@ Refused automated reading and not retried: USACE brochure, DTIC ADA142221, scvhi
 | Tombstone dynamited May 1929; young man fell 1928; Mulholland Dam reinforced | https://waterandpower.org/museum/St.%20Francis%20Dam%20Disaster.html | confirmed |
 | Retired March 1929, died 1935; 2019 national memorial | https://damfailures.org/case-study/st-francis-dam-california-1928/ | confirmed |
 | Buffalo Creek 1972 law; Teton deaths; 'tens of thousands of dams' | - | removed (no source) |
-| Today's practice (drilling both sides, staged filling, review boards) | - | unconfirmed: general engineering knowledge |
+| Today: foundation drains, instruments for movement and water pressure, a national review board (staged-filling line removed) | https://en.wikipedia.org/wiki/St._Francis_Dam , https://en.wikipedia.org/wiki/Dam_safety_system , https://en.wikipedia.org/wiki/Reservoir_safety | confirmed |
 
 ## Deepwater Horizon (film 5)
 
@@ -113,5 +113,5 @@ Refused automated reading and not retried: USACE brochure, DTIC ADA142221, scvhi
 | Fishing closed on nearly 37 per cent | https://www.govinfo.gov/content/pkg/GPO-OILCOMMISSION/pdf/GPO-OILCOMMISSION.pdf | confirmed |
 | BP $4bn plea; Transocean $400m + $1bn | https://www.epa.gov/enforcement/deepwater-horizon-bp-gulf-mexico-oil-spill | confirmed |
 | Halliburton destroyed evidence plea; over $20bn settlement; $65bn+ costs | https://en.wikipedia.org/wiki/Deepwater_Horizon_oil_spill | confirmed (Wikipedia only) |
-| Drilling pause and agency reorganised | https://www.govinfo.gov/content/pkg/GPO-OILCOMMISSION/pdf/GPO-OILCOMMISSION.pdf | unconfirmed: pause dates not rechecked |
-| Fizzy-drink and straw analogies; 'normalisation of deviance' and Challenger | - | unconfirmed: background, not checked |
+| Drilling pause of about six months (May to October 2010); agency split into revenue, leasing and enforcement | https://en.wikipedia.org/wiki/2010_United_States_deepwater_drilling_moratorium , https://en.wikipedia.org/wiki/Minerals_Management_Service | confirmed |
+| 'Normalization of deviance': Diane Vaughan, Challenger (the soda and straw lines are analogies, not facts) | https://en.wikipedia.org/wiki/Normalization_of_deviance | confirmed |

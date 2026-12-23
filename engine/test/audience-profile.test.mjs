@@ -53,3 +53,9 @@ test("a shouting word counts only as a promise: in the title or the first 30 sec
   assert.equal(shout(`You will not believe this unbelievable dam. ${filler}`), 1);
   assert.equal(shout(`${filler} It broke.`, "The Shocking Truth About a Dam"), 1);
 });
+
+test("British spelling is listed once per word, and American spelling is not flagged", () => {
+  const found = (/** @type {string} */ t) => audienceNotes({ text: `${filler} ${t}`, profile }).filter((n) => n.code === "audience-british-spelling");
+  assert.deepEqual(found("The neighbourhood lost its defence. The neighbourhood flooded.").map((n) => n.detail.split(": ")[1]), ["neighbourhood, defence"]);
+  assert.deepEqual(found("The neighborhood lost its defense, its gray center and five-story tower."), []);
+});
