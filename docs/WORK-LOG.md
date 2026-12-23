@@ -2,6 +2,13 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+## 23 Dec 2026, stock thumbnails that never arrived
+
+- Teton run 51285631230 chose its pictures without seeing 960 thumbnails, 943 of them Pixabay's: 240 refused with HTTP 429, 703 never asked before the 600 s ran out.
+- 24 downloads at once met the refusals and each worker slept by itself. Now a 429 rests the whole host once, crowded hosts have their own small pool
+  (Pixabay 8), and every shot's best candidates are downloaded before any shot's last ones.
+- Proven with a fake host only (60 of 60 pictures after a refusal, the other host not held up). The next film's "Eyes:" line shows the real number.
+
 ## 23 Dec 2026, a picture of another named place stays under its own line
 
 - First whole film with #585 and #596 on main (Teton run 51285631230): 8.1, was 7.8; still a draft (animation 2.1, pictures 5.6, safety 6). Shots that show their
@@ -12,6 +19,14 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
   line that names it, or one about such things in general ("its other dams"), and never enters the shared pool the repair steps draw from.
 - "united states" in a search counted as two matching words, so a USS carrier, a bank and a hospital passed as on-topic. It counts for nothing now.
 - On that film's saved picks the rule refuses 42 of 271 and keeps the 7 that belong to their line. Not yet seen in a new film.
+
+## 2026-12-23: Teton film 684 (run 51286365009, main b13106a6: has #617, not #621)
+
+- Average 8 again, not Ready. Against run 51247132161: hook 8.6 = 8.6, thumbnail 8.7 = 8.7, pictures 3.7 -> 4.9, grade 7 -> 6 (one more warning:
+  an impact without a shake), animation 1.9 = 1.9, safety 6 = 6. 141 of 318 shots were left unjudged, so the picture score is not a fair measure.
+- The 6 "empty" stretches, each looked at: 326, 613 and 1069 s are the old zoom and 294 and 699 s a dark aerial (both fixed in #621, after this film);
+  387 s is real, small words on black for 4.8 s because the graphic hid its clip (fixed on #595, not merged).
+- Third thumbnail still "A CRACK", now on a blurred 480-line film frame: its outline earned the "one clear thing" bonus. Small old film no longer gets it.
 
 ## 23 Dec 2026, #585 merged (122f98cb)
 

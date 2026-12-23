@@ -19,6 +19,18 @@ export function realFootage(v) {
   return Boolean(v && v.type === "clip" && v.url && !v.still && !v.ai && !v.illustration && (ARCHIVE_HOSTS.test(String(v.sourcePageUrl ?? "")) || ARCHIVE_HOSTS.test(String(v.url))));
 }
 
+/** A record that names the failure but shows something else about it. */
+const NOT_THE_EVENT = /\b(memorial|museum|monument|marker|plaque|map|portrait|anniversary|diagram|model)\b/i;
+
+/**
+ * A real archive photograph whose OWN record names the failure ("Breach of Teton Dam"). The line under it is not proof:
+ * a portrait can stand under "the dam collapsed". @param {any} v
+ */
+export function failurePhoto(v) {
+  const record = String(v?.sourceTitle ?? "");
+  return Boolean(v && v.type === "clip" && v.url && v.still && !v.ai && !v.illustration && (ARCHIVE_HOSTS.test(String(v.sourcePageUrl ?? "")) || ARCHIVE_HOSTS.test(String(v.url))) && record.match(CLIMAX) && !NOT_THE_EVENT.test(record));
+}
+
 /**
  * @param {any[]} video the timeline's shots
  * With the event's own moments (run/moments.json, 22 Dec 2026) the film opens on them: the surest moving one in the very
@@ -37,7 +49,8 @@ export function coldOpen(video, o = {}) {
     .map((v) => ({ v, hits: (said(v).match(CLIMAX) ?? []).length }))
     .filter((x) => x.hits > 0)
     .sort((a, b) => b.hits - a.hits || (Number(b.v.relevance) || 0) - (Number(a.v.relevance) || 0));
-  if (!climaxes.length) return { video: out, change: null, why: "no real footage of the disaster moment in the film" };
+  // No moving footage: a real photograph of the failure still shows it in the first seconds, on any topic.
+  if (!climaxes.length) return openOnPhoto(out, within, said);
   const opener = out.find((v) => Number(v.start) < within && v.type === "clip" && v.url && !v.coldOpen);
   if (!opener) return { video: out, change: null, why: `no picture shot in the first ${within} s` };
   if (realFootage(opener) && CLIMAX.test(said(opener))) { CLIMAX.lastIndex = 0; return { video: out, change: null, why: "the film already opens on real footage of the moment" }; }
@@ -52,6 +65,24 @@ export function coldOpen(video, o = {}) {
   for (const k of ["still", "move", "focus", "frame", "highlight", "shotType", "relevance", "held"]) delete opener[k];
   Object.assign(opener, { url: c.url, sourcePageUrl: c.sourcePageUrl, licence: c.licence, sourceTitle: c.sourceTitle ?? "", sourceIn, motion: "none", coldOpen: true });
   return { video: out, change: { id: String(opener.id), from, climax: String(c.id), at: Number(c.start), sourceIn }, why: "" };
+}
+
+/**
+ * @param {any[]} out @param {number} within @param {(v: any) => string} said
+ * @returns {ReturnType<typeof coldOpen>}
+ */
+function openOnPhoto(out, within, said) {
+  const none = { video: out, change: null, why: "no real footage or photograph of the disaster moment in the film" };
+  // "Breach of the dam" before "the flood": the failure itself before what it left behind.
+  const itself = (/** @type {any} */ v) => Number(/breach|collaps|burst|gave way|fail|explo|crash|sink|sank/i.test(String(v.sourceTitle)));
+  const photo = out.filter(failurePhoto)
+    .sort((a, b) => itself(b) - itself(a) || (said(b).match(CLIMAX) ?? []).length - (said(a).match(CLIMAX) ?? []).length || (Number(b.relevance) || 0) - (Number(a.relevance) || 0))[0];
+  const opener = out.find((v) => Number(v.start) < within && v.type === "clip" && v.url && !v.coldOpen);
+  if (!photo || !opener || failurePhoto(opener)) return opener && failurePhoto(opener) ? { video: out, change: null, why: "the film already opens on a photograph of the moment" } : none;
+  const from = opener.url ?? null;
+  for (const k of ["move", "focus", "frame", "highlight", "shotType", "relevance", "held"]) delete opener[k];
+  Object.assign(opener, { url: photo.url, sourcePageUrl: photo.sourcePageUrl, licence: photo.licence, sourceTitle: photo.sourceTitle, sourceIn: 0, still: true, motion: "push", coldOpen: true });
+  return { video: out, change: { id: String(opener.id), from, climax: String(photo.id), at: Number(photo.start), sourceIn: 0 }, why: "" };
 }
 
 /** How the film opens on its moments: how far in they may stand, how many, and how far apart two shots of one film are. */
