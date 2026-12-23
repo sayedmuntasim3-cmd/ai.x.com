@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "slug": "2019-philadelphia-energy-solutions-refinery-explosion",
+  "topic": "2019-philadelphia-energy-solutions-refinery-explosion",
+  "title": "2019-philadelphia-energy-solutions-refinery-explosion",
+  "builtAt": "2026-12-23T10:20:51.414Z",
+  "pictures": [],
+  "keyNumbers": [],
+  "timeline": [],
+  "mapPoint": {
+    "label": "2019-philadelphia-energy-solutions-refinery-explosion",
+    "lat": 0,
+    "lon": 0
+  },
+  "mechPreset": null,
+  "threeDPreset": null,
+  "shotScript": null,
+  "knownBad": [],
+  "knownGood": [],
+  "verified": true,
+  "matchThreshold": 0.9
+}
