@@ -20,6 +20,12 @@ export function spokenAt(words, quote) {
   return best;
 }
 
+/** The graphic a planned moment draws: a schematic keeps to the band between the title and the step line. @param {any} m */
+export function planGraphic(m) {
+  const g = m.graphic;
+  return g?.template === "mechanism" ? { ...g, data: { ...g.data, inset: true } } : g;
+}
+
 /**
  * @param {any[]} video not changed @param {any} plan { moments } @param {{ captions?: any[], fps?: number }} o
  * @returns {{ video: any[], placed: { quote: string, at: number, id: string }[], left: { quote: string, why: string }[] }}
@@ -62,7 +68,7 @@ export function applyVisualPlan(video, plan, o = {}) {
     const text = String(m.graphic.data?.title ?? m.graphic.data?.label ?? "");
     const card = { id, scene: out[first].scene, type: "card", shotType: template === "mechanism" ? "diagram" : template === "geomap" ? "map" : "chart",
       start: from, end: to, frames: frame(to) - frame(from), url: null, sourcePageUrl: null, licence: null, motion: "none", title: "", chip: "", text,
-      said: m.quote, style: "plain", visualPlan: true, graphic: { ...m.graphic, signature: `plan:${id}` }, filmTopic: out[first].filmTopic };
+      said: m.quote, style: "plain", visualPlan: true, graphic: { ...planGraphic(m), signature: `plan:${id}` }, filmTopic: out[first].filmTopic };
     const head = from > out[first].start ? [piece(out[first], out[first].start, from)] : [];
     const tail = to < out[last].end ? [{ ...piece(out[last], to, out[last].end), transition: undefined, ...(first === last && head.length ? { id: `${out[last].id}-after` } : {}) }] : [];
     out.splice(first, last - first + 1, ...head, card, ...tail);

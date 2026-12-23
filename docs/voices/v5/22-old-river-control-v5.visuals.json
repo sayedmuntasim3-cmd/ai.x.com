@@ -375,9 +375,9 @@
        "w": 2.2,
        "label": {
         "text": "Atchafalaya 142 miles",
-        "x": 44,
+        "x": 70,
         "y": 62,
-        "anchor": "end"
+        "anchor": "start"
        }
       }
      ],

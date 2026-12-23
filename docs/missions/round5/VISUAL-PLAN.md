@@ -26,3 +26,10 @@ Every drawing was rendered and looked at (visual-plan-sheet.png).
 
 ## Unverified
 No film was run: the path from `voice-film --script` through a chunked render, and line matching on real speech-to-text.
+
+## Layout law
+
+`render/visual-plan-layout.test.mjs` draws every planned moment in a browser and fails when words, the step line,
+the title, the credit or the drawing print on each other (13 drawings did before; none now). A planned schematic
+keeps to the band between the title and the step line; map words sit on plates, and a town name with no free side
+is left out (its dot stays). The test looks at 2.2, 3.8 and 5.4 s of a 6 s drawing, not at every frame.
