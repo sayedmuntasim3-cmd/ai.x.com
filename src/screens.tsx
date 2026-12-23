@@ -163,7 +163,7 @@ export function FilmProgress({ film }: { film: Film }) {
   const eta = etaOf(film, now);
   const left =
     !eta
-      ? t("film.wait", lang)
+      ? t(film.step > 0 ? "film.estimating" : "film.wait", lang)
       : eta.kind === "longer"
         ? t("film.longer", lang)
         : eta.min >= 90

@@ -398,6 +398,20 @@ export function neverStopBrain(model, o = {}) {
 }
 
 /**
+ * The plan findings that may stop a film. A `design-gap` (45 s with no designed card: the planner found no line there to
+ * put on one) is a quality note: the film is made and says so. Until 23 Dec it stopped the whole film, and every retry
+ * ended the same way (4 recordings). The release gate measures the finished film exactly as before.
+ * @param {{ code: string }[]} findings
+ */
+export const blockingPlanFindings = (findings) => findings.filter((f) => f.code !== "design-gap");
+
+/** The plain note for the gaps the film is made with. @param {{ code: string, detail: string }[]} findings */
+export function designGapNote(findings) {
+  const gaps = findings.filter((f) => f.code === "design-gap");
+  return gaps.length ? [msg("voice.designGap", { count: gaps.length, detail: gaps.slice(0, 3).map((f) => f.detail).join("; ") })] : [];
+}
+
+/**
  * True when a not-ok picture step must not stop the film: the brains' day is used up (stages ran on code), so the
  * findings come from code-made beats and shots; they are listed as lower quality instead.
  * @param {{ ok: boolean, blocked?: any }} step @param {any} onCode the wrapped brain's codeStages (empty or missing when every stage had a brain)
@@ -1049,6 +1063,8 @@ export async function pictures(o) {
   // The crew on this recording's words and plan (engine/src/voice-crew.mjs): freshness, geography, sources, clarity, the picture's
   // place in the story, title + chapters + description, the viewer panel. Shot findings reach the render (agents-plan.json),
   // where the critic blocks and the auto-fix loop re-picks them.
+  // Who watches this niche and what they stay for (engine/data/audience-profile.json): script notes, the viewer panel, the kit.
+  const audience = await readFile(new URL("../engine/data/audience-profile.json", import.meta.url), "utf8").then(JSON.parse, () => undefined);
   /** @type {any} */
   let crew = null;
   try {
@@ -1056,7 +1072,7 @@ export async function pictures(o) {
     // description from here; a score made later at render joins it when the kit is rebuilt (render/kit-redo.mjs).
     // W13: the ceiling of tagged AI illustrations the photo-poor strategy may add (30 % of the shots) goes into the upload kit's disclosure.
     const aiMax = await readFile(join(o.out, "topic-bank-ai.json"), "utf8").then((t) => (JSON.parse(t).length ? Math.floor((plan.shots?.length ?? 0) * 0.3) : 0)).catch(() => 0);
-    crew = await runVoiceCrew({ aiIllustrationsMax: aiMax, scenes: u.scenes, structure: u.structure, shots: plan.shots, topic: o.topic, brain, storyPlace, pictureMatch, pictures: r.pictures ? { plan: r.plan, graphics: r.pictures.graphics } : null, music: musicCreditsFromRun(join(o.out, "music")), market: await readFile(new URL("../engine/data/niche-market.json", import.meta.url), "utf8").then(JSON.parse, () => undefined) });
+    crew = await runVoiceCrew({ aiIllustrationsMax: aiMax, scenes: u.scenes, structure: u.structure, shots: plan.shots, topic: o.topic, brain, storyPlace, pictureMatch, pictures: r.pictures ? { plan: r.plan, graphics: r.pictures.graphics } : null, music: musicCreditsFromRun(join(o.out, "music")), market: await readFile(new URL("../engine/data/niche-market.json", import.meta.url), "utf8").then(JSON.parse, () => undefined), audience });
   } catch (e) {
     if (/** @type {any} */ (e)?.daily) throw e;
     planMessages.push(msg("voice.crewFailed", { reason: String(/** @type {any} */ (e)?.message ?? e).slice(0, 120) }));
@@ -1096,7 +1112,7 @@ export async function pictures(o) {
   // and the curve is measured again on the re-planned shots so the gate sees the film that will really render.
   if (crew && !resume?.shots) {
     try {
-      const boss = await bossReviewRound({ shots: plan.shots, scenes: u.scenes, markdown: plan.markdown, panel: crew.panel, qa, place: crew.shotFindings, script: crew.agents.filter((/** @type {any} */ a) => a.findings?.length), genre: director.genre, rhythm, hook: plan.hook, brain, rePanel: (/** @type {any[]} */ shots) => voicePanel({ brain, scenes: u.scenes, shots, topic: o.topic }), store: dirStore(o.out), log: (line) => console.log("- " + line), hold: curve, holdAfter: (/** @type {any[]} */ shots) => holdingCurve({ shots, durationSeconds: totalSeconds }) });
+      const boss = await bossReviewRound({ shots: plan.shots, scenes: u.scenes, markdown: plan.markdown, panel: crew.panel, qa, place: crew.shotFindings, script: crew.agents.filter((/** @type {any} */ a) => a.findings?.length), genre: director.genre, rhythm, hook: plan.hook, brain, rePanel: (/** @type {any[]} */ shots) => voicePanel({ brain, scenes: u.scenes, shots, topic: o.topic, audience }), store: dirStore(o.out), log: (line) => console.log("- " + line), hold: curve, holdAfter: (/** @type {any[]} */ shots) => holdingCurve({ shots, durationSeconds: totalSeconds }) });
       if (boss.changes.length) {
         plan.shots = boss.shots; plan.markdown = boss.markdown; plan.hook = boss.hook;
         crew.panel = boss.panel ?? crew.panel;
@@ -1250,7 +1266,7 @@ export async function pictures(o) {
     // The full upload kit (squad 10, engine/src/upload-kit.mjs): what goes in the upload, and the advice.
     // upload-kit.md carries the safety findings' timecodes under it, so the owner reads one page.
     if (crew.packaging.kit) {
-      await writeFile(join(o.out, "upload-kit.json"), JSON.stringify({ title: crew.packaging.kit.title, titles: crew.packaging.kit.titles, contract: crew.packaging.kit.contract, description: crew.packaging.kit.description, chapters: crew.packaging.kit.chapters, shortlist: crew.packaging.kit.shortlist, endScreen: crew.packaging.kit.endScreen, pairChecks: crew.packaging.kit.pairChecks, tags: crew.packaging.kit.tags, hashtags: crew.packaging.kit.hashtags, pinnedComment: crew.packaging.kit.pinnedComment, midFilmRehook: crew.packaging.kit.midFilmRehook, thumbnails: crew.packaging.kit.thumbnails, pairs: crew.packaging.kit.pairs ?? [], advice: crew.packaging.kit.advice, checks: crew.packaging.kit.checks, safety: crew.packaging.safety.findings, privacy: crew.privacy ?? null }, null, 1));
+      await writeFile(join(o.out, "upload-kit.json"), JSON.stringify({ title: crew.packaging.kit.title, titles: crew.packaging.kit.titles, contract: crew.packaging.kit.contract, description: crew.packaging.kit.description, chapters: crew.packaging.kit.chapters, shortlist: crew.packaging.kit.shortlist, endScreen: crew.packaging.kit.endScreen, pairChecks: crew.packaging.kit.pairChecks, tags: crew.packaging.kit.tags, hashtags: crew.packaging.kit.hashtags, pinnedComment: crew.packaging.kit.pinnedComment, audienceTips: crew.packaging.kit.audienceTips ?? [], midFilmRehook: crew.packaging.kit.midFilmRehook, thumbnails: crew.packaging.kit.thumbnails, pairs: crew.packaging.kit.pairs ?? [], advice: crew.packaging.kit.advice, checks: crew.packaging.kit.checks, safety: crew.packaging.safety.findings, privacy: crew.privacy ?? null }, null, 1));
       await writeFile(join(o.out, "upload-kit.md"), kitMarkdown(crew.packaging.kit) + "\n" + crew.packaging.safety.markdown + "\n" + (crew.privacy ? `\n## Privacy and likeness\n- ${crew.privacy.advice}\n` : ""));
       planMessages.push(msg("voice.uploadKit", { titles: crew.packaging.kit.titles.length, chapters: crew.packaging.kit.chapters.length, thumbnails: crew.packaging.kit.thumbnails.length, safety: crew.packaging.safety.findings.length }));
     }
@@ -1274,7 +1290,7 @@ export async function pictures(o) {
   // The plan record, never pictures.json: that file belongs to the owner's links, and a plan written there made the
   // renderer read "kind", "plan", "findings", "media" and "changedByBrain" as five shot ids whose links failed.
   await writeFile(join(o.out, "pictures-plan.json"), JSON.stringify({ kind: "narration", plan: r.plan, findings: r.findings, media: r.media, changedByBrain: r.changedByBrain, shotScript: r.shotScript ?? null, pictures: r.pictures ?? null, refusals: r.refusals ?? null }, null, 1));
-  return { resumed: kept, ok: r.findings.length === 0 && director.findings.length === 0 && plan.findings.length === 0, messages: [...messages, ...(director.messages ?? []), ...r.messages, ...planMessages], problems: [...(director.findings ?? []).map((f) => `${f.beat}: ${f.code} (${f.detail})`), ...r.findings.map((f) => f.detail), ...qa.findings.map((f) => `${f.shot}: ${f.code} (${f.detail})`), ...plan.findings.map((f) => `${f.shot}: ${f.code} (${f.detail})`)], gaps: [] };
+  return { resumed: kept, ok: r.findings.length === 0 && director.findings.length === 0 && blockingPlanFindings(plan.findings).length === 0, messages: [...messages, ...(director.messages ?? []), ...r.messages, ...planMessages, ...designGapNote(plan.findings)], problems: [...(director.findings ?? []).map((f) => `${f.beat}: ${f.code} (${f.detail})`), ...r.findings.map((f) => f.detail), ...qa.findings.map((f) => `${f.shot}: ${f.code} (${f.detail})`), ...blockingPlanFindings(plan.findings).map((f) => `${f.shot}: ${f.code} (${f.detail})`)], gaps: [] };
 }
 
 /**

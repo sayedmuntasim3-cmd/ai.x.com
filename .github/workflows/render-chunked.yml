@@ -27,6 +27,10 @@ on:
         description: "How many runners render the picture (1-16)"
         type: number
         default: 8
+      max_parallel:
+        description: "How many of those parts may hold a runner at the same moment (a self-test leaves runners for the owner's film)"
+        type: number
+        default: 16
       autofix:
         description: "Rounds of re-picking the shots the release gate blocks on (0 = off, at most 2)"
         type: number
@@ -138,6 +142,7 @@ jobs:
     timeout-minutes: 120
     strategy:
       fail-fast: true
+      max-parallel: ${{ inputs.max_parallel }}
       matrix:
         part: ${{ fromJSON(needs.plan.outputs.parts) }}
     env:

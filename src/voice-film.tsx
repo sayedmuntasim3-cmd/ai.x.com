@@ -22,7 +22,8 @@ const VOICE_STORE = "zupona:voice-films";
 const eyebrow = "text-[12px] font-semibold uppercase tracking-[0.16em] text-brand-ink";
 
 type Progress = { at: string; stage: string; ok: boolean; message: { en: string; bn: string } };
-type VoiceView = { id: string; status: string; progress: Progress[]; createdAt?: string; topic?: string; fileName?: string; film?: { bytes: number; seconds: number | null } | null; draft?: boolean; blocks?: { code: string; en: string; bn: string }[]; download?: string; extras?: Record<string, string>; delivery?: unknown; listen?: string; run?: { runUrl?: string } | null; kind?: string; report?: { ayat?: { ref: string }[] } | null };
+type Verdict = { en: string[]; bn: string[] };
+type VoiceView = { id: string; status: string; verdict?: Verdict | null; progress: Progress[]; createdAt?: string; topic?: string; fileName?: string; film?: { bytes: number; seconds: number | null } | null; draft?: boolean; blocks?: { code: string; en: string; bn: string }[]; download?: string; extras?: Record<string, string>; delivery?: unknown; listen?: string; run?: { runUrl?: string } | null; kind?: string; report?: { ayat?: { ref: string }[] } | null };
 
 export function readStore(key: string) {
   try {
@@ -123,6 +124,18 @@ function clearPending() {
 /** The five plain steps the viewer sees; each stage the film machine reports belongs to one of them. */
 const STEPS = ["Listening", "Finding pictures", "Editing", "Quality check", "Ready"];
 const STEP_OF: Record<string, number> = { script: 0, narrate: 0, uploaded: 0, marked: 0, queued: 0, started: 0, intake: 0, words: 0, "need-surah": 0, understand: 0, master: 0, pictures: 1, render: 2, check: 3, deliver: 4, done: 4 };
+/** A draft in plain words: what is good, what is weak, the one next step (engine/src/draft-verdict.mjs). */
+function PlainVerdict({ verdict, lang }: { verdict?: Verdict | null; lang: "en" | "bn" }) {
+  if (!verdict) return null;
+  return (
+    <ul className="mt-2 space-y-1 text-[13.5px] leading-relaxed text-ink">
+      {(verdict[lang] ?? verdict.en).map((line) => (
+        <li key={line}>{line}</li>
+      ))}
+    </ul>
+  );
+}
+
 // A draft is finished work too (nothing is still being made): it is held back from "released", not from the page.
 const FINISHED = ["done", "awaiting-review", "draft"];
 
@@ -658,6 +671,7 @@ export function VoiceFilm({ fileName, voiceUrl, seconds, topic }: { fileName?: s
           {shown.draft && (
             <div className="mt-3">
               <p className="text-[14px] leading-relaxed text-ink-2">{t("film.draft.line", lang)}</p>
+              <PlainVerdict verdict={shown.verdict} lang={lang} />
               <DetailsList items={cardOf(shown).reasons} />
             </div>
           )}
@@ -1126,12 +1140,19 @@ function MyFilms({
           {f.createdAt && <span>{new Date(f.createdAt).toLocaleDateString(undefined, { day: "numeric", month: "short" })}</span>}
         </div>
         {draft && <p className="mt-2 text-[13px] leading-relaxed text-ink-2">{t("film.draft.line", lang)}</p>}
+        {draft && <PlainVerdict verdict={f.verdict} lang={lang} />}
         {why && <p className="mt-2 text-[13px] leading-relaxed text-ink-2">{why.text}</p>}
         <div className="mt-3 grid grid-cols-2 gap-2">
           {draft && f.film ? (
             <>
               <button type="button" onClick={() => onDownload(f.id)} className={solid}>
                 {cardOf(f).download}
+              </button>
+              <button type="button" onClick={() => onSwap(f)} className={line}>
+                Swap a shot
+              </button>
+              <button type="button" onClick={() => onOpen(f)} className={line}>
+                {t("pack.open", lang)}
               </button>
               <button type="button" disabled={busy} onClick={() => onRetry(f.id)} className={line}>
                 Try again

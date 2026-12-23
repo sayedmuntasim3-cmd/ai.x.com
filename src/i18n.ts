@@ -125,6 +125,7 @@ const S: Record<string, Pair> = {
   "why.check": ["One quality check did not pass. Try again.", "একটা কোয়ালিটি যাচাই পাস করেনি। আবার চেষ্টা করুন।"],
   "why.pictures": ["Some pictures could not be found. Try again.", "কিছু ছবি পাওয়া যায়নি। আবার চেষ্টা করুন।"],
   "why.net": ["The connection dropped. Try again.", "কানেকশন কেটে গেছে। আবার চেষ্টা করুন।"],
+  "why.github": ["Your recording is safe. The studio's GitHub key has expired: the owner puts a new GITHUB_TOKEN in Cloudflare, then presses Try again.", "আপনার রেকর্ডিং নিরাপদ। স্টুডিওর GitHub কী-র মেয়াদ শেষ: মালিক Cloudflare-এ নতুন GITHUB_TOKEN বসাবেন, তারপর “আবার চেষ্টা করুন” চাপবেন।"],
   "why.generic": ["The film stopped. Try again.", "ফিল্মটা থেমে গেছে। আবার চেষ্টা করুন।"],
   "films.today": ["{n} made today", "আজ {n}টি তৈরি"],
 
@@ -143,6 +144,7 @@ const S: Record<string, Pair> = {
   "film.left.h": ["about {h} h left (estimate)", "আরও প্রায় {h} ঘণ্টা (আন্দাজ)"],
   "film.longer": ["taking longer than usual", "স্বাভাবিকের চেয়ে বেশি সময় লাগছে"],
   "film.wait": ["Waiting to start", "শুরুর অপেক্ষায়"],
+  "film.estimating": ["time left not known yet", "কত সময় বাকি তা এখনো জানা যায়নি"],
   "film.almost": ["almost there", "প্রায় শেষ"],
   "film.waiting": ["Waiting for a film machine", "ফিল্ম মেশিনের অপেক্ষায়"],
   "film.play": ["Play", "চালান"],
