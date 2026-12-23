@@ -9,6 +9,7 @@
  * An AI illustration is tagged (`ai: true`), carries the chip "Illustration", is counted for the upload kit's disclosure and is
  * never shown as a real record. Cards of Pack D (card share) and motion (W8) are not touched here: only a plain kinetic card
  * may give way to a picture, never the other way round.
+ * Since 23 Dec 2026 one thing comes before the ladder on such a card: a library picture chosen for that very line and accepted by our eyes.
  */
 
 import { isPlainTextCard } from "./split-shots.mjs";
@@ -87,6 +88,10 @@ export function applyStrategy(video, o = {}) {
   /** @type {Map<string, number>} */ const used = new Map();
   const fresh = (/** @type {any} */ p, /** @type {number} */ start) => p?.url && !out.some((x) => x.url === p.url && Math.abs(Number(x.start) - start) < STRATEGY_RULE.repeatSeconds);
   const pick = (/** @type {any[]} */ list, /** @type {number} */ start) => (list ?? []).filter((p) => fresh(p, start)).sort((a, b) => (used.get(a.url) ?? 0) - (used.get(b.url) ?? 0))[0] ?? null;
+  // A picture chosen and checked for this very line (local/library-lines.mjs) goes first: the photos and figures below are taken by
+  // least use, without reading the line. It stands only over its own words, never as a filler elsewhere.
+  const forLine = (/** @type {any} */ v) => (o.ai ?? []).find((p) => p?.for && Math.min(Number(v.end), p.for.end) - Math.max(Number(v.start), p.for.start) >= (Number(v.end) - Number(v.start)) / 2 && fresh(p, Number(v.start))) ?? null;
+  const anyLine = (o.ai ?? []).filter((p) => !p?.for);
   /** @type {{ id: string, from: string, to: string, url?: string }[]} */ const changes = [];
   for (let i = 0; i < out.length; i += 1) {
     const v = out[i], k = kinds[i];
@@ -95,9 +100,10 @@ export function applyStrategy(video, o = {}) {
     if (!(k === "kinetic" || runTooLong)) continue;
     const said = o.narrationAt ? o.narrationAt(Number(v.start), Number(v.end)) : String(v.text ?? "");
     // The ladder, skipping what the plan cannot offer here: photo (the picture step's job), figure, mechanism / map (made by their own steps), then AI, then keep.
-    for (const want of /** @type {const} */ (["photo", "figure", "ai"])) {
+    const matched = aiUsed < aiMax && !claimsFact(said, o.people) ? forLine(v) : null;
+    for (const want of /** @type {("photo" | "figure" | "ai")[]} */ (matched ? ["ai", "photo", "figure"] : ["photo", "figure", "ai"])) {
       if (want === k || makesRun(kinds, i, want)) continue;
-      const cand = want === "photo" ? pick(o.photos ?? [], Number(v.start)) : want === "figure" ? pick(o.figures ?? [], Number(v.start)) : (aiUsed < aiMax && !claimsFact(said, o.people) ? pick(o.ai ?? [], Number(v.start)) : null);
+      const cand = want === "photo" ? pick(o.photos ?? [], Number(v.start)) : want === "figure" ? pick(o.figures ?? [], Number(v.start)) : (aiUsed < aiMax && !claimsFact(said, o.people) ? matched ?? pick(anyLine, Number(v.start)) : null);
       if (!cand) continue;
       const base = { type: "clip", url: cand.url, sourcePageUrl: cand.sourcePageUrl ?? null, licence: cand.licence ?? null, sourceTitle: cand.title ?? "", still: true, motion: "push", held: false };
       for (const f of ["text", "kinetic", "graphic", "split", "highlight", "counter", "chart", "style", "designFill"]) delete v[f];

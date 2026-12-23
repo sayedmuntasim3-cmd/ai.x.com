@@ -37,6 +37,7 @@ import { timedCachedFetch } from "../render/search-cache.mjs";
 import { picturesPaceLine, slowestSources } from "../render/search-budget.mjs";
 import { REPEAT_RULE, repeatsWithin } from "../engine/src/footage-variety.mjs";
 import { normalizeMemory } from "../render/picture-memory.mjs";
+import { libraryForLines } from "./library-lines.mjs";
 import { retryOnce } from "../engine/src/stage-budget.mjs";
 import { filmClockFromEnv } from "../engine/src/film-clock.mjs";
 /** W15: one clock for the whole film (ZUPONA_FILM_T0 from the workflow); a stage that runs late is cut, never killed. */
@@ -1614,6 +1615,7 @@ async function main() {
         await rerankRun({ run: out, brain: vb.model, look: eyes ? eyes.look : null, eyes, draw: drawFromEnv(process.env), topic: typeof args.topic === "string" ? args.topic : undefined, log: (line) => console.log("- " + line) });
         console.log(`- Eyes done in ${Math.round((Date.now() - t) / 1000)} s${eyes ? ` (${eyes.describe()})` : ""}.`);
         await seenSyncRun({ run: out, look: eyes ? eyes.look : null, log: (line) => console.log("- " + line) }).catch((e) => console.log(`! Picture sync on what is seen failed (${String(e?.message ?? e).slice(0, 120)}).`));
+        await libraryForLines({ run: out, look: eyes ? eyes.look : null, log: (line) => console.log("- " + line) }).catch((e) => console.log(`! The owner's library could not be searched (${String(e?.message ?? e).slice(0, 200)}).`));
       } catch (e) {
         console.log(`! The eyes could not rank the pictures (${String(/** @type {any} */ (e)?.message ?? e).slice(0, 700)}); the plan's picks stay.`);
       }
