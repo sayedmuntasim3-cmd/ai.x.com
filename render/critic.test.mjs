@@ -442,6 +442,7 @@ test("W3 r2: a crew finding with no shot, role, code or reason is not a block", 
 
 test("a film-wide finding prints its own reason: the visual-sync block is visible, recipe and retention say what is off", () => {
   const shots = Array.from({ length: 30 }, (_, i) => ({ start: i * 6, end: (i + 1) * 6, type: "clip" }));
+  const master = { integratedLufs: -14.2, truePeakDbtp: -1.4, loudnessRangeLu: 8, black: [] };
   const [vs] = visualSyncFindings({ pass: false, accuracy: 0.52, withinSeconds: 0.5, passShare: 0.6, noPicture: 105 }).findings;
   const r = critique(timeline(shots), { master }, { channels: 2, agents: { results: [], plan: [vs, { code: "recipe.deviation", severity: "warn", note: "shot seconds is 9" }, { code: "retention.longform", severity: "warn", note: "no teaser" }] } });
   const by = (code) => r.findings.find((f) => f.code === code);
