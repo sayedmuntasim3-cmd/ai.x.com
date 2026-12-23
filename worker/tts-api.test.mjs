@@ -141,3 +141,11 @@ test("new all-rounders are separate IDs; their selected styles reach the runner,
     assert.equal(checkTtsRequest({ text: "Hello", narrator, style: "conversation" }).ok, false);
   }
 });
+
+test("Qwen Jisan reaches its dedicated workflow, existing male and female paths remain valid", async () => {
+  const f = okFetch();
+  const r = await call(env(), "POST", "/api/tts", { headers: OWNER, body: { text: "Hello world.", narrator: "zupona-qwen-jisan" }, fetch: f });
+  assert.equal(r.status, 202);
+  assert.equal(f.calls[0].body.inputs.narrator, "zupona-qwen-jisan");
+  assert.equal(checkTtsRequest({text:"Hello",narrator:"zupona-qwen-jisan",style:"story"}).ok,false);
+});

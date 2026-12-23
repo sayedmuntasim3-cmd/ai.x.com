@@ -123,3 +123,9 @@ test("a script's plan can hold one cutaway to fewer uses",()=>{
   assert.equal(run(undefined),3);
   assert.equal(run({"key-trench":2}),2);
 });
+test("a season called spring draws no seepage",()=>{
+  for(const line of ["The dam failed the following spring.","In the spring the reservoir was full."]){
+    const t=timeline(["The dam held water.",line]);
+    assert.equal(planExplanations(t).some((d)=>d.signature==="section/spring"),false,line);
+  }
+});

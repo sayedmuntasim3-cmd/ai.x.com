@@ -1162,6 +1162,29 @@ export function secondChoice(plan, chosen, o = {}) {
 }
 
 /**
+ * How long the critic's eyes may look: 6 s a shot (Old River run 51360071052 took 4.3 s a look), never under the old 12 minutes.
+ * That flat 12 left 266 of its 535 shots unjudged while the step still had 38 minutes. The caller also stops at the step's end.
+ * @param {number} shots @param {Record<string, string | undefined>} [env]
+ */
+export const lookBudgetMs = (shots, env = {}) => Number(env.ZUPONA_LOOK_BUDGET_MS) || Math.max(12 * 60_000, shots * 6000);
+
+/**
+ * The small pictures the eyes read, each fetched once and a few ahead of the model, so it never waits on a slow archive.
+ * @param {(url: string) => Promise<string>} shrink @param {number} [lanes]
+ */
+export function pictureAhead(shrink, lanes = 4) {
+  /** @type {Map<string, Promise<string>>} */
+  const got = new Map();
+  const of = (/** @type {any} */ c) => { let p = got.get(c.id); if (!p) got.set(c.id, p = shrink(c.previewUrl)); return p; };
+  /** @param {any[]} list @param {() => boolean} over */
+  const fetchAhead = (list, over) => {
+    let next = 0;
+    return Promise.all(Array.from({ length: lanes }, async () => { while (next < list.length && !over()) await of(list[next++]).catch(() => ""); }));
+  };
+  return { of, fetchAhead };
+}
+
+/**
  * The eyes on the pictures the fill put in. The critic looks at the cut before the fill, so these went on screen unseen: 138 of
  * the 141 "unjudged" shots of Teton run 51286365009, with 8 of the eyes' 12 minutes unspent. A refused picture gives way only to
  * another of the shot's own that the eyes accept; with none it stays, recorded as a miss, so no shot becomes a card here.
@@ -1885,9 +1908,9 @@ export async function rerankRun(o) {
   const vkey = (/** @type {any} */ p, /** @type {any} */ x) => `${p.s.id}|${x.c.id}`;
   let asked = 0, looks = 0;
   const t2 = Date.now();
-  // W20: the step has a 60-minute limit and search can use 33 of it. The critics' eyes get at most 12 minutes, and never run past
-  // minute 50 of the step: past that what is chosen stays chosen and the film goes on (a slow free brain must never kill a film).
-  const lookDeadline = Math.min(t2 + (Number(env.ZUPONA_LOOK_BUDGET_MS) || 12 * 60_000), stepEnd);
+  // W20: the eyes never run past the step's own end (ten minutes before its limit): past that what is chosen stays chosen and the
+  // film goes on. Up to there they have the time the film's length needs, so every shot is looked at (T9).
+  const lookDeadline = Math.min(t2 + lookBudgetMs(plan.length, env), stepEnd);
   const overLook = () => Date.now() > lookDeadline;
   if (o.brain) {
     for (let round = 0; round < 3 && !overLook(); round += 1) {
@@ -1906,8 +1929,8 @@ export async function rerankRun(o) {
       }));
       const ask = need.filter((p) => /** @type {any[]} */ (offer.get(p)).length);
       if (!ask.length) break;
-      asked += ask.length;
       const answers = await chooseByWords({ brain: o.brain, world, log, shots: ask.map((p) => ({ id: p.s.id, heard: p.s.heard, sentence: p.s.sentence, options: /** @type {any[]} */ (offer.get(p)).map((x) => String(x.c.title ?? "")) })) });
+      asked += answers.size;
       for (const p of ask) {
         const nums = answers.get(p.s.id);
         if (!nums) continue;
@@ -1930,20 +1953,19 @@ export async function rerankRun(o) {
 
   // The critic's eyes on the cut itself (a model that sees, at 320 px): a pick it says does not show its
   // line is banned and the cut chosen again, at most twice. A used-up day leaves the rest unjudged by eye.
-  /** @type {Map<string, string>} */
-  const small = new Map();
+  const small = pictureAhead(shrinkImage);
   if (o.look) {
     let stopped = "";
     for (let round = 0; round < 3 && !stopped; round += 1) {
       const ask = plan.map((p, i) => ({ p, pick: chosen[i] })).filter(({ p, pick }) => pick && p.s.sentence && verdicts.get(vkey(p, pick))?.by !== "eyes");
       let again = false;
+      void small.fetchAhead(ask.map((x) => /** @type {any} */ (x.pick).c), () => Boolean(stopped) || overLook());
       for (const { p, pick } of ask) {
         if (!stopped && overLook()) stopped = "time budget for the eyes used up";
         if (stopped) break;
         const c = /** @type {any} */ (pick).c;
-        if (!small.has(c.id)) small.set(c.id, await shrinkImage(c.previewUrl));
         looks += 1;
-        const v = await judgePicture(/** @type {any} */ (o.look), { heard: p.s.heard, sentence: p.s.sentence, imageUrl: /** @type {string} */ (small.get(c.id)), world });
+        const v = await judgePicture(/** @type {any} */ (o.look), { heard: p.s.heard, sentence: p.s.sentence, imageUrl: await small.of(c), world });
         if (v.fits === null) { if (/429|per day|TPD/i.test(v.why)) stopped = v.why; continue; }
         verdicts.set(vkey(p, pick), { ...v, by: "eyes" });
         if (v.fits === false && (repicks.get(p) ?? 0) < 2) {
@@ -2066,14 +2088,14 @@ export async function rerankRun(o) {
   log(`Fill: ${firstPass.filter(Boolean).length} shot(s) by fit, ${nearOnce.filter((x, i) => x && !firstPass[i]).length} by the nearest unused on-topic picture, ${chosen.filter((x, i) => x && !nearOnce[i]).length} a second use, ${chosen.filter((x) => !x).length} left for a card.`);
   if (o.look) {
     let stopped = "";
+    void small.fetchAhead(plan.flatMap((p, i) => (chosen[i] && p.s.sentence && chosen[i].c.source !== "illustration" && verdicts.get(vkey(p, chosen[i]))?.by !== "eyes" ? [chosen[i].c] : [])), () => Boolean(stopped) || overLook());
     const seen = await lookAtFills(plan, chosen, {
       floorSeconds: REPEAT_RULE.windowSeconds, limit: REPEAT_RULE.limit, over: () => Boolean(stopped) || overLook(),
       judge: async (p, pick) => {
         const old = verdicts.get(vkey(p, pick));
         if (old?.by === "eyes" || pick.c.source === "illustration") return null;
-        if (!small.has(pick.c.id)) small.set(pick.c.id, await shrinkImage(pick.c.previewUrl));
         looks += 1;
-        const v = await judgePicture(/** @type {any} */ (o.look), { heard: p.s.heard, sentence: p.s.sentence, imageUrl: /** @type {string} */ (small.get(pick.c.id)), world });
+        const v = await judgePicture(/** @type {any} */ (o.look), { heard: p.s.heard, sentence: p.s.sentence, imageUrl: await small.of(pick.c), world });
         if (v.fits === null) { if (/429|per day|TPD/i.test(v.why)) stopped = v.why; } else verdicts.set(vkey(p, pick), { ...v, by: "eyes" });
         return v;
       },

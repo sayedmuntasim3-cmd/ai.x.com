@@ -47,3 +47,16 @@ test("a whole state ends far out; a town, a dam and a name that is also a city z
   for (const spot of ["Idaho Falls", "Teton Dam", "New York", "Washington", "", undefined]) assert.equal(stateLevel(spot), null);
   for (let z = 3; z <= 8; z += 1) for (const [lat, lon] of [[44.07, -114.74], [64, -152], [19.9, -155.6]]) assert.doesNotThrow(() => centreCrop(levelGrid(lat, lon, z), 16 / 9));
 });
+
+test("two shots of one place drawn at once get one whole zoom", { skip: spawnSync("ffmpeg", ["-version"]).status !== 0 }, async () => {
+  const dir = mkdtempSync(join(tmpdir(), "sz2-"));
+  let fetched = 0;
+  const fetchTile = async (/** @type {string} */ _url, /** @type {string} */ file) => {
+    fetched += 1;
+    assert.equal(spawnSync("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", "color=c=0x406040:s=256x256", "-frames:v", "1", file]).status, 0);
+  };
+  const o = { lat: 31.0768, lon: -91.5979, frames: 48, fps: 24, width: 320, height: 180, dir, fetchTile, from: 11, to: 12 };
+  const [a, b] = await Promise.all([spaceZoom(o), spaceZoom(o)]);
+  assert.equal(a, b);
+  assert.equal(fetched, 48); // 24 tiles a level, each once
+});

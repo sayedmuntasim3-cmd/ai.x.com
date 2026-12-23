@@ -58,3 +58,11 @@ test("no planned drawing opens a film", () => {
   assert.deepEqual(r.placed.map((p) => p.at), [32]);
   assert.equal(r.left[0].why, "the film's opening");
 });
+
+test("a rest of less than half a frame after a drawing is no shot (Old River SC0002-3: 0 frames)", () => {
+  const video = [{ id: "A-1", scene: "A", type: "clip", start: 0, end: 100, frames: 3000, sourceIn: 0 }, { id: "B-1", scene: "B", type: "clip", start: 100, end: 107.01, frames: 210, sourceIn: 0 }, { id: "C-1", scene: "C", type: "clip", start: 107.01, end: 120, frames: 390, sourceIn: 0 }];
+  const words = say("the gate gave way at noon", 100);
+  const r = applyVisualPlan(video, { moments: [{ quote: "the gate gave way", seconds: 7, graphic: { template: "counter", data: { value: 5, label: "gates" } } }] }, { captions: [{ words }], fps: 30 });
+  assert.equal(r.placed.length, 1, JSON.stringify(r.left));
+  assert.ok(r.video.every((/** @type {any} */ v) => v.frames > 0), JSON.stringify(r.video.map((/** @type {any} */ v) => [v.id, v.frames])));
+});

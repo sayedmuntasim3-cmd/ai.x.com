@@ -16,7 +16,7 @@
  * Pure (browser + Node): no disk, no network, no brain. A free brain may only offer extra title
  * candidates; this code has the last word, so a model's words never overrule a rule.
  */
-import { eventTruth, storyChapters, storyHook, storyTitles, titleIsTrue } from "./story-packaging.mjs";
+import { dropYear, eventTruth, storyChapters, storyHook, storyTitles, titleIsTrue } from "./story-packaging.mjs";
 import { digitYears, joinSplitNumbers, keyNumbers, rankTitles, smallCause, stamp, thumbnailBriefs, titleMarket } from "./packaging.mjs";
 import { titleFormulas } from "./reference-prior.mjs";
 import { headingFallback, validHeading } from "./chapter-headings.mjs";
@@ -365,7 +365,7 @@ export function factTitles(o) {
   const text = digitYears(joinSplitNumbers(o.narration));
   const [head0, ...rest] = String(o.topic ?? "").split(",").map((x) => x.trim());
   // "The Johnstown Flood and the South Fork Dam": the title names the event, the part before "and"
-  const head = String(head0 ?? "").split(/\s+and\s+/i)[0].trim();
+  const head = dropYear(String(head0 ?? "").split(/\s+and\s+/i)[0]);
   if (!head) return [];
   // The short name the niche's titles use: the subject's own words and its event word ("Hyatt Regency Collapse").
   const tc = (/** @type {string} */ x) => x.replace(/\b\w/g, (c) => c.toUpperCase());

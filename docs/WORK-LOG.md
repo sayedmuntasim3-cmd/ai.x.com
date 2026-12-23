@@ -8,6 +8,32 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 - `render/hold-limit.mjs`: a held still ends after 9 s (the critic's own limit); the next held shot takes another still of the film or its topic bank, by its words, then the least used. A viewer's comment is never lent to other lines.
 - Measured on that film's own final plan, not on a new render: longest time on one still 106.5 -> 11.5 s, most used still 33 -> 10 shots. The number of different pictures stays about 57: more pictures of the event are the next need.
 
+## 23 Dec 2026, motion: no cut sentences on cards
+Film 705's timeline held cards like "Not know how deep the hole was" and "Thing that was protecting everybody else."
+(the 7-word cap cut inside clauses). A card is now cut only at a clause edge; with no such phrase the picture behind it
+plays instead (the captions carry the words). Checked: unit tests, the phrases from that timeline. Not seen in a new render.
+## 23 Dec 2026, the picture left the voice by 100 seconds
+
+- Old River film (run 51360071052, 36 minutes, 7.0, draft): from 0:40 the picture ran 96 s ahead of the voice, 100 s at the end, and the last 1:40 had no picture. No gate saw it.
+- Two causes, both made again from the run's own files: a shot planned at 0 frames (a 7 ms remainder behind a drawing) was joined as an empty file, and that broke the clock of all
+  that followed; and a map card came out 41 of its 140 frames long.
+- `render/picture-clock.mjs`: every shot is counted before the join (a short one holds its last picture, one of no frames is left out), and every part and the whole
+  picture are measured against the plan. A wrong clock is timed again by its frames; a picture that still does not fit is refused. Why that card stopped early is still open.
+
+## 2026-12-23: the thing is asked for by its bare name
+
+- The Old River film fell back to the older thumbnails: no event picture showed the structure itself. "Old River Control Structure 1973 flood"
+  is now also asked for as "Old River Control Structure", and the log says why when no new thumbnail can be drawn.
+
+## 23 Dec 2026, the picture ran 97 s ahead of the voice (Old River, run 51360071052)
+
+- Measured on the finished file: picture 2061.4 s, sound 2161.2 s. A planned drawing ended 7 ms before its scene, so shot SC0002-3 had 0 frames; its file held
+  no picture, and `concat -c copy` then gave 2,892 frames of part 1 one and the same time. From 0:40 to the end every picture stood under a line 97-100 s earlier.
+- So that film's picture readings (3.9, 64 empty stretches, 27 casts, "14 out of place") compare pictures with other lines: do not use them as a baseline.
+  Fourteen other saved timelines read (22-23 Dec runs): none has a 0-frame shot. Teton 51286365009 keeps its time (picture and sound 1307.4 s).
+- Now a shot under 0.2 s gives its time to the one before it, a 0-frame file is never joined, and a join whose length is not the plan's stops with
+  "PICTURE CLOCK" instead of delivering (`engine/src/picture-clock.mjs`). The same segments joined without the empty one: 136.8 s, was 40.4 s. Not yet seen in a new film.
+
 ## 2026-12-23: thumbnails for any subject, by themselves
 
 - Sixteen subjects through the automatic chain, thumbnails looked at while fixing. Silver Bridge found no usable Commons picture and got none. Ten had fewer than three lines to wear; Tacoma got 1 of 3.
@@ -457,3 +483,29 @@ Post-render replacement now requires a measured score for the selected ID. It ch
   chapters about every 2.5 min (the niche's median, was 60-90 s) at the story's turns, named by its own questions; Shorts are the three strongest moments, not one per third.
 - Fact packs: sentences with e-mail addresses or phone numbers are no longer kept (removed from the saved packs too).
 - Not proven: that better scores bring more views. The free brain's rewrite on Teton scored 8.0 against 7.7 by rule, still clumsy in places: read before voicing.
+
+## 23 Dec 2026: titles when the topic is typed with its year
+- Why: Old River ("Old River Control Structure 1973 flood") got one title in all. The year stayed inside the name, so the event word was not seen: "What Really Happened at the
+  Teton Dam Collapse 1976 in 1976", and the film's own facts were not used.
+- What: `dropYear` (`engine/src/story-packaging.mjs`), used for story and fact titles. Titles for the five v5 scripts typed with the year, before > after: Old River 0 > 5, Teton 3 > 8,
+  Johnstown 3 > 6, St. Francis 2 > 8, Deepwater 1 > 5 (the kit run on the scripts, no outside candidates).
+- Two false titles stopped: "Why 15 People Died in the Deepwater Horizon Explosion" (15 died in Texas City, 2005; the rig lost 11) and "The Dam That Lasted Only Two Weeks" (the inquest
+  did). A sentence dated in another year gives no toll. "More than 400" keeps its "more than".
+- New shapes for a structure that held: "A Hole the Size of a Football Field Under the Dam", "Why the Old River Control Structure Almost Failed".
+- Not proven: that these bring more views; no full film has been made with them yet.
+
+## 23 Dec 2026: the Deepwater picture bank (run 51406435463) had no picture of the burning rig
+- 400 files: cooking oil, spacecraft, old poems, 64 deep sea animals, beach clean-up; not one of the rig on fire. The limit was filled in the category's own order.
+- Seed: a `mustSay` wall (246 of the 400 pass), `refuse`, and nine hand-picked U.S. government pictures (rig on fire, rescue, top kill, relief rig, hearing, capping gear).
+  One file on Commons titled "rig on fire" (15010938489) shows oil burnt on open water: refused.
+- For every topic: inside a source, clips come first, then picks, then files whose own title names the event and what happened (`showsEvent`), then the rest.
+- Not proven: the bank must be built again after this is on main; no film has used it.
+
+## 23 Dec 2026: 43 test files were never run by CI
+- They were in no list of `package.json`. All run now (about 20 s more on four cores); `scripts/every-test-runs.test.mjs` fails when a new one is left out.
+- One had been failing unseen since the credits changed (`render/kit-finish.test.mjs`): its two expected texts now hold the author, which the product already wrote.
+
+## 23 Dec 2026: hand-picked bank pictures were lost without a word
+- Second Deepwater bank (run 51426428498, 386 files): the wall worked (530 refused), but none of the nine picks was in it and the log did not say so. Here the same
+  originals came down (8 of 9; the diagram was refused as small), so the runner's crowd of downloads is the likely cause; the status was not logged, so it is not proven.
+- Now a Commons pick asks for the 1920 px copy first and the original last, is asked for again alone when missing, and its loss is printed with the reason (`picks kept: n of n`).

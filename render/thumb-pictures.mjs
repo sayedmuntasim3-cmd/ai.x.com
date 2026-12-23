@@ -35,6 +35,10 @@ export function commonsAsks(topic) {
   const head = String(topic ?? "").split(",")[0].replace(/\b(19|20)\d\d\b/g, " ").replace(/\s+/g, " ").trim();
   const keys = topicKeys(topic);
   const asks = [`incategory:"${head}"`, head];
+  // "Old River Control Structure 1973 flood" never found the structure's own photograph, which says nothing of a flood (23 Dec):
+  // the thing is asked for by its bare name too. One word alone ("Johnstown") is a town, not the event.
+  const bare = head.replace(/(?:\s+(?:flood|failure|collapse|explosion|blowout|sinking|disaster|fire|breach|crisis|spill|accident|implosion|crash|wreck|catastrophe))+$/i, "").trim();
+  if (bare !== head && bare.includes(" ")) asks.push(`incategory:"${bare}"`, bare);
   // The name with the place ("Hyatt Kansas City collapse") finds files titled without the full name.
   if (keys.place.length && keys.name.length) asks.push(`${keys.name[0]} ${keys.place.join(" ")}`);
   return [...new Set(asks.filter(Boolean))];
@@ -103,8 +107,21 @@ async function politeGet(get, url, tries = 4) {
 }
 
 /**
+ * The pictures whose own title carries the thing's whole name come first, in their old order. Thirty 1973 pictures of other
+ * spillways, which name Old River only in their description, had pushed the structure's own photograph out (23 Dec). Pure.
+ * @template {{ title?: string }} P
+ * @param {P[]} list @param {string} topic
+ * @returns {P[]}
+ */
+export function titledFirst(list, topic) {
+  const name = topicKeys(topic).name;
+  const titled = (/** @type {P} */ p) => { const t = new Set(String(p.title ?? "").toLowerCase().split(/[^\p{L}\p{N}]+/u)); return name.length > 0 && name.every((w) => t.has(w)); };
+  return [...list.filter(titled), ...list.filter((p) => !titled(p))];
+}
+
+/**
  * Find and download the true pictures of a topic. Never throws.
- * @param {{ topic: string, out: string, fetch?: typeof fetch, limit?: number, log?: (l: string) => void, extra?: ThumbPicture[], year?: number | null, also?: string[], failed?: string }} o failed: the noun of the thing that failed, when one did
+ * @param {{ topic: string, out: string, fetch?: typeof fetch, limit?: number, log?: (l: string) => void, extra?: ThumbPicture[], year?: number | null, also?: string[], failed?: string, nameFirst?: boolean }} o failed: the noun of the thing that failed, when one did; nameFirst: download the pictures titled with the thing's own name first
  * @returns {Promise<{ pictures: ThumbPicture[], ranked: ReturnType<typeof rankThumbPictures>, asked: string[], note: string }>}
  */
 export async function findThumbPictures(o) {
@@ -139,7 +156,7 @@ export async function findThumbPictures(o) {
   /** @type {ThumbPicture[]} */
   const pictures = [];
   for (const role of /** @type {const} */ (["event", "detail", "place"])) {
-    for (const p of ranked[role].slice(0, limit)) {
+    for (const p of (o.nameFirst ? titledFirst(ranked[role], o.topic) : ranked[role]).slice(0, limit)) {
       if (p.file) { pictures.push(p); continue; }
       const res = await politeGet(get, p.url, 3);
       if (!res) continue;
