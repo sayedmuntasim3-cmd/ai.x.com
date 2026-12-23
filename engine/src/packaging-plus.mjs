@@ -9,6 +9,7 @@
  * Squad 10's rule check (upload-kit.mjs `titleCheck`) is handed in as `ctx.check`: upload-kit imports this module, so
  * this module must not import it back (the engine has a no-cycle test).
  */
+import { TITLE_MARKET, titleMarket } from "./packaging.mjs";
 import { titleFormulas } from "./reference-prior.mjs";
 
 export const PACK = Object.freeze({ titleMaxChars: 60, shortlist: 5, endScreenSeconds: 20 });
@@ -41,6 +42,8 @@ export function scoreTitleAgainstLedger(title, market, ctx = {}) {
   // A title made from this film's own story (story-packaging.mjs) carries the measured lift of its shape.
   const own = ctx.lifts?.get(text.toLowerCase());
   if (own && chars <= PACK.titleMaxChars) return { title: text, chars, formulas, score: 100, raw: 100 + Math.round(own * 100), reasons: ["the narration says its fact, and the best channels of the niche use its shape", ...reasons], problems: [], ok: true };
+  const m = titleMarket(text);
+  if (m) { score += Math.round(m * 20); reasons.push(`${m > 0 ? "worded like" : "worded unlike"} the films that beat their own channel (${TITLE_MARKET.filter((x) => x.test.test(text)).map((x) => x.name).join(", ")})`); }
   const median = market?.patterns?.titleChars?.winnersMedian;
   if (chars <= PACK.titleMaxChars && chars >= 25) { score += 6; reasons.push(`${chars} characters, fits the ${PACK.titleMaxChars} cut`); }
   const check = ctx.check ? ctx.check(text, { stake: ctx.stake ?? "stake", opening: ctx.opening }) : { problems: [] };

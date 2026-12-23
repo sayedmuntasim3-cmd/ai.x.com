@@ -18,14 +18,25 @@ const NUM = "(?:\\d+(?:\\.\\d+)?|one|two|three|four|five|six|seven|eight|nine|te
 const WHO = /\b(they|engineers?|officials|managers?|inspectors?|executives|company|owners?|builders?|designers?|geologists|crew|bureau|club|department|men)\b/i;
 /** A warning to flee is not a warning to the builders. */
 const EVACUATION = /\b(sheriffs?|police|radio|residents?|evacuat\w*|sirens?|flee|leave their homes|downstream)\b/i;
+/** People are never the object of a strange fact on a thumbnail. */
+const PERSONS = /^(?:workers|families|children|people|victims|residents|passengers|drivers|farmers|sailors|miners|soldiers|visitors|crews|guests|others|lives|bodies|patients|students|brothers|sisters|mothers|fathers|parents|engineers)$/i;
+/** "80,000,000,000" is "80 BILLION" on a thumbnail. @param {string} n */
+const short = (n) => {
+  const v = Number(n.replace(/,/g, "")), [size, name] = v >= 1e9 ? [1e9, "billion"] : [1e6, "million"];
+  return v >= 1e6 && Number.isInteger((v / size) * 10) ? `${v / size} ${name}` : n;
+};
+/** The amount was let loose, not stored, planned or bought. */
+const LOOSE = /\b(?:poured|burst|escaped|spilled|released|exploded|blew|detonated|rushed|roared|came down|swept|crashed|gushed|leaked|fell|slid)\b/i;
+const HEDGE = /\b(?:up to|as much as|as many as|some (?:estimates|say)|perhaps|maybe|possibly|might|may)\b/i;
 const DENY = /\b(not|never|no one|nobody|n't|hardly|without|if)\b/i;
 
 /**
- * @typedef {{ words: string, device: "knew" | "warned" | "first" | "anyway" | "nobody" | "never" | "cause" | "gone" | "toll" | "share" | "left" | "safe" | "test" | "fill", proof: string }} Claim
+ * @typedef {{ words: string, device: "knew" | "warned" | "first" | "anyway" | "nobody" | "never" | "cause" | "gone" | "toll" | "share" | "left" | "safe" | "test" | "fill" | "odd" | "amount", proof: string }} Claim
  */
 
-/** The devices in the order the niche's strongest thumbnails use them (opinion from the by-eye look, not a measurement). */
-export const CLAIM_ORDER = Object.freeze(["left", "safe", "test", "fill", "knew", "warned", "anyway", "first", "gone", "cause", "nobody", "never", "share", "toll"]);
+/** The devices in the order the niche's strongest thumbnails use them (from the by-eye look at 96 thumbnails, THUMBNAIL-STYLE.md
+ * section 10: a fact only this event has beats a line any disaster could wear; not a measured ranking). */
+export const CLAIM_ORDER = Object.freeze(["left", "safe", "test", "fill", "odd", "amount", "knew", "warned", "anyway", "first", "gone", "cause", "nobody", "never", "share", "toll"]);
 
 /**
  * The claims a narration really makes, strongest device first, one per device. Pure.
@@ -50,6 +61,11 @@ export function thumbClaims(narration) {
     if (lost && !/\?$/.test(s)) add("gone", `${lost[1]} ${lost[2]} GONE`, s);
     const fell = /\b(\d[\d,]*)[- ](?:foot|feet|metre|meter)(?: long)? (?:\w+ )?(wall|dam|bridge|span|tower|roof|deck) (fell|collapsed)\b/i.exec(s);
     if (fell && !/\?$|\b(if|imagine|would|could)\b/i.test(s)) add("gone", `${fell[1]}-FOOT ${fell[2]} ${fell[3]}`, s);
+    // 23 Dec 2026 (market study): the strange fact and the frightening amount that only this event has.
+    const odd = /\b(?:both|two|three|four|\d+|the|its|their|several|whole)\s+(?:of the )?(?:[a-z]+ )?([a-z]{4,11}s)\s+(?:were|had been)\s+(swallowed|crushed|torn off|ripped off|swept away)\b/i.exec(s);
+    if (odd && !/\?$/.test(s) && !DENY.test(s) && !PERSONS.test(odd[1])) add("odd", `${odd[1]} ${odd[2]}`, s);
+    const much = /\b(\d[\d,.]*(?: (?:thousand|million|billion))?) (gallons|tons|tonnes|barrels)\b(?! (?:a|per|every|each) )/i.exec(s);
+    if (much && (/[mb]illion/i.test(much[1]) || Number(much[1].replace(/,/g, "")) >= 1000) && LOOSE.test(s) && !/\?$/.test(s) && !DENY.test(s) && !HEDGE.test(s.slice(0, much.index))) add("amount", `${short(much[1])} ${much[2]}`, s);
     if (/\?$/.test(s)) {
       // A question claims nothing, except the fact it is built on: "how did they build a dam that failed the first time it held water?"
       if (/^(?:so |and |but )*(?:how|why) (?:did|do|could|was|were)\b/i.test(s) && /\b(?:that|which) (?:failed|collapsed|sank|broke\w*) (?:on |in )?(?:its |the )?(?:very )?first (?:time|fill|voyage|day)\b/i.test(s)) add("first", /first voyage/i.test(s) ? "ITS FIRST VOYAGE" : /first day/i.test(s) ? "ON DAY ONE" : "FAILED FIRST TIME", s);

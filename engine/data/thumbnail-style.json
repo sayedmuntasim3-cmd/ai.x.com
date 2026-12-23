@@ -1,7 +1,7 @@
 {
   "name": "The Seam",
-  "version": 3,
-  "source": "docs/research/THUMBNAIL-STYLE.md (72 thumbnails coded by hand on 3 Dec 2026; small sample, one coder; no view counts promised). Section 8: market study of 15 Dec 2026 (the owner's reference channel Lifeder and 15 high-view engineering-disaster films, re-counted from the eye-coded data; the images could not be viewed that day). Section 9: 680 real thumbnails of 38 niche channels, looked at and measured on 22 Dec 2026 (top half against weak half of each channel).",
+  "version": 4,
+  "source": "docs/research/THUMBNAIL-STYLE.md (Section 10: 2,570 films against their own channels, 23 Dec 2026. 72 thumbnails coded by hand on 3 Dec 2026; small sample, one coder; no view counts promised). Section 8: market study of 15 Dec 2026 (the owner's reference channel Lifeder and 15 high-view engineering-disaster films, re-counted from the eye-coded data; the images could not be viewed that day). Section 9: 680 real thumbnails of 38 niche channels, looked at and measured on 22 Dec 2026 (top half against weak half of each channel).",
   "canvas": { "width": 1280, "height": 720, "maxBytes": 2000000 },
   "palette": { "navy": "#0B1220", "paper": "#F7F3EA", "cyan": "#35E0D2", "orange": "#FF6A1A", "grid": "#142236" },
   "grid": { "seamTopX": [640, 720], "seamBottomX": [470, 560], "seamWidthPx": 5, "textLeftPx": 46, "plateBarPx": 16, "gridStepPx": 64 },

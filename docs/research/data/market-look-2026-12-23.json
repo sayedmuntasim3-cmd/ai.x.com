@@ -1,0 +1,148 @@
+{
+ "about": "THUMBNAIL-STYLE.md section 10: traits of films that beat their own channel's usual views. Views, not clicks; correlation, not proof; about 50 traits tried.",
+ "date": "2026-12-23",
+ "films": 2570,
+ "channels": 32,
+ "filter": "60 days or older, 6-180 minutes, channels with 20 or more films",
+ "titles": {
+  "against": "median of the 24 films the channel published around it, brand endings cut off",
+  "columns": [
+   "trait",
+   "ratio",
+   "low95",
+   "high95",
+   "films"
+  ],
+  "rows": [
+   [
+    "small/one/single/tiny/simple",
+    1.2,
+    1.06,
+    1.34,
+    84
+   ],
+   [
+    "says disaster",
+    1.19,
+    1.07,
+    1.34,
+    174
+   ],
+   [
+    "is/are/was/were",
+    1.17,
+    1.09,
+    1.26,
+    390
+   ],
+   [
+    "America/US/city named",
+    1.15,
+    0.98,
+    1.31,
+    189
+   ],
+   [
+    "starts Why",
+    1.12,
+    0.96,
+    1.31,
+    235
+   ],
+   [
+    "collapse",
+    1.1,
+    1.0,
+    1.46,
+    67
+   ],
+   [
+    "question mark",
+    1.08,
+    0.94,
+    1.21,
+    440
+   ],
+   [
+    "starts The",
+    1.08,
+    0.97,
+    1.2,
+    539
+   ],
+   [
+    "starts How",
+    0.98,
+    0.9,
+    1.07,
+    283
+   ],
+   [
+    "10 words or more",
+    0.93,
+    0.84,
+    0.99,
+    591
+   ],
+   [
+    "over 60 characters",
+    0.89,
+    0.77,
+    0.96,
+    430
+   ],
+   [
+    "secret/hidden/real/truth",
+    0.88,
+    0.75,
+    1.01,
+    91
+   ],
+   [
+    "colon or dash split",
+    0.87,
+    0.77,
+    0.99,
+    622
+   ],
+   [
+    "a word in capitals",
+    0.82,
+    0.71,
+    0.93,
+    336
+   ]
+  ]
+ },
+ "picturesOnDisasterFilms": {
+  "against": "the channel's median",
+  "rows": [
+   [
+    "centre brighter than surroundings",
+    1.15,
+    1.02,
+    1.31
+   ],
+   [
+    "more colour",
+    1.19,
+    1.05,
+    1.39
+   ],
+   [
+    "more blue",
+    1.14,
+    1.05,
+    1.29
+   ]
+  ]
+ },
+ "wordsByEye": {
+  "viewers": 1,
+  "blind": false,
+  "specificFactOrQuestion": {
+   "top48": 35,
+   "bottom48": 20
+  }
+ }
+}

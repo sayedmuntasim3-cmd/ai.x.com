@@ -133,12 +133,33 @@ export function scoreTitle(title, ctx = {}) {
 }
 
 /**
+ * What titles that beat their own channel's usual views have in common: 2,570 films of 32 channels of the niche, each compared
+ * with the 24 films its channel published around it (docs/research/THUMBNAIL-STYLE.md section 10; log2 of the measured ratio).
+ * Only the traits whose 95 % range leaves out "no difference". Views, not clicks; a link, not a proof: so it only orders titles
+ * that the house rules rate equal, and never excuses a broken rule.
+ */
+export const TITLE_MARKET = Object.freeze([
+  { name: "a sentence (is, are, was, were)", ratio: 1.17, test: /\b(?:is|are|was|were|isn't)\b/i },
+  { name: "a small or single thing", ratio: 1.2, test: /\b(?:small|one|single|tiny|simple|little)\b/i },
+  { name: "says disaster", ratio: 1.19, test: /\bdisaster\b/i },
+  { name: "cut in two by a colon, dash or bar", ratio: 0.87, test: /:\s|\s[-–—|]\s/ },
+  { name: "a word in capitals", ratio: 0.82, test: /\b(?!NASA\b|NTSB\b|USSR\b)[A-Z]{4,}\b/ },
+  { name: "over 60 characters", ratio: 0.89, test: /^.{61,}$/ },
+]);
+
+/** The sum for one title: above 0 is the winners' side, below 0 the losers'. Pure. @param {string} title */
+export function titleMarket(title) {
+  const t = String(title ?? "").trim();
+  return Math.round(TITLE_MARKET.filter((m) => m.test.test(t)).reduce((n, m) => n + Math.log2(m.ratio), 0) * 100) / 100;
+}
+
+/**
  * Score and rank up to ten candidates; the top three are what the owner is shown.
  * @param {string[]} candidates
  * @param {{ invented?: boolean, existingTitles?: string[], narration?: string }} [ctx]
  */
 export function rankTitles(candidates, ctx = {}) {
-  const ranked = candidates.map((title) => scoreTitle(title, ctx)).sort((a, b) => b.score - a.score || a.title.localeCompare(b.title));
+  const ranked = candidates.map((title) => scoreTitle(title, ctx)).sort((a, b) => b.score - a.score || titleMarket(b.title) - titleMarket(a.title) || a.title.localeCompare(b.title));
   return { ranked, top3: ranked.slice(0, 3), count: ranked.length };
 }
 
