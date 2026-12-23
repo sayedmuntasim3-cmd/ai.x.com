@@ -351,3 +351,15 @@ function countedNoun(rest) {
   }
   return "";
 }
+
+/**
+ * Does this place in the narration tell of an event older than the film's own? The film opens on its event, so a year
+ * said just before that is earlier than every year of the opening belongs to another story. No year on either side: no claim.
+ * @param {string} text @param {number} at
+ */
+export function olderEventsLine(text, at) {
+  const years = (/** @type {string} */ x) => [...x.matchAll(/\b(1[789]\d\d|20\d\d)\b(?!s)/g)].map((m) => Number(m[1]));
+  const opening = years(text.slice(0, 1500));
+  const near = at < 1500 ? [] : years(text.slice(Math.max(0, at - 400), at));
+  return opening.length > 0 && near.length > 0 && /** @type {number} */ (near.at(-1)) < Math.min(...opening);
+}

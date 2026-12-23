@@ -41,3 +41,14 @@ test("every subject of the niche passes the planning stages under its own name, 
     if (BUILT.has(subject)) assert.doesNotMatch(packaged, /disaster|went wrong|failure|what really happened|warning|died/i, `${path}: disaster wording on a film where nothing failed`);
   }
 });
+
+test("a near miss is no calm building story, and another event's dead are never its title or thumbnail", async () => {
+  const script = await read("docs/voices/v3/21-old-river-control.txt");
+  const topic = "Old River Control Structure and the Mississippi River";
+  const r = await rehearse(script, { topic });
+  assert.ok(r.ok, r.error);
+  assert.equal(nothingFailed(topic, script), false);
+  const kit = r.run.kit;
+  const packaged = [kit.title, ...kit.titles, ...kit.thumbnails.map((/** @type {any} */ t) => t.words)].join(" | ");
+  assert.doesNotMatch(packaged, /500|died|dead|killed/i, "the 1927 flood's toll on a film about 1973");
+});

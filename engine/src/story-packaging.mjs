@@ -7,7 +7,7 @@
  * and a verb is used only when the narration says the subject did it. Chapters start where the story turns and are named by
  * the script's own questions and short lines. Pure; topic is data.
  */
-import { factSentences, measuresIn } from "./fact-measures.mjs";
+import { factSentences, measuresIn, olderEventsLine } from "./fact-measures.mjs";
 import { conceptOf } from "./fact-pack.mjs";
 import { clockOf, peakMoment, readLines } from "./script-doctor.mjs";
 
@@ -140,7 +140,8 @@ export function storyTitles(o) {
     if (h && t.did && known && /\b(?:inspect\w*|declared|said|pronounced|judged)\b[^.]{0,60}\b(?:safe|no danger|nothing (?:was )?wrong|normal)\b/i.test(pair)) { add(`He Called the ${Kind} Safe. ${tc(h[1])} ${tc(h[2])} Later, It Was Gone`, TITLE_LIFT.nobody + 0.1, pair); break; }
   }
   // The toll, when the narration states it as the event's own.
-  const tolls = sents.flatMap((s) => measuresIn(s).filter((m) => m.dim === "count" && m.value > 1 && conceptOf(s, m) === "dead" && !/\b(?:of them|among|children|crew|family|test|earlier|another)\b/i.test(s)).map((m) => ({ n: m.value, s })));
+  const own = (/** @type {string} */ s) => { const at = String(o.narration).indexOf(s); return at < 0 || !olderEventsLine(String(o.narration), at); };
+  const tolls = sents.filter(own).flatMap((s) => measuresIn(s).filter((m) => m.dim === "count" && m.value > 1 && conceptOf(s, m) === "dead" && !/\b(?:of them|among|children|crew|family|test|earlier|another)\b/i.test(s)).map((m) => ({ n: m.value, s })));
   const toll = tolls.sort((a, b) => b.n - a.n)[0];
   if (toll) { add(`Why ${say(toll.n)[0].toUpperCase()}${say(toll.n).slice(1)} People Died ${t.isEvent && !known ? "in" : "at"} the ${t.isEvent && !known ? t.name : t.thing}`, TITLE_LIFT.why + 0.04, toll.s); if (known && t.did) add(`The ${Kind} ${/^(?:Failed|Burst)$/.test(t.did.verb) && t.noun === "dam" ? "Failure" : "Collapse"} That Killed ${toll.n.toLocaleString("en-US")} People`, TITLE_LIFT.theThat, toll.s); }
   // The question the film itself sets out to answer.

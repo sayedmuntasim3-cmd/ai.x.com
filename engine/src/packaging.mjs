@@ -12,6 +12,7 @@
 import { NUMBER_WORDS } from "./shorts-pick.mjs";
 import { checkThumbnailPlan } from "./thumbnail-style.mjs";
 import { nothingFailed } from "./moments.mjs";
+import { olderEventsLine } from "./fact-measures.mjs";
 
 /** Clickbait phrases a documentary title must not contain. */
 const BANNED_TITLE = /\b(shocking|you won'?t believe|insane|unbelievable|gone wrong|destroyed|exposed|secret they|100% true|must watch)\b/i;
@@ -334,6 +335,8 @@ export function keyNumbers(narration) {
     }
     const unit = UNIT.exec(after)?.[1];
     const toll = n > 0 && ((unit && /^(people|men|women|workers|miners|passengers|lives)$/i.test(unit) && TOLL_AFTER.test(after.slice(unit.length).trim())) || TOLL_AFTER.test(after) || TOLL_BEFORE.test(before));
+    // Another, earlier event's dead ("In 1927 ... About 500 people died" in a film about 1973) are not this film's toll.
+    if (toll && olderEventsLine(text, m.index)) continue;
     if (toll) out.push({ kind: "toll", value, words: `${value} DEAD`, at: m.index });
     else if (unit && /^(people|men|women|workers|miners|passengers|lives)$/i.test(unit)) out.push({ kind: "people", value, words: `${value} ${unit.toUpperCase()}`, at: m.index });
     else if (unit && n >= 10) out.push({ kind: "quantity", value, words: `${value} ${unit.toUpperCase()}`, at: m.index });
@@ -387,6 +390,7 @@ export function filmThumbWords(narration, topic) {
   // The short lines, strongest first: a turn (failure, loss, "not") outranks a mood line; an elliptical "were not." is weak.
   const lines = sentences
     .map((x, i) => ({ x: x.replace(/[.!?"“”]/g, "").trim(), i }))
+    .filter(({ x }) => !(/\b(?:died|dead|killed|drowned|lives)\b/i.test(x) && olderEventsLine(text, text.indexOf(x))))
     .filter(({ x }) => /^[A-Z]/.test(x) && !SIGNPOST.test(x) && fits(x) && !/^(it|this|that)\s+(is|was)\b/i.test(x))
     .map((l) => ({ ...l, score: (TURN.test(l.x) ? 2 : 0) + (/\b(did|was|were|had|\w+ed)\b/i.test(l.x) ? 1 : 0) - (/\b(not|never)$/i.test(l.x) ? 3 : 0) }))
     .sort((a, b) => b.score - a.score || a.i - b.i);

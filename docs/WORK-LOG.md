@@ -2,6 +2,46 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+## 23 Dec 2026, no screen-saver stock (on top of codex/picture-line-fit)
+
+- Teton run 51131939625: 251 of 320 picture shots were filled without any check of the line. About six minutes were neon tunnels, wormholes, tulips, vineyards.
+- The metadata guard now also refuses screen-saver art and garden close-ups, unless the film's own searches ask for them. On that film's picks: 68 shots, 219 s refused, no archive picture among them.
+- The line floor alone (#587) would have made 205 of 320 picture shots cards of words. A shot nothing fits now takes the nearest unused
+  on-topic picture of the whole film (every gate passed, similarity 0.17 or more, stock 0.20), then a fitting one again outside the repeat window.
+- No topic typed: the film's own subject "Teton dam" was not read as a name, so "dam" was glued to every search and no line could use its own words. Fixed.
+- Stock from another country, the seaside or a pet stays out unless the narration speaks of it.
+- Replay of run 51145296277's saved searches (no render, 315 shots): different pictures looked at 373 -> about 1,850; shots that show their line 29.5% -> 59.7%;
+  different pictures chosen 149; 93 shots still find nothing, most of them mechanism lines that want a diagram. A whole film is still to prove it.
+- White balance (#589) leaves a picture the owner supplied in its own colours: his red photo came out brownish and a test caught it.
+
+## 23 Dec 2026, Quran word highlight (the useful part of PR #95, ported onto today's main)
+
+- Before: the renderer could light each word as it is recited, but the word times of the alignment never reached it, so it never did.
+- Now they reach it, only where they belong: one time per word, inside the ayah's own bounds, never on a repeated ayah. Else the
+  ayah is shown whole, as before. The word count matches the shown text in 5,870 of 6,236 ayat; the other 366 stay whole.
+- A word turns gold whole. The old sweep ran left to right, so an Arabic word lit from its last letter (seen in a drawn frame).
+- Not measured on a real recitation yet: the frames were drawn with made-up word times.
+- Not taken from #95: its older renderer (main's is newer, and #95 has broken escapes) and script/voice-reverb.mjs (the reciter's voice is not processed).
+- #4 (all its 30 archives are already in engine/src) and #6 (two notes, already in CLAUDE.md or out of date) need no merge. Nothing is deleted.
+## 23 Dec 2026, codex/picture-line-fit
+
+Run 51203522196 chose 67 of 319 shots before fallback. Score the shared pool on each receiving line, enforce the existing 0.25 floor before selection, protect scarce matches and keep refusal, identity and news limits through fallback. The ranker suite covers these cases. Replay of the metadata guard on run 51131939625 flagged 44 entries (129.7 s), including SC0089-3, and left five cave or metro entries for the line checks. Full film, card count, contact sheet and preview still pending.
+
+
+## 2026-12-23: held footage plays on (milestone 4, finish defects)
+
+- Root cause of the archive film's dedication page coming back, and of 2 of the 3 "text slate" failures on real clips: a card that holds
+  the film clip beside it was drawn as a still, from the file's FIRST frame. 14 shots (61 s) of Teton run 51131939625.
+- `engine/src/held-footage.mjs`: held footage plays on from where the shot before it stopped, and stays inside the file.
+
+## 2026-12-23: one white balance for the whole film (milestone 2, grade)
+
+- Root cause: `render/look.mjs` could match casts, but the renderer only ever passed light to it, so no cast was corrected.
+- `render/white-balance.mjs`: each picture's cast is measured and only what stands out is taken back (natural warmth and green stay).
+- Measured on frames of the real Teton film (run 51131939625): shots far from the film's colour 33 of 123 -> 2. Not yet seen in a whole render.
+- Seen on the way, for the picture sessions: that film shows abstract neon tunnels and kaleidoscopes from stock (SC0051-1, SC0078-2, SC0085-2, SC0088-2, SC0158-2).
+- A picture the owner or creator gives keeps its own colour (CI caught a red photo turned nearly grey, `own-pictures.test.mjs`).
+
 ## 23 Dec 2026, Story brain M5: measured on the real 23-minute Teton film
 
 Before: run 51111500013 (main 29a21df0, no story brain). After: run 51131939625 (Batch 4 at 819fb1b6, with story brain M1-M4).
@@ -32,6 +72,10 @@ average is not ours alone. No separate film was run: it would have repeated this
 - Reading the list by hand found two mistakes of the fact desk, fixed here: "more than 3,000 feet" was confirmed by a 4,000-ft
   channel (now the dam's own 0.6 miles), and "six of the victims died by drowning" was not read as six.
 - Still open: hook 6 (the cold open's proof reads 0), pictures and animation, all with their own sessions; a robot voice's "loess" is heard as "Lois".
+
+## 23 Dec 2026, codex/picture-repick-proof
+
+Post-render replacement now requires a measured score for the selected ID. It checks file windows, archive copies and the four-picture news limit, and clears verdicts belonging to discarded footage. Three regression cases failed before the fix. All 14 autofix tests pass. Pending full film verification.
 
 ## 2026-12-23: thumbnails, the subject stands out (follow-up of PR #568)
 

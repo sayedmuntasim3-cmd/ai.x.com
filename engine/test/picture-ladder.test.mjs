@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { categoriesOf, cleanSubject, eraOf, filmThing, focusSubject, isBareCommon, queryLadder, subjectFromTranscript, subjectOf } from "../src/picture-ladder.mjs";
+import { namedQueries, categoriesOf, cleanSubject, eraOf, filmThing, focusSubject, isBareCommon, queryLadder, subjectFromTranscript, subjectOf } from "../src/picture-ladder.mjs";
 import { filmSubject } from "../src/voice-visuals.mjs";
 import { chapterMedia, createUseHistory } from "../src/film-media.mjs";
 
@@ -110,4 +110,12 @@ test("a film with no topic: sentence-start words are no names, and the eyes get 
   assert.equal(subjectOf("", t), "lighthouse");
   assert.equal(focusSubject("The Jeddah Tower will rise a kilometre. Work on Jeddah Tower stopped in 2018."), "Jeddah Tower");
   assert.equal(focusSubject("Engineers at Hoover built it fast. Hoover still holds the river: the dam is concrete, and the dam never moved."), "Hoover dam");
+});
+
+test("a built thing named in the narration's own spelling is a proper name, and stock gets the line's words without it", () => {
+  const n = namedQueries({ sentence: "Workers drilled holes and pumped in cement.", subject: "Teton dam", transcript: "The workers came. Workers drilled.", queries: ["teton dam pumped cement", "teton dam easily", "drill holes in rock", "cement pumping into cracks"] });
+  assert.equal(n.ownLine, true);
+  assert.deepEqual(n.stockQueries, ["drill holes in rock", "cement pumping into cracks", "pumped cement"]);
+  assert.ok(!n.queries.includes("drill holes in rock dam"), "no search gets the noun glued on");
+  assert.equal(namedQueries({ sentence: "Keepers wound it.", subject: "Fresnel lens lighthouse", queries: ["night sea"] }).ownLine, false, "a phrase is still a phrase");
 });

@@ -51,6 +51,9 @@ export function isDisaster(topic, narration = "") {
 /** A thing that broke, or people it killed: what a film where nothing failed does not say. */
 const HARM = /\b(collaps\w*|fail(?:ure|ed|s)?|disaster|explo\w*|blow-?out|burst|breach\w*|sank|sink(?:ing|s)?|capsiz\w*|wreck(?:ed|age)?|derail\w*|meltdown|gave way|tragedy|destroyed|died|killed)\b/gi;
 
+/** Danger told in a film's opening: a near miss (a dam that almost went) is not a calm building story, though little of it failed. */
+const PERIL = /\b(fell|shook|shaking|trembl\w*|broke|cracks?|cracked|danger\w*|threat\w*|undermin\w*|washed away|nearly|almost lost|holes?|warning\w*|evacuat\w*)\b/gi;
+
 /**
  * A megaproject where nothing failed (a viaduct that opened, a tunnel that holds): no disaster word in the topic, and the
  * narration says fewer than two words of harm, or (a long film) under one in 500 words. Unsure is false, so a disaster
@@ -60,6 +63,7 @@ const HARM = /\b(collaps\w*|fail(?:ure|ed|s)?|disaster|explo\w*|blow-?out|burst|
 export function nothingFailed(topic, narration = "") {
   const text = String(narration ?? "");
   if (!text.trim() || (String(topic ?? "").match(DISASTER) ?? []).length) return false;
+  if ((text.slice(0, 1200).match(PERIL) ?? []).length >= 3) return false;
   return (text.match(HARM) ?? []).length < Math.max(2, text.split(/\s+/).length / 500);
 }
 
