@@ -17,14 +17,19 @@ here: read your job, then `docs/missions/round5/<JOB>.md` on your branch (state,
 
 | Worker | Job | Branch |
 |---|---|---|
-| Ready gate | false alarms, captions from the script, lost blocks | `claude/r5-true-alarms` |
+| Ready gate | true alarms done (#607, merge right after #596); now the grade score: shots matched to their neighbors | `claude/r5-grade` |
 | Reliability | film killers done (#606); now a faster join and the plan stage | `claude/r5-fast-join` |
 | Long film | Teton and Johnstown scripts: every fact checked, honest 30-40 min | `claude/r5-scripts-a` |
-| Audience | St. Francis, Deepwater, Old River's human stakes | `claude/r5-scripts-b` (first five films: PR #604) |
+| Audience | v5 scripts checked (62 facts confirmed, 14 corrected, 9 removed); now American spelling, unconfirmed lines, Old River final | `claude/r5-audience` (PR #604, merge after #596) |
+| Motion-sound | why the pictures score never moves (3.4 to 3.9 in four films) | `claude/r5-picture-ceiling` |
 | Judge | thumbnail and hook against the niche | `claude/r5-thumb-hook` |
 
 **Honest ratings:** title, script, packaging and retention print 10 because they count things. Without those four the best film is 7.0, not 7.9,
 and the newest about 6.1, not 7.3. Always show the owner both numbers.
+**Batch 5 pictures film 51203522196 (not ours), measured 04:29:** 7.7, or 6.7 without the four counted tens. Thumbnail 8.5, hook 8.6, pictures 3.8,
+animation 1.6, motion 6, grade 8, sound 9.6, sync 10, safety 4.
+**Old River must be narrated again:** the film being made uses the v3 script, and the check removed some of its facts. When Audience says v5 is final and
+#596 is live: narrate `docs/voices/v5/22-old-river-control-v5.txt` in the studio, then make the film from it.
 **Not merged on purpose:** #4 and #6 (each changes the Worker's entry), #95 (tests fail, old Quran work), #587 (its author asks for a film first; conflicts with #585).
 
 ## Not ours: do not touch
