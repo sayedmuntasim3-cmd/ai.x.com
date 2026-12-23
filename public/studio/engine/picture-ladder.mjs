@@ -402,7 +402,7 @@ export const BUILT_THING = /^(?:dam|bridge|tunnel|canal|tower|building|mine|plan
  * brain's queries (moods) anchored to the subject, never instead of it. Without a brain only the first part exists.
  * `named` is true when the shot has something real to look up in an archive (a subject or a name), false for a pure mood shot.
  * @param {{ sentence?: string, subject?: string, queries?: string[], limit?: number, transcript?: string, ownLines?: boolean }} o
- * @returns {{ queries: string[], nameCount: number, named: boolean, names: string[], ownLine: boolean, stockQueries: string[] }}
+ * @returns {{ queries: string[], nameCount: number, named: boolean, names: string[], ownLine: boolean, stockQueries: string[], moods: string[] }}  moods: the line's own words, bare, for the stock library (every line of a film with a proper name)
  */
 export function namedQueries(o) {
   const subject = String(o.subject ?? "").replace(/\s+/g, " ").trim();
@@ -466,16 +466,17 @@ export function namedQueries(o) {
   const sentenceLow = String(o.sentence ?? "").toLowerCase();
   const saysSubject = sub.split(/\s+/).map((w) => w.replace(/[^a-z0-9]/g, "")).filter((w) => w.length >= 3 && !/^(the|and|of)$/.test(w)).some((w) => new RegExp(`\\b${w}`).test(sentenceLow));
   /** @type {string[]} */
-  const stockQueries = [];
-  if (subject && properName && !own.length && !year && !saysSubject && o.ownLines !== false) {
+  const moods = [];
+  if (subject && properName) {
     // The subject's own name finds nothing in a stock library ("teton dam ash lava" answered with tulips): the line's words alone go.
     const bare = (/** @type {string} */ q) => q.split(" ").filter((w) => !sub.split(/\s+/).includes(w.toLowerCase())).join(" ");
     const clean = (o.queries ?? []).map((q) => String(q ?? "").replace(/\s+/g, " ").trim()).filter(Boolean).map((q) => ({ q: bare(q), own: bare(q) === q }));
     for (const { q } of [...clean.filter((x) => x.own), ...clean.filter((x) => !x.own && x.q.split(" ").length > 1)]) {
-      if (q && !isBareCommon(q) && !/^united states$/i.test(q) && !stockQueries.some((x) => x.toLowerCase() === q.toLowerCase())) stockQueries.push(q);
+      if (q && !isBareCommon(q) && !/^united states$/i.test(q) && !moods.some((x) => x.toLowerCase() === q.toLowerCase())) moods.push(q);
     }
   }
+  const stockQueries = !own.length && !year && !saysSubject && o.ownLines !== false ? moods : [];
   // The name a stock picture must carry: a proper name whole ("Apollo 11"), but a phrase subject only by its seeable
   // noun. "Fresnel lens lighthouse" as a name refused every stock "lighthouse at night" (1141 refusals, Dec 17 self-test).
-  return { queries: out.slice(0, o.limit ?? 14), nameCount: Math.min(nameCount, o.limit ?? 14), named: Boolean(anchor), names: [...(subject ? [short || subject] : []), ...own], ownLine: stockQueries.length > 0, stockQueries: stockQueries.slice(0, 4) };
+  return { queries: out.slice(0, o.limit ?? 14), nameCount: Math.min(nameCount, o.limit ?? 14), named: Boolean(anchor), names: [...(subject ? [short || subject] : []), ...own], ownLine: stockQueries.length > 0, stockQueries: stockQueries.slice(0, 4), moods: moods.slice(0, 4) };
 }

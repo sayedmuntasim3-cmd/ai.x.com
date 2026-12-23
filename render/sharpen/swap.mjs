@@ -96,7 +96,7 @@ export async function sharpSwap(video, o) {
         const shown = used.get(String(s.url)) ?? 0;
         if (shown >= (upgradeOnly ? 1 : 2)) continue;
         tried += 1;
-        const sm = await measureUrl(String(s.url), s.still ? 0 : 3, Boolean(s.still));
+        const sm = await measureUrl(String(s.url), s.still ? 0 : Number(s.sourceIn) || 3, Boolean(s.still));
         const good = upgradeOnly ? Boolean(sm) && sm.eff !== null && sm.eff >= UPGRADE_EFF : Boolean(sm) && spareGood({ still: Boolean(s.still), m: sm });
         if (good) { took = { s, sm }; break; }
       }
@@ -108,7 +108,7 @@ export async function sharpSwap(video, o) {
         v.spares = (v.spares ?? []).filter((/** @type {any} */ x) => x !== s);
         v.url = s.url;
         wearRecord(v, s);
-        v.sourceIn = 0;
+        v.sourceIn = s.still ? 0 : Number(s.sourceIn) || 0; // a part of a long archive film keeps its second
         v.detail = { eff: sm.eff, enlarge: sm.enlarge };
         if (s.still) { v.still = true; delete v.speed; } else { delete v.still; delete v.move; delete v.frame; delete v.focus; }
       } else if (upgradeOnly) {

@@ -63,6 +63,9 @@ export function sharpenModel(o = {}) {
 
 /** Pictures already found sharp enough in this render (by content and frame size). */
 const sharpAlready = new Set();
+/** Pictures being enlarged now. Two neighbouring shots of one picture used to write the same half-made PNG at once, and one read it
+ * broken ("ffmpeg exited 69", run 51244825434: SC0134-2 and SC0160-2 became text cards); the second now waits for the first. */
+const IN_FLIGHT = new Map();
 
 /** @type {{ checked: number, upscaled: number, sharpEnough: number, failed: number, seconds: number, effBefore: number[], effAfter: number[] }} */
 export const sharpenStats = { checked: 0, upscaled: 0, sharpEnough: 0, failed: 0, seconds: 0, effBefore: [], effAfter: [] };
@@ -85,21 +88,31 @@ export async function sharpenStill(src, o) {
   const out = join(o.dir, `${key}-sharp.png`);
   if (existsSync(out)) return out;
   if (sharpAlready.has(key)) return src;
+  const going = IN_FLIGHT.get(out);
+  // The waiter keeps its own source file: `src` may be a different path with the same content.
+  if (going) return (await going) ? out : src;
+  const job = enlarge(src, out, key, model, o).finally(() => IN_FLIGHT.delete(out));
+  IN_FLIGHT.set(out, job);
+  return (await job) ? out : src;
+}
+
+/** Writes the enlarged picture to `out`; true when it is there. Never throws. @param {string} src @param {string} out @param {string} key @param {string} model @param {{ width: number, height: number, python?: string, log?: (s: string) => void }} o */
+async function enlarge(src, out, key, model, o) {
   sharpenStats.checked += 1;
   try {
     const rep = JSON.parse((await run(o.python ?? "python3", [join(HERE, "upscale.py"), "run", model, src, out + ".part.png", String(o.width), String(o.height)], TIMEOUT_MS)).trim().split("\n").pop() ?? "{}");
-    if (!rep.done) { sharpenStats.sharpEnough += 1; sharpAlready.add(key); return src; }
+    if (!rep.done) { sharpenStats.sharpEnough += 1; sharpAlready.add(key); return false; }
     renameSync(out + ".part.png", out);
     sharpenStats.upscaled += 1;
     sharpenStats.seconds += Number(rep.seconds) || 0;
     if (Number.isFinite(rep.eff)) sharpenStats.effBefore.push(rep.eff);
     if (Number.isFinite(rep.eff_after)) sharpenStats.effAfter.push(rep.eff_after);
     o.log?.(`Sharpen: ${rep.w}x${rep.h} (detail ${rep.eff ?? "?"} px) upscaled to ${rep.out?.join("x")} (detail ${rep.eff_after ?? "?"} px) in ${rep.seconds} s.`);
-    return out;
+    return true;
   } catch (error) {
     sharpenStats.failed += 1;
     o.log?.(`Sharpen: kept the original picture (${error instanceof Error ? error.message.slice(0, 160) : error}).`);
-    return src;
+    return false;
   }
 }
 

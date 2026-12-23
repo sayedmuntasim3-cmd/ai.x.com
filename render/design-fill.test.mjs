@@ -62,3 +62,23 @@ test("drawingSubject: with no topic typed, the narration says what the film is a
   assert.equal(r.designed.length, 1);
   assert.equal(/** @type {any} */ (card).graphic.preset, "tower-wind-sway");
 });
+
+test("drawingSubject: a dam film with no topic typed is a dam film, so its dam drawings are allowed", () => {
+  assert.equal(drawingSubject(null, "The dam. A dam. This dam. That dam. Our dam. It collapsed, collapsed, collapsed."), "dam collapse");
+  assert.equal(drawingSubject(null, "A bridge near the dam."), "");
+});
+
+test("a cutaway replaces a repeated photograph under a timed line, never the event's own film or the owner's picture", async () => {
+  const { planAnimations } = await import("./graphics/animation-plan.mjs");
+  const said = "Its core, a band of fine soil packed tight, stops the water.";
+  const plan = (/** @type {any} */ extra) => {
+    const t = { captions: [{ start: 0, end: 5, text: said }], video: [{ id: "a", type: "clip", start: 0, end: 5, timed: true, still: true, held: true, title: "Idaho", chip: "COLOURISED", url: "https://x/1.jpg", filmTopic: "dam", said, ...extra }] };
+    planAnimations(t);
+    return /** @type {any} */ (t.video[0]);
+  };
+  const v = plan({});
+  assert.equal(v.graphic?.preset, "earth-dam-core");
+  assert.ok(!v.title && !v.chip && !v.url, "nothing of the old picture is left on the drawing");
+  assert.equal(plan({ owner: true }).graphic, undefined);
+  assert.equal(plan({ still: false, held: false, url: "https://archive.org/download/x/x.mp4" }).graphic, undefined);
+});

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { nearChoice, neverSaid, saysName, BORROWED, isBorrowed, ARCHIVE_EDGE, offForArchive, pastWords, notFootage, realArchive, CANDIDATE_CAP, MIN_VIDEO_WIDTH, eyeSubject, kindWords, withThing, SCALE_PROMPTS, VIDEO_EDGE, beatAt, capCandidates, chooseSequence, cityPrompts, colourDistance, decisiveByText, drawFromEnv, hamming, historicEra, namesOtherCountry, offPrompts, placePrompts, planChapterSearches, refusal, scaleOf, scoreOf, sequenceBonus, shotPrompts, shotQueries, shotSearches, tagHits, textRank, worldQueries } from "./rerank.mjs";
+import { nearChoice, neverSaid, saysName, stockAsks, BORROWED, isBorrowed, ARCHIVE_EDGE, offForArchive, pastWords, notFootage, realArchive, CANDIDATE_CAP, MIN_VIDEO_WIDTH, eyeSubject, kindWords, withThing, SCALE_PROMPTS, VIDEO_EDGE, beatAt, capCandidates, chooseSequence, cityPrompts, colourDistance, decisiveByText, drawFromEnv, hamming, historicEra, namesOtherCountry, offPrompts, placePrompts, planChapterSearches, refusal, scaleOf, scoreOf, sequenceBonus, shotPrompts, shotQueries, shotSearches, tagHits, textRank, worldQueries } from "./rerank.mjs";
 
 const INDIA = { country: "India", city: "Bengaluru", demonym: "Indian", currency: "rupees", era: "2010s–2020s" };
 
@@ -648,4 +648,12 @@ test("stock from another country, the seaside or a pet stays out unless the film
 test("a line says the event's name by its own word, not by its kind", () => {
   assert.equal(saysName("The Teton Dam was 305 feet tall.", ["Teton dam"]), true);
   assert.equal(saysName("A few minutes before noon, the dam gave way.", ["Teton dam"]), false);
+});
+
+test("the stock library is asked the line's own words, never the event's name glued to them", () => {
+  const own = { named: true, nameCount: 1, queries: ["Teton dam", "Teton dam cracked rock"], names: ["Teton dam"], ownLine: true, stockQueries: ["cracked rock", "lava flow"], moods: ["cracked rock", "lava flow"] };
+  const stock = shotSearches(own, { country: "United States" }, true).filter((x) => x.group === "stock" && x.kind === "video").map((x) => x.query);
+  assert.deepEqual(stock, ["cracked rock", "lava flow"]);
+  assert.deepEqual(stockAsks({ moods: ["a", "b", "c"] }), ["a", "b"], "a line the archives serve asks two");
+  assert.equal(stockAsks({ queries: ["lighthouse night"] }), null, "no bare words: the old way");
 });

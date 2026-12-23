@@ -157,7 +157,7 @@ function repairOnce(video, o) {
     const spare = (v.spares ?? []).find((/** @type {any} */ s) => s?.url && !bad.has(String(s.url)) && !usedNear(String(s.url)));
     let done = false;
     if (spare) {
-      Object.assign(v, { type: "clip", shotType: v.shotType === "kinetic-type" || v.shotType === "diagram" ? "archival-video" : v.shotType, url: spare.url, sourcePageUrl: spare.sourcePageUrl ?? null, licence: spare.licence ?? null, sourceIn: 0, still: Boolean(spare.still), held: false });
+      Object.assign(v, { type: "clip", shotType: v.shotType === "kinetic-type" || v.shotType === "diagram" ? "archival-video" : v.shotType, url: spare.url, sourcePageUrl: spare.sourcePageUrl ?? null, licence: spare.licence ?? null, sourceIn: spare.still ? 0 : Number(spare.sourceIn) || 0, still: Boolean(spare.still), held: false });
       wearRecord(v, spare);
       if (!spare.still) delete v.still; else if (!v.move) fillMove(v, fillMoves);
       changes.push({ id: String(v.id), to: "spare", url: spare.url });
