@@ -1,16 +1,18 @@
-name: Own eyes bench
+name: Own models bench
 
 # How right and how fast our own eyes are on a real GitHub runner (local/own-eyes-bench.mjs, 50 labelled pairs).
 # No key and no quota is used. Runs by hand, and when the eyes themselves change.
 on:
   workflow_dispatch:
   push:
-    branches: [claude/own-eyes]
+    branches: [claude/own-eyes, claude/own-planner]
     paths:
       - ".github/workflows/own-eyes-bench.yml"
       - "scripts/own-models.sh"
       - "local/own-eyes-bench.mjs"
       - "render/asset-rank/own-eyes.mjs"
+      - "local/own-brain.mjs"
+      - "local/own-brain-bench.mjs"
 
 permissions:
   contents: read
@@ -40,6 +42,27 @@ jobs:
           path: |
             run/own-eyes-bench.json
             ~/.cache/zupona-own/server.log
+
+  # The planning brain on a whole 23-minute script, with the eyes loaded beside it as in a film.
+  brain:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Start our own eyes and planning brain
+        run: time bash scripts/own-models.sh start eyes brain
+      - name: Plan the Teton script
+        run: |
+          node local/own-brain-bench.mjs
+          free -m | sed -n 2p
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: own-brain-bench
+          path: run/own-brain-bench.json
 
   # Looks once at every AI illustration of the banks (local/ai-pool-looks.mjs); the artifacts are merged into
   # engine/data/ai-pool-looks.json. By hand, or a commit whose message says [library].

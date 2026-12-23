@@ -5,7 +5,7 @@ world goes darker and colder, so the eye lands on the failure at the size of a p
 no box behind them. Only colour, light, crop and sharpness change: nothing is ever added to, or removed from, the picture.
 
 usage: python3 thumb-pop.py REQUEST.json   (prints one JSON line last)
-  request: {"image", "out", "words", "font", "focus": {x, y, rx, ry}, "heat": the eyes' grid or null, "model": ONNX path or null, "side": null}
+  request: {"image", "out", "words", "font", "focus": {x, y, rx, ry}, "heat": the eyes' grid or null, "cutout": outline png or null, "model": ONNX path or null}
   answer:  {"ok", "words", "lines", "wordsBox", "subjectBox", "subjectPct", "coversPct", "capHeightPct", "contrast",
             "phonePx", "sourcePx", "upscaled", "colour", "luma"} (boxes in 1280x720 pixels)
 """
@@ -66,64 +66,42 @@ def enlarge(im, model):
         return im, False
 
 
-def frame(im, f, up):
-    """The 16:9 crop that holds the failure large. (frame, focus in the frame, the crop as shares of the picture)"""
-    w, h = im.size
-    cw, ch = (w, w * H / W) if w / h < W / H else (h * W / H, h)
-    share = (2 * f["rx"] * w) * (2 * f["ry"] * h) / (cw * ch)
-    zoom = float(np.clip(np.sqrt(0.55 / max(share, 0.05)), 1, 1.45))
-    if not up:
-        zoom = min(zoom, max(1.0, cw / 1290))  # never fewer real pixels than the frame has
-    cw, ch = cw / zoom, ch / zoom
-    x, y = float(np.clip(f["x"] * w - cw / 2, 0, w - cw)), float(np.clip(f["y"] * h - ch * 0.5, 0, h - ch))
-    got = {"x": (f["x"] * w - x) / cw, "y": (f["y"] * h - y) / ch, "rx": f["rx"] * w / cw, "ry": f["ry"] * h / ch}
-    return im.crop((round(x), round(y), round(x + cw), round(y + ch))).resize((W, H), Image.LANCZOS), got, (x / w, y / h, (x + cw) / w, (y + ch) / h)
-
-
-def failure(im, f, heat, crop):
-    """Where the failure is, to the pixel: what the eyes said (a coarse grid over the whole picture) times what stands
-    out from its surroundings (a broken edge, not flat sky or water). (map that sums to 1, the ellipse holding it)"""
-    small = im.resize((320, 180), Image.LANCZOS)
+def failure(im, f, heat, cut, box, full):
+    """Where the failure is on the whole picture: what the eyes said (a coarse grid) times what stands out from its
+    surroundings (a broken edge, not flat sky or water), and the outline of the one thing when it is clear.
+    (a 320-wide map that sums to 1, the outline on the same picture or None)"""
+    mw, mh = 320, max(1, round(320 * im.height / im.width))
+    small = im.resize((mw, mh), Image.LANCZOS)
     near, far = (np.asarray(small.filter(ImageFilter.GaussianBlur(r))).astype(np.float32) for r in (3, 26))
     stands = np.sqrt(((near - far) ** 2).sum(2))
     stands = np.clip(stands / max(1.0, float(np.percentile(stands, 97))), 0, 1)
-    yy, xx = np.mgrid[0:180, 0:320]
+    yy, xx = np.mgrid[0:mh, 0:mw]
     if heat:
-        x0, y0, x1, y1 = crop
-        grid = Image.fromarray((np.asarray(heat, np.float32) * 255).astype("uint8")).resize((640, 360), Image.BICUBIC)
-        hot = np.asarray(grid.crop((round(x0 * 640), round(y0 * 360), round(x1 * 640), round(y1 * 360))).resize((320, 180), Image.BICUBIC)).astype(np.float32) / 255
+        g = Image.fromarray((np.asarray(heat, np.float32) * 255).astype("uint8")).resize((640, 640), Image.BICUBIC)
+        g = g.crop([round(v * 640) for v in (box[0] / full[0], box[1] / full[1], box[2] / full[0], box[3] / full[1])]).resize((mw, mh), Image.BICUBIC)
+        hot = np.asarray(g).astype(np.float32) / 255
         hot = np.clip((hot - hot.min()) / max(1e-3, hot.max() - hot.min()), 0, 1)
     else:
-        hot = np.exp(-(((xx / 320 - f["x"]) / f["rx"]) ** 2 + ((yy / 180 - f["y"]) / f["ry"]) ** 2))
-    middle = np.exp(-(((xx / 320 - 0.5) / 0.55) ** 2 + ((yy / 180 - 0.5) / 0.6) ** 2))
+        hot = np.exp(-(((xx / mw - f["x"]) / f["rx"]) ** 2 + ((yy / mh - f["y"]) / f["ry"]) ** 2))
+    middle = np.exp(-(((xx / mw - 0.5) / 0.55) ** 2 + ((yy / mh - 0.5) / 0.6) ** 2))
     m = hot ** 2 * (0.12 + stands) * (0.4 + 0.6 * middle)
     m = m / max(1e-6, m.sum())
-    fx, fy = float((m.sum(0) * np.arange(320)).sum()) / 320, float((m.sum(1) * np.arange(180)).sum()) / 180
-    sx, sy = float(np.sqrt((m * (xx / 320 - fx) ** 2).sum())), float(np.sqrt((m * (yy / 180 - fy) ** 2).sum()))
-    return m, {"x": fx, "y": fy, "rx": float(np.clip(1.75 * sx, 0.3, 0.5)), "ry": float(np.clip(1.75 * sy, 0.34, 0.5))}
+    thing = None
+    if cut is not None:
+        c = np.asarray(cut.resize((mw, mh), Image.BILINEAR)).astype(np.float32) / 255
+        # The outline is trusted only where the eyes also see the failure (never the lorry beside the fallen bridge).
+        if c.mean() > 0.01 and float((c * hot).sum() / c.sum()) >= 0.45:
+            m = 0.45 * m + 0.55 * c * hot / max(1e-6, (c * hot).sum())
+            thing = cut
+    return m, thing
 
 
-def grade(im, f):
-    """Take the cast out, open the light, then warm the failure and cool the world."""
-    a = np.asarray(im).astype(np.float32) / 255
-    m = np.median(a.reshape(-1, 3), 0)
-    a = a * (1 + (m.mean() / np.maximum(m, 0.08) - 1) * 0.6)
-    lo, hi = np.percentile(a.mean(2), 0.6), np.percentile(a.max(2), 99.6)
-    a = np.clip((a - lo) / max(hi - lo, 0.05), 0, 1.15)
-    y = (a @ LUMA)[..., None]
-    gamma = float(np.clip(np.log(0.47) / np.log(np.clip(np.median(y), 0.05, 0.9)), 0.7, 1.6))
-    t = np.clip(y, 1e-4, 1) ** gamma
-    t = t * 0.7 + t * t * (3 - 2 * t) * 0.3
-    c = a - y
-    strong = np.abs(c).max(2, keepdims=True)
-    c = c * (1.3 + 0.7 * np.clip(1 - strong / 0.22, 0, 1)) * (0.35 + 0.65 * np.clip(t / np.maximum(y, 0.05), 0.5, 1.6))
-    yy, xx = np.mgrid[0:H, 0:W]
-    d = np.sqrt(((xx - f["x"] * W) / (max(0.3, min(f["rx"], 0.46)) * W)) ** 2 + ((yy - f["y"] * H) / (max(0.4, min(f["ry"], 0.6)) * H)) ** 2)
-    k = np.clip(1.5 - d, 0, 1)[..., None]
-    k = k * k * (3 - 2 * k)
-    warm, cold = np.array([0.045, 0.008, -0.05], np.float32), np.array([-0.05, 0, 0.06], np.float32)
-    o = (t * 1.06 + c * 1.12 + warm * t * 1.6) * k + (t * 0.74 + c * 0.8 + cold * (0.4 + t)) * (1 - k)
-    return Image.fromarray((np.clip(o, 0, 1) * 255).astype("uint8")).filter(ImageFilter.UnsharpMask(2, 35, 3))
+def spread(m):
+    h, w = m.shape
+    fx, fy = float((m.sum(0) * (np.arange(w) + 0.5)).sum() / w), float((m.sum(1) * (np.arange(h) + 0.5)).sum() / h)
+    sx = float(np.sqrt((m.sum(0) * ((np.arange(w) + 0.5) / w - fx) ** 2).sum()))
+    sy = float(np.sqrt((m.sum(1) * ((np.arange(h) + 0.5) / h - fy) ** 2).sum()))
+    return fx, fy, sx, sy
 
 
 def split(words):
@@ -134,38 +112,104 @@ def split(words):
     return min(([" ".join(w[:i]), " ".join(w[i:])] for i in range(1, len(w))), key=lambda p: max(map(len, p)))
 
 
-def place(im, core, words, path, side=None):
-    """The biggest words on the quietest side, away from the failure. (lines, size, x, y, box, covered share)"""
+def compose(im, m, words, path, own, model):
+    """Choose the crop and the words' place TOGETHER: the failure large on one side, the words big on the other.
+    (crop as shares of the picture, ellipse of the failure in the frame, spot for the words)"""
     lines = split(words)
     probe = ImageFont.truetype(path, 100)
     wide = max(probe.getlength(l) for l in lines) / 100
-    y = np.asarray(im.convert("L")).astype(np.float32)
-    detail = np.abs(np.diff(y, axis=1, prepend=y[:, :1])) + np.abs(np.diff(y, axis=0, prepend=y[:1]))
-    best = None
     least = int(np.ceil(MIN_CAP * H / CAP))
-    for share in (0.52, 0.62, 0.74, 0.86, 0.94):
-        size = int(min(share * W / wide, 235))
-        if size < least:
+    mh, mw = m.shape
+    total = np.pad(m, ((1, 0), (1, 0))).cumsum(0).cumsum(1)
+    small = np.asarray(im.convert("L").resize((mw, mh), Image.LANCZOS)).astype(np.float32)
+    busy = np.abs(np.diff(small, axis=1, prepend=small[:, :1])) + np.abs(np.diff(small, axis=0, prepend=small[:1]))
+    noise = np.pad(busy, ((1, 0), (1, 0))).cumsum(0).cumsum(1)
+
+    def inside(t, x0, y0, x1, y1):
+        x0, x1 = (int(np.clip(round(v), 0, mw)) for v in (x0, x1))
+        y0, y1 = (int(np.clip(round(v), 0, mh)) for v in (y0, y1))
+        return float(t[y1, x1] - t[y0, x1] - t[y1, x0] + t[y0, x0]), max(1, (x1 - x0) * (y1 - y0))
+    cw0, ch0 = (mw, mw * H / W) if mw / mh < W / H else (mh * W / H, mh)
+    limit = 1.9 if model else max(1.0, own * cw0 / mw / 1290)  # without the upscaler, never fewer real pixels than the frame has
+    best = None
+    for zoom in (1, 1.15, 1.3, 1.5, 1.7, 1.9):
+        if zoom > limit + 1e-6 or own * cw0 / mw / zoom < 300:
             continue
-        step = int(size * 0.90)
-        tall = int(step * (len(lines) - 1) + size * CAP)
-        ww = int(wide * size)
-        for v in ("bottom", "top"):
-            for s in ("left", "right"):
-                if side and side != f"{v}-{s}":
+        cw, ch = cw0 / zoom, ch0 / zoom
+        for ax in np.linspace(0, 1, 9 if mw - cw > 4 else 1):
+            for ay in np.linspace(0, 1, 7 if mh - ch > 4 else 1):
+                x, y = ax * (mw - cw), ay * (mh - ch)
+                keep, _ = inside(total, x, y, x + cw, y + ch)
+                if keep < 0.6:
                     continue
-                x0 = MARGIN if s == "left" else W - MARGIN - ww
-                # YouTube's time stamp covers the bottom right corner.
-                y0 = MARGIN if v == "top" else H - MARGIN - tall - (64 if s == "right" else 0)
-                if y0 < 20:
-                    continue
-                box = (x0, y0, x0 + ww, y0 + tall)
-                part = np.s_[y0:y0 + tall, x0:x0 + ww]
-                covers = float(core[y0 // 4:(y0 + tall) // 4, x0 // 4:(x0 + ww) // 4].sum())
-                cost = covers * 4.5 + float(detail[part].mean()) / 160 + float(y[part].mean()) / 600 - size / 420 + (0.06 if v == "top" else 0)
-                if best is None or cost < best[0]:
-                    best = (cost, lines, size, step, s, box, covers)
-    return best
+                fx, fy, sx, sy = spread(m[int(y):int(y + ch), int(x):int(x + cw)] / max(1e-6, keep))
+                size_of = min(1.0, 3.5 * sx) * min(1.0, 3.5 * sy)
+                small_by = max(0.0, 0.42 - 4 * float(np.clip(1.75 * sx, 0.24, 0.5)) * float(np.clip(1.75 * sy, 0.32, 0.5)))  # the style wants 40 % of the frame
+                for share in (0.5, 0.6, 0.72, 0.84, 0.94):
+                    size = int(min(share * W / wide, 235))
+                    if size < least:
+                        continue
+                    step = int(size * 0.90)
+                    tall, ww = int(step * (len(lines) - 1) + size * CAP), int(wide * size)
+                    for v in ("bottom", "top"):
+                        for s in ("left", "right"):
+                            x0 = MARGIN if s == "left" else W - MARGIN - ww
+                            y0 = MARGIN if v == "top" else H - MARGIN - tall - (64 if s == "right" else 0)  # the time stamp's corner
+                            if y0 < 20:
+                                continue
+                            k = cw / W
+                            r = (x + x0 * k, y + y0 * k, x + (x0 + ww) * k, y + (y0 + tall) * k)
+                            covers = inside(total, *r)[0] / keep
+                            n, a = inside(noise, *r)
+                            cost = small_by * 20 + covers * 5 + (1 - keep) * 2.2 - min(size_of, 0.5) * 1.6 + n / a / 90 - size / 420 + (0.05 if v == "top" else 0)
+                            if best is None or cost < best[0]:
+                                best = (cost, (x / mw, y / mh, (x + cw) / mw, (y + ch) / mh), (fx, fy, sx, sy), (cost, lines, size, step, s, (x0, y0, x0 + ww, y0 + tall), covers))
+    if best is None:
+        return None
+    _, crop, (fx, fy, sx, sy), spot = best
+    return crop, {"x": fx, "y": fy, "rx": float(np.clip(1.75 * sx, 0.24, 0.5)), "ry": float(np.clip(1.75 * sy, 0.32, 0.5))}, spot
+
+
+def grade(im, f, cut):
+    """Take the cast out, open the light, then light the failure and quiet the world: darker, colder, a little softer."""
+    a = np.asarray(im).astype(np.float32) / 255
+    m = np.median(a.reshape(-1, 3), 0)
+    a = a * (1 + (m.mean() / np.maximum(m, 0.08) - 1) * 0.6)
+    lo, hi = np.percentile(a.mean(2), 0.6), np.percentile(a.max(2), 99.6)
+    a = np.clip((a - lo) / max(hi - lo, 0.05), 0, 1.15)
+    yy, xx = np.mgrid[0:H, 0:W]
+    d = np.sqrt(((xx - f["x"] * W) / (max(0.27, min(f["rx"], 0.44)) * W)) ** 2 + ((yy - f["y"] * H) / (max(0.38, min(f["ry"], 0.56)) * H)) ** 2)
+    k = np.clip(1.5 - d, 0, 1)
+    k = k * k * (3 - 2 * k)
+    if cut is not None:
+        c = np.asarray(cut.filter(ImageFilter.GaussianBlur(3))).astype(np.float32) / 255
+        near = np.asarray(cut.filter(ImageFilter.GaussianBlur(46))).astype(np.float32) / 255
+        # A small thing in a great scene (the last wall of a dam in its own flood): the scene around it is the story too.
+        alone = float(np.clip((c.mean() - 0.03) / 0.12, 0, 1))
+        k = np.clip(np.maximum(c, k * (1 - alone * (1 - 0.75 * np.clip(near * 2.2, 0.25, 1)))), 0, 1)
+    k = k[..., None]
+    soft = np.asarray(Image.fromarray((np.clip(a, 0, 1) * 255).astype("uint8")).filter(ImageFilter.GaussianBlur(1.8))).astype(np.float32) / 255
+    a = a * k + soft * (1 - k)
+    y = (a @ LUMA)[..., None]
+    w = k / max(1e-6, float(k.sum()))
+    middle = float((y * w).sum())  # exposed for the failure, not for the sky
+    gamma = float(np.clip(np.log(0.58) / np.log(np.clip(middle, 0.05, 0.9)), 0.62, 1.7))
+    t = np.clip(y, 1e-4, 1) ** gamma
+    t = t * 0.62 + t * t * (3 - 2 * t) * 0.38
+    c = a - y
+    strong = np.abs(c).max(2, keepdims=True)
+    c = c * (1.35 + 0.7 * np.clip(1 - strong / 0.22, 0, 1)) * (0.35 + 0.65 * np.clip(t / np.maximum(y, 0.05), 0.5, 1.6))
+    warm, cold = np.array([0.05, 0.01, -0.055], np.float32), np.array([-0.055, 0, 0.065], np.float32)
+    o = (t * 1.1 + c * 1.18 + warm * t * 1.6) * k + (t * 0.6 + c * 0.68 + cold * (0.35 + t)) * (1 - k)
+    # The niche's top films sit near 39 % mean saturation; past the mid forties an old brown photograph looks burnt. The world gives way first.
+    for _ in range(4):
+        q = np.clip(o, 0, 1)
+        most = q.max(2)
+        if float(np.where(most > 0, (most - q.min(2)) / np.maximum(most, 1e-3), 0).mean()) <= 0.41:
+            break
+        grey = (o @ LUMA)[..., None]
+        o = grey + (o - grey) * (0.96 * k + 0.86 * (1 - k))
+    return Image.fromarray((np.clip(o, 0, 1) * 255).astype("uint8")).filter(ImageFilter.UnsharpMask(2, 45, 3))
 
 
 def draw(im, spot, path):
@@ -185,8 +229,10 @@ def letter(im, spot, path, dark):
     base = y0 + int(size * CAP)
     at = [(x0 if side == "left" else x1 - font.getlength(l), base + i * step, l) for i, l in enumerate(lines)]
     yy, xx = np.mgrid[0:H, 0:W]
-    out = np.maximum(np.maximum(x0 - xx, xx - x1), np.maximum(y0 - yy, yy - y1))
-    veil = np.clip(1 - np.maximum(out, 0) / 170, 0, 1)[..., None] ** 1.6 * dark
+    # Round and smooth at both ends: a straight falloff showed as a grey box on white water (Teton film, 22 Dec).
+    away = np.hypot(np.maximum(np.maximum(x0 - xx, xx - x1), 0), np.maximum(np.maximum(y0 - yy, yy - y1), 0))
+    veil = np.clip(1 - away / 300, 0, 1)[..., None]
+    veil = veil * veil * (3 - 2 * veil) * dark
     a = np.asarray(im).astype(np.float32)
     im = Image.fromarray((a * (1 - veil) + np.array(INK, np.float32) * veil).astype("uint8")).convert("RGBA")
     shade = Image.new("RGBA", im.size, (0, 0, 0, 0))
@@ -215,15 +261,23 @@ def main():
     w, h = im.size
     f = {"x": float(np.clip((f["x"] * full[0] - bx0) / w, 0.1, 0.9)), "y": float(np.clip((f["y"] * full[1] - by0) / h, 0.1, 0.9)), "rx": min(0.5, f["rx"] * full[0] / w), "ry": min(0.5, f["ry"] * full[1] / h)}
     own = w
-    im, up = enlarge(im, r.get("model"))
-    pic, g, (cx0, cy0, cx1, cy1) = frame(im, f, up)
-    seen = ((bx0 + cx0 * w) / full[0], (by0 + cy0 * h) / full[1], (bx0 + cx1 * w) / full[0], (by0 + cy1 * h) / full[1])
-    core, g = failure(pic, g, r.get("heat"), seen)
-    pic = grade(pic, g)
-    spot = place(pic, core, str(r["words"]).upper(), r["font"], r.get("side"))
-    if not spot:
-        print(json.dumps({"ok": False, "why": "the words do not fit at their smallest size"}))
+    cut = None
+    if r.get("cutout") and os.path.exists(r["cutout"]):
+        whole = Image.open(r["cutout"]).convert("L").resize(full if full[0] <= 2000 else (2000, round(2000 * full[1] / full[0])), Image.BILINEAR)
+        q = whole.width / full[0]
+        cut = whole.crop((round(bx0 * q), round(by0 * q), round(bx1 * q), round(by1 * q)))
+    m, thing = failure(im, f, r.get("heat"), cut, (bx0, by0, bx1, by1), full)
+    model = r.get("model") if r.get("model") and os.path.exists(r["model"]) else None
+    got = compose(im, m, str(r["words"]).upper(), r["font"], own, model)
+    if not got:
+        print(json.dumps({"ok": False, "why": "no crop of this picture holds the failure and the words"}))
         return
+    (cx0, cy0, cx1, cy1), g, spot = got
+    pic, up = enlarge(im.crop((round(cx0 * w), round(cy0 * h), round(cx1 * w), round(cy1 * h))), model)
+    pic = pic.resize((W, H), Image.LANCZOS)
+    if thing is not None:
+        thing = thing.crop((round(cx0 * thing.width), round(cy0 * thing.height), round(cx1 * thing.width), round(cy1 * thing.height))).resize((W, H), Image.BILINEAR)
+    pic = grade(pic, g, thing)
     out, behind = draw(pic, spot, r["font"])
     out.save(r["out"], quality=93, subsampling=0)
     size, box = spot[2], spot[5]
@@ -237,7 +291,7 @@ def main():
         "ok": True, "words": " ".join(spot[1]), "lines": spot[1], "size": size, "side": spot[4], "wordsBox": list(box), "subjectBox": sub,
         "subjectPct": round(100 * (sub[2] - sub[0]) * (sub[3] - sub[1]) / (W * H), 1), "coversPct": round(100 * spot[6], 1),
         "capHeightPct": round(100 * size * CAP / H, 1), "contrast": round((ink + 0.05) / (ground + 0.05), 1),
-        "phonePx": round(size * CAP * 94 / H, 1), "sourcePx": round(own * (cx1 - cx0)), "upscaled": up,
+        "phonePx": round(size * CAP * 94 / H, 1), "sourcePx": round(own * (cx1 - cx0)), "upscaled": up, "outlined": thing is not None, "zoom": round(1 / max(cx1 - cx0, cy1 - cy0), 2),
         "colour": round(float(np.hypot(rg.std(), yb.std()) + 0.3 * np.hypot(rg.mean(), yb.mean())), 1), "luma": round(float(y.mean()), 1), "spread": round(float(y.std()), 1),
     }))
 

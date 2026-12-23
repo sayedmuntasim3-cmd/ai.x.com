@@ -30,8 +30,17 @@ export function thumbRank(m) {
   const up = (/** @type {number} */ x, /** @type {number} */ top) => Math.min(Math.max(0, Number(x) || 0), top) / top;
   const kind = pictureKind({ title: m.title });
   if (kind !== "photo") return -1;
-  return Math.round((Number(m.score) + 8 * Math.max(0, Number(m.match) - 0.28) + 0.8 * up(m.width, 1600) + 0.4 * up(m.colour, 45) + 0.3 * up(m.contrast, 60) - (Number(m.colour) < 9 ? 0.8 : 0) - (m.kind === "video" && Number(m.width) < 1000 ? 0.6 : 0)) * 1000) / 1000;
+  // One clear thing the eye lands on at once (the red car under the fallen bridge): what the niche's best have in common.
+  const one = Number(m.cutout?.sure) >= 0.5 && m.cutout.share >= 0.015 && m.cutout.share <= 0.4;
+  return Math.round((Number(m.score) + 8 * Math.max(0, Number(m.match) - 0.28) + 0.8 * up(m.width, 1600) + 0.4 * up(m.colour, 45) + 0.3 * up(m.contrast, 60) + (one ? 0.5 : 0) - 3 * Math.max(0, Number(m.people) || 0) - (Number(m.colour) < 9 ? 0.8 : 0) - (m.kind === "video" && Number(m.width) < 1000 ? 0.6 : 0)) * 1000) / 1000;
 }
+
+/** Claims that blame someone. Beside a real, unnamed person they would point at that person (a rescue diver under "THEY KNEW"). */
+const BLAMES = new Set(["knew", "warned", "anyway", "nobody", "never"]);
+/** The picture's own title says real people are in it, even when they are small. */
+const PEOPLE = /\b(?:rescuers?|divers?|workers?|crews?|firefighters?|sailors?|soldiers?|survivors?|victims?|engineers?|police|officers?)\b/i;
+/** May this claim stand on this picture? Pure. @param {{ device: string }} w @param {{ people?: number, title?: string }} m */
+export const fairWords = (w, m) => !(BLAMES.has(w.device) && (Number(m.people) >= 0.06 || PEOPLE.test(String(m.title ?? ""))));
 
 /**
  * The words the three thumbnails may wear, strongest first: the film's claims, then its own short lines. Pure.
@@ -57,7 +66,7 @@ export async function popThumbnails(o) {
   const ranked = (moments.moments ?? []).map((/** @type {any} */ m) => ({ ...m, path: join(o.run ?? "", m.file), thumb: thumbRank(m) })).filter((/** @type {any} */ m) => m.thumb > 0 && existsSync(m.path)).sort((/** @type {any} */ a, /** @type {any} */ b) => b.thumb - a.thumb);
   const words = popWords(o);
   if (!ranked.length || !words.length) { log(`pop thumbnails: ${ranked.length} moment(s), ${words.length} line(s) of words; none drawn`); return []; }
-  const model = o.model !== undefined ? o.model : ranked.slice(0, 5).some((/** @type {any} */ m) => m.width < 1400) ? await sharpenModel({ python: o.python, log }).catch(() => null) : null;
+  const model = o.model !== undefined ? o.model : await sharpenModel({ python: o.python, log }).catch(() => null);
   /** @type {any[]} */
   const made = [];
   const taken = new Set();
@@ -65,9 +74,9 @@ export async function popThumbnails(o) {
     if (made.length >= (o.count ?? 3)) break;
     const id = `TH-${String.fromCharCode(65 + made.length)}`;
     const file = join(o.out, `film.${id}.jpg`);
-    for (const w of words.filter((x) => !taken.has(x.words)).slice(0, 3)) {
+    for (const w of words.filter((x) => !taken.has(x.words) && fairWords(x, m)).slice(0, 3)) {
       const req = join(o.out, `.pop-${id}.json`);
-      writeFileSync(req, JSON.stringify({ image: m.path, out: file, words: w.words, focus: m.focus, heat: m.heat, font: FONT, model }));
+      writeFileSync(req, JSON.stringify({ image: m.path, out: file, words: w.words, focus: m.focus, heat: m.heat, cutout: m.cutout && m.cutout.sure >= 0.4 && m.cutout.share <= 0.6 ? join(o.run ?? "", m.cutout.file) : null, font: FONT, model }));
       /** @type {any} */
       let r;
       try { r = JSON.parse(String((await exec(o.python ?? "python3", [DRAW, req], { timeout: 150e3 })).stdout).trim().split("\n").pop() ?? "{}"); } catch (e) { r = { ok: false, why: String(/** @type {any} */ (e)?.stderr || /** @type {any} */ (e)?.message).trim().split("\n").pop()?.slice(0, 160) }; }

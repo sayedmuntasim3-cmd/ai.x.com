@@ -615,3 +615,35 @@ test("second choices respect future visual twins and the whole-film news cap", a
   const plan = chosen.map((_, i) => ({ s: { start: i * 10 }, ranked: [twin, { c: { id: "extra", source: "news-photo" }, total: 3 }, clean] }));
   assert.equal(secondChoice(plan, chosen)[0], clean);
 });
+
+test("Teton and Tacoma use the spoken action and their own archive record, never a search label", async () => {
+  const { incidentAt, incidentRecord } = await import("./rerank.mjs");
+  const archive = title => ({ title, source: "wikimedia", sourcePageUrl: "https://commons.wikimedia.org/wiki/File:archive.jpg" });
+  const failure = incidentAt("the crest of the dam sagged and collapsed into the hole");
+  assert.equal(incidentRecord(failure, archive("Teton Dam Break"), "Teton Dam"), true);
+  assert.equal(incidentRecord(failure, archive("Tacoma Narrows Bridge collapse"), "Tacoma Narrows Bridge"), true);
+  assert.equal(incidentRecord(failure, archive("Tacoma Narrows Bridge collapse"), "Teton Dam"), false);
+  assert.equal(incidentRecord(failure, archive("Teton Dam Embankment Leak"), "Teton Dam"), false);
+  assert.equal(incidentRecord(incidentAt("a wet spot appeared"), archive("Teton Dam Embankment Leak"), "Teton Dam"), true);
+  assert.equal(incidentRecord(incidentAt("a whirlpool formed"), archive("Teton Dam vortex"), "Teton Dam"), true);
+  assert.equal(incidentRecord(incidentAt("the flood swept through"), archive("Teton Dam Flood"), "Teton Dam"), true);
+  for (const override of [{ source: "pixabay" }, { ai: true }, { illustration: true }, { title: "a valley", query: "Teton Dam Break" }]) {
+    assert.equal(incidentRecord(failure, { ...archive("Teton Dam Break"), ...override }, "Teton Dam"), false);
+  }
+  for (const hypothetical of ["the bridge did not collapse", "watch for leaks", "risk of flooding", "before the breach"]) {
+    assert.equal(incidentAt(hypothetical), "");
+  }
+});
+
+test("the break survives a competing early copy and remains protected through the repeat pass", async () => {
+  const { secondChoice } = await import("./rerank.mjs");
+  const photo = { c: { id: "archive", title: "Teton Dam Break" }, phash: "ffffffffffffffff", total: 4, score: { relevance: .31, incident: "breach" } };
+  const early = { c: { id: "bank" }, phash: "fffffffffffffff0", total: 10, score: { relevance: .33 } };
+  const other = { c: { id: "general" }, total: 9, score: { relevance: .35 } };
+  const plan = [{ start: 74, ranked: [early] }, { start: 681, ranked: [other, photo] }].map(p => ({ ...p, s: { start: p.start } }));
+  const picks = secondChoice(plan, chooseSequence(plan), { floorSeconds: 600 });
+  assert.deepEqual(picks.map(x => x?.c.id), [undefined, "archive"]);
+  assert.equal(picks[1].score.relevance, .31);
+  plan[1].ranked = [other]; // After a veto the reservation must disappear.
+  assert.deepEqual(chooseSequence(plan).map(x => x?.c.id), ["bank", "general"]);
+});

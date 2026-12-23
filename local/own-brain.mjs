@@ -1,0 +1,209 @@
+/**
+ * Our own planning brain (docs/CAPACITY.md, milestone 3): a small open model (Qwen3-VL-4B, Apache-2.0) on the runner's CPU,
+ * started by scripts/own-models.sh, which exports ZUPONA_OWN_BRAIN_URL. It answers when no outside free brain does, so the
+ * director, the scene pictures, the searches and the edit are never left silent by a used-up day.
+ *
+ * It is the same brain to every stage (`call({ stage, system, messages })`) but it does not read their long instructions: a
+ * model this size loses a 4,600-token brief and writes for ten minutes. For each stage it asks one short question a scene
+ * (about 3 s each) and code writes the answer in the stage's own format, which the stage then checks as always.
+ * What it is not good enough for (the plan audit V6, the viewer panel V7, choosing by titles) it refuses, and those stages
+ * finish in code as they do today.
+ */
+import { appendFile } from "node:fs/promises";
+
+export const OWN_BRAIN = "Qwen3-VL-4B-Instruct-Q4_K_M";
+/** The most one film may spend on it, all stages together. */
+export const OWN_BRAIN_MINUTES = 40;
+
+/** @param {Record<string, string | undefined>} [env] */
+export const ownBrainUrl = (env = process.env) => String(env.ZUPONA_OWN_BRAIN_URL ?? "").trim().replace(/\/+$/, "");
+
+const flat = (/** @type {any} */ c) => (typeof c === "string" ? c : (c ?? []).map((/** @type {any} */ x) => x?.text ?? "").join("\n"));
+
+const PICTURE = [
+  "You are the picture editor of a documentary. For the narration line you get, name the one picture that shows exactly that line.",
+  "Write it as a noun phrase of 6 to 14 words that starts with the kind of picture: archival photo, newspaper front page, report page, engineering drawing, map, aerial photo, or animated diagram (for how something works or fails).",
+  "Use the line's own nouns. Never add a name, number, date or fact the line does not say. No sentence, no quotes, nothing else.",
+].join(" ");
+const SEARCH = [
+  "You write searches for a free stock video library. For the narration line you get, write three searches that would find footage showing exactly those words.",
+  "Each is 2 to 4 plain words a camera can film: objects, places, actions. An abstract line becomes a concrete image of its meaning. Never a person's name.",
+  "Answer on one line: search one ; search two ; search three",
+].join(" ");
+const EDIT = [
+  "You are the edit director of a documentary. You get numbered scenes with the words spoken. Most scenes stay plain cuts.",
+  "Choose the 2 or 3 scenes that most need a transition or a camera punch-in. For each write one line: number | transition | the one spoken word the picture punches in on | reason in 5 words.",
+  "The transition is one of: cut, whip (energy, a jump forward), slide (a calm move), zoom (into a detail or place), flash (a reveal or a jump in time). Never choose two scenes in a row. Only those lines.",
+].join(" ");
+const TRANSITIONS = new Set(["cut", "whip", "slide", "zoom", "flash"]);
+
+/** The voice spells its numbers out, so a digit in the answer was made up by the model or restates one; a search is safer without. @param {string} text @param {string} line */
+export function plainPicture(text, line) {
+  let t = String(text ?? "").split("\n")[0].replace(/["“”`*|;]/g, "").replace(/\s+/g, " ").trim();
+  t = t.replace(/,?\s*\b(?:in|at|on|dated|from|by|since)\s+(?:(?:early|late|mid|january|february|march|april|may|june|july|august|september|october|november|december)\s+)*\d[\d:,./-]*(?:st|nd|rd|th)?(?:\s*(?:am|pm|a\.m\.|p\.m\.))?(?:,?\s*\d{4})?/gi, "");
+  const said = new Set(String(line).match(/\d[\d,.]*/g) ?? []);
+  t = t.replace(/\s*\b\d[\d,.:]*\b/g, (d) => (said.has(d.trim()) ? d : ""));
+  return t.replace(/\s+([,.])/g, "$1").replace(/[\s,.:]+$/, "").slice(0, 160);
+}
+
+/** @param {string} t h:mm:ss.s */
+const seconds = (t) => t.split(":").reduce((n, x) => n * 60 + Number(x), 0);
+const clock = (/** @type {number} */ t) => `${Math.floor(t / 3600)}:${String(Math.floor(t / 60) % 60).padStart(2, "0")}:${(t % 60).toFixed(1).padStart(4, "0")}`;
+
+/**
+ * @param {{ url: string, fetch?: typeof fetch, minutes?: number, now?: () => number, log?: (line: string) => void, timingFile?: string }} o
+ * @returns {{ model: string, call: (req: any) => Promise<{ text: string, stopReason: string, model: string, usage: any }>, stats: { asked: number, reused: number, seconds: number, stages: Record<string, number> } }}
+ */
+export function ownBrain(o) {
+  const base = o.url.replace(/\/+$/, ""), fetcher = o.fetch ?? fetch, now = o.now ?? Date.now;
+  const limit = (o.minutes ?? OWN_BRAIN_MINUTES) * 60;
+  const stats = { asked: 0, reused: 0, seconds: 0, stages: /** @type {Record<string, number>} */ ({}) };
+  // The minutes are the time the model was busy: calls sent together wait for each other, and adding their waits up counted
+  // the same minute four times (run 51145296277 stopped its searches after 10 real minutes as if they were 40).
+  let open = 0, since = 0;
+  const busy = () => stats.seconds + (open ? (now() - since) / 1000 : 0);
+  /** @type {Map<string, string>} the director and the scene pictures ask about the same lines: asked once */
+  const kept = new Map();
+  /** @param {string} system @param {string} user @param {number} max */
+  const ask = async (system, user, max) => {
+    const k = `${system}\n${user}`, hit = kept.get(k);
+    if (hit !== undefined) { stats.reused += 1; return hit; }
+    if (busy() > limit) throw Object.assign(new Error(`our own brain used its ${Math.round(limit / 60)} minutes for this film`), { status: 429 });
+    if (open++ === 0) since = now();
+    const res = await fetcher(`${base}/chat/completions`, {
+      method: "POST", headers: { "content-type": "application/json" }, signal: AbortSignal.timeout(180_000),
+      body: JSON.stringify({ messages: [{ role: "system", content: system }, { role: "user", content: user }], max_tokens: max, temperature: 0, cache_prompt: true }),
+    }).finally(() => { if (--open === 0) stats.seconds += (now() - since) / 1000; });
+    if (!res.ok) throw Object.assign(new Error(`our own brain ${res.status} ${(await res.text().catch(() => "")).slice(0, 120)}`), { status: 501 });
+    const text = String((/** @type {any} */ (await res.json()))?.choices?.[0]?.message?.content ?? "").trim();
+    stats.asked += 1;
+    kept.set(k, text);
+    return text;
+  };
+  const about = (/** @type {string} */ brief) => (/The film is about: ([^\n]+?)\.?(?:\s|$)/.exec(brief)?.[1] ?? /^Film: ([^\n]+?)\. World/m.exec(brief)?.[1] ?? "").slice(0, 90);
+  const picture = async (/** @type {string} */ brief, /** @type {string} */ line) => plainPicture(await ask(`${PICTURE}${about(brief) ? ` The film is about ${about(brief)}.` : ""}`, line, 36), line);
+
+  /** @type {Record<string, (user: string) => Promise<string>>} */
+  const stages = {
+    // The director's beats: one beat a scene, or two short ones; every field left out is filled from the voice's words by the stage.
+    async director(user) {
+      const [brief] = user.split(/\n\s*\n/);
+      const rows = [...user.matchAll(/^(SC\d{4,5}) \| ([\d.]+)-([\d.]+) \| (.*)$/gm)].map((m) => ({ sc: m[1], end: Number(m[3]), start: Number(m[2]), line: m[4] }));
+      const out = [];
+      for (let i = 0; i < rows.length; i += 1) {
+        const a = rows[i], b = rows[i + 1], two = b && b.end - a.start < 9;
+        const line = two ? `${a.line} ${b.line}` : a.line;
+        if (two) i += 1;
+        if (line.trim().split(/\s+/).length < 4) continue;
+        out.push(`BEAT | ${a.sc}-${two ? b.sc : a.sc} | VISUAL: ${await picture(brief, line)}`);
+      }
+      return out.join("\n");
+    },
+    // The scene lines with their TODO fields filled.
+    async scenes(user) {
+      const [brief] = user.split(/\n\s*\n/);
+      const out = [];
+      for (const row of user.split("\n").filter((l) => /SC\d{4,5}/.test(l) && /TODO/.test(l))) {
+        const line = /NARR:\s*([^|]*)/.exec(row)?.[1]?.replace(/^["“\s]+|["”\s]+$/g, "") ?? "";
+        if (line.split(/\s+/).length < 4) continue;
+        const what = await picture(brief, line);
+        if (!what) continue;
+        const kind = /animated|diagram|drawing|map/i.test(what) ? "R3" : "R2";
+        const query = what.replace(/^(?:an?\s+)?(?:archival|aerial|newspaper|report|engineering|animated)?\s*(?:photo(?:graph)?|front page|page|drawing|diagram|map)\s*(?:of|showing|shows|:)?\s*/i, "").split(/\s+/).slice(0, 6).join(" ");
+        out.push(row.replace(/ANCHOR: TODO/, `ANCHOR: ${what}`).replace(/SHOTS: TODO/, `SHOTS: (1) ${kind} ${what}`).replace(/SRC: TODO/, `SRC: (1) Q1 "${query}"`).replace(/LOOK: TODO/, "LOOK: natural colour, slow push"));
+      }
+      return out.join("\n");
+    },
+    async searches(user) {
+      const [brief] = user.split(/\n\s*\n/);
+      const out = [];
+      for (const m of user.matchAll(/^(SC\d{4,5}-\d+) \| heard: "(.*?)"(?: \| sentence: "(.*)")?$/gm)) {
+        const line = m[2].split(/\s+/).length < 5 && m[3] ? m[3] : m[2];
+        const qs = (await ask(`${SEARCH}${about(brief) ? ` The film is about ${about(brief)}.` : ""}`, line, 36)).split("\n")[0].split(/\s*;\s*/).map((q) => plainPicture(q, line).toLowerCase()).filter((q) => q && q.split(/\s+/).length <= 5).slice(0, 3);
+        if (qs.length) out.push(`${m[1]} | ${qs.join(" ; ")}`);
+      }
+      return out.join("\n");
+    },
+    // Transitions and punch-ins, a dozen scenes at a time; the moment of a punch-in is the word's place in the scene.
+    async edit(user) {
+      const rows = [...user.matchAll(/^(SC\d{4,5}) ([\d:.]+)-([\d:.]+) \([\d.]+ s\) \| NARR: ([^|]*)/gm)].map((m) => ({ sc: m[1], start: seconds(m[2]), end: seconds(m[3]), line: m[4].trim() })).filter((r) => !/^\(wordless\)/.test(r.line));
+      const scenes = [];
+      for (let i = 0; i < rows.length; i += 12) {
+        const part = rows.slice(i, i + 12);
+        const text = await ask(EDIT, part.map((r, k) => `${k + 1}. ${r.line.slice(0, 220)}`).join("\n"), 90);
+        let last = -2;
+        for (const l of text.split("\n")) {
+          const m = /^\s*(\d+)[.)]?\s*\|\s*([a-z]+)\s*(?:\|\s*([^|]*))?(?:\|\s*(.*))?$/i.exec(l);
+          const k = m ? Number(m[1]) - 1 : -1, r = part[k];
+          if (!m || !r || k - last < 2 || !TRANSITIONS.has(m[2].toLowerCase())) continue;
+          last = k;
+          const words = r.line.split(/\s+/), clean = (/** @type {string} */ w) => w.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+          const key = clean(String(m[3] ?? "").trim().split(/\s+/).at(-1) ?? "");
+          const at = key ? words.findIndex((w) => clean(w) === key) : -1;
+          const t = r.start + ((at + 0.5) / words.length) * (r.end - r.start);
+          scenes.push({ scene: r.sc, transition: m[2].toLowerCase(), punchIns: at >= 0 && t > r.start + 0.5 && t < r.end - 0.5 ? [clock(t)] : [], shakes: [], hits: [], why: String(m[4] ?? "").trim().slice(0, 80) });
+        }
+      }
+      return "```json\n" + JSON.stringify({ scenes }) + "\n```";
+    },
+  };
+
+  return {
+    model: OWN_BRAIN,
+    stats,
+    async call(req) {
+      const system = flat(req?.system), user = flat(req?.messages?.at(-1)?.content);
+      const kind = req?.stage === "V3" ? "director" : req?.stage === "V5" ? "edit"
+        : req?.stage === "V4" && /Replace only the TODO fields/.test(system) ? "scenes"
+          : req?.stage === "V4" && /search one ; search two/.test(system) ? "searches" : "";
+      if (!kind) throw Object.assign(new Error(`our own brain does not do this stage (${req?.stage ?? "?"})`), { status: 501, notMine: true });
+      const t = now(), before = stats.asked;
+      const text = await stages[kind](user);
+      if (!text) throw Object.assign(new Error("our own brain found nothing to answer"), { status: 501 });
+      stats.stages[kind] = (stats.stages[kind] ?? 0) + 1;
+      o.log?.(`Own brain: ${kind}, ${stats.asked - before} questions in ${Math.round((now() - t) / 1000)} s.`);
+      if (o.timingFile) await appendFile(o.timingFile, JSON.stringify({ kind, asked: stats.asked - before, seconds: (now() - t) / 1000 }) + "\n").catch(() => {});
+      return { text, stopReason: "end_turn", model: OWN_BRAIN, usage: {} };
+    },
+  };
+}
+
+/**
+ * The outside free brain with our own behind it: an answer the outside brain cannot give (a used-up day, a busy minute that
+ * did not end, no key at all) comes from our own. When ours does not do that stage, the first error stands as before.
+ * @param {any} outside a Model, or null @param {ReturnType<typeof ownBrain> | null} own
+ * @returns {any}
+ */
+export function withOwnBrain(outside, own) {
+  if (!own) return outside;
+  const wrapped = outside ? Object.create(outside) : { model: own.model };
+  /** The stages our own brain answered, for the film's report. @type {{ stage: string, reason: string }[]} */
+  wrapped.ownStages = [];
+  wrapped.ownStats = own.stats;
+  if (!outside) wrapped.codeStages = [];
+  let spent = false;
+  wrapped.call = async (/** @type {any} */ req) => {
+    /** @type {any} */ let first = null;
+    if (outside && !spent) {
+      try { return await outside.call(req); } catch (e) { first = e; if (first?.daily && !outside.codeStages) spent = true; }
+    }
+    try {
+      const reply = await own.call(req);
+      if (first && wrapped.codeStages?.at(-1)?.stage === String(req?.stage ?? "")) wrapped.codeStages.pop(); // answered after all
+      wrapped.ownStages.push({ stage: String(req?.stage ?? ""), reason: first ? String(first.message ?? first).slice(0, 160) : outside ? "the outside brains' day is used up" : "no outside brain" });
+      return reply;
+    } catch (e) {
+      if (first) throw first;
+      if (outside) throw Object.assign(new Error(`The free brains' day is used up; this stage finishes in code.`), { status: 429 });
+      wrapped.codeStages.push({ stage: String(req?.stage ?? ""), reason: String(/** @type {any} */ (e)?.message ?? e).slice(0, 160) });
+      throw e;
+    }
+  };
+  return wrapped;
+}
+
+/** @param {Record<string, string | undefined>} env @param {{ log?: (line: string) => void }} [o] */
+export function ownBrainFromEnv(env = process.env, o = {}) {
+  const url = ownBrainUrl(env);
+  return url ? ownBrain({ url, minutes: Number(env.ZUPONA_OWN_BRAIN_MINUTES) || OWN_BRAIN_MINUTES, ...o }) : null;
+}

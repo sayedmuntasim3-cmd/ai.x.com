@@ -6,6 +6,8 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
 Run 51203522196 chose 67 of 319 shots before fallback. Score the shared pool on each receiving line, enforce the existing 0.25 floor before selection, protect scarce matches and keep refusal, identity and news limits through fallback. The ranker suite covers these cases. Replay of the metadata guard on run 51131939625 flagged 44 entries (129.7 s), including SC0089-3, and left five cave or metro entries for the line checks. Full film, card count, contact sheet and preview still pending.
 
+Follow-up on the batch 5 plan (51203522196, pre-render): 41 of 380 clip entries had numeric relevance. The loop guard flags 30 entries (92.8 s). Reserve measured archive records for the matching action and respect the final critic veto. Teton and Tacoma synthetic tests cover provenance and allocation. No full-film improvement claimed.
+
 ## 23 Dec 2026, Story brain M5: measured on the real 23-minute Teton film
 
 Before: run 51111500013 (main 29a21df0, no story brain). After: run 51131939625 (Batch 4 at 819fb1b6, with story brain M1-M4).
@@ -36,6 +38,16 @@ average is not ours alone. No separate film was run: it would have repeated this
 - Reading the list by hand found two mistakes of the fact desk, fixed here: "more than 3,000 feet" was confirmed by a 4,000-ft
   channel (now the dam's own 0.6 miles), and "six of the victims died by drowning" was not read as six.
 - Still open: hook 6 (the cold open's proof reads 0), pictures and animation, all with their own sessions; a robot voice's "loess" is heard as "Lois".
+
+## 2026-12-23: thumbnails, the subject stands out (follow-up of PR #568)
+
+- Outline of the one clear thing per moment (`render/moments/cutout.py`, IS-Net, free, CPU); crop and words chosen together.
+- Pictures with one clear thing rank higher; pictures full of people rank lower; blaming claims never sit on people.
+- Looked at on Teton Dam and I-35W run data. Not yet seen in a whole film run.
+- **The cold open of #568 never ran in a real film** (run 51131939625: "cold open: not used"; hook 8.3 -> 6): `renderFilm` did not hand
+  `moments` to `guardTimeline`. Our local check had called the cold open directly. Fixed, with a test through `renderFilm` that fails without it.
+  That film opened on the archive film's dedication page. Its missing title card by 40 s was already fixed in `hook-pace.mjs` on main.
+- The thumbnails of that film were the real breach; its third one showed a grey box behind the words, now a smooth shade.
 
 ## 2026-12-22 · BOSS 12 · claude/motion-no-freeze (job: retention and motion)
 - Measured on four real 23-minute Teton films (runs 50648004699, 50845485678, 50848271300, 50856029460): motion 6, 5.5, 6, 6, capped by frozen cards.
