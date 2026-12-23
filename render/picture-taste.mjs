@@ -213,7 +213,7 @@ export function contentBox(gray, w, h, o = {}) {
  * How a picture of this shape fills the frame, with no black and no border:
  *   cover      its shape is near the frame's: scale up and crop (a camera's crop), toward the subject
  *   pan-across a very wide panorama: full height, a slow pan across its width
- *   pan-down   a tall portrait: full width, a slow pan down its height
+ *   pan-down   a tall portrait: full width, a slow pan down part of its height
  *   blur-fill  the content is too small to fill the frame sharply: the last resort, over a blurred copy of itself
  * @param {{ width: number, height: number }} content the content box in pixels @param {number} frameAspect @param {{ minWidth?: number }} [o]
  * @returns {{ mode: "cover" | "pan-across" | "pan-down" | "blur-fill", ratio: number }}
@@ -581,7 +581,10 @@ export async function prepareStill(o) {
   }
   if (plan.mode === "pan-down") {
     await ensurePlate(base, (tmp) => runQuiet(ffmpeg, ["-v", "error", "-y", "-i", o.src, "-frames:v", "1", "-vf", `${crop}scale=${W}:'min(16000,trunc(ih*${W}/iw/2)*2)':flags=lanczos,setsar=1`, tmp]));
-    return { mode: "pan-down", plate: base, filter: `crop=${W}:${H}:x=0:y='(ih-${H})*${smooth}'`, content, trimmed: box.trimmed };
+    // A short way, never the whole height: a full-height pan ran a portrait of a dam down into its rubble foreground and ended
+    // there (Old River, run 51360071052, 0:25). It starts at the top, or ends at the bottom when the detail sits low.
+    const travel = `min(ih-${H}\\,${Math.round(H * 0.35)})`;
+    return { mode: "pan-down", plate: base, filter: `crop=${W}:${H}:x=0:y='${subject.y > 0.65 ? `(ih-${H}-${travel})+` : ""}${travel}*${smooth}'`, content, trimmed: box.trimmed };
   }
   // Last resort: the content is too small to fill the frame sharply; it sits over a blurred copy of itself.
   const W2 = W * 2, H2 = H * 2;

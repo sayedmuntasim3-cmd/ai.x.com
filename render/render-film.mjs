@@ -86,7 +86,7 @@ import { designFill, capMechanisms, drawingSubject } from "./design-fill.mjs";
 import { landNumbers } from "../engine/src/sync-snap.mjs";
 import { holdingCurve, holdingVerdict, renderedAttention, timelineHoldEvents } from "../engine/src/retention-proxy.mjs";
 import { wholeCardText, shortenCards, backdropCards } from "../engine/src/card-text.mjs";
-import { capCardWords, breakCardRuns, holdPlainCards } from "./card-laws.mjs";
+import { capCardWords, breakCardRuns, holdPlainCards, unphrasedToPictures } from "./card-laws.mjs";
 import { splitLongShots, beatSplit, holdPictureOverCards, heldFootage, isVideoUrl, SPLIT_OVER } from "../engine/src/split-shots.mjs";
 import { savePlanDownloads, usePlanDownloads } from "./plan-clips.mjs";
 import { STROBE_STEP, archiveFilmFix, bestWindow, biggestStep, clipDuration, emptyShare, insideClip, pastTitles, probeClipWindow, safeClipWindow } from "./clip-probe.mjs";
@@ -1004,7 +1004,9 @@ export async function guardTimeline(t, o) {
   await applyHookFloor(t, o, log);
   await applyColdOpen(t, o, log);
   // A card of words sits on a blurred picture (the one beside it, else an unused bank picture), never on plain black.
-  { const bk = backdropCards(t.video, { pool: [...(o.bank ?? []).filter((/** @type {any} */ e) => e?.url && e.origin !== "owner-library"), ...(o.bankAi ?? [])] }); log(`Card backdrops: ${bk.backed.length} of ${bk.plain} words-cards now sit on a blurred picture (${bk.bare} still on black).`); /** @type {any} */ (sum).cardBackdrops = { backed: bk.backed.length, plain: bk.plain, bare: bk.bare }; }
+  { const pool = [...(o.bank ?? []).filter((/** @type {any} */ e) => e?.url && e.origin !== "owner-library"), ...(o.bankAi ?? [])].filter((/** @type {any} */ e) => !bad.has(e.url) && (!o.lock || topicLocked(e, o.lock ?? null).ok));
+    const bk = backdropCards(t.video, { pool }); const pictured = unphrasedToPictures(t.video, { pool });
+    if (pictured.length) log(`Card text: ${pictured.length} card(s) with no whole phrase of 7 words or fewer play their picture instead of a cut sentence.`); log(`Card backdrops: ${bk.backed.length} of ${bk.plain} words-cards now sit on a blurred picture (${bk.bare} still on black).`); /** @type {any} */ (sum).cardBackdrops = { backed: bk.backed.length, plain: bk.plain, bare: bk.bare }; }
   await applyLoopReminders(t, o, log);
   // Phase 4: every number on screen lands on the word that says it, after every pass above has added or moved its graphics.
   /** @type {any} */ (sum).numbersLanded = applyLandNumbers(t, log);

@@ -7,7 +7,8 @@
  * Cards that carry information (a number, a map, a chart, a chapter title, a mechanism) are never turned into a picture.
  * Pure: changes the shots in place, returns what it did.
  */
-import { shortCardText } from "../engine/src/card-text.mjs";
+import { bareWordsCard, cleanCardText, shortCardText } from "../engine/src/card-text.mjs";
+import { wearRecord } from "../engine/src/credit-chips.mjs";
 import { heldFootage } from "../engine/src/split-shots.mjs";
 import { LAW, cardText, isStill, overPicture, templateOf, wordCount } from "./film-laws.mjs";
 
@@ -25,7 +26,7 @@ export function capCardWords(video, max = LAW.cardWords) {
     if (!v || !templateOf(v)) continue;
     const text = cardText(v);
     if (!text || wordCount(text) <= max) continue;
-    const to = shortCardText(text, max);
+    const to = cleanCardText(text, max) || shortCardText(text, max);
     if (!to || to === text || wordCount(to) > max) continue;
     const d = v.moment?.data;
     // The same field the law reads (moment data first, then the card's own text/title) gets the short line.
@@ -111,4 +112,30 @@ export function holdPlainCards(video, o = {}) {
     held.push({ id: idOf(v), from: idOf(donor) });
   });
   return { held };
+}
+
+/**
+ * A card with no whole phrase for it (shortenCards) is not shown as a cut sentence: the picture behind it (backdropCards) plays, sharp and
+ * moving. With no picture behind it the card stays.
+ * @param {any[]} video @param {{ pool?: any[] }} [o] the same pool backdropCards drew from
+ * @returns {string[]} ids of the cards that became pictures
+ */
+export function unphrasedToPictures(video, o = {}) {
+  /** @type {string[]} */ const out = [];
+  const list = video ?? [];
+  list.forEach((v, i) => {
+    if (!v?.noPhrase) return;
+    delete v.noPhrase;
+    if (!v.backdrop || !bareWordsCard(v) || v.counter) return;
+    const same = (/** @type {any} */ x) => x && (x.url ?? x.mediaUrl) === v.backdrop;
+    const donor = [list[i - 1], list[i + 1]].find(same) ?? list.find((x) => x?.type === "clip" && same(x)) ?? (o.pool ?? []).find(same);
+    if (!donor) return;
+    const move = donor.move?.kind === "push" ? "pull" : "push";
+    wearRecord(v, donor);
+    Object.assign(v, { type: "clip", url: v.backdrop, ...heldFootage({ ...donor, url: v.backdrop }, v), held: true, shotType: "archival-video", motion: "push", said: v.said ?? v.text, text: "", title: "", kinetic: false,
+      move: { kind: move, amount: 0.06, dir: donor.move?.dir === 1 ? -1 : 1, ease: "inOut", why: "no whole phrase for a card: the picture holds the moment" } });
+    delete v.graphic; delete v.backdrop; delete v.backdropIn; delete v.relevance;
+    out.push(String(v.id));
+  });
+  return out;
 }

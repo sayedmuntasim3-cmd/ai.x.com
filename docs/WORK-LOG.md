@@ -2,6 +2,10 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+## 23 Dec 2026, motion: no cut sentences on cards
+Film 705's timeline held cards like "Not know how deep the hole was" and "Thing that was protecting everybody else."
+(the 7-word cap cut inside clauses). A card is now cut only at a clause edge; with no such phrase the picture behind it
+plays instead (the captions carry the words). Checked: unit tests, the phrases from that timeline. Not seen in a new render.
 ## 23 Dec 2026, the picture left the voice by 100 seconds
 
 - Old River film (run 51360071052, 36 minutes, 7.0, draft): from 0:40 the picture ran 96 s ahead of the voice, 100 s at the end, and the last 1:40 had no picture. No gate saw it.

@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { shortCardText, shortenCards, backdropCards } from "../src/card-text.mjs";
+import { shortCardText, shortenCards, backdropCards, cleanCardText } from "../src/card-text.mjs";
+import { unphrasedToPictures } from "../../render/card-laws.mjs";
 import { overItsPicture } from "../../render/render-film.mjs";
 
 const wc = (s) => s.split(/\s+/).length;
@@ -62,4 +63,26 @@ test("a date stamp and a number set as type also get a picture behind them; a dr
   assert.equal(overItsPicture({ template: "kinetic" }, v[3]), true);
   assert.equal(overItsPicture({ template: "mechanism" }, { backdrop: "u" }), false);
   assert.equal(overItsPicture({ template: "datestamp" }, {}), false, "with no picture found the drawn card stays as it was");
+});
+
+test("a card is cut only at a clause edge; a sentence with no whole short phrase gives its moment to a picture", () => {
+  assert.equal(cleanCardText("They did not know how deep the hole was."), "");
+  assert.equal(cleanCardText("The dam that was in danger was also the thing that was protecting everybody else."), "");
+  assert.equal(cleanCardText("or whether the structure was standing in open water, on bare steel legs."), "The structure was standing in open water");
+  assert.equal(cleanCardText("had"), "");
+  const v = [
+    { id: "p", type: "clip", url: "u1.jpg", sourcePageUrl: "page", licence: "CC BY 2.0", start: 0, end: 4 },
+    { id: "c", type: "card", text: "They did not know how deep the hole was.", start: 4, end: 8, frames: 120 },
+    { id: "d", type: "card", text: "A wall had fallen", start: 8, end: 12, frames: 120 },
+  ];
+  shortenCards(v);
+  backdropCards(v);
+  assert.deepEqual(unphrasedToPictures(v), ["c"]);
+  assert.equal(v[1].type, "clip");
+  assert.equal(v[1].url, "u1.jpg");
+  assert.equal(v[1].sourcePageUrl, "page");
+  assert.equal(v[1].text, "");
+  assert.equal(v[1].said, "They did not know how deep the hole was.");
+  assert.equal(v[2].type, "card");
+  assert.equal(v.some((x) => "noPhrase" in x), false);
 });
