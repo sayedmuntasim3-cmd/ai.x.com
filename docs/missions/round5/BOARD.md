@@ -4,7 +4,13 @@ Owner's order: finish the half-done work, everything to world class for ONE audi
 engineering-disaster and megaproject documentaries. Pictures and animation belong to other sessions. Any AI can continue from
 here: read your job, then `docs/missions/round5/<JOB>.md` on your branch (state, next step), and go on from the last push.
 
-## State 23 Dec 09:25 UTC (newest)
+## State (newest first line, then 23 Dec 09:25 UTC on)
+- 23 Dec 23:50 UTC: #655 (0eb5663) and #660 (f45739c) merged. ST. FRANCIS FILM, run 51416961984 (30:05, picture and sound the same length): **7.5/10, 6.9 without the four counted scores**, private draft.
+  Pictures 1.1, animation 3.1 (14 %), motion 6, thumbnail 7.5, hook 8.6, sound 9.6, sync 10. Best so far: Teton 51247132161, 8.0 / 7.1. Critic left 207 of 441 shots unjudged (self-test, outside models off).
+  Why the pictures are low: 871 of 1805 s are runs of over 9 s of ONE picture (longest on film 76 s), because cards hand their beat to the picture beside them and that one may itself be held; only 49 of the bank's 269 files are the dam's own;
+  21 of 28 planned drawings were dropped for standing "next to a card" that later became a picture. Two of the four "could not be downloaded" shots: a crop 1 px wider than an odd-width file.
+  Fixed on claude/modest-johnson-fh6ou8: spreadHolds (replayed on this film's list: photo runs over 9 s 710 -> 375 s, then the bank runs dry), planned drawings pass plain cards, the crop never exceeds the file. Not seen in a film yet.
+- Bank deepwater-horizon live (run 51450612418, main): 406 pictures, all on topic, 9 of 9 picks.
 - Wave 2 (#616) at 7a799d30 (12:45 UTC): holds the planned drawings (eb5b98f7), CI green. No film run on it yet.
 - Motion-sound eb5b98f7: planned drawings, 26 of 39 placed, 6.3 % (simulated on Old River v5); overlaps 13 -> 0, sheet reviewed and good. Reliability asked (09:55 UTC) to merge it into wave 2 (3 conflicts).
 - #608 at 75fdbf63: sheet looked at; Deepwater, Johnstown, St. Francis, Teton good, Old River still weak (one aerial twice).

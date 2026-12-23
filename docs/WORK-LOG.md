@@ -2,6 +2,10 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+## 23 Dec 2026, one picture held for a minute
+St. Francis film (run 51416961984): 871 of 1805 s were runs over 9 s of one picture. A held beat past 9 s now takes another picture (`render/card-laws.mjs` spreadHolds: under 3 showings, 60 s apart);
+a planned drawing is no longer dropped for a plain word card beside it; a crop is never wider than an odd-width file (that lost two sound pictures and blocked the film).
+Proof: unit tests; replay on the film's own list, photo runs over 9 s 710 -> 375 s. Not seen in a new render.
 ## 23 Dec 2026, motion: no cut sentences on cards
 Film 705's timeline held cards like "Not know how deep the hole was" and "Thing that was protecting everybody else."
 (the 7-word cap cut inside clauses). A card is now cut only at a clause edge; with no such phrase the picture behind it

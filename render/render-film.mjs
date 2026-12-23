@@ -86,7 +86,7 @@ import { designFill, capMechanisms, drawingSubject } from "./design-fill.mjs";
 import { landNumbers } from "../engine/src/sync-snap.mjs";
 import { holdingCurve, holdingVerdict, renderedAttention, timelineHoldEvents } from "../engine/src/retention-proxy.mjs";
 import { wholeCardText, shortenCards, backdropCards } from "../engine/src/card-text.mjs";
-import { capCardWords, breakCardRuns, holdPlainCards, unphrasedToPictures } from "./card-laws.mjs";
+import { capCardWords, breakCardRuns, holdPlainCards, spreadHolds, unphrasedToPictures } from "./card-laws.mjs";
 import { splitLongShots, beatSplit, holdPictureOverCards, heldFootage, isVideoUrl, SPLIT_OVER } from "../engine/src/split-shots.mjs";
 import { savePlanDownloads, usePlanDownloads } from "./plan-clips.mjs";
 import { STROBE_STEP, archiveFilmFix, bestWindow, biggestStep, clipDuration, emptyShare, insideClip, pastTitles, probeClipWindow, safeClipWindow } from "./clip-probe.mjs";
@@ -1015,6 +1015,11 @@ export async function guardTimeline(t, o) {
   { const cw = capCardWords(t.video); if (cw.shortened.length) log(`Card laws: ${cw.shortened.length} card(s) over 7 words cut to their strongest run (${cw.shortened.slice(0, 3).map((x) => x.id).join(", ")}).`); /** @type {any} */ (sum).cardsCapped = cw.shortened.length;
     const br = breakCardRuns(t.video); if (br.held.length) log(`Card laws: ${br.held.length} card(s) in a run now hold the picture beside them (${br.held.slice(0, 4).map((h) => `${h.id}<-${h.from}`).join(", ")}).`); /** @type {any} */ (sum).cardRunsBroken = br.held.length;
     const hp2 = holdPlainCards(t.video); if (hp2.held.length) log(`Card laws: ${hp2.held.length} sentence(s) alone on black now hold the picture beside them (${hp2.held.slice(0, 4).map((h) => `${h.id}<-${h.from}`).join(", ")}).`); /** @type {any} */ (sum).plainHeld = hp2.held.length; }
+  // One picture never carries a run of held beats: past 9 s the next one takes another picture (render/card-laws.mjs spreadHolds).
+  { const pool = (o.bank ?? []).filter((/** @type {any} */ e) => e?.url && !bad.has(e.url) && (!o.lock || topicLocked(e, o.lock ?? null).ok));
+    const sh = spreadHolds(t.video, { pool, bad, captions: t.captions });
+    if (sh.spread.length || sh.stuck.length) log(`Held runs: ${sh.spread.length} beat(s) past 9 s of one picture took another (${sh.spread.slice(0, 4).map((x) => x.id).join(", ")}); ${sh.stuck.length} found none free.`);
+    /** @type {any} */ (sum).holdsSpread = sh.spread.length; /** @type {any} */ (sum).holdsStuck = sh.stuck.length; }
   // The opening keeps the winners' pace: at most 8 cuts in the first 30 s, after every pass that may have added one (engine/src/hook-pace.mjs).
   // A held film clip plays on; it is never frozen on the file's first frame (engine/src/held-footage.mjs). Before the opening merges shots.
   { const on = playHeldFootage(t.video); if (on.length) log(`Held footage: ${on.length} clip(s) play on instead of freezing (${on.slice(0, 4).map((x) => `${x.id} from ${x.sourceIn} s`).join(", ")}).`); }

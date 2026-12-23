@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { capCardWords, breakCardRuns, holdPlainCards } from "./card-laws.mjs";
+import { capCardWords, breakCardRuns, holdPlainCards, spreadHolds, HOLD_RUN } from "./card-laws.mjs";
 import { cardReadability, templateVariety } from "./film-laws.mjs";
 
 const clip = (id, start) => ({ id, type: "clip", url: `u-${id}`, still: true, start, end: start + 4, move: { kind: "push" } });
@@ -53,4 +53,40 @@ test("W3 r2: a sentence alone on black holds the picture beside it; titles, quot
   assert.equal(video[2].type, "card", "a title stays");
   assert.equal(video[3].type, "card", "a card with a number stays");
   assert.equal(video[4].type, "card", "a drawn mechanism stays");
+});
+
+const still = (id, start, seconds, url, more = {}) => ({ id, type: "clip", still: true, url: `https://x.org/${url}.jpg`, sourceTitle: `${url} picture`, start, end: start + seconds, frames: seconds * 30, ...more });
+const runsOf = (video) => video.reduce((out, v) => { const l = out.at(-1); if (l && l.url === v.url) { l.seconds += v.end - v.start; l.count += 1; } else out.push({ url: v.url, seconds: v.end - v.start, count: 1 }); return out; }, []);
+
+test("one picture does not carry a run of held beats: past 9 s the next takes another, on its own record", () => {
+  const video = [still("a", 0, 4, "dam"), ...Array.from({ length: 6 }, (_, i) => still(`h${i}`, 4 + i * 4, 4, "dam", { held: true, relevance: 0.3 }))];
+  const pool = ["valley", "crack", "tunnel"].map((n) => ({ url: `https://x.org/${n}.jpg`, still: true, photo: true, title: n, caption: "", sourcePageUrl: `https://x.org/page/${n}`, licence: "Public domain", creator: "A. Person" }));
+  const r = spreadHolds(video, { pool, captions: [{ words: [{ text: "crack", start: 8.5 }] }] });
+  assert.equal(r.stuck.length, 0);
+  assert.ok(runsOf(video).every((x) => x.seconds <= HOLD_RUN), JSON.stringify(runsOf(video)));
+  const first = video.find((v) => v.url !== video[0].url);
+  assert.match(first.url, /crack/, "the picture that shares a word with the line comes first");
+  assert.equal(first.sourcePageUrl, "https://x.org/page/crack");
+  assert.equal(first.relevance, undefined, "the old picture's measure does not stay on the new one");
+});
+
+test("a held run keeps its picture when no other is free, and the bank's papers, drawings and refused files are never taken", () => {
+  const make = () => [still("a", 0, 4, "dam"), ...Array.from({ length: 4 }, (_, i) => still(`h${i}`, 4 + i * 4, 4, "dam", { held: true }))];
+  const bad = [{ url: "https://x.org/p.jpg", document: true, photo: true }, { url: "https://x.org/ai.jpg", photo: true, aiGenerated: true }, { url: "https://x.org/no.jpg", photo: true }];
+  const video = make();
+  const r = spreadHolds(video, { pool: bad, bad: new Set(["https://x.org/no.jpg"]) });
+  assert.equal(r.spread.length, 0);
+  assert.equal(r.stuck.length, 3);
+  assert.deepEqual(video, make());
+});
+
+test("no picture is given more showings than the repeat rule allows, nor back within a minute; film that plays on and real picks are left", () => {
+  const video = Array.from({ length: 60 }, (_, i) => still(`h${i}`, i * 5, 5, i ? "dam" : "dam", i ? { held: true } : {}));
+  spreadHolds(video, { pool: ["b", "c"].map((n) => ({ url: `https://x.org/${n}.jpg`, photo: true, title: n })) });
+  for (const n of ["b", "c"]) assert.ok(runsOf(video).filter((x) => x.url.endsWith(`/${n}.jpg`)).length <= 3);
+  for (const [i, v] of video.entries()) if (video[i - 1]?.url !== v.url && !v.url.endsWith("dam.jpg")) assert.ok(!video.slice(0, i).some((x) => x.url === v.url && v.start - x.end < 60), v.id);
+  const film = [0, 1, 2, 3].map((i) => ({ id: `f${i}`, type: "clip", url: "https://x.org/a.mp4", start: i * 5, end: i * 5 + 5, sourceIn: i * 5, held: i > 0 }));
+  assert.equal(spreadHolds(film, { pool: [{ url: "https://x.org/b.jpg", photo: true }] }).spread.length, 0);
+  const picked = [0, 1, 2].map((i) => still(`p${i}`, i * 5, 5, "dam"));
+  assert.equal(spreadHolds(picked, { pool: [{ url: "https://x.org/b.jpg", photo: true }] }).spread.length, 0);
 });

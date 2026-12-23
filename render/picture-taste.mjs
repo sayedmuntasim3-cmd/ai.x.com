@@ -558,7 +558,9 @@ export async function prepareStill(o) {
   const box = contentBox(img.gray, img.w, img.h);
   const [pw, ph] = (await bytes("ffprobe", ["-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "csv=p=0:s=x", o.src])).toString().trim().split("x").map(Number);
   const even = (/** @type {number} */ n) => Math.max(2, Math.round(n / 2) * 2);
-  const cw = even(box.w * pw), ch = even(box.h * ph), cx = Math.min(pw - cw, even(box.x * pw)), cy = Math.min(ph - ch, even(box.y * ph));
+  // Never wider than the file: 4757 px rounded up to 4758 and ffmpeg refused the crop, so a sound picture was lost ("could not be
+  // downloaded", St. Francis run 51416961984, which held the film back).
+  const cw = Math.min(even(box.w * pw), Math.floor(pw / 2) * 2), ch = Math.min(even(box.h * ph), Math.floor(ph / 2) * 2), cx = Math.min(pw - cw, even(box.x * pw)), cy = Math.min(ph - ch, even(box.y * ph));
   const crop = box.trimmed ? `crop=${cw}:${ch}:${Math.max(0, cx)}:${Math.max(0, cy)},` : "";
   const content = { width: box.trimmed ? cw : pw, height: box.trimmed ? ch : ph };
   // A small figure that is a document (smallDocument): always framed on a page behind it, at about 60 % of the frame, never cropped to fill it.
