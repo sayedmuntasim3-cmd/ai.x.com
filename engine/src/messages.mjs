@@ -181,7 +181,7 @@ export const MESSAGES = Object.freeze({
   // A delivered draft in plain words (engine/src/draft-verdict.mjs): what is good, what is weak, the one next step.
   "draft.area.pictures": { en: () => "pictures", bn: () => "ছবি" },
   "draft.area.editing": { en: () => "editing and pace", bn: () => "এডিটিং ও গতি" },
-  "draft.area.screen": { en: () => "clean screen (no black or flicker)", bn: () => "পরিষ্কার পর্দা (কালো বা ঝিলিক নেই)" },
+  "draft.area.screen": { en: () => "the screen (black or flickering frames)", bn: () => "পর্দা (কালো ফ্রেম বা ঝিলিক)" },
   "draft.area.sound": { en: () => "sound", bn: () => "শব্দ" },
   "draft.area.voice": { en: () => "your recording", bn: () => "আপনার রেকর্ডিং" },
   "draft.area.text": { en: () => "on-screen text", bn: () => "পর্দার লেখা" },

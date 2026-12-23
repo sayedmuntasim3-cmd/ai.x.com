@@ -1148,6 +1148,12 @@ function MyFilms({
               <button type="button" onClick={() => onDownload(f.id)} className={solid}>
                 {cardOf(f).download}
               </button>
+              <button type="button" onClick={() => onSwap(f)} className={line}>
+                Swap a shot
+              </button>
+              <button type="button" onClick={() => onOpen(f)} className={line}>
+                {t("pack.open", lang)}
+              </button>
               <button type="button" disabled={busy} onClick={() => onRetry(f.id)} className={line}>
                 Try again
               </button>
