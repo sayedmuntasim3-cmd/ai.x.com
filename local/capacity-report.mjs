@@ -38,6 +38,7 @@ export function capacityRow(filmLog, finishLog = "") {
   const eyes = /^(?:- )?eyes: (\d+) checked locally.*$/m.exec(f);
   const edit = /Edit Director: (?:the free brain answered (\d+) of (\d+) batches|no brain answered)/.exec(f);
   const shots = num(f, /match: \d+ of (\d+) shots show their words/);
+  const ours = (/Our own brain planned ([^:]*):/.exec(f)?.[1] ?? "").split(", ");
   const code = /Ran on code, not on a brain \([^)]*\): ([^.]+)\./.exec(f);
   return {
     shots,
@@ -47,9 +48,10 @@ export function capacityRow(filmLog, finishLog = "") {
     directorBatches: num(f, /Director pass: the free brain wrote (\d+) of \d+ batches/),
     directorOf: num(f, /Director pass: the free brain wrote \d+ of (\d+) batches/),
     editBatches: edit ? Number(edit[1] ?? 0) : null,
-    stagesOnCode: code ? code[1].split(",").map((s) => s.trim()) : [],
+    stagesOnCode: code ? code[1].split(",").map((s) => s.trim()).filter((s) => !ours.includes(s)) : [],
     searchesByBrain: num(f, /(\d+) written by the free brain, \d+ from the words/),
     searchesByWords: num(f, /\d+ written by the free brain, (\d+) from the words/),
+    criticUnjudged: num(f, /now \d+ fit, \d+ still miss, (\d+) not judged/),
     criticSilent: (f.match(/^(?:- )?Critic: the free brain did not answer a batch/gm) ?? []).length,
     eyesChecked: eyes ? Number(eyes[1]) : null,
     eyesUnread: eyes ? num(eyes[0], /unread (\d+)/) ?? 0 : null,
@@ -67,14 +69,20 @@ export function capacityRow(filmLog, finishLog = "") {
   };
 }
 
+/** The brain stages that decide pictures and cuts. @type {Record<string, string>} */
+const PLAN_STAGES = { V3: "the director's pass", V4: "the picture plan", V5: "the Edit Director" };
+
 /**
  * Whether a film ran in saver mode: a model stage finished without the model it asked for. The reasons are listed, so a
- * low score is never read as "the pictures got worse" when the film was simply not looked at.
+ * low score is never read as "the pictures got worse" when the film was simply not looked at. Only what changes the
+ * pictures and the edit counts; the other stages done in code are listed beside it (`stagesOnCode`).
  * @param {ReturnType<typeof capacityRow>} r @returns {{ saver: boolean, reasons: string[] }}
  */
 export function starved(r) {
   const reasons = [];
-  if (r.stagesOnCode.length) reasons.push(`no brain for ${r.stagesOnCode.join(", ")}`);
+  const plan = r.stagesOnCode.filter((s) => PLAN_STAGES[s]);
+  if (plan.length) reasons.push(`no brain for ${plan.map((s) => PLAN_STAGES[s]).join(", ")}`);
+  if (r.shots && r.criticUnjudged && r.criticUnjudged / r.shots > 0.1) reasons.push(`the critic left ${r.criticUnjudged} of ${r.shots} shots unjudged`);
   if (r.shots && r.eyesUnread && r.eyesUnread / r.shots > 0.1) reasons.push(`local eyes left ${r.eyesUnread} pictures unread (${r.shots} shots)`);
   if (r.wikimediaAsked !== null && r.wikimediaSkipped && r.wikimediaSkipped / (r.wikimediaAsked + r.wikimediaSkipped) > 0.1) reasons.push(`${r.wikimediaSkipped} Wikimedia searches skipped`);
   if (r.ownerAiPool && !r.ownerAiKept) reasons.push(`${r.ownerAiPool} owner pictures not looked at`);
