@@ -21,3 +21,10 @@ test("the cold open, a shot with its own words, and a hold past the limit stay",
   assert.deepEqual(ids(joinWeakShots([shot("a", 40, 44, { url: "x" }), shot("b", 44, 48, { url: "x" }), shot("c", 48, 50, { relevance: 0.1 })])), ["a", "b", "c"]);
   assert.deepEqual(ids(joinWeakShots([shot("a", 40, 43, { relevance: 0.1 }), shot("b", 43, 45, { relevance: 0.1 })])), ["a", "b"], "a weak picture is not held longer");
 });
+
+test("a re-picked shot is never taken over, so the repair's new picture is in the plan", () => {
+  const shot = (/** @type {string} */ id, /** @type {number} */ start, /** @type {string} */ url) => ({ id, type: "clip", url, start, end: start + 3, frames: 90, relevance: 0.4 });
+  const video = [shot("SC1-1", 30, "a"), shot("SC1-2", 33, "a"), shot("SC1-2.2", 36, "a")];
+  assert.ok(joinWeakShots(video).joined.length);
+  assert.deepEqual(joinWeakShots(video, { keep: ["SC1-2"] }).joined, []);
+});
