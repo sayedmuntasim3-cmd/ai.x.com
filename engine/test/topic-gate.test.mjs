@@ -90,3 +90,16 @@ test("a picture of another place never enters the film's shared pool, but stays 
   assert.deepEqual(r.pool.map((p) => p.mediaUrl), ["t"]);
   assert.equal(r.byShot.get("a").length, 2);
 });
+
+test("the other spillways of the Old River story stand only under their own lines", async () => {
+  const { elsewhereOf } = await import("../src/topic-gate.mjs");
+  const home = "Old River Control Structure 1973 flood";
+  assert.equal(elsewhereOf("Bonnet Carre 1-13-16 - 079. For image content and use information", home), "Bonnet Carre Spillway");
+  assert.equal(elsewhereOf("Bonnet Carré Spillway crowds, Mississippi River, Louisiana", home), "Bonnet Carre Spillway");
+  assert.equal(elsewhereOf("Morganza Spillway Aerial", home), "Morganza Spillway");
+  assert.equal(elsewhereOf("A tour of the Old River Control Complex and the Morganza Control structures", home), "");
+  assert.equal(elsewhereOf("Melville under water from the air, 1927", home), "");
+  const c = { title: "Bonnet Carre 1-13-16 - 079" }, ctx = { topic: home, home, film: "They opened the Bonnet Carré Spillway." };
+  assert.equal(topicGate(c, { ...ctx, sentence: "The river began to dig under the dam." }), "another place");
+  assert.equal(topicGate(c, { ...ctx, sentence: "At New Orleans, engineers opened the Bonnet Carré Spillway." }), "");
+});

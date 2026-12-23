@@ -10,6 +10,7 @@
  */
 
 import { namedPlaces } from "./place-guard.mjs";
+import { BANK_TOPICS, topicForQuery } from "./topic-banks.mjs";
 
 /** Words that name nothing: never evidence that a picture belongs to the film. */
 const STOP = new Set(("the a an and or of in on at to for from with by as is was were be been are it its this that these those their his her they them he she we you i " +
@@ -83,6 +84,18 @@ const DESCRIBES = new Set("view views aerial above below near inside across alon
 const homeWords = (home) => gateWords(home).filter((w) => !LANDMARK.test(w) && !KINDS.test(w) && !EVENT.test(w) && !LABEL.has(w));
 
 /**
+ * A structure the film's own topic lists as another one (`others` of its bank), "" when the record is the film's own. The Old
+ * River bank of 23 Dec 2026 held 96 pictures of the Bonnet Carre Spillway among 132, 89 of them free for any line: "Bonnet
+ * Carre 1-13-16 - 079" has no word a name rule could catch, and "river" made the rest the film's own.
+ * @param {string} said normalised @param {unknown} home @returns {string}
+ */
+function otherOfTopic(said, home) {
+  const topic = /** @type {any} */ (topicForQuery(BANK_TOPICS, String(home ?? "")));
+  if (!topic?.others?.length || [topic.title, ...topic.aliases].some((/** @type {string} */ n) => said.includes(norm(n)))) return "";
+  return topic.others.find((/** @type {string} */ n) => said.includes(norm(n.split(" ").slice(0, -1).join(" ")))) ?? "";
+}
+
+/**
  * The named landmark a record shows, when it is not the film's own ("" = none, or the film's own): "Hoover Dam" in a Teton Dam
  * film. Run 51285631230 put Hoover, Owyhee and Parker Dam, Niagara Falls and Trail Ridge Road under about 60 lines on Teton:
  * one line names Hoover Dam, and that cleared its pictures for the whole film; falls, roads and parks were never read.
@@ -94,6 +107,8 @@ export function elsewhereOf(recordText, home) {
   const text = String(recordText ?? "").replace(/_+/g, " ");
   if (!own.length || !placeBound(home)) return "";
   const said = norm(text);
+  const other = otherOfTopic(said, home);
+  if (other) return other;
   if (own.some((w) => said.includes(` ${w} `) || said.includes(` ${w}s `))) return "";
   // The town and dam of American Falls, Idaho, are not the American Falls of Niagara.
   if (/\bniagara\b/i.test(text) || /\bAmerican Falls\b.*\bAmerican side\b/i.test(text)) return "Niagara Falls";
