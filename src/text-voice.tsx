@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { CheckIcon, DownloadIcon, FilmIcon, PauseIcon, PlayIcon, WaveformIcon } from "./icons";
 import { KEY_STORE, KEY_WRONG, KeyDialog, readStore, writeStore } from "./voice-film";
 import { fill, t, useLang } from "./i18n";
-import { VOICE_LIBRARY } from "../engine/src/voice-library.mjs";
+import { QWEN_JISAN_ID, VOICE_LIBRARY } from "../engine/src/voice-library.mjs";
 
 /**
  * Text → Voice (the landing page's third mode, 18 Dec 2026): paste a script, pick the studio's Female or Male
@@ -27,7 +27,7 @@ const ALL_VOICES = [...VOICE_LIBRARY.female, ...VOICE_LIBRARY.male];
 const topOf = (g: Gender) => VOICE_LIBRARY[g][0].id;
 const genderOf = (id: string): Gender => (VOICE_LIBRARY.male.some((v) => v.id === id) ? "male" : "female");
 
-type Job = { id: string; status: "queued" | "running" | "done" | "failed"; seconds: number | null; message: { en: string; bn: string }; estimateSeconds: number; createdAt: string };
+type Job = { id: string; narrator?: string; status: "queued" | "running" | "done" | "failed"; seconds: number | null; message: { en: string; bn: string }; estimateSeconds: number; createdAt: string };
 export type TtsVoice = { name: string; size: number; seconds: number; url: string; source: "upload"; ttsId?: string };
 
 const eyebrowStep = "grid size-6 shrink-0 place-items-center rounded-full bg-brand/10 text-[12px] font-semibold text-brand-ink";
@@ -53,7 +53,8 @@ function minutesText(seconds: number, lang: "en" | "bn") {
 }
 
 /** The machine needs about 3 minutes to start, then reads at roughly 4 to 10 times real time. */
-function waitRange(seconds: number) {
+function waitRange(seconds: number, signature = false) {
+  if (signature) return `${Math.max(4, Math.ceil(4 + seconds / 60 * 2.5))}–${Math.ceil(8 + seconds / 60 * 4)} min`;
   const lo = Math.max(2, Math.round(2.5 + seconds / 60 / 10));
   const hi = Math.max(lo + 2, Math.round(4 + seconds / 60 / 3));
   return `${lo}–${hi} min`;
@@ -429,7 +430,7 @@ export function TextVoicePanel({ onUseVoice }: { onUseVoice: (v: TtsVoice) => vo
           </div>
           <p className="mt-3 text-[14px] leading-relaxed text-ink-2">
             {Number.isFinite(startedAt) && <>{fill(t("tts.workingFor", lang), { t: clock(now - startedAt) })} </>}
-            {fill(t("tts.usually", lang), { range: waitRange(job.estimateSeconds || seconds) })}
+            {fill(t("tts.usually", lang), { range: waitRange(job.estimateSeconds || seconds, job.narrator === QWEN_JISAN_ID) })}
           </p>
         </div>
       )}
