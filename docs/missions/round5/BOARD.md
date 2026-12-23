@@ -29,12 +29,12 @@ and the newest about 6.1, not 7.3. Always show the owner both numbers.
 **Batch 5 pictures film 51203522196 (not ours), measured 04:29:** 7.7, or 6.7 without the four counted tens. Thumbnail 8.5, hook 8.6, pictures 3.8,
 animation 1.6, motion 6, grade 8, sound 9.6, sync 10, safety 4.
 **Old River must be narrated again:** the film being made uses the v3 script, and the check removed some of its facts. When Audience says v5 is final and
-#596 is live: the voice of `docs/voices/v5/22-old-river-control-v5-read.txt` (this branch) is studio text-to-voice job 25b3f550-a27f-491f-b3dd-d702e491396f (job 625c580b is the earlier wording, not for the film); make the film from it.
+#596 is live: the voice of `docs/voices/v5/22-old-river-control-v5-read.txt` (this branch) is studio text-to-voice job c4f74aaf-173e-409a-b06f-f29717859f2d (625c580b and 25b3f550 are earlier wordings, not for the film); make the film from it.
 **Old River test film 51231653336 (v3 script, old code), measured 06:50:** 6.9, or 5.5 without the four counted tens. Thumbnail 8.7, hook 8.6, sound 8.3,
 grade 7, sync 6, motion 6, animation 2.5, pictures 2.3, safety 0 (26 fact findings, old script). Two causes found by looking at it: (1) Old River has no
 picture bank, so loose words matched other rivers, a 1630 drawing, a fair: `claude/r5-old-river-bank` (session R4-W4). (2) the film's own 2.39:1 bars
 were read as an unfilled frame on every shot of a cinematic or ember film: fixed in #607 (a30fe261).
-**The real Old River film starts only when** #596 and #607 are live AND the bank is built. Its voice is ready (job 25b3f550, 2,125 s).
+**The real Old River film starts only when** #596 and #607 are live AND the bank is built. Its final voice is job c4f74aaf-173e-409a-b06f-f29717859f2d.
 **Second wave after #596:** built by the Reliability session on `claude/r5-wave2`: #613 (a repair redraws only re-picked shots: 4 re-picks had redrawn 381,
 36 minutes), #607, #604, #609, `claude/r5-script-gate` (check a script before its voice), new commits of #577-#581 and #585; later #608, `claude/r5-grade` and
 the Old River bank. Its test film is the real Old River film. #610 and #611: their authors ask to keep them open, ask first.
