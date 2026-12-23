@@ -1,4 +1,2339 @@
 {
  "structure": "concrete-gravity",
- "moments": []
+ "script": "25-st-francis-dam-v5.txt",
+ "moments": [
+  {
+   "quote": "The canyon had two very different kinds of rock",
+   "source": "S5",
+   "seconds": 6,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "Two kinds of rock",
+     "steps": [
+      "One dam, two sides",
+      "Conglomerate on west",
+      "Schist on east"
+     ],
+     "parts": [
+      {
+       "kind": "path",
+       "d": "M8,24 L40,24 L58,70 L8,70 Z",
+       "tone": "orange",
+       "step": 0,
+       "w": 0.8,
+       "fill": 0.2,
+       "label": {
+        "text": "West",
+        "x": 12,
+        "y": 18,
+        "anchor": "start"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M152,24 L120,24 L102,70 L152,70 Z",
+       "tone": "steel",
+       "step": 0,
+       "w": 0.8,
+       "fill": 0.2,
+       "label": {
+        "text": "East",
+        "x": 148,
+        "y": 18,
+        "anchor": "end"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M40,28 Q80,36 120,28 L102,70 L58,70 Z",
+       "tone": "paper",
+       "step": 0,
+       "w": 0.8,
+       "fill": 0.27
+      },
+      {
+       "kind": "path",
+       "d": "M14,44 L44,44",
+       "tone": "orange",
+       "step": 1,
+       "w": 0.8,
+       "label": {
+        "text": "Conglomerate",
+        "x": 10,
+        "y": 52,
+        "anchor": "start"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M118,40 L146,52",
+       "tone": "steel",
+       "step": 2,
+       "w": 0.8,
+       "label": {
+        "text": "Mica schist",
+        "x": 148,
+        "y": 64,
+        "anchor": "end"
+       }
+      }
+     ],
+     "flows": []
+    }
+   }
+  },
+  {
+   "quote": "There were ten small relief wells under the dam",
+   "source": "S1",
+   "seconds": 6,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "Ten relief wells",
+     "steps": [
+      "661 ft dam",
+      "Wells in middle only",
+      "Ends left unwatched"
+     ],
+     "parts": [
+      {
+       "kind": "path",
+       "d": "M10,30 L150,30 L122,58 L38,58 Z",
+       "tone": "paper",
+       "step": 0,
+       "w": 0.8,
+       "fill": 0.2,
+       "label": {
+        "text": "661 ft",
+        "x": 80,
+        "y": 24,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M67,58 L67,68",
+       "tone": "cyan",
+       "step": 1,
+       "w": 1.2
+      },
+      {
+       "kind": "path",
+       "d": "M70,58 L70,68",
+       "tone": "cyan",
+       "step": 1,
+       "w": 1.2
+      },
+      {
+       "kind": "path",
+       "d": "M73,58 L73,68",
+       "tone": "cyan",
+       "step": 1,
+       "w": 1.2
+      },
+      {
+       "kind": "path",
+       "d": "M76,58 L76,68",
+       "tone": "cyan",
+       "step": 1,
+       "w": 1.2
+      },
+      {
+       "kind": "path",
+       "d": "M79,58 L79,68",
+       "tone": "cyan",
+       "step": 1,
+       "w": 1.2
+      },
+      {
+       "kind": "path",
+       "d": "M82,58 L82,68",
+       "tone": "cyan",
+       "step": 1,
+       "w": 1.2
+      },
+      {
+       "kind": "path",
+       "d": "M85,58 L85,68",
+       "tone": "cyan",
+       "step": 1,
+       "w": 1.2
+      },
+      {
+       "kind": "path",
+       "d": "M88,58 L88,68",
+       "tone": "cyan",
+       "step": 1,
+       "w": 1.2
+      },
+      {
+       "kind": "path",
+       "d": "M91,58 L91,68",
+       "tone": "cyan",
+       "step": 1,
+       "w": 1.2
+      },
+      {
+       "kind": "path",
+       "d": "M94,58 L94,68",
+       "tone": "cyan",
+       "step": 1,
+       "w": 1.2
+      },
+      {
+       "kind": "arrow",
+       "x1": 30,
+       "y1": 74,
+       "x2": 30,
+       "y2": 62,
+       "tone": "red",
+       "step": 2,
+       "w": 1.0,
+       "label": {
+        "text": "No wells",
+        "x": 30,
+        "y": 80,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "arrow",
+       "x1": 130,
+       "y1": 74,
+       "x2": 130,
+       "y2": 62,
+       "tone": "red",
+       "step": 2,
+       "w": 1.0,
+       "label": {
+        "text": "No wells",
+        "x": 130,
+        "y": 80,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M67,71 L94,71",
+       "tone": "cyan",
+       "step": 1,
+       "w": 0.8,
+       "label": {
+        "text": "120 ft middle",
+        "x": 80,
+        "y": 79,
+        "anchor": "middle"
+       }
+      }
+     ],
+     "flows": []
+    }
+   }
+  },
+  {
+   "quote": "water does not just push sideways on a dam",
+   "source": "S1",
+   "seconds": 6,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "Uplift",
+     "steps": [
+      "Water pushes sideways",
+      "It seeps underneath",
+      "The dam gets lighter"
+     ],
+     "parts": [
+      {
+       "kind": "path",
+       "d": "M8,70 L152,70",
+       "tone": "orange",
+       "step": 0,
+       "w": 1.0
+      },
+      {
+       "kind": "rect",
+       "x": 8,
+       "y": 32,
+       "width": 62,
+       "height": 38,
+       "tone": "cyan",
+       "step": 0,
+       "fill": 0.22,
+       "label": {
+        "text": "Reservoir",
+        "x": 14,
+        "y": 28,
+        "anchor": "start"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M70,24 L78,24 L108,70 L70,70 Z",
+       "tone": "paper",
+       "step": 0,
+       "w": 0.8,
+       "fill": 0.3
+      },
+      {
+       "kind": "arrow",
+       "x1": 48,
+       "y1": 50,
+       "x2": 68,
+       "y2": 50,
+       "tone": "cyan",
+       "step": 0,
+       "w": 1.0
+      },
+      {
+       "kind": "arrow",
+       "x1": 76,
+       "y1": 82,
+       "x2": 76,
+       "y2": 71,
+       "tone": "red",
+       "step": 2,
+       "w": 1.0,
+       "label": {
+        "text": "Pushes up",
+        "x": 108,
+        "y": 80,
+        "anchor": "start"
+       }
+      },
+      {
+       "kind": "arrow",
+       "x1": 88,
+       "y1": 82,
+       "x2": 88,
+       "y2": 71,
+       "tone": "red",
+       "step": 2,
+       "w": 1.0
+      },
+      {
+       "kind": "arrow",
+       "x1": 100,
+       "y1": 82,
+       "x2": 100,
+       "y2": 71,
+       "tone": "red",
+       "step": 2,
+       "w": 1.0
+      }
+     ],
+     "flows": [
+      {
+       "d": "M66,68 C70,74 90,74 108,72",
+       "step": 1,
+       "tone": "cyan",
+       "speed": 0.5,
+       "w": 1.4
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "its height was raised twice",
+   "source": "S2",
+   "seconds": 6,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "Taller, same base",
+     "steps": [
+      "Planned lower",
+      "Raised twice",
+      "Base not widened"
+     ],
+     "parts": [
+      {
+       "kind": "path",
+       "d": "M8,70 L152,70",
+       "tone": "orange",
+       "step": 0,
+       "w": 1.0
+      },
+      {
+       "kind": "path",
+       "d": "M62,40 L76,40 L106,70 L62,70 Z",
+       "tone": "paper",
+       "step": 0,
+       "w": 0.8,
+       "fill": 0.35
+      },
+      {
+       "kind": "rect",
+       "x": 62,
+       "y": 32,
+       "width": 14,
+       "height": 8,
+       "tone": "orange",
+       "step": 1,
+       "fill": 0.6,
+       "label": {
+        "text": "10 ft",
+        "x": 80,
+        "y": 37,
+        "anchor": "start"
+       }
+      },
+      {
+       "kind": "rect",
+       "x": 62,
+       "y": 24,
+       "width": 14,
+       "height": 8,
+       "tone": "orange",
+       "step": 1,
+       "fill": 0.6,
+       "label": {
+        "text": "10 ft more",
+        "x": 80,
+        "y": 27,
+        "anchor": "start"
+       }
+      },
+      {
+       "kind": "arrow",
+       "x1": 62,
+       "y1": 76,
+       "x2": 106,
+       "y2": 76,
+       "tone": "red",
+       "step": 2,
+       "w": 1.0,
+       "label": {
+        "text": "Same base",
+        "x": 110,
+        "y": 79,
+        "anchor": "start"
+       }
+      },
+      {
+       "kind": "arrow",
+       "x1": 106,
+       "y1": 76,
+       "x2": 62,
+       "y2": 76,
+       "tone": "red",
+       "step": 2,
+       "w": 1.0
+      },
+      {
+       "kind": "arrow",
+       "x1": 30,
+       "y1": 50,
+       "x2": 60,
+       "y2": 50,
+       "tone": "cyan",
+       "step": 2,
+       "w": 1.0,
+       "label": {
+        "text": "Harder push",
+        "x": 28,
+        "y": 46,
+        "anchor": "middle"
+       }
+      }
+     ],
+     "flows": []
+    }
+   }
+  },
+  {
+   "quote": "Van Norman followed the muddy stream back",
+   "source": "S2",
+   "seconds": 6,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "Where the mud began",
+     "steps": [
+      "Leak at dam",
+      "Clear at source",
+      "Mud from road"
+     ],
+     "parts": [
+      {
+       "kind": "path",
+       "d": "M10,20 L40,20 L40,72 L10,72 Z",
+       "tone": "paper",
+       "step": 0,
+       "w": 0.8,
+       "fill": 0.3,
+       "label": {
+        "text": "Dam",
+        "x": 12,
+        "y": 15,
+        "anchor": "start"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M40,40 L152,72",
+       "tone": "steel",
+       "step": 0,
+       "w": 1.0
+      },
+      {
+       "kind": "arrow",
+       "x1": 44,
+       "y1": 30,
+       "x2": 44,
+       "y2": 40,
+       "tone": "cyan",
+       "step": 0,
+       "w": 1.0,
+       "label": {
+        "text": "Clear water",
+        "x": 48,
+        "y": 30,
+        "anchor": "start"
+       }
+      },
+      {
+       "kind": "rect",
+       "x": 90,
+       "y": 46,
+       "width": 22,
+       "height": 7,
+       "tone": "orange",
+       "step": 1,
+       "fill": 0.5,
+       "label": {
+        "text": "New road",
+        "x": 101,
+        "y": 42,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M40,42 L92,57",
+       "tone": "cyan",
+       "step": 1,
+       "w": 2.0
+      },
+      {
+       "kind": "path",
+       "d": "M92,57 L150,73",
+       "tone": "orange",
+       "step": 2,
+       "w": 2.6,
+       "label": {
+        "text": "Muddy below",
+        "x": 100,
+        "y": 79,
+        "anchor": "middle"
+       }
+      }
+     ],
+     "flows": [
+      {
+       "d": "M40,42 L92,57",
+       "step": 1,
+       "tone": "cyan",
+       "speed": 0.5,
+       "w": 1.0
+      },
+      {
+       "d": "M92,57 L150,73",
+       "step": 2,
+       "tone": "orange",
+       "speed": 0.5,
+       "w": 1.0
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "the east side of the dam leaned against",
+   "source": "S3",
+   "seconds": 6,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "Ancient landslide",
+     "steps": [
+      "Looks like hill",
+      "Broken ground underneath",
+      "Dam leans on it"
+     ],
+     "parts": [
+      {
+       "kind": "path",
+       "d": "M8,24 L40,24 L58,70 L8,70 Z",
+       "tone": "orange",
+       "step": 0,
+       "w": 0.8,
+       "fill": 0.2,
+       "label": {
+        "text": "West",
+        "x": 12,
+        "y": 18,
+        "anchor": "start"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M152,24 L120,24 L102,70 L152,70 Z",
+       "tone": "steel",
+       "step": 0,
+       "w": 0.8,
+       "fill": 0.2,
+       "label": {
+        "text": "East",
+        "x": 148,
+        "y": 18,
+        "anchor": "end"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M40,28 Q80,36 120,28 L102,70 L58,70 Z",
+       "tone": "paper",
+       "step": 0,
+       "w": 0.8,
+       "fill": 0.27
+      },
+      {
+       "kind": "path",
+       "d": "M120,30 C136,28 150,38 150,58 L128,62 C122,54 116,44 120,30 Z",
+       "tone": "red",
+       "step": 1,
+       "w": 1.2,
+       "fill": 0.45,
+       "label": {
+        "text": "Old slide",
+        "x": 146,
+        "y": 76,
+        "anchor": "end"
+       }
+      }
+     ],
+     "flows": []
+    }
+   }
+  },
+  {
+   "quote": "Large sections at both ends broke away",
+   "source": "S3",
+   "seconds": 6,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "Both ends gone",
+     "steps": [
+      "Ends break away",
+      "Blocks carried downstream",
+      "Middle stands alone"
+     ],
+     "parts": [
+      {
+       "kind": "path",
+       "d": "M8,24 L40,24 L58,70 L8,70 Z",
+       "tone": "orange",
+       "step": 0,
+       "w": 0.8,
+       "fill": 0.2,
+       "label": {
+        "text": "West",
+        "x": 12,
+        "y": 18,
+        "anchor": "start"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M152,24 L120,24 L102,70 L152,70 Z",
+       "tone": "steel",
+       "step": 0,
+       "w": 0.8,
+       "fill": 0.2,
+       "label": {
+        "text": "East",
+        "x": 148,
+        "y": 18,
+        "anchor": "end"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M70,28 L92,28 L88,70 L72,70 Z",
+       "tone": "paper",
+       "step": 0,
+       "w": 0.8,
+       "fill": 0.45,
+       "label": {
+        "text": "The Tombstone",
+        "x": 80,
+        "y": 22,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "rect",
+       "x": 46,
+       "y": 58,
+       "width": 12,
+       "height": 9,
+       "tone": "paper",
+       "step": 1,
+       "fill": 0.35
+      },
+      {
+       "kind": "rect",
+       "x": 104,
+       "y": 60,
+       "width": 11,
+       "height": 8,
+       "tone": "paper",
+       "step": 1,
+       "fill": 0.35
+      },
+      {
+       "kind": "rect",
+       "x": 38,
+       "y": 73,
+       "width": 9,
+       "height": 6,
+       "tone": "paper",
+       "step": 2,
+       "fill": 0.3
+      },
+      {
+       "kind": "rect",
+       "x": 116,
+       "y": 73,
+       "width": 9,
+       "height": 6,
+       "tone": "paper",
+       "step": 2,
+       "fill": 0.3,
+       "label": {
+        "text": "Blocks",
+        "x": 132,
+        "y": 80,
+        "anchor": "start"
+       }
+      }
+     ],
+     "flows": []
+    }
+   }
+  },
+  {
+   "quote": "a large block broke from the east end",
+   "source": "S3",
+   "seconds": 6,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "Rogers's reconstruction",
+     "steps": [
+      "East block breaks",
+      "Old slide moves",
+      "West follows"
+     ],
+     "parts": [
+      {
+       "kind": "path",
+       "d": "M8,24 L40,24 L58,70 L8,70 Z",
+       "tone": "orange",
+       "step": 0,
+       "w": 0.8,
+       "fill": 0.2,
+       "label": {
+        "text": "West",
+        "x": 12,
+        "y": 18,
+        "anchor": "start"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M152,24 L120,24 L102,70 L152,70 Z",
+       "tone": "steel",
+       "step": 0,
+       "w": 0.8,
+       "fill": 0.2,
+       "label": {
+        "text": "East",
+        "x": 148,
+        "y": 18,
+        "anchor": "end"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M40,28 Q80,36 120,28 L102,70 L58,70 Z",
+       "tone": "paper",
+       "step": 0,
+       "w": 0.8,
+       "fill": 0.27
+      },
+      {
+       "kind": "path",
+       "d": "M108,30 L120,28 L108,58 Z",
+       "tone": "red",
+       "step": 0,
+       "w": 1.0,
+       "to": {
+        "d": "M118,48 L130,46 L118,76 Z",
+        "step": 1
+       },
+       "fill": 0.55,
+       "label": {
+        "text": "1: east",
+        "x": 130,
+        "y": 44,
+        "anchor": "start"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M40,28 L54,31 L58,70 Z",
+       "tone": "orange",
+       "step": 2,
+       "w": 1.0,
+       "fill": 0.55,
+       "label": {
+        "text": "Then west",
+        "x": 30,
+        "y": 44,
+        "anchor": "end"
+       }
+      }
+     ],
+     "flows": [
+      {
+       "d": "M114,32 C110,50 100,66 92,80",
+       "step": 1,
+       "tone": "cyan",
+       "speed": 0.7,
+       "w": 2.2
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "There were four or five borings",
+   "source": "S5",
+   "seconds": 6,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "Too few borings",
+     "steps": [
+      "4 or 5 borings",
+      "West side only",
+      "14-16 ft deep"
+     ],
+     "parts": [
+      {
+       "kind": "path",
+       "d": "M8,24 L40,24 L58,70 L8,70 Z",
+       "tone": "orange",
+       "step": 0,
+       "w": 0.8,
+       "fill": 0.2,
+       "label": {
+        "text": "West",
+        "x": 12,
+        "y": 18,
+        "anchor": "start"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M152,24 L120,24 L102,70 L152,70 Z",
+       "tone": "steel",
+       "step": 0,
+       "w": 0.8,
+       "fill": 0.2,
+       "label": {
+        "text": "East",
+        "x": 148,
+        "y": 18,
+        "anchor": "end"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M40,28 Q80,36 120,28 L102,70 L58,70 Z",
+       "tone": "paper",
+       "step": 0,
+       "w": 0.8,
+       "fill": 0.27
+      },
+      {
+       "kind": "path",
+       "d": "M18,34 L18,44",
+       "tone": "cyan",
+       "step": 1,
+       "w": 1.4
+      },
+      {
+       "kind": "path",
+       "d": "M26,34 L26,44",
+       "tone": "cyan",
+       "step": 1,
+       "w": 1.4
+      },
+      {
+       "kind": "path",
+       "d": "M34,34 L34,44",
+       "tone": "cyan",
+       "step": 1,
+       "w": 1.4
+      },
+      {
+       "kind": "path",
+       "d": "M42,46 L42,56",
+       "tone": "cyan",
+       "step": 1,
+       "w": 1.4
+      },
+      {
+       "kind": "path",
+       "d": "M14,56 L46,56",
+       "tone": "cyan",
+       "step": 2,
+       "w": 0.6,
+       "label": {
+        "text": "14-16 ft",
+        "x": 12,
+        "y": 64,
+        "anchor": "start"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M126,40 L140,54",
+       "tone": "red",
+       "step": 2,
+       "w": 0.8,
+       "label": {
+        "text": "No borings",
+        "x": 148,
+        "y": 76,
+        "anchor": "end"
+       }
+      }
+     ],
+     "flows": []
+    }
+   }
+  },
+  {
+   "quote": "workers had blasted a tunnel about thirty feet",
+   "source": "S5",
+   "seconds": 6,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "Tunnel in schist",
+     "steps": [
+      "Blasted into schist",
+      "Left open",
+      "Air damages rock"
+     ],
+     "parts": [
+      {
+       "kind": "path",
+       "d": "M8,24 L40,24 L58,70 L8,70 Z",
+       "tone": "orange",
+       "step": 0,
+       "w": 0.8,
+       "fill": 0.2,
+       "label": {
+        "text": "West",
+        "x": 12,
+        "y": 18,
+        "anchor": "start"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M152,24 L120,24 L102,70 L152,70 Z",
+       "tone": "steel",
+       "step": 0,
+       "w": 0.8,
+       "fill": 0.2,
+       "label": {
+        "text": "East",
+        "x": 148,
+        "y": 18,
+        "anchor": "end"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M40,28 Q80,36 120,28 L102,70 L58,70 Z",
+       "tone": "paper",
+       "step": 0,
+       "w": 0.8,
+       "fill": 0.27
+      },
+      {
+       "kind": "rect",
+       "x": 118,
+       "y": 48,
+       "width": 30,
+       "height": 7,
+       "tone": "paper",
+       "step": 1,
+       "fill": 0.6,
+       "label": {
+        "text": "30 ft tunnel",
+        "x": 132,
+        "y": 44,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M118,55 L124,59 L132,54",
+       "tone": "red",
+       "step": 2,
+       "w": 0.9,
+       "label": {
+        "text": "Rock weakens",
+        "x": 134,
+        "y": 80,
+        "anchor": "middle"
+       }
+      }
+     ],
+     "flows": []
+    }
+   }
+  },
+  {
+   "quote": "There was no program to pump grout",
+   "source": "S5",
+   "seconds": 6,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "Nothing blocks seepage",
+     "steps": [
+      "No grout pumped",
+      "No cutoff trench",
+      "Water passes under"
+     ],
+     "parts": [
+      {
+       "kind": "path",
+       "d": "M8,70 L152,70",
+       "tone": "orange",
+       "step": 0,
+       "w": 1.0
+      },
+      {
+       "kind": "rect",
+       "x": 8,
+       "y": 32,
+       "width": 62,
+       "height": 38,
+       "tone": "cyan",
+       "step": 0,
+       "fill": 0.22,
+       "label": {
+        "text": "Reservoir",
+        "x": 14,
+        "y": 28,
+        "anchor": "start"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M70,24 L78,24 L108,70 L70,70 Z",
+       "tone": "paper",
+       "step": 0,
+       "w": 0.8,
+       "fill": 0.3
+      },
+      {
+       "kind": "path",
+       "d": "M74,70 L74,82",
+       "tone": "red",
+       "step": 1,
+       "w": 1.0,
+       "label": {
+        "text": "No grout",
+        "x": 60,
+        "y": 81,
+        "anchor": "end"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M80,70 L84,80 L96,80 L100,70",
+       "tone": "red",
+       "step": 2,
+       "w": 0.8,
+       "label": {
+        "text": "No trench",
+        "x": 104,
+        "y": 81,
+        "anchor": "start"
+       }
+      }
+     ],
+     "flows": [
+      {
+       "d": "M66,68 C74,76 96,76 116,70",
+       "step": 2,
+       "tone": "cyan",
+       "speed": 0.5,
+       "w": 1.4
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "leaks where the dam met the canyon walls",
+   "source": "S6",
+   "seconds": 6,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "Leaks at edges",
+     "steps": [
+      "Reservoir fills",
+      "Cracks appear",
+      "Leaks at walls"
+     ],
+     "parts": [
+      {
+       "kind": "path",
+       "d": "M8,24 L40,24 L58,70 L8,70 Z",
+       "tone": "orange",
+       "step": 0,
+       "w": 0.8,
+       "fill": 0.2,
+       "label": {
+        "text": "West",
+        "x": 12,
+        "y": 18,
+        "anchor": "start"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M152,24 L120,24 L102,70 L152,70 Z",
+       "tone": "steel",
+       "step": 0,
+       "w": 0.8,
+       "fill": 0.2,
+       "label": {
+        "text": "East",
+        "x": 148,
+        "y": 18,
+        "anchor": "end"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M40,28 Q80,36 120,28 L102,70 L58,70 Z",
+       "tone": "paper",
+       "step": 0,
+       "w": 0.8,
+       "fill": 0.27
+      },
+      {
+       "kind": "path",
+       "d": "M70,36 L74,48 L70,56",
+       "tone": "red",
+       "step": 1,
+       "w": 0.9,
+       "label": {
+        "text": "Cracks",
+        "x": 80,
+        "y": 22,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "arrow",
+       "x1": 52,
+       "y1": 58,
+       "x2": 46,
+       "y2": 74,
+       "tone": "cyan",
+       "step": 2,
+       "w": 1.0,
+       "label": {
+        "text": "Leak",
+        "x": 36,
+        "y": 80,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "arrow",
+       "x1": 108,
+       "y1": 58,
+       "x2": 114,
+       "y2": 74,
+       "tone": "cyan",
+       "step": 2,
+       "w": 1.0,
+       "label": {
+        "text": "Leak",
+        "x": 124,
+        "y": 80,
+        "anchor": "middle"
+       }
+      }
+     ],
+     "flows": []
+    }
+   }
+  },
+  {
+   "quote": "ran so steadily that a two-inch pipe",
+   "source": "S6",
+   "seconds": 6,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "Pipe to cottage",
+     "steps": [
+      "West side leak",
+      "Pipe laid",
+      "Used in house"
+     ],
+     "parts": [
+      {
+       "kind": "path",
+       "d": "M10,20 L40,20 L40,72 L10,72 Z",
+       "tone": "paper",
+       "step": 0,
+       "w": 0.8,
+       "fill": 0.3,
+       "label": {
+        "text": "Dam, west end",
+        "x": 12,
+        "y": 15,
+        "anchor": "start"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M40,46 L152,72",
+       "tone": "steel",
+       "step": 0,
+       "w": 1.0
+      },
+      {
+       "kind": "rect",
+       "x": 118,
+       "y": 52,
+       "width": 20,
+       "height": 12,
+       "tone": "orange",
+       "step": 0,
+       "fill": 0.5,
+       "label": {
+        "text": "Keeper's cottage",
+        "x": 128,
+        "y": 46,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M40,40 L118,58",
+       "tone": "cyan",
+       "step": 1,
+       "w": 2.0,
+       "label": {
+        "text": "Pipe",
+        "x": 82,
+        "y": 42,
+        "anchor": "start"
+       }
+      }
+     ],
+     "flows": [
+      {
+       "d": "M40,40 L118,58",
+       "step": 1,
+       "tone": "cyan",
+       "speed": 0.5,
+       "w": 1.0
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "the water stood three inches below the crest",
+   "source": "S1",
+   "seconds": 6,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "Full to the brim",
+     "steps": [
+      "Heavy rains",
+      "Level at crest",
+      "Inflow stopped"
+     ],
+     "parts": [
+      {
+       "kind": "path",
+       "d": "M8,70 L152,70",
+       "tone": "orange",
+       "step": 0,
+       "w": 1.0
+      },
+      {
+       "kind": "path",
+       "d": "M70,24 L78,24 L108,70 L70,70 Z",
+       "tone": "paper",
+       "step": 0,
+       "w": 0.8,
+       "fill": 0.3
+      },
+      {
+       "kind": "rect",
+       "x": 8,
+       "y": 30,
+       "width": 62,
+       "height": 40,
+       "tone": "cyan",
+       "step": 1,
+       "fill": 0.25,
+       "label": {
+        "text": "Reservoir",
+        "x": 14,
+        "y": 56,
+        "anchor": "start"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M40,24 L100,24",
+       "tone": "paper",
+       "step": 0,
+       "w": 0.6,
+       "label": {
+        "text": "Spillway crest",
+        "x": 104,
+        "y": 27,
+        "anchor": "start"
+       }
+      },
+      {
+       "kind": "arrow",
+       "x1": 52,
+       "y1": 14,
+       "x2": 52,
+       "y2": 28,
+       "tone": "orange",
+       "step": 2,
+       "w": 1.0,
+       "label": {
+        "text": "3 inches below",
+        "x": 56,
+        "y": 16,
+        "anchor": "start"
+       }
+      }
+     ],
+     "flows": []
+    }
+   }
+  },
+  {
+   "quote": "he found a new leak",
+   "source": "S2",
+   "seconds": 6,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "A new leak",
+     "steps": [
+      "West side",
+      "Water is muddy",
+      "Calls Mulholland"
+     ],
+     "parts": [
+      {
+       "kind": "path",
+       "d": "M8,24 L40,24 L58,70 L8,70 Z",
+       "tone": "orange",
+       "step": 0,
+       "w": 0.8,
+       "fill": 0.2,
+       "label": {
+        "text": "West",
+        "x": 12,
+        "y": 18,
+        "anchor": "start"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M152,24 L120,24 L102,70 L152,70 Z",
+       "tone": "steel",
+       "step": 0,
+       "w": 0.8,
+       "fill": 0.2,
+       "label": {
+        "text": "East",
+        "x": 148,
+        "y": 18,
+        "anchor": "end"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M40,28 Q80,36 120,28 L102,70 L58,70 Z",
+       "tone": "paper",
+       "step": 0,
+       "w": 0.8,
+       "fill": 0.27
+      },
+      {
+       "kind": "arrow",
+       "x1": 50,
+       "y1": 52,
+       "x2": 38,
+       "y2": 74,
+       "tone": "orange",
+       "step": 1,
+       "w": 1.0,
+       "label": {
+        "text": "Muddy water",
+        "x": 30,
+        "y": 80,
+        "anchor": "middle"
+       }
+      }
+     ],
+     "flows": [
+      {
+       "d": "M52,50 L36,76",
+       "step": 1,
+       "tone": "orange",
+       "speed": 0.6,
+       "w": 1.6
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "the gauge readings showed something strange",
+   "source": "S5",
+   "seconds": 6,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "The level drops",
+     "steps": [
+      "Evening gauge",
+      "Reservoir falls",
+      "Water goes where?"
+     ],
+     "parts": [
+      {
+       "kind": "path",
+       "d": "M8,70 L152,70",
+       "tone": "orange",
+       "step": 0,
+       "w": 1.0
+      },
+      {
+       "kind": "rect",
+       "x": 8,
+       "y": 32,
+       "width": 62,
+       "height": 38,
+       "tone": "cyan",
+       "step": 0,
+       "fill": 0.22,
+       "label": {
+        "text": "Reservoir",
+        "x": 14,
+        "y": 28,
+        "anchor": "start"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M70,24 L78,24 L108,70 L70,70 Z",
+       "tone": "paper",
+       "step": 0,
+       "w": 0.8,
+       "fill": 0.3
+      },
+      {
+       "kind": "path",
+       "d": "M10,32 L68,32",
+       "tone": "paper",
+       "step": 0,
+       "w": 0.5
+      },
+      {
+       "kind": "arrow",
+       "x1": 36,
+       "y1": 34,
+       "x2": 36,
+       "y2": 48,
+       "tone": "red",
+       "step": 1,
+       "w": 1.0,
+       "label": {
+        "text": "Falling",
+        "x": 42,
+        "y": 45,
+        "anchor": "start"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M108,70 L130,70",
+       "tone": "red",
+       "step": 2,
+       "w": 0.6,
+       "label": {
+        "text": "?",
+        "x": 120,
+        "y": 62,
+        "anchor": "middle"
+       }
+      }
+     ],
+     "flows": []
+    }
+   }
+  },
+  {
+   "quote": "the red conglomerate soaked it up",
+   "source": "S1",
+   "seconds": 6,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "West side softens",
+     "steps": [
+      "Water presses in",
+      "Conglomerate soaks",
+      "Rock falls apart"
+     ],
+     "parts": [
+      {
+       "kind": "path",
+       "d": "M8,24 L40,24 L58,70 L8,70 Z",
+       "tone": "orange",
+       "step": 0,
+       "w": 0.8,
+       "fill": 0.2,
+       "label": {
+        "text": "West",
+        "x": 12,
+        "y": 18,
+        "anchor": "start"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M152,24 L120,24 L102,70 L152,70 Z",
+       "tone": "steel",
+       "step": 0,
+       "w": 0.8,
+       "fill": 0.2,
+       "label": {
+        "text": "East",
+        "x": 148,
+        "y": 18,
+        "anchor": "end"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M40,28 Q80,36 120,28 L102,70 L58,70 Z",
+       "tone": "paper",
+       "step": 0,
+       "w": 0.8,
+       "fill": 0.27
+      },
+      {
+       "kind": "arrow",
+       "x1": 58,
+       "y1": 46,
+       "x2": 28,
+       "y2": 46,
+       "tone": "cyan",
+       "step": 1,
+       "w": 1.0,
+       "label": {
+        "text": "Water soaks in",
+        "x": 12,
+        "y": 38,
+        "anchor": "start"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M20,54 L26,62 M32,56 L38,66 M16,62 L20,68",
+       "tone": "orange",
+       "step": 2,
+       "w": 1.0,
+       "label": {
+        "text": "Softens",
+        "x": 30,
+        "y": 80,
+        "anchor": "middle"
+       }
+      }
+     ],
+     "flows": []
+    }
+   }
+  },
+  {
+   "quote": "the water crept into the layers of the schist",
+   "source": "S3",
+   "seconds": 6,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "East side weakens",
+     "steps": [
+      "Water enters layers",
+      "Pressure builds",
+      "Rock loses strength"
+     ],
+     "parts": [
+      {
+       "kind": "path",
+       "d": "M8,24 L40,24 L58,70 L8,70 Z",
+       "tone": "orange",
+       "step": 0,
+       "w": 0.8,
+       "fill": 0.2,
+       "label": {
+        "text": "West",
+        "x": 12,
+        "y": 18,
+        "anchor": "start"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M152,24 L120,24 L102,70 L152,70 Z",
+       "tone": "steel",
+       "step": 0,
+       "w": 0.8,
+       "fill": 0.2,
+       "label": {
+        "text": "East",
+        "x": 148,
+        "y": 18,
+        "anchor": "end"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M40,28 Q80,36 120,28 L102,70 L58,70 Z",
+       "tone": "paper",
+       "step": 0,
+       "w": 0.8,
+       "fill": 0.27
+      },
+      {
+       "kind": "path",
+       "d": "M114,40 L144,52",
+       "tone": "steel",
+       "step": 0,
+       "w": 0.6
+      },
+      {
+       "kind": "path",
+       "d": "M110,50 L140,62",
+       "tone": "steel",
+       "step": 0,
+       "w": 0.6
+      },
+      {
+       "kind": "arrow",
+       "x1": 104,
+       "y1": 44,
+       "x2": 138,
+       "y2": 56,
+       "tone": "cyan",
+       "step": 1,
+       "w": 1.0,
+       "label": {
+        "text": "Water in layers",
+        "x": 148,
+        "y": 76,
+        "anchor": "end"
+       }
+      },
+      {
+       "kind": "arrow",
+       "x1": 128,
+       "y1": 38,
+       "x2": 118,
+       "y2": 44,
+       "tone": "red",
+       "step": 2,
+       "w": 1.0,
+       "label": {
+        "text": "Pushes",
+        "x": 132,
+        "y": 36,
+        "anchor": "start"
+       }
+      }
+     ],
+     "flows": []
+    }
+   }
+  },
+  {
+   "quote": "They drill drains into the foundation",
+   "source": "S10",
+   "seconds": 6,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "Foundation drains",
+     "steps": [
+      "Drill drains",
+      "Water escapes",
+      "Pressure falls"
+     ],
+     "parts": [
+      {
+       "kind": "path",
+       "d": "M8,70 L152,70",
+       "tone": "orange",
+       "step": 0,
+       "w": 1.0
+      },
+      {
+       "kind": "rect",
+       "x": 8,
+       "y": 32,
+       "width": 62,
+       "height": 38,
+       "tone": "cyan",
+       "step": 0,
+       "fill": 0.22,
+       "label": {
+        "text": "Reservoir",
+        "x": 14,
+        "y": 28,
+        "anchor": "start"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M70,24 L78,24 L108,70 L70,70 Z",
+       "tone": "paper",
+       "step": 0,
+       "w": 0.8,
+       "fill": 0.3
+      },
+      {
+       "kind": "path",
+       "d": "M80,70 L80,82",
+       "tone": "paper",
+       "step": 1,
+       "w": 1.2
+      },
+      {
+       "kind": "path",
+       "d": "M90,70 L90,82",
+       "tone": "paper",
+       "step": 1,
+       "w": 1.2
+      },
+      {
+       "kind": "path",
+       "d": "M100,70 L100,82",
+       "tone": "paper",
+       "step": 1,
+       "w": 1.2
+      },
+      {
+       "kind": "arrow",
+       "x1": 102,
+       "y1": 76,
+       "x2": 124,
+       "y2": 76,
+       "tone": "cyan",
+       "step": 2,
+       "w": 1.0,
+       "label": {
+        "text": "Water escapes",
+        "x": 128,
+        "y": 79,
+        "anchor": "start"
+       }
+      }
+     ],
+     "flows": [
+      {
+       "d": "M66,68 L80,76 L124,76",
+       "step": 2,
+       "tone": "cyan",
+       "speed": 0.5,
+       "w": 1.2
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "blamed water eating through the rock on the west",
+   "source": "S1",
+   "seconds": 6,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "The commission's view",
+     "steps": [
+      "West rock fails",
+      "Blocks traveled farthest",
+      "Center survived"
+     ],
+     "parts": [
+      {
+       "kind": "path",
+       "d": "M8,24 L40,24 L58,70 L8,70 Z",
+       "tone": "orange",
+       "step": 0,
+       "w": 0.8,
+       "fill": 0.2,
+       "label": {
+        "text": "West",
+        "x": 12,
+        "y": 18,
+        "anchor": "start"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M152,24 L120,24 L102,70 L152,70 Z",
+       "tone": "steel",
+       "step": 0,
+       "w": 0.8,
+       "fill": 0.2,
+       "label": {
+        "text": "East",
+        "x": 148,
+        "y": 18,
+        "anchor": "end"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M40,28 Q80,36 120,28 L102,70 L58,70 Z",
+       "tone": "paper",
+       "step": 0,
+       "w": 0.8,
+       "fill": 0.27
+      },
+      {
+       "kind": "path",
+       "d": "M44,34 L56,60 L44,66 Z",
+       "tone": "orange",
+       "step": 1,
+       "w": 1.0,
+       "fill": 0.55,
+       "label": {
+        "text": "West rock",
+        "x": 12,
+        "y": 40,
+        "anchor": "start"
+       }
+      },
+      {
+       "kind": "rect",
+       "x": 22,
+       "y": 73,
+       "width": 10,
+       "height": 7,
+       "tone": "paper",
+       "step": 2,
+       "fill": 0.35,
+       "label": {
+        "text": "Far blocks",
+        "x": 36,
+        "y": 80,
+        "anchor": "start"
+       }
+      }
+     ],
+     "flows": []
+    }
+   }
+  },
+  {
+   "quote": "A massive bank of earth was later piled",
+   "source": "S4",
+   "seconds": 6,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "Mulholland Dam later",
+     "steps": [
+      "Similar design",
+      "Earth piled up",
+      "Face strengthened"
+     ],
+     "parts": [
+      {
+       "kind": "path",
+       "d": "M8,70 L152,70",
+       "tone": "orange",
+       "step": 0,
+       "w": 1.0
+      },
+      {
+       "kind": "rect",
+       "x": 8,
+       "y": 32,
+       "width": 62,
+       "height": 38,
+       "tone": "cyan",
+       "step": 0,
+       "fill": 0.22,
+       "label": {
+        "text": "Reservoir",
+        "x": 14,
+        "y": 28,
+        "anchor": "start"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M70,24 L78,24 L108,70 L70,70 Z",
+       "tone": "paper",
+       "step": 0,
+       "w": 0.8,
+       "fill": 0.3
+      },
+      {
+       "kind": "path",
+       "d": "M78,26 L140,70 L108,70 Z",
+       "tone": "orange",
+       "step": 1,
+       "w": 1.0,
+       "fill": 0.5,
+       "label": {
+        "text": "Earth bank",
+        "x": 132,
+        "y": 52,
+        "anchor": "start"
+       }
+      }
+     ],
+     "flows": []
+    }
+   }
+  },
+  {
+   "quote": "He chose San Francisquito Canyon",
+   "source": "S9",
+   "seconds": 6,
+   "graphic": {
+    "template": "geomap",
+    "data": {
+     "lat": 34.547,
+     "lon": -118.513,
+     "label": "St. Francis Dam",
+     "context": "San Francisquito Canyon",
+     "span": 1.6,
+     "rivers": [
+      [
+       {
+        "lat": 34.547,
+        "lon": -118.513
+       },
+       {
+        "lat": 34.44,
+        "lon": -118.61
+       },
+       {
+        "lat": 34.4,
+        "lon": -118.7
+       },
+       {
+        "lat": 34.415,
+        "lon": -118.79
+       },
+       {
+        "lat": 34.4,
+        "lon": -118.91
+       },
+       {
+        "lat": 34.355,
+        "lon": -119.06
+       },
+       {
+        "lat": 34.283,
+        "lon": -119.15
+       },
+       {
+        "lat": 34.235,
+        "lon": -119.265
+       }
+      ]
+     ],
+     "places": [
+      {
+       "lat": 34.05,
+       "lon": -118.24,
+       "name": "Los Angeles"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "burst out of the narrow canyon into the valley",
+   "source": "S8",
+   "seconds": 6,
+   "graphic": {
+    "template": "geomap",
+    "data": {
+     "lat": 34.44,
+     "lon": -118.61,
+     "label": "Santa Clara River",
+     "context": "Into the valley",
+     "span": 1.1,
+     "rivers": [
+      [
+       {
+        "lat": 34.547,
+        "lon": -118.513
+       },
+       {
+        "lat": 34.44,
+        "lon": -118.61
+       },
+       {
+        "lat": 34.4,
+        "lon": -118.7
+       },
+       {
+        "lat": 34.415,
+        "lon": -118.79
+       },
+       {
+        "lat": 34.4,
+        "lon": -118.91
+       },
+       {
+        "lat": 34.355,
+        "lon": -119.06
+       },
+       {
+        "lat": 34.283,
+        "lon": -119.15
+       },
+       {
+        "lat": 34.235,
+        "lon": -119.265
+       }
+      ]
+     ],
+     "places": [
+      {
+       "lat": 34.415,
+       "lon": -118.79,
+       "name": "Piru"
+      },
+      {
+       "lat": 34.4,
+       "lon": -118.91,
+       "name": "Fillmore"
+      }
+     ],
+     "route": [
+      {
+       "lat": 34.4,
+       "lon": -118.7
+      },
+      {
+       "lat": 34.415,
+       "lon": -118.79
+      }
+     ],
+     "flow": true
+    }
+   }
+  },
+  {
+   "quote": "Just past the Ventura County line",
+   "source": "S1",
+   "seconds": 6,
+   "graphic": {
+    "template": "geomap",
+    "data": {
+     "lat": 34.4,
+     "lon": -118.7,
+     "label": "Kemp work camp",
+     "context": "Asleep in tents",
+     "span": 0.9,
+     "rivers": [
+      [
+       {
+        "lat": 34.547,
+        "lon": -118.513
+       },
+       {
+        "lat": 34.44,
+        "lon": -118.61
+       },
+       {
+        "lat": 34.4,
+        "lon": -118.7
+       },
+       {
+        "lat": 34.415,
+        "lon": -118.79
+       },
+       {
+        "lat": 34.4,
+        "lon": -118.91
+       },
+       {
+        "lat": 34.355,
+        "lon": -119.06
+       },
+       {
+        "lat": 34.283,
+        "lon": -119.15
+       },
+       {
+        "lat": 34.235,
+        "lon": -119.265
+       }
+      ]
+     ],
+     "places": [
+      {
+       "lat": 34.415,
+       "lon": -118.79,
+       "name": "Piru"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "It reached Piru, Fillmore and Bardsdale",
+   "source": "S8",
+   "seconds": 6,
+   "graphic": {
+    "template": "geomap",
+    "data": {
+     "lat": 34.415,
+     "lon": -118.79,
+     "label": "Piru",
+     "context": "The flood's path",
+     "span": 1.3,
+     "rivers": [
+      [
+       {
+        "lat": 34.547,
+        "lon": -118.513
+       },
+       {
+        "lat": 34.44,
+        "lon": -118.61
+       },
+       {
+        "lat": 34.4,
+        "lon": -118.7
+       },
+       {
+        "lat": 34.415,
+        "lon": -118.79
+       },
+       {
+        "lat": 34.4,
+        "lon": -118.91
+       },
+       {
+        "lat": 34.355,
+        "lon": -119.06
+       },
+       {
+        "lat": 34.283,
+        "lon": -119.15
+       },
+       {
+        "lat": 34.235,
+        "lon": -119.265
+       }
+      ]
+     ],
+     "places": [
+      {
+       "lat": 34.4,
+       "lon": -118.91,
+       "name": "Fillmore"
+      },
+      {
+       "lat": 34.355,
+       "lon": -119.06,
+       "name": "Santa Paula"
+      },
+      {
+       "lat": 34.283,
+       "lon": -119.15,
+       "name": "Saticoy"
+      }
+     ],
+     "route": [
+      {
+       "lat": 34.4,
+       "lon": -118.91
+      },
+      {
+       "lat": 34.355,
+       "lon": -119.06
+      },
+      {
+       "lat": 34.283,
+       "lon": -119.15
+      }
+     ],
+     "flow": true
+    }
+   }
+  },
+  {
+   "quote": "the water reached the Pacific Ocean",
+   "source": "S8",
+   "seconds": 6,
+   "graphic": {
+    "template": "geomap",
+    "data": {
+     "lat": 34.235,
+     "lon": -119.265,
+     "label": "Pacific Ocean",
+     "context": "Reaches the sea",
+     "span": 1.4,
+     "rivers": [
+      [
+       {
+        "lat": 34.547,
+        "lon": -118.513
+       },
+       {
+        "lat": 34.44,
+        "lon": -118.61
+       },
+       {
+        "lat": 34.4,
+        "lon": -118.7
+       },
+       {
+        "lat": 34.415,
+        "lon": -118.79
+       },
+       {
+        "lat": 34.4,
+        "lon": -118.91
+       },
+       {
+        "lat": 34.355,
+        "lon": -119.06
+       },
+       {
+        "lat": 34.283,
+        "lon": -119.15
+       },
+       {
+        "lat": 34.235,
+        "lon": -119.265
+       }
+      ]
+     ],
+     "places": [
+      {
+       "lat": 34.355,
+       "lon": -119.06,
+       "name": "Santa Paula"
+      },
+      {
+       "lat": 34.197,
+       "lon": -119.177,
+       "name": "Oxnard"
+      },
+      {
+       "lat": 34.28,
+       "lon": -119.29,
+       "name": "Ventura"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "of sixty-seven workers and family members",
+   "source": "S2",
+   "seconds": 6,
+   "graphic": {
+    "template": "datachart",
+    "data": {
+     "title": "At the power plant",
+     "items": [
+      {
+       "label": "Living there",
+       "value": 67,
+       "text": "67"
+      },
+      {
+       "label": "Died",
+       "value": 64,
+       "text": "64"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "More than eighty of them died",
+   "source": "S1",
+   "seconds": 6,
+   "graphic": {
+    "template": "datachart",
+    "data": {
+     "title": "Kemp camp",
+     "items": [
+      {
+       "label": "Asleep",
+       "value": 140,
+       "text": "about 140"
+      },
+      {
+       "label": "Died",
+       "value": 80,
+       "text": "over 80"
+      }
+     ]
+    }
+   }
+  }
+ ]
 }
