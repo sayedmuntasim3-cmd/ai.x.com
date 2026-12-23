@@ -4,6 +4,13 @@ Owner's order: finish the half-done work, everything to world class for ONE audi
 engineering-disaster and megaproject documentaries. Pictures and animation belong to other sessions. Any AI can continue from
 here: read your job, then `docs/missions/round5/<JOB>.md` on your branch (state, next step), and go on from the last push.
 
+## State 23 Dec 09:25 UTC (newest)
+- Wave 2 (#616) at ee9f8dae: worker reports CI green and mergeable; the lead saw green only for b15335df. No film run on it yet.
+- Motion-sound f1815156: planned drawings, 26 of 39 placed, 0 -> 6.3 % (simulated on Old River v5). Lead looked at the sheet: ideas good, titles and labels overlap on about 9 drawings. Sent back; not in wave 2 until fixed.
+- #608 at 75fdbf63: new thumbnail sheet not yet looked at by the lead.
+- #622 (Old River picture seed): green, preview checked, waits for the owner's own yes to merge. The real film waits for it.
+- Order after his yes: merge #622, check production, bank-build on main (old-river-control), main into wave 2, CI, film (voice ...705), compare with Teton 8.0 / 7.1.
+
 ## Now (23 Dec, 08:25 UTC): new lead session "বস টপ 1"; start here, with HANDOFF.md
 - **Old River voice ready:** job c4f74aaf, 35:50, 5376 words = the v5 text on `claude/r5-fact-tables` and `r5-script-gate` (not the older
   5319-word text now on wave 2). -16.4 LUFS, peak -1.8 dB, no silence over 1.6 s. Not listened to word by word.
