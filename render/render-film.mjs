@@ -22,6 +22,7 @@ import { synthSounds } from "./sfx-synth.mjs";
 import { fillGraphicFor, graphicFor, graphicWords, isKitShot } from "./graphics/from-shot.mjs";
 import { threeDClipForShot } from "./three-d/spec.mjs";
 import { renderGraphicFile, loadPlaywright } from "./graphics/render-graphic.mjs";
+import { OWNER_LICENCE, OWN_MEDIA_LICENCE } from "./own-pictures.mjs";
 import { measureCast, whiteFilter } from "./white-balance.mjs";
 import { exposureFilter, exposureFixForLuma, exposureJumps, gradeForShot, houseLook, LETTERBOX_LOOKS, LOOKS } from "./look.mjs";
 import { handheldFilter, handheldMove } from "../engine/src/motion.mjs";
@@ -334,6 +335,9 @@ async function blackGuardedWindow(o) {
   try { writeFileSync(file, JSON.stringify(win)); } catch { /* a cache that cannot be written only costs a probe */ }
   return win;
 }
+
+/** A picture the owner or the creator gave keeps its own colour: they chose it as it is. @param {any} v */
+const ownColour = (v) => v.licence === OWNER_LICENCE || v.licence === OWN_MEDIA_LICENCE;
 
 /** Ease out (cubic): fast start, soft landing, as a motion designer keys a grow. @param {number} x */
 const easeOut = (x) => 1 - (1 - Math.min(1, Math.max(0, x))) ** 3;
@@ -1206,7 +1210,7 @@ export async function renderFilm(o) {
         measured(look?.frames?.[0]?.luma, stillFix);
         // Its colour cast, taken back to the film's one white (render/white-balance.mjs); a toned print is shown grey below and needs none.
         const grey = gradeAsArchive(v) && isToned(look?.frames?.[0]) && !v.colourised;
-        const white = grey ? "" : whiteFilter(await measureCast({ file: src, still: true, ffmpeg }));
+        const white = grey || ownColour(v) ? "" : whiteFilter(await measureCast({ file: src, still: true, ffmpeg }));
         if (white) stats.whiteBalanced = (stats.whiteBalanced ?? 0) + 1;
         const n = v.frames;
         const W = t.width;
@@ -1300,7 +1304,7 @@ export async function renderFilm(o) {
         // When clip-bars already cut the bars, only the colour fix is kept: its crop box was measured on the uncut frame.
         let recoloured = "";
         if (ARCHIVE_FILM.test(String(v.url))) { const fix = (await archiveFilmFix({ file: src, at: win.start ?? 0, ffmpeg })).filter((f) => !(bars.filter && f.startsWith("crop="))); recoloured = fix.filter((f) => f.startsWith("lutyuv")).join(","); if (fix.length) { chain.push(...fix); warnings.push(`${v.id}: the archive film was cleaned (${fix.map((f) => f.split("=")[0]).join(", ")}).`); } }
-        const white = whiteFilter(await measureCast({ file: src, at: win.start ?? 0, need, before: recoloured, ffmpeg }));
+        const white = ownColour(v) ? "" : whiteFilter(await measureCast({ file: src, at: win.start ?? 0, need, before: recoloured, ffmpeg }));
         if (white) { stats.whiteBalanced = (stats.whiteBalanced ?? 0) + 1; chain.push(white); }
         chain.push(frame);
         if (v.motion === "push") chain.push(`zoompan=z='1+0.06*on/${v.frames}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=${t.width}x${t.height}:fps=${t.fps}`);
