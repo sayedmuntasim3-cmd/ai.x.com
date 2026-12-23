@@ -17,6 +17,11 @@ import { PLACEMENT_FILE, planShots } from "./own-place.mjs";
 
 export const COMMENT = Object.freeze({ max: 2, minLikes: 25, minChars: 40, maxChars: 240, spacingSeconds: 120, fromShare: 0.35, videos: 6, perVideo: 60 });
 
+/** How a comment card's licence starts: the mark that tells the later steps it is drawn, not a photograph. */
+export const COMMENT_LICENCE = "Quoted for commentary:";
+/** @param {any} v a shot of the plan or timeline */
+export const isCommentCard = (v) => String(v?.licence ?? "").startsWith(COMMENT_LICENCE);
+
 /** Lines about how people saw it: where a viewer's words belong. */
 const REACTION = /\b(people|families|family|residents|survivors?|victims?|town|community|public|blam\w*|fault|remember\w*|never forg\w*|still|today|warn\w*|ignor\w*|should have|could have|lesson\w*|anger|grief|mourn\w*|why)\b/i;
 const BAD = /\b(fuck\w*|shit\w*|bitch\w*|nigg\w*|fag\w*|retard\w*|cunt\w*|kill yourself|whore)\b/i;
@@ -187,7 +192,7 @@ export async function commentCards(o) {
   for (const c of chosen) {
     const file = `comment-${c.shot.id}.png`;
     try { await drawCard({ out: join(o.dir, file), comment: c.comment, dir: o.dir, id: `comment-${c.shot.id}` }); } catch (e) { log(`comment cards: ${c.shot.id} not drawn (${String(/** @type {any} */ (e)?.message ?? e).slice(0, 120)})`); continue; }
-    placed.push({ shotId: c.shot.id, file, kind: "image", score: c.shared, sourcePageUrl: `https://www.youtube.com/watch?v=${c.comment.video?.id ?? ""}`, licence: `Quoted for commentary: a viewer's YouTube comment (name and picture hidden) under "${c.comment.video?.title ?? ""}", https://www.youtube.com/watch?v=${c.comment.video?.id ?? ""}` });
+    placed.push({ shotId: c.shot.id, file, kind: "image", score: c.shared, sourcePageUrl: `https://www.youtube.com/watch?v=${c.comment.video?.id ?? ""}`, licence: `${COMMENT_LICENCE} a viewer's YouTube comment (name and picture hidden) under "${c.comment.video?.title ?? ""}", https://www.youtube.com/watch?v=${c.comment.video?.id ?? ""}` });
     log(`comment cards: ${c.shot.id} quotes a comment (${likesLabel(c.comment.likes)} likes) over "${c.shot.text.slice(0, 70)}"`);
   }
   if (placed.length) writeFileSync(placementFile, JSON.stringify({ ...placement, placed: [...(placement.placed ?? []), ...placed] }, null, 1));

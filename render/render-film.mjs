@@ -648,8 +648,20 @@ export function glitchIn(seconds, height) {
   ];
 }
 
-/** The transitions drawn from the previous shot's last frame (step 1b). */
-const XFADE = Object.freeze({ whip: ["slideleft", 0.25], slide: ["smoothleft", 0.4], zoom: ["zoomin", 0.35], iris: ["circleopen", 0.5], wipe: ["smoothup", 0.45], blur: ["hblur", 0.4] });
+/**
+ * The zoom between two shots: the last frame pushes in and clears over the next shot, which is already playing. ffmpeg's own
+ * `zoomin` runs on into a few pixels of the middle: blocks, black over a dark middle (the Teton film of 23 Dec 2026, 18 zooms, 418.5 s).
+ * @param {{ width: number, height: number, fps: number, duration: number }} o inputs: 0 the last frame looped, 1 the shot
+ */
+export function zoomThrough({ width, height, fps, duration }) {
+  const d = duration.toFixed(3), z = `(1+0.7*pow(t/${d},1.5))`;
+  const side = (/** @type {number} */ n) => `'2*trunc(${n}*${z}/2)'`;
+  return `[0]fps=${fps},scale=w=${side(width)}:h=${side(height)}:eval=frame,crop=${width}:${height},setsar=1,settb=AVTB,format=yuva420p,fade=t=out:st=${(duration * 0.4).toFixed(3)}:d=${(duration * 0.6).toFixed(3)}:alpha=1[a];`
+    + `[1]fps=${fps},format=yuv420p,setsar=1,settb=AVTB[b];[b][a]overlay=eof_action=pass:format=yuv420`;
+}
+
+/** The transitions drawn from the previous shot's last frame (step 1b); `push` is zoomThrough, the rest are ffmpeg's. */
+const XFADE = Object.freeze({ whip: ["slideleft", 0.25], slide: ["smoothleft", 0.4], zoom: ["push", 0.35], iris: ["circleopen", 0.5], wipe: ["smoothup", 0.45], blur: ["hblur", 0.4] });
 
 /**
  * One part of a chunked render: a run of whole shots, the parts about equal in frames. Parts meet on shot
@@ -1881,12 +1893,12 @@ export async function renderFilm(o) {
     if (!kind || t.video[i - 1].type === "black") continue;
     const [name, wanted] = kind;
     const duration = Math.min(Number(wanted), v.frames / t.fps / 3);
-    const out = segments[i].replace(/\.mp4$/, `-${v.transition}-${hash({ from: segments[i - 1], d: duration })}.mp4`);
+    const out = segments[i].replace(/\.mp4$/, `-${v.transition}-${hash({ from: segments[i - 1], d: duration, ...(name === "push" ? { by: name } : {}) })}.mp4`);
     try {
       if (!existsSync(out)) {
         const last = out.replace(/\.mp4$/, "-from.png");
         await run(ffmpeg, ["-v", "error", "-y", "-sseof", "-0.12", "-i", segments[i - 1], "-frames:v", "1", "-update", "1", last]);
-        await run(ffmpeg, ["-v", "error", "-y", "-loop", "1", "-framerate", String(t.fps), "-t", duration.toFixed(3), "-i", last, "-i", segments[i], "-filter_complex", `[0]fps=${t.fps},format=yuv420p,setsar=1,settb=AVTB[a];[1]fps=${t.fps},format=yuv420p,setsar=1,settb=AVTB[b];[a][b]xfade=transition=${name}:duration=${duration.toFixed(3)}:offset=0${v.transition === "whip" ? `,gblur=sigma=18:sigmaV=0.01:enable='lt(t,${duration.toFixed(3)})'` : ""}[v]`, "-map", "[v]", "-frames:v", String(v.frames), "-threads", "2", ...enc, out + ".part.mp4"]);
+        await run(ffmpeg, ["-v", "error", "-y", "-loop", "1", "-framerate", String(t.fps), "-t", duration.toFixed(3), "-i", last, "-i", segments[i], "-filter_complex", name === "push" ? `${zoomThrough({ width: t.width, height: t.height, fps: t.fps, duration })}[v]` : `[0]fps=${t.fps},format=yuv420p,setsar=1,settb=AVTB[a];[1]fps=${t.fps},format=yuv420p,setsar=1,settb=AVTB[b];[a][b]xfade=transition=${name}:duration=${duration.toFixed(3)}:offset=0${v.transition === "whip" ? `,gblur=sigma=18:sigmaV=0.01:enable='lt(t,${duration.toFixed(3)})'` : ""}[v]`, "-map", "[v]", "-frames:v", String(v.frames), "-threads", "2", ...enc, out + ".part.mp4"]);
         renameSync(out + ".part.mp4", out);
         stats.transitions += 1;
       }

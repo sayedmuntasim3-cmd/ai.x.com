@@ -18,6 +18,7 @@ import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { isCommentCard } from "../comment-cards.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 /** Seconds for all pictures of one film (about 4 s each on a 4-core runner). */
@@ -27,8 +28,8 @@ export const LABEL = "COLOURISED";
 /** @param {string} url */
 export const colourFile = (url) => createHash("sha256").update(String(url)).digest("hex").slice(0, 16) + ".jpg";
 
-/** A still photograph shot of the plan. @param {any} v */
-const isStill = (v) => v && v.type === "clip" && v.still && typeof v.url === "string" && v.url;
+/** A still photograph shot of the plan (a drawn comment card is not one: its grey text came out purple). @param {any} v */
+const isStill = (v) => v && v.type === "clip" && v.still && typeof v.url === "string" && v.url && !isCommentCard(v);
 
 /**
  * Run colourise.py on jobs. @param {{src: string, dst: string}[]} jobs @param {{ python?: string, budget?: number, work: string, log: (l: string) => void }} o
