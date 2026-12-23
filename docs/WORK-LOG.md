@@ -2,6 +2,14 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+## 23 Dec 2026, the picture left the voice by 100 seconds
+
+- Old River film (run 51360071052, 36 minutes, 7.0, draft): from 0:40 the picture ran 96 s ahead of the voice, 100 s at the end, and the last 1:40 had no picture. No gate saw it.
+- Two causes, both made again from the run's own files: a shot planned at 0 frames (a 7 ms remainder behind a drawing) was joined as an empty file, and that broke the clock of all
+  that followed; and a map card came out 41 of its 140 frames long.
+- `render/picture-clock.mjs`: every shot is counted before the join (a short one holds its last picture, one of no frames is left out), and every part and the whole
+  picture are measured against the plan. A wrong clock is timed again by its frames; a picture that still does not fit is refused. Why that card stopped early is still open.
+
 ## 2026-12-23: the thing is asked for by its bare name
 
 - The Old River film fell back to the older thumbnails: no event picture showed the structure itself. "Old River Control Structure 1973 flood"
@@ -465,3 +473,24 @@ Post-render replacement now requires a measured score for the selected ID. It ch
   chapters about every 2.5 min (the niche's median, was 60-90 s) at the story's turns, named by its own questions; Shorts are the three strongest moments, not one per third.
 - Fact packs: sentences with e-mail addresses or phone numbers are no longer kept (removed from the saved packs too).
 - Not proven: that better scores bring more views. The free brain's rewrite on Teton scored 8.0 against 7.7 by rule, still clumsy in places: read before voicing.
+
+## 23 Dec 2026: titles when the topic is typed with its year
+- Why: Old River ("Old River Control Structure 1973 flood") got one title in all. The year stayed inside the name, so the event word was not seen: "What Really Happened at the
+  Teton Dam Collapse 1976 in 1976", and the film's own facts were not used.
+- What: `dropYear` (`engine/src/story-packaging.mjs`), used for story and fact titles. Titles for the five v5 scripts typed with the year, before > after: Old River 0 > 5, Teton 3 > 8,
+  Johnstown 3 > 6, St. Francis 2 > 8, Deepwater 1 > 5 (the kit run on the scripts, no outside candidates).
+- Two false titles stopped: "Why 15 People Died in the Deepwater Horizon Explosion" (15 died in Texas City, 2005; the rig lost 11) and "The Dam That Lasted Only Two Weeks" (the inquest
+  did). A sentence dated in another year gives no toll. "More than 400" keeps its "more than".
+- New shapes for a structure that held: "A Hole the Size of a Football Field Under the Dam", "Why the Old River Control Structure Almost Failed".
+- Not proven: that these bring more views; no full film has been made with them yet.
+
+## 23 Dec 2026: the Deepwater picture bank (run 51406435463) had no picture of the burning rig
+- 400 files: cooking oil, spacecraft, old poems, 64 deep sea animals, beach clean-up; not one of the rig on fire. The limit was filled in the category's own order.
+- Seed: a `mustSay` wall (246 of the 400 pass), `refuse`, and nine hand-picked U.S. government pictures (rig on fire, rescue, top kill, relief rig, hearing, capping gear).
+  One file on Commons titled "rig on fire" (15010938489) shows oil burnt on open water: refused.
+- For every topic: inside a source, clips come first, then picks, then files whose own title names the event and what happened (`showsEvent`), then the rest.
+- Not proven: the bank must be built again after this is on main; no film has used it.
+
+## 23 Dec 2026: 43 test files were never run by CI
+- They were in no list of `package.json`. All run now (about 20 s more on four cores); `scripts/every-test-runs.test.mjs` fails when a new one is left out.
+- One had been failing unseen since the credits changed (`render/kit-finish.test.mjs`): its two expected texts now hold the author, which the product already wrote.

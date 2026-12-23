@@ -117,7 +117,8 @@ test("the provider reads the index once, picks the topic, and falls back quietly
 
 test("a shot query that never names the event still gets the film's bank (filmText)", async () => {
   const index = { topics: [{ id: "deepwater-horizon", title: "Deepwater Horizon", aliases: ["macondo"], assets: 3 }] };
-  const manifest = { topic: "deepwater-horizon", assets: [WEAK, BOOM, FIRE] };
+  // Its own record names the spill, as this topic now asks (mustSay).
+  const manifest = { topic: "deepwater-horizon", assets: [WEAK, { ...BOOM, caption: "Boom across the Gulf, Deepwater Horizon response" }, FIRE] };
   const fetch = async (/** @type {string} */ url) => url === bankIndexUrl("https://x.test") ? Response.json(index)
     : url === bankManifestUrl("deepwater-horizon", "https://x.test") ? Response.json(manifest) : new Response("{}", { status: 404 });
   const bare = bankProvider({ baseUrl: "https://x.test", fetch });
@@ -154,7 +155,7 @@ test("assetOnTopic: a namesake (another city's Hyatt Regency, algae, a contact s
   assert.equal(assetOnTopic(tahoe, "hyatt-regency-walkway"), false);
   assert.equal(assetOnTopic({ ...own, title: "Ford B1076 NLGRF photo contact sheet (1976-08-15)", caption: "Republican National Convention, Kansas City, Missouri", sourceUrl: "q" }, "hyatt-regency-walkway"), false, "the city alone is not the hotel");
   assert.equal(assetOnTopic(algae, "hyatt-regency-walkway"), false, "the copied keyword is not the picture's own record");
-  assert.equal(assetOnTopic(algae, "deepwater-horizon"), true, "a topic without mustSay keeps every asset");
+  assert.equal(assetOnTopic(algae, "teton-dam"), true, "a topic without mustSay keeps every asset");
   const p = bankProvider({ topic: "hyatt-regency-walkway", manifest: { topic: "hyatt-regency-walkway", assets: [own, tahoe, algae] } });
   const got = await p.search("Hyatt Regency walkway collapse", "image");
   assert.deepEqual(got.map((r) => r.id), ["topic-bank:hyatt-regency-walkway:a"]);
@@ -201,4 +202,13 @@ test("Old River: the loose words old, river and control never let another place 
   assert.ok(own("Morganza Spillway gates open, 2011"));
   for (const other of ["Ruins of an old tower, 1630 drawing", "St. Louis World's Fair exhibit", "Swift River dam, Massachusetts", "Old lock on the river at Keokuk", "Control room, Newark"]) assert.ok(!own(other), other);
   assert.ok(!assetOnTopic({ title: "Atchafalaya painting" }, { mustSay: ["atchafalaya"], refuse: ["painting"] }), "a file a person refused stays out");
+});
+
+test("the Deepwater bank keeps the spill's own files, never cooking oil, spacecraft or deep sea animals", () => {
+  const on = (/** @type {any} */ a) => assetOnTopic({ keywords: ["Deepwater Horizon", "oil slick"], ...a }, "deepwater-horizon");
+  assert.equal(on({ title: "Oil Leak from Damaged Well in Gulf of Mexico", caption: "Oil from the Deepwater Horizon rig" }), true);
+  assert.equal(on({ title: "wok, frying pan, onion", caption: "oil spill boom" }), false);
+  assert.equal(on({ title: "SpaceX Demo-2 Splashdown", caption: "Gulf of Mexico" }), false);
+  assert.equal(on({ title: "Aplysina fulva", caption: "The Mesophotic and Deep Benthic Communities (MDBC) project, Deepwater Horizon settlement" }), false);
+  assert.equal(on({ title: "BP’s Deepwater Horizon rig on fire in the Gulf of Mexico. (15010938489)", caption: "" }), false, "it shows oil burnt on open water");
 });

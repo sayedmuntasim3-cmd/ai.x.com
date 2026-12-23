@@ -628,6 +628,13 @@ export async function harvestInternetArchive(topic, o, stats) {
   return found;
 }
 
+/** Does the file's own title name the topic and say what happened to it ("Deepwater Horizon ... on fire")? @param {any} asset @param {any} topic */
+export function showsEvent(asset, topic) {
+  const title = String(asset?.title ?? "").toLowerCase().replace(/[_-]+/g, " ");
+  const names = [topic?.title, ...(topic?.aliases ?? [])].map((n) => String(n ?? "").toLowerCase()).filter((n) => n.length > 5);
+  return names.some((n) => title.includes(n)) && /\b(?:on fire|fire|burning|burnt|collaps\w*|explo\w*|wreck\w*|ruins?|remains|sinking|sank|fallen|broken|breach\w*|failure|damaged?|destroyed|debris|rescue\w*|survivors?|medevac)\b/.test(title);
+}
+
 /**
  * A seed's hand-picked pictures (`picks`): each one looked at one by one before it was added, its own page as the source, its caption
  * naming the place, and the crop that cuts the photograph out of the printed page.
@@ -637,12 +644,13 @@ export function pickAssets(topic) {
   return (topic.picks ?? []).map(([id, fileUrl, sourceUrl, year, crop, title, caption, who]) => {
     const loc = sourceUrl.startsWith("https://www.loc.gov/");
     const usgs = sourceUrl.startsWith("https://www.sciencebase.gov/");
+    const commons = sourceUrl.startsWith("https://commons.wikimedia.org/");
     const agency = who ?? (loc ? "Library of Congress" : "US Army Corps of Engineers");
     return {
       id, topic: topic.id, kind: "photo", title, caption, categories: [topic.title, agency],
-      credit: loc ? "Library of Congress, Prints and Photographs Division" : usgs ? `${agency} — USGS Photographic Library` : `${agency} — Internet Archive`,
+      credit: loc ? "Library of Congress, Prints and Photographs Division" : usgs ? `${agency} — USGS Photographic Library` : commons ? `${agency} — Wikimedia Commons` : `${agency} — Internet Archive`,
       creator: agency, licence: "PUBLIC-DOMAIN", licenceUrl: "https://creativecommons.org/publicdomain/mark/1.0/",
-      source: loc ? "loc" : usgs ? "usgs" : "report-archive", sourceUrl, fileUrl, crop, year, place: topic.place ?? "",
+      source: loc ? "loc" : usgs ? "usgs" : commons ? "wikimedia" : "report-archive", sourceUrl, fileUrl, crop, year, place: topic.place ?? "",
       keywords: [...new Set(caption.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 3))].slice(0, 30),
       names: [], bankTrusted: true, archiveSmall: archiveSmallFor(year),
     };
@@ -1290,6 +1298,13 @@ async function buildOne(o, topic) {
   stats.refusedUnrelated += before - harvested.length;
   if (before > harvested.length) console.log(`  not this ${topic.title}: ${before - harvested.length} refused (mustSay)`);
 
+  const pickIds = new Set((topic.picks ?? []).map((/** @type {any[]} */ p) => p[0]));
+
+  // The same file found again by a search: the hand-picked record stays.
+  const pageOf = (/** @type {any} */ x) => { try { return decodeURIComponent(String(x ?? "")).replace(/ /g, "_"); } catch { return String(x ?? ""); } };
+  const pickPages = new Set((topic.picks ?? []).map((/** @type {any[]} */ p) => pageOf(p[2])));
+  harvested.splice(0, harvested.length, ...harvested.filter((a) => !a || pickIds.has(a.id) || !pickPages.has(pageOf(a.sourceUrl))));
+
   // Exact duplicates (the same bytes under two names) and near-duplicates (the same file title).
   const byHash = new Map();
   const byTitle = new Set();
@@ -1320,7 +1335,10 @@ async function buildOne(o, topic) {
   }
   // Real motion is the rarest thing a bank holds and the first thing a film asks for (ADD-ON §7):
   // inside each source the clips come first, so a limit never quietly leaves a topic with no footage.
-  for (const list of bySource.values()) list.sort((a, b) => (a.kind === "footage" ? 0 : 1) - (b.kind === "footage" ? 0 : 1));
+  // Then the hand-picked ones, then those that name the event and show it happening: 400 Deepwater files were kept on 23 Dec without
+  // one of the rig on fire, since the beach clean-up came first in the category.
+  const rankOf = (/** @type {any} */ a) => (a.kind === "footage" ? 0 : pickIds.has(a.id) ? 1 : showsEvent(a, topic) ? 2 : 3);
+  for (const list of bySource.values()) list.sort((a, b) => rankOf(a) - rankOf(b));
   const ordered = [];
   for (let round = 0; ordered.length < unique.length; round += 1) {
     let added = 0;

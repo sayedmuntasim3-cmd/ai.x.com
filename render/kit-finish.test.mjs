@@ -22,7 +22,7 @@ test("a finished film's kit gets every picture's licence, the music credit and t
   assert.match(kit.description, /Music\n- “Cold Morning” by A Composer, CC BY 4\.0/);
   assert.doesNotMatch(kit.description, /Pictures: free-licence archives/);
   assert.match(kit.aiNote, /Altered or synthetic content/);
-  assert.match(readFileSync(join(out, "credits.txt"), "utf8"), /Beam A \| CC BY 4\.0 \|/);
+  assert.match(readFileSync(join(out, "credits.txt"), "utf8"), /Beam A, AUTHOR NOT ON RECORD \| CC BY 4\.0,/);
   assert.match(readFileSync(join(out, "upload-kit.md"), "utf8"), /pictures-licensed: pass/);
   assert.equal(JSON.parse(readFileSync(join(run, "upload-kit.json"), "utf8")).description, description, "the planning-time kit is untouched");
 });
@@ -63,6 +63,6 @@ test("sourceLog: every borrowed picture by its time, own and drawn pictures left
   ] });
   const lines = log.trim().split("\n");
   assert.equal(lines.length, 3);
-  assert.equal(lines[1], "00:00:00\t00:00:05\tSC0001-1\tCC BY 4.0\thttps://a/page\thttps://a/x.mp4");
+  assert.equal(lines[1], "00:00:00\t00:00:05\tSC0001-1\tCC BY 4.0\t\thttps://a/page\thttps://a/x.mp4", "an author nobody recorded stays empty");
   assert.equal(lines[2].split("\t").slice(0, 4).join(" "), "00:12:31 00:12:36 SC0003-1 unknown");
 });
