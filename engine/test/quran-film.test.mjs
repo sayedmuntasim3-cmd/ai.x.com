@@ -171,3 +171,17 @@ test("subtitles are one cue per ayah, in well-formed SRT", () => {
   assert.equal(srt.split("\n\n").filter(Boolean).length, 4);
   assert.match(srt, /^1\n\d\d:\d\d:\d\d,\d{3} --> \d\d:\d\d:\d\d,\d{3}\n/);
 });
+
+test("a basmala longer than the card's cap is never cut: the first ayah's picture waits for it", () => {
+  // Surah Yusuf as the check heard it: the basmala runs 0.05-3.13 s and the first ayah starts at 3.7 s.
+  const ayat = [{ surah: 12, ayah: 1, start: 3.7, end: 11.67, matchedWords: 3, complete: true }, { surah: 12, ayah: 2, start: 12.26, end: 21.46, matchedWords: 6, complete: true }];
+  const match = { isQuran: true, coverage: 1, segments: [{ surah: 12, fromAyah: 1, toAyah: 2, ambiguous: false, alternatives: [], ayat }], markers: [{ type: "basmala", start: 0.05, end: 3.13 }] };
+  const plan = planQuranFilm({ match: /** @type {any} */ (match), index, totalSeconds: 22, surahNames: [] });
+  const [card, first] = plan.scenes;
+  assert.equal(card.kind, "title");
+  assert.ok(card.end > 3.13 && card.end <= 3.7, `the card ends at ${card.end}`);
+  assert.equal(first.start, card.end);
+  // With no opening said, a long quiet keeps the 3 s cap.
+  const quiet = planQuranFilm({ match: /** @type {any} */ ({ ...match, markers: [] }), index, totalSeconds: 22, surahNames: [] });
+  assert.equal(quiet.scenes[0].end, 3);
+});

@@ -7,6 +7,7 @@ import { planGraphic } from "./visual-plan.mjs";
 import { loadPlaywright } from "./graphics/render-graphic.mjs";
 import { MOTION_TEMPLATES } from "./graphics/motion-kit.mjs";
 import { TEMPLATES } from "./graphics/templates.mjs";
+import { sectionKinds } from "./graphics/explanation-plan.mjs";
 
 const dir = new URL("../docs/voices/v5/", import.meta.url);
 const plans = readdirSync(dir).filter((f) => f.endsWith(".visuals.json")).map((f) => JSON.parse(readFileSync(new URL(f, dir), "utf8")));
@@ -57,7 +58,9 @@ test("no planned drawing prints a label, a title, a credit or the drawing on ano
   const browser = await loadPlaywright().chromium.launch(executablePath ? { executablePath } : {});
   const found = [];
   try {
-    for (const plan of plans) for (const moment of plan.moments) {
+    // The planner's own dam sections obey the same rule, with the words and numbers a film can give them.
+    const sections = [...sectionKinds].map((k) => ({ quote: `section ${k}`, graphic: { template: "mechanism", data: { title: "Foundation movement", sectionView: k, mode: "Possible mechanism", values: [5, 8], actionAt: 0.7, detail: "about 200 cubic feet a day", steps: ["Section", "Foundation movement"] } } }));
+    for (const plan of [...plans, { moments: sections }]) for (const moment of plan.moments) {
       const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
       const g = planGraphic(moment);
       const kit = /** @type {any} */ (MOTION_TEMPLATES)[g.template] ?? /** @type {any} */ (TEMPLATES)[g.template];

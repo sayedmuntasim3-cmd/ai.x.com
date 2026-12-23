@@ -2,6 +2,10 @@ import { machineEvents } from "./machines.mjs";
 // Match complete spoken sentences across caption boundaries, then bind the
 // action to its own word. No match on a title, a topic keyword or a question.
 import { layerEvents,layers } from "./layers.mjs";
+import { COLD_OPEN, MOMENT_OPEN } from "../../engine/src/cold-open.mjs";
+// The film opens on pictures: inside the cold open's window no drawing is chosen by rule (a hand-planned one may be).
+// A film long enough to have a cold open (as cold-open.mjs has it); a clip of a few seconds has no opening to protect.
+export const inOpening = (v, video) => Number(video.at(-1)?.end) > COLD_OPEN.minClimaxAt && Number(v.start) < MOMENT_OPEN.untilSeconds;
 export const stage = 5;
 const events = [
   ...layerEvents,
@@ -51,7 +55,7 @@ export function directScenes(t,level=stage){
   for(const e of voiceScenes(t.captions??[],level)){
     const i=video.findIndex(v=>v.start<=e.at && v.end>e.at);
     const v=video[i];
-    if(!v || v.animationPlanned || v.graphic || v.chapterTitle || v.title || v.chip || v.highlight || v.split?.length ||
+    if(!v || inOpening(v,video) || v.animationPlanned || v.graphic || v.chapterTitle || v.title || v.chip || v.highlight || v.split?.length ||
        v.map || v.moment || v.chart || v.counter || v.locked || v.owner || v.illustration || v.kit || v.style==="paper" || v.frame==="print" ||
        (v.type!=="clip" && v.type!=="card") || (v.type==="clip"&&!v.still) ||
        /^(title|quote|map|diagram|document|timeline|stat|photo-designed)$/.test(v.shotType)) continue;

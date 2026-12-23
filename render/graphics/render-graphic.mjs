@@ -1,14 +1,19 @@
+import { hydraulicView } from "./hydraulic-view.mjs";
+import { mkdtemp,rm,writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { promisify } from "node:util";
 // Renders one Zupona template to video, frame-exact: Playwright opens the template page, seeks it to each
 // frame's time and photographs it; the frames go straight into ffmpeg. Opaque templates become H.264 MP4;
 // alpha ones (a lower third over footage) become ProRes 4444 .mov with a real alpha channel.
 // Playwright is optional: when it is missing, graphicsAvailable() is false and the film keeps its ffmpeg cards.
-import { spawn } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { existsSync, renameSync, rmSync, statSync } from "node:fs";
 import { extname } from "node:path";
 import { createRequire } from "node:module";
 import { TEMPLATES } from "./templates.mjs";
-import { MOTION_TEMPLATES } from "./motion-kit.mjs";
+import { MOTION_TEMPLATES,TONE } from "./motion-kit.mjs";
 
 const require = createRequire(import.meta.url);
 
@@ -33,6 +38,25 @@ export async function renderGraphic(o) {
   const frames = o.frames ?? Math.round((o.seconds ?? tpl.seconds) * fps);
   const seconds = frames / fps;
   const alpha = o.alpha ?? o.template === "lowerThird";
+  // Native vector decoding avoids a browser screenshot per frame on long
+  // films. Both routes seek the same drawing. Missing librsvg falls back to
+  // the ordinary Playwright path, including the existing packet checks.
+  if(o.template==="mechanism" && o.data?.sectionView && !alpha && !o.png && !o.scale){
+    const dir=await mkdtemp(join(tmpdir(),"section-"));
+    try{
+      for(let i=0;i<frames;i++){
+        const svg=hydraulicView(o.data,i/fps,seconds,width,height,TONE);
+        await writeFile(join(dir,i+".svg"),svg);
+      }
+      await promisify(execFile)(o.ffmpeg??"ffmpeg",["-v","error","-y","-framerate",String(fps),
+        "-i",join(dir,"%d.svg"),"-frames:v",String(frames),"-c:v","libx264","-preset","veryfast",
+        "-crf","16","-pix_fmt","yuv420p","-movflags","+faststart",o.out],
+        {timeout:o.timeoutMs??60000+frames*2000});
+      return {out:o.out,frames,alpha};
+    }catch(error){
+      if(error.killed||!loadPlaywright()&&!o.browser)throw error;
+    }finally{await rm(dir,{recursive:true,force:true})}
+  }
   const html = /** @type {(d: any, f: any, a?: boolean) => string} */ (tpl.html)(o.data, { width, height, fps, seconds }, alpha);
   const pw = o.browser ? null : loadPlaywright();
   if (!o.browser && !pw) throw new Error("playwright is not installed: graphics cannot be drawn");
