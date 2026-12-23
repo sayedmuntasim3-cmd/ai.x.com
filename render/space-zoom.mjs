@@ -17,6 +17,21 @@ export const SPACE_ZOOM = Object.freeze({
   from: 4, to: 13, cols: 6, rows: 4, tile: 256, hold: 0.35,
 });
 
+/** US states by how close the zoom may end and still show the whole state (web-map level; 6 is about 800 km of height). New York and Washington are left out: a film means the city as often. */
+const STATE_LEVEL = Object.freeze({
+  4: "alaska", 5: "california texas montana",
+  6: "alabama arizona arkansas colorado florida georgia idaho illinois iowa kansas kentucky louisiana maine michigan minnesota mississippi missouri nebraska nevada,new mexico,north carolina,north dakota,oklahoma oregon,south dakota,tennessee utah virginia wisconsin wyoming",
+  7: "hawaii indiana maryland ohio pennsylvania,south carolina,west virginia,massachusetts,new hampshire,vermont", 8: "connecticut delaware,new jersey,rhode island",
+});
+const STATES = new Map(Object.entries(STATE_LEVEL).flatMap(([z, names]) => names.split(",").flatMap((n) => (/^(new|north|south|west|rhode) /.test(n) ? [n] : n.split(" "))).map((n) => [n, Number(z)])));
+
+/**
+ * The level a zoom onto a whole state ends at, or null for a spot. Zoomed to a street's scale, "Idaho" was a square on a
+ * nameless mountain at the state's centre (Teton run 51181647116).
+ * @param {string | undefined} label @returns {number | null}
+ */
+export const stateLevel = (label) => STATES.get(String(label ?? "").trim().toLowerCase()) ?? null;
+
 /** The point's place in the tile pyramid at zoom z: tile x/y with their fractions (Web Mercator). @param {number} lat @param {number} lon @param {number} z */
 export function tileXY(lat, lon, z) {
   const n = 2 ** z;
