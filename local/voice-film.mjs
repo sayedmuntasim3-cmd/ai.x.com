@@ -86,6 +86,7 @@ import { groqLook, groqModel } from "../worker/groq.mjs";
 import { aiCandidates, isAiAsset, knownLook, vetPool } from "../engine/src/ai-pool.mjs";
 import { eyesPool } from "../render/eyes-pool.mjs";
 import { ownBrainFromEnv, withOwnBrain } from "./own-brain.mjs";
+import { earlyLines } from "./early-lines.mjs";
 import { ownVisionUrl } from "../render/asset-rank/own-eyes.mjs";
 import { drawFromEnv, rerankRun } from "../render/asset-rank/rerank.mjs";
 // drawFromEnv lives with the picture ranker, so the workflow's own rerank step draws too; re-exported for its tests.
@@ -917,9 +918,30 @@ export async function pictures(o) {
   // Box 6: every search call is timed and cached on disk (kept between runs by voice-film.yml); run/search-timing.json.
   const searchNet = timedCachedFetch(stockRelayFetch(process.env.ZUPONA_STOCK_RELAY));
   const picturesStarted = Date.now();
+  // While the archives are searched our own brain writes the later step's searches (early-lines.mjs), when it is the one that will write them.
+  /** @type {ReturnType<typeof earlyLines> | null} */
+  let beside = null;
+  const answersFile = join(o.out, "own-brain-answers.json");
+  const onPlan = (/** @type {{ markdown: string, crew: any, subject: string }} */ p) => {
+    if (beside || !o.media || !brain?.own || !brain.ownOnly?.() || String(process.env.ZUPONA_EARLY_LINES ?? "on").toLowerCase() === "off") return;
+    beside = earlyLines({
+      own: brain.own, words: u.scenes.flatMap((/** @type {any} */ s) => s.words ?? []), world: director.world, topic: o.topic, log: (line) => console.log("- " + line),
+      plan: () => {
+        const { doctrine: d } = pressDoctrine(calibratedDoctrine(o.ledger ?? emptyLedger(), ledgerGenre(director.genre)), lessons(o.ledger));
+        // Copies: this early plan leaves nothing behind in what the real one reads.
+        const c = structuredClone({ scenes: u.scenes, beats: director.beats, world: director.world, structure: u.structure, seen: p.crew?.scenes ?? null });
+        const early = planShots({ markdown: p.markdown, scenes: c.scenes, beats: c.beats, world: c.world, genre: director.genre, topic: String(o.topic ?? "").trim() || p.subject, structure: c.structure, rhythm: rhythmFrom(d, GENRE_RHYTHM[/** @type {keyof typeof GENRE_RHYTHM} */ (director.genre)] ?? GENRE_RHYTHM.documentary) });
+        return c.seen ? applyCrewGraphics(early, c.seen).shots : early.shots;
+      },
+    });
+  };
   const r = resume?.pictures
     ? { markdown: resume.pictures.markdown, plan: resume.pictures.saved?.plan ?? [], findings: resume.pictures.saved?.findings ?? [], messages: [], brainUsed: true, changedByBrain: resume.pictures.saved?.changedByBrain ?? [], media: resume.pictures.saved?.media ?? null, chapterMedia: resume.pictures.chapterMedia ?? null, pictures: resume.pictures.saved?.pictures ?? null, refusals: resume.pictures.saved?.refusals ?? null }
-    : await retryOnce("pictures", () => planVoiceVisuals({ lock: topicLockFor(topicPack ?? topicLockSource, PACK_MECH, o.topic ?? (topicLockSource?.title ? String(topicLockSource.title) : undefined)), brain, scenes: u.scenes, structure: u.structure, topic: o.topic, worldNote: worldBrief(director.world), shotScripts: scripts, providers: o.media ? [...(topicPack ? [packProvider(topicPack)] : []), ...mediaProviders({ pexelsKey: process.env.PEXELS_API_KEY || undefined, pixabayKey: process.env.PIXABAY_API_KEY || (process.env.ZUPONA_STOCK_RELAY ? "relay" : undefined), smithsonianKey: process.env.SMITHSONIAN_API_KEY || undefined, archiveEnv: archiveKeys(process.env), bank: bankSubject ? { filmText: o.topic || bankSubject.title, topic: bankSubject.id } : { filmText: o.topic }, fetch: searchNet.fetch })] : [], reachable: o.media ? fileReachable : undefined, concurrency: Number(process.env.ZUPONA_MEDIA_CONCURRENCY) || 1, pictureBudgetMs: Math.min(filmClock.stageBudgetMs("pictures"), Number(process.env.ZUPONA_PLAN_PICTURE_MIN) > 0 ? Number(process.env.ZUPONA_PLAN_PICTURE_MIN) * 60_000 : Infinity), log: (line) => console.log("- " + line) }), { log: (line) => console.log("- " + line) });
+    : await retryOnce("pictures", () => planVoiceVisuals({ lock: topicLockFor(topicPack ?? topicLockSource, PACK_MECH, o.topic ?? (topicLockSource?.title ? String(topicLockSource.title) : undefined)), brain, scenes: u.scenes, structure: u.structure, topic: o.topic, worldNote: worldBrief(director.world), onPlan, shotScripts: scripts, providers: o.media ? [...(topicPack ? [packProvider(topicPack)] : []), ...mediaProviders({ pexelsKey: process.env.PEXELS_API_KEY || undefined, pixabayKey: process.env.PIXABAY_API_KEY || (process.env.ZUPONA_STOCK_RELAY ? "relay" : undefined), smithsonianKey: process.env.SMITHSONIAN_API_KEY || undefined, archiveEnv: archiveKeys(process.env), bank: bankSubject ? { filmText: o.topic || bankSubject.title, topic: bankSubject.id } : { filmText: o.topic }, fetch: searchNet.fetch })] : [], reachable: o.media ? fileReachable : undefined, concurrency: Number(process.env.ZUPONA_MEDIA_CONCURRENCY) || 1, pictureBudgetMs: Math.min(filmClock.stageBudgetMs("pictures"), Number(process.env.ZUPONA_PLAN_PICTURE_MIN) > 0 ? Number(process.env.ZUPONA_PLAN_PICTURE_MIN) * 60_000 : Infinity), log: (line) => console.log("- " + line) }), { log: (line) => console.log("- " + line) });
+  if (beside) {
+    await /** @type {ReturnType<typeof earlyLines>} */ (beside).stop();
+    await brain.own.save(answersFile);
+  }
   if (!resume?.pictures) await writeFile(join(o.out, "pictures.md"), r.markdown + "\n");
   // No topic typed: the subject found in the words names the film everywhere a topic would (the title sting that closes the
   // cold open, the thumbnails' hero search). The owner's 18 Dec films had none: title at 346 s, hook 6/10, plain-frame thumbnails.
@@ -1513,6 +1535,10 @@ async function main() {
     }
     const adab = ["strict", "nature", "people-distant"].includes(String(args.adab)) ? /** @type {any} */ (args.adab) : "strict";
     const vb = voiceBrain(process.env, { cacheFile: String(process.env.ZUPONA_BRAIN_CACHE ?? "").toLowerCase() === "off" ? undefined : join(out, "brain-cache.json") });
+    if (vb.model?.own) {
+      const had = await vb.model.own.load(join(out, "own-brain-answers.json"));
+      if (had) console.log(`- Our own brain: ${had} answers kept from this film's earlier step.`);
+    }
     if (vb.refused) console.log("- " + msg("voice.paidBrainRefused")[lang]);
     else if (vb.model) console.log(`- Brain: ${vb.kind}`);
     // The ledger (--ledger, default out/craft-ledger.json): read here; this film is added to it after the render,
