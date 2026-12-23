@@ -129,3 +129,14 @@ test("a name is shown once in a film, and the sentence's first word is known fro
   const r = wordLowerThirds([clip("a", 0, 4), clip("b", 4, 7), clip("c", 7, 12)], say);
   assert.deepEqual(r.thirds.map((t) => [t.id, t.text]), [["a", "Teton Dam"]]);
 });
+
+test("the film's own map needs the place's name, is shown a few times at most, and never labels itself with a search", async () => {
+  const { placeMaps } = await import("../src/word-lower-thirds.mjs");
+  const lines = ["the river rose", "Old River held", "Old River again", "Old River once more", "Old River still", "Old River yet"];
+  const video = lines.map((_, i) => ({ id: `c${i}`, type: "card", start: i * 70, end: i * 70 + 4 }));
+  const words = lines.flatMap((line, i) => line.split(" ").map((text, j) => ({ text, start: i * 70 + j, end: i * 70 + j + 0.5 })));
+  const r = placeMaps(video, words, { lat: 31, lon: -91, label: "Old River Control Structure 1973 flood" });
+  assert.deepEqual(r.maps.map((m) => m.id), ["c1", "c2", "c3"]);
+  assert.equal(r.video[1].map.label, "Old River Control Structure");
+  assert.equal(r.video[0].map, undefined);
+});
