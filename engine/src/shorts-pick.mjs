@@ -11,6 +11,7 @@
  */
 
 import { shortPassages } from "./quran-short.mjs";
+import { shortStoryScore } from "./story-packaging.mjs";
 
 /** @typedef {{ text: string, start: number, end: number, confidence?: number | null }} Word */
 /** @typedef {{ text: string, start: number, end: number, words: Word[] }} Sentence */
@@ -18,6 +19,7 @@ import { shortPassages } from "./quran-short.mjs";
 /** @typedef {{ id: string, start: number, end: number, seconds: number, hook: string, surah: number, fromAyah: number, toAyah: number }} QuranPick */
 
 /** Length limits and how many, from the task: a Short is 30 to 55 s. */
+
 export const SHORT_LIMITS = Object.freeze({ min: 30, max: 55, target: 42, count: 3 });
 
 /** Voiceover films (Boss 11, W5): a Short is 45 to 58 s, closer to the YouTube Shorts sweet spot; the Quran keeps SHORT_LIMITS. */
@@ -135,7 +137,7 @@ export function hookText(text, max = 64) {
 
 /**
  * Candidate stretches: every run of whole sentences 30 to 55 s long.
- * @param {Sentence[]} sents @param {{ min?: number, max?: number, target?: number }} [o]
+ * @param {Sentence[]} sents @param {{ min?: number, max?: number, target?: number, story?: (texts: string[]) => number }} [o]
  */
 export function candidates(sents, o = {}) {
   const min = o.min ?? SHORT_LIMITS.min;
@@ -159,7 +161,7 @@ export function candidates(sents, o = {}) {
         end: r3(sents[j].end),
         seconds: r3(seconds),
         hook: hookText(sents[i].text),
-        score: r3(hook + Math.min(3, punch * 0.3) + fit * 2),
+        score: r3(hook + Math.min(3, punch * 0.3) + fit * 2 + (o.story ? o.story(sents.slice(i, j + 1).map((s) => s.text)) : 0)),
         opensWith: sents[i].text,
         closesWith: sents[j].text,
       });
@@ -208,9 +210,15 @@ export function pickVoiceShorts(words, o = {}) {
   if (!list.length) return [];
   const sents = sentences(list, { pause: o.pause });
   const total = o.duration && o.duration > 0 ? o.duration : (sents[sents.length - 1]?.end ?? 0);
-  const all = candidates(sents, { min: VOICE_SHORT_LIMITS.min, max: VOICE_SHORT_LIMITS.max, target: VOICE_SHORT_LIMITS.target, ...o });
+  const all = candidates(sents, { min: VOICE_SHORT_LIMITS.min, max: VOICE_SHORT_LIMITS.max, target: VOICE_SHORT_LIMITS.target, story: shortStoryScore, ...o });
   if (!all.length) return [];
-  const chosen = spread(all, { count: o.count ?? VOICE_SHORT_LIMITS.count, total });
+  // Three moments, strongest first and at least a minute and a half apart: a third of the film with nothing strong gives no
+  // Short of its own (it used to, and the weakest of the three was always a build-up or an aftermath). Short films keep the thirds.
+  const want = o.count ?? VOICE_SHORT_LIMITS.count;
+  /** @type {typeof all} */
+  const strong = [];
+  if (total >= 480) for (const c of [...all].sort((a, b) => b.score - a.score)) { if (strong.length >= want) break; if (strong.every((x) => c.start - x.end >= 90 || x.start - c.end >= 90)) strong.push(c); }
+  const chosen = strong.length >= want ? strong.sort((a, b) => a.start - b.start) : spread(all, { count: want, total });
   return chosen.map((c, k) => ({
     id: `short-${k + 1}`,
     start: c.start,

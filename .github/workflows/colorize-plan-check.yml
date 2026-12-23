@@ -1,0 +1,74 @@
+name: Colorize plan check
+
+# Colours the black-and-white stills of a REAL film's saved timeline, the way the canon job does, and reports how
+# much of the film's picture time changes, how long it takes, and before/after pictures. Changes no film.
+on:
+  push:
+    branches: [claude/colorize]
+    paths:
+      - "render/colorize/plan-check-run.txt"
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: The film's saved timeline
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          RUN=$(head -1 render/colorize/plan-check-run.txt | tr -dc 0-9)
+          [[ "$RUN" =~ ^[0-9]+$ ]] || exit 1
+          for name in $(gh api "repos/${{ github.repository }}/actions/runs/$RUN/artifacts?per_page=100" -q '.artifacts[]|select(.name|test("-plan$|^film-"))|.name'); do
+            gh run download "$RUN" -R "${{ github.repository }}" -n "$name" -D "art/$name" || true
+          done
+          find art -name "*timeline*.json" -size +1k | head
+          f=$(find art -path "*-plan*" -name timeline.json | head -1); [ -n "$f" ] || f=$(find art -name "*timeline*.json" -size +1k | head -1)
+          echo "TIMELINE=$f" >> "$GITHUB_ENV"
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/zupona/colourise
+            ~/.cache/huggingface/hub/models--piddnad--ddcolor_modelscope
+            ~/.cache/pip
+          key: colourise-ddcolor-modelscope-060f674-v1
+      - name: The colour model (CPU torch)
+        run: |
+          python3 -m pip install -q --break-system-packages torch==2.9.1 torchvision==0.24.1 --index-url https://download.pytorch.org/whl/cpu
+          python3 -m pip install -q --break-system-packages opencv-python-headless numpy huggingface-hub
+      - name: Colour the plan
+        run: node render/colorize/plan-check.mjs "$TIMELINE" out
+      - name: Before and after, side by side
+        run: |
+          python3 - <<'PY'
+          import json, cv2, base64, glob, os, hashlib
+          pairs = json.load(open("out/pairs.json"))
+          seen = set(); n = 0
+          for p in pairs:
+              if p["url"] in seen: continue
+              seen.add(p["url"])
+              src = glob.glob("out/src/" + hashlib.sha1(p["url"].encode()).hexdigest()[:16] + "*")
+              if not src: continue
+              a, b = cv2.imread(src[0]), cv2.imread(p["colour"])
+              if a is None or b is None: continue
+              w = 420; h = int(w * a.shape[0] / a.shape[1])
+              s = cv2.hconcat([cv2.resize(a, (w, h)), cv2.resize(b, (w, h))])
+              ok, e = cv2.imencode(".jpg", s, [cv2.IMWRITE_JPEG_QUALITY, 68])
+              print("SIDE", p["id"], base64.b64encode(e.tobytes()).decode())
+              n += 1
+              if n >= 10: break
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: colorize-plan-check
+          path: out/colour
+          retention-days: 5

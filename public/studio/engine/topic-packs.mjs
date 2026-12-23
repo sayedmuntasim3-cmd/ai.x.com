@@ -40,6 +40,32 @@ export function topicPackForQuery(text) {
   return best;
 }
 
+/**
+ * The topic pack a whole narration is about, when no topic was typed: of the pack files on disk (their slugs, "teton-dam",
+ * "1975-banqiao-dam-failure"), the one whose name the film says most often, at least `min` times and clearly more than any
+ * other (a dam film that names another disaster once is not about it). Null when none stands out.
+ * @param {string} text @param {string[]} slugs pack file names without ".json" @param {{ min?: number }} [o]
+ * @returns {string | null} the slug
+ */
+export function packSlugForNarration(text, slugs, o = {}) {
+  const t = ` ${String(text ?? "").toLowerCase().replace(/[^a-z0-9]+/g, " ")} `;
+  const min = o.min ?? 3;
+  /** @type {{ slug: string, hits: number }[]} */
+  const scored = [];
+  for (const slug of slugs ?? []) {
+    const name = ` ${String(slug).toLowerCase().replace(/^\d{4}-/, "").replace(/[^a-z0-9]+/g, " ").trim()} `;
+    if (name.trim().split(" ").length < 2) continue;
+    // "teton dam failure": the film says "Teton Dam"; its first two words are the name it uses.
+    const short = ` ${name.trim().split(" ").slice(0, 2).join(" ")} `;
+    const hits = Math.max(t.split(name).length - 1, t.split(short).length - 1);
+    if (hits) scored.push({ slug: String(slug), hits });
+  }
+  scored.sort((a, b) => b.hits - a.hits);
+  const [first, second] = scored;
+  if (!first || first.hits < min || (second && second.hits * 2 > first.hits)) return null;
+  return first.slug;
+}
+
 /** @param {number} [n] */
 export function topTopicPacks(n = 10) {
   return topicPackIndex().slice().sort((a, b) => (b?.demand ?? 0) - (a?.demand ?? 0)).slice(0, Math.max(1, n));

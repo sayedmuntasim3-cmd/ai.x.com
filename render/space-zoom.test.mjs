@@ -1,0 +1,40 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { centreCrop, levelGrid, spaceZoom, tileXY } from "./space-zoom.mjs";
+
+test("tileXY: Web Mercator tile coordinates", () => {
+  const p = tileXY(0, 0, 1);
+  assert.deepEqual([p.x, p.y], [1, 1]);
+  const teton = tileXY(43.9097, -111.5372, 13);
+  assert.equal(Math.floor(teton.x), 1557); // (68.4628 / 360) * 8192 = 1557.9
+  assert.ok(teton.y > 2900 && teton.y < 3000);
+});
+
+test("levelGrid and centreCrop: the point at the centre of one fixed-size crop at every level", () => {
+  for (let z = 4; z <= 13; z += 1) {
+    const g = levelGrid(43.9097, -111.5372, z);
+    assert.equal(g.tiles.length, 24);
+    const c = centreCrop(g, 16 / 9);
+    assert.deepEqual([c.w, c.h], [1280, 720]);
+    assert.ok(Math.abs(c.x + c.w / 2 - g.point.x) <= 1 && Math.abs(c.y + c.h / 2 - g.point.y) <= 1);
+  }
+});
+
+test("spaceZoom builds an mp4 of the asked length from tiles", { skip: spawnSync("ffmpeg", ["-version"]).status !== 0 }, async () => {
+  // A relative folder, as on the render runners (".render/cards/space"): all five zooms of run 51111684763 failed on it.
+  process.chdir(mkdtempSync(join(tmpdir(), "sz-")));
+  const dir = join(".render", "space");
+  const fetchTile = async (/** @type {string} */ url, /** @type {string} */ file) => {
+    const z = Number(/\/g\/(\d+)\//.exec(url)?.[1] ?? 0);
+    const r = spawnSync("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", `color=c=0x${(z * 20).toString(16).padStart(2, "0")}6040:s=256x256`, "-frames:v", "1", file]);
+    if (r.status !== 0) throw new Error("tile");
+  };
+  const out = await spaceZoom({ lat: 43.9097, lon: -111.5372, frames: 48, fps: 24, width: 640, height: 360, dir, fetchTile, from: 10, to: 12 });
+  assert.ok(existsSync(out));
+  const n = spawnSync("ffprobe", ["-v", "error", "-count_frames", "-select_streams", "v:0", "-show_entries", "stream=nb_read_frames,width,height", "-of", "csv=p=0", out], { encoding: "utf8" }).stdout.trim();
+  assert.equal(n, "640,360,48");
+});

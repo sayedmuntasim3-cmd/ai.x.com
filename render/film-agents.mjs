@@ -57,7 +57,16 @@ export const AGENT_LIMITS = Object.freeze({
   /** Share of a designed card's pixels that must be drawn (ink) and the most of its border band ink may take. */
   inkMin: 0.004,
   edgeInk: 0.18,
+  /** Mean brightness step between neighbouring pixels (0-255): a photograph is far above it, a flat or empty card is near 0. */
+  pictureDetail: 3,
 });
+
+/** Mean step in green between neighbouring pixels of an RGB frame. @param {ArrayLike<number>} rgb */
+export function pixelStep(rgb) {
+  let sum = 0, n = 0;
+  for (let i = 4; i < rgb.length; i += 3) { sum += Math.abs(rgb[i] - rgb[i - 3]); n += 1; }
+  return n ? sum / n : 0;
+}
 
 /** A shot the edit made on purpose to be a card or a graphic. @param {any} v */
 export function isDesigned(v) {
@@ -260,7 +269,9 @@ export function agentsOfFrames(video, count, frame, fps, o = {}) {
     if (designed) {
       // animation-diagram-builder: a card must carry something drawn, inside the frame.
       const graphic = Boolean(v.chart || v.map || v.counter || v.kinetic || v.chapterTitle || v.graphic || v.moment) || ["kinetic-type", "timeline", "document", "title"].includes(String(v.type));
-      if (graphic) {
+      // The zoom from space (render/space-zoom.mjs) fills the frame with a real satellite picture: it has no ground to draw on, so ink says nothing.
+      const satellite = Boolean(v.map) && !v.map.to && pixelStep(f.rgb) >= AGENT_LIMITS.pictureDetail;
+      if (graphic && !satellite) {
         const k = inkOf(f.rgb, f.w, f.h);
         if (k.ink < AGENT_LIMITS.inkMin) add("animation-diagram-builder", { shot: s.id, code: "critic.diagram", severity: "block", reason: `nothing is drawn on the card (${r2(k.ink * 100)}% of it differs from its ground)`, value: k.ink });
         else if (k.ink < 0.25 && k.edge > AGENT_LIMITS.edgeInk) add("animation-diagram-builder", { shot: s.id, code: "critic.diagram", severity: "warn", reason: `drawing runs into the frame's edge (${r2(k.edge * 100)}% of the border band), text may be cut`, value: k.edge });

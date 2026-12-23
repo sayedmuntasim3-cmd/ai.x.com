@@ -58,6 +58,15 @@ test("it stops at its minutes for one film", async () => {
   await assert.rejects(ask(3), /used its 1 minutes/);
 });
 
+test("calls sent together count the model's busy minutes once, not once each", async () => {
+  let clock = 0;
+  const b = ownBrain({ url: "http://own/v1", minutes: 1, now: () => clock, fetch: /** @type {any} */ (async (/** @type {any} */ a, /** @type {any} */ i) => { await new Promise((r) => setTimeout(r, 5)); clock += 10_000; return server()(a, i); }) });
+  const ask = (/** @type {number} */ n) => b.call({ stage: "V4", system: "search one ; search two", messages: [{ role: "user", content: `Film: x. World: y\n\nSC0001-${n} | heard: "the water ran down valley number ${n}"` }] });
+  await Promise.all([1, 2, 3, 4].map(ask));
+  assert.equal(b.stats.seconds, 40);
+  await ask(5);
+});
+
 test("withOwnBrain: the outside brain answers while it can; when its day is gone ours does, and the report says which", async () => {
   let day = true;
   const outside = neverStopBrain({ call: async () => { if (!day) throw Object.assign(new Error("tokens per day"), { status: 429, daily: true }); return { text: "outside" }; } }, { retries: 0 });

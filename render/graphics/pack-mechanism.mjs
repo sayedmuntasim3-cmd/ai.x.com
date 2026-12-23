@@ -9,7 +9,7 @@
  * `preset`, so the motion kit draws it step by step (render/graphics/motion-kit.mjs). A cue with no preset was a
  * static diagram; `isAnimatedMechanism` is the one test of whether a graphic really animates.
  */
-import { MECH_PRESETS } from "./motion-kit.mjs";
+import { MECH_PRESETS, deniesMechanism } from "./motion-kit.mjs";
 import { WATCH_MEASURED } from "../../engine/src/watch-measured.mjs";
 import { checkShotScript, scriptsForTopic } from "../../engine/src/shot-script.mjs";
 import { scriptWithStats } from "./script-stats.mjs";
@@ -31,6 +31,11 @@ export const PACK_MECH = Object.freeze({
   "tank-fatigue": { cue: "metal fatigue at the manhole", words: ["fatigue", "crack", "cracks", "cracked", "tank", "steel", "manhole", "seam", "rivets", "wall", "molasses"] },
 });
 
+function deniedDamScene(preset, scene) {
+  if (preset !== "overtopping" && preset !== "piping-tunnel") return false;
+  return deniesMechanism([scene.text, scene.narration, ...(scene.words ?? []).map(w => w.text)].join(" "));
+}
+
 /**
  * The scene whose narration holds most of the preset's marker words, and the time of the first one.
  * @param {{ sc: string, start?: number, narration?: string, words?: { text: string, start: number }[] }[]} scenes
@@ -44,6 +49,7 @@ export function packMechanismScene(scenes, preset) {
   const norm = (/** @type {string} */ w) => w.toLowerCase().replace(/[^a-z]/g, "");
   let best = /** @type {{ sc: string, hits: number, at: number } | null} */ (null);
   for (const s of scenes) {
+    if (deniedDamScene(preset, s)) continue;
     const toks = (s.words?.length ? s.words.map((w) => ({ w: norm(String(w.text)), at: Number(w.start) })) : String(s.narration ?? "").split(/\s+/).map((w) => ({ w: norm(w), at: Number(s.start) })));
     const seen = new Set(toks.map((t) => t.w).filter((w) => want.has(w)));
     if (!seen.size) continue;
@@ -81,6 +87,7 @@ export function packMechanismScenes(scenes, preset) {
   const inWant = (/** @type {string} */ w) => want.has(w) || (w.endsWith("s") && want.has(w.slice(0, -1)));
   const out = [];
   for (const s of scenes) {
+    if (deniedDamScene(preset, s)) continue;
     const toks = s.words?.length ? s.words.map((w) => ({ w: norm(String(w.text)), at: Number(w.start) })) : String(s.narration ?? "").split(/\s+/).map((w) => ({ w: norm(w), at: Number(s.start) }));
     const seen = new Set(toks.map((t) => t.w).filter(inWant));
     if (seen.size < 2) continue;
@@ -129,7 +136,7 @@ export function mechanismRuns(beats, preset) {
   const runs = [];
   let cur = null;
   beats.forEach((b, i) => {
-    const hits = mechanismHits(String(b?.text ?? ""), want);
+    const hits = deniedDamScene(preset, b) ? 0 : mechanismHits(String(b?.text ?? ""), want);
     if (hits >= 2) {
       if (!cur) cur = { from: i, to: i, best: i, hits };
       else { cur.to = i; if (hits > cur.hits) { cur.best = i; cur.hits = hits; } }

@@ -5,6 +5,10 @@ import { createRecordingAnalyzer } from "./engine/loudness.mjs";
 import { planIdea, planRecording } from "./engine/studio.mjs";
 import { isWav, measureWavFile } from "./engine/wav.mjs";
 import { coachMarkedHtml, coachReportMarkdown, coachScript } from "./engine/script-coach.mjs";
+import { brainThrough, clockOf, DOCTOR_DIMS, doctorScript, doctorWithBrain, improveByCode } from "./engine/script-doctor.mjs";
+import { doctorMarkdown, flaggedRows } from "./engine/doctor-report.mjs";
+import { factCheck } from "./engine/fact-check.mjs";
+import { lookupPack } from "./engine/fact-lookup.mjs";
 import { anniversariesAhead, radarSuggestions } from "./engine/topic-radar.mjs";
 import { say } from "./engine/messages.mjs";
 
@@ -846,6 +850,7 @@ function runCoach() {
   state.coach = coachScript({ text, topic: $("#coach-topic").value.trim() });
   state.coachChoices = new Map(state.coach.marks.map((m) => [m.id, ""]));
   $("#coach-status").textContent = "";
+  startDoctor(text, $("#coach-topic").value.trim());
   renderCoach();
   $("#coach-out").scrollIntoView({ behavior: "smooth", block: "start" });
 }
@@ -948,7 +953,87 @@ function renderCoach() {
   const markedText = h("div", { class: "coach-script", dir: "auto" });
   markedText.innerHTML = coachMarkedHtml(state.coachText, r.marks, lang);
   const marked = h("div", { class: "panel" }, h("h3", null, L("coach.marked")), markedText);
-  out.replaceChildren(scores, marks, marked);
+  out.replaceChildren(...(state.doctor ? [doctorPanel()] : []), scores, marks, marked);
+}
+
+// ---------- Story doctor (engine/src/script-doctor.mjs): what a viewer would feel, the facts, and a version to voice ----------
+
+/** Score the draft and make the improved version from its own words; the facts arrive a moment later. */
+function startDoctor(text, topic) {
+  const before = doctorScript({ text, topic });
+  if (before.total === null) { state.doctor = null; return; }
+  const code = improveByCode({ text, topic });
+  const d = state.doctor = { topic, source: text, before, text: code.text, after: doctorScript({ text: code.text, topic }), changes: code.changes, parts: [], by: "code", check: null, pack: null, factsWhy: "", busy: "" };
+  if (!topic) return;
+  lookupPack({ topic, base: "/studio/facts", fetch: (u) => fetch(u) }).then((r) => {
+    d.pack = r.pack;
+    d.factsWhy = r.error;
+    if (r.pack) d.check = factCheck({ pack: r.pack, text });
+    if (state.doctor === d) renderCoach();
+  });
+}
+
+async function rewriteWithBrain() {
+  const d = state.doctor, token = $("#film-token").value.trim();
+  if (!d || d.busy) return;
+  const L = (code, params) => say({ code, params }, state.lang);
+  if (!token) { d.busy = ""; d.note = { code: "coach.brainNeeds" }; renderCoach(); return; }
+  const brain = brainThrough(async (ask) => {
+    const res = await fetch("/api/coach", { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${token}` }, body: JSON.stringify({ doctor: ask }) });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(String(body.error ?? res.status));
+    return String(body.text ?? "");
+  });
+  const show = (text) => { d.busy = text; const el = $("#doctor-status"); if (el) el.textContent = text; };
+  d.note = null;
+  const r = await doctorWithBrain({ text: d.source, topic: d.topic, pack: d.pack, brain, onPart: (part, parts) => { show(L("doctor.working", { part, parts })); if (part === 1) renderCoach(); } });
+  d.busy = "";
+  if ((r.after.total ?? 0) >= (d.after.total ?? 0)) Object.assign(d, { text: r.text, after: r.after, by: r.by, changes: r.by === "code" ? d.changes : [] });
+  d.parts = r.parts;
+  d.note = r.stopped ? { code: "doctor.stopped", params: { why: r.stopped } } : { code: "doctor.done", params: { changed: r.parts.filter((p) => p.changed).length, parts: r.parts.length } };
+  if (state.doctor === d) renderCoach();
+}
+
+function downloadDoctor() {
+  const d = state.doctor;
+  const blob = new Blob([doctorMarkdown({ ...d, sources: d.pack?.sources.length, lang: state.lang })], { type: "text/markdown" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "story-doctor.md";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+function doctorPanel() {
+  const d = state.doctor, L = (code, params) => say({ code, params }, state.lang);
+  const rows = d.check ? flaggedRows(d.check) : [];
+  const button = (code, onclick, off = false) => h("button", { type: "button", class: "chip", onclick, ...(off ? { disabled: "" } : {}) }, L(code));
+  return h("div", { class: "panel", id: "doctor" },
+    h("h3", null, L("doctor.title")),
+    h("p", null, L("doctor.total", { before: d.before.total, after: d.after.total })),
+    h("p", { class: "small muted" }, L("doctor.ruler")),
+    h("div", { class: "score-grid" }, DOCTOR_DIMS.map((x) => {
+      const v = d.before.score[x.id], w = d.after.score[x.id];
+      return h("div", { class: `score ${w >= 7 ? "ok" : "warn"}` }, h("b", null, L(`doctor.dim.${x.id}`)), h("span", { class: "score-value" }, v === w ? `${v}` : `${v} → ${w}`));
+    })),
+    d.check
+      ? h("div", null, h("h3", null, L("doctor.facts", { checked: d.check.checked, sources: d.pack.sources.length, confirmed: d.check.counts.confirmed, flagged: rows.length })),
+        rows.length ? h("ul", { class: "coach-marks" }, rows.map((r) => h("li", { class: "coach-item" },
+          h("p", null, L("doctor.factRow", { said: r.said, found: r.found }), " ", h("a", { href: r.url, target: "_blank", rel: "noopener noreferrer" }, r.site)),
+          h("blockquote", { dir: "auto" }, r.sentence)))) : null)
+      : h("p", { class: "small muted" }, d.topic ? (d.factsWhy ? L("doctor.factsNone", { reason: d.factsWhy }) : "…") : L("doctor.factsTopic")),
+    h("details", { open: "" }, h("summary", null, L("doctor.notes", { count: d.before.notes.length })),
+      h("ol", { class: "coach-marks" }, d.before.notes.map((n) => h("li", { class: "coach-item" },
+        h("p", { class: "small muted" }, clockOf(n.at)), h("blockquote", { dir: "auto" }, n.text), h("p", { class: "fix" }, L(n.code, n.params)))))),
+    h("h3", null, L("doctor.improved")),
+    h("p", { class: "small muted" }, L(d.by === "brain" ? "doctor.byBrain" : "doctor.byCode")),
+    d.changes.length ? h("ul", { class: "small" }, d.changes.map((c) => h("li", null, L(`doctor.change.${c.kind}`, { at: clockOf(c.at) })))) : null,
+    h("textarea", { id: "doctor-text", rows: "14", dir: "auto", "aria-label": L("doctor.improved"), oninput: (e) => { d.text = e.target.value; } }, d.text),
+    h("p", { class: "status", id: "doctor-status", role: "status" }, d.busy || (d.note ? say(d.note, state.lang) : "")),
+    h("p", null,
+      button("doctor.copy", async () => { await navigator.clipboard.writeText(d.text); $("#doctor-status").textContent = L("doctor.copied"); }), " ",
+      button("doctor.download", downloadDoctor), " ",
+      button("doctor.rewrite", rewriteWithBrain, Boolean(d.busy))));
 }
 
 // ---------- Wiring ----------

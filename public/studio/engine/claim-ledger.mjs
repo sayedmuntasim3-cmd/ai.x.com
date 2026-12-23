@@ -53,10 +53,12 @@ function packVocabulary(pack) {
 
 /**
  * The ledger of one film.
- * @param {{ scenes?: any[], crew?: any[], pack?: any, sources?: Record<string, string> }} o
+ * @param {{ scenes?: any[], crew?: any[], pack?: any, sources?: Record<string, string>, check?: { findings: any[] } | null, evidence?: { text: string, url: string }[] }} o
  *   scenes: the voice's scenes ({ sc, start, narration })
  *   crew: the research crew's scenes ({ sc, seeables } or { sc, tags }) — the same list the picture search used
  *   pack: the topic pack for this film (keyNumbers with their citations), when one exists
+ *   check: the fact check of the same scenes (engine/src/fact-check.mjs): it read the sentence, so its verdict outranks a bare equal number
+ *   evidence: sentences of the opened sources; a name is confirmed by them, never by our own shot script
  *   sources: optional map of a seeable's name → the archive page its search found
  * @returns {{ claims: Claim[], checked: number, supported: number, sourced: number, needsReview: number, share: number | null, note: string }}
  */
@@ -65,7 +67,9 @@ export function claimLedger(o = {}) {
   const crew = Array.isArray(o.crew) ? o.crew : [];
   const startOf = new Map(scenes.map((/** @type {any} */ s) => [String(s?.sc ?? ""), Number(s?.start)]));
   const figures = packFigures(o.pack);
-  const vocab = packVocabulary(o.pack);
+  const evidence = Array.isArray(o.evidence) && o.evidence.length ? o.evidence.map((e) => ({ url: e.url, low: String(e.text).toLowerCase() })) : null;
+  const vocab = evidence ? "" : packVocabulary(o.pack);
+  const findings = Array.isArray(o.check?.findings) ? o.check.findings : [];
   const sourceOf = o.sources && typeof o.sources === "object" ? o.sources : {};
   /** @type {Map<string, Claim>} */
   const byKey = new Map();
@@ -85,10 +89,16 @@ export function claimLedger(o = {}) {
       let source = "";
       let why = "the voice says it and this run has no source for it";
       if (kind === "number" || kind === "date") {
-        const hit = value === null ? null : figures.find((f) => f.value === value);
-        if (hit) { state = "supported"; source = hit.source; why = `the topic pack's figure "${hit.text}"`; }
+        const same = value === null ? [] : findings.filter((f) => (!f.sc || f.sc === sc) && (f.value === value || digitsOf(f.said).includes(value)));
+        const read = same.find((f) => f.verdict === "confirmed") ?? same.find((f) => ["wrong", "doubtful", "disputed"].includes(f.verdict)) ?? null;
+        const hit = value === null || read ? null : figures.find((f) => f.value === value);
+        if (read?.verdict === "confirmed") { state = "supported"; source = read.source?.url ?? ""; why = `the source says "${String(read.quote).slice(0, 160)}"`; }
+        else if (read) { source = read.source?.url ?? ""; why = `the source says ${read.found}: "${String(read.quote).slice(0, 160)}"`; }
+        else if (hit) { state = "supported"; source = hit.source; why = `the topic pack's figure "${hit.text}"`; }
       }
       if (state === "needs-review" && sourceOf[claim]) { state = "sourced"; source = String(sourceOf[claim]); why = "a research search found this item"; }
+      const named = evidence && kind !== "number" && kind !== "date" && state === "needs-review" ? evidence.find((e) => e.low.includes(claim.toLowerCase())) : null;
+      if (named) { state = "supported"; source = named.url; why = "an opened source names it"; }
       if (state === "needs-review" && kind !== "number" && kind !== "date" && vocab.includes(claim.toLowerCase())) { state = "supported"; source = "topic pack"; why = "the topic pack names it"; }
       const had = byKey.get(k);
       if (had) { had.count += 1; if (!had.scenes.includes(sc)) had.scenes.push(sc); continue; }
@@ -117,7 +127,7 @@ export function claimLedger(o = {}) {
  */
 export function claimLedgerMarkdown(ledger) {
   const pct = ledger.share === null ? "n/a" : `${Math.round(ledger.share * 1000) / 10} %`;
-  const lines = [`# Claim ledger`, "", `${ledger.checked} claims: ${ledger.supported} supported by the topic pack, ${ledger.sourced} sourced by a search, ${ledger.needsReview} need review (${pct} backed).`, ""];
+  const lines = [`# Claim ledger`, "", `${ledger.checked} claims: ${ledger.supported} supported by a source, ${ledger.sourced} sourced by a search, ${ledger.needsReview} need review (${pct} backed).`, ""];
   if (!ledger.checked) { lines.push(ledger.note || "No claim to record."); return lines.join("\n"); }
   lines.push("| at | scene | kind | claim | state | source |", "|---|---|---|---|---|---|");
   for (const c of ledger.claims) {

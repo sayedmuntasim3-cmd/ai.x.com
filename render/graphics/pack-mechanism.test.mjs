@@ -1,12 +1,24 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
-import { mechanismPresetFor, MECH_PRESETS } from "./motion-kit.mjs";
+import { scriptPreset, mechanismPresetFor, MECH_PRESETS } from "./motion-kit.mjs";
 import { packMechanismScene, packMechanismScenes, withPackMechanism, isAnimatedMechanism, withMechanismCards, mechanismCoverage, scriptWithMechanism, CARD_SHARE, PACK_MECH } from "./pack-mechanism.mjs";
 
-const packs = readdirSync("engine/data/topic-packs").filter((f) => f.endsWith(".json") && f !== "index.json").map((f) => JSON.parse(readFileSync(`engine/data/topic-packs/${f}`, "utf8")));
+const allPacks = readdirSync("engine/data/topic-packs").filter((f) => f.endsWith(".json") && f !== "index.json").map((f) => JSON.parse(readFileSync(`engine/data/topic-packs/${f}`, "utf8")));
 
-test("T5: every topic pack's mechPreset has a cue that the kit maps back to that same preset, and the preset renders", () => {
+// Nightly discovery also writes research-only packs with no script or mechanism.
+const packs = allPacks.filter(p => p.shotScript || p.mechPreset);
+test("the pack builder preserves the curated mechanism in both renderers", () => {
+  for (const p of allPacks) {
+    if (!p.shotScript && !p.mechPreset) {
+      assert.equal(p.threeDPreset, null);
+      continue;
+    }
+    assert.equal(scriptPreset(p.shotScript), p.mechPreset, p.slug);
+    assert.equal(p.threeDPreset, p.mechPreset, p.slug);
+  }
+});
+test("T5: every scripted topic pack's mechPreset has a cue that the kit maps back to that same preset, and the preset renders", () => {
   for (const p of packs) {
     assert.ok(p.mechPreset in MECH_PRESETS, `${p.slug} preset exists in the kit`);
     assert.ok(PACK_MECH[p.mechPreset], `${p.slug} has a cue for ${p.mechPreset}`);
@@ -113,4 +125,12 @@ test("W9: the topic's OWN shot script gets the pack's mechanism cards and figure
   const added = scriptsWithPack([], boston, boston.title);
   assert.equal(added.length, 1);
   assert.ok(added[0].beats.filter((b) => b.graphic).length > boston.shotScript.beats.filter((b) => b.graphic).length);
+});
+
+test("a pack cannot force overtopping over a denial in words or script beats", () => {
+  const text = "The water never overtopped the crest.";
+  const scenes = [{sc:"A", words:text.split(" ").map((text,start) => ({text,start}))}];
+  assert.equal(packMechanismScene(scenes,"overtopping"), null);
+  assert.deepEqual(packMechanismScenes(scenes,"overtopping"), []);
+  assert.equal(withMechanismCards([{text}],"overtopping").added, 0);
 });

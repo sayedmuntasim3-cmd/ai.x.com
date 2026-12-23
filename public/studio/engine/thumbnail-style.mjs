@@ -16,7 +16,7 @@
  *   textPairs: { fg: string, bg: string }[], title: string, datum?: { text: string, source?: string },
  *   redYellowText?: boolean, curvedArrow?: boolean, face?: boolean, cornerLogo?: boolean, addedFx?: boolean, fakeCounter?: boolean,
  *   phone?: { words: boolean, seam: boolean, ring: boolean },
- *   layout?: "hero" | "seam", frame?: { w: number, h: number }, subjectBox?: Box, wordsBox?: Box, capHeightPct?: number,
+ *   layout?: "hero" | "seam" | "pop", coversPct?: number, wordsProof?: string, frame?: { w: number, h: number }, subjectBox?: Box, wordsBox?: Box, capHeightPct?: number,
  *   ring?: { x: number, y: number } | null, failureBox?: Box | null, edgeDrawing?: boolean, mapFrame?: boolean, mapIsStory?: boolean,
  *   sourcePx?: number, upscaled?: boolean, picture?: string, topic?: string,
  *   pictureKind?: "photo" | "film-frame" | "render" | "ai" | "illustration" }} ThumbnailPlan
@@ -52,7 +52,14 @@ function heroRules(plan, rule, fail) {
     if (!plan.subjectBox) fail("subject-box", "not measured: no subject box");
     else { const pct = Math.round((area(plan.subjectBox) / (W * H)) * 1000) / 10; if (pct < sb.limitPct) fail("subject-box", `the subject box fills ${pct}% of the frame, need ${sb.limitPct}%`); }
   }
-  if (rule("words-off-subject")) {
+  // The 22 Dec layout sets its words on the picture itself: they may touch the wide subject, never sit on the failure.
+  const cover = rule("words-off-failure");
+  if (plan.layout === "pop") {
+    if (cover) {
+      if (!Number.isFinite(plan.coversPct)) fail("words-off-failure", "not measured: how much of the failure the words cover");
+      else if (Number(plan.coversPct) > cover.limitPct) fail("words-off-failure", `the words cover ${plan.coversPct}% of the failure, at most ${cover.limitPct}%`);
+    }
+  } else if (rule("words-off-subject")) {
     if (!plan.subjectBox || !plan.wordsBox) fail("words-off-subject", "not measured: no subject box or words box");
     else { const o = overlap(plan.subjectBox, plan.wordsBox); if (o > 0) fail("words-off-subject", `the words cover ${Math.round((o / area(plan.subjectBox)) * 1000) / 10}% of the subject`); }
   }
@@ -176,12 +183,13 @@ export function checkThumbnailPlan(plan, style) {
   const ff = rule("one-focal-point");
   if (ff?.limit !== undefined && plan.focalPoints > ff.limit) fail("one-focal-point", `${plan.focalPoints} focal points`);
   const ring = rule("one-ring");
-  if (ring?.limit !== undefined && plan.ringCount !== ring.limit) fail("one-ring", `${plan.ringCount} rings, exactly ${ring.limit} needed`);
+  if (plan.layout !== "pop" && ring?.limit !== undefined && plan.ringCount !== ring.limit) fail("one-ring", `${plan.ringCount} rings, exactly ${ring.limit} needed`);
   if (plan.datum && !plan.datum.source) fail("no-datum-without-source", `read-out "${plan.datum.text}" has no source`);
   // The seam is only checked where there is one (a hero thumbnail has none since 5 Dec, BIG-7 PART 2).
-  const mustSurvive = plan.layout === "hero" ? ["words", "ring"] : ["words", "seam", "ring"];
+  const mustSurvive = plan.layout === "pop" ? ["words"] : plan.layout === "hero" ? ["words", "ring"] : ["words", "seam", "ring"];
   if (plan.phone && !mustSurvive.every((k) => (/** @type {Record<string, boolean>} */ (plan.phone))[k])) fail("phone-test", `at 168x94 missing: ${mustSurvive.filter((k) => !(/** @type {Record<string, boolean>} */ (plan.phone))[k]).join(", ")}`);
   heroRules(plan, rule, fail);
+  if (plan.layout === "pop" && rule("claim-proof") && !plan.wordsProof) fail("claim-proof", "the words carry no sentence of the film that proves them");
   /** @type {[string, boolean | undefined][]} */
   const flags = [["red-yellow-text", plan.redYellowText], ["curved-arrow", plan.curvedArrow], ["shock-face", plan.face], ["corner-logo", plan.cornerLogo], ["added-fx", plan.addedFx], ["fake-counter", plan.fakeCounter]];
   for (const [id, on] of flags) if (on) fail(id, "banned look present");
@@ -189,7 +197,7 @@ export function checkThumbnailPlan(plan, style) {
   if (ban("map-frame") && plan.mapFrame && !plan.mapIsStory) fail("map-frame", "the picture is a map or satellite frame and the map is not the story");
   if (ban("ai-or-render-picture")) {
     if (plan.pictureKind && MADE_KINDS.has(plan.pictureKind)) fail("ai-or-render-picture", `the picture is ${plan.pictureKind === "ai" ? "an AI scene" : `a ${plan.pictureKind}`}, not a true photograph or film frame`);
-    else if (!plan.pictureKind && plan.layout === "hero") fail("ai-or-render-picture", "not measured: the plan does not say what kind of picture this is");
+    else if (!plan.pictureKind && plan.layout !== "seam" && plan.layout) fail("ai-or-render-picture", "not measured: the plan does not say what kind of picture this is");
   }
   const total = style.rules.length + style.banned.length;
   return { ok: broken.length === 0, score: Math.round(100 * (1 - new Set(broken.map((b) => b.id)).size / total)), broken };

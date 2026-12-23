@@ -58,19 +58,22 @@ export function ownBrain(o) {
   const base = o.url.replace(/\/+$/, ""), fetcher = o.fetch ?? fetch, now = o.now ?? Date.now;
   const limit = (o.minutes ?? OWN_BRAIN_MINUTES) * 60;
   const stats = { asked: 0, reused: 0, seconds: 0, stages: /** @type {Record<string, number>} */ ({}) };
+  // The minutes are the time the model was busy: calls sent together wait for each other, and adding their waits up counted
+  // the same minute four times (run 51145296277 stopped its searches after 10 real minutes as if they were 40).
+  let open = 0, since = 0;
+  const busy = () => stats.seconds + (open ? (now() - since) / 1000 : 0);
   /** @type {Map<string, string>} the director and the scene pictures ask about the same lines: asked once */
   const kept = new Map();
   /** @param {string} system @param {string} user @param {number} max */
   const ask = async (system, user, max) => {
     const k = `${system}\n${user}`, hit = kept.get(k);
     if (hit !== undefined) { stats.reused += 1; return hit; }
-    if (stats.seconds > limit) throw Object.assign(new Error(`our own brain used its ${Math.round(limit / 60)} minutes for this film`), { status: 429 });
-    const t = now();
+    if (busy() > limit) throw Object.assign(new Error(`our own brain used its ${Math.round(limit / 60)} minutes for this film`), { status: 429 });
+    if (open++ === 0) since = now();
     const res = await fetcher(`${base}/chat/completions`, {
       method: "POST", headers: { "content-type": "application/json" }, signal: AbortSignal.timeout(180_000),
       body: JSON.stringify({ messages: [{ role: "system", content: system }, { role: "user", content: user }], max_tokens: max, temperature: 0, cache_prompt: true }),
-    });
-    stats.seconds += (now() - t) / 1000;
+    }).finally(() => { if (--open === 0) stats.seconds += (now() - since) / 1000; });
     if (!res.ok) throw Object.assign(new Error(`our own brain ${res.status} ${(await res.text().catch(() => "")).slice(0, 120)}`), { status: 501 });
     const text = String((/** @type {any} */ (await res.json()))?.choices?.[0]?.message?.content ?? "").trim();
     stats.asked += 1;

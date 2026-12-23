@@ -230,10 +230,11 @@ test("W5 titleStyles: picks one how, one why and one what-gap title, or says whi
   const t = titleStyles(["Why the Teton Dam Failed"]);
   assert.equal(t.complete, false); assert.equal(t.how, null);
 });
-test("W5 uploadKit: a long film's kit uses the dense timeline chapters and prints the three title styles", () => {
+test("W5 uploadKit: a long film's kit has a chapter about every two and a half minutes, the niche's own rhythm, and prints the three title styles", () => {
   const scenes = Array.from({ length: 120 }, (_, k) => ({ start: k * 10, end: k * 10 + 10, narration: k === 0 ? "In 1976 the Teton Dam collapsed and eleven people died." : `The Teton Dam inspectors measured seepage at point ${k}.` }));
   const kit = uploadKit({ topic: "Teton Dam, 1976", scenes, durationSeconds: 1200 });
-  assert.ok(kit.chapters.length >= 12, `${kit.chapters.length}`);
+  // Was 12 or more (60-90 s each) until 22 Dec 2026: the 265 core videos with chapters have a median of 2.5 minutes a chapter.
+  assert.ok(kit.chapters.length >= 7 && kit.chapters.length <= 9, `${kit.chapters.length}`);
   assert.ok(kit.titleStyles && typeof kit.titleStyles.complete === "boolean");
   assert.match(kitMarkdown(kit), /Three title styles/);
 });

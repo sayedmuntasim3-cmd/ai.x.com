@@ -11,7 +11,7 @@
  * @typedef {"image" | "video"} MediaKind
  * @typedef {1 | 2 | 3 | 4 | 5} MediaLayer
  * @typedef {{ id: string, source: string, mediaType: MediaKind, title: string, previewUrl: string | null, mediaUrl: string | null, sourcePageUrl: string, creator: string | null, license: string | null, licenseUrl: string | null, durationSeconds: number | null, width: number | null, height: number | null, attributionRequired: boolean, restrictions?: string | null }} MediaResult
- * @typedef {"CC0-1.0" | "PDM-1.0" | "PUBLIC-DOMAIN" | "CC-BY" | "FREE-WITH-CREDIT" | "US-GOV-PD" | "PEXELS" | "PIXABAY" | "OWNER-LIBRARY" | "MUSEUM-OPEN-ACCESS" | "ZUPONA-PROCEDURAL" | "ZUPONA-GENERATED" | "UNKNOWN"} LicenseId
+ * @typedef {"CC0-1.0" | "PDM-1.0" | "PUBLIC-DOMAIN" | "CC-BY" | "FREE-WITH-CREDIT" | "US-GOV-PD" | "PEXELS" | "PIXABAY" | "OWNER-LIBRARY" | "MUSEUM-OPEN-ACCESS" | "ZUPONA-PROCEDURAL" | "ZUPONA-GENERATED" | "QUOTED" | "UNKNOWN"} LicenseId
  * @typedef {{ licenseId: LicenseId, allowed: boolean, needsPageCheck: boolean, reason: string }} LicenseDecision
  * @typedef {MediaResult & { layer: MediaLayer, rights: LicenseDecision }} MediaCandidate
  */
@@ -40,6 +40,8 @@ export function classifyLicense(result) {
 
   // The owner's own library (engine/src/owner-library.mjs): his files, his decision.
   if (result.source === "topic-bank" && /^owner's own library$/i.test(raw)) return decide("OWNER-LIBRARY", true, false, "The owner's own picture library");
+  // A borrowed news photo (film-media.mjs newsPhotoProvider): no licence, used under the owner's 21 Dec decision.
+  if (result.source === "news-photo") return decide("QUOTED", true, false, "Borrowed news photo, used for commentary (no licence)");
   if (result.source === "pexels") return decide("PEXELS", true, false, "Pexels License");
   if (result.source === "pixabay") return decide("PIXABAY", true, false, "Pixabay Content License");
   if (/-sa\b|by-sa|sharealike|share-alike/.test(text)) return decide("UNKNOWN", false, false, "Share-alike licences would put conditions on the whole film.");

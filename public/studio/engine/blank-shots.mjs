@@ -13,6 +13,7 @@
  */
 
 /** A picture may not come back within this many seconds. */
+import { wearRecord } from "./credit-chips.mjs";
 import { MOTION_PROFILES, decideMove } from "./motion.mjs";
 import { REPEAT_RULE } from "./footage-variety.mjs";
 
@@ -157,6 +158,7 @@ function repairOnce(video, o) {
     let done = false;
     if (spare) {
       Object.assign(v, { type: "clip", shotType: v.shotType === "kinetic-type" || v.shotType === "diagram" ? "archival-video" : v.shotType, url: spare.url, sourcePageUrl: spare.sourcePageUrl ?? null, licence: spare.licence ?? null, sourceIn: 0, still: Boolean(spare.still), held: false });
+      wearRecord(v, spare);
       if (!spare.still) delete v.still; else if (!v.move) fillMove(v, fillMoves);
       changes.push({ id: String(v.id), to: "spare", url: spare.url });
       done = true;
