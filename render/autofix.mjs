@@ -21,6 +21,8 @@ import { parseArgs } from "node:util";
 import { STANDARD } from "./critic.mjs";
 import { footageReturns, sameLookRuns } from "../engine/src/footage-variety.mjs";
 import { partRange } from "./render-film.mjs";
+import { samePictureRecord } from "../engine/src/picture-identity.mjs";
+import { BORROWED, isBorrowed } from "./asset-rank/rerank.mjs";
 import { footageKey } from "../engine/src/footage-key.mjs";
 
 /** Rounds of re-picking before a film is handed over as a draft. */
@@ -129,6 +131,16 @@ export function failingShots(report) {
   return out;
 }
 
+/** An archive film can supply distinct windows. Across files, use the
+ * original record to catch a bank copy with a different provider ID.
+ * @param {any} a @param {any} b */
+function sameFootage(a, b) {
+  if (a.mediaUrl !== b.mediaUrl) return samePictureRecord(a, b);
+  if (a.kind !== "video" || b.kind !== "video") return true;
+  return footageKey({ url: a.mediaUrl, sourceIn: a.window?.sourceIn }) ===
+    footageKey({ url: b.mediaUrl, sourceIn: b.window?.sourceIn });
+}
+
 /**
  * Re-pick the failing shots from the next-best candidates already found (run/candidates-C1.json: rank
  * order, with the eyes' own numbers). A candidate another shot already uses is not taken, and one below
@@ -146,7 +158,9 @@ export function repick(media, candidates, failing, o = {}) {
   for (const c of candidates?.shots ?? []) if (c?.id) ranked.set(String(c.id), Array.isArray(c.ranked) ? c.ranked : []);
   /** @type {Set<string>} */
   const used = new Set();
-  for (const s of shots) if (s.pick?.id) used.add(String(s.pick.id));
+  const records = shots.flatMap(s => s.pick ? [s.pick] : []);
+  for (const p of records) if (p.id) used.add(String(p.id));
+  let borrowed = records.filter(isBorrowed).length;
   const changed = [];
   const skipped = [];
   for (const s of shots) {
@@ -157,26 +171,38 @@ export function repick(media, candidates, failing, o = {}) {
     // A candidate this shot has already been given in an earlier round is not offered again.
     const tried = new Set([...(s.why?.autofix?.tried ?? []).map(String), ...(current ? [current] : [])]);
     const list = ranked.get(String(s.id)) ?? [];
-    const next = list.find((c) => {
-      const id = String(c?.pick?.id ?? c?.id ?? "");
+    const remainingNews = BORROWED.max - borrowed + Number(isBorrowed(s.pick));
+    const eligible = (/** @type {any} */ c) => {
+      const id = String(c?.pick?.id ?? "");
       if (!id || tried.has(id) || used.has(id)) return false;
-      if (!c?.pick?.mediaUrl) return false;
-      const rel = Number(c.relevance);
-      return !Number.isFinite(rel) || rel >= STANDARD.relevanceMin;
-    });
+      if (c.id != null && String(c.id) !== id) return false;
+      if (!c.pick.mediaUrl || !Number.isFinite(c.relevance) ||
+          c.relevance < STANDARD.relevanceMin || c.relevance > 1) return false;
+      if (isBorrowed(c.pick) && remainingNews <= 0) return false;
+      return !records.some(p => sameFootage(p, c.pick));
+    };
+    const next = list.find(eligible);
     if (!next) {
       skipped.push({ id: s.id, codes, why: "no candidate left that another shot is not using and that passes the relevance floor" });
       continue;
     }
     const after = String(next.pick.id);
     used.add(after);
+    records.push(next.pick);
+    borrowed += Number(isBorrowed(next.pick)) - Number(isBorrowed(s.pick));
     s.pick = next.pick;
     s.status = "found";
     s.review = "autofix";
-    s.alternates = list.filter((c) => String(c?.pick?.id) !== after).slice(0, 3).map((c) => String(c.pick.id));
-    const afterRelevance = Number.isFinite(Number(next.relevance)) ? Number(next.relevance) : null;
+    // Old vision and location evidence describes different bytes. The new
+    // candidate has a measured CLIP score, not the old picture's review.
+    s.held = false;
+    delete s.reused;
+    delete s.vision;
+    s.alternates = list.filter(eligible).slice(0, 3).map(c => String(c.pick.id));
+    const afterRelevance = next.relevance;
     s.why = {
-      ...(s.why ?? {}),
+      provider: next.pick.source ?? null,
+      licence: next.pick.licence?.licenseId ?? null,
       by: `auto-fix round ${o.round ?? 1}: the next candidate after the quality check`,
       before: current,
       relevance: afterRelevance,

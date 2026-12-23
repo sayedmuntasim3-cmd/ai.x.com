@@ -33,6 +33,10 @@ average is not ours alone. No separate film was run: it would have repeated this
   channel (now the dam's own 0.6 miles), and "six of the victims died by drowning" was not read as six.
 - Still open: hook 6 (the cold open's proof reads 0), pictures and animation, all with their own sessions; a robot voice's "loess" is heard as "Lois".
 
+## 23 Dec 2026, codex/picture-repick-proof
+
+Post-render replacement now requires a measured score for the selected ID. It checks file windows, archive copies and the four-picture news limit, and clears verdicts belonging to discarded footage. Three regression cases failed before the fix. All 14 autofix tests pass. Pending full film verification.
+
 ## 2026-12-22 · BOSS 12 · claude/motion-no-freeze (job: retention and motion)
 - Measured on four real 23-minute Teton films (runs 50648004699, 50845485678, 50848271300, 50856029460): motion 6, 5.5, 6, 6, capped by frozen cards.
 - **The opening line.** Three of the four films opened on "In December of 1971, a construction contract worth about $39 million was awarded." and only one on
