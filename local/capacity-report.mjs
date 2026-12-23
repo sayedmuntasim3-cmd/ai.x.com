@@ -8,6 +8,7 @@
  *   node local/capacity-report.mjs --logs <folder>            <run>-film.log and <run>-finish.log files
  *   node local/capacity-report.mjs --runs 50848013391,...     reads them from GitHub with `gh api` (a signed-in gh)
  *   add --json for the rows as JSON
+ *   add --alone 50848013391       is every other film within 0.3 of this one (made alone) on pictures and on the average?
  */
 import { execFile } from "node:child_process";
 import { readFile, readdir } from "node:fs/promises";
@@ -90,6 +91,23 @@ export function starved(r) {
   return { saver: reasons.length > 0, reasons };
 }
 
+/** How far a film made beside others may be from the one made alone (the task's own line). */
+export const SAME = 0.3;
+
+/**
+ * Do films made together score the same as one made alone? A film without a score is "unknown", never a pass.
+ * @param {{ run: string, row: { pictures: number | null, average: number | null } }} alone
+ * @param {{ run: string, row: { pictures: number | null, average: number | null } }[]} together
+ */
+export function sameAsAlone(alone, together) {
+  const gap = (/** @type {number | null} */ a, /** @type {number | null} */ b) => (a === null || b === null ? null : Math.round((a - b) * 100) / 100);
+  const films = together.map(({ run: id, row }) => {
+    const pictures = gap(row.pictures, alone.row.pictures), average = gap(row.average, alone.row.average);
+    return { run: id, pictures, average, same: pictures === null || average === null ? null : Math.abs(pictures) <= SAME && Math.abs(average) <= SAME };
+  });
+  return { alone: alone.run, films, proven: films.length > 0 && films.every((f) => f.same === true) };
+}
+
 /** Spearman rank correlation (ties share their mean rank); null under 3 pairs. @param {[number, number][]} pairs */
 export function spearman(pairs) {
   if (pairs.length < 3) return null;
@@ -130,12 +148,19 @@ async function main() {
     }
   } else if (arg("--runs")) {
     const repo = arg("--repo") || process.env.GITHUB_REPOSITORY || "sayedmuntasim3-cmd/ai.x.com";
-    const ids = arg("--runs").split(",").map((s) => s.trim()).filter(Boolean);
+    const ids = [...new Set([...arg("--runs").split(","), arg("--alone")].map((s) => s.trim()).filter(Boolean))];
     const logs = await Promise.all(ids.map((id) => fromGithub(id, repo)));
     ids.forEach((id, i) => rows.push({ run: id, row: capacityRow(logs[i].film, logs[i].finish) }));
   } else { console.error("Give --logs <folder> or --runs <id,id>."); process.exitCode = 2; return; }
   if (process.argv.includes("--json")) { console.log(JSON.stringify(rows.map((r) => ({ run: r.run, ...r.row, ...starved(r.row) })), null, 1)); return; }
   console.log(table(rows));
+  const alone = rows.find((r) => r.run === arg("--alone"));
+  if (process.argv.includes("--alone") && !alone) { console.error(`No log of the film made alone (${arg("--alone") || "no run id given"}): nothing was compared.`); process.exitCode = 2; }
+  if (alone) {
+    const v = sameAsAlone(alone, rows.filter((r) => r !== alone));
+    for (const f of v.films) console.log(`- ${f.run} beside ${v.alone} (alone): pictures ${f.pictures ?? "?"}, average ${f.average ?? "?"}: ${f.same === null ? "no score, unknown" : f.same ? `within ${SAME}` : `more than ${SAME} apart`}`);
+    console.log(v.proven ? "- Proven: every film made together scores the same as the one made alone." : "- Not proven.");
+  }
   for (const r of rows) { const s = starved(r.row); console.log(`- ${r.run}: ${s.saver ? `saver mode: ${s.reasons.join("; ")}` : "full strength"}`); }
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main();
