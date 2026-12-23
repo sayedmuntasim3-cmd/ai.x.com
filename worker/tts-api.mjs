@@ -77,7 +77,7 @@ const save = (bucket, rec) => bucket.put(key(rec.id).rec, JSON.stringify(rec), {
 
 /** What the page sees. @param {any} rec */
 function view(rec) {
-  const m = rec.status === "done" ? msg("tts.done", { seconds: String(rec.seconds ?? 0) }) : rec.status === "failed" ? msg("tts.failed", { error: rec.error ?? "" }) : msg(rec.status === "running" ? "tts.running" : "tts.queued");
+  const m = rec.status === "done" ? msg("tts.done", { seconds: String(rec.seconds ?? 0) }) : rec.status === "failed" && rec.cause === "github-token" ? msg("tts.githubToken") : rec.status === "failed" ? msg("tts.failed", { error: rec.error ?? "" }) : msg(rec.status === "running" ? "tts.running" : "tts.queued");
   return { id: rec.id, status: rec.status, narrator: rec.narrator, words: rec.words, seconds: rec.seconds ?? null, estimateSeconds: Math.round(rec.words / WORDS_PER_SECOND), createdAt: rec.createdAt, message: { en: m.en, bn: m.bn } };
 }
 
@@ -121,6 +121,8 @@ export async function handleTts(request, env, url, deps = {}) {
     if (!started.ok) {
       rec.status = "failed";
       rec.error = started.error;
+      // A dead token gets its own plain words (the same case the film start reports).
+      if (started.status === 401 || started.status === 403) rec.cause = "github-token";
     } else rec.run = { actionsUrl: started.actionsUrl };
     await save(bucket, rec);
     return json(view(rec), started.ok ? 202 : 502);

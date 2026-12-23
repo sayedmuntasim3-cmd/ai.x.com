@@ -862,3 +862,44 @@ test("a narrator's script goes with the recording: Text → Voice by its job id,
   assert.equal(new TextDecoder().decode(got.data), "The death toll was eleven.");
   assert.equal((await call(env, "GET", `/api/voice/${ID}/script`, {})).status, 401);
 });
+
+test("a dead GitHub token: the start says it plainly, a retry drops nothing, and health's check reads it", async () => {
+  const { githubTokenState, forgetTokenChecks } = await import("./github-token.mjs");
+  const { planDoctor } = await import("./film-doctor.mjs");
+  forgetTokenChecks();
+  const bucket = fakeBucket();
+  const env = { FILMS: bucket, STUDIO_TOKEN: "owner-token", GITHUB_TOKEN: "secret-gh", GITHUB_REPO: "o/r", SITE_URL: "https://ai.example.com" };
+  let status = 401;
+  let asked = 0;
+  const gh = async () => { asked += 1; return new Response(status === 204 ? null : '{"message":"Bad credentials"}', { status }); };
+  // health: the token is tried, the answer is cached, and the token is in none of it
+  assert.equal(await githubTokenState(env, { fetch: gh }), "bad");
+  assert.equal(await githubTokenState(env, { fetch: gh }), "bad");
+  assert.equal(asked, 1);
+
+  const made = await call(env, "POST", "/api/voice", { headers: OWNER, body: { fileName: "story.mp3", bytes: 5e6 } });
+  await call(env, "PUT", `/api/voice/${ID}/parts/1`, { headers: OWNER, body: new Uint8Array(5e6) });
+  const done = await call(env, "POST", `/api/voice/${ID}/complete`, { headers: OWNER, body: { parts: [{ partNumber: 1, etag: "e1" }] }, fetch: gh });
+  assert.equal(made.status, 201);
+  const last = /** @type {any} */ (done.data).progress.at(-1);
+  assert.equal(last.cause, "github-token");
+  assert.match(last.message.en, /recording is saved.*GITHUB_TOKEN/);
+  assert.match(last.message.bn, /রেকর্ডিং নিরাপদে/);
+  assert.doesNotMatch(JSON.stringify(done.data), /secret-gh|Bad credentials/);
+
+  // the film doctor leaves it to the owner, also for a raw line written before 23 Dec
+  const old = { id: "x", status: "failed", progress: [{ ok: false, stage: "queued", at: "2026-12-19T00:00:00Z", message: { en: 'Stopped at "queued": Film not started: the GitHub token is wrong or expired. {}' } }] };
+  const plan = planDoctor([old, { .../** @type {any} */ (done.data), status: "failed" }], {}, Date.parse("2027-01-01"));
+  assert.deepEqual(plan.retry, []);
+
+  // still dead: a retry is refused and the record is untouched
+  const before = bucket.files.get(`voice/${ID}/voice.json`);
+  const refused = await call(env, "POST", `/api/voice/${ID}/retry`, { headers: OWNER, fetch: gh });
+  assert.equal(refused.status, 502);
+  assert.equal(bucket.files.get(`voice/${ID}/voice.json`), before);
+
+  // the token works again: one tap starts it
+  status = 204;
+  const again = await call(env, "POST", `/api/voice/${ID}/retry`, { headers: OWNER, fetch: async (/** @type {any} */ u) => new Response(null, { status: String(u).endsWith("/dispatches") ? 204 : 200 }) });
+  assert.equal(again.status, 202);
+});
