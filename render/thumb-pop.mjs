@@ -9,6 +9,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
+import { inDigits } from "../engine/src/spoken-digits.mjs";
 import { thumbClaims } from "../engine/src/thumb-claims.mjs";
 import { checkThumbnailPlan, checkThumbnailWords } from "../engine/src/thumbnail-style.mjs";
 import { filmThumbWords } from "../engine/src/packaging.mjs";
@@ -42,14 +43,24 @@ const PEOPLE = /\b(?:rescuers?|divers?|workers?|crews?|firefighters?|sailors?|so
 /** May this claim stand on this picture? Pure. @param {{ device: string }} w @param {{ people?: number, title?: string }} m */
 export const fairWords = (w, m) => !(BLAMES.has(w.device) && (Number(m.people) >= 0.06 || PEOPLE.test(String(m.title ?? ""))));
 
+/** How much is at stake in a claim's words (23 Dec 2026): a distance or a verdict beats a count, a count beats a cause. */
+const STRENGTH = Object.freeze({ left: 10, safe: 10, test: 10, fill: 9.5, first: 9.5, gone: 8, anyway: 8, knew: 7.5, warned: 7.5, toll: 5.5, nobody: 6, never: 6, share: 5 });
+/** A cause is worn only when its smallness is the contradiction ("A SMALL MISTAKE"); a bare "A LEAK" is not. */
+const SMALL = /^(?:A|ONE) (?:SMALL|TINY|SINGLE|SIMPLE|MINOR|LAST-MINUTE) /;
+/** A line of the film's own is worn only when it carries a number tied to the danger; never a denial or half a sentence. */
+const STAKE_LINE = /\d.*\b(?:DEAD|DIED|KILLED|DROWNED|FEET|INCHES|SECONDS|MINUTES|HOURS)\b/;
+const DENIAL = /\b(?:NOT|NO|NEVER|NOBODY|WITHOUT)\b|N'T\b/;
+
 /**
- * The words the three thumbnails may wear, strongest first: the film's claims, then its own short lines. Pure.
+ * The words the three thumbnails may wear, strongest first: the film's claims with a stake or a contradiction, then
+ * its own lines that carry a number of the danger. "A LEAK" or "A DECISION" alone say nothing and are never worn. Pure.
  * @param {{ narration: string, topic: string, title?: string }} o
  * @returns {{ words: string, device: string, proof: string }[]}
  */
 export function popWords(o) {
-  const claims = thumbClaims(o.narration).map((c) => ({ words: c.words, device: String(c.device), proof: c.proof }));
-  const lines = o.narration ? filmThumbWords(o.narration, o.topic).map((w) => ({ words: w, device: "line", proof: "the film's own line" })) : [];
+  const strength = (/** @type {{ device: string, words: string }} */ c) => (c.device === "toll" && Number(c.words.replace(/\D/g, "")) >= 100 ? 9.2 : /** @type {Record<string, number>} */ (STRENGTH)[c.device] ?? (SMALL.test(c.words) ? 6.5 : 0));
+  const claims = thumbClaims(o.narration).map((c) => ({ words: c.words, device: String(c.device), proof: c.proof })).filter((c) => strength(c) > 0).sort((a, b) => strength(b) - strength(a));
+  const lines = o.narration ? filmThumbWords(inDigits(o.narration), o.topic).filter((w) => STAKE_LINE.test(w) && !DENIAL.test(w) && !(/\b(?:DEAD|DIED|KILLED)\b/.test(w) && claims.some((c) => c.device === "toll"))).map((w) => ({ words: w, device: "line", proof: "the film's own line" })) : [];
   const seen = new Set();
   return [...claims, ...lines].filter((c) => !seen.has(c.words) && seen.add(c.words) && checkThumbnailWords(c.words, THUMBNAIL_STYLE, { title: o.title, topic: o.topic }).ok);
 }
@@ -65,23 +76,26 @@ export async function popThumbnails(o) {
   /** @type {any} */
   let moments = null;
   try { moments = o.pictures ? { moments: o.pictures } : JSON.parse(readFileSync(join(o.run ?? "", "moments.json"), "utf8")); } catch { return []; }
-  const ranked = (moments.moments ?? []).map((/** @type {any} */ m) => ({ ...m, path: m.path ?? join(o.run ?? "", m.file), thumb: thumbRank(m) })).filter((/** @type {any} */ m) => m.thumb > 0 && existsSync(m.path)).sort((/** @type {any} */ a, /** @type {any} */ b) => b.thumb - a.thumb);
-  // On an archive picture the film's long lines often leave no room, so the style's own short questions close the list:
-  // the same words the ring layout ends on, without a ring on something nobody marked.
+  const ranked = (moments.moments ?? []).map((/** @type {any} */ m) => ({ ...m, path: m.path ?? join(o.run ?? "", m.file), thumb: o.pictures ? (thumbRank(m) > 0 ? m.score : -1) : thumbRank(m) })).filter((/** @type {any} */ m) => m.thumb > 0 && existsSync(m.path)).sort((/** @type {any} */ a, /** @type {any} */ b) => b.thumb - a.thumb);
+  // On an archive picture one short question closes the list, for when the film claims too little: worn once at most.
   const own = popWords(o);
-  const words = o.pictures ? [...own, ...(THUMBNAIL_STYLE.hero?.lastResortWords ?? []).filter((/** @type {string} */ w) => checkThumbnailWords(w, THUMBNAIL_STYLE, { title: o.title, topic: o.topic }).ok).map((/** @type {string} */ w) => ({ words: w, device: "question", proof: "a question, claims nothing" }))] : own;
+  const words = o.pictures ? [...own, { words: "BUT WHY?", device: "question", proof: "a question, claims nothing" }] : own;
   if (!ranked.length || !words.length) { log(`pop thumbnails: ${ranked.length} moment(s), ${words.length} line(s) of words; none drawn`); return []; }
   const model = o.model !== undefined ? o.model : await sharpenModel({ python: o.python, log }).catch(() => null);
   /** @type {any[]} */
   const made = [];
   const taken = new Set(o.taken ?? []);
-  for (const m of ranked.slice(0, o.pictures ? 12 : 7)) {
+  // Three thumbnails from one strong picture beat one strong and two weak (lead, 23 Dec): the same archive picture
+  // comes round again, closer and laid out differently.
+  const shown = ranked.slice(0, o.pictures ? 12 : 7);
+  const turns = o.pictures ? [0, 1, 2].flatMap((vary) => shown.map((/** @type {any} */ m) => ({ ...m, vary }))) : shown;
+  for (const m of turns) {
     if (made.length >= (o.count ?? 3)) break;
     const id = `TH-${String.fromCharCode(65 + (o.start ?? 0) + made.length)}`;
     const file = join(o.out, `film.${id}.jpg`);
     for (const w of words.filter((x) => !taken.has(x.words) && fairWords(x, m)).slice(0, o.pictures ? 6 : 3)) {
       const req = join(o.out, `.pop-${id}.json`);
-      writeFileSync(req, JSON.stringify({ image: m.path, out: file, words: w.words, focus: m.focus, heat: m.heat, cutout: m.cutout && m.cutout.sure >= 0.4 && m.cutout.share <= 0.6 ? join(o.run ?? "", m.cutout.file) : null, font: FONT, model }));
+      writeFileSync(req, JSON.stringify({ image: m.path, out: file, words: w.words, focus: m.focus, heat: m.heat, cutout: m.cutout && m.cutout.sure >= 0.4 && m.cutout.share <= 0.6 ? join(o.run ?? "", m.cutout.file) : null, font: FONT, model, vary: m.vary ?? 0 }));
       /** @type {any} */
       let r;
       try { r = JSON.parse(String((await exec(o.python ?? "python3", [DRAW, req], { timeout: 150e3 })).stdout).trim().split("\n").pop() ?? "{}"); } catch (e) { r = { ok: false, why: String(/** @type {any} */ (e)?.stderr || /** @type {any} */ (e)?.message).trim().split("\n").pop()?.slice(0, 160) }; }

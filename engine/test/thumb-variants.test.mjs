@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { thumbnailText, thumbnailVariants, thumbnailCheck } from "../src/thumb-variants.mjs";
+import { alsoNames, rankThumbPictures } from "../src/thumb-variants.mjs";
 
 test("thumbnailText: extracts 2-4 impactful words", () => {
   const text = thumbnailText("The Bridge That Fell in Tacoma");
@@ -101,4 +102,15 @@ test("15 Dec: a render, an AI image or an artwork is never a thumbnail picture; 
     { title: "Hyatt Regency collapse 1981", url: "ai", width: 1920, height: 1080, ai: true },
   ], topic);
   assert.deepEqual(r.event.map((p) => p.url), ["scale", "plain"], "the render and the AI picture are out; the scale cue leads");
+});
+
+test("the event of its own time comes first: no meeting room, no later meadow, the named spillway counts", () => {
+  const pic = (title, extra = {}) => ({ title, url: title, width: 3000, height: 2000, ...extra });
+  const ranked = rankThumbPictures([
+    pic("Old River Control Complex tour - meeting"),
+    pic("Old River Control Structure", { date: "2009-04-23" }),
+    pic("Morganza Spillway open", { date: "17 April 1973" }),
+  ], "Old River Control Structure", { year: 1973, also: ["Morganza Spillway"] });
+  assert.deepEqual([...ranked.event, ...ranked.detail, ...ranked.place].map((p) => p.title), ["Morganza Spillway open"]);
+  assert.deepEqual(alsoNames("Old River Control Structure", "The Morganza Spillway waited. Morganza had gates. Morganza opened."), ["Morganza Spillway"]);
 });

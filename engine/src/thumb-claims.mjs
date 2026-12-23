@@ -6,6 +6,8 @@
  * as its proof: nothing is invented. Pure (browser + Node).
  */
 import { joinSplitNumbers, keyNumbers, smallCause } from "./packaging.mjs";
+import { inDigits } from "./spoken-digits.mjs";
+
 
 /** Trouble that somebody could know about. */
 const TROUBLE = /\b(crack\w*|fractur\w*|flaw\w*|fault\w*|defect\w*|weak\w*|danger\w*|risk\w*|problem|leak\w*|corro\w*|rust\w*|unsafe|warn\w*|fail\w*|collapse\w*|overload\w*|unstable|deform\w*|bow\w*)\b/i;
@@ -17,11 +19,11 @@ const EVACUATION = /\b(sheriffs?|police|radio|residents?|evacuat\w*|sirens?|flee
 const DENY = /\b(not|never|no one|nobody|n't|hardly|without|if)\b/i;
 
 /**
- * @typedef {{ words: string, device: "knew" | "warned" | "first" | "anyway" | "nobody" | "never" | "cause" | "gone" | "toll" | "share", proof: string }} Claim
+ * @typedef {{ words: string, device: "knew" | "warned" | "first" | "anyway" | "nobody" | "never" | "cause" | "gone" | "toll" | "share" | "left" | "safe" | "test" | "fill", proof: string }} Claim
  */
 
 /** The devices in the order the niche's strongest thumbnails use them (opinion from the by-eye look, not a measurement). */
-export const CLAIM_ORDER = Object.freeze(["knew", "warned", "anyway", "first", "gone", "cause", "nobody", "never", "share", "toll"]);
+export const CLAIM_ORDER = Object.freeze(["left", "safe", "test", "fill", "knew", "warned", "anyway", "first", "gone", "cause", "nobody", "never", "share", "toll"]);
 
 /**
  * The claims a narration really makes, strongest device first, one per device. Pure.
@@ -29,12 +31,21 @@ export const CLAIM_ORDER = Object.freeze(["knew", "warned", "anyway", "first", "
  * @returns {Claim[]}
  */
 export function thumbClaims(narration) {
-  const text = joinSplitNumbers(String(narration ?? "")).replace(/\s+/g, " ");
+  const text = joinSplitNumbers(inDigits(narration)).replace(/\s+/g, " ");
   const sentences = text.split(/(?<=[.!?])\s+/).map((s) => s.trim()).filter(Boolean);
   /** @type {Map<string, Claim>} */
   const out = new Map();
   const add = (/** @type {Claim["device"]} */ device, /** @type {string} */ words, /** @type {string} */ proof) => { if (words && !out.has(device)) out.set(device, { device, words: words.toUpperCase().replace(/\s+/g, " ").trim(), proof: proof.slice(0, 240) }); };
   for (const [i, s] of sentences.entries()) {
+    // 23 Dec 2026: the four lines with the most at stake. A distance to disaster, a verdict that was wrong, a first filling that failed.
+    const near = /(\d[\d,]*)\s+(feet|inches|metres|meters|seconds|minutes|hours)\s+(?:left|to spare|from (?:failure|disaster|collapse))\b/i.exec(s);
+    if (near && !/\?$|\b(if|imagine|suppose|would|could)\b/i.test(s)) add("left", `${near[1]} ${near[2]} LEFT`, s);
+    if (/\bdeclared\b[^.!?]{0,24}\bsafe\b/i.test(s) && !/\?$|\b(not|never|no one|nobody)\b/i.test(s)) add("safe", "DECLARED SAFE", s);
+    if (/\btest (?:said|showed) (?:no\b|(?:that )?it was not\b)/i.test(s)) add("test", "THE TEST SAID NO", s);
+    else if (/\btest (?:was )?(?:declared|judged|called) (?:a )?success/i.test(s)) add("test", "THEY SAID IT PASSED", s);
+    if (/\bfail(?:ed|s)\b[^.!?]{0,30}\bfirst (?:time it (?:held water|was filled)|filling)\b/i.test(s) && !/\?$|\b(if|never)\b/i.test(s)) add("fill", "FAILED FIRST FILLING", s);
+    const lost = /\b(\d[\d,]*) (feet|metres|meters) of (?:\w+ )?(?:concrete|steel|dam|wall|bridge|deck|road|track),? (?:is |was )?gone\b/i.exec(s);
+    if (lost && !/\?$/.test(s)) add("gone", `${lost[1]} ${lost[2]} GONE`, s);
     if (/\?$/.test(s)) {
       // A question claims nothing, except the fact it is built on: "how did they build a dam that failed the first time it held water?"
       if (/^(?:so |and |but )*(?:how|why) (?:did|do|could|was|were)\b/i.test(s) && /\b(?:that|which) (?:failed|collapsed|sank|broke\w*) (?:on |in )?(?:its |the )?(?:very )?first (?:time|fill|voyage|day)\b/i.test(s)) add("first", /first voyage/i.test(s) ? "ITS FIRST VOYAGE" : /first day/i.test(s) ? "ON DAY ONE" : "FAILED FIRST TIME", s);
@@ -51,15 +62,21 @@ export function thumbClaims(narration) {
     if (/\bfail(?:ed|s)\b|\bcollapsed\b|\bbroke\b|\bsank\b/i.test(s) && /\b(?:the )?(?:very )?first (?:time|fill|voyage|day|launch)\b/i.test(s) && !DENY.test(s)) add("first", /\bfirst voyage\b/i.test(s) ? "ITS FIRST VOYAGE" : /\bfirst day\b/i.test(s) ? "ON DAY ONE" : "FAILED FIRST TIME", s);
     m = /\b(?:nobody|no one|no inspector|no engineer)\s+(?:ever |had )?(checked|noticed|asked|stopped (?:it|them)|listened|tested it|told them|looked)\b/i.exec(s);
     if (m) add("nobody", `NOBODY ${m[1]}`, s);
-    m = /\b(?:was|were|had) never (?:been )?(checked|tested|inspected|finished|approved|calculated|repaired|fixed)\b/i.exec(s);
+    m = /\b(?:was|were|had) never (?:been )?(checked|tested|inspected|finished|approved|calculated|repaired|fixed|opened)\b/i.exec(s);
     if (m) add("never", `NEVER ${m[1]}`, s);
     m = new RegExp(`\\b(?:in|within)\\s+(?:just |only |about |under |less than |barely )?(${NUM})\\s+(seconds|minutes|hours|days)\\b`, "i").exec(s);
-    if (m && GONE.test(s) && !DENY.test(s) && !/\b(later|after|before)\b/i.test(s.slice(m.index, m.index + m[0].length + 8))) add("gone", `GONE IN ${m[1]} ${m[2]}`, s);
+    if (m && GONE.test(s) && !DENY.test(s) && !/\b(rain\w*|snow\w*)\b/i.test(s) && !/\b(later|after|before)\b/i.test(s.slice(m.index, m.index + m[0].length + 8))) add("gone", `GONE IN ${m[1]} ${m[2]}`, s);
     else if (/\bin (?:a single|one) (morning|night|day|hour|minute|second)\b/i.test(s) && GONE.test(s)) add("gone", `GONE IN ONE ${/** @type {RegExpExecArray} */ (/\bin (?:a single|one) (\w+)/i.exec(s))[1]}`, s);
   }
   // "If the water finds a tiny gap" explains how dams work; it is not what this film says went wrong.
   const caused = sentences.find((s) => !/\?$|\b(if|imagine|suppose|even|could|would|any)\b/i.test(s) && smallCause(s));
   if (caused) add("cause", smallCause(caused), caused);
-  for (const n of keyNumbers(text)) if (n.kind === "toll" || n.kind === "share") add(n.kind, n.words, text.slice(Math.max(0, n.at - 60), n.at + 80).trim());
+  const numbers = keyNumbers(text);
+  // "More than two thousand two hundred" early and "2,209 people were counted dead" later: wear the counted figure.
+  const toll = numbers.find((n) => n.kind === "toll");
+  const counted = toll && numbers.find((n) => n.kind === "toll" && /[1-9]$/.test(n.value) && Math.abs(Number(n.value.replace(/,/g, "")) / Number(toll.value.replace(/,/g, "")) - 1) < 0.02);
+  for (const n of counted ? [counted, ...numbers] : numbers) if (n.kind === "toll" || n.kind === "share") add(n.kind, n.words, text.slice(Math.max(0, n.at - 60), n.at + 80).trim());
+  // "FAILED FIRST FILLING" and "FAILED FIRST TIME" are one claim.
+  if (out.has("fill")) out.delete("first");
   return CLAIM_ORDER.map((d) => out.get(d)).filter((c) => c !== undefined);
 }

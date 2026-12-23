@@ -26,3 +26,23 @@ Script text from claude/r5-audience, pictures fetched live from the archives, no
 - "BUT WHY?" and "WHAT FAILED?" are the style's own questions, not words the film says.
 - The photo cold open is tested on rebuilt run timelines and a unit test; no film was rendered with it.
 - No scorecard number was re-measured; nothing here says more people click.
+
+## Second pass (lead's review of the first sheet)
+
+`thumbs-after.jpg` is now this pass: the five films, rows Deepwater, Johnstown, Old River, St. Francis, Teton.
+
+- Pictures: records about meetings, tours, memorials, museums, camps and satellites are out; with a picture of the
+  event's own time in hand, the same place decades later is not used; a work the script names three times or more
+  ("Morganza Spillway") is searched and counts. One strong picture is shown up to three ways.
+- Words: a distance left, a verdict ("DECLARED SAFE", "THE TEST SAID NO"), a counted toll, a claim about people.
+  A bare cause ("A LEAK") and denied or cut lines are never worn; "BUT WHY?" at most once.
+- Scripts: v5 for Old River, St. Francis, Deepwater. Teton and Johnstown have no v5; v4 was used.
+
+Not proven or weak:
+- Old River: no archive picture found of the Old River structure itself in 1973. The pictures are USACE aerials of the
+  Morganza Spillway open in April and May 1973. "67 FEET GONE" and "150 FEET LEFT" are about Old River, not Morganza.
+- "NEVER OPENED" is the script's line about Morganza before 1973, worn over a picture of it open.
+- Teton: one usable photograph, shown three ways.
+- Deepwater uses the four person-marked pictures; the Commons search was rate-limited in that run.
+- Commons answers "too busy" at times, so a run can find fewer pictures than another.
+- No film was rendered, no score measured again, no click-through data.

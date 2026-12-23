@@ -25,7 +25,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from
 import { basename, join } from "node:path";
 import { parseArgs } from "node:util";
 import { filmThumbWords, thumbnailStyleCheck } from "../engine/src/packaging.mjs";
-import { rankThumbPictures, seamReadout, thumbConcepts } from "../engine/src/thumb-variants.mjs";
+import { alsoNames, eventYear, rankThumbPictures, seamReadout, thumbConcepts } from "../engine/src/thumb-variants.mjs";
 import { run } from "./render-film.mjs";
 import { findFont } from "./shorts.mjs";
 import { checkThumbnailSet } from "../engine/src/thumbnail-style.mjs";
@@ -262,19 +262,22 @@ export async function heroThumbnails(o) {
   if (pop.length === 3) return finishHero({ out: o.out, topic, thumbnails: pop, refused: [], pictures: pop.map((t) => ({ file: t.path, title: t.credit.title, page: t.credit.page, license: t.credit.license, creator: t.credit.creator })) });
   const marked = heroesFor(THUMB_HEROES, topic);
   const heroPics = o.heroPictures ?? (marked ? await fetchHeroPictures({ heroes: marked.heroes.map((h) => ({ ...h })), out: join(work, "heroes"), fetch: o.fetch, log }).catch(() => []) : []);
-  const found = o.pictures ? { pictures: o.pictures } : topic ? await findThumbPictures({ topic, out: join(work, "pictures"), fetch: o.fetch, log }).catch(() => ({ pictures: [] })) : { pictures: [] };
-  const ranked = rankThumbPictures(found.pictures.filter((/** @type {any} */ p) => p.file), topic);
+  const about = { year: eventYear(topic, narration), also: alsoNames(topic, narration) };
+  const found = o.pictures ? { pictures: o.pictures } : topic ? await findThumbPictures({ topic, out: join(work, "pictures"), fetch: o.fetch, log, ...about }).catch(() => ({ pictures: [] })) : { pictures: [] };
+  const ranked = rankThumbPictures(found.pictures.filter((/** @type {any} */ p) => p.file), topic, about);
   // A bank topic with a must-say list ("Hyatt Regency" names 200 hotels) keeps only archive pictures whose own record
   // names the event: the 5 Dec run nearly drew a Chicago Hyatt.
   const seed = topicSeed(topic);
+  const another = (/** @type {any} */ p) => about.also.some((name) => `${p.title} ${p.description}`.toLowerCase().includes(name.toLowerCase()));
   const named = [...ranked.event, ...ranked.detail, ...ranked.place]
-    .filter((p) => !seed || assetOnTopic({ title: p.title, caption: p.description, sourceUrl: p.page, categories: p.tags }, seed))
+    .sort((a, b) => Number(b.fit.worth) - Number(a.fit.worth))
+    .filter((p) => !seed || another(p) || assetOnTopic({ title: p.title, caption: p.description, sourceUrl: p.page, categories: p.tags }, seed))
     // No person marked heroes for this topic (Champlain, 13 Dec): the archive's top pictures stand in, but only those whose OWN record
     // names the event; a Helsinki skyscraper is never a Surfside hero.
     .map((p) => ({ ...p, hero: null }));
   // Pictures whose own record names the event shut out the rest (a rocket on a dam film). A topic nobody banked whose
   // name no record carries (a headline for a topic) keeps what it found, or it would ship no thumbnail at all.
-  const onName = (/** @type {any} */ p) => shotOnTopic(seed, topic)({ chip: p.title, description: p.description, sourcePageUrl: p.page, tags: p.tags });
+  const onName = (/** @type {any} */ p) => another(p) || shotOnTopic(seed, topic)({ chip: p.title, description: p.description, sourcePageUrl: p.page, tags: p.tags });
   const strictArchive = named.filter(onName);
   const archive = strictArchive.length || seed ? strictArchive : named;
   let frames = await filmFramePictures({ ...o, timeline, onTopic: shotOnTopic(seed, topic) });
@@ -293,7 +296,8 @@ export async function heroThumbnails(o) {
     const sigs = await Promise.all(thumbnails.map((t) => signature(t.path ?? t.file, ffmpeg)));
     /** @type {any[]} */
     const fresh = [];
-    for (const p of archive) {
+    // A person's marked pictures are true photographs too, and often the best there are.
+    for (const p of [...heroPics, ...archive]) {
       if (thumbnails.some((t) => t.credit?.page && t.credit.page === p.page)) continue;
       const sig = await signature(p.file, ffmpeg);
       if (sigs.some((u) => samePicture(u, sig))) continue;
@@ -304,7 +308,7 @@ export async function heroThumbnails(o) {
     const more = await popThumbnails({ out: o.out, topic, narration, title, python: o.python, log, pictures: fresh, start: thumbnails.length, count: 3 - thumbnails.length, taken: thumbnails.map((t) => String(t.words)) }).catch((/** @type {any} */ e) => { log(`pop thumbnails skipped: ${String(e?.message ?? e).split("\n")[0]}`); return []; });
     thumbnails.push(...more);
   };
-  if (!marked) await fillPop();
+  await fillPop();
   /** @type {any[]} */
   const refused = [];
   /** @type {Set<string>} */
@@ -343,7 +347,6 @@ export async function heroThumbnails(o) {
     thumbnails.push({ ...made, concept: concepts[k], frameFrom: pic.page || pic.title || "", credit: { title: pic.title ?? "", page: pic.page ?? "", license: pic.license ?? "", creator: pic.creator ?? "" } });
     log(`thumbnail ${id}: "${made.words}" on ${made.picture} (${made.heroFrom}), subject ${made.subjectPct}% of the frame, cap ${made.capHeightPct}%, ${made.sourcePx} source px, words ${made.side}, ring on ${made.failure || "the failure"}`);
   }
-  if (marked) await fillPop();
   if (!marked && archive.length) writeFileSync(join(o.out, "thumb-heroes-auto.json"), JSON.stringify({ topic, note: "no marked heroes: these archive pictures name the event in their own record", pictures: archive.slice(0, 8).map((p) => ({ title: p.title, page: p.page, license: p.license, creator: p.creator })), used: thumbnails.map((t) => t.picture) }, null, 1));
   // The true pictures the hero rules measured (not the film's frames): when no hero passes, the fallback draws its words
   // on these instead of on a frame of a text card (16 Dec self-test: 4 archive pictures found, 3 plain frames shipped).

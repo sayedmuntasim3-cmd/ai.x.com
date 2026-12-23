@@ -23,7 +23,7 @@ const UA = "ZuponaStudio/1.0 (documentary media search; https://github.com/sayed
 const plain = (html) => (typeof html === "string" ? html.replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/\s+/g, " ").trim() : "");
 
 /**
- * @typedef {{ id: string, source: string, title: string, description: string, tags: string[], url: string, page: string, width: number, height: number, license: string, creator: string, file?: string }} ThumbPicture
+ * @typedef {{ id: string, source: string, title: string, description: string, tags: string[], url: string, page: string, width: number, height: number, license: string, date?: string, creator: string, file?: string }} ThumbPicture
  */
 
 /**
@@ -68,6 +68,7 @@ export function commonsPictures(data) {
       width: Number(info.width) || 0,
       height: Number(info.height) || 0,
       license,
+      date: plain(meta.DateTimeOriginal?.value).slice(0, 40),
       creator: plain(meta.Artist?.value) || plain(meta.Credit?.value),
     });
   }
@@ -92,31 +93,38 @@ async function politeGet(get, url, tries = 4) {
 
 /**
  * Find and download the true pictures of a topic. Never throws.
- * @param {{ topic: string, out: string, fetch?: typeof fetch, limit?: number, log?: (l: string) => void, extra?: ThumbPicture[] }} o
+ * @param {{ topic: string, out: string, fetch?: typeof fetch, limit?: number, log?: (l: string) => void, extra?: ThumbPicture[], year?: number | null, also?: string[] }} o
  * @returns {Promise<{ pictures: ThumbPicture[], ranked: ReturnType<typeof rankThumbPictures>, asked: string[], note: string }>}
  */
 export async function findThumbPictures(o) {
+  const how = { year: o.year, also: o.also };
   const get = o.fetch ?? fetch;
   const log = o.log ?? (() => {});
   mkdirSync(o.out, { recursive: true });
   /** @type {Map<string, ThumbPicture>} */
   const found = new Map();
   for (const p of o.extra ?? []) found.set(p.id, p);
-  const asked = commonsAsks(o.topic);
+  const asked = [...commonsAsks(o.topic), ...(o.also ?? []).map((name) => (o.year ? `${name} ${o.year}` : name))];
   for (const ask of asked) {
     const params = new URLSearchParams({
       action: "query", format: "json", formatversion: "2", generator: "search", gsrnamespace: "6", gsrlimit: "30",
       gsrsearch: `${ask} filetype:bitmap`, prop: "imageinfo", iiprop: "url|size|mime|extmetadata", iiurlwidth: "2560",
-      iiextmetadatafilter: "LicenseShortName|License|LicenseUrl|Artist|Credit|Restrictions|ImageDescription|Categories",
+      iiextmetadatafilter: "LicenseShortName|License|LicenseUrl|Artist|Credit|Restrictions|ImageDescription|Categories|DateTimeOriginal",
     });
     const res = await politeGet(get, `https://commons.wikimedia.org/w/api.php?${params}`);
     if (!res) { log(`commons: no answer for ${ask}`); continue; }
-    const list = commonsPictures(await res.json().catch(() => ({})));
+    let data = await res.json().catch(() => ({}));
+    // Commons answers 200 with "too busy" for a search it did not run: ask once more, a little later.
+    for (let k = 1; k <= 3 && /too-busy/.test(String(data?.error?.code ?? "")); k += 1) {
+      await new Promise((r) => setTimeout(r, 15000 * k));
+      data = await (await politeGet(get, `https://commons.wikimedia.org/w/api.php?${params}`))?.json().catch(() => ({}));
+    }
+    const list = commonsPictures(data);
     for (const p of list) if (!found.has(p.id)) found.set(p.id, p);
   }
-  const ranked = rankThumbPictures([...found.values()], o.topic);
+  const ranked = rankThumbPictures([...found.values()], o.topic, how);
   // Download the best few of each role only (the archive's bandwidth is a shared good).
-  const limit = o.limit ?? 4;
+  const limit = o.limit ?? 6;
   /** @type {ThumbPicture[]} */
   const pictures = [];
   for (const role of /** @type {const} */ (["event", "detail", "place"])) {
@@ -133,7 +141,7 @@ export async function findThumbPictures(o) {
   }
   const note = `${pictures.length} true picture(s) of the subject (${ranked.event.length} event, ${ranked.detail.length} detail, ${ranked.place.length} place found)`;
   log(note);
-  return { pictures, ranked: rankThumbPictures(pictures, o.topic), asked, note };
+  return { pictures, ranked: rankThumbPictures(pictures, o.topic, how), asked, note };
 }
 
 /**
