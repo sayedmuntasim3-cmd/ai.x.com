@@ -39,3 +39,7 @@ grade 8, sound 9.6, sync 10, safety 7, packaging 10. Blocked. It took 4 h 30 min
 ## Order of merging
 CI green, preview opened in a browser, one joint Teton film no worse than the baseline on any dimension, then merge and
 check production `/api/health`.
+
+## Status, 23 Dec 01:45 UTC
+W1 to W4 were started as separate sessions, each pushing to its own branch. W5 is created, but its start was refused (limit on
+sessions running at once); it starts when another job ends. The lead checks every three hours and restarts stopped jobs.
