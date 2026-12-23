@@ -800,15 +800,32 @@ export async function shrinkImage(url) {
 /** @param {number[]} xs */
 const softmax = (xs) => { const m = Math.max(...xs); const e = xs.map((x) => Math.exp(100 * (x - m))); const s = e.reduce((a, b) => a + b, 0); return e.map((x) => x / s); };
 
+/** Under RELEVANCE_FLOOR but still near the line: many true lines ("they questioned the economics") name nothing a picture can score. */
+export const NEAR_FLOOR = 0.17;
+/** What a real record of this very event is worth, in similarity, against another on-topic picture. */
+export const EVENT_EDGE = 0.04;
+
 /**
- * The shots still empty take the event's own record (`event` rows: real pictures of this event, under the line floor). Unused
- * pictures go first over the whole film, then a second use outside the repeat window.
+ * The shots no picture fitted take the nearest picture that passed every gate (topic, place, quality, junk) and only missed the
+ * line floor (`near` rows; `fit` is its measured similarity, plus EVENT_EDGE for the event's own record). Each goes where it fits
+ * best over the whole film, not to the first shot that asks, and is used once. Without this step 205 of the Teton film's 320
+ * picture shots became cards of words (replay of run 51131939625).
  * @param {any[]} plan @param {any[]} chosen
  */
-export function eventChoice(plan, chosen) {
-  const rows = plan.map((p) => ({ ...p, ranked: p.event ?? [] }));
-  const once = secondChoice(rows, chosen, { floorSeconds: REPEAT_RULE.windowSeconds, limit: 1 });
-  return secondChoice(rows, once, { floorSeconds: REPEAT_RULE.windowSeconds, limit: REPEAT_RULE.limit });
+export function nearChoice(plan, chosen) {
+  const out = chosen.slice();
+  const used = out.filter(Boolean), gone = new Set(used.map((x) => String(x.c.id)));
+  let borrowed = used.filter((x) => isBorrowed(x.c)).length;
+  const offers = plan.flatMap((p, i) => (out[i] ? [] : (p.near ?? []).map((/** @type {any} */ x) => ({ i, x })))).sort((a, b) => b.x.fit - a.x.fit || a.i - b.i);
+  for (const { i, x } of offers) {
+    const id = String(x.c.id);
+    if (out[i] || gone.has(id)) continue;
+    gone.add(id);
+    if ((isBorrowed(x.c) && borrowed >= BORROWED.max) || used.some((u) => sameVisual(u, x))) continue;
+    out[i] = x; used.push(x);
+    if (isBorrowed(x.c)) borrowed += 1;
+  }
+  return out;
 }
 
 /** @param {number[]} sim @param {number[]} pos */
@@ -819,9 +836,9 @@ function lineSimilarity(sim, pos) {
 /** Keep local metadata and refusal accounting. Cross-shot offers need a measured
  * match to the receiving line, then pass all the same gates as local results.
  * @param {any[]} own @param {any[]} pool @param {Record<string,number[]>} sim @param {number[]} pos */
-export function lineCandidates(own, pool, sim, pos) {
+export function lineCandidates(own, pool, sim, pos, floor = RELEVANCE_FLOOR) {
   const ids = new Set(own.map(c => c.id));
-  return own.concat(pool.filter(c => !ids.has(c.id) && sim[c.id] && lineSimilarity(sim[c.id], pos) >= RELEVANCE_FLOOR));
+  return own.concat(pool.filter(c => !ids.has(c.id) && sim[c.id] && lineSimilarity(sim[c.id], pos) >= floor));
 }
 
 /**
@@ -1586,11 +1603,11 @@ export async function rerankRun(o) {
     const refused = /** @type {Record<string, number>} */ ({});
     const ranked = [];
     /** @type {any[]} */
-    const event = [];
+    const near = [];
     const atS = atOf.get(s);
     const archiveAt = { ...atS, off: offForArchive(atS.off) };
     const own = candidatesOf.get(s) ?? [];
-    const candidates = lineCandidates(own, filmPool, ans.sim, atS.pos);
+    const candidates = lineCandidates(own, filmPool, ans.sim, atS.pos, NEAR_FLOOR);
     for (const c of candidates) {
       const sim = ans.sim[c.id];
       const score = sim ? scoreOf(sim, realArchive(c) ? archiveAt : atS, { kind: c.mediaType, historic }) : null;
@@ -1600,15 +1617,16 @@ export async function rerankRun(o) {
       const low = Boolean(sim) && !(lineSimilarity(sim, atS.pos) >= RELEVANCE_FLOOR);
       const why = (s.named && !s.ownLine && !aboutIt && stock ? "off-subject" : "") || refusal(c, score, world) || frameFault(ans.images?.[c.id]) || notFootage(c.title, s.queries ?? [s.query ?? ""], realArchive(c)) || strangerAsSubject(`${s.heard ?? ""} ${s.sentence ?? ""}`, c.title) || (otherEventOf(c.title, filmTopic) ? "another event" : "") || (bankTrusted(c, filmTopic) || recordTrusted(c, filmTopic) ? "" : topicGate(c, { topic: filmTopic, sentence: `${s.heard ?? ""} ${s.sentence ?? ""}`, queries: s.queries ?? [s.query ?? ""], names: s.names ?? [], film: filmText })) || (low ? "low relevance" : "");
       if (why === "off-world") { const k = /** @type {any} */ (score)?.offWhy || "?"; offWinners[k] = (offWinners[k] ?? 0) + 1; }
-      // The film's own event under a line it does not picture exactly is still true: kept apart, for a shot nothing else fits.
-      const ownEvent = why === "low relevance" && !stock && (bankTrusted(c, filmTopic) || recordTrusted(c, filmTopic) || (filmTopic && aboutNames(c, [filmTopic])));
+      // It passed every gate and only misses the line floor: kept apart, for a shot nothing fits (nearChoice).
+      const close = why === "low relevance" && lineSimilarity(sim, atS.pos) >= NEAR_FLOOR;
       if (why) refused[why] = (refused[why] ?? 0) + 1;
-      if (why && !ownEvent) continue;
+      if (why && !close) continue;
       const tags = tagHits(c.title, s.queries ?? [s.query ?? ""]);
       const away = storyAway(String(c.title ?? ""), { start: Number(s.start) || 0, end: Number(s.end) || 0 }, spokenLines);
       const fit = fitAdjust(/** @type {any} */ (fitOf.get(s)), `${c.title ?? ""} ${(c.tags ?? []).join?.(" ") ?? ""}`);
       const row = { c, total: (/** @type {any} */ (score)?.total ?? 0) - (away.length ? STORY_COST : 0) - (isGrey(ans.images?.[c.id]?.col) ? GREY_COST : 0) - (isBorrowed(c) ? BORROWED.cost : 0) + TAG_BONUS * tags + fit + goodBonus(memory, c, String(s.sentence ?? s.heard ?? "")) + (s.named ? (stock ? (s.ownLine ? 0 : -STOCK_NAMED_COST) : aboutIt && !s.ownLine ? ARCHIVE_NAMED_EDGE : 0) : historic && !stock && realArchive(c) ? ARCHIVE_EDGE : 0), score: { .../** @type {any} */ (score), tags, fit, stage: fitOf.get(s)?.stage ?? null }, phash: ans.images[c.id]?.phash, col: ans.images[c.id]?.col ?? null, scale: scaleOf(sim, atOf.get(s).scale), era: /** @type {any} */ (score)?.era };
-      (ownEvent ? event : ranked).push(row);
+      if (close) near.push({ ...row, fit: lineSimilarity(sim, atS.pos) + (!stock && (bankTrusted(c, filmTopic) || recordTrusted(c, filmTopic)) ? EVENT_EDGE : 0) });
+      else ranked.push(row);
     }
     // Box 12 (BIG-7 Part 1): a soft picture loses to a sharp one of the same subject (sharpness measured in rank.py).
     const softened = softPenalties(ranked.map((x) => ({ id: String(x.c.id), relevance: Number.isFinite(Number(/** @type {any} */ (x.score)?.relevance)) ? Number(/** @type {any} */ (x.score).relevance) : null, sharp: sharpScore(ans.images?.[x.c.id]?.sharp) })));
@@ -1616,7 +1634,7 @@ export async function rerankRun(o) {
     for (const x of ranked) { if (sharpScore(ans.images?.[x.c.id]?.sharp) !== null) sharpStats.measured += 1; const pen = softened.get(String(x.c.id)); if (pen) { x.total -= pen; /** @type {any} */ (x).soft = pen; sharpStats.penalised += 1; } }
     if (topBefore && softened.size && ranked.reduce((a, b) => (b.total > a.total ? b : a)) !== topBefore) sharpStats.replaced += 1;
     ranked.sort((a, b) => b.total - a.total);
-    return { s, beat, start: s.start, historic, ranked, event, refused, seen: candidates.length };
+    return { s, beat, start: s.start, historic, ranked, near, refused, seen: candidates.length };
   });
   // After the download, what each candidate was refused for, summed over the film: run 49848015321 kept 269
   // candidates for 20 shots and chose none, and no line said why.
@@ -1930,14 +1948,13 @@ export async function rerankRun(o) {
 
   // The other candidates, kept (render/autofix.mjs): a film blocked on a shot's own picture is re-picked from
   // these in the same rank order, without searching again and without a lower relevance floor.
-  // Bank, plan and cross-shot offers all entered the ranking above. Only a
-  // surviving match for this line may be reused. Do this before writing proof.
+  // Bank, plan and cross-shot offers all entered the ranking above. A shot left empty takes, in this order: the nearest
+  // unused on-topic picture, then a fitting one again outside the repeat window, then a near one again. Never an unchecked one.
   const firstPass = chosen;
-  chosen = secondChoice(plan, chosen, { floorSeconds: REPEAT_RULE.windowSeconds, limit: REPEAT_RULE.limit });
-  // Still empty: a real picture of this very event before a card of words; an unused one first, never stock.
-  const fitting = chosen;
-  chosen = eventChoice(plan, chosen);
-  { const n = chosen.filter((x, i) => x && !fitting[i]).length; log(`Own event: ${n} shot(s) no picture fitted show the event's own record instead of a card.`); }
+  const nearOnce = nearChoice(plan, chosen);
+  chosen = secondChoice(plan, nearOnce, { floorSeconds: REPEAT_RULE.windowSeconds, limit: REPEAT_RULE.limit });
+  chosen = secondChoice(plan.map((p) => ({ ...p, ranked: p.near })), chosen, { floorSeconds: REPEAT_RULE.windowSeconds, limit: REPEAT_RULE.limit });
+  log(`Fill: ${firstPass.filter(Boolean).length} shot(s) by fit, ${nearOnce.filter((x, i) => x && !firstPass[i]).length} by the nearest unused on-topic picture, ${chosen.filter((x, i) => x && !nearOnce[i]).length} a second use, ${chosen.filter((x) => !x).length} left for a card.`);
   const candidateShots = plan.map((p) => ({
     id: p.s.id,
     ranked: p.ranked.slice(0, 8).map((x) => {
@@ -1976,7 +1993,7 @@ export async function rerankRun(o) {
       delete s.pick.rights; delete s.pick.mediaType; delete s.pick.layer;
       s.status = "found";
       s.held = false;
-      s.review = firstPass[i] ? "eyes" : fitting[i] ? "second-choice" : "own-event";
+      s.review = firstPass[i] ? "eyes" : nearOnce[i] ? "near" : "second-choice";
       s.alternates = p.ranked.filter((x) => x.c.id !== c.id).slice(0, 3).map((x) => x.c.id);
       const critic = verdicts.get(`${s.id}|${c.id}`) ?? null;
       s.why = { by: /** @type {any} */ (c).illustration ? "illustration" : `OpenCLIP ${ans.model}`, ...pick.score, scale: pick.scale ?? null, provider: c.source, licence: s.pick.licence?.licenseId ?? null, candidates: p.seen, passed: p.ranked.length, refused: p.refused, sequence: pick.sequence ?? null, before, critic, repicks: repicks.get(p) ?? 0, record: recordClass(c, p.historic), textMatch: textPicks.get(p.s)?.pick.id === c.id, placeLevel: world.city ? "city" : "country", placeName: world.city || world.country || null, vision: /** @type {any} */ (c).illustration ? { best: null, by: "illustration" } : (vision.get(`${s.id}|${c.id}`) ?? null), ...(/** @type {any} */ (c).illustration ? { label: ILLUSTRATION_LABEL, prompt: /** @type {any} */ (c).prompt } : {}) };

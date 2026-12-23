@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { eventChoice, BORROWED, isBorrowed, ARCHIVE_EDGE, offForArchive, pastWords, notFootage, realArchive, CANDIDATE_CAP, MIN_VIDEO_WIDTH, eyeSubject, kindWords, withThing, SCALE_PROMPTS, VIDEO_EDGE, beatAt, capCandidates, chooseSequence, cityPrompts, colourDistance, decisiveByText, drawFromEnv, hamming, historicEra, namesOtherCountry, offPrompts, placePrompts, planChapterSearches, refusal, scaleOf, scoreOf, sequenceBonus, shotPrompts, shotQueries, shotSearches, tagHits, textRank, worldQueries } from "./rerank.mjs";
+import { nearChoice, BORROWED, isBorrowed, ARCHIVE_EDGE, offForArchive, pastWords, notFootage, realArchive, CANDIDATE_CAP, MIN_VIDEO_WIDTH, eyeSubject, kindWords, withThing, SCALE_PROMPTS, VIDEO_EDGE, beatAt, capCandidates, chooseSequence, cityPrompts, colourDistance, decisiveByText, drawFromEnv, hamming, historicEra, namesOtherCountry, offPrompts, placePrompts, planChapterSearches, refusal, scaleOf, scoreOf, sequenceBonus, shotPrompts, shotQueries, shotSearches, tagHits, textRank, worldQueries } from "./rerank.mjs";
 
 const INDIA = { country: "India", city: "Bengaluru", demonym: "Indian", currency: "rupees", era: "2010s–2020s" };
 
@@ -624,11 +624,11 @@ test("the batch 4 Teton film's screen-saver loops and tulips are refused; a real
   assert.equal(notFootage("Tulip fields after the Teton flood", q, true), "", "an archive's own record is never judged by these tags");
 });
 
-test("a shot nothing fits shows the event's own record, unused ones first, before a card", () => {
-  const row = (/** @type {string} */ id, total = 0) => ({ c: { id, title: id, source: "topic-bank" }, total, score: { relevance: 0.2 }, phash: null });
-  const plan = [0, 30, 60, 90, 2000].map((start, i) => ({ s: { id: `S${i}`, start }, ranked: [], event: i === 3 ? [] : [row("teton-a", 2), row("teton-b", 1)] }));
-  const got = eventChoice(plan, plan.map(() => null)).map((x) => x?.c.id ?? null);
-  assert.deepEqual(got, ["teton-a", "teton-b", null, null, "teton-a"], "no picture returns inside the window; a shot with no record stays a gap");
-  const kept = eventChoice(plan, [row("fits"), null, null, null, null]);
-  assert.equal(kept[0]?.c.id, "fits", "a fitting picture is never replaced");
+test("a shot nothing fits takes the nearest on-topic picture of the whole film, once, before a card", () => {
+  const row = (/** @type {string} */ id, fit = 0) => ({ c: { id, title: id, source: "topic-bank" }, total: 0, fit, score: {}, phash: null });
+  const plan = [[row("dam", 0.18), row("crew", 0.2)], [row("dam", 0.24)], [row("fits", 0.24)], []].map((near, i) => ({ s: { id: `S${i}`, start: i * 30 }, ranked: [], near }));
+  const got = nearChoice(plan, [null, null, null, null]).map((x) => x?.c.id ?? null);
+  assert.deepEqual(got, ["crew", "dam", "fits", null], "the dam goes to the line it fits best, not to the first shot that asks");
+  const kept = nearChoice(plan, [row("fits"), null, null, null]).map((x) => x?.c.id ?? null);
+  assert.deepEqual(kept, ["fits", "dam", null, null], "a fitting picture stays, and is not shown again under another line");
 });

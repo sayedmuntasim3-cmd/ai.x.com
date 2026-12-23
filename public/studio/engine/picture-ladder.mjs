@@ -345,6 +345,9 @@ function nameMidSentence(name, text) {
 }
 const CALENDAR_NAME = /^(?:january|february|march|april|may|june|july|august|september|october|november|december|monday|tuesday|wednesday|thursday|friday|saturday|sunday)(?:\s+\d+)?$/i;
 
+/** What a proper name of the niche ends in, written small in a narration ("the Teton dam", "Silver bridge"). */
+const BUILT_THING = /^(?:dam|bridge|tunnel|canal|tower|building|mine|plant|station|pier|levee|reservoir|stadium|hotel|refinery|pipeline|crane|ship|ferry|airport)s?$/i;
+
 /**
  * The searches of one shot, NAMES FIRST: the film's subject plus the named things of its own sentence, then the
  * brain's queries (moods) anchored to the subject, never instead of it. Without a brain only the first part exists.
@@ -395,7 +398,10 @@ export function namedQueries(o) {
   // ("night sea lighthouse"), never the whole subject glued on twice ("Fresnel lens lighthouse fresnel lens ... glow").
   const subWords = sub.split(/\s+/).filter((w) => w.length > 3);
   // A proper name ("Apollo 11", "Hyatt Regency") stays whole and leads; a phrase ("Fresnel lens lighthouse") gives its noun.
-  const properName = subject.split(/\s+/).every((w) => /^[\p{Lu}\d]/u.test(w));
+  // The film's own spelling of a built thing ("Teton dam", found in the words when no topic was typed) is a proper name too: read as
+  // a phrase it glued "dam" to every search ("drill holes in dam") and no line of run 51145296277 could be shown by its own words.
+  const parts = subject.split(/\s+/);
+  const properName = parts.every((w) => /^[\p{Lu}\d]/u.test(w)) || (parts.length > 1 && BUILT_THING.test(parts[parts.length - 1]) && parts.slice(0, -1).every((w) => /^[\p{Lu}\d]/u.test(w)));
   const short = subject && !properName ? searchAnchor(subject) : "";
   for (const q of o.queries ?? []) {
     const s = String(q ?? "").trim();
@@ -413,7 +419,12 @@ export function namedQueries(o) {
   /** @type {string[]} */
   const stockQueries = [];
   if (subject && properName && !own.length && !year && !saysSubject && o.ownLines !== false) {
-    for (const q of o.queries ?? []) { const s = String(q ?? "").replace(/\s+/g, " ").trim(); if (s && !isBareCommon(s) && !stockQueries.some((x) => x.toLowerCase() === s.toLowerCase())) stockQueries.push(s); }
+    // The subject's own name finds nothing in a stock library ("teton dam ash lava" answered with tulips): the line's words alone go.
+    const bare = (/** @type {string} */ q) => q.split(" ").filter((w) => !sub.split(/\s+/).includes(w.toLowerCase())).join(" ");
+    const clean = (o.queries ?? []).map((q) => String(q ?? "").replace(/\s+/g, " ").trim()).filter(Boolean).map((q) => ({ q: bare(q), own: bare(q) === q }));
+    for (const { q } of [...clean.filter((x) => x.own), ...clean.filter((x) => !x.own && x.q.split(" ").length > 1)]) {
+      if (q && !isBareCommon(q) && !/^united states$/i.test(q) && !stockQueries.some((x) => x.toLowerCase() === q.toLowerCase())) stockQueries.push(q);
+    }
   }
   // The name a stock picture must carry: a proper name whole ("Apollo 11"), but a phrase subject only by its seeable
   // noun. "Fresnel lens lighthouse" as a name refused every stock "lighthouse at night" (1141 refusals, Dec 17 self-test).
