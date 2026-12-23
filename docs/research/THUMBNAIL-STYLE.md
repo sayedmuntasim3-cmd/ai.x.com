@@ -335,3 +335,36 @@ views each), our six test pictures (Teton Dam; the I-35W bridge, whose three lin
   breach) has no single outline and is lit by heat, so it still stands apart less than the best of the ten.
 - **Fairness rule, 23 Dec:** a claim that blames someone (THEY KNEW, NOBODY CHECKED ...) never goes on a picture with real
   people in it (`fairWords`): beside a rescuer it would accuse the rescuer.
+
+## 10. What beat its own channel (23 Dec 2026): 2,570 films, thumbnails and titles
+
+**What was measured.** The 2,734 videos of the reference ledger with their thumbnails downloaded; kept: 2,570 films of 32 channels
+(60 days or older, 6-180 minutes, 20 or more films in the channel). A film's views are set against its own channel, so a big
+channel does not win by being big; for titles, against the 24 films published around it, with brand endings ("| Fascinating
+Horror") cut off. Ranges are 95 % (channels drawn again at random). Numbers: `docs/research/data/market-look-2026-12-23.json`.
+
+**Limits.** Views, not clicks: nobody outside YouTube can see another channel's click rate. A link, not a proof. About 50 traits were
+tried, so one or two may be luck. No view count is promised.
+
+**Titles [measured].** Above the channel's usual: a small or single thing x1.20, says "disaster" x1.19, a sentence with is/are/was/were
+x1.17. Below: a word in capitals x0.82, cut in two by a colon or dash x0.87, over 60 characters x0.89. No clear difference: a
+number, "How", "Why" (x1.12, range 0.96-1.31), a question mark, "secret/hidden/truth" (x0.88, 0.75-1.01).
+
+**Pictures [measured, weak].** On disaster films: a centre brighter than its surroundings x1.15, more colour x1.19, more blue x1.14.
+Contrast, brightness, red and clutter showed nothing.
+
+**Thumbnail words [by eye, one viewer who knew which were which].** The 48 disaster films furthest above their channel against the
+48 furthest below: words that say one specific fact or ask one question on about 35 of 48 against about 20 of 48. The low
+group wears labels ("HYDROLOGY", "Wildfires"). The high group shows one large broken thing, apart from a quiet background, and
+a line only this event could wear.
+
+**What changed.**
+1. `engine/src/thumb-claims.mjs`: two new claims, each with its sentence. The strange fact (BULLDOZERS SWALLOWED) and the amount
+   that got loose (80 BILLION GALLONS) go before THEY KNEW and THEY WERE WARNED, which any disaster could wear. People are never
+   the strange fact; "up to", plans and rates are refused.
+2. `render/thumb-pop.py`: an old print that is brown from edge to edge no longer gets more warmth on its failure, and its world
+   is tinted cold, so the failure stands apart from the ground.
+3. `titleMarket` in `engine/src/packaging.mjs` orders titles that the house rules rate equal (they used to be ordered by the
+   alphabet). It never lifts a title over one that breaks fewer rules.
+4. Tried and dropped: a white line around the failed thing. The outline model finds it on some pictures only, and on Teton's breach
+   the line looked ragged or like a fish.

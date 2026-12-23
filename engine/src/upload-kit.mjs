@@ -17,7 +17,7 @@
  * candidates; this code has the last word, so a model's words never overrule a rule.
  */
 import { eventTruth, storyChapters, storyHook, storyTitles, titleIsTrue } from "./story-packaging.mjs";
-import { digitYears, joinSplitNumbers, keyNumbers, rankTitles, smallCause, stamp, thumbnailBriefs } from "./packaging.mjs";
+import { digitYears, joinSplitNumbers, keyNumbers, rankTitles, smallCause, stamp, thumbnailBriefs, titleMarket } from "./packaging.mjs";
 import { titleFormulas } from "./reference-prior.mjs";
 import { headingFallback, validHeading } from "./chapter-headings.mjs";
 import { endScreen, pairCheck, titleShortlist, PACK } from "./packaging-plus.mjs";
@@ -135,7 +135,7 @@ export function rankedTitles(o) {
   const shares = o.formulas && typeof o.formulas === "object" ? o.formulas : null;
   const lift = (/** @type {string} */ title) => (shares ? titleFormulas(title).reduce((n, /** @type {string} */ name) => n + (Number(shares[name]) || 0), 0) : 0);
   // The rules first (a title with no curiosity gap never outranks one that has it), the ledger's lift between equals.
-  const ordered = shares ? [...ranked].sort((a, b) => b.score - a.score || lift(b.title) - lift(a.title)) : ranked;
+  const ordered = shares ? [...ranked].sort((a, b) => b.score - a.score || titleMarket(b.title) - titleMarket(a.title) || lift(b.title) - lift(a.title)) : ranked;
   const paid = o.paid ?? new Map(), rankOf = (/** @type {{ title: string }} */ r) => paid.get(r.title.toLowerCase()) ?? 0;
   if (paid.size) ordered.sort((a, b) => rankOf(b) - rankOf(a));
   const passing = ordered.filter((r) => paid.has(r.title.toLowerCase()) || titleCheck(r.title, { stake: o.stake, opening: o.opening, invented: o.invented, named: o.named }).ok);

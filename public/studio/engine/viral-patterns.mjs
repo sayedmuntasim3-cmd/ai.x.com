@@ -17,7 +17,7 @@
 import { CRAFT_LEDGER_AT, CRAFT_TARGETS } from "./craft-targets.mjs";
 import { filmRecipe } from "./film-recipe.mjs";
 import { HOUSE } from "./frame-judge.mjs";
-import { TITLE_MAX, THUMB_WORDS, scoreTitle } from "./packaging.mjs";
+import { TITLE_MAX, THUMB_WORDS, scoreTitle, titleMarket } from "./packaging.mjs";
 import { titleFormulas } from "./reference-prior.mjs";
 
 /** @typedef {{ id: string, rule: string, value: number | string | boolean | number[] | null, source: string }} Pattern */
@@ -163,7 +163,7 @@ export function bestTitle(titles, ctx = {}) {
   const ranked = titles
     .map((x) => String(x ?? "").trim())
     .filter((x) => x && !seen.has(x) && seen.add(x))
-    .map((title, i) => ({ title, i, house: scoreTitle(title, ctx).score, fit: titleFit(title) }))
-    .sort((a, b) => b.house - a.house || b.fit - a.fit || a.i - b.i);
+    .map((title, i) => ({ title, i, house: scoreTitle(title, ctx).score, fit: titleFit(title), market: titleMarket(title) }))
+    .sort((a, b) => b.house - a.house || b.market - a.market || b.fit - a.fit || a.i - b.i);
   return { best: ranked[0] ?? null, ranked };
 }

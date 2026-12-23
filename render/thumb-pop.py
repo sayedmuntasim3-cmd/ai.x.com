@@ -201,7 +201,10 @@ def grade(im, f, cut):
     strong = np.abs(c).max(2, keepdims=True)
     c = c * (1.35 + 0.7 * np.clip(1 - strong / 0.22, 0, 1)) * (0.35 + 0.65 * np.clip(t / np.maximum(y, 0.05), 0.5, 1.6))
     warm, cold = np.array([0.05, 0.01, -0.055], np.float32), np.array([-0.055, 0, 0.065], np.float32)
-    o = (t * 1.1 + c * 1.18 + warm * t * 1.6) * k + (t * 0.6 + c * 0.68 + cold * (0.35 + t)) * (1 - k)
+    # An old print is brown from edge to edge: warming it again made mud, and its world has no blue of its own to go cold with
+    # (Teton film 600). `mud` 0-1 is how brown the whole picture is; then the failure gets no extra warmth and the world is tinted.
+    mud = float(np.clip((float((a[..., 0] - a[..., 2]).mean()) - 0.05) / 0.12, 0, 1))
+    o = (t * 1.1 + c * 1.18 + warm * t * 1.6 * (1 - mud)) * k + (t * 0.6 + c * (0.68 - 0.5 * mud) + cold * (0.35 + t) * (1 + 1.1 * mud)) * (1 - k)
     # The niche's top films sit near 39 % mean saturation; past the mid forties an old brown photograph looks burnt. The world gives way first.
     for _ in range(4):
         q = np.clip(o, 0, 1)

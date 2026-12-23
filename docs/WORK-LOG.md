@@ -2,6 +2,13 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+## 23 Dec 2026, thumbnails and titles after 2,570 films of the niche
+
+- Measured which titles and thumbnails beat their own channel (THUMBNAIL-STYLE.md section 10; views, not clicks). Thumbnails now wear the fact only this event has
+  first: on the last Teton narration BULLDOZERS SWALLOWED and 80 BILLION GALLONS go before THEY KNEW. Old brown prints get a cold world. Equal titles follow the measured order, not the alphabet.
+- Found on the way: "80 billion" in a narration was read as "80 1,000,000,000". Fixed in `inDigits`.
+- Drawn again from the saved Teton pictures only; not yet seen in a new film.
+
 ## 23 Dec 2026, stock thumbnails that never arrived
 
 - Teton run 51285631230 chose its pictures without seeing 960 thumbnails, 943 of them Pixabay's: 240 refused with HTTP 429, 703 never asked before the 600 s ran out.
