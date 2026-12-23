@@ -675,3 +675,20 @@ test("the eyes also look at the pictures the fill put in, and a refused one give
   const late = await lookAtFills(plan, [bad, lone, null, null, null], { judge: async () => { throw new Error("not asked"); }, over: () => true });
   assert.deepEqual([late.left, late.looked, late.chosen[0]], [2, 0, bad]);
 });
+
+test("the eyes have time for every shot of a long film, and a picture is fetched once, ahead of them", async () => {
+  const { lookBudgetMs, pictureAhead } = await import("./rerank.mjs");
+  assert.equal(lookBudgetMs(100), 12 * 60_000, "a short film keeps the old 12 minutes");
+  // Old River: 390 pictures and 13 re-picks at 4.3 s a look.
+  assert.ok(lookBudgetMs(535) > 403 * 4300);
+  assert.equal(lookBudgetMs(535, { ZUPONA_LOOK_BUDGET_MS: "5000" }), 5000);
+  /** @type {string[]} */
+  const got = [];
+  const small = pictureAhead(async (url) => { got.push(url); if (url === "bad") throw new Error("gone"); return `small ${url}`; }, 2);
+  const list = ["a", "b", "bad", "c", "a"].map((x) => ({ id: x, previewUrl: x }));
+  await small.fetchAhead(list, () => false);
+  assert.deepEqual(got, ["a", "b", "bad", "c"]);
+  assert.equal(await small.of(list[1]), "small b");
+  await small.fetchAhead([{ id: "late", previewUrl: "late" }], () => true);
+  assert.deepEqual(got, ["a", "b", "bad", "c"], "out of time: nothing more is fetched");
+});
