@@ -23,4 +23,4 @@ join 38.6 s to 29.9 s. That film needed no loudness pass.
 - The new plan can place a picture it chose with other neighbours; the gate measures the whole film again as before.
 - Mixing, the loudness passes and the judges are still recomputed every round (they depend on the whole film).
 - Plan stage: only the picture search was found unguarded; brain calls were not fault-injected.
-- `engine/test/film-media.test.mjs` test 10 fails here with and without this change.
+- `engine/test/film-media.test.mjs` test 10 fails when that file is run alone (with and without this change); the full engine suite passes.
