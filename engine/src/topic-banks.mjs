@@ -136,7 +136,8 @@ export const BANK_TOPICS = Object.freeze([
     // Bank run 51406435463 (23 Dec): of 400 files, cooking oil, spacecraft, old poems and 64 deep sea animals. The record itself must name the spill.
     mustSay: ["deepwater horizon", "bp oil spill", "bp spill", "gulf oil spill", "gulf coast oil spill", "macondo", "mc252", "mc 252", "mississippi canyon 252", "discoverer enterprise", "transocean", "gulf of mexico oil", "oil spill in the gulf of mexico"],
     // The file 15010938489 is titled as the rig on fire; it shows oil burnt on open water. The two 100421-G files repeat a pick below.
-    refuse: ["mesophotic and deep benthic", "children enjoy visit to stennis", "15010938489", "100421-g-0000l-003", "100421-g-xxxxl"],
+    // The second bank held 55 portraits of one official and a street parade.
+    refuse: ["mesophotic and deep benthic", "children enjoy visit to stennis", "15010938489", "100421-g-0000l-003", "100421-g-xxxxl", "mermaid parade", "office of the administrator (lisa p. jackson)"],
     // The first bank held no picture of the burning rig. Each looked at before it was added; Wikimedia Commons, U.S. government work, public domain.
     picks: [
       ["dwh-fire-boats", "https://upload.wikimedia.org/wikipedia/commons/9/9d/Deepwater_Horizon_offshore_drilling_unit_on_fire_2010.jpg", "https://commons.wikimedia.org/wiki/File:Deepwater_Horizon_offshore_drilling_unit_on_fire_2010.jpg", "2010", null, "Deepwater Horizon on fire, supply vessels around it", "Supply vessels spray water on the burning oil rig Deepwater Horizon in the Gulf of Mexico, 21 April 2010.", "U.S. Coast Guard"],

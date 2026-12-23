@@ -582,4 +582,5 @@ test("a file whose title says what happened to the topic comes before its clean-
   assert.equal(showsEvent({ title: "House on fire" }, rig), false);
   const picks = pickAssets(rig);
   assert.ok(picks.length >= 9 && picks.every((p) => p.source === "wikimedia" && /Wikimedia Commons$/.test(p.credit)));
+  assert.ok(picks.every((p) => /\/thumb\/.*\/1920px-/.test(p.fileUrl) && p.fileCandidates.length === 2), "the light copy first, the original last");
 });
