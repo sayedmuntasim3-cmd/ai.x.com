@@ -231,10 +231,13 @@ const CAUSE_ASKED = /\b(?:why|how (?:did|does|could|can)|what (?:actually |reall
 /** A cause told without "because": how one thing led to the next. */
 const CAUSE_TOLD = /\b(?:led to|which (?:made|meant|let)|(?:can|could) create|feedback|the failures? (?:was|were)|(?:was|were) (?:actually|really) |too (?:weak|thin|small|brittle|shallow|light) |had (?:corroded|cracked|eroded|rusted|washed))\b/i;
 
+/** British spellings and words a US viewer would see in the captions (they take the script's own words). */
+const BRITISH = /\b(?:neighbour\w*|colour\w*|harbour\w*|behaviour\w*|labour\w*|favour\w*|honour\w*|rumour\w*|(?:kilo)?metres?|(?:kilo)?litres?|centre[sd]?|centralis\w+|defence|offence|fibres?|theatres?|storeys?|sceptic\w*|grey\w*|programmes?|travell(?:ed|ing|er|ers)|cancell(?:ed|ing)|modell(?:ed|ing)|labell(?:ed|ing)|fuelled|organis\w+|recognis\w+|reorganis\w+|normalis\w+|civilis\w+|stabilis\w+|utilis\w+|channell(?:ed|ing)|realis(?:e|ed|es|ing)|analys(?:e|ed|ing)|amongst|whilst|learnt|burnt|tonnes?|lorry|lorries|aluminium|mould\w*|ageing|judgement|plough\w*|per cent|tyres?|kerb)\b/gi;
+
 /**
  * The narration against what this audience stays for (engine/data/audience-profile.json). Advice with timecodes:
  * no word is changed.
- * @param {{ text: string, profile: any }} o
+ * @param {{ text: string, profile: any, title?: string }} o
  * @returns {{ code: string, point: string, at: number, detail: string, fix: string }[]}
  */
 export function audienceNotes(o) {
@@ -246,7 +249,11 @@ export function audienceNotes(o) {
   const asked = lines.find((l) => l.why || CAUSE_TOLD.test(l.text) || (CAUSE_ASKED.test(l.text) && !l.filler));
   if (!asked || asked.at > by) out.push({ code: "audience-cause-late", point: "want-cause", at: 0, detail: asked ? `the why of the failure is first raised at ${clockOf(asked.at)}; this audience should hear it by ${clockOf(by)}` : "no sentence asks or says why it failed (read by wording)", fix: "Show the open question on screen in the first minute; next recording, ask it aloud." });
   if (causes.length < Number(rules.causeLines)) out.push({ code: "audience-cause-thin", point: "want-cause", at: 0, detail: `only ${causes.length} sentence(s) are worded as a cause; these viewers come to learn how it failed (at least ${rules.causeLines})`, fix: "Carry the mechanism with diagrams; next recording, explain the cause in steps." });
-  for (const l of lines.filter((x) => SHOUT.test(x.text)).slice(0, 4)) out.push({ code: "audience-shout", point: "calm-true", at: Math.round(l.at), detail: `"${l.text.slice(0, 90)}" sounds like clickbait to this audience`, fix: "Keep it off cards, title and thumbnail; next recording, say the fact instead." });
+  // Only a promise sells: the title and the first 30 seconds. "An unbelievable amount of rock" mid-film is just speech.
+  if (o.title && SHOUT.test(o.title)) out.push({ code: "audience-shout", point: "calm-true", at: 0, detail: `the title "${o.title.slice(0, 90)}" sounds like clickbait to this audience`, fix: "Name the thing and the true stake instead." });
+  for (const l of lines.filter((x) => x.at < DOCTOR.stakeBy && SHOUT.test(x.text)).slice(0, 4)) out.push({ code: "audience-shout", point: "calm-true", at: Math.round(l.at), detail: `"${l.text.slice(0, 90)}" sounds like clickbait to this audience`, fix: "Keep it off cards, title and thumbnail; next recording, say the fact instead." });
+  const british = [...new Set((String(o.text).match(BRITISH) ?? []).map((w) => w.toLowerCase()))];
+  if (british.length) out.push({ code: "audience-british-spelling", point: "us-english", at: Math.round(lines.find((l) => british.some((w) => l.text.toLowerCase().includes(w)))?.at ?? 0), detail: `British spelling or words the captions will show: ${british.slice(0, 8).join(", ")}`, fix: "Use the American form in the script before recording." });
   return out;
 }
 

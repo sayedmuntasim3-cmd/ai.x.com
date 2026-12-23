@@ -1,0 +1,247 @@
+On the morning of March twelfth, nineteen twenty-eight, the most famous water engineer in America drove up a canyon north of Los Angeles to look at a leak in his dam. He looked. He listened to his team. And he declared the dam safe.
+
+Less than twelve hours later, two and a half minutes before midnight, the St. Francis Dam collapsed.
+
+More than twelve billion gallons of water roared down the canyon in the dark. It swept away a power station, ranch houses, a construction camp and whole neighborhoods, all the way to the Pacific Ocean, more than fifty miles away.
+
+More than four hundred people died. Some who have studied the night believe the number may be closer to six hundred. It is often ranked as the second deadliest dam failure in American history, behind only the Johnstown flood.
+
+The man who declared that dam safe was William Mulholland, the self-taught engineer who had brought water to Los Angeles and helped turn it into a great city.
+
+So how could the man who understood water better than anyone in California miss the danger? What was wrong with the ground beneath his dam? And why did a dam fail in a way that nobody at the time could fully explain?
+
+You will also see the one question that Mulholland never asked, and that every dam engineer asks today.
+
+But to understand how a hero made a mistake, we have to start with how he became a hero. And that story begins with a thirsty city.
+
+In the eighteen seventies, Los Angeles was a small, dusty town that drew its water from one modest river through open ditches. By the early nineteen hundreds it had passed a hundred thousand people, and it was plain that the river would not be enough.
+
+The man in charge of that water was a ditch tender who had become a legend.
+
+William Mulholland was an immigrant from Ireland. He took a job as a ditch tender, looking after the open channels that carried water to the town. He had no formal schooling in engineering. He taught himself engineering and geology. By nineteen oh two he was running the city's water system.
+
+Mulholland had no university degree. Everything he knew, he had taught himself, and almost everything he had tried had worked.
+
+And the biggest thing he ever tried was the Los Angeles Aqueduct.
+
+The aqueduct carried water about two hundred and thirty-three miles, from the Owens Valley, east of the Sierra Nevada, all the way to the city, pulled along by gravity alone, with no pumps. It opened in November nineteen thirteen. Tens of thousands of people came to watch the first water arrive, and Mulholland told the mayor, there it is, take it.
+
+It was one of the greatest engineering achievements of its age. It made Los Angeles possible, and it made Mulholland a hero.
+
+It also made him enemies. Land and water rights in the Owens Valley had been bought up quietly, and many people there felt they had been tricked. From nineteen twenty-four, some of them began to dynamite the aqueduct.
+
+That mattered for one reason. The aqueduct was a single, long, exposed line across earthquake country. If anything broke it, the city could be cut off from its water.
+
+So Mulholland wanted a reservoir close to home. A big one. A reserve that could carry Los Angeles through a drought, a break or an attack.
+
+He chose San Francisquito Canyon, roughly forty miles northwest of downtown. The city would build a concrete wall across it and fill the valley behind it with water. When full, it would hold about thirty-eight thousand acre-feet, enough to last the whole city for about a year.
+
+But a question hangs over every dam, and it is not how strong the concrete is. It is this. What is the dam standing on?
+
+Construction started in nineteen twenty-four, and the dam was finished in nineteen twenty-six. It was a curved concrete gravity dam. It stood about one hundred and ninety-five feet above the stream bed, and two hundred and five feet from its deepest foundation to the top.
+
+A gravity dam holds back water mostly by being heavy. Picture a heavy book standing on a table. Push on it from the side, and it takes a lot of force to tip it over, because of its weight and because its base is wide. A gravity dam works the same way. The water pushes on one side. The weight of the concrete, and the width of its base, push back.
+
+Now picture what happens if you take that book and make it taller without making its base any wider. It tips more easily. A tall, narrow book falls over with a small push.
+
+That is close to what happened to this dam. It was first planned to be lower. During construction, its height was raised twice, by about ten feet each time, to hold more water. The base was not widened to match.
+
+A taller dam holds deeper water. Deeper water pushes harder. And the margin of safety, the extra strength that is supposed to be there for the day you are wrong, got thinner.
+
+The extra water created a second problem. A low ridge west of the canyon would now have been topped by the reservoir, so the builders ran a long concrete wing wall, nearly six hundred feet of it, along the ridge to hold the water in.
+
+The concrete itself was lighter than it should have been, about a hundred and forty-one pounds per cubic foot, and it had no steel in it. For a dam that depends on weight, every missing pound matters.
+
+And who checked this? Nobody outside the department.
+
+The design, the construction and the approval were all done inside the city's own water department, under one man. Before design began, Mulholland did walk the canyon briefly with a geology professor from Stanford. But a short visit is not a geological study, and no independent expert checked the design.
+
+How was that allowed? California had passed a law in nineteen seventeen to license civil engineers. But city engineers like Mulholland were exempt from that outside oversight. No one had the authority to review his work.
+
+And yet the best practice of the day was not a mystery. A widely used engineering textbook, published in nineteen twenty-three, had a whole section on dam foundations. It said that for a dam over two hundred feet, firm hard rock, without open seams or faults, was the only suitable foundation. It asked for test pits, and for core borings at least twenty feet deep. And it asked for a report from a practical geologist.
+
+At St. Francis, there were no test pits. There were four or five borings, all on one side, the west, and they stopped fourteen to sixteen feet down.
+
+What was wrong with that ground? And did anyone notice before the reservoir filled?
+
+The canyon had two very different kinds of rock, one on each side of the dam.
+
+On the east side was mica schist, a flaky rock layered like the pages of a book. Workers on the aqueduct, years before, had complained about this same kind of rock, how it leaned dangerously and swelled once it was opened to the air. They called it heavy ground.
+
+On the west side was a reddish conglomerate, a rock made of pebbles and sand cemented together. When it is dry, it looks as hard as concrete. But when it gets wet, it can soften, and some of it falls apart.
+
+Think of a sugar cube. Dry, it holds its shape and you can stack things on it. Drop it in a glass of water and in a few minutes it is mush.
+
+Later researchers also found that the east side of the dam leaned against a huge ancient landslide, a mass of rock that had slid down the hillside long ago and settled. From the surface, it looked like part of the hill. Underneath, it was broken ground.
+
+To learn about that east side, workers had blasted a tunnel about thirty feet into the schist, big enough for a man to push a wheelbarrow through. It was left open until construction began. Blasting and air are about the worst things you can do to a rock like that.
+
+Then the concrete was poured. Construction photographs show work going ahead before all the loose rock was cleared from the slopes. There was no program to pump grout into cracks in the rock, although that was standard practice for tall concrete dams. And there was no deep trench cut into the foundation to block seeping water.
+
+So here is the full picture. A dam made taller without a wider base, leaning on an old landslide on one side and on a rock that softens in water on the other, designed and approved inside one office, and about to be filled for the very first time.
+
+In March nineteen twenty-six, the gates were closed and the reservoir began to fill.
+
+Almost at once, the dam began to show signs. There were cracks in the concrete, and leaks where the dam met the canyon walls. Workers packed cracks with oakum, the tarred fiber used to seal wooden ships. It did not entirely work.
+
+One leak on the west side ran so steadily that a two-inch pipe was laid to it, and the water was carried down to the dam keeper's cottage, for use in the house.
+
+Mulholland judged the leaks ordinary. Concrete cracks. Dams leak. By the spring of nineteen twenty-seven, with the water within a few feet of the top, the seepage had hardly changed. He said that of all the dams he had ever built or seen, it was the driest dam of its size.
+
+How many warnings can one man explain away before the water answers?
+
+That spring and summer, the fight with the Owens Valley reached its worst. From April to July, the aqueduct was dynamited ten times. A reservoir close to the city looked more valuable than ever.
+
+Heavy rains came in early nineteen twenty-eight. The reservoir rose to within a few feet of the top, and then to within inches.
+
+The leaks grew. People living in the canyon began to talk about it. Whenever neighbors stopped to chat, the subject was the dam, and how much water was running down the canyon.
+
+On March seventh, the water stood three inches below the crest of the spillway. Mulholland ordered that no more water be turned into the reservoir. The wind could now push waves over the top.
+
+Five days later came the morning of March twelfth.
+
+Why did a leak that looked like all the other leaks bring the most famous engineer in the state running to the canyon? And what did he see when he got there?
+
+The dam keeper was a man named Tony Harnischfeger. He lived in a cottage below the dam, with his young son, Coder, and a woman named Leona Johnson. Checking the dam was his daily work.
+
+That morning, on the west side, he found a new leak. And this one looked wrong to him. The water running from it was muddy.
+
+That detail is everything. Clear water seeping through concrete is a dam doing what dams do. Muddy water means the water is carrying something away. It can mean the ground beneath the dam is washing out, and the foundation is eroding.
+
+Harnischfeger picked up the phone and called Mulholland.
+
+It was a Monday. Mulholland and his assistant, Harvey Van Norman, drove up the canyon and arrived at about half past ten.
+
+Van Norman followed the muddy stream back to where it started. The water coming out of the leak itself, he found, was clear. It was picking up its mud lower down, from loose soil beside a newly cut access road.
+
+The two men estimated the flow at two to three cubic feet every second. Twice, they saw it surge. Mulholland thought some repair work would be needed, but that it could be done later. They spent an hour and a half to two hours walking the dam with the keeper, looking at one leak after another. Then they drove back to Los Angeles.
+
+But looking is not measuring. There were ten small relief wells under the dam, only two inches wide, and all of them in the middle hundred and twenty feet. The dam was six hundred and sixty-one feet long. Under both ends, there was nothing to relieve the water pressure, and nothing to measure it.
+
+That night, the keeper's family went to bed in the cottage under the dam. Down the canyon, workers and their families were settling in at a power station. Beside the river, workers for an electric company slept in tents. Farther down the valley, the towns were dark.
+
+At around eight o'clock that evening, the gauge readings showed something strange. The level of the reservoir had begun to drop. Nobody saw the leaks suddenly get bigger. So where was the water going?
+
+The engineer who later studied this most closely, J. David Rogers, concluded that the dam itself was being slowly lifted off the canyon floor by water pressure.
+
+It was a Monday night in March, and not one person in that canyon knew how little time they had.
+
+Shortly before midnight, a carpenter named Ace Hopewell was riding his motorcycle up the canyon road. He passed the dam and saw nothing that worried him. About a mile further on, above the noise of his engine, he heard something like rocks rolling down the mountain. He stopped. It was about two and a half minutes to midnight.
+
+At the same moment, a power line that ran past the east end of the dam went dead. At an electrical substation miles down the canyon, a transformer exploded. The most likely reason is that the hillside carrying the line had given way.
+
+The dam had failed. No one who saw it break lived to describe it. What we know, we know from the wreckage, and the wreckage has been argued over ever since.
+
+The dam did not fall in one piece. Large sections at both ends broke away, some weighing thousands of tons, and were carried far downstream. Only part of the middle stood, a lone slab of concrete more than a hundred feet high in an empty canyon. A reporter gave it a name. The Tombstone.
+
+About twelve billion gallons of water, the entire reservoir, was gone in little more than an hour.
+
+Why did a wall that had stood for two years break at both ends in one night?
+
+The first wave was about a hundred and forty feet high. It reached the dam keeper's cottage within a minute or so. Leona Johnson's body was found near the base of the dam, fully dressed, wedged between blocks of concrete. That is why some believe she and Harnischfeger were out inspecting it when it broke. Neither he nor his son was ever found.
+
+Five minutes after the collapse, the water reached Power Plant Number Two, by most accounts about a mile and a half below. It tore away the heavy concrete building and the homes around it. By one count, of sixty-seven workers and family members living there, sixty-four died.
+
+Lillian Curtis woke to the roar. She scrambled up the hillside with her young son while her husband went back for their two daughters. She and the boy were the only ones of the family who lived. A utility man named Ray Rising was swept into the flood, pulled himself onto a floating rooftop, and rode it to safety.
+
+Farther down, six members of the Ruiz family were killed. Their graves still stand side by side in the canyon.
+
+At about one in the morning, the flood burst out of the narrow canyon into the valley of the Santa Clara River, carrying rock, mud, trees and pieces of the dam itself. It wrecked an electrical substation, and much of the valley lost its power.
+
+Near there, an assistant patrolman at the substation, Raymond Starbard, was nearly swept away. He got a ride to a garage and telephoned the sheriff. He is credited with raising the first alarm.
+
+Now the flood had a long way to travel, and it was slowing. That gave the people downstream something the canyon never had. Time.
+
+Just past the Ventura County line was a railroad stop called Kemp, where about a hundred and fifty men working for the Southern California Edison company were asleep in tents. They were building a power line. At about twenty-five past one, their night watchman, Ed Locke, saw the water coming, and ran through the camp waking as many men as he could.
+
+The flood struck a rocky outcrop known as Blue Cut, swung back on the camp and turned into a whirlpool. Many of the men who lived had their tents buttoned shut, and the trapped air let the tents float. Eighty-four of the workers died. So did Ed Locke.
+
+At about half past one, in the town of Santa Paula, the night telephone operator, Louise Gipe, took a call from the long-distance company. The dam had broken. A wall of water was coming down the valley. She could have left. She stayed at her switchboard.
+
+She called a motorcycle officer of the state highway patrol, Thornton Edwards, and then began ringing the homes in the low parts of town, one after another. Operators in other towns did the same.
+
+Edwards was joined by a Santa Paula officer, Stanley Baker. For more than an hour they rode through the low streets with their sirens running. When someone came out to see what the noise was, they told them to get to high ground, and to wake the neighbors. Up the valley, a deputy sheriff named Eddie Hearne drove toward the flood with his siren on, until he met the water at Fillmore and had to turn away.
+
+How many people did those calls and sirens save? No one can count them exactly. But one engineering history puts it in the hundreds.
+
+The flood tore through farms and orchards. It reached Piru, Fillmore and Bardsdale. It went on to Santa Paula and Saticoy. It carried mud, barns, cattle, cars, houses and people.
+
+Around half past five in the morning, after more than fifty miles, the water reached the Pacific Ocean between Oxnard and Ventura.
+
+When the sun came up, the valley was a different place. Fields were buried in mud. Whole farms were gone. Along the river, and for weeks along the coast, searchers began to find the dead.
+
+Bodies were found at sea, and far down the coast. Some were never found at all. That is why there is no single number for the dead. Counts run from a little over four hundred to about six hundred.
+
+Mulholland and Van Norman were back at the canyon at about half past two that same night. Mulholland said that they saw at once that the dam was completely out, and that the flood had left an appalling record of death and destruction.
+
+So what went wrong? What did the investigators find in the wreckage?
+
+Within days, up to eight separate inquiries had begun. Some people thought of an earthquake. Some suspected bad concrete. And many, remembering the dynamite on the aqueduct, suspected a bomb.
+
+A commission appointed by the governor visited the site once and reported within weeks. It blamed water eating through the rock on the west side, partly because the blocks from that side had traveled farthest. It also pointed to the surviving center as proof that concrete gravity dams were sound. That mattered, because Congress was then deciding whether to build the great dam that became Hoover Dam.
+
+What later engineers found was not one cause, but a chain.
+
+The first link was the ground.
+
+When the reservoir was full, water pressed into both canyon walls. On the west side, the red conglomerate soaked it up. At the inquest, the district attorney showed the jury a piece of that rock coming apart in water.
+
+On the east side, the water crept into the layers of the schist, and into the old landslide above, adding pressure and taking away strength from the rock that held up that end of the dam.
+
+Rogers, who published his study in the nineteen nineties, concluded that the failure began there, on the east. As he reconstructed it, a large block broke from the east end, water blasted through, and the old landslide broke loose. The center of the dam tilted and twisted, and then the west side went too. The coroner's jury, in nineteen twenty-eight, had thought it more likely that the west side failed first.
+
+The second link was a force called uplift.
+
+Here is how it works. When a reservoir is full, water does not just push sideways on a dam. It also seeps into the tiny cracks in the rock below it, and presses up against the dam's base. It is like a hand pushing up from underneath a heavy book. The book does not weigh any less, but it feels lighter, because the hand is carrying part of its weight.
+
+And a gravity dam depends entirely on its weight. If the water under the dam pushes up, the dam is lighter, and it can slide or tip.
+
+Engineers know how to deal with uplift. They drill drains into the foundation to let that water escape, and they build the dam to hold even if the drains stop working.
+
+The St. Francis Dam had those ten small wells in the middle, and nothing under the sloping ends. Engineers had been warning about uplift for years. In nineteen eleven, the Austin Dam in Pennsylvania failed that way and killed seventy-eight people. After it, one well-known engineer wrote that it was a crime to design a dam without considering upward pressure.
+
+The third link was the height. The dam was made taller, and the base was not made wider.
+
+The fourth link was the full reservoir. Never before had the dam been filled to the top. For the first time, every weakness it had was loaded at once.
+
+And the fifth link was people. No independent expert had studied the rock. Nobody was measuring the pressure under the ends of the dam. And the man who was asked to judge the leaks was the man who had built it.
+
+What happened to the man who had said it was safe?
+
+The coroner's inquest lasted two weeks. The district attorney, Asa Keyes, questioned Mulholland hard about the concrete, the site, the drainage and the leaks. He asked whether Mulholland would build a dam in that spot again. Mulholland said no. Why not? It failed, that's why, he answered. There is a hoodoo on it. He still suspected that someone had attacked it.
+
+But near the end, he did not hide. Don't blame anybody else, he said, you just fasten it on me. If there is an error of human judgment, I was the human. He also said that the only ones he envied about this thing were the ones who were dead.
+
+The jury found that the dam was destroyed by the failure of the rock it was built on, and not by any error in the design of the dam itself. Yet it placed the blame on Mulholland and his department. And it wrote the sentence that made headlines across the country. The construction of a municipal dam should never be left to the sole judgment of one man, no matter how eminent.
+
+Read that verdict again, knowing what you know now, about the height, the base and the drains. Was the design really free of error? Later engineers would say it was not.
+
+Mulholland left his post in March nineteen twenty-nine. His long-time assistant, Van Norman, took over. Mulholland largely withdrew from public life and died in nineteen thirty-five.
+
+And the dam? It was never rebuilt. The Tombstone drew crowds. People climbed the ruins and took pieces home. In May nineteen twenty-eight, a young man of eighteen fell to his death from it. A year later, it was brought down with dynamite. Broken concrete still lies in the canyon today.
+
+The city looked again at its other dams, too. Above Hollywood stood Mulholland Dam, which shared some of the same design. A massive bank of earth was later piled against its face to strengthen it.
+
+So the question is, what did the state of California do about it?
+
+Almost immediately, in nineteen twenty-nine, California tightened its laws, so that dams had to be built under the supervision of a licensed engineer, and the state took a far stronger role in checking them.
+
+This is the part that matters most. The disaster did not just change one state's laws. It helped change an idea, that the person who designs a dam should not be the only person who checks it. In the summer of nineteen twenty-eight, engineers from six countries also founded an international commission on large dams, to set shared standards. The failure at St. Francis added urgency to that effort.
+
+Is that enough? Could it happen again?
+
+Today the knowledge to avoid this is well established. Dams are built with drains in the foundation to relieve the water pressure underneath, and with instruments that watch for movement and measure that pressure. In the United States, there is a national board that reviews dam safety.
+
+In twenty nineteen, ninety-one years after that night, a law created a national memorial at the site. The people who care for it plan a wall with the names of the victims.
+
+So have we solved the problem? Not entirely. Engineers still worry about the same thing Mulholland missed: the ground you cannot see.
+
+It is not that Mulholland was a fool. He was one of the most gifted engineers of his day, and that is the point. Experience is not the same as checking.
+
+A leak is a symptom. A measurement is a fact. Mulholland looked at the symptom, and trusted his own judgment. If he had been able to measure the pressure under the dam, if someone outside his department had studied the rock, if one geologist had been allowed to say, I am not sure about the east side, the dam might never have been built that way.
+
+The safest engineering decisions are the ones that someone else has been allowed to question.
+
+The aim of dam safety today is two sets of eyes. The first belongs to the person who builds. The second belongs to the person whose job is to doubt.
+
+The broken pieces of the St. Francis Dam still lie scattered in the canyon. They are a quiet reminder that the ground beneath a structure matters as much as the structure itself, and that a great engineer can still be wrong.
