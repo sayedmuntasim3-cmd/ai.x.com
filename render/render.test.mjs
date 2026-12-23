@@ -722,3 +722,19 @@ test("a canonical plan is not repaired a second time: a part and the join render
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("a shot whose picture cannot be fetched holds the picture beside it, moving, and the report still says so", { skip: spawnSync("ffmpeg", ["-version"]).status !== 0 }, async () => {
+  const dir = mkdtempSync(join(tmpdir(), "hold-"));
+  try {
+    const photo = join(dir, "p.jpg");
+    spawnSync("ffmpeg", ["-v", "error", "-f", "lavfi", "-i", "testsrc2=s=1280x720", "-frames:v", "1", photo]);
+    const shot = (id, url, start) => ({ id, scene: id, type: "clip", url, still: true, motion: "push", start, end: start + 1.5, frames: 45 });
+    const timeline = { title: "t", width: 320, height: 180, fps: 30, video: [shot("A", "https://x.test/a.jpg", 0), shot("B", "https://x.test/gone.jpg", 1.5)], narration: [], music: [], sfx: [], captions: [], notes: [], durationSeconds: 3 };
+    const report = await renderFilm({ timeline, workDir: join(dir, "w"), outFile: join(dir, "o.mp4"), graphics: false, fetchClip: async (u) => { if (u.includes("gone")) throw new Error("HTTP 404"); return photo; } });
+    assert.equal(timeline.video[1].type, "clip");
+    assert.equal(timeline.video[1].url, "https://x.test/a.jpg");
+    assert.ok(report.warnings.some((w) => /B: .*could not be downloaded.*held, moving/.test(w)), report.warnings.join("\n"));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
