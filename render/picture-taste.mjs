@@ -14,6 +14,7 @@
 import { wearRecord } from "../engine/src/credit-chips.mjs";
 import { heldFootage } from "../engine/src/split-shots.mjs";
 import { spawn } from "node:child_process";
+import { LETTERBOX_LOOKS } from "./look.mjs";
 import { logoSource } from "../engine/src/logo-source.mjs";
 import { WINDOW_GAP, sourceWindow } from "../engine/src/footage-variety.mjs";
 import { pictureKeys } from "../engine/src/picture-identity.mjs";
@@ -427,13 +428,26 @@ export async function grayOf(file, o = {}) {
 const LOGO_FRAMES = 8;
 
 /**
+ * The crop that leaves out the film's OWN 2.39:1 bars (looks "cinematic" and "ember" wear them on every shot, render-film.mjs).
+ * They were read as a border around each picture: a film in one of those two styles had every shot "unfilled" at 75 % of the
+ * frame (run 51231653336: 325 shots), so it could never pass and its repair rounds went to pictures with nothing wrong. A
+ * picture that is small INSIDE the bars is still found. Empty for a film without bars.
+ * @param {any} timeline
+ */
+export function insideBars(timeline) {
+  const w = Number(timeline?.width) || 1920, h = Number(timeline?.height) || 1080;
+  const bar = LETTERBOX_LOOKS.includes(String(timeline?.look ?? "")) ? Math.max(0, Math.round((h - w / 2.39) / 2)) : 0;
+  return bar ? `crop=iw:ih*${(1 - (2 * bar) / h).toFixed(4)}:0:ih*${(bar / h).toFixed(4)},` : "";
+}
+
+/**
  * The finished master, measured shot by shot at 4 frames a second (128x72 gray): how much of each picture shot is
  * picture (not black or white border), its perceptual hash, a burned-in logo in clips, and text on an empty black card.
  * @param {string} file @param {any} timeline @param {{ ffmpeg?: string, fps?: number }} [o]
  */
 export async function measureTaste(file, timeline, o = {}) {
   const fps = o.fps ?? 4, w = 128, h = 72;
-  const buf = await bytes(o.ffmpeg ?? "ffmpeg", ["-v", "error", "-i", file, "-an", "-vf", `fps=${fps},scale=${w}:${h}:flags=area,format=gray`, "-f", "rawvideo", "-"]);
+  const buf = await bytes(o.ffmpeg ?? "ffmpeg", ["-v", "error", "-i", file, "-an", "-vf", `fps=${fps},${insideBars(timeline)}scale=${w}:${h}:flags=area,format=gray`, "-f", "rawvideo", "-"]);
   const size = w * h;
   const count = Math.floor(buf.length / size);
   const frame = (/** @type {number} */ i) => ({ gray: new Uint8Array(buf.buffer, buf.byteOffset + i * size, size), w, h });
