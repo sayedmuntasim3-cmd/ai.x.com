@@ -292,7 +292,9 @@ export function agentsOfFrames(video, count, frame, fps, o = {}) {
       if (graphic && !satellite && !photo) {
         const k = inkOf(f.rgb, f.w, f.h);
         if (k.ink < AGENT_LIMITS.inkMin) add("animation-diagram-builder", { shot: s.id, code: "critic.diagram", severity: "block", reason: `nothing is drawn on the card (${r2(k.ink * 100)}% of it differs from its ground)`, value: k.ink });
-        else if (k.ink < 0.25 && k.edge > AGENT_LIMITS.edgeInk) add("animation-diagram-builder", { shot: s.id, code: "critic.diagram", severity: "warn", reason: `drawing runs into the frame's edge (${r2(k.edge * 100)}% of the border band), text may be cut`, value: k.edge });
+        // "Text cut at the edge" is about a drawn card. A moving or still photograph fills its frame to the edge by nature
+        // (a clip marked kinetic only lifts its lower-third): 6 of 7 such warnings on film 51181647116 were photographs.
+        else if (String(v.type) !== "clip" && k.ink < 0.25 && k.edge > AGENT_LIMITS.edgeInk) add("animation-diagram-builder", { shot: s.id, code: "critic.diagram", severity: "warn", reason: `drawing runs into the frame's edge (${r2(k.edge * 100)}% of the border band), text may be cut`, value: k.edge });
       }
       continue;
     }

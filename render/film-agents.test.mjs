@@ -60,6 +60,13 @@ test("one steep outline on a dark ground is the subject, not a tilted picture; a
   assert.equal(tiltOf(grayOfRgb(tilted(30)), W, H).tilted, true);
 });
 
+test("a photograph marked kinetic is not a card cut at the edge; a card drawn into the edge still is", () => {
+  const edged = () => { const f = solid(20, 20, 20); for (let y = 0; y < H; y += 1) for (let x = 0; x < 3; x += 1) { const i = (y * W + x) * 3; f[i] = f[i + 1] = f[i + 2] = 230; } return f; };
+  const warns = (/** @type {object} */ shot) => role(film(3, (i) => (i === 1 ? edged() : clean(i)), (i) => (i === 1 ? shot : {})), "animation-diagram-builder").findings.map((f) => f.code);
+  assert.deepEqual(warns({ type: "clip", kinetic: true }), []);
+  assert.deepEqual(warns({ type: "card", kinetic: true }), ["critic.diagram"]);
+});
+
 test("a burnt-out shot fails exposure", () => {
   const r = film(6, (i) => (i === 4 ? solid(252, 252, 252) : clean(i)));
   const e = role(r, "color-exposure");
