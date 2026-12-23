@@ -199,7 +199,8 @@ export function sameValue(said, found) {
   // "Tons" are written short, long and metric for the same weight.
   const tol = said.approx ? 0.07 : found.approx ? 0.03 : said.unit !== found.unit ? (said.dim === "mass" ? 0.12 : 0.03) : said.dim === "count" || said.dim === "percent" ? 0 : 0.005;
   if (fhi >= lo * (1 - tol) - 1e-9 && flo <= hi * (1 + tol) + 1e-9) return true;
-  if (said.approx === "over") return flo > lo && flo <= lo * 1.5;
+  // "More than 3,000 feet" is 3,100, not some other thing 4,000 feet long.
+  if (said.approx === "over") return flo > lo && flo <= lo * 1.2;
   if (said.approx === "under") return fhi < hi && fhi >= hi * 0.7;
   // A spoken round number is the source's exact one, rounded ("322 million" for $322,034,250).
   const digits = said.value.toExponential().split("e")[0].replace(/[.-]/g, "").length;
