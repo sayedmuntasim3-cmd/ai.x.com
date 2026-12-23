@@ -191,6 +191,7 @@ export const MESSAGES = Object.freeze({
   "draft.next.voice": { en: () => "Next: record again without long silences and upload the new file.", bn: () => "এরপর: লম্বা বিরতি ছাড়া আবার রেকর্ড করে নতুন ফাইলটি আপলোড করুন।" },
   "draft.next.watch": { en: () => "Next: download the draft and watch it. Trying again with no change usually gives a similar film.", bn: () => "এরপর: খসড়াটি নামিয়ে দেখুন। কিছু না বদলে আবার চালালে সাধারণত একই রকম ফিল্মই আসে।" },
   // The critic (render/critic.mjs): every measure it reads, in both languages.
+  "critic.visualSync": { en: (p) => `Pictures out of step with the voice: ${p.note ?? "see agents.json"}.`, bn: (p) => `কণ্ঠের সাথে ছবি মিলছে না: ${p.note ?? "agents.json দেখুন"}।` },
   "critic.crewFinding": { en: (p) => `The ${p.role || "crew"} check flagged ${p.count} shot(s)${p.ids ? ` (${p.ids})` : ""}: ${p.reason}`, bn: (p) => `${p.role || "ক্রু"} চেক ${p.count}টি শটে সমস্যা পেয়েছে${p.ids ? ` (${p.ids})` : ""}: ${p.reason}` },
   "critic.pictureMismatch": { en: (p) => `The picture does not match the line${p.detail ? `: ${p.detail}` : ""} (picture match ${p.match ?? "?"}; the floor is 0.85).`, bn: (p) => `ছবিটি লাইনের সঙ্গে মেলেনি${p.detail ? `: ${p.detail}` : ""} (পিকচার ম্যাচ ${p.match ?? "?"}; সর্বনিম্ন ০.৮৫)।` },
   "critic.exactPicture": { en: (p) => `Too few shots show their own words: ${p.match ?? "?"} (floor 0.90).`, bn: (p) => `খুব কম শট তাদের নিজের শব্দ দেখায়: ${p.match ?? "?"} (সর্বনিম্ন ০.৯০)।` },

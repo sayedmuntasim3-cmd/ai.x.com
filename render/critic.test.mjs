@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { blurAndFlicker, chapterMusic, critique, cutsPerMinute, designedAt, designedMoments, designedStill, hookReport, measurePicture, parsePicture, STANDARD, subtitleFit, verdictOf } from "./critic.mjs";
+import { visualSyncFindings } from "../engine/src/visual-sync.mjs";
 
 /** A timeline of equal shots, as the renderer builds one (only the fields the critic reads). */
 function timeline(shots, extra = {}) {
@@ -437,4 +438,16 @@ test("W3 r2: a crew finding with no shot, role, code or reason is not a block", 
   const master = { integratedLufs: -14.2, truePeakDbtp: -1.4, loudnessRangeLu: 8, black: [] };
   const r = critique(timeline(shots), { master }, { channels: 2, agents: { results: [{ findings: [{ severity: "block" }] }] } });
   assert.ok(!r.findings.some((x) => x.code === "critic.crewFinding"));
+});
+
+test("a film-wide finding prints its own reason: the visual-sync block is visible, recipe and retention say what is off", () => {
+  const shots = Array.from({ length: 30 }, (_, i) => ({ start: i * 6, end: (i + 1) * 6, type: "clip" }));
+  const [vs] = visualSyncFindings({ pass: false, accuracy: 0.52, withinSeconds: 0.5, passShare: 0.6, noPicture: 105 }).findings;
+  const r = critique(timeline(shots), { master }, { channels: 2, agents: { results: [], plan: [vs, { code: "recipe.deviation", severity: "warn", note: "shot seconds is 9" }, { code: "retention.longform", severity: "warn", note: "no teaser" }] } });
+  const by = (code) => r.findings.find((f) => f.code === code);
+  assert.equal(by("critic.visualSync").severity, "block");
+  assert.match(by("critic.visualSync").en, /only 52%.*105 have no picture/);
+  assert.match(by("critic.visualSync").bn, /only 52%/);
+  assert.match(by("recipe.deviation").en, /shot seconds is 9/);
+  assert.match(by("retention.longform").en, /no teaser/);
 });
