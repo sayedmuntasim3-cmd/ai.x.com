@@ -629,7 +629,7 @@ export async function harvestInternetArchive(topic, o, stats) {
 }
 
 /**
- * A seed's hand-picked pictures (`picks`): each one looked at by a person, its own page as the source, its caption
+ * A seed's hand-picked pictures (`picks`): each one looked at one by one before it was added, its own page as the source, its caption
  * naming the place, and the crop that cuts the photograph out of the printed page.
  * @param {any} topic
  */
