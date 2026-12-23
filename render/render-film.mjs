@@ -78,6 +78,7 @@ import { holdingCurve, holdingVerdict, renderedAttention, timelineHoldEvents } f
 import { wholeCardText, shortenCards, backdropCards } from "../engine/src/card-text.mjs";
 import { capCardWords, breakCardRuns, holdPlainCards } from "./card-laws.mjs";
 import { splitLongShots, beatSplit, holdPictureOverCards, heldFootage, isVideoUrl, SPLIT_OVER } from "../engine/src/split-shots.mjs";
+import { OWNER_LICENCE } from "./own-pictures.mjs";
 import { STROBE_STEP, archiveFilmFix, bestWindow, biggestStep, clipDuration, emptyShare, pastTitles, probeClipWindow, safeClipWindow } from "./clip-probe.mjs";
 import { clipBars } from "./clip-bars.mjs";
 import { clipsLine, footageUse, shotLook } from "../engine/src/footage-variety.mjs";
@@ -1148,7 +1149,7 @@ export async function renderFilm(o) {
     const clip3d = designed?.template === "mechanism" ? threeDClipForShot(v, { dir: o.threeDClips ?? process.env.ZUPONA_3D_CLIPS }) : null;
     const version = designed?.template === "mechanism" || designed?.template === "counter" ? 2 : 1;
     const m4 = { ...(v.type === "card" && !kitShot && !v.map && (designed || v.style === "paper" || v.backdrop) ? { drift: CARD_DRIFT } : {}), ...(clip3d ? { clip3d: [clip3d.file, clip3d.seconds] } : {}), ...(designed ? { graphic: [designed.template, designed.data, version] } : {}), ...(depthOn && v.still && v.frame !== "print" && v.shotType !== "photo-designed" && depthIds.has(String(v.id)) ? { depth: 1 } : {}) };
-    const key = hash({ v: 19, bd: v.backdrop ?? null, ...(v.backdropIn || v.coldOpen ? { bi: [v.backdropIn ?? 0, Boolean(v.coldOpen)] } : {}), ...moves, ...m4, map: v.map ?? null, transition: v.transition === "flash" || v.transition === "glitch" || v.transition === "leak" ? v.transition : null, still: Boolean(v.still), look: filmLook, fadeIn: v.fadeIn ?? 0, fadeOut: v.fadeOut ?? 0, speed: v.speed ?? 1, chapterTitle: v.chapterTitle ?? "", split: v.split ?? null, style: v.style ?? "plain", kinetic: Boolean(v.kinetic), in: v.sourceIn ?? 0, counter: Boolean(v.counter), type: v.type, url: v.url, text: v.text, title: v.title, chip: v.chip, creditTop: v.creditTop ?? "", motion: v.motion, frames: v.frames, w: t.width, h: t.height, fps: t.fps, font });
+    const key = hash({ v: 20, bd: v.backdrop ?? null, ...(v.backdropIn || v.coldOpen ? { bi: [v.backdropIn ?? 0, Boolean(v.coldOpen)] } : {}), ...moves, ...m4, map: v.map ?? null, transition: v.transition === "flash" || v.transition === "glitch" || v.transition === "leak" ? v.transition : null, still: Boolean(v.still), look: filmLook, fadeIn: v.fadeIn ?? 0, fadeOut: v.fadeOut ?? 0, speed: v.speed ?? 1, chapterTitle: v.chapterTitle ?? "", split: v.split ?? null, style: v.style ?? "plain", kinetic: Boolean(v.kinetic), in: v.sourceIn ?? 0, counter: Boolean(v.counter), type: v.type, url: v.url, text: v.text, title: v.title, chip: v.chip, creditTop: v.creditTop ?? "", motion: v.motion, frames: v.frames, w: t.width, h: t.height, fps: t.fps, font });
     const file = join(dirs.segments, `${String(i).padStart(5, "0")}-${key}.mp4`);
     segments[i] = file;
     // The picture's measured mid-tone travels beside its segment (W8): a shot reused from the cache still reports its
@@ -1293,7 +1294,10 @@ export async function renderFilm(o) {
         // the shot takes the designed stand-in card below and the report names the clip.
         const need = Math.max(0.2, (Number(v.end) - Number(v.start)) * (v.speed && v.speed < 1 ? v.speed : 1));
         const asked = Math.max(0, Number(v.sourceIn) || 0);
-        const at = ARCHIVE_FILM.test(String(v.url)) && !v.coldOpen ? pastTitles(asked, await clipDuration({ file: src, ffmpeg })) : asked;
+        const length = await clipDuration({ file: src, ffmpeg });
+        const past = ARCHIVE_FILM.test(String(v.url)) && !v.coldOpen ? pastTitles(asked, length) : asked;
+        // Footage held from beside a donor's window can run past the file's end: the window stays inside the file.
+        const at = length && past + need > length ? Math.max(0, Math.round((length - need) * 100) / 100) : past;
         const win = await blackGuardedWindow({ src, at, need, ffmpeg, cacheDir: dirs.cards, sentence: String(v.brief ?? ""), noBest: Boolean(v.coldOpen) || process.env.ZUPONA_BEST_WINDOW === "off" || Number(v.speed) > 0 && Number(v.speed) < 1 });
         if (win.moved && win.clean) warnings.push(`${v.id}: the clip's in-point moved from ${Number(v.sourceIn ?? 0).toFixed(1)} s to ${win.start} s (black inside the original window).`);
         // BIG-11 Part 1: the same measured mid-tone match as a still, and the era grade for old footage.
@@ -1307,7 +1311,8 @@ export async function renderFilm(o) {
         // A night window (mostly black around one light) gives way to the next ranked picture; with no spare it stays.
         if (spares.length && tooDark(win.luma)) throw Object.assign(new Error(`the clip is mostly dark (median brightness ${win.luma})`), { black: true });
         // A window that is mostly empty picture (a near-black abstract loop) is not shown while another picture is at hand.
-        const another = () => spares.length > 0 || Boolean(neighbourPicture(t.video, i, tried));
+        // The owner's own footage is never swapped out: it is his choice (render/own-pictures.mjs).
+        const another = () => !v.fileHash && v.licence !== OWNER_LICENCE && (spares.length > 0 || Boolean(neighbourPicture(t.video, i, tried)));
         if (!v.coldOpen && another() && Number(await emptyShare({ file: src, at: win.start ?? 0, span: Math.min(need, 8), ffmpeg })) >= 0.5) throw Object.assign(new Error("the clip is almost empty picture"), { black: true });
         // A clip that strobes (brightness jumping between two frames) is flicker on screen: the next picture takes the shot.
         const step = await biggestStep({ file: src, at: win.start ?? 0, span: Math.min(need, 8), ffmpeg });
