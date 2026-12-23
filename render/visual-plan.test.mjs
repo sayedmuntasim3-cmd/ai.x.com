@@ -12,7 +12,7 @@ for (const file of readdirSync(dir).filter((f) => f.endsWith(".visuals.json"))) 
   const plan = JSON.parse(read(".visuals.json"));
   const script = read(".txt"), facts = read(".facts.md");
   const words = say(script);
-  const ids = new Set([...facts.matchAll(/^- (S\d+) /gm)].map((m) => m[1]));
+  const ids = new Set([...facts.matchAll(/^- ([A-Z]\d*) /gm)].map((m) => m[1]));
   // the table's checked rows: a removed row is not a fact
   const known = (script + facts.split("\n").filter((l) => /^\|.*\| *(ok|confirmed|fixed|corrected)/i.test(l)).join(" ")).replace(/(\d),(?=\d{3})/g, "$1");
   for (const m of plan.moments) {
