@@ -47,3 +47,12 @@ test("the film workflow hands over every file that stands beside a script", () =
   assert.ok(beside.has(".visuals.json") && beside.has(".facts.md"));
   for (const end of beside) assert.ok(yml.includes(`cp "$src${end}" script${end}`), `the film never gets the script's ${end}`);
 });
+
+test("no planned drawing opens a film", () => {
+  const video = Array.from({ length: 20 }, (_, i) => ({ id: `s${i}`, type: "clip", url: `u${i}`, start: i * 5, end: i * 5 + 5, frames: 150 }));
+  const words = say("a concrete wall fell into the river", 1).concat(say("the sand rolls along the bottom", 32));
+  const draw = (quote) => ({ quote, graphic: { template: "mechanism", data: { title: "T" } } });
+  const r = applyVisualPlan(video, { moments: [draw("a concrete wall fell into the river"), draw("the sand rolls along the bottom")] }, { captions: [{ words }] });
+  assert.deepEqual(r.placed.map((p) => p.at), [32]);
+  assert.equal(r.left[0].why, "the film's opening");
+});
