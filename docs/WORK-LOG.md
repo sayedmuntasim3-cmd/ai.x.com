@@ -12,6 +12,12 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 - Stock from another country, the seaside or a pet stays out unless the narration speaks of it.
 - Replay of run 51145296277's saved searches (no render, 315 shots): different pictures looked at 373 -> about 1,850; shots that show their line 29.5% -> 59.7%;
   different pictures chosen 149; 93 shots still find nothing, most of them mechanism lines that want a diagram. A whole film is still to prove it.
+- First whole film (run 51227907365) stopped while drawing its second shot: the logo's corner was cut before the archive film's matte, whose
+  box was measured on the uncut frame. The matte is cut first now; the same part draws past it on the same plan.
+- In that film the stock library was asked "Teton dam cracked rock" before "cracked rock water flow", so 823 searches were never made and 133 shots
+  found nothing. Named shots now ask stock only the line's own words. Next: 12 of the empty shots explain a mechanism the kit can already draw.
+- Watching the redrawn minute showed "So", "And", "By" and a lone "11" as on-screen names. A lower-third is now a name, a date, a clock time or a
+  number with what it counts, once per film: 76 on that plan became about 45 readable ones. "June 5th" is no longer drawn as a count of 5.
 - White balance (#589) leaves a picture the owner supplied in its own colours: his red photo came out brownish and a test caught it.
 
 ## 23 Dec 2026, Quran word highlight (the useful part of PR #95, ported onto today's main)

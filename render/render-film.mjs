@@ -233,6 +233,7 @@ export function counterParts(text) {
   const value = Number(m[2].replace(/,/g, ""));
   if (!Number.isSafeInteger(value) || value < 2) return null;
   if (!m[2].includes(",") && value >= 1500 && value <= 2100) return null; // a year, not a quantity
+  if (/^(st|nd|rd|th)\b/i.test(m[3])) return null; // "June 5th" is a day, not a count: it was drawn as a big 5 with "th" under it
   // The counter's text is expanded by drawtext (its number is %{eif:...}), where a backslash makes the next character literal.
   const lit = (/** @type {string} */ s) => s.replace(/[\\%]/g, "\\$&");
   return { before: lit(m[1]), value, after: lit(m[3].split("\n")[0].slice(0, 40)) };
