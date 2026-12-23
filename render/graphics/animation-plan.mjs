@@ -1,3 +1,5 @@
+import {directCamera} from "./direction.mjs";
+import {machineKinds} from "./machines.mjs";
 import { relation } from "./relations.mjs";
 // Run once on the complete voice timeline, before it is split for rendering.
 // All times are seconds on the original track. No external calls or project IDs.
@@ -95,6 +97,7 @@ export function planAnimations(t,level) {
     t.stats.clips=video.filter(v=>v.type==="clip").length;
     t.stats.cards=video.filter(v=>v.type==="card").length;
   }
+  if(level==null || level>=5)directCamera(video);
   return decisions;
 }
 
@@ -105,7 +108,7 @@ export function animationAudit(t, decisions, resolve) {
   for (const v of t.video) {
     if (!diagram(v)) continue;
     const g=resolve(v);
-    if (g?.template==="mechanism" && g.data?.parts?.length && g.data.steps?.length>=2) {
+    if (g?.template==="mechanism" && (g.data?.parts?.length || ["dam","bridge","building","surge",...machineKinds].includes(g.data?.simulation)) && g.data.steps?.length>=2) {
       shots.push({id:v.id,start:v.start,seconds:duration(v),title:g.data.title});
     } else if (!g || g.template==="kinetic") gaps.push({id:v.id,start:v.start,reason:"no drawing"});
   }
