@@ -21,3 +21,9 @@ test("the cold open, a shot with its own words, and a hold past the limit stay",
   assert.deepEqual(ids(joinWeakShots([shot("a", 40, 44, { url: "x" }), shot("b", 44, 48, { url: "x" }), shot("c", 48, 50, { relevance: 0.1 })])), ["a", "b", "c"]);
   assert.deepEqual(ids(joinWeakShots([shot("a", 40, 43, { relevance: 0.1 }), shot("b", 43, 45, { relevance: 0.1 })])), ["a", "b"], "a weak picture is not held longer");
 });
+
+test("a still holds 7 s only when its camera moves", () => {
+  const at = (move) => ids(joinWeakShots([shot("a", 40, 45, { still: true, move }), shot("b", 45, 46.8, { relevance: 0.1 })]));
+  assert.deepEqual(at({ kind: "push", amount: 0.05 }), ["a"]);
+  assert.deepEqual(at({ kind: "hold", amount: 0 }), ["a", "b"]);
+});
