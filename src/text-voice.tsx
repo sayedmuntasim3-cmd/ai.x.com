@@ -54,7 +54,7 @@ function minutesText(seconds: number, lang: "en" | "bn") {
 
 /** The machine needs about 3 minutes to start, then reads at roughly 4 to 10 times real time. */
 function waitRange(seconds: number, signature = false) {
-  if (signature) return `${Math.max(4, Math.ceil(4 + seconds / 60 * 2.5))}–${Math.ceil(8 + seconds / 60 * 4)} min`;
+  if (signature) return `${Math.max(4, Math.ceil(4 + seconds / 60 * 2.5))}–${Math.ceil(8 + seconds / 60 * 6.5)} min`;
   const lo = Math.max(2, Math.round(2.5 + seconds / 60 / 10));
   const hi = Math.max(lo + 2, Math.round(4 + seconds / 60 / 3));
   return `${lo}–${hi} min`;

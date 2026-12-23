@@ -40,7 +40,7 @@ concurrency:
 jobs:
   narrate:
     runs-on: ubuntu-latest
-    timeout-minutes: 195
+    timeout-minutes: ${{ inputs.narrator == 'zupona-qwen-jisan' && 270 || 90 }}
     env:
       SITE: ${{ inputs.site }}
       TTS_ID: ${{ inputs.tts_id }}

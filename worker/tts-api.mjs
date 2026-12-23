@@ -29,7 +29,7 @@ const VOICE_LIBRARY_IDS = new Set([...VOICE_LIBRARY.female, ...VOICE_LIBRARY.mal
 export const WORDS_PER_SECOND = 2.4;
 /** A voice machine that has not answered in this long has failed. */
 const TIMEOUT_MS = 100 * 60_000;
-const QWEN_TIMEOUT_MS = 210 * 60_000;
+const QWEN_TIMEOUT_MS = 285 * 60_000;
 const MAX_MP3_BYTES = 95 * 1024 * 1024;
 const ID = /^[0-9a-f-]{36}$/;
 const WORKFLOW = "narrate-text.yml";
@@ -123,7 +123,7 @@ export async function handleTts(request, env, url, deps = {}) {
     const started = await dispatchWorkflow(
       { token: env.GITHUB_TOKEN, repo: env.GITHUB_REPO, site: env.SITE_URL || url.origin, ref: env.GITHUB_REF || "main", fetch: deps.fetch },
       WORKFLOW,
-      { tts_id: id, site: env.SITE_URL || url.origin, ticket: await makeTicket(env.STUDIO_TOKEN, id, "runner", (checked.narrator === QWEN_JISAN_ID ? 4 : 3) * 3600, now()), narrator: checked.narrator, ...(checked.style ? { style: checked.style } : {}) },
+      { tts_id: id, site: env.SITE_URL || url.origin, ticket: await makeTicket(env.STUDIO_TOKEN, id, "runner", (checked.narrator === QWEN_JISAN_ID ? 6 : 3) * 3600, now()), narrator: checked.narrator, ...(checked.style ? { style: checked.style } : {}) },
     );
     if (!started.ok) {
       rec.status = "failed";
