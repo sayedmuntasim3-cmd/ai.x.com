@@ -1,7 +1,9 @@
 // Match complete spoken sentences across caption boundaries, then bind the
 // action to its own word. No match on a title, a topic keyword or a question.
-export const stage = 1;
+import { layerEvents,layers } from "./layers.mjs";
+export const stage = 2;
 const events = [
+  ...layerEvents,
   ["dam", /\b(?:dam|embankment|crest of the dam)\b.{0,35}?\b(gave way|breached|broke apart|sagged|collapsed|failed)\b/, "Dam breach", "Breach opens"],
   ["surge", /\b(flow) through the breach\b/, "Breach outflow", "Water surges"],
   ["surge", /\b(?:flood|wave|surge|torrent|wall of water)\b.{0,24}?\b(struck|swept|carried off|hit|rushed|surged|slammed)\b/, "Flood front", "Water surges"],
@@ -31,7 +33,7 @@ export function voiceScenes(captions,level=stage) {
     const matches=events.filter(e=>(e[4]??1)<=level).map(e=>[e,e[1].exec(text)]).filter(x=>x[1]);
     if(!matches.length)continue;
     const [[kind,,title,outcome,phase=1],m]=matches[0];
-    const index=text.slice(0,m.index+m[0].lastIndexOf(m[1])).split(" ").length-1;
+    const index=text.slice(0,m.index+m[0].lastIndexOf(m.slice(1).find(Boolean))).split(" ").length-1;
     const w=words[index];
     if(!Number.isFinite(w?.start))continue;
     out.push({kind,title,outcome,phase,at:w.start,estimated:!!w.estimated,evidence:m[0]});
@@ -52,14 +54,14 @@ export function directScenes(t,level=stage){
        /^(title|quote|map|diagram|document|timeline|stat|photo-designed)$/.test(v.shotType)) continue;
     if(v.end-v.start<2.3 || v.end-e.at<.45 || e.at-(last.get(e.kind)??-Infinity)<40 ||
        [video[i-1],video[i+1]].some(b=>b?.graphic?.template==="mechanism"))continue;
-    const data={title:e.title,steps:["Reconstruction",e.outcome],simulation:e.kind,
+    const data=e.phase===2 ? {...layers(e),actionAt:e.at-v.start} : {title:e.title,steps:["Reconstruction",e.outcome],simulation:e.kind,
       eventAt:e.at-v.start,parts:[{kind:"line",x1:0,y1:0,x2:1,y2:1}]};
     const graphic={template:"mechanism",data,evidence:e.evidence,signature:e.kind};
     const next={...v,graphic,animationPlanned:true,animationPhase:e.phase,type:"card",shotType:"diagram",text:e.title,
       still:false,motion:"none",kinetic:false,held:false,url:null,sourcePageUrl:null,licence:null};
     for(const key of ["move","frame","focus","backdrop","speed","spares","sourceTitle","fileHash","relevance"])delete next[key];
     video[i]=next;
-    cuts.push({...e,id:v.id,start:v.start,end:v.end,reason:"added",actionAt:data.eventAt,signature:e.kind});
+    cuts.push({...e,id:v.id,start:v.start,end:v.end,reason:"added",actionAt:data.eventAt??data.actionAt,signature:e.kind});
     last.set(e.kind,e.at);
   }
   return cuts;

@@ -16,7 +16,7 @@ const timeline=structuredClone(original);
 const decisions=planAnimations(timeline);
 const shots=timeline.video.filter(v=>v.animationPlanned);
 const report={stage,seconds:timeline.durationSeconds,baseline:score(original),
-  cuts:shots.map(v=>[v.id,v.graphic.signature,v.start,v.graphic.data.eventAt]),planned:score(timeline)};
+  cuts:shots.map(v=>[v.id,v.graphic.signature,v.start,v.graphic.data.eventAt??v.graphic.data.actionAt]),planned:score(timeline)};
 console.log("REPLAY PLAN",JSON.stringify(report));
 if(process.argv.includes("--plan"))process.exit(0);
 assert(timeline.durationSeconds>=1200 && shots.length);
