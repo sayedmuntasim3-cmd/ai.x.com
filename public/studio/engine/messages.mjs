@@ -191,6 +191,7 @@ export const MESSAGES = Object.freeze({
   "draft.next.voice": { en: () => "Next: record again without long silences and upload the new file.", bn: () => "এরপর: লম্বা বিরতি ছাড়া আবার রেকর্ড করে নতুন ফাইলটি আপলোড করুন।" },
   "draft.next.watch": { en: () => "Next: download the draft and watch it. Trying again with no change usually gives a similar film.", bn: () => "এরপর: খসড়াটি নামিয়ে দেখুন। কিছু না বদলে আবার চালালে সাধারণত একই রকম ফিল্মই আসে।" },
   // The critic (render/critic.mjs): every measure it reads, in both languages.
+  "critic.visualSync": { en: (p) => `Pictures out of step with the voice: ${p.note ?? "see agents.json"}.`, bn: (p) => `কণ্ঠের সাথে ছবি মিলছে না: ${p.note ?? "agents.json দেখুন"}।` },
   "critic.crewFinding": { en: (p) => `The ${p.role || "crew"} check flagged ${p.count} shot(s)${p.ids ? ` (${p.ids})` : ""}: ${p.reason}`, bn: (p) => `${p.role || "ক্রু"} চেক ${p.count}টি শটে সমস্যা পেয়েছে${p.ids ? ` (${p.ids})` : ""}: ${p.reason}` },
   "critic.pictureMismatch": { en: (p) => `The picture does not match the line${p.detail ? `: ${p.detail}` : ""} (picture match ${p.match ?? "?"}; the floor is 0.85).`, bn: (p) => `ছবিটি লাইনের সঙ্গে মেলেনি${p.detail ? `: ${p.detail}` : ""} (পিকচার ম্যাচ ${p.match ?? "?"}; সর্বনিম্ন ০.৮৫)।` },
   "critic.exactPicture": { en: (p) => `Too few shots show their own words: ${p.match ?? "?"} (floor 0.90).`, bn: (p) => `খুব কম শট তাদের নিজের শব্দ দেখায়: ${p.match ?? "?"} (সর্বনিম্ন ০.৯০)।` },
@@ -664,6 +665,7 @@ export const MESSAGES = Object.freeze({
   "voice.brainStopped": { en: (p) => `The free brain stopped for this film (its quota is used up): ${p.reason}`, bn: (p) => `এই ফিল্মে ফ্রি ব্রেইন থেমে গেছে (কোটা শেষ): ${p.reason}` },
   "media.progress": { en: (p) => `pictures: ${p.done}/${p.total} shots (${p.pass}), ${p.minutes} min`, bn: (p) => `ছবি: ${p.done}/${p.total} শট (${p.pass}), ${p.minutes} মিনিট` },
   "media.heartbeat": { en: (p) => `pictures: still working, ${p.done}/${p.total} shots (${p.pass}), ${p.minutes} min`, bn: (p) => `ছবি: কাজ চলছে, ${p.done}/${p.total} শট (${p.pass}), ${p.minutes} মিনিট` },
+  "media.shotFailed": { en: (p) => `pictures: the search for ${p.shot} broke (${p.reason}); that shot goes without a found picture`, bn: (p) => `ছবি: ${p.shot} শটের খোঁজ ভেঙেছে (${p.reason}); ওই শটে খোঁজা ছবি থাকবে না` },
   "media.warmStopped": { en: (p) => `pictures: the parallel first pass stopped after ${p.minutes} min at ${p.done}/${p.total} shots; the rest are searched in film order`, bn: (p) => `ছবি: সমান্তরাল প্রথম ধাপ ${p.minutes} মিনিট পর ${p.done}/${p.total} শটে থেমেছে; বাকিগুলো ফিল্মের ক্রমে খোঁজা হবে` },
   "voice.fullStrength": { en: () => "Full strength: the pictures and the edit of this film got their models.", bn: () => "পূর্ণ শক্তি: এই ফিল্মের ছবি বাছাই ও এডিটের ধাপগুলো মডেল পেয়েছে।" },
   "voice.saverMode": { en: (p) => `Saver mode: this film ran short of ${p.n} thing(s), so its score is not a fair measure of the pictures: ${p.reasons}.`, bn: (p) => `সাশ্রয়ী মোড: এই ফিল্ম ${p.n}টি জায়গায় কম পেয়েছে, তাই এর স্কোর দিয়ে ছবির মান বিচার করা ঠিক হবে না: ${p.reasons}।` },

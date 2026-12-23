@@ -79,6 +79,8 @@ test("quality-hallucination: a date and a counted thing are not bare numbers; a 
   assert.deepEqual(qualityHallucination(line("On July 17, 1981, the walkways fell.")), []);
   assert.deepEqual(qualityHallucination(line("Within minutes, 114 people were dead.")), []);
   assert.equal(qualityHallucination(line("The final count was 114.")).length, 1);
+  assert.deepEqual(qualityHallucination(line("6 of them drowned.")), []);
+  assert.equal(qualityHallucination(line("The pump lost 6 of it.")).length, 1);
 });
 
 import { runScriptAgents as runW5 } from "../src/script-agents.mjs";

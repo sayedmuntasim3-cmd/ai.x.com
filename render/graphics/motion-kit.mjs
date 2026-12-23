@@ -487,9 +487,10 @@ export const MECHANISM = {
     const caps = m.steps.map((s, i) => `<div class="cap" data-i="${i}">${esc(s)}</div>`).join("");
     const pips = m.steps.map((_, i) => `<b data-i="${i}"></b>`).join("");
     const body = chrome({ kicker: m.title, foot: [m.source ? `Source: ${m.source}` : "", "Schematic, not to scale"] },
-      `<div class="dA">${mechSvg(m)}</div>${caps}<div class="pips">${pips}</div>${m.beat?.label ? `<div class="fz">${esc(m.beat.label)}</div>` : ""}`);
+      `<div class="dA">${d.inset ? mechSvg(m).replace(/viewBox="[^"]*"/, 'viewBox="0 8 160 74"') : mechSvg(m)}</div>${caps}<div class="pips">${pips}</div>${m.beat?.label ? `<div class="fz">${esc(m.beat.label)}</div>` : ""}`);
     return kitPage({ frame: f, alpha, data: m, body, ground: "night",
       css: `${CHROME_CSS}
+${d.inset ? ".dA{position:absolute;left:0;right:0;top:15%;bottom:19%}" : ""}
 .dg{position:absolute;inset:0;width:100%;height:100%}
 .dg text.l{font:800 3.1px var(--text);fill:${TONE.paper};paint-order:stroke;stroke:${NAVY};stroke-width:1.1px;stroke-linejoin:round;opacity:0}
 .cap{position:absolute;left:6.65%;bottom:9.5%;font:800 5.4em var(--display);color:#EEF0EA;opacity:0;letter-spacing:-.01em;text-shadow:0 .08em .5em rgba(0,0,0,.6)}
@@ -1223,23 +1224,48 @@ export const MAP_STYLE = Object.freeze({
   fade: 0.1,
 });
 
+/** Runs in the page: each name takes the first free side of its dot (clear of the title, the credit, the place tag and the
+ * names before it); a name with no room is left out, its dot stays. */
+function layLabels(svg) {
+  const taken = [...document.querySelectorAll(".kick,.foot,.tag .nm,.tag .co")].map((e) => e.getBoundingClientRect());
+  const pin = { left: innerWidth / 2 - innerHeight * 0.05, right: innerWidth / 2 + innerHeight * 0.05, top: innerHeight * 0.45, bottom: innerHeight * 0.55 };
+  taken.push(pin);
+  const free = (r) => r.left > innerWidth * 0.03 && r.right < innerWidth * 0.97 && r.top > innerHeight * 0.03 && r.bottom < innerHeight * 0.97 && !taken.some((o) => r.left < o.right + 8 && o.left - 8 < r.right && r.top < o.bottom + 8 && o.top - 8 < r.bottom);
+  for (const g of svg.querySelectorAll(".gl")) {
+    const text = g.querySelector("text"), plate = g.querySelector("rect"), x = Number(g.dataset.x), y = Number(g.dataset.y);
+    const size = Number(text.getAttribute("font-size")), gap = size * 0.55;
+    const sides = [["start", gap, size * 0.35], ["end", -gap, size * 0.35], ["middle", 0, -size], ["middle", 0, size * 1.7], ["start", gap, -size], ["end", -gap, -size], ["start", gap, size * 1.7], ["end", -gap, size * 1.7], ["middle", 0, -size * 2.4], ["middle", 0, size * 3]];
+    let placed = false;
+    for (const [anchor, dx, dy] of sides) {
+      text.setAttribute("text-anchor", anchor); text.setAttribute("x", String(x + dx)); text.setAttribute("y", String(y + dy));
+      const b = text.getBBox();
+      plate.setAttribute("x", String(b.x - 5)); plate.setAttribute("y", String(b.y)); plate.setAttribute("width", String(b.width + 10)); plate.setAttribute("height", String(b.height));
+      const r = plate.getBoundingClientRect();
+      if (free(r)) { taken.push(r); placed = true; break; }
+    }
+    if (!placed) g.style.display = "none";
+  }
+}
+
 export const GEOMAP = {
   seconds: 6,
   /**
    * @param {{ lat: number, lon: number, label?: string, context?: string, source?: string,
-   *   route?: { lat: number, lon: number }[], flow?: boolean, fly?: "globe" | "none" }} d @param {Frame} f
+   *   route?: { lat: number, lon: number }[], flow?: boolean, fly?: "globe" | "none",
+   *   span?: number, rivers?: { lat: number, lon: number }[][], places?: { lat: number, lon: number, name: string, dot?: boolean }[] }} d @param {Frame} f
    */
   html(d, f, alpha = false) {
     const lat = Number(d.lat), lon = Number(d.lon);
     if (!(Math.abs(lat) <= 90 && Math.abs(lon) <= 180)) throw new Error("geomap: lat and lon are required");
-    const K = 4, FINAL_DEG = MAP_STYLE.spans[2];
+    // A map of a small region asks for a closer last stage (`span`, degrees across): a coast alone says nothing there.
+    const K = 4, FINAL_DEG = Number(d.span) > 0 ? Number(d.span) : MAP_STYLE.spans[2];
     // One vector map four times the frame, so the whole zoom is crisp; the page scales it down to the region and back up to the site.
     const style = (/** @type {string} */ svg) => svg
       .replace(/<g transform="translate\([^"]*\)">[\s\S]*?<\/g>(?=<\/svg>)/, "")
       .replaceAll("#bef264", TONE.cyan).replace("#11252a", "#12283f").replace("#070f11", "#07121f").replace("#26402f", "#16394a").replace("#1a2a23", "#12283a").replace("#3b5a4a", "#3a6a86");
     // The fly-in: the globe, then the country, then the site, each layer drawn around the same place and
     // scaled into the next. `fly: "none"` keeps the older one-raster zoom for a shot that has no room for it.
-    const stages = d.fly === "none" ? [FINAL_DEG] : MAP_STYLE.spans;
+    const stages = d.fly === "none" ? [FINAL_DEG] : [MAP_STYLE.spans[0], MAP_STYLE.spans[1], FINAL_DEG];
     const layers = stages.map((span, i) => `<div class="ly l${i}" data-i="${i}">${style(mapSvg({ lat, lon, width: f.width * K, height: f.height * K, spanDeg: span }))}</div>`).join("");
     // A route or a flow line (a flood path, a ship track): drawn on the site layer's own projection, so it
     // starts and ends exactly on the places it names.
@@ -1249,19 +1275,28 @@ export const GEOMAP = {
     const line = pts.length > 1
       ? `<svg class="rt" width="${f.width}" height="${f.height}" viewBox="0 0 ${f.width} ${f.height}"><path class="rtr" pathLength="1" d="${pts.map((p, i) => `${i ? "L" : "M"}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join("")}" fill="none" stroke="${TONE.cyan}" stroke-width="${Math.max(3, f.height * 0.006)}" stroke-linecap="round" stroke-linejoin="round" style="stroke-dasharray:1 1.02;stroke-dashoffset:1"/></svg>`
       : "";
+    // Rivers and town names to read the place against, on the same projection as the route; simplified, and the foot says so.
+    const at = (/** @type {{ lat: number, lon: number }} */ q) => projectPoint(layer, Number(q.lat), Number(q.lon));
+    const rivers = (d.rivers ?? []).map((r) => `<path d="${r.map((q, i) => { const p = at(q); return `${i ? "L" : "M"}${p.x.toFixed(1)},${p.y.toFixed(1)}`; }).join("")}" fill="none" stroke="#5f9fc4" stroke-width="${Math.max(2, f.height * 0.005)}" stroke-linecap="round" stroke-linejoin="round"/>`).join("");
+    const towns = (d.places ?? []).map((q) => { const p = at(q), left = Number(q.lon) < lon, r = f.height * 0.007; return `${q.dot === false ? "" : `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${r.toFixed(1)}" fill="#EEF0EA"/>`}<g class="gl" data-plate data-x="${p.x.toFixed(1)}" data-y="${p.y.toFixed(1)}"><rect rx="4" fill="#07121f" fill-opacity=".9"/><text x="${(p.x + (left ? -2 : 2) * r).toFixed(1)}" y="${(p.y + r).toFixed(1)}" text-anchor="${left ? "end" : "start"}" font-size="${(f.height * 0.032).toFixed(1)}" font-weight="700" fill="${q.dot === false ? "#8fc3e3" : "#EEF0EA"}" stroke="#07121f" stroke-width="${(f.height * 0.006).toFixed(1)}" paint-order="stroke">${esc(q.name)}</text></g>`; }).join("");
+    // Rivers go under the route and their names over it, so no line runs across a name.
+    const sheet = (/** @type {string} */ inner) => inner ? `<svg class="rt geo" style="opacity:0;font-family:var(--text)" width="${f.width}" height="${f.height}" viewBox="0 0 ${f.width} ${f.height}">${inner}</svg>` : "";
+    const geo = sheet(rivers);
     const label = cap4(d.label ?? "");
     const ns = lat >= 0 ? "N" : "S", ew = lon >= 0 ? "E" : "W";
     const coord = `${Math.abs(lat).toFixed(2)}°${ns}  ${Math.abs(lon).toFixed(2)}°${ew}`;
-    const body = chrome({ kicker: d.context ? cap4(d.context) : "Location", foot: [d.source ? `Source: ${d.source}` : "", "Map: Natural Earth (public domain)"] },
-      layers + line
+    const plain = chrome({ kicker: d.context ? cap4(d.context) : "Location", foot: [d.source ? `Source: ${d.source}` : "", "Map: Natural Earth (public domain)", geo || towns ? "Rivers simplified" : ""] },
+      layers + geo + line + sheet(towns)
       + `<div class="pin"><i class="r r0"></i><i class="r r1"></i><i class="r r2"></i><b></b></div>`
-      + `<div class="tag"><div class="nm">${esc(label)}</div><div class="co">${esc(coord)}</div></div>`);
+      + `<div class="tag" data-plate><div class="nm">${esc(label)}</div><div class="co">${esc(coord)}</div></div>`);
+    const body = plain.replace('class="kick"', 'class="kick" data-plate').replace('class="foot"', 'class="foot" data-plate');
     const zoom = d.fly === "none" ? [[1, 1]] : MAP_STYLE.zoom;
     const windows = d.fly === "none" ? [[0, 1]] : MAP_STYLE.windows;
     return kitPage({ frame: f, alpha, data: { K, S: stages.length, Z: zoom, W: windows, fade: MAP_STYLE.fade, flow: Boolean(d.flow), route: pts.length > 1 }, body, ground: "night",
       css: `${CHROME_CSS}
 .ly{position:absolute;left:50%;top:50%;width:${f.width * K}px;height:${f.height * K}px;transform:translate(-50%,-50%) scale(${1 / K});transform-origin:50% 50%;will-change:transform,opacity;opacity:0}
 .ly svg{display:block;width:100%;height:100%}
+.kick,.foot,.tag .nm,.tag .co{background:rgba(7,18,31,.9);border-radius:.3em;padding:.15em .4em;width:fit-content}.foot{width:auto}
 .rt{position:absolute;left:0;top:0;pointer-events:none}
 .pin{position:absolute;left:50%;top:50%;width:0;height:0;opacity:0}.pin b{position:absolute;left:-1.1em;top:-1.1em;width:2.2em;height:2.2em;border-radius:50%;background:${TONE.orange};box-shadow:0 0 0 .35em rgba(11,27,46,.8),0 0 2.4em ${TONE.orange}}
 .pin .r{position:absolute;left:-5em;top:-5em;width:10em;height:10em;border-radius:50%;border:.28em solid ${TONE.orange};opacity:0}
@@ -1279,6 +1314,7 @@ $$('.ly').forEach((e,i)=>{const w=D.W[i],z=D.Z[i];
   const p=ease('inOut',seg(t,w[0],w[1]));const s=(1/D.K)*(z[0]+(z[1]-z[0])*p);
   e.style.transform='translate(-50%,-50%) scale('+s+')';});
 if(D.route){const rp=ease('inOut',seg(t,T-2.6,T-.8));const r=$('.rtr');if(r){r.style.strokeDashoffset=String(1-rp);if(D.flow&&t>T-.8)r.style.strokeDashoffset=String(-(t-T+.8)*.35);}}
+$$('.geo').forEach((g)=>{g.style.opacity=String(seg(t,T-2.8,T-2.2));if(g.querySelector('.gl')&&!g.dataset.laid){g.dataset.laid='1';(${layLabels.toString()})(g);}});
 const pa=seg(t,T-2.1,T-1.5);$('.pin').style.opacity=String(pa);$('.pin b').style.transform='scale('+(.4+.6*ease('out',pa))+')';
 $$('.pin .r').forEach((e,i)=>{const k=((t-(T-1.6)+i*.55)/1.65);const ph=k-Math.floor(k);const on=t>T-1.6?1:0;e.style.opacity=String(on*(1-ph)*.85);e.style.transform='scale('+(.25+ph*1.1)+')';});
 const tg=ease('out',seg(t,T-1.5,T-.9));$('.tag').style.opacity=String(tg);$('.tag').style.transform='translateY('+(1.4*(1-tg))+'em)';`,
@@ -1305,7 +1341,7 @@ export const DATACHART = {
       const pts = items.map((it, i) => [X0 + (X1 - X0) * (i / (items.length - 1)), Y0 - (Y0 - Y1) * (it.value / max)]);
       const path = pts.map((p, i) => `${i ? "L" : "M"}${p[0].toFixed(2)},${p[1].toFixed(2)}`).join("");
       const grid = [0, 0.5, 1].map((g) => `<line x1="${X0}" x2="${X1}" y1="${Y0 - (Y0 - Y1) * g}" y2="${Y0 - (Y0 - Y1) * g}" stroke="rgba(238,240,234,.14)" stroke-width=".25"/>`).join("");
-      const dots = pts.map((p, i) => `<g class="pt" data-f="${(i / (items.length - 1)).toFixed(3)}"><circle cx="${p[0].toFixed(2)}" cy="${p[1].toFixed(2)}" r="1.5" fill="${i === items.length - 1 ? TONE.orange : TONE.cyan}" stroke="${NAVY}" stroke-width=".5"/><text class="v" x="${p[0].toFixed(2)}" y="${(p[1] - 3.2).toFixed(2)}" text-anchor="middle">${esc(items[i].text)}</text><text class="x" x="${p[0].toFixed(2)}" y="${Y0 + 6.5}" text-anchor="middle">${esc(items[i].label)}</text></g>`).join("");
+      const dots = pts.map((p, i) => `<g class="pt" data-f="${(i / (items.length - 1)).toFixed(3)}"><circle cx="${p[0].toFixed(2)}" cy="${p[1].toFixed(2)}" r="1.5" fill="${i === items.length - 1 ? TONE.orange : TONE.cyan}" stroke="${NAVY}" stroke-width=".5"/><text class="v" x="${(i ? p[0] : p[0] - 1.5).toFixed(2)}" y="${(p[1] - 3.2).toFixed(2)}" text-anchor="${i ? "middle" : "end"}">${esc(items[i].text)}</text><text class="x" x="${p[0].toFixed(2)}" y="${Y0 + 6.5}" text-anchor="middle">${esc(items[i].label)}</text></g>`).join("");
       const body = chrome({ kicker: cap4(d.title ?? "Data"), foot },
         `<svg class="dg" viewBox="0 0 160 90" preserveAspectRatio="xMidYMid meet">${grid}<path id="area" d="${path}L${X1},${Y0}L${X0},${Y0}Z" fill="${TONE.cyan}" fill-opacity="0"/><path id="ln" pathLength="1" d="${path}" fill="none" stroke="${TONE.cyan}" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" style="stroke-dasharray:1 1.02;stroke-dashoffset:1"/>${dots}</svg>`);
       return kitPage({ frame: f, alpha, data: { kind }, body, ground: "night",
