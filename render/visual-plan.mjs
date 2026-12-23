@@ -1,0 +1,73 @@
+// Explanations planned with the script, not guessed from it: <script>.visuals.json names a quoted line, the drawing and
+// its data (docs/voices/v5/). The drawing starts on the line's first spoken word and holds long enough to read; the picture
+// keeps what comes before and after. It meets the film's own limits (film-laws.mjs), and a film without the file is unchanged.
+import { LAW } from "./film-laws.mjs";
+
+export const PLAN = Object.freeze({ seconds: 6, least: 4, keep: 1.2, match: 0.8, words: 8 });
+
+const norm = (/** @type {unknown} */ s) => String(s ?? "").toLowerCase().replace(/(\d),(?=\d{3})/g, "$1").replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter(Boolean);
+
+/** When the quoted line starts to be said, or null: four in five of its first words, in order (speech-to-text mishears some). @param {{ text: string, start: number }[]} words @param {string} quote */
+export function spokenAt(words, quote) {
+  const want = norm(quote).slice(0, PLAN.words);
+  const said = words.flatMap((w) => norm(w.text).map((t) => ({ t, at: Number(w.start) })));
+  if (want.length < 3) return null;
+  let best = null, score = PLAN.match;
+  for (let i = 0; i + want.length <= said.length; i += 1) {
+    const n = want.filter((t, k) => said[i + k].t === t).length / want.length;
+    if (n >= score && (best === null || n > score) && said[i].t === want[0]) { best = said[i].at; score = n; }
+  }
+  return best;
+}
+
+/**
+ * @param {any[]} video not changed @param {any} plan { moments } @param {{ captions?: any[], fps?: number }} o
+ * @returns {{ video: any[], placed: { quote: string, at: number, id: string }[], left: { quote: string, why: string }[] }}
+ */
+export function applyVisualPlan(video, plan, o = {}) {
+  const fps = o.fps ?? 30;
+  const words = (o.captions ?? []).flatMap((c) => c.words ?? []);
+  let out = (video ?? []).map((v) => ({ ...v }));
+  const placed = /** @type {{ quote: string, at: number, id: string }[]} */ ([]);
+  const left = /** @type {{ quote: string, why: string }[]} */ ([]);
+  /** @type {Record<string, number[]>} */
+  const shown = {};
+  for (const v of out) if (v.graphic?.template) (shown[v.graphic.template] ??= []).push(v.start);
+  // The file's order is the author's priority: when the law has room for three of a kind, the first listed get it.
+  const moments = (plan?.moments ?? []).map((/** @type {any} */ m) => ({ ...m, at: spokenAt(words, m.quote) }));
+  for (const m of moments) {
+    const skip = (/** @type {string} */ why) => left.push({ quote: m.quote, why });
+    if (m.at === null) { skip("not said"); continue; }
+    const template = String(m.graphic?.template ?? "");
+    const times = [...(shown[template] ?? []), m.at].sort((a, b) => a - b);
+    if (times.some((from) => times.filter((t) => t >= from && t < from + LAW.templateWindow).length > LAW.templateCount)) { skip("same drawing kind too often"); continue; }
+    const first = out.findIndex((v) => m.at >= v.start - 0.001 && m.at < v.end);
+    if (first < 0) { skip("no shot there"); continue; }
+    // A sliver before the word goes to the card, not to a flash of picture.
+    const from = m.at - out[first].start < PLAN.keep ? out[first].start : m.at;
+    let to = from + (Number(m.seconds) || PLAN.seconds);
+    let last = first;
+    while (last < out.length - 1 && out[last].end < to) last += 1;
+    if (out[last].end - to < PLAN.keep) to = out[last].end;
+    to = Math.min(to, out[last].end, from + 7);
+    const taken = out.slice(first, last + 1);
+    if (to - from < PLAN.least) { skip("too short"); continue; }
+    if (taken.some((v) => v.type === "black" || v.chapterTitle || v.coldOpen || v.visualPlan || v.graphic || v.map || v.owner || v.locked)) { skip("another designed shot there"); continue; }
+    const before = from > out[first].start ? out[first] : out[first - 1];
+    const after = to < out[last].end ? out[last] : out[last + 1];
+    if (before?.type === "card" || after?.type === "card") { skip("next to a card"); continue; }
+    const frame = (/** @type {number} */ t) => Math.round(t * fps);
+    const piece = (/** @type {any} */ v, /** @type {number} */ a, /** @type {number} */ b) => ({ ...v, start: a, end: b, frames: frame(b) - frame(a), ...(v.type === "clip" && !v.still ? { sourceIn: (Number(v.sourceIn) || 0) + (a - v.start) * (Number(v.speed) || 1) } : {}), punchIns: [], shakes: [] });
+    const id = `${out[first].id}-V${placed.length}`;
+    const text = String(m.graphic.data?.title ?? m.graphic.data?.label ?? "");
+    const card = { id, scene: out[first].scene, type: "card", shotType: template === "mechanism" ? "diagram" : template === "geomap" ? "map" : "chart",
+      start: from, end: to, frames: frame(to) - frame(from), url: null, sourcePageUrl: null, licence: null, motion: "none", title: "", chip: "", text,
+      said: m.quote, style: "plain", visualPlan: true, graphic: { ...m.graphic, signature: `plan:${id}` }, filmTopic: out[first].filmTopic };
+    const head = from > out[first].start ? [piece(out[first], out[first].start, from)] : [];
+    const tail = to < out[last].end ? [{ ...piece(out[last], to, out[last].end), transition: undefined, ...(first === last && head.length ? { id: `${out[last].id}-after` } : {}) }] : [];
+    out.splice(first, last - first + 1, ...head, card, ...tail);
+    (shown[template] ??= []).push(from);
+    placed.push({ quote: m.quote, at: from, id });
+  }
+  return { video: out, placed: placed.sort((a, b) => a.at - b.at), left };
+}

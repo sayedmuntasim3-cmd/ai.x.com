@@ -8,6 +8,8 @@
  *
  * Only a plain picture is taken over and only by a plain picture: a shot with its own words, date, map, drawing or
  * chapter title stays. The cold open (30 s) keeps its cuts. A joined still keeps `split-shots.mjs`'s 6 s limit unless its camera moves (then 7 s), and one picture never runs past the critic's 9 s.
+ * `keep` names shots a repair round re-picked: they are never taken over, or the new picture would not be in the plan the
+ * repair reads (`render/segment-reuse.mjs` pinPlan) and the old one would stay, silently. A cut piece follows its shot.
  */
 import { SPLIT_OVER } from "./split-shots.mjs";
 
@@ -20,7 +22,7 @@ const under = (/** @type {any} */ v) => Number.isFinite(v?.relevance) && v.relev
 const ownWork = (/** @type {any} */ v) => Boolean(v.chapterTitle || v.title || v.text || v.graphic || v.map || v.chart || v.split || v.counter || v.dateStamp || v.coldOpen);
 
 /**
- * @param {any[]} video the finished picture list (not changed) @param {{ fps?: number }} [o]
+ * @param {any[]} video the finished picture list (not changed) @param {{ fps?: number, keep?: string[] }} [o]
  * @returns {{ video: any[], joined: { id: string, into: string, why: "weak" | "repeat" }[] }}
  */
 export function joinWeakShots(video, o = {}) {
@@ -30,11 +32,13 @@ export function joinWeakShots(video, o = {}) {
   /** @type {{ id: string, into: string, why: "weak" | "repeat" }[]} */
   const joined = [];
   const seen = new Set();
+  const base = (/** @type {any} */ id) => String(id).replace(/\..*$/, "");
+  const keep = new Set((o.keep ?? []).map(base));
   for (const v of video ?? []) {
     const p = out[out.length - 1];
     const why = !picture(v) ? null : under(v) ? "weak" : seen.has(v.url) ? "repeat" : null;
     if (picture(v)) seen.add(v.url);
-    if (why && p && picture(p) && !under(p) && v.start >= WEAK_JOIN.after && !ownWork(v) && !p.dateStamp && !p.coldOpen && !p.counter && Math.abs(v.start - p.end) < 0.05) {
+    if (why && !keep.has(base(v.id)) && p && picture(p) && !under(p) && v.start >= WEAK_JOIN.after && !ownWork(v) && !p.dateStamp && !p.coldOpen && !p.counter && Math.abs(v.start - p.end) < 0.05) {
       const length = v.end - p.start;
       // The same picture may already run across the shots before this one.
       let from = p.start;

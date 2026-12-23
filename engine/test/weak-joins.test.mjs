@@ -27,3 +27,10 @@ test("a still holds 7 s only when its camera moves", () => {
   assert.deepEqual(at({ kind: "push", amount: 0.05 }), ["a"]);
   assert.deepEqual(at({ kind: "hold", amount: 0 }), ["a", "b"]);
 });
+
+test("a re-picked shot is never taken over, so the repair's new picture is in the plan", () => {
+  const shot = (/** @type {string} */ id, /** @type {number} */ start, /** @type {string} */ url) => ({ id, type: "clip", url, start, end: start + 3, frames: 90, relevance: 0.4 });
+  const video = [shot("SC1-1", 30, "a"), shot("SC1-2", 33, "a"), shot("SC1-2.2", 36, "a")];
+  assert.ok(joinWeakShots(video).joined.length);
+  assert.deepEqual(joinWeakShots(video, { keep: ["SC1-2"] }).joined, []);
+});
