@@ -23,7 +23,10 @@ here: read your job, then `docs/missions/round5/<JOB>.md` on your branch (state,
 - The Old River film must not start before #635 is in main.
 - 13:55 UTC: #625, #634, #635 merged; the code for the film is ready (main 7a8741e6). The two bank runs were cancelled by the lead (67 min with the owner Drive library, 90 min limit) and replaced by 51349075703 with `--no-owner-library`, as the 45-minute run this morning.
 - 14:40 UTC: bank old-river-control is live (132 pictures, all 12 picks in; 97 are Bonnet Carre, now held to its own lines). #636 merged.
-- NEXT: merge the Bonnet Carre rule and #637 -> Old River film on main, voice ...705, topic "Old River Control Structure 1973 flood"; run id to the new Boss (session_018ZdrYYvaXpvQSfwcXhmAUA, watches the frames) and thumbnail design (session_018ZdrYYKJVqGx8NrcF2kDDp, compares with Teton 51286365009).
+- 14:47 UTC: OLD RIVER FILM STARTED, run 51360071052, voice ...705, main 5f81ee54 (#637, #638 merged). About 4 h.
+- 17:50 UTC: #639, #640, #641 merged. Film 51360071052: preparation 2 h 04 min, rendering 13 of 16 parts done. Bank st-francis-dam running: 51398599942.
+- Film log, before watching: 535 shots; 143 word cards for want of a picture; 301 repeat choices; clips almost all stock (191 of 195 Pixabay); 57.8 % show their words; 258 shots not judged (own models only, by the self-test rule; critic has no own model); 8 of 14 "moments" were Bonnet Carre (fixed after the film: onRecord reads `others`).
+- NEXT: (1) film ends: tell the new Boss (session_018ZdrYYvaXpvQSfwcXhmAUA, watches the frames) and thumbnail design (session_018ZdrYYKJVqGx8NrcF2kDDp), rate line by line against Teton 8.0 / 7.1, both averages; (2) merge the moments fix; (3) check the St. Francis bank; (4) St. Francis film. The owner's usage is nearly spent: no new big work.
 - Order after his yes: merge #622, check production, bank-build on main (old-river-control), main into wave 2, CI, film (voice ...705), compare with Teton 8.0 / 7.1.
 
 ## Now (23 Dec, 08:25 UTC): new lead session "বস টপ 1"; start here, with HANDOFF.md

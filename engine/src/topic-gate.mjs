@@ -87,9 +87,10 @@ const homeWords = (home) => gateWords(home).filter((w) => !LANDMARK.test(w) && !
  * A structure the film's own topic lists as another one (`others` of its bank), "" when the record is the film's own. The Old
  * River bank of 23 Dec 2026 held 96 pictures of the Bonnet Carre Spillway among 132, 89 of them free for any line: "Bonnet
  * Carre 1-13-16 - 079" has no word a name rule could catch, and "river" made the rest the film's own.
- * @param {string} said normalised @param {unknown} home @returns {string}
+ * @param {unknown} recordText @param {unknown} home @returns {string}
  */
-function otherOfTopic(said, home) {
+export function otherOfTopic(recordText, home) {
+  const said = norm(recordText);
   const topic = /** @type {any} */ (topicForQuery(BANK_TOPICS, String(home ?? "")));
   if (!topic?.others?.length || [topic.title, ...topic.aliases].some((/** @type {string} */ n) => said.includes(norm(n)))) return "";
   return topic.others.find((/** @type {string} */ n) => said.includes(norm(n.split(" ").slice(0, -1).join(" ")))) ?? "";

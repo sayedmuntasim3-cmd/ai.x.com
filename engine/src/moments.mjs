@@ -5,6 +5,7 @@
  * This file is the part with no pictures in it: what broke, what to ask the eyes for, which pictures may be asked
  * about (only those whose OWN record names the event) and which of them to keep. Topic is data. Pure (browser + Node).
  */
+import { otherOfTopic } from "./topic-gate.mjs";
 import { KINDS } from "./bank-seed-auto.mjs";
 import { pictureKind, pictureRole, topicKeys } from "./thumb-variants.mjs";
 import { assetOnTopic } from "./topic-banks.mjs";
@@ -103,6 +104,8 @@ export function onRecord(record, topic, seed) {
   const pages = [r.sourcePageUrl, r.page].map((x) => decoded(String(x ?? "")));
   const text = flat([r.sourceTitle, r.title, r.description, r.caption, ...pages, ...(r.tags ?? []), ...(r.categories ?? [])].filter(Boolean).join(" "));
   if (seed) {
+    // Its bank also holds the story's other structures ("Bonnet Carre 1-13-16 - 079" was 8 of Old River's 14 best moments).
+    if (otherOfTopic(text, topic)) return false;
     if ((seed.mustSay ?? []).length) return assetOnTopic({ title: [r.sourceTitle, r.title].filter(Boolean).join(" "), caption: r.caption, description: r.description, sourceUrl: pages.filter(Boolean).join(" "), categories: [...(r.tags ?? []), ...(r.categories ?? [])] }, seed);
     if ([seed.title, ...(seed.aliases ?? []), String(seed.id ?? "").replace(/-/g, " ")].some((n) => flat(n).trim() && text.includes(flat(n)))) return true;
     return false;
