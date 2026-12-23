@@ -440,7 +440,7 @@ export function pairTitles(titles, thumbnails) {
  *   music?: { title?: string, creator?: string, licence?: string, attribution?: string }[],
  *   thumbWords?: string[], titleForThumbs?: string, thumbnailBriefs?: any[], cta?: string,
  *   advice?: string[], aiDisclosure?: boolean, aiIllustrations?: number, aiIllustrationsUpTo?: boolean, educational?: boolean, medical?: boolean, sponsoredBy?: string,
- *   formulas?: Record<string, number> | null, minutesPerChapter?: number | null, headings?: Record<string, string> | null, market?: any, denseChapters?: boolean, eventDate?: { year: number } | null,
+ *   formulas?: Record<string, number> | null, minutesPerChapter?: number | null, headings?: Record<string, string> | null, market?: any, audience?: any, denseChapters?: boolean, eventDate?: { year: number } | null,
  * }} o `formulas` and `minutesPerChapter` are the craft ledger's targets (CRAFT_TARGETS): the winners' title
  * patterns and their chapter cadence, so the upload follows the niche's best films instead of a guess.
  */
@@ -507,7 +507,7 @@ export function uploadKit(o) {
     checks.push({ code: "shortlist-five", ok: (shortlist?.titles.length ?? 0) >= PACK.shortlist, detail: `${shortlist?.titles.length ?? 0} titles pass the rules and the 60-character cut` });
     checks.push({ code: "thumbnail-not-title", ok: pairChecks?.ok === true, detail: pairChecks?.ok ? "no thumbnail repeats the title's words" : (pairChecks?.repeats ?? []).join("; ") });
   }
-  return { titleStyles: styles, shortlist: shortlist?.titles ?? [], endScreen: ending, pairChecks, title, titles: ranked.titles, ranked: ranked.titles, refusedTitles: ranked.refused, contract, description, chapters, midFilmRehook: rehook, tags, hashtags, pinnedComment: pinned.text, thumbnails, pairs, advice, aiIllustrations: Number(o.aiIllustrations) || 0, aiNote: Number(o.aiIllustrations) > 0 ? `${o.aiIllustrations} AI illustration shot(s): set "Altered or synthetic content" to Yes in YouTube Studio` : "", checks, ok: checks.every((c) => c.ok) };
+  return { audienceTips: (o.audience?.packaging ?? []).map((/** @type {any} */ p) => String(p.line)), titleStyles: styles, shortlist: shortlist?.titles ?? [], endScreen: ending, pairChecks, title, titles: ranked.titles, ranked: ranked.titles, refusedTitles: ranked.refused, contract, description, chapters, midFilmRehook: rehook, tags, hashtags, pinnedComment: pinned.text, thumbnails, pairs, advice, aiIllustrations: Number(o.aiIllustrations) || 0, aiNote: Number(o.aiIllustrations) > 0 ? `${o.aiIllustrations} AI illustration shot(s): set "Altered or synthetic content" to Yes in YouTube Studio` : "", checks, ok: checks.every((c) => c.ok) };
 }
 
 /**
@@ -543,6 +543,7 @@ export function kitMarkdown(kit) {
     "",
     `## Hashtags`,
     kit.hashtags.join(" "),
+    ...((kit.audienceTips ?? []).length ? ["", "## For this audience (USA, often on a TV)", ...kit.audienceTips.map((/** @type {string} */ l) => `- ${l}`)] : []),
     "",
     "## Pinned comment",
     kit.pinnedComment,

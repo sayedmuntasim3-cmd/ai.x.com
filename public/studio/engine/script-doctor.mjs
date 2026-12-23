@@ -223,6 +223,33 @@ function sharedWords(a, b) {
   return [...w(a)].filter((x) => B.has(x)).length;
 }
 
+// ------------------------------------------------------------------------------------------------ for this audience
+
+/** Words these viewers read as clickbait (engine/data/audience-profile.json, point calm-true). */
+const SHOUT = /\b(?:shocking(?:ly)?|you won'?t believe|insane(?:ly)?|unbelievabl[ey]|mind[- ]?blowing|jaw[- ]?dropping|gone wrong)\b/i;
+const CAUSE_ASKED = /\b(?:why|how (?:did|does|could|can)|what (?:actually |really )?(?:caused|went wrong|happened\?|broke|failed))\b/i;
+/** A cause told without "because": how one thing led to the next. */
+const CAUSE_TOLD = /\b(?:led to|which (?:made|meant|let)|(?:can|could) create|feedback|the failures? (?:was|were)|(?:was|were) (?:actually|really) |too (?:weak|thin|small|brittle|shallow|light) |had (?:corroded|cracked|eroded|rusted|washed))\b/i;
+
+/**
+ * The narration against what this audience stays for (engine/data/audience-profile.json). Advice with timecodes:
+ * no word is changed.
+ * @param {{ text: string, profile: any }} o
+ * @returns {{ code: string, point: string, at: number, detail: string, fix: string }[]}
+ */
+export function audienceNotes(o) {
+  const rules = o.profile?.script, lines = readLines(o.text);
+  if (!rules || lines.length < 8) return [];
+  /** @type {{ code: string, point: string, at: number, detail: string, fix: string }[]} */
+  const out = [];
+  const causes = lines.filter((l) => l.why || CAUSE_TOLD.test(l.text)), by = Number(rules.causeAskedBy);
+  const asked = lines.find((l) => l.why || CAUSE_TOLD.test(l.text) || (CAUSE_ASKED.test(l.text) && !l.filler));
+  if (!asked || asked.at > by) out.push({ code: "audience-cause-late", point: "want-cause", at: 0, detail: asked ? `the why of the failure is first raised at ${clockOf(asked.at)}; this audience should hear it by ${clockOf(by)}` : "no sentence asks or says why it failed (read by wording)", fix: "Show the open question on screen in the first minute; next recording, ask it aloud." });
+  if (causes.length < Number(rules.causeLines)) out.push({ code: "audience-cause-thin", point: "want-cause", at: 0, detail: `only ${causes.length} sentence(s) are worded as a cause; these viewers come to learn how it failed (at least ${rules.causeLines})`, fix: "Carry the mechanism with diagrams; next recording, explain the cause in steps." });
+  for (const l of lines.filter((x) => SHOUT.test(x.text)).slice(0, 4)) out.push({ code: "audience-shout", point: "calm-true", at: Math.round(l.at), detail: `"${l.text.slice(0, 90)}" sounds like clickbait to this audience`, fix: "Keep it off cards, title and thumbnail; next recording, say the fact instead." });
+  return out;
+}
+
 // ------------------------------------------------------------------------------------------------ the second version
 
 /**

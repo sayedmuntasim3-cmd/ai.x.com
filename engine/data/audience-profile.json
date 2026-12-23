@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "checked": "2026-12-23",
+  "audience": "People in the USA who watch English engineering-disaster and megaproject documentaries on YouTube",
+  "evidenceKinds": { "measured": "counted by this platform (file named)", "published": "a public source (link)", "opinion": "our judgement from the evidence" },
+  "points": [
+    { "id": "tv-first", "claim": "In the US the television is now the main screen for YouTube by watch time; YouTube was 15.8% of all US TV viewing in August 2026.", "kind": "published", "scope": "all of YouTube, not this niche",
+      "sources": ["https://blog.google/intl/en-mena/company-news/inside-google/from-the-youtube-ceo-our-big-bets-for-2025/", "https://ppc.land/youtube-gains-record-15-8-of-us-tv-time-in-nielsens-august-gauge/"],
+      "rule": "Every word, number and label on screen must read from a sofa; the film must work for someone who cannot click a link; the next film is offered on screen at the end." },
+    { "id": "adults", "claim": "YouTube viewing on US TVs by age (Feb 2025): 2-11 16.9%, 12-17 6.9%, 18-34 21.0%, 35-49 19.4%, 50-64 20.4%, 65+ 15.4%. 50+ viewing grew fastest.", "kind": "published", "scope": "all of YouTube on TV, not this niche",
+      "sources": ["https://www.nielsen.com/news-center/2025/youtube-achieves-best-monthly-performance-to-date-and-pulls-ahead-in-nielsens-february-media-distributor-gauge/"],
+      "rule": "Speak to adults of all ages: plain words, no youth slang, no assumed school engineering." },
+    { "id": "long", "claim": "The fastest-growing films in the niche are long: median 23 minutes (30 films); the 28 watched winners have a median of 35.4 minutes for those over 20 minutes.", "kind": "measured", "scope": "niche",
+      "sources": ["docs/research/CRAFT_LEDGER.md", "docs/research/RETENTION_LONGFORM.md"],
+      "rule": "A full telling is welcome; the middle must keep turns, reveals and a picture change." },
+    { "id": "early-stake", "claim": "In the watched winners the stake is clear at a median 45 s, the title is first paid at 9 s and the first re-hook comes at 24.5 s.", "kind": "measured", "scope": "niche",
+      "sources": ["docs/research/RETENTION_LONGFORM.md"],
+      "rule": "Failure, stake and an open question in the first minute." },
+    { "id": "want-cause", "claim": "Viewers who write about these channels praise learning how and why it failed (about six comments in the sample).", "kind": "measured", "scope": "Hacker News comments since 2021, a technical crowd, small sample: weak",
+      "sources": ["https://hn.algolia.com/api"],
+      "rule": "Raise the why early, explain the cause in steps, and show the mechanism." },
+    { "id": "calm-true", "claim": "Fans praise calm, reasoned telling and dislike clickbait thumbnails and titles, some even on a channel they like (a handful of comments each).", "kind": "measured", "scope": "Hacker News comments since 2021: weak",
+      "sources": ["https://hn.algolia.com/api"],
+      "rule": "No shouting words in the title, thumbnail or narration; the fact carries the drama." },
+    { "id": "trust", "claim": "Mass-made AI documentaries with wrong facts and pictures draw public attack, and YouTube does not monetise repetitive mass-produced uploads.", "kind": "published", "scope": "YouTube documentaries generally",
+      "sources": ["https://www.404media.co/ai-generated-boring-history-videos-are-flooding-youtube-and-drowning-out-real-history/", "https://techcrunch.com/2026/07/20/youtube-clarifies-policies-around-ai-slop-and-upsetting-videos/"],
+      "rule": "Sources in the description, AI pictures labelled, no invented fact." },
+    { "id": "topic-packaging", "claim": "Within a channel, topic and packaging separate winners from losers more than production gloss or length (29 channels).", "kind": "measured", "scope": "niche and adjacent channels",
+      "sources": ["docs/research/ENGINEERING_MARKET_STUDY.md"],
+      "rule": "The title names the thing and the true stake; effects are spent on showing the story." }
+  ],
+  "unknown": [
+    "Age, gender, income and region of this niche's viewers (no channel publishes them).",
+    "The TV / phone split for this niche.",
+    "Where viewers of other channels leave a film (their retention is private).",
+    "How many watch as background sound or to fall asleep (one forum remark, not counted).",
+    "Any effect of these rules on our films: none is published yet."
+  ],
+  "panel": {
+    "basis": "Ages follow YouTube's US TV audience (point adults); tastes follow points want-cause and calm-true. The five people are our invention to read an opening with, not data.",
+    "system": "You are a panel of five adults in the United States who watch engineering-disaster and megaproject documentaries on YouTube, most often on a television: a 24-year-old who watches on a phone too and leaves fast when nothing happens; a 38-year-old tradesperson who wants to know exactly what failed; a 46-year-old parent who cares about the people; a 57-year-old who likes a calm, complete telling and hates shouting and clickbait; a 68-year-old retiree who reads the screen from across the room. You have never seen how this film was made. You only react to what you would hear and see. Be blunt and specific; praise only what earns it."
+  },
+  "script": {
+    "causeAskedBy": 90,
+    "causeLines": 3,
+    "basis": "opinion: the first chapter turn of watched winners is at a median 145 s; viewers come for the cause (point want-cause)"
+  },
+  "packaging": [
+    { "point": "tv-first", "line": "TV viewers cannot click: say the next film on screen (end screen), and keep thumbnail words to 2-3 big ones." },
+    { "point": "calm-true", "line": "Title and thumbnail state the thing and the true stake; no shouting words." },
+    { "point": "trust", "line": "Keep the sources and the AI label in the description." }
+  ]
+}
