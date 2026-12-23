@@ -13,11 +13,16 @@ const dir=process.argv[2]||"original", src=dir+"/film.mp4", out="proof/teton.mp4
 const original=JSON.parse(readFileSync(dir+"/film.timeline.json","utf8"));
 const score=timeline=>judgeFrames({timeline}).dimensions.find(x=>x.id==="mechanism").score;
 const timeline=structuredClone(original);
+const previous=structuredClone(original);
+planAnimations(previous,5);
 const decisions=planAnimations(timeline);
 const audit=animationAudit(timeline,decisions,graphicFor);
 console.log("REPLAY AUDIT",JSON.stringify({gaps:audit.gaps,protected:decisions.filter(x=>x.reason==="protected").map(x=>[x.id,x.signature])}));
 const shots=timeline.video.filter(v=>v.animationPlanned);
-const report={stage,seconds:timeline.durationSeconds,baseline:score(original),
+const sections=shots.filter(v=>v.animationPhase===6);
+const report={stage,previous:score(previous),sections:sections.length,
+  additionalSeconds:sections.reduce((n,v)=>n+v.frames,0)/timeline.fps,
+  distinctViews:new Set(sections.map(v=>v.graphic.data.sectionView)).size,seconds:timeline.durationSeconds,baseline:score(original),
   cuts:shots.map(v=>[v.id,v.graphic.signature,v.start,v.graphic.data.eventAt??v.graphic.data.actionAt]),planned:score(timeline)};
 console.log("REPLAY PLAN",JSON.stringify(report));
 if(process.argv.includes("--plan"))process.exit(0);
@@ -65,19 +70,25 @@ const done=probe(out);
 assert.equal(+done.streams[0].nb_frames,+video.nb_frames);
 assert(Math.abs(+done.format.duration-start.format.duration)<.08);
 assert.equal(audio(src),audio(out));
-// Decode a middle frame of each insert from the finished master and compare
+// Decode three frames of each insert from the finished master and compare
 // to the same animation frame to catch offset errors or a dropped overlay.
 const frame=(file,at)=>execFileSync("ffmpeg",["-v","error","-ss",String(at),"-i",file,"-frames:v","1","-vf","scale=160:90,format=gray","-f","rawvideo","-"]);
+let maxError=0,changed=0;
 for (const [i,v] of shots.entries()){
+  const samples=[];
   for(const fraction of [.1,.65,.92]){
   const at=Math.floor(v.frames*fraction)/timeline.fps;
   const a=frame(out,(Math.round(v.start*timeline.fps)-.25)/timeline.fps+at),b=frame("proof/"+i+".mp4",Math.max(0,at-.25/timeline.fps));
   assert(a.length===14400 && b.length===a.length);
   const error=a.reduce((n,x,k)=>n+Math.abs(x-b[k]),0)/a.length;
+  samples.push(a);
+  maxError=Math.max(maxError,error);
   assert(error<6,v.id+" insert mismatch "+error);
   }
+  if(samples.some(a=>!a.equals(samples[0])))changed++;
+  else console.log("REPLAY static samples",v.id);
 }
 const result={...report,frames:+video.nb_frames,duration:done.format.duration,verified:shots.length,
-  audioIdentical:true,animation:score(timeline)};
+  audioIdentical:true,animation:score(timeline),changed,maxError};
 writeFileSync("proof/result.json",JSON.stringify(result));
 console.log("REPLAY VERIFIED",JSON.stringify(result));

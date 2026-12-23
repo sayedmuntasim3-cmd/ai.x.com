@@ -1,3 +1,4 @@
+import {hydraulicView} from "./hydraulic-view.mjs";
 import { light } from "./direction.mjs";
 // Zupona motion kit: the animated graphics the engineering-disaster films were missing, in the SAME renderer
 // as every other graphic (templates.mjs page(), render-graphic.mjs, from-shot.mjs). Four templates, each a
@@ -472,6 +473,10 @@ export const MECHANISM = {
   /** @param {MechSpec} d @param {Frame} f @param {boolean} [alpha] */
   html(d, f, alpha = false) {
     if (d && d.split) return splitHtml(d, f, alpha);
+    if (d.sectionView) {
+      return page({frame:f,alpha,data:d,ground:"night",css:"",body:'<div id="section"></div>',
+        seek:`$('#section').innerHTML=(${hydraulicView.toString()})(D,t,T,${f.width},${f.height},${JSON.stringify(TONE)});`});
+    }
     if (d.simulation) {
       const body=chrome({kicker:d.title,foot:["Illustrative reconstruction","Not to scale"]},
         `<canvas width="${f.width}" height="${f.height}" style="position:absolute;width:100%;height:100%"></canvas>
