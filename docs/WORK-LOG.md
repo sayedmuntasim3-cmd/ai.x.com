@@ -2,6 +2,9 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+## 24 Dec 2026, a name only on its own picture
+The St. Francis film wrote "Hoover Dam" over the St. Francis Dam, "Pacific Ocean" over a street, and "St" and "J" alone (found by the frames session). A name label now needs the picture's own title to say it,
+checked again after the renderer's picture swaps; "St." and initials belong to the name (`engine/src/word-lower-thirds.mjs`). Unit tests only; not seen in a new render (the running Deepwater film started before it).
 ## 23 Dec 2026, one picture held for a minute
 St. Francis film (run 51416961984): 871 of 1805 s were runs over 9 s of one picture. A held beat past 9 s now takes another picture (`render/card-laws.mjs` spreadHolds: under 3 showings, 60 s apart);
 a planned drawing is no longer dropped for a plain word card beside it; a crop is never wider than an odd-width file (that lost two sound pictures and blocked the film).

@@ -47,7 +47,8 @@ test("the match counts a picture whose own record shares a word with its shot, a
 });
 
 test("C3 plans the cut, the lower-third at a named place and the number, and measures the result", () => {
-  const plan = planWordMatches(video, words, { fps: 30 });
+  // The label needs a picture that names it (pictureNames).
+  const plan = planWordMatches(video.map((v, i) => (i === 1 ? { ...v, sourceTitle: `${v.sourceTitle ?? ""} Kansas City` } : v)), words, { fps: 30 });
   assert.ok(plan.moved >= 1, `${plan.moved} cuts moved onto their word`);
   assert.deepEqual(plan.thirds.map((t) => t.text), ["Kansas City", "114 died"]);
   assert.ok(["person", "place"].includes(plan.thirds[0].kind), plan.thirds[0].kind);
@@ -125,7 +126,7 @@ test("a lower-third is readable on its own: names, dates and counted numbers, ne
 
 test("a name is shown once in a film, and the sentence's first word is known from the shot before", () => {
   const say = "the Teton Dam broke. Water ran on. The Teton Dam was new".split(" ").map((t, i) => ({ start: i, end: i + 0.8, text: t }));
-  const clip = (id, start, end) => ({ id, type: "clip", url: "u", start, end });
+  const clip = (id, start, end) => ({ id, type: "clip", url: "u", sourceTitle: "Teton Dam, Idaho", start, end });
   const r = wordLowerThirds([clip("a", 0, 4), clip("b", 4, 7), clip("c", 7, 12)], say);
   assert.deepEqual(r.thirds.map((t) => [t.id, t.text]), [["a", "Teton Dam"]]);
 });
@@ -139,4 +140,30 @@ test("the film's own map needs the place's name, is shown a few times at most, a
   assert.deepEqual(r.maps.map((m) => m.id), ["c1", "c2", "c3"]);
   assert.equal(r.video[1].map.label, "Old River Control Structure");
   assert.equal(r.video[0].map, undefined);
+});
+
+test("a name is written only over a picture that shows it: no \"Hoover Dam\" over the St. Francis Dam", async () => {
+  const { pictureNames, dropFalseThirds, wordLowerThirds: thirds } = await import("../src/word-lower-thirds.mjs");
+  const on = (text, kind, sourceTitle) => pictureNames({ text, kind }, { sourceTitle });
+  assert.equal(on("Hoover Dam", "person", "The St. Francis Dam"), false);
+  assert.equal(on("Pacific Ocean", "place", "A street in Santa Paula after the flood"), false);
+  assert.equal(on("St. Francis Dam", "place", "Remains of the Saint Francis Dam"), true);
+  assert.equal(on("William Mulholland", "person", "Mulholland reading, 1913"), true);
+  assert.equal(on("William Mulholland", "person", "The St. Francis Dam"), false);
+  assert.equal(on("March 12, 1928", "date", "A street"), true);
+  const say = "we look at Hoover Dam today and Hoover Dam held".split(" ").map((text, i) => ({ text, start: i, end: i + 0.8 }));
+  const r = thirds([{ id: "a", type: "clip", url: "x", sourceTitle: "The St. Francis Dam", start: 0, end: 6 }, { id: "b", type: "clip", url: "y", sourceTitle: "Hoover Dam under construction", start: 6, end: 11 }], say);
+  assert.deepEqual(r.thirds.map((t) => [t.id, t.text]), [["b", "Hoover Dam"]], "the name waits for its own picture");
+  r.video[1].sourceTitle = "The St. Francis Dam";
+  r.video[0].title = "Chapter one";
+  assert.deepEqual(dropFalseThirds(r.video), ["b: Hoover Dam"]);
+  assert.deepEqual(r.video.map((v) => v.title), ["Chapter one", ""]);
+});
+
+test("the dot of \"St.\" or an initial does not end a name", async () => {
+  const { namedMoments: named } = await import("../src/word-lower-thirds.mjs");
+  const say = (t) => t.split(" ").map((text, i) => ({ text, start: i, end: i + 0.8 }));
+  assert.deepEqual(named(say("they built the St. Francis Dam here")).map((m) => m.text), ["St. Francis Dam"]);
+  assert.deepEqual(named(say("the geologist J. David Rogers said so")).map((m) => m.text), ["J. David Rogers"]);
+  assert.deepEqual(named(say("he asked J. about it")).map((m) => m.text), []);
 });
