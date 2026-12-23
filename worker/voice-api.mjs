@@ -270,8 +270,17 @@ async function renderBusy(rec, env, f = fetch) {
   }).catch(() => null);
   if (!res?.ok) return false;
   const body = await res.json().catch(() => ({}));
-  return (Array.isArray(body?.jobs) ? body.jobs : []).some((/** @type {any} */ j) => j?.status === "in_progress" && /^render\b/i.test(String(j?.name ?? "")));
+  // A job still waiting for a free runner is alive too (the runners are often full: 19 running, 10 queued on 23 Dec);
+  // cutting it would start the same recording a second time from nothing.
+  return (Array.isArray(body?.jobs) ? body.jobs : []).some((/** @type {any} */ j) => ["queued", "waiting", "pending"].includes(j?.status) || (j?.status === "in_progress" && /^render\b/i.test(String(j?.name ?? ""))));
 }
+
+/**
+ * A delivered draft is never made again by itself: one recording gives one run (19-20 Dec: the automatic picture
+ * rounds ran one recording 3 to 5 times). The creator still swaps shots or starts again by hand. The rounds stay for
+ * a released film; `AUTO_REMAKE_DRAFTS = "on"` brings them back for drafts too. @param {any} rec @param {any} env
+ */
+const draftStays = (rec, env) => Boolean(rec.film?.draft) && env.AUTO_REMAKE_DRAFTS !== "on";
 
 /** The plain reasons a draft carries: a code and both languages, nothing long, no stack traces. @param {unknown} list */
 function cleanBlocks(list) {
@@ -498,6 +507,7 @@ export async function handleVoice(request, env, url, deps = {}) {
       return json(publicView(r), 202);
     }
     const site = env.SITE_URL || url.origin;
+    delete r.beatAt; // the last run's sign of life says nothing about the new one
     const started = await dispatchVoiceFilm({ token: env.GITHUB_TOKEN, repo: env.GITHUB_REPO, rec: r, site, ticket: await makeTicket(env.STUDIO_TOKEN, id, "runner", RUNNER_TICKET_SECONDS, now()), ref: env.GITHUB_REF || "main", fetch: deps.fetch });
     if (started.ok) {
       r.run = { actionsUrl: started.actionsUrl };
@@ -832,6 +842,7 @@ export async function handleVoice(request, env, url, deps = {}) {
     if (!failing.length) return no("every checked shot fits its words");
     if (rec.autoSwapDone) return no("the one automatic round has already run");
     if (!rec.film) return no("the film is not delivered yet");
+    if (draftStays(rec, env)) return no("this film is delivered as a draft; it is not made again by itself");
     if (rec.kind === "quran") return no("a Quran film's pictures are not changed automatically");
     const stored = await bucket.get(editPackKey(id));
     if (!stored) return no("this film has no edit pack");
@@ -1023,7 +1034,7 @@ export async function handleVoice(request, env, url, deps = {}) {
     const rounds = rec.autoRevisions ?? 0;
     rec.frameJudge = { ...kept, round: rounds };
     let started = false;
-    if (!kept.ready && (asked.length || orders.length) && rounds < MAX_REVISION_ROUNDS && rec.kind !== "quran" && now() - Date.parse(rec.createdAt) < REVISION_BUDGET_MS) {
+    if (!kept.ready && (asked.length || orders.length) && rounds < MAX_REVISION_ROUNDS && rec.kind !== "quran" && !draftStays(rec, env) && now() - Date.parse(rec.createdAt) < REVISION_BUDGET_MS) {
       const stored = await bucket.get(editPackKey(id));
       let pack = null;
       try { pack = stored ? JSON.parse(await stored.text()) : null; } catch { pack = null; }
