@@ -1137,7 +1137,7 @@ export async function renderFilm(o) {
     const clip3d = designed?.template === "mechanism" ? threeDClipForShot(v, { dir: o.threeDClips ?? process.env.ZUPONA_3D_CLIPS }) : null;
     const version = designed?.template === "mechanism" ? 2 : 1;
     const m4 = { ...(v.type === "card" && !kitShot && !v.map && (designed || v.style === "paper" || v.backdrop) ? { drift: CARD_DRIFT } : {}), ...(clip3d ? { clip3d: [clip3d.file, clip3d.seconds] } : {}), ...(designed ? { graphic: [designed.template, designed.data, version] } : {}), ...(depthOn && v.still && v.frame !== "print" && v.shotType !== "photo-designed" && depthIds.has(String(v.id)) ? { depth: 1 } : {}) };
-    const key = hash({ v: 17, bd: v.backdrop ?? null, ...(v.backdropIn || v.coldOpen ? { bi: [v.backdropIn ?? 0, Boolean(v.coldOpen)] } : {}), ...moves, ...m4, map: v.map ?? null, transition: v.transition === "flash" || v.transition === "glitch" || v.transition === "leak" ? v.transition : null, still: Boolean(v.still), look: filmLook, fadeIn: v.fadeIn ?? 0, fadeOut: v.fadeOut ?? 0, speed: v.speed ?? 1, chapterTitle: v.chapterTitle ?? "", split: v.split ?? null, style: v.style ?? "plain", kinetic: Boolean(v.kinetic), in: v.sourceIn ?? 0, counter: Boolean(v.counter), type: v.type, url: v.url, text: v.text, title: v.title, chip: v.chip, creditTop: v.creditTop ?? "", motion: v.motion, frames: v.frames, w: t.width, h: t.height, fps: t.fps, font });
+    const key = hash({ v: 18, bd: v.backdrop ?? null, ...(v.backdropIn || v.coldOpen ? { bi: [v.backdropIn ?? 0, Boolean(v.coldOpen)] } : {}), ...moves, ...m4, map: v.map ?? null, transition: v.transition === "flash" || v.transition === "glitch" || v.transition === "leak" ? v.transition : null, still: Boolean(v.still), look: filmLook, fadeIn: v.fadeIn ?? 0, fadeOut: v.fadeOut ?? 0, speed: v.speed ?? 1, chapterTitle: v.chapterTitle ?? "", split: v.split ?? null, style: v.style ?? "plain", kinetic: Boolean(v.kinetic), in: v.sourceIn ?? 0, counter: Boolean(v.counter), type: v.type, url: v.url, text: v.text, title: v.title, chip: v.chip, creditTop: v.creditTop ?? "", motion: v.motion, frames: v.frames, w: t.width, h: t.height, fps: t.fps, font });
     const file = join(dirs.segments, `${String(i).padStart(5, "0")}-${key}.mp4`);
     segments[i] = file;
     // The picture's measured mid-tone travels beside its segment (W8): a shot reused from the cache still reports its
@@ -1432,6 +1432,26 @@ export async function renderFilm(o) {
         } catch (error) {
           warnings.push(`${v.id}: the 3D clip for ${v.graphic?.preset} could not be used (${error instanceof Error ? error.message.slice(0, 160) : error}); the flat drawing stands in.`);
         }
+      }
+    }
+    // Kinetic type that has a picture behind it (card-text.mjs backdropCards) is drawn see-through over it: the opaque
+    // graphic used to hide the picture, leaving words on an empty black screen (run 51131939625, SC0074-1).
+    if (designed?.template === "kinetic" && type === "card" && !mapped && v.backdrop && v.style !== "paper") {
+      try {
+        const over = join(dirs.cards, `${hash({ g: designed, n: v.frames, w: t.width, h: t.height, fps: t.fps, v: version, a: 1 })}-graphic.mov`);
+        if (!existsSync(over)) {
+          if (!browser) { browser = pw.chromium.launch(); browser.catch(() => {}); }
+          await renderGraphicFile({ template: designed.template, data: designed.data, width: t.width, height: t.height, fps: t.fps, frames: v.frames, alpha: true, file: over, out: "", ffmpeg, ffprobe, browser: await browser });
+        }
+        const bd = await fetchClip(String(v.backdrop));
+        const moving = isVideoUrl(bd);
+        input = [...(moving ? ["-stream_loop", "-1", "-ss", String(Math.max(0, Number(v.backdropIn) || 0)), "-i", bd] : ["-loop", "1", "-framerate", String(t.fps), "-i", bd]), "-i", over];
+        chain.push(`[0:v]scale=${t.width}:${t.height}:force_original_aspect_ratio=increase,crop=${t.width}:${t.height},gblur=sigma=${v.coldOpen ? 5 : 14},eq=brightness=-0.2:saturation=0.8,fps=${t.fps},setsar=1[b];[1:v]format=yuva444p10le[m];[b][m]overlay=eof_action=pass:format=auto,format=yuv420p,setsar=1`);
+        complex = true;
+        mapped = true;
+        stats.designedShots += 1;
+      } catch (error) {
+        warnings.push(`${v.id}: the words could not be laid over their picture (${error instanceof Error ? error.message.slice(0, 160) : error}); the drawn card stands in.`);
       }
     }
     if (designed && type === "card" && !mapped) {
