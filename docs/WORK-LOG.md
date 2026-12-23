@@ -2,6 +2,12 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+## 2026-12-23: thumbnails for any subject, by themselves
+
+- Sixteen subjects through the whole automatic chain, every thumbnail looked at. Ten had fewer than three lines to wear; Tacoma got 1 of 3.
+- New true lines (wind, age, warning years before, how few, how big), famous names known, the failure itself asked for, no toys, medals or clean-up.
+- Details, limits and what is not yet seen working: `docs/research/THUMBNAIL-STYLE.md` section 12.
+
 ## 2026-12-23: the lasting thumbnail recipe, and no weak third thumbnail
 
 - 3,008 thumbnails read by the free picture model against each channel's own usual views. One large, recognisable broken structure does better

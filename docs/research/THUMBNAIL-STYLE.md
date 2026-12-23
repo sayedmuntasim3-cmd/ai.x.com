@@ -403,3 +403,26 @@ a grey rock. A small photograph or an old film's frame is never shown closer.
 
 **Tried and dropped.** Letting that reading choose among our own pictures. They already read above 67-98 % of the niche's thumbnails, so
 it could not tell them apart, and it once put a smeared film frame before a sharp photograph.
+
+## 12. The same quality for any subject (23 Dec 2026)
+
+The whole automatic chain (narration and topic in, three thumbnails out) was run on sixteen subjects: ten of our own scripts and six short test
+texts written for this (Hoover, Panama, Vajont, Morandi, Titanic, Channel Tunnel). Pictures came from Wikimedia Commons only, so a real film,
+which also searches other archives and event films, has more to choose from. Every thumbnail was looked at.
+
+**What was wrong.** Ten of sixteen had fewer than three lines to wear, and Tacoma got one thumbnail of three. The Deepwater Horizon was judged as a
+collapsed *bridge* (its crew talks on the ship's bridge). A toy lock, a medal, a queen's speech and a clean-up flare stood for the event.
+
+**What changed.**
+1. `engine/src/thumb-claims.mjs`: new lines, each with its sentence: 40 MPH WIND, 4 MONTHS OLD, STOOD 40 YEARS, WARNED 3 YEARS BEFORE, ONLY 20 LIFEBOATS,
+   14 INCHES APART, 726 FEET HIGH, GONE IN 12 SECONDS. Averages, "if", "maybe", people and dates after the event are refused. "150 FEET" alone is not worn.
+2. `engine/src/moments.mjs`: famous names say what the thing is and whether it failed (`NAMED`). A long film about a dam that stands is no
+   longer a disaster because it names three old floods (at least 3 failure words in a thousand; our disaster scripts have 4 to 17).
+3. `render/thumb-pictures.mjs`: for a failure the archive is also asked for the failure itself ("deepwater horizon fire").
+   **Not yet seen working:** Commons' search was too busy that evening.
+4. `render/thumb-pop.mjs`: toys, medals, speeches and the days after are never the picture; a picture that hardly shows the failure goes later;
+   with few lines or pictures, the strongest line goes on another picture or the best picture is shown closer.
+5. A picture whose title says it shows the failure goes first (Oroville's split spillway, not the same dam on a calm day). A namesake in
+   another state is refused ("Hoover Dam Ohio").
+
+**Still weak.** Subjects with few free photographs. A black and white picture stays less strong than a coloured one.

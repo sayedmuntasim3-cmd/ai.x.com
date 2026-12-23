@@ -6,6 +6,7 @@ import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { findMoments, mediaRecords } from "./moments.mjs";
+import { failureAsks } from "./thumb-pictures.mjs";
 import { fairWords, namesIt, pictureTurns, popThumbnails, popWords, thumbRank } from "./thumb-pop.mjs";
 import { chooseBest } from "./thumb-guarantee.mjs";
 import { shotOnTopic, topicSeed } from "./voice-thumbnails.mjs";
@@ -88,6 +89,10 @@ test("a drawn thumbnail is 1280x720, its words big and off the failure", { skip:
     assert.deepEqual([s?.width, s?.height], [1280, 720]);
     assert.ok(t.capHeightPct >= 15 && t.coversPct <= 30 && t.wordsProof);
   }
+  // A film with one line to wear still gets three thumbnails, each on another picture.
+  const one = await popThumbnails({ run, out: run, topic: "Teton Dam", narration: "11 people died that day.", title: "How It Failed", model: null, log: (l) => log.push(l) });
+  assert.deepEqual(one.map((t) => t.words), ["11 DEAD", "11 DEAD", "11 DEAD"], log.join("\n"));
+  assert.equal(new Set(one.map((t) => t.moment)).size, 3);
   assert.match(fileURLToPath(new URL("./thumb-pop.py", import.meta.url)), /thumb-pop/);
 });
 
@@ -148,4 +153,33 @@ test("a much weaker picture waits until the best one has been shown again, close
   assert.deepEqual(pictureTurns([{ ...best, width: 900 }, weak]).map((m) => m.id), ["breach", "rock"]);
   assert.deepEqual(pictureTurns([{ ...best, kind: "video" }, weak]).map((m) => m.id), ["breach", "rock"]);
   assert.deepEqual(pictureTurns([]), []);
+});
+
+test("a picture that hardly shows the failure comes after one that does", () => {
+  const toll = { kind: "image", title: "Tacoma Narrows Bridge toll lanes", width: 5000, score: 0.911, match: 0.2413, contrast: 60, colour: 0 };
+  assert.ok(thumbRank({ ...toll, title: "Tacoma Narrows Bridge torsional motion", match: 0.2921 }) > thumbRank(toll));
+  assert.ok(thumbRank(toll) < thumbRank({ ...toll, match: 0.27 }));
+});
+
+test("a toy, a medal or a plate of the subject is not the subject", () => {
+  const m = { kind: "image", width: 4000, score: 1, match: 0.3, contrast: 50, colour: 40 };
+  for (const title of ["Expo 2010 Panama Pavilion- Panama Canal Lock Model", "Medaglia celebrativa costruzione diga del Vajont", "Titanic replica", "Speech of Queen Elizabeth II for the opening of the Channel Tunnel (1994)"]) assert.equal(thumbRank({ ...m, title }), -1, title);
+  assert.ok(thumbRank({ ...m, title: "Panama Canal construction" }) > 0);
+});
+
+test("the split spillway goes before the same dam on a calm day", () => {
+  const calm = { kind: "image", title: "Oroville dam aerial", width: 4096, score: 0.953, match: 0.2911, colour: 51, contrast: 50 };
+  assert.ok(thumbRank({ kind: "image", title: "Oroville Dam split main spillway", width: 1200, score: 0.998, match: 0.3112, colour: 25.4, contrast: 50 }) > thumbRank(calm));
+});
+
+test("a bare length is no thumbnail line", () => {
+  const words = popWords({ narration: "The bridge carried a highway 150 feet above a river. 43 people died.", topic: "Morandi Bridge", title: "x" }).map((w) => w.words);
+  assert.deepEqual(words, ["43 DEAD"]);
+});
+
+test("the days after the event are not the event", () => {
+  const rig = { kind: "image", title: "Deepwater Horizon rig on fire", width: 1024, score: 1, match: 0.32, contrast: 50, colour: 33 };
+  assert.ok(thumbRank(rig) > thumbRank({ ...rig, title: "Deepwater Horizon Flaring Operation", width: 2743, match: 0.336, colour: 44 }));
+  assert.deepEqual(failureAsks("Deepwater Horizon", "oil rig"), ["deepwater horizon fire", "deepwater horizon explosion"]);
+  assert.deepEqual(failureAsks("Teton Dam", "dam").map((a) => a.split(" ").pop()), ["breach", "failure"]);
 });

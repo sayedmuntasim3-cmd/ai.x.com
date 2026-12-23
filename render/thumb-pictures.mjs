@@ -41,6 +41,17 @@ export function commonsAsks(topic) {
 }
 
 /**
+ * What the failure of such a thing is called in an archive: a plain search for "Deepwater Horizon" answers with thirty
+ * pictures of the clean-up and none of the burning rig (23 Dec). Pure.
+ * @param {string} topic @param {string} noun the thing that failed (engine/src/moments.mjs subjectNoun)
+ */
+export function failureAsks(topic, noun) {
+  const name = topicKeys(topic).name.join(" ") || String(topic ?? "").split(",")[0].trim();
+  const words = /rig|plant|refinery|tanker|airship|reactor|platform|shuttle|rocket|factory/.test(noun) ? ["fire", "explosion"] : /dam|levee|canal/.test(noun) ? ["breach", "failure"] : /ship|ferry|liner|submarine/.test(noun) ? ["sinking", "wreck"] : ["collapse", "wreckage"];
+  return name ? words.map((w) => `${name} ${w}`) : [];
+}
+
+/**
  * Parse one Commons API answer into pictures, keeping only free-licence bitmaps. Pure.
  * @param {any} data
  * @returns {ThumbPicture[]}
@@ -93,7 +104,7 @@ async function politeGet(get, url, tries = 4) {
 
 /**
  * Find and download the true pictures of a topic. Never throws.
- * @param {{ topic: string, out: string, fetch?: typeof fetch, limit?: number, log?: (l: string) => void, extra?: ThumbPicture[], year?: number | null, also?: string[] }} o
+ * @param {{ topic: string, out: string, fetch?: typeof fetch, limit?: number, log?: (l: string) => void, extra?: ThumbPicture[], year?: number | null, also?: string[], failed?: string }} o failed: the noun of the thing that failed, when one did
  * @returns {Promise<{ pictures: ThumbPicture[], ranked: ReturnType<typeof rankThumbPictures>, asked: string[], note: string }>}
  */
 export async function findThumbPictures(o) {
@@ -104,7 +115,7 @@ export async function findThumbPictures(o) {
   /** @type {Map<string, ThumbPicture>} */
   const found = new Map();
   for (const p of o.extra ?? []) found.set(p.id, p);
-  const asked = [...commonsAsks(o.topic), ...(o.also ?? []).map((name) => (o.year ? `${name} ${o.year}` : name))];
+  const asked = [...commonsAsks(o.topic), ...(o.failed ? failureAsks(o.topic, o.failed) : []), ...(o.also ?? []).map((name) => (o.year ? `${name} ${o.year}` : name))];
   for (const ask of asked) {
     const params = new URLSearchParams({
       action: "query", format: "json", formatversion: "2", generator: "search", gsrnamespace: "6", gsrlimit: "30",
