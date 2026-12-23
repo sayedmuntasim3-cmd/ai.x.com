@@ -77,6 +77,7 @@ import { isBlankSegment } from "./blank-check.mjs";
 import { foreignEvent, topicLocked } from "../engine/src/topic-lock.mjs";
 import { repairEmptyShots, emptyShots, spokenOver, plainCardShare } from "../engine/src/blank-shots.mjs";
 import { planAnimations, animationAudit } from "./graphics/animation-plan.mjs";
+import { applyVisualPlan } from "./visual-plan.mjs";
 import { PACK_MECH } from "./graphics/pack-mechanism.mjs";
 import { designFill, capMechanisms, drawingSubject } from "./design-fill.mjs";
 import { landNumbers } from "../engine/src/sync-snap.mjs";
@@ -1037,6 +1038,12 @@ export async function renderFilm(o) {
   // A card the browser will draw as a designed graphic (kinetic type, a diagram, a quote) is kept: it IS the picture.
   const willDraw = o.graphics !== false && (Boolean(loadPlaywright()) || Boolean(o.planFile)); // the plan job has no browser; the parts that draw do
   // Direct a new timeline exactly once. Never re-plan inside render chunks.
+  // The script's planned drawings come first: the planner and the passes after it work around them.
+  if (willDraw && !o.canonical && !o.joinParts && /** @type {any} */ (t).visualPlan) {
+    const pv = applyVisualPlan(t.video, /** @type {any} */ (t).visualPlan, { captions: t.captions, fps: t.fps });
+    t.video.splice(0, t.video.length, ...pv.video);
+    log(`Planned drawings: ${pv.placed.length} placed, ${pv.left.length} left (${pv.left.slice(0, 6).map((x) => `"${x.quote.slice(0, 30)}": ${x.why}`).join("; ")}).`);
+  }
   const decisions = willDraw && !o.canonical && !o.joinParts ? planAnimations(t) : null;
   // A canonical timeline was repaired once, before the parts: never repair it a second time here.
   if (o.guard && !o.joinParts && !o.canonical) await guardTimeline(t, { clipDir: dirs.clips, ...(o.fetchClip ? { fetchClip: o.fetchClip } : {}), ...(o.lock ? { lock: o.lock } : {}), ...(o.bank ? { bank: o.bank } : {}), ...(o.moments ? { moments: o.moments } : {}), ...(o.ffmpeg ? { ffmpeg: o.ffmpeg } : {}), log });
@@ -2556,6 +2563,8 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   }
   const subject0 = drawingSubject(lock0, chapters.flatMap((c) => parseSceneLines(c.markdown).map((sc) => sc.narration)).join(" "));
   let timeline = canonical ?? buildTimeline({ chapters, voice: oneTrack ? {} : spoken, look, fillGraphic: (/** @type {string} */ text) => fillGraphicFor(text, subject0), ...(lock0?.mapPoint ? { mapPoint: lock0.mapPoint } : {}), ...(placePoints.length ? { mapPoints: placePoints } : {}), width: Number(args.width ?? 1920), height: Number(args.height ?? 1080), fps: Number(args.fps ?? 30), fitVoice: args.timing !== "script", carryMusic: Boolean(oneTrack), motionProfile: profileFor({ formatId: filmInfo.formatId ?? filmInfo.film?.formatId, contentType: filmInfo.contentType ?? filmInfo.film?.contentType, topic: filmInfo.topic ?? filmInfo.film?.topic, text: chapters.flatMap((c) => parseSceneLines(c.markdown).map((sc) => sc.narration)).join(" ") }), motionLevel: args.motion ?? filmInfo.motionLevel ?? filmInfo.film?.motionLevel });
+  // The script's planned drawings (voice-film.mjs puts the file in the run folder) travel with the timeline.
+  if (!canonical && args.run && existsSync(join(args.run, "visual-plan.json"))) /** @type {any} */ (timeline).visualPlan = JSON.parse(readFileSync(join(args.run, "visual-plan.json"), "utf8"));
   if (timeline.timing) console.log(`timing: ${timeline.timing.plannedSeconds} s planned, ${timeline.timing.fittedSeconds} s fitted to the voice (${timeline.timing.stretched} scenes longer, ${timeline.timing.shortened} shorter)`);
   console.log(`look: ${look}`);
   if (!canonical && oneTrack && typeof args.words === "string") {

@@ -1,0 +1,1718 @@
+{
+ "script": "22-old-river-control-v5.txt",
+ "moments": [
+  {
+   "quote": "Between the two holes stood about 150 feet of earth",
+   "source": "S3",
+   "seconds": 6,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "Two holes, one dam",
+     "steps": [
+      "The dam",
+      "Holes both sides",
+      "About 150 feet between"
+     ],
+     "parts": [
+      {
+       "kind": "path",
+       "d": "M8,56 L152,56",
+       "tone": "orange",
+       "step": 0,
+       "w": 1.0
+      },
+      {
+       "kind": "rect",
+       "x": 62,
+       "y": 30,
+       "width": 36,
+       "height": 18,
+       "tone": "steel",
+       "step": 0,
+       "fill": 0.45,
+       "label": {
+        "text": "Low Sill",
+        "x": 80,
+        "y": 26,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M8,44 L62,44",
+       "tone": "cyan",
+       "step": 0,
+       "w": 1.2
+      },
+      {
+       "kind": "path",
+       "d": "M98,54 L152,54",
+       "tone": "cyan",
+       "step": 0,
+       "w": 1.2
+      },
+      {
+       "kind": "path",
+       "d": "M26,56 Q44,78 64,56 Z",
+       "tone": "red",
+       "step": 1,
+       "w": 1.0,
+       "fill": 0.35,
+       "label": {
+        "text": "First hole",
+        "x": 26,
+        "y": 70,
+        "anchor": "start"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M94,56 Q120,86 146,56 Z",
+       "tone": "red",
+       "step": 1,
+       "w": 1.0,
+       "fill": 0.35,
+       "label": {
+        "text": "Larger hole",
+        "x": 128,
+        "y": 80,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "arrow",
+       "x1": 66,
+       "y1": 62,
+       "x2": 92,
+       "y2": 62,
+       "tone": "orange",
+       "step": 2,
+       "w": 1.0,
+       "label": {
+        "text": "About 150 ft",
+        "x": 80,
+        "y": 70,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "arrow",
+       "x1": 92,
+       "y1": 62,
+       "x2": 66,
+       "y2": 62,
+       "tone": "orange",
+       "step": 2,
+       "w": 1.0
+      }
+     ],
+     "flows": []
+    }
+   }
+  },
+  {
+   "quote": "breaks through its own bank and finds a steeper",
+   "source": "S2",
+   "seconds": 6,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "Avulsion",
+     "steps": [
+      "The old channel",
+      "Flood breaks the bank",
+      "A shorter sea road"
+     ],
+     "parts": [
+      {
+       "kind": "rect",
+       "x": 8,
+       "y": 70,
+       "width": 144,
+       "height": 8,
+       "tone": "cyan",
+       "step": 0,
+       "fill": 0.25,
+       "label": {
+        "text": "Sea",
+        "x": 146,
+        "y": 76,
+        "anchor": "end"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M30,14 C70,24 30,44 80,48 C130,52 110,62 120,70",
+       "tone": "cyan",
+       "step": 0,
+       "w": 2.2,
+       "label": {
+        "text": "Old channel, long",
+        "x": 118,
+        "y": 44,
+        "anchor": "start"
+       }
+      },
+      {
+       "kind": "arrow",
+       "x1": 44,
+       "y1": 24,
+       "x2": 52,
+       "y2": 34,
+       "tone": "orange",
+       "step": 1,
+       "w": 1.0,
+       "label": {
+        "text": "Break",
+        "x": 40,
+        "y": 32,
+        "anchor": "end"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M44,24 L58,70",
+       "tone": "orange",
+       "step": 2,
+       "w": 2.2,
+       "label": {
+        "text": "Shorter channel",
+        "x": 62,
+        "y": 56,
+        "anchor": "start"
+       }
+      }
+     ],
+     "flows": [
+      {
+       "d": "M44,24 L58,70",
+       "step": 2,
+       "tone": "orange",
+       "speed": 0.5,
+       "w": 1.0
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "It is a lonely spot about 45 miles northwest of Baton Rouge",
+   "source": "S1",
+   "seconds": 6,
+   "graphic": {
+    "template": "geomap",
+    "data": {
+     "lat": 31.07,
+     "lon": -91.6,
+     "label": "Old River",
+     "context": "Northwest of Baton Rouge"
+    }
+   }
+  },
+  {
+   "quote": "The Atchafalaya takes about 142",
+   "source": "S4",
+   "seconds": 6,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "Two ways down",
+     "steps": [
+      "One height, two paths",
+      "Mississippi: 300+ miles",
+      "Atchafalaya: half that"
+     ],
+     "parts": [
+      {
+       "kind": "rect",
+       "x": 8,
+       "y": 70,
+       "width": 144,
+       "height": 6,
+       "tone": "cyan",
+       "step": 0,
+       "fill": 0.25,
+       "label": {
+        "text": "Sea",
+        "x": 150,
+        "y": 68,
+        "anchor": "end"
+       }
+      },
+      {
+       "kind": "rect",
+       "x": 14,
+       "y": 22,
+       "width": 4,
+       "height": 48,
+       "tone": "steel",
+       "step": 0,
+       "fill": 0.4,
+       "label": {
+        "text": "Old River",
+        "x": 14,
+        "y": 19,
+        "anchor": "start"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M18,22 C60,24 62,50 92,48 C122,46 124,62 148,70",
+       "tone": "cyan",
+       "step": 1,
+       "w": 2.0,
+       "label": {
+        "text": "Mississippi 300+ miles",
+        "x": 96,
+        "y": 38,
+        "anchor": "start"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M18,22 L74,70",
+       "tone": "orange",
+       "step": 2,
+       "w": 2.2,
+       "label": {
+        "text": "Atchafalaya 142 miles",
+        "x": 44,
+        "y": 62,
+        "anchor": "end"
+       }
+      }
+     ],
+     "flows": [
+      {
+       "d": "M18,22 L74,70",
+       "step": 2,
+       "tone": "orange",
+       "speed": 0.55,
+       "w": 1.0
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "Shreve cut a canal through the narrow neck of the loop",
+   "source": "S4",
+   "seconds": 6,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "Shreve's cut, 1831",
+     "steps": [
+      "Turnbull's Bend",
+      "Canal across neck",
+      "River takes short cut"
+     ],
+     "parts": [
+      {
+       "kind": "path",
+       "d": "M30,10 L30,28 C30,30 34,30 38,28 C78,10 104,30 100,46 C96,62 60,62 38,52 C34,50 30,52 30,56 L30,80",
+       "tone": "cyan",
+       "step": 0,
+       "w": 2.4,
+       "label": {
+        "text": "Turnbull's Bend",
+        "x": 106,
+        "y": 44,
+        "anchor": "start"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M30,28 L30,56",
+       "tone": "orange",
+       "step": 1,
+       "w": 2.6,
+       "label": {
+        "text": "Shreve's cut",
+        "x": 25,
+        "y": 44,
+        "anchor": "end"
+       }
+      },
+      {
+       "kind": "arrow",
+       "x1": 100,
+       "y1": 46,
+       "x2": 132,
+       "y2": 62,
+       "tone": "paper",
+       "step": 0,
+       "w": 1.0,
+       "label": {
+        "text": "To the Atchafalaya",
+        "x": 96,
+        "y": 72,
+        "anchor": "start"
+       }
+      }
+     ],
+     "flows": [
+      {
+       "d": "M30,10 L30,80",
+       "step": 2,
+       "tone": "orange",
+       "speed": 0.55,
+       "w": 1.0
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "By 1900, it was 13 percent",
+   "source": "S4",
+   "seconds": 6,
+   "graphic": {
+    "template": "datachart",
+    "data": {
+     "title": "Atchafalaya's growing share",
+     "items": [
+      {
+       "label": "1900",
+       "value": 13,
+       "text": "13%"
+      },
+      {
+       "label": "1920",
+       "value": 18,
+       "text": "18%"
+      },
+      {
+       "label": "1940",
+       "value": 23,
+       "text": "23%"
+      },
+      {
+       "label": "1950",
+       "value": 30,
+       "text": "30%"
+      }
+     ],
+     "kind": "line"
+    }
+   }
+  },
+  {
+   "quote": "70 percent of the water would go down the Mississippi",
+   "source": "S4",
+   "seconds": 6,
+   "graphic": {
+    "template": "datachart",
+    "data": {
+     "title": "The frozen split",
+     "items": [
+      {
+       "label": "Mississippi",
+       "value": 70,
+       "text": "70%"
+      },
+      {
+       "label": "Atchafalaya",
+       "value": 30,
+       "text": "30%"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "closed with a great bank of earth, and a lock",
+   "source": "S1",
+   "seconds": 6,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "The plan",
+     "steps": [
+      "Old River closed, lock",
+      "New channel cut",
+      "Gates across it"
+     ],
+     "parts": [
+      {
+       "kind": "path",
+       "d": "M110,10 C118,34 118,56 110,80",
+       "tone": "cyan",
+       "step": 0,
+       "w": 3,
+       "label": {
+        "text": "Mississippi",
+        "x": 122,
+        "y": 20,
+        "anchor": "start"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M30,10 C24,34 30,56 36,80",
+       "tone": "cyan",
+       "step": 0,
+       "w": 3,
+       "label": {
+        "text": "Atchafalaya",
+        "x": 36,
+        "y": 20,
+        "anchor": "start"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M33,62 L113,62",
+       "tone": "cyan",
+       "step": 0,
+       "w": 2,
+       "label": {
+        "text": "Old River",
+        "x": 62,
+        "y": 72,
+        "anchor": "start"
+       }
+      },
+      {
+       "kind": "rect",
+       "x": 92,
+       "y": 56,
+       "width": 8,
+       "height": 12,
+       "tone": "orange",
+       "step": 0,
+       "fill": 0.6,
+       "label": {
+        "text": "Earth closure",
+        "x": 96,
+        "y": 52,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "rect",
+       "x": 102,
+       "y": 66,
+       "width": 6,
+       "height": 8,
+       "tone": "paper",
+       "step": 0,
+       "fill": 0.4,
+       "label": {
+        "text": "Lock",
+        "x": 105,
+        "y": 80,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M114,28 L30,28",
+       "tone": "orange",
+       "step": 1,
+       "w": 2,
+       "label": {
+        "text": "New channel",
+        "x": 50,
+        "y": 22,
+        "anchor": "start"
+       }
+      },
+      {
+       "kind": "rect",
+       "x": 70,
+       "y": 22,
+       "width": 5,
+       "height": 12,
+       "tone": "red",
+       "step": 2,
+       "fill": 0.6,
+       "label": {
+        "text": "Control gates",
+        "x": 74,
+        "y": 42,
+        "anchor": "middle"
+       }
+      }
+     ],
+     "flows": [
+      {
+       "d": "M114,28 L30,28",
+       "step": 2,
+       "tone": "cyan",
+       "speed": 0.45,
+       "w": 1.0
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "566 feet long, with 11 gates",
+   "source": "S1",
+   "seconds": 6,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "The Low Sill",
+     "steps": [
+      "Concrete and steel wall",
+      "11 gates, 44 feet",
+      "Crane lifts each gate"
+     ],
+     "parts": [
+      {
+       "kind": "rect",
+       "x": 12,
+       "y": 26,
+       "width": 135,
+       "height": 6,
+       "tone": "steel",
+       "step": 0,
+       "fill": 0.6,
+       "label": {
+        "text": "566 feet",
+        "x": 40,
+        "y": 20,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "rect",
+       "x": 14,
+       "y": 34,
+       "width": 9,
+       "height": 26,
+       "tone": "steel",
+       "step": 1,
+       "fill": 0.45
+      },
+      {
+       "kind": "rect",
+       "x": 26,
+       "y": 34,
+       "width": 9,
+       "height": 26,
+       "tone": "steel",
+       "step": 1,
+       "fill": 0.45
+      },
+      {
+       "kind": "rect",
+       "x": 38,
+       "y": 34,
+       "width": 9,
+       "height": 26,
+       "tone": "steel",
+       "step": 1,
+       "fill": 0.45
+      },
+      {
+       "kind": "rect",
+       "x": 50,
+       "y": 34,
+       "width": 9,
+       "height": 26,
+       "tone": "steel",
+       "step": 1,
+       "fill": 0.45
+      },
+      {
+       "kind": "rect",
+       "x": 62,
+       "y": 34,
+       "width": 9,
+       "height": 26,
+       "tone": "steel",
+       "step": 1,
+       "fill": 0.45
+      },
+      {
+       "kind": "rect",
+       "x": 74,
+       "y": 34,
+       "width": 9,
+       "height": 26,
+       "tone": "steel",
+       "step": 1,
+       "fill": 0.45
+      },
+      {
+       "kind": "rect",
+       "x": 86,
+       "y": 34,
+       "width": 9,
+       "height": 26,
+       "tone": "steel",
+       "step": 1,
+       "fill": 0.45
+      },
+      {
+       "kind": "rect",
+       "x": 98,
+       "y": 34,
+       "width": 9,
+       "height": 26,
+       "tone": "steel",
+       "step": 1,
+       "fill": 0.45
+      },
+      {
+       "kind": "rect",
+       "x": 110,
+       "y": 34,
+       "width": 9,
+       "height": 26,
+       "tone": "steel",
+       "step": 1,
+       "fill": 0.45
+      },
+      {
+       "kind": "rect",
+       "x": 122,
+       "y": 34,
+       "width": 9,
+       "height": 26,
+       "tone": "steel",
+       "step": 1,
+       "fill": 0.45
+      },
+      {
+       "kind": "rect",
+       "x": 134,
+       "y": 34,
+       "width": 9,
+       "height": 26,
+       "tone": "steel",
+       "step": 1,
+       "fill": 0.45
+      },
+      {
+       "kind": "rect",
+       "x": 14,
+       "y": 66,
+       "width": 9,
+       "height": 3,
+       "tone": "orange",
+       "step": 1,
+       "fill": 0.6,
+       "label": {
+        "text": "44 ft gate",
+        "x": 14,
+        "y": 76,
+        "anchor": "start"
+       }
+      },
+      {
+       "kind": "rect",
+       "x": 72,
+       "y": 13,
+       "width": 16,
+       "height": 5,
+       "tone": "orange",
+       "step": 2,
+       "fill": 0.6,
+       "label": {
+        "text": "Crane",
+        "x": 92,
+        "y": 17,
+        "anchor": "start"
+       }
+      }
+     ],
+     "flows": []
+    }
+   }
+  },
+  {
+   "quote": "they drove steel piles deep into the mud",
+   "source": "S2",
+   "seconds": 6,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "Standing on legs",
+     "steps": [
+      "Sand, silt and clay",
+      "Steel piles driven",
+      "Dam stands on them"
+     ],
+     "parts": [
+      {
+       "kind": "rect",
+       "x": 8,
+       "y": 48,
+       "width": 144,
+       "height": 24,
+       "tone": "orange",
+       "step": 0,
+       "fill": 0.14,
+       "label": {
+        "text": "No rock",
+        "x": 12,
+        "y": 58,
+        "anchor": "start"
+       }
+      },
+      {
+       "kind": "line",
+       "x1": 58,
+       "y1": 46,
+       "x2": 58,
+       "y2": 70,
+       "tone": "paper",
+       "step": 1,
+       "w": 1.0
+      },
+      {
+       "kind": "line",
+       "x1": 67,
+       "y1": 46,
+       "x2": 67,
+       "y2": 70,
+       "tone": "paper",
+       "step": 1,
+       "w": 1.0
+      },
+      {
+       "kind": "line",
+       "x1": 76,
+       "y1": 46,
+       "x2": 76,
+       "y2": 70,
+       "tone": "paper",
+       "step": 1,
+       "w": 1.0
+      },
+      {
+       "kind": "line",
+       "x1": 85,
+       "y1": 46,
+       "x2": 85,
+       "y2": 70,
+       "tone": "paper",
+       "step": 1,
+       "w": 1.0
+      },
+      {
+       "kind": "line",
+       "x1": 94,
+       "y1": 46,
+       "x2": 94,
+       "y2": 70,
+       "tone": "paper",
+       "step": 1,
+       "w": 1.0
+      },
+      {
+       "kind": "line",
+       "x1": 103,
+       "y1": 46,
+       "x2": 103,
+       "y2": 70,
+       "tone": "paper",
+       "step": 1,
+       "w": 1.0
+      },
+      {
+       "kind": "rect",
+       "x": 54,
+       "y": 28,
+       "width": 56,
+       "height": 18,
+       "tone": "steel",
+       "step": 2,
+       "fill": 0.55,
+       "label": {
+        "text": "Low Sill",
+        "x": 82,
+        "y": 24,
+        "anchor": "middle"
+       }
+      }
+     ],
+     "flows": []
+    }
+   }
+  },
+  {
+   "quote": "Behind the southeast wall, the water began to turn",
+   "source": "S3",
+   "seconds": 6,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "Eddy behind the wall",
+     "steps": [
+      "Wall guides water",
+      "An eddy turns",
+      "Sand goes, wall falls"
+     ],
+     "parts": [
+      {
+       "kind": "rect",
+       "x": 96,
+       "y": 20,
+       "width": 8,
+       "height": 48,
+       "tone": "steel",
+       "step": 0,
+       "fill": 0.6,
+       "label": {
+        "text": "Low Sill",
+        "x": 108,
+        "y": 46,
+        "anchor": "start"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M96,20 L66,12",
+       "tone": "steel",
+       "step": 0,
+       "w": 2.0,
+       "label": {
+        "text": "Wing wall",
+        "x": 66,
+        "y": 20,
+        "anchor": "end"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M96,58 L66,66",
+       "tone": "paper",
+       "step": 0,
+       "w": 2.2,
+       "failAt": 2,
+       "to": {
+        "d": "M92,70 L60,56",
+        "step": 2
+       },
+       "label": {
+        "text": "Southeast wall",
+        "x": 60,
+        "y": 66,
+        "anchor": "end"
+       }
+      },
+      {
+       "kind": "arrow",
+       "x1": 20,
+       "y1": 44,
+       "x2": 86,
+       "y2": 44,
+       "tone": "cyan",
+       "step": 0,
+       "w": 1.0,
+       "label": {
+        "text": "River pulled in",
+        "x": 20,
+        "y": 38,
+        "anchor": "start"
+       }
+      }
+     ],
+     "flows": [
+      {
+       "d": "M84,56 C72,44 56,56 68,66 C80,74 94,66 84,56",
+       "step": 1,
+       "tone": "orange",
+       "speed": 0.7,
+       "w": 1.4
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "It is a long, low line of 125 gates",
+   "source": "S6",
+   "seconds": 6,
+   "graphic": {
+    "template": "geomap",
+    "data": {
+     "lat": 30.78,
+     "lon": -91.65,
+     "label": "Morganza Spillway",
+     "context": "125 gates, facing farmland"
+    }
+   }
+  },
+  {
+   "quote": "They lowered a camera into the hole",
+   "source": "S3",
+   "seconds": 6,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "Under the floor",
+     "steps": [
+      "Floor drilled open",
+      "Camera goes down",
+      "Fish, not ground"
+     ],
+     "parts": [
+      {
+       "kind": "rect",
+       "x": 40,
+       "y": 26,
+       "width": 80,
+       "height": 10,
+       "tone": "steel",
+       "step": 0,
+       "fill": 0.6,
+       "label": {
+        "text": "Dam floor",
+        "x": 124,
+        "y": 32,
+        "anchor": "start"
+       }
+      },
+      {
+       "kind": "rect",
+       "x": 8,
+       "y": 36,
+       "width": 44,
+       "height": 40,
+       "tone": "orange",
+       "step": 0,
+       "fill": 0.22,
+       "label": {
+        "text": "Ground",
+        "x": 12,
+        "y": 70,
+        "anchor": "start"
+       }
+      },
+      {
+       "kind": "rect",
+       "x": 108,
+       "y": 36,
+       "width": 44,
+       "height": 40,
+       "tone": "orange",
+       "step": 0,
+       "fill": 0.22
+      },
+      {
+       "kind": "path",
+       "d": "M52,36 L108,36 L100,70 L60,70 Z",
+       "tone": "cyan",
+       "step": 0,
+       "w": 0.8,
+       "fill": 0.25,
+       "label": {
+        "text": "Full of water",
+        "x": 80,
+        "y": 78,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M80,18 L80,50",
+       "tone": "paper",
+       "step": 1,
+       "w": 0.9,
+       "label": {
+        "text": "Camera",
+        "x": 84,
+        "y": 18,
+        "anchor": "start"
+       }
+      },
+      {
+       "kind": "circle",
+       "cx": 80,
+       "cy": 52,
+       "r": 3,
+       "tone": "paper",
+       "step": 1,
+       "fill": 0.7
+      },
+      {
+       "kind": "path",
+       "d": "M64,56 q5,-4 10,0 l4,-3 v6 l-4,-3 q-5,4 -10,0 z",
+       "tone": "orange",
+       "step": 2,
+       "w": 0.8,
+       "fill": 0.8
+      },
+      {
+       "kind": "path",
+       "d": "M86,62 q5,-4 10,0 l4,-3 v6 l-4,-3 q-5,4 -10,0 z",
+       "tone": "orange",
+       "step": 2,
+       "w": 0.8,
+       "fill": 0.8
+      }
+     ],
+     "flows": []
+    }
+   }
+  },
+  {
+   "quote": "deeper than the steel curtain that was supposed to keep it out",
+   "source": "S3",
+   "seconds": 6,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "Below the steel curtain",
+     "steps": [
+      "Steel curtain in front",
+      "The river digs",
+      "Hole passes under"
+     ],
+     "parts": [
+      {
+       "kind": "rect",
+       "x": 64,
+       "y": 22,
+       "width": 56,
+       "height": 16,
+       "tone": "steel",
+       "step": 0,
+       "fill": 0.55,
+       "label": {
+        "text": "Low Sill",
+        "x": 92,
+        "y": 18,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M64,38 L64,56",
+       "tone": "paper",
+       "step": 0,
+       "w": 1.6,
+       "label": {
+        "text": "Steel curtain",
+        "x": 60,
+        "y": 44,
+        "anchor": "end"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M8,38 L152,38",
+       "tone": "orange",
+       "step": 0,
+       "w": 0.8
+      },
+      {
+       "kind": "path",
+       "d": "M14,38 L40,38 L64,40 L98,38",
+       "tone": "red",
+       "step": 1,
+       "w": 1.6,
+       "to": {
+        "d": "M14,38 L40,68 L70,72 L104,38",
+        "step": 2
+       },
+       "fill": 0.3,
+       "label": {
+        "text": "Scour",
+        "x": 34,
+        "y": 74,
+        "anchor": "start"
+       }
+      },
+      {
+       "kind": "arrow",
+       "x1": 14,
+       "y1": 32,
+       "x2": 58,
+       "y2": 32,
+       "tone": "cyan",
+       "step": 0,
+       "w": 1.0,
+       "label": {
+        "text": "River",
+        "x": 16,
+        "y": 28,
+        "anchor": "start"
+       }
+      }
+     ],
+     "flows": []
+    }
+   }
+  },
+  {
+   "quote": "pumped in a thick mixture of cement through holes in the floor",
+   "source": "S3",
+   "seconds": 6,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "Filling the hollow",
+     "steps": [
+      "Hollow under dam",
+      "Cement pumped in",
+      "A solid block again"
+     ],
+     "parts": [
+      {
+       "kind": "rect",
+       "x": 36,
+       "y": 24,
+       "width": 88,
+       "height": 10,
+       "tone": "steel",
+       "step": 0,
+       "fill": 0.6,
+       "label": {
+        "text": "Dam floor",
+        "x": 128,
+        "y": 30,
+        "anchor": "start"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M44,34 L116,34 L106,70 L54,70 Z",
+       "tone": "cyan",
+       "step": 0,
+       "w": 0.8,
+       "fill": 0.15,
+       "label": {
+        "text": "Hollow",
+        "x": 80,
+        "y": 78,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "arrow",
+       "x1": 62,
+       "y1": 12,
+       "x2": 62,
+       "y2": 48,
+       "tone": "orange",
+       "step": 1,
+       "w": 1.0,
+       "label": {
+        "text": "Cement",
+        "x": 58,
+        "y": 14,
+        "anchor": "end"
+       }
+      },
+      {
+       "kind": "arrow",
+       "x1": 98,
+       "y1": 12,
+       "x2": 98,
+       "y2": 48,
+       "tone": "orange",
+       "step": 1,
+       "w": 1.0
+      },
+      {
+       "kind": "rect",
+       "x": 56,
+       "y": 52,
+       "width": 48,
+       "height": 18,
+       "tone": "orange",
+       "step": 2,
+       "fill": 0.6
+      },
+      {
+       "kind": "rect",
+       "x": 48,
+       "y": 36,
+       "width": 64,
+       "height": 16,
+       "tone": "orange",
+       "step": 2,
+       "fill": 0.6
+      }
+     ],
+     "flows": []
+    }
+   }
+  },
+  {
+   "quote": "The new limit was 22 feet",
+   "source": "S3",
+   "seconds": 6,
+   "graphic": {
+    "template": "datachart",
+    "data": {
+     "title": "Height difference allowed",
+     "items": [
+      {
+       "label": "Designed",
+       "value": 37,
+       "text": "37 ft"
+      },
+      {
+       "label": "After 1973",
+       "value": 22,
+       "text": "22 ft"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "most of the Mississippi would be running down the Atchafalaya",
+   "source": "S2",
+   "seconds": 6,
+   "graphic": {
+    "template": "geomap",
+    "data": {
+     "lat": 31.07,
+     "lon": -91.6,
+     "label": "If the structure failed",
+     "context": "A 1980 study's scenario",
+     "route": [
+      {
+       "lat": 30.98,
+       "lon": -91.8
+      },
+      {
+       "lat": 30.54,
+       "lon": -91.75
+      },
+      {
+       "lat": 29.7,
+       "lon": -91.21
+      },
+      {
+       "lat": 29.4,
+       "lon": -91.38
+      }
+     ],
+     "flow": true
+    }
+   }
+  },
+  {
+   "quote": "slide up the bottom of the channel like a wedge",
+   "source": "S7",
+   "seconds": 6,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "The salt wedge",
+     "steps": [
+      "River holds sea back",
+      "A weaker river",
+      "Salt creeps upstream"
+     ],
+     "parts": [
+      {
+       "kind": "rect",
+       "x": 8,
+       "y": 28,
+       "width": 144,
+       "height": 36,
+       "tone": "cyan",
+       "step": 0,
+       "fill": 0.18,
+       "label": {
+        "text": "Fresh river water",
+        "x": 12,
+        "y": 24,
+        "anchor": "start"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M8,64 L152,64",
+       "tone": "steel",
+       "step": 0,
+       "w": 1.0
+      },
+      {
+       "kind": "path",
+       "d": "M152,64 L152,34 L130,64 Z",
+       "tone": "orange",
+       "step": 0,
+       "w": 1.0,
+       "to": {
+        "d": "M152,64 L152,34 L24,64 Z",
+        "step": 2
+       },
+       "fill": 0.5,
+       "label": {
+        "text": "Salt water",
+        "x": 150,
+        "y": 76,
+        "anchor": "end"
+       }
+      },
+      {
+       "kind": "rect",
+       "x": 62,
+       "y": 18,
+       "width": 6,
+       "height": 10,
+       "tone": "paper",
+       "step": 0,
+       "fill": 0.6,
+       "label": {
+        "text": "Water intakes",
+        "x": 72,
+        "y": 20,
+        "anchor": "start"
+       }
+      },
+      {
+       "kind": "arrow",
+       "x1": 14,
+       "y1": 40,
+       "x2": 60,
+       "y2": 40,
+       "tone": "cyan",
+       "step": 0,
+       "w": 1.0
+      }
+     ],
+     "flows": []
+    }
+   }
+  },
+  {
+   "quote": "Then the whole building was put on the water and towed 208 miles",
+   "source": "S9",
+   "seconds": 6,
+   "graphic": {
+    "template": "geomap",
+    "data": {
+     "lat": 29.95,
+     "lon": -90.07,
+     "label": "Towed 208 miles",
+     "context": "Simplified route",
+     "route": [
+      {
+       "lat": 30.45,
+       "lon": -91.19
+      },
+      {
+       "lat": 30.73,
+       "lon": -91.37
+      },
+      {
+       "lat": 31.07,
+       "lon": -91.6
+      }
+     ],
+     "flow": true
+    }
+   }
+  },
+  {
+   "quote": "Four structures now stand in a line",
+   "source": "S1",
+   "seconds": 6,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "Four structures",
+     "steps": [
+      "Low Sill and Overbank",
+      "Auxiliary, 1986",
+      "The power plant"
+     ],
+     "parts": [
+      {
+       "kind": "path",
+       "d": "M142,8 C150,34 150,58 142,82",
+       "tone": "cyan",
+       "step": 0,
+       "w": 3,
+       "label": {
+        "text": "Mississippi",
+        "x": 136,
+        "y": 14,
+        "anchor": "end"
+       }
+      },
+      {
+       "kind": "rect",
+       "x": 100,
+       "y": 20,
+       "width": 8,
+       "height": 14,
+       "tone": "steel",
+       "step": 0,
+       "fill": 0.6,
+       "label": {
+        "text": "Power plant",
+        "x": 104,
+        "y": 17,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "rect",
+       "x": 100,
+       "y": 40,
+       "width": 8,
+       "height": 14,
+       "tone": "steel",
+       "step": 0,
+       "fill": 0.6,
+       "label": {
+        "text": "Low Sill",
+        "x": 104,
+        "y": 37,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "rect",
+       "x": 116,
+       "y": 38,
+       "width": 4,
+       "height": 18,
+       "tone": "steel",
+       "step": 0,
+       "fill": 0.35,
+       "label": {
+        "text": "Overbank",
+        "x": 122,
+        "y": 34,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "rect",
+       "x": 100,
+       "y": 62,
+       "width": 8,
+       "height": 14,
+       "tone": "orange",
+       "step": 1,
+       "fill": 0.7,
+       "label": {
+        "text": "Auxiliary",
+        "x": 104,
+        "y": 59,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M142,69 L20,69",
+       "tone": "cyan",
+       "step": 1,
+       "w": 1.6
+      },
+      {
+       "kind": "path",
+       "d": "M142,47 L20,47",
+       "tone": "cyan",
+       "step": 0,
+       "w": 1.6
+      },
+      {
+       "kind": "path",
+       "d": "M142,27 L20,27",
+       "tone": "cyan",
+       "step": 2,
+       "w": 1.6
+      }
+     ],
+     "flows": [
+      {
+       "d": "M142,47 L20,47",
+       "step": 1,
+       "tone": "cyan",
+       "speed": 0.3,
+       "w": 1.0
+      },
+      {
+       "d": "M142,69 L20,69",
+       "step": 1,
+       "tone": "orange",
+       "speed": 0.3,
+       "w": 1.0
+      },
+      {
+       "d": "M142,27 L20,27",
+       "step": 2,
+       "tone": "cyan",
+       "speed": 0.3,
+       "w": 1.0
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "The heavy sand rolls along the bottom",
+   "source": "S3",
+   "seconds": 6,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "The sand stays behind",
+     "steps": [
+      "Water is split",
+      "Sand rolls on bottom",
+      "Sand passes the gates"
+     ],
+     "parts": [
+      {
+       "kind": "path",
+       "d": "M8,50 L152,50",
+       "tone": "cyan",
+       "step": 0,
+       "w": 6,
+       "label": {
+        "text": "Mississippi",
+        "x": 150,
+        "y": 38,
+        "anchor": "end"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M52,50 L20,16",
+       "tone": "cyan",
+       "step": 0,
+       "w": 3,
+       "label": {
+        "text": "30% to gates",
+        "x": 26,
+        "y": 14,
+        "anchor": "start"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M8,56 L152,56",
+       "tone": "orange",
+       "step": 1,
+       "w": 2.4,
+       "label": {
+        "text": "Sand",
+        "x": 76,
+        "y": 68,
+        "anchor": "middle"
+       }
+      }
+     ],
+     "flows": [
+      {
+       "d": "M52,50 L20,16",
+       "step": 0,
+       "tone": "cyan",
+       "speed": 0.4,
+       "w": 1.0
+      },
+      {
+       "d": "M8,56 L152,56",
+       "step": 2,
+       "tone": "orange",
+       "speed": 0.3,
+       "w": 2
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "the bed of the river near Old River has been rising",
+   "source": "S3",
+   "seconds": 6,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "A rising bed",
+     "steps": [
+      "The same flood",
+      "The bed rises",
+      "Flood stands taller"
+     ],
+     "parts": [
+      {
+       "kind": "rect",
+       "x": 8,
+       "y": 64,
+       "width": 104,
+       "height": 6,
+       "tone": "orange",
+       "step": 0,
+       "fill": 0.5,
+       "label": {
+        "text": "River bed",
+        "x": 12,
+        "y": 58,
+        "anchor": "start"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M8,40 L112,40",
+       "tone": "cyan",
+       "step": 0,
+       "w": 1.6,
+       "to": {
+        "d": "M8,24 L112,24",
+        "step": 2
+       },
+       "label": {
+        "text": "Flood level",
+        "x": 12,
+        "y": 34,
+        "anchor": "start"
+       }
+      },
+      {
+       "kind": "rect",
+       "x": 8,
+       "y": 52,
+       "width": 104,
+       "height": 12,
+       "tone": "orange",
+       "step": 1,
+       "fill": 0.35
+      },
+      {
+       "kind": "rect",
+       "x": 112,
+       "y": 18,
+       "width": 8,
+       "height": 52,
+       "tone": "steel",
+       "step": 0,
+       "fill": 0.6,
+       "label": {
+        "text": "Dams",
+        "x": 116,
+        "y": 14,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "rect",
+       "x": 124,
+       "y": 58,
+       "width": 28,
+       "height": 12,
+       "tone": "cyan",
+       "step": 0,
+       "fill": 0.28,
+       "label": {
+        "text": "Low valley",
+        "x": 152,
+        "y": 52,
+        "anchor": "end"
+       }
+      }
+     ],
+     "flows": []
+    }
+   }
+  }
+ ]
+}
