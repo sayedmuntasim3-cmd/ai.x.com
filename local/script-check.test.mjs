@@ -37,3 +37,14 @@ test("faults are named with their line, and the script is not touched", () => {
   assert.equal(r.hook.questionAt, null);
   assert.match(scriptCheckText(r), /NO question/);
 });
+
+test("a script's fact table gives its sources, and they reach the upload kit's description", async () => {
+  const { tableSources } = await import("./fact-pack.mjs");
+  const { packagingPack } = await import("../engine/src/voice-crew.mjs");
+  const sources = tableSources(readFileSync(join(DIR, "23-teton-dam-v5.facts.md"), "utf8"));
+  assert.equal(sources.length, 12);
+  assert.ok(sources.every((s) => s.url.startsWith("https://")));
+  const scenes = [{ sc: "1", start: 0, end: 60, narration: "The Teton Dam failed in 1976." }];
+  const pack = packagingPack({ topic: "Teton Dam", scenes, sources });
+  assert.match(pack.kit.description, /usbr\.gov/);
+});

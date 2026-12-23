@@ -12,7 +12,7 @@ Below it, on the old path, were Baton Rouge, New Orleans, and some of the busies
 
 The river wanted to go one way. The country needed it to go the other. And for a few weeks in the spring of 1973, nobody could say for certain who would win.
 
-This is the story of the most important dam you have never heard of. It is still standing. The river is still pushing. And the part that should worry you is not what happened in 1973. It is what the river has been quietly doing ever since.
+This is the story of the most important dam you have never heard of. It survived. The river is still pushing. And the part that should worry you is not what happened in 1973. It is what the river has been quietly doing ever since.
 
 To understand why a river would want to leave, you have to forget the map.
 
@@ -24,7 +24,7 @@ So the path gets longer. The slope gets flatter. The water gets slower. And one 
 
 Then it does not come back.
 
-Geologists have a word for this. They call it an avulsion. On the lower Mississippi it has happened again and again, about once every thousand years. Each time, the river left its old channel, and built a new piece of Louisiana somewhere else. Much of the southern end of the state is made of these abandoned rivers. Bayous that look like quiet streams today were once the Mississippi itself.
+Geologists have a word for this. They call it an avulsion. On the lower Mississippi it has happened again and again, about once every thousand years. Each time, the river left its old channel, and built a new piece of Louisiana somewhere else. Much of the southern end of the state is made of these abandoned rivers. Bayous that look like quiet streams were once the Mississippi itself.
 
 By the twentieth century, the next jump was due. The river had already chosen the place.
 
@@ -60,7 +60,7 @@ At first it was a little. In 1850, less than 10 percent of the combined flow wen
 
 By 1900, it was 13 percent. By 1920, 18 percent. By 1940, 23 percent.
 
-By 1950, it was 30.
+By 1950, it was 30 percent.
 
 The river was not jumping. It was leaning. So what happens to a river that is allowed to keep leaning?
 
@@ -76,7 +76,7 @@ The Army Corps of Engineers looked at the same problem and came to its own concl
 
 If the main river moved, the old channel would not go dry. It would do something worse. It would go slack. The sea would come up it. New Orleans would be a city beside a long, narrow arm of salt water. It drinks from that river. The refineries and chemical plants on the banks all the way up to Baton Rouge use that river. The ships, the grain, the oil, the steel, all of it was there because of one thing: a deep, strong, freshwater river running past the door.
 
-A generation earlier, the country had learned what this river could do in anger. In 1927, after months of rain, the levees broke in at least 145 places. Water covered 27,000 square miles, and in some places it was 30 feet deep. About 500 people died. More than 600,000 were driven from their homes. Black families were held in camps on the levees, and many of them forced to work against their will. Near New Orleans, men with dynamite blew a hole in a levee to save the city, and flooded their neighbors to do it.
+A generation earlier, the country had learned what this river could do in anger. In 1927, after months of rain, the levees broke in at least 145 places. Water covered 27,000 square miles, and in some places it was 30 feet deep. About 500 people died. More than 600,000 people were driven from their homes. Black families were held in camps on the levees, and many of them forced to work against their will. Near New Orleans, men with dynamite blew a hole in a levee to save the city, and flooded their neighbors to do it.
 
 After 1927, Congress had ordered the Corps of Engineers to control the Mississippi, once and for all. Higher levees. Floodways. Spillways. The most ambitious river project in the nation's history.
 
@@ -178,7 +178,7 @@ But the hole was still there.
 
 The Corps needed rock. It needed it at once, and it needed an unbelievable amount of it. Louisiana does not have rock. It has mud. So stone was taken from wherever it could be found, stone that was meant for other work on the river, and it was loaded on barges and brought to Old River. There, day after day, crews dropped it into the brown water, in the place where the wall had been, and in the hole in front of the gates.
 
-They could not see where it landed. They could only measure, drop, and measure again. The stone wall they built was meant to be temporary. It is still there today.
+They could not see where it landed. They could only measure, drop, and measure again. The stone wall they built was meant to be temporary. As late as 2019, it was still there.
 
 And it held.
 
@@ -200,7 +200,7 @@ That is roughly two tennis courts, end to end.
 
 The engineers filled the empty space. They pumped in a thick mixture of cement through holes in the floor, load after load, until the hollow under the dam was a solid block. They built rock where the missing wall had been.
 
-But some things cannot be put back. The Low Sill had been designed to hold a difference of 37 feet between one side and the other. After 1973, the engineers decided that it could never be trusted with that again. The new limit was 22.
+But some things cannot be put back. The Low Sill had been designed to hold a difference of 37 feet between one side and the other. After 1973, the engineers decided that it could never be trusted with that again. The new limit was 22 feet.
 
 The dam had survived. It would never be as strong as it was on the day before the wall fell. One account says it can now handle only about 60 percent of the flow it once could.
 
@@ -238,7 +238,7 @@ Salt water is heavier than fresh water. Without a strong river to push it back, 
 
 The city would not be destroyed by a flood. It would be left behind by a river.
 
-And who would lose their work? The report tried to count. If the big gas pipelines crossing the swamp went out for six months, it put the number of people thrown out of work somewhere between 12,000 and 88,000, across Louisiana and 27 other states. It put the lost income at between about 200 million and one and a half billion dollars, in the money of the 1970s.
+And who would lose their work? The report tried to count. If the big gas pipelines crossing the swamp went out for six months, it estimated that between 12,000 people and 88,000 people would be thrown out of work, across Louisiana and 27 other states. It put the lost income at between about 200 million and one and a half billion dollars, in the money of the 1970s.
 
 That is what the report described. It was not a prophecy. It was a bill.
 
@@ -252,9 +252,9 @@ Then came something nobody had planned at the start. All that falling water was 
 
 So a power plant was added, a huge building set into the soft ground beside the channel.
 
-It has been described as the largest prefabricated power plant in the world. By 1990 it was running at full scale, and it makes up to 192 megawatts. So today, the same slope that is trying to steal the river also keeps the lights on.
+As of 2026, it is listed as the largest prefabricated power plant in the world. By 1990 it was running at full scale, and it makes up to 192 megawatts. So the same slope that is trying to steal the river also keeps the lights on.
 
-Four structures now stand in a line. The Low Sill. The Overbank. The Auxiliary. The power plant. Together they do one job. 70 and 30.
+Four structures now stand in a line. The Low Sill. The Overbank. The Auxiliary. The power plant. Together they do one job. 70 percent and 30 percent.
 
 So was that enough? Could four walls of concrete finally settle the argument with a river?
 
@@ -296,7 +296,7 @@ The water is far below you. It comes out of the gates white and roaring, and it 
 
 In 1831, a man cut a short canal to save a few hours. In 1839, some people burned some logs. They were not foolish people. They fixed the problem that was in front of them. It took more than a hundred years for the bill to arrive.
 
-Today, a million and a half people drink the water that this one place sends past their door. Most of them have never heard its name.
+About a million and a half people drink the water that this one place sends past their door. Most of them have never heard its name.
 
 The wall that fell in 1973 was 67 feet long. The ground that was left was 150 feet. And the thing that saved the lower Mississippi was not one great invention. It was a crew that felt a floor shaking and believed it. It was an order to open gates that had never been opened. It was barge after barge of plain rock, dropped into water too dark to see through.
 

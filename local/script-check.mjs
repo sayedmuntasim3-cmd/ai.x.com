@@ -10,6 +10,8 @@
 import { readFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 import { safetyAdvice } from "../engine/src/film-safety.mjs";
+import { FACT_ROLES } from "../engine/src/film-score.mjs";
+import { runScriptAgents } from "../engine/src/script-agents.mjs";
 import { isBeat, practiceMeasures, PRACTICE_TARGETS } from "../engine/src/reference-bar.mjs";
 import { DISASTER } from "../engine/src/retention-planner.mjs";
 import { BRITISH, DOCTOR, personNames, readLines } from "../engine/src/script-doctor.mjs";
@@ -56,6 +58,13 @@ export function checkScript(text) {
   const safety = safetyAdvice(lines.map((l) => ({ sc: String(l.i + 1), start: l.at, narration: l.text })));
   const warnings = safety.findings.filter((f) => f.severity === "warn").map((f) => ({ code: f.code, at: lines[Number(f.scene) - 1].at, line: lines[Number(f.scene) - 1].text, advice: f.advice }));
 
+  // The scorecard's third reading: the film's fact checks, 10 minus 1 a finding. Safety is the lowest reading.
+  const spoken = lines.map((l) => ({ sc: String(l.i + 1), start: l.at, narration: l.text }));
+  const found = [...runScriptAgents(spoken).results, { role: "quality-defamation", findings: safety.findings.filter((f) => f.role === "quality-defamation") }]
+    .filter((r) => FACT_ROLES.includes(r.role)).flatMap((r) => r.findings);
+  const facts = found.map((f) => ({ role: f.role, at: lines[Number(f.scene) - 1].at, line: lines[Number(f.scene) - 1].text }));
+  const filmScore = Math.max(0, 10 - 2 * warnings.length), factScore = Math.max(0, 10 - facts.length);
+
   const british = [];
   for (const l of lines) for (const word of l.text.match(BRITISH) ?? []) british.push({ word, at: l.at });
 
@@ -75,7 +84,7 @@ export function checkScript(text) {
     hook: { numberAt: film.firstNumberAt ?? null, dangerAt: danger ? Math.round(danger.at) : null, questionAt: film.firstQuestionAt ?? null },
     gap: longestGap(beats, duration),
     middleGap: longestGap(beats, duration, duration / 3, (2 * duration) / 3),
-    safety: { score: Math.max(0, 10 - 2 * warnings.length), warnings },
+    safety: { score: Math.min(filmScore, factScore), filmScore, factScore, warnings, facts },
     british,
     joins,
   };
@@ -91,8 +100,9 @@ export function scriptCheckText(r) {
     `First ${by} seconds: ${hook("number", r.hook.numberAt)}, ${hook("danger", r.hook.dangerAt)}, ${hook("question", r.hook.questionAt)}`,
     ...(PRACTICE_TARGETS.hookBySeconds < by && (r.hook.numberAt ?? Infinity) > PRACTICE_TARGETS.hookBySeconds ? [`  the film's scorecard wants a number by ${clock(PRACTICE_TARGETS.hookBySeconds)}`] : []),
     `Longest stretch with no new question, number or person: ${gap(r.gap)}; middle third: ${gap(r.middleGap)}`,
-    `Safety: ${r.safety.score}/10, ${r.safety.warnings.length} warning(s)`,
+    `Safety: ${r.safety.score}/10 (film safety ${r.safety.filmScore}, ${r.safety.warnings.length} warning(s); fact checks ${r.safety.factScore}, ${r.safety.facts.length} finding(s))`,
     ...r.safety.warnings.map((w) => `  ${clock(w.at)} ${w.code}: ${w.line}`),
+    ...r.safety.facts.map((f) => `  ${clock(f.at)} ${f.role}: ${f.line}`),
     `British spellings: ${r.british.length ? r.british.map((b) => `${b.word} (${clock(b.at)})`).join(", ") : "none"}`,
     `Repeated joins at paragraph starts: ${r.joins.length || "none"}`,
     ...r.joins.map((j) => `  paragraph ${j.paragraph}: ${j.word}... ${j.line}`),

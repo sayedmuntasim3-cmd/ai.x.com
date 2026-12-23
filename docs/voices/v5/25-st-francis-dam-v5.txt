@@ -10,7 +10,7 @@ The man who declared that dam safe was William Mulholland, the self-taught engin
 
 So how could the man who understood water better than anyone in California miss the danger? What was wrong with the ground beneath his dam? And why did a dam fail in a way that nobody at the time could fully explain?
 
-You will also see the one question that Mulholland never asked, and that every dam engineer asks today.
+You will also see the one question that Mulholland never asked.
 
 But to understand how a hero made a mistake, we have to start with how he became a hero. And that story begins with a thirsty city.
 
@@ -72,7 +72,7 @@ On the west side was a reddish conglomerate, a rock made of pebbles and sand cem
 
 Think of a sugar cube. Dry, it holds its shape and you can stack things on it. Drop it in a glass of water and in a few minutes it is mush.
 
-Later researchers also found that the east side of the dam leaned against a huge ancient landslide, a mass of rock that had slid down the hillside long ago and settled. From the surface, it looked like part of the hill. Underneath, it was broken ground.
+The engineer J. David Rogers later concluded that the east side of the dam leaned against a huge ancient landslide, a mass of rock that had slid down the hillside long ago and settled. From the surface, it looked like part of the hill. Underneath, it was broken ground.
 
 To learn about that east side, workers had blasted a tunnel about thirty feet into the schist, big enough for a man to push a wheelbarrow through. It was left open until construction began. Both blasting and air can do real damage to a rock like that.
 
@@ -180,7 +180,7 @@ Within days, up to eight separate inquiries had begun. Some people thought of an
 
 A commission appointed by the governor visited the site once and reported within weeks. It blamed water eating through the rock on the west side, partly because the blocks from that side had traveled farthest. It also pointed to the surviving center as proof that concrete gravity dams were sound. That mattered, because Congress was then deciding whether to build the great dam that became Hoover Dam.
 
-What later engineers found was not one cause, but a chain.
+The answer was not one cause, but a chain.
 
 The first link was the ground.
 
@@ -214,11 +214,11 @@ But near the end, he did not hide. Don't blame anybody else, he said, you just f
 
 The jury found that the dam was destroyed by the failure of the rock it was built on, and not by any error in the design of the dam itself. Yet it placed the blame on Mulholland and his department. And it wrote the sentence that made headlines across the country. The construction of a municipal dam should never be left to the sole judgment of one man, no matter how eminent.
 
-Read that verdict again, knowing what you know now, about the height, the base and the drains. Was the design really free of error? Later engineers would say it was not.
+Read that verdict again, knowing what you know now, about the height, the base and the drains. Was the design really free of error? J. David Rogers would later say it was not.
 
 Mulholland left his post in March nineteen twenty-nine. His long-time assistant, Van Norman, took over. Mulholland largely withdrew from public life and died in nineteen thirty-five.
 
-And the dam? It was never rebuilt. The Tombstone drew crowds. People climbed the ruins and took pieces home. In May nineteen twenty-eight, a young man of eighteen fell to his death from it. A year later, it was brought down with dynamite. Broken concrete still lies in the canyon today.
+And the dam? It was never rebuilt. The Tombstone drew crowds. People climbed the ruins and took pieces home. In May nineteen twenty-eight, a young man of eighteen fell to his death from it. A year later, it was brought down with dynamite. Broken concrete was left lying in the canyon.
 
 The city looked again at its other dams, too. Above Hollywood stood Mulholland Dam, which shared some of the same design. A massive bank of earth was later piled against its face to strengthen it.
 
@@ -230,7 +230,7 @@ This is the part that matters most. The disaster did not just change one state's
 
 Is that enough? Could it happen again?
 
-Today the knowledge to avoid this is well established. Dams are built with drains in the foundation to relieve the water pressure underneath, and with instruments that watch for movement and measure that pressure. In the United States, there is a national board that reviews dam safety.
+The knowledge to avoid this is well established. Dams are built with drains in the foundation to relieve the water pressure underneath, and with instruments that watch for movement and measure that pressure. In the United States, there is a national board that reviews dam safety.
 
 In twenty nineteen, ninety-one years after that night, a law created a national memorial at the site. The people who care for it plan a wall with the names of the victims.
 
@@ -242,6 +242,6 @@ A leak is a symptom. A measurement is a fact. Mulholland looked at the symptom, 
 
 The safest engineering decisions are the ones that someone else has been allowed to question.
 
-The aim of dam safety today is two sets of eyes. The first belongs to the person who builds. The second belongs to the person whose job is to doubt.
+The aim of modern dam safety is two sets of eyes. The first belongs to the person who builds. The second belongs to the person whose job is to doubt.
 
 The broken pieces of the St. Francis Dam still lie scattered in the canyon. They are a quiet reminder that the ground beneath a structure matters as much as the structure itself, and that a great engineer can still be wrong.
