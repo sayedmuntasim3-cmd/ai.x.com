@@ -82,13 +82,13 @@ import { repairEmptyShots, emptyShots, spokenOver, plainCardShare } from "../eng
 import { planAnimations, animationAudit } from "./graphics/animation-plan.mjs";
 import { applyVisualPlan } from "./visual-plan.mjs";
 import { PACK_MECH } from "./graphics/pack-mechanism.mjs";
-import { designFill, capMechanisms, drawingSubject } from "./design-fill.mjs";
+import { damMaterial, designFill, dropUntrueDrawings, capMechanisms, drawingSubject } from "./design-fill.mjs";
 import { landNumbers } from "../engine/src/sync-snap.mjs";
 import { holdingCurve, holdingVerdict, renderedAttention, timelineHoldEvents } from "../engine/src/retention-proxy.mjs";
 import { wholeCardText, shortenCards, backdropCards } from "../engine/src/card-text.mjs";
 import { dropFalseThirds } from "../engine/src/word-lower-thirds.mjs";
 import { capCardWords, breakCardRuns, holdPlainCards, spreadHolds, unphrasedToPictures } from "./card-laws.mjs";
-import { splitLongShots, beatSplit, holdPictureOverCards, heldFootage, isVideoUrl, SPLIT_OVER } from "../engine/src/split-shots.mjs";
+import { splitLongShots, beatSplit, holdPictureOverCards, heldFootage, isVideoUrl, quotedComment, SPLIT_OVER } from "../engine/src/split-shots.mjs";
 import { savePlanDownloads, usePlanDownloads } from "./plan-clips.mjs";
 import { STROBE_STEP, archiveFilmFix, bestWindow, biggestStep, clipDuration, emptyShare, insideClip, pastTitles, probeClipWindow, safeClipWindow } from "./clip-probe.mjs";
 import { clipBars } from "./clip-bars.mjs";
@@ -968,6 +968,9 @@ export async function guardTimeline(t, o) {
   const emptyNow = emptyShots(t.video, bad).length;
   const slots = Math.max(0, usable.size * 2 + new Set(t.video.filter((/** @type {any} */ v) => v.type === "clip" && v.url && !bad.has(String(v.url))).map((/** @type {any} */ v) => String(v.url))).size * 2 - shownNow - emptyNow);
   { const sp = splitLongShots(t.video, { fps: t.fps, captions: t.captions, budget: slots }); if (sp.split.length) { t.video.splice(0, t.video.length, ...sp.video); log(`Shot split: ${sp.split.length} long shot(s) cut into ${sp.split.reduce((n, x) => n + x.parts, 0)} parts (${sp.split.slice(0, 3).map((x) => `${x.id}x${x.parts}`).join(", ")}).`); } }
+  // What the film is about decides which drawings are true: an earth dam's cutaway never explains a concrete one.
+  const film = { structure: String(/** @type {any} */ (t).visualPlan?.structure ?? "") || damMaterial((t.captions ?? []).map((/** @type {any} */ c) => String(c.text ?? "")).join(" ")), never: /** @type {any} */ (t).visualPlan?.never ?? [] };
+  { const off = dropUntrueDrawings(t.video, film); if (off.length) log(`Drawings: ${off.length} taken off, not true for this structure (${film.structure}): ${off.slice(0, 5).join(", ")}.`); }
   const presetOf = t.video.map((/** @type {any} */ v) => v.graphic?.preset).find((/** @type {any} */ p) => p && p in PACK_MECH);
   const mech = presetOf ? { preset: String(presetOf), words: /** @type {any} */ (PACK_MECH)[presetOf].words } : null;
   const bankFile = o.bank ?? [];
@@ -981,7 +984,7 @@ export async function guardTimeline(t, o) {
   // never knew the subject: a tower film got no tower drawing).
   { const topicText = drawingSubject(o.lock, (t.captions ?? []).map((/** @type {any} */ c) => String(c.text ?? "")).join(" "));
     for (const v of t.video) if (typeof v.filmTopic !== "string" || !v.filmTopic) /** @type {any} */ (v).filmTopic = topicText; }
-  const drawn = designFill(t.video, { captions: t.captions });
+  const drawn = designFill(t.video, { captions: t.captions, film });
   // The repeat cap holds the stand-ins (a fill's drawing at most twice, 60 s apart); the plan's designed mechanism cards are the explanation and
   // stay, unless the same drawing ran under 20 s before. A dropped shot becomes an empty slot and gets another picture or a card of its words.
   { const cap = capMechanisms(t.video); /** @type {any} */ (sum).mechanismCards = cap.kept; if (cap.demoted.length) { repairEmptyShots(t.video, repairOpts); log(`Mechanisms: ${cap.demoted.length} repeat(s) of a drawing given another picture (${[...new Set(cap.demoted.map((d) => d.preset))].join(", ")}); ${cap.kept.designed} designed + ${cap.kept.fill} fill card(s) kept, uses now ${JSON.stringify(cap.uses)}.`); /** @type {any} */ (sum).mechanismRepeatsReplaced = cap.demoted.length; } }
@@ -1037,7 +1040,7 @@ export async function guardTimeline(t, o) {
   applySettledEffects(t, log);
   const repicked = String(process.env.ZUPONA_KEEP_SHOTS ?? "").split(",").filter(Boolean);
   { const jw = joinWeakShots(t.video, { fps: t.fps, keep: repicked }); if (jw.joined.length) { t.video.splice(0, t.video.length, ...jw.video); log(`Weak or repeated pictures given to the shot before: ${jw.joined.length}.`); } }
-  { const ex = explainWeakShots(t.video, { captions: t.captions, points: /** @type {any} */ (t).mapPoints, keep: repicked }); if (ex.drawn.length) { t.video.splice(0, t.video.length, ...ex.video); log(`Weak or repeated pictures drawn as explanations: ${ex.drawn.length} (${[...new Set(ex.drawn.map((d) => d.template))].join(", ")}).`); } }
+  { const ex = explainWeakShots(t.video, { captions: t.captions, points: /** @type {any} */ (t).mapPoints, keep: repicked, film }); if (ex.drawn.length) { t.video.splice(0, t.video.length, ...ex.video); log(`Weak or repeated pictures drawn as explanations: ${ex.drawn.length} (${[...new Set(ex.drawn.map((d) => d.template))].join(", ")}).`); } }
   { const off = dropFalseThirds(t.video); if (off.length) log(`Labels: ${off.length} name(s) taken off a picture that does not show them (${off.slice(0, 4).join("; ")}).`); }
   if (closeSoftly(t.video, t.fps)) log("The film's last picture fades out instead of stopping dead.");
   const cards = plainCardShare(t.video);
@@ -1048,7 +1051,7 @@ export async function guardTimeline(t, o) {
 }
 
 /** The picture shot nearest to shot `i` whose picture was not already tried. @param {any[]} video @param {number} i @param {Set<string>} tried */
-const neighbourPicture = (video, i, tried) => [-1, 1, -2, 2, -3, 3].map((d) => video[i + d]).find((d) => d?.type === "clip" && d.url && !tried.has(String(d.url)));
+const neighbourPicture = (video, i, tried) => [-1, 1, -2, 2, -3, 3].map((d) => video[i + d]).find((d) => d?.type === "clip" && d.url && !quotedComment(d) && !tried.has(String(d.url)));
 
 /** Give a shot its neighbour's picture, moving (engine/src/split-shots.mjs heldFootage). @param {any} v @param {any} donor @param {string} why */
 function holdPicture(v, donor, why) {

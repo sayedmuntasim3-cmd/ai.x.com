@@ -90,3 +90,13 @@ test("no picture is given more showings than the repeat rule allows, nor back wi
   const picked = [0, 1, 2].map((i) => still(`p${i}`, i * 5, 5, "dam"));
   assert.equal(spreadHolds(picked, { pool: [{ url: "https://x.org/b.jpg", photo: true }] }).spread.length, 0);
 });
+
+test("a viewer's comment on screen is never held under the lines after it", async () => {
+  const { holdPictureOverCards } = await import("../engine/src/split-shots.mjs");
+  const quote = still("q", 4, 5, "x", { url: "run/own/comment-SC0110-1.png", licence: "Quoted for commentary: a viewer's YouTube comment" });
+  const make = () => [still("a", 0, 4, "dam"), { ...quote }, { ...kin("k", 9, "The towns were dark"), shotType: "kinetic-type" }];
+  const one = make(); holdPlainCards(one);
+  assert.equal(one[2].url, one[0].url);
+  const two = make(); holdPictureOverCards(two);
+  assert.equal(two[2].type, "card");
+});

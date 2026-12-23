@@ -12,7 +12,7 @@
  *   - measureTaste     the finished master, shot by shot: filled share, hash, logo, text on black
  */
 import { wearRecord } from "../engine/src/credit-chips.mjs";
-import { heldFootage } from "../engine/src/split-shots.mjs";
+import { heldFootage, quotedComment } from "../engine/src/split-shots.mjs";
 import { spawn } from "node:child_process";
 import { LETTERBOX_LOOKS } from "./look.mjs";
 import { logoSource } from "../engine/src/logo-source.mjs";
@@ -601,7 +601,7 @@ export async function prepareStill(o) {
  * @param {any[]} video the timeline's shots, changed in place @param {{ kinetic?: boolean, keep?: (v: any) => boolean }} [o] kinetic: a kinetic-type card is filler too (a voice film's cards are); keep: a card the renderer will draw as a designed graphic stays a card @returns {string[]} ids of the cards that were replaced
  */
 export function holdOverCards(video, o = {}) {
-  const pictured = (/** @type {any} */ v) => String(v?.type) === "clip" && v.url;
+  const pictured = (/** @type {any} */ v) => String(v?.type) === "clip" && v.url && !quotedComment(v);
   /** @type {string[]} */
   const out = [];
   video.forEach((v, i) => {

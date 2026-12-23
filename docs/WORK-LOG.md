@@ -2,6 +2,9 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+## 24 Dec 2026, three false pictures of the St. Francis film
+Found by the frames session: earth-dam cutaways in a concrete-dam film (now taken off from the visual plan's `structure`, or from what the narration says the dam is made of), a viewer's joke held 30 s over the
+families asleep below the dam (a comment card is no longer a donor for held beats), a report page reading "closely, J" and "bomb" (now the sentence that cites the report). Unit tests only; not seen in a render.
 ## 24 Dec 2026, a name only on its own picture
 The St. Francis film wrote "Hoover Dam" over the St. Francis Dam, "Pacific Ocean" over a street, and "St" and "J" alone (found by the frames session). A name label now needs the picture's own title to say it,
 checked again after the renderer's picture swaps; "St." and initials belong to the name (`engine/src/word-lower-thirds.mjs`). Unit tests only; not seen in a new render (the running Deepwater film started before it).
