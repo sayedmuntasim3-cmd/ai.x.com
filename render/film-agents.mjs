@@ -124,6 +124,8 @@ export function tiltOf(gray, w, h) {
     if (t > 0 && t < h * 0.45) { edges[2].pos.push(x); edges[2].run.push(t); }
     if (b > 0 && b < h * 0.45) { edges[3].pos.push(x); edges[3].run.push(b); }
   }
+  /** @type {{ slope: number, side: string }[]} */
+  const slanted = [];
   for (const e of edges) {
     const span = e.side === "left" || e.side === "right" ? h * 0.6 : w * 0.6;
     if (e.pos.length < span * 0.7) continue;
@@ -133,11 +135,23 @@ export function tiltOf(gray, w, h) {
       const pos = e.pos.slice(a, b), run = e.run.slice(a, b);
       if (pos.length < 8 || Math.max(...run) - Math.min(...run) < 3) continue;
       const f = fit(pos, run);
-      if (Math.abs(f.slope) >= AGENT_LIMITS.tiltSlope && Math.abs(f.slope) <= 1.5 && f.r2 >= AGENT_LIMITS.tiltFit) return { tilted: true, slope: r2(f.slope), side: e.side };
+      if (Math.abs(f.slope) >= AGENT_LIMITS.tiltSlope && Math.abs(f.slope) <= 1.5 && f.r2 >= AGENT_LIMITS.tiltFit) {
+        if (Math.abs(f.slope) <= TILT_STEEP) return { tilted: true, slope: r2(f.slope), side: e.side };
+        slanted.push({ slope: f.slope, side: e.side }); break;
+      }
     }
+  }
+  // A steep slant needs a second side turned about as much: a dropped print leans a few degrees, while one steep outline on
+  // a dark ground is the subject itself (a flower on black read as a print tilted 43 degrees, film 51181647116, SC0041-1).
+  for (const a of slanted) {
+    if (slanted.some((b) => b.side !== a.side && Math.max(Math.abs(a.slope), Math.abs(b.slope)) <= TILT_MATCH * Math.min(Math.abs(a.slope), Math.abs(b.slope)))) return { tilted: true, slope: r2(a.slope), side: a.side };
   }
   return { tilted: false, slope: 0, side: "" };
 }
+
+/** Above this slope (about 37 degrees) one side alone is not a tilted picture; two sides must slant within TILT_MATCH. */
+const TILT_STEEP = 0.75;
+const TILT_MATCH = 1.6;
 
 /** @param {Uint8Array} rgb @returns {{ mean: number, p5: number, p50: number, p95: number, burnt: number, levels: number, sd: number }} */
 export function lumaStats(rgb) {

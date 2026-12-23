@@ -37,7 +37,7 @@ function rounds(o) {
   writeFileSync(join(dir, "parts/part-1.mp4"), "p");
   writeFileSync(join(dir, "bin/node"), FAKE);
   chmodSync(join(dir, "bin/node"), 0o755);
-  const env = { ...process.env, PATH: `${join(dir, "bin")}:${process.env.PATH}`, REAL_NODE: process.execPath, REJOIN: o.rejoin, ARGS: "--run run", PARTS: "1", JOIN_SECONDS: String(o.joinSeconds ?? 1), JOB_STARTED: String(Math.floor(Date.now() / 1000) - (o.age ?? 0)) };
+  const env = { ...process.env, PATH: `${join(dir, "bin")}:${process.env.PATH}`, REAL_NODE: process.execPath, REJOIN: o.rejoin, ARGS: "--run run", PARTS: "1", JOIN_SECONDS: String(o.joinSeconds ?? 1), ROUND_SECONDS: "0", JOB_STARTED: String(Math.floor(Date.now() / 1000) - (o.age ?? 0)) };
   const step = (/** @type {string} */ name) => spawnSync("bash", ["-e", "-c", stepScript(name).replaceAll("${{ inputs.autofix }}", "1")], { cwd: dir, env, encoding: "utf8" });
   const fix = step("Fix the failing shots, then check the film again");
   const keep = step("Keep the finished film, whatever the repair rounds did");

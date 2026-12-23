@@ -1,0 +1,37 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { applyVisualPlan, spokenAt } from "./visual-plan.mjs";
+
+const read = (f) => readFileSync(new URL(`../docs/voices/v5/22-old-river-control-v5${f}`, import.meta.url), "utf8");
+const plan = JSON.parse(read(".visuals.json"));
+const say = (text, from = 0) => text.split(/\s+/).map((t, i) => ({ text: t, start: from + i * 0.4 }));
+
+test("every planned line is in the script, names a listed source, and every number it draws is said or checked", () => {
+  const script = read(".txt"), facts = read(".facts.md");
+  const words = say(script);
+  const ids = new Set([...facts.matchAll(/^- (S\d+) /gm)].map((m) => m[1]));
+  // the table's checked rows: a removed row is not a fact
+  const known = (script + facts.split("\n").filter((l) => /^\|.*\| *(ok|confirmed|fixed|corrected)/i.test(l)).join(" ")).replace(/(\d),(?=\d{3})/g, "$1");
+  for (const m of plan.moments) {
+    assert.ok(spokenAt(words, m.quote) !== null, m.quote);
+    assert.ok(ids.has(m.source), `${m.quote}: ${m.source}`);
+    const d = m.graphic.data;
+    const drawn = [d.title, d.label, d.context, ...(d.items ?? []).map((i) => i.label), ...(d.steps ?? []), ...(d.parts ?? []).map((p) => p.label?.text), ...(d.items ?? []).flatMap((i) => [i.text, i.year, i.label])].filter(Boolean).join(" ").replace(/(\d),(?=\d{3})/g, "$1");
+    // the frame holds four words of a title, a step or a label: more is cut off mid-sentence
+    for (const s of [d.title, d.label, d.context, ...(d.items ?? []).map((i) => i.label), ...(d.steps ?? []), ...(d.parts ?? []).map((p) => p.label?.text)].filter(Boolean)) assert.ok(s.split(/\s+/).length <= 4, s);
+    for (const n of drawn.match(/\d+/g) ?? []) assert.ok(new RegExp(`\\b${n}\\b`).test(known), `${m.quote}: ${n}`) ;
+  }
+});
+
+test("the drawing starts on its word, the picture keeps the rest, and no frame is lost", () => {
+  const video = [0, 1, 2, 3].map((i) => ({ id: `s${i}`, type: "clip", url: `u${i}`, start: i * 5, end: i * 5 + 5, frames: 150 }));
+  const words = say("one two three", 0).concat(say("the sand rolls along the bottom", 7));
+  const moment = { quote: "the sand rolls along the bottom", graphic: { template: "mechanism", data: { title: "Sand" } } };
+  const r = applyVisualPlan(video, { moments: [moment] }, { captions: [{ words }] });
+  assert.equal(r.placed[0].at, 7);
+  assert.deepEqual(r.video.map((v) => [v.type, v.start, v.end]), [["clip", 0, 5], ["clip", 5, 7], ["card", 7, 13], ["clip", 13, 15], ["clip", 15, 20]]);
+  assert.equal(r.video.reduce((n, v) => n + v.frames, 0), 600);
+  assert.equal(r.video[3].sourceIn, 3);
+  assert.equal(applyVisualPlan(video, { moments: [{ ...moment, quote: "words that were never said here" }] }, { captions: [{ words }] }).left[0].why, "not said");
+});

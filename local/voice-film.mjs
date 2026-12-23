@@ -4,7 +4,7 @@
  *        [--transcript <json|srt|vtt>] [--stt faster-whisper|pocketsphinx] [--model small.en]
  *        [--surah 93] [--ayat 1-11] [--passage "93, 94:1-8"] [--opening auto|none|basmala|istiadha|both] [--closing auto|none|sadaqa]
  *        [--adab strict|nature|people-distant]
- *        [--script <the words as written, .txt>] [--topic "what the film is about"] [--media] [--tighten on|off] [--teaser on|off]
+ *        [--script <the words as written, .txt>] [--facts <its fact table, .md>] [--topic "what the film is about"] [--media] [--tighten on|off] [--teaser on|off]
  *        [--retakes on|off]
  *        [--marks marks.json]   (Quran: the reviewer's ayah times {start, ends[], by}; they become confirmed ends)
  *        [--eyes]               (with --media: after the plan, every picture shot is searched again from its own sentence,
@@ -46,6 +46,7 @@ import { identifyMotif, motifPlacements } from "../engine/src/progress-motif.mjs
 import { execFile } from "node:child_process";
 import { open, mkdir, readFile, readdir, writeFile, stat } from "node:fs/promises";
 import { createHash } from "node:crypto";
+import { existsSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 import { promisify } from "node:util";
 import { createRecordingAnalyzer } from "../engine/src/loudness.mjs";
@@ -64,7 +65,7 @@ import { applyCrewGraphics, crewLine } from "../engine/src/research-crew.mjs";
 import { claimLedger, claimLedgerMarkdown } from "../engine/src/claim-ledger.mjs";
 import { withFacts } from "../engine/src/fact-pack.mjs";
 import { factLines } from "../engine/src/fact-report.mjs";
-import { filmFacts } from "./fact-pack.mjs";
+import { filmFacts, tableSources } from "./fact-pack.mjs";
 import { withPackMechanism, scriptsWithPack, PACK_MECH } from "../render/graphics/pack-mechanism.mjs";
 import { filmSubject, planVoiceVisuals, quranVisualAdabGuard, respellNames, voiceScore, withMusic } from "../engine/src/voice-visuals.mjs";
 import { checkShotScript, scriptToShotScript, scriptsForTopic } from "../engine/src/shot-script.mjs";
@@ -789,7 +790,7 @@ export async function understand(o) {
  * whole sections; without one, or for scenes past its quota, it comes from each scene's own words.
  * A re-run reads the stages a previous run finished from their own files (resumeState), so a film stopped on the
  * free brain's quota continues where it stopped instead of planning (and transcribing) everything again.
- * @param {{ out: string, understanding: any, media?: boolean, topic?: string, quranIndex?: any, adab?: "strict" | "nature" | "people-distant", brain?: import("../engine/src/film-run.mjs").Model | null, ledger?: import("../engine/src/craft-memory.mjs").Ledger | null, ledgerFile?: string, filmId?: string, resume?: Awaited<ReturnType<typeof resumeState>> | null }} o
+ * @param {{ out: string, factsTable?: string, understanding: any, media?: boolean, topic?: string, quranIndex?: any, adab?: "strict" | "nature" | "people-distant", brain?: import("../engine/src/film-run.mjs").Model | null, ledger?: import("../engine/src/craft-memory.mjs").Ledger | null, ledgerFile?: string, filmId?: string, resume?: Awaited<ReturnType<typeof resumeState>> | null }} o
  */
 export async function pictures(o) {
   const u = o.understanding;
@@ -885,9 +886,12 @@ export async function pictures(o) {
   // voice says is held against them before anything renders. The words are never changed; the list is for the owner.
   /** @type {Awaited<ReturnType<typeof filmFacts>>} */
   let facts = { pack: null, check: null, evidence: [], error: "" };
+  // The script's own fact table (--facts): its pages are opened with the desk's, and credited in the description.
+  const sources = o.factsTable ? tableSources(await readFile(o.factsTable, "utf8")) : [];
+  if (o.factsTable) console.log(`- fact table ${basename(o.factsTable)}: ${sources.length} source(s).`);
   if (o.media && process.env.ZUPONA_FACTS !== "off") {
     const about = String(o.topic ?? "").trim() || String(bankSubject?.title ?? "") || subjectFromTranscript(u.scenes.map((/** @type {any} */ s) => s.narration).join(" "));
-    if (about) facts = await filmFacts({ topic: about, scenes: u.scenes, out: o.out, log: (line) => console.log("- " + line) });
+    if (about) facts = await filmFacts({ topic: about, scenes: u.scenes, out: o.out, urls: sources.map((s) => s.url), log: (line) => console.log("- " + line) });
     if (facts.check) {
       const c = facts.check.counts;
       messages.push(msg(c.wrong + c.doubtful + c.disputed ? "facts.flagged" : "facts.clear", { checked: facts.check.checked, confirmed: c.confirmed, flagged: c.wrong + c.doubtful + c.disputed, open: c.unsure + c.unsourced, sources: facts.pack.sources.length, lines: factLines(facts.check) }));
@@ -1072,7 +1076,7 @@ export async function pictures(o) {
     // description from here; a score made later at render joins it when the kit is rebuilt (render/kit-redo.mjs).
     // W13: the ceiling of tagged AI illustrations the photo-poor strategy may add (30 % of the shots) goes into the upload kit's disclosure.
     const aiMax = await readFile(join(o.out, "topic-bank-ai.json"), "utf8").then((t) => (JSON.parse(t).length ? Math.floor((plan.shots?.length ?? 0) * 0.3) : 0)).catch(() => 0);
-    crew = await runVoiceCrew({ aiIllustrationsMax: aiMax, scenes: u.scenes, structure: u.structure, shots: plan.shots, topic: filmTitle, brain, storyPlace, pictureMatch, pictures: r.pictures ? { plan: r.plan, graphics: r.pictures.graphics } : null, music: musicCreditsFromRun(join(o.out, "music")), market: await readFile(new URL("../engine/data/niche-market.json", import.meta.url), "utf8").then(JSON.parse, () => undefined), audience });
+    crew = await runVoiceCrew({ aiIllustrationsMax: aiMax, scenes: u.scenes, structure: u.structure, shots: plan.shots, topic: filmTitle, sources, brain, storyPlace, pictureMatch, pictures: r.pictures ? { plan: r.plan, graphics: r.pictures.graphics } : null, music: musicCreditsFromRun(join(o.out, "music")), market: await readFile(new URL("../engine/data/niche-market.json", import.meta.url), "utf8").then(JSON.parse, () => undefined), audience });
   } catch (e) {
     if (/** @type {any} */ (e)?.daily) throw e;
     planMessages.push(msg("voice.crewFailed", { reason: String(/** @type {any} */ (e)?.message ?? e).slice(0, 120) }));
@@ -1345,6 +1349,12 @@ async function main() {
   // A step may hand back a plain line (a string) beside its {en, bn} messages: print it as it is, never "undefined".
   const lineOf = (/** @type {any} */ m, /** @type {"en" | "bn"} */ l) => (typeof m === "string" ? m : String(m?.[l] ?? m?.en ?? ""));
   const slice = parseSlice(args.slice);
+  // A script's fact table is its evidence: --facts, or <script>.facts.md beside the script.
+  const beside = typeof args.script === "string" ? args.script.replace(/\.txt$/, ".facts.md") : "";
+  const factsTable = typeof args.facts === "string" ? args.facts : beside !== args.script && existsSync(beside) ? beside : undefined;
+  // Its planned drawings, the same way (render/visual-plan.mjs): copied into the run folder for the renderer.
+  const visuals = typeof args.script === "string" ? args.script.replace(/(-read)?\.txt$/, ".visuals.json") : "";
+  if (visuals !== args.script && existsSync(visuals)) { await mkdir(out, { recursive: true }); await writeFile(join(out, "visual-plan.json"), await readFile(visuals, "utf8")); }
   if (slice && args.script) { console.error("--slice cannot be used with --script (the script is the whole film's words)."); process.exit(2); }
   if (slice && transcriptOnly) { console.error("--slice needs --audio (there is no recording to cut)."); process.exit(2); }
   if (slice && !(await hasFfmpeg())) { console.error(msg("voice.noFfmpeg")[lang]); process.exit(1); }
@@ -1513,7 +1523,7 @@ async function main() {
     // A used-up day stops here: what is finished is saved, and the next run continues from it (voice.brainDaySpent).
     let step4;
     try {
-      step4 = await pictures({ out, understanding, brain: vb.model, ledger: read?.ledger ?? null, ledgerFile: args["ledger-record"] === "off" ? undefined : ledgerPath, filmId: typeof args["film-id"] === "string" ? args["film-id"] : undefined, media: args.media === true, topic: typeof args.topic === "string" ? args.topic : undefined, adab, resume });
+      step4 = await pictures({ out, factsTable, understanding, brain: vb.model, ledger: read?.ledger ?? null, ledgerFile: args["ledger-record"] === "off" ? undefined : ledgerPath, filmId: typeof args["film-id"] === "string" ? args["film-id"] : undefined, media: args.media === true, topic: typeof args.topic === "string" ? args.topic : undefined, adab, resume });
     } catch (e) {
       if (!(/** @type {any} */ (e)?.daily)) throw e;
       const spent = msg("voice.brainDaySpent", { resets: /** @type {any} */ (e).wait ?? "" });

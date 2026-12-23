@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { MIN_FILLED, SAME_PICTURE_BITS, contentBox, fileOf, ownOverlayCorners, ensurePlate, cornerLogo, dHash, framePlan, hamming, logoSource, repeatedPictures, subjectCentre, tasteOfFrames, textOnBlack, voidShare } from "./picture-taste.mjs";
+import { MIN_FILLED, SAME_PICTURE_BITS, contentBox, fileOf, ownOverlayCorners, ensurePlate, cornerLogo, dHash, framePlan, hamming, logoSource, repeatedPictures, subjectCentre, insideBars, measureTaste, tasteOfFrames, textOnBlack, voidShare } from "./picture-taste.mjs";
 
 const W = 128, H = 72;
 /** A busy picture (a deterministic texture) the size of the frame. */
@@ -365,4 +365,31 @@ test("a held picture (contiguous: a card or beat that keeps the picture beside i
   ];
   const r = tasteOfFrames(video, frames.length, (i) => ({ gray: frames[i], w: W, h: H }), 4);
   assert.deepEqual(r.repeats.map((x) => [x.a, x.b]), []);
+});
+
+test("a corner edge that three frames share by chance is not a logo; a mark in every frame still is", () => {
+  const three = clip("top-left");
+  // More frames of the same clip: the mark stays in all of them, or is missing from one (it was never a mark).
+  assert.equal(cornerLogo(three, { also: clip("top-left") }).found, true);
+  const flat = { gray: new Uint8Array(W * H).fill(120), w: W, h: H };
+  assert.equal(cornerLogo(three, { also: [...clip("top-left"), flat] }).found, false);
+});
+
+test("the film's own 2.39:1 bars are not a border: a full picture passes, a small one inside the bars is still found", async (t) => {
+  if (spawnSync("ffmpeg", ["-version"]).status !== 0) return t.skip("no ffmpeg here");
+  const dir = mkdtempSync(join(tmpdir(), "bars-")), file = join(dir, "film.mp4");
+  const bar = Math.round((360 - 640 / 2.39) / 2);
+  const bars = `drawbox=x=0:y=0:w=iw:h=${bar}:color=black:t=fill,drawbox=x=0:y=ih-${bar}:w=iw:h=${bar}:color=black:t=fill`;
+  // 0-2 s: a picture that fills the frame. 2-4 s: the same picture small in the middle of black.
+  const made = spawnSync("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", "testsrc2=s=640x360:r=24:d=2", "-f", "lavfi", "-i", "testsrc2=s=320x180:r=24:d=2",
+    "-filter_complex", `[0:v]${bars}[a];[1:v]pad=640:360:160:90:black,${bars}[b];[a][b]concat=n=2:v=1`, "-pix_fmt", "yuv420p", file]);
+  assert.equal(made.status, 0, String(made.stderr));
+  const video = [{ id: "FULL", type: "clip", start: 0, end: 2, url: "a", still: true }, { id: "SMALL", type: "clip", start: 2, end: 4, url: "b", still: true }];
+  const film = (/** @type {string} */ look) => ({ width: 640, height: 360, look, video });
+  assert.deepEqual((await measureTaste(file, film("cinematic"))).unfilled.map((u) => u.id), ["SMALL"]);
+  assert.deepEqual((await measureTaste(file, film("ember"))).unfilled.map((u) => u.id), ["SMALL"]);
+  // A film whose look has no bars is measured whole, as before: the same black band there IS a border.
+  assert.deepEqual((await measureTaste(file, film("documentary"))).unfilled.map((u) => u.id), ["FULL", "SMALL"]);
+  assert.equal(insideBars(film("documentary")), "");
+  rmSync(dir, { recursive: true, force: true });
 });

@@ -19,7 +19,7 @@ import { parseSceneLines, toSeconds } from "./scene-lines.mjs";
 import { hasNumber, sentencesOfWords, storyMap } from "./story-map.mjs";
 import { MOTION_PROFILES, decideMove, energyOf, governTransitions, motionLevel, motionReport, sceneIntent, writtenMove } from "./motion.mjs";
 import { planWordMatches } from "./word-lower-thirds.mjs";
-import { creditText, placeCredits } from "./credit-chips.mjs";
+import { creditRecord, creditText, licenceText, placeCredits, settleCredits } from "./credit-chips.mjs";
 
 /**
  * @typedef {import("./film-media.mjs").ChapterMedia} ChapterMedia
@@ -680,6 +680,8 @@ export function buildTimeline(o) {
   const shakeTimes = [];
 
   const parsed = o.chapters.map((chapter) => parseSceneLines(chapter.markdown));
+  /** @type {any[]} */
+  const pickedPictures = [];
   const fit = o.voice && o.fitVoice !== false && Object.keys(o.voice).length ? fitToVoice(parsed, o.voice) : null;
   const clock = fit ? fit.map : (/** @type {number} */ t) => t;
   const profile = o.motionProfile ?? MOTION_PROFILES.documentary;
@@ -797,6 +799,7 @@ export function buildTimeline(o) {
           const sourceIn = windowIn !== null ? windowIn : clipSeconds > shotSeconds ? Math.round(Math.min(3, (clipSeconds - shotSeconds) / 2) * 100) / 100 : 0;
           if (windowIn === null && clipSeconds > shotSeconds && row.pick.kind !== "image") notes.push(`${base.id}: the clip's best window was not read, so it starts by the old rule (${sourceIn} s in).`);
           // A still photograph (an archive picture) always moves: the renderer gives it a slow push, pull or pan.
+          pickedPictures.push(row.pick);
           const still = row.pick.kind === "image" || (!row.pick.kind && isImageUrl(row.pick.mediaUrl));
           // A still's move is decided from the scene (motion.mjs); footage keeps its own movement.
           const move = still ? decideMove({ intent: sceneIntent(s, { shotText: shot.text, chapterOpen: lead && opening, chapterClose: closing }), seconds: frames / fps, written: writtenMove(s.fields.MOTION ?? ""), profile, level, previous: moves, index: moves.length, energy: energyOf({ text: s.narration, delivery: s.fields.DELIVERY, seconds: frames / fps }), box: /** @type {any} */ (row.pick).subjectBox ?? null }) : null;
@@ -805,7 +808,7 @@ export function buildTimeline(o) {
           const relevance = Number(row.why?.relevance ?? row.pick?.relevance);
           // D3: an illustration is marked on the segment, so the film's own records say which shots were drawn
           // (its "Illustration" label is already written into the picture by the picker).
-          video.push({ ...base, ...(Number.isFinite(relevance) ? { relevance } : {}), ...(creditText(row.pick) ? { credit: creditText(row.pick) } : {}), sourceTitle: String(row.pick.title ?? "").slice(0, 160), sourceIn: still ? 0 : sourceIn, ...(speed < 1 && !still ? { speed } : {}), ...(still ? { still: true } : {}), ...(row.pick.illustration ? { illustration: true } : {}), ...(row.held ? { held: true } : {}), ...(move ? { move } : {}), type: "clip", url: row.pick.mediaUrl, sourcePageUrl: row.pick.sourcePageUrl, licence: row.pick.licence?.name ?? row.pick.licence?.licenseId ?? null, motion: push || still ? "push" : "none", text: "", title: lead && !isChip(cardText("", ost)) ? cardText("", ost) : "", chip: [base.chip, tag].filter(Boolean).join(" · ") });
+          video.push({ ...base, ...(Number.isFinite(relevance) ? { relevance } : {}), ...(creditText(row.pick) ? { credit: creditText(row.pick) } : {}), sourceTitle: String(row.pick.title ?? "").slice(0, 160), sourceIn: still ? 0 : sourceIn, ...(speed < 1 && !still ? { speed } : {}), ...(still ? { still: true } : {}), ...(row.pick.illustration ? { illustration: true } : {}), ...(row.held ? { held: true } : {}), ...(move ? { move } : {}), type: "clip", url: row.pick.mediaUrl, sourcePageUrl: row.pick.sourcePageUrl, licence: licenceText(row.pick.licence), motion: push || still ? "push" : "none", text: "", title: lead && !isChip(cardText("", ost)) ? cardText("", ost) : "", chip: [base.chip, tag].filter(Boolean).join(" · ") });
         } else {
           notes.push(`${base.id}: no clip picked, a text card stands in.`);
           video.push({ ...base, type: "card", url: null, sourcePageUrl: null, licence: null, motion: "none", text: ((t) => (isChip(t) && tag ? tag : t))(cardText(shot.text, ost)) || tag });
@@ -929,6 +932,9 @@ export function buildTimeline(o) {
   // each picture shot carries the next few pictures the picture step ranked for the same shot, so the renderer
   // falls back to real material before it ever draws a card.
   attachSpares(video, o.chapters, fps, (p) => Boolean(logoSource(p)));
+  // The rights record of every picture on screen, kept beside the film, so a later swap cannot part a picture from its author.
+  const onScreen = new Set(video.map((v) => String(v.url ?? "")));
+  const pictureCredits = [...new Map([...o.chapters.flatMap((c) => poolFromCandidates(c?.candidates).pool), ...pickedPictures].map(creditRecord).filter((r) => r && onScreen.has(r.url)).map((r) => [/** @type {any} */ (r).url, r])).values()];
   const frames = video.reduce((n, v) => n + v.frames, 0);
   // The genre and level govern the loud moves: rationed flashes, no shakes where the genre never shakes.
   const governed = governTransitions(video, profile, level);
@@ -954,7 +960,8 @@ export function buildTimeline(o) {
   const wordPlan = planWordMatches(video, words, { mapPoint: o.mapPoint ?? o.topic?.mapPoint ?? null, mapPoints: o.mapPoints ?? [], fps });
   video.splice(0, video.length, ...wordPlan.video);
   // Proof on screen (winning edge 1): a borrowed picture names its source, small, the first time it appears.
-  const credits = placeCredits(video);
+  const named = settleCredits(video, { records: pictureCredits });
+  const credits = placeCredits(named.video);
   video.splice(0, video.length, ...credits.video);
   if (credits.credited) notes.push(`credits: ${credits.credited} borrowed picture(s) name their source on screen${credits.top ? ` (${credits.top} top left, under a title)` : ""}${credits.waiting ? `, ${credits.waiting} never had a free corner` : ""}.`);
   if (wordPlan.moved) notes.push(`words: ${wordPlan.moved} cut(s) moved onto the word they start on.`);
@@ -970,6 +977,7 @@ export function buildTimeline(o) {
   if (clear.dropped.length) notes.push(`sound: ${clear.dropped.length} hit(s) left out, no gap to move to off the words (${clear.dropped.map((d) => `${d.token} at ${d.start}s`).join(", ")}).`);
   if (fit && (fit.report.stretched || fit.report.shortened)) notes.push(`timing: scenes fitted to the voice (${fit.report.stretched} longer, ${fit.report.shortened} shorter; ${fit.report.plannedSeconds} s planned, ${fit.report.fittedSeconds} s fitted). No take is sped up or cut.`);
   return {
+    ...(pictureCredits.length ? { pictureCredits } : {}),
     width, height, fps, durationSeconds: frames / fps, frames, video, narration, captions, music, sfx: clear.sounds, look: o.look ?? "documentary", notes, ...(breaths.length ? { breaths } : {}),
     ...(clear.moved.length || clear.dropped.length ? { sound: { moved: clear.moved, dropped: clear.dropped.map((d) => ({ token: d.token, at: d.start })) } } : {}),
     ...(fit ? { timing: fit.report } : {}),
@@ -1399,7 +1407,7 @@ export function attachSpares(video, chapters, fps, refuse = () => false) {
       .filter((p) => p.mediaUrl !== v.url && (still(p) || !(Number(p.durationSeconds) > 0) || Number(p.durationSeconds) + 0.5 >= seconds))
       .sort((a, b) => (used.get(a.mediaUrl) ?? 0) - (used.get(b.mediaUrl) ?? 0))
       .slice(0, SPARES_PER_SHOT)
-      .map((p) => ({ url: p.mediaUrl, title: String(/** @type {any} */ (p).title ?? "").slice(0, 160), ...(creditText(p) ? { credit: creditText(p) } : {}), ...(still(p) ? {} : { sourceIn: spareIn(p, seconds) }), still: still(p), sourcePageUrl: p.sourcePageUrl ?? null, licence: p.licence?.name ?? p.licence?.licenseId ?? (typeof p.licence === "string" ? p.licence : null) }));
+      .map((p) => ({ url: p.mediaUrl, title: String(/** @type {any} */ (p).title ?? "").slice(0, 160), ...(creditText(p) ? { credit: creditText(p) } : {}), ...(still(p) ? {} : { sourceIn: spareIn(p, seconds) }), still: still(p), sourcePageUrl: p.sourcePageUrl ?? null, ...(creditRecord(p)?.creator ? { creator: creditRecord(p)?.creator } : {}), licence: licenceText(p.licence) }));
     if (spares.length) v.spares = spares;
   }
 }

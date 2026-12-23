@@ -61,6 +61,17 @@ test("the exposure match pulls every picture toward one anchor, gently and never
   assert.ok(exposureFixForLuma(40)?.brightness > 0);
 });
 
+test("the mid-tone match is a gamma move between black and white, stronger far from mid-grey, gentle on night and paper", () => {
+  const dark = exposureFixForLuma(70), bright = exposureFixForLuma(175), night = exposureFixForLuma(30), paper = exposureFixForLuma(215);
+  assert.ok(dark.brightness > EXPOSURE.maxBrightness && dark.gamma < 1, JSON.stringify(dark));
+  assert.ok(bright.brightness < EXPOSURE.minBrightness && bright.gamma > 1, JSON.stringify(bright));
+  for (const f of [dark, bright]) assert.ok(Math.abs(f.brightness) <= 0.121);
+  for (const f of [night, paper]) assert.ok(Math.abs(f.brightness) <= EXPOSURE.maxBrightness + 0.001, JSON.stringify(f));
+  assert.ok(Math.abs(70 + dark.brightness * 255 - 118) < Math.abs(70 - 118));
+  assert.match(exposureFilter(dark), /^lutyuv=y='if\(between\(val,16,235\)/);
+  assert.equal(gradeForShot({ type: "clip", url: "x.jpg" }, "steel", dark).filter.split("lutyuv").length, 2, "the correction is in the picture's filter once");
+});
+
 test("jumps are measured in shot order, after the correction", () => {
   const fixes = [
     { id: "S2", at: 1, luma: 30, brightness: 0.05 },
@@ -127,6 +138,7 @@ test("motionBreath names the frozen stills and the clips with no breath", () => 
     { id: "S2", type: "clip", still: true, seconds: 4, move: { kind: "push", amount: 0.05 } },
     { id: "S3", type: "clip", seconds: 5 },
     { id: "S4", type: "card", seconds: 4 },
+    { id: "S5", type: "clip", seconds: 5, floated: true },
   ], { level: "calm" });
   assert.deepEqual(breath.frozen.map((f) => f.shot), ["S1"]);
   assert.equal(breath.moved, 1);

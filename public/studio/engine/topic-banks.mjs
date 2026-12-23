@@ -546,7 +546,7 @@ export function topicForQuery(index, text) {
 export function bankFillList(assets, topicId) {
   return (assets ?? []).filter(bankLicenceSafe).map((a) => ({ a, r: bankMediaResult(a, { topic: topicId }) }))
     .filter(({ r }) => r.mediaUrl && r.mediaType === "image")
-    .map(({ a, r }) => ({ url: r.mediaUrl, still: true, title: r.title, caption: r.caption, source: "topic-bank", sourcePageUrl: r.sourcePageUrl, licence: r.license ?? r.licence?.name ?? null, origin: String(a?.source ?? ""), photo: String(a?.source ?? "") !== "report-archive" && a?.smallDocument !== true, document: a?.smallDocument === true, width: r.width, height: r.height }));
+    .map(({ a, r }) => ({ url: r.mediaUrl, still: true, title: r.title, caption: r.caption, source: "topic-bank", sourcePageUrl: r.sourcePageUrl, creator: r.creator, licence: r.license ?? r.licence?.name ?? null, origin: String(a?.source ?? ""), photo: String(a?.source ?? "") !== "report-archive" && a?.smallDocument !== true, document: a?.smallDocument === true, width: r.width, height: r.height }));
 }
 
 /**
@@ -613,7 +613,9 @@ export function bankMediaResult(asset, o) {
     previewUrl: thumb,
     mediaUrl: href,
     sourcePageUrl: asset?.sourceUrl ?? href ?? "",
-    creator: asset?.credit ?? asset?.creator ?? null,
+    // `credit` is a whole line ("Jane Doe — Title — Wikimedia Commons — CC BY 2.0"), so it never passed as a name and every bank
+    // photographer went unnamed. An old asset whose credit is only a name still counts.
+    creator: asset?.creator || (/ — | · |\|/.test(String(asset?.credit ?? "")) ? null : asset?.credit) || null,
     ...bankLicence(asset),
     durationSeconds: mediaKindOf(asset) === "video" ? Number(asset?.durationSeconds) || null : null,
     width: Number(asset?.width) || null,

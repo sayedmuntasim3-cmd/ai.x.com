@@ -12,6 +12,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { finishCredits, withCredits } from "../engine/src/kit-credits.mjs";
+import { shotAuthor } from "../engine/src/credit-chips.mjs";
 import { musicAttribution, musicCreditsFromRun } from "./music-kit.mjs";
 
 /** @param {string} file */
@@ -27,10 +28,10 @@ const tc = (t) => { const s = Math.max(0, Math.floor(Number(t) || 0)); return [M
  * @param {any} timeline out/film.timeline.json
  */
 export function sourceLog(timeline) {
-  const rows = ["start	end	shot	licence	source page	file"];
+  const rows = ["start	end	shot	licence	author	source page	file"];
   for (const v of timeline?.video ?? []) {
     if (v?.type !== "clip" || !v.url || /^file:|\/own\//.test(String(v.url)) || v.illustration) continue;
-    rows.push([tc(v.start), tc(v.end), v.id, String(v.licence ?? "unknown"), String(v.sourcePageUrl ?? ""), String(v.url)].map((x) => String(x).replace(/[\t\n]+/g, " ")).join("\t"));
+    rows.push([tc(v.start), tc(v.end), v.id, String(v.licence ?? "unknown"), shotAuthor(v), String(v.sourcePageUrl ?? ""), String(v.url)].map((x) => String(x).replace(/[\t\n]+/g, " ")).join("\t"));
   }
   return `${rows.join("\n")}\n`;
 }
