@@ -803,3 +803,35 @@ test("a shot whose picture cannot be fetched holds the picture beside it, moving
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("a real part and its join report the replacement, and a recovered primary is tried on rerender", { skip: !hasFfmpeg }, async () => {
+  const dir = mkdtempSync(join(tmpdir(), "zupona-replacement-"));
+  try {
+    const clip = join(dir, "clip.mp4");
+    await run("ffmpeg", ["-v", "error", "-f", "lavfi", "-i", "testsrc2=s=320x180:r=10:d=3", "-pix_fmt", "yuv420p", clip]);
+    const plan = () => ({
+      width: 160, height: 90, fps: 10, durationSeconds: 2, frames: 20,
+      video: [{ id: "S1-1", scene: "S1", shot: 1, start: 0, end: 2, frames: 20, type: "clip",
+        url: "planned", title: "", text: "", sourceTitle: "planned", motion: "none", sourceIn: 0, relevance: .42,
+        spares: [{ url: "actual", title: "flood", credit: "archive", sourceIn: 0, relevance: .32 }] }],
+      narration: [], captions: [], music: [], sfx: [], look: "documentary", notes: [],
+      stats: { clips: 1, cards: 0, black: 0, scenes: 1 }
+    });
+    const part = join(dir, "part-1.mp4");
+    let unavailable = true;
+    const opts = { canonical: true, graphics: false, workDir: join(dir, "work"), outFile: part,
+      fetchClip: async url => { if (url === "planned" && unavailable) throw Error("missing"); return clip; } };
+    const draw = async () => renderFilm({ ...opts, timeline: plan(), part: { index: 0, count: 1 } });
+    await draw();
+    const timeline = plan();
+    await renderFilm({ ...opts, timeline, outFile: join(dir, "joined.mp4"), joinParts: [part] });
+    const v = timeline.video[0];
+    assert.deepEqual([v.url, v.sourceTitle, v.relevance], ["actual", "flood", .32]);
+    unavailable = false;
+    const retry = await draw();
+    assert.equal(retry.stats.segmentsRendered, 1);
+    assert.equal(retry.stats.sparesUsed ?? 0, 0);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

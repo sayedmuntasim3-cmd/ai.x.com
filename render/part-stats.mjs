@@ -15,6 +15,7 @@
  * (render/render.test.mjs: "the join renders no shot").
  */
 
+import { wearRecord } from "../engine/src/credit-chips.mjs";
 import { readFileSync } from "node:fs";
 
 /** Counters of work done by one render: the join does none of it, so it does not inherit them. */
@@ -25,7 +26,7 @@ const NOT_MERGED = new Set(["segmentsRendered", "segmentsCached"]);
  * (render/render-film.mjs), which the finish card reads for the brightness jump at every cut. The join draws no shot,
  * so before this its card measured nothing and said "0 jumps" on every film rendered in parts.
  */
-const READINGS = Object.freeze(["exposure"]);
+const READINGS = Object.freeze(["exposure", "spareSwaps", "pictureChanges"]);
 
 /**
  * @param {Record<string, any>} stats the joined render's own counters (mutated)
@@ -47,6 +48,7 @@ export function mergePartStats(stats, warnings, parts, read = readFileSync) {
       // A part without its report (an older artifact, a re-make from a saved film) adds nothing.
       continue;
     }
+    if (Number.isFinite(report?.stats?.sparesUsed)) stats.sparesUsed ??= 0;
     for (const key of Object.keys(stats)) {
       if (NOT_MERGED.has(key) || READINGS.includes(key)) continue;
       const counted = Number(report?.stats?.[key]);
@@ -63,4 +65,61 @@ export function mergePartStats(stats, warnings, parts, read = readFileSync) {
     reports.push(beside);
   }
   return reports;
+}
+
+/** Keep the single-render and chunked-render source records identical.
+ * @param {any} shot @param {any} spare */
+export function useSpare(shot, spare) {
+  delete shot.fileHash; delete shot.held;
+  shot.url = spare.url;
+  wearRecord(shot, spare);
+  shot.sourceIn = spare.sourceIn ?? 0;
+  if (Number.isFinite(spare.relevance)) shot.relevance = spare.relevance;
+  else delete shot.relevance;
+  if (spare.still) { shot.still = true; delete shot.speed; }
+  else { delete shot.still; delete shot.move; delete shot.frame; delete shot.focus; }
+}
+
+// Only picture metadata can change at join. Never take timing or shot identity from a part.
+const fields = ["type", "url", "sourceIn", "still", "sourceTitle", "sourcePageUrl", "licence", "credit", "chip",
+  "relevance", "held", "text", "style", "shotType", "motion", "speed", "move", "frame", "focus", "crop", "fileHash"];
+
+/** Record the final picture after all retries, including a neighbour hold or card.
+ * @param {any[]} video @param {any[]} plan @param {{start:number,end:number}} range */
+export function pictureChanges(video, plan, range) {
+  const changes = [];
+  for (let i = range.start; i < range.end; i++) {
+    const v = video[i];
+    if (v.url === plan[i].url && v.type === plan[i].type) continue;
+    delete v.fileHash;
+    if (v.type === "card") {
+      wearRecord(v, {});
+      for (const k of ["still", "relevance", "sourceIn", "spares", "held"]) delete v[k];
+    }
+    changes.push({ id: v.id, from: plan[i].url, picture: Object.fromEntries(fields.map(k => [k, v[k]])) });
+  }
+  return changes;
+}
+
+/** @param {any[]} video @param {any} stats */
+export function reconcilePictures(video, stats) {
+  const shots = new Map(video.map(v => [v.id, v]));
+  const final = new Set();
+  for (const { id, from, picture } of stats.pictureChanges ?? []) {
+    const v = shots.get(id);
+    final.add(id);
+    if (!v || v.url !== from || !picture || !["clip", "card"].includes(picture.type)) continue;
+    for (const k of fields) {
+      if (picture[k] === undefined) delete v[k];
+      else v[k] = picture[k];
+    }
+    if (v.type === "card") delete v.spares;
+  }
+  // Older parts only logged spare attempts. Follow their chain when the plan matches.
+  for (const swap of stats.spareSwaps ?? []) {
+    const v = shots.get(swap.id);
+    if (final.has(swap.id) || !v || v.url !== swap.from) continue;
+    const spare = v.spares?.find(s => s.url === swap.to);
+    if (spare) useSpare(v, spare);
+  }
 }
