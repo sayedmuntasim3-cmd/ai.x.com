@@ -78,6 +78,7 @@ import { holdingCurve, holdingVerdict, renderedAttention, timelineHoldEvents } f
 import { wholeCardText, shortenCards, backdropCards } from "../engine/src/card-text.mjs";
 import { capCardWords, breakCardRuns, holdPlainCards } from "./card-laws.mjs";
 import { splitLongShots, beatSplit, holdPictureOverCards, SPLIT_OVER } from "../engine/src/split-shots.mjs";
+import { savePlanDownloads, usePlanDownloads } from "./plan-clips.mjs";
 import { archiveFilmFix, bestWindow, probeClipWindow, safeClipWindow } from "./clip-probe.mjs";
 import { clipBars } from "./clip-bars.mjs";
 import { clipsLine, footageUse, shotLook } from "../engine/src/footage-variety.mjs";
@@ -364,6 +365,12 @@ export function localInRun(named, cwd = process.cwd()) {
   return null;
 }
 
+/** The name a downloaded picture has in the cache; pictures keep their extension, so ffmpeg reads them as images. @param {string} url */
+export function clipFileName(url) {
+  const ext = /\.(jpe?g|png|webp|tiff?)(?:$|[?#])/i.exec(new URL(url).pathname)?.[1]?.toLowerCase() ?? "mp4";
+  return hash(url) + "." + ext;
+}
+
 /**
  * Download a clip once into the cache.
  * @param {string} url @param {string} dir
@@ -380,9 +387,7 @@ export async function downloadClip(url, dir, limits = DOWNLOAD_LIMITS) {
     if (inRun) return inRun;
     throw new Error(`Local clip not found: ${local}`);
   }
-  // Pictures keep their extension, so ffmpeg reads them as images.
-  const ext = /\.(jpe?g|png|webp|tiff?)(?:$|[?#])/i.exec(new URL(url).pathname)?.[1]?.toLowerCase() ?? "mp4";
-  const file = join(dir, hash(url) + "." + ext);
+  const file = join(dir, clipFileName(url));
   if (existsSync(file)) return file;
   return politely(new URL(url).host, async () => {
     if (existsSync(file)) return file;
@@ -2431,6 +2436,10 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const plannedFile = args.run ? join(args.run, "agents-plan.json") : null;
   const agentsPlan = plannedFile && existsSync(plannedFile) ? (JSON.parse(readFileSync(plannedFile, "utf8")).shotFindings ?? []) : [];
   const workDir = args.work ?? ".render";
+  if (canonical) {
+    const ready = usePlanDownloads(join(dirname(String(args.timeline)), "clips"), join(workDir, "clips"));
+    if (ready) console.log(`${ready} file(s) the plan downloaded are ready here.`);
+  }
   // Chunked render: --part i/N renders that part's picture only; --join a.mp4,b.mp4,... joins the parts and mixes the sound.
   const partArg = typeof args.part === "string" ? /^(\d+)\/(\d+)$/.exec(args.part) : null;
   if (args.part && !partArg) throw new Error(`--part must look like 2/8, not "${args.part}".`);
@@ -2464,7 +2473,13 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const report = await renderFilm({ ...(bank.length ? { bank } : {}), ...(loops.length ? { loops } : {}), ...(bankAi.length ? { bankAi } : {}), ...(moments ? { moments } : {}), ...(canonical ? { canonical: true } : {}), guard: !process.argv.includes("--no-guard"), ...(lock ? { lock } : {}), timeline, oneTrack, voice: oneTrack ? {} : voice, music: musicFolder(args.music), sfx: sfxFolder(args.sfx), workDir, outFile: args.out ?? writeTimeline, ...(writeTimeline ? { planFile: writeTimeline } : {}), fontFile: args.font, requireGraphics: process.argv.includes("--require-graphics"), ...(process.argv.includes("--no-graphics") ? { graphics: false } : {}), edits: chapters.map((c) => c.edit).filter(Boolean), ...(craft ? { craft } : {}), ...(agentsPlan.length ? { agentsPlan } : {}), log: (l) => console.log(l), ...(part ? { part } : {}), ...(joinParts ? { joinParts } : {}) });
   if (part) { console.log(JSON.stringify(report, null, 1)); process.exit(0); }
   // --write-timeline stops here: the plan is the deliverable; no MP4 is written and nothing is measured.
-  if (writeTimeline) { console.log(`Plan written: ${writeTimeline}`); process.exit(0); }
+  if (writeTimeline) {
+    // What the plan downloaded travels beside it: the parts and the join read these files instead of asking every host again.
+    const kept = savePlanDownloads(JSON.parse(readFileSync(writeTimeline, "utf8")), join(workDir, "clips"), join(dirname(writeTimeline), "clips"), clipFileName);
+    console.log(`Plan downloads kept for the parts: ${kept.files} file(s), ${Math.round(kept.bytes / 1e6)} MB${kept.left ? `, ${kept.left} left to download again (over the size limit)` : ""}.`);
+    console.log(`Plan written: ${writeTimeline}`);
+    process.exit(0);
+  }
   // M6: the timeline (shot times, types, scene ids) is written next to the film, so the contact sheets
   // and the weak-shot loop are drawn from what was actually rendered, not from a second reading of the script.
   writeFileSync(args.out.replace(/\.mp4$/i, "") + ".timeline.json", JSON.stringify(timeline));

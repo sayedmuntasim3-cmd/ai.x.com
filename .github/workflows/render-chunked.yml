@@ -130,6 +130,8 @@ jobs:
           name: ${{ inputs.out_artifact }}-plan
           path: plan/
           retention-days: 1
+          # Mostly video and JPEG: compressing them again only costs time.
+          compression-level: 0
           if-no-files-found: ignore
 
   part:
