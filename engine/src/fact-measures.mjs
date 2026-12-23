@@ -336,7 +336,7 @@ const NOT_NOUN = /^(?:and|or|but|to|in|on|at|for|from|with|by|as|is|was|were|are
 function countedNoun(rest) {
   if (/^[,;:.()?!"]/.test(rest)) return "";
   // "Eleven lost their lives", "two hundred were injured", "Six of them drowned": the verb says what is counted.
-  const fate = /^(?:of (?:them|these|those) |others? |(?:were|was|had) )?(?:(?:lost|gave) their lives|(?:had )?(?:died|drowned|perished)|(?:were )?(killed|dead|injured|hurt|wounded|missing))\b/i.exec(rest);
+  const fate = /^(?:of (?:them|these|those|the (?:victims|dead)) |others? |(?:were|was|had) )?(?:(?:lost|gave) their lives|(?:had )?(?:died|drowned|perished)|(?:were )?(killed|dead|injured|hurt|wounded|missing))\b/i.exec(rest);
   if (fate) return low(fate[1] ?? "died");
   const ws = (rest.split(/[,;:.()?!"]/)[0].match(/[A-Za-z']+/g) ?? []).slice(0, 5).map(low);
   for (let i = 0; i < Math.min(4, ws.length); i += 1) {
