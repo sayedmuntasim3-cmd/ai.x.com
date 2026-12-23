@@ -34,7 +34,7 @@ export const WORLDS = Object.freeze([
   { country: "United States", demonym: "American", currency: "dollars", money: /\b(?:dollars?|usd)\b|\$/i, cities: ["New York", "Los Angeles", "Chicago", "San Francisco", "Washington", "Boston", "Houston", "Gulf of Mexico", "Louisiana", "Texas", "Alaska", "Prince William Sound"], words: /\b(?:america|american|united states|usa)\b/i },
   { country: "United Kingdom", demonym: "British", currency: "pounds", money: /\b(?:pounds? sterling|gbp)\b|£/i, cities: ["London", "Manchester", "Birmingham", "Edinburgh"], words: /\b(?:britain|british|england|english|united kingdom)\b/i },
   { country: "United Arab Emirates", demonym: "Emirati", currency: "dirhams", money: /\b(?:dirhams?|aed)\b/i, cities: ["Dubai", "Abu Dhabi", "Sharjah"], words: /\b(?:emirates|emirati|uae)\b/i },
-  { country: "Brazil", demonym: "Brazilian", currency: "reais", money: /\b(?:reais|real|brl)\b/i, cities: ["Rio de Janeiro", "São Paulo", "Manaus"], words: /\b(?:brazil|brazilian|amazon)\b/i },
+  { country: "Brazil", demonym: "Brazilian", currency: "reais", money: /\b(?:reais|brl)\b|R\$/i, cities: ["Rio de Janeiro", "São Paulo", "Manaus"], words: /\b(?:brazil|brazilian|amazon)\b/i },
 ]);
 
 /** Pictures every free archive returns for any word, which tell the viewer nothing: never a beat's visual. */
@@ -86,7 +86,7 @@ export function filmWorld(o) {
   }).sort((a, b) => b.n - a.n);
   const top = scored[0]?.n ? scored[0].w : null;
   const cityCount = new Map();
-  for (const c of top?.cities ?? []) { const n = (text.match(new RegExp(`\\b${c}\\b`, "gi")) ?? []).length; if (n) cityCount.set(c === "Bangalore" ? "Bengaluru" : c, (cityCount.get(c === "Bangalore" ? "Bengaluru" : c) ?? 0) + n); }
+  for (const c of top?.cities ?? []) { const n = (text.match(new RegExp(`\\b${c}\\b(?!\\s+State\\b)`, "gi")) ?? []).length; if (n) cityCount.set(c === "Bangalore" ? "Bengaluru" : c, (cityCount.get(c === "Bangalore" ? "Bengaluru" : c) ?? 0) + n); }
   // The creator's topic outweighs one mention: a place in the topic counts 5 more times, so "Deepwater Horizon
   // ... Gulf of Mexico" beats the one city where the hearings sat. The most-said place wins; a gulf or sea is a place.
   for (const [c] of cityCount) if (o.topic && new RegExp(`\\b${c}\\b`, "i").test(o.topic)) cityCount.set(c, (cityCount.get(c) ?? 0) + 5);

@@ -11,6 +11,7 @@
  */
 import { NUMBER_WORDS } from "./shorts-pick.mjs";
 import { checkThumbnailPlan } from "./thumbnail-style.mjs";
+import { nothingFailed } from "./moments.mjs";
 
 /** Clickbait phrases a documentary title must not contain. */
 const BANNED_TITLE = /\b(shocking|you won'?t believe|insane|unbelievable|gone wrong|destroyed|exposed|secret they|100% true|must watch)\b/i;
@@ -397,7 +398,7 @@ export function filmThumbWords(narration, topic) {
   }
   // [2] the story.
   if (!lines.some((l) => add(l.x)) && !(place && year && add(`${place} ${year}`))) add(name);
-  while (out.length < 3) if (!add(out.length === 0 ? name : year ? `${name.split(" ")[0]} ${year}`.trim() : `${name.split(" ")[0]} DISASTER`)) out.push(`${name.split(" ")[0] || "THE"} STORY`.toUpperCase());
+  while (out.length < 3) if (!add(out.length === 0 ? name : year ? `${name.split(" ")[0]} ${year}`.trim() : nothingFailed(topic, narration) ? `${name.split(" ")[0]} STORY` : `${name.split(" ")[0]} DISASTER`)) out.push(`${name.split(" ")[0] || "THE"} STORY`.toUpperCase());
   return out.slice(0, 3);
 }
 
