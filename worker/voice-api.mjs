@@ -48,6 +48,7 @@
  * studio key over (voice id, purpose, expiry), good for one recording only.
  */
 import { cleanTopic } from "../engine/src/upload-kit.mjs";
+import { draftVerdict } from "../engine/src/draft-verdict.mjs";
 import { isStalled, stalledEntry, cancelRun, lastSign } from "./voice-watchdog.mjs";
 import { checkDrawing, drawPicture } from "./illustrate.mjs";
 import { msg } from "../engine/src/messages.mjs";
@@ -282,6 +283,9 @@ async function renderBusy(rec, env, f = fetch) {
  */
 const draftStays = (rec, env) => Boolean(rec.film?.draft) && env.AUTO_REMAKE_DRAFTS !== "on";
 
+/** The draft's blocked finding codes, as the runner sent them. @param {unknown} list */
+const cleanCodes = (list) => (Array.isArray(list) ? list : []).slice(0, 40).map((c) => String(c).slice(0, 60)).filter(Boolean);
+
 /** The plain reasons a draft carries: a code and both languages, nothing long, no stack traces. @param {unknown} list */
 function cleanBlocks(list) {
   return (Array.isArray(list) ? list : []).slice(0, 3).map((/** @type {any} */ b) => ({ code: String(b?.code ?? "").slice(0, 60), en: String(b?.en ?? "").slice(0, 300), bn: String(b?.bn ?? "").slice(0, 300) })).filter((b) => b.code && (b.en || b.bn));
@@ -344,7 +348,7 @@ export function cleanDelivery(d) {
 /** A record as the creator sees it (no upload ids, no keys). @param {any} rec */
 function publicView(rec) {
   const draft = rec.film?.draft === true;
-  return { id: rec.id, swaps: Array.isArray(rec.swaps) ? rec.swaps.length : 0, kind: rec.kind, topic: rec.topic, fileName: rec.fileName, bytes: rec.bytes, surah: rec.surah, ayat: rec.ayat, reciter: rec.reciter, createdAt: rec.createdAt, status: statusOf(rec), progress: rec.progress ?? [], run: rec.run ?? null, film: rec.film ? { bytes: rec.film.bytes, seconds: rec.film.seconds ?? null } : null, draft, blocks: draft ? cleanBlocks(rec.film?.blocks) : [], release: rec.release ?? null, report: rec.report ?? null, judge: rec.judge ?? null, delivery: rec.delivery ?? null, ownFiles: Array.isArray(rec.ownFiles) ? rec.ownFiles : [] };
+  return { id: rec.id, swaps: Array.isArray(rec.swaps) ? rec.swaps.length : 0, kind: rec.kind, topic: rec.topic, fileName: rec.fileName, bytes: rec.bytes, surah: rec.surah, ayat: rec.ayat, reciter: rec.reciter, createdAt: rec.createdAt, status: statusOf(rec), progress: rec.progress ?? [], run: rec.run ?? null, film: rec.film ? { bytes: rec.film.bytes, seconds: rec.film.seconds ?? null } : null, draft, blocks: draft ? cleanBlocks(rec.film?.blocks) : [], verdict: draft ? draftVerdict(rec.film?.codes?.length ? rec.film.codes : cleanBlocks(rec.film?.blocks).map((b) => b.code), Boolean(rec.film?.codes?.length)) : null, release: rec.release ?? null, report: rec.report ?? null, judge: rec.judge ?? null, delivery: rec.delivery ?? null, ownFiles: Array.isArray(rec.ownFiles) ? rec.ownFiles : [] };
 }
 
 /**
@@ -602,7 +606,7 @@ export async function handleVoice(request, env, url, deps = {}) {
     const done = await bucket.resumeMultipartUpload(target.key, target.uploadId).complete(list);
     if (forFilm) {
       const wasDraft = "draft" in /** @type {any} */ (target) && /** @type {any} */ (target).draft === true;
-      rec.film = { key: target.key, bytes: done.size ?? target.bytes, seconds: Number(body?.seconds) || null, ...(wasDraft ? { draft: true, blocks: cleanBlocks(/** @type {any} */ (target).blocks) } : {}) };
+      rec.film = { key: target.key, bytes: done.size ?? target.bytes, seconds: Number(body?.seconds) || null, ...(wasDraft ? { draft: true, blocks: cleanBlocks(/** @type {any} */ (target).blocks), codes: cleanCodes(/** @type {any} */ (target).codes) } : {}) };
       delete rec.filmUpload;
       await save(bucket, rec);
       return json({ ok: true });
@@ -1108,7 +1112,7 @@ export async function handleVoice(request, env, url, deps = {}) {
     const upload = await bucket.createMultipartUpload(key, { httpMetadata: { contentType: "video/mp4" } });
     // A film that still fails after the auto-fix rounds is uploaded as a DRAFT with its plain reasons (en + bn).
     const draft = body?.draft === true;
-    rec.filmUpload = { key, uploadId: upload.uploadId, bytes, ...(draft ? { draft: true, blocks: cleanBlocks(body?.blocks) } : {}) };
+    rec.filmUpload = { key, uploadId: upload.uploadId, bytes, ...(draft ? { draft: true, blocks: cleanBlocks(body?.blocks), codes: cleanCodes(body?.codes) } : {}) };
     await save(bucket, rec);
     return json({ partSize: PART_SIZE, parts: partsFor(bytes) }, 201);
   }
