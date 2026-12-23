@@ -187,6 +187,19 @@ export function pickBestWindow(o) {
   return { sourceIn: Math.round(start * 100) / 100, score: Math.round(best.score * 1000) / 1000, cutAt: cut };
 }
 
+/** @type {Map<string, Promise<boolean>>} */
+const scorers = new Map();
+/** Whether this python can load the frame scorer; asked once. @param {string} python @param {Exec} exec */
+export function canScore(python, exec) {
+  let known = scorers.get(python);
+  if (!known) {
+    // find_spec, not import: loading torch just to ask would cost seconds in every render process.
+    known = Promise.resolve(exec(python, ["-c", "import importlib.util,sys;sys.exit(0 if importlib.util.find_spec('open_clip') else 1)"])).then(() => true, () => false);
+    scorers.set(python, known);
+  }
+  return known;
+}
+
 /**
  * Box 8 (BIG-17 Part 2): the seconds of a clip that show the shot's own sentence. Scene cuts are found, one frame a
  * second is taken (120 at most), every frame is scored against the sentence with the same OpenCLIP rank.py uses, black
@@ -206,6 +219,9 @@ export async function bestWindow(o) {
   // Pictures stage 4: a part of a long archive film (engine/src/film-media.mjs filmParts) is looked for near its own frame,
   // not in the film's first two minutes (`from`, seconds); the answer is in the film's own seconds.
   const from = Math.max(0, Number(o.from) || 0);
+  // A machine without the scoring model fails after decoding two minutes of every clip (W1: the render machines);
+  // it is asked once, before anything is decoded. The answer is the same: the old in-point stays.
+  if (!o.score && !(await canScore(o.python ?? "python3", exec))) return { ok: false, reason: "this machine has no scoring model (open_clip)" };
   const dir = await mkdtemp(join(o.tmp ?? tmpdir(), "bestwin-"));
   try {
     const cuts = (await detectSceneCuts({ file: o.file, ffmpeg, exec, span: maxFrames, from })).map((t) => t - from);

@@ -81,6 +81,7 @@ import { holdingCurve, holdingVerdict, renderedAttention, timelineHoldEvents } f
 import { wholeCardText, shortenCards, backdropCards } from "../engine/src/card-text.mjs";
 import { capCardWords, breakCardRuns, holdPlainCards } from "./card-laws.mjs";
 import { splitLongShots, beatSplit, holdPictureOverCards, SPLIT_OVER } from "../engine/src/split-shots.mjs";
+import { savePlanDownloads, usePlanDownloads } from "./plan-clips.mjs";
 import { archiveFilmFix, bestWindow, insideClip, probeClipWindow, safeClipWindow } from "./clip-probe.mjs";
 import { clipBars } from "./clip-bars.mjs";
 import { clipsLine, footageUse, shotLook } from "../engine/src/footage-variety.mjs";
@@ -337,6 +338,14 @@ async function blackGuardedWindow(o) {
   return win;
 }
 
+/** Add one shot's counters to the film's. @param {any} to @param {any} from */
+function addCounts(to, from) {
+  for (const [k, v] of Object.entries(from ?? {})) {
+    if (Array.isArray(v)) to[k] = [...(to[k] ?? []).filter((/** @type {any} */ e) => k !== "exposure" || !v.some((/** @type {any} */ x) => x.at === e.at)), ...v];
+    else if (typeof v === "number" && (v || k in to)) to[k] = (to[k] ?? 0) + v;
+  }
+}
+
 /** Ease out (cubic): fast start, soft landing, as a motion designer keys a grow. @param {number} x */
 const easeOut = (x) => 1 - (1 - Math.min(1, Math.max(0, x))) ** 3;
 
@@ -367,11 +376,17 @@ export function localInRun(named, cwd = process.cwd()) {
   return null;
 }
 
+/** The name a downloaded picture has in the cache; pictures keep their extension, so ffmpeg reads them as images. @param {string} url */
+export function clipFileName(url) {
+  const ext = /\.(jpe?g|png|webp|tiff?)(?:$|[?#])/i.exec(new URL(url).pathname)?.[1]?.toLowerCase() ?? "mp4";
+  return hash(url) + "." + ext;
+}
+
 /**
  * Download a clip once into the cache.
  * @param {string} url @param {string} dir
  */
-async function downloadClip(url, dir) {
+export async function downloadClip(url, dir, limits = DOWNLOAD_LIMITS) {
   // AI scenes and other local clips are used where they are.
   if (!/^https?:\/\//i.test(url)) {
     const local = url.startsWith("file://") ? fileURLToPath(url) : url;
@@ -383,16 +398,26 @@ async function downloadClip(url, dir) {
     if (inRun) return inRun;
     throw new Error(`Local clip not found: ${local}`);
   }
-  // Pictures keep their extension, so ffmpeg reads them as images.
-  const ext = /\.(jpe?g|png|webp|tiff?)(?:$|[?#])/i.exec(new URL(url).pathname)?.[1]?.toLowerCase() ?? "mp4";
-  const file = join(dir, hash(url) + "." + ext);
+  const file = join(dir, clipFileName(url));
   if (existsSync(file)) return file;
   return politely(new URL(url).host, async () => {
     if (existsSync(file)) return file;
+    // A download that failed once in this process is not tried again: every later shot that needs it would pay the
+    // whole wait again (run 51131939625: three parts sat 37-49 minutes on one archive.org clip).
+    const known = failedDownloads.get(file);
+    if (known) throw known;
     let lastError;
-    for (let attempt = 0; attempt < DOWNLOAD_ATTEMPTS; attempt += 1) {
+    const deadline = Date.now() + limits.totalMs;
+    for (let attempt = 0; attempt < DOWNLOAD_ATTEMPTS && Date.now() < deadline; attempt += 1) {
+      // Cut on silence, not on length: a slow server that keeps sending is let finish, within one total for all tries.
+      const abort = new AbortController();
+      const stop = (/** @type {string} */ why) => abort.abort(new Error(why));
+      let stall = setTimeout(stop, limits.stallMs, "the download stalled");
+      const total = setTimeout(stop, Math.max(1, deadline - Date.now()), "the download took too long");
+      const alive = () => { clearTimeout(stall); stall = setTimeout(stop, limits.stallMs, "the download stalled"); };
       try {
-        const res = await fetch(url, { redirect: "follow", headers: { "user-agent": DOWNLOAD_UA }, signal: AbortSignal.timeout(180_000) });
+        const res = await fetch(url, { redirect: "follow", headers: { "user-agent": DOWNLOAD_UA }, signal: abort.signal });
+        alive();
         if (!res.ok) {
           const err = /** @type {Error & { wait?: number }} */ (new Error(`HTTP ${res.status} for ${url}`));
           // A busy archive (429, 503) says how long to wait; otherwise wait longer each time.
@@ -407,16 +432,20 @@ async function downloadClip(url, dir) {
         // (a server that sends no length is cut at the cap too), never held whole in memory.
         const type = notMediaType(res.headers.get("content-type"));
         if (type) { await res.body?.cancel(); lastError = new Error(`the server answered ${type}, not a picture or clip`); break; }
-        await streamToFile(res, file + ".part", MAX_CLIP_BYTES);
+        await streamToFile(res, file + ".part", MAX_CLIP_BYTES, alive);
         renameSync(file + ".part", file);
         return file;
       } catch (error) {
         lastError = error;
         if (/** @type {any} */ (error)?.fatal) break;
         const wait = /** @type {any} */ (error)?.wait ?? 2 ** attempt;
-        await new Promise((r) => setTimeout(r, wait * 1000));
+        await new Promise((r) => setTimeout(r, Math.min(wait * 1000, Math.max(0, deadline - Date.now()))));
+      } finally {
+        clearTimeout(stall);
+        clearTimeout(total);
       }
     }
+    failedDownloads.set(file, lastError);
     throw lastError;
   });
 }
@@ -429,9 +458,9 @@ export function notMediaType(v) {
 
 /**
  * M4: write a response body to a file as it arrives; over `cap` bytes the file is removed and it throws.
- * @param {Response} res @param {string} file @param {number} cap
+ * @param {Response} res @param {string} file @param {number} cap @param {() => void} [onData] called as bytes arrive
  */
-export async function streamToFile(res, file, cap) {
+export async function streamToFile(res, file, cap, onData) {
   if (!res.body) throw new Error("the answer has no body");
   const out = createWriteStream(file);
   out.on("error", () => {});
@@ -441,6 +470,7 @@ export async function streamToFile(res, file, cap) {
     for (;;) {
       const { done, value } = await reader.read();
       if (done) break;
+      onData?.();
       n += value.length;
       if (n > cap) { await reader.cancel(); throw Object.assign(new Error(`the file is over the ${cap / 1e6} MB limit`), { fatal: true }); }
       if (!out.write(value)) await new Promise((r) => out.once("drain", r));
@@ -457,6 +487,10 @@ export async function streamToFile(res, file, cap) {
 /** Archives ask for a User-Agent that names the tool (Wikimedia answers 429 to anonymous bulk downloads). */
 const DOWNLOAD_UA = "ZuponaStudio/1.0 (documentary renderer; https://github.com/sayedmuntasim3-cmd/ai.x.com)";
 const DOWNLOAD_ATTEMPTS = 7;
+/** Silence that ends one try, and the most all tries of one file may take together. */
+const DOWNLOAD_LIMITS = { stallMs: 60_000, totalMs: 15 * 60_000 };
+/** @type {Map<string, unknown>} files whose download failed for good in this process */
+const failedDownloads = new Map();
 /** Larger clips are skipped (a text card stands in): one shot never needs more. */
 const MAX_CLIP_BYTES = 400e6;
 /** Hosts that throttle bulk downloads get one download at a time, with a short gap. */
@@ -835,6 +869,9 @@ export async function guardTimeline(t, o) {
   const bad = new Set();
   /** @type {Map<string, string>} */
   const why = new Map();
+  // The plan's own minutes, so a slow one says where they went (run 51131939625: 11.5 silent minutes here).
+  let since = Date.now();
+  const minutes = () => { const m = ((Date.now() - since) / 60_000).toFixed(1); since = Date.now(); return m; };
   await pool(urls, 4, async (url) => {
     try {
       const f = await dlPre(url);
@@ -850,12 +887,14 @@ export async function guardTimeline(t, o) {
       why.set(url, String(error instanceof Error ? error.message : error).slice(0, 120));
     }
   });
+  log(`Plan time: ${urls.length} picture(s) downloaded and opened in ${minutes()} min (${bad.size} unusable).`);
   // Stage 3: every picture on screen is measured for real detail; a blurred clip or a still too small to save gives way to a sharp
   // spare of its own shot (a tiny still with none is refused like a broken one). Soft stills are sharpened later by the upscaler.
   if (String(process.env.ZUPONA_SHARP_SWAP ?? "on").toLowerCase() !== "off") {
     try {
       /** @type {any} */ (t).sharpness = await sharpSwap(t.video, { fps: Number(t.fps) || 30, bank: o.bank ?? [], fetch: dlPre, measure: (f, at) => detailOf(f, { ffmpeg, at }), bad, why, log });
     } catch (error) { log(`Sharpness: not measured (${error instanceof Error ? error.message.slice(0, 160) : error}).`); }
+    log(`Plan time: sharpness measured in ${minutes()} min.`);
   }
   // J2: a picture that does not name the film's subject (topic-lock.json, written by local/voice-film.mjs) is refused the same way.
   const lockOff = [];
@@ -970,7 +1009,7 @@ export async function renderFilm(o) {
   const ffmpeg = o.ffmpeg ?? "ffmpeg";
   const ffprobe = o.ffprobe ?? "ffprobe";
   const log = o.log ?? (() => {});
-  const dirs = { clips: join(o.workDir, "clips"), segments: join(o.workDir, "segments"), audio: join(o.workDir, "audio"), cards: join(o.workDir, "cards"), exposure: join(o.workDir, "exposure") };
+  const dirs = { clips: join(o.workDir, "clips"), segments: join(o.workDir, "segments"), audio: join(o.workDir, "audio"), cards: join(o.workDir, "cards"), exposure: join(o.workDir, "exposure"), notes: join(o.workDir, "notes") };
   for (const d of Object.values(dirs)) mkdirSync(d, { recursive: true });
   // No empty black card as filler: a plain text card holds the nearest picture instead, moving (the words stay in the captions).
   // A card the browser will draw as a designed graphic (kinetic type, a diagram, a quote) is kept: it IS the picture.
@@ -1126,7 +1165,8 @@ export async function renderFilm(o) {
   /** @type {Set<number> | null} */
   let only = null;
   for (let pass = 0; pass < 2; pass += 1) {
-  await pool(o.joinParts ? [] : t.video, limit, async (v, i) => {
+  /** @param {any} v @param {number} i @param {any} stats this shot's own counters @param {string[]} warnings this shot's own warnings */
+  const drawShot = async (v, i, stats, warnings) => {
     if (i < first || i >= range.end) return;
     if (only && !only.has(i)) return;
     // v: bump whenever the way a shot is drawn changes, so cached shots from an older look are redone.
@@ -1665,7 +1705,28 @@ export async function renderFilm(o) {
     stats.segmentsRendered += 1;
     // A picture that became a stand-in card has no picture reading.
     if (reading && type === "clip") { keepReading(reading); try { writeFileSync(join(dirs.exposure, basename(segments[i]).replace(/\.mp4$/i, ".json")), JSON.stringify(reading)); } catch { /* the reading stays in this report */ } }
-    if ((stats.segmentsRendered + stats.segmentsCached) % 50 === 0) log(`picture: ${stats.segmentsRendered + stats.segmentsCached}/${t.video.length}`);
+  };
+  // What drawing a shot counted and warned about is kept beside its segment and told again when the segment is
+  // reused, so a part drawn from the cache reports the same film as a part drawn afresh (the release gate reads it).
+  await pool(o.joinParts ? [] : t.video, limit, async (v, i) => {
+    const own = { segmentsRendered: 0, segmentsCached: 0, clipsFailed: 0, transitions: 0, designedShots: 0, designedPlanned: 0, depthShots: 0, threeDShots: 0, animationFallbacks: 0, logosRefused: 0, logosCut: 0 };
+    /** @type {string[]} */
+    const said = [];
+    await drawShot(v, i, own, said);
+    if (!segments[i] || !existsSync(segments[i])) return;
+    const noteFile = join(dirs.notes, basename(segments[i]) + ".json");
+    if (own.segmentsRendered) {
+      const { segmentsRendered, segmentsCached, exposure, ...counts } = /** @type {any} */ (own);
+      try { writeFileSync(noteFile, JSON.stringify({ counts, warnings: said })); } catch { /* a reused segment then says nothing, as before */ }
+    } else if (existsSync(noteFile)) {
+      try { const note = JSON.parse(readFileSync(noteFile, "utf8")); addCounts(own, note.counts); said.push(...note.warnings); } catch { /* an unreadable note */ }
+    }
+    // This draw's picture reading replaces any earlier one for the shot (a blank shot drawn again as a card has none).
+    const film = /** @type {any} */ (stats);
+    if (film.exposure) film.exposure = film.exposure.filter((/** @type {any} */ e) => e.at !== i);
+    addCounts(stats, own);
+    warnings.push(...said);
+    if (own.segmentsRendered + own.segmentsCached && (stats.segmentsRendered + stats.segmentsCached) % 50 === 0) log(`picture: ${stats.segmentsRendered + stats.segmentsCached}/${t.video.length}`);
   });
   if (o.joinParts || !o.guard) break;
   /** @type {number[]} */
@@ -2424,6 +2485,10 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const plannedFile = args.run ? join(args.run, "agents-plan.json") : null;
   const agentsPlan = plannedFile && existsSync(plannedFile) ? (JSON.parse(readFileSync(plannedFile, "utf8")).shotFindings ?? []) : [];
   const workDir = args.work ?? ".render";
+  if (canonical) {
+    const ready = usePlanDownloads(join(dirname(String(args.timeline)), "clips"), join(workDir, "clips"));
+    if (ready) console.log(`${ready} file(s) the plan downloaded are ready here.`);
+  }
   // Chunked render: --part i/N renders that part's picture only; --join a.mp4,b.mp4,... joins the parts and mixes the sound.
   const partArg = typeof args.part === "string" ? /^(\d+)\/(\d+)$/.exec(args.part) : null;
   if (args.part && !partArg) throw new Error(`--part must look like 2/8, not "${args.part}".`);
@@ -2457,7 +2522,13 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const report = await renderFilm({ ...(bank.length ? { bank } : {}), ...(loops.length ? { loops } : {}), ...(bankAi.length ? { bankAi } : {}), ...(moments ? { moments } : {}), ...(canonical ? { canonical: true } : {}), guard: !process.argv.includes("--no-guard"), ...(lock ? { lock } : {}), timeline, oneTrack, voice: oneTrack ? {} : voice, music: musicFolder(args.music), sfx: sfxFolder(args.sfx), workDir, outFile: args.out ?? writeTimeline, ...(writeTimeline ? { planFile: writeTimeline } : {}), fontFile: args.font, requireGraphics: process.argv.includes("--require-graphics"), ...(process.argv.includes("--no-graphics") ? { graphics: false } : {}), edits: chapters.map((c) => c.edit).filter(Boolean), ...(craft ? { craft } : {}), ...(agentsPlan.length ? { agentsPlan } : {}), log: (l) => console.log(l), ...(part ? { part } : {}), ...(joinParts ? { joinParts } : {}) });
   if (part) { console.log(JSON.stringify(report, null, 1)); process.exit(0); }
   // --write-timeline stops here: the plan is the deliverable; no MP4 is written and nothing is measured.
-  if (writeTimeline) { console.log(`Plan written: ${writeTimeline}`); process.exit(0); }
+  if (writeTimeline) {
+    // What the plan downloaded travels beside it: the parts and the join read these files instead of asking every host again.
+    const kept = savePlanDownloads(JSON.parse(readFileSync(writeTimeline, "utf8")), join(workDir, "clips"), join(dirname(writeTimeline), "clips"), clipFileName);
+    console.log(`Plan downloads kept for the parts: ${kept.files} file(s), ${Math.round(kept.bytes / 1e6)} MB${kept.left ? `, ${kept.left} left to download again (over the size limit)` : ""}.`);
+    console.log(`Plan written: ${writeTimeline}`);
+    process.exit(0);
+  }
   // M6: the timeline (shot times, types, scene ids) is written next to the film, so the contact sheets
   // and the weak-shot loop are drawn from what was actually rendered, not from a second reading of the script.
   writeFileSync(args.out.replace(/\.mp4$/i, "") + ".timeline.json", JSON.stringify(timeline));
