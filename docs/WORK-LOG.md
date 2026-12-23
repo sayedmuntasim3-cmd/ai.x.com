@@ -476,3 +476,7 @@ Post-render replacement now requires a measured score for the selected ID. It ch
   One file on Commons titled "rig on fire" (15010938489) shows oil burnt on open water: refused.
 - For every topic: inside a source, clips come first, then picks, then files whose own title names the event and what happened (`showsEvent`), then the rest.
 - Not proven: the bank must be built again after this is on main; no film has used it.
+
+## 23 Dec 2026: 43 test files were never run by CI
+- They were in no list of `package.json`. All run now (about 20 s more on four cores); `scripts/every-test-runs.test.mjs` fails when a new one is left out.
+- One had been failing unseen since the credits changed (`render/kit-finish.test.mjs`): its two expected texts now hold the author, which the product already wrote.
