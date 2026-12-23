@@ -884,10 +884,10 @@ export async function pictures(o) {
     // W9: the pack's mechanism cards and figures go on the topic's own script too (it was skipped whenever engine/data/shot-scripts/ had one).
     scripts.splice(0, scripts.length, ...scriptsWithPack(scripts, topicPack, String(o.topic ?? "")));
   }
-  // BIG-4 Part 2: when a voice film has no hand-written shot script for its topic, build one from its own
-  // transcript with scriptToShotScript, then use it like the 11 hand-written ones. The film's own narration is
-  // the source; the research crew and one free-brain pass complete the queries and graphics later.
-  if (o.topic && scriptsForTopic(scripts, String(o.topic)).length === 0) {
+  // BIG-4 Part 2: a shot script built from the film's own transcript. The builder gives every sentence the same kind
+  // and "<topic> 12" for a search, so its own check has refused it on every film; passing it would put those searches
+  // over the research crew's exact ones. So it runs only when asked for, until the builder writes real beats.
+  if (process.env.ZUPONA_BUILT_SHOT_SCRIPT && o.topic && scriptsForTopic(scripts, String(o.topic)).length === 0) {
     const text = (u.scenes ?? []).map((/** @type {any} */ s) => String(s?.narration ?? s?.text ?? "")).filter(Boolean).join(" ");
     if (text.trim()) {
       const built = scriptToShotScript({ topic: String(o.topic), title: String(o.topic), text });

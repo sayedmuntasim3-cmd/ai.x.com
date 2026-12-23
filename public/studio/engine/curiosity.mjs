@@ -42,11 +42,14 @@ export const CURIOSITY = Object.freeze({
  */
 export const ANSWERS = Object.freeze([
   { kind: "cause", question: "WHAT CAUSED IT?", test: /\b(because|caused by|the cause|the reason|the culprit|was due to|blamed on|traced (?:it )?to)\b/i },
-  { kind: "warning", question: "DID ANYONE SEE IT COMING?", test: /\b(warn(?:ed|ing|ings)|signs? of|noticed|reported|cracks?|leak\w*|complain\w*|ignored)\b/i },
-  { kind: "toll", question: "HOW MANY DIED?", test: /\b(\d[\d,]*|hundreds?|thousands?|dozens?|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\b[^.]{0,30}\b(people|men|women|workers|lives|dead|died|killed|victims|passengers)\b/i },
+  { kind: "warning", question: "DID ANYONE SEE IT COMING?", test: /\b(warn(?:ed|ing|ings)|signs? of|noticed|reported (?:a |that |the )?(?:new )?(?:cracks?|leaks?)|cracks?|leak\w*|complain\w*|ignored)\b/i },
+  { kind: "toll", question: "HOW MANY DIED?", test: /\b((?!(?:1[6-9]|20)\d\d\b)\d[\d,]*|hundreds?|thousands?|dozens?|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\b[^.]{0,30}\b(people|men|women|workers|lives|dead|died|killed|victims|passengers)\b/i },
   { kind: "cost", question: "WHAT DID IT COST?", test: /(\$\s?\d|\b\d[\d,.]*\s*(?:million|billion)\b(?! (?:people|years))|\bdollars\b)/i },
   { kind: "blame", question: "WHO WAS RESPONSIBLE?", test: /\b(to blame|responsib\w*|negligen\w*|charged with|found guilty|lawsuit|sued|court|inquiry found|investigators? found)\b/i },
   { kind: "failure", question: "WOULD IT HOLD?", test: /\b(gave way|collaps\w*|burst|ruptur\w*|buckl\w*|snapp\w*|failed|gave out|broke apart)\b/i },
+  { kind: "found", question: "WHAT DID THEY FIND?", test: /\b(there (?:was|were) no (?:ground|earth|soil)|what (?:they|he|she) (?:saw|found)|(?:they|he|she|engineers|investigators|divers) (?:found|discovered)|lowered a camera|(?:on|under) the screen)\b/i },
+  { kind: "choice", question: "WHAT DID THEY DECIDE?", test: /\b(made a choice|the order came|decided (?:to|that|not)|chose (?:to|not)|there was one more)\b/i },
+  { kind: "answer", question: "WHAT COULD THEY DO?", test: /\b(the (?:answer|solution|fix) was|so they (?:built|drove|cut|poured|added))\b/i },
   { kind: "after", question: "WHAT CHANGED AFTER?", test: /\b(since then|new (?:rules|laws|codes|standards)|changed (?:the|how)|never again|today,? (?:every|engineers|dams|bridges))\b/i },
 ]);
 

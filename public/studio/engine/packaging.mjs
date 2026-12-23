@@ -381,11 +381,13 @@ export function filmThumbWords(narration, topic) {
   const fits = (/** @type {string} */ x) => { const n = x.split(/\s+/).filter(Boolean).length; return n >= 2 && n <= 4 && x.length <= 26; };
   /** @type {string[]} */
   const out = [];
-  const add = (/** @type {string | undefined} */ x) => { const t = String(x ?? "").replace(/[.!?"“”]/g, "").replace(/\s+/g, " ").trim().toUpperCase(); if (t && fits(t) && !out.includes(t)) { out.push(t); return true; } return false; };
+  // Two lines that say one thing ("NO PEOPLE DIED", "NO PERSON DIED") are one line: a viewer is offered three different ones.
+  const gist = (/** @type {string} */ x) => x.toLowerCase().replace(/\b(?:persons?|humans?)\b/g, "people").replace(/\b(?:nobody|no one|no-one)\b/g, "no people").replace(/\b(?:killed|dead)\b/g, "died").split(/\s+/).sort().join(" ");
+  const add = (/** @type {string | undefined} */ x) => { const t = String(x ?? "").replace(/[.!?"“”]/g, "").replace(/\s+/g, " ").trim().toUpperCase(); if (t && fits(t) && !out.some((o) => gist(o) === gist(t))) { out.push(t); return true; } return false; };
   // The short lines, strongest first: a turn (failure, loss, "not") outranks a mood line; an elliptical "were not." is weak.
   const lines = sentences
     .map((x, i) => ({ x: x.replace(/[.!?"“”]/g, "").trim(), i }))
-    .filter(({ x }) => /^[A-Z]/.test(x) && !SIGNPOST.test(x) && fits(x) && !/^(it|this|that)\s+(is|was)\b/i.test(x))
+    .filter(({ x }) => /^[A-Z]/.test(x) && !SIGNPOST.test(x) && fits(x) && !/^(it|this|that)\s+(is|was)\b/i.test(x) && !/^not \S+$/i.test(x))
     .map((l) => ({ ...l, score: (TURN.test(l.x) ? 2 : 0) + (/\b(did|was|were|had|\w+ed)\b/i.test(l.x) ? 1 : 0) - (/\b(not|never)$/i.test(l.x) ? 3 : 0) }))
     .sort((a, b) => b.score - a.score || a.i - b.i);
   // [0] the stake.

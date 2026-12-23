@@ -177,6 +177,16 @@ const STAGE = /** @type {[string, RegExp, string[]][]} */ ([
 const NO_HEADING = /\b(?:lesson|takeaway|let's|let us|look at|take the|think of|picture|imagine|remember|no (?:people|person) died|the numbers are|them|the other)\b/i;
 /** A line that only states the plan ("The project moved forward"): true, but nobody clicks to it. */
 const FLAT = /\b(?:moved forward|went ahead|(?:was|were|is|are) (?:an?|awarded|approved|signed)|there (?:was|were|is|are)|began|continued)\b/i;
+/** A line that points back at what was just said ("The Engineers Had Expected That"): a chapter list is read with nothing before it. */
+const POINTS_BACK = /\b(?:that|this|them|him|so|too|either|one|can|cannot|can't|could|will|would|did|does|is|are|was|were|not|never)$/i;
+/** A rule about no thing in particular ("A Bridge Can Be Completed"). */
+const GENERAL_RULE = /^(?:a|an)\s+\S+\s+(?:can|could|may|might|will|would|must)\b/i;
+/** A bare name in a list ("The Ohio. The Missouri.") names no part. */
+const BARE_NAME = /^the \S+$/i;
+/** A line that is only a shade of the one before ("Often much lower"). */
+const SHADE = /^(?:often|much|also|even|usually)\b/i;
+const TOLL = /\b(?:died|dead|killed)\b/i;
+const yearsOf = (/** @type {string} */ t) => (t.match(/\b(?:1[6-9]|20)\d\d\b/g) ?? []).map(Number);
 const heading = (/** @type {string} */ s) => tc(s.replace(/^(?:so|but|and|then|now|yet),?\s+/i, "").replace(/[.!]+$/, "").replace(/\s+/g, " ").trim().replace(/^\d+(?= [a-z])/i, (d) => say(Number(d))));
 
 /**
@@ -212,13 +222,15 @@ export function storyChapters(scenes, total, o = {}) {
     });
     if (best > 0) cuts.push(best);
   }
+  // The year of the film's own event: the first one the narration names.
+  const own = yearsOf(list.map((s) => s.narration).join(" "))[0];
   const used = new Set(), stageUsed = /** @type {Record<string, number>} */ ({});
   return cuts.map((c, k) => {
     const end = cuts[k + 1] ?? list.length, part = list.slice(c, end), at = k ? Math.round(Number(list[c].start)) : 0;
     const lines = part.flatMap((s) => heatOf(String(s.narration)));
     /** @type {{ h: string, v: number }[]} */
     const cands = [];
-    const push = (/** @type {string} */ raw, /** @type {number} */ v) => { const h = heading(raw); if (h.length >= 6 && h.split(" ").length >= 2 && !(/\?$/.test(h) && h.split(" ").length < 3) && !NO_HEADING.test(h) && h.length <= STORY_PACK.headingChars && !used.has(h.toLowerCase())) cands.push({ h, v }); };
+    const push = (/** @type {string} */ raw, /** @type {number} */ v) => { const h = heading(raw); if (h.length >= 6 && h.split(" ").length >= 2 && !(/\?$/.test(h) && h.split(" ").length < 3) && !NO_HEADING.test(h) && !POINTS_BACK.test(h) && !GENERAL_RULE.test(h) && !BARE_NAME.test(h) && !SHADE.test(h) && h.length <= STORY_PACK.headingChars && !used.has(h.toLowerCase())) cands.push({ h, v }); };
     // The question that opened this part is its promise; the one that closes it belongs to the next.
     const before = k ? readLines(String(list[c - 1].narration)).at(-1) : null;
     if (before?.question && !/\b(?:it|they|he|she|them|that|this)\b/i.test(before.text)) push(before.text, 5);
@@ -236,6 +248,9 @@ export function storyChapters(scenes, total, o = {}) {
       for (const r of ranked) { const name = r.names[stageUsed[r.id] ?? 0]; if (r.n && name && !used.has(name.toLowerCase())) { stageUsed[r.id] = (stageUsed[r.id] ?? 0) + 1; title = name; break; } }
     }
     title = title || `Part ${k + 1}`;
+    // Another event's dead are dated, so a viewer never counts them as this film's.
+    const then = own && TOLL.test(title) ? yearsOf(part.map((s) => s.narration).join(" ")).find((y) => own - y > 5) : undefined;
+    if (then) title = `${then}: ${title}`;
     used.add(title.toLowerCase());
     return { at, stamp: clockOf(at), title };
   });

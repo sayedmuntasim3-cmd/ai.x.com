@@ -483,7 +483,7 @@ export function uploadKit(o) {
   // The title that repeats the fewest thumbnail words wins among the passing five (the ledger's order breaks ties).
   const cleanest = shortlist?.titles.map((t, i) => ({ t, i, bad: pairCheck(t.title, thumbnails).rows.filter((r) => !r.ok).length })).sort((a, b) => a.bad - b.bad || a.i - b.i)[0];
   const title = cleanest?.t.title ?? ranked.titles[0] ?? clip(topic, KIT.titleMaxChars);
-  const ending = o.market ? endScreen({ durationSeconds: total, topic, market: o.market }) : null;
+  const ending = o.market ? endScreen({ durationSeconds: total, topic, market: o.market, narration: said }) : null;
   const description0 = descriptionFor({ hook, chapters, sources: o.sources, music: o.music, aiDisclosure: o.aiDisclosure !== false, aiIllustrations: o.aiIllustrations, aiIllustrationsUpTo: o.aiIllustrationsUpTo, cta: o.cta, advice });
   const description = ending?.descriptionLine ? `${description0}\n\n${ending.descriptionLine}` : description0;
   const contract = titleContract(title, opening);

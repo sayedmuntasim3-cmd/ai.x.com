@@ -99,11 +99,18 @@ export function filmWorld(o) {
 
 /** @typedef {ReturnType<typeof filmWorld>} World */
 
+/** A film about a thing people built is never a life story, however often it names a river or an engineer. */
+const BUILT_THING = /\b(?:dam|bridge|tunnel|canal|reactor|plant|tower|building|levee|spillway|river|flood|collapse|disaster|explosion|failure|spill|rig|ship|pipeline|highway|railway|walkway|skywalk|structure|mine|levees|dams|bridges)\b/i;
+
 /** biography | business | history | documentary, from the topic and the voice's words. @param {World} world @param {Structure | null} structure @param {string} topic */
 export function filmGenre(world, structure, topic = "") {
   const t = topic.toLowerCase();
   const words = new Set((structure?.topicWords ?? []).map((x) => x.word.toLowerCase()));
-  if (/\bfrom\b.+\bto\b|\blife\b|\bstory of\b|\bbiograph/.test(t) || (structure?.entities ?? []).some((e) => !e.place && e.n >= 3)) return "biography";
+  // A life story says so: in its title, or a named person with a childhood or a life in it. Any name said three times
+  // ("Mississippi", "Low Sill") used to make a disaster film a biography.
+  const person = (structure?.entities ?? []).some((e) => !e.place && e.n >= 3);
+  const lived = (structure?.topicWords ?? []).some((x) => /^(?:born|childhood|grew|biography|married)$/i.test(x.word));
+  if (!BUILT_THING.test(t) && (/\bfrom\b.+\bto\b|\blife\b|\bstory of\b|\bbiograph/.test(t) || (person && lived))) return "biography";
   if (["company", "business", "money", "market", "crore", "profit", "billion"].some((w) => words.has(w) || t.includes(w))) return "business";
   if (/\b1[5-9]\d\d\b|\bwar\b|\bempire\b|\bhistory\b/.test(t) || world.era.startsWith("18")) return "history";
   return "documentary";
