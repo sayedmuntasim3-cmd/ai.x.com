@@ -84,6 +84,7 @@ import { brainFromEnv } from "../worker/brain.mjs";
 import { groqLook, groqModel } from "../worker/groq.mjs";
 import { aiCandidates, isAiAsset, knownLook, vetPool } from "../engine/src/ai-pool.mjs";
 import { eyesPool } from "../render/eyes-pool.mjs";
+import { ownBrainFromEnv, withOwnBrain } from "./own-brain.mjs";
 import { ownVisionUrl } from "../render/asset-rank/own-eyes.mjs";
 import { drawFromEnv, rerankRun } from "../render/asset-rank/rerank.mjs";
 // drawFromEnv lives with the picture ranker, so the workflow's own rerank step draws too; re-exported for its tests.
@@ -413,7 +414,11 @@ export function codeFallbackFinishes(step, onCode) {
  */
 export function voiceBrain(env, o = {}) {
   const r = voiceBrainRaw(env, o);
-  return String(env.ZUPONA_BRAIN_STOP ?? "").toLowerCase() === "on" ? r : { ...r, model: neverStopBrain(r.model, { cacheFile: o.cacheFile }) };
+  if (String(env.ZUPONA_BRAIN_STOP ?? "").toLowerCase() === "on") return r;
+  const outside = neverStopBrain(r.model, { cacheFile: o.cacheFile });
+  // Our own brain on this runner stands behind the free ones: a used-up day no longer leaves the planning silent (own-brain.mjs).
+  const own = r.refused ? null : ownBrainFromEnv(env, { log: (line) => console.log(`- ${line}`) });
+  return own ? { ...r, kind: r.model ? r.kind : "own", model: withOwnBrain(outside, own) } : { ...r, model: outside };
 }
 
 /** @param {Record<string, string | undefined>} env @param {{ fetch?: typeof fetch }} [o] @returns {{ model: any, kind: string, refused?: boolean }} */
@@ -1513,9 +1518,10 @@ async function main() {
     if (Array.isArray(onCode)) {
       const stages = [...new Set(onCode.map((x) => x.stage))];
       const wm = /** @type {any} */ (vb.model);
-      await writeFile(join(out, "brain-coverage.json"), JSON.stringify({ ranOnCode: stages, calls: onCode, failures: wm?.failures ?? [], cacheHits: wm?.cacheHits ?? [], resumed: step4?.resumed ?? [] }, null, 1));
+      await writeFile(join(out, "brain-coverage.json"), JSON.stringify({ ranOnCode: stages, calls: onCode, failures: wm?.failures ?? [], cacheHits: wm?.cacheHits ?? [], resumed: step4?.resumed ?? [], ranOnOwn: wm?.ownStages ?? [], own: wm?.ownStats ?? null }, null, 1));
       if ((wm?.failures ?? []).length) console.log(`! Brain failures (each stage that fell back to code is listed): ${wm.failures.map((/** @type {any} */ f) => `${f.stage} ${f.status ?? ""} after ${f.retried} retr${f.retried === 1 ? "y" : "ies"}`).join(", ")}`);
       if ((wm?.cacheHits ?? []).length) console.log(`- Brain answers served from the disk cache: ${wm.cacheHits.length}.`);
+      if (wm?.ownStages?.length) console.log(`- Our own brain planned ${[...new Set(wm.ownStages.map((/** @type {any} */ x) => x.stage))].join(", ")}: ${wm.ownStats.asked} questions, ${Math.round(wm.ownStats.seconds)} s.`);
       if (stages.length) console.log(`- Ran on code, not on a brain (the free brains' day was used up): ${stages.join(", ")}. The film is finished with the code fallbacks; quality is lower on these stages.`);
       else console.log("- Every brain stage ran on a free brain.");
     }

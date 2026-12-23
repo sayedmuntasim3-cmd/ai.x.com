@@ -40,6 +40,7 @@ import { VISION_MIN_SCORE, createVisionCache, scorePictures } from "../../engine
 import { PICTURE_TYPES as PICTURE_SHOT_TYPES, chapterOfScene, filmEvidence, shotEvidence } from "../../engine/src/media-evidence.mjs";
 import { eyesPool } from "../eyes-pool.mjs";
 import { timedCachedFetch } from "../search-cache.mjs";
+import { ownBrainFromEnv, withOwnBrain } from "../../local/own-brain.mjs";
 import { OWN_EYES, ownVisionUrl } from "./own-eyes.mjs";
 import { fillFromPool } from "../../engine/src/shot-fill.mjs";
 import { anchorQueries } from "../../engine/src/research-queries.mjs";
@@ -2263,7 +2264,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   // Mistral), not one model on one key: see worker/vision-pool.mjs. Vision is on unless ZUPONA_VISION=off.
   const eyes = String(process.env.ZUPONA_VISION ?? "on").toLowerCase() !== "off" ? eyesPool(process.env, { log: (line) => console.log(`- ${line}`) }) : null;
   if (eyes) console.log(`- Eyes: ${eyes.order.join(" -> ")}`);
-  rerankRun({ run: a.run, chapter: typeof a.chapter === "string" ? a.chapter : undefined, python: typeof a.python === "string" ? a.python : undefined, sheet: a.sheet === true, shard: typeof a.shard === "string" ? a.shard : undefined, brain: groq ? groqModel({ apiKey: groq }) : null, look: eyes ? eyes.look : groq ? groqLook({ apiKey: groq }) : null, eyes, topic: typeof a.topic === "string" ? a.topic : undefined, illustrate, draw: drawFromEnv(process.env) }).catch((e) => {
+  rerankRun({ run: a.run, chapter: typeof a.chapter === "string" ? a.chapter : undefined, python: typeof a.python === "string" ? a.python : undefined, sheet: a.sheet === true, shard: typeof a.shard === "string" ? a.shard : undefined, brain: withOwnBrain(groq ? groqModel({ apiKey: groq }) : null, ownBrainFromEnv(process.env, { log: (line) => console.log(`- ${line}`) })), look: eyes ? eyes.look : groq ? groqLook({ apiKey: groq }) : null, eyes, topic: typeof a.topic === "string" ? a.topic : undefined, illustrate, draw: drawFromEnv(process.env) }).catch((e) => {
     // The plan's own picks stay: the film is never stopped by the eyes.
     console.log(`::warning::The eyes could not rank the pictures (${String(e?.message ?? e).slice(0, 700)}); the plan's picks stay.`);
   });
