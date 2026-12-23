@@ -2,6 +2,15 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+
+## 2026-12-23: what the first whole Teton film with the new opening, white balance and held footage showed (run 51247132161)
+
+- Against run 51131939625: average 7.9 -> 8, hook 6 -> 8.6, colour casts 37 -> 0, small pictures 6 -> 0, flicker 7 -> 0, frozen clips 14 -> 0,
+  black or empty stretches 6 -> 3. Grade 8 -> 7: a new warning, 69 named transitions (3.17 a minute, at most 3). Other sessions' work is in it too.
+- Fixed here: a colourised print is softened before the film look (loud colour 2.2 % -> 0.4 % of the picture on 22 of the film's own files);
+  a photograph under 640 px is no longer a thumbnail while a large one is there; the creator's own media keeps its colour.
+- Not fixed: pictures 3.7 and animation 1.9 (other sessions); aerial scans shown with their film borders (0:42, 4:54).
+
 ## 23 Dec 2026, no screen-saver stock (on top of codex/picture-line-fit)
 
 - Teton run 51131939625: 251 of 320 picture shots were filled without any check of the line. About six minutes were neon tunnels, wormholes, tulips, vineyards.

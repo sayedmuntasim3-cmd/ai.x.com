@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { buildTimeline } from "../engine/src/timeline.mjs";
-import { applyOwnPictures, linkEntriesOnly, OWNER_LICENCE, ownPictureFolder } from "./own-pictures.mjs";
+import { applyOwnPictures, linkEntriesOnly, OWN_MEDIA_LICENCE, OWNER_LICENCE, ownPictureFolder } from "./own-pictures.mjs";
 import { localInRun, mediaDuration, renderFilm, run } from "./render-film.mjs";
 
 const hasFfmpeg = spawnSync("ffmpeg", ["-version"]).status === 0;
@@ -140,4 +140,18 @@ test("linked pictures are downloaded once per link, named after the shot; a page
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test("the creator's own media keeps its colour too, like the owner's", { skip: !hasFfmpeg && "ffmpeg is not installed" }, async () => {
+  const dir = mkdtempSync(join(tmpdir(), "zupona-ownmedia-"));
+  try {
+    const file = join(dir, "red.png");
+    await run("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", "color=c=0xd02020:s=480x270", "-frames:v", "1", file]);
+    const t = buildTimeline({ chapters: [{ id: "C1", markdown: MD }], width: 320, height: 180, fps: 10 });
+    applyOwnPictures(t, /** @type {any} */ ({ shots: { "SC0002-1": { file, kind: "image", licence: OWN_MEDIA_LICENCE } }, ignored: [] }));
+    const out = join(dir, "t.mp4");
+    await renderFilm({ timeline: t, workDir: join(dir, "w"), outFile: out });
+    const [r, , b] = spawnSync("ffmpeg", ["-v", "error", "-ss", "3", "-i", out, "-vf", "crop=8:8:156:86", "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"]).stdout;
+    assert.ok(r > 120 && r > b + 60, `still red (${r}, ${b})`);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });

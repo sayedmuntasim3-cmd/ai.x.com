@@ -36,6 +36,8 @@ test("words: the film's claims first; pictures: colour photographs before black 
   const m = { title: "Breach", score: 1, match: 0.32, width: 1900, colour: 43, contrast: 43 };
   assert.ok(thumbRank(m) > thumbRank({ ...m, colour: 4, contrast: 77 }));
   assert.ok(thumbRank({ ...m, width: 350 }) > thumbRank({ ...m, width: 640, kind: "video" }));
+  // The two real Teton photographs: the 350 px one gave a grey smear.
+  assert.ok(thumbRank({"title": "Teton Dam failure", "score": 1, "match": 0.313, "width": 350, "colour": 34, "contrast": 67.2}) < thumbRank({"title": "Teton Dam Break", "score": 0.998, "match": 0.322, "width": 3995, "colour": 4.4, "contrast": 77.1}), "a tiny photograph is a smear at thumbnail size");
   assert.equal(thumbRank({ ...m, title: "Teton Dam 3D rendering" }), -1);
 });
 
