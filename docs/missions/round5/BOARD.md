@@ -18,7 +18,9 @@ here: read your job, then `docs/missions/round5/<JOB>.md` on your branch (state,
 - Open: #627 (12 photos, lead merges when green), #623 (own-models session), #626 (thumbnail-design session), #625 and #628 (new Boss session_018ZdrYYvaXpvQSfwcXhmAUA; the next Teton film is theirs, after Old River), #629 not read yet.
 - #611 comes back in a safe form from Motion-sound on claude/r5-motion-sound (its earth-dam drawings are false for concrete dams; the lead opens the PR); #610 and #587 from Reliability on claude/r5-picture-evidence.
 - Own-models session builds: searches sent as soon as written, then planning and critic split over 2-3 machines.
-- NEXT: first bank run (51335626144) ends -> merge #627 -> second bank run with the 12 photos -> Old River film on main, voice ...705.
+- 13:30 UTC: #623, #626, #627, #629 merged. #627 went in with only the Quran `film` check unfinished (red on main before it, unrelated files; its fix is #630).
+- Waiting for CI: #625, #628 (new Boss), #630 (Quran title card), #631, #633 (own models, faster searches), #632 (picture records; lead merges), #634 (dam drawings by structure; Motion-sound still removes the two-box drawing from the opening, then the lead merges).
+- NEXT: second bank run (dispatched from ca722067, queued behind 51335626144) ends -> check its 12 picks are in -> Old River film on main, voice ...705.
 - Order after his yes: merge #622, check production, bank-build on main (old-river-control), main into wave 2, CI, film (voice ...705), compare with Teton 8.0 / 7.1.
 
 ## Now (23 Dec, 08:25 UTC): new lead session "বস টপ 1"; start here, with HANDOFF.md
