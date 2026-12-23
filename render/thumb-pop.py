@@ -229,8 +229,10 @@ def letter(im, spot, path, dark):
     base = y0 + int(size * CAP)
     at = [(x0 if side == "left" else x1 - font.getlength(l), base + i * step, l) for i, l in enumerate(lines)]
     yy, xx = np.mgrid[0:H, 0:W]
-    out = np.maximum(np.maximum(x0 - xx, xx - x1), np.maximum(y0 - yy, yy - y1))
-    veil = np.clip(1 - np.maximum(out, 0) / 170, 0, 1)[..., None] ** 1.6 * dark
+    # Round and smooth at both ends: a straight falloff showed as a grey box on white water (Teton film, 22 Dec).
+    away = np.hypot(np.maximum(np.maximum(x0 - xx, xx - x1), 0), np.maximum(np.maximum(y0 - yy, yy - y1), 0))
+    veil = np.clip(1 - away / 300, 0, 1)[..., None]
+    veil = veil * veil * (3 - 2 * veil) * dark
     a = np.asarray(im).astype(np.float32)
     im = Image.fromarray((a * (1 - veil) + np.array(INK, np.float32) * veil).astype("uint8")).convert("RGBA")
     shade = Image.new("RGBA", im.size, (0, 0, 0, 0))

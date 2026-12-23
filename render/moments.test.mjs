@@ -96,3 +96,18 @@ test("a blaming claim never stands beside a real person, and one clear thing ran
   assert.ok(thumbRank({ ...m, cutout: { sure: 0.8, share: 0.03 } }) > thumbRank(m));
   assert.ok(thumbRank({ ...m, people: 0.3 }) < thumbRank(m));
 });
+
+test("the render's own plan opens on the moments: they reach the cold open through renderFilm (lost there on 22 Dec)", { skip: !FFMPEG }, async () => {
+  const { renderFilm } = await import("./render-film.mjs");
+  const dir = mkdtempSync(join(tmpdir(), "open-")), still = join(dir, "a.jpg"), planFile = join(dir, "plan", "timeline.json");
+  paint(still, "testsrc2=s=1280x720");
+  const shot = (/** @type {number} */ i) => ({ id: `SC000${i + 1}-1`, scene: `SC000${i + 1}`, shot: 1, start: i * 4, end: (i + 1) * 4, frames: 120, type: "clip", still: true, url: `https://upload.wikimedia.org/${i}.jpg`, sourceTitle: "Teton Dam", sourcePageUrl: "https://commons.wikimedia.org/x", licence: "CC0", text: "", brief: "the dam", motion: "push", move: { kind: "push" } });
+  const timeline = /** @type {any} */ ({ video: [0, 1, 2, 3].map(shot), durationSeconds: 16, fps: 30, width: 640, height: 360, narration: [], captions: [], music: [], sfx: [], notes: [], look: "documentary", stats: { clips: 4, cards: 0, black: 0, scenes: 4 } });
+  const url = "https://archive.org/download/teton/teton.mp4";
+  const moments = { moments: [{ id: "m0", kind: "video", url, at: 200, seconds: 900, width: 640, score: 1, title: "Teton Dam failure", page: "https://archive.org/details/teton", license: "CC0" }] };
+  await renderFilm(/** @type {any} */ ({ timeline, planFile, guard: true, moments, workDir: join(dir, "work"), outFile: join(dir, "o.mp4"), fetchClip: async () => still, concurrency: 1 }));
+  const first = JSON.parse(readFileSync(planFile, "utf8")).video[0];
+  assert.equal(first.url, url);
+  assert.equal(first.coldOpen, true);
+  assert.ok(first.sourceIn > 190, "from the failure itself, not the old film's title page");
+});
