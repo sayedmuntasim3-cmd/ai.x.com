@@ -81,6 +81,8 @@ jobs:
       reuse_film: ${{ steps.prepare.outputs.reuse_film }}
       # The film's own subject when no topic was typed (the finish job's memory and checks use it).
       topic: ${{ steps.subject.outputs.topic }}
+      # "off": this film uses no outside model's free day (a self-test).
+      outside: ${{ steps.share.outputs.outside }}
     env:
       SITE: ${{ inputs.site }}
       VOICE_ID: ${{ inputs.voice_id }}
@@ -134,26 +136,31 @@ jobs:
         timeout-minutes: 30
         with:
           python-version: "3.12"
-      - name: Keep the free AI day for the owner's films (a self-test past its share uses the local eyes only)
+      - name: Keep the free AI day for the owner's films (a self-test runs on our own models)
+        id: share
         # The owner's Jeddah Tower and JFK films (runs 50556828702, 50541376449, 19-20 Dec) found every remote eye out of quota
         # (Groq and Gemini 429, Workers AI's 10,000 neurons): 43 self-tests and the re-run loop had spent the day, so their
-        # pictures were chosen half-blind and no drawing was made. A self-test now gets the remote eyes and the Workers AI
-        # drawings only while it is one of the first SELFTEST_FULL_PER_DAY self-tests of the UTC day (repo variable, default 2)
-        # and no owner film is running or waiting. Otherwise it runs on the local eyes (SmolVLM + OpenCLIP), which have no quota.
+        # pictures were chosen half-blind and no drawing was made. Nobody can know in the
+        # morning what the owner will need by evening, so a self-test takes nothing from the day: no outside eyes, no outside
+        # brain, no Workers AI drawings. Our own eyes and planning brain (scripts/own-models.sh) do the work, and tests that
+        # run together or alone get the same models, so their scores can be compared. To test the outside ones, set the repo
+        # variable SELFTEST_FULL_PER_DAY: that many self-tests a UTC day get everything, when no owner film runs or waits.
         if: inputs.selftest != ''
         timeout-minutes: 5
         env:
           GH_TOKEN: ${{ github.token }}
-          FULL_PER_DAY: ${{ vars.SELFTEST_FULL_PER_DAY || '2' }}
+          FULL_PER_DAY: ${{ vars.SELFTEST_FULL_PER_DAY || '0' }}
         run: |
           day=$(date -u +%Y-%m-%d)
           runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/voice-film.yml/runs?per_page=100&created=>=${day}T00:00:00Z" --jq '.workflow_runs[] | [.id, (.display_title | test("00000000-0000-4000-8000-")), .status] | @tsv' 2>/dev/null) || runs=""
           earlier=$(printf '%s\n' "$runs" | awk -F'\t' -v me="$GITHUB_RUN_ID" '$1 != "" && $1 < me && $2 == "true"' | wc -l)
           owner=$(printf '%s\n' "$runs" | awk -F'\t' '$2 == "false" && ($3 == "in_progress" || $3 == "queued")' | wc -l)
           if [ "$owner" -gt 0 ] || [ "$earlier" -ge "$FULL_PER_DAY" ]; then
-            echo "ZUPONA_VISION=off" >> "$GITHUB_ENV"
+            # The steps below read the outside keys only while this is not "off".
+            echo "ZUPONA_OUTSIDE=off" >> "$GITHUB_ENV"
+            echo "outside=off" >> "$GITHUB_OUTPUT"
             echo "ZUPONA_ILLUSTRATE=off" >> "$GITHUB_ENV"
-            echo "::notice::Saver self-test: $earlier self-test(s) already today (share $FULL_PER_DAY), $owner owner film(s) running or waiting. Remote eyes and drawings are off; the local eyes choose the pictures."
+            echo "::notice::Self-test on our own models: $earlier self-test(s) already today (share $FULL_PER_DAY), $owner owner film(s) running or waiting. Outside eyes, outside brains and drawings are off."
           else
             echo "Full self-test: $earlier earlier self-test(s) today (share $FULL_PER_DAY), no owner film running."
           fi
@@ -234,6 +241,8 @@ jobs:
           # 60-minute picture budget stopped any film past about 30 minutes. Each long step now gets time for its length.
           seconds=$(ffprobe -v error -show_entries format=duration -of default=nw=1:nk=1 "in.$EXT" 2>/dev/null || echo 0)
           node -e 'const m=(Number(process.argv[1])||0)/60;const c=(v,a,b)=>Math.min(b,Math.max(a,Math.ceil(v)));console.log(`listen_minutes=${c(30+3*m,200,300)}`);console.log(`pictures_minutes=${c(20+2.5*m,60,200)}`);console.log(`voice_minutes=${m.toFixed(1)}`)' "$seconds" | tee -a "$GITHUB_OUTPUT"
+          # Our own planning brain needs 13-31 minutes for a 23-minute script, by runner type (runs 51143847875, 51145296277).
+          node -e 'const m=(Number(process.argv[1])||0)/60;console.log(`ZUPONA_OWN_BRAIN_MINUTES=${Math.max(40,Math.ceil(2*m))}`)' "$seconds" >> "$GITHUB_ENV"
       - name: Re-make from the saved edit pack (only the swapped shots change)
         timeout-minutes: 120
         if: inputs.kind == 'narration' && inputs.swaps != ''
@@ -276,17 +285,17 @@ jobs:
           key: voice-ckpt-${{ inputs.voice_id }}-none
           restore-keys: |
             voice-ckpt-${{ inputs.voice_id }}-
-      - name: Start our own eyes (no key, no daily quota; a film never waits for a free day; fetched in about 7 s, so not cached)
+      - name: Start our own eyes and planning brain (no key, no daily quota; a film never waits for a free day; fetched in about 7 s, so not cached)
         if: inputs.kind == 'narration'
         timeout-minutes: 15
-        run: bash scripts/own-models.sh start
+        run: bash scripts/own-models.sh start eyes brain
       - name: Listen, write down every word, understand, master, find pictures
         timeout-minutes: ${{ fromJSON(steps.voicelen.outputs.listen_minutes || '200') }}
         if: inputs.swaps == ''
         env:
           # The free eyes that vet the owner's realistic AI pictures (local/voice-film.mjs, engine/src/ai-pool.mjs): without the key
           # here, the Teton Dam film (run 50419699617) skipped all 347 of them ("no eyes (no Groq key)").
-          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GROQ_API_KEY: ${{ env.ZUPONA_OUTSIDE != 'off' && secrets.GROQ_API_KEY || '' }}
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
           SMITHSONIAN_API_KEY: ${{ secrets.SMITHSONIAN_API_KEY }}
@@ -406,15 +415,15 @@ jobs:
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
           # Free Groq: writes each shot's searches from its sentence.
-          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GROQ_API_KEY: ${{ env.ZUPONA_OUTSIDE != 'off' && secrets.GROQ_API_KEY || '' }}
           # The eyes are the whole free pool (worker/vision-pool.mjs), in this order: Groq then Gemini then
           # GitHub Models then Workers AI then OpenRouter then Mistral. Any one key is enough; a used-up
           # free day or a retired model id on one moves the look to the next, and the film's summary prints
           # every provider's real error. GITHUB_TOKEN needs no secret (models: read on this job).
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_API_KEY: ${{ env.ZUPONA_OUTSIDE != 'off' && secrets.GEMINI_API_KEY || '' }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-          MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
+          OPENROUTER_API_KEY: ${{ env.ZUPONA_OUTSIDE != 'off' && secrets.OPENROUTER_API_KEY || '' }}
+          MISTRAL_API_KEY: ${{ env.ZUPONA_OUTSIDE != 'off' && secrets.MISTRAL_API_KEY || '' }}
           PICTURES_MINUTES: ${{ steps.voicelen.outputs.pictures_minutes || '60' }}
         run: |
           TOPIC="${TOPIC:-${FILM_TOPIC:-}}"
@@ -467,6 +476,7 @@ jobs:
           else
             echo "::warning::OpenCLIP could not be installed; the plan's picks stay."
           fi
+          cp voice-film.log run/pictures.log || true # read by the finish job: did every stage get its model?
           echo "pictures=$(date +%s)" >> "$RUNNER_TEMP/film-timing.env"
       - name: Keep what this film looked up (searches, main's films only)
         timeout-minutes: 10
@@ -727,6 +737,7 @@ jobs:
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
       TOPIC: ${{ inputs.topic || needs.film.outputs.topic }}
       RENDER_RESULT: ${{ needs.render.result }}
+      ZUPONA_OUTSIDE: ${{ needs.film.outputs.outside }}
       VOICE_SELFTEST: ${{ inputs.selftest != '' && '1' || '' }}
       SELFTEST_SCRIPT: ${{ inputs.selftest }}
     steps:
@@ -824,14 +835,14 @@ jobs:
         # picture beside the closest winning film are saved with the film. A quota answer stops it for the day.
         continue-on-error: true
         env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_API_KEY: ${{ env.ZUPONA_OUTSIDE != 'off' && secrets.GEMINI_API_KEY || '' }}
           # W19: the frame judge's eyes are the whole free pool (worker/vision-pool.mjs), not only Gemini: runs 48623848529 to
           # 48670780051 had Groq "no key" here, so every frame read failed. Same keys as the picture-look step; the Workers AI
           # relay needs the film's own ticket.
-          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GROQ_API_KEY: ${{ env.ZUPONA_OUTSIDE != 'off' && secrets.GROQ_API_KEY || '' }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-          MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
+          OPENROUTER_API_KEY: ${{ env.ZUPONA_OUTSIDE != 'off' && secrets.OPENROUTER_API_KEY || '' }}
+          MISTRAL_API_KEY: ${{ env.ZUPONA_OUTSIDE != 'off' && secrets.MISTRAL_API_KEY || '' }}
         run: |
           [ -n "$VOICE_SELFTEST" ] || export ZUPONA_VISION_ENDPOINT="$SITE/api/voice/$VOICE_ID/vision?ticket=$VOICE_TICKET"
           node render/film-judge.mjs --film out/film.mp4 --report out/film.report.json --out out/film.judge \
@@ -867,8 +878,8 @@ jobs:
         continue-on-error: true
         env:
           TOPIC: ${{ inputs.topic || needs.film.outputs.topic }}
-          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GROQ_API_KEY: ${{ env.ZUPONA_OUTSIDE != 'off' && secrets.GROQ_API_KEY || '' }}
+          GEMINI_API_KEY: ${{ env.ZUPONA_OUTSIDE != 'off' && secrets.GEMINI_API_KEY || '' }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           node render/shot-check.mjs --film out/film.mp4 --timeline out/film.timeline.json --out out --max 30 ${TOPIC:+--topic "$TOPIC"} 2>&1 | tee shot-check.log
@@ -904,6 +915,8 @@ jobs:
         run: |
           for i in $(seq 1 1500); do pgrep -f render/film-judge.mjs > /dev/null || break; sleep 1; done
           { echo "### Scorecard"; node local/film-quality-report.mjs --film out/film --run run --scorecard; } | tee -a "$GITHUB_STEP_SUMMARY"
+          # Full strength or saver mode: a low score of a film that was not looked at is never read as "the pictures got worse".
+          node local/saver-mode.mjs --film out/film --run run --out out | tee -a "$GITHUB_STEP_SUMMARY"
       - name: The quality loop (fix what this job can, score again, keep what fixed what for the next film; never blocks)
         timeout-minutes: 30
         # engine/src/quality-loop.mjs: the weak dimensions of the scorecard above next to the niche's top films
