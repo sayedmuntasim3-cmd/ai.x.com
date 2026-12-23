@@ -22,7 +22,8 @@ here: read your job, then `docs/missions/round5/<JOB>.md` on your branch (state,
 - 13:37 UTC: #628, #631, #632, #633 merged. Waiting: #625 (new Boss; its session may not merge, the lead does), #630 (Quran), #634 (dam drawings; opening fix and package.json conflict with Motion-sound), #635 (planned drawings never reached a film: the workflow did not copy <script>.visuals.json).
 - The Old River film must not start before #635 is in main.
 - 13:55 UTC: #625, #634, #635 merged; the code for the film is ready (main 7a8741e6). The two bank runs were cancelled by the lead (67 min with the owner Drive library, 90 min limit) and replaced by 51349075703 with `--no-owner-library`, as the 45-minute run this morning.
-- NEXT: 51349075703 ends -> check the 12 picks -> Old River film on main, voice ...705, topic "Old River Control Structure 1973 flood"; tell the new Boss (session_018ZdrYYvaXpvQSfwcXhmAUA) the run id at start and end: they watch the frames.
+- 14:40 UTC: bank old-river-control is live (132 pictures, all 12 picks in; 97 are Bonnet Carre, now held to its own lines). #636 merged.
+- NEXT: merge the Bonnet Carre rule and #637 -> Old River film on main, voice ...705, topic "Old River Control Structure 1973 flood"; run id to the new Boss (session_018ZdrYYvaXpvQSfwcXhmAUA, watches the frames) and thumbnail design (session_018ZdrYYKJVqGx8NrcF2kDDp, compares with Teton 51286365009).
 - Order after his yes: merge #622, check production, bank-build on main (old-river-control), main into wave 2, CI, film (voice ...705), compare with Teton 8.0 / 7.1.
 
 ## Now (23 Dec, 08:25 UTC): new lead session "বস টপ 1"; start here, with HANDOFF.md
