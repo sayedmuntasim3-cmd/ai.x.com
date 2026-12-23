@@ -126,3 +126,14 @@ test("stage 4: an archive film's thin dark film edge (6 px left and right, 1976 
   const fix = await archiveFilmFix({ file: "x.mp4", at: 700, exec: async () => ({ stdout: "", stderr: "Stream #0:0: Video: h264, yuv420p, 640x480\ncrop=624:478:4:2\ncrop=624:478:4:2" }) });
   assert.deepEqual(fix, ["crop=624:478:4:2"]);
 });
+
+test("a machine without the scoring model is asked once and no clip is decoded", async () => {
+  const { bestWindow } = await import("./clip-probe.mjs");
+  const calls = [];
+  const exec = async (bin) => { calls.push(bin); throw new Error("exit 1"); };
+  for (let i = 0; i < 3; i += 1) {
+    const got = await bestWindow({ file: "newsreel.mp4", seconds: 3, sentence: "x", python: "python-none", exec });
+    assert.equal(got.ok, false);
+  }
+  assert.deepEqual(calls, ["python-none"]);
+});
