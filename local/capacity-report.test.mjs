@@ -1,6 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { capacityRow, cleanLog, spearman, starved, table } from "./capacity-report.mjs";
+import { spawnSync } from "node:child_process";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { capacityRow, cleanLog, sameAsAlone, spearman, starved, table } from "./capacity-report.mjs";
 
 const T = "2026-12-21T17:00:00.0000000Z ";
 // Lines copied from run 50848013391 (selftest=teton, 21 Dec 2026).
@@ -49,4 +54,30 @@ test("rank correlation: opposite order is -1, ties share a rank, too few pairs s
   assert.equal(spearman([[1, 9], [2, 8], [3, 7]]), -1);
   assert.equal(spearman([[1, 1], [2, 2]]), null);
   assert.equal(spearman([[1, 5], [1, 5], [2, 6], [3, 7]]), 1);
+});
+
+test("films made together are the same as one alone only inside 0.3 on both scores, and no score is never a pass", () => {
+  const f = (/** @type {string} */ run, /** @type {number | null} */ pictures, /** @type {number | null} */ average) => ({ run, row: { pictures, average } });
+  const alone = f("a", 3.4, 7.7);
+  assert.equal(sameAsAlone(alone, [f("b", 3.7, 7.4), f("c", 3.1, 8)]).proven, true);
+  const v = sameAsAlone(alone, [f("b", 3.8, 7.7), f("c", null, 7.7)]);
+  assert.deepEqual(v.films.map((x) => x.same), [false, null]);
+  assert.equal(v.proven, false);
+  assert.equal(sameAsAlone(alone, []).proven, false);
+});
+
+test("a film made alone that was not read stops the comparison loudly", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "capacity-"));
+  try {
+    await writeFile(join(dir, "1-film.log"), "");
+    await writeFile(join(dir, "2-film.log"), "");
+    const run = (/** @type {string} */ id) => spawnSync(process.execPath, [fileURLToPath(new URL("./capacity-report.mjs", import.meta.url)), "--logs", dir, "--alone", id], { encoding: "utf8" });
+    const missing = run("9");
+    assert.equal(missing.status, 2);
+    assert.match(missing.stderr, /nothing was compared/);
+    const read = run("2");
+    assert.equal(read.status, 0);
+    assert.match(read.stdout, /1 beside 2 \(alone\).*no score, unknown/);
+    assert.match(read.stdout, /Not proven/);
+  } finally { await rm(dir, { recursive: true, force: true }); }
 });

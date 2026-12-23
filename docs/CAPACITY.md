@@ -190,3 +190,71 @@ Built on #555 (which this includes).
   so three self-tests could hold every machine while the owner's film waited. A self-test now renders 5 parts at a time, and
   a branch's newer commit replaces the checks of its older one. GitHub has no real priority between runs: with many other
   jobs waiting, the owner's film still queues for a free machine.
+
+## Milestone 5: proof, three films at once (not run yet)
+
+The check is ready: `node local/capacity-report.mjs --runs A,B,C --alone D` compares three films with one that ran alone on
+the same commit and says for each whether pictures and the 13-dimension average are within 0.3. The four films have not
+been made; no claim is made here before they are.
+
+Before it, the second film on our own models only (23 Dec, self-test 51214479875, with the brain's clock corrected):
+
+| Measured | 51145296277 | 51214479875 |
+|---|---|---|
+| Searches written by the brain | 280 of 322 | 320 of 320 |
+| Shots the critic left unjudged | 10 of 322 | 9 of 320 |
+| Final check, read / unread | 30 / 0 | 30 / 0 |
+| Pictures that name their line | 29.5% | 31.3% |
+| Pictures | 3.4 | 3.7 |
+| 13-dimension average | 6.7 | 7.6 |
+
+- Fact: the second film's own report said "Full strength". It was still blocked by the quality gate and is not Ready
+  (animation 1.5, pictures 3.7, safety 4.0).
+- Not shown: that the models caused the rise. The two films ran on different code, with other sessions' work in between.
+- Opinion: with every model answering and pictures still at 3.7, model capacity is no longer what holds the pictures back.
+
+## Early searches: the picture search starts while the searches are being written (23 Dec)
+
+In run 51214479875 our own brain wrote the searches of 320 shots in 10 minutes; only then did the asking start, and it took 20
+minutes more. The brake is the archives' own pace: Pixabay takes 80 questions a minute. `render/asset-rank/early-search.mjs`
+asks each batch's searches as soon as that batch is written, through the same limiter, and keeps the raw answers for the
+pass, which runs unchanged. The harvested archives are not asked early, because their questions are chosen from all the
+searches together. `ZUPONA_EARLY_SEARCH=off` turns it off.
+
+Replay of that run on today's code (`tools/research/early-search-replay.mjs`, the run's recorded answers at the providers'
+real pace, brain batches of 150 s, harvested archives left out):
+
+| | Before | Early |
+|---|---|---|
+| Writing and asking | 17.1 min | 10.9 min |
+| Live calls to Pixabay / Wikimedia / Met / Art Institute | 620 / 471 / 471 / 471 | the same |
+| Shots with the same candidates in the same order | | 320 of 320 |
+
+- **In a real film expect about 3 minutes less, not 6** (estimate): the harvested archives still start after the last search is
+  written and took up to 239 s in that run.
+- The pass now waits until those archives' pools are full. Before, the first searches could read a pool still filling, so
+  a real film can only be offered more there, not less.
+- The picks were not replayed: they need the picture model. They are made from these candidates by code that did not change.
+- #616 had already cut the Pixabay questions of this film from 1175 to 620 before this change.
+
+## Early lines: our brain writes the searches while the first picture pass runs (23 Dec)
+
+In run 51214479875 our own brain stood idle for 9 minutes while the first picture pass waited for the archives. Later the film
+waited 10 minutes while the same brain wrote the searches of its 320 shots, one question a shot. `local/early-lines.mjs`
+asks those questions in the idle time. The shot plan is worked out early, in code, only to know the questions; the film never reads
+it. Every answer is kept by its exact question (`own-brain-answers.json` in the run folder). A question that comes back the
+same is answered at once, a changed one is asked as before.
+
+Replay of that run (`tools/research/early-lines-replay.mjs`, its measured idle time and question time, a stand-in for the model):
+
+| | Before | Early |
+|---|---|---|
+| Questions the film waits for | 300 | 50 |
+| Time it waits for them | 9.9 min | 2.0 min |
+| Searches written | | identical |
+
+- The first picture pass, the Boss round and the edit are not touched, and no archive is asked more often.
+- Only when our own brain is the one answering, and never past 60% of its minutes. `ZUPONA_EARLY_LINES=off` turns it off.
+- Not shown yet: a real film. The real model shares the machine with the picture pass, so it may get through fewer questions.
+- Tried and left out: running the shot plan and the edit beside that pass. The Boss round reads that pass's picture audit (24 of
+  its 38 findings in this run), so its decisions could change.

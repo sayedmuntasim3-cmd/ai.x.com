@@ -71,7 +71,7 @@ import { depthShots, easeExpr, moveFilter, profileFor } from "../engine/src/moti
 import { parseSceneLines } from "../engine/src/scene-lines.mjs";
 import { cutBriefs, renderCuts } from "./cuts.mjs";
 import { renderThumbnails, thumbnailBriefs } from "./thumbnails.mjs";
-import { mergePartStats } from "./part-stats.mjs";
+import { applyPictureChanges, mergePartStats, pictureChanges, pictureOf, wearPicture } from "./part-stats.mjs";
 import { applyStandInCard } from "./fallback-card.mjs";
 import { machineFault, readableSounds, soundFault } from "./shot-safety.mjs";
 import { isBlankSegment } from "./blank-check.mjs";
@@ -654,6 +654,12 @@ export function glitchIn(seconds, height) {
 }
 
 /**
+ * Whether a designed card is drawn see-through over the picture chosen to sit behind it (kinetic type and date stamps:
+ * a few words, the rest of the frame empty). @param {{ template?: string } | null} designed @param {any} v
+ */
+export const overItsPicture = (designed, v) => Boolean(designed && ["kinetic", "datestamp"].includes(String(designed.template)) && v?.backdrop && v.style !== "paper");
+
+/**
  * The zoom between two shots: the last frame pushes in and clears over the next shot, which is already playing. ffmpeg's own
  * `zoomin` runs on into a few pixels of the middle: blocks, black over a dark middle (the Teton film of 23 Dec 2026, 18 zooms, 418.5 s).
  * @param {{ width: number, height: number, fps: number, duration: number }} o inputs: 0 the last frame looped, 1 the shot
@@ -1030,6 +1036,7 @@ const neighbourPicture = (video, i, tried) => [-1, 1, -2, 2, -3, 3].map((d) => v
 function holdPicture(v, donor, why) {
   v.url = donor.url;
   wearRecord(v, donor);
+  delete v.relevance; // measured for the donor's own line, not this one
   delete v.still; delete v.speed; delete v.frame; delete v.focus; delete v.crop;
   Object.assign(v, heldFootage(donor, v), { held: true, motion: "push", move: { kind: donor.move?.kind === "push" ? "pull" : "push", amount: 0.06, dir: donor.move?.dir === 1 ? -1 : 1, ease: "inOut", why } });
 }
@@ -1201,6 +1208,7 @@ export async function renderFilm(o) {
   // 1. Picture: one cached segment per shot, rendered in parallel.
   /** @type {string[]} */
   const segments = new Array(t.video.length);
+  const planned = t.video.map((/** @type {any} */ v) => ({ url: v.url, type: v.type }));
   const range = o.part ? partRange(t.video, o.part.index, o.part.count) : { start: 0, end: t.video.length, frames: 0 };
   // A part's first shot that opens with a move from the shot before needs that shot too (its last frame), and
   // that one the shot before it when it also opens with a move: the chain is redone so the frames are the same.
@@ -1279,6 +1287,7 @@ export async function renderFilm(o) {
       counts.spareSwaps = [...(counts.spareSwaps ?? []), { id: v.id, from: v.url, to: s.url, why: String(error instanceof Error ? error.message : error).slice(0, 160) }];
       v.url = s.url;
       wearRecord(v, s);
+      if (Number.isFinite(s.relevance)) v.relevance = s.relevance; else delete v.relevance;
       v.sourceIn = s.still ? 0 : Number(s.sourceIn) || 0;
       delete v.playsOn; // it carried the first picture on; the spare is another one
       if (s.still) { v.still = true; delete v.speed; } else { delete v.still; delete v.move; delete v.frame; delete v.focus; }
@@ -1561,8 +1570,9 @@ export async function renderFilm(o) {
       }
     }
     // Kinetic type that has a picture behind it (card-text.mjs backdropCards) is drawn see-through over it: the opaque
-    // graphic used to hide the picture, leaving words on an empty black screen (run 51131939625, SC0074-1).
-    if (designed?.template === "kinetic" && type === "card" && !mapped && v.backdrop && v.style !== "paper") {
+    // graphic used to hide the picture, leaving words on an empty black screen (run 51131939625, SC0074-1). A date stamp
+    // is the same: its small plate in the corner left the rest of the frame black (run 51286365009, SC0051-1).
+    if (overItsPicture(designed, v) && type === "card" && !mapped) {
       try {
         const over = join(dirs.cards, `${hash({ g: designed, n: v.frames, w: t.width, h: t.height, fps: t.fps, v: version, a: 1 })}-graphic.mov`);
         if (!existsSync(over)) {
@@ -1824,6 +1834,8 @@ export async function renderFilm(o) {
         segments[i] = file.replace(/\.mp4$/, "-plain.mp4");
       }
     }
+    // Every picture failed and a card was drawn: the record says card, so no credit or score is claimed for a picture not shown.
+    if (v.type === "clip" && type === "card") Object.assign(v, { type: "card", url: null });
     renameSync(file + ".part.mp4", segments[i]);
     stats.segmentsRendered += 1;
     // A picture that became a stand-in card has no picture reading.
@@ -1858,9 +1870,10 @@ export async function renderFilm(o) {
     const noteFile = join(dirs.notes, basename(segments[i]) + ".json");
     if (own.segmentsRendered) {
       const { segmentsRendered, segmentsCached, exposure, ...counts } = /** @type {any} */ (own);
-      try { writeFileSync(noteFile, JSON.stringify({ counts, warnings: said })); } catch { /* a reused segment then says nothing, as before */ }
+      const changed = v.url !== planned[i].url || v.type !== planned[i].type;
+      try { writeFileSync(noteFile, JSON.stringify({ counts, warnings: said, ...(changed ? { picture: pictureOf(v) } : {}) })); } catch { /* a reused segment then says nothing, as before */ }
     } else if (existsSync(noteFile)) {
-      try { const note = JSON.parse(readFileSync(noteFile, "utf8")); addCounts(own, note.counts); said.push(...note.warnings); } catch { /* an unreadable note */ }
+      try { const note = JSON.parse(readFileSync(noteFile, "utf8")); addCounts(own, note.counts); said.push(...note.warnings); wearPicture(v, note.picture); } catch { /* an unreadable note */ }
     }
     // This draw's picture reading replaces any earlier one for the shot (a blank shot drawn again as a card has none).
     const film = /** @type {any} */ (stats);
@@ -1946,6 +1959,7 @@ export async function renderFilm(o) {
     log(`picture: part ${o.part.index + 1}/${o.part.count} has no shot (nothing to render)`);
     return /** @type {any} */ (report);
   }
+  if (!o.joinParts) { const changes = pictureChanges(t.video, planned, range); if (changes.length) /** @type {any} */ (stats).pictureChanges = changes; }
   const videoList = join(o.workDir, "video.txt");
   const pictures = o.joinParts ?? segments.slice(range.start, range.end);
   writeFileSync(videoList, pictures.map((s) => `file '${resolve(s).replace(/'/g, "'\\''")}'`).join("\n") + "\n");
@@ -1965,7 +1979,15 @@ export async function renderFilm(o) {
   // (parts/part-N.part.json, uploaded with the part). The Apollo film of 28 Nov 2026 reported
   // "0 transitions, 0 designed shots" from the join alone, while its timeline asked for three
   // transitions and one moment — the report the gate reads must be the film's, not the join's.
-  if (o.joinParts) mergePartStats(stats, warnings, o.joinParts);
+  if (o.joinParts) {
+    mergePartStats(stats, warnings, o.joinParts);
+    const changed = applyPictureChanges(t.video, /** @type {any} */ (stats).pictureChanges);
+    if (changed) {
+      const s = settleCredits(t.video, { records: /** @type {any} */ (t).pictureCredits ?? [], place: false });
+      t.video.splice(0, t.video.length, ...s.video);
+      log(`picture: ${changed} shot(s) show another picture than planned; the film's record now says which.`);
+    }
+  }
   if (o.requireGraphics && stats.animationFallbacks > 0)
     throw new Error(`${stats.animationFallbacks} required animations missing from rendered parts`);
 

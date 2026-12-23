@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { dirname } from "node:path";
+import { previewOrder } from "./rerank.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const py = (/** @type {string} */ code) => spawnSync("python3", ["-c", `import sys; sys.path.insert(0, ${JSON.stringify(here)}); import rank\n${code}`], { encoding: "utf8" });
@@ -61,4 +62,50 @@ test("rank.py: the downloads take the hosts in turn, so a short time still hears
   const r = py(`print(",".join(rank.in_turn(["https://a/1", "https://a/2", "https://a/3", "https://b/1"])))`);
   assert.equal(r.status, 0, r.stderr);
   assert.equal(r.stdout.trim(), "https://a/1,https://b/1,https://a/2,https://a/3");
+});
+
+test("rank.py: one 429 rests the whole host, every picture still arrives, and another host is not held up", { skip: !has }, () => {
+  const r = py(`
+import io, tempfile, threading, time, urllib.error
+lock = threading.Lock(); state = {"asked": 0, "refused": 0, "open": 0.0}; done = {}
+class R(io.BytesIO):
+    def __enter__(self): return self
+    def __exit__(self, *a): return False
+def opener(req, timeout=20):
+    u = req.full_url
+    if "pixabay" in u:
+        with lock:
+            state["asked"] += 1
+            if state["asked"] == 9: state["open"] = time.time() + 0.9
+            if time.time() < state["open"]:
+                state["refused"] += 1
+                raise urllib.error.HTTPError(u, 429, "x", {"Retry-After": "1"}, None)
+    done[u] = time.time()
+    return R(b"x")
+rank.wait_for = lambda e, n, most=20.0: 1.0
+t = time.time()
+pix = ["https://cdn.pixabay.com/%d.jpg" % i for i in range(60)]
+other = ["https://a.org/%d.jpg" % i for i in range(20)]
+files = rank.fetch_all(pix + other, tempfile.mkdtemp(), 24, opener)
+print(sum(1 for f in files.values() if f), state["refused"] <= 8, max(done[u] for u in other) - t < 0.8)
+`);
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(r.stdout.trim(), "80 True True");
+});
+
+test("rank.py: a host still resting when the time ends is left, not waited for", { skip: !has }, () => {
+  const r = py(`
+import tempfile, time
+rank.FETCH_DEADLINE[0] = time.time() + 5
+rank.HOST_REST["cdn.pixabay.com"] = time.time() + 30
+t = time.time()
+print(rank.fetch("https://cdn.pixabay.com/a.jpg", tempfile.mkdtemp()), time.time() - t < 1)
+`);
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(r.stdout.trim(), "None True");
+});
+
+test("previewOrder: every shot's first candidate is downloaded before any shot's second", () => {
+  const c = (/** @type {string} */ id) => ({ id, previewUrl: `u/${id}` });
+  assert.deepEqual(previewOrder([[c("a1"), c("a2"), c("a3")], [c("b1"), c("a2")], []]).map((x) => x.id), ["a1", "b1", "a2", "a3"]);
 });
