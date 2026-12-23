@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { shortCardText, shortenCards, backdropCards } from "../src/card-text.mjs";
+import { overItsPicture } from "../../render/render-film.mjs";
 
 const wc = (s) => s.split(/\s+/).length;
 test("short cards keep the numbers and names, in spoken order, at most 7 words, no dangling end", () => {
@@ -44,4 +45,21 @@ test("a words card gets the neighbouring picture as its backdrop, else the next 
   assert.equal(v[3].backdrop, "p2");
   assert.equal(r.bare, 0);
   assert.equal(backdropCards([{ id: "x", type: "card", text: "alone" }], {}).bare, 1);
+});
+test("a date stamp and a number set as type also get a picture behind them; a drawing keeps its own ground", () => {
+  // Run 51286365009: SC0051-1 and SC0154-2 (date stamps) and twelve number cards stood as a few small words on black.
+  const pic = (id, url, start) => ({ id, type: "clip", url, start, end: start + 4 });
+  const v = [
+    pic("a", "u1", 0), { id: "SC0051-1", type: "card", shotType: "datestamp", text: "Then, in 1973, the rock showed its hand.", start: 4, end: 9, graphic: { template: "datestamp", data: { date: "1973", label: "the rock showed its hand" } } },
+    pic("b", "u2", 9), { id: "SC0014-3", type: "card", shotType: "kinetic-type", counter: true, text: "12 miles", start: 13, end: 16 },
+    pic("c", "u3", 16), { id: "SC0049-1", type: "card", shotType: "diagram", text: "The grout curtain", start: 20, end: 26, graphic: { template: "mechanism", data: {} } },
+  ];
+  backdropCards(v);
+  assert.equal(v[1].backdrop, "u1");
+  assert.equal(v[3].backdrop, "u2");
+  assert.equal(v[5].backdrop, undefined);
+  assert.equal(overItsPicture({ template: "datestamp" }, v[1]), true);
+  assert.equal(overItsPicture({ template: "kinetic" }, v[3]), true);
+  assert.equal(overItsPicture({ template: "mechanism" }, { backdrop: "u" }), false);
+  assert.equal(overItsPicture({ template: "datestamp" }, {}), false, "with no picture found the drawn card stays as it was");
 });

@@ -654,6 +654,12 @@ export function glitchIn(seconds, height) {
 }
 
 /**
+ * Whether a designed card is drawn see-through over the picture chosen to sit behind it (kinetic type and date stamps:
+ * a few words, the rest of the frame empty). @param {{ template?: string } | null} designed @param {any} v
+ */
+export const overItsPicture = (designed, v) => Boolean(designed && ["kinetic", "datestamp"].includes(String(designed.template)) && v?.backdrop && v.style !== "paper");
+
+/**
  * The zoom between two shots: the last frame pushes in and clears over the next shot, which is already playing. ffmpeg's own
  * `zoomin` runs on into a few pixels of the middle: blocks, black over a dark middle (the Teton film of 23 Dec 2026, 18 zooms, 418.5 s).
  * @param {{ width: number, height: number, fps: number, duration: number }} o inputs: 0 the last frame looped, 1 the shot
@@ -1564,8 +1570,9 @@ export async function renderFilm(o) {
       }
     }
     // Kinetic type that has a picture behind it (card-text.mjs backdropCards) is drawn see-through over it: the opaque
-    // graphic used to hide the picture, leaving words on an empty black screen (run 51131939625, SC0074-1).
-    if (designed?.template === "kinetic" && type === "card" && !mapped && v.backdrop && v.style !== "paper") {
+    // graphic used to hide the picture, leaving words on an empty black screen (run 51131939625, SC0074-1). A date stamp
+    // is the same: its small plate in the corner left the rest of the frame black (run 51286365009, SC0051-1).
+    if (overItsPicture(designed, v) && type === "card" && !mapped) {
       try {
         const over = join(dirs.cards, `${hash({ g: designed, n: v.frames, w: t.width, h: t.height, fps: t.fps, v: version, a: 1 })}-graphic.mov`);
         if (!existsSync(over)) {
