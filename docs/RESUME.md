@@ -1,4 +1,4 @@
-# Resume point: 23 Dec 2026, 19:22 UTC
+# Resume point: 23 Dec 2026, late evening UTC
 
 For the session that takes over from "Boss top 3". Check each line against GitHub first: a line may have moved on. Finish what is open before starting anything new.
 
@@ -11,8 +11,7 @@ For the session that takes over from "Boss top 3". Check each line against GitHu
 ## 2. Open now
 | What | State when saved | Next step |
 |---|---|---|
-| #655 picture keeps the voice's length | CI running; the lead's | The lead merges. No film without it |
-| St. Francis film, run 51416961984 (voice ...708, on #655's branch with #650 in it; 51416344148 was cancelled) | Started 19:18 UTC, about 4.5 hours | When it ends: frame review and report to the owner |
+| #661 a held still ends after 9 s (branch claude/no-minutes-on-one-picture) | Open, CI running; this role's | CI green, preview opened, merge, check production; then see it in the next film |
 | Single title; moments (pictures that name the structure) | The lead fixes these next | Do not start them here |
 | #652 | Closed unmerged, #655 now contains all of it. Branch claude/picture-clock stays | `keepClock` there re-times frames whose stamps are wrong, if the lead wants it |
 | #611 animation, #610, #587, #646 | Not this role's | Ask the lead |
@@ -23,11 +22,13 @@ For the session that takes over from "Boss top 3". Check each line against GitHu
 2. First: `ffprobe` the video stream's duration against the audio's. Then one frame per shot with its spoken line, on contact sheets.
 3. Read the scorecard, the "Eyes:" line, the thumbnails and the title. Report score, Ready or not, best and worst, in short Bangla.
 
-## 4. Last film: Old River (run 51360071052), 7.0, not Ready
-- Picture ran 96-100 s ahead of the voice from 0:40 (fixed in #655, unproven in a whole film). Its flicker, glitch and empty-stretch marks mostly measure that shift: tune nothing by them.
-- Still true: many Bonnet Carré pictures stand in for Old River, one green satellite map returns again and again, 54.5% of the time is cards, 1.5% of picture shots move.
-- Title was only the topic's name (one candidate). Thumbnails fell to the old layout ("A DECISION"); #650 has since worked on that, unseen in a film.
-- Eyes: 746 thumbnails unfetched (960 before), 726 of them Pixabay.
+## 4. Last film: St. Francis (run 51416961984), 7.5, not Ready
+- Picture 1805.48 s, sound 1805.50 s, cards on their words to the end: #655 (merged) holds in a whole film.
+- Worst: one still for minutes (#661); 58 different pictures in 369 picture shots; 7:43-10:05 almost only text cards; animation 14 % of the film (target 35-55 %); 124 pictures refused as off-topic, so 162 shots fell to cards.
+- Best: the 1928 newsreel, 17:40-21:00; hook 8.6, sound 9.6.
+- Thumbnails: "DECLARED SAFE", "661 FEET LONG", "400 DEAD", all on the same ruin block. Title: "Why 400 People Died at the St. Francis Dam Failure 1928".
+- Open, taken by nobody yet: "Hoover Dam" written over a St. Francis photo (engine/src/word-lower-thirds.mjs; the lead was told).
+- Before it: Old River (run 51360071052), 7.0; its picture ran 96-100 s ahead, so tune nothing by its flicker, glitch or empty-stretch marks.
 
 ## 5. Merged on 23 Dec, not yet proven in a good film
 #625, #628, #637 (thumbnail words and titles from 2,570 films, THUMBNAIL-STYLE.md section 10), #638, #649 (second try for installs, parts and the join), #650.
