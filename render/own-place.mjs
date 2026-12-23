@@ -93,7 +93,7 @@ export function readOwnPlacement(dir) {
     const placed = Array.isArray(got?.placed) ? got.placed : [];
     return placed
       .filter((/** @type {any} */ p) => p && typeof p.shotId === "string" && typeof p.file === "string")
-      .map((/** @type {any} */ p) => ({ shotId: p.shotId, file: p.file, kind: p.kind === "video" ? "video" : "image", score: Number(p.score) || 0, licence: String(p.licence ?? OWN_MEDIA_LICENCE) }));
+      .map((/** @type {any} */ p) => ({ shotId: p.shotId, file: p.file, kind: p.kind === "video" ? "video" : "image", score: Number(p.score) || 0, licence: String(p.licence ?? OWN_MEDIA_LICENCE), ...(typeof p.sourcePageUrl === "string" && p.sourcePageUrl ? { sourcePageUrl: p.sourcePageUrl } : {}) }));
   } catch {
     return [];
   }
@@ -113,7 +113,7 @@ export function placementFolder(dir) {
   for (const p of readOwnPlacement(dir)) {
     const path = join(dir, p.file);
     if (!existsSync(path)) { notes.push(`own media: ${p.file} is named in placement.json but is not in ${dir}; it was not used.`); continue; }
-    shots[p.shotId] = { file: path, kind: p.kind, licence: p.licence };
+    shots[p.shotId] = { file: path, kind: p.kind, licence: p.licence, ...(p.sourcePageUrl ? { sourcePageUrl: p.sourcePageUrl } : {}) };
   }
   return { shots, notes };
 }

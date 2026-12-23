@@ -238,13 +238,14 @@ export function filmText(plan, uthmani, surahNames, o, texts) {
     const tokens = text.split(/\s+/).filter(Boolean);
     const ws = highlightOn && wordTimesConfident(s) ? /** @type {{ start: number, end: number }[]} */ (s.words) : [];
     if (ws.length === tokens.length && tokens.length > 0) {
-      // One event per ayah; each word carries a \kf sweep (centiseconds) from SecondaryColour (soft white) to PrimaryColour (gold).
+      // One event per ayah; each word turns whole from SecondaryColour (soft white) to PrimaryColour (gold) as it is recited (\k, in
+      // centiseconds). Not \kf: libass sweeps left to right, so an Arabic word would light from its last letter.
       let cursor = s.spokenStart;
       const karaoke = tokens.map((tok, i) => {
         const from = Math.max(cursor, ws[i].start), to = Math.max(from, ws[i].end);
         const lead = Math.round((from - cursor) * 100), dur = Math.round((to - from) * 100);
         cursor = to;
-        return (lead > 0 ? `{\\k${lead}}` : "") + `{\\kf${dur}}${assText(tok)} `;
+        return (lead > 0 ? `{\\k${lead}}` : "") + `{\\k${dur}}${assText(tok)} `;
       }).join("").trimEnd();
       lines.push(`Dialogue: 0,${ayahStart},${ayahEnd},Ayah,,0,0,0,,{\\fad(500,500)\\blur0.6\\fs${size}}${karaoke}${assText(tail)}`);
     } else {

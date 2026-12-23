@@ -14,7 +14,6 @@
  *   chunked: --part 3/8 renders the picture of part 3 of 8; --join p1.mp4,...,p8.mp4 joins them and mixes the sound once
  *   options: --voice <SC0001.mp3 ...> --music <M01.mp3 ...> --sfx <SND-FX-01.mp3 ...> --width 1920 --height 1080 --fps 30 --work .render --font /path/font.ttf
  */
-import { encodeShot } from "./safe-encode.mjs";
 import { wearRecord } from "../engine/src/credit-chips.mjs";
 import { cropStill } from "./crop-still.mjs";
 import { MAP_FLY, mapSvg, routeSvgs } from "./maps.mjs";
@@ -23,6 +22,10 @@ import { synthSounds } from "./sfx-synth.mjs";
 import { fillGraphicFor, graphicFor, graphicWords, isKitShot } from "./graphics/from-shot.mjs";
 import { threeDClipForShot } from "./three-d/spec.mjs";
 import { renderGraphicFile, loadPlaywright } from "./graphics/render-graphic.mjs";
+import { playHeldFootage } from "../engine/src/held-footage.mjs";
+import { measureCast, whiteFilter } from "./white-balance.mjs";
+import { encodeShot } from "./safe-encode.mjs";
+import { OWNER_LICENCE } from "./own-pictures.mjs";
 import { exposureFilter, exposureFixForLuma, exposureJumps, gradeForShot, houseLook, LETTERBOX_LOOKS, LOOKS } from "./look.mjs";
 import { handheldFilter, handheldMove } from "../engine/src/motion.mjs";
 import { shakeOnImpacts } from "../engine/src/impact-shake.mjs";
@@ -68,6 +71,7 @@ import { cutBriefs, renderCuts } from "./cuts.mjs";
 import { renderThumbnails, thumbnailBriefs } from "./thumbnails.mjs";
 import { mergePartStats } from "./part-stats.mjs";
 import { applyStandInCard } from "./fallback-card.mjs";
+import { machineFault, readableSounds, soundFault } from "./shot-safety.mjs";
 import { isBlankSegment } from "./blank-check.mjs";
 import { foreignEvent, topicLocked } from "../engine/src/topic-lock.mjs";
 import { repairEmptyShots, emptyShots, spokenOver, plainCardShare } from "../engine/src/blank-shots.mjs";
@@ -79,8 +83,8 @@ import { holdingCurve, holdingVerdict, renderedAttention, timelineHoldEvents } f
 import { wholeCardText, shortenCards, backdropCards } from "../engine/src/card-text.mjs";
 import { capCardWords, breakCardRuns, holdPlainCards } from "./card-laws.mjs";
 import { splitLongShots, beatSplit, holdPictureOverCards, heldFootage, isVideoUrl, SPLIT_OVER } from "../engine/src/split-shots.mjs";
-import { OWNER_LICENCE } from "./own-pictures.mjs";
-import { STROBE_STEP, archiveFilmFix, bestWindow, biggestStep, clipDuration, emptyShare, pastTitles, probeClipWindow, safeClipWindow } from "./clip-probe.mjs";
+import { savePlanDownloads, usePlanDownloads } from "./plan-clips.mjs";
+import { STROBE_STEP, archiveFilmFix, bestWindow, biggestStep, clipDuration, emptyShare, insideClip, pastTitles, probeClipWindow, safeClipWindow } from "./clip-probe.mjs";
 import { clipBars } from "./clip-bars.mjs";
 import { clipsLine, footageUse, shotLook } from "../engine/src/footage-variety.mjs";
 import { darkStill, isToned, slateShare, tooDark } from "../engine/src/clip-black.mjs";
@@ -314,8 +318,11 @@ function runStderr(bin, args) {
 const ARCHIVE_FILM = /^https:\/\/(?:[a-z0-9-]+\.)?(?:archive\.org|nasa\.gov|wikimedia\.org|dvidshub\.net)\//i;
 /** An in-point at least this far in comes from a part of a long archive film (the timeline's own rule never starts past 3 s). */
 const FILM_PART_FROM = 20;
+// Imported here, not in the block at the top, so this change does not collide with other work on that line.
+import { windowPicker } from "./clip-probe.mjs";
+const pickWindow = windowPicker({ find: bestWindow });
 async function blackGuardedWindow(o) {
-  const key = hash({ clip: o.src, at: Math.round(o.at * 100) / 100, need: Math.round(o.need * 100) / 100, rule: 3, said: String(o.sentence ?? "").slice(0, 200) });
+  const key = hash({ clip: o.src, at: Math.round(o.at * 100) / 100, need: Math.round(o.need * 100) / 100, rule: 4, said: String(o.sentence ?? "").slice(0, 200) });
   const file = join(o.cacheDir, `black-${key}.json`);
   if (existsSync(file)) {
     try { return JSON.parse(readFileSync(file, "utf8")); } catch { /* a broken cache line is probed again */ }
@@ -327,13 +334,20 @@ async function blackGuardedWindow(o) {
     // An in-point far into a clip is a part of a long archive film the picture step chose by that part's own frame
     // (engine/src/film-media.mjs filmParts): the best window is looked for around it, a minute at most.
     const part = o.at >= FILM_PART_FROM;
-    const best = await bestWindow({ file: o.src, seconds: o.need, sentence: o.sentence, ffmpeg: o.ffmpeg, python: process.env.ZUPONA_RANK_PYTHON || "python3", ...(part ? { from: Math.max(0, o.at - 10), maxFrames: 60 } : {}) });
-    if (best.ok) at = best.sourceIn;
-    else console.log(`clip window: ${basename(o.src)} not read (${best.reason}); the old in-point stays.`);
+    const best = await pickWindow({ file: o.src, seconds: o.need, sentence: o.sentence, ffmpeg: o.ffmpeg, python: process.env.ZUPONA_RANK_PYTHON || "python3", ...(part ? { from: Math.max(0, o.at - 10), maxFrames: 60 } : {}) });
+    if (best !== null) at = best;
   }
   const win = await safeClipWindow({ file: o.src, at, need: o.need, ffmpeg: o.ffmpeg });
   try { writeFileSync(file, JSON.stringify(win)); } catch { /* a cache that cannot be written only costs a probe */ }
   return win;
+}
+
+/** Add one shot's counters to the film's. @param {any} to @param {any} from */
+function addCounts(to, from) {
+  for (const [k, v] of Object.entries(from ?? {})) {
+    if (Array.isArray(v)) to[k] = [...(to[k] ?? []).filter((/** @type {any} */ e) => k !== "exposure" || !v.some((/** @type {any} */ x) => x.at === e.at)), ...v];
+    else if (typeof v === "number" && (v || k in to)) to[k] = (to[k] ?? 0) + v;
+  }
 }
 
 /** Ease out (cubic): fast start, soft landing, as a motion designer keys a grow. @param {number} x */
@@ -366,11 +380,17 @@ export function localInRun(named, cwd = process.cwd()) {
   return null;
 }
 
+/** The name a downloaded picture has in the cache; pictures keep their extension, so ffmpeg reads them as images. @param {string} url */
+export function clipFileName(url) {
+  const ext = /\.(jpe?g|png|webp|tiff?)(?:$|[?#])/i.exec(new URL(url).pathname)?.[1]?.toLowerCase() ?? "mp4";
+  return hash(url) + "." + ext;
+}
+
 /**
  * Download a clip once into the cache.
  * @param {string} url @param {string} dir
  */
-async function downloadClip(url, dir) {
+export async function downloadClip(url, dir, limits = DOWNLOAD_LIMITS) {
   // AI scenes and other local clips are used where they are.
   if (!/^https?:\/\//i.test(url)) {
     const local = url.startsWith("file://") ? fileURLToPath(url) : url;
@@ -382,16 +402,26 @@ async function downloadClip(url, dir) {
     if (inRun) return inRun;
     throw new Error(`Local clip not found: ${local}`);
   }
-  // Pictures keep their extension, so ffmpeg reads them as images.
-  const ext = /\.(jpe?g|png|webp|tiff?)(?:$|[?#])/i.exec(new URL(url).pathname)?.[1]?.toLowerCase() ?? "mp4";
-  const file = join(dir, hash(url) + "." + ext);
+  const file = join(dir, clipFileName(url));
   if (existsSync(file)) return file;
   return politely(new URL(url).host, async () => {
     if (existsSync(file)) return file;
+    // A download that failed once in this process is not tried again: every later shot that needs it would pay the
+    // whole wait again (run 51131939625: three parts sat 37-49 minutes on one archive.org clip).
+    const known = failedDownloads.get(file);
+    if (known) throw known;
     let lastError;
-    for (let attempt = 0; attempt < DOWNLOAD_ATTEMPTS; attempt += 1) {
+    const deadline = Date.now() + limits.totalMs;
+    for (let attempt = 0; attempt < DOWNLOAD_ATTEMPTS && Date.now() < deadline; attempt += 1) {
+      // Cut on silence, not on length: a slow server that keeps sending is let finish, within one total for all tries.
+      const abort = new AbortController();
+      const stop = (/** @type {string} */ why) => abort.abort(new Error(why));
+      let stall = setTimeout(stop, limits.stallMs, "the download stalled");
+      const total = setTimeout(stop, Math.max(1, deadline - Date.now()), "the download took too long");
+      const alive = () => { clearTimeout(stall); stall = setTimeout(stop, limits.stallMs, "the download stalled"); };
       try {
-        const res = await fetch(url, { redirect: "follow", headers: { "user-agent": DOWNLOAD_UA }, signal: AbortSignal.timeout(180_000) });
+        const res = await fetch(url, { redirect: "follow", headers: { "user-agent": DOWNLOAD_UA }, signal: abort.signal });
+        alive();
         if (!res.ok) {
           const err = /** @type {Error & { wait?: number }} */ (new Error(`HTTP ${res.status} for ${url}`));
           // A busy archive (429, 503) says how long to wait; otherwise wait longer each time.
@@ -406,16 +436,20 @@ async function downloadClip(url, dir) {
         // (a server that sends no length is cut at the cap too), never held whole in memory.
         const type = notMediaType(res.headers.get("content-type"));
         if (type) { await res.body?.cancel(); lastError = new Error(`the server answered ${type}, not a picture or clip`); break; }
-        await streamToFile(res, file + ".part", MAX_CLIP_BYTES);
+        await streamToFile(res, file + ".part", MAX_CLIP_BYTES, alive);
         renameSync(file + ".part", file);
         return file;
       } catch (error) {
         lastError = error;
         if (/** @type {any} */ (error)?.fatal) break;
         const wait = /** @type {any} */ (error)?.wait ?? 2 ** attempt;
-        await new Promise((r) => setTimeout(r, wait * 1000));
+        await new Promise((r) => setTimeout(r, Math.min(wait * 1000, Math.max(0, deadline - Date.now()))));
+      } finally {
+        clearTimeout(stall);
+        clearTimeout(total);
       }
     }
+    failedDownloads.set(file, lastError);
     throw lastError;
   });
 }
@@ -428,9 +462,9 @@ export function notMediaType(v) {
 
 /**
  * M4: write a response body to a file as it arrives; over `cap` bytes the file is removed and it throws.
- * @param {Response} res @param {string} file @param {number} cap
+ * @param {Response} res @param {string} file @param {number} cap @param {() => void} [onData] called as bytes arrive
  */
-export async function streamToFile(res, file, cap) {
+export async function streamToFile(res, file, cap, onData) {
   if (!res.body) throw new Error("the answer has no body");
   const out = createWriteStream(file);
   out.on("error", () => {});
@@ -440,6 +474,7 @@ export async function streamToFile(res, file, cap) {
     for (;;) {
       const { done, value } = await reader.read();
       if (done) break;
+      onData?.();
       n += value.length;
       if (n > cap) { await reader.cancel(); throw Object.assign(new Error(`the file is over the ${cap / 1e6} MB limit`), { fatal: true }); }
       if (!out.write(value)) await new Promise((r) => out.once("drain", r));
@@ -456,6 +491,10 @@ export async function streamToFile(res, file, cap) {
 /** Archives ask for a User-Agent that names the tool (Wikimedia answers 429 to anonymous bulk downloads). */
 const DOWNLOAD_UA = "ZuponaStudio/1.0 (documentary renderer; https://github.com/sayedmuntasim3-cmd/ai.x.com)";
 const DOWNLOAD_ATTEMPTS = 7;
+/** Silence that ends one try, and the most all tries of one file may take together. */
+const DOWNLOAD_LIMITS = { stallMs: 60_000, totalMs: 15 * 60_000 };
+/** @type {Map<string, unknown>} files whose download failed for good in this process */
+const failedDownloads = new Map();
 /** Larger clips are skipped (a text card stands in): one shot never needs more. */
 const MAX_CLIP_BYTES = 400e6;
 /** Hosts that throttle bulk downloads get one download at a time, with a short gap. */
@@ -521,6 +560,8 @@ export function livingCard(id, width, height, fps) {
 
 /** How far a card that is one still drawing pushes in over its whole shot (a slow camera, never a jump). */
 export const CARD_DRIFT = 0.045;
+/** How far a clip whose own footage stands still is pushed in over its shot. */
+const HELD_PUSH = 0.07;
 
 /**
  * The Edit Director's punch-ins and shakes as one zoompan, with `drift` (0 = none) as a slow push under them.
@@ -834,6 +875,9 @@ export async function guardTimeline(t, o) {
   const bad = new Set();
   /** @type {Map<string, string>} */
   const why = new Map();
+  // The plan's own minutes, so a slow one says where they went (run 51131939625: 11.5 silent minutes here).
+  let since = Date.now();
+  const minutes = () => { const m = ((Date.now() - since) / 60_000).toFixed(1); since = Date.now(); return m; };
   await pool(urls, 4, async (url) => {
     try {
       const f = await dlPre(url);
@@ -849,12 +893,14 @@ export async function guardTimeline(t, o) {
       why.set(url, String(error instanceof Error ? error.message : error).slice(0, 120));
     }
   });
+  log(`Plan time: ${urls.length} picture(s) downloaded and opened in ${minutes()} min (${bad.size} unusable).`);
   // Stage 3: every picture on screen is measured for real detail; a blurred clip or a still too small to save gives way to a sharp
   // spare of its own shot (a tiny still with none is refused like a broken one). Soft stills are sharpened later by the upscaler.
   if (String(process.env.ZUPONA_SHARP_SWAP ?? "on").toLowerCase() !== "off") {
     try {
       /** @type {any} */ (t).sharpness = await sharpSwap(t.video, { fps: Number(t.fps) || 30, bank: o.bank ?? [], fetch: dlPre, measure: (f, at) => detailOf(f, { ffmpeg, at }), bad, why, log });
     } catch (error) { log(`Sharpness: not measured (${error instanceof Error ? error.message.slice(0, 160) : error}).`); }
+    log(`Plan time: sharpness measured in ${minutes()} min.`);
   }
   // J2: a picture that does not name the film's subject (topic-lock.json, written by local/voice-film.mjs) is refused the same way.
   const lockOff = [];
@@ -932,6 +978,8 @@ export async function guardTimeline(t, o) {
     const br = breakCardRuns(t.video); if (br.held.length) log(`Card laws: ${br.held.length} card(s) in a run now hold the picture beside them (${br.held.slice(0, 4).map((h) => `${h.id}<-${h.from}`).join(", ")}).`); /** @type {any} */ (sum).cardRunsBroken = br.held.length;
     const hp2 = holdPlainCards(t.video); if (hp2.held.length) log(`Card laws: ${hp2.held.length} sentence(s) alone on black now hold the picture beside them (${hp2.held.slice(0, 4).map((h) => `${h.id}<-${h.from}`).join(", ")}).`); /** @type {any} */ (sum).plainHeld = hp2.held.length; }
   // The opening keeps the winners' pace: at most 8 cuts in the first 30 s, after every pass that may have added one (engine/src/hook-pace.mjs).
+  // A held film clip plays on; it is never frozen on the file's first frame (engine/src/held-footage.mjs). Before the opening merges shots.
+  { const on = playHeldFootage(t.video); if (on.length) log(`Held footage: ${on.length} clip(s) play on instead of freezing (${on.slice(0, 4).map((x) => `${x.id} from ${x.sourceIn} s`).join(", ")}).`); }
   { const hook = calmHook(t.video, { fps: t.fps });
     if (hook.given.length) {
       t.video.splice(0, t.video.length, ...hook.video);
@@ -978,7 +1026,7 @@ export async function renderFilm(o) {
   const ffmpeg = o.ffmpeg ?? "ffmpeg";
   const ffprobe = o.ffprobe ?? "ffprobe";
   const log = o.log ?? (() => {});
-  const dirs = { clips: join(o.workDir, "clips"), segments: join(o.workDir, "segments"), audio: join(o.workDir, "audio"), cards: join(o.workDir, "cards"), exposure: join(o.workDir, "exposure") };
+  const dirs = { clips: join(o.workDir, "clips"), segments: join(o.workDir, "segments"), audio: join(o.workDir, "audio"), cards: join(o.workDir, "cards"), exposure: join(o.workDir, "exposure"), notes: join(o.workDir, "notes") };
   for (const d of Object.values(dirs)) mkdirSync(d, { recursive: true });
   // No empty black card as filler: a plain text card holds the nearest picture instead, moving (the words stay in the captions).
   // A card the browser will draw as a designed graphic (kinetic type, a diagram, a quote) is kept: it IS the picture.
@@ -992,6 +1040,7 @@ export async function renderFilm(o) {
     const heldCards = holdOverCards(t.video, { kinetic: Boolean(o.oneTrack), keep: (/** @type {any} */ v) => willDraw && Boolean(graphicFor(v, { counterParts })) });
     if (heldCards.length) log(`Picture taste: ${heldCards.length} plain text card(s) now hold the nearest picture (${heldCards.slice(0, 6).join(", ")}).`);
   }
+  playHeldFootage(t.video); // the holds made just above, and any an auto-fix round made
   const font = o.fontFile ?? FONT_CANDIDATES.find((f) => existsSync(f));
   /** @type {string[]} */
   const warnings = [...t.notes];
@@ -1018,7 +1067,7 @@ export async function renderFilm(o) {
     log(`The one plan: ${o.planFile} — ${t.video.length} shots, ${Number(t.durationSeconds).toFixed(1)} s${blank ? `, empty shots ${blank.emptyBefore} -> ${blank.emptyAfter}, plain cards ${blank.plainCards?.plain ?? 0}/${blank.plainCards?.total ?? t.video.length}` : ""}`);
     return { plan: o.planFile, shots: t.video.length, durationSeconds: t.durationSeconds, blankShots: blank ?? null, warnings };
   }
-  const stats = { segmentsRendered: 0, segmentsCached: 0, audioRendered: 0, clipsFailed: 0, transitions: 0, designedShots: 0, designedPlanned: 0, depthShots: 0, threeDShots: 0, animationFallbacks: 0, logosRefused: 0, logosCut: 0 };
+  const stats = { segmentsRendered: 0, segmentsCached: 0, audioRendered: 0, clipsFailed: 0, assetsDropped: 0, transitions: 0, designedShots: 0, designedPlanned: 0, depthShots: 0, threeDShots: 0, animationFallbacks: 0, logosRefused: 0, logosCut: 0 };
   // A card is a designed graphic (M4), drawn by a real browser. When that browser is missing the render
   // used to fall back to the plain ffmpeg card without saying so, which is how a whole film came out as
   // text on a dark screen with no motion design at all. Say it in the report, and stop when asked.
@@ -1133,7 +1182,8 @@ export async function renderFilm(o) {
   /** @type {Set<number> | null} */
   let only = null;
   for (let pass = 0; pass < 2; pass += 1) {
-  await pool(o.joinParts ? [] : t.video, limit, async (v, i) => {
+  /** @param {any} v @param {number} i @param {any} stats this shot's own counters @param {string[]} warnings this shot's own warnings */
+  const drawShot = async (v, i, stats, warnings) => {
     if (i < first || i >= range.end) return;
     if (only && !only.has(i)) return;
     // v: bump whenever the way a shot is drawn changes, so cached shots from an older look are redone.
@@ -1150,7 +1200,7 @@ export async function renderFilm(o) {
     const clip3d = designed?.template === "mechanism" ? threeDClipForShot(v, { dir: o.threeDClips ?? process.env.ZUPONA_3D_CLIPS }) : null;
     const version = designed?.template === "mechanism" || designed?.template === "counter" ? 2 : 1;
     const m4 = { ...(v.type === "card" && !kitShot && !v.map && (designed || v.style === "paper" || v.backdrop) ? { drift: CARD_DRIFT } : {}), ...(clip3d ? { clip3d: [clip3d.file, clip3d.seconds] } : {}), ...(designed ? { graphic: [designed.template, designed.data, version] } : {}), ...(depthOn && v.still && v.frame !== "print" && v.shotType !== "photo-designed" && depthIds.has(String(v.id)) ? { depth: 1 } : {}) };
-    const key = hash({ v: 20, bd: v.backdrop ?? null, ...(v.backdropIn || v.coldOpen ? { bi: [v.backdropIn ?? 0, Boolean(v.coldOpen)] } : {}), ...moves, ...m4, map: v.map ?? null, transition: v.transition === "flash" || v.transition === "glitch" || v.transition === "leak" ? v.transition : null, still: Boolean(v.still), look: filmLook, fadeIn: v.fadeIn ?? 0, fadeOut: v.fadeOut ?? 0, speed: v.speed ?? 1, chapterTitle: v.chapterTitle ?? "", split: v.split ?? null, style: v.style ?? "plain", kinetic: Boolean(v.kinetic), in: v.sourceIn ?? 0, counter: Boolean(v.counter), type: v.type, url: v.url, text: v.text, title: v.title, chip: v.chip, creditTop: v.creditTop ?? "", motion: v.motion, frames: v.frames, w: t.width, h: t.height, fps: t.fps, font });
+    const key = hash({ v: 22, bd: v.backdrop ?? null, ...(v.backdropIn || v.coldOpen ? { bi: [v.backdropIn ?? 0, Boolean(v.coldOpen)] } : {}), ...moves, ...m4, map: v.map ?? null, transition: v.transition === "flash" || v.transition === "glitch" || v.transition === "leak" ? v.transition : null, still: Boolean(v.still), look: filmLook, fadeIn: v.fadeIn ?? 0, fadeOut: v.fadeOut ?? 0, speed: v.speed ?? 1, chapterTitle: v.chapterTitle ?? "", split: v.split ?? null, style: v.style ?? "plain", kinetic: Boolean(v.kinetic), in: v.sourceIn ?? 0, counter: Boolean(v.counter), type: v.type, url: v.url, text: v.text, title: v.title, chip: v.chip, creditTop: v.creditTop ?? "", motion: v.motion, frames: v.frames, w: t.width, h: t.height, fps: t.fps, font });
     const file = join(dirs.segments, `${String(i).padStart(5, "0")}-${key}.mp4`);
     segments[i] = file;
     // The picture's measured mid-tone travels beside its segment (W8): a shot reused from the cache still reports its
@@ -1178,6 +1228,7 @@ export async function renderFilm(o) {
     // Spares (engine/src/timeline.mjs attachSpares): a picture that cannot be downloaded, or a clip that is all
     // slate or black, gives way to the next picture ranked for the same shot before any card is drawn.
     const spares = [...(v.spares ?? [])];
+    let heldClip = false;
     /** @param {unknown} error @returns {boolean} true when a spare took the shot's place (try again) */
     const nextSpare = (error) => {
       const s = spares.shift();
@@ -1232,6 +1283,10 @@ export async function renderFilm(o) {
         const stillLook = lookOf(v, stillFix);
         // Every measured picture is read, not only the ones that needed a fix: a cut is between two neighbours (W8).
         measured(look?.frames?.[0]?.luma, stillFix);
+        // Its colour cast, taken back to the film's one white (render/white-balance.mjs); a picture the owner supplied keeps its own colours; a toned print is shown grey below and needs none.
+        const grey = gradeAsArchive(v) && isToned(look?.frames?.[0]) && !v.colourised;
+        const white = grey || v.licence === OWNER_LICENCE ? "" : whiteFilter(await measureCast({ file: src, still: true, ffmpeg }));
+        if (white) stats.whiteBalanced = (stats.whiteBalanced ?? 0) + 1;
         const n = v.frames;
         const W = t.width;
         const H = t.height;
@@ -1254,7 +1309,7 @@ export async function renderFilm(o) {
               const shot = join(dirs.cards, `${hash({ plateKey, mv, n, fps: t.fps, v: 1 })}-depth.mp4`);
               if (!existsSync(shot)) await renderDepthShot({ maps, move: mv, width: W, height: H, fps: t.fps, frames: n, out: shot + ".part.mp4", ffmpeg }).then(() => renameSync(shot + ".part.mp4", shot));
               input = ["-i", shot];
-              chain.push("setsar=1", ...(stillLook.filter ? [stillLook.filter] : []));
+              chain.push("setsar=1", ...(white ? [white] : []), ...(stillLook.filter ? [stillLook.filter] : []));
               deep = true;
               stats.depthShots += 1;
             }
@@ -1273,8 +1328,8 @@ export async function renderFilm(o) {
           // A toned black-and-white archive print (sepia) is shown as plain black and white, never as a colour cast (isToned).
           const grade = gradeAsArchive(v) ? [archiveGrade({ width: shot.content?.width, height: shot.content?.height }), ...(isToned(look?.frames?.[0]) && !v.colourised ? ["hue=s=0"] : [])].join(",") : "";
           const exposure = exposureFilter(stillFix);
-          if (shot.filter) chain.push([grade, exposure, shot.filter].filter(Boolean).join(","), "setsar=1", ...(stillLook.filter ? [stillLook.filter] : []));
-          else chain.push(`${[grade, exposure].filter(Boolean).map((f) => f + ",").join("")}${stillMove(v.focus, false, i, n, v.move)}:d=1:s=${W}x${H}:fps=${t.fps}`, "setsar=1", ...(stillLook.filter ? [stillLook.filter] : []));
+          if (shot.filter) chain.push([grade, white, exposure, shot.filter].filter(Boolean).join(","), "setsar=1", ...(stillLook.filter ? [stillLook.filter] : []));
+          else chain.push(`${[grade, white, exposure].filter(Boolean).map((f) => f + ",").join("")}${stillMove(v.focus, false, i, n, v.move)}:d=1:s=${W}x${H}:fps=${t.fps}`, "setsar=1", ...(stillLook.filter ? [stillLook.filter] : []));
         }
       } catch (error) {
         if (nextSpare(error)) continue;
@@ -1298,8 +1353,8 @@ export async function renderFilm(o) {
         const length = await clipDuration({ file: src, ffmpeg });
         const past = ARCHIVE_FILM.test(String(v.url)) && !v.coldOpen ? pastTitles(asked, length) : asked;
         // Footage held from beside a donor's window can run past the file's end: the window stays inside the file.
-        const at = length && past + need > length ? Math.max(0, Math.round((length - need) * 100) / 100) : past;
-        const win = await blackGuardedWindow({ src, at, need, ffmpeg, cacheDir: dirs.cards, sentence: String(v.brief ?? ""), noBest: Boolean(v.coldOpen) || process.env.ZUPONA_BEST_WINDOW === "off" || Number(v.speed) > 0 && Number(v.speed) < 1 });
+        const at = v.playsOn ? await insideClip({ file: src, at: asked, need, ffprobe }) : length && past + need > length ? Math.max(0, Math.round((length - need) * 100) / 100) : past;
+        const win = await blackGuardedWindow({ src, at, need, ffmpeg, cacheDir: dirs.cards, sentence: String(v.brief ?? ""), noBest: Boolean(v.coldOpen) || Boolean(v.playsOn) || process.env.ZUPONA_BEST_WINDOW === "off" || Number(v.speed) > 0 && Number(v.speed) < 1 });
         if (win.moved && win.clean) warnings.push(`${v.id}: the clip's in-point moved from ${Number(v.sourceIn ?? 0).toFixed(1)} s to ${win.start} s (black inside the original window).`);
         // BIG-11 Part 1: the same measured mid-tone match as a still, and the era grade for old footage.
         const clipFix = exposureFixForLuma(win.luma);
@@ -1328,13 +1383,18 @@ export async function renderFilm(o) {
         const logo = process.env.ZUPONA_LOGO_GUARD === "off" || bars.filter ? null : await clipLogo({ file: src, at: win.start ?? 0, need, ffmpeg, skip: ownOverlayCorners(v) }).catch(() => null);
         if (logo?.found && spares.length) { stats.logosRefused += 1; throw Object.assign(new Error(`a burned-in logo in the ${logo.corner} corner`), { black: true }); }
         if (logo?.found) { stats.logosCut += 1; warnings.push(`${v.id}: a burned-in logo in the ${logo.corner} corner cut away (no spare).`); }
+        // Footage that stands still on its own gets the camera a still would get.
+        heldClip = Boolean(win.held);
         input = [...(win.start ? ["-ss", String(win.start)] : []), "-stream_loop", "-1", "-i", src];
         // Slow motion written in the script stretches the clip before it is framed.
         if (v.speed && v.speed < 1) chain.push(`setpts=PTS/${v.speed}`);
         if (bars.filter) chain.push(bars.filter);
         // A real archive film's own black matte is cut away and a faded colour stock's cast taken back (render/clip-probe.mjs archiveFilmFix).
         // When clip-bars already cut the bars, only the colour fix is kept: its crop box was measured on the uncut frame.
-        if (ARCHIVE_FILM.test(String(v.url))) { const fix = (await archiveFilmFix({ file: src, at: win.start ?? 0, ffmpeg })).filter((f) => !(bars.filter && f.startsWith("crop="))); if (fix.length) { chain.push(...fix); warnings.push(`${v.id}: the archive film was cleaned (${fix.map((f) => f.split("=")[0]).join(", ")}).`); } }
+        let recoloured = "";
+        if (ARCHIVE_FILM.test(String(v.url))) { const fix = (await archiveFilmFix({ file: src, at: win.start ?? 0, ffmpeg })).filter((f) => !(bars.filter && f.startsWith("crop="))); recoloured = fix.filter((f) => f.startsWith("lutyuv")).join(","); if (fix.length) { chain.push(...fix); warnings.push(`${v.id}: the archive film was cleaned (${fix.map((f) => f.split("=")[0]).join(", ")}).`); } }
+        const white = v.licence === OWNER_LICENCE ? "" : whiteFilter(await measureCast({ file: src, at: win.start ?? 0, need, before: recoloured, ffmpeg }));
+        if (white) { stats.whiteBalanced = (stats.whiteBalanced ?? 0) + 1; chain.push(white); }
         // The corner is cut last: the archive matte's box was measured on the whole frame, and a box bigger than an
         // already cut picture stops ffmpeg (and with it the whole film).
         if (logo?.found) chain.push(cropAway(logo.corner));
@@ -1652,7 +1712,7 @@ export async function renderFilm(o) {
     // A finished kit graphic (isKitShot) is never zoomed: its kicker, caption and source line sit at the frame's edges.
     // A card whose drawing has landed (a date plate, a quote, words on paper or over a still) used to stand frozen for seconds: a slow push keeps it alive.
     const stillCard = type === "card" && !kitShot && !v.map && (Boolean(designed) || v.style === "paper" || Boolean(v.backdrop));
-    const motion = type === "black" || kitShot ? "" : editMotion(v, t.width, t.height, t.fps, stillCard ? CARD_DRIFT : 0);
+    const motion = type === "black" || kitShot ? "" : editMotion(v, t.width, t.height, t.fps, stillCard ? CARD_DRIFT : type === "clip" && heldClip && v.motion !== "push" ? HELD_PUSH : 0);
     if (motion) chain.push(motion);
     // A title over the scene's first clip, as a lower third; the source chip with the scene's first shot.
     if (type === "clip" && v.title && font) chain.push(text(wrap(v.title, 34), "title", `fontfile='${escPath(font)}':fontcolor=white:fontsize=${Math.round(H * 0.058)}:line_spacing=${Math.round(H * 0.012)}:box=1:boxcolor=black@0.45:boxborderw=${Math.round(H * 0.018)}:x=w*0.06:${rise(v.kinetic, "h*0.85-text_h")}`));
@@ -1723,7 +1783,46 @@ export async function renderFilm(o) {
     stats.segmentsRendered += 1;
     // A picture that became a stand-in card has no picture reading.
     if (reading && type === "clip") { keepReading(reading); try { writeFileSync(join(dirs.exposure, basename(segments[i]).replace(/\.mp4$/i, ".json")), JSON.stringify(reading)); } catch { /* the reading stays in this report */ } }
-    if ((stats.segmentsRendered + stats.segmentsCached) % 50 === 0) log(`picture: ${stats.segmentsRendered + stats.segmentsCached}/${t.video.length}`);
+  };
+  // What drawing a shot counted and warned about is kept beside its segment and told again when the segment is
+  // reused, so a part drawn from the cache reports the same film as a part drawn afresh (the release gate reads it).
+  /** A shot that failed whole: its spoken words on a card, and if even that fails, the dark ground. @param {any} v @param {number} i @param {any} own @param {string[]} said */
+  const standInShot = async (v, i, own, said) => {
+    Object.assign(v, { type: "card", url: null, still: undefined, spares: undefined, split: undefined, chart: undefined, highlight: undefined, moment: undefined, punchIns: undefined, shakes: undefined, chapterTitle: undefined, dateStamp: undefined, transition: undefined, motion: "none", shotType: "kinetic-type", graphic: undefined, style: "plain", text: spokenOver(t.captions, Number(v.start), Number(v.end)) || String(t.title ?? "Engineering disasters") });
+    try { await drawShot(v, i, own, said); } catch (error) {
+      if (machineFault(error)) throw error;
+      const file = join(dirs.segments, `${String(i).padStart(5, "0")}-ground-${v.frames}.mp4`);
+      await run(ffmpeg, ["-v", "error", "-y", ...color("0x0B1220"), "-frames:v", String(v.frames), "-threads", "2", ...enc, file + ".part.mp4"]);
+      renameSync(file + ".part.mp4", file);
+      segments[i] = file;
+      own.segmentsRendered += 1;
+    }
+  };
+  await pool(o.joinParts ? [] : t.video, limit, async (v, i) => {
+    const own = { segmentsRendered: 0, segmentsCached: 0, clipsFailed: 0, assetsDropped: 0, transitions: 0, designedShots: 0, designedPlanned: 0, depthShots: 0, threeDShots: 0, animationFallbacks: 0, logosRefused: 0, logosCut: 0 };
+    /** @type {string[]} */
+    const said = [];
+    try { await drawShot(v, i, own, said); } catch (error) {
+      // Anything the shot's own nets did not catch (its card, chart, camera move): a stand-in, never a lost film.
+      if (machineFault(error) || (o.requireGraphics && /required animation/.test(String(error)))) throw error;
+      own.clipsFailed += 1;
+      said.push(`${v.id}: the shot could not be drawn (${error instanceof Error ? error.message.slice(0, 200) : error}); a card stands in.`);
+      await standInShot(v, i, own, said);
+    }
+    if (!segments[i] || !existsSync(segments[i])) return;
+    const noteFile = join(dirs.notes, basename(segments[i]) + ".json");
+    if (own.segmentsRendered) {
+      const { segmentsRendered, segmentsCached, exposure, ...counts } = /** @type {any} */ (own);
+      try { writeFileSync(noteFile, JSON.stringify({ counts, warnings: said })); } catch { /* a reused segment then says nothing, as before */ }
+    } else if (existsSync(noteFile)) {
+      try { const note = JSON.parse(readFileSync(noteFile, "utf8")); addCounts(own, note.counts); said.push(...note.warnings); } catch { /* an unreadable note */ }
+    }
+    // This draw's picture reading replaces any earlier one for the shot (a blank shot drawn again as a card has none).
+    const film = /** @type {any} */ (stats);
+    if (film.exposure) film.exposure = film.exposure.filter((/** @type {any} */ e) => e.at !== i);
+    addCounts(stats, own);
+    warnings.push(...said);
+    if (own.segmentsRendered + own.segmentsCached && (stats.segmentsRendered + stats.segmentsCached) % 50 === 0) log(`picture: ${stats.segmentsRendered + stats.segmentsCached}/${t.video.length}`);
   });
   if (o.joinParts || !o.guard) break;
   /** @type {number[]} */
@@ -1778,12 +1877,19 @@ export async function renderFilm(o) {
     const [name, wanted] = kind;
     const duration = Math.min(Number(wanted), v.frames / t.fps / 3);
     const out = segments[i].replace(/\.mp4$/, `-${v.transition}-${hash({ from: segments[i - 1], d: duration })}.mp4`);
-    if (!existsSync(out)) {
-      const last = out.replace(/\.mp4$/, "-from.png");
-      await run(ffmpeg, ["-v", "error", "-y", "-sseof", "-0.12", "-i", segments[i - 1], "-frames:v", "1", "-update", "1", last]);
-      await run(ffmpeg, ["-v", "error", "-y", "-loop", "1", "-framerate", String(t.fps), "-t", duration.toFixed(3), "-i", last, "-i", segments[i], "-filter_complex", `[0]fps=${t.fps},format=yuv420p,setsar=1,settb=AVTB[a];[1]fps=${t.fps},format=yuv420p,setsar=1,settb=AVTB[b];[a][b]xfade=transition=${name}:duration=${duration.toFixed(3)}:offset=0${v.transition === "whip" ? `,gblur=sigma=18:sigmaV=0.01:enable='lt(t,${duration.toFixed(3)})'` : ""}[v]`, "-map", "[v]", "-frames:v", String(v.frames), "-threads", "2", ...enc, out + ".part.mp4"]);
-      renameSync(out + ".part.mp4", out);
-      stats.transitions += 1;
+    try {
+      if (!existsSync(out)) {
+        const last = out.replace(/\.mp4$/, "-from.png");
+        await run(ffmpeg, ["-v", "error", "-y", "-sseof", "-0.12", "-i", segments[i - 1], "-frames:v", "1", "-update", "1", last]);
+        await run(ffmpeg, ["-v", "error", "-y", "-loop", "1", "-framerate", String(t.fps), "-t", duration.toFixed(3), "-i", last, "-i", segments[i], "-filter_complex", `[0]fps=${t.fps},format=yuv420p,setsar=1,settb=AVTB[a];[1]fps=${t.fps},format=yuv420p,setsar=1,settb=AVTB[b];[a][b]xfade=transition=${name}:duration=${duration.toFixed(3)}:offset=0${v.transition === "whip" ? `,gblur=sigma=18:sigmaV=0.01:enable='lt(t,${duration.toFixed(3)})'` : ""}[v]`, "-map", "[v]", "-frames:v", String(v.frames), "-threads", "2", ...enc, out + ".part.mp4"]);
+        renameSync(out + ".part.mp4", out);
+        stats.transitions += 1;
+      }
+    } catch (error) {
+      if (machineFault(error)) throw error;
+      stats.assetsDropped += 1;
+      warnings.push(`${v.id}: the ${v.transition} could not be made (${error instanceof Error ? error.message.slice(-200) : error}); a straight cut stands in.`);
+      continue;
     }
     segments[i] = out;
   }
@@ -1846,6 +1952,12 @@ export async function renderFilm(o) {
     samplesSoFar = endSample;
     if (samples <= 0) continue;
     let tempo = 1;
+    const broken = p.file ? await soundFault(p.file, ffmpeg) : null;
+    if (broken !== null) {
+      stats.assetsDropped += 1;
+      warnings.push(`${p.scene}: its voice file cannot be read (${broken}); the scene is silent.`);
+      p.file = null;
+    }
     if (p.file) {
       const spoken = await mediaDuration(p.file, ffprobe);
       const slot = samples / SAMPLE_RATE;
@@ -1878,17 +1990,20 @@ export async function renderFilm(o) {
   // 3. Music: each cue looped to its segment, faded in and out, silence between cues.
   /** @type {string | null} */
   let musicFile = null;
+  // A music or effect file that cannot be decoded is left out, as if it had never been given.
+  const music = await readableSounds(o.music, ffmpeg, (cue, why) => { stats.assetsDropped += 1; warnings.push(`${cue}: the music file cannot be read (${why}); the film plays without it.`); });
+  const effects = await readableSounds(o.sfx, ffmpeg, (token, why) => { stats.assetsDropped += 1; warnings.push(`${token}: the sound effect file cannot be read (${why}); it is left out.`); });
   // W2 (B11): music in every act. A cue the script names but no file backs, or one cue for the whole film, left acts bare
   // (3 of 4 once); each thin act now gets a loaded cue, a different one from the act before when the folder has more than one.
-  const loadedCues = Object.keys(o.music ?? {}).filter((id) => o.music?.[id]);
-  const beforeFill = (t.music ?? []).filter((m) => o.music?.[m.cue]);
+  const loadedCues = Object.keys(music);
+  const beforeFill = (t.music ?? []).filter((m) => music[m.cue]);
   // Only real acts (20 s+): a short film's explicit silences (a black, a drop-out) stay silences. The timeline keeps the script's own cues.
   const longActs = filmActs(t).map((a) => (a.end - a.start >= 20 ? a : { ...a, end: a.start }));
   const filled = fillActBeds(t.music ?? [], longActs, loadedCues);
   const filledChanged = loadedCues.length > 0 && JSON.stringify(filled) !== JSON.stringify(beforeFill);
   if (filledChanged) warnings.push(`Music bed filled into the acts that had none (${filled.length} segment(s), ${new Set(filled.map((m) => m.cue)).size} cue(s)).`);
   const cues = filledChanged ? filled : beforeFill;
-  for (const m of t.music ?? []) if (!o.music?.[m.cue]) warnings.push(`${m.cue}: no music file, ${(m.end - m.start).toFixed(0)} s from ${m.start.toFixed(1)} s play without music.`);
+  for (const m of t.music ?? []) if (!music[m.cue]) warnings.push(`${m.cue}: no music file, ${(m.end - m.start).toFixed(0)} s from ${m.start.toFixed(1)} s play without music.`);
   if (cues.length) {
     const musicFiles = [];
     let at = 0;
@@ -1896,7 +2011,7 @@ export async function renderFilm(o) {
       const start = Math.max(m.start, at);
       if (start > at + 1e-6) musicFiles.push(await audioPiece(null, Math.round(start * SAMPLE_RATE) - Math.round(at * SAMPLE_RATE)));
       const samples = Math.round(m.end * SAMPLE_RATE) - Math.round(start * SAMPLE_RATE);
-      if (samples > 0) musicFiles.push(await audioPiece(/** @type {string} */ (o.music?.[m.cue]), samples, true));
+      if (samples > 0) musicFiles.push(await audioPiece(music[m.cue], samples, true));
       at = Math.max(at, m.end);
     }
     const tail = Math.round(t.durationSeconds * SAMPLE_RATE) - Math.round(at * SAMPLE_RATE);
@@ -1939,11 +2054,11 @@ export async function renderFilm(o) {
     warnings.push(`The collapse at ${story.impactAt.toFixed(1)} s had no hit: an impact was added there.`);
   }
   // The edit's own sound design is synthesised here (free, nobody's copyright); a file the owner gives wins.
-  const needsSynth = (t.sfx ?? []).some((e) => e.token.startsWith("AUTO-") || (e.kind === "bed" && !o.sfx?.[e.token]));
+  const needsSynth = (t.sfx ?? []).some((e) => e.token.startsWith("AUTO-") || (e.kind === "bed" && !effects[e.token]));
   const synth = needsSynth ? await synthSounds(join(dirs.audio, "synth"), ffmpeg) : {};
-  const sfxFiles = { ...synth, ...(o.sfx ?? {}) };
+  const sfxFiles = { ...synth, ...effects };
   // An ambience the script asks for without a recording becomes synthesised room tone, never dead silence.
-  const roomTone = [...new Set((t.sfx ?? []).filter((e) => e.kind === "bed" && !o.sfx?.[e.token]).map((e) => e.token))];
+  const roomTone = [...new Set((t.sfx ?? []).filter((e) => e.kind === "bed" && !effects[e.token]).map((e) => e.token))];
   for (const token of roomTone) sfxFiles[token] = synth["AUTO-ROOM"];
   if (roomTone.length) warnings.push(`Ambience without a recording, played as synthesised room tone: ${roomTone.sort().join(", ")}.`);
   const sounds = (t.sfx ?? []).filter((e) => sfxFiles[e.token]);
@@ -2091,7 +2206,16 @@ export async function renderFilm(o) {
       const args = extra.length
         ? ["-filter_complex", parts.join(";"), "-map", "[a0]"]
         : ["-filter_complex", "[0:a]aformat=channel_layouts=stereo[a0]", "-map", "[a0]"];
-      await run(ffmpeg, ["-v", "error", "-y", "-i", voiceFile, ...extra.flatMap((f) => ["-i", /** @type {string} */ (f)]), ...args, "-ar", String(SAMPLE_RATE), "-ac", "2", "-c:a", "pcm_s16le", soundtrack + ".part.wav"]);
+      try {
+        await run(ffmpeg, ["-v", "error", "-y", "-i", voiceFile, ...extra.flatMap((f) => ["-i", /** @type {string} */ (f)]), ...args, "-ar", String(SAMPLE_RATE), "-ac", "2", "-c:a", "pcm_s16le", soundtrack + ".part.wav"]);
+      } catch (error) {
+        if (machineFault(error) || !extra.length) throw error;
+        stats.assetsDropped += 1;
+        warnings.push(`The music and effects could not be mixed (${error instanceof Error ? error.message.slice(-200) : error}); the voice plays alone.`);
+        musicFile = null;
+        sfxFile = null;
+        await run(ffmpeg, ["-v", "error", "-y", "-i", voiceFile, "-ac", "2", "-ar", String(SAMPLE_RATE), "-c:a", "pcm_s16le", soundtrack + ".part.wav"]);
+      }
       renameSync(soundtrack + ".part.wav", soundtrack);
       // Counted only when it was actually rendered: a re-render reuses the soundtrack (and its measured master).
       stats.audioRendered += 1;
@@ -2493,6 +2617,10 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const plannedFile = args.run ? join(args.run, "agents-plan.json") : null;
   const agentsPlan = plannedFile && existsSync(plannedFile) ? (JSON.parse(readFileSync(plannedFile, "utf8")).shotFindings ?? []) : [];
   const workDir = args.work ?? ".render";
+  if (canonical) {
+    const ready = usePlanDownloads(join(dirname(String(args.timeline)), "clips"), join(workDir, "clips"));
+    if (ready) console.log(`${ready} file(s) the plan downloaded are ready here.`);
+  }
   // Chunked render: --part i/N renders that part's picture only; --join a.mp4,b.mp4,... joins the parts and mixes the sound.
   const partArg = typeof args.part === "string" ? /^(\d+)\/(\d+)$/.exec(args.part) : null;
   if (args.part && !partArg) throw new Error(`--part must look like 2/8, not "${args.part}".`);
@@ -2526,7 +2654,13 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const report = await renderFilm({ ...(bank.length ? { bank } : {}), ...(loops.length ? { loops } : {}), ...(bankAi.length ? { bankAi } : {}), ...(moments ? { moments } : {}), ...(canonical ? { canonical: true } : {}), guard: !process.argv.includes("--no-guard"), ...(lock ? { lock } : {}), timeline, oneTrack, voice: oneTrack ? {} : voice, music: musicFolder(args.music), sfx: sfxFolder(args.sfx), workDir, outFile: args.out ?? writeTimeline, ...(writeTimeline ? { planFile: writeTimeline } : {}), fontFile: args.font, requireGraphics: process.argv.includes("--require-graphics"), ...(process.argv.includes("--no-graphics") ? { graphics: false } : {}), edits: chapters.map((c) => c.edit).filter(Boolean), ...(craft ? { craft } : {}), ...(agentsPlan.length ? { agentsPlan } : {}), log: (l) => console.log(l), ...(part ? { part } : {}), ...(joinParts ? { joinParts } : {}) });
   if (part) { console.log(JSON.stringify(report, null, 1)); process.exit(0); }
   // --write-timeline stops here: the plan is the deliverable; no MP4 is written and nothing is measured.
-  if (writeTimeline) { console.log(`Plan written: ${writeTimeline}`); process.exit(0); }
+  if (writeTimeline) {
+    // What the plan downloaded travels beside it: the parts and the join read these files instead of asking every host again.
+    const kept = savePlanDownloads(JSON.parse(readFileSync(writeTimeline, "utf8")), join(workDir, "clips"), join(dirname(writeTimeline), "clips"), clipFileName);
+    console.log(`Plan downloads kept for the parts: ${kept.files} file(s), ${Math.round(kept.bytes / 1e6)} MB${kept.left ? `, ${kept.left} left to download again (over the size limit)` : ""}.`);
+    console.log(`Plan written: ${writeTimeline}`);
+    process.exit(0);
+  }
   // M6: the timeline (shot times, types, scene ids) is written next to the film, so the contact sheets
   // and the weak-shot loop are drawn from what was actually rendered, not from a second reading of the script.
   writeFileSync(args.out.replace(/\.mp4$/i, "") + ".timeline.json", JSON.stringify(timeline));

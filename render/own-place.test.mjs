@@ -4,6 +4,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { pictureSources } from "../engine/src/kit-credits.mjs";
 import { buildTimeline } from "../engine/src/timeline.mjs";
 import { OWN_MEDIA_LICENCE, OWN_MEDIA_MATCH_FLOOR, applyOwnPictures, ownPictureFolder } from "./own-pictures.mjs";
 import { PLACEMENT_FILE, ownFilesIn, placeOwnFolder, placementFolder, planShots, readOwnPlacement } from "./own-place.mjs";
@@ -148,6 +149,21 @@ test("a voice film's own media is applied through the usual --pictures path and 
     assert.ok(Math.abs((await mediaDuration(out)) - 4) < 0.2);
     assert.ok(report.licences.some((l) => l.licence === "Your own media, creator confirmed rights"), "the rights report says the creator's own media");
     assert.ok(timeline.notes.some((n) => n.includes("Your own media, creator confirmed rights")));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("a report page put on a shot keeps its source page, so the film's credits count it as sourced", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "zupona-own-page-"));
+  try {
+    writeFileSync(join(dir, "proof-SC0001-1.jpg"), "x");
+    const sourcePageUrl = "https://archive.org/details/failureofteto";
+    writeFileSync(join(dir, PLACEMENT_FILE), JSON.stringify({ placed: [{ shotId: "SC0001-1", file: "proof-SC0001-1.jpg", kind: "image", licence: "Public domain (U.S. Government document)", sourcePageUrl }] }));
+    const timeline = /** @type {any} */ ({ notes: [], stats: {}, video: [{ id: "SC0001-1", type: "clip", start: 0, end: 3 }] });
+    applyOwnPictures(timeline, { ...placementFolder(dir), ignored: [] });
+    assert.equal(timeline.video[0].sourcePageUrl, sourcePageUrl);
+    assert.deepEqual(pictureSources(timeline.video).unlicensed, []);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

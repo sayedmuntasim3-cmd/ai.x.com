@@ -23,13 +23,14 @@ test("the .ass has real newlines, not literal backslash-n", () => {
   assert.ok(ass.startsWith("[Script Info]\n"));
 });
 
-test("highlight: one Dialogue per ayah, \\kf count = word count", () => {
+test("highlight: one Dialogue per ayah, each word turns gold whole (\\k, never the left-to-right \\kf)", () => {
   const n = ayahWords(93, 3).length;
   assert.ok(n > 1);
   const ass = filmText(planFor(93, 3, timed(n)), uthmani, surahNames, { format: F, total: 12, translation: "none", highlight: "word" }, texts);
   const d = dialogues(ass, "Ayah");
   assert.equal(d.length, 1, "exactly one Dialogue for the ayah");
-  assert.equal((d[0].match(/\\kf\d+/g) ?? []).length, n);
+  assert.equal((d[0].match(/\\k\d+\}[^{]/g) ?? []).length, n);
+  assert.ok(!d[0].includes("\\kf"));
   assert.ok(!ass.includes("AyahHighlighted"));
   assert.match(ass, /Style: Ayah,Amiri Quran,\d+,&H0060C8F0,&H00F0ECE4,/, "gold primary, soft white secondary");
 });

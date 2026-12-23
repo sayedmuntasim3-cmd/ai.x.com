@@ -6,7 +6,7 @@ import { spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { detectSceneCuts, firstSceneAfter, parseSceneCuts, probeClipWindow, safeClipWindow } from "./clip-probe.mjs";
+import { detectSceneCuts, firstSceneAfter, parseSceneCuts, probeClipWindow, safeClipWindow, heldWindow } from "./clip-probe.mjs";
 
 test("the probe walks the clip in its own clock and moves a dirty in-point", async () => {
   const seen = [];
@@ -27,6 +27,22 @@ test("the probe reports absolute clip times (the -ss offset is added back)", asy
   const p = await probeClipWindow({ file: "c.webm", at: 12, span: 10, exec });
   assert.deepEqual(p.regions, [{ start: 13, end: 14, duration: 1 }]);
   assert.deepEqual(p.frames, [{ t: 13, luma: 3 }]);
+});
+
+test("the window picker stops for good without open_clip or past its budget, and says it once", async () => {
+  const { windowPicker } = await import("./clip-probe.mjs");
+  const q = { file: "/x/a.mp4", seconds: 4, sentence: "a dam" };
+  const lines = [];
+  let calls = 0;
+  const none = windowPicker({ log: (l) => lines.push(l), find: async () => { calls += 1; return { ok: false, reason: "No module named open_clip" }; } });
+  assert.equal(await none(q), null);
+  assert.equal(await none(q), null);
+  assert.deepEqual([calls, lines.length], [1, 1]);
+  let t = 0;
+  const said = [];
+  const slow = windowPicker({ budgetSeconds: 30, now: () => t, log: (l) => said.push(l), find: async () => { t += 20_000; return { ok: true, sourceIn: 7, score: 1, cutAt: null, framesRead: 60 }; } });
+  assert.deepEqual([await slow(q), await slow(q), await slow(q), await slow(q)], [7, 7, null, null]);
+  assert.equal(said.length, 1);
 });
 
 test("a clip that cannot be probed is reported, never passed as clean", async () => {
@@ -131,6 +147,17 @@ test("stage 4: an archive film's thin dark film edge (6 px left and right, 1976 
   assert.deepEqual(fix, ["crop=624:478:4:2"]);
 });
 
+test("a machine without the scoring model is asked once and no clip is decoded", async () => {
+  const { bestWindow } = await import("./clip-probe.mjs");
+  const calls = [];
+  const exec = async (bin) => { calls.push(bin); throw new Error("exit 1"); };
+  for (let i = 0; i < 3; i += 1) {
+    const got = await bestWindow({ file: "newsreel.mp4", seconds: 3, sentence: "x", python: "python-none", exec });
+    assert.equal(got.ok, false);
+  }
+  assert.deepEqual(calls, ["python-none"]);
+});
+
 test("a long archive film is never cut from its opening titles; a chosen later moment and a short clip are kept", async () => {
   const { pastTitles } = await import("./clip-probe.mjs");
   assert.equal(pastTitles(0, 1800), 90);
@@ -156,4 +183,13 @@ test("the biggest frame step tells a strobe from a ramp", async () => {
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test("footage that stands still is called held; moving or unmeasured footage is not", () => {
+  const frames = (/** @type {number} */ dif) => Array.from({ length: 30 }, (_, i) => ({ t: i * 0.1, dif: i ? dif : 0 }));
+  assert.equal(heldWindow(frames(0.02), 0, 3), true);
+  assert.equal(heldWindow(frames(3), 0, 3), false);
+  assert.equal(heldWindow(frames(0.02).map((f) => (f.t > 1.5 ? { ...f, dif: 4 } : f)), 0, 3), false);
+  assert.equal(heldWindow([], 0, 3), false);
+  assert.equal(heldWindow(frames(0.02).map(({ t }) => ({ t })), 0, 3), false);
 });

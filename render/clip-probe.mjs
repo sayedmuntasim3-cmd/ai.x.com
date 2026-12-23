@@ -162,6 +162,20 @@ export async function detectSceneCuts(o) {
 }
 
 /**
+ * Where held footage may play on from: where it stopped, or as late as the file still has `need` seconds. Past the file's end
+ * the probe finds no clean window and the shot would become a card.
+ * @param {{ file: string, at: number, need: number, ffprobe?: string, exec?: Exec }} o
+ */
+export async function insideClip(o) {
+  try {
+    const { stdout } = await (o.exec ?? capture)(o.ffprobe ?? "ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", o.file]);
+    const seconds = Number(String(stdout).trim());
+    if (!(seconds > 0)) return o.at;
+    return Math.round(Math.max(0, Math.min(o.at, seconds - o.need - 0.2)) * 100) / 100;
+  } catch { return o.at; }
+}
+
+/**
  * The window a shot may use: `sourceIn` when it is clean, the next clean window when it is not.
  * A probe that cannot run is not a licence to use a black frame — the caller is told, once.
  *
@@ -184,7 +198,21 @@ export async function safeClipWindow(o) {
   // mid-grey from this measure, so a cut between two sources never jumps in brightness. Null when unmeasured.
   const ys = probe.frames.map((f) => Number(f.luma)).filter((n) => Number.isFinite(n)).sort((a, b) => a - b);
   const luma = ys.length ? ys[Math.floor(ys.length / 2)] : null;
-  return { start: plan.start, moved: plan.moved, clean: plan.clean, problem: plan.problem, probed: true, luma };
+  return { start: plan.start, moved: plan.moved, clean: plan.clean, problem: plan.problem, probed: true, luma, held: heldWindow(probe.frames, plan.start, need) };
+}
+
+/** A frame this close to the one before it (8-bit luma, mean) is the same picture: freezedetect's own -60 dB. */
+export const HELD_DIF = 0.25;
+
+/**
+ * Whether the footage itself stands still through a window: a title banner or a locked frame with nothing in it
+ * moving. Run 51181647116 froze twice on one (a NASA banner "time lapse", 2.4-2.7 s each). Unmeasured is not held.
+ * @param {{ t: number, dif?: number }[]} frames @param {number} start @param {number} need
+ */
+export function heldWindow(frames, start, need) {
+  // The first frame of the window is compared with what came before it, so it says nothing about the window.
+  const inside = (frames ?? []).filter((f) => f.t >= start - 0.001 && f.t < start + need).slice(1).map((f) => Number(f.dif));
+  return inside.length >= 10 && inside.every((d) => Number.isFinite(d) && d < HELD_DIF);
 }
 
 /**
@@ -215,6 +243,19 @@ export function pickBestWindow(o) {
   return { sourceIn: Math.round(start * 100) / 100, score: Math.round(best.score * 1000) / 1000, cutAt: cut };
 }
 
+/** @type {Map<string, Promise<boolean>>} */
+const scorers = new Map();
+/** Whether this python can load the frame scorer; asked once. @param {string} python @param {Exec} exec */
+export function canScore(python, exec) {
+  let known = scorers.get(python);
+  if (!known) {
+    // find_spec, not import: loading torch just to ask would cost seconds in every render process.
+    known = Promise.resolve(exec(python, ["-c", "import importlib.util,sys;sys.exit(0 if importlib.util.find_spec('open_clip') else 1)"])).then(() => true, () => false);
+    scorers.set(python, known);
+  }
+  return known;
+}
+
 /**
  * Box 8 (BIG-17 Part 2): the seconds of a clip that show the shot's own sentence. Scene cuts are found, one frame a
  * second is taken (120 at most), every frame is scored against the sentence with the same OpenCLIP rank.py uses, black
@@ -234,6 +275,9 @@ export async function bestWindow(o) {
   // Pictures stage 4: a part of a long archive film (engine/src/film-media.mjs filmParts) is looked for near its own frame,
   // not in the film's first two minutes (`from`, seconds); the answer is in the film's own seconds.
   const from = Math.max(0, Number(o.from) || 0);
+  // A machine without the scoring model fails after decoding two minutes of every clip (W1: the render machines);
+  // it is asked once, before anything is decoded. The answer is the same: the old in-point stays.
+  if (!o.score && !(await canScore(o.python ?? "python3", exec))) return { ok: false, reason: "this machine has no scoring model (open_clip)" };
   const dir = await mkdtemp(join(o.tmp ?? tmpdir(), "bestwin-"));
   try {
     const cuts = (await detectSceneCuts({ file: o.file, ffmpeg, exec, span: maxFrames, from })).map((t) => t - from);
@@ -248,10 +292,49 @@ export async function bestWindow(o) {
     if (!win) return { ok: false, reason: "every window of the clip holds black" };
     return { ok: true, ...win, sourceIn: Math.round((win.sourceIn + from) * 100) / 100, cutAt: win.cutAt === null ? null : win.cutAt + from, framesRead: files.length };
   } catch (error) {
-    return { ok: false, reason: String(/** @type {any} */ (error)?.message ?? error).slice(0, 160) };
+    const text = String(/** @type {any} */ (error)?.message ?? error);
+    const missing = /No module named '?([\w.]+)/.exec(text);
+    return { ok: false, reason: missing ? `No module named ${missing[1]}` : text.slice(0, 160) };
   } finally {
     await rm(dir, { recursive: true, force: true }).catch(() => {});
   }
+}
+
+/** The most seconds one render process (one part of a long film) spends looking for the best window of its clips. */
+export const BEST_WINDOW_BUDGET_SECONDS = 240;
+
+/**
+ * Keeps the best-window search cheap (measured 23 Dec: about 18 s for a 60 s clip on 4 cores, about 105 clips in a
+ * 23-minute film). The search stops for the rest of this process when the machine has no open_clip (every try would
+ * fail the same way: 105 log lines in run 51181647116) or the time budget is spent. Each says so once, then clips
+ * keep the timeline's in-point.
+ * @param {{ budgetSeconds?: number, now?: () => number, log?: (line: string) => void, find?: typeof bestWindow }} [o]
+ */
+export function windowPicker(o = {}) {
+  const budget = o.budgetSeconds ?? BEST_WINDOW_BUDGET_SECONDS;
+  const now = o.now ?? Date.now;
+  const log = o.log ?? console.log;
+  const find = o.find ?? bestWindow;
+  let spent = 0;
+  let off = false;
+  /** @param {Parameters<typeof bestWindow>[0]} q @returns {Promise<number | null>} the in-point, or null to keep the old one */
+  return async (q) => {
+    if (off) return null;
+    if (spent >= budget) {
+      off = true;
+      log(`clip window: the ${budget} s budget for this part is spent; the other clips keep their in-points.`);
+      return null;
+    }
+    const t = now();
+    const best = await find(q);
+    spent += (now() - t) / 1000;
+    if (best.ok) return best.sourceIn;
+    if (/open_clip|No module/i.test(best.reason)) {
+      off = true;
+      log("clip window: this machine has no open_clip, so no clip is searched; every clip keeps its in-point.");
+    } else log(`clip window: ${q.file.split("/").pop()} not read (${best.reason}); the old in-point stays.`);
+    return null;
+  };
 }
 
 /** The default scorer: render/asset-rank/rank.py on file:// frames, one similarity per frame. */
