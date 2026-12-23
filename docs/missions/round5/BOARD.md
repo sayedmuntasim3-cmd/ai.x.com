@@ -5,9 +5,10 @@ engineering-disaster and megaproject documentaries. Pictures and animation belon
 here: read your job, then `docs/missions/round5/<JOB>.md` on your branch (state, next step), and go on from the last push.
 
 ## State 23 Dec 09:25 UTC (newest)
-- Wave 2 (#616) at ee9f8dae: worker reports CI green and mergeable; the lead saw green only for b15335df. No film run on it yet.
-- Motion-sound f1815156: planned drawings, 26 of 39 placed, 0 -> 6.3 % (simulated on Old River v5). Lead looked at the sheet: ideas good, titles and labels overlap on about 9 drawings. Sent back; not in wave 2 until fixed.
-- #608 at 75fdbf63: new thumbnail sheet not yet looked at by the lead.
+- Wave 2 (#616) at ee9f8dae: CI green, mergeable (checked by the lead 09:23 UTC). No film run on it yet.
+- Motion-sound eb5b98f7: planned drawings, 26 of 39 placed, 6.3 % (simulated on Old River v5); overlaps 13 -> 0, sheet reviewed and good. Reliability asked (09:55 UTC) to merge it into wave 2 (3 conflicts).
+- #608 at 75fdbf63: sheet looked at; Deepwater, Johnstown, St. Francis, Teton good, Old River still weak (one aerial twice).
+- claude/r5-old-river-more (on top of #622, no PR): 22 more photos, can fill 15 of 56 empty paragraphs; not yet seen by the lead. 480p films stay out (720p rule).
 - #622 (Old River picture seed): green, preview checked, waits for the owner's own yes to merge. The real film waits for it.
 - Order after his yes: merge #622, check production, bank-build on main (old-river-control), main into wave 2, CI, film (voice ...705), compare with Teton 8.0 / 7.1.
 
