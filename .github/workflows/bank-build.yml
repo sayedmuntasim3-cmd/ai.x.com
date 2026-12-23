@@ -49,6 +49,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
+      # The site takes a bank only from main (worker/banks-api.mjs). Run 51440588515, on a branch, harvested for 50 minutes and was refused at the upload.
+      - name: Refuse a branch run that could not upload
+        if: github.ref != 'refs/heads/main' && !contains(inputs.extra, '--no-upload')
+        run: |
+          echo "::error::The site takes a bank only from main. Run this on main, or add --no-upload for a trial."
+          exit 1
+
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
