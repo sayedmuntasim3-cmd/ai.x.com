@@ -363,3 +363,11 @@ test("W12: loud effects obey the 8 s rule (the bigger one stays) and never land 
   assert.deepEqual(out.map((e) => `${e.token}@${e.start}`).sort(), ["AUTO-AMB-ROOM@0", "AUTO-CLICK@15", "AUTO-IMPACT@14", "AUTO-RISER@16", "AUTO-WHOOSH@30.5", "SND-FX-01@17"].sort(), "10 loses to the impact 4 s away; 23 is on '2021,'; 30.5 is 16.5 s from the impact");
   assert.equal(enforceEffectRules([], []).length, 0);
 });
+
+test("attachSpares: a part of a long archive film keeps its own in-point (never the film's title card at 0 s)", async () => {
+  const { attachSpares } = await import("../src/timeline.mjs");
+  const video = [{ id: "SC0030-2", type: "clip", url: "https://a/x.jpg", frames: 104 }];
+  const candidates = { shots: [{ id: "SC0030-2", ranked: [{ pick: { mediaUrl: "https://archive.org/download/f/f.mp4", kind: "video", durationSeconds: 1800, window: { sourceIn: 714 } } }] }] };
+  attachSpares(video, [{ candidates }], 30);
+  assert.equal(video[0].spares[0].sourceIn, 714);
+});

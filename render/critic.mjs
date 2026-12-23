@@ -29,6 +29,7 @@ import { METRICS, craftReport } from "../engine/src/craft-memory.mjs";
 import { practiceCheck, practiceMeasures } from "../engine/src/reference-bar.mjs";
 import { designedEventNear } from "./designed-events.mjs";
 import { footageKey } from "../engine/src/footage-key.mjs";
+import { biggestStep } from "./clip-probe.mjs";
 
 /**
  * The house standard. Numbers, not taste: each one is a failure the owner's
@@ -760,7 +761,16 @@ export async function measurePicture(file, timeline, o = {}) {
     p.on("error", () => ok(""));
     p.on("close", () => ok(out));
   });
-  return blurAndFlicker(parsePicture(text), timeline?.video ?? [], o);
+  const read = blurAndFlicker(parsePicture(text), timeline?.video ?? [], o);
+  // Two samples a second cannot tell a jump from a ramp: run 51131939625 counted pans across a photograph (steps of 2 a
+  // frame) and the last fade as "sudden brightness jumps". Each one is read again frame by frame; only a real step stays.
+  const need = (o.flickerJump ?? STANDARD.flickerJump) / 4;
+  const flicker = [];
+  for (const f of read.flicker) {
+    const step = await biggestStep({ file, at: f.at - 0.5, span: 0.53, ffmpeg });
+    if (step === null || step >= need) flicker.push(f);
+  }
+  return { ...read, flicker };
 }
 
 /**

@@ -271,7 +271,11 @@ export function agentsOfFrames(video, count, frame, fps, o = {}) {
       const graphic = Boolean(v.chart || v.map || v.counter || v.kinetic || v.chapterTitle || v.graphic || v.moment) || ["kinetic-type", "timeline", "document", "title"].includes(String(v.type));
       // The zoom from space (render/space-zoom.mjs) fills the frame with a real satellite picture: it has no ground to draw on, so ink says nothing.
       const satellite = Boolean(v.map) && !v.map.to && pixelStep(f.rgb) >= AGENT_LIMITS.pictureDetail;
-      if (graphic && !satellite) {
+      // A clip with a kinetic or counter flag shows its picture, not a drawn card. When the frame proves it is a picture (the
+      // same detail measure as the satellite's) there is no card ground to read (run 51131939625, SC0101-2: a dragline
+      // photo read as "drawing runs into the edge"). An empty or flat frame still fails.
+      const photo = String(v.type) === "clip" && Boolean(v.url) && v.style !== "paper" && !v.graphic && pixelStep(f.rgb) >= AGENT_LIMITS.pictureDetail;
+      if (graphic && !satellite && !photo) {
         const k = inkOf(f.rgb, f.w, f.h);
         if (k.ink < AGENT_LIMITS.inkMin) add("animation-diagram-builder", { shot: s.id, code: "critic.diagram", severity: "block", reason: `nothing is drawn on the card (${r2(k.ink * 100)}% of it differs from its ground)`, value: k.ink });
         else if (k.ink < 0.25 && k.edge > AGENT_LIMITS.edgeInk) add("animation-diagram-builder", { shot: s.id, code: "critic.diagram", severity: "warn", reason: `drawing runs into the frame's edge (${r2(k.edge * 100)}% of the border band), text may be cut`, value: k.edge });
