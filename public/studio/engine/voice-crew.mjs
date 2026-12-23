@@ -152,7 +152,7 @@ export async function runVoiceCrew(o) {
   const headings = await askHeadings(o.brain, headingSections.filter((/** @type {any} */ x) => Number.isFinite(x.start)).map((/** @type {any} */ x) => ({ at: x.start, opening: x.opening, keywords: x.keywords })), { topic: o.topic });
   const pack = packagingPack({ topic: o.topic, scenes: o.scenes, structure: o.structure, durationSeconds: o.durationSeconds, music: o.music, market: o.market, headings, aiIllustrationsMax: o.aiIllustrationsMax, audience: o.audience });
   const panel = await voicePanel({ brain: o.brain, scenes: o.scenes, shots: o.shots, topic: o.topic, audience: o.audience });
-  const forThem = o.audience ? audienceNotes({ text: o.scenes.map((s) => s.narration).join("\n\n"), profile: o.audience }) : null;
+  const forThem = o.audience ? audienceNotes({ text: o.scenes.map((s) => s.narration).join("\n\n"), profile: o.audience, title: pack.title }) : null;
   const total = o.durationSeconds ?? (o.scenes.length ? o.scenes[o.scenes.length - 1].end : 0);
   const short = total < 180;
   // The pictures' own craft report: shot variety, each chapter's opening, provider coverage (engine/src/picture-craft.mjs).
