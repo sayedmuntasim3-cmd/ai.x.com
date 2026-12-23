@@ -26,7 +26,7 @@ import { playHeldFootage } from "../engine/src/held-footage.mjs";
 import { measureCast, whiteFilter } from "./white-balance.mjs";
 import { encodeShot } from "./safe-encode.mjs";
 import { OWNER_LICENCE, OWN_MEDIA_LICENCE } from "./own-pictures.mjs";
-import { exposureFilter, exposureFixForLuma, exposureJumps, gradeForShot, houseLook, LETTERBOX_LOOKS, LOOKS } from "./look.mjs";
+import { exposureFixForLuma, exposureJumps, gradeForShot, houseLook, LETTERBOX_LOOKS, LOOKS } from "./look.mjs";
 import { handheldFilter, handheldMove } from "../engine/src/motion.mjs";
 import { shakeOnImpacts } from "../engine/src/impact-shake.mjs";
 import { ensureStillMoves } from "../engine/src/still-moves.mjs";
@@ -1300,12 +1300,6 @@ export async function renderFilm(o) {
         // W3 round 2: a still that is almost all black (an unexposed film-negative frame with a Kodak edge print, run 50332059096: SC0046-1,
         // SC0047-2, SC0056-1 = 11 "black or empty" stretches) gives way to the next ranked picture, like a night clip does. A dark photograph with a real bright part stays.
         if (look && spares.length && darkStill(look.frames?.[0])) throw Object.assign(new Error(`the picture is almost black (median brightness ${look.frames?.[0]?.luma})`), { black: true });
-        // Its measured mid-tone, pulled toward the film's one mid-grey before the era grade (BIG-11 Part 1): the
-        // measure is the probe's own, so a cut between two sources never jumps in brightness.
-        const stillFix = exposureFixForLuma(look?.frames?.[0]?.luma);
-        const stillLook = lookOf(v, stillFix);
-        // Every measured picture is read, not only the ones that needed a fix: a cut is between two neighbours (W8).
-        measured(look?.frames?.[0]?.luma, stillFix);
         // Its colour cast, taken back to the film's one white (render/white-balance.mjs); a picture the owner supplied keeps its own colours; a toned print is shown grey below and needs none.
         const grey = gradeAsArchive(v) && isToned(look?.frames?.[0]) && !v.colourised;
         const white = grey || ownColour(v) ? "" : whiteFilter(await measureCast({ file: src, still: true, ffmpeg }));
@@ -1319,6 +1313,14 @@ export async function renderFilm(o) {
         // toward the subject, a slow pan across a panorama or down a portrait; a blurred copy only for a picture too small to
         // fill the frame. No print frame: an archive picture is never a polaroid.
         const shot = await prepareStill({ src, dir: dirs.cards, key: plateKey, width: W, height: H, frames: n, index: i, ffmpeg, ...(v.smallDocument ? { smallDocument: true } : {}) });
+        // Its mid-tone, measured on the framed picture, not the whole source: a bright sky that the framing cuts off made
+        // a dim picture read bright and be darkened (Teton SC0072). Pulled toward the film's mid-grey before the era grade.
+        const framed = await probeClipWindow({ file: shot.plate, at: 0, span: 1, ffmpeg }).catch(() => null);
+        const luma = framed?.frames?.[0]?.luma ?? look?.frames?.[0]?.luma;
+        const stillFix = exposureFixForLuma(luma);
+        const stillLook = lookOf(v, stillFix);
+        // Every measured picture is read, not only the ones that needed a fix: a cut is between two neighbours (W8).
+        measured(luma, stillFix);
         const counts = /** @type {any} */ (stats);
         counts.stillFrames = { ...(counts.stillFrames ?? {}), [shot.mode]: (counts.stillFrames?.[shot.mode] ?? 0) + 1 };
         // A photograph as a real camera move through its depth (dolly, orbit or rack focus). "photo-designed"
@@ -1350,9 +1352,9 @@ export async function renderFilm(o) {
           // (engine/src/picture-craft.mjs). The grade sits first in the chain, under the film's own look.
           // A toned black-and-white archive print (sepia) is shown as plain black and white, never as a colour cast (isToned).
           const grade = gradeAsArchive(v) ? [archiveGrade({ width: shot.content?.width, height: shot.content?.height }), ...(isToned(look?.frames?.[0]) && !v.colourised ? ["hue=s=0"] : [])].join(",") : "";
-          const exposure = exposureFilter(stillFix);
-          if (shot.filter) chain.push([grade, white, exposure, shot.filter].filter(Boolean).join(","), "setsar=1", ...(stillLook.filter ? [stillLook.filter] : []));
-          else chain.push(`${[grade, white, exposure].filter(Boolean).map((f) => f + ",").join("")}${stillMove(v.focus, false, i, n, v.move)}:d=1:s=${W}x${H}:fps=${t.fps}`, "setsar=1", ...(stillLook.filter ? [stillLook.filter] : []));
+          // The exposure fix is inside stillLook.filter (gradeForShot): added here as well, it was applied twice.
+          if (shot.filter) chain.push([grade, white, shot.filter].filter(Boolean).join(","), "setsar=1", ...(stillLook.filter ? [stillLook.filter] : []));
+          else chain.push(`${[grade, white].filter(Boolean).map((f) => f + ",").join("")}${stillMove(v.focus, false, i, n, v.move)}:d=1:s=${W}x${H}:fps=${t.fps}`, "setsar=1", ...(stillLook.filter ? [stillLook.filter] : []));
         }
       } catch (error) {
         if (nextSpare(error)) continue;
@@ -1429,8 +1431,6 @@ export async function renderFilm(o) {
         // What was really done travels with the shot's reading (a part render's too), so the finish card counts
         // only the clips that were left on a locked-off frame.
         if (reading) /** @type {any} */ (reading).floated = Boolean(drift) || v.motion === "push";
-        const clipExposure = exposureFilter(clipFix);
-        if (clipExposure) chain.push(clipExposure);
         if (clipLook.filter) chain.push(clipLook.filter);
       } catch (error) {
         if (nextSpare(error)) continue;

@@ -194,31 +194,53 @@ export function exposureMatch(readings, o = {}) {
   return { anchor, fixes, jumps, measured: fixes.length, ok: jumps.length === 0 };
 }
 
+/** The colorist's mid-tone match of one picture (exposureFixForLuma). Luma is 0-1, as measured. */
+export const MATCH = Object.freeze({
+  night: 0.22, // darker than this (56 levels) is night or deep shadow: it keeps only the small old correction
+  bright: 0.75, // brighter than this is paper, snow or open sky: the same
+  pull: 0.75, // share of the distance to mid-grey a picture far from it is moved
+  most: 0.12, // never more than 31 levels
+});
+
 /**
- * The exposure fix of one measured picture, from its own mean luma (0-255, as ffmpeg's signalstats reports it).
+ * The exposure fix of one measured picture, from its own mean luma (0-255, as ffmpeg's signalstats reports it):
+ * a mid-tone (gamma) move toward the film's mid-grey, so black stays black and white stays white. A picture near
+ * mid-grey is put on it; one far from it goes most of the way; a night or a paper-white picture hardly moves.
+ * `brightness` is the shift of the mean the move makes, 0-1, which the jump count reads.
  * Null when nothing was measured: an unmeasured picture is never corrected on a guess.
  * @param {number | null | undefined} luma
+ * @returns {{ brightness: number, gamma: number, cast: null } | null}
  */
 export function exposureFixForLuma(luma) {
   // `null` and `undefined` are not zero: an unmeasured picture is never corrected on a guess.
   if (luma === null || luma === undefined || !Number.isFinite(Number(luma))) return null;
-  const fix = exposureMatch([{ id: "shot", luma: Number(luma) / 255 }]).fixes[0];
-  if (!fix) return null;
+  const L = Number(luma) / 255;
+  const far = EXPOSURE.anchor - L;
+  const held = L < MATCH.night || L > MATCH.bright;
+  const want = held ? EXPOSURE.maxBrightness : Math.min(MATCH.most, Math.max(EXPOSURE.maxBrightness, Math.abs(far) * MATCH.pull));
+  const shift = Math.sign(far) * Math.min(Math.abs(far), want);
   // Under half a level of correction is not worth an ffmpeg pass (and would make a cached shot render again).
-  if (Math.abs(fix.brightness) < 0.005 && !fix.cast) return null;
-  return { brightness: fix.brightness, cast: fix.cast };
+  if (Math.abs(shift) < 0.005) return null;
+  // The picture's mean on the video scale (16 black, 235 white), and the gamma that moves it by the shift.
+  const p = clamp((Number(luma) - 16) / 219, 0.02, 0.98);
+  const to = clamp(p + (shift * 255) / 219, 0.02, 0.98);
+  const gamma = r3(clamp(Math.log(to) / Math.log(p), 0.7, 1.4));
+  const moved = (Math.pow(p, gamma) - p) * 219;
+  return { brightness: r3(moved / 255), gamma, cast: null };
 }
 
 /**
- * The ffmpeg filter of one exposure fix (empty when the picture already sits on the grade). `eq` moves the
- * brightness; `colorbalance` the cast. Both are gentle by construction (see EXPOSURE).
- * @param {{ brightness?: number, cast?: { rg: number, bg: number } | null } | null | undefined} fix
+ * The ffmpeg filter of one exposure fix (empty when the picture already sits on the grade). A measured picture's
+ * `gamma` bends the mid-tones between black and white (no clipping); a bare `brightness` uses `eq`; `colorbalance`
+ * the cast. All are gentle by construction (see EXPOSURE and MATCH).
+ * @param {{ brightness?: number, gamma?: number, cast?: { rg: number, bg: number } | null } | null | undefined} fix
  */
 export function exposureFilter(fix) {
   if (!fix) return "";
   /** @type {string[]} */
   const parts = [];
-  if (Number.isFinite(fix.brightness) && Math.abs(Number(fix.brightness)) >= 0.002) parts.push(`eq=brightness=${r3(Number(fix.brightness))}`);
+  if (Number.isFinite(fix.gamma)) { if (fix.gamma !== 1) parts.push(`lutyuv=y='if(between(val,16,235),16+219*pow((val-16)/219,${r3(Number(fix.gamma))}),val)'`); }
+  else if (Number.isFinite(fix.brightness) && Math.abs(Number(fix.brightness)) >= 0.002) parts.push(`eq=brightness=${r3(Number(fix.brightness))}`);
   if (fix.cast && (Math.abs(fix.cast.rg) >= 0.005 || Math.abs(fix.cast.bg) >= 0.005)) {
     parts.push(`colorbalance=rs=${r3(fix.cast.rg)}:bs=${r3(fix.cast.bg)}`);
   }
