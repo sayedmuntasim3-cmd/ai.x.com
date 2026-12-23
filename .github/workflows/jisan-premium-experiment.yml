@@ -1,5 +1,5 @@
-# Research-only workflow on this branch; never deploys or changes production.
-name: Jisan original all-rounder audition
+# Isolated, free CPU voice research only. No deployment.
+name: Jisan VoxCPM2 diffusion audition
 on:
   push:
     branches: [dot/jisan-qwen-premium-experiment]
@@ -9,44 +9,35 @@ permissions:
 jobs:
   compare:
     runs-on: ubuntu-latest
-    timeout-minutes: 55
+    timeout-minutes: 65
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.12'
-      - uses: actions/cache@v4
-        with:
-          path: ~/.cache/zupona/qwen-jisan/base
-          key: qwen-jisan-5d839924-v1
-      - name: Prepare existing pinned CPU engine
+          python-version: '3.11'
+      - name: Install pinned CPU runtime
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg build-essential libopenblas-dev
-          bash render/qwen-jisan-setup.sh
-          python -m pip install 'faster-whisper==1.2.1' numpy
-      - name: Get pinned VoiceDesign checkpoint
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg libsndfile1
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu 'torch==2.8.0' 'torchaudio==2.8.0'
+          python -m pip install 'torchcodec==0.6.0' 'transformers==4.57.6' 'faster-whisper==1.2.1' 'git+https://github.com/OpenBMB/VoxCPM.git@300e4260b509066151d623dc9c0aa922cf82232b'
+          python -c 'import torch; from voxcpm import VoxCPM; print(torch.__version__,torch.cuda.is_available())'
+      - name: Download official pinned model
         run: |
           set -euo pipefail
-          model="$HOME/.cache/zupona/qwen-design-audition"
-          mkdir -p "$model"
-          for f in generation_config.json tokenizer_config.json preprocessor_config.json vocab.json merges.txt; do
-            cp "$QWEN_JISAN_MODEL/$f" "$model/$f"
-          done
-          ln -s "$QWEN_JISAN_MODEL/speech_tokenizer" "$model/speech_tokenizer"
-          rev=5ecdb67327fd37bb2e042aab12ff7391903235d3
-          for f in config.json model.safetensors; do
-            curl --fail --silent --show-error --location --retry 3 --max-time 900 "https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign/resolve/$rev/$f" -o "$model/$f"
-          done
-          echo "aecd2cc4c1fe9edef1cb7ca7c401685a43879ad43f3f9e883f1c6760b61731e0  $model/config.json" | sha256sum -c
-          echo "391e8db219f292c515297cdceeb43e4eae67cdde35fa57e79a6a8a532fca0522  $model/model.safetensors" | sha256sum -c
-          echo "DESIGN_MODEL=$model" >> "$GITHUB_ENV"
-      - name: Six original voices, matched script, independent cloned takes
+          mkdir -p /tmp/vox-model
+          python - <<'PY'
+          from huggingface_hub import snapshot_download
+          snapshot_download('openbmb/VoxCPM2', revision='7936080b41163874f38610f46f438e2c0757f9fd', local_dir='/tmp/vox-model')
+          PY
+          echo "f7f964cfa9da23653baec6e6f7750719977ad944ed9f95fe52fe3a620506891d  /tmp/vox-model/model.safetensors" | sha256sum -c
+          echo "94b5d51e107e0507d4acc976cfdadb64edd6fd06d1f751dadbf2fd1594274bf1  /tmp/vox-model/audiovae.pth" | sha256sum -c
+      - name: Test two novel original voices and matched narration
+        env:
+          OMP_NUM_THREADS: '4'
+          MKL_NUM_THREADS: '4'
         run: |
           set -euo pipefail
-          mkdir proof
+          mkdir -p proof
           cat > proof/text.txt <<'TEXT'
           The bakery was still open. Inside, an old man taught his granddaughter how to make bread. She asked why he waited so long. He smiled. Some things simply cannot be rushed.
 
@@ -59,52 +50,56 @@ jobs:
           cat > proof/reference.txt <<'TEXT'
           I didn't expect to find anything that morning. But there it was, tucked behind the old photograph. And the more I looked, the more I wanted to understand what happened. Let's take a closer look.
           TEXT
-          python - <<'PY'
+          cat > /tmp/generate.py <<'PY'
+          import os,time,torch,soundfile as sf,numpy as np
           from pathlib import Path
-          s=Path('render/qwen-jisan.mjs').read_text()
-          old='fileURLToPath(new URL("./voices/jisan-qwen-reference.mp3", import.meta.url))'
-          assert old in s
-          Path('render/.audition-render.mjs').write_text(s.replace(old,'resolve(process.env.AUDITION_REF)'))
+          from voxcpm import VoxCPM
+          torch.set_num_threads(4)
+          torch.set_num_interop_threads(1)
+          model=VoxCPM.from_pretrained('/tmp/vox-model',load_denoiser=False,optimize=False,device='cpu')
+          ref=Path('proof/reference.txt').read_text().strip()
+          script=' '.join(Path('proof/text.txt').read_text().split())
+          sr=model.tts_model.sample_rate
+          personas=[
+              ('Vox-A',1947,'A natural adult American male, early thirties, warm clear mid-register speech, confident, conversational and charismatic, slightly textured but not gravelly. Speak closely to one person, with spontaneous meaningful inflections, unforced breaths, and subtle changes in pace. No radio announcer, no forced bass, no sales pitch.'),
+              ('Vox-B',5083,'An engaging American male storyteller in his late twenties to mid-thirties, expressive clear medium register with bright resonance, approachable and quietly confident. Speak as though discovering a fascinating true story with a friend, sincere and lightly animated, natural pauses and breathing, never theatrical or monotonous.')]
+          for name,seed,description in personas:
+              start=time.monotonic()
+              w=model.generate(text='('+description+')'+ref,seed=seed,cfg_value=2.0,inference_timesteps=10,max_len=500,retry_badcase_max_times=1)
+              assert np.isfinite(w).all() and len(w)>sr
+              refpath='proof/'+name+'-ref.wav'
+              sf.write(refpath,w,sr)
+              print(name,'reference elapsed',time.monotonic()-start,'duration',len(w)/sr,flush=True)
+              w=model.generate(text=script,reference_wav_path=refpath,prompt_wav_path=refpath,prompt_text=ref,seed=seed+1,cfg_value=2.0,inference_timesteps=10,max_len=1200,retry_badcase_max_times=1)
+              assert np.isfinite(w).all() and len(w)>sr
+              sf.write('proof/'+name+'.wav',w,sr)
+              print(name,'total elapsed',time.monotonic()-start,'duration',len(w)/sr,flush=True)
           PY
-          cat > proof/personas.tsv <<'TEXT'
-          Curious	An adult American male in his early thirties, recognizable bright mid-register, clear lightly textured resonant speaking tone, conversational and spontaneously curious. He sounds like a friend sharing something genuinely fascinating, not an announcer. Gentle warmth, effortless pronunciation, small natural hesitations and phrase breaths, varied emphasis and pitch, understated confidence, no booming bass or stage acting.
-          Storyteller	An adult American male around thirty-five with a warm medium-pitched clear voice, intimate and engaging, subtle smiling resonance and slightly grainy natural edges, like a thoughtful person telling an unforgettable story. Talk directly to one listener with unforced emotional nuance, change pace with meaning, take small natural breaths, never exaggerate, no gravelly bass or commercial announcer sound.
-          Guide	An adult American male in his late twenties, relaxed youthful mid-range voice with clean vowels, friendly energy, distinctive light chest resonance and an honest curious tone. Calm confidence, slips naturally between explaining a fact and sharing a personal moment, with spontaneous rhythm and gentle audible phrase breathing. Avoid monotone, vocal fry, forced bass, artificial drama and broadcast cadence.
-          TEXT
-          while IFS=$'\t' read -r persona prompt; do
-            for seed in 1947 5083; do
-              tag="$persona-$seed"
-              echo "Audition $tag"
-              if ! "$QWEN_JISAN_BIN" -d "$DESIGN_MODEL" -l English --int8 -j 4 --seed "$seed" --max-duration 45 --instruct "$prompt" --text "$(cat proof/reference.txt)" -o "proof/$tag-ref.wav" >"proof/$tag-design.txt" 2>&1; then
-                echo "Design failed $tag"; tail -20 "proof/$tag-design.txt"; continue
-              fi
-              ffmpeg -v error -y -i "proof/$tag-ref.wav" -af loudnorm=I=-16:TP=-1.5:LRA=11 -c:a libmp3lame -b:a 128k "proof/$tag-ref.mp3"
-              python render/qwen-jisan-proof.py proof/reference.txt "proof/$tag-ref.mp3" >"proof/$tag-ref-asr.json" || { echo "Reference proof rejected $tag"; continue; }
-              if ! AUDITION_REF="$PWD/proof/$tag-ref.wav" node render/.audition-render.mjs proof/text.txt "proof/$tag-raw.mp3" >"proof/$tag-clone.txt" 2>&1; then
-                echo "Clone failed $tag"; tail -10 "proof/$tag-clone.txt"; continue
-              fi
-              ffmpeg -v error -y -i "proof/$tag-raw.mp3" -af loudnorm=I=-16:TP=-1.5:LRA=11 -ac 1 -ar 44100 -c:a libmp3lame -b:a 128k "proof/$tag.mp3"
-              python render/qwen-jisan-proof.py proof/text.txt "proof/$tag.mp3" >"proof/$tag-asr.json" || echo "Clone proof rejected $tag"
-            done
-          done < proof/personas.tsv
+          timeout 45m python -u /tmp/generate.py >proof/render-log.txt 2>&1 || echo "Synthesis stopped; preserve successful audio"
+          tail -40 proof/render-log.txt
+          shopt -s nullglob
+          for f in proof/*.wav; do
+            ffmpeg -v error -y -i "$f" -af loudnorm=I=-16:TP=-1.5:LRA=11 -ac 1 -ar 48000 -c:a libmp3lame -b:a 128k "${f%.wav}.mp3"
+            test=proof/text.txt
+            [[ "$f" != *-ref.wav ]] || test=proof/reference.txt
+            python render/qwen-jisan-proof.py "$test" "${f%.wav}.mp3" >"${f%.wav}-asr.json" || true
+          done
           python - <<'PY'
-          import json,glob,os
-          from pathlib import Path
+          import json,glob
           results={}
           for p in glob.glob('proof/*-asr.json'):
-              try: results[Path(p).stem]=json.load(open(p))
-              except Exception: continue
+              try: results[p]=json.load(open(p))
+              except Exception: pass
           print(json.dumps(results,indent=2))
           json.dump(results,open('proof/results.json','w'))
-          assert any(not k.endswith('-ref-asr') and x['wer']<=.05 and 100<=x['wpm']<=180 for k,x in results.items()), 'No candidate met the objective speech gate'
+          assert any('-ref-asr' not in k and v['wer']<=.05 and 100<=v['wpm']<=180 for k,v in results.items()), 'No long candidate passed the objective gate'
           PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: jisan-original-auditions
+          name: jisan-voxcpm2-audition
           path: |
             proof/*.mp3
             proof/*.json
             proof/*.txt
-            proof/*.tsv
           retention-days: 7
