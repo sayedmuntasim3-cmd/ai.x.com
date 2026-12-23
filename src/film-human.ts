@@ -39,6 +39,8 @@ function looksTechnical(raw: string): boolean {
 export function humanReason(raw: string, lang: Lang, now: Date = new Date()): { text: string; details: string } {
   const src = String(raw ?? "").trim();
   if (!src) return { text: t("why.generic", lang), details: "" };
+  // The dead GitHub token (worker/voice-api.mjs voice.github.token): the same plain words in the reader's language.
+  if (/GitHub (key has expired|token is wrong)/i.test(src)) return { text: t("why.github", lang), details: "" };
   if (!looksTechnical(src)) return { text: src, details: "" };
   const details = roundNumbers(src).slice(0, 600);
   let key = "why.generic";
