@@ -102,3 +102,8 @@ test("two plain boxes never replace a picture",()=>{
   assert.equal(run(undefined),"Vertical movement");
   assert.equal(run("u"),undefined);
 });
+test("the earth-bank breach drawing is for an earth dam only",()=>{
+  const run=structure=>{const t={...timeline(["The dam collapsed."]),structure};planAnimations(t,5);return t.video.filter(v=>v.graphic?.data?.simulation==="dam").length;};
+  assert.equal(run("earth-dam"),1);
+  assert.equal(run("concrete-gravity"),0);
+});

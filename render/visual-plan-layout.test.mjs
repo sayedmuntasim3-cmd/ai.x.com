@@ -19,7 +19,7 @@ function overlaps() {
   const seen = (el) => { for (let e = el; e && e.nodeType === 1; e = e.parentElement) { const s = getComputedStyle(e); if (s.display === "none" || s.visibility === "hidden" || Number(s.opacity) < 0.3) return false; } return true; };
   const box = (el) => { const r = el.getBoundingClientRect(); return { l: r.left + 2, t: r.top + 3, r: r.right - 2, b: r.bottom - 3 }; };
   const texts = [];
-  for (const el of document.querySelectorAll(".kick, .cap, .foot div, .tag .nm, .tag .co, svg text, .lb, .nv, .yr, .tl-label, .row .label")) {
+  for (const el of document.querySelectorAll(".kick, .cap, .foot div, .tag .nm, .tag .co, svg text, .lb, .nv, .yr, .lab, .year, .tl-label, .row .label")) {
     if (!el.textContent.trim() || !seen(el)) continue;
     // A block element is as wide as its container: measure its letters.
     const range = document.createRange(); range.selectNodeContents(el);

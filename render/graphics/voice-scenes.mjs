@@ -52,7 +52,10 @@ export function voiceScenes(captions,level=stage) {
 // authored graphics. Only the display layer of an eligible slot changes.
 export function directScenes(t,level=stage){
   const cuts=[],last=new Map(),video=t.video??[];
+  // The breach drawing is two banks of fill washing away: true for an earth dam only, and there is no concrete view.
+  const built=t.structure??t.visualPlan?.structure;
   for(const e of voiceScenes(t.captions??[],level)){
+    if(e.kind==="dam" && built && built!=="earth-dam") continue;
     const i=video.findIndex(v=>v.start<=e.at && v.end>e.at);
     const v=video[i];
     if(!v || inOpening(v,video) || v.animationPlanned || v.graphic || v.chapterTitle || v.title || v.chip || v.highlight || v.split?.length ||
