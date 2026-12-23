@@ -2,6 +2,13 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+## 23 Dec 2026, one stumble no longer costs a film
+
+- Checked the last ten film runs: two died in the parts (an ffmpeg refusal, fixed at 04:12 by "one refused shot never stops a film"); since then all six ended as delivered drafts.
+  Still open was the machine side: an install, a hung program or a lost part had one try, and one lost part cancelled the other fifteen.
+- Now installs try three times, a part and the join twice with a time limit each, a half-written shot is thrown away before the second try, and a lost part no
+  longer cancels the others. Proven with a stand-in `node` (`render/second-try.test.mjs`), not yet by a real stumble.
+
 ## 2026-12-23: the lasting thumbnail recipe, and no weak third thumbnail
 
 - 3,008 thumbnails read by the free picture model against each channel's own usual views. One large, recognisable broken structure does better
