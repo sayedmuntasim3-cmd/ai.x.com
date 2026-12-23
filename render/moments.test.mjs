@@ -6,7 +6,7 @@ import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { findMoments, mediaRecords } from "./moments.mjs";
-import { fairWords, namesIt, popThumbnails, popWords, thumbRank } from "./thumb-pop.mjs";
+import { fairWords, namesIt, pictureTurns, popThumbnails, popWords, thumbRank } from "./thumb-pop.mjs";
 import { chooseBest } from "./thumb-guarantee.mjs";
 import { shotOnTopic, topicSeed } from "./voice-thumbnails.mjs";
 import { jpegSize } from "./asset-rank/size-probe.mjs";
@@ -137,4 +137,15 @@ test("a fact about a structure goes only on its own picture; a warning needs som
   assert.ok(words("A steel company warned the owners of a dam that it was a menace.").includes("THEY WERE WARNED"));
   assert.ok(!words("Writing 6 years after the explosion, the board warned them of hidden faults.").includes("THEY WERE WARNED"));
   assert.ok(!words("It was a Monday.").includes("BUT WHY?"));
+});
+
+test("a much weaker picture waits until the best one has been shown again, closer", () => {
+  const best = { id: "breach", kind: "image", width: 1930, thumb: 3.27 }, near = { id: "leak", kind: "image", width: 2795, thumb: 2.54 }, weak = { id: "rock", kind: "image", width: 3995, thumb: 1.43 };
+  assert.deepEqual(pictureTurns([best, near, weak]).map((m) => `${m.id}${m.vary ?? ""}`), ["breach", "leak", "breach1", "leak1", "breach2", "leak2", "rock"]);
+  // Three good pictures: three different thumbnails, as before.
+  assert.deepEqual(pictureTurns([best, near, { ...weak, thumb: 2.4 }]).slice(0, 3).map((m) => m.id), ["breach", "leak", "rock"]);
+  // A small photograph or an old film's frame would smear if it were shown closer.
+  assert.deepEqual(pictureTurns([{ ...best, width: 900 }, weak]).map((m) => m.id), ["breach", "rock"]);
+  assert.deepEqual(pictureTurns([{ ...best, kind: "video" }, weak]).map((m) => m.id), ["breach", "rock"]);
+  assert.deepEqual(pictureTurns([]), []);
 });
