@@ -9,7 +9,7 @@ permissions:
 jobs:
   compare:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
@@ -33,9 +33,18 @@ jobs:
           key: phonon-31m-en-q8-a924866d-6eb68203-ptts-0.10.1
       - name: Setup existing pinned engines
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg build-essential libopenblas-dev
-          bash render/qwen-jisan-setup.sh
-          python -m pip install 'faster-whisper==1.2.1' numpy 'ptts==0.10.1'
+          set -euxo pipefail
+          command -v ffmpeg
+          command -v gcc
+          command -v make
+          if ! dpkg -s libopenblas-dev >/dev/null 2>&1; then
+            timeout 150 sudo apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20 install -y libopenblas-dev || {
+              timeout 150 sudo apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20 update
+              timeout 150 sudo apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20 install -y libopenblas-dev
+            }
+          fi
+          timeout 480 bash render/qwen-jisan-setup.sh
+          timeout 480 python -m pip --disable-pip-version-check --timeout 30 --retries 2 install 'faster-whisper==1.2.1' numpy 'ptts==0.10.1'
       - name: Render five matched genres, measure each, concatenate
         run: |
           set -euo pipefail
