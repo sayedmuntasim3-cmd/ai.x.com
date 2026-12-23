@@ -364,7 +364,7 @@ export async function filmSubject(o) {
 /**
  * reachable: checks that a picture's file can be fetched before it is chosen (the runner can afford the request).
  * worldNote: the Director pass's world (shot-plan.mjs worldBrief), so every shot names the right place, era and money.
- * @param {{ lock?: import("./topic-lock.mjs").TopicLock | null, scenes: VoiceScene[], structure?: Structure | null, topic?: string, worldNote?: string, brain?: Model | null, providers?: import("./film-media.mjs").MediaProvider[], chapter?: string, batchChars?: number, maxCalls?: number, pictureBudgetMs?: number, judge?: import("./film-media.mjs").MediaJudge, reachable?: (url: string) => Promise<boolean>, concurrency?: number, log?: (line: string) => void, shotScripts?: any[] , crew?: boolean, crewBrain?: boolean, targets?: any }} o
+ * @param {{ lock?: import("./topic-lock.mjs").TopicLock | null, scenes: VoiceScene[], structure?: Structure | null, topic?: string, worldNote?: string, onPlan?: (p: { markdown: string, crew: any, subject: string }) => void, brain?: Model | null, providers?: import("./film-media.mjs").MediaProvider[], chapter?: string, batchChars?: number, maxCalls?: number, pictureBudgetMs?: number, judge?: import("./film-media.mjs").MediaJudge, reachable?: (url: string) => Promise<boolean>, concurrency?: number, log?: (line: string) => void, shotScripts?: any[] , crew?: boolean, crewBrain?: boolean, targets?: any }} o
  */
 export async function planVoiceVisuals(o) {
   const chapter = o.chapter ?? "C1";
@@ -505,6 +505,8 @@ export async function planVoiceVisuals(o) {
     const s = /** @type {VoiceScene} */ (scenes.find((x) => x.sc === l.sc));
     return { sc: l.sc, start: s.start, end: s.end, narration: s.narration, shots: l.fields.SHOTS ?? "", assets: [] };
   });
+  // The scenes are planned and the pictures are not searched yet: other work can start beside the search. It never stops it.
+  try { o.onPlan?.({ markdown, crew, subject: o.topic ? "" : found.subject }); } catch { /* the caller's extra work, not this stage's */ }
   if (o.providers?.length) {
     const judge = o.brain && canSee(o.brain) ? o.judge : undefined;
     // Voiceover films: a picture must name what was searched (the archives match "car" to "Carina Nebula").

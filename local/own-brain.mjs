@@ -9,7 +9,7 @@
  * What it is not good enough for (the plan audit V6, the viewer panel V7, choosing by titles) it refuses, and those stages
  * finish in code as they do today.
  */
-import { appendFile } from "node:fs/promises";
+import { appendFile, readFile, writeFile } from "node:fs/promises";
 
 export const OWN_BRAIN = "Qwen3-VL-4B-Instruct-Q4_K_M";
 /** The most one film may spend on it, all stages together. */
@@ -52,7 +52,7 @@ const clock = (/** @type {number} */ t) => `${Math.floor(t / 3600)}:${String(Mat
 
 /**
  * @param {{ url: string, fetch?: typeof fetch, minutes?: number, now?: () => number, log?: (line: string) => void, timingFile?: string }} o
- * @returns {{ model: string, call: (req: any) => Promise<{ text: string, stopReason: string, model: string, usage: any }>, stats: { asked: number, reused: number, seconds: number, stages: Record<string, number> } }}
+ * @returns {{ model: string, call: (req: any) => Promise<{ text: string, stopReason: string, model: string, usage: any }>, limitSeconds: number, save: (file: string) => Promise<void>, load: (file: string) => Promise<number>, stats: { asked: number, reused: number, seconds: number, stages: Record<string, number> } }}
  */
 export function ownBrain(o) {
   const base = o.url.replace(/\/+$/, ""), fetcher = o.fetch ?? fetch, now = o.now ?? Date.now;
@@ -83,7 +83,7 @@ export function ownBrain(o) {
   const about = (/** @type {string} */ brief) => (/The film is about: ([^\n]+?)\.?(?:\s|$)/.exec(brief)?.[1] ?? /^Film: ([^\n]+?)\. World/m.exec(brief)?.[1] ?? "").slice(0, 90);
   const picture = async (/** @type {string} */ brief, /** @type {string} */ line) => plainPicture(await ask(`${PICTURE}${about(brief) ? ` The film is about ${about(brief)}.` : ""}`, line, 36), line);
 
-  /** @type {Record<string, (user: string) => Promise<string>>} */
+  /** @type {Record<string, (user: string, stop?: () => boolean) => Promise<string>>} */
   const stages = {
     // The director's beats: one beat a scene, or two short ones; every field left out is filled from the voice's words by the stage.
     async director(user) {
@@ -114,10 +114,11 @@ export function ownBrain(o) {
       }
       return out.join("\n");
     },
-    async searches(user) {
+    async searches(user, stop) {
       const [brief] = user.split(/\n\s*\n/);
       const out = [];
       for (const m of user.matchAll(/^(SC\d{4,5}-\d+) \| heard: "(.*?)"(?: \| sentence: "(.*)")?$/gm)) {
+        if (stop?.()) break;
         const line = m[2].split(/\s+/).length < 5 && m[3] ? m[3] : m[2];
         const qs = (await ask(`${SEARCH}${about(brief) ? ` The film is about ${about(brief)}.` : ""}`, line, 36)).split("\n")[0].split(/\s*;\s*/).map((q) => plainPicture(q, line).toLowerCase()).filter((q) => q && q.split(/\s+/).length <= 5).slice(0, 3);
         if (qs.length) out.push(`${m[1]} | ${qs.join(" ; ")}`);
@@ -151,6 +152,18 @@ export function ownBrain(o) {
   return {
     model: OWN_BRAIN,
     stats,
+    limitSeconds: limit,
+    /** The answers so far, by exact question, for the film's next step (another process). @param {string} file */
+    async save(file) { await writeFile(file, JSON.stringify({ model: OWN_BRAIN, answers: [...kept] })).catch(() => {}); },
+    /** Answers an earlier step of this film wrote; another model's are not used. @param {string} file @returns {Promise<number>} */
+    async load(file) {
+      try {
+        const saved = JSON.parse(await readFile(file, "utf8"));
+        if (saved?.model !== OWN_BRAIN || !Array.isArray(saved.answers)) return 0;
+        for (const [k, v] of saved.answers) if (typeof k === "string" && typeof v === "string" && !kept.has(k)) kept.set(k, v);
+        return saved.answers.length;
+      } catch { return 0; }
+    },
     async call(req) {
       const system = flat(req?.system), user = flat(req?.messages?.at(-1)?.content);
       const kind = req?.stage === "V3" ? "director" : req?.stage === "V5" ? "edit"
@@ -158,7 +171,7 @@ export function ownBrain(o) {
           : req?.stage === "V4" && /search one ; search two/.test(system) ? "searches" : "";
       if (!kind) throw Object.assign(new Error(`our own brain does not do this stage (${req?.stage ?? "?"})`), { status: 501, notMine: true });
       const t = now(), before = stats.asked;
-      const text = await stages[kind](user);
+      const text = await stages[kind](user, req?.stop);
       if (!text) throw Object.assign(new Error("our own brain found nothing to answer"), { status: 501 });
       stats.stages[kind] = (stats.stages[kind] ?? 0) + 1;
       o.log?.(`Own brain: ${kind}, ${stats.asked - before} questions in ${Math.round((now() - t) / 1000)} s.`);
@@ -182,6 +195,9 @@ export function withOwnBrain(outside, own) {
   wrapped.ownStats = own.stats;
   if (!outside) wrapped.codeStages = [];
   let spent = false;
+  wrapped.own = own;
+  /** True when our own brain is the one that answers: nothing outside is left to ask. */
+  wrapped.ownOnly = () => !outside || spent;
   wrapped.call = async (/** @type {any} */ req) => {
     /** @type {any} */ let first = null;
     if (outside && !spent) {
