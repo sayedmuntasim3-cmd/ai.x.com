@@ -125,6 +125,7 @@ const S: Record<string, Pair> = {
   "why.check": ["One quality check did not pass. Try again.", "একটা কোয়ালিটি যাচাই পাস করেনি। আবার চেষ্টা করুন।"],
   "why.pictures": ["Some pictures could not be found. Try again.", "কিছু ছবি পাওয়া যায়নি। আবার চেষ্টা করুন।"],
   "why.net": ["The connection dropped. Try again.", "কানেকশন কেটে গেছে। আবার চেষ্টা করুন।"],
+  "why.github": ["Your recording is safe. The studio's GitHub key has expired: the owner puts a new GITHUB_TOKEN in Cloudflare, then presses Try again.", "আপনার রেকর্ডিং নিরাপদ। স্টুডিওর GitHub কী-র মেয়াদ শেষ: মালিক Cloudflare-এ নতুন GITHUB_TOKEN বসাবেন, তারপর “আবার চেষ্টা করুন” চাপবেন।"],
   "why.generic": ["The film stopped. Try again.", "ফিল্মটা থেমে গেছে। আবার চেষ্টা করুন।"],
   "films.today": ["{n} made today", "আজ {n}টি তৈরি"],
 
