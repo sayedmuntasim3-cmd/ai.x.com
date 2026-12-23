@@ -1301,11 +1301,13 @@ export async function renderFilm(o) {
         // Slow motion written in the script stretches the clip before it is framed.
         if (v.speed && v.speed < 1) chain.push(`setpts=PTS/${v.speed}`);
         if (bars.filter) chain.push(bars.filter);
-        if (logo?.found) chain.push(cropAway(logo.corner));
         // A real archive film's own black matte is cut away and a faded colour stock's cast taken back (render/clip-probe.mjs archiveFilmFix).
         // When clip-bars already cut the bars, only the colour fix is kept: its crop box was measured on the uncut frame.
         let recoloured = "";
         if (ARCHIVE_FILM.test(String(v.url))) { const fix = (await archiveFilmFix({ file: src, at: win.start ?? 0, ffmpeg })).filter((f) => !(bars.filter && f.startsWith("crop="))); recoloured = fix.filter((f) => f.startsWith("lutyuv")).join(","); if (fix.length) { chain.push(...fix); warnings.push(`${v.id}: the archive film was cleaned (${fix.map((f) => f.split("=")[0]).join(", ")}).`); } }
+        // After the matte: its box was measured on the uncut frame, and asked for more than a frame already cut held (the Teton
+        // film's second shot, run 51227907365: ffmpeg stopped the whole render).
+        if (logo?.found) chain.push(cropAway(logo.corner));
         const white = v.licence === OWNER_LICENCE ? "" : whiteFilter(await measureCast({ file: src, at: win.start ?? 0, need, before: recoloured, ffmpeg }));
         if (white) { stats.whiteBalanced = (stats.whiteBalanced ?? 0) + 1; chain.push(white); }
         chain.push(frame);

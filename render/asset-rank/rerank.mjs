@@ -749,6 +749,17 @@ export function planChapterSearches(shots, world, historicOf) {
 }
 
 /**
+ * What a named shot asks the stock library: the line's own words, bare ("cracked rock water flow"), four for an own-word line and two
+ * for a line the archives serve. "Teton dam cracked rock" finds nothing there, yet such searches used up the library's 80 a minute:
+ * run 51227907365 left 823 searches unasked, the bare ones among them. Null when the shot has no bare words (the old way).
+ * @param {any} s @returns {string[] | null}
+ */
+export function stockAsks(s) {
+  if (s?.ownLine && s.stockQueries?.length) return s.stockQueries.slice(0, 4);
+  return s?.moods?.length ? s.moods.slice(0, 2) : null;
+}
+
+/**
  * The searches one shot asks for, in order and without the results: the shot's own words on stock video
  * (and on the archives when the scene is historical), stills from its best search, and for a named shot the
  * names on the archives first. The pool fallback needs the results, so it stays with the caller.
@@ -764,7 +775,7 @@ export function shotSearches(s, world, historic) {
       out.push({ query: q, kind: "video", group: "archives" });
       out.push({ query: q, kind: "image", group: "archives" });
     }
-    for (const q of qs.slice(Math.min(8, s.nameCount || 8))) out.push({ query: q, kind: "video", group: "stock" });
+    for (const q of stockAsks(s) ?? qs.slice(Math.min(8, s.nameCount || 8))) out.push({ query: q, kind: "video", group: "stock" });
     if (qs[0]) out.push({ query: qs[0], kind: "image", group: "stock" });
     // The shot's own first mood ("keeper cleaning lens lighthouse") asks the archives too: they hold the keepers, not only the names.
     const mood = qs[Math.min(8, s.nameCount || 8)];
@@ -1284,7 +1295,7 @@ export async function rerankRun(o) {
     for (const m of media.shots) {
       const n = namedQueries({ sentence: m.sentence || m.heard, subject, queries: m.queries, transcript: words.map((x) => x.text).join(" ") });
       if (n.queries.length) { m.queries = n.queries; m.query = n.queries[0]; }
-      m.named = n.named; m.names = n.names; m.nameCount = n.nameCount; m.ownLine = n.ownLine; m.stockQueries = n.stockQueries;
+      m.named = n.named; m.names = n.names; m.nameCount = n.nameCount; m.ownLine = n.ownLine; m.stockQueries = n.stockQueries; m.moods = n.moods;
     }
     log(`Searches: ${media.shots.length} picture shots, each from its own sentence; ${written.by.brain} written by the free brain, ${written.by.words} from the words.`);
   }
@@ -1455,8 +1466,7 @@ export async function rerankRun(o) {
       lists.push(() => Promise.resolve(arch));
       const mood = qs.slice(Math.min(8, s.nameCount || 8));
       // An own-word line searches stock video with its bare moods first ("snowmelt irrigation"), not "Teton Dam snowmelt".
-      for (const q of s.ownLine ? s.stockQueries ?? [] : []) lists.push(() => search(q, "video", stock));
-      for (const q of logoFree.length >= 3 ? mood : qs) lists.push(() => search(q, "video", stock));
+      for (const q of stockAsks(s) ?? (logoFree.length >= 3 ? mood : qs)) lists.push(() => search(q, "video", stock));
       if (logoFree.length < 3 && qs[0]) lists.push(() => search(qs[0], "image", stock));
     } else {
     // Video first: every search on stock video; stills only from the best search; archives only for real history.
