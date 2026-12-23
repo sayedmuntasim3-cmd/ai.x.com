@@ -63,3 +63,17 @@ test("work hours are not a death toll", () => {
   assert.deepEqual(words("The flood took 431 lives."), ["431 DEAD"]);
   assert.deepEqual(words("The flood took more than 2,000 people."), ["2,000 DEAD"]);
 });
+
+test("facts only one event has: its age, its wind, a warning years before, how few, how big", () => {
+  const says = (/** @type {string} */ t) => thumbClaims(t).map((c) => c.words);
+  assert.ok(says("The work was still going on when the bridge was about four months old.").includes("4 MONTHS OLD"));
+  assert.ok(says("The wind through the Narrows is blowing at about forty miles an hour.").includes("40 MPH WIND"));
+  assert.ok(says("That was a written warning from a licensed engineer, three years before the collapse.").includes("WARNED 3 YEARS BEFORE"));
+  assert.ok(says("She carried more than 2,200 people and only 20 lifeboats.").includes("ONLY 20 LIFEBOATS"));
+  assert.ok(says("The two sides met under the sea. They were 14 inches apart.").includes("14 INCHES APART"));
+  assert.ok(says("The dam stands 726 feet high.").includes("726 FEET HIGH"));
+  assert.ok(says("The tower fell. It took less than 12 seconds.").includes("GONE IN 12 SECONDS"));
+  // Not this thing, not sure, not before the event, or about people: no claim.
+  for (const no of ["The average American dam is now around 60 years old.", "If the bridge was 4 months old, it would still move.", "The wall could stand a wind of 40 miles an hour.",
+    "The report warned, 3 years after the collapse, of new danger.", "There were only 20 workers on the site.", "The pumps ran all night. It took 12 seconds.", "The dam was maybe 726 feet high.", "The model is 20 feet high."]) assert.deepEqual(says(no).filter((w) => /OLD|WIND|BEFORE|ONLY|GONE|FEET/.test(w)), [], no);
+});

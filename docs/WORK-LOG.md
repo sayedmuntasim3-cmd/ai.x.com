@@ -11,6 +11,12 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 - Now a shot under 0.2 s gives its time to the one before it, a 0-frame file is never joined, and a join whose length is not the plan's stops with
   "PICTURE CLOCK" instead of delivering (`engine/src/picture-clock.mjs`). The same segments joined without the empty one: 136.8 s, was 40.4 s. Not yet seen in a new film.
 
+## 2026-12-23: thumbnails for any subject, by themselves
+
+- Sixteen subjects through the automatic chain, thumbnails looked at while fixing. Silver Bridge found no usable Commons picture and got none. Ten had fewer than three lines to wear; Tacoma got 1 of 3.
+- New true lines (wind, age, warning years before, how few, how big), famous names known, the failure itself asked for, no toys, medals or clean-up.
+- Details, limits and what is not yet seen working: `docs/research/THUMBNAIL-STYLE.md` section 12.
+
 ## 23 Dec 2026, one stumble no longer costs a film
 
 - Checked the last ten film runs: two died in the parts (an ffmpeg refusal, fixed at 04:12 by "one refused shot never stops a film"); since then all six ended as delivered drafts.
