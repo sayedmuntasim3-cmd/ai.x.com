@@ -11,6 +11,9 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 - Not measured on a real recitation yet: the frames were drawn with made-up word times.
 - Not taken from #95: its older renderer (main's is newer, and #95 has broken escapes) and script/voice-reverb.mjs (the reciter's voice is not processed).
 - #4 (all its 30 archives are already in engine/src) and #6 (two notes, already in CLAUDE.md or out of date) need no merge. Nothing is deleted.
+## 23 Dec 2026, codex/picture-line-fit
+
+Run 51203522196 chose 67 of 319 shots before fallback. Score the shared pool on each receiving line, enforce the existing 0.25 floor before selection, protect scarce matches and keep refusal, identity and news limits through fallback. The ranker suite covers these cases. Replay of the metadata guard on run 51131939625 flagged 44 entries (129.7 s), including SC0089-3, and left five cave or metro entries for the line checks. Full film, card count, contact sheet and preview still pending.
 
 ## 23 Dec 2026, Story brain M5: measured on the real 23-minute Teton film
 

@@ -582,3 +582,36 @@ test("chooseSequence: borrowed pictures stop at BORROWED.max a film; free ones g
   assert.equal(picks.filter((p) => isBorrowed(p?.c)).length, BORROWED.max);
   assert.deepEqual(picks.slice(BORROWED.max).map((p) => p?.c.source), ["wikimedia", "wikimedia", "wikimedia"]);
 });
+
+test("cross-shot pictures must fit the receiving line, including each of its prompts", async () => {
+  const { lineCandidates } = await import("./rerank.mjs");
+  const local = { id: "local", title: "local metadata" };
+  const pool = ["local", "leak", "collapse", "unseen", "weak"].map(id => ({ id }));
+  const sim = { local: [.3,.3,.3], leak: [.38,.1,.1], collapse: [.1,.2,.3], weak: [.1,.3,.19] };
+  assert.deepEqual(lineCandidates([local], pool, sim, [1,2]), [local, pool[2]]);
+  assert.deepEqual(lineCandidates([local], pool, sim, [0]), [local, pool[1]]);
+});
+
+test("synthetic tunnels cannot illustrate a breach, real tunnels remain eligible", () => {
+  for (const title of ["neon-tunnel", "loop, tunnel, techno", "tunnel, purple, neon", "particles, beautiful wallpaper, tunnel", "Wormhole", "Kaleidoscope", "abstract background"]) {
+    assert.equal(notFootage(title, [title]), "not footage");
+  }
+  assert.equal(notFootage("Diversion tunnel under construction", []), "");
+});
+
+test("a flexible shot leaves the only later match for the collapse", () => {
+  const shared = { c: { id: "collapse" }, total: 5 };
+  const wide = { c: { id: "wide" }, total: 4 };
+  const picks = chooseSequence([{ start: 0, ranked: [shared, wide] }, { start: 681, ranked: [shared] }]);
+  assert.deepEqual(picks.map(x => x.c.id), ["wide", "collapse"]);
+});
+
+test("second choices respect future visual twins and the whole-film news cap", async () => {
+  const { secondChoice } = await import("./rerank.mjs");
+  const news = Array.from({ length: BORROWED.max }, (_, i) => ({ c: { id: String(i), source: "news-photo" }, total: 2 }));
+  const twin = { c: { id: "copy" }, phash: "fffffffffffffff0", total: 4 };
+  const clean = { c: { id: "clean" }, total: 1, score: { relevance: .31 } };
+  const chosen = [null, { c: { id: "original" }, phash: "ffffffffffffffff" }, ...news];
+  const plan = chosen.map((_, i) => ({ s: { start: i * 10 }, ranked: [twin, { c: { id: "extra", source: "news-photo" }, total: 3 }, clean] }));
+  assert.equal(secondChoice(plan, chosen)[0], clean);
+});
