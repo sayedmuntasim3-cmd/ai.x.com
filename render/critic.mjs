@@ -525,7 +525,9 @@ export function critique(timeline, report = {}, evidence = {}) {
   for (const [code, list] of byCode) {
     const ids = [...new Set(list.map((f) => f.shot).filter(Boolean))];
     const blocks = list.some((f) => f.severity === "block");
-    add({ ...msg(code, { count: ids.length, ids: ids.slice(0, 6).join(", "), role: list[0].role ?? "", reason: String(list[0].reason ?? list[0].message ?? "no reason given").slice(0, 200) }), severity: blocks ? "block" : "warn", value: ids.length });
+    // A film-wide finding carries its own reason in `note`; without it the report only said "a measure" / "a check".
+    const note = [...new Set(list.map((f) => f.note).filter(Boolean))].join("; ").slice(0, 400);
+    add({ ...msg(code, { ...(note ? { note } : {}), count: ids.length, ids: ids.slice(0, 6).join(", "), role: list[0].role ?? "", reason: String(list[0].reason ?? list[0].message ?? "no reason given").slice(0, 200) }), severity: blocks ? "block" : "warn", value: ids.length });
   }
 
   const measures = {

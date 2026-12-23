@@ -438,6 +438,13 @@ export async function startDailyFilm(env, deps = {}) {
  * @param {Request} request @param {any} env @param {URL} url @param {{ fetch?: typeof fetch, now?: () => number, uuid?: () => string }} [deps]
  * @returns {Promise<Response | null>}
  */
+/** The words the narrator read, kept beside the recording (only for voices the studio made from a script). */
+const scriptKey = (/** @type {string} */ id) => `voice/${id}/script.txt`;
+/** @param {any} bucket @param {string} id @param {string} text */
+async function keepScript(bucket, id, text) {
+  if (text.trim() && text.length <= 200_000) await bucket.put(scriptKey(id), text, { httpMetadata: { contentType: "text/plain; charset=utf-8" } });
+}
+
 /**
  * One HTTP byte range ("bytes=a-b", "bytes=a-", "bytes=-n") inside a file of `size` bytes.
  * Null when there is no usable Range header (serve the whole file), "bad" when it cannot be met (416).
@@ -494,13 +501,20 @@ export async function handleVoice(request, env, url, deps = {}) {
       return json({ films: recs.map(publicView) });
     }
     if (method === "POST") {
-      const checked = checkVoiceRequest(await request.json().catch(() => null));
+      const body = /** @type {any} */ (await request.json().catch(() => null));
+      const checked = checkVoiceRequest(body);
       if (!checked.ok) return json({ error: checked.error }, 400);
       const v = checked.value;
       const id = (deps.uuid ?? (() => crypto.randomUUID()))();
       const audioKey = `voice/${id}/audio.${v.ext}`;
       const upload = await bucket.createMultipartUpload(audioKey, { httpMetadata: { contentType: AUDIO_TYPES[v.ext] } });
       const rec = { id, ...v, audioKey, uploadId: upload.uploadId, createdAt: new Date(now()).toISOString(), progress: [] };
+      // A voice the studio's narrator read ("Make the film from this voice"): its own script goes with the film,
+      // so the captions show what was said. Copied from the Text → Voice job, never taken from the page's text box.
+      if (ID.test(String(body?.ttsId ?? ""))) {
+        const said = await bucket.get(`tts/${body.ttsId}/text.txt`);
+        if (said) await keepScript(bucket, id, await said.text());
+      }
       await save(bucket, rec);
       return json({ id, partSize: PART_SIZE, parts: partsFor(v.bytes) }, 201);
     }
@@ -584,8 +598,10 @@ export async function handleVoice(request, env, url, deps = {}) {
   if (sub === "voice" && method === "POST") {
     if (!dailyRunner) return json({ error: "Wrong ticket." }, 401);
     if (rec.uploaded) return json({ error: "This daily film already has its voice." }, 409);
-    const bytes = Number((/** @type {any} */ (await request.json().catch(() => null)))?.bytes);
+    const body = /** @type {any} */ (await request.json().catch(() => null));
+    const bytes = Number(body?.bytes);
     if (!Number.isInteger(bytes) || bytes < 1024 || bytes > MAX_AUDIO_BYTES) return json({ error: "bytes must be the narration's size." }, 400);
+    if (typeof body.script === "string") await keepScript(bucket, id, body.script);
     if (rec.uploadId) await bucket.resumeMultipartUpload(rec.audioKey, rec.uploadId).abort().catch(() => {});
     const upload = await bucket.createMultipartUpload(rec.audioKey, { httpMetadata: { contentType: AUDIO_TYPES.mp3 } });
     rec.bytes = bytes;
@@ -949,7 +965,7 @@ export async function handleVoice(request, env, url, deps = {}) {
     if (rec.uploadId) await bucket.resumeMultipartUpload(rec.audioKey, rec.uploadId).abort().catch(() => {});
     if (rec.filmUpload) await bucket.resumeMultipartUpload(rec.filmUpload.key, rec.filmUpload.uploadId).abort().catch(() => {});
     const ownKeys = Array.isArray(rec.ownFiles) ? rec.ownFiles.map((f) => f.key) : [];
-    await bucket.delete([rec.audioKey, `voice/${id}/film.mp4`, `voice/${id}/film.srt`, `voice/${id}/film.vtt`, `voice/${id}/judge.json`, `voice/${id}/judge.jpg`, recordKey(id), ...ownKeys, ...Object.keys(rec.extras ?? {}).filter(isExtraName).map((n) => `voice/${id}/extra/${n}`)]);
+    await bucket.delete([rec.audioKey, `voice/${id}/film.mp4`, `voice/${id}/film.srt`, `voice/${id}/film.vtt`, `voice/${id}/judge.json`, `voice/${id}/judge.jpg`, recordKey(id), scriptKey(id), ...ownKeys, ...Object.keys(rec.extras ?? {}).filter(isExtraName).map((n) => `voice/${id}/extra/${n}`)]);
     return json({ ok: true, deleted: id });
   }
 
@@ -995,6 +1011,13 @@ export async function handleVoice(request, env, url, deps = {}) {
     const o = await bucket.get(rec.audioKey);
     if (!o) return json({ error: "Not found." }, 404);
     return new Response(o.body, { headers: { "content-type": AUDIO_TYPES[/** @type {keyof typeof AUDIO_TYPES} */ (rec.ext)] ?? "application/octet-stream", "content-length": String(o.size), "cache-control": "no-store", "content-disposition": "attachment" } });
+  }
+
+  if (sub === "script" && method === "GET") {
+    if (!owner && !runner) return json({ error: "Wrong studio token." }, 401);
+    const o = await bucket.get(scriptKey(id));
+    if (!o) return json({ error: "Not found." }, 404);
+    return new Response(o.body, { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } });
   }
 
   if (sub === "progress" && method === "POST") {

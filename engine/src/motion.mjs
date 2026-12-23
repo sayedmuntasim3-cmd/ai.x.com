@@ -420,7 +420,7 @@ export function impactSync(sfx, video, o = {}) {
 /**
  * The breathing of the film's motion, from the timeline alone: stills that do not move, clips with no handheld
  * breath in a calm film, and the slow-motion moments a reveal asks for.
- * @param {{ id?: string, type?: string, still?: boolean, seconds?: number, frames?: number, move?: Move | null, speed?: number, start?: number, end?: number }[]} video
+ * @param {{ id?: string, type?: string, still?: boolean, seconds?: number, frames?: number, move?: Move | null, speed?: number, start?: number, end?: number, floated?: boolean }[]} video
  * @param {{ level?: MotionLevel, profile?: MotionProfile }} [o]
  */
 export function motionBreath(video, o = {}) {
@@ -438,7 +438,8 @@ export function motionBreath(video, o = {}) {
     const seconds = Number(v.seconds ?? (Number.isFinite(Number(v.end)) && Number.isFinite(Number(v.start)) ? Number(v.end) - Number(v.start) : (Number(v.frames) || 0) / 30));
     if (Number(v.speed) > 0 && Number(v.speed) < 0.85) slow += 1;
     if (v.still !== true) {
-      if (level !== "reduced" && seconds >= 3 && !v.speed) noBreath.push({ shot: String(v.id ?? ""), seconds: Math.round(seconds * 10) / 10 });
+      // `floated` is written by the renderer for a clip it really gave a float or a push (render/render-film.mjs).
+      if (level !== "reduced" && seconds >= 3 && !v.speed && !v.floated) noBreath.push({ shot: String(v.id ?? ""), seconds: Math.round(seconds * 10) / 10 });
       continue;
     }
     stills += 1;

@@ -1405,6 +1405,9 @@ export async function renderFilm(o) {
         // A calm modern shot keeps the breath of a handheld camera (BIG-11 Part 2); a written move keeps its own.
         const drift = v.motion === "push" ? null : handheldMove({ seconds: v.frames / t.fps, level: /** @type {any} */ (t.motion?.level ?? "balanced"), live: true });
         if (drift) chain.push(...handheldFilter(drift, { width: t.width, height: t.height, fps: t.fps }).split(","));
+        // What was really done travels with the shot's reading (a part render's too), so the finish card counts
+        // only the clips that were left on a locked-off frame.
+        if (reading) /** @type {any} */ (reading).floated = Boolean(drift) || v.motion === "push";
         const clipExposure = exposureFilter(clipFix);
         if (clipExposure) chain.push(clipExposure);
         if (clipLook.filter) chain.push(clipLook.filter);
@@ -2262,6 +2265,8 @@ export async function renderFilm(o) {
   renameSync(o.outFile + ".part.mp4", o.outFile);
   // The picture's own judges, side by side and beside the loudness passes. They read the joined picture, which has
   // the master's very frames; the timeline is not changed past this point.
+  // The agents read which clips were floated, so it is marked before they start.
+  for (const e of /** @type {any} */ (stats).exposure ?? []) if (e.floated && t.video[e.at]) /** @type {any} */ (t.video[e.at]).floated = true;
   const judged = Promise.allSettled([measurePicture(videoFile, t, { ffmpeg }), measureTaste(videoFile, t, { ffmpeg }), measureAgents(videoFile, t, { ffmpeg })]);
   // 6. Check the master itself: the loudness target and black picture are measured, not assumed.
   /** @type {Awaited<ReturnType<typeof measureMaster>> | null} */

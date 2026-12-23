@@ -77,7 +77,7 @@ const PREVIEW_SECONDS = 12;
 const container = "mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8";
 const eyebrow = "text-[12px] font-semibold uppercase tracking-[0.16em] text-brand-ink";
 
-type Voice = { name: string; size: number; seconds: number; url: string; source: "upload" | "record" };
+type Voice = { name: string; size: number; seconds: number; url: string; source: "upload" | "record"; ttsId?: string };
 
 type Draft = {
   mode: Mode;
@@ -533,7 +533,7 @@ function Composer(props: ComposerProps) {
 
       {draft.mode === "voice" && (
         <>
-          <VoiceFilm fileName={props.voice?.name} voiceUrl={props.voice?.url} seconds={props.voice?.seconds} topic={draft.topic.trim()} />
+          <VoiceFilm fileName={props.voice?.name} voiceUrl={props.voice?.url} ttsId={props.voice?.ttsId} seconds={props.voice?.seconds} topic={draft.topic.trim()} />
         </>
       )}
 
