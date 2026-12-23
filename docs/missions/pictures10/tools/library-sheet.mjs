@@ -1,0 +1,6 @@
+// node library-sheet.mjs <dir> <out.jpg> [from] [count]: the chosen pictures with the words and the sentence under each
+import { readFile, writeFile, mkdir } from "node:fs/promises"; import { execFileSync } from "node:child_process";
+const [dir,out,from="0",n="20"]=process.argv.slice(2);const m=JSON.parse(await readFile(dir+"/media-C1.json"));const by=new Map(m.shots.map(s=>[String(s.id),s]));
+const l=JSON.parse(await readFile(dir+"/topic-bank-ai.json")).filter(x=>x.for).slice(+from,+from+ +n);const t=dir+"/sheet";await mkdir(t,{recursive:true});
+await Promise.all(l.map(async(p,i)=>{const r=await fetch(p.url.replace("w1920","w448"));await writeFile(`${t}/${i}.jpg`,Buffer.from(await r.arrayBuffer()));const s=by.get(p.for.id);const w=(s.heard+" || "+s.sentence).slice(0,150).replace(/(.{1,46})(\s|$)/g,"$1\n");await writeFile(`${t}/${i}.txt`,`${from*1+i+1}. ${w}`);execFileSync("ffmpeg",["-v","error","-y","-i",`${t}/${i}.jpg`,"-vf",`scale=380:250:force_original_aspect_ratio=increase,crop=380:250,pad=390:340:5:0:white,drawtext=textfile='${t}/${i}.txt':x=6:y=256:fontsize=15:fontcolor=black:line_spacing=3`,`${t}/${String(i).padStart(2,"0")}.png`])}));
+execFileSync("ffmpeg",["-v","error","-y","-i",`${t}/%02d.png`,"-vf",`tile=5x${Math.ceil(l.length/5)}:color=white`,"-frames:v","1",out]);console.log(l.length);

@@ -1,6 +1,6 @@
 # Pictures to 10/10: state (read this first, keep it current)
 
-Written 23 Dec 2026, 19:20 UTC; last change 19:55 UTC. The task, its targets T1-T21 and its phases 0-7 are in `PLAN.md`; this file says where it stands.
+Written 23 Dec 2026, 19:20 UTC; last change 21:10 UTC. The task, its targets T1-T21 and its phases 0-7 are in `PLAN.md`; this file says where it stands.
 **Resume here. Do not start again, do not re-audit.**
 
 ## Done
@@ -46,8 +46,15 @@ None has been seen in a new full film yet.
      photo-poor strategy (`bankAi`), never to the picker (`rerank.mjs`).
    - Step 1 written: `engine/src/owner-index.mjs` (pack, unpack, search by line) and `scripts/owner-library-index.mjs` (lists, embeds only new files, saves every 1,000).
      Needs `ZUPONA_PYTHON` with torch + open_clip; it ran on a cloud session. The data is `engine/data/owner-library-index.json` + `.bin`. Step 2: films search it.
-   - The plan behind it: a job (extend `scripts/owner-library-harvest.mjs`) that embeds every new thumbnail with the OpenCLIP model of `rank.py` and stores id, folder, clip flag and an int8 vector
-     (about 6-7 MB); a search by line; the full file fetched only for a picture that is chosen; kind stays `ai-illustration` / `ai-clip`, labelled and disclosed, never archive.
+   - The index is built and committed: 12,352 files (694 clips, 7 not made by AI), 17 lost.
+   - **Cause found:** `photo-poor.mjs` puts the least used bank photo on a word card without reading the line (143 shots of Old River, 14 of Teton); AI came last, so 0 %.
+   - Step 2 written, **no PR yet**: `local/library-lines.mjs` (called after the eyes in `voice-film.mjs`) searches the library for each shot with no picture, our eyes check it,
+     and the accepted picture goes first on that card. Replayed on Old River's 143 empty lines here, with our own eyes, and looked at by one person (Claude), not blind:
+     shot's words at 0.25: 102 pictures, about 22 of 50 fit; whole sentence at 0.28 + film world + yes/no: 52 pictures, about 25 of 40 fit.
+     Then added, not replayed in full: one picture a sentence, and no newspapers, documents, plaques or captioned pictures (285 files out; it took exactly the 3 bad ones of the 52:
+     a made-up St. Francis front page had stood under a 1927 line).
+   - Next here: replay again, then the same lines with the blind bank photo beside them (is it really better?), then a second topic (Teton). PR only if it wins on both.
+     The library has many bridge piers and spills and little about rivers and floodgates: new reels for the next film's topic help more than tuning.
      Real files among them (names without `Meta_AI`, like "Deepwater Horizon 2010.mp4") have no known licence: do not call them AI or free before checking.
 5. Picture replay bench (Phase 1.2) on the saved candidates, then supply and search changes on it.
 6. One full Teton film on main with both fixes, only when no other film runs: the first honest number.
