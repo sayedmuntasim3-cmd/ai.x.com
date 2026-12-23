@@ -163,7 +163,7 @@ test("a picture that hardly shows the failure comes after one that does", () => 
 
 test("a toy, a medal or a plate of the subject is not the subject", () => {
   const m = { kind: "image", width: 4000, score: 1, match: 0.3, contrast: 50, colour: 40 };
-  for (const title of ["Expo 2010 Panama Pavilion- Panama Canal Lock Model", "Medaglia celebrativa costruzione diga del Vajont", "Titanic replica", "Speech of Queen Elizabeth II for the opening of the Channel Tunnel (1994)"]) assert.equal(thumbRank({ ...m, title }), -1, title);
+  for (const title of ["Expo 2010 Panama Pavilion- Panama Canal Lock Model", "Medaglia celebrativa costruzione diga del Vajont", "Titanic replica", "SETAF-AF remembers Vajont Dam", "Speech of Queen Elizabeth II for the opening of the Channel Tunnel (1994)"]) assert.equal(thumbRank({ ...m, title }), -1, title);
   assert.ok(thumbRank({ ...m, title: "Panama Canal construction" }) > 0);
 });
 
