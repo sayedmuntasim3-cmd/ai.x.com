@@ -205,7 +205,7 @@ test("beatTime: a freeze beat holds the failing frame, labels it, then resumes",
 });
 
 test("the 25 mechanism presets: one for every mechanism of the eleven films, all drawable", () => {
-  assert.equal(Object.keys(MECH_PRESETS).length, 34, "includes pier scour and shield tunnelling");
+  assert.equal(Object.keys(MECH_PRESETS).length, 42, "includes pier scour, shield tunnelling and the eight dam cutaways");
   const routes = {
     "hanger rod": "hanger-rod-single",
     "two rod sets": "hanger-rod-double",
@@ -247,11 +247,11 @@ test("every shot script's mechanism beat names a curated preset", () => {
   }
 });
 
-test("proof reel: all 34 drawings, about 95 s of them, sourced by the film's own preset", () => {
+test("proof reel: all 42 drawings, about 118 s of them, sourced by the film's own preset", () => {
   const scenes = presetScenes();
-  assert.equal(scenes.length, 34);
-  assert.equal(Math.round(reelSeconds(scenes)), 95, "34 x 3 s minus the 33 xfade overlaps");
-  assert.deepEqual(new Set(scenes.map((s) => s.id)).size, 34);
+  assert.equal(scenes.length, 42);
+  assert.equal(Math.round(reelSeconds(scenes)), 118, "42 x 3 s minus the 41 xfade overlaps");
+  assert.deepEqual(new Set(scenes.map((s) => s.id)).size, 42);
   for (const s of scenes) assert.ok(s.template === "mechanism" && typeof s.data === "function");
 });
 
@@ -395,4 +395,20 @@ test("cutaways seek identically after rewind and animate independently of captio
       await page.close();
     }
   } finally { await browser.close(); }
+});
+
+test("a dam film's lines get their own cutaway, and never one that shows the opposite", async () => {
+  const { damLine, DAM_SECTIONS, presetSpec } = await import("./motion-kit.mjs");
+  const topic = "dam collapse";
+  const is = (text) => damLine(text, { topic });
+  assert.equal(is("Its core, a band of fine soil packed tight in the middle, is so dense that water can barely pass."), "earth-dam-core");
+  assert.equal(is("Workers pumped in a cement mixture to fill the cracks."), "grout-curtain");
+  assert.equal(is("Water had found a path through the cracked rhyolite, under and around the curtain."), "rock-bypass");
+  assert.equal(is("The filters catch the soil particles and stop erosion before it can grow."), "filter-zone");
+  assert.equal(is("The rock walls held some of the weight."), "soil-arching");
+  assert.equal(is("The reservoir rose about three feet a day."), "reservoir-filling");
+  assert.notEqual(is("These trenches were supposed to block water from going around the ends of the dam."), "rock-bypass");
+  assert.equal(is("There were no filters to catch the soil particles."), null, "the drawing shows a filter working");
+  assert.equal(damLine("The filters catch the soil particles.", { topic: "bridge" }), null, "another film's subject");
+  for (const k of DAM_SECTIONS) for (const s of presetSpec(k).steps) assert.ok(String(s).split(/\s+/).length <= 4, `${k}: "${s}" is cut on screen`);
 });

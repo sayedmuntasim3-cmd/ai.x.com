@@ -19,7 +19,7 @@ export function designedEventNear(video, index, t, win = EVENT_WINDOW) {
   const v = video[index];
   if (!v) return false;
   const start = Number(v.start), end = Number(v.end);
-  const near = (/** @type {number} */ at) => Math.abs(at - t) <= win;
+  const near = (/** @type {number} */ at) => Math.abs(at - t) <= win + 1e-3;
   // Events this shot carries (times are relative to its start).
   for (const k of ["punchIns", "shakes"]) for (const r of Array.isArray(v[k]) ? v[k] : []) if (near(start + Number(r))) return true;
   if (DRAWN_TRANSITIONS.includes(String(v.transition)) && near(start)) return true;

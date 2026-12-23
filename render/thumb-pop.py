@@ -112,7 +112,7 @@ def split(words):
     return min(([" ".join(w[:i]), " ".join(w[i:])] for i in range(1, len(w))), key=lambda p: max(map(len, p)))
 
 
-def compose(im, m, words, path, own, model):
+def compose(im, m, words, path, own, model, vary=0):
     """Choose the crop and the words' place TOGETHER: the failure large on one side, the words big on the other.
     (crop as shares of the picture, ellipse of the failure in the frame, spot for the words)"""
     lines = split(words)
@@ -130,9 +130,10 @@ def compose(im, m, words, path, own, model):
         y0, y1 = (int(np.clip(round(v), 0, mh)) for v in (y0, y1))
         return float(t[y1, x1] - t[y0, x1] - t[y1, x0] + t[y0, x0]), max(1, (x1 - x0) * (y1 - y0))
     cw0, ch0 = (mw, mw * H / W) if mw / mh < W / H else (mh * W / H, mh)
-    limit = 1.9 if model else max(1.0, own * cw0 / mw / 1290)  # without the upscaler, never fewer real pixels than the frame has
+    limit = (1.9 if vary < 2 else 2.1) if model else max(1.0, own * cw0 / mw / 1290)  # without the upscaler, never fewer real pixels than the frame has
     best = None
-    for zoom in (1, 1.15, 1.3, 1.5, 1.7, 1.9):
+    # A picture shown again is shown differently: closer, then closer still with the words at the top.
+    for zoom in ((1, 1.15, 1.3, 1.5, 1.7, 1.9), (1.4, 1.55, 1.7), (1.7, 1.9, 2.1))[vary]:
         if zoom > limit + 1e-6 or own * cw0 / mw / zoom < 300:
             continue
         cw, ch = cw0 / zoom, ch0 / zoom
@@ -151,7 +152,7 @@ def compose(im, m, words, path, own, model):
                         continue
                     step = int(size * 0.90)
                     tall, ww = int(step * (len(lines) - 1) + size * CAP), int(wide * size)
-                    for v in ("bottom", "top"):
+                    for v in (("bottom", "top") if vary == 0 else ("top",) if vary == 2 else ("bottom",)):
                         for s in ("left", "right"):
                             x0 = MARGIN if s == "left" else W - MARGIN - ww
                             y0 = MARGIN if v == "top" else H - MARGIN - tall - (64 if s == "right" else 0)  # the time stamp's corner
@@ -268,7 +269,7 @@ def main():
         cut = whole.crop((round(bx0 * q), round(by0 * q), round(bx1 * q), round(by1 * q)))
     m, thing = failure(im, f, r.get("heat"), cut, (bx0, by0, bx1, by1), full)
     model = r.get("model") if r.get("model") and os.path.exists(r["model"]) else None
-    got = compose(im, m, str(r["words"]).upper(), r["font"], own, model)
+    got = compose(im, m, str(r["words"]).upper(), r["font"], own, model, int(r.get("vary") or 0))
     if not got:
         print(json.dumps({"ok": False, "why": "no crop of this picture holds the failure and the words"}))
         return

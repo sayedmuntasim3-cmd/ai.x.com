@@ -1,5 +1,5 @@
 // Longitudinal sections. This function is serialized into the offline motion page.
-// Only the four internal drawing keys and numeric time enter the SVG. No external markup.
+// Only the internal drawing keys and numeric time enter the SVG. No external markup.
 // u is continuous step position, t is seconds for transport independent of shot length.
 /** @param {string} key @param {number} u @param {number} t */
 export function sectionFrame(key, u, t) {
@@ -65,6 +65,97 @@ export function sectionFrame(key, u, t) {
       dot(0,0,3,steel)+"</g></g>"+
       path(`M8 49H${x-24}l13 5`,"none","#7894ae",2)+
       repeat(38,i=>dot(x-12-(i*7+t*13)%(x-21),47+Math.max(0,12-(i*7+t*13)%(x-21))*.4,.55+i%3*.16,sand));
+  }
+  // Embankment dams on jointed rock: the ground, the trench under the core, the curtain, the filter and the reservoir.
+  const stone = d => path(d,"url(#stone)","#8796a6") + path(d,"url(#joints)");
+  const ground = `<defs>
+    <linearGradient id="stone" x2=".15" y2="1"><stop stop-color="#6c7b8b"/><stop offset="1" stop-color="#27323f"/></linearGradient>
+    <linearGradient id="clay" x2="0" y2="1"><stop stop-color="#7d5650"/><stop offset="1" stop-color="#553a3d"/></linearGradient>
+    <pattern id="joints" width="26" height="15" patternUnits="userSpaceOnUse">
+      <path d="M0 4L9 2L15 6L26 4M9 2L7 11L0 13M15 6L18 14L26 13M7 11L18 14" stroke="#141d28" stroke-width=".32" fill="none" opacity=".75"/>
+      ${repeat(9,i=>dot(i*7.3%26,i*i*2.9%15,.12+i%3*.05,"#a7b5c2"))}
+    </pattern></defs>`;
+  const clay = d => path(d,"url(#clay)","#dfab79") + path(d,"url(#grain)");
+  const grains = (n, at, color=sand) => repeat(n,i=>{ const [x,y]=at((i*.618+t*.32)%1,i); return dot(x,y,.2+i%3*.1,color); });
+  const show = (a, b, body) => `<g opacity="${ramp(a,b)}">${body}</g>`;
+  if (key==="zoned" || key==="curtain" || key==="bypass") {
+    // One dam on one rock, so the three explanations read as the same place.
+    const bed=50, dam="M42 50L72 22H86L118 50Z", heart="M74 22H84L91 50H67Z";
+    const trench="M72 50H86L83 60H75Z";
+    let scene=defs+ground+water(27,67)+stone(`M6 ${bed}H154V72H6Z`)+earth(dam);
+    if (key==="zoned") {
+      const glow=ramp(.8,1.5);
+      return scene+clay(heart)+clay(trench)+
+        path(heart,"none","#ffd9a0",.3+.7*glow)+
+        show(1.7,2.2,repeat(3,i=>{ const y=32+i*6, end=71.5-i*1.9; return flow(`M20 ${y}H${end}`)+path(`M${end-1.6} ${y-1.3}L${end} ${y}L${end-1.6} ${y+1.3}`,"none",cyan,.5); }))+
+        show(2.9,3.6,flow("M88 42Q102 44 116 49.4",cyan,3));
+    }
+    scene+=clay(heart)+clay(trench);
+    const holes=key==="curtain"?ramp(.8,2):1, fill=key==="curtain"?ramp(1.9,3.5):1;
+    const curtain=repeat(3,i=>{
+      const x=76+i*3, k=clamp(holes*3-i), len=11*k;
+      return path(`M${x} 60V${60+len}`,"none","#e6eef2",.55)+
+        `<g opacity="${clamp(fill*3-i)}">`+path(`M${x-1.2} 60V71M${x} 60V71M${x+1.2} 60V71`,"none","#f2a13e",.9)+
+        repeat(4,j=>path(`M${x} ${62+j*2.5}l${(j%2?-1:1)*(1.6+i*.4)} ${j%3*.5}`,"none","#ffc673",.4))+"</g>";
+    });
+    if (key==="curtain") return scene+curtain+
+      `<g opacity="${ramp(3,3.7)}">`+flow("M30 55Q50 60 72 64")+path("M70.4 62.4L72.4 64.1L70.2 65.4","none",cyan,.5)+"</g>";
+    const run="M34 51L42 57L52 58L60 63L70 61.5L79 60.8L88 61.5L97 57L108 58L120 51";
+    return scene+curtain+
+      `<path d="${run}" pathLength="1" stroke="#1fb3d1" fill="none" stroke-width="${1+.9*ramp(2.4,4)}" stroke-dasharray="${ramp(.7,2.7)} 2"/>`+
+      show(2.3,2.7,flow(run,cyan,16)+grains(20,(q,i)=>[80+q*40,61-q*9+(i%5-2)*.35]))+
+      show(2.8,3.5,`<circle cx="79" cy="60.5" r="${4.6+.5*Math.sin(t*3)}" fill="none" stroke="#ff6b4a" stroke-width=".7"/>`);
+  }
+  if (key==="trench") {
+    // Cross section along the dam's line: a wide, gentle cut as a dashed ghost beside the narrow steep one that was dug.
+    const depth=30*ramp(.7,2), y=30+depth, half=k=>4+k*.27;
+    const cut=`M${80-half(depth)} 30L76 ${y}H84L${80+half(depth)} 30Z`, full=ramp(2.9,4), top=60-30*full;
+    return defs+ground+stone("M6 30H154V72H6Z")+
+      path(cut,"#0c1a2a","#e6eef2",.5)+
+      show(1.9,2.5,`<path d="M38 30L74 60H86L122 30" fill="none" stroke="#ffe6b1" stroke-width=".5" stroke-dasharray="1.6 1.2"/>`)+
+      (full>0?clay(`M${80-half(30-(top-30))} ${top}L76 60H84L${80+half(30-(top-30))} ${top}Z`):"")+
+      show(3.5,4,earth("M56 30L70 17H90L104 30Z"));
+  }
+  if (key==="arch") {
+    // The narrow trench close up: the walls take the weight, the soil low down stays loose, water pressure opens a gap.
+    const gap=ramp(2.8,4), hang=ramp(.8,1.6);
+    const arrow=(x,y,dx,dy,color)=>path(`M${x} ${y}l${dx} ${dy}`,"none",color,.8)+dot(x+dx,y+dy,.9,color);
+    return defs+ground+stone("M6 20H154V72H6Z")+clay("M46 20H114L98 68H62Z")+
+      `<g opacity="${hang}">`+repeat(3,i=>arrow(58+i*3.2,28+i*10,-7,3,"#ffc673")+arrow(102-i*3.2,28+i*10,7,3,"#ffc673"))+
+      path("M55 40Q80 22 105 40","none","#ffc673",.9)+"</g>"+
+      show(1.8,2.6,path("M60 58Q80 42 100 58L97 67H63Z","#2c2430")+grains(26,(q,i)=>[65+i*7.7%30,56+i*3.1%10],"#a98774"))+
+      `<path d="M20 57L40 55L52 57L66 55L80 58L94 55L108 57L126 55L142 57" pathLength="1" fill="none" stroke="#25bcd9" stroke-width="${.7+2.3*gap}" stroke-dasharray="${ramp(2.6,3.6)} 2"/>`+
+      show(3.1,3.5,flow("M20 57L40 55L52 57L66 55L80 58L94 55L108 57L126 55L142 57",cyan,18));
+  }
+  if (key==="filter") {
+    // Close up inside the dam: the core, a sand filter, a gravel drain. Soil stops at the sand; the water goes on.
+    const move=ramp(.7,1.4), stop=ramp(1.8,3);
+    return defs+ground+clay("M6 18H64V70H6Z")+path("M64 18H96V70H64Z","#c79a5e","#ffe0ad")+path("M96 18H154V70H96Z","#53606d","#c2d5df")+
+      repeat(120,i=>dot(65.5+i*5.3%29,19.5+i*3.7%49,.75+i%3*.2,i%2?"#e0b877":"#a87c45"))+
+      repeat(70,i=>dot(99.4+(i%10)*5.7+(i/10&1)*1.6+Math.sin(i*7.1)*.9*(i%10<9),22+(i/10|0)*7.3+Math.sin(i*3.7)*1.3,2.3+Math.sin(i*5.3)*.6,["#8d9ba8","#6d7b88","#7c8a96"][i*7%3]))+
+      `<g opacity="${move}">`+repeat(5,i=>flow(`M8 ${25+i*9}H64`,cyan,10))+
+      grains(34,(q,i)=>[10+q*(stop>.5?52.5:46),24+i*5.9%42],"#ffd28a")+"</g>"+
+      `<g opacity="${stop}">`+repeat(26,i=>dot(62.6-i%3*.7,22+i*1.75,.55,"#ffd28a"))+"</g>"+
+      show(2.7,3.4,repeat(5,i=>flow(`M66 ${25+i*9}H152`,cyan,12)));
+  }
+  if (key==="filling") {
+    // The reservoir climbs the face of a new dam; the marks on the rock wall are left behind one after another.
+    const level=56-28*ramp(.5,3.7);
+    return defs+ground+stone("M6 18H26L40 60H6Z")+water(level,96)+
+      earth("M66 60L98 24H112L146 60Z")+clay("M99 24H111L118 60H92Z")+stone("M6 60H154V72H6Z")+
+      repeat(5,i=>{ const y=55-i*6.4; return `<g opacity="${clamp((y-level)/1.5+.25)}">`+path(`M44 ${y}H52`,"none",sand,.55)+"</g>"; })+
+      path(`M58 ${level+7}V${level+2.2}M56.6 ${level+3.8}L58 ${level+2}L59.4 ${level+3.8}`,"none",cyan,.7)+
+      show(2.7,3.5,repeat(3,i=>flow(`M${28+i*2} ${level+8+i*7}Q18 ${level+12+i*7} 8 ${level+16+i*7}`)));
+  }
+  if (key==="lift") {
+    // A concrete gravity dam: water gets under the base, pushes up, and the block moves.
+    const push=ramp(1.4,2.6), slip=ramp(2.9,4), x=5*slip, y=-1.4*push;
+    return defs+ground+water(25,70)+stone("M6 56H154V72H6Z")+
+      `<path d="M30 57.2H${66+44*ramp(.6,1.8)}" stroke="#25bcd9" stroke-width="${.8+1.7*push}" fill="none"/>`+
+      `<g transform="translate(${x} ${y}) rotate(${.9*slip} 108 56)">`+path("M66 20H76V28L108 56H66Z","url(#metal)",steel)+
+      repeat(4,i=>path(`M66 ${27+i*7}H${77+i*8}`,"none","#5c7386",.3))+"</g>"+
+      `<g opacity="${push}">`+repeat(5,i=>{ const k=7-i*.9; return path(`M${70+i*8} ${66}V${66-k}M${68.8+i*8} ${67.6-k}L${70+i*8} ${65.6-k}L${71.2+i*8} ${67.6-k}`,"none",cyan,.8); })+"</g>"+
+      show(2.9,3.4,path("M114 40H130M127 37.6L130.4 40L127 42.4","none","#ff6b4a",1));
   }
   const over=key==="crest";
   const level=over?46-19*ramp(0,1.85):37;

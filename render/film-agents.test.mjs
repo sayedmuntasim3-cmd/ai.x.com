@@ -52,6 +52,14 @@ test("a tilted polaroid on black is found by composition, with the shot number",
   assert.equal(tiltOf(grayOfRgb(tilted(0)), W, H).tilted, false, "a straight picture on black is not tilted");
 });
 
+test("one steep outline on a dark ground is the subject, not a tilted picture; a steeply turned card still is", () => {
+  const gray = new Uint8Array(W * H);
+  // A leaf against black: only the left outline slants steeply, the other sides are ragged or reach the edge.
+  for (let y = 0; y < H; y += 1) for (let x = Math.max(0, 40 - y); x < W; x += 1) gray[y * W + x] = 60 + ((x * 37 + y * 91) % 150);
+  assert.equal(tiltOf(gray, W, H).tilted, false);
+  assert.equal(tiltOf(grayOfRgb(tilted(30)), W, H).tilted, true);
+});
+
 test("a burnt-out shot fails exposure", () => {
   const r = film(6, (i) => (i === 4 ? solid(252, 252, 252) : clean(i)));
   const e = role(r, "color-exposure");
@@ -184,4 +192,11 @@ test("a satellite map fills its frame and is not an empty card; an empty map car
   const on = (/** @type {number} */ i) => (i === 2 ? { type: "card", url: null, map } : {});
   assert.deepEqual(block(film(5, (i) => clean(i), on)), []);
   assert.deepEqual(block(film(5, (i) => (i === 2 ? solid(20, 30, 40) : clean(i)), on)), ["S3"]);
+});
+
+test("a photograph on a kinetic-flagged clip is not read as a drawn card; an empty one still blocks", () => {
+  const on = (/** @type {number} */ i) => (i === 1 || i === 2 ? { kinetic: true } : {});
+  const busy = solid(10, 10, 10); for (let i = 0; i < W * H; i += 1) { const v = (i % 2) * 200 + 20; busy[i * 3] = busy[i * 3 + 1] = busy[i * 3 + 2] = v; }
+  const r = film(5, (i) => (i === 1 ? solid(10, 10, 10) : i === 2 ? busy : clean(i)), on);
+  assert.deepEqual(role(r, "animation-diagram-builder").findings.map((/** @type {any} */ f) => f.shot), ["S2"]);
 });

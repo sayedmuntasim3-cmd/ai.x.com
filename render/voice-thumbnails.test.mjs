@@ -9,7 +9,7 @@ import { findFont } from "./shorts.mjs";
 import { THUMBNAIL_STYLE } from "./thumbnails.mjs";
 import { commonsAsks, commonsPictures } from "./thumb-pictures.mjs";
 import { coverCrop, focalPoint, layWords, paperContrast } from "./thumb-compose.mjs";
-import { conceptWords, frameUsable, rankShots, thumbnailWordsFor, trueThumbnails, voiceThumbnails } from "./voice-thumbnails.mjs";
+import { conceptWords, frameUsable, rankShots, shotOnTopic, thumbnailWordsFor, trueThumbnails, voiceThumbnails } from "./voice-thumbnails.mjs";
 
 function hasFfmpeg() {
   try { execFileSync("ffmpeg", ["-version"], { stdio: "ignore" }); return true; } catch { return false; }
@@ -215,4 +215,10 @@ test("a kit headline with no place name still finds the topic's marked heroes (t
   const { THUMB_HEROES } = await import("./voice-thumbnails.mjs");
   assert.equal(heroesFor(THUMB_HEROES, "How A Small Change Killed 114 People"), null, "the headline alone matches nothing (run 47777311874: 0 of 3)");
   assert.ok(heroesFor(THUMB_HEROES, "hyatt regency walkway"), "the bank's topic id matches the marked heroes");
+});
+
+test("a topic nobody banked: a picture must name the event in its own record (a rocket stood on a dam film, 22 Dec)", () => {
+  const ok = shotOnTopic(undefined, "Johnstown Flood");
+  assert.equal(ok({ chip: "Johnstown Flood, 1889" }), true);
+  assert.equal(ok({ chip: "SLS rocket on the pad", brief: "Johnstown Flood" }), false);
 });

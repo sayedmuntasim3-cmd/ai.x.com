@@ -61,6 +61,17 @@ test("the exposure match pulls every picture toward one anchor, gently and never
   assert.ok(exposureFixForLuma(40)?.brightness > 0);
 });
 
+test("the mid-tone match is a gamma move between black and white, stronger far from mid-grey, gentle on night and paper", () => {
+  const dark = exposureFixForLuma(70), bright = exposureFixForLuma(175), night = exposureFixForLuma(30), paper = exposureFixForLuma(215);
+  assert.ok(dark.brightness > EXPOSURE.maxBrightness && dark.gamma < 1, JSON.stringify(dark));
+  assert.ok(bright.brightness < EXPOSURE.minBrightness && bright.gamma > 1, JSON.stringify(bright));
+  for (const f of [dark, bright]) assert.ok(Math.abs(f.brightness) <= 0.121);
+  for (const f of [night, paper]) assert.ok(Math.abs(f.brightness) <= EXPOSURE.maxBrightness + 0.001, JSON.stringify(f));
+  assert.ok(Math.abs(70 + dark.brightness * 255 - 118) < Math.abs(70 - 118));
+  assert.match(exposureFilter(dark), /^lutyuv=y='if\(between\(val,16,235\)/);
+  assert.equal(gradeForShot({ type: "clip", url: "x.jpg" }, "steel", dark).filter.split("lutyuv").length, 2, "the correction is in the picture's filter once");
+});
+
 test("jumps are measured in shot order, after the correction", () => {
   const fixes = [
     { id: "S2", at: 1, luma: 30, brightness: 0.05 },
@@ -102,7 +113,11 @@ test("a calm modern shot breathes, and reduced motion never does", () => {
   assert.equal(handheldMove({ seconds: 5, level: "reduced", live: true }), null);
   assert.equal(handheldMove({ seconds: 5, level: "calm", live: false }), null);
   const filter = handheldFilter(handheldMove({ seconds: 5, level: "calm", live: true }), { width: 1920, height: 1080, fps: 30 });
-  assert.match(filter, /^crop=/);
+  assert.match(filter, /,crop=iw\/1\.\d+:ih\/1\.\d+:/);
+  // The float uses the spare edge the zoom leaves (a share of in_w-out_w). It was a share of `amount` again, so it
+  // moved the crop a few hundredths of a pixel and every frame of a "breathing" shot came out the same.
+  const swing = Number(/\(0\.5\+([\d.]+)\*sin/.exec(filter)?.[1]);
+  assert.ok(swing >= 0.3 && swing <= 0.5, `swing ${swing}`);
   assert.match(filter, /scale=1920:1080/);
 });
 
@@ -123,6 +138,7 @@ test("motionBreath names the frozen stills and the clips with no breath", () => 
     { id: "S2", type: "clip", still: true, seconds: 4, move: { kind: "push", amount: 0.05 } },
     { id: "S3", type: "clip", seconds: 5 },
     { id: "S4", type: "card", seconds: 4 },
+    { id: "S5", type: "clip", seconds: 5, floated: true },
   ], { level: "calm" });
   assert.deepEqual(breath.frozen.map((f) => f.shot), ["S1"]);
   assert.equal(breath.moved, 1);

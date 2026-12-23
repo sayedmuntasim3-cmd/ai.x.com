@@ -507,3 +507,17 @@ test("J5: a bank figure titled 'Figure 5.4' with an on-topic caption is picked; 
   const without = await chapterMedia({ chapter: "C1", markdown: md, providers: [mk()], wholeWord: true, history: createUseHistory(), sleep: async () => {} });
   assert.notEqual(without.shots[0].status, "found", "without the lock the old title rule still holds");
 });
+
+test("one shot whose search breaks goes without a picture; many breaking still stops", async () => {
+  const list = stockShots(USA_C1);
+  const bad = new Set([shotKey(/** @type {any} */ (list[1]))]);
+  const done = () => new Proxy({}, { get: (_t, k) => { if (bad.has(String(k))) throw new Error("bad record"); return undefined; } });
+  /** @type {string[]} */
+  const lines = [];
+  const media = await chapterMedia({ chapter: "C1", markdown: USA_C1, providers: [], done: done(), log: (l) => lines.push(l) });
+  assert.equal(media.shots.length, list.length);
+  assert.equal(media.shots[1].status, "missing");
+  assert.ok(lines.some((l) => l.includes("bad record")));
+  for (const s of list) bad.add(shotKey(/** @type {any} */ (s)));
+  await assert.rejects(chapterMedia({ chapter: "C1", markdown: USA_C1, providers: [], done: done() }), /bad record/);
+});

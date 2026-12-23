@@ -49,6 +49,9 @@ const r1 = (/** @type {number} */ v) => Math.round(v * 10) / 10;
 const cap10 = (/** @type {number} */ v) => Math.max(0, Math.min(10, r1(v)));
 export const clockOf = (/** @type {number} */ s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
+/** The people a sentence names (two capitalised words that are not a place or a body). @param {string} sentence @returns {string[]} */
+export const personNames = (sentence) => (sentence.match(new RegExp(NAMED, "g")) ?? []).filter((x) => !ORG.test(x));
+
 /** Every sentence with its read time and what it does to a viewer. @param {string} text @returns {Line[]} */
 export function readLines(text) {
   /** @type {Line[]} */
@@ -58,8 +61,7 @@ export function readLines(text) {
     for (const s of factSentences(para)) {
       const n = count(s);
       if (!n) continue;
-      const names = s.match(new RegExp(NAMED, "g")) ?? [];
-      const named = names.some((x) => !ORG.test(x));
+      const named = personNames(s).length > 0;
       const person = named || PERSON.test(s);
       const number = measuresIn(s).some((m) => m.dim !== "year" && m.dim !== "date");
       const heat = (ACTION.test(s) ? 2 : BREAK.test(s) ? 1.6 : 0) + ((s.match(new RegExp(ACTION, "gi")) ?? []).length > 1 ? 1 : 0) + (DEATH.test(s) ? 1.5 : 0) + (LOSS.test(s) ? 0.7 : 0) + (person ? 0.8 : 0) + (CLOCK.test(s) ? 0.8 : 0) + (TURN.test(s) ? 0.5 : 0) - (n > 30 ? 0.7 : 0);
@@ -221,6 +223,40 @@ function sharedWords(a, b) {
   const w = (/** @type {string} */ t) => new Set(normalize(t).split(" ").filter((x) => x.length > 3 && !COMMON.has(x)).map((x) => x.slice(0, 6)));
   const B = w(b);
   return [...w(a)].filter((x) => B.has(x)).length;
+}
+
+// ------------------------------------------------------------------------------------------------ for this audience
+
+/** Words these viewers read as clickbait (engine/data/audience-profile.json, point calm-true). */
+const SHOUT = /\b(?:shocking(?:ly)?|you won'?t believe|insane(?:ly)?|unbelievabl[ey]|mind[- ]?blowing|jaw[- ]?dropping|gone wrong)\b/i;
+const CAUSE_ASKED = /\b(?:why|how (?:did|does|could|can)|what (?:actually |really )?(?:caused|went wrong|happened\?|broke|failed))\b/i;
+/** A cause told without "because": how one thing led to the next. */
+const CAUSE_TOLD = /\b(?:led to|which (?:made|meant|let)|(?:can|could) create|feedback|the failures? (?:was|were)|(?:was|were) (?:actually|really) |too (?:weak|thin|small|brittle|shallow|light) |had (?:corroded|cracked|eroded|rusted|washed))\b/i;
+
+/** British spellings and words a US viewer would see in the captions (they take the script's own words). */
+export const BRITISH = /\b(?:neighbour\w*|colour\w*|harbour\w*|behaviour\w*|labour\w*|favour\w*|honour\w*|rumour\w*|(?:kilo)?metres?|(?:kilo)?litres?|centre[sd]?|centralis\w+|defence|offence|fibres?|theatres?|storeys?|sceptic\w*|grey\w*|programmes?|travell(?:ed|ing|er|ers)|cancell(?:ed|ing)|modell(?:ed|ing)|labell(?:ed|ing)|fuelled|organis\w+|recognis\w+|reorganis\w+|normalis\w+|civilis\w+|stabilis\w+|utilis\w+|channell(?:ed|ing)|realis(?:e|ed|es|ing)|analys(?:e|ed|ing)|amongst|whilst|learnt|burnt|tonnes?|lorry|lorries|aluminium|mould\w*|ageing|judgement|plough\w*|per cent|tyres?|kerb)\b/gi;
+
+/**
+ * The narration against what this audience stays for (engine/data/audience-profile.json). Advice with timecodes:
+ * no word is changed.
+ * @param {{ text: string, profile: any, title?: string }} o
+ * @returns {{ code: string, point: string, at: number, detail: string, fix: string }[]}
+ */
+export function audienceNotes(o) {
+  const rules = o.profile?.script, lines = readLines(o.text);
+  if (!rules || lines.length < 8) return [];
+  /** @type {{ code: string, point: string, at: number, detail: string, fix: string }[]} */
+  const out = [];
+  const causes = lines.filter((l) => l.why || CAUSE_TOLD.test(l.text)), by = Number(rules.causeAskedBy);
+  const asked = lines.find((l) => l.why || CAUSE_TOLD.test(l.text) || (CAUSE_ASKED.test(l.text) && !l.filler));
+  if (!asked || asked.at > by) out.push({ code: "audience-cause-late", point: "want-cause", at: 0, detail: asked ? `the why of the failure is first raised at ${clockOf(asked.at)}; this audience should hear it by ${clockOf(by)}` : "no sentence asks or says why it failed (read by wording)", fix: "Show the open question on screen in the first minute; next recording, ask it aloud." });
+  if (causes.length < Number(rules.causeLines)) out.push({ code: "audience-cause-thin", point: "want-cause", at: 0, detail: `only ${causes.length} sentence(s) are worded as a cause; these viewers come to learn how it failed (at least ${rules.causeLines})`, fix: "Carry the mechanism with diagrams; next recording, explain the cause in steps." });
+  // Only a promise sells: the title and the first 30 seconds. "An unbelievable amount of rock" mid-film is just speech.
+  if (o.title && SHOUT.test(o.title)) out.push({ code: "audience-shout", point: "calm-true", at: 0, detail: `the title "${o.title.slice(0, 90)}" sounds like clickbait to this audience`, fix: "Name the thing and the true stake instead." });
+  for (const l of lines.filter((x) => x.at < DOCTOR.stakeBy && SHOUT.test(x.text)).slice(0, 4)) out.push({ code: "audience-shout", point: "calm-true", at: Math.round(l.at), detail: `"${l.text.slice(0, 90)}" sounds like clickbait to this audience`, fix: "Keep it off cards, title and thumbnail; next recording, say the fact instead." });
+  const british = [...new Set((String(o.text).match(BRITISH) ?? []).map((w) => w.toLowerCase()))];
+  if (british.length) out.push({ code: "audience-british-spelling", point: "us-english", at: Math.round(lines.find((l) => british.some((w) => l.text.toLowerCase().includes(w)))?.at ?? 0), detail: `British spelling or words the captions will show: ${british.slice(0, 8).join(", ")}`, fix: "Use the American form in the script before recording." });
+  return out;
 }
 
 // ------------------------------------------------------------------------------------------------ the second version

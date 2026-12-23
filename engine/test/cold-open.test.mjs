@@ -69,3 +69,12 @@ test("a clock time is not the opening's hard number; the map's label is only the
   const { mapPlaces } = await import("../src/timeline.mjs");
   assert.equal(mapPlaces('R1 diagram card map "Teton Dam" (43.9141, -111.5352) FX-MAP')[0].label, "Teton Dam");
 });
+
+test("no footage of the failure: the film opens on a photograph whose own record names it, never on one that only stands under the line", () => {
+  const shot = (/** @type {string} */ id, /** @type {number} */ start, /** @type {string} */ sourceTitle) => ({ id, type: "clip", still: true, start, end: start + 4, url: `https://upload.wikimedia.org/${id}.jpg`, sourcePageUrl: `https://commons.wikimedia.org/wiki/File:${id}.jpg`, sourceTitle });
+  const said = () => "the dam collapsed";
+  const r = coldOpen([shot("a", 0, "Canyon survey crew"), shot("b", 100, "Teton Dam memorial plaque after the flood"), shot("c", 200, "Breach of Teton Dam")], { narrationAt: said });
+  assert.equal(r.video[0].url, "https://upload.wikimedia.org/c.jpg");
+  assert.equal(r.video[0].coldOpen, true);
+  assert.equal(coldOpen([shot("a", 0, "Canyon survey crew"), shot("d", 200, "Engineer portrait")], { narrationAt: said }).change, null);
+});

@@ -8,7 +8,7 @@
  * on the film (voice.doctor.gaveup). Drafts, finished films, films waiting for a person (Quran review, surah) and
  * recordings still uploading are never touched. Its only memory is `voice-doctor/state.json` in the films bucket.
  */
-import { doctorGiveUp, handleVoice } from "./voice-api.mjs";
+import { doctorGiveUp, handleVoice, isTokenStop } from "./voice-api.mjs";
 
 /**
  * The real cause inside a failed line: the film machine's message is a log tail ("- ... ok. ! The scenes end at 386.69, the recording at
@@ -42,6 +42,8 @@ export function planDoctor(films, state, nowMs) {
     if (f.status !== "failed") { skipped.push({ id, why: f.status }); if (state[id] && ["running", "queued", "uploaded"].includes(f.status)) next[id] = state[id]; continue; } // done, draft, review, uploading: not ours; a run in flight keeps its count
     const last = f.progress?.at(-1);
     if (last?.stage === "doctor") { next[id] = { ...(state[id] ?? { attempts: DOCTOR_MAX_RETRIES }), gaveUp: true }; skipped.push({ id, why: "the doctor gave up (3 retries)" }); continue; }
+    // A film GitHub refused for a dead token waits for the owner's tap: it is never started by itself.
+    if (isTokenStop(last)) { skipped.push({ id, why: "the GitHub token stopped it; the owner starts it" }); continue; }
     // A film that was already delivered (a released film or a marked draft) and then failed is a failed RE-MAKE (the frame
     // judge's revision or a swap): the delivered film is still there. Starting the whole film again only spends the free brain
     // day and makes the same draft (a566fb73 ran 3 times and aa3a82ed 3 times on 19-20 Dec this way). The creator can still

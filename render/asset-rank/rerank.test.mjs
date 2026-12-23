@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { BORROWED, isBorrowed, ARCHIVE_EDGE, offForArchive, pastWords, notFootage, realArchive, CANDIDATE_CAP, MIN_VIDEO_WIDTH, eyeSubject, kindWords, withThing, SCALE_PROMPTS, VIDEO_EDGE, beatAt, capCandidates, chooseSequence, cityPrompts, colourDistance, decisiveByText, drawFromEnv, hamming, historicEra, namesOtherCountry, offPrompts, placePrompts, planChapterSearches, refusal, scaleOf, scoreOf, sequenceBonus, shotPrompts, shotQueries, shotSearches, tagHits, textRank, worldQueries } from "./rerank.mjs";
+import { nearChoice, neverSaid, saysName, stockAsks, BORROWED, isBorrowed, ARCHIVE_EDGE, offForArchive, pastWords, notFootage, realArchive, CANDIDATE_CAP, MIN_VIDEO_WIDTH, eyeSubject, kindWords, withThing, SCALE_PROMPTS, VIDEO_EDGE, beatAt, capCandidates, chooseSequence, cityPrompts, colourDistance, decisiveByText, drawFromEnv, hamming, historicEra, namesOtherCountry, offPrompts, placePrompts, planChapterSearches, refusal, scaleOf, scoreOf, sequenceBonus, shotPrompts, shotQueries, shotSearches, tagHits, textRank, worldQueries } from "./rerank.mjs";
 
 const INDIA = { country: "India", city: "Bengaluru", demonym: "Indian", currency: "rupees", era: "2010s–2020s" };
 
@@ -581,4 +581,97 @@ test("chooseSequence: borrowed pictures stop at BORROWED.max a film; free ones g
   const picks = chooseSequence(shots);
   assert.equal(picks.filter((p) => isBorrowed(p?.c)).length, BORROWED.max);
   assert.deepEqual(picks.slice(BORROWED.max).map((p) => p?.c.source), ["wikimedia", "wikimedia", "wikimedia"]);
+});
+
+test("cross-shot pictures must fit the receiving line, including each of its prompts", async () => {
+  const { lineCandidates } = await import("./rerank.mjs");
+  const local = { id: "local", title: "local metadata" };
+  const pool = ["local", "leak", "collapse", "unseen", "weak"].map(id => ({ id }));
+  const sim = { local: [.3,.3,.3], leak: [.38,.1,.1], collapse: [.1,.2,.3], weak: [.1,.3,.19] };
+  assert.deepEqual(lineCandidates([local], pool, sim, [1,2]), [local, pool[2]]);
+  assert.deepEqual(lineCandidates([local], pool, sim, [0]), [local, pool[1]]);
+});
+
+test("synthetic tunnels cannot illustrate a breach, real tunnels remain eligible", () => {
+  for (const title of ["neon-tunnel", "loop, tunnel, techno", "tunnel, purple, neon", "particles, beautiful wallpaper, tunnel", "Wormhole", "Kaleidoscope", "abstract background"]) {
+    assert.equal(notFootage(title, [title]), "not footage");
+  }
+  assert.equal(notFootage("Diversion tunnel under construction", []), "");
+});
+
+test("a flexible shot leaves the only later match for the collapse", () => {
+  const shared = { c: { id: "collapse" }, total: 5 };
+  const wide = { c: { id: "wide" }, total: 4 };
+  const picks = chooseSequence([{ start: 0, ranked: [shared, wide] }, { start: 681, ranked: [shared] }]);
+  assert.deepEqual(picks.map(x => x.c.id), ["wide", "collapse"]);
+});
+
+test("second choices respect future visual twins and the whole-film news cap", async () => {
+  const { secondChoice } = await import("./rerank.mjs");
+  const news = Array.from({ length: BORROWED.max }, (_, i) => ({ c: { id: String(i), source: "news-photo" }, total: 2 }));
+  const twin = { c: { id: "copy" }, phash: "fffffffffffffff0", total: 4 };
+  const clean = { c: { id: "clean" }, total: 1, score: { relevance: .31 } };
+  const chosen = [null, { c: { id: "original" }, phash: "ffffffffffffffff" }, ...news];
+  const plan = chosen.map((_, i) => ({ s: { start: i * 10 }, ranked: [twin, { c: { id: "extra", source: "news-photo" }, total: 3 }, clean] }));
+  assert.equal(secondChoice(plan, chosen)[0], clean);
+});
+
+test("the batch 4 Teton film's screen-saver loops and tulips are refused; a real tunnel, dam or an asked-for galaxy is not", () => {
+  const q = ["Teton Dam seepage water"];
+  for (const t of ["cosmic tunnel, wormhole, portal, nebula", "tunnel, beautiful wallpaper, passage, web", "tunnel, stars, light, nebula, spiritual, freedom", "science fiction, futuristic, space base", "tulip, flowers, petal, soil", "grapevine, vineyard, soil, rocky soil"]) assert.equal(notFootage(t, q), "not footage", t);
+  for (const t of ["dam, spillway, reservoir, drought", "tunnel, railway, train, concrete, construction", "river, flood, muddy-water, rapid"]) assert.equal(notFootage(t, q), "", t);
+  assert.equal(notFootage("galaxy, stars, space", ["Hubble galaxy photograph"]), "", "a film that asks for a galaxy gets it");
+  assert.equal(notFootage("Tulip fields after the Teton flood", q, true), "", "an archive's own record is never judged by these tags");
+});
+
+test("a shot nothing fits takes the nearest on-topic picture of the whole film, once, before a card", () => {
+  const row = (/** @type {string} */ id, fit = 0) => ({ c: { id, title: id, source: "topic-bank" }, total: 0, fit, score: {}, phash: null });
+  const plan = [[row("dam", 0.18), row("crew", 0.2)], [row("dam", 0.24)], [row("fits", 0.24)], []].map((near, i) => ({ s: { id: `S${i}`, start: i * 30 }, ranked: [], near }));
+  const got = nearChoice(plan, [null, null, null, null]).map((x) => x?.c.id ?? null);
+  assert.deepEqual(got, ["crew", "dam", "fits", null], "the dam goes to the line it fits best, not to the first shot that asks");
+  const kept = nearChoice(plan, [row("fits"), null, null, null]).map((x) => x?.c.id ?? null);
+  assert.deepEqual(kept, ["fits", "dam", null, null], "a fitting picture stays, and is not shown again under another line");
+});
+
+test("stock from another country, the seaside or a pet stays out unless the film speaks of it", () => {
+  const us = { country: "United States" };
+  assert.equal(namesOtherCountry("netherlands, afsluitdijk, dam, water", us), "Netherlands");
+  assert.equal(namesOtherCountry("Tenerife, Canary Islands, coast", us), "Canary Islands");
+  assert.equal(namesOtherCountry("dam, Glen Canyon Dam, Colorado River", us), "");
+  const dam = "The dam held the reservoir above the canyon.";
+  assert.equal(neverSaid("coastal cliff, ocean, drone", dam), "never said");
+  assert.equal(neverSaid("rabbit, digging, sand", dam), "never said");
+  assert.equal(neverSaid("river, dam, spillway", dam), "");
+  assert.equal(neverSaid("ocean, wave, rocky shore", "The ferry left the harbour at dawn."), "");
+});
+
+test("a line says the event's name by its own word, not by its kind", () => {
+  assert.equal(saysName("The Teton Dam was 305 feet tall.", ["Teton dam"]), true);
+  assert.equal(saysName("A few minutes before noon, the dam gave way.", ["Teton dam"]), false);
+});
+
+test("the stock library is asked the line's own words, never the event's name glued to them", () => {
+  const own = { named: true, nameCount: 1, queries: ["Teton dam", "Teton dam cracked rock"], names: ["Teton dam"], ownLine: true, stockQueries: ["cracked rock", "lava flow"], moods: ["cracked rock", "lava flow"] };
+  const stock = shotSearches(own, { country: "United States" }, true).filter((x) => x.group === "stock" && x.kind === "video").map((x) => x.query);
+  assert.deepEqual(stock, ["cracked rock", "lava flow"]);
+  assert.deepEqual(stockAsks({ moods: ["a", "b", "c"] }), ["a", "b"], "a line the archives serve asks two");
+  assert.equal(stockAsks({ queries: ["lighthouse night"] }), null, "no bare words: the old way");
+});
+
+test("the eyes also look at the pictures the fill put in, and a refused one gives way only to one they accept", async () => {
+  const { lookAtFills } = await import("./rerank.mjs");
+  const row = (/** @type {string} */ id, fit = 0.3) => ({ c: { id, title: id }, total: fit, fit });
+  const shot = (/** @type {string} */ id, /** @type {number} */ start, /** @type {any[]} */ near) => ({ s: { id, start, sentence: `line ${id}` }, ranked: [], near });
+  const bad = row("bad"), good = row("good", 0.2), lone = row("lone"), seen = row("seen"), worse = row("worse"), poor = row("poor", 0.1);
+  const plan = [shot("A", 0, [bad, good]), shot("B", 5, [lone]), shot("C", 10, [seen]), shot("D", 15, [worse, poor]), shot("E", 20, [])];
+  /** @type {string[]} */
+  const asked = [];
+  const judge = async (/** @type {any} */ _p, /** @type {any} */ x) => { if (x.c.id === "seen") return null; asked.push(x.c.id); return { fits: x.c.id === "good" }; };
+  const r = await lookAtFills(plan, [bad, lone, seen, worse, null], { judge, over: () => false, floorSeconds: 600, limit: 2 });
+  assert.deepEqual(r.chosen.map((x) => x?.c.id ?? null), ["good", "lone", "seen", "worse", null], "swapped only for an accepted one, never emptied");
+  assert.deepEqual(asked, ["bad", "good", "lone", "worse", "poor"]);
+  assert.deepEqual([r.looked, r.refused, r.swapped, r.left], [5, 3, 1, 0]);
+  // Out of time: nothing is asked, nothing changes, and the shots not reached are counted.
+  const late = await lookAtFills(plan, [bad, lone, null, null, null], { judge: async () => { throw new Error("not asked"); }, over: () => true });
+  assert.deepEqual([late.left, late.looked, late.chosen[0]], [2, 0, bad]);
 });

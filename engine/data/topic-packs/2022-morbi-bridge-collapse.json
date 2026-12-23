@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "slug": "2022-morbi-bridge-collapse",
+  "topic": "2022-morbi-bridge-collapse",
+  "title": "2022-morbi-bridge-collapse",
+  "builtAt": "2026-12-23T10:20:51.816Z",
+  "pictures": [],
+  "keyNumbers": [],
+  "timeline": [],
+  "mapPoint": {
+    "label": "2022-morbi-bridge-collapse",
+    "lat": 0,
+    "lon": 0
+  },
+  "mechPreset": null,
+  "threeDPreset": null,
+  "shotScript": null,
+  "knownBad": [],
+  "knownGood": [],
+  "verified": true,
+  "matchThreshold": 0.9
+}

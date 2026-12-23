@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "slug": "2020-beirut-explosions",
+  "topic": "2020-beirut-explosions",
+  "title": "2020-beirut-explosions",
+  "builtAt": "2026-12-23T10:20:51.548Z",
+  "pictures": [],
+  "keyNumbers": [],
+  "timeline": [],
+  "mapPoint": {
+    "label": "2020-beirut-explosions",
+    "lat": 0,
+    "lon": 0
+  },
+  "mechPreset": null,
+  "threeDPreset": null,
+  "shotScript": null,
+  "knownBad": [],
+  "knownGood": [],
+  "verified": true,
+  "matchThreshold": 0.9
+}

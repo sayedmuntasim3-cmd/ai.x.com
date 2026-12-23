@@ -187,3 +187,48 @@ test("W8: a same-look run is broken on the look the report measured, not on the 
   assert.deepEqual([...failing.keys()], ["C1-6", "C1-7", "C1-8"], "the shots past the run limit of 5");
   assert.deepEqual(failing.get("C1-6"), ["critic.variety"]);
 });
+
+test("repick requires the receiving line's measured score and never transfers a discarded picture's verdict", () => {
+  const { media, candidates } = fixture();
+  const s = media.shots[0];
+  Object.assign(s, { held: true, reused: "old", vision: { best: 9 },
+    why: { critic: { fits: false }, vision: { score: 9 }, provider: "old", relevance: 0.1, place: .9 } });
+  candidates.shots[0].ranked = [undefined, NaN, Infinity, null, true, .249, 1.2, .25].map((relevance, i) =>
+    ({ id: "alt" + i, pick: pick("alt" + i), relevance }));
+  const { changed } = repick(media, candidates, new Map([[s.id, ["critic.relevance"]]]));
+  assert.equal(changed[0].to, "alt7");
+  assert.equal(s.why.relevance, .25);
+  assert.equal(s.why.provider, s.pick.source);
+  assert.equal(s.why.licence, s.pick.licence.licenseId);
+  assert.equal(s.held, false);
+  assert.equal(s.reused, undefined);
+  assert.equal(s.vision, undefined);
+  for (const key of ["vision", "critic", "place"]) assert.equal(s.why[key], undefined);
+});
+
+test("repick preserves archive segments while excluding record twins, same files and mismatched score IDs", () => {
+  const { media, candidates } = fixture();
+  const original = media.shots[1].pick;
+  original.sourcePageUrl = "https://archive.org/details/7006616533";
+  const clip = { ...original, id: "part", window: { sourceIn: 90 } };
+  const options = [
+    { ...pick("alias"), sourcePageUrl: "https://flickr.com/photos/archive/7006616533/" },
+    { ...pick("mirror"), mediaUrl: original.mediaUrl },
+    pick("wrong-id"), clip
+  ];
+  candidates.shots[0].ranked = options.map((p, i) => ({ id: i === 2 ? "other" : p.id, pick: p, relevance: .32 }));
+  const result = repick(media, candidates, new Map([["C1-1", ["critic.repeats"]]]));
+  assert.equal(result.changed[0].to, "part");
+});
+
+test("repick respects the film-wide news limit including replacements earlier in this round", () => {
+  const { media, candidates } = fixture();
+  for (const s of media.shots.slice(1)) s.pick.licence.licenseId = "QUOTED";
+  for (const [i, id] of ["C1-5", "C1-6"].entries()) {
+    media.shots.push({ id, pick: pick(id) });
+    candidates.shots.push({ id, ranked: [{ pick: { ...pick("new" + i), source: "news-photo" }, relevance: .35 }] });
+  }
+  const result = repick(media, candidates, new Map([["C1-5", ["critic.repeats"]], ["C1-6", ["critic.repeats"]]]));
+  assert.deepEqual(result.changed.map(x => x.to), ["new0"]);
+  assert.equal(result.skipped[0].id, "C1-6");
+});

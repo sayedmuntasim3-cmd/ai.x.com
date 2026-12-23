@@ -252,6 +252,20 @@ export function summarizeRun(dir) {
 }
 
 /**
+ * The words the studio's narrator read, when the voice was made from a script: the captions use them. No script is not
+ * an error (an uploaded voice has none).
+ * @param {{ site: string, id: string, ticket: string, fetch?: typeof fetch }} c @param {string} file
+ */
+export async function fetchScript(c, file) {
+  try {
+    const res = await (c.fetch ?? fetch)(endpoint(c, "/script"), { signal: AbortSignal.timeout(60_000) });
+    if (!res.ok) return false;
+    writeFileSync(file, await res.text());
+    return true;
+  } catch { return false; }
+}
+
+/**
  * Download the creator's own photos and clips (uploaded to voice/<id>/own/ behind the studio key) into a
  * folder the render's --pictures path reads: own-1.jpg, own-2.mp4 ... The order is the order they were
  * added in (ownFiles in the record), so a second run of the same film fetches the same names. A file that
@@ -284,7 +298,7 @@ export async function fetchOwnMedia(c, dir) {
 
 /**
  * Upload the finished film in pieces, then say it is done.
- * @param {{ site: string, id: string, ticket: string, fetch?: typeof fetch }} c @param {string} file @param {{ seconds: number | null, review: boolean, report?: any, draft?: boolean, blocks?: { code: string, en: string, bn: string }[] }} o
+ * @param {{ site: string, id: string, ticket: string, fetch?: typeof fetch }} c @param {string} file @param {{ seconds: number | null, review: boolean, report?: any, draft?: boolean, codes?: string[], blocks?: { code: string, en: string, bn: string }[] }} o
  */
 export async function deliver(c, file, o) {
   const bytes = statSync(file).size;
@@ -292,7 +306,7 @@ export async function deliver(c, file, o) {
   // A draft is uploaded like a film, but the record says so and carries the reasons: released and draft are
   // two different states, and a draft is never shown as a film that passed (render/autofix.mjs).
   const draft = o.draft === true;
-  const opened = await send(c, "/film", { bytes, ...(draft ? { draft: true, blocks: (o.blocks ?? []).slice(0, 3) } : {}) });
+  const opened = await send(c, "/film", { bytes, ...(draft ? { draft: true, blocks: (o.blocks ?? []).slice(0, 3), ...(o.codes?.length ? { codes: o.codes.slice(0, 40) } : {}) } : {}) });
   const parts = await uploadParts(c, file, opened, "/film/parts");
   await send(c, "/film/complete", { parts, seconds: o.seconds });
   // The caption track the render wrote beside the film (base.srt, base.vtt): the film's page offers both for
@@ -363,10 +377,10 @@ async function uploadParts(c, file, opened, path) {
 
 /**
  * The daily film's narration goes up as the recording; "complete" starts voice-film.yml for it (the Worker).
- * @param {{ site: string, id: string, ticket: string, fetch?: typeof fetch }} c @param {string} file
+ * @param {{ site: string, id: string, ticket: string, fetch?: typeof fetch }} c @param {string} file @param {string} [script] what the narrator read
  */
-export async function sendVoice(c, file) {
-  const parts = await uploadParts(c, file, await send(c, "/voice", { bytes: statSync(file).size }), "/parts");
+export async function sendVoice(c, file, script = "") {
+  const parts = await uploadParts(c, file, await send(c, "/voice", { bytes: statSync(file).size, ...(script ? { script } : {}) }), "/parts");
   return send(c, "/complete", { parts });
 }
 
@@ -485,6 +499,7 @@ async function main() {
     if (!res || !res.ok || !res.body) throw new Error(`The recording could not be fetched: ${why}`);
     await pipeline(Readable.fromWeb(/** @type {any} */ (res.body)), createWriteStream(String(a.out)));
     console.log(`fetched ${statSync(String(a.out)).size} bytes`);
+    if (typeof a.script === "string") console.log((await fetchScript(c, a.script)) ? "the narrator's script came with the recording" : "no script with this recording");
   } else if (a._ === "own") {
     const got = await fetchOwnMedia(c, String(a.out));
     console.log(got.files.length ? `own media: ${got.files.length} file(s), ${got.bytes} bytes (${got.files.map((f) => f.file).join(", ")})` : "own media: the creator added none");
@@ -535,7 +550,9 @@ async function main() {
     }
   } else if (a._ === "voice") {
     // node render/voice-runner.mjs voice --file narration.mp3   (the daily film's narration; the Worker starts the film)
-    const r = await sendVoice(c, String(a.file));
+    // --script run/script.json: the chapters the narrator read, as plain text.
+    const said = typeof a.script === "string" ? (JSON.parse(readFileSync(a.script, "utf8")).chapters ?? []).map((/** @type {any} */ ch) => ch.text).join("\n\n") : "";
+    const r = await sendVoice(c, String(a.file), said);
     console.log(`voice sent; the voiceover film is ${r.status ?? "started"}${r.run?.actionsUrl ? ` (${r.run.actionsUrl})` : ""}`);
   } else if (a._ === "editpack") {
     // node render/voice-runner.mjs editpack --file run/edit-pack.json   (the film is delivered; save its shots)
@@ -565,7 +582,9 @@ async function main() {
     // --draft: the film did not pass the quality check after the auto-fix rounds; it is delivered anyway, marked,
     // with the plain reasons the critic gave (never relabelled as released, never a lowered threshold).
     const blocks = a.draft === true ? (report?.critic?.findings ?? []).filter((/** @type {any} */ f) => f.severity === "block").map((/** @type {any} */ f) => ({ code: String(f.code), en: String(f.en ?? f.code), bn: String(f.bn ?? f.code) })).slice(0, 3) : [];
-    await deliver(c, String(a.file), { seconds: report?.durationSeconds ?? (Number(a.seconds) || null), review: a.review === true, report: small, fullReport: report, ...(a.draft === true ? { draft: true, blocks } : {}) });
+    // Every blocked code (not only the three shown), so the studio can say in plain words what is weak and what is not.
+    const codes = a.draft === true ? [...new Set((report?.critic?.findings ?? []).filter((/** @type {any} */ f) => f.severity === "block").map((/** @type {any} */ f) => String(f.code)))] : [];
+    await deliver(c, String(a.file), { seconds: report?.durationSeconds ?? (Number(a.seconds) || null), review: a.review === true, report: small, fullReport: report, ...(a.draft === true ? { draft: true, blocks, codes } : {}) });
     console.log("delivered");
   } else throw new Error("Use fetch, progress, beat, summary, ledger, editpack, extras or deliver.");
 }

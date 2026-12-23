@@ -11,6 +11,8 @@
  */
 import { NUMBER_WORDS } from "./shorts-pick.mjs";
 import { checkThumbnailPlan } from "./thumbnail-style.mjs";
+import { nothingFailed } from "./moments.mjs";
+import { olderEventsLine } from "./fact-measures.mjs";
 
 /** Clickbait phrases a documentary title must not contain. */
 const BANNED_TITLE = /\b(shocking|you won'?t believe|insane|unbelievable|gone wrong|destroyed|exposed|secret they|100% true|must watch)\b/i;
@@ -333,6 +335,8 @@ export function keyNumbers(narration) {
     }
     const unit = UNIT.exec(after)?.[1];
     const toll = n > 0 && ((unit && /^(people|men|women|workers|miners|passengers|lives)$/i.test(unit) && TOLL_AFTER.test(after.slice(unit.length).trim())) || TOLL_AFTER.test(after) || TOLL_BEFORE.test(before));
+    // Another, earlier event's dead ("In 1927 ... About 500 people died" in a film about 1973) are not this film's toll.
+    if (toll && olderEventsLine(text, m.index)) continue;
     if (toll) out.push({ kind: "toll", value, words: `${value} DEAD`, at: m.index });
     else if (unit && /^(people|men|women|workers|miners|passengers|lives)$/i.test(unit)) out.push({ kind: "people", value, words: `${value} ${unit.toUpperCase()}`, at: m.index });
     else if (unit && n >= 10) out.push({ kind: "quantity", value, words: `${value} ${unit.toUpperCase()}`, at: m.index });
@@ -380,13 +384,18 @@ export function filmThumbWords(narration, topic) {
   const fits = (/** @type {string} */ x) => { const n = x.split(/\s+/).filter(Boolean).length; return n >= 2 && n <= 4 && x.length <= 26; };
   /** @type {string[]} */
   const out = [];
-  const add = (/** @type {string | undefined} */ x) => { const t = String(x ?? "").replace(/[.!?"“”]/g, "").replace(/\s+/g, " ").trim().toUpperCase(); if (t && fits(t) && !out.includes(t)) { out.push(t); return true; } return false; };
+  // Two lines that say one thing ("NO PEOPLE DIED", "NO PERSON DIED") are one line: a viewer is offered three different ones.
+  const gist = (/** @type {string} */ x) => x.toLowerCase().replace(/\b(?:persons?|humans?)\b/g, "people").replace(/\b(?:nobody|no one|no-one)\b/g, "no people").replace(/\b(?:killed|dead)\b/g, "died").split(/\s+/).sort().join(" ");
+  const add = (/** @type {string | undefined} */ x) => { const t = String(x ?? "").replace(/[.!?"“”]/g, "").replace(/\s+/g, " ").trim().toUpperCase(); if (t && fits(t) && !out.some((o) => gist(o) === gist(t))) { out.push(t); return true; } return false; };
   // The short lines, strongest first: a turn (failure, loss, "not") outranks a mood line; an elliptical "were not." is weak.
   const lines = sentences
     .map((x, i) => ({ x: x.replace(/[.!?"“”]/g, "").trim(), i }))
+    .filter(({ x }) => !(/\b(?:died|dead|killed|drowned|lives)\b/i.test(x) && olderEventsLine(text, text.indexOf(x))))
     .filter(({ x }) => /^[A-Z]/.test(x) && !SIGNPOST.test(x) && fits(x) && !/^(it|this|that)\s+(is|was)\b/i.test(x))
     .map((l) => ({ ...l, score: (TURN.test(l.x) ? 2 : 0) + (/\b(did|was|were|had|\w+ed)\b/i.test(l.x) ? 1 : 0) - (/\b(not|never)$/i.test(l.x) ? 3 : 0) }))
     .sort((a, b) => b.score - a.score || a.i - b.i);
+  // "Not bounce." alone is half a sentence.
+  lines.splice(0, lines.length, ...lines.filter((l) => !/^not \S+$/i.test(l.x)));
   // [0] the stake.
   if (!numbers.some((n) => add(n.words))) add(year && name ? `${name.split(" ")[0]} ${year}` : name);
   // [1] the mechanism.
@@ -397,7 +406,7 @@ export function filmThumbWords(narration, topic) {
   }
   // [2] the story.
   if (!lines.some((l) => add(l.x)) && !(place && year && add(`${place} ${year}`))) add(name);
-  while (out.length < 3) if (!add(out.length === 0 ? name : year ? `${name.split(" ")[0]} ${year}`.trim() : `${name.split(" ")[0]} DISASTER`)) out.push(`${name.split(" ")[0] || "THE"} STORY`.toUpperCase());
+  while (out.length < 3) if (!add(out.length === 0 ? name : year ? `${name.split(" ")[0]} ${year}`.trim() : nothingFailed(topic, narration) ? `${name.split(" ")[0]} STORY` : `${name.split(" ")[0]} DISASTER`)) out.push(`${name.split(" ")[0] || "THE"} STORY`.toUpperCase());
   return out.slice(0, 3);
 }
 

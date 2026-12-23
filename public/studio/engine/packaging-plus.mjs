@@ -87,10 +87,12 @@ export function pairCheck(title, thumbnails, pairs = []) {
   return { rows, ok: rows.every((r) => r.ok), repeats: rows.filter((r) => !r.ok).map((r) => `${r.thumbnail} "${r.words}" repeats ${r.shared.join(", ")} from the title`) };
 }
 
+/** Words half the ledger's titles carry: sharing one says nothing about two films being close. */
+const COMMON_NEXT = new Set("failure collapse disaster crisis building built engineering engineers system years work structure water people first what that".split(" "));
 /**
  * The end screen and the next video. YouTube end screens run in the last 5-20 s; the film keeps that area clear
  * (holding.mjs). The suggestion is the best measured topic of the market ledger that is not this film's own.
- * @param {{ durationSeconds: number, topic?: string, market?: { topics?: any[] } | null }} o
+ * @param {{ durationSeconds: number, topic?: string, narration?: string, market?: { topics?: any[] } | null }} o
  */
 export function endScreen(o) {
   const total = Math.max(0, Number(o.durationSeconds) || 0);
@@ -98,7 +100,12 @@ export function endScreen(o) {
   const mine = new Set(keyWords(o.topic ?? "").filter((w) => !STOP.has(w) && w.length > 3));
   const own = (/** @type {any} */ t) => { const w = keyWords(t.title).filter((x) => x.length > 3); return w.length > 0 && w.filter((x) => mine.has(x)).length >= Math.min(2, w.length); };
   const pool = (o.market?.topics ?? []).filter((t) => !own(t));
-  const next = pool.find((t) => t.measured) ?? pool[0] ?? null;
+  // The next film is the one closest to what this film talks about (a river film leads to a spillway or levee film,
+  // not to a reactor); the ledger's own order decides only when none is close.
+  const said = keyWords(o.narration ?? "");
+  const close = (/** @type {any} */ t) => [...new Set(keyWords(`${t.title} ${t.angle ?? ""}`).filter((w) => w.length > 3 && !/^\d+$/.test(w) && !STOP.has(w) && !COMMON_NEXT.has(w)))].reduce((n, w) => n + Math.min(5, said.filter((x) => x === w).length), 0);
+  const scored = pool.map((t) => ({ t, n: close(t) })).filter((x) => x.n >= 3).sort((a, b) => b.n - a.n);
+  const next = scored[0]?.t ?? pool.find((t) => t.measured) ?? pool[0] ?? null;
   const m = Math.floor(at / 60), s = Math.floor(at % 60);
   return {
     startsAt: at,

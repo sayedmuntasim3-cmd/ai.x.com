@@ -193,7 +193,7 @@ export function retimeToWords(shotsIn, o) {
 
 /** The gate's finding in the shape the crew report uses. @param {ReturnType<typeof visualSync>} r */
 export function visualSyncFindings(r) {
-  const findings = r.pass ? [] : [{ gate: "visual-sync", severity: "block", note: `only ${Math.round((r.accuracy ?? 0) * 100)}% of spoken things are on screen within ${r.withinSeconds}s (need ${Math.round(r.passShare * 100)}%); ${r.noPicture} have no picture` }];
+  const findings = r.pass ? [] : [{ gate: "visual-sync", code: "critic.visualSync", severity: "block", note: `only ${Math.round((r.accuracy ?? 0) * 100)}% of spoken things are on screen within ${r.withinSeconds}s (need ${Math.round(r.passShare * 100)}%); ${r.noPicture} have no picture` }];
   return { role: "visual-sync", file: "engine/src/visual-sync.mjs", ran: true, ranBy: "code", pass: r.pass, found: findings.length, note: `visual sync ${r.accuracy === null ? "n/a" : Math.round(r.accuracy * 100) + "%"}, mean lag ${r.meanLag ?? "n/a"} s`, findings };
 }
 

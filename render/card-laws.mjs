@@ -8,6 +8,7 @@
  * Pure: changes the shots in place, returns what it did.
  */
 import { shortCardText } from "../engine/src/card-text.mjs";
+import { heldFootage } from "../engine/src/split-shots.mjs";
 import { LAW, cardText, isStill, overPicture, templateOf, wordCount } from "./film-laws.mjs";
 
 /** @param {any} v */
@@ -69,7 +70,7 @@ export function breakCardRuns(video, o = {}) {
       if (donor) {
         const prev = donor.move;
         const kind = ["push", "pull", "pan", "drift"].find((x) => x !== prev?.kind) ?? "push";
-        Object.assign(v, { type: "clip", url: donor.url, sourcePageUrl: donor.sourcePageUrl ?? null, licence: donor.licence ?? null, sourceTitle: donor.sourceTitle, still: true, held: true, shotType: donor.shotType ?? "archival-video", sourceIn: 0, contiguous: true, motion: "push", said: v.said ?? v.text, text: "", title: "", kinetic: false,
+        Object.assign(v, { type: "clip", url: donor.url, sourcePageUrl: donor.sourcePageUrl ?? null, licence: donor.licence ?? null, sourceTitle: donor.sourceTitle, ...heldFootage(donor, v), held: true, shotType: donor.shotType ?? "archival-video", contiguous: true, motion: "push", said: v.said ?? v.text, text: "", title: "", kinetic: false,
           move: { kind, amount: Number(prev?.amount) > 0 ? prev.amount : 0.06, dir: prev?.dir === 1 ? -1 : 1, ease: "inOut", why: "film law: a run of designed cards is broken by the picture beside it" } });
         delete v.graphic; delete v.relevance;
         held.push({ id: idOf(v), from: idOf(donor), why: repeat ? "same template twice in a row" : `more than ${maxRun} cards in a row` });
@@ -104,7 +105,7 @@ export function holdPlainCards(video, o = {}) {
     if (!donor) return;
     const prev = donor.move;
     const kind = ["push", "pull", "pan", "drift"].find((x) => x !== prev?.kind) ?? "push";
-    Object.assign(v, { type: "clip", url: donor.url, sourcePageUrl: donor.sourcePageUrl ?? null, licence: donor.licence ?? null, sourceTitle: donor.sourceTitle, still: true, held: true, shotType: donor.shotType ?? "archival-video", sourceIn: 0, contiguous: true, motion: "push", said: v.said ?? v.text, text: "", title: "", kinetic: false,
+    Object.assign(v, { type: "clip", url: donor.url, sourcePageUrl: donor.sourcePageUrl ?? null, licence: donor.licence ?? null, sourceTitle: donor.sourceTitle, ...heldFootage(donor, v), held: true, shotType: donor.shotType ?? "archival-video", contiguous: true, motion: "push", said: v.said ?? v.text, text: "", title: "", kinetic: false,
       move: { kind, amount: Number(prev?.amount) > 0 ? prev.amount : 0.06, dir: prev?.dir === 1 ? -1 : 1, ease: "inOut", why: "a sentence alone on black is filler: the picture beside it holds the beat" } });
     delete v.graphic; delete v.relevance; delete v.backdrop;
     held.push({ id: idOf(v), from: idOf(donor) });

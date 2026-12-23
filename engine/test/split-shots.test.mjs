@@ -68,3 +68,16 @@ test("a plain card straight after a still holds that picture in a new move; a qu
   assert.equal(video[2].type, "card");
   assert.equal(video[3].type, "card", "after a graphic there is no picture to hold");
 });
+
+test("a held picture borrowed from a film keeps playing that film from beside the donor's window, never a frozen first frame", async () => {
+  const { holdPictureOverCards, heldFootage } = await import("../src/split-shots.mjs");
+  const film = { id: "F", type: "clip", url: "https://archive.org/download/x/a%20film.mp4", start: 0, end: 4, sourceIn: 300, still: true, move: { kind: "push", amount: 0.05, dir: 1 } };
+  const video = [film, { id: "C1", type: "card", shotType: "kinetic-type", text: "The rods carried the load.", start: 4, end: 8 }];
+  holdPictureOverCards(video);
+  assert.equal(video[1].still, undefined);
+  assert.equal(video[1].sourceIn, 304);
+  // A donor that comes after the held beat: the footage before its window.
+  assert.deepEqual(heldFootage({ url: "https://a/b.webm?x=1", start: 10, end: 14, sourceIn: 60 }, { start: 4, end: 10 }), { sourceIn: 54 });
+  assert.deepEqual(heldFootage({ url: "https://a/b.mp4", start: 10, end: 14, sourceIn: 1 }, { start: 4, end: 10 }), { sourceIn: 0 });
+  assert.deepEqual(heldFootage({ url: "https://a/b.jpg", start: 0, end: 4 }, { start: 4, end: 8 }), { still: true, sourceIn: 0 });
+});

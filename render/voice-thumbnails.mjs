@@ -25,7 +25,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from
 import { basename, join } from "node:path";
 import { parseArgs } from "node:util";
 import { filmThumbWords, thumbnailStyleCheck } from "../engine/src/packaging.mjs";
-import { rankThumbPictures, seamReadout, thumbConcepts } from "../engine/src/thumb-variants.mjs";
+import { alsoNames, eventYear, rankThumbPictures, seamReadout, thumbConcepts } from "../engine/src/thumb-variants.mjs";
 import { run } from "./render-film.mjs";
 import { findFont } from "./shorts.mjs";
 import { checkThumbnailSet } from "../engine/src/thumbnail-style.mjs";
@@ -178,11 +178,12 @@ export const plainTopic = (x) => { const t = String(x ?? "").trim(); return /^[a
 /** The bank topic a name belongs to (its must-say list says what is on topic), or undefined. @param {string} topic */
 export const topicSeed = (topic) => BANK_TOPICS.find((t) => [t.id.replace(/-/g, " "), t.title, ...(t.aliases ?? [])].some((a) => String(topic).toLowerCase().includes(String(a).toLowerCase())));
 /** Is this shot of the topic's own world (its source page or chip names it)? Without a bank topic every shot passes. @param {any} seed */
-export const shotOnTopic = (seed) => (/** @type {any} */ shot) => {
-  if (!seed) return true;
+export const shotOnTopic = (seed, topic = "") => (/** @type {any} */ shot) => {
+  // A topic nobody banked is held to the same rule by its own name: unchecked, any picture passed (a rocket on a dam film).
+  if (!seed && !topic) return true;
   // 22 Dec 2026: `brief` is OUR words (the narration, the search text). While it counted, a Hoover Dam photograph passed as
   // the Teton Dam (its brief said Teton) and became the film's chosen thumbnail. Only the picture's own record counts.
-  return onRecord({ title: shot.chip ?? shot.title, sourceTitle: shot.sourceTitle, description: shot.description, sourcePageUrl: shot.sourcePageUrl, tags: shot.tags }, seed.title, seed);
+  return onRecord({ title: shot.chip ?? shot.title, sourceTitle: shot.sourceTitle, description: shot.description, sourcePageUrl: shot.sourcePageUrl, tags: shot.tags }, seed?.title ?? topic, seed);
 };
 
 /** The hero pictures of every bank topic, marked by a person (engine/data/thumb-heroes.json). */
@@ -257,41 +258,73 @@ export async function heroThumbnails(o) {
   const narration = (understanding?.scenes ?? []).map((/** @type {any} */ s) => s.narration ?? "").join(" ");
   const title = String(kit?.title ?? topic);
   // 22 Dec 2026: the event's own moments first (render/thumb-pop.mjs); the older hero path fills only what they cannot.
-  const pop = o.pop === false || !o.run ? [] : await popThumbnails({ run: o.run, out: o.out, topic, narration, title, python: o.python, log }).catch((/** @type {any} */ e) => { log(`pop thumbnails skipped: ${String(e?.message ?? e).split("\n")[0]}`); return []; });
+  const pop = o.pop === false || !o.run ? [] : await popThumbnails({ run: o.run, out: o.out, topic, aliases: ((s) => (s ? [s.title, ...(s.aliases ?? [])].map(String) : []))(topicSeed(topic)), narration, title, python: o.python, log }).catch((/** @type {any} */ e) => { log(`pop thumbnails skipped: ${String(e?.message ?? e).split("\n")[0]}`); return []; });
   if (pop.length === 3) return finishHero({ out: o.out, topic, thumbnails: pop, refused: [], pictures: pop.map((t) => ({ file: t.path, title: t.credit.title, page: t.credit.page, license: t.credit.license, creator: t.credit.creator })) });
   const marked = heroesFor(THUMB_HEROES, topic);
   const heroPics = o.heroPictures ?? (marked ? await fetchHeroPictures({ heroes: marked.heroes.map((h) => ({ ...h })), out: join(work, "heroes"), fetch: o.fetch, log }).catch(() => []) : []);
-  const found = o.pictures ? { pictures: o.pictures } : topic ? await findThumbPictures({ topic, out: join(work, "pictures"), fetch: o.fetch, log }).catch(() => ({ pictures: [] })) : { pictures: [] };
-  const ranked = rankThumbPictures(found.pictures.filter((/** @type {any} */ p) => p.file), topic);
+  const about = { year: eventYear(topic, narration), also: alsoNames(topic, narration) };
+  const found = o.pictures ? { pictures: o.pictures } : topic ? await findThumbPictures({ topic, out: join(work, "pictures"), fetch: o.fetch, log, ...about }).catch(() => ({ pictures: [] })) : { pictures: [] };
+  const ranked = rankThumbPictures(found.pictures.filter((/** @type {any} */ p) => p.file), topic, about);
   // A bank topic with a must-say list ("Hyatt Regency" names 200 hotels) keeps only archive pictures whose own record
   // names the event: the 5 Dec run nearly drew a Chicago Hyatt.
   const seed = topicSeed(topic);
-  const archive = [...ranked.event, ...ranked.detail, ...ranked.place]
-    .filter((p) => !seed || assetOnTopic({ title: p.title, caption: p.description, sourceUrl: p.page, categories: p.tags }, seed))
+  const another = (/** @type {any} */ p) => about.also.some((name) => `${p.title} ${p.description}`.toLowerCase().includes(name.toLowerCase()));
+  const named = [...ranked.event, ...ranked.detail, ...ranked.place]
+    .sort((a, b) => Number(b.fit.worth) - Number(a.fit.worth))
+    .filter((p) => !seed || another(p) || assetOnTopic({ title: p.title, caption: p.description, sourceUrl: p.page, categories: p.tags }, seed))
     // No person marked heroes for this topic (Champlain, 13 Dec): the archive's top pictures stand in, but only those whose OWN record
     // names the event; a Helsinki skyscraper is never a Surfside hero.
-    .filter((p) => !seed || shotOnTopic(seed)({ chip: p.title, description: p.description, sourcePageUrl: p.page, tags: p.tags }))
     .map((p) => ({ ...p, hero: null }));
-  const frames = await filmFramePictures({ ...o, timeline, onTopic: shotOnTopic(seed) });
+  // Pictures whose own record names the event shut out the rest (a rocket on a dam film). A topic nobody banked whose
+  // name no record carries (a headline for a topic) keeps what it found, or it would ship no thumbnail at all.
+  const onName = (/** @type {any} */ p) => another(p) || shotOnTopic(seed, topic)({ chip: p.title, description: p.description, sourcePageUrl: p.page, tags: p.tags });
+  const strictArchive = named.filter(onName);
+  const archive = strictArchive.length || seed ? strictArchive : named;
+  let frames = await filmFramePictures({ ...o, timeline, onTopic: shotOnTopic(seed, topic) });
+  if (!frames.length && !seed && !strictArchive.length && !pop.length) frames = await filmFramePictures({ ...o, timeline });
   const pool = [...heroPics, ...archive, ...frames];
   log(`hero pool: ${heroPics.length} marked hero picture(s), ${archive.length} archive, ${frames.length} film frame(s)`);
   const chosenWords = conceptWords({ narration, topic, kitWords: (kit?.thumbnails ?? []).map((/** @type {any} */ t) => t.words), title });
   const own = narration ? filmThumbWords(narration, topic) : [];
   const concepts = ["stake", "mechanism", "story"];
+  const aliases = seed ? [seed.title, ...(seed.aliases ?? [])].map(String) : [];
   /** @type {any[]} */
   const thumbnails = [...pop];
+  // The true archive pictures of the topic go through the same pop layout before the ring layout is tried: on a picture
+  // nobody marked, the ring rule refused nearly every true photograph (0 to 2 of 3 on four of the first five films).
+  const fillPop = async () => {
+    if (thumbnails.length >= 3 || o.pop === false) return;
+    const sigs = await Promise.all(thumbnails.map((t) => signature(t.path ?? t.file, ffmpeg)));
+    /** @type {any[]} */
+    const fresh = [];
+    // A person's marked pictures are true photographs too, and often the best there are.
+    for (const p of [...heroPics, ...archive]) {
+      if (thumbnails.some((t) => t.credit?.page && t.credit.page === p.page)) continue;
+      const sig = await signature(p.file, ffmpeg);
+      if (sigs.some((u) => samePicture(u, sig))) continue;
+      sigs.push(sig);
+      fresh.push({ id: `archive:${fresh.length}`, path: p.file, kind: "image", title: String(p.title ?? ""), page: String(p.page ?? ""), license: String(p.license ?? ""), creator: String(p.creator ?? ""), width: Number(p.width) || 0, description: String(p.description ?? ""), tags: p.tags ?? [], score: 1 - fresh.length / 100, match: 0.28 });
+    }
+    if (!fresh.length) return;
+    const more = await popThumbnails({ out: o.out, topic, narration, title, python: o.python, log, pictures: fresh, aliases, start: thumbnails.length, count: 3 - thumbnails.length, taken: thumbnails.map((t) => String(t.words)) }).catch((/** @type {any} */ e) => { log(`pop thumbnails skipped: ${String(e?.message ?? e).split("\n")[0]}`); return []; });
+    thumbnails.push(...more);
+  };
+  await fillPop();
   /** @type {any[]} */
   const refused = [];
   /** @type {Set<string>} */
-  const used = new Set(pop.map((t) => String(t.credit.page || t.path)));
+  const used = new Set(thumbnails.map((t) => String(t.credit.page || t.path)));
   /** @type {(Buffer | null)[]} */
-  const usedSigs = await Promise.all(pop.map((t) => signature(t.path, ffmpeg)));
+  const usedSigs = await Promise.all(thumbnails.map((t) => signature(t.path, ffmpeg)));
   /** @type {Set<string>} */
-  const takenWords = new Set(pop.map((t) => String(t.words)));
-  for (let k = pop.length; k < 3; k += 1) {
+  const takenWords = new Set(thumbnails.map((t) => String(t.words)));
+  // Cards that say something beat a third that does not: once a claim is drawn, the ring layout (which also wears bare
+  // labels) adds nothing.
+  const claimed = thumbnails.some((t) => t.layout === "pop");
+  for (let k = thumbnails.length; !claimed && k < 3; k += 1) {
     const id = `TH-${String.fromCharCode(65 + k)}`;
     // Short neutral hooks last (a question claims nothing): long words cannot stand beside a subject at 15 % caps.
-    const all = [...new Set([chosenWords[k], ...own, ...chosenWords, `${words1(topic)} ${HOOKS[k]}`, ...SHORT_HOOKS].filter(Boolean))];
+    const all = [...new Set([chosenWords[k], ...own, ...chosenWords, `${words1(topic)} ${HOOKS[k]}`, ...SHORT_HOOKS].filter((w) => w && w !== "BUT WHY?"))];
     // Words another variant already wears go last: three variants, three different ideas.
     const words = [...all.filter((w) => !takenWords.has(w)), ...all.filter((w) => takenWords.has(w))];
     /** @type {string[]} */
@@ -345,7 +378,11 @@ export function filmTopic(o) {
 }
 
 /** The first word of the topic's name (a hook's subject). @param {string} topic */
-const words1 = (topic) => words(String(topic).split(",")[0]).filter((w) => !FILLER.test(w) && !/^\d+$/.test(w) && w !== "FILM")[0] ?? "THE";
+const words1 = (topic) => {
+  const w = words(String(topic).split(",")[0]).filter((x) => !FILLER.test(x) && !/^\d+$/.test(x) && x !== "FILM");
+  // "St. Francis Dam" must not become the thumbnail "ST THE CAUSE" (23 Dec, a real render).
+  return ["ST", "MT", "FORT", "NEW", "OLD", "SAN"].includes(w[0]) && w[1] ? `${w[0]} ${w[1]}` : w[0] ?? "THE";
+};
 
 /**
  * The words for the three concepts: the film's own (narration first, so an old kit's cut number never returns),

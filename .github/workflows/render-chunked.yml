@@ -27,6 +27,10 @@ on:
         description: "How many runners render the picture (1-16)"
         type: number
         default: 8
+      max_parallel:
+        description: "How many of those parts may hold a runner at the same moment (a self-test leaves runners for the owner's film)"
+        type: number
+        default: 16
       autofix:
         description: "Rounds of re-picking the shots the release gate blocks on (0 = off, at most 2)"
         type: number
@@ -130,6 +134,8 @@ jobs:
           name: ${{ inputs.out_artifact }}-plan
           path: plan/
           retention-days: 1
+          # Mostly video and JPEG: compressing them again only costs time.
+          compression-level: 0
           if-no-files-found: ignore
 
   part:
@@ -138,6 +144,7 @@ jobs:
     timeout-minutes: 120
     strategy:
       fail-fast: true
+      max-parallel: ${{ inputs.max_parallel }}
       matrix:
         part: ${{ fromJSON(needs.plan.outputs.parts) }}
     env:
@@ -172,6 +179,20 @@ jobs:
             || echo "::warning::The depth camera is off on this part (numpy or onnxruntime could not be installed); photos keep the still move."
           # Stage 3: the platform's own upscaler (render/sharpen) writes its network with the onnx package; without it stills keep their pixels.
           python3 -m pip install -q --break-system-packages onnx || python3 -m pip install -q --user onnx || echo "::warning::The upscaler is off (onnx could not be installed); stills keep their own pixels."
+      # The clip window picker (render/clip-probe.mjs) scores a clip's frames against the shot's own words with OpenCLIP
+      # (free, on this CPU). Without it every clip keeps the timeline's in-point, and the log says so once.
+      - name: Keep the clip picker's model between runs
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface/hub/models--laion--CLIP-ViT-B-32-laion2B-s34B-b79K
+          key: clip-window-vit-b32-v1
+      - name: Install the clip window picker (CPU torch, OpenCLIP)
+        continue-on-error: true
+        timeout-minutes: 8
+        run: |
+          python3 -m pip install -q --break-system-packages torch==2.7.1 torchvision==0.22.1 --index-url https://download.pytorch.org/whl/cpu \
+            && python3 -m pip install -q --break-system-packages open_clip_torch==2.29.0 pillow numpy \
+            || echo "::warning::OpenCLIP could not be installed: clips keep their timeline in-points."
       # The designed graphics (M4) are drawn by a real browser; without it every card falls back to plain
       # ffmpeg text and the film loses its motion design, so the browser is part of the render machine.
       - name: Install the graphics engine (Playwright Chromium)
@@ -192,6 +213,13 @@ jobs:
           read -r -a argv <<< "$ARGS"
           plan=(); [ -s plan/timeline.json ] && plan=(--timeline plan/timeline.json)
           node render/render-film.mjs "${argv[@]}" "${plan[@]}" --part "$PART/$PARTS" --work .render --out "parts/part-$PART.mp4"
+          # The drawn shots travel with the part when a fix round may follow: it then draws only what it changed.
+          if [ "${{ inputs.autofix }}" != 0 ] && [ -d .render/segments ]; then
+            mkdir -p parts/segments parts/notes parts/exposure
+            find .render/segments -regex '.*/[0-9]+-[0-9a-f]+\.mp4' -exec cp {} parts/segments/ \;
+            cp .render/notes/*.json parts/notes/ 2>/dev/null || true
+            cp .render/exposure/*.json parts/exposure/ 2>/dev/null || true
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ inputs.out_artifact }}-part-${{ matrix.part }}
@@ -211,6 +239,8 @@ jobs:
       REUSE_CHANGED: ${{ inputs.reuse_changed }}
       REUSE_TICKET: ${{ inputs.reuse_ticket }}
     steps:
+      # The clock the repair rounds are measured against (the job's own limit is 120 minutes).
+      - run: echo "JOB_STARTED=$(date +%s)" >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
@@ -267,58 +297,100 @@ jobs:
           for f in ${list//,/ }; do [ -s "$f" ] || { echo "::error::$f is missing."; exit 1; }; done
           mkdir -p out
           read -r -a argv <<< "$ARGS"
+          began=$(date +%s)
           plan=(); [ -s plan/timeline.json ] && plan=(--timeline plan/timeline.json)
           node render/render-film.mjs "${argv[@]}" "${plan[@]}" --join "${list%,}" --work .render --out out/film.mp4
+          echo "JOIN_SECONDS=$(( $(date +%s) - began ))" >> "$GITHUB_ENV"
       # Before the film is blocked: re-pick only the shots the gate points at from the candidates the eyes
       # already found, draw only the parts holding them, and check again. At most two rounds (render/autofix.mjs).
+      # From here on a finished film exists, and nothing below may lose it (runs of 22 Dec: one round took 52 minutes
+      # after an 18-minute join, so two rounds could not fit in the job and the joined film died with it). The rounds stop
+      # at minute 105, a round that cannot finish is not started, and a round cut short is undone by the next step.
       - name: Fix the failing shots, then check the film again
         if: inputs.autofix > 0
+        continue-on-error: true
+        timeout-minutes: 100
         run: |
           set -o pipefail
           AUTOFIX=${{ inputs.autofix }}
           [[ "$AUTOFIX" =~ ^[0-9]+$ ]] && (( AUTOFIX >= 1 && AUTOFIX <= 2 )) || AUTOFIX=2
           [[ "$ARGS" =~ ^[A-Za-z0-9_./=:,\ -]+$ ]] || { echo "::error::Bad render arguments."; exit 1; }
           read -r -a argv <<< "$ARGS"
-          gate() { node render/release-gate.mjs --report out/film.report.json --file out/film.mp4 2>&1 | tee gate.log; }
+          deadline=$(( ${JOB_STARTED:-$(date +%s)} + 105 * 60 ))
+          left() { echo $(( deadline - $(date +%s) )); }
+          limit() { local s; s=$(left); (( s > 0 )) || return 124; timeout -k 30 "$s" "$@"; }
+          gate() { limit node render/release-gate.mjs --report out/film.report.json --file out/film.mp4 2>&1 | tee gate.log; }
+          rm -rf kept .round-open
           passed=0
           gate && passed=1
+          mkdir -p .render/segments .render/notes .render/exposure
+          mv parts/notes/* .render/notes/ 2>/dev/null || true
+          mv parts/segments/* .render/segments/ 2>/dev/null || true
+          mv parts/exposure/* .render/exposure/ 2>/dev/null || true
           for round in $(seq 1 "$AUTOFIX"); do
             [ "$passed" = 1 ] && break
+            # A round plans the film again, draws parts and joins: about 2.5 first joins and 10 minutes of planning.
+            if (( $(left) < ${JOIN_SECONDS:-1200} * 5 / 2 + ${ROUND_SECONDS:-600} )); then echo "::warning::Round $round is not started: not enough time is left to finish it. The film stays as it is."; break; fi
+            # The film, its report and its side files as they stand, to go back to if this round does not finish.
+            rm -rf kept && cp -a out kept || { echo "::warning::No safe copy of the film could be made, so it is not repaired."; break; }
             # Not a pipe into tee: under `set -e -o pipefail` a "nothing to fix" exit (2) would stop the whole step,
             # and a blocked film must still go on to be delivered as a marked draft.
             rc=0
-            node render/autofix.mjs --run run --report out/film.report.json --parts "$PARTS" --round "$round" --out out/autofix.json > autofix.log 2>&1 || rc=$?
+            limit node render/autofix.mjs --run run --report out/film.report.json --parts "$PARTS" --round "$round" --out out/autofix.json > autofix.log 2>&1 || rc=$?
             cat autofix.log
             [ "$rc" = 0 ] || { echo "Round $round: nothing this loop can fix."; break; }
             parts=$(node -e 'const j=require("./out/autofix.json");const r=(j.rounds||[]).find((x)=>x.round===Number(process.argv[1]));console.log(((r&&r.parts)||[]).join(" "))' "$round")
             [ -n "$parts" ] || break
+            touch .round-open
             # BOSS 12 (sync 10 -> 6, run 50322966865): a round drew its parts and the join WITHOUT the one plan, so the
             # join rebuilt the timeline with no repair pass and lost Phase 4 (numbers on their word): "12 billion gallons"
             # came back 1.6 s before its word. The plan is made again from the fixed picks, and the parts and the join read it.
             plan=()
             if [ -s plan/timeline.json ]; then
-              if node render/render-film.mjs "${argv[@]}" --write-timeline plan/timeline.round.json --work .render > "plan-round-$round.log" 2>&1 && [ -s plan/timeline.round.json ]; then
+              # The re-picked shots keep their own place in the new plan (a weak or repeated one is otherwise given to the shot before).
+              keep=$(node -e 'const j=require("./out/autofix.json");const r=(j.rounds||[]).find((x)=>x.round===Number(process.argv[1]));console.log(((r&&r.changed)||[]).map((c)=>c.id).join(","))' "$round")
+              if ZUPONA_KEEP_SHOTS="$keep" limit node render/render-film.mjs "${argv[@]}" --write-timeline plan/timeline.round.json --work .render > "plan-round-$round.log" 2>&1 && [ -s plan/timeline.round.json ]; then
+                node render/segment-reuse.mjs --before plan/timeline.json --after plan/timeline.round.json --fix out/autofix.json --round "$round" --dir .render/segments || rm -rf .render/segments
                 mv plan/timeline.round.json plan/timeline.json; plan=(--timeline plan/timeline.json)
                 grep -h "Numbers on the word" "plan-round-$round.log" || true
               else
+                rm -rf .render/segments
                 tail -n 20 "plan-round-$round.log"; echo "::warning::Round $round: the plan could not be made again; the parts repair on their own as before."
               fi
+            else
+              rm -rf .render/segments
             fi
+            drawn=1
             for p in $parts; do
-              node render/render-film.mjs "${argv[@]}" "${plan[@]}" --part "$p/$PARTS" --work .render --out "parts/part-$p.mp4" || { echo "::error::Part $p could not be drawn again."; exit 1; }
+              limit node render/render-film.mjs "${argv[@]}" "${plan[@]}" --part "$p/$PARTS" --work .render --out "parts/part-$p.mp4" || { echo "::warning::Part $p could not be drawn again."; drawn=0; break; }
             done
+            [ "$drawn" = 1 ] || break
             list=$(for i in $(seq 1 "$PARTS"); do if [ -f "parts/part-$i.mp4" ]; then printf 'parts/part-%s.mp4,' "$i"; fi; done)
-            node render/render-film.mjs "${argv[@]}" "${plan[@]}" --join "${list%,}" --work .render --out out/film.mp4 || { echo "::error::The film could not be joined again."; exit 1; }
-            gate && passed=1
+            limit node render/render-film.mjs "${argv[@]}" "${plan[@]}" --join "${list%,}" --work .render --out out/film.mp4 || { echo "::warning::The film could not be joined again."; break; }
+            rc=0
+            gate || rc=$?
+            # 0 passed, 1 blocked: both are a whole, measured film. Anything else means the check was cut short.
+            (( rc <= 1 )) || break
+            rm -f .round-open
+            [ "$rc" = 0 ] && passed=1
           done
-          # The rounds travel with the report, so the draft says what was tried and what changed.
-          node render/autofix.mjs --report out/film.report.json --merge out/autofix.json || true
+          # The rounds travel with the report, so the draft says what was tried and what changed (next step).
           if [ "$passed" = 1 ]; then
             echo "The film passed its quality check after $(node -e 'console.log(((require("./out/autofix.json")||{}).rounds||[]).length)' 2>/dev/null || echo 0) auto-fix round(s)." | tee -a "$GITHUB_STEP_SUMMARY"
           else
             echo "::warning::The film is still blocked after the auto-fix rounds; it is handed over as a marked draft, not as a released film."
           fi
+      - name: Keep the finished film, whatever the repair rounds did
+        if: always() && inputs.autofix > 0
+        run: |
+          if [ -f .round-open ] && [ -f kept/film.mp4 ]; then
+            rm -rf out && mv kept out && rm -f .round-open
+            node -e 'const f="out/film.report.json",fs=require("fs"),r=JSON.parse(fs.readFileSync(f,"utf8"));r.warnings=[...(r.warnings||[]),"A repair round did not finish; this is the film as it was before that round."];fs.writeFileSync(f,JSON.stringify(r,null,1))' || true
+            echo "::warning::A repair round did not finish; the film as it was before that round is handed over."
+          fi
+          node render/autofix.mjs --report out/film.report.json --merge out/autofix.json || true
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: ${{ inputs.out_artifact }}
           path: |

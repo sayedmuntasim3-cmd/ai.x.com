@@ -6,7 +6,7 @@ import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { findMoments, mediaRecords } from "./moments.mjs";
-import { fairWords, popThumbnails, popWords, thumbRank } from "./thumb-pop.mjs";
+import { fairWords, namesIt, popThumbnails, popWords, thumbRank } from "./thumb-pop.mjs";
 import { chooseBest } from "./thumb-guarantee.mjs";
 import { shotOnTopic, topicSeed } from "./voice-thumbnails.mjs";
 import { jpegSize } from "./asset-rank/size-probe.mjs";
@@ -32,10 +32,14 @@ test("a shot that takes another picture takes its record and its credit", () => 
 
 test("words: the film's claims first; pictures: colour photographs before black and white and small old film", () => {
   const w = popWords({ narration: SAID, topic: "Teton Dam", title: "How It Failed" });
-  assert.deepEqual(w.slice(0, 3).map((x) => x.words), ["THEY KNEW", "THEY WERE WARNED", "A SMALL MISTAKE"]);
+  assert.deepEqual(w.slice(0, 3).map((x) => x.words), ["THEY KNEW", "A SMALL MISTAKE", "11 DEAD"]); // "Geologists warned that ..." does not say who was told (lead, 23 Dec)
   const m = { title: "Breach", score: 1, match: 0.32, width: 1900, colour: 43, contrast: 43 };
   assert.ok(thumbRank(m) > thumbRank({ ...m, colour: 4, contrast: 77 }));
   assert.ok(thumbRank({ ...m, width: 350 }) > thumbRank({ ...m, width: 640, kind: "video" }));
+  // The two real Teton photographs: the 350 px one gave a grey smear.
+  assert.ok(thumbRank({"title": "Teton Dam failure", "score": 1, "match": 0.313, "width": 350, "colour": 34, "contrast": 67.2}) < thumbRank({"title": "Teton Dam Break", "score": 0.998, "match": 0.322, "width": 3995, "colour": 4.4, "contrast": 77.1}), "a tiny photograph is a smear at thumbnail size");
+  // The next Teton film: a blurred 480-line film frame with a sure outline must not beat a sharp photograph.
+  assert.ok(thumbRank({"kind": "video", "title": "One Saturday Morning (1976 Teton Dam Disaster documentary)", "score": 0.999, "match": 0.3181, "width": 640, "colour": 37.8, "contrast": 35.7, "people": 0.02, "cutout": {"sure": 0.849, "share": 0.018}}) < thumbRank({"kind": "image", "title": "Teton Dam Break", "score": 0.998, "match": 0.3215, "width": 3995, "colour": 4.4, "contrast": 77.1, "people": 0, "cutout": {"sure": 0.416, "share": 0.314}}), "old film comes after a large photograph, outline or not");
   assert.equal(thumbRank({ ...m, title: "Teton Dam 3D rendering" }), -1);
 });
 
@@ -110,4 +114,27 @@ test("the render's own plan opens on the moments: they reach the cold open throu
   assert.equal(first.url, url);
   assert.equal(first.coldOpen, true);
   assert.ok(first.sourceIn > 190, "from the failure itself, not the old film's title page");
+});
+
+test("held footage past the end of a short clip stays inside it (it would become a text card)", { skip: !FFMPEG }, async () => {
+  const { insideClip, safeClipWindow } = await import("./clip-probe.mjs");
+  const file = join(mkdtempSync(join(tmpdir(), "held-")), "a.mp4");
+  execFileSync("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", "testsrc2=s=320x180:r=30:d=5", file]);
+  const at = await insideClip({ file, at: 5.5, need: 2 });
+  assert.ok(at > 2 && at <= 3, String(at));
+  assert.equal((await safeClipWindow({ file, at, need: 2 })).clean, true);
+  assert.equal(await insideClip({ file, at: 1, need: 2 }), 1);
+  assert.equal(await insideClip({ file, at: 4, need: 9 }), 0);
+});
+
+test("a fact about a structure goes only on its own picture; a warning needs somebody who was told", () => {
+  const morganza = { title: "Morganza Spillway 20 bays open", description: "Old River Control flood fight" };
+  assert.equal(namesIt(morganza, "Old River Control Structure"), false);
+  assert.equal(namesIt({ title: "Old River Control Structure Complex" }, "Old River Control Structure"), true);
+  assert.equal(namesIt({ title: "Old River Auxillary Control Structure" }, "Old River Control Structure"), false);
+  assert.equal(namesIt({ title: "316333 007-p", description: "Another view of the St Francis Dam Collapse" }, "St. Francis Dam"), true);
+  const words = (/** @type {string} */ narration) => popWords({ narration, topic: "Johnstown Flood" }).map((w) => w.words);
+  assert.ok(words("A steel company warned the owners of a dam that it was a menace.").includes("THEY WERE WARNED"));
+  assert.ok(!words("Writing 6 years after the explosion, the board warned them of hidden faults.").includes("THEY WERE WARNED"));
+  assert.ok(!words("It was a Monday.").includes("BUT WHY?"));
 });

@@ -382,9 +382,10 @@ export function handheldMove(o) {
 export function handheldFilter(m, f) {
   if (!m || m.kind !== "drift" || !(m.amount > 0)) return "";
   const zoom = 1 + Math.max(0.004, m.amount);
-  const ampX = (m.amount * 0.55).toFixed(4);
-  const ampY = (m.amount * 0.4).toFixed(4);
-  return `crop=iw/${zoom.toFixed(4)}:ih/${zoom.toFixed(4)}:'(in_w-out_w)*(0.5+${ampX}*sin(t*0.55))':'(in_h-out_h)*(0.5+${ampY}*cos(t*0.41))',scale=${f.width}:${f.height}:flags=lanczos`;
+  // The swing is a share of the spare edge the zoom leaves (in_w-out_w), so it uses that edge; a share of `amount` itself
+  // moved the crop 0.03 px and every frame came out the same. The crop works on a picture twice the size, in single
+  // pixels (exact=1), so the float glides instead of stepping.
+  return `scale=iw*2:ih*2:flags=bicubic,crop=iw/${zoom.toFixed(4)}:ih/${zoom.toFixed(4)}:'(in_w-out_w)*(0.5+0.45*sin(t*0.55))':'(in_h-out_h)*(0.5+0.35*cos(t*0.41))':exact=1,scale=${f.width}:${f.height}:flags=lanczos`;
 }
 
 /** The sound tokens that are an impact: a collapse, an explosion, a hit. */
@@ -419,7 +420,7 @@ export function impactSync(sfx, video, o = {}) {
 /**
  * The breathing of the film's motion, from the timeline alone: stills that do not move, clips with no handheld
  * breath in a calm film, and the slow-motion moments a reveal asks for.
- * @param {{ id?: string, type?: string, still?: boolean, seconds?: number, frames?: number, move?: Move | null, speed?: number, start?: number, end?: number }[]} video
+ * @param {{ id?: string, type?: string, still?: boolean, seconds?: number, frames?: number, move?: Move | null, speed?: number, start?: number, end?: number, floated?: boolean }[]} video
  * @param {{ level?: MotionLevel, profile?: MotionProfile }} [o]
  */
 export function motionBreath(video, o = {}) {
@@ -437,7 +438,8 @@ export function motionBreath(video, o = {}) {
     const seconds = Number(v.seconds ?? (Number.isFinite(Number(v.end)) && Number.isFinite(Number(v.start)) ? Number(v.end) - Number(v.start) : (Number(v.frames) || 0) / 30));
     if (Number(v.speed) > 0 && Number(v.speed) < 0.85) slow += 1;
     if (v.still !== true) {
-      if (level !== "reduced" && seconds >= 3 && !v.speed) noBreath.push({ shot: String(v.id ?? ""), seconds: Math.round(seconds * 10) / 10 });
+      // `floated` is written by the renderer for a clip it really gave a float or a push (render/render-film.mjs).
+      if (level !== "reduced" && seconds >= 3 && !v.speed && !v.floated) noBreath.push({ shot: String(v.id ?? ""), seconds: Math.round(seconds * 10) / 10 });
       continue;
     }
     stills += 1;

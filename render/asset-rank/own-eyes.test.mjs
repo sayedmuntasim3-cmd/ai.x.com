@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { eyesPool } from "../eyes-pool.mjs";
 import { mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -123,4 +124,15 @@ test("knownLook: a picture already seen is not looked at again; a new one is; wi
   assert.equal(await known(VET_QUESTION, "b"), "No, a shop");
   assert.equal(asked, 1);
   await assert.rejects(knownLook({}, (u) => u, null)(VET_QUESTION, "b"));
+});
+
+test("with the outside models turned off (a self-test) only our own eyes are asked, even though the job holds a GitHub token", async () => {
+  const env = { ZUPONA_OUTSIDE: "off", GITHUB_TOKEN: "job", GROQ_API_KEY: "k", ZUPONA_VISION_ENDPOINT: "https://site/vision" };
+  /** @type {string[]} */ const asked = [];
+  const pool = eyesPool(env, { fetch: /** @type {any} */ (async (/** @type {any} */ u) => { asked.push(String(u)); return Response.json({}); }) });
+  assert.deepEqual(pool.order, ["own"]);
+  await assert.rejects(pool.look("Does it fit?", "https://x/p.jpg"));
+  await assert.rejects(pool.outsideLook("Does it fit?", "https://x/p.jpg"));
+  assert.deepEqual(asked, []);
+  assert.ok(eyesPool({ GITHUB_TOKEN: "job" }).order.includes("github"));
 });

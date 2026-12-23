@@ -1,24 +1,30 @@
 #!/usr/bin/env bash
 # Our own models on this runner's CPU: no key, no daily quota, one copy for every film (docs/CAPACITY.md).
 #
-#   bash scripts/own-models.sh start    fetch (once, checked), start the eyes, export ZUPONA_OWN_VISION_URL to later steps
-#   bash scripts/own-models.sh stop     stop what "start" started
+#   bash scripts/own-models.sh start [eyes] [brain]   fetch (once, checked), start, export the address to later steps
+#   bash scripts/own-models.sh stop                   stop what "start" started
 #
-# The server is llama.cpp's own release build; the eyes are Qwen3-VL-2B-Instruct (Apache-2.0). Both are pinned by their
-# SHA-256. It never fails a film: when anything goes wrong it warns, exports nothing, and the film uses the eyes it had.
+#   eyes   Qwen3-VL-2B-Instruct (Apache-2.0), ZUPONA_OWN_VISION_URL, about 3.4 GB of memory  (render/asset-rank/own-eyes.mjs)
+#   brain  Qwen3-VL-4B-Instruct (Apache-2.0), ZUPONA_OWN_BRAIN_URL,  about 3.5 GB of memory  (local/own-brain.mjs)
+#
+# The server is llama.cpp's own release build. All files are pinned by their SHA-256. It never fails a film: when anything
+# goes wrong it warns, exports nothing, and the film uses the outside models it had. ZUPONA_OWN_EYES=off and
+# ZUPONA_OWN_BRAIN=off turn one off.
 set -uo pipefail
 
 DIR="${ZUPONA_OWN_MODELS:-$HOME/.cache/zupona-own}"
-PORT="${ZUPONA_OWN_PORT:-8091}"
 LLAMA_TAG=b13608
 LLAMA_SHA=91f1e2d449bc003a04ead3b46397f687ee998b3e28fb02378af2edfbcb6ddebd
-HF="https://huggingface.co/Qwen/Qwen3-VL-2B-Instruct-GGUF/resolve/52d6c8ffea26cc873ac5ad116f8631268d7eb503"
+HF2=https://huggingface.co/Qwen/Qwen3-VL-2B-Instruct-GGUF/resolve/52d6c8ffea26cc873ac5ad116f8631268d7eb503
+HF4=https://huggingface.co/Qwen/Qwen3-VL-4B-Instruct-GGUF/resolve/1cd86afb9a95c410a6038ab3b40d8b578c892266
 EYES=Qwen3VL-2B-Instruct-Q4_K_M.gguf
 EYES_SHA=089d75c52f4b7ffc56ba998ffc50aae89fcafc755f9e7208aacca281dca6c2ae
 MMPROJ=mmproj-Qwen3VL-2B-Instruct-Q8_0.gguf
 MMPROJ_SHA=f9a68fabba69c3b81e153367b2c7521030b0fa8bb0de400c9599c8e6725f9c82
+BRAIN=Qwen3VL-4B-Instruct-Q4_K_M.gguf
+BRAIN_SHA=66358cb18bb6b3b1b6675aa412c7a88ef01d228f481184d13668e5201c730a0a
 
-warn() { echo "::warning::Our own eyes are not running ($1); the film uses the other eyes."; exit 0; }
+warn() { echo "::warning::Our own $1 not running ($2); the film uses the outside models it has."; }
 
 # fetch <url> <file> <sha256>: a file that is there and right is kept; a wrong one never stays.
 fetch() {
@@ -28,38 +34,54 @@ fetch() {
   mv "$2.part" "$2"
 }
 
-case "${1:-}" in
-  start)
-    [ "${ZUPONA_OWN_EYES:-on}" = off ] && { echo "Our own eyes are turned off (ZUPONA_OWN_EYES=off)."; exit 0; }
-    curl -sf -m 2 "http://127.0.0.1:$PORT/health" > /dev/null && { echo "Our own eyes already run on port $PORT."; exit 0; }
-    mkdir -p "$DIR"
-    fetch "https://github.com/ggml-org/llama.cpp/releases/download/$LLAMA_TAG/llama-$LLAMA_TAG-bin-ubuntu-x64.tar.gz" "$DIR/llama.tar.gz" "$LLAMA_SHA" & a=$!
-    fetch "$HF/$EYES" "$DIR/$EYES" "$EYES_SHA" & b=$!
-    fetch "$HF/$MMPROJ" "$DIR/$MMPROJ" "$MMPROJ_SHA" & c=$!
-    wait $a || warn "the server could not be fetched"
-    wait $b || warn "the model could not be fetched"
-    wait $c || warn "the model's picture part could not be fetched"
-    BIN=$(mktemp -d)
-    tar -xzf "$DIR/llama.tar.gz" -C "$BIN" || warn "the server could not be unpacked"
-    server=$(find "$BIN" -name llama-server -type f | head -1)
-    [ -n "$server" ] || warn "the release holds no server"
-    # One picture at a time with every core on it; a picture is read at 256 tokens at most (about 512 x 512).
-    LD_LIBRARY_PATH="$(dirname "$server")" nohup "$server" -m "$DIR/$EYES" --mmproj "$DIR/$MMPROJ" \
-      --host 127.0.0.1 --port "$PORT" -c 4096 -np 1 -t "$(nproc)" --cache-ram 0 --image-max-tokens 256 > "$DIR/server.log" 2>&1 &
-    echo $! > "$DIR/server.pid"
+# serve <name> <port> <variable> <server arguments...>
+serve() {
+  local name=$1 port=$2 var=$3; shift 3
+  if ! curl -sf -m 2 "http://127.0.0.1:$port/health" > /dev/null; then
+    LD_LIBRARY_PATH="$(dirname "$SERVER")" nohup "$SERVER" --host 127.0.0.1 --port "$port" -np 1 -t "$(nproc)" --cache-ram 0 "$@" > "$DIR/$name.log" 2>&1 &
+    local pid=$!
+    echo "$pid" > "$DIR/$name.pid"
     for _ in $(seq 120); do
-      curl -sf -m 2 "http://127.0.0.1:$PORT/health" > /dev/null && break
-      kill -0 "$(cat "$DIR/server.pid")" 2> /dev/null || { tail -n 15 "$DIR/server.log"; warn "the server stopped"; }
+      curl -sf -m 2 "http://127.0.0.1:$port/health" > /dev/null && break
+      kill -0 "$pid" 2> /dev/null || break
       sleep 1
     done
-    curl -sf -m 2 "http://127.0.0.1:$PORT/health" > /dev/null || { tail -n 15 "$DIR/server.log"; warn "the server did not answer"; }
-    echo "Our own eyes are running: $EYES on $(nproc) cores ($(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2 | xargs))."
-    [ -n "${GITHUB_ENV:-}" ] && echo "ZUPONA_OWN_VISION_URL=http://127.0.0.1:$PORT/v1" >> "$GITHUB_ENV"
+    curl -sf -m 2 "http://127.0.0.1:$port/health" > /dev/null || { tail -n 15 "$DIR/$name.log"; warn "$name" "the server did not answer"; return 0; }
+  fi
+  echo "Our own $name: running on $(nproc) cores ($(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2 | xargs))."
+  if [ -n "${GITHUB_ENV:-}" ]; then echo "$var=http://127.0.0.1:$port/v1" >> "$GITHUB_ENV"; fi
+}
+
+cmd="${1:-}"; shift || true
+case "$cmd" in
+  start)
+    want=" ${*:-eyes} "
+    [ "${ZUPONA_OWN_EYES:-on}" = off ] && want="${want/ eyes / }"
+    [ "${ZUPONA_OWN_BRAIN:-on}" = off ] && want="${want/ brain / }"
+    mkdir -p "$DIR"
+    fetch "https://github.com/ggml-org/llama.cpp/releases/download/$LLAMA_TAG/llama-$LLAMA_TAG-bin-ubuntu-x64.tar.gz" "$DIR/llama.tar.gz" "$LLAMA_SHA" & s=$!
+    e=""; m=""; b=""
+    case "$want" in *" eyes "*) fetch "$HF2/$EYES" "$DIR/$EYES" "$EYES_SHA" & e=$!; fetch "$HF2/$MMPROJ" "$DIR/$MMPROJ" "$MMPROJ_SHA" & m=$! ;; esac
+    case "$want" in *" brain "*) fetch "$HF4/$BRAIN" "$DIR/$BRAIN" "$BRAIN_SHA" & b=$! ;; esac
+    wait $s || { warn models "the server could not be fetched"; exit 0; }
+    BIN=$(mktemp -d)
+    tar -xzf "$DIR/llama.tar.gz" -C "$BIN"
+    SERVER=$(find "$BIN" -name llama-server -type f | head -1)
+    [ -n "$SERVER" ] || { warn models "the release holds no server"; exit 0; }
+    # The eyes read a picture at 256 tokens at most (about 512 x 512). Both take one question at a time with every core on it.
+    if [ -n "$e" ]; then
+      if wait $e && wait $m; then serve eyes 8091 ZUPONA_OWN_VISION_URL -m "$DIR/$EYES" --mmproj "$DIR/$MMPROJ" -c 4096 --image-max-tokens 256
+      else warn eyes "the model could not be fetched"; fi
+    fi
+    if [ -n "$b" ]; then
+      if wait $b; then serve brain 8093 ZUPONA_OWN_BRAIN_URL -m "$DIR/$BRAIN" -c 8192 --jinja
+      else warn brain "the model could not be fetched"; fi
+    fi
     exit 0
     ;;
   stop)
-    [ -f "$DIR/server.pid" ] && kill "$(cat "$DIR/server.pid")" 2> /dev/null
-    rm -f "$DIR/server.pid"
+    for f in "$DIR"/*.pid; do [ -f "$f" ] && kill "$(cat "$f")" 2> /dev/null; rm -f "$f"; done
+    exit 0
     ;;
-  *) echo "usage: own-models.sh start|stop"; exit 2 ;;
+  *) echo "usage: own-models.sh start [eyes] [brain] | stop"; exit 2 ;;
 esac

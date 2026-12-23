@@ -87,6 +87,23 @@ export function bankForTopic(banks, topic) {
   return [];
 }
 
+/**
+ * Held pictures, in the shape of a seed's `picks`. No build reads this list: DTIC refused automated access to its
+ * site, so whether its report copies on the Internet Archive may be used is the owner's decision.
+ */
+export const HELD_PICKS = Object.freeze([
+  ["orc-before-1973", "https://archive.org/download/DTIC_ADA030971/page/n7_w2400.jpg", "https://archive.org/details/DTIC_ADA030971/page/n7#orc-before-1973", "1973", [0.152, 0.165, 0.75, 0.89], "Old River Low Sill before the 1973 flood", "The Old River Low Sill Control Structure in operation from the air, photographed before the 1973 flood."],
+  ["orc-south-wing", "https://archive.org/download/DTIC_ADA030971/page/n20_w2400.jpg", "https://archive.org/details/DTIC_ADA030971/page/n20#orc-south-wing", "1973", [0.218, 0.16, 0.782, 0.445], "South wing wall, April 1973", "The south upstream wing wall of the Old River Low Sill, with large vortices behind it, 4-5 April 1973."],
+  ["orc-standing-wave", "https://archive.org/download/DTIC_ADA030971/page/n20_w2400.jpg", "https://archive.org/details/DTIC_ADA030971/page/n20#orc-standing-wave", "1973", [0.218, 0.54, 0.782, 0.79], "Standing wave at the south wing wall, April 1973", "A large standing wave along the south upstream wing wall of the Old River Low Sill, 4-5 April 1973."],
+  ["orc-north-wing", "https://archive.org/download/DTIC_ADA030971/page/n21_w2400.jpg", "https://archive.org/details/DTIC_ADA030971/page/n21#orc-north-wing", "1973", [0.194, 0.135, 0.756, 0.42], "North wing wall, April 1973", "The north upstream wing wall of the Old River Low Sill during the flood, April 1973."],
+  ["orc-dike-work", "https://archive.org/download/DTIC_ADA030971/page/n27_w2400.jpg", "https://archive.org/details/DTIC_ADA030971/page/n27#orc-dike-work", "1973", [0.258, 0.14, 0.8, 0.418], "Building the protective dike, April 1973", "Construction of a protective dike beside the stub of the fallen wing wall at the Old River Low Sill, April 1973."],
+  ["orc-wall-stub", "https://archive.org/download/DTIC_ADA030971/page/n27_w2400.jpg", "https://archive.org/details/DTIC_ADA030971/page/n27#orc-wall-stub", "1973", [0.258, 0.48, 0.8, 0.762], "Stub of the collapsed wing wall, April 1973", "What was left of the collapsed wing wall of the Old River Low Sill, 19 April 1973."],
+  ["orc-boil", "https://archive.org/download/DTIC_ADA030971/page/n30_w2400.jpg", "https://archive.org/details/DTIC_ADA030971/page/n30#orc-boil", "1973", [0.21, 0.522, 0.805, 0.805], "Boil in front of the Low Sill, April 1973", "A boil in the water in front of gate bay 10 of the Old River Low Sill, 19 April 1973."],
+  ["orc-scour-survey", "https://archive.org/download/DTIC_ADA030971/page/n32_w2400.jpg", "https://archive.org/details/DTIC_ADA030971/page/n32#orc-scour-survey", "1973", [0.22, 0.508, 0.808, 0.804], "Surveying the scour hole, May 1973", "Surveying the scour hole at the Old River Low Sill from the gantry crane, 5 May 1973."],
+  ["orc-lowsill", "https://archive.org/download/DTIC_ADA072466/page/n10_w2400.jpg", "https://archive.org/details/DTIC_ADA072466/page/n10#orc-lowsill", "1978", [0.33, 0.41, 0.866, 0.684], "Old River Low Sill Structure", "The Old River Low Sill Structure seen across the water."],
+  ["orc-rock-dike", "https://archive.org/download/DTIC_ADA072466/page/n11_w2400.jpg", "https://archive.org/details/DTIC_ADA072466/page/n11#orc-rock-dike", "1978", [0.244, 0.53, 0.78, 0.805], "Rock dike and the collapsed wing wall", "The rock dike and the remainder of the collapsed wing wall at the Old River Low Sill after 1973."],
+]);
+
 /** @param {any} bank @param {any} usedIds */
 export function pickFromBank(bank, usedIds = new Set()) {
   if (!Array.isArray(bank) || !bank.length) return null;
@@ -116,6 +133,41 @@ export const BANK_TOPICS = Object.freeze([
     nasaQueries: ["Deepwater Horizon", "Gulf of Mexico oil slick", "oil spill", "Mississippi Delta", "Gulf of Mexico"],
     locQueries: ["Deepwater Horizon oil spill", "Gulf of Mexico oil rig"],
     footageQueries: ["offshore oil platform", "oil rig at sea", "ocean aerial", "coast guard ship", "oil spill boom"],
+  },
+  {
+    id: "old-river-control",
+    title: "Old River Control Structure",
+    aliases: ["old river control", "old river low sill", "low sill structure", "old river overbank structure", "old river auxiliary structure", "sidney a. murray"],
+    year: "1973",
+    place: "Louisiana",
+    things: ["control structure", "spillway", "floodgates", "levee", "river flood", "hydroelectric station", "meander map"],
+    commonsCategories: ["Category:Old River Control Structure", "Category:Morganza Spillway", "Category:Bonnet Carré Spillway", "Category:Atchafalaya River", "Category:Great Mississippi Flood of 1927", "Category:2011 Mississippi River floods in Louisiana", "Category:2019 Mississippi River floods", "Category:Morgan City, Louisiana"],
+    commonsQueries: ["Old River Control Structure", "Morganza Spillway", "Old River Lock Louisiana", "Atchafalaya River aerial", "Bonnet Carre Spillway", "1927 Mississippi flood Louisiana", "Harold Fisk Mississippi meander map", "2011 Mississippi flood Morganza", "Sidney A. Murray hydroelectric station", "Atchafalaya Basin", "Morgan City Louisiana floodwall", "Henry Miller Shreve"],
+    nasaQueries: ["Atchafalaya River", "Morganza Spillway", "Mississippi River flood Louisiana", "Bonnet Carre Spillway", "Atchafalaya delta"],
+    locQueries: ["Mississippi River flood 1927 Louisiana", "Atchafalaya River", "Old River Louisiana levee", "Henry Shreve"],
+    footageQueries: [],
+    // "Old River" and "control" are words half the archive says: a picture is this film's only when its own record names one of these.
+    mustSay: ["old river control", "old river lock", "old river low sill", "old river, la", "sidney a. murray", "morganza", "bonnet carr", "atchafalaya", "turnbull's bend", "henry miller shreve", "henry m. shreve", "harold fisk", "fisk map", "fisk meander", "1927 mississippi", "mississippi flood of 1927", "flood of 1927", "great mississippi flood", "1973 mississippi", "2011 mississippi", "mississippi river flood", "morgan city", "simmesport"],
+    // Looked at one by one (23 Dec 2026, bank run 51281594826): meeting room and close-ups of officials, a clip that opens on a
+    // rocket, a whole-coast space shot with the spacecraft in it, a repeat of another frame, a map with modern red circles.
+    refuse: ["17 june 2024 - 2", "17 june 2024 - 3", "17 june 2024 - 4", "land changes in atchafalaya bay", "apalachicola seen from gemini", "atchafalaya basin near patterson", "john lyons atchafalaya"],
+    // Second pass (23 Dec 2026), each looked at: figures out of the US Army Corps of Engineers' own reports on the Internet
+    // Archive (Old River Control, 1981, a public library scan) and Library of Congress
+    // 1927 photographs marked "no known restrictions". [id, file, page, year, crop x0 y0 x1 y1, title, caption]
+    picks: [
+      ["orc-repairs", "https://archive.org/download/OldRiverControl/page/n0_w5000.jpg", "https://archive.org/details/OldRiverControl/page/n0#orc-repairs", "1981", [0.015, 0.008, 0.49, 0.173], "Repairs at the Old River Control Structure", "Workmen make repairs in the turbulent tailbay area of the Old River Control Structure after the 1973 flood."],
+      ["orc-rendering", "https://archive.org/download/OldRiverControl/page/n0_w5000.jpg", "https://archive.org/details/OldRiverControl/page/n0#orc-rendering", "1981", [0.004, 0.715, 0.76, 0.94], "Old River Control auxiliary structure, rendering", "Artist's rendering of the Old River Control auxiliary structure on an aerial photograph beside the low sill structure."],
+      ["orc-lowsill-section", "https://archive.org/download/OldRiverControl/page/n0_w5000.jpg", "https://archive.org/details/OldRiverControl/page/n0#orc-lowsill-section", "1981", [0.016, 0.47, 0.494, 0.622], "Low Sill control structure, cross section", "Engineering drawing: cross section and elevation of the Old River Low Sill control structure."],
+      ["orc-aux-section", "https://archive.org/download/OldRiverControl/page/n0_w5000.jpg", "https://archive.org/details/OldRiverControl/page/n0#orc-aux-section", "1981", [0.505, 0.47, 0.992, 0.632], "Old River auxiliary structure, cross section", "Engineering drawing: cross section of the Old River Control auxiliary structure."],
+      ["orc-system", "https://archive.org/download/OldRiverControl/page/n1_w5000.jpg", "https://archive.org/details/OldRiverControl/page/n1#orc-system", "1981", [0.258, 0.012, 0.982, 0.29], "Old River Control system from the air", "The Old River system from the air: the Mississippi in the foreground, the Old River low sill and overbank structures on their man-made channel."],
+      ["orc-lock", "https://archive.org/download/OldRiverControl/page/n1_w5000.jpg", "https://archive.org/details/OldRiverControl/page/n1#orc-lock", "1981", [0.01, 0.573, 0.5, 0.772], "Old River navigation lock and closure dam", "The Old River navigation lock and closure dam from the air."],
+      ["orc-map", "https://archive.org/download/OldRiverControl/page/n1_w5000.jpg", "https://archive.org/details/OldRiverControl/page/n1#orc-map", "1981", [0.008, 0.793, 0.49, 0.99], "Map of the Old River Control project", "Map of the Old River Control project: Mississippi, Red and Atchafalaya Rivers, low sill, overbank and auxiliary structures."],
+      ["loc-2002709344", "https://tile.loc.gov/storage-services/service/pnp/cph/3c20000/3c29000/3c29900/3c29944v.jpg", "https://www.loc.gov/item/2002709344/", "1927", [0.056, 0.085, 0.93, 0.84], "Melville railroad bridge and crevasse, 1927", "Melville, Louisiana: the Texas and Pacific Railroad bridge on the Atchafalaya River and the Melville crevasse, flood of 1927."],
+      ["loc-2002709250", "https://tile.loc.gov/storage-services/service/pnp/cph/3c20000/3c29000/3c29900/3c29950v.jpg", "https://www.loc.gov/item/2002709250/", "1927", [0.058, 0.098, 0.922, 0.845], "Melville under water from the air, 1927", "Melville, Louisiana, flooded by the Melville crevasse on the Atchafalaya River, 24 May 1927."],
+      ["loc-2002707325", "https://tile.loc.gov/storage-services/service/pnp/cph/3c20000/3c29000/3c29400/3c29425v.jpg", "https://www.loc.gov/item/2002707325/", "1927", [0.025, 0.065, 0.97, 0.835], "People on the levee, Bayou des Glaises, 1927", "Bayou des Glaises, Louisiana: inhabitants on a levee after crevasse water flooded the country, Mississippi flood of 1927."],
+      ["loc-2002709348", "https://tile.loc.gov/storage-services/service/pnp/cph/3c20000/3c29000/3c29900/3c29948v.jpg", "https://www.loc.gov/item/2002709348/", "1927", [0.062, 0.092, 0.93, 0.85], "Big Cane under water, 1927", "Big Cane, Louisiana, flooded by crevasse waters from the air, Mississippi flood of 1927."],
+      ["loc-2002699418", "https://tile.loc.gov/storage-services/service/pnp/cph/3c20000/3c29000/3c29200/3c29297v.jpg", "https://www.loc.gov/item/2002699418/", "1927", [0.022, 0.06, 0.95, 0.74], "Water pouring through the Moreauville crevasse, 1927", "Rushing water in front of the Moreauville crevasse, Louisiana, Mississippi flood of 1927."],
+    ],
   },
   {
     id: "francis-scott-key-bridge",
@@ -379,11 +431,14 @@ export function assetOnTopic(asset, topic) {
   if (asset?.library === "owner") return true;
   const seed = typeof topic === "string" ? BANK_TOPICS.find((t) => t.id === topic) : topic;
   const must = /** @type {string[]} */ (seed?.mustSay ?? []);
-  if (!must.length) return true;
+  // Files a person looked at and refused for this topic (another river's lock, a painting, a fair): words in their record.
+  const refused = /** @type {string[]} */ (seed?.refuse ?? []);
+  if (!must.length && !refused.length) return true;
   let page = String(asset?.sourceUrl ?? "");
   try { page = decodeURIComponent(page); } catch { /* a broken escape keeps the raw text */ }
   const own = [asset?.title, asset?.caption, asset?.description, page, ...(asset?.categories ?? [])].filter(Boolean).join(" ").replace(/[_]+/g, " ").toLowerCase();
-  return must.some((m) => own.includes(String(m).toLowerCase()));
+  if (refused.some((r) => own.includes(String(r).toLowerCase()))) return false;
+  return !must.length || must.some((m) => own.includes(String(m).toLowerCase()));
 }
 
 export function assetText(asset) {
@@ -525,7 +580,7 @@ export function topicForQuery(index, text) {
 export function bankFillList(assets, topicId) {
   return (assets ?? []).filter(bankLicenceSafe).map((a) => ({ a, r: bankMediaResult(a, { topic: topicId }) }))
     .filter(({ r }) => r.mediaUrl && r.mediaType === "image")
-    .map(({ a, r }) => ({ url: r.mediaUrl, still: true, title: r.title, caption: r.caption, source: "topic-bank", sourcePageUrl: r.sourcePageUrl, licence: r.license ?? r.licence?.name ?? null, origin: String(a?.source ?? ""), photo: String(a?.source ?? "") !== "report-archive" && a?.smallDocument !== true, document: a?.smallDocument === true, width: r.width, height: r.height }));
+    .map(({ a, r }) => ({ url: r.mediaUrl, still: true, title: r.title, caption: r.caption, source: "topic-bank", sourcePageUrl: r.sourcePageUrl, creator: r.creator, licence: r.license ?? r.licence?.name ?? null, origin: String(a?.source ?? ""), photo: String(a?.source ?? "") !== "report-archive" && a?.smallDocument !== true, document: a?.smallDocument === true, width: r.width, height: r.height }));
 }
 
 /**
@@ -592,7 +647,9 @@ export function bankMediaResult(asset, o) {
     previewUrl: thumb,
     mediaUrl: href,
     sourcePageUrl: asset?.sourceUrl ?? href ?? "",
-    creator: asset?.credit ?? asset?.creator ?? null,
+    // `credit` is a whole line ("Jane Doe — Title — Wikimedia Commons — CC BY 2.0"), so it never passed as a name and every bank
+    // photographer went unnamed. An old asset whose credit is only a name still counts.
+    creator: asset?.creator || (/ — | · |\|/.test(String(asset?.credit ?? "")) ? null : asset?.credit) || null,
     ...bankLicence(asset),
     durationSeconds: mediaKindOf(asset) === "video" ? Number(asset?.durationSeconds) || null : null,
     width: Number(asset?.width) || null,

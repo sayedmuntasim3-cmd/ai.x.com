@@ -1,3 +1,4 @@
+import { COMMENT_LICENCE } from "./comment-cards.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { mkdtempSync, rmSync } from "node:fs";
@@ -5,6 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { blurAndFlicker, chapterMusic, critique, cutsPerMinute, designedAt, designedMoments, designedStill, hookReport, measurePicture, parsePicture, STANDARD, subtitleFit, verdictOf } from "./critic.mjs";
+import { visualSyncFindings } from "../engine/src/visual-sync.mjs";
 
 /** A timeline of equal shots, as the renderer builds one (only the fields the critic reads). */
 function timeline(shots, extra = {}) {
@@ -112,6 +114,10 @@ test("B1: a designed card is not an empty picture, but a blank card still is", (
   const drawn = critique(timeline(shots), { master }, { channels: 2 });
   assert.ok(!drawn.findings.some((f) => f.code === "critic.empty"), "a drawn map card is not a black frame");
   assert.equal(drawn.findings.find((f) => f.code === "critic.emptyDesign")?.severity, "note", "it is counted and noted");
+  // A viewer's comment is a drawn card too, though it is placed as a picture.
+  const quoted = shots.map((s) => ({ ...s }));
+  quoted[5] = { start: 30, end: 36, type: "clip", licence: `${COMMENT_LICENCE} a viewer's YouTube comment` };
+  assert.ok(!critique(timeline(quoted), { master }, { channels: 2 }).findings.some((f) => f.code === "critic.empty"), "a comment card is not a black frame");
   // A card with nothing drawn on it is exactly the blank stand-in B1 bans, and still blocks.
   const bare = shots.map((s) => ({ ...s }));
   bare[5] = { start: 30, end: 36, type: "card" };
@@ -437,4 +443,17 @@ test("W3 r2: a crew finding with no shot, role, code or reason is not a block", 
   const master = { integratedLufs: -14.2, truePeakDbtp: -1.4, loudnessRangeLu: 8, black: [] };
   const r = critique(timeline(shots), { master }, { channels: 2, agents: { results: [{ findings: [{ severity: "block" }] }] } });
   assert.ok(!r.findings.some((x) => x.code === "critic.crewFinding"));
+});
+
+test("a film-wide finding prints its own reason: the visual-sync block is visible, recipe and retention say what is off", () => {
+  const shots = Array.from({ length: 30 }, (_, i) => ({ start: i * 6, end: (i + 1) * 6, type: "clip" }));
+  const master = { integratedLufs: -14.2, truePeakDbtp: -1.4, loudnessRangeLu: 8, black: [] };
+  const [vs] = visualSyncFindings({ pass: false, accuracy: 0.52, withinSeconds: 0.5, passShare: 0.6, noPicture: 105 }).findings;
+  const r = critique(timeline(shots), { master }, { channels: 2, agents: { results: [], plan: [vs, { code: "recipe.deviation", severity: "warn", note: "shot seconds is 9" }, { code: "retention.longform", severity: "warn", note: "no teaser" }] } });
+  const by = (code) => r.findings.find((f) => f.code === code);
+  assert.equal(by("critic.visualSync").severity, "block");
+  assert.match(by("critic.visualSync").en, /only 52%.*105 have no picture/);
+  assert.match(by("critic.visualSync").bn, /only 52%/);
+  assert.match(by("recipe.deviation").en, /shot seconds is 9/);
+  assert.match(by("retention.longform").en, /no teaser/);
 });

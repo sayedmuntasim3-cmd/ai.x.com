@@ -12,7 +12,9 @@
  *   - measureTaste     the finished master, shot by shot: filled share, hash, logo, text on black
  */
 import { wearRecord } from "../engine/src/credit-chips.mjs";
+import { heldFootage } from "../engine/src/split-shots.mjs";
 import { spawn } from "node:child_process";
+import { LETTERBOX_LOOKS } from "./look.mjs";
 import { logoSource } from "../engine/src/logo-source.mjs";
 import { WINDOW_GAP, sourceWindow } from "../engine/src/footage-variety.mjs";
 import { pictureKeys } from "../engine/src/picture-identity.mjs";
@@ -329,7 +331,10 @@ export function ownOverlayCorners(v) {
  * A burned-in corner logo across the frames of one clip: a corner patch whose strong edges stay put in every frame while
  * the rest of the picture moves. A still picture (nothing moves) never counts: a logo is only told from the picture by the picture moving.
  * @param {{ gray: Uint8Array, w: number, h: number }[]} frames at least 3, spread over the clip
- * @param {{ corner?: number, edge?: number, share?: number, motion?: number, still?: number, skip?: Set<string> }} [o] skip: corners the film covers with its own text
+ * @param {{ corner?: number, edge?: number, share?: number, motion?: number, still?: number, skip?: Set<string>, also?: { gray: Uint8Array, w: number, h: number }[] }} [o]
+ * skip: corners the film covers with its own text. also: more frames of the same clip; a mark's edge must be there in them
+ * too. Three frames of a flower field or of water agree by chance often enough to read as a mark (16 of 16 flags on film
+ * 51181647116 had no logo); a real mark stays in every frame. Brightness, motion and the tripod test stay on `frames`.
  * @returns {{ found: boolean, corner: string, share: number, motion: number }}
  */
 export function cornerLogo(frames, o = {}) {
@@ -368,7 +373,7 @@ export function cornerLogo(frames, o = {}) {
         if (g < edge) { every = false; break; }
         lo = Math.min(lo, f.gray[i]); hi = Math.max(hi, f.gray[i]);
       }
-      if (every && hi - lo < 28) strong += 1;
+      if (every && hi - lo < 28 && (o.also ?? []).every((f) => Math.abs(f.gray[y * w + x + 1] - f.gray[y * w + x - 1]) + Math.abs(f.gray[(y + 1) * w + x] - f.gray[(y - 1) * w + x]) >= edge)) strong += 1;
     }
     const share = strong / (pw * ph);
     if (share > best.share) best = { corner: name, share };
@@ -419,6 +424,22 @@ export async function grayOf(file, o = {}) {
   return { gray: new Uint8Array(buf.buffer, buf.byteOffset, w * h), w, h };
 }
 
+/** Frames spread over a clip in which a corner mark's edge must persist. */
+const LOGO_FRAMES = 8;
+
+/**
+ * The crop that leaves out the film's OWN 2.39:1 bars (looks "cinematic" and "ember" wear them on every shot, render-film.mjs).
+ * They were read as a border around each picture: a film in one of those two styles had every shot "unfilled" at 75 % of the
+ * frame (run 51231653336: 325 shots), so it could never pass and its repair rounds went to pictures with nothing wrong. A
+ * picture that is small INSIDE the bars is still found. Empty for a film without bars.
+ * @param {any} timeline
+ */
+export function insideBars(timeline) {
+  const w = Number(timeline?.width) || 1920, h = Number(timeline?.height) || 1080;
+  const bar = LETTERBOX_LOOKS.includes(String(timeline?.look ?? "")) ? Math.max(0, Math.round((h - w / 2.39) / 2)) : 0;
+  return bar ? `crop=iw:ih*${(1 - (2 * bar) / h).toFixed(4)}:0:ih*${(bar / h).toFixed(4)},` : "";
+}
+
 /**
  * The finished master, measured shot by shot at 4 frames a second (128x72 gray): how much of each picture shot is
  * picture (not black or white border), its perceptual hash, a burned-in logo in clips, and text on an empty black card.
@@ -426,7 +447,7 @@ export async function grayOf(file, o = {}) {
  */
 export async function measureTaste(file, timeline, o = {}) {
   const fps = o.fps ?? 4, w = 128, h = 72;
-  const buf = await bytes(o.ffmpeg ?? "ffmpeg", ["-v", "error", "-i", file, "-an", "-vf", `fps=${fps},scale=${w}:${h}:flags=area,format=gray`, "-f", "rawvideo", "-"]);
+  const buf = await bytes(o.ffmpeg ?? "ffmpeg", ["-v", "error", "-i", file, "-an", "-vf", `fps=${fps},${insideBars(timeline)}scale=${w}:${h}:flags=area,format=gray`, "-f", "rawvideo", "-"]);
   const size = w * h;
   const count = Math.floor(buf.length / size);
   const frame = (/** @type {number} */ i) => ({ gray: new Uint8Array(buf.buffer, buf.byteOffset + i * size, size), w, h });
@@ -472,7 +493,8 @@ export function tasteOfFrames(video, count, frame, fps) {
     hashes.push({ id, hash: sd >= 14 ? dHash(f.gray, f.w, f.h) : null, held: Boolean(v.held || v.reused || v.contiguous), url: v.url ?? null, window: sourceWindow(v), keys: pictureKeys({ sourcePageUrl: v.sourcePageUrl, title: v.sourceTitle, mediaUrl: v.url }) });
     if (!v.still && idx.length >= 3) {
       const picks = [idx[0], idx[Math.floor(idx.length / 2)], idx[idx.length - 1]].map(frame);
-      const logo = cornerLogo(picks, { skip: ownOverlayCorners(v) });
+      const also = Array.from({ length: Math.min(LOGO_FRAMES, idx.length) }, (_, k) => frame(idx[Math.round((k * (idx.length - 1)) / (Math.min(LOGO_FRAMES, idx.length) - 1))]));
+      const logo = cornerLogo(picks, { skip: ownOverlayCorners(v), also });
       if (logo.found) logos.push({ id, corner: logo.corner, share: logo.share, url: v.url ?? null });
     }
   }
@@ -582,7 +604,7 @@ export function holdOverCards(video, o = {}) {
     let donor = null;
     for (let d = 1; d < video.length && !donor; d += 1) donor = [video[i - d], video[i + d]].find(pictured) ?? null;
     if (!donor) return;
-    Object.assign(v, { type: "clip", url: donor.url, sourcePageUrl: donor.sourcePageUrl ?? null, licence: donor.licence ?? null, still: true, held: true, motion: "push", text: "", title: "", kinetic: false });
+    Object.assign(v, { type: "clip", url: donor.url, sourcePageUrl: donor.sourcePageUrl ?? null, licence: donor.licence ?? null, ...heldFootage(donor, v), held: true, motion: "push", text: "", title: "", kinetic: false });
     wearRecord(v, donor);
     delete v.relevance;
     out.push(String(v.id));
