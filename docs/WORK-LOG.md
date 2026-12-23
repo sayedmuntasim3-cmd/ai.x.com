@@ -3,6 +3,13 @@
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
 
+
+## 2026-12-23: held footage plays on (milestone 4, finish defects)
+
+- Root cause of the archive film's dedication page coming back, and of 2 of the 3 "text slate" failures on real clips: a card that holds
+  the film clip beside it was drawn as a still, from the file's FIRST frame. 14 shots (61 s) of Teton run 51131939625.
+- `engine/src/held-footage.mjs`: held footage plays on from where the shot before it stopped, and stays inside the file.
+
 ## 2026-12-23: one white balance for the whole film (milestone 2, grade)
 
 - Root cause: `render/look.mjs` could match casts, but the renderer only ever passed light to it, so no cast was corrected.

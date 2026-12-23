@@ -120,6 +120,20 @@ export async function detectSceneCuts(o) {
 }
 
 /**
+ * Where held footage may play on from: where it stopped, or as late as the file still has `need` seconds. Past the file's end
+ * the probe finds no clean window and the shot would become a card.
+ * @param {{ file: string, at: number, need: number, ffprobe?: string, exec?: Exec }} o
+ */
+export async function insideClip(o) {
+  try {
+    const { stdout } = await (o.exec ?? capture)(o.ffprobe ?? "ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", o.file]);
+    const seconds = Number(String(stdout).trim());
+    if (!(seconds > 0)) return o.at;
+    return Math.round(Math.max(0, Math.min(o.at, seconds - o.need - 0.2)) * 100) / 100;
+  } catch { return o.at; }
+}
+
+/**
  * The window a shot may use: `sourceIn` when it is clean, the next clean window when it is not.
  * A probe that cannot run is not a licence to use a black frame — the caller is told, once.
  *

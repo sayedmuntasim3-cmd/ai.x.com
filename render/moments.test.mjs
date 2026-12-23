@@ -111,3 +111,14 @@ test("the render's own plan opens on the moments: they reach the cold open throu
   assert.equal(first.coldOpen, true);
   assert.ok(first.sourceIn > 190, "from the failure itself, not the old film's title page");
 });
+
+test("held footage past the end of a short clip stays inside it (it would become a text card)", { skip: !FFMPEG }, async () => {
+  const { insideClip, safeClipWindow } = await import("./clip-probe.mjs");
+  const file = join(mkdtempSync(join(tmpdir(), "held-")), "a.mp4");
+  execFileSync("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", "testsrc2=s=320x180:r=30:d=5", file]);
+  const at = await insideClip({ file, at: 5.5, need: 2 });
+  assert.ok(at > 2 && at <= 3, String(at));
+  assert.equal((await safeClipWindow({ file, at, need: 2 })).clean, true);
+  assert.equal(await insideClip({ file, at: 1, need: 2 }), 1);
+  assert.equal(await insideClip({ file, at: 4, need: 9 }), 0);
+});
