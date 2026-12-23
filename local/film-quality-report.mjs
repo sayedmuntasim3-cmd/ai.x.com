@@ -11,6 +11,7 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { scorecard, scorecardMarkdown } from "../engine/src/film-score.mjs";
+import { secondReading, secondReadingMarkdown, secondReadingNotes, srtLines } from "../engine/src/second-reading.mjs";
 import { analyzeStyle } from "../engine/src/doc-style.mjs";
 import { checkSources } from "../engine/src/license-check.mjs";
 import { checkArc } from "../engine/src/story-arch.mjs";
@@ -47,10 +48,12 @@ function main() {
       for (const n of readdirSync(dir)) if (n.endsWith(".json")) { try { files[n] = JSON.parse(readFileSync(join(dir, n), "utf8")); } catch { /* a half-written file is not evidence */ } }
     }
     const card = scorecard(files);
-    writeFileSync(`${film}.scorecard.json`, JSON.stringify(card, null, 1));
-    writeFileSync(`${film}.scorecard.md`, scorecardMarkdown(card));
+    const second = secondReading(files, existsSync(`${film}.srt`) ? srtLines(readFileSync(`${film}.srt`, "utf8")) : []);
+    writeFileSync(`${film}.scorecard.json`, JSON.stringify({ ...card, second }, null, 1));
+    writeFileSync(`${film}.scorecard.md`, `${scorecardMarkdown(card)}\n${secondReadingMarkdown(second)}`);
     console.log(card.verdict.en);
     for (const d of card.dimensions) console.log(`- ${d.id}: ${d.score === null ? "not measured" : `${d.score}/10`}${d.weakest ? ` (${d.weakest})` : ""}`);
+    for (const n of secondReadingNotes(second)) console.log(`- ${n.en}`);
     return;
   }
   const u = read(join(run, "understanding.json"));
