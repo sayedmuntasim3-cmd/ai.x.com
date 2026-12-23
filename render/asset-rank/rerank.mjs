@@ -508,12 +508,19 @@ export function strangerAsSubject(heard, title) {
 // president in the Oval Office over lines about the rig.
 const NOT_FOOTAGE = /\b(green ?screen|greenscreen|chroma ?key|alpha channel|cartoon|clip ?art|vector|illustration|wedding|bride|groom|flags?|bald eagle|sunset|sunrise|patriotic|fireworks|oval office|white house|president|trump|biden|obama|election|campaign rally)\b/i;
 
+/** Screen-saver art and garden close-ups: never the picture of a disaster line that did not ask for them. */
+const LOOP_ART = /\b(abstract|vj|fractals?|nebula|galaxy|cosmic|cosmos|hyperspace|time travel|sci ?fi|science fiction|futuristic|spacecraft|starship|alien|bokeh|techno|spiritual|beautiful wallpaper|digital grid|cyber\w*|neon|kaleidoscop\w*|motion graphics?|tulips?|ranunculus|buttercup|blossoms?|petals?|bouquet|lettuce|hydroponics?|grapevine|vineyard)\b/i;
+
 /** "not footage" when the tags say green screen, cartoon or a wedding the shot's own searches did not ask for. @param {string | null | undefined} title @param {string[]} queries */
 export function notFootage(title, queries, archive = false) {
   // A tunnel can be the real failure site. Only refuse synthetic loop metadata.
   const tags = String(title ?? "").replace(/[-_]+/g, " ");
   if (/\btunnels?\b/i.test(tags) && /\b(?:neon|abstract|loop|vj|wallpaper|fractal[s]?|animation|hyperspace)\b/i.test(tags)) return "not footage";
   if (/\b(?:kaleidoscop\w*|wormholes?|neon tunnels?|abstract (?:loops?|backgrounds?|tunnels?|particles?|animation)|seamless loop|vj loop|motion graphics)\b/i.test(tags)) return "not footage";
+  // Screen-saver art under any other name ("cosmic tunnel, nebula", "tunnel, beautiful wallpaper"): six minutes of the batch 4
+  // Teton film (51131939625). A film whose own searches ask for a galaxy or a futuristic thing still gets it.
+  const art = archive ? null : LOOP_ART.exec(tags);
+  if (art && !queries.some((q) => new RegExp(`\\b${art[1].slice(0, 6)}`, "i").test(q))) return "not footage";
   const m = NOT_FOOTAGE.exec(String(title ?? ""));
   if (!m) return "";
   // An archive's engraving or drawing ("illustration in Harper's Weekly", the Pharos of Alexandria) IS the period's picture.
@@ -792,6 +799,17 @@ export async function shrinkImage(url) {
 
 /** @param {number[]} xs */
 const softmax = (xs) => { const m = Math.max(...xs); const e = xs.map((x) => Math.exp(100 * (x - m))); const s = e.reduce((a, b) => a + b, 0); return e.map((x) => x / s); };
+
+/**
+ * The shots still empty take the event's own record (`event` rows: real pictures of this event, under the line floor). Unused
+ * pictures go first over the whole film, then a second use outside the repeat window.
+ * @param {any[]} plan @param {any[]} chosen
+ */
+export function eventChoice(plan, chosen) {
+  const rows = plan.map((p) => ({ ...p, ranked: p.event ?? [] }));
+  const once = secondChoice(rows, chosen, { floorSeconds: REPEAT_RULE.windowSeconds, limit: 1 });
+  return secondChoice(rows, once, { floorSeconds: REPEAT_RULE.windowSeconds, limit: REPEAT_RULE.limit });
+}
 
 /** @param {number[]} sim @param {number[]} pos */
 function lineSimilarity(sim, pos) {
@@ -1567,6 +1585,8 @@ export async function rerankRun(o) {
     const historic = historicOf.get(s) ?? historicEra(beat?.era || world.era);
     const refused = /** @type {Record<string, number>} */ ({});
     const ranked = [];
+    /** @type {any[]} */
+    const event = [];
     const atS = atOf.get(s);
     const archiveAt = { ...atS, off: offForArchive(atS.off) };
     const own = candidatesOf.get(s) ?? [];
@@ -1577,14 +1597,18 @@ export async function rerankRun(o) {
       const stock = STOCK_SOURCES.includes(String(c.source));
       // An own-word line (namedQueries ownLine): its stock need not name the subject, and pays no named-stock cost.
       const aboutIt = !s.named || aboutNames(c, s.names ?? []);
-      const why = (s.named && !s.ownLine && !aboutIt && stock ? "off-subject" : "") || refusal(c, score, world) || (sim && !(lineSimilarity(sim, atS.pos) >= RELEVANCE_FLOOR) ? "low relevance" : "") || frameFault(ans.images?.[c.id]) || notFootage(c.title, s.queries ?? [s.query ?? ""], realArchive(c)) || strangerAsSubject(`${s.heard ?? ""} ${s.sentence ?? ""}`, c.title) || (otherEventOf(c.title, filmTopic) ? "another event" : "") || (bankTrusted(c, filmTopic) || recordTrusted(c, filmTopic) ? "" : topicGate(c, { topic: filmTopic, sentence: `${s.heard ?? ""} ${s.sentence ?? ""}`, queries: s.queries ?? [s.query ?? ""], names: s.names ?? [], film: filmText }));
+      const low = Boolean(sim) && !(lineSimilarity(sim, atS.pos) >= RELEVANCE_FLOOR);
+      const why = (s.named && !s.ownLine && !aboutIt && stock ? "off-subject" : "") || refusal(c, score, world) || frameFault(ans.images?.[c.id]) || notFootage(c.title, s.queries ?? [s.query ?? ""], realArchive(c)) || strangerAsSubject(`${s.heard ?? ""} ${s.sentence ?? ""}`, c.title) || (otherEventOf(c.title, filmTopic) ? "another event" : "") || (bankTrusted(c, filmTopic) || recordTrusted(c, filmTopic) ? "" : topicGate(c, { topic: filmTopic, sentence: `${s.heard ?? ""} ${s.sentence ?? ""}`, queries: s.queries ?? [s.query ?? ""], names: s.names ?? [], film: filmText })) || (low ? "low relevance" : "");
       if (why === "off-world") { const k = /** @type {any} */ (score)?.offWhy || "?"; offWinners[k] = (offWinners[k] ?? 0) + 1; }
-      if (why) { refused[why] = (refused[why] ?? 0) + 1; continue; }
+      // The film's own event under a line it does not picture exactly is still true: kept apart, for a shot nothing else fits.
+      const ownEvent = why === "low relevance" && !stock && (bankTrusted(c, filmTopic) || recordTrusted(c, filmTopic) || (filmTopic && aboutNames(c, [filmTopic])));
+      if (why) refused[why] = (refused[why] ?? 0) + 1;
+      if (why && !ownEvent) continue;
       const tags = tagHits(c.title, s.queries ?? [s.query ?? ""]);
       const away = storyAway(String(c.title ?? ""), { start: Number(s.start) || 0, end: Number(s.end) || 0 }, spokenLines);
       const fit = fitAdjust(/** @type {any} */ (fitOf.get(s)), `${c.title ?? ""} ${(c.tags ?? []).join?.(" ") ?? ""}`);
       const row = { c, total: (/** @type {any} */ (score)?.total ?? 0) - (away.length ? STORY_COST : 0) - (isGrey(ans.images?.[c.id]?.col) ? GREY_COST : 0) - (isBorrowed(c) ? BORROWED.cost : 0) + TAG_BONUS * tags + fit + goodBonus(memory, c, String(s.sentence ?? s.heard ?? "")) + (s.named ? (stock ? (s.ownLine ? 0 : -STOCK_NAMED_COST) : aboutIt && !s.ownLine ? ARCHIVE_NAMED_EDGE : 0) : historic && !stock && realArchive(c) ? ARCHIVE_EDGE : 0), score: { .../** @type {any} */ (score), tags, fit, stage: fitOf.get(s)?.stage ?? null }, phash: ans.images[c.id]?.phash, col: ans.images[c.id]?.col ?? null, scale: scaleOf(sim, atOf.get(s).scale), era: /** @type {any} */ (score)?.era };
-      ranked.push(row);
+      (ownEvent ? event : ranked).push(row);
     }
     // Box 12 (BIG-7 Part 1): a soft picture loses to a sharp one of the same subject (sharpness measured in rank.py).
     const softened = softPenalties(ranked.map((x) => ({ id: String(x.c.id), relevance: Number.isFinite(Number(/** @type {any} */ (x.score)?.relevance)) ? Number(/** @type {any} */ (x.score).relevance) : null, sharp: sharpScore(ans.images?.[x.c.id]?.sharp) })));
@@ -1592,7 +1616,7 @@ export async function rerankRun(o) {
     for (const x of ranked) { if (sharpScore(ans.images?.[x.c.id]?.sharp) !== null) sharpStats.measured += 1; const pen = softened.get(String(x.c.id)); if (pen) { x.total -= pen; /** @type {any} */ (x).soft = pen; sharpStats.penalised += 1; } }
     if (topBefore && softened.size && ranked.reduce((a, b) => (b.total > a.total ? b : a)) !== topBefore) sharpStats.replaced += 1;
     ranked.sort((a, b) => b.total - a.total);
-    return { s, beat, start: s.start, historic, ranked, refused, seen: candidates.length };
+    return { s, beat, start: s.start, historic, ranked, event, refused, seen: candidates.length };
   });
   // After the download, what each candidate was refused for, summed over the film: run 49848015321 kept 269
   // candidates for 20 shots and chose none, and no line said why.
@@ -1910,6 +1934,10 @@ export async function rerankRun(o) {
   // surviving match for this line may be reused. Do this before writing proof.
   const firstPass = chosen;
   chosen = secondChoice(plan, chosen, { floorSeconds: REPEAT_RULE.windowSeconds, limit: REPEAT_RULE.limit });
+  // Still empty: a real picture of this very event before a card of words; an unused one first, never stock.
+  const fitting = chosen;
+  chosen = eventChoice(plan, chosen);
+  { const n = chosen.filter((x, i) => x && !fitting[i]).length; log(`Own event: ${n} shot(s) no picture fitted show the event's own record instead of a card.`); }
   const candidateShots = plan.map((p) => ({
     id: p.s.id,
     ranked: p.ranked.slice(0, 8).map((x) => {
@@ -1948,7 +1976,7 @@ export async function rerankRun(o) {
       delete s.pick.rights; delete s.pick.mediaType; delete s.pick.layer;
       s.status = "found";
       s.held = false;
-      s.review = firstPass[i] ? "eyes" : "second-choice";
+      s.review = firstPass[i] ? "eyes" : fitting[i] ? "second-choice" : "own-event";
       s.alternates = p.ranked.filter((x) => x.c.id !== c.id).slice(0, 3).map((x) => x.c.id);
       const critic = verdicts.get(`${s.id}|${c.id}`) ?? null;
       s.why = { by: /** @type {any} */ (c).illustration ? "illustration" : `OpenCLIP ${ans.model}`, ...pick.score, scale: pick.scale ?? null, provider: c.source, licence: s.pick.licence?.licenseId ?? null, candidates: p.seen, passed: p.ranked.length, refused: p.refused, sequence: pick.sequence ?? null, before, critic, repicks: repicks.get(p) ?? 0, record: recordClass(c, p.historic), textMatch: textPicks.get(p.s)?.pick.id === c.id, placeLevel: world.city ? "city" : "country", placeName: world.city || world.country || null, vision: /** @type {any} */ (c).illustration ? { best: null, by: "illustration" } : (vision.get(`${s.id}|${c.id}`) ?? null), ...(/** @type {any} */ (c).illustration ? { label: ILLUSTRATION_LABEL, prompt: /** @type {any} */ (c).prompt } : {}) };

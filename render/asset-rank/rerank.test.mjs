@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { BORROWED, isBorrowed, ARCHIVE_EDGE, offForArchive, pastWords, notFootage, realArchive, CANDIDATE_CAP, MIN_VIDEO_WIDTH, eyeSubject, kindWords, withThing, SCALE_PROMPTS, VIDEO_EDGE, beatAt, capCandidates, chooseSequence, cityPrompts, colourDistance, decisiveByText, drawFromEnv, hamming, historicEra, namesOtherCountry, offPrompts, placePrompts, planChapterSearches, refusal, scaleOf, scoreOf, sequenceBonus, shotPrompts, shotQueries, shotSearches, tagHits, textRank, worldQueries } from "./rerank.mjs";
+import { eventChoice, BORROWED, isBorrowed, ARCHIVE_EDGE, offForArchive, pastWords, notFootage, realArchive, CANDIDATE_CAP, MIN_VIDEO_WIDTH, eyeSubject, kindWords, withThing, SCALE_PROMPTS, VIDEO_EDGE, beatAt, capCandidates, chooseSequence, cityPrompts, colourDistance, decisiveByText, drawFromEnv, hamming, historicEra, namesOtherCountry, offPrompts, placePrompts, planChapterSearches, refusal, scaleOf, scoreOf, sequenceBonus, shotPrompts, shotQueries, shotSearches, tagHits, textRank, worldQueries } from "./rerank.mjs";
 
 const INDIA = { country: "India", city: "Bengaluru", demonym: "Indian", currency: "rupees", era: "2010s–2020s" };
 
@@ -614,4 +614,21 @@ test("second choices respect future visual twins and the whole-film news cap", a
   const chosen = [null, { c: { id: "original" }, phash: "ffffffffffffffff" }, ...news];
   const plan = chosen.map((_, i) => ({ s: { start: i * 10 }, ranked: [twin, { c: { id: "extra", source: "news-photo" }, total: 3 }, clean] }));
   assert.equal(secondChoice(plan, chosen)[0], clean);
+});
+
+test("the batch 4 Teton film's screen-saver loops and tulips are refused; a real tunnel, dam or an asked-for galaxy is not", () => {
+  const q = ["Teton Dam seepage water"];
+  for (const t of ["cosmic tunnel, wormhole, portal, nebula", "tunnel, beautiful wallpaper, passage, web", "tunnel, stars, light, nebula, spiritual, freedom", "science fiction, futuristic, space base", "tulip, flowers, petal, soil", "grapevine, vineyard, soil, rocky soil"]) assert.equal(notFootage(t, q), "not footage", t);
+  for (const t of ["dam, spillway, reservoir, drought", "tunnel, railway, train, concrete, construction", "river, flood, muddy-water, rapid"]) assert.equal(notFootage(t, q), "", t);
+  assert.equal(notFootage("galaxy, stars, space", ["Hubble galaxy photograph"]), "", "a film that asks for a galaxy gets it");
+  assert.equal(notFootage("Tulip fields after the Teton flood", q, true), "", "an archive's own record is never judged by these tags");
+});
+
+test("a shot nothing fits shows the event's own record, unused ones first, before a card", () => {
+  const row = (/** @type {string} */ id, total = 0) => ({ c: { id, title: id, source: "topic-bank" }, total, score: { relevance: 0.2 }, phash: null });
+  const plan = [0, 30, 60, 90, 2000].map((start, i) => ({ s: { id: `S${i}`, start }, ranked: [], event: i === 3 ? [] : [row("teton-a", 2), row("teton-b", 1)] }));
+  const got = eventChoice(plan, plan.map(() => null)).map((x) => x?.c.id ?? null);
+  assert.deepEqual(got, ["teton-a", "teton-b", null, null, "teton-a"], "no picture returns inside the window; a shot with no record stays a gap");
+  const kept = eventChoice(plan, [row("fits"), null, null, null, null]);
+  assert.equal(kept[0]?.c.id, "fits", "a fitting picture is never replaced");
 });
