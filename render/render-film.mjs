@@ -78,7 +78,7 @@ import { holdingCurve, holdingVerdict, renderedAttention, timelineHoldEvents } f
 import { wholeCardText, shortenCards, backdropCards } from "../engine/src/card-text.mjs";
 import { capCardWords, breakCardRuns, holdPlainCards } from "./card-laws.mjs";
 import { splitLongShots, beatSplit, holdPictureOverCards, SPLIT_OVER } from "../engine/src/split-shots.mjs";
-import { archiveFilmFix, probeClipWindow, safeClipWindow, windowPicker } from "./clip-probe.mjs";
+import { archiveFilmFix, bestWindow, probeClipWindow, safeClipWindow } from "./clip-probe.mjs";
 import { clipBars } from "./clip-bars.mjs";
 import { clipsLine, footageUse, shotLook } from "../engine/src/footage-variety.mjs";
 import { darkStill, isToned, slateShare, tooDark } from "../engine/src/clip-black.mjs";
@@ -312,7 +312,6 @@ function runStderr(bin, args) {
 const ARCHIVE_FILM = /^https:\/\/(?:[a-z0-9-]+\.)?(?:archive\.org|nasa\.gov|wikimedia\.org|dvidshub\.net)\//i;
 /** An in-point at least this far in comes from a part of a long archive film (the timeline's own rule never starts past 3 s). */
 const FILM_PART_FROM = 20;
-const pickWindow = windowPicker();
 async function blackGuardedWindow(o) {
   const key = hash({ clip: o.src, at: Math.round(o.at * 100) / 100, need: Math.round(o.need * 100) / 100, rule: 3, said: String(o.sentence ?? "").slice(0, 200) });
   const file = join(o.cacheDir, `black-${key}.json`);
@@ -326,8 +325,9 @@ async function blackGuardedWindow(o) {
     // An in-point far into a clip is a part of a long archive film the picture step chose by that part's own frame
     // (engine/src/film-media.mjs filmParts): the best window is looked for around it, a minute at most.
     const part = o.at >= FILM_PART_FROM;
-    const best = await pickWindow({ file: o.src, seconds: o.need, sentence: o.sentence, ffmpeg: o.ffmpeg, python: process.env.ZUPONA_RANK_PYTHON || "python3", ...(part ? { from: Math.max(0, o.at - 10), maxFrames: 60 } : {}) });
-    if (best !== null) at = best;
+    const best = await bestWindow({ file: o.src, seconds: o.need, sentence: o.sentence, ffmpeg: o.ffmpeg, python: process.env.ZUPONA_RANK_PYTHON || "python3", ...(part ? { from: Math.max(0, o.at - 10), maxFrames: 60 } : {}) });
+    if (best.ok) at = best.sourceIn;
+    else console.log(`clip window: ${basename(o.src)} not read (${best.reason}); the old in-point stays.`);
   }
   const win = await safeClipWindow({ file: o.src, at, need: o.need, ffmpeg: o.ffmpeg });
   try { writeFileSync(file, JSON.stringify(win)); } catch { /* a cache that cannot be written only costs a probe */ }
