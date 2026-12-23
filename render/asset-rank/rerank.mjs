@@ -33,7 +33,7 @@ import { bankTrusted, otherEventOf, recordTrusted } from "../../engine/src/topic
 import { chooseByWords, judgePicture } from "../critic.mjs";
 import { filmThing as thingOfFilm, namedQueries, subjectOf } from "../../engine/src/picture-ladder.mjs";
 import { archiveKeys } from "../../engine/src/open-archives.mjs";
-import { REPEAT_RULE, heldFrom, heldStrong } from "../../engine/src/footage-variety.mjs";
+import { REPEAT_RULE } from "../../engine/src/footage-variety.mjs";
 import { mainTerms } from "../../engine/src/archive-guard.mjs";
 import { groqLook, groqModel } from "../../worker/groq.mjs";
 import { VISION_MIN_SCORE, createVisionCache, scorePictures } from "../../engine/src/vision-picker.mjs";
@@ -42,7 +42,7 @@ import { eyesPool } from "../eyes-pool.mjs";
 import { timedCachedFetch } from "../search-cache.mjs";
 import { ownBrainFromEnv, withOwnBrain } from "../../local/own-brain.mjs";
 import { OWN_EYES, ownVisionUrl } from "./own-eyes.mjs";
-import { fillFromPool } from "../../engine/src/shot-fill.mjs";
+import { RELEVANCE_FLOOR } from "../../engine/src/frame-judge.mjs";
 import { anchorQueries } from "../../engine/src/research-queries.mjs";
 import { topicGate } from "../../engine/src/topic-gate.mjs";
 import { eyesGate, eyesLine, runLocalEyes } from "./eyes.mjs";
@@ -510,6 +510,10 @@ const NOT_FOOTAGE = /\b(green ?screen|greenscreen|chroma ?key|alpha channel|cart
 
 /** "not footage" when the tags say green screen, cartoon or a wedding the shot's own searches did not ask for. @param {string | null | undefined} title @param {string[]} queries */
 export function notFootage(title, queries, archive = false) {
+  // A tunnel can be the real failure site. Only refuse synthetic loop metadata.
+  const tags = String(title ?? "").replace(/[-_]+/g, " ");
+  if (/\btunnels?\b/i.test(tags) && /\b(?:neon|abstract|loop|vj|wallpaper|fractal[s]?|animation|hyperspace)\b/i.test(tags)) return "not footage";
+  if (/\b(?:kaleidoscop\w*|wormholes?|neon tunnels?|abstract (?:loops?|backgrounds?|tunnels?|particles?|animation)|seamless loop|vj loop|motion graphics)\b/i.test(tags)) return "not footage";
   const m = NOT_FOOTAGE.exec(String(title ?? ""));
   if (!m) return "";
   // An archive's engraving or drawing ("illustration in Harper's Weekly", the Pharos of Alexandria) IS the period's picture.
@@ -789,6 +793,19 @@ export async function shrinkImage(url) {
 /** @param {number[]} xs */
 const softmax = (xs) => { const m = Math.max(...xs); const e = xs.map((x) => Math.exp(100 * (x - m))); const s = e.reduce((a, b) => a + b, 0); return e.map((x) => x / s); };
 
+/** @param {number[]} sim @param {number[]} pos */
+function lineSimilarity(sim, pos) {
+  return pos.reduce((a, r) => a + sim[r], 0) / pos.length;
+}
+
+/** Keep local metadata and refusal accounting. Cross-shot offers need a measured
+ * match to the receiving line, then pass all the same gates as local results.
+ * @param {any[]} own @param {any[]} pool @param {Record<string,number[]>} sim @param {number[]} pos */
+export function lineCandidates(own, pool, sim, pos) {
+  const ids = new Set(own.map(c => c.id));
+  return own.concat(pool.filter(c => !ids.has(c.id) && sim[c.id] && lineSimilarity(sim[c.id], pos) >= RELEVANCE_FLOOR));
+}
+
 /**
  * One candidate's scores from its CLIP similarities. `at` maps each prompt group to its rows in the
  * text list. total = 10·relevance + place + 0.5·quality + 0.3·era − 10·(how far an off prompt beats
@@ -796,7 +813,7 @@ const softmax = (xs) => { const m = Math.max(...xs); const e = xs.map((x) => Mat
  * @param {number[]} sim @param {{ pos: number[], off: { row: number, why: string, text: string }[], place: number[], city?: number[], quality: number[], watermark: number[], era: number[] }} at @param {{ kind: string, historic: boolean }} o
  */
 export function scoreOf(sim, at, o) {
-  const relevance = at.pos.reduce((a, r) => a + sim[r], 0) / at.pos.length;
+  const relevance = lineSimilarity(sim, at.pos);
   let off = -1, offWhy = "", offText = "";
   for (const x of at.off) if (sim[x.row] > off) { off = sim[x.row]; offWhy = x.why; offText = x.text; }
   const place = at.place.length ? softmax(at.place.map((r) => sim[r]))[0] : 0.5;
@@ -925,6 +942,57 @@ export function sameMosaic(a, b) {
   return head(a) === head(b);
 }
 
+/** Shared by the first pass and repeat accounting, including bank aliases.
+ * @param {any} a @param {any} b */
+function sameVisual(a, b) {
+  return a.c.id === b.c.id ||
+    (a.phash && b.phash && hamming(a.phash, b.phash) <= Math.max(DUPLICATE_BITS, NEAR_COPY_BITS)) ||
+    sameMosaic(a.c.title, b.c.title) || samePictureRecord(a.c, b.c);
+}
+
+// A film's own failure photograph can score well against dozens of generic
+// lines. Match the action in its record to the words spoken at the cut.
+// These are allocation hints only. Never change the measured similarities.
+/** @type {[string, RegExp][]} */
+const INCIDENTS = [
+  ["breach", /\b(?:breach(?:ed|es|ing)?|(?:dam|levee|embankment) break|broke (?:open|apart)|burst|gave way|disintegrated|collaps(?:e|es|ed|ing))\b/i],
+  ["whirlpool", /\b(?:whirlpools?|vortex|vortices)\b/i],
+  ["leak", /\b(?:leak(?:s|ed|age|ing)?|seep(?:s|ed|age|ing)?|wet spots?)\b/i],
+  ["flood", /\b(?:flood(?:s|ed|ing|waters?)?|inundat(?:ed|ion)|wall of water)\b/i],
+];
+
+/** @param {string} text */
+export function incidentAt(text) {
+  if (/\b(?:never|not|no|without|might|could|would|if|prevent\w*|risk|watch for|test for|hypothetical|simulation|drill|before|after|aftermath|memorial|anniversary|report|investigation)\b/i.test(text)) return "";
+  return INCIDENTS.find(([, pattern]) => pattern.test(text))?.[0] ?? "";
+}
+
+/** Only the archive record may identify the event. A query is never proof.
+ * @param {string} incident @param {any} c @param {string} topic */
+export function incidentRecord(incident, c, topic) {
+  if (!incident || c.ai || c.illustration || isBorrowed(c)) return false;
+  const title = String(c.title ?? "").replace(/[_-]+/g, " ");
+  return incident === incidentAt(title) && !otherEventOf(title, topic) &&
+    (bankTrusted(c, topic) || (realArchive(c) && recordTrusted(c, topic)));
+}
+
+/** Allocate one matching record per line, preferring the highest measured
+ * match if the same incident is mentioned twice. Rebuilt after critic vetoes.
+ * @param {any[]} shots */
+function incidentPicks(shots) {
+  const offers = shots.flatMap(s => s.ranked.filter(x => x.score?.incident &&
+    x.score.relevance >= RELEVANCE_FLOOR && !isBorrowed(x.c)).map(x => ({ s, x })));
+  offers.sort((a, b) => b.x.score.relevance - a.x.score.relevance || b.x.total - a.x.total);
+  const picks = new Map();
+  const ids = new Set();
+  for (const {s, x} of offers) {
+    if (picks.has(s) || ids.has(x.c.id) || [...picks.values()].some(y => sameVisual(x, y))) continue;
+    picks.set(s, x);
+    ids.add(x.c.id);
+  }
+  return picks;
+}
+
 /**
  * Choose in film order (a picture is used at most once in the whole film, whatever the window): the best-scoring candidate not used, and not a near copy of a pick, within the
  * repeat window; colour, scale and era of the shot before it settle the near-ties. @template {{ id: string }} C
@@ -937,19 +1005,40 @@ export function chooseSequence(shots, windowSeconds = Infinity) {
   /** @type {{ col?: number[] | null, scale?: string } | null} */
   let prev = null;
   const r3 = (/** @type {number} */ n) => Math.round(n * 1000) / 1000;
+  // Protect a later line's only surviving match when this line has alternatives.
+  // Finite windows retain chronological behaviour for short edits.
+  const reserved = new Map();
+  if (windowSeconds === Infinity) for (const s of shots) {
+    if (s.ranked.length === 1) reserved.set(s.ranked[0].c.id, s);
+  }
+  const incidents = incidentPicks(windowSeconds === Infinity ? shots : []);
+  const pending = new Set(incidents.values());
+  const heldBack = new Map();
   return shots.map((s) => {
+    const priority = incidents.get(s);
+    if (priority) { pending.delete(priority); heldBack.clear(); }
     const near = used.filter((u) => Math.abs(u.at - s.start) < windowSeconds);
     /** @type {typeof s.ranked[number] | null} */
     let pick = null;
     let best = -Infinity;
     let note = { colour: 0, scale: 0, era: 0 };
     const borrowedFull = used.filter((u) => isBorrowed(u.c)).length >= BORROWED.max;
-    for (const x of s.ranked) {
-      if (borrowedFull && isBorrowed(x.c)) continue;
-      if (near.some((u) => u.id === x.c.id || (u.phash && x.phash && hamming(u.phash, x.phash) <= Math.max(DUPLICATE_BITS, NEAR_COPY_BITS)) || sameMosaic(u.title, /** @type {any} */ (x.c).title) || samePictureRecord(u.c, x.c))) continue;
+    const options = s.ranked.map(x => {
       const extra = sequenceBonus(prev, x, Boolean(s.historic));
       const total = x.total + extra.colour + extra.scale + extra.era;
-      if (total > best) { best = total; pick = x; note = extra; }
+      return { x, extra, total, reserved: s.ranked.length > 1 && reserved.has(x.c.id) };
+    });
+    // Check expensive visual duplicates only until the best available match.
+    options.sort((a, b) => Number(b.x === priority) - Number(a.x === priority) || Number(a.reserved) - Number(b.reserved) || b.total - a.total);
+    for (const { x, extra, total } of options) {
+      if (borrowedFull && isBorrowed(x.c)) continue;
+      if (near.some(u => sameVisual(u, x))) continue;
+      if (pending.size) {
+        if (!heldBack.has(x.c.id)) heldBack.set(x.c.id, [...pending].some(y => sameVisual(y, x)));
+        if (heldBack.get(x.c.id)) continue;
+      }
+      best = total; pick = x; note = extra;
+      break;
     }
     if (pick) {
       const previous = prev;
@@ -1034,19 +1123,24 @@ export function storyAway(title, shot, spoken, o = {}) {
  */
 export function secondChoice(plan, chosen, o = {}) {
   const floor = o.floorSeconds ?? 60, limit = o.limit ?? 3;
-  /** @type {Map<string, number[]>} */
-  const at = new Map();
-  plan.forEach((p, i) => { const id = chosen[i]?.c?.id; if (id) at.set(String(id), [...(at.get(String(id)) ?? []), p.s.start]); });
   const out = chosen.slice();
+  let borrowed = out.filter(x => isBorrowed(x?.c)).length;
   plan.forEach((p, i) => {
     if (out[i]) return;
     const best = [...p.ranked].sort((a, b) => b.total - a.total).find((x) => {
-      const uses = at.get(String(x.c.id)) ?? [];
-      return uses.length < limit && !uses.some((t) => Math.abs(t - p.s.start) < floor);
+      if (isBorrowed(x.c) && borrowed >= BORROWED.max) return false;
+      let uses = 0;
+      for (const [j, y] of out.entries()) {
+        if (!y || !sameVisual(x, y)) continue;
+        // A generic earlier line cannot steal the climax through the repeat pass.
+        if (y.score?.incident) return false;
+        if (++uses >= limit || Math.abs(plan[j].s.start - p.s.start) < floor) return false;
+      }
+      return true;
     });
     if (!best) return;
     out[i] = best;
-    at.set(String(best.c.id), [...(at.get(String(best.c.id)) ?? []), p.s.start]);
+    if (isBorrowed(best.c)) borrowed++;
   });
   return out;
 }
@@ -1473,8 +1567,7 @@ export async function rerankRun(o) {
   const off = offPrompts(world).map((x) => ({ ...x, row: row(x.text) }));
   const shared = { off, place: placePrompts(world).map(row), city: cityPrompts(world).map(row), quality: QUALITY.map(row), watermark: WATERMARK.map(row), era: ERA.map(row), scale: SCALE_PROMPTS.map(row) };
   const atOf = new Map(shots.map((/** @type {any} */ s) => [s, { ...shared, off: offForShot(off, [s.heard, s.sentence, s.query, ...(s.queries ?? [])].filter(Boolean).join(" ")), pos: shotPrompts(s, beatAt(beats, s.start, s.end), world).map(row) }]));
-  // When the shot's own words already name one clip, that shot is not sent to the eyes at all: nothing of
-  // it is downloaded or embedded, and its best three are scored by their tags alone.
+  // Exact text matches remain diagnostic. Even those thumbnails need a relevance measurement.
   /** @type {Map<any, { pick: any, tags: number, shortlist: any[] }>} */
   const textPicks = new Map();
   if (String(env.ZUPONA_TEXT_DECISIVE ?? "on").toLowerCase() !== "off") {
@@ -1482,11 +1575,9 @@ export async function rerankRun(o) {
   }
   const images = [];
   const seenImg = new Set();
-  for (const [s, list] of candidatesOf) {
-    if (textPicks.has(s)) continue;
+  for (const list of candidatesOf.values()) {
     for (const c of list) if (!seenImg.has(c.id)) { seenImg.add(c.id); images.push({ id: c.id, url: c.previewUrl }); }
   }
-  if (textPicks.size) log(`Eyes: ${textPicks.size} of ${shots.length} shot(s) are decided by their own words (one clip carries all three searches, nothing else comes close); they are not looked at.`);
 
   const python = o.python ?? env.ZUPONA_RANK_PYTHON ?? env.ZUPONA_PYTHON ?? "python3";
   const dir = await mkdtemp(join(tmpdir(), "asset-rank-"));
@@ -1522,32 +1613,33 @@ export async function rerankRun(o) {
   const spokenLines = shots.map((/** @type {any} */ s) => ({ start: Number(s.start) || 0, end: Number(s.end) || 0, words: new Set(storyWords(`${s.sentence || s.heard || ""}`)) }));
   /** Which off-world prompt beat the shot's own, counted for the log. @type {Record<string, number>} */
   const offWinners = {};
+  // rank.py already compared each downloaded picture to every line. Share the
+  // candidates before the eyes and critic, never their verdicts or scores.
+  const filmPool = [...new Map([...candidatesOf.values()].flat().map(c => [c.id, c])).values()];
   const plan = shots.map((/** @type {any} */ s) => {
     const beat = beatAt(beats, s.start, s.end);
     const historic = historicOf.get(s) ?? historicEra(beat?.era || world.era);
     const refused = /** @type {Record<string, number>} */ ({});
-    /** @type {any[]} */
-    const lastResort = [];
     const ranked = [];
-    for (const c of candidatesOf.get(s) ?? []) {
+    const atS = atOf.get(s);
+    const archiveAt = { ...atS, off: offForArchive(atS.off) };
+    const own = candidatesOf.get(s) ?? [];
+    const candidates = lineCandidates(own, filmPool, ans.sim, atS.pos);
+    const incident = incidentAt(s.sentence || s.heard || "") ? incidentAt(s.heard || s.sentence || "") : "";
+    for (const c of candidates) {
       const sim = ans.sim[c.id];
-      const decided = textPicks.get(s) ?? null;
-      const byText = !sim && Boolean(decided?.shortlist.some((x) => x.id === c.id));
-      // A text-decided shot's shortlist is scored by its tags: no thumbnail was looked at, so watermark and
-      // off-world are unknown (never failed), and the critic's eyes still see the pick itself. No relevance
-      // number is written: 0 would read as a weak picture to the critic and the contact sheet; absent is unknown.
-      const atS = atOf.get(s);
-      const score = sim ? scoreOf(sim, atS && realArchive(c) ? { ...atS, off: offForArchive(atS.off) } : atS, { kind: c.mediaType, historic }) : byText ? { total: 0, place: 0.5, city: null, quality: 0.5, era: 0.5, watermark: 0, offBy: -1, offWhy: "", by: "text" } : null;
+      const score = sim ? scoreOf(sim, realArchive(c) ? archiveAt : atS, { kind: c.mediaType, historic }) : null;
       const stock = STOCK_SOURCES.includes(String(c.source));
       // An own-word line (namedQueries ownLine): its stock need not name the subject, and pays no named-stock cost.
       const aboutIt = !s.named || aboutNames(c, s.names ?? []);
-      const why = (s.named && !s.ownLine && !aboutIt && stock ? "off-subject" : "") || refusal(c, score, world) || frameFault(ans.images?.[c.id]) || notFootage(c.title, s.queries ?? [s.query ?? ""], realArchive(c)) || strangerAsSubject(`${s.heard ?? ""} ${s.sentence ?? ""}`, c.title) || (otherEventOf(c.title, filmTopic) ? "another event" : "") || (bankTrusted(c, filmTopic) || recordTrusted(c, filmTopic) ? "" : topicGate(c, { topic: filmTopic, sentence: `${s.heard ?? ""} ${s.sentence ?? ""}`, queries: s.queries ?? [s.query ?? ""], names: s.names ?? [], film: filmText }));
+      const why = (s.named && !s.ownLine && !aboutIt && stock ? "off-subject" : "") || refusal(c, score, world) || (sim && !(lineSimilarity(sim, atS.pos) >= RELEVANCE_FLOOR) ? "low relevance" : "") || frameFault(ans.images?.[c.id]) || notFootage(c.title, s.queries ?? [s.query ?? ""], realArchive(c)) || strangerAsSubject(`${s.heard ?? ""} ${s.sentence ?? ""}`, c.title) || (otherEventOf(c.title, filmTopic) ? "another event" : "") || (bankTrusted(c, filmTopic) || recordTrusted(c, filmTopic) ? "" : topicGate(c, { topic: filmTopic, sentence: `${s.heard ?? ""} ${s.sentence ?? ""}`, queries: s.queries ?? [s.query ?? ""], names: s.names ?? [], film: filmText }));
+      if (why === "off-world") { const k = /** @type {any} */ (score)?.offWhy || "?"; offWinners[k] = (offWinners[k] ?? 0) + 1; }
+      if (why) { refused[why] = (refused[why] ?? 0) + 1; continue; }
       const tags = tagHits(c.title, s.queries ?? [s.query ?? ""]);
       const away = storyAway(String(c.title ?? ""), { start: Number(s.start) || 0, end: Number(s.end) || 0 }, spokenLines);
       const fit = fitAdjust(/** @type {any} */ (fitOf.get(s)), `${c.title ?? ""} ${(c.tags ?? []).join?.(" ") ?? ""}`);
       const row = { c, total: (/** @type {any} */ (score)?.total ?? 0) - (away.length ? STORY_COST : 0) - (isGrey(ans.images?.[c.id]?.col) ? GREY_COST : 0) - (isBorrowed(c) ? BORROWED.cost : 0) + TAG_BONUS * tags + fit + goodBonus(memory, c, String(s.sentence ?? s.heard ?? "")) + (s.named ? (stock ? (s.ownLine ? 0 : -STOCK_NAMED_COST) : aboutIt && !s.ownLine ? ARCHIVE_NAMED_EDGE : 0) : historic && !stock && realArchive(c) ? ARCHIVE_EDGE : 0), score: { .../** @type {any} */ (score), tags, fit, stage: fitOf.get(s)?.stage ?? null }, phash: ans.images[c.id]?.phash, col: ans.images[c.id]?.col ?? null, scale: scaleOf(sim, atOf.get(s).scale), era: /** @type {any} */ (score)?.era };
-      if (why === "off-world") { const k = /** @type {any} */ (score)?.offWhy || "?"; offWinners[k] = (offWinners[k] ?? 0) + 1; }
-      if (why) { refused[why] = (refused[why] ?? 0) + 1; if ((why === "off-world" || why.startsWith("frame:")) && score) lastResort.push(row); continue; }
+      if (incidentRecord(incident, c, filmTopic)) row.score.incident = incident;
       ranked.push(row);
     }
     // Box 12 (BIG-7 Part 1): a soft picture loses to a sharp one of the same subject (sharpness measured in rank.py).
@@ -1555,10 +1647,8 @@ export async function rerankRun(o) {
     const topBefore = ranked.length ? ranked.reduce((a, b) => (b.total > a.total ? b : a)) : null;
     for (const x of ranked) { if (sharpScore(ans.images?.[x.c.id]?.sharp) !== null) sharpStats.measured += 1; const pen = softened.get(String(x.c.id)); if (pen) { x.total -= pen; /** @type {any} */ (x).soft = pen; sharpStats.penalised += 1; } }
     if (topBefore && softened.size && ranked.reduce((a, b) => (b.total > a.total ? b : a)) !== topBefore) sharpStats.replaced += 1;
-    // Never an empty shot: when everything was refused as off-world, the least off-world come back, pushed down.
-    if (!ranked.length) for (const x of lastResort) ranked.push({ ...x, total: x.total - FIT_BONUS });
     ranked.sort((a, b) => b.total - a.total);
-    return { s, beat, start: s.start, historic, ranked, refused, seen: (candidatesOf.get(s) ?? []).length };
+    return { s, beat, start: s.start, historic, ranked, refused, seen: candidates.length };
   });
   // After the download, what each candidate was refused for, summed over the film: run 49848015321 kept 269
   // candidates for 20 shots and chose none, and no line said why.
@@ -1761,7 +1851,8 @@ export async function rerankRun(o) {
         const v = await judgePicture(/** @type {any} */ (o.look), { heard: p.s.heard, sentence: p.s.sentence, imageUrl: /** @type {string} */ (small.get(c.id)), world });
         if (v.fits === null) { if (/429|per day|TPD/i.test(v.why)) stopped = v.why; continue; }
         verdicts.set(vkey(p, pick), { ...v, by: "eyes" });
-        if (v.fits === false && (repicks.get(p) ?? 0) < 2) {
+        // The round limit bounds attempts. A final explicit "no" still vetoes the picture.
+        if (v.fits === false) {
           p.ranked = p.ranked.filter((x) => x.c.id !== c.id);
           repicks.set(p, (repicks.get(p) ?? 0) + 1);
           again = true;
@@ -1872,10 +1963,10 @@ export async function rerankRun(o) {
 
   // The other candidates, kept (render/autofix.mjs): a film blocked on a shot's own picture is re-picked from
   // these in the same rank order, without searching again and without a lower relevance floor.
-  // Shots the first pass left empty take their own best picture again, inside the repeat rule, before the held ladder.
-  // Shots the first pass left empty no longer take their own best picture again here: the held ladder below offers an
-  // unused picture from the whole film first (b2), and only then their own best again, outside the repeat window (b3).
-  // selftest=teton runs 50668438381-50670119660: 59-87 second choices a film, each one a repeat the critic blocks.
+  // Bank, plan and cross-shot offers all entered the ranking above. Only a
+  // surviving match for this line may be reused. Do this before writing proof.
+  const firstPass = chosen;
+  chosen = secondChoice(plan, chosen, { floorSeconds: REPEAT_RULE.windowSeconds, limit: REPEAT_RULE.limit });
   const candidateShots = plan.map((p) => ({
     id: p.s.id,
     ranked: p.ranked.slice(0, 8).map((x) => {
@@ -1892,6 +1983,14 @@ export async function rerankRun(o) {
     const pick = chosen[i];
     const s = p.s;
     const before = s.pick?.id ?? null;
+    // A silent shot must not retain a rejected pre-ranking pick either.
+    if (!pick) {
+      delete s.pick;
+      delete s.why;
+      s.held = false;
+      s.review = "held-none";
+      s.status = "missing";
+    }
     if (pick) {
       const c = pick.c;
       if (/** @type {any} */ (pick).soft >= SOFT_PENALTY * VISIBLE_SOFT_GAP) {
@@ -1905,10 +2004,11 @@ export async function rerankRun(o) {
       s.pick.checksum = ans.images?.[c.id]?.sha256 ?? null;
       delete s.pick.rights; delete s.pick.mediaType; delete s.pick.layer;
       s.status = "found";
-      s.review = textPicks.has(p.s) ? "text" : "eyes";
+      s.held = false;
+      s.review = firstPass[i] ? "eyes" : "second-choice";
       s.alternates = p.ranked.filter((x) => x.c.id !== c.id).slice(0, 3).map((x) => x.c.id);
       const critic = verdicts.get(`${s.id}|${c.id}`) ?? null;
-                                      s.why = { by: /** @type {any} */ (c).illustration ? "illustration" : `OpenCLIP ${ans.model}`, ...pick.score, scale: pick.scale ?? null, provider: c.source, licence: s.pick.licence?.licenseId ?? null, candidates: p.seen, passed: p.ranked.length, refused: p.refused, sequence: pick.sequence ?? null, before, critic, repicks: repicks.get(p) ?? 0, record: recordClass(c, p.historic), textMatch: textPicks.has(p.s), placeLevel: world.city ? "city" : "country", placeName: world.city || world.country || null, vision: /** @type {any} */ (c).illustration ? { best: null, by: "illustration" } : (vision.get(`${s.id}|${c.id}`) ?? null), ...(/** @type {any} */ (c).illustration ? { label: ILLUSTRATION_LABEL, prompt: /** @type {any} */ (c).prompt } : {}) };
+      s.why = { by: /** @type {any} */ (c).illustration ? "illustration" : `OpenCLIP ${ans.model}`, ...pick.score, scale: pick.scale ?? null, provider: c.source, licence: s.pick.licence?.licenseId ?? null, candidates: p.seen, passed: p.ranked.length, refused: p.refused, sequence: pick.sequence ?? null, before, critic, repicks: repicks.get(p) ?? 0, record: recordClass(c, p.historic), textMatch: textPicks.get(p.s)?.pick.id === c.id, placeLevel: world.city ? "city" : "country", placeName: world.city || world.country || null, vision: /** @type {any} */ (c).illustration ? { best: null, by: "illustration" } : (vision.get(`${s.id}|${c.id}`) ?? null), ...(/** @type {any} */ (c).illustration ? { label: ILLUSTRATION_LABEL, prompt: /** @type {any} */ (c).prompt } : {}) };
       if (critic?.fits === false) s.review = "critic-miss";
       if (/** @type {any} */ (c).illustration) { s.status = "illustration"; s.review = "illustration"; }
     }
@@ -1916,131 +2016,6 @@ export async function rerankRun(o) {
       // free-licence clip with a picture may be offered (engine/src/edit-pack.mjs checks it again).
       top: p.ranked.slice(0, 5).map((x) => ({ id: x.c.id, title: String(x.c.title ?? "").slice(0, 60), previewUrl: x.c.previewUrl ?? null, mediaUrl: x.c.mediaUrl ?? null, source: x.c.source ?? null, sourcePageUrl: x.c.sourcePageUrl ?? null, kind: x.c.mediaType ?? x.c.kind ?? null, licence: x.c.rights?.licenseId ?? x.c.licence?.licenseId ?? (typeof x.c.licence === "string" ? x.c.licence : null), ...x.score })) });
   });
-  // BIG-13 Part 1: kill the 2-clip loop. A shot with no verified pick no longer copies one strong pick onto
-  // the rest of the film. It goes down this ladder, and only the last rung may reuse a strong pick, and then
-  // only while the repeat rule still allows it (heldFrom returns undefined once every pick is at the limit).
-  //   (a) its own shot-script beat's designed moment (number, map, timeline, document, mechanism preset)
-  //   (b) the best unused topic-bank or report picture of that scene
-  //   (c) the pre-eyes pick (media-C1.before.json), if it names the event or place
-  //   (d) a designed kinetic-type card of the line's key fact (left as a gap, so the gaps block makes it)
-  //   (e) only then the least-used strong pick, inside the repeat rule
-  const strong = plan.map((p, i) => ({ s: p.s, pick: chosen[i] })).filter((x) => x.pick && (!x.s.named || aboutNames(/** @type {any} */ (x.pick).c, x.s.names ?? [])));
-  /** @type {Map<string, number[]>} */
-  const heldAt = new Map();
-  const noteUse = (/** @type {string} */ id, /** @type {number} */ at) => heldAt.set(id, [...(heldAt.get(id) ?? []), at]);
-  for (const x of strong) noteUse(String(x.s.pick?.id), x.s.start);
-  // One picture under two ids (a bank copy of a Commons photo, engine/src/picture-identity.mjs): its uses count for both.
-  /** @type {Map<string, any>} */
-  const recordOf = new Map(strong.map((x) => [String(x.s.pick?.id), x.s.pick]));
-  const usesOf = (/** @type {any} */ c) => {
-    const id = String(c?.id ?? "");
-    const out = [...(heldAt.get(id) ?? [])];
-    for (const [other, rec] of recordOf) if (other !== id && samePictureRecord(rec, c)) out.push(...(heldAt.get(other) ?? []));
-    return out;
-  };
-  const twinUsed = (/** @type {any} */ c) => [...recordOf].some(([other, rec]) => other !== String(c?.id ?? "") && samePictureRecord(rec, c));
-  const beforeMedia = await readJsonOr(join(o.run, "media-C1.before.json"), null);
-  const beforePickOf = new Map((beforeMedia?.shots ?? []).map((/** @type {any} */ s) => [`${s.scene}-${s.shot}`, s.pick]));
-  const usedIds = new Set(strong.map((x) => String(x.s.pick?.id)));
-  for (let i = 0; i < plan.length; i += 1) {
-    const s = plan[i].s;
-    if (chosen[i] || !strong.length) continue;
-    const spShot = shotPlan?.shots?.find((/** @type {any} */ y) => y.id === `${s.scene}-${s.shot}`);
-    const designedType = Boolean(spShot?.type && !PICTURE_TYPES.includes(spShot.type));
-    if (designedType) {
-      // (a): the shot script already carries a designed moment; leave it as a gap so the renderer draws it.
-      s.review = "designed-moment";
-      continue;
-    }
-    // (b): best unused topic-bank or report picture of that scene.
-    const candList = candidatesOf.get(s) ?? [];
-    const bankUnused = candList.find((/** @type {any} */ c) => (c.source === "topic-bank" || bankTrusted(c, filmTopic)) && !usedIds.has(String(c.id)) && !twinUsed(c));
-    if (bankUnused) {
-      const bPick = bankUnused.licence ? { ...bankUnused, kind: bankUnused.mediaType } : toPick(bankUnused);
-      delete bPick.rights; delete bPick.mediaType; delete bPick.layer;
-      s.pick = bPick;
-      s.status = "found"; s.review = "bank"; s.held = false;
-      chosen[i] = { c: bankUnused, total: 0, score: {}, phash: null, col: null, scale: null, sequence: null };
-      usedIds.add(String(bankUnused.id));
-      noteUse(String(bankUnused.id), s.start);
-      recordOf.set(String(bankUnused.id), bankUnused);
-      log(`Held-ladder (b): ${s.id} uses an unused topic-bank picture ${bankUnused.id}.`);
-      continue;
-    }
-    // (b2) A3: any on-topic picture the WHOLE film found (every candidate that passed the gates in any shot, not only each
-    // shot's top six: selftest=teton run 50648837399 filled 190 shots from 101 pictures, 89 of them a second or third use),
-    // unused first, never back inside the repeat window, and never a copy of a picture on screen under another id (its
-    // perceptual hash); a text card is the last resort, not the first.
-    const filmPool = [];
-    const seenPool = new Set();
-    for (const q of plan) for (const x of q.ranked) {
-      const id = String(x.c.id);
-      if (seenPool.has(id)) continue;
-      seenPool.add(id);
-      filmPool.push({ id, c: x.c, title: x.c.title, caption: x.c.caption, mediaType: x.c.mediaType, trusted: bankTrusted(x.c, filmTopic) || recordTrusted(x.c, filmTopic), total: x.total, phash: x.phash ?? null });
-    }
-    if (chosen.filter((x) => isBorrowed(/** @type {any} */ (x)?.c)).length >= BORROWED.max) for (let k = filmPool.length - 1; k >= 0; k -= 1) if (isBorrowed(filmPool[k].c)) filmPool.splice(k, 1);
-    const usedHashes = plan.flatMap((q, j) => { const x = /** @type {any} */ (chosen[j]); return x?.c?.id && x.phash ? [{ id: String(x.c.id), phash: String(x.phash), at: Number(q.s.start) }] : []; });
-    const poolHit = fillFromPool({ sentence: `${s.sentence ?? ""} ${s.heard ?? ""}`, queries: s.queries ?? [], start: s.start }, filmPool, { usedAt: heldAt, windowSeconds: REPEAT_RULE.windowSeconds, limit: REPEAT_RULE.limit, usedHashes, sameBits: DUPLICATE_BITS, usesOf: (/** @type {any} */ p) => usesOf(p.c) });
-    if (poolHit) {
-      const hit = filmPool.find((f) => f.id === poolHit.id);
-      const pc = /** @type {any} */ (hit?.c);
-      const pPick = pc.licence ? { ...pc, kind: pc.mediaType } : toPick(pc);
-      delete pPick.rights; delete pPick.mediaType; delete pPick.layer;
-      s.pick = pPick;
-      s.status = "found"; s.review = "film-pool"; s.held = false;
-      chosen[i] = { c: pc, total: 0, score: {}, phash: hit?.phash ?? null, col: null, scale: null, sequence: null };
-      usedIds.add(poolHit.id);
-      noteUse(poolHit.id, s.start);
-      recordOf.set(poolHit.id, pc);
-      log(`Held-ladder (b2): ${s.id} takes the on-topic picture ${poolHit.id} the film found elsewhere.`);
-      continue;
-    }
-    // (b3) its own best picture again (an earlier "second choice"), never back inside the repeat window, at most
-    // REPEAT_RULE.limit uses: a repeat, but of a picture that fits this line, before any older or held pick.
-    const again = [...plan[i].ranked].sort((a, b) => b.total - a.total).find((x) => {
-      const uses = usesOf(x.c);
-      return uses.length < REPEAT_RULE.limit && !uses.some((t) => Math.abs(t - s.start) < REPEAT_RULE.windowSeconds);
-    });
-    if (again) {
-      const ac = /** @type {any} */ (again.c);
-      const aPick = ac.licence ? { ...ac, kind: ac.mediaType } : toPick(ac);
-      delete aPick.rights; delete aPick.mediaType; delete aPick.layer;
-      s.pick = aPick;
-      s.status = "found"; s.review = "second-choice"; s.held = false;
-      chosen[i] = again;
-      noteUse(String(ac.id), s.start);
-      recordOf.set(String(ac.id), ac);
-      log(`Held-ladder (b3): ${s.id} takes its own best picture ${ac.id} again (outside the repeat window).`);
-      continue;
-    }
-    // (c): the pre-eyes pick, if it names the event or place.
-    const beforePick = beforePickOf.get(`${s.scene}-${s.shot}`);
-    if (beforePick && (aboutNames(beforePick, s.names ?? []) || bankTrusted(beforePick, filmTopic))) {
-      const bp = beforePick.licence ? { ...beforePick, kind: beforePick.mediaType } : (beforePick.kind ? beforePick : toPick(beforePick));
-      delete bp.rights; delete bp.mediaType; delete bp.layer;
-      s.pick = bp;
-      s.status = "found"; s.review = "before"; s.held = false;
-      chosen[i] = { c: beforePick, total: 0, score: {}, phash: null, col: null, scale: null, sequence: null };
-      usedIds.add(String(beforePick.id ?? beforePick.mediaUrl ?? beforePick.title));
-      noteUse(String(beforePick.id ?? beforePick.mediaUrl ?? beforePick.title), s.start);
-      log(`Held-ladder (c): ${s.id} reuses its pre-eyes pick.`);
-      continue;
-    }
-    // (e): only then the least-used strong pick, inside the repeat rule.
-    const near = heldStrong(strong, s.start, { uses: (id) => (heldAt.get(id) ?? []).length, blocked: (id, at) => (heldAt.get(id) ?? []).some((t) => Math.abs(t - at) < REPEAT_WINDOW_SECONDS) });
-    if (near && (heldAt.get(String(near.s.pick?.id)) ?? []).length < REPEAT_RULE.limit) {
-      noteUse(String(near.s.pick?.id), s.start);
-      s.pick = { .../** @type {any} */ (near.s.pick) };
-      s.status = "found"; s.review = "held"; s.held = true; s.reused = near.s.pick?.id;
-      s.why = { by: "held: no picture fits this shot, the nearest strong pick is held", provider: near.s.pick?.source ?? null };
-      chosen[i] = near.pick;
-      log(`Held: ${s.id} found nothing relevant for ${(s.names ?? []).slice(0, 2).join(" / ")}; it holds ${near.s.id}.`);
-      continue;
-    }
-    // (d): no allowed picture left; leave empty so the gaps block turns it into a kinetic card of its own words.
-    s.review = "held-none";
-  }
   const picks = report.filter((r) => r.after);
   // Continuity across the chosen picks (M3 item 5), measured on the same pass: no extra requests or passes.
   /** @type {any[]} */
@@ -2060,7 +2035,9 @@ export async function rerankRun(o) {
     images: { computed: ans.computed, cached: ans.cached, unseen: ans.unseen ?? 0, unseenHosts: ans.unseen_hosts ?? {} },
     // The shots whose pick needed no look, and the searches: how many one chapter asked, and how many were
     // distinct (a query two shots share is one search).
-    textDecided: textPicks.size,
+    textDecided: 0,
+    byFit: picks.filter(r => Number.isFinite(r.why?.relevance)).length,
+    reused: chosen.filter((x, i) => x && !firstPass[i]).length,
     eyes: localEyes ? { ...localEyes.stats, memory: memoryStats, line: eyesLine(localEyes.stats, { refused: memoryStats.refused }) } : { off: true, memory: memoryStats },
     vision: {
       ...visionStats,
@@ -2194,6 +2171,7 @@ export async function rerankRun(o) {
   log(`Evidence: ${status}; ${proof.totals.verified} of ${proof.totals.placed} placed shot(s) verified across ${Object.keys(proof.byChapter).length} chapter(s); ${proof.totals.expected} required picture shot(s), ${proof.totals.missingRecords} with no record, ${proof.totals.duplicate} duplicated, ${proof.totals.unplanned} unplanned; ${proof.totals.unreviewed} unreviewed, ${proof.totals.rejected} refused by their own critic, ${proof.totals.notFree + proof.totals.rightsIncomplete} with an incomplete licence record, ${proof.totals.eraMismatch} era mismatch, ${proof.totals.eraUnknown} era not measured, ${proof.totals.placeUnknown} place not measured.`);
   await writeFile(mediaPath, JSON.stringify(media, null, 1));
   await writeFile(join(o.run, `rank-${chapter}.json`), JSON.stringify({ summary, shots: report }, null, 1));
+  log(`Line fit: ${summary.byFit}/${summary.shots} measured picks, including ${summary.reused} repeat choices.`);
   log(`Eyes: ${summary.picked}/${summary.shots} shots chosen from ${summary.candidates.total} looked-at candidates (${summary.candidates.perShotMin}-${summary.candidates.perShotMax} per shot; ${summary.candidates.found} found, ${summary.candidates.dropped} refused before a download); ${summary.textDecided} decided by their own words without a look; video ${summary.video}/${summary.picked}; ${summary.flaggedOff} still look off-world; ${summary.images.unseen} thumbnails could not be fetched${Object.keys(summary.images.unseenHosts ?? {}).length ? ` (${Object.entries(summary.images.unseenHosts).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([h, n]) => `${h} ${n}`).join(", ")})` : ""}; ${summary.seconds.total} s (search ${summary.seconds.search} s, download ${summary.seconds.fetch ?? "-"} s, embed ${summary.seconds.embed ?? "-"} s, seeing ${summary.seconds.see} s).`);
   // Pictures stage 4: which sources the moving clips come from, and how many are parts of a long real archive film.
   log(clipLine(report));
