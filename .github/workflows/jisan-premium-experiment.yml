@@ -1,5 +1,5 @@
-# Isolated, free CPU voice research only. No deployment.
-name: Jisan VoxCPM2 diffusion audition
+# Research-only branch, no production deployment.
+name: Jisan versus Easton matched all-rounder test
 on:
   push:
     branches: [dot/jisan-qwen-premium-experiment]
@@ -9,97 +9,88 @@ permissions:
 jobs:
   compare:
     runs-on: ubuntu-latest
-    timeout-minutes: 65
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: eb1003a662b90862bca9742067604ffb4e2f16f9
+          path: phonon-ref
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.11'
-      - name: Install pinned CPU runtime
+          python-version: '3.12'
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/zupona/qwen-jisan/base
+          key: qwen-jisan-5d839924-v1
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/zupona/phonon-31m-en-a924866d-6eb68203
+          key: phonon-31m-en-q8-a924866d-6eb68203-ptts-0.10.1
+      - name: Setup existing pinned engines
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg libsndfile1
-          python -m pip install --index-url https://download.pytorch.org/whl/cpu 'torch==2.8.0' 'torchaudio==2.8.0'
-          python -m pip install 'torchcodec==0.6.0' 'transformers==4.57.6' 'faster-whisper==1.2.1' 'git+https://github.com/OpenBMB/VoxCPM.git@300e4260b509066151d623dc9c0aa922cf82232b'
-          python -c 'import torch; from voxcpm import VoxCPM; print(torch.__version__,torch.cuda.is_available())'
-      - name: Download official pinned model
-        run: |
-          set -euo pipefail
-          mkdir -p /tmp/vox-model
-          python - <<'PY'
-          from huggingface_hub import snapshot_download
-          snapshot_download('openbmb/VoxCPM2', revision='7936080b41163874f38610f46f438e2c0757f9fd', local_dir='/tmp/vox-model')
-          PY
-          echo "f7f964cfa9da23653baec6e6f7750719977ad944ed9f95fe52fe3a620506891d  /tmp/vox-model/model.safetensors" | sha256sum -c
-          echo "94b5d51e107e0507d4acc976cfdadb64edd6fd06d1f751dadbf2fd1594274bf1  /tmp/vox-model/audiovae.pth" | sha256sum -c
-      - name: Test two novel original voices and matched narration
-        env:
-          OMP_NUM_THREADS: '4'
-          MKL_NUM_THREADS: '4'
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg build-essential libopenblas-dev
+          bash render/qwen-jisan-setup.sh
+          python -m pip install 'faster-whisper==1.2.1' numpy 'ptts==0.10.1'
+      - name: Render five matched genres, measure each, concatenate
         run: |
           set -euo pipefail
-          mkdir -p proof
-          cat > proof/text.txt <<'TEXT'
-          The bakery was still open. Inside, an old man taught his granddaughter how to make bread. She asked why he waited so long. He smiled. Some things simply cannot be rushed.
-
-          Today, researchers announced a discovery about the ocean. The results are promising, but the next stage of research still matters.
-
-          Why does the moon seem larger near the horizon? The answer is not distance. It is an illusion created by the way our brains interpret familiar objects.
-
-          If you have ever tried something new and felt lost, you are not alone. Pick one small thing. Do it well. Tomorrow, try again.
+          mkdir proof
+          cat > proof/01-history.txt <<'TEXT'
+          In the winter of nineteen fourteen, something remarkable happened. Along parts of the Western Front, exhausted soldiers stepped out of their trenches. For a brief moment, ordinary people chose humanity over conflict.
           TEXT
-          cat > proof/reference.txt <<'TEXT'
-          I didn't expect to find anything that morning. But there it was, tucked behind the old photograph. And the more I looked, the more I wanted to understand what happened. Let's take a closer look.
+          cat > proof/02-mystery.txt <<'TEXT'
+          The last train pulled away from the station just after midnight. A small envelope sat on an empty seat. Nobody noticed it at first. But inside was a photograph that changed everything.
           TEXT
-          cat > /tmp/generate.py <<'PY'
-          import os,time,torch,soundfile as sf,numpy as np
-          from pathlib import Path
-          from voxcpm import VoxCPM
-          torch.set_num_threads(4)
-          torch.set_num_interop_threads(1)
-          model=VoxCPM.from_pretrained('/tmp/vox-model',load_denoiser=False,optimize=False,device='cpu')
-          ref=Path('proof/reference.txt').read_text().strip()
-          script=' '.join(Path('proof/text.txt').read_text().split())
-          sr=model.tts_model.sample_rate
-          personas=[
-              ('Vox-A',1947,'A natural adult American male, early thirties, warm clear mid-register speech, confident, conversational and charismatic, slightly textured but not gravelly. Speak closely to one person, with spontaneous meaningful inflections, unforced breaths, and subtle changes in pace. No radio announcer, no forced bass, no sales pitch.'),
-              ('Vox-B',5083,'An engaging American male storyteller in his late twenties to mid-thirties, expressive clear medium register with bright resonance, approachable and quietly confident. Speak as though discovering a fascinating true story with a friend, sincere and lightly animated, natural pauses and breathing, never theatrical or monotonous.')]
-          for name,seed,description in personas:
-              start=time.monotonic()
-              w=model.generate(text='('+description+')'+ref,seed=seed,cfg_value=2.0,inference_timesteps=10,max_len=500,retry_badcase_max_times=1)
-              assert np.isfinite(w).all() and len(w)>sr
-              refpath='proof/'+name+'-ref.wav'
-              sf.write(refpath,w,sr)
-              print(name,'reference elapsed',time.monotonic()-start,'duration',len(w)/sr,flush=True)
-              w=model.generate(text=script,reference_wav_path=refpath,prompt_wav_path=refpath,prompt_text=ref,seed=seed+1,cfg_value=2.0,inference_timesteps=10,max_len=1200,retry_badcase_max_times=1)
-              assert np.isfinite(w).all() and len(w)>sr
-              sf.write('proof/'+name+'.wav',w,sr)
-              print(name,'total elapsed',time.monotonic()-start,'duration',len(w)/sr,flush=True)
-          PY
-          timeout 45m python -u /tmp/generate.py >proof/render-log.txt 2>&1 || echo "Synthesis stopped; preserve successful audio"
-          tail -40 proof/render-log.txt
-          shopt -s nullglob
-          for f in proof/*.wav; do
-            ffmpeg -v error -y -i "$f" -af loudnorm=I=-16:TP=-1.5:LRA=11 -ac 1 -ar 48000 -c:a libmp3lame -b:a 128k "${f%.wav}.mp3"
-            test=proof/text.txt
-            [[ "$f" != *-ref.wav ]] || test=proof/reference.txt
-            python render/qwen-jisan-proof.py "$test" "${f%.wav}.mp3" >"${f%.wav}-asr.json" || true
+          cat > proof/03-science.txt <<'TEXT'
+          Imagine a star that has burned for millions of years. Eventually its fuel runs out. Gravity takes over, compressing the core. Depending on its mass, the star may become a spectacular supernova.
+          TEXT
+          cat > proof/04-business.txt <<'TEXT'
+          Most people think a successful business starts with a brilliant idea. But often, the real advantage is solving one small problem better than anyone else. Start with your customers, and listen carefully.
+          TEXT
+          cat > proof/05-promotion.txt <<'TEXT'
+          Meet a simpler way to turn your ideas into stories. Add your script, select a voice, and bring your project to life. Spend less time editing and more time creating something worth watching.
+          TEXT
+          for path in proof/0*.txt; do
+            slug="$(basename "$path" .txt)"
+            node render/qwen-jisan.mjs "$path" "proof/Jisan-$slug-raw.mp3" >"proof/Jisan-$slug-render.txt" 2>&1
+            python phonon-ref/render/phonon-text.py --narrator zupona-phonon-easton --in "$path" --out "proof/Easton-$slug-raw.wav" --models ~/.cache/zupona/phonon-31m-en-a924866d-6eb68203 >"proof/Easton-$slug-render.txt" 2>&1
+            for tag in Jisan Easton; do
+              input="proof/$tag-$slug-raw.mp3"
+              [[ "$tag" != Easton ]] || input="proof/$tag-$slug-raw.wav"
+              ffmpeg -v error -y -i "$input" -af loudnorm=I=-16:TP=-1.5:LRA=11 -ac 1 -ar 44100 -c:a libmp3lame -b:a 128k "proof/$tag-$slug.mp3"
+              python render/qwen-jisan-proof.py "$path" "proof/$tag-$slug.mp3" >"proof/$tag-$slug-asr.json" || true
+            done
+          done
+          for tag in Jisan Easton; do
+            for path in proof/0*.txt; do
+              slug="$(basename "$path" .txt)"
+              printf "file '%s-%s.mp3'\n" "$tag" "$slug"
+            done > "proof/$tag-list.txt"
+            ffmpeg -v error -y -f concat -safe 0 -i "proof/$tag-list.txt" -c:a libmp3lame -b:a 128k "proof/$tag-matched.mp3"
           done
           python - <<'PY'
           import json,glob
           results={}
           for p in glob.glob('proof/*-asr.json'):
               try: results[p]=json.load(open(p))
-              except Exception: pass
+              except Exception as e: print(p,e)
           print(json.dumps(results,indent=2))
           json.dump(results,open('proof/results.json','w'))
-          assert any('-ref-asr' not in k and v['wer']<=.05 and 100<=v['wpm']<=180 for k,v in results.items()), 'No long candidate passed the objective gate'
+          assert len(results)==10
           PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: jisan-voxcpm2-audition
+          name: jisan-easton-five-genre
           path: |
-            proof/*.mp3
-            proof/*.json
-            proof/*.txt
+            proof/*-matched.mp3
+            proof/*-asr.json
+            proof/results.json
+            proof/0*.txt
+            proof/*-render.txt
           retention-days: 7
