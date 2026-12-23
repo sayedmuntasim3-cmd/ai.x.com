@@ -17,6 +17,7 @@
 import { creditFaults, creditRecord, settleCredits, shotAuthor, wearRecord } from "../engine/src/credit-chips.mjs";
 import { cropStill } from "./crop-still.mjs";
 import { MAP_FLY, mapSvg, routeSvgs } from "./maps.mjs";
+import { lengthFault, pictureLength, trueSegments } from "./segment-length.mjs";
 import { SPACE_ZOOM, spaceZoom, stateLevel } from "./space-zoom.mjs";
 import { synthSounds } from "./sfx-synth.mjs";
 import { fillGraphicFor, graphicFor, graphicWords, isKitShot } from "./graphics/from-shot.mjs";
@@ -1961,10 +1962,17 @@ export async function renderFilm(o) {
   }
   if (!o.joinParts) { const changes = pictureChanges(t.video, planned, range); if (changes.length) /** @type {any} */ (stats).pictureChanges = changes; }
   const videoList = join(o.workDir, "video.txt");
-  const pictures = o.joinParts ?? segments.slice(range.start, range.end);
+  let pictures = o.joinParts ?? segments.slice(range.start, range.end);
+  if (!o.joinParts) {
+    const held = await trueSegments({ files: pictures, shots: t.video.slice(range.start, range.end), fps: t.fps, enc, ffmpeg, ffprobe });
+    pictures = held.files;
+    warnings.push(...held.notes);
+  }
   writeFileSync(videoList, pictures.map((s) => `file '${resolve(s).replace(/'/g, "'\\''")}'`).join("\n") + "\n");
   const videoFile = o.part ? o.outFile : join(o.workDir, "video.mp4");
   await run(ffmpeg, ["-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", videoList, "-c", "copy", videoFile]);
+  const outOfStep = lengthFault(await pictureLength(videoFile, ffprobe), t.video.slice(range.start, range.end).reduce((n, v) => n + v.frames, 0), t.fps);
+  if (outOfStep) warnings.push(outOfStep);
   if (o.part) {
     // A part is picture only: the join mixes the sound once over the whole film.
     const report = { part: o.part.index + 1, of: o.part.count, shots: [range.start, range.end], frames: range.frames, stats, warnings };

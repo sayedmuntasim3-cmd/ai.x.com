@@ -8,7 +8,7 @@
  */
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, renameSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 
 export const SPACE_ZOOM = Object.freeze({
@@ -90,7 +90,20 @@ async function download(url, file) {
  * @param {{ lat: number, lon: number, frames: number, fps: number, width: number, height: number, dir: string, ffmpeg?: string, fetchTile?: (url: string, file: string) => Promise<void>, from?: number, to?: number }} o
  * @returns {Promise<string>} the mp4's path
  */
-export async function spaceZoom(o) {
+export function spaceZoom(o) {
+  // Two shots of one place with one length ask for the same file at the same time (shots are drawn three at once): the
+  // second waits for the first. Drawing both wrote over each other's pieces and left a zoom of 41 frames in place of 140.
+  const key = [o.dir, o.lat.toFixed(4), o.lon.toFixed(4), o.frames, o.fps, o.width, o.height, o.from, o.to].join("|");
+  const busy = drawing.get(key) ?? drawZoom(o).finally(() => drawing.delete(key));
+  drawing.set(key, busy);
+  return busy;
+}
+
+/** Zooms being drawn now. @type {Map<string, Promise<string>>} */
+const drawing = new Map();
+
+/** @param {Parameters<typeof spaceZoom>[0]} o @returns {Promise<string>} */
+async function drawZoom(o) {
   const ffmpeg = o.ffmpeg ?? "ffmpeg";
   const from = o.from ?? SPACE_ZOOM.from, to = o.to ?? SPACE_ZOOM.to;
   const key = createHash("sha1").update(JSON.stringify({ lat: o.lat.toFixed(4), lon: o.lon.toFixed(4), f: o.frames, fps: o.fps, w: o.width, h: o.height, from, to, v: 1 })).digest("hex").slice(0, 16);
@@ -130,6 +143,7 @@ export async function spaceZoom(o) {
   const list = join(o.dir, `zoom-${key}.txt`);
   // ffmpeg reads these names from the list's own folder: a relative work folder (".render" on every runner) must not be joined twice.
   writeFileSync(list, parts.map((p) => `file '${basename(p)}'`).join("\n"));
-  await run(ffmpeg, ["-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", list, "-c", "copy", out]);
+  await run(ffmpeg, ["-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", list, "-c", "copy", `${out}.part.mp4`]);
+  renameSync(`${out}.part.mp4`, out);
   return out;
 }

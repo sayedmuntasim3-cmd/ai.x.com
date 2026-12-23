@@ -74,7 +74,8 @@ export function applyVisualPlan(video, plan, o = {}) {
       said: m.quote, style: "plain", visualPlan: true, graphic: { ...planGraphic(m), signature: `plan:${id}` }, filmTopic: out[first].filmTopic };
     const head = from > out[first].start ? [piece(out[first], out[first].start, from)] : [];
     const tail = to < out[last].end ? [{ ...piece(out[last], to, out[last].end), transition: undefined, ...(first === last && head.length ? { id: `${out[last].id}-after` } : {}) }] : [];
-    out.splice(first, last - first + 1, ...head, card, ...tail);
+    // A rest shorter than half a frame is no shot: its empty file broke the clock of a whole part (Old River, 23 Dec).
+    out.splice(first, last - first + 1, ...head.filter((v) => v.frames > 0), card, ...tail.filter((v) => v.frames > 0));
     (shown[template] ??= []).push(from);
     placed.push({ quote: m.quote, at: from, id });
   }

@@ -137,3 +137,10 @@ held footage (#590) · thumbnails' look (`docs/research/THUMBNAIL-STYLE.md`) · 
 CI green, preview opened, a real film no worse than the baseline, then merge and check production. The film being made now:
 run 51231653336 (branch `claude/r4-joint`, Old River Control 1973, 35.6 min), which holds #591, #593, #595 and #585.
 Merged: #594 (23 Dec 03:17 UTC).
+
+## 23 Dec, 19:30 UTC: Old River film (run 51360071052) is broken by the join, not by its pictures
+7.0 (6.5 without the four counted scores). From 0:40 the picture runs 96-100 s ahead of the voice: a planned drawing left a shot of 0 frames,
+its empty file made ffmpeg's concat collapse the time stamps of the rest of part 1; and two space maps of one place, drawn at once, left a map of
+41 frames of 140. Fixed in `render/segment-length.mjs` (every file holds the plan's frames; a joined film that is not as long as its plan is
+blocked), `space-zoom.mjs`, `visual-plan.mjs`. The scores for pictures, flicker, glitch, transitions of that film measure the shift, so do not tune anything by them.
+Cloudflare: the red builds of main are those of a second account (254c..., sayedmuntasim4); the live site's account (b0a8...) had none.
