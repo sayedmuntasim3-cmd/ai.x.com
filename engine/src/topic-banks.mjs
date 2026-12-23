@@ -118,6 +118,21 @@ export const BANK_TOPICS = Object.freeze([
     footageQueries: ["offshore oil platform", "oil rig at sea", "ocean aerial", "coast guard ship", "oil spill boom"],
   },
   {
+    id: "old-river-control",
+    title: "Old River Control Structure",
+    aliases: ["old river control", "old river low sill", "low sill structure", "old river overbank structure", "old river auxiliary structure", "sidney a. murray"],
+    year: "1973",
+    place: "Louisiana",
+    things: ["control structure", "spillway", "floodgates", "levee", "river flood", "hydroelectric station", "meander map"],
+    commonsCategories: ["Category:Old River Control Structure", "Category:Morganza Spillway", "Category:Bonnet Carré Spillway", "Category:Atchafalaya River", "Category:Great Mississippi Flood of 1927", "Category:2011 Mississippi River floods in Louisiana", "Category:2019 Mississippi River floods", "Category:Morgan City, Louisiana"],
+    commonsQueries: ["Old River Control Structure", "Morganza Spillway", "Old River Lock Louisiana", "Atchafalaya River aerial", "Bonnet Carre Spillway", "1927 Mississippi flood Louisiana", "Harold Fisk Mississippi meander map", "2011 Mississippi flood Morganza", "Sidney A. Murray hydroelectric station", "Atchafalaya Basin", "Morgan City Louisiana floodwall", "Henry Miller Shreve"],
+    nasaQueries: ["Atchafalaya River", "Morganza Spillway", "Mississippi River flood Louisiana", "Bonnet Carre Spillway", "Atchafalaya delta"],
+    locQueries: ["Mississippi River flood 1927 Louisiana", "Atchafalaya River", "Old River Louisiana levee", "Henry Shreve"],
+    footageQueries: [],
+    // "Old River" and "control" are words half the archive says: a picture is this film's only when its own record names one of these.
+    mustSay: ["old river control", "old river lock", "old river low sill", "old river, la", "sidney a. murray", "morganza", "bonnet carr", "atchafalaya", "turnbull's bend", "henry miller shreve", "henry m. shreve", "fisk", "1927 mississippi", "mississippi flood of 1927", "flood of 1927", "great mississippi flood", "1973 mississippi", "2011 mississippi", "mississippi river flood", "morgan city", "simmesport"],
+  },
+  {
     id: "francis-scott-key-bridge",
     title: "Francis Scott Key Bridge",
     aliases: ["francis scott key bridge", "key bridge", "baltimore bridge", "dali container ship"],
@@ -379,11 +394,14 @@ export function assetOnTopic(asset, topic) {
   if (asset?.library === "owner") return true;
   const seed = typeof topic === "string" ? BANK_TOPICS.find((t) => t.id === topic) : topic;
   const must = /** @type {string[]} */ (seed?.mustSay ?? []);
-  if (!must.length) return true;
+  // Files a person looked at and refused for this topic (another river's lock, a painting, a fair): words in their record.
+  const refused = /** @type {string[]} */ (seed?.refuse ?? []);
+  if (!must.length && !refused.length) return true;
   let page = String(asset?.sourceUrl ?? "");
   try { page = decodeURIComponent(page); } catch { /* a broken escape keeps the raw text */ }
   const own = [asset?.title, asset?.caption, asset?.description, page, ...(asset?.categories ?? [])].filter(Boolean).join(" ").replace(/[_]+/g, " ").toLowerCase();
-  return must.some((m) => own.includes(String(m).toLowerCase()));
+  if (refused.some((r) => own.includes(String(r).toLowerCase()))) return false;
+  return !must.length || must.some((m) => own.includes(String(m).toLowerCase()));
 }
 
 export function assetText(asset) {
