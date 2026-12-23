@@ -46,7 +46,7 @@ on:
         description: "Picture size"
         default: "1920x1080"
       selftest:
-        description: 'Self-test: "yes" makes a short spoken sample here and sends nothing to the studio ("dam": a dam-disaster sample; "dam-noq": the same with no planted questions, for an A/B; "teton": the full 23-minute Teton Dam script)'
+        description: 'Self-test: "yes" makes a short spoken sample here and sends nothing to the studio ("dam": a dam-disaster sample; "dam-noq": the same with no planted questions, for an A/B; "teton": the full 23-minute Teton Dam script; "script-21-old-river-control": that script of docs/voices/v3 in the studio narrator''s voice)'
         default: ""
       swaps:
         description: 'My films: {"swaps":[{"shotId":"SC0003-2","pick":{...}}]} — only the parts holding those shots are rendered again'
@@ -125,7 +125,8 @@ jobs:
           [[ "$KIND" =~ ^(narration|quran)$ ]] || { echo "::error::kind must be narration or quran."; exit 1; }
           [[ "$EXT" =~ ^(mp3|wav|m4a|aac|flac|ogg|opus|webm)$ ]] || { echo "::error::Bad extension."; exit 1; }
           [[ "$RESOLUTION" =~ ^[0-9]{3,4}x[0-9]{3,4}$ ]] || { echo "::error::Bad resolution."; exit 1; }
-          [ -z "$VOICE_SELFTEST" ] || [[ "$KIND/$EXT" = narration/wav ]] || { echo "::error::The self-test is a narration in wav."; exit 1; }
+          # The self-test's voice is made here, always in wav; a run started with the default mp3 stopped at this line three times on 23 Dec.
+          [ -z "$VOICE_SELFTEST" ] || { [ "$KIND" = narration ] || { echo "::error::The self-test is a narration."; exit 1; }; echo "EXT=wav" >> "$GITHUB_ENV"; }
       - uses: actions/checkout@v4
         timeout-minutes: 30
       - uses: actions/setup-node@v4
@@ -210,11 +211,33 @@ jobs:
             ~/.cache/huggingface
             ~/.cache/zupona-stt
           key: whisper-${{ inputs.kind }}-v1
+      - name: Keep the free narrator's model files between runs
+        if: startsWith(inputs.selftest, 'script-')
+        timeout-minutes: 10
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/zupona/kokoro
+          key: kokoro-v1.0-7d5df8ec-bca610b8
+      - name: A script from docs/voices/v3, read by the studio's own narrator (self-test "script-<file name>")
+        # Any subject as a whole film, in the voice the owner's films use (the same steps as narrate-text.yml).
+        if: startsWith(inputs.selftest, 'script-')
+        timeout-minutes: 90
+        run: |
+          name="${SELFTEST_SCRIPT#script-}"
+          [[ "$name" =~ ^[0-9a-z-]+$ ]] && [ -f "docs/voices/v3/$name.txt" ] || { echo "::error::No such script in docs/voices/v3."; exit 1; }
+          mkdir -p ~/.cache/zupona/kokoro && (cd ~/.cache/zupona/kokoro && for f in kokoro-v1.0.onnx voices-v1.0.bin; do [ -f "$f" ] || curl -sSfL --retry 3 -o "$f" "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/$f"; done)
+          python3 -m venv ~/.venv-narrator && ~/.venv-narrator/bin/pip install -q kokoro-onnx==0.6.1 soundfile
+          mkdir -p .narrate
+          node render/text-voice.mjs --in "docs/voices/v3/$name.txt" --out .narrate/script.json
+          node render/daily-voice.mjs --run .narrate --script .narrate/script.json --out .narrate/n.mp3 --narrator zupona-narrator-f2 --python ~/.venv-narrator/bin/python
+          ffmpeg -hide_banner -loglevel error -y -i .narrate/n.mp3 -af "loudnorm=I=-16:TP=-1.5:LRA=11" -ac 1 -ar 44100 "in.$EXT"
+          ffprobe -v error -show_entries format=duration -of default=nw=1:nk=1 "in.$EXT"
       - name: Fetch the recording (private, with this run's ticket)
         timeout-minutes: 20
         run: |
           echo intake > .stage
           if [ -n "$VOICE_SELFTEST" ]; then
+            [[ "$SELFTEST_SCRIPT" = script-* ]] && { [ -s "in.$EXT" ]; exit $?; }
             # A short spoken sample made here (espeak-ng), so the whole film path runs without a studio recording.
             if [ "$SELFTEST_SCRIPT" = teton ]; then
               # A real-length sample (19 Dec): the owner's own 23-minute Teton Dam script, read by espeak-ng, so picture
@@ -716,6 +739,9 @@ jobs:
       args: ${{ needs.film.outputs.args }}
       # As many parts as the film's length earns (2-16): a long film's picture must not sit on one runner.
       parts: ${{ fromJSON(needs.film.outputs.parts || '8') }}
+      # The account runs about 20 jobs at once. One self-test took 16 of them, so an owner's film that started beside it waited
+      # (23 Dec: 56 runs in the queue, a render's 16 parts waiting over 20 minutes). A self-test renders 5 parts at a time.
+      max_parallel: ${{ fromJSON(inputs.selftest != '' && '5' || '16') }}
       # Before the film is blocked: fix the failing shots twice, then hand over a draft with reasons.
       # A re-make has only its changed parts at hand: the auto-fix rounds (which draw and join every part) are for a first cut.
       autofix: ${{ fromJSON(needs.film.outputs.reuse_film != '' && '0' || '2') }}
@@ -786,8 +812,10 @@ jobs:
           else
             node render/voice-runner.mjs deliver --file out/film.mp4 --report out/film.report.json --draft
           fi
+      # The film is delivered by now: nothing below may cost it its thumbnails, kit or subtitles.
       - uses: actions/download-artifact@v4
         timeout-minutes: 30
+        continue-on-error: true
         with:
           name: prep-${{ inputs.voice_id }}
       - name: Keep the music credits with the film (never blocks)
@@ -826,6 +854,7 @@ jobs:
           ls -l out/ | tail -n 20
       - name: Start our own eyes (no key, no daily quota; a film never waits for a free day; fetched in about 7 s, so not cached)
         timeout-minutes: 15
+        continue-on-error: true
         run: bash scripts/own-models.sh start
       - name: Judge the film against the best in the niche (free Gemini; never blocks the film)
         timeout-minutes: 25

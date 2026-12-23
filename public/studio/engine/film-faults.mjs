@@ -247,7 +247,7 @@ export function applyFaultPlan(video, faults, o = {}) {
       const own = (v.spares ?? []).map((/** @type {any} */ s) => String(s?.url ?? "")).find((/** @type {string} */ u) => u && u !== String(v.url ?? "") && Math.abs(Number(v.start) - (lastUse.get(u) ?? -999)) >= FAULT_TARGETS.repeatSeconds) ?? "";
       const url = own || spare(Number(v.start), String(v.url ?? ""));
       if (url) {
-        out.push({ ...v, url, sourcePageUrl: null, sourceTitle: undefined, sourceIn: 0, still: undefined, move: undefined });
+        out.push({ ...v, url, sourcePageUrl: null, sourceTitle: undefined, sourceIn: Number((v.spares ?? []).find((/** @type {any} */ s) => s?.url === url)?.sourceIn) || 0, still: undefined, move: undefined });
         lastUse.set(url, Number(v.start));
       } else {
         const said = String(o.spokenOver?.(Number(v.start), Number(v.end)) ?? "").trim() || String(v.text ?? "").trim() || String(v.brief ?? "").replace(/^R\d\s+/, "").trim() || "—";

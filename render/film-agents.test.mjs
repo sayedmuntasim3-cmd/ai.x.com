@@ -185,3 +185,10 @@ test("a satellite map fills its frame and is not an empty card; an empty map car
   assert.deepEqual(block(film(5, (i) => clean(i), on)), []);
   assert.deepEqual(block(film(5, (i) => (i === 2 ? solid(20, 30, 40) : clean(i)), on)), ["S3"]);
 });
+
+test("a photograph on a kinetic-flagged clip is not read as a drawn card; an empty one still blocks", () => {
+  const on = (/** @type {number} */ i) => (i === 1 || i === 2 ? { kinetic: true } : {});
+  const busy = solid(10, 10, 10); for (let i = 0; i < W * H; i += 1) { const v = (i % 2) * 200 + 20; busy[i * 3] = busy[i * 3 + 1] = busy[i * 3 + 2] = v; }
+  const r = film(5, (i) => (i === 1 ? solid(10, 10, 10) : i === 2 ? busy : clean(i)), on);
+  assert.deepEqual(role(r, "animation-diagram-builder").findings.map((/** @type {any} */ f) => f.shot), ["S2"]);
+});

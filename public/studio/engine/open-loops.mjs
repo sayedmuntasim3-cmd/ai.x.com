@@ -7,22 +7,18 @@
  * and reports which are still open. No model call, no filesystem.
  */
 
+/**
+ * How long the voice has to answer before a loop counts as not paid by it. Without this a word like "because" ten minutes
+ * later "paid" any question, so the ledger showed a question open for most of a long film and no other could be asked.
+ */
+export const PAY_WITHIN_SECONDS = 240;
+/** A word the film says in more than this share of its sentences ("river", "dam") ties no answer to a question. */
+const EVERYWHERE_SHARE = 0.04;
+/** "It was not a prophecy. It was a bill.": a denial is paid by the affirmation straight after it. */
+const AFFIRM = /^(?:it|this|that|they|these) (?:was|were|is|are) (?!not\b|n't\b)/i;
+
 /** A stake by denial: what it was NOT, what nobody did. Hyatt (run 47316881380) opened on "the cause was not a storm or an earthquake" and no loop was found. */
 const DENIAL = /\b(?:(?:was|were) not|wasn't|weren't) (?:a|an|the|just|caused)\b|\b(?:nobody|no one) (?:checked|noticed|asked|knew|saw|stopped|warned|listened)\b|\bnever (?:checked|noticed|asked|tested|questioned|inspected)\b/i;
-
-/** Patterns that open a loop: a question, a stake, a "what happened next", a number that demands an answer. */
-const OPEN_PATTERNS = [
-  // Direct questions
-  /\b(why|how|what|when|who|which|where)\s+(?:did|does|do|was|were|is|are|had|has|have|could|would|will|can)\b/i,
-  // Stakes that demand resolution
-  /\b(but (?:why|how|what)|the question (?:is|was|remains)|nobody knew|no one knew|remained (?:unknown|mysterious|unclear)|still (?:unknown|unclear|mysterious))\b/i,
-  // A denial or a missed warning the film will explain (Dept Hook, 4 Dec 2026: "the cause was not a storm", "nobody checked")
-  DENIAL,
-  // Promises of a reveal (a stake that demands resolution; "the answer was" is a payoff, not an opening)
-  /\b(would (?:later|eventually|soon)|turned out (?:that|to be)|the truth (?:was|is)|what (?:really )?happened)\b/i,
-  // Numbers that demand context
-  /\b(\d[\d,]*(?:\.\d+)?\s*(?:percent|%|million|billion|trillion|crore|lakh|thousand|feet|metres|meters|kilometres|kilometers|tonnes?|tons?))\b/i,
-];
 
 /** Patterns that pay a loop: an answer, a resolution, a reveal. */
 const PAY_PATTERNS = [
@@ -43,7 +39,10 @@ function extractLoop(sentence) {
   return clause.length <= 100 ? clause : clause.slice(0, 97) + "…";
 }
 
-const QUESTION = /\b(why|how|what|when|who|which|where)\s+(?:did|does|do|was|were|is|are|had|has|have|could|would|will|can)\b/i;
+/** A question the voice holds open without a question mark: "did not know how deep", "asked what would happen", "think about what had just happened". A relative clause ("people who had seen it", "when it does") opens nothing. */
+/** Words too common to tie an answer to a question. */
+const COMMON = new Set("that this with what when where which have been were they them there their from into than then would could should will just only also about after before over very much many some more most other because".split(" "));
+const INDIRECT = /\b(?:(?:did not|didn't|does not|doesn't|do not|don't|could not|couldn't|cannot|can't|nobody|no one|no engineer)\s+(?:\w+\s+)?(?:know|knew|understand|understood|see|saw|say|tell)|ask(?:s|ed|ing)?|wonder(?:s|ed)?|think about|consider)\s+(?:exactly\s+|just\s+)?(?:why|how|what|where|whether|who)\b|\b(?:is|was) the (?:part|question) (?:why|how|what)\b/i;
 const STAKE = /\b(but (?:why|how|what)|the question|nobody knew|no one knew|remained|still (?:unknown|unclear|mysterious)|would (?:later|eventually|soon)|turned out|the truth|the answer|what (?:really )?happened)\b/i;
 
 /**
@@ -53,7 +52,7 @@ const STAKE = /\b(but (?:why|how|what)|the question|nobody knew|no one knew|rema
  */
 export function opensLoop(sentence) {
   const t = String(sentence ?? "");
-  return /\?\s*$/.test(t) || QUESTION.test(t) || STAKE.test(t) || DENIAL.test(t);
+  return /\?["'\u201d\u2019)]*\s*$/.test(t) || INDIRECT.test(t) || STAKE.test(t) || DENIAL.test(t);
 }
 
 /**
@@ -66,62 +65,40 @@ export function opensLoop(sentence) {
  */
 export function identifyLoops(scenes) {
   const list = Array.isArray(scenes) ? scenes : [];
+  const sentences = list.flatMap((s, i) => textOf(s).split(/(?<=[.!?])\s+/).filter(Boolean)
+    .map((text) => ({ text, start: Number(s.start ?? 0), sc: String(s.sc ?? `scene-${i}`), scene: i })));
+  // Words by their first five letters, so "deep" meets "deeper" and "fail" meets "failed".
+  const stems = (/** @type {string} */ t) => new Set(t.toLowerCase().split(/\W+/).filter((w) => w.length > 3 && !COMMON.has(w)).map((w) => w.slice(0, 5)));
+  /** @type {Map<string, number>} */
+  const seen = new Map();
+  for (const s of sentences) for (const w of stems(s.text)) seen.set(w, (seen.get(w) ?? 0) + 1);
+  const rare = (/** @type {string} */ w) => (seen.get(w) ?? 0) <= Math.max(3, sentences.length * EVERYWHERE_SHARE);
   /** @type {{ id: string, openedAt: number, openedIn: string, question: string, paidAt: number | null, paidIn: string | null, paid: boolean }[]} */
   const loops = [];
-  let loopNum = 0;
-
-  for (let i = 0; i < list.length; i++) {
-    const s = list[i];
-    const text = textOf(s);
-    if (!text) continue;
-
-    // Split into sentences.
-    const sentences = text.split(/(?<=[.!?])\s+/).filter(Boolean);
-
-    for (const sentence of sentences) {
-      const opens = OPEN_PATTERNS.some((p) => p.test(sentence));
-      if (!opens) continue;
-
-      // Don't create a loop for every number — only when it's a stake, not a plain fact.
-      if (!opensLoop(sentence)) continue;
-      const isQuestion = /\?/.test(sentence) || QUESTION.test(sentence);
-
-      loopNum += 1;
-      const loop = {
-        id: `L${String(loopNum).padStart(2, "0")}`,
-        openedAt: Number(s.start ?? 0),
-        openedIn: String(s.sc ?? `scene-${i}`),
-        question: extractLoop(sentence),
-        paidAt: /** @type {number | null} */ (null),
-        paidIn: /** @type {string | null} */ (null),
-        paid: false,
-      };
-
-      // Look for a payoff in later scenes.
-      for (let j = i + 1; j < list.length; j++) {
-        const later = list[j];
-        const laterText = textOf(later);
-        if (!laterText) continue;
-
-        const pays = PAY_PATTERNS.some((p) => p.test(laterText));
-        if (pays) {
-          // Check if the payoff is related (shares a key word with the question).
-          const qWords = new Set(loop.question.toLowerCase().split(/\W+/).filter((w) => w.length > 3));
-          const laterWords = new Set(laterText.toLowerCase().split(/\W+/).filter((w) => w.length > 3));
-          const shared = [...qWords].filter((w) => laterWords.has(w));
-          if (shared.length >= 1 || isQuestion) {
-            loop.paidAt = Number(later.start ?? 0);
-            loop.paidIn = String(later.sc ?? `scene-${j}`);
-            loop.paid = true;
-            break;
-          }
-        }
-      }
-
-      loops.push(loop);
-    }
-  }
-
+  sentences.forEach((s, i) => {
+    // "The answer was the test." pays a question; it does not ask one.
+    if (!opensLoop(s.text) || (!/\?/.test(s.text) && /\bthe (?:answer|reason) (?:was|is)\b/i.test(s.text))) return;
+    const isQuestion = /\?/.test(s.text);
+    const loop = {
+      id: `L${String(loops.length + 1).padStart(2, "0")}`,
+      openedAt: s.start,
+      openedIn: s.sc,
+      question: extractLoop(s.text),
+      paidAt: /** @type {number | null} */ (null),
+      paidIn: /** @type {string | null} */ (null),
+      paid: false,
+    };
+    const asked = [...stems(loop.question)].filter(rare);
+    const next = sentences.slice(i + 1).filter((x) => x.scene !== s.scene && x.start - s.start <= PAY_WITHIN_SECONDS);
+    const about = (/** @type {string} */ t) => { const w = stems(t); return asked.some((a) => w.has(a)); };
+    // The clearest answer first: a "because", "the answer was" and the like; then a denial's own affirmation; then a later
+    // sentence that speaks of the very thing asked about.
+    const pay = next.find((x) => PAY_PATTERNS.some((p) => p.test(x.text)) && (isQuestion || about(x.text)))
+      ?? (DENIAL.test(s.text) ? sentences.slice(i + 1, i + 4).find((x) => AFFIRM.test(x.text)) : undefined)
+      ?? next.find((x) => !opensLoop(x.text) && about(x.text));
+    if (pay) Object.assign(loop, { paidAt: pay.start, paidIn: pay.sc, paid: true });
+    loops.push(loop);
+  });
   return loops;
 }
 

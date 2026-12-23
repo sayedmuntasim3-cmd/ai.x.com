@@ -1,7 +1,11 @@
 name: Engine checks
 
+# A pushed commit on a PR branch used to run this twice (push and pull_request) and old commits ran on to the end,
+# holding runners the films were waiting for. A branch is now checked through its PR; main on each push.
 on:
+  workflow_dispatch:
   push:
+    branches: [main]
     paths:
       - "engine/**"
       - "public/studio/**"
@@ -19,6 +23,11 @@ on:
       - "local/**"
       - "package*.json"
       - ".github/workflows/engine-checks.yml"
+
+# A newer commit on the same PR cancels the older check. Every commit on main is checked to the end.
+concurrency:
+  group: engine-checks-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read

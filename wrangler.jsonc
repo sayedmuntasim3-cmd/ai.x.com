@@ -2,7 +2,8 @@
   // Must match the Worker name in the Cloudflare dashboard.
   "name": "ai-x-com",
   "compatibility_date": "2026-10-01",
-  "compatibility_flags": ["nodejs_compat"],
+  // global_fetch_strictly_public: a preview asks the live site whether a typed key is right (worker/site-lock.mjs).
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   // The film API and its durable Workflow (worker/index.mjs). Everything else
   // is the static site generated from page.tsx (see tools/README.md).
   "main": "worker/index.mjs",
@@ -32,7 +33,7 @@
   // do not inherit bindings. They get the vars only: no R2 bucket and no Workflow, so a preview
   // can never read or write the production films or start a production film run.
   "previews": {
-    "vars": { "MODEL": "claude-opus-5-5", "BUDGET_USD": "60" }
+    "vars": { "MODEL": "claude-opus-5-5", "BUDGET_USD": "60", "PREVIEW": "on" }
   }
   // Secrets (npx wrangler secret put NAME): ANTHROPIC_API_KEY, STUDIO_TOKEN
   // Optional secrets for the media step: PEXELS_API_KEY, PIXABAY_API_KEY

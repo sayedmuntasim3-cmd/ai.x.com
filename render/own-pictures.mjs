@@ -91,7 +91,7 @@ export function applyOwnPictures(timeline, folder) {
     if (own.licence === OWN_MEDIA_LICENCE) ownMediaShots.push(v.id);
     const { split: _split, counter: _counter, map: _map, speed: _speed, chart: _chart, highlight: _highlight, ...rest } = v;
     // The file's content is part of the shot, so a replaced picture under the same name is rendered again.
-    return { ...rest, type: "clip", url: own.file, sourcePageUrl: null, licence: own.licence ?? OWNER_LICENCE, motion: own.kind === "image" ? "push" : "none", text: "", sourceIn: 0, still: own.kind === "image", fileHash };
+    return { ...rest, type: "clip", url: own.file, sourcePageUrl: own.sourcePageUrl ?? null, licence: own.licence ?? OWNER_LICENCE, motion: own.kind === "image" ? "push" : "none", text: "", sourceIn: 0, still: own.kind === "image", fileHash };
   });
   const unknown = Object.keys(folder.shots).filter((id) => !ids.has(id));
   if (applied.length) timeline.notes.push(`${applied.length} shot${applied.length > 1 ? "s use pictures" : " uses a picture"} provided by the owner (${applied.join(", ")}); their rights are the owner's responsibility.`);

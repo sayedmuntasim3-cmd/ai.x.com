@@ -20,6 +20,7 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { msg } from "../engine/src/messages.mjs";
+import { isCommentCard } from "./comment-cards.mjs";
 import { MIN_FILLED } from "./picture-taste.mjs";
 import { filmLaws } from "./film-laws.mjs";
 import { placeholderTokens } from "../engine/src/claim-values.mjs";
@@ -29,6 +30,7 @@ import { METRICS, craftReport } from "../engine/src/craft-memory.mjs";
 import { practiceCheck, practiceMeasures } from "../engine/src/reference-bar.mjs";
 import { designedEventNear } from "./designed-events.mjs";
 import { footageKey } from "../engine/src/footage-key.mjs";
+import { biggestStep } from "./clip-probe.mjs";
 
 /**
  * The house standard. Numbers, not taste: each one is a failure the owner's
@@ -430,7 +432,7 @@ export function critique(timeline, report = {}, evidence = {}) {
   // reel showed the rule blocking its own map and timeline cards. Such a stretch is counted and noted, not
   // blocked; a card with nothing on it stays a block, because that is exactly the blank stand-in B1 bans.
   const allEmpty = report?.master?.empty ?? [];
-  const drawn = video.filter((/** @type {any} */ v) => v.type === "card" && Boolean(String(v.text ?? "").trim() || v.map || v.chart || v.counter || v.kinetic || v.graphic || v.shotType));
+  const drawn = video.filter((/** @type {any} */ v) => isCommentCard(v) || v.type === "card" && Boolean(String(v.text ?? "").trim() || v.map || v.chart || v.counter || v.kinetic || v.graphic || v.shotType));
   const inside = (/** @type {any} */ e) => drawn.reduce((n, /** @type {any} */ v) => n + Math.max(0, Math.min(Number(v.end), Number(e.end)) - Math.max(Number(v.start), Number(e.start))), 0) / Math.max(0.5, Number(e.seconds ?? (Number(e.end) - Number(e.start))));
   const empty = allEmpty.filter((/** @type {any} */ e) => inside(e) < 0.6);
   if (empty.length) {
@@ -760,7 +762,16 @@ export async function measurePicture(file, timeline, o = {}) {
     p.on("error", () => ok(""));
     p.on("close", () => ok(out));
   });
-  return blurAndFlicker(parsePicture(text), timeline?.video ?? [], o);
+  const read = blurAndFlicker(parsePicture(text), timeline?.video ?? [], o);
+  // Two samples a second cannot tell a jump from a ramp: run 51131939625 counted pans across a photograph (steps of 2 a
+  // frame) and the last fade as "sudden brightness jumps". Each one is read again frame by frame; only a real step stays.
+  const need = (o.flickerJump ?? STANDARD.flickerJump) / 4;
+  const flicker = [];
+  for (const f of read.flicker) {
+    const step = await biggestStep({ file, at: f.at - 0.5, span: 0.53, ffmpeg });
+    if (step === null || step >= need) flicker.push(f);
+  }
+  return { ...read, flicker };
 }
 
 /**

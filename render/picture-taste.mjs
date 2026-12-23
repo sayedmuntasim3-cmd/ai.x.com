@@ -12,6 +12,7 @@
  *   - measureTaste     the finished master, shot by shot: filled share, hash, logo, text on black
  */
 import { wearRecord } from "../engine/src/credit-chips.mjs";
+import { heldFootage } from "../engine/src/split-shots.mjs";
 import { spawn } from "node:child_process";
 import { logoSource } from "../engine/src/logo-source.mjs";
 import { WINDOW_GAP, sourceWindow } from "../engine/src/footage-variety.mjs";
@@ -582,7 +583,7 @@ export function holdOverCards(video, o = {}) {
     let donor = null;
     for (let d = 1; d < video.length && !donor; d += 1) donor = [video[i - d], video[i + d]].find(pictured) ?? null;
     if (!donor) return;
-    Object.assign(v, { type: "clip", url: donor.url, sourcePageUrl: donor.sourcePageUrl ?? null, licence: donor.licence ?? null, still: true, held: true, motion: "push", text: "", title: "", kinetic: false });
+    Object.assign(v, { type: "clip", url: donor.url, sourcePageUrl: donor.sourcePageUrl ?? null, licence: donor.licence ?? null, ...heldFootage(donor, v), held: true, motion: "push", text: "", title: "", kinetic: false });
     wearRecord(v, donor);
     delete v.relevance;
     out.push(String(v.id));

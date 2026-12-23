@@ -2,6 +2,90 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+## 23 Dec 2026, #585 merged (122f98cb)
+
+- Batch 6 is on main: pictures chosen for their own line, the hook, animation 1-5, eight dam cutaways, white balance, held footage, clean on-screen names.
+- 2,732 tests, CI green, preview opened (lock page), the studio opened locally with 0 page errors.
+- Not Ready yet: the last whole film scored 7.8. Teton run 51285631230 on main is the first whole film with all of it; compare it with 51244825434.
+- "Workers Builds: ai-x-com" is two Cloudflare accounts under one check name, and the check shows whichever wrote last. On main today every red one
+  (122f98cb, b13106a6, 7c272146, dcf79ae4) is account 254c7e, whose previews are on sayedmuntasim4; the live site is account b0a8f4 (sayedmuntasim3).
+  So a red check is not proof that the live site missed a deploy, and a green one is not proof that it got it: read the account in the check's link.
+  Why the second account's build of main fails is only in its dashboard. The live site answers 200 on `/` and `/api/health`; its version is behind the lock.
+
+
+
+## 2026-12-23: the three "black or empty" stretches of the Teton film (run 51247132161), each looked at
+
+- 418.5 s was real: the `zoom` transition (18 in that film) ran into a few dark pixels of the middle, black blocks for about 5 frames.
+  It now pushes in and clears over the next shot, which is already playing (`zoomThrough`, `render/render-film.mjs`).
+- 44 s was a drawn viewer's comment, read as a blank picture; it had also been sent to the colouriser and came out purple. Both fixed.
+- 294 s was a dark aerial photograph: a frame whose lights and shadows are 80 or more apart is no longer "empty". Cards and black frames still are.
+- Not proven: no whole film has run with it.
+
+## 2026-12-23: what the first whole Teton film with the new opening, white balance and held footage showed (run 51247132161)
+
+- Against run 51131939625: average 7.9 -> 8, hook 6 -> 8.6, colour casts 37 -> 0, small pictures 6 -> 0, flicker 7 -> 0, frozen clips 14 -> 0,
+  black or empty stretches 6 -> 3. Grade 8 -> 7: a new warning, 69 named transitions (3.17 a minute, at most 3). Other sessions' work is in it too.
+- Fixed here: a colourised print is softened before the film look (loud colour 2.2 % -> 0.4 % of the picture on 22 of the film's own files);
+  a photograph under 640 px is no longer a thumbnail while a large one is there; the creator's own media keeps its colour.
+- Not fixed: pictures 3.7 and animation 1.9 (other sessions); aerial scans shown with their film borders (0:42, 4:54).
+
+## 23 Dec 2026, no screen-saver stock (on top of codex/picture-line-fit)
+
+- Teton run 51131939625: 251 of 320 picture shots were filled without any check of the line. About six minutes were neon tunnels, wormholes, tulips, vineyards.
+- The metadata guard now also refuses screen-saver art and garden close-ups, unless the film's own searches ask for them. On that film's picks: 68 shots, 219 s refused, no archive picture among them.
+- The line floor alone (#587) would have made 205 of 320 picture shots cards of words. A shot nothing fits now takes the nearest unused
+  on-topic picture of the whole film (every gate passed, similarity 0.17 or more, stock 0.20), then a fitting one again outside the repeat window.
+- No topic typed: the film's own subject "Teton dam" was not read as a name, so "dam" was glued to every search and no line could use its own words. Fixed.
+- Stock from another country, the seaside or a pet stays out unless the narration speaks of it.
+- Replay of run 51145296277's saved searches (no render, 315 shots): different pictures looked at 373 -> about 1,850; shots that show their line 29.5% -> 59.7%;
+  different pictures chosen 149; 93 shots still find nothing, most of them mechanism lines that want a diagram. A whole film is still to prove it.
+- First whole film (run 51227907365) stopped while drawing its second shot: the logo's corner was cut before the archive film's matte, whose
+  box was measured on the uncut frame. The matte is cut first now; the same part draws past it on the same plan.
+- In that film the stock library was asked "Teton dam cracked rock" before "cracked rock water flow", so 823 searches were never made and 133 shots
+  found nothing. Named shots now ask stock only the line's own words. Next: 12 of the empty shots explain a mechanism the kit can already draw.
+- Watching the redrawn minute showed "So", "And", "By" and a lone "11" as on-screen names. A lower-third is now a name, a date, a clock time or a
+  number with what it counts, once per film: 76 on that plan became about 45 readable ones. "June 5th" is no longer drawn as a count of 5.
+- Eight cutaway drawings for dam films (core, key trench, grout curtain, water around the barrier, arching soil, filter, first filling, uplift) in the
+  same style as the piping one. With no topic typed the film's subject was only "collapse", so dam drawings were refused; the subject now includes the
+  structure the narration names most. On the Teton plan explained seconds go from 47 to about 90 of 1,307: better, still far from the 35% target.
+- First whole film (run 51244825434, before the cutaways): it drew to the end and scored 7.8, not Ready, against 7.9 for run 51131939625. Hook 6 -> 8.6,
+  match 33% -> 38.9%, pictures 3.9 -> 3.5, animation 1.7 -> 2, safety 7 -> 4 (one absolute claim in the script, two quoted YouTube comments), and 101 of
+  319 shots went unjudged because the free critic ran out. It was held as a private draft: two pictures could not be read.
+- Found by watching it, fixed at the root, not yet proven in a film: two neighbouring shots of one picture enlarged the same file at once and one read it half
+  written (both failed shots); a spare from the 1976 film started at second 0 and showed its dedication page; "Between 9.30 and 10" became a card "9.3 and";
+  a date card at 8 s ended its first line in an empty box (now designed type, and plain cards draw line by line);
+  1,022 of 3,554 thumbnails were never looked at because the 300 s download time ran out (now 600 s, hosts in turn).
+- White balance (#589) leaves a picture the owner supplied in its own colours: his red photo came out brownish and a test caught it.
+
+## 23 Dec 2026, Quran word highlight (the useful part of PR #95, ported onto today's main)
+
+- Before: the renderer could light each word as it is recited, but the word times of the alignment never reached it, so it never did.
+- Now they reach it, only where they belong: one time per word, inside the ayah's own bounds, never on a repeated ayah. Else the
+  ayah is shown whole, as before. The word count matches the shown text in 5,870 of 6,236 ayat; the other 366 stay whole.
+- A word turns gold whole. The old sweep ran left to right, so an Arabic word lit from its last letter (seen in a drawn frame).
+- Not measured on a real recitation yet: the frames were drawn with made-up word times.
+- Not taken from #95: its older renderer (main's is newer, and #95 has broken escapes) and script/voice-reverb.mjs (the reciter's voice is not processed).
+- #4 (all its 30 archives are already in engine/src) and #6 (two notes, already in CLAUDE.md or out of date) need no merge. Nothing is deleted.
+## 23 Dec 2026, codex/picture-line-fit
+
+Run 51203522196 chose 67 of 319 shots before fallback. Score the shared pool on each receiving line, enforce the existing 0.25 floor before selection, protect scarce matches and keep refusal, identity and news limits through fallback. The ranker suite covers these cases. Replay of the metadata guard on run 51131939625 flagged 44 entries (129.7 s), including SC0089-3, and left five cave or metro entries for the line checks. Full film, card count, contact sheet and preview still pending.
+
+
+## 2026-12-23: held footage plays on (milestone 4, finish defects)
+
+- Root cause of the archive film's dedication page coming back, and of 2 of the 3 "text slate" failures on real clips: a card that holds
+  the film clip beside it was drawn as a still, from the file's FIRST frame. 14 shots (61 s) of Teton run 51131939625.
+- `engine/src/held-footage.mjs`: held footage plays on from where the shot before it stopped, and stays inside the file.
+
+## 2026-12-23: one white balance for the whole film (milestone 2, grade)
+
+- Root cause: `render/look.mjs` could match casts, but the renderer only ever passed light to it, so no cast was corrected.
+- `render/white-balance.mjs`: each picture's cast is measured and only what stands out is taken back (natural warmth and green stay).
+- Measured on frames of the real Teton film (run 51131939625): shots far from the film's colour 33 of 123 -> 2. Not yet seen in a whole render.
+- Seen on the way, for the picture sessions: that film shows abstract neon tunnels and kaleidoscopes from stock (SC0051-1, SC0078-2, SC0085-2, SC0088-2, SC0158-2).
+- A picture the owner or creator gives keeps its own colour (CI caught a red photo turned nearly grey, `own-pictures.test.mjs`).
+
 ## 23 Dec 2026, Story brain M5: measured on the real 23-minute Teton film
 
 Before: run 51111500013 (main 29a21df0, no story brain). After: run 51131939625 (Batch 4 at 819fb1b6, with story brain M1-M4).
@@ -32,6 +116,10 @@ average is not ours alone. No separate film was run: it would have repeated this
 - Reading the list by hand found two mistakes of the fact desk, fixed here: "more than 3,000 feet" was confirmed by a 4,000-ft
   channel (now the dam's own 0.6 miles), and "six of the victims died by drowning" was not read as six.
 - Still open: hook 6 (the cold open's proof reads 0), pictures and animation, all with their own sessions; a robot voice's "loess" is heard as "Lois".
+
+## 23 Dec 2026, codex/picture-repick-proof
+
+Post-render replacement now requires a measured score for the selected ID. It checks file windows, archive copies and the four-picture news limit, and clears verdicts belonging to discarded footage. Three regression cases failed before the fix. All 14 autofix tests pass. Pending full film verification.
 
 ## 2026-12-23: thumbnails, the subject stands out (follow-up of PR #568)
 

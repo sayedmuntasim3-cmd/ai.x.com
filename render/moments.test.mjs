@@ -36,6 +36,8 @@ test("words: the film's claims first; pictures: colour photographs before black 
   const m = { title: "Breach", score: 1, match: 0.32, width: 1900, colour: 43, contrast: 43 };
   assert.ok(thumbRank(m) > thumbRank({ ...m, colour: 4, contrast: 77 }));
   assert.ok(thumbRank({ ...m, width: 350 }) > thumbRank({ ...m, width: 640, kind: "video" }));
+  // The two real Teton photographs: the 350 px one gave a grey smear.
+  assert.ok(thumbRank({"title": "Teton Dam failure", "score": 1, "match": 0.313, "width": 350, "colour": 34, "contrast": 67.2}) < thumbRank({"title": "Teton Dam Break", "score": 0.998, "match": 0.322, "width": 3995, "colour": 4.4, "contrast": 77.1}), "a tiny photograph is a smear at thumbnail size");
   assert.equal(thumbRank({ ...m, title: "Teton Dam 3D rendering" }), -1);
 });
 
@@ -110,4 +112,15 @@ test("the render's own plan opens on the moments: they reach the cold open throu
   assert.equal(first.url, url);
   assert.equal(first.coldOpen, true);
   assert.ok(first.sourceIn > 190, "from the failure itself, not the old film's title page");
+});
+
+test("held footage past the end of a short clip stays inside it (it would become a text card)", { skip: !FFMPEG }, async () => {
+  const { insideClip, safeClipWindow } = await import("./clip-probe.mjs");
+  const file = join(mkdtempSync(join(tmpdir(), "held-")), "a.mp4");
+  execFileSync("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", "testsrc2=s=320x180:r=30:d=5", file]);
+  const at = await insideClip({ file, at: 5.5, need: 2 });
+  assert.ok(at > 2 && at <= 3, String(at));
+  assert.equal((await safeClipWindow({ file, at, need: 2 })).clean, true);
+  assert.equal(await insideClip({ file, at: 1, need: 2 }), 1);
+  assert.equal(await insideClip({ file, at: 4, need: 9 }), 0);
 });

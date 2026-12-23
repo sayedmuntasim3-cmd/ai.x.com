@@ -319,6 +319,17 @@ test("attachSpares: a picture shot carries its own other ranked pictures, never 
   assert.equal(video[1].spares, undefined);
 });
 
+test("a spare from a long archive film starts at its own part, never on the film's title or dedication page", async () => {
+  const { attachSpares, spareIn } = await import("../src/timeline.mjs");
+  const film = (/** @type {any} */ o) => ({ pick: { mediaUrl: "https://archive.org/film.mp4", kind: "video", durationSeconds: 1268.65, ...o } });
+  const video = [{ id: "SC0086-3", type: "clip", url: "https://a/x.jpg", frames: 120 }];
+  attachSpares(video, [{ candidates: { shots: [{ id: "SC0086-3", ranked: [film({ window: { sourceIn: 414 } })] }] } }], 30);
+  assert.equal(video[0].spares[0].sourceIn, 414);
+  assert.ok(spareIn(film({}).pick, 4) >= 50, "no known part: past the titles");
+  assert.ok(spareIn(film({ window: { sourceIn: 1267 } }).pick, 4) < 1267, "a part that would run past the end is not used");
+  assert.equal(spareIn({ durationSeconds: 12 }, 4), 0, "a short stock clip as before");
+});
+
 test("W12: a voiceover film's scenes with no MUS field keep the score playing (no silent opening); 'none' is still silence", () => {
   const line = (/** @type {number} */ i, /** @type {string} */ mus) => `**SC000${i}** | 0:00:${String((i - 1) * 4).padStart(2, "0")}-0:00:${String(i * 4).padStart(2, "0")} | C1 | b | E | C01 | NARR: One two three four. | W 4/4 | ANCHOR: x | SHOTS: (1) R3 mill | MOTION: 1.05x push | LOOK: L${mus}`;
   const md = [line(1, ""), line(2, ""), line(3, " | MUS: M01"), line(4, ""), line(5, " | MUS: none"), line(6, "")].join("\n");
@@ -351,4 +362,12 @@ test("W12: loud effects obey the 8 s rule (the bigger one stays) and never land 
   const out = enforceEffectRules(/** @type {any} */ (sounds), [{ text: "2021,", start: 23, end: 23.6 }]);
   assert.deepEqual(out.map((e) => `${e.token}@${e.start}`).sort(), ["AUTO-AMB-ROOM@0", "AUTO-CLICK@15", "AUTO-IMPACT@14", "AUTO-RISER@16", "AUTO-WHOOSH@30.5", "SND-FX-01@17"].sort(), "10 loses to the impact 4 s away; 23 is on '2021,'; 30.5 is 16.5 s from the impact");
   assert.equal(enforceEffectRules([], []).length, 0);
+});
+
+test("attachSpares: a part of a long archive film keeps its own in-point (never the film's title card at 0 s)", async () => {
+  const { attachSpares } = await import("../src/timeline.mjs");
+  const video = [{ id: "SC0030-2", type: "clip", url: "https://a/x.jpg", frames: 104 }];
+  const candidates = { shots: [{ id: "SC0030-2", ranked: [{ pick: { mediaUrl: "https://archive.org/download/f/f.mp4", kind: "video", durationSeconds: 1800, window: { sourceIn: 714 } } }] }] };
+  attachSpares(video, [{ candidates }], 30);
+  assert.equal(video[0].spares[0].sourceIn, 714);
 });

@@ -1,14 +1,25 @@
+import {directCamera} from "./direction.mjs";
+import { relation } from "./relations.mjs";
 // Run once on the complete voice timeline, before it is split for rendering.
 // All times are seconds on the original track. No external calls or project IDs.
+import { directScenes, hasSimulation } from "./voice-scenes.mjs";
 import { composeMechanism } from "./compose-mechanism.mjs";
 import { graphicFor } from "./from-shot.mjs";
-import { mechanismPresetFor, presetSpec } from "./motion-kit.mjs";
+import { damLine, mechanismPresetFor, presetSpec } from "./motion-kit.mjs";
 
 const duration = v => Math.max(0, Number(v.end)-Number(v.start)) || 0;
 const protectedShot = v => v.moment || v.map || v.chart || v.counter || v.highlight ||
   v.chapterTitle || v.split?.length || v.style==="paper" || v.frame==="print" ||
   (v.timed && !v.held && v.shotType!=="kinetic-type") || v.owner || v.locked || v.illustration || v.graphic || v.kit ||
   /^(title|quote|document|stat|timeline|datestamp|map|chart|photo-designed|mechanism)$/.test(v.shotType);
+// A voice film times every shot, so "timed" kept a repeated photograph under almost every line that explains the dam. A cutaway may take a
+// card or a picture there; never the owner's picture, the event's own moving film, a designed moment, a map, a number or a quoted page.
+const eventFilm = v => v.type==="clip" && !v.still && !v.held && /(archive\.org|nasa\.gov|wikimedia\.org|dvidshub\.net|loc\.gov|archives\.gov|usgs\.gov|usbr\.gov)/i.test(`${v.url??""} ${v.sourcePageUrl??""}`);
+const keepsFromCutaway = v => v.moment || v.map || v.chart || v.counter || v.highlight || v.chapterTitle || v.split?.length || v.style==="paper" ||
+  v.frame==="print" || v.owner || v.locked || v.illustration || v.graphic || v.kit || v.coldOpen || /owner/i.test(String(v.licence??"")) || eventFilm(v) ||
+  /^(title|quote|document|stat|timeline|datestamp|map|chart|photo-designed|mechanism)$/.test(v.shotType) || !/^(card|clip)$/.test(v.type);
+/** One cutaway is seen at most this often in a film. */
+const CUTAWAY_USES = 3;
 const diagram = v => v?.type==="card" && (v.graphic?.template==="mechanism" || v.shotType==="diagram");
 const graphic = v => v && (v.map || v.chart || v.graphic || diagram(v));
 const engineering = /\b(buckl\w*|shear\w*|fractur\w*|ruptur\w*|corrod\w*|weld\w*|overload\w*|vibrat\w*|resonance|liquefaction|cavitation|delaminat\w*|settlement|erosion|scour\w*|overtopp\w*|deflect\w*|pressuri[sz]\w*|torsion\w*|excavat\w*|reinforc\w*|tension\w*|torque|cutterhead|load path|crack\w*|seepage)\b/i;
@@ -35,26 +46,30 @@ function candidate(v,captions) {
   const {words,text}=speech(v,captions);
   // Do not lose a preceding denial when a word-level caption straddles a cut.
   const context=captions.filter(c=>c.start<v.start && c.end>v.start-.8).map(c=>c.text).join(" ").split(/[.!?]/).pop();
+  // An earth dam's own parts, drawn as a cutaway. It reads its own denials: "would be made of", "if water moves" still explain the part.
+  const cut=damLine(text,{topic:v.filmTopic}) || (v.said && v.said!==text ? damLine(v.said,{topic:v.filmTopic}) : null);
+  if (cut) return {template:"mechanism",preset:cut,data:presetSpec(cut),signature:cut,cutaway:true,evidence:text.slice(0,160)};
   if (negative.test(context+" "+text)) return null;
-  if (/\b(court|lawsuit|settlement agreement|heard|testimony|allegations?)\b/i.test(text)) return null;
-  const composed=composeMechanism(text);
+  if (/\b(courts\b.*settlement|court|lawsuit|settlement agreement|heard|testimony|allegations?)\b/i.test(text)) return null;
+  const composed=relation(text) || composeMechanism(text);
   if (composed) {
     const word=words.find(w=>String(w.text).toLowerCase().replace(/[^a-z]/g,"")===composed.verb);
     if (word) composed.data.actionAt=word.start-v.start;
     return composed;
   }
-  if (distinctive.test(text)) {
+  if (distinctive.test(text) || /\bpiping\b/i.test(text)) {
     const preset=mechanismPresetFor(text,{topic:v.filmTopic});
-    if (preset) return {template:"mechanism",preset,data:presetSpec(preset),signature:preset,evidence:text.slice(0,160)};
+    if (preset) return {template:"mechanism",preset,data:presetSpec(preset),signature:preset,...(presetSpec(preset).section?{cutaway:true}:{}),evidence:text.slice(0,160)};
   }
   return engineering.test(text) || v.shotType==="diagram" ? {evidence:text.slice(0,160)} : null;
 }
 
-export function planAnimations(t) {
+export function planAnimations(t,level) {
+  const decisions=directScenes(t,level);
   const video=t.video??[], captions=t.captions??[];
   const total=video.reduce((n,v)=>n+duration(v),0);
   let occupied=video.filter(graphic).reduce((n,v)=>n+duration(v),0);
-  const decisions=[];
+
   const uses = new Map();
   for(const v of video) {
     const key=v.graphic?.signature || v.graphic?.preset;
@@ -62,18 +77,37 @@ export function planAnimations(t) {
   }
   for (const [i,v] of video.entries()) {
     if (v.type==="black" || v.graphic?.template==="mechanism") continue;
+    // Some canonical map cards arrive tagged as diagrams. Use their
+    // existing coordinates instead of interpreting place names as mechanisms.
+    if(v.type==="card" && v.shotType==="diagram" && v.map && !v.graphic &&
+       !v.owner && !v.locked && !v.chapterTitle && !v.split?.length &&
+       Math.abs(v.map.lat)<=90 && Math.abs(v.map.lon)<=180){
+      const map=graphicFor({...v,shotType:"map",map:{...v.map,label:v.text||v.map.label}});
+      if(map?.template==="geomap" && duration(v)>=2.5){
+        video[i]={...v,graphic:{...map,signature:"geomap"},animationPlanned:true,animationPhase:3};
+        decisions.push({id:v.id,start:v.start,end:v.end,reason:"added",signature:"geomap"});
+        continue;
+      }
+    }
+    if(diagram(v)){
+      const existing=graphicFor(v);
+      if(existing && existing.template!=="kinetic"){
+        decisions.push({id:v.id,start:v.start,end:v.end,reason:"existing",signature:existing.template});
+        continue;
+      }
+    }
     const g=candidate(v,captions);
     if (!g) continue;
-    const row={id:v.id,start:v.start,end:v.end,evidence:g.evidence};
+    const row={id:v.id,start:v.start,end:v.end,evidence:g.evidence,...(g.signature?{signature:g.signature}:{})};
     const skip=reason=>decisions.push({...row,reason});
     if (!g.data) { skip("unresolved"); continue; }
-    if (protectedShot(v) || (v.type==="card" && v.shotType==="diagram" && graphicFor(v)?.template!=="kinetic") || !(v.type==="card" || (v.type==="clip" && v.still && !v.title && !v.chip))) {
+    if (g.cutaway ? keepsFromCutaway(v) : protectedShot(v) || (v.type==="card" && v.shotType==="diagram" && graphicFor(v)?.template!=="kinetic") || !(v.type==="card" || (v.type==="clip" && v.still && !v.title && !v.chip))) {
       skip("protected"); continue;
     }
     const seconds=duration(v);
-    if (seconds<Math.max(2.6,g.data.steps.length*.95)) { skip("short"); continue; }
+    if (seconds<(g.cutaway ? 3.2 : Math.max(2.6,g.data.steps.length*.95))) { skip("short"); continue; }
     if (diagram(video[i-1]) || diagram(video[i+1]) || (video[i-1]?.type==="card" && video[i+1]?.type==="card")) { skip("adjacent"); continue; }
-    if ((uses.get(g.signature)??[]).some(at=>Math.abs(v.start-at)<45)) { skip("repeat"); continue; }
+    if ((uses.get(g.signature)??[]).some(at=>Math.abs(v.start-at)<45) || (g.cutaway && (uses.get(g.signature)??[]).length>=CUTAWAY_USES)) { skip("repeat"); continue; }
     // Budget by seconds, not shot count. A single standalone graphic can fill
     // its slot. An already requested diagram is part of the existing budget.
     if (video.length>1 && !graphic(v) && occupied+seconds>total*.55) { skip("budget"); continue; }
@@ -84,7 +118,7 @@ export function planAnimations(t) {
     const next={...v,type:"card",shotType:"diagram",motion:"none",url:null,sourcePageUrl:null,
       licence:null,still:false,held:false,text:g.data.title,said:v.said||speech(v,captions).text,
       graphic:g,animationPlanned:true};
-    for (const k of ["move","frame","focus","fileHash","sourceTitle","sourceIn","spares","relevance","backdrop","kinetic","speed","contiguous"]) delete next[k];
+    for (const k of ["move","frame","focus","fileHash","sourceTitle","sourceIn","spares","relevance","backdrop","kinetic","speed","contiguous","punchIns","shakes","detail","colour","colourised","credit","creditTop",...(g.cutaway?["title","chip"]:[])]) delete next[k];
     video[i]=next;
     decisions.push({...row,reason:"added",signature:g.signature,actionAt:g.data.actionAt});
   }
@@ -92,6 +126,7 @@ export function planAnimations(t) {
     t.stats.clips=video.filter(v=>v.type==="clip").length;
     t.stats.cards=video.filter(v=>v.type==="card").length;
   }
+  if(level==null || level>=5)directCamera(video);
   return decisions;
 }
 
@@ -102,7 +137,9 @@ export function animationAudit(t, decisions, resolve) {
   for (const v of t.video) {
     if (!diagram(v)) continue;
     const g=resolve(v);
-    if (g?.template==="mechanism" && g.data?.parts?.length && g.data.steps?.length>=2) {
+    if(g?.template==="geomap" && v.animationPlanned){
+      shots.push({id:v.id,start:v.start,seconds:duration(v),title:g.data.label,template:"geomap"});
+    } else if (g?.template==="mechanism" && (g.data?.parts?.length || hasSimulation(g.data?.simulation)) && g.data.steps?.length>=2) {
       shots.push({id:v.id,start:v.start,seconds:duration(v),title:g.data.title});
     } else if (!g || g.template==="kinetic") gaps.push({id:v.id,start:v.start,reason:"no drawing"});
   }
