@@ -229,6 +229,7 @@ jobs:
           python3 -m venv ~/.venv-narrator && ~/.venv-narrator/bin/pip install -q kokoro-onnx==0.6.1 soundfile
           mkdir -p .narrate
           node render/text-voice.mjs --in "docs/voices/v3/$name.txt" --out .narrate/script.json
+          cp "docs/voices/v3/$name.txt" script.txt
           node render/daily-voice.mjs --run .narrate --script .narrate/script.json --out .narrate/n.mp3 --narrator zupona-narrator-f2 --python ~/.venv-narrator/bin/python
           ffmpeg -hide_banner -loglevel error -y -i .narrate/n.mp3 -af "loudnorm=I=-16:TP=-1.5:LRA=11" -ac 1 -ar 44100 "in.$EXT"
           ffprobe -v error -show_entries format=duration -of default=nw=1:nk=1 "in.$EXT"
@@ -242,7 +243,8 @@ jobs:
             if [ "$SELFTEST_SCRIPT" = teton ]; then
               # A real-length sample (19 Dec): the owner's own 23-minute Teton Dam script, read by espeak-ng, so picture
               # matching is measured on a full film (the 19-line samples showed 17/19 while his real film showed 89/334).
-              espeak-ng -v en-us -s 150 -w "in.$EXT" -f docs/voices/v2/12-teton-dam-v2.txt
+              cp docs/voices/v2/12-teton-dam-v2.txt script.txt
+              espeak-ng -v en-us -s 150 -w "in.$EXT" -f script.txt
               exit 0
             fi
             if [[ "$SELFTEST_SCRIPT" = dam* ]]; then
@@ -255,7 +257,7 @@ jobs:
             espeak-ng -v en-us -s 140 -w "in.$EXT" "Lighthouses have guarded dangerous coasts for more than two thousand years. The first great one stood at Alexandria in Egypt, a tower of stone with a fire burning at its top. Sailors far out at sea could see its glow at night and smoke by day. Later towers were built of brick and iron, and their keepers climbed hundreds of steps each evening to light the lamps. In the nineteenth century, a French engineer named Augustin Fresnel designed a lens of glass rings that bent the light into a single strong beam. A lamp that once reached a few miles could now be seen from twenty miles away. Keepers lived lonely lives on rocks and islands, cleaning the glass, winding the clockwork that turned the light, and writing every storm into their logbooks. Today most lighthouses run on their own, with electric lamps and sensors, and satellites guide the ships. Yet the old towers still stand on cliffs and harbours around the world, white and red against the sea, reminding us how people once kept each other safe in the dark."
             exit 0
           fi
-          node render/voice-runner.mjs fetch --out "in.$EXT" 2>&1 | tee step.log && test "${PIPESTATUS[0]}" = 0
+          node render/voice-runner.mjs fetch --out "in.$EXT" --script script.txt 2>&1 | tee step.log && test "${PIPESTATUS[0]}" = 0
       - name: How long the recording is (the long steps get time in proportion, 1 minute to 1 hour)
         id: voicelen
         timeout-minutes: 5
@@ -363,7 +365,9 @@ jobs:
             # small.en, not base.en: the models were measured on one narrator clip (.github/workflows/stt-bench.yml,
             # 29 Nov 2026) and both scored 1.4 % on that clean voice, while the real caption bug ("will" heard as
             # "with") came from base.en. small.en keeps a 40-minute voice at about 8.4 min of runner CPU.
-            node local/voice-film.mjs --audio "in.$EXT" --kind narration --stt faster-whisper --model small.en --language en --media --master dry ${TOPIC:+--topic "$TOPIC"} --ledger run/craft-ledger.json --ledger-record off --film-id "$VOICE_ID" --out run 2>&1 | tee voice-film.log step.log
+            # A voice the studio's narrator read from a script: the captions take the script's words, the times stay the recording's.
+            said=(); if [ -s script.txt ]; then said=(--script script.txt); fi
+            node local/voice-film.mjs --audio "in.$EXT" --kind narration ${said[@]+"${said[@]}"} --stt faster-whisper --model small.en --language en --media --master dry ${TOPIC:+--topic "$TOPIC"} --ledger run/craft-ledger.json --ledger-record off --film-id "$VOICE_ID" --out run 2>&1 | tee voice-film.log step.log
           fi
           test "${PIPESTATUS[0]}" = 0
           node render/voice-runner.mjs summary --run run

@@ -124,7 +124,7 @@ jobs:
         run: |
           echo uploaded > .stage
           t=$(date +%s)
-          node render/voice-runner.mjs voice --file narration.mp3 2>&1 | tee step.log
+          node render/voice-runner.mjs voice --file narration.mp3 --script run/script.json 2>&1 | tee step.log
           test "${PIPESTATUS[0]}" = 0
           echo "upload=$(( $(date +%s) - t ))" >> "$RUNNER_TEMP/timing.env"
       - name: Minutes per stage

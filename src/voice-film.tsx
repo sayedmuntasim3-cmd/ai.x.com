@@ -292,7 +292,7 @@ function Stepper({ film, seconds }: { film: VoiceView; seconds: number }) {
   );
 }
 
-export function VoiceFilm({ fileName, voiceUrl, seconds, topic }: { fileName?: string; voiceUrl?: string; seconds?: number; topic: string }) {
+export function VoiceFilm({ fileName, voiceUrl, ttsId, seconds, topic }: { fileName?: string; voiceUrl?: string; ttsId?: string; seconds?: number; topic: string }) {
   const lang = useLang();
   const [quran, setQuran] = useState(false);
   const [surah, setSurah] = useState("");
@@ -445,7 +445,7 @@ export function VoiceFilm({ fileName, voiceUrl, seconds, topic }: { fileName?: s
           fetch("/api/voice", {
             method: "POST",
             headers: { "content-type": "application/json", authorization: `Bearer ${k}` },
-            body: JSON.stringify({ fileName, bytes: blob.size, kind: quran ? "quran" : "narration", topic, ...(quran ? { surah: Number(surah), reciter } : {}) }),
+            body: JSON.stringify({ fileName, bytes: blob.size, kind: quran ? "quran" : "narration", topic, ...(quran ? { surah: Number(surah), reciter } : ttsId ? { ttsId } : {}) }),
           }),
         );
         if (!res) return null; // the visitor chose "Not now" or gave a wrong key three times

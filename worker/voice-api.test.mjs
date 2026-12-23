@@ -847,3 +847,18 @@ test("one recording, one run: a delivered draft is not made again by itself; a r
     assert.equal(sent, runs, `draft=${draft}`);
   }
 });
+
+test("a narrator's script goes with the recording: Text → Voice by its job id, the daily film with its voice; an upload has none", async () => {
+  const env = { FILMS: fakeBucket(), STUDIO_TOKEN: "owner-token" };
+  const tts = "99999999-2222-3333-4444-555555555555";
+  await env.FILMS.put(`tts/${tts}/text.txt`, "The death toll was eleven.");
+  const open = (extra) => call(env, "POST", "/api/voice", { headers: OWNER, body: { fileName: "v.mp3", bytes: 5000, kind: "narration", ...extra } });
+  await open({});
+  assert.equal((await call(env, "GET", `/api/voice/${ID}/script`, { headers: OWNER })).status, 404);
+  await open({ ttsId: "../../x" });
+  assert.equal((await call(env, "GET", `/api/voice/${ID}/script`, { headers: OWNER })).status, 404);
+  await open({ ttsId: tts });
+  const got = await call(env, "GET", `/api/voice/${ID}/script`, { headers: OWNER });
+  assert.equal(new TextDecoder().decode(got.data), "The death toll was eleven.");
+  assert.equal((await call(env, "GET", `/api/voice/${ID}/script`, {})).status, 401);
+});
