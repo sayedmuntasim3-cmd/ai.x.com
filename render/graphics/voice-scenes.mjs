@@ -55,7 +55,7 @@ export function directScenes(t,level=stage){
   // The breach drawing is two banks of fill washing away: true for an earth dam only, and there is no concrete view.
   const built=t.structure??t.visualPlan?.structure;
   for(const e of voiceScenes(t.captions??[],level)){
-    if(e.kind==="dam" && built && built!=="earth-dam") continue;
+    if((e.kind==="dam" && built && built!=="earth-dam") || t.visualPlan?.never?.includes(e.kind)) continue;
     const i=video.findIndex(v=>v.start<=e.at && v.end>e.at);
     const v=video[i];
     if(!v || inOpening(v,video) || v.animationPlanned || v.graphic || v.chapterTitle || v.title || v.chip || v.highlight || v.split?.length ||

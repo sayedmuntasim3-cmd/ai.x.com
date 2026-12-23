@@ -1,0 +1,1388 @@
+{
+ "structure": "offshore-well",
+ "script": "26-deepwater-horizon-v5.txt",
+ "moments": [
+  {
+   "quote": "about forty miles off the coast of Louisiana",
+   "source": "S1",
+   "seconds": 6,
+   "graphic": {
+    "template": "geomap",
+    "data": {
+     "lat": 28.74,
+     "lon": -88.39,
+     "label": "Macondo well",
+     "context": "40 miles offshore",
+     "span": 3.0,
+     "rivers": [],
+     "places": []
+    }
+   }
+  },
+  {
+   "quote": "The well went down another thirteen thousand feet",
+   "source": "S1",
+   "seconds": 6,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "The Macondo well",
+     "steps": [
+      "5,000 ft water",
+      "Rock below",
+      "Oil under pressure"
+     ],
+     "parts": [
+      {
+       "kind": "rect",
+       "x": 8,
+       "y": 22,
+       "width": 144,
+       "height": 22,
+       "tone": "cyan",
+       "step": 0,
+       "fill": 0.16
+      },
+      {
+       "kind": "path",
+       "d": "M8,44 L152,44",
+       "tone": "orange",
+       "step": 0,
+       "w": 1.0
+      },
+      {
+       "kind": "rect",
+       "x": 8,
+       "y": 44,
+       "width": 144,
+       "height": 38,
+       "tone": "orange",
+       "step": 0,
+       "fill": 0.12
+      },
+      {
+       "kind": "rect",
+       "x": 66,
+       "y": 14,
+       "width": 28,
+       "height": 6,
+       "tone": "paper",
+       "step": 0,
+       "fill": 0.8,
+       "label": {
+        "text": "Rig",
+        "x": 80,
+        "y": 9,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "rect",
+       "x": 68,
+       "y": 22,
+       "width": 6,
+       "height": 4,
+       "tone": "steel",
+       "step": 0,
+       "fill": 0.8
+      },
+      {
+       "kind": "rect",
+       "x": 86,
+       "y": 22,
+       "width": 6,
+       "height": 4,
+       "tone": "steel",
+       "step": 0,
+       "fill": 0.8
+      },
+      {
+       "kind": "path",
+       "d": "M71,20 L71,22 M89,20 L89,22",
+       "tone": "paper",
+       "step": 0,
+       "w": 1.0
+      },
+      {
+       "kind": "path",
+       "d": "M80,26 L80,44",
+       "tone": "steel",
+       "step": 0,
+       "w": 1.6,
+       "label": {
+        "text": "5,000 ft water",
+        "x": 38,
+        "y": 34,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M77,44 L77,72 M83,44 L83,72",
+       "tone": "paper",
+       "step": 1,
+       "w": 1.0
+      },
+      {
+       "kind": "path",
+       "d": "M58,76 L102,76",
+       "tone": "red",
+       "step": 2,
+       "w": 4.0,
+       "label": {
+        "text": "Oil and gas",
+        "x": 124,
+        "y": 77,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "arrow",
+       "x1": 132,
+       "y1": 24,
+       "x2": 132,
+       "y2": 66,
+       "tone": "paper",
+       "step": 1,
+       "w": 1.0,
+       "label": {
+        "text": "18,000 ft total",
+        "x": 132,
+        "y": 19,
+        "anchor": "middle"
+       }
+      }
+     ],
+     "flows": []
+    }
+   }
+  },
+  {
+   "quote": "The crew holds them down with heavy drilling mud",
+   "source": "S1",
+   "seconds": 6,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "Mud holds it",
+     "steps": [
+      "Oil pushes up",
+      "Mud column heavy",
+      "Well stays quiet"
+     ],
+     "parts": [
+      {
+       "kind": "path",
+       "d": "M62,14 L62,74 L98,74 L98,14",
+       "tone": "steel",
+       "step": 0,
+       "w": 1.2
+      },
+      {
+       "kind": "rect",
+       "x": 63,
+       "y": 16,
+       "width": 34,
+       "height": 57,
+       "tone": "orange",
+       "step": 1,
+       "fill": 0.45,
+       "label": {
+        "text": "Heavy mud",
+        "x": 32,
+        "y": 42,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "arrow",
+       "x1": 72,
+       "y1": 82,
+       "x2": 72,
+       "y2": 66,
+       "tone": "red",
+       "step": 0,
+       "w": 1.0
+      },
+      {
+       "kind": "arrow",
+       "x1": 88,
+       "y1": 82,
+       "x2": 88,
+       "y2": 66,
+       "tone": "red",
+       "step": 0,
+       "w": 1.0,
+       "label": {
+        "text": "Pressure",
+        "x": 116,
+        "y": 80,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "arrow",
+       "x1": 80,
+       "y1": 20,
+       "x2": 80,
+       "y2": 44,
+       "tone": "paper",
+       "step": 1,
+       "w": 1.0,
+       "label": {
+        "text": "Weight",
+        "x": 116,
+        "y": 28,
+        "anchor": "middle"
+       }
+      }
+     ],
+     "flows": []
+    }
+   }
+  },
+  {
+   "quote": "If the pressure in the well drops below",
+   "source": "S1",
+   "seconds": 6,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "A kick",
+     "steps": [
+      "Pressure drops",
+      "Gas slips in",
+      "It grows rising"
+     ],
+     "parts": [
+      {
+       "kind": "path",
+       "d": "M62,14 L62,74 L98,74 L98,14",
+       "tone": "steel",
+       "step": 0,
+       "w": 1.2
+      },
+      {
+       "kind": "rect",
+       "x": 63,
+       "y": 16,
+       "width": 34,
+       "height": 57,
+       "tone": "orange",
+       "step": 0,
+       "fill": 0.22,
+       "label": {
+        "text": "Mud",
+        "x": 32,
+        "y": 42,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "circle",
+       "cx": 76,
+       "cy": 68,
+       "r": 2,
+       "tone": "red",
+       "step": 1,
+       "fill": 0.6
+      },
+      {
+       "kind": "circle",
+       "cx": 84,
+       "cy": 62,
+       "r": 2.6,
+       "tone": "red",
+       "step": 1,
+       "fill": 0.6
+      },
+      {
+       "kind": "circle",
+       "cx": 78,
+       "cy": 50,
+       "r": 4,
+       "tone": "red",
+       "step": 2,
+       "fill": 0.6
+      },
+      {
+       "kind": "circle",
+       "cx": 85,
+       "cy": 36,
+       "r": 6,
+       "tone": "red",
+       "step": 2,
+       "fill": 0.6
+      },
+      {
+       "kind": "circle",
+       "cx": 74,
+       "cy": 24,
+       "r": 7,
+       "tone": "red",
+       "step": 2,
+       "fill": 0.6
+      },
+      {
+       "kind": "arrow",
+       "x1": 116,
+       "y1": 70,
+       "x2": 116,
+       "y2": 22,
+       "tone": "red",
+       "step": 2,
+       "w": 1.0,
+       "label": {
+        "text": "Gas expands",
+        "x": 132,
+        "y": 48,
+        "anchor": "middle"
+       }
+      }
+     ],
+     "flows": []
+    }
+   }
+  },
+  {
+   "quote": "Engineers talk about barriers",
+   "source": "S1",
+   "seconds": 6,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "Barriers in a row",
+     "steps": [
+      "Each one helps",
+      "None is perfect",
+      "All must fail"
+     ],
+     "parts": [
+      {
+       "kind": "path",
+       "d": "M10,44 L150,44",
+       "tone": "red",
+       "step": 0,
+       "w": 1.0,
+       "label": {
+        "text": "Oil and gas",
+        "x": 26,
+        "y": 34,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "rect",
+       "x": 48,
+       "y": 26,
+       "width": 8,
+       "height": 36,
+       "tone": "steel",
+       "step": 0,
+       "fill": 0.8,
+       "label": {
+        "text": "Cement",
+        "x": 52,
+        "y": 20,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "rect",
+       "x": 68,
+       "y": 26,
+       "width": 8,
+       "height": 36,
+       "tone": "steel",
+       "step": 0,
+       "fill": 0.8,
+       "label": {
+        "text": "Seal",
+        "x": 72,
+        "y": 74,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "rect",
+       "x": 88,
+       "y": 26,
+       "width": 8,
+       "height": 36,
+       "tone": "steel",
+       "step": 1,
+       "fill": 0.8,
+       "label": {
+        "text": "Mud",
+        "x": 92,
+        "y": 20,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "rect",
+       "x": 108,
+       "y": 26,
+       "width": 8,
+       "height": 36,
+       "tone": "steel",
+       "step": 1,
+       "fill": 0.8,
+       "label": {
+        "text": "Crew",
+        "x": 112,
+        "y": 74,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "rect",
+       "x": 128,
+       "y": 26,
+       "width": 8,
+       "height": 36,
+       "tone": "steel",
+       "step": 2,
+       "fill": 0.8,
+       "label": {
+        "text": "Preventer",
+        "x": 132,
+        "y": 20,
+        "anchor": "middle"
+       }
+      }
+     ],
+     "flows": []
+    }
+   }
+  },
+  {
+   "quote": "The contractor's computer model said",
+   "source": "S1",
+   "seconds": 6,
+   "graphic": {
+    "template": "datachart",
+    "data": {
+     "title": "Centralizers",
+     "items": [
+      {
+       "label": "Used",
+       "value": 6,
+       "text": "6"
+      },
+      {
+       "label": "Modelled",
+       "value": 21,
+       "text": "21"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "From about nine o'clock",
+   "source": "S1",
+   "seconds": 6,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "Warning in data",
+     "steps": [
+      "Pumps run steady",
+      "Pressure creeps up",
+      "Not acted on"
+     ],
+     "parts": [
+      {
+       "kind": "path",
+       "d": "M22,16 L22,70 L142,70",
+       "tone": "steel",
+       "step": 0,
+       "w": 1.0,
+       "label": {
+        "text": "Drill pipe pressure",
+        "x": 52,
+        "y": 13,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M24,58 L60,57 L76,54 L96,46 L116,38 L138,28",
+       "tone": "red",
+       "step": 1,
+       "w": 2.0,
+       "label": {
+        "text": "Slowly rising",
+        "x": 112,
+        "y": 24,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M24,64 L138,64",
+       "tone": "cyan",
+       "step": 0,
+       "w": 1.4,
+       "label": {
+        "text": "Pumps steady",
+        "x": 116,
+        "y": 60,
+        "anchor": "middle"
+       }
+      }
+     ],
+     "flows": []
+    }
+   }
+  },
+  {
+   "quote": "The idea is simple. You reduce the pressure",
+   "source": "S1",
+   "seconds": 6,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "Negative pressure test",
+     "steps": [
+      "Lower inside pressure",
+      "Seal should hold",
+      "Leak builds pressure"
+     ],
+     "parts": [
+      {
+       "kind": "rect",
+       "x": 8,
+       "y": 16,
+       "width": 144,
+       "height": 66,
+       "tone": "orange",
+       "step": 0,
+       "fill": 0.14
+      },
+      {
+       "kind": "path",
+       "d": "M62,14 L62,74 L98,74 L98,14",
+       "tone": "steel",
+       "step": 0,
+       "w": 1.2
+      },
+      {
+       "kind": "rect",
+       "x": 63,
+       "y": 66,
+       "width": 34,
+       "height": 7,
+       "tone": "paper",
+       "step": 1,
+       "fill": 0.8,
+       "label": {
+        "text": "Cement",
+        "x": 124,
+        "y": 70,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "arrow",
+       "x1": 80,
+       "y1": 44,
+       "x2": 80,
+       "y2": 18,
+       "tone": "cyan",
+       "step": 0,
+       "w": 1.0,
+       "label": {
+        "text": "Pressure lowered",
+        "x": 32,
+        "y": 30,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "arrow",
+       "x1": 46,
+       "y1": 72,
+       "x2": 66,
+       "y2": 66,
+       "tone": "red",
+       "step": 2,
+       "w": 1.0,
+       "label": {
+        "text": "A leak enters",
+        "x": 30,
+        "y": 62,
+        "anchor": "middle"
+       }
+      }
+     ],
+     "flows": []
+    }
+   }
+  },
+  {
+   "quote": "The drill pipe still showed high pressure",
+   "source": "S1",
+   "seconds": 6,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "Two readings",
+     "steps": [
+      "Same well",
+      "Two lines",
+      "They disagree"
+     ],
+     "parts": [
+      {
+       "kind": "circle",
+       "cx": 46,
+       "cy": 46,
+       "r": 22,
+       "tone": "red",
+       "step": 0,
+       "label": {
+        "text": "Drill pipe: high",
+        "x": 46,
+        "y": 78,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M46,46 L62,34",
+       "tone": "red",
+       "step": 0,
+       "w": 2.6
+      },
+      {
+       "kind": "circle",
+       "cx": 114,
+       "cy": 46,
+       "r": 22,
+       "tone": "cyan",
+       "step": 1,
+       "label": {
+        "text": "Kill line: zero",
+        "x": 114,
+        "y": 78,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M114,46 L96,58",
+       "tone": "cyan",
+       "step": 1,
+       "w": 2.6
+      }
+     ],
+     "flows": []
+    }
+   }
+  },
+  {
+   "quote": "The crew began replacing the heavy mud",
+   "source": "S1",
+   "seconds": 6,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "Mud comes out",
+     "steps": [
+      "Mud pumped out",
+      "Seawater goes in",
+      "Less holding down"
+     ],
+     "parts": [
+      {
+       "kind": "path",
+       "d": "M62,14 L62,74 L98,74 L98,14",
+       "tone": "steel",
+       "step": 0,
+       "w": 1.2
+      },
+      {
+       "kind": "rect",
+       "x": 63,
+       "y": 16,
+       "width": 34,
+       "height": 28,
+       "tone": "cyan",
+       "step": 1,
+       "fill": 0.35,
+       "label": {
+        "text": "Seawater",
+        "x": 32,
+        "y": 30,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "rect",
+       "x": 63,
+       "y": 44,
+       "width": 34,
+       "height": 29,
+       "tone": "orange",
+       "step": 0,
+       "fill": 0.45,
+       "label": {
+        "text": "Mud",
+        "x": 32,
+        "y": 60,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "arrow",
+       "x1": 112,
+       "y1": 70,
+       "x2": 112,
+       "y2": 22,
+       "tone": "paper",
+       "step": 1,
+       "w": 1.0,
+       "label": {
+        "text": "Mud out",
+        "x": 130,
+        "y": 46,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "arrow",
+       "x1": 80,
+       "y1": 82,
+       "x2": 80,
+       "y2": 68,
+       "tone": "red",
+       "step": 2,
+       "w": 1.0
+      }
+     ],
+     "flows": []
+    }
+   }
+  },
+  {
+   "quote": "Mud was routed to a device on the rig",
+   "source": "S1",
+   "seconds": 6,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "Where it went",
+     "steps": [
+      "Mud comes up",
+      "Sent to separator",
+      "Not overboard"
+     ],
+     "parts": [
+      {
+       "kind": "rect",
+       "x": 16,
+       "y": 62,
+       "width": 128,
+       "height": 8,
+       "tone": "steel",
+       "step": 0,
+       "fill": 0.5,
+       "label": {
+        "text": "Rig deck",
+        "x": 36,
+        "y": 78,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M60,82 L60,36 L92,36",
+       "tone": "paper",
+       "step": 0,
+       "w": 2.0
+      },
+      {
+       "kind": "rect",
+       "x": 92,
+       "y": 24,
+       "width": 24,
+       "height": 38,
+       "tone": "orange",
+       "step": 1,
+       "fill": 0.35,
+       "label": {
+        "text": "Separator",
+        "x": 104,
+        "y": 18,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M60,36 L24,36 L24,48",
+       "tone": "steel",
+       "step": 2,
+       "w": 1.2,
+       "failAt": 2,
+       "label": {
+        "text": "Overboard",
+        "x": 30,
+        "y": 28,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "arrow",
+       "x1": 116,
+       "y1": 30,
+       "x2": 140,
+       "y2": 16,
+       "tone": "red",
+       "step": 2,
+       "w": 1.0,
+       "label": {
+        "text": "Gas",
+        "x": 142,
+        "y": 26,
+        "anchor": "middle"
+       }
+      }
+     ],
+     "flows": []
+    }
+   }
+  },
+  {
+   "quote": "sat the blowout preventer, a stack of valves",
+   "source": "S2",
+   "seconds": 6,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "Blowout preventer",
+     "steps": [
+      "Stack on seabed",
+      "Valves and rams",
+      "Blades cut pipe"
+     ],
+     "parts": [
+      {
+       "kind": "rect",
+       "x": 64,
+       "y": 28,
+       "width": 32,
+       "height": 40,
+       "tone": "steel",
+       "step": 0,
+       "fill": 0.3
+      },
+      {
+       "kind": "path",
+       "d": "M80,16 L80,78",
+       "tone": "paper",
+       "step": 0,
+       "w": 2.6
+      },
+      {
+       "kind": "path",
+       "d": "M46,48 L70,48",
+       "tone": "red",
+       "step": 1,
+       "w": 3.0
+      },
+      {
+       "kind": "path",
+       "d": "M114,48 L90,48",
+       "tone": "red",
+       "step": 1,
+       "w": 3.0
+      },
+      {
+       "kind": "path",
+       "d": "M20,70 L140,70",
+       "tone": "orange",
+       "step": 0,
+       "w": 1.0,
+       "label": {
+        "text": "Sea floor",
+        "x": 30,
+        "y": 80,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M96,34 L112,30",
+       "tone": "steel",
+       "step": 0,
+       "w": 0.8,
+       "label": {
+        "text": "Preventer",
+        "x": 128,
+        "y": 28,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M96,52 L112,58",
+       "tone": "red",
+       "step": 1,
+       "w": 0.8,
+       "label": {
+        "text": "Blind shear ram",
+        "x": 126,
+        "y": 66,
+        "anchor": "middle"
+       }
+      }
+     ],
+     "flows": []
+    }
+   }
+  },
+  {
+   "quote": "Its two control pods had both been wired",
+   "source": "S2",
+   "seconds": 6,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "Backup pods",
+     "steps": [
+      "Both wired wrongly",
+      "One battery drained",
+      "One likely fired"
+     ],
+     "parts": [
+      {
+       "kind": "rect",
+       "x": 22,
+       "y": 24,
+       "width": 46,
+       "height": 42,
+       "tone": "steel",
+       "step": 0,
+       "fill": 0.3,
+       "label": {
+        "text": "First pod",
+        "x": 45,
+        "y": 18,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "rect",
+       "x": 92,
+       "y": 24,
+       "width": 46,
+       "height": 42,
+       "tone": "steel",
+       "step": 0,
+       "fill": 0.3,
+       "label": {
+        "text": "Second pod",
+        "x": 115,
+        "y": 18,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "rect",
+       "x": 33,
+       "y": 40,
+       "width": 24,
+       "height": 12,
+       "tone": "red",
+       "step": 1,
+       "fill": 0.6,
+       "label": {
+        "text": "Flat battery",
+        "x": 45,
+        "y": 75,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "rect",
+       "x": 103,
+       "y": 40,
+       "width": 24,
+       "height": 12,
+       "tone": "orange",
+       "step": 2,
+       "fill": 0.6,
+       "label": {
+        "text": "Miswired valve",
+        "x": 115,
+        "y": 75,
+        "anchor": "middle"
+       }
+      }
+     ],
+     "flows": []
+    }
+   }
+  },
+  {
+   "quote": "The drill pipe had buckled and moved off center",
+   "source": "S2",
+   "seconds": 6,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "Pipe off center",
+     "steps": [
+      "Pipe bent",
+      "Blades miss centre",
+      "Cannot seal"
+     ],
+     "parts": [
+      {
+       "kind": "rect",
+       "x": 64,
+       "y": 28,
+       "width": 32,
+       "height": 40,
+       "tone": "steel",
+       "step": 0,
+       "fill": 0.3
+      },
+      {
+       "kind": "path",
+       "d": "M80,16 C80,32 68,40 68,48 C68,58 80,62 80,78",
+       "tone": "paper",
+       "step": 0,
+       "w": 2.6
+      },
+      {
+       "kind": "path",
+       "d": "M42,48 L62,48",
+       "tone": "red",
+       "step": 1,
+       "w": 3.0
+      },
+      {
+       "kind": "path",
+       "d": "M118,48 L76,48",
+       "tone": "red",
+       "step": 1,
+       "w": 3.0
+      },
+      {
+       "kind": "path",
+       "d": "M68,48 L40,34",
+       "tone": "paper",
+       "step": 0,
+       "w": 0.8,
+       "label": {
+        "text": "Bent pipe",
+        "x": 32,
+        "y": 30,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M80,20 L80,76",
+       "tone": "steel",
+       "step": 0,
+       "w": 0.5,
+       "label": {
+        "text": "Centre",
+        "x": 110,
+        "y": 22,
+        "anchor": "middle"
+       }
+      }
+     ],
+     "flows": []
+    }
+   }
+  },
+  {
+   "quote": "On April twenty-second, the rig tilted",
+   "source": "S1",
+   "seconds": 6,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "The rig sinks",
+     "steps": [
+      "Rig rolls over",
+      "Riser breaks",
+      "Oil gushes out"
+     ],
+     "parts": [
+      {
+       "kind": "rect",
+       "x": 8,
+       "y": 22,
+       "width": 144,
+       "height": 36,
+       "tone": "cyan",
+       "step": 0,
+       "fill": 0.16
+      },
+      {
+       "kind": "path",
+       "d": "M8,58 L152,58",
+       "tone": "orange",
+       "step": 0,
+       "w": 1.0
+      },
+      {
+       "kind": "rect",
+       "x": 8,
+       "y": 58,
+       "width": 144,
+       "height": 24,
+       "tone": "orange",
+       "step": 0,
+       "fill": 0.12
+      },
+      {
+       "kind": "path",
+       "d": "M70,26 L96,16 L99,23 L73,33 Z",
+       "tone": "paper",
+       "step": 0,
+       "w": 1.0,
+       "fill": 0.6,
+       "label": {
+        "text": "Rig",
+        "x": 110,
+        "y": 14,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M82,30 C84,44 70,48 66,58",
+       "tone": "steel",
+       "step": 1,
+       "w": 1.8,
+       "failAt": 1,
+       "label": {
+        "text": "Riser",
+        "x": 96,
+        "y": 44,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M66,58 C58,46 48,42 40,30",
+       "tone": "orange",
+       "step": 2,
+       "w": 3.0,
+       "label": {
+        "text": "Oil",
+        "x": 30,
+        "y": 28,
+        "anchor": "middle"
+       }
+      }
+     ],
+     "flows": []
+    }
+   }
+  },
+  {
+   "quote": "A giant containment dome clogged",
+   "source": "S4",
+   "seconds": 6,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "Failed attempts",
+     "steps": [
+      "Dome lowered",
+      "Crystals clog it",
+      "Oil keeps flowing"
+     ],
+     "parts": [
+      {
+       "kind": "path",
+       "d": "M10,70 L150,70",
+       "tone": "orange",
+       "step": 0,
+       "w": 1.0
+      },
+      {
+       "kind": "path",
+       "d": "M54,48 C54,22 106,22 106,48 L106,56 L54,56 Z",
+       "tone": "steel",
+       "step": 0,
+       "w": 1.0,
+       "fill": 0.3,
+       "label": {
+        "text": "Dome",
+        "x": 80,
+        "y": 18,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "circle",
+       "cx": 68,
+       "cy": 36,
+       "r": 3,
+       "tone": "paper",
+       "step": 1,
+       "fill": 0.8
+      },
+      {
+       "kind": "circle",
+       "cx": 80,
+       "cy": 32,
+       "r": 3,
+       "tone": "paper",
+       "step": 1,
+       "fill": 0.8
+      },
+      {
+       "kind": "circle",
+       "cx": 92,
+       "cy": 37,
+       "r": 3,
+       "tone": "paper",
+       "step": 1,
+       "fill": 0.8
+      },
+      {
+       "kind": "circle",
+       "cx": 74,
+       "cy": 45,
+       "r": 3,
+       "tone": "paper",
+       "step": 1,
+       "fill": 0.8
+      },
+      {
+       "kind": "circle",
+       "cx": 88,
+       "cy": 46,
+       "r": 3,
+       "tone": "paper",
+       "step": 1,
+       "fill": 0.8
+      },
+      {
+       "kind": "path",
+       "d": "M80,70 C74,60 64,62 42,52",
+       "tone": "orange",
+       "step": 2,
+       "w": 3.0,
+       "label": {
+        "text": "Oil",
+        "x": 30,
+        "y": 48,
+        "anchor": "middle"
+       }
+      }
+     ],
+     "flows": []
+    }
+   }
+  },
+  {
+   "quote": "How much oil? Government scientists estimated",
+   "source": "S6",
+   "seconds": 6,
+   "graphic": {
+    "template": "datachart",
+    "data": {
+     "title": "Barrels of oil",
+     "items": [
+      {
+       "label": "Estimate",
+       "value": 4.9,
+       "text": "4.9 million"
+      },
+      {
+       "label": "Court figure",
+       "value": 3.19,
+       "text": "3.19 million"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "nearly thirty-seven percent of the federal waters",
+   "source": "S1",
+   "seconds": 6,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "Fishing closed",
+     "steps": [
+      "Federal Gulf waters",
+      "Closed to fishing",
+      "At the peak"
+     ],
+     "parts": [
+      {
+       "kind": "rect",
+       "x": 16,
+       "y": 30,
+       "width": 128,
+       "height": 30,
+       "tone": "cyan",
+       "step": 0,
+       "fill": 0.2,
+       "label": {
+        "text": "Federal waters",
+        "x": 108,
+        "y": 22,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "rect",
+       "x": 16,
+       "y": 30,
+       "width": 47,
+       "height": 30,
+       "tone": "red",
+       "step": 1,
+       "fill": 0.55,
+       "label": {
+        "text": "Nearly 37%",
+        "x": 40,
+        "y": 70,
+        "anchor": "middle"
+       }
+      }
+     ],
+     "flows": []
+    }
+   }
+  },
+  {
+   "quote": "BP's exploration company agreed to plead guilty",
+   "source": "S7",
+   "seconds": 6,
+   "graphic": {
+    "template": "datachart",
+    "data": {
+     "title": "Criminal and civil",
+     "items": [
+      {
+       "label": "BP criminal",
+       "value": 4,
+       "text": "$4bn"
+      },
+      {
+       "label": "Transocean civil",
+       "value": 1,
+       "text": "$1bn"
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

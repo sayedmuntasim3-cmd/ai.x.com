@@ -1,5 +1,9 @@
 {
  "structure": "earth-dam",
+ "never": [
+  "spill",
+  "storage"
+ ],
  "script": "24-johnstown-flood-v5.txt",
  "moments": [
   {

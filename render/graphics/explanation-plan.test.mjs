@@ -107,3 +107,11 @@ test("the earth-bank breach drawing is for an earth dam only",()=>{
   assert.equal(run("earth-dam"),1);
   assert.equal(run("concrete-gravity"),0);
 });
+test("a view the script's plan calls untrue is never drawn",()=>{
+  const run=never=>{const t={...timeline(["The dam stored water.","The main spillway carried the overflow.","The wind was calm.","The wind was calm.","The dam collapsed."]),structure:"earth-dam",visualPlan:{moments:[],never}};
+    // a long film: the breach drawing alone must not use up the drawings' share
+    for(let i=16;i<60;i++)t.video.push({id:"s"+i,type:"clip",still:true,start:15+i*5,end:20+i*5,frames:150});
+    planAnimations(t);return t.video.map(v=>v.graphic?.data?.simulation??v.graphic?.data?.sectionView).filter(Boolean);};
+  assert.deepEqual(run([]).sort(),["dam","spill"]);
+  assert.deepEqual(run(["dam","spill"]),[]);
+});
