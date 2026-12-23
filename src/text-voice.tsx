@@ -13,11 +13,16 @@ import { VOICE_LIBRARY } from "../engine/src/voice-library.mjs";
 
 const TEXT_STORE = "zupona:tts-text";
 const NARRATOR_STORE = "zupona:tts-narrator";
+const STYLE_STORE = "zupona:tts-style";
 const JOB_STORE = "zupona:tts-job";
 const MAX_WORDS = 6000;
 const WORDS_PER_SECOND = 2.4;
 type Gender = "female" | "male";
 const GENDERS: Gender[] = ["female", "male"];
+const ALLROUNDER_IDS = new Set(["zupona-narrator-jisan", "zupona-narrator-rim"]);
+const STYLES = ["conversation", "explain", "news", "story", "promotion"] as const;
+type Style = (typeof STYLES)[number];
+const isStyle = (v: string): v is Style => STYLES.some((s) => s === v);
 const ALL_VOICES = [...VOICE_LIBRARY.female, ...VOICE_LIBRARY.male];
 const topOf = (g: Gender) => VOICE_LIBRARY[g][0].id;
 const genderOf = (id: string): Gender => (VOICE_LIBRARY.male.some((v) => v.id === id) ? "male" : "female");
@@ -63,6 +68,7 @@ export function TextVoicePanel({ onUseVoice }: { onUseVoice: (v: TtsVoice) => vo
   const lang = useLang();
   const [text, setText] = useState("");
   const [narrator, setNarrator] = useState<string>(topOf("female"));
+  const [style, setStyle] = useState<Style>("conversation");
   const [gender, setGender] = useState<Gender>("female");
   const [job, setJob] = useState<Job | null>(null);
   const [busy, setBusy] = useState(false);
@@ -79,6 +85,8 @@ export function TextVoicePanel({ onUseVoice }: { onUseVoice: (v: TtsVoice) => vo
   useEffect(() => {
     setText(store(TEXT_STORE).slice(0, 60000));
     const n = store(NARRATOR_STORE);
+    const savedStyle = store(STYLE_STORE);
+    if (isStyle(savedStyle)) setStyle(savedStyle);
     if (ALL_VOICES.some((x) => x.id === n)) {
       setNarrator(n);
       setGender(genderOf(n));
@@ -90,6 +98,9 @@ export function TextVoicePanel({ onUseVoice }: { onUseVoice: (v: TtsVoice) => vo
   useEffect(() => {
     store(NARRATOR_STORE, narrator);
   }, [narrator]);
+  useEffect(() => {
+    store(STYLE_STORE, style);
+  }, [style]);
   useEffect(
     () => () => {
       previewRef.current?.pause();
@@ -201,7 +212,7 @@ export function TextVoicePanel({ onUseVoice }: { onUseVoice: (v: TtsVoice) => vo
     setPreviewing("");
     setBusy(true);
     try {
-      const res = await withKey((k) => fetch("/api/tts", { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${k}` }, body: JSON.stringify({ text, narrator }) }));
+      const res = await withKey((k) => fetch("/api/tts", { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${k}` }, body: JSON.stringify({ text, narrator, ...(ALLROUNDER_IDS.has(narrator) ? { style } : {}) }) }));
       if (!res) return;
       const data = (await res.json().catch(() => null)) as (Job & { error?: string; message?: { en: string; bn: string } }) | null;
       if (!data || !res.ok) {
@@ -278,7 +289,7 @@ export function TextVoicePanel({ onUseVoice }: { onUseVoice: (v: TtsVoice) => vo
         />
       </div>
 
-      {/* 2. The voice: a small library, ranked by what was measured */}
+      {/* 2. The voice: recommended all-rounders followed by the measured legacy library */}
       <div className="mt-7 flex flex-wrap items-center justify-between gap-x-4 gap-y-3 sm:mt-8">
         <p id="tts-voice-label" className="flex items-center gap-2 text-[17px] font-medium text-ink">
           <span aria-hidden="true" className={eyebrowStep}>2</span>
@@ -329,7 +340,7 @@ export function TextVoicePanel({ onUseVoice }: { onUseVoice: (v: TtsVoice) => vo
                   <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
                     <span className="text-[16px] font-semibold text-ink">{v.name}</span>
                     <span
-                      title={fill(t("tts.rankTip", lang), { n: v.rank })}
+                      title={fill(t(v.rank === 1 ? "tts.recommendedTip" : "tts.rankTip", lang), { n: v.rank })}
                       className={`rounded-full px-2.5 py-0.5 text-[12px] font-semibold tracking-wide ${v.rank === 1 ? "bg-brand/10 text-brand-ink" : "bg-sunken text-muted"}`}
                     >
                       {fill(t("tts.top", lang), { n: v.rank })}
@@ -355,6 +366,28 @@ export function TextVoicePanel({ onUseVoice }: { onUseVoice: (v: TtsVoice) => vo
         })}
       </div>
       <p className="mt-3 px-1 text-[13px] leading-relaxed text-muted">{t("tts.rankNote", lang)}</p>
+
+      {ALLROUNDER_IDS.has(narrator) && (
+        <div className="mt-5">
+          <label htmlFor="tts-style" className="block text-[15px] font-medium text-ink">
+            {t("tts.style", lang)}
+          </label>
+          <select
+            id="tts-style"
+            value={style}
+            disabled={!!active || busy}
+            onChange={(event) => {
+              if (isStyle(event.target.value)) setStyle(event.target.value);
+            }}
+            className="mt-2 block h-12 w-full rounded-xl border border-line-strong bg-surface px-3 text-[15px] text-ink focus-visible:ring-4 focus-visible:ring-brand/25 disabled:opacity-60"
+          >
+            {STYLES.map((value) => (
+              <option key={value} value={value}>{t(`tts.style.${value}`, lang)}</option>
+            ))}
+          </select>
+          <p className="mt-2 text-[13px] leading-relaxed text-muted">{t("tts.styleHint", lang)}</p>
+        </div>
+      )}
 
       {/* The one button */}
       {error && (
