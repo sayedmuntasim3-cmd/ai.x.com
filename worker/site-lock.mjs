@@ -10,6 +10,9 @@ export const LOCK_COOKIE = "zupona_site";
 /** 400 days, the longest a browser keeps a cookie; every visit renews it, so a device that opened once stays open. */
 const KEEP_SECONDS = 400 * 24 * 3600;
 const LOCK_PATH = "/__unlock";
+/** Preview only: cookie marks the live site has accepted, and until when. */
+const known = new Map();
+const LIVE_SITE = "https://ai-x-com.sayedmuntasim3.workers.dev";
 
 /** @param {string} key */
 async function lockMark(key) {
@@ -56,26 +59,44 @@ const html = (/** @type {string} */ body, status = 200) => new Response(body, { 
 
 /**
  * Null when the request may go on; otherwise the response (the lock page, or the redirect after a right key).
- * @param {Request} request @param {URL} url @param {{ SITE_LOCK?: string, STUDIO_TOKEN?: string }} env
+ * @param {Request} request @param {URL} url @param {{ SITE_LOCK?: string, STUDIO_TOKEN?: string, PREVIEW?: string, SITE_URL?: string }} env @param {typeof fetch} [f]
  * @returns {Promise<Response | { renew: string } | null>}  renew: the page goes on, with this Set-Cookie added
  */
-export async function siteLock(request, url, env) {
+export async function siteLock(request, url, env, f = fetch) {
   if (String(env.SITE_LOCK ?? "on").toLowerCase() === "off") return null;
   if (url.pathname.startsWith("/api/")) return null;
+  // A pull-request preview (wrangler.jsonc `previews.vars.PREVIEW`) holds no studio key, and its link is posted in the
+  // public repo's PR comments. It opens with the same key: the live site is asked whether the key is right.
+  const preview = String(env.PREVIEW ?? "") === "on";
   const key = String(env.STUDIO_TOKEN ?? "");
-  if (!key) return null; // no key set: nothing to lock with (the API stays closed on its own)
-  const mark = await lockMark(key);
+  if (!key && !preview) return null; // no key set: nothing to lock with (the API stays closed on its own)
+  const mark = key ? await lockMark(key) : "";
+  /** "yes" | "no" | "unreachable": is this cookie mark the one of the right key? */
+  const check = async (/** @type {string} */ given) => {
+    if (key) return sameText(given, mark) ? "yes" : "no";
+    if (!/^[0-9a-f]{64}$/.test(given)) return "no";
+    if ((known.get(given) ?? 0) > Date.now()) return "yes";
+    const res = await f(`${env.SITE_URL || LIVE_SITE}/`, { headers: { cookie: `${LOCK_COOKIE}=${given}` }, redirect: "manual" }).catch(() => null);
+    if (!res?.ok) return "unreachable";
+    if ((await res.text()).includes(`action="${LOCK_PATH}"`)) return "no";
+    known.set(given, Date.now() + 10 * 60_000); // every file of a page asks; the live site is asked once in 10 minutes
+    return "yes";
+  };
   if (url.pathname === LOCK_PATH && request.method === "POST") {
     const form = await request.formData().catch(() => null);
     const given = String(form?.get("key") ?? "");
     const next = String(form?.get("next") ?? "/");
-    if (!sameText(given, key)) return html(lockPage("That key is not right.", next), 401);
+    const ok = await check(await lockMark(given || " "));
+    if (ok === "unreachable") return html(lockPage("The key could not be checked with the live site. Try again. / লাইভ সাইটে key যাচাই করা গেল না, আবার চেষ্টা করুন।", next), 503);
+    if (ok !== "yes") return html(lockPage("That key is not right.", next), 401);
+    const cookie = await lockMark(given);
     const to = next.startsWith("/") && !next.startsWith("//") ? next : "/";
-    return new Response(null, { status: 303, headers: { location: to, "set-cookie": `${LOCK_COOKIE}=${mark}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${KEEP_SECONDS}`, "cache-control": "no-store" } });
+    return new Response(null, { status: 303, headers: { location: to, "set-cookie": `${LOCK_COOKIE}=${cookie}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${KEEP_SECONDS}`, "cache-control": "no-store" } });
   }
-  if (sameText(cookieOf(request, LOCK_COOKIE), mark)) {
+  const held = cookieOf(request, LOCK_COOKIE);
+  if (held && (await check(held)) === "yes") {
     // A page visit renews the cookie, so an opened device never has to type the key again (until the key changes).
-    if (request.method === "GET" && (request.headers.get("sec-fetch-dest") === "document" || /\/$|\.html$/.test(url.pathname))) return { renew: `${LOCK_COOKIE}=${mark}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${KEEP_SECONDS}` };
+    if (request.method === "GET" && (request.headers.get("sec-fetch-dest") === "document" || /\/$|\.html$/.test(url.pathname))) return { renew: `${LOCK_COOKIE}=${held}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${KEEP_SECONDS}` };
     return null;
   }
   return html(lockPage("", url.pathname + url.search));
