@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { applyVisualPlan, spokenAt } from "./visual-plan.mjs";
 
 const read = (f) => readFileSync(new URL(`../docs/voices/v5/22-old-river-control-v5${f}`, import.meta.url), "utf8");
@@ -34,4 +34,12 @@ test("the drawing starts on its word, the picture keeps the rest, and no frame i
   assert.equal(r.video.reduce((n, v) => n + v.frames, 0), 600);
   assert.equal(r.video[3].sourceIn, 3);
   assert.equal(applyVisualPlan(video, { moments: [{ ...moment, quote: "words that were never said here" }] }, { captions: [{ words }] }).left[0].why, "not said");
+});
+
+test("the film workflow hands over every file that stands beside a script", () => {
+  const yml = readFileSync(new URL("../.github/workflows/voice-film.yml", import.meta.url), "utf8");
+  const dir = new URL("../docs/voices/v5/", import.meta.url);
+  const beside = new Set(readdirSync(dir).map((f) => /^\d+-.+-v5(\.\w+\.\w+)$/.exec(f)?.[1]).filter(Boolean));
+  assert.ok(beside.has(".visuals.json") && beside.has(".facts.md"));
+  for (const end of beside) assert.ok(yml.includes(`cp "$src${end}" script${end}`), `the film never gets the script's ${end}`);
 });
