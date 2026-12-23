@@ -2,6 +2,7 @@
 // its data (docs/voices/v5/). The drawing starts on the line's first spoken word and holds long enough to read; the picture
 // keeps what comes before and after. It meets the film's own limits (film-laws.mjs), and a film without the file is unchanged.
 import { LAW } from "./film-laws.mjs";
+import { inOpening } from "./graphics/voice-scenes.mjs";
 
 export const PLAN = Object.freeze({ seconds: 6, least: 4, keep: 1.2, match: 0.8, words: 8 });
 
@@ -44,6 +45,8 @@ export function applyVisualPlan(video, plan, o = {}) {
   for (const m of moments) {
     const skip = (/** @type {string} */ why) => left.push({ quote: m.quote, why });
     if (m.at === null) { skip("not said"); continue; }
+    // The first seconds belong to a real picture of the thing: no drawing opens a film, planned or not.
+    if (inOpening({ start: m.at }, out)) { skip("the film's opening"); continue; }
     const template = String(m.graphic?.template ?? "");
     const times = [...(shown[template] ?? []), m.at].sort((a, b) => a - b);
     if (times.some((from) => times.filter((t) => t >= from && t < from + LAW.templateWindow).length > LAW.templateCount)) { skip("same drawing kind too often"); continue; }
