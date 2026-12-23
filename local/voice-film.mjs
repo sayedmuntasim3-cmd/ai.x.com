@@ -1352,6 +1352,9 @@ async function main() {
   // A script's fact table is its evidence: --facts, or <script>.facts.md beside the script.
   const beside = typeof args.script === "string" ? args.script.replace(/\.txt$/, ".facts.md") : "";
   const factsTable = typeof args.facts === "string" ? args.facts : beside !== args.script && existsSync(beside) ? beside : undefined;
+  // Its planned drawings, the same way (render/visual-plan.mjs): copied into the run folder for the renderer.
+  const visuals = typeof args.script === "string" ? args.script.replace(/(-read)?\.txt$/, ".visuals.json") : "";
+  if (visuals !== args.script && existsSync(visuals)) { await mkdir(out, { recursive: true }); await writeFile(join(out, "visual-plan.json"), await readFile(visuals, "utf8")); }
   if (slice && args.script) { console.error("--slice cannot be used with --script (the script is the whole film's words)."); process.exit(2); }
   if (slice && transcriptOnly) { console.error("--slice needs --audio (there is no recording to cut)."); process.exit(2); }
   if (slice && !(await hasFfmpeg())) { console.error(msg("voice.noFfmpeg")[lang]); process.exit(1); }
