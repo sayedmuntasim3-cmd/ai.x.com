@@ -222,6 +222,13 @@ export function hydraulicView(data,time,duration,width,height,tone){
     box(132,446,1016,72,"url(#rock)");
     wave(132,442-36*u,196+930*u,452);
     arrow(150,225,352+691*u,225,cyan);
+  }else if(k==="spill"){
+    wave(140,278,493,498);
+    path("M390 502L450 302H573Q619 302 667 350L809 474H1140V516H390Z","url(#rock)",steel,3);
+    const chute="M417 278H548Q614 278 666 325L820 457H1123";
+    path(chute,"none",sea,24);
+    trace(chute,cyan,5);
+    call(524,299,501,195,"Crest");call(764,421,929,299,"Chute");
   }else if(k==="ice"){
     path("M129 492L429 180L623 351L729 265L1150 492Z","url(#rock)");
     path("M277 338L429 180L568 303L439 255L379 319L381 272Z",paper);

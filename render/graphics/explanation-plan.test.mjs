@@ -9,11 +9,15 @@ import {filmRecipe} from "../../engine/src/film-recipe.mjs";
 
 function timeline(lines){
   const video=Array.from({length:16},(_,i)=>({id:"s"+i,type:"clip",still:true,start:i*5,end:i*5+5,frames:150}));
-  const captions=lines.map((text,i)=>({text,words:text.split(" ").map((text,j)=>({text,start:5*i+j*.3})),start:i*5,end:i*5+5}));
+  const captions=[...lines,"The dam stood in the valley."].map((text,i)=>({text,words:text.split(" ").map((text,j)=>({text,start:5*i+j*.3})),start:i*5,end:i*5+5}));
   return {captions,video};
 }
 test("a section requires timed evidence and an appropriate subject",()=>{
   assert.deepEqual(planExplanations(timeline(["In 2004 a library opened."])),[]);
+  assert.deepEqual(planExplanations(timeline(["The bridge crossed water.","At the joints steel plates took the load."])),[]);
+  const spill=timeline(["The dam stored water.","The main spillway carried the overflow."]);
+  planExplanations(spill);
+  assert.equal(spill.video[1].graphic.data.sectionView,"spill");
   const t=timeline(["Water entered the reservoir near a dam.","The pressure could open a crack.","The wall did not slide into the opening."]);
   const old=structuredClone(t);
   const d=planAnimations(t);

@@ -31,10 +31,10 @@ const rules=[
  ["wet","Surface seepage",/\b(?:wet spot|near the base of the dam|from the rock|seeping out)\b/i],
  ["rock","Rock fabric",/\b(?:hot ash|volcanic rock|lava)\b/i],
  ["vortex","Reservoir vortex",/\bwhirlpool\b/i],
- ["alert","Warning network",/\b(?:evacuat\w*|warnings spread|officially warned|warnings that went out|warning system)\b/i],
+ ["alert","Warning network",/\b(?:evacuat\w*|send warnings|warnings spread|officially warned|warnings that went out|warning system)\b/i],
  ["ice","Seasonal runoff",/\b(?:heavy snow|snowmelt|began to melt)\b/i],
  ["instrument","Pore pressure",/\b(?:monitoring wells|instruments inside|every reading|measure the water pressure|piezometers?)\b/i],
- ["screen","Particle retention",/\b(?:filters?|sieve|drains?)\b/i],
+ ["screen","Particle retention",/\b(?:filters?|sieve)\b/i],
  ["arch","Load transfer",/\b(?:arching|less tightly squeezed|sand near the wall|press down|leans on the glass)\b/i],
  ["stress","Hydraulic pressure",/\b(?:hydraulic fracturing|full pressure|pressure could open|water pressure)\b/i],
  ["void","Rock cavity",/\b(?:caves?|cavit(?:y|ies)|open fissures)\b/i],
@@ -45,7 +45,8 @@ const rules=[
  ["rock","Rock joints",/\b(?:rhyolite|fissures?|joints?|fractured|cracks?|cracked|geology|volcanic rock|flaw in the rock|ground beneath)\b/i],
  ["erosion","Internal erosion",/\b(?:piping|erosion|erodes?|eroding|washes? away|gap is a little wider|through the soil|stop the water)\b/i],
  ["rise","Water level",/\b(?:it rose|water stood|stood about|rise in level|water level)\b/i],
- ["outlet","Outlet capacity",/\b(?:outlets?|let out|spillways?|discharge)\b/i],
+ ["spill","Spillway section",/\bspillways?\b/i],
+ ["outlet","Outlet capacity",/\b(?:outlets?|let out|discharge)\b/i],
  ["stage","Filling sequence",/\b(?:first time it (?:holds?|held)|being filled|new dam is filled|filling rate|raised in careful steps|raise the reservoir|reservoir (?:rose|level|was nearly)|feet a day|foot a day|doubling the filling|groundwater|first filling)\b/i],
  ["core","Compacted fill",/\b(?:earth[- ]fill(?:ed)?|earth dam|soil and rock|packed (?:tight|pile)|fine (?:soil|material)|silt|core|inside the dam|material that stops)\b/i],
  ["edge","Abutment",/\b(?:canyon wall|right abutment|ends of the dam|floor of the canyon|side of the canyon|deep canyon|toe of the dam)\b/i],
@@ -94,13 +95,18 @@ function choose(v,groups,last,seen){
     for(const [kind,title,re] of rules){
       const match=re.exec(text);
       if(!match||seen.has(text)||v.start-(last.get(kind)??-Infinity)<14)continue;
-      if(kind==="rock" && /not cracks/i.test(text))continue;
+      if(kind==="rock" && /not cracks|steel|gusset|girder|beam|truss/i.test(text))continue;
+      if(kind==="rise"&&/above (?:the )?(?:valley|ground|canyon floor)|structure|tower/i.test(text))continue;
+      if(kind==="quakes"&&/not an? earthquake|no earthquake|in case of|city would|protection against/i.test(text))continue;
+      if(kind==="erosion"&&/spillway|hillside|weathered rock/i.test(text))continue;
+      if(kind==="impact"&&/warnings?|pass floodwater/i.test(text))continue;
+      if(kind==="stress"&&/underneath|uplift/i.test(text))continue;
       if(kind==="plan" && /grout|cement|erosion|wash away/i.test(text))continue;
       if(kind==="spring" && /snow|melt|season/i.test(text))continue;
       if(kind==="speed" && /\b(?:not|never)\b/i.test(text))continue;
       if(kind==="impact" && /face of|abutment/i.test(text))continue;
       if(kind==="seal" && /under the trench/i.test(text))continue;
-      if(kind==="storage" && /whirlpool/i.test(text))continue;
+      if(kind==="storage" && /whirlpool|out raining/i.test(text))continue;
       if(kind==="stage"&& /never filled|not filled|not rise/i.test(text))continue;
       if(/\b(?:never|did not|ruled out|false|didn.t|no evidence)\b/i.test(text)&&["slide","impact","wet","loss","notch","mud","quakes","vortex","ratio","foundations","sediment","rescue"].includes(kind))continue;
       const values=kind==="ratio"||kind==="speed"?match.slice(1,3).map(count):undefined;
@@ -122,6 +128,9 @@ function choose(v,groups,last,seen){
 export function planExplanations(t){
   const video=t.video??[],groups=sentences(t.captions??[]);
   if(!groups.length || video.length<12 || video.some(v=>v.animationPhase===6))return [];
+  // A dam mentioned as a landmark in a bridge story is not a domain cue.
+  const anchors=groups.filter(g=>/\b(?:dams?|embankments?|levees?|spillways?)\b/i.test(g.text));
+  if(anchors.length<2 || anchors.length<groups.length*.02)return [];
   const source=groups.map(g=>g.text).join(" ");
   if(!/\b(?:dams?|embankments?|levees?|spillways?)\b/i.test(source)||!/\b(?:water|river|reservoir|flood)\b/i.test(source))return [];
   const length=v=>Math.max(0,v.end-v.start);
