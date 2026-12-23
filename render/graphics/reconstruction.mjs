@@ -22,13 +22,14 @@ export function breach(seconds) {
 // Perspective mesh renderer inside the same offline page as motion-kit.
 // Coordinates x across the span, y into the valley, z up. A face is shaded
 // before depth sorting. All geometry and trajectories depend only on time.
-export function reconstruction(canvas,kind,t,T,at,solve) {
+export function reconstruction(canvas,kind,t,T,at,solve,look) {
   const ctx=canvas.getContext("2d"), W=canvas.width, H=canvas.height;
   ctx.clearRect(0,0,W,H);
   const p=Math.min(1,t/T), elapsed=Math.max(0,t-at);
   const tau=elapsed*1.6/Math.max(.3,T-at);
-  const angle=(kind==="bridge"?.28:.55)-.25*p, ca=Math.cos(angle),sa=Math.sin(angle);
-  const az=.35,zoom=W*(.032+.002*p);
+  const eased=p*p*(3-2*p);
+  const angle=look ? (kind==="bridge"?.57:1)*(look.angle+look.arc*eased) : (kind==="bridge"?.28:.55)-.25*p, ca=Math.cos(angle),sa=Math.sin(angle);
+  const az=look?.elevation??.35,zoom=W*(.032+.002*eased);
   const project=([x,y,z])=>{
     const d=y*ca-x*sa, k=zoom*42/(42+d*Math.cos(az)-(z-3)*Math.sin(az));
     return [W*.5+k*(x*ca+y*sa), H*.54-k*((z-3)*Math.cos(az)+d*Math.sin(az)),d*Math.cos(az)-z*Math.sin(az)];
@@ -36,7 +37,11 @@ export function reconstruction(canvas,kind,t,T,at,solve) {
   const faces=[];
   function face(vertices,color,light=1) {
     const v=vertices.map(project);
-    faces.push({v,depth:v.reduce((s,a)=>s+a[2],0)/v.length,color:color.map(c=>Math.round(Math.min(255,c*light)))});
+    faces.push({v,depth:v.reduce((s,a)=>s+a[2],0)/v.length,color:color.map((c,i)=>{
+      const temperature=(look?.warm??0)*(1-i);
+      const depth=Math.max(0,Math.min(.22,v[0][2]/55));
+      return Math.round(Math.min(255,c*light*(1+temperature)*(1-depth)+[59,97,131][i]*depth));
+    })});
   }
   function box(x,y,z,a,b,c,color,rot=0) {
     const cs=Math.cos(rot),sn=Math.sin(rot);
@@ -49,6 +54,13 @@ export function reconstruction(canvas,kind,t,T,at,solve) {
   }
   const concrete=[158,179,192], steel=[86,111,132],amber=[247,163,57];
   const fall=u=>4.905*Math.max(0,u)**2;
+  // A grounded contact plane and raking light make height loss readable.
+  if(look){
+    const shadow=ctx.createRadialGradient(.5*W,.70*H,0,.5*W,.70*H,W*.34);
+    shadow.addColorStop(0,"#010711cc");shadow.addColorStop(1,"#02081100");
+    ctx.save();ctx.translate(0,.42*H);ctx.scale(1,.4);
+    ctx.fillStyle=shadow;ctx.fillRect(0,0,W,H*1.6);ctx.restore();
+  }
   if(kind==="bridge"){
     // Pinned spans after support loss. I=mL²/3, gravity torque=mgLcos(a)/2.
     let a=0,w=0;
@@ -87,10 +99,15 @@ export function reconstruction(canvas,kind,t,T,at,solve) {
       const depth=h[Math.min(47,i)];
       return [i*.5-12,j*span/8,depth*(1+.019*Math.sin(i*.8+j*.4-t*4)+.013*Math.cos(j*1.8-i*.5-t*3))];
     }
+    // Irregular banks along the channel, below the water surface at release.
+    for(const side of [-1,1]) for(let i=0;i<24;i++){
+      const r=.28+.16*Math.sin(i*17+side*31);
+      box(i-11.5,side*(span+.37),-.07,1.04,.74,r,[99,105,103]);
+    }
     for(let i=0;i<48;i++){
       if(h[i]<.04) continue;
       const glow=Math.min(1,Math.abs(q[i]/h[i])/7);
-      const top=[32+glow*58,147+glow*55,178+glow*51];
+      const top=[22+glow*58,128+glow*55,158+glow*51];
       for(let j=-8;j<8;j++){
         const a=surface(i,j), b=surface(i+1,j), c=surface(i+1,j+1), d=surface(i,j+1);
         face([a,b,c,d],top,1+.085*Math.sin(i*.7-j*.91-t*4)+.05*Math.sin(j*2+i+t));

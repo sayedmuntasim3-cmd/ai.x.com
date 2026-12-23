@@ -2,7 +2,7 @@ import { machineEvents } from "./machines.mjs";
 // Match complete spoken sentences across caption boundaries, then bind the
 // action to its own word. No match on a title, a topic keyword or a question.
 import { layerEvents,layers } from "./layers.mjs";
-export const stage = 4;
+export const stage = 5;
 const events = [
   ...layerEvents,
   ...machineEvents,
@@ -52,13 +52,13 @@ export function directScenes(t,level=stage){
     const i=video.findIndex(v=>v.start<=e.at && v.end>e.at);
     const v=video[i];
     if(!v || v.animationPlanned || v.graphic || v.chapterTitle || v.title || v.chip || v.highlight || v.split?.length ||
-       v.map || v.moment || v.chart || v.counter || v.locked || v.owner || v.illustration || v.frame==="print" ||
+       v.map || v.moment || v.chart || v.counter || v.locked || v.owner || v.illustration || v.kit || v.style==="paper" || v.frame==="print" ||
        (v.type!=="clip" && v.type!=="card") || (v.type==="clip"&&!v.still) ||
        /^(title|quote|map|diagram|document|timeline|stat|photo-designed)$/.test(v.shotType)) continue;
     if(v.end-v.start<2.3 || v.end-e.at<.45 || e.at-(last.get(e.kind)??-Infinity)<40 ||
        [video[i-1],video[i+1]].some(b=>b?.graphic?.template==="mechanism"))continue;
     const data=e.phase===2 ? {...layers(e),actionAt:e.at-v.start} : {title:e.title,steps:["Reconstruction",e.outcome],simulation:e.kind,
-      eventAt:e.at-v.start,parts:[{kind:"line",x1:0,y1:0,x2:1,y2:1}]};
+      eventAt:e.at-v.start};
     const graphic={template:"mechanism",data,evidence:e.evidence,signature:e.kind};
     const next={...v,graphic,animationPlanned:true,animationPhase:e.phase,type:"card",shotType:"diagram",text:e.title,
       still:false,motion:"none",kinetic:false,held:false,url:null,sourcePageUrl:null,licence:null};

@@ -15,7 +15,7 @@ test("unseen mini scripts generate five distinct mechanisms from narration alone
     const video=[{id:"1",start:0,end:6,type:"clip",still:true,said:text}];
     const [d]=planAnimations({video,captions:[{text,start:0,end:4}]});
     assert.equal(d.reason,"added");
-    assert.ok(video[0].graphic.data.parts.length);
+    assert.ok(video[0].graphic.data.parts?.length || video[0].graphic.data.simulation);
     signatures.add(d.signature);
   }
   assert.equal(signatures.size,5);

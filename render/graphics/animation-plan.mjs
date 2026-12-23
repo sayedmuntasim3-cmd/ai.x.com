@@ -1,3 +1,4 @@
+import {directCamera} from "./direction.mjs";
 import { relation } from "./relations.mjs";
 // Run once on the complete voice timeline, before it is split for rendering.
 // All times are seconds on the original track. No external calls or project IDs.
@@ -114,6 +115,7 @@ export function planAnimations(t,level) {
     t.stats.clips=video.filter(v=>v.type==="clip").length;
     t.stats.cards=video.filter(v=>v.type==="card").length;
   }
+  if(level==null || level>=5)directCamera(video);
   return decisions;
 }
 
