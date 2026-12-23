@@ -716,6 +716,9 @@ jobs:
       args: ${{ needs.film.outputs.args }}
       # As many parts as the film's length earns (2-16): a long film's picture must not sit on one runner.
       parts: ${{ fromJSON(needs.film.outputs.parts || '8') }}
+      # The account runs about 20 jobs at once. One self-test took 16 of them, so an owner's film that started beside it waited
+      # (23 Dec: 56 runs in the queue, a render's 16 parts waiting over 20 minutes). A self-test renders 5 parts at a time.
+      max_parallel: ${{ fromJSON(inputs.selftest != '' && '5' || '16') }}
       # Before the film is blocked: fix the failing shots twice, then hand over a draft with reasons.
       # A re-make has only its changed parts at hand: the auto-fix rounds (which draw and join every part) are for a first cut.
       autofix: ${{ fromJSON(needs.film.outputs.reuse_film != '' && '0' || '2') }}

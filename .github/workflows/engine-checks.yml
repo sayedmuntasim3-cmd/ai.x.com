@@ -20,6 +20,12 @@ on:
       - "package*.json"
       - ".github/workflows/engine-checks.yml"
 
+# A newer commit on a branch replaces the checks of the one before it, so old commits do not hold the runners films wait for.
+# Every commit on main keeps its own checks.
+concurrency:
+  group: engine-checks-${{ github.event_name }}-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 

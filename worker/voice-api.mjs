@@ -48,9 +48,11 @@
  * studio key over (voice id, purpose, expiry), good for one recording only.
  */
 import { cleanTopic } from "../engine/src/upload-kit.mjs";
+import { draftVerdict } from "../engine/src/draft-verdict.mjs";
 import { isStalled, stalledEntry, cancelRun, lastSign } from "./voice-watchdog.mjs";
 import { checkDrawing, drawPicture } from "./illustrate.mjs";
 import { msg } from "../engine/src/messages.mjs";
+import { githubTokenState } from "./github-token.mjs";
 import { checkMarks } from "../engine/src/quran-marks.mjs";
 import { applySwaps, autoSwapsFor, changedParts, checkEditPack, checkSwaps, EDIT_PACK_VERSION, leanPack, MAX_PACK_BYTES } from "../engine/src/edit-pack.mjs";
 import { addAudience, addRecord, emptyLedger, ledgerJson, parseLedger, recordFromReport } from "../engine/src/craft-memory.mjs";
@@ -241,6 +243,19 @@ export function progressEntry(stage, params = {}, error) {
   return { at: new Date().toISOString(), stage, ok: !error, message: { en: m.en, bn: m.bn } };
 }
 
+/** The cause written on a film whose start GitHub refused because of the token: the film doctor leaves it to the owner. */
+export const TOKEN_CAUSE = "github-token";
+const TOKEN_TEXT = /Film not started: the GitHub token (is wrong or expired|lacks Actions write)/;
+/** The token stop, in plain words: what happened, the recording is safe, the one thing to do. @param {string} [at] */
+function tokenEntry(at = new Date().toISOString()) {
+  const m = msg("voice.github.token");
+  return { at, stage: "queued", ok: false, cause: TOKEN_CAUSE, message: { en: m.en, bn: m.bn } };
+}
+/** Was this failed line the token's doing? Also reads the raw lines written before 23 Dec. @param {any} p */
+export const isTokenStop = (p) => p?.ok === false && (p.cause === TOKEN_CAUSE || TOKEN_TEXT.test(String(p.message?.en ?? "")));
+/** The line for a start that failed. @param {{ error: string, status?: number }} started */
+const startFailed = (started) => (started.status === 401 || started.status === 403 ? tokenEntry() : progressEntry("queued", {}, started.error));
+
 /**
  * A runner that dies (shut down, out of memory) never sends its failure, so the film would stay
  * "running" forever. GitHub knows: the film's own run is finished. @param {any} rec @param {any} env @param {typeof fetch} [f]
@@ -270,8 +285,20 @@ async function renderBusy(rec, env, f = fetch) {
   }).catch(() => null);
   if (!res?.ok) return false;
   const body = await res.json().catch(() => ({}));
-  return (Array.isArray(body?.jobs) ? body.jobs : []).some((/** @type {any} */ j) => j?.status === "in_progress" && /^render\b/i.test(String(j?.name ?? "")));
+  // A job still waiting for a free runner is alive too (the runners are often full: 19 running, 10 queued on 23 Dec);
+  // cutting it would start the same recording a second time from nothing.
+  return (Array.isArray(body?.jobs) ? body.jobs : []).some((/** @type {any} */ j) => ["queued", "waiting", "pending"].includes(j?.status) || (j?.status === "in_progress" && /^render\b/i.test(String(j?.name ?? ""))));
 }
+
+/**
+ * A delivered draft is never made again by itself: one recording gives one run (19-20 Dec: the automatic picture
+ * rounds ran one recording 3 to 5 times). The creator still swaps shots or starts again by hand. The rounds stay for
+ * a released film; `AUTO_REMAKE_DRAFTS = "on"` brings them back for drafts too. @param {any} rec @param {any} env
+ */
+const draftStays = (rec, env) => Boolean(rec.film?.draft) && env.AUTO_REMAKE_DRAFTS !== "on";
+
+/** The draft's blocked finding codes, as the runner sent them. @param {unknown} list */
+const cleanCodes = (list) => (Array.isArray(list) ? list : []).slice(0, 40).map((c) => String(c).slice(0, 60)).filter(Boolean);
 
 /** The plain reasons a draft carries: a code and both languages, nothing long, no stack traces. @param {unknown} list */
 function cleanBlocks(list) {
@@ -335,7 +362,7 @@ export function cleanDelivery(d) {
 /** A record as the creator sees it (no upload ids, no keys). @param {any} rec */
 function publicView(rec) {
   const draft = rec.film?.draft === true;
-  return { id: rec.id, swaps: Array.isArray(rec.swaps) ? rec.swaps.length : 0, kind: rec.kind, topic: rec.topic, fileName: rec.fileName, bytes: rec.bytes, surah: rec.surah, ayat: rec.ayat, reciter: rec.reciter, createdAt: rec.createdAt, status: statusOf(rec), progress: rec.progress ?? [], run: rec.run ?? null, film: rec.film ? { bytes: rec.film.bytes, seconds: rec.film.seconds ?? null } : null, draft, blocks: draft ? cleanBlocks(rec.film?.blocks) : [], release: rec.release ?? null, report: rec.report ?? null, judge: rec.judge ?? null, delivery: rec.delivery ?? null, ownFiles: Array.isArray(rec.ownFiles) ? rec.ownFiles : [] };
+  return { id: rec.id, swaps: Array.isArray(rec.swaps) ? rec.swaps.length : 0, kind: rec.kind, topic: rec.topic, fileName: rec.fileName, bytes: rec.bytes, surah: rec.surah, ayat: rec.ayat, reciter: rec.reciter, createdAt: rec.createdAt, status: statusOf(rec), progress: (rec.progress ?? []).map((/** @type {any} */ p) => (isTokenStop(p) ? tokenEntry(p.at) : p)), run: rec.run ?? null, film: rec.film ? { bytes: rec.film.bytes, seconds: rec.film.seconds ?? null } : null, draft, blocks: draft ? cleanBlocks(rec.film?.blocks) : [], verdict: draft ? draftVerdict(rec.film?.codes?.length ? rec.film.codes : cleanBlocks(rec.film?.blocks).map((b) => b.code), Boolean(rec.film?.codes?.length)) : null, release: rec.release ?? null, report: rec.report ?? null, judge: rec.judge ?? null, delivery: rec.delivery ?? null, ownFiles: Array.isArray(rec.ownFiles) ? rec.ownFiles : [] };
 }
 
 /**
@@ -353,7 +380,7 @@ export async function dispatchVoiceFilm(o) {
 /**
  * Start one GitHub workflow of this repository with its inputs.
  * @param {{ token: string, repo: string, site: string, ref?: string, fetch?: typeof fetch }} o @param {string} workflow @param {Record<string, string>} inputs
- * @returns {Promise<{ ok: true, actionsUrl: string } | { ok: false, error: string }>}
+ * @returns {Promise<{ ok: true, actionsUrl: string } | { ok: false, error: string, status?: number }>}
  */
 export async function dispatchWorkflow(o, workflow, inputs) {
   if (!/^[\w.-]+\/[\w.-]+$/.test(o.repo)) return { ok: false, error: "GITHUB_REPO must look like owner/name." };
@@ -367,7 +394,7 @@ export async function dispatchWorkflow(o, workflow, inputs) {
   if (res.status === 204 || res.status === 200) return { ok: true, actionsUrl: `https://github.com/${o.repo}/actions/workflows/${workflow}` };
   const detail = (await res.text()).slice(0, 300);
   const why = res.status === 401 ? "the GitHub token is wrong or expired" : res.status === 403 ? "the GitHub token lacks Actions write permission" : res.status === 404 ? "the workflow is not on that branch yet (merge it into main) or the repository name is wrong" : `GitHub answered ${res.status}`;
-  return { ok: false, error: `Film not started: ${why}. ${detail}`.trim() };
+  return { ok: false, error: `Film not started: ${why}. ${detail}`.trim(), status: res.status };
 }
 
 /** One daily film per 12 hours: the cron's next day is never skipped by a film started by hand in the afternoon. */
@@ -389,6 +416,9 @@ export async function startDailyFilm(env, deps = {}) {
   const daily = (await Promise.all(ids.map((/** @type {string} */ id) => load(env.FILMS, id)))).filter((r) => r?.daily?.topicId);
   const recent = daily.find((r) => now() - Date.parse(r.createdAt) < DAILY_RETRY_MS && statusOf(r) !== "failed");
   if (recent) return { ok: false, skipped: true, error: `Today's daily film is already under way (${recent.id}, ${recent.daily.topicId}).` };
+  // A dead token starts nothing: say so without leaving an empty failed film behind every day.
+  const token = await githubTokenState(env, { fetch: deps.fetch, now: deps.now, fresh: true });
+  if (token === "bad" || token === "no-permission") return { ok: false, error: msg("voice.github.token").en };
   const topic = nextDailyTopic(daily.filter((r) => r.uploaded).map((r) => r.daily.topicId));
   if (!topic) return { ok: false, error: "Every topic in the daily queue (worker/daily-film.mjs) has a film; add more topics." };
   // B1 part 2: build this topic's picture bank in the background, so its pictures ask the bank first.
@@ -397,7 +427,7 @@ export async function startDailyFilm(env, deps = {}) {
   const rec = { id, kind: "narration", ext: "mp3", fileName: `${topic.id}.mp3`, bytes: 0, topic: topic.title, surah: null, ayat: "", reciter: "", audioKey: `voice/${id}/audio.mp3`, daily: { topicId: topic.id }, createdAt: new Date(now()).toISOString(), progress: [] };
   const site = deps.site || env.SITE_URL;
   const started = await dispatchVoiceFilm({ token: env.GITHUB_TOKEN, repo: env.GITHUB_REPO, rec, site, ticket: await makeTicket(env.STUDIO_TOKEN, id, "runner", RUNNER_TICKET_SECONDS, now()), ref: env.GITHUB_REF || "main", workflow: "daily-film.yml", fetch: deps.fetch });
-  rec.progress.push(progressEntry("queued", {}, started.ok ? undefined : started.error));
+  rec.progress.push(started.ok ? progressEntry("queued") : startFailed(started));
   if (started.ok) rec.run = { actionsUrl: started.actionsUrl };
   await save(env.FILMS, rec);
   return started.ok ? { ok: true, id, topic: topic.id, actionsUrl: started.actionsUrl } : { ok: false, error: started.error };
@@ -498,11 +528,12 @@ export async function handleVoice(request, env, url, deps = {}) {
       return json(publicView(r), 202);
     }
     const site = env.SITE_URL || url.origin;
+    delete r.beatAt; // the last run's sign of life says nothing about the new one
     const started = await dispatchVoiceFilm({ token: env.GITHUB_TOKEN, repo: env.GITHUB_REPO, rec: r, site, ticket: await makeTicket(env.STUDIO_TOKEN, id, "runner", RUNNER_TICKET_SECONDS, now()), ref: env.GITHUB_REF || "main", fetch: deps.fetch });
     if (started.ok) {
       r.run = { actionsUrl: started.actionsUrl };
       r.progress.push(progressEntry("queued"));
-    } else r.progress.push(progressEntry("queued", {}, started.error));
+    } else r.progress.push(startFailed(started));
     await save(bucket, r);
     return json(publicView(r), started.ok ? 202 : 502);
   };
@@ -592,7 +623,7 @@ export async function handleVoice(request, env, url, deps = {}) {
     const done = await bucket.resumeMultipartUpload(target.key, target.uploadId).complete(list);
     if (forFilm) {
       const wasDraft = "draft" in /** @type {any} */ (target) && /** @type {any} */ (target).draft === true;
-      rec.film = { key: target.key, bytes: done.size ?? target.bytes, seconds: Number(body?.seconds) || null, ...(wasDraft ? { draft: true, blocks: cleanBlocks(/** @type {any} */ (target).blocks) } : {}) };
+      rec.film = { key: target.key, bytes: done.size ?? target.bytes, seconds: Number(body?.seconds) || null, ...(wasDraft ? { draft: true, blocks: cleanBlocks(/** @type {any} */ (target).blocks), codes: cleanCodes(/** @type {any} */ (target).codes) } : {}) };
       delete rec.filmUpload;
       await save(bucket, rec);
       return json({ ok: true });
@@ -832,6 +863,7 @@ export async function handleVoice(request, env, url, deps = {}) {
     if (!failing.length) return no("every checked shot fits its words");
     if (rec.autoSwapDone) return no("the one automatic round has already run");
     if (!rec.film) return no("the film is not delivered yet");
+    if (draftStays(rec, env)) return no("this film is delivered as a draft; it is not made again by itself");
     if (rec.kind === "quran") return no("a Quran film's pictures are not changed automatically");
     const stored = await bucket.get(editPackKey(id));
     if (!stored) return no("this film has no edit pack");
@@ -892,6 +924,12 @@ export async function handleVoice(request, env, url, deps = {}) {
     // A draft can be started again too (its pictures were fixed as far as they could be; a new run may do better).
     const st = statusOf(rec);
     if (st !== "failed" && st !== "draft") return json({ error: "Only a stopped film or a draft can be started again." }, 409);
+    // Asked before anything is dropped: with a dead token a retry would throw away the old film and start nothing.
+    const token = await githubTokenState(env, { fetch: deps.fetch, now: deps.now, fresh: true });
+    if (token === "bad" || token === "no-permission") {
+      const m = msg("voice.github.token");
+      return json({ error: m.en, message: { en: m.en, bn: m.bn } }, 502);
+    }
     rec.retries = (rec.retries ?? 0) + 1;
     // A retry is a whole new film. A re-make (stored swaps) joins its new parts onto the old film, and the retry has just
     // dropped that film: the join could only fetch a 404 (Jeddah run 50351545562, render / join: curl 22). The edit pack
@@ -1023,7 +1061,7 @@ export async function handleVoice(request, env, url, deps = {}) {
     const rounds = rec.autoRevisions ?? 0;
     rec.frameJudge = { ...kept, round: rounds };
     let started = false;
-    if (!kept.ready && (asked.length || orders.length) && rounds < MAX_REVISION_ROUNDS && rec.kind !== "quran" && now() - Date.parse(rec.createdAt) < REVISION_BUDGET_MS) {
+    if (!kept.ready && (asked.length || orders.length) && rounds < MAX_REVISION_ROUNDS && rec.kind !== "quran" && !draftStays(rec, env) && now() - Date.parse(rec.createdAt) < REVISION_BUDGET_MS) {
       const stored = await bucket.get(editPackKey(id));
       let pack = null;
       try { pack = stored ? JSON.parse(await stored.text()) : null; } catch { pack = null; }
@@ -1097,7 +1135,7 @@ export async function handleVoice(request, env, url, deps = {}) {
     const upload = await bucket.createMultipartUpload(key, { httpMetadata: { contentType: "video/mp4" } });
     // A film that still fails after the auto-fix rounds is uploaded as a DRAFT with its plain reasons (en + bn).
     const draft = body?.draft === true;
-    rec.filmUpload = { key, uploadId: upload.uploadId, bytes, ...(draft ? { draft: true, blocks: cleanBlocks(body?.blocks) } : {}) };
+    rec.filmUpload = { key, uploadId: upload.uploadId, bytes, ...(draft ? { draft: true, blocks: cleanBlocks(body?.blocks), codes: cleanCodes(body?.codes) } : {}) };
     await save(bucket, rec);
     return json({ partSize: PART_SIZE, parts: partsFor(bytes) }, 201);
   }

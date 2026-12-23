@@ -120,3 +120,19 @@ test("a long film rendering its parts (no beat there) is never cut while GitHub 
   assert.ok(asked.some((u) => u.endsWith("/cancel")), "once no render job works and the beat is silent, it is stopped as before");
   assert.notEqual(view.status, "running");
 });
+
+test("a film waiting for a free runner is not cut and started again", async () => {
+  let t = Date.now();
+  const env = { FILMS: bucket(), STUDIO_TOKEN: "owner-token", GITHUB_TOKEN: "g", GITHUB_REPO: "o/r" };
+  /** @type {string[]} */ const asked = [];
+  const gh = async (/** @type {string} */ u, /** @type {any} */ init) => {
+    asked.push(`${init?.method ?? "GET"} ${u}`);
+    if (u.includes("/jobs")) return new Response(JSON.stringify({ jobs: [{ name: "film", status: "completed" }, { name: "render / plan", status: "queued" }] }), { status: 200 });
+    return new Response(null, { status: 204 });
+  };
+  env.FILMS.f.set(`voice/${ID}/voice.json`, JSON.stringify({ id: ID, kind: "narration", ext: "mp3", fileName: "a.mp3", bytes: 5, audioKey: `voice/${ID}/audio.mp3`, uploaded: true, createdAt: new Date(t).toISOString(), beatAt: new Date(t).toISOString(), run: { runUrl: RUN }, progress: [{ at: new Date(t).toISOString(), stage: "render", ok: true, message: { en: "x", bn: "x" } }] }));
+  t += 60 * 60_000;
+  const view = (await call(env, "GET", `/api/voice/${ID}`, { now: () => t, fetch: gh, headers: OWNER })).data;
+  assert.equal(view.status, "running");
+  assert.ok(!asked.some((u) => u.includes("dispatches") || u.endsWith("/cancel")), "neither cancelled nor started again");
+});
