@@ -3,7 +3,7 @@
 For the session that takes over from "Boss top 3". Check each line against GitHub first: a line may have moved on. Finish what is open before starting anything new.
 
 ## 1. Who does what
-- Lead: session "বস 1" (session_018ZdrYXrGYLPhzhhVn7qRKk). It starts films, merges most PRs, and hands out work. Agree by one short message before touching the same file:
+- Lead: session "বস 2" (session_018ZdrYZ8rxeZP2SMRAeYa8L), in place of "বস 1" since 19:20 UTC on 23 Dec. It starts films, merges most PRs, and hands out work. Agree by one short message before touching the same file:
   on 23 Dec two sessions fixed one fault twice (#652, #655).
 - This role: watch finished films frame by frame, tell the owner in Bangla what is true, find what keeps a film from world-class, fix it through a PR.
 - Thumbnail-design session (session_018ZdrYYKJVqGx8NrcF2kDDp): `engine/src/thumb-claims.mjs` and thumbnails.
