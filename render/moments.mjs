@@ -12,7 +12,9 @@
  * picture's OWN record names (engine/src/moments.mjs onRecord). Free, no key, never fails the film.
  */
 import { execFile } from "node:child_process";
-import { copyFileSync, createWriteStream, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { copyFileSync, createWriteStream, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
 import { join } from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
@@ -24,6 +26,10 @@ import { filmTopic, topicSeed } from "./voice-thumbnails.mjs";
 
 const exec = promisify(execFile);
 const LOOK = fileURLToPath(new URL("./moments/look.py", import.meta.url));
+const CUTOUT = fileURLToPath(new URL("./moments/cutout.py", import.meta.url));
+/** IS-Net (Apache-2.0), kept with the other free models in ~/.cache/zupona between runs. */
+const CUTOUT_URL = "https://github.com/danielgatis/rembg/releases/download/v0.0.0/isnet-general-use.onnx";
+const CUTOUT_SHA256 = "60920e99c45464f2ba57bee2ad08c919a52bbf852739e96947fbb4358c0d964a";
 const UA = "ZuponaStudio/1.0 (documentary media search)";
 /** One frame every 2 s of an event film; a film is downloaded once, at most this big. */
 export const LIMITS = Object.freeze({ everySeconds: 2, filmBytes: 700e6, filmSeconds: 5400, stillBytes: 60e6, parallel: 6 });
@@ -53,6 +59,28 @@ async function download(url, file, max, seconds) {
     await new Promise((r) => setTimeout(r, 4000 * (k + 1)));
   }
   return false;
+}
+
+/** The outline model, downloaded once and checked. Null when it cannot be had (thumbnails then light by heat). */
+async function cutoutModel() {
+  const dir = join(homedir(), ".cache", "zupona", "cutout"), file = process.env.ZUPONA_CUTOUT_MODEL ?? join(dir, "isnet-general-use.onnx");
+  if (existsSync(file)) return file;
+  mkdirSync(dir, { recursive: true });
+  if (!(await download(CUTOUT_URL, `${file}.part`, 250e6, 240))) return null;
+  if (createHash("sha256").update(readFileSync(`${file}.part`)).digest("hex") !== CUTOUT_SHA256) { rmSync(`${file}.part`, { force: true }); return null; }
+  renameSync(`${file}.part`, file);
+  return file;
+}
+
+/** Draw every moment's outline beside it (m00.png) and note how clear it is. Never throws. @param {string} run @param {any[]} moments @param {{ python?: string, log?: (l: string) => void }} o */
+export async function cutOut(run, moments, o = {}) {
+  try {
+    const model = await cutoutModel();
+    if (!model || !moments.length) return;
+    const pairs = moments.flatMap((m) => [join(run, m.file), join(run, m.file.replace(/\.jpg$/, ".png"))]);
+    const { stdout } = await exec(o.python ?? "python3", [CUTOUT, model, ...pairs], { timeout: 300e3 });
+    for (const [i, r] of JSON.parse(stdout.trim().split("\n").pop() ?? "[]").entries()) moments[i].cutout = { file: moments[i].file.replace(/\.jpg$/, ".png"), share: r.share, sure: r.sure };
+  } catch (e) { o.log?.(`moments: no outlines (${String(/** @type {any} */ (e)?.stderr || /** @type {any} */ (e)?.message).trim().split("\n").pop()?.slice(0, 160)})`); }
 }
 
 /**
@@ -122,8 +150,9 @@ export async function findMoments(o) {
       } catch { copyFileSync(t.file, file); }
       if (!existsSync(file)) continue;
       const { movie: _movie, file: _file, ...source } = s;
-      moments.push({ id: `m${k}`, ...source, file: `moments/m${String(k).padStart(2, "0")}.jpg`, ...Object.fromEntries(["score", "match", "rank", "focus", "heat", "luma", "contrast", "colour", "sharp"].map((x) => [x, t[x]])) });
+      moments.push({ id: `m${k}`, ...source, file: `moments/m${String(k).padStart(2, "0")}.jpg`, ...Object.fromEntries(["score", "match", "rank", "focus", "heat", "people", "luma", "contrast", "colour", "sharp"].map((x) => [x, t[x]])) });
     }
+    if (!o.look) await cutOut(o.run, moments, { python: o.python, log });
     return done(`${moments.length} moment(s) kept of ${answer.seen ?? from.size} pictures looked at; ${moments.filter((m) => m.kind === "video").length} in moving footage`, { seen: answer.seen ?? from.size, moments });
   } catch (error) {
     return done(`not found (${String(/** @type {any} */ (error)?.stderr ?? /** @type {any} */ (error)?.message ?? error).trim().split("\n").pop()?.slice(0, 200)})`);
