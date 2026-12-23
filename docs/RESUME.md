@@ -1,4 +1,4 @@
-# Resume point: 23 Dec 2026, 19:20 UTC
+# Resume point: 23 Dec 2026, 19:22 UTC
 
 For the session that takes over from "Boss top 3". Check each line against GitHub first: a line may have moved on. Finish what is open before starting anything new.
 
@@ -12,8 +12,9 @@ For the session that takes over from "Boss top 3". Check each line against GitHu
 | What | State when saved | Next step |
 |---|---|---|
 | #655 picture keeps the voice's length | CI running; the lead's | The lead merges. No film without it |
-| St. Francis film, run 51416344148 (voice ...707, on #655's branch) | Started 19:15 UTC, about 4.5 hours | When it ends: frame review and report to the owner |
-| #652 | Closed unmerged, #655 replaces it. Branch claude/picture-clock stays | `keepClock` there re-times frames whose stamps are wrong, if the lead wants it |
+| St. Francis film, run 51416961984 (voice ...708, on #655's branch with #650 in it; 51416344148 was cancelled) | Started 19:18 UTC, about 4.5 hours | When it ends: frame review and report to the owner |
+| Single title; moments (pictures that name the structure) | The lead fixes these next | Do not start them here |
+| #652 | Closed unmerged, #655 now contains all of it. Branch claude/picture-clock stays | `keepClock` there re-times frames whose stamps are wrong, if the lead wants it |
 | #611 animation, #610, #587, #646 | Not this role's | Ask the lead |
 | #612, #95, #6, #4 | Stay as they are | Nothing |
 
