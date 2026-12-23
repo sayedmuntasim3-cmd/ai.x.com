@@ -27,14 +27,14 @@ on:
         description: "How many runners render the picture (1-16)"
         type: number
         default: 8
+      max_parallel:
+        description: "How many of those parts may hold a runner at the same moment (a self-test leaves runners for the owner's film)"
+        type: number
+        default: 16
       autofix:
         description: "Rounds of re-picking the shots the release gate blocks on (0 = off, at most 2)"
         type: number
         default: 0
-      max_parallel:
-        description: "How many parts render at the same time (the rest wait); the picture is the same"
-        type: number
-        default: 16
       out_artifact:
         description: "Name of the artifact the finished film is uploaded as"
         type: string
