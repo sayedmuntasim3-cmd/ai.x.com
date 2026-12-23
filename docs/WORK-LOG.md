@@ -2,6 +2,16 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+## 23 Dec 2026, Quran word highlight (the useful part of PR #95, ported onto today's main)
+
+- Before: the renderer could light each word as it is recited, but the word times of the alignment never reached it, so it never did.
+- Now they reach it, only where they belong: one time per word, inside the ayah's own bounds, never on a repeated ayah. Else the
+  ayah is shown whole, as before. The word count matches the shown text in 5,870 of 6,236 ayat; the other 366 stay whole.
+- A word turns gold whole. The old sweep ran left to right, so an Arabic word lit from its last letter (seen in a drawn frame).
+- Not measured on a real recitation yet: the frames were drawn with made-up word times.
+- Not taken from #95: its older renderer (main's is newer, and #95 has broken escapes) and script/voice-reverb.mjs (the reciter's voice is not processed).
+- #4 (all its 30 archives are already in engine/src) and #6 (two notes, already in CLAUDE.md or out of date) need no merge. Nothing is deleted.
+
 ## 23 Dec 2026, Story brain M5: measured on the real 23-minute Teton film
 
 Before: run 51111500013 (main 29a21df0, no story brain). After: run 51131939625 (Batch 4 at 819fb1b6, with story brain M1-M4).
