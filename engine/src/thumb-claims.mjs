@@ -30,6 +30,11 @@ const LOOSE = /\b(?:poured|burst|escaped|spilled|released|exploded|blew|detonate
 const HEDGE = /\b(?:up to|as much as|as many as|some (?:estimates|say)|perhaps|maybe|possibly|might|may)\b/i;
 const DENY = /\b(not|never|no one|nobody|n't|hardly|without|if)\b/i;
 
+/** A structure, as the subject of its own age or size. */
+const THING = "(?:(?:the|this|its) (?:[\\w-]+ ){0,2}(?:bridge|dam|building|tower|tunnel|canal|ship|rig|platform|plant|tank|levee|stadium|structure|locks?|wall|arch)|it|she)";
+/** A figure on a thumbnail: spoken numbers up to ninety are written as digits. @param {string} n */
+const figure = (n) => { const i = ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"].indexOf(n.toLowerCase()); return i >= 0 ? String(i + 1) : ({ fifteen: "15", twenty: "20", thirty: "30", forty: "40", ninety: "90" })[/** @type {"forty"} */ (n.toLowerCase())] ?? n; };
+
 /** The event itself, as a noun. */
 const EVENT = "(?:disaster|catastrophe|tragedy|accident|explosion|blowout|collapse|failure|flood|breach|fire|spill|sinking|crash|fall|blast)";
 /** A moment before the event: "8 years before the flood", "a year earlier". */
@@ -60,12 +65,12 @@ function afterTheEvent(s, at, previous = "", bodies = true) {
 }
 
 /**
- * @typedef {{ words: string, device: "knew" | "warned" | "first" | "anyway" | "nobody" | "never" | "cause" | "gone" | "toll" | "share" | "left" | "safe" | "test" | "fill" | "odd" | "amount", proof: string }} Claim
+ * @typedef {{ words: string, device: "knew" | "warned" | "first" | "anyway" | "nobody" | "never" | "cause" | "gone" | "toll" | "share" | "left" | "safe" | "test" | "fill" | "odd" | "amount" | "ahead" | "force" | "age" | "only" | "size", proof: string }} Claim
  */
 
 /** The devices in the order the niche's strongest thumbnails use them (from the by-eye look at 96 thumbnails, THUMBNAIL-STYLE.md
  * section 10: a fact only this event has beats a line any disaster could wear; not a measured ranking). */
-export const CLAIM_ORDER = Object.freeze(["left", "safe", "test", "fill", "odd", "amount", "knew", "warned", "anyway", "first", "gone", "cause", "nobody", "never", "share", "toll"]);
+export const CLAIM_ORDER = Object.freeze(["left", "safe", "test", "fill", "odd", "amount", "ahead", "force", "age", "only", "knew", "warned", "anyway", "first", "gone", "cause", "nobody", "never", "share", "toll", "size"]);
 
 /**
  * The claims a narration really makes, strongest device first, one per device. Pure.
@@ -100,6 +105,25 @@ export function thumbClaims(narration) {
       if (/^(?:so |and |but )*(?:how|why) (?:did|do|could|was|were)\b/i.test(s) && /\b(?:that|which) (?:failed|collapsed|sank|broke\w*) (?:on |in )?(?:its |the )?(?:very )?first (?:time|fill|voyage|day)\b/i.test(s)) add("first", /first voyage/i.test(s) ? "ITS FIRST VOYAGE" : /first day/i.test(s) ? "ON DAY ONE" : "FAILED FIRST TIME", s);
       continue;
     }
+    // 23 Dec 2026 (sixteen subjects run end to end): ten of them had fewer than three lines. Facts only one event has:
+    // how long before it somebody wrote the warning, the wind that was enough, how young or old the thing was, how few there were, how big it is.
+    const sure = !HEDGE.test(s) && !/\b(if|imagine|suppose|would|could|average|most|every)\b/i.test(s);
+    const ahead = new RegExp(`\\b(?:warn(?:ed|ing)|in writing|told|reported)\\b[^.!?]{0,60}?\\b(${NUM}) (years|months|weeks|days|hours) (?:before|earlier)\\b(?! (?:the )?(?:warning|report))`, "i").exec(s);
+    if (ahead && sure && !DENY.test(s) && !EVACUATION.test(s) && figure(ahead[1]) !== "1" && (BEFORE_EVENT.test(s) || /before it (?:did|fell|failed|collapsed|happened|broke)\b/i.test(s))) add("ahead", `WARNED ${figure(ahead[1])} ${ahead[2]} BEFORE`, s);
+    const wind = new RegExp(`\\b(?:wind|gusts?)\\b[^.!?]{0,60}?\\b(${NUM}) (?:miles (?:an|per) hour|mph)\\b`, "i").exec(s);
+    if (wind && sure && (GONE.test(s) || /\b(?:is|was) blowing\b/i.test(s))) add("force", `${figure(wind[1])} MPH WIND`, s);
+    const age = new RegExp(`\\b${THING} (?:was|is|had been)(?: only| just| barely| about| less than)? (${NUM}) (days|weeks|months|years) old\\b`, "i").exec(s);
+    if (age && sure && !DENY.test(s) && figure(age[1]) !== "1") add("age", `${figure(age[1])} ${age[2]} OLD`, s);
+    const stood = new RegExp(`\\b${THING} had (?:been standing|stood) for(?: about| nearly| almost)? (${NUM}) years\\b`, "i").exec(s);
+    if (stood && sure && !DENY.test(s)) add("age", `STOOD ${figure(stood[1])} YEARS`, s);
+    const few = new RegExp(`\\bonly (${NUM}) ([a-z]{4,11}s)\\b`, "i").exec(s);
+    if (few && sure && !DENY.test(s) && figure(few[1]) !== "1" && !PERSONS.test(few[2]) && !/^(?:years|months|weeks|days|hours|minutes|seconds|miles|inches|metres|meters|times|percent|yards|things|lanes)$/i.test(few[2])) add("only", `ONLY ${figure(few[1])} ${few[2]}`, s);
+    const apart = new RegExp(`\\b(${NUM}) (inches|feet) apart\\b`, "i").exec(s);
+    if (apart && sure && /\bmet\b/i.test(`${sentences[i - 1] ?? ""} ${s}`)) add("left", `${figure(apart[1])} ${apart[2]} APART`, s);
+    const big = new RegExp(`\\b${THING} (?:is|was|stands|stood|rises|rose|runs|ran|cuts)(?: about| nearly| almost| more than)? (\\d[\\d,]*) (feet|miles|stories|metres|meters) ?(high|tall|deep|long|wide)?\\b`, "i").exec(s);
+    if (big && sure && !DENY.test(s) && (big[3] || /miles|stories/i.test(big[2])) && Number(big[1].replace(/,/g, "")) >= (/miles/i.test(big[2]) ? 10 : /stories/i.test(big[2]) ? 20 : 300)) add("size", `${big[1]} ${big[2]} ${big[3] ?? (/stories/i.test(big[2]) ? "HIGH" : "LONG")}`, s);
+    const under = /\b(\d[\d,]*) (?:of those )?miles (?:are |is |run |ran |lie )?(?:deep )?under the (sea|ocean|mountain|river|city|alps)\b/i.exec(s);
+    if (under && sure) add("size", `${under[1]} MILES UNDER ${under[2]}`, s);
     let m = /\b(they|engineers?|officials|managers?|inspectors?|executives|the company|the owners?|the builders?|the designers?|geologists)\s+(?:already |had |all )?(?:knew|had known)\b/i.exec(s);
     if (m && (!/^they$/i.test(m[1]) || WHO.test(sentences[i - 1] ?? "")) && !DENY.test(s.slice(0, m.index + m[0].length)) && !/\b(that|who|which|ideas?|methods?|what)\s+(?:the\s+)?$/i.test(s.slice(0, m.index)) && (TROUBLE.test(s) || (/\b(it|this)\b/i.test(s.slice(m.index)) && TROUBLE.test(sentences[i - 1] ?? ""))) && !afterTheEvent(s, m.index, "", false)) add("knew", "THEY KNEW", s);
     m = /\b(?:warnings? (?:was|were) ignored|ignored (?:the |every |all |those |these )?warnings?)\b/i.exec(s);
@@ -114,6 +138,8 @@ export function thumbClaims(narration) {
     m = /\b(?:was|were|had) never (?:been )?(checked|tested|inspected|finished|approved|calculated|repaired|fixed)\b/i.exec(s);
     if (m) add("never", `NEVER ${m[1]}`, s);
     m = new RegExp(`\\b(?:in|within)\\s+(?:just |only |about |under |less than |barely )?(${NUM})\\s+(seconds|minutes|hours|days)\\b`, "i").exec(s);
+    const took = new RegExp(`^(?:And )?(?:It|All of it|The (?:whole )?(?:collapse|fall)) (?:took|was over in|lasted)(?: just| only| about| less than| under)? (${NUM}) (seconds|minutes)\\.$`, "i").exec(s);
+    if (took && sure && [1, 2, 3].some((k) => GONE.test(sentences[i - k] ?? "") && !/\?$/.test(sentences[i - k]))) add("gone", `GONE IN ${figure(took[1])} ${took[2]}`, s);
     if (m && GONE.test(s) && !DENY.test(s) && !/\b(rain\w*|snow\w*)\b/i.test(s) && /\b(it|dam|bridge|building|tower|rig|structure|town|city|platform|roof|deck|walkway|tunnel|levee)\b/i.test(s) && !/\b(later|after|before)\b/i.test(s.slice(m.index, m.index + m[0].length + 8))) add("gone", `GONE IN ${m[1]} ${m[2]}`, s);
     else if (/\bin (?:a single|one) (morning|night|day|hour|minute|second)\b/i.test(s) && GONE.test(s)) add("gone", `GONE IN ONE ${/** @type {RegExpExecArray} */ (/\bin (?:a single|one) (\w+)/i.exec(s))[1]}`, s);
   }
