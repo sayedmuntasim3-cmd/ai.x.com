@@ -8,6 +8,7 @@
  * 45-minute film never drifts by a frame however many cuts it has.
  */
 import { paceVideo } from "./pacing.mjs";
+import { RELEVANCE_FLOOR } from "./frame-judge.mjs";
 import { budgetCuts } from "./cut-budget.mjs";
 import { enforceVariety, footageUse, poolFromCandidates } from "./footage-variety.mjs";
 import { logoSource } from "./logo-source.mjs";
@@ -1386,7 +1387,9 @@ export function spareIn(p, seconds) {
 
 /**
  * Give every picture shot `spares`: the shot's own ranked candidates it does not use (stills always; a moving clip
- * only when it is long enough not to loop), least-used first. Never the shot's own picture again.
+ * only when it is long enough not to loop), least-used first. Never the shot's own picture again. When the picture
+ * step measured how well each candidate fits this line, a spare must reach the line floor and carries its score
+ * (scores are per line: the same file fits one line and not another).
  * @param {any[]} video @param {{ candidates?: any }[]} chapters @param {number} fps
  * @param {(pick: any) => boolean} [refuse]
  */
@@ -1395,19 +1398,28 @@ export function attachSpares(video, chapters, fps, refuse = () => false) {
   const byShot = new Map();
   for (const c of chapters ?? []) for (const [id, picks] of poolFromCandidates(c?.candidates, refuse).byShot) byShot.set(id, picks);
   if (!byShot.size) return;
+  /** @type {Map<string, number>} shot id and picture address to its measured fit */
+  const fit = new Map();
+  for (const c of chapters ?? []) for (const s of c?.candidates?.shots ?? []) for (const r of s?.ranked ?? []) {
+    if (r?.pick?.mediaUrl && typeof r.relevance === "number" && Number.isFinite(r.relevance)) fit.set(`${s.id}|${r.pick.mediaUrl}`, r.relevance);
+  }
   /** @type {Map<string, number>} */
   const used = new Map();
   for (const v of video) if (v?.url) used.set(String(v.url), (used.get(String(v.url)) ?? 0) + 1);
   const still = (/** @type {any} */ p) => p?.kind === "image" || (!p?.kind && /\.(jpe?g|png|webp|gif|tiff?|bmp)(\?|$)/i.test(String(p?.mediaUrl ?? "")));
   for (const v of video) {
     if (v?.type !== "clip" || !v.url || !/^https?:/i.test(String(v.url))) continue;
-    const own = byShot.get(String(v.id).replace(/\.\d+$/, "")) ?? byShot.get(String(v.id)) ?? [];
+    const shotId = byShot.has(String(v.id).replace(/\.\d+$/, "")) ? String(v.id).replace(/\.\d+$/, "") : String(v.id);
+    const own = byShot.get(shotId) ?? [];
+    const scoreOf = (/** @type {any} */ p) => fit.get(`${shotId}|${p.mediaUrl}`);
     const seconds = Number(v.frames) / fps;
     const spares = own
       .filter((p) => p.mediaUrl !== v.url && (still(p) || !(Number(p.durationSeconds) > 0) || Number(p.durationSeconds) + 0.5 >= seconds))
+      // A film whose picture step measured nothing keeps its spares as before.
+      .filter((p) => !fit.size || (scoreOf(p) ?? -1) >= RELEVANCE_FLOOR)
       .sort((a, b) => (used.get(a.mediaUrl) ?? 0) - (used.get(b.mediaUrl) ?? 0))
       .slice(0, SPARES_PER_SHOT)
-      .map((p) => ({ url: p.mediaUrl, title: String(/** @type {any} */ (p).title ?? "").slice(0, 160), ...(creditText(p) ? { credit: creditText(p) } : {}), ...(still(p) ? {} : { sourceIn: spareIn(p, seconds) }), still: still(p), sourcePageUrl: p.sourcePageUrl ?? null, ...(creditRecord(p)?.creator ? { creator: creditRecord(p)?.creator } : {}), licence: licenceText(p.licence) }));
+      .map((p) => ({ url: p.mediaUrl, ...(scoreOf(p) === undefined ? {} : { relevance: scoreOf(p) }), title: String(/** @type {any} */ (p).title ?? "").slice(0, 160), ...(creditText(p) ? { credit: creditText(p) } : {}), ...(still(p) ? {} : { sourceIn: spareIn(p, seconds) }), still: still(p), sourcePageUrl: p.sourcePageUrl ?? null, ...(creditRecord(p)?.creator ? { creator: creditRecord(p)?.creator } : {}), licence: licenceText(p.licence) }));
     if (spares.length) v.spares = spares;
   }
 }

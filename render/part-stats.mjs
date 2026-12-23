@@ -17,6 +17,46 @@
 
 import { readFileSync } from "node:fs";
 
+/** What a shot says about its picture. Never its timing or its identity: those stay the plan's. */
+const PICTURE = Object.freeze(["type", "url", "sourceIn", "still", "sourceTitle", "sourcePageUrl", "licence", "credit", "creditTop", "chip", "author",
+  "relevance", "held", "text", "style", "shotType", "motion", "speed", "move", "frame", "focus", "crop", "playsOn", "fileHash", "graphic"]);
+
+/** A shot's picture record now, to travel with its segment or its part. @param {any} v */
+export const pictureOf = (v) => Object.fromEntries(PICTURE.filter((k) => v[k] !== undefined).map((k) => [k, v[k]]));
+
+/** Give a shot the picture record another draw of it ended with. @param {any} v changed in place @param {any} picture */
+export function wearPicture(v, picture) {
+  if (!picture || (picture.type !== "clip" && picture.type !== "card")) return;
+  for (const k of PICTURE) { if (picture[k] === undefined) delete v[k]; else v[k] = picture[k]; }
+  if (v.type === "card") delete v.spares;
+}
+
+/**
+ * The shots whose picture is no longer the planned one (a spare, a held neighbour, a stand-in card).
+ * @param {any[]} video @param {{ url: any, type: any }[]} planned @param {{ start: number, end: number }} range
+ */
+export function pictureChanges(video, planned, range) {
+  const out = [];
+  for (let i = range.start; i < range.end; i += 1) {
+    const v = video[i];
+    if (v.url !== planned[i].url || v.type !== planned[i].type) out.push({ id: String(v.id), from: planned[i].url, picture: pictureOf(v) });
+  }
+  return out;
+}
+
+/** The join draws no shot: it takes what each part really drew. @param {any[]} video changed in place @param {any[]} changes @returns {number} */
+export function applyPictureChanges(video, changes) {
+  const shots = new Map((video ?? []).map((v) => [String(v.id), v]));
+  let applied = 0;
+  for (const c of changes ?? []) {
+    const v = shots.get(String(c?.id));
+    if (!v || v.url !== c.from) continue;
+    wearPicture(v, c.picture);
+    applied += 1;
+  }
+  return applied;
+}
+
 /** Counters of work done by one render: the join does none of it, so it does not inherit them. */
 const NOT_MERGED = new Set(["segmentsRendered", "segmentsCached"]);
 
@@ -25,7 +65,7 @@ const NOT_MERGED = new Set(["segmentsRendered", "segmentsCached"]);
  * (render/render-film.mjs), which the finish card reads for the brightness jump at every cut. The join draws no shot,
  * so before this its card measured nothing and said "0 jumps" on every film rendered in parts.
  */
-const READINGS = Object.freeze(["exposure"]);
+const READINGS = Object.freeze(["exposure", "pictureChanges", "spareSwaps"]);
 
 /**
  * @param {Record<string, any>} stats the joined render's own counters (mutated)
@@ -47,6 +87,7 @@ export function mergePartStats(stats, warnings, parts, read = readFileSync) {
       // A part without its report (an older artifact, a re-make from a saved film) adds nothing.
       continue;
     }
+    if (Number.isFinite(Number(report?.stats?.sparesUsed))) stats.sparesUsed ??= 0;
     for (const key of Object.keys(stats)) {
       if (NOT_MERGED.has(key) || READINGS.includes(key)) continue;
       const counted = Number(report?.stats?.[key]);

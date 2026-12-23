@@ -3,6 +3,11 @@
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
 
+## 2026-12-23: picture records through the join (claude/r5-picture-evidence, from #610 and #587)
+
+- A film drawn in parts lost what the parts changed: on run 51247132161 both spare swaps (SC0006-2, SC0084-3) were still recorded as the dropped file in the joined timeline. Parts now report the final picture, the join takes it and settles credits again; a reused segment carries it in its note.
+- A spare carries its line's measured score (0 of 859 before, 859 after on that run's candidates) and must reach 0.25 when the film measured any (that run had none under it, so no spare was dropped). A spare or a held picture no longer keeps the old picture's score; a shot that fell back to a card is recorded as a card.
+- Already on main, not ported: cross-line candidate sharing, single-option reservation, look-alike and borrowed limits in repeats (#587); playable start of a spare (spareIn). Unproven on a full film.
 ## 2026-12-23: why 141 of 318 shots of Teton run 51286365009 were "not judged"
 
 - The eyes look at the cut (84 pictures: 79 fit, 2 miss, 3 without a readable answer), and only then does the fill put in 138 more

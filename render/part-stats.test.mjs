@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 
-import { mergePartStats } from "./part-stats.mjs";
+import { applyPictureChanges, mergePartStats, pictureChanges } from "./part-stats.mjs";
 
 const stats = () => ({ segmentsRendered: 0, audioRendered: 0, clipsFailed: 0, transitions: 0, designedShots: 0, depthShots: 0 });
 
@@ -67,4 +67,18 @@ test("W8: the parts' exposure readings reach the joined report whole, so the fin
   mergePartStats(joined, [], [1, 2, 3].map((n) => join(dir, `part-${n}.mp4`)));
   assert.deepEqual(joined.exposure.map((/** @type {any} */ e) => e.id), ["S1", "S2"]);
   assert.equal(joined.transitions, 0, "a list is never added as a number");
+});
+
+test("a part's swapped picture reaches the join: its file, record and score, never its timing", () => {
+  const plan = [{ id: "a", type: "clip", url: "u1", credit: "old", relevance: 0.4, start: 0, spares: [] }, { id: "b", type: "clip", url: "u2", start: 3, held: true }];
+  const part = [{ ...plan[0], url: "s1", credit: "new", relevance: 0.3, start: 99 }, { id: "b", type: "card", url: null, start: 3 }];
+  const changes = pictureChanges(part, plan.map((v) => ({ url: v.url, type: v.type })), { start: 0, end: 2 });
+  const stats = /** @type {Record<string, any>} */ ({});
+  mergePartStats(stats, [], ["p.mp4"], () => JSON.stringify({ stats: { sparesUsed: 1, pictureChanges: changes } }));
+  assert.equal(stats.sparesUsed, 1, "the join starts without this counter and takes the parts' count");
+  const film = structuredClone(plan);
+  assert.equal(applyPictureChanges(film, stats.pictureChanges), 2);
+  assert.deepEqual(film[0], { id: "a", type: "clip", url: "s1", credit: "new", relevance: 0.3, start: 0, spares: [] });
+  assert.deepEqual(film[1], { id: "b", type: "card", url: null, start: 3 });
+  assert.equal(applyPictureChanges(film, changes), 0, "a shot that no longer shows the planned file is left alone");
 });
