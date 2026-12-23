@@ -355,7 +355,9 @@ export function keyNumbers(narration) {
       continue;
     }
     const unit = UNIT.exec(after)?.[1];
-    const toll = n > 0 && ((unit && /^(people|men|women|workers|miners|passengers|lives)$/i.test(unit) && TOLL_AFTER.test(after.slice(unit.length).trim())) || TOLL_AFTER.test(after) || TOLL_BEFORE.test(before));
+    const toll = n > 0 && ((unit && /^(people|men|women|workers|miners|passengers|lives)$/i.test(unit) && TOLL_AFTER.test(after.slice(unit.length).trim())) || TOLL_AFTER.test(after)
+      // "The repairs took more than 2 million work hours" is no death toll: "took" needs its people or lives.
+      || (TOLL_BEFORE.test(before) && (!/\btook\b[^.]*$/i.test(before) || /^(?:\w+ )?(?:people|men|women|children|workers|miners|passengers|lives)\b/i.test(after))));
     // Another, earlier event's dead ("In 1927 ... About 500 people died" in a film about 1973) are not this film's toll.
     if (toll && olderEventsLine(text, m.index)) continue;
     if (toll) out.push({ kind: "toll", value, words: `${value} DEAD`, at: m.index });

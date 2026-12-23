@@ -29,3 +29,37 @@ test("the strange fact and the amount only this event has come before a line any
   for (const no of ["Two workers were swallowed by the hole.", "The reservoir would hold 80 billion gallons.", "Up to 80 billion gallons poured out.", "It leaked 9,000 gallons a minute.", "No bulldozers here: the trucks were not swept away.", "If the wall broke, 2 million tons fell."])
     assert.ok(!said(no).some((w) => /SWALLOWED|SWEPT|GALLONS|TONS/.test(w)), no);
 });
+
+test("a warning or knowledge that came after the event is no claim that they were warned or knew", () => {
+  const words = (/** @type {string} */ text) => thumbClaims(text).map((c) => c.words).filter((w) => /WARNED|KNEW|IGNORED/.test(w));
+  for (const no of [
+    // docs/voices/v5/26-deepwater-horizon-v5.txt: true, but 6 years too late to have warned anybody.
+    "The Chemical Safety Board, writing six years after the explosion, warned that some of the hidden faults it found in this blowout preventer could still go undetected in others already sitting on wells.",
+    "Years later, engineers warned that the same weak bolts were still in use.",
+    "The final report warned that other dams had the same flaw.",
+    "Investigators warned that other bridges could fail the same way.",
+    "The review board published its report that winter. It warned that other dams had the same flaw.",
+    "Since the collapse, inspectors have warned that other bridges carry the same cracks.",
+    "They warned the owners about the other weak dams soon after the flood.",
+    "After the collapse, the engineers knew why the weak rod had failed.",
+    "Only later the engineers knew how dangerous the crack was.",
+  ]) assert.deepEqual(words(no), [], no);
+  for (const [yes, claim] of [
+    // docs/voices/v5/24-johnstown-flood-v5.txt
+    ['More than 8 years before the Johnstown Flood, a steel company warned the owners of a dam, in writing, that it would be "a perpetual menace to the lives and property" of the people below.', "THEY WERE WARNED"],
+    ["Geologists warned that the rock was fractured.", "THEY WERE WARNED"],
+    ["Engineers warned the owners that the wall was weak, and two weeks later it collapsed.", "THEY WERE WARNED"],
+    ["Years after the explosion, the board found that engineers had warned the company about the faults.", "THEY WERE WARNED"],
+    ["Two years after it opened, inspectors warned the owners that the deck had cracks.", "THEY WERE WARNED"],
+    ["Four years before the collapse, a report warned that the joint was corroded.", "THEY WERE WARNED"],
+    ["Investigators later learned the company knew about the leaks.", "THEY KNEW"],
+    ["The tank groaned each time it filled, and those warnings were ignored.", "THEY IGNORED IT"],
+  ]) assert.deepEqual(words(yes), [claim], yes);
+});
+
+test("work hours are not a death toll", () => {
+  const words = (/** @type {string} */ text) => thumbClaims(text).map((c) => c.words);
+  assert.deepEqual(words("In all, the repairs took more than two million work hours."), []);
+  assert.deepEqual(words("The flood took 431 lives."), ["431 DEAD"]);
+  assert.deepEqual(words("The flood took more than 2,000 people."), ["2,000 DEAD"]);
+});
