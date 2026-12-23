@@ -1,13 +1,13 @@
 # Pictures to 10/10: state (read this first, keep it current)
 
-Written 23 Dec 2026, ~19:50 UTC. The task is the owner's master prompt for the pictures (targets T1-T21, phases 0-7); this file says where it stands.
+Written 23 Dec 2026, 19:20 UTC. The task, its targets T1-T21 and its phases 0-7 are in `PLAN.md`; this file says where it stands.
 **Resume here. Do not start again, do not re-audit.**
 
 ## Done
 | What | PR | State |
 |---|---|---|
 | A 0-frame shot made the picture run 97 s ahead of the voice from 0:40 (Old River 51360071052). Slivers go to the shot beside them, empty files are never joined, a join of the wrong length stops with `PICTURE CLOCK` (`engine/src/picture-clock.mjs`) | #654, `claude/busy-archimedes-e21vj3` | CI was running at the last look |
-| Colour photographs were drawn black and white: `isToned` took any faint colour for a sepia print. Now a print must carry one tint only (`colourBesidesTint`, `oneTint`) | `claude/pic-true-colour` | see its PR |
+| Colour photographs were drawn black and white: `isToned` took any faint colour for a sepia print. Now a print must carry one tint only (`colourBesidesTint`, `oneTint`) | #657, `claude/pic-true-colour` | CI was running at the last look |
 
 Neither has been seen in a new full film yet.
 
