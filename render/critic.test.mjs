@@ -1,3 +1,4 @@
+import { COMMENT_LICENCE } from "./comment-cards.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { mkdtempSync, rmSync } from "node:fs";
@@ -113,6 +114,10 @@ test("B1: a designed card is not an empty picture, but a blank card still is", (
   const drawn = critique(timeline(shots), { master }, { channels: 2 });
   assert.ok(!drawn.findings.some((f) => f.code === "critic.empty"), "a drawn map card is not a black frame");
   assert.equal(drawn.findings.find((f) => f.code === "critic.emptyDesign")?.severity, "note", "it is counted and noted");
+  // A viewer's comment is a drawn card too, though it is placed as a picture.
+  const quoted = shots.map((s) => ({ ...s }));
+  quoted[5] = { start: 30, end: 36, type: "clip", licence: `${COMMENT_LICENCE} a viewer's YouTube comment` };
+  assert.ok(!critique(timeline(quoted), { master }, { channels: 2 }).findings.some((f) => f.code === "critic.empty"), "a comment card is not a black frame");
   // A card with nothing drawn on it is exactly the blank stand-in B1 bans, and still blocks.
   const bare = shots.map((s) => ({ ...s }));
   bare[5] = { start: 30, end: 36, type: "card" };

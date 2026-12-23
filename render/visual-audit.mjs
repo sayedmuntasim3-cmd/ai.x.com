@@ -13,9 +13,11 @@ import { writeFile } from "node:fs/promises";
 /**
  * A frame is empty when it is dark and plain (the film's dark cards measured entropy 0.48-0.63 at
  * brightness 13-25; a raw gradient 0.21-0.24 at 37-45; real pictures 0.85-0.97), or flat at any
- * brightness (a white or grey frame).
+ * brightness (a white or grey frame). A dark frame whose lights and shadows are `realSpread` apart (signalstats' 10th and
+ * 90th percentile) is a photograph with deep shadow: a dark aerial of the Teton film (23 Dec 2026) measured entropy 0.67,
+ * brightness 51, spread 97-127; a drawn card and a black flash 13-30.
  */
-export const EMPTY = Object.freeze({ maxEntropy: 0.7, maxBrightness: 60, flatEntropy: 0.35, minSeconds: 0.5 });
+export const EMPTY = Object.freeze({ maxEntropy: 0.7, maxBrightness: 60, flatEntropy: 0.35, minSeconds: 0.5, realSpread: 80 });
 
 /** @param {string} bin @param {string[]} args @returns {Promise<string>} stderr and stdout together */
 function capture(bin, args) {
@@ -34,9 +36,9 @@ function capture(bin, args) {
  * @param {string} text
  */
 export function parseSamples(text) {
-  /** @type {{ t: number, entropy: number, brightness: number }[]} */
+  /** @type {{ t: number, entropy: number, brightness: number, low?: number, high?: number }[]} */
   const out = [];
-  /** @type {{ t: number, entropy: number, brightness: number } | null} */
+  /** @type {{ t: number, entropy: number, brightness: number, low?: number, high?: number } | null} */
   let cur = null;
   for (const line of text.split("\n")) {
     const f = /pts_time:([\d.]+)/.exec(line);
@@ -45,6 +47,8 @@ export function parseSamples(text) {
     if (e && cur) cur.entropy = Number(e[1]);
     const y = /signalstats\.YAVG=([\d.]+)/.exec(line);
     if (y && cur) cur.brightness = Number(y[1]);
+    const r = /signalstats\.Y(LOW|HIGH)=([\d.]+)/.exec(line);
+    if (r && cur) cur[r[1] === "LOW" ? "low" : "high"] = Number(r[2]);
   }
   if (cur) out.push(cur);
   return out.filter((s) => Number.isFinite(s.entropy) && Number.isFinite(s.brightness));
@@ -53,7 +57,7 @@ export function parseSamples(text) {
 /**
  * Stretches of empty picture, from the samples. The fade in from black and
  * the fade out at the end are expected and are not counted.
- * @param {{ t: number, entropy: number, brightness: number }[]} samples @param {{ step: number, total: number, fadeIn?: number, fadeOut?: number }} o
+ * @param {{ t: number, entropy: number, brightness: number, low?: number, high?: number }[]} samples @param {{ step: number, total: number, fadeIn?: number, fadeOut?: number }} o
  */
 export function emptyStretches(samples, o) {
   /** @type {{ start: number, end: number, seconds: number, brightness: number, entropy: number }[]} */
@@ -66,7 +70,7 @@ export function emptyStretches(samples, o) {
   };
   samples.forEach((s, k) => {
     const inFade = s.t < (o.fadeIn ?? 2) || s.t > o.total - (o.fadeOut ?? 3);
-    const empty = !inFade && ((s.entropy < EMPTY.maxEntropy && s.brightness < EMPTY.maxBrightness) || s.entropy < EMPTY.flatEntropy);
+    const empty = !inFade && ((s.entropy < EMPTY.maxEntropy && s.brightness < EMPTY.maxBrightness && !((s.high ?? 0) - (s.low ?? 0) >= EMPTY.realSpread)) || s.entropy < EMPTY.flatEntropy);
     if (empty) { if (from < 0) from = k; sumB += s.brightness; sumE += s.entropy; n += 1; }
     else if (from >= 0) close(s.t);
   });

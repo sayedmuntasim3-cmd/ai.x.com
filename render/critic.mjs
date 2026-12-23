@@ -20,6 +20,7 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { msg } from "../engine/src/messages.mjs";
+import { isCommentCard } from "./comment-cards.mjs";
 import { MIN_FILLED } from "./picture-taste.mjs";
 import { filmLaws } from "./film-laws.mjs";
 import { placeholderTokens } from "../engine/src/claim-values.mjs";
@@ -431,7 +432,7 @@ export function critique(timeline, report = {}, evidence = {}) {
   // reel showed the rule blocking its own map and timeline cards. Such a stretch is counted and noted, not
   // blocked; a card with nothing on it stays a block, because that is exactly the blank stand-in B1 bans.
   const allEmpty = report?.master?.empty ?? [];
-  const drawn = video.filter((/** @type {any} */ v) => v.type === "card" && Boolean(String(v.text ?? "").trim() || v.map || v.chart || v.counter || v.kinetic || v.graphic || v.shotType));
+  const drawn = video.filter((/** @type {any} */ v) => isCommentCard(v) || v.type === "card" && Boolean(String(v.text ?? "").trim() || v.map || v.chart || v.counter || v.kinetic || v.graphic || v.shotType));
   const inside = (/** @type {any} */ e) => drawn.reduce((n, /** @type {any} */ v) => n + Math.max(0, Math.min(Number(v.end), Number(e.end)) - Math.max(Number(v.start), Number(e.start))), 0) / Math.max(0.5, Number(e.seconds ?? (Number(e.end) - Number(e.start))));
   const empty = allEmpty.filter((/** @type {any} */ e) => inside(e) < 0.6);
   if (empty.length) {

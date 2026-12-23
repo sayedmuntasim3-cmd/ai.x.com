@@ -2,6 +2,25 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+## 23 Dec 2026, #585 merged (122f98cb)
+
+- Batch 6 is on main: pictures chosen for their own line, the hook, animation 1-5, eight dam cutaways, white balance, held footage, clean on-screen names.
+- 2,732 tests, CI green, preview opened (lock page), the studio opened locally with 0 page errors.
+- Not Ready yet: the last whole film scored 7.8. Teton run 51285631230 on main is the first whole film with all of it; compare it with 51244825434.
+- "Workers Builds: ai-x-com" is two Cloudflare accounts under one check name, and the check shows whichever wrote last. On main today every red one
+  (122f98cb, b13106a6, 7c272146, dcf79ae4) is account 254c7e, whose previews are on sayedmuntasim4; the live site is account b0a8f4 (sayedmuntasim3).
+  So a red check is not proof that the live site missed a deploy, and a green one is not proof that it got it: read the account in the check's link.
+  Why the second account's build of main fails is only in its dashboard. The live site answers 200 on `/` and `/api/health`; its version is behind the lock.
+
+
+
+## 2026-12-23: the three "black or empty" stretches of the Teton film (run 51247132161), each looked at
+
+- 418.5 s was real: the `zoom` transition (18 in that film) ran into a few dark pixels of the middle, black blocks for about 5 frames.
+  It now pushes in and clears over the next shot, which is already playing (`zoomThrough`, `render/render-film.mjs`).
+- 44 s was a drawn viewer's comment, read as a blank picture; it had also been sent to the colouriser and came out purple. Both fixed.
+- 294 s was a dark aerial photograph: a frame whose lights and shadows are 80 or more apart is no longer "empty". Cards and black frames still are.
+- Not proven: no whole film has run with it.
 
 ## 2026-12-23: what the first whole Teton film with the new opening, white balance and held footage showed (run 51247132161)
 
