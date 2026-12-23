@@ -1,5 +1,5 @@
 # Research-only workflow on this branch; never deploys or changes production.
-name: Jisan 1.7B premium voice experiment
+name: Jisan original all-rounder audition
 on:
   push:
     branches: [dot/jisan-qwen-premium-experiment]
@@ -9,7 +9,7 @@ permissions:
 jobs:
   compare:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -27,23 +27,23 @@ jobs:
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg build-essential libopenblas-dev
           bash render/qwen-jisan-setup.sh
           python -m pip install 'faster-whisper==1.2.1' numpy
-      - name: Get pinned official 1.7B Base checkpoint
+      - name: Get pinned VoiceDesign checkpoint
         run: |
           set -euo pipefail
-          model="$HOME/.cache/zupona/qwen-1.7b-experiment"
+          model="$HOME/.cache/zupona/qwen-design-audition"
           mkdir -p "$model"
           for f in generation_config.json tokenizer_config.json preprocessor_config.json vocab.json merges.txt; do
             cp "$QWEN_JISAN_MODEL/$f" "$model/$f"
           done
           ln -s "$QWEN_JISAN_MODEL/speech_tokenizer" "$model/speech_tokenizer"
-          rev=fd4b254389122332181a7c3db7f27e918eec64e3
+          rev=5ecdb67327fd37bb2e042aab12ff7391903235d3
           for f in config.json model.safetensors; do
-            curl --fail --silent --show-error --location --retry 3 --max-time 900 "https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base/resolve/$rev/$f" -o "$model/$f"
+            curl --fail --silent --show-error --location --retry 3 --max-time 900 "https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign/resolve/$rev/$f" -o "$model/$f"
           done
-          echo "b4f01752d15a488abde3e1ab44723ae4f4b9e68a4037257b098b3737893cc1f9  $model/config.json" | sha256sum -c
-          echo "38fc7fc51c5e776e840414b6fd443962e9411b9654888fd7913e4da643cb857c  $model/model.safetensors" | sha256sum -c
-          echo "QWEN_PREMIUM_MODEL=$model" >> "$GITHUB_ENV"
-      - name: Matched multi-genre render and measurements
+          echo "aecd2cc4c1fe9edef1cb7ca7c401685a43879ad43f3f9e883f1c6760b61731e0  $model/config.json" | sha256sum -c
+          echo "391e8db219f292c515297cdceeb43e4eae67cdde35fa57e79a6a8a532fca0522  $model/model.safetensors" | sha256sum -c
+          echo "DESIGN_MODEL=$model" >> "$GITHUB_ENV"
+      - name: Six original voices, matched script, independent cloned takes
         run: |
           set -euo pipefail
           mkdir proof
@@ -56,34 +56,55 @@ jobs:
 
           If you have ever tried something new and felt lost, you are not alone. Pick one small thing. Do it well. Tomorrow, try again.
           TEXT
-          /usr/bin/time -v node render/qwen-jisan.mjs proof/text.txt proof/A-raw.mp3 2>proof/A-compute.txt
-          QWEN_JISAN_MODEL="$QWEN_PREMIUM_MODEL" /usr/bin/time -v node render/qwen-jisan.mjs proof/text.txt proof/C-raw.mp3 2>proof/C-compute.txt
-          for tag in A C; do
-            ffmpeg -v error -y -i "proof/$tag-raw.mp3" -af loudnorm=I=-16:TP=-1.5:LRA=11 -ac 1 -ar 44100 -c:a libmp3lame -b:a 128k "proof/Jisan-$tag.mp3"
-            python render/qwen-jisan-proof.py proof/text.txt "proof/Jisan-$tag.mp3" | tee "proof/$tag-asr.json"
-            ffmpeg -v error -y -i "proof/Jisan-$tag.mp3" -ar 24000 -ac 1 -c:a pcm_s16le "proof/$tag.wav"
-            "$QWEN_JISAN_BIN" -d "$QWEN_JISAN_MODEL" -l English --ref-audio "proof/$tag.wav" --xvector-only --save-voice "proof/$tag.bin" --int8 -j 4
-          done
-          ffmpeg -v error -y -i public/voices/zupona-qwen-jisan.mp3 -ar 24000 -ac 1 -c:a pcm_s16le proof/approved.wav
-          "$QWEN_JISAN_BIN" -d "$QWEN_JISAN_MODEL" -l English --ref-audio proof/approved.wav --xvector-only --save-voice proof/approved.bin --int8 -j 4
+          cat > proof/reference.txt <<'TEXT'
+          I didn't expect to find anything that morning. But there it was, tucked behind the old photograph. And the more I looked, the more I wanted to understand what happened. Let's take a closer look.
+          TEXT
           python - <<'PY'
-          import numpy as n,json
-          a=n.fromfile("proof/approved.bin",dtype="<f4")
-          scores={}
-          for tag in ["A","C"]:
-              b=n.fromfile("proof/"+tag+".bin",dtype="<f4")
-              scores[tag]=float(a@b/(n.linalg.norm(a)*n.linalg.norm(b)))
-          print(json.dumps(scores))
-          json.dump(scores,open("proof/speaker-similarity.json","w"))
-          assert min(scores.values())>=.95
+          from pathlib import Path
+          s=Path('render/qwen-jisan.mjs').read_text()
+          old='fileURLToPath(new URL("./voices/jisan-qwen-reference.mp3", import.meta.url))'
+          assert old in s
+          Path('render/.audition-render.mjs').write_text(s.replace(old,'resolve(process.env.AUDITION_REF)'))
           PY
-          cat proof/A-compute.txt proof/C-compute.txt | grep -E 'Elapsed|Maximum resident'
+          cat > proof/personas.tsv <<'TEXT'
+          Curious	An adult American male in his early thirties, recognizable bright mid-register, clear lightly textured resonant speaking tone, conversational and spontaneously curious. He sounds like a friend sharing something genuinely fascinating, not an announcer. Gentle warmth, effortless pronunciation, small natural hesitations and phrase breaths, varied emphasis and pitch, understated confidence, no booming bass or stage acting.
+          Storyteller	An adult American male around thirty-five with a warm medium-pitched clear voice, intimate and engaging, subtle smiling resonance and slightly grainy natural edges, like a thoughtful person telling an unforgettable story. Talk directly to one listener with unforced emotional nuance, change pace with meaning, take small natural breaths, never exaggerate, no gravelly bass or commercial announcer sound.
+          Guide	An adult American male in his late twenties, relaxed youthful mid-range voice with clean vowels, friendly energy, distinctive light chest resonance and an honest curious tone. Calm confidence, slips naturally between explaining a fact and sharing a personal moment, with spontaneous rhythm and gentle audible phrase breathing. Avoid monotone, vocal fry, forced bass, artificial drama and broadcast cadence.
+          TEXT
+          while IFS=$'\t' read -r persona prompt; do
+            for seed in 1947 5083; do
+              tag="$persona-$seed"
+              echo "Audition $tag"
+              if ! "$QWEN_JISAN_BIN" -d "$DESIGN_MODEL" -l English --int8 -j 4 --seed "$seed" --max-duration 45 --instruct "$prompt" --text "$(cat proof/reference.txt)" -o "proof/$tag-ref.wav" >"proof/$tag-design.txt" 2>&1; then
+                echo "Design failed $tag"; tail -20 "proof/$tag-design.txt"; continue
+              fi
+              ffmpeg -v error -y -i "proof/$tag-ref.wav" -af loudnorm=I=-16:TP=-1.5:LRA=11 -c:a libmp3lame -b:a 128k "proof/$tag-ref.mp3"
+              python render/qwen-jisan-proof.py proof/reference.txt "proof/$tag-ref.mp3" >"proof/$tag-ref-asr.json" || { echo "Reference proof rejected $tag"; continue; }
+              if ! AUDITION_REF="$PWD/proof/$tag-ref.wav" node render/.audition-render.mjs proof/text.txt "proof/$tag-raw.mp3" >"proof/$tag-clone.txt" 2>&1; then
+                echo "Clone failed $tag"; tail -10 "proof/$tag-clone.txt"; continue
+              fi
+              ffmpeg -v error -y -i "proof/$tag-raw.mp3" -af loudnorm=I=-16:TP=-1.5:LRA=11 -ac 1 -ar 44100 -c:a libmp3lame -b:a 128k "proof/$tag.mp3"
+              python render/qwen-jisan-proof.py proof/text.txt "proof/$tag.mp3" >"proof/$tag-asr.json" || echo "Clone proof rejected $tag"
+            done
+          done < proof/personas.tsv
+          python - <<'PY'
+          import json,glob,os
+          from pathlib import Path
+          results={}
+          for p in glob.glob('proof/*-asr.json'):
+              try: results[Path(p).stem]=json.load(open(p))
+              except Exception: continue
+          print(json.dumps(results,indent=2))
+          json.dump(results,open('proof/results.json','w'))
+          assert any(not k.endswith('-ref-asr') and x['wer']<=.05 and 100<=x['wpm']<=180 for k,x in results.items()), 'No candidate met the objective speech gate'
+          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: jisan-premium-comparison
+          name: jisan-original-auditions
           path: |
             proof/*.mp3
             proof/*.json
             proof/*.txt
+            proof/*.tsv
           retention-days: 7
