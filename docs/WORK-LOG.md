@@ -2,6 +2,37 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+## 23 Dec 2026, Story brain M5: measured on the real 23-minute Teton film
+
+Before: run 51111500013 (main 29a21df0, no story brain). After: run 51131939625 (Batch 4 at 819fb1b6, with story brain M1-M4).
+Same script, same robot voice. Batch 4 also carried other sessions' work, and other films ran at the same time, so the
+average is not ours alone. No separate film was run: it would have repeated this one.
+
+| Dimension | Before | After |
+|---|---|---|
+| thumbnail | 8.5 | 8.5 |
+| title | 10 | 10 |
+| hook | 8.3 | 6 |
+| retention | 10 | 10 |
+| script | 10 | 10 |
+| pictures | 3.9 | 3.9 |
+| animation | 1.9 | 1.7 |
+| motion | 5.5 | 8.5 |
+| grade | 7 | 8 |
+| sound | 8 | 9.6 |
+| sync | 10 | 10 |
+| safety | 0 | 7 |
+| packaging | 10 | 10 |
+| **average** | **7.2** | **7.9** |
+
+- Facts (ours): claims backed by a source 0 of 88 before, 49 of 87 after. Fact desk: 53 claims, 34 confirmed, 0 contradicted, 19 with no clear source.
+- Title, chapters and Shorts (ours): "Why the Teton Dam Collapsed in 1976" became "The Dam That Failed the First Time It Was Filled"; 15 chapters
+  ("Few Feet", "June 3") became 9 story turns; the first Short opens on the collapse, not on a contract.
+- The scorecard cannot see that gain: title, script and packaging were already 10 by house rules that count, not judge.
+- Reading the list by hand found two mistakes of the fact desk, fixed here: "more than 3,000 feet" was confirmed by a 4,000-ft
+  channel (now the dam's own 0.6 miles), and "six of the victims died by drowning" was not read as six.
+- Still open: hook 6 (the cold open's proof reads 0), pictures and animation, all with their own sessions; a robot voice's "loess" is heard as "Lois".
+
 ## 2026-12-22 · BOSS 12 · claude/motion-no-freeze (job: retention and motion)
 - Measured on four real 23-minute Teton films (runs 50648004699, 50845485678, 50848271300, 50856029460): motion 6, 5.5, 6, 6, capped by frozen cards.
 - **The opening line.** Three of the four films opened on "In December of 1971, a construction contract worth about $39 million was awarded." and only one on

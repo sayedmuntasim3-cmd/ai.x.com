@@ -8,6 +8,8 @@ import { brainThrough, doctorParts, doctorScript, doctorWithBrain, guardRewrite,
 import { doctorMarkdown, flaggedRows } from "../src/doctor-report.mjs";
 import { lookupPack } from "../src/fact-lookup.mjs";
 import { factCheck } from "../src/fact-check.mjs";
+import { measuresIn } from "../src/fact-measures.mjs";
+import { sameValue } from "../src/fact-pack.mjs";
 import { FLAGGED } from "../src/fact-report.mjs";
 import { MESSAGES, say } from "../src/messages.mjs";
 import { eventTruth, readable, shortStoryScore, storyChapters, storyTitles, titleIsTrue } from "../src/story-packaging.mjs";
@@ -179,4 +181,12 @@ test("a chapter is never named by a flat plan line, a loose pronoun or a bare di
   assert.equal(names.length, 3);
   for (const n of names) assert.doesNotMatch(n, /moved forward|was an? earth|\bthem\b|^\d/i);
   assert.ok(names.includes("Eleven People Died"), names.join(" | "));
+});
+
+test("the real Teton run (51131939625): another thing's 4,000 feet proves nothing, and six drowned is found in the source", () => {
+  const m = (/** @type {string} */ s) => measuresIn(s)[0];
+  assert.equal(sameValue(m("It would be more than 3,000 feet long."), m("a 4,000 feet long channel")), false);
+  assert.equal(sameValue(m("It would be more than 3,000 feet long."), m("a crest length of 3,100 feet")), true);
+  const six = measuresIn("Six of the victims died by drowning and two died of heart attacks.");
+  assert.deepEqual(six.map((x) => [x.value, x.noun]), [[6, "died"], [2, "died"]]);
 });

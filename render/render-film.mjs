@@ -42,7 +42,8 @@ import { DYNAMICS, biggestReveal, dropWindows, dynamicGainExpression, swellWindo
 import { MASTER, PAUSES, sidechainOptions, curtainWindows, deepestDuckDb, gainPlan, staticMaster, VOICE_CREST, voicePeakFilter, mergeWindows, musicGainExpression, parseLoudnorm, quietExpression, scoreReport, speechFromSilences, voiceWindows } from "./mix.mjs";
 import { critique, designedMoments, measureFilm, measurePicture } from "./critic.mjs";
 import { measureAgents } from "./film-agents.mjs";
-import { holdOverCards, measureTaste, prepareStill } from "./picture-taste.mjs";
+import { holdOverCards, measureTaste, ownOverlayCorners, prepareStill } from "./picture-taste.mjs";
+import { clipLogo, cropAway } from "./clip-logo.mjs";
 import { emptyStretches, parseSamples } from "./visual-audit.mjs";
 import { attachMoments, momentSounds, planMoments, spaceMomentSounds } from "../engine/src/voice-moments.mjs";
 import { spawn, execFile } from "node:child_process";
@@ -1004,7 +1005,7 @@ export async function renderFilm(o) {
     log(`The one plan: ${o.planFile} — ${t.video.length} shots, ${Number(t.durationSeconds).toFixed(1)} s${blank ? `, empty shots ${blank.emptyBefore} -> ${blank.emptyAfter}, plain cards ${blank.plainCards?.plain ?? 0}/${blank.plainCards?.total ?? t.video.length}` : ""}`);
     return { plan: o.planFile, shots: t.video.length, durationSeconds: t.durationSeconds, blankShots: blank ?? null, warnings };
   }
-  const stats = { segmentsRendered: 0, segmentsCached: 0, audioRendered: 0, clipsFailed: 0, transitions: 0, designedShots: 0, designedPlanned: 0, depthShots: 0, threeDShots: 0, animationFallbacks: 0 };
+  const stats = { segmentsRendered: 0, segmentsCached: 0, audioRendered: 0, clipsFailed: 0, transitions: 0, designedShots: 0, designedPlanned: 0, depthShots: 0, threeDShots: 0, animationFallbacks: 0, logosRefused: 0, logosCut: 0 };
   // A card is a designed graphic (M4), drawn by a real browser. When that browser is missing the render
   // used to fall back to the plain ffmpeg card without saying so, which is how a whole film came out as
   // text on a dark screen with no motion design at all. Say it in the report, and stop when asked.
@@ -1280,10 +1281,16 @@ export async function renderFilm(o) {
         const bars = await clipBars({ file: src, at: win.start ?? 0, need, ffmpeg });
         if (bars.action === "refuse") throw Object.assign(new Error(`the picture fills only ${Math.round(bars.share * 100)}% of the clip, inside burned-in bars`), { black: true });
         if (bars.action === "crop") warnings.push(`${v.id}: burned-in bars cut away (the picture was ${Math.round(bars.share * 100)}% of the clip).`);
+        // A burned-in corner logo (a station's mark, a stock site's watermark), read with the critic's own detector on the
+        // window this shot shows: the shot gives way to a spare, or the corner is cut away (render/clip-logo.mjs).
+        const logo = process.env.ZUPONA_LOGO_GUARD === "off" || bars.filter ? null : await clipLogo({ file: src, at: win.start ?? 0, need, ffmpeg, skip: ownOverlayCorners(v) }).catch(() => null);
+        if (logo?.found && spares.length) { stats.logosRefused += 1; throw Object.assign(new Error(`a burned-in logo in the ${logo.corner} corner`), { black: true }); }
+        if (logo?.found) { stats.logosCut += 1; warnings.push(`${v.id}: a burned-in logo in the ${logo.corner} corner cut away (no spare).`); }
         input = [...(win.start ? ["-ss", String(win.start)] : []), "-stream_loop", "-1", "-i", src];
         // Slow motion written in the script stretches the clip before it is framed.
         if (v.speed && v.speed < 1) chain.push(`setpts=PTS/${v.speed}`);
         if (bars.filter) chain.push(bars.filter);
+        if (logo?.found) chain.push(cropAway(logo.corner));
         // A real archive film's own black matte is cut away and a faded colour stock's cast taken back (render/clip-probe.mjs archiveFilmFix).
         // When clip-bars already cut the bars, only the colour fix is kept: its crop box was measured on the uncut frame.
         if (ARCHIVE_FILM.test(String(v.url))) { const fix = (await archiveFilmFix({ file: src, at: win.start ?? 0, ffmpeg })).filter((f) => !(bars.filter && f.startsWith("crop="))); if (fix.length) { chain.push(...fix); warnings.push(`${v.id}: the archive film was cleaned (${fix.map((f) => f.split("=")[0]).join(", ")}).`); } }
