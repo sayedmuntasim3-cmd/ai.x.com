@@ -222,6 +222,8 @@ export function qualityHallucination(lines) {
       if (ATTRIBUTED.test(s.slice(0, idx))) continue;
       // "At about 10.30", "between 930 and 10": a clock time written without its hour sign, after a time word.
       if (/^(?:[01]?\d|2[0-3])(?:[.:]?[0-5]\d)?$/.test(m[0]) && (/\b(?:at|by|before|after|until|around|about|between|from)\s+(?:about\s+|around\s+)?$/i.test(s.slice(Math.max(0, idx - 16), idx)) || (/\band\s+$/i.test(s.slice(Math.max(0, idx - 6), idx)) && /\bbetween\s+(?:about\s+)?[\d.:]+\s+$/i.test(s.slice(0, idx).replace(/\band\s+$/i, ""))))) continue;
+      // "6 of them drowned": a count of people or things already named. "of them/those/whom" says what is counted.
+      if (/^\d[\d,.]*\s+of\s+(?:them|those|these|whom|us)\b/i.test(tail)) continue;
       const next = /^\d[\d,.]*\s+([A-Za-z][A-Za-z-]+)/.exec(tail)?.[1]?.toLowerCase();
       if (next && !/^(?:and|or|but|the|a|an|to|of|in|on|at|is|was|were|are|by|for|with|that|which|then|so|as|it)$/.test(next)) continue;
       out.push({ role: "quality-hallucination", scene: l.sc, code: "bare-number", severity: "warn", detail: `"${m[0]}" is stated without a unit or context ("${s.slice(0, 90)}")`, fix: "Add the unit or the context the number refers to, or move it to a claim with evidence." });
