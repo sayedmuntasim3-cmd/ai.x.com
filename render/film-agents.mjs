@@ -341,7 +341,10 @@ export function agentsOfFrames(video, count, frame, fps, o = {}) {
   for (let i = 1; i < shots.length; i += 1) {
     const a = shots[i - 1], b = shots[i];
     if (isDesigned(a.v) || isDesigned(b.v)) continue;
-    const ya = lumaStats(frame(a.last).rgb).mean, yb = lumaStats(frame(b.first).rgb).mean;
+    // A flash, a light leak or a fade-in is meant to change the light: the second picture is read once it has passed.
+    const settle = Math.max(["flash", "leak", "glitch"].includes(b.v.transition) ? 0.3 : 0, Number(b.v.fadeIn) || 0);
+    const clear = b.idx.find((k) => k / fps >= Number(b.v.start) + settle) ?? b.first;
+    const ya = lumaStats(frame(a.last).rgb).mean, yb = lumaStats(frame(clear).rgb).mean;
     if (Math.abs(ya - yb) >= AGENT_LIMITS.gradeLumaJump) add("editing-continuity-match", { shot: b.id, code: "critic.gradeJump", severity: "warn", reason: `the cut from ${a.id} to ${b.id} jumps ${Math.round(Math.abs(ya - yb))} levels of brightness: no common grade`, value: Math.abs(ya - yb) });
   }
 

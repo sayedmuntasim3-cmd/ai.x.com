@@ -99,6 +99,14 @@ test("one still held far too long, and a harsh cut, fail continuity", () => {
   assert.ok(c.findings.some((f) => f.code === "critic.gradeJump" && f.shot === "S3"), JSON.stringify(c.findings));
 });
 
+test("a flash into the next picture is not a grade jump; two pictures that still differ after it are", () => {
+  const white = solid(255, 255, 255);
+  const flashed = (after) => film(5, (i, k) => (i === 2 ? (k === 0 ? white : after) : clean(i)), (i) => (i === 2 ? { transition: "flash" } : {}));
+  const jumps = (r) => role(r, "editing-continuity-match").findings.filter((f) => f.code === "critic.gradeJump" && f.shot === "S3");
+  assert.equal(jumps(flashed(clean(2))).length, 0);
+  assert.equal(jumps(flashed(solid(4, 4, 4))).length, 1);
+});
+
 test("an opening on black fails intro/outro", () => {
   const r = film(5, (i) => (i === 0 ? solid(2, 2, 2) : clean(i)));
   const o = role(r, "editing-intro-outro");
