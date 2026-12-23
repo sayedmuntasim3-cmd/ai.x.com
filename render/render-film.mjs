@@ -78,7 +78,7 @@ import { holdingCurve, holdingVerdict, renderedAttention, timelineHoldEvents } f
 import { wholeCardText, shortenCards, backdropCards } from "../engine/src/card-text.mjs";
 import { capCardWords, breakCardRuns, holdPlainCards } from "./card-laws.mjs";
 import { splitLongShots, beatSplit, holdPictureOverCards, heldFootage, isVideoUrl, SPLIT_OVER } from "../engine/src/split-shots.mjs";
-import { archiveFilmFix, bestWindow, clipDuration, pastTitles, probeClipWindow, safeClipWindow } from "./clip-probe.mjs";
+import { STROBE_STEP, archiveFilmFix, bestWindow, biggestStep, clipDuration, pastTitles, probeClipWindow, safeClipWindow } from "./clip-probe.mjs";
 import { clipBars } from "./clip-bars.mjs";
 import { clipsLine, footageUse, shotLook } from "../engine/src/footage-variety.mjs";
 import { darkStill, isToned, slateShare, tooDark } from "../engine/src/clip-black.mjs";
@@ -1297,6 +1297,9 @@ export async function renderFilm(o) {
         else if (!win.clean) throw Object.assign(new Error(win.problem), { black: true });
         // A night window (mostly black around one light) gives way to the next ranked picture; with no spare it stays.
         if (spares.length && tooDark(win.luma)) throw Object.assign(new Error(`the clip is mostly dark (median brightness ${win.luma})`), { black: true });
+        // A clip that strobes (brightness jumping between two frames) is flicker on screen: the next picture takes the shot.
+        const step = await biggestStep({ file: src, at: win.start ?? 0, span: Math.min(need, 8), ffmpeg });
+        if (step !== null && step >= STROBE_STEP && !v.coldOpen && (spares.length || t.video.some((d, k) => k !== i && Math.abs(k - i) <= 3 && d.type === "clip" && d.url && !tried.has(String(d.url))))) throw Object.assign(new Error(`the clip flashes (brightness steps ${Math.round(step)} between two frames)`), { black: true });
         // Bars burned into the clip (a pillarboxed phone video, a letterboxed news clip): the picture is cut out of them
         // before it is framed, or the shot goes to a spare when the picture inside is too small (render/clip-bars.mjs).
         const bars = await clipBars({ file: src, at: win.start ?? 0, need, ffmpeg });
