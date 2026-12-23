@@ -52,7 +52,8 @@ import { wrongPlace } from "../../engine/src/place-guard.mjs";
 import { ARCHIVE_HOSTS } from "../../engine/src/frame-judge.mjs";
 import { providersForNow, searchPhaseMs } from "../search-deadline.mjs";
 import { canonicalQuery, laneSearch } from "./search-lanes.mjs";
-import { harvestLine, startHarvest } from "../../engine/src/archive-harvest.mjs";
+import { earlySearch } from "./early-search.mjs";
+import { harvestIds, harvestLine, harvestsDone, startHarvest } from "../../engine/src/archive-harvest.mjs";
 import { ENOUGH_CANDIDATES, SEARCH_TIMEOUT_MS, SEARCH_WORKERS, picturesPaceLine, runSearchBudget } from "../search-budget.mjs";
 import { ILLUSTRATION_CAP, ILLUSTRATION_LABEL, drawingQuestion, scenePrompt, sceneIllustrator, workerIllustrator } from "../../engine/src/illustration.mjs";
 import { samePictureRecord } from "../../engine/src/picture-identity.mjs";
@@ -331,7 +332,7 @@ export function parseQueryLines(text) {
 /**
  * The searches for every shot: the free brain writes them from each shot's own sentence and the film's
  * world (batches of 20), and code writes them from the words for any shot the brain did not answer.
- * @param {{ brain?: { call: (req: any) => Promise<{ text?: string }> } | null, shots: { id: string, heard: string, sentence: string }[], world: World, topic?: string, log?: (s: string) => void }} o
+ * @param {{ brain?: { call: (req: any) => Promise<{ text?: string }> } | null, shots: { id: string, heard: string, sentence: string }[], world: World, topic?: string, log?: (s: string) => void, onBatch?: (done: { shot: any, queries: string[], by: "brain" | "words" }[]) => void }} o onBatch: called as each batch is written, with its finished searches
  */
 export async function writeQueries(o) {
   /** @type {Map<string, string[]>} */
@@ -339,6 +340,13 @@ export async function writeQueries(o) {
   let calls = 0, answered = 0;
   const where = [o.world.city, o.world.country].filter(Boolean).join(", ");
   const brief = `Film: ${o.topic || "a documentary"}. World: ${where || "not given"}${o.world.era ? `, ${o.world.era}` : ""}${o.world.currency ? `, money in ${o.world.currency}` : ""}.`;
+  /** One shot's searches from what is known now: the brain's lines, else its own words. @param {any} s @returns {{ queries: string[], by: "brain" | "words" }} */
+  const finished = (s) => {
+    const brain = got.get(s.id);
+    const base = brain ?? sentenceQueries(s.heard || s.sentence, o.world);
+    // A2: the film's own name leads the searches (event, structure, year, place) crossed with the line's mechanism words.
+    return { queries: anchorQueries(base, { sentence: s.sentence || s.heard, topic: o.topic, world: o.world }), by: brain ? "brain" : "words" };
+  };
   if (o.brain) {
     // P2: batches run in parallel (they are independent brain calls). Concurrency capped at 4 to stay
     // inside the free tier's per-minute token bucket (8,000 tokens/min on Groq). Previously sequential,
@@ -355,6 +363,7 @@ export async function writeQueries(o) {
           const reply = await o.brain.call({ stage: "V4", system: [{ text: QUERY_SYSTEM }], messages: [{ role: "user", content: [{ text: `${brief}\n\n${text}` }] }], maxTokens: 2400, effort: "low" });
           const lines = parseQueryLines(reply.text ?? "");
           for (const s of batch) if (lines.has(s.id)) { got.set(s.id, /** @type {string[]} */ (lines.get(s.id))); answered += 1; }
+          o.onBatch?.(batch.map((s) => ({ shot: s, ...finished(s) })));
         } catch (e) {
           o.log?.(`Searches: the free brain did not answer a batch (${String(/** @type {any} */ (e)?.message ?? e).slice(0, 120)}); those shots search their own words.`);
         }
@@ -362,13 +371,7 @@ export async function writeQueries(o) {
     }));
   }
   /** @type {Map<string, { queries: string[], by: "brain" | "words" }>} */
-  const out = new Map();
-  for (const s of o.shots) {
-    const brain = got.get(s.id);
-    const base = brain ?? sentenceQueries(s.heard || s.sentence, o.world);
-    // A2: the film's own name leads the searches (event, structure, year, place) crossed with the line's mechanism words.
-    out.set(s.id, { queries: anchorQueries(base, { sentence: s.sentence || s.heard, topic: o.topic, world: o.world }), by: brain ? "brain" : "words" });
-  }
+  const out = new Map(o.shots.map((s) => [s.id, finished(s)]));
   return { queries: out, calls, answered };
 }
 
@@ -1159,6 +1162,38 @@ export function secondChoice(plan, chosen, o = {}) {
 }
 
 /**
+ * The eyes on the pictures the fill put in. The critic looks at the cut before the fill, so these went on screen unseen: 138 of
+ * the 141 "unjudged" shots of Teton run 51286365009, with 8 of the eyes' 12 minutes unspent. A refused picture gives way only to
+ * another of the shot's own that the eyes accept; with none it stays, recorded as a miss, so no shot becomes a card here.
+ * @param {any[]} plan @param {any[]} chosen
+ * @param {{ judge: (p: any, pick: any) => Promise<{ fits: boolean | null } | null>, over: () => boolean, floorSeconds?: number, limit?: number }} o judge: null when already looked at
+ * @returns {Promise<{ chosen: any[], looked: number, refused: number, swapped: number, left: number }>}
+ */
+export async function lookAtFills(plan, chosen, o) {
+  const out = chosen.slice(), r = { looked: 0, refused: 0, swapped: 0, left: 0 };
+  const rule = { floorSeconds: o.floorSeconds, limit: o.limit };
+  for (const [i, p] of plan.entries()) {
+    if (!out[i] || !p.s.sentence) continue;
+    if (o.over()) { r.left += 1; continue; }
+    const v = await o.judge(p, out[i]);
+    if (!v) continue;
+    r.looked += 1;
+    if (v.fits !== false) continue;
+    r.refused += 1;
+    if (o.over()) continue;
+    const no = String(out[i].c.id), others = (/** @type {any[]} */ list) => (list ?? []).filter((x) => String(x.c.id) !== no);
+    const one = plan.map((q, j) => (j === i ? { ...q, ranked: others(q.ranked), near: others(q.near) } : { ...q, near: [] }));
+    const hole = out.map((x, j) => (j === i ? null : x));
+    const other = nearChoice(one, hole)[i] ?? secondChoice(one, hole, rule)[i] ?? secondChoice(one.map((q) => ({ ...q, ranked: q.near })), hole, rule)[i];
+    if (!other) continue;
+    const w = await o.judge(p, other);
+    if (w) r.looked += 1;
+    if (w?.fits === true) { out[i] = other; r.swapped += 1; }
+  }
+  return { chosen: out, ...r };
+}
+
+/**
  * D2: the free eyes score a shot's top candidates before the cut is chosen. The batched question lives in
  * engine/src/vision-picker.mjs; this adapter hands it the free per-picture look the film already uses
  * (the critic's own eyes), keeps a verdict cache per (picture, sentence), and never scores a picture
@@ -1248,7 +1283,7 @@ function relayFetch(relay) {
  * every picture shot is searched from its own sentence (the free brain writes the searches, else code),
  * video first; archives only in a historical scene. After OpenCLIP chooses, the critic's eyes (`look`)
  * check every pick against its sentence; a miss is re-picked from the next candidates, at most twice.
- * @param {{ run: string, chapter?: string, python?: string, ffmpeg?: string, env?: Record<string, string | undefined>, log?: (s: string) => void, sheet?: boolean, brain?: { call: (req: any) => Promise<{ text?: string }> } | null, look?: ((question: string, imageUrl: string) => Promise<string>) | null, eyes?: { describe?: () => string, status?: () => any } | null, illustrate?: ((sentence: string, options?: Record<string, any>) => Promise<any>) | null, draw?: ((req: { prompt: string, reference?: string | null }) => Promise<{ image: string, model: string, referenced?: boolean }>) | null, topic?: string }} o
+ * @param {{ run: string, sources?: { stock: any[], archives: any[] }, searchOnly?: boolean, chapter?: string, python?: string, ffmpeg?: string, env?: Record<string, string | undefined>, log?: (s: string) => void, sheet?: boolean, brain?: { call: (req: any) => Promise<{ text?: string }> } | null, look?: ((question: string, imageUrl: string) => Promise<string>) | null, eyes?: { describe?: () => string, status?: () => any } | null, illustrate?: ((sentence: string, options?: Record<string, any>) => Promise<any>) | null, draw?: ((req: { prompt: string, reference?: string | null }) => Promise<{ image: string, model: string, referenced?: boolean }>) | null, topic?: string }} o
  */
 export async function rerankRun(o) {
   // P2: shard support — run only a subset of shots so the picture step can be split across N runners.
@@ -1281,48 +1316,30 @@ export async function rerankRun(o) {
   // No topic typed (the owner's films): the film's own subject from its words ("lighthouse"), not "". An empty topic is
   // place-bound, so test film 18 refused 131 real lighthouse archive pictures as "another place" (Maine, Portland...).
   if (!filmTopic.trim()) filmTopic = subjectOf("", words.map((/** @type {any} */ x) => x.text).join(" "));
-  /** @type {{ calls: number, answered: number, by: Record<string, number> } | null} */
-  let written = null;
-  if (shotPlan?.shots?.length && wordsFile?.words?.length) {
-    const chaptersFile = await readJsonOr(join(o.run, "s3-chapters.json"), []);
-    const within = Array.isArray(chaptersFile) ? chaptersFile.find((/** @type {any} */ c) => c.id === chapter) ?? null : null;
-    media.shots = planMediaShots(shotPlan, wordsFile.words, within);
-    const w = await writeQueries({ brain: o.brain ?? null, shots: media.shots, world, topic: o.topic ?? beatsFile.topic, log });
-    for (const m of media.shots) { const q = /** @type {any} */ (w.queries.get(m.id)); m.queries = q.queries; m.query = q.queries[0] ?? null; m.queriesBy = q.by; }
-    written = { calls: w.calls, answered: w.answered, by: { brain: media.shots.filter((/** @type {any} */ m) => m.queriesBy === "brain").length, words: media.shots.filter((/** @type {any} */ m) => m.queriesBy === "words").length } };
-    // Named things first, in code, after the brain: the film's subject plus the names of the shot's own sentence; the brain's moods follow.
-    const subject = subjectOf(o.topic ?? beatsFile.topic ?? "", words.map((x) => x.text).join(" "));
-    for (const m of media.shots) {
-      const n = namedQueries({ sentence: m.sentence || m.heard, subject, queries: m.queries, transcript: words.map((x) => x.text).join(" ") });
-      if (n.queries.length) { m.queries = n.queries; m.query = n.queries[0]; }
-      m.named = n.named; m.names = n.names; m.nameCount = n.nameCount; m.ownLine = n.ownLine; m.stockQueries = n.stockQueries; m.moods = n.moods;
-    }
-    log(`Searches: ${media.shots.length} picture shots, each from its own sentence; ${written.by.brain} written by the free brain, ${written.by.words} from the words.`);
-  }
-
   // Answers kept between runs, as in the first search pass (local/voice-film.mjs): this pass asked every archive again in every
   // film, and films running at once ran the archives' limits out (docs/CAPACITY.md). On in the workflow (ZUPONA_SEARCH_DISK=on).
   const kept = String(env.ZUPONA_SEARCH_DISK ?? "").toLowerCase() === "on" ? timedCachedFetch(relayFetch(env.ZUPONA_STOCK_RELAY)) : null;
   const get = kept ? kept.fetch : relayFetch(env.ZUPONA_STOCK_RELAY);
   const pixKey = env.PIXABAY_API_KEY || (env.ZUPONA_STOCK_RELAY ? "relay" : "");
-  const stock = [
+  // `sources`: ready providers in place of the live ones, so a recorded film can be searched again (tools/research/early-search-replay.mjs).
+  const stock = o.sources?.stock ?? [
     ...(pixKey ? [pixabayProvider({ apiKey: pixKey, fetch: get, perPage: 50 })] : []),
     ...(env.PEXELS_API_KEY ? [pexelsProvider({ apiKey: env.PEXELS_API_KEY, perPage: 40 })] : []),
   ];
   // Real records of the named thing (R2): Commons and NASA report width, licence and restrictions with the
   // search; the Internet Archive adds century footage (mission M3 item 1), read of the public-domain collections only.
-  const archives = [wikimediaProvider({ perPage: 30 }), nasaProvider({ perPage: 20 }), internetArchiveProvider({ perPage: 12 })];
+  const archives = o.sources?.archives ?? [wikimediaProvider({ perPage: 30 }), nasaProvider({ perPage: 20 }), internetArchiveProvider({ perPage: 12 })];
   // The topic's own bank (hundreds of checked, on-subject pictures) goes first. It was left out here (`bank: false`),
   // so Deepwater run 47291657798 ranked 1,621 candidates with 0 from the bank's 400 and used 63 pictures for 264 shots.
   // The film's topic picks the bank when a shot's search does not name the event (engine/src/topic-banks.mjs filmText).
-  if (String(env.ZUPONA_BANK ?? "on").toLowerCase() !== "off") {
+  if (!o.sources && String(env.ZUPONA_BANK ?? "on").toLowerCase() !== "off") {
     const bank = mediaProviders({ bank: { filmText: String(o.topic ?? beatsFile.topic ?? "") }, archives: false, fetch: get }).find((p) => p.id === "topic-bank");
     if (bank) archives.unshift(bank);
   }
   // More free sources, the ones the plan step already knows (Library of Congress, the Met, the Art Institute, Smithsonian with its key, DVIDS / Europeana / NARA with theirs):
   // a film of a hundred shots needs more distinct pictures than three archives hold (film dee52fd7 named 19). Openverse stays out (20 requests a minute would stall the pass).
   // ZUPONA_MORE_ARCHIVES=off keeps the three.
-  if (String(env.ZUPONA_MORE_ARCHIVES ?? "on").toLowerCase() !== "off") {
+  if (!o.sources && String(env.ZUPONA_MORE_ARCHIVES ?? "on").toLowerCase() !== "off") {
     const known = new Set(archives.map((p) => p.id));
     for (const p of mediaProviders({ bank: false, smithsonianKey: env.SMITHSONIAN_API_KEY || undefined, archiveEnv: archiveKeys(env), fetch: get })) if (!known.has(p.id) && p.id !== "openverse" && p.layer === 1) archives.push(p);
   }
@@ -1341,6 +1358,36 @@ export async function rerankRun(o) {
   /** @type {Record<string, any[]>} */
   let diskCache = {};
   try { if (existsSync(cachePath)) diskCache = JSON.parse(await readFile(cachePath, "utf8")) || {}; } catch { diskCache = {}; }
+  /** @type {ReturnType<typeof earlySearch> | null} */
+  let early = null;
+  /** @type {{ calls: number, answered: number, by: Record<string, number> } | null} */
+  let written = null;
+  if (shotPlan?.shots?.length && wordsFile?.words?.length) {
+    const chaptersFile = await readJsonOr(join(o.run, "s3-chapters.json"), []);
+    const within = Array.isArray(chaptersFile) ? chaptersFile.find((/** @type {any} */ c) => c.id === chapter) ?? null : null;
+    media.shots = planMediaShots(shotPlan, wordsFile.words, within);
+    // Named things first, in code, after the brain: the film's subject plus the names of the shot's own sentence; the brain's moods follow.
+    const transcript = words.map((/** @type {any} */ x) => x.text).join(" ");
+    const subject = subjectOf(o.topic ?? beatsFile.topic ?? "", transcript);
+    const giveSearches = (/** @type {any} */ m, /** @type {any} */ q) => {
+      m.queries = q.queries; m.query = q.queries[0] ?? null; m.queriesBy = q.by;
+      const n = namedQueries({ sentence: m.sentence || m.heard, subject, queries: m.queries, transcript });
+      if (n.queries.length) { m.queries = n.queries; m.query = n.queries[0]; }
+      m.named = n.named; m.names = n.names; m.nameCount = n.nameCount; m.ownLine = n.ownLine; m.stockQueries = n.stockQueries; m.moods = n.moods;
+      return m;
+    };
+    // Each batch's searches are asked while the next ones are written (early-search.mjs). Copies: the shots themselves are filled below, as before.
+    const past = pastWords(media.shots.map((/** @type {any} */ s) => `${s.sentence || s.heard || ""}`).join(" "));
+    const historic = (/** @type {any} */ s) => historicEra(beatAt(beats, s.start, s.end)?.era || world.era) || past;
+    const lanes = String(env.ZUPONA_SEARCH_LANES ?? "on").toLowerCase() !== "off";
+    if (o.brain && lanes && !shard && !Object.keys(diskCache).length && String(env.ZUPONA_EARLY_SEARCH ?? "on").toLowerCase() !== "off") early = earlySearch({ stock, archives, limiter, harvested: harvestIds(env) });
+    const w = await writeQueries({ brain: o.brain ?? null, shots: media.shots, world, topic: o.topic ?? beatsFile.topic, log,
+      onBatch: early ? (done) => early?.ask(planChapterSearches(done.map((d) => giveSearches({ ...d.shot }, d)), world, historic)) : undefined });
+    for (const m of media.shots) giveSearches(m, w.queries.get(m.id));
+    written = { calls: w.calls, answered: w.answered, by: { brain: media.shots.filter((/** @type {any} */ m) => m.queriesBy === "brain").length, words: media.shots.filter((/** @type {any} */ m) => m.queriesBy === "words").length } };
+    log(`Searches: ${media.shots.length} picture shots, each from its own sentence; ${written.by.brain} written by the free brain, ${written.by.words} from the words.`);
+  }
+
   /** @param {string} query @param {"video" | "image"} kind @param {any[]} providers */
   // W20d: every provider has its own lane, a slow one (Pexels: one slot per 18 s after its burst) is asked only when the fast lanes found
   // too little, and queries that say the same thing (same stems after stop-words) share one search. ZUPONA_SEARCH_LANES=off is the old way.
@@ -1365,7 +1412,7 @@ export async function rerankRun(o) {
     const t = tally(id);
     if (!patient && ps.length === 1 && limiter.blockedFor(ps[0].id) > 0) { t.skipped += 1; shortOf.set(k, { query, kind, providers }); return { candidates: [] }; }
     const began = Date.now();
-    const r = await fetchShotMedia({ shotId: k, query, kind }, { providers: ps, limiter, verifyItem: verifyArchiveItem, minCandidates: 999, maxWaitMs: patient ? wait : Math.min(wait, laneWaitMs) });
+    const r = await fetchShotMedia({ shotId: k, query, kind }, { providers: ps, limiter, verifyItem: verifyArchiveItem, minCandidates: 999, maxWaitMs: patient ? wait : Math.min(wait, laneWaitMs), cache: early?.cacheFor(ps) ?? null });
     t.asked += 1; t.seconds += (Date.now() - began) / 1000;
     for (const x of r.trace ?? []) {
       if (x.outcome === "skipped_busy") { t.skipped += 1; if (!patient) shortOf.set(k, { query, kind, providers }); }
@@ -1512,6 +1559,13 @@ export async function rerankRun(o) {
   // pool at once. Runs 49996811846 and 50233509756 asked each of them ~450 searches and skipped 400 of them. ZUPONA_HARVEST=off keeps the old way.
   const { plan: harvestQuestions, harvesters } = startHarvest(archives, { topic: String(o.topic ?? beatsFile.topic ?? ""), queries: planned.filter((p) => p.group === "archives").map((p) => p.query), env });
   if (harvesters.length) log(`Archive harvest: ${harvestQuestions.length} questions about the film's subject, asked once to ${harvesters.map((h) => h.id).join(", ")}; every shot's search is answered from what comes back.`);
+  if (early) {
+    // With the other answers in hand this pass runs in seconds, and a harvested archive answers from what its pool holds so far (it
+    // makes a search wait 110 s at most, a harvest took up to 239 s). So the pools are filled first; the early searches go on meanwhile.
+    await harvestsDone(harvesters);
+    const e = await early.stop();
+    log(`Early searches: ${Object.entries(e.asked).map(([id, n]) => `${id} ${n}`).join(", ") || "none"} asked while the searches were being written; ${e.kept} answers kept for the pass.`);
+  }
   const queue = [...planned];
   await Promise.all(Array.from({ length: Math.min(searchConcurrency, Math.max(1, planned.length)) }, async () => {
     for (let p = queue.shift(); p; p = queue.shift()) await search(p.query, p.kind, p.group === "archives" ? archives : stock);
@@ -1530,6 +1584,8 @@ export async function rerankRun(o) {
   if (shots.length) log(picturesPaceLine({ shots: shots.length, seconds: searchSeconds }));
   // P2: persist the search cache so re-runs skip already-searched queries.
   try { await writeFile(cachePath, JSON.stringify(diskCache)); } catch { /* best effort */ }
+  // A replay of a recorded film stops here: what each shot may choose from, before any picture is downloaded.
+  if (o.searchOnly) return { shots: shots.map((/** @type {any} */ s) => ({ id: s.id, queries: s.queries, candidates: (candidatesOf.get(s) ?? []).map((/** @type {any} */ c) => c.id) })), searchSeconds, left: laneStats.retryLeft };
   const empty = shots.filter((/** @type {any} */ s) => !(candidatesOf.get(s) ?? []).length).length;
   if (empty) log(`Searches: ${empty} shot(s) found no candidate at all (a provider refused or timed out); their plan pick stays.`);
   // Cap before any download: the eyes look at the shot's best candidates, not at every result a search
@@ -1990,6 +2046,23 @@ export async function rerankRun(o) {
   chosen = secondChoice(plan, nearOnce, { floorSeconds: REPEAT_RULE.windowSeconds, limit: REPEAT_RULE.limit });
   chosen = secondChoice(plan.map((p) => ({ ...p, ranked: p.near })), chosen, { floorSeconds: REPEAT_RULE.windowSeconds, limit: REPEAT_RULE.limit });
   log(`Fill: ${firstPass.filter(Boolean).length} shot(s) by fit, ${nearOnce.filter((x, i) => x && !firstPass[i]).length} by the nearest unused on-topic picture, ${chosen.filter((x, i) => x && !nearOnce[i]).length} a second use, ${chosen.filter((x) => !x).length} left for a card.`);
+  if (o.look) {
+    let stopped = "";
+    const seen = await lookAtFills(plan, chosen, {
+      floorSeconds: REPEAT_RULE.windowSeconds, limit: REPEAT_RULE.limit, over: () => Boolean(stopped) || overLook(),
+      judge: async (p, pick) => {
+        const old = verdicts.get(vkey(p, pick));
+        if (old?.by === "eyes" || pick.c.source === "illustration") return null;
+        if (!small.has(pick.c.id)) small.set(pick.c.id, await shrinkImage(pick.c.previewUrl));
+        looks += 1;
+        const v = await judgePicture(/** @type {any} */ (o.look), { heard: p.s.heard, sentence: p.s.sentence, imageUrl: /** @type {string} */ (small.get(pick.c.id)), world });
+        if (v.fits === null) { if (/429|per day|TPD/i.test(v.why)) stopped = v.why; } else verdicts.set(vkey(p, pick), { ...v, by: "eyes" });
+        return v;
+      },
+    });
+    chosen = seen.chosen;
+    log(`Critic: ${seen.looked} look(s) at the filled pictures; ${seen.refused} do not show their line, ${seen.swapped} changed for one that does${seen.left ? `; ${seen.left} shot(s) not reached (${stopped.slice(0, 120) || "time budget for the eyes used up"})` : ""}.`);
+  }
   const candidateShots = plan.map((p) => ({
     id: p.s.id,
     ranked: p.ranked.slice(0, 8).map((x) => {

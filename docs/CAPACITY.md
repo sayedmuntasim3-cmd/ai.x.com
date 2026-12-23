@@ -191,6 +191,30 @@ Built on #555 (which this includes).
   a branch's newer commit replaces the checks of its older one. GitHub has no real priority between runs: with many other
   jobs waiting, the owner's film still queues for a free machine.
 
+## Early searches: the picture search starts while the searches are being written (23 Dec)
+
+In run 51214479875 our own brain wrote the searches of 320 shots in 10 minutes; only then did the asking start, and it took 20
+minutes more. The brake is the archives' own pace: Pixabay takes 80 questions a minute. `render/asset-rank/early-search.mjs`
+asks each batch's searches as soon as that batch is written, through the same limiter, and keeps the raw answers for the
+pass, which runs unchanged. The harvested archives are not asked early, because their questions are chosen from all the
+searches together. `ZUPONA_EARLY_SEARCH=off` turns it off.
+
+Replay of that run on today's code (`tools/research/early-search-replay.mjs`, the run's recorded answers at the providers'
+real pace, brain batches of 150 s, harvested archives left out):
+
+| | Before | Early |
+|---|---|---|
+| Writing and asking | 17.1 min | 10.9 min |
+| Live calls to Pixabay / Wikimedia / Met / Art Institute | 620 / 471 / 471 / 471 | the same |
+| Shots with the same candidates in the same order | | 320 of 320 |
+
+- **In a real film expect about 3 minutes less, not 6** (estimate): the harvested archives still start after the last search is
+  written and took up to 239 s in that run.
+- The pass now waits until those archives' pools are full. Before, the first searches could read a pool still filling, so
+  a real film can only be offered more there, not less.
+- The picks were not replayed: they need the picture model. They are made from these candidates by code that did not change.
+- #616 had already cut the Pixabay questions of this film from 1175 to 620 before this change.
+
 ## Early lines: our brain writes the searches while the first picture pass runs (23 Dec)
 
 In run 51214479875 our own brain stood idle for 9 minutes while the first picture pass waited for the archives. Later the film
