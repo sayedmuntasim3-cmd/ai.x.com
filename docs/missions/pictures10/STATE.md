@@ -39,7 +39,7 @@ None has been seen in a new full film yet.
    stopped at 12 minutes with 266 shots not reached and about 38 minutes of the step left. Fixed in #658. Proof still needed: on the next full film the
    `Critic: ... look(s) at the filled pictures` line must say nothing about shots "not reached".
 4. Owner library index (Phase 2.1), branch `claude/pic-library-index`. Measured 23 Dec, 19:50 UTC, nothing built yet:
-   - All 12 Drive folders are public and list in full without a key in about 4 s: 12,369 files, 803 of them clips. `maxPerFolder` 400 hides most of them.
+   - All 12 Drive folders are public and list in full without a key in about 4 s: 12,369 files, 703 of them clips. `maxPerFolder` 400 hides most of them.
    - `drive.google.com/thumbnail?id=<id>&sz=w448` gave 60 of 60 pictures and clips, 42 kB each, 60 in 2.3 s with 8 at a time. So the index needs no full download:
      about 0.5 GB of thumbnails, embedded once.
    - Why films show none of them: `local/voice-film.mjs` (about line 990) takes the 347 files of ONE bank (Hyatt), the eyes look at 48 of them, and the 38 kept go only to the renderer's
