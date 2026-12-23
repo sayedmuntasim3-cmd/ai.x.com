@@ -4,7 +4,7 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { WHITE, measureCast, whiteFilter } from "./white-balance.mjs";
+import { WHITE, measureCast, whiteFilter } from "../../render/white-balance.mjs";
 
 const away = (/** @type {any} */ c) => Math.hypot(c.rg - WHITE.rg, c.bg - WHITE.bg);
 let ffmpeg = true;
