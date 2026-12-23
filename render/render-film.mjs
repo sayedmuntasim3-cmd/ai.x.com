@@ -316,6 +316,9 @@ function runStderr(bin, args) {
 const ARCHIVE_FILM = /^https:\/\/(?:[a-z0-9-]+\.)?(?:archive\.org|nasa\.gov|wikimedia\.org|dvidshub\.net)\//i;
 /** An in-point at least this far in comes from a part of a long archive film (the timeline's own rule never starts past 3 s). */
 const FILM_PART_FROM = 20;
+// Imported here, not in the block at the top, so this change does not collide with other work on that line.
+import { windowPicker } from "./clip-probe.mjs";
+const pickWindow = windowPicker({ find: bestWindow });
 async function blackGuardedWindow(o) {
   const key = hash({ clip: o.src, at: Math.round(o.at * 100) / 100, need: Math.round(o.need * 100) / 100, rule: 3, said: String(o.sentence ?? "").slice(0, 200) });
   const file = join(o.cacheDir, `black-${key}.json`);
@@ -329,9 +332,8 @@ async function blackGuardedWindow(o) {
     // An in-point far into a clip is a part of a long archive film the picture step chose by that part's own frame
     // (engine/src/film-media.mjs filmParts): the best window is looked for around it, a minute at most.
     const part = o.at >= FILM_PART_FROM;
-    const best = await bestWindow({ file: o.src, seconds: o.need, sentence: o.sentence, ffmpeg: o.ffmpeg, python: process.env.ZUPONA_RANK_PYTHON || "python3", ...(part ? { from: Math.max(0, o.at - 10), maxFrames: 60 } : {}) });
-    if (best.ok) at = best.sourceIn;
-    else console.log(`clip window: ${basename(o.src)} not read (${best.reason}); the old in-point stays.`);
+    const best = await pickWindow({ file: o.src, seconds: o.need, sentence: o.sentence, ffmpeg: o.ffmpeg, python: process.env.ZUPONA_RANK_PYTHON || "python3", ...(part ? { from: Math.max(0, o.at - 10), maxFrames: 60 } : {}) });
+    if (best !== null) at = best;
   }
   const win = await safeClipWindow({ file: o.src, at, need: o.need, ffmpeg: o.ffmpeg });
   try { writeFileSync(file, JSON.stringify(win)); } catch { /* a cache that cannot be written only costs a probe */ }

@@ -29,6 +29,22 @@ test("the probe reports absolute clip times (the -ss offset is added back)", asy
   assert.deepEqual(p.frames, [{ t: 13, luma: 3 }]);
 });
 
+test("the window picker stops for good without open_clip or past its budget, and says it once", async () => {
+  const { windowPicker } = await import("./clip-probe.mjs");
+  const q = { file: "/x/a.mp4", seconds: 4, sentence: "a dam" };
+  const lines = [];
+  let calls = 0;
+  const none = windowPicker({ log: (l) => lines.push(l), find: async () => { calls += 1; return { ok: false, reason: "No module named open_clip" }; } });
+  assert.equal(await none(q), null);
+  assert.equal(await none(q), null);
+  assert.deepEqual([calls, lines.length], [1, 1]);
+  let t = 0;
+  const said = [];
+  const slow = windowPicker({ budgetSeconds: 30, now: () => t, log: (l) => said.push(l), find: async () => { t += 20_000; return { ok: true, sourceIn: 7, score: 1, cutAt: null, framesRead: 60 }; } });
+  assert.deepEqual([await slow(q), await slow(q), await slow(q), await slow(q)], [7, 7, null, null]);
+  assert.equal(said.length, 1);
+});
+
 test("a clip that cannot be probed is reported, never passed as clean", async () => {
   const exec = async () => { throw new Error("ffmpeg exited 1: Invalid data"); };
   const win = await safeClipWindow({ file: "broken.mp4", at: 0, need: 3, exec });

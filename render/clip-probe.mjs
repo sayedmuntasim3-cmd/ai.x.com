@@ -278,10 +278,49 @@ export async function bestWindow(o) {
     if (!win) return { ok: false, reason: "every window of the clip holds black" };
     return { ok: true, ...win, sourceIn: Math.round((win.sourceIn + from) * 100) / 100, cutAt: win.cutAt === null ? null : win.cutAt + from, framesRead: files.length };
   } catch (error) {
-    return { ok: false, reason: String(/** @type {any} */ (error)?.message ?? error).slice(0, 160) };
+    const text = String(/** @type {any} */ (error)?.message ?? error);
+    const missing = /No module named '?([\w.]+)/.exec(text);
+    return { ok: false, reason: missing ? `No module named ${missing[1]}` : text.slice(0, 160) };
   } finally {
     await rm(dir, { recursive: true, force: true }).catch(() => {});
   }
+}
+
+/** The most seconds one render process (one part of a long film) spends looking for the best window of its clips. */
+export const BEST_WINDOW_BUDGET_SECONDS = 240;
+
+/**
+ * Keeps the best-window search cheap (measured 23 Dec: about 18 s for a 60 s clip on 4 cores, about 105 clips in a
+ * 23-minute film). The search stops for the rest of this process when the machine has no open_clip (every try would
+ * fail the same way: 105 log lines in run 51181647116) or the time budget is spent. Each says so once, then clips
+ * keep the timeline's in-point.
+ * @param {{ budgetSeconds?: number, now?: () => number, log?: (line: string) => void, find?: typeof bestWindow }} [o]
+ */
+export function windowPicker(o = {}) {
+  const budget = o.budgetSeconds ?? BEST_WINDOW_BUDGET_SECONDS;
+  const now = o.now ?? Date.now;
+  const log = o.log ?? console.log;
+  const find = o.find ?? bestWindow;
+  let spent = 0;
+  let off = false;
+  /** @param {Parameters<typeof bestWindow>[0]} q @returns {Promise<number | null>} the in-point, or null to keep the old one */
+  return async (q) => {
+    if (off) return null;
+    if (spent >= budget) {
+      off = true;
+      log(`clip window: the ${budget} s budget for this part is spent; the other clips keep their in-points.`);
+      return null;
+    }
+    const t = now();
+    const best = await find(q);
+    spent += (now() - t) / 1000;
+    if (best.ok) return best.sourceIn;
+    if (/open_clip|No module/i.test(best.reason)) {
+      off = true;
+      log("clip window: this machine has no open_clip, so no clip is searched; every clip keeps its in-point.");
+    } else log(`clip window: ${q.file.split("/").pop()} not read (${best.reason}); the old in-point stays.`);
+    return null;
+  };
 }
 
 /** The default scorer: render/asset-rank/rank.py on file:// frames, one similarity per frame. */
