@@ -8,7 +8,7 @@ Written 23 Dec 2026, 19:20 UTC; last change 19:55 UTC. The task, its targets T1-
 |---|---|---|
 | A 0-frame shot made the picture run 97 s ahead of the voice from 0:40 (Old River 51360071052). Slivers go to the shot beside them, empty files are never joined, a join of the wrong length stops with `PICTURE CLOCK` (`engine/src/picture-clock.mjs`) | #654, `claude/busy-archimedes-e21vj3` | merged (0b7ddc75), live site checked |
 | Colour photographs were drawn black and white: `isToned` took any faint colour for a sepia print. Now a print must carry one tint only (`colourBesidesTint`, `oneTint`) | #657, `claude/pic-true-colour` | merged (7a2037f5) |
-| The eyes stopped after a flat 12 minutes; their time now follows the number of shots (`lookBudgetMs`), pictures are fetched ahead | #658, `claude/pic-own-eyes-time` | CI green on its first commit; main brought in, checks run again before the merge |
+| The eyes stopped after a flat 12 minutes; their time now follows the number of shots (`lookBudgetMs`), pictures are fetched ahead | #658, `claude/pic-own-eyes-time` | merged (acb4fc9f) |
 
 None has been seen in a new full film yet.
 
@@ -33,7 +33,7 @@ None has been seen in a new full film yet.
 - First compare the length of picture and sound with `ffprobe`; if they differ, every reading by time is wrong.
 
 ## Next, in order
-1. Merge #658, then check `/api/health` (each merge needs the owner's click in the app). The owner's standing permission is in `CLAUDE.md`.
+1. #654, #657 and #658 are merged (acb4fc9f). Each merge needs the owner's click in the app.
 2. St. Francis run 51410255729 was cancelled (not by the picture session): no numbers will come from it.
 3. Every shot judged by our own eyes (T9): the earlier note here ("the critic has no own-model path") was wrong. `rerank.mjs` already uses our own eyes; on Old River they
    stopped at 12 minutes with 266 shots not reached and about 38 minutes of the step left. Fixed in #658. Proof still needed: on the next full film the
@@ -44,7 +44,9 @@ None has been seen in a new full film yet.
      about 0.5 GB of thumbnails, embedded once.
    - Why films show none of them: `local/voice-film.mjs` (about line 990) takes the 347 files of ONE bank (Hyatt), the eyes look at 48 of them, and the 38 kept go only to the renderer's
      photo-poor strategy (`bankAi`), never to the picker (`rerank.mjs`).
-   - To build: a job (extend `scripts/owner-library-harvest.mjs`) that embeds every new thumbnail with the OpenCLIP model of `rank.py` and stores id, folder, clip flag and an int8 vector
+   - Step 1 written: `engine/src/owner-index.mjs` (pack, unpack, search by line) and `scripts/owner-library-index.mjs` (lists, embeds only new files, saves every 1,000).
+     Needs `ZUPONA_PYTHON` with torch + open_clip; it ran on a cloud session. The data is `engine/data/owner-library-index.json` + `.bin`. Step 2: films search it.
+   - The plan behind it: a job (extend `scripts/owner-library-harvest.mjs`) that embeds every new thumbnail with the OpenCLIP model of `rank.py` and stores id, folder, clip flag and an int8 vector
      (about 6-7 MB); a search by line; the full file fetched only for a picture that is chosen; kind stays `ai-illustration` / `ai-clip`, labelled and disclosed, never archive.
      Real files among them (names without `Meta_AI`, like "Deepwater Horizon 2010.mp4") have no known licence: do not call them AI or free before checking.
 5. Picture replay bench (Phase 1.2) on the saved candidates, then supply and search changes on it.
