@@ -198,7 +198,21 @@ export async function safeClipWindow(o) {
   // mid-grey from this measure, so a cut between two sources never jumps in brightness. Null when unmeasured.
   const ys = probe.frames.map((f) => Number(f.luma)).filter((n) => Number.isFinite(n)).sort((a, b) => a - b);
   const luma = ys.length ? ys[Math.floor(ys.length / 2)] : null;
-  return { start: plan.start, moved: plan.moved, clean: plan.clean, problem: plan.problem, probed: true, luma };
+  return { start: plan.start, moved: plan.moved, clean: plan.clean, problem: plan.problem, probed: true, luma, held: heldWindow(probe.frames, plan.start, need) };
+}
+
+/** A frame this close to the one before it (8-bit luma, mean) is the same picture: freezedetect's own -60 dB. */
+export const HELD_DIF = 0.25;
+
+/**
+ * Whether the footage itself stands still through a window: a title banner or a locked frame with nothing in it
+ * moving. Run 51181647116 froze twice on one (a NASA banner "time lapse", 2.4-2.7 s each). Unmeasured is not held.
+ * @param {{ t: number, dif?: number }[]} frames @param {number} start @param {number} need
+ */
+export function heldWindow(frames, start, need) {
+  // The first frame of the window is compared with what came before it, so it says nothing about the window.
+  const inside = (frames ?? []).filter((f) => f.t >= start - 0.001 && f.t < start + need).slice(1).map((f) => Number(f.dif));
+  return inside.length >= 10 && inside.every((d) => Number.isFinite(d) && d < HELD_DIF);
 }
 
 /**

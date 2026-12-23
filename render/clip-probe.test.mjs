@@ -6,7 +6,7 @@ import { spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { detectSceneCuts, firstSceneAfter, parseSceneCuts, probeClipWindow, safeClipWindow } from "./clip-probe.mjs";
+import { detectSceneCuts, firstSceneAfter, parseSceneCuts, probeClipWindow, safeClipWindow, heldWindow } from "./clip-probe.mjs";
 
 test("the probe walks the clip in its own clock and moves a dirty in-point", async () => {
   const seen = [];
@@ -183,4 +183,13 @@ test("the biggest frame step tells a strobe from a ramp", async () => {
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test("footage that stands still is called held; moving or unmeasured footage is not", () => {
+  const frames = (/** @type {number} */ dif) => Array.from({ length: 30 }, (_, i) => ({ t: i * 0.1, dif: i ? dif : 0 }));
+  assert.equal(heldWindow(frames(0.02), 0, 3), true);
+  assert.equal(heldWindow(frames(3), 0, 3), false);
+  assert.equal(heldWindow(frames(0.02).map((f) => (f.t > 1.5 ? { ...f, dif: 4 } : f)), 0, 3), false);
+  assert.equal(heldWindow([], 0, 3), false);
+  assert.equal(heldWindow(frames(0.02).map(({ t }) => ({ t })), 0, 3), false);
 });

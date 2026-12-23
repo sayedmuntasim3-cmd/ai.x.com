@@ -61,7 +61,7 @@ export function executeOrders(o) {
       if (s && rel !== null && !(s[key] ?? []).includes(rel)) { s[key] = [...(s[key] ?? []), rel].sort((a, b) => a - b); moved += 1; }
     }
     // The planner's own record of what it placed; the render reads `edit` (punchIns, shakes, hits) at its word times.
-    for (const v of tl.video) if (v.still && !v.move && !TEXT.has(v.shotType) && !v.graphic) { v.move = { kind: "push", amount: 0.03, why: "judge: a frozen picture gets a slow push-in" }; v.still = false; moved += 1; }
+    for (const v of tl.video) if (v.still && !v.move && !TEXT.has(v.shotType) && !v.graphic) { v.move = { kind: "push", amount: 0.03, why: "judge: a frozen picture gets a slow push-in" }; moved += 1; }
     changes.push({ action: "add-move", executor: "retention-planner.planRetentionBeats", what: `${plan.beats.length} spoken beat(s) planned, ${plan.filled.length} long stretch(es) filled, ${moved} shot(s) given a move` });
   }
 
