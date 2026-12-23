@@ -18,6 +18,9 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
   found nothing. Named shots now ask stock only the line's own words. Next: 12 of the empty shots explain a mechanism the kit can already draw.
 - Watching the redrawn minute showed "So", "And", "By" and a lone "11" as on-screen names. A lower-third is now a name, a date, a clock time or a
   number with what it counts, once per film: 76 on that plan became about 45 readable ones. "June 5th" is no longer drawn as a count of 5.
+- Eight cutaway drawings for dam films (core, key trench, grout curtain, water around the barrier, arching soil, filter, first filling, uplift) in the
+  same style as the piping one. With no topic typed the film's subject was only "collapse", so dam drawings were refused; the subject now includes the
+  structure the narration names most. On the Teton plan explained seconds go from 47 to about 90 of 1,307: better, still far from the 35% target.
 - White balance (#589) leaves a picture the owner supplied in its own colours: his red photo came out brownish and a test caught it.
 
 ## 23 Dec 2026, Quran word highlight (the useful part of PR #95, ported onto today's main)

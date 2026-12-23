@@ -865,7 +865,73 @@ export const MECH_PRESETS = {
       { kind: "path", step: 3, tone: "orange", d: "M57 29V20H49", label: { text: "Lining", x: 47, y: 21, anchor: "end" } },
     ],
   },
+  // Earth dams on jointed rock (23 Dec): the lines a dam film spends its middle on, drawn as cutaways of one place.
+  "earth-dam-core": {
+    section: "zoned", cam: { push: .024 }, title: "Inside an earth dam",
+    steps: ["Packed earth and rock", "A dense core", "The core stops water", "Only a trickle passes"],
+    parts: [
+      { kind: "path", d: "M98 33L112 20H120", label: { text: "Earth fill", x: 121, y: 21 } },
+      { kind: "path", step: 1, tone: "orange", d: "M79 30V17H69", label: { text: "Core", x: 67, y: 18, anchor: "end" } },
+    ],
+  },
+  "key-trench": {
+    section: "trench", cam: { push: .024 }, title: "The key trench",
+    steps: ["Rock under the dam", "A trench is cut", "Steep walls, less digging", "Packed with soil"],
+    parts: [
+      { kind: "path", d: "M24 40V24H30", label: { text: "Canyon rock", x: 31, y: 25 } },
+      { kind: "path", step: 2, tone: "orange", d: "M112 38L124 24H128", label: { text: "Wider cut", x: 129, y: 25 } },
+    ],
+  },
+  "grout-curtain": {
+    section: "curtain", cam: { push: .024 }, title: "The grout curtain",
+    steps: ["Cracked rock below", "Holes are drilled", "Grout fills the cracks", "The rock is sealed"],
+    parts: [
+      { kind: "path", d: "M136 58V44H134", label: { text: "Cracked rock", x: 133, y: 45, anchor: "end" } },
+      { kind: "path", step: 2, tone: "orange", d: "M85 66L100 66H104", label: { text: "Grout", x: 105, y: 67 } },
+    ],
+  },
+  "rock-bypass": {
+    section: "bypass", cam: { push: .028 }, title: "Around the barrier",
+    steps: ["Reservoir against rock", "Water enters the joints", "It passes the barrier", "It reaches the soil"],
+    parts: [
+      { kind: "path", step: 1, d: "M46 57V64H40", label: { text: "Open joints", x: 39, y: 66, anchor: "end" } },
+      { kind: "path", step: 3, tone: "orange", d: "M84 58L112 36H122", label: { text: "Trench soil", x: 123, y: 37 } },
+    ],
+  },
+  "soil-arching": {
+    section: "arch", cam: { push: .024 }, title: "Soil that hangs",
+    steps: ["A narrow soil trench", "Walls carry the weight", "Low soil stays loose", "Pressure opens a crack"],
+    parts: [
+      { kind: "path", d: "M28 34V16H34", label: { text: "Rock wall", x: 35, y: 17 } },
+      { kind: "path", step: 2, tone: "orange", d: "M97 62L122 44H126", label: { text: "Loose zone", x: 127, y: 45 } },
+    ],
+  },
+  "filter-zone": {
+    section: "filter", cam: { push: .02 }, title: "How a filter works",
+    steps: ["Three layers of soil", "Water carries grains", "Sand stops the grains", "Clear water drains"],
+    parts: [
+      { kind: "path", d: "M34 20V15H30", label: { text: "Core", x: 28, y: 16, anchor: "end" } },
+      { kind: "path", tone: "orange", d: "M80 20V15H84", label: { text: "Filter", x: 85, y: 16 } },
+      { kind: "path", d: "M124 20V15H128", label: { text: "Drain", x: 129, y: 16 } },
+    ],
+  },
+  "reservoir-filling": {
+    section: "filling", cam: { push: .024 }, title: "The first filling",
+    steps: ["A new reservoir", "The water climbs", "The push grows", "Water enters the rock"],
+    parts: [
+      { kind: "path", d: "M105 24V17H112", label: { text: "New dam", x: 113, y: 18 } },
+      { kind: "path", step: 3, tone: "orange", d: "M20 40V15H26", label: { text: "Canyon wall", x: 27, y: 16 } },
+    ],
+  },
   // St. Francis, 1928: water pressure under the dam lifting its base.
+  "base-uplift": {
+    section: "lift", cam: { push: .026 }, title: "Uplift under the dam",
+    steps: ["Water against concrete", "Water gets under", "Pressure lifts the base", "The dam slides"],
+    parts: [
+      { kind: "path", d: "M71 21V16H78", label: { text: "Concrete dam", x: 79, y: 17 } },
+      { kind: "path", step: 2, tone: "cyan", d: "M104 63H116", label: { text: "Uplift", x: 117, y: 64 } },
+    ],
+  },
   "uplift": {
     title: "Uplift under the dam",
     steps: ["Water seeps under", "Pressure lifts base", "Dam loses grip", "It gives way"],
@@ -1027,6 +1093,30 @@ export function mechanismPresetFor(text, o = {}) {
   return preset;
 }
 
+/** The earth-dam cutaways: each is drawn only for a line that itself says that process. */
+export const DAM_SECTIONS = Object.freeze(["earth-dam-core", "key-trench", "grout-curtain", "rock-bypass", "soil-arching", "filter-zone", "reservoir-filling", "base-uplift"]);
+const DAM_TOPIC = /\b(dams?|reservoir|spillway|levee|dike|embankment)\b/i;
+
+/**
+ * Which earth-dam cutaway a line explains, or null. How a thing is built or meant to work may be said with "would" or "if"; a line that
+ * says the thing was absent or failed gets none, because the drawing shows it working. "drought curtain" is how speech-to-text hears grout.
+ * @param {string} text @param {{ topic?: string }} [o] @returns {any}
+ */
+export function damLine(text, o = {}) {
+  const t = String(text ?? "");
+  if (typeof o.topic === "string" && o.topic.trim() && !DAM_TOPIC.test(o.topic)) return null;
+  if (typeof o.topic !== "string" && !DAM_TOPIC.test(t)) return null;
+  const absent = /\b(no|not|never|without|lacked|missing|inadequate)\b|n['’]t\b/i.test(t);
+  if (!absent && /\bfilters?\b/i.test(t) && /\b(sand|gravel|catch\w*|stops?|trap\w*|hold\w* back|sieve|particles)\b/i.test(t)) return "filter-zone";
+  if (/\b(walls? (?:held|carried|supported|took)\b[^.]{0,20}\bweight|arching)\b/i.test(t)) return "soil-arching";
+  if (/\bwater\b[^.]{0,60}\b(?:under|around|through)\b[^.]{0,40}\b(?:curtain|joints?|cracked \w+|ends|fissures?)\b/i.test(t) && !absent && !/\b(block|stop|prevent|keep|seal)\w*\b/i.test(t)) return "rock-bypass";
+  if (!absent && /\b(?:grout|drought) curtain\b|\b(?:grout\w*|cement mixture)\b[^.]{0,50}\b(?:fill|seal|crack\w*|holes|pumped)\b|\bpumped in (?:grout|drought|cement)\b/i.test(t) && !/\b(length|cost|estimated|disappeared|doubt)\b/i.test(t)) return "grout-curtain";
+  if (/\b(?:key|cut-?off) trench\b|\btrench(?:es)?\b[^.]{0,60}\b(?:block|walls?|steep|narrow|wider|dug|cut|rock)\b/i.test(t) && !/\b(reason|failure|blamed?)\b/i.test(t)) return "key-trench";
+  if (!absent && /\b(?:core of (?:fine|clay|earth|dense)|(?:its|the|a) core, a|clay core|soil and rock with a core|earth ?fill dam|earth dam is)\b/i.test(t)) return "earth-dam-core";
+  if (!absent && /\b(?:reservoir (?:rose|was rising|began to fill|climbed|filled)|raise the reservoir|fill(?:ing|ed) rate|(?:new |the )?(?:dam|reservoir) is (?:filled|raised) (?:slowly|in)|first filling)\b/i.test(t)) return "reservoir-filling";
+  return null;
+}
+
 /** Presets that only make sense for one kind of subject, and the words in a topic that name that subject. */
 const PRESET_FAMILY = /** @type {Record<string, RegExp>} */ ({
   "pier-scour": /\b(bridges?|viaduct|pier|crossing)\b/i,
@@ -1036,6 +1126,7 @@ const PRESET_FAMILY = /** @type {Record<string, RegExp>} */ ({
   "spillway-headcut": /\b(dam|reservoir|spillway|levee|dike|embankment)\b/i,
   "spillway-clog": /\b(dam|reservoir|spillway|levee|dike|embankment)\b/i,
   "uplift": /\b(dam|reservoir|spillway|levee|dike|embankment)\b/i,
+  "base-uplift": DAM_TOPIC,
   "abutment-slide": /\b(dam|reservoir|spillway|levee|dike|embankment)\b/i,
   "tank-fatigue": /\b(tank|molasses|boiler|vessel|storage)\b/i,
   "hoop-stress": /\b(tank|molasses|boiler|vessel|storage|pressure)\b/i,
@@ -1069,6 +1160,8 @@ function rawMechanismPresetFor(text, o = {}) {
     if (/\b(tapers?|tapering|three[- ]legged|three wings|y[- ]shaped|three-petal\w*)\b/i.test(t)) return "tapered-tower";
     if (/\b(wind\w*|sway\w*|vortex\w*|vortices|sideways)\b/i.test(t)) return "tower-wind-sway";
   }
+  const dam = damLine(t, o);
+  if (dam) return dam;
   // The eleven films' own mechanisms, most specific first, so a sentence never falls into a general drawing.
   if (/\b(punch\w*|slab (?:drops|punches)|column meets a slab)\b/i.test(t)) return "punching-shear";
   if (/\b(rebar|corrosion|rust\w*)\b/i.test(t)) return "rebar-corrosion";
