@@ -4,7 +4,15 @@ Owner's order: finish the half-done work, everything to world class for ONE audi
 engineering-disaster and megaproject documentaries. Pictures and animation belong to other sessions. Any AI can continue from
 here: read your job, then `docs/missions/round5/<JOB>.md` on your branch (state, next step), and go on from the last push.
 
-## Now (23 Dec, 04:35 UTC): start here after a stop ("continue")
+## Now (23 Dec, 08:25 UTC): new lead session "বস টপ 1"; start here, with HANDOFF.md
+- **Old River voice ready:** job c4f74aaf, 35:50, 5376 words = the v5 text on `claude/r5-fact-tables` and `r5-script-gate` (not the older
+  5319-word text now on wave 2). -16.4 LUFS, peak -1.8 dB, no silence over 1.6 s. Not listened to word by word.
+- **Wave 2 (#616, 1fbbaee2, CI green):** Reliability is asked to add #614, fact-tables, #615 at 6b6ce397, #617 (soft colour, read by the lead,
+  only if its CI is green), v5 scripts in the `script-<name>` self-test, and `render/design-fill.test.mjs` in `npm test`.
+- **Old River bank:** run 51281594826 still going at 08:18.
+- All six active workers were given the new lead's session id. Next: wave 2 + bank ready, then the real Old River film on wave 2.
+
+## Earlier (23 Dec, 04:35 UTC)
 **Live:** #594, #597, #601, #602, #605. The owner's new GitHub token works; Text to Voice made a voice from the live site at 04:10.
 **Joint branch `claude/r4-joint` = PR #596:** #591 #593 #595 #585 #577-#581 #589 #590 #598 #599 #600 #602 #603 together. Do not merge those one by one.
 **#606 (in #596):** a joined film was lost when the repair rounds passed 120 minutes; now it is kept and delivered. Runs started before it can still be lost.
