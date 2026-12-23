@@ -35,3 +35,20 @@ test("site lock: SITE_LOCK=off opens the site; a redirect never leaves the site"
   const r = await siteLock(post, new URL("https://x.dev/__unlock"), env);
   assert.equal(r?.headers.get("location"), "/");
 });
+
+test("site lock: a preview has no key, stays closed, and opens with the key the live site accepts", async () => {
+  const preview = { PREVIEW: "on" };
+  /** The live site, as the preview sees it. */
+  const live = async (_u, init) => (await siteLock(new Request("https://live.dev/", { headers: init.headers }), new URL("https://live.dev/"), env)) instanceof Response
+    ? new Response('<form action="/__unlock">', { status: 200 }) : new Response("<html>the site</html>", { status: 200 });
+  const post = (key) => new Request("https://p.dev/__unlock", { method: "POST", body: new URLSearchParams({ key, next: "/" }) });
+  const unlock = new URL("https://p.dev/__unlock");
+  const closed = await siteLock(get("/studio/"), new URL("https://p.dev/studio/"), preview, live);
+  assert.match(await closed.text(), /Enter the studio key/);
+  assert.equal((await siteLock(post("nope"), unlock, preview, live)).status, 401);
+  assert.equal((await siteLock(post("secret-key"), unlock, preview, async () => new Response("error code: 1042", { status: 404 }))).status, 503, "no answer from the live site keeps it closed");
+  const ok = await siteLock(post("secret-key"), unlock, preview, live);
+  assert.equal(ok.status, 303);
+  const cookie = String(ok.headers.get("set-cookie")).split(";")[0];
+  assert.equal(await siteLock(get("/app.js", cookie), new URL("https://p.dev/app.js"), preview, live), null);
+});

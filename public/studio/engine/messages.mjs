@@ -178,6 +178,18 @@ export const MESSAGES = Object.freeze({
   "critique.passed": { en: (p) => `The story critic passed the script (round ${p.round}).`, bn: (p) => `গল্প-সমালোচক স্ক্রিপ্টটি পাস করেছে (রাউন্ড ${p.round})।` },
   "critique.rewrite": { en: (p) => `The story critic sent ${p.count} part(s) back for rewriting (round ${p.round} of ${p.max}): ${p.codes}.`, bn: (p) => `গল্প-সমালোচক ${p.count}টি অংশ আবার লেখার জন্য ফেরত পাঠিয়েছে (রাউন্ড ${p.round}/${p.max}): ${p.codes}।` },
   "critique.stopped": { en: (p) => `The script still fails the story critic after ${p.max} rewrite(s), so it is not narrated: ${p.codes}.`, bn: (p) => `${p.max} বার আবার লেখার পরও স্ক্রিপ্ট গল্প-সমালোচকের পরীক্ষায় ফেল, তাই এটি ন্যারেট করা হবে না: ${p.codes}।` },
+  // A delivered draft in plain words (engine/src/draft-verdict.mjs): what is good, what is weak, the one next step.
+  "draft.area.pictures": { en: () => "pictures", bn: () => "ছবিগুলো" },
+  "draft.area.editing": { en: () => "editing and pace", bn: () => "এডিটিং ও গতি" },
+  "draft.area.screen": { en: () => "the screen (black or flickering frames)", bn: () => "পর্দা (কালো ফ্রেম বা ঝিলিক)" },
+  "draft.area.sound": { en: () => "sound", bn: () => "শব্দ (সাউন্ড)" },
+  "draft.area.voice": { en: () => "your recording", bn: () => "আপনার রেকর্ডিং" },
+  "draft.area.text": { en: () => "on-screen text", bn: () => "পর্দার লেখা" },
+  "draft.good": { en: (p) => `Good: the check found no serious fault in ${p.list}.`, bn: (p) => `ভালো: ${p.list} নিয়ে যাচাইয়ে বড় কোনো সমস্যা ধরা পড়েনি।` },
+  "draft.weak": { en: (p) => `Weak: ${p.list}.`, bn: (p) => `দুর্বল: ${p.list}।` },
+  "draft.next.pictures": { en: () => "Next: press “Swap a shot” and change the weak pictures. Only the changed parts are made again.", bn: () => "এরপর: “Swap a shot” চাপুন আর দুর্বল ছবিগুলো বদলান। শুধু বদলানো অংশটুকু আবার বানানো হবে।" },
+  "draft.next.voice": { en: () => "Next: record again without long silences and upload the new file.", bn: () => "এরপর: লম্বা বিরতি ছাড়া আবার রেকর্ড করে নতুন ফাইলটি আপলোড করুন।" },
+  "draft.next.watch": { en: () => "Next: download the draft and watch it. Trying again with no change usually gives a similar film.", bn: () => "এরপর: খসড়াটি নামিয়ে দেখুন। কিছু না বদলে আবার চালালে সাধারণত একই রকম ফিল্মই আসে।" },
   // The critic (render/critic.mjs): every measure it reads, in both languages.
   "critic.crewFinding": { en: (p) => `The ${p.role || "crew"} check flagged ${p.count} shot(s)${p.ids ? ` (${p.ids})` : ""}: ${p.reason}`, bn: (p) => `${p.role || "ক্রু"} চেক ${p.count}টি শটে সমস্যা পেয়েছে${p.ids ? ` (${p.ids})` : ""}: ${p.reason}` },
   "critic.pictureMismatch": { en: (p) => `The picture does not match the line${p.detail ? `: ${p.detail}` : ""} (picture match ${p.match ?? "?"}; the floor is 0.85).`, bn: (p) => `ছবিটি লাইনের সঙ্গে মেলেনি${p.detail ? `: ${p.detail}` : ""} (পিকচার ম্যাচ ${p.match ?? "?"}; সর্বনিম্ন ০.৮৫)।` },
