@@ -179,5 +179,7 @@ export async function popThumbnails(o) {
       break;
     }
   }
+  // Said aloud: the Old River film fell back to the older style and its log did not say why (23 Dec).
+  if (!made.length) log(`pop thumbnails: none drawn; ${ranked.length} picture(s), ${ranked.filter((/** @type {any} */ m) => namesIt(m, o.topic, o.aliases)).length} of the thing itself; words: ${words.map((w) => w.words).join(" | ")}`);
   return made;
 }

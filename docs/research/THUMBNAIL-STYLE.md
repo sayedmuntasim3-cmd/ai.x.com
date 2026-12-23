@@ -426,3 +426,8 @@ collapsed *bridge* (its crew talks on the ship's bridge). A toy lock, a medal, a
    another state is refused ("Hoover Dam Ohio").
 
 **Still weak.** Subjects with few free photographs: Silver Bridge found no usable Commons picture and got no thumbnail here. A black and white picture stays less strong than a coloured one.
+
+**The Old River film (run 51360071052, 23 Dec) still got the older style.** Thirteen of its fourteen event pictures were
+another spillway and the last was the auxiliary structure, so no true line could stand on any of them, and the log did not
+say so. Pictures of another structure are dropped since #645. Its topic, "Old River Control Structure 1973 flood", also
+never asked for the structure by its bare name; it does now (`commonsAsks`), and `popThumbnails` logs why it drew nothing.

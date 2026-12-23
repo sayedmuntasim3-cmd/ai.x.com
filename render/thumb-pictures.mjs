@@ -35,6 +35,10 @@ export function commonsAsks(topic) {
   const head = String(topic ?? "").split(",")[0].replace(/\b(19|20)\d\d\b/g, " ").replace(/\s+/g, " ").trim();
   const keys = topicKeys(topic);
   const asks = [`incategory:"${head}"`, head];
+  // "Old River Control Structure 1973 flood" never found the structure's own photograph, which says nothing of a flood (23 Dec):
+  // the thing is asked for by its bare name too. One word alone ("Johnstown") is a town, not the event.
+  const bare = head.replace(/(?:\s+(?:flood|failure|collapse|explosion|blowout|sinking|disaster|fire|breach|crisis|spill|accident|implosion|crash|wreck|catastrophe))+$/i, "").trim();
+  if (bare !== head && bare.includes(" ")) asks.push(`incategory:"${bare}"`, bare);
   // The name with the place ("Hyatt Kansas City collapse") finds files titled without the full name.
   if (keys.place.length && keys.name.length) asks.push(`${keys.name[0]} ${keys.place.join(" ")}`);
   return [...new Set(asks.filter(Boolean))];

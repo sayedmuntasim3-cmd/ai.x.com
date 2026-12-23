@@ -2,6 +2,11 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+## 2026-12-23: the thing is asked for by its bare name
+
+- The Old River film fell back to the older thumbnails: no event picture showed the structure itself. "Old River Control Structure 1973 flood"
+  is now also asked for as "Old River Control Structure", and the log says why when no new thumbnail can be drawn.
+
 ## 2026-12-23: thumbnails for any subject, by themselves
 
 - Sixteen subjects through the automatic chain, thumbnails looked at while fixing. Silver Bridge found no usable Commons picture and got none. Ten had fewer than three lines to wear; Tacoma got 1 of 3.

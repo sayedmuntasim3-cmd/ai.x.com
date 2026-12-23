@@ -163,7 +163,10 @@ test("true pictures of the subject become three different concepts, each measure
 });
 
 test("the archive asks name the subject; only free, unrestricted bitmaps are kept (share-alike is refused)", () => {
-  assert.deepEqual(commonsAsks("Hyatt Regency walkway collapse, Kansas City, 1981"), ['incategory:"Hyatt Regency walkway collapse"', "Hyatt Regency walkway collapse", "hyatt kansas city"]);
+  assert.deepEqual(commonsAsks("Hyatt Regency walkway collapse, Kansas City, 1981"), ['incategory:"Hyatt Regency walkway collapse"', "Hyatt Regency walkway collapse", 'incategory:"Hyatt Regency walkway"', "Hyatt Regency walkway", "hyatt kansas city"]);
+  // The thing is asked for without the event's word too; a town alone is not.
+  assert.ok(commonsAsks("Old River Control Structure 1973 flood").includes("Old River Control Structure"));
+  assert.ok(!commonsAsks("Johnstown Flood").includes("Johnstown"));
   const page = (/** @type {number} */ id, /** @type {string} */ mime, /** @type {string} */ lic, extra = {}) => ({ pageid: id, title: `File:P${id}.x`, imageinfo: [{ mime, url: `https://u/${id}`, width: 500, height: 400, extmetadata: { LicenseShortName: { value: lic }, ...extra } }] });
   const got = commonsPictures({ query: { pages: [page(1, "image/gif", "Public domain"), page(2, "image/jpeg", "CC BY-SA 4.0"), page(3, "application/pdf", "Public domain"), page(4, "image/png", "CC BY 4.0"), page(5, "image/jpeg", "Public domain", { Restrictions: { value: "trademarked" } })] } });
   assert.deepEqual(got.map((p) => p.id), ["wikimedia:1", "wikimedia:4"]);
