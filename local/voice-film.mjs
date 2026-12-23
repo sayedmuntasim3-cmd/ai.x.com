@@ -62,12 +62,15 @@ import { voiceSpans } from "../engine/src/voice-analyze.mjs";
 import { decodeWav } from "../engine/src/wav.mjs";
 import { applyCrewGraphics, crewLine } from "../engine/src/research-crew.mjs";
 import { claimLedger, claimLedgerMarkdown } from "../engine/src/claim-ledger.mjs";
+import { withFacts } from "../engine/src/fact-pack.mjs";
+import { factLines } from "../engine/src/fact-report.mjs";
+import { filmFacts } from "./fact-pack.mjs";
 import { withPackMechanism, scriptsWithPack, PACK_MECH } from "../render/graphics/pack-mechanism.mjs";
 import { filmSubject, planVoiceVisuals, quranVisualAdabGuard, respellNames, voiceScore, withMusic } from "../engine/src/voice-visuals.mjs";
 import { checkShotScript, scriptToShotScript, scriptsForTopic } from "../engine/src/shot-script.mjs";
-import { packFileFor, packProvider, topicPackForQuery } from "../engine/src/topic-packs.mjs";
+import { packFileFor, packProvider, packSlugForNarration, topicPackForQuery } from "../engine/src/topic-packs.mjs";
 import { topicLockFor } from "../engine/src/topic-lock.mjs";
-import { mapPointsFor, placeCandidates } from "../engine/src/gazetteer.mjs";
+import { mapPointsFor, placeCandidates, topicPlacesFor } from "../engine/src/gazetteer.mjs";
 import { assetOnTopic, bankIndexUrl, bankManifestUrl, bankMediaResult, bankFillList, topicForQuery } from "../engine/src/topic-banks.mjs";
 import { runAutopilot, draftMessage } from "../engine/src/autopilot.mjs";
 import { DESIGNED_TYPES, GENRE_RHYTHM, auditVoiceFilm, directEdit, planBeats, planShots, worldBrief } from "../engine/src/shot-plan.mjs";
@@ -848,6 +851,34 @@ export async function pictures(o) {
       if (!topicPack) topicLockSource = { title: tp.name, shotScript: { aliases: tp.aliases ?? [] } };
     }
   }
+  if (!o.topic && !topicLockSource) {
+    // No topic typed (most films): the Teton self-test run 50664149817 had no lock, so police shootout videos reached a dam film.
+    // The pack is found from what the narration says most often ("Teton Dam" in a Teton film), never from a guessed subject:
+    // a wrong lock would refuse a film's good pictures, so only a clear winner locks (engine/src/topic-packs.mjs packSlugForNarration).
+    try {
+      const said = (u.scenes ?? []).map((/** @type {any} */ s) => String(s?.narration ?? s?.text ?? "")).join(" ");
+      const dir = new URL("../engine/data/topic-packs/", import.meta.url);
+      const names = (await readdir(dir)).filter((f) => f.endsWith(".json") && f !== "index.json").map((f) => f.slice(0, -5));
+      const slug = packSlugForNarration(said, names);
+      if (slug) {
+        topicLockSource = JSON.parse(await readFile(new URL(`${slug}.json`, dir), "utf8"));
+        console.log(`- topic lock: no topic typed; the narration is about the known topic "${topicLockSource?.title ?? slug}", so its pictures are locked to it.`);
+      }
+    } catch (e) { console.log(`- topic lock: none (${String(/** @type {any} */ (e)?.message ?? e).slice(0, 120)}).`); }
+  }
+
+  // The fact desk (local/fact-pack.mjs): real pages about this topic are opened, and every date, toll, size and cause the
+  // voice says is held against them before anything renders. The words are never changed; the list is for the owner.
+  /** @type {Awaited<ReturnType<typeof filmFacts>>} */
+  let facts = { pack: null, check: null, evidence: [], error: "" };
+  if (o.media && process.env.ZUPONA_FACTS !== "off") {
+    const about = String(o.topic ?? "").trim() || String(bankSubject?.title ?? "") || subjectFromTranscript(u.scenes.map((/** @type {any} */ s) => s.narration).join(" "));
+    if (about) facts = await filmFacts({ topic: about, scenes: u.scenes, out: o.out, log: (line) => console.log("- " + line) });
+    if (facts.check) {
+      const c = facts.check.counts;
+      messages.push(msg(c.wrong + c.doubtful + c.disputed ? "facts.flagged" : "facts.clear", { checked: facts.check.checked, confirmed: c.confirmed, flagged: c.wrong + c.doubtful + c.disputed, open: c.unsure + c.unsourced, sources: facts.pack.sources.length, lines: factLines(facts.check) }));
+    } else messages.push(msg("facts.none", { topic: about || "?", reason: facts.error || (about ? "no words to check" : "no subject found") }));
+  }
   if (topicPack) {
     console.log(`topic pack: ${topicPack.slug}, ${Array.isArray(topicPack.pictures) ? topicPack.pictures.length : 0} pictures, ${Array.isArray(topicPack.shotScript?.beats) ? topicPack.shotScript.beats.length : 0} shots from the pack`);
     // W9: the pack's mechanism cards and figures go on the topic's own script too (it was skipped whenever engine/data/shot-scripts/ had one).
@@ -870,7 +901,7 @@ export async function pictures(o) {
   const picturesStarted = Date.now();
   const r = resume?.pictures
     ? { markdown: resume.pictures.markdown, plan: resume.pictures.saved?.plan ?? [], findings: resume.pictures.saved?.findings ?? [], messages: [], brainUsed: true, changedByBrain: resume.pictures.saved?.changedByBrain ?? [], media: resume.pictures.saved?.media ?? null, chapterMedia: resume.pictures.chapterMedia ?? null, pictures: resume.pictures.saved?.pictures ?? null, refusals: resume.pictures.saved?.refusals ?? null }
-    : await retryOnce("pictures", () => planVoiceVisuals({ lock: topicLockFor(topicPack ?? topicLockSource, PACK_MECH, o.topic), brain, scenes: u.scenes, structure: u.structure, topic: o.topic, worldNote: worldBrief(director.world), shotScripts: scripts, providers: o.media ? [...(topicPack ? [packProvider(topicPack)] : []), ...mediaProviders({ pexelsKey: process.env.PEXELS_API_KEY || undefined, pixabayKey: process.env.PIXABAY_API_KEY || (process.env.ZUPONA_STOCK_RELAY ? "relay" : undefined), smithsonianKey: process.env.SMITHSONIAN_API_KEY || undefined, archiveEnv: archiveKeys(process.env), bank: bankSubject ? { filmText: o.topic || bankSubject.title, topic: bankSubject.id } : { filmText: o.topic }, fetch: searchNet.fetch })] : [], reachable: o.media ? fileReachable : undefined, concurrency: Number(process.env.ZUPONA_MEDIA_CONCURRENCY) || 1, pictureBudgetMs: Math.min(filmClock.stageBudgetMs("pictures"), Number(process.env.ZUPONA_PLAN_PICTURE_MIN) > 0 ? Number(process.env.ZUPONA_PLAN_PICTURE_MIN) * 60_000 : Infinity), log: (line) => console.log("- " + line) }), { log: (line) => console.log("- " + line) });
+    : await retryOnce("pictures", () => planVoiceVisuals({ lock: topicLockFor(topicPack ?? topicLockSource, PACK_MECH, o.topic ?? (topicLockSource?.title ? String(topicLockSource.title) : undefined)), brain, scenes: u.scenes, structure: u.structure, topic: o.topic, worldNote: worldBrief(director.world), shotScripts: scripts, providers: o.media ? [...(topicPack ? [packProvider(topicPack)] : []), ...mediaProviders({ pexelsKey: process.env.PEXELS_API_KEY || undefined, pixabayKey: process.env.PIXABAY_API_KEY || (process.env.ZUPONA_STOCK_RELAY ? "relay" : undefined), smithsonianKey: process.env.SMITHSONIAN_API_KEY || undefined, archiveEnv: archiveKeys(process.env), bank: bankSubject ? { filmText: o.topic || bankSubject.title, topic: bankSubject.id } : { filmText: o.topic }, fetch: searchNet.fetch })] : [], reachable: o.media ? fileReachable : undefined, concurrency: Number(process.env.ZUPONA_MEDIA_CONCURRENCY) || 1, pictureBudgetMs: Math.min(filmClock.stageBudgetMs("pictures"), Number(process.env.ZUPONA_PLAN_PICTURE_MIN) > 0 ? Number(process.env.ZUPONA_PLAN_PICTURE_MIN) * 60_000 : Infinity), log: (line) => console.log("- " + line) }), { log: (line) => console.log("- " + line) });
   if (!resume?.pictures) await writeFile(join(o.out, "pictures.md"), r.markdown + "\n");
   // No topic typed: the subject found in the words names the film everywhere a topic would (the title sting that closes the
   // cold open, the thumbnails' hero search). The owner's 18 Dec films had none: title at 346 s, hook 6/10, plain-frame thumbnails.
@@ -878,9 +909,9 @@ export async function pictures(o) {
   if (!o.topic && filmTitle) await writeFile(join(o.out, "subject.json"), JSON.stringify({ subject: filmTitle, by: /** @type {any} */ (r).subjectBy ?? "names" }, null, 1));
   // J2: the topic lock travels with the run, so the renderer refuses an off-topic picture that reached the timeline by any other road (spares, held repeats, own media search).
   {
-    const lock = topicLockFor(topicPack ?? topicLockSource, PACK_MECH, o.topic);
+    const lock = topicLockFor(topicPack ?? topicLockSource, PACK_MECH, o.topic ?? (topicLockSource?.title ? String(topicLockSource.title) : undefined));
     // The pack's place (engine/src/gazetteer.mjs, scripts/fill-map-points.mjs) rides with the lock, so the renderer can zoom a map onto it.
-    const mp = topicPack?.mapPoint;
+    const mp = withFacts(topicPack, facts.pack)?.mapPoint;
     const mapPoint = mp && Number.isFinite(Number(mp.lat)) && Number.isFinite(Number(mp.lon)) && (Number(mp.lat) !== 0 || Number(mp.lon) !== 0) ? { label: String(mp.label ?? ""), lat: Number(mp.lat), lon: Number(mp.lon) } : null;
     // Every place the narration names gets its own map point (engine/src/gazetteer.mjs, free, no key); a lookup never stops the film.
     /** @type {any[]} */
@@ -888,9 +919,15 @@ export async function pictures(o) {
     if (lock && o.media) {
       try {
         const said = (u.scenes ?? []).map((/** @type {any} */ s) => String(s?.narration ?? s?.text ?? "")).join(" ");
-        mapPoints = await mapPointsFor(placeCandidates(said, lock.place ?? []).slice(0, 16), { max: 8 });
+        // The same anchors as the renderer's lookup: without the topic's own spot a far namesake wins (Salem, Tamil Nadu).
+        mapPoints = await mapPointsFor(placeCandidates(said, lock.place ?? []).slice(0, 24), { max: 10, topic: topicPlacesFor([o.topic], lock), log: (l) => console.log("- " + l) });
         if (mapPoints.length) console.log(`- maps: ${mapPoints.length} named place(s) on the map (${mapPoints.map((p) => p.label).join(", ")}).`);
       } catch (e) { console.log(`- maps: the place lookup failed (${String(/** @type {any} */ (e)?.message ?? e).slice(0, 120)}); no named-place maps.`); }
+    }
+    // A place the voice names and the opened sources put on the map, when the lookup above missed it.
+    for (const p of facts.pack?.places ?? []) {
+      const short = String(p.name).split(",")[0];
+      if (lock && mapPoints.length < 10 && p.role !== "site" && !mapPoints.some((x) => String(x.label).startsWith(short)) && u.scenes.some((/** @type {any} */ s) => String(s.narration ?? "").includes(short))) mapPoints.push({ label: short, lat: p.lat, lon: p.lon });
     }
     if (lock) await writeFile(join(o.out, "topic-lock.json"), JSON.stringify({ ...lock, ...(mapPoint ? { mapPoint } : {}), ...(mapPoints.length ? { mapPoints } : {}) }, null, 1));
   }
@@ -973,7 +1010,7 @@ export async function pictures(o) {
   if (r.crew && !resume?.shots) {
     // E1: every sentence tagged (people, places, dates, numbers, objects, mechanism, emotion) and its numbers checked
     // against the topic pack; stored here for the search, the graphics and the lower-thirds.
-    const sentenceTags = tagSentences(u.scenes, r.crew.scenes.map((c) => ({ sc: c.sc, seeables: /** @type {any} */ (c).tags ?? c.seeables })), topicPack ?? null);
+    const sentenceTags = tagSentences(u.scenes, r.crew.scenes.map((c) => ({ sc: c.sc, seeables: /** @type {any} */ (c).tags ?? c.seeables })), withFacts(topicPack, facts.pack));
     messages.push(msg("voice.sentenceTags", { tagged: sentenceTags.tagged, sentences: sentenceTags.sentences, pct: Math.round(sentenceTags.share * 100) }));
     // T5: the topic pack's own failure mechanism is drawn on the line that explains it (render/graphics/pack-mechanism.mjs).
     // E2: a scene the shot script owns keeps its searches, but the places, figures and mechanisms its voice names
@@ -989,7 +1026,7 @@ export async function pictures(o) {
     // R4 (mission §3.2): the claim ledger. Every number, date and named thing the voice says, where it is said, and
     // what this run can back it with; a claim with no source is marked for review, never dropped and never rewritten.
     try {
-      const ledger = claimLedger({ scenes: u.scenes, crew: forGraphics, pack: topicPack ?? null });
+      const ledger = claimLedger({ scenes: u.scenes, crew: forGraphics, pack: topicPack ?? null, check: facts.check, evidence: facts.evidence });
       await writeFile(join(o.out, "claim-ledger.json"), JSON.stringify(ledger, null, 1));
       await writeFile(join(o.out, "claim-ledger.md"), claimLedgerMarkdown(ledger) + "\n");
       messages.push(msg("voice.claimLedger", { claims: ledger.checked, supported: ledger.supported + ledger.sourced, review: ledger.needsReview, pct: ledger.share === null ? 0 : Math.round(ledger.share * 100) }));
@@ -1107,7 +1144,7 @@ export async function pictures(o) {
     const vRetimed = retimeToWords(plan.shots, { words });
     if (vRetimed.moved) plan.shots = vRetimed.shots;
     // W10h: the renderer reads plan.markdown (s5-C1.md), not plan.shots: write the snapped and retimed starts into its SHOTS ranges.
-    if (snapped.moved || vRetimed.moved) { const wb = writeShotTimes(plan.markdown, plan.shots); plan.markdown = wb.markdown; planMessages.push(`Sync: ${wb.rewritten} shot time range(s) written into the render plan.`); }
+    if (snapped.moved || vRetimed.moved) { const wb = writeShotTimes(plan.markdown, plan.shots); plan.markdown = wb.markdown; planMessages.push(msg("voice.syncWritten", { n: wb.rewritten })); }
     const vSync = visualSync({ words, shots: plan.shots });
     await writeFile(join(o.out, "film.sync.json"), JSON.stringify({ ...vSync, moved: vRetimed.moved, before: vRetimed.before, items: vSync.items.slice(0, 400) }, null, 1));
     planMessages.push(msg("voice.visualSync", { share: vSync.accuracy === null ? "n/a" : Math.round(vSync.accuracy * 1000) / 10, total: vSync.total, limit: vSync.withinSeconds, lag: vSync.meanLag ?? "n/a", moved: vRetimed.moved, missing: vSync.searchRequests.length }));
@@ -1289,6 +1326,8 @@ async function main() {
   }
   const out = resolve(typeof args.out === "string" ? args.out : join("voice-runs", basename(audio ?? String(args.transcript)).replace(/\.[^.]+$/, "")));
   const lang = args.lang === "bn" ? "bn" : "en";
+  // A step may hand back a plain line (a string) beside its {en, bn} messages: print it as it is, never "undefined".
+  const lineOf = (/** @type {any} */ m, /** @type {"en" | "bn"} */ l) => (typeof m === "string" ? m : String(m?.[l] ?? m?.en ?? ""));
   const slice = parseSlice(args.slice);
   if (slice && args.script) { console.error("--slice cannot be used with --script (the script is the whole film's words)."); process.exit(2); }
   if (slice && transcriptOnly) { console.error("--slice needs --audio (there is no recording to cut)."); process.exit(2); }
@@ -1306,7 +1345,7 @@ async function main() {
   } else {
     step1 = await intake({ audio: source, out });
   }
-  for (const m of step1.messages) console.log("- " + m[lang]);
+  for (const m of step1.messages) console.log("- " + lineOf(m, lang));
   if (!step1.ok || !step1.report) process.exit(1);
   // The run folder's fingerprint and what an earlier run already finished. A re-run of the same recording and
   // brief continues from there (a 40-minute film's speech-to-text alone takes hours); another brief starts fresh.
@@ -1370,7 +1409,7 @@ async function main() {
     if (savedWords) console.log(`- ${msg("voice.resumed", { stages: "words" })[lang]}`);
     else if (args.transcript || args.stt) {
       step2 = await words({ out, totalSeconds: step1.report.durationSeconds, sttWav: step1.sttWav, transcript: str(args.transcript), remap, slice, stt: typeof args.stt === "string" ? args.stt : undefined, model: typeof args.model === "string" ? args.model : undefined, language: typeof args.language === "string" ? args.language : hasGiven || args.kind === "quran" ? "ar" : undefined, script: str(args.script) });
-      for (const m of step2.messages) console.log("- " + m[lang]);
+      for (const m of step2.messages) console.log("- " + lineOf(m, lang));
       if (!step2.check.ok) process.exit(1);
     }
     // Names misheard by speech-to-text take the topic's spelling, so cards and subtitles agree ("Ramish" -> "Ramesh").
@@ -1391,7 +1430,7 @@ async function main() {
     const marks = typeof args.marks === "string" ? JSON.parse(await readFile(resolve(args.marks), "utf8")) : null;
     const about = { sttWav: step1.sttWav, given: hasGiven ? given : null, opening: args.opening, closing: args.closing, python, marks };
     const step3 = (reuseUnderstanding ? resume.understanding : null) ?? await understand({ out, transcript: step2, totalSeconds: step1.report.durationSeconds, kind: /** @type {any} */ (hasGiven ? "quran" : args.kind), ...about });
-    for (const m of step3.messages) console.log("- " + m[lang]);
+    for (const m of step3.messages) console.log("- " + lineOf(m, lang));
     for (const p of step3.problems) console.log("! " + p);
     if (!step3.ok) process.exit(/** @type {any} */ (step3).question ? 3 : 1);
     if (transcriptOnly) {
@@ -1466,7 +1505,7 @@ async function main() {
       console.error(`- ${spent.en}`);
       process.exit(4);
     }
-    for (const m of step4.messages) console.log("- " + m[lang]);
+    for (const m of step4.messages) console.log("- " + lineOf(m, lang));
     for (const p of [...step4.problems, ...step4.gaps]) console.log("! " + p);
     // What the free brain cost this film (measured, so a 40-minute film's need is known against the daily limits).
     const calls = /** @type {any} */ (vb.model)?.calls;

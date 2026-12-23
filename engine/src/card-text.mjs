@@ -174,9 +174,10 @@ export function backdropCards(video, o = {}) {
   const window = o.window ?? 600;
   let plain = 0;
   list.forEach((v, i) => {
-    if (!wordsCard(v)) return;
+    if (!wordsCard(v) || (v.coldOpen && v.backdrop)) return; // the cold open already plays the event behind its words
     plain += 1;
     let url = pic(list[i - 1]) || pic(list[i + 1]);
+    const near = pic(list[i - 1]) ? list[i - 1] : list[i + 1];
     let from = /** @type {"neighbour" | "pool"} */ ("neighbour");
     if (!url) {
       from = "pool";
@@ -185,6 +186,7 @@ export function backdropCards(video, o = {}) {
     }
     if (!url) return;
     v.backdrop = url;
+    if (from === "neighbour" && Number(near?.sourceIn) > 0) v.backdropIn = Number(near.sourceIn);
     if (from === "pool") usedAt.set(url, Number(v.start));
     backed.push({ id: String(v.id), url, from });
   });

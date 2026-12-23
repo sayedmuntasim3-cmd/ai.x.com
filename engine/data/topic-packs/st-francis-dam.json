@@ -1969,8 +1969,8 @@
     "lat": 0,
     "lon": 0
   },
-  "mechPreset": "piping-tunnel",
-  "threeDPreset": "piping-tunnel",
+  "mechPreset": "uplift",
+  "threeDPreset": "uplift",
   "shotScript": {
     "topic": "st-francis-dam",
     "title": "The St. Francis Dam",

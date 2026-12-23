@@ -2,7 +2,8 @@
 /**
  * The upload kit of a FINISHED film: the planning-time kit (run/upload-kit.json) gets the real credits of the render
  * (every picture's source page and licence from out/film.report.json, every music track, the AI-illustration
- * disclosure). Writes out/upload-kit.json, out/upload-kit.md and out/credits.txt; the planning-time files stay untouched.
+ * disclosure). Writes out/upload-kit.json, out/upload-kit.md, out/credits.txt and out/sources-by-time.tsv (what is on screen
+ * when, for tracing a claim); the planning-time files stay untouched.
  *
  *   node render/kit-finish.mjs --run run --out out [--music music]
  * `--music` is the folder holding music-kit.json / score-kit.json (the workflow's music/; default <run>/music).
@@ -15,6 +16,24 @@ import { musicAttribution, musicCreditsFromRun } from "./music-kit.mjs";
 
 /** @param {string} file */
 const readJson = (file) => { try { return JSON.parse(readFileSync(file, "utf8")); } catch { return null; } };
+
+/** "00:12:31". @param {number} t */
+const tc = (t) => { const s = Math.max(0, Math.floor(Number(t) || 0)); return [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60].map((n) => String(n).padStart(2, "0")).join(":"); };
+
+/**
+ * Where every borrowed picture sits in the film, by time: a claim or a warning names a time, and this file names what is
+ * on screen then, its source page and its licence (owner, 21 Dec: borrowed material is used, and a claim must be traceable).
+ * Our own cards, drawings and the creator's own files are left out. Tab-separated, one shot a line, in film order.
+ * @param {any} timeline out/film.timeline.json
+ */
+export function sourceLog(timeline) {
+  const rows = ["start	end	shot	licence	source page	file"];
+  for (const v of timeline?.video ?? []) {
+    if (v?.type !== "clip" || !v.url || /^file:|\/own\//.test(String(v.url)) || v.illustration) continue;
+    rows.push([tc(v.start), tc(v.end), v.id, String(v.licence ?? "unknown"), String(v.sourcePageUrl ?? ""), String(v.url)].map((x) => String(x).replace(/[\t\n]+/g, " ")).join("\t"));
+  }
+  return `${rows.join("\n")}\n`;
+}
 
 /** @param {{ run: string, out: string, music?: string }} o */
 export function kitFinish(o) {
@@ -29,6 +48,7 @@ export function kitFinish(o) {
   const done = { ...kit, description, advice, aiIllustrations: fin.aiIllustrations || kit.aiIllustrations || 0, aiNote: fin.aiNote || kit.aiNote || "", safety: [...(kit.safety ?? []).filter((x) => x?.code !== "licence-unsafe"), ...fin.safety], credits: { unsafe: fin.licence.unsafe.length, safePictures: fin.licence.safe, pictures: fin.pictures.sources.length, unlicensed: fin.pictures.unlicensed.length, music: fin.musicLines.length }, finalChecks: fin.checks };
   writeFileSync(join(o.out, "upload-kit.json"), JSON.stringify(done, null, 1));
   writeFileSync(join(o.out, "credits.txt"), fin.creditsText);
+  if (timeline) writeFileSync(join(o.out, "sources-by-time.tsv"), sourceLog(timeline));
   const md = existsSync(join(o.run, "upload-kit.md")) ? readFileSync(join(o.run, "upload-kit.md"), "utf8") : "# Upload kit\n";
   const old = String(kit.description ?? "");
   const mdOut = old && md.includes(old) ? md.replace(old, description) : md;

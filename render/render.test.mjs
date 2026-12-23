@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -424,7 +424,10 @@ test("maps: Natural Earth shapes decode, a place finds its country, and a map sh
     const md = "**SC0001** | 0:00:00-0:00:03 | C1 | b | E | C01 | NARR: (wordless) | W 0/0 | ANCHOR: x | SHOTS: (1) R1 FX-MAP Bengaluru (12.97, 77.59) | LOOK: L";
     const timeline = buildTimeline({ chapters: [{ id: "C1", markdown: md }], width: 320, height: 180, fps: 10 });
     const out = join(dir, "map.mp4");
-    const report = await renderFilm({ timeline, workDir: join(dir, "w"), outFile: out });
+    // This test is about the drawn map; the satellite zoom (render/space-zoom.mjs) has its own tests.
+    const before = process.env.ZUPONA_SPACE_ZOOM;
+    process.env.ZUPONA_SPACE_ZOOM = "off";
+    const report = await renderFilm({ timeline, workDir: join(dir, "w"), outFile: out }).finally(() => { if (before === undefined) delete process.env.ZUPONA_SPACE_ZOOM; else process.env.ZUPONA_SPACE_ZOOM = before; });
     assert.ok(!report.warnings.some((w) => /map could not/.test(w)), report.warnings.join("\n"));
     assert.ok(Math.abs((await mediaDuration(out)) - 3) < 0.15);
     const rgb = spawnSync("ffmpeg", ["-v", "error", "-ss", "1.5", "-i", out, "-frames:v", "1", "-vf", "crop=4:4:158:88", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"]).stdout;
@@ -620,6 +623,20 @@ test("B1: the master's own frames are sampled, so a one-second black flash betwe
     const clean = join(dir, "clean.mp4");
     await run("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", "testsrc2=s=320x180:d=9", "-f", "lavfi", "-i", "sine=f=440:d=9", "-c:v", "libx264", "-c:a", "aac", "-shortest", clean]);
     assert.deepEqual((await measureMaster(clean)).empty, []);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test("the loudness is the whole film's, even when the picture's format changes at a join", { skip: !hasFfmpeg && "ffmpeg is not installed" }, async () => {
+  const dir = mkdtempSync(join(tmpdir(), "zupona-lufs-"));
+  try {
+    // A loud 8 s part, then a quiet one whose picture differs: ffmpeg rebuilds a shared filter graph there, and the reading used to be the last part's.
+    for (const [i, size, vol] of [[0, "160x90", 0.5], [1, "192x108", 0.05]]) await run("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", `testsrc2=s=${size}:r=25:d=8`, "-f", "lavfi", "-i", `sine=f=440:d=8,volume=${vol}`, "-c:v", "libx264", "-c:a", "aac", "-shortest", "-f", "mpegts", join(dir, `${i}.ts`)]);
+    const film = join(dir, "film.ts");
+    writeFileSync(film, Buffer.concat([readFileSync(join(dir, "0.ts")), readFileSync(join(dir, "1.ts"))]));
+    const whole = await measureMaster(film);
+    const loud = await measureMaster(join(dir, "0.ts")), quiet = await measureMaster(join(dir, "1.ts"));
+    assert.ok(Number(whole.integratedLufs) > Number(quiet.integratedLufs) + 10, `${whole.integratedLufs} is not the quiet part's ${quiet.integratedLufs}`);
+    assert.ok(Math.abs(Number(whole.truePeakDbtp) - Number(loud.truePeakDbtp)) < 1, "the peak is the loud part's");
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 

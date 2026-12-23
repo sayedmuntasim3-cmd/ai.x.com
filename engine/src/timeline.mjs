@@ -13,6 +13,7 @@ import { enforceVariety, footageUse, poolFromCandidates } from "./footage-variet
 import { logoSource } from "./logo-source.mjs";
 import { formatCaptions } from "./captions.mjs";
 import { EDIT_SOUNDS } from "./edit-director.mjs";
+import { effectsSayWords, landsRiser } from "./sound-score.mjs";
 import { isImageUrl, shotParts } from "./film-media.mjs";
 import { parseSceneLines, toSeconds } from "./scene-lines.mjs";
 import { hasNumber, sentencesOfWords, storyMap } from "./story-map.mjs";
@@ -330,7 +331,7 @@ export function mapPlaces(text) {
   for (const m of t.matchAll(re)) {
     const lat = m[1] !== undefined ? Number(m[1]) * (/s/i.test(m[2]) ? -1 : 1) : m[5] !== undefined ? Number(m[5]) : Number(m[7]);
     const lon = m[1] !== undefined ? Number(m[3]) * (/w/i.test(m[4]) ? -1 : 1) : m[5] !== undefined ? Number(m[6]) : Number(m[8]);
-    const before = t.slice(last, m.index).replace(/^R\d\s+/, "").replace(/\bFX-MAP\b|\bmap\b|\bpin\b|\blocator\b|\broute\b|\bjourney\b|\bfrom\b|\bto\b|\bon\b|->|→|[-:–]/gi, " ").replace(/\b(?:LOC|OBJ|CHR)-\d+\b/g, " ").replace(/["“”]/g, " ").replace(/\s+/g, " ").replace(/^[,\s]+|[,\s]+$/g, "");
+    const before = t.slice(last, m.index).replace(/^R\d\s+/, "").replace(/\bFX-MAP\b|\bdiagram card\b|\bmap\b|\bpin\b|\blocator\b|\broute\b|\bjourney\b|\bfrom\b|\bto\b|\bon\b|->|→|[-:–]/gi, " ").replace(/\b(?:LOC|OBJ|CHR)-\d+\b/g, " ").replace(/["“”]/g, " ").replace(/\s+/g, " ").replace(/^[,\s]+|[,\s]+$/g, "");
     last = (m.index ?? 0) + m[0].length;
     if (!(Math.abs(lat) <= 90 && Math.abs(lon) <= 180)) continue;
     const label = (quotes[out.length] && out.length === 0 && !before ? quotes[0] : before.split(/\s+/).slice(-4).join(" ") || quotes[out.length] || "").replace(/^[,\s]+|[,\s]+$/g, "");
@@ -1182,6 +1183,97 @@ export function enforceEffectRules(sounds, words, gap = 8) {
 }
 
 /**
+ * The last word on the whole film's effects, on the finished plan (22 Dec 2026). enforceEffectRules runs while the sound is laid,
+ * but it leaves risers alone, and later passes (moments, number landing, gap filling, risers into reveals) put sounds back beside
+ * each other: four real 23-minute films each broke the 8 s rule 30-38 times and scored 0 of 10 on effects. Here:
+ *  - the collapse gets its boom, and it wins over everything near it;
+ *  - a riser and the hit it climbs into are one gesture (sound-score.mjs landsRiser); gestures sit `gap` seconds apart, the bigger
+ *    one stays (collapse, chapter riser, boom, impact, rumble, whoosh, a riser into nothing);
+ *  - the film's title, when it comes in the first 40 s, keeps a hit of its own (film-motion.mjs coldOpen), second only to the collapse;
+ *  - nothing starts on a spoken number: a sound waits for the number to be said when that is close, else it is left out;
+ *  - a place sound no word asks for is left out; a cue the script wrote by name (SND-) is never touched;
+ *  - a designed moment that loses its loud hit keeps a soft click, so the moment is still marked;
+ *  - a stretch left empty gets its whoosh back (fillSoundGaps), under the same rules.
+ * Beds stay. Pure and idempotent: returns a new list.
+ * @param {SoundEvent[]} sounds @param {TimedWord[]} words @param {any[]} video @param {{ gap?: number, collapseAt?: number | null, duration?: number }} [o]
+ * @returns {SoundEvent[]}
+ */
+export function settleEffects(sounds, words, video, o = {}) {
+  const gap = o.gap ?? 8;
+  const collapse = Number.isFinite(o.collapseAt) ? Number(o.collapseAt) : null;
+  const numbers = (words ?? []).filter((w) => /\d/.test(String(w.text)));
+  const onNumber = (/** @type {number} */ a, /** @type {number} */ b) => numbers.find((w) => a < w.end && b > w.start);
+  const chapters = (video ?? []).filter((v) => v.chapterTitle).map((v) => Number(v.start));
+  const isClick = (/** @type {SoundEvent} */ e) => e.token === "AUTO-CLICK";
+  const beds = sounds.filter((e) => e.kind === "bed");
+  // A cue the script wrote by name (SND-...) is the author's decision: it stays where it was written, and the edit's own sounds give way to it.
+  const written = (/** @type {SoundEvent} */ e) => !String(e.token).startsWith("AUTO-");
+  const authored = sounds.filter((e) => e.kind !== "bed" && written(e)).map((e) => ({ ...e }));
+  const asked = new Set(effectsSayWords(sounds, /** @type {any} */ (words ?? [])).map((x) => `${x.token}@${x.at}`));
+  let hits = sounds.filter((e) => e.kind !== "bed" && !written(e) && !asked.has(`${e.token}@${Number(e.start)}`)).map((e) => ({ ...e }));
+  if (collapse !== null && !hits.some((e) => (e.token === "AUTO-BOOM" || e.token === "AUTO-IMPACT") && Math.abs(Number(e.start) - collapse) <= 0.25)) {
+    const shot = (video ?? []).find((v) => collapse >= Number(v.start) && collapse < Number(v.end));
+    hits.push(/** @type {any} */ ({ token: "AUTO-BOOM", kind: "hit", scene: shot?.scene ?? "", start: collapse, end: round3(collapse + SOUND_SECONDS["AUTO-BOOM"]) }));
+  }
+  // The title card of the opening: the moment, a sound hit, then the title. A whoosh a few seconds before it used to take its place.
+  const titleShot = (video ?? []).find((v) => v.shotType === "title" && Number(v.start) <= 40);
+  const title = titleShot && Number(titleShot.start) > 0.5 ? Number(titleShot.start) : null;
+  const onTitle = (/** @type {any} */ e) => title !== null && e.token !== "AUTO-RISER" && Number(e.start) >= title - 0.3 && Number(e.start) <= title + 0.5;
+  if (title !== null && !hits.some((e) => onTitle(e) && !isClick(e))) {
+    // On the title when no number is being said, else a softer sound, or a click, that fits before the number.
+    const token = ["AUTO-IMPACT", "AUTO-WHOOSH", "AUTO-CLICK"].find((k) => !onNumber(title, title + SOUND_SECONDS[k]));
+    if (token) hits = [...hits.filter((e) => !(onTitle(e) && isClick(e))), /** @type {any} */ ({ token, kind: "hit", scene: titleShot?.scene ?? "", start: title, end: round3(title + SOUND_SECONDS[token]) })];
+  }
+  // Off the spoken numbers first: a sound waits until the number is said. It rings on, so only the wait is limited.
+  /** @type {any[]} */
+  const clear = [];
+  for (const e of hits) {
+    const length = Number(e.end) - Number(e.start);
+    const rides = onNumber(Number(e.start), Number(e.end));
+    if (!rides) { clear.push(e); continue; }
+    if (e.token === "AUTO-RISER") continue; // a build has to end on its moment: it cannot wait
+    let at = Number(e.start);
+    for (let k = 0; k < 4; k += 1) { const w = onNumber(at, at + length); if (!w) break; at = round3(Number(w.end) + 0.02); }
+    const wait = isClick(e) ? 0.35 : 1.2;
+    if (at - Number(e.start) <= wait && !onNumber(at, at + length)) clear.push({ ...e, start: at, end: round3(at + length) });
+  }
+  const loud = clear.filter((e) => !isClick(e)).sort((a, b) => a.start - b.start);
+  /** @type {{ members: any[], rank: number, at: number }[]} */
+  const gestures = [];
+  const taken = new Set();
+  const rankOf = (/** @type {any} */ e) => collapse !== null && Math.abs(Number(e.start) - collapse) <= 0.25 && e.token !== "AUTO-RISER" ? 100
+    : e.token === "AUTO-RISER" ? (chapters.some((c) => Math.abs(Number(e.end) - c) <= 1.5) ? 6 : 1)
+      : onTitle(e) ? 50 : EFFECT_RANK[e.token] ?? 1;
+  for (const r of loud.filter((e) => e.token === "AUTO-RISER")) {
+    const hit = loud.filter((e) => !taken.has(e) && landsRiser(r, e)).sort((a, b) => rankOf(b) - rankOf(a))[0];
+    const members = hit ? [r, hit] : [r];
+    for (const m of members) taken.add(m);
+    gestures.push({ members, rank: Math.max(...members.map(rankOf)) + (hit ? 0.5 : 0), at: Number(r.start) });
+  }
+  for (const e of loud) if (!taken.has(e)) gestures.push({ members: [e], rank: rankOf(e), at: Number(e.start) });
+  const near = (/** @type {any[]} */ a, /** @type {any[]} */ b) => a.some((x) => b.some((y) => Math.abs(Number(x.start) - Number(y.start)) < gap));
+  /** @type {any[]} */
+  let kept = [...authored];
+  for (const g of gestures.sort((a, b) => b.rank - a.rank || a.at - b.at)) {
+    if (!near(g.members, kept)) { kept.push(...g.members); continue; }
+    // A pair that does not fit whole may still fit as its hit alone.
+    if (g.members.length === 2 && !near([g.members[1]], kept)) kept.push(g.members[1]);
+  }
+  const clicks = clear.filter(isClick);
+  const len = SOUND_SECONDS["AUTO-CLICK"];
+  for (const e of loud) {
+    if (kept.includes(e) || e.token === "AUTO-RISER") continue;
+    const at = Number(e.start);
+    if (onNumber(at, at + len) || [...kept, ...clicks].some((k) => Math.abs(Number(k.start) - at) < 2.5)) continue;
+    clicks.push({ ...e, token: "AUTO-CLICK", end: round3(at + len) });
+  }
+  const before = new Set([...kept, ...clicks]);
+  const filled = words?.length ? fillSoundGaps([...before], words, video, { gap, soft: 12, ...(o.duration ? { duration: o.duration } : {}) }) : [...before];
+  for (const e of filled) if (!before.has(e)) (isClick(e) ? clicks : near([e], kept) ? [] : kept).push(e);
+  return [...beds, ...kept, ...clicks].sort((a, b) => a.start - b.start);
+}
+
+/**
  * The sound floor (retention): winners land a sound about every 9 s (WATCH_MEASURED: 6.5 hits a minute; the house rule
  * is 3-10), but after the rules above a film can go 20-30 s with nothing but the voice. Each stretch longer than
  * `every` * 1.6 gets a whoosh into the cut nearest its middle, so the ear hears the picture change, never closer than
@@ -1293,7 +1385,7 @@ export function attachSpares(video, chapters, fps, refuse = () => false) {
       .filter((p) => p.mediaUrl !== v.url && (still(p) || !(Number(p.durationSeconds) > 0) || Number(p.durationSeconds) + 0.5 >= seconds))
       .sort((a, b) => (used.get(a.mediaUrl) ?? 0) - (used.get(b.mediaUrl) ?? 0))
       .slice(0, SPARES_PER_SHOT)
-      .map((p) => ({ url: p.mediaUrl, still: still(p), sourcePageUrl: p.sourcePageUrl ?? null, licence: p.licence?.name ?? p.licence?.licenseId ?? (typeof p.licence === "string" ? p.licence : null) }));
+      .map((p) => ({ url: p.mediaUrl, title: String(/** @type {any} */ (p).title ?? "").slice(0, 160), ...(creditText(p) ? { credit: creditText(p) } : {}), still: still(p), sourcePageUrl: p.sourcePageUrl ?? null, licence: p.licence?.name ?? p.licence?.licenseId ?? (typeof p.licence === "string" ? p.licence : null) }));
     if (spares.length) v.spares = spares;
   }
 }

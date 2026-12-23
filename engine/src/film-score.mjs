@@ -6,6 +6,7 @@
  * Pure: the caller passes the parsed files by name (the same shape as agents-report.mjs).
  */
 
+import { curiosityDevice } from "./thumbnail-style.mjs";
 import { msg } from "./messages.mjs";
 
 export const READY_SCORE = 8;
@@ -134,15 +135,17 @@ export function thumbReading(t, base) {
   const words = String(t?.words ?? "").trim().split(/\s+/).filter(Boolean);
   if (words.length < 2 || words.length > 4) { s -= 2; misses.push(`${words.length} words (2-4)`); }
   if (!(Number(t?.capHeightPct) >= 15)) { s -= 1.5; misses.push(`letters ${t?.capHeightPct ?? "not measured"}% tall (15+)`); }
-  if (!/\d/.test(words.join(" ")) && !/\?$/.test(words.join(" "))) { s -= 1; misses.push("no number and no question (no stake)"); }
-  if (t?.onTopicChecked === false) { s -= 2; misses.push("the picture is not checked to be the subject"); }
+  if (curiosityDevice(words.join(" ")) === null) { s -= 1; misses.push("no claim, number or question (no stake)"); }
+  // 22 Dec: a Hoover Dam photograph scored 9.5 as the Teton film's thumbnail. A picture nobody could tie to the event is no thumbnail.
+  if (t?.onTopicChecked === false) { s -= 5; misses.push("the picture is not checked to be the subject"); }
   if (t?.source !== "hero" && t?.source !== "archive-picture") { s -= 1; misses.push("not a true picture of the subject"); }
   const m = t?.measured;
   if (base && m) {
     const tol = { subjectPct: 10, contrast: 8, saturation: 8, ...(base.tolerance ?? {}) };
     if (Number(m.subjectPct) < Number(base.subjectPct) - tol.subjectPct) { s -= 1; misses.push(`subject ${m.subjectPct}% (top ${base.subjectPct}%)`); }
     if (Number(m.contrast) < Number(base.contrast) - tol.contrast) { s -= 1; misses.push(`contrast ${m.contrast} (top ${base.contrast})`); }
-    if (Math.abs(Number(m.saturation) - Number(base.saturation)) > tol.saturation) { s -= 0.5; misses.push(`saturation ${m.saturation} (top ${base.saturation})`); }
+    if (Number(m.saturation) < 9) { s -= 2; misses.push("black and white (1-3% of 680 niche thumbnails)"); }
+    else if (Math.abs(Number(m.saturation) - Number(base.saturation)) > tol.saturation) { s -= 0.5; misses.push(`saturation ${m.saturation} (top ${base.saturation})`); }
   } else { s -= 0.5; misses.push("colour and contrast not measured"); }
   return { score: Math.max(0, s), of: misses.length ? `${t?.id ?? "chosen"} "${words.join(" ")}": ${misses.join("; ")}` : `${t?.id ?? "chosen"} "${words.join(" ")}" meets every rule and the top thumbnails' measures` };
 }

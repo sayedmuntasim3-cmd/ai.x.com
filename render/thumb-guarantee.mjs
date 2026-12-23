@@ -46,11 +46,14 @@ export function chooseBest(list) {
   const stake = (/** @type {any} */ t) => (/\d/.test(String(t.words ?? "")) ? 40 : 0) - (/^(WHY|HOW)\?$|^THE CAUSE$|^BUT WHY\?$|^WHAT FAILED\?$|^WHY IT FAILED\?$/i.test(String(t.words ?? "").trim()) ? 60 : 0);
   // A true archive picture of the subject counts like a film frame (it was 0: a frame of a text card beat a real photo);
   // the measured subject box (thumb-drift measureThumb) stands in where the hero step measured none.
-  const score = (/** @type {any} */ t) => (t.source === "hero" ? 1000 : t.source === "film-frame" || t.source === "archive-picture" ? 100 : 0) + (Number(t.subjectPct) || Number(t.measured?.subjectPct) || 0) + Math.min(Number(t.capHeightPct) || 0, 18) + stake(t) + Math.min(Number(t.sourcePx) || 0, 2560) / 100;
+  // 22 Dec: a thumbnail drawn from the event's own moment (render/thumb-pop.mjs) carries how good its picture and claim are;
+  // it beats a hero whose picture nobody looked at, and the better picture and claim win, not the bigger letters.
+  const score = (/** @type {any} */ t) => (t.layout === "pop" ? 1000 + 100 * (Number(t.quality) || 0) : 0) + (t.source === "hero" ? 1000 : t.source === "film-frame" || t.source === "archive-picture" ? 100 : 0) + (Number(t.subjectPct) || Number(t.measured?.subjectPct) || 0) + Math.min(Number(t.capHeightPct) || 0, 18) + stake(t) + Math.min(Number(t.sourcePx) || 0, 2560) / 100;
   const best = [...list].sort((a, b) => score(b) - score(a) || a.id.localeCompare(b.id))[0];
   const bits = [best.source === "hero" ? "a real picture of the subject" : best.source === "film-frame" ? "the film's own strongest frame" : best.source === "archive-picture" ? "words on an archive picture" : "a plain film frame"];
   if (best.subjectPct) bits.push(`subject ${best.subjectPct}% of the frame`);
   if (best.capHeightPct) bits.push(`letters ${best.capHeightPct}% tall`);
+  if (best.layout === "pop") bits[0] = `the event itself (${best.heroFrom})`;
   if (best.words) bits.push(`words "${best.words}"`);
   return { id: best.id, reason: `${best.id} chosen: ${bits.join(", ")}; ${list.length} compared` };
 }
@@ -150,7 +153,7 @@ export async function guaranteeThumbnails(o) {
       if (isThumbFile(file)) { fills.push({ id: `TH-${k}`, file: `thumb-${k}.jpg`, words: "", source: "plain-frame", frameFrom: `${at.toFixed(0)} s`, onTopicChecked: spot !== undefined || !seed }); missing.splice(missing.indexOf(k), 1); }
     }
   }
-  const thumbnails = [...kept, ...fills].sort((a, b) => a.id.localeCompare(b.id)).map((t) => ({ id: t.id, file: t.file, words: t.words ?? "", source: t.source, onTopicChecked: t.onTopicChecked, subjectPct: t.subjectPct, capHeightPct: t.capHeightPct, sourcePx: t.sourcePx, frameFrom: t.frameFrom, credit: t.credit }));
+  const thumbnails = [...kept, ...fills].sort((a, b) => a.id.localeCompare(b.id)).map((t) => ({ id: t.id, file: t.file, words: t.words ?? "", source: t.source, onTopicChecked: t.onTopicChecked, subjectPct: t.subjectPct, capHeightPct: t.capHeightPct, sourcePx: t.sourcePx, frameFrom: t.frameFrom, credit: t.credit, ...(t.layout === "pop" ? { layout: "pop", quality: t.quality, device: t.device, wordsProof: t.wordsProof, heroFrom: t.heroFrom, momentScore: t.momentScore, contrast: t.contrast, upscaled: t.upscaled } : {}) }));
   // Measured the way the niche's top thumbnails were (tools/research/thumb-drift.mjs): the scorecard reads these.
   for (const t of thumbnails) { const m = await measureThumb(join(o.out, t.file), ffmpeg).catch(() => null); if (m) /** @type {any} */ (t).measured = m; }
   const best = chooseBest(thumbnails);

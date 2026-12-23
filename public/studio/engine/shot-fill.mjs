@@ -14,7 +14,8 @@ import { gateWords } from "./topic-gate.mjs";
  * A pool picture whose perceptual hash (`phash`, 16 hex digits) is within `sameBits` of a picture already on screen under
  * another id (`usedHashes`) is that picture: it counts as used at those times (selftest=teton run 50648837399: the same
  * photo under two ids was 0-3 bits apart, and the critic blocked 148 such pairs).
- * @param {{ usedAt: Map<string, number[]>, windowSeconds?: number, limit?: number, usedHashes?: { id: string, phash?: string | null, at: number }[], sameBits?: number }} o
+ * `usesOf`, when given, says when a pool picture was on screen under any id (engine/src/picture-identity.mjs record twins).
+ * @param {{ usedAt: Map<string, number[]>, windowSeconds?: number, limit?: number, usedHashes?: { id: string, phash?: string | null, at: number }[], sameBits?: number, usesOf?: (c: any) => number[] }} o
  * @returns {{ id: string } | null}
  */
 export function fillFromPool(shot, pool, o) {
@@ -23,7 +24,7 @@ export function fillFromPool(shot, pool, o) {
   let best = null, bestScore = -Infinity;
   for (const c of pool) {
     const twins = c.phash ? (o.usedHashes ?? []).filter((u) => u.id !== String(c.id) && u.phash && hammingHex(u.phash, String(c.phash)) <= sameBits).map((u) => u.at) : [];
-    const at = [...(o.usedAt.get(String(c.id)) ?? []), ...twins];
+    const at = [...(o.usesOf ? o.usesOf(c) : o.usedAt.get(String(c.id)) ?? []), ...twins];
     if (at.length >= limit || at.some((t) => Math.abs(t - shot.start) < windowSeconds)) continue;
     const own = gateWords(`${c.title ?? ""} ${c.caption ?? ""}`).map((w) => w.replace(/(ing|ed|es|s)$/, ""));
     const shared = own.filter((w) => want.has(w)).length;

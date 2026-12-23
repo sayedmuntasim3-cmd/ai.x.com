@@ -167,6 +167,8 @@ test("a map shot with coordinates becomes an animated map; without them it stays
   assert.deepEqual(mapPlace("R1 FX-MAP Bengaluru (12.97, 77.59) pin drops"), { lat: 12.97, lon: 77.59, label: "Bengaluru" });
   assert.deepEqual(mapPlace("R1 map \"Cairo\" 30.04°N 31.23°E"), { lat: 30.04, lon: 31.23, label: "Cairo" });
   assert.deepEqual(mapPlace("R1 locator, Lima 12.05°S 77.04°W"), { lat: -12.05, lon: -77.04, label: "Lima" });
+  // The research crew's own wording never reaches the screen as part of the name.
+  assert.equal(mapPlace('R1 diagram card map "Teton Dam" (43.9141, -111.5352) FX-MAP')?.label, "Teton Dam");
   assert.equal(mapPlace("R1 FX-MAP the old silk road"), null);
   assert.equal(mapPlace("(120, 400)"), null, "impossible coordinates are refused");
   const md = [

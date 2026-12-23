@@ -286,3 +286,47 @@ otherwise from the tags.
   colours and the scale cues in `docs/research/data/`. Recount 8.4 then.
 - The style is permanent unless the owner says yes (CLAUDE.md, 5 Dec): this section and version 2 of the JSON wait for
   the owner's review before merge.
+
+## 9. 680 real thumbnails, looked at and measured (22 Dec 2026): "hot failure on a cold world"
+
+**Why.** The 21 Dec Teton Dam film (run 50845485678) shipped a Hoover Dam photograph with a ring and "11 DEAD", in brown
+and white, and our own scorecard gave it 9.5. The owner asked for what the niche's market really clicks.
+
+**Method [fact].** From the 2,734 videos of 38 channels in `docs/research/data/engineering-reference-videos.json`: the
+top 340 and the weak 340 by views, taken inside each channel, their public thumbnails measured (colour, light, contrast)
+and looked at on contact sheets by one viewer. No picture of another channel is stored in this repo. **Limits:** views are not
+clicks; a channel's best film also has its best topic; one viewer. No view count is promised by any of this.
+
+| Films over 500,000 views, median [measured] | all | disaster films (top half) |
+|---|---|---|
+| mean saturation | 32.5 | 34.7 |
+| contrast (luma spread) | 64.6 | 66.7 |
+| mean luma | 114 | 106.6 |
+| colourfulness | 56.7 | not split out |
+
+Black and white: 1-3 % of all of them. Top beats weak inside its own channel for colourfulness in 23 of 36 channels and
+saturation in 22 of 36 (a weak signal); for contrast in only 13 of 36 (none).
+
+**Seen by eye [opinion].** The strong ones show the event itself, in colour, as one thing that should be impossible,
+separated from its background by light or colour; their words are a claim about people or the thing. The weak ones wear a
+label, a generic object or type alone.
+
+**The layout ("pop", `render/thumb-pop.py`).**
+1. The picture is a real photograph or film second of THIS failure, named by its own record (`engine/src/moments.mjs`
+   `onRecord`; our search words never count) and chosen by the free eyes (`render/moments.mjs`). Colour before black and white.
+2. It fills the frame. The failure keeps warm, full colour; the rest of the world is a little darker and colder. That is our mark:
+   colour, light, crop and sharpness only, nothing added or removed (`added-fx` still holds).
+3. 2-4 huge words, white with the last line orange, no plate and no ring, on the side where the failure is not (at most
+   30 % of its heat covered), letters 15 % of the height or more, clear of YouTube's time stamp.
+4. The words are a claim the film makes, kept with the sentence that proves it (`engine/src/thumb-claims.mjs`): THEY
+   KNEW, THEY WERE WARNED, FAILED FIRST TIME, A SMALL CHANGE, GONE IN 13 SECONDS, 11 DEAD. No sentence, no claim.
+5. Three thumbnails: three pictures, three claims. The hero layout of section 7 fills any that cannot be made.
+
+**Side by side with 10 of the niche's biggest thumbnails [opinion, one viewer, 22 Dec].** Set beside Veritasium, LEMMiNO,
+SmarterEveryDay, Mustard (2), Practical Engineering, Wendover, Kurzgesagt, RealLifeLore and ColdFusion (8.8-26.5 million
+views each), our six test pictures (Teton Dam; the I-35W bridge, whose three lines came from sample narration, not a film):
+- **As good:** the words. They are bigger than most of the ten, read at 168x94 and claim something. The picture is the real event.
+- **Behind:** isolation. The best ones hold ONE cut-out object on a plain ground (a red tower on black, a torn-out dam);
+  ours are whole photographs, so at phone size the eye finds the words before the failure. Teton's TH-C comes from a 350 px
+  photograph and shows it.
+- **Next step:** separate the subject from its background with a local mask, without adding or removing anything real.

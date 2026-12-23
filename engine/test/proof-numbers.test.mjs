@@ -53,3 +53,12 @@ test("the beats of one shot (SC0002-1, SC0002-1.2) are one picture shot, not a r
   const by = Object.fromEntries(proofNumbers({ video }).numbers.map((n) => [n.id, n]));
   assert.equal(by.distinctPictures.value, 0.667, "3 shots, 2 distinct pictures");
 });
+
+test("distinctPictures: a held picture (contiguous) shows no new picture and is not a picture shot of its own", () => {
+  const u = "https://x/a.jpg";
+  const p = proofNumbers({ video: [{ id: "SC1-1", start: 0, url: u }, { id: "SC1-2", start: 4, url: u, contiguous: true }, { id: "SC2-1", start: 8, url: "https://x/b.jpg" }] });
+  const d = p.numbers.find((n) => n.id === "distinctPictures");
+  assert.equal(d?.value, 1);
+  const r = p.numbers.find((n) => n.id === "repeatsWithin60");
+  assert.equal(r?.value, 0);
+});

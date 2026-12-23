@@ -1,0 +1,21 @@
+name: Place probe
+# Pictures: which places of the Teton script get a map, with the geocoder's raw answers (scripts/place-probe.mjs). Read-only.
+on:
+  push:
+    paths:
+      - "scripts/place-probe.mjs"
+      - ".github/workflows/place-probe.yml"
+      - "engine/src/gazetteer.mjs"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/place-probe.mjs --script docs/voices/v2/12-teton-dam-v2.txt --topic "Teton Dam"

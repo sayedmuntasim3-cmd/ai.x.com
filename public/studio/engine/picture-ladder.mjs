@@ -267,6 +267,16 @@ export function queryLadder(shot) {
 
 /** What a camera can show that a sentence names without a capital letter: [pattern, search words]. */
 const FILMABLE = /** @type {[RegExp, string][]} */ ([
+  // Engineering disasters and mega-projects first (the channel's niche): the object a line speaks of without naming it.
+  [/\b(?:seep(?:s|ed|ing|age)?|leak(?:s|ed|ing|age)?|wet spots?|springs? of water)\b/i, "dam seepage water"],
+  [/\b(?:spillways?|floodgates?|sluice(?: gates?)?|outlet works)\b/i, "dam spillway"],
+  [/\b(?:reservoirs?|lake (?:filled|rose|level))\b/i, "reservoir"],
+  [/\b(?:embankments?|earth(?:fill| fill)|levees?|dykes?|dikes?)\b/i, "earthen embankment dam"],
+  [/\b(?:grout(?:ing)?|grout curtain|bedrock|fissures?|cracks?|fractures?)\b/i, "rock fissure crack"],
+  [/\b(?:flood(?:s|ed|ing|waters?)?|torrent|wall of water|deluge)\b/i, "flood waters"],
+  [/\b(?:evacuat(?:e|ed|ion|ing)|sirens?|fled|warned the (?:town|residents))\b/i, "evacuation"],
+  [/\b(?:rescue(?:rs|d)?|helicopters?|search and rescue)\b/i, "rescue helicopter"],
+  [/\b(?:wreckage|debris|ruins?|rubble)\b/i, "disaster debris"],
   [/\b(?:lift(?:ed|s)? off|launch(?:ed|es|ing)?|blast(?:ed)? off|ignition)\b/i, "launch"],
   [/\b(?:land(?:ed|ing|s)?|touch(?:ed)? down|touchdown)\b/i, "landing"],
   [/\b(?:crew|astronauts?|pilots?|team)\b/i, "crew"],
@@ -280,6 +290,16 @@ const FILMABLE = /** @type {[RegExp, string][]} */ ([
   [/\b(?:race|racing|track)\b/i, "racing"],
   [/\b(?:engine room|v12|v8|engine)\b/i, "engine"],
   [/\b(?:funeral|portrait|founder)\b/i, "portrait"],
+  // Things that are often the film's subject itself come after the events, so the event leads the search.
+  [/\b(?:concrete|rebar|formwork|pour(?:ed|ing)?)\b/i, "concrete construction"],
+  [/\b(?:steel beams?|girders?|rivets?|welds?|trusses?|cables?|suspension)\b/i, "steel girders"],
+  [/\b(?:cranes?|excavators?|bulldozers?|earth.?moving)\b/i, "heavy construction machinery"],
+  [/\b(?:tunnels?|drill(?:ed|ing)?|boring machine|excavat(?:ed|ion))\b/i, "tunnel boring"],
+  [/\b(?:inspectors?|investigat(?:ors?|ion)|inquiry|hearing|panel of experts)\b/i, "investigation hearing"],
+  [/\b(?:engineers?|surveyors?|geologists?)\b/i, "engineers inspecting"],
+  [/\b(?:farms?|farmland|crops|livestock|cattle)\b/i, "farmland"],
+  [/\b(?:bridges?|spans?|piers?|decks?)\b/i, "bridge structure"],
+  [/\b(?:turbines?|power ?plant|generators?|hydroelectric)\b/i, "hydroelectric turbine"],
 ]);
 
 /** Capitalised names of a sentence (people, craft, places, events), with a leading grammar-only capital dropped. @param {string} text */
@@ -346,7 +366,10 @@ export function namedQueries(o) {
   /** @param {string} q */
   const add = (q) => { const s = q.replace(/\s+/g, " ").trim(); if (s && !out.some((x) => x.toLowerCase() === s.toLowerCase())) out.push(s); };
   const year = years[0] ?? "";
-  const thing = things[0] ?? "";
+  // A thing the subject already says ("bridge" in "Tacoma Narrows Bridge") adds nothing to a search for it.
+  const object = things.find((w) => !w.split(/\s+/).every((x) => sub.includes(x))) ?? "";
+  // Beside the subject a thing drops the subject's own words ("Teton Dam seepage water", not "Teton Dam dam seepage water").
+  const thing = object.split(/\s+/).filter((x) => !sub.split(/\s+/).includes(x)).join(" ") || object;
   if (subject) {
     if (thing && year) add(`${subject} ${thing} ${year}`);
     if (thing && own[0]) add(`${own[0]} ${thing}${year ? ` ${year}` : ""}`);
@@ -361,6 +384,9 @@ export function namedQueries(o) {
   } else {
     for (const n of own.slice(0, 3)) { if (thing) add(`${n} ${thing}`); add(year ? `${n} ${year}` : n); }
   }
+  // A line that names nothing ("the water found a way through the rock") still names an object a camera can show:
+  // its own search, last among the names, so an object picture can stand in where no picture of the subject fits.
+  if (object && !names.length) add(object);
   // Mood words after the names, never instead of them.
   const anchor = out[0] ?? "";
   if (out.length > 10) out.length = 10;

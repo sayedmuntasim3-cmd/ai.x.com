@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { MASTER, curtainWindows, deepestDuckDb, gainPlan, linearLoudnorm, MIX, mergeWindows, musicGainAt, musicGainExpression, parseLoudnorm, quietExpression, scoreReport, voiceWindows } from "./mix.mjs";
+import { MASTER, curtainWindows, deepestDuckDb, gainPlan, linearLoudnorm, MIX, staticMaster, VOICE_CREST, voicePeakFilter, mergeWindows, musicGainAt, musicGainExpression, parseLoudnorm, quietExpression, scoreReport, voiceWindows } from "./mix.mjs";
 
 test("windows that touch merge, so one duck is one ramp", () => {
   assert.deepEqual(mergeWindows([{ start: 1, end: 2 }, { start: 2.05, end: 3 }, { start: 6, end: 7 }]), [{ start: 1, end: 3 }, { start: 6, end: 7 }]);
@@ -125,4 +125,39 @@ test("16 Dec: one recording ducks only where it speaks; the music breathes in it
   const w = speechFromSilences(report, 20);
   assert.deepEqual(w.map((x) => [x.start, x.end]), [[0, 4.2], [5.6, 19.5]], "a 0.15 s gap merges; the trailing silence is no speech");
   assert.equal(speechFromSilences("", 12).length, 1, "no pause found: one window, as before");
+});
+
+test("the voice's peaks are brought to VOICE_CREST over its own loudness, and what the limiter took is given back", () => {
+  assert.equal(voicePeakFilter(null), "");
+  assert.equal(voicePeakFilter({ input_i: -20, input_tp: -11 }), "", "a controlled voice is left alone");
+  const m = { input_i: -20.8, input_tp: -0.1 };
+  assert.match(voicePeakFilter(m), /^alimiter=limit=0\.2884:/);
+  assert.equal(20.8 - VOICE_CREST, 10.8);
+  assert.match(voicePeakFilter(m, 3.4), /,volume=3\.40dB$/);
+});
+
+test("the master is one gain: loudnorm only when its gain fits under the ceiling, else a gain and a peak limiter", () => {
+  const m = { input_i: -23, input_tp: -12, input_lra: 5, input_thresh: -33, target_offset: 0 };
+  assert.match(staticMaster(m), /linear=true/);
+  const hot = staticMaster({ ...m, input_tp: -3 }, MASTER, { rate: 48000 });
+  assert.match(hot, /^volume=9\.00dB,aresample=192000,alimiter=/);
+  assert.match(staticMaster({ ...m, input_tp: -3 }, MASTER, { extraDb: 0.5 }), /^volume=9\.50dB/);
+  assert.equal(staticMaster(null), "");
+});
+
+test("a real mix keeps its loud and quiet through the master (loudnorm's silent dynamic mode flattened it)", async () => {
+  const { spawnSync } = await import("node:child_process");
+  const ff = process.env.FFMPEG ?? "ffmpeg";
+  // 60 s of a tone, 6 s quiet and 6 s loud in turn, with a click each second that the gain would lift over the ceiling.
+  const src = ["-f", "lavfi", "-i", "sine=f=700:d=60:r=48000", "-af"];
+  const shape = "volume='if(lt(mod(t,12),6),0.5,0.25)+if(lt(mod(t,1),0.003),6,0)':eval=frame";
+  const read = (/** @type {string} */ af) => parseLoudnorm(spawnSync(ff, ["-hide_banner", "-nostats", ...src, `${shape}${af ? `,${af}` : ""},loudnorm=print_format=json`, "-f", "null", "-"], { encoding: "utf8" }).stderr);
+  const before = read("");
+  assert.ok(before);
+  const f = staticMaster(before);
+  assert.match(f, /^volume=/);
+  const [after, old] = [read(f), read(`${linearLoudnorm(before)},aresample=48000`)];
+  assert.ok(after && old);
+  assert.ok(after.input_lra > old.input_lra + 1, `mix ${before.input_lra} LU, this master ${after.input_lra}, loudnorm ${old.input_lra}`);
+  assert.ok(after.input_tp <= -0.9, `true peak ${after.input_tp}`);
 });
