@@ -4,6 +4,29 @@ Owner's order: finish the half-done work, everything to world class for ONE audi
 engineering-disaster and megaproject documentaries. Pictures and animation belong to other sessions. Any AI can continue from
 here: read your job, then `docs/missions/round5/<JOB>.md` on your branch (state, next step), and go on from the last push.
 
+## Now (23 Dec, 04:20 UTC): start here after a stop ("continue")
+**Live:** #594, #597, #601, #602. The owner's new GitHub token works; Text to Voice made a voice from the live site at 04:10.
+**Joint branch `claude/r4-joint` = PR #596:** #591 #593 #595 #585 #577-#581 #589 #590 #598 #599 #600 #602 #603 together. Do not merge those one by one.
+**Hotfix PR #605:** one refused shot no longer stops a film (it killed runs 51221128867 and 51227907365). Merge when CI is green.
+
+| Film run | What | Then |
+|---|---|---|
+| 51242264417 | Teton, all the work (0a2c03d3) | Compare with 7.9 / 7.7 / 7.3. No worse: merge #596, check the preview and production, tell the capacity session #593 is on main |
+| 51231653336 | Old River, first half of the work (6b18d50d) | Rate it, write the owner's line-by-line report |
+| 51244313863 | Old River from the studio itself (id ab3bd715-0ed0-4391-885f-70b8830b27cf, code of main) | It proves the upload path. If it dies in "render / part", press Try again after #605 |
+
+| Worker | Job | Branch |
+|---|---|---|
+| Ready gate | false alarms, captions from the script, lost blocks | `claude/r5-true-alarms` |
+| Reliability | every other place one asset can stop a film; the hours-long repair round | `claude/r5-film-killers` |
+| Long film | Teton and Johnstown scripts: every fact checked, honest 30-40 min | `claude/r5-scripts-a` |
+| Audience | St. Francis, Deepwater, Old River's human stakes | `claude/r5-scripts-b` (first five films: PR #604) |
+| Judge | thumbnail and hook against the niche | `claude/r5-thumb-hook` |
+
+**Honest ratings:** title, script, packaging and retention print 10 because they count things. Without those four the best film is 7.0, not 7.9,
+and the newest about 6.1, not 7.3. Always show the owner both numbers.
+**Not merged on purpose:** #4 and #6 (each changes the Worker's entry), #95 (tests fail, old Quran work), #587 (its author asks for a film first; conflicts with #585).
+
 ## Not ours: do not touch
 Picture choice, sources, repeats (#585, #587, #588) · animation and mechanism graphics (#577 to #581) · white balance (#589) ·
 held footage (#590) · thumbnails' look (`docs/research/THUMBNAIL-STYLE.md`) · landing page look.
