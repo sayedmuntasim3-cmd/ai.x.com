@@ -997,6 +997,7 @@ export async function guardTimeline(t, o) {
   { const last = beatSplit(t.video, { fps: t.fps, captions: t.captions }); if (last.split.length) { t.video.splice(0, t.video.length, ...last.video); log(`Beats (final pass): ${last.split.length} still(s) over ${SPLIT_OVER} s cut into parts (${last.split.slice(0, 3).map((x) => `${x.id}x${x.parts}`).join(", ")}).`); /** @type {any} */ (sum).beatsFinal = last.split.length; } }
   applySettledEffects(t, log);
   { const jw = joinWeakShots(t.video, { fps: t.fps }); if (jw.joined.length) { t.video.splice(0, t.video.length, ...jw.video); log(`Weak or repeated pictures given to the shot before: ${jw.joined.length}.`); } }
+  { const ex = explainWeakShots(t.video, { captions: t.captions, points: /** @type {any} */ (t).mapPoints }); if (ex.drawn.length) { t.video.splice(0, t.video.length, ...ex.video); log(`Weak or repeated pictures drawn as explanations: ${ex.drawn.length} (${[...new Set(ex.drawn.map((d) => d.template))].join(", ")}).`); } }
   if (closeSoftly(t.video, t.fps)) log("The film's last picture fades out instead of stopping dead.");
   const cards = plainCardShare(t.video);
   /** @type {any} */ (sum).plainCards = cards;
@@ -1039,8 +1040,6 @@ export async function renderFilm(o) {
   const willDraw = o.graphics !== false && (Boolean(loadPlaywright()) || Boolean(o.planFile)); // the plan job has no browser; the parts that draw do
   // Direct a new timeline exactly once. Never re-plan inside render chunks.
   const decisions = willDraw && !o.canonical && !o.joinParts ? planAnimations(t) : null;
-  // After the animation planner, so this pass only adds to it: a card of its own would take the neighbouring slot from a cutaway.
-  if (!o.canonical && !o.joinParts) { const ex = explainWeakShots(t.video, { captions: t.captions, points: /** @type {any} */ (t).mapPoints, facts: /** @type {any} */ (t).tableFacts }); if (ex.drawn.length) { t.video.splice(0, t.video.length, ...ex.video); log(`Weak or repeated pictures drawn as explanations: ${ex.drawn.length} (${[...new Set(ex.drawn.map((d) => d.template))].join(", ")}).`); } }
   // A canonical timeline was repaired once, before the parts: never repair it a second time here.
   if (o.guard && !o.joinParts && !o.canonical) await guardTimeline(t, { clipDir: dirs.clips, ...(o.fetchClip ? { fetchClip: o.fetchClip } : {}), ...(o.lock ? { lock: o.lock } : {}), ...(o.bank ? { bank: o.bank } : {}), ...(o.moments ? { moments: o.moments } : {}), ...(o.ffmpeg ? { ffmpeg: o.ffmpeg } : {}), log });
   // The same rule: a canonical timeline already had its cards held over a picture when the plan was repaired.
@@ -2561,8 +2560,6 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   let timeline = canonical ?? buildTimeline({ chapters, voice: oneTrack ? {} : spoken, look, fillGraphic: (/** @type {string} */ text) => fillGraphicFor(text, subject0), ...(lock0?.mapPoint ? { mapPoint: lock0.mapPoint } : {}), ...(placePoints.length ? { mapPoints: placePoints } : {}), width: Number(args.width ?? 1920), height: Number(args.height ?? 1080), fps: Number(args.fps ?? 30), fitVoice: args.timing !== "script", carryMusic: Boolean(oneTrack), motionProfile: profileFor({ formatId: filmInfo.formatId ?? filmInfo.film?.formatId, contentType: filmInfo.contentType ?? filmInfo.film?.contentType, topic: filmInfo.topic ?? filmInfo.film?.topic, text: chapters.flatMap((c) => parseSceneLines(c.markdown).map((sc) => sc.narration)).join(" ") }), motionLevel: args.motion ?? filmInfo.motionLevel ?? filmInfo.film?.motionLevel });
   // The places looked up for this film travel with its timeline, so a weak shot that names one can become its map (explain-shots.mjs).
   if (!canonical && placePoints.length) /** @type {any} */ (timeline).mapPoints = placePoints;
-  // The script's checked fact table (voice-film.mjs writes it), for the same pass.
-  try { const f = args.run ? join(args.run, "table-facts.json") : ""; if (!canonical && f && existsSync(f)) /** @type {any} */ (timeline).tableFacts = JSON.parse(readFileSync(f, "utf8")); } catch { /* no table: the lines alone */ }
   if (timeline.timing) console.log(`timing: ${timeline.timing.plannedSeconds} s planned, ${timeline.timing.fittedSeconds} s fitted to the voice (${timeline.timing.stretched} scenes longer, ${timeline.timing.shortened} shorter)`);
   console.log(`look: ${look}`);
   if (!canonical && oneTrack && typeof args.words === "string") {

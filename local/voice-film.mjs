@@ -65,7 +65,7 @@ import { applyCrewGraphics, crewLine } from "../engine/src/research-crew.mjs";
 import { claimLedger, claimLedgerMarkdown } from "../engine/src/claim-ledger.mjs";
 import { withFacts } from "../engine/src/fact-pack.mjs";
 import { factLines } from "../engine/src/fact-report.mjs";
-import { filmFacts, tableSources, tableStatements } from "./fact-pack.mjs";
+import { filmFacts, tableSources } from "./fact-pack.mjs";
 import { withPackMechanism, scriptsWithPack, PACK_MECH } from "../render/graphics/pack-mechanism.mjs";
 import { filmSubject, planVoiceVisuals, quranVisualAdabGuard, respellNames, voiceScore, withMusic } from "../engine/src/voice-visuals.mjs";
 import { checkShotScript, scriptToShotScript, scriptsForTopic } from "../engine/src/shot-script.mjs";
@@ -887,10 +887,7 @@ export async function pictures(o) {
   /** @type {Awaited<ReturnType<typeof filmFacts>>} */
   let facts = { pack: null, check: null, evidence: [], error: "" };
   // The script's own fact table (--facts): its pages are opened with the desk's, and credited in the description.
-  const table = o.factsTable ? await readFile(o.factsTable, "utf8") : "";
-  const sources = tableSources(table);
-  // The renderer draws from the checked statements (render/explain-shots.mjs): they travel in the run folder.
-  if (o.factsTable) await writeFile(join(o.out, "table-facts.json"), JSON.stringify(tableStatements(table)));
+  const sources = o.factsTable ? tableSources(await readFile(o.factsTable, "utf8")) : [];
   if (o.factsTable) console.log(`- fact table ${basename(o.factsTable)}: ${sources.length} source(s).`);
   if (o.media && process.env.ZUPONA_FACTS !== "off") {
     const about = String(o.topic ?? "").trim() || String(bankSubject?.title ?? "") || subjectFromTranscript(u.scenes.map((/** @type {any} */ s) => s.narration).join(" "));
