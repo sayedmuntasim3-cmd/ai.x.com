@@ -17,7 +17,7 @@
 import { wearRecord } from "../engine/src/credit-chips.mjs";
 import { cropStill } from "./crop-still.mjs";
 import { MAP_FLY, mapSvg, routeSvgs } from "./maps.mjs";
-import { SPACE_ZOOM, spaceZoom } from "./space-zoom.mjs";
+import { SPACE_ZOOM, spaceZoom, stateLevel } from "./space-zoom.mjs";
 import { synthSounds } from "./sfx-synth.mjs";
 import { fillGraphicFor, graphicFor, graphicWords, isKitShot } from "./graphics/from-shot.mjs";
 import { threeDClipForShot } from "./three-d/spec.mjs";
@@ -1350,14 +1350,15 @@ export async function renderFilm(o) {
       } catch (error) {
         warnings.push(`${v.id}: the route map could not be drawn (${error instanceof Error ? error.message : error}); a text card stands in.`);
       }
-    } else if (type === "card" && v.map && process.env.ZUPONA_SPACE_ZOOM !== "off" && (await spaceZoom({ lat: Number(v.map.lat), lon: Number(v.map.lon), frames: v.frames, fps: t.fps, width: t.width, height: t.height, dir: join(dirs.cards, "space"), ffmpeg }).then((f) => { spaceClip = f; return true; }, (error) => { warnings.push(`${v.id}: the zoom from space could not be made (${error instanceof Error ? error.message.slice(0, 120) : error}); the drawn map stands in.`); return false; }))) {
+    } else if (type === "card" && v.map && process.env.ZUPONA_SPACE_ZOOM !== "off" && (await spaceZoom({ lat: Number(v.map.lat), lon: Number(v.map.lon), frames: v.frames, fps: t.fps, width: t.width, height: t.height, dir: join(dirs.cards, "space"), ffmpeg, ...(stateLevel(v.map.label) ? { from: 3, to: Number(stateLevel(v.map.label)) } : {}) }).then((f) => { spaceClip = f; return true; }, (error) => { warnings.push(`${v.id}: the zoom from space could not be made (${error instanceof Error ? error.message.slice(0, 120) : error}); the drawn map stands in.`); return false; }))) {
       // From space to the place (render/space-zoom.mjs): real satellite pictures, level by level, then its name.
       input = ["-i", spaceClip];
       chain.push("setsar=1");
       // The exact spot: a target square lands on the point as the zoom reaches it, then the name (and its region) under it.
       const land = ((v.frames / t.fps) * (1 - SPACE_ZOOM.hold)).toFixed(2);
       const box = Math.round(H * 0.07), thick = Math.max(2, Math.round(H * 0.004));
-      chain.push(`drawbox=x=(iw-${box})/2:y=(ih-${box})/2:w=${box}:h=${box}:color=0xF2A93B@0.95:t=${thick}:enable='gte(t,${land})'`);
+      // A whole state has no one spot: the zoom stops while the state is still in view, with no square.
+      if (!stateLevel(v.map.label)) chain.push(`drawbox=x=(iw-${box})/2:y=(ih-${box})/2:w=${box}:h=${box}:color=0xF2A93B@0.95:t=${thick}:enable='gte(t,${land})'`);
       const name = [v.map.label, v.map.context].filter(Boolean).join(" · ").toUpperCase();
       if (name && font) chain.push(`drawtext=expansion=none:textfile='${escPath(writeText(name, "map-label"))}':fontfile='${escPath(font)}':fontcolor=white:fontsize=${Math.round(H * 0.052)}:borderw=3:bordercolor=black@0.6:x=(w-text_w)/2:y=h*0.78:alpha='min(1,max(0,(t-${land})/0.4))'`);
       if (mono) chain.push(`drawtext=expansion=none:textfile='${escPath(writeText(SPACE_ZOOM.credit, "map-credit"))}':fontfile='${escPath(mono)}':fontcolor=white@0.75:fontsize=${Math.max(10, Math.round(H * 0.018))}:x=w-text_w-${Math.round(t.width * 0.02)}:y=h-text_h-${Math.round(H * 0.02)}`);

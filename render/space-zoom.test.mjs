@@ -4,7 +4,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { centreCrop, levelGrid, spaceZoom, tileXY } from "./space-zoom.mjs";
+import { centreCrop, levelGrid, spaceZoom, stateLevel, tileXY } from "./space-zoom.mjs";
 
 test("tileXY: Web Mercator tile coordinates", () => {
   const p = tileXY(0, 0, 1);
@@ -37,4 +37,13 @@ test("spaceZoom builds an mp4 of the asked length from tiles", { skip: spawnSync
   assert.ok(existsSync(out));
   const n = spawnSync("ffprobe", ["-v", "error", "-count_frames", "-select_streams", "v:0", "-show_entries", "stream=nb_read_frames,width,height", "-of", "csv=p=0", out], { encoding: "utf8" }).stdout.trim();
   assert.equal(n, "640,360,48");
+});
+
+test("a whole state ends far out; a town, a dam and a name that is also a city zoom to the spot", () => {
+  assert.equal(stateLevel("Idaho"), 6);
+  assert.equal(stateLevel("texas"), 5);
+  assert.equal(stateLevel("West Virginia"), 7);
+  assert.equal(stateLevel("Rhode Island"), 8);
+  for (const spot of ["Idaho Falls", "Teton Dam", "New York", "Washington", "", undefined]) assert.equal(stateLevel(spot), null);
+  for (let z = 3; z <= 8; z += 1) for (const [lat, lon] of [[44.07, -114.74], [64, -152], [19.9, -155.6]]) assert.doesNotThrow(() => centreCrop(levelGrid(lat, lon, z), 16 / 9));
 });
