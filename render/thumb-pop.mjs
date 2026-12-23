@@ -39,6 +39,22 @@ export function thumbRank(m) {
   return Math.round((Number(m.score) + 8 * Math.max(0, Number(m.match) - 0.28) + 0.8 * up(m.width, 1600) + 0.4 * up(m.colour, 45) + 0.3 * up(m.contrast, 60) + (one ? 0.5 : 0) - 3 * Math.max(0, Number(m.people) || 0) - (Number(m.colour) < 9 ? 0.8 : 0) - (oldFilm ? 0.6 : 0) - (m.kind !== "video" && Number(m.width) < 640 ? 0.4 : 0)) * 1000) / 1000;
 }
 
+/** A picture this far under the film's best one (thumbRank) is a weaker thumbnail than a second look at the best. */
+export const MUCH_WEAKER = 1;
+/**
+ * Which picture each thumbnail tries, in order: every picture near the best one, then the best one again, closer and
+ * laid out differently, and only then the weak ones. Teton film 684 put "80 BILLION GALLONS" on a grey rock while the
+ * photograph of that very water breaking through was used once. A small picture is not shown closer: it would smear. Pure.
+ * @param {any[]} shown moments with their `thumb` rank, best first
+ */
+export function pictureTurns(shown) {
+  const best = shown[0];
+  if (!best) return [];
+  const near = shown.filter((m) => m.thumb >= best.thumb - MUCH_WEAKER);
+  const closer = near.filter((m) => m.kind !== "video" && Number(m.width) >= 1400).slice(0, 2);
+  return [...near, ...[1, 2].flatMap((vary) => closer.map((m) => ({ ...m, vary }))), ...shown.filter((m) => !near.includes(m))];
+}
+
 /** Claims that blame someone. Beside a real, unnamed person they would point at that person (a rescue diver under "THEY KNEW"). */
 const BLAMES = new Set(["knew", "warned", "anyway", "nobody", "never"]);
 /** The picture's own title says real people are in it, even when they are small. */
@@ -111,7 +127,7 @@ export async function popThumbnails(o) {
   // Three thumbnails from one strong picture beat one strong and two weak (lead, 23 Dec): the same archive picture
   // comes round again, closer and laid out differently.
   const shown = ranked.slice(0, o.pictures ? 12 : 7);
-  const turns = o.pictures ? [0, 1, 2].flatMap((vary) => shown.map((/** @type {any} */ m) => ({ ...m, vary }))) : shown;
+  const turns = o.pictures ? [0, 1, 2].flatMap((vary) => shown.map((/** @type {any} */ m) => ({ ...m, vary }))) : pictureTurns(shown);
   for (const m of turns) {
     if (made.length >= (o.count ?? 3)) break;
     const id = `TH-${String.fromCharCode(65 + (o.start ?? 0) + made.length)}`;

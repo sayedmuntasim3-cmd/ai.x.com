@@ -2,6 +2,14 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+## 2026-12-23: the lasting thumbnail recipe, and no weak third thumbnail
+
+- 3,008 thumbnails read by the free picture model against each channel's own usual views. One large, recognisable broken structure does better
+  than mud and rubble (63 of 100 pairs, 50 is chance). Recipe, numbers and limits: `docs/research/THUMBNAIL-STYLE.md` section 11.
+- `pictureTurns` (`render/thumb-pop.mjs`): a much weaker picture waits until the best one has been shown again, closer. Redrawn on two real
+  films: Teton's third thumbnail moved from a grey rock to the breach itself; I-35W's three did not change.
+- Tried and dropped: the same model choosing among our own pictures. It put a smeared frame before a sharp photograph.
+
 ## 2026-12-23: two false thumbnail claims (a warning after the event, work hours as deaths)
 
 - Deepwater v5 offered THEY WERE WARNED from a warning written 6 years after the explosion. "Warned", "knew" and "ignored" now refuse what the sentence

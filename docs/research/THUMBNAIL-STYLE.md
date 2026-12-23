@@ -368,3 +368,34 @@ a line only this event could wear.
    alphabet). It never lifts a title over one that breaks fewer rules.
 4. Tried and dropped: a white line around the failed thing. The outline model finds it on some pictures only, and on Teton's breach
    the line looked ragged or like a fish.
+
+## 11. The lasting recipe for Engineering Disasters & Megaprojects (23 Dec 2026)
+
+The owner asked for the right thumbnail for this niche to be decided, not only studied. **Decision:** the pop style of section 9
+stays. Every thumbnail is one real photograph where **one large broken structure** is recognised at once at phone size, in colour,
+apart from a quiet ground, with 2-4 words of **a fact only this event has**. Never a label, a generic object, a crowd or clutter.
+
+**How it was decided [measured].** 3,008 thumbnails were read by the free picture model already on the film runner (OpenCLIP). Each
+film's views were compared with 24 neighbours on its own channel (2,720 films, 33 channels; 970 with a disaster-like title, 466 on
+structures and works). "Pairs right": of a strong and a weak film of the same channel, how often the number picks the strong one (50 is chance).
+
+| Reading of the thumbnail alone | Films | Pairs right (95 % range) |
+|---|---|---|
+| a model that never saw the channel it is tested on | disaster titles | 59 (53-64) |
+| the same | all films | 53 (range holds 50) |
+| "a broken or collapsed structure" against "mud, rubble, a blur" | structures | 63 (55-72), 11 of 14 channels |
+| the same | disaster titles | 59 (52-67) |
+| the same, only films that are both | 135 | no link seen |
+
+Single looks on disaster titles, strong third against weak third: cracked concrete x1.16, collapsed bridge x1.15, collapsing building
+x1.15, shocked face x1.18. No clear difference: big words, black and white, fire. Red arrows and circles x0.93 (not clear).
+
+**Limits.** Small signals. About 40 looks were tried, and the structure-against-mud reading was written after seeing the best and worst
+thumbnails, so some of it may be luck. The topic itself moves views too. Views, not clicks. No view count is promised.
+
+**What changed.** `pictureTurns` in `render/thumb-pop.mjs`: a picture much weaker than the film's best (1 point of `thumbRank`) waits
+until the best one has been shown again, closer. Teton's "80 BILLION GALLONS" now stands on the water breaking through the dam, not on
+a grey rock. A small photograph or an old film's frame is never shown closer.
+
+**Tried and dropped.** Letting that reading choose among our own pictures. They already read above 67-98 % of the niche's thumbnails, so
+it could not tell them apart, and it once put a smeared film frame before a sharp photograph.
