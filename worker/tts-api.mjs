@@ -5,7 +5,7 @@
  * and sends the MP3 back. Free only: the narrator is Kokoro-82M on a GitHub runner.
  *
  * Routes (all under /api/tts; the owner calls them with the same studio key as /api/voice):
- *   POST /api/tts            { text, narrator } -> { id, status }   (Bearer STUDIO_TOKEN)   narrator: any id of the voice library (engine/src/voice-library.mjs: zupona-narrator-f1..f4, 1..4)
+ *   POST /api/tts            { text, narrator, style? } -> { id, status }   (Bearer STUDIO_TOKEN)   narrator: any id of the voice library (engine/src/voice-library.mjs: zupona-narrator-f1..f4, 1..4)
  *   GET  /api/tts/:id        state: { status: queued|running|done|failed, message, seconds, words }   (Bearer STUDIO_TOKEN)
  *   GET  /api/tts/:id/audio  the finished MP3   (Bearer STUDIO_TOKEN)
  *   GET  /api/tts/:id/text   the text, for the runner   (ticket)
@@ -16,6 +16,7 @@
  * id only (the same HMAC ticket as the voiceover films), never the studio key.
  */
 import { msg } from "../engine/src/messages.mjs";
+import { DEFAULT_ALLROUNDER_STYLE, isAllrounder, isAllrounderStyle } from "../engine/src/allrounder-voice.mjs";
 import { NARRATORS } from "../engine/src/narrator.mjs";
 import { VOICE_LIBRARY } from "../engine/src/voice-library.mjs";
 import { checkTicket, dispatchWorkflow, makeTicket } from "./voice-api.mjs";
@@ -51,7 +52,7 @@ export const wordsOf = (text) => text.split(/\s+/).filter(Boolean).length;
 /**
  * The request, checked: text with at least one word and at most TTS_MAX_WORDS, and one of the studio's narrators.
  * @param {any} body
- * @returns {{ ok: true, text: string, narrator: string, words: number } | { ok: false, error: { en: string, bn: string } }}
+ * @returns {{ ok: true, text: string, narrator: string, words: number, style?: string } | { ok: false, error: { en: string, bn: string } }}
  */
 export function checkTtsRequest(body) {
   const text = typeof body?.text === "string" ? body.text.replace(/\r\n?/g, "\n").trim() : "";
@@ -60,7 +61,12 @@ export function checkTtsRequest(body) {
   if (words > TTS_MAX_WORDS) return { ok: false, error: msg("tts.tooLong", { words: String(words), max: String(TTS_MAX_WORDS) }) };
   const narrator = String(body?.narrator ?? "");
   if (!VOICE_LIBRARY_IDS.has(narrator) || !Object.hasOwn(NARRATORS, narrator)) return { ok: false, error: msg("tts.badNarrator") };
-  return { ok: true, text, narrator, words };
+  const variant = isAllrounder(narrator);
+  const style = variant ? (body?.style ?? DEFAULT_ALLROUNDER_STYLE) : undefined;
+  if ((variant && !isAllrounderStyle(style)) || (!variant && body?.style !== undefined)) {
+    return { ok: false, error: { en: "Choose a valid delivery style for an all-rounder voice.", bn: "অলরাউন্ডার কণ্ঠের জন্য সঠিক বলার ধরন বেছে নিন।" } };
+  }
+  return { ok: true, text, narrator, words, ...(style ? { style } : {}) };
 }
 
 /** @param {string} id */
@@ -78,7 +84,7 @@ const save = (bucket, rec) => bucket.put(key(rec.id).rec, JSON.stringify(rec), {
 /** What the page sees. @param {any} rec */
 function view(rec) {
   const m = rec.status === "done" ? msg("tts.done", { seconds: String(rec.seconds ?? 0) }) : rec.status === "failed" && rec.cause === "github-token" ? msg("tts.githubToken") : rec.status === "failed" ? msg("tts.failed", { error: rec.error ?? "" }) : msg(rec.status === "running" ? "tts.running" : "tts.queued");
-  return { id: rec.id, status: rec.status, narrator: rec.narrator, words: rec.words, seconds: rec.seconds ?? null, estimateSeconds: Math.round(rec.words / WORDS_PER_SECOND), createdAt: rec.createdAt, message: { en: m.en, bn: m.bn } };
+  return { id: rec.id, status: rec.status, narrator: rec.narrator, ...(rec.style ? { style: rec.style } : {}), words: rec.words, seconds: rec.seconds ?? null, estimateSeconds: Math.round(rec.words / WORDS_PER_SECOND), createdAt: rec.createdAt, message: { en: m.en, bn: m.bn } };
 }
 
 /**
@@ -105,7 +111,7 @@ export async function handleTts(request, env, url, deps = {}) {
     if (!checked.ok) return json({ error: checked.error.en, message: checked.error }, 400);
     const id = (deps.uuid ?? (() => crypto.randomUUID()))();
     /** @type {any} */
-    const rec = { id, status: "queued", narrator: checked.narrator, words: checked.words, createdAt: new Date(now()).toISOString() };
+    const rec = { id, status: "queued", narrator: checked.narrator, ...(checked.style ? { style: checked.style } : {}), words: checked.words, createdAt: new Date(now()).toISOString() };
     await bucket.put(key(id).text, checked.text, { httpMetadata: { contentType: "text/plain; charset=utf-8" } });
     if (!env.GITHUB_TOKEN || !env.GITHUB_REPO) {
       rec.status = "failed";
@@ -116,7 +122,7 @@ export async function handleTts(request, env, url, deps = {}) {
     const started = await dispatchWorkflow(
       { token: env.GITHUB_TOKEN, repo: env.GITHUB_REPO, site: env.SITE_URL || url.origin, ref: env.GITHUB_REF || "main", fetch: deps.fetch },
       WORKFLOW,
-      { tts_id: id, site: env.SITE_URL || url.origin, ticket: await makeTicket(env.STUDIO_TOKEN, id, "runner", 3 * 3600, now()), narrator: checked.narrator },
+      { tts_id: id, site: env.SITE_URL || url.origin, ticket: await makeTicket(env.STUDIO_TOKEN, id, "runner", 3 * 3600, now()), narrator: checked.narrator, ...(checked.style ? { style: checked.style } : {}) },
     );
     if (!started.ok) {
       rec.status = "failed";

@@ -69,7 +69,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const lines = scriptLines(script);
   const dir = join(a.run, "narration");
   const worker = kokoroPool({ python: typeof a.python === "string" ? a.python : "python3", model: /** @type {string} */ (files.model), voices: /** @type {string} */ (files.voices), workers: typeof a.workers === "string" ? Number(a.workers) : defaultWorkers() });
-  const r = await narrate({ lines, outDir: dir, versionId: "en-US", contentType: "documentary", narrator: (typeof a.narrator === "string" && a.narrator) || process.env.ZUPONA_NARRATOR || undefined, lexicon, worker, chapterStarts: (script.parts ?? []).map((/** @type {any} */ p) => p?.lastScene ?? p?.scenes?.[p.scenes.length - 1]).filter((/** @type {any} */ s) => typeof s === "string"), log: (l) => console.log(l) });
+  const r = await narrate({ lines, outDir: dir, versionId: "en-US", contentType: "documentary", narrator: (typeof a.narrator === "string" && a.narrator) || process.env.ZUPONA_NARRATOR || undefined, style: typeof a.style === "string" && a.style ? a.style : undefined, lexicon, worker, chapterStarts: (script.parts ?? []).map((/** @type {any} */ p) => p?.lastScene ?? p?.scenes?.[p.scenes.length - 1]).filter((/** @type {any} */ s) => typeof s === "string"), log: (l) => console.log(l) });
   if (r.blocked) { console.error(`BLOCK: ${r.blocked.en}`); process.exit(1); }
   const have = new Set(r.takes.map((t) => t.scene));
   if (r.failed.length > lines.length * 0.05 || !have.size) { console.error(`BLOCK: the narrator failed on ${r.failed.length} of ${lines.length} paragraphs: ${r.failed.slice(0, 2).map((f) => f.error).join("; ")}`); process.exit(1); }

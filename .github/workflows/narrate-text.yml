@@ -3,7 +3,7 @@ name: Narrate text
 # Text → Voice (the landing page's third mode): the Worker (POST /api/tts, worker/tts-api.mjs) keeps the pasted text
 # in R2 and starts this workflow with the id, the narrator and a ticket for that one id. The runner reads the text,
 # narrates it with the studio's own free narrator (Kokoro-82M through render/daily-voice.mjs: the same voice the
-# films use; the 8 voices of the Voice page library, each a split timbre/prosody Kokoro style), masters it to -16 LUFS as an MP3 and
+# films use; the voices of the Voice page library, each a split timbre/prosody Kokoro style), masters it to -16 LUFS as an MP3 and
 # sends it back (PUT /api/tts/<id>/audio). The runner never holds a key, only the ticket. Free: no paid API.
 
 on:
@@ -20,9 +20,13 @@ on:
         description: "The Worker's ticket for this one voice (set by the Worker)"
         required: true
       narrator:
-        description: "Any voice of the Voice page library: zupona-narrator-f1..f4 (female), zupona-narrator-1..4 (male); see engine/src/voice-library.mjs"
+        description: "Any voice of the Voice page library: zupona-narrator-f1..f4 (female), zupona-narrator-1..4 (male), zupona-narrator-jisan, zupona-narrator-rim; see engine/src/voice-library.mjs"
         required: true
         default: "zupona-narrator-f2"
+      style:
+        description: "Optional all-rounder delivery: conversation, explain, news, story, promotion"
+        required: false
+        default: ""
 
 run-name: "Narrate text ${{ inputs.tts_id }}"
 
@@ -42,6 +46,7 @@ jobs:
       TTS_ID: ${{ inputs.tts_id }}
       TTS_TICKET: ${{ inputs.ticket }}
       NARRATOR: ${{ inputs.narrator }}
+      DELIVERY_STYLE: ${{ inputs.style }}
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
     steps:
       - name: Check the inputs
@@ -49,7 +54,12 @@ jobs:
           echo "::add-mask::$TTS_TICKET"
           [[ "$TTS_ID" =~ ^[0-9a-f-]{36}$ ]] || { echo "::error::Bad voice ID."; exit 1; }
           [[ "$SITE" =~ ^https://[A-Za-z0-9.-]+$ ]] || { echo "::error::Bad site."; exit 1; }
-          [[ "$NARRATOR" =~ ^zupona-narrator-(f?[1-4])$ ]] || { echo "::error::Bad narrator."; exit 1; }
+          [[ "$NARRATOR" =~ ^zupona-narrator-(f?[1-4]|jisan|rim)$ ]] || { echo "::error::Bad narrator."; exit 1; }
+          if [[ "$NARRATOR" =~ ^zupona-narrator-(jisan|rim)$ ]]; then
+            [[ -z "$DELIVERY_STYLE" || "$DELIVERY_STYLE" =~ ^(conversation|explain|news|story|promotion)$ ]] || { echo "::error::Bad delivery style."; exit 1; }
+          else
+            [[ -z "$DELIVERY_STYLE" ]] || { echo "::error::Delivery style requires an all-rounder."; exit 1; }
+          fi
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
@@ -73,7 +83,9 @@ jobs:
           mkdir -p ~/.cache/zupona/kokoro && (cd ~/.cache/zupona/kokoro && for f in kokoro-v1.0.onnx voices-v1.0.bin; do [ -f "$f" ] || curl -sSfL --retry 3 -o "$f" "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/$f"; done)
           python3 -m venv ~/.venv-narrator && ~/.venv-narrator/bin/pip install -q kokoro-onnx==0.6.1 soundfile
           node render/text-voice.mjs --in text.txt --out run/script.json
-          node render/daily-voice.mjs --run run --script run/script.json --out narration.mp3 --narrator "$NARRATOR" --python ~/.venv-narrator/bin/python 2>&1 | tee step.log
+          style_args=()
+          if [[ -n "$DELIVERY_STYLE" ]]; then style_args=(--style "$DELIVERY_STYLE"); fi
+          node render/daily-voice.mjs --run run --script run/script.json --out narration.mp3 --narrator "$NARRATOR" "${style_args[@]}" --python ~/.venv-narrator/bin/python 2>&1 | tee step.log
           test "${PIPESTATUS[0]}" = 0
       - name: Master to -16 LUFS and send the MP3
         run: |

@@ -26,6 +26,7 @@ import { dirname, join, resolve } from "node:path";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 import { DELIVERY_PRESETS, NARRATORS, ZUPONA_NARRATOR, expressiveRead, getNarrator, getPreset, narrationCheck, planNarration, presetFor, sentenceAlignment, voiceFor } from "../engine/src/narrator.mjs";
+import { allrounderPlanPreset, allrounderSentences, DEFAULT_ALLROUNDER_STYLE, isAllrounder, isAllrounderStyle } from "../engine/src/allrounder-voice.mjs";
 import { getVersion } from "../engine/src/versions.mjs";
 import { msg } from "../engine/src/messages.mjs";
 import { VOICE_MASTER, masterVoice } from "./narration-master.mjs";
@@ -135,19 +136,26 @@ export function defaultWorkers() {
  * A worker that holds several voice workers (`size > 1`, from kokoroPool) voices scenes side by side;
  * a single worker is fed one job at a time, in order, because its stdin/stdout is one conversation.
  * `narrator` is a NARRATORS id (engine/src/narrator.mjs); none is the default narrator, an unknown one blocks with the reason.
- * @param {{ lines: { scene: string, text: string }[], outDir: string, versionId?: string, contentType?: string, preset?: string, narrator?: string, lexicon?: { term: string, say: string }[], chapterStarts?: string[], worker: { speak: (job: object) => Promise<any>, close: () => void, size?: number }, master?: boolean, ffmpeg?: string, log?: (l: string) => void }} o
+ * @param {{ lines: { scene: string, text: string }[], outDir: string, versionId?: string, contentType?: string, preset?: string, narrator?: string, style?: string, lexicon?: { term: string, say: string }[], chapterStarts?: string[], worker: { speak: (job: object) => Promise<any>, close: () => void, size?: number }, master?: boolean, ffmpeg?: string, log?: (l: string) => void }} o
  */
 export async function narrate(o) {
   const log = o.log ?? (() => {});
-  const preset = getPreset(o.preset) ?? presetFor({ contentType: o.contentType });
+  let preset = getPreset(o.preset) ?? presetFor({ contentType: o.contentType });
   // A narrator object (the voice-library bench's candidates) is used as given; an id must be a NARRATORS one.
   const voice = o.narrator && typeof o.narrator === "object" ? /** @type {any} */ (o.narrator) : getNarrator(/** @type {any} */ (o.narrator));
+  const variant = !!voice && isAllrounder(voice.id);
+  const style = variant ? (o.style ?? DEFAULT_ALLROUNDER_STYLE) : undefined;
+  if (style) {
+    if (!isAllrounderStyle(style)) { o.worker.close(); throw new Error("Invalid all-rounder delivery style"); }
+    // Rim uses the profile's preset when planning; Jisan's measured recipe starts with cinematic.
+    preset = /** @type {any} */ (allrounderPlanPreset(voice.id, style) ?? DELIVERY_PRESETS.cinematic);
+  } else if (o.style !== undefined) { o.worker.close(); throw new Error("Delivery style requires an all-rounder voice"); }
   const plan = voice
     ? planNarration({ lines: o.lines, versionId: o.versionId, contentType: o.contentType, preset, lexicon: o.lexicon, chapterStarts: o.chapterStarts })
     : { ok: false, blocked: msg("narrator.unknown", { id: String(o.narrator), known: Object.keys(NARRATORS).join(", ") }), preset, jobs: [], refused: [] };
   const who = voice ?? ZUPONA_NARRATOR;
   mkdirSync(o.outDir, { recursive: true });
-  const report = { narrator: { id: voice ? who.id : String(o.narrator), engine: who.engine, license: who.license, voice: who.voice, ...("prosody" in who ? { prosody: who.prosody } : {}) }, preset: plan.preset, master: o.master === false ? null : { chain: "documentary-read-v1", targetLufs: VOICE_MASTER.targetLufs, ceilingDbtp: VOICE_MASTER.ceilingDbtp }, blocked: plan.blocked, refused: plan.refused, recorded: 0, mastered: 0, unmastered: /** @type {string[]} */ ([]), kept: 0, failed: /** @type {{ scene: string, error: string }[]} */ ([]), takes: /** @type {{ scene: string, seconds: number, words: number, peak: number, lufs: number | null, cpu?: number }[]} */ ([]), check: /** @type {ReturnType<typeof narrationCheck> | null} */ (null), captions: "sentence edges measured, words spread inside a sentence" };
+  const report = { narrator: { id: voice ? who.id : String(o.narrator), engine: who.engine, license: who.license, voice: who.voice, ...("prosody" in who ? { prosody: who.prosody } : {}) }, preset: plan.preset, ...(style ? { style } : {}), master: o.master === false ? null : { chain: "documentary-read-v1", targetLufs: VOICE_MASTER.targetLufs, ceilingDbtp: VOICE_MASTER.ceilingDbtp }, blocked: plan.blocked, refused: plan.refused, recorded: 0, mastered: 0, unmastered: /** @type {string[]} */ ([]), kept: 0, failed: /** @type {{ scene: string, error: string }[]} */ ([]), takes: /** @type {{ scene: string, seconds: number, words: number, peak: number, lufs: number | null, cpu?: number }[]} */ ([]), check: /** @type {ReturnType<typeof narrationCheck> | null} */ (null), captions: "sentence edges measured, words spread inside a sentence" };
   if (!plan.ok) { o.worker.close(); writeFileSync(join(o.outDir, "narration-report.json"), JSON.stringify(report, null, 1)); return report; }
   try {
     /** @param {import("../engine/src/narrator.mjs").NarrationJob} job */
@@ -156,7 +164,7 @@ export async function narrate(o) {
       const out = join(o.outDir, `${job.scene}.wav`);
       const v = voiceFor(who, plan.preset.speed);
       const read = expressiveRead(who, job);
-      const r = await o.worker.speak({ out, voice: v.voice, ...(v.prosody ? { prosody: v.prosody } : {}), speed: v.speed, lang: who.phonemes, sentences: job.sentences.map((s, i) => ({ text: s.said, pauseAfter: s.pauseAfter, clauses: s.clauses.map((c, k) => ({ text: c.said, speed: Math.round(c.speed * v.scale * read[i][k].factor * 1000) / 1000, ...(read[i][k].lift && who.expression ? { prosody: who.expression.lift.map(([n, w]) => [n, w]) } : {}), pauseAfter: Math.round((c.pauseAfter + read[i][k].pause) * 1000) / 1000 })) })) });
+      const r = await o.worker.speak({ out, voice: v.voice, ...(v.prosody ? { prosody: v.prosody } : {}), speed: v.speed, lang: who.phonemes, sentences: style ? allrounderSentences(job, who.id, style, v) : job.sentences.map((s, i) => ({ text: s.said, pauseAfter: s.pauseAfter, clauses: s.clauses.map((c, k) => ({ text: c.said, speed: Math.round(c.speed * v.scale * read[i][k].factor * 1000) / 1000, ...(read[i][k].lift && who.expression ? { prosody: who.expression.lift.map(([n, w]) => [n, w]) } : {}), pauseAfter: Math.round((c.pauseAfter + read[i][k].pause) * 1000) / 1000 })) })) });
       if (r.error) { report.failed.push({ scene: job.scene, error: r.error }); return; }
       // The take as the voice made it is mastered in place; a take that cannot be measured is kept
       // untouched and named in the report, never gain-guessed.
@@ -229,7 +237,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const workers = args.workers ? Math.max(1, Math.min(8, Number(args.workers) || 1)) : defaultWorkers();
   const pool = kokoroPool({ python: args.python ?? "python3", model: /** @type {string} */ (files.model), voices: /** @type {string} */ (files.voices), workers });
   if (workers > 1) console.log(`narrator: ${workers} voice workers in parallel`);
-  const r = await narrate({ lines, outDir: args.out, versionId: film.versionId ?? "en-US", contentType: film.contentType ?? "documentary", preset: args.preset ?? film.voicePreset, narrator: args.narrator || film.narrator || process.env.ZUPONA_NARRATOR || undefined, lexicon, chapterStarts, worker: pool, master: !process.argv.includes("--no-master"), ffmpeg: args.ffmpeg, log: (l) => console.log(l) });
+  const r = await narrate({ lines, outDir: args.out, versionId: film.versionId ?? "en-US", contentType: film.contentType ?? "documentary", preset: args.preset ?? film.voicePreset, narrator: args.narrator || film.narrator || process.env.ZUPONA_NARRATOR || undefined, style: args.style || undefined, lexicon, chapterStarts, worker: pool, master: !process.argv.includes("--no-master"), ffmpeg: args.ffmpeg, log: (l) => console.log(l) });
   if (r.blocked) { console.error(r.blocked.en); process.exit(1); }
   for (const x of r.refused) console.warn(`${x.scene}: ${x.reason.en}`);
   console.log(JSON.stringify({ preset: r.preset.id, recorded: r.recorded, mastered: r.mastered, unmastered: r.unmastered.length, kept: r.kept, failed: r.failed, refused: r.refused.length, check: r.check, unresolved }, null, 1));
