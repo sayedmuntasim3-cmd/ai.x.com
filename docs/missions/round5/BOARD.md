@@ -9,7 +9,8 @@ here: read your job, then `docs/missions/round5/<JOB>.md` on your branch (state,
 - Motion-sound eb5b98f7: planned drawings, 26 of 39 placed, 6.3 % (simulated on Old River v5); overlaps 13 -> 0, sheet reviewed and good. Reliability asked (09:55 UTC) to merge it into wave 2 (3 conflicts).
 - #608 at 75fdbf63: sheet looked at; Deepwater, Johnstown, St. Francis, Teton good, Old River still weak (one aerial twice).
 - claude/r5-old-river-more (on top of #622, no PR): 22 more photos, can fill 15 of 56 empty paragraphs; not yet seen by the lead. 480p films stay out (720p rule). Worker: site 403s from DTIC and USACE, no permission denial; it then took DTIC reports from archive.org. Lead: 12 may be used (5 LoC, 7 OldRiverControl booklet); 10 from DTIC_ADA030971 and ADA072466 held until the owner decides, no more DTIC copies fetched.
-- #622 (Old River picture seed): green, preview checked. Owner wrote "Continue" after the merge question (12:42 UTC), but the permission system refused the merge again. Do not get it merged another way; he can allow it himself.
+- #622 merged to main as c5938651 (23 Dec, owner allowed that one command). Production: page 200 at 1366 and 390 px, no errors, only the lock page visible; /api/health ok. Bank run 51335626144 (old-river-control) started. Reliability asked to merge main into wave 2.
+- NEXT: bank run green -> wave 2 CI green -> start the Old River film on claude/r5-wave2.
 - Order after his yes: merge #622, check production, bank-build on main (old-river-control), main into wave 2, CI, film (voice ...705), compare with Teton 8.0 / 7.1.
 
 ## Now (23 Dec, 08:25 UTC): new lead session "বস টপ 1"; start here, with HANDOFF.md
