@@ -39,7 +39,7 @@ test("fallback ladder order", () => {
 });
 // ---- B1 part 2: the banks themselves -------------------------------------------------------------
 
-import { BANK_TOPICS, bankLicence, bankMediaResult, bankRelevance, bankStatus, bankProvider, mediaKindOf, rankBankAssets, topicForQuery, bankIndexUrl, bankManifestUrl } from "../src/topic-banks.mjs";
+import { BANK_TOPICS, assetOnTopic, bankLicence, bankMediaResult, bankRelevance, bankStatus, bankProvider, mediaKindOf, rankBankAssets, topicForQuery, bankIndexUrl, bankManifestUrl } from "../src/topic-banks.mjs";
 
 const FIRE = { id: "a".repeat(16), topic: "deepwater-horizon", kind: "photo", title: "Deepwater Horizon on fire", caption: "The rig burns in the Gulf of Mexico", credit: "US Coast Guard", licence: "PUBLIC-DOMAIN", file: "aaa.jpg", width: 1920, height: 1440, year: "2010", place: "Gulf of Mexico", keywords: ["deepwater horizon", "fire"] };
 const BOOM = { id: "b".repeat(16), topic: "deepwater-horizon", kind: "photo", title: "Containment boom", caption: "Boom across the Gulf", licence: "CC0-1.0", file: "bbb.jpg", width: 1600, height: 900, year: "2010", keywords: ["boom"] };
@@ -47,8 +47,8 @@ const CLIP = { id: "c".repeat(16), topic: "deepwater-horizon", kind: "footage", 
 const WEAK = { id: "d".repeat(16), topic: "deepwater-horizon", kind: "photo", title: "An unrelated beach", licence: "CC0-1.0", file: "ddd.jpg", width: 1920, height: 1080 };
 
 test("every topic has the harvest terms a builder needs", () => {
-  assert.equal(BANK_TOPICS.length, 17, "the ten banks plus the six the shot scripts added, plus the Quebec Bridge");
-  for (const id of ["st-francis-dam", "teton-dam", "silver-bridge", "boston-molasses-flood", "oroville-dam", "johnstown-flood", "quebec-bridge"]) {
+  assert.equal(BANK_TOPICS.length, 18, "the ten banks plus the six the shot scripts added, plus the Quebec Bridge and Old River");
+  for (const id of ["st-francis-dam", "teton-dam", "silver-bridge", "boston-molasses-flood", "oroville-dam", "johnstown-flood", "quebec-bridge", "old-river-control"]) {
     assert.ok(BANK_TOPICS.some((t) => t.id === id), `${id} needs its bank`);
   }
   for (const t of BANK_TOPICS) {
@@ -193,4 +193,12 @@ test("a small free figure whose own record names the event passes the quality ga
   const list = bankFillList([{ id: "a", file: "a.png", kind: "photo", source: "wikimedia", title: "Hyatt Regency collapse support", licence: "CC-BY", smallDocument: true }], "hyatt-regency-walkway");
   assert.equal(list[0].document, true);
   assert.equal(list[0].photo, false, "a figure is not a photograph of the event");
+});
+
+test("Old River: the loose words old, river and control never let another place in (film 51231653336)", () => {
+  const own = (/** @type {string} */ title) => assetOnTopic({ title }, "old-river-control");
+  assert.ok(own("Old River Control Structure aerial view"));
+  assert.ok(own("Morganza Spillway gates open, 2011"));
+  for (const other of ["Ruins of an old tower, 1630 drawing", "St. Louis World's Fair exhibit", "Swift River dam, Massachusetts", "Old lock on the river at Keokuk", "Control room, Newark"]) assert.ok(!own(other), other);
+  assert.ok(!assetOnTopic({ title: "Atchafalaya painting" }, { mustSay: ["atchafalaya"], refuse: ["painting"] }), "a file a person refused stays out");
 });
