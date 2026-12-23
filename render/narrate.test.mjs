@@ -90,3 +90,37 @@ test("the female narrator sends its timbre and prosody blends to the worker; an 
   assert.equal(none.jobs.length, 0);
   assert.equal(none.closed, true);
 });
+
+test("the new IDs preserve the legacy timbre while delivering five separate styles", async () => {
+  const { getNarrator, voiceFor } = await import("../engine/src/narrator.mjs");
+  const modes = ["conversation", "explain", "news", "story", "promotion"];
+  for (const [narrator, legacy] of [["zupona-narrator-jisan", "zupona-narrator-2"], ["zupona-narrator-rim", "zupona-narrator-f2"]]) {
+    const old = getNarrator(legacy);
+    const next = getNarrator(narrator);
+    assert.deepEqual(voiceFor(next, .92), voiceFor(old, .92));
+    for (const style of modes) {
+      const worker = fakeWorker();
+      const result = await narrate({ lines: [{ scene: "TEST", text: "How are you? When you connect a circuit, that energy can do useful work." }], outDir: mkdtempSync(join(tmpdir(), "variant-")), narrator, style, worker, master: false });
+      assert.equal(result.recorded, 1);
+      assert.equal(result.style, style);
+      assert.equal(worker.jobs[0].sentences[0].text, "How are you?");
+      assert.equal(worker.jobs[0].sentences[1].clauses[0].text, "When you connect a circuit, that energy can do useful work.");
+      assert.equal(Boolean(worker.jobs[0].sentences[0].clauses[0].prosody), style !== "news");
+    }
+  }
+});
+
+test("the evaluated explain rate is retained, the legacy narrator default is untouched and invalid styles fail closed", async () => {
+  const { getNarrator } = await import("../engine/src/narrator.mjs");
+  assert.equal(getNarrator(undefined)?.id, "zupona-narrator-2");
+  const worker = fakeWorker();
+  const text = "Think of a battery as a small store of energy. When you connect a circuit, that energy can do useful work.";
+  await narrate({ lines: [{ scene: "S", text }], outDir: mkdtempSync(join(tmpdir(), "variant-rate-")), narrator: "zupona-narrator-jisan", style: "explain", worker, master: false });
+  assert.deepEqual(worker.jobs[0].sentences.map(s => s.clauses[0].speed), [.787, .787]);
+  for (const [narrator, style] of [["zupona-narrator-2", "conversation"], ["zupona-narrator-rim", "wrong"]]) {
+    const blocked = fakeWorker();
+    await assert.rejects(narrate({ lines: [{ scene: "S", text: "No." }], outDir: mkdtempSync(join(tmpdir(), "variant-invalid-")), narrator, style, worker: blocked }));
+    assert.equal(blocked.jobs.length, 0);
+    assert.equal(blocked.closed, true);
+  }
+});

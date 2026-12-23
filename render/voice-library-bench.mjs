@@ -13,6 +13,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { isAllrounder } from "../engine/src/allrounder-voice.mjs";
 import { NARRATORS } from "../engine/src/narrator.mjs";
 import { CANDIDATE_VOICES } from "../engine/src/voice-candidates.mjs";
 import { kokoroPool, modelFiles, narrate } from "./narrate.mjs";
@@ -26,7 +27,7 @@ export function passage() {
 }
 
 /** The pool: the studio's own narrators and the candidates, by id. */
-export const POOL = [...Object.values(NARRATORS), ...CANDIDATE_VOICES];
+export const POOL = [...Object.values(NARRATORS).filter((v) => !isAllrounder(v.id)), ...CANDIDATE_VOICES];
 
 /** What a score needs to pass, and how the rest is ranked (docs/VOICE_SYSTEM.md, "The voice library"). */
 export const GATES = { maxWer: 0.06, minPitchMovement: 7, minWpm: 140, maxWpm: 160, maxPeakDb: -1, lufsTarget: -16, lufsTolerance: 1.5 };

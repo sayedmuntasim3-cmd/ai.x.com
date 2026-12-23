@@ -557,3 +557,18 @@ test("the held pictures (DTIC report copies) are never a build's picks", async (
     assert.doesNotMatch(await readFile(new URL(f, dir), "utf8"), /HELD_PICKS/, f);
   }
 });
+
+test("every seed's picks are unique, pass its own wall and carry a free licence and a credit", async () => {
+  const { pickAssets } = await import("./build-bank.mjs");
+  const { BANK_TOPICS, assetOnTopic } = await import("../engine/src/topic-banks.mjs");
+  const seeds = BANK_TOPICS.filter((t) => t.picks);
+  assert.ok(seeds.some((t) => t.id === "st-francis-dam"));
+  for (const seed of seeds) {
+    const picks = pickAssets(seed);
+    for (const key of ["id", "title", "sourceUrl"]) assert.equal(new Set(picks.map((p) => p[key])).size, picks.length, `${seed.id} ${key}`);
+    for (const p of picks) {
+      assert.ok(assetOnTopic(p, seed) && p.credit && p.caption && p.licence === "PUBLIC-DOMAIN", p.id);
+      if (p.crop) { const [x0, y0, x1, y1] = p.crop; assert.ok(x0 >= 0 && y0 >= 0 && x1 <= 1 && y1 <= 1 && x0 < x1 && y0 < y1, p.id); }
+    }
+  }
+});

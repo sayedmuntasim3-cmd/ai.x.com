@@ -107,3 +107,19 @@ test("the earth-bank breach drawing is for an earth dam only",()=>{
   assert.equal(run("earth-dam"),1);
   assert.equal(run("concrete-gravity"),0);
 });
+test("a view the script's plan calls untrue is never drawn",()=>{
+  const run=never=>{const t={...timeline(["The dam stored water.","The main spillway carried the overflow.","The wind was calm.","The wind was calm.","The dam collapsed."]),structure:"earth-dam",visualPlan:{moments:[],never}};
+    // a long film: the breach drawing alone must not use up the drawings' share
+    for(let i=16;i<60;i++)t.video.push({id:"s"+i,type:"clip",still:true,start:15+i*5,end:20+i*5,frames:150});
+    planAnimations(t);return t.video.map(v=>v.graphic?.data?.simulation??v.graphic?.data?.sectionView).filter(Boolean);};
+  assert.deepEqual(run([]).sort(),["dam","spill"]);
+  assert.deepEqual(run(["dam","spill"]),[]);
+});
+test("a script's plan can hold one cutaway to fewer uses",()=>{
+  const run=most=>{const t={...timeline([]),visualPlan:{moments:[],most}};
+    t.captions=[0,1,2].map(i=>({text:"The workers dug a key trench with steep walls.",start:15+i*60,end:19+i*60,words:"The workers dug a key trench with steep walls.".split(" ").map((text,j)=>({text,start:15+i*60+j*.3}))}));
+    t.video=Array.from({length:40},(_,i)=>({id:"s"+i,type:"clip",still:true,start:15+i*5,end:20+i*5,frames:150,filmTopic:"Teton Dam"}));
+    planAnimations(t,5);return t.video.filter(v=>v.graphic?.preset==="key-trench").length;};
+  assert.equal(run(undefined),3);
+  assert.equal(run({"key-trench":2}),2);
+});

@@ -5,25 +5,41 @@ import { VOICE_LIBRARY } from "../src/voice-library.mjs";
 
 const all = [...VOICE_LIBRARY.female, ...VOICE_LIBRARY.male];
 
-test("the library has four voices a gender, each a real narrator, ranked 1 to 4 by score", () => {
+test("the library recommends one new all-rounder per gender, then keeps the four legacy ranks", () => {
   for (const g of /** @type {const} */ (["female", "male"])) {
     const voices = VOICE_LIBRARY[g];
-    assert.equal(voices.length, 4);
-    assert.deepEqual(voices.map((v) => v.rank), [1, 2, 3, 4]);
-    for (let i = 1; i < voices.length; i += 1) assert.ok(voices[i - 1].score >= voices[i].score, `${g}: ranked by score`);
+    assert.equal(voices.length, 5);
+    assert.deepEqual(voices.map((v) => v.rank), [1, 2, 3, 4, 5]);
+    assert.equal(voices[0].id, g === "female" ? "zupona-narrator-rim" : "zupona-narrator-jisan");
+    assert.equal(voices[0].name, g === "female" ? "Rim" : "Jisan");
+    assert.equal(voices[0].score, null);
+    assert.equal(voices[0].measured, null);
+    for (let i = 2; i < voices.length; i += 1) {
+      const prev = voices[i - 1].score, next = voices[i].score;
+      assert.ok(prev !== null && next !== null && prev >= next, `${g}: legacy voices ranked by score`);
+    }
     for (const v of voices) {
       assert.equal(v.gender, g);
       assert.ok(Object.hasOwn(NARRATORS, v.id), `${v.id} is in NARRATORS`);
       assert.ok(v.name && v.character.en.includes("·") && v.character.bn, "a name and a character line in en and bn");
     }
   }
-  assert.equal(new Set(all.map((v) => v.id)).size, 8);
+  assert.equal(new Set(all.map((v) => v.id)).size, 10);
 });
 
-test("f1 and narrator-2 stay in the set; every voice passed the gates it was ranked by", () => {
+test("legacy names, IDs, scores and measured gates stay available", () => {
   const ids = all.map((v) => v.id);
   assert.ok(ids.includes("zupona-narrator-f1") && ids.includes("zupona-narrator-2"));
-  for (const v of all) {
+  assert.deepEqual(VOICE_LIBRARY.female.slice(1).map((v) => [v.id, v.name, v.score]), [
+    ["zupona-narrator-f2", "Ember", 84.8], ["zupona-narrator-f4", "Sage", 73.4],
+    ["zupona-narrator-f3", "Wren", 72.2], ["zupona-narrator-f1", "Ivy", 58.1],
+  ]);
+  assert.deepEqual(VOICE_LIBRARY.male.slice(1).map((v) => [v.id, v.name, v.score]), [
+    ["zupona-narrator-2", "Finn", 85], ["zupona-narrator-1", "Cedar", 80.2],
+    ["zupona-narrator-3", "Atlas", 74.1], ["zupona-narrator-4", "Jasper", 73.3],
+  ]);
+  for (const v of all.filter((v) => v.rank > 1)) {
+    assert.ok(v.measured, `${v.id} retains its measured benchmark`);
     assert.ok(v.measured.wer <= 0.06, `${v.id} word error rate`);
     assert.ok(v.measured.pitchMovement >= 7, `${v.id} is not flat`);
     assert.ok(v.measured.wpm >= 140 && v.measured.wpm <= 160, `${v.id} pace`);

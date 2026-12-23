@@ -145,7 +145,9 @@ export function planExplanations(t){
   if(!/\b(?:dams?|embankments?|levees?|spillways?)\b/i.test(source)||!/\b(?:water|river|reservoir|flood)\b/i.test(source))return [];
   const length=v=>Math.max(0,v.end-v.start);
   const earth=(t.structure??t.visualPlan?.structure)==="earth-dam";
-  const allowed=kind=>!WEAK.has(kind)&&(earth||ANY.has(kind));
+  // Views this film's facts say are untrue for its structure (<script>.visuals.json "never").
+  const never=new Set(t.visualPlan?.never??[]);
+  const allowed=kind=>!never.has(kind)&&!WEAK.has(kind)&&(earth||ANY.has(kind));
   // Planned drawings come first: their seconds are kept free (with the shot on each side, so no card sits next to
   // theirs), their lines are not explained again, and they count in the same three-of-a-kind window.
   const words=(t.captions??[]).flatMap(c=>c.words??[]);

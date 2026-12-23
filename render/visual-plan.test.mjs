@@ -21,6 +21,8 @@ for (const file of readdirSync(dir).filter((f) => f.endsWith(".visuals.json"))) 
     // Old River's plan was written before that rule and is left as it was.
     assert.ok(at !== null && (file.startsWith("22-") || at >= MOMENT_OPEN.untilSeconds), m.quote);
     assert.ok(ids.has(m.source), `${m.quote}: ${m.source}`);
+    // American spelling in everything the viewer reads.
+    assert.doesNotMatch(JSON.stringify(m.graphic), /\b(centres?|centred|modelled|modelling|metres?|litres?|fibres?|colours?|harbours?|neighbours?|labour|armour|behaviour|defences?|travell(ed|ing)|levelled|signalled|mould|analyse[ds]?|organis\w+|centralis\w+|catalogue|storey)\b/i, m.quote);
     const d = m.graphic.data;
     const drawn = [d.title, d.label, d.context, ...(d.items ?? []).map((i) => i.label), ...(d.steps ?? []), ...(d.parts ?? []).map((p) => p.label?.text), ...(d.items ?? []).flatMap((i) => [i.text, i.year, i.label])].filter(Boolean).join(" ").replace(/(\d),(?=\d{3})/g, "$1");
     // the frame holds four words of a title, a step or a label: more is cut off mid-sentence

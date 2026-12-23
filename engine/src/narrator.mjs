@@ -199,6 +199,10 @@ export const ZUPONA_NARRATOR_F4 = designed("zupona-narrator-f4", "Zupona Narrato
 /** Male, bright and friendly: the explainer (candidate male-N). */
 export const ZUPONA_NARRATOR_4 = designed("zupona-narrator-4", "Zupona Narrator (male, explainer)", [["am_eric", 0.5], ["am_liam", 0.3], ["am_puck", 0.2]], [["am_eric", 0.5], ["am_liam", 0.5]]);
 
+/** Separate variants: share the licensed timbre and base prosody; never mutate legacy narrators. */
+export const ZUPONA_NARRATOR_JISAN = Object.freeze({ ...ZUPONA_NARRATOR_2, id: "zupona-narrator-jisan", name: "Jisan (all-rounder)" });
+export const ZUPONA_NARRATOR_RIM = Object.freeze({ ...ZUPONA_NARRATOR_F2, id: "zupona-narrator-rim", name: "Rim (all-rounder)" });
+
 /** Every narrator the studio can voice a film with; the default male is zupona-narrator-2 (zupona-narrator-1 stays available). */
 export const NARRATORS = Object.freeze({
   [ZUPONA_NARRATOR.id]: ZUPONA_NARRATOR,
@@ -209,6 +213,8 @@ export const NARRATORS = Object.freeze({
   [ZUPONA_NARRATOR_F3.id]: ZUPONA_NARRATOR_F3,
   [ZUPONA_NARRATOR_F4.id]: ZUPONA_NARRATOR_F4,
   [ZUPONA_NARRATOR_4.id]: ZUPONA_NARRATOR_4,
+  [ZUPONA_NARRATOR_JISAN.id]: ZUPONA_NARRATOR_JISAN,
+  [ZUPONA_NARRATOR_RIM.id]: ZUPONA_NARRATOR_RIM,
 });
 
 export { VOICE_LIBRARY } from "./voice-library.mjs";
