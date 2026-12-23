@@ -175,6 +175,22 @@ export function harvestLine(s) {
 }
 
 /**
+ * Every harvest finished, or `maxMs` over (each harvest stops itself at its own budget; this is only for one that hangs).
+ * @param {{ start: (queries: string[]) => Promise<void> }[]} harvesters already started @param {number} [maxMs]
+ */
+export async function harvestsDone(harvesters, maxMs = 300_000) {
+  /** @type {ReturnType<typeof setTimeout> | undefined} */
+  let timer;
+  await Promise.race([Promise.all(harvesters.map((h) => h.start([]))), new Promise((r) => { timer = setTimeout(r, maxMs); })]).finally(() => clearTimeout(timer));
+}
+
+/** The archives a film's harvest asks (none when it is off). @param {Record<string, string | undefined>} [env] @returns {Set<string>} */
+export function harvestIds(env = {}) {
+  if (String(env.ZUPONA_HARVEST ?? "on").toLowerCase() === "off") return new Set();
+  return new Set(String(env.ZUPONA_HARVEST_IDS || "internet-archive,loc,open-archives,engineering-archives,nasa").split(",").map((x) => x.trim()).filter(Boolean));
+}
+
+/**
  * Wrap the slow archives of a run in place and start their harvest (the one place the film and the benchmark share).
  * @param {any[]} archives the run's archive providers (replaced in place by their wrapped twins)
  * @param {{ topic?: string, queries: string[], env?: Record<string, string | undefined> }} o
@@ -185,7 +201,7 @@ export function startHarvest(archives, o) {
   /** @type {ReturnType<typeof harvestProvider>[]} */
   const harvesters = [];
   if (String(env.ZUPONA_HARVEST ?? "on").toLowerCase() === "off") return { plan: [], harvesters };
-  const slowIds = new Set(String(env.ZUPONA_HARVEST_IDS || "internet-archive,loc,open-archives,engineering-archives,nasa").split(",").map((x) => x.trim()).filter(Boolean));
+  const slowIds = harvestIds(env);
   const plan = harvestPlan({ topic: o.topic, queries: o.queries, max: Math.max(10, Number(env.ZUPONA_HARVEST_QUERIES) || 80) });
   // LoC's gate (one call every 5 s) and the shared Commons host take fewer questions than the rest.
   const planFor = (/** @type {string} */ id) => (id === "loc" ? plan.slice(0, 24) : id === "engineering-archives" ? plan.slice(0, 40) : plan);
