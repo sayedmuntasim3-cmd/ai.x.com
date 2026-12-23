@@ -85,6 +85,7 @@ import { landNumbers } from "../engine/src/sync-snap.mjs";
 import { holdingCurve, holdingVerdict, renderedAttention, timelineHoldEvents } from "../engine/src/retention-proxy.mjs";
 import { wholeCardText, shortenCards, backdropCards } from "../engine/src/card-text.mjs";
 import { capCardWords, breakCardRuns, holdPlainCards } from "./card-laws.mjs";
+import { limitHolds } from "./hold-limit.mjs";
 import { splitLongShots, beatSplit, holdPictureOverCards, heldFootage, isVideoUrl, SPLIT_OVER } from "../engine/src/split-shots.mjs";
 import { savePlanDownloads, usePlanDownloads } from "./plan-clips.mjs";
 import { STROBE_STEP, archiveFilmFix, bestWindow, biggestStep, clipDuration, emptyShare, insideClip, pastTitles, probeClipWindow, safeClipWindow } from "./clip-probe.mjs";
@@ -1021,6 +1022,10 @@ export async function guardTimeline(t, o) {
   const repicked = String(process.env.ZUPONA_KEEP_SHOTS ?? "").split(",").filter(Boolean);
   { const jw = joinWeakShots(t.video, { fps: t.fps, keep: repicked }); if (jw.joined.length) { t.video.splice(0, t.video.length, ...jw.video); log(`Weak or repeated pictures given to the shot before: ${jw.joined.length}.`); } }
   { const ex = explainWeakShots(t.video, { captions: t.captions, points: /** @type {any} */ (t).mapPoints, keep: repicked }); if (ex.drawn.length) { t.video.splice(0, t.video.length, ...ex.video); log(`Weak or repeated pictures drawn as explanations: ${ex.drawn.length} (${[...new Set(ex.drawn.map((d) => d.template))].join(", ")}).`); } }
+  // After every pass that holds a picture: one picture never stays on for minutes (St. Francis run 51416961984: one house for 107 s).
+  { const lh = limitHolds(t.video, { bank: o.bank ?? [], bad, captions: t.captions, ...(o.lock ? { accept: (/** @type {any} */ c) => topicLocked(c, o.lock ?? null).ok } : {}) });
+    if (lh.changed.length) log(`Held pictures: ${lh.changed.length} held shot(s) given another picture; the longest time on one still ${lh.longest.before} -> ${lh.longest.after} s.`);
+    /** @type {any} */ (sum).longestHold = lh.longest; }
   if (closeSoftly(t.video, t.fps)) log("The film's last picture fades out instead of stopping dead.");
   const cards = plainCardShare(t.video);
   /** @type {any} */ (sum).plainCards = cards;
