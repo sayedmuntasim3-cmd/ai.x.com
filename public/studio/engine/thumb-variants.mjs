@@ -8,6 +8,8 @@
  * Pure: takes a film's metadata, returns 2 thumbnail variants.
  */
 
+import { inDigits } from "./spoken-digits.mjs";
+
 /**
  * Generate thumbnail text (0-4 words, max 26 chars).
  * @param {string} title
@@ -141,19 +143,65 @@ export function pictureRole(pic, topic) {
   return { on, role, landscape: w >= h, pixels: w * h, scale: SCALE.test(text) };
 }
 
+/** A record of something beside the event: people talking about it, a place remembering it, a drawing of it from above. */
+const BESIDE = /\b(meetings?|conference|briefing|tour(?:ed)?|personnel|delegation|ceremony|visit(?:s|ed)?|memorial|museum|on display|exhibit|monument|marker|plaque|crowds?|camp of|military post|relief|rations|headquarters|anniversary|re-?enactment|collage|contact sheet|site plan|landsat|satellite|stereo(?:view|graph))\b/i;
+/** The water, the wreck or the failure itself. */
+const WRECK = /\b(flood\w*|failure|failed|after|ruins?|wreck\w*|debris|collapse[ds]?|breach\w*|spillway open|opening|open(?:ed)? gates?|bays open|standing section|wreckage|fire|burning|explosion|leak\w*|crack\w*|damaged?)\b/i;
+const YEARS = /\b(1[89]\d\d|20\d\d)\b/g;
+
+/**
+ * The year of the event: the topic's own, else the year the narration says most. Pure.
+ * @param {string} topic @param {string} [narration]
+ * @returns {number | null}
+ */
+export function eventYear(topic, narration = "") {
+  const own = String(topic ?? "").match(YEARS);
+  if (own) return Number(own[0]);
+  /** @type {Map<string, number>} */
+  const said = new Map();
+  for (const y of inDigits(narration).match(YEARS) ?? []) said.set(y, (said.get(y) ?? 0) + 1);
+  const top = [...said].sort((a, b) => b[1] - a[1])[0];
+  return top ? Number(top[0]) : null;
+}
+
+/**
+ * Other works the film names again and again beside its subject ("Morganza Spillway" in the Old River film): their
+ * pictures are pictures of this event too. Pure.
+ * @param {string} topic @param {string} [narration]
+ * @returns {string[]}
+ */
+export function alsoNames(topic, narration = "") {
+  const main = new Set(topicKeys(topic).name);
+  /** @type {Map<string, number>} */
+  const said = new Map();
+  for (const m of String(narration).matchAll(/\b((?:[A-Z][\p{L}'é-]+ ){1,3})(Spillway|Dam|Bridge|Levee|Tunnel|Platform)\b/gu)) {
+    const words = m[1].trim().split(" ").filter((w) => !/^(The|A|An|At|In|On|But|And|So|When|This|That|Its|His|Their)$/.test(w));
+    if (!words.length || words.some((w) => main.has(w.toLowerCase()))) continue;
+    const name = `${words.join(" ")} ${m[2]}`;
+    // Once it is called a work of that kind, its bare name counts too ("Morganza" after "the Morganza Spillway").
+    said.set(name, String(narration).split(words.join(" ")).length - 1);
+  }
+  return [...said].filter(([, n]) => n >= 3).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([name]) => name);
+}
+
 /**
  * The pictures a film's thumbnails may use, strongest first per role: only ones that name the subject
  * (on >= 0.5), at least 300 px on the short side, landscape and larger first. Pure.
  * @template {{ title?: string, description?: string, tags?: string[], width?: number | null, height?: number | null, source?: string, ai?: boolean, aiGenerated?: boolean, license?: string }} P
  * @param {P[]} pictures @param {string} topic
+ * @param {{ year?: number | null, also?: string[] }} [o] the event's year and the other works the film is about
  * @returns {{ event: (P & { fit: ReturnType<typeof pictureRole> })[], detail: (P & { fit: ReturnType<typeof pictureRole> })[], place: (P & { fit: ReturnType<typeof pictureRole> })[] }}
  */
-export function rankThumbPictures(pictures, topic) {
+export function rankThumbPictures(pictures, topic, o = {}) {
+  const year = o.year ?? eventYear(topic);
   /** @type {{ event: any[], detail: any[], place: any[] }} */
   const out = { event: [], detail: [], place: [] };
   for (const p of pictures ?? []) {
-    const fit = pictureRole(p, topic);
+    let fit = pictureRole(p, topic);
+    const record = `${p.title ?? ""} ${p.description ?? ""}`;
+    if (fit.on < 0.5 && (o.also ?? []).some((name) => record.toLowerCase().includes(name.toLowerCase()))) fit = { ...fit, on: 0.7 };
     if (fit.on < 0.5) continue;
+    if (p.source !== "bank" && p.source !== "film" && BESIDE.test(record)) continue;
     // The left of the seam is a real photograph: never a chart, map, logo, page or document (Deepwater's redo picked
     // an organisational chart as "the failed part").
     // Its Commons categories count too: a NOAA closure map's title says "Fishing Closure", its category says "Maps".
@@ -167,7 +215,25 @@ export function rankThumbPictures(pictures, topic) {
   // A scale cue (people or vehicles beside the failure, named in the picture's own record) lifts a picture a little
   // among equals (15 Dec market study): it never outranks a picture that names the subject better.
   const score = (/** @type {any} */ p) => p.fit.on * 2 + (p.fit.landscape ? 1 : 0) + Math.min(1, p.fit.pixels / 1.5e6) + (p.source === "bank" ? 0.5 : 0) + (p.fit.scale ? 0.4 : 0) - (/\b(fig|figure)\b|\bNARA\b/i.test(String(p.title ?? "")) ? 1.6 : 0);
-  for (const k of /** @type {const} */ (["event", "detail", "place"])) out[k].sort((a, b) => score(b) - score(a));
+  // The water, the wreck and the failure of its own time come before the same place photographed decades later.
+  const later = (/** @type {any} */ p) => {
+    if (!year) return false;
+    // The picture's own date and title say when it was taken ("Wing Dike 2006"); a description also tells the old story.
+    const taken = (`${p.date ?? ""} ${p.title ?? ""}`.match(YEARS) ?? []).map(Number);
+    const years = taken.length ? taken : (String(p.description ?? "").match(YEARS) ?? []).map(Number);
+    return years.length > 0 && Math.min(...years) >= year + 10;
+  };
+  const worth = (/** @type {any} */ p) => score(p) + (WRECK.test(`${p.title ?? ""} ${p.description ?? ""}`) ? 1.2 : 0) - (later(p) ? 2.5 : 0)
+    // "Before collapse" is the calm picture; a mounted card ("17537u") shows its cardboard at the size of a phone.
+    - (/\bbefore\b|vóór/i.test(String(p.title ?? "") + " " + String(p.description ?? "").slice(0, 60)) ? 1 : 0) - (/\b\d{5}u\b/.test(String(p.title ?? "")) ? 1.5 : 0);
+  // "Tree in House crop" is "Tree in House" again, never a second picture.
+  const whole = new Set([...out.event, ...out.detail, ...out.place].map((p) => String(p.title ?? "")));
+  for (const k of /** @type {const} */ (["event", "detail", "place"])) out[k] = out[k].filter((p) => !(/ \(?crop(?:ped)?\)?$/i.test(String(p.title ?? "")) && whole.has(String(p.title).replace(/ \(?crop(?:ped)?\)?$/i, ""))));
+  // With a picture of its own time in hand, the same place decades later is not used at all: one strong picture shown
+  // three ways beats a weak second one.
+  if ([...out.event, ...out.detail, ...out.place].some((p) => !later(p) && p.fit.on >= 0.8 && WRECK.test(`${p.title ?? ""} ${p.description ?? ""}`))) for (const k of /** @type {const} */ (["event", "detail", "place"])) out[k] = out[k].filter((p) => !later(p));
+  for (const k of /** @type {const} */ (["event", "detail", "place"])) out[k].sort((a, b) => worth(b) - worth(a));
+  for (const k of /** @type {const} */ (["event", "detail", "place"])) for (const p of out[k]) p.fit = { ...p.fit, worth: Math.round(worth(p) * 100) / 100 };
   return out;
 }
 
