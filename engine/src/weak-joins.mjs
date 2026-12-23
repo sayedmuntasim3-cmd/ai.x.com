@@ -7,15 +7,16 @@
  * picking again cannot help; showing the weak one for no time can.
  *
  * Only a plain picture is taken over and only by a plain picture: a shot with its own words, date, map, drawing or
- * chapter title stays. The cold open (30 s) keeps its cuts. A joined shot never passes `split-shots.mjs`'s limit for
- * a still, and one picture never runs past the critic's 9 s.
+ * chapter title stays. The cold open (30 s) keeps its cuts. A joined still keeps `split-shots.mjs`'s 6 s limit unless its camera moves (then 7 s), and one picture never runs past the critic's 9 s.
  * `keep` names shots a repair round re-picked: they are never taken over, or the new picture would not be in the plan the
  * repair reads (`render/segment-reuse.mjs` pinPlan) and the old one would stay, silently. A cut piece follows its shot.
  */
 import { SPLIT_OVER } from "./split-shots.mjs";
 
-export const WEAK_JOIN = Object.freeze({ floor: 0.25, after: 30, clipSeconds: 7, runSeconds: 9 });
+export const WEAK_JOIN = Object.freeze({ floor: 0.25, after: 30, clipSeconds: 7, movingStillSeconds: 7, runSeconds: 9 });
 
+/** A still whose camera really moves (a push, pan or tilt) holds as long as footage does; a held frame does not. */
+const longest = (/** @type {any} */ p) => (!p.still ? WEAK_JOIN.clipSeconds : p.move && p.move.kind !== "hold" && p.move.amount > 0 ? WEAK_JOIN.movingStillSeconds : SPLIT_OVER);
 const picture = (/** @type {any} */ v) => v?.type === "clip" && Boolean(v.url);
 const under = (/** @type {any} */ v) => Number.isFinite(v?.relevance) && v.relevance < WEAK_JOIN.floor;
 const ownWork = (/** @type {any} */ v) => Boolean(v.chapterTitle || v.title || v.text || v.graphic || v.map || v.chart || v.split || v.counter || v.dateStamp || v.coldOpen);
@@ -42,7 +43,7 @@ export function joinWeakShots(video, o = {}) {
       // The same picture may already run across the shots before this one.
       let from = p.start;
       for (let i = out.length - 2; i >= 0 && out[i].url === p.url; i -= 1) from = out[i].start;
-      if (length <= (p.still ? SPLIT_OVER : WEAK_JOIN.clipSeconds) + 0.001 && v.end - from <= WEAK_JOIN.runSeconds) {
+      if (length <= longest(p) + 0.001 && v.end - from <= WEAK_JOIN.runSeconds) {
         const offset = p.end - p.start;
         // Punch-ins and shakes are seconds from their own shot's start.
         for (const key of ["punchIns", "shakes"]) if (v[key]?.length) p[key] = [...(p[key] ?? []), ...v[key].map((/** @type {number} */ s) => Math.round((s + offset) * 1000) / 1000)];

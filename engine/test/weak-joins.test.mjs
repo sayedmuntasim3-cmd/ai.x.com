@@ -28,3 +28,9 @@ test("a re-picked shot is never taken over, so the repair's new picture is in th
   assert.ok(joinWeakShots(video).joined.length);
   assert.deepEqual(joinWeakShots(video, { keep: ["SC1-2"] }).joined, []);
 });
+
+test("a still holds 7 s only when its camera moves", () => {
+  const at = (move) => ids(joinWeakShots([shot("a", 40, 45, { still: true, move }), shot("b", 45, 46.8, { relevance: 0.1 })]));
+  assert.deepEqual(at({ kind: "push", amount: 0.05 }), ["a"]);
+  assert.deepEqual(at({ kind: "hold", amount: 0 }), ["a", "b"]);
+});
