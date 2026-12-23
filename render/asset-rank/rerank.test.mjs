@@ -657,3 +657,21 @@ test("the stock library is asked the line's own words, never the event's name gl
   assert.deepEqual(stockAsks({ moods: ["a", "b", "c"] }), ["a", "b"], "a line the archives serve asks two");
   assert.equal(stockAsks({ queries: ["lighthouse night"] }), null, "no bare words: the old way");
 });
+
+test("the eyes also look at the pictures the fill put in, and a refused one gives way only to one they accept", async () => {
+  const { lookAtFills } = await import("./rerank.mjs");
+  const row = (/** @type {string} */ id, fit = 0.3) => ({ c: { id, title: id }, total: fit, fit });
+  const shot = (/** @type {string} */ id, /** @type {number} */ start, /** @type {any[]} */ near) => ({ s: { id, start, sentence: `line ${id}` }, ranked: [], near });
+  const bad = row("bad"), good = row("good", 0.2), lone = row("lone"), seen = row("seen"), worse = row("worse"), poor = row("poor", 0.1);
+  const plan = [shot("A", 0, [bad, good]), shot("B", 5, [lone]), shot("C", 10, [seen]), shot("D", 15, [worse, poor]), shot("E", 20, [])];
+  /** @type {string[]} */
+  const asked = [];
+  const judge = async (/** @type {any} */ _p, /** @type {any} */ x) => { if (x.c.id === "seen") return null; asked.push(x.c.id); return { fits: x.c.id === "good" }; };
+  const r = await lookAtFills(plan, [bad, lone, seen, worse, null], { judge, over: () => false, floorSeconds: 600, limit: 2 });
+  assert.deepEqual(r.chosen.map((x) => x?.c.id ?? null), ["good", "lone", "seen", "worse", null], "swapped only for an accepted one, never emptied");
+  assert.deepEqual(asked, ["bad", "good", "lone", "worse", "poor"]);
+  assert.deepEqual([r.looked, r.refused, r.swapped, r.left], [5, 3, 1, 0]);
+  // Out of time: nothing is asked, nothing changes, and the shots not reached are counted.
+  const late = await lookAtFills(plan, [bad, lone, null, null, null], { judge: async () => { throw new Error("not asked"); }, over: () => true });
+  assert.deepEqual([late.left, late.looked, late.chosen[0]], [2, 0, bad]);
+});
