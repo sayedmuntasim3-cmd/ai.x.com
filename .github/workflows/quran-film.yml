@@ -15,6 +15,8 @@ on:
   push:
     paths:
       - "render/quran-render.mjs"
+      - "engine/src/quran-film.mjs"
+      - "engine/src/quran-director.mjs"
       - "local/quran-media.mjs"
       - "local/media/detect.py"
       - ".github/workflows/quran-film.yml"
