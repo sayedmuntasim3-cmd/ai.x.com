@@ -40,3 +40,11 @@ test("the flag is written beside the film and into its scorecard, and it never f
   assert.equal(JSON.parse(readFileSync(join(dir, "film.saver.json"), "utf8")).saver, true);
   execFileSync("node", [script, "--film", "/nonexistent/film", "--run", "/nonexistent"], { stdio: "ignore" });
 });
+
+test("a self-test leaves runners for the owner's film, and takes no outside key", () => {
+  const yml = (/** @type {string} */ f) => readFileSync(new URL(`../.github/workflows/${f}`, import.meta.url), "utf8");
+  const film = yml("voice-film.yml");
+  assert.match(film, /max_parallel: \$\{\{ fromJSON\(inputs\.selftest != '' && '5' \|\| '16'\) \}\}/);
+  assert.match(yml("render-chunked.yml"), /max-parallel: \$\{\{ inputs\.max_parallel \}\}/);
+  assert.doesNotMatch(film, /: \$\{\{ secrets\.(GROQ|GEMINI|OPENROUTER|MISTRAL)_API_KEY \}\}/);
+});

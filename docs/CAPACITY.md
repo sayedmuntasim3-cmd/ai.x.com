@@ -186,3 +186,7 @@ Built on #555 (which this includes).
   run's summary, `film.saver.json`, `film.scorecard.json` and `.md`. Only what changes the pictures and the edit counts;
   reviews done in code are listed beside it. A missing record counts as saver mode, never as full. By this rule all 18
   films of milestone 1 ran in saver mode, and the self-test 51145296277 on our own models did not.
+- **The machines are shared too** (23 Dec). The account runs about 20 GitHub jobs at once and one film's render asks for 16,
+  so three self-tests could hold every machine while the owner's film waited. A self-test now renders 5 parts at a time, and
+  a branch's newer commit replaces the checks of its older one. GitHub has no real priority between runs: with many other
+  jobs waiting, the owner's film still queues for a free machine.
