@@ -46,6 +46,10 @@ average is not ours alone. No separate film was run: it would have repeated this
   channel (now the dam's own 0.6 miles), and "six of the victims died by drowning" was not read as six.
 - Still open: hook 6 (the cold open's proof reads 0), pictures and animation, all with their own sessions; a robot voice's "loess" is heard as "Lois".
 
+## 23 Dec 2026, codex/picture-repick-proof
+
+Post-render replacement now requires a measured score for the selected ID. It checks file windows, archive copies and the four-picture news limit, and clears verdicts belonging to discarded footage. Three regression cases failed before the fix. All 14 autofix tests pass. Pending full film verification.
+
 ## 2026-12-23: thumbnails, the subject stands out (follow-up of PR #568)
 
 - Outline of the one clear thing per moment (`render/moments/cutout.py`, IS-Net, free, CPU); crop and words chosen together.
