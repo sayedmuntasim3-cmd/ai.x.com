@@ -38,3 +38,25 @@ test("regression corpus resolves engineering gaps with the editorial holds intac
   }
   assert.ok(total>=893 && added>=21,JSON.stringify({total,added}));
 });
+
+test("coordinate-backed diagrams draw the supplied place and preserve unavailable mechanisms",()=>{
+  const shot={type:"card",shotType:"diagram",text:"Site",start:0,end:5,id:"a",map:{lat:42,lon:-112}};
+  const t={video:[shot]};
+  assert.equal(planAnimations(t)[0].signature,"geomap");
+  assert.equal(t.video[0].graphic.data.lat,42);
+  assert.equal(t.video[0].graphic.data.label,"Site");
+  assert.equal(planAnimations(t).filter(x=>x.reason==="added").length,0);
+  for(const map of [{lat:0,lon:0},{lat:112,lon:52},{lat:3,lon:5,to:{lat:1,lon:3}}]){
+    const v={...shot,map};
+    assert.equal(planAnimations({video:[v]})[0].reason,"unresolved");
+  }
+});
+test("seepage and slumping are distinguished from protected fracture descriptions",()=>{
+  const plan=(said,props={})=>planAnimations({video:[{type:"clip",still:true,said,start:0,end:5,...props}]})[0];
+  assert.equal(plan("Some seepage is normal in an earth dam.").signature,"Earth dam seepage");
+  assert.equal(plan("The face of the dam began to slump.").signature,"Slope movement");
+  const rock=plan("The rock was fractured.",{still:false});
+  assert.equal(rock.reason,"protected");
+  assert.equal(rock.signature,"Rock discontinuities");
+  assert.equal(plan("The rock was not fractured."),undefined);
+});

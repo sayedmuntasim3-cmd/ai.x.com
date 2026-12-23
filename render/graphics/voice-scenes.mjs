@@ -12,6 +12,7 @@ const events = [
   ["bridge", /\b(?:bridge|viaduct|bridge deck|bridge span)\b.{0,24}?\b(collapsed|fell|gave way|broke apart)\b/, "Span collapse", "Deck falls"],
   ["building", /\b(?:tower|building|floors|apartment block|parking garage)\b.{0,24}?\b(collapsed|fell|pancaked|gave way)\b/, "Structural collapse", "Floors fall"],
 ];
+export const hasSimulation=kind=>events.some(e=>e[0]===kind && e[4]!==2);
 function sentences(captions) {
   const all=[], words=[];
   const flush=()=>{if(words.length)all.push(words.splice(0));};
