@@ -12,6 +12,11 @@ checked again after the renderer's picture swaps; "St." and initials belong to t
 St. Francis film (run 51416961984): 871 of 1805 s were runs over 9 s of one picture. A held beat past 9 s now takes another picture (`render/card-laws.mjs` spreadHolds: under 3 showings, 60 s apart);
 a planned drawing is no longer dropped for a plain word card beside it; a crop is never wider than an odd-width file (that lost two sound pictures and blocked the film).
 Proof: unit tests; replay on the film's own list, photo runs over 9 s 710 -> 375 s. Not seen in a new render.
+## 2026-12-23: a failure is shown in pictures of its own time
+
+- St. Francis (run 51416961984) got three thumbnails of one 2006 rock. Later pictures and other works of the story now come last (`offTheHour`),
+  and a mere size is no line for a failure. Redrawn from that film's own pictures: three different photographs of the broken dam. Not yet seen in a new film.
+
 ## 23 Dec 2026, motion: no cut sentences on cards
 Film 705's timeline held cards like "Not know how deep the hole was" and "Thing that was protecting everybody else."
 (the 7-word cap cut inside clauses). A card is now cut only at a clause edge; with no such phrase the picture behind it
