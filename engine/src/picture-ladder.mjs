@@ -346,7 +346,7 @@ function nameMidSentence(name, text) {
 const CALENDAR_NAME = /^(?:january|february|march|april|may|june|july|august|september|october|november|december|monday|tuesday|wednesday|thursday|friday|saturday|sunday)(?:\s+\d+)?$/i;
 
 /** What a proper name of the niche ends in, written small in a narration ("the Teton dam", "Silver bridge"). */
-const BUILT_THING = /^(?:dam|bridge|tunnel|canal|tower|building|mine|plant|station|pier|levee|reservoir|stadium|hotel|refinery|pipeline|crane|ship|ferry|airport)s?$/i;
+export const BUILT_THING = /^(?:dam|bridge|tunnel|canal|tower|building|mine|plant|station|pier|levee|reservoir|stadium|hotel|refinery|pipeline|crane|ship|ferry|airport)s?$/i;
 
 /**
  * The searches of one shot, NAMES FIRST: the film's subject plus the named things of its own sentence, then the

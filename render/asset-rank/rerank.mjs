@@ -31,7 +31,7 @@ import { FREE_LICENCES, REPEAT_WINDOW_SECONDS, internetArchiveProvider, mediaPro
 import { createRateLimiter, fetchShotMedia, minWidthFor } from "../../engine/src/documentary-media-fetch.mjs";
 import { bankTrusted, otherEventOf, recordTrusted } from "../../engine/src/topic-banks.mjs";
 import { chooseByWords, judgePicture } from "../critic.mjs";
-import { filmThing as thingOfFilm, namedQueries, subjectOf } from "../../engine/src/picture-ladder.mjs";
+import { BUILT_THING, filmThing as thingOfFilm, namedQueries, subjectOf } from "../../engine/src/picture-ladder.mjs";
 import { archiveKeys } from "../../engine/src/open-archives.mjs";
 import { REPEAT_RULE } from "../../engine/src/footage-variety.mjs";
 import { mainTerms } from "../../engine/src/archive-guard.mjs";
@@ -843,6 +843,12 @@ export function nearChoice(plan, chosen) {
   return out;
 }
 
+/** Does the line say one of the film's names by its own word ("Teton"), not only by its kind ("the dam")? @param {string} line @param {string[]} names */
+export function saysName(line, names) {
+  const said = new Set(line.toLowerCase().split(/[^\p{L}\p{N}]+/u));
+  return names.some((n) => n.toLowerCase().split(/\s+/).filter((w) => w.length > 2 && !BUILT_THING.test(w)).some((w) => said.has(w)));
+}
+
 /** @param {number[]} sim @param {number[]} pos */
 function lineSimilarity(sim, pos) {
   return pos.reduce((a, r) => a + sim[r], 0) / pos.length;
@@ -1630,7 +1636,10 @@ export async function rerankRun(o) {
       // An own-word line (namedQueries ownLine): its stock need not name the subject, and pays no named-stock cost.
       const aboutIt = !s.named || aboutNames(c, s.names ?? []);
       const low = Boolean(sim) && !(lineSimilarity(sim, atS.pos) >= RELEVANCE_FLOOR);
-      const why = (s.named && !s.ownLine && !aboutIt && stock ? "off-subject" : "") || refusal(c, score, world) || frameFault(ans.images?.[c.id]) || (stock ? neverSaid(c.title, filmText) : "") || notFootage(c.title, s.queries ?? [s.query ?? ""], realArchive(c)) || strangerAsSubject(`${s.heard ?? ""} ${s.sentence ?? ""}`, c.title) || (otherEventOf(c.title, filmTopic) ? "another event" : "") || (bankTrusted(c, filmTopic) || recordTrusted(c, filmTopic) ? "" : topicGate(c, { topic: filmTopic, sentence: `${s.heard ?? ""} ${s.sentence ?? ""}`, queries: s.queries ?? [s.query ?? ""], names: s.names ?? [], film: filmText })) || (low ? "low relevance" : "");
+      // Stock without the event's name under a line that never says it ("the dam gave way") may stand in when it fits the line
+      // fully, behind every real record; under a line that names the event it would pass for the event itself and stays out.
+      const strange = Boolean(s.named && !s.ownLine && !aboutIt && stock);
+      const why = (strange && (low || saysName(`${s.heard ?? ""} ${s.sentence ?? ""}`, s.names ?? [])) ? "off-subject" : "") || refusal(c, score, world) || frameFault(ans.images?.[c.id]) || (stock ? neverSaid(c.title, filmText) : "") || notFootage(c.title, s.queries ?? [s.query ?? ""], realArchive(c)) || strangerAsSubject(`${s.heard ?? ""} ${s.sentence ?? ""}`, c.title) || (otherEventOf(c.title, filmTopic) ? "another event" : "") || (bankTrusted(c, filmTopic) || recordTrusted(c, filmTopic) ? "" : topicGate(c, { topic: filmTopic, sentence: `${s.heard ?? ""} ${s.sentence ?? ""}`, queries: s.queries ?? [s.query ?? ""], names: s.names ?? [], film: filmText })) || (low ? "low relevance" : "");
       if (why === "off-world") { const k = /** @type {any} */ (score)?.offWhy || "?"; offWinners[k] = (offWinners[k] ?? 0) + 1; }
       // It passed every gate and only misses the line floor: kept apart, for a shot nothing fits (nearChoice).
       const close = why === "low relevance" && lineSimilarity(sim, atS.pos) >= (stock ? NEAR_STOCK_FLOOR : NEAR_FLOOR);
@@ -1640,7 +1649,7 @@ export async function rerankRun(o) {
       const away = storyAway(String(c.title ?? ""), { start: Number(s.start) || 0, end: Number(s.end) || 0 }, spokenLines);
       const fit = fitAdjust(/** @type {any} */ (fitOf.get(s)), `${c.title ?? ""} ${(c.tags ?? []).join?.(" ") ?? ""}`);
       const row = { c, total: (/** @type {any} */ (score)?.total ?? 0) - (away.length ? STORY_COST : 0) - (isGrey(ans.images?.[c.id]?.col) ? GREY_COST : 0) - (isBorrowed(c) ? BORROWED.cost : 0) + TAG_BONUS * tags + fit + goodBonus(memory, c, String(s.sentence ?? s.heard ?? "")) + (s.named ? (stock ? (s.ownLine ? 0 : -STOCK_NAMED_COST) : aboutIt && !s.ownLine ? ARCHIVE_NAMED_EDGE : 0) : historic && !stock && realArchive(c) ? ARCHIVE_EDGE : 0), score: { .../** @type {any} */ (score), tags, fit, stage: fitOf.get(s)?.stage ?? null }, phash: ans.images[c.id]?.phash, col: ans.images[c.id]?.col ?? null, scale: scaleOf(sim, atOf.get(s).scale), era: /** @type {any} */ (score)?.era };
-      if (close) near.push({ ...row, fit: lineSimilarity(sim, atS.pos) + (!stock && (bankTrusted(c, filmTopic) || recordTrusted(c, filmTopic)) ? EVENT_EDGE : 0) });
+      if (close || (strange && !why)) near.push({ ...row, fit: (strange ? -EVENT_EDGE : 0) + lineSimilarity(sim, atS.pos) + (!stock && (bankTrusted(c, filmTopic) || recordTrusted(c, filmTopic)) ? EVENT_EDGE : 0) });
       else ranked.push(row);
     }
     // Box 12 (BIG-7 Part 1): a soft picture loses to a sharp one of the same subject (sharpness measured in rank.py).

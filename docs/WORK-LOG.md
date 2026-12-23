@@ -6,7 +6,12 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
 - Teton run 51131939625: 251 of 320 picture shots were filled without any check of the line. About six minutes were neon tunnels, wormholes, tulips, vineyards.
 - The metadata guard now also refuses screen-saver art and garden close-ups, unless the film's own searches ask for them. On that film's picks: 68 shots, 219 s refused, no archive picture among them.
-- A shot nothing fits shows this event's own archive record (unused first, never inside the repeat window) before a card of words.
+- The line floor alone (#587) would have made 205 of 320 picture shots cards of words. A shot nothing fits now takes the nearest unused
+  on-topic picture of the whole film (every gate passed, similarity 0.17 or more, stock 0.20), then a fitting one again outside the repeat window.
+- No topic typed: the film's own subject "Teton dam" was not read as a name, so "dam" was glued to every search and no line could use its own words. Fixed.
+- Stock from another country, the seaside or a pet stays out unless the narration speaks of it.
+- Replay of run 51145296277's saved searches (no render, 315 shots): different pictures looked at 373 -> about 1,850; shots that show their line 29.5% -> 59.7%;
+  different pictures chosen 149; 93 shots still find nothing, most of them mechanism lines that want a diagram. A whole film is still to prove it.
 - White balance (#589) leaves a picture the owner supplied in its own colours: his red photo came out brownish and a test caught it.
 
 ## 23 Dec 2026, Quran word highlight (the useful part of PR #95, ported onto today's main)
