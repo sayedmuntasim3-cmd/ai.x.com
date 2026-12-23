@@ -123,3 +123,50 @@ Also in this milestone:
 - Embeddings, looks and archive answers are kept for the next film. Only films on main save them, so branches no longer
   fill the 10 GB store.
 - OpenRouter's picture models are no longer refused by their names.
+
+## Milestone 3: our own planning brain stands behind the free ones (22-23 Dec)
+
+`local/own-brain.mjs` + `scripts/own-models.sh start eyes brain`: Qwen3-VL-4B (Apache-2.0) on the film's own runner. The
+outside free brains answer first while they last; when one is out of quota, or there is no key, ours answers.
+
+Models of this size lose the stages' long briefs (up to 4,600 tokens in one call), so ours gets one short question a scene
+and the code writes the answer in the format the stage already reads. A line asked once is not asked again.
+
+| The 23-minute Teton script (bench, run 51143847875) | With no brain | Our own brain | Clock time |
+|---|---|---|---|
+| Director: what to show in each beat | 0 of 176, from code | 176 of 176 | 4.6 min |
+| Scene pictures | from code | all, reused from the director | 0 |
+| Edit Director: transitions and punch-ins | none | 55 scenes | 2.3 min |
+| Searches | 0 of 352, from the line's words | 352 of 352 | 6.5 min |
+
+Memory with the eyes loaded beside it: 5.6 GB of 16.
+
+**The first full film on our own eyes and brain only** (self-test 51145296277, no outside model at all, a slower AMD
+EPYC 7763 runner), next to the 18 films of milestone 1:
+
+| | 18 films before | Our own models only |
+|---|---|---|
+| Director batches answered | 0 to 3 of 3 (0 in nine films) | 3 of 3 |
+| Edit Director batches answered | 0 to 5 | 10 of 10 |
+| Searches written by a brain | 0 to 205 | 280 of 322 |
+| Shots the critic left unjudged | 25 to 203 a film | 10 of 322 |
+| Final check looks that failed | up to 18 a film | 0 of 30 |
+
+The score did not go up with it: pictures 3.4/10, average 6.7/10, 29.5% of shots show their words. So starvation was real,
+but it is not what holds the picture score down. What does (from the scorecard): 44% distinct pictures, 10% maps and
+animation, and a finishing finding. Those belong to the pictures and motion work. This film ran on the code of 22 Dec
+midday, before batch 4.
+
+Found by that film and fixed: 42 searches fell to the words because calls sent together had their waiting time added up,
+so 10 real minutes were counted as 40.
+
+Tried and left out: letting this model do the critic's reading of candidate titles, a stage that got no outside answer in
+any of the four films checked (51111500013, 51131939625, 51181647116, 51145296277). On 16 shots of the real film it refused the actual Teton documentary for nearly every line and
+accepted dry-lake drone stock with probability 1.00 because the tags say "dam, reservoir". The critic's eyes judge the
+picture itself instead.
+
+Limits:
+- Answered does not mean good. Read by hand, most pictures the director asks for fit their line, but some are invented
+  ("massive, layered ice formation at its base" for a line about how thick the dam is). The picture judge still decides.
+- The plan audit (V6), the viewer panel (V7), the research crew and the Boss notes are refused on purpose: a model this
+  small says yes to everything there. With no outside brain they stay in code, and the film's report says so.
