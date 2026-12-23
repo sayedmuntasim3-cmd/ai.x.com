@@ -8,8 +8,8 @@ import {graphicFor} from "./from-shot.mjs";
 import {filmRecipe} from "../../engine/src/film-recipe.mjs";
 
 function timeline(lines){
-  const video=Array.from({length:16},(_,i)=>({id:"s"+i,type:"clip",still:true,start:i*5,end:i*5+5,frames:150}));
-  const captions=[...lines,"The dam stood in the valley."].map((text,i)=>({text,words:text.split(" ").map((text,j)=>({text,start:5*i+j*.3})),start:i*5,end:i*5+5}));
+  const video=Array.from({length:16},(_,i)=>({id:"s"+i,type:"clip",still:true,start:15+i*5,end:20+i*5,frames:150}));
+  const captions=[...lines,"The dam stood in the valley."].map((text,i)=>({text,words:text.split(" ").map((text,j)=>({text,start:15+5*i+j*.3})),start:15+i*5,end:20+i*5}));
   return {captions,video,structure:"earth-dam"};
 }
 test("a section requires timed evidence and an appropriate subject",()=>{
@@ -84,4 +84,21 @@ test("the planner's earth-bank cutaways stay out of a film about another structu
   assert.equal(run("earth-dam"),1);
   assert.equal(run(undefined),1);
   assert.equal(run("concrete-gravity"),0);
+});
+test("no drawing chosen by rule in a film's opening",()=>{
+  const film=at=>{const video=Array.from({length:16},(_,i)=>({id:"s"+i,type:"clip",still:true,url:"u"+i,start:i*5,end:i*5+5,frames:150}));
+    const text="The girder sagged.";
+    const captions=[{text,start:at,end:at+4,words:text.split(" ").map((w,j)=>({text:w,start:at+j*.3}))}];
+    planAnimations({video,captions});return video.filter(v=>v.graphic).map(v=>v.start);};
+  assert.deepEqual(film(0),[]);
+  assert.deepEqual(film(5),[]);
+  assert.deepEqual(film(20),[20]);
+});
+test("two plain boxes never replace a picture",()=>{
+  const run=url=>{const text="The floor slab settled.";
+    const video=[{id:"a",type:url?"clip":"card",still:true,url,start:0,end:5,frames:150,said:text,text}];
+    planAnimations({video,captions:[{text,start:0,end:4,words:text.split(" ").map((w,j)=>({text:w,start:j*.3}))}]});
+    return video[0].graphic?.data?.title;};
+  assert.equal(run(undefined),"Vertical movement");
+  assert.equal(run("u"),undefined);
 });

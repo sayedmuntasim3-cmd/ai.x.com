@@ -3,7 +3,7 @@ import {directCamera} from "./direction.mjs";
 import { relation } from "./relations.mjs";
 // Run once on the complete voice timeline, before it is split for rendering.
 // All times are seconds on the original track. No external calls or project IDs.
-import { directScenes, hasSimulation } from "./voice-scenes.mjs";
+import { directScenes, hasSimulation, inOpening } from "./voice-scenes.mjs";
 import { composeMechanism } from "./compose-mechanism.mjs";
 import { graphicFor } from "./from-shot.mjs";
 import { damLine, mechanismPresetFor, presetSpec } from "./motion-kit.mjs";
@@ -78,6 +78,7 @@ export function planAnimations(t,level) {
   }
   for (const [i,v] of video.entries()) {
     if (v.type==="black" || v.graphic?.template==="mechanism") continue;
+    if (inOpening(v,video) && !diagram(v)) continue;
     // Some canonical map cards arrive tagged as diagrams. Use their
     // existing coordinates instead of interpreting place names as mechanisms.
     if(v.type==="card" && v.shotType==="diagram" && v.map && !v.graphic &&
@@ -102,6 +103,8 @@ export function planAnimations(t,level) {
     const row={id:v.id,start:v.start,end:v.end,evidence:g.evidence,...(g.signature?{signature:g.signature}:{})};
     const skip=reason=>decisions.push({...row,reason});
     if (!g.data) { skip("unresolved"); continue; }
+    // Two plain boxes and an arrow explain nothing: a picture of the thing always says more.
+    if (v.url && /^(Vertical|Lateral) movement$/.test(g.data.title)) { skip("bare"); continue; }
     // Every section preset is an earth dam's. A film that says it is about something else gets none of them.
     const built=t.structure??t.visualPlan?.structure;
     if (built && built!=="earth-dam" && g.data.section) { skip("other structure"); continue; }

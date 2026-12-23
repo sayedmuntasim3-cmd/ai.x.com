@@ -6,6 +6,7 @@
 import {filmRecipe} from "../../engine/src/film-recipe.mjs";
 import {LAW} from "../film-laws.mjs";
 import {spokenAt} from "../visual-plan.mjs";
+import {inOpening} from "./voice-scenes.mjs";
 /** Three circles and a bare year explain no mechanism: never drawn. */
 const WEAK=new Set(["plan","risk","monitor","alert","delivery","barrier","calendar"]);
 /** Drawn from the line's own numbers, with no structure in the picture: true for any subject. */
@@ -161,7 +162,7 @@ export function planExplanations(t){
   let available=total*filmRecipe().graphics.median-video.filter(hasGraphic).reduce((s,v)=>s+length(v),0);
   const picks=[],last=new Map(),seen=new Set();
   for(const [i,v] of video.entries()){
-    if(!eligible(v)||reserved(v,i)){continue}
+    if(inOpening(v,video)||!eligible(v)||reserved(v,i)){continue}
     const cue=choose(v,free,last,seen,allowed);
     if(!cue){continue}
     last.set(cue.kind,v.start);seen.add(cue.evidence);
