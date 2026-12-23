@@ -78,7 +78,7 @@ import { holdingCurve, holdingVerdict, renderedAttention, timelineHoldEvents } f
 import { wholeCardText, shortenCards, backdropCards } from "../engine/src/card-text.mjs";
 import { capCardWords, breakCardRuns, holdPlainCards } from "./card-laws.mjs";
 import { splitLongShots, beatSplit, holdPictureOverCards, heldFootage, isVideoUrl, SPLIT_OVER } from "../engine/src/split-shots.mjs";
-import { STROBE_STEP, archiveFilmFix, bestWindow, biggestStep, clipDuration, pastTitles, probeClipWindow, safeClipWindow } from "./clip-probe.mjs";
+import { STROBE_STEP, archiveFilmFix, bestWindow, biggestStep, clipDuration, emptyShare, pastTitles, probeClipWindow, safeClipWindow } from "./clip-probe.mjs";
 import { clipBars } from "./clip-bars.mjs";
 import { clipsLine, footageUse, shotLook } from "../engine/src/footage-variety.mjs";
 import { darkStill, isToned, slateShare, tooDark } from "../engine/src/clip-black.mjs";
@@ -949,6 +949,17 @@ export async function guardTimeline(t, o) {
   return sum;
 }
 
+/** The picture shot nearest to shot `i` whose picture was not already tried. @param {any[]} video @param {number} i @param {Set<string>} tried */
+const neighbourPicture = (video, i, tried) => [-1, 1, -2, 2, -3, 3].map((d) => video[i + d]).find((d) => d?.type === "clip" && d.url && !tried.has(String(d.url)));
+
+/** Give a shot its neighbour's picture, moving (engine/src/split-shots.mjs heldFootage). @param {any} v @param {any} donor @param {string} why */
+function holdPicture(v, donor, why) {
+  v.url = donor.url;
+  wearRecord(v, donor);
+  delete v.still; delete v.speed; delete v.frame; delete v.focus; delete v.crop;
+  Object.assign(v, heldFootage(donor, v), { held: true, motion: "push", move: { kind: donor.move?.kind === "push" ? "pull" : "push", amount: 0.06, dir: donor.move?.dir === 1 ? -1 : 1, ease: "inOut", why } });
+}
+
 /**
  * Render the timeline. Returns what was rendered and every warning.
  * With `part`, only that part's picture is rendered to outFile (no sound): a chunked render's job.
@@ -1137,7 +1148,7 @@ export async function renderFilm(o) {
     const clip3d = designed?.template === "mechanism" ? threeDClipForShot(v, { dir: o.threeDClips ?? process.env.ZUPONA_3D_CLIPS }) : null;
     const version = designed?.template === "mechanism" || designed?.template === "counter" ? 2 : 1;
     const m4 = { ...(v.type === "card" && !kitShot && !v.map && (designed || v.style === "paper" || v.backdrop) ? { drift: CARD_DRIFT } : {}), ...(clip3d ? { clip3d: [clip3d.file, clip3d.seconds] } : {}), ...(designed ? { graphic: [designed.template, designed.data, version] } : {}), ...(depthOn && v.still && v.frame !== "print" && v.shotType !== "photo-designed" && depthIds.has(String(v.id)) ? { depth: 1 } : {}) };
-    const key = hash({ v: 18, bd: v.backdrop ?? null, ...(v.backdropIn || v.coldOpen ? { bi: [v.backdropIn ?? 0, Boolean(v.coldOpen)] } : {}), ...moves, ...m4, map: v.map ?? null, transition: v.transition === "flash" || v.transition === "glitch" || v.transition === "leak" ? v.transition : null, still: Boolean(v.still), look: filmLook, fadeIn: v.fadeIn ?? 0, fadeOut: v.fadeOut ?? 0, speed: v.speed ?? 1, chapterTitle: v.chapterTitle ?? "", split: v.split ?? null, style: v.style ?? "plain", kinetic: Boolean(v.kinetic), in: v.sourceIn ?? 0, counter: Boolean(v.counter), type: v.type, url: v.url, text: v.text, title: v.title, chip: v.chip, creditTop: v.creditTop ?? "", motion: v.motion, frames: v.frames, w: t.width, h: t.height, fps: t.fps, font });
+    const key = hash({ v: 19, bd: v.backdrop ?? null, ...(v.backdropIn || v.coldOpen ? { bi: [v.backdropIn ?? 0, Boolean(v.coldOpen)] } : {}), ...moves, ...m4, map: v.map ?? null, transition: v.transition === "flash" || v.transition === "glitch" || v.transition === "leak" ? v.transition : null, still: Boolean(v.still), look: filmLook, fadeIn: v.fadeIn ?? 0, fadeOut: v.fadeOut ?? 0, speed: v.speed ?? 1, chapterTitle: v.chapterTitle ?? "", split: v.split ?? null, style: v.style ?? "plain", kinetic: Boolean(v.kinetic), in: v.sourceIn ?? 0, counter: Boolean(v.counter), type: v.type, url: v.url, text: v.text, title: v.title, chip: v.chip, creditTop: v.creditTop ?? "", motion: v.motion, frames: v.frames, w: t.width, h: t.height, fps: t.fps, font });
     const file = join(dirs.segments, `${String(i).padStart(5, "0")}-${key}.mp4`);
     segments[i] = file;
     // The picture's measured mid-tone travels beside its segment (W8): a shot reused from the cache still reports its
@@ -1186,14 +1197,12 @@ export async function renderFilm(o) {
     const tried = new Set([String(v.url)]);
     /** @param {unknown} error @returns {boolean} true when a neighbour's picture took the shot (try again) */
     const holdNeighbour = (error) => {
-      const donor = [-1, 1, -2, 2, -3, 3].map((d) => t.video[i + d]).find((d) => d?.type === "clip" && d.url && !tried.has(String(d.url)));
+      const donor = neighbourPicture(t.video, i, tried);
       if (!donor) return false;
       tried.add(String(donor.url));
       warnings.push(`${v.id}: its own picture could not be downloaded (${error instanceof Error ? error.message.slice(0, 160) : error}); the picture of ${donor.id} is held, moving.`);
       v.url = donor.url;
-      wearRecord(v, donor);
-      delete v.still; delete v.speed; delete v.frame; delete v.focus; delete v.crop;
-      Object.assign(v, heldFootage(donor, v), { held: true, motion: "push", move: { kind: donor.move?.kind === "push" ? "pull" : "push", amount: 0.06, dir: donor.move?.dir === 1 ? -1 : 1, ease: "inOut", why: "held: its own picture could not be used" } });
+      holdPicture(v, donor, "held: its own picture could not be used");
       input = [];
       chain.length = 0;
       complex = false;
@@ -1297,9 +1306,12 @@ export async function renderFilm(o) {
         else if (!win.clean) throw Object.assign(new Error(win.problem), { black: true });
         // A night window (mostly black around one light) gives way to the next ranked picture; with no spare it stays.
         if (spares.length && tooDark(win.luma)) throw Object.assign(new Error(`the clip is mostly dark (median brightness ${win.luma})`), { black: true });
+        // A window that is mostly empty picture (a near-black abstract loop) is not shown while another picture is at hand.
+        const another = () => spares.length > 0 || Boolean(neighbourPicture(t.video, i, tried));
+        if (!v.coldOpen && another() && Number(await emptyShare({ file: src, at: win.start ?? 0, span: Math.min(need, 8), ffmpeg })) >= 0.5) throw Object.assign(new Error("the clip is almost empty picture"), { black: true });
         // A clip that strobes (brightness jumping between two frames) is flicker on screen: the next picture takes the shot.
         const step = await biggestStep({ file: src, at: win.start ?? 0, span: Math.min(need, 8), ffmpeg });
-        if (step !== null && step >= STROBE_STEP && !v.coldOpen && (spares.length || t.video.some((d, k) => k !== i && Math.abs(k - i) <= 3 && d.type === "clip" && d.url && !tried.has(String(d.url))))) throw Object.assign(new Error(`the clip flashes (brightness steps ${Math.round(step)} between two frames)`), { black: true });
+        if (step !== null && step >= STROBE_STEP && !v.coldOpen && another()) throw Object.assign(new Error(`the clip flashes (brightness steps ${Math.round(step)} between two frames)`), { black: true });
         // Bars burned into the clip (a pillarboxed phone video, a letterboxed news clip): the picture is cut out of them
         // before it is framed, or the shot goes to a spare when the picture inside is too small (render/clip-bars.mjs).
         const bars = await clipBars({ file: src, at: win.start ?? 0, need, ffmpeg });
@@ -1720,6 +1732,17 @@ export async function renderFilm(o) {
       if (o.requireGraphics) throw new Error(`${v.id}: required animation rendered blank`);
       stats.animationFallbacks += 1;
       warnings.push(`${v.id}: blank animation replaced at ${v.start}s.`);
+    }
+    // A blank picture holds its neighbour's, moving, before the words are ever typed on black.
+    const donor = neighbourPicture(t.video, i, new Set([String(v.url)]));
+    if (donor) {
+      warnings.push(`${v.id}: the shot came out blank; the picture of ${donor.id} is held, moving.`);
+      v.type = "clip";
+      v.graphic = undefined;
+      v.spares = undefined;
+      v.text = "";
+      holdPicture(v, donor, "held: its own shot came out blank");
+      continue;
     }
     Object.assign(v, { type: "card", url: null, still: undefined, spares: undefined, motion: "none", shotType: "kinetic-type", graphic: undefined, text: spokenOver(t.captions, Number(v.start), Number(v.end)) || String(t.title ?? "Engineering disasters") });
   }

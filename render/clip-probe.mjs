@@ -9,6 +9,7 @@
  */
 import { spawn } from "node:child_process";
 import { parseCropdetect } from "./clip-bars.mjs";
+import { emptyStretches, parseSamples } from "./visual-audit.mjs";
 import { BLACK_MIN_SECONDS, SEARCH_AHEAD_SECONDS, blackInWindow, parseBlackdetect, parseLuma, planStart } from "../engine/src/clip-black.mjs";
 
 /** @typedef {{ start: number, end: number, duration: number }} BlackRegion */
@@ -43,6 +44,21 @@ export async function biggestStep(o) {
 }
 /** A clip whose brightness steps this much between two frames strobes on screen (a warp-tunnel stock loop stepped 24). */
 export const STROBE_STEP = 18;
+
+/**
+ * The share of a window that is empty picture by the master gate's own rule (render/visual-audit.mjs, not loosened and
+ * not stricter): a near-black abstract loop passes the black probe and still reads as "black or empty" in the film.
+ * Null when the window cannot be read.
+ * @param {{ file: string, at: number, span: number, ffmpeg?: string, exec?: Exec }} o
+ */
+export async function emptyShare(o) {
+  const span = Math.max(0.5, o.span);
+  const { stdout } = await (o.exec ?? capture)(o.ffmpeg ?? "ffmpeg", ["-hide_banner", "-nostats", "-ss", String(Math.max(0, o.at)), "-t", String(span), "-i", o.file, "-an", "-vf", "fps=2,scale=320:-2,entropy,signalstats,metadata=print:file=-", "-f", "null", "-"]).catch(() => ({ stdout: "" }));
+  const samples = parseSamples(String(stdout));
+  if (!samples.length) return null;
+  const total = samples[samples.length - 1].t;
+  return emptyStretches(samples, { step: 0.5, total, fadeIn: -1, fadeOut: -1 }).reduce((n, e) => n + e.seconds, 0) / (total + 0.5);
+}
 
 /** A long archive film opens on its leader, titles and dedication (the 1976 Teton film: a full screen of yellow words). */
 export const FILM_HEAD = Object.freeze({ longer: 300, under: 20, start: 90 });
