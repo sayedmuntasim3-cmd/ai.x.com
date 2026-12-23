@@ -38,7 +38,15 @@ None has been seen in a new full film yet.
 3. Every shot judged by our own eyes (T9): the earlier note here ("the critic has no own-model path") was wrong. `rerank.mjs` already uses our own eyes; on Old River they
    stopped at 12 minutes with 266 shots not reached and about 38 minutes of the step left. Fixed in #658. Proof still needed: on the next full film the
    `Critic: ... look(s) at the filled pictures` line must say nothing about shots "not reached".
-4. Owner library index (Phase 2.1): 11,928 files, `engine/src/owner-library.mjs`, `scripts/owner-library-harvest.mjs`. Caption and embedding once, searched by every film.
+4. Owner library index (Phase 2.1), branch `claude/pic-library-index`. Measured 23 Dec, 19:50 UTC, nothing built yet:
+   - All 12 Drive folders are public and list in full without a key in about 4 s: 12,369 files, 803 of them clips. `maxPerFolder` 400 hides most of them.
+   - `drive.google.com/thumbnail?id=<id>&sz=w448` gave 60 of 60 pictures and clips, 42 kB each, 60 in 2.3 s with 8 at a time. So the index needs no full download:
+     about 0.5 GB of thumbnails, embedded once.
+   - Why films show none of them: `local/voice-film.mjs` (about line 990) takes the 347 files of ONE bank (Hyatt), the eyes look at 48 of them, and the 38 kept go only to the renderer's
+     photo-poor strategy (`bankAi`), never to the picker (`rerank.mjs`).
+   - To build: a job (extend `scripts/owner-library-harvest.mjs`) that embeds every new thumbnail with the OpenCLIP model of `rank.py` and stores id, folder, clip flag and an int8 vector
+     (about 6-7 MB); a search by line; the full file fetched only for a picture that is chosen; kind stays `ai-illustration` / `ai-clip`, labelled and disclosed, never archive.
+     Real files among them (names without `Meta_AI`, like "Deepwater Horizon 2010.mp4") have no known licence: do not call them AI or free before checking.
 5. Picture replay bench (Phase 1.2) on the saved candidates, then supply and search changes on it.
 6. One full Teton film on main with both fixes, only when no other film runs: the first honest number.
 
