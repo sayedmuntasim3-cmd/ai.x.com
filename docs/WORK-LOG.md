@@ -2,6 +2,13 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+## 23 Dec 2026, no screen-saver stock (on top of codex/picture-line-fit)
+
+- Teton run 51131939625: 251 of 320 picture shots were filled without any check of the line. About six minutes were neon tunnels, wormholes, tulips, vineyards.
+- The metadata guard now also refuses screen-saver art and garden close-ups, unless the film's own searches ask for them. On that film's picks: 68 shots, 219 s refused, no archive picture among them.
+- A shot nothing fits shows this event's own archive record (unused first, never inside the repeat window) before a card of words.
+- White balance (#589) leaves a picture the owner supplied in its own colours: his red photo came out brownish and a test caught it.
+
 ## 23 Dec 2026, Quran word highlight (the useful part of PR #95, ported onto today's main)
 
 - Before: the renderer could light each word as it is recited, but the word times of the alignment never reached it, so it never did.
