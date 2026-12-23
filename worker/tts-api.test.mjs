@@ -141,3 +141,27 @@ test("new all-rounders are separate IDs; their selected styles reach the runner,
     assert.equal(checkTtsRequest({ text: "Hello", narrator, style: "conversation" }).ok, false);
   }
 });
+
+test("Phonon voices are explicit Text-to-Voice options; film narrator IDs, legacy defaults, and style gates stay separate", async () => {
+  const { getNarrator } = await import("../engine/src/narrator.mjs");
+  const { PHONON_VOICES, isPhononVoice, PHONON_DURATION_DELTA } = await import("../engine/src/phonon-voice.mjs");
+  const { PHONON_LIBRARY } = await import("../engine/src/voice-library.mjs");
+  assert.deepEqual(Object.keys(PHONON_VOICES).sort(), [...PHONON_LIBRARY.female, ...PHONON_LIBRARY.male].map(v => v.id).sort());
+  assert.equal(PHONON_DURATION_DELTA, .3);
+  assert.equal(getNarrator(undefined)?.id, "zupona-narrator-2");
+  for (const narrator of Object.keys(PHONON_VOICES)) {
+    assert.equal(getNarrator(narrator), null, "no Phonon film narration until measured alignment exists");
+    const f = okFetch();
+    const e = env();
+    const r = await call(e, "POST", "/api/tts", { headers: OWNER, body: { text: "Hello from the studio.", narrator }, fetch: f });
+    assert.equal(r.status, 202);
+    assert.equal(r.data.narrator, narrator);
+    assert.equal(f.calls[0].body.inputs.narrator, narrator);
+    assert.equal(Object.hasOwn(f.calls[0].body.inputs, "style"), false);
+    assert.equal(checkTtsRequest({ text: "Hello", narrator, style: "story" }).ok, false);
+    assert.equal((await call(e, "POST", "/api/tts", { body: { text: "Hello", narrator }, fetch: f })).status, 401);
+  }
+  assert.equal(isPhononVoice("zupona-phonon-arbitrary"), false);
+  assert.equal(checkTtsRequest({ text: "Hello", narrator: "zupona-phonon-arbitrary" }).ok, false);
+  assert.equal(checkTtsRequest({ text: "Hello", narrator: "zupona-narrator-jisan", style: "story" }).ok, true);
+});
