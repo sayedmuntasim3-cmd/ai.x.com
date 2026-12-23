@@ -173,7 +173,7 @@ export function momentSources(found, o) {
     if (c.ai || c.origin === "owner-library" || !["photo", "film-frame"].includes(pictureKind({ title: c.title, description: c.description ?? c.caption, tags: c.tags, license: typeof c.licence === "string" ? c.licence : c.licence?.name }))) continue;
     const video = c.kind === "video" || (c.kind === undefined && c.still === false) || /\.(mp4|webm|ogv|mov)(\?|$)/i.test(url);
     byUrl.set(url.split("?")[0], {
-      kind: video ? "video" : "image", url, title: String(c.title ?? ""), page: String(c.sourcePageUrl ?? c.page ?? ""), creator: String(c.creator ?? c.licence?.creator ?? ""),
+      kind: video ? "video" : "image", url, title: String(c.title ?? ""), page: String(c.sourcePageUrl ?? c.page ?? ""), creator: String(c.creator ?? c.licence?.creator ?? ""), ...(c.date ? { date: String(c.date).slice(0, 40) } : {}),
       license: String(typeof c.licence === "string" ? c.licence : c.licence?.name ?? c.license ?? ""), width: Number(c.width) || 0, height: Number(c.height) || 0, seconds: Number(c.durationSeconds) || 0,
     });
   }
