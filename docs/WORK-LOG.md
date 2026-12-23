@@ -2,6 +2,21 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+## 23 Dec 2026, the picture ran 97 s ahead of the voice (Old River, run 51360071052)
+
+- Measured on the finished file: picture 2061.4 s, sound 2161.2 s. A planned drawing ended 7 ms before its scene, so shot SC0002-3 had 0 frames; its file held
+  no picture, and `concat -c copy` then gave 2,892 frames of part 1 one and the same time. From 0:40 to the end every picture stood under a line 97-100 s earlier.
+- So that film's picture readings (3.9, 64 empty stretches, 27 casts, "14 out of place") compare pictures with other lines: do not use them as a baseline.
+  Fourteen other saved timelines read (22-23 Dec runs): none has a 0-frame shot. Teton 51286365009 keeps its time (picture and sound 1307.4 s).
+- Now a shot under 0.2 s gives its time to the one before it, a 0-frame file is never joined, and a join whose length is not the plan's stops with
+  "PICTURE CLOCK" instead of delivering (`engine/src/picture-clock.mjs`). The same segments joined without the empty one: 136.8 s, was 40.4 s. Not yet seen in a new film.
+
+## 2026-12-23: thumbnails for any subject, by themselves
+
+- Sixteen subjects through the automatic chain, thumbnails looked at while fixing. Silver Bridge found no usable Commons picture and got none. Ten had fewer than three lines to wear; Tacoma got 1 of 3.
+- New true lines (wind, age, warning years before, how few, how big), famous names known, the failure itself asked for, no toys, medals or clean-up.
+- Details, limits and what is not yet seen working: `docs/research/THUMBNAIL-STYLE.md` section 12.
+
 ## 23 Dec 2026, one stumble no longer costs a film
 
 - Checked the last ten film runs: two died in the parts (an ffmpeg refusal, fixed at 04:12 by "one refused shot never stops a film"); since then all six ended as delivered drafts.

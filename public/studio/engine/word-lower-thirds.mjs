@@ -213,28 +213,33 @@ export function wordLowerThirds(video, words) {
   return { video: out, thirds };
 }
 
+/** The film's own map: this many times at most, this far apart. */
+export const FILM_MAP = Object.freeze({ max: 3, gap: 60 });
+
+/** A map point's label without the event and the year: it is a search's words ("Old River Control Structure 1973 flood"). @param {string} label */
+export const placeName = (label) => label.replace(/\b(1[5-9]\d\d|20\d\d)\b|\b(flood|disaster|collapse|failure|explosion|fire|breach|accident)\b/gi, "").replace(/\s+/g, " ").trim() || label;
+
 /**
- * The map a place gets: a card that says the place gains the film's map point, and a shot whose words name the
- * place gets the map card's own label. The renderer draws a card's `map` already; no new drawing.
+ * The map a place gets: a card that says the place gains the film's map point, a few times in a film. The line must
+ * say the name (its first two words), never just one of its words: a film about a river says "river" in every other
+ * line, and run 51360071052 drew the same map some fifty times. The renderer draws a card's `map` already.
  * @param {any[]} video @param {{ start: number, end: number, text: string }[]} words @param {{ lat: number, lon: number, label?: string } | null} point
  * @returns {{ video: any[], maps: { id: string, at: number, label: string }[] }}
  */
 export function placeMaps(video, words, point) {
   if (!point || !Number.isFinite(Number(point.lat)) || !Number.isFinite(Number(point.lon))) return { video: video ?? [], maps: [] };
-  const label = String(point.label ?? "the place");
+  const label = placeName(String(point.label ?? "the place"));
+  const plain = (/** @type {string} */ t) => ` ${t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim()} `;
+  const name = plain(plain(label).trim().split(" ").slice(0, 2).join(" "));
   const under = wordsUnderShots(video, words);
   /** @type {{ id: string, at: number, label: string }[]} */
   const maps = [];
   const out = (video ?? []).map((v, i) => {
-    if (v.map) return v;
-    const said = under[i].map((w) => String(w.text).toLowerCase()).join(" ");
-    if (!label.toLowerCase().split(/\s+/).some((w) => w.length > 3 && said.includes(w))) return v;
     // The map belongs on a card (the renderer's map is a card template); a picture shot keeps its picture and says the place.
-    if (v.type === "card") {
-      maps.push({ id: String(v.id ?? `card-${i}`), at: Number(v.start), label });
-      return { ...v, map: { lat: Number(point.lat), lon: Number(point.lon), label } };
-    }
-    return v;
+    if (v.map || v.type !== "card" || maps.length >= FILM_MAP.max || maps.some((m) => Number(v.start) - m.at < FILM_MAP.gap)) return v;
+    if (!plain(under[i].map((w) => String(w.text)).join(" ")).includes(name)) return v;
+    maps.push({ id: String(v.id ?? `card-${i}`), at: Number(v.start), label });
+    return { ...v, map: { lat: Number(point.lat), lon: Number(point.lon), label } };
   });
   return { video: out, maps };
 }

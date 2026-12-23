@@ -31,6 +31,7 @@ import { handheldFilter, handheldMove } from "../engine/src/motion.mjs";
 import { shakeOnImpacts } from "../engine/src/impact-shake.mjs";
 import { ensureStillMoves } from "../engine/src/still-moves.mjs";
 import { joinWeakShots } from "../engine/src/weak-joins.mjs";
+import { clockCheck, dropSlivers } from "../engine/src/picture-clock.mjs";
 import { explainWeakShots } from "./explain-shots.mjs";
 import { archiveGrade, gradeAsArchive } from "../engine/src/picture-craft.mjs";
 import { sharpenStill, sharpenStats, sharpenSummary } from "./sharpen/sharpen.mjs";
@@ -1084,6 +1085,11 @@ export async function renderFilm(o) {
     const heldCards = holdOverCards(t.video, { kinetic: Boolean(o.oneTrack), keep: (/** @type {any} */ v) => willDraw && Boolean(graphicFor(v, { counterParts })) });
     if (heldCards.length) log(`Picture taste: ${heldCards.length} plain text card(s) now hold the nearest picture (${heldCards.slice(0, 6).join(", ")}).`);
   }
+  // After the last step that cuts or joins: no shot of 0 frames reaches a machine (engine/src/picture-clock.mjs).
+  if (!o.canonical && !o.joinParts) {
+    const ds = dropSlivers(t.video);
+    if (ds.given.length) { t.video.splice(0, t.video.length, ...ds.video); log(`Picture clock: ${ds.given.length} shot(s) under 0.2 s given to the shot beside them (${ds.given.slice(0, 6).map((g) => `${g.id} ${g.frames} frame(s)`).join(", ")}).`); }
+  }
   playHeldFootage(t.video); // the holds made just above, and any an auto-fix round made
   {
     // Every step that may swap a picture has run: each shot now wears the credit of the picture it really shows.
@@ -1968,10 +1974,17 @@ export async function renderFilm(o) {
   }
   if (!o.joinParts) { const changes = pictureChanges(t.video, planned, range); if (changes.length) /** @type {any} */ (stats).pictureChanges = changes; }
   const videoList = join(o.workDir, "video.txt");
-  const pictures = o.joinParts ?? segments.slice(range.start, range.end);
+  // A shot of 0 frames (a plan made before dropSlivers) has a file with no picture in it; joined with -c copy it breaks the time of every shot after it.
+  const pictures = o.joinParts ?? segments.slice(range.start, range.end).filter((_, k) => Number(t.video[range.start + k].frames) > 0);
   writeFileSync(videoList, pictures.map((s) => `file '${resolve(s).replace(/'/g, "'\\''")}'`).join("\n") + "\n");
   const videoFile = o.part ? o.outFile : join(o.workDir, "video.mp4");
   await run(ffmpeg, ["-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", videoList, "-c", "copy", videoFile]);
+  // The join is checked against the plan before anything is mixed or uploaded: a picture that runs early or late sits under the wrong lines to the end.
+  {
+    const planned = (o.part ? t.video.slice(range.start, range.end) : t.video).reduce((n, v) => n + Number(v.frames), 0);
+    const clock = clockCheck(await mediaDuration(videoFile, ffprobe), planned, t.fps);
+    if (!clock.ok) throw new Error(`PICTURE CLOCK${o.part ? ` (part ${o.part.index + 1})` : ""}: ${clock.why}.`);
+  }
   if (o.part) {
     // A part is picture only: the join mixes the sound once over the whole film.
     const report = { part: o.part.index + 1, of: o.part.count, shots: [range.start, range.end], frames: range.frames, stats, warnings };
