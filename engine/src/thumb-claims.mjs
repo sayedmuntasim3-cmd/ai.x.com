@@ -30,6 +30,35 @@ const LOOSE = /\b(?:poured|burst|escaped|spilled|released|exploded|blew|detonate
 const HEDGE = /\b(?:up to|as much as|as many as|some (?:estimates|say)|perhaps|maybe|possibly|might|may)\b/i;
 const DENY = /\b(not|never|no one|nobody|n't|hardly|without|if)\b/i;
 
+/** The event itself, as a noun. */
+const EVENT = "(?:disaster|catastrophe|tragedy|accident|explosion|blowout|collapse|failure|flood|breach|fire|spill|sinking|crash|fall|blast)";
+/** A moment before the event: "8 years before the flood", "a year earlier". */
+const BEFORE_EVENT = new RegExp(`\\b(?:before|ahead of|prior to) (?:the |that |its |this )?(?:[\\w-]+ ){0,2}${EVENT}\\b|\\b(?:years?|months?|weeks?|days?|hours?) (?:before|earlier)\\b`, "i");
+/** A moment after the event: "6 years after the explosion", "since the collapse". Years after a thing was built are not. */
+const AFTER_EVENT = new RegExp(`\\b(?:after|since|following|in the wake of) (?:the |that |its |this )?(?:[\\w-]+ ){0,2}${EVENT}\\b|\\b(?:years?|months?|weeks?|days?|decades?|long|soon|shortly) after\\b(?! (?:the |its )?(?:[\\w-]+ )?(?:construction|completion|opening|inspection|filling|it (?:was (?:built|finished|completed)|opened)))`, "i");
+const LATER = /\b(?:later|afterwards?|in hindsight|by then it was too late)\b/i;
+/** Those who write once it is over. */
+const AFTERMATH = /\b(?:investigat(?:ors?|ion)|inquiry|commission|(?:safety|review|investigation) board|the board|panel|coroner|jury|NTSB|(?:final|board's|panel's|the) report)\b/i;
+/** "The board found that engineers had known": what is reported is older than the report. */
+const FOUND = /\b(?:found|learn(?:ed|t)|show(?:ed|s)|reveal(?:ed|s)|said|concluded|admitted|discovered|testified|proved)\s+(?:out )?(?:that|they|(?:the )?(?:\w+ )?(?:engineers?|officials|managers?|inspectors?|executives|company|owners?|builders?|designers?|geologists|warnings?))\b/i;
+/**
+ * Whether a warning or knowledge was dated after the event by its own words: it is then no claim that they were warned or knew.
+ * When the sentence does not settle a report's date it counts as after: a missed line costs less than a false one.
+ * @param {string} s the sentence @param {number} at where the warning or knowing is said @param {string} [previous] the sentence before
+ * @param {boolean} [bodies] whether the aftermath's own bodies count (they warn afterwards, but nobody claims that they knew)
+ */
+function afterTheEvent(s, at, previous = "", bodies = true) {
+  const lead = s.slice(0, at), rest = s.slice(at);
+  const found = FOUND.exec(s);
+  if (found && found.index < at) return false;
+  if (AFTER_EVENT.test(s) || LATER.test(lead)) return true;
+  // "They warned the owners, and two weeks later it failed" dates the failure, not the warning.
+  const later = LATER.exec(rest);
+  if (later && !GONE.test(rest.slice(later.index)) && !/\bfail(?:ed|s)?\b/i.test(rest.slice(later.index))) return true;
+  if (!bodies || BEFORE_EVENT.test(s)) return false;
+  return AFTERMATH.test(lead) || (/^(?:they|it|its authors|the authors)\b/i.test(s) && AFTERMATH.test(previous) && !BEFORE_EVENT.test(previous));
+}
+
 /**
  * @typedef {{ words: string, device: "knew" | "warned" | "first" | "anyway" | "nobody" | "never" | "cause" | "gone" | "toll" | "share" | "left" | "safe" | "test" | "fill" | "odd" | "amount", proof: string }} Claim
  */
@@ -72,11 +101,11 @@ export function thumbClaims(narration) {
       continue;
     }
     let m = /\b(they|engineers?|officials|managers?|inspectors?|executives|the company|the owners?|the builders?|the designers?|geologists)\s+(?:already |had |all )?(?:knew|had known)\b/i.exec(s);
-    if (m && (!/^they$/i.test(m[1]) || WHO.test(sentences[i - 1] ?? "")) && !DENY.test(s.slice(0, m.index + m[0].length)) && !/\b(that|who|which|ideas?|methods?|what)\s+(?:the\s+)?$/i.test(s.slice(0, m.index)) && (TROUBLE.test(s) || (/\b(it|this)\b/i.test(s.slice(m.index)) && TROUBLE.test(sentences[i - 1] ?? "")))) add("knew", "THEY KNEW", s);
+    if (m && (!/^they$/i.test(m[1]) || WHO.test(sentences[i - 1] ?? "")) && !DENY.test(s.slice(0, m.index + m[0].length)) && !/\b(that|who|which|ideas?|methods?|what)\s+(?:the\s+)?$/i.test(s.slice(0, m.index)) && (TROUBLE.test(s) || (/\b(it|this)\b/i.test(s.slice(m.index)) && TROUBLE.test(sentences[i - 1] ?? ""))) && !afterTheEvent(s, m.index, "", false)) add("knew", "THEY KNEW", s);
     m = /\b(?:warnings? (?:was|were) ignored|ignored (?:the |every |all |those |these )?warnings?)\b/i.exec(s);
-    if (m && !DENY.test(s)) add("warned", "THEY IGNORED IT", s);
+    if (m && !DENY.test(s) && !afterTheEvent(s, m.index + m[0].length, "", false)) add("warned", "THEY IGNORED IT", s);
     m = /\b(?:had )?warned (?:that|them|the (?:company|owners?|managers?|city|agency|bureau|builders?|engineers?))\b/i.exec(s);
-    if (m && !DENY.test(s.slice(0, m.index)) && !EVACUATION.test(s) && TROUBLE.test(s.slice(m.index + 6))) add("warned", "THEY WERE WARNED", s);
+    if (m && !DENY.test(s.slice(0, m.index)) && !EVACUATION.test(s) && TROUBLE.test(s.slice(m.index + 6)) && !afterTheEvent(s, m.index, sentences[i - 1] ?? "")) add("warned", "THEY WERE WARNED", s);
     m = /\b(opened|launched|built|filled|sailed|carried on|kept going|went ahead|signed|approved)\b[^.!?]{0,24}\banyway\b/i.exec(s);
     if (m && !DENY.test(s) && /\b(opened|launched|built)\b/i.test(m[1])) add("anyway", `THEY ${m[1]} IT ANYWAY`, s);
     if (/\bfail(?:ed|s)\b|\bcollapsed\b|\bbroke\b|\bsank\b/i.test(s) && /\b(?:the )?(?:very )?first (?:time|fill|voyage|day|launch)\b/i.test(s) && !DENY.test(s)) add("first", /\bfirst voyage\b/i.test(s) ? "ITS FIRST VOYAGE" : /\bfirst day\b/i.test(s) ? "ON DAY ONE" : "FAILED FIRST TIME", s);

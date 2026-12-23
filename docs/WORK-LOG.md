@@ -2,6 +2,14 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+## 2026-12-23: two false thumbnail claims (a warning after the event, work hours as deaths)
+
+- Deepwater v5 offered THEY WERE WARNED from a warning written 6 years after the explosion. "Warned", "knew" and "ignored" now refuse what the sentence
+  itself dates after the event, or what investigators, a board or a report say with no date before it. Johnstown's written warning 8 years before stays.
+- Oroville (voices 09 and 13) offered 2,000,000 DEAD from "the repairs took more than two million work hours". "Took" now needs people or lives after it.
+- Every narration in `docs/voices` run before and after: only these two claims went. A report whose date the sentence does not settle is refused too:
+  a missed line costs less than a false one.
+
 ## 23 Dec 2026, thumbnails and titles after 2,570 films of the niche
 
 - Measured which titles and thumbnails beat their own channel (THUMBNAIL-STYLE.md section 10; views, not clicks). Thumbnails now wear the fact only this event has
