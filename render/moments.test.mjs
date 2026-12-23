@@ -42,6 +42,9 @@ test("words: the film's claims first; pictures: colour photographs before black 
   // The next Teton film: a blurred 480-line film frame with a sure outline must not beat a sharp photograph.
   assert.ok(thumbRank({"kind": "video", "title": "One Saturday Morning (1976 Teton Dam Disaster documentary)", "score": 0.999, "match": 0.3181, "width": 640, "colour": 37.8, "contrast": 35.7, "people": 0.02, "cutout": {"sure": 0.849, "share": 0.018}}) < thumbRank({"kind": "image", "title": "Teton Dam Break", "score": 0.998, "match": 0.3215, "width": 3995, "colour": 4.4, "contrast": 77.1, "people": 0, "cutout": {"sure": 0.416, "share": 0.314}}), "old film comes after a large photograph, outline or not");
   assert.equal(thumbRank({ ...m, title: "Teton Dam 3D rendering" }), -1);
+  // Deepwater, 23 Dec: smoke of oil burned on purpose led the film's thumbnails, and a calm sea came second.
+  assert.equal(thumbRank({ ...m, title: "Smoke from controlled oil fire in Gulf of Mexico after Deepwater Horizon Oil Spill" }), -1);
+  assert.ok(thumbRank({ ...m, title: "Deepwater Horizon explosion oil spill Gulf of Mexico" }) < thumbRank({ ...m, title: "Deepwater Horizon fire" }) - 1);
 });
 
 test("the best thumbnail is the best picture and claim of the event, before a hero nobody looked at", () => {
