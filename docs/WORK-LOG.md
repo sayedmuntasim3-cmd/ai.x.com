@@ -2,6 +2,17 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+
+## 2026-12-23: why 141 of 318 shots of Teton run 51286365009 were "not judged"
+
+- The eyes look at the cut (84 pictures: 79 fit, 2 miss, 3 without a readable answer), and only then does the fill put in 138 more
+  (69 nearest unused, 69 a second use). Nobody looked at those: 138 + 3 = 141. The eyes had used 253 s of their 12 minutes.
+- Also in the log, 99 times: "our own brain does not do this stage (V4)". Choosing by titles is refused on purpose in `local/own-brain.mjs`, so
+  with the outside brains off, judging by words does not happen. Left as it is.
+- Now `lookAtFills` (`render/asset-rank/rerank.mjs`) looks at the filled pictures in the time left. A refused one changes only for another of the
+  shot's own that the eyes accept; with none it stays and is recorded as a miss. Expect more honest misses, so the relevance number may fall.
+- Not proven: no film has run with it. At that run's 2.8 s a look, 138 looks are about 6.5 minutes.
+
 ## 23 Dec 2026, #585 merged (122f98cb)
 
 - Batch 6 is on main: pictures chosen for their own line, the hook, animation 1-5, eight dam cutaways, white balance, held footage, clean on-screen names.
