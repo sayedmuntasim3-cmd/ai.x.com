@@ -29,7 +29,7 @@ and the newest about 6.1, not 7.3. Always show the owner both numbers.
 **Batch 5 pictures film 51203522196 (not ours), measured 04:29:** 7.7, or 6.7 without the four counted tens. Thumbnail 8.5, hook 8.6, pictures 3.8,
 animation 1.6, motion 6, grade 8, sound 9.6, sync 10, safety 4.
 **Old River must be narrated again:** the film being made uses the v3 script, and the check removed some of its facts. When Audience says v5 is final and
-#596 is live: narrate `docs/voices/v5/22-old-river-control-v5.txt` in the studio, then make the film from it.
+#596 is live: the voice of `docs/voices/v5/22-old-river-control-v5-read.txt` (this branch) is studio text-to-voice job 25b3f550-a27f-491f-b3dd-d702e491396f (job 625c580b is the earlier wording, not for the film); make the film from it.
 **Not merged on purpose:** #4 and #6 (each changes the Worker's entry), #95 (tests fail, old Quran work), #587 (its author asks for a film first; conflicts with #585).
 
 ## Not ours: do not touch
