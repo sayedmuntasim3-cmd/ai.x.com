@@ -9,6 +9,7 @@
  */
 import { paceVideo } from "./pacing.mjs";
 import { budgetCuts } from "./cut-budget.mjs";
+import { RELEVANCE_FLOOR } from "./frame-judge.mjs";
 import { enforceVariety, footageUse, poolFromCandidates } from "./footage-variety.mjs";
 import { logoSource } from "./logo-source.mjs";
 import { formatCaptions } from "./captions.mjs";
@@ -1369,9 +1370,19 @@ export const SPARES_PER_SHOT = 3;
  * @param {(pick: any) => boolean} [refuse]
  */
 export function attachSpares(video, chapters, fps, refuse = () => false) {
-  /** @type {Map<string, import("./footage-variety.mjs").Pick[]>} */
+  // Keep the receiving line's score attached to its candidate. A URL may
+  // occur under many lines with different scores, so a film-wide lookup lies.
+  /** @type {Map<string, any[]>} */
   const byShot = new Map();
-  for (const c of chapters ?? []) for (const [id, picks] of poolFromCandidates(c?.candidates, refuse).byShot) byShot.set(id, picks);
+  for (const chapter of chapters ?? []) for (const shot of chapter?.candidates?.shots ?? []) {
+    if (!shot?.id || !Array.isArray(shot.ranked)) continue;
+    byShot.set(String(shot.id), shot.ranked.flatMap((/** @type {any} */ r) => {
+      const p = r?.pick;
+      if (!p?.mediaUrl || refuse(p) || (r.id != null && r.id !== p.id)) return [];
+      if (!Number.isFinite(r.relevance) || r.relevance < RELEVANCE_FLOOR || r.relevance > 1) return [];
+      return [{ ...p, relevance: r.relevance }];
+    }));
+  }
   if (!byShot.size) return;
   /** @type {Map<string, number>} */
   const used = new Map();
@@ -1379,13 +1390,14 @@ export function attachSpares(video, chapters, fps, refuse = () => false) {
   const still = (/** @type {any} */ p) => p?.kind === "image" || (!p?.kind && /\.(jpe?g|png|webp|gif|tiff?|bmp)(\?|$)/i.test(String(p?.mediaUrl ?? "")));
   for (const v of video) {
     if (v?.type !== "clip" || !v.url || !/^https?:/i.test(String(v.url))) continue;
+    delete v.spares;
     const own = byShot.get(String(v.id).replace(/\.\d+$/, "")) ?? byShot.get(String(v.id)) ?? [];
     const seconds = Number(v.frames) / fps;
     const spares = own
-      .filter((p) => p.mediaUrl !== v.url && (still(p) || !(Number(p.durationSeconds) > 0) || Number(p.durationSeconds) + 0.5 >= seconds))
+      .filter((p) => p.mediaUrl !== v.url && (still(p) || !(Number(p.durationSeconds) > 0) || Number(p.durationSeconds) + 0.5 >= seconds + Math.max(0, Number(p.window?.sourceIn) || 0)))
       .sort((a, b) => (used.get(a.mediaUrl) ?? 0) - (used.get(b.mediaUrl) ?? 0))
       .slice(0, SPARES_PER_SHOT)
-      .map((p) => ({ url: p.mediaUrl, title: String(/** @type {any} */ (p).title ?? "").slice(0, 160), ...(creditText(p) ? { credit: creditText(p) } : {}), still: still(p), ...(!still(p) && Number(/** @type {any} */ (p).window?.sourceIn) > 0 ? { sourceIn: Number(/** @type {any} */ (p).window.sourceIn) } : {}), sourcePageUrl: p.sourcePageUrl ?? null, licence: p.licence?.name ?? p.licence?.licenseId ?? (typeof p.licence === "string" ? p.licence : null) }));
+      .map((p) => ({ url: p.mediaUrl, relevance: p.relevance, sourceIn: still(p) ? 0 : Math.max(0, Number(p.window?.sourceIn) || 0), title: String(/** @type {any} */ (p).title ?? "").slice(0, 160), ...(creditText(p) ? { credit: creditText(p) } : {}), still: still(p), sourcePageUrl: p.sourcePageUrl ?? null, licence: p.licence?.name ?? p.licence?.licenseId ?? (typeof p.licence === "string" ? p.licence : null) }));
     if (spares.length) v.spares = spares;
   }
 }

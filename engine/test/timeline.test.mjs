@@ -307,10 +307,10 @@ test("attachSpares: a picture shot carries its own other ranked pictures, never 
   const { attachSpares } = await import("../src/timeline.mjs");
   const video = [{ id: "SC0005-1", type: "clip", url: "https://a/x.jpg", frames: 150 }, { id: "SC0006-1", type: "card", frames: 50 }];
   const candidates = { shots: [{ id: "SC0005-1", ranked: [
-    { pick: { mediaUrl: "https://a/x.jpg", kind: "image" } },
-    { pick: { mediaUrl: "https://a/short.mp4", kind: "video", durationSeconds: 2 } },
-    { pick: { mediaUrl: "https://a/y.jpg", kind: "image", licence: { name: "PD" } } },
-    { pick: { mediaUrl: "https://a/long.mp4", kind: "video", durationSeconds: 60 } },
+    { relevance: .3, pick: { mediaUrl: "https://a/x.jpg", kind: "image" } },
+    { relevance: .3, pick: { mediaUrl: "https://a/short.mp4", kind: "video", durationSeconds: 2 } },
+    { relevance: .3, pick: { mediaUrl: "https://a/y.jpg", kind: "image", licence: { name: "PD" } } },
+    { relevance: .3, pick: { mediaUrl: "https://a/long.mp4", kind: "video", durationSeconds: 60 } },
   ] }] };
   attachSpares(video, [{ candidates }], 30);
   assert.deepEqual(video[0].spares.map((s) => s.url), ["https://a/y.jpg", "https://a/long.mp4"]);
@@ -356,7 +356,20 @@ test("W12: loud effects obey the 8 s rule (the bigger one stays) and never land 
 test("attachSpares: a part of a long archive film keeps its own in-point (never the film's title card at 0 s)", async () => {
   const { attachSpares } = await import("../src/timeline.mjs");
   const video = [{ id: "SC0030-2", type: "clip", url: "https://a/x.jpg", frames: 104 }];
-  const candidates = { shots: [{ id: "SC0030-2", ranked: [{ pick: { mediaUrl: "https://archive.org/download/f/f.mp4", kind: "video", durationSeconds: 1800, window: { sourceIn: 714 } } }] }] };
+  const candidates = { shots: [{ id: "SC0030-2", ranked: [{ relevance: .3, pick: { mediaUrl: "https://archive.org/download/f/f.mp4", kind: "video", durationSeconds: 1800, window: { sourceIn: 714 } } }] }] };
   attachSpares(video, [{ candidates }], 30);
   assert.equal(video[0].spares[0].sourceIn, 714);
+});
+
+test("spares carry only their own line's valid score and a playable archive window", async () => {
+  const { attachSpares } = await import("../src/timeline.mjs");
+  const video = ["A.2", "B"].map(id => ({ id, type: "clip", url: "https://a/base.jpg", frames: 150 }));
+  const pick = { id: "source", mediaUrl: "https://a/video.mp4", kind: "video", durationSeconds: 60, window: { sourceIn: 40 } };
+  const shots = ["A", "B"].map((id, i) => ({ id, ranked: [
+    { pick }, { pick, relevance: .249 }, { pick, relevance: Infinity }, { pick, id: "wrong", relevance: .4 },
+    { pick: { ...pick, window: { sourceIn: 59 } }, relevance: .4 },
+    { pick, relevance: i ? .25 : .35 }
+  ] }));
+  attachSpares(video, [{ candidates: { shots } }], 30);
+  assert.deepEqual(video.map(v => v.spares.map(x => [x.relevance, x.sourceIn])), [[[.35, 40]], [[.25, 40]]]);
 });

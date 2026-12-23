@@ -2,6 +2,11 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+## 23 Dec 2026, codex/join-picture-evidence (on claude/r4-joint)
+
+- Keep only playable spares measured at or above 0.25 for their line. Carry the final picture, source credit and its own score through the part join, clearing stale scores on neighbour holds and cards. Retry a recovered primary instead of caching a replacement under its key.
+- 34 timeline and part tests plus 4 FFmpeg tests passed. Replayed all six swap URLs in parts 4 and 7 of Teton 51203522196. Those old logs show attempts only. A new full film is still needed to measure the effect.
+
 ## 23 Dec 2026, no screen-saver stock (on top of codex/picture-line-fit)
 
 - Teton run 51131939625: 251 of 320 picture shots were filled without any check of the line. About six minutes were neon tunnels, wormholes, tulips, vineyards.

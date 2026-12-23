@@ -69,7 +69,7 @@ import { depthShots, easeExpr, moveFilter, profileFor } from "../engine/src/moti
 import { parseSceneLines } from "../engine/src/scene-lines.mjs";
 import { cutBriefs, renderCuts } from "./cuts.mjs";
 import { renderThumbnails, thumbnailBriefs } from "./thumbnails.mjs";
-import { mergePartStats } from "./part-stats.mjs";
+import { mergePartStats, useSpare, pictureChanges, reconcilePictures } from "./part-stats.mjs";
 import { applyStandInCard } from "./fallback-card.mjs";
 import { machineFault, readableSounds, soundFault } from "./shot-safety.mjs";
 import { isBlankSegment } from "./blank-check.mjs";
@@ -1006,6 +1006,7 @@ const neighbourPicture = (video, i, tried) => [-1, 1, -2, 2, -3, 3].map((d) => v
 function holdPicture(v, donor, why) {
   v.url = donor.url;
   wearRecord(v, donor);
+  delete v.relevance; delete v.fileHash;
   delete v.still; delete v.speed; delete v.frame; delete v.focus; delete v.crop;
   Object.assign(v, heldFootage(donor, v), { held: true, motion: "push", move: { kind: donor.move?.kind === "push" ? "pull" : "push", amount: 0.06, dir: donor.move?.dir === 1 ? -1 : 1, ease: "inOut", why } });
 }
@@ -1160,6 +1161,7 @@ export async function renderFilm(o) {
   // 1. Picture: one cached segment per shot, rendered in parallel.
   /** @type {string[]} */
   const segments = new Array(t.video.length);
+  const plan = t.video.map(v => ({ url: v.url, type: v.type }));
   const range = o.part ? partRange(t.video, o.part.index, o.part.count) : { start: 0, end: t.video.length, frames: 0 };
   // A part's first shot that opens with a move from the shot before needs that shot too (its last frame), and
   // that one the shot before it when it also opens with a move: the chain is redone so the frames are the same.
@@ -1200,7 +1202,7 @@ export async function renderFilm(o) {
     const clip3d = designed?.template === "mechanism" ? threeDClipForShot(v, { dir: o.threeDClips ?? process.env.ZUPONA_3D_CLIPS }) : null;
     const version = designed?.template === "mechanism" || designed?.template === "counter" ? 2 : 1;
     const m4 = { ...(v.type === "card" && !kitShot && !v.map && (designed || v.style === "paper" || v.backdrop) ? { drift: CARD_DRIFT } : {}), ...(clip3d ? { clip3d: [clip3d.file, clip3d.seconds] } : {}), ...(designed ? { graphic: [designed.template, designed.data, version] } : {}), ...(depthOn && v.still && v.frame !== "print" && v.shotType !== "photo-designed" && depthIds.has(String(v.id)) ? { depth: 1 } : {}) };
-    const key = hash({ v: 22, bd: v.backdrop ?? null, ...(v.backdropIn || v.coldOpen ? { bi: [v.backdropIn ?? 0, Boolean(v.coldOpen)] } : {}), ...moves, ...m4, map: v.map ?? null, transition: v.transition === "flash" || v.transition === "glitch" || v.transition === "leak" ? v.transition : null, still: Boolean(v.still), look: filmLook, fadeIn: v.fadeIn ?? 0, fadeOut: v.fadeOut ?? 0, speed: v.speed ?? 1, chapterTitle: v.chapterTitle ?? "", split: v.split ?? null, style: v.style ?? "plain", kinetic: Boolean(v.kinetic), in: v.sourceIn ?? 0, counter: Boolean(v.counter), type: v.type, url: v.url, text: v.text, title: v.title, chip: v.chip, creditTop: v.creditTop ?? "", motion: v.motion, frames: v.frames, w: t.width, h: t.height, fps: t.fps, font });
+    const key = hash({ v: v.type === "clip" ? 23 : 22, bd: v.backdrop ?? null, ...(v.backdropIn || v.coldOpen ? { bi: [v.backdropIn ?? 0, Boolean(v.coldOpen)] } : {}), ...moves, ...m4, map: v.map ?? null, transition: v.transition === "flash" || v.transition === "glitch" || v.transition === "leak" ? v.transition : null, still: Boolean(v.still), look: filmLook, fadeIn: v.fadeIn ?? 0, fadeOut: v.fadeOut ?? 0, speed: v.speed ?? 1, chapterTitle: v.chapterTitle ?? "", split: v.split ?? null, style: v.style ?? "plain", kinetic: Boolean(v.kinetic), in: v.sourceIn ?? 0, counter: Boolean(v.counter), type: v.type, url: v.url, text: v.text, title: v.title, chip: v.chip, creditTop: v.creditTop ?? "", motion: v.motion, frames: v.frames, w: t.width, h: t.height, fps: t.fps, font });
     const file = join(dirs.segments, `${String(i).padStart(5, "0")}-${key}.mp4`);
     segments[i] = file;
     // The picture's measured mid-tone travels beside its segment (W8): a shot reused from the cache still reports its
@@ -1227,6 +1229,7 @@ export async function renderFilm(o) {
     let complex = false;
     // Spares (engine/src/timeline.mjs attachSpares): a picture that cannot be downloaded, or a clip that is all
     // slate or black, gives way to the next picture ranked for the same shot before any card is drawn.
+    const plannedUrl = v.url;
     const spares = [...(v.spares ?? [])];
     let heldClip = false;
     /** @param {unknown} error @returns {boolean} true when a spare took the shot's place (try again) */
@@ -1236,10 +1239,7 @@ export async function renderFilm(o) {
       const counts = /** @type {any} */ (stats);
       counts.sparesUsed = (counts.sparesUsed ?? 0) + 1;
       counts.spareSwaps = [...(counts.spareSwaps ?? []), { id: v.id, from: v.url, to: s.url, why: String(error instanceof Error ? error.message : error).slice(0, 160) }];
-      v.url = s.url;
-      wearRecord(v, s);
-      v.sourceIn = Number(s.sourceIn) || 0;
-      if (s.still) { v.still = true; delete v.speed; } else { delete v.still; delete v.move; delete v.frame; delete v.focus; }
+      useSpare(v, s);
       input = [];
       chain.length = 0;
       type = v.type;
@@ -1746,11 +1746,24 @@ export async function renderFilm(o) {
     if (v.transition === "leak" && !v.fadeIn) chain.push(...lightLeak(seconds));
     if (v.fadeOut) chain.push(`fade=t=out:st=${Math.max(0, seconds - v.fadeOut).toFixed(3)}:d=${v.fadeOut.toFixed(3)}`);
     const vf = chain.length ? chain.join(",") : "null";
+    // Probe the primary first. If the same fallback wins again, all readings and
+    // warnings above are fresh, but its encoded frames can be reused.
+    if (v.type === "clip" && (type === "card" || v.url !== plannedUrl)) {
+      const replacement = hash({ type, url: v.url, sourceIn: v.sourceIn, still: v.still, speed: v.speed,
+        motion: v.motion, move: v.move, chip: v.chip, text: v.text, style: v.style, input, vf });
+      segments[i] = file.replace(/\.mp4$/, "-replacement-" + replacement + ".mp4");
+      if (type === "clip" && !v.moment && existsSync(segments[i])) {
+        if (reading) keepReading(reading);
+        stats.segmentsCached += 1;
+        return;
+      }
+    }
     const encode = (/** @type {string} */ f, /** @type {string[]} */ source = input) => run(ffmpeg, ["-v", "error", "-y", ...source, "-frames:v", String(v.frames), complex && f !== frame && f !== "null" ? "-filter_complex" : "-vf", f, "-threads", "2", ...enc, file + ".part.mp4"]);
     // Centred lines (text_align) need ffmpeg 6.1+; older builds centre the block instead.
     await encodeShot(encode, {
       vf, frame, ground: ["-f", "lavfi", "-i", `color=c=0x0B1220:s=${t.width}x${t.height}:r=${t.fps}`],
       onPlain: (how, error) => {
+        if (v.url !== plannedUrl) segments[i] = file.replace(/\.mp4$/, "-replacement-plain.mp4");
         stats.clipsFailed += 1;
         warnings.push(`${v.id}: the shot could not be drawn as planned (${error instanceof Error ? error.message.slice(-300) : error}); ${how === "plain" ? "its picture is shown plain" : "the dark ground stands in"}.`);
       },
@@ -1779,6 +1792,7 @@ export async function renderFilm(o) {
         segments[i] = file.replace(/\.mp4$/, "-plain.mp4");
       }
     }
+    if (v.type === "clip" && type === "card") Object.assign(v, { type, url: null });
     renameSync(file + ".part.mp4", segments[i]);
     stats.segmentsRendered += 1;
     // A picture that became a stand-in card has no picture reading.
@@ -1814,7 +1828,7 @@ export async function renderFilm(o) {
     if (own.segmentsRendered) {
       const { segmentsRendered, segmentsCached, exposure, ...counts } = /** @type {any} */ (own);
       try { writeFileSync(noteFile, JSON.stringify({ counts, warnings: said })); } catch { /* a reused segment then says nothing, as before */ }
-    } else if (existsSync(noteFile)) {
+    } else if (!basename(segments[i]).includes("-replacement-") && existsSync(noteFile)) {
       try { const note = JSON.parse(readFileSync(noteFile, "utf8")); addCounts(own, note.counts); said.push(...note.warnings); } catch { /* an unreadable note */ }
     }
     // This draw's picture reading replaces any earlier one for the shot (a blank shot drawn again as a card has none).
@@ -1906,6 +1920,7 @@ export async function renderFilm(o) {
   writeFileSync(videoList, pictures.map((s) => `file '${resolve(s).replace(/'/g, "'\\''")}'`).join("\n") + "\n");
   const videoFile = o.part ? o.outFile : join(o.workDir, "video.mp4");
   await run(ffmpeg, ["-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", videoList, "-c", "copy", videoFile]);
+  if (!o.joinParts) /** @type {any} */ (stats).pictureChanges = pictureChanges(t.video, plan, range);
   if (o.part) {
     // A part is picture only: the join mixes the sound once over the whole film.
     const report = { part: o.part.index + 1, of: o.part.count, shots: [range.start, range.end], frames: range.frames, stats, warnings };
@@ -1918,7 +1933,10 @@ export async function renderFilm(o) {
   // (parts/part-N.part.json, uploaded with the part). The Apollo film of 28 Nov 2026 reported
   // "0 transitions, 0 designed shots" from the join alone, while its timeline asked for three
   // transitions and one moment — the report the gate reads must be the film's, not the join's.
-  if (o.joinParts) mergePartStats(stats, warnings, o.joinParts);
+  if (o.joinParts) {
+    mergePartStats(stats, warnings, o.joinParts);
+    reconcilePictures(t.video, stats);
+  }
   if (o.requireGraphics && stats.animationFallbacks > 0)
     throw new Error(`${stats.animationFallbacks} required animations missing from rendered parts`);
 

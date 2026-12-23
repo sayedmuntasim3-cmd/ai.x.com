@@ -68,3 +68,44 @@ test("W8: the parts' exposure readings reach the joined report whole, so the fin
   assert.deepEqual(joined.exposure.map((/** @type {any} */ e) => e.id), ["S1", "S2"]);
   assert.equal(joined.transitions, 0, "a list is never added as a number");
 });
+
+test("the joined picture and its evidence follow each replacement in order, including a final failed download", async () => {
+  const { reconcilePictures } = await import("./part-stats.mjs");
+  const video = ["A", "B", "C", "D"].map(id => ({ id, type: "clip", url: "planned", relevance: .47, credit: "old",
+    spares: [{ url: "first", title: "unmeasured" }, { url: "final", title: "flood", still: true, relevance: .31, credit: "new" }] }));
+  const swaps = video.map(v => ({ id: v.id, from: "planned", to: "first" }));
+  swaps.push({ id: "A", from: "first", to: "final" });
+  video[3].url = "already revised";
+  const joined = stats();
+  mergePartStats(joined, [], ["part.mp4"], () => JSON.stringify({ stats: {
+    spareSwaps: swaps, pictureChanges: [{ id: "B", from: "planned", picture: { type: "card", url: null, text: "water rose", style: "paper" } }]
+  } }));
+  reconcilePictures(video, joined);
+  assert.deepEqual(video.map(v => [v.type, v.url, v.relevance]), [
+    ["clip", "final", .31], ["card", null, undefined], ["clip", "first", undefined], ["clip", "already revised", .47]
+  ]);
+  assert.equal(video[0].credit, "new");
+  assert.equal(video[0].sourceTitle, "flood");
+  assert.equal(video[1].text, "water rose");
+  assert.equal(video[1].credit, undefined);
+});
+
+test("only the part's final pictures travel, even after a failed spare and a neighbour hold", async () => {
+  const { pictureChanges, reconcilePictures } = await import("./part-stats.mjs");
+  const plan = ["outside", "hold", "card"].map(id => ({ id, type: "clip", url: id, relevance: .42, credit: "old", fileHash: "primary", frames: 90 }));
+  const part = structuredClone(plan);
+  part[0].url = "ignored";
+  Object.assign(part[1], { url: "river", held: true, credit: "archive", sourceIn: 27, frames: 41 });
+  delete part[1].relevance;
+  Object.assign(part[2], { type: "card", url: null, text: "water rose" });
+  const changes = pictureChanges(part, plan, { start: 1, end: 3 });
+  assert.equal(changes.length, 2);
+  const joined = {};
+  mergePartStats(joined, [], ["part.mp4"], () => JSON.stringify({ stats: { sparesUsed: 1, pictureChanges: changes } }));
+  reconcilePictures(plan, joined);
+  assert.equal(joined.sparesUsed, 1);
+  assert.equal(plan[0].url, "outside");
+  assert.deepEqual([plan[1].url, plan[1].sourceIn, plan[1].held, plan[1].credit, plan[1].frames], ["river", 27, true, "archive", 90]);
+  for (const v of plan.slice(1)) assert.deepEqual([v.fileHash, v.relevance], [undefined, undefined]);
+  assert.deepEqual([plan[2].url, plan[2].text, plan[2].credit], [null, "water rose", undefined]);
+});
