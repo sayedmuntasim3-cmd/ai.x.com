@@ -25,7 +25,7 @@ Refused automated reading and not retried: USACE brochure, DTIC ADA142221, scvhi
 | Low Sill now handles about 60 per cent of former flow | https://www.wunderground.com/cat6/If-Old-River-Control-Structure-Fails-Catastrophe-Global-Impact | confirmed (one account) |
 | 70/30 split; Corps: capture by 1990 | https://lucec.loyno.edu/louisianas-old-river-control-structure-flood-protection | confirmed |
 | Fisk put the capture within about 20 years | - | removed (no source) |
-| Fisk's maps from thousands of borings; Einstein anecdote; Shreveport | https://lucec.loyno.edu/louisianas-old-river-control-structure-flood-protection | unconfirmed except Shreveport |
+| Fisk's maps from borings ("thousands" and Einstein anecdote removed); Shreveport named for Shreve | https://lucec.loyno.edu/louisianas-old-river-control-structure-flood-protection | confirmed |
 | 1927: 145 breaks, 27,000 sq mi, 30 ft, about 500 dead, over 600,000 displaced; Caernarvon dynamited | https://en.wikipedia.org/wiki/Great_Mississippi_Flood_of_1927 | confirmed |
 | 1927 camps: forced to work 'under guard' | https://en.wikipedia.org/wiki/Great_Mississippi_Flood_of_1927 | corrected to 'against their will' |
 | Professor Kazmann's 1980 report; 12,000 to 88,000 unemployed, 27 other states, $208m-$1.5bn (new) | https://biotech.law.lsu.edu/la/geology/LWRRI_B12_1980-ocr-small.pdf | confirmed (a 1980 estimate, not an event) |
@@ -35,16 +35,17 @@ Refused automated reading and not retried: USACE brochure, DTIC ADA142221, scvhi
 | 1 per cent chance per century, if sediment is solved | https://www.wunderground.com/cat6/If-Old-River-Control-Structure-Fails-Catastrophe-Global-Impact | confirmed |
 | 4 of 15 largest ports; $300m a day closure cost | - | removed (no source) |
 | Auxiliary Structure opened 1986 | https://lucec.loyno.edu/louisianas-old-river-control-structure-flood-protection | confirmed |
-| Auxiliary Structure cost hundreds of millions today | https://www.wunderground.com/cat6/Americas-Achilles-Heel-Mississippi-Rivers-Old-River-Control-Structure | unconfirmed |
+| Auxiliary Structure cost and look | - | removed (no source) |
 | Power plant 192 MW, running 1990, largest prefabricated | https://en.wikipedia.org/wiki/Sidney_A._Murray_Jr._Hydroelectric_Station | confirmed |
 | Plant floated 208 miles, 12 stories, 25,000 tons | - | removed (no source) |
 | 2011: over 2 million cfs at Vicksburg, Birds Point blown, Morganza second opening 14 May | https://en.wikipedia.org/wiki/2011_Mississippi_River_floods | confirmed |
 | 2019: Bonnet Carre twice in a year; Morganza date moved then cancelled | https://en.wikipedia.org/wiki/Mississippi_River_floods_of_2019 | confirmed |
 | Mississippi drains about two fifths of the lower 48 and part of Canada | https://www.wunderground.com/cat6/Americas-Achilles-Heel-Mississippi-Rivers-Old-River-Control-Structure | corrected |
-| Highway 15 road on top; quiet visit scene | - | unconfirmed |
+| A road crosses the top of the structure (number and "you will be alone" removed) | https://www.wunderground.com/cat6/Americas-Achilles-Heel-Mississippi-Rivers-Old-River-Control-Structure | confirmed |
 | Atchafalaya path about 150 miles shorter and over twice as steep | https://www.wunderground.com/cat6/Americas-Achilles-Heel-Mississippi-Rivers-Old-River-Control-Structure | confirmed |
-| Kazmann visited the structure in spring 1973; levee breach and Bonnet Carre 1973 scene details | - | unconfirmed |
-| A night crew on the structure in 1973 | - | unconfirmed: no source found, not written |
+| Kazmann visited in spring 1973 | - | removed (no source) |
+| Bonnet Carre opened in 1973, first time in 23 years | https://www.wunderground.com/cat6/Americas-Achilles-Heel-Mississippi-Rivers-Old-River-Control-Structure | confirmed |
+| A night crew on the structure in 1973 (not in the script) | - | removed (no source) |
 
 ## St. Francis (film 4)
 

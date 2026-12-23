@@ -62,21 +62,17 @@ By 1900, it was 13 percent. By 1920, 18 percent. By 1940, 23 percent.
 
 By 1950, it was 30.
 
-Look at those numbers again. The river was not jumping. It was leaning. Every year it leaned a little farther, and every year the new path became a little easier.
-
-So what happens to a river that is allowed to keep leaning?
+The river was not jumping. It was leaning. So what happens to a river that is allowed to keep leaning?
 
 There was one man who could read what that meant. His name was Harold Fisk, and he was a geologist.
 
-In the 1940s, Fisk had done something nobody had done before. He had mapped the ghosts of the Mississippi. He and his team used old maps, aerial photographs and thousands of borings in the ground, and they traced every path the river had left behind. Then they drew them, one on top of another, each age in its own color. The maps look like ribbons thrown on a table. They are so beautiful that people hang them on their walls.
+In the 1940s, Fisk had done something nobody had done before. He had mapped the ghosts of the Mississippi. He and his team used old maps, aerial photographs and borings in the ground, and they traced every path the river had left behind. Then they drew them, one on top of another, each age in its own color.
 
-But they were not made to be beautiful. They were evidence. They showed a river that had never once, in thousands of years, agreed to stay where it was.
+Those maps were evidence. They showed a river that had never once, in thousands of years, agreed to stay where it was.
 
 So when the government asked what was happening at Old River, Fisk already knew what a river looks like before it leaves. In 1952 his study was finished. It said the Atchafalaya was going to capture the Mississippi. Not might. The process was under way, and once it passed a certain point it would speed up, and nobody would be able to stop it.
 
 The Army Corps of Engineers looked at the same problem and came to its own conclusion in 1953. Left alone, the Mississippi could be gone from its old bed by 1990.
-
-Imagine reading that report in an office in New Orleans.
 
 If the main river moved, the old channel would not go dry. It would do something worse. It would go slack. The sea would come up it. New Orleans would be a city beside a long, narrow arm of salt water. It drinks from that river. The refineries and chemical plants on the banks all the way up to Baton Rouge use that river. The ships, the grain, the oil, the steel, all of it was there because of one thing: a deep, strong, freshwater river running past the door.
 
@@ -84,11 +80,9 @@ A generation earlier, the country had learned what this river could do in anger.
 
 After 1927, Congress had ordered the Corps of Engineers to control the Mississippi, once and for all. Higher levees. Floodways. Spillways. The most ambitious river project in the nation's history.
 
-And now the same engineers were being told that all of it might be for nothing. The levees would hold, and the river would simply walk out through the side door.
+And now the same engineers were being told that all of it might be for nothing. The levees would hold, and the river would simply walk out through the side door. So how do you hold a river that has already chosen somewhere else to go?
 
 So the country made a choice. It was a strange one, if you think about it. It did not decide to close the door. The Atchafalaya was too useful for that. In a great flood it could carry a huge share of the water to the sea and take the weight off New Orleans. Close it, and the next 1927 could drown the city.
-
-The levees could be built higher. But what good is a higher wall, if the river can simply leave by the back door?
 
 And it could not leave the door open, because the river would take everything.
 
@@ -100,7 +94,7 @@ Now somebody had to build the thing that would enforce it.
 
 In the late 1950s the work began, on the west bank of the Mississippi, a little north of Old River. The plan had several parts. The mouth of Old River itself would be closed with a great bank of earth, and a lock would be built beside it, so boats could still pass from one river to the other. Then, upstream, the engineers would cut a new channel. A door that they controlled. And across the door they would put the gates.
 
-One of the men who helped with the design had a famous last name. Hans Albert Einstein was the son of Albert Einstein, and he had spent his career on a question that sounds simple and is not. How does moving water carry sand? His father, the story goes, had once thought about working on that problem, and decided it was too hard.
+One of the men who helped with the design had a famous last name. Hans Albert Einstein was the son of Albert Einstein, and he had spent his career on a question that sounds simple and is not. How does moving water carry sand?
 
 The main structure was called the Low Sill. It was a wall of concrete and steel 566 feet long, with 11 gates. Each gate was 44 feet wide. A crane ran along the top and lifted the gates one at a time.
 
@@ -138,10 +132,6 @@ Upstream at Old River, the Low Sill was taking more water than it had ever taken
 
 It began to shake.
 
-People who were there said the whole structure quivered. The foreman reported that if you stopped a car on the dam and opened the door, the shaking could close it again.
-
-One of the people who came to look was a professor of engineering from Louisiana State University named Raphael Kazmann. He understood water, and he understood foundations. What he saw that spring stayed with him, and it led him to a question that nobody had properly answered.
-
 A building as heavy as this one is not supposed to tremble. When it does, it is telling you something about what is under it.
 
 On the upstream side, at the entrance to the gates, there were long concrete walls that reached out from the dam like open arms. They were called wing walls. Their job was to guide the water in smoothly. In a normal year, that is what they did.
@@ -162,11 +152,9 @@ The wall was gone. What else was the river taking, down where nobody could see?
 
 It did not explode. It broke away and went into the river. 67 feet of concrete, gone. One moment there was an arm to guide the water. The next moment there was a gap, and the river came in through the gap, straight at the corner of the dam.
 
-Now think about what the engineers knew at that moment, and what they did not.
+They knew a wall had fallen, the dam was shaking, and the flood had not finished.
 
-They knew a wall had fallen. They knew the dam was shaking. They knew that the flood had not finished. And they knew what was downstream on both sides.
-
-They did not know how deep the hole was. They did not know how far it reached. They did not know whether the piles under the dam still had earth around them, or whether the whole structure was standing in open water, on bare steel legs, with a river pushing it from the side.
+They did not know how deep the hole was. They did not know how far it reached. They did not know whether the piles under the dam still had earth around them, or whether the structure was standing in open water, on bare steel legs.
 
 And they could not simply shut the gates. Close the Low Sill, and all that water would stay in the Mississippi, on top of a flood that was already pressing on every levee down to New Orleans. The dam that was in danger was also the thing that was protecting everybody else.
 
@@ -178,7 +166,7 @@ There was one more door.
 
 About 30 miles downriver stood another structure, called the Morganza Spillway. It is a long, low line of 125 gates, facing dry farmland. It was finished in 1954, for exactly one purpose. If the river ever became too much, Morganza would open, and the flood would be let loose across the land toward the Atchafalaya.
 
-It had never been opened. Not once in 19 years. People had built lives in the floodway below it. There were farms there, and cattle, and hunting camps. Everybody who lived there had known, in theory, that the government had the right to put a river on top of them. But a thing that has never happened begins to feel like a thing that never will.
+It had never been opened. Not once in 19 years. There were farms in the floodway below it, and cattle, and hunting camps.
 
 In the middle of April, days after the wall fell, the order came. The cranes rolled along the top of Morganza and began to lift the gates. In about eight hours they opened a third of them. 42 gates in all.
 
@@ -193,8 +181,6 @@ But the hole was still there.
 The Corps needed rock. It needed it at once, and it needed an unbelievable amount of it. Louisiana does not have rock. It has mud. So stone was taken from wherever it could be found, stone that was meant for other work on the river, and it was loaded on barges and brought to Old River. There, day after day, crews dropped it into the brown water, in the place where the wall had been, and in the hole in front of the gates.
 
 They could not see where it landed. They could only measure, drop, and measure again. The stone wall they built was meant to be temporary. It is still there today.
-
-Picture it. On one side, a river that drains about two fifths of the lower forty eight states and part of Canada. On the other side, men on barges, pushing boulders over the edge.
 
 And it held.
 
@@ -212,7 +198,7 @@ Fish were swimming underneath the dam.
 
 The river had eaten out the ground beneath the front of the structure. It had gone deeper than the steel curtain that was supposed to keep it out. The dam was standing, over part of its length, on its legs alone. And between the hole on the river side and the larger one on the far side, there were about 150 feet left.
 
-That is roughly the length of two tennis courts, end to end. That was the distance between the Mississippi River and a new life.
+That is roughly two tennis courts, end to end.
 
 The engineers filled the empty space. They pumped in a thick mixture of cement through holes in the floor, load after load, until the hollow under the dam was a solid block. They built rock where the missing wall had been.
 
@@ -222,11 +208,11 @@ The dam had survived. It would never be as strong as it was on the day before th
 
 And now everyone who understood the river had to ask the same question. What happens next time?
 
-It was the professor who said it out loud. In 1980, Raphael Kazmann and a colleague at the university published a report with a very plain title. "If the Old River Control Structure Fails?"
+One man said it out loud. Raphael Kazmann was a professor of engineering at Louisiana State University. In 1980, he and a colleague published a report with a very plain title. "If the Old River Control Structure Fails?"
 
 If the professor was right, what would that day actually look like?
 
-It did not ask whether the river would move. Kazmann believed that in the end the river would win, because a river has more time than a government. The report asked what would happen on the day after.
+The report did not ask whether the river would move. Kazmann believed that in the end the river would win, because a river has more time than a government. The report asked what would happen on the day after.
 
 So let us walk through that day.
 
@@ -238,8 +224,6 @@ At the bottom of the Atchafalaya there is a town called Morgan City. About 12,00
 
 The professor's report counted about 140,000 people living in the lands that would flood. Morgan City, Berwick, Melville, Krotz Springs. Parts of Franklin, Houma and Thibodaux. Families, fishing boats, schools, shrimp docks. Much of that land, the report said, would be under water often, perhaps for good.
 
-The writers imagined the collapse coming on the first of May, with the Ohio still pouring rain. In their story, the bridge at Krotz Springs falls. Gas and oil pipelines break. People along the river are told to leave.
-
 On the way there, the new river would cross everything that people have laid across that swamp. Highways. Railroads. The bridges on Interstate 10. Pipelines that carry natural gas and oil toward the eastern half of the country. A river that suddenly grows cuts deeper. It takes the ground away from the feet of bridges, and it shakes pipes until they break.
 
 This was not only theory. In the 1973 flood, a hole deeper than the foundation of a middle pier, about 185 feet, was seen creeping toward the Interstate 10 bridge.
@@ -248,7 +232,7 @@ And on the old path, something quieter would begin.
 
 What happens to New Orleans when the sea comes up its own river?
 
-Below Old River, the Mississippi would drop. The current would slow. The mud it carried would settle in the ship channel. Ships already in the river might not be able to get out. Some of the busiest ports in the country sit on that stretch. Barges on this river carry about 60 percent of the grain that America sells to the world.
+Below Old River, the Mississippi would drop. The current would slow. The mud it carried would settle in the ship channel. Ships already in the river might not be able to get out. Some of the busiest ports in the country sit on that stretch. By one estimate, barges on this river carry about 60 percent of the grain America sends to market.
 
 Then the salt would come.
 
@@ -258,13 +242,11 @@ The city would not be destroyed by a flood. It would be left behind by a river.
 
 And who would lose their work? The report tried to count. If the big gas pipelines crossing the swamp went out for six months, it put the number of people thrown out of work somewhere between 12,000 and 88,000, across Louisiana and 27 other states. It put the lost income at between about 200 million and one and a half billion dollars, in the money of the 1970s.
 
-That is a winter with less gas for homes and factories, far from any river. A family in another state might never know why the plant closed, or that it began with a few concrete gates in Louisiana.
-
 That is what the report described. It was not a prophecy. It was a bill.
 
 And the Corps of Engineers had already started to pay it.
 
-The old dam could not be trusted alone, so they built it a partner. It is called the Auxiliary Structure. It stands a short distance to the south, on its own channel, and it looks nothing like the Low Sill. Where the first dam was low and plain, this one has tall towers and huge curved gates. It opened in 1986, and in today's money it cost hundreds of millions of dollars.
+The old dam could not be trusted alone, so they built it a partner. It is called the Auxiliary Structure. It stands a short distance to the south, on its own channel. It opened in 1986.
 
 It was built by people who had seen the hole. The new structure shares the load, so that the damaged one never has to carry that weight by itself again.
 
@@ -278,10 +260,6 @@ Four structures now stand in a line. The Low Sill. The Overbank. The Auxiliary. 
 
 So was that enough? Could four walls of concrete finally settle the argument with a river?
 
-It is easy to feel that the story ends there. People made a mistake, nature answered, and engineers fixed it.
-
-But remember that a river is a machine for moving land. And nobody turned off the machine.
-
 In May of 2011, the test came. Snow and storms filled the rivers again, and the flood that came down the Mississippi was one of the greatest ever measured. At Vicksburg, the river passed 2 million cubic feet every second.
 
 This time there were more doors to open, and the Corps opened them. A levee was blown up in Missouri. The Bonnet Carré Spillway was opened wide. And on May 14, for the second time in its history, the gates went up at Morganza.
@@ -292,7 +270,7 @@ It held.
 
 That is a real success, and it deserves to be called one. The engineers of the 1980s had been right. Without what they built after 1973, that spring could have ended very differently.
 
-In 2019, the river tried something else. It did not come higher. It simply refused to go down. For months, the water stood against the levees, longer than anyone had seen. The Bonnet Carré Spillway had to be opened twice in one year, and that had never happened before. The date for opening Morganza was announced, moved, moved again, and in the end the gates stayed closed.
+In 2019, the river tried something else. It did not come higher. It simply refused to go down. For months, the water stood high against the levees. The Bonnet Carré Spillway had to be opened twice in one year, and that had never happened before. The date for opening Morganza was announced, moved, moved again, and in the end the gates stayed closed.
 
 At Old River, day after day, the gates went up and the gates went down.
 
@@ -312,7 +290,7 @@ Others look at the same river and see a clock.
 
 Both sides agree on one thing. This is not a job that will ever be finished. There is no year on the calendar when the engineers can go home. A bridge can be completed. A tunnel can be completed. Old River cannot. It is not a monument. It is a promise, and it has to be kept again every morning.
 
-If you go there today, you will probably be alone. There is a narrow road, Louisiana Highway 15, and it runs along the top of the structures. There is water on both sides, and a great deal of sky. On one side of the road, the Mississippi is wide and calm. You stop the car. You open the door. The door stays open.
+Imagine standing there. A road runs across the top of the structure, the same road where the foreman's car door once swung shut. There is water on both sides, and a great deal of sky. On one side, the Mississippi is wide and calm.
 
 Then you cross to the other side of the road, and look down.
 
@@ -323,8 +301,6 @@ In 1831, a man cut a short canal to save a few hours. In 1839, some people burne
 Today, a million and a half people drink the water that this one place sends past their door. Most of them have never heard its name.
 
 The wall that fell in 1973 was 67 feet long. The ground that was left was 150 feet. And the thing that saved the lower Mississippi was not one great invention. It was a crew that felt a floor shaking and believed it. It was an order to open gates that had never been opened. It was barge after barge of plain rock, dropped into water too dark to see through.
-
-The river has done this for thousands of years, about once in every thousand. It has never failed to find its way in the end.
 
 It is not angry. It is not in a hurry. It is only heavy, and patient, and looking for the shortest way to the sea.
 
