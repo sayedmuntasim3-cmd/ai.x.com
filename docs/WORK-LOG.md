@@ -26,6 +26,7 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
   319 shots went unjudged because the free critic ran out. It was held as a private draft: two pictures could not be read.
 - Found by watching it, fixed at the root, not yet proven in a film: two neighbouring shots of one picture enlarged the same file at once and one read it half
   written (both failed shots); a spare from the 1976 film started at second 0 and showed its dedication page; "Between 9.30 and 10" became a card "9.3 and";
+  a date card at 8 s ended its first line in an empty box (now designed type, and plain cards draw line by line);
   1,022 of 3,554 thumbnails were never looked at because the 300 s download time ran out (now 600 s, hosts in turn).
 - White balance (#589) leaves a picture the owner supplied in its own colours: his red photo came out brownish and a test caught it.
 

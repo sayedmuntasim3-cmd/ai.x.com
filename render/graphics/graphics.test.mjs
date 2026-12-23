@@ -494,3 +494,11 @@ test("fillGraphicFor: a time of day or a loose joining word never becomes a numb
   assert.equal(fillGraphicFor("In the end, 11 people died that day.")?.data.value, 11);
   assert.equal(fillGraphicFor("The wall leaned 9.5 inches out of line.")?.data.value, 9.5, "a measured decimal stays");
 });
+
+test("graphicFor: a counter card with a date is designed type, a real count still counts", async () => {
+  const { graphicFor } = await import("./from-shot.mjs");
+  const { counterParts } = await import("../render-film.mjs");
+  const card = (/** @type {string} */ text) => graphicFor({ type: "card", style: "plain", counter: true, text }, { counterParts });
+  assert.equal(card("On the morning of Saturday, June 5th")?.template, "kinetic");
+  assert.equal(card("111,000 acres")?.template, "counter");
+});

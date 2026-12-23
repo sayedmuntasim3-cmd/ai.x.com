@@ -1587,9 +1587,10 @@ export async function renderFilm(o) {
           const runFor = Math.min(1.2, (v.frames / t.fps) * 0.6).toFixed(2);
           chain.push(text(`${count.before}%{eif:min(${count.value},${count.value}*t/${runFor}):d}${count.after}`, "count", `${cardStyle}:expansion=normal:enable='lt(t,${runFor})'`));
           chain.push(text(wrap(v.text, 26), "card", `${cardStyle}:enable='gte(t,${runFor})'`));
-        } else if (v.text && font && v.kinetic && wrap(v.text, 26).includes("\n")) {
-          // Kinetic type, line by line: each line rises in after the one before it.
-          const lines = wrap(v.text, 26).split("\n");
+        } else if (words && font && wrap(words, 26).includes("\n")) {
+          // Line by line: each line rises in after the one before it. Every card of two lines or more goes this way: the render
+          // machines' ffmpeg draws a line break inside one drawtext as an empty box ("On the morning of▯", run 51244825434 at 8 s).
+          const lines = wrap(words, 26).split("\n");
           const size = Math.round(H * 0.065);
           const lineH = Math.round(size * 1.32);
           const step = Math.min(0.35, (v.frames / t.fps) * 0.5 / lines.length);

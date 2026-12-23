@@ -86,7 +86,8 @@ export function graphicFor(v, helpers = {}) {
     if (v.style === "paper") return null; // FX-PAPER keeps its tested ffmpeg highlighter; TYPE "document" asks for the reveal
     const q = QUOTE.exec(text);
     if (q) return { template: "quote", data: { quote: q[1].trim(), by: q[2].trim() }, alpha: false };
-    if (v.kinetic) return { template: "kinetic", data: { text }, alpha: false };
+    // A counter card whose number is no count ("Saturday, June 5th") is still a designed line, never plain text on black.
+    if (v.kinetic || (v.counter && helpers.counterParts)) return { template: "kinetic", data: { text }, alpha: false };
     return null;
   }
   if (v.type === "clip") {
