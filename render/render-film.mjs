@@ -31,6 +31,7 @@ import { handheldFilter, handheldMove } from "../engine/src/motion.mjs";
 import { shakeOnImpacts } from "../engine/src/impact-shake.mjs";
 import { ensureStillMoves } from "../engine/src/still-moves.mjs";
 import { joinWeakShots } from "../engine/src/weak-joins.mjs";
+import { clockCheck, dropSlivers } from "../engine/src/picture-clock.mjs";
 import { explainWeakShots } from "./explain-shots.mjs";
 import { archiveGrade, gradeAsArchive } from "../engine/src/picture-craft.mjs";
 import { sharpenStill, sharpenStats, sharpenSummary } from "./sharpen/sharpen.mjs";
@@ -90,7 +91,7 @@ import { savePlanDownloads, usePlanDownloads } from "./plan-clips.mjs";
 import { STROBE_STEP, archiveFilmFix, bestWindow, biggestStep, clipDuration, emptyShare, insideClip, pastTitles, probeClipWindow, safeClipWindow } from "./clip-probe.mjs";
 import { clipBars } from "./clip-bars.mjs";
 import { clipsLine, footageUse, shotLook } from "../engine/src/footage-variety.mjs";
-import { darkStill, isToned, slateShare, tooDark } from "../engine/src/clip-black.mjs";
+import { ONE_TINT, colourBesidesTint, darkStill, isToned, slateShare, tooDark } from "../engine/src/clip-black.mjs";
 import { colourisePlan, colourFetch } from "./colorize/colourise.mjs";
 
 const SAMPLE_RATE = 48000;
@@ -712,6 +713,13 @@ export function loudnessFix(master) {
   return { gain, af: peak > -1.2 ? `volume=${gain}dB,alimiter=limit=${Math.pow(10, -1.5 / 20).toFixed(4)}:level=disabled` : `volume=${gain}dB` };
 }
 
+/** Whether a still carries one tint only (a toned black-and-white print). Not readable: yes, as before this was measured. @param {string} file @param {string} ffmpeg */
+export async function oneTint(file, ffmpeg = "ffmpeg") {
+  const rgb = await new Promise((ok) => execFile(ffmpeg, ["-v", "error", "-i", file, "-vf", "scale=64:64:flags=area,format=rgb24", "-frames:v", "1", "-f", "rawvideo", "-"], { encoding: "buffer", maxBuffer: 1 << 20 }, (e, out) => ok(e ? new Uint8Array(0) : out)));
+  const rest = colourBesidesTint(/** @type {Uint8Array} */ (rgb));
+  return !Number.isFinite(rest) || rest <= ONE_TINT;
+}
+
 /**
  * Whether a still has enough in it to be shown: a scanned report page with a line or two of text on grey paper is not a picture.
  * Measured on a 64x64 grey thumbnail: the spread of brightness and the share of dark ink. (The Hyatt bank: 27 of 42 report pages are
@@ -1077,6 +1085,11 @@ export async function renderFilm(o) {
     const heldCards = holdOverCards(t.video, { kinetic: Boolean(o.oneTrack), keep: (/** @type {any} */ v) => willDraw && Boolean(graphicFor(v, { counterParts })) });
     if (heldCards.length) log(`Picture taste: ${heldCards.length} plain text card(s) now hold the nearest picture (${heldCards.slice(0, 6).join(", ")}).`);
   }
+  // After the last step that cuts or joins: no shot of 0 frames reaches a machine (engine/src/picture-clock.mjs).
+  if (!o.canonical && !o.joinParts) {
+    const ds = dropSlivers(t.video);
+    if (ds.given.length) { t.video.splice(0, t.video.length, ...ds.video); log(`Picture clock: ${ds.given.length} shot(s) under 0.2 s given to the shot beside them (${ds.given.slice(0, 6).map((g) => `${g.id} ${g.frames} frame(s)`).join(", ")}).`); }
+  }
   playHeldFootage(t.video); // the holds made just above, and any an auto-fix round made
   {
     // Every step that may swap a picture has run: each shot now wears the credit of the picture it really shows.
@@ -1329,7 +1342,7 @@ export async function renderFilm(o) {
         // SC0047-2, SC0056-1 = 11 "black or empty" stretches) gives way to the next ranked picture, like a night clip does. A dark photograph with a real bright part stays.
         if (look && spares.length && darkStill(look.frames?.[0])) throw Object.assign(new Error(`the picture is almost black (median brightness ${look.frames?.[0]?.luma})`), { black: true });
         // Its colour cast, taken back to the film's one white (render/white-balance.mjs); a picture the owner supplied keeps its own colours; a toned print is shown grey below and needs none.
-        const grey = gradeAsArchive(v) && isToned(look?.frames?.[0]) && !v.colourised;
+        const grey = gradeAsArchive(v) && !v.colourised && isToned(look?.frames?.[0]) && (await oneTint(src, ffmpeg));
         const white = grey || ownColour(v) ? "" : whiteFilter(await measureCast({ file: src, still: true, ffmpeg }));
         if (white) stats.whiteBalanced = (stats.whiteBalanced ?? 0) + 1;
         const n = v.frames;
@@ -1379,7 +1392,7 @@ export async function renderFilm(o) {
           // of a small still); a modern stock picture or a video clip is never graded as archive
           // (engine/src/picture-craft.mjs). The grade sits first in the chain, under the film's own look.
           // A toned black-and-white archive print (sepia) is shown as plain black and white, never as a colour cast (isToned).
-          const grade = gradeAsArchive(v) ? [archiveGrade({ width: shot.content?.width, height: shot.content?.height }), ...(isToned(look?.frames?.[0]) && !v.colourised ? ["hue=s=0"] : [])].join(",") : "";
+          const grade = gradeAsArchive(v) ? [archiveGrade({ width: shot.content?.width, height: shot.content?.height }), ...(grey ? ["hue=s=0"] : [])].join(",") : "";
           // The exposure fix is inside stillLook.filter (gradeForShot): added here as well, it was applied twice.
           if (shot.filter) chain.push([grade, white, shot.filter].filter(Boolean).join(","), "setsar=1", ...(stillLook.filter ? [stillLook.filter] : []));
           else chain.push(`${[grade, white].filter(Boolean).map((f) => f + ",").join("")}${stillMove(v.focus, false, i, n, v.move)}:d=1:s=${W}x${H}:fps=${t.fps}`, "setsar=1", ...(stillLook.filter ? [stillLook.filter] : []));
@@ -1961,10 +1974,17 @@ export async function renderFilm(o) {
   }
   if (!o.joinParts) { const changes = pictureChanges(t.video, planned, range); if (changes.length) /** @type {any} */ (stats).pictureChanges = changes; }
   const videoList = join(o.workDir, "video.txt");
-  const pictures = o.joinParts ?? segments.slice(range.start, range.end);
+  // A shot of 0 frames (a plan made before dropSlivers) has a file with no picture in it; joined with -c copy it breaks the time of every shot after it.
+  const pictures = o.joinParts ?? segments.slice(range.start, range.end).filter((_, k) => Number(t.video[range.start + k].frames) > 0);
   writeFileSync(videoList, pictures.map((s) => `file '${resolve(s).replace(/'/g, "'\\''")}'`).join("\n") + "\n");
   const videoFile = o.part ? o.outFile : join(o.workDir, "video.mp4");
   await run(ffmpeg, ["-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", videoList, "-c", "copy", videoFile]);
+  // The join is checked against the plan before anything is mixed or uploaded: a picture that runs early or late sits under the wrong lines to the end.
+  {
+    const planned = (o.part ? t.video.slice(range.start, range.end) : t.video).reduce((n, v) => n + Number(v.frames), 0);
+    const clock = clockCheck(await mediaDuration(videoFile, ffprobe), planned, t.fps);
+    if (!clock.ok) throw new Error(`PICTURE CLOCK${o.part ? ` (part ${o.part.index + 1})` : ""}: ${clock.why}.`);
+  }
   if (o.part) {
     // A part is picture only: the join mixes the sound once over the whole film.
     const report = { part: o.part.index + 1, of: o.part.count, shots: [range.start, range.end], frames: range.frames, stats, warnings };
