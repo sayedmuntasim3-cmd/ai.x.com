@@ -91,7 +91,7 @@ import { savePlanDownloads, usePlanDownloads } from "./plan-clips.mjs";
 import { STROBE_STEP, archiveFilmFix, bestWindow, biggestStep, clipDuration, emptyShare, insideClip, pastTitles, probeClipWindow, safeClipWindow } from "./clip-probe.mjs";
 import { clipBars } from "./clip-bars.mjs";
 import { clipsLine, footageUse, shotLook } from "../engine/src/footage-variety.mjs";
-import { darkStill, isToned, slateShare, tooDark } from "../engine/src/clip-black.mjs";
+import { ONE_TINT, colourBesidesTint, darkStill, isToned, slateShare, tooDark } from "../engine/src/clip-black.mjs";
 import { colourisePlan, colourFetch } from "./colorize/colourise.mjs";
 
 const SAMPLE_RATE = 48000;
@@ -711,6 +711,13 @@ export function loudnessFix(master) {
   const gain = Math.round((-14 - master.integratedLufs) * 100) / 100;
   const peak = (master.truePeakDbtp ?? -99) + gain;
   return { gain, af: peak > -1.2 ? `volume=${gain}dB,alimiter=limit=${Math.pow(10, -1.5 / 20).toFixed(4)}:level=disabled` : `volume=${gain}dB` };
+}
+
+/** Whether a still carries one tint only (a toned black-and-white print). Not readable: yes, as before this was measured. @param {string} file @param {string} ffmpeg */
+export async function oneTint(file, ffmpeg = "ffmpeg") {
+  const rgb = await new Promise((ok) => execFile(ffmpeg, ["-v", "error", "-i", file, "-vf", "scale=64:64:flags=area,format=rgb24", "-frames:v", "1", "-f", "rawvideo", "-"], { encoding: "buffer", maxBuffer: 1 << 20 }, (e, out) => ok(e ? new Uint8Array(0) : out)));
+  const rest = colourBesidesTint(/** @type {Uint8Array} */ (rgb));
+  return !Number.isFinite(rest) || rest <= ONE_TINT;
 }
 
 /**
@@ -1335,7 +1342,7 @@ export async function renderFilm(o) {
         // SC0047-2, SC0056-1 = 11 "black or empty" stretches) gives way to the next ranked picture, like a night clip does. A dark photograph with a real bright part stays.
         if (look && spares.length && darkStill(look.frames?.[0])) throw Object.assign(new Error(`the picture is almost black (median brightness ${look.frames?.[0]?.luma})`), { black: true });
         // Its colour cast, taken back to the film's one white (render/white-balance.mjs); a picture the owner supplied keeps its own colours; a toned print is shown grey below and needs none.
-        const grey = gradeAsArchive(v) && isToned(look?.frames?.[0]) && !v.colourised;
+        const grey = gradeAsArchive(v) && !v.colourised && isToned(look?.frames?.[0]) && (await oneTint(src, ffmpeg));
         const white = grey || ownColour(v) ? "" : whiteFilter(await measureCast({ file: src, still: true, ffmpeg }));
         if (white) stats.whiteBalanced = (stats.whiteBalanced ?? 0) + 1;
         const n = v.frames;
@@ -1385,7 +1392,7 @@ export async function renderFilm(o) {
           // of a small still); a modern stock picture or a video clip is never graded as archive
           // (engine/src/picture-craft.mjs). The grade sits first in the chain, under the film's own look.
           // A toned black-and-white archive print (sepia) is shown as plain black and white, never as a colour cast (isToned).
-          const grade = gradeAsArchive(v) ? [archiveGrade({ width: shot.content?.width, height: shot.content?.height }), ...(isToned(look?.frames?.[0]) && !v.colourised ? ["hue=s=0"] : [])].join(",") : "";
+          const grade = gradeAsArchive(v) ? [archiveGrade({ width: shot.content?.width, height: shot.content?.height }), ...(grey ? ["hue=s=0"] : [])].join(",") : "";
           // The exposure fix is inside stillLook.filter (gradeForShot): added here as well, it was applied twice.
           if (shot.filter) chain.push([grade, white, shot.filter].filter(Boolean).join(","), "setsar=1", ...(stillLook.filter ? [stillLook.filter] : []));
           else chain.push(`${[grade, white].filter(Boolean).map((f) => f + ",").join("")}${stillMove(v.focus, false, i, n, v.move)}:d=1:s=${W}x${H}:fps=${t.fps}`, "setsar=1", ...(stillLook.filter ? [stillLook.filter] : []));
