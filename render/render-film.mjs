@@ -1746,11 +1746,24 @@ export async function renderFilm(o) {
     if (v.transition === "leak" && !v.fadeIn) chain.push(...lightLeak(seconds));
     if (v.fadeOut) chain.push(`fade=t=out:st=${Math.max(0, seconds - v.fadeOut).toFixed(3)}:d=${v.fadeOut.toFixed(3)}`);
     const vf = chain.length ? chain.join(",") : "null";
+    // Probe the primary first. If the same fallback wins again, all readings and
+    // warnings above are fresh, but its encoded frames can be reused.
+    if (v.type === "clip" && (type === "card" || v.url !== plannedUrl)) {
+      const replacement = hash({ type, url: v.url, sourceIn: v.sourceIn, still: v.still, speed: v.speed,
+        motion: v.motion, move: v.move, chip: v.chip, text: v.text, style: v.style, input, vf });
+      segments[i] = file.replace(/\.mp4$/, "-replacement-" + replacement + ".mp4");
+      if (type === "clip" && !v.moment && existsSync(segments[i])) {
+        if (reading) keepReading(reading);
+        stats.segmentsCached += 1;
+        return;
+      }
+    }
     const encode = (/** @type {string} */ f, /** @type {string[]} */ source = input) => run(ffmpeg, ["-v", "error", "-y", ...source, "-frames:v", String(v.frames), complex && f !== frame && f !== "null" ? "-filter_complex" : "-vf", f, "-threads", "2", ...enc, file + ".part.mp4"]);
     // Centred lines (text_align) need ffmpeg 6.1+; older builds centre the block instead.
     await encodeShot(encode, {
       vf, frame, ground: ["-f", "lavfi", "-i", `color=c=0x0B1220:s=${t.width}x${t.height}:r=${t.fps}`],
       onPlain: (how, error) => {
+        if (v.url !== plannedUrl) segments[i] = file.replace(/\.mp4$/, "-replacement-plain.mp4");
         stats.clipsFailed += 1;
         warnings.push(`${v.id}: the shot could not be drawn as planned (${error instanceof Error ? error.message.slice(-300) : error}); ${how === "plain" ? "its picture is shown plain" : "the dark ground stands in"}.`);
       },
@@ -1779,9 +1792,6 @@ export async function renderFilm(o) {
         segments[i] = file.replace(/\.mp4$/, "-plain.mp4");
       }
     }
-    // Never cache a substitute under the missing primary's key.
-    if (v.type === "clip" && (type === "card" || v.url !== plannedUrl))
-      segments[i] = segments[i].replace(/\.mp4$/, "-replacement.mp4");
     if (v.type === "clip" && type === "card") Object.assign(v, { type, url: null });
     renameSync(file + ".part.mp4", segments[i]);
     stats.segmentsRendered += 1;
@@ -1818,7 +1828,7 @@ export async function renderFilm(o) {
     if (own.segmentsRendered) {
       const { segmentsRendered, segmentsCached, exposure, ...counts } = /** @type {any} */ (own);
       try { writeFileSync(noteFile, JSON.stringify({ counts, warnings: said })); } catch { /* a reused segment then says nothing, as before */ }
-    } else if (existsSync(noteFile)) {
+    } else if (!basename(segments[i]).includes("-replacement-") && existsSync(noteFile)) {
       try { const note = JSON.parse(readFileSync(noteFile, "utf8")); addCounts(own, note.counts); said.push(...note.warnings); } catch { /* an unreadable note */ }
     }
     // This draw's picture reading replaces any earlier one for the shot (a blank shot drawn again as a card has none).

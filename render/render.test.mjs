@@ -827,6 +827,10 @@ test("a real part and its join report the replacement, and a recovered primary i
     await renderFilm({ ...opts, timeline, outFile: join(dir, "joined.mp4"), joinParts: [part] });
     const v = timeline.video[0];
     assert.deepEqual([v.url, v.sourceTitle, v.relevance], ["actual", "flood", .32]);
+    const reused = await draw();
+    assert.equal(reused.stats.segmentsCached, 1);
+    assert.equal(reused.stats.sparesUsed, 1);
+    assert.equal(reused.stats.pictureChanges[0].picture.url, "actual");
     unavailable = false;
     const retry = await draw();
     assert.equal(retry.stats.segmentsRendered, 1);
