@@ -106,7 +106,7 @@ export async function findMoments(o) {
     const { stills, films } = momentSources(found, { topic, seed });
     if (o.commons !== false) {
       // Commons by the event's own name and category (thumb-pictures.mjs), so a film with few searched pictures still has its event's.
-      const c = await findThumbPictures({ topic, out: join(work, "commons"), limit: 16, log, ...(disaster ? { failed: noun } : {}) }).catch(() => ({ pictures: [] }));
+      const c = await findThumbPictures({ topic, out: join(work, "commons"), limit: 16, nameFirst: true, log, ...(disaster ? { failed: noun } : {}) }).catch(() => ({ pictures: [] }));
       const more = momentSources(c.pictures.map((p) => ({ ...p, sourcePageUrl: p.page, kind: "image" })), { topic, seed }).stills;
       const have = new Set(stills.map((s) => s.page));
       for (const s of more) if (!have.has(s.page)) stills.push({ ...s, file: c.pictures.find((p) => p.url === s.url)?.file });

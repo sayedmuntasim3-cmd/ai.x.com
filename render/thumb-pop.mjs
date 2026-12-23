@@ -23,10 +23,15 @@ const FONT = fileURLToPath(new URL("./assets/fonts/InterDisplay-Black.otf", impo
 
 /** The days after: true pictures of the event's name, but not of the thing failing (the clean-up flare that stood for the burning rig). */
 const DAYS_AFTER = /\b(decon\w*|clean-?up|boom|skimm\w*|rostering|shoreline|flaring|volunteers?|assessment|hearings?|vigil|repairs?|reconstruction|(?:oil )?spill site)\b/i;
+/** Oil burned on purpose weeks later is not the explosion (23 Dec, Deepwater): its smoke would tell the viewer something untrue. */
+const ON_PURPOSE = /\b(?:controlled (?:oil )?(?:fire|burn)\w*|in[- ]situ burn\w*)\b/i;
+/** The oil on the sea is a calm blue picture: it comes after the thing that burned. */
+const SPILL = /\b(?:oil spill|spilled oil|oil slick|polluted)\b/i;
+const IT_BURNS = /\b(?:fire|burning|blaze|flames?)\b/i;
 const IT_ITSELF = /\b(?:on fire|burning|explo\w+|sinking|collaps\w+|breach\w*)\b/i;
 
 /** The picture's own title says that it shows the failure: the split spillway goes before the same dam on a calm day (Oroville). */
-const SHOWS_IT = /\b(?:damaged?|split|erosion|collaps\w*|croll\w+|breach\w*|break|leak|fail(?:ed|ure)|wreck\w*|ruins?|on fire|burning|explo\w+|debris|flooded|spillover|sinking|oscillations?|torsional)\b/i;
+const SHOWS_IT = /\b(?:damaged?|split|erosion|collaps\w*|croll\w+|breach\w*|break|leak|fail(?:ed|ure)|wreck\w*|ruins?|on fire|burning|fire|explo\w+|debris|flooded|spillover|sinking|oscillations?|torsional)\b/i;
 /** A photograph OF something that stands for the subject, never the subject: a toy lock from a trade fair, a medal of the dam's builders,
  * a queen's speech at the opening ("10 DEAD" stood on it). */
 const STANDS_FOR_IT = /\b(?:scale model|(?<!3d )model(?! t\b)|miniature|replica|toy|lego|medals?|medallion|medagli\w*|coins?|stamps?|banknote|expo \d{4}|pavilion|souvenir|book cover|poster|mural|plans? (?:for|of)|statue|profile of|handbook|speech|queen|president|(?:prime )?minister|portrait|ceremony|unveiling|inauguration|remembers?|memorial|commemorat\w*|celebrat\w*)\b/i;
@@ -41,13 +46,13 @@ const STANDS_FOR_IT = /\b(?:scale model|(?<!3d )model(?! t\b)|miniature|replica|
 export function thumbRank(m) {
   const up = (/** @type {number} */ x, /** @type {number} */ top) => Math.min(Math.max(0, Number(x) || 0), top) / top;
   const kind = pictureKind({ title: m.title });
-  if (kind !== "photo" || STANDS_FOR_IT.test(String(m.title ?? "")) || (DAYS_AFTER.test(String(m.title ?? "")) && !IT_ITSELF.test(String(m.title ?? "")))) return -1;
+  if (kind !== "photo" || ON_PURPOSE.test(String(m.title ?? "")) || STANDS_FOR_IT.test(String(m.title ?? "")) || (DAYS_AFTER.test(String(m.title ?? "")) && !IT_ITSELF.test(String(m.title ?? "")))) return -1;
   // A photograph under 640 px is a smear at thumbnail size (Teton film 704, "A CRACK" from 350 px): a large one goes first.
   // One clear thing the eye lands on at once (the red car under the fallen bridge): what the niche's best have in common.
   // Not on a frame of small old film: its outline is as soft as the rest (Teton film 684: "A CRACK" on a 480-line frame beat a sharp photograph).
   const oldFilm = m.kind === "video" && Number(m.width) < 1000;
   const one = !oldFilm && Number(m.cutout?.sure) >= 0.5 && m.cutout.share >= 0.015 && m.cutout.share <= 0.4;
-  return Math.round((Number(m.score) + 8 * Math.max(0, Number(m.match) - 0.28) + 0.8 * up(m.width, 1600) + 0.4 * up(m.colour, 45) + 0.3 * up(m.contrast, 60) + (one ? 0.5 : 0) + (SHOWS_IT.test(String(m.title ?? "")) ? 0.5 : 0) - 3 * Math.max(0, Number(m.people) || 0) - (Number(m.colour) < 9 ? 0.8 : 0) - 14 * Math.max(0, Math.min(0.06, 0.28 - Number(m.match ?? 0.28))) - (oldFilm ? 0.6 : 0) - (m.kind !== "video" && Number(m.width) < 640 ? 0.4 : 0)) * 1000) / 1000;
+  return Math.round((Number(m.score) + 8 * Math.max(0, Number(m.match) - 0.28) + 0.8 * up(m.width, 1600) + 0.4 * up(m.colour, 45) + 0.3 * up(m.contrast, 60) + (one ? 0.5 : 0) - (SPILL.test(String(m.title ?? "")) && !IT_BURNS.test(String(m.title ?? "")) ? 1.2 : 0) + (SHOWS_IT.test(String(m.title ?? "")) ? 0.5 : 0) - 3 * Math.max(0, Number(m.people) || 0) - (Number(m.colour) < 9 ? 0.8 : 0) - 14 * Math.max(0, Math.min(0.06, 0.28 - Number(m.match ?? 0.28))) - (oldFilm ? 0.6 : 0) - (m.kind !== "video" && Number(m.width) < 640 ? 0.4 : 0)) * 1000) / 1000;
 }
 
 /** A picture this far under the film's best one (thumbRank) is a weaker thumbnail than a second look at the best. */

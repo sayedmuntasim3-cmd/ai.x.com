@@ -430,4 +430,6 @@ collapsed *bridge* (its crew talks on the ship's bridge). A toy lock, a medal, a
 **The Old River film (run 51360071052, 23 Dec) still got the older style.** Thirteen of its fourteen event pictures were
 another spillway and the last was the auxiliary structure, so no true line could stand on any of them, and the log did not
 say so. Pictures of another structure are dropped since #645. Its topic, "Old River Control Structure 1973 flood", also
-never asked for the structure by its bare name; it does now (`commonsAsks`), and `popThumbnails` logs why it drew nothing.
+never asked for the structure by its bare name; it does now (`commonsAsks`). Pictures titled with the name are downloaded first
+(`titledFirst`): thirty 1973 pictures of other spillways had pushed them out. `popThumbnails` logs why it drew nothing.
+Deepwater then led with smoke from oil burned on purpose weeks later; such pictures are refused, and a calm sea with oil comes after the burning rig.
