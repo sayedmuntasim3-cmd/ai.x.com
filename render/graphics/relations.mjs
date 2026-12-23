@@ -11,7 +11,32 @@ export function relation(text){
   const draw=(title,verb,start,end,parts)=>wrap(title,verb,{title,steps:[start,end],parts,reveal:"xray"});
   if(/\b(investigators|engineers) believe\b.*\bnut pulling through (?:a |the )?weld\b/.test(s))
     return wrap("nut-hypothesis","pulling",{...presetSpec("rod-nut-pull"),title:"Investigators’ hypothesis"});
-  if(/\b(believe|possibly|should|apparently|almost|unlikely|reportedly|supposed|proposed|before|until|cannot|whether|avoid\w*|hypothetical|disputed)\b/.test(s))return;
+  if(/\b(believe|possibly|should|apparently|almost|unlikely|reportedly|supposed|proposed|until|cannot|whether|avoid\w*|hypothetical|disputed)\b/.test(s))return;
+  if(/\bbefore\b/.test(s) && !/soil particles and stop erosion before it can grow/.test(s))return;
+  if(/\b(as it cools,? it cracks|rock (?:was |is )?(?:badly )?fractured|cracks were larger)\b/.test(s)){
+    const cooling=s.includes("cools");
+    return draw(cooling?"Cooling fractures":"Rock discontinuities",cooling?"cracks":s.includes("larger")?"larger":"fractured",
+      "Rock section",cooling?"Contraction cracks":s.includes("larger")?"Wider joints":"Fractured rock",
+      [section,...[45,72,100].flatMap(x=>PARTS.crack({x,y:27,len:32,angle:72,step:1,jag:6,amp:2}))]);
+  }
+  if(/\bhydraulic fracturing\b/.test(s))
+    return wrap("fracture","fracturing",layers({kind:"fracture",title:"Hydraulic fracture",outcome:"Pressure opens crack"}));
+  if(/\bthrough (?:the )?cracked (?:rhyolite|rock|granite|basalt)\b/.test(s) && /\bwater\b/.test(s))
+    return wrap("joint-flow","through",layers({kind:"joint-flow",title:"Rock joints",outcome:"Possible flow path"}));
+  if(/\bsoil particles and stop erosion\b/.test(s))
+    return wrap("filter","stop",layers({kind:"filter",title:"Soil filter",outcome:"Particles retained"}));
+  if(/\bseepage is normal in an earth dam\b/.test(s)){
+    const g=draw("Earth dam seepage","seepage","Earth fill","Slow seepage",[
+      {...path("M26 63L67 24H89L134 63Z","orange"),fill:.46},
+      {...path("M15 37H53L26 63H15Z","cyan"),fill:.44}]);
+    g.data.flows=[{d:"M43 49Q72 47 115 62",speed:.105,tone:"cyan",step:1,w:1.4}];
+    return g;
+  }
+  if(/\bface of (?:the |a )?(?:dam|embankment) began to slump\b/.test(s))
+    return draw("Slope movement","slump","Embankment face","Face slumps",[
+      {...path("M25 65L61 24H85L133 65Z","orange"),fill:.45,to:{step:1,d:"M25 65L61 24H85L107 65Z"}},
+      {...path("M85 24L133 65H107Z","paper"),fill:.52,to:{step:1,d:"M110 47L144 65H107Z"}},
+      {kind:"arrow",x1:104,y1:27,x2:131,y2:49,step:1,tone:"red",w:1.1}]);
   if(/\berosion at the (base|foot) of (the |a )?weir\b/.test(s))
     return draw("Weir erosion","erosion","Weir section","Material lost",[
       {kind:"rect",x:58,y:27,width:18,height:25,fill:.6},
