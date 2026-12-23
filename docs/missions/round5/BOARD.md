@@ -35,7 +35,9 @@ grade 7, sync 6, motion 6, animation 2.5, pictures 2.3, safety 0 (26 fact findin
 picture bank, so loose words matched other rivers, a 1630 drawing, a fair: `claude/r5-old-river-bank` (session R4-W4). (2) the film's own 2.39:1 bars
 were read as an unfilled frame on every shot of a cinematic or ember film: fixed in #607 (a30fe261).
 **The real Old River film starts only when** #596 and #607 are live AND the bank is built. Its voice is ready (job 25b3f550, 2,125 s).
-**Second wave after #596:** #607, #604, #609, #608, then new commits of #577-#581 and #585, then #610 and #611 (their authors ask to keep them open: ask first).
+**Second wave after #596:** built by the Reliability session on `claude/r5-wave2`: #613 (a repair redraws only re-picked shots: 4 re-picks had redrawn 381,
+36 minutes), #607, #604, #609, `claude/r5-script-gate` (check a script before its voice), new commits of #577-#581 and #585; later #608, `claude/r5-grade` and
+the Old River bank. Its test film is the real Old River film. #610 and #611: their authors ask to keep them open, ask first.
 **Not merged on purpose:** #4 and #6 (each changes the Worker's entry), #95 (tests fail, old Quran work), #587 (its author asks for a film first; conflicts with #585).
 
 ## Not ours: do not touch
