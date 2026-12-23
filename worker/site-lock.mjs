@@ -46,7 +46,7 @@ export function lockPage(error = "", next = "/") {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Zupona · Private beta</title>
 <style>:root{color-scheme:light dark}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f7f4ee;font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;color:#1d1a16}
 @media (prefers-color-scheme:dark){body{background:#0c1113;color:#eef0ea}.card{background:#141b1e!important;border-color:#26302f!important}input{background:#0c1113!important;color:#eef0ea!important;border-color:#33403e!important}}
-.card{width:min(380px,calc(100vw - 32px));background:#fff;border:1px solid #e4dfd6;border-radius:22px;padding:32px 28px;box-shadow:0 10px 40px rgba(0,0,0,.06)}
+.card{box-sizing:border-box;width:min(380px,calc(100vw - 32px));background:#fff;border:1px solid #e4dfd6;border-radius:22px;padding:32px 28px;box-shadow:0 10px 40px rgba(0,0,0,.06)}
 .logo{letter-spacing:.32em;font-weight:600;font-size:15px;margin-bottom:22px}h1{font:600 24px/1.25 Georgia,serif;margin:0 0 6px}p{margin:0 0 20px;color:#857f75;font-size:14px}
 input{width:100%;box-sizing:border-box;padding:13px 14px;border-radius:12px;border:1px solid #e4dfd6;font-size:15px;margin-bottom:12px}
 button{width:100%;padding:13px;border:0;border-radius:12px;color:#fff;font-weight:600;font-size:15px;background:linear-gradient(90deg,#3b5bff,#9b3bef 55%,#f0592a);cursor:pointer}.err{color:#d6452b;font-size:13px;margin:-4px 0 12px}</style></head>
