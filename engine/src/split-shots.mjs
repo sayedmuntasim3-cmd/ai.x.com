@@ -138,6 +138,23 @@ export function isPlainTextCard(v) {
   return Boolean(v && v.type === "card" && String(v.text ?? "").trim() && !v.graphic && !v.counter && !v.map && !v.chart && !v.split?.length && !v.highlight && !v.chapterTitle && (!EARNED.has(String(v.shotType)) || (String(v.shotType) === "quote" && !/["“”]/.test(String(v.text)))));
 }
 
+/** A moving file, by its own name (a still of one is only its first frame: often a title or dedication card). @param {unknown} url */
+export const isVideoUrl = (url) => /\.(mp4|webm|ogv|mov|m4v)(?:$|[?#])/i.test(String(url ?? ""));
+
+/**
+ * How a shot holds its neighbour's picture. A photograph is held still (a new camera move). A film keeps PLAYING from
+ * just past the donor's window (or just before it, when the donor comes later): run 51131939625 froze an archive film's
+ * first frame, its dedication card, over the film's first shot.
+ * @param {any} donor @param {any} v the shot that takes the picture
+ * @returns {{ still?: boolean, sourceIn: number }}
+ */
+export function heldFootage(donor, v) {
+  if (!isVideoUrl(donor?.url)) return { still: true, sourceIn: 0 };
+  const from = Number(donor.sourceIn) || 0;
+  const at = Number(donor.start) < Number(v.start) ? from + (Number(donor.end) - Number(donor.start)) : Math.max(0, from - (Number(v.end) - Number(v.start)));
+  return { sourceIn: Math.round((Number.isFinite(at) ? at : from) * 100) / 100 };
+}
+
 /**
  * A beat with no picture of its own holds the picture that was just on screen, in a new framing (the visual editor sets it) and with a different
  * move, instead of a plain text card. Only straight after a still picture (the same scene's picture), and a held run never passes `maxRun`
@@ -160,7 +177,7 @@ export function holdPictureOverCards(video, o = {}) {
     if (tail && isPlainTextCard(v) && Math.abs(Number(v.start) - Number(tail.end)) < 0.05 && Number(v.end) - runStart <= maxRun) {
       const prev = tail.move;
       const kind = ["push", "pull", "pan", "drift"].find((x) => x !== prev?.kind) ?? "push";
-      Object.assign(v, { type: "clip", url: tail.url, sourcePageUrl: tail.sourcePageUrl ?? null, licence: tail.licence ?? null, sourceTitle: tail.sourceTitle, still: true, shotType: tail.shotType ?? "archival-video", sourceIn: 0, contiguous: true, text: "", motion: "push",
+      Object.assign(v, { type: "clip", url: tail.url, sourcePageUrl: tail.sourcePageUrl ?? null, licence: tail.licence ?? null, sourceTitle: tail.sourceTitle, ...heldFootage(tail, v), shotType: tail.shotType ?? "archival-video", contiguous: true, text: "", motion: "push",
         move: { kind, amount: Number(prev?.amount) > 0 ? prev.amount : 0.06, dir: prev?.dir === 1 ? -1 : 1, ease: "inOut", why: "a beat with no picture of its own holds the picture before it in a new move" } });
       held.push({ id: String(v.id), from: String(tail.id) });
       tail = v; continue;

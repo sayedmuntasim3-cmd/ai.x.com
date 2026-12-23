@@ -9,6 +9,7 @@
  */
 import { spawn } from "node:child_process";
 import { parseCropdetect } from "./clip-bars.mjs";
+import { emptyStretches, parseSamples } from "./visual-audit.mjs";
 import { BLACK_MIN_SECONDS, SEARCH_AHEAD_SECONDS, blackInWindow, parseBlackdetect, parseLuma, planStart } from "../engine/src/clip-black.mjs";
 
 /** @typedef {{ start: number, end: number, duration: number }} BlackRegion */
@@ -28,6 +29,47 @@ export function capture(bin, args) {
       else fail(new Error(`${bin} exited ${code}: ${stderr.split("\n").slice(-4).join("\n")}`));
     });
   });
+}
+
+/**
+ * The biggest frame-to-frame change of average brightness in a stretch of a file, every frame read. A real flicker is a
+ * step in one or two frames; a pan over a photograph that goes from sky to shade, or a fade, is a long ramp of small
+ * steps. Null when the stretch cannot be read.
+ * @param {{ file: string, at: number, span: number, ffmpeg?: string, exec?: Exec }} o
+ */
+export async function biggestStep(o) {
+  const { stdout } = await (o.exec ?? capture)(o.ffmpeg ?? "ffmpeg", ["-hide_banner", "-nostats", "-ss", String(Math.max(0, o.at)), "-t", String(Math.max(0.1, o.span)), "-i", o.file, "-an", "-vf", "scale=160:-2,signalstats,metadata=print:key=lavfi.signalstats.YAVG:file=-", "-f", "null", "-"]).catch(() => ({ stdout: "" }));
+  const y = [...String(stdout).matchAll(/YAVG=([\d.]+)/g)].map((m) => Number(m[1]));
+  return y.length < 2 ? null : Math.max(...y.slice(1).map((v, i) => Math.abs(v - y[i])));
+}
+/** A clip whose brightness steps this much between two frames strobes on screen (a warp-tunnel stock loop stepped 24). */
+export const STROBE_STEP = 18;
+
+/**
+ * The share of a window that is empty picture by the master gate's own rule (render/visual-audit.mjs, not loosened and
+ * not stricter): a near-black abstract loop passes the black probe and still reads as "black or empty" in the film.
+ * Null when the window cannot be read.
+ * @param {{ file: string, at: number, span: number, ffmpeg?: string, exec?: Exec }} o
+ */
+export async function emptyShare(o) {
+  const span = Math.max(0.5, o.span);
+  const { stdout } = await (o.exec ?? capture)(o.ffmpeg ?? "ffmpeg", ["-hide_banner", "-nostats", "-ss", String(Math.max(0, o.at)), "-t", String(span), "-i", o.file, "-an", "-vf", "fps=2,scale=320:-2,entropy,signalstats,metadata=print:file=-", "-f", "null", "-"]).catch(() => ({ stdout: "" }));
+  const samples = parseSamples(String(stdout));
+  if (!samples.length) return null;
+  const total = samples[samples.length - 1].t;
+  return emptyStretches(samples, { step: 0.5, total, fadeIn: -1, fadeOut: -1 }).reduce((n, e) => n + e.seconds, 0) / (total + 0.5);
+}
+
+/** A long archive film opens on its leader, titles and dedication (the 1976 Teton film: a full screen of yellow words). */
+export const FILM_HEAD = Object.freeze({ longer: 300, under: 20, start: 90 });
+/** The in-point a long film may really use: its head is skipped when nothing chose a later moment. Pure. @param {number} at @param {number | null | undefined} duration */
+export const pastTitles = (at, duration) => (Number(duration) > FILM_HEAD.longer && !(Number(at) >= FILM_HEAD.under) ? FILM_HEAD.start : Math.max(0, Number(at) || 0));
+
+/** A file's length in seconds, or null. @param {{ file: string, ffmpeg?: string, exec?: Exec }} o */
+export async function clipDuration(o) {
+  const { stderr } = await (o.exec ?? capture)(o.ffmpeg ?? "ffmpeg", ["-hide_banner", "-i", o.file, "-t", "0", "-f", "null", "-"]).catch(() => ({ stderr: "" }));
+  const d = /Duration:\s*(\d+):(\d+):([\d.]+)/.exec(String(stderr));
+  return d ? Number(d[1]) * 3600 + Number(d[2]) * 60 + Number(d[3]) : null;
 }
 
 /**

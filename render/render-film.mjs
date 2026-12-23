@@ -80,9 +80,9 @@ import { landNumbers } from "../engine/src/sync-snap.mjs";
 import { holdingCurve, holdingVerdict, renderedAttention, timelineHoldEvents } from "../engine/src/retention-proxy.mjs";
 import { wholeCardText, shortenCards, backdropCards } from "../engine/src/card-text.mjs";
 import { capCardWords, breakCardRuns, holdPlainCards } from "./card-laws.mjs";
-import { splitLongShots, beatSplit, holdPictureOverCards, SPLIT_OVER } from "../engine/src/split-shots.mjs";
+import { splitLongShots, beatSplit, holdPictureOverCards, heldFootage, isVideoUrl, SPLIT_OVER } from "../engine/src/split-shots.mjs";
 import { savePlanDownloads, usePlanDownloads } from "./plan-clips.mjs";
-import { archiveFilmFix, bestWindow, insideClip, probeClipWindow, safeClipWindow } from "./clip-probe.mjs";
+import { STROBE_STEP, archiveFilmFix, bestWindow, biggestStep, clipDuration, emptyShare, insideClip, pastTitles, probeClipWindow, safeClipWindow } from "./clip-probe.mjs";
 import { clipBars } from "./clip-bars.mjs";
 import { clipsLine, footageUse, shotLook } from "../engine/src/footage-variety.mjs";
 import { darkStill, isToned, slateShare, tooDark } from "../engine/src/clip-black.mjs";
@@ -993,6 +993,17 @@ export async function guardTimeline(t, o) {
   return sum;
 }
 
+/** The picture shot nearest to shot `i` whose picture was not already tried. @param {any[]} video @param {number} i @param {Set<string>} tried */
+const neighbourPicture = (video, i, tried) => [-1, 1, -2, 2, -3, 3].map((d) => video[i + d]).find((d) => d?.type === "clip" && d.url && !tried.has(String(d.url)));
+
+/** Give a shot its neighbour's picture, moving (engine/src/split-shots.mjs heldFootage). @param {any} v @param {any} donor @param {string} why */
+function holdPicture(v, donor, why) {
+  v.url = donor.url;
+  wearRecord(v, donor);
+  delete v.still; delete v.speed; delete v.frame; delete v.focus; delete v.crop;
+  Object.assign(v, heldFootage(donor, v), { held: true, motion: "push", move: { kind: donor.move?.kind === "push" ? "pull" : "push", amount: 0.06, dir: donor.move?.dir === 1 ? -1 : 1, ease: "inOut", why } });
+}
+
 /**
  * Render the timeline. Returns what was rendered and every warning.
  * With `part`, only that part's picture is rendered to outFile (no sound): a chunked render's job.
@@ -1181,9 +1192,9 @@ export async function renderFilm(o) {
     const kitShot = Boolean(designed && v.type === "card" && isKitShot(v, { counterParts }));
     if (kitShot && v.chapterTitle) warnings.push(`${v.id}: the chapter title "${v.chapterTitle}" is not drawn over a finished ${designed?.template} graphic; give the chapter its own card or footage.`);
     const clip3d = designed?.template === "mechanism" ? threeDClipForShot(v, { dir: o.threeDClips ?? process.env.ZUPONA_3D_CLIPS }) : null;
-    const version = designed?.template === "mechanism" ? 2 : 1;
+    const version = designed?.template === "mechanism" || designed?.template === "counter" ? 2 : 1;
     const m4 = { ...(v.type === "card" && !kitShot && !v.map && (designed || v.style === "paper" || v.backdrop) ? { drift: CARD_DRIFT } : {}), ...(clip3d ? { clip3d: [clip3d.file, clip3d.seconds] } : {}), ...(designed ? { graphic: [designed.template, designed.data, version] } : {}), ...(depthOn && v.still && v.frame !== "print" && v.shotType !== "photo-designed" && depthIds.has(String(v.id)) ? { depth: 1 } : {}) };
-    const key = hash({ v: 16, bd: v.backdrop ?? null, ...(v.backdropIn || v.coldOpen ? { bi: [v.backdropIn ?? 0, Boolean(v.coldOpen)] } : {}), ...moves, ...m4, map: v.map ?? null, transition: v.transition === "flash" || v.transition === "glitch" || v.transition === "leak" ? v.transition : null, still: Boolean(v.still), look: filmLook, fadeIn: v.fadeIn ?? 0, fadeOut: v.fadeOut ?? 0, speed: v.speed ?? 1, chapterTitle: v.chapterTitle ?? "", split: v.split ?? null, style: v.style ?? "plain", kinetic: Boolean(v.kinetic), in: v.sourceIn ?? 0, counter: Boolean(v.counter), type: v.type, url: v.url, text: v.text, title: v.title, chip: v.chip, creditTop: v.creditTop ?? "", motion: v.motion, frames: v.frames, w: t.width, h: t.height, fps: t.fps, font });
+    const key = hash({ v: 21, bd: v.backdrop ?? null, ...(v.backdropIn || v.coldOpen ? { bi: [v.backdropIn ?? 0, Boolean(v.coldOpen)] } : {}), ...moves, ...m4, map: v.map ?? null, transition: v.transition === "flash" || v.transition === "glitch" || v.transition === "leak" ? v.transition : null, still: Boolean(v.still), look: filmLook, fadeIn: v.fadeIn ?? 0, fadeOut: v.fadeOut ?? 0, speed: v.speed ?? 1, chapterTitle: v.chapterTitle ?? "", split: v.split ?? null, style: v.style ?? "plain", kinetic: Boolean(v.kinetic), in: v.sourceIn ?? 0, counter: Boolean(v.counter), type: v.type, url: v.url, text: v.text, title: v.title, chip: v.chip, creditTop: v.creditTop ?? "", motion: v.motion, frames: v.frames, w: t.width, h: t.height, fps: t.fps, font });
     const file = join(dirs.segments, `${String(i).padStart(5, "0")}-${key}.mp4`);
     segments[i] = file;
     // The picture's measured mid-tone travels beside its segment (W8): a shot reused from the cache still reports its
@@ -1220,7 +1231,7 @@ export async function renderFilm(o) {
       counts.spareSwaps = [...(counts.spareSwaps ?? []), { id: v.id, from: v.url, to: s.url, why: String(error instanceof Error ? error.message : error).slice(0, 160) }];
       v.url = s.url;
       wearRecord(v, s);
-      v.sourceIn = 0;
+      v.sourceIn = Number(s.sourceIn) || 0;
       if (s.still) { v.still = true; delete v.speed; } else { delete v.still; delete v.move; delete v.frame; delete v.focus; }
       input = [];
       chain.length = 0;
@@ -1228,8 +1239,24 @@ export async function renderFilm(o) {
       complex = false;
       return true;
     };
+    // With no spare left, the shot holds the picture beside it, moving (never a text card while a picture stands next to it).
+    const tried = new Set([String(v.url)]);
+    /** @param {unknown} error @returns {boolean} true when a neighbour's picture took the shot (try again) */
+    const holdNeighbour = (error) => {
+      const donor = neighbourPicture(t.video, i, tried);
+      if (!donor) return false;
+      tried.add(String(donor.url));
+      warnings.push(`${v.id}: its own picture could not be downloaded (${error instanceof Error ? error.message.slice(0, 160) : error}); the picture of ${donor.id} is held, moving.`);
+      v.url = donor.url;
+      holdPicture(v, donor, "held: its own picture could not be used");
+      input = [];
+      chain.length = 0;
+      complex = false;
+      return true;
+    };
     for (;;) {
-    if (type === "clip" && v.url && v.still) {
+    // A film marked "still" is played, never frozen on its first frame (often a title card): engine/src/split-shots.mjs.
+    if (type === "clip" && v.url && v.still && !isVideoUrl(v.url)) {
       try {
         // A photograph: framed once over a blurred copy of itself (so a portrait or odd shape fills the frame),
         // then moved slowly (push in, pull out or pan, in turn) so it lives on screen like footage.
@@ -1300,6 +1327,7 @@ export async function renderFilm(o) {
       } catch (error) {
         if (nextSpare(error)) continue;
         stats.clipsFailed += 1;
+        if (holdNeighbour(error)) continue;
         warnings.push(`${v.id}: picture could not be downloaded (${error instanceof Error ? error.message : error}); a text card stands in.`);
         type = "card";
         // Never the renderer's empty dark ground: the shot's own brief goes on the paper card (see
@@ -1314,8 +1342,12 @@ export async function renderFilm(o) {
         // first. A dirty window moves its in-point; a clip with no clean window is never drawn black —
         // the shot takes the designed stand-in card below and the report names the clip.
         const need = Math.max(0.2, (Number(v.end) - Number(v.start)) * (v.speed && v.speed < 1 ? v.speed : 1));
-        const from = Math.max(0, Number(v.sourceIn) || 0);
-        const win = await blackGuardedWindow({ src, at: v.playsOn ? await insideClip({ file: src, at: from, need, ffprobe }) : from, need, ffmpeg, cacheDir: dirs.cards, sentence: String(v.brief ?? ""), noBest: Boolean(v.coldOpen) || Boolean(v.playsOn) || process.env.ZUPONA_BEST_WINDOW === "off" || Number(v.speed) > 0 && Number(v.speed) < 1 });
+        const asked = Math.max(0, Number(v.sourceIn) || 0);
+        const length = await clipDuration({ file: src, ffmpeg });
+        const past = ARCHIVE_FILM.test(String(v.url)) && !v.coldOpen ? pastTitles(asked, length) : asked;
+        // Footage held from beside a donor's window can run past the file's end: the window stays inside the file.
+        const at = v.playsOn ? await insideClip({ file: src, at: asked, need, ffprobe }) : length && past + need > length ? Math.max(0, Math.round((length - need) * 100) / 100) : past;
+        const win = await blackGuardedWindow({ src, at, need, ffmpeg, cacheDir: dirs.cards, sentence: String(v.brief ?? ""), noBest: Boolean(v.coldOpen) || Boolean(v.playsOn) || process.env.ZUPONA_BEST_WINDOW === "off" || Number(v.speed) > 0 && Number(v.speed) < 1 });
         if (win.moved && win.clean) warnings.push(`${v.id}: the clip's in-point moved from ${Number(v.sourceIn ?? 0).toFixed(1)} s to ${win.start} s (black inside the original window).`);
         // BIG-11 Part 1: the same measured mid-tone match as a still, and the era grade for old footage.
         const clipFix = exposureFixForLuma(win.luma);
@@ -1327,6 +1359,13 @@ export async function renderFilm(o) {
         else if (!win.clean) throw Object.assign(new Error(win.problem), { black: true });
         // A night window (mostly black around one light) gives way to the next ranked picture; with no spare it stays.
         if (spares.length && tooDark(win.luma)) throw Object.assign(new Error(`the clip is mostly dark (median brightness ${win.luma})`), { black: true });
+        // A window that is mostly empty picture (a near-black abstract loop) is not shown while another picture is at hand.
+        // The owner's own footage is never swapped out: it is his choice (render/own-pictures.mjs).
+        const another = () => !v.fileHash && v.licence !== OWNER_LICENCE && (spares.length > 0 || Boolean(neighbourPicture(t.video, i, tried)));
+        if (!v.coldOpen && another() && Number(await emptyShare({ file: src, at: win.start ?? 0, span: Math.min(need, 8), ffmpeg })) >= 0.5) throw Object.assign(new Error("the clip is almost empty picture"), { black: true });
+        // A clip that strobes (brightness jumping between two frames) is flicker on screen: the next picture takes the shot.
+        const step = await biggestStep({ file: src, at: win.start ?? 0, span: Math.min(need, 8), ffmpeg });
+        if (step !== null && step >= STROBE_STEP && !v.coldOpen && another()) throw Object.assign(new Error(`the clip flashes (brightness steps ${Math.round(step)} between two frames)`), { black: true });
         // Bars burned into the clip (a pillarboxed phone video, a letterboxed news clip): the picture is cut out of them
         // before it is framed, or the shot goes to a spare when the picture inside is too small (render/clip-bars.mjs).
         const bars = await clipBars({ file: src, at: win.start ?? 0, need, ffmpeg });
@@ -1341,13 +1380,15 @@ export async function renderFilm(o) {
         // Slow motion written in the script stretches the clip before it is framed.
         if (v.speed && v.speed < 1) chain.push(`setpts=PTS/${v.speed}`);
         if (bars.filter) chain.push(bars.filter);
-        if (logo?.found) chain.push(cropAway(logo.corner));
         // A real archive film's own black matte is cut away and a faded colour stock's cast taken back (render/clip-probe.mjs archiveFilmFix).
         // When clip-bars already cut the bars, only the colour fix is kept: its crop box was measured on the uncut frame.
         let recoloured = "";
         if (ARCHIVE_FILM.test(String(v.url))) { const fix = (await archiveFilmFix({ file: src, at: win.start ?? 0, ffmpeg })).filter((f) => !(bars.filter && f.startsWith("crop="))); recoloured = fix.filter((f) => f.startsWith("lutyuv")).join(","); if (fix.length) { chain.push(...fix); warnings.push(`${v.id}: the archive film was cleaned (${fix.map((f) => f.split("=")[0]).join(", ")}).`); } }
         const white = v.licence === OWNER_LICENCE ? "" : whiteFilter(await measureCast({ file: src, at: win.start ?? 0, need, before: recoloured, ffmpeg }));
         if (white) { stats.whiteBalanced = (stats.whiteBalanced ?? 0) + 1; chain.push(white); }
+// The corner is cut last: the archive matte's box was measured on the whole frame, and a box bigger than an
+        // already cut picture stops ffmpeg (and with it the whole film).
+        if (logo?.found) chain.push(cropAway(logo.corner));
         chain.push(frame);
         if (v.motion === "push") chain.push(`zoompan=z='1+0.06*on/${v.frames}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=${t.width}x${t.height}:fps=${t.fps}`);
         // A calm modern shot keeps the breath of a handheld camera (BIG-11 Part 2); a written move keeps its own.
@@ -1359,6 +1400,7 @@ export async function renderFilm(o) {
       } catch (error) {
         if (nextSpare(error)) continue;
         stats.clipsFailed += 1;
+        if (holdNeighbour(error)) continue;
         warnings.push(/** @type {any} */ (error)?.black
           ? `${v.id}: the clip was refused, black picture inside its window (${error instanceof Error ? error.message : error}); a designed card stands in.`
           : `${v.id}: clip could not be downloaded (${error instanceof Error ? error.message : error}); a text card stands in.`);
@@ -1462,6 +1504,26 @@ export async function renderFilm(o) {
         } catch (error) {
           warnings.push(`${v.id}: the 3D clip for ${v.graphic?.preset} could not be used (${error instanceof Error ? error.message.slice(0, 160) : error}); the flat drawing stands in.`);
         }
+      }
+    }
+    // Kinetic type that has a picture behind it (card-text.mjs backdropCards) is drawn see-through over it: the opaque
+    // graphic used to hide the picture, leaving words on an empty black screen (run 51131939625, SC0074-1).
+    if (designed?.template === "kinetic" && type === "card" && !mapped && v.backdrop && v.style !== "paper") {
+      try {
+        const over = join(dirs.cards, `${hash({ g: designed, n: v.frames, w: t.width, h: t.height, fps: t.fps, v: version, a: 1 })}-graphic.mov`);
+        if (!existsSync(over)) {
+          if (!browser) { browser = pw.chromium.launch(); browser.catch(() => {}); }
+          await renderGraphicFile({ template: designed.template, data: designed.data, width: t.width, height: t.height, fps: t.fps, frames: v.frames, alpha: true, file: over, out: "", ffmpeg, ffprobe, browser: await browser });
+        }
+        const bd = await fetchClip(String(v.backdrop));
+        const moving = isVideoUrl(bd);
+        input = [...(moving ? ["-stream_loop", "-1", "-ss", String(Math.max(0, Number(v.backdropIn) || 0)), "-i", bd] : ["-loop", "1", "-framerate", String(t.fps), "-i", bd]), "-i", over];
+        chain.push(`[0:v]scale=${t.width}:${t.height}:force_original_aspect_ratio=increase,crop=${t.width}:${t.height},gblur=sigma=${v.coldOpen ? 5 : 14},eq=brightness=-0.2:saturation=0.8,fps=${t.fps},setsar=1[b];[1:v]format=yuva444p10le[m];[b][m]overlay=eof_action=pass:format=auto,format=yuv420p,setsar=1`);
+        complex = true;
+        mapped = true;
+        stats.designedShots += 1;
+      } catch (error) {
+        warnings.push(`${v.id}: the words could not be laid over their picture (${error instanceof Error ? error.message.slice(0, 160) : error}); the drawn card stands in.`);
       }
     }
     if (designed && type === "card" && !mapped) {
@@ -1622,15 +1684,16 @@ export async function renderFilm(o) {
           const runFor = Math.min(1.2, (v.frames / t.fps) * 0.6).toFixed(2);
           chain.push(text(`${count.before}%{eif:min(${count.value},${count.value}*t/${runFor}):d}${count.after}`, "count", `${cardStyle}:expansion=normal:enable='lt(t,${runFor})'`));
           chain.push(text(wrap(v.text, 26), "card", `${cardStyle}:enable='gte(t,${runFor})'`));
-        } else if (v.text && font && v.kinetic && wrap(v.text, 26).includes("\n")) {
-          // Kinetic type, line by line: each line rises in after the one before it.
-          const lines = wrap(v.text, 26).split("\n");
+        } else if (words && font && wrap(words, 26).includes("\n")) {
+          // Line by line, each one centred: a newline inside one drawtext came out as a missing-glyph box on a render
+          // machine (run 51131939625, SC0090-1) and left the lines flush left. Kinetic type rises line after line.
+          const lines = wrap(words, 26).split("\n");
           const size = Math.round(H * 0.065);
           const lineH = Math.round(size * 1.32);
-          const step = Math.min(0.35, (v.frames / t.fps) * 0.5 / lines.length);
+          const step = v.kinetic ? Math.min(0.35, (v.frames / t.fps) * 0.5 / lines.length) : 0;
           lines.forEach((line, k) => {
             const at = (k * step).toFixed(3);
-            const y = `(h-${lines.length * lineH})/2+${k * lineH}+h*0.04*(1-min(1,max(0,t-${at})/0.45))`;
+            const y = `(h-${lines.length * lineH})/2+${k * lineH}${v.kinetic ? `+h*0.04*(1-min(1,max(0,t-${at})/0.45))` : ""}`;
             chain.push(`drawtext=expansion=none:textfile='${escPath(writeText(line, `kinetic-${k}`))}':fontfile='${escPath((paper ? serif : font) ?? "")}':fontcolor=${paper ? "0x1d1a16" : "0xe4ede7"}:fontsize=${size}:x=(w-text_w)/2:y='${y}':alpha='min(1,max(0,(t-${at})/0.35))'`);
           });
         } else if (words && font) chain.push(text(wrap(words, 26), "card", cardStyle));
@@ -1747,6 +1810,17 @@ export async function renderFilm(o) {
       if (o.requireGraphics) throw new Error(`${v.id}: required animation rendered blank`);
       stats.animationFallbacks += 1;
       warnings.push(`${v.id}: blank animation replaced at ${v.start}s.`);
+    }
+    // A blank picture holds its neighbour's, moving, before the words are ever typed on black.
+    const donor = neighbourPicture(t.video, i, new Set([String(v.url)]));
+    if (donor) {
+      warnings.push(`${v.id}: the shot came out blank; the picture of ${donor.id} is held, moving.`);
+      v.type = "clip";
+      v.graphic = undefined;
+      v.spares = undefined;
+      v.text = "";
+      holdPicture(v, donor, "held: its own shot came out blank");
+      continue;
     }
     Object.assign(v, { type: "card", url: null, still: undefined, spares: undefined, motion: "none", shotType: "kinetic-type", graphic: undefined, text: spokenOver(t.captions, Number(v.start), Number(v.end)) || String(t.title ?? "Engineering disasters") });
   }

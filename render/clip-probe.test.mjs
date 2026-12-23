@@ -2,6 +2,10 @@
 // before the shot is cut. A probe that cannot run is reported, never treated as clean.
 import test from "node:test";
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { detectSceneCuts, firstSceneAfter, parseSceneCuts, probeClipWindow, safeClipWindow } from "./clip-probe.mjs";
 
 test("the probe walks the clip in its own clock and moves a dirty in-point", async () => {
@@ -136,4 +140,31 @@ test("a machine without the scoring model is asked once and no clip is decoded",
     assert.equal(got.ok, false);
   }
   assert.deepEqual(calls, ["python-none"]);
+});
+
+test("a long archive film is never cut from its opening titles; a chosen later moment and a short clip are kept", async () => {
+  const { pastTitles } = await import("./clip-probe.mjs");
+  assert.equal(pastTitles(0, 1800), 90);
+  assert.equal(pastTitles(3, 1800), 90);
+  assert.equal(pastTitles(714, 1800), 714);
+  assert.equal(pastTitles(0, 30), 0);
+  assert.equal(pastTitles(2, null), 2);
+});
+
+test("the biggest frame step tells a strobe from a ramp", async () => {
+  const { biggestStep, STROBE_STEP } = await import("./clip-probe.mjs");
+  const dir = mkdtempSync(join(tmpdir(), "step-"));
+  const make = (/** @type {string} */ name, /** @type {string} */ lum) => {
+    const file = join(dir, name);
+    spawnSync("ffmpeg", ["-v", "error", "-f", "lavfi", "-i", `nullsrc=s=64x36:r=30:d=2,format=gray,geq=lum='${lum}'`, "-pix_fmt", "yuv420p", file]);
+    return file;
+  };
+  try {
+    const ramp = await biggestStep({ file: make("ramp.mp4", "60+2*N"), at: 0, span: 2 });
+    const flash = await biggestStep({ file: make("flash.mp4", "if(eq(mod(N,10),5),200,60)"), at: 0, span: 2 });
+    assert.ok(Number(ramp) < 7, `ramp ${ramp}`);
+    assert.ok(Number(flash) > STROBE_STEP, `flash ${flash}`);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
