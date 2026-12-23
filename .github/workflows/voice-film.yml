@@ -812,8 +812,10 @@ jobs:
           else
             node render/voice-runner.mjs deliver --file out/film.mp4 --report out/film.report.json --draft
           fi
+      # The film is delivered by now: nothing below may cost it its thumbnails, kit or subtitles.
       - uses: actions/download-artifact@v4
         timeout-minutes: 30
+        continue-on-error: true
         with:
           name: prep-${{ inputs.voice_id }}
       - name: Keep the music credits with the film (never blocks)
@@ -852,6 +854,7 @@ jobs:
           ls -l out/ | tail -n 20
       - name: Start our own eyes (no key, no daily quota; a film never waits for a free day; fetched in about 7 s, so not cached)
         timeout-minutes: 15
+        continue-on-error: true
         run: bash scripts/own-models.sh start
       - name: Judge the film against the best in the niche (free Gemini; never blocks the film)
         timeout-minutes: 25
