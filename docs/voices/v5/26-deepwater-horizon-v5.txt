@@ -6,7 +6,7 @@ It would flow for eighty-seven days. It became the largest marine oil spill in A
 
 Here is the question that makes this story so disturbing. In the hours before the explosion, the crew ran a test designed to tell them whether the well was safe. The test said it was not. They decided it was.
 
-How did experienced people read a warning and talk themselves out of it? Why did the last line of defence, a five-storey machine on the sea floor, fail to shut the well? And what did the investigators say about the companies involved?
+How did experienced people read a warning and talk themselves out of it? Why did the last line of defense, a five-story machine on the sea floor, fail to shut the well? And what did the investigators say about the companies involved?
 
 You will also see the strange coincidence of that day: that afternoon, senior managers from both companies had flown out to the rig, and that evening they were praising its record.
 
@@ -32,7 +32,7 @@ So what exactly were they holding back, a mile of water and two and a half miles
 
 Drilling a well like this is a constant battle with pressure. The oil and gas want to rush up. The crew holds them down with heavy drilling mud filling the well. The weight of that column of mud pushes back against the pressure in the rock.
 
-Think of a bottle of fizzy drink. While the cap is on, the gas stays dissolved and calm. Loosen the cap even a little, and bubbles rise. Loosen it fast, and the drink sprays out of the bottle.
+Think of a bottle of soda. While the cap is on, the gas stays dissolved and calm. Loosen the cap even a little, and bubbles rise. Loosen it fast, and the drink sprays out of the bottle.
 
 A deep oil reservoir is like that bottle, but at a scale that is hard to imagine. The heavy mud is the cap. As long as the mud is heavy enough, the oil and gas stay put. If the pressure in the well drops below the pressure in the rock, oil and gas start to slip in. Drillers call that a kick.
 
@@ -54,7 +54,7 @@ The idea is that no single barrier has to be perfect, because there are several 
 
 On the night of April twentieth, every one of them did.
 
-Macondo had already shown it was a difficult well. Another rig had started it the autumn before, until a hurricane battered that rig so badly that it had to be towed away. Deepwater Horizon took over at the end of January. In the weeks before the disaster, drilling mud had leaked away into the surrounding rock, and gas had pushed into the well. The crew had had to bring it under control. Some of them had taken to calling it the well from hell.
+Macondo had already shown it was a difficult well. Another rig had started it the fall before, until a hurricane battered that rig so badly that it had to be towed away. Deepwater Horizon took over at the end of January. In the weeks before the disaster, drilling mud had leaked away into the surrounding rock, and gas had pushed into the well. The crew had had to bring it under control. Some of them had taken to calling it the well from hell.
 
 One of the BP engineers who designed it wrote to colleagues on April fourteenth that it had been a nightmare well.
 
@@ -62,7 +62,7 @@ The plan had allowed fifty-one days and about ninety-six million dollars. By Apr
 
 The cement job was designed by Halliburton. It used a special nitrogen foam cement, a lighter mixture meant to avoid fracturing the fragile rock. Later tests by investigators found that this cement mixture was likely unstable.
 
-BP chose a design for the final casing that left fewer barriers against gas flowing up the outside of the pipe. Then came the centralisers, devices that keep the casing in the middle of the hole, so that cement fills evenly around it. The contractor's computer model said the well needed more than six of them. When it was run again with twenty-one, the danger of gas channelling looked much smaller. The casing went down with only six.
+BP chose a design for the final casing that left fewer barriers against gas flowing up the outside of the pipe. Then came the centralizers, devices that keep the casing in the middle of the hole, so that cement fills evenly around it. The contractor's computer model said the well needed more than six of them. When it was run again with twenty-one, the danger of gas channeling looked much smaller. The casing went down with only six.
 
 And a test called a cement bond log, which could have checked the quality of the cement, was not run. A three man team from the service company Schlumberger had been flown out to run it. That morning, because the cement job seemed to have gone well, they were sent home on the eleven o'clock helicopter. It saved time, and a fee of about a hundred and twenty-eight thousand dollars.
 
@@ -112,7 +112,7 @@ Ezell had worked beside him since the rig came out of the shipyard. He went to h
 
 But the well was not quiet. From about nine o'clock, the pressure on the drill pipe slowly rose, though the pumps were running at a steady rate. It was a sign that fluid was coming into the well. It was not acted on. At about half past nine, Revette noticed an odd difference between the pressures on the drill pipe and the kill line, and the pumps were stopped to look at it.
 
-When the crew finally realised what was happening, the gas was already rising fast. They did act. Mud was routed to a device on the rig called a mud gas separator, instead of being sent overboard into the sea. At about nine forty-one, they closed one of the blowout preventer's rubber seals around the pipe, and a few minutes later another set of rams.
+When the crew finally realized what was happening, the gas was already rising fast. They did act. Mud was routed to a device on the rig called a mud gas separator, instead of being sent overboard into the sea. At about nine forty-one, they closed one of the blowout preventer's rubber seals around the pipe, and a few minutes later another set of rams.
 
 Ezell's phone rang. It was an assistant driller, Steve Curtis, on the rig floor. We have a situation. The well is blown out. We have mud going to the crown. Ezell asked whether they had it shut in. Jason is shutting it in now, Curtis said. Randy, we need your help.
 
@@ -126,7 +126,7 @@ Four young men had been fishing for tuna near the rig's pontoons. One of them ha
 
 Then, at about nine forty-nine, it ignited. Ezell was pulling on his boots when the first explosion threw him across the hall. A second followed. The lights went out. Eleven men working on or near the drill floor were killed. More than a hundred survivors escaped by lifeboat and raft, and some jumped from the burning rig into the sea.
 
-On the bridge, a young officer, Andrea Fleytas, hit the general alarm. Then she realised that no mayday call had gone out, and she sent it. Three friends fishing for tuna heard it on their radio. Mayday, mayday, mayday. This is the Deepwater Horizon. We are on fire.
+On the bridge, a young officer, Andrea Fleytas, hit the general alarm. Then she realized that no mayday call had gone out, and she sent it. Three friends fishing for tuna heard it on their radio. Mayday, mayday, mayday. This is the Deepwater Horizon. We are on fire.
 
 The rig had no engines, no thrusters and no power. Its chief engineer, Steve Bertone, would call it a dead ship.
 
@@ -152,7 +152,7 @@ One hundred and fifteen people survived. The Coast Guard searched for the missin
 
 Why did the machine built for exactly this moment not stop it?
 
-The crew's own closing of valves had come too late. But there was still one more weapon. On the sea floor sat the blowout preventer, a stack of valves and rams several storeys high. Its most powerful tool was the blind shear ram, a pair of blades designed to cut through the drill pipe and seal the well shut.
+The crew's own closing of valves had come too late. But there was still one more weapon. On the sea floor sat the blowout preventer, a stack of valves and rams several stories high. Its most powerful tool was the blind shear ram, a pair of blades designed to cut through the drill pipe and seal the well shut.
 
 On the bridge, a subsea engineer, Christopher Pleasant, stood beside the emergency disconnect button. It was meant to cut the pipe, seal the well, and release the rig. Can we disconnect, the chief engineer shouted. Yes, shouted the man in charge. Pleasant pushed the button. The lights on the panel came on. The rig never let go. It is possible that the first explosion had already damaged the cables to the sea floor.
 
@@ -160,9 +160,9 @@ The blowout preventer also had an automatic backup, meant to close the blades if
 
 The U.S. Chemical Safety Board concluded that the backup system most likely did fire, partly by luck, through that second, miswired pod. So why did the well not close?
 
-When the blowout preventer was raised from the sea floor and examined, the answer was inside. The drill pipe had buckled and moved off centre. The Board found that large differences in pressure between the inside and outside of the pipe had bent it, and they could have done so even after the crew had first closed the well. The blind shear ram could not fully close on pipe in that position, and so it could not seal.
+When the blowout preventer was raised from the sea floor and examined, the answer was inside. The drill pipe had buckled and moved off center. The Board found that large differences in pressure between the inside and outside of the pipe had bent it, and they could have done so even after the crew had first closed the well. The blind shear ram could not fully close on pipe in that position, and so it could not seal.
 
-The last line of defence had a weakness that matched the disaster perfectly.
+The last line of defense had a weakness that matched the disaster perfectly.
 
 Think of trying to cut a straw with scissors while someone is pushing it sideways against one blade. The cut goes wrong. A piece of straw is pinched in the gap, and the blades cannot close. That is roughly what happened a mile under the sea, with steel pipe instead of a straw.
 
@@ -198,7 +198,7 @@ A presidential commission investigated. Its report said the disaster was not cau
 
 The commission's words were blunt. The disaster was avoidable.
 
-It listed the failures one by one. A cement mixture that was likely unstable. A casing design with fewer barriers. Fewer centralisers than the modelling recommended. A cement test that was never run. A pressure test that failed and was called a success. Forty minutes of warning signs in the data. A gas alarm that sounded late. And a blowout preventer that could not cut the pipe.
+It listed the failures one by one. A cement mixture that was likely unstable. A casing design with fewer barriers. Fewer centralizers than the modeling recommended. A cement test that was never run. A pressure test that failed and was called a success. Forty minutes of warning signs in the data. A gas alarm that sounded late. And a blowout preventer that could not cut the pipe.
 
 Any one of those barriers, working as intended, might have stopped the blowout or reduced it. Every one of them failed on the same night.
 
@@ -208,7 +208,7 @@ The commission also looked at the regulator. The agency that oversaw offshore dr
 
 While the oil was still flowing, the government ordered a pause on new deepwater drilling in the Gulf for about six months, while the rules were reviewed. Thousands of rig workers were idle.
 
-The government agency that oversaw offshore drilling was broken up and reorganised, separating the job of collecting revenue from the job of enforcing safety. New rules required tougher standards for well design, cementing and blowout preventers.
+The government agency that oversaw offshore drilling was broken up and reorganized, separating the job of collecting revenue from the job of enforcing safety. New rules required tougher standards for well design, cementing and blowout preventers.
 
 Was that enough? The Chemical Safety Board, writing six years after the explosion, warned that some of the hidden faults it found in this blowout preventer could still go undetected in others already sitting on wells.
 
@@ -222,7 +222,7 @@ So here is the hardest part of this story. The test worked. The negative pressur
 
 What failed was the willingness to believe bad news when good news was easier.
 
-Sociologists have a name for this. They call it the normalisation of deviance. It was first used to describe the space shuttle Challenger disaster. It means that when a warning sign appears again and again without anything terrible happening, people slowly start to treat it as normal. The odd reading becomes expected. The shortcut becomes the procedure.
+The sociologist Diane Vaughan gave this a name, the normalization of deviance. Her original example was the space shuttle Challenger disaster. It means that when a warning sign appears again and again without anything terrible happening, people slowly start to treat it as normal. The odd reading becomes expected. The shortcut becomes the procedure.
 
 On Macondo, a late well, a cement job that seemed to go well, a test result with a ready explanation, each step made the next one easier. No single decision looked reckless at the time it was made. Together, they removed every barrier between the reservoir and the rig.
 
