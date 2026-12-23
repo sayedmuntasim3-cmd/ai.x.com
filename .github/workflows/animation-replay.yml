@@ -9,7 +9,7 @@ permissions:
 jobs:
   replay:
     runs-on: ubuntu-latest
-    timeout-minutes: 75
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
         with:
@@ -33,6 +33,7 @@ jobs:
           node-version: 22
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npx playwright install --with-deps chromium
+      - run: node --test render/graphics/*.test.mjs
       - name: Render, verify and measure the full animation-only cut
         run: |
           sha256sum -c <<< '3f495c7937765ebb89e22a887815bc192e7b2b327f743d60e6ade2eb024cf145  original/film.mp4'

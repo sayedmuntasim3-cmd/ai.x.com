@@ -1,3 +1,4 @@
+import {planExplanations,sectionKinds} from "./explanation-plan.mjs";
 import {directCamera} from "./direction.mjs";
 import { relation } from "./relations.mjs";
 // Run once on the complete voice timeline, before it is split for rendering.
@@ -111,6 +112,12 @@ export function planAnimations(t,level) {
     video[i]=next;
     decisions.push({...row,reason:"added",signature:g.signature,actionAt:g.data.actionAt});
   }
+  if(level==null || level>=6){
+    const sections=planExplanations(t);
+    const replaced=new Set(sections.map(c=>c.id));
+    for(let i=decisions.length-1;i>=0;i--)if(replaced.has(decisions[i].id))decisions.splice(i,1);
+    decisions.push(...sections);
+  }
   if (t.stats && decisions.some(d=>d.reason==="added")) {
     t.stats.clips=video.filter(v=>v.type==="clip").length;
     t.stats.cards=video.filter(v=>v.type==="card").length;
@@ -128,7 +135,7 @@ export function animationAudit(t, decisions, resolve) {
     const g=resolve(v);
     if(g?.template==="geomap" && v.animationPlanned){
       shots.push({id:v.id,start:v.start,seconds:duration(v),title:g.data.label,template:"geomap"});
-    } else if (g?.template==="mechanism" && (g.data?.parts?.length || hasSimulation(g.data?.simulation)) && g.data.steps?.length>=2) {
+    } else if (g?.template==="mechanism" && (g.data?.parts?.length || sectionKinds.has(g.data?.sectionView) || hasSimulation(g.data?.simulation)) && g.data.steps?.length>=2) {
       shots.push({id:v.id,start:v.start,seconds:duration(v),title:g.data.title});
     } else if (!g || g.template==="kinetic") gaps.push({id:v.id,start:v.start,reason:"no drawing"});
   }

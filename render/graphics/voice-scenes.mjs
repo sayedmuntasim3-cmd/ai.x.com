@@ -2,7 +2,7 @@ import { machineEvents } from "./machines.mjs";
 // Match complete spoken sentences across caption boundaries, then bind the
 // action to its own word. No match on a title, a topic keyword or a question.
 import { layerEvents,layers } from "./layers.mjs";
-export const stage = 5;
+export const stage = 6;
 const events = [
   ...layerEvents,
   ...machineEvents,
