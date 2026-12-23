@@ -1386,7 +1386,7 @@ export async function renderFilm(o) {
         if (ARCHIVE_FILM.test(String(v.url))) { const fix = (await archiveFilmFix({ file: src, at: win.start ?? 0, ffmpeg })).filter((f) => !(bars.filter && f.startsWith("crop="))); recoloured = fix.filter((f) => f.startsWith("lutyuv")).join(","); if (fix.length) { chain.push(...fix); warnings.push(`${v.id}: the archive film was cleaned (${fix.map((f) => f.split("=")[0]).join(", ")}).`); } }
         const white = v.licence === OWNER_LICENCE ? "" : whiteFilter(await measureCast({ file: src, at: win.start ?? 0, need, before: recoloured, ffmpeg }));
         if (white) { stats.whiteBalanced = (stats.whiteBalanced ?? 0) + 1; chain.push(white); }
-// The corner is cut last: the archive matte's box was measured on the whole frame, and a box bigger than an
+        // The corner is cut last: the archive matte's box was measured on the whole frame, and a box bigger than an
         // already cut picture stops ffmpeg (and with it the whole film).
         if (logo?.found) chain.push(cropAway(logo.corner));
         chain.push(frame);
