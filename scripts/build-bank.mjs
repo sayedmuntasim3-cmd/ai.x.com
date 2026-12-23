@@ -634,14 +634,15 @@ export async function harvestInternetArchive(topic, o, stats) {
  * @param {any} topic
  */
 export function pickAssets(topic) {
-  return (topic.picks ?? []).map(([id, fileUrl, sourceUrl, year, crop, title, caption]) => {
+  return (topic.picks ?? []).map(([id, fileUrl, sourceUrl, year, crop, title, caption, who]) => {
     const loc = sourceUrl.startsWith("https://www.loc.gov/");
-    const agency = loc ? "Library of Congress" : "US Army Corps of Engineers";
+    const usgs = sourceUrl.startsWith("https://www.sciencebase.gov/");
+    const agency = who ?? (loc ? "Library of Congress" : "US Army Corps of Engineers");
     return {
       id, topic: topic.id, kind: "photo", title, caption, categories: [topic.title, agency],
-      credit: loc ? "Library of Congress, Prints and Photographs Division" : `${agency} — Internet Archive`,
+      credit: loc ? "Library of Congress, Prints and Photographs Division" : usgs ? `${agency} — USGS Photographic Library` : `${agency} — Internet Archive`,
       creator: agency, licence: "PUBLIC-DOMAIN", licenceUrl: "https://creativecommons.org/publicdomain/mark/1.0/",
-      source: loc ? "loc" : "report-archive", sourceUrl, fileUrl, crop, year, place: topic.place ?? "",
+      source: loc ? "loc" : usgs ? "usgs" : "report-archive", sourceUrl, fileUrl, crop, year, place: topic.place ?? "",
       keywords: [...new Set(caption.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 3))].slice(0, 30),
       names: [], bankTrusted: true, archiveSmall: archiveSmallFor(year),
     };
