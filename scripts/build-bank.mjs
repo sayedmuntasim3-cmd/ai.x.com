@@ -1120,7 +1120,8 @@ export async function fetchAsset(asset, dir, o, stats) {
   }
   for (const candidate of [asset.fileUrl, ...(asset.fileCandidates ?? []), ...(asset.source === "nasa" ? [asset.fileUrl.replace("~large.jpg", "~orig.jpg"), asset.fileUrl.replace("~large.jpg", "~medium.jpg")] : [])]) {
     try {
-      const res = await http(candidate, {}, { timeoutMs: 90_000 });
+      // ScienceBase serves the USGS originals (7-9 MB) slowly: 90 s lost four of eighteen.
+      const res = await http(candidate, {}, { timeoutMs: asset.source === "usgs" ? 300_000 : 90_000 });
       if (!res.ok) continue;
       const length = Number(res.headers.get("content-length") ?? "0");
       // Oversized is no longer a refusal: a picture over the file cap is shrunk below. Only a file too big to be worth fetching is skipped.
