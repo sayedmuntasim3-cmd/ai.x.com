@@ -120,7 +120,7 @@ const FRAME_DIM = /** @type {Record<string, string>} */ ({
 const REF_DIM = /** @type {Record<string, string>} */ ({ hook: "hook", pacing: "script", shape: "script", ending: "script", cuts: "retention", graphics: "animation", sound: "sound", lra: "sound" });
 
 /** Script agents whose findings are fact problems (engine/src/script-agents.mjs). */
-const FACT_ROLES = ["quality-hallucination", "research-peer-review", "research-freshness", "quality-defamation"];
+export const FACT_ROLES = ["quality-hallucination", "research-peer-review", "research-freshness", "quality-defamation"];
 
 /**
  * One delivered thumbnail against the house rules (engine/data/thumbnail-style.json) and the niche's top thumbnails as

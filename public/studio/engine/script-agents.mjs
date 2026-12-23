@@ -130,7 +130,8 @@ export function researchPeerReview(lines) {
   const out = [];
   const flat = lines.flatMap((l) => sentencesOf(l.narration).map((s) => ({ sc: l.sc, s })));
   flat.forEach((x, i) => {
-    if (!claim.test(x.s)) return;
+    // "What did the investigators find?" asks; it claims nothing. A question that states a finding does not open this way.
+    if (!claim.test(x.s) || /^["“']?(?:(?:and|but|so)\s+)?(?:what|how|why|who|where|when)\s+(?:did|do|does|would|could|will|can)\b[^.!]*\?["”']?$/i.test(x.s)) return;
     const near = [flat[i - 1]?.s, x.s, flat[i + 1]?.s].filter(Boolean).join(" ");
     if (named.test(near)) return;
     out.push({ role: "research-peer-review", scene: x.sc, code: "unnamed-source", severity: "warn", detail: `"${x.s.slice(0, 110)}" cites a study or experts but names no one`, fix: "Name the institution, the journal or the year, or cut the claim." });
@@ -204,7 +205,7 @@ const ATTRIBUTED = /\b(?:accounts?|sources?|reports?|officials?|estimates?|recor
 export function qualityHallucination(lines) {
   /** @type {AgentFinding[]} */
   const out = [];
-  const unit = /\b(?:metres?|meters?|feet|foot|kilometres?|kilometers?|miles?|tons?|tonnes?|kg|kilograms?|pounds?|dollars?|\$|percent|%|years?|months?|days?|hours?|minutes?|seconds?|degrees?|°[CF]|watts?|volts?|amps?|psi|bar|pascals?|newtons?|joules?|litres?|liters?|gallons?|inches?|centimetres?|centimeters?|millimetres?|millimeters?)\b/i;
+  const unit = /%|\$|\b(?:metres?|meters?|feet|foot|kilometres?|kilometers?|miles?|tons?|tonnes?|kg|kilograms?|pounds?|dollars?|percent|years?|months?|days?|hours?|minutes?|seconds?|degrees?|°[CF]|watts?|volts?|amps?|psi|bar|pascals?|newtons?|joules?|litres?|liters?|gallons?|inches?|centimetres?|centimeters?|millimetres?|millimeters?)\b/i;
   for (const l of lines) for (const s of sentencesOf(l.narration)) {
     for (const m of s.matchAll(/\b\d[\d,.]*\b/g)) {
       const idx = m.index ?? 0;
@@ -222,6 +223,10 @@ export function qualityHallucination(lines) {
       if (ATTRIBUTED.test(s.slice(0, idx))) continue;
       // "At about 10.30", "between 930 and 10": a clock time written without its hour sign, after a time word.
       if (/^(?:[01]?\d|2[0-3])(?:[.:]?[0-5]\d)?$/.test(m[0]) && (/\b(?:at|by|before|after|until|around|about|between|from)\s+(?:about\s+|around\s+)?$/i.test(s.slice(Math.max(0, idx - 16), idx)) || (/\band\s+$/i.test(s.slice(Math.max(0, idx - 6), idx)) && /\bbetween\s+(?:about\s+)?[\d.:]+\s+$/i.test(s.slice(0, idx).replace(/\band\s+$/i, ""))))) continue;
+      // "Interstate 10", "Highway 15": a road's number is its name.
+      if (/\b(?:interstate|highway|route|state road)\s+$/i.test(s.slice(0, idx))) continue;
+      // "7 of the dam's 11 gates": how many, of a total that names what is counted.
+      if (/^\d[\d,.]*\s+of\s+(?:the|its|their)\s+(?:[A-Za-z'’]+\s+){0,2}\d[\d,.]*\s+[a-z]+s\b/.test(tail)) continue;
       // "6 of them drowned": a count of people or things already named. "of them/those/whom" says what is counted.
       if (/^\d[\d,.]*\s+of\s+(?:them|those|these|whom|us)\b/i.test(tail)) continue;
       const next = /^\d[\d,.]*\s+([A-Za-z][A-Za-z-]+)/.exec(tail)?.[1]?.toLowerCase();

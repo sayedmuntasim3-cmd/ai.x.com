@@ -73,6 +73,15 @@ export async function openPage(url, o = {}) {
 /** A report's own title: its first real line. @param {string} text */
 const titleOf = (text) => (text.slice(0, 3000).split("\n").map((l) => l.replace(/\s+/g, " ").trim()).find((l) => /[a-z]/i.test(l) && l.length > 12 && l.length < 140 && (l.match(/[A-Za-z]/g) ?? []).length > l.length * 0.7) ?? "");
 
+/**
+ * The sources a script's own fact table lists (docs/voices/v5/<name>.facts.md, "## Sources", "- ID name: https://...").
+ * @param {string} markdown @returns {{ title: string, url: string }[]}
+ */
+export function tableSources(markdown) {
+  const section = /^## Sources\s*$([\s\S]*?)(?=^## |(?![\s\S]))/m.exec(String(markdown))?.[1] ?? "";
+  return [...section.matchAll(/^- \S+ (.+?):\s+(https?:\/\/\S+)/gm)].map((m) => ({ title: m[1].trim(), url: m[2].replace(/[.,;)]+$/, "") }));
+}
+
 /** The topic's own line in engine/data/fact-sources.json. @param {string} topic @returns {Promise<any>} */
 export async function factSeed(topic) {
   let list = [];
@@ -119,7 +128,7 @@ const factQuery = (/** @type {string} */ s) => s.replace(/[^\w\s-]/g, " ").split
 
 /**
  * Open the topic's pages.
- * @param {{ topic: string, fetch?: typeof fetch, log?: (s: string) => void, seconds?: number }} o
+ * @param {{ topic: string, fetch?: typeof fetch, log?: (s: string) => void, seconds?: number , urls?: string[] }} o
  * @returns {Promise<{ pages: Page[], trace: Trace[], seed: any, subject: string, coordinates: { lat: number, lon: number, name: string } | null }>}
  */
 export async function openTopic(o) {
@@ -164,7 +173,7 @@ export async function openTopic(o) {
       }
     } catch (e) { trace.push({ url: "https://en.wikipedia.org", outcome: String(/** @type {any} */ (e)?.message ?? e).slice(0, 100) }); }
   };
-  await Promise.all([open(seed?.urls ?? []), wiki()]);
+  await Promise.all([open([...(o.urls ?? []), ...(seed?.urls ?? [])]), wiki()]);
   // The article's own references: official records first, then engineering and reference sites; social and shop pages never.
   const key = factWords(subject);
   const names = (/** @type {string} */ u) => key.filter((k) => u.toLowerCase().includes(k)).length;
