@@ -23,6 +23,13 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
 
 
+## 2026-12-23: small words on black, the rest of them (film run 51286365009, 387 s)
+
+- The rule that lays words over a picture (SC0074-1) covered only cards of words. SC0051-1 was a date stamp ("1973 · the rock showed its hand"),
+  so it stood five seconds on black. Date stamps, and numbers set as type ("12 miles", "3,000 feet"), now sit over the picture beside them too:
+  2 date stamps and 12 number cards of that film were bare. Drawings, documents, maps and callouts keep their own ground.
+- Proof: test in `engine/test/card-text-short.test.mjs`; four of the film's own cards drawn over its own pictures and looked at. No whole film has run with it.
+
 ## 2026-12-23: the three "black or empty" stretches of the Teton film (run 51247132161), each looked at
 
 - 418.5 s was real: the `zoom` transition (18 in that film) ran into a few dark pixels of the middle, black blocks for about 5 frames.

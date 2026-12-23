@@ -161,6 +161,14 @@ export function shortenCards(video, max = MAX_CARD_WORDS_SHORT) {
 }
 
 /**
+ * Cards whose drawing is only a few words on an empty ground: a card of words, a spoken number set as type ("12 miles"), and a
+ * date stamp ("1973 · the rock showed its hand", run 51286365009, SC0051-1: five seconds of small words on black).
+ * @param {any} v
+ */
+const bareWordsCard = (v) => wordsCard(v) || (v?.counter === true && wordsCard({ ...v, counter: false }))
+  || (v?.graphic?.template === "datestamp" && wordsCard({ ...v, graphic: null, counter: false, text: v.text || v.graphic.data?.date }));
+
+/**
  * A card of words is never text on black: it sits on a blurred, darkened picture. The picture is the one on screen just before or just after
  * (continuity, and a real picture of the film); else the next unused one of `pool` (real bank photographs first). `v.backdrop` is its url.
  * @param {any[]} video @param {{ pool?: { url: string }[], window?: number }} [o]
@@ -174,7 +182,7 @@ export function backdropCards(video, o = {}) {
   const window = o.window ?? 600;
   let plain = 0;
   list.forEach((v, i) => {
-    if (!wordsCard(v) || (v.coldOpen && v.backdrop)) return; // the cold open already plays the event behind its words
+    if (!bareWordsCard(v) || (v.coldOpen && v.backdrop)) return; // the cold open already plays the event behind its words
     plain += 1;
     let url = pic(list[i - 1]) || pic(list[i + 1]);
     const near = pic(list[i - 1]) ? list[i - 1] : list[i + 1];
