@@ -44,7 +44,7 @@ const r3 = (/** @type {number} */ n) => Math.round(n * 1000) / 1000;
 const clamp = (/** @type {number} */ n, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, n));
 const norm = (/** @type {any} */ t) => String(t ?? "").toLowerCase().replace(/^[^a-z0-9]+|[^a-z0-9%]+$/g, "");
 
-const DISASTER = /\b(collaps\w*|disaster|explo\w*|fire|flood\w*|sank|sink\w*|snapp\w*|crash\w*|fail\w*|burst|broke|killed|dead|died|rubble|wreck\w*)\b/i;
+export const DISASTER = /\b(collaps\w*|disaster|explo\w*|fire|flood\w*|sank|sink\w*|snapp\w*|crash\w*|fail\w*|burst|broke|killed|dead|died|rubble|wreck\w*)\b/i;
 const CARDLIKE = new Set(["black", "title", "card", ...DESIGNED_TYPES]);
 const MOVING = new Set(["live-video", "archival-video", "clip"]);
 const SCALE = /^(hundred|hundreds|thousand|thousands|million|millions|billion|billions)$/;
