@@ -335,6 +335,14 @@ async function blackGuardedWindow(o) {
   return win;
 }
 
+/** Add one shot's counters to the film's. @param {any} to @param {any} from */
+function addCounts(to, from) {
+  for (const [k, v] of Object.entries(from ?? {})) {
+    if (Array.isArray(v)) to[k] = [...(to[k] ?? []).filter((/** @type {any} */ e) => k !== "exposure" || !v.some((/** @type {any} */ x) => x.at === e.at)), ...v];
+    else if (typeof v === "number" && (v || k in to)) to[k] = (to[k] ?? 0) + v;
+  }
+}
+
 /** Ease out (cubic): fast start, soft landing, as a motion designer keys a grow. @param {number} x */
 const easeOut = (x) => 1 - (1 - Math.min(1, Math.max(0, x))) ** 3;
 
@@ -1146,7 +1154,8 @@ export async function renderFilm(o) {
   /** @type {Set<number> | null} */
   let only = null;
   for (let pass = 0; pass < 2; pass += 1) {
-  await pool(o.joinParts ? [] : t.video, limit, async (v, i) => {
+  /** @param {any} v @param {number} i @param {any} stats this shot's own counters @param {string[]} warnings this shot's own warnings */
+  const drawShot = async (v, i, stats, warnings) => {
     if (i < first || i >= range.end) return;
     if (only && !only.has(i)) return;
     // v: bump whenever the way a shot is drawn changes, so cached shots from an older look are redone.
@@ -1677,7 +1686,28 @@ export async function renderFilm(o) {
     stats.segmentsRendered += 1;
     // A picture that became a stand-in card has no picture reading.
     if (reading && type === "clip") { keepReading(reading); try { writeFileSync(join(dirs.exposure, basename(segments[i]).replace(/\.mp4$/i, ".json")), JSON.stringify(reading)); } catch { /* the reading stays in this report */ } }
-    if ((stats.segmentsRendered + stats.segmentsCached) % 50 === 0) log(`picture: ${stats.segmentsRendered + stats.segmentsCached}/${t.video.length}`);
+  };
+  // What drawing a shot counted and warned about is kept beside its segment and told again when the segment is
+  // reused, so a part drawn from the cache reports the same film as a part drawn afresh (the release gate reads it).
+  await pool(o.joinParts ? [] : t.video, limit, async (v, i) => {
+    const own = { segmentsRendered: 0, segmentsCached: 0, clipsFailed: 0, transitions: 0, designedShots: 0, designedPlanned: 0, depthShots: 0, threeDShots: 0, animationFallbacks: 0, logosRefused: 0, logosCut: 0 };
+    /** @type {string[]} */
+    const said = [];
+    await drawShot(v, i, own, said);
+    if (!segments[i] || !existsSync(segments[i])) return;
+    const noteFile = segments[i] + ".note.json";
+    if (own.segmentsRendered) {
+      const { segmentsRendered, segmentsCached, exposure, ...counts } = /** @type {any} */ (own);
+      try { writeFileSync(noteFile, JSON.stringify({ counts, warnings: said })); } catch { /* a reused segment then says nothing, as before */ }
+    } else if (existsSync(noteFile)) {
+      try { const note = JSON.parse(readFileSync(noteFile, "utf8")); addCounts(own, note.counts); said.push(...note.warnings); } catch { /* an unreadable note */ }
+    }
+    // This draw's picture reading replaces any earlier one for the shot (a blank shot drawn again as a card has none).
+    const film = /** @type {any} */ (stats);
+    if (film.exposure) film.exposure = film.exposure.filter((/** @type {any} */ e) => e.at !== i);
+    addCounts(stats, own);
+    warnings.push(...said);
+    if (own.segmentsRendered + own.segmentsCached && (stats.segmentsRendered + stats.segmentsCached) % 50 === 0) log(`picture: ${stats.segmentsRendered + stats.segmentsCached}/${t.video.length}`);
   });
   if (o.joinParts || !o.guard) break;
   /** @type {number[]} */

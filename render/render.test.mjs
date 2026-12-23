@@ -608,6 +608,42 @@ test("a chunked render (parts on separate runners, then a join) gives the same f
   }
 });
 
+test("a part drawn again from its own segments gives the same frames and tells the same warnings, drawing only what was dropped", { skip: !hasFfmpeg && "ffmpeg is not installed" }, async () => {
+  const dir = mkdtempSync(join(tmpdir(), "zupona-parts-"));
+  try {
+    const clip = join(dir, "clip.mp4");
+    await run("ffmpeg", ["-v", "error", "-f", "lavfi", "-i", "testsrc=s=640x360:r=25:d=2", "-pix_fmt", "yuv420p", clip]);
+    const voice = join(dir, "voice.wav");
+    await run("ffmpeg", ["-v", "error", "-f", "lavfi", "-i", "sine=f=330:d=12", voice]);
+    const md = Array.from({ length: 6 }, (_, i) => `**SC000${i + 1}** | 0:00:${String(i * 2).padStart(2, "0")}-0:00:${String(i * 2 + 2).padStart(2, "0")} | C1 | b | E | — | NARR: Scene ${i + 1} of the mill. | W 5/5 | ANCHOR: x | SHOTS: (1) R3 mill ${i + 1} | LOOK: L`).join("\n");
+    const pick = (/** @type {string} */ scene) => ({ scene, shot: 1, start: 0, end: 2, rung: "R3", description: "", queries: ["q"], status: "found", query: "q", alternates: [], trace: [], pick: { id: scene, source: "pexels", mediaUrl: "https://videos.example/" + scene + ".mp4", previewUrl: null, sourcePageUrl: "https://www.pexels.com/video/" + scene, creator: null, durationSeconds: 2, width: 640, height: 360, licence: { licenseId: "PEXELS", name: "Pexels License", licenseUrl: null, attributionRequired: false, creator: null, sourcePageUrl: "" } } });
+    const media = { chapter: "C1", providers: ["pexels"], repeatWindowSeconds: 600, stats: { shots: 6, found: 6, missing: 0, noQuery: 0 }, shots: Array.from({ length: 6 }, (_, i) => pick(`SC000${i + 1}`)) };
+    const make = () => {
+      const t = buildTimeline({ chapters: [{ id: "C1", markdown: md, media: /** @type {any} */ (media) }], width: 320, height: 180, fps: 15 });
+      // Moves from the shot before, two in a row across a part boundary: the hardest join.
+      for (const i of [2, 3, 4]) t.video[i].transition = "slide";
+      return t;
+    };
+    const common = { oneTrack: { file: voice }, fetchClip: async () => clip, concurrency: 2 };
+    // A picture that cannot be fetched leaves a warning, which a reused shot must tell again.
+    const opts = { ...common, fetchClip: async (/** @type {string} */ u) => { if (u.includes("SC0002")) throw new Error("no such picture"); return clip; }, part: { index: 0, count: 2 } };
+    const work = join(dir, "w");
+    const first = /** @type {any} */ (await renderFilm({ ...opts, timeline: make(), workDir: work, outFile: join(dir, "a.mp4") }));
+    assert.ok(first.warnings.some((/** @type {string} */ w) => w.includes("SC0002")));
+    const { dropSegments } = await import("./segment-reuse.mjs");
+    assert.ok(dropSegments(join(work, "segments"), new Set([0])) > 0);
+    const again = /** @type {any} */ (await renderFilm({ ...opts, timeline: make(), workDir: work, outFile: join(dir, "b.mp4") }));
+    assert.equal(again.stats.segmentsRendered, 1);
+    assert.ok(again.stats.segmentsCached >= 1);
+    assert.deepEqual([...again.warnings].sort(), [...first.warnings].sort());
+    assert.equal(again.stats.clipsFailed, first.stats.clipsFailed);
+    const frames = async (/** @type {string} */ f) => (await run("ffmpeg", ["-v", "error", "-i", f, "-f", "framemd5", "-"])).split("\n").filter((l) => l && !l.startsWith("#")).map((l) => l.split(",").at(-1)?.trim());
+    assert.deepEqual(await frames(join(dir, "b.mp4")), await frames(join(dir, "a.mp4")));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test("B1: the master's own frames are sampled, so a one-second black flash between two shots is measured empty", { skip: !hasFfmpeg && "ffmpeg is not installed" }, async () => {
   const dir = mkdtempSync(join(tmpdir(), "zupona-empty-"));
   try {

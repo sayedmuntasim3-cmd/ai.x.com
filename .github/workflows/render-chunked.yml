@@ -194,6 +194,12 @@ jobs:
           read -r -a argv <<< "$ARGS"
           plan=(); [ -s plan/timeline.json ] && plan=(--timeline plan/timeline.json)
           node render/render-film.mjs "${argv[@]}" "${plan[@]}" --part "$PART/$PARTS" --work .render --out "parts/part-$PART.mp4"
+          # The drawn shots travel with the part when a fix round may follow: it then draws only what it changed.
+          if [ "${{ inputs.autofix }}" != 0 ] && [ -d .render/segments ]; then
+            mkdir -p parts/segments parts/exposure
+            find .render/segments -regex '.*/[0-9]+-[0-9a-f]+\.mp4\(\.note\.json\)?' -exec cp {} parts/segments/ \;
+            cp .render/exposure/*.json parts/exposure/ 2>/dev/null || true
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ inputs.out_artifact }}-part-${{ matrix.part }}
@@ -284,6 +290,9 @@ jobs:
           gate() { node render/release-gate.mjs --report out/film.report.json --file out/film.mp4 2>&1 | tee gate.log; }
           passed=0
           gate && passed=1
+          mkdir -p .render/segments .render/exposure
+          mv parts/segments/* .render/segments/ 2>/dev/null || true
+          mv parts/exposure/* .render/exposure/ 2>/dev/null || true
           for round in $(seq 1 "$AUTOFIX"); do
             [ "$passed" = 1 ] && break
             # Not a pipe into tee: under `set -e -o pipefail` a "nothing to fix" exit (2) would stop the whole step,
@@ -300,11 +309,15 @@ jobs:
             plan=()
             if [ -s plan/timeline.json ]; then
               if node render/render-film.mjs "${argv[@]}" --write-timeline plan/timeline.round.json --work .render > "plan-round-$round.log" 2>&1 && [ -s plan/timeline.round.json ]; then
+                node render/segment-reuse.mjs --before plan/timeline.json --after plan/timeline.round.json --fix out/autofix.json --round "$round" --dir .render/segments || rm -rf .render/segments
                 mv plan/timeline.round.json plan/timeline.json; plan=(--timeline plan/timeline.json)
                 grep -h "Numbers on the word" "plan-round-$round.log" || true
               else
+                rm -rf .render/segments
                 tail -n 20 "plan-round-$round.log"; echo "::warning::Round $round: the plan could not be made again; the parts repair on their own as before."
               fi
+            else
+              rm -rf .render/segments
             fi
             for p in $parts; do
               node render/render-film.mjs "${argv[@]}" "${plan[@]}" --part "$p/$PARTS" --work .render --out "parts/part-$p.mp4" || { echo "::error::Part $p could not be drawn again."; exit 1; }
