@@ -13,6 +13,7 @@ import { aiPictureCount } from "./owner-library.mjs";
 import { askHeadings } from "./chapter-headings.mjs";
 import { PLAN, planChapterSections } from "./chapter-plan.mjs";
 import { VIEWER_SYSTEM } from "./film-run.mjs";
+import { audienceNotes, clockOf } from "./script-doctor.mjs";
 import { runScriptAgents, sentencesOf } from "./script-agents.mjs";
 import { thumbnailBriefs, rankTitles } from "./packaging.mjs";
 import { KIT, cleanTopic, namedSubject, uploadKit } from "./upload-kit.mjs";
@@ -36,7 +37,7 @@ const clip = (s, n) => (s.length > n ? s.slice(0, n - 1).replace(/\s+\S*$/, "") 
 /**
  * Title, description, chapters and tags for the upload, from the film's own words and structure.
  * Chapters follow YouTube's rules: the first at 0:00, at least three, each at least 10 seconds long.
- * @param {{ aiIllustrationsMax?: number, headings?: Record<string, string> | null, topic?: string, scenes: { sc: string, start: number, end: number, narration: string, words?: any[] }[], structure?: any, durationSeconds?: number, sources?: any[], music?: any[], sponsoredBy?: string, shots?: any[], script?: string, market?: any }} o
+ * @param {{ aiIllustrationsMax?: number, headings?: Record<string, string> | null, topic?: string, scenes: { sc: string, start: number, end: number, narration: string, words?: any[] }[], structure?: any, durationSeconds?: number, sources?: any[], music?: any[], sponsoredBy?: string, shots?: any[], script?: string, market?: any, audience?: any }} o
  */
 export function packagingPack(o) {
   const sections = (o.structure?.sections ?? []).filter((/** @type {any} */ s) => Number.isFinite(s.start));
@@ -93,6 +94,7 @@ export function packagingPack(o) {
     sponsoredBy: o.sponsoredBy,
     // The niche market ledger (engine/data/niche-market.json): five titles of 60 characters or fewer, end screen, pair check.
     market: o.market,
+    audience: o.audience,
     // The owner's Drive library: AI illustrations on screen need YouTube's altered/synthetic disclosure (owner-library.mjs).
     // The photo-poor strategy (engine/src/photo-poor.mjs) may add tagged AI illustrations at render, at most 30 % of the shots: the disclosure covers that ceiling.
     aiIllustrations: Math.max(aiPictureCount(o.shots), Number(o.aiIllustrationsMax) || 0),
@@ -112,7 +114,8 @@ export function packagingPack(o) {
 /**
  * The viewer panel on a voiceover film: five cold viewers read the opening (what is said, what is on screen) and say where
  * they would leave. Words are the recording, so nothing is rewritten; the answer is the report. Never stops the film.
- * @param {{ brain?: any, scenes: { sc: string, start: number, narration: string }[], shots: any[], topic?: string, seconds?: number }} o
+ * @param {{ brain?: any, scenes: { sc: string, start: number, narration: string }[], shots: any[], topic?: string, seconds?: number, audience?: any }} o
+ * `audience` (engine/data/audience-profile.json) sets who the five viewers are.
  */
 export async function voicePanel(o) {
   if (!o.brain) return { ran: false, why: "no free brain on this run" };
@@ -121,7 +124,7 @@ export async function voicePanel(o) {
   const lines = o.scenes.filter((s) => s.start < limit).map((s) => `${s.sc} ${stamp(s.start)} | SAID: ${s.narration} | SEEN: ${seen(s.sc)}`);
   const ask = `This is the opening of a documentary you just clicked on ("${o.topic ?? ""}"). Read it as you would watch it.\n\n${lines.join("\n")}\n\nAnswer as the panel: where would each of you leave, and why? Output ONE fenced \`\`\`json block: {"stayScore": 0-10, "why": "one sentence", "leaves": [{"viewer": "the 19-year-old", "scene": "SC0003", "reason": "..."}], "kept": ["what worked"]}`;
   try {
-    const reply = await o.brain.call({ stage: "V7", system: [{ text: VIEWER_SYSTEM, cache: true }], messages: [{ role: "user", content: [{ text: ask }] }], maxTokens: 1200, effort: "medium" });
+    const reply = await o.brain.call({ stage: "V7", system: [{ text: o.audience?.panel?.system ?? VIEWER_SYSTEM, cache: true }], messages: [{ role: "user", content: [{ text: ask }] }], maxTokens: 1200, effort: "medium" });
     const blocks = [...String(reply.text ?? "").matchAll(/```(?:json)?\s*\n([\s\S]*?)\n```/g)];
     const raw = blocks.length ? blocks[blocks.length - 1][1] : String(reply.text ?? "");
     const p = JSON.parse(raw);
@@ -135,7 +138,7 @@ export async function voicePanel(o) {
 
 /**
  * Everything the crew does on a voiceover film's words and plan, as one report.
- * @param {{ aiIllustrationsMax?: number, scenes: any[], structure: any, shots: any[], market?: any, picks?: any[], topic?: string, brain?: any, storyPlace?: (shots: any[], lines: any[], o?: { topic?: string }) => any, pictureMatch?: (plan: any[], o?: any) => any, pictures?: { plan?: any[], graphics?: any[] }, targets?: any, durationSeconds?: number, music?: any[], now?: Date }} o
+ * @param {{ aiIllustrationsMax?: number, scenes: any[], structure: any, shots: any[], market?: any, audience?: any, picks?: any[], topic?: string, brain?: any, storyPlace?: (shots: any[], lines: any[], o?: { topic?: string }) => any, pictureMatch?: (plan: any[], o?: any) => any, pictures?: { plan?: any[], graphics?: any[] }, targets?: any, durationSeconds?: number, music?: any[], now?: Date }} o
  */
 export async function runVoiceCrew(o) {
   const script = runScriptAgents(o.scenes, { now: o.now });
@@ -147,8 +150,9 @@ export async function runVoiceCrew(o) {
   const planTotal = o.durationSeconds ?? (o.scenes.length ? o.scenes[o.scenes.length - 1].end : 0);
   const headingSections = planTotal >= PLAN.longSeconds ? planChapterSections(o.structure?.sections ?? [], planTotal) : (o.structure?.sections ?? []);
   const headings = await askHeadings(o.brain, headingSections.filter((/** @type {any} */ x) => Number.isFinite(x.start)).map((/** @type {any} */ x) => ({ at: x.start, opening: x.opening, keywords: x.keywords })), { topic: o.topic });
-  const pack = packagingPack({ topic: o.topic, scenes: o.scenes, structure: o.structure, durationSeconds: o.durationSeconds, music: o.music, market: o.market, headings, aiIllustrationsMax: o.aiIllustrationsMax });
-  const panel = await voicePanel({ brain: o.brain, scenes: o.scenes, shots: o.shots, topic: o.topic });
+  const pack = packagingPack({ topic: o.topic, scenes: o.scenes, structure: o.structure, durationSeconds: o.durationSeconds, music: o.music, market: o.market, headings, aiIllustrationsMax: o.aiIllustrationsMax, audience: o.audience });
+  const panel = await voicePanel({ brain: o.brain, scenes: o.scenes, shots: o.shots, topic: o.topic, audience: o.audience });
+  const forThem = o.audience ? audienceNotes({ text: o.scenes.map((s) => s.narration).join("\n\n"), profile: o.audience }) : null;
   const total = o.durationSeconds ?? (o.scenes.length ? o.scenes[o.scenes.length - 1].end : 0);
   const short = total < 180;
   // The pictures' own craft report: shot variety, each chapter's opening, provider coverage (engine/src/picture-craft.mjs).
@@ -157,6 +161,7 @@ export async function runVoiceCrew(o) {
     ...script.results.map((r) => ({ role: r.role, ran: true, file: r.file, pass: r.pass, found: r.findings.length, ...(r.note ? { note: r.note } : {}), findings: r.findings })),
     ...(place ? [{ role: place.role, ran: true, file: place.file, pass: place.pass, found: place.findings.length, checked: place.checked, findings: place.findings }] : []),
     ...(picture ? [{ role: picture.role, ran: true, file: picture.file, pass: picture.pass, found: picture.findings.length, checked: picture.checked, note: `${picture.audit.matched} of ${picture.audit.checked} lines named by their picture (${Math.round((picture.audit.share ?? 0) * 100)} %), stock ${Math.round((picture.audit.stockShare ?? 0) * 100)} %`, findings: picture.findings }] : []),
+    ...(forThem ? [{ role: "audience-audience-fit", ran: true, file: "engine/src/script-doctor.mjs", pass: forThem.length === 0, found: forThem.length, note: forThem.length ? forThem.map((f) => f.detail).join("; ") : "the narration gives this audience the why early and explains it", findings: forThem.map((f) => ({ role: "audience-audience-fit", scene: "-", code: f.code, severity: "warn", detail: `${clockOf(f.at)} ${f.detail}`, fix: f.fix })) }] : []),
     { role: "audience-title", ran: true, file: "engine/src/voice-crew.mjs", pass: pack.checks.every((c) => c.ok || c.code === "chapters-youtube-rules"), found: 0, note: `title: ${pack.title}`, findings: [] },
     { role: "audience-metadata", ran: true, file: "engine/src/voice-crew.mjs", pass: pack.chapters.length >= 3 || short, found: pack.chapters.length >= 3 || short ? 0 : 1, note: `${pack.chapters.length} chapters, ${pack.tags.length} tags${short ? " (a film under 3 minutes needs no chapters)" : ""}`, findings: pack.chapters.length >= 3 || short ? [] : [{ role: "audience-metadata", scene: "-", code: "few-chapters", severity: "warn", detail: pack.checks[2].detail, fix: "Add a pause between parts so each gets a chapter." }] },
     // Squad 10 in code (engine/src/upload-kit.mjs): thumbnails, the re-hook, chapters, platform specs, the CTA slot.

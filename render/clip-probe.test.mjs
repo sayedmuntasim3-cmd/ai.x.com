@@ -2,6 +2,10 @@
 // before the shot is cut. A probe that cannot run is reported, never treated as clean.
 import test from "node:test";
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { detectSceneCuts, firstSceneAfter, parseSceneCuts, probeClipWindow, safeClipWindow, heldWindow } from "./clip-probe.mjs";
 
 test("the probe walks the clip in its own clock and moves a dirty in-point", async () => {
@@ -23,6 +27,22 @@ test("the probe reports absolute clip times (the -ss offset is added back)", asy
   const p = await probeClipWindow({ file: "c.webm", at: 12, span: 10, exec });
   assert.deepEqual(p.regions, [{ start: 13, end: 14, duration: 1 }]);
   assert.deepEqual(p.frames, [{ t: 13, luma: 3 }]);
+});
+
+test("the window picker stops for good without open_clip or past its budget, and says it once", async () => {
+  const { windowPicker } = await import("./clip-probe.mjs");
+  const q = { file: "/x/a.mp4", seconds: 4, sentence: "a dam" };
+  const lines = [];
+  let calls = 0;
+  const none = windowPicker({ log: (l) => lines.push(l), find: async () => { calls += 1; return { ok: false, reason: "No module named open_clip" }; } });
+  assert.equal(await none(q), null);
+  assert.equal(await none(q), null);
+  assert.deepEqual([calls, lines.length], [1, 1]);
+  let t = 0;
+  const said = [];
+  const slow = windowPicker({ budgetSeconds: 30, now: () => t, log: (l) => said.push(l), find: async () => { t += 20_000; return { ok: true, sourceIn: 7, score: 1, cutAt: null, framesRead: 60 }; } });
+  assert.deepEqual([await slow(q), await slow(q), await slow(q), await slow(q)], [7, 7, null, null]);
+  assert.equal(said.length, 1);
 });
 
 test("a clip that cannot be probed is reported, never passed as clean", async () => {
@@ -125,6 +145,44 @@ test("stage 4: an archive film's thin dark film edge (6 px left and right, 1976 
   const { archiveFilmFix } = await import("./clip-probe.mjs");
   const fix = await archiveFilmFix({ file: "x.mp4", at: 700, exec: async () => ({ stdout: "", stderr: "Stream #0:0: Video: h264, yuv420p, 640x480\ncrop=624:478:4:2\ncrop=624:478:4:2" }) });
   assert.deepEqual(fix, ["crop=624:478:4:2"]);
+});
+
+test("a machine without the scoring model is asked once and no clip is decoded", async () => {
+  const { bestWindow } = await import("./clip-probe.mjs");
+  const calls = [];
+  const exec = async (bin) => { calls.push(bin); throw new Error("exit 1"); };
+  for (let i = 0; i < 3; i += 1) {
+    const got = await bestWindow({ file: "newsreel.mp4", seconds: 3, sentence: "x", python: "python-none", exec });
+    assert.equal(got.ok, false);
+  }
+  assert.deepEqual(calls, ["python-none"]);
+});
+
+test("a long archive film is never cut from its opening titles; a chosen later moment and a short clip are kept", async () => {
+  const { pastTitles } = await import("./clip-probe.mjs");
+  assert.equal(pastTitles(0, 1800), 90);
+  assert.equal(pastTitles(3, 1800), 90);
+  assert.equal(pastTitles(714, 1800), 714);
+  assert.equal(pastTitles(0, 30), 0);
+  assert.equal(pastTitles(2, null), 2);
+});
+
+test("the biggest frame step tells a strobe from a ramp", async () => {
+  const { biggestStep, STROBE_STEP } = await import("./clip-probe.mjs");
+  const dir = mkdtempSync(join(tmpdir(), "step-"));
+  const make = (/** @type {string} */ name, /** @type {string} */ lum) => {
+    const file = join(dir, name);
+    spawnSync("ffmpeg", ["-v", "error", "-f", "lavfi", "-i", `nullsrc=s=64x36:r=30:d=2,format=gray,geq=lum='${lum}'`, "-pix_fmt", "yuv420p", file]);
+    return file;
+  };
+  try {
+    const ramp = await biggestStep({ file: make("ramp.mp4", "60+2*N"), at: 0, span: 2 });
+    const flash = await biggestStep({ file: make("flash.mp4", "if(eq(mod(N,10),5),200,60)"), at: 0, span: 2 });
+    assert.ok(Number(ramp) < 7, `ramp ${ramp}`);
+    assert.ok(Number(flash) > STROBE_STEP, `flash ${flash}`);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test("footage that stands still is called held; moving or unmeasured footage is not", () => {

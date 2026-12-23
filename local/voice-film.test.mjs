@@ -388,3 +388,12 @@ test("brains out: a not-ok picture step finishes on the code fallbacks instead o
   assert.equal(codeFallbackFinishes({ ok: false }, undefined), false);
   assert.equal(codeFallbackFinishes({ ok: false, blocked: "x" }, [{ stage: "V3" }]), false);
 });
+
+test("a design gap is a note, not a stop; every other plan finding still stops", async () => {
+  const { blockingPlanFindings, designGapNote } = await import("./voice-film.mjs");
+  const gap = { code: "design-gap", detail: "no designed moment from 14 s to 234 s" };
+  assert.deepEqual(blockingPlanFindings([gap, { code: "wrong-place", detail: "x" }]).map((f) => f.code), ["wrong-place"]);
+  assert.match(designGapNote([gap])[0].en, /still made.*quality note|14 s to 234 s/);
+  assert.match(designGapNote([gap])[0].bn, /তবুও তৈরি/);
+  assert.deepEqual(designGapNote([]), []);
+});
