@@ -127,6 +127,7 @@ test("motionBreath names the frozen stills and the clips with no breath", () => 
     { id: "S2", type: "clip", still: true, seconds: 4, move: { kind: "push", amount: 0.05 } },
     { id: "S3", type: "clip", seconds: 5 },
     { id: "S4", type: "card", seconds: 4 },
+    { id: "S5", type: "clip", seconds: 5, floated: true },
   ], { level: "calm" });
   assert.deepEqual(breath.frozen.map((f) => f.shot), ["S1"]);
   assert.equal(breath.moved, 1);

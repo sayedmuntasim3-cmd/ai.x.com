@@ -23,7 +23,7 @@ const topOf = (g: Gender) => VOICE_LIBRARY[g][0].id;
 const genderOf = (id: string): Gender => (VOICE_LIBRARY.male.some((v) => v.id === id) ? "male" : "female");
 
 type Job = { id: string; status: "queued" | "running" | "done" | "failed"; seconds: number | null; message: { en: string; bn: string }; estimateSeconds: number; createdAt: string };
-export type TtsVoice = { name: string; size: number; seconds: number; url: string; source: "upload" };
+export type TtsVoice = { name: string; size: number; seconds: number; url: string; source: "upload"; ttsId?: string };
 
 const eyebrowStep = "grid size-6 shrink-0 place-items-center rounded-full bg-brand/10 text-[12px] font-semibold text-brand-ink";
 
@@ -241,7 +241,7 @@ export function TextVoicePanel({ onUseVoice }: { onUseVoice: (v: TtsVoice) => vo
   const useForFilm = () => {
     const blob = blobRef.current;
     if (!blob || !job) return;
-    onUseVoice({ name: fileName(), size: blob.size, seconds: job.seconds ?? Math.round(seconds), url: URL.createObjectURL(blob), source: "upload" });
+    onUseVoice({ name: fileName(), size: blob.size, seconds: job.seconds ?? Math.round(seconds), url: URL.createObjectURL(blob), source: "upload", ttsId: job.id });
   };
 
   const startedAt = job ? Date.parse(job.createdAt) : NaN;

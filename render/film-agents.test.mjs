@@ -52,6 +52,14 @@ test("a tilted polaroid on black is found by composition, with the shot number",
   assert.equal(tiltOf(grayOfRgb(tilted(0)), W, H).tilted, false, "a straight picture on black is not tilted");
 });
 
+test("one steep outline on a dark ground is the subject, not a tilted picture; a steeply turned card still is", () => {
+  const gray = new Uint8Array(W * H);
+  // A leaf against black: only the left outline slants steeply, the other sides are ragged or reach the edge.
+  for (let y = 0; y < H; y += 1) for (let x = Math.max(0, 40 - y); x < W; x += 1) gray[y * W + x] = 60 + ((x * 37 + y * 91) % 150);
+  assert.equal(tiltOf(gray, W, H).tilted, false);
+  assert.equal(tiltOf(grayOfRgb(tilted(30)), W, H).tilted, true);
+});
+
 test("a burnt-out shot fails exposure", () => {
   const r = film(6, (i) => (i === 4 ? solid(252, 252, 252) : clean(i)));
   const e = role(r, "color-exposure");

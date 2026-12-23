@@ -1403,6 +1403,9 @@ export async function renderFilm(o) {
         // A calm modern shot keeps the breath of a handheld camera (BIG-11 Part 2); a written move keeps its own.
         const drift = v.motion === "push" ? null : handheldMove({ seconds: v.frames / t.fps, level: /** @type {any} */ (t.motion?.level ?? "balanced"), live: true });
         if (drift) chain.push(...handheldFilter(drift, { width: t.width, height: t.height, fps: t.fps }).split(","));
+        // What was really done travels with the shot's reading (a part render's too), so the finish card counts
+        // only the clips that were left on a locked-off frame.
+        if (reading) /** @type {any} */ (reading).floated = Boolean(drift) || v.motion === "push";
         const clipExposure = exposureFilter(clipFix);
         if (clipExposure) chain.push(clipExposure);
         if (clipLook.filter) chain.push(clipLook.filter);
@@ -2307,6 +2310,7 @@ export async function renderFilm(o) {
   // opening and closing, drawn cards; plus the plan-level findings the voice run saved (a picture from another part of the story).
   /** @type {Awaited<ReturnType<typeof measureAgents>> | null} */
   let crew = null;
+  for (const e of /** @type {any} */ (stats).exposure ?? []) if (e.floated && t.video[e.at]) /** @type {any} */ (t.video[e.at]).floated = true;
   try { crew = await measureAgents(o.outFile, t, { ffmpeg }); } catch (error) { warnings.push(`The crew's picture agents could not run (${error instanceof Error ? error.message.slice(0, 120) : error}).`); }
   const agents = crew || o.agentsPlan?.length ? { ...(crew ?? { results: [] }), plan: o.agentsPlan ?? [] } : null;
   // The eyes' per-shot relevance (M3) reaches the gate too, not only the `why` field of a media file.
