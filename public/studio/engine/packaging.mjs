@@ -387,9 +387,11 @@ export function filmThumbWords(narration, topic) {
   // The short lines, strongest first: a turn (failure, loss, "not") outranks a mood line; an elliptical "were not." is weak.
   const lines = sentences
     .map((x, i) => ({ x: x.replace(/[.!?"“”]/g, "").trim(), i }))
-    .filter(({ x }) => /^[A-Z]/.test(x) && !SIGNPOST.test(x) && fits(x) && !/^(it|this|that)\s+(is|was)\b/i.test(x) && !/^not \S+$/i.test(x))
+    .filter(({ x }) => /^[A-Z]/.test(x) && !SIGNPOST.test(x) && fits(x) && !/^(it|this|that)\s+(is|was)\b/i.test(x))
     .map((l) => ({ ...l, score: (TURN.test(l.x) ? 2 : 0) + (/\b(did|was|were|had|\w+ed)\b/i.test(l.x) ? 1 : 0) - (/\b(not|never)$/i.test(l.x) ? 3 : 0) }))
     .sort((a, b) => b.score - a.score || a.i - b.i);
+  // "Not bounce." alone is half a sentence.
+  lines.splice(0, lines.length, ...lines.filter((l) => !/^not \S+$/i.test(l.x)));
   // [0] the stake.
   if (!numbers.some((n) => add(n.words))) add(year && name ? `${name.split(" ")[0]} ${year}` : name);
   // [1] the mechanism.
