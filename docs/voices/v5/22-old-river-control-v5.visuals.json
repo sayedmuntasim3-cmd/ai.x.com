@@ -206,7 +206,105 @@
      "lat": 31.07,
      "lon": -91.6,
      "label": "Old River",
-     "context": "Northwest of Baton Rouge"
+     "context": "Northwest of Baton Rouge",
+     "span": 6.5,
+     "rivers": [
+      [
+       {
+        "lat": 32.35,
+        "lon": -90.88
+       },
+       {
+        "lat": 31.56,
+        "lon": -91.41
+       },
+       {
+        "lat": 31.07,
+        "lon": -91.6
+       },
+       {
+        "lat": 30.76,
+        "lon": -91.39
+       },
+       {
+        "lat": 30.45,
+        "lon": -91.19
+       },
+       {
+        "lat": 30.1,
+        "lon": -90.99
+       },
+       {
+        "lat": 29.95,
+        "lon": -90.07
+       },
+       {
+        "lat": 29.15,
+        "lon": -89.25
+       }
+      ],
+      [
+       {
+        "lat": 31.07,
+        "lon": -91.6
+       },
+       {
+        "lat": 30.98,
+        "lon": -91.8
+       },
+       {
+        "lat": 30.54,
+        "lon": -91.75
+       },
+       {
+        "lat": 29.7,
+        "lon": -91.21
+       },
+       {
+        "lat": 29.4,
+        "lon": -91.38
+       }
+      ],
+      [
+       {
+        "lat": 31.31,
+        "lon": -92.45
+       },
+       {
+        "lat": 31.07,
+        "lon": -91.6
+       }
+      ]
+     ],
+     "places": [
+      {
+       "lat": 30.45,
+       "lon": -91.19,
+       "name": "Baton Rouge"
+      },
+      {
+       "lat": 29.95,
+       "lon": -90.07,
+       "name": "New Orleans"
+      },
+      {
+       "lat": 31.56,
+       "lon": -91.41,
+       "name": "Natchez"
+      },
+      {
+       "lat": 30.56,
+       "lon": -91.12,
+       "name": "Mississippi",
+       "dot": false
+      },
+      {
+       "lat": 30.4,
+       "lon": -92.05,
+       "name": "Atchafalaya",
+       "dot": false
+      }
+     ]
     }
    }
   },
@@ -933,10 +1031,108 @@
    "graphic": {
     "template": "geomap",
     "data": {
-     "lat": 30.78,
-     "lon": -91.65,
+     "lat": 30.74,
+     "lon": -91.62,
      "label": "Morganza Spillway",
-     "context": "125 gates, facing farmland"
+     "context": "125 gates, facing farmland",
+     "span": 4,
+     "rivers": [
+      [
+       {
+        "lat": 32.35,
+        "lon": -90.88
+       },
+       {
+        "lat": 31.56,
+        "lon": -91.41
+       },
+       {
+        "lat": 31.07,
+        "lon": -91.6
+       },
+       {
+        "lat": 30.76,
+        "lon": -91.39
+       },
+       {
+        "lat": 30.45,
+        "lon": -91.19
+       },
+       {
+        "lat": 30.1,
+        "lon": -90.99
+       },
+       {
+        "lat": 29.95,
+        "lon": -90.07
+       },
+       {
+        "lat": 29.15,
+        "lon": -89.25
+       }
+      ],
+      [
+       {
+        "lat": 31.07,
+        "lon": -91.6
+       },
+       {
+        "lat": 30.98,
+        "lon": -91.8
+       },
+       {
+        "lat": 30.54,
+        "lon": -91.75
+       },
+       {
+        "lat": 29.7,
+        "lon": -91.21
+       },
+       {
+        "lat": 29.4,
+        "lon": -91.38
+       }
+      ],
+      [
+       {
+        "lat": 31.31,
+        "lon": -92.45
+       },
+       {
+        "lat": 31.07,
+        "lon": -91.6
+       }
+      ]
+     ],
+     "places": [
+      {
+       "lat": 31.07,
+       "lon": -91.6,
+       "name": "Old River"
+      },
+      {
+       "lat": 30.45,
+       "lon": -91.19,
+       "name": "Baton Rouge"
+      },
+      {
+       "lat": 30.98,
+       "lon": -91.8,
+       "name": "Simmesport"
+      },
+      {
+       "lat": 30.56,
+       "lon": -91.12,
+       "name": "Mississippi",
+       "dot": false
+      },
+      {
+       "lat": 30.4,
+       "lon": -92.05,
+       "name": "Atchafalaya",
+       "dot": false
+      }
+     ]
     }
    }
   },
@@ -1289,7 +1485,105 @@
        "lon": -91.38
       }
      ],
-     "flow": true
+     "flow": true,
+     "span": 8,
+     "rivers": [
+      [
+       {
+        "lat": 32.35,
+        "lon": -90.88
+       },
+       {
+        "lat": 31.56,
+        "lon": -91.41
+       },
+       {
+        "lat": 31.07,
+        "lon": -91.6
+       },
+       {
+        "lat": 30.76,
+        "lon": -91.39
+       },
+       {
+        "lat": 30.45,
+        "lon": -91.19
+       },
+       {
+        "lat": 30.1,
+        "lon": -90.99
+       },
+       {
+        "lat": 29.95,
+        "lon": -90.07
+       },
+       {
+        "lat": 29.15,
+        "lon": -89.25
+       }
+      ],
+      [
+       {
+        "lat": 31.07,
+        "lon": -91.6
+       },
+       {
+        "lat": 30.98,
+        "lon": -91.8
+       },
+       {
+        "lat": 30.54,
+        "lon": -91.75
+       },
+       {
+        "lat": 29.7,
+        "lon": -91.21
+       },
+       {
+        "lat": 29.4,
+        "lon": -91.38
+       }
+      ],
+      [
+       {
+        "lat": 31.31,
+        "lon": -92.45
+       },
+       {
+        "lat": 31.07,
+        "lon": -91.6
+       }
+      ]
+     ],
+     "places": [
+      {
+       "lat": 30.45,
+       "lon": -91.19,
+       "name": "Baton Rouge"
+      },
+      {
+       "lat": 29.95,
+       "lon": -90.07,
+       "name": "New Orleans"
+      },
+      {
+       "lat": 29.7,
+       "lon": -91.21,
+       "name": "Morgan City"
+      },
+      {
+       "lat": 30.56,
+       "lon": -91.12,
+       "name": "Mississippi",
+       "dot": false
+      },
+      {
+       "lat": 30.4,
+       "lon": -92.3,
+       "name": "Atchafalaya",
+       "dot": false
+      }
+     ]
     }
    }
   },
@@ -1392,19 +1686,116 @@
      "context": "Simplified route",
      "route": [
       {
+       "lat": 30.1,
+       "lon": -90.99
+      },
+      {
        "lat": 30.45,
        "lon": -91.19
       },
       {
-       "lat": 30.73,
-       "lon": -91.37
+       "lat": 30.76,
+       "lon": -91.39
       },
       {
        "lat": 31.07,
        "lon": -91.6
       }
      ],
-     "flow": true
+     "flow": true,
+     "span": 7.5,
+     "rivers": [
+      [
+       {
+        "lat": 32.35,
+        "lon": -90.88
+       },
+       {
+        "lat": 31.56,
+        "lon": -91.41
+       },
+       {
+        "lat": 31.07,
+        "lon": -91.6
+       },
+       {
+        "lat": 30.76,
+        "lon": -91.39
+       },
+       {
+        "lat": 30.45,
+        "lon": -91.19
+       },
+       {
+        "lat": 30.1,
+        "lon": -90.99
+       },
+       {
+        "lat": 29.95,
+        "lon": -90.07
+       },
+       {
+        "lat": 29.15,
+        "lon": -89.25
+       }
+      ],
+      [
+       {
+        "lat": 31.07,
+        "lon": -91.6
+       },
+       {
+        "lat": 30.98,
+        "lon": -91.8
+       },
+       {
+        "lat": 30.54,
+        "lon": -91.75
+       },
+       {
+        "lat": 29.7,
+        "lon": -91.21
+       },
+       {
+        "lat": 29.4,
+        "lon": -91.38
+       }
+      ],
+      [
+       {
+        "lat": 31.31,
+        "lon": -92.45
+       },
+       {
+        "lat": 31.07,
+        "lon": -91.6
+       }
+      ]
+     ],
+     "places": [
+      {
+       "lat": 31.07,
+       "lon": -91.6,
+       "name": "Old River"
+      },
+      {
+       "lat": 30.45,
+       "lon": -91.19,
+       "name": "Baton Rouge"
+      },
+      {
+       "lat": 30.56,
+       "lon": -91.12,
+       "name": "Mississippi",
+       "dot": false
+      },
+      {
+       "lat": 30.4,
+       "lon": -92.05,
+       "name": "Atchafalaya",
+       "dot": false
+      }
+     ]
     }
    }
   },

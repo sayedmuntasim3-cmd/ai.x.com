@@ -1227,19 +1227,21 @@ export const GEOMAP = {
   seconds: 6,
   /**
    * @param {{ lat: number, lon: number, label?: string, context?: string, source?: string,
-   *   route?: { lat: number, lon: number }[], flow?: boolean, fly?: "globe" | "none" }} d @param {Frame} f
+   *   route?: { lat: number, lon: number }[], flow?: boolean, fly?: "globe" | "none",
+   *   span?: number, rivers?: { lat: number, lon: number }[][], places?: { lat: number, lon: number, name: string, dot?: boolean }[] }} d @param {Frame} f
    */
   html(d, f, alpha = false) {
     const lat = Number(d.lat), lon = Number(d.lon);
     if (!(Math.abs(lat) <= 90 && Math.abs(lon) <= 180)) throw new Error("geomap: lat and lon are required");
-    const K = 4, FINAL_DEG = MAP_STYLE.spans[2];
+    // A map of a small region asks for a closer last stage (`span`, degrees across): a coast alone says nothing there.
+    const K = 4, FINAL_DEG = Number(d.span) > 0 ? Number(d.span) : MAP_STYLE.spans[2];
     // One vector map four times the frame, so the whole zoom is crisp; the page scales it down to the region and back up to the site.
     const style = (/** @type {string} */ svg) => svg
       .replace(/<g transform="translate\([^"]*\)">[\s\S]*?<\/g>(?=<\/svg>)/, "")
       .replaceAll("#bef264", TONE.cyan).replace("#11252a", "#12283f").replace("#070f11", "#07121f").replace("#26402f", "#16394a").replace("#1a2a23", "#12283a").replace("#3b5a4a", "#3a6a86");
     // The fly-in: the globe, then the country, then the site, each layer drawn around the same place and
     // scaled into the next. `fly: "none"` keeps the older one-raster zoom for a shot that has no room for it.
-    const stages = d.fly === "none" ? [FINAL_DEG] : MAP_STYLE.spans;
+    const stages = d.fly === "none" ? [FINAL_DEG] : [MAP_STYLE.spans[0], MAP_STYLE.spans[1], FINAL_DEG];
     const layers = stages.map((span, i) => `<div class="ly l${i}" data-i="${i}">${style(mapSvg({ lat, lon, width: f.width * K, height: f.height * K, spanDeg: span }))}</div>`).join("");
     // A route or a flow line (a flood path, a ship track): drawn on the site layer's own projection, so it
     // starts and ends exactly on the places it names.
@@ -1249,11 +1251,16 @@ export const GEOMAP = {
     const line = pts.length > 1
       ? `<svg class="rt" width="${f.width}" height="${f.height}" viewBox="0 0 ${f.width} ${f.height}"><path class="rtr" pathLength="1" d="${pts.map((p, i) => `${i ? "L" : "M"}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join("")}" fill="none" stroke="${TONE.cyan}" stroke-width="${Math.max(3, f.height * 0.006)}" stroke-linecap="round" stroke-linejoin="round" style="stroke-dasharray:1 1.02;stroke-dashoffset:1"/></svg>`
       : "";
+    // Rivers and town names to read the place against, on the same projection as the route; simplified, and the foot says so.
+    const at = (/** @type {{ lat: number, lon: number }} */ q) => projectPoint(layer, Number(q.lat), Number(q.lon));
+    const rivers = (d.rivers ?? []).map((r) => `<path d="${r.map((q, i) => { const p = at(q); return `${i ? "L" : "M"}${p.x.toFixed(1)},${p.y.toFixed(1)}`; }).join("")}" fill="none" stroke="#5f9fc4" stroke-width="${Math.max(2, f.height * 0.005)}" stroke-linecap="round" stroke-linejoin="round"/>`).join("");
+    const towns = (d.places ?? []).map((q) => { const p = at(q), left = Number(q.lon) < lon, r = f.height * 0.007; return `${q.dot === false ? "" : `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${r.toFixed(1)}" fill="#EEF0EA"/>`}<text x="${(p.x + (left ? -2 : 2) * r).toFixed(1)}" y="${(p.y + r).toFixed(1)}" text-anchor="${left ? "end" : "start"}" font-size="${(f.height * 0.032).toFixed(1)}" font-weight="700" fill="${q.dot === false ? "#8fc3e3" : "#EEF0EA"}" stroke="#07121f" stroke-width="${(f.height * 0.006).toFixed(1)}" paint-order="stroke">${esc(q.name)}</text>`; }).join("");
+    const geo = rivers || towns ? `<svg class="rt geo" style="opacity:0;font-family:var(--text)" width="${f.width}" height="${f.height}" viewBox="0 0 ${f.width} ${f.height}">${rivers}${towns}</svg>` : "";
     const label = cap4(d.label ?? "");
     const ns = lat >= 0 ? "N" : "S", ew = lon >= 0 ? "E" : "W";
     const coord = `${Math.abs(lat).toFixed(2)}°${ns}  ${Math.abs(lon).toFixed(2)}°${ew}`;
-    const body = chrome({ kicker: d.context ? cap4(d.context) : "Location", foot: [d.source ? `Source: ${d.source}` : "", "Map: Natural Earth (public domain)"] },
-      layers + line
+    const body = chrome({ kicker: d.context ? cap4(d.context) : "Location", foot: [d.source ? `Source: ${d.source}` : "", "Map: Natural Earth (public domain)", geo ? "Rivers simplified" : ""] },
+      layers + geo + line
       + `<div class="pin"><i class="r r0"></i><i class="r r1"></i><i class="r r2"></i><b></b></div>`
       + `<div class="tag"><div class="nm">${esc(label)}</div><div class="co">${esc(coord)}</div></div>`);
     const zoom = d.fly === "none" ? [[1, 1]] : MAP_STYLE.zoom;
@@ -1279,6 +1286,7 @@ $$('.ly').forEach((e,i)=>{const w=D.W[i],z=D.Z[i];
   const p=ease('inOut',seg(t,w[0],w[1]));const s=(1/D.K)*(z[0]+(z[1]-z[0])*p);
   e.style.transform='translate(-50%,-50%) scale('+s+')';});
 if(D.route){const rp=ease('inOut',seg(t,T-2.6,T-.8));const r=$('.rtr');if(r){r.style.strokeDashoffset=String(1-rp);if(D.flow&&t>T-.8)r.style.strokeDashoffset=String(-(t-T+.8)*.35);}}
+const g=$('.geo');if(g)g.style.opacity=String(seg(t,T-2.8,T-2.2));
 const pa=seg(t,T-2.1,T-1.5);$('.pin').style.opacity=String(pa);$('.pin b').style.transform='scale('+(.4+.6*ease('out',pa))+')';
 $$('.pin .r').forEach((e,i)=>{const k=((t-(T-1.6)+i*.55)/1.65);const ph=k-Math.floor(k);const on=t>T-1.6?1:0;e.style.opacity=String(on*(1-ph)*.85);e.style.transform='scale('+(.25+ph*1.1)+')';});
 const tg=ease('out',seg(t,T-1.5,T-.9));$('.tag').style.opacity=String(tg);$('.tag').style.transform='translateY('+(1.4*(1-tg))+'em)';`,

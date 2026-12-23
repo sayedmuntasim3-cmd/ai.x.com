@@ -18,7 +18,7 @@ The 0 % "before" is this stand-in timeline, not a film: a real film also has the
 Every drawing was rendered and looked at (visual-plan-sheet.png).
 
 ## Still weak
-- The four maps show a coastline and a simplified line or a pin, with no river or town names to read them against.
+- The maps now show simplified rivers and town names (`geomap` takes `span`, `rivers`, `places`); the river lines are hand-placed, not survey data, and the frame says "Rivers simplified".
 - 13 of 39 moments are dropped by the 3-of-a-kind law, among them Shreve's cut, the salt wedge and the falling wall.
 - Timelines are plain (two years and four words).
 - Longest stretch with no planned drawing: 2.9 min.
