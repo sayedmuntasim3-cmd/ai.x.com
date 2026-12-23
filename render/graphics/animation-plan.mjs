@@ -108,13 +108,16 @@ export function planAnimations(t,level) {
     // Every section preset is an earth dam's. A film that says it is about something else gets none of them.
     const built=t.structure??t.visualPlan?.structure;
     if (built && built!=="earth-dam" && g.data.section) { skip("other structure"); continue; }
+    // The same list the explanation pass reads: a preset or view named there is untrue for this structure.
+    if ([g.preset,g.signature,g.data.sectionView].some(name=>name && t.visualPlan?.never?.includes(name))) { skip("untrue here"); continue; }
     if (g.cutaway ? keepsFromCutaway(v) : protectedShot(v) || (v.type==="card" && v.shotType==="diagram" && graphicFor(v)?.template!=="kinetic") || !(v.type==="card" || (v.type==="clip" && v.still && !v.title && !v.chip))) {
       skip("protected"); continue;
     }
     const seconds=duration(v);
     if (seconds<(g.cutaway ? 3.2 : Math.max(2.6,g.data.steps.length*.95))) { skip("short"); continue; }
     if (diagram(video[i-1]) || diagram(video[i+1]) || (video[i-1]?.type==="card" && video[i+1]?.type==="card")) { skip("adjacent"); continue; }
-    if ((uses.get(g.signature)??[]).some(at=>Math.abs(v.start-at)<45) || (g.cutaway && (uses.get(g.signature)??[]).length>=CUTAWAY_USES)) { skip("repeat"); continue; }
+    if ((uses.get(g.signature)??[]).some(at=>Math.abs(v.start-at)<45) || (g.cutaway && (uses.get(g.signature)??[]).length>=CUTAWAY_USES)
+        || (uses.get(g.signature)??[]).length>=(t.visualPlan?.most?.[g.signature]??Infinity)) { skip("repeat"); continue; }
     // Budget by seconds, not shot count. A single standalone graphic can fill
     // its slot. An already requested diagram is part of the existing budget.
     if (video.length>1 && !graphic(v) && occupied+seconds>total*.55) { skip("budget"); continue; }
